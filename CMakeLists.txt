@@ -105,6 +105,32 @@ if(Python3_Interpreter_FOUND)
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_markdown_math.py
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     )
+    # The regression harness: its tools, the files under regression/, and one
+    # test per case and scalar type. See docs/design/regression-harness.md.
+    # This block stays after every add_subdirectory, so that the executables
+    # the cases name exist as targets.
+    add_test(
+        NAME regression-tools-tests
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_regression_tools.py
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    add_test(
+        NAME regression-files
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/check-regression-files.py
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    # Label-based runs (ctest -L regression) include the check of the files.
+    set_tests_properties(regression-files PROPERTIES LABELS regression)
+    # The CTest registration of cmake/MahoqcRegression.cmake, checked in
+    # throwaway projects configured with this CMake.
+    add_test(
+        NAME regression-cmake-tests
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_regression_cmake.py
+                ${CMAKE_COMMAND} ${CMAKE_CTEST_COMMAND}
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    include(${CMAKE_SOURCE_DIR}/cmake/MahoqcRegression.cmake)
+    mahoqc_add_regression_tests()
 else()
     message(WARNING "Python 3 not found: the repository checks and the regression "
                     "suite are not registered. A milestone cannot be verified with this build.")

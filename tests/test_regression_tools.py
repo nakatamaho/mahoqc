@@ -1,0 +1,1393 @@
+#!/usr/bin/env python3
+"""Tests of the regression-harness tools (docs/design/regression-harness.md).
+
+The tools are tools/run-regression.py, compare-output.py, update-reference.py,
+migrate-schema.py, and check-regression-files.py, with their shared package
+tools/mahoqc_regression/. The fixtures are under tests/fixtures/regression-tools/:
+a small regression tree and fake-program.py, a stand-in for a MahoQC executable
+that writes an output document in the form of modules/io.
+
+Expected values come from routes independent of the code under test: exact
+rationals written down from the definition of the IEEE 754 interchange formats
+(IEEE 754-2019, clause 3.4), analytic bounds such as the half unit in the last
+place of 1/3, and decimal arithmetic done by hand in the comments.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import importlib.util
+import io
+import json
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+from fractions import Fraction
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TOOLS = ROOT / "tools"
+FIXTURES = ROOT / "tests" / "fixtures" / "regression-tools"
+sys.path.insert(0, str(TOOLS))
+
+from mahoqc_regression import exact, jsontext  # noqa: E402
+from mahoqc_regression.compare import (ROUNDING_ERROR, compare_with_external_reference,  # noqa: E402
+                                       compare_with_self_reference)
+from mahoqc_regression.documents import (CURRENT_VERSIONS, DocumentError, parse_comparison,  # noqa: E402
+                                         parse_external_reference)
+from mahoqc_regression.jsontext import JsonError, JsonNumber, dump_bytes, load_file, loads  # noqa: E402
+from mahoqc_regression import migration  # noqa: E402
+from mahoqc_regression.migration import Migration, MigrationError, plan, write  # noqa: E402
+from mahoqc_regression.documents import first_difference  # noqa: E402
+from mahoqc_regression.quantities import QuantityError, output_side_car_directory, read_quantity  # noqa: E402
+from mahoqc_regression.tree import (Case, Tree, check_output, expected_echo, input_for_scalar_type,  # noqa: E402
+                                    run_case, scratch_directory)
+
+FAILURES: list[str] = []
+SCRATCH = Path(tempfile.mkdtemp(prefix="mahoqc-regression-tools-test-"))
+CASE = "fake-h2-basic"
+
+
+def check(name: str, condition: bool, detail: str = "") -> None:
+    if not condition:
+        FAILURES.append(f"{name}{': ' + detail if detail else ''}")
+
+
+def raises(function, exception_type) -> str | None:
+    """The message of the expected exception, or None when none was raised."""
+    try:
+        function()
+    except exception_type as error:
+        return str(error)
+    return None
+
+
+def tool(name: str, *arguments: str, environment: dict | None = None) -> tuple[int, str, str]:
+    completed = subprocess.run([sys.executable, str(TOOLS / f"{name}.py"), *arguments],
+                               capture_output=True, text=True, env=environment, check=False)
+    return completed.returncode, completed.stdout, completed.stderr
+
+
+def number(text: str) -> JsonNumber:
+    return JsonNumber(text)
+
+
+# ---------------------------------------------------------------------------
+# JSON with number text
+
+
+def test_json() -> None:
+    document = loads('{"a": 1.50e+00, "b": [-0, 1e-400, 123456789012345678901234567890]}')
+    check("number text kept", document["a"].text == "1.50e+00")
+    check("negative zero kept", document["b"][0].text == "-0")
+    check("tiny number kept", document["b"][1].text == "1e-400")
+    check("huge integer kept", document["b"][2].text == "123456789012345678901234567890")
+    # The form of the io writer: two spaces per level, ": " after a key,
+    # control characters escaped, other characters as UTF-8, final line feed.
+    io_form = ('{\n  "schema": {\n    "name": "mahoqc-output",\n    "version": 1\n  },\n'
+               '  "empty_object": {},\n  "empty_array": [],\n  "text": "tab\\t\\u001b é",\n'
+               '  "values": [\n    -7.602676e+01,\n    "1.5e+00",\n    true,\n    null\n  ]\n}\n')
+    check("writer reproduces the io form", jsontext.dumps(loads(io_form)) == io_form, jsontext.dumps(loads(io_form)))
+    for label, text in [("duplicate key", '{"a": 1, "a": 2}'), ("NaN", '{"a": NaN}'),
+                        ("Infinity", '[Infinity]'), ("lone surrogate", '["\\ud800"]'),
+                        ("trailing text", '{} x')]:
+        check(f"JSON rejects {label}", raises(lambda t=text: loads(t), JsonError) is not None)
+    check("JSON rejects a byte order mark", raises(lambda: loads(b"\xef\xbb\xbf{}"), JsonError) is not None)
+    check("JSON rejects invalid UTF-8", raises(lambda: loads(b'["\xff"]'), JsonError) is not None)
+    check("path with index", jsontext.get_path(loads('{"a": {"b": [1, 2]}}'), "a.b[1]").text == "2")
+    check("missing path", jsontext.get_path(loads('{"a": {}}'), "a.b") is jsontext.MISSING)
+
+
+# ---------------------------------------------------------------------------
+# Exact decoding of IEEE 754 interchange encodings
+
+
+def test_exact() -> None:
+    third = Fraction(1, 3)
+    # binary32 1/3 is 0x3EAAAAAB: significand 0xAAAAAB, exponent -2 - 23.
+    value = exact.decode_binary(bytes.fromhex("3EAAAAAB")[::-1], "binary32")
+    check("binary32 1/3", value == Fraction(0xAAAAAB, 2 ** 25), str(value))
+    check("binary32 1/3 within half an ulp", abs(value - third) <= Fraction(1, 2 ** 26))
+    value = exact.decode_binary(bytes.fromhex("3FD5555555555555")[::-1], "binary64")
+    check("binary64 1/3", value == Fraction(0x15555555555555, 2 ** 54), str(value))
+    check("binary64 1/3 within half an ulp", abs(value - third) <= Fraction(1, 2 ** 55))
+    value = exact.decode_binary(bytes.fromhex("3FFD" + "5" * 28)[::-1], "binary128")
+    check("binary128 1/3", value == Fraction((1 << 112) | int("5" * 28, 16), 2 ** 114), str(value))
+    check("binary128 1/3 within half an ulp", abs(value - third) <= Fraction(1, 2 ** 115))
+    check("binary128 one", exact.decode_binary(bytes.fromhex("3FFF" + "0" * 28)[::-1], "binary128") == 1)
+    check("binary128 minus two",
+          exact.decode_binary(bytes.fromhex("C000" + "0" * 28)[::-1], "binary128") == -2)
+    check("binary64 smallest subnormal",
+          exact.decode_binary((1).to_bytes(8, "little"), "binary64") == Fraction(1, 2 ** 1074))
+    check("binary64 largest finite",
+          exact.decode_binary(bytes.fromhex("7FEFFFFFFFFFFFFF")[::-1], "binary64")
+          == (2 ** 53 - 1) * Fraction(2) ** 971)
+    check("negative zero", exact.decode_binary(bytes.fromhex("8000000000000000")[::-1], "binary64") == 0)
+    for label, encoding, name in [("binary64 infinity", "7FF0000000000000", "binary64"),
+                                  ("binary64 NaN", "7FF8000000000000", "binary64"),
+                                  ("binary32 infinity", "7F800000", "binary32"),
+                                  ("binary128 NaN", "7FFF8" + "0" * 27, "binary128")]:
+        check(f"{label} rejected",
+              raises(lambda e=encoding, n=name: exact.decode_binary(bytes.fromhex(e)[::-1], n),
+                     exact.EncodingError) is not None)
+    check("scalar tag mpfr-256", exact.parse_scalar_tag("mpfr-256") == exact.ScalarType("mpfr", 256))
+    for tag in ("mpfr-255", "mpfr-0256", "binary16", "mpfr", "MPFR-256"):
+        check(f"scalar tag {tag} rejected", raises(lambda t=tag: exact.parse_scalar_tag(t), ValueError) is not None)
+    check("decimal text exact", exact.fraction_of_text("-7.500000010e-01") == Fraction(-750000001, 10 ** 9))
+
+
+# ---------------------------------------------------------------------------
+# Side-car files of every type
+
+
+def side_car(directory: Path, name: str, data: bytes, element_type: str, shape: list[int],
+             is_complex: bool, bits: int | None = None) -> dict:
+    (directory / name).write_bytes(data)
+    description = {"unit": "hartree", "shape": [number(str(n)) for n in shape], "file": name,
+                   "element_type": element_type}
+    if bits is not None:
+        description["precision_bits"] = number(str(bits))
+    description["complex"] = is_complex
+    if bits is None:
+        description["byte_order"] = "little"
+    description["symmetry"] = "none"
+    description["sha256"] = hashlib.sha256(data).hexdigest()
+    return description
+
+
+def test_side_cars() -> None:
+    directory = SCRATCH / "side-cars"
+    directory.mkdir()
+    b64 = exact.ScalarType("binary64", 53)
+    b32 = exact.ScalarType("binary32", 24)
+    b128 = exact.ScalarType("binary128", 113)
+    mp = exact.ScalarType("mpfr", 256)
+
+    # binary32, real: 1/3 rounded and -1 (0xBF800000).
+    data = bytes.fromhex("3EAAAAAB")[::-1] + bytes.fromhex("BF800000")[::-1]
+    quantity = read_quantity(side_car(directory, "a.bin", data, "binary32", [2], False), "r", directory, b32)
+    check("binary32 side car", quantity.values == [Fraction(0xAAAAAB, 2 ** 25), Fraction(-1)])
+
+    # binary64, complex, shape [1, 2]: (0.5, -0.25) and (1/3 rounded, 0).
+    data = struct.pack("<dddd", 0.5, -0.25, 1 / 3, 0.0)
+    quantity = read_quantity(side_car(directory, "b.bin", data, "binary64", [1, 2], True), "r", directory, b64)
+    check("binary64 complex side car",
+          quantity.values == [(Fraction(1, 2), Fraction(-1, 4)), (Fraction(0x15555555555555, 2 ** 54), Fraction(0))]
+          and quantity.shape == (1, 2) and quantity.is_complex)
+
+    # binary128, real and complex: 1, -2, and 1/3 rounded.
+    one = bytes.fromhex("3FFF" + "0" * 28)[::-1]
+    minus_two = bytes.fromhex("C000" + "0" * 28)[::-1]
+    third = bytes.fromhex("3FFD" + "5" * 28)[::-1]
+    third_value = Fraction((1 << 112) | int("5" * 28, 16), 2 ** 114)
+    quantity = read_quantity(side_car(directory, "c.bin", one + minus_two + third, "binary128", [3], False),
+                             "r", directory, b128)
+    check("binary128 side car", quantity.values == [1, -2, third_value])
+    quantity = read_quantity(side_car(directory, "d.bin", one + third, "binary128", [1], True), "r", directory, b128)
+    check("binary128 complex side car", quantity.values == [(Fraction(1), third_value)])
+
+    # mpfr text, real and complex, with 79 digits.
+    digits = "3." + "3" * 78 + "e-01"
+    data = f"{digits}\n-1.0000000000000000000000000000000000000000000000000000000000000000000000000000e+00\n".encode()
+    quantity = read_quantity(side_car(directory, "e.txt", data, "mpfr", [2], False, 256), "r", directory, mp)
+    check("mpfr side car", quantity.values == [Fraction(int("3" * 79), 10 ** 79), Fraction(-1)])
+    data = f"{digits} -{digits}\n".encode()
+    quantity = read_quantity(side_car(directory, "f.txt", data, "mpfr", [1], True, 256), "r", directory, mp)
+    check("mpfr complex side car",
+          quantity.values == [(Fraction(int("3" * 79), 10 ** 79), -Fraction(int("3" * 79), 10 ** 79))])
+
+    # A tampered checksum, a wrong size, a wrong line count, a wrong type.
+    description = side_car(directory, "g.bin", struct.pack("<dd", 1.0, 2.0), "binary64", [2], False)
+    (directory / "g.bin").write_bytes(struct.pack("<dd", 1.0, 2.5))
+    message = raises(lambda: read_quantity(description, "r", directory, b64), QuantityError)
+    check("tampered side car rejected", message is not None and "SHA-256" in message, str(message))
+    description = side_car(directory, "h.bin", struct.pack("<ddd", 1.0, 2.0, 3.0), "binary64", [2], False)
+    message = raises(lambda: read_quantity(description, "r", directory, b64), QuantityError)
+    check("side car of the wrong size rejected", message is not None and "bytes" in message, str(message))
+    description = side_car(directory, "i.txt", b"1e+00\n", "mpfr", [2], False, 256)
+    message = raises(lambda: read_quantity(description, "r", directory, mp), QuantityError)
+    check("mpfr side car with too few lines rejected", message is not None and "lines" in message, str(message))
+    description = side_car(directory, "j.bin", struct.pack("<d", 1.0), "binary64", [1], False)
+    message = raises(lambda: read_quantity(description, "r", directory, b32), QuantityError)
+    check("side car of another type rejected", message is not None and "binary64" in message, str(message))
+    description = side_car(directory, "k.txt", b"1e+00\n", "mpfr", [1], False, 512)
+    message = raises(lambda: read_quantity(description, "r", directory, mp), QuantityError)
+    check("mpfr side car of another precision rejected", message is not None and "512" in message, str(message))
+    description = side_car(directory, "l.bin", bytes.fromhex("7FF0000000000000")[::-1], "binary64", [1], False)
+    message = raises(lambda: read_quantity(description, "r", directory, b64), QuantityError)
+    check("side car holding infinity rejected", message is not None and "finite" in message, str(message))
+    description = side_car(directory, "m.bin", b"", "binary64", [1], False)
+    description["file"] = "../m.bin"
+    check("side car name with a directory rejected",
+          raises(lambda: read_quantity(description, "r", directory, b64), QuantityError) is not None)
+
+
+# ---------------------------------------------------------------------------
+# Comparison
+
+
+def comparison(*quantities: tuple[str, dict]) -> object:
+    entries = [{"path": path, "tolerance": tolerance, "justification": "test"} for path, tolerance in quantities]
+    return parse_comparison({"schema": {"name": "mahoqc-comparison", "version": number("1")},
+                             "program": "mahoqc-fake", "speed": "fast", "quantities": entries}, "test")
+
+
+def absolute(value: str, unit: str = "hartree") -> dict:
+    return {"kind": "convergence", "unit": unit, "absolute": {"binary64": value, "mpfr-256": value}}
+
+
+def relative(value: str, unit: str = "hartree") -> dict:
+    return {"kind": "floating_point", "unit": unit, "relative": {"binary64": value, "mpfr-256": value}}
+
+
+def output(results: dict, tag: str = "mpfr-256") -> dict:
+    """An output document. The default type is mpfr, whose inline values are
+    not rounded, so that the decimal boundaries below stay exact."""
+    scalar_type = exact.parse_scalar_tag(tag)
+    return {"schema": {"name": "mahoqc-output", "version": number("1")}, "status": "success",
+            "provenance": {"scalar_type": {"name": scalar_type.name,
+                                           "precision_bits": number(str(scalar_type.precision_bits)),
+                                           "rounding": "nearest_even"}},
+            "results": results}
+
+
+def energy(text: str, unit: str = "hartree") -> dict:
+    return {"value": number(text) if "e" in text and not text.startswith('"') else text, "unit": unit}
+
+
+def statuses(report) -> list[str]:
+    return [result.status for result in report.results]
+
+
+def test_comparison() -> None:
+    # Absolute tolerance at the boundary. |-0.750000001 - (-0.75)| is exactly
+    # 1e-9, which passes a tolerance of 1e-9. In binary64 arithmetic the
+    # difference evaluates to about 1.00000008e-9 and would fail.
+    spec = comparison(("results.total_energy", absolute("1e-9")))
+    reference = output({"total_energy": energy("-7.5e-01")})
+    report = compare_with_self_reference(output({"total_energy": energy("-7.50000001e-01")}), None,
+                                         reference, None, spec)
+    check("absolute boundary passes", report.passed and statuses(report) == ["pass"], "\n".join(report.lines()))
+    report = compare_with_self_reference(output({"total_energy": energy("-7.500000010000001e-01")}), None,
+                                         reference, None, spec)
+    check("just beyond the absolute boundary fails", not report.passed, "\n".join(report.lines()))
+    check("reported distance exact", report.results[0].max_absolute == Fraction(10000001, 10 ** 16))
+
+    # Relative tolerance at the boundary: |2.000000002 - 2| = 2e-9 = 1e-9 * 2.
+    spec = comparison(("results.total_energy", relative("1e-9")))
+    reference = output({"total_energy": energy("2e+00")})
+    report = compare_with_self_reference(output({"total_energy": energy("2.000000002e+00")}), None,
+                                         reference, None, spec)
+    check("relative boundary passes", report.passed, "\n".join(report.lines()))
+    report = compare_with_self_reference(output({"total_energy": energy("2.0000000020000001e+00")}), None,
+                                         reference, None, spec)
+    check("just beyond the relative boundary fails", not report.passed)
+    # A relative tolerance of a zero reference admits only zero.
+    reference = output({"total_energy": energy("0e+00")})
+    report = compare_with_self_reference(output({"total_energy": energy("1e-300")}), None, reference, None, spec)
+    check("relative tolerance of zero reference", not report.passed and report.results[0].relative_text() == "inf")
+    report = compare_with_self_reference(output({"total_energy": energy("-0e+00")}), None, reference, None, spec)
+    check("negative zero equals zero", report.passed)
+
+    # Both bounds must hold: absolute 1e-3 holds, relative 1e-9 does not.
+    both = {"kind": "floating_point", "unit": "hartree", "absolute": {"binary64": "1e-3"},
+            "relative": {"binary64": "1e-9"}}
+    spec = comparison(("results.total_energy", both))
+    report = compare_with_self_reference(output({"total_energy": energy("1.0001e+00")}), None,
+                                         output({"total_energy": energy("1e+00")}), None, spec)
+    check("both bounds must hold", not report.passed)
+
+    # Complex values: the distance is the modulus. (3e-9, 4e-9) has modulus 5e-9.
+    spec = comparison(("results.amplitude", absolute("5e-9")))
+    reference = output({"amplitude": {"value": [number("1e+00"), number("0e+00")], "unit": "hartree"}})
+    near = output({"amplitude": {"value": [number("1.000000003e+00"), number("4e-09")], "unit": "hartree"}})
+    report = compare_with_self_reference(near, None, reference, None, spec)
+    check("complex at the boundary passes", report.passed, "\n".join(report.lines()))
+    spec = comparison(("results.amplitude", absolute("4.999999999e-9")))
+    report = compare_with_self_reference(near, None, reference, None, spec)
+    check("complex beyond the boundary fails", not report.passed)
+    # Complex mpfr values are strings.
+    spec_mp = comparison(("results.amplitude", {"kind": "convergence", "unit": "hartree",
+                                                "absolute": {"binary64": "1e-9", "mpfr-256": "1e-70"}}))
+    reference = output({"amplitude": {"value": ["1.5e+00", "-2.5e-01"], "unit": "hartree"}}, "mpfr-256")
+    report = compare_with_self_reference(reference, None, reference, None, spec_mp)
+    check("complex mpfr values equal", report.passed and report.results[0].max_absolute == 0)
+
+    # Inline arrays: element-wise.
+    spec = comparison(("results.orbitals", absolute("1e-9")))
+    def array(values, shape=None, unit="hartree"):
+        shape = shape or [len(values)]
+        return {"unit": unit, "shape": [number(str(n)) for n in shape], "values": [number(v) for v in values]}
+    reference = output({"orbitals": array(["-5e-01", "2.5e-01"])})
+    report = compare_with_self_reference(output({"orbitals": array(["-5.000000001e-01", "2.5e-01"])}), None,
+                                         reference, None, spec)
+    check("array within tolerance", report.passed)
+    report = compare_with_self_reference(output({"orbitals": array(["-5e-01", "2.500000011e-01"])}), None,
+                                         reference, None, spec)
+    check("array element outside tolerance", not report.passed and report.results[0].outside == 1)
+
+    # Structural differences are failures, not skipped comparisons.
+    cases = [
+        ("different unit", output({"orbitals": array(["-5e-01", "2.5e-01"], unit="bohr")}), "different unit"),
+        ("different shape", output({"orbitals": array(["-5e-01", "2.5e-01", "1e+00"])}), "different shape"),
+        ("different dimensions", output({"orbitals": array(["-5e-01", "2.5e-01"], [1, 2])}), "different shape"),
+        ("scalar instead of array", output({"orbitals": energy("1e+00")}), "different shape"),
+        ("missing result", output({}), "missing"),
+    ]
+    for label, document, text in cases:
+        report = compare_with_self_reference(document, None, reference, None, spec)
+        check(f"{label} fails", not report.passed and text in report.results[0].message,
+              "\n".join(report.lines()))
+    report = compare_with_self_reference(reference, None, output({}), None, spec)
+    check("result missing from the reference fails", not report.passed)
+    complex_array = {"unit": "hartree", "shape": [number("2")], "complex": True,
+                     "values": [[number("-5e-01"), number("0e+00")], [number("2.5e-01"), number("0e+00")]]}
+    report = compare_with_self_reference(output({"orbitals": complex_array}), None, reference, None, spec)
+    check("complex instead of real fails", not report.passed and "different shape" in report.results[0].message)
+    spec_bohr = comparison(("results.orbitals", absolute("1e-9", "bohr")))
+    report = compare_with_self_reference(reference, None, reference, None, spec_bohr)
+    check("unit of the tolerance differs", not report.passed)
+    failed = dict(output({"orbitals": array(["-5e-01", "2.5e-01"])}), status="error")
+    check("output with status error fails",
+          not compare_with_self_reference(failed, None, reference, None, spec).passed)
+
+    # A higher-precision self reference measures the rounding error of a
+    # binary64 output; no verdict. The binary64 value is the decimal text
+    # rounded to binary64; Python's float() rounds correctly and is the
+    # independent route to that value.
+    spec = comparison(("results.total_energy", {"kind": "convergence", "unit": "hartree",
+                                                "absolute": {"binary64": "1e-20", "mpfr-256": "1e-70"}}))
+    report = compare_with_self_reference(output({"total_energy": energy("-1.1171516e+00")}, "binary64"), None,
+                                         output({"total_energy": energy("-1.1171516000000000123e+00")}, "mpfr-256"),
+                                         None, spec)
+    expected = abs(Fraction(float("-1.1171516")) - Fraction("-1.1171516000000000123"))
+    check("rounding error measured", report.kind == ROUNDING_ERROR and report.passed
+          and statuses(report) == ["measured"] and report.results[0].max_absolute == expected,
+          "\n".join(report.lines()))
+    check("rounding error is labelled as such", "not a verification" in "\n".join(report.lines()))
+    report = compare_with_self_reference(output({"total_energy": energy("-1.1171516e+00")}, "mpfr-256"), None,
+                                         output({"total_energy": energy("-1.1171516e+00")}, "binary64"), None, spec)
+    check("lower-precision reference refused", not report.passed)
+    # Only a binary64 output is measured against a higher precision.
+    report = compare_with_self_reference(output({"total_energy": energy("1e+00")}, "binary32"), None,
+                                         output({"total_energy": energy("1e+00")}, "binary64"), None, spec)
+    check("binary32 output against binary64 reference refused",
+          not report.passed and report.kind != ROUNDING_ERROR, "\n".join(report.lines()))
+    report = compare_with_self_reference(output({"total_energy": energy("1e+00")}, "binary32"), None,
+                                         output({"total_energy": energy("1e+00")}, "binary32"), None, spec)
+    check("scalar type without tolerance fails", not report.passed)
+
+    # External references: the tolerance widened by the rounding of the
+    # printed value, which may not exceed the tolerance. "-1.1171516" has 8
+    # digits; half a unit in the last is 5e-8, below the tolerance 1e-7.
+    spec = comparison(("results.total_energy", absolute("1e-7")))
+    external_document = {"schema": {"name": "mahoqc-external-reference", "version": number("1")},
+                         "sources": [{"kind": "literature", "reference": "boys-1950", "location": "Table 1",
+                                      "quantities": [{"path": "results.total_energy", "value": "-1.1171516",
+                                                      "unit": "hartree", "digits_reported": number("8")}]}]}
+    quantities = parse_external_reference(external_document, "test", None, {"boys-1950"})
+    # |-1.11715175 - (-1.1171516)| = 1.5e-7 = 1e-7 + 5e-8: on the widened boundary.
+    report = compare_with_external_reference(output({"total_energy": energy("-1.11715175e+00")}), None,
+                                             quantities, spec)
+    check("external at the widened boundary passes", report.passed, "\n".join(report.lines()))
+    report = compare_with_external_reference(output({"total_energy": energy("-1.1171517500000001e+00")}), None,
+                                             quantities, spec)
+    check("external beyond the widened boundary fails", not report.passed)
+    report = compare_with_external_reference(output({"total_energy": energy("-1.1171516e+00", "bohr")}), None,
+                                             quantities, spec)
+    check("external with a different unit fails", not report.passed)
+    report = compare_with_external_reference(output({"total_energy": energy("-1.1171516e+00")}), None, quantities,
+                                             comparison(("results.other", absolute("1e-9"))))
+    check("external quantity without a tolerance fails", not report.passed)
+    # A value printed more coarsely than the tolerance cannot verify the run,
+    # even when the output agrees with it exactly.
+    report = compare_with_external_reference(output({"total_energy": energy("-1.1171516e+00")}), None, quantities,
+                                             comparison(("results.total_energy", absolute("1e-9"))))
+    check("external value coarser than the tolerance fails",
+          not report.passed and "half a unit" in "\n".join(report.lines()), "\n".join(report.lines()))
+    # The reviewer's case: "-1e+00" with one digit against a tolerance of
+    # 1e-9; a value 0.117 away must not pass.
+    coarse_document = json.loads(json.dumps(external_document, default=lambda n: int(n.text)))
+    coarse_document["sources"][0]["quantities"][0].update(value="-1e+00", digits_reported=number("1"))
+    coarse_document["schema"]["version"] = number("1")
+    coarse = parse_external_reference(coarse_document, "test", None, {"boys-1950"})
+    report = compare_with_external_reference(output({"total_energy": energy("-1.1171516e+00")}, "binary64"), None,
+                                             coarse, comparison(("results.total_energy", absolute("1e-9"))))
+    check("one-digit external value against 1e-9 fails", not report.passed, "\n".join(report.lines()))
+    # The widened relative bound is relative to the reference: "1.00" has
+    # half a unit 5e-3; with relative 1e-1 the bound is 0.1 * 1 + 0.005 =
+    # 0.105. 1.105 is on it; 1.11 is beyond it, though within 0.1 * 1.11 +
+    # 0.005 = 0.116, the bound relative to the output.
+    relative_document = json.loads(json.dumps(coarse_document, default=lambda n: int(n.text)))
+    relative_document["sources"][0]["quantities"][0].update(value="1.00", digits_reported=number("3"))
+    relative_document["schema"]["version"] = number("1")
+    one = parse_external_reference(relative_document, "test", None, {"boys-1950"})
+    spec = comparison(("results.total_energy", relative("1e-1")))
+    report = compare_with_external_reference(output({"total_energy": energy("1.105e+00")}), None, one, spec)
+    check("external relative bound at the boundary passes", report.passed, "\n".join(report.lines()))
+    report = compare_with_external_reference(output({"total_energy": energy("1.11e+00")}), None, one, spec)
+    check("external relative bound is relative to the reference", not report.passed, "\n".join(report.lines()))
+    external_document["sources"][0]["quantities"][0]["digits_reported"] = number("9")
+    check("digits_reported must match the value",
+          raises(lambda: parse_external_reference(external_document, "t", None, {"boys-1950"}), DocumentError))
+    external_document["sources"][0]["quantities"][0]["digits_reported"] = number("8")
+    check("literature anchor must exist",
+          raises(lambda: parse_external_reference(external_document, "t", None, set()), DocumentError))
+
+    # The comparison specification itself.
+    def bad_spec(change) -> str | None:
+        document = {"schema": {"name": "mahoqc-comparison", "version": number("1")}, "program": "mahoqc-fake",
+                    "speed": "fast", "quantities": [{"path": "results.e", "tolerance": absolute("1e-9"),
+                                                     "justification": "x"}]}
+        change(document)
+        return raises(lambda: parse_comparison(document, "t"), DocumentError)
+    check("comparison without justification", bad_spec(lambda d: d["quantities"][0].pop("justification")))
+    check("comparison with unknown tolerance kind",
+          bad_spec(lambda d: d["quantities"][0]["tolerance"].update(kind="tight")))
+    check("comparison with negative tolerance",
+          bad_spec(lambda d: d["quantities"][0]["tolerance"].update(absolute={"binary64": "-1e-9"})))
+    check("comparison without binary64",
+          bad_spec(lambda d: d["quantities"][0]["tolerance"].update(absolute={"binary32": "1e-3"})))
+    check("comparison with a float-like tolerance key",
+          bad_spec(lambda d: d["quantities"][0]["tolerance"].update(absolute={"double": "1e-3"})))
+    check("comparison with schema version 2",
+          bad_spec(lambda d: d["schema"].update(version=number("2"))))
+
+
+def test_compare_output_cli() -> None:
+    directory = SCRATCH / "cli"
+    directory.mkdir()
+    spec = {"schema": {"name": "mahoqc-comparison", "version": number("1")}, "program": "mahoqc-fake",
+            "speed": "fast", "quantities": [{"path": "results.total_energy", "tolerance": absolute("1e-9"),
+                                             "justification": "test"}]}
+    (directory / "comparison.json").write_bytes(dump_bytes(spec))
+    (directory / "reference.json").write_bytes(dump_bytes(output({"total_energy": energy("-7.5e-01")})))
+    (directory / "pass.json").write_bytes(dump_bytes(output({"total_energy": energy("-7.50000001e-01")})))
+    (directory / "fail.json").write_bytes(dump_bytes(output({"total_energy": energy("-7.5000001e-01")})))
+    code, stdout, _ = tool("compare-output", str(directory / "comparison.json"), str(directory / "pass.json"),
+                           str(directory / "reference.json"))
+    check("compare-output pass exits 0", code == 0 and "== result: PASS" in stdout, stdout)
+    code, stdout, _ = tool("compare-output", "--json", str(directory / "comparison.json"),
+                           str(directory / "fail.json"), str(directory / "reference.json"))
+    report = json.loads(stdout) if stdout else {}
+    check("compare-output fail exits 1 with a JSON report",
+          code == 1 and report.get("passed") is False and report["quantities"][0]["status"] == "fail", stdout)
+    code, _, _ = tool("compare-output", str(directory / "comparison.json"), str(directory / "missing.json"),
+                      str(directory / "reference.json"))
+    check("compare-output with a missing file exits 1", code == 1)
+
+
+# ---------------------------------------------------------------------------
+# The case tree: update-reference, run-regression, check-regression-files
+
+
+def make_tree(name: str) -> tuple[Path, Path]:
+    """A copy of the fixture tree and a bin directory holding mahoqc-fake."""
+    base = SCRATCH / name
+    shutil.copytree(FIXTURES / "tree", base / "regression")
+    bin_directory = base / "bin"
+    bin_directory.mkdir()
+    wrapper = bin_directory / "mahoqc-fake"
+    wrapper.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{FIXTURES / "fake-program.py"}" "$@"\n')
+    wrapper.chmod(0o755)
+    return base / "regression", bin_directory
+
+
+def set_result(tree: Path, scalar: str, member: str, value) -> None:
+    path = tree / "cases" / CASE / "input.json"
+    document = load_file(path)
+    document["method"]["results"][scalar][member] = value
+    path.write_bytes(dump_bytes(document))
+
+
+def update(tree: Path, bin_directory: Path, tag: str, *extra: str) -> tuple[int, str, str]:
+    return tool("update-reference", "--regression-dir", str(tree), "--case", CASE, "--scalar-type", tag,
+                "--bin-dir", str(bin_directory), "--work-dir", str(tree.parent / "work"), *extra)
+
+
+def check_files(tree: Path) -> tuple[int, str, str]:
+    return tool("check-regression-files", "--regression-dir", str(tree), "--repository-root", str(ROOT))
+
+
+def test_update_and_run() -> None:
+    tree, bin_directory = make_tree("tree")
+    case_directory = tree / "cases" / CASE
+
+    code, stdout, _ = check_files(tree)
+    check("tree without binary64 self reference rejected",
+          code == 1 and "self-reference.binary64.json is required" in stdout, stdout)
+
+    for tag in ("binary64", "binary32", "binary128", "mpfr-256"):
+        code, stdout, stderr = update(tree, bin_directory, tag)
+        check(f"update-reference {tag} writes a new reference", code == 0 and "NEW" in stdout, stdout + stderr)
+    reference = load_file(case_directory / "self-reference.binary64.json")
+    check("self reference has no run record", "run" not in reference)
+    check("self reference side car copied",
+          (case_directory / "self-reference.binary64" / "input.orbital_energies.bin").is_file())
+    check("mpfr self reference side car copied",
+          (case_directory / "self-reference.mpfr-256" / "input.orbital_energies.txt").is_file())
+    check("self reference keeps the scalar type",
+          reference["provenance"]["scalar_type"]["name"] == "binary64")
+    check("self reference echoes the case input",
+          reference["input"]["method"] == load_file(case_directory / "input.json")["method"]
+          and reference["input"]["system"]["geometry"]["atoms"][1]["position"][2].text == "0.74")
+
+    code, stdout, _ = check_files(tree)
+    check("valid tree accepted", code == 0, stdout)
+
+    # The change report: -1.117151601 differs from -1.1171516 by 1e-9.
+    set_result(tree, "binary64", "total_energy", "-1.117151601e+00")
+    code, stdout, _ = update(tree, bin_directory, "binary64")
+    check("update-reference reports the change",
+          code == 0 and re.search(r"CHANGED\s+results\.total_energy: largest absolute change 1\.00000e-9, "
+                                  r"largest relative change 8\.95134e-10", stdout) is not None, stdout)
+    check("update-reference reports unchanged quantities",
+          re.search(r"UNCHANGED\s+results\.orbital_energies", stdout) is not None, stdout)
+    set_result(tree, "binary64", "orbital_energies", ["-5.78125e-01", "6.25e-01", "1.75e+00"])
+    code, stdout, _ = update(tree, bin_directory, "binary64", "--json")
+    report = json.loads(stdout) if code == 0 else {}
+    orbital = [item for item in report.get("quantities", []) if item["path"] == "results.orbital_energies"]
+    # Largest change 0.25 on the element 1.5, relative 0.25 / 1.5 = 1/6.
+    check("update-reference JSON report of a side-car array",
+          orbital and orbital[0]["status"] == "changed" and orbital[0]["max_absolute"] == "2.50000e-1"
+          and orbital[0]["max_relative"] == "1.66667e-1", stdout)
+    set_result(tree, "binary64", "orbital_energies", ["-5.78125e-01", "6.25e-01", "1.5e+00"])
+    set_result(tree, "binary64", "total_energy", "-1.1171516e+00")
+    update(tree, bin_directory, "binary64")
+
+    # Refusals: a failed run, a missing compared quantity.
+    before = (case_directory / "self-reference.binary64.json").read_bytes()
+    path = case_directory / "input.json"
+    document = load_file(path)
+    document["method"]["fail"] = True
+    path.write_bytes(dump_bytes(document))
+    code, stdout, _ = update(tree, bin_directory, "binary64")
+    check("update-reference refuses a failed run", code == 1 and "REFUSED" in stdout, stdout)
+    del document["method"]["fail"]
+    path.write_bytes(dump_bytes(document))
+    saved = document["method"]["results"]["binary64"].pop("amplitude")
+    path.write_bytes(dump_bytes(document))
+    code, stdout, _ = update(tree, bin_directory, "binary64")
+    check("update-reference refuses a missing quantity", code == 1 and "amplitude" in stdout, stdout)
+    check("refused update leaves the reference", (case_directory / "self-reference.binary64.json").read_bytes() == before)
+    document["method"]["results"]["binary64"]["amplitude"] = saved
+    path.write_bytes(dump_bytes(document))
+
+    # run-regression: listing, a passing run, and the thread environment.
+    code, stdout, _ = tool("run-regression", "--list", "--regression-dir", str(tree),
+                           "--enabled-types", "binary32,binary64,mpfr")
+    check("run-regression lists one test per enabled type",
+          code == 0 and stdout.splitlines() == [f"test\t{CASE}\tbinary64\tM0\tfast\tmahoqc-fake",
+                                                f"test\t{CASE}\tbinary32\tM0\tfast\tmahoqc-fake",
+                                                f"test\t{CASE}\tmpfr-256\tM0\tfast\tmahoqc-fake"], stdout)
+    environment = dict(os.environ, OPENBLAS_NUM_THREADS="4")
+    code, stdout, _ = tool("run-regression", "--regression-dir", str(tree), "--milestone", "M0", "--bin-dir",
+                           str(bin_directory), "--work-dir", str(tree.parent / "work"), environment=environment)
+    check("run-regression passes", code == 0 and "4 of 4 run(s) passed" in stdout, stdout)
+    check("self and external agreement reported separately",
+          "agreement with the self reference" in stdout and "agreement with the external reference" in stdout)
+    rounding = exact.format_fraction(abs(Fraction(float("-1.1171516")) - Fraction("-1.1171516000000000123")))
+    check("binary64 rounding error measured against mpfr",
+          "rounding error of the run" in stdout and f"max absolute {rounding}" in stdout, stdout)
+    scratch_input = load_file(tree.parent / "work" / "mpfr-256" / CASE / "cases" / CASE / "input.json")
+    check("mpfr run input", scratch_input["numerics"] == {"scalar_type": "mpfr", "precision_bits": number("256")})
+
+    # One case for one scalar type, as CTest runs it.
+    code, stdout, _ = tool("run-regression", "--regression-dir", str(tree), "--case", CASE, "--scalar-type",
+                           "binary32", "--program", str(bin_directory / "mahoqc-fake"),
+                           "--work-dir", str(tree.parent / "work"))
+    check("run-regression single case passes", code == 0 and "1 of 1 run(s) passed" in stdout, stdout)
+
+    # A result can fail against the self reference and pass against the
+    # external reference; the two are reported separately. The self
+    # reference is regenerated at -1.1171516008; the run then gives
+    # -1.1171515995, 1.3e-9 from it but 5e-10 from the external value
+    # -1.11715160000000001230..., under the tolerance 1e-9 (the binary64
+    # rounding adds less than 2e-16).
+    set_result(tree, "binary64", "total_energy", "-1.1171516008e+00")
+    update(tree, bin_directory, "binary64")
+    set_result(tree, "binary64", "total_energy", "-1.1171515995e+00")
+    code, stdout, _ = tool("run-regression", "--regression-dir", str(tree), "--case", CASE, "--scalar-type",
+                           "binary64", "--bin-dir", str(bin_directory), "--work-dir", str(tree.parent / "work"))
+    self_part = stdout.split("== agreement with the external reference")[0]
+    external_part = stdout.split("== agreement with the external reference")[-1].split("== rounding")[0]
+    check("changed result fails", code == 1 and "FAIL      results.total_energy" in self_part, stdout)
+    check("external agreement still passes", "PASS      results.total_energy" in external_part, stdout)
+    set_result(tree, "binary64", "total_energy", "-1.1171516e+00")
+    update(tree, bin_directory, "binary64")
+
+    # A missing executable, a failing run, a wrong thread count.
+    code, stdout, _ = tool("run-regression", "--regression-dir", str(tree), "--case", CASE, "--scalar-type",
+                           "binary64", "--program", str(bin_directory / "absent"),
+                           "--work-dir", str(tree.parent / "work"))
+    check("missing executable fails", code == 1 and "does not exist" in stdout, stdout)
+    code, stdout, _ = tool("run-regression", "--regression-dir", str(tree), "--case", CASE, "--scalar-type",
+                           "binary16", "--bin-dir", str(bin_directory))
+    check("unknown scalar type fails", code == 1, stdout)
+    thread_wrapper = bin_directory / "threads"
+    thread_wrapper.write_text(f'#!/bin/sh\nOPENBLAS_NUM_THREADS=2 exec "{sys.executable}" '
+                              f'"{FIXTURES / "fake-program.py"}" "$@"\n')
+    thread_wrapper.chmod(0o755)
+    code, stdout, _ = tool("run-regression", "--regression-dir", str(tree), "--case", CASE, "--scalar-type",
+                           "binary64", "--program", str(thread_wrapper), "--work-dir", str(tree.parent / "work"))
+    check("more than one thread fails", code == 1 and "linear-algebra threads" in stdout, stdout)
+
+    # check-regression-files on a valid tree, then on broken copies.
+    code, stdout, _ = check_files(tree)
+    check("tree valid after the runs", code == 0, stdout)
+    broken_checks(tree)
+
+
+def broken_checks(tree: Path) -> None:
+    def broken(label: str, change, expected: str) -> None:
+        copy = SCRATCH / f"broken-{re.sub('[^a-z]+', '-', label)}"
+        shutil.copytree(tree, copy)
+        change(copy)
+        code, stdout, _ = check_files(copy)
+        check(f"check-regression-files rejects {label}", code == 1 and expected in stdout, stdout)
+
+    case = f"cases/{CASE}"
+    broken("an unlisted case", lambda t: shutil.copytree(t / case, t / "cases/fake-h2-other"),
+           "fake-h2-other is not listed in any milestone")
+
+    def set_version(path: Path, version: str) -> None:
+        document = load_file(path)
+        document["schema"]["version"] = number(version)
+        path.write_bytes(dump_bytes(document))
+    broken("a wrong schema version of a comparison",
+           lambda t: set_version(t / case / "comparison.json", "2"), "is not the current version 1")
+    broken("a wrong schema version of a self reference",
+           lambda t: set_version(t / case / "self-reference.binary64.json", "2"), "is not the current version 1")
+    broken("a wrong schema version of a milestone list",
+           lambda t: set_version(t / "milestones/M0.json", "0"), "is not the current version 1")
+    broken("a wrong schema version of an input", lambda t: set_version(t / case / "input.json", "2"),
+           "is not the current version 1")
+
+    def tamper(t: Path) -> None:
+        path = t / case / "self-reference.binary64" / "input.orbital_energies.bin"
+        data = bytearray(path.read_bytes())
+        data[0] ^= 1
+        path.write_bytes(bytes(data))
+    broken("a tampered side car", tamper, "SHA-256")
+    broken("a hand-edited self reference", lambda t: (t / case / "self-reference.binary64.json").write_text(
+        json.dumps(json.loads((t / case / "self-reference.binary64.json").read_text()))), "form the MahoQC writer")
+    broken("an unknown file in a case", lambda t: (t / case / "notes.txt").write_text("x"), "unexpected file")
+    broken("a case listed twice", lambda t: (t / "milestones/M1.json").write_text(
+        '{"schema": {"name": "mahoqc-milestone", "version": 1}, "milestone": "M1", "cases": ["fake-h2-basic"]}'),
+           "lists are cumulative")
+    broken("a listed case that does not exist", lambda t: (t / "milestones/M1.json").write_text(
+        '{"schema": {"name": "mahoqc-milestone", "version": 1}, "milestone": "M1", "cases": ["hf-x-y"]}'),
+           "does not exist")
+    broken("a badly named case", lambda t: (t / f"{case}").rename(t / "cases/fakecase") or
+           (t / "milestones/M0.json").write_text(
+               '{"schema": {"name": "mahoqc-milestone", "version": 1}, "milestone": "M0", "cases": ["fakecase"]}'),
+           "<method>-<molecule>-<variant>")
+
+    def edit_input(t: Path, change) -> None:
+        path = t / case / "input.json"
+        document = load_file(path)
+        change(document)
+        path.write_bytes(dump_bytes(document))
+    broken("an input that is not binary64",
+           lambda t: edit_input(t, lambda d: d["numerics"].update(scalar_type="binary32")), "names binary64")
+    broken("an input with two threads",
+           lambda t: edit_input(t, lambda d: d["numerics"].update(threads=number("2"))), "one thread")
+    broken("an inline geometry", lambda t: edit_input(t, lambda d: d["system"].update(
+        geometry={"atoms": []})), "never copies it")
+    broken("a geometry without provenance", lambda t: (t / "molecules/h2.provenance.json").unlink(),
+           "has no provenance record")
+    broken("a malformed geometry", lambda t: (t / "molecules/h2.xyz").write_text("2\nc\nH 0 0 0\n"),
+           "2 atoms are announced")
+    broken("a self reference of an unlisted type",
+           lambda t: shutil.copy(t / case / "self-reference.binary64.json", t / case / "self-reference.binary128x.json"),
+           "does not list the scalar type")
+
+
+def test_empty_tree() -> None:
+    tree = SCRATCH / "empty" / "regression"
+    for directory in ("molecules", "cases", "milestones"):
+        (tree / directory).mkdir(parents=True)
+        (tree / directory / ".gitkeep").write_text("")
+    code, stdout, _ = tool("run-regression", "--list", "--regression-dir", str(tree))
+    check("empty tree lists no test", code == 0 and stdout == "", stdout)
+    code, stdout, _ = tool("check-regression-files", "--regression-dir", str(tree), "--repository-root", str(ROOT))
+    check("empty tree is valid", code == 0, stdout)
+    (tree / "milestones" / "M0.json").write_text(
+        '{ "schema": { "name": "mahoqc-milestone", "version": 1 }, "milestone": "M0", "cases": [] }\n')
+    code, stdout, _ = tool("run-regression", "--milestone", "M0", "--regression-dir", str(tree),
+                           "--bin-dir", str(tree), "--work-dir", str(tree.parent / "work"))
+    check("empty M0 list passes", code == 0 and "0 of 0 run(s) passed" in stdout, stdout)
+    code, stdout, stderr = tool("run-regression", "--milestone", "M1", "--regression-dir", str(tree),
+                                "--bin-dir", str(tree))
+    check("missing milestone list fails", code == 1 and "M1.json" in stderr, stderr)
+    code, stdout, _ = tool("check-regression-files")
+    check("the repository's regression files are valid", code == 0, stdout)
+
+
+# ---------------------------------------------------------------------------
+# Migration
+
+
+def rename_threads(document: dict) -> dict:
+    """Test-only migration v1 -> v2 of mahoqc-output: provenance.threads becomes thread_counts."""
+    provenance = document["provenance"]
+    document["provenance"] = {("thread_counts" if key == "threads" else key): value
+                              for key, value in provenance.items()}
+    return document
+
+
+def restore_threads(document: dict) -> dict:
+    """Test-only migration v2 -> v1, the inverse of rename_threads, used for the round trip."""
+    provenance = document["provenance"]
+    document["provenance"] = {("threads" if key == "thread_counts" else key): value
+                              for key, value in provenance.items()}
+    return document
+
+
+def change_digits(document: dict) -> dict:
+    """A defective migration: the same value with another digit string."""
+    rename_threads(document)
+    text = document["results"]["total_energy"]["value"].text
+    document["results"]["total_energy"]["value"] = JsonNumber(text.replace("e+00", "0e+00"))
+    return document
+
+
+THREADS_MOVED = {"provenance.threads": "provenance.thread_counts"}
+THREADS_RESTORED = {"provenance.thread_counts": "provenance.threads"}
+
+
+def rotate_results(document: dict) -> dict:
+    """The reviewer's defective migration: results keys renamed by position."""
+    results = document["results"]
+    keys = list(results)
+    document["results"] = {key: results[old] for key, old in zip(keys[1:] + keys[:1], keys)}
+    return document
+
+
+def test_migration() -> None:
+    tree, bin_directory = make_tree("migration")
+    for tag in ("binary64", "mpfr-256"):
+        update(tree, bin_directory, tag)
+    files = sorted(tree.rglob("*.json"))
+    original = {path: path.read_bytes() for path in files}
+    side_cars = {path: path.read_bytes() for path in tree.rglob("*") if path.is_file() and path.suffix != ".json"}
+    references = [path for path in files if path.name.startswith("self-reference.")]
+
+    def unchanged() -> bool:
+        return all(path.read_bytes() == original[path] for path in files) and \
+            all(path.read_bytes() == data for path, data in side_cars.items())
+
+    forward = {("mahoqc-output", 1): Migration(rename_threads, THREADS_MOVED)}
+    backward = {("mahoqc-output", 2): Migration(restore_threads, THREADS_RESTORED)}
+    planned = plan(tree, "mahoqc-output", 1, forward)
+    check("migration plans every self reference", sorted(item.path for item in planned) == references)
+    write(planned)
+    migrated = load_file(references[0])
+    check("migrated to version 2", migrated["schema"]["version"].text == "2"
+          and "thread_counts" in migrated["provenance"] and "threads" not in migrated["provenance"])
+    check("other schemas untouched", all(path.read_bytes() == original[path] for path in files
+                                         if path not in references))
+    code, stdout, _ = check_files(tree)
+    check("check-regression-files rejects the version-2 files", code == 1 and "version 2" in stdout, stdout)
+    message = raises(lambda: plan(tree, "mahoqc-output", 1, forward), MigrationError)
+    check("migration refuses files at another version", message is not None and "version 2, not 1" in message)
+    write(plan(tree, "mahoqc-output", 2, backward, to_version=1))
+    check("migration round trip is byte-identical", unchanged())
+
+    # A number that moves without being declared is refused: the same
+    # renaming without its path map.
+    message = raises(lambda: plan(tree, "mahoqc-output", 1, {("mahoqc-output", 1): Migration(rename_threads)}),
+                     MigrationError)
+    check("migration refuses an undeclared move", message is not None and "provenance.thread_counts" in message,
+          str(message))
+    # The reviewer's key rotation keeps the sequence of numbers in document
+    # order but moves every result to another key.
+    message = raises(lambda: plan(tree, "mahoqc-output", 1, {("mahoqc-output", 1): Migration(rotate_results)}),
+                     MigrationError)
+    check("migration refuses the key rotation", message is not None and "results.total_energy" in message,
+          str(message))
+    message = raises(lambda: plan(tree, "mahoqc-output", 1, {
+        ("mahoqc-output", 1): Migration(change_digits, THREADS_MOVED)}), MigrationError)
+    check("migration refuses a changed number", message is not None and "changes from -1.1171516e+00" in message,
+          str(message))
+    message = raises(lambda: plan(tree, "mahoqc-output", 1, {
+        ("mahoqc-output", 1): Migration(lambda d: dict(rename_threads(d), warnings=[JsonNumber("1")]),
+                                        THREADS_MOVED)}), MigrationError)
+    check("migration refuses an added number", message is not None and "not the declared place" in message,
+          str(message))
+
+    def change_checksum(document: dict) -> dict:
+        description = document["results"]["orbital_energies"]
+        description["sha256"] = "0" * 63 + "1"
+        return document
+    message = raises(lambda: plan(tree, "mahoqc-output", 1, {("mahoqc-output", 1): Migration(change_checksum)}),
+                     MigrationError)
+    check("migration refuses a changed side-car checksum", message is not None and "sha256" in message,
+          str(message))
+    check("refused migrations leave the files", unchanged())
+
+    # Comparison specifications and external references are checked too: a
+    # tolerance or an external value may not change.
+    def change_tolerance(document: dict) -> dict:
+        document["quantities"][0]["tolerance"]["absolute"]["binary32"] = "2e-3"
+        return document
+    message = raises(lambda: plan(tree, "mahoqc-comparison", 1,
+                                  {("mahoqc-comparison", 1): Migration(change_tolerance)}), MigrationError)
+    check("migration refuses a changed tolerance", message is not None and "1e-3" in message, str(message))
+
+    def change_external(document: dict) -> dict:
+        document["sources"][0]["quantities"][0]["value"] = "-1.1171516"
+        return document
+    message = raises(lambda: plan(tree, "mahoqc-external-reference", 1,
+                                  {("mahoqc-external-reference", 1): Migration(change_external)}), MigrationError)
+    check("migration refuses a changed external value", message is not None and "-1.1171516" in message,
+          str(message))
+
+    def rename_kind(document: dict) -> dict:
+        for source in document["sources"]:
+            source["origin"] = source.pop("kind")
+        return document
+    planned = plan(tree, "mahoqc-external-reference", 1,
+                   {("mahoqc-external-reference", 1): Migration(rename_kind)})
+    check("migration of external references without number changes", len(planned) == 1)
+    check("planning changes nothing", unchanged())
+
+    code, stdout, _ = tool("migrate-schema", "--schema", "mahoqc-output", "--from-version", "1",
+                           "--regression-dir", str(tree))
+    check("migrate-schema without a registered migration exits 1",
+          code == 1 and "no migration" in stdout and unchanged(), stdout)
+    code, stdout, _ = tool("migrate-schema", "--schema", "mahoqc-nothing", "--from-version", "1",
+                           "--regression-dir", str(tree))
+    check("migrate-schema with an unknown schema exits 1", code == 1, stdout)
+
+    # The command line with a registered migration, run in this process so
+    # that the registration is seen: the step of raising CURRENT_VERSIONS is
+    # printed, and an unwritable directory gives exit 1 with every original
+    # file unchanged.
+    module = load_tool("migrate-schema")
+    migration.MIGRATIONS[("mahoqc-output", 1)] = Migration(rename_threads, THREADS_MOVED)
+    try:
+        if hasattr(os, "geteuid") and os.geteuid() == 0:
+            print("note: running as root; the unwritable-directory case of migrate-schema is skipped")
+        else:
+            locked = references[-1].parent
+            locked.chmod(0o555)
+            try:
+                code, stdout, stderr = run_in_process(module.main, ["--schema", "mahoqc-output", "--from-version",
+                                                                    "1", "--regression-dir", str(tree)])
+            finally:
+                locked.chmod(0o755)
+            leftovers = [path for path in tree.rglob("*.partial")]
+            check("migrate-schema with an unwritable directory exits 1 and changes nothing",
+                  code == 1 and "Traceback" not in stderr and "not written" in stdout and unchanged()
+                  and not leftovers, stdout + stderr)
+        code, stdout, _ = run_in_process(module.main, ["--schema", "mahoqc-output", "--from-version", "1",
+                                                       "--regression-dir", str(tree)])
+        check("migrate-schema prints the CURRENT_VERSIONS step",
+              code == 0 and 'NEXT STEP: raise CURRENT_VERSIONS["mahoqc-output"]' in stdout, stdout)
+    finally:
+        del migration.MIGRATIONS[("mahoqc-output", 1)]
+
+
+def load_tool(name: str):
+    """A tool loaded as a module, so that a test can call its main()."""
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), TOOLS / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def run_in_process(main, arguments: list[str]) -> tuple[int, str, str]:
+    stdout, stderr = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+        try:
+            code = main(arguments)
+        except SystemExit as exit_request:
+            code = exit_request.code
+    return code, stdout.getvalue(), stderr.getvalue()
+
+
+# ---------------------------------------------------------------------------
+# Command lines and agreement with modules/io
+
+
+def test_command_lines() -> None:
+    for name in ("run-regression", "compare-output", "update-reference", "migrate-schema", "check-regression-files"):
+        code, stdout, _ = tool(name, "--help")
+        check(f"{name} --help exits 0", code == 0 and "usage:" in stdout)
+        code, _, stderr = tool(name, "--no-such-option")
+        check(f"{name} usage error exits 2", code == 2 and "usage:" in stderr)
+    code, _, _ = tool("run-regression", "--case", CASE)
+    check("run-regression --case without --scalar-type exits 2", code == 2)
+
+
+def test_versions_agree_with_io() -> None:
+    for header, name in (("input.hpp", "mahoqc-input"), ("output.hpp", "mahoqc-output")):
+        text = (ROOT / "modules" / "io" / "include" / "mahoqc" / "io" / header).read_text()
+        match = re.search(r"_schema_version = ([0-9]+);", text)
+        check(f"{name} version agrees with modules/io",
+              match is not None and int(match.group(1)) == CURRENT_VERSIONS[name])
+
+
+def test_input_for_scalar_type() -> None:
+    document = load_file(FIXTURES / "tree" / "cases" / CASE / "input.json")
+    for tag, expected in (("binary32", {"scalar_type": "binary32"}),
+                          ("mpfr-512", {"scalar_type": "mpfr", "precision_bits": number("512")})):
+        changed = input_for_scalar_type(document, exact.parse_scalar_tag(tag))
+        rest_equal = {k: v for k, v in changed.items() if k != "numerics"} == \
+            {k: v for k, v in document.items() if k != "numerics"}
+        check(f"input for {tag} changes only numerics", changed["numerics"] == expected and rest_equal)
+    check("input for the case left unchanged", document["numerics"] == {"scalar_type": "binary64"})
+
+
+# ---------------------------------------------------------------------------
+# Inline values of binary types are rounded to their type
+
+
+def test_inline_rounding() -> None:
+    b32 = exact.ScalarType("binary32", 24)
+    b64 = exact.ScalarType("binary64", 53)
+
+    def inline(text: str, scalar_type) -> Fraction:
+        return read_quantity({"value": number(text), "unit": "hartree"}, "r", None, scalar_type).values[0]
+
+    # Python's float() rounds decimal text correctly: an independent route to
+    # the nearest binary64 value.
+    check("binary64 inline 1/10 rounded", inline("1e-01", b64) == Fraction(float("0.1")))
+    # binary32 1/10 is 0x3DCCCCCD: significand 0xCCCCCD, exponent -4 - 23.
+    check("binary32 inline 1/10 rounded", inline("1e-01", b32) == Fraction(0xCCCCCD, 2 ** 27))
+    # 2^24 + 1 lies halfway between 2^24 and 2^24 + 2: ties to the even 2^24;
+    # 2^24 + 3 lies halfway between 2^24 + 2 and 2^24 + 4: ties to 2^24 + 4.
+    check("ties to even, down", inline("16777217", b32) == 16777216)
+    check("ties to even, up", inline("16777219", b32) == 16777220)
+    check("binary64 smallest subnormal", inline("4.9406564584124654e-324", b64) == Fraction(1, 2 ** 1074))
+    # 2e-324 is below 2^-1075, half the smallest subnormal: it rounds to zero.
+    check("below half the smallest subnormal", inline("2e-324", b64) == 0)
+    check("binary32 overflow rejected",
+          raises(lambda: inline("1e+39", b32), QuantityError) is not None)
+    check("mpfr inline value not rounded",
+          inline("1e-01", exact.ScalarType("mpfr", 256)) == Fraction(1, 10))
+
+    # The same binary64 value inline and in a side-car file compares equal at
+    # tolerance zero.
+    directory = SCRATCH / "inline-rounding"
+    directory.mkdir()
+    values = ["1e-01", "-3.333333333333333e-01", "2.2250738585072014e-308"]
+    data = struct.pack("<ddd", *(float(text) for text in values))
+    reference = output({"orbitals": side_car(directory, "o.bin", data, "binary64", [3], False)}, "binary64")
+    inline_document = output({"orbitals": {"unit": "hartree", "shape": [number("3")],
+                                           "values": [number(text) for text in values]}}, "binary64")
+    spec = comparison(("results.orbitals", absolute("0")))
+    report = compare_with_self_reference(inline_document, None, reference, directory, spec)
+    check("inline and side-car forms compare equal", report.passed and report.results[0].max_absolute == 0,
+          "\n".join(report.lines()))
+
+
+# ---------------------------------------------------------------------------
+# Documents written by modules/io (tests/fixtures/regression-tools/io)
+
+
+def parse_hexadecimal(text: str) -> Fraction:
+    """The exact value of MPFR's %Ra form, such as -0x5.5555555555554p-4."""
+    negative = text.startswith("-")
+    body = text.lstrip("+-")
+    if not body.startswith("0x"):
+        raise ValueError(text)
+    mantissa, exponent = body[2:].split("p")
+    whole, _, fraction_digits = mantissa.partition(".")
+    value = Fraction(int(whole + fraction_digits, 16), 16 ** len(fraction_digits)) * Fraction(2) ** int(exponent)
+    return -value if negative else value
+
+
+def nearest(value: Fraction, precision: int) -> Fraction:
+    """The nearest value with a significand of `precision` bits, ties to even,
+    with an unbounded exponent (the mpfr format at that precision)."""
+    if value == 0:
+        return Fraction(0)
+    magnitude = abs(value)
+    exponent = magnitude.numerator.bit_length() - magnitude.denominator.bit_length()
+    while Fraction(2) ** exponent > magnitude:
+        exponent -= 1
+    while Fraction(2) ** (exponent + 1) <= magnitude:
+        exponent += 1
+    quantum = Fraction(2) ** (exponent - precision + 1)
+    rounded = round(magnitude / quantum) * quantum
+    return rounded if value > 0 else -rounded
+
+
+def test_io_interop() -> None:
+    for tag in ("binary32", "binary64", "binary128", "mpfr-256"):
+        directory = FIXTURES / "io" / tag
+        raw = (directory / "output.json").read_bytes()
+        document = loads(raw)
+        scalar_type = exact.parse_scalar_tag(tag)
+        check(f"io {tag}: the writer layout is reproduced byte for byte", dump_bytes(document) == raw)
+        check(f"io {tag}: the output passes the checks of a run", check_output(document, scalar_type, 0) == [],
+              str(check_output(document, scalar_type, 0)))
+        files = output_side_car_directory(document, directory / "output.json")
+        check(f"io {tag}: the side-car directory is the echoed output.directory", files == directory / "files")
+        oracle_real, oracle_complex = [], []
+        for line in (directory / "oracle.txt").read_text().splitlines():
+            fields = line.split()
+            if fields[0] == "real":
+                oracle_real.append(parse_hexadecimal(fields[2]))
+            else:
+                oracle_complex.append((parse_hexadecimal(fields[2]), parse_hexadecimal(fields[3])))
+
+        def values(name: str) -> list:
+            return read_quantity(document["results"][name], f"results.{name}", files, scalar_type).values
+        if scalar_type.is_binary:
+            check(f"io {tag}: side-car reals decode to the oracle", values("file_real") == oracle_real)
+            check(f"io {tag}: side-car complex values decode to the oracle",
+                  values("file_complex") == oracle_complex)
+        else:
+            # mpfr side-car files hold decimal text: it must round back to
+            # the exact binary value of the oracle at the working precision.
+            check(f"io {tag}: side-car reals round to the oracle",
+                  [nearest(value, 256) for value in values("file_real")] == oracle_real)
+            check(f"io {tag}: side-car complex values round to the oracle",
+                  [(nearest(a, 256), nearest(b, 256)) for a, b in values("file_complex")] == oracle_complex)
+        check(f"io {tag}: inline and side-car reals agree", values("inline_real") == values("file_real"))
+        check(f"io {tag}: inline and side-car complex values agree",
+              values("inline_complex") == values("file_complex"))
+        check(f"io {tag}: scalars agree with the arrays", values("energy") == [values("file_real")[3]]
+              and values("amplitude") == [values("file_complex")[3]])
+
+        # Comparisons at tolerance zero: the document with itself, and with the
+        # inline arrays replaced by the side-car descriptions of the same values.
+        tolerance = {"kind": "floating_point", "unit": "hartree", "absolute": {"binary64": "0", tag: "0"}}
+        names = ("energy", "amplitude", "inline_real", "inline_complex", "file_real", "file_complex")
+        spec = comparison(*((f"results.{name}", tolerance) for name in names))
+        report = compare_with_self_reference(document, files, document, files, spec)
+        check(f"io {tag}: the document equals itself", report.passed, "\n".join(report.lines()))
+        swapped = loads(raw)
+        swapped["results"]["inline_real"] = swapped["results"]["file_real"]
+        swapped["results"]["inline_complex"] = swapped["results"]["file_complex"]
+        report = compare_with_self_reference(swapped, files, document, files, spec)
+        check(f"io {tag}: inline and side-car forms compare equal", report.passed and all(
+            result.max_absolute == 0 for result in report.results), "\n".join(report.lines()))
+
+        # The echo of the input: what io wrote equals the harness's statement
+        # of the expected echo.
+        case = Case(tag, directory, load_file(directory / "input.json"), None, None)
+        difference = first_difference(document["input"], expected_echo(case, scalar_type))
+        check(f"io {tag}: the expected echo is the echo io writes", difference is None, str(difference))
+
+
+# ---------------------------------------------------------------------------
+# Very high precision and the decimal exponent bound
+
+
+def mpfr_document(bits: int, inline_value: str, directory: Path, file_lines: list[str]) -> dict:
+    data = "".join(f"{line}\n" for line in file_lines).encode()
+    description = side_car(directory, "big.txt", data, "mpfr", [len(file_lines)], False, bits)
+    document = output({"energy": {"value": inline_value, "unit": "hartree"}, "orbitals": description}, "mpfr-256")
+    document["provenance"]["scalar_type"]["precision_bits"] = number(str(bits))
+    document["input"] = {"output": {"directory": "."}}
+    return document
+
+
+def big_spec(directory: Path, tag: str) -> Path:
+    path = directory / "comparison.json"
+    tolerance = {"kind": "floating_point", "unit": "hartree", "absolute": {"binary64": "1e-9", tag: "0"}}
+    path.write_bytes(dump_bytes({"schema": {"name": "mahoqc-comparison", "version": number("1")},
+                                 "program": "mahoqc-fake", "speed": "fast",
+                                 "quantities": [{"path": "results.energy", "tolerance": tolerance,
+                                                 "justification": "test"},
+                                                {"path": "results.orbitals", "tolerance": tolerance,
+                                                 "justification": "test"}]}))
+    return path
+
+
+def test_high_precision() -> None:
+    # mpfr at 15000 bits: about 4516 significant decimal digits, beyond
+    # Python's default limit of 4300 digits for integer conversion.
+    directory = SCRATCH / "mpfr-15000"
+    directory.mkdir()
+    third = "3." + "3" * 4520 + "e-01"
+    document = mpfr_document(15000, third, directory, [third, "-" + third])
+    (directory / "output.json").write_bytes(dump_bytes(document))
+    spec = big_spec(directory, "mpfr-15000")
+    code, stdout, stderr = tool("compare-output", str(spec), str(directory / "output.json"),
+                                str(directory / "output.json"))
+    check("mpfr-15000 document compares with itself", code == 0 and "Traceback" not in stderr, stdout + stderr)
+    value = read_quantity(document["results"]["energy"], "e", directory, exact.ScalarType("mpfr", 15000)).values[0]
+    check("mpfr-15000 value decoded exactly", value == Fraction(int("3" * 4521), 10 ** 4521))
+    # An integer member with more digits than a 64-bit integer is refused,
+    # not converted.
+    document["results"]["orbitals"]["precision_bits"] = number("1" * 5000)
+    (directory / "bad.json").write_bytes(dump_bytes(document))
+    code, stdout, stderr = tool("compare-output", str(spec), str(directory / "bad.json"),
+                                str(directory / "output.json"))
+    check("oversized integer member fails without a traceback",
+          code == 1 and "Traceback" not in stderr and "precision_bits" in stdout, stdout + stderr)
+
+
+def test_exponent_bound() -> None:
+    check("exponent 100000 accepted", exact.fraction_of_text("1e+100000") == 10 ** 100000)
+    check("exponent -100000 accepted", exact.fraction_of_text("-2.5E-100000") == Fraction(-25, 10 ** 100001))
+    for text in ("1e+100001", "1e-100001", "7e-300000000", "1e+" + "9" * 5000):
+        started = time.monotonic()
+        message = raises(lambda t=text: exact.fraction_of_text(t), exact.NumberError)
+        check(f"exponent of {text[:20]} rejected quickly", message is not None and "not supported" in message
+              and time.monotonic() - started < 5, str(message))
+
+    directory = SCRATCH / "exponent"
+    directory.mkdir()
+    document = mpfr_document(256, "7e-300000000", directory, ["1e+00"])
+    (directory / "huge.json").write_bytes(dump_bytes(document))
+    spec = big_spec(directory, "mpfr-256")
+    started = time.monotonic()
+    code, stdout, stderr = tool("compare-output", str(spec), str(directory / "huge.json"),
+                                str(directory / "huge.json"))
+    check("an output value with a huge exponent fails quickly",
+          code == 1 and "not supported" in stdout and "Traceback" not in stderr
+          and time.monotonic() - started < 60, stdout + stderr)
+    document = mpfr_document(256, "1e+00", directory, ["1e-100001"])
+    (directory / "huge-file.json").write_bytes(dump_bytes(document))
+    code, stdout, stderr = tool("compare-output", str(spec), str(directory / "huge-file.json"),
+                                str(directory / "huge-file.json"))
+    check("a side-car value with a huge exponent fails", code == 1 and "not supported" in stdout, stdout + stderr)
+    message = raises(lambda: comparison(("results.e", absolute("1e-100001"))), DocumentError)
+    check("a tolerance with a huge exponent is rejected", message is not None, str(message))
+    external = {"schema": {"name": "mahoqc-external-reference", "version": number("1")},
+                "sources": [{"kind": "literature", "reference": "boys-1950", "location": "Table 1",
+                             "quantities": [{"path": "results.e", "value": "1e-100001", "unit": "hartree",
+                                             "digits_reported": number("1")}]}]}
+    message = raises(lambda: parse_external_reference(external, "t", None, {"boys-1950"}), DocumentError)
+    check("an external value with a huge exponent is rejected", message is not None and "not supported" in message,
+          str(message))
+
+
+# ---------------------------------------------------------------------------
+# The findings of the second review: the case tree
+
+
+def snapshot(directory: Path) -> dict:
+    return {path.relative_to(directory): path.read_bytes() for path in sorted(directory.rglob("*"))
+            if path.is_file()}
+
+
+def edit_json(path: Path, change) -> None:
+    document = load_file(path)
+    change(document)
+    path.write_bytes(dump_bytes(document))
+
+
+def copy_tree(tree: Path, name: str) -> Path:
+    copy = SCRATCH / name / "regression"
+    shutil.copytree(tree, copy)
+    return copy
+
+
+def run_tool(tree: Path, bin_directory: Path, tag: str, *extra: str) -> tuple[int, str, str]:
+    return tool("run-regression", "--regression-dir", str(tree), "--case", CASE, "--scalar-type", tag,
+                "--bin-dir", str(bin_directory), "--work-dir", str(tree.parent / "work"), *extra)
+
+
+def test_review_findings() -> None:
+    tree, bin_directory = make_tree("review")
+    for tag in ("binary64", "binary32", "binary128", "mpfr-256"):
+        update(tree, bin_directory, tag)
+    code, stdout, _ = check_files(tree)
+    check("review tree valid", code == 0, stdout)
+    case_directory = tree / "cases" / CASE
+
+    # F1: --case is a case name in cases/, never a path.
+    before = snapshot(case_directory)
+    absolute_case = str(case_directory.resolve())
+    code, stdout, stderr = tool("run-regression", "--regression-dir", str(tree), "--case", absolute_case,
+                                "--scalar-type", "binary64", "--bin-dir", str(bin_directory),
+                                "--work-dir", str(tree.parent / "work"))
+    check("run-regression refuses an absolute --case", code == 2 and "not a case name" in stderr, stderr)
+    code, stdout, stderr = tool("update-reference", "--regression-dir", str(tree), "--case", absolute_case,
+                                "--scalar-type", "binary64", "--bin-dir", str(bin_directory),
+                                "--work-dir", str(tree.parent / "work"))
+    check("update-reference refuses an absolute --case", code == 2 and "not a case name" in stderr, stderr)
+    check("the case directory is intact", snapshot(case_directory) == before)
+    code, stdout, _ = tool("run-regression", "--regression-dir", str(tree), "--case", "hf-none-here",
+                           "--scalar-type", "binary64", "--bin-dir", str(bin_directory))
+    check("run-regression refuses a case that is not in cases/", code == 1 and "no case directory" in stdout,
+          stdout)
+    # The scratch directory is removed only when it lies strictly inside the
+    # work directory: a symbolic link out of it is refused.
+    work = SCRATCH / "guard" / "work"
+    victim = SCRATCH / "guard" / "victim"
+    victim.mkdir(parents=True)
+    (victim / "keep.txt").write_text("keep")
+    (work / "binary64").mkdir(parents=True)
+    (work / "binary64" / CASE).symlink_to(victim, target_is_directory=True)
+    case = Tree(tree).load_case(CASE)
+    result = run_case(Tree(tree), case, exact.ScalarType("binary64", 53), bin_directory / "mahoqc-fake", work)
+    check("run_case refuses a scratch directory outside the work directory",
+          result.problems and "not inside the work directory" in result.problems[0]
+          and (victim / "keep.txt").is_file(), str(result.problems))
+    check("scratch_directory refuses a path as a case name",
+          raises(lambda: scratch_directory(work, exact.ScalarType("binary64", 53), "../../victim"),
+                 DocumentError) is not None)
+
+    # F2: every listed type has a self reference; an external reference does
+    # not stand in for it.
+    copy = copy_tree(tree, "f2")
+    (copy / "cases" / CASE / "self-reference.binary32.json").unlink()
+    code, stdout, _ = check_files(copy)
+    check("check-regression-files requires a self reference per listed type",
+          code == 1 and "self-reference.binary32.json is required" in stdout, stdout)
+    code, stdout, _ = run_tool(copy, bin_directory, "binary32")
+    check("run-regression fails a listed type without a self reference",
+          code == 1 and "has no self reference" in stdout and "case result: FAIL" in stdout, stdout)
+
+    # F5: an external value printed too coarsely for a listed type.
+    copy = copy_tree(tree, "f5")
+    edit_json(copy / "cases" / CASE / "external-reference.json",
+              lambda d: d["sources"][0]["quantities"][0].update(value="-1e+00", digits_reported=number("1")))
+    code, stdout, _ = check_files(copy)
+    check("check-regression-files reports a coarse external value", code == 1 and "half a unit" in stdout, stdout)
+    code, stdout, _ = run_tool(copy, bin_directory, "binary64")
+    check("run-regression fails with a coarse external value", code == 1 and "half a unit" in stdout, stdout)
+
+    # A run to provide an output document for the next checks.
+    code, stdout, _ = run_tool(tree, bin_directory, "binary64")
+    check("binary64 run passes", code == 0, stdout)
+    run_output = tree.parent / "work" / "binary64" / CASE / "cases" / CASE / "output.json"
+
+    # F6: the echoed input must be the case input for the scalar type.
+    other = SCRATCH / "f6-output"
+    shutil.copytree(run_output.parent, other)
+    edit_json(other / "output.json", lambda d: d["input"]["system"].update(charge=number("5")))
+    before = snapshot(case_directory)
+    code, stdout, _ = tool("update-reference", "--regression-dir", str(tree), "--case", CASE, "--scalar-type",
+                           "binary64", "--from-output", str(other / "output.json"))
+    check("update-reference refuses an output of another input",
+          code == 1 and "echoed input" in stdout and "input.system.charge" in stdout, stdout)
+    check("refused update leaves the case", snapshot(case_directory) == before)
+    copy = copy_tree(tree, "f6")
+    edit_json(copy / "cases" / CASE / "self-reference.binary32.json",
+              lambda d: d["input"]["numerics"].update(scalar_type="binary64"))
+    code, stdout, _ = check_files(copy)
+    check("check-regression-files reports a self reference of another input",
+          code == 1 and "echoed input" in stdout, stdout)
+
+    # F7: output.directory of a case input is relative, nonempty, without "..".
+    outside = SCRATCH / "f7-outside"
+    for value, text in ((str(outside), "not a relative path"), ("../x", '".." component'),
+                        ("", "nonempty")):
+        copy = copy_tree(tree, f"f7-{len(value)}")
+        edit_json(copy / "cases" / CASE / "input.json", lambda d, v=value: d["output"].update(directory=v))
+        code, stdout, _ = check_files(copy)
+        check(f"check-regression-files rejects output.directory {value!r}", code == 1 and text in stdout, stdout)
+        code, stdout, _ = run_tool(copy, bin_directory, "binary64")
+        check(f"run-regression refuses output.directory {value!r}", code == 1 and text in stdout, stdout)
+    check("no directory was created outside the work directory", not outside.exists())
+
+    # F8 and F13: compare-output against the tree's self references, whose
+    # side-car files are found in self-reference.<tag>/ by default.
+    spec = str(case_directory / "comparison.json")
+    code, stdout, stderr = tool("compare-output", spec, str(run_output),
+                                str(case_directory / "self-reference.binary64.json"))
+    check("compare-output finds the side-car files of a tree self reference", code == 0, stdout + stderr)
+    code, stdout, stderr = tool("compare-output", spec, str(run_output),
+                                str(case_directory / "self-reference.mpfr-256.json"))
+    check("compare-output measures binary64 against mpfr", code == 0 and "MEASURED" in stdout, stdout + stderr)
+    code, stdout, stderr = tool("compare-output", spec, str(case_directory / "self-reference.binary32.json"),
+                                str(case_directory / "self-reference.binary64.json"))
+    check("compare-output refuses binary32 against binary64", code == 2 and "binary32" in stderr, stdout + stderr)
+    code, stdout, stderr = tool("compare-output", spec, str(case_directory / "self-reference.binary128.json"),
+                                str(case_directory / "self-reference.mpfr-256.json"))
+    check("compare-output refuses binary128 against mpfr", code == 2, stdout + stderr)
+
+    # A recorded thread count other than 1, and a null one, fail.
+    document = load_file(run_output)
+    check("one recorded thread passes", check_output(document, exact.ScalarType("binary64", 53), 0) == [])
+    document["provenance"]["threads"]["linear_algebra"] = None
+    check("a null thread count fails",
+          any("linear-algebra threads" in p for p in check_output(document, exact.ScalarType("binary64", 53), 0)))
+    del document["provenance"]["threads"]
+    check("a missing thread count fails",
+          any("linear-algebra threads" in p for p in check_output(document, exact.ScalarType("binary64", 53), 0)))
+
+    # F15: an exit status that disagrees with a success document fails.
+    edit_json(case_directory / "input.json", lambda d: d["method"].update(exit_status=number("3")))
+    code, stdout, _ = run_tool(tree, bin_directory, "binary64")
+    check("exit status 3 with a success document fails", code == 1 and "does not agree" in stdout, stdout)
+    edit_json(case_directory / "input.json", lambda d: d["method"].pop("exit_status"))
+
+    # A fast case that runs too long is reported with a warning; the limit is
+    # lowered in this process instead of running a case for ten seconds.
+    module = load_tool("run-regression")
+    module.FAST_CASE_SECONDS = -1
+    code, stdout, _ = run_in_process(module.main, ["--regression-dir", str(tree), "--case", CASE, "--scalar-type",
+                                                   "binary64", "--bin-dir", str(bin_directory),
+                                                   "--work-dir", str(tree.parent / "work")])
+    check("a slow fast case is warned about", code == 0 and "WARNING the case is labelled fast" in stdout, stdout)
+
+    # F16: when the JSON file cannot be replaced, the old side-car directory
+    # is restored and no temporary is left behind.
+    copy = copy_tree(tree, "f16")
+    copy_case = copy / "cases" / CASE
+    side_car_before = snapshot(copy_case / "self-reference.binary64")
+    reference_path = copy_case / "self-reference.binary64.json"
+    reference_path.unlink()
+    reference_path.mkdir()
+    (reference_path / "blocker").write_text("x")
+    code, stdout, stderr = update(copy, bin_directory, "binary64")
+    leftovers = [path.name for path in copy_case.iterdir() if path.name.startswith(".")]
+    check("update-reference fails when the JSON file cannot be replaced",
+          code == 1 and "Traceback" not in stderr, stdout + stderr)
+    check("the old side-car directory is restored",
+          snapshot(copy_case / "self-reference.binary64") == side_car_before)
+    check("no temporary is left", leftovers == [], str(leftovers))
+
+    # F3: a case that cannot be loaded is listed as invalid; the listing as a
+    # whole fails only when a milestone list is invalid.
+    copy = copy_tree(tree, "f3")
+    edit_json(copy / "cases" / CASE / "comparison.json", lambda d: d.update(speed="quick"))
+    code, stdout, stderr = tool("run-regression", "--list", "--regression-dir", str(copy))
+    lines = stdout.splitlines()
+    check("an invalid case is listed as invalid", code == 0 and len(lines) == 1
+          and lines[0].startswith(f"invalid\t{CASE}\tM0\t") and "speed" in lines[0], stdout + stderr)
+    code, stdout, _ = tool("check-regression-files", "--regression-dir", str(copy), "--repository-root", str(ROOT),
+                           "--case", CASE)
+    check("check-regression-files --case reports the invalid case", code == 1 and "speed" in stdout, stdout)
+    code, stdout, _ = tool("check-regression-files", "--regression-dir", str(tree), "--repository-root", str(ROOT),
+                           "--case", CASE)
+    check("check-regression-files --case passes a valid case", code == 0, stdout)
+    code, stdout, _ = tool("run-regression", "--milestone", "M0", "--regression-dir", str(copy),
+                           "--bin-dir", str(bin_directory), "--work-dir", str(copy.parent / "work"))
+    check("a milestone run fails the invalid case on its own", code == 1 and "0 of 1 run(s) passed" in stdout,
+          stdout)
+    edit_json(copy / "milestones" / "M0.json", lambda d: d.update(cases=["Not A Case"]))
+    code, stdout, stderr = tool("run-regression", "--list", "--regression-dir", str(copy))
+    check("an invalid milestone list fails the listing", code == 1 and "not a case name" in stderr, stderr)
+
+
+def main() -> int:
+    try:
+        for test in (test_json, test_exact, test_side_cars, test_comparison, test_compare_output_cli,
+                     test_update_and_run, test_empty_tree, test_migration, test_command_lines,
+                     test_versions_agree_with_io, test_input_for_scalar_type, test_inline_rounding,
+                     test_io_interop, test_high_precision, test_exponent_bound, test_review_findings):
+            try:
+                test()
+            except Exception as error:  # report and continue with the next group
+                import traceback
+                FAILURES.append(f"{test.__name__} raised {type(error).__name__}: {error}\n{traceback.format_exc()}")
+    finally:
+        shutil.rmtree(SCRATCH, ignore_errors=True)
+    if FAILURES:
+        print("Regression-tool tests failed:")
+        for failure in FAILURES:
+            print(f"  {failure}")
+        return 1
+    print("Regression-tool tests passed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

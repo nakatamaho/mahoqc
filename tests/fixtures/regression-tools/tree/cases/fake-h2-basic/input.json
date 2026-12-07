@@ -1,0 +1,31 @@
+{
+  "schema": { "name": "mahoqc-input", "version": 1 },
+  "system": { "geometry": { "file": "../../molecules/h2.xyz" }, "charge": 0, "multiplicity": 1 },
+  "method": {
+    "name": "fake",
+    "results": {
+      "binary32": {
+        "total_energy": "-1.117152e+00",
+        "orbital_energies": ["-5.78125e-01", "6.25e-01", "1.5e+00"],
+        "amplitude": ["3e-01", "-4e-01"]
+      },
+      "binary64": {
+        "total_energy": "-1.1171516e+00",
+        "orbital_energies": ["-5.78125e-01", "6.25e-01", "1.5e+00"],
+        "amplitude": ["3e-01", "-4e-01"]
+      },
+      "binary128": {
+        "total_energy": "-1.1171516000000000123e+00",
+        "orbital_energies": ["-5.78125e-01", "6.25e-01", "1.5e+00"],
+        "amplitude": ["3e-01", "-4e-01"]
+      },
+      "mpfr": {
+        "total_energy": "-1.1171516000000000123e+00",
+        "orbital_energies": ["-5.78125e-01", "6.25e-01", "1.5e+00"],
+        "amplitude": ["3e-01", "-4e-01"]
+      }
+    }
+  },
+  "numerics": { "scalar_type": "binary64" },
+  "output": { "inline_limit": 2 }
+}

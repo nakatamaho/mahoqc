@@ -1,0 +1,6 @@
+{
+  "schema": { "name": "mahoqc-molecule-provenance", "version": 1 },
+  "kind": "constructed",
+  "description": "Two hydrogen atoms on the z axis, 0.74 angstrom apart; a test fixture",
+  "reference": null
+}

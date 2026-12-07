@@ -1,0 +1,35 @@
+{
+  "schema": { "name": "mahoqc-comparison", "version": 1 },
+  "program": "mahoqc-fake",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.total_energy",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": { "binary64": 1e-9, "binary32": "1e-3", "binary128": "1e-25", "mpfr-256": "1e-60" }
+      },
+      "justification": "Test fixture: illustrative convergence tolerances"
+    },
+    {
+      "path": "results.orbital_energies",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "hartree",
+        "relative": { "binary64": "1e-12", "binary32": "1e-5", "binary128": "1e-30", "mpfr-256": "1e-70" }
+      },
+      "justification": "Test fixture: illustrative relative tolerances"
+    },
+    {
+      "path": "results.amplitude",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "hartree",
+        "absolute": { "binary64": "5e-9", "binary32": "1e-4", "binary128": "1e-25", "mpfr-256": "1e-60" },
+        "relative": { "binary64": "1e-8", "binary32": "1e-4", "binary128": "1e-25", "mpfr-256": "1e-60" }
+      },
+      "justification": "Test fixture: both bounds must hold"
+    }
+  ]
+}

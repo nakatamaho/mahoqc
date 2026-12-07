@@ -1,0 +1,184 @@
+{
+  "schema": {
+    "name": "mahoqc-output",
+    "version": 1
+  },
+  "status": "success",
+  "provenance": {
+    "program": "mahoqc-io-fixture",
+    "version": "0.0.0",
+    "source_revision": "9a5a844adce76288f133c5e4649b53f09bcdee0a-modified",
+    "compiler": "GNU 15.2.0",
+    "libraries": {
+      "c_library": "glibc 2.43",
+      "blas_lapack": "none",
+      "gmp": "6.3.0",
+      "mpfr": "4.2.2",
+      "mpc": "1.3.1",
+      "gmpfrxx_mkii": "1.5.0",
+      "mplapack": "3.0.1 (revision f1575f6)"
+    },
+    "processor": "Intel(R) Core(TM) i5-9600 CPU @ 3.10GHz",
+    "scalar_type": {
+      "name": "binary128",
+      "precision_bits": 113,
+      "rounding": "nearest_even"
+    },
+    "constants_set": "CODATA2022",
+    "threads": {
+      "linear_algebra": 1
+    }
+  },
+  "input": {
+    "schema": {
+      "name": "mahoqc-input",
+      "version": 1
+    },
+    "system": {
+      "geometry": {
+        "unit": "angstrom",
+        "atoms": [
+          {
+            "element": "H",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "element": "H",
+            "position": [
+              0.0,
+              0.0,
+              0.74
+            ]
+          }
+        ]
+      },
+      "charge": 0,
+      "multiplicity": 1
+    },
+    "method": {
+      "name": "io-fixture"
+    },
+    "numerics": {
+      "scalar_type": "binary128",
+      "threads": 1,
+      "thresholds": {}
+    },
+    "output": {
+      "directory": "files",
+      "prefix": "input",
+      "inline_limit": 4
+    }
+  },
+  "thresholds": {},
+  "results": {
+    "energy": {
+      "value": "-3.33333333333333333333333333333333317e-01",
+      "unit": "hartree"
+    },
+    "amplitude": {
+      "value": [
+        "-3.33333333333333333333333333333333317e-01",
+        "1.00000000000000000000000000000000005e-01"
+      ],
+      "unit": "hartree"
+    },
+    "inline_real": {
+      "unit": "hartree",
+      "shape": [
+        9
+      ],
+      "values": [
+        "0.00000000000000000000000000000000000e+00",
+        "-0.00000000000000000000000000000000000e+00",
+        "1.00000000000000000000000000000000000e+00",
+        "-3.33333333333333333333333333333333317e-01",
+        "1.00000000000000000000000000000000005e-01",
+        "1.18973149535723176508575932662800702e+4932",
+        "-3.36210314311209350626267781732175260e-4932",
+        "6.47517511943802511092443895822764655e-4966",
+        "-3.36210314311209350626267781732175196e-4932"
+      ]
+    },
+    "inline_complex": {
+      "unit": "hartree",
+      "shape": [
+        9
+      ],
+      "complex": true,
+      "values": [
+        [
+          "0.00000000000000000000000000000000000e+00",
+          "-0.00000000000000000000000000000000000e+00"
+        ],
+        [
+          "-0.00000000000000000000000000000000000e+00",
+          "1.00000000000000000000000000000000000e+00"
+        ],
+        [
+          "1.00000000000000000000000000000000000e+00",
+          "-3.33333333333333333333333333333333317e-01"
+        ],
+        [
+          "-3.33333333333333333333333333333333317e-01",
+          "1.00000000000000000000000000000000005e-01"
+        ],
+        [
+          "1.00000000000000000000000000000000005e-01",
+          "1.18973149535723176508575932662800702e+4932"
+        ],
+        [
+          "1.18973149535723176508575932662800702e+4932",
+          "-3.36210314311209350626267781732175260e-4932"
+        ],
+        [
+          "-3.36210314311209350626267781732175260e-4932",
+          "6.47517511943802511092443895822764655e-4966"
+        ],
+        [
+          "6.47517511943802511092443895822764655e-4966",
+          "-3.36210314311209350626267781732175196e-4932"
+        ],
+        [
+          "-3.36210314311209350626267781732175196e-4932",
+          "0.00000000000000000000000000000000000e+00"
+        ]
+      ]
+    },
+    "file_real": {
+      "unit": "hartree",
+      "shape": [
+        9
+      ],
+      "file": "input.file_real.bin",
+      "element_type": "binary128",
+      "complex": false,
+      "byte_order": "little",
+      "symmetry": "none",
+      "sha256": "3fc541f2168aea317dcb1ab02bb481138efe10cab778504302cecc4b82957f44"
+    },
+    "file_complex": {
+      "unit": "hartree",
+      "shape": [
+        9
+      ],
+      "file": "input.file_complex.bin",
+      "element_type": "binary128",
+      "complex": true,
+      "byte_order": "little",
+      "symmetry": "none",
+      "sha256": "653fd17586aa2fae5a3ca63a41039ace069390911b0c1e8e9b8fe99a8e317fae"
+    }
+  },
+  "warnings": [],
+  "run": {
+    "started": "1970-01-01T00:00:00Z",
+    "wall_time": {
+      "value": 0e+00,
+      "unit": "second"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "schema": { "name": "mahoqc-external-reference", "version": 1 },
+  "sources": [
+    {
+      "kind": "program",
+      "program": "fake-external-program",
+      "version": "1.0",
+      "date": "2026-01-01",
+      "input": "external/fake/input.txt",
+      "quantities": [
+        { "path": "results.total_energy", "value": "-1.11715160000000001230000000000000000000000000000000000000000000", "unit": "hartree", "digits_reported": 63 }
+      ]
+    }
+  ]
+}
