@@ -76,6 +76,17 @@ routines, which is a general-purpose numerical dependency.
 Every size and index is a `std::int64_t`. MahoQC defines its own containers
 and views; they are specified in [`linear-algebra.md`](linear-algebra.md).
 
+## External numerical dependencies
+
+| Library | Purpose | Version |
+| --- | --- | --- |
+| BLAS and LAPACK, ILP64 | Linear algebra for binary32 and binary64 | Any conforming implementation; the one in use is recorded in the output |
+| MPLAPACK | Linear algebra for the other scalar types | `master` at commit `f1575f6` of <https://github.com/nakatamaho/mplapack> |
+| gmpfrxx_mkII | C++ interface to MPFR for the `mpfr` scalar type | 1.5.0 of <https://github.com/nakatamaho/gmpfrxx_mkII> |
+
+These are general-purpose numerical libraries. The versions are pinned; a change
+of version is a recorded decision.
+
 ## Units and constants
 
 All internal quantities are in Hartree atomic units

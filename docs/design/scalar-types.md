@@ -151,6 +151,9 @@ has its own rule.
 
 Further rules:
 
+- This document gives the general rules only. The formula for each threshold is
+  fixed in the design document of the module that uses it, from the error
+  analysis of that algorithm.
 - A requested convergence threshold that the working precision cannot resolve is
   an error. It is not clamped silently.
 - Every threshold in effect is written to the output.
