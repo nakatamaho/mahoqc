@@ -79,3 +79,34 @@ authoritative bibliographic records.
 - Container: NIST Special Publication 811, 2008 Edition, National Institute of Standards and Technology, March 2008
 - Verification: authors, title, series number, edition, and date checked against the document itself. No DOI is recorded.
 - Relevance to MahoQC: definition of the thermochemical calorie.
+
+<a id="rfc-8259"></a>
+### Bray (Ed.) — The JavaScript Object Notation (JSON) Data Interchange Format
+
+- Author: T. Bray, Ed.
+- Title: The JavaScript Object Notation (JSON) Data Interchange Format
+- Container: RFC 8259, STD 90, Internet Standard, RFC Editor, December 2017; obsoletes RFC 7159
+- URL: <https://www.rfc-editor.org/info/rfc8259>
+- Verification: author, title, number, status, date, and obsoleted RFC checked against the RFC Editor record and the RFC text. No DOI is recorded.
+- Relevance to MahoQC: grammar of the JSON input and output documents.
+
+<a id="fips-180-4"></a>
+### NIST — Secure Hash Standard (SHS), FIPS 180-4
+
+- Author: National Institute of Standards and Technology
+- Title: Secure Hash Standard (SHS)
+- Container: Federal Information Processing Standards Publication 180-4, August 2015
+- DOI: [`10.6028/NIST.FIPS.180-4`](https://doi.org/10.6028/NIST.FIPS.180-4) (as linked from the NIST publication record)
+- URL: <https://csrc.nist.gov/pubs/fips/180-4/upd1/final>
+- Verification: author, title, number, date, and DOI checked against the NIST publication record.
+- Relevance to MahoQC: SHA-256, the checksum of side-car files.
+
+<a id="ieee-754-2019"></a>
+### IEEE — IEEE Standard for Floating-Point Arithmetic, IEEE Std 754-2019
+
+- Author: IEEE
+- Title: IEEE Standard for Floating-Point Arithmetic
+- Container: IEEE Std 754-2019, approved 2019-06-13, published 2019-07-22; supersedes IEEE Std 754-2008
+- URL: <https://standards.ieee.org/ieee/754/6210/>
+- Verification: title, number, and dates checked against the IEEE Standards Association record. No DOI or ISBN is recorded because the publisher record could not be read.
+- Relevance to MahoQC: binary32, binary64, and binary128 formats and their interchange encodings.

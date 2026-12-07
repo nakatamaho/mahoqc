@@ -23,7 +23,7 @@ follows [`scalar-types.md`](scalar-types.md), and units follow
 
 ## JSON profile
 
-- Documents are UTF-8 JSON as defined by RFC 8259.
+- Documents are UTF-8 JSON as defined by RFC 8259 ([bibliography](../references/bibliography.md#rfc-8259)).
 - Keys are lower-case words joined by underscores. A key occurs at most once in
   an object.
 - NaN and infinity are never written, and are rejected on input.
