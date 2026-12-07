@@ -74,7 +74,9 @@ selected through the traits and is never written as `std::complex<Real>` in
 templated code, because for `mpfr` it is not a `std::complex`. The C++ standard
 library does not provide mathematical functions for `std::complex<_Float128>`;
 functions of complex values, such as the absolute value, are therefore provided
-by `mahoqc::math` for every complex type.
+by `mahoqc::math` for every complex type. They are added with the first module
+that computes with complex values; until then `core` provides the complex types
+and their traits only.
 
 The `mpfr` real type is `mpfrxx::mpfr_class`. An array of such values has the
 layout MPLAPACK expects, so `linalg` passes the data pointer directly.
@@ -114,7 +116,10 @@ The result of an operator need not have the type `Real`; it must convert to
 `integer_power(x, n)` is defined for every type by the same sequence of
 multiplications, left-to-right binary exponentiation, followed by one division
 when `n` is negative. It is not the `pow` function of the underlying library, so
-its rounding is the same function of the type's arithmetic everywhere.
+its rounding is the same function of the type's arithmetic everywhere. For
+negative `n` the positive power is formed first: when it overflows, the result
+is zero even if the true value is representable. The exponent has the type
+`Index`; another integer type does not compile.
 
 A formulation that needs a function outside this list adds it here first.
 
@@ -157,7 +162,12 @@ time.
    explicitly with `math::convert<To>(value)` and occurs only at module
    boundaries and at input and output. A narrowing conversion is never implicit.
    In particular no `double` or `float` value is converted to `Real` implicitly;
-   gmpfrxx_mkII would accept such a conversion silently.
+   gmpfrxx_mkII would accept such a conversion silently. `math::convert` rounds
+   to nearest. A finite value beyond the range of the target is an error. A
+   value too small for the target becomes a subnormal number or zero without an
+   error, unlike a decimal input datum that rounds to zero: a computed quantity
+   that vanishes at the target precision is a legitimate result. An infinity or
+   a NaN is passed on and is detected at the module boundary.
 7. **Real and complex are distinguished.** A function whose formulation is
    restricted to real quantities takes `Real`. A function that is valid for
    complex quantities takes `Scalar` and obtains the real type from the traits.
@@ -170,13 +180,25 @@ time.
 
 Rules 1, 2, 4, and 8 are mechanical and are enforced by
 `tools/check-scalar-rules.py`, which is registered with CTest. The files that
-name the real types and implement `mahoqc::math` for them are exempt; each
-carries a marker with the reason. The check for rule 8 is textual: it reports
-every `auto` declaration whose initializer contains an arithmetic operator.
+name the real types and implement `mahoqc::math` for them are exempt; they are
+listed in the tool, and a file cannot exempt itself. The checks are textual and
+err on the side of reporting:
 
-A function template that deduces `Real` from its argument does not accept an
-expression object. A call such as `math::max(a * b, c)` therefore does not
-compile for `mpfr`; the argument is written `Real(a * b)`.
+- rule 1 also covers the aliases `Binary32`, `Binary64`, `Binary128`, and
+  `MultiPrecision`, which may appear only as template arguments;
+- rule 4 reports every function of `<cmath>`, qualified or not, `std::numbers`,
+  and `std::numeric_limits` of a type that is not an integer type;
+- rule 8 reports an `auto` variable whose initializer contains an arithmetic
+  operator, every function with a deduced return type, and every lambda that
+  returns an arithmetic expression without a stated return type. Code that
+  trips the check without an arithmetic result of a scalar type, such as
+  `auto next = iterator + 1`, is written with its type as well.
+
+Every function of `mahoqc::math` deduces `Real` from its arguments, and all
+arguments of a call must have exactly that type. An integer, a value of another
+real type, or an expression object is rejected at compile time. A call such as
+`math::max(a * b, c)` therefore does not compile for `mpfr`; the argument is
+written `Real(a * b)`.
 
 <a id="decimal-data"></a>
 ## Decimal data

@@ -59,11 +59,15 @@ the following rules.
    object of a scalar type has static storage duration, because such an object
    could be created before the context exists.
 4. **The environment has no effect.** gmpfrxx_mkII reads default precision,
-   rounding mode, and exponent range from environment variables. Because `core`
-   sets every one of these explicitly, those variables do not influence a MahoQC
-   result.
-5. **The context is checked.** In debug builds, the `linalg` back end verifies
-   that the precision of the values it receives equals the process precision.
+   rounding mode, and exponent range from environment variables, separately for
+   its real and its complex type. Because `core` sets every one of these
+   explicitly, for both types, those variables do not influence a MahoQC
+   result. The tests of `core` run a second time with all of them set.
+5. **The context is checked.** Conversion to and from decimal text and
+   conversion between real types verify that an `mpfr` value has the precision
+   of the process and that the calling thread has established the context. In
+   debug builds, the `linalg` back end verifies the same for the values it
+   receives.
 6. **The context is recorded.** The output states the precision, the rounding
    mode, and the exponent range.
 

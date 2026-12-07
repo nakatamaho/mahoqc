@@ -32,6 +32,13 @@ template <RealScalar Real> void test_traits() {
     MAHOQC_CHECK(!math::is_finite(beyond));
     const Real largest_plus_one = largest + one;
     MAHOQC_CHECK(largest_plus_one == largest);
+    // The largest value is (2 - epsilon) times a power of two whose double
+    // overflows: its significand has every bit set.
+    const Real leading_power = largest / (Real(2) - epsilon);
+    MAHOQC_CHECK(leading_power * (Real(2) - epsilon) == largest);
+    const Real doubled_power = leading_power * Real(2);
+    MAHOQC_CHECK(!math::is_finite(doubled_power));
+    MAHOQC_CHECK(math::floor(leading_power) == leading_power);
 
     const Real smallest = scalar_traits<Real>::smallest_normal();
     MAHOQC_CHECK(smallest > Real(0));
@@ -39,6 +46,13 @@ template <RealScalar Real> void test_traits() {
     // A normal number keeps full precision: scaling it up and down is exact.
     const Real scaled = smallest * (one + epsilon);
     MAHOQC_CHECK(scaled / smallest == one + epsilon);
+    // Half of it is not a normal number: it is subnormal and has lost one bit,
+    // or, for a type without subnormal numbers, it is zero. Either way the
+    // same scaling is no longer exact.
+    const Real below_normal = smallest / Real(2);
+    const Real scaled_below = below_normal * (one + epsilon);
+    MAHOQC_CHECK(!(scaled_below / below_normal == one + epsilon));
+    MAHOQC_CHECK(math::integer_power(Real(2), Index{-3}) > smallest);
 
     // The complex type shares the properties of its real type.
     using Complex = typename scalar_traits<Real>::complex_type;

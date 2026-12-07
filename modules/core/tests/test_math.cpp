@@ -1,6 +1,10 @@
 #include "test_support.hpp"
 
 #include "mahoqc/core/decimal.hpp"
+#include "reference_values.hpp"
+
+#include <cstddef>
+#include <string_view>
 
 #include <cstdint>
 #include <limits>
@@ -43,8 +47,10 @@ template <RealScalar Real> void test_exact_functions() {
     MAHOQC_CHECK(agree(Real(root_two * root_two), Real(2), 2));
 
     // (1 + e)(1 - e) = 1 - e^2 rounds to 1 when it is computed with a separate
-    // multiplication, and gives -e^2 exactly when it is fused. This checks
-    // both that math::fma fuses and that the compiler does not.
+    // multiplication, and gives -e^2 exactly when it is fused. This checks that
+    // math::fma fuses. That the compiler does not fuse on its own is ensured by
+    // the build option, which tools/check-compile-flags.py verifies; this test
+    // cannot show it, because the compiler may evaluate it at compile time.
     const Real above = one + epsilon;
     const Real below = one - epsilon;
     const Real product = above * below;
@@ -158,43 +164,102 @@ template <RealScalar Real> void test_from_integer() {
     }
 }
 
-// Conversion between real types, and the elementary functions of each type
-// against those of the widest enabled type, which is an independent
-// implementation.
-template <RealScalar Real, RealScalar Wide> void test_against_wider_type() {
+// The elementary functions against reference values that mpmath computed; see
+// reference_values.hpp. The reference is parsed with correct rounding, so it
+// is the true value to within half a unit.
+//
+// Floating-point comparison tolerance: 16 units for the functions of the C
+// library, as above. The functions of MPFR are correctly rounded, so the mpfr
+// type must reproduce the correctly rounded reference exactly.
+template <RealScalar Real>
+bool matches_reference(bool exact, const Real& value, std::string_view text) {
+    const Real expected = mahoqc::parse_decimal<Real>(text);
+    return exact ? (value == expected) : agree(value, expected, function_units);
+}
+
+template <RealScalar Real> void test_against_reference_values() {
+    namespace reference = mahoqc::test::reference;
+    const bool exact = scalar_traits<Real>::name == "mpfr";
     const Real one = Real(1);
-    const Real third = one / Real(3);
-
-    // Widening is exact, so narrowing the widened value returns it.
-    const Wide widened = math::convert<Wide>(third);
-    MAHOQC_CHECK(math::convert<Real>(widened) == third);
-    MAHOQC_CHECK(math::convert<Wide>(one) == Wide(1));
-    // Narrowing rounds to nearest: one third in Wide becomes one third in Real.
-    const Wide wide_third = Wide(1) / Wide(3);
-    MAHOQC_CHECK(math::convert<Real>(wide_third) == third);
-
-    if (scalar_traits<Real>::precision() < scalar_traits<Wide>::precision()) {
-        const Wide wide_largest = scalar_traits<Wide>::largest();
-        MAHOQC_CHECK_THROWS(math::convert<Real>(wide_largest), ErrorKind::numerical_failure);
-        MAHOQC_CHECK(math::convert<Real>(math::pi<Wide>()) == math::pi<Real>());
+    for (std::size_t index = 0; index < reference::arguments.size(); ++index) {
+        const Real x = Real(reference::arguments[index][0]) / Real(reference::arguments[index][1]);
+        // sqrt is correctly rounded for every type.
+        MAHOQC_CHECK(math::sqrt(x) == mahoqc::parse_decimal<Real>(reference::sqrt[index]));
+        MAHOQC_CHECK(matches_reference(exact, math::exp(x), reference::exp[index]));
+        MAHOQC_CHECK(matches_reference(exact, math::log(x), reference::log[index]));
+        MAHOQC_CHECK(matches_reference(exact, math::sin(x), reference::sin[index]));
+        MAHOQC_CHECK(matches_reference(exact, math::cos(x), reference::cos[index]));
+        MAHOQC_CHECK(
+            matches_reference(exact, math::atan2(x, one), reference::atan2_with_one[index]));
+        MAHOQC_CHECK(matches_reference(exact, math::erf(x), reference::erf[index]));
+        MAHOQC_CHECK(matches_reference(exact, math::erfc(x), reference::erfc[index]));
     }
+    // pi is rounded to nearest in every type.
+    MAHOQC_CHECK(math::pi<Real>() == mahoqc::parse_decimal<Real>(reference::pi));
+}
 
-    const Real arguments[] = {third, one, Real(Real(5) / Real(2)), Real(-third),
-                              Real(Real(7) / Real(4))};
-    for (const Real& x : arguments) {
-        const Wide wide_x = math::convert<Wide>(x);
-        MAHOQC_CHECK(agree(math::exp(x), math::convert<Real>(math::exp(wide_x)), function_units));
-        MAHOQC_CHECK(agree(math::sin(x), math::convert<Real>(math::sin(wide_x)), function_units));
-        MAHOQC_CHECK(agree(math::cos(x), math::convert<Real>(math::cos(wide_x)), function_units));
-        MAHOQC_CHECK(agree(math::erf(x), math::convert<Real>(math::erf(wide_x)), function_units));
-        MAHOQC_CHECK(agree(math::erfc(x), math::convert<Real>(math::erfc(wide_x)), function_units));
-        MAHOQC_CHECK(agree(math::atan2(x, one), math::convert<Real>(math::atan2(wide_x, Wide(1))),
-                           function_units));
-        if (x > Real(0)) {
-            MAHOQC_CHECK(
-                agree(math::log(x), math::convert<Real>(math::log(wide_x)), function_units));
-            MAHOQC_CHECK(math::sqrt(x) == math::convert<Real>(math::sqrt(wide_x)));
+// Conversion from From to To, for every pair of enabled real types.
+template <RealScalar From, RealScalar To> void test_conversion_pair() {
+    const long from_precision = scalar_traits<From>::precision();
+    const long to_precision = scalar_traits<To>::precision();
+    const From third = From(1) / From(3);
+
+    MAHOQC_CHECK(math::convert<To>(From(1)) == To(1));
+    MAHOQC_CHECK(math::convert<To>(From(-3)) == To(-3));
+    MAHOQC_CHECK(math::convert<To>(From(0)) == To(0));
+
+    // An infinity and a NaN are passed on, not reported.
+    const From infinite = scalar_traits<From>::largest() * From(2);
+    const To converted_infinite = math::convert<To>(infinite);
+    MAHOQC_CHECK(!math::is_finite(converted_infinite));
+    MAHOQC_CHECK(converted_infinite > To(0));
+    const From not_a_number = infinite - infinite;
+    const To converted_not_a_number = math::convert<To>(not_a_number);
+    MAHOQC_CHECK(converted_not_a_number != converted_not_a_number);
+
+    if (to_precision >= from_precision) {
+        // Widening is exact, so converting back returns the value.
+        const From values[] = {third, From(-third), scalar_traits<From>::largest(),
+                               scalar_traits<From>::smallest_normal(),
+                               scalar_traits<From>::epsilon()};
+        for (const From& value : values) {
+            const To widened = math::convert<To>(value);
+            MAHOQC_CHECK(math::is_finite(widened));
+            MAHOQC_CHECK(math::convert<From>(widened) == value);
         }
+        // The widened third is the third of From, not of To.
+        if (to_precision > from_precision) {
+            const To wide_third = To(1) / To(3);
+            MAHOQC_CHECK(math::convert<To>(third) != wide_third);
+        }
+    } else {
+        // Narrowing rounds to nearest.
+        MAHOQC_CHECK(math::convert<To>(third) == To(1) / To(3));
+        MAHOQC_CHECK(math::convert<To>(From(-third)) == To(-1) / To(3));
+        MAHOQC_CHECK(math::convert<To>(math::pi<From>()) == math::pi<To>());
+        // Halfway between 1 and the next number of To: ties go to the even
+        // significand, which is 1; anything above the midpoint goes up.
+        const From to_epsilon = math::convert<From>(scalar_traits<To>::epsilon());
+        const From midpoint = From(1) + to_epsilon / From(2);
+        MAHOQC_CHECK(math::convert<To>(midpoint) == To(1));
+        const From above_midpoint = midpoint + scalar_traits<From>::epsilon();
+        MAHOQC_CHECK(math::convert<To>(above_midpoint) == To(1) + scalar_traits<To>::epsilon());
+
+        // The range of every narrower type is smaller at both ends.
+        MAHOQC_CHECK_THROWS(math::convert<To>(scalar_traits<From>::largest()),
+                            ErrorKind::numerical_failure);
+        MAHOQC_CHECK_THROWS(math::convert<To>(From(-scalar_traits<From>::largest())),
+                            ErrorKind::numerical_failure);
+        MAHOQC_CHECK(math::convert<To>(scalar_traits<From>::smallest_normal()) == To(0));
+        // The largest value of To converts exactly in both directions.
+        const From to_largest = math::convert<From>(scalar_traits<To>::largest());
+        MAHOQC_CHECK(math::convert<To>(to_largest) == scalar_traits<To>::largest());
+        // A subnormal result is returned: half the smallest normal number of To.
+        const From half_smallest =
+            math::convert<From>(scalar_traits<To>::smallest_normal()) / From(2);
+        const To subnormal = math::convert<To>(half_smallest);
+        MAHOQC_CHECK(subnormal > To(0));
+        MAHOQC_CHECK(subnormal + subnormal == scalar_traits<To>::smallest_normal());
     }
 }
 
@@ -208,13 +273,11 @@ int main() {
             test_elementary_functions<Real>();
             test_integer_power<Real>();
             test_from_integer<Real>();
-#if defined(MAHOQC_ENABLE_MPFR)
-            test_against_wider_type<Real, mahoqc::MultiPrecision>();
-#elif defined(MAHOQC_ENABLE_BINARY128)
-            test_against_wider_type<Real, mahoqc::Binary128>();
-#else
-            test_against_wider_type<Real, mahoqc::Binary64>();
-#endif
+            test_against_reference_values<Real>();
+        });
+        mahoqc::test::for_each_real_type([]<typename From>(std::type_identity<From>) {
+            mahoqc::test::for_each_real_type(
+                []<typename To>(std::type_identity<To>) { test_conversion_pair<From, To>(); });
         });
     });
 }

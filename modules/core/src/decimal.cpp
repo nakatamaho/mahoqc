@@ -213,16 +213,13 @@ std::string format_decimal(const Binary128& value) {
 
 void parse_decimal(std::string_view text, DecimalSyntax syntax, MultiPrecision& result) {
     const DecimalText decimal = validate(text, syntax);
+    MultiPrecision value;
+    math::detail::require_process_precision(value);
     if (!decimal.is_nonzero) {
         result = signed_zero<MultiPrecision>(decimal);
         return;
     }
     const std::string terminated(decimal.number);
-    MultiPrecision value;
-    if (value.precision() != process_mpfr_precision_bits()) {
-        throw Error(ErrorKind::internal_error,
-                    "An mpfr value does not have the precision of the process");
-    }
     if (mpfr_set_str(value.get_mpfr_t(), terminated.c_str(), 10, MPFR_RNDN) != 0) {
         throw Error(ErrorKind::internal_error,
                     "The validated number " + std::string(text) + " was not converted completely");
@@ -234,6 +231,7 @@ void parse_decimal(std::string_view text, DecimalSyntax syntax, MultiPrecision& 
 }
 
 std::string format_decimal(const MultiPrecision& value) {
+    math::detail::require_process_precision(value);
     if (!math::is_finite(value)) {
         throw_not_finite(scalar_traits<MultiPrecision>::name);
     }

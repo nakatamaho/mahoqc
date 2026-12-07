@@ -11,6 +11,9 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# The compilation database is an input of tools/check-compile-flags.py.
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 # Floating-point contraction is disabled for every target. A fused multiply-add
 # occurs only where the code requests one. See docs/design/scalar-types.md.
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -21,7 +24,8 @@ endif()
 
 option(MAHOQC_ENABLE_SANITIZERS "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 if(MAHOQC_ENABLE_SANITIZERS)
-    add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
+    # Without -fno-sanitize-recover an undefined-behaviour report does not fail a test.
+    add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
     add_link_options(-fsanitize=address,undefined)
 endif()
 
@@ -83,6 +87,10 @@ if(Python3_Interpreter_FOUND)
         NAME scalar-rules
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/check-scalar-rules.py
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    add_test(
+        NAME compile-flags
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/check-compile-flags.py ${CMAKE_BINARY_DIR}
     )
     add_test(
         NAME markdown-math-checker-tests

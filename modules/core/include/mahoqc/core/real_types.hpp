@@ -1,8 +1,6 @@
 #ifndef MAHOQC_CORE_REAL_TYPES_HPP
 #define MAHOQC_CORE_REAL_TYPES_HPP
 
-// mahoqc-scalar-rules: exempt (this file names the supported real types)
-//
 // The supported real types and their complex types.
 // See docs/design/scalar-types.md, "Supported real types".
 //
@@ -27,6 +25,10 @@
 #if GMPXX_MKII_DEFAULT_CONTEXT_MODE != GMPXX_MKII_DEFAULT_CONTEXT_EXTERNAL_PROVIDER
 #error "gmpfrxx_mkII must be used in external-provider mode; see docs/design/scalar-types.md"
 #endif
+#include <string_view>
+// The version is pinned; see docs/design/architecture.md.
+static_assert(std::string_view(GMPFRXX_MKII_VERSION) == "1.5.0",
+              "MahoQC requires gmpfrxx_mkII 1.5.0, in MahoQC and in MPLAPACK");
 #endif
 
 namespace mahoqc {

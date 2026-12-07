@@ -53,12 +53,20 @@ void establish_numerical_context(const NumericalContext& context) {
     mpfrxx::set_default_rounding_mode(MPFR_RNDN);
     mpfrxx::set_default_exponent_range(static_cast<mpfr_exp_t>(mpfr_exponent_minimum),
                                        static_cast<mpfr_exp_t>(mpfr_exponent_maximum));
-    mpfrxx::clear_mpc_precision_override();
-    mpfrxx::clear_mpc_rounding_override();
+    // The complex type has defaults of its own, which the wrapper would read
+    // from the environment at its first use. Apply that first-use policy now
+    // and then replace whatever it installed.
+    mpfrxx::initialize_mpc_defaults_for_current_thread();
+    mpfrxx::set_default_mpc_precision_bits(static_cast<mpfr_prec_t>(requested));
+    mpfrxx::set_default_mpc_rounding_mode(MPFR_RNDN);
 
     if (mpfr_get_default_prec() != static_cast<mpfr_prec_t>(requested) ||
         mpfr_get_default_rounding_mode() != MPFR_RNDN || mpfr_get_emin() != mpfr_exponent_minimum ||
-        mpfr_get_emax() != mpfr_exponent_maximum) {
+        mpfr_get_emax() != mpfr_exponent_maximum ||
+        mpfrxx::default_mpc_real_precision_bits() != static_cast<mpfr_prec_t>(requested) ||
+        mpfrxx::default_mpc_imag_precision_bits() != static_cast<mpfr_prec_t>(requested) ||
+        mpfrxx::default_mpc_real_rounding_mode() != MPFR_RNDN ||
+        mpfrxx::default_mpc_imag_rounding_mode() != MPFR_RNDN) {
         throw Error(ErrorKind::internal_error,
                     "The MPFR library did not accept the numerical context");
     }

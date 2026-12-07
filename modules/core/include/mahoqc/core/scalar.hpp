@@ -3,11 +3,16 @@
 
 // The concept that constrains templates over a real type.
 // See docs/design/scalar-types.md, "Requirements on a real type".
+//
+// Conversion from and to decimal text is the remaining requirement of that
+// section. It is declared in decimal.hpp, which needs this concept, and is
+// provided there for every type that satisfies it.
 
 #include "mahoqc/core/math.hpp"
 #include "mahoqc/core/scalar_traits.hpp"
 
 #include <concepts>
+#include <cstdint>
 #include <string_view>
 
 namespace mahoqc {
@@ -31,6 +36,12 @@ concept ArithmeticWith = requires(const Real& x, const Operand& y) {
     { x <= y } -> std::convertible_to<bool>;
     { x > y } -> std::convertible_to<bool>;
     { x >= y } -> std::convertible_to<bool>;
+    { y == x } -> std::convertible_to<bool>;
+    { y != x } -> std::convertible_to<bool>;
+    { y < x } -> std::convertible_to<bool>;
+    { y <= x } -> std::convertible_to<bool>;
+    { y > x } -> std::convertible_to<bool>;
+    { y >= x } -> std::convertible_to<bool>;
 };
 
 template <typename Real, typename Operand>
@@ -75,6 +86,8 @@ concept RealScalar =
         { math::erfc(x) } -> std::convertible_to<Real>;
         { math::is_finite(x) } -> std::convertible_to<bool>;
         { math::pi<Real>() } -> std::convertible_to<Real>;
+        { math::from_integer<Real>(std::int64_t{1}) } -> std::convertible_to<Real>;
+        { math::convert<Real>(x) } -> std::convertible_to<Real>;
     };
 
 static_assert(RealScalar<Binary32>);

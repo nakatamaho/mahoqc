@@ -11,7 +11,7 @@ namespace mahoqc::math {
 // The decimal expansion of pi to 50 significant digits, converted with correct
 // rounding; binary128 needs 36. The tests compare the result with the value
 // computed by MPFR and with the arctangent.
-template <> Binary128 pi<Binary128>() {
+Binary128 detail::pi(std::type_identity<Binary128>) {
     thread_local const Binary128 value =
         parse_decimal<Binary128>("3.1415926535897932384626433832795028841971693993751");
     return value;
@@ -20,7 +20,7 @@ template <> Binary128 pi<Binary128>() {
 
 #if defined(MAHOQC_ENABLE_MPFR)
 // Cached per thread and per precision; see docs/design/runtime-model.md.
-template <> MultiPrecision pi<MultiPrecision>() {
+MultiPrecision detail::pi(std::type_identity<MultiPrecision>) {
     struct Cache {
         long precision = 0;
         std::optional<MultiPrecision> value;
