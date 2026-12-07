@@ -8,15 +8,20 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | --- | --- | --- | --- |
 | M0 | Foundations | Notation, units and constants, scalar types, linear-algebra layer, input and output schema, regression harness | In progress |
 | M1 | System definition | Elements, geometry, charge and multiplicity, nuclear repulsion | Not started |
-| M2 | PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, self-consistent field, energies | Not started |
-| M3 | PM6 corrections | Dispersion and hydrogen-bond corrections | Not started |
-| M4 | xTB | Extended tight-binding Hamiltonians and their dispersion models | Not started |
-| M5 | Gaussian integrals | Boys function, overlap, kinetic, nuclear attraction, electron repulsion | Not started |
-| M6 | Hartree-Fock | Restricted, unrestricted, and restricted open-shell SCF | Not started |
-| M7 | Density functional theory | Numerical grids, exchange-correlation functionals, density fitting | Not started |
-| M8 | Post-Hartree-Fock | Perturbation theory and coupled-cluster methods | Not started |
-| M9 | Periodic systems | Lattice sums, Brillouin-zone sampling | Not started |
-| M10 | Relativistic methods | Two- and four-component Hamiltonians | Not started |
+| M2 | Gaussian basis and integrals | Basis functions, Boys function, overlap, kinetic, nuclear attraction, electron repulsion | Not started |
+| M3 | Hartree-Fock | Self-consistent field and convergence acceleration, restricted first, then unrestricted | Not started |
+| M4 | MP2 | Integral transformation and second-order perturbation energy | Not started |
+| M5 | PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, energies | Not started |
+| M6 | PM6 corrections | Dispersion and hydrogen-bond corrections | Not started |
+| M7 | xTB | Extended tight-binding Hamiltonians and their dispersion models | Not started |
+| M8 | Density functional theory | Numerical grids, exchange-correlation functionals, density fitting | Not started |
+| M9 | Coupled-cluster methods | Correlated wave-function methods beyond MP2 | Not started |
+| M10 | Periodic systems | Lattice sums, Brillouin-zone sampling | Not started |
+| M11 | Relativistic methods | Two- and four-component Hamiltonians | Not started |
+
+Hartree-Fock comes first because its self-consistent-field procedure can be
+verified against analytic cases and invariants, and the semi-empirical methods
+then reuse it.
 
 ## Exit criteria for every milestone
 
