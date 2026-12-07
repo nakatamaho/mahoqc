@@ -27,8 +27,38 @@ endif()
 
 enable_testing()
 
-# Modules are added here, in dependency order, when their milestone starts.
+# Scalar types. binary32 and binary64 are always built; the other two need
+# MPLAPACK. See docs/design/scalar-types.md and docs/design/architecture.md.
+option(MAHOQC_ENABLE_BINARY128 "Build the binary128 scalar type (GCC only)" OFF)
+option(MAHOQC_ENABLE_MPFR "Build the mpfr scalar type" OFF)
+
+add_library(mahoqc_scalar_types INTERFACE)
+if(MAHOQC_ENABLE_BINARY128)
+    if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        message(FATAL_ERROR "MAHOQC_ENABLE_BINARY128 requires GCC")
+    endif()
+    target_compile_definitions(mahoqc_scalar_types INTERFACE MAHOQC_ENABLE_BINARY128)
+endif()
+if(MAHOQC_ENABLE_MPFR)
+    # MPLAPACK provides the gmpfrxx_mkII headers it was built with and owns the
+    # default-context provider that gmpfrxx_mkII needs in external-provider mode.
+    find_package(mplapack REQUIRED COMPONENTS mpfr)
+    target_link_libraries(mahoqc_scalar_types INTERFACE mplapack::mplapack_mpfr)
+    target_compile_definitions(mahoqc_scalar_types INTERFACE
+        MAHOQC_ENABLE_MPFR
+        GMPXX_MKII_DEFAULT_CONTEXT_MODE=GMPXX_MKII_DEFAULT_CONTEXT_EXTERNAL_PROVIDER
+    )
+    if(MAHOQC_ENABLE_BINARY128)
+        target_compile_definitions(mahoqc_scalar_types INTERFACE MPFR_WANT_FLOAT128)
+    endif()
+endif()
+
+add_library(mahoqc_warnings INTERFACE)
+target_compile_options(mahoqc_warnings INTERFACE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
+
+# Modules, in dependency order. A module is added when its milestone starts.
 # See docs/design/architecture.md.
+add_subdirectory(modules/core)
 
 # Python is a development tool only. MahoQC builds without it; the repository
 # checks and the regression harness are registered when an interpreter exists.
@@ -42,6 +72,16 @@ if(Python3_Interpreter_FOUND)
     add_test(
         NAME doc-link-checker-tests
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_doc_links.py
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    add_test(
+        NAME scalar-rules-checker-tests
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_scalar_rules.py
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    add_test(
+        NAME scalar-rules
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/check-scalar-rules.py
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     )
     add_test(

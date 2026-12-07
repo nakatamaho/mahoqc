@@ -168,8 +168,15 @@ time.
    `auto`, an expression object of gmpfrxx_mkII would be stored instead of a
    value, and it would refer to operands that may change or be destroyed.
 
-Rules 1, 2, 4, and 8 are mechanical and are enforced by a checker in `tools/`
-that is registered with CTest.
+Rules 1, 2, 4, and 8 are mechanical and are enforced by
+`tools/check-scalar-rules.py`, which is registered with CTest. The files that
+name the real types and implement `mahoqc::math` for them are exempt; each
+carries a marker with the reason. The check for rule 8 is textual: it reports
+every `auto` declaration whose initializer contains an arithmetic operator.
+
+A function template that deduces `Real` from its argument does not accept an
+expression object. A call such as `math::max(a * b, c)` therefore does not
+compile for `mpfr`; the argument is written `Real(a * b)`.
 
 <a id="decimal-data"></a>
 ## Decimal data
