@@ -95,8 +95,18 @@ interrupted run does not leave a truncated file under the final name.
 
 ## Which arrays use a side-car file
 
-An array is written inline when it has no more elements than the inline limit,
-and to a side-car file otherwise. The limit is an input option.
+Whether a quantity may leave the JSON document depends on what it is indexed by,
+not only on its size.
+
+| Quantity | Examples | Where it is written |
+| --- | --- | --- |
+| The system and per-atom quantities | Geometry, element list, gradient, atomic charges | Always inline, whatever the number of atoms |
+| Scalars and iteration histories | Energies, convergence history | Always inline |
+| Arrays indexed by basis functions or orbitals | Overlap, Fock, and density matrices, orbital coefficients, two-electron integrals | Inline up to the inline limit, in a side-car file above it |
+
+The geometry is never moved to a side-car file: the output document alone must
+identify the system and suffice to repeat the calculation. The inline limit is
+an input option and counts the elements of one array.
 
 <a id="open-questions"></a>
 ## Open questions
