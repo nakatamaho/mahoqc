@@ -1,0 +1,97 @@
+# Architecture
+
+Status: Draft design. Sections marked "open" are decided during milestone M0
+([`ROADMAP.md`](../../ROADMAP.md)).
+
+## Modules
+
+MahoQC is a set of modules. Each module is a library with its own headers,
+sources, and tests, and has one executable in [`apps/`](../../apps/README.md).
+
+| Layer | Module | Responsibility |
+| --- | --- | --- |
+| 0 | `core` | Scalar-type support, mathematical and physical constants, units, error reporting |
+| 0 | `linalg` | Dense matrix and tensor containers, BLAS/LAPACK dispatch |
+| 0 | `io` | JSON input and output, binary side-car files, schema versions |
+| 1 | `system` | Elements, geometry, charge and multiplicity, nuclear repulsion |
+| 1 | `basis` | Slater-type and Gaussian-type basis functions |
+| 2 | `integrals` | One- and two-electron integrals |
+| 2 | `scf` | Self-consistent-field driver shared by all mean-field methods |
+| 3 | `nddo` | NDDO semi-empirical Hamiltonians |
+| 3 | `dispersion` | Dispersion and related empirical corrections |
+| 3 | `xtb` | Extended tight-binding Hamiltonians |
+| 3 | `hf` | Hartree-Fock |
+| 3 | `dft` | Grids and exchange-correlation functionals |
+| 4 | `posthf` | Correlated wave-function methods |
+| 4 | `periodic` | Periodic boundary conditions |
+| 4 | `relativistic` | Relativistic Hamiltonians |
+
+A module is created when its milestone starts, not before.
+
+## Dependency rule
+
+A module may depend only on modules in a lower layer, or on a module in its own
+layer that is listed as a dependency in its design document. Cycles are
+forbidden. The rule is enforced by the CMake target graph: a module links only
+the targets it is allowed to use, and its public headers include only those
+modules' public headers.
+
+## Module layout
+
+```text
+modules/<name>/
+  CMakeLists.txt
+  include/mahoqc/<name>/    public headers
+  src/                      implementation
+  tests/                    unit and scientific tests
+```
+
+Documents for the module live under `docs/<layer>/<name>/` for each
+documentation layer.
+
+## Scalar types
+
+Quantum-chemistry code is written as templates over a scalar type. Real and
+complex scalars are both supported; a formulation states when it is restricted
+to the real case.
+
+- No `double` or `float` appears in quantum-chemistry code except as a template
+  argument at an instantiation site.
+- No bare floating-point literal and no `M_PI` appears in templated code.
+  Constants are obtained from `core` at the working precision.
+- Thresholds are derived from the precision of the scalar type by a documented
+  rule and are reported in the output.
+
+Open: the list of supported types, the constants interface, and the threshold
+rules.
+
+## Linear algebra
+
+Matrices are stored column-major and indexed from zero. For binary32 and
+binary64 the `linalg` module calls BLAS and LAPACK directly. For other scalar
+types it dispatches to a multiple-precision implementation with the same
+interface.
+
+Open: integer width at the BLAS/LAPACK interface, container interfaces, and the
+multiple-precision back end.
+
+## Units and constants
+
+All internal quantities are in Hartree atomic units
+([`NOT-EQ-001`](../formulation/notation.md#not-eq-001)). Conversion happens only
+at the input and output boundary. Conversion factors come from one stated CODATA
+release and are defined in exactly one place in `core`.
+
+Open: the CODATA release, and the handling of methods that were parametrized
+with older conversion factors.
+
+## Executables and data
+
+Each executable reads a JSON document and writes a JSON document to standard
+output. Diagnostics go to standard error. Large arrays are written to binary
+side-car files that the JSON output describes: element type, shape, byte order,
+index order, symmetry packing, and checksum. Every input and output carries a
+schema version, and every output carries a provenance block.
+
+Open: the schema itself, the representation of multiple-precision values, and
+the side-car format.

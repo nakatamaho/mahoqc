@@ -1,0 +1,59 @@
+# MahoQC
+
+MahoQC is an **equation-first, source-independent quantum chemistry program**
+written in C++20.
+
+Every method is derived in the documentation before it is implemented, every
+equation has a permanent identifier, and every implementation is traceable from
+published literature through derivation, formulation, design, and independent
+verification. Source code from other quantum chemistry programs is not used as
+an implementation reference; see the
+[source-independence policy](SOURCE_INDEPENDENCE.md).
+
+## Status
+
+The repository was restarted from a blank slate in December 2026. It currently
+contains the development rules, the normative notation, the documentation
+structure, and the checking tools. It contains no quantum chemistry code yet.
+The order of work is defined in [`ROADMAP.md`](ROADMAP.md).
+
+## Design in brief
+
+- The scalar type is a template parameter, from binary32 to multiple precision.
+- BLAS and LAPACK are called directly through a thin MahoQC layer.
+- Hartree atomic units are used internally; other units exist only at the input
+  and output boundary.
+- The program is a set of modules with one-directional dependencies. Each module
+  is a library and has a small executable that reads JSON and writes JSON; large
+  arrays go to binary side-car files.
+- Regression inputs and reference results are organised per milestone under
+  [`regression/`](regression/README.md).
+
+The software architecture is described in
+[`docs/design/architecture.md`](docs/design/architecture.md).
+
+## Repository layout
+
+| Path | Content |
+| --- | --- |
+| [`AGENTS.md`](AGENTS.md) | Development rules for human and AI-assisted work |
+| [`SOURCE_INDEPENDENCE.md`](SOURCE_INDEPENDENCE.md) | Normative source-independence policy |
+| [`ROADMAP.md`](ROADMAP.md) | Milestones and their order |
+| [`docs/`](docs/README.md) | Notes, derivations, formulation, design, verification, references, provenance |
+| [`modules/`](modules/README.md) | One directory per module: headers, sources, tests |
+| [`apps/`](apps/README.md) | Command-line executables, one per module |
+| [`regression/`](regression/README.md) | Molecules, cases, and milestone lists |
+| [`tests/`](tests/README.md) | Tests of the repository tools |
+| `tools/` | Policy, equation-ID, link, and math-rendering checkers |
+
+## Checks
+
+```bash
+cmake --preset dev
+cmake --build --preset dev
+ctest --test-dir build/dev --output-on-failure
+```
+
+MahoQC is distributed under the [BSD-2-Clause license](LICENSE). Read
+[`AGENTS.md`](AGENTS.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md) before
+proposing work.

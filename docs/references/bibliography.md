@@ -1,0 +1,42 @@
+# Bibliography format and policy
+
+This file intentionally contains no unverified references. When a reference is added, record only metadata that has been checked against an authoritative source.
+
+Suggested entry fields:
+
+```text
+Authors:
+Title:
+Container (journal, book, or proceedings):
+Year:
+Volume / issue / pages:
+DOI: (verified, or omitted)
+ISBN: (verified, or omitted)
+URL:
+Relevance to MahoQC:
+```
+
+DOI and ISBN values MUST be verified before commit. Identifiers MUST NOT be guessed, and AI-generated citation metadata MUST NOT be accepted without verification. If an identifier cannot be verified, omit it. Copyrighted reference files belong outside the repository; see [`README.md`](README.md).
+
+## Verified references
+
+The following entries record only identifiers checked against publisher or
+authoritative bibliographic records.
+
+<a id="helgaker-jorgensen-olsen-mest"></a>
+### Helgaker, Jørgensen, and Olsen — Molecular Electronic-Structure Theory
+
+- Authors: Trygve Helgaker; Poul Jørgensen; Jeppe Olsen
+- Container: Wiley, 2000
+- ISBN: `9780471967552` (verified)
+- DOI: [`10.1002/9781119019572`](https://doi.org/10.1002/9781119019572) (verified electronic edition)
+- Relevance to MahoQC: Gaussian basis functions and molecular integral notation.
+
+<a id="boys-1950"></a>
+### Boys — Electronic wave functions—I
+
+- Author: S. F. Boys
+- Title: Electronic wave functions—I. A general method of calculation for the stationary states of any molecular system
+- Container: Proceedings of the Royal Society of London. Series A, 200, 542–554, 1950
+- DOI: [`10.1098/rspa.1950.0036`](https://doi.org/10.1098/rspa.1950.0036) (verified)
+- Relevance to MahoQC: Boys-function-based Gaussian integral formulation.

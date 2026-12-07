@@ -1,0 +1,35 @@
+cmake_minimum_required(VERSION 3.25)
+
+project(
+    MahoQC
+    VERSION 0.0.0
+    DESCRIPTION "Equation-first, source-independent quantum chemistry program"
+    LANGUAGES CXX
+)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+enable_testing()
+
+# Modules are added here, in dependency order, when their milestone starts.
+# See docs/design/architecture.md.
+
+add_test(
+    NAME repository-policy
+    COMMAND ${CMAKE_SOURCE_DIR}/tools/check-repository-policy.sh
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+)
+add_test(
+    NAME doc-link-checker-tests
+    COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_doc_links.py
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+)
+add_test(
+    NAME markdown-math-checker-tests
+    COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_markdown_math.py
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+)

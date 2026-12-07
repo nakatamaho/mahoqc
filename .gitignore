@@ -1,0 +1,27 @@
+# Build and generated files
+/build/
+/build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+install_manifest.txt
+Makefile
+Testing/
+.ninja_deps
+.ninja_log
+
+# Local-only references and development material
+/local/
+.ccache/
+.cache/
+.venv/
+
+# Language and operating-system artifacts
+__pycache__/
+*.pyc
+compile_commands.json
+.DS_Store
+
+# Editor and tool state
+.idea/
+.vscode/
