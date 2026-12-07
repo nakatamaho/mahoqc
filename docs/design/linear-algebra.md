@@ -169,7 +169,10 @@ LAPACK, or MPLAPACK directly, so the choice of back end stays in one module.
 
 1. **Copying.** Whether an owning container can be copied implicitly, or only
    through an explicit `clone()`, to prevent accidental copies of large arrays.
-2. **Alignment.** Whether storage for binary32 and binary64 is over-aligned for
-   vector instructions.
-3. **Tensors of other ranks.** Whether a three-index tensor, needed for density
-   fitting, is a separate class or `Tensor4` is replaced by a general rank.
+
+Deferred until they are needed, by decision:
+
+- **Alignment.** Whether storage for binary32 and binary64 is over-aligned for
+  vector instructions.
+- **Tensors of other ranks.** Whether a three-index tensor, needed for density
+  fitting, is a separate class or `Tensor4` is replaced by a general rank.

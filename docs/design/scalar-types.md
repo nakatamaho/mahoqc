@@ -1,8 +1,8 @@
 # Scalar types
 
-Status: Draft design for milestone M0. Not yet normative. The questions in
-[Open questions](#open-questions) must be decided before this document becomes
-binding.
+Status: Draft design for milestone M0. The supported types, the treatment of
+decimal data, and the complex types are decided. The questions in
+[Open questions](#open-questions) are not.
 
 This document specifies how MahoQC code is written so that the same source
 evaluates a formulation in binary32, binary64, binary128, or multiple precision.
@@ -26,8 +26,8 @@ the corresponding rule in [`AGENTS.md`](../../AGENTS.md).
 | `binary64` | `double` | 53 | BLAS/LAPACK | Required. The production type. |
 | `binary32` | `float` | 24 | BLAS/LAPACK | Required. |
 | `binary128` | Compiler-provided IEEE binary128 type | 113 | MPLAPACK | Supported as a compiler extension under C++20. |
-| `mpfr` | MPFR-based type provided with MPLAPACK | Set at run time | MPLAPACK | Proposed as the required multiple-precision type. |
-| `dd`, `qd` | Double-double and quad-double types | About 106 and 212 | MPLAPACK | Candidate, see open question 1. |
+| `mpfr` | MPFR-based real type of the gmpfrxx_mkII library | Set at run time | MPLAPACK | Required. The multiple-precision type that CI builds. |
+| `dd`, `qd` | Double-double and quad-double types | About 106 and 212 | MPLAPACK | Deferred. Not supported until a later decision. |
 
 The types MPLAPACK provides, and their exact names, are to be taken from the
 MPLAPACK documentation when the `linalg` module is designed.
@@ -44,9 +44,14 @@ Two types are deliberately not supported.
   `erf`, and related functions at the working precision, and their accuracy must
   be known.
 
-The complex scalar type for a real type is obtained from a trait, not written as
-`std::complex<Real>`: the C++ standard leaves `std::complex` unspecified for
-types other than `float`, `double`, and `long double`.
+The complex scalar type for a real type is the complex type that MPLAPACK uses
+with that real type. It is selected through the traits and is never written as
+`std::complex<Real>` in templated code: the C++ standard leaves `std::complex`
+unspecified for types other than `float`, `double`, and `long double`.
+
+gmpfrxx_mkII and MPLAPACK are general-purpose numerical libraries. How the
+gmpfrxx_mkII types are passed to MPLAPACK is specified when the `linalg` module
+is designed.
 
 ## Requirements on a real type
 
@@ -190,18 +195,9 @@ mathematical route, for example numerical quadrature of the defining integral.
 <a id="open-questions"></a>
 ## Open questions
 
-1. **Set of supported types.** Is `binary32` required from the start? Are `dd`
-   and `qd` supported, and is any type beyond MPFR wanted?
-2. **Required multiple-precision type.** Which MPLAPACK type is the one that CI
-   must build.
-3. **Decimal data as exact rationals.** This document proposes it. The
-   alternative is to define each datum as its nearest binary64 value, which
-   makes binary64 the reference and higher precision an extension of it.
-4. **Strict literal rule.** This document forbids every floating-point literal in
+1. **Strict literal rule.** This document forbids every floating-point literal in
    templated code, including exactly representable ones, so that the rule can be
    checked mechanically.
-5. **Fused multiply-add.** Whether compilers may contract `a * b + c` into a
+2. **Fused multiply-add.** Whether compilers may contract `a * b + c` into a
    fused operation. Forbidding it gives identical results across compilers and
    targets; allowing it is faster and often more accurate.
-6. **Complex type.** A MahoQC complex template, or the complex types that
-   MPLAPACK provides, selected through the traits.
