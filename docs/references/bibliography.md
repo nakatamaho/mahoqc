@@ -70,3 +70,12 @@ authoritative bibliographic records.
 - DOI: [`10.1063/5.0279860`](https://doi.org/10.1063/5.0279860) (as printed on the article)
 - Verification: authors, title, journal, volume, article number, year, and DOI checked against the article itself.
 - Relevance to MahoQC: source of the physical constants and unit conversion factors.
+
+<a id="nist-sp811-2008"></a>
+### Thompson and Taylor — Guide for the Use of the International System of Units (SI)
+
+- Authors: Ambler Thompson; Barry N. Taylor
+- Title: Guide for the Use of the International System of Units (SI)
+- Container: NIST Special Publication 811, 2008 Edition, National Institute of Standards and Technology, March 2008
+- Verification: authors, title, series number, edition, and date checked against the document itself. No DOI is recorded.
+- Relevance to MahoQC: definition of the thermochemical calorie.

@@ -1,7 +1,7 @@
 # Units and constants
 
-Status: Draft design for milestone M0. The constants set is decided: CODATA
-2022. The questions in [Open questions](#open-questions) are not.
+Status: Draft design for milestone M0. All questions raised in drafting are
+decided. The document becomes normative when the `core` module implements it.
 
 This document specifies the units MahoQC computes in, the physical constants it
 uses, and how conversion factors are obtained. Number handling follows
@@ -52,6 +52,10 @@ These values are exact by the definition of the SI.
 | --- | --- |
 | angstrom | `1e-10` m |
 | electron volt | `elementary_charge` joule per coulomb |
+| thermochemical calorie | `4.184` J, from [`nist-sp811-2008`](../references/bibliography.md#nist-sp811-2008) |
+
+"Calorie" in MahoQC always means the thermochemical calorie. Other calories,
+such as the International Table calorie, are not used.
 
 ## Rules
 
@@ -84,6 +88,7 @@ These values are exact by the definition of the SI.
 | bohr to angstrom | `bohr_radius / 1e-10` | 0.529177210544 |
 | hartree to electron volt | `hartree_energy / elementary_charge` | 27.211386245981 |
 | hartree to kJ mol⁻¹ | `hartree_energy * avogadro_constant / 1000` | 2625.4996394792 |
+| hartree to kcal mol⁻¹ | `hartree_energy * avogadro_constant / (1000 * 4.184)` | 627.50947406290 |
 | hartree to cm⁻¹ | `hartree_energy / (planck_constant * speed_of_light * 100)` | 219474.63136314 |
 | hartree to kelvin | `hartree_energy / boltzmann_constant` | 315775.02480399 |
 | unified atomic mass unit to electron mass | `1 / electron_mass_in_u` | 1822.8884862781 |
@@ -121,10 +126,3 @@ The set is used only inside that method and its name is written to the output.
   CODATA. No energy calculation on the roadmap up to PM6 needs them; a molecule
   is defined by its nuclear charges. Their source is chosen when a milestone
   first needs masses.
-
-<a id="open-questions"></a>
-## Open questions
-
-1. **Calorie.** Conversion to kcal mol⁻¹ needs the definition of the
-   thermochemical calorie from a verified reference. It is not part of CODATA.
-   It is first needed for PM6 heats of formation.
