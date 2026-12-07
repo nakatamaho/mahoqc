@@ -90,7 +90,8 @@ handling of methods that were parametrized with older factors are specified in
 ## Executables and data
 
 Each executable reads a JSON document and writes a JSON document to standard
-output. Diagnostics go to standard error. Large arrays are written to binary
+output. The JSON input gives a geometry either inline or as a reference to an XYZ
+file; coordinates without a stated unit are in angstrom. Diagnostics go to standard error. Large arrays are written to binary
 side-car files that the JSON output describes: element type, shape, byte order,
 index order, symmetry packing, and checksum. Every input and output carries a
 schema version, and every output carries a provenance block.

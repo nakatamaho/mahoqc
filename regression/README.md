@@ -6,7 +6,7 @@ Inputs and reference results that every later change must keep reproducing.
 
 | Path | Content |
 | --- | --- |
-| `molecules/` | Geometries only, one file per system, each with a provenance record |
+| `molecules/` | Geometries only, one XYZ file per system, each with a provenance record |
 | `cases/` | One directory per case: a molecule reference, the method and settings, and the reference result |
 | `milestones/` | One list per milestone naming the cases that milestone must pass |
 
@@ -14,7 +14,10 @@ A geometry is stored once in `molecules/` and referenced from cases; it is never
 copied. Milestone lists are cumulative: a milestone passes only if its own list
 and the lists of all earlier milestones pass.
 
-File formats follow the input and output schema defined in milestone M0.
+Geometries are stored as XYZ files, with coordinates in angstrom. The comment
+line of the file names the system; the provenance record is a separate file next
+to it. Cases and reference results follow the input and output schema defined in
+milestone M0, and a case refers to its geometry by the path of the XYZ file.
 
 ## Provenance of molecules
 
