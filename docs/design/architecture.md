@@ -70,11 +70,10 @@ rules.
 
 Matrices are stored column-major and indexed from zero. For binary32 and
 binary64 the `linalg` module calls BLAS and LAPACK directly. For other scalar
-types it dispatches to a multiple-precision implementation with the same
-interface.
+types it dispatches to MPLAPACK, a multiple-precision implementation of the same
+routines, which is a general-purpose numerical dependency.
 
-Open: integer width at the BLAS/LAPACK interface, container interfaces, and the
-multiple-precision back end.
+Open: integer width at the BLAS/LAPACK interface and the container interfaces.
 
 ## Units and constants
 
@@ -94,5 +93,11 @@ side-car files that the JSON output describes: element type, shape, byte order,
 index order, symmetry packing, and checksum. Every input and output carries a
 schema version, and every output carries a provenance block.
 
-Open: the schema itself, the representation of multiple-precision values, and
-the side-car format.
+Input and output follow QCSchema wherever it defines the quantity; quantities it
+does not define are added as MahoQC extensions that are documented with the
+schema. Molecular-orbital integrals can be written in the FCIDUMP format. Both
+formats are implemented from their published specifications, not from the
+readers or writers of another program.
+
+Open: the MahoQC extensions, the representation of multiple-precision values,
+and the side-car format.

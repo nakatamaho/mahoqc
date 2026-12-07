@@ -650,7 +650,8 @@ The following decisions are binding. Their detailed form is specified in
   into quantum-chemistry code, and bare floating-point literals MUST NOT appear
   in templated code.
 - BLAS and LAPACK are called directly through the MahoQC linear-algebra module.
-  Matrices are stored column-major.
+  Matrices are stored column-major. MPLAPACK provides the same routines for
+  multiple-precision scalar types.
 - Hartree atomic units are used internally. Unit conversion happens only at the
   input and output boundary, with factors from one stated CODATA release defined
   in exactly one place.
@@ -660,7 +661,9 @@ The following decisions are binding. Their detailed form is specified in
   implemented in MahoQC. No functional library is used.
 - Each module has an executable that reads JSON and writes JSON. Large arrays
   are written to binary side-car files described by the JSON output. Standard
-  output carries JSON only.
+  output carries JSON only. The JSON follows QCSchema where it applies, and
+  molecular-orbital integrals can be exported as FCIDUMP; both are implemented
+  from their published specifications.
 
 ## Regression suite
 
