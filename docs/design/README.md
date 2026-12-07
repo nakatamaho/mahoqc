@@ -12,4 +12,6 @@ mathematics in [`../formulation/`](../formulation/README.md).
   back ends (draft).
 - [`units-and-constants.md`](units-and-constants.md): internal units, the
   constants set, and conversion factors (draft).
+- [`input-output-schema.md`](input-output-schema.md): the JSON input and output
+  documents (draft).
 - [`code-naming.md`](code-naming.md): mapping from notation to identifiers.
