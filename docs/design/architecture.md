@@ -106,14 +106,25 @@ MahoQC and MPLAPACK use the same gmpfrxx_mkII, version 1.5.0. MPLAPACK at
 `gmpfrxx_mkII.1.5.0.tar.xz` release archive is placed in its
 `external/gmpfrxx_mkII/download/` directory and the bundled version in its
 `CMakeLists.txt` is set to `1.5.0`. MPLAPACK is configured with the binary128
-and MPFR back ends and with `MPLAPACK_INTEGER_BITS` set to 64.
+and MPFR back ends only, with `MPLAPACK_INTEGER_BITS` set to 64, and with
+position-independent code, so that its static libraries link into the MahoQC
+executables. The script
+[`tools/ci/build-mplapack.sh`](../../tools/ci/build-mplapack.sh) carries out
+this recipe: it downloads both archives, checks them against SHA-256 values
+recorded in the script, applies and checks the version change, and builds and
+installs into a given prefix. It then writes a build manifest into the prefix
+that records the commit, the archive hashes, and the compilers; its `--check`
+mode repeats the checks of an installation and compares its manifest. CI uses
+the same script, caches its result, and checks every restored installation.
 
 The source revision of the MPLAPACK build in use is recorded in the provenance
 of every output document together with the package version
 ([`input-output-schema.md`](input-output-schema.md#provenance)). CMake cannot
 determine it from the installed package, so the build states it in the cache
 variable `MAHOQC_MPLAPACK_REVISION`, a string with default `unknown`. The build
-recipe for the pinned version passes `-DMAHOQC_MPLAPACK_REVISION=f1575f6`.
+recipe for the pinned version passes `-DMAHOQC_MPLAPACK_REVISION=f1575f6`; CI
+and the README read this value from the field `mplapack_commit_short` of the
+build manifest.
 
 ## Units and constants
 

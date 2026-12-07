@@ -44,7 +44,7 @@ The software architecture is described in
 | [`apps/`](apps/README.md) | Command-line executables, one per module |
 | [`regression/`](regression/README.md) | Molecules, cases, and milestone lists |
 | [`tests/`](tests/README.md) | Tests of the repository tools |
-| `tools/` | Policy, equation-ID, link, and math-rendering checkers |
+| `tools/` | Policy, equation-ID, link, and math-rendering checkers; CI scripts under `tools/ci/` |
 
 ## Checks
 
@@ -63,6 +63,53 @@ cmake --preset dev
 cmake --build --preset dev
 ctest --test-dir build/dev --output-on-failure
 ```
+
+This builds the `binary32` and `binary64` scalar types. A milestone is verified
+in the full configuration, which also builds `binary128` and `mpfr`
+([`docs/design/scalar-types.md`](docs/design/scalar-types.md)). It needs GCC
+for both MahoQC and MPLAPACK, the GMP, MPFR, and MPC development files
+(`libgmp-dev`, `libmpfr-dev`, `libmpc-dev`), and the pinned MPLAPACK
+([`docs/design/architecture.md`](docs/design/architecture.md#external-numerical-dependencies)).
+[`tools/ci/build-mplapack.sh`](tools/ci/build-mplapack.sh) downloads, verifies,
+builds, and installs MPLAPACK into an empty prefix with GCC (`CC` and `CXX`, if
+set, must name GCC) and writes a build manifest,
+`share/mplapack/mahoqc-build-manifest`, into it. The optional second argument
+is the work directory; it must be empty and needs about 1.5 GB, and without it
+a temporary directory is used and removed. The build took 36 minutes on six
+cores. `build-mplapack.sh --check PREFIX` checks an installation and its
+manifest, and the MPLAPACK revision passed to MahoQC is read from the manifest:
+
+```bash
+tools/ci/build-mplapack.sh "$HOME/opt/mplapack" "$HOME/tmp/mplapack-work"
+tools/ci/build-mplapack.sh --check "$HOME/opt/mplapack"
+revision="$(sed -n 's/^mplapack_commit_short=//p' \
+  "$HOME/opt/mplapack/share/mplapack/mahoqc-build-manifest")"
+CC=gcc CXX=g++ cmake -S . -B build/full -DCMAKE_BUILD_TYPE=Debug \
+  -DMAHOQC_ENABLE_SANITIZERS=ON \
+  -DMAHOQC_ENABLE_BINARY128=ON -DMAHOQC_ENABLE_MPFR=ON \
+  -DMAHOQC_MPLAPACK_REVISION="$revision" \
+  -DCMAKE_PREFIX_PATH="$HOME/opt/mplapack"
+cmake --build build/full --parallel
+tools/ci/run-ctest.sh --require repository-policy build/full
+```
+
+[`tools/ci/run-ctest.sh`](tools/ci/run-ctest.sh) runs `ctest` and also fails
+when a test is skipped, for example a hostile-locale test when the
+`de_DE.UTF-8` locale is not installed
+([`docs/verification/README.md`](docs/verification/README.md)). On Debian and
+Ubuntu the locale is generated with `sudo locale-gen de_DE.UTF-8` (package
+`locales`). Without root access, compile it into a directory of your own and
+point `LOCPATH` at that directory while the tests run:
+
+```bash
+mkdir -p "$HOME/.local/locale"
+localedef -i de_DE -f UTF-8 "$HOME/.local/locale/de_DE.UTF-8"
+LOCPATH="$HOME/.local/locale" tools/ci/run-ctest.sh --require repository-policy build/full
+```
+
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the default
+configuration, the full configuration in Debug with sanitizers and in Release,
+and `binary32` and `binary64` with Clang.
 
 MahoQC is distributed under the [BSD-2-Clause license](LICENSE). Read
 [`AGENTS.md`](AGENTS.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md) before

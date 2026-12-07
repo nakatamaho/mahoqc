@@ -5,16 +5,35 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the run of the previous one; runs on main
+# are never cancelled.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Every job runs on the same explicit image release, so that a change of image
+# is a commit of this file and not a migration of ubuntu-latest.
+#
+# The hostile-environment tests set the C locale from LC_ALL=de_DE.UTF-8 and are
+# skipped when the locale is not installed; see docs/verification/README.md.
+# Every job generates the locale and runs the tests through
+# tools/ci/run-ctest.sh, which fails the job when any test is skipped or when a
+# required test is not registered.
+
 jobs:
+  # binary32 and binary64 with GCC, the default configuration.
   checks:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Install BLAS and LAPACK (ILP64)
         run: sudo apt-get update && sudo apt-get install -y libopenblas64-pthread-dev
-      # The hostile-environment tests set the C locale from LC_ALL=de_DE.UTF-8
-      # and are skipped when the locale is not installed; see
-      # docs/verification/README.md.
       - name: Generate the de_DE.UTF-8 locale
         run: |
           sudo apt-get install -y locales
@@ -25,4 +44,143 @@ jobs:
       - name: Build
         run: cmake --build build
       - name: Test
-        run: ctest --test-dir build --output-on-failure
+        run: tools/ci/run-ctest.sh --require repository-policy build
+
+  # The pinned MPLAPACK (docs/design/architecture.md, "External numerical
+  # dependencies"), built by tools/ci/build-mplapack.sh only when no cached
+  # installation exists for its key. tools/ci/mplapack-cache-key.sh computes the
+  # key from every input of the build: the image release, the compilers, CMake,
+  # the GMP, MPFR, and MPC packages, and both scripts.
+  mplapack:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 180
+    outputs:
+      cache-key: ${{ steps.key.outputs.cache-key }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install GMP, MPFR, and MPC
+        run: sudo apt-get update && sudo apt-get install -y libgmp-dev libmpfr-dev libmpc-dev
+      - name: Compute the cache key
+        id: key
+        run: |
+          key="$(tools/ci/mplapack-cache-key.sh)"
+          echo "cache-key=${key}" >> "${GITHUB_OUTPUT}"
+      - name: Look up MPLAPACK
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/mplapack
+          key: ${{ steps.key.outputs.cache-key }}
+          lookup-only: true
+      - name: Build MPLAPACK
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          tools/ci/build-mplapack.sh "${RUNNER_TEMP}/mplapack"
+          tools/ci/build-mplapack.sh --check "${RUNNER_TEMP}/mplapack"
+      - name: Save MPLAPACK
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/mplapack
+          key: ${{ steps.key.outputs.cache-key }}
+
+  # All four scalar types with GCC against the pinned MPLAPACK.
+  full:
+    name: ${{ matrix.name }}
+    needs: mplapack
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: full
+            build-type: Debug
+            sanitizers: 'ON'
+          - name: full-release
+            build-type: Release
+            sanitizers: 'OFF'
+    env:
+      CC: gcc
+      CXX: g++
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install BLAS and LAPACK (ILP64), GMP, MPFR, and MPC
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libopenblas64-pthread-dev libgmp-dev libmpfr-dev libmpc-dev
+      - name: Generate the de_DE.UTF-8 locale
+        run: |
+          sudo apt-get install -y locales
+          sudo locale-gen de_DE.UTF-8
+          locale -a | grep -i '^de_DE\.utf-\?8$'
+      - name: Check the cache key against this runner
+        env:
+          EXPECTED_KEY: ${{ needs.mplapack.outputs.cache-key }}
+        run: |
+          key="$(tools/ci/mplapack-cache-key.sh)"
+          if [[ "${key}" != "${EXPECTED_KEY}" ]]; then
+            echo "::error::MPLAPACK cache key of this runner (${key}) differs from the key of the mplapack job (${EXPECTED_KEY})"
+            exit 1
+          fi
+      - name: Restore MPLAPACK
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/mplapack
+          key: ${{ needs.mplapack.outputs.cache-key }}
+          fail-on-cache-miss: true
+      - name: Check MPLAPACK and read its revision
+        id: mplapack
+        run: |
+          tools/ci/build-mplapack.sh --check "${RUNNER_TEMP}/mplapack"
+          revision="$(sed -n 's/^mplapack_commit_short=//p' "${RUNNER_TEMP}/mplapack/share/mplapack/mahoqc-build-manifest")"
+          if [[ -z "${revision}" ]]; then
+            echo "::error::the MPLAPACK build manifest records no revision"
+            exit 1
+          fi
+          echo "revision=${revision}" >> "${GITHUB_OUTPUT}"
+      - name: Configure
+        run: >
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=${{ matrix.build-type }}
+          -DMAHOQC_ENABLE_SANITIZERS=${{ matrix.sanitizers }}
+          -DMAHOQC_ENABLE_BINARY128=ON
+          -DMAHOQC_ENABLE_MPFR=ON
+          -DMAHOQC_MPLAPACK_REVISION=${{ steps.mplapack.outputs.revision }}
+          -DCMAKE_PREFIX_PATH=${{ runner.temp }}/mplapack
+      - name: Build
+        run: cmake --build build --parallel
+      # No test name depends on the scalar type yet (the regression suite has
+      # no case), so no binary128 or mpfr test can be required here.
+      - name: Test
+        run: tools/ci/run-ctest.sh --require repository-policy build
+
+  # binary32 and binary64 with Clang. binary128 is GCC-only by design
+  # (docs/design/scalar-types.md), and mpfr is built with GCC above.
+  clang:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    env:
+      CC: clang
+      CXX: clang++
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install BLAS and LAPACK (ILP64)
+        run: sudo apt-get update && sudo apt-get install -y libopenblas64-pthread-dev
+      - name: Generate the de_DE.UTF-8 locale
+        run: |
+          sudo apt-get install -y locales
+          sudo locale-gen de_DE.UTF-8
+          locale -a | grep -i '^de_DE\.utf-\?8$'
+      - name: Configure
+        run: cmake -S . -B build
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Test
+        run: tools/ci/run-ctest.sh --require repository-policy build

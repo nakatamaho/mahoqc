@@ -25,7 +25,11 @@ results if the numerical context did not override it
 locale-dependent conversion in MahoQC would change a result. When the locale is
 not installed, `setlocale` fails and the program exits with status 77, which
 CTest registers as `SKIP_RETURN_CODE`: the run is reported as skipped, not as
-passed. The CI workflow generates the locale, so the runs take place there.
+passed. In CI a skipped test is a failure: the workflow generates the locale
+and runs the tests through
+[`tools/ci/run-ctest.sh`](../../tools/ci/run-ctest.sh), which fails the job
+when any test is skipped or disabled. The same script can be used locally to
+obtain the CI behaviour.
 
 | Record | Scope |
 | --- | --- |
