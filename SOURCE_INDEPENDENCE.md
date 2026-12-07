@@ -140,6 +140,18 @@ Some methods are defined by numerical parameters that are published together wit
 
 This section does not permit copying tables into documentation, and it does not extend to data whose redistribution rights are unclear.
 
+<a id="basis-set-data"></a>
+## Basis Set Data
+
+Gaussian basis sets are obtained from the Basis Set Exchange, which is a data repository and not a quantum chemistry program. Basis set data MAY be committed to the repository as data under the following conditions.
+
+- The data MUST be retrieved from the Basis Set Exchange in its own program-neutral format, not in the input format of another quantum chemistry program and not from files distributed with one.
+- Each basis set MUST carry a provenance record: the basis set name, the version of the data as stated by the Basis Set Exchange, the date of retrieval, the publications the Basis Set Exchange cites for it, and a checksum of the retrieved file.
+- Values MUST be stored as retrieved. Normalization and any transformation are applied when the data is loaded, according to the MahoQC formulation.
+- The redistribution terms that apply to the data MUST be recorded. Data whose redistribution rights are unclear is not committed.
+
+Basis sets that the Basis Set Exchange does not provide follow the rules for [Published Parameter Sets](#published-parameter-sets).
+
 ## Provenance Requirements
 
 Significant quantum-chemistry-specific work MUST be traceable through:
