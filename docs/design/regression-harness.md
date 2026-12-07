@@ -1,9 +1,7 @@
 # Regression harness
 
-Status: Draft design for milestone M0. The rules of
-[`regression/README.md`](../../regression/README.md) are decided. The file
-layout and tools below are a proposal, and the questions in
-[Open questions](#open-questions) are undecided.
+Status: Draft design for milestone M0. All questions raised in drafting are
+decided. The document becomes normative when the tools implement it.
 
 This document specifies the files under `regression/` and the tools that run,
 compare, update, and migrate them.
@@ -144,13 +142,11 @@ same commit. The tool then verifies that every number in every self reference is
 identical, digit for digit, before and after. A change that also alters numbers
 is made in two commits: the migration first, the numerical change second.
 
-<a id="open-questions"></a>
-## Open questions
+## Choices made in drafting
 
-1. **Language of the tools.** Python, like the existing checkers, or C++.
-2. **Raw output of other programs.** Whether the complete output file of a
-   black-box run is stored next to the extracted values, or only the values and
-   the input.
-3. **Self references for other scalar types.** Whether `binary32` and `mpfr`
-   self references are required for every case, or only for selected cases.
-4. **Fast and slow.** The time limit that separates the two labels.
+| Topic | Decision |
+| --- | --- |
+| Language of the tools | Python. The tools are development aids; the MahoQC libraries and executables contain no Python and do not depend on it. |
+| Output of other programs | Only the extracted values and the input written for the program are stored, not its complete output file. |
+| Self references for other scalar types | `binary64` is required for every case. `binary32` and `mpfr` self references are kept for selected cases. |
+| Fast and slow | A case that runs longer than 10 seconds is labelled `slow`. |

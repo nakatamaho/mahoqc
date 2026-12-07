@@ -644,7 +644,11 @@ criteria.
 The following decisions are binding. Their detailed form is specified in
 [`docs/design/architecture.md`](docs/design/architecture.md).
 
-- The implementation language is C++20.
+- The implementation language is C++20. The libraries in `modules/` and the
+  executables in `apps/` are C++ only. Python is used for development tools:
+  repository checks, symbolic verification, and the regression harness. MahoQC
+  itself does not contain Python and does not depend on it at build time or
+  run time.
 - Quantum-chemistry code is templated over the scalar type, from binary32 to
   multiple precision, real and complex. A fixed `double` MUST NOT be written
   into quantum-chemistry code, and bare floating-point literals MUST NOT appear
