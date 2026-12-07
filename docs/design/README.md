@@ -16,6 +16,8 @@ mathematics in [`../formulation/`](../formulation/README.md).
   documents (draft).
 - [`side-car-format.md`](side-car-format.md): binary and text files for large
   arrays (draft).
+- [`runtime-model.md`](runtime-model.md): invocation, numerical context,
+  threads, reproducibility, and error reporting (draft).
 - [`regression-harness.md`](regression-harness.md): regression files and the
   tools that run, compare, update, and migrate them (draft).
 - [`code-naming.md`](code-naming.md): mapping from notation to identifiers.

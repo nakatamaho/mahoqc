@@ -1,0 +1,135 @@
+# Run-time model
+
+Status: Draft design for milestone M0. It becomes normative when the `core`
+module implements it.
+
+This document specifies how a MahoQC executable is invoked, where the working
+precision lives, how threads are used, and how errors are reported. It completes
+[`scalar-types.md`](scalar-types.md) and
+[`input-output-schema.md`](input-output-schema.md).
+
+<a id="executables"></a>
+## Executables
+
+A module that performs a calculation has one executable, `mahoqc-<module>`. The
+modules `core`, `linalg`, and `io` are libraries only.
+
+```text
+mahoqc-<module> <input.json>
+mahoqc-<module> -
+```
+
+- The argument is the path of the input document. `-` reads the input document
+  from standard input.
+- The output document is written to standard output and diagnostics to standard
+  error.
+- The exit status is 0 when `status` is `success` and 1 otherwise.
+- The input directory is the directory of the input file, or the current
+  directory when the input arrives on standard input. A relative path inside the
+  input document is relative to the input directory.
+
+The scalar type is chosen at run time from `numerics.scalar_type`. The executable
+contains one instantiation of the calculation for each scalar type that was
+enabled when it was built, and selects among them once, after reading the input.
+A request for a type that was not built is an error of kind `unsupported`.
+
+<a id="numerical-context"></a>
+## Numerical context
+
+The numerical context is the state outside the values themselves that determines
+the result of an arithmetic operation. For the IEEE types it is the rounding
+mode. For `mpfr` it is the precision, the rounding mode, and the exponent range.
+
+gmpfrxx_mkII holds the precision in each object. A new object takes the default
+precision of the calling thread, and that default is thread-local state of the
+MPFR library. Assignment to an existing object keeps the precision of the
+destination. Two `mpfr` values of different precision therefore have the same
+C++ type, and the compiler cannot detect a mixture. MahoQC excludes mixtures by
+the following rules.
+
+1. **One precision per process.** A process computes with exactly one `mpfr`
+   precision, taken from `numerics.precision_bits`. It is fixed before the first
+   `mpfr` value is created and never changes.
+2. **`core` sets the context.** `core` provides one function that establishes
+   the numerical context of the calling thread: the precision, rounding to
+   nearest, and a fixed exponent range. The exponent range is a constant of the
+   `core` implementation.
+3. **Every thread, before any value.** The function is called in every thread
+   that computes, before that thread creates a value of the scalar type. No
+   object of a scalar type has static storage duration, because such an object
+   could be created before the context exists.
+4. **The environment has no effect.** gmpfrxx_mkII reads default precision,
+   rounding mode, and exponent range from environment variables. Because `core`
+   sets every one of these explicitly, those variables do not influence a MahoQC
+   result.
+5. **The context is checked.** In debug builds, the `linalg` back end verifies
+   that the precision of the values it receives equals the process precision.
+6. **The context is recorded.** The output states the precision, the rounding
+   mode, and the exponent range.
+
+MPLAPACK derives its machine parameters, such as its epsilon, from the default
+precision and exponent range of the calling thread. Rules 1 to 3 therefore also
+make MPLAPACK consistent with MahoQC.
+
+Mathematical constants are cached per thread and per precision. Because of rule
+1 a thread sees only one precision; the key guards against a violation.
+
+<a id="threads"></a>
+## Threads
+
+- MahoQC code is serial. A design document that introduces parallelism into a
+  module specifies its summation order and extends this section.
+- The linear-algebra back ends may use threads internally. The number of threads
+  they use is `numerics.threads`, with default 1. How the count is passed to each
+  back end is part of the `linalg` implementation, and the count in effect for
+  each back end is recorded in the output.
+- Regression runs use one thread.
+
+<a id="reproducibility"></a>
+## Reproducibility
+
+A result is reproducible bit for bit under these conditions together: the same
+executable, the same shared libraries (C library, BLAS and LAPACK, GMP, MPFR,
+MPC, MPLAPACK), the same processor model, the same scalar type and numerical
+context, and one thread in the back ends. Outside these conditions results may
+differ in the last bits, for these reasons:
+
+- the elementary functions of the C library are not correctly rounded and change
+  between releases;
+- a BLAS implementation may select different kernels on different processors and
+  may use fused multiply-add internally;
+- a threaded back end may add partial sums in an order that depends on
+  scheduling.
+
+The build disables floating-point contraction for MahoQC targets only; it does
+not control the libraries MahoQC links.
+
+<a id="errors"></a>
+## Errors
+
+A failure is reported by throwing an exception of type `mahoqc::Error`, defined
+in `core`. It carries a kind, a message in English, and, for input errors, the
+location in the input document.
+
+| Kind | Meaning |
+| --- | --- |
+| `invalid_input` | The input document or a file it refers to violates the schema |
+| `unsupported` | The request is valid but this build cannot serve it |
+| `not_converged` | An iteration reached its limit without meeting its threshold |
+| `numerical_failure` | A NaN or infinity arose, a matrix that must be positive definite is not, or a similar breakdown occurred |
+| `io_failure` | A file could not be read or written |
+| `internal_error` | A violated precondition or invariant; a defect in MahoQC |
+
+- Library code throws; it does not print and does not terminate the process.
+- Only the executable catches. It writes the error document described in
+  [`input-output-schema.md`](input-output-schema.md#errors) and exits with
+  status 1. An exception that is not a `mahoqc::Error` is reported with kind
+  `internal_error`.
+- When the failure occurs before the input was parsed or before the scalar type
+  is known, the fields of the output that cannot be filled are `null`.
+- The linear-algebra back ends terminate the process when they are called with
+  an invalid argument. `linalg` therefore validates every argument before a
+  back-end call, and such a termination is a defect in MahoQC.
+- A nonzero status returned by a back-end routine is converted into an error of
+  kind `numerical_failure`, or `internal_error` when it reports an invalid
+  argument.

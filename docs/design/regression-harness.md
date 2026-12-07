@@ -18,6 +18,7 @@ regression/
       input.json                    a mahoqc-input document
       comparison.json               which results are compared, with tolerances
       self-reference.binary64.json  an earlier MahoQC output, one per scalar type
+      self-reference.mpfr-256.json  the same for mpfr at 256 bits
       external-reference.json       values from the literature or other programs
   milestones/
     M3.json                         the cases milestone M3 must pass
@@ -50,8 +51,12 @@ A case is named `<method>-<molecule>-<variant>`, in lower case with hyphens. Its
   "quantities": [
     {
       "path": "results.total_energy",
-      "tolerance": { "kind": "convergence", "absolute": 1e-9, "unit": "hartree" },
-      "justification": "Ten times the energy convergence threshold of the input"
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": { "binary64": 1e-9, "binary32": 1e-3, "mpfr-256": "1e-60" }
+      },
+      "justification": "Ten times the energy convergence threshold in effect for each scalar type"
     }
   ]
 }
@@ -59,15 +64,21 @@ A case is named `<method>-<molecule>-<variant>`, in lower case with hyphens. Its
 
 Each entry names one result by its path in the output document and gives its
 tolerance. The tolerance states its kind, as required by
-[`scalar-types.md`](scalar-types.md), and a justification. A result that is not
-listed is not compared.
+[`scalar-types.md`](scalar-types.md), and a justification. It is given per scalar
+type, because one value cannot serve types of different precision; a case is run
+only for the types it lists. A result that is not listed is not compared.
+
+The `input.json` of a case names `binary64`. To run the case for another type,
+the harness replaces `numerics.scalar_type` and `numerics.precision_bits` and
+changes nothing else. The numbers in the example above only illustrate the form.
 
 ### Self reference
 
 A self reference is a complete MahoQC output document, stored as written, without
 its `run` record. Its provenance record states the source revision, scalar type,
 and constants set that produced it. There is one file per scalar type; the
-`binary64` file is required for every case.
+`binary64` file is required for every case. The file of an `mpfr` run carries
+the precision in its name.
 
 ### External reference
 
@@ -111,8 +122,10 @@ equation the value comes from. Values are stored as decimal text, as printed.
 | `migrate-schema` | Converts every input, reference, and comparison file from one schema version to the next |
 | `check-regression-files` | Verifies that every file is valid and at the current schema version, and that every case is listed in a milestone |
 
-The tools live in `tools/` and are registered with CTest. Each case is one CTest
-test, labelled with its milestone and with `fast` or `slow`.
+The tools live in `tools/` and are registered with CTest. Each pair of a case
+and a scalar type is one CTest test, labelled with its milestone and with `fast`
+or `slow`. Regression runs use one thread
+([`runtime-model.md`](runtime-model.md#threads)).
 
 ## Comparison rules
 

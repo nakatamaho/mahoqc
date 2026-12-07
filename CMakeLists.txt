@@ -19,6 +19,12 @@ else()
     message(FATAL_ERROR "No rule to disable floating-point contraction for ${CMAKE_CXX_COMPILER_ID}")
 endif()
 
+option(MAHOQC_ENABLE_SANITIZERS "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+if(MAHOQC_ENABLE_SANITIZERS)
+    add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=address,undefined)
+endif()
+
 enable_testing()
 
 # Modules are added here, in dependency order, when their milestone starts.
@@ -44,5 +50,6 @@ if(Python3_Interpreter_FOUND)
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     )
 else()
-    message(STATUS "Python 3 not found: repository checks are not registered")
+    message(WARNING "Python 3 not found: the repository checks and the regression "
+                    "suite are not registered. A milestone cannot be verified with this build.")
 endif()

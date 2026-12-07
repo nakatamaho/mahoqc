@@ -6,7 +6,10 @@ Status: Draft design. Sections marked "open" are decided during milestone M0
 ## Modules
 
 MahoQC is a set of modules. Each module is a library with its own headers,
-sources, and tests, and has one executable in [`apps/`](../../apps/README.md).
+sources, and tests. A module that performs a calculation has one executable in
+[`apps/`](../../apps/README.md); `core`, `linalg`, and `io` have none. Invocation,
+threads, and error reporting are specified in
+[`runtime-model.md`](runtime-model.md).
 
 | Layer | Module | Responsibility |
 | --- | --- | --- |
@@ -63,8 +66,7 @@ to the real case.
 - Thresholds are derived from the precision of the scalar type by a documented
   rule and are reported in the output.
 
-Open: the list of supported types, the constants interface, and the threshold
-rules.
+These points are specified in [`scalar-types.md`](scalar-types.md).
 
 ## Linear algebra
 
@@ -83,6 +85,14 @@ and views; they are specified in [`linear-algebra.md`](linear-algebra.md).
 | BLAS and LAPACK, ILP64 | Linear algebra for binary32 and binary64 | Any conforming implementation; the one in use is recorded in the output |
 | MPLAPACK | Linear algebra for the other scalar types | `master` at commit `f1575f6` of <https://github.com/nakatamaho/mplapack> |
 | gmpfrxx_mkII | C++ interface to MPFR for the `mpfr` scalar type | 1.5.0 of <https://github.com/nakatamaho/gmpfrxx_mkII> |
+| GMP, MPFR, MPC | Arithmetic underneath gmpfrxx_mkII and MPLAPACK | Provided by the system; the versions in use are recorded in the output |
+| C library | Elementary functions of the IEEE types | Provided by the system; the version in use is recorded in the output |
+
+MahoQC has no other dependency. The JSON reader and writer and the SHA-256
+checksum are implemented in the `io` module, the latter from its published
+specification, which is added to the bibliography when it is implemented. A
+general JSON library is not used, because the reader must keep the decimal text
+of every number.
 
 These are general-purpose numerical libraries. The versions are pinned; a change
 of version is a recorded decision.
@@ -92,7 +102,7 @@ MahoQC and MPLAPACK use the same gmpfrxx_mkII, version 1.5.0. MPLAPACK at
 `gmpfrxx_mkII.1.5.0.tar.xz` release archive is placed in its
 `external/gmpfrxx_mkII/download/` directory and the bundled version in its
 `CMakeLists.txt` is set to `1.5.0`. MPLAPACK is configured with the binary128
-and MPFR back ends and with 64-bit integers.
+and MPFR back ends and with `MPLAPACK_INTEGER_BITS` set to 64.
 
 ## Units and constants
 
@@ -129,5 +139,5 @@ under the limits of
 [`SOURCE_INDEPENDENCE.md`](../../SOURCE_INDEPENDENCE.md#interface-specifications-maintained-as-source),
 not from the readers or writers of another program.
 
-Open: the native schema itself, the representation of multiple-precision
-values, and the side-car format.
+The schema is specified in [`input-output-schema.md`](input-output-schema.md)
+and the side-car files in [`side-car-format.md`](side-car-format.md).

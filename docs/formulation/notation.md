@@ -40,7 +40,7 @@ $$
 \hbar = m_e = e = 4\pi\epsilon_0 = 1.
 $$
 
-An exception MUST state its units explicitly. A formulation MUST NOT silently mix bohr, angstrom, hartree, electron volt, or other unit systems. Input and output unit policy will be defined by a later specification.
+An exception MUST state its units explicitly. A formulation MUST NOT silently mix bohr, angstrom, hartree, electron volt, or other unit systems. Input and output units are specified in [`units-and-constants.md`](../design/units-and-constants.md).
 
 ## Coordinates and particle labels
 
@@ -120,7 +120,7 @@ The following matrix names are reserved:
 - $F_{\mu\nu}$ is a Fock matrix when applicable.
 - $P_{\mu\nu}$ is an SCF one-particle density matrix; see [Closed-shell density matrix](#closed-shell-density-matrix).
 
-The symbols $\gamma$ and $\Gamma$ are reserved for reduced density matrices and MUST NOT be used casually for unrelated quantities. Hermitian conjugation is $A^\dagger$, complex conjugation is $z^*$, and transpose is $A^T$. Matrices MUST NOT be assumed real unless the relevant formulation explicitly restricts the problem to the real case.
+The symbols $\gamma$ and $\Gamma$ are reserved for reduced density matrices and MUST NOT be used casually for unrelated quantities. Hermitian conjugation is $A^\dagger$, complex conjugation is $z^{\ast}$, and transpose is $A^T$. Matrices MUST NOT be assumed real unless the relevant formulation explicitly restricts the problem to the real case.
 
 The uppercase combined-index convention and the density-matrix symbol $P_{\mu\nu}$ are distinguished by context and by their subscripts: a standalone uppercase $P$ is a combined index, while $P_{\mu\nu}$ is the reserved density matrix.
 

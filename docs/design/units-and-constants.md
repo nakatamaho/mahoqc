@@ -11,8 +11,10 @@ uses, and how conversion factors are obtained. Number handling follows
 
 All quantities inside MahoQC are in Hartree atomic units
 ([`NOT-EQ-001`](../formulation/notation.md#not-eq-001)): energy in hartree,
-length in bohr, mass in electron masses, charge in elementary charges. No module
-other than `core` and `io` handles any other unit.
+length in bohr, mass in electron masses, charge in elementary charges. A module
+other than `core` and `io` converts units only when it loads a published
+parameter set that is tabulated in other units, and it does so through the
+conversion interface of `core`.
 
 ## Constants set
 
@@ -61,17 +63,27 @@ such as the International Table calorie, are not used.
 
 1. **One definition site.** The values above appear in exactly one place in the
    `core` module. No other file contains a physical constant or a conversion
-   factor.
+   factor of the `CODATA2022` set. The tabulated values that tests compare
+   against are kept at the same site and are marked as test data. A
+   method-specific set, described below, is defined once, in the module of its
+   method, through the same `core` interface.
 2. **Decimal text, exact meaning.** Each value is stored as the decimal text
    above without the uncertainty digits, and denotes exactly that decimal
    number. It is converted to the working scalar type by correctly rounded
    conversion.
 3. **Derived factors are computed.** A conversion factor is computed from the
-   values above at the working precision. A derived factor is never stored as a
-   second literal, so the factors cannot become inconsistent with each other.
+   values above at the working precision, by the expression in the table of
+   derived factors and by no other. A derived factor is never stored as a
+   second literal. The adjusted constants are rounded independently, so a
+   physical identity among them holds only to about their published precision:
+   the Hartree energy computed from the Bohr radius and the fine-structure
+   constant differs from the listed value by about one part in `10^12`. Using
+   one fixed expression per factor keeps every result a single function of the
+   set.
 4. **A constants set is immutable.** A new CODATA release is added as a new named
    set. An existing set is never edited.
-5. **`CODATA2022` is the default and the only set for production results.** An
+5. **`CODATA2022` is the default set, and the only general set for production
+   results; the sole exception is a method-specific set, described below.** An
    earlier CODATA release MAY be added as a named set for two purposes only:
    verification, and compatibility with a program or publication that used that
    release. It is added when such a need arises, from a verified reference, and

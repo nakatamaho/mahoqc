@@ -27,7 +27,7 @@ the description of array quantities in
 | --- | --- |
 | `unit` | Unit of the elements |
 | `shape` | Dimensions of the array, first index first |
-| `file` | Path of the side-car file, relative to the directory of the output document |
+| `file` | Name of the side-car file. It lies in the output directory, which the echoed input states as `output.directory` |
 | `element_type` | A scalar type name from [`scalar-types.md`](scalar-types.md) |
 | `precision_bits` | Present only for `mpfr`: the precision of the elements |
 | `complex` | Whether each element is a pair of real and imaginary part |
@@ -61,21 +61,27 @@ with the extension `.bin`.
   doubled for complex elements. A reader checks the size and the checksum before
   it uses the data.
 
-Such a file can be read by general tools from the description alone. With NumPy,
-for example:
+A `binary32` or `binary64` file can be read by general tools from the
+description alone. With NumPy, for example:
 
 ```python
 import numpy as np
 eri = np.fromfile("water.eri.bin", dtype="<f8").reshape((7, 7, 7, 7), order="F")
 ```
 
+General tools often have no type for IEEE binary128. On x86-64, the NumPy type
+named `float128` is the 80-bit extended format, not binary128, and must not be
+used for these files; a `binary128` file needs a reader written for the
+encoding.
+
 ## Text files for multiple precision
 
 The scalar type `mpfr` is stored in a text file with the extension `.txt`.
 
-- Each line holds one element: a decimal number with enough digits to read back
-  to the same value at the stated precision. A complex element is two such
-  numbers separated by one space.
+- Each line holds one element: a decimal number in the form
+  [`scalar-types.md`](scalar-types.md#output) fixes for `mpfr`, without
+  quotation marks. A complex element is two such numbers separated by one
+  space.
 - Lines end with a line feed. There is no header and no blank line.
 
 A text layout is chosen because it does not depend on the internal
@@ -84,11 +90,16 @@ representation of any multiple-precision library.
 ## Names and location
 
 A side-car file is named `<prefix>.<quantity>.<extension>`, where the quantity
-name is fixed by the module that writes it. The input document gives the
-directory and the prefix. The default prefix is the name of the input file
-without its extension, and the default directory is the directory of the input
-file. If the input arrives on standard input and a side-car file is required,
-the prefix must be given; otherwise the calculation stops with an error.
+name is fixed by the module that writes it. The `output` section of the input
+document gives the directory, the prefix, and the inline limit
+([`input-output-schema.md`](input-output-schema.md#output-options)). The default
+prefix is the name of the input file without its extension, and the default
+directory is the input directory. If the input arrives on standard input and a
+side-car file is required, the prefix must be given; otherwise the calculation
+stops with an error.
+
+The output document itself is written to standard output and has no location of
+its own. The side-car files are found through the output directory it records.
 
 A file is written under a temporary name and renamed when complete, so an
 interrupted run does not leave a truncated file under the final name.
