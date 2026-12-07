@@ -14,4 +14,6 @@ mathematics in [`../formulation/`](../formulation/README.md).
   constants set, and conversion factors (draft).
 - [`input-output-schema.md`](input-output-schema.md): the JSON input and output
   documents (draft).
+- [`side-car-format.md`](side-car-format.md): binary and text files for large
+  arrays (draft).
 - [`code-naming.md`](code-naming.md): mapping from notation to identifiers.

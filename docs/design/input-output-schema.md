@@ -1,8 +1,7 @@
 # Input and output schema
 
-Status: Draft design for milestone M0. The decided points are listed first. The
-structure below is a proposal, and the questions in
-[Open questions](#open-questions) are undecided.
+Status: Draft design for milestone M0. The general structure is decided. The
+sections for methods and basis sets are added when their modules are designed.
 
 This document specifies the JSON documents that MahoQC executables read and
 write. It is the authoritative format of MahoQC; other formats are reached
@@ -218,17 +217,14 @@ converter is written, the mapping between the two schemas is recorded in its own
 design document, together with the version of the QCSchema definition that was
 consulted.
 
-<a id="open-questions"></a>
-## Open questions
+## Choices made in drafting
 
-1. **Quantity representation.** An object with `value` and `unit`, as proposed,
-   or the unit in the key name, such as `energy_hartree`. The object form is
-   uniform and self-describing; the key form is more compact.
-2. **Real numbers outside binary64.** Strings for wider scalar types and JSON
-   numbers for binary32 and binary64, as proposed, or strings always. The mixed
-   rule keeps ordinary output convenient for common tools; strings always is
-   uniform.
-3. **Unknown keys.** An error, as proposed, or a warning.
-4. **Time stamps.** Whether the `run` record contains the start time at all, or
-   only timings.
-5. **Extended XYZ.** Whether anything beyond the plain XYZ layout is accepted.
+The following alternatives were considered and decided.
+
+| Topic | Decision | Alternative not taken |
+| --- | --- | --- |
+| Quantity representation | An object with `value` and `unit` | The unit in the key name |
+| Reals wider than binary64 | Strings for those types only | Strings for every real |
+| Unknown input keys | Error | Warning |
+| `run` record | Start time and timings | Timings only |
+| XYZ dialects | Plain XYZ only | Extended XYZ |
