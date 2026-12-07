@@ -48,6 +48,16 @@ The software architecture is described in
 
 ## Checks
 
+The build requires a C++20 compiler, CMake 3.25 or later, and BLAS and LAPACK
+with 64-bit integers (ILP64), for example OpenBLAS built for ILP64
+(`libopenblas64-pthread-dev` on Debian and Ubuntu). At configure time a probe
+calls the BLAS and LAPACK routines MahoQC uses through the libraries found, and
+configuration fails when any of them reads 32-bit integers
+([`docs/design/linear-algebra.md`](docs/design/linear-algebra.md#index-type)).
+A library other than OpenBLAS, which offers no `openblas_set_num_threads`, must
+be serial and declared so with `-DMAHOQC_BLAS_SERIAL=ON`; otherwise setting the
+number of back-end threads fails at run time.
+
 ```bash
 cmake --preset dev
 cmake --build --preset dev

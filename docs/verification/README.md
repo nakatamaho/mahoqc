@@ -8,6 +8,10 @@ Verification separates three questions:
 3. **Implementation correctness**: the code evaluates the formulation correctly,
    checked against an oracle that does not reproduce its implementation path.
 
-Evidence is recorded here, one subdirectory per module. Regression reference
+Evidence is recorded here, one record per module. Regression reference
 values under [`../../regression/`](../../regression/README.md) detect unintended
 changes; they are not verification evidence by themselves.
+
+| Record | Scope |
+| --- | --- |
+| [`linalg.md`](linalg.md) | Oracles and tolerances of the `linalg` tests |

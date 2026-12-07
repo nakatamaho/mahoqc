@@ -27,6 +27,9 @@ if(MAHOQC_ENABLE_SANITIZERS)
     # Without -fno-sanitize-recover an undefined-behaviour report does not fail a test.
     add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
     add_link_options(-fsanitize=address,undefined)
+    # Sanitizer builds check element indices whatever the build type; see
+    # docs/design/linear-algebra.md, "Access".
+    add_compile_definitions(MAHOQC_SANITIZERS)
 endif()
 
 enable_testing()
@@ -63,6 +66,7 @@ target_compile_options(mahoqc_warnings INTERFACE -Wall -Wextra -Wpedantic -Wconv
 # Modules, in dependency order. A module is added when its milestone starts.
 # See docs/design/architecture.md.
 add_subdirectory(modules/core)
+add_subdirectory(modules/linalg)
 
 # Python is a development tool only. MahoQC builds without it; the repository
 # checks and the regression harness are registered when an interpreter exists.

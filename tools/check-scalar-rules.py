@@ -43,6 +43,12 @@ ALIASES_ALLOWED = {
     "modules/core/src/decimal.cpp",
     "modules/core/src/math.cpp",
     "modules/core/tests/test_numerical_context.cpp",
+    "modules/linalg/include/mahoqc/linalg/operations.hpp",
+    "modules/linalg/src/backend.hpp",
+    "modules/linalg/src/backend_blas.cpp",
+    "modules/linalg/src/backend_mplapack_binary128.cpp",
+    "modules/linalg/src/backend_mplapack_mpfr.cpp",
+    "modules/linalg/src/operations_instances.cpp",
 }
 
 FIXED_TYPE = re.compile(

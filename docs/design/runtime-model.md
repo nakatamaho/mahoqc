@@ -128,7 +128,10 @@ location in the input document.
 - Only the executable catches. It writes the error document described in
   [`input-output-schema.md`](input-output-schema.md#errors) and exits with
   status 1. An exception that is not a `mahoqc::Error` is reported with kind
-  `internal_error`.
+  `internal_error`. An allocation failure (`std::bad_alloc`) is reported by the
+  executable as `internal_error` with the message "out of memory", pending a
+  kind for resource exhaustion
+  ([open question](linear-algebra.md#open-questions)).
 - When the failure occurs before the input was parsed or before the scalar type
   is known, the fields of the output that cannot be filled are `null`.
 - The linear-algebra back ends terminate the process when they are called with
