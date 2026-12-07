@@ -19,25 +19,30 @@ else()
     message(FATAL_ERROR "No rule to disable floating-point contraction for ${CMAKE_CXX_COMPILER_ID}")
 endif()
 
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
-
 enable_testing()
 
 # Modules are added here, in dependency order, when their milestone starts.
 # See docs/design/architecture.md.
 
-add_test(
-    NAME repository-policy
-    COMMAND ${CMAKE_SOURCE_DIR}/tools/check-repository-policy.sh
-    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-)
-add_test(
-    NAME doc-link-checker-tests
-    COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_doc_links.py
-    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-)
-add_test(
-    NAME markdown-math-checker-tests
-    COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_markdown_math.py
-    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-)
+# Python is a development tool only. MahoQC builds without it; the repository
+# checks and the regression harness are registered when an interpreter exists.
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    add_test(
+        NAME repository-policy
+        COMMAND ${CMAKE_SOURCE_DIR}/tools/check-repository-policy.sh
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    add_test(
+        NAME doc-link-checker-tests
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_doc_links.py
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    add_test(
+        NAME markdown-math-checker-tests
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_markdown_math.py
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+else()
+    message(STATUS "Python 3 not found: repository checks are not registered")
+endif()
