@@ -94,11 +94,20 @@ side-car files that the JSON output describes: element type, shape, byte order,
 index order, symmetry packing, and checksum. Every input and output carries a
 schema version, and every output carries a provenance block.
 
-Input and output follow QCSchema wherever it defines the quantity; quantities it
-does not define are added as MahoQC extensions that are documented with the
-schema. Molecular-orbital integrals can be written in the FCIDUMP format. Both
-formats are implemented from their published specifications, not from the
-readers or writers of another program.
+The input and output schema is defined by MahoQC and documented in this
+repository. It is the authoritative format. Interchange with other software is
+provided by converters that sit outside the modules:
 
-Open: the MahoQC extensions, the representation of multiple-precision values,
-and the side-car format.
+- QCSchema, for a stated version of that specification;
+- the integral file format defined by
+  [Knowles and Handy (1989)](../references/bibliography.md#knowles-1989),
+  commonly called FCIDUMP, for molecular-orbital integrals.
+
+The native schema is designed so that the quantities QCSchema defines can be
+mapped to it without loss. Converters are written from the specifications,
+under the limits of
+[`SOURCE_INDEPENDENCE.md`](../../SOURCE_INDEPENDENCE.md#interface-specifications-maintained-as-source),
+not from the readers or writers of another program.
+
+Open: the native schema itself, the representation of multiple-precision
+values, and the side-car format.
