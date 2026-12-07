@@ -152,6 +152,23 @@ Gaussian basis sets are obtained from the Basis Set Exchange, which is a data re
 
 Basis sets that the Basis Set Exchange does not provide follow the rules for [Published Parameter Sets](#published-parameter-sets).
 
+<a id="interface-specifications-maintained-as-source"></a>
+## Interface Specifications Maintained as Source
+
+An interchange format is sometimes specified only by data-model definitions kept in a source tree. Reading such definitions to learn the format is reading an interface specification, not using source code as an implementation reference, provided the limits below are respected. Each such source MUST be authorized here by name before it is read.
+
+Authorized sources:
+
+- **QCSchema**, as defined by the data-model definitions in the QCElemental repository (authorized 2026-12-07).
+
+Limits:
+
+- Only the definitions that specify the format MAY be read: field names, types, units, allowed values, and their documented meanings.
+- No other part of the same repository MAY be read, in particular no algorithm, numerical routine, molecule manipulation, or physical-constant table.
+- MahoQC MUST implement its own reader and writer. No code is copied, translated, or structurally reproduced.
+- The version consulted MUST be recorded in the provenance record of the MahoQC component that implements the format.
+- The format governs interchange only. It does not define MahoQC mathematics, internal data structures, or numerical behavior.
+
 ## Provenance Requirements
 
 Significant quantum-chemistry-specific work MUST be traceable through:

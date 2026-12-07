@@ -50,3 +50,13 @@ authoritative bibliographic records.
 - URL: <https://arxiv.org/abs/2611.03680v1>
 - Verification: author, title, identifier, version, and date checked against the document itself. No DOI is recorded.
 - Relevance to MahoQC: source of the orbital, integral-bracket, and closed-shell density-matrix notation; reference for Hartree–Fock theory, basis sets, and Gaussian integrals.
+
+<a id="knowles-1989"></a>
+### Knowles and Handy — A determinant based full configuration interaction program
+
+- Authors: Peter J. Knowles; Nicholas C. Handy
+- Title: A determinant based full configuration interaction program
+- Container: Computer Physics Communications, 54, 75–83, 1989
+- Publisher item identifier: `0010-4655(89)90033-7`, as printed on the article
+- Verification: authors, title, journal, volume, pages, and year checked against the article itself. No DOI is recorded.
+- Relevance to MahoQC: defines the text format for one- and two-electron molecular-orbital integrals that is commonly called FCIDUMP.
