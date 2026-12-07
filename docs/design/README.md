@@ -6,4 +6,6 @@ mathematics in [`../formulation/`](../formulation/README.md).
 
 - [`architecture.md`](architecture.md): modules, dependencies, scalar types,
   executables.
+- [`scalar-types.md`](scalar-types.md): supported scalar types and the rules
+  for templated code (draft).
 - [`code-naming.md`](code-naming.md): mapping from notation to identifiers.
