@@ -10,6 +10,8 @@
 #include "mahoqc/core/real_types.hpp"
 #include "mahoqc/core/scalar.hpp"
 
+#include <clocale>
+#include <cstdlib>
 #include <exception>
 #include <iostream>
 #include <string>
@@ -81,8 +83,32 @@ template <RealScalar Real> bool agree(const Real& x, const Real& y, int units) {
     return difference <= bound;
 }
 
+// The exit status of a test program that was skipped; registered with CTest as
+// SKIP_RETURN_CODE, so that a skipped run is reported as skipped, not passed.
+inline constexpr int skipped_exit_status = 77;
+
+// In the hostile-environment run, CTest sets MAHOQC_TEST_HOSTILE_LOCALE=1 and
+// LC_ALL to a locale with a decimal comma. The program then makes that locale
+// the C locale of the process with setlocale(LC_ALL, ""), so that any
+// locale-dependent conversion in MahoQC would change a result. Returns false
+// when the locale is not installed; the test is then skipped.
+inline bool adopt_hostile_locale() {
+    const char* const flag = std::getenv("MAHOQC_TEST_HOSTILE_LOCALE");
+    if (flag == nullptr || std::string_view(flag) != "1") {
+        return true;
+    }
+    if (std::setlocale(LC_ALL, "") == nullptr) {
+        std::cerr << "The locale of the hostile environment is not installed; skipped\n";
+        return false;
+    }
+    return true;
+}
+
 // Runs `body` and returns the exit status of the test program.
 template <typename Body> int run(Body&& body) {
+    if (!adopt_hostile_locale()) {
+        return skipped_exit_status;
+    }
     try {
         body();
     } catch (const std::exception& error) {

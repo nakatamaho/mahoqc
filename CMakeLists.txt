@@ -38,6 +38,9 @@ enable_testing()
 # MPLAPACK. See docs/design/scalar-types.md and docs/design/architecture.md.
 option(MAHOQC_ENABLE_BINARY128 "Build the binary128 scalar type (GCC only)" OFF)
 option(MAHOQC_ENABLE_MPFR "Build the mpfr scalar type" OFF)
+# The source revision of the MPLAPACK build in use, recorded in the provenance
+# of every output document. See docs/design/architecture.md.
+set(MAHOQC_MPLAPACK_REVISION "unknown" CACHE STRING "Source revision of the MPLAPACK build in use")
 
 add_library(mahoqc_scalar_types INTERFACE)
 if(MAHOQC_ENABLE_BINARY128)
@@ -67,6 +70,7 @@ target_compile_options(mahoqc_warnings INTERFACE -Wall -Wextra -Wpedantic -Wconv
 # See docs/design/architecture.md.
 add_subdirectory(modules/core)
 add_subdirectory(modules/linalg)
+add_subdirectory(modules/io)
 
 # Python is a development tool only. MahoQC builds without it; the repository
 # checks and the regression harness are registered when an interpreter exists.

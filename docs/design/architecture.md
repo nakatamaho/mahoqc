@@ -35,7 +35,10 @@ A module is created when its milestone starts, not before.
 
 A module may depend only on modules in a lower layer, or on a module in its own
 layer that is listed as a dependency in its design document. Cycles are
-forbidden. The rule is enforced by the CMake target graph: a module links only
+forbidden. The modules of layer 0 have no dependencies within the layer
+other than these: `linalg` and `io` depend on `core`. `io` does not depend on
+`linalg`; what the output records about the BLAS and LAPACK library is supplied
+by the executable. The rule is enforced by the CMake target graph: a module links only
 the targets it is allowed to use, and its public headers include only those
 modules' public headers.
 
@@ -78,6 +81,7 @@ routines, which is a general-purpose numerical dependency.
 Every size and index is a `std::int64_t`. MahoQC defines its own containers
 and views; they are specified in [`linear-algebra.md`](linear-algebra.md).
 
+<a id="external-numerical-dependencies"></a>
 ## External numerical dependencies
 
 | Library | Purpose | Version |
@@ -103,6 +107,13 @@ MahoQC and MPLAPACK use the same gmpfrxx_mkII, version 1.5.0. MPLAPACK at
 `external/gmpfrxx_mkII/download/` directory and the bundled version in its
 `CMakeLists.txt` is set to `1.5.0`. MPLAPACK is configured with the binary128
 and MPFR back ends and with `MPLAPACK_INTEGER_BITS` set to 64.
+
+The source revision of the MPLAPACK build in use is recorded in the provenance
+of every output document together with the package version
+([`input-output-schema.md`](input-output-schema.md#provenance)). CMake cannot
+determine it from the installed package, so the build states it in the cache
+variable `MAHOQC_MPLAPACK_REVISION`, a string with default `unknown`. The build
+recipe for the pinned version passes `-DMAHOQC_MPLAPACK_REVISION=f1575f6`.
 
 ## Units and constants
 

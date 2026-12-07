@@ -14,6 +14,8 @@
 #include "mahoqc/core/scalar.hpp"
 #include "mahoqc/linalg/backend_control.hpp"
 
+#include <clocale>
+#include <cstdlib>
 #include <exception>
 #include <iostream>
 #include <string>
@@ -75,10 +77,34 @@ template <typename Test> void for_each_real_type(Test&& test) {
     state().type_name.clear();
 }
 
+// The exit status of a test program that was skipped; registered with CTest as
+// SKIP_RETURN_CODE, so that a skipped run is reported as skipped, not passed.
+inline constexpr int skipped_exit_status = 77;
+
+// In the hostile-environment run, CTest sets MAHOQC_TEST_HOSTILE_LOCALE=1 and
+// LC_ALL to a locale with a decimal comma. The program then makes that locale
+// the C locale of the process with setlocale(LC_ALL, ""), so that any
+// locale-dependent conversion in MahoQC would change a result. Returns false
+// when the locale is not installed; the test is then skipped.
+inline bool adopt_hostile_locale() {
+    const char* const flag = std::getenv("MAHOQC_TEST_HOSTILE_LOCALE");
+    if (flag == nullptr || std::string_view(flag) != "1") {
+        return true;
+    }
+    if (std::setlocale(LC_ALL, "") == nullptr) {
+        std::cerr << "The locale of the hostile environment is not installed; skipped\n";
+        return false;
+    }
+    return true;
+}
+
 // Establishes the numerical context, sets one back-end thread unless
 // `use_one_backend_thread` is false, runs `body`, and returns the exit status of
 // the test program.
 template <typename Body> int run(Body&& body, bool use_one_backend_thread = true) {
+    if (!adopt_hostile_locale()) {
+        return skipped_exit_status;
+    }
     try {
         establish_numerical_context();
         if (use_one_backend_thread) {

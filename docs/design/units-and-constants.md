@@ -122,6 +122,23 @@ published uncertainties, and a test checks this.
   replacements.
 - The output records the name of the constants set.
 
+<a id="unit-names"></a>
+### Unit names
+
+A unit is written in a document by its name in lower case, in the singular.
+
+| Name | Unit | Use |
+| --- | --- | --- |
+| `hartree` | Hartree energy | Energies; atomic unit |
+| `bohr` | Bohr radius | Lengths; atomic unit |
+| `angstrom` | `1e-10` m | Input lengths only |
+| `second` | SI second | Timings in the `run` record of the output only |
+
+`second` is not an atomic unit. It is used only for the wall time and other
+timings of the `run` record, which are not results and are never converted to
+atomic units. Names for further units are added to this table when a module
+first writes them.
+
 ## Methods parametrized with other constants
 
 Some methods, in particular semi-empirical ones, were parametrized with the

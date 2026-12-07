@@ -27,7 +27,7 @@ the description of array quantities in
 | --- | --- |
 | `unit` | Unit of the elements |
 | `shape` | Dimensions of the array, first index first |
-| `file` | Name of the side-car file. It lies in the output directory, which the echoed input states as `output.directory` |
+| `file` | Name of the side-car file, a plain file name (see [Names and location](#names-and-location)). It lies in the output directory, which the echoed input states as `output.directory`, relative to the input directory |
 | `element_type` | A scalar type name from [`scalar-types.md`](scalar-types.md) |
 | `precision_bits` | Present only for `mpfr`: the precision of the elements |
 | `complex` | Whether each element is a pair of real and imaginary part |
@@ -82,27 +82,70 @@ The scalar type `mpfr` is stored in a text file with the extension `.txt`.
   [`scalar-types.md`](scalar-types.md#output) fixes for `mpfr`, without
   quotation marks. A complex element is two such numbers separated by one
   space.
-- Lines end with a line feed. There is no header and no blank line.
+- Lines end with a line feed. There is no header and no blank line. The number
+  of lines equals the number of elements.
 
 A text layout is chosen because it does not depend on the internal
 representation of any multiple-precision library.
 
+<a id="names-and-location"></a>
 ## Names and location
 
 A side-car file is named `<prefix>.<quantity>.<extension>`, where the quantity
-name is fixed by the module that writes it. The `output` section of the input
-document gives the directory, the prefix, and the inline limit
-([`input-output-schema.md`](input-output-schema.md#output-options)). The default
-prefix is the name of the input file without its extension, and the default
-directory is the input directory. If the input arrives on standard input and a
-side-car file is required, the prefix must be given; otherwise the calculation
-stops with an error.
+name is fixed by the module that writes it and follows the key grammar of
+[`input-output-schema.md`](input-output-schema.md#json-profile). The `output`
+section of the input document gives the directory, the prefix, and the inline
+limit ([`input-output-schema.md`](input-output-schema.md#output-options)). The
+default prefix is the name of the input file without its extension, and the
+default directory is the input directory. If the input arrives on standard input
+and a side-car file is required, the prefix must be given; otherwise the
+calculation stops with an error.
 
-The output document itself is written to standard output and has no location of
-its own. The side-car files are found through the output directory it records.
+A **plain file name** is nonempty, consists only of the ASCII letters, the
+digits, `_`, `-`, and `.`, and does not begin with `.`. It therefore has no
+directory part, cannot name `.` or `..`, is valid UTF-8, and is portable. One
+rule serves three places: a given `output.prefix`, the default prefix taken
+from the input file name, and the `file` member of a description when a side-car
+file is read. A prefix that breaks the rule is an input error at
+`output.prefix`; a `file` that breaks it is an input error at the `file` member
+of the description.
 
-A file is written under a temporary name and renamed when complete, so an
-interrupted run does not leave a truncated file under the final name.
+`output.directory` is a nonempty relative path without a `..` component,
+resolved against the input directory. The output document itself is written to
+standard output and has no location of its own. It echoes `output.directory` as
+given, and each `file` is a name in that directory, so a side-car file is found
+at `<input directory>/<output.directory>/<file>`, relative to the directory of
+the input file. A missing output directory is not created; writing into it
+fails with `io_failure`.
+
+A file is written under a temporary name in the output directory and renamed to
+its final name when complete, so an interrupted run does not leave a truncated
+file under the final name. The temporary name is
+`<final name>.partial-<16 random lower-case hexadecimal digits>`. It is created
+as a new file that must not exist: an existing file or symbolic link of that
+name is never opened, followed, or truncated, and another random suffix is
+drawn instead. Two runs that write the same final name therefore never share a
+temporary file. On any failure the temporary file is removed. An existing file
+under the final name, from an earlier run, is replaced.
+
+Within one process run a side-car file is written at most once: a quantity is
+written at most once per output directory and prefix. A second write of the same
+file would make the description of the first wrong, so it is refused as an
+`internal_error`, a defect of the module that writes it. A write that failed
+does not count.
+
+<a id="reading"></a>
+## Reading
+
+A reader accepts a side-car file only of its own element type and, for `mpfr`,
+of the precision of its process; a file is never converted to another type or
+precision on reading. Before the contents are used, the size of a binary file
+must equal the size the shape implies, the number of lines of a text file must
+equal the element count of the shape, and the SHA-256 of the file must equal
+`sha256`. The shape of a description is not trusted before these checks: no
+storage is reserved for elements a file does not hold. Each element is decoded
+exactly from its binary encoding or converted once from its decimal text. A
+value that is not finite is an error.
 
 ## Which arrays use a side-car file
 

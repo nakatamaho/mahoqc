@@ -116,7 +116,9 @@ top of the test file.
 
 Each test runs for every real type enabled in the build, once with
 `OPENBLAS_NUM_THREADS=1` and once in a hostile environment that sets the
-environment variables of gmpfrxx_mkII and `OPENBLAS_NUM_THREADS=8`. Checks that
+environment variables of gmpfrxx_mkII, `OPENBLAS_NUM_THREADS=8`, and the C
+locale `de_DE.UTF-8`, as described in [`README.md`](README.md#hostile-environment);
+that run is skipped when the locale is not installed. Checks that
 depend on the build, such as index checks and the `mpfr` precision checks of
 debug builds, are compiled only where they apply.
 

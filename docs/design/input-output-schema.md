@@ -21,11 +21,17 @@ follows [`scalar-types.md`](scalar-types.md), and units follow
 - Every document carries a schema version, and every output carries a
   provenance record.
 
+<a id="json-profile"></a>
 ## JSON profile
 
 - Documents are UTF-8 JSON as defined by RFC 8259 ([bibliography](../references/bibliography.md#rfc-8259)).
-- Keys are lower-case words joined by underscores. A key occurs at most once in
-  an object.
+- Keys are lower-case words joined by underscores: a key consists of the
+  lower-case ASCII letters, the digits, and the underscore, begins with a
+  letter, does not end with an underscore, and has no two underscores in a row
+  (for example `sha256`, `inline_limit`). A key outside this grammar is an error
+  on input. A key occurs at most once in an object.
+- Arrays and objects nest at most 64 levels deep; the outermost array or object
+  is level 1. A deeper document is an error on input.
 - NaN and infinity are never written, and are rejected on input.
 - An unknown key in an input document is an error. A misspelled option is
   therefore reported instead of being ignored.
@@ -89,7 +95,8 @@ varying fastest, which is the storage order of
 ```
 
 An array of complex elements has `"complex": true`, and each entry of `values`
-is a two-element array of real and imaginary part.
+is a two-element array of real and imaginary part. An inline array of real
+elements omits `complex`; a side-car description always states it.
 
 A large array is replaced by a reference to a side-car file.
 
@@ -140,6 +147,16 @@ a unit.
 | `output` | Where side-car files are written and when | This document and [`side-car-format.md`](side-car-format.md) |
 
 A section is added to the schema only when the module that reads it is designed.
+`schema`, `system`, and `numerics` are required. `method` and `basis` are
+optional; until their modules are designed, each must be an object, and it is
+passed to the module and echoed in the output as given, without further checks.
+
+### System
+
+`geometry` is described below. `charge` and `multiplicity` are required
+integers without defaults; the multiplicity is at least 1. Further checks, such
+as the consistency of charge and multiplicity with the electron count, belong
+to the `system` module (M1).
 
 <a id="geometry"></a>
 ### Geometry
@@ -172,6 +189,11 @@ second line is a comment, and each following line is an element symbol and three
 Cartesian coordinates in angstrom, separated by spaces or tabs. Anything else in
 the file is an error. In detail:
 
+- the number of atoms is a decimal integer of at least 1, without sign or
+  leading zeros; a file with zero atoms is an error;
+- the comment line may hold any text and is not checked;
+- spaces and tabs may precede the first field and follow the last field of the
+  first line and of an atom line;
 - a line ends with a line feed, optionally preceded by a carriage return; the
   last line may lack its line end;
 - lines that are empty or hold only white space are permitted after the last
@@ -183,11 +205,14 @@ the file is an error. In detail:
 
 ### Numerics
 
-`scalar_type` is one of the names in [`scalar-types.md`](scalar-types.md).
-`precision_bits` is given only for `mpfr` and defaults to 256. `threads` is the
-number of threads the linear-algebra back ends use and defaults to 1. Thresholds
-are optional; the defaults are functions of the precision, and the values in
-effect are echoed in the output.
+`scalar_type` is one of the names in [`scalar-types.md`](scalar-types.md). It
+has no default and is required. `precision_bits` is given only for `mpfr` and
+defaults to 256; it is at least 256 and at most the largest precision of the
+MPFR library. `threads` is the number of threads the linear-algebra back ends
+use and defaults to 1. Thresholds are optional; the defaults are functions of
+the precision, and the values in effect are echoed in the output. No module of
+milestone M0 defines a threshold, so `thresholds`, when given, must be an empty
+object; it is echoed as `{}`.
 
 <a id="output-options"></a>
 ### Output options
@@ -196,13 +221,29 @@ effect are echoed in the output.
 { "output": { "directory": "results", "prefix": "water", "inline_limit": 1024 } }
 ```
 
-- `directory` is where side-car files are written, relative to the input
-  directory. It defaults to the input directory.
-- `prefix` begins the name of every side-car file. It defaults to the name of
-  the input file without its extension, and must be given when the input
-  arrives on standard input and a side-car file is written.
+- `directory` is where side-car files are written. It is a nonempty relative
+  path without a `..` component, resolved against the input directory (the
+  current directory when the input arrives on standard input). An absolute
+  path, a path with a `..` component, and the empty string are errors. It
+  defaults to `.`, the input directory. The directory must exist; MahoQC does
+  not create it, and writing a side-car file into a missing directory fails
+  with `io_failure`.
+- `prefix` begins the name of every side-car file. It must be a plain file name
+  as defined in [`side-car-format.md`](side-car-format.md#names-and-location):
+  nonempty, only the ASCII letters, digits, `_`, `-`, and `.`, and not beginning
+  with `.`. It defaults to the name of the input file without its extension.
+  When that name is not a plain file name or not valid UTF-8 and `prefix` is not
+  given, the input is rejected with `invalid_input` at `output.prefix`, and the
+  message asks for `output.prefix` to be set. The prefix must be given when the
+  input arrives on standard input and a side-car file is written.
 - `inline_limit` is the largest number of elements of an array that is written
   inline. It defaults to 1024.
+
+The echo of the input in the output document records `output.directory` as
+given, not resolved. The `file` member of a side-car description is a name in
+that directory. A reader therefore finds a side-car file at
+`<input directory>/<output.directory>/<file>`, relative to the directory of the
+input file the output was computed from.
 
 ## Output document
 
@@ -225,7 +266,7 @@ effect are echoed in the output.
   "thresholds": { },
   "results": { },
   "warnings": [],
-  "run": { "started": "…", "wall_time_seconds": 1.2 }
+  "run": { "started": "…", "wall_time": { "value": 1.2e+00, "unit": "second" } }
 }
 ```
 
@@ -236,8 +277,37 @@ effect are echoed in the output.
 | `input` | The complete input after defaults are filled in and referenced files are read, so the output alone suffices to repeat the calculation. Every number is echoed with the decimal text and the unit of the input, not after conversion; the contents of a referenced XYZ file are echoed as an inline geometry |
 | `thresholds` | Every threshold in effect |
 | `results` | The results, as quantities; defined by each method module |
-| `warnings` | Conditions that did not stop the calculation |
+| `warnings` | Conditions that did not stop the calculation, each a message string |
 | `run` | Values that differ between identical runs: start time and timings |
+
+<a id="provenance"></a>
+### Provenance
+
+- `libraries` has the members `c_library` and `blas_lapack`, and, when the build
+  enables them, `gmp`, `mpfr`, `mpc`, `gmpfrxx_mkii` (the key of gmpfrxx_mkII,
+  in lower case as keys are), and `mplapack`. The value of `mplapack` is the
+  package version followed by the source revision,
+  `"<version> (revision <revision>)"`, the revision being the build setting of
+  [`architecture.md`](architecture.md#external-numerical-dependencies).
+- The `blas_lapack` description and the thread count of the BLAS and LAPACK
+  library are supplied by the executable, which links `linalg`; `io` does not
+  depend on `linalg`.
+- `processor` is the model name of the first processor in `/proc/cpuinfo` on
+  Linux.
+- `scalar_type` has the members `name`, `precision_bits`, and `rounding`, and,
+  for `mpfr`, `exponent_minimum` and `exponent_maximum`, the exponent range of
+  the numerical context ([`runtime-model.md`](runtime-model.md#numerical-context),
+  rule 6).
+- `threads.linear_algebra` is the thread count of the back end the scalar type
+  uses: that of the BLAS and LAPACK library for `binary32` and `binary64`, and
+  1 for the serial MPLAPACK back ends.
+- A string that cannot be determined is written `"unknown"`; a number that
+  cannot be determined, and every member that depends on a scalar type not yet
+  known, is `null`.
+
+The `run` record has the members `started`, the start time in UTC to the second
+in the form `YYYY-MM-DDThh:mm:ssZ`, and `wall_time`, a quantity in the unit
+`second` ([`units-and-constants.md`](units-and-constants.md#unit-names)).
 
 The `run` record is the only part of the output that may differ between two runs
 of the same build with the same input. Comparison tools ignore it.
@@ -254,6 +324,19 @@ failure precedes the reading of the input, are specified in
 ```json
 { "error": { "kind": "invalid_input", "message": "…", "location": "system.charge" } }
 ```
+
+The `location` of an error in the input document is a path of keys joined by
+dots, with array indices from zero in brackets, for example
+`system.geometry.atoms[1].position[2]`. Keys cannot contain dots or brackets, so
+the path is unambiguous. The document as a whole is `(document)`. A JSON syntax
+error is located as `line L, column C`, counting from 1. An error inside a
+referenced XYZ file is located at `system.geometry.file`, and its message names
+the file, the line, and the column. An error without a location has `null`.
+
+A message that would quote bytes that are not valid UTF-8 has each such byte
+replaced by U+FFFD, the replacement character, so that the error document is
+valid JSON. Control characters quoted from the input are shown as escapes such
+as `\r` and `\x1B`.
 
 ## Converters
 

@@ -43,6 +43,7 @@ ALIASES_ALLOWED = {
     "modules/core/src/decimal.cpp",
     "modules/core/src/math.cpp",
     "modules/core/tests/test_numerical_context.cpp",
+    "modules/io/src/sidecar_instances.cpp",
     "modules/linalg/include/mahoqc/linalg/operations.hpp",
     "modules/linalg/src/backend.hpp",
     "modules/linalg/src/backend_blas.cpp",

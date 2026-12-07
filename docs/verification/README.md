@@ -12,6 +12,22 @@ Evidence is recorded here, one record per module. Regression reference
 values under [`../../regression/`](../../regression/README.md) detect unintended
 changes; they are not verification evidence by themselves.
 
+<a id="hostile-environment"></a>
+## Hostile environment
+
+The tests of `core`, `linalg`, and `io` run twice. The second run sets every
+environment variable that gmpfrxx_mkII reads to a value that would change
+results if the numerical context did not override it
+([`runtime-model.md`](../design/runtime-model.md#numerical-context)), and sets
+`LC_ALL=de_DE.UTF-8`, a locale with a decimal comma, together with
+`MAHOQC_TEST_HOSTILE_LOCALE=1`. The test program then calls
+`setlocale(LC_ALL, "")`, so the locale is the C locale of the process and any
+locale-dependent conversion in MahoQC would change a result. When the locale is
+not installed, `setlocale` fails and the program exits with status 77, which
+CTest registers as `SKIP_RETURN_CODE`: the run is reported as skipped, not as
+passed. The CI workflow generates the locale, so the runs take place there.
+
 | Record | Scope |
 | --- | --- |
 | [`linalg.md`](linalg.md) | Oracles and tolerances of the `linalg` tests |
+| [`io.md`](io.md) | Oracles of the `io` tests: JSON, SHA-256, XYZ, input and output documents, side-car files |

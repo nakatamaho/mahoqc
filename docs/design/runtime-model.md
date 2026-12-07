@@ -62,7 +62,10 @@ the following rules.
    rounding mode, and exponent range from environment variables, separately for
    its real and its complex type. Because `core` sets every one of these
    explicitly, for both types, those variables do not influence a MahoQC
-   result. The tests of `core` run a second time with all of them set.
+   result. The tests of `core`, `linalg`, and `io` run a second time with all
+   of them set, and with the C locale of the process set from
+   `LC_ALL=de_DE.UTF-8`, a locale with a decimal comma; that run is reported as
+   skipped when the locale is not installed.
 5. **The context is checked.** Conversion to and from decimal text and
    conversion between real types verify that an `mpfr` value has the precision
    of the process and that the calling thread has established the context. In
@@ -113,7 +116,8 @@ not control the libraries MahoQC links.
 
 A failure is reported by throwing an exception of type `mahoqc::Error`, defined
 in `core`. It carries a kind, a message in English, and, for input errors, the
-location in the input document.
+location in the input document, in the form specified in
+[`input-output-schema.md`](input-output-schema.md#errors).
 
 | Kind | Meaning |
 | --- | --- |
