@@ -656,6 +656,8 @@ The following decisions are binding. Their detailed form is specified in
   in exactly one place.
 - MahoQC is modular. Modules have one-directional dependencies, and a module
   MUST NOT reach into another module except through its public headers.
+- Exchange-correlation functionals and their derivatives are derived and
+  implemented in MahoQC. No functional library is used.
 - Each module has an executable that reads JSON and writes JSON. Large arrays
   are written to binary side-car files described by the JSON output. Standard
   output carries JSON only.

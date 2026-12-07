@@ -33,6 +33,15 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 7. [`docs/provenance/derivation-map.md`](docs/provenance/derivation-map.md) is
    updated.
 
+## Agreement with external programs for parametrized methods
+
+For PM6 and xTB the publications may leave details undetermined, and the
+source-independence policy excludes reading another program to settle them. The
+level of agreement with black-box results that these milestones must reach is
+therefore not fixed in advance. It is set after the first comparison data
+exists, recorded here with its justification, and not relaxed afterwards to make
+a disagreement disappear.
+
 ## M0 work items
 
 - Units and constants specification: CODATA release, single definition site.
