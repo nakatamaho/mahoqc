@@ -10,4 +10,6 @@ mathematics in [`../formulation/`](../formulation/README.md).
   for templated code (draft).
 - [`linear-algebra.md`](linear-algebra.md): containers, views, index type, and
   back ends (draft).
+- [`units-and-constants.md`](units-and-constants.md): internal units, the
+  constants set, and conversion factors (draft).
 - [`code-naming.md`](code-naming.md): mapping from notation to identifiers.

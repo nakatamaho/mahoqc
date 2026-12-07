@@ -60,3 +60,13 @@ authoritative bibliographic records.
 - Publisher item identifier: `0010-4655(89)90033-7`, as printed on the article
 - Verification: authors, title, journal, volume, pages, and year checked against the article itself. No DOI is recorded.
 - Relevance to MahoQC: defines the text format for one- and two-electron molecular-orbital integrals that is commonly called FCIDUMP.
+
+<a id="codata-2022"></a>
+### Mohr, Newell, Taylor, and Tiesinga — CODATA recommended values: 2022
+
+- Authors: Peter J. Mohr; David B. Newell; Barry N. Taylor; Eite Tiesinga
+- Title: CODATA recommended values of the fundamental physical constants: 2022
+- Container: Journal of Physical and Chemical Reference Data, 54, 033105, 2025
+- DOI: [`10.1063/5.0279860`](https://doi.org/10.1063/5.0279860) (as printed on the article)
+- Verification: authors, title, journal, volume, article number, year, and DOI checked against the article itself.
+- Relevance to MahoQC: source of the physical constants and unit conversion factors.

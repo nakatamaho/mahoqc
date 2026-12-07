@@ -83,8 +83,9 @@ All internal quantities are in Hartree atomic units
 at the input and output boundary. Conversion factors come from one stated CODATA
 release and are defined in exactly one place in `core`.
 
-Open: the CODATA release, and the handling of methods that were parametrized
-with older conversion factors.
+The release is CODATA 2022. The constants, the conversion factors, and the
+handling of methods that were parametrized with older factors are specified in
+[`units-and-constants.md`](units-and-constants.md).
 
 ## Executables and data
 

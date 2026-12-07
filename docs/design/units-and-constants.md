@@ -1,0 +1,122 @@
+# Units and constants
+
+Status: Draft design for milestone M0. The constants set is decided: CODATA
+2022. The questions in [Open questions](#open-questions) are not.
+
+This document specifies the units MahoQC computes in, the physical constants it
+uses, and how conversion factors are obtained. Number handling follows
+[`scalar-types.md`](scalar-types.md).
+
+## Internal units
+
+All quantities inside MahoQC are in Hartree atomic units
+([`NOT-EQ-001`](../formulation/notation.md#not-eq-001)): energy in hartree,
+length in bohr, mass in electron masses, charge in elementary charges. No module
+other than `core` and `io` handles any other unit.
+
+## Constants set
+
+MahoQC uses the CODATA 2022 recommended values
+([`codata-2022`](../references/bibliography.md#codata-2022)). The set is named
+`CODATA2022`, and that name is written to every output.
+
+The values below were transcribed from the tables of recommended values and of
+atomic units in that reference, and were checked a second time against the
+printed pages. Digits in parentheses are the standard uncertainty in the last
+digits as published; MahoQC does not use them in computation.
+
+### Exact constants
+
+These values are exact by the definition of the SI.
+
+| Constant | Identifier | Value | Unit |
+| --- | --- | --- | --- |
+| Speed of light in vacuum | `speed_of_light` | `299792458` | m s⁻¹ |
+| Planck constant | `planck_constant` | `6.62607015e-34` | J Hz⁻¹ |
+| Elementary charge | `elementary_charge` | `1.602176634e-19` | C |
+| Boltzmann constant | `boltzmann_constant` | `1.380649e-23` | J K⁻¹ |
+| Avogadro constant | `avogadro_constant` | `6.02214076e23` | mol⁻¹ |
+
+### Adjusted constants
+
+| Constant | Identifier | Value as published | Unit |
+| --- | --- | --- | --- |
+| Bohr radius | `bohr_radius` | `5.29177210544(82)e-11` | m |
+| Hartree energy | `hartree_energy` | `4.3597447222060(48)e-18` | J |
+| Electron mass | `electron_mass_in_u` | `5.485799090441(97)e-4` | u |
+| Inverse fine-structure constant | `inverse_fine_structure_constant` | `137.035999177(21)` | 1 |
+
+### Exact unit definitions
+
+| Unit | Definition |
+| --- | --- |
+| angstrom | `1e-10` m |
+| electron volt | `elementary_charge` joule per coulomb |
+
+## Rules
+
+1. **One definition site.** The values above appear in exactly one place in the
+   `core` module. No other file contains a physical constant or a conversion
+   factor.
+2. **Decimal text, exact meaning.** Each value is stored as the decimal text
+   above without the uncertainty digits, and denotes exactly that decimal
+   number. It is converted to the working scalar type by correctly rounded
+   conversion.
+3. **Derived factors are computed.** A conversion factor is computed from the
+   values above at the working precision. A derived factor is never stored as a
+   second literal, so the factors cannot become inconsistent with each other.
+4. **A constants set is immutable.** A new CODATA release is added as a new named
+   set. An existing set is never edited.
+5. **Uncertainties are not propagated.** The published uncertainty of a constant
+   is far larger than binary64 rounding. MahoQC treats the published value as
+   exact by convention, so that a result is a reproducible function of its
+   input and of the named constants set.
+
+## Derived conversion factors
+
+| Conversion | Expression | Value, first digits |
+| --- | --- | --- |
+| bohr to angstrom | `bohr_radius / 1e-10` | 0.529177210544 |
+| hartree to electron volt | `hartree_energy / elementary_charge` | 27.211386245981 |
+| hartree to kJ mol⁻¹ | `hartree_energy * avogadro_constant / 1000` | 2625.4996394792 |
+| hartree to cm⁻¹ | `hartree_energy / (planck_constant * speed_of_light * 100)` | 219474.63136314 |
+| hartree to kelvin | `hartree_energy / boltzmann_constant` | 315775.02480399 |
+| unified atomic mass unit to electron mass | `1 / electron_mass_in_u` | 1822.8884862781 |
+| speed of light in atomic units | `inverse_fine_structure_constant` | 137.035999177 |
+
+The values in the last column are for orientation and for tests; the code
+computes them. The reference also tabulates the hartree in electron volts and in
+kelvin. The computed factors agree with those tabulated values within the
+published uncertainties, and a test checks this.
+
+## Input and output
+
+- Every numerical quantity in an input or output document states its unit. A
+  quantity without a unit is an error on input.
+- Input accepts the units listed in the input and output schema and converts
+  them to atomic units when the input is read.
+- Output is in atomic units. Values in other units are additional fields, never
+  replacements.
+- The output records the name of the constants set.
+
+## Methods parametrized with other constants
+
+Some methods, in particular semi-empirical ones, were parametrized with the
+conversion factors of their time. Reproducing their published results requires
+those factors. Such a method defines its own named constants set, with values
+taken from the publication that defines the method and recorded under the rules
+for published parameter sets in
+[`SOURCE_INDEPENDENCE.md`](../../SOURCE_INDEPENDENCE.md#published-parameter-sets).
+The set is used only inside that method and its name is written to the output.
+
+<a id="open-questions"></a>
+## Open questions
+
+1. **Default length unit of geometry input.** Whether a geometry without an
+   explicit unit is rejected, as the rule above says, or is read as angstrom.
+2. **Calorie.** Conversion to kcal mol⁻¹ needs the definition of the
+   thermochemical calorie from a verified reference. It is not part of CODATA.
+3. **Atomic masses.** Isotopic masses and standard atomic weights are not part of
+   CODATA. Their source is chosen in milestone M1.
+4. **Earlier releases.** Whether older CODATA sets are offered as selectable
+   constants sets for comparison with programs that use them.
