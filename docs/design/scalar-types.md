@@ -25,11 +25,15 @@ the corresponding rule in [`AGENTS.md`](../../AGENTS.md).
 | `binary64` | `double` | 53 | BLAS/LAPACK | Required. The production type. |
 | `binary32` | `float` | 24 | BLAS/LAPACK | Required. |
 | `binary128` | Compiler-provided IEEE binary128 type | 113 | MPLAPACK | Supported as a compiler extension under C++20. |
-| `mpfr` | MPFR-based real type of the gmpfrxx_mkII library | Set at run time | MPLAPACK | Required. The multiple-precision type that CI builds. |
+| `mpfr` | MPFR-based real type of the gmpfrxx_mkII library | Set at run time, 256 or more | MPLAPACK | Required. The multiple-precision type that CI builds. |
 | `dd`, `qd` | Double-double and quad-double types | About 106 and 212 | MPLAPACK | Deferred. Not supported until a later decision. |
 
 The types MPLAPACK provides, and their exact names, are to be taken from the
 MPLAPACK documentation when the `linalg` module is designed.
+
+The precision of the `mpfr` type is chosen at run time. The default is 256 bits,
+a request below 256 bits is an error, and there is no upper limit. CI builds and
+tests the type at 256 bits.
 
 The language standard stays C++20. The binary128 type is therefore a compiler
 extension, not the C++23 name `std::float128_t`. Its spelling appears only in

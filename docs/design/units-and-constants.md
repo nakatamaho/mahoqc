@@ -67,7 +67,12 @@ These values are exact by the definition of the SI.
    second literal, so the factors cannot become inconsistent with each other.
 4. **A constants set is immutable.** A new CODATA release is added as a new named
    set. An existing set is never edited.
-5. **Uncertainties are not propagated.** The published uncertainty of a constant
+5. **`CODATA2022` is the default and the only set for production results.** An
+   earlier CODATA release MAY be added as a named set for two purposes only:
+   verification, and compatibility with a program or publication that used that
+   release. It is added when such a need arises, from a verified reference, and
+   a result computed with it names the set in its output.
+6. **Uncertainties are not propagated.** The published uncertainty of a constant
    is far larger than binary64 rounding. MahoQC treats the published value as
    exact by convention, so that a result is a reproducible function of its
    input and of the named constants set.
@@ -117,5 +122,3 @@ The set is used only inside that method and its name is written to the output.
    thermochemical calorie from a verified reference. It is not part of CODATA.
 2. **Atomic masses.** Isotopic masses and standard atomic weights are not part of
    CODATA. Their source is chosen in milestone M1.
-3. **Earlier releases.** Whether older CODATA sets are offered as selectable
-   constants sets for comparison with programs that use them.
