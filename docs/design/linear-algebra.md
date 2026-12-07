@@ -1,9 +1,8 @@
 # Linear algebra
 
-Status: Draft design for milestone M0. The items in
-[Decisions](#decisions) are settled. The items in
-[Open questions](#open-questions) are not, and the interface sketches are
-illustrations until they are.
+Status: Draft design for milestone M0. The items in [Decisions](#decisions) are
+settled. The interface sketches are illustrations; the exact interfaces are
+fixed when the module is implemented.
 
 This document specifies the containers of the `linalg` module and how they meet
 BLAS, LAPACK, and MPLAPACK. Scalar types are specified in
