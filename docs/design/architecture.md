@@ -87,6 +87,13 @@ and views; they are specified in [`linear-algebra.md`](linear-algebra.md).
 These are general-purpose numerical libraries. The versions are pinned; a change
 of version is a recorded decision.
 
+MahoQC and MPLAPACK use the same gmpfrxx_mkII, version 1.5.0. MPLAPACK at
+`f1575f6` bundles version 1.4.3, so it is built with one change: the official
+`gmpfrxx_mkII.1.5.0.tar.xz` release archive is placed in its
+`external/gmpfrxx_mkII/download/` directory and the bundled version in its
+`CMakeLists.txt` is set to `1.5.0`. MPLAPACK is configured with the binary128
+and MPFR back ends and with 64-bit integers.
+
 ## Units and constants
 
 All internal quantities are in Hartree atomic units
