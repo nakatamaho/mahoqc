@@ -20,6 +20,8 @@ BLAS, LAPACK, and MPLAPACK. Scalar types are specified in
 | Initial value | An owning container is filled with zero when it is created. |
 | Views | A matrix view holds a pointer, the number of rows, the number of columns, and the leading dimension. |
 | Back ends | BLAS and LAPACK for binary32 and binary64, MPLAPACK for the other scalar types. |
+| BLAS/LAPACK integers | ILP64 is required: the BLAS and LAPACK libraries use 64-bit integers. |
+| Operation names | Descriptive names, such as `multiply` and `symmetric_eigen`. |
 
 ## Index type
 
@@ -30,8 +32,11 @@ element counts exceed the range of 32-bit integers for modest basis sets.
 - A negative dimension or index is an error.
 - Products of dimensions are computed in `Index` and checked for overflow where
   the factors come from input.
-- Where a back end uses a narrower integer, the conversion is made inside
-  `linalg`, is checked, and fails with an error instead of truncating.
+- BLAS and LAPACK are required in their ILP64 form, so an `Index` is passed to
+  them without conversion. The build checks the integer width of the libraries
+  it finds and rejects LP64 ones.
+- Where another back end uses a different integer type, the conversion is made
+  inside `linalg`, is checked, and fails with an error instead of truncating.
 
 ## Storage
 
@@ -143,7 +148,10 @@ linalg::symmetric_eigen(overlap_matrix, eigenvalues);   // overwrites its input
 
 ## Back ends
 
-Operations are free functions in `linalg` that take views. Each function selects
+Operations are free functions in `linalg` that take views. They have
+descriptive names, following [`code-naming.md`](code-naming.md), and the
+documentation of each function names the BLAS, LAPACK, or MPLAPACK routine it
+calls. Each function selects
 its back end from the scalar type at compile time: BLAS or LAPACK for binary32
 and binary64, MPLAPACK otherwise. A function:
 
@@ -159,15 +167,9 @@ LAPACK, or MPLAPACK directly, so the choice of back end stays in one module.
 <a id="open-questions"></a>
 ## Open questions
 
-1. **Integer width of BLAS and LAPACK.** With `Index` fixed to 64 bits, an ILP64
-   BLAS/LAPACK matches without conversion; an LP64 one needs a checked
-   conversion at every call and limits dimensions to 32 bits. Which is required,
-   or are both supported.
-2. **Names of the operations.** Descriptive names such as `multiply` and
-   `symmetric_eigen`, or the BLAS and LAPACK names such as `gemm` and `syev`.
-3. **Copying.** Whether an owning container can be copied implicitly, or only
+1. **Copying.** Whether an owning container can be copied implicitly, or only
    through an explicit `clone()`, to prevent accidental copies of large arrays.
-4. **Alignment.** Whether storage for binary32 and binary64 is over-aligned for
+2. **Alignment.** Whether storage for binary32 and binary64 is over-aligned for
    vector instructions.
-5. **Tensors of other ranks.** Whether a three-index tensor, needed for density
+3. **Tensors of other ranks.** Whether a three-index tensor, needed for density
    fitting, is a separate class or `Tensor4` is replaced by a general rank.

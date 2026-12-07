@@ -25,12 +25,16 @@ the corresponding rule in [`AGENTS.md`](../../AGENTS.md).
 | --- | --- | --- | --- | --- |
 | `binary64` | `double` | 53 | BLAS/LAPACK | Required. The production type. |
 | `binary32` | `float` | 24 | BLAS/LAPACK | Required. |
-| `binary128` | Compiler-provided IEEE binary128 type | 113 | MPLAPACK | Proposed, see open question 2. |
+| `binary128` | Compiler-provided IEEE binary128 type | 113 | MPLAPACK | Supported as a compiler extension under C++20. |
 | `mpfr` | MPFR-based type provided with MPLAPACK | Set at run time | MPLAPACK | Proposed as the required multiple-precision type. |
 | `dd`, `qd` | Double-double and quad-double types | About 106 and 212 | MPLAPACK | Candidate, see open question 1. |
 
 The types MPLAPACK provides, and their exact names, are to be taken from the
 MPLAPACK documentation when the `linalg` module is designed.
+
+The language standard stays C++20. The binary128 type is therefore a compiler
+extension, not the C++23 name `std::float128_t`. Its spelling appears only in
+the traits and in `mahoqc::math`; no other code names it.
 
 Two types are deliberately not supported.
 
@@ -188,19 +192,16 @@ mathematical route, for example numerical quadrature of the defining integral.
 
 1. **Set of supported types.** Is `binary32` required from the start? Are `dd`
    and `qd` supported, and is any type beyond MPFR wanted?
-2. **binary128 under C++20.** The standard name `std::float128_t` is C++23. Under
-   C++20 the type is a compiler extension. Either the extension is used behind
-   the traits, or the language standard is raised to C++23.
-3. **Required multiple-precision type.** Which MPLAPACK type is the one that CI
+2. **Required multiple-precision type.** Which MPLAPACK type is the one that CI
    must build.
-4. **Decimal data as exact rationals.** This document proposes it. The
+3. **Decimal data as exact rationals.** This document proposes it. The
    alternative is to define each datum as its nearest binary64 value, which
    makes binary64 the reference and higher precision an extension of it.
-5. **Strict literal rule.** This document forbids every floating-point literal in
+4. **Strict literal rule.** This document forbids every floating-point literal in
    templated code, including exactly representable ones, so that the rule can be
    checked mechanically.
-6. **Fused multiply-add.** Whether compilers may contract `a * b + c` into a
+5. **Fused multiply-add.** Whether compilers may contract `a * b + c` into a
    fused operation. Forbidding it gives identical results across compilers and
    targets; allowing it is faster and often more accurate.
-7. **Complex type.** A MahoQC complex template, or the complex types that
+6. **Complex type.** A MahoQC complex template, or the complex types that
    MPLAPACK provides, selected through the traits.

@@ -12,7 +12,7 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M3 | Hartree-Fock | Self-consistent field and convergence acceleration, restricted first, then unrestricted | Not started |
 | M4 | MP2 | Integral transformation and second-order perturbation energy | Not started |
 | M5 | PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, energies | Not started |
-| M6 | PM6 corrections | Dispersion and hydrogen-bond corrections | Not started |
+| M6 | PM6-DH2 | Dispersion and hydrogen-bond corrections to PM6 | Not started |
 | M7 | xTB | Extended tight-binding Hamiltonians and their dispersion models | Not started |
 | M8 | Density functional theory | Numerical grids, exchange-correlation functionals, density fitting | Not started |
 | M9 | Coupled-cluster methods | Correlated wave-function methods beyond MP2 | Not started |
