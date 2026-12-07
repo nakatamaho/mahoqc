@@ -115,10 +115,16 @@ for published parameter sets in
 [`SOURCE_INDEPENDENCE.md`](../../SOURCE_INDEPENDENCE.md#published-parameter-sets).
 The set is used only inside that method and its name is written to the output.
 
+## Deferred
+
+- **Atomic masses.** Isotopic masses and standard atomic weights are not part of
+  CODATA. No energy calculation on the roadmap up to PM6 needs them; a molecule
+  is defined by its nuclear charges. Their source is chosen when a milestone
+  first needs masses.
+
 <a id="open-questions"></a>
 ## Open questions
 
 1. **Calorie.** Conversion to kcal mol⁻¹ needs the definition of the
    thermochemical calorie from a verified reference. It is not part of CODATA.
-2. **Atomic masses.** Isotopic masses and standard atomic weights are not part of
-   CODATA. Their source is chosen in milestone M1.
+   It is first needed for PM6 heats of formation.
