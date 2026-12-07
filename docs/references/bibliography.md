@@ -40,3 +40,13 @@ authoritative bibliographic records.
 - Container: Proceedings of the Royal Society of London. Series A, 200, 542–554, 1950
 - DOI: [`10.1098/rspa.1950.0036`](https://doi.org/10.1098/rspa.1950.0036) (verified)
 - Relevance to MahoQC: Boys-function-based Gaussian integral formulation.
+
+<a id="loos-2026"></a>
+### Loos — Many Electrons, One Determinant
+
+- Author: Pierre-François Loos
+- Title: Many Electrons, One Determinant: Hartree–Fock Theory, Basis Sets, and Molecular Integrals
+- Container: arXiv preprint `arXiv:2611.03680v1` [physics.chem-ph], 21 October 2026; lecture notes for the European Summer School in Quantum Chemistry (ESQC) 2026
+- URL: <https://arxiv.org/abs/2611.03680v1>
+- Verification: author, title, identifier, version, and date checked against the document itself. No DOI is recorded.
+- Relevance to MahoQC: source of the orbital, integral-bracket, and closed-shell density-matrix notation; reference for Hartree–Fock theory, basis sets, and Gaussian integrals.

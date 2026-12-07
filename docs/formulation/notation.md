@@ -4,6 +4,31 @@
 
 The definitions below are written independently for MahoQC. They reserve notation without implementing any quantum chemistry functionality.
 
+The symbols for orbitals, two-electron integrals, and the closed-shell density matrix follow [Loos (2026)](../references/bibliography.md#loos-2026). Where that text reuses one symbol for several quantities, MahoQC keeps distinct symbols; the differences are listed in [Relation to the source notation](#relation-to-the-source-notation).
+
+## Equation index
+
+| Equation ID | Brief description | Canonical link |
+| --- | --- | --- |
+| [`NOT-EQ-001`](#not-eq-001) | Atomic units | [`NOT-EQ-001`](#not-eq-001) |
+| [`NOT-EQ-002`](#not-eq-002) | Nuclear labels | [`NOT-EQ-002`](#not-eq-002) |
+| [`NOT-EQ-003`](#not-eq-003) | Spin-space coordinate | [`NOT-EQ-003`](#not-eq-003) |
+| [`NOT-EQ-004`](#not-eq-004) | Spin labels | [`NOT-EQ-004`](#not-eq-004) |
+| [`NOT-EQ-005`](#not-eq-005) | AO-to-MO expansion | [`NOT-EQ-005`](#not-eq-005) |
+| [`NOT-EQ-006`](#not-eq-006) | Spin orbital | [`NOT-EQ-006`](#not-eq-006) |
+| [`NOT-EQ-007`](#not-eq-007) | Chemists' two-electron integral | [`NOT-EQ-007`](#not-eq-007) |
+| [`NOT-EQ-008`](#not-eq-008) | Fermion anticommutation relation | [`NOT-EQ-008`](#not-eq-008) |
+| [`NOT-EQ-009`](#not-eq-009) | One-particle reduced density matrix | [`NOT-EQ-009`](#not-eq-009) |
+| [`NOT-EQ-010`](#not-eq-010) | Two-particle reduced density matrix | [`NOT-EQ-010`](#not-eq-010) |
+| [`NOT-EQ-011`](#not-eq-011) | k-particle reduced density matrix | [`NOT-EQ-011`](#not-eq-011) |
+| [`NOT-EQ-012`](#not-eq-012) | Trace of the one-particle reduced density matrix | [`NOT-EQ-012`](#not-eq-012) |
+| [`NOT-EQ-013`](#not-eq-013) | Explicit summation | [`NOT-EQ-013`](#not-eq-013) |
+| [`NOT-EQ-014`](#not-eq-014) | Physicists' two-electron integral | [`NOT-EQ-014`](#not-eq-014) |
+| [`NOT-EQ-015`](#not-eq-015) | Antisymmetrized two-electron integral | [`NOT-EQ-015`](#not-eq-015) |
+| [`NOT-EQ-016`](#not-eq-016) | Physicists' and chemists' notation | [`NOT-EQ-016`](#not-eq-016) |
+| [`NOT-EQ-017`](#not-eq-017) | Closed-shell density matrix | [`NOT-EQ-017`](#not-eq-017) |
+| [`NOT-EQ-018`](#not-eq-018) | Trace of the closed-shell density matrix | [`NOT-EQ-018`](#not-eq-018) |
+
 ## Units
 
 Atomic units are the default unless a formulation explicitly states otherwise:
@@ -50,9 +75,9 @@ Nuclear labels MUST NOT be overloaded for spin-orbital indices.
 
 ## AO and MO indices
 
-Greek indices $\mu,\nu,\lambda,\kappa$ are reserved for atomic-orbital or one-particle basis-function indices. An AO basis function is $\chi_\mu(\mathbf r)$.
+Greek indices $\mu,\nu,\lambda,\kappa$ are reserved for atomic-orbital or one-particle basis-function indices. An AO basis function is $\phi_{\mu}(\mathbf r)$. The number of spatial basis functions is $K$, and the number of electrons is $N$.
 
-The lowercase Latin indices $p,q,r,s$ denote general spatial molecular orbitals, with spatial orbital $\phi_p(\mathbf r)$. The indices $i,j,k,l$ denote occupied spatial molecular orbitals, while $a,b,c,d$ denote virtual spatial molecular orbitals.
+The lowercase Latin indices $p,q,r,s$ denote general spatial molecular orbitals, with spatial orbital $\psi_{p}(\mathbf r)$. The indices $i,j,k,l$ denote occupied spatial molecular orbitals, while $a,b,c,d$ denote virtual spatial molecular orbitals.
 
 These index classes MUST NOT be used interchangeably without an explicit explanation in the surrounding formulation.
 
@@ -64,9 +89,9 @@ The AO-to-MO transformation is defined by
 **Equation `NOT-EQ-005`**
 
 $$
-\phi_p(\mathbf r)
+\psi_{p}(\mathbf r)
 \equiv
-\sum_\mu \chi_\mu(\mathbf r) C_{\mu p}.
+\sum_{\mu} \phi_{\mu}(\mathbf r) C_{\mu p}.
 $$
 
 Thus, `C[mu,p]` means AO row $\mu$, MO column $p$. Implementations MUST preserve this orientation.
@@ -79,12 +104,12 @@ A spin orbital is represented as
 **Equation `NOT-EQ-006`**
 
 $$
-\psi_{p\sigma}(x)
+\chi_{p\sigma}(x)
 \equiv
-\phi_p(\mathbf r)\omega_\sigma.
+\psi_{p}(\mathbf r)\sigma(\omega).
 $$
 
-When a single combined spin-orbital index is useful, use uppercase Latin letters $P,Q,R,S$. A combined index represents both a spatial-orbital label and a spin label. It is not a nuclear label and MUST NOT be interpreted as one.
+Here $\sigma(\omega)$ is the spin function, either $\alpha(\omega)$ or $\beta(\omega)$. When a single combined spin-orbital index is useful, use uppercase Latin letters $P,Q,R,S$. A combined index represents both a spatial-orbital label and a spin label, and the spin orbital is then written $\chi_{P}(x)$. It is not a nuclear label and MUST NOT be interpreted as one.
 
 ## Matrix notation
 
@@ -93,7 +118,7 @@ The following matrix names are reserved:
 - $S_{\mu\nu}$ is the AO overlap matrix.
 - $h_{\mu\nu}$ is the one-electron core Hamiltonian matrix when that object is introduced.
 - $F_{\mu\nu}$ is a Fock matrix when applicable.
-- $P_{\mu\nu}$ is an SCF one-particle density matrix.
+- $P_{\mu\nu}$ is an SCF one-particle density matrix; see [Closed-shell density matrix](#closed-shell-density-matrix).
 
 The symbols $\gamma$ and $\Gamma$ are reserved for reduced density matrices and MUST NOT be used casually for unrelated quantities. Hermitian conjugation is $A^\dagger$, complex conjugation is $z^*$, and transpose is $A^T$. Matrices MUST NOT be assumed real unless the relevant formulation explicitly restricts the problem to the real case.
 
@@ -119,15 +144,55 @@ Unless explicitly stated otherwise, parenthesized spatial two-electron integrals
 <a id="not-eq-007"></a>
 **Equation `NOT-EQ-007`**
 
-$$ (\mu\nu|\lambda\kappa) \equiv \iint \chi_{\mu}^{\ast}(\mathbf r_1)\chi_{\nu}(\mathbf r_1)\frac{1}{r_{12}}\chi_{\lambda}^{\ast}(\mathbf r_2)\chi_{\kappa}(\mathbf r_2) \mathrm{d}\mathbf r_1 \mathrm{d}\mathbf r_2. $$
+$$ (\mu\nu|\lambda\kappa) \equiv \iint \phi_{\mu}^{\ast}(\mathbf r_1)\phi_{\nu}(\mathbf r_1)\frac{1}{r_{12}}\phi_{\lambda}^{\ast}(\mathbf r_2)\phi_{\kappa}(\mathbf r_2) \mathrm{d}\mathbf r_1 \mathrm{d}\mathbf r_2. $$
 
 > Unless explicitly stated otherwise, parenthesized spatial two-electron integrals in MahoQC use chemist's notation.
 
 MahoQC documentation MUST NOT silently switch between chemist's and physicist's index ordering. If another convention is introduced, the conversion MUST be written explicitly.
 
-## Antisymmetrized integrals
+## Physicists' and antisymmetrized integrals
 
-For spin-orbital expressions, $\langle PQ \Vert RS\rangle$ is reserved for antisymmetrized two-electron integrals. The ordering MUST be defined when the notation is first used in a formulation; a double-bar integral MUST NOT appear without that definition.
+Angle brackets denote two-electron integrals in **physicists' notation**. Over spin orbitals,
+
+<a id="not-eq-014"></a>
+**Equation `NOT-EQ-014`**
+
+$$ \langle PQ|RS\rangle \equiv \iint \chi_{P}^{\ast}(x_1)\chi_{Q}^{\ast}(x_2)\frac{1}{r_{12}}\chi_{R}(x_1)\chi_{S}(x_2) \mathrm{d}x_1 \mathrm{d}x_2. $$
+
+Electron 1 carries the first and third labels, and electron 2 carries the second and fourth. Integration over $x$ includes the spin coordinate. The antisymmetrized integral is
+
+<a id="not-eq-015"></a>
+**Equation `NOT-EQ-015`**
+
+$$ \langle PQ \Vert RS\rangle \equiv \langle PQ|RS\rangle - \langle PQ|SR\rangle. $$
+
+The same bracket conventions apply to spatial orbitals, with integration over $\mathbf r$ only. Physicists' and chemists' notation then differ by a permutation of labels:
+
+<a id="not-eq-016"></a>
+**Equation `NOT-EQ-016`**
+
+$$ \langle pq|rs\rangle = (pr|qs). $$
+
+A double-bar integral MUST NOT be used with a different ordering unless the conversion is written explicitly.
+
+<a id="closed-shell-density-matrix"></a>
+## Closed-shell density matrix
+
+For a closed-shell determinant with $N/2$ doubly occupied spatial orbitals, the AO density matrix is summed over spin:
+
+<a id="not-eq-017"></a>
+**Equation `NOT-EQ-017`**
+
+$$ P_{\mu\nu} \equiv 2\sum_{i=1}^{N/2} C_{\mu i} C_{\nu i}^{\ast}. $$
+
+With this normalization the density matrix counts electrons:
+
+<a id="not-eq-018"></a>
+**Equation `NOT-EQ-018`**
+
+$$ \sum_{\mu}\sum_{\nu} P_{\mu\nu} S_{\nu\mu} = N. $$
+
+Density matrices for other determinants, such as separate spin densities, MUST state their normalization where they are introduced.
 
 ## Creation and annihilation operators
 
@@ -201,3 +266,18 @@ Future 2-RDM, 3-RDM, and 4-RDM work MUST retain this operator ordering and norma
 ## Equality symbols
 
 Use $=$ for equality or assignment in context, $\equiv$ for an explicit definition, and $\approx$ for a numerical approximation. An approximate-equality symbol MUST NOT replace an exact mathematical identity.
+
+<a id="relation-to-the-source-notation"></a>
+## Relation to the source notation
+
+MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_{\mu}$, $\psi_{p}$, $\chi_{P}$, $C_{\mu p}$, the bracket notations, and the closed-shell density matrix. It differs in the following points, because MahoQC notation must stay unambiguous across all modules.
+
+| Quantity | MahoQC | Source |
+| --- | --- | --- |
+| Fourth AO index | $\kappa$ | $\sigma$, which MahoQC reserves for spin |
+| Spin-orbital index | Uppercase $P,Q,R,S$ | Lowercase $p,q,r,s$, specified locally |
+| Core Hamiltonian matrix | $h_{\mu\nu}$ | $H_{\mu\nu}$ |
+
+## Revision history
+
+- 2026-12-07: orbital symbols changed to $\phi_{\mu}$ (AO), $\psi_{p}$ (spatial MO), and $\chi_{P}$ (spin orbital), previously $\chi_{\mu}$, $\phi_{p}$, and $\psi_{p\sigma}$. The spin function is written $\sigma(\omega)$. Equations [`NOT-EQ-014`](#not-eq-014) to [`NOT-EQ-018`](#not-eq-018) added. The meaning of existing equation IDs is unchanged.
