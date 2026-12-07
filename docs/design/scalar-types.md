@@ -1,8 +1,8 @@
 # Scalar types
 
 Status: Draft design for milestone M0. The supported types, the treatment of
-decimal data, and the complex types are decided. The questions in
-[Open questions](#open-questions) are not.
+decimal data, the complex types, and the fused multiply-add rule are decided.
+The question in [Open questions](#open-questions) is not.
 
 This document specifies how MahoQC code is written so that the same source
 evaluates a formulation in binary32, binary64, binary128, or multiple precision.
@@ -70,7 +70,7 @@ A real type provides:
 
 | Group | Functions |
 | --- | --- |
-| Basic | `abs`, `sqrt`, `floor`, `ceil`, `min`, `max` |
+| Basic | `abs`, `sqrt`, `fma`, `floor`, `ceil`, `min`, `max` |
 | Exponential | `exp`, `log`, integer power |
 | Trigonometric | `sin`, `cos`, `atan2` |
 | Special | `erf`, `erfc` |
@@ -158,6 +158,10 @@ Further rules:
   mode for multiple-precision types. Code does not change the rounding mode.
 - Compiler options that relax IEEE semantics, such as `-ffast-math`, are not
   used. Subnormal numbers are not flushed to zero.
+- The compiler does not contract `a * b + c` into a fused multiply-add. The build
+  disables contraction for every target. A fused multiply-add occurs only where
+  the code calls `math::fma` explicitly, so each use is visible in the source
+  and identical on every compiler and target.
 - A NaN or an infinity is never a valid result. It is detected at module
   boundaries and reported as an error.
 - For a fixed build, scalar type, and thread count, results are reproducible bit
@@ -198,6 +202,3 @@ mathematical route, for example numerical quadrature of the defining integral.
 1. **Strict literal rule.** This document forbids every floating-point literal in
    templated code, including exactly representable ones, so that the rule can be
    checked mechanically.
-2. **Fused multiply-add.** Whether compilers may contract `a * b + c` into a
-   fused operation. Forbidding it gives identical results across compilers and
-   targets; allowing it is faster and often more accurate.

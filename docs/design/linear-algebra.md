@@ -22,6 +22,7 @@ BLAS, LAPACK, and MPLAPACK. Scalar types are specified in
 | Back ends | BLAS and LAPACK for binary32 and binary64, MPLAPACK for the other scalar types. |
 | BLAS/LAPACK integers | ILP64 is required: the BLAS and LAPACK libraries use 64-bit integers. |
 | Operation names | Descriptive names, such as `multiply` and `symmetric_eigen`. |
+| Copying | An owning container is movable but not implicitly copyable. A copy is made only by calling `clone()`. |
 
 ## Index type
 
@@ -70,6 +71,9 @@ is not part of the reference path.
   constructed and destroyed properly, so the containers work for scalar types
   that manage their own memory.
 - Storage is one contiguous block. A dimension may be zero.
+- An owning container can be moved. Its copy constructor and copy assignment are
+  deleted; `clone()` returns a copy. An accidental copy of a large array is
+  therefore a compile error.
 - `data()` returns the pointer to the first element, in the form BLAS, LAPACK,
   and MPLAPACK expect.
 
@@ -103,6 +107,9 @@ template <typename Scalar>
 class Matrix {
 public:
     Matrix(Index rows, Index columns);            // all elements zero
+    Matrix(Matrix&&) noexcept;                    // movable
+    Matrix(const Matrix&) = delete;               // no implicit copy
+    Matrix clone() const;                         // explicit copy
 
     Index rows() const noexcept;
     Index columns() const noexcept;
@@ -167,8 +174,7 @@ LAPACK, or MPLAPACK directly, so the choice of back end stays in one module.
 <a id="open-questions"></a>
 ## Open questions
 
-1. **Copying.** Whether an owning container can be copied implicitly, or only
-   through an explicit `clone()`, to prevent accidental copies of large arrays.
+None at present.
 
 Deferred until they are needed, by decision:
 

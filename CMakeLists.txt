@@ -11,6 +11,14 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# Floating-point contraction is disabled for every target. A fused multiply-add
+# occurs only where the code requests one. See docs/design/scalar-types.md.
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    add_compile_options(-ffp-contract=off)
+else()
+    message(FATAL_ERROR "No rule to disable floating-point contraction for ${CMAKE_CXX_COMPILER_ID}")
+endif()
+
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 enable_testing()
