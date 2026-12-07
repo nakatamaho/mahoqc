@@ -73,7 +73,8 @@ binary64 the `linalg` module calls BLAS and LAPACK directly. For other scalar
 types it dispatches to MPLAPACK, a multiple-precision implementation of the same
 routines, which is a general-purpose numerical dependency.
 
-Open: integer width at the BLAS/LAPACK interface and the container interfaces.
+Every size and index is a `std::int64_t`. MahoQC defines its own containers
+and views; they are specified in [`linear-algebra.md`](linear-algebra.md).
 
 ## Units and constants
 

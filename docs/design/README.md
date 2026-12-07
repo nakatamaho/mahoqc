@@ -8,4 +8,6 @@ mathematics in [`../formulation/`](../formulation/README.md).
   executables.
 - [`scalar-types.md`](scalar-types.md): supported scalar types and the rules
   for templated code (draft).
+- [`linear-algebra.md`](linear-algebra.md): containers, views, index type, and
+  back ends (draft).
 - [`code-naming.md`](code-naming.md): mapping from notation to identifiers.
