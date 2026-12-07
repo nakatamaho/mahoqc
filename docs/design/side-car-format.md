@@ -1,7 +1,7 @@
 # Side-car files
 
-Status: Draft design for milestone M0. The questions in
-[Open questions](#open-questions) are undecided.
+Status: Draft design for milestone M0. All questions raised in drafting are
+decided. The document becomes normative when the `io` module implements it.
 
 A side-car file holds the elements of one large array. The JSON output describes
 the file; the file itself contains nothing but elements. This document completes
@@ -106,13 +106,5 @@ not only on its size.
 
 The geometry is never moved to a side-car file: the output document alone must
 identify the system and suffice to repeat the calculation. The inline limit is
-an input option and counts the elements of one array.
-
-<a id="open-questions"></a>
-## Open questions
-
-1. **Inline limit.** The default number of elements above which an array goes to
-   a side-car file. Proposal: 1024.
-2. **Multiple precision.** A text file, as proposed, or a binary layout.
-3. **Byte order.** Always little-endian, as proposed, or the byte order of the
-   writing machine with the field stating which.
+an input option and counts the elements of one array. Its default is 1024
+elements.
