@@ -43,6 +43,7 @@ modules/<name>/
   CMakeLists.txt
   include/mahoqc/<name>/    public headers
   src/                      implementation
+  data/                     published parameter sets with provenance records
   tests/                    unit and scientific tests
 ```
 

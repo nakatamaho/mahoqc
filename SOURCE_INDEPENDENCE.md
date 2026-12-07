@@ -116,7 +116,7 @@ Documentation SHOULD explain the mathematical and numerical reasons for implemen
 
 ## Reference Material Policy
 
-Copyrighted reference PDFs, scans, books, publisher material, downloaded chapters, copyrighted figures, copied tables, and copied pseudocode MUST NOT be committed merely because they are useful. The public repository SHOULD normally contain bibliographic metadata, verified identifiers, URLs, and independently written derivations.
+Copyrighted reference PDFs, scans, books, publisher material, downloaded chapters, copyrighted figures, copied tables, and copied pseudocode MUST NOT be committed merely because they are useful. Numerical parameters that define a method are governed by [Published Parameter Sets](#published-parameter-sets). The public repository SHOULD normally contain bibliographic metadata, verified identifiers, URLs, and independently written derivations.
 
 The local-only convention for material that is not intended for redistribution is:
 
@@ -125,6 +125,20 @@ local/references/
 ```
 
 The entire `/local/` path is ignored by Git. If redistribution rights are unclear, the default is **DO NOT COMMIT**.
+
+<a id="published-parameter-sets"></a>
+## Published Parameter Sets
+
+Some methods are defined by numerical parameters that are published together with the method, for example semi-empirical Hamiltonians, tight-binding Hamiltonians, and empirical dispersion corrections. Such parameters are part of the method definition. They MAY be committed to the repository as data under the following conditions, which are the only exception to the rule against copied tables.
+
+- The values MUST be transcribed from the publication that defines the method, its supporting information, or a published erratum. The reference MUST be verified and listed in `docs/references/bibliography.md`.
+- The values MUST NOT be taken from another quantum chemistry program: not from its source tree, not from parameter files distributed with it, and not from its output.
+- Each parameter set MUST carry a provenance record: the reference, the table or file within it, the units as published, the date of transcription, and every correction applied together with its source.
+- Values MUST be stored as published, with the published digits and units. Conversion to atomic units happens when the data is loaded.
+- The data MUST be stored in a documented MahoQC data format. The layout, captions, and explanatory text of the publication MUST NOT be reproduced.
+- The transcription MUST be checked independently of the first entry, and the check MUST be recorded in the provenance record.
+
+This section does not permit copying tables into documentation, and it does not extend to data whose redistribution rights are unclear.
 
 ## Provenance Requirements
 
