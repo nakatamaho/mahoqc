@@ -1,8 +1,7 @@
 # Scalar types
 
-Status: Draft design for milestone M0. The supported types, the treatment of
-decimal data, the complex types, and the fused multiply-add rule are decided.
-The question in [Open questions](#open-questions) is not.
+Status: Draft design for milestone M0. All questions raised in drafting are
+decided. The document becomes normative when the `core` module implements it.
 
 This document specifies how MahoQC code is written so that the same source
 evaluates a formulation in binary32, binary64, binary128, or multiple precision.
@@ -90,7 +89,8 @@ time.
    appear in quantum-chemistry code. They appear only as template arguments
    where a library or executable instantiates a template.
 2. **No floating-point literals.** A literal such as `0.5` or `1e-10` does not
-   appear in templated code, even when it is exactly representable. Write
+   appear in templated code, even when it is exactly representable. There is no
+   exception, so the rule can be checked mechanically. Write
    `Real(1) / Real(2)`, or use a named constant.
 3. **Integers are exact.** Small integer factors are written as integer literals
    or `Real(n)`. Integer-valued quantities such as factorials and binomial
@@ -195,10 +195,3 @@ binary64 evaluation. It does not verify the algorithm: the two runs share the
 formulation and the implementation path. A higher-precision run therefore counts
 as an independent numerical oracle only when it evaluates a different
 mathematical route, for example numerical quadrature of the defining integral.
-
-<a id="open-questions"></a>
-## Open questions
-
-1. **Strict literal rule.** This document forbids every floating-point literal in
-   templated code, including exactly representable ones, so that the rule can be
-   checked mechanically.

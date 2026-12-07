@@ -91,8 +91,9 @@ published uncertainties, and a test checks this.
 
 ## Input and output
 
-- Every numerical quantity in an input or output document states its unit. A
-  quantity without a unit is an error on input.
+- Every numerical quantity in an output document states its unit.
+- A geometry given without a length unit is read as angstrom. Any other input
+  quantity without a unit is an error.
 - Input accepts the units listed in the input and output schema and converts
   them to atomic units when the input is read.
 - Output is in atomic units. Values in other units are additional fields, never
@@ -112,11 +113,9 @@ The set is used only inside that method and its name is written to the output.
 <a id="open-questions"></a>
 ## Open questions
 
-1. **Default length unit of geometry input.** Whether a geometry without an
-   explicit unit is rejected, as the rule above says, or is read as angstrom.
-2. **Calorie.** Conversion to kcal mol⁻¹ needs the definition of the
+1. **Calorie.** Conversion to kcal mol⁻¹ needs the definition of the
    thermochemical calorie from a verified reference. It is not part of CODATA.
-3. **Atomic masses.** Isotopic masses and standard atomic weights are not part of
+2. **Atomic masses.** Isotopic masses and standard atomic weights are not part of
    CODATA. Their source is chosen in milestone M1.
-4. **Earlier releases.** Whether older CODATA sets are offered as selectable
+3. **Earlier releases.** Whether older CODATA sets are offered as selectable
    constants sets for comparison with programs that use them.
