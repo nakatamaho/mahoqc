@@ -1,7 +1,7 @@
 # Side-car files
 
-Status: Draft design for milestone M0. All questions raised in drafting are
-decided. The document becomes normative when the `io` module implements it.
+Status: Accepted by the owner on 2026-12-08 with milestones M0 and M1. The `io`
+module implements it, and it is normative.
 
 A side-car file holds the elements of one large array. The JSON output describes
 the file; the file itself contains nothing but elements. This document completes

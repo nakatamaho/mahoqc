@@ -1,7 +1,7 @@
 # Input and output schema
 
-Status: Draft design for milestone M0. The general structure is decided. The
-sections for methods and basis sets are added when their modules are designed.
+Status: Accepted by the owner on 2026-12-08 with milestones M0 and M1. The
+general structure is decided. The sections for methods and basis sets are added when their modules are designed.
 
 This document specifies the JSON documents that MahoQC executables read and
 write. It is the authoritative format of MahoQC; other formats are reached

@@ -1,6 +1,6 @@
 # Linear algebra
 
-Status: Draft design for milestone M0. The items in [Decisions](#decisions) are
+Status: Accepted by the owner on 2026-12-08 with milestones M0 and M1. The items in [Decisions](#decisions) are
 settled. The interfaces described here are those the module implements; the
 headers under
 [`modules/linalg/include/mahoqc/linalg/`](../../modules/linalg/include/mahoqc/linalg/)

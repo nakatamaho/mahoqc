@@ -1,8 +1,7 @@
 # The `system` module
 
-Status: Draft design for milestone M1. The module and `mahoqc-system` are
-implemented; the document stays a draft, as the other design documents do,
-until the owner accepts the milestone.
+Status: Accepted by the owner on 2026-12-08 with milestone M1. The module and
+`mahoqc-system` implement it, and it is normative.
 
 This document maps the formulation
 [`molecular-system.md`](../formulation/system/molecular-system.md) to the

@@ -1,7 +1,7 @@
 # Units and constants
 
-Status: Draft design for milestone M0. All questions raised in drafting are
-decided. The document becomes normative when the `core` module implements it.
+Status: Accepted by the owner on 2026-12-08 with milestones M0 and M1. The `core`
+module implements it, and it is normative.
 
 This document specifies the units MahoQC computes in, the physical constants it
 uses, and how conversion factors are obtained. Number handling follows

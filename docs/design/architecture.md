@@ -1,6 +1,7 @@
 # Architecture
 
-Status: Draft design. Sections marked "open" are decided during milestone M0
+Status: Accepted by the owner on 2026-12-08 with milestones M0 and M1. Sections
+marked "open" are decided by the milestone that needs them
 ([`ROADMAP.md`](../../ROADMAP.md)).
 
 ## Modules

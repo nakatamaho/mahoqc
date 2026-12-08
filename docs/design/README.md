@@ -7,19 +7,18 @@ mathematics in [`../formulation/`](../formulation/README.md).
 - [`architecture.md`](architecture.md): modules, dependencies, scalar types,
   executables.
 - [`scalar-types.md`](scalar-types.md): supported scalar types and the rules
-  for templated code (draft).
+  for templated code.
 - [`linear-algebra.md`](linear-algebra.md): containers, views, index type, and
-  back ends (draft).
+  back ends.
 - [`units-and-constants.md`](units-and-constants.md): internal units, the
-  constants set, and conversion factors (draft).
+  constants set, and conversion factors.
 - [`input-output-schema.md`](input-output-schema.md): the JSON input and output
-  documents (draft).
+  documents.
 - [`side-car-format.md`](side-car-format.md): binary and text files for large
-  arrays (draft).
+  arrays.
 - [`runtime-model.md`](runtime-model.md): invocation, numerical context,
-  threads, reproducibility, and error reporting (draft).
+  threads, reproducibility, and error reporting.
 - [`regression-harness.md`](regression-harness.md): regression files and the
-  tools that run, compare, update, and migrate them (draft).
+  tools that run, compare, update, and migrate them.
 - [`code-naming.md`](code-naming.md): mapping from notation to identifiers.
-- [`system.md`](system.md): the `system` module and `mahoqc-system` (draft,
-  M1).
+- [`system.md`](system.md): the `system` module and `mahoqc-system` (M1).

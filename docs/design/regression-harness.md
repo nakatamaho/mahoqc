@@ -1,7 +1,7 @@
 # Regression harness
 
-Status: Draft design for milestone M0. All questions raised in drafting are
-decided. The document becomes normative when the tools implement it.
+Status: Accepted by the owner on 2026-12-08 with milestones M0 and M1. The tools
+implement it, and it is normative.
 
 This document specifies the files under `regressions/` and the tools that run,
 compare, update, and migrate them, and the sample inputs under `samples/`.
