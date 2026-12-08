@@ -3,9 +3,9 @@
 
 The case is run as run-regression runs it (or an existing output is taken with
 --from-output). The output, without its run record, becomes
-cases/<case>/self-reference.<tag>.json, written in the form of the MahoQC
+<milestone>/<case>/self-reference.<tag>.json, written in the form of the MahoQC
 writer; its side-car files are copied, after their checksums are verified,
-into cases/<case>/self-reference.<tag>/. The tool then reports, for every
+into <milestone>/<case>/self-reference.<tag>/. The tool then reports, for every
 compared quantity, the largest absolute and relative change from the previous
 self reference. That report belongs in the commit that contains the new file
 (docs/design/regression-harness.md, "Updating references").
@@ -39,7 +39,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from mahoqc_regression import exact  # noqa: E402
 from mahoqc_regression.compare import change_report  # noqa: E402
-from mahoqc_regression.documents import DocumentError, case_name_problem, self_reference_problems  # noqa: E402
+from mahoqc_regression.documents import (DocumentError, case_name_problem, printable,  # noqa: E402
+                                         self_reference_problems)
 from mahoqc_regression.jsontext import JsonError, dump_bytes, load_file  # noqa: E402
 from mahoqc_regression.quantities import output_side_car_directory, side_car_descriptions  # noqa: E402
 from mahoqc_regression.tree import Tree, check_output, expected_echo, run_case  # noqa: E402
@@ -115,8 +116,8 @@ def main(arguments: list[str]) -> int:
                              "of the output joined with its echoed output.directory)")
     parser.add_argument("--work-dir", type=Path, help="scratch directory for the run (default: a new temporary one)")
     parser.add_argument("--timeout", type=float, default=None, help="seconds the run may take")
-    parser.add_argument("--regression-dir", type=Path, default=ROOT / "regression",
-                        help="the regression directory (default: regression/ of this repository)")
+    parser.add_argument("--regression-dir", type=Path, default=ROOT / "regressions",
+                        help="the regression directory (default: regressions/ of this repository)")
     parser.add_argument("--json", action="store_true", help="write the change report as one JSON document")
     options = parser.parse_args(arguments)
     if options.output_files and not options.from_output:
@@ -129,7 +130,7 @@ def main(arguments: list[str]) -> int:
         case = tree.load_case(options.case)
         scalar_type = exact.parse_scalar_tag(options.scalar_type)
     except (DocumentError, ValueError) as error:
-        print(f"update-reference: {error}", file=sys.stderr)
+        print(printable(f"update-reference: {error}"), file=sys.stderr)
         return 1
     tag = scalar_type.tag
     if tag not in case.comparison.scalar_tags:
@@ -140,7 +141,7 @@ def main(arguments: list[str]) -> int:
         try:
             output = load_file(options.from_output)
         except JsonError as error:
-            print(f"update-reference: {error}", file=sys.stderr)
+            print(printable(f"update-reference: {error}"), file=sys.stderr)
             return 1
         output_files = options.output_files or output_side_car_directory(output, options.from_output)
         problems = check_output(output, scalar_type, None)
@@ -164,7 +165,7 @@ def main(arguments: list[str]) -> int:
                                             expected_input=expected)
     if problems:
         for problem in problems:
-            print(f"REFUSED {problem}")
+            print(printable(f"REFUSED {problem}"))
         print("update-reference: the self reference was not written")
         return 1
 
@@ -175,14 +176,14 @@ def main(arguments: list[str]) -> int:
         try:
             old = load_file(reference_path)
         except JsonError as error:
-            print(f"NOTE    the previous self reference cannot be read and is not compared: {error}")
+            print(printable(f"NOTE    the previous self reference cannot be read and is not compared: {error}"))
     changes = change_report(reference, output_files, old, files_directory, case.comparison)
 
     descriptions = side_car_descriptions(reference.get("results"), "results")
     try:
         install(reference, descriptions, output_files, reference_path, files_directory, case.directory)
     except OSError as error:
-        print(f"update-reference: {error}", file=sys.stderr)
+        print(printable(f"update-reference: {error}"), file=sys.stderr)
         print("update-reference: the self reference was not written; the previous one is unchanged")
         return 1
 
@@ -204,10 +205,10 @@ def main(arguments: list[str]) -> int:
         for result in changes:
             label = "NOT COMPARABLE" if result.status == "fail" else result.status.upper()
             if result.max_absolute is None:
-                print(f"{label:<14} {result.path}: {result.message}")
+                print(printable(f"{label:<14} {result.path}: {result.message}"))
             else:
-                print(f"{label:<14} {result.path}: largest absolute change {result.absolute_text()}, "
-                      f"largest relative change {result.relative_text()}")
+                print(printable(f"{label:<14} {result.path}: largest absolute change {result.absolute_text()}, "
+                                f"largest relative change {result.relative_text()}"))
         print(f"wrote {reference_path} and {len(descriptions)} side-car file(s)")
     if not isinstance(revision, str) or revision == "unknown" or revision.endswith("-modified"):
         print(f"WARNING the source revision {revision} does not identify a commit; "

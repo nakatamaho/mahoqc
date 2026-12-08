@@ -28,7 +28,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from . import exact
-from .documents import Comparison, ExternalQuantity, Tolerance, external_precision_problems, integer_value
+from .documents import Comparison, ExternalQuantity, Tolerance, external_precision_problems, integer_value, printable
 from .jsontext import MISSING, get_path
 from .quantities import Quantity, QuantityError, read_quantity
 
@@ -135,7 +135,8 @@ class Report:
                 lines.append(f"          {result.message}")
         verdict = "MEASURED" if self.kind == ROUNDING_ERROR and self.passed else ("PASS" if self.passed else "FAIL")
         lines.append(f"== result: {verdict}")
-        return lines
+        # Paths and messages echo names from the documents compared.
+        return [printable(line) for line in lines]
 
 
 def document_scalar_type(document: object) -> exact.ScalarType | None:

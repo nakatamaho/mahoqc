@@ -1,0 +1,5 @@
+{
+  "schema": { "name": "mahoqc-input", "version": 1 },
+  "system": { "geometry": { "file": "h2.xyz" }, "charge": 0, "multiplicity": 1 },
+  "numerics": { "scalar_type": "binary64" }
+}

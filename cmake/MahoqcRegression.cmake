@@ -4,7 +4,9 @@
 # regression:<case>:<scalar type>, labelled "regression", with its milestone,
 # and with "fast" or "slow" (docs/design/regression-harness.md, "Tools"). The
 # list comes from `tools/run-regression.py --list`, which reads the milestone
-# lists and the comparison specifications. A scalar type is registered only
+# directories regressions/M<6-digit milestone>/ and the comparison
+# specifications. The milestone label is the short name of ROADMAP.md: M0 for
+# the directory M000000. A scalar type is registered only
 # when this build enables it. Regression runs use one back-end thread:
 # run-regression sets the thread variables of the BLAS, LAPACK, and OpenMP
 # libraries to 1, and check-regression-files requires the input of a case to
@@ -18,13 +20,15 @@
 #
 # Failures of the regression files never leave a milestone without tests:
 #
-# - a listed case that cannot be loaded is registered as the failing test
+# - a case that cannot be loaded is registered as the failing test
 #   regression:<case>:invalid, which runs check-regression-files on that case;
 #   the other cases stay registered;
-# - when the listing as a whole fails (for example, a milestone list is
-#   invalid), the test regression:configuration-error is registered instead.
-#   It always fails with the message of the listing and carries the label
-#   "regression" and the label of every milestone list file M<n>.json.
+# - when the listing as a whole fails (the layout of the regression directory
+#   has a problem: an unexpected entry, a misnamed case directory, or a case
+#   name in two milestone directories), the test
+#   regression:configuration-error is registered instead. It always fails with
+#   the message of the listing and carries the label "regression" and the
+#   label of every milestone directory M<6 digits>.
 #
 # Call mahoqc_add_regression_tests() after every module and application has
 # been added, so that the targets exist. Requires Python3::Interpreter.
@@ -36,7 +40,7 @@ set(MAHOQC_REGRESSION_TOOLS_DIR ${CMAKE_CURRENT_LIST_DIR}/../tools)
 
 function(mahoqc_add_regression_tests)
     cmake_parse_arguments(PARSE_ARGV 0 arg "" "REGRESSION_DIR;TOOLS_DIR" "")
-    set(regression_dir ${PROJECT_SOURCE_DIR}/regression)
+    set(regression_dir ${PROJECT_SOURCE_DIR}/regressions)
     if(arg_REGRESSION_DIR)
         set(regression_dir ${arg_REGRESSION_DIR})
     endif()
@@ -47,16 +51,26 @@ function(mahoqc_add_regression_tests)
     set(tool ${tools_dir}/run-regression.py)
     set(checker ${tools_dir}/check-regression-files.py)
 
-    # Configure again when a regression file is added, removed, or changed.
+    # Configure again when a regression file is added, removed, or changed,
+    # and when a milestone or case directory is added or removed.
     file(GLOB_RECURSE regression_files CONFIGURE_DEPENDS ${regression_dir}/*.json)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${regression_files})
+    file(GLOB regression_entries CONFIGURE_DEPENDS LIST_DIRECTORIES true ${regression_dir}/*
+         ${regression_dir}/M*/*)
 
-    # The label of every milestone list file, for the placeholder test.
-    file(GLOB milestone_files RELATIVE ${regression_dir}/milestones ${regression_dir}/milestones/*.json)
+    # The label of every milestone directory, for the placeholder test: the
+    # short name M<n>. 1 followed by the six digits, minus 1000000, is the
+    # number without leading zeros, which math(EXPR) could otherwise misread.
+    file(GLOB milestone_directories RELATIVE ${regression_dir} LIST_DIRECTORIES true ${regression_dir}/M*)
+    list(SORT milestone_directories)
     set(milestone_labels "")
-    foreach(milestone_file IN LISTS milestone_files)
-        if(milestone_file MATCHES "^(M(0|[1-9][0-9]*))\\.json$")
-            list(APPEND milestone_labels ${CMAKE_MATCH_1})
+    foreach(milestone_directory IN LISTS milestone_directories)
+        if(milestone_directory MATCHES "^M([0-9][0-9][0-9][0-9][0-9][0-9])$")
+            set(milestone_digits ${CMAKE_MATCH_1})
+            if(IS_DIRECTORY ${regression_dir}/${milestone_directory})
+                math(EXPR milestone_number "1${milestone_digits} - 1000000")
+                list(APPEND milestone_labels M${milestone_number})
+            endif()
         endif()
     endforeach()
 

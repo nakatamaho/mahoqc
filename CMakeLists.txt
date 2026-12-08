@@ -72,6 +72,11 @@ add_subdirectory(modules/core)
 add_subdirectory(modules/linalg)
 add_subdirectory(modules/io)
 
+# One test per sample under samples/, validating its input with the io reader.
+# It needs no Python. See cmake/MahoqcSamples.cmake.
+include(${CMAKE_SOURCE_DIR}/cmake/MahoqcSamples.cmake)
+mahoqc_add_sample_tests()
+
 # Python is a development tool only. MahoQC builds without it; the repository
 # checks and the regression harness are registered when an interpreter exists.
 find_package(Python3 COMPONENTS Interpreter)
@@ -105,7 +110,7 @@ if(Python3_Interpreter_FOUND)
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_markdown_math.py
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     )
-    # The regression harness: its tools, the files under regression/, and one
+    # The regression harness: its tools, the files under regressions/, and one
     # test per case and scalar type. See docs/design/regression-harness.md.
     # This block stays after every add_subdirectory, so that the executables
     # the cases name exist as targets.
@@ -121,6 +126,14 @@ if(Python3_Interpreter_FOUND)
     )
     # Label-based runs (ctest -L regression) include the check of the files.
     set_tests_properties(regression-files PROPERTIES LABELS regression)
+    # The naming and layout of the samples under samples/. Their inputs are
+    # validated by the tests sample:<sample> (cmake/MahoqcSamples.cmake).
+    add_test(
+        NAME samples-files
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/check-samples.py
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    set_tests_properties(samples-files PROPERTIES LABELS samples)
     # The CTest registration of cmake/MahoqcRegression.cmake, checked in
     # throwaway projects configured with this CMake.
     add_test(

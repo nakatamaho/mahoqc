@@ -22,6 +22,12 @@ concurrency:
 # Every job generates the locale and runs the tests through
 # tools/ci/run-ctest.sh, which fails the job when any test is skipped or when a
 # required test is not registered.
+#
+# Every job builds the io tests and requires the repository checks
+# (repository-policy), the checks of the regression files and the samples
+# (regression-files, samples-files), and the test of io_check_input on a valid
+# input (io-check-input-valid), so that a configuration that silently drops
+# them, for example one without Python, fails.
 
 jobs:
   # binary32 and binary64 with GCC, the default configuration.
@@ -44,7 +50,13 @@ jobs:
       - name: Build
         run: cmake --build build
       - name: Test
-        run: tools/ci/run-ctest.sh --require repository-policy build
+        run: >
+          tools/ci/run-ctest.sh
+          --require repository-policy
+          --require regression-files
+          --require samples-files
+          --require io-check-input-valid
+          build
 
   # The pinned MPLAPACK (docs/design/architecture.md, "External numerical
   # dependencies"), built by tools/ci/build-mplapack.sh only when no cached
@@ -157,7 +169,13 @@ jobs:
       # No test name depends on the scalar type yet (the regression suite has
       # no case), so no binary128 or mpfr test can be required here.
       - name: Test
-        run: tools/ci/run-ctest.sh --require repository-policy build
+        run: >
+          tools/ci/run-ctest.sh
+          --require repository-policy
+          --require regression-files
+          --require samples-files
+          --require io-check-input-valid
+          build
 
   # binary32 and binary64 with Clang. binary128 is GCC-only by design
   # (docs/design/scalar-types.md), and mpfr is built with GCC above.
@@ -183,4 +201,10 @@ jobs:
       - name: Build
         run: cmake --build build --parallel
       - name: Test
-        run: tools/ci/run-ctest.sh --require repository-policy build
+        run: >
+          tools/ci/run-ctest.sh
+          --require repository-policy
+          --require regression-files
+          --require samples-files
+          --require io-check-input-valid
+          build

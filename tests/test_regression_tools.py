@@ -2,10 +2,11 @@
 """Tests of the regression-harness tools (docs/design/regression-harness.md).
 
 The tools are tools/run-regression.py, compare-output.py, update-reference.py,
-migrate-schema.py, and check-regression-files.py, with their shared package
-tools/mahoqc_regression/. The fixtures are under tests/fixtures/regression-tools/:
-a small regression tree and fake-program.py, a stand-in for a MahoQC executable
-that writes an output document in the form of modules/io.
+migrate-schema.py, check-regression-files.py, and check-samples.py, with their
+shared package tools/mahoqc_regression/. The fixtures are under
+tests/fixtures/regression-tools/: a small regression tree (tree/), a small
+samples directory (samples/), and fake-program.py, a stand-in for a MahoQC
+executable that writes an output document in the form of modules/io.
 
 Expected values come from routes independent of the code under test: exact
 rationals written down from the definition of the IEEE 754 interchange formats
@@ -52,6 +53,8 @@ from mahoqc_regression.tree import (Case, Tree, check_output, expected_echo, inp
 FAILURES: list[str] = []
 SCRATCH = Path(tempfile.mkdtemp(prefix="mahoqc-regression-tools-test-"))
 CASE = "fake-h2-basic"
+# The directory of milestone M0, which holds the fixture case.
+MILESTONE = "M000000"
 
 
 def check(name: str, condition: bool, detail: str = "") -> None:
@@ -490,17 +493,17 @@ def test_compare_output_cli() -> None:
 def make_tree(name: str) -> tuple[Path, Path]:
     """A copy of the fixture tree and a bin directory holding mahoqc-fake."""
     base = SCRATCH / name
-    shutil.copytree(FIXTURES / "tree", base / "regression")
+    shutil.copytree(FIXTURES / "tree", base / "regressions")
     bin_directory = base / "bin"
     bin_directory.mkdir()
     wrapper = bin_directory / "mahoqc-fake"
     wrapper.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{FIXTURES / "fake-program.py"}" "$@"\n')
     wrapper.chmod(0o755)
-    return base / "regression", bin_directory
+    return base / "regressions", bin_directory
 
 
 def set_result(tree: Path, scalar: str, member: str, value) -> None:
-    path = tree / "cases" / CASE / "input.json"
+    path = tree / MILESTONE / CASE / "input.json"
     document = load_file(path)
     document["method"]["results"][scalar][member] = value
     path.write_bytes(dump_bytes(document))
@@ -517,7 +520,7 @@ def check_files(tree: Path) -> tuple[int, str, str]:
 
 def test_update_and_run() -> None:
     tree, bin_directory = make_tree("tree")
-    case_directory = tree / "cases" / CASE
+    case_directory = tree / MILESTONE / CASE
 
     code, stdout, _ = check_files(tree)
     check("tree without binary64 self reference rejected",
@@ -590,12 +593,16 @@ def test_update_and_run() -> None:
     code, stdout, _ = tool("run-regression", "--regression-dir", str(tree), "--milestone", "M0", "--bin-dir",
                            str(bin_directory), "--work-dir", str(tree.parent / "work"), environment=environment)
     check("run-regression passes", code == 0 and "4 of 4 run(s) passed" in stdout, stdout)
+    code, stdout_long, _ = tool("run-regression", "--regression-dir", str(tree), "--milestone", MILESTONE,
+                                "--bin-dir", str(bin_directory), "--work-dir", str(tree.parent / "work"))
+    check("run-regression accepts the milestone directory name",
+          code == 0 and "4 of 4 run(s) passed" in stdout_long and "milestone M0" in stdout_long, stdout_long)
     check("self and external agreement reported separately",
           "agreement with the self reference" in stdout and "agreement with the external reference" in stdout)
     rounding = exact.format_fraction(abs(Fraction(float("-1.1171516")) - Fraction("-1.1171516000000000123")))
     check("binary64 rounding error measured against mpfr",
           "rounding error of the run" in stdout and f"max absolute {rounding}" in stdout, stdout)
-    scratch_input = load_file(tree.parent / "work" / "mpfr-256" / CASE / "cases" / CASE / "input.json")
+    scratch_input = load_file(tree.parent / "work" / "mpfr-256" / CASE / MILESTONE / CASE / "input.json")
     check("mpfr run input", scratch_input["numerics"] == {"scalar_type": "mpfr", "precision_bits": number("256")})
 
     # One case for one scalar type, as CTest runs it.
@@ -652,9 +659,17 @@ def broken_checks(tree: Path) -> None:
         code, stdout, _ = check_files(copy)
         check(f"check-regression-files rejects {label}", code == 1 and expected in stdout, stdout)
 
-    case = f"cases/{CASE}"
-    broken("an unlisted case", lambda t: shutil.copytree(t / case, t / "cases/fake-h2-other"),
-           "fake-h2-other is not listed in any milestone")
+    case = f"{MILESTONE}/{CASE}"
+    broken("a case outside a milestone directory", lambda t: shutil.copytree(t / case, t / "cases/fake-h2-other"),
+           "unexpected entry in the regression directory")
+    broken("a milestone directory with the short name", lambda t: (t / MILESTONE).rename(t / "M0"),
+           "unexpected entry in the regression directory")
+    broken("a milestone directory with five digits", lambda t: (t / "M00001").mkdir(),
+           "unexpected entry in the regression directory")
+    broken("a file at the top level", lambda t: (t / "M000001").write_text("x"),
+           "unexpected entry in the regression directory")
+    broken("a file in a milestone directory", lambda t: (t / MILESTONE / "notes.txt").write_text("x"),
+           "unexpected file in a milestone directory")
 
     def set_version(path: Path, version: str) -> None:
         document = load_file(path)
@@ -664,8 +679,6 @@ def broken_checks(tree: Path) -> None:
            lambda t: set_version(t / case / "comparison.json", "2"), "is not the current version 1")
     broken("a wrong schema version of a self reference",
            lambda t: set_version(t / case / "self-reference.binary64.json", "2"), "is not the current version 1")
-    broken("a wrong schema version of a milestone list",
-           lambda t: set_version(t / "milestones/M0.json", "0"), "is not the current version 1")
     broken("a wrong schema version of an input", lambda t: set_version(t / case / "input.json", "2"),
            "is not the current version 1")
 
@@ -678,15 +691,10 @@ def broken_checks(tree: Path) -> None:
     broken("a hand-edited self reference", lambda t: (t / case / "self-reference.binary64.json").write_text(
         json.dumps(json.loads((t / case / "self-reference.binary64.json").read_text()))), "form the MahoQC writer")
     broken("an unknown file in a case", lambda t: (t / case / "notes.txt").write_text("x"), "unexpected file")
-    broken("a case listed twice", lambda t: (t / "milestones/M1.json").write_text(
-        '{"schema": {"name": "mahoqc-milestone", "version": 1}, "milestone": "M1", "cases": ["fake-h2-basic"]}'),
-           "lists are cumulative")
-    broken("a listed case that does not exist", lambda t: (t / "milestones/M1.json").write_text(
-        '{"schema": {"name": "mahoqc-milestone", "version": 1}, "milestone": "M1", "cases": ["hf-x-y"]}'),
-           "does not exist")
-    broken("a badly named case", lambda t: (t / f"{case}").rename(t / "cases/fakecase") or
-           (t / "milestones/M0.json").write_text(
-               '{"schema": {"name": "mahoqc-milestone", "version": 1}, "milestone": "M0", "cases": ["fakecase"]}'),
+    broken("a case in two milestone directories",
+           lambda t: shutil.copytree(t / case, t / "M000001" / CASE),
+           "is in the milestone directories M000000 and M000001")
+    broken("a badly named case", lambda t: (t / case).rename(t / MILESTONE / "fakecase"),
            "<method>-<molecule>-<variant>")
 
     def edit_input(t: Path, change) -> None:
@@ -710,24 +718,143 @@ def broken_checks(tree: Path) -> None:
 
 
 def test_empty_tree() -> None:
-    tree = SCRATCH / "empty" / "regression"
-    for directory in ("molecules", "cases", "milestones"):
-        (tree / directory).mkdir(parents=True)
-        (tree / directory / ".gitkeep").write_text("")
+    tree = SCRATCH / "empty" / "regressions"
+    (tree / "molecules").mkdir(parents=True)
+    (tree / "molecules" / ".gitkeep").write_text("")
+    (tree / "README.md").write_text("x\n")
     code, stdout, _ = tool("run-regression", "--list", "--regression-dir", str(tree))
     check("empty tree lists no test", code == 0 and stdout == "", stdout)
     code, stdout, _ = tool("check-regression-files", "--regression-dir", str(tree), "--repository-root", str(ROOT))
     check("empty tree is valid", code == 0, stdout)
-    (tree / "milestones" / "M0.json").write_text(
-        '{ "schema": { "name": "mahoqc-milestone", "version": 1 }, "milestone": "M0", "cases": [] }\n')
-    code, stdout, _ = tool("run-regression", "--milestone", "M0", "--regression-dir", str(tree),
-                           "--bin-dir", str(tree), "--work-dir", str(tree.parent / "work"))
-    check("empty M0 list passes", code == 0 and "0 of 0 run(s) passed" in stdout, stdout)
+    # A milestone directory without a case holds only its README.md.
+    (tree / MILESTONE).mkdir()
+    (tree / MILESTONE / "README.md").write_text("M0 has no case yet.\n")
+    code, stdout, _ = tool("check-regression-files", "--regression-dir", str(tree), "--repository-root", str(ROOT))
+    check("a milestone directory holding only README.md is valid", code == 0, stdout)
+    for name in ("M0", MILESTONE):
+        code, stdout, _ = tool("run-regression", "--milestone", name, "--regression-dir", str(tree),
+                               "--bin-dir", str(tree), "--work-dir", str(tree.parent / "work"))
+        check(f"empty milestone {name} passes", code == 0 and "0 of 0 run(s) passed" in stdout, stdout)
     code, stdout, stderr = tool("run-regression", "--milestone", "M1", "--regression-dir", str(tree),
                                 "--bin-dir", str(tree))
-    check("missing milestone list fails", code == 1 and "M1.json" in stderr, stderr)
+    check("missing milestone directory fails", code == 1 and "M000001" in stderr, stderr)
+    for name in ("M01", "M0000001", "m0", "M00000", "M\u0660"):
+        code, stdout, stderr = tool("run-regression", "--milestone", name, "--regression-dir", str(tree),
+                                    "--bin-dir", str(tree))
+        check(f"--milestone {name!r} is a usage error", code == 2 and "not a milestone name" in stderr, stderr)
     code, stdout, _ = tool("check-regression-files")
     check("the repository's regression files are valid", code == 0, stdout)
+
+
+def test_milestone_directories() -> None:
+    """Membership is the directory; milestones are ordered and cumulative by number."""
+    tree, bin_directory = make_tree("milestones")
+    for tag in ("binary64", "binary32", "binary128", "mpfr-256"):
+        update(tree, bin_directory, tag)
+    # Cases of M2 and M10; M10 sorts after M2 by number (and, padded, by name).
+    for directory, name in (("M000010", "fake-h2-tenth"), ("M000002", "fake-h2-second")):
+        shutil.copytree(tree / MILESTONE / CASE, tree / directory / name)
+    regression_tree = Tree(tree, ROOT)
+    check("milestones in numeric order",
+          regression_tree.milestones() == [("M0", [CASE]), ("M2", ["fake-h2-second"]), ("M10", ["fake-h2-tenth"])],
+          str(regression_tree.milestones()))
+    check("cumulative up to M2", regression_tree.cases_up_to("M2") == [CASE, "fake-h2-second"])
+    check("cumulative up to M000010",
+          regression_tree.cases_up_to("M000010") == [CASE, "fake-h2-second", "fake-h2-tenth"])
+    check("a milestone without a directory is refused",
+          raises(lambda: regression_tree.cases_up_to("M1"), DocumentError) is not None)
+    check("a case knows its milestone", regression_tree.load_case("fake-h2-tenth").milestone == "M10")
+    code, stdout, _ = check_files(tree)
+    check("a tree with three milestone directories is valid", code == 0, stdout)
+    code, stdout, _ = tool("run-regression", "--list", "--regression-dir", str(tree), "--enabled-types", "binary64")
+    check("the listing uses the short milestone names in milestone order",
+          code == 0 and stdout.splitlines() == [f"test\t{CASE}\tbinary64\tM0\tfast\tmahoqc-fake",
+                                                "test\tfake-h2-second\tbinary64\tM2\tfast\tmahoqc-fake",
+                                                "test\tfake-h2-tenth\tbinary64\tM10\tfast\tmahoqc-fake"], stdout)
+    code, stdout, _ = tool("run-regression", "--milestone", "M000002", "--regression-dir", str(tree),
+                           "--enabled-types", "binary64", "--bin-dir", str(bin_directory),
+                           "--work-dir", str(tree.parent / "work"))
+    check("a milestone run covers its cases and the earlier ones only",
+          code == 0 and "2 of 2 run(s) passed" in stdout and "fake-h2-tenth" not in stdout
+          and "case fake-h2-second, scalar type binary64, milestone M2" in stdout, stdout)
+    scratch_input = tree.parent / "work" / "binary64" / "fake-h2-second" / "M000002" / "fake-h2-second" / "input.json"
+    check("the scratch copy mirrors the milestone directory", scratch_input.is_file(), str(scratch_input))
+
+
+def make_samples(name: str) -> Path:
+    samples = SCRATCH / name / "samples"
+    shutil.copytree(FIXTURES / "samples", samples)
+    return samples
+
+
+def check_samples_tool(samples: Path) -> tuple[int, str, str]:
+    return tool("check-samples", "--samples-dir", str(samples))
+
+
+def test_samples() -> None:
+    samples = make_samples("samples")
+    code, stdout, _ = check_samples_tool(samples)
+    check("the fixture samples are valid", code == 0 and "1 sample(s), 0 problem(s)" in stdout, stdout)
+    sample = f"{MILESTONE}/h2-geometry-file"
+
+    def broken(label: str, change, expected: str) -> None:
+        copy = SCRATCH / f"broken-sample-{re.sub('[^a-z0-9]+', '-', label)}" / "samples"
+        shutil.copytree(samples, copy)
+        change(copy)
+        code, stdout, _ = check_samples_tool(copy)
+        check(f"check-samples rejects {label}", code == 1 and expected in stdout, stdout)
+
+    def edit_input(t: Path, change) -> None:
+        edit_json(t / sample / "input.json", change)
+
+    broken("a sample outside a milestone directory", lambda t: shutil.copytree(t / sample, t / "h2-other"),
+           "unexpected entry in the samples directory")
+    broken("a milestone directory with the short name", lambda t: (t / MILESTONE).rename(t / "M0"),
+           "unexpected entry in the samples directory")
+    broken("a file in a milestone directory", lambda t: (t / MILESTONE / "input.json").write_text("{}"),
+           "unexpected file in a milestone directory")
+    broken("a badly named sample", lambda t: (t / sample).rename(t / MILESTONE / "H2_Sample"),
+           "is not a sample name")
+    broken("a sample in two milestone directories",
+           lambda t: shutil.copytree(t / sample, t / "M000003" / "h2-geometry-file"),
+           "is in the milestone directories M000000 and M000003")
+    broken("a sample without README.md", lambda t: (t / sample / "README.md").unlink(), "has a README.md")
+    broken("an empty README.md", lambda t: (t / sample / "README.md").write_text("\n"), "is empty")
+    broken("a sample without input.json", lambda t: (t / sample / "input.json").unlink(), "has an input.json")
+    broken("a self reference in a sample",
+           lambda t: (t / sample / "self-reference.binary64.json").write_text("{}"), "carries no reference values")
+    broken("a comparison in a sample", lambda t: (t / sample / "comparison.json").write_text("{}"),
+           "carries no reference values")
+    broken("an unknown file in a sample", lambda t: (t / sample / "notes.txt").write_text("x"),
+           "unexpected file in a sample directory")
+    broken("an unused XYZ file", lambda t: (t / sample / "other.xyz").write_text("1\nx\nH 0 0 0\n"),
+           "unexpected file in a sample directory")
+    broken("a wrong schema version", lambda t: edit_input(t, lambda d: d["schema"].update(version=number("2"))),
+           "is not the current version 1")
+    broken("another schema", lambda t: edit_input(t, lambda d: d["schema"].update(name="mahoqc-output")),
+           'not "mahoqc-input"')
+    broken("a geometry outside the sample", lambda t: edit_input(
+        t, lambda d: d["system"]["geometry"].update(file="../../../tree/molecules/h2.xyz")),
+           "in its own directory")
+    broken("a missing geometry file", lambda t: edit_input(
+        t, lambda d: d["system"]["geometry"].update(file="absent.xyz")), "does not exist in the sample directory")
+    broken("a malformed geometry", lambda t: (t / sample / "h2.xyz").write_text("2\nc\nH 0 0 0\n"),
+           "2 atoms are announced")
+    broken("an output directory outside the sample",
+           lambda t: edit_input(t, lambda d: d.update(output={"directory": "../x"})), '".." component')
+
+    # An inline geometry needs no file.
+    copy = SCRATCH / "inline-sample" / "samples"
+    shutil.copytree(samples, copy)
+    (copy / sample / "h2.xyz").unlink()
+    edit_input(copy, lambda d: d["system"].update(
+        geometry={"unit": "bohr", "atoms": [{"element": "H", "position": [number("0"), number("0"), number("0")]}]}))
+    code, stdout, _ = check_samples_tool(copy)
+    check("a sample with an inline geometry is valid", code == 0, stdout)
+    code, stdout, _ = check_samples_tool(SCRATCH / "no-such-samples")
+    check("a missing samples directory is reported", code == 1 and "does not exist" in stdout, stdout)
+    code, stdout, _ = tool("check-samples")
+    check("the repository's samples are valid", code == 0, stdout)
 
 
 # ---------------------------------------------------------------------------
@@ -894,6 +1021,224 @@ def test_migration() -> None:
     finally:
         del migration.MIGRATIONS[("mahoqc-output", 1)]
 
+    # The inputs of the samples are migrated with the inputs of the cases: by
+    # default from samples/ next to the regression directory.
+    samples = tree.parent / "samples"
+    shutil.copytree(FIXTURES / "samples", samples)
+    sample_input = samples / MILESTONE / "h2-geometry-file" / "input.json"
+    case_input = tree / MILESTONE / CASE / "input.json"
+    identity = {("mahoqc-input", 1): Migration(lambda document: document)}
+    planned = plan(tree, "mahoqc-input", 1, identity, other_roots=(samples,))
+    check("an input migration covers the case and sample inputs",
+          sorted(item.path for item in planned) == sorted([case_input, sample_input]),
+          str([item.path for item in planned]))
+    check("an absent samples directory is skipped",
+          [item.path for item in plan(tree, "mahoqc-input", 1, identity, other_roots=(SCRATCH / "none",))]
+          == [case_input])
+    migration.MIGRATIONS[("mahoqc-input", 1)] = identity[("mahoqc-input", 1)]
+    try:
+        code, stdout, _ = run_in_process(module.main, ["--schema", "mahoqc-input", "--from-version", "1",
+                                                       "--regression-dir", str(tree), "--dry-run"])
+        check("migrate-schema finds the samples next to the regression directory",
+              code == 0 and f"would migrate {sample_input}" in stdout and f"would migrate {case_input}" in stdout,
+              stdout)
+        empty_samples = SCRATCH / "empty-samples"
+        empty_samples.mkdir()
+        code, stdout, _ = run_in_process(module.main, ["--schema", "mahoqc-input", "--from-version", "1",
+                                                       "--regression-dir", str(tree), "--dry-run",
+                                                       "--samples-dir", str(empty_samples)])
+        check("migrate-schema --samples-dir replaces the default",
+              code == 0 and str(sample_input) not in stdout, stdout)
+        # Only the default samples directory may be absent: an explicit one
+        # that does not exist is a usage error.
+        code, stdout, stderr = run_in_process(module.main, ["--schema", "mahoqc-input", "--from-version", "1",
+                                                            "--regression-dir", str(tree), "--dry-run",
+                                                            "--samples-dir", str(SCRATCH / "none")])
+        check("migrate-schema with a missing explicit --samples-dir is a usage error",
+              code == 2 and "--samples-dir" in stderr and "would migrate" not in stdout, stdout + stderr)
+        # A symbolic link under the samples refuses the migration.
+        link = samples / MILESTONE / "h2-linked"
+        link.symlink_to(samples / MILESTONE / "h2-geometry-file", target_is_directory=True)
+        try:
+            code, stdout, _ = run_in_process(module.main, ["--schema", "mahoqc-input", "--from-version", "1",
+                                                           "--regression-dir", str(tree), "--dry-run"])
+            check("migrate-schema refuses a symbolic link under samples/",
+                  code == 1 and f"REFUSED {link}: a symbolic link" in stdout, stdout)
+        finally:
+            link.unlink()
+    finally:
+        del migration.MIGRATIONS[("mahoqc-input", 1)]
+
+
+# ---------------------------------------------------------------------------
+# Symbolic links, ignored entries, escaped names, and the top-level entries
+# (docs/design/regression-harness.md, "Milestone directories" and "Samples")
+
+
+def test_links_and_ignored_entries() -> None:
+    tree, bin_directory = make_tree("links")
+    for tag in ("binary64", "binary32", "binary128", "mpfr-256"):
+        update(tree, bin_directory, tag)
+    code, stdout, _ = check_files(tree)
+    check("the tree for the link tests is valid", code == 0, stdout)
+    case = f"{MILESTONE}/{CASE}"
+    outside = SCRATCH / "links-outside"
+    shutil.copytree(tree / case, outside / "fake-h2-outside")
+
+    def copy_of(label: str) -> Path:
+        copy = SCRATCH / f"links-{re.sub('[^a-z0-9]+', '-', label)}" / "regressions"
+        shutil.copytree(tree, copy)
+        return copy
+
+    def listing(copy: Path) -> tuple[int, str, str]:
+        return tool("run-regression", "--list", "--regression-dir", str(copy))
+
+    # A symbolic milestone directory, pointing outside the tree, is reported
+    # and not followed: its case is never listed.
+    copy = copy_of("milestone")
+    (copy / "M000004").symlink_to(outside, target_is_directory=True)
+    code, stdout, _ = check_files(copy)
+    check("check-regression-files reports a symbolic milestone directory",
+          code == 1 and f"{copy / 'M000004'}: a symbolic link" in stdout and "fake-h2-outside" not in stdout, stdout)
+    code, stdout, stderr = listing(copy)
+    check("a symbolic milestone directory stops the listing and is not followed",
+          code == 1 and "symbolic link" in stderr and "fake-h2-outside" not in stdout + stderr, stdout + stderr)
+
+    copy = copy_of("case directory")
+    (copy / "M000001").mkdir()
+    (copy / "M000001" / "fake-h2-outside").symlink_to(outside / "fake-h2-outside", target_is_directory=True)
+    code, stdout, _ = check_files(copy)
+    check("check-regression-files reports a symbolic case directory",
+          code == 1 and f"{copy / 'M000001' / 'fake-h2-outside'}: a symbolic link" in stdout, stdout)
+    check("a symbolic case directory is not listed", "fake-h2-outside" not in listing(copy)[1])
+
+    # A symbolic file of a case makes the case invalid: no file is read
+    # through the link.
+    for label, name in (("input", "input.json"), ("comparison", "comparison.json"),
+                        ("self reference", "self-reference.binary64.json"),
+                        ("side car", "self-reference.binary64/input.orbital_energies.bin")):
+        copy = copy_of(f"case file {label}")
+        path = copy / case / name
+        target = outside / "fake-h2-outside" / name
+        path.unlink()
+        path.symlink_to(target)
+        code, stdout, _ = check_files(copy)
+        check(f"check-regression-files reports a symbolic {label} of a case",
+              code == 1 and f"{path}: a symbolic link" in stdout, stdout)
+        code, stdout, _ = listing(copy)
+        check(f"a case with a symbolic {label} is listed as invalid",
+              code == 0 and stdout.startswith(f"invalid\t{CASE}\tM0\t") and "symbolic link" in stdout, stdout)
+    copy = copy_of("molecule")
+    geometry = copy / "molecules" / "h2.xyz"
+    geometry.unlink()
+    geometry.symlink_to(tree / "molecules" / "h2.xyz")
+    code, stdout, _ = check_files(copy)
+    check("check-regression-files reports a symbolic geometry in molecules/",
+          code == 1 and f"{geometry}: a symbolic link" in stdout, stdout)
+    code, stdout, _ = listing(copy)
+    check("a case whose geometry is a symbolic link is listed as invalid",
+          code == 0 and stdout.startswith(f"invalid\t{CASE}\t") and "symbolic link" in stdout, stdout)
+    copy = copy_of("molecules directory")
+    shutil.move(copy / "molecules", copy.parent / "molecules")
+    (copy / "molecules").symlink_to(copy.parent / "molecules", target_is_directory=True)
+    code, stdout, _ = check_files(copy)
+    check("check-regression-files reports a symbolic molecules directory",
+          code == 1 and f"{copy / 'molecules'}: a symbolic link" in stdout, stdout)
+
+    # The top-level README.md is a regular file and molecules a directory.
+    copy = copy_of("readme directory")
+    (copy / "README.md").unlink(missing_ok=True)
+    (copy / "README.md").mkdir()
+    code, stdout, _ = check_files(copy)
+    check("check-regression-files reports a top-level README.md that is a directory",
+          code == 1 and "README.md of the regression directory is a regular file" in stdout, stdout)
+    copy = copy_of("molecules file")
+    shutil.rmtree(copy / "molecules")
+    (copy / "molecules").write_text("x")
+    code, stdout, _ = check_files(copy)
+    check("check-regression-files reports a top-level molecules that is a file",
+          code == 1 and "molecules of the regression directory is a directory" in stdout, stdout)
+
+    # Entries whose name begins with "." are ignored at every level.
+    copy = copy_of("ignored")
+    for directory in (copy, copy / MILESTONE, copy / case, copy / "molecules",
+                      copy / case / "self-reference.binary64"):
+        (directory / ".DS_Store").write_text("x")
+    (copy / ".hidden-directory").mkdir()
+    code, stdout, _ = check_files(copy)
+    check("check-regression-files ignores .DS_Store at every level", code == 0, stdout)
+    code, stdout, _ = listing(copy)
+    check("the listing ignores .DS_Store at every level",
+          code == 0 and stdout.startswith(f"test\t{CASE}\t"), stdout)
+
+    # A name with a control character is shown escaped.
+    copy = copy_of("escaped")
+    (copy / MILESTONE / "fake\x1bh2\nbad").mkdir()
+    code, stdout, _ = check_files(copy)
+    check("check-regression-files escapes control characters of a name",
+          code == 1 and "fake\\x1bh2\\nbad" in stdout and "\x1b" not in stdout, repr(stdout))
+    code, stdout, stderr = listing(copy)
+    check("run-regression escapes control characters of a name",
+          code == 1 and "fake\\x1bh2\\nbad" in stderr and "\x1b" not in stderr, repr(stderr))
+
+    # The samples.
+    samples = make_samples("links-samples")
+    sample = samples / MILESTONE / "h2-geometry-file"
+    outside_sample = SCRATCH / "links-samples-outside" / "h2-outside"
+    shutil.copytree(sample, outside_sample)
+
+    def sample_copy(label: str) -> Path:
+        copy = SCRATCH / f"links-samples-{re.sub('[^a-z0-9]+', '-', label)}" / "samples"
+        shutil.copytree(samples, copy)
+        return copy
+
+    copy = sample_copy("milestone")
+    (copy / "M000004").symlink_to(outside_sample.parent, target_is_directory=True)
+    code, stdout, _ = check_samples_tool(copy)
+    check("check-samples reports a symbolic milestone directory and does not follow it",
+          code == 1 and f"{copy / 'M000004'}: a symbolic link" in stdout and "1 sample(s)" in stdout, stdout)
+    copy = sample_copy("sample directory")
+    (copy / MILESTONE / "h2-outside").symlink_to(outside_sample, target_is_directory=True)
+    code, stdout, _ = check_samples_tool(copy)
+    check("check-samples reports a symbolic sample directory",
+          code == 1 and f"{copy / MILESTONE / 'h2-outside'}: a symbolic link" in stdout and "1 sample(s)" in stdout,
+          stdout)
+    for name in ("h2.xyz", "input.json", "README.md"):
+        copy = sample_copy(f"file {name}")
+        path = copy / MILESTONE / "h2-geometry-file" / name
+        path.unlink()
+        path.symlink_to(outside_sample / name)
+        code, stdout, _ = check_samples_tool(copy)
+        check(f"check-samples reports a symbolic {name} of a sample",
+              code == 1 and stdout.count(f"{path}: a symbolic link") == 1, stdout)
+    copy = sample_copy("extra file")
+    (copy / MILESTONE / "h2-geometry-file" / "notes.txt").symlink_to(outside_sample / "README.md")
+    code, stdout, _ = check_samples_tool(copy)
+    check("check-samples reports another symbolic file of a sample",
+          code == 1 and "notes.txt: a symbolic link" in stdout, stdout)
+
+    copy = sample_copy("ignored")
+    for directory in (copy, copy / MILESTONE, copy / MILESTONE / "h2-geometry-file"):
+        (directory / ".DS_Store").write_text("x")
+    code, stdout, _ = check_samples_tool(copy)
+    check("check-samples ignores .DS_Store at every level", code == 0 and "1 sample(s)" in stdout, stdout)
+    copy = sample_copy("hidden geometry")
+    shutil.move(copy / MILESTONE / "h2-geometry-file" / "h2.xyz", copy / MILESTONE / "h2-geometry-file" / ".h2.xyz")
+    edit_json(copy / MILESTONE / "h2-geometry-file" / "input.json",
+              lambda d: d["system"]["geometry"].update(file=".h2.xyz"))
+    code, stdout, _ = check_samples_tool(copy)
+    check("check-samples rejects a geometry file whose name begins with a dot",
+          code == 1 and "does not begin with" in stdout, stdout)
+
+    copy = sample_copy("escaped")
+    edit_json(copy / MILESTONE / "h2-geometry-file" / "input.json",
+              lambda d: d["system"]["geometry"].update(file="\u0000.xyz"))
+    (copy / MILESTONE / "h2\x07bell").mkdir()
+    code, stdout, _ = check_samples_tool(copy)
+    check("check-samples escapes control characters of names",
+          code == 1 and "\\x00.xyz" in stdout and "h2\\x07bell" in stdout and "\x00" not in stdout
+          and "\x07" not in stdout, repr(stdout))
+
 
 def load_tool(name: str):
     """A tool loaded as a module, so that a test can call its main()."""
@@ -918,7 +1263,8 @@ def run_in_process(main, arguments: list[str]) -> tuple[int, str, str]:
 
 
 def test_command_lines() -> None:
-    for name in ("run-regression", "compare-output", "update-reference", "migrate-schema", "check-regression-files"):
+    for name in ("run-regression", "compare-output", "update-reference", "migrate-schema", "check-regression-files",
+                 "check-samples"):
         code, stdout, _ = tool(name, "--help")
         check(f"{name} --help exits 0", code == 0 and "usage:" in stdout)
         code, _, stderr = tool(name, "--no-such-option")
@@ -936,7 +1282,7 @@ def test_versions_agree_with_io() -> None:
 
 
 def test_input_for_scalar_type() -> None:
-    document = load_file(FIXTURES / "tree" / "cases" / CASE / "input.json")
+    document = load_file(FIXTURES / "tree" / MILESTONE / CASE / "input.json")
     for tag, expected in (("binary32", {"scalar_type": "binary32"}),
                           ("mpfr-512", {"scalar_type": "mpfr", "precision_bits": number("512")})):
         changed = input_for_scalar_type(document, exact.parse_scalar_tag(tag))
@@ -1181,7 +1527,7 @@ def edit_json(path: Path, change) -> None:
 
 
 def copy_tree(tree: Path, name: str) -> Path:
-    copy = SCRATCH / name / "regression"
+    copy = SCRATCH / name / "regressions"
     shutil.copytree(tree, copy)
     return copy
 
@@ -1197,9 +1543,9 @@ def test_review_findings() -> None:
         update(tree, bin_directory, tag)
     code, stdout, _ = check_files(tree)
     check("review tree valid", code == 0, stdout)
-    case_directory = tree / "cases" / CASE
+    case_directory = tree / MILESTONE / CASE
 
-    # F1: --case is a case name in cases/, never a path.
+    # F1: --case is a case name in a milestone directory, never a path.
     before = snapshot(case_directory)
     absolute_case = str(case_directory.resolve())
     code, stdout, stderr = tool("run-regression", "--regression-dir", str(tree), "--case", absolute_case,
@@ -1213,7 +1559,8 @@ def test_review_findings() -> None:
     check("the case directory is intact", snapshot(case_directory) == before)
     code, stdout, _ = tool("run-regression", "--regression-dir", str(tree), "--case", "hf-none-here",
                            "--scalar-type", "binary64", "--bin-dir", str(bin_directory))
-    check("run-regression refuses a case that is not in cases/", code == 1 and "no case directory" in stdout,
+    check("run-regression refuses a case that is in no milestone directory",
+          code == 1 and "no case directory" in stdout,
           stdout)
     # The scratch directory is removed only when it lies strictly inside the
     # work directory: a symbolic link out of it is refused.
@@ -1235,7 +1582,7 @@ def test_review_findings() -> None:
     # F2: every listed type has a self reference; an external reference does
     # not stand in for it.
     copy = copy_tree(tree, "f2")
-    (copy / "cases" / CASE / "self-reference.binary32.json").unlink()
+    (copy / MILESTONE / CASE / "self-reference.binary32.json").unlink()
     code, stdout, _ = check_files(copy)
     check("check-regression-files requires a self reference per listed type",
           code == 1 and "self-reference.binary32.json is required" in stdout, stdout)
@@ -1245,7 +1592,7 @@ def test_review_findings() -> None:
 
     # F5: an external value printed too coarsely for a listed type.
     copy = copy_tree(tree, "f5")
-    edit_json(copy / "cases" / CASE / "external-reference.json",
+    edit_json(copy / MILESTONE / CASE / "external-reference.json",
               lambda d: d["sources"][0]["quantities"][0].update(value="-1e+00", digits_reported=number("1")))
     code, stdout, _ = check_files(copy)
     check("check-regression-files reports a coarse external value", code == 1 and "half a unit" in stdout, stdout)
@@ -1255,7 +1602,7 @@ def test_review_findings() -> None:
     # A run to provide an output document for the next checks.
     code, stdout, _ = run_tool(tree, bin_directory, "binary64")
     check("binary64 run passes", code == 0, stdout)
-    run_output = tree.parent / "work" / "binary64" / CASE / "cases" / CASE / "output.json"
+    run_output = tree.parent / "work" / "binary64" / CASE / MILESTONE / CASE / "output.json"
 
     # F6: the echoed input must be the case input for the scalar type.
     other = SCRATCH / "f6-output"
@@ -1268,7 +1615,7 @@ def test_review_findings() -> None:
           code == 1 and "echoed input" in stdout and "input.system.charge" in stdout, stdout)
     check("refused update leaves the case", snapshot(case_directory) == before)
     copy = copy_tree(tree, "f6")
-    edit_json(copy / "cases" / CASE / "self-reference.binary32.json",
+    edit_json(copy / MILESTONE / CASE / "self-reference.binary32.json",
               lambda d: d["input"]["numerics"].update(scalar_type="binary64"))
     code, stdout, _ = check_files(copy)
     check("check-regression-files reports a self reference of another input",
@@ -1279,7 +1626,7 @@ def test_review_findings() -> None:
     for value, text in ((str(outside), "not a relative path"), ("../x", '".." component'),
                         ("", "nonempty")):
         copy = copy_tree(tree, f"f7-{len(value)}")
-        edit_json(copy / "cases" / CASE / "input.json", lambda d, v=value: d["output"].update(directory=v))
+        edit_json(copy / MILESTONE / CASE / "input.json", lambda d, v=value: d["output"].update(directory=v))
         code, stdout, _ = check_files(copy)
         check(f"check-regression-files rejects output.directory {value!r}", code == 1 and text in stdout, stdout)
         code, stdout, _ = run_tool(copy, bin_directory, "binary64")
@@ -1330,7 +1677,7 @@ def test_review_findings() -> None:
     # F16: when the JSON file cannot be replaced, the old side-car directory
     # is restored and no temporary is left behind.
     copy = copy_tree(tree, "f16")
-    copy_case = copy / "cases" / CASE
+    copy_case = copy / MILESTONE / CASE
     side_car_before = snapshot(copy_case / "self-reference.binary64")
     reference_path = copy_case / "self-reference.binary64.json"
     reference_path.unlink()
@@ -1345,9 +1692,9 @@ def test_review_findings() -> None:
     check("no temporary is left", leftovers == [], str(leftovers))
 
     # F3: a case that cannot be loaded is listed as invalid; the listing as a
-    # whole fails only when a milestone list is invalid.
+    # whole fails only when the layout of the tree has a problem.
     copy = copy_tree(tree, "f3")
-    edit_json(copy / "cases" / CASE / "comparison.json", lambda d: d.update(speed="quick"))
+    edit_json(copy / MILESTONE / CASE / "comparison.json", lambda d: d.update(speed="quick"))
     code, stdout, stderr = tool("run-regression", "--list", "--regression-dir", str(copy))
     lines = stdout.splitlines()
     check("an invalid case is listed as invalid", code == 0 and len(lines) == 1
@@ -1362,15 +1709,16 @@ def test_review_findings() -> None:
                            "--bin-dir", str(bin_directory), "--work-dir", str(copy.parent / "work"))
     check("a milestone run fails the invalid case on its own", code == 1 and "0 of 1 run(s) passed" in stdout,
           stdout)
-    edit_json(copy / "milestones" / "M0.json", lambda d: d.update(cases=["Not A Case"]))
+    (copy / MILESTONE / "Not-A-Case").mkdir()
     code, stdout, stderr = tool("run-regression", "--list", "--regression-dir", str(copy))
-    check("an invalid milestone list fails the listing", code == 1 and "not a case name" in stderr, stderr)
+    check("a misnamed case directory fails the listing", code == 1 and "not a case name" in stderr, stderr)
 
 
 def main() -> int:
     try:
         for test in (test_json, test_exact, test_side_cars, test_comparison, test_compare_output_cli,
-                     test_update_and_run, test_empty_tree, test_migration, test_command_lines,
+                     test_update_and_run, test_empty_tree, test_milestone_directories, test_samples,
+                     test_migration, test_links_and_ignored_entries, test_command_lines,
                      test_versions_agree_with_io, test_input_for_scalar_type, test_inline_rounding,
                      test_io_interop, test_high_precision, test_exponent_bound, test_review_findings):
             try:

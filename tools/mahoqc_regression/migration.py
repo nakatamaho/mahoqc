@@ -1,4 +1,4 @@
-"""Schema migration of the files of a regression tree.
+"""Schema migration of the files of a regression tree and of the samples.
 
 docs/design/regression-harness.md, "Migration": when a schema version changes,
 every file of that schema is rewritten in the same commit, and no number of a
@@ -40,7 +40,8 @@ import tempfile
 from pathlib import Path
 from typing import Callable
 
-from .documents import CURRENT_VERSIONS, schema_of
+from .documents import (CURRENT_VERSIONS, is_ignored, printable, schema_of, symlink_problem, symlinks_below,
+                        symlinks_on_path)
 from .jsontext import JsonError, JsonNumber, dump_bytes, load_file, number_texts
 from .quantities import side_car_descriptions
 
@@ -84,11 +85,19 @@ class PlannedFile:
 
 
 def json_files(root: Path) -> list[Path]:
-    return sorted(path for path in Path(root).rglob("*.json") if path.is_file())
+    """Every JSON file under `root`; none when `root` does not exist.
+
+    Entries whose name begins with "." are ignored, and no symbolic link is
+    followed or listed; plan() refuses a tree that holds one.
+    """
+    root = Path(root)
+    return sorted(path for path in root.rglob("*.json")
+                  if not any(is_ignored(part) for part in path.relative_to(root).parts)
+                  and not symlinks_on_path(root, path) and path.is_file())
 
 
 def side_car_directory_of(path: Path) -> Path | None:
-    """The side-car directory of a self reference cases/<case>/self-reference.<tag>.json."""
+    """The side-car directory of a self reference <milestone>/<case>/self-reference.<tag>.json."""
     name = path.name
     if name.startswith("self-reference.") and name.endswith(".json"):
         return path.parent / name[: -len(".json")]
@@ -109,8 +118,12 @@ def side_car_state(directory: Path | None) -> dict[str, tuple[int, str]]:
 
 def plan(root: Path, schema: str, from_version: int,
          migrations: dict[tuple[str, int], Migration] | None = None,
-         to_version: int | None = None) -> list[PlannedFile]:
+         to_version: int | None = None, other_roots: tuple[Path, ...] = ()) -> list[PlannedFile]:
     """Migrates every file of `schema` in memory and checks the result.
+
+    The files are those under `root` and under every directory of
+    `other_roots` that exists (the samples directory, whose inputs are
+    migrated with the inputs of the cases).
 
     The new version is from_version + 1. `to_version` overrides it; it exists
     for the tests, whose round trip migrates back to the old version.
@@ -130,7 +143,15 @@ def plan(root: Path, schema: str, from_version: int,
                               f"{target} is defined"])
     problems: list[str] = []
     planned: list[PlannedFile] = []
-    for path in json_files(root):
+    paths = json_files(root)
+    for other in other_roots:
+        paths += json_files(other)
+    for directory in (root, *other_roots):
+        if Path(directory).is_symlink():
+            problems.append(symlink_problem(Path(directory), Path(directory).name))
+        elif Path(directory).is_dir():
+            problems += [symlink_problem(link, Path(directory).name) for link in symlinks_below(directory)]
+    for path in paths:
         try:
             raw = path.read_bytes()
             document = load_file(path)
@@ -158,7 +179,7 @@ def plan(root: Path, schema: str, from_version: int,
             problems += side_car_changes(path, document, migrated, migration)
         planned.append(PlannedFile(path, document, migrated, raw))
     if problems:
-        raise MigrationError(problems)
+        raise MigrationError([printable(problem) for problem in problems])
     return planned
 
 

@@ -1,4 +1,4 @@
-"""The files under regression/ and their validation.
+"""The files under regressions/ and samples/ and their validation.
 
 The formats are those of docs/design/regression-harness.md. Where that document
 is silent, the choices made here are listed in the module docstrings of the
@@ -7,6 +7,7 @@ tools and in the report of the change that added them.
 
 from __future__ import annotations
 
+import os
 import re
 from decimal import Decimal
 from fractions import Fraction
@@ -23,24 +24,88 @@ CURRENT_VERSIONS = {
     "mahoqc-output": 1,
     "mahoqc-comparison": 1,
     "mahoqc-external-reference": 1,
-    "mahoqc-milestone": 1,
     "mahoqc-molecule-provenance": 1,
 }
 
 TOLERANCE_KINDS = ("floating_point", "algorithmic", "convergence")
 SPEEDS = ("fast", "slow")
 CASE_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+){2,}")
+# The short name of a milestone, as ROADMAP.md writes it (M0, M12), and the
+# name of its directory under regressions/ and samples/: M and the number
+# padded to six digits (M000000, M000012), so that `ls` lists the directories
+# in milestone order.
 MILESTONE_NAME = re.compile(r"M(0|[1-9][0-9]*)")
+MILESTONE_DIRECTORY = re.compile(r"M([0-9]{6})")
+MILESTONE_DIGITS = 6
 PROGRAM_NAME = re.compile(r"mahoqc-[a-z0-9]+(?:-[a-z0-9]+)*")
 ANCHOR = re.compile(r'<a id="([^"]+)"></a>')
 SELF_REFERENCE = re.compile(r"self-reference\.(.+)\.json")
-IGNORED_FILES = {".gitkeep"}
+
+
+def is_ignored(name: str) -> bool:
+    """Whether an entry of regressions/ or samples/ is ignored, at every level.
+
+    An entry whose name begins with "." (.gitkeep, .DS_Store) is ignored: it
+    cannot be a milestone, case, or sample name, nor a file a case or sample
+    holds (docs/design/regression-harness.md, "Milestone directories").
+    """
+    return name.startswith(".")
+
+
+def printable(text: str) -> str:
+    """`text` with every non-printable character escaped as repr() escapes it.
+
+    A problem message echoes names from the tree and from documents; a control
+    character in such a name is shown as \\x00, \\n, or \\u200b and never written
+    to the terminal or a log as it is. Printable text, including non-ASCII
+    letters, is kept; applying the function twice gives the same text.
+    """
+    return "".join(character if character.isprintable() else repr(character)[1:-1] for character in text)
+
+
+def symlink_problem(path: Path, tree: str) -> str:
+    """The problem of a symbolic link under regressions/ or samples/; it is never followed."""
+    return f"{path}: a symbolic link; no symbolic link belongs under {tree}/, and it is not followed"
+
+
+def symlinks_below(directory: Path) -> list[Path]:
+    """Every symbolic link below `directory`, without following any; ignored entries are skipped."""
+    links = []
+    for current, directories, files in os.walk(directory, followlinks=False):
+        directories[:] = sorted(name for name in directories if not is_ignored(name))
+        for name in directories + sorted(files):
+            path = Path(current) / name
+            if not is_ignored(name) and path.is_symlink():
+                links.append(path)
+    return sorted(links)
+
+
+def symlinks_on_path(root: Path, path: Path) -> list[Path]:
+    """The symbolic links among the components of `path` below `root`, read lexically.
+
+    `path` is normalised without resolving links; a path that does not lie
+    lexically below `root` gives no link (the caller reports where it points).
+    """
+    root = Path(os.path.normpath(root))
+    normal = Path(os.path.normpath(path))
+    try:
+        parts = normal.relative_to(root).parts
+    except ValueError:
+        return []
+    links = []
+    current = root
+    for part in parts:
+        current = current / part
+        if current.is_symlink():
+            links.append(current)
+    return links
 
 
 class DocumentError(Exception):
-    """A file that is not valid. Carries every problem found."""
+    """A file that is not valid. Carries every problem found, with non-printable characters escaped."""
 
     def __init__(self, problems: list[str]) -> None:
+        problems = [printable(problem) for problem in problems]
         super().__init__("; ".join(problems))
         self.problems = problems
 
@@ -63,9 +128,9 @@ def integer_value(value: object) -> int | None:
 def case_name_problem(name: object) -> str | None:
     """Why `name` is not a case name, or None when it is one."""
     if not isinstance(name, str) or CASE_NAME.fullmatch(name) is None:
-        shown = name if isinstance(name, str) and len(name) <= 80 else "(the given name)"
+        shown = printable(name) if isinstance(name, str) and len(name) <= 80 else "(the given name)"
         return (f'"{shown}" is not a case name: <method>-<molecule>-<variant>, in lower case with '
-                f'hyphens, naming a directory in cases/')
+                f'hyphens, naming a case directory in a milestone directory')
     return None
 
 
@@ -436,42 +501,26 @@ def external_precision_problems(comparison: Comparison, quantities: list[Externa
 
 
 # ---------------------------------------------------------------------------
-# Milestone list and molecule provenance
+# Milestone names and molecule provenance
 
 
 def milestone_number(name: str) -> int:
-    match = MILESTONE_NAME.fullmatch(name)
+    """The number of a milestone given by its short name (M0) or its directory name (M000000)."""
+    match = MILESTONE_NAME.fullmatch(name) or MILESTONE_DIRECTORY.fullmatch(name)
     if match is None:
-        raise ValueError(f'"{name}" is not a milestone name (M0, M1, ...)')
+        raise ValueError(f'"{printable(name)}" is not a milestone name: M0, M1, ... or its directory name '
+                         f'M000000, M000001, ...')
     return int(match.group(1))
 
 
-def parse_milestone(document: object, path: Path) -> tuple[str, list[str]]:
-    """The milestone and its cases. Raises DocumentError."""
-    where = str(path)
-    problems = check_schema(document, "mahoqc-milestone", where)
-    if problems:
-        raise DocumentError(problems)
-    problems += unknown_members(document, {"schema", "milestone", "cases"}, where)
-    milestone = document.get("milestone")
-    if not (isinstance(milestone, str) and MILESTONE_NAME.fullmatch(milestone)):
-        problems.append(f"{where}: milestone: a name M0, M1, ... is required")
-    elif path.name != f"{milestone}.json":
-        problems.append(f"{where}: the file of milestone {milestone} is named {milestone}.json")
-    cases = document.get("cases")
-    if not isinstance(cases, list) or not all(isinstance(case, str) for case in cases):
-        problems.append(f"{where}: cases: an array of case names is required")
-        cases = []
-    elif len(set(cases)) != len(cases):
-        problems.append(f"{where}: cases: a case is listed twice")
-    else:
-        for case in cases:
-            problem = case_name_problem(case)
-            if problem is not None:
-                problems.append(f"{where}: cases: {problem}")
-    if problems:
-        raise DocumentError(problems)
-    return milestone, list(cases)
+def milestone_short_name(number: int) -> str:
+    """The name ROADMAP.md uses: M0, M1, M12."""
+    return f"M{number}"
+
+
+def milestone_directory_name(number: int) -> str:
+    """The directory of a milestone: M000000, M000001, M000012."""
+    return f"M{number:0{MILESTONE_DIGITS}d}"
 
 
 def check_molecule_provenance(document: object, where: str, anchors: set[str]) -> list[str]:

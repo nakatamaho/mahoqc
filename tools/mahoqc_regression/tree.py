@@ -1,12 +1,17 @@
-"""The regression tree: cases, milestones, molecules, and running a case.
+"""The regression tree: milestone directories, cases, molecules, and running a case.
 
 Layout (docs/design/regression-harness.md, "Files"):
 
+  <root>/README.md
   <root>/molecules/<name>.xyz and <name>.provenance.json
-  <root>/cases/<case>/input.json, comparison.json, self-reference.<tag>.json,
-      self-reference.<tag>/ (side-car files of that self reference),
-      external-reference.json, external/ (inputs written for other programs)
-  <root>/milestones/M<n>.json
+  <root>/M<6-digit milestone>/README.md (optional)
+  <root>/M<6-digit milestone>/<case>/input.json, comparison.json,
+      self-reference.<tag>.json, self-reference.<tag>/ (side-car files of that
+      self reference), external-reference.json, external/ (inputs written for
+      other programs)
+
+A case belongs to the milestone whose directory holds it; milestone M0 is the
+directory M000000. A case name is unique across all milestone directories.
 """
 
 from __future__ import annotations
@@ -19,11 +24,13 @@ import time
 from pathlib import Path
 
 from . import exact
-from .documents import (CURRENT_VERSIONS, IGNORED_FILES, SELF_REFERENCE, Comparison, DocumentError,
-                        ExternalQuantity, bibliography_anchors, case_name_problem, check_molecule_provenance,
-                        check_schema, check_xyz, external_precision_problems, integer_value, load,
-                        milestone_number, output_directory_problem, parse_comparison, parse_external_reference,
-                        parse_milestone, parse_xyz, self_reference_problems)
+from .documents import (CURRENT_VERSIONS, MILESTONE_DIRECTORY, SELF_REFERENCE, Comparison,
+                        DocumentError, ExternalQuantity, bibliography_anchors, case_name_problem,
+                        check_molecule_provenance, check_schema, check_xyz, external_precision_problems,
+                        integer_value, is_ignored, load, milestone_directory_name, milestone_number,
+                        milestone_short_name, output_directory_problem, parse_comparison, parse_external_reference, parse_xyz,
+                        printable, self_reference_problems, symlink_problem, symlinks_below,
+                        symlinks_on_path)
 from .jsontext import JsonError, JsonNumber, dumps, load_file
 
 # A run of a case labelled "fast" that takes longer than this many seconds is
@@ -39,12 +46,14 @@ THREAD_VARIABLES = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"
 
 class Case:
     def __init__(self, name: str, directory: Path, input_document: dict, comparison: Comparison,
-                 external: list[ExternalQuantity] | None) -> None:
+                 external: list[ExternalQuantity] | None, milestone: str | None = None) -> None:
         self.name = name
         self.directory = directory
         self.input = input_document
         self.comparison = comparison
         self.external = external
+        # The short name of the milestone (M0) whose directory holds the case.
+        self.milestone = milestone
 
     def self_reference_path(self, tag: str) -> Path:
         return self.directory / f"self-reference.{tag}.json"
@@ -56,9 +65,23 @@ class Case:
         tags = []
         for path in sorted(self.directory.iterdir()):
             match = SELF_REFERENCE.fullmatch(path.name)
-            if match and path.is_file():
+            if match and path.is_file() and not path.is_symlink():
                 tags.append(match.group(1))
         return tags
+
+
+class Layout:
+    """What the directories of a regression tree hold, and the problems of its layout.
+
+    `milestones` holds (number, short name, directory, case names) in milestone
+    order; `locations` maps a case name to every milestone directory that
+    holds a directory of that name.
+    """
+
+    def __init__(self) -> None:
+        self.milestones: list[tuple[int, str, Path, list[str]]] = []
+        self.locations: dict[str, list[tuple[str, Path]]] = {}
+        self.problems: list[str] = []
 
 
 class Tree:
@@ -66,80 +89,144 @@ class Tree:
         self.root = Path(root)
         self.repository_root = Path(repository_root) if repository_root else self.root.resolve().parent
 
-    # -- milestones ---------------------------------------------------------
+    # -- layout and milestones ----------------------------------------------
 
-    def milestones(self) -> list[tuple[str, list[str]]]:
-        """Every milestone list in milestone order. Raises DocumentError."""
-        directory = self.root / "milestones"
-        problems: list[str] = []
-        found: list[tuple[int, str, list[str]]] = []
-        if directory.is_dir():
-            for path in sorted(directory.iterdir()):
-                if path.name in IGNORED_FILES:
-                    continue
-                if path.suffix != ".json" or not path.is_file():
-                    problems.append(f"{path}: only milestone lists M<n>.json belong in milestones/")
-                    continue
-                document, schema_problems = load(path, "mahoqc-milestone")
-                if schema_problems:
-                    problems += schema_problems
-                    continue
-                try:
-                    milestone, cases = parse_milestone(document, path)
-                except DocumentError as error:
-                    problems += error.problems
-                    continue
-                found.append((milestone_number(milestone), milestone, cases))
-        if problems:
-            raise DocumentError(problems)
-        return [(milestone, cases) for _, milestone, cases in sorted(found)]
+    def layout(self) -> Layout:
+        """The milestone directories, their cases, and every problem of the layout.
 
-    def case_milestones(self) -> dict[str, str]:
-        """The milestone that lists each case. Raises DocumentError."""
-        result: dict[str, str] = {}
-        problems = []
-        for milestone, cases in self.milestones():
-            for case in cases:
-                if case in result:
-                    problems.append(f"case {case} is listed in {result[case]} and in {milestone}; "
-                                    f"lists are cumulative, so a case is listed once")
-                else:
-                    result[case] = milestone
-        if problems:
-            raise DocumentError(problems)
+        A problem is an entry of the regression directory other than the
+        regular file README.md, the directory molecules/, and milestone
+        directories M<6 digits>; an entry of a milestone directory other than
+        the regular file README.md and case directories; a case directory
+        whose name is not a case name; a case name used in more than one
+        milestone directory; and a symbolic link at any of these levels, which
+        is never followed. Entries whose name begins with "." are ignored.
+        Non-printable characters of names are escaped in the problems.
+        """
+        result = Layout()
+        if self.root.is_symlink():
+            result.problems.append(printable(symlink_problem(self.root, "regressions")))
+            return result
+        if not self.root.is_dir():
+            result.problems.append(printable(f"{self.root}: the regression directory does not exist"))
+            return result
+        for path in sorted(self.root.iterdir()):
+            name = path.name
+            if is_ignored(name):
+                continue
+            if path.is_symlink():
+                result.problems.append(symlink_problem(path, "regressions"))
+                continue
+            if name == "README.md":
+                if not path.is_file():
+                    result.problems.append(f"{path}: README.md of the regression directory is a regular file")
+                continue
+            if name == "molecules":
+                if not path.is_dir():
+                    result.problems.append(f"{path}: molecules of the regression directory is a directory")
+                continue
+            if MILESTONE_DIRECTORY.fullmatch(name) is None or not path.is_dir():
+                result.problems.append(f"{path}: unexpected entry in the regression directory; only README.md, "
+                                       f"molecules/, and milestone directories M<6-digit milestone> such as "
+                                       f"M000000 belong there")
+                continue
+            number = milestone_number(name)
+            short = milestone_short_name(number)
+            cases = []
+            for entry in sorted(path.iterdir()):
+                if is_ignored(entry.name):
+                    continue
+                if entry.is_symlink():
+                    result.problems.append(symlink_problem(entry, "regressions"))
+                    continue
+                if entry.name == "README.md" and entry.is_file():
+                    continue
+                if not entry.is_dir():
+                    result.problems.append(f"{entry}: unexpected file in a milestone directory; it holds "
+                                           f"README.md and case directories")
+                    continue
+                problem = case_name_problem(entry.name)
+                if problem is not None:
+                    result.problems.append(f"{entry}: {problem}")
+                    continue
+                cases.append(entry.name)
+                result.locations.setdefault(entry.name, []).append((short, entry))
+            result.milestones.append((number, short, path, cases))
+        for case, places in sorted(result.locations.items()):
+            if len(places) > 1:
+                where = " and ".join(str(directory.parent.name) for _, directory in places)
+                result.problems.append(f"case {case} is in the milestone directories {where}; a case name is "
+                                       f"unique, and a case belongs to the first milestone that needs it")
+        result.problems = [printable(problem) for problem in result.problems]
         return result
 
+    def milestones(self) -> list[tuple[str, list[str]]]:
+        """Every milestone, by its short name, with its cases, in milestone order.
+
+        Raises DocumentError when the layout has a problem, so that a misplaced
+        or misnamed case never goes unregistered.
+        """
+        layout = self.layout()
+        if layout.problems:
+            raise DocumentError(layout.problems)
+        return [(short, cases) for _, short, _, cases in layout.milestones]
+
+    def case_milestones(self) -> dict[str, str]:
+        """The short name of the milestone that holds each case. Raises DocumentError."""
+        return {case: milestone for milestone, cases in self.milestones() for case in cases}
+
     def cases_up_to(self, milestone: str) -> list[str]:
-        """The cases of a milestone and of all earlier milestones."""
+        """The cases of a milestone and of all earlier milestones.
+
+        `milestone` is the short name (M0) or the directory name (M000000).
+        Raises DocumentError, and ValueError for a name that is not a
+        milestone name.
+        """
         limit = milestone_number(milestone)
-        lists = self.milestones()
-        if milestone not in [name for name, _ in lists]:
-            raise DocumentError([f"there is no milestone list {milestone}.json"])
-        return [case for name, cases in lists if milestone_number(name) <= limit for case in cases]
+        layout = self.layout()
+        if layout.problems:
+            raise DocumentError(layout.problems)
+        if limit not in [number for number, _, _, _ in layout.milestones]:
+            raise DocumentError([f"there is no milestone directory {self.root / milestone_directory_name(limit)}"])
+        return [case for number, _, _, cases in layout.milestones if number <= limit for case in cases]
 
     def case_names(self) -> list[str]:
-        directory = self.root / "cases"
-        if not directory.is_dir():
-            return []
-        return sorted(path.name for path in directory.iterdir() if path.name not in IGNORED_FILES)
+        """Every case name found in a milestone directory."""
+        return sorted(self.layout().locations)
 
-    # -- cases --------------------------------------------------------------
+    def find_case(self, name: str) -> tuple[str, Path]:
+        """The short milestone name and the directory of a case. Raises DocumentError.
 
-    def load_case(self, name: str) -> Case:
-        """A case with its input and comparison. Raises DocumentError.
-
-        The name must be a case name and name an entry of cases/, so that it
-        never addresses a path outside the case directory.
+        The name must be a case name and name a directory in exactly one
+        milestone directory, so that it never addresses a path outside the
+        tree.
         """
         problem = case_name_problem(name)
         if problem is not None:
             raise DocumentError([problem])
-        directory = self.root / "cases" / name
-        if name not in self.case_names() or not directory.is_dir():
-            raise DocumentError([f"there is no case directory {directory}"])
+        places = self.layout().locations.get(name, [])
+        if not places:
+            raise DocumentError([f"there is no case directory {name} in a milestone directory of {self.root}"])
+        if len(places) > 1:
+            where = " and ".join(str(directory.parent.name) for _, directory in places)
+            raise DocumentError([f"case {name} is in the milestone directories {where}; a case name is unique"])
+        return places[0]
+
+    # -- cases --------------------------------------------------------------
+
+    def load_case(self, name: str) -> Case:
+        """A case with its input and comparison. Raises DocumentError."""
+        milestone, directory = self.find_case(name)
+        # No file of a case is read through a symbolic link.
+        links = symlinks_below(directory)
+        if links:
+            raise DocumentError([symlink_problem(link, "regressions") for link in links])
         problems = []
         input_document, input_problems = load(directory / "input.json", "mahoqc-input")
         problems += input_problems
+        geometry_links = self._geometry_links(directory, input_document)
+        if geometry_links:
+            raise DocumentError([symlink_problem(link, "regressions") for link in geometry_links])
         comparison = None
         comparison_document, comparison_problems = load(directory / "comparison.json", "mahoqc-comparison")
         if comparison_problems:
@@ -163,57 +250,51 @@ class Tree:
                     problems += error.problems
         if problems:
             raise DocumentError(problems)
-        return Case(name, directory, input_document, comparison, external)
+        return Case(name, directory, input_document, comparison, external, milestone)
+
+    def _geometry_links(self, directory: Path, document: object) -> list[Path]:
+        """The symbolic links on the path of the geometry file an input refers to."""
+        system = document.get("system") if isinstance(document, dict) else None
+        geometry = system.get("geometry") if isinstance(system, dict) else None
+        if isinstance(geometry, dict) and isinstance(geometry.get("file"), str):
+            return symlinks_on_path(self.root, directory / geometry["file"])
+        return []
 
     # -- validation ---------------------------------------------------------
 
     def check(self) -> list[str]:
         """Every problem of the tree: the rules of check-regression-files."""
-        problems: list[str] = []
-        if not self.root.is_dir():
-            return [f"{self.root}: the regression directory does not exist"]
-        for path in sorted(self.root.iterdir()):
-            if path.name not in ("README.md", "molecules", "cases", "milestones") and path.name not in IGNORED_FILES:
-                problems.append(f"{path}: unexpected entry in the regression directory")
+        layout = self.layout()
+        problems = list(layout.problems)
+        if not self.root.is_dir() or self.root.is_symlink():
+            return problems
         anchors = bibliography_anchors(self.repository_root)
         problems += self._check_molecules(anchors)
-        try:
-            listed = self.case_milestones()
-        except DocumentError as error:
-            problems += error.problems
-            listed = {}
-        cases = self.case_names()
-        for case in listed:
-            if case not in cases:
-                problems.append(f"milestone {listed[case]} lists the case {case}, which does not exist")
-        for case in cases:
-            if case not in listed:
-                problems.append(f"case {case} is not listed in any milestone")
-            problems += self._check_case(case)
-        return problems
+        for case, places in sorted(layout.locations.items()):
+            for _, directory in places:
+                problems += self._check_case(directory)
+        return [printable(problem) for problem in problems]
 
     def check_one(self, name: str) -> list[str]:
-        """The problems of one case, including its listing in the milestones."""
+        """The problems of one case."""
         try:
-            listed = self.case_milestones()
+            _, directory = self.find_case(name)
         except DocumentError as error:
             return error.problems
-        problems = [] if name in listed else [f"case {name} is not listed in any milestone"]
-        if name not in self.case_names():
-            return problems + [f"{self.root / 'cases' / name}: there is no such case directory"]
-        return problems + self._check_case(name)
+        return [printable(problem) for problem in self._check_case(directory)]
 
     def _check_molecules(self, anchors: set[str]) -> list[str]:
         directory = self.root / "molecules"
         problems = []
-        if not directory.is_dir():
+        if directory.is_symlink() or not directory.is_dir():
+            # layout() reports it.
             return problems
-        names = {path.name for path in directory.iterdir()}
+        names = {path.name for path in directory.iterdir() if not is_ignored(path.name)}
         for name in sorted(names):
             path = directory / name
-            if name in IGNORED_FILES:
-                continue
-            if name.endswith(".provenance.json"):
+            if path.is_symlink():
+                problems.append(symlink_problem(path, "regressions"))
+            elif name.endswith(".provenance.json"):
                 stem = name[: -len(".provenance.json")]
                 if f"{stem}.xyz" not in names:
                     problems.append(f"{path}: there is no geometry {stem}.xyz")
@@ -227,22 +308,22 @@ class Tree:
                 problems.append(f"{path}: only .xyz geometries and .provenance.json records belong in molecules/")
         return problems
 
-    def _check_case(self, name: str) -> list[str]:
-        directory = self.root / "cases" / name
+    def _check_case(self, directory: Path) -> list[str]:
         problems = []
-        if not directory.is_dir():
-            return [f"{directory}: a case is a directory"]
-        if case_name_problem(name) is not None:
-            return [f"{directory}: {case_name_problem(name)}"]
         try:
-            case = self.load_case(name)
+            case = self.load_case(directory.name)
         except DocumentError as error:
             return problems + error.problems
+        if case.directory != directory:
+            # The name is in two milestone directories; layout() reports it.
+            return problems
         problems += self._check_input(case)
         input_ok = not problems
         tags = case.comparison.scalar_tags
         for path in sorted(directory.iterdir()):
             entry = path.name
+            if is_ignored(entry):
+                continue
             match = SELF_REFERENCE.fullmatch(entry)
             if entry in ("input.json", "comparison.json", "external-reference.json"):
                 continue
@@ -308,7 +389,7 @@ class Tree:
         else:
             target = (case.directory / geometry["file"]).resolve()
             molecules = (self.root / "molecules").resolve()
-            if target.parent != molecules or target.suffix != ".xyz":
+            if target.parent != molecules or target.suffix != ".xyz" or is_ignored(target.name):
                 problems.append(f"{where}: system.geometry.file: the geometry is an .xyz file in molecules/")
             elif not target.is_file():
                 problems.append(f"{where}: system.geometry.file: {geometry['file']} does not exist")
@@ -321,17 +402,15 @@ class Tree:
 
         ("test", case, tag, milestone, speed, program) for a pair of a case
         and a scalar type the build enables, and ("invalid", case, milestone,
-        message) for a listed case that cannot be loaded; that case is
-        registered as one failing test, and the others stay registered.
-        `enabled` holds the names binary32, binary64, binary128, mpfr; None
-        enables all. Raises DocumentError when the milestone lists themselves
-        are invalid.
+        message) for a case that cannot be loaded; that case is registered as
+        one failing test, and the others stay registered. The milestone is its
+        short name (M0). `enabled` holds the names binary32, binary64,
+        binary128, mpfr; None enables all. Raises DocumentError when the
+        layout of the tree has a problem (Tree.layout).
         """
         result: list[tuple[str, ...]] = []
         for milestone, cases in self.milestones():
             for name in cases:
-                if name in [entry[1] for entry in result]:
-                    continue  # listed twice: check-regression-files reports it
                 try:
                     case = self.load_case(name)
                 except DocumentError as error:
@@ -345,7 +424,7 @@ class Tree:
 
 def single_line(text: str) -> str:
     """Text for one field of a tab-separated line read by CMake."""
-    return " ".join(text.replace(";", ",").replace("[", "(").replace("]", ")").split())
+    return " ".join(printable(text).replace(";", ",").replace("[", "(").replace("]", ")").split())
 
 
 def case_external_problems(case: Case) -> list[str]:
@@ -467,9 +546,9 @@ def run_case(tree: Tree, case: Case, scalar_type: exact.ScalarType, program: Pat
     """Runs a case in a scratch copy of the tree and reads its output.
 
     The scratch directory <work>/<tag>/<case>/ mirrors the tree: molecules/ is
-    copied and the input is written to cases/<case>/input.json, so that the
-    relative path of the geometry, and the default prefix of side-car files,
-    are those of the case.
+    copied and the input is written to <milestone directory>/<case>/input.json,
+    so that the relative path of the geometry, and the default prefix of
+    side-car files, are those of the case.
     """
     document = input_for_scalar_type(case.input, scalar_type)
     output = document.get("output")
@@ -486,11 +565,12 @@ def run_case(tree: Tree, case: Case, scalar_type: exact.ScalarType, program: Pat
         return refused
     if scratch.exists():
         shutil.rmtree(scratch)
-    case_directory = scratch / "cases" / case.name
+    case_directory = scratch / case.directory.parent.name / case.name
     case_directory.mkdir(parents=True)
     molecules = tree.root / "molecules"
     if molecules.is_dir():
-        shutil.copytree(molecules, scratch / "molecules")
+        # A symbolic link is copied as a link and not followed; check-regression-files reports it.
+        shutil.copytree(molecules, scratch / "molecules", symlinks=True)
     (case_directory / "input.json").write_text(dumps(document), encoding="utf-8")
     (case_directory / directory_text).mkdir(parents=True, exist_ok=True)
 

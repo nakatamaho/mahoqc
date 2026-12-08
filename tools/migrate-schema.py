@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Migrate every file of one schema in the regression tree to the next version.
+"""Migrate every file of one schema in the regression tree and the samples to the next version.
 
-Every JSON file under the regression directory whose schema record names the
-given schema is converted from version N to N + 1 by the migration registered
-for (schema, N) in tools/mahoqc_regression/migration.py, with the path map of
-every number it moves. Before anything is written, every file of the schema
+Every JSON file under the regression directory and under the samples directory
+(samples/ next to the regression directory, skipped when it does not exist,
+unless --samples-dir is given; an explicit --samples-dir must exist, or the
+call is a usage error) whose schema record names the given schema is
+converted from version N to N + 1 by the migration registered for (schema, N)
+in tools/mahoqc_regression/migration.py, with the path map of every number it
+moves. Entries whose name begins with "." are ignored, and a symbolic link
+under either directory refuses the migration. Before anything is written, every file of the schema
 must be at version N, and every number of every self reference, comparison
 specification, and external reference must be identical, digit for digit, at
 its declared path, with the side-car files of self references unchanged
@@ -14,7 +18,7 @@ temporaries first, then the renames.
 
 After a migration the current version in
 tools/mahoqc_regression/documents.py (CURRENT_VERSIONS) is raised in the same
-commit, so that check-regression-files accepts the new files; the tool
+commit, so that check-regression-files and check-samples accept the new files; the tool
 checks it and prints the step when it is still to be done.
 
 Only schema version 1 exists, so no migration is registered yet.
@@ -31,7 +35,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from mahoqc_regression.documents import CURRENT_VERSIONS  # noqa: E402
+from mahoqc_regression.documents import CURRENT_VERSIONS, printable  # noqa: E402
 from mahoqc_regression.migration import MigrationError, plan, write  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -46,16 +50,25 @@ def main(arguments: list[str]) -> int:
     parser.add_argument("--schema", required=True,
                         help="the schema name, for example mahoqc-output or mahoqc-input")
     parser.add_argument("--from-version", type=int, required=True, metavar="N", help="the current version")
-    parser.add_argument("--regression-dir", type=Path, default=ROOT / "regression",
-                        help="the regression directory (default: regression/ of this repository)")
+    parser.add_argument("--regression-dir", type=Path, default=ROOT / "regressions",
+                        help="the regression directory (default: regressions/ of this repository)")
+    parser.add_argument("--samples-dir", type=Path, default=None,
+                        help="the samples directory, which must exist (default: samples/ next to the regression "
+                             "directory, skipped when it does not exist)")
     parser.add_argument("--dry-run", action="store_true", help="check the migration without writing")
     options = parser.parse_args(arguments)
+    # Only the default samples directory may be absent: an explicit one that
+    # does not exist is a usage error, so that a mistyped path never leaves the
+    # samples unmigrated.
+    if options.samples_dir is not None and not options.samples_dir.is_dir():
+        parser.error(printable(f"--samples-dir: {options.samples_dir} is not a directory"))
 
     try:
-        planned = plan(options.regression_dir, options.schema, options.from_version)
+        samples = options.samples_dir if options.samples_dir else options.regression_dir.parent / "samples"
+        planned = plan(options.regression_dir, options.schema, options.from_version, other_roots=(samples,))
     except MigrationError as error:
         for problem in error.problems:
-            print(f"REFUSED {problem}")
+            print(printable(f"REFUSED {problem}"))
         print("migrate-schema: no file was changed")
         return 1
     for item in planned:
@@ -64,7 +77,7 @@ def main(arguments: list[str]) -> int:
         try:
             write(planned)
         except OSError as error:
-            print(f"migrate-schema: {error}", file=sys.stderr)
+            print(printable(f"migrate-schema: {error}"), file=sys.stderr)
             print("migrate-schema: the migration was not written; the original files are unchanged")
             return 1
     target = options.from_version + 1

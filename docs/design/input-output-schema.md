@@ -53,7 +53,9 @@ Every document begins with its schema record.
 increases whenever a document valid under the old version would be read
 differently, or rejected, under the new one. An executable accepts exactly one
 version. A migration tool converts documents between consecutive versions, as
-required by [`regression/README.md`](../../regression/README.md).
+required by [`regressions/README.md`](../../regressions/README.md); it migrates the
+inputs of the regression cases and of the samples under
+[`samples/`](../../samples/README.md).
 
 ## Numbers
 

@@ -14,13 +14,19 @@ LINK = re.compile(r"(?<!!)\[[^\]\n]+\]\(([^)\s]+)(?:\s+[^)]*)?\)")
 EXPLICIT_ANCHOR = re.compile(r'<a\s+id="([^"]+)"></a>')
 
 
+MARKDOWN_DIRECTORIES = ("docs", "regressions", "samples", "tests")
+
+
 def markdown_files(root: Path) -> list[Path]:
     files = [
         root / name
         for name in ("README.md", "ROADMAP.md", "CONTRIBUTING.md", "AGENTS.md", "SOURCE_INDEPENDENCE.md")
         if (root / name).is_file()
     ]
-    files.extend(sorted((root / "docs").rglob("*.md")))
+    # The documentation, and the README files of the regression suite, the
+    # samples, and the tests.
+    for directory in MARKDOWN_DIRECTORIES:
+        files.extend(sorted((root / directory).rglob("*.md")))
     return sorted(set(files))
 
 

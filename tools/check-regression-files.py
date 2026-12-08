@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """Check the files of the regression suite.
 
-Verifies, under docs/design/regression-harness.md and regression/README.md:
+Verifies, under docs/design/regression-harness.md and regressions/README.md:
 
+- the regression directory holds the regular file README.md, the directory
+  molecules/, and milestone directories named M and the milestone number
+  padded to six digits (M000000 for M0), nothing else; a milestone directory holds README.md and
+  case directories, nothing else; a case name is unique across all
+  milestone directories;
 - every JSON file parses and carries its schema at the current version;
 - every geometry is a valid XYZ file with a provenance record, and every
   provenance record is valid;
@@ -16,9 +21,14 @@ Verifies, under docs/design/regression-harness.md and regression/README.md:
   quantity, with intact side-car files;
 - every external reference is valid, lists only compared quantities, and
   prints each value finely enough: half a unit in its last digit does not
-  exceed the tolerance of any listed scalar type;
-- every milestone list is valid, names existing cases, and every case is
-  listed in exactly one milestone.
+  exceed the tolerance of any listed scalar type.
+
+No entry at any level of the regression directory is a symbolic link; a
+link is reported and never followed. Entries whose name begins with "." are
+ignored at every level. Non-printable characters of names are escaped in the
+problems.
+
+The samples under samples/ are checked by check-samples.py.
 
 With --case, only that case is checked (the failing CTest test of a case that
 cannot be registered runs this).
@@ -44,10 +54,10 @@ def main(arguments: list[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="check-regression-files",
         description="Verify that every regression file is valid and at the current schema version, "
-                    "and that every case is listed in a milestone.",
+                    "and that every case is in a milestone directory.",
         epilog="Exit status: 0 valid, 1 problems found, 2 usage error.")
-    parser.add_argument("--regression-dir", type=Path, default=ROOT / "regression",
-                        help="the regression directory (default: regression/ of this repository)")
+    parser.add_argument("--regression-dir", type=Path, default=ROOT / "regressions",
+                        help="the regression directory (default: regressions/ of this repository)")
     parser.add_argument("--repository-root", type=Path, default=None,
                         help="the repository whose bibliography holds the reference anchors "
                              "(default: the parent of the regression directory)")

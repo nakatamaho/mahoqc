@@ -37,7 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from mahoqc_regression.compare import (compare_with_external_reference, compare_with_self_reference,  # noqa: E402
                                        document_scalar_type, measures_rounding_error)
-from mahoqc_regression.documents import (SELF_REFERENCE, DocumentError, parse_comparison,  # noqa: E402
+from mahoqc_regression.documents import (SELF_REFERENCE, DocumentError, parse_comparison, printable,  # noqa: E402
                                          parse_external_reference, schema_of)
 from mahoqc_regression.jsontext import JsonError, load_file  # noqa: E402
 from mahoqc_regression.quantities import output_side_car_directory  # noqa: E402
@@ -73,7 +73,7 @@ def main(arguments: list[str]) -> int:
         output = load_file(options.output)
         reference = load_file(options.reference)
     except (JsonError, DocumentError) as error:
-        print(f"compare-output: {error}", file=sys.stderr)
+        print(printable(f"compare-output: {error}"), file=sys.stderr)
         return 1
     output_files = options.output_files or output_side_car_directory(output, options.output)
     name, _ = schema_of(reference)
@@ -97,11 +97,11 @@ def main(arguments: list[str]) -> int:
             report = compare_with_external_reference(output, output_files, quantities, comparison,
                                                      str(options.reference))
         else:
-            print(f"compare-output: {options.reference}: neither a self reference nor an external reference",
+            print(printable(f"compare-output: {options.reference}: neither a self reference nor an external reference"),
                   file=sys.stderr)
             return 1
     except DocumentError as error:
-        print(f"compare-output: {error}", file=sys.stderr)
+        print(printable(f"compare-output: {error}"), file=sys.stderr)
         return 1
     if options.json:
         print(json.dumps(report.as_json(), indent=2))

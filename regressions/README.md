@@ -7,17 +7,33 @@ Inputs and reference results that every later change must keep reproducing.
 | Path | Content |
 | --- | --- |
 | `molecules/` | Geometries only, one XYZ file per system, each with a provenance record |
-| `cases/` | One directory per case: a molecule reference, the method and settings, and the reference result |
-| `milestones/` | One list per milestone naming the cases that milestone must pass |
+| `M<6-digit milestone>/` | The cases of one milestone: `M000000` for M0, `M000001` for M1, `M000012` for M12 |
+| `M<6-digit milestone>/<case>/` | One case: a molecule reference, the method and settings, and the reference results |
+
+A case belongs to the milestone whose directory holds it; there is no separate
+list. The directory name is `M` and the milestone number padded to six digits, so
+that `ls` lists the milestones in order; [`ROADMAP.md`](../ROADMAP.md) and the
+CTest labels keep the short names M0, M1, .... A case belongs to the first
+milestone that needs it and is never moved to a later one. A case name is unique
+across all milestone directories. A milestone directory without a case holds
+only a `README.md` (Git does not keep an empty directory). Nothing else belongs
+at the top level: `tools/check-regression-files.py` reports any other entry.
+No symbolic link belongs anywhere under `regressions/`; the tools report a link
+and never follow it. Entries whose name begins with `.`, such as `.gitkeep` and
+`.DS_Store`, are ignored at every level.
 
 A geometry is stored once in `molecules/` and referenced from cases; it is never
-copied. Milestone lists are cumulative: a milestone passes only if its own list
-and the lists of all earlier milestones pass.
+copied. Milestones are cumulative: a milestone passes only if the cases of its
+own directory and of every lower-numbered milestone directory pass.
 
 Geometries are stored as XYZ files, with coordinates in angstrom. The comment
 line of the file names the system; the provenance record is a separate file next
 to it. Cases and reference results follow the input and output schema defined in
-milestone M0, and a case refers to its geometry by the path of the XYZ file.
+milestone M0, and a case refers to its geometry by the path of the XYZ file,
+`../../molecules/<name>.xyz`.
+
+Example inputs for users are kept apart, in [`../samples/`](../samples/README.md);
+they carry no reference values.
 
 ## Provenance of molecules
 

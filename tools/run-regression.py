@@ -16,16 +16,20 @@ and is reported as such. A run of a case labelled fast that takes longer than
 Modes:
 
   --milestone M      the cases of milestone M and of all earlier milestones,
-                     for every scalar type each case lists and the build enables
+                     for every scalar type each case lists and the build enables;
+                     M is the short name (M0) or the directory name (M000000)
   --case C --scalar-type T
                      one case for one scalar type: one CTest test
   --list             the tests to register, one per line, tab-separated:
                      "test", case, scalar type, milestone, speed, program;
-                     or "invalid", case, milestone, message for a listed case
-                     that cannot be loaded (registered as a failing test)
+                     or "invalid", case, milestone, message for a case that
+                     cannot be loaded (registered as a failing test); the
+                     milestone is its short name (M0)
 
-The case name of --case must be a case name (<method>-<molecule>-<variant>)
-naming a directory in cases/.
+The cases of a milestone are the case directories of its milestone directory
+(M000000 for M0). The case name of --case must be a case name
+(<method>-<molecule>-<variant>) naming a case directory in one milestone
+directory.
 
 The program is --program PATH, or <bin-dir>/<program> with --bin-dir DIR.
 
@@ -43,7 +47,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from mahoqc_regression import exact  # noqa: E402
 from mahoqc_regression.compare import compare_with_external_reference, compare_with_self_reference  # noqa: E402
-from mahoqc_regression.documents import DocumentError, case_name_problem  # noqa: E402
+from mahoqc_regression.documents import DocumentError, case_name_problem, milestone_number, printable  # noqa: E402
 from mahoqc_regression.jsontext import JsonError, load_file  # noqa: E402
 from mahoqc_regression.tree import FAST_CASE_SECONDS, Tree, case_external_problems, run_case  # noqa: E402
 
@@ -59,7 +63,7 @@ def run_one(tree: Tree, name: str, tag: str, milestone: str, options: argparse.N
         case = tree.load_case(name)
         scalar_type = exact.parse_scalar_tag(tag)
     except (DocumentError, ValueError) as error:
-        print(f"FAIL  {error}")
+        print(printable(f"FAIL  {error}"))
         print("== case result: FAIL")
         return False
     problems = []
@@ -71,7 +75,7 @@ def run_one(tree: Tree, name: str, tag: str, milestone: str, options: argparse.N
     problems += case_external_problems(case)
     if problems:
         for problem in problems:
-            print(f"FAIL  {problem}")
+            print(printable(f"FAIL  {problem}"))
         print("== case result: FAIL")
         return False
     program = options.program if options.program else Path(options.bin_dir) / case.comparison.program
@@ -83,7 +87,7 @@ def run_one(tree: Tree, name: str, tag: str, milestone: str, options: argparse.N
               f"{FAST_CASE_SECONDS} s; label it slow in comparison.json")
     if result.problems:
         for problem in result.problems:
-            print(f"FAIL  {problem}")
+            print(printable(f"FAIL  {problem}"))
         if result.stderr.strip():
             print("standard error of the program:")
             print(result.stderr.rstrip())
@@ -95,7 +99,7 @@ def run_one(tree: Tree, name: str, tag: str, milestone: str, options: argparse.N
     try:
         reference = load_file(reference_path)
     except JsonError as error:
-        print(f"FAIL  {error}")
+        print(printable(f"FAIL  {error}"))
         print("== case result: FAIL")
         return False
     report = compare_with_self_reference(result.document, result.side_car_directory, reference,
@@ -113,14 +117,14 @@ def run_one(tree: Tree, name: str, tag: str, milestone: str, options: argparse.N
             if other == tag or exact.parse_scalar_tag(other).precision_bits <= scalar_type.precision_bits:
                 continue
             if not case.self_reference_path(other).is_file():
-                print(f"FAIL  {name} lists {other} but has no self reference self-reference.{other}.json")
+                print(printable(f"FAIL  {name} lists {other} but has no self reference self-reference.{other}.json"))
                 passed = False
                 continue
             path = case.self_reference_path(other)
             try:
                 other_reference = load_file(path)
             except JsonError as error:
-                print(f"FAIL  {error}")
+                print(printable(f"FAIL  {error}"))
                 passed = False
                 continue
             report = compare_with_self_reference(result.document, result.side_car_directory, other_reference,
@@ -139,7 +143,7 @@ def main(arguments: list[str]) -> int:
                     "and compare each output with its references.",
         epilog="Exit status: 0 pass, 1 failure, 2 usage error.")
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--milestone", help="run the cases of this milestone and of all earlier ones")
+    mode.add_argument("--milestone", help="run the cases of this milestone (M0 or M000000) and of all earlier ones")
     mode.add_argument("--case", help="run one case (requires --scalar-type)")
     mode.add_argument("--list", action="store_true", help="print the tests to register with CTest")
     parser.add_argument("--scalar-type", metavar="TAG",
@@ -150,8 +154,8 @@ def main(arguments: list[str]) -> int:
     parser.add_argument("--enabled-types", default=",".join(TYPE_NAMES),
                         help="comma-separated scalar type names the build enables (default: all)")
     parser.add_argument("--timeout", type=float, default=None, help="seconds a run may take")
-    parser.add_argument("--regression-dir", type=Path, default=ROOT / "regression",
-                        help="the regression directory (default: regression/ of this repository)")
+    parser.add_argument("--regression-dir", type=Path, default=ROOT / "regressions",
+                        help="the regression directory (default: regressions/ of this repository)")
     options = parser.parse_args(arguments)
 
     enabled = {name for name in options.enabled_types.split(",") if name}
@@ -162,6 +166,11 @@ def main(arguments: list[str]) -> int:
         parser.error("--case requires --scalar-type")
     if options.case and case_name_problem(options.case) is not None:
         parser.error(f"--case: {case_name_problem(options.case)}")
+    if options.milestone is not None:
+        try:
+            milestone_number(options.milestone)
+        except ValueError as error:
+            parser.error(f"--milestone: {error}")
     if options.scalar_type and not options.case:
         parser.error("--scalar-type is given only with --case")
     if options.program and not options.case:
@@ -175,10 +184,14 @@ def main(arguments: list[str]) -> int:
             for entry in tree.test_list(enabled):
                 print("\t".join(entry))
             return 0
-        milestones = tree.case_milestones()
         if options.case:
-            runs = [(options.case, options.scalar_type, milestones.get(options.case, "unlisted"))]
+            try:
+                milestone = tree.find_case(options.case)[0]
+            except DocumentError:
+                milestone = "(no milestone)"  # run_one reports why
+            runs = [(options.case, options.scalar_type, milestone)]
         else:
+            milestones = tree.case_milestones()
             runs = []
             for name in tree.cases_up_to(options.milestone):
                 try:
@@ -191,7 +204,7 @@ def main(arguments: list[str]) -> int:
                     if exact.parse_scalar_tag(tag).name in enabled:
                         runs.append((name, tag, milestones[name]))
     except (DocumentError, JsonError, ValueError) as error:
-        print(f"run-regression: {error}", file=sys.stderr)
+        print(printable(f"run-regression: {error}"), file=sys.stderr)
         return 1
 
     work_directory = options.work_dir or Path(tempfile.mkdtemp(prefix="mahoqc-regression-"))

@@ -3,18 +3,21 @@
 Status: Draft design for milestone M0. All questions raised in drafting are
 decided. The document becomes normative when the tools implement it.
 
-This document specifies the files under `regression/` and the tools that run,
-compare, update, and migrate them.
+This document specifies the files under `regressions/` and the tools that run,
+compare, update, and migrate them, and the sample inputs under `samples/`.
 
 ## Files
 
 ```text
-regression/
+regressions/
+  README.md
   molecules/
     water.xyz                       geometry, angstrom
     water.provenance.json           where the geometry comes from
-  cases/
-    hf-water-sto3g/
+  M000000/
+    README.md                       a milestone directory without a case holds only this
+  M000003/
+    hf-water-sto3g/                 a case of milestone M3
       input.json                    a mahoqc-input document
       comparison.json               which results are compared, with tolerances
       self-reference.binary64.json  an earlier MahoQC output, one per scalar type
@@ -22,12 +25,62 @@ regression/
       self-reference.mpfr-256.json  the same for mpfr at 256 bits
       external-reference.json       values from the literature or other programs
       external/                     the inputs written for other programs
-  milestones/
-    M3.json                         the cases milestone M3 must pass
 ```
 
 A case is named `<method>-<molecule>-<variant>`, in lower case with hyphens. Its
-`input.json` refers to the geometry by relative path and never copies it.
+`input.json` refers to the geometry by relative path,
+`../../molecules/<name>.xyz`, and never copies it.
+
+<a id="milestone-directories"></a>
+### Milestone directories
+
+A case belongs to the milestone whose directory holds it; there is no separate
+list of cases. The directory of milestone M*n* is named `M` followed by *n*
+padded with zeros to six digits, so that `ls` lists the directories in milestone
+order: M0 is `M000000`, M1 is `M000001`, M12 is `M000012`.
+[`ROADMAP.md`](../../ROADMAP.md), the CTest labels, and the reports of the tools
+use the short names M0, M1, M12. A case belongs to the first milestone that needs
+it and is never moved to a later one. A milestone directory without a case holds
+only a `README.md`, because Git does not keep an empty directory.
+
+Milestones are cumulative and ordered by number: milestone M passes when the
+cases of its directory and of every lower-numbered milestone directory pass.
+
+An entry whose name begins with `.` (for example `.gitkeep` or `.DS_Store`) is
+ignored at every level of `regressions/` and of `samples/`: in the top
+directory, a milestone directory, a case or sample directory, `molecules/`, and
+the directories of a case. Such a name cannot be a milestone, case, or sample
+name, and no file a case or sample holds has one; a geometry file whose name
+begins with `.` is therefore a problem of the input that names it.
+
+No symbolic link belongs anywhere under `regressions/` or `samples/`. The tools
+never follow one: they test an entry for a link before they test whether it is
+a file or a directory, and report the link as a problem. A case that holds a
+link, or whose geometry path passes through one, cannot be loaded: its test is
+the failing test of an invalid case, and no file is read through the link.
+
+The following are problems for `check-regression-files`:
+
+- an entry of `regressions/` other than the regular file `README.md`, the
+  directory `molecules/`, and a directory whose name matches `^M[0-9]{6}$`
+  exactly; a `README.md` that is not a regular file and a `molecules` that is
+  not a directory are problems;
+- an entry of a milestone directory other than the regular file `README.md` and
+  case directories, and a case directory whose name is not a case name;
+- a case name used in more than one milestone directory: a case name is unique
+  across all milestone directories;
+- a symbolic link: `regressions/` itself, a milestone directory, a case
+  directory, or any entry of `molecules/` or of a case directory at any depth.
+
+The problems of the first, second, and third kind, and links at those levels,
+also stop the listing of the cases for CTest (see
+[CTest registration](#ctest-registration)), so that a misplaced case is never
+silently left out of a milestone run.
+
+A problem message echoes names from the tree and from documents. Every
+character that is not printable is shown escaped as Python's `repr()` escapes
+it (`\x00`, `\n`, `\u200b`), so that no control character reaches a terminal
+or a log; printable characters, including non-ASCII letters, are kept.
 
 ### Case input
 
@@ -191,21 +244,16 @@ The rules of an external reference:
   and `run-regression` fails every run of the case;
 - a failure of an external comparison fails the test.
 
-### Milestone list
-
-```json
-{ "schema": { "name": "mahoqc-milestone", "version": 1 }, "milestone": "M3", "cases": ["hf-water-sto3g"] }
-```
-
 ## Tools
 
 | Tool | Purpose |
 | --- | --- |
-| `run-regression` | Runs the cases of a milestone and of all earlier milestones, and compares each output with its references |
+| `run-regression` | Runs the cases of a milestone and of all earlier milestones, and compares each output with its references; `--milestone` takes the short name (`M0`) or the directory name (`M000000`) |
 | `compare-output` | Compares one output document with one reference under a comparison specification |
 | `update-reference` | Regenerates a self reference and reports, per quantity, how much it changed |
-| `migrate-schema` | Converts every input, reference, and comparison file from one schema version to the next |
-| `check-regression-files` | Verifies that every file is valid and at the current schema version, and that every case is listed in a milestone |
+| `migrate-schema` | Converts every input, reference, and comparison file, and the inputs of the samples, from one schema version to the next |
+| `check-regression-files` | Verifies the layout of the milestone directories, and that every file is valid and at the current schema version |
+| `check-samples` | Verifies the naming and layout of the samples and the files of each sample |
 
 The tools live in `tools/` and are registered with CTest. Each pair of a case
 and a scalar type is one CTest test, labelled with its milestone and with `fast`
@@ -221,14 +269,15 @@ never as an uncaught exception.
 
 `--case` names a case, never a path. `run-regression`, `update-reference`, and
 `check-regression-files` reject a name that does not follow the case-name
-pattern as a usage error, and a name that is not an entry of `cases/` as a
-failure.
+pattern as a usage error, and a name that is not a case directory of exactly one
+milestone directory as a failure.
 
 ### Running a case
 
 A case is run for one scalar type in the scratch directory
 `<work>/<tag>/<case>/`, which mirrors the tree: `molecules/` is copied, and the
-input for the scalar type is written to `cases/<case>/input.json`, so that the
+input for the scalar type is written to `<milestone directory>/<case>/input.json`,
+so that the
 relative path of the geometry and the default prefix of side-car files are those
 of the case. The output directory the input names is created there. Before the
 scratch directory of an earlier run is removed, its resolved path must lie
@@ -242,31 +291,88 @@ record fails the run. The exit status must agree with the document: 0 with
 `success`, nonzero with `error`. A run fails when the output states another
 scalar type than the one requested.
 
+<a id="ctest-registration"></a>
 ### CTest registration
 
-A test is named `regression:<case>:<tag>`, labelled `regression`, its milestone,
-and its speed, and has a CTest `TIMEOUT` of 300 seconds for a `fast` case and
+A test is named `regression:<case>:<tag>`, labelled `regression`, the short name
+of its milestone (`M0` for a case in `M000000`), and its speed, and has a CTest `TIMEOUT` of 300 seconds for a `fast` case and
 1800 seconds for a `slow` one. A scalar type is registered only when the build
 enables it. The executable a case names is the CMake target of that name; when
 the target does not exist, the test is registered and fails.
 
-A listed case that cannot be loaded (for example, an invalid comparison
+A case that cannot be loaded (for example, an invalid comparison
 specification) is registered as the single test `regression:<case>:invalid`,
 labelled `regression` and its milestone, which runs `check-regression-files` on
 that case and fails; the other cases stay registered. When the regression files
-cannot be listed at all (for example, a milestone list is invalid), the test
+cannot be listed at all (a problem of the layout of
+[the milestone directories](#milestone-directories)), the test
 `regression:configuration-error` is registered in their place. It always fails
 with the message of the listing and carries the label `regression` and the
-label of every milestone list file. The test `regression-files`, which runs
-`check-regression-files` on the whole tree, carries the label `regression`.
+short-name label of every milestone directory. The test `regression-files`,
+which runs `check-regression-files` on the whole tree, carries the label
+`regression`.
 
-### Milestone lists
+## Samples
 
-A milestone list names cases by their case names. Every case is listed in
-exactly one milestone; lists are cumulative, so a milestone run covers its own
-cases and those of every earlier milestone. A milestone list that names a case
-that does not exist, and a case that no list names, are problems for
-`check-regression-files`.
+Samples are example inputs for users, kept apart from the regression cases:
+
+```text
+samples/
+  README.md
+  M000000/
+    README.md                       a milestone directory without a sample holds only this
+  M000003/
+    hf-water-sto3g/                 a sample of milestone M3
+      input.json                    a valid mahoqc-input document
+      README.md                     what the sample shows and how to run it
+      water.xyz                     the geometry, when the input refers to a file
+```
+
+Milestone directories follow the rules of
+[the regression tree](#milestone-directories): `M` and the milestone number
+padded to six digits, and a sample belongs to the first milestone that needs it
+and is never moved to a later one. A sample name is lower-case words of letters
+and digits joined by hyphens, unique across all milestone directories.
+
+A sample is self-contained, so that a user can copy its directory: its geometry
+is inline or an XYZ file in the sample directory, named by its plain file name,
+which does not begin with `.`. A symbolic link anywhere under `samples/` (the
+directory itself, a milestone directory, a sample directory, or a file in one)
+is a problem and is never followed, and entries whose name begins with `.` are
+ignored, as for the [regression tree](#milestone-directories).
+A sample carries no reference values: a self reference, comparison
+specification, external reference, or `external/` directory in a sample is a
+problem. A sample directory holds `input.json`, a nonempty `README.md`, and the
+XYZ file its input refers to, and nothing else.
+
+Two checks are registered with CTest:
+
+- `samples-files`, labelled `samples`, runs `check-samples`: the naming and
+  layout above, the schema record of each input at the current version, its
+  geometry file, which must be a valid XYZ file, and its `output.directory`;
+- `sample:<sample>`, one test per sample, labelled `samples` and the short name
+  of its milestone, runs `io_check_input` on its `input.json`. The program reads
+  the input completely as an executable does, with the `io` reader for the
+  requested scalar type, including the XYZ file and the conversion of every
+  coordinate. As for a case, a sample is registered only when the build enables
+  the scalar type its input requests; an input whose scalar type cannot be read
+  is registered, and its test reports the problem. A sample reached through a
+  symbolic link is not registered; `samples-files` reports the link.
+
+`io_check_input` exits with 0 for a valid input, 1 for an invalid one or one
+that cannot be read, with the error kind, location, and message, and 2 for a
+usage error. Its own tests (`io-check-input-valid`, `io-check-input-rejects`,
+`io-check-input-usage`, `io-check-input-usage-two-inputs`) check the exit status
+and the output together, because the tests of the samples rely on the exit
+status.
+
+`migrate-schema` migrates the inputs of the samples together with those of the
+cases. The samples directory is `samples/` next to the regression directory and
+is skipped when it does not exist; a directory given with `--samples-dir` must
+exist, and one that does not is a usage error (exit 2), so that a mistyped path
+never leaves the samples unmigrated. A symbolic link under either directory
+refuses the migration, and entries whose name begins with `.` are not
+migrated.
 
 ## Comparison rules
 
@@ -371,3 +477,8 @@ The rules of a migration:
 | Output of other programs | Only the extracted values and the input written for the program are stored, not its complete output file. |
 | Self references for other scalar types | `binary64` is required for every case. `binary32` and `mpfr` self references are kept for selected cases. |
 | Fast and slow | A case that runs longer than 10 seconds is labelled `slow`. |
+| Milestone membership | Decided by the owner on 2026-12-08: a case or sample belongs to the milestone whose directory holds it, `M` and the milestone number padded to six digits. The earlier milestone lists (`milestones/M<n>.json`, schema `mahoqc-milestone`) are removed; the schema is retired. |
+| Layout problems and CTest | A layout problem of `regressions/` stops the listing, so that the failing placeholder test carries every milestone label, rather than leaving a misplaced case out of a milestone run. |
+| Ignored entries | An entry whose name begins with `.` is ignored at every level of `regressions/` and `samples/`, rather than only `.gitkeep`, so that operating-system files such as `.DS_Store` never stop the registration of the cases. |
+| Symbolic links | No symbolic link belongs under `regressions/` or `samples/`; a link is a problem of `check-regression-files` or `check-samples` and is never followed. |
+| Sample validation | The layout is checked in Python (`check-samples`); the input is validated by the `io` reader itself (`io_check_input`), because the tools hold no complete statement of the input schema. |

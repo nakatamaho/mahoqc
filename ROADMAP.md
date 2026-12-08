@@ -32,9 +32,10 @@ then reuse it.
 4. The implementation follows the formulation and compiles for every supported
    scalar type.
 5. Verification evidence is recorded under `docs/verification/`.
-6. The milestone's regression list under
-   [`regression/milestones/`](regression/README.md) passes, together with the
-   lists of all earlier milestones.
+6. The regression cases of the milestone's directory under
+   [`regressions/`](regressions/README.md) pass, together with those of every
+   earlier milestone. The directory of milestone M*n* is `M` and *n* padded to
+   six digits: `M000000` for M0, `M000012` for M12.
 7. [`docs/provenance/derivation-map.md`](docs/provenance/derivation-map.md) is
    updated.
 

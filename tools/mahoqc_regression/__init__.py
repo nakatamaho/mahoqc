@@ -1,8 +1,8 @@
 """Shared code of the MahoQC regression-harness tools.
 
 The tools are tools/run-regression.py, tools/compare-output.py,
-tools/update-reference.py, tools/migrate-schema.py, and
-tools/check-regression-files.py. Their contract is
+tools/update-reference.py, tools/migrate-schema.py,
+tools/check-regression-files.py, and tools/check-samples.py. Their contract is
 docs/design/regression-harness.md. This package uses the Python standard
 library only. Numbers are never converted to float: they are kept as their
 decimal text and compared as exact rationals.

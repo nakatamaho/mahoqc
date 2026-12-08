@@ -33,7 +33,10 @@ required_files=(
     docs/provenance/contribution-record-template.md
     modules/README.md
     apps/README.md
-    regression/README.md
+    regressions/README.md
+    regressions/M000000/README.md
+    samples/README.md
+    samples/M000000/README.md
     tests/README.md
     tools/check-repository-policy.sh
     tools/check-equation-ids.py

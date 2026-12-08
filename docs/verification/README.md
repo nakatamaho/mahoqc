@@ -9,7 +9,7 @@ Verification separates three questions:
    checked against an oracle that does not reproduce its implementation path.
 
 Evidence is recorded here, one record per module. Regression reference
-values under [`../../regression/`](../../regression/README.md) detect unintended
+values under [`../../regressions/`](../../regressions/README.md) detect unintended
 changes; they are not verification evidence by themselves.
 
 <a id="hostile-environment"></a>

@@ -27,7 +27,8 @@ The order of work is defined in [`ROADMAP.md`](ROADMAP.md).
   is a library and has a small executable that reads JSON and writes JSON; large
   arrays go to binary side-car files.
 - Regression inputs and reference results are organised per milestone under
-  [`regression/`](regression/README.md).
+  [`regressions/`](regressions/README.md), and example inputs for users under
+  [`samples/`](samples/README.md); milestone M0 is the directory `M000000`.
 
 The software architecture is described in
 [`docs/design/architecture.md`](docs/design/architecture.md).
@@ -42,7 +43,8 @@ The software architecture is described in
 | [`docs/`](docs/README.md) | Notes, derivations, formulation, design, verification, references, provenance |
 | [`modules/`](modules/README.md) | One directory per module: headers, sources, tests |
 | [`apps/`](apps/README.md) | Command-line executables, one per module |
-| [`regression/`](regression/README.md) | Molecules, cases, and milestone lists |
+| [`regressions/`](regressions/README.md) | Shared molecules and one directory of cases per milestone (`M000000` for M0) |
+| [`samples/`](samples/README.md) | Example inputs for users, one directory per milestone |
 | [`tests/`](tests/README.md) | Tests of the repository tools |
 | `tools/` | Policy, equation-ID, link, and math-rendering checkers; CI scripts under `tools/ci/` |
 

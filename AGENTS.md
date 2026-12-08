@@ -672,9 +672,20 @@ The following decisions are binding. Their detailed form is specified in
 ## Regression suite
 
 Regression inputs and reference results live under
-[`regression/`](regression/README.md), organised as molecules, cases, and
-cumulative per-milestone lists. The rules in that document are binding. In
-particular:
+[`regressions/`](regressions/README.md): shared geometries in `molecules/` and
+one directory per milestone holding that milestone's cases. Example inputs for
+users live under [`samples/`](samples/README.md), organised the same way and
+without reference values. A milestone passes when the cases of its own directory
+and of every lower-numbered milestone directory pass. The rules in those
+documents are binding.
+
+Regression cases MUST live in `regressions/M<6-digit milestone>/<case>/` and
+samples in `samples/M<6-digit milestone>/<sample>/`; milestone M0 is `M000000`.
+The zero padding keeps `ls` in milestone order. A case or sample belongs to the
+first milestone that needs it and MUST NOT be moved to a later one.
+[`ROADMAP.md`](ROADMAP.md) keeps the short milestone names M0, M1, ....
+
+In particular:
 
 - a self-reference value records the commit, scalar type, and constants set that
   produced it, and is a change detector, not verification evidence;

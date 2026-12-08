@@ -50,3 +50,44 @@ endforeach()
 target_compile_definitions(io_test_output PRIVATE
     MAHOQC_TEST_WRITTEN_VERSION="${mahoqc_io_written_version}"
     MAHOQC_TEST_MPLAPACK_REVISION="${MAHOQC_MPLAPACK_REVISION}")
+
+# io_check_input reads one input document completely, as an executable does.
+# The tests of the samples run it on every samples/M<6-digit milestone>/<sample>/input.json
+# (cmake/MahoqcSamples.cmake) and rely on its exit status. Its own tests check
+# the exit status and the output together (expect_exit_and_output.cmake): a
+# valid sample of the fixture samples directory gives 0 and "valid"; an input
+# whose multiplicity is 0 gives 1, with its error kind and location; a call
+# without an input, or with two, is a usage error, 2.
+add_executable(io_check_input check_input.cpp)
+target_link_libraries(io_check_input PRIVATE mahoqc::io mahoqc_warnings)
+set(mahoqc_io_expect_script ${CMAKE_CURRENT_SOURCE_DIR}/expect_exit_and_output.cmake)
+add_test(NAME io-check-input-valid
+         COMMAND ${CMAKE_COMMAND}
+                 -DPROGRAM=$<TARGET_FILE:io_check_input>
+                 -DARGUMENT_1=${PROJECT_SOURCE_DIR}/tests/fixtures/regression-tools/samples/M000000/h2-geometry-file/input.json
+                 -DEXPECTED_EXIT=0
+                 "-DEXPECTED_OUTPUT=h2-geometry-file/input\\.json: valid\n$"
+                 -P ${mahoqc_io_expect_script})
+add_test(NAME io-check-input-rejects
+         COMMAND ${CMAKE_COMMAND}
+                 -DPROGRAM=$<TARGET_FILE:io_check_input>
+                 -DARGUMENT_1=${PROJECT_SOURCE_DIR}/tests/fixtures/io-check-input/invalid-multiplicity.json
+                 -DEXPECTED_EXIT=1
+                 "-DEXPECTED_OUTPUT=invalid-multiplicity\\.json: invalid_input at system\\.multiplicity: "
+                 -P ${mahoqc_io_expect_script})
+add_test(NAME io-check-input-usage
+         COMMAND ${CMAKE_COMMAND}
+                 -DPROGRAM=$<TARGET_FILE:io_check_input>
+                 -DEXPECTED_EXIT=2
+                 "-DEXPECTED_OUTPUT=^usage: io_check_input <input\\.json>\n$"
+                 -P ${mahoqc_io_expect_script})
+add_test(NAME io-check-input-usage-two-inputs
+         COMMAND ${CMAKE_COMMAND}
+                 -DPROGRAM=$<TARGET_FILE:io_check_input>
+                 -DARGUMENT_1=first.json
+                 -DARGUMENT_2=second.json
+                 -DEXPECTED_EXIT=2
+                 "-DEXPECTED_OUTPUT=^usage: io_check_input <input\\.json>\n$"
+                 -P ${mahoqc_io_expect_script})
+set_tests_properties(io-check-input-valid io-check-input-rejects io-check-input-usage
+                     io-check-input-usage-two-inputs PROPERTIES LABELS "M0;io")

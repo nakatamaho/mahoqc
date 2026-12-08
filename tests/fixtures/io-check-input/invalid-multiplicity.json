@@ -1,0 +1,9 @@
+{
+  "schema": { "name": "mahoqc-input", "version": 1 },
+  "system": {
+    "geometry": { "unit": "bohr", "atoms": [{ "element": "H", "position": [0, 0, 0] }] },
+    "charge": 0,
+    "multiplicity": 0
+  },
+  "numerics": { "scalar_type": "binary64" }
+}
