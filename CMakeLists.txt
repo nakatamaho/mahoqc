@@ -71,6 +71,11 @@ target_compile_options(mahoqc_warnings INTERFACE -Wall -Wextra -Wpedantic -Wconv
 add_subdirectory(modules/core)
 add_subdirectory(modules/linalg)
 add_subdirectory(modules/io)
+add_subdirectory(modules/system)
+
+# The executables, one per module that performs a calculation. See
+# docs/design/architecture.md and apps/README.md.
+add_subdirectory(apps)
 
 # One test per sample under samples/, validating its input with the io reader.
 # It needs no Python. See cmake/MahoqcSamples.cmake.
@@ -105,6 +110,15 @@ if(Python3_Interpreter_FOUND)
         NAME compile-flags
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/check-compile-flags.py ${CMAKE_BINARY_DIR}
     )
+    # The symbolic and exact verification of the derivations of the system
+    # module (docs/verification/system.md, "Mathematical correctness"). It
+    # needs SymPy and exits with status 77, reported as skipped, without it.
+    add_test(
+        NAME symbolic-system
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_system.py
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    set_tests_properties(symbolic-system PROPERTIES LABELS "M1;system;symbolic" SKIP_RETURN_CODE 77)
     add_test(
         NAME markdown-math-checker-tests
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_markdown_math.py

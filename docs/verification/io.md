@@ -160,9 +160,13 @@ Milestone M1 adds four members to the public types of `io` so that the
 `system` module can name the source of an atom in its errors:
 `XyzAtom::element_column`, `Geometry::file`, `Atom::line`, and
 `Atom::element_column`. Their contracts and the test each needs are listed in
-[`system.md`](../design/system.md#changes-to-io). The tests are recorded in
-this section, with their files, when they exist; until then nothing here is
-evidence.
+[`system.md`](../design/system.md#changes-to-io). The tests exist and run, like
+the other `io` tests, in the plain and the hostile environment:
+
+| Member | Test | What it checks |
+| --- | --- | --- |
+| `XyzAtom::element_column` | `test_element_column` in [`test_xyz.cpp`](../../modules/io/tests/test_xyz.cpp) | The symbol in column 1, after three spaces (column 4), and after two tabs (column 3); the coordinate columns of the same lines, counted by hand, are unchanged |
+| `Geometry::file`, `Atom::line`, `Atom::element_column` | `test_atom_source` in [`test_input.cpp`](../../modules/io/tests/test_input.cpp), for every enabled real type | An XYZ file of three atoms named by a relative path: `file` equals the text given, lines 3, 4, 5, and the columns of the XYZ reader; the same after an empty comment line and with a path beginning `./`; an inline geometry: `file` empty and 0 for every line and column |
 
 ## Not covered
 

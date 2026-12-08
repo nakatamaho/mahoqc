@@ -1,11 +1,15 @@
 # Verification of `system`
 
-Status: plan for milestone M1, written before implementation. It states how
-the [`system`](../design/system.md) module and `mahoqc-system` will be
+Status: milestone M1. The plan was written before implementation; it states
+how the [`system`](../design/system.md) module and `mahoqc-system` are
 verified against the formulation
-[`molecular-system.md`](../formulation/system/molecular-system.md). Sections
-are completed with results, commands, and file links when the module and its
-tests exist; until then no item here is evidence.
+[`molecular-system.md`](../formulation/system/molecular-system.md). The module,
+the executable, and the tests of [Implementation correctness](#implementation-correctness)
+exist, and their results are recorded below
+([Implementation record](#implementation-record), [Binary32 adequacy](#binary32-adequacy)).
+The [black-box comparison](#black-box-comparison), the
+[regression cases](#regression-cases), the samples, and the
+[harness change](#integer-comparison-in-the-harness) are still planned.
 
 The three questions of [`README.md`](README.md) are kept apart: source fidelity
 (the element list and the starting physics were read correctly), mathematical
@@ -25,13 +29,14 @@ implementation path.
 | $\langle \hat{\mathcal S}^2 \rangle$ of a collinear determinant with $N_{\alpha} \ge N_{\beta}$, [`GEO-EQ-166`](../derivations/system/electron-counts.md#geo-eq-166); closed-shell singlet | Loos (2026), Eq. (1.245) and the text before it; Eq. (1.243) | Done 2026-12-08: the restatement in MahoQC symbols compared term by term with the source; an independent check of its consequence is `GEO-TR-005` below |
 | High-spin target $\mathcal S = \mathcal M_S$ | Loos (2026), text introducing Eq. (1.246) | Done 2026-12-08: citation location corrected from Eq. (1.245) after review |
 
+<a id="mathematical-correctness"></a>
 ## Mathematical correctness
 
 The derivations [`nuclear-repulsion.md`](../derivations/system/nuclear-repulsion.md)
 and [`electron-counts.md`](../derivations/system/electron-counts.md) are short
 and were checked by inspection. A symbolic verification program,
-`tools/symbolic/verify_system.py` (planned, SymPy, exact arithmetic), will
-check each transformation separately:
+[`verify_system.py`](../../tools/symbolic/verify_system.py) (SymPy, exact
+arithmetic), checks each transformation separately:
 
 - `GEO-TR-001`: with positive symbols $e$, $\epsilon_0$, $a_0$, $R_{AB}$ and
   integer symbols $Z_A$, $Z_B$, the expression of
@@ -74,18 +79,25 @@ check each transformation separately:
   necessity independently of [`GEO-EQ-164`](../derivations/system/electron-counts.md#geo-eq-164).
 
 The program states its assumptions (positivity, integrality) in its header,
-as [`AGENTS.md`](../../AGENTS.md) requires, and is registered with CTest.
+as [`AGENTS.md`](../../AGENTS.md) requires, and is registered with CTest as
+`symbolic-system`; without SymPy it exits with status 77 and is reported as
+skipped. For the inadmissible pairs of `GEO-TR-005` it checks
+$1 \le \mathcal M \le 2K + 2$, a range the plan left open; $\mathcal M - 1 = 2K + 1$
+exceeds every $N \le 2K$. Result (2026-12-08): 430 checks, no failure;
+`python3 tools/symbolic/verify_system.py` takes about 16 seconds.
 
+<a id="implementation-correctness"></a>
 ## Implementation correctness
 
 All tests run for every enabled real type, in the plain and the hostile
 environment ([`README.md`](README.md#hostile-environment)). Expected values
-come from a generator, `tools/reference/system-test-values.py` (planned), which
+come from a generator, [`system-test-values.py`](../../tools/reference/system-test-values.py), which
 uses Python's `fractions` for exact rational arithmetic and `mpmath` for
 high-precision evaluation, and does not call MahoQC. It writes a header of
 test data with the command stated in both files, as
 [`io-test-values.py`](../../tools/reference/io-test-values.py) does for `io`.
 
+<a id="element-table"></a>
 ### Element table
 
 - The generator reads the 118 symbols from the table of
@@ -114,6 +126,7 @@ test data with the command stated in both files, as
   reports the element; an input with an inadmissible charge and coincident
   nuclei reports the charge.
 
+<a id="method-and-basis-in-the-input"></a>
 ### `method` and `basis` in the input
 
 - An input with `method` and `basis` objects of arbitrary content (including
@@ -150,7 +163,9 @@ independent numerical reference.
 2. **High-precision reference.** For geometries with irrational distances,
    including coordinates in angstrom, the generator evaluates
    [`GEO-EQ-004`](../formulation/system/molecular-system.md#geo-eq-004) with
-   `mpmath` at 1000 bits from the decimal input, converting angstrom with the
+   `mpmath` at 2000 bits (1000 bits in the plan, which do not resolve the unit
+   roundoff of `mpfr` at 1024 bits; see the generator) from the decimal input,
+   converting angstrom with the
    exact decimal `bohr_radius` of
    [`units-and-constants.md`](../design/units-and-constants.md) ("Adjusted
    constants").
@@ -158,7 +173,7 @@ independent numerical reference.
    bound of [`system.md`](../design/system.md#precision) for the type as
    stated under [Tolerances](#tolerances).
 3. **`mpfr` at several precisions.** Cases 1 and 2 are also run with `mpfr` at
-   256, 512, and 1024 bits, against the same exact or 1000-bit values, each with
+   256, 512, and 1024 bits, against the same exact or 2000-bit values, each with
    the bound for its precision. This checks that the code follows the
    precision of the numerical context and that the error shrinks with $u$.
 4. **Invariants.**
@@ -204,6 +219,70 @@ independent numerical reference.
    is tested through a test seam that supplies the terms, documented with the
    test.
 
+<a id="implementation-record"></a>
+### Implementation record
+
+The tests exist and pass (2026-12-08) in the configurations `binary32` and
+`binary64` with GCC (Debug with sanitizers) and with Clang (Release), and with
+all four types with GCC (Debug with sanitizers, and Release):
+
+| Test (CTest name) | File | Plan items |
+| --- | --- | --- |
+| `system-elements` | [`test_elements.cpp`](../../modules/system/tests/test_elements.cpp) | [Element table](#element-table) |
+| `system-electron_counts` | [`test_electron_counts.cpp`](../../modules/system/tests/test_electron_counts.cpp) | [Electron counts](#electron-counts) |
+| `system-molecule`, or `system-molecule-mpfr-256`, `-512`, `-1024` | [`test_molecule.cpp`](../../modules/system/tests/test_molecule.cpp) | [Nuclear repulsion energy](#nuclear-repulsion-oracles), cases 1 to 6; the order of checks |
+| `system-binary32_adequacy` | [`test_binary32_adequacy.cpp`](../../modules/system/tests/test_binary32_adequacy.cpp) | [Binary32 adequacy](#binary32-adequacy) |
+| `mahoqc-system-executable` | [`test_mahoqc_system.py`](../../apps/system/tests/test_mahoqc_system.py) | The executable; [`method` and `basis` in the input](#method-and-basis-in-the-input) |
+| `symbolic-system` | [`verify_system.py`](../../tools/symbolic/verify_system.py) | [Mathematical correctness](#mathematical-correctness) |
+
+Each test except `symbolic-system` also runs in the hostile environment
+(`-hostile-environment`). The reference data are in
+[`reference_values.hpp`](../../modules/system/tests/reference_values.hpp),
+regenerated with
+`python3 tools/reference/system-test-values.py --header > modules/system/tests/reference_values.hpp`
+(about two minutes); a regeneration on 2026-12-08 reproduced the file byte for
+byte. The energy comparisons evaluate the tolerance of [Tolerances](#tolerances)
+in the scalar type under test and against the reference rounded to that type;
+to cover these two roundings, $k$ is increased by 2 (for example
+$k = m + 8$ in place of $m + 6$). The first unit covers the rounding of the
+reference; the second covers the at most twelve relative roundings of the
+tolerance arithmetic and of the comparison on any term, provided every
+tolerance is at most $1/16$, which the tests check. The argument is written out
+in [`test_molecule.cpp`](../../modules/system/tests/test_molecule.cpp)
+("Tolerances"). The test seams of the running-sum and term
+checks are `detail::add_term` and `detail::pair_term` of
+[`molecule.hpp`](../../modules/system/include/mahoqc/system/molecule.hpp).
+
+Added after review (2026-12-08), each closing a gap that a mutation of the
+code had passed:
+
+- the association $s = (d_x^2 + d_y^2) + d_z^2$ of
+  [`system.md`](../design/system.md#evaluation), step 2: `detail::squared_distance`
+  for $\mathbf d = (d_x, 1, 1)$ with $d_x^2$ a multiple of 4 in $[2^p, 2^{p+1})$,
+  where the specified association gives $d_x^2$ exactly and the other gives
+  $d_x^2 + 2$ (in `system-molecule`, every type and `mpfr` precision);
+- the first electron count beyond the range of `std::int64_t`, $N = 2^{63}$,
+  for two splits of $\sum_A Z_A$ and $\mathcal Q$, and the largest count,
+  $N = 2^{63} - 1$, for a second split (in `system-electron_counts`);
+- a binary128 geometry with a component square below the smallest normal
+  number, `subnormal-binary128`, so that the $(m + 9)$ bound is exercised in
+  binary128 as well; the generator now records per IEEE type whether the
+  reader accepts the coordinates;
+- in `mahoqc-system-executable`: the exact usage message; the thread count of
+  the provenance record for `threads` 1 and 2 with `OPENBLAS_NUM_THREADS=3`,
+  which the setting must override (1 for `binary128` and `mpfr`); and a
+  `threads` value above the range of `int`, reported as `invalid_input` at
+  `numerics.threads` ([`system.md`](../design/system.md#the-executable-mahoqc-system)).
+
+A build with a serial BLAS (`MAHOQC_BLAS_SERIAL=ON` and a library without
+`openblas_set_num_threads`) could not be configured here, because the only
+ILP64 BLAS installed is OpenBLAS. Its behaviour is therefore checked by hand
+when such a build is made: `mahoqc-system` with `"threads": 2` must give an
+error document of kind `invalid_input` at `numerics.threads` for every scalar
+type, and `"threads": 1` must succeed with `linear_algebra` 1 in the
+provenance. The executable test skips, with a message, the requests of two
+threads that such a build rejects.
+
 <a id="tolerances"></a>
 ### Tolerances
 
@@ -225,7 +304,9 @@ $m = N_{\mathrm{nuc}}(N_{\mathrm{nuc}} - 1)/2$ and $u = 2^{-p}$.
   $\varepsilon$ is not used: in the binary32 runs far from the origin
   $\varepsilon$ is not small.
 - **Combined:** the two errors multiply, so the relative tolerance is
-  $(1 + e_{\mathrm{ev}})(1 + e_{\mathrm{in}}) - 1$.
+  $(1 + e_{\mathrm{ev}})(1 + e_{\mathrm{in}}) - 1$, evaluated in the tests as
+  $e_{\mathrm{ev}} + e_{\mathrm{in}} + e_{\mathrm{ev}} e_{\mathrm{in}}$, the
+  same number, so that every rounding of the tolerance arithmetic is relative.
 
 Where an exact result is predicted (rational geometries with two atoms,
 invariants stated as bitwise), the comparison is exact. No tolerance is
@@ -238,7 +319,8 @@ Owner decision 7 requires that the adequacy of binary32 be established against
 `mpfr`. The check is:
 
 1. For a series of constructed molecules of increasing size, from 2 to about
-   1000 atoms (for example linear chains and cubic lattice fragments of
+   1000 atoms (extended after review to about 10000 atoms, [beyond the a priori
+   bound](#beyond-the-a-priori-bound)) (for example linear chains and cubic lattice fragments of
    hydrogen and carbon atoms with stated spacing, and the same placed far from
    the origin), compute $E_{\mathrm{nuc}}$ in binary32, binary64, and `mpfr` at
    256 bits from identical input.
@@ -251,6 +333,117 @@ Owner decision 7 requires that the adequacy of binary32 be established against
 4. Report the observed errors against size, in hartree and relative, in this
    record.
 
+**Results (2026-12-08).** `system-binary32_adequacy` in the GCC Release
+build with all four types, against `mpfr` at 256 bits, which agrees with the
+`mpmath` references of the generator within its own bound. Every error lies
+within its bound. Errors of binary32 from the decimal input, total and split
+into input and evaluation, relative unless stated. The last column is the
+evaluation bound of [`system.md`](../design/system.md#precision),
+$\gamma_{m+6}$; the test checks the evaluation error against $\gamma_{m+8}$,
+which adds the comparison margin of the [implementation record](#implementation-record),
+and prints both:
+
+| Molecule | Atoms | $E_{\mathrm{nuc}}$ / hartree | Total | Input | Evaluation | Total / hartree | Design bound $\gamma_{m+6}$ |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `h-chain-2` | 2 | 0.714 | 2.4e-08 | 1.7e-08 | 6.8e-09 | 1.7e-08 | 4.2e-07 |
+| `h-chain-2-far` | 2 | 0.714 | 1.1e-06 | 1.1e-06 | 2.9e-08 | 7.6e-07 | 4.2e-07 |
+| `h-chain-10` | 10 | 13.8 | 3.8e-08 | 2.0e-08 | 1.7e-08 | 5.2e-07 | 3.0e-06 |
+| `h-chain-10-far` | 10 | 13.8 | 1.7e-07 | 1.5e-07 | 1.8e-08 | 2.3e-06 | 3.0e-06 |
+| `h-chain-100` | 100 | 299 | 3.6e-06 | 1.5e-08 | 3.6e-06 | 1.1e-03 | 3.0e-04 |
+| `h-chain-100-far` | 100 | 299 | 4.3e-06 | 1.2e-08 | 4.3e-06 | 1.3e-03 | 3.0e-04 |
+| `h-chain-1000` | 1000 | 4632 | 5.8e-05 | 5.6e-09 | 5.8e-05 | 0.27 | 3.1e-02 |
+| `h-chain-1000-far` | 1000 | 4632 | 5.9e-05 | 5.8e-09 | 5.9e-05 | 0.27 | 3.1e-02 |
+| `c-lattice-8` | 8 | 283 | 2.0e-07 | 3.3e-08 | 1.7e-07 | 5.7e-05 | 2.0e-06 |
+| `c-lattice-8-far` | 8 | 283 | 4.2e-07 | 5.3e-07 | 1.1e-07 | 1.2e-04 | 2.0e-06 |
+| `c-lattice-125` | 125 | 35111 | 4.9e-06 | 1.8e-08 | 4.9e-06 | 0.17 | 4.6e-04 |
+| `c-lattice-125-far` | 125 | 35111 | 4.9e-06 | 2.5e-07 | 4.7e-06 | 0.17 | 4.6e-04 |
+| `c-lattice-125-angstrom-far` | 125 | 34988 | 1.2e-06 | 4.6e-07 | 1.7e-06 | 4.3e-02 | 4.6e-04 |
+| `c-lattice-1000` | 1000 | 1157184 | 2.7e-04 | 6.2e-09 | 2.7e-04 | 314 | 3.1e-02 |
+| `c-lattice-1000-far` | 1000 | 1157184 | 2.7e-04 | 6.7e-08 | 2.7e-04 | 314 | 3.1e-02 |
+
+The chains have a spacing of 1.4 bohr and the lattices of 2.9 bohr (1.54
+angstrom for the angstrom lattice); "far" places the first atom 100 bohr
+(500 angstrom for the angstrom lattice) from the origin. The input part
+can exceed the total because the two parts have opposite signs. For
+binary64 the largest relative error over the series is $1.3 \times 10^{-12}$
+(`c-lattice-1000`, $1.5 \times 10^{-6}$ hartree). Over the binary32-representable
+geometries of the [nuclear repulsion tests](#nuclear-repulsion-oracles), the
+largest binary32 errors are $1.2 \times 10^{-5}$ relative (`water-angstrom-far`,
+dominated by the input) and $4.1 \times 10^{-3}$ hartree (`line-og-og-h`).
+The observed evaluation errors are 12 (`c-lattice-8`) to 530 (`h-chain-1000`)
+times below the design bound $\gamma_{m+6}$. The ratio does not grow
+steadily with size, and it cannot be extrapolated beyond the series: see
+the next section.
+
+<a id="beyond-the-a-priori-bound"></a>
+### Beyond the a priori bound
+
+**Where the bound ends.** The bound $\gamma_{m+6} = (m + 6)u / (1 - (m + 6)u)$
+of [`system.md`](../design/system.md#precision) exists only while
+$(m + 6)u < 1$, that is, with $m = N_{\mathrm{nuc}}(N_{\mathrm{nuc}} - 1)/2$,
+while
+
+$N_{\mathrm{nuc}}(N_{\mathrm{nuc}} - 1) < 2(1/u - 6)$.
+
+For binary32 ($u = 2^{-24}$, $1/u - 6 = 16777210$) this holds up to
+$N_{\mathrm{nuc}} = 5793$ and fails from $N_{\mathrm{nuc}} = 5794$; for binary64
+($u = 2^{-53}$) it fails from about $N_{\mathrm{nuc}} = 1.34 \times 10^8$
+($2^{27}$). Beyond that size MahoQC states no error bound for binary32; well
+before it the bound exceeds any useful accuracy ($\gamma_{m+6} = 0.29$ at
+2744 atoms).
+
+**Stagnation.** Recursive summation adds each term to the running sum
+$\hat E$. A term $t$ below half the spacing of the type at $\hat E$ is lost
+completely, and that half spacing lies between $u\hat E/2$ and $u\hat E$; so every
+term $t \le u\hat E/2$ is lost, and terms a little larger lose most of their
+digits. For $m$ terms of comparable size, $\hat E$ after $k$ terms is about $k$
+times a term, so the terms stop counting once $k$ reaches between $1/u$ and
+$2/u$: stagnation sets in at $m u \approx 1$, the same size at which the bound
+ends. The Coulomb terms are not of comparable size, and the small terms of
+distant pairs are lost earlier. In the 10648-atom lattice below,
+$\hat E \approx 4 \times 10^7$ hartree near the end, so every term below about
+1.2 hartree, $Z_A Z_B / R_{AB} = 36 / R_{AB}$ for $R_{AB} \gtrsim 30$ bohr, is
+dropped, and most pairs of a lattice 61 bohr across are that far apart.
+
+**Measurements (2026-12-08).** `system_test_binary32_adequacy --large` in the
+GCC Release build with all four types (`build/pi-full-release`), against
+`mpfr` at 256 bits evaluated from the decimal input, which agrees with the
+generator's grouped `mpmath` reference to $4 \times 10^{-72}$ or better. The input
+part uses the generator's binary64 evaluation from the positions as binary32
+stores them, whose relative error is below $5 \times 10^{-16}$
+([generator](../../tools/reference/system-test-values.py), "The large
+molecules"). The run took 5.5 minutes, almost all in `mpfr`, and is not
+registered with CTest. The references are in
+[`large_series_values.hpp`](../../modules/system/tests/large_series_values.hpp),
+written by
+`python3 tools/reference/system-test-values.py --large-header > modules/system/tests/large_series_values.hpp`
+(about one minute; needs numpy in addition to mpmath). Spacings as in the
+series above, all at the origin, in bohr:
+
+| Molecule | Atoms | $m$ | $(m + 6)u$ | $E_{\mathrm{nuc}}$ / hartree | binary32 / hartree | Relative error of binary32 | Input part | Evaluation part | Design bound $\gamma_{m+6}$ | Relative error of binary64 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `c-lattice-2744` | 2744 | 3763396 | 0.22 | 6253012.27 | 6260349 | +1.2e-03 | 6.3e-10 | 1.2e-03 | 0.29 | 3.3e-12 |
+| `h-chain-3000` | 3000 | 4498500 | 0.27 | 16250.89 | 16313.28 | +3.8e-03 | 5.7e-09 | 3.8e-03 | 0.37 | 2.3e-12 |
+| `c-lattice-5832` | 5832 | 17003196 | 1.01 | 22011517.3 | 22345742 | +1.5e-02 | 3.0e-09 | 1.5e-02 | none | 4.6e-12 |
+| `h-chain-10000` | 10000 | 49995000 | 2.98 | 62768.61 | 53006.88 | -1.6e-01 | 1.2e-08 | 1.6e-01 | none | 1.7e-11 |
+| `c-lattice-10648` | 10648 | 56684628 | 3.38 | 60093059.2 | 41454104 | -3.1e-01 | 2.7e-09 | 3.1e-01 | none | 2.3e-11 |
+
+The sign is that of binary32 minus `mpfr`. Up to about 6000 atoms the
+binary32 result is too large, by $1.2 \times 10^{-3}$ to $1.5 \times 10^{-2}$:
+the roundings of the running sum do not cancel here, and the error is
+already 4 to 56 times the largest error of the series (2.7e-04 at 1000 atoms).
+At about $10^4$ atoms stagnation dominates and the result is 16 % (chain) and
+31 % (lattice) too small, with status `success` and no warning. The input part
+stays below $1.2 \times 10^{-8}$ throughout; the error is the summation's. Where the
+bound exists (2744 and 3000 atoms) the errors lie within it, 95 to 250 times
+below it. binary64 stays within $2.3 \times 10^{-11}$ relative
+($1.4 \times 10^{-3}$ hartree for the 10648-atom lattice), far inside its own
+bound ($6.3 \times 10^{-9}$ there).
+
+These measurements change neither the summation nor the checks of the
+executable: as stated below, the criterion for binary32 and any remedy are the
+owner's decision.
+
 Whether the observed binary32 accuracy is adequate needs a requirement that
 MahoQC does not yet state; the criterion is an open question for the owner
 ([notes](../notes/system/m1-system-notes.md#open-questions)). If binary32 is
@@ -258,6 +451,7 @@ found inadequate, the options are a recorded change of the summation in the
 design, or a statement that binary32 results of `mahoqc-system` serve testing
 only. Neither is chosen in advance.
 
+<a id="black-box-comparison"></a>
 ## Black-box comparison
 
 For the regression molecules, $E_{\mathrm{nuc}}$ will be compared with the

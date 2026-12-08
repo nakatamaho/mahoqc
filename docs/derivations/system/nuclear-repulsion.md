@@ -131,7 +131,7 @@ From: GEO-EQ-101
 To: GEO-EQ-106
 Using: GEO-EQ-102, GEO-EQ-103, GEO-EQ-104
 Assumptions: GEO-AS-001, GEO-AS-002, GEO-AS-003 (R_AB > 0, so the division is defined)
-Verification: by inspection; symbolic check planned (docs/verification/system.md)
+Verification: by inspection; symbolic check in tools/symbolic/verify_system.py
 ```
 
 The same result follows directly from [`NOT-EQ-001`](../../formulation/notation.md#not-eq-001):
@@ -186,7 +186,7 @@ From: GEO-EQ-106, GEO-EQ-107
 To: GEO-EQ-109
 Using: GEO-EQ-108
 Assumptions: GEO-AS-002 (superposition), GEO-AS-003
-Verification: by inspection; symbolic check planned (docs/verification/system.md)
+Verification: by inspection; symbolic check in tools/symbolic/verify_system.py
 ```
 
 ## Check against the literature

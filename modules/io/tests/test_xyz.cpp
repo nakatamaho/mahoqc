@@ -100,6 +100,28 @@ void test_rejected() {
     MAHOQC_CHECK(error_location("1\n\nH 0 0 0\xC2\xA0\n") == "line 3, column 7");
 }
 
+// The column of the element symbol (docs/design/system.md, "Changes to io"):
+// in column 1, after leading spaces, and after leading tabs, counted as the
+// coordinate columns are; the coordinate columns are those of the same line
+// without the new member.
+void test_element_column() {
+    const XyzFile file = parse_xyz("3\n"
+                                   "\n"
+                                   "He 0 1 2\n"
+                                   "   Li 0 1 2\n"
+                                   "\t\tBe 0 1 2\n");
+    MAHOQC_CHECK(file.atoms.size() == 3);
+    MAHOQC_CHECK(file.atoms[0].element_column == 1);
+    MAHOQC_CHECK(file.atoms[1].element_column == 4);
+    MAHOQC_CHECK(file.atoms[2].element_column == 3);
+    MAHOQC_CHECK(file.atoms[0].columns[0] == 4 && file.atoms[0].columns[1] == 6 &&
+                 file.atoms[0].columns[2] == 8);
+    MAHOQC_CHECK(file.atoms[1].columns[0] == 7 && file.atoms[1].columns[1] == 9 &&
+                 file.atoms[1].columns[2] == 11);
+    MAHOQC_CHECK(file.atoms[2].columns[0] == 6 && file.atoms[2].columns[1] == 8 &&
+                 file.atoms[2].columns[2] == 10);
+}
+
 // The message of the error parse_xyz reports, or "" when the text is accepted.
 std::string error_message(std::string_view text) {
     try {
@@ -132,6 +154,7 @@ int main() {
     return mahoqc::test::run([] {
         test_accepted();
         test_rejected();
+        test_element_column();
         test_visible_control_characters();
     });
 }

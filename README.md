@@ -46,7 +46,7 @@ The software architecture is described in
 | [`regressions/`](regressions/README.md) | Shared molecules and one directory of cases per milestone (`M000000` for M0) |
 | [`samples/`](samples/README.md) | Example inputs for users, one directory per milestone |
 | [`tests/`](tests/README.md) | Tests of the repository tools |
-| `tools/` | Policy, equation-ID, link, and math-rendering checkers; CI scripts under `tools/ci/` |
+| `tools/` | Policy, equation-ID, link, and math-rendering checkers; test-value generators under `tools/reference/`; symbolic verification under `tools/symbolic/`; CI scripts under `tools/ci/` |
 
 ## Checks
 
@@ -65,6 +65,17 @@ cmake --preset dev
 cmake --build --preset dev
 ctest --test-dir build/dev --output-on-failure
 ```
+
+The repository checks, the tests of the executables, and the regression suite
+need Python 3, and the symbolic verification
+([`tools/symbolic/`](tools/symbolic/verify_system.py)) needs SymPy
+(`python3-sympy` on Debian and Ubuntu); without SymPy that test is reported as
+skipped. When another `python3` without SymPy comes first on `PATH`, name the
+interpreter at configure time, for example
+`-DPython3_EXECUTABLE=/usr/bin/python3`, as CI does. The test-value generators
+under `tools/reference/` need mpmath, and the large binary32 series of
+`system-test-values.py --large-header` also numpy; they are run by hand, and
+their output is checked in.
 
 This builds the `binary32` and `binary64` scalar types. A milestone is verified
 in the full configuration, which also builds `binary128` and `mpfr`

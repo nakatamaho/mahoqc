@@ -50,6 +50,8 @@ ALIASES_ALLOWED = {
     "modules/linalg/src/backend_mplapack_binary128.cpp",
     "modules/linalg/src/backend_mplapack_mpfr.cpp",
     "modules/linalg/src/operations_instances.cpp",
+    "modules/system/include/mahoqc/system/detail/molecule_instances.hpp",
+    "modules/system/src/molecule_instances.cpp",
 }
 
 FIXED_TYPE = re.compile(

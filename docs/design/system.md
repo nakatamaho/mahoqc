@@ -1,7 +1,8 @@
 # The `system` module
 
-Status: Draft design for milestone M1. It becomes normative when the module is
-implemented.
+Status: Draft design for milestone M1. The module and `mahoqc-system` are
+implemented; the document stays a draft, as the other design documents do,
+until the owner accepts the milestone.
 
 This document maps the formulation
 [`molecular-system.md`](../formulation/system/molecular-system.md) to the
@@ -383,6 +384,22 @@ For binary64 ($u \approx 1.1 \times 10^{-16}$) the same molecule of 100 atoms
 has an evaluation bound of about $6 \times 10^{-13}$ relative; for `binary128`
 and `mpfr` the bound is correspondingly smaller.
 
+**Size limit of the bound.** The bound $(m + 6)u / (1 - (m + 6)u)$ exists only
+while $(m + 6)u < 1$, that is, while
+$N_{\mathrm{nuc}}(N_{\mathrm{nuc}} - 1) < 2(1/u - 6)$: up to 5793 atoms in
+binary32 and about $1.34 \times 10^8$ ($2^{27}$) in binary64. For larger
+molecules this document states no error bound. At about the same size,
+$m u \approx 1$, recursive summation stagnates: a term below half the spacing of the
+type at the running sum, which lies between $u \hat E/2$ and $u \hat E$, is lost,
+and for terms of comparable size that happens to every term once between
+$1/u$ and $2/u$ terms have been added; small terms of distant pairs are lost
+earlier. The evaluation is not changed by this, and it does not raise an
+error or a warning; verification measured binary32 errors of -16 % and
+-31 % at about $10^4$ atoms
+([`system.md`](../verification/system.md#beyond-the-a-priori-bound)). Whether
+binary32 needs a criterion, a different summation, or an error for such
+sizes is the owner's decision on binary32 adequacy.
+
 <a id="range-of-the-scalar-type"></a>
 ## Range of the scalar type
 
@@ -439,6 +456,7 @@ $2^{(e_{\min} - 1 + p)/2}$ bohr; at $p = 1024$ that is about
 $10^{-161614094}$ bohr. Below it, but above the check, the bound of
 [Precision](#precision) is not claimed for `mpfr`.
 
+<a id="the-executable-mahoqc-system"></a>
 ## The executable `mahoqc-system`
 
 `mahoqc-system` follows [`runtime-model.md`](runtime-model.md#executables): it
@@ -463,6 +481,37 @@ The executable links `linalg` only to fill the `blas_lapack` description and
 the thread count of the provenance record in the same way as every other
 executable ([`input-output-schema.md`](input-output-schema.md#provenance)); it
 makes no linear-algebra call.
+
+Details fixed when the executable was implemented:
+
+- The sources are in [`apps/system/`](../../apps/system/main.cpp), the layout
+  of [`apps/README.md`](../../apps/README.md); the CMake target is
+  `mahoqc-system`.
+- After step 1 the executable sets the thread count of the BLAS and LAPACK
+  library to `numerics.threads` with `linalg::set_backend_threads`, as
+  [`backend_control.hpp`](../../modules/linalg/include/mahoqc/linalg/backend_control.hpp)
+  requires of an executable, so that the count in the provenance record is the
+  one the input requested. This is a setting, not a linear-algebra operation.
+  When `linalg::backend_threads` cannot report the count, the provenance
+  writes `null` for it.
+- The call is made for every scalar type, before the type is selected. A count
+  that `set_backend_threads` rejects is reported as an error document of kind
+  `invalid_input` located at `numerics.threads`, with the message of
+  `linalg`. Under [`linear-algebra.md`](linear-algebra.md#back-end-threads-and-identity)
+  these are a count above the range of `int` with the OpenBLAS thread control,
+  and any count above 1 with a library declared serial (`MAHOQC_BLAS_SERIAL`),
+  for which `linalg` throws `unsupported`. A build with a serial library
+  therefore rejects `threads` above 1 for every scalar type, including
+  `binary128` and `mpfr`, whose MPLAPACK back ends are serial anyway. A
+  library with no thread control that is not declared serial rejects every
+  count, including 1; that is a property of the build, and its `unsupported`
+  error, without a location, is passed on unchanged.
+- A wrong number of arguments is reported like every other failure, by an
+  error document on standard output with kind `invalid_input`, no location,
+  and the message
+  `usage: mahoqc-system <input.json>, or mahoqc-system - to read the input from standard input`,
+  and exit status 1, so that standard output carries JSON only and the exit
+  status follows [`runtime-model.md`](runtime-model.md#executables).
 
 <a id="input-document"></a>
 ### Input document

@@ -309,10 +309,13 @@ detail::GeometryText read_geometry_file(const JsonValue& geometry, const std::st
     }
     detail::GeometryText result;
     result.unit = LengthUnit::angstrom;
+    result.file = name;
     for (std::size_t index = 0; index < file.atoms.size(); ++index) {
         detail::GeometryText::AtomText atom_text;
         atom_text.element = file.atoms[index].element;
         atom_text.coordinates = file.atoms[index].coordinates;
+        atom_text.line = file.atoms[index].line;
+        atom_text.element_column = file.atoms[index].element_column;
         for (std::size_t axis = 0; axis < 3; ++axis) {
             atom_text.locations[axis] = file_location;
             atom_text.contexts[axis] = visible_text(name) + ", line " +

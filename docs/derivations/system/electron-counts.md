@@ -196,7 +196,7 @@ From: GEO-EQ-153, GEO-EQ-154, GEO-EQ-155, GEO-EQ-157
 To: GEO-EQ-159, GEO-EQ-160
 Using: GEO-EQ-158
 Assumptions: GEO-AS-004, GEO-AS-005, GEO-AS-006
-Verification: by inspection; symbolic check planned (docs/verification/system.md)
+Verification: by inspection; symbolic check in tools/symbolic/verify_system.py
 ```
 
 ## Admissibility
@@ -244,7 +244,7 @@ From: GEO-EQ-159, GEO-EQ-160
 To: GEO-EQ-161, GEO-EQ-162, GEO-EQ-163
 Using: GEO-EQ-158, parity of integer sums
 Assumptions: GEO-AS-005
-Verification: by inspection; exhaustive integer check planned (docs/verification/system.md)
+Verification: by inspection; exhaustive integer check in tools/symbolic/verify_system.py
 ```
 
 For $N = 0$, [`GEO-EQ-162`](#geo-eq-162) forces $\mathcal M = 1$, and
@@ -412,7 +412,7 @@ From: GEO-EQ-166
 To: GEO-EQ-171 (with equality), hence an eigenfunction of the square of the total spin
 Using: GEO-EQ-154, GEO-EQ-156, GEO-EQ-159, GEO-EQ-160, GEO-EQ-167, GEO-EQ-168, GEO-EQ-169, GEO-EQ-170
 Assumptions: GEO-AS-004, GEO-AS-005, GEO-AS-007
-Verification: by inspection; exact matrix check planned (docs/verification/system.md)
+Verification: by inspection; exact matrix check in tools/symbolic/verify_system.py
 ```
 
 ### Consequence

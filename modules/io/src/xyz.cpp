@@ -156,6 +156,7 @@ XyzFile parse_xyz(std::string_view text) {
         }
         atom.element = std::string(fields[0].text);
         atom.line = line.number;
+        atom.element_column = fields[0].column;
         for (std::size_t axis = 0; axis < 3; ++axis) {
             const Field& field = fields[axis + 1];
             if (!is_decimal_number(field.text, DecimalSyntax::json_or_leading_plus)) {

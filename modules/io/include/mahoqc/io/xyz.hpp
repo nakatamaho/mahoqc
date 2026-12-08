@@ -19,6 +19,9 @@ struct XyzAtom {
     // The line of the atom and the column of each coordinate, from 1.
     std::size_t line = 0;
     std::array<std::size_t, 3> columns{};
+    // The column of the first byte of the element symbol on its line, from 1,
+    // counted as the coordinate columns are.
+    std::size_t element_column = 0;
 };
 
 struct XyzFile {

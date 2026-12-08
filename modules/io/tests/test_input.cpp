@@ -277,6 +277,61 @@ template <RealScalar Real> void test_xyz_geometry() {
                            ErrorKind::io_failure, "system.geometry.file");
 }
 
+// The members that name the source of an atom (docs/design/system.md,
+// "Changes to io"): Geometry::file, Atom::line, and Atom::element_column.
+template <RealScalar Real> void test_atom_source() {
+    const std::string_view type = scalar_traits<Real>::name;
+    mahoqc::test::TemporaryDirectory directory;
+    std::filesystem::create_directory(directory.path() / "molecules");
+    const std::string document_text = R"({
+  "schema": {"name": "mahoqc-input", "version": 1},
+  "system": {"geometry": {"file": "@FILE@"}, "charge": 0, "multiplicity": 1},
+  "numerics": {"scalar_type": "@TYPE@"}
+})";
+    const InputSource source = source_in(directory.path());
+    const auto read_file_geometry = [&](const std::string& file) -> mahoqc::io::Input<Real> {
+        std::string text = with_type(document_text, type);
+        text.replace(text.find("@FILE@"), 6, file);
+        return mahoqc::io::read_input<Real>(parse_json(text), source);
+    };
+
+    // Three atoms with the symbol in column 1, after spaces, and after tabs.
+    const std::string atoms_text = "He 0 1 2\n   Li 0 1 2\n\t\tBe 0 1 2\n";
+    write_text(directory.path() / "molecules" / "three.xyz", "3\na comment\n" + atoms_text);
+    const mahoqc::io::Input<Real> three = read_file_geometry("molecules/three.xyz");
+    MAHOQC_CHECK(three.system.geometry.file == "molecules/three.xyz");
+    const auto& atoms = three.system.geometry.atoms;
+    MAHOQC_CHECK(atoms.size() == 3);
+    MAHOQC_CHECK(atoms[0].line == 3 && atoms[1].line == 4 && atoms[2].line == 5);
+    // The same columns as from the XYZ reader.
+    const mahoqc::io::XyzFile parsed = mahoqc::io::parse_xyz("3\na comment\n" + atoms_text);
+    for (std::size_t index = 0; index < 3; ++index) {
+        MAHOQC_CHECK(atoms[index].element_column == parsed.atoms[index].element_column);
+    }
+    MAHOQC_CHECK(atoms[0].element_column == 1 && atoms[1].element_column == 4 &&
+                 atoms[2].element_column == 3);
+
+    // The same after a comment line that is empty, and with the file named by
+    // a relative path with a "." component, kept exactly as given.
+    write_text(directory.path() / "molecules" / "empty-comment.xyz", "3\n\n" + atoms_text);
+    const mahoqc::io::Input<Real> empty_comment =
+        read_file_geometry("./molecules/empty-comment.xyz");
+    MAHOQC_CHECK(empty_comment.system.geometry.file == "./molecules/empty-comment.xyz");
+    const auto& same_atoms = empty_comment.system.geometry.atoms;
+    MAHOQC_CHECK(same_atoms.size() == 3);
+    MAHOQC_CHECK(same_atoms[0].line == 3 && same_atoms[1].line == 4 && same_atoms[2].line == 5);
+    MAHOQC_CHECK(same_atoms[0].element_column == 1 && same_atoms[1].element_column == 4 &&
+                 same_atoms[2].element_column == 3);
+
+    // An inline geometry: no file, and 0 for every line and column.
+    const mahoqc::io::Input<Real> inline_input =
+        mahoqc::io::read_input<Real>(parse_json(with_type(valid_document, type)), source);
+    MAHOQC_CHECK(inline_input.system.geometry.file.empty());
+    for (const mahoqc::io::Atom<Real>& atom : inline_input.system.geometry.atoms) {
+        MAHOQC_CHECK(atom.line == 0 && atom.element_column == 0);
+    }
+}
+
 // Reads `text` at the working precision of Real.
 template <RealScalar Real> void read(const std::string& text) {
     static_cast<void>(mahoqc::io::read_input<Real>(parse_json(text),
@@ -618,6 +673,7 @@ int main() {
             test_inline_geometry<Real>();
             test_angstrom<Real>();
             test_xyz_geometry<Real>();
+            test_atom_source<Real>();
             test_invalid_documents<Real>();
         });
         test_run_settings();

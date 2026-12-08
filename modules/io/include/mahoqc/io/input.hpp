@@ -25,6 +25,7 @@
 #include "mahoqc/io/xyz.hpp"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <optional>
@@ -135,6 +136,11 @@ template <RealScalar Real> struct Atom {
     std::string element;
     // The position in bohr.
     std::array<Real, 3> position;
+    // For a geometry read from an XYZ file, the line of the atom in the file
+    // and the column of its element symbol, both from 1; 0 for an inline
+    // geometry.
+    std::size_t line = 0;
+    std::size_t element_column = 0;
 };
 
 template <RealScalar Real> struct Geometry {
@@ -142,6 +148,9 @@ template <RealScalar Real> struct Geometry {
     LengthUnit unit = LengthUnit::angstrom;
     // In the order given.
     std::vector<Atom<Real>> atoms;
+    // The `file` member of the geometry exactly as given in the document, or
+    // empty for an inline geometry.
+    std::string file;
 };
 
 template <RealScalar Real> struct SystemInput {
@@ -175,9 +184,15 @@ struct GeometryText {
         std::array<std::string, 3> coordinates;
         std::array<std::string, 3> locations;
         std::array<std::string, 3> contexts;
+        // The line and the element column in the XYZ file; 0 for an inline
+        // geometry.
+        std::size_t line = 0;
+        std::size_t element_column = 0;
     };
     LengthUnit unit = LengthUnit::angstrom;
     std::vector<AtomText> atoms;
+    // The `file` member as given; empty for an inline geometry.
+    std::string file;
 };
 
 // The parts of an input document that read_input needs, with everything but
@@ -223,11 +238,14 @@ Input<Real> read_input(const JsonValue& document, const InputSource& source) {
 
     Input<Real> input;
     input.system.geometry.unit = text.geometry.unit;
+    input.system.geometry.file = text.geometry.file;
     const bool in_angstrom = text.geometry.unit == LengthUnit::angstrom;
     const Real bohr_to_angstrom = constants::UnitConversion<Real>::bohr_to_angstrom();
     for (const detail::GeometryText::AtomText& atom_text : text.geometry.atoms) {
         Atom<Real> atom;
         atom.element = atom_text.element;
+        atom.line = atom_text.line;
+        atom.element_column = atom_text.element_column;
         for (std::size_t axis = 0; axis < 3; ++axis) {
             const std::string& location = atom_text.locations[axis];
             Real value;
