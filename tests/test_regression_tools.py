@@ -487,6 +487,280 @@ def test_compare_output_cli() -> None:
 
 
 # ---------------------------------------------------------------------------
+# Integer results (docs/design/regression-harness.md, "Integer results")
+
+
+def integer_entry(path: str = "results.electron_count", tags: tuple[str, ...] = ("binary64", "mpfr-256"),
+                  **extra) -> dict:
+    entry = {"path": path, "integer": {tag: "exact" for tag in tags}, "justification": "test"}
+    entry.update(extra)
+    return entry
+
+
+def comparison_document(*entries: dict) -> dict:
+    return {"schema": {"name": "mahoqc-comparison", "version": number("1")}, "program": "mahoqc-fake",
+            "speed": "fast", "quantities": list(entries)}
+
+
+def comparison_problems(*entries: dict) -> list[str]:
+    try:
+        parse_comparison(comparison_document(*entries), "test")
+    except DocumentError as error:
+        return error.problems
+    return []
+
+
+def test_integer_specification() -> None:
+    energy_entry = {"path": "results.total_energy", "tolerance": absolute("1e-9"), "justification": "test"}
+    spec = parse_comparison(comparison_document(energy_entry, integer_entry()), "test")
+    entry = spec.find("results.electron_count")
+    check("integer entry accepted", entry is not None and entry.integer and entry.tags == ["binary64", "mpfr-256"]
+          and entry.tolerances == {})
+    check("integer entry first gives the scalar types",
+          parse_comparison(comparison_document(integer_entry(), energy_entry), "test").scalar_tags
+          == ["binary64", "mpfr-256"])
+
+    both = integer_entry(tolerance=absolute("1e-9"))
+    problems = comparison_problems(both)
+    check("entry with tolerance and integer rejected",
+          any("quantities[0]" in p and "not both" in p for p in problems), str(problems))
+    problems = comparison_problems({"path": "results.electron_count", "justification": "test"})
+    check("entry with neither rejected", any("quantities[0]" in p and "neither" in p for p in problems),
+          str(problems))
+    # A tolerance given for an integer is a problem.
+    for value in (number("0"), "1e-9", "0", "Exact", None):
+        entry = integer_entry()
+        entry["integer"]["binary64"] = value
+        problems = comparison_problems(entry)
+        check(f"integer value {value!r} rejected",
+              any("quantities[0].integer.binary64" in p and '"exact" is the only value' in p for p in problems),
+              str(problems))
+    for member, value in (("unit", "hartree"), ("kind", "floating_point")):
+        problems = comparison_problems(integer_entry(**{member: value}))
+        check(f"integer entry with {member} rejected",
+              any(f"quantities[0].{member}" in p and "no unit and no kind" in p for p in problems), str(problems))
+    problems = comparison_problems(integer_entry(tags=()))
+    check("empty integer map rejected", any("quantities[0].integer" in p for p in problems), str(problems))
+    problems = comparison_problems(integer_entry(tags=("binary64", "mpfr-128")))
+    check("integer map with an invalid tag rejected", any("quantities[0].integer" in p for p in problems),
+          str(problems))
+    problems = comparison_problems(energy_entry, integer_entry(tags=("binary64",)))
+    check("integer keys that differ from the other entries rejected",
+          any('"results.electron_count"' in p and "same types" in p for p in problems), str(problems))
+    problems = comparison_problems(integer_entry(tags=("binary32",)))
+    check("integer entry without binary64 rejected", any("binary64" in p for p in problems), str(problems))
+
+
+def test_integer_comparison() -> None:
+    spec = parse_comparison(comparison_document(integer_entry()), "test")
+    reference = output({"electron_count": number("10")})
+    report = compare_with_self_reference(output({"electron_count": number("10")}), None, reference, None, spec)
+    check("equal integers pass", report.passed and statuses(report) == ["pass"], "\n".join(report.lines()))
+    check("report of a passing integer",
+          "PASS      results.electron_count: reference 10, obtained 10, exact: pass" in report.lines(),
+          "\n".join(report.lines()))
+    as_json = report.as_json()["quantities"][0]
+    check("JSON report of an integer", as_json.get("reference") == "10" and as_json.get("obtained") == "10"
+          and as_json.get("comparison") == "exact" and "tolerance" not in as_json, str(as_json))
+    for obtained in ("11", "9"):
+        report = compare_with_self_reference(output({"electron_count": number(obtained)}), None, reference,
+                                             None, spec)
+        check(f"off-by-one integer {obtained} fails", not report.passed and statuses(report) == ["fail"])
+        check(f"report of a failing integer {obtained}",
+              f"FAIL      results.electron_count: reference 10, obtained {obtained}, exact: fail"
+              in report.lines(), "\n".join(report.lines()))
+    # Not rounded to the scalar type: 2^24 + 1 is not a binary32 number, but
+    # it differs from 2^24 as an integer.
+    spec32 = parse_comparison(comparison_document(integer_entry(tags=("binary64", "binary32"))), "test")
+    report = compare_with_self_reference(output({"electron_count": number("16777217")}, "binary32"), None,
+                                         output({"electron_count": number("16777216")}, "binary32"), None, spec32)
+    check("integers are not rounded to the scalar type", not report.passed, "\n".join(report.lines()))
+    # The range of a signed 64-bit integer is accepted at both ends; one
+    # beyond either end, and 19 digits beyond 2^63 - 1, fail. Each kind of
+    # non-integer fails with its own message.
+    for edge in (str(2 ** 63 - 1), str(-2 ** 63)):
+        report = compare_with_self_reference(output({"electron_count": number(edge)}), None,
+                                             output({"electron_count": number(edge)}), None, spec)
+        check(f"integer {edge} at the int64 boundary passes", report.passed, "\n".join(report.lines()))
+    for beyond in (str(2 ** 63), str(-2 ** 63 - 1), "9" * 19):
+        report = compare_with_self_reference(output({"electron_count": number(beyond)}), None,
+                                             output({"electron_count": number(beyond)}), None, spec)
+        message = report.results[0].message if report.results else ""
+        check(f"integer {beyond} beyond the int64 range fails",
+              not report.passed and "outside the range of a signed 64-bit integer" in message,
+              "\n".join(report.lines()))
+    cases = {
+        "real number": (number("1.0e+01"), "has a fraction or an exponent"),
+        "fraction": (number("10.0"), "has a fraction or an exponent"),
+        "exponent": (number("1e1"), "has a fraction or an exponent"),
+        "quantity object": ({"value": number("10"), "unit": "hartree"}, "a quantity object, not an integer"),
+        "string": ("10", "a string, not an integer"),
+        "null": (None, "null, not an integer"),
+        "array": ([number("10")], "an array, not an integer"),
+        "20 digits": (number("1" + "0" * 19), "outside the range of a signed 64-bit integer"),
+    }
+    for name, (value, expected) in cases.items():
+        report = compare_with_self_reference(output({"electron_count": value}), None, reference, None, spec)
+        message = report.results[0].message if report.results else ""
+        check(f"integer result as {name} fails", not report.passed and expected in message
+              and message.startswith("output:"), "\n".join(report.lines()))
+        report = compare_with_self_reference(reference, None, output({"electron_count": value}), None, spec)
+        message = report.results[0].message if report.results else ""
+        check(f"integer reference as {name} fails", not report.passed and expected in message
+              and message.startswith("reference:"), "\n".join(report.lines()))
+    report = compare_with_self_reference(output({}), None, reference, None, spec)
+    check("missing integer fails", not report.passed and "missing from the output" in report.results[0].message,
+          "\n".join(report.lines()))
+
+    # A binary64 output against a higher-precision self reference: the
+    # integers are compared exactly there as well.
+    run = output({"electron_count": number("10")}, "binary64")
+    report = compare_with_self_reference(run, None, reference, None, spec)
+    check("equal count in a rounding-error measurement passes",
+          report.kind == ROUNDING_ERROR and report.passed and statuses(report) == ["pass"],
+          "\n".join(report.lines()))
+    report = compare_with_self_reference(output({"electron_count": number("11")}, "binary64"), None, reference,
+                                         None, spec)
+    check("different count in a rounding-error measurement fails",
+          report.kind == ROUNDING_ERROR and not report.passed and statuses(report) == ["fail"]
+          and "== result: FAIL" in report.lines(), "\n".join(report.lines()))
+
+    # An external reference lists no integer entry.
+    external = parse_external_reference({
+        "schema": {"name": "mahoqc-external-reference", "version": number("1")},
+        "sources": [{"kind": "literature", "reference": "anchor", "location": "Table 1", "quantities": [
+            {"path": "results.electron_count", "value": "10", "unit": "hartree", "digits_reported": number("2")}]}],
+    }, "test")
+    report = compare_with_external_reference(run, None, external, spec)
+    check("external value of an integer result fails",
+          not report.passed and "an external reference lists no integer entry" in report.results[0].message,
+          "\n".join(report.lines()))
+
+
+def integer_program(bin_directory: Path) -> None:
+    """Replaces mahoqc-fake by a wrapper that adds results.electron_count.
+
+    The wrapper runs the fixture program unchanged and adds the integer
+    `electron_count` given for the scalar type in the `method` section of the
+    input, so that the fixture stays as it is.
+    """
+    script = bin_directory.parent / "integer-program.py"
+    script.write_text(
+        "import subprocess, sys\n"
+        f"sys.path.insert(0, {str(TOOLS)!r})\n"
+        "from mahoqc_regression.jsontext import dumps, loads\n"
+        f"done = subprocess.run([sys.executable, {str(FIXTURES / 'fake-program.py')!r}, *sys.argv[1:]],\n"
+        "                      capture_output=True, text=True)\n"
+        "document = loads(done.stdout)\n"
+        "if document.get('status') == 'success':\n"
+        "    name = document['provenance']['scalar_type']['name']\n"
+        "    count = document['input']['method']['results'][name].get('electron_count')\n"
+        "    if count is not None:\n"
+        "        document['results']['electron_count'] = count\n"
+        "sys.stdout.write(dumps(document))\n"
+        "sys.exit(done.returncode)\n")
+    wrapper = bin_directory / "mahoqc-fake"
+    wrapper.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{script}" "$@"\n')
+    wrapper.chmod(0o755)
+
+
+def test_integer_tree() -> None:
+    tree, bin_directory = make_tree("integer")
+    integer_program(bin_directory)
+    case_directory = tree / MILESTONE / CASE
+    path = case_directory / "comparison.json"
+    spec = load_file(path)
+    spec["quantities"].append(integer_entry(tags=("binary64", "binary32", "binary128", "mpfr-256")))
+    path.write_bytes(dump_bytes(spec))
+    for tag in ("binary32", "binary64", "binary128", "mpfr"):
+        set_result(tree, tag, "electron_count", JsonNumber("2"))
+    for tag in ("binary64", "mpfr-256", "binary32", "binary128"):
+        code, stdout, stderr = update(tree, bin_directory, tag)
+        check(f"update-reference {tag} with an integer", code == 0, stdout + stderr)
+    code, stdout, _ = check_files(tree)
+    check("tree with an integer entry accepted", code == 0, stdout)
+
+    code, stdout, _ = update(tree, bin_directory, "binary64")
+    check("update-reference reports an unchanged count",
+          code == 0 and re.search(r"UNCHANGED\s+results\.electron_count: 2$", stdout, re.M) is not None, stdout)
+    set_result(tree, "binary64", "electron_count", JsonNumber("3"))
+    code, stdout, _ = tool("run-regression", "--regression-dir", str(tree), "--case", CASE, "--scalar-type",
+                           "binary64", "--bin-dir", str(bin_directory), "--work-dir", str(tree.parent / "work"))
+    check("run-regression fails an off-by-one count",
+          code == 1 and "results.electron_count: reference 2, obtained 3, exact: fail" in stdout, stdout)
+    code, stdout, _ = update(tree, bin_directory, "binary64", "--json")
+    report = json.loads(stdout) if code == 0 else {}
+    counts = [item for item in report.get("quantities", []) if item["path"] == "results.electron_count"]
+    check("update-reference reports a changed count",
+          counts and counts[0]["status"] == "changed" and counts[0]["message"] == "old 2, new 3", stdout)
+    # The binary64 reference now holds 3, the mpfr reference 2: the
+    # rounding-error measurement compares the counts exactly and fails.
+    code, stdout, _ = tool("run-regression", "--regression-dir", str(tree), "--case", CASE, "--scalar-type",
+                           "binary64", "--bin-dir", str(bin_directory), "--work-dir", str(tree.parent / "work"))
+    check("rounding-error measurement fails a count that differs from mpfr",
+          code == 1 and "reference 2, obtained 3, exact: fail" in stdout, stdout)
+    set_result(tree, "binary64", "electron_count", JsonNumber("2"))
+    update(tree, bin_directory, "binary64")
+    code, stdout, _ = tool("run-regression", "--regression-dir", str(tree), "--milestone", "M0", "--bin-dir",
+                           str(bin_directory), "--work-dir", str(tree.parent / "work"))
+    check("run-regression passes equal counts", code == 0 and "4 of 4 run(s) passed" in stdout
+          and "results.electron_count: reference 2, obtained 2, exact: pass" in stdout, stdout)
+
+    # A count written as a real number in a self reference is reported.
+    reference_path = case_directory / "self-reference.binary32.json"
+    saved = reference_path.read_bytes()
+    reference = load_file(reference_path)
+    reference["results"]["electron_count"] = JsonNumber("2.0")
+    reference_path.write_bytes(dump_bytes(reference))
+    code, stdout, _ = check_files(tree)
+    check("check-regression-files reports a non-integer count",
+          code == 1 and "results.electron_count: the number 2.0 has a fraction or an exponent" in stdout, stdout)
+    reference_path.write_bytes(saved)
+
+    # An external reference lists no integer entry.
+    external_path = case_directory / "external-reference.json"
+    saved = external_path.read_bytes()
+    external = load_file(external_path)
+    external["sources"][0]["quantities"].append(
+        {"path": "results.electron_count", "value": "2", "unit": "hartree", "digits_reported": JsonNumber("1")})
+    external_path.write_bytes(dump_bytes(external))
+    code, stdout, _ = check_files(tree)
+    check("check-regression-files reports an external integer entry",
+          code == 1 and "results.electron_count is an integer result; an external reference lists no integer "
+          "entry" in stdout, stdout)
+    external_path.write_bytes(saved)
+    code, stdout, _ = check_files(tree)
+    check("tree valid again", code == 0, stdout)
+
+    # migrate-schema: the counts of the self references are numbers under the
+    # identity check, and an integer entry has no number to change.
+    files = sorted(tree.rglob("*.json"))
+    original = {path: path.read_bytes() for path in files}
+
+    def change_count(document: dict) -> dict:
+        document["results"]["electron_count"] = JsonNumber("3")
+        return document
+    message = raises(lambda: plan(tree, "mahoqc-output", 1, {("mahoqc-output", 1): Migration(change_count)}),
+                     MigrationError)
+    check("migration refuses a changed count",
+          message is not None and "results.electron_count changes from 2 to 3" in message, str(message))
+
+    def integer_to_tolerance(document: dict) -> dict:
+        for entry in document["quantities"]:
+            if "integer" in entry:
+                entry["tolerance"] = absolute("0")
+                entry["tolerance"]["absolute"] = {tag: JsonNumber("0") for tag in entry.pop("integer")}
+        return document
+    message = raises(lambda: plan(tree, "mahoqc-comparison", 1,
+                                  {("mahoqc-comparison", 1): Migration(integer_to_tolerance)}), MigrationError)
+    check("migration refuses turning an integer entry into a tolerance",
+          message is not None and "not the declared place" in message, str(message))
+    planned = plan(tree, "mahoqc-comparison", 1, {("mahoqc-comparison", 1): Migration(lambda d: d)})
+    check("migration of a comparison with an integer entry", len(planned) == 1)
+    check("planning changes nothing", all(path.read_bytes() == original[path] for path in files))
+
+
+# ---------------------------------------------------------------------------
 # The case tree: update-reference, run-regression, check-regression-files
 
 
@@ -1473,6 +1747,12 @@ def test_high_precision() -> None:
                                 str(directory / "output.json"))
     check("oversized integer member fails without a traceback",
           code == 1 and "Traceback" not in stderr and "precision_bits" in stdout, stdout + stderr)
+    # An integer member is accepted up to the ends of the signed 64-bit range.
+    from mahoqc_regression.documents import is_integer
+    check("integer member 2^63 - 1 accepted", is_integer(number(str(2 ** 63 - 1))))
+    check("integer member -2^63 accepted", is_integer(number(str(-2 ** 63))))
+    check("integer member 2^63 rejected", not is_integer(number(str(2 ** 63))))
+    check("integer member -2^63 - 1 rejected", not is_integer(number(str(-2 ** 63 - 1))))
 
 
 def test_exponent_bound() -> None:
@@ -1621,6 +1901,46 @@ def test_review_findings() -> None:
     check("check-regression-files reports a self reference of another input",
           code == 1 and "echoed input" in stdout, stdout)
 
+    # Partb F2: a self reference records a commit. An output whose source
+    # revision is unknown or ends in -modified is refused by update-reference
+    # unless --allow-dirty is given; check-regression-files and run-regression
+    # report such a reference.
+    for revision in ("27e56161c20a8c51b291f15c0ea64f1ef01a09ea-modified", "unknown"):
+        dirty = SCRATCH / f"dirty-output-{revision[-7:]}"
+        shutil.copytree(run_output.parent, dirty)
+        edit_json(dirty / "output.json", lambda d, r=revision: d["provenance"].update(source_revision=r))
+        before = snapshot(case_directory)
+        code, stdout, _ = tool("update-reference", "--regression-dir", str(tree), "--case", CASE, "--scalar-type",
+                               "binary64", "--from-output", str(dirty / "output.json"))
+        check(f"update-reference refuses source revision {revision}",
+              code == 1 and "does not identify a commit" in stdout and "--allow-dirty" in stdout, stdout)
+        check(f"refused {revision} update leaves the case", snapshot(case_directory) == before)
+        copy = copy_tree(tree, f"dirty-{revision[-7:]}")
+        code, stdout, stderr = tool("update-reference", "--regression-dir", str(copy), "--case", CASE,
+                                    "--scalar-type", "binary64", "--from-output", str(dirty / "output.json"),
+                                    "--allow-dirty")
+        check(f"update-reference --allow-dirty writes source revision {revision}",
+              code == 0 and "WARNING" in stderr
+              and load_file(copy / MILESTONE / CASE / "self-reference.binary64.json")["provenance"]
+              ["source_revision"] == revision, stdout + stderr)
+        code, stdout, _ = check_files(copy)
+        check(f"check-regression-files reports source revision {revision}",
+              code == 1 and "does not identify a commit" in stdout, stdout)
+        code, stdout, _ = run_tool(copy, bin_directory, "binary64")
+        check(f"run-regression refuses source revision {revision}",
+              code == 1 and "does not identify a commit" in stdout and "run:" not in stdout, stdout)
+        code, stdout, _ = run_tool(copy, bin_directory, "binary32")
+        check(f"run-regression of another type is not affected by {revision}", code == 0, stdout)
+    # A binary64 run also compares with the higher-precision references.
+    copy = copy_tree(tree, "dirty-mpfr")
+    edit_json(copy / MILESTONE / CASE / "self-reference.mpfr-256.json",
+              lambda d: d["provenance"].update(source_revision="unknown"))
+    code, stdout, _ = run_tool(copy, bin_directory, "binary64")
+    check("run-regression of binary64 refuses an mpfr reference of revision unknown",
+          code == 1 and "self-reference.mpfr-256.json" in stdout and "does not identify a commit" in stdout, stdout)
+    code, stdout, _ = run_tool(copy, bin_directory, "binary32")
+    check("run-regression of binary32 does not use the mpfr reference", code == 0, stdout)
+
     # F7: output.directory of a case input is relative, nonempty, without "..".
     outside = SCRATCH / "f7-outside"
     for value, text in ((str(outside), "not a relative path"), ("../x", '".." component'),
@@ -1720,7 +2040,8 @@ def main() -> int:
                      test_update_and_run, test_empty_tree, test_milestone_directories, test_samples,
                      test_migration, test_links_and_ignored_entries, test_command_lines,
                      test_versions_agree_with_io, test_input_for_scalar_type, test_inline_rounding,
-                     test_io_interop, test_high_precision, test_exponent_bound, test_review_findings):
+                     test_io_interop, test_high_precision, test_exponent_bound, test_review_findings,
+                     test_integer_specification, test_integer_comparison, test_integer_tree):
             try:
                 test()
             except Exception as error:  # report and continue with the next group

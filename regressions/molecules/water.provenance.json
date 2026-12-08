@@ -1,0 +1,6 @@
+{
+  "schema": { "name": "mahoqc-molecule-provenance", "version": 1 },
+  "kind": "constructed",
+  "description": "Oxygen at the origin; two hydrogen atoms in the xz plane at x = +-0.96 sin(52.25 degrees) and z = 0.96 cos(52.25 degrees) angstrom, that is, O-H 0.96 angstrom and H-O-H 104.5 degrees, each coordinate rounded to six decimal places (0.759062 and 0.587729)",
+  "reference": null
+}

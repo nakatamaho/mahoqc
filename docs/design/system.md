@@ -120,8 +120,16 @@ template <RealScalar Real> Real internuclear_distance(const Nucleus<Real>& a, co
 // Error of kind invalid_input, located at the offending atom or at the
 // geometry, when a squared distance or the sum cannot be represented in Real
 // (see "Validation and errors"); the location and message are formed from
-// Molecule::geometry_file() and Nucleus::line.
+// Molecule::geometry_file() and Nucleus::line. In binary32, first throws an
+// Error of kind invalid_input at "system.geometry" when the molecule has more
+// nuclei than binary32_atom_limit() ("Size limit of binary32").
 template <RealScalar Real> Real nuclear_repulsion_energy(const Molecule<Real>& molecule);
+
+// "Size limit of binary32" (size_limit.hpp). 1 / binary32_bound_denominator is
+// the accuracy requirement 1e-4.
+inline constexpr std::int64_t binary32_bound_denominator = 10000;
+std::int64_t largest_atom_count_within_bound(long precision, std::int64_t denominator);
+std::int64_t binary32_atom_limit();  // 58
 
 } // namespace mahoqc::system
 ```
@@ -204,8 +212,10 @@ message names the scalar type for this reason. There is no tolerance, so this
 is not a threshold in the sense of [`scalar-types.md`](scalar-types.md),
 and no warning is issued for short distances (owner decision 5).
 
-`nuclear_repulsion_energy` then detects what the scalar type cannot represent;
-see [Range of the scalar type](#range-of-the-scalar-type).
+`nuclear_repulsion_energy` then checks, in binary32 only, the number of nuclei
+against the [size limit of binary32](#size-limit-of-binary32), before any pair
+is evaluated, and detects what the scalar type cannot represent; see
+[Range of the scalar type](#range-of-the-scalar-type).
 
 Every error is a `mahoqc::Error` with the kinds of
 [`runtime-model.md`](runtime-model.md#errors) and the location format of
@@ -231,6 +241,7 @@ the file and the line, and for an element also the column, as the errors of
 | Squared distance below the smallest positive normal number, XYZ file | `invalid_input` | `system.geometry.file` | `<file>, lines Li and Lj: the distance between the atoms is too small to be computed in <type>: its square is below the smallest normal number` |
 | Squared distance not finite, inline geometry | `invalid_input` | `system.geometry.atoms[j]` | `The distance between atoms[i] and atoms[j] is too large to be computed in <type>: its square is not finite` |
 | Squared distance not finite, XYZ file | `invalid_input` | `system.geometry.file` | `<file>, lines Li and Lj: the distance between the atoms is too large to be computed in <type>: its square is not finite` |
+| More nuclei than the [size limit of binary32](#size-limit-of-binary32), binary32 only, inline or XYZ geometry | `invalid_input` | `system.geometry` | `The geometry has <n> atoms; binary32 accepts at most 58, the largest number of atoms for which the a priori error bound of the nuclear repulsion energy is at most 1/10000; use binary64 or a wider type` |
 | Running sum not finite | `invalid_input` | `system.geometry` | `The nuclear repulsion energy exceeds the range of <type>` |
 | A term not finite | `internal_error` | `null` | `A term of the nuclear repulsion energy is not finite although its distance is in range` |
 
@@ -240,7 +251,12 @@ deterministic property of the input together with the scalar type, the same
 situation as a coincidence in the working type and as the error of `io` for a
 coordinate outside the range of the type in bohr, both of which are
 `invalid_input` with a location. The running sum is located at
-`system.geometry`, because no single atom is responsible for it. A term cannot
+`system.geometry`, because no single atom is responsible for it. The size
+limit of binary32 is `invalid_input` at `system.geometry` for the same reasons:
+it is a deterministic property of the input together with the scalar type, as
+the range errors are, and it concerns the whole geometry, not one atom, also
+when the geometry is read from an XYZ file. In the message, `58` and `1/10000`
+are formed from `binary32_atom_limit()` and `binary32_bound_denominator`. A term cannot
 be infinite once its squared distance has passed the checks: then
 $R_{AB} \ge \sqrt{n_{\min}}$, with $n_{\min}$ the smallest positive normal
 number, and $t_{AB} \le 118^2 / \sqrt{n_{\min}}$, which is finite in every
@@ -299,9 +315,10 @@ where `n` is the number of atoms and indices are positions in the input. The
 same pair order is used for the coincidence check. For one atom the loop is
 empty and the result is `Real(0)`, written `0e+00`. No compensated or pairwise
 summation is used: the error bound below is small enough for binary64 and the
-wider types, and the adequacy of binary32 is determined in verification
-([`system.md`](../verification/system.md#binary32-adequacy)). If verification
-finds binary32 inadequate, the summation is revisited by a recorded decision.
+wider types, and binary32 is limited to the molecules for which the bound is at
+most $10^{-4}$ ([Size limit of binary32](#size-limit-of-binary32)), the
+requirement set by the owner after the measurements of
+[`system.md`](../verification/system.md#binary32-adequacy).
 
 <a id="precision"></a>
 ## Precision
@@ -377,8 +394,8 @@ $3 \times 10^{-6}$. The input term adds, for a molecule in angstrom 20 bohr
 from the origin with 2-bohr distances, $\varepsilon_{AB} \approx 3u \cdot 20 \approx 4 \times 10^{-6}$
 per term, and the same relative error to first order. Nuclear repulsion energies of molecules of a few dozen atoms are of
 order $10^2$ to $10^3$ hartree, so binary32 errors of $10^{-3}$ hartree or more
-are expected there. Whether that is adequate is decided in verification; this
-document only fixes how the value is computed.
+are expected there. The owner's requirement for binary32 and the resulting
+limit of 58 nuclei are stated under [Size limit of binary32](#size-limit-of-binary32).
 
 For binary64 ($u \approx 1.1 \times 10^{-16}$) the same molecule of 100 atoms
 has an evaluation bound of about $6 \times 10^{-13}$ relative; for `binary128`
@@ -396,9 +413,68 @@ $1/u$ and $2/u$ terms have been added; small terms of distant pairs are lost
 earlier. The evaluation is not changed by this, and it does not raise an
 error or a warning; verification measured binary32 errors of -16 % and
 -31 % at about $10^4$ atoms
-([`system.md`](../verification/system.md#beyond-the-a-priori-bound)). Whether
-binary32 needs a criterion, a different summation, or an error for such
-sizes is the owner's decision on binary32 adequacy.
+([`system.md`](../verification/system.md#beyond-the-a-priori-bound)). For
+binary32 these sizes are excluded by the [size limit](#size-limit-of-binary32),
+far below them; for binary64 and the wider types this paragraph applies as
+stated.
+
+<a id="size-limit-of-binary32"></a>
+## Size limit of binary32
+
+**Rule (owner decision of 2026-12-08).** binary32 is accepted for the nuclear
+repulsion energy only while the a priori evaluation bound of
+[Precision](#precision),
+
+$\gamma_{m+6} = (m + 6)u / (1 - (m + 6)u)$, with $m = N_{\mathrm{nuc}}(N_{\mathrm{nuc}} - 1)/2$ and $u = 2^{-24}$,
+
+is at most $10^{-4}$. A molecule of more nuclei is rejected in binary32 with the
+error of [Validation and errors](#validation-and-errors) (`invalid_input` at
+`system.geometry`); no value is computed. The owner chose this guaranteed bound
+over a size read from the measured errors (a figure of about 1300 atoms was
+considered; [`system.md`](../verification/system.md#binary32-adequacy)), because
+the bound holds for every geometry and a measurement only for the geometries
+measured.
+
+**The limit.** With $k = m + 6$ and $D = 10^4$, and since $k u < 1$ follows from
+the condition,
+
+$k u / (1 - k u) \le 1/D \iff D k u \le 1 - k u \iff (D + 1) k \le 2^{p}$,
+
+an inequality of integers. For $p = 24$, $2^{24} / 10001 = 1677.55\ldots$, so
+$k \le 1677$ and $m \le 1671$: $N_{\mathrm{nuc}} = 58$ gives $m = 1653$ and
+$\gamma_{m+6} = 9.89 \times 10^{-5}$; $N_{\mathrm{nuc}} = 59$ gives
+$m = 1711$ and $\gamma_{m+6} = 1.02 \times 10^{-4}$. The limit is therefore 58
+nuclei; 59 and more are an error in binary32. Electron counts and
+`make_molecule` are not affected: the molecule is admissible, and only its
+nuclear repulsion energy is refused in binary32.
+
+**In the code.** [`size_limit.hpp`](../../modules/system/include/mahoqc/system/size_limit.hpp)
+holds the requirement as `binary32_bound_denominator` $= 10^4$ and computes the
+limit from the precision of binary32, `scalar_traits<Binary32>::precision()`,
+by the integer inequality above (`largest_atom_count_within_bound`, bisection
+on $N_{\mathrm{nuc}}$ in `std::int64_t`); the number 58 is not written in the
+code. `nuclear_repulsion_energy` checks the limit first, before any pair, for
+`Real` = binary32 only (`if constexpr`); the summation itself is
+`detail::nuclear_repulsion_sum`, which has no limit and is called by the
+binary32 adequacy test to keep measuring binary32 beyond it.
+
+**Not a threshold.** The limit is not a threshold in the sense of
+[`scalar-types.md`](scalar-types.md) ("Thresholds and tolerances"): it is not a
+user input, it changes no computed value, and it is fixed by the owner's
+decision and the precision of the type. It is stated in the error message;
+`thresholds` stays `{}`.
+
+**binary64 and wider types are not restricted.** The owner's rule applies to
+binary32 only, and no size limit is checked for binary64, binary128, or
+`mpfr`. For the record, the same requirement would be met in binary64
+($p = 53$) up to 1342110 nuclei, a molecule of $9.0 \times 10^{11}$ pair terms;
+in binary128 and in `mpfr` (at least 256 bits) up to more than $10^{15}$ nuclei.
+The input reader accepts XYZ files of up to $10^9 - 1$ atoms, so a binary64
+input above 1342110 atoms can be given; for it the bound of
+[Precision](#precision) still exists up to about $1.34 \times 10^8$ atoms and
+exceeds $10^{-4}$, and beyond that this document states no bound
+([Size limit of the bound](#precision)). Such molecules are not restricted by
+this rule.
 
 <a id="range-of-the-scalar-type"></a>
 ## Range of the scalar type
@@ -605,5 +681,6 @@ Their oracles and tolerances are specified in
 | Order of checks | Elements, then electron count and multiplicity, then coincidence | Geometry before electronic state |
 | Underflow or overflow of a distance | `invalid_input` at atom $j$ of the pair, without scaling (judge's decision L-06, 2026-12-08) | `numerical_failure` without a location; scaled evaluation of the distance |
 | Summation | Recursive, fixed pair order, no compensation | Pairwise or compensated summation |
+| binary32 for large molecules | At most 58 nuclei, from $\gamma_{m+6} \le 10^{-4}$; more is `invalid_input` at `system.geometry` (owner decision, 2026-12-08) | The measured limit of about 1300 atoms; a different summation; binary32 results for testing only |
 | `method` and `basis` in the input | Accepted, not checked beyond being objects, echoed (as [`input-output-schema.md`](input-output-schema.md) specifies; judge's decision M-01, 2026-12-08) | Rejected with `invalid_input` |
 | Provenance of `mahoqc-system` | Links `linalg` to report the back end | Writes `"unknown"` for the back end |

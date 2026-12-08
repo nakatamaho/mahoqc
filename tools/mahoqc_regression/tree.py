@@ -29,7 +29,7 @@ from .documents import (CURRENT_VERSIONS, MILESTONE_DIRECTORY, SELF_REFERENCE, C
                         check_molecule_provenance, check_schema, check_xyz, external_precision_problems,
                         integer_value, is_ignored, load, milestone_directory_name, milestone_number,
                         milestone_short_name, output_directory_problem, parse_comparison, parse_external_reference, parse_xyz,
-                        printable, self_reference_problems, symlink_problem, symlinks_below,
+                        printable, revision_problem, self_reference_problems, symlink_problem, symlinks_below,
                         symlinks_on_path)
 from .jsontext import JsonError, JsonNumber, dumps, load_file
 
@@ -427,6 +427,27 @@ def single_line(text: str) -> str:
     return " ".join(printable(text).replace(";", ",").replace("[", "(").replace("]", ")").split())
 
 
+def reference_revision_problems(case: Case, tags: list[str]) -> list[str]:
+    """The self references of `tags` whose source revision does not identify a commit.
+
+    A file that is missing or cannot be read is left to the caller, which
+    reports it where it reads the file.
+    """
+    problems = []
+    for tag in tags:
+        path = case.self_reference_path(tag)
+        if not path.is_file():
+            continue
+        try:
+            document = load_file(path)
+        except JsonError:
+            continue
+        problem = revision_problem(document, str(path))
+        if problem is not None:
+            problems.append(problem)
+    return problems
+
+
 def case_external_problems(case: Case) -> list[str]:
     """The problems of the external reference of a case against its comparison."""
     problems = []
@@ -434,8 +455,13 @@ def case_external_problems(case: Case) -> list[str]:
         return problems
     where = f"{case.directory}/external-reference.json"
     for quantity in case.external:
-        if case.comparison.find(quantity.path) is None:
+        entry = case.comparison.find(quantity.path)
+        if entry is None:
             problems.append(f"{where}: {quantity.path} is not listed in comparison.json")
+        elif entry.integer:
+            # docs/design/regression-harness.md, "Integer results".
+            problems.append(f"{where}: {quantity.path} is an integer result; an external reference lists no "
+                            f"integer entry, integer results are compared with self references only")
     problems += external_precision_problems(case.comparison, case.external, where)
     return problems
 

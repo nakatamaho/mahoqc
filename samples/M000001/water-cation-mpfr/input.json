@@ -1,0 +1,9 @@
+{
+  "schema": { "name": "mahoqc-input", "version": 1 },
+  "system": {
+    "geometry": { "file": "water.xyz" },
+    "charge": 1,
+    "multiplicity": 2
+  },
+  "numerics": { "scalar_type": "mpfr", "precision_bits": 256 }
+}

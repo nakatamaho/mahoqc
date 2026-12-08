@@ -62,6 +62,7 @@ jobs:
           --require io-check-input-valid
           --require symbolic-system
           --require mahoqc-system-executable
+          --require sample:h2-inline-bohr
           build
 
   # The pinned MPLAPACK (docs/design/architecture.md, "External numerical
@@ -173,8 +174,8 @@ jobs:
           -DCMAKE_PREFIX_PATH=${{ runner.temp }}/mplapack
       - name: Build
         run: cmake --build build --parallel
-      # No test name depends on the scalar type yet (the regression suite has
-      # no case), so no binary128 or mpfr test can be required here.
+      # The regression tests of binary128 and mpfr and the mpfr sample are
+      # registered only in this build, so they are required here.
       - name: Test
         run: >
           tools/ci/run-ctest.sh
@@ -184,6 +185,8 @@ jobs:
           --require io-check-input-valid
           --require symbolic-system
           --require mahoqc-system-executable
+          --require sample:h2-inline-bohr
+          --require sample:water-cation-mpfr
           build
 
   # binary32 and binary64 with Clang. binary128 is GCC-only by design
@@ -218,4 +221,5 @@ jobs:
           --require io-check-input-valid
           --require symbolic-system
           --require mahoqc-system-executable
+          --require sample:h2-inline-bohr
           build

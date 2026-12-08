@@ -1,0 +1,6 @@
+{
+  "schema": { "name": "mahoqc-molecule-provenance", "version": 1 },
+  "kind": "constructed",
+  "description": "Two oxygen atoms on the z axis at z = -0.6035 and z = 0.6035 angstrom, 1.207 angstrom apart",
+  "reference": null
+}

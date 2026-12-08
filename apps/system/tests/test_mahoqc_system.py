@@ -323,6 +323,22 @@ def test_errors(checks: Checks, runner: Runner, types: list[str]) -> None:
     status, _, output = runner.run(document(close, "binary64"))
     check_success_frame(checks, "close, binary64", status, output, "binary64")
 
+    # The size limit of binary32 (docs/design/system.md, "Size limit of
+    # binary32"): 58 atoms are accepted, 59 rejected; every other type accepts
+    # 59.
+    for count in (58, 59):
+        chain = [("H", [index, 0, 0]) for index in range(count)]
+        for type_name in types:
+            status, _, output = runner.run(document(chain, type_name, multiplicity=1 + count % 2))
+            name = f"{count} atoms, {type_name}"
+            if type_name == "binary32" and count == 59:
+                check_error(checks, name, status, output, "invalid_input", "system.geometry",
+                            "The geometry has 59 atoms; binary32 accepts at most 58, the largest "
+                            "number of atoms for which the a priori error bound of the nuclear "
+                            "repulsion energy is at most 1/10000; use binary64 or a wider type")
+            else:
+                check_success_frame(checks, name, status, output, type_name)
+
     # A failure before the input was parsed: input, thresholds, and scalar type
     # are null.
     status, _, output = runner.run_text("{ not json")

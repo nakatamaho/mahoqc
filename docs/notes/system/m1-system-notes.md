@@ -140,6 +140,11 @@ checks (`is_element_symbol`), so the symbol grammar of M0 needs no change.
    accuracy requirement for a nuclear repulsion energy in binary32. The
    criterion for "adequate" therefore remains to be set by the owner once the
    data exists, in the same way as ROADMAP.md treats agreement for PM6 and xTB.
+   **Decided by the owner on 2026-12-08 for the nuclear repulsion energy:**
+   binary32 is accepted while the a priori bound $\gamma_{m+6}$ is at most
+   $10^{-4}$, that is, for at most 58 nuclei, chosen over a size read from the
+   measurements; binary64 and wider types are not restricted
+   ([`system.md`](../../design/system.md#size-limit-of-binary32)).
 
 ## Questions decided by the owner (2026-12-08)
 

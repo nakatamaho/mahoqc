@@ -17,6 +17,13 @@
 // geometries of the nuclear repulsion tests that binary32 can represent are
 // reported as well.
 //
+// binary32 is accepted for the nuclear repulsion energy up to
+// binary32_atom_limit() atoms, 58 (docs/design/system.md, "Size limit of
+// binary32"). For a larger molecule the test checks that
+// nuclear_repulsion_energy rejects it, and measures binary32 with
+// detail::nuclear_repulsion_sum, the same sum without the limit, so that the
+// errors that motivated the limit stay on record.
+//
 // With "--large" as the first argument, the program runs instead the large
 // molecules of large_series_values.hpp (about 3000 to 10000 atoms), beyond the
 // a priori bound of binary32 (docs/verification/system.md, "Beyond the a priori
@@ -205,9 +212,27 @@ template <RealScalar Wide> std::string short_text(const Wide& value) {
 
 // --- Evaluation.
 
+// Whether binary32 rejects the geometry for its size (docs/design/system.md,
+// "Size limit of binary32").
+template <RealScalar Real> bool beyond_binary32_limit(const GeometryText& geometry) {
+    return scalar_traits<Real>::name == "binary32" &&
+           static_cast<std::int64_t>(geometry.atoms.size()) > mahoqc::system::binary32_atom_limit();
+}
+
+// E_nuc in Real from the decimal input, converted to Wide (exactly). Beyond
+// the size limit of binary32, nuclear_repulsion_energy must reject the
+// molecule with invalid_input at "system.geometry"; the energy is then
+// measured with detail::nuclear_repulsion_sum, which mahoqc-system never
+// calls.
 template <RealScalar Real, RealScalar Wide> Wide energy_from_input(const GeometryText& geometry) {
-    const Real energy = mahoqc::system::nuclear_repulsion_energy(
-        mahoqc::system::make_molecule(read_system<Real>(geometry)));
+    const mahoqc::system::Molecule<Real> molecule =
+        mahoqc::system::make_molecule(read_system<Real>(geometry));
+    if (beyond_binary32_limit<Real>(geometry)) {
+        MAHOQC_CHECK_THROWS_AT(mahoqc::system::nuclear_repulsion_energy(molecule),
+                               mahoqc::ErrorKind::invalid_input, "system.geometry");
+        return math::convert<Wide>(mahoqc::system::detail::nuclear_repulsion_sum(molecule));
+    }
+    const Real energy = mahoqc::system::nuclear_repulsion_energy(molecule);
     return math::convert<Wide>(energy);
 }
 
@@ -273,7 +298,11 @@ void separate(const GeometryText& geometry, std::string_view factor_text, const 
     MAHOQC_CHECK(input <= input_limit);
     MAHOQC_CHECK(total <= total_limit);
     largest.update(total, absolute, geometry.name);
-    std::cout << "  " << scalar_traits<Real>::name << ": relative " << short_text(total)
+    std::cout << "  " << scalar_traits<Real>::name
+              << (beyond_binary32_limit<Real>(geometry)
+                      ? " (rejected by nuclear_repulsion_energy; measured without the limit)"
+                      : "")
+              << ": relative " << short_text(total)
               << " (input " << short_text(input) << ", evaluation " << short_text(evaluation)
               << "), absolute " << short_text(absolute)
               << " hartree; bounds: evaluation (design, k = m + 6) "
@@ -307,6 +336,13 @@ template <RealScalar Wide> void test_series() {
             input_bound<mahoqc::Binary64, Wide>(molecule.input_factor, angstrom);
         const Wide wide_evaluation = evaluation_bound<Wide, Wide>(pairs);
         const Wide wide_input_bound = input_bound<Wide, Wide>(molecule.input_factor, angstrom);
+
+        // The size limit: binary32 is accepted exactly when its design bound
+        // gamma_{m+6} is at most 1e-4.
+        const Wide requirement =
+            Wide(1) / math::from_integer<Wide>(mahoqc::system::binary32_bound_denominator);
+        MAHOQC_CHECK((design_evaluation_bound<mahoqc::Binary32, Wide>(pairs) <= requirement) ==
+                     !beyond_binary32_limit<mahoqc::Binary32>(geometry));
 
         const Wide binary32 = energy_from_input<mahoqc::Binary32, Wide>(geometry);
         MAHOQC_CHECK(relative_error(binary32, expected_binary32_positions) <= binary32_evaluation);
@@ -420,7 +456,9 @@ template <RealScalar Wide> void test_large_series() {
                 evaluation_bound<mahoqc::Binary32, Wide>(pairs) + stored_reference_error;
             MAHOQC_CHECK(evaluation <= evaluation_limit);
         }
-        std::cout << "  binary32: " << short_text(binary32) << " hartree; relative "
+        std::cout << "  binary32 (rejected by nuclear_repulsion_energy; measured without the "
+                     "limit): "
+                  << short_text(binary32) << " hartree; relative "
                   << short_text(total) << " (input " << short_text(input) << ", evaluation "
                   << short_text(evaluation) << "), absolute " << short_text(absolute)
                   << " hartree; ";

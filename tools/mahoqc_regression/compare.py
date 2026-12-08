@@ -16,7 +16,11 @@ The rules are those of docs/design/regression-harness.md, "Comparison rules":
   (quantities.read_quantity), so inline and side-car forms compare equal;
 - an external value is compared under the tolerance widened by half a unit in
   its last printed digit, and only when that half unit does not exceed the
-  tolerance.
+  tolerance;
+- an integer result ("Integer results") is a JSON integer in both documents
+  and passes when the two integers are equal; it has no unit, no distance, and
+  no rounding to the scalar type, it is compared exactly in a rounding-error
+  measurement as well, and an external reference lists none.
 
 The tests of the bounds are made on squares, so that the modulus of a complex
 difference never needs a square root; square roots appear in reports only.
@@ -30,7 +34,11 @@ from pathlib import Path
 from . import exact
 from .documents import Comparison, ExternalQuantity, Tolerance, external_precision_problems, integer_value, printable
 from .jsontext import MISSING, get_path
-from .quantities import Quantity, QuantityError, read_quantity
+from .quantities import Quantity, QuantityError, read_integer, read_quantity
+
+# The failure of an external value for an integer result.
+INTEGER_EXTERNAL_PROBLEM = ("an integer result; an external reference lists no integer entry, integer results "
+                            "are compared with self references only")
 
 SELF_REFERENCE = "self_reference"
 EXTERNAL_REFERENCE = "external_reference"
@@ -43,7 +51,8 @@ class QuantityResult:
     def __init__(self, path: str, status: str, message: str = "", tolerance: Tolerance | None = None,
                  max_absolute: Fraction | None = None, max_relative: Fraction | None = None,
                  relative_infinite: bool = False, elements: int = 0, outside: int = 0,
-                 source: str = "") -> None:
+                 source: str = "", reference_integer: int | None = None,
+                 obtained_integer: int | None = None) -> None:
         self.path = path
         self.status = status
         self.message = message
@@ -54,6 +63,18 @@ class QuantityResult:
         self.elements = elements
         self.outside = outside
         self.source = source
+        # Set for an integer result that both documents hold.
+        self.reference_integer = reference_integer
+        self.obtained_integer = obtained_integer
+
+    @property
+    def is_integer(self) -> bool:
+        return self.reference_integer is not None and self.obtained_integer is not None
+
+    def integer_text(self) -> str:
+        """`reference 10, obtained 10, exact: pass` (docs/design/regression-harness.md)."""
+        return (f"reference {self.reference_integer}, obtained {self.obtained_integer}, exact: "
+                f"{'pass' if self.reference_integer == self.obtained_integer else 'fail'}")
 
     def relative_text(self) -> str:
         if self.relative_infinite:
@@ -69,6 +90,10 @@ class QuantityResult:
             result["source"] = self.source
         if self.message:
             result["message"] = self.message
+        if self.is_integer:
+            result["reference"] = str(self.reference_integer)
+            result["obtained"] = str(self.obtained_integer)
+            result["comparison"] = "exact"
         if self.max_absolute is not None:
             result["max_absolute"] = self.absolute_text()
             result["max_relative"] = self.relative_text()
@@ -121,6 +146,9 @@ class Report:
         for result in self.results:
             label = result.status.upper()
             where = f"{result.path} [{result.source}]" if result.source else result.path
+            if result.is_integer and result.status in ("pass", "fail"):
+                lines.append(f"{label:<9} {where}: {result.integer_text()}")
+                continue
             if result.max_absolute is None:
                 lines.append(f"{label:<9} {where}: {result.message}")
                 continue
@@ -230,6 +258,30 @@ def _read(document: object, path: str, directory: Path | None, scalar_type: exac
         return f"{side}: {error}"
 
 
+def _read_integer(document: object, path: str, side: str) -> int | str:
+    node = get_path(document, path)
+    if node is MISSING:
+        return f"the result is missing from the {side}"
+    try:
+        return read_integer(node, path)
+    except QuantityError as error:
+        return f"{side}: {error}"
+
+
+def _compare_integer(result: QuantityResult, output: object, reference: object, path: str,
+                     output_side: str = "output", reference_side: str = "reference") -> None:
+    """An integer result: both must be JSON integers, and they pass when equal."""
+    out = _read_integer(output, path, output_side)
+    ref = _read_integer(reference, path, reference_side)
+    message = out if isinstance(out, str) else (ref if isinstance(ref, str) else None)
+    if message is not None:
+        result.status, result.message = "fail", message
+        return
+    result.obtained_integer = out
+    result.reference_integer = ref
+    result.status = "pass" if out == ref else "fail"
+
+
 def _structure_problem(output: Quantity, reference: Quantity, tolerance: Tolerance | None) -> str | None:
     if output.unit != reference.unit:
         return f'different unit: the output has "{output.unit}", the reference "{reference.unit}"'
@@ -283,6 +335,12 @@ def compare_with_self_reference(output: object, output_files: Path | None, refer
         report.problems.append(f"the comparison specification gives no tolerance for {tag}")
         return report
     for quantity in comparison.quantities:
+        if quantity.integer:
+            # Exact in a rounding-error measurement as well.
+            result = QuantityResult(quantity.path, "pass")
+            _compare_integer(result, output, reference, quantity.path)
+            report.results.append(result)
+            continue
         tolerance = quantity.tolerances.get(tag) if report.kind == SELF_REFERENCE else None
         result = QuantityResult(quantity.path, "pass", tolerance=tolerance)
         out = _read(output, quantity.path, output_files, output_type, "output")
@@ -324,6 +382,11 @@ def compare_with_external_reference(output: object, output_files: Path | None,
         entry = comparison.find(external.path)
         tolerance = entry.tolerances.get(tag) if entry is not None else None
         result = QuantityResult(external.path, "pass", tolerance=tolerance, source=external.source)
+        if entry is not None and entry.integer:
+            result.status = "fail"
+            result.message = INTEGER_EXTERNAL_PROBLEM
+            report.results.append(result)
+            continue
         if tolerance is None:
             result.status = "fail"
             result.message = f"the comparison specification gives no tolerance for this result in {tag}"
@@ -369,6 +432,17 @@ def change_report(new: object, new_files: Path | None, old: object | None, old_f
         result = QuantityResult(quantity.path, "new")
         if old is None:
             result.message = "no earlier self reference"
+            results.append(result)
+            continue
+        if quantity.integer:
+            _compare_integer(result, new, old, quantity.path, "new reference", "old reference")
+            if result.status != "fail":
+                # _compare_integer passes only equal integers.
+                result.status, result.message = "unchanged", str(result.obtained_integer)
+            elif result.is_integer:
+                # Two integers that differ: a change, not a failure to compare.
+                result.status = "changed"
+                result.message = f"old {result.reference_integer}, new {result.obtained_integer}"
             results.append(result)
             continue
         out = _read(new, quantity.path, new_files, new_type, "new reference")

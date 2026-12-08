@@ -25,7 +25,13 @@ docs/verification/system.md, "Implementation correctness":
     decimal input and from the positions as binary32 stores them (decimal
     rounded once to binary32; for angstrom, that value divided by the rounded
     factor and the quotient rounded, as docs/design/system.md, "Precision",
-    describes).
+    describes);
+  - the size limit of binary32 (docs/design/system.md, "Size limit of
+    binary32"): the largest number of nuclei n for which the a priori bound
+    gamma_{m+6} = (m + 6) u / (1 - (m + 6) u), m = n (n - 1) / 2, u = 2^-p, is
+    at most 1e-4, found by bisection on n with gamma evaluated from its
+    definition in exact rational arithmetic, not from the integer inequality
+    the code uses; for p = 24 (binary32) and, for the record, p = 53.
 
 Every reference energy is written with 400 significant digits, enough for the
 tests of mpfr at 1024 bits (about 309 digits). The mpmath evaluation uses
@@ -565,7 +571,7 @@ class Series:
 
 def series() -> list[Series]:
     result = []
-    for count in (2, 10, 100, 1000):
+    for count in (2, 10, 58, 59, 100, 1000):
         result.append(Series(f"h-chain-{count}", "H", "bohr", "chain", count, 14, 0, 1))
         result.append(Series(f"h-chain-{count}-far", "H", "bohr", "chain", count, 14, 1000, 1))
     for edge in (2, 5, 10):
@@ -573,6 +579,40 @@ def series() -> list[Series]:
         result.append(Series(f"c-lattice-{edge ** 3}-far", "C", "bohr", "lattice", edge, 29, 1000, 1))
     result.append(Series("c-lattice-125-angstrom-far", "C", "angstrom", "lattice", 5, 154, 5000, 2))
     return result
+
+
+# The accuracy requirement of binary32 (owner decision of 2026-12-08).
+SIZE_LIMIT_BOUND = Fraction(1, 10 ** 4)
+SIZE_LIMIT_PRECISIONS = (24, 53)
+
+
+def bound_gamma(atoms: int, precision: int) -> Fraction | None:
+    """gamma_{m+6} for `atoms` nuclei in exact arithmetic, or None when (m + 6) u >= 1."""
+    ku = Fraction(atoms * (atoms - 1) // 2 + 6, 2 ** precision)
+    if ku >= 1:
+        return None
+    return ku / (1 - ku)
+
+
+def within_size_bound(atoms: int, precision: int) -> bool:
+    value = bound_gamma(atoms, precision)
+    return value is not None and value <= SIZE_LIMIT_BOUND
+
+
+def size_limit(precision: int) -> int:
+    """The largest n >= 1 with gamma_{m+6} <= 1e-4, by bisection; gamma grows with n."""
+    low, high = 1, 2
+    if not within_size_bound(low, precision):
+        raise SystemExit(f"no number of nuclei satisfies the bound at {precision} bits")
+    while within_size_bound(high, precision):
+        low, high = high, 2 * high
+    while high - low > 1:
+        middle = (low + high) // 2
+        if within_size_bound(middle, precision):
+            low = middle
+        else:
+            high = middle
+    return low
 
 
 def series_energies(geometry: Geometry, symbols: list[str]) -> tuple[mpmath.mpf, mpmath.mpf]:
@@ -946,6 +986,19 @@ def header() -> str:
         print(f"series {molecule.name} done", file=sys.stderr)
     out(f"inline constexpr std::array<SeriesMolecule, {len(series_entries)}> series{{")
     lines.extend(series_entries)
+    out("};")
+    out("")
+    out("// The size limit of docs/design/system.md, \"Size limit of binary32\": the")
+    out("// largest number of nuclei for which gamma_{m+6} <= 1e-4 at the given")
+    out("// precision, from exact rational arithmetic on the definition of gamma.")
+    out("struct SizeLimit {")
+    out("    long precision;")
+    out("    std::int64_t atoms;")
+    out("};")
+    out("")
+    limits = [f"    SizeLimit{{{precision}, {size_limit(precision)}}}," for precision in SIZE_LIMIT_PRECISIONS]
+    out(f"inline constexpr std::array<SizeLimit, {len(limits)}> size_limits{{")
+    lines.extend(limits)
     out("};")
     out("")
     out("} // namespace mahoqc::test::reference")

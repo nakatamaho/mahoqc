@@ -1,0 +1,6 @@
+{
+  "schema": { "name": "mahoqc-molecule-provenance", "version": 1 },
+  "kind": "constructed",
+  "description": "A regular hexagon of six carbon atoms in the xy plane at radius 1.39 angstrom (C-C 1.39 angstrom) and six hydrogen atoms on the same rays at radius 2.48 angstrom (C-H 1.09 angstrom), the k-th atom of each kind (k = 0, ..., 5) at the angle 60k degrees from the x axis; each coordinate is the radius times the cosine or sine of the angle, rounded to six decimal places, with z = 0",
+  "reference": null
+}

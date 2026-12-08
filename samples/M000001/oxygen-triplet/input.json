@@ -1,0 +1,15 @@
+{
+  "schema": { "name": "mahoqc-input", "version": 1 },
+  "system": {
+    "geometry": {
+      "unit": "angstrom",
+      "atoms": [
+        { "element": "O", "position": [0, 0, -0.6035] },
+        { "element": "O", "position": [0, 0, 0.6035] }
+      ]
+    },
+    "charge": 0,
+    "multiplicity": 3
+  },
+  "numerics": { "scalar_type": "binary64" }
+}

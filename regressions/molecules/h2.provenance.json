@@ -1,0 +1,6 @@
+{
+  "schema": { "name": "mahoqc-molecule-provenance", "version": 1 },
+  "kind": "constructed",
+  "description": "Two hydrogen atoms on the z axis at z = -0.37 and z = 0.37 angstrom, 0.74 angstrom apart",
+  "reference": null
+}

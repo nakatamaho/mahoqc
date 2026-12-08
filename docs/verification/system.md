@@ -6,10 +6,11 @@ verified against the formulation
 [`molecular-system.md`](../formulation/system/molecular-system.md). The module,
 the executable, and the tests of [Implementation correctness](#implementation-correctness)
 exist, and their results are recorded below
-([Implementation record](#implementation-record), [Binary32 adequacy](#binary32-adequacy)).
-The [black-box comparison](#black-box-comparison), the
-[regression cases](#regression-cases), the samples, and the
-[harness change](#integer-comparison-in-the-harness) are still planned.
+([Implementation record](#implementation-record), [Binary32 adequacy](#binary32-adequacy),
+[Size limit of binary32](#size-limit-of-binary32)). The
+[harness change](#integer-comparison-in-the-harness), the
+[regression cases](#regression-cases), and the [samples](#samples) exist as
+well. The [black-box comparison](#black-box-comparison) is still planned.
 
 The three questions of [`README.md`](README.md) are kept apart: source fidelity
 (the element list and the starting physics were read correctly), mathematical
@@ -353,6 +354,10 @@ and prints both:
 | `h-chain-100-far` | 100 | 299 | 4.3e-06 | 1.2e-08 | 4.3e-06 | 1.3e-03 | 3.0e-04 |
 | `h-chain-1000` | 1000 | 4632 | 5.8e-05 | 5.6e-09 | 5.8e-05 | 0.27 | 3.1e-02 |
 | `h-chain-1000-far` | 1000 | 4632 | 5.9e-05 | 5.8e-09 | 5.9e-05 | 0.27 | 3.1e-02 |
+| `h-chain-58` | 58 | 151 | 2.5e-06 | 1.9e-08 | 2.5e-06 | 3.8e-04 | 9.9e-05 |
+| `h-chain-58-far` | 58 | 151 | 2.9e-06 | 3.5e-09 | 2.9e-06 | 4.4e-04 | 9.9e-05 |
+| `h-chain-59` | 59 | 154 | 2.5e-06 | 8.7e-09 | 2.5e-06 | 3.9e-04 | 1.0e-04 |
+| `h-chain-59-far` | 59 | 154 | 2.9e-06 | 1.9e-08 | 2.9e-06 | 4.5e-04 | 1.0e-04 |
 | `c-lattice-8` | 8 | 283 | 2.0e-07 | 3.3e-08 | 1.7e-07 | 5.7e-05 | 2.0e-06 |
 | `c-lattice-8-far` | 8 | 283 | 4.2e-07 | 5.3e-07 | 1.1e-07 | 1.2e-04 | 2.0e-06 |
 | `c-lattice-125` | 125 | 35111 | 4.9e-06 | 1.8e-08 | 4.9e-06 | 0.17 | 4.6e-04 |
@@ -363,7 +368,13 @@ and prints both:
 
 The chains have a spacing of 1.4 bohr and the lattices of 2.9 bohr (1.54
 angstrom for the angstrom lattice); "far" places the first atom 100 bohr
-(500 angstrom for the angstrom lattice) from the origin. The input part
+(500 angstrom for the angstrom lattice) from the origin. The chains of 58 and
+59 atoms were added with the [size limit](#size-limit-of-binary32), at and just
+beyond it. Since that limit, `nuclear_repulsion_energy` rejects every molecule
+of the series with more than 58 atoms in binary32; the test checks the
+rejection and measures binary32 for these molecules with
+`detail::nuclear_repulsion_sum`, the same summation without the limit, so that
+the rows above stay reproducible. The input part
 can exceed the total because the two parts have opposite signs. For
 binary64 the largest relative error over the series is $1.3 \times 10^{-12}$
 (`c-lattice-1000`, $1.5 \times 10^{-6}$ hartree). Over the binary32-representable
@@ -440,16 +451,57 @@ below it. binary64 stays within $2.3 \times 10^{-11}$ relative
 ($1.4 \times 10^{-3}$ hartree for the 10648-atom lattice), far inside its own
 bound ($6.3 \times 10^{-9}$ there).
 
-These measurements change neither the summation nor the checks of the
-executable: as stated below, the criterion for binary32 and any remedy are the
-owner's decision.
+These measurements did not change the summation. They led to the owner's
+decision on binary32 below; all molecules of this section are beyond the
+resulting limit and are rejected in binary32 by `nuclear_repulsion_energy`, so
+`--large` measures binary32 with `detail::nuclear_repulsion_sum` and checks
+the rejection.
 
-Whether the observed binary32 accuracy is adequate needs a requirement that
-MahoQC does not yet state; the criterion is an open question for the owner
-([notes](../notes/system/m1-system-notes.md#open-questions)). If binary32 is
-found inadequate, the options are a recorded change of the summation in the
-design, or a statement that binary32 results of `mahoqc-system` serve testing
-only. Neither is chosen in advance.
+<a id="size-limit-of-binary32"></a>
+### Size limit of binary32
+
+**Decision (owner, 2026-12-08).** binary32 is accepted for the nuclear
+repulsion energy only while the a priori bound $\gamma_{m+6}$ with
+$u = 2^{-24}$ is at most $10^{-4}$, that is, for at most 58 nuclei; 59 and more
+are `invalid_input` at `system.geometry`
+([`system.md`](../design/system.md#size-limit-of-binary32)). The guaranteed
+bound was chosen over a size read from the measurements above (about 1300
+atoms was considered). binary64 and the wider types are not restricted. This
+answers the open question of the adequacy criterion
+([notes](../notes/system/m1-system-notes.md#open-questions)) for the nuclear
+repulsion energy.
+
+**Evidence.**
+
+- *Derivation of the limit.* The equivalence
+  $\gamma_k \le 1/D \iff (D + 1)k \le 2^{p}$ of the design and the values
+  $2^{24}/10001 = 1677.55\ldots$, $m(58) = 1653$, $m(59) = 1711$ were checked by
+  hand. Independently, the [generator](../../tools/reference/system-test-values.py)
+  finds the limit by bisection on the definition of $\gamma_{m+6}$ in exact
+  rational arithmetic (`fractions`), without the integer inequality: 58 for
+  $p = 24$, and 1342110 for $p = 53$ (recorded only). Both values are test data
+  in [`reference_values.hpp`](../../modules/system/tests/reference_values.hpp)
+  (`size_limits`).
+- *Unit tests* (`system-molecule`, every type, plain and hostile environment):
+  `largest_atom_count_within_bound(p, 10000)` equals the generator's value for
+  $p = 24$ and $p = 53$; `binary32_atom_limit()` is 58; invalid arguments
+  (precision 0 or 63, denominator 0, a precision at which no molecule meets
+  the bound) are `internal_error`. A chain of 58 hydrogen atoms, inline and in
+  an XYZ file, is accepted in every type; a chain of 59 is rejected in binary32
+  with kind, location `system.geometry`, and the exact message of the design,
+  for both geometries, and accepted in binary64, binary128, and `mpfr`. In
+  binary32 the limit is checked before the pairs: 59 atoms whose last pair is
+  too close to be computed report the size limit. The rejected molecule is
+  still built by `make_molecule`.
+- *Executable* (`mahoqc-system-executable`): 58 atoms succeed and 59 give the
+  error document in binary32; 59 atoms succeed in every other enabled type.
+- *Not a regression case.* The limit is an error of the input, and error inputs
+  are not regression cases ([Regression cases](#regression-cases)); the
+  regression molecules have at most 12 atoms.
+- *Adequacy test* (`system-binary32_adequacy`): for every molecule of the
+  series, binary32 is accepted exactly when its design bound $\gamma_{m+6}$,
+  evaluated in the wide type, is at most $10^{-4}$; above the limit the
+  rejection is checked.
 
 <a id="black-box-comparison"></a>
 ## Black-box comparison
@@ -478,7 +530,7 @@ verification by itself.
 ## Regression cases and samples
 
 <a id="regression-cases"></a>
-### Planned regression cases (`regressions/M000001/`)
+### Regression cases (`regressions/M000001/`)
 
 Each case runs `mahoqc-system` on a geometry from `regressions/molecules/`
 (XYZ, angstrom) and compares `results.nuclear_repulsion_energy` with the
@@ -504,8 +556,8 @@ molecule is constructed by a rule stated in its provenance record, with
 | `system-uf6-singlet` | UF₆ | 0, 1 | Large nuclear charges |
 | `system-og-singlet` | One Og atom | 0, 1 | $Z = 118$ |
 
-Each case lists `binary64`, `binary32`, and `mpfr-256`, and `binary128` when
-the harness enables it. Error inputs are not regression cases, because the
+Each case lists all four types, `binary64`, `binary32`, `binary128`, and
+`mpfr-256`; a build registers the types it enables. Error inputs are not regression cases, because the
 harness compares quantities of successful runs; they are covered by the unit
 tests above.
 
@@ -513,15 +565,57 @@ Every case name follows `<method>-<molecule>-<variant>` with the electronic
 state (`doublet`, `singlet`, `triplet`, `cation`, `anion`) as the variant;
 later cases of this milestone keep that convention.
 
+**Record (2026-12-08).** The ten cases exist in
+[`regressions/M000001/`](../../regressions/M000001/README.md) with the
+molecules `h`, `h2`, `water`, `o2`, `benzene`, `uf6`, and `og` in
+[`regressions/molecules/`](../../regressions/molecules/), each with a
+provenance record of kind `constructed` that states its construction (water:
+O-H 0.96 angstrom, H-O-H 104.5 degrees; benzene: regular hexagons of radius
+1.39 and 2.48 angstrom; UF₆: a regular octahedron with U-F 1.996 angstrom;
+coordinates of irrational value rounded to six decimal places). Each case
+lists `binary64`, `binary32`, `binary128`, and `mpfr-256`, so that every build
+runs the types it enables. `input.json` and `comparison.json` are written by
+[`system-regression-cases.py`](../../tools/reference/system-regression-cases.py),
+which computes the relative tolerance of the energy for each geometry and type
+from [Tolerances](#tolerances) in exact rational arithmetic, with norms
+bounded above and distances below, and rounds it up to two digits (for
+example $9.2 \times 10^{-15}$ in binary64 and $5.0 \times 10^{-6}$ in binary32
+for benzene); `--check` confirms that the files are those it writes. The
+tolerance bounds the error of a run against the exact $E_{\mathrm{nuc}}$ of the
+decimal input, not the distance between two runs: it is used as the
+change-detection tolerance of the self references, as planned above. Two
+valid runs may each lie within the tolerance of the exact value and so differ
+by up to twice the tolerance, so a failure is not by itself evidence of an
+out-of-bound result; this is acceptable for a change detector, because a
+failure leads to a review and a regeneration with a stated cause. A one-atom
+case has $E_{\mathrm{nuc}} = 0$, and a relative tolerance of a zero reference
+admits only zero. The three counts are `integer` entries, compared exactly.
+
+The self references are generated with
+[`update-reference.py`](../../tools/update-reference.py) from a GCC Release
+build with all four types of a clean checkout of the code commit, the commit
+before the one that adds the cases, and record that commit as their source
+revision without a suffix (constants set `CODATA2022`), as
+[Updating references](../design/regression-harness.md#updating-references)
+prescribes. They are change detectors, not verification evidence. The values were checked by hand against the
+formulation: H₂ at 0.74 angstrom gives $a_0/0.74$ hartree with
+$a_0 = 0.529177210544$ angstrom, $0.71510433857297\ldots$, in every type; the
+counts are those of [`GEO-EQ-005`](../formulation/system/molecular-system.md#geo-eq-005)
+to [`GEO-EQ-012`](../formulation/system/molecular-system.md#geo-eq-012), for
+example 11, 6, 5 for the water anion, 16, 9, 7 for triplet O₂, 146, 73, 73 for
+UF₆, and 0, 0, 0 for the hydrogen cation. CTest registers
+`regression:<case>:<type>` for every case and every enabled type (labels
+`regression`, `M1`, `fast`).
+
 <a id="integer-comparison-in-the-harness"></a>
-### Exact comparison of integer results (planned tool change)
+### Exact comparison of integer results
 
 The electron counts are plain JSON integers, not quantities with a unit. By
 owner decision of 2026-12-08 the regression harness compares integer results
 exactly, with no tolerance; the rule is specified in
 [`regression-harness.md`](../design/regression-harness.md#integer-results).
-The tools are changed in the implementation stage of M1, before the cases
-above are added, as follows:
+The tools were changed in the implementation stage of M1, before the cases
+above were added, as follows:
 
 | Tool or module | Change | Test it needs |
 | --- | --- | --- |
@@ -532,11 +626,31 @@ above are added, as follows:
 | Comparison of binary64 with a higher-precision self reference | Integers compared exactly in that comparison as well | A count that differs between the binary64 run and the `mpfr` self reference fails |
 | `check-regression-files` | An external reference lists no `integer` entry | External reference with an integer quantity reported as a problem |
 
-Until the tool change is made, the exhaustive enumeration oracle of the unit
-tests ([Electron counts](#electron-counts)) is the only evidence for the
-counts, and M1 does not close.
+**Record (2026-12-08).** The change is implemented in
+[`documents.py`](../../tools/mahoqc_regression/documents.py) (the `integer`
+entry), [`quantities.py`](../../tools/mahoqc_regression/quantities.py)
+(`read_integer`), [`compare.py`](../../tools/mahoqc_regression/compare.py)
+(self reference, rounding-error measurement, external reference, and the
+change report of `update-reference`), and
+[`tree.py`](../../tools/mahoqc_regression/tree.py) (an external reference
+that lists an integer result is a problem of `check-regression-files`). The
+tests are in [`test_regression_tools.py`](../../tests/test_regression_tools.py)
+(`test_integer_specification`, `test_integer_comparison`,
+`test_integer_tree`), and cover every row of the table: equal integers pass;
+integers that differ by one fail, also between binary32 values $2^{24}$ and
+$2^{24} + 1$, which round to the same binary32 number; each malformed value
+fails with its own message, on either side; the report text of a passing and of
+a failing comparison; `update-reference` reports a count as unchanged or as
+`old 2, new 3`; a count that differs between a binary64 run and the
+`mpfr-256` self reference fails `run-regression`; and an external reference with an integer
+quantity is reported. `migrate-schema` needs no change: a count in a self
+reference is a number under its identity check (a changed count is refused,
+tested), and an integer entry has no number, so turning it into a tolerance
+adds numbers and is refused (tested). The existing fixtures are unchanged; the
+tree tests add the count through a wrapper around the fixture program.
 
-### Planned samples (`samples/M000001/`)
+<a id="samples"></a>
+### Samples (`samples/M000001/`)
 
 | Sample | Shows |
 | --- | --- |
@@ -549,3 +663,11 @@ The samples have no `method` and no `basis` section, because `mahoqc-system`
 does not use them; an input that has them is accepted and echoed
 ([`system.md`](../design/system.md#input-document)). Samples carry no
 reference values.
+
+**Record (2026-12-08).** The four samples exist in
+[`samples/M000001/`](../../samples/M000001/README.md); `water-xyz-file` and
+`water-cation-mpfr` carry their own copy of the water geometry of the
+regression cases. `samples-files` accepts them, and CTest registers
+`sample:<sample>` for each one whose scalar type the build enables
+(`water-cation-mpfr` only with `mpfr`). Each was also run through
+`mahoqc-system` by hand and gave a success document.

@@ -598,6 +598,93 @@ template <RealScalar Real> void test_errors() {
     MAHOQC_CHECK(mahoqc::system::detail::pair_term<Real>(13924, Real(4)) == Real(3481));
 }
 
+// --- The size limit of binary32 (docs/design/system.md, "Size limit of
+// binary32"; docs/verification/system.md, "Size limit of binary32").
+
+// A chain of `count` hydrogen atoms at x = 0, 1, ..., count - 1 bohr.
+std::vector<AtomText> hydrogen_chain(std::int64_t count) {
+    std::vector<AtomText> atoms;
+    for (std::int64_t index = 0; index < count; ++index) {
+        atoms.push_back(AtomText{"H", {std::to_string(index), "0", "0"}});
+    }
+    return atoms;
+}
+
+std::string hydrogen_chain_xyz(std::int64_t count) {
+    std::string text = std::to_string(count) + "\nhydrogen chain\n";
+    for (std::int64_t index = 0; index < count; ++index) {
+        text += "H " + std::to_string(index) + " 0 0\n";
+    }
+    return text;
+}
+
+template <RealScalar Real> void test_size_limit() {
+    namespace system = mahoqc::system;
+    // The limit of the code against the generator, which finds it by
+    // bisection on the definition of gamma_{m+6} in exact rational
+    // arithmetic, not from the integer inequality of the code.
+    for (const reference::SizeLimit& entry : reference::size_limits) {
+        MAHOQC_CHECK(system::largest_atom_count_within_bound(
+                         entry.precision, system::binary32_bound_denominator) == entry.atoms);
+    }
+    const reference::SizeLimit& binary32_entry = reference::size_limits[0];
+    MAHOQC_CHECK(binary32_entry.precision == scalar_traits<mahoqc::Binary32>::precision());
+    MAHOQC_CHECK(system::binary32_atom_limit() == binary32_entry.atoms);
+    MAHOQC_CHECK_THROWS(system::largest_atom_count_within_bound(0, 1), ErrorKind::internal_error);
+    MAHOQC_CHECK_THROWS(system::largest_atom_count_within_bound(63, 1), ErrorKind::internal_error);
+    MAHOQC_CHECK_THROWS(system::largest_atom_count_within_bound(24, 0), ErrorKind::internal_error);
+    // 2^10 / 10001 < 6: not even one nucleus satisfies the bound.
+    MAHOQC_CHECK_THROWS(system::largest_atom_count_within_bound(10, 10000),
+                        ErrorKind::internal_error);
+
+    // At the limit every type is accepted; one more atom is rejected in
+    // binary32 only.
+    const std::int64_t limit = binary32_entry.atoms;
+    const std::string at_limit = inline_document<Real>(
+        "bohr", hydrogen_chain(limit), "0", limit % 2 == 0 ? "1" : "2");
+    const std::string above_limit = inline_document<Real>(
+        "bohr", hydrogen_chain(limit + 1), "0", (limit + 1) % 2 == 0 ? "1" : "2");
+    MAHOQC_CHECK(energy_of<Real>(at_limit) > Real(0));
+
+    mahoqc::test::TemporaryDirectory directory;
+    write_text(directory.path() / "at-limit.xyz", hydrogen_chain_xyz(limit));
+    write_text(directory.path() / "above-limit.xyz", hydrogen_chain_xyz(limit + 1));
+    const InputSource source = mahoqc::io::input_source_for_file(directory.path() / "case.json");
+    const std::string at_limit_file =
+        file_document<Real>("at-limit.xyz", "0", limit % 2 == 0 ? "1" : "2");
+    const std::string above_limit_file =
+        file_document<Real>("above-limit.xyz", "0", (limit + 1) % 2 == 0 ? "1" : "2");
+    MAHOQC_CHECK(energy_of<Real>(at_limit_file, source) > Real(0));
+
+    if constexpr (is_type<Real>("binary32")) {
+        const std::string message =
+            "The geometry has 59 atoms; binary32 accepts at most 58, the largest number of "
+            "atoms for which the a priori error bound of the nuclear repulsion energy is at "
+            "most 1/10000; use binary64 or a wider type";
+        MAHOQC_CHECK_ERROR(energy_of<Real>(above_limit), ErrorKind::invalid_input,
+                           "system.geometry", message);
+        // An XYZ geometry is located at the geometry as well: no single line
+        // is responsible.
+        MAHOQC_CHECK_ERROR(energy_of<Real>(above_limit_file, source), ErrorKind::invalid_input,
+                           "system.geometry", message);
+        // The limit is checked before the pairs: a squared distance below the
+        // smallest normal number in the last pair is not reached.
+        std::vector<AtomText> close_pair = hydrogen_chain(limit);
+        close_pair.push_back(AtomText{"H", {"0", "1e-30", "0"}});
+        MAHOQC_CHECK_ERROR(energy_of<Real>(inline_document<Real>("bohr", close_pair, "0",
+                                                                 (limit + 1) % 2 == 0 ? "1" : "2")),
+                           ErrorKind::invalid_input, "system.geometry", message);
+        // The molecule itself is admissible; only the energy is refused. The
+        // sum without the limit, which the adequacy test uses, still
+        // evaluates it.
+        const system::Molecule<Real> molecule = read_molecule<Real>(above_limit);
+        MAHOQC_CHECK(system::detail::nuclear_repulsion_sum(molecule) > Real(0));
+    } else {
+        MAHOQC_CHECK(energy_of<Real>(above_limit) > Real(0));
+        MAHOQC_CHECK(energy_of<Real>(above_limit_file, source) > Real(0));
+    }
+}
+
 // The order of the checks (docs/design/system.md, "Validation and errors").
 template <RealScalar Real> void test_order_of_checks() {
     // An unknown element is reported before an inadmissible charge.
@@ -633,6 +720,7 @@ int main(int argc, char** argv) {
             test_molecule_contents<Real>();
             test_errors<Real>();
             test_order_of_checks<Real>();
+            test_size_limit<Real>();
         });
     });
 }

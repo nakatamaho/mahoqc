@@ -14,7 +14,10 @@ The new reference is refused, and nothing is written, when the output is not a
 successful run of the requested scalar type, lacks a compared quantity, or
 echoes an input other than the case input for that scalar type (the case
 input after the scalar-type substitution, completed as the MahoQC reader
-echoes it).
+echoes it). It is also refused when the source revision of the output does
+not identify a commit (`unknown`, or ending in `-modified`), unless
+--allow-dirty is given for a local experiment; check-regression-files and
+run-regression report such a reference.
 
 The new JSON file and the new side-car directory are first written to
 temporaries in the case directory. The old side-car directory is then moved
@@ -40,7 +43,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mahoqc_regression import exact  # noqa: E402
 from mahoqc_regression.compare import change_report  # noqa: E402
 from mahoqc_regression.documents import (DocumentError, case_name_problem, printable,  # noqa: E402
-                                         self_reference_problems)
+                                         revision_problem, self_reference_problems)
 from mahoqc_regression.jsontext import JsonError, dump_bytes, load_file  # noqa: E402
 from mahoqc_regression.quantities import output_side_car_directory, side_car_descriptions  # noqa: E402
 from mahoqc_regression.tree import Tree, check_output, expected_echo, run_case  # noqa: E402
@@ -119,6 +122,10 @@ def main(arguments: list[str]) -> int:
     parser.add_argument("--regression-dir", type=Path, default=ROOT / "regressions",
                         help="the regression directory (default: regressions/ of this repository)")
     parser.add_argument("--json", action="store_true", help="write the change report as one JSON document")
+    parser.add_argument("--allow-dirty", action="store_true",
+                        help="write the reference even when its source revision does not identify a commit "
+                             "(unknown or -modified); for local experiments only, such a reference is not "
+                             "committed")
     options = parser.parse_args(arguments)
     if options.output_files and not options.from_output:
         parser.error("--output-files is given only with --from-output")
@@ -162,7 +169,10 @@ def main(arguments: list[str]) -> int:
             expected = None
             problems += error.problems
         problems += self_reference_problems(reference, tag, "new self reference", case.comparison, output_files,
-                                            expected_input=expected)
+                                            expected_input=expected, require_commit=False)
+        dirty = revision_problem(reference, "new self reference")
+        if dirty is not None and not options.allow_dirty:
+            problems.append(dirty + " (give --allow-dirty to write it for a local experiment)")
     if problems:
         for problem in problems:
             print(printable(f"REFUSED {problem}"))
@@ -210,9 +220,10 @@ def main(arguments: list[str]) -> int:
                 print(printable(f"{label:<14} {result.path}: largest absolute change {result.absolute_text()}, "
                                 f"largest relative change {result.relative_text()}"))
         print(f"wrote {reference_path} and {len(descriptions)} side-car file(s)")
-    if not isinstance(revision, str) or revision == "unknown" or revision.endswith("-modified"):
-        print(f"WARNING the source revision {revision} does not identify a commit; "
-              f"regenerate the reference from a committed tree", file=sys.stderr)
+    if revision_problem(reference, "new self reference") is not None:
+        print(printable(f"WARNING the source revision {revision} does not identify a commit (written with "
+                        f"--allow-dirty); check-regression-files and run-regression report this reference"),
+              file=sys.stderr)
     return 0
 
 

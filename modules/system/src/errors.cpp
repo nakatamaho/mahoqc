@@ -4,7 +4,9 @@
 #include "mahoqc/core/error.hpp"
 #include "mahoqc/io/values.hpp"
 #include "mahoqc/system/molecule.hpp"
+#include "mahoqc/system/size_limit.hpp"
 
+#include <cstdint>
 #include <string>
 
 namespace mahoqc::system::detail {
@@ -89,6 +91,17 @@ void throw_squared_distance_not_finite(std::size_t i, std::size_t j, std::string
 void throw_energy_out_of_range(std::string_view type) {
     throw Error(ErrorKind::invalid_input,
                 "The nuclear repulsion energy exceeds the range of " + std::string(type),
+                geometry_location);
+}
+
+void throw_too_many_atoms_for_binary32(std::size_t atoms, std::int64_t limit) {
+    throw Error(ErrorKind::invalid_input,
+                "The geometry has " + std::to_string(atoms) +
+                    " atoms; binary32 accepts at most " + std::to_string(limit) +
+                    ", the largest number of atoms for which the a priori error bound of the "
+                    "nuclear repulsion energy is at most 1/" +
+                    std::to_string(binary32_bound_denominator) +
+                    "; use binary64 or a wider type",
                 geometry_location);
 }
 

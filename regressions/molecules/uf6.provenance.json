@@ -1,0 +1,6 @@
+{
+  "schema": { "name": "mahoqc-molecule-provenance", "version": 1 },
+  "kind": "constructed",
+  "description": "Uranium at the origin and six fluorine atoms on the positive and negative coordinate axes at 1.996 angstrom (a regular octahedron with U-F 1.996 angstrom)",
+  "reference": null
+}

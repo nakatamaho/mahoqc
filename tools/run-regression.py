@@ -49,7 +49,8 @@ from mahoqc_regression import exact  # noqa: E402
 from mahoqc_regression.compare import compare_with_external_reference, compare_with_self_reference  # noqa: E402
 from mahoqc_regression.documents import DocumentError, case_name_problem, milestone_number, printable  # noqa: E402
 from mahoqc_regression.jsontext import JsonError, load_file  # noqa: E402
-from mahoqc_regression.tree import FAST_CASE_SECONDS, Tree, case_external_problems, run_case  # noqa: E402
+from mahoqc_regression.tree import (FAST_CASE_SECONDS, Tree, case_external_problems,  # noqa: E402
+                                   reference_revision_problems, run_case)
 
 ROOT = Path(__file__).resolve().parent.parent
 TYPE_NAMES = ("binary32", "binary64", "binary128", "mpfr")
@@ -72,6 +73,13 @@ def run_one(tree: Tree, name: str, tag: str, milestone: str, options: argparse.N
     elif not case.self_reference_path(tag).is_file():
         problems.append(f"{name} lists {tag} but has no self reference self-reference.{tag}.json; every "
                         f"listed scalar type has one, and an external reference does not replace it")
+    else:
+        # The self references this run compares with: its own type and, for
+        # binary64, every listed type of higher precision.
+        used = [tag] + ([other for other in case.comparison.scalar_tags if other != tag and
+                         exact.parse_scalar_tag(other).precision_bits > scalar_type.precision_bits]
+                        if tag == "binary64" else [])
+        problems += reference_revision_problems(case, used)
     problems += case_external_problems(case)
     if problems:
         for problem in problems:

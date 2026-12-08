@@ -112,13 +112,16 @@ class DocumentError(Exception):
 
 # The most digits an integer member (a version, a precision, a thread count, a
 # dimension) may have: those of a signed 64-bit integer, the range io reads.
-# Longer integer text is not converted, so that no conversion is unbounded.
+# Longer integer text is not converted, so that no conversion is unbounded;
+# text of 19 digits is then checked against the range [INT64_MIN, INT64_MAX].
 MAXIMUM_INTEGER_DIGITS = 19
+INT64_MIN = -2 ** 63
+INT64_MAX = 2 ** 63 - 1
 
 
 def is_integer(value: object) -> bool:
     return isinstance(value, JsonNumber) and value.is_integer_token() and \
-        len(value.text.lstrip("-")) <= MAXIMUM_INTEGER_DIGITS
+        len(value.text.lstrip("-")) <= MAXIMUM_INTEGER_DIGITS and INT64_MIN <= int(value.text) <= INT64_MAX
 
 
 def integer_value(value: object) -> int | None:
@@ -219,10 +222,21 @@ class Tolerance:
 
 
 class ComparedQuantity:
-    def __init__(self, path: str, tolerances: dict[str, Tolerance], justification: str) -> None:
+    """One entry of a comparison specification.
+
+    A quantity entry has `tolerance`: `tolerances` maps each scalar type to its
+    Tolerance. An integer entry has `integer` (docs/design/regression-harness.md,
+    "Integer results"): `integer` is True, `tolerances` is empty, and the
+    result is compared exactly for every type of `tags`.
+    """
+
+    def __init__(self, path: str, tolerances: dict[str, Tolerance], justification: str,
+                 integer: bool = False, integer_tags: list[str] | None = None) -> None:
         self.path = path
         self.tolerances = tolerances
         self.justification = justification
+        self.integer = integer
+        self.tags = list(integer_tags or []) if integer else list(tolerances)
 
 
 class Comparison:
@@ -240,7 +254,7 @@ class Comparison:
     @property
     def scalar_tags(self) -> list[str]:
         """The scalar types the case is run for, in the order of the first quantity."""
-        return list(self.quantities[0].tolerances) if self.quantities else []
+        return list(self.quantities[0].tags) if self.quantities else []
 
     def find(self, path: str) -> ComparedQuantity | None:
         for quantity in self.quantities:
@@ -262,6 +276,41 @@ def _tolerance_value(value: object, where: str, problems: list[str]) -> Fraction
         problems.append(f"{where}: a tolerance is not negative")
         return None
     return real
+
+
+# The only value of an integer map (docs/design/regression-harness.md, "Integer results").
+INTEGER_EXACT = "exact"
+
+
+def _integer_entry(entry: dict, at: str, problems: list[str]) -> list[str] | None:
+    """The scalar types of an integer entry, or None after recording its problems.
+
+    `integer` is a nonempty map from scalar type tag to the string "exact";
+    the entry has no `unit` and no `kind`.
+    """
+    count = len(problems)
+    for member in ("unit", "kind"):
+        if member in entry:
+            problems.append(f'{at}.{member}: an integer entry has no unit and no kind; it is compared '
+                            f'exactly')
+    table = entry["integer"]
+    if not isinstance(table, dict) or not table:
+        problems.append(f'{at}.integer: an object of scalar types, each "{INTEGER_EXACT}", is required')
+        return None
+    tags = []
+    for tag, value in table.items():
+        try:
+            exact.parse_scalar_tag(tag)
+        except ValueError as error:
+            problems.append(f"{at}.integer: {error}")
+            continue
+        if not (isinstance(value, str) and value == INTEGER_EXACT):
+            shown = value if isinstance(value, str) else getattr(value, "text", type(value).__name__)
+            problems.append(f'{at}.integer.{tag}: "{INTEGER_EXACT}" is the only value; an integer result '
+                            f'has no tolerance, not {shown}')
+            continue
+        tags.append(tag)
+    return tags if len(problems) == count else None
 
 
 def parse_comparison(document: object, where: str) -> Comparison:
@@ -287,7 +336,8 @@ def parse_comparison(document: object, where: str) -> Comparison:
         if not isinstance(entry, dict):
             problems.append(f"{at}: an object is required")
             continue
-        problems += unknown_members(entry, {"path", "tolerance", "justification"}, at)
+        problems += unknown_members(entry, {"path", "tolerance", "integer", "justification"} |
+                                    ({"unit", "kind"} if "integer" in entry else set()), at)
         path = entry.get("path")
         try:
             parse_path(path if isinstance(path, str) else "")
@@ -299,6 +349,17 @@ def parse_comparison(document: object, where: str) -> Comparison:
         seen_paths.add(path)
         if not nonempty_string(entry.get("justification")):
             problems.append(f"{at}.justification: a nonempty string is required")
+        if "tolerance" in entry and "integer" in entry:
+            problems.append(f'{at}: an entry has exactly one of "tolerance" and "integer", not both')
+            continue
+        if "tolerance" not in entry and "integer" not in entry:
+            problems.append(f'{at}: an entry has exactly one of "tolerance" and "integer"; it has neither')
+            continue
+        if "integer" in entry:
+            tags = _integer_entry(entry, at, problems)
+            if tags is not None:
+                quantities.append(ComparedQuantity(path, {}, entry.get("justification"), True, tags))
+            continue
         tolerance = entry.get("tolerance")
         if not isinstance(tolerance, dict):
             problems.append(f"{at}.tolerance: an object is required")
@@ -332,11 +393,11 @@ def parse_comparison(document: object, where: str) -> Comparison:
                       for tag, values in bounds.items()}
         quantities.append(ComparedQuantity(path, tolerances, entry.get("justification")))
     if quantities:
-        tags = set(quantities[0].tolerances)
+        tags = set(quantities[0].tags)
         for quantity in quantities[1:]:
-            if set(quantity.tolerances) != tags:
+            if set(quantity.tags) != tags:
                 problems.append(f'{where}: quantity "{quantity.path}" lists the scalar types '
-                                f'{sorted(quantity.tolerances)}, the first quantity {sorted(tags)}; '
+                                f'{sorted(quantity.tags)}, the first quantity {sorted(tags)}; '
                                 f'every quantity lists the same types')
         if quantities and "binary64" not in tags:
             problems.append(f"{where}: every case is run for binary64")
@@ -479,7 +540,7 @@ def external_precision_problems(comparison: Comparison, quantities: list[Externa
     problems = []
     for quantity in quantities:
         entry = comparison.find(quantity.path)
-        if entry is None:
+        if entry is None or entry.integer:
             continue
         for tag, tolerance in entry.tolerances.items():
             if tags is not None and tag not in tags:
@@ -616,15 +677,33 @@ def first_difference(left: object, right: object, path: str = "") -> str | None:
     return None
 
 
+def revision_problem(document: object, where: str) -> str | None:
+    """Why the source revision of a self reference does not identify a commit, or None.
+
+    A revision that is not a string, is `unknown`, or ends in `-modified`
+    (a build of a tree with uncommitted changes) does not identify a commit
+    (docs/design/regression-harness.md, "Self reference").
+    """
+    provenance = document.get("provenance") if isinstance(document, dict) else None
+    revision = provenance.get("source_revision") if isinstance(provenance, dict) else None
+    if isinstance(revision, str) and revision != "unknown" and not revision.endswith("-modified"):
+        return None
+    shown = printable(revision) if isinstance(revision, str) else "(none)"
+    return (f"{where}: provenance.source_revision {shown} does not identify a commit; a self reference "
+            f"is generated from a clean build of a committed revision")
+
+
 def self_reference_problems(document: object, tag: str, where: str, comparison: Comparison | None,
                             side_car_directory: Path, raw: bytes | None = None,
-                            expected_input: object = None) -> list[str]:
+                            expected_input: object = None, require_commit: bool = True) -> list[str]:
     """The problems of a self reference for the scalar type `tag`.
 
     With `expected_input`, the echoed input must equal it: the case input for
     this scalar type, as the MahoQC reader echoes it (tree.expected_echo).
+    With `require_commit`, the source revision must identify a commit
+    (revision_problem).
     """
-    from .quantities import QuantityError, read_quantity  # avoids an import cycle
+    from .quantities import QuantityError, read_integer, read_quantity  # avoids an import cycle
     from .jsontext import MISSING, get_path
 
     problems = check_schema(document, "mahoqc-output", where)
@@ -640,6 +719,10 @@ def self_reference_problems(document: object, tag: str, where: str, comparison: 
     for member in ("source_revision", "constants_set"):
         if not nonempty_string(provenance.get(member)):
             problems.append(f"{where}: provenance.{member}: a string is required")
+    if require_commit and nonempty_string(provenance.get("source_revision")):
+        problem = revision_problem(document, where)
+        if problem is not None:
+            problems.append(problem)
     try:
         expected = exact.parse_scalar_tag(tag)
     except ValueError as error:
@@ -664,7 +747,10 @@ def self_reference_problems(document: object, tag: str, where: str, comparison: 
                 problems.append(f"{where}: the compared quantity {quantity.path} is missing")
                 continue
             try:
-                read_quantity(node, quantity.path, side_car_directory, expected)
+                if quantity.integer:
+                    read_integer(node, quantity.path)
+                else:
+                    read_quantity(node, quantity.path, side_car_directory, expected)
             except QuantityError as error:
                 problems.append(f"{where}: {error}")
     return problems

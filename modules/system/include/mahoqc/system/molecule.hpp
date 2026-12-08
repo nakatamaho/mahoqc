@@ -11,11 +11,13 @@
 
 #include "mahoqc/core/error.hpp"
 #include "mahoqc/core/math.hpp"
+#include "mahoqc/core/real_types.hpp"
 #include "mahoqc/core/scalar.hpp"
 #include "mahoqc/core/scalar_traits.hpp"
 #include "mahoqc/io/input.hpp"
 #include "mahoqc/system/electron_counts.hpp"
 #include "mahoqc/system/elements.hpp"
+#include "mahoqc/system/size_limit.hpp"
 
 #include <array>
 #include <cstddef>
@@ -24,6 +26,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -81,6 +84,7 @@ namespace detail {
                                                     std::string_view type, const std::string& file,
                                                     std::size_t line_i, std::size_t line_j);
 [[noreturn]] void throw_energy_out_of_range(std::string_view type);
+[[noreturn]] void throw_too_many_atoms_for_binary32(std::size_t atoms, std::int64_t limit);
 [[noreturn]] void throw_term_not_finite();
 [[noreturn]] void throw_charge_sum_overflow();
 
@@ -195,14 +199,20 @@ Real internuclear_distance(const Nucleus<Real>& a, const Nucleus<Real>& b) {
     return math::sqrt(s);
 }
 
-// E_nuc of GEO-EQ-004, evaluated as specified in docs/design/system.md,
+namespace detail {
+
+// The sum of GEO-EQ-004, evaluated as specified in docs/design/system.md,
 // "Evaluation": one accumulator, recursive summation over A = 0, ..., n - 2 and
 // B = A + 1, ..., n - 1 in input order. Before each term, the squared distance
 // is checked against the range of the type ("Range of the scalar type"): not
 // finite, or below the smallest positive normal number, is an Error of kind
 // invalid_input located at atom B, or at the geometry file. A running sum that
 // is not finite is an Error of kind invalid_input at "system.geometry".
-template <RealScalar Real> Real nuclear_repulsion_energy(const Molecule<Real>& molecule) {
+//
+// Without the size limit of binary32 ("Size limit of binary32"), which
+// nuclear_repulsion_energy checks first. Separate so that the binary32
+// adequacy test can measure binary32 beyond the limit; no executable calls it.
+template <RealScalar Real> Real nuclear_repulsion_sum(const Molecule<Real>& molecule) {
     const std::vector<Nucleus<Real>>& nuclei = molecule.nuclei();
     const std::string& file = molecule.geometry_file();
     const std::string_view type = scalar_traits<Real>::name;
@@ -210,24 +220,42 @@ template <RealScalar Real> Real nuclear_repulsion_energy(const Molecule<Real>& m
     Real energy = Real(0);
     for (std::size_t a = 0; a + 1 < nuclei.size(); ++a) {
         for (std::size_t b = a + 1; b < nuclei.size(); ++b) {
-            const Real s = detail::squared_distance(nuclei[a].position, nuclei[b].position);
+            const Real s = squared_distance(nuclei[a].position, nuclei[b].position);
             if (!math::is_finite(s)) {
-                detail::throw_squared_distance_not_finite(a, b, type, file, nuclei[a].line,
-                                                          nuclei[b].line);
+                throw_squared_distance_not_finite(a, b, type, file, nuclei[a].line,
+                                                  nuclei[b].line);
             }
             if (s < smallest_normal) {
-                detail::throw_squared_distance_too_small(a, b, type, file, nuclei[a].line,
-                                                         nuclei[b].line);
+                throw_squared_distance_too_small(a, b, type, file, nuclei[a].line,
+                                                 nuclei[b].line);
             }
             const Real distance = math::sqrt(s);
             // At most 118 * 118 = 13924, exact in std::int64_t.
             const std::int64_t charge_product =
                 static_cast<std::int64_t>(nuclei[a].atomic_number) * nuclei[b].atomic_number;
-            const Real term = detail::pair_term(charge_product, distance);
-            energy = detail::add_term(energy, term);
+            const Real term = pair_term(charge_product, distance);
+            energy = add_term(energy, term);
         }
     }
     return energy;
+}
+
+} // namespace detail
+
+// E_nuc of GEO-EQ-004. In binary32, a molecule of more nuclei than
+// binary32_atom_limit() is first rejected with an Error of kind invalid_input
+// at "system.geometry" (docs/design/system.md, "Size limit of binary32"); the
+// other types have no size limit. The sum is then evaluated by
+// detail::nuclear_repulsion_sum, with its range checks.
+template <RealScalar Real> Real nuclear_repulsion_energy(const Molecule<Real>& molecule) {
+    if constexpr (std::is_same_v<Real, Binary32>) {
+        const std::int64_t limit = binary32_atom_limit();
+        const std::size_t atoms = molecule.nuclei().size();
+        if (atoms > static_cast<std::size_t>(limit)) {
+            detail::throw_too_many_atoms_for_binary32(atoms, limit);
+        }
+    }
+    return detail::nuclear_repulsion_sum(molecule);
 }
 
 } // namespace mahoqc::system

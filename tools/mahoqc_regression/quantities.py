@@ -26,8 +26,20 @@ from typing import Tuple, Union
 from . import exact
 from .jsontext import JsonNumber
 
-# As documents.MAXIMUM_INTEGER_DIGITS: the digits of a signed 64-bit integer.
+# As documents.MAXIMUM_INTEGER_DIGITS and documents.INT64_MIN/INT64_MAX: an
+# integer is in the range of a signed 64-bit integer. Text longer than 19
+# digits is rejected before it is converted.
 MAXIMUM_INTEGER_DIGITS = 19
+INT64_MIN = -2 ** 63
+INT64_MAX = 2 ** 63 - 1
+
+
+def _int64_value(value: JsonNumber) -> int | None:
+    """The value of an integer token, or None outside the signed 64-bit range."""
+    if len(value.text.lstrip("-")) > MAXIMUM_INTEGER_DIGITS:
+        return None
+    number = int(value.text)
+    return number if INT64_MIN <= number <= INT64_MAX else None
 
 PLAIN_FILE_NAME = re.compile(r"[A-Za-z0-9_\-][A-Za-z0-9_.\-]*")
 SHA256_HEX = re.compile(r"[0-9a-f]{64}")
@@ -95,9 +107,10 @@ def _rounded(value: Fraction, binary: str | None, where: str) -> Fraction:
 def _integer(value: object, where: str) -> int:
     if not (isinstance(value, JsonNumber) and value.is_integer_token()):
         raise QuantityError(f"{where}: an integer is required")
-    if len(value.text.lstrip("-")) > MAXIMUM_INTEGER_DIGITS:
-        raise QuantityError(f"{where}: the integer has more than {MAXIMUM_INTEGER_DIGITS} digits")
-    return int(value.text)
+    number = _int64_value(value)
+    if number is None:
+        raise QuantityError(f"{where}: the integer is outside the range of a signed 64-bit integer")
+    return number
 
 
 def _shape(value: object, where: str) -> tuple[int, ...]:
@@ -171,6 +184,43 @@ def _read_quantity(node: object, path: str, side_car_directory: Path | None,
     raise QuantityError(f"{path}: an array quantity has values or a file")
 
 
+def _shortened(text: str) -> str:
+    """`text`, cut to 30 characters for a message."""
+    return text if len(text) <= 30 else text[:27] + "..."
+
+
+def read_integer(node: object, path: str) -> int:
+    """The integer result at `path` (docs/design/regression-harness.md, "Integer results").
+
+    A JSON integer: a number token without a fraction and without an
+    exponent, in the range of a signed 64-bit integer. Anything else raises
+    QuantityError, and only QuantityError, with a message naming what was
+    found.
+    """
+    if isinstance(node, JsonNumber):
+        if not node.is_integer_token():
+            raise QuantityError(f"{path}: the number {node.text} has a fraction or an exponent; an integer "
+                                f"result is a JSON integer")
+        number = _int64_value(node)
+        if number is None:
+            raise QuantityError(f"{path}: the integer {_shortened(node.text)} is outside the range of a "
+                                f"signed 64-bit integer, [-2^63, 2^63 - 1]")
+        return number
+    if isinstance(node, dict):
+        found = "a quantity object" if "unit" in node else "an object"
+    elif isinstance(node, str):
+        found = "a string"
+    elif isinstance(node, list):
+        found = "an array"
+    elif node is None:
+        found = "null"
+    elif isinstance(node, bool):
+        found = "a boolean"
+    else:
+        found = type(node).__name__
+    raise QuantityError(f"{path}: {found}, not an integer; an integer result is a JSON integer")
+
+
 def read_side_car(node: dict, path: str, shape: tuple[int, ...], directory: Path,
                   scalar_type: exact.ScalarType | None = None) -> list[Element]:
     """The elements of a side-car file, after its size and checksum are checked."""
@@ -206,8 +256,7 @@ def read_side_car(node: dict, path: str, shape: tuple[int, ...], directory: Path
         if "byte_order" in node:
             raise QuantityError(f"{path}.byte_order: given only for binary files")
         bits = node.get("precision_bits")
-        if not (isinstance(bits, JsonNumber) and bits.is_integer_token()) or \
-                len(bits.text.lstrip("-")) > MAXIMUM_INTEGER_DIGITS:
+        if not (isinstance(bits, JsonNumber) and bits.is_integer_token()) or _int64_value(bits) is None:
             raise QuantityError(f"{path}.precision_bits: an integer is required for mpfr elements")
         if scalar_type is not None and int(bits.text) != scalar_type.precision_bits:
             raise QuantityError(f"{path}.precision_bits: the file holds {bits.text}-bit elements; "

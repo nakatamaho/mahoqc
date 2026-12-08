@@ -8,6 +8,7 @@ add_library(mahoqc_system
     src/elements.cpp
     src/errors.cpp
     src/molecule_instances.cpp
+    src/size_limit.cpp
 )
 add_library(mahoqc::system ALIAS mahoqc_system)
 

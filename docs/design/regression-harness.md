@@ -192,10 +192,10 @@ The rules of an integer entry:
   and `binary64` is one of them;
 - an integer entry has no `unit` and no `kind`;
 - the compared path must address a JSON integer in the output and in the
-  reference: a number without a fraction and without an exponent, with at most
-  19 digits, the range of a signed 64-bit integer. A quantity object, a number
-  with a fraction or exponent, a string, an array, `null`, a missing path, or
-  longer text is a failure;
+  reference: a number without a fraction and without an exponent, in the range
+  of a signed 64-bit integer, $-2^{63}$ to $2^{63}-1$. A quantity object, a
+  number with a fraction or exponent, a string, an array, `null`, a missing
+  path, or an integer outside that range is a failure;
 - the two integers pass when they are equal and fail otherwise. They are not
   rounded to the scalar type of the run and have no distance;
 - the comparison of a binary64 result with a higher-precision self reference
@@ -211,13 +211,14 @@ new value, in place of the absolute and relative change.
 
 The `integer` member extends version 1 of `mahoqc-comparison`: every
 existing comparison file stays valid, and no file used the member before, so
-no migration is needed. The tools implement the extension in the
+no migration is needed. The tools implement the extension since the
 implementation stage of M1 ([`system.md`](../verification/system.md#integer-comparison-in-the-harness)).
 
 The `input.json` of a case names `binary64`. To run the case for another type,
 the harness replaces `numerics.scalar_type` and `numerics.precision_bits` and
 changes nothing else. The numbers in the example above only illustrate the form.
 
+<a id="self-reference"></a>
 ### Self reference
 
 A self reference is a complete MahoQC output document, stored as written, without
@@ -225,6 +226,13 @@ its `run` record. Its provenance record states the source revision, scalar type,
 and constants set that produced it. There is one file per scalar type; the
 `binary64` file is required for every case. The file of an `mpfr` run carries
 the precision in its name.
+
+The source revision of a self reference identifies a commit: it is the bare
+revision of a clean build of a committed tree. A revision `unknown`, or one
+ending in `-modified` (a build of a tree with uncommitted changes), does not.
+`check-regression-files` reports such a self reference, and `run-regression`
+fails every run that would compare with it. How a reference is generated from
+a committed revision is stated in [Updating references](#updating-references).
 
 Every scalar type a case lists has a self reference. `check-regression-files`
 reports a listed type without one, and `run-regression` fails that type. An
@@ -457,8 +465,9 @@ migrated.
 - The number of digits of a value is not bounded, so mpfr values of any
   precision are read.
 - An integer member (a schema version, a precision, a thread count, a
-  dimension) has at most 19 digits, the range of a signed 64-bit integer;
-  longer text is rejected.
+  dimension) lies in the range of a signed 64-bit integer, $-2^{63}$ to
+  $2^{63}-1$; an integer outside it is rejected. Text longer than 19 digits is
+  rejected without being converted.
 
 ### compare-output
 
@@ -469,6 +478,7 @@ document are read from its directory joined with its echoed `output.directory`;
 an echoed directory that breaks the rule of the case input is not used.
 `--output-files` and `--reference-files` override these defaults.
 
+<a id="updating-references"></a>
 ## Updating references
 
 A self reference is regenerated only by `update-reference`. The tool prints the
@@ -485,6 +495,26 @@ in the case directory first. It then moves the old side-car directory aside,
 moves the new one in, and replaces the JSON file last. If a step fails, the old
 side-car directory is moved back, so the old JSON file and its side-car files
 stay together, and the temporaries are removed.
+
+`update-reference` also refuses an output whose source revision does not
+identify a commit ([Self reference](#self-reference)). The option
+`--allow-dirty` writes it anyway, with a warning, for a local experiment; such
+a reference is not committed, and `check-regression-files` reports it.
+
+A self reference is generated from a clean build of a committed revision and
+records that revision without a suffix. The commit that contains the
+reference therefore cannot be the revision it records: the hash of a commit
+depends on the files in it. When code and its first references land together,
+they go in two consecutive commits:
+
+1. the first commit holds the code, without the new cases and without the CI
+   requirements of their `regression:` tests;
+2. the reference is generated with `update-reference` from a build of a clean
+   checkout of that commit, whose `source_revision` has no suffix;
+3. the second commit holds the cases, their references, and the CI
+   requirements of their tests. It changes no file that affects the executable,
+   so the references record the code they were generated from; the commit
+   message includes the reports of `update-reference`.
 
 ## Migration
 
