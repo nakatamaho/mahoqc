@@ -73,6 +73,29 @@ $$
 
 Nuclear labels MUST NOT be overloaded for spin-orbital indices.
 
+<a id="molecular-system"></a>
+## Molecular system
+
+The following symbols describe a molecular system. Their normative definitions are in [`molecular-system.md`](system/molecular-system.md).
+
+| Symbol | Meaning |
+| --- | --- |
+| $N_{\mathrm{nuc}}$ | Number of nuclei; nuclei are labelled $A = 1, \ldots, N_{\mathrm{nuc}}$ in the order of the input |
+| $\mathbf R_A = (R_{A,x}, R_{A,y}, R_{A,z})$ | Position of nucleus $A$, in bohr |
+| $Z_A$ | Charge of nucleus $A$ in units of the elementary charge; for a point nucleus it is the atomic number |
+| $R_{AB}$ | Distance $\lVert \mathbf R_A - \mathbf R_B \rVert$ between nuclei $A$ and $B$, in bohr |
+| $E_{\mathrm{nuc}}$ | Nuclear repulsion energy, in hartree |
+| $\mathcal Q$ | Total charge of the system in units of the elementary charge, an integer |
+| $\mathcal M$ | Spin multiplicity, a positive integer |
+| $\mathcal S$ | Total spin quantum number, $\mathcal M = 2\mathcal S + 1$ |
+| $\mathcal M_S$ | Spin projection quantum number |
+| $\hat{\mathcal S}^2$, $\hat{\mathcal S}_z$ | Operators of the square of the total spin and of its projection on the quantization axis |
+| $N_{\alpha}$, $N_{\beta}$ | Numbers of electrons with spin $\alpha$ and $\beta$ |
+
+The component subscripts $x$, $y$, $z$ of $\mathbf R_A$ are written after a comma, so that $R_{A,x}$ cannot be read as a quantity with the two labels $A$ and $x$, such as a distance $R_{AB}$. The total charge and the multiplicity are written in calligraphic letters because $Q$ is a combined spin-orbital index and because Loos (2026) uses $M$ for the number of nuclei and $M_A$ for the mass of nucleus $A$. The total spin, its projection, and the spin operators are calligraphic for the same reason: plain $S$ is a combined spin-orbital index and $S_{\mu\nu}$ is the overlap matrix, so plain $S$ is never a spin quantum number. In $\mathcal M_S$ the subscript $S$ is part of the name of the projection quantum number and not an index; $\mathcal M_S$ is distinct from the multiplicity $\mathcal M$, which carries no subscript.
+
+Mathematical documents number nuclei from 1. Implementation and the location paths of input documents number atoms from 0; atom $A$ of a formula is the atom at position $A - 1$ of the input.
+
 ## AO and MO indices
 
 Greek indices $\mu,\nu,\lambda,\kappa$ are reserved for atomic-orbital or one-particle basis-function indices. An AO basis function is $\phi_{\mu}(\mathbf r)$. The number of spatial basis functions is $K$, and the number of electrons is $N$.
@@ -277,7 +300,11 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 | Fourth AO index | $\kappa$ | $\sigma$, which MahoQC reserves for spin |
 | Spin-orbital index | Uppercase $P,Q,R,S$ | Lowercase $p,q,r,s$, specified locally |
 | Core Hamiltonian matrix | $h_{\mu\nu}$ | $H_{\mu\nu}$ |
+| Number of nuclei | $N_{\mathrm{nuc}}$ | $M$; MahoQC writes $\mathcal M$ for the multiplicity |
+| Total spin and its projection | $\mathcal S$, $\mathcal M_S$ | $S$, $M_S$; MahoQC uses plain $S$ as a spin-orbital index |
+| Spin operators | $\hat{\mathcal S}^2$, $\hat{\mathcal S}_z$ | $\hat S^2$, $\hat S_z$ |
 
 ## Revision history
 
+- 2026-12-08: section [Molecular system](#molecular-system) added for milestone M1. Total spin $\mathcal S$, its projection $\mathcal M_S$, and the spin operators $\hat{\mathcal S}^2$, $\hat{\mathcal S}_z$ are calligraphic (owner decision of 2026-12-08), so that plain $S$ keeps its single meaning as a spin-orbital index. Rows for the number of nuclei, the total spin, and the spin operators added to [Relation to the source notation](#relation-to-the-source-notation). No equation ID was added or changed.
 - 2026-12-07: orbital symbols changed to $\phi_{\mu}$ (AO), $\psi_{p}$ (spatial MO), and $\chi_{P}$ (spin orbital), previously $\chi_{\mu}$, $\phi_{p}$, and $\psi_{p\sigma}$. The spin function is written $\sigma(\omega)$. Equations [`NOT-EQ-014`](#not-eq-014) to [`NOT-EQ-018`](#not-eq-018) added. The meaning of existing equation IDs is unchanged.

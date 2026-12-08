@@ -153,6 +153,17 @@ file; a side-car file without a known prefix fails at `output.prefix`.
 - **Precision.** `precision_bits` above the limit of the MPFR library is
   rejected at `numerics.precision_bits`.
 
+<a id="planned-additions-m1"></a>
+## Planned additions (M1)
+
+Milestone M1 adds four members to the public types of `io` so that the
+`system` module can name the source of an atom in its errors:
+`XyzAtom::element_column`, `Geometry::file`, `Atom::line`, and
+`Atom::element_column`. Their contracts and the test each needs are listed in
+[`system.md`](../design/system.md#changes-to-io). The tests are recorded in
+this section, with their files, when they exist; until then nothing here is
+evidence.
+
 ## Not covered
 
 - Byte order conversion on a big-endian machine; the code path exists but no

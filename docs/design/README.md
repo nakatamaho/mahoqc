@@ -21,3 +21,5 @@ mathematics in [`../formulation/`](../formulation/README.md).
 - [`regression-harness.md`](regression-harness.md): regression files and the
   tools that run, compare, update, and migrate them (draft).
 - [`code-naming.md`](code-naming.md): mapping from notation to identifiers.
+- [`system.md`](system.md): the `system` module and `mahoqc-system` (draft,
+  M1).

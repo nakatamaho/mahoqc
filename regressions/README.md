@@ -57,7 +57,8 @@ Two kinds are kept apart.
 ## Comparison
 
 Results are compared as numbers, quantity by quantity, with a tolerance that is
-stated per quantity and justified. Provenance fields are ignored.
+stated per quantity and justified. Integer results, such as electron counts,
+are compared exactly, with no tolerance. Provenance fields are ignored.
 
 ## When the specification changes
 

@@ -302,7 +302,7 @@ The initial centrally documented topic prefixes are:
 
 | Prefix | Topic |
 | --- | --- |
-| `GEO` | Molecular geometry |
+| `GEO` | Molecular system: geometry, nuclear repulsion, electron counts |
 | `GBS` | Gaussian basis functions |
 | `GPT` | Gaussian product theorem |
 | `OVL` | Overlap integrals |

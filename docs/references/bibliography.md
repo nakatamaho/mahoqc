@@ -110,3 +110,14 @@ authoritative bibliographic records.
 - URL: <https://standards.ieee.org/ieee/754/6210/>
 - Verification: title, number, and dates checked against the IEEE Standards Association record. No DOI or ISBN is recorded because the publisher record could not be read.
 - Relevance to MahoQC: binary32, binary64, and binary128 formats and their interchange encodings.
+
+<a id="iupac-periodic-table-2022"></a>
+### IUPAC — Periodic Table of the Elements, version dated 4 May 2022
+
+- Author: International Union of Pure and Applied Chemistry (IUPAC)
+- Title: IUPAC Periodic Table of the Elements
+- Container: one-page table, version dated 4 May 2022; copyright 2022 IUPAC
+- URL: <https://iupac.org/wp-content/uploads/2022/07/IUPAC_Periodic_Table-04May22_CRA.pdf>
+- SHA-256 of the file consulted: `ef6ca2f6d46554f96e30ad3a60693d6630fe45ad81ce83cb14e508c6cbb7d3b3`
+- Verification: title, version date, and copyright line checked against the document itself. No DOI is printed on it, and none is recorded. The file is not redistributed.
+- Relevance to MahoQC: element symbols and atomic numbers ([`GEO-DEF-001`](../formulation/system/molecular-system.md#geo-def-001)). Only the symbols and atomic numbers are used; names, atomic weights, and layout are not reproduced.

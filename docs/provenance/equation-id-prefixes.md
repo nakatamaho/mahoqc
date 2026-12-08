@@ -6,7 +6,7 @@ equation numbers. The prefix meanings are centrally defined here.
 | Prefix | Topic |
 | --- | --- |
 | `NOT` | Normative notation |
-| `GEO` | Molecular geometry and nuclear repulsion |
+| `GEO` | Molecular system: geometry, nuclear repulsion, electron counts |
 | `GBS` | Gaussian basis functions |
 | `GPT` | Gaussian product theorem |
 | `OVL` | Overlap integrals |

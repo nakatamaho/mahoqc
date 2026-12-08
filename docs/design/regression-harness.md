@@ -133,7 +133,8 @@ restrictions, which `check-regression-files` enforces:
 ```
 
 Each entry names one result by its path in the output document and gives its
-tolerance. The tolerance states its kind, as required by
+tolerance, or, for an integer result, states that it is compared exactly
+([Integer results](#integer-results)). The tolerance states its kind, as required by
 [`scalar-types.md`](scalar-types.md), and a justification. It is given per scalar
 type, because one value cannot serve types of different precision; a case is run
 only for the types it lists. A result that is not listed is not compared.
@@ -161,8 +162,57 @@ The rules of a tolerance:
   [`input-output-schema.md`](input-output-schema.md) does not allow; the files of
   the harness are exempt from that grammar;
 - `unit` must equal the unit of the compared result;
-- the compared path must address a quantity, an object with a `unit`, in the
-  output; anything else is a failure.
+- the compared path of an entry with `tolerance` must address a quantity, an
+  object with a `unit`, in the output; anything else is a failure.
+
+<a id="integer-results"></a>
+#### Integer results
+
+Some results are integers, such as the electron counts of `mahoqc-system`.
+[`input-output-schema.md`](input-output-schema.md) ("Quantities") writes such a
+count as a plain JSON integer without a unit, for example
+`"electron_count": 10`. An integer result is compared exactly, with no
+tolerance (owner decision of 2026-12-08):
+
+```json
+{
+  "path": "results.electron_count",
+  "integer": { "binary64": "exact", "binary32": "exact", "mpfr-256": "exact" },
+  "justification": "The electron count is an integer and must not change"
+}
+```
+
+The rules of an integer entry:
+
+- an entry has exactly one of `tolerance` and `integer`; an entry with both or
+  with neither is a problem;
+- `integer` is a map from scalar type tag to the string `exact`, the only
+  value allowed. Its keys follow the rules of the keys of a tolerance map: they
+  are the scalar types the case is run for, every entry lists the same types,
+  and `binary64` is one of them;
+- an integer entry has no `unit` and no `kind`;
+- the compared path must address a JSON integer in the output and in the
+  reference: a number without a fraction and without an exponent, with at most
+  19 digits, the range of a signed 64-bit integer. A quantity object, a number
+  with a fraction or exponent, a string, an array, `null`, a missing path, or
+  longer text is a failure;
+- the two integers pass when they are equal and fail otherwise. They are not
+  rounded to the scalar type of the run and have no distance;
+- the comparison of a binary64 result with a higher-precision self reference
+  of the same case compares integers exactly as well;
+- an external reference lists no integer entry; integer results are compared
+  with self references only.
+
+The report of an integer comparison states the path, the reference integer,
+the obtained integer, and `exact` in place of the distance and the tolerance,
+for example `results.electron_count: reference 10, obtained 10, exact: pass`.
+`update-reference` reports an integer result as unchanged, or with its old and
+new value, in place of the absolute and relative change.
+
+The `integer` member extends version 1 of `mahoqc-comparison`: every
+existing comparison file stays valid, and no file used the member before, so
+no migration is needed. The tools implement the extension in the
+implementation stage of M1 ([`system.md`](../verification/system.md#integer-comparison-in-the-harness)).
 
 The `input.json` of a case names `binary64`. To run the case for another type,
 the harness replaces `numerics.scalar_type` and `numerics.precision_bits` and
@@ -388,7 +438,8 @@ migrated.
   run, and `compare-output` treats any other pair of different scalar types as a
   usage error.
 - A missing result, a result with a different unit, or a result with a different
-  shape is a failure, not a skipped comparison.
+  shape is a failure, not a skipped comparison. So is a result of an
+  [integer entry](#integer-results) that is not an integer.
 
 ### Numbers
 
@@ -482,3 +533,4 @@ The rules of a migration:
 | Ignored entries | An entry whose name begins with `.` is ignored at every level of `regressions/` and `samples/`, rather than only `.gitkeep`, so that operating-system files such as `.DS_Store` never stop the registration of the cases. |
 | Symbolic links | No symbolic link belongs under `regressions/` or `samples/`; a link is a problem of `check-regression-files` or `check-samples` and is never followed. |
 | Sample validation | The layout is checked in Python (`check-samples`); the input is validated by the `io` reader itself (`io_check_input`), because the tools hold no complete statement of the input schema. |
+| Integer results | Decided by the owner on 2026-12-08: integer results are compared exactly, through an `integer` entry of the comparison specification, so that the electron counts of M1 and later integer results are protected by the regression suite. |

@@ -142,7 +142,7 @@ a unit.
 | Section | Content | Specified in |
 | --- | --- | --- |
 | `schema` | Schema name and version | This document |
-| `system` | Geometry, total charge, spin multiplicity | This document and the `system` module design (M1) |
+| `system` | Geometry, total charge, spin multiplicity | This document and [`system.md`](system.md) |
 | `method` | Method name and its options | The design document of each method module |
 | `basis` | Basis set selection, where the method uses one | The `basis` module design (M2) |
 | `numerics` | Scalar type, precision for `mpfr`, thread count, thresholds | This document and [`scalar-types.md`](scalar-types.md) |
@@ -156,9 +156,10 @@ passed to the module and echoed in the output as given, without further checks.
 ### System
 
 `geometry` is described below. `charge` and `multiplicity` are required
-integers without defaults; the multiplicity is at least 1. Further checks, such
-as the consistency of charge and multiplicity with the electron count, belong
-to the `system` module (M1).
+integers without defaults; the multiplicity is at least 1. Further checks
+belong to the `system` module ([`system.md`](system.md#validation-and-errors)):
+whether each element symbol denotes an element, whether two nuclei coincide,
+and whether charge and multiplicity are consistent with the electron count.
 
 <a id="geometry"></a>
 ### Geometry
