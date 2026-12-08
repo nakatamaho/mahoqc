@@ -36,3 +36,5 @@ obtain the CI behaviour.
 | [`linalg.md`](linalg.md) | Oracles and tolerances of the `linalg` tests |
 | [`io.md`](io.md) | Oracles of the `io` tests: JSON, SHA-256, XYZ, input and output documents, side-car files |
 | [`system.md`](system.md) | Plan (M1): element table, electron counts, nuclear repulsion energy, binary32 adequacy, regression cases |
+| [`basis.md`](basis.md) | Plan (M2): solid harmonics, normalization, orders, basis-set data |
+| [`integrals.md`](integrals.md) | Plan (M2): independent oracles, Boys function references, invariants, precision per scalar type, black-box comparison, regression cases and samples |

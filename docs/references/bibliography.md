@@ -30,6 +30,7 @@ authoritative bibliographic records.
 - Container: Wiley, 2000
 - ISBN: `9780471967552` (verified)
 - DOI: [`10.1002/9781119019572`](https://doi.org/10.1002/9781119019572) (verified electronic edition)
+- Copy consulted: the paperback reprint of November 2012, PB ISBN `9781118531471`, as printed on the copyright page of that copy (verified against the copyright page, 2026-12-09). Chapters 6 and 9, cited by section, equation, and table numbers in the documents of milestone M2, were read from this printing; the numbers cited are those of this printing.
 - Relevance to MahoQC: Gaussian basis functions and molecular integral notation.
 
 <a id="boys-1950"></a>
@@ -40,6 +41,36 @@ authoritative bibliographic records.
 - Container: Proceedings of the Royal Society of London. Series A, 200, 542–554, 1950
 - DOI: [`10.1098/rspa.1950.0036`](https://doi.org/10.1098/rspa.1950.0036) (verified)
 - Relevance to MahoQC: Boys-function-based Gaussian integral formulation.
+
+<a id="mcmurchie-davidson-1978"></a>
+### McMurchie and Davidson — One- and two-electron integrals over Cartesian Gaussian functions
+
+- Authors: Larry E. McMurchie; Ernest R. Davidson
+- Title: One- and Two-Electron Integrals over Cartesian Gaussian Functions
+- Container: Journal of Computational Physics, 26 (2), 218–231, 1978
+- DOI: [`10.1016/0021-9991(78)90092-x`](https://doi.org/10.1016/0021-9991(78)90092-x) (not printed on the article; verified with the Crossref record, 2026-12-09)
+- Verification: authors, title, journal, volume, pages, and year checked against the article itself; issue, DOI, and the same fields checked against the Crossref record.
+- Relevance to MahoQC: Hermite expansion of Gaussian products and Hermite Coulomb integrals; the McMurchie–Davidson method of the integrals of M2.
+
+<a id="obara-saika-1986"></a>
+### Obara and Saika — Efficient recursive computation of molecular integrals
+
+- Authors: S. Obara; A. Saika
+- Title: Efficient recursive computation of molecular integrals over Cartesian Gaussian functions
+- Container: The Journal of Chemical Physics, 84 (7), 3963–3974, 1986
+- DOI: [`10.1063/1.450106`](https://doi.org/10.1063/1.450106) (printed on the article; checked against the Crossref record, 2026-12-09)
+- Verification: authors, title, journal, volume, issue, first page, year, and DOI checked against the article itself; last page and the same fields checked against the Crossref record.
+- Relevance to MahoQC: recurrence relations of the independent verification oracle of M2.
+
+<a id="head-gordon-pople-1988"></a>
+### Head-Gordon and Pople — Two-electron integrals by recurrence relations
+
+- Authors: Martin Head-Gordon; John A. Pople
+- Title: A method for two-electron Gaussian integral and integral derivative evaluation using recurrence relations
+- Container: The Journal of Chemical Physics, 89 (9), 5777–5786, 1988
+- DOI: [`10.1063/1.455553`](https://doi.org/10.1063/1.455553) (printed on the article; checked against the Crossref record, 2026-12-09)
+- Verification: authors, title, journal, volume, issue, first page, year, and DOI checked against the article itself; last page and the same fields checked against the Crossref record.
+- Relevance to MahoQC: the horizontal recurrence relation used in the independent verification oracle of M2.
 
 <a id="loos-2026"></a>
 ### Loos — Many Electrons, One Determinant

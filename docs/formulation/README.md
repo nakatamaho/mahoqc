@@ -7,3 +7,11 @@ stay at this level.
 - [`notation.md`](notation.md): normative notation.
 - [`system/molecular-system.md`](system/molecular-system.md): elements,
   geometry, nuclear repulsion energy, electron and spin counts (M1).
+- [`basis/gaussian-basis.md`](basis/gaussian-basis.md): Gaussian basis
+  functions, normalization, real solid harmonics, and the order of the
+  functions (M2).
+- [`integrals/molecular-integrals.md`](integrals/molecular-integrals.md):
+  overlap, kinetic-energy, nuclear-attraction, and electron-repulsion
+  integrals in McMurchie–Davidson form (M2).
+- [`integrals/boys-function.md`](integrals/boys-function.md): the Boys
+  function, its recursion, series, and asymptotic expansion (M2).

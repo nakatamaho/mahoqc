@@ -160,6 +160,7 @@ An interchange format is sometimes specified only by data-model definitions kept
 Authorized sources:
 
 - **QCSchema**, as defined by the data-model definitions in the QCElemental repository (authorized 2026-12-07).
+- **Basis Set Exchange JSON format**, as defined by the schema and the format documentation of the Basis Set Exchange; no other code of the Basis Set Exchange (authorized 2026-12-09, owner decision).
 
 Limits:
 

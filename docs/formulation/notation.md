@@ -96,6 +96,52 @@ The component subscripts $x$, $y$, $z$ of $\mathbf R_A$ are written after a comm
 
 Mathematical documents number nuclei from 1. Implementation and the location paths of input documents number atoms from 0; atom $A$ of a formula is the atom at position $A - 1$ of the input.
 
+<a id="gaussian-basis-functions-and-integrals"></a>
+## Gaussian basis functions and molecular integrals
+
+The following symbols are used by the formulations of milestone M2: [`gaussian-basis.md`](basis/gaussian-basis.md), [`molecular-integrals.md`](integrals/molecular-integrals.md), and [`boys-function.md`](integrals/boys-function.md). All quantities are in atomic units: exponents in $\mathrm{bohr}^{-2}$, positions in bohr.
+
+| Symbol | Meaning |
+| --- | --- |
+| $\ell$ | Angular momentum of a shell: the degree of its polynomial factor, $\ell \ge 0$ |
+| $m$ | Index of a real solid harmonic within a shell, $-\ell \le m \le \ell$ |
+| $\mathbf a = (a_x, a_y, a_z)$ | Cartesian power triple of a primitive Gaussian, nonnegative integers with $a_x + a_y + a_z = \ell$; $\mathbf b$, $\mathbf c$, $\mathbf d$ are the triples of the second, third, and fourth Gaussian of an integral |
+| $\xi_a$, $\xi_b$, $\xi_c$, $\xi_d$ | Exponents of the primitive Gaussians labelled $a$, $b$, $c$, $d$; positive |
+| $\mathbf R_a$, $\mathbf R_b$, $\mathbf R_c$, $\mathbf R_d$ | Centers of the primitive Gaussians labelled $a$, $b$, $c$, $d$ |
+| $\mathcal A_{\ell}$ | Set of the Cartesian power triples of total degree $\ell$, the Cartesian components of a shell |
+| $G_{\mathbf a}(\mathbf r; \xi, \mathbf R)$ | Unnormalized primitive Cartesian Gaussian with power triple $\mathbf a$, exponent $\xi$, and center $\mathbf R$ |
+| $G_a$, $G_b$, $G_c$, $G_d$; $G^{x}_{a}$ | The primitive Gaussians labelled $a$, $b$, $c$, $d$ in an integral; the $x$ factor of $G_a$ |
+| $N_{\mathrm{prim}}$, $N_{\mathrm{prim},\mu}$ | Number of primitives of a shell; of the shell of basis function $\mu$ |
+| $g$, $g'$; $g_1, \ldots, g_4$ | Primitive indices within a contraction, from 1 to $N_{\mathrm{prim}}$ |
+| $\xi_g$, $D_g$ | Exponent and contraction coefficient of primitive $g$; $D_g$ refers to normalized primitives |
+| $\mathcal N_{\ell}(\xi)$ | Normalization constant of a primitive of angular momentum $\ell$ and exponent $\xi$ |
+| $\mathcal N^{\mathrm c}$ | Normalization constant of a contracted function |
+| $\mathcal C_{\mathbf a}$ | Normalization factor of the Cartesian component $\mathbf a$ relative to $x^{\ell}$ |
+| $\mathsf S_{\ell m}(\mathbf r)$ | Real solid harmonic |
+| $\mathsf S^{\ell m}_{\mathbf a}$ | Coefficient of the monomial $x^{a_x} y^{a_y} z^{a_z}$ in $\mathsf S_{\ell m}$ |
+| $\mathcal N^{\mathrm S}_{\ell m}$ | Normalization constant of the real solid harmonic $\mathsf S_{\ell m}$ |
+| $\mathsf U^{(\ell)}_{\mathbf a m}$ | Matrix from Cartesian to real-solid-harmonic functions of a shell |
+| $\zeta$, $\eta$ | Total exponents of the bra pair, $\xi_a + \xi_b$, and of the ket pair, $\xi_c + \xi_d$ |
+| $\xi_{ab}$ | Reduced exponent of a pair, $\xi_a \xi_b / \zeta$ |
+| $\vartheta$ | Reduced exponent of two pairs, $\zeta \eta / (\zeta + \eta)$ |
+| $\mathbf P$, $\mathbf Q$ | Centers of the Gaussian products of the bra and of the ket pair; positions, not a density matrix or a combined index |
+| $\Xi_{ab}$, $\Xi^{x}_{ab}$ | Prefactor of the Gaussian product of $a$ and $b$; its factor for the $x$ direction |
+| $X_{Pa}$, $X_{ab}$, $X_{PC}$, $X_{PQ}$ | $x$ components of $\mathbf P - \mathbf R_a$, $\mathbf R_a - \mathbf R_b$, $\mathbf P - \mathbf R_C$, $\mathbf P - \mathbf Q$; $Y$ and $Z$ likewise for $y$ and $z$ |
+| $\Lambda_{t}$, $\Lambda_{tuv}$ | Hermite Gaussians |
+| $t$, $u$, $v$ and $t'$, $u'$, $v'$ | Hermite indices of the bra and of the ket pair, nonnegative integers |
+| $E^{a_x b_x}_{t}$ | Coefficient of the expansion of a one-dimensional Gaussian product in Hermite Gaussians |
+| $\varpi$ | Exponent of a Hermite Coulomb integral: $\zeta$ for nuclear attraction, $\vartheta$ for electron repulsion |
+| $\mathcal R^{(n)}_{tuv}$ | Hermite Coulomb integral of order $n$ |
+| $L$ | Sum of the angular momenta of the Gaussians of an integral; the highest order of the Boys function it needs |
+| $F_n(w)$ | Boys function of integer order $n \ge 0$ and argument $w \ge 0$ |
+| $f_{n,k}(w)$ | Terms of the convergent series of $F_n$ |
+| $\mathcal L_n(w)$ | Leading term of $F_n$ for large $w$ |
+| $c_{n,k}(w)$, $J$, $\rho_{n,J}(w)$ | Coefficients of the asymptotic expansion of $F_n$, its number of terms, and its remainder |
+| $r_j(w)$ | Bound of the remainder $\rho_{n,n+j}$ relative to $\mathcal L_n$ |
+| $T_{\mu\nu}$, $V_{\mu\nu}$ | Kinetic-energy and nuclear-attraction matrices over AOs |
+
+In these formulations the bold letters $\mathbf a$, $\mathbf b$, $\mathbf c$, $\mathbf d$ and the subscripts $a$, $b$, $c$, $d$ label Gaussians, as in [Loos (2026)](../references/bibliography.md#loos-2026); they are not virtual-orbital indices, and no formula of these topics contains an MO index. A lower-case subscript names a Gaussian ($\mathbf R_c$, the center of Gaussian $c$), an upper-case subscript a nucleus ($\mathbf R_C$, the position of nucleus $C$). Within the derivations of the solid harmonics, $t$, $u$, and $k$ are summation indices, and in the Boys-function documents $i$, $j$, and $k$ are summation and truncation indices; they are declared where they are used. Integration variables, such as $s$, $q$, and $u$ in the Boys-function derivations, are bound to their integral and declared with it; they are not Hermite indices. The Boys function $F_n(w)$, with an integer order and a real argument, is distinct from the Fock matrix $F_{\mu\nu}$ of [Matrix notation](#matrix-notation), which carries two AO indices. The Gaussian-product prefactor is $\Xi_{ab}$ and not $K$, because $K$ is the number of basis functions; the primitive count is $N_{\mathrm{prim}}$ and not $G$, because $G$ is the primitive Gaussian itself. The design and verification documents of M2 write the unit roundoff $2^{-p}$ of a $p$-bit type as $\varepsilon_p$, because $u$ is a Hermite index.
+
 ## AO and MO indices
 
 Greek indices $\mu,\nu,\lambda,\kappa$ are reserved for atomic-orbital or one-particle basis-function indices. An AO basis function is $\phi_{\mu}(\mathbf r)$. The number of spatial basis functions is $K$, and the number of electrons is $N$.
@@ -134,6 +180,7 @@ $$
 
 Here $\sigma(\omega)$ is the spin function, either $\alpha(\omega)$ or $\beta(\omega)$. When a single combined spin-orbital index is useful, use uppercase Latin letters $P,Q,R,S$. A combined index represents both a spatial-orbital label and a spin label, and the spin orbital is then written $\chi_{P}(x)$. It is not a nuclear label and MUST NOT be interpreted as one.
 
+<a id="matrix-notation"></a>
 ## Matrix notation
 
 The following matrix names are reserved:
@@ -303,8 +350,15 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 | Number of nuclei | $N_{\mathrm{nuc}}$ | $M$; MahoQC writes $\mathcal M$ for the multiplicity |
 | Total spin and its projection | $\mathcal S$, $\mathcal M_S$ | $S$, $M_S$; MahoQC uses plain $S$ as a spin-orbital index |
 | Spin operators | $\hat{\mathcal S}^2$, $\hat{\mathcal S}_z$ | $\hat S^2$, $\hat S_z$ |
+| Primitive Gaussian exponents | $\xi_a$, $\xi_b$, $\xi_c$, $\xi_d$, and $\xi_g$ | $\alpha$, $\beta$, $\gamma$, $\delta$; MahoQC reserves $\alpha$, $\beta$ for spin, $\gamma$ for the 1-RDM, and $\delta$ for the Kronecker symbol |
+| Centers of primitive Gaussians | $\mathbf R_a$, $\mathbf R_b$, $\mathbf R_c$, $\mathbf R_d$ | $\mathbf A$, $\mathbf B$, $\mathbf C$, $\mathbf D$; MahoQC uses upper-case letters for nuclear labels |
+| Primitive index in a contraction | $g$, $g'$ | $i$, $j$, $k$, $l$, which MahoQC reserves for occupied orbitals; MahoQC does not use $h$, which names the core Hamiltonian $h_{\mu\nu}$ |
+| Gaussian-product prefactor | $\Xi_{ab}$ | $K_{\zeta,P}$; MahoQC uses $K$ for the number of basis functions |
+| Boys function | $F_n(w)$ | $F_m(x)$; MahoQC uses $m$ for the solid-harmonic index and $x$ for the spin-space coordinate |
+| Hermite Coulomb integral | $\mathcal R^{(n)}_{tuv}$ | $R_{tuv}$ ([Helgaker, Jørgensen, and Olsen (2000)](../references/bibliography.md#helgaker-jorgensen-olsen-mest), Eq. (9.9.9)); MahoQC uses $R$ for positions and distances |
 
 ## Revision history
 
+- 2026-12-09: section [Gaussian basis functions and molecular integrals](#gaussian-basis-functions-and-integrals) added for milestone M2, with the corresponding rows of [Relation to the source notation](#relation-to-the-source-notation). After review on the same day, symbols that clashed with existing ones were replaced: the Gaussian-product prefactor $K_{ab}$ by $\Xi_{ab}$, the primitive count $G$ by $N_{\mathrm{prim}}$, the primitive index $h$ by $g'$, the Boys series terms $\tau_{n,k}$ by $f_{n,k}$, the asymptotic truncation $K$ by $J$, and the leading term $L_n$ by $\mathcal L_n$; rows for the primitive Gaussian, $\mathcal A_{\ell}$, $L$, and the Boys auxiliaries were added, and an explicit anchor for [Matrix notation](#matrix-notation). No equation ID was added or changed, and no equation changed its mathematical meaning.
 - 2026-12-08: section [Molecular system](#molecular-system) added for milestone M1. Total spin $\mathcal S$, its projection $\mathcal M_S$, and the spin operators $\hat{\mathcal S}^2$, $\hat{\mathcal S}_z$ are calligraphic (owner decision of 2026-12-08), so that plain $S$ keeps its single meaning as a spin-orbital index. Rows for the number of nuclei, the total spin, and the spin operators added to [Relation to the source notation](#relation-to-the-source-notation). No equation ID was added or changed.
 - 2026-12-07: orbital symbols changed to $\phi_{\mu}$ (AO), $\psi_{p}$ (spatial MO), and $\chi_{P}$ (spin orbital), previously $\chi_{\mu}$, $\phi_{p}$, and $\psi_{p\sigma}$. The spin function is written $\sigma(\omega)$. Equations [`NOT-EQ-014`](#not-eq-014) to [`NOT-EQ-018`](#not-eq-018) added. The meaning of existing equation IDs is unchanged.
