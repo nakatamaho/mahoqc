@@ -12,10 +12,11 @@ an implementation reference; see the
 
 ## Status
 
-The repository was restarted from a blank slate in December 2026. It currently
-contains the development rules, the normative notation, the documentation
-structure, and the checking tools. It contains no quantum chemistry code yet.
-The order of work is defined in [`ROADMAP.md`](ROADMAP.md).
+The repository was restarted from a blank slate on 2026-12-07. Milestones M0
+(foundations) and M1 (system definition) are done; M2 (Gaussian basis and
+integrals) is in progress. The order of work is defined in
+[`ROADMAP.md`](ROADMAP.md), and [`HISTORY.md`](HISTORY.md) records when each
+milestone started and finished.
 
 ## Design in brief
 
@@ -40,6 +41,7 @@ The software architecture is described in
 | [`AGENTS.md`](AGENTS.md) | Development rules for human and AI-assisted work |
 | [`SOURCE_INDEPENDENCE.md`](SOURCE_INDEPENDENCE.md) | Normative source-independence policy |
 | [`ROADMAP.md`](ROADMAP.md) | Milestones and their order |
+| [`HISTORY.md`](HISTORY.md) | Start and end of the repository and of each milestone |
 | [`docs/`](docs/README.md) | Notes, derivations, formulation, design, verification, references, provenance |
 | [`modules/`](modules/README.md) | One directory per module: headers, sources, tests |
 | [`apps/`](apps/README.md) | Command-line executables, one per module |

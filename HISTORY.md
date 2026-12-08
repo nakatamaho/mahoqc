@@ -1,0 +1,41 @@
+# History
+
+This file records when MahoQC and its milestones started and finished. The
+order and scope of milestones are defined in [`ROADMAP.md`](ROADMAP.md). Times
+are Japan Standard Time.
+
+## Earlier repository (August 2026)
+
+- Started on 2026-08-24 and last changed on 2026-08-25, in 22 commits.
+- Policies: the source-independence policy, the development chain from notes
+  to provenance, the equation-ID rules, and the normative notation.
+- Code: first implementations of the geometry, Gaussian basis functions, the
+  Boys function, and the molecular integrals, all with `double` only,
+  row-major storage, and text output.
+
+## Restart (2026-12-07)
+
+- On 2026-12-07 at 11:45 the repository was restarted from a blank slate
+  (commit `0e41fd5`). The new architecture rests on:
+  - C++20, templated over the scalar type from binary32 to multiple
+    precision;
+  - BLAS and LAPACK called directly, with MPLAPACK for multiple precision;
+  - column-major storage;
+  - Hartree atomic units internally;
+  - JSON input and output with binary side-car files.
+- Carried over unchanged: [`SOURCE_INDEPENDENCE.md`](SOURCE_INDEPENDENCE.md),
+  the development chain and equation-ID rules in [`AGENTS.md`](AGENTS.md), the
+  normative notation in
+  [`docs/formulation/notation.md`](docs/formulation/notation.md), the verified
+  bibliography entries, the naming rules, and the checking tools.
+- Derived and implemented again under the new architecture: the geometry,
+  basis functions, the Boys function, and all integrals, together with their
+  derivations, formulations, verification records, and symbolic verifiers.
+
+## Milestones
+
+| ID | Milestone | Started | Finished | Notes |
+| --- | --- | --- | --- | --- |
+| M0 | Foundations | 2026-12-07 | 2026-12-08 | Design decisions from 2026-12-07; modules `core`, `linalg`, `io`; regression harness; CI for every scalar type. Accepted together with M1. |
+| M1 | System definition | 2026-12-08 | 2026-12-08 | Documents committed in `881afa2`; `system` and `mahoqc-system` in `27e5616`; regression cases in `41c2a4f`. Accepted by the owner in `bbb6522`. |
+| M2 | Gaussian basis and integrals | 2026-12-08 | | Decisions recorded and sources collected on 2026-12-08; documents in progress. |
