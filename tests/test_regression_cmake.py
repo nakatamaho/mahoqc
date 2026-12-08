@@ -225,8 +225,12 @@ def scenario_samples(cmake: str, ctest: str, base: Path) -> None:
     # states it.
     testfile = (build / "CTestTestfile.cmake").read_text()
     sample_input = samples / MILESTONE / "h2-geometry-file" / "input.json"
-    expected = f'add_test([=[sample:h2-geometry-file]=] "io_check_input" "{sample_input}")'
-    check("the sample test runs io_check_input on its input", expected in testfile, testfile)
+    # CMake quotes the test name as [=[...]=] in newer releases and as "..." in
+    # older ones; accept either.
+    expected = [f'add_test({name} "io_check_input" "{sample_input}")'
+                for name in ('[=[sample:h2-geometry-file]=]', '"sample:h2-geometry-file"')]
+    check("the sample test runs io_check_input on its input",
+          any(line in testfile for line in expected), testfile)
     result = run([ctest, "--show-only=json-v1"], cwd=build)
     properties = {item["name"]: item["value"] for test in json.loads(result.stdout).get("tests", [])
                   if test["name"] == "sample:h2-geometry-file" for item in test.get("properties", [])}
