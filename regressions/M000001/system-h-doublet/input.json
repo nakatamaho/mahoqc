@@ -1,0 +1,16 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 1
+  },
+  "system": {
+    "geometry": {
+      "file": "../../molecules/h.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 2
+  },
+  "numerics": {
+    "scalar_type": "binary64"
+  }
+}

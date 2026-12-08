@@ -1,0 +1,54 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-system",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.nuclear_repulsion_energy",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "hartree",
+        "relative": {
+          "binary64": "3.5e-15",
+          "binary32": "1.9e-6",
+          "binary128": "3.1e-33",
+          "mpfr-256": "2.7e-76"
+        }
+      },
+      "justification": "The relative bound (1 + e_ev)(1 + e_in) - 1 of docs/verification/system.md, Tolerances, for this geometry in angstrom and each scalar type, rounded up to two digits; computed by tools/reference/system-regression-cases.py"
+    },
+    {
+      "path": "results.electron_count",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "An electron count is an integer and must not change (docs/design/regression-harness.md, Integer results)"
+    },
+    {
+      "path": "results.alpha_electron_count",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "An electron count is an integer and must not change (docs/design/regression-harness.md, Integer results)"
+    },
+    {
+      "path": "results.beta_electron_count",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "An electron count is an integer and must not change (docs/design/regression-harness.md, Integer results)"
+    }
+  ]
+}

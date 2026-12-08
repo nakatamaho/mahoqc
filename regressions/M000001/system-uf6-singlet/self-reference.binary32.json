@@ -1,0 +1,124 @@
+{
+  "schema": {
+    "name": "mahoqc-output",
+    "version": 1
+  },
+  "status": "success",
+  "provenance": {
+    "program": "mahoqc-system",
+    "version": "0.0.0",
+    "source_revision": "3fa6df4f2069aeda58e397914bbcf6be95bb1ce8",
+    "compiler": "GNU 15.2.0",
+    "libraries": {
+      "c_library": "glibc 2.43",
+      "blas_lapack": "BLAS and LAPACK: libopenblas64.so; OpenBLAS configuration: OpenBLAS 0.3.32  USE64BITINT NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=128",
+      "gmp": "6.3.0",
+      "mpfr": "4.2.2",
+      "mpc": "1.3.1",
+      "gmpfrxx_mkii": "1.5.0",
+      "mplapack": "3.0.1 (revision f1575f6)"
+    },
+    "processor": "Intel(R) Core(TM) i5-9600 CPU @ 3.10GHz",
+    "scalar_type": {
+      "name": "binary32",
+      "precision_bits": 24,
+      "rounding": "nearest_even"
+    },
+    "constants_set": "CODATA2022",
+    "threads": {
+      "linear_algebra": 1
+    }
+  },
+  "input": {
+    "schema": {
+      "name": "mahoqc-input",
+      "version": 1
+    },
+    "system": {
+      "geometry": {
+        "unit": "angstrom",
+        "atoms": [
+          {
+            "element": "U",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "element": "F",
+            "position": [
+              1.996,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "element": "F",
+            "position": [
+              -1.996,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "element": "F",
+            "position": [
+              0.0,
+              1.996,
+              0.0
+            ]
+          },
+          {
+            "element": "F",
+            "position": [
+              0.0,
+              -1.996,
+              0.0
+            ]
+          },
+          {
+            "element": "F",
+            "position": [
+              0.0,
+              0.0,
+              1.996
+            ]
+          },
+          {
+            "element": "F",
+            "position": [
+              0.0,
+              0.0,
+              -1.996
+            ]
+          }
+        ]
+      },
+      "charge": 0,
+      "multiplicity": 1
+    },
+    "numerics": {
+      "scalar_type": "binary32",
+      "threads": 1,
+      "thresholds": {}
+    },
+    "output": {
+      "directory": ".",
+      "prefix": "input",
+      "inline_limit": 1024
+    }
+  },
+  "thresholds": {},
+  "results": {
+    "nuclear_repulsion_energy": {
+      "value": 1.53154e+03,
+      "unit": "hartree"
+    },
+    "electron_count": 146,
+    "alpha_electron_count": 73,
+    "beta_electron_count": 73
+  },
+  "warnings": []
+}

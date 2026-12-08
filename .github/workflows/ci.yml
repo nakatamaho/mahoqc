@@ -62,6 +62,8 @@ jobs:
           --require io-check-input-valid
           --require symbolic-system
           --require mahoqc-system-executable
+          --require regression:system-water-singlet:binary64
+          --require regression:system-water-singlet:binary32
           --require sample:h2-inline-bohr
           build
 
@@ -185,7 +187,11 @@ jobs:
           --require io-check-input-valid
           --require symbolic-system
           --require mahoqc-system-executable
+          --require regression:system-water-singlet:binary64
+          --require regression:system-water-singlet:binary32
           --require sample:h2-inline-bohr
+          --require regression:system-water-singlet:binary128
+          --require regression:system-water-singlet:mpfr-256
           --require sample:water-cation-mpfr
           build
 
@@ -221,5 +227,7 @@ jobs:
           --require io-check-input-valid
           --require symbolic-system
           --require mahoqc-system-executable
+          --require regression:system-water-singlet:binary64
+          --require regression:system-water-singlet:binary32
           --require sample:h2-inline-bohr
           build
