@@ -1,0 +1,27 @@
+{
+  "molssi_bse_schema": {"schema_type": "complete", "schema_version": "0.1"},
+  "name": "Test-Set",
+  "version": "1",
+  "description": "Written for the tests of MahoQC; not a published basis set",
+  "elements": {
+    "1": {
+      "electron_shells": [
+        {"function_type": "gto", "region": "", "angular_momentum": [0],
+         "exponents": ["3.375", "0.625", "0.171875"],
+         "coefficients": [["0.15625", "0.53125", "0.4375"]]},
+        {"function_type": "gto_spherical", "region": "", "angular_momentum": [1],
+         "exponents": ["0.75"], "coefficients": [["1.0"]]}
+      ]
+    },
+    "8": {
+      "electron_shells": [
+        {"function_type": "gto", "region": "", "angular_momentum": [0],
+         "exponents": ["100.5", "20.25", "5.125"],
+         "coefficients": [["0.25", "0.5", "0.375"], ["0.0", "-0.25", "1.0"]]},
+        {"function_type": "gto", "region": "", "angular_momentum": [0, 1],
+         "exponents": ["2.5", "0.5"],
+         "coefficients": [["-0.25", "1.0"], ["0.5", "0.625"]]}
+      ]
+    }
+  }
+}

@@ -161,6 +161,25 @@ void test_malformed() {
     // The same key in different objects is allowed.
     MAHOQC_CHECK(!rejects(R"({"a": {"a": 1}, "b": [{"a": 1}, {"a": 2}], "sha256": "x"})"));
 
+    // JsonKeys::any_string, for the Basis Set Exchange data
+    // (docs/design/basis.md, "Source and format"): keys outside the grammar
+    // are kept as they are; duplicates and every other rule still apply.
+    {
+        const mahoqc::io::JsonKeys any = mahoqc::io::JsonKeys::any_string;
+        const JsonValue relaxed = parse_json(R"({"8": {"Name": "a b"}, "": 1, "a-b": [2]})", any);
+        MAHOQC_CHECK(relaxed.members().size() == 3);
+        MAHOQC_CHECK(relaxed.members()[0].key == "8");
+        MAHOQC_CHECK(relaxed.find("8") != nullptr &&
+                     relaxed.find("8")->find("Name")->string_value() == "a b");
+        MAHOQC_CHECK(relaxed.find("") != nullptr && relaxed.find("")->number_text() == "1");
+        MAHOQC_CHECK(relaxed.find("a-b") != nullptr);
+        MAHOQC_CHECK_THROWS(parse_json(R"({"8": 1, "8": 2})", any), ErrorKind::invalid_input);
+        MAHOQC_CHECK_THROWS(parse_json(R"({"8": 1,})", any), ErrorKind::invalid_input);
+        MAHOQC_CHECK_THROWS(parse_json("{\"8\": NaN}", any), ErrorKind::invalid_input);
+        MAHOQC_CHECK_THROWS(parse_json("\xEF\xBB\xBF{}", any), ErrorKind::invalid_input);
+        MAHOQC_CHECK_THROWS(parse_json(R"({"8": 1})"), ErrorKind::invalid_input);
+    }
+
     // Locations.
     MAHOQC_CHECK(error_location("{\n  \"a\": 1,\n  \"a\": 2\n}") == "line 3, column 3");
     MAHOQC_CHECK(error_location("[1, 2,\n 01]") == "line 2, column 2");

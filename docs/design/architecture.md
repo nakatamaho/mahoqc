@@ -39,7 +39,10 @@ layer that is listed as a dependency in its design document. Cycles are
 forbidden. The modules of layer 0 have no dependencies within the layer
 other than these: `linalg` and `io` depend on `core`. `io` does not depend on
 `linalg`; what the output records about the BLAS and LAPACK library is supplied
-by the executable. The rule is enforced by the CMake target graph: a module links only
+by the executable. In layer 1, `basis` depends on `system`
+([`basis.md`](basis.md), "Responsibility and dependencies"), besides `core` and
+`io`; `integrals` depends on `core`, `linalg`, `system`, and `basis`
+([`integrals.md`](integrals.md), "Responsibility and dependencies"). The rule is enforced by the CMake target graph: a module links only
 the targets it is allowed to use, and its public headers include only those
 modules' public headers.
 

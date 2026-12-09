@@ -4,8 +4,9 @@ Status: plan for milestone M2, written before implementation. It states how the
 [`integrals`](../design/integrals.md) module and `mahoqc-integrals` are
 verified against the formulations
 [`molecular-integrals.md`](../formulation/integrals/molecular-integrals.md) and
-[`boys-function.md`](../formulation/integrals/boys-function.md). Nothing in it
-has been run in the repository yet; the checks made while drafting are
+[`boys-function.md`](../formulation/integrals/boys-function.md). What part A of
+the implementation runs (the Boys function) is listed in the
+[Implementation record](#implementation-record); the checks made while drafting are
 recorded in the [notes](../notes/integrals/m2-integrals-notes.md#checks-made-while-drafting)
 and are not verification evidence.
 
@@ -116,7 +117,12 @@ oracle minus 10 digits.
   neighbours one unit in the last place away in the working type; and, for
   each type and $n_{\max}$, the largest argument with
   $F_{n_{\max}}(w) \ge t_{\min}$ (for binary32 and $n_{\max} = 24$ about
-  301) with its neighbours.
+  301) with its neighbours. (Clarified in implementation, M2 part A: for
+  each IEEE type also 16 arguments at which $\exp(-w)$ is a subnormal number
+  and not zero, about $(87.3, 104.0)$, $(708.4, 745.1)$, and
+  $(11355.1, 11433.5)$ for binary32, binary64, and binary128, so that the
+  terms of the tolerance for such an exponential and the measurement of the
+  elementary function below are exercised in every IEEE type.)
 - Expected outcome: where the reference satisfies
   $F_{n_{\max}}(w) \ge t_{\min} (1 + b)$, with $b$ the bound below,
   `boys_function` returns `true`; where
@@ -129,6 +135,11 @@ oracle minus 10 digits.
   number of terms the algorithm takes there, and with the argument taken as the
   stored value (no argument error). It is relative, and it is applied only
   where values are returned, so no value below $t_{\min}$ is compared.
+  (Clarified in implementation, M2 part A: the test evaluates the bound from
+  the term counts of each call; the generator emulates the algorithm at $p$
+  bits and gives the largest $k_e$ and $J$ per type and $n_{\max}$, and the
+  test requires every call to stay within them and the branch taken to
+  follow the switching rule.)
 - Loop bound and truncation: on the same grid, a test build that reports the
   index $j$ of the asymptotic branch checks $j \le \lfloor w \rfloor$, and
   the generator checks that the true $r_j(w)$ at that $j$ is at most
@@ -360,6 +371,75 @@ committed.
 | `h2-inline-d-shells` | Inline shells in bohr, solid-harmonic functions only, all arrays inline |
 | `water-ccpvdz-mpfr` | `mpfr` at 256 bits with text side-car files |
 
+<a id="implementation-record"></a>
 ## Implementation record
 
-Empty until the implementation stage.
+Part A of the M2 implementation provides the Boys function and the thresholds
+of the range checks
+([`boys.hpp`](../../modules/integrals/include/mahoqc/integrals/boys.hpp));
+the integrals, the oracles, and `mahoqc-integrals` are part B. The tests of
+part A pass (2026-12-09) in the configurations listed in the
+[record of `basis`](basis.md#implementation-record):
+
+| Test (CTest name) | File | Plan items |
+| --- | --- | --- |
+| `symbolic-boys` | [`verify_boys.py`](../../tools/symbolic/verify_boys.py) | [Mathematical correctness](#mathematical-correctness): `BOY-TR-001` to `BOY-TR-005`; the inequalities numerically, reported as such |
+| `integrals-boys` | [`test_boys.cpp`](../../modules/integrals/tests/test_boys.cpp) | [Boys function references](#boys-function-references): values, expected outcome of the range check, loop bound and term counts, measurement of `exp`, properties; the thresholds and the defects |
+
+`integrals-boys` also runs in the hostile environment. Its references are in
+the text data file
+[`boys-references.txt`](../../modules/integrals/tests/data/boys-references.txt),
+whose path CMake passes to the test as its first argument, regenerated with
+`python3 tools/reference/boys-test-values.py --data > modules/integrals/tests/data/boys-references.txt`
+(about 45 minutes on six processors shared with other jobs; on 2026-12-09 a
+second generation reproduced the file, 4.9 MB, byte for byte). The format is line-oriented; lines starting with `#` are
+comments, and the other lines are of two kinds:
+
+- `point <table> <mantissa> <exponent> <F_0> ... <F_30>`: the argument
+  $w = \mathrm{mantissa} \cdot 2^{\mathrm{exponent}}$, with an integer
+  mantissa exact in every type that uses the table, and $F_0(w)$ to
+  $F_{30}(w)$ as decimal text at the generator precision (36 significant
+  digits for the IEEE types, 100 for `mpfr`; `0` for a value below the range
+  of the types of the table). The tables are `shared` (binary32, binary64,
+  binary128), `binary32-extension`, `binary32`, `binary64`, `binary128`,
+  `mpfr-grid`, and `mpfr` (both for `mpfr` at 256 bits); within a table $w$
+  increases.
+- `terms <type> <nmax> <largest k_e> <largest J>`: the largest term counts of
+  the algorithm, emulated by the generator at $p$ bits with operations
+  rounded to nearest, over the points of the type (`binary32`, `binary64`,
+  `binary128`, `mpfr-256`), for each top order $0 \le n_{\max} \le 30$.
+
+The generator computes every value by `mpmath.quad` and `mpmath.gammainc`
+(and `mpmath.erf` for $n = 0$) and stops unless they agree; it checks the
+properties, including $F_n \le \mathcal L_n$, on the references and, emulating
+the asymptotic branch at $p$ bits, the loop bound $j \le \lfloor w \rfloor$
+and the bound of the true $r_j(w)$. The test evaluates the tolerance of the
+plan from the term counts of each call, and checks: the branch taken against
+the rule $w \ge \max(2n_{\max} + 1, w_p)$, with $w_p$ computed in the test
+from the integer formula; every $k_e$ and $J$ within the generator's largest
+counts for the type and top order, and the largest counts over the points
+equal to them; the counts for $n_{\max} \le 24$ within the figures of the
+design ("Cost"); and the bounds of
+[`BOY-EQ-015`](../formulation/integrals/boys-function.md#boy-eq-015) on the
+computed values, $F_n \le \mathcal L_n$ included for $w > 0$, with the
+monotonicity in $n$ and in $w$ along each table.
+
+The grid is that of the plan for the IEEE types, with the arguments of the
+clarification above at which $\exp(-w)$ is subnormal. For `mpfr` the
+references are for 256 bits on a coarser grid: 4 points per decade from
+$10^{-30}$ to $10^{6}$, every eighth integer up to 400, all integers and
+half-integers from 40 to 120, which cover the arguments below and above the
+switching point $w_p = 91$ of 256 bits, where the series takes the most
+terms, and the switching point 91 with its neighbours one unit in the last
+place away.
+It is coarser elsewhere because of the generation time: each `mpfr` value is
+computed at 160 and 115 digits and costs several times an IEEE value, and the
+plan's full grid would multiply the generation time. The comparison with the
+references runs only at 256 bits, the precision of CTest; at another `mpfr`
+precision the test reports that it is skipped. The measurement of `exp`
+against MPFR, on the same arguments as the values and including at least 16
+subnormal results per IEEE type, runs only in builds with `mpfr`.
+
+Not yet done: everything of this plan outside the Boys function, including
+the unit test of the range rule ([Range checks](#range-checks)) and the
+executable.

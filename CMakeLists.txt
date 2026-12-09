@@ -72,6 +72,8 @@ add_subdirectory(modules/core)
 add_subdirectory(modules/linalg)
 add_subdirectory(modules/io)
 add_subdirectory(modules/system)
+add_subdirectory(modules/basis)
+add_subdirectory(modules/integrals)
 
 # The executables, one per module that performs a calculation. See
 # docs/design/architecture.md and apps/README.md.
@@ -119,6 +121,48 @@ if(Python3_Interpreter_FOUND)
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     )
     set_tests_properties(symbolic-system PROPERTIES LABELS "M1;system;symbolic" SKIP_RETURN_CODE 77)
+    # The symbolic verification of the derivations of milestone M2
+    # (docs/verification/basis.md and docs/verification/integrals.md,
+    # "Mathematical correctness"); skipped without SymPy (or mpmath).
+    add_test(
+        NAME symbolic-gaussian-basis
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_gaussian_basis.py
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    set_tests_properties(symbolic-gaussian-basis PROPERTIES LABELS "M2;basis;symbolic" SKIP_RETURN_CODE 77)
+    add_test(
+        NAME symbolic-boys
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_boys.py
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    set_tests_properties(symbolic-boys PROPERTIES LABELS "M2;integrals;symbolic" SKIP_RETURN_CODE 77)
+    # The data tests of the basis-set data and its provenance records
+    # (docs/verification/basis.md, "Data files"): the data of the build, the
+    # valid fixture, and a fixture whose file was modified after its record.
+    add_test(
+        NAME basis-data-records
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/check-basis-data.py
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    add_test(
+        NAME basis-data-records-valid-fixture
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/check-basis-data.py
+                ${CMAKE_SOURCE_DIR}/tests/fixtures/basis-data/valid
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    # The modified fixture must fail with a nonzero status and the stated
+    # message (cmake/MahoqcExpectFailure.cmake checks both).
+    add_test(
+        NAME basis-data-records-modified-fixture
+        COMMAND ${CMAKE_COMMAND}
+                "-DMAHOQC_EXPECTED_REGEX=the SHA-256 of test-set.json is"
+                -P ${CMAKE_SOURCE_DIR}/cmake/MahoqcExpectFailure.cmake --
+                $<TARGET_FILE:Python3::Interpreter> ${CMAKE_SOURCE_DIR}/tools/check-basis-data.py
+                ${CMAKE_SOURCE_DIR}/tests/fixtures/basis-data/modified
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    set_tests_properties(basis-data-records basis-data-records-valid-fixture
+                         basis-data-records-modified-fixture PROPERTIES LABELS "M2;basis")
     add_test(
         NAME markdown-math-checker-tests
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_markdown_math.py

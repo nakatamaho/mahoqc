@@ -119,6 +119,18 @@ std::string to_valid_utf8(std::string_view text);
 // reader rejects a key outside this grammar as an error of the document.
 bool is_valid_key(std::string_view key) noexcept;
 
+// Which object keys parse_json accepts.
+enum class JsonKeys {
+    // The key grammar of the MahoQC profile (is_valid_key). Every MahoQC
+    // document is read with this rule.
+    mahoqc_grammar,
+    // Any string. Used only for files of an external format that MahoQC reads
+    // directly, the Basis Set Exchange data of docs/design/basis.md ("Source
+    // and format"), whose keys include atomic numbers. Every other rule of the
+    // profile still applies, including that a key occurs once per object.
+    any_string,
+};
+
 // Parses one JSON document under the MahoQC profile of RFC 8259:
 //
 //   - the text is valid UTF-8 and has no byte order mark;
@@ -126,12 +138,13 @@ bool is_valid_key(std::string_view key) noexcept;
 //   - strings contain no unescaped control character and no escape of a lone
 //     surrogate;
 //   - numbers follow the JSON grammar; their text is kept;
-//   - object keys follow the key grammar and occur at most once per object;
+//   - object keys follow the key grammar (unless `keys` is
+//     JsonKeys::any_string) and occur at most once per object;
 //   - arrays and objects nest at most maximum_json_depth deep;
 //   - nothing but white space follows the value.
 //
 // Throws an Error of kind invalid_input whose location is "line L, column C".
-JsonValue parse_json(std::string_view text);
+JsonValue parse_json(std::string_view text, JsonKeys keys = JsonKeys::mahoqc_grammar);
 
 // Reads and parses a file. Throws an Error of kind io_failure when the file
 // cannot be read, and the errors of parse_json.

@@ -296,7 +296,7 @@ bool operator==(const JsonValue& left, const JsonValue& right) {
 
 class JsonParser {
   public:
-    explicit JsonParser(std::string_view text) : text_(text) {}
+    JsonParser(std::string_view text, JsonKeys keys) : text_(text), keys_(keys) {}
 
     JsonValue parse_document() {
         if (text_.size() >= 3 && static_cast<unsigned char>(text_[0]) == 0xEFU &&
@@ -441,7 +441,7 @@ class JsonParser {
             const std::size_t key_line = line_;
             const std::size_t key_column = column_;
             std::string key = parse_string();
-            if (!is_valid_key(key)) {
+            if (keys_ == JsonKeys::mahoqc_grammar && !is_valid_key(key)) {
                 line_ = key_line;
                 column_ = key_column;
                 fail("the key \"" + key + "\" is not lower-case words joined by underscores");
@@ -623,12 +623,15 @@ class JsonParser {
     }
 
     std::string_view text_;
+    JsonKeys keys_;
     std::size_t position_ = 0;
     std::size_t line_ = 1;
     std::size_t column_ = 1;
 };
 
-JsonValue parse_json(std::string_view text) { return JsonParser(text).parse_document(); }
+JsonValue parse_json(std::string_view text, JsonKeys keys) {
+    return JsonParser(text, keys).parse_document();
+}
 
 JsonValue read_json_file(const std::filesystem::path& path) {
     return parse_json(detail::read_file(path));

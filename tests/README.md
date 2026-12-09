@@ -26,6 +26,11 @@ Tests of the repository tools. Tests of a module live in
   `io-check-input-rejects` of `io_check_input`
   ([`../modules/io/tests/check_input.cpp`](../modules/io/tests/check_input.cpp)),
   which validates the sample inputs.
+- `fixtures/basis-data/`: basis-set data directories written for the tests of
+  the configure-time embedding (`basis-data-embedding`,
+  `basis-data-embedding-modified`) and of `tools/check-basis-data.py`
+  (`basis-data-records-*`); see
+  [`fixtures/basis-data/README.md`](fixtures/basis-data/README.md).
 
 Reference values for module tests are produced by the scripts in
 `tools/reference/`, from routes independent of the code under test.

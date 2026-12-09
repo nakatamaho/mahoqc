@@ -1,0 +1,13 @@
+{
+  "schema": { "name": "mahoqc-basis-provenance", "version": 1 },
+  "name": "test-set",
+  "bse_name": "Test-Set",
+  "bse_version": "1",
+  "retrieved": "2026-12-09",
+  "retrieval_url": "none: written for the tests of MahoQC",
+  "file": "test-set.json",
+  "sha256": "9cece6586598f988fb371f50c478227717b7d8666eae33c7981e64afca39b85c",
+  "format": { "name": "molssi_bse_schema", "version": "0.1", "specification": "none: test fixture", "specification_version": "none" },
+  "publications": [],
+  "terms": { "statement": "Written for the MahoQC tests and distributed under the MahoQC license", "source": "MahoQC", "checked": "2026-12-09", "checked_by": "MahoQC tests" }
+}

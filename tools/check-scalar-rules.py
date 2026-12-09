@@ -52,6 +52,10 @@ ALIASES_ALLOWED = {
     "modules/linalg/src/operations_instances.cpp",
     "modules/system/include/mahoqc/system/detail/molecule_instances.hpp",
     "modules/system/src/molecule_instances.cpp",
+    "modules/basis/include/mahoqc/basis/detail/basis_instances.hpp",
+    "modules/basis/src/basis_instances.cpp",
+    "modules/integrals/include/mahoqc/integrals/detail/boys_instances.hpp",
+    "modules/integrals/src/boys_instances.cpp",
 }
 
 FIXED_TYPE = re.compile(

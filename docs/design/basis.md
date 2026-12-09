@@ -133,6 +133,18 @@ Notes on the interface:
   their decimal text in `BasisInput`, so that the output can identify them.
 - A `Shell` holds its center by value; the shell does not refer back to the
   molecule.
+- Clarified in implementation (M2 part A): the interface is split over the
+  headers `components.hpp` (orders, counts, double factorials, the integer
+  fraction of $\mathcal C_{\mathbf a}^2$), `normalization.hpp`
+  ([Normalization](#normalization)), `solid_harmonics.hpp`
+  ([Solid-harmonic transformation](#solid-harmonic-transformation); the exact
+  entries are `solid_harmonic_entries(l)`), `basis_data.hpp` (the embedded
+  data and the reading of one data file), `basis_input.hpp`, and
+  `basis_set.hpp` under `modules/basis/include/mahoqc/basis/`.
+  `detail::make_basis_set(molecule, input, library)` builds the basis from the
+  basis-set data `library` in place of the embedded data, so that the tests
+  can supply data files; `make_basis_set` calls it with
+  `embedded_basis_sets()`.
 
 <a id="limits"></a>
 ## Limits
@@ -285,6 +297,17 @@ Members not listed are ignored. In particular, any statement of the data about
 normalization does not change how MahoQC reads the coefficients: they refer
 to normalized primitives ([`GBS-AS-001`](../formulation/basis/gaussian-basis.md#gbs-as-001)).
 
+The file is not a MahoQC document, and the keys of `elements` (atomic numbers)
+do not follow the key grammar of the JSON profile
+([`input-output-schema.md`](input-output-schema.md#json-profile)). It is
+therefore parsed by `io::parse_json` with `io::JsonKeys::any_string`, which
+accepts any string as a key; every other rule of the profile applies, including
+that a key occurs once per object, and a file that violates one is malformed
+data. The numbers of the format are JSON strings; a JSON number in their place
+is accepted with its text. (Clarified in implementation, M2 part A: the design
+did not say how a file whose keys are atomic numbers passes the strict reader
+of `io`.)
+
 ### Location
 
 ```text
@@ -309,6 +332,13 @@ SHA-256, after checking the SHA-256 against the provenance record; a mismatch
 fails the configuration. At run time no data file is opened, so a result
 cannot depend on a file outside the build, and the bytes used are the bytes
 recorded. (Decision taken in drafting.)
+
+The generation is [`MahoqcBasisData.cmake`](../../cmake/MahoqcBasisData.cmake);
+besides the SHA-256 it checks that the record names the basis set and the file
+of the index, and it takes `bse_name` and `bse_version` from the record into
+the generated table, so that no record is read at run time. Until the first
+import, `index.json` is the empty object and a build has no basis set.
+(Clarified in implementation, M2 part A.)
 
 ### Provenance record
 
@@ -429,7 +459,45 @@ from 0.
 | Data entry malformed (embedded data) | `internal_error` | `null` | `Basis-set data "<name>" is malformed: <detail>` |
 
 The data tests exclude malformed data before a build is used, so the last row
-reports a defect of MahoQC. A decimal exponent or coefficient outside the range
+reports a defect of MahoQC.
+
+Clarified in implementation (M2 part A), where the table leaves details open:
+
+- `read_basis_input` checks the form, in this order: the section is an
+  object; no unknown key; exactly one of `name` and `shells`; `functions`
+  (any value that is not one of the three strings, including a value that is
+  not a string, gives the row above); `name` is a string; `shells` is an array
+  whose elements are objects with no unknown key and the members `atom`,
+  `angular_momentum` (integers), `exponents`, and `coefficients` (arrays of
+  decimal numbers, given as numbers or strings). Missing members and values
+  of the wrong JSON type give the messages of `io`. A negative
+  `angular_momentum` is a form error: `invalid_input` at
+  `basis.shells[s].angular_momentum`, message
+  `"angular_momentum" must be a nonnegative integer`.
+- `make_basis_set` checks each inline shell in the order atom index, atom
+  order, angular momentum, the two lists, then each exponent in order (not
+  positive, decided on the decimal text, then its conversion to `Real`), then
+  that a coefficient is nonzero, then the conversion of the nonzero
+  coefficients in order; a conversion error is located at the element, for
+  example `basis.shells[s].exponents[g]`.
+- For a named basis set it checks, nucleus by nucleus: that the element has
+  data (an element absent from `elements`, or present without
+  `electron_shells` or with an empty list, gives "has no functions"); the
+  effective core potential; then each entry in order: its structure,
+  that every exponent text is positive and every column has a nonzero
+  coefficient (all malformed data), and then the angular momenta
+  (`unsupported`); then the conversion of the numbers, whose errors are
+  located at `basis.name`. A non-positive exponent or a column of zeros in the
+  embedded data is malformed data (`internal_error`), not `invalid_input` as
+  for inline shells, because the data tests exclude it.
+- In the message of an unknown name, `<list>` is the MahoQC names of the build
+  in the order of `index.json`, separated by `, `, or `none` when the build
+  has no basis set. `<name>` is the name as given in the input. In the
+  message of malformed data, `<name>` is the MahoQC name and `<detail>` names
+  the member, for example `elements.8.electron_shells[2]: exponent 0 is not
+  positive`.
+
+A decimal exponent or coefficient outside the range
 of the working type is rejected by `core` as for every decimal datum
 ([`scalar-types.md`](scalar-types.md#decimal-data)); a positive exponent that
 rounds to zero is such an error.

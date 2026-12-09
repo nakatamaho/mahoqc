@@ -2,8 +2,9 @@
 
 Status: plan for milestone M2, written before implementation. It states how the
 [`basis`](../design/basis.md) module is verified against the formulation
-[`gaussian-basis.md`](../formulation/basis/gaussian-basis.md). Nothing in it
-has been run in the repository yet; the checks made while drafting, with
+[`gaussian-basis.md`](../formulation/basis/gaussian-basis.md). What part A of
+the implementation runs is listed in the
+[Implementation record](#implementation-record); the checks made while drafting, with
 temporary scripts outside the repository, are recorded in the
 [notes](../notes/integrals/m2-integrals-notes.md#checks-made-while-drafting)
 and are not verification evidence. The integrals over the basis functions are
@@ -19,7 +20,7 @@ against oracles that do not share the implementation path.
 | Item | Source | Check |
 | --- | --- | --- |
 | Real solid harmonics: definition, normalization, Condon–Shortley phase ([`GBS-EQ-009`](../formulation/basis/gaussian-basis.md#gbs-eq-009), [`GBS-EQ-010`](../formulation/basis/gaussian-basis.md#gbs-eq-010)) | [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest), Eqs. (6.4.14)–(6.4.21) | Planned: `GBS-TR-003` below compares with the real and imaginary parts of the source expressions, entered in the symbolic program from the source as written, for $\ell \le 6$. Done while drafting for $\ell \le 6$ (notes, check 1) |
-| The polynomials themselves | MEST, Table 6.3 | Planned: a reviewer compares the polynomials printed by the symbolic program for $\ell \le 4$ with the table, entry by entry, and records the result here. The table is not copied into any file. Done while drafting by the writer for $\ell \le 3$ |
+| The polynomials themselves | MEST, Table 6.3 | Done (reviewer, 2026-12-09): the polynomials printed by `tools/symbolic/verify_gaussian_basis.py --print-solid-harmonics` for $\ell \le 4$ were compared with the table (MEST p. 211) entry by entry; all 25 agree exactly in coefficients, normalization, sign, and order $m = +\ell, \ldots, -\ell$. The differences are of writing only (for example $\tfrac{1}{2}\sqrt{5/2}$ printed as $\sqrt{10}/4$, and $r^2$ expanded). The table is not copied into any file |
 | Order of the solid-harmonic components ([`GBS-EQ-012`](../formulation/basis/gaussian-basis.md#gbs-eq-012)) | MEST, Table 6.3 and the caption of Fig. 6.1 | Done while drafting: rows in decreasing $m$. Confirmed by the owner (decision 2 of 2026-12-09; [notes](../notes/integrals/m2-integrals-notes.md#open-questions)) |
 | Cartesian order ([`GBS-EQ-003`](../formulation/basis/gaussian-basis.md#gbs-eq-003)) | Owner decision 2 | Planned: the test of [Orders](#orders) enumerates the owner's rule independently |
 | Primitive normalization ([`GBS-EQ-005`](../formulation/basis/gaussian-basis.md#gbs-eq-005), [`GBS-EQ-006`](../formulation/basis/gaussian-basis.md#gbs-eq-006)) | [McMurchie and Davidson (1978)](../references/bibliography.md#mcmurchie-davidson-1978), Eqs. (2.2)–(2.3); [Obara and Saika (1986)](../references/bibliography.md#obara-saika-1986), Eq. (3) | Done while drafting: the product $\mathcal N_{\ell} \mathcal C_{\mathbf a}$ equals both |
@@ -95,6 +96,7 @@ as the generators of M0 and M1 do.
 - $\mathsf U^{(0)} = (1)$ and $\mathsf U^{(1)}$ is the permutation
   $x, y, z \to x, z, y$, exactly.
 
+<a id="normalization"></a>
 ### Normalization
 
 - $\mathcal N_{\ell}(\xi)$, $\mathcal C_{\mathbf a}$, and
@@ -108,6 +110,7 @@ as the generators of M0 and M1 do.
   within the bound of [`integrals.md`](integrals.md#tolerances)
   ([`GBS-EQ-018`](../formulation/basis/gaussian-basis.md#gbs-eq-018)).
 
+<a id="shells-from-data-and-input"></a>
 ### Shells from data and input
 
 - An entry with one angular momentum and three columns gives three shells in
@@ -140,3 +143,61 @@ The `basis` module is exercised by the cases and samples of `mahoqc-integrals`
 ([`integrals.md`](integrals.md#regression-cases-and-samples)); the output
 member `results.basis` (counts and shell list) is compared exactly as integer
 results.
+
+<a id="implementation-record"></a>
+## Implementation record
+
+Part A of the M2 implementation (the `basis` module without the integrals)
+exists, and its tests pass (2026-12-09) with GCC in Debug with address and
+undefined-behaviour sanitizers (`binary32`, `binary64`), with Clang in Release
+(`binary32`, `binary64`), and with GCC in Debug with sanitizers and in Release
+with all four types (`binary128` and `mpfr` at 256 bits added):
+
+| Test (CTest name) | File | Plan items |
+| --- | --- | --- |
+| `symbolic-gaussian-basis` | [`verify_gaussian_basis.py`](../../tools/symbolic/verify_gaussian_basis.py) | [Mathematical correctness](#mathematical-correctness): `GBS-TR-001` to `GBS-TR-005` |
+| `basis-components` | [`test_components.cpp`](../../modules/basis/tests/test_components.cpp) | [Orders](#orders), [Transformation matrices](#transformation-matrices), [Normalization](#normalization) (closed forms) |
+| `basis-basis_set` | [`test_basis_set.cpp`](../../modules/basis/tests/test_basis_set.cpp) | [Shells from data and input](#shells-from-data-and-input), including every row of the error table and the order of the checks |
+| `basis-embedded_data` | [`test_embedded_data.cpp`](../../modules/basis/tests/test_embedded_data.cpp) | [Data files](#data-files): the structure of every embedded file, checked by the C++ reader; the number of embedded basis sets equals the number of entries of `index.json`, which CMake reads and passes to the test |
+| `basis-data-records`, `basis-data-records-valid-fixture`, `basis-data-records-modified-fixture` | [`check-basis-data.py`](../../tools/check-basis-data.py) | [Data files](#data-files): records, SHA-256, structure, condition numbers, independent of the C++ reader |
+| `basis-data-embedding`, `basis-data-embedding-modified` | [`MahoqcBasisData.cmake`](../../cmake/MahoqcBasisData.cmake) run as a script | [Data files](#data-files): the configure-time check accepts a matching file and fails on a modified copy |
+
+The two tests of a modified fixture run through
+[`MahoqcExpectFailure.cmake`](../../cmake/MahoqcExpectFailure.cmake), which
+passes only when the command exits with a nonzero status and its output
+contains the stated message. In `basis-basis_set`, the malformed-data cases
+of a non-positive exponent and of a column of zeros are checked with their
+full message, including the `<detail>` of
+[`basis.md`](../design/basis.md#validation-and-errors); the normalization sum
+that is not finite is checked in `binary32` with an inline coefficient of
+$10^{20}$; and the fixture has elements with an effective core potential and
+no electron shells, or an empty list of them, which give "has no functions"
+because that check precedes the check of the potential.
+
+The C++ tests also run in the hostile environment (`-hostile-environment`).
+Their reference data are in
+[`reference_values.hpp`](../../modules/basis/tests/reference_values.hpp),
+regenerated with
+`python3 tools/reference/basis-test-values.py --header > modules/basis/tests/reference_values.hpp`
+(about one second; a regeneration on 2026-12-09 reproduced the file byte for
+byte). Exponents and coefficients of the reference shells are dyadic
+rationals of at most 24 significant bits, chosen for the tests, so that every
+type stores them exactly. Each comparison applies a first-order bound
+$b = c \varepsilon_p$ of [`basis.md`](../design/basis.md#precision) as
+$b/(1 - b) + 2\varepsilon_p$ relative, the two extra units covering the
+rounding of the reference to the type and of the tolerance product; the
+bound of $\mathcal N^{\mathrm c}$ uses the generator's condition number.
+The basis-set data of the tests are fixtures written for the tests, in the
+test source and in [`tests/fixtures/basis-data/`](../../tests/fixtures/basis-data/README.md);
+their numbers are not taken from any published basis set.
+
+Not yet done:
+
+- the self-overlap of every contracted function through `integrals`
+  ([Normalization](#normalization), second item) is part B;
+- the comparison of the polynomials for $\ell \le 4$ with MEST Table 6.3 by a
+  reviewer ([Source fidelity](#source-fidelity)) is not recorded yet;
+- no basis-set data has been imported (part C), so `basis-data-records` and
+  `basis-embedded_data` check an empty index (the latter that the build
+  embeds no basis set); their checks of a file are exercised on the fixtures. The data-format members remain a design
+  assumption until the first import.

@@ -437,6 +437,20 @@ MPFR for each IEEE type, including arguments whose result is below the
 smallest normal number, and fails if the assumption is violated
 ([`integrals.md`](../verification/integrals.md#boys-function-references)).
 
+**Implementation** (clarified in implementation, M2 part A). The Boys
+function, `boys_thresholds`, and `range_thresholds` are in
+[`boys.hpp`](../../modules/integrals/include/mahoqc/integrals/boys.hpp), with
+`boys_asymptotic_minimum_argument(p)` for $w_p$. The algorithm is
+`detail::boys_function(max_order, w, values, trace)`, which `boys_function`
+calls with a null trace; a non-null `detail::BoysTrace` receives the branch,
+$k_e$, $j$, $J$, and whether $\exp(-w)$ is below the smallest normal number,
+which the tests use for the loop bound, the term counts, and the tolerances
+([`integrals.md`](../verification/integrals.md#boys-function-references)). The
+loop bound $j \le \lfloor w \rfloor$ is checked as `from_integer(j) > w`,
+which is equivalent for an integer $j$ and needs no conversion of $w$ to an
+integer. A negative top order is a defect of the caller like a negative or
+non-finite argument (`internal_error`, `Boys function: negative top order <n>`).
+
 <a id="precision"></a>
 ## Precision of the integrals
 

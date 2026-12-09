@@ -29,7 +29,11 @@ follows [`scalar-types.md`](scalar-types.md), and units follow
   lower-case ASCII letters, the digits, and the underscore, begins with a
   letter, does not end with an underscore, and has no two underscores in a row
   (for example `sha256`, `inline_limit`). A key outside this grammar is an error
-  on input. A key occurs at most once in an object.
+  on input. A key occurs at most once in an object. The basis-set data files
+  of the Basis Set Exchange, which `basis` reads directly, are not MahoQC
+  documents and are read under this profile without the key grammar
+  ([`basis.md`](basis.md#source-and-format); clarified in implementation, M2
+  part A).
 - Arrays and objects nest at most 64 levels deep; the outermost array or object
   is level 1. A deeper document is an error on input.
 - NaN and infinity are never written, and are rejected on input.
