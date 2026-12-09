@@ -420,7 +420,13 @@ Two drafting decisions still need the owner before the first import:
    MahoQC reads the Basis Set Exchange format directly, a question left open
    when the use of Basis Set Exchange data was first decided.
 6. That data is embedded at build time rather than read from a data directory
-   at run time.
+   at run time. **Decided by the owner on 2026-12-09: the basis-set data are
+   external files read at run time, not embedded at build time.** The
+   embedding described under [Location](#location) is therefore replaced in
+   part C of the implementation of M2: the data directory, how it is found,
+   the check of each file's SHA-256 against its provenance record when it is
+   read, and the record of the file and its SHA-256 in the output's
+   provenance are specified there before the first import.
 
 ## The `basis` section of the input
 
