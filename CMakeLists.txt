@@ -142,7 +142,9 @@ if(Python3_Interpreter_FOUND)
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_boys.py
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     )
-    set_tests_properties(symbolic-boys PROPERTIES LABELS "M2;integrals;symbolic" SKIP_RETURN_CODE 77)
+    # It runs its five transformations in three worker processes (WORKERS there).
+    set_tests_properties(symbolic-boys PROPERTIES LABELS "M2;integrals;symbolic" SKIP_RETURN_CODE 77
+                         PROCESSORS 3)
     add_test(
         NAME symbolic-hermite
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_hermite.py
@@ -179,6 +181,27 @@ if(Python3_Interpreter_FOUND)
         )
         set_tests_properties(integral-oracles-selfcheck-full PROPERTIES
             LABELS "M2;integrals;oracle;long" SKIP_RETURN_CODE 77 PROCESSORS 6 TIMEOUT 10800)
+        # The test of the Boys function on the full grid of the plan
+        # (docs/verification/integrals.md, "Boys function references"): the
+        # generator writes the references of the full grid into the build tree
+        # (about 30 to 45 minutes on six processors), then integrals_test_boys reads
+        # them. The data file of the default test holds the representative
+        # grid, a subset of the full grid. Skipped without mpmath.
+        set(mahoqc_boys_full_grid ${CMAKE_BINARY_DIR}/boys-references-full-grid.txt)
+        add_test(
+            NAME integrals-boys-full-grid-references
+            COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/reference/boys-test-values.py
+                    --data --full --output ${mahoqc_boys_full_grid}
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        )
+        set_tests_properties(integrals-boys-full-grid-references PROPERTIES
+            LABELS "M2;integrals;long" SKIP_RETURN_CODE 77 PROCESSORS 6 TIMEOUT 10800
+            FIXTURES_SETUP mahoqc_boys_full_grid)
+        add_test(NAME integrals-boys-full-grid
+                 COMMAND integrals_test_boys ${mahoqc_boys_full_grid})
+        set_tests_properties(integrals-boys-full-grid PROPERTIES
+            LABELS "M2;integrals;long" TIMEOUT 3600 FIXTURES_REQUIRED mahoqc_boys_full_grid
+            REQUIRED_FILES ${mahoqc_boys_full_grid})
     endif()
     # The data tests of the basis-set data and its provenance records
     # (docs/verification/basis.md, "Data files"): the data of the build, the
@@ -221,6 +244,8 @@ if(Python3_Interpreter_FOUND)
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_regression_tools.py
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     )
+    # The test runs its groups in four worker processes (WORKERS there).
+    set_tests_properties(regression-tools-tests PROPERTIES PROCESSORS 4)
     add_test(
         NAME regression-files
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/check-regression-files.py

@@ -203,10 +203,35 @@ int decimal_exponent(std::string_view text) {
     return exponent;
 }
 
-// The design's first-order bound for order n of a call with top order nmax.
+// The design's first-order bounds of one call with top order nmax, and the
+// comparison allowance b / (1 - b) + 2 eps_p. The parts that do not depend on
+// the order n are evaluated once per call.
+template <RealScalar Real> struct CallBounds {
+    int top_order = 0;
+    Real u;
+    Real two_u;
+    Real top;  // the bound of order nmax
+    Real base; // max(top, eps_E'), the base of the orders n < nmax
+
+    // The bound of order n.
+    Real order(int n) const {
+        if (n == top_order) {
+            return top;
+        }
+        return base + Real(3 * (top_order - n)) * u;
+    }
+
+    // The allowed relative error for the bound b.
+    Real allowed(const Real& bound) const { return bound / (Real(1) - bound) + two_u; }
+};
+
 template <RealScalar Real>
-Real order_bound(const integrals::detail::BoysTrace& trace, int top_order, int order) {
+CallBounds<Real> call_bounds(const integrals::detail::BoysTrace& trace, int top_order) {
+    CallBounds<Real> bounds;
+    bounds.top_order = top_order;
     const Real u = unit_roundoff<Real>();
+    bounds.u = u;
+    bounds.two_u = Real(2) * u;
     const Real exponential_error = is_mpfr<Real>() ? u : Real(4) * u;
     Real top;
     if (trace.asymptotic) {
@@ -221,19 +246,13 @@ Real order_bound(const integrals::detail::BoysTrace& trace, int top_order, int o
         const Real last = math::from_integer<Real>(trace.series_last_term);
         top = Real(Real(3) * last + Real(2)) * u + exponential_error + u / Real(2);
     }
-    if (order == top_order) {
-        return top;
-    }
     Real exponential = exponential_error;
     if (trace.exponential_subnormal) {
         exponential = exponential + u;
     }
-    const Real base = math::max(top, exponential);
-    return base + Real(3 * (top_order - order)) * u;
-}
-
-template <RealScalar Real> Real allowed_relative(const Real& bound) {
-    return bound / (Real(1) - bound) + Real(2) * unit_roundoff<Real>();
+    bounds.base = math::max(top, exponential);
+    bounds.top = top;
+    return bounds;
 }
 
 // ---------------------------------------------------------------------------
@@ -282,29 +301,52 @@ template <RealScalar Real> struct Statistics {
 // ---------------------------------------------------------------------------
 // The checks of one argument.
 
-// One argument with its references F_0(w), ..., F_30(w).
+// The decimal exponent of t_min. Formatted once per process: for mpfr, t_min
+// lies near the bottom of the exponent range and its decimal text is costly.
+template <RealScalar Real> int range_minimum_decimal_exponent() {
+    static const int exponent =
+        decimal_exponent(mahoqc::format_decimal(integrals::range_thresholds<Real>().minimum_magnitude));
+    return exponent;
+}
+
+// The call of top order 30 at one argument, kept by check_point for the
+// properties (check_properties), which would otherwise repeat it.
+template <RealScalar Real> struct TopCall {
+    bool in_range = false;
+    std::vector<Real> values;
+    integrals::detail::BoysTrace trace;
+};
+
+// One argument with its references F_0(w), ..., F_30(w). Returns the call of
+// top order 30.
 template <RealScalar Real>
-void check_point(const Real& w, const std::array<std::string, value_count>& references,
-                 const std::array<std::optional<TermCounts>, value_count>& term_limits,
-                 Statistics<Real>& statistics, const std::string& label) {
+TopCall<Real> check_point(const Real& w, const std::array<std::string, value_count>& references,
+                          const std::array<std::optional<TermCounts>, value_count>& term_limits,
+                          Statistics<Real>& statistics, const std::string& label) {
     const integrals::RangeThresholds<Real> range = integrals::range_thresholds<Real>();
-    const int minimum_exponent = decimal_exponent(mahoqc::format_decimal(range.minimum_magnitude));
-    // The reference in Real, or no value when it is below t_min / 10.
-    const auto reference_value = [&](int order) -> std::optional<Real> {
-        const std::string& text = references[static_cast<std::size_t>(order)];
-        if (text == "0" || decimal_exponent(text) <= minimum_exponent - 2) {
-            return std::nullopt;
+    const int minimum_exponent = range_minimum_decimal_exponent<Real>();
+    // The references in Real, or no value when below t_min / 10; converted
+    // once per argument, not once per top order.
+    std::array<std::optional<Real>, value_count> reference_values;
+    for (std::size_t order = 0; order < value_count; ++order) {
+        const std::string& text = references[order];
+        if (text != "0" && decimal_exponent(text) > minimum_exponent - 2) {
+            reference_values[order] = mahoqc::parse_decimal<Real>(text);
         }
-        return mahoqc::parse_decimal<Real>(text);
+    }
+    const auto reference_value = [&](int order) -> const std::optional<Real>& {
+        return reference_values[static_cast<std::size_t>(order)];
     };
+    TopCall<Real> top_call;
     std::vector<Real> values;
     for (int top_order = 0; top_order <= max_order; ++top_order) {
         const std::size_t top_index = static_cast<std::size_t>(top_order);
         integrals::detail::BoysTrace trace;
         const bool in_range = integrals::detail::boys_function(top_order, w, values, &trace);
         ++statistics.points;
-        const Real top_bound = order_bound<Real>(trace, top_order, top_order);
-        const std::optional<Real> top = reference_value(top_order);
+        const CallBounds<Real> bounds = call_bounds<Real>(trace, top_order);
+        const Real top_bound = bounds.top;
+        const std::optional<Real>& top = reference_value(top_order);
         const Real upper_limit = range.minimum_magnitude * Real(Real(1) + top_bound);
         const Real lower_limit = range.minimum_magnitude * Real(Real(1) - top_bound);
         const bool must_pass = top.has_value() && *top >= upper_limit;
@@ -320,13 +362,13 @@ void check_point(const Real& w, const std::array<std::string, value_count>& refe
             ++statistics.returned_false;
         } else {
             for (int order = 0; order <= top_order; ++order) {
-                const std::optional<Real> expected = reference_value(order);
+                const std::optional<Real>& expected = reference_value(order);
                 if (!expected.has_value()) {
                     passed = false;
                     break;
                 }
                 const Real allowed =
-                    allowed_relative(order_bound<Real>(trace, top_order, order)) * *expected;
+                    bounds.allowed(bounds.order(order)) * *expected;
                 const Real error =
                     math::abs(Real(values[static_cast<std::size_t>(order)] - *expected));
                 if (!(error <= allowed)) {
@@ -376,22 +418,29 @@ void check_point(const Real& w, const std::array<std::string, value_count>& refe
                       << (in_range ? "true" : "false") << ")\n";
         }
         MAHOQC_CHECK(passed);
+        if (top_order == max_order) {
+            top_call.in_range = in_range;
+            top_call.values = values;
+            top_call.trace = trace;
+        }
     }
+    return top_call;
 }
 
 // BOY-EQ-015 and the monotonicity in n on the computed values of nmax = 30,
 // within twice the tolerance of the orders involved, and in w between
 // consecutive points of a table. The upper bound L_n of BOY-EQ-015 (w > 0) is
 // computed here with at most 2n + 4 roundings, which the slack also allows.
+// The values are those of the call of top order 30 made by check_point.
 template <RealScalar Real>
-void check_properties(const Real& w, std::vector<Real>& previous, bool& have_previous,
-                      const std::string& label) {
-    std::vector<Real> values;
-    integrals::detail::BoysTrace trace;
-    if (!integrals::detail::boys_function(max_order, w, values, &trace)) {
+void check_properties(const Real& w, const TopCall<Real>& call, std::vector<Real>& previous,
+                      bool& have_previous, const std::string& label) {
+    if (!call.in_range) {
         have_previous = false;
         return;
     }
+    const std::vector<Real>& values = call.values;
+    const CallBounds<Real> bounds = call_bounds<Real>(call.trace, max_order);
     const Real u = unit_roundoff<Real>();
     const Real exponential = math::exp(Real(-w));
     const Real two_w = Real(2) * w;
@@ -403,8 +452,7 @@ void check_properties(const Real& w, std::vector<Real>& previous, bool& have_pre
     bool passed = true;
     for (int order = 0; order <= max_order; ++order) {
         const Real value = values[static_cast<std::size_t>(order)];
-        const Real slack = Real(
-            Real(1) + Real(2) * allowed_relative(order_bound<Real>(trace, max_order, order)));
+        const Real slack = Real(Real(1) + Real(2) * bounds.allowed(bounds.order(order)));
         const Real denominator = math::from_integer<Real>(2 * order + 1);
         const Real upper = Real(1) / denominator;
         const Real lower = exponential / denominator;
@@ -452,8 +500,9 @@ void check_table(const std::string& name, Statistics<Real>& statistics,
         const Real w = point_argument<Real>(points[index]);
         const std::string label =
             name + "[" + std::to_string(index) + "] w = " + mahoqc::format_decimal(w);
-        check_point(w, points[index].values, found->second, statistics, label);
-        check_properties(w, previous, have_previous, label);
+        const TopCall<Real> top_call =
+            check_point(w, points[index].values, found->second, statistics, label);
+        check_properties(w, top_call, previous, have_previous, label);
         arguments.push_back(w);
     }
 }

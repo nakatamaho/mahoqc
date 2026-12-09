@@ -24,6 +24,14 @@
 // detail::nuclear_repulsion_sum, the same sum without the limit, so that the
 // errors that motivated the limit stay on record.
 //
+// The default run (CTest system-binary32_adequacy) takes the molecules of the
+// series of at most default_series_atom_limit atoms, 2 to 125 (owner decision
+// of 2026-12-09 on the test run time, docs/verification/README.md, "Test run
+// time"); with "--full-series" as the first argument it takes the whole
+// series, the molecules of 1000 atoms included, as the long check
+// system-binary32_adequacy-full-series (CTest label long) does. Each molecule
+// of 1000 atoms costs about 25 s in mpfr in a Debug build with sanitizers.
+//
 // With "--large" as the first argument, the program runs instead the large
 // molecules of large_series_values.hpp (about 3000 to 10000 atoms), beyond the
 // a priori bound of binary32 (docs/verification/system.md, "Beyond the a priori
@@ -270,16 +278,16 @@ template <RealScalar Wide> struct Largest {
 
 // The errors of Real for one molecule, against the wide type, separated into
 // input and evaluation; checked against the bounds and printed. Only for a
-// type narrower than the wide type.
+// type narrower than the wide type. `computed` is energy_from_input<Real,
+// Wide>(geometry), evaluated by the caller.
 template <RealScalar Real, RealScalar Wide>
 void separate(const GeometryText& geometry, std::string_view factor_text, const Wide& wide_input,
-              Largest<Wide>& largest) {
+              const Wide& computed, Largest<Wide>& largest) {
     if (scalar_traits<Real>::precision() >= scalar_traits<Wide>::precision()) {
         return;
     }
     const std::int64_t pairs = pair_count(geometry.atoms.size());
     const bool angstrom = geometry.unit == "angstrom";
-    const Wide computed = energy_from_input<Real, Wide>(geometry);
     const Wide wide_stored = energy_from_stored<Real, Wide>(geometry);
     const Wide total = relative_error(computed, wide_input);
     const Wide input = relative_error(wide_stored, wide_input);
@@ -312,12 +320,32 @@ void separate(const GeometryText& geometry, std::string_view factor_text, const 
               << short_text(input_bound<Real, Wide>(factor_text, angstrom)) << "\n";
 }
 
-template <RealScalar Wide> void test_series() {
+// The largest molecule of the series in the default run; the larger ones (1000
+// atoms) run with --full-series.
+constexpr std::int64_t default_series_atom_limit = 125;
+
+std::int64_t series_atom_count(const reference::SeriesMolecule& molecule) {
+    return molecule.lattice ? molecule.edge * molecule.edge * molecule.edge : molecule.edge;
+}
+
+template <RealScalar Wide> void test_series(bool full_series) {
     std::cout << "Binary32 adequacy series; wide type " << scalar_traits<Wide>::name << " ("
-              << scalar_traits<Wide>::precision() << " bits)\n";
+              << scalar_traits<Wide>::precision() << " bits); "
+              << (full_series ? "the whole series"
+                              : "molecules of at most " +
+                                    std::to_string(default_series_atom_limit) +
+                                    " atoms (the whole series with --full-series)")
+              << "\n";
     Largest<Wide> largest_binary32;
     Largest<Wide> largest_binary64;
+    std::int64_t molecules = 0;
     for (const reference::SeriesMolecule& molecule : reference::series) {
+        if (!full_series && series_atom_count(molecule) > default_series_atom_limit) {
+            std::cout << molecule.name << ": " << series_atom_count(molecule)
+                      << " atoms, skipped (--full-series)\n";
+            continue;
+        }
+        ++molecules;
         const GeometryText geometry = series_geometry(molecule);
         const std::int64_t pairs = pair_count(geometry.atoms.size());
         const bool angstrom = geometry.unit == "angstrom";
@@ -357,11 +385,12 @@ template <RealScalar Wide> void test_series() {
         MAHOQC_CHECK(relative_error(wide_input, expected) <=
                      combined(wide_evaluation, wide_input_bound));
 
-        separate<mahoqc::Binary32, Wide>(geometry, molecule.input_factor, wide_input,
+        separate<mahoqc::Binary32, Wide>(geometry, molecule.input_factor, wide_input, binary32,
                                          largest_binary32);
-        separate<mahoqc::Binary64, Wide>(geometry, molecule.input_factor, wide_input,
+        separate<mahoqc::Binary64, Wide>(geometry, molecule.input_factor, wide_input, binary64,
                                          largest_binary64);
     }
+    std::cout << molecules << " molecules of the series\n";
     std::cout << "Largest binary32 errors over the series against " << scalar_traits<Wide>::name
               << ": relative " << short_text(largest_binary32.relative) << " ("
               << largest_binary32.relative_at << "), absolute "
@@ -391,7 +420,8 @@ template <RealScalar Wide> void test_reference_geometries() {
         const Wide wide_input = energy_from_input<Wide, Wide>(geometry);
         std::cout << entry.name << ": " << geometry.atoms.size() << " atoms, E_nuc = "
                   << short_text(wide_input) << " hartree\n";
-        separate<mahoqc::Binary32, Wide>(geometry, factor, wide_input, largest_binary32);
+        const Wide binary32 = energy_from_input<mahoqc::Binary32, Wide>(geometry);
+        separate<mahoqc::Binary32, Wide>(geometry, factor, wide_input, binary32, largest_binary32);
     }
     std::cout << "Largest binary32 errors over these geometries against "
               << scalar_traits<Wide>::name << ": relative "
@@ -475,9 +505,9 @@ template <RealScalar Wide> void test_large_series() {
     }
 }
 
-template <RealScalar Wide> void run_all() {
+template <RealScalar Wide> void run_all(bool full_series) {
     mahoqc::test::state().type_name = std::string(scalar_traits<Wide>::name);
-    test_series<Wide>();
+    test_series<Wide>(full_series);
     test_reference_geometries<Wide>();
 }
 
@@ -486,31 +516,33 @@ template <RealScalar Wide> void run_large() {
     test_large_series<Wide>();
 }
 
-template <RealScalar Wide> void run_selected(bool large) {
+template <RealScalar Wide> void run_selected(bool large, bool full_series) {
     if (large) {
         run_large<Wide>();
     } else {
-        run_all<Wide>();
+        run_all<Wide>(full_series);
     }
 }
 
 } // namespace
 
 int main(int argc, char** argv) {
-    // "--large" selects the large molecules; the remaining arguments are those
-    // of mahoqc::test::run.
+    // "--large" selects the large molecules and "--full-series" the whole
+    // series; the remaining arguments are those of mahoqc::test::run.
     std::vector<char*> arguments(argv, argv + argc);
     const bool large = argc >= 2 && std::string_view(argv[1]) == "--large";
-    if (large) {
+    const bool full_series = argc >= 2 && std::string_view(argv[1]) == "--full-series";
+    if (large || full_series) {
         arguments.erase(arguments.begin() + 1);
     }
-    return mahoqc::test::run(static_cast<int>(arguments.size()), arguments.data(), [large] {
+    return mahoqc::test::run(static_cast<int>(arguments.size()), arguments.data(),
+                             [large, full_series] {
 #if defined(MAHOQC_ENABLE_MPFR)
-        run_selected<mahoqc::MultiPrecision>(large);
+        run_selected<mahoqc::MultiPrecision>(large, full_series);
 #elif defined(MAHOQC_ENABLE_BINARY128)
-        run_selected<mahoqc::Binary128>(large);
+        run_selected<mahoqc::Binary128>(large, full_series);
 #else
-        run_selected<mahoqc::Binary64>(large);
+        run_selected<mahoqc::Binary64>(large, full_series);
 #endif
     });
 }

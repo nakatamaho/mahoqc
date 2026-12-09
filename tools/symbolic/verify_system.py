@@ -254,7 +254,10 @@ def excitation(occupation: int, create: int, annihilate: int):
 
 
 def spin_operator(matrix, basis: list[int], index: dict[int, int], k: int) -> DomainMatrix:
-    """sum_p sum_{s, t} matrix[s][t] a+_{p s} a_{p t} on the N-electron space."""
+    """sum_p sum_{s, t} matrix[s][t] a+_{p s} a_{p t} on the N-electron space,
+    in the sparse format of DomainMatrix: the operators have few nonzero
+    entries, and the products are much faster than in the dense format with
+    the same exact arithmetic."""
     size = len(basis)
     rows = [[ZERO] * size for _ in range(size)]
     for column, occupation in enumerate(basis):
@@ -269,7 +272,7 @@ def spin_operator(matrix, basis: list[int], index: dict[int, int], k: int) -> Do
                     sign, target = result
                     value = matrix[s][t] if sign > 0 else -matrix[s][t]
                     rows[index[target]][column] += value
-    return DomainMatrix(rows, (size, size), QQ_I)
+    return DomainMatrix(rows, (size, size), QQ_I).to_sparse()
 
 
 def verify_tr005() -> None:
@@ -284,7 +287,7 @@ def verify_tr005() -> None:
             s_y = spin_operator(SPIN_Y, basis, index, k)
             s_z = spin_operator(SPIN_Z, basis, index, k)
             s_squared = s_x * s_x + s_y * s_y + s_z * s_z
-            identity = DomainMatrix.eye(size, QQ_I)
+            identity = DomainMatrix.eye(size, QQ_I).to_sparse()
             # The operators commute (GEO-AS-007), a consistency check of the
             # construction.
             check(f"GEO-TR-005, K = {k}, N = {n}: S^2 and S_z commute",
@@ -304,7 +307,7 @@ def verify_tr005() -> None:
                     for p in range(n_beta):
                         occupation |= 1 << spin_orbital(p, 1)
                     vector = DomainMatrix([[ONE if position == index[occupation] else ZERO]
-                                           for position in range(size)], (size, 1), QQ_I)
+                                           for position in range(size)], (size, 1), QQ_I).to_sparse()
                     check(f"GEO-TR-005, K = {k}, N = {n}, M = {m}: S^2 Phi = S(S + 1) Phi",
                           (shifted * vector).is_zero_matrix)
                     check(f"GEO-TR-005, K = {k}, N = {n}, M = {m}: S_z Phi = S Phi",

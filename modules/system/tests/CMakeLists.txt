@@ -59,5 +59,15 @@ else()
 endif()
 
 # The binary32 adequacy series (docs/verification/system.md, "Binary32
-# adequacy"), against mpfr at 256 bits when it is enabled.
+# adequacy"), against mpfr at 256 bits when it is enabled: the molecules of at
+# most 125 atoms. The whole series, with the molecules of 1000 atoms (about
+# 100 s in the Debug build with sanitizers and mpfr), is a long check
+# (docs/verification/README.md, "Test run time"), registered only with
+# MAHOQC_ENABLE_LONG_TESTS and labelled `long`.
 mahoqc_system_add_test(system-binary32_adequacy system_test_binary32_adequacy)
+if(MAHOQC_ENABLE_LONG_TESTS)
+    add_test(NAME system-binary32_adequacy-full-series
+             COMMAND system_test_binary32_adequacy --full-series)
+    set_tests_properties(system-binary32_adequacy-full-series PROPERTIES
+        LABELS "M1;system;long" TIMEOUT 3600)
+endif()

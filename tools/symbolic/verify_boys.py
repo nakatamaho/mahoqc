@@ -26,8 +26,10 @@ BOY-TR-001  From BOY-EQ-001 to BOY-EQ-101 (= BOY-EQ-004), BOY-EQ-002,
             the integrand with respect to w, which gives BOY-EQ-003 by
             differentiation under the integral sign; and BOY-EQ-002 by exact
             integration of s^(2n). For n <= 2 also the exact SymPy integrals
-            satisfy BOY-EQ-004 and BOY-EQ-003 (SymPy's integration is too slow
-            for larger n; the integrand-level check covers every n <= 30).
+            satisfy BOY-EQ-004 and BOY-EQ-003 (SymPy's integration, by its
+            Meijer G-function method, which is much faster here than its
+            default method and gives the same closed forms; the
+            integrand-level check covers every n <= 30).
             BOY-EQ-015 numerically on the grid.
 BOY-TR-002  From BOY-EQ-101 and BOY-EQ-015 to BOY-EQ-005, BOY-EQ-006,
             BOY-EQ-007, using BOY-EQ-102 to BOY-EQ-104. BOY-EQ-102 as an exact
@@ -63,7 +65,9 @@ mpmath is not installed (registered with CTest as SKIP_RETURN_CODE).
 
 from __future__ import annotations
 
+import functools
 import sys
+import time
 from fractions import Fraction
 
 try:
@@ -103,6 +107,18 @@ def exact_zero(expression: sympy.Expr) -> bool:
     return sympy.simplify(expression) == 0
 
 
+def rational_zero(expression: sympy.Expr) -> bool:
+    """Whether an exact expression that is rational in its symbols and
+    functions (no floating-point number) is 0: the numerator of its form over
+    a common denominator expands to 0. Decisive for such expressions, and
+    much faster than simplify."""
+    expression = sympy.sympify(expression)
+    if expression.has(sympy.Float):
+        return False
+    numerator, _ = sympy.fraction(sympy.together(expression))
+    return sympy.expand(numerator) == 0
+
+
 def odd_double_factorial(k: int) -> int:
     result = 1
     for i in range(1, k + 1):
@@ -115,9 +131,16 @@ def odd_double_factorial(k: int) -> int:
 
 
 def boys_gammainc(n: int, w: mpmath.mpf) -> mpmath.mpf:
-    """BOY-EQ-008 by mpmath.gammainc."""
-    a = n + mpmath.mpf(1) / 2
-    return mpmath.gammainc(a, 0, w) / (2 * w**a)
+    """BOY-EQ-008 by mpmath.gammainc. The checks ask for the same (n, w) many
+    times; each value is computed once per working precision."""
+    return _boys_gammainc(n, w, mpmath.mp.prec)
+
+
+@functools.lru_cache(maxsize=None)
+def _boys_gammainc(n: int, w: mpmath.mpf, precision: int) -> mpmath.mpf:
+    with mpmath.workprec(precision):
+        a = n + mpmath.mpf(1) / 2
+        return mpmath.gammainc(a, 0, w) / (2 * w**a)
 
 
 def boys_quad(n: int, w: mpmath.mpf) -> mpmath.mpf:
@@ -158,19 +181,26 @@ def verify_tr001() -> None:
             f"BOY-TR-001 BOY-EQ-002 n = {n}",
             sympy.integrate(S ** (2 * n), (S, 0, 1)) == sympy.Rational(1, 2 * n + 1),
         )
-    integrals = [sympy.integrate(S ** (2 * n) * sympy.exp(-W * S**2), (S, 0, 1)) for n in range(4)]
+    # The Meijer G-function method of SymPy gives the same closed forms as its
+    # default (heuristic Risch) integration in a fraction of the time; the
+    # results must contain no unevaluated integral.
+    integrals = [sympy.integrate(S ** (2 * n) * sympy.exp(-W * S**2), (S, 0, 1), meijerg=True) for n in range(4)]
+    for n in range(4):
+        check(f"BOY-TR-001 exact SymPy integral n = {n}", not integrals[n].has(sympy.Integral))
     for n in range(3):
         check(
             f"BOY-TR-001 BOY-EQ-004 by integration n = {n}",
             exact_zero(integrals[n] - (2 * W * integrals[n + 1] + sympy.exp(-W)) / (2 * n + 1)),
         )
         check(f"BOY-TR-001 BOY-EQ-003 by integration n = {n}", exact_zero(sympy.diff(integrals[n], W) + integrals[n + 1]))
-    # BOY-EQ-015, numerically.
+    # BOY-EQ-015, numerically. The text of w for the check names is formed
+    # once per argument.
     for w in GRID:
+        w_text = str(w)
         for n in range(MAX_ORDER + 1):
             value = boys_gammainc(n, w)
             check(
-                f"BOY-TR-001 BOY-EQ-015 (numerical) n = {n}, w = {w}",
+                f"BOY-TR-001 BOY-EQ-015 (numerical) n = {n}, w = {w_text}",
                 mpmath.exp(-w) / (2 * n + 1) * (1 - MARGIN) <= value <= (1 + MARGIN) / (2 * n + 1)
                 and value <= leading_term(n, w) * (1 + MARGIN),
             )
@@ -197,7 +227,7 @@ def verify_tr002() -> None:
         for i in range(j):
             remainder *= 2 * N + 2 * i + 1
         expected = sympy.exp(-W) * terms + (2 * W) ** j / remainder * F(N + j)
-        check(f"BOY-TR-002 BOY-EQ-102 J = {j}", exact_zero(sympy.together(expression - expected)))
+        check(f"BOY-TR-002 BOY-EQ-102 J = {j}", rational_zero(expression - expected))
     # BOY-EQ-104 from BOY-EQ-006, for k = 0, ..., 50 with symbolic n and w.
     def term(index: int) -> sympy.Expr:
         product = sympy.Integer(1)
@@ -206,9 +236,13 @@ def verify_tr002() -> None:
         return (2 * W) ** index / product
 
     for k in range(51):
-        check(f"BOY-TR-002 BOY-EQ-104 k = {k}", exact_zero(sympy.cancel(term(k + 1) / term(k)) - 2 * W / (2 * N + 2 * k + 3)))
+        check(f"BOY-TR-002 BOY-EQ-104 k = {k}", rational_zero(term(k + 1) / term(k) - 2 * W / (2 * N + 2 * k + 3)))
     # BOY-EQ-005 against quadrature, BOY-EQ-103 and BOY-EQ-007 (numerical).
     for w in GRID:
+        # exp(-w), exp(w), and the text of w, formed once per argument.
+        w_text = str(w)
+        exp_minus_w = mpmath.exp(-w)
+        exp_w = mpmath.exp(w)
         for n in (0, 1, 5, 12, 24, 30):
             reference = boys_quad(n, w)
             f = mpmath.mpf(1) / (2 * n + 1)
@@ -220,8 +254,8 @@ def verify_tr002() -> None:
                 partial += f
                 if 4 * w <= 2 * n + 2 * kk + 3 and f < mpmath.mpf(10) ** (-105) * partial:
                     break
-            series = mpmath.exp(-w) * partial
-            check(f"BOY-TR-002 BOY-EQ-005 (numerical) n = {n}, w = {w}", abs(series / reference - 1) < mpmath.mpf("1e-95"))
+            series = exp_minus_w * partial
+            check(f"BOY-TR-002 BOY-EQ-005 (numerical) n = {n}, w = {w_text}", abs(series / reference - 1) < mpmath.mpf("1e-95"))
             # BOY-EQ-103 for J = 1..40 and BOY-EQ-007 where it applies.
             for j in range(1, 41):
                 coefficient = (2 * w) ** j
@@ -232,8 +266,8 @@ def verify_tr002() -> None:
                     f_j /= 2 * n + 2 * index + 1
                 middle = coefficient * boys_gammainc(n + j, w)
                 check(
-                    f"BOY-TR-002 BOY-EQ-103 (numerical) n = {n}, w = {w}, J = {j}",
-                    mpmath.exp(-w) * f_j * (1 - MARGIN) <= middle <= f_j * (1 + MARGIN),
+                    f"BOY-TR-002 BOY-EQ-103 (numerical) n = {n}, w = {w_text}, J = {j}",
+                    exp_minus_w * f_j * (1 - MARGIN) <= middle <= f_j * (1 + MARGIN),
                 )
                 if 4 * w <= 2 * n + 2 * j + 3:
                     # The tail after f_j: F_n exp(w) minus the partial sum up to j.
@@ -243,8 +277,8 @@ def verify_tr002() -> None:
                         if index > 0:
                             g = g * 2 * w / (2 * n + 2 * index + 1)
                         partial_j += g
-                    tail = reference * mpmath.exp(w) - partial_j
-                    check(f"BOY-TR-002 BOY-EQ-007 (numerical) n = {n}, w = {w}, k = {j}", tail <= f_j * (1 + MARGIN) + MARGIN * partial_j)
+                    tail = reference * exp_w - partial_j
+                    check(f"BOY-TR-002 BOY-EQ-007 (numerical) n = {n}, w = {w_text}, k = {j}", tail <= f_j * (1 + MARGIN) + MARGIN * partial_j)
 
 
 # ---------------------------------------------------------------------------
@@ -315,6 +349,10 @@ def verify_tr003() -> None:
             check(f"BOY-TR-003 BOY-EQ-111 n = {order}, j = {j}", abs(coefficient) == expected_value)
     # BOY-EQ-110 to BOY-EQ-013, numerically.
     for w in GRID:
+        # exp(-w), sqrt(pi w), and the text of w, formed once per argument.
+        w_text = str(w)
+        exp_minus_w = mpmath.exp(-w)
+        root_pi_w = mpmath.sqrt(mpmath.pi * w)
         for order in range(25):
             value = boys_gammainc(order, w)
             leading = leading_term(order, w)
@@ -325,15 +363,15 @@ def verify_tr003() -> None:
                     coefficient *= mpmath.mpf(2 * order + 1 - 2 * k) / (2 * w)
                 if k >= order:
                     j = k - order
-                    remainder = leading - mpmath.exp(-w) / (2 * w) * partial - value  # rho_{n,J}, J = k
-                    bound = mpmath.exp(-w) / (2 * w) * abs(coefficient)
-                    r = mpmath.mpf(odd_double_factorial(j)) / (2 * w) ** j * mpmath.exp(-w) / mpmath.sqrt(mpmath.pi * w)
+                    remainder = leading - exp_minus_w / (2 * w) * partial - value  # rho_{n,J}, J = k
+                    bound = exp_minus_w / (2 * w) * abs(coefficient)
+                    r = mpmath.mpf(odd_double_factorial(j)) / (2 * w) ** j * exp_minus_w / root_pi_w
                     check(
-                        f"BOY-TR-003 BOY-EQ-012 (numerical) n = {order}, w = {w}, J = {k}",
+                        f"BOY-TR-003 BOY-EQ-012 (numerical) n = {order}, w = {w_text}, J = {k}",
                         abs(remainder) <= bound + MARGIN * leading,
                     )
                     check(
-                        f"BOY-TR-003 BOY-EQ-013 (numerical) n = {order}, w = {w}, j = {j}",
+                        f"BOY-TR-003 BOY-EQ-013 (numerical) n = {order}, w = {w_text}, j = {j}",
                         abs(remainder) / leading <= r + MARGIN,
                     )
                 partial += coefficient
@@ -347,12 +385,19 @@ def verify_tr004() -> None:
     # BOY-EQ-113 in integers: j! <= e j^(j+1/2) exp(-j), i.e.
     # j! e^(j-1) <= j^(j+1/2); with e < e_up = 271828183/10^8, it suffices that
     # (j!)^2 e_up^(2j-2) <= j^(2j+1).
+    # The powers e_up^(2j-2) and (j!)^2 are built up from j - 1 to j, the same
+    # integers as computed afresh for each j.
     e_up_numerator, e_up_denominator = 271828183, 10**8
-    factorial = 1
+    factorial_squared = 1
+    numerator_power = 1  # e_up_numerator^(2j-2)
+    denominator_power = 1  # e_up_denominator^(2j-2)
     for j in range(1, 2001):
-        factorial *= j
-        left = factorial**2 * e_up_numerator ** (2 * j - 2)
-        right = j ** (2 * j + 1) * e_up_denominator ** (2 * j - 2)
+        factorial_squared *= j * j
+        if j > 1:
+            numerator_power *= e_up_numerator**2
+            denominator_power *= e_up_denominator**2
+        left = factorial_squared * numerator_power
+        right = j ** (2 * j + 1) * denominator_power
         check(f"BOY-TR-004 BOY-EQ-113 j = {j}", left <= right)
     check("BOY-TR-004 e < e_up", mpmath.e < mpmath.mpf(e_up_numerator) / e_up_denominator)
     # BOY-EQ-014 and BOY-EQ-017, numerically.
@@ -378,21 +423,54 @@ def verify_tr005() -> None:
     check("BOY-TR-005 BOY-EQ-115", exact_zero(integral - closed))
 
 
+TRANSFORMATIONS = [
+    ("BOY-TR-001", verify_tr001),
+    ("BOY-TR-002", verify_tr002),
+    ("BOY-TR-003", verify_tr003),
+    ("BOY-TR-004", verify_tr004),
+    ("BOY-TR-005", verify_tr005),
+]
+
+# The transformations are independent and run in this many worker processes;
+# CTest reserves as many processors for the test (PROCESSORS in
+# CMakeLists.txt).
+WORKERS = 3
+
+
+def run_transformation(index: int) -> tuple[int, list[str], float]:
+    """Runs one transformation; returns its number of checks, its failures,
+    and its run time."""
+    before = CHECKS
+    failures_before = len(FAILURES)
+    started = time.monotonic()
+    TRANSFORMATIONS[index][1]()
+    sys.stdout.flush()
+    return CHECKS - before, FAILURES[failures_before:], time.monotonic() - started
+
+
 def main() -> int:
-    for name, verify in [
-        ("BOY-TR-001", verify_tr001),
-        ("BOY-TR-002", verify_tr002),
-        ("BOY-TR-003", verify_tr003),
-        ("BOY-TR-004", verify_tr004),
-        ("BOY-TR-005", verify_tr005),
-    ]:
-        before = CHECKS
-        verify()
-        print(f"{name}: {CHECKS - before} checks")
-    if FAILURES:
-        print(f"{len(FAILURES)} of {CHECKS} checks failed")
+    indices = list(range(len(TRANSFORMATIONS)))
+    # Forked workers inherit the loaded modules; each returns its counts. The
+    # longest transformation (BOY-TR-002) is started first. Without fork, the
+    # transformations run here, one after the other.
+    import multiprocessing
+    if "fork" in multiprocessing.get_all_start_methods():
+        order = [1, 3, 0, 2, 4]
+        with multiprocessing.get_context("fork").Pool(WORKERS) as pool:
+            results = dict(zip(order, pool.map(run_transformation, order, chunksize=1)))
+    else:
+        results = {index: run_transformation(index) for index in indices}
+    checks = 0
+    failures: list[str] = []
+    for index in indices:
+        count, transformation_failures, seconds = results[index]
+        checks += count
+        failures += transformation_failures
+        print(f"{TRANSFORMATIONS[index][0]}: {count} checks ({seconds:.1f} s)")
+    if failures:
+        print(f"{len(failures)} of {checks} checks failed")
         return 1
-    print(f"All {CHECKS} checks passed (the checks marked numerical are not proofs)")
+    print(f"All {checks} checks passed (the checks marked numerical are not proofs)")
     return 0
 
 

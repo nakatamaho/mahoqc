@@ -68,3 +68,14 @@ Decision record: owner decision of 2026-12-09 on the test run time.
 
 Tests that predate this decision and exceed the per-test limit are listed in
 the records of their modules and are handled separately.
+(Amended for the test run-time decision (2026-12-10): they were handled on
+2026-12-10, because each exceeded the per-test limit in at least one
+configuration. `integrals-boys` reads a representative grid, with the full
+grid of its plan as the long check `integrals-boys-full-grid`
+([`integrals.md`](integrals.md#boys-function-references));
+`system-binary32_adequacy` takes the molecules of up to 125 atoms, with the
+whole series as the long check `system-binary32_adequacy-full-series`
+([`system.md`](system.md#binary32-adequacy)); `symbolic-boys`,
+`symbolic-system`, and `regression-tools-tests` keep every check and were made
+faster. The run times before and after are in
+[`integrals.md`](integrals.md#test-run-time-2026-12-10).)

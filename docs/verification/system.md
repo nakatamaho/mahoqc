@@ -86,6 +86,12 @@ skipped. For the inadmissible pairs of `GEO-TR-005` it checks
 $1 \le \mathcal M \le 2K + 2$, a range the plan left open; $\mathcal M - 1 = 2K + 1$
 exceeds every $N \le 2K$. Result (2026-12-08): 430 checks, no failure;
 `python3 tools/symbolic/verify_system.py` takes about 16 seconds.
+(Amended for the test run-time decision (2026-12-10): the spin matrices of
+`GEO-TR-005` are now multiplied in the sparse format of SymPy's
+`DomainMatrix`, with the same exact arithmetic, and the program takes about
+1 second; the 430 checks are unchanged, and planted errors in
+$\hat{\mathcal S}_x$ and in the eigenvalue $\mathcal S(\mathcal S + 1)$ were
+detected. See [`integrals.md`](integrals.md#test-run-time-2026-12-10).)
 
 <a id="implementation-correctness"></a>
 ## Implementation correctness
@@ -232,12 +238,13 @@ all four types with GCC (Debug with sanitizers, and Release):
 | `system-elements` | [`test_elements.cpp`](../../modules/system/tests/test_elements.cpp) | [Element table](#element-table) |
 | `system-electron_counts` | [`test_electron_counts.cpp`](../../modules/system/tests/test_electron_counts.cpp) | [Electron counts](#electron-counts) |
 | `system-molecule`, or `system-molecule-mpfr-256`, `-512`, `-1024` | [`test_molecule.cpp`](../../modules/system/tests/test_molecule.cpp) | [Nuclear repulsion energy](#nuclear-repulsion-oracles), cases 1 to 6; the order of checks |
-| `system-binary32_adequacy` | [`test_binary32_adequacy.cpp`](../../modules/system/tests/test_binary32_adequacy.cpp) | [Binary32 adequacy](#binary32-adequacy) |
+| `system-binary32_adequacy` | [`test_binary32_adequacy.cpp`](../../modules/system/tests/test_binary32_adequacy.cpp) | [Binary32 adequacy](#binary32-adequacy), the molecules of up to 125 atoms |
+| `system-binary32_adequacy-full-series` (long check) | [`test_binary32_adequacy.cpp`](../../modules/system/tests/test_binary32_adequacy.cpp) (`--full-series`) | [Binary32 adequacy](#binary32-adequacy), the whole series |
 | `mahoqc-system-executable` | [`test_mahoqc_system.py`](../../apps/system/tests/test_mahoqc_system.py) | The executable; [`method` and `basis` in the input](#method-and-basis-in-the-input) |
 | `symbolic-system` | [`verify_system.py`](../../tools/symbolic/verify_system.py) | [Mathematical correctness](#mathematical-correctness) |
 
-Each test except `symbolic-system` also runs in the hostile environment
-(`-hostile-environment`). The reference data are in
+Each test except `symbolic-system` and the long check also runs in the
+hostile environment (`-hostile-environment`). The reference data are in
 [`reference_values.hpp`](../../modules/system/tests/reference_values.hpp),
 regenerated with
 `python3 tools/reference/system-test-values.py --header > modules/system/tests/reference_values.hpp`
@@ -333,6 +340,17 @@ Owner decision 7 requires that the adequacy of binary32 be established against
    [`system.md`](../design/system.md#precision). A violation is a defect.
 4. Report the observed errors against size, in hartree and relative, in this
    record.
+
+(Amended for the test run-time decision (2026-12-10): the CTest test of the
+default run, `system-binary32_adequacy`, takes the 15 molecules of the series
+of up to 125 atoms, and the geometries of the nuclear repulsion tests. The
+four molecules of 1000 atoms took about 25 s each in `mpfr` in the Debug
+build with sanitizers, beyond the limit of about 30 s per test of
+[`README.md`](README.md#test-run-time); the whole series, with them, is the
+long check `system-binary32_adequacy-full-series`
+(`system_test_binary32_adequacy --full-series`), registered only with
+`-DMAHOQC_ENABLE_LONG_TESTS=ON`. The checks and the results below are
+unchanged; on 2026-12-10 the long check passed and printed the same errors.)
 
 **Results (2026-12-08).** `system-binary32_adequacy` in the GCC Release
 build with all four types, against `mpfr` at 256 bits, which agrees with the
@@ -501,7 +519,10 @@ repulsion energy.
 - *Adequacy test* (`system-binary32_adequacy`): for every molecule of the
   series, binary32 is accepted exactly when its design bound $\gamma_{m+6}$,
   evaluated in the wide type, is at most $10^{-4}$; above the limit the
-  rejection is checked.
+  rejection is checked. (Amended for the test run-time decision
+  (2026-12-10): for the molecules of up to 125 atoms in the default run, which
+  include those of 58 and 59 atoms at and beyond the limit, and for the whole
+  series in the long check `system-binary32_adequacy-full-series`.)
 
 <a id="black-box-comparison"></a>
 ## Black-box comparison

@@ -51,7 +51,10 @@ from mahoqc_regression.tree import (Case, Tree, check_output, expected_echo, inp
                                     run_case, scratch_directory)
 
 FAILURES: list[str] = []
-SCRATCH = Path(tempfile.mkdtemp(prefix="mahoqc-regression-tools-test-"))
+# The scratch directory of the run; each test group works in a subdirectory,
+# SCRATCH (run_group).
+SCRATCH_ROOT = Path(tempfile.mkdtemp(prefix="mahoqc-regression-tools-test-"))
+SCRATCH = SCRATCH_ROOT
 CASE = "fake-h2-basic"
 # The directory of milestone M0, which holds the fixture case.
 MILESTONE = "M000000"
@@ -2034,24 +2037,62 @@ def test_review_findings() -> None:
     check("a misnamed case directory fails the listing", code == 1 and "not a case name" in stderr, stderr)
 
 
-def main() -> int:
+# The test groups, in the order of the report. They are independent: each
+# works in its own scratch directory (run_group).
+GROUPS = (test_json, test_exact, test_side_cars, test_comparison, test_compare_output_cli,
+          test_update_and_run, test_empty_tree, test_milestone_directories, test_samples,
+          test_migration, test_links_and_ignored_entries, test_command_lines,
+          test_versions_agree_with_io, test_input_for_scalar_type, test_inline_rounding,
+          test_io_interop, test_high_precision, test_exponent_bound, test_review_findings,
+          test_integer_specification, test_integer_comparison, test_integer_tree)
+
+# Worker processes for the groups. Most of the run time is spent in the
+# subprocesses of the tools, so the groups run side by side; CTest reserves as
+# many processors for the test (PROCESSORS in CMakeLists.txt).
+WORKERS = 4
+# The groups that take seconds (most tool runs), started first so that the
+# workers finish together.
+STARTED_FIRST = (test_review_findings, test_update_and_run, test_links_and_ignored_entries,
+                 test_integer_tree)
+
+
+def run_group(index: int) -> list[str]:
+    """Runs GROUPS[index] in a scratch directory of its own and returns its
+    failures. A group that raises is reported, and the others still run."""
+    global SCRATCH
+    test = GROUPS[index]
+    SCRATCH = SCRATCH_ROOT / test.__name__
+    SCRATCH.mkdir()
+    del FAILURES[:]
     try:
-        for test in (test_json, test_exact, test_side_cars, test_comparison, test_compare_output_cli,
-                     test_update_and_run, test_empty_tree, test_milestone_directories, test_samples,
-                     test_migration, test_links_and_ignored_entries, test_command_lines,
-                     test_versions_agree_with_io, test_input_for_scalar_type, test_inline_rounding,
-                     test_io_interop, test_high_precision, test_exponent_bound, test_review_findings,
-                     test_integer_specification, test_integer_comparison, test_integer_tree):
-            try:
-                test()
-            except Exception as error:  # report and continue with the next group
-                import traceback
-                FAILURES.append(f"{test.__name__} raised {type(error).__name__}: {error}\n{traceback.format_exc()}")
+        test()
+    except Exception as error:
+        import traceback
+        FAILURES.append(f"{test.__name__} raised {type(error).__name__}: {error}\n{traceback.format_exc()}")
+    return list(FAILURES)
+
+
+def main() -> int:
+    failures: list[str] = []
+    try:
+        # Forked workers inherit the loaded modules and SCRATCH; each changes
+        # only its own copy of the globals. Without fork, the groups run here,
+        # one after the other.
+        import multiprocessing
+        if "fork" in multiprocessing.get_all_start_methods():
+            order = sorted(range(len(GROUPS)), key=lambda index: GROUPS[index] not in STARTED_FIRST)
+            with multiprocessing.get_context("fork").Pool(WORKERS) as pool:
+                results = dict(zip(order, pool.map(run_group, order, chunksize=1)))
+            for index in range(len(GROUPS)):
+                failures += results[index]
+        else:
+            for index in range(len(GROUPS)):
+                failures += run_group(index)
     finally:
-        shutil.rmtree(SCRATCH, ignore_errors=True)
-    if FAILURES:
+        shutil.rmtree(SCRATCH_ROOT, ignore_errors=True)
+    if failures:
         print("Regression-tool tests failed:")
-        for failure in FAILURES:
+        for failure in failures:
             print(f"  {failure}")
         return 1
     print("Regression-tool tests passed")

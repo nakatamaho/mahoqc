@@ -194,6 +194,17 @@ Boys references were each detected (oracle review of 2026-12-09).
   $(11355.1, 11433.5)$ for binary32, binary64, and binary128, so that the
   terms of the tolerance for such an exponential and the measurement of the
   elementary function below are exercised in every IEEE type.)
+  (Amended for the test run-time decision (2026-12-10): the test of the
+  default run, `integrals-boys`, reads a representative grid, a subset of
+  this grid, because the full grid took up to 130 s per run in the Debug
+  build with sanitizers and four types, beyond the limit of about 30 s of
+  [`README.md`](README.md#test-run-time). It keeps every switching point
+  with its neighbours, every largest argument in range with its neighbours,
+  the subnormal exponentials, $w = 0$, and the largest binary32 value, and
+  thins the regular part of the grid; see the
+  [implementation record](#implementation-record). The full grid is the long
+  check `integrals-boys-full-grid`, which runs the same test program on the
+  references of the full grid, written by the generator into the build tree.)
 - Expected outcome: where the reference satisfies
   $F_{n_{\max}}(w) \ge t_{\min} (1 + b)$, with $b$ the bound below,
   `boys_function` returns `true`; where
@@ -512,15 +523,29 @@ the integrals and `mahoqc-integrals` are part B
 | Test (CTest name) | File | Plan items |
 | --- | --- | --- |
 | `symbolic-boys` | [`verify_boys.py`](../../tools/symbolic/verify_boys.py) | [Mathematical correctness](#mathematical-correctness): `BOY-TR-001` to `BOY-TR-005`; the inequalities numerically, reported as such |
-| `integrals-boys` | [`test_boys.cpp`](../../modules/integrals/tests/test_boys.cpp) | [Boys function references](#boys-function-references): values, expected outcome of the range check, loop bound and term counts, measurement of `exp`, properties; the thresholds and the defects |
+| `integrals-boys` | [`test_boys.cpp`](../../modules/integrals/tests/test_boys.cpp) | [Boys function references](#boys-function-references): values, expected outcome of the range check, loop bound and term counts, measurement of `exp`, properties; the thresholds and the defects; on the representative grid |
+| `integrals-boys-full-grid-references`, `integrals-boys-full-grid` (long checks) | [`boys-test-values.py`](../../tools/reference/boys-test-values.py), [`test_boys.cpp`](../../modules/integrals/tests/test_boys.cpp) | The same, on the full grid of the plan |
 
 `integrals-boys` also runs in the hostile environment. Its references are in
 the text data file
 [`boys-references.txt`](../../modules/integrals/tests/data/boys-references.txt),
 whose path CMake passes to the test as its first argument, regenerated with
-`python3 tools/reference/boys-test-values.py --data > modules/integrals/tests/data/boys-references.txt`
-(about 45 minutes on six processors shared with other jobs; on 2026-12-09 a
-second generation reproduced the file, 4.9 MB, byte for byte). The format is line-oriented; lines starting with `#` are
+`python3 tools/reference/boys-test-values.py --data > modules/integrals/tests/data/boys-references.txt`.
+(Amended for the test run-time decision (2026-12-10): the file holds the
+representative grid, 981 points and 1.1 MB, about 7 minutes to generate on six
+processors shared with other jobs, in place of the full grid of the plan,
+4381 points and 4.9 MB, about 30 to 45 minutes (26 minutes on 2026-12-10, in the
+long check); on 2026-12-09 a second generation
+had reproduced the full file byte for byte. The full grid is written by
+`python3 tools/reference/boys-test-values.py --data --full --output FILE`,
+which the long check `integrals-boys-full-grid-references` runs, writing
+`boys-references-full-grid.txt` in the build tree, before
+`integrals-boys-full-grid` runs `integrals_test_boys` on it. On 2026-12-10
+that generation reproduced every point and term line of the full file of
+2026-12-09; only the header comment differs. Every point line of the
+representative file is identical to the line of the same point in the full
+file, and its term lines are those of the full file: the largest term counts
+lie at the points that both grids keep.) The format is line-oriented; lines starting with `#` are
 comments, and the other lines are of two kinds:
 
 - `point <table> <mantissa> <exponent> <F_0> ... <F_30>`: the argument
@@ -562,7 +587,29 @@ terms, and the switching point 91 with its neighbours one unit in the last
 place away.
 It is coarser elsewhere because of the generation time: each `mpfr` value is
 computed at 160 and 115 digits and costs several times an IEEE value, and the
-plan's full grid would multiply the generation time. The comparison with the
+plan's full grid would multiply the generation time.
+
+**Representative grid** (amended for the test run-time decision,
+2026-12-10). The data file of `integrals-boys` keeps, of the grids above:
+every per-type point (the switching points $\max(2n_{\max} + 1, w_p)$ with
+their neighbours one unit in the last place away, the largest argument in
+range per type and top order with its neighbours, and the 16 subnormal
+exponentials per IEEE type), $w = 0$, and the largest finite binary32 value.
+The regular part is thinned: in `shared`, the logarithmic grid to 2 points per
+decade below $10^{-3}$, where the series stops after a few terms, and 10 per
+decade from $10^{-3}$ to $10^{6}$; the half-integers up to 64, which contain
+every switching point $2n_{\max} + 1 \le 61$ and $w_p = 11, 21, 41$ of the IEEE
+types; and every tenth integer from 70 to 400 (305 points in place of 2239).
+In `binary32-extension`, 4 points per decade from $10^{6}$ (131 in place of
+1302). In `mpfr-grid`, 1 point per 3 decades below $10^{-3}$ and 1 per decade
+from $10^{-3}$ to $10^{6}$, every 40th integer up to 400, every 8th integer
+from 40 to 120, and the integers and half-integers from 88 to 94 around the
+switching point 91 (50 points in place of 345). The tables `binary32`,
+`binary64`, `binary128`, and `mpfr` are unchanged. The largest term counts
+for $n_{\max} \le 24$ are still those of the design ("Cost"): $k_e$ 73, 93,
+142, 321 and $J$ 24, 24, 44, 85 for binary32, binary64, binary128, and `mpfr`
+at 256 bits; and every IEEE type still has its 16 subnormal results of
+$\exp(-w)$. The comparison with the
 references runs only at 256 bits, the precision of CTest; at another `mpfr`
 precision the test reports that it is skipped. The measurement of `exp`
 against MPFR, on the same arguments as the values and including at least 16
@@ -792,12 +839,106 @@ Release, four types). The slowest tests of part B are
 take 15 to 16 s in the four-type Debug build and the symbolic programs 9 and
 11 s. The tests above about 30 s in that build predate part B
 (`system-binary32_adequacy`, `integrals-boys`, `symbolic-boys`,
-`regression-tools-tests`, `symbolic-system`) and are handled separately. The
+`regression-tools-tests`, `symbolic-system`) and are handled separately
+(amended for the test run-time decision (2026-12-10): handled, see
+[Test run time](#test-run-time-2026-12-10) below). The
 long checks were run once, on 2026-12-10, in the Clang build configured with
 `-DMAHOQC_ENABLE_LONG_TESTS=ON`: `integral-oracles-selfcheck` passed in
 194 s and `integral-oracles-selfcheck-full` in 1 274 s (21 minutes for
 `ctest -L long -j8`, load average 9 to 14). They check the oracles; the
 generator also cross-checks the oracles on the values it writes.
+
+<a id="test-run-time-2026-12-10"></a>
+### Test run time (2026-12-10)
+
+The five tests above the per-test limit of [`README.md`](README.md#test-run-time)
+that predate part B were brought within it on 2026-12-10. Each was profiled
+first; the changes, in the order of preference of the owner's decision
+(faster with the same checks, then representative cases with the rest as a
+long check, then a subset in the hostile environment, which none needed):
+
+- `integrals-boys`: the test converted the 31 decimal references of a point
+  to the scalar type once per pair of top order and order, about 500
+  conversions per point in place of 31, and evaluated the parts of the
+  tolerance that do not depend on the order, and the decimal text of
+  $t_{\min}$, again for every order of every call; it also repeated the call
+  of top order 30 for the properties. Each is now done once, with the same
+  operations in the same order, so that the tolerances are bit-identical: on
+  the full grid the test makes the same 292 519 checks and reports the same
+  largest error-to-tolerance ratios. The remaining time was the `mpfr` table,
+  most of it the test's own tolerance arithmetic at 256 bits; the data file
+  now holds the [representative grid](#implementation-record), and the full
+  grid is the long check `integrals-boys-full-grid`.
+- `system-binary32_adequacy`: four molecules of 1000 atoms took 95 % of the
+  time, each about 25 s in `mpfr` at 256 bits in the Debug build with
+  sanitizers. The default run takes the 15 molecules of up to 125 atoms; the
+  whole series is the long check `system-binary32_adequacy-full-series`
+  ([`system.md`](system.md#binary32-adequacy)). The binary32 and binary64
+  energies are no longer evaluated twice per molecule (11 checks of the
+  rejection beyond the size limit were made twice and are made once).
+- `symbolic-boys`: the exact integrals of `BOY-TR-001` for $n \le 3$ use
+  SymPy's Meijer G-function method, which gives the same closed forms as the
+  default method in 1.4 s in place of 21 s, and is checked to leave no
+  unevaluated integral (4 checks added); the exact zero test of
+  `BOY-EQ-102` and `BOY-EQ-104` expands the numerator over a common
+  denominator, which decides the zero of these rational expressions, in place
+  of `simplify`; `BOY-EQ-113` builds the powers $e_{\mathrm{up}}^{2j-2}$ and
+  $(j!)^2$ up from $j - 1$; the `gammainc` values, $\exp(\pm w)$, and the text
+  of $w$ in the check names are formed once per argument; and the five
+  transformations run in three worker processes (CTest reserves three
+  processors). The checks are otherwise unchanged; deliberately planted
+  errors in `BOY-TR-001` and `BOY-TR-004` were detected.
+- `symbolic-system`: the spin matrices of `GEO-TR-005` are multiplied in the
+  sparse format of SymPy's `DomainMatrix`, with the same exact
+  Gaussian-rational arithmetic, in place of the dense format; planted errors
+  in $\hat{\mathcal S}_x$ and in the eigenvalue were detected.
+- `regression-tools-tests`: almost all of the time is in about 200
+  subprocesses of the tools; the 22 independent groups of the test run in
+  four forked worker processes, each in a scratch directory of its own
+  (CTest reserves four processors). A planted failure and a planted
+  exception in a group are reported.
+
+Run alone, one after the other on the shared machine (load average about 10
+to 12), before (the programs of commit `b47bde0`) and after, in seconds; the
+hostile-environment run in parentheses:
+
+| Test | GCC Debug, sanitizers, 2 types | Clang Release | GCC Debug, sanitizers, 4 types | GCC Release, 4 types |
+| --- | --- | --- | --- | --- |
+| `integrals-boys`, before | 10.8 (11.6) | 0.5 (0.5) | 55.1 (66.8) | 4.9 (4.4) |
+| `integrals-boys`, after | 0.7 (0.7) | 0.1 (0.1) | 6.4 (5.1) | 0.4 (0.4) |
+| `system-binary32_adequacy`, before | 8.0 (9.2) | 0.1 (0.2) | 107.0 (131.5) | 8.0 (7.1) |
+| `system-binary32_adequacy`, after | 0.9 (1.2) | 0.0 (0.0) | 3.9 (4.0) | 0.2 (0.2) |
+
+The build-independent tests, before and after: `symbolic-boys` 32.2 s and
+5.2 s (11.5 s of processor time), `symbolic-system` 21.9 s and 0.8 s,
+`regression-tools-tests` 24.1 s and 10.7 s (about 24 s of processor time
+before and after).
+
+In the plain `ctest -j8` after reconfiguring (2026-12-10, load average 10 to
+18), in the same four builds, in seconds:
+
+| Test | GCC Debug, sanitizers, 2 types | Clang Release | GCC Debug, sanitizers, 4 types | GCC Release, 4 types |
+| --- | --- | --- | --- | --- |
+| `integrals-boys` (hostile) | 1.3 (1.0) | 0.1 (0.2) | 12.6 (11.6) | 1.6 (1.4) |
+| `system-binary32_adequacy` (hostile) | 1.4 (1.4) | 0.1 (0.0) | 8.6 (9.1) | 0.4 (0.4) |
+| `symbolic-boys` | 11.6 | 12.2 | 10.8 | 12.6 |
+| `symbolic-system` | 1.3 | 1.8 | 1.2 | 1.4 |
+| `regression-tools-tests` | 12.3 | 13.6 | 12.5 | 14.8 |
+| Whole suite | 36 | 28 | 64 | 32 |
+
+Before, the slowest of these took 183 s (`system-binary32_adequacy`, four
+types, Debug) and the suites 68, 48, 183, and 52 s. The slowest tests are now
+those of part B in the four-type Debug build: `integrals-contracted` 35 s,
+`mahoqc-integrals-executable` 32 s (31 s in the hostile environment), and
+`integrals-invariants` 31 s.
+
+The long checks, run once on 2026-12-10 in the GCC Debug build with
+sanitizers and four types configured with `-DMAHOQC_ENABLE_LONG_TESTS=ON`
+(`ctest -L long -j8`, 49 minutes, load average 8 to 15), all passed:
+`integral-oracles-selfcheck` 145 s, `integral-oracles-selfcheck-full`
+1 357 s, `integrals-boys-full-grid-references` 1 566 s,
+`integrals-boys-full-grid` 43 s (292 519 checks, as before the change), and
+`system-binary32_adequacy-full-series` 186 s (829 checks).
 
 Not yet done: the [black-box comparison](#black-box-comparison), the
 regression cases and samples (part C), and the binary32 accuracy criterion

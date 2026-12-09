@@ -15,10 +15,13 @@ whose format is described below and in the header of the file. They follow docs/
     exp(-3600) of its maximum. gammainc uses the lower incomplete integral
     for w <= 1000 and the complete integral minus the upper incomplete
     integral above. At w = 0 the value is 1/(2n + 1) exactly (BOY-EQ-002).
-  - The grid: orders 0 <= n <= 30 at every point; w = 0; w on a logarithmic
-    grid from 1e-30 to 1e6 with 40 points per decade, extended to the largest
-    finite binary32 value for binary32; the integers and half-integers up to
-    400; per type, the switching points max(2 nmax + 1, w_p) of
+  - The grid. Two grids are written: the full grid of the plan (--full) and,
+    by default, the representative grid of the data file of the test (owner
+    decision of 2026-12-09 on the test run time, docs/verification/README.md,
+    "Test run time"). The full grid: orders 0 <= n <= 30 at every point;
+    w = 0; w on a logarithmic grid from 1e-30 to 1e6 with 40 points per
+    decade, extended to the largest finite binary32 value for binary32; the
+    integers and half-integers up to 400; per type, the switching points max(2 nmax + 1, w_p) of
     docs/design/integrals.md, "Boys function", with their neighbours one unit
     in the last place away in the type; per IEEE type and top order, the
     largest argument w* of the type with F_nmax(w*) >= t_min, with its
@@ -31,6 +34,21 @@ whose format is described below and in the header of the file. They follow docs/
     and the reference is the value at the stored argument; they are written
     as (m, e) with w = m 2^e. Per-type points are written as their exact
     decimal text.
+  - The representative grid is a subset of the full grid, so that each of its
+    points has the line of the full grid. It keeps every per-type point
+    above (the switching points with their neighbours, the largest argument
+    in range per top order with its neighbours, the subnormal exponentials),
+    w = 0, and the largest finite binary32 value, and thins the regular part:
+    the logarithmic grid to 2 points per decade below 1e-3, where the series
+    stops after a few terms, and 10 per decade from 1e-3 to 1e6 (from 1e6 to
+    the largest binary32 value, 4 per decade); the half-integers up to 64,
+    which contain every switching point 2 nmax + 1 <= 61 and w_p of the IEEE
+    types, and above 64 every tenth integer up to 400. For mpfr it keeps the
+    switching point 91 with its neighbours, of the logarithmic grid 1 point
+    per 3 decades below 1e-3 and 1 per decade from 1e-3 to 1e6, every 40th
+    integer up to 400, every 8th integer from 40 to 120, and the integers and
+    half-integers from 88 to 94 around the switching point.
+    The term counts are those of the points written.
   - The IEEE table (binary32, binary64, binary128) has 36 significant digits,
     computed with gammainc at 100 digits and quad at 50 digits, which must
     agree to 1e-42 relative. The mpfr tables, for mpfr at 256 bits, use a
@@ -70,22 +88,41 @@ The data file is line-oriented text. Lines starting with "#" are comments.
         <type> (binary32, binary64, binary128, mpfr-256) for top order nmax;
         0 when no point of the type takes that branch.
 
-No value is taken from another program. Requires mpmath. The computation runs
-on all processors and takes about 45 minutes on six processors shared with
-other jobs. To regenerate
-the data file:
+No value is taken from another program. Requires mpmath; without it the
+program exits with status 77 (the CTest skip status). The computation runs on
+all processors. To regenerate the data file of the test (the representative
+grid, about 7 minutes on six processors shared with other jobs):
 
     python3 tools/reference/boys-test-values.py --data > modules/integrals/tests/data/boys-references.txt
+
+The full grid (about 30 to 45 minutes) is written by
+
+    python3 tools/reference/boys-test-values.py --data --full [--output FILE]
+
+which the long check integrals-boys-full-grid (CTest label long) runs before
+the test of the Boys function on the file it writes.
 """
 
 from __future__ import annotations
 
 import math
 import multiprocessing
+import os
 import sys
 from fractions import Fraction
 
-import mpmath
+# A stale --output file from an earlier run must not be read by a test after
+# this run is skipped or fails: remove it before anything else.
+if "--output" in sys.argv[1:-1]:
+    _stale = sys.argv[sys.argv.index("--output") + 1]
+    if os.path.exists(_stale):
+        os.remove(_stale)
+
+try:
+    import mpmath
+except ImportError:
+    print("boys-test-values.py: mpmath is required; skipped", file=sys.stderr)
+    sys.exit(77)
 
 MAX_ORDER = 30
 
@@ -281,22 +318,47 @@ def logarithmic_grid(points_per_decade: int, low: int, high: int) -> list[Fracti
     return grid
 
 
-def shared_grid() -> list[Fraction]:
-    grid = [Fraction(0)] + logarithmic_grid(40, -30, 6)
-    grid += [Fraction(k, 2) for k in range(1, 801)]
+def logarithmic_subgrid(points_per_decade: int, low: int, high: int, step: int) -> list[Fraction]:
+    """Every step-th point of logarithmic_grid(points_per_decade, low, high),
+    counted from k = 0 (w = 1): the same numbers, so that the representative
+    grid is a subset of the full grid."""
+    grid = logarithmic_grid(points_per_decade, low, high)
+    first = low * points_per_decade
+    return [w for index, w in enumerate(grid) if (first + index) % step == 0]
+
+
+def shared_grid(full: bool) -> list[Fraction]:
+    if full:
+        grid = [Fraction(0)] + logarithmic_grid(40, -30, 6)
+        grid += [Fraction(k, 2) for k in range(1, 801)]
+    else:
+        grid = [Fraction(0)]
+        grid += [w for w in logarithmic_subgrid(40, -30, -3, 20) if w < Fraction(1, 1000)]
+        grid += logarithmic_subgrid(40, -3, 6, 4)
+        grid += [Fraction(k, 2) for k in range(1, 129)]
+        grid += [Fraction(k) for k in range(70, 401, 10)]
     return sorted(set(grid))
 
 
-def binary32_extension() -> list[Fraction]:
-    grid = [w for w in logarithmic_grid(40, 6, 39) if w > 10**6 and w <= largest_binary32()]
+def binary32_extension(full: bool) -> list[Fraction]:
+    grid = logarithmic_grid(40, 6, 39) if full else logarithmic_subgrid(40, 6, 39, 10)
+    grid = [w for w in grid if w > 10**6 and w <= largest_binary32()]
     grid.append(largest_binary32())
     return sorted(set(grid))
 
 
-def mpfr_grid() -> list[Fraction]:
-    grid = [Fraction(0)] + logarithmic_grid(4, -30, 6)
-    grid += [Fraction(k) for k in range(8, 401, 8)]
-    grid += [Fraction(k, 2) for k in range(80, 241)]
+def mpfr_grid(full: bool) -> list[Fraction]:
+    if full:
+        grid = [Fraction(0)] + logarithmic_grid(4, -30, 6)
+        grid += [Fraction(k) for k in range(8, 401, 8)]
+        grid += [Fraction(k, 2) for k in range(80, 241)]
+    else:
+        grid = [Fraction(0)]
+        grid += [w for w in logarithmic_subgrid(4, -30, -3, 12) if w < Fraction(1, 1000)]
+        grid += logarithmic_subgrid(4, -3, 6, 4)
+        grid += [Fraction(k) for k in range(40, 401, 40)]
+        grid += [Fraction(k) for k in range(40, 121, 8)]
+        grid += [Fraction(k, 2) for k in range(176, 189)]
     return sorted(set(grid))
 
 
@@ -491,10 +553,10 @@ def mpfr_task(key: str, w: Fraction) -> tuple[str, str, int, int, str, str]:
 TERM_TYPES = {"binary32": "binary32", "binary64": "binary64", "binary128": "binary128", "mpfr": "mpfr-256"}
 
 
-def data() -> str:
-    shared = shared_grid()
-    extension = binary32_extension()
-    mpfr = mpfr_grid()
+def data(full: bool) -> str:
+    shared = shared_grid(full)
+    extension = binary32_extension(full)
+    mpfr = mpfr_grid(full)
     special: dict[str, list[Fraction]] = {}
     for name, (bits, _, _) in IEEE.items():
         points = switching_points(bits, asymptotic_minimum_argument(bits)) + range_points(name)
@@ -535,8 +597,16 @@ def data() -> str:
     counts["mpfr"] = check_asymptotic(sorted(set(mpfr + special["mpfr"])), MPFR_BITS, "mpfr-256")
 
     out: list[str] = []
+    command = "--data --full" if full else "--data"
+    grid_text = (
+        "the full grid of the plan"
+        if full
+        else "the representative grid, a subset of the full grid (--data --full)"
+    )
     out.append(
-        f"""# Generated by tools/reference/boys-test-values.py --data; do not edit.
+        f"""# Generated by tools/reference/boys-test-values.py {command}; do not edit.
+#
+# Grid: {grid_text}; see the generator.
 #
 # References of the Boys function F_0(w), ..., F_{MAX_ORDER}(w) (BOY-EQ-001) for the
 # test modules/integrals/tests/test_boys.cpp, from mpmath.quad of BOY-EQ-001
@@ -568,10 +638,30 @@ def data() -> str:
 
 
 def main() -> None:
-    if sys.argv[1:] != ["--data"]:
-        print("usage: boys-test-values.py --data", file=sys.stderr)
+    arguments = sys.argv[1:]
+    usage = "usage: boys-test-values.py --data [--full] [--output FILE]"
+    if not arguments or arguments[0] != "--data":
+        print(usage, file=sys.stderr)
         sys.exit(2)
-    sys.stdout.write(data())
+    arguments = arguments[1:]
+    full = False
+    output = None
+    while arguments:
+        if arguments[0] == "--full":
+            full = True
+            arguments = arguments[1:]
+        elif arguments[0] == "--output" and len(arguments) >= 2:
+            output = arguments[1]
+            arguments = arguments[2:]
+        else:
+            print(usage, file=sys.stderr)
+            sys.exit(2)
+    text = data(full)
+    if output is None:
+        sys.stdout.write(text)
+    else:
+        with open(output, "w", encoding="ascii") as stream:
+            stream.write(text)
 
 
 if __name__ == "__main__":

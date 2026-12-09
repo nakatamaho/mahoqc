@@ -17,7 +17,10 @@ Tests of the repository tools. Tests of a module live in
   `io` module itself with the generator and commands stated in
   [`fixtures/regression-tools/io/README.md`](fixtures/regression-tools/io/README.md).
   The fixtures are not regression cases or samples and are not placed under
-  `regressions/` or `samples/`.
+  `regressions/` or `samples/`. Its independent test groups run in four forked
+  worker processes, each in a scratch directory of its own, and CTest reserves
+  four processors for it.
+  (Amended for the test run-time decision (2026-12-10).)
 - `test_regression_cmake.py`: the CTest registration of the regression suite
   (`cmake/MahoqcRegression.cmake`) and of the samples
   (`cmake/MahoqcSamples.cmake`), checked in throwaway projects configured with

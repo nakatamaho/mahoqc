@@ -37,8 +37,10 @@ concurrency:
 # packages, /usr/bin/python3, so that another python3 first on PATH, without
 # SymPy, is not chosen by CMake.
 #
-# The long checks (CTest label `long`, the self-checks of the integral oracles,
-# most of an hour) are registered only with -DMAHOQC_ENABLE_LONG_TESTS=ON
+# The long checks (CTest label `long`: the self-checks of the integral oracles,
+# the Boys function on the full grid of its plan, and the whole binary32
+# adequacy series; hours in all) are registered only with
+# -DMAHOQC_ENABLE_LONG_TESTS=ON
 # (docs/verification/README.md, "Test run time"). The jobs of pushes and pull
 # requests do not set it; the job `long` does, and runs only by hand
 # (workflow_dispatch) and on the weekly schedule, while the other jobs run
@@ -251,12 +253,16 @@ jobs:
           build
 
   # The long checks: configured with MAHOQC_ENABLE_LONG_TESTS=ON, only the
-  # tests with the label `long` are run. They are Python programs (the
-  # integral oracles and their self-checks) and need no build of MahoQC.
+  # tests with the label `long` are run. The self-checks of the integral
+  # oracles are Python programs; the Boys function on the full grid and the
+  # whole binary32 adequacy series run test programs of MahoQC, which are built
+  # (binary32 and binary64, the default configuration).
   long:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     runs-on: ubuntu-26.04
-    timeout-minutes: 240
+    # The full Boys grid alone takes about an hour to generate on four
+    # processors; the tests run one after the other.
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v7
         with:
@@ -265,9 +271,14 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libopenblas64-pthread-dev python3-sympy
       - name: Configure
         run: cmake -S . -B build -DPython3_EXECUTABLE=/usr/bin/python3 -DMAHOQC_ENABLE_LONG_TESTS=ON
+      - name: Build
+        run: cmake --build build --parallel
       - name: Test
         run: >
           tools/ci/run-ctest.sh
           --require integral-oracles-selfcheck
           --require integral-oracles-selfcheck-full
+          --require integrals-boys-full-grid-references
+          --require integrals-boys-full-grid
+          --require system-binary32_adequacy-full-series
           build -L long
