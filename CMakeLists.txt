@@ -136,6 +136,17 @@ if(Python3_Interpreter_FOUND)
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     )
     set_tests_properties(symbolic-boys PROPERTIES LABELS "M2;integrals;symbolic" SKIP_RETURN_CODE 77)
+    # The independent integral oracles of milestone M2 and their cross-checks
+    # (docs/verification/integrals.md, "Independent oracles"); quick mode, two
+    # worker processes; skipped without SymPy or mpmath.
+    add_test(
+        NAME integral-oracles-selfcheck
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/reference/integral-oracles.py
+                --self-check --quick --jobs 2
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    set_tests_properties(integral-oracles-selfcheck PROPERTIES
+        LABELS "M2;integrals;oracle" SKIP_RETURN_CODE 77 PROCESSORS 2)
     # The data tests of the basis-set data and its provenance records
     # (docs/verification/basis.md, "Data files"): the data of the build, the
     # valid fixture, and a fixture whose file was modified after its record.

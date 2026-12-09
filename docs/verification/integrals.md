@@ -30,7 +30,7 @@ use other mathematical routes.
 | Nuclear attraction and repulsion ([`NAI-EQ-002`](../formulation/integrals/molecular-integrals.md#nai-eq-002), [`ERI-EQ-004`](../formulation/integrals/molecular-integrals.md#eri-eq-004)) | MEST, Eqs. (9.9.32)–(9.9.34); McMurchie and Davidson (1978), Eqs. (3.14), (3.30)–(3.34); Boys (1950), Eqs. (17), (26) | Done while drafting, including the sign $(-1)^{t'+u'+v'}$ and the reduced exponent $\vartheta$ |
 | Kinetic energy ([`KIN-EQ-002`](../formulation/integrals/molecular-integrals.md#kin-eq-002)) | MEST, Eqs. (9.3.31), (9.3.37); Boys (1950), Eq. (11); Loos (2026), Eq. (5.19) | Done while drafting |
 | Boys function ([`BOY-EQ-001`](../formulation/integrals/boys-function.md#boy-eq-001)–[`BOY-EQ-016`](../formulation/integrals/boys-function.md#boy-eq-016)) | MEST, Eqs. (9.8.1)–(9.8.24); Boys (1950), Eq. (16) | Done while drafting |
-| Obara–Saika recurrences of the oracle | [Obara and Saika (1986)](../references/bibliography.md#obara-saika-1986), Eqs. (20)–(22), (39), (44)–(47), (A2), (A12)–(A13), (A19)–(A20); [Head-Gordon and Pople (1988)](../references/bibliography.md#head-gordon-pople-1988), Eqs. (6)–(15), (17)–(18) | Planned: a reviewer checks the oracle's equations against the papers term by term before it is used, and records the result here |
+| Obara–Saika recurrences of the oracle | [Obara and Saika (1986)](../references/bibliography.md#obara-saika-1986), Eqs. (1), (3), (13)–(15), (22), (37), (39), (44)–(47), (A2), (A12), (A13), (A19)–(A21), Table I (confirmation of the ket form of Eq. (39) only); [Head-Gordon and Pople (1988)](../references/bibliography.md#head-gordon-pople-1988), Eqs. (6), (10), (12)–(15), and (17) as the primitive horizontal step (Eq. (18) is its contracted form; the step from position 3 to 4 is described in the text); [Boys (1950)](../references/bibliography.md#boys-1950), Eqs. (16), (17), (25), (26) for oracle 1 | Done: term-by-term check by the oracle reviewer, 2026-12-09 (oracle reviewer, 2026-12-09); citations corrected after review (one-electron analogue of HGP (17)) |
 
 <a id="mathematical-correctness"></a>
 ## Mathematical correctness
@@ -76,29 +76,94 @@ binary128).
 2. **Gaussian-transform quadrature** (`mpmath`). Nuclear attraction and
    repulsion of primitives by [`HER-EQ-151`](../derivations/integrals/one-electron-integrals.md#her-eq-151):
    for a fixed transform variable $q$, the spatial integrals factor into one-
-   or two-dimensional Gaussian moments of polynomials, evaluated exactly in
-   rational arithmetic of $\mathrm{mpf}$ values; the remaining integral over
-   $q \in [0, \infty)$ is computed by `mpmath.quad`. No Hermite Gaussian and no
-   Boys function is used. A drafting version agreed with McMurchie–Davidson to
-   $1.7 \times 10^{-39}$ for nuclear attraction (notes, check 3).
-3. **Obara–Saika reference** (owner decision 5). Primitive and contracted
-   overlap (Obara and Saika (1986), Eq. (A2) with (22)), kinetic energy
-   (Eqs. (A12)–(A13)), nuclear attraction (Eqs. (A19)–(A20)), and repulsion
-   (vertical recurrence Eq. (39) with Eqs. (44)–(47)), with the horizontal
-   recurrence of Head-Gordon and Pople (1988), Eq. (18), to move angular
-   momentum from the first to the second function of a pair. The Boys values
-   it needs come from [Boys function references](#boys-function-references),
-   not from MahoQC's algorithm. Normalization and the solid-harmonic
-   transformation are applied by the oracle from the generator of
-   [`basis.md`](basis.md#transformation-matrices). This oracle shares the
-   formulation of the functions with MahoQC but no step of the
-   McMurchie–Davidson route.
+   or two-dimensional Gaussian moments of polynomials, evaluated in closed
+   form in rounded `mpmath` arithmetic at the oracle precision plus guard
+   digits; the remaining integral over $q \in [0, \infty)$ is computed by
+   `mpmath.quad`. The integrand is divided by its absolute companion (the
+   same integral with every shift replaced by its absolute value and $u^k$ by
+   $\lvert u \rvert^k$, an upper bound of the integral of the absolute value
+   of the integrand), because the convergence test of `mpmath.quad` is
+   absolute; break points are placed at the square roots of the exponents,
+   of $\zeta$, $\eta$, and $\varpi$, and at $1/\lVert \mathbf X \rVert$. A
+   value is accepted only if the quadrature error estimate is at most
+   $10^{-(d+5)}$ times the larger of the value and the companion, with $d$
+   the requested digits. No Hermite Gaussian and no Boys function is used.
+   A drafting version agreed with McMurchie–Davidson to
+   $1.7 \times 10^{-39}$ for nuclear attraction (notes, check 3). The
+   oracle is implemented in `tools/reference/integral_oracles/transform.py`.
+3. **Obara–Saika reference** (owner decision 5). Primitive overlap
+   (Obara and Saika (1986), Eq. (A2) with (22)), kinetic energy
+   (Eqs. (A12)–(A13)), nuclear attraction (Eqs. (A19)–(A21)), and repulsion
+   (vertical recurrence Eq. (39), applied to the bra and, with the electrons
+   exchanged, to the ket, with Eqs. (37) and (44)–(47)). The horizontal
+   recurrence of Head-Gordon and Pople (1988), Eq. (17) at $m = 0$ (their
+   Eq. (18) is the contracted form), moves angular momentum from position 1
+   to 2 of the repulsion integral; the same step from position 3 to 4 is
+   described in the text of that paper. For the overlap and the nuclear
+   attraction the oracle uses the one-electron analogue of HGP Eq. (17),
+   which follows from $(x - B_x) = (x - A_x) + (A_x - B_x)$ and holds for
+   any multiplicative operator. It does not hold for the kinetic energy,
+   where the operator acts on the second function; there the second
+   function is raised by Eq. (A12) with the two functions exchanged, which
+   follows from the symmetry
+   [`KIN-EQ-103`](../derivations/integrals/one-electron-integrals.md#kin-eq-103).
+   The Boys values it needs come from
+   [Boys function references](#boys-function-references), not from
+   MahoQC's algorithm. The oracle is implemented in
+   `tools/reference/integral_oracles/obara_saika.py` for primitive
+   Cartesian functions; contraction, normalization of contracted functions,
+   and the solid-harmonic transformation are applied by the test generator
+   with the generator of [`basis.md`](basis.md#transformation-matrices).
+   This oracle shares the formulation of the functions with MahoQC but no
+   step of the McMurchie–Davidson route.
 
-The three oracles are cross-checked against one another before they are used:
-oracle 3 against oracle 1 for low $\ell$ exactly (rational arithmetic where
-possible) and against oracle 2 for nuclear attraction and repulsion up to
-$\ell = 6$ on sampled components, agreement to the working precision of the
-oracle minus 10 digits.
+   Each value of oracle 3 is verified by double evaluation: it is computed
+   with $g$ guard digits (default 50, at least 10) and again with $g + d$,
+   and the two must agree to $d$ digits, $\lvert x - y \rvert \le 10^{-d} \lvert y \rvert$,
+   otherwise the oracle raises an error. A value that
+   fails this test is accepted only as a zero at precision $d$: both values
+   at most $10^{-d} C$ and $\lvert x - y \rvert \le 10^{-d} C$, with $C$
+   the Cauchy–Schwarz bound of the value
+   ($\sqrt{[a|a][b|b]}$, $\sqrt{[a|T|a][b|T|b]}$,
+   $\sum_C \lvert Z_C \rvert \sqrt{[a|r_C^{-1}|a][b|r_C^{-1}|b]}$,
+   $\sqrt{[ab|ab][cd|cd]}$). The loss of digits depends on the input
+   (exponents, distances, $\ell$), not on $d$, so the difference of the two
+   values measures the error of the first. With $g = 50$ the measured loss
+   for $\ell \le 6$ per function is at most 41 digits for the one-electron
+   integrals with exponent ratios up to $10^{10}$ and centers up to 20 bohr
+   apart, and at most 45 digits for the repulsion with exponent ratios up
+   to $2 \times 10^5$ (0.05 and $10^4$) and centers up to 20 bohr apart; an
+   exponent ratio of $10^8$ (0.01 and $10^6$) loses 52 to 66 digits in the
+   repulsion and needs a larger guard, which the verification detects.
+
+The three oracles are cross-checked against one another before they are
+used, by `tools/reference/integral-oracles.py --self-check` (quick: 30
+digits and a reduced sample; full: 50 digits and the complete sample, plus
+two nuclear-attraction and two repulsion cases at 100 digits, the precision
+of the binary128 references, which pass with the same guard). Oracle 3 is
+checked against oracle 1 for low $\ell$ exactly (rational cofactors) and
+through its `mpmath` path (single integrals and the one-electron blocks,
+unnormalized and normalized), and against oracle 2 for nuclear attraction
+and repulsion up to $\ell = 6$ on sampled components, including one, two,
+and four centers and tight and diffuse exponents. Two values $x$ and $y$
+agree if $\lvert x - y \rvert \le 10^{-(d-10)} \max(\lvert x \rvert, \lvert y \rvert)$;
+a component whose two values are both below
+$10^{-(d-10)} S$ is zero at this precision (for example by symmetry) and
+must differ by at most that amount, with $S$ the absolute companion of
+oracle 2 for nuclear attraction and repulsion and the largest magnitude of
+the comparison group otherwise. The self-check also checks the Boys
+references, the unit norm of normalized primitives, the exact symmetry
+[`KIN-EQ-103`](../derivations/integrals/one-electron-integrals.md#kin-eq-103)
+of the kinetic integrals, the eight permutations of
+[`ERI-EQ-005`](../formulation/integrals/molecular-integrals.md#eri-eq-005),
+and the double-evaluation verification of oracle 3 itself (a case that
+loses about 33 digits must be refused with 10 guard digits and accepted
+with 50; a symmetry zero computed as rounding noise must be accepted as a
+zero). Every oracle-3 value of the self-check is verified. The self-check
+runs in two worker processes by default (`--jobs`); the quick mode takes
+about two minutes, the full mode about 70 minutes with two processes.
+Deliberately planted errors in the recurrences, the verification, and the
+Boys references were each detected (oracle review of 2026-12-09).
 
 <a id="boys-function-references"></a>
 ## Boys function references
@@ -234,9 +299,11 @@ absolute term.
 ### Contracted and solid-harmonic integrals
 
 - Contracted integrals of shells with three primitives and coefficients of
-  both signs, against oracle 3 with the oracle's own contraction.
+  both signs, against contractions of oracle-3 primitive integrals formed
+  by the test generator.
 - Solid-harmonic blocks for every pair and for sampled quartets up to
-  $\ell = 6$ against the oracle's transformation.
+  $\ell = 6$ against the generator's transformation of oracle-3 Cartesian
+  blocks.
 
 <a id="invariants"></a>
 ### Invariants
