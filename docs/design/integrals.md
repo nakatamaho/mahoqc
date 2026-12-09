@@ -120,6 +120,39 @@ IntegralResult<Real> compute_integrals(const system::Molecule<Real>& molecule, c
 } // namespace mahoqc::integrals
 ```
 
+**Implementation** (clarified in implementation, M2 part B). The interface is
+[`integrals.hpp`](../../modules/integrals/include/mahoqc/integrals/integrals.hpp)
+(with [`range.hpp`](../../modules/integrals/include/mahoqc/integrals/range.hpp)
+for the checks and [`boys.hpp`](../../modules/integrals/include/mahoqc/integrals/boys.hpp));
+the templates are defined in `src/mcmurchie_davidson.hpp` and instantiated in
+the library for every enabled real type. Details the sketch leaves open:
+
+- A range failure in a primitive function throws `numerical_failure` with the
+  message `The primitive integral leaves the range of <type> at <quantity>; use
+  a wider type`; a negative power or an exponent that is not
+  positive and finite is a defect of the caller (`internal_error`).
+- For the tests, `detail::one_electron_block` and `detail::repulsion_block`
+  return the contracted Cartesian block of two or four shells after the
+  component normalizations, `detail::spherical_block` its transformation, and
+  `detail::canonical_quartets` and `detail::for_each_quartet_position` the
+  quartets and the tensor positions that `compute_integrals` uses; the block
+  functions throw `detail::RangeFailure`, which `compute_integrals` turns into
+  the error of [Validation and errors](#validation-and-errors). After the
+  review of M2 part B, the two final checks of `compute_integrals` are
+  functions of their own, so that the tests reach them directly:
+  `detail::finite_spherical_block` (the transformation with the finiteness
+  check, `contracted integral`) and `detail::check_repulsion_written` (the
+  NaN check of the fill, `internal_error`).
+- The quantities that depend on the precision only are formed once per scalar
+  type and run (part A review, item F9): the Boys thresholds, $2^{-(p+2)}$,
+  and $\sqrt{\pi}$ (`detail::boys_constants`), the range thresholds
+  (`detail::range_context`), and $\pi$, $2\pi$, $2\pi^{5/2}$, the component
+  normalizations $\mathcal C_{\mathbf a}$, and the matrices
+  $\mathsf U^{(\ell)}$ for $\ell \le 6$ (`detail::run_constants`). A process
+  has one precision ([`runtime-model.md`](runtime-model.md#numerical-context)),
+  so each is a function-local static formed on its first use, which follows
+  the establishment of the numerical context.
+
 <a id="ordering"></a>
 ## Ordering of functions and tensor indices
 
@@ -258,6 +291,47 @@ Before the evaluation every element of the tensor is set to a quiet NaN; after
 it, an element that is still NaN is a position the copying missed and is
 reported as `internal_error`, so that a missed position cannot pass unnoticed
 because its true value happens to be zero.
+
+**Details of the evaluation order** (clarified in implementation, M2 part B),
+where the text above leaves a choice:
+
+- *Hermite Coulomb integrals.* Each recurrence is evaluated as
+  `(Real(k) * R[k-1]) + (X * R[k])`, with $k$ the index before the increment
+  and the first term absent for $k = 0$; $\mathcal R^{(n)}_{000}$ is formed
+  right after the power $(-2\varpi)^{n}$, for each $n$ in turn.
+- *Overlap and kinetic energy.* $s^{x} = \tilde E^{a_x b_x}_0 \cdot \sqrt{\pi/\zeta}$;
+  $d^{x} = (b(b-1) s_{a,b-2} - c_b s_{ab}) + c'_b s_{a,b+2}$ (without the first
+  term for $b < 2$, where it is $(-(c_b s_{ab})) + \ldots$), with the factors
+  $c_b$, formed as `from_integer(2(2b+1)) * ξ_b`, and $c'_b$, formed as
+  `4 * (ξ_b * ξ_b)`, computed
+  once per pair (local symbols); the products of three one-dimensional
+  integrals left to right; $-\tfrac{1}{2}$ applied as the product with
+  $\tfrac{1}{2}$ followed by a negation.
+- *Repulsion.* The inner sum over $(t', u', v')$ does not depend on the bra
+  components, so it is formed once per primitive quartet, ket component pair,
+  and bra index $(t, u, v)$ with $t + u + v \le \ell_a + \ell_b$, and reused
+  for every bra component; the operations and their order for each integral
+  are those above, so the values are the same as when it is formed per
+  component.
+- *Order of the pair quantities.* In a repulsion block the pair quantities,
+  expansion coefficients, and products $\tilde E^{\mathbf a \mathbf b}_{tuv}$
+  of all primitive pairs of the bra and then of the ket are formed before the
+  loop over primitive quartets; in a one-electron block they are formed per
+  primitive pair. This changes no value, only which failing check is met
+  first. The one-electron blocks are formed with the coefficients up to
+  $b_{\max} + 2$ for all three operators; a repulsion block forms them up to
+  $b_{\max}$.
+- *Copying.* The elements written from a block are those that represent their
+  orbit under the symmetries of the block: for a one-electron block with
+  $i = j$ the elements with $p \ge q$, each written to $(\mu, \nu)$ and
+  $(\nu, \mu)$; for a repulsion quartet the elements with $p \ge q$ if $i = j$,
+  $r \ge s$ if $k = l$, and $(p, q) \ge (r, s)$ lexicographically if
+  $(i, j) = (k, l)$, each written to its eight positions. Within a diagonal
+  block, $(p, q)$ and $(q, p)$ are separate evaluations that may differ by
+  rounding; writing one of them to both positions makes the stored matrices and
+  tensor exactly symmetric, and every stored element is the value of one
+  evaluation. $K^4$ is checked for every requested kind before anything is
+  allocated.
 
 <a id="boys-function"></a>
 ## Boys function
@@ -556,6 +630,26 @@ a nucleus at $\mathbf P$) is exact and allowed; an exact cancellation of terms
 in range is allowed. The check costs one comparison per quantity; the terms
 are inspected again only in the rare case $\lvert \hat q \rvert < n_q t_{\min}$.
 
+**Terms and names** (clarified in implementation, M2 part B). Every rounded
+operation that forms a checked quantity is checked, including the
+intermediates of item 1: $\xi_a \xi_b$, $\xi_b/\zeta$, $\xi_a/\zeta$, $2\zeta$,
+$\pi/\zeta$, $2\pi/\zeta$, $\zeta\eta$, $\sqrt{\zeta + \eta}$, and
+$\zeta\eta\sqrt{\zeta + \eta}$ (named `pair quantity`, as are the kinetic
+factors $c_b$ and $c'_b$ of the evaluation order); the sum $(XX + YY) + ZZ$
+(three terms) and $w$ are named `Boys argument`; $2\varpi$ and the powers
+`power of 2 varpi`; $\mathcal R^{(n)}_{000}$ and every
+$\mathcal R^{(n)}_{tuv}$ `Hermite Coulomb integral`; the one-dimensional and
+three-dimensional coefficients and the partial product
+$\tilde E_t \tilde E_u$ `Hermite coefficient`; the one-dimensional integrals,
+their products, the sums of item 4, and $W$ `primitive integral`; the
+products of primitive factors $\bar D_{g_1} \bar D_{g_2}$ (and of the bra and
+ket products) and the cofactor $Y$ `prefactor cofactor`. A term that is an
+input (a coordinate or an exponent) is a term whose factor is itself: it is
+admissible when it is exactly zero or at least $t_{\min}$ in magnitude. The
+test $\lvert \hat q \rvert < n_q t_{\min}$ is preceded by a comparison with
+$2^{32} t_{\min}$, above which it cannot hold for any quantity of the module
+(at most $49^3$ terms), so that $n_q t_{\min}$ is formed only below it.
+
 **Boys values.** $\hat F_n \ge t_{\min}$ and finite for $0 \le n \le L$, as
 under [Boys function](#boys-function), whose error analysis covers the values
 below $t_{\min}$ that may occur inside the Boys algorithm.
@@ -640,6 +734,27 @@ elements. For $K = 100$ that is $10^8$ elements, 800 MB in binary64. No limit
 is set by MahoQC; an allocation that fails is reported as `internal_error`
 "out of memory" ([`runtime-model.md`](runtime-model.md#errors)). Writing a
 side-car file streams the elements in storage order.
+
+Working memory of a repulsion block (clarified after the review of M2 part B).
+For each primitive pair of the bra and of the ket shell pair, the repulsion
+keeps the pair quantities, the expansion coefficients
+$\tilde E$ of the three directions, $3(\ell_a + 1)(\ell_b + 1)(\ell_a + \ell_b + 1)$
+values, and the Hermite products of every component pair,
+$\sum_{\mathbf a, \mathbf b} (a_x + b_x + 1)(a_y + b_y + 1)(a_z + b_z + 1)$
+values ([Evaluation order](#evaluation-order)). For $\ell_a = \ell_b = 6$
+these are 1,911 and 67,424 values (for $(4,4)$: 675 and 7,755; for $(2,2)$:
+135 and 336). The pairs of the bra and of the ket are held at once, so this
+part grows as $N_{\mathrm{prim}}^2$ of each shell pair: for a $(66|66)$ block
+of shells with 6 primitives each, $2 \cdot 36 \cdot 69{,}335 \approx 5.0 \times 10^6$
+values, 40 MB in binary64 and some hundreds of MB in `mpfr` at 256 bits,
+whose values each hold their own limb array. A quartet of primitives adds the
+Hermite Coulomb table, $(L + 1)(L + 1)(L + 2)(L + 3)/6$ values (73,125 for
+$L = 24$), and the inner sums of every ket component pair,
+$n_c n_d (L_{ab} + 1)(L_{ab} + 2)(L_{ab} + 3)/6$ values with
+$L_{ab} = \ell_a + \ell_b$ (356,720 for $(66|66)$), both reused from quartet
+to quartet. These amounts are independent of $K$ and small beside the tensor
+for the bases of the regression cases; they are stated so that heavily
+contracted high-$\ell$ shells in `mpfr` are not a surprise.
 
 <a id="the-executable-mahoqc-integrals"></a>
 ## The executable `mahoqc-integrals`
@@ -758,7 +873,7 @@ In addition to the errors of `io`, `system`, and [`basis`](basis.md#validation-a
 | --- | --- | --- | --- |
 | `basis` section missing | `invalid_input` | `basis` | `mahoqc-integrals requires a "basis" section` |
 | `numerics.thresholds` not empty | `invalid_input` | `numerics.thresholds` | `mahoqc-integrals defines no input thresholds` |
-| A checked quantity, a Boys value, or a prefactor cofactor violates [Range of the scalar type](#range-of-the-scalar-type), including a Boys argument that is not finite | `numerical_failure` | the location of the first shell of the block (`basis.shells[s]`, or `basis.name`) | `The integrals of shells <i>, <j>, <k>, <l> leave the range of <type> at <quantity>; use binary64 or a wider type` |
+| A checked quantity, a Boys value, or a prefactor cofactor violates [Range of the scalar type](#range-of-the-scalar-type), including a Boys argument that is not finite | `numerical_failure` | the location of the first shell of the block (`basis.shells[s]`, or `basis.name`) | `The integrals of shells <i>, <j>, <k>, <l> leave the range of <type> at <quantity>; use a wider type` |
 | An element of a contracted block not finite | `numerical_failure` | as above | as above, with `<quantity>` equal to `contracted integral` |
 | $K^4$ beyond the range of `Index` | `invalid_input` | `basis` | `The basis has <K> functions; the repulsion tensor has more elements than can be indexed` |
 | Boys loop beyond its bound; `boys_function` called with a negative or non-finite argument; a NaN left in the repulsion tensor | `internal_error` | `null` | `Boys function: <detail>`, or `Repulsion tensor element <offset> was not written` |
@@ -771,6 +886,28 @@ Every condition that depends on the input is a `numerical_failure` with the
 location of the shells it concerns: the argument of the Boys function, in
 particular, is checked when it is formed, before `boys_function` is called.
 The `internal_error` rows can arise only from a defect of MahoQC.
+
+Amended after the review of M2 part B (2026-12-10): the refusal messages end
+with `use a wider type`, not `use binary64 or a wider type`, because binary64
+is refused too for some inputs (for example a $g$ and an $s$ shell with
+exponent $10^{4}$ on atoms 3 bohr apart, refused at `prefactor cofactor`), and
+the message must not name a type that may fail as well.
+
+Clarified in implementation (M2 part B): `numerics.thresholds`, when it is a
+nonempty object, is refused before `io` reads the run settings, so that the
+message above is reported rather than that of an unknown key (a value that is
+not an object is left to `io`); a missing `basis` section is reported after
+the input is read and before the molecule is built, so that errors of the
+document come before errors of the system. `results.basis.data` is `null` for
+inline shells. In a basis, exponents above half the largest finite number of
+the type (for example $2 \times 10^{38}$ in binary32) are refused by the
+normalization of the `basis` module, `invalid_input` at the shell
+([`basis.md`](basis.md#validation-and-errors)), before any integral is
+formed; the `pair quantity` refusal of their sum is reached through the
+primitive functions only. The finiteness check of the contracted blocks
+extends to their solid-harmonic transformation (`contracted integral`), so
+that the only non-finite value that can remain in the repulsion tensor is the
+NaN of the fill.
 
 <a id="changes-to-other-documents"></a>
 ## Changes to other documents

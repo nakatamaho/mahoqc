@@ -80,6 +80,30 @@ struct BoysTrace {
 
 [[noreturn]] void throw_boys_defect(const std::string& detail);
 
+// The quantities of the Boys algorithm that depend on the precision only:
+// the thresholds, the loop target 2^-(p+2) of the asymptotic branch, and
+// sqrt(pi). Formed once per scalar type and run (a process has one precision,
+// docs/design/runtime-model.md, "Numerical context"), on the first call, which
+// must follow the establishment of the numerical context.
+template <RealScalar Real> struct BoysConstants {
+    BoysThresholds<Real> thresholds;
+    RangeThresholds<Real> range;
+    Real asymptotic_target; // 2^-(p+2)
+    Real root_pi;           // sqrt(pi)
+};
+
+template <RealScalar Real> BoysConstants<Real> make_boys_constants() {
+    const long p = scalar_traits<Real>::precision();
+    const Real pi = math::pi<Real>();
+    return BoysConstants<Real>{boys_thresholds<Real>(), range_thresholds<Real>(),
+                               math::integer_power(Real(2), -(Index{p} + 2)), math::sqrt(pi)};
+}
+
+template <RealScalar Real> const BoysConstants<Real>& boys_constants() {
+    static const BoysConstants<Real> constants = make_boys_constants<Real>();
+    return constants;
+}
+
 // The algorithm, with an optional trace. See integrals::boys_function.
 template <RealScalar Real>
 bool boys_function(int max_order, const Real& w, std::vector<Real>& values, BoysTrace* trace) {
@@ -90,9 +114,9 @@ bool boys_function(int max_order, const Real& w, std::vector<Real>& values, Boys
         throw_boys_defect("the argument is negative or not finite");
     }
     const std::int64_t n = max_order;
-    const BoysThresholds<Real> thresholds = boys_thresholds<Real>();
-    const RangeThresholds<Real> range = range_thresholds<Real>();
-    const long p = scalar_traits<Real>::precision();
+    const BoysConstants<Real>& constants = boys_constants<Real>();
+    const BoysThresholds<Real>& thresholds = constants.thresholds;
+    const RangeThresholds<Real>& range = constants.range;
     values.assign(static_cast<std::size_t>(n) + 1, Real(0));
 
     const Real two_w = Real(2) * w;
@@ -109,8 +133,7 @@ bool boys_function(int max_order, const Real& w, std::vector<Real>& values, Boys
     Real top = Real(0);
     if (w >= math::from_integer<Real>(switching)) {
         // Asymptotic branch (BOY-EQ-009 to BOY-EQ-013).
-        const Real pi = math::pi<Real>();
-        const Real root_pi = math::sqrt(pi);
+        const Real& root_pi = constants.root_pi;
         const Real root_w = math::sqrt(w);
         const Real ratio = root_pi / root_w;
         Real leading = ratio / Real(2);
@@ -119,7 +142,7 @@ bool boys_function(int max_order, const Real& w, std::vector<Real>& values, Boys
             leading = leading * factor;
         }
         // The smallest j >= 0 with r_j <= 2^-(p+2), r_j computed in Real.
-        const Real target = math::integer_power(Real(2), -(Index{p} + 2));
+        const Real& target = constants.asymptotic_target;
         const Real root_product = root_pi * root_w;
         Real remainder = exponential / root_product;
         std::int64_t j = 0;

@@ -31,6 +31,11 @@ and runs the tests through
 when any test is skipped or disabled. The same script can be used locally to
 obtain the CI behaviour.
 
+The second run tests the independence of the numerical context from the
+environment, not the accuracy; a test with large reference data may compare a
+subset of it there (the integral tests compare every 10th group,
+[`integrals.md`](integrals.md#implementation-record-part-b)).
+
 | Record | Scope |
 | --- | --- |
 | [`linalg.md`](linalg.md) | Oracles and tolerances of the `linalg` tests |
@@ -38,3 +43,28 @@ obtain the CI behaviour.
 | [`system.md`](system.md) | Plan (M1): element table, electron counts, nuclear repulsion energy, binary32 adequacy, regression cases |
 | [`basis.md`](basis.md) | Plan (M2): solid harmonics, normalization, orders, basis-set data |
 | [`integrals.md`](integrals.md) | Plan (M2): independent oracles, Boys function references, invariants, precision per scalar type, black-box comparison, regression cases and samples |
+
+<a id="test-run-time"></a>
+## Test run time
+
+Decision record: owner decision of 2026-12-09 on the test run time.
+
+- **Default run.** A plain `ctest` (with `-j8`) is the run of every change. Each
+  test takes at most about 30 s and the whole suite at most about 2 min, in
+  every configuration, the Debug build with AddressSanitizer and
+  UndefinedBehaviorSanitizer included.
+- **Reference data.** Reference data are representative cases, not exhaustive
+  grids: every case type of a verification plan is present, with a sample of
+  the combinations where there are many, about 1 MB per module.
+- **Long checks.** Checks that need longer, such as the self-checks of the
+  integral oracles, carry the CTest label `long` and are registered only in a
+  build configured with `-DMAHOQC_ENABLE_LONG_TESTS=ON` (default `OFF`), so that
+  a plain `ctest` does not run them. They are run before pushes and at
+  milestone checkpoints, with `ctest -L long` in such a build, and in CI by a
+  job that runs weekly and by hand
+  ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)).
+- **Hostile-environment runs.** The second run of a test (above) may compare
+  a subset of its reference data.
+
+Tests that predate this decision and exceed the per-test limit are listed in
+the records of their modules and are handled separately.

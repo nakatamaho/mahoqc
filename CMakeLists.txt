@@ -34,6 +34,13 @@ endif()
 
 enable_testing()
 
+# Long checks (docs/verification/README.md, "Test run time"): tests that take
+# minutes to most of an hour, labelled `long`, are registered only when this
+# option is ON, so that a plain `ctest` stays fast. They are run before pushes
+# and at milestone checkpoints with `ctest -L long` in a build configured with
+# -DMAHOQC_ENABLE_LONG_TESTS=ON, and by the scheduled CI job.
+option(MAHOQC_ENABLE_LONG_TESTS "Register the long checks (CTest label long)" OFF)
+
 # Scalar types. binary32 and binary64 are always built; the other two need
 # MPLAPACK. See docs/design/scalar-types.md and docs/design/architecture.md.
 option(MAHOQC_ENABLE_BINARY128 "Build the binary128 scalar type (GCC only)" OFF)
@@ -136,17 +143,43 @@ if(Python3_Interpreter_FOUND)
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     )
     set_tests_properties(symbolic-boys PROPERTIES LABELS "M2;integrals;symbolic" SKIP_RETURN_CODE 77)
-    # The independent integral oracles of milestone M2 and their cross-checks
-    # (docs/verification/integrals.md, "Independent oracles"); quick mode, two
-    # worker processes; skipped without SymPy or mpmath.
     add_test(
-        NAME integral-oracles-selfcheck
-        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/reference/integral-oracles.py
-                --self-check --quick --jobs 2
+        NAME symbolic-hermite
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_hermite.py
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     )
-    set_tests_properties(integral-oracles-selfcheck PROPERTIES
-        LABELS "M2;integrals;oracle" SKIP_RETURN_CODE 77 PROCESSORS 2)
+    set_tests_properties(symbolic-hermite PROPERTIES LABELS "M2;integrals;symbolic" SKIP_RETURN_CODE 77)
+    add_test(
+        NAME symbolic-integrals
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_integrals.py
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    set_tests_properties(symbolic-integrals PROPERTIES LABELS "M2;integrals;symbolic" SKIP_RETURN_CODE 77)
+    # The independent integral oracles of milestone M2 and their cross-checks
+    # (docs/verification/integrals.md, "Independent oracles"): the quick mode
+    # (two worker processes, a few minutes) and the full mode (six worker
+    # processes, most of an hour); skipped without SymPy or mpmath. They check
+    # the oracles, which the test generator also cross-checks on every value it
+    # writes. Both are long checks, registered only with
+    # MAHOQC_ENABLE_LONG_TESTS and labelled `long`.
+    if(MAHOQC_ENABLE_LONG_TESTS)
+        add_test(
+            NAME integral-oracles-selfcheck
+            COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/reference/integral-oracles.py
+                    --self-check --quick --jobs 2
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        )
+        set_tests_properties(integral-oracles-selfcheck PROPERTIES
+            LABELS "M2;integrals;oracle;long" SKIP_RETURN_CODE 77 PROCESSORS 2 TIMEOUT 3600)
+        add_test(
+            NAME integral-oracles-selfcheck-full
+            COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/reference/integral-oracles.py
+                    --self-check --jobs 6
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        )
+        set_tests_properties(integral-oracles-selfcheck-full PROPERTIES
+            LABELS "M2;integrals;oracle;long" SKIP_RETURN_CODE 77 PROCESSORS 6 TIMEOUT 10800)
+    endif()
     # The data tests of the basis-set data and its provenance records
     # (docs/verification/basis.md, "Data files"): the data of the build, the
     # valid fixture, and a fixture whose file was modified after its record.

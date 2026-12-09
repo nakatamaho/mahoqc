@@ -4,8 +4,9 @@ Status: plan for milestone M2, written before implementation. It states how the
 [`integrals`](../design/integrals.md) module and `mahoqc-integrals` are
 verified against the formulations
 [`molecular-integrals.md`](../formulation/integrals/molecular-integrals.md) and
-[`boys-function.md`](../formulation/integrals/boys-function.md). What part A of
-the implementation runs (the Boys function) is listed in the
+[`boys-function.md`](../formulation/integrals/boys-function.md). What parts A (the
+Boys function) and B (the integrals and `mahoqc-integrals`) of the
+implementation run is listed in the
 [Implementation record](#implementation-record); the checks made while drafting are
 recorded in the [notes](../notes/integrals/m2-integrals-notes.md#checks-made-while-drafting)
 and are not verification evidence.
@@ -162,6 +163,11 @@ with 50; a symmetry zero computed as rounding noise must be accepted as a
 zero). Every oracle-3 value of the self-check is verified. The self-check
 runs in two worker processes by default (`--jobs`); the quick mode takes
 about two minutes, the full mode about 70 minutes with two processes.
+(Clarified in implementation, M2 part B, and after its review: both modes
+are long checks with the CTest label `long`, registered only in a build
+configured with `-DMAHOQC_ENABLE_LONG_TESTS=ON`; see
+[`README.md`](README.md#test-run-time) and the
+[Implementation record](#implementation-record-part-b).)
 Deliberately planted errors in the recurrences, the verification, and the
 Boys references were each detected (oracle review of 2026-12-09).
 
@@ -226,6 +232,18 @@ environment ([`README.md`](README.md#hostile-environment)). Expected values
 come from a generator, `tools/reference/integrals-test-values.py`, which uses
 the oracles above.
 
+(Clarified in implementation, M2 part B, after the owner decision of
+2026-12-09 on the test run time: the references are representative cases,
+not exhaustive grids. Every shell pair, quartet type, geometry, exponent
+set, and special case named below is present, with all component
+combinations where a pair has at most 9 of them (a quartet at most 16) and
+a random sample with a fixed seed otherwise, as listed in the
+[Implementation record](#implementation-record-part-b); "all components"
+and "200 sampled" below are read in this sense. The hostile-environment runs
+compare a subset of the references, because they test the independence of
+the numerical context from the environment, not the accuracy.)
+
+<a id="primitive-integrals"></a>
 ### Primitive integrals
 
 - Overlap, kinetic, and nuclear attraction for every pair of angular momenta
@@ -247,6 +265,19 @@ the oracles above.
   integrals either agrees within the bound of [Tolerances](#tolerances) or the
   block is refused with `numerical_failure`, and which of the two occurs is
   compared with the generator's evaluation of the range rule.
+  (Clarified in implementation, M2 part B, after its review: the cases are
+  $(\ell 0|\ell 0)$ for $\ell = 4, 5, 6$ with a tight pair, both exponents
+  $10^{4}$, and a diffuse pair, both exponents 0.05, in all four
+  combinations for the bra and the ket, (tight-tight|tight-tight),
+  (tight-tight|diffuse-diffuse), (diffuse-diffuse|tight-tight), and
+  (diffuse-diffuse|diffuse-diffuse), so that $\zeta \ll \eta$ and
+  $\zeta \gg \eta$ both occur; on two centers, each pair on one center, and
+  on four centers, where a tight pair is on two centers 0.054 bohr apart so
+  that its prefactor stays in range and binary64 is not refused. In
+  addition, the quartets in which each pair has one tight and one diffuse
+  exponent, in the four orders, are kept. Each quartet has 4 sampled
+  components, one of them against oracle 2 (48 such integrals in all), and
+  one `mpfr` quartet (tight-tight|diffuse-diffuse) is added.)
 - Nuclei at the product center and at a Gaussian center (the zero-argument
   path of the Boys function).
 
@@ -271,6 +302,14 @@ absolute term.
   refused (`power of 2 varpi`).
 - Underflow of the powers: in binary32, a block with $L = 24$ and
   $\vartheta = 0.01\ \mathrm{bohr}^{-2}$ is refused (`power of 2 varpi`).
+  (Clarified in implementation, M2 part B, after its review: with
+  $\vartheta = 0.01$, $\lVert \mathbf X_{PQ} \rVert = 0.108$ bohr, the value
+  $\mathcal R^{(n)}_{000} = (-2\vartheta)^n F_n$ falls below $t_{\min}$ at
+  $n = 22$, one order before the power does, so this case is refused at
+  `Hermite Coulomb integral`; it is kept with that quantity (two $\ell = 6$
+  primitives of exponent 0.010009765625 on each center). The underflow of
+  the power itself is tested with $\vartheta = 0.0048828125$, where the power
+  is the first to fall below $t_{\min}$, at $n = 19$.)
 - Underflow of the expansion coefficients: in binary32, an overlap of two
   $\ell = 6$ primitives on different centers with exponents $10^{3}$ is
   refused (`Hermite coefficient`).
@@ -289,6 +328,27 @@ absolute term.
   $2 \times 10^{10}$ bohr apart, whose Boys argument overflows
   (`Boys argument`), are refused with `numerical_failure` at the location of
   the shell, not with `internal_error`.
+- Every check (clarified in implementation, M2 part B, after its review):
+  for every range check of the evaluation whose removal changes the outcome
+  of some input, a primitive or block case in binary32 in which it is the
+  check that refuses, with the quantity named in the message, and the same
+  case accepted with a finite value in the wider types. The cases were found
+  with a mutation harness in a scratch copy, which removes one check at a
+  time (and all checks of one quantity name) and runs the tests; every such
+  mutant fails `integrals-range`. The checks that no input can make the
+  first to refuse, because an earlier or a later check of the same quantity
+  name refuses whenever they would, are listed with the argument in the
+  [Implementation record](#implementation-record-part-b). The final checks
+  of `compute_integrals` (the finiteness of the solid-harmonic blocks and
+  the NaN check of the fill, with its `internal_error` message) are tested
+  directly.
+- Quantity names in the reference data (clarified in implementation, M2
+  part B, after its review): for every primitive value and contracted block
+  whose expected outcome is not "accepted" for a type, the generator writes
+  the quantities whose checks its bound evaluator finds refused or
+  undecided, and a refusal must name one of them; the numbers of values
+  expected accepted, refused, and either per type are written to the data
+  and compared with those the tests read.
 - The rule itself: a unit test of the check applied to quantities of one,
   two, three, and many terms, with terms that are exactly zero, in range, and
   below $t_{\min}$, and with values just above and just below $n_q t_{\min}$,
@@ -296,6 +356,7 @@ absolute term.
 - The executable: one input of each refused kind in binary32 gives an error
   document with `status` `error`, kind `numerical_failure`, and exit status 1.
 
+<a id="contracted-and-solid-harmonic-integrals"></a>
 ### Contracted and solid-harmonic integrals
 
 - Contracted integrals of shells with three primitives and coefficients of
@@ -444,8 +505,8 @@ committed.
 Part A of the M2 implementation provides the Boys function and the thresholds
 of the range checks
 ([`boys.hpp`](../../modules/integrals/include/mahoqc/integrals/boys.hpp));
-the integrals, the oracles, and `mahoqc-integrals` are part B. The tests of
-part A pass (2026-12-09) in the configurations listed in the
+the integrals and `mahoqc-integrals` are part B
+([below](#implementation-record-part-b)). The tests of part A pass (2026-12-09) in the configurations listed in the
 [record of `basis`](basis.md#implementation-record):
 
 | Test (CTest name) | File | Plan items |
@@ -507,6 +568,237 @@ precision the test reports that it is skipped. The measurement of `exp`
 against MPFR, on the same arguments as the values and including at least 16
 subnormal results per IEEE type, runs only in builds with `mpfr`.
 
-Not yet done: everything of this plan outside the Boys function, including
-the unit test of the range rule ([Range checks](#range-checks)) and the
-executable.
+<a id="implementation-record-part-b"></a>
+### Part B: the integrals and `mahoqc-integrals`
+
+Part B provides the integrals
+([`integrals.hpp`](../../modules/integrals/include/mahoqc/integrals/integrals.hpp),
+[`range.hpp`](../../modules/integrals/include/mahoqc/integrals/range.hpp),
+[`mcmurchie_davidson.hpp`](../../modules/integrals/src/mcmurchie_davidson.hpp))
+and the executable [`mahoqc-integrals`](../../apps/integrals/main.cpp). Its
+tests pass (2026-12-10) in four configurations: GCC Debug with ASan and
+UBSan (binary32, binary64), Clang Release (binary32, binary64), and GCC Debug
+with ASan and UBSan and GCC Release, both with binary128 and `mpfr` (MPLAPACK
+f1575f6). Every test also runs in the [hostile environment](README.md#hostile-environment),
+the reference tests on a subset (below).
+
+| Test (CTest name) | File | Plan items |
+| --- | --- | --- |
+| `integrals-primitive` | [`test_primitive.cpp`](../../modules/integrals/tests/test_primitive.cpp) | [Primitive integrals](#primitive-integrals): all four items; the accepted values of [Range checks](#range-checks) against oracle 3; the eight orders of a primitive quartet ([Invariants](#invariants)), as separate references |
+| `integrals-range` | [`test_range.cpp`](../../modules/integrals/tests/test_range.cpp) | [Range checks](#range-checks): the rule itself, every refusal of the plan with its quantity, a refusal at every check that can be the first to refuse (primitive and contraction cases), the final checks of `compute_integrals` with their messages, exact zeros and cancellations, the location and message of a refused block, $K^4$ beyond `Index` |
+| `integrals-contracted` | [`test_contracted.cpp`](../../modules/integrals/tests/test_contracted.cpp) | [Contracted and solid-harmonic integrals](#contracted-and-solid-harmonic-integrals); translation and rotation ([Invariants](#invariants)); the self-overlap of contracted functions ([`basis.md`](basis.md#normalization)) |
+| `integrals-invariants` | [`test_invariants.cpp`](../../modules/integrals/tests/test_invariants.cpp) | [Invariants](#invariants): positions of the copying, NaN fill, `compute_integrals` on a water-like basis with a $d$ shell on the oxygen atom and a $p$ and an $s$ shell on the hydrogen atoms against references, symmetry, unit diagonal, the permutation for $\ell \le 1$, definiteness, Cauchy–Schwarz, the analytic special cases |
+| `mahoqc-integrals-executable` | [`test_mahoqc_integrals.py`](../../apps/integrals/tests/test_mahoqc_integrals.py) | The [executable](../design/integrals.md#the-executable-mahoqc-integrals): document, thresholds, units, side-car files, kinds, errors, and one input of each refused kind in binary32 ([Range checks](#range-checks)) |
+| `symbolic-hermite` | [`verify_hermite.py`](../../tools/symbolic/verify_hermite.py) | [Mathematical correctness](#mathematical-correctness): `GPT-TR-001`, `HER-TR-001` to `HER-TR-003` (exact) |
+| `symbolic-integrals` | [`verify_integrals.py`](../../tools/symbolic/verify_integrals.py) | [Mathematical correctness](#mathematical-correctness): `OVL-TR-001`, `KIN-TR-001`, `HER-TR-004`, `HER-TR-005`, `NAI-TR-001`, `ERI-TR-001`, `ERI-TR-003` (exact, with three numerical checks reported as such); the analytic special cases of [Invariants](#invariants) |
+
+**References.** The generator
+[`integrals-test-values.py`](../../tools/reference/integrals-test-values.py)
+takes every value from oracle 3 with its double-evaluation check,
+cross-checks oracle 3 against oracle 1 (one-electron integrals for
+$\ell \le 3$, $s$ nuclear attraction) and oracle 2 (sampled repulsion
+integrals) and stops on a disagreement (972 cross-checks), and forms
+contraction, normalization, and the solid-harmonic transformation with the
+functions of [`basis-test-values.py`](../../tools/reference/basis-test-values.py).
+The bound data of every value (absolute companion $\bar I$, rounding count,
+input and Boys coefficients) and the expected outcome of the range checks per
+type come from the bound evaluator
+[`integral_bounds.py`](../../tools/reference/integral_bounds.py), which
+applies the evaluation order of the design to absolute values and is used
+for tolerances only; the outcome of a contracted block is evaluated over all
+its elements, also where only a sample is written. Where the outcome of a
+value or block is not "accepted" for a type, the data also list the
+quantities whose checks the bound evaluator finds refused or undecided, and
+each file ends with the numbers of values (blocks) expected accepted,
+refused, and either per type (after the review of part B). There are two
+text data files, whose format is described in the generator:
+[`integrals-primitive-references.txt`](../../modules/integrals/tests/data/integrals-primitive-references.txt)
+(0.44 MB; 303 one-electron groups and 176 repulsion groups with 3 998 IEEE
+values, 30 groups with 180 `mpfr` values) and
+[`integrals-contracted-references.txt`](../../modules/integrals/tests/data/integrals-contracted-references.txt)
+(0.74 MB; 100 IEEE blocks with 8 428 elements and 7 `mpfr` blocks with 133
+elements, Cartesian and solid-harmonic). They are regenerated with
+`python3 tools/reference/integrals-test-values.py --data modules/integrals/tests/data`
+(14 minutes with six processes on 2026-12-10, on a machine shared with
+other jobs, load average 7 to 12 on six processors). The cases added after
+the review draw their samples from a second random generator, so that the
+samples of the other cases are those of the first generation. The IEEE values are computed at 100
+digits and written with 40; the `mpfr` values (256 bits only) are computed
+at 160 digits and written with 100.
+
+The cases (owner decision of 2026-12-09 on the test run time: representative
+cases, not exhaustive grids; random samples with a fixed seed):
+
+- one-electron primitive integrals: every pair $\ell_a, \ell_b \le 6$ at the
+  three geometries and two exponent pairs of the plan, all component pairs
+  where a pair has at most 9, otherwise 3 sampled; the nucleus at the product
+  center for $(\ell_a, \ell_b) = (0, 0), (1, 1), (3, 2), (6, 6)$; the
+  cancellation $\tilde E^{11}_0 = 0$ for $(1, 1), (2, 1), (3, 3)$ with every
+  component pair in which it occurs; the one-electron range cases;
+- repulsion: every canonical quartet type with
+  $\ell_a + \ell_b + \ell_c + \ell_d \le 8$ at the four-center geometry (all
+  components up to 16, otherwise 6 sampled; one integral of each against
+  oracle 2); $(\ell 0|\ell 0)$ and $(\ell \ell|\ell \ell)$ for
+  $\ell = 4, 5, 6$ on one, two, and four centers (8 sampled components each,
+  3 against oracle 2); $(\ell 0|\ell 0)$ with exponents $10^{4}$ and 0.05 in
+  the four orders within each pair, $\ell = 4, 5, 6$, two and four centers
+  (4 sampled each, 1 against oracle 2), and the four combinations of a tight
+  pair (both $10^{4}$) and a diffuse pair (both 0.05) in the bra and the ket,
+  on two and four centers (4 sampled each, 1 against oracle 2; added after
+  the review); the eight orders of two primitive quartets (12 and 6 sampled
+  components); the repulsion range cases, among them $\vartheta \approx 0.01$
+  (refused at `Hermite Coulomb integral` in binary32);
+- contracted blocks (computed whole by the test; the file holds all elements
+  up to 9 per two-index block and 16 per quartet, otherwise 4 and 8 sampled
+  Cartesian and as many solid-harmonic ones): every pair
+  $\ell_a, \ell_b \le 6$ of shells of three primitives; the self-overlap of
+  one shell of three primitives for each $\ell \le 6$ with the diagonal of
+  both kinds; the quartet $(d p|p s)$ of three and of two primitives; five
+  quartets up to $\ell = 6$ of two primitives; the translated and rotated
+  copies of the blocks $(p s)$, $(d p)$, $(f p)$ and of the two-primitive
+  $(d p|p s)$ with all their Cartesian elements; the whole bases with all
+  elements;
+- `mpfr` at 256 bits: one-electron pairs $(0, 0)$, $(1, 0)$, $(2, 1)$,
+  $(3, 3)$, $(5, 2)$, $(6, 6)$ at two exponent pairs and one on one center;
+  repulsion quartets with $\ell \le 2$ and $\ell_a + \ell_b + \ell_c + \ell_d \le 4$,
+  and four with $\ell = 6$, two of them with widely different exponents;
+  contracted blocks $(s s)$, $(f p)$, $(i s)$, self-overlaps for
+  $\ell = 0, 3$, and two quartets.
+
+The hostile-environment runs of `integrals-primitive` and
+`integrals-contracted` compare every 10th group or block of each table
+(`--every 10`), and that of `integrals-invariants` leaves out the water-like
+basis and keeps the positions and the analytic cases (with
+`compute_integrals` in every type): they test the independence of the
+numerical context from the environment, not the accuracy, which the plain
+runs test on all references.
+
+**Tolerances.** The bound of [Tolerances](#tolerances), with
+$\varepsilon_{\mathrm{in}}$ and the Boys term from the bound data and the
+Boys constant of each type from the design's table, plus a factor
+$1/(1 - b)$ for the terms of higher order and $2\varepsilon_p \lvert I \rvert$
+for the rounding of the reference and of the difference
+([`reference_support.hpp`](../../modules/integrals/tests/reference_support.hpp)).
+Each value carries one outcome character per type: accepted, refused, or
+either (when the evaluation lies within its error bound of a threshold of the
+rule). A refusal where acceptance is expected, or the reverse, fails, and a
+refusal must name one of the quantities listed for the value. The numbers of
+expected outcomes are compared with those of the data: for the primitive
+values 2 612 accepted, 104 refused, and 1 282 either in binary32, 3 864 and
+134 either in binary64, and all accepted in binary128 and `mpfr`; for the
+contracted blocks 33 and 67 either in binary32, 45 and 55 either in
+binary64. MahoQC refuses the 104 values as expected and accepts every
+"either" value in every type.
+
+**Measured errors.** (Clarified in implementation, M2 part B: the errors are
+measured against the oracle-3 references, computed at 100 digits for the
+IEEE types and at 160 digits for `mpfr` at 256 bits, rather than against
+MahoQC's own `mpfr` at 512 bits; the references are independent of the
+McMurchie–Davidson route and at least as accurate. The regression molecules
+are part C.) Over the primitive, contracted, and whole-basis values of each
+type (the same in all four builds that have the type):
+
+| Type | Values | Largest $\lvert \hat I - I \rvert / \bar I$ | Largest error / tolerance | Largest $\lvert \hat I - I \rvert / \lvert I \rvert$, $\lvert I \rvert \ge 10^{-3} \bar I$ |
+| --- | --- | --- | --- | --- |
+| binary32 | 18 426 | $7.9\,\varepsilon_p$ (primitive overlap) | 0.144 (primitive overlap) | $2.1 \times 10^{-5}$ (contracted repulsion, solid-harmonic) |
+| binary64 | 18 530 | $16.2\,\varepsilon_p$ (primitive repulsion) | 0.117 (primitive overlap) | $2.6 \times 10^{-14}$ (primitive repulsion) |
+| binary128 | 18 530 | $8.2\,\varepsilon_p$ (primitive repulsion) | 0.068 (primitive overlap) | $2.3 \times 10^{-32}$ (primitive repulsion) |
+| `mpfr` (256 bits) | 313 | $12.1\,\varepsilon_p$ (primitive repulsion) | 0.060 (primitive overlap) | $9.5 \times 10^{-76}$ (contracted overlap, solid-harmonic) |
+
+Every error is within its bound; the largest ratio to the tolerance is
+0.144. The ratio $\bar I / \lvert I \rvert$ reaches $10^{8}$ for primitive and
+$10^{9}$ for contracted nuclear-attraction integrals and $10^{22}$ for
+primitive repulsion integrals that are small by symmetry (beyond that only
+elements that vanish in exact arithmetic, whose references are nonzero at the
+level of the oracle precision, such as off-diagonal self-overlaps); the tests
+print the distributions by decade. No accuracy
+criterion is set for binary32
+([open question 4](../notes/integrals/m2-integrals-notes.md#open-questions)).
+
+**Range checks: every check** (after the review of part B). A mutation
+harness in a scratch copy of the module (not part of the repository) removes
+one range check of
+[`mcmurchie_davidson.hpp`](../../modules/integrals/src/mcmurchie_davidson.hpp)
+at a time, together with the throws of the Boys values, the cofactor
+limit, the finiteness of the contracted and solid-harmonic blocks, and the
+NaN check (63 checks in all), and runs the tests of part B. The cases of
+`integrals-range` were found with it, partly by a search over random
+primitive inputs that records which check refuses. Each of 47 checks is the
+first to refuse in some case of `integrals-range`, so removing it fails that
+test. Removing all checks of one quantity name (pair quantity, Hermite
+coefficient, Boys argument, Boys function, power of 2 varpi, Hermite Coulomb
+integral, primitive integral, prefactor cofactor, contracted integral) or the
+NaN check also fails it. The other 16 checks cannot be the first to refuse
+for any input, so removing one of them alone leaves the outcome unchanged:
+
+- $\zeta$ (two terms) and $\xi_a \xi_b/\zeta$: when either is refused, the
+  product $\xi_a \xi_b$ or one of $\xi_a/\zeta$, $\xi_b/\zeta$ is refused
+  at the same quantity name (the reduced exponent is $\xi_a (\xi_b/\zeta)$);
+- $X_{ab}$: below $2 t_{\min}$ with a coordinate below $t_{\min}$, one of
+  $X_{Pa}$, $X_{Pb}$ or $P$ is then refused (their factors $\xi_b/\zeta$
+  and $\xi_a/\zeta$ add up to 1), and an overflow is refused at $X_{Pa}$;
+- $2\zeta$, $\pi/\zeta$, $\sqrt{\pi/\zeta}$, $2\pi/\zeta$, $2\varpi$,
+  $2(2b+1)\xi_b$, $\zeta + \eta$, and $\sqrt{\zeta + \eta}$:
+  in range whenever the checks before them pass ($\zeta \ge 2 t_{\min}$,
+  and $\zeta \ge 2^{127}$ in binary32 is refused at $\xi_a \xi_b$ or
+  $\xi_b/\zeta$);
+- $4\xi_b^2$: it overflows only for $\xi_b > 2^{63}$ in binary32, where the
+  kinetic energy's $\tilde E^{0,b+2}_{b+2} = (2\zeta)^{-(b+2)}$ is refused
+  first;
+- the sum of the three products of the kinetic energy: its terms are
+  checked one by one, so it can fail only by overflow, which the following
+  product with $1/2$ also refuses;
+- $\zeta\eta$, $\vartheta$, and $\zeta\eta\sqrt{\zeta+\eta}$: each refusal of
+  one implies one of the next, at the same name (an overflow of $\zeta\eta$
+  makes $\vartheta$ infinite; a denominator below $t_{\min}$ makes the
+  constant $2\pi^{5/2}/(\zeta\eta\sqrt{\zeta + \eta})$ overflow).
+
+These are redundant within the rule, not untested values: each such
+quantity is checked, and an input that would make it fail is refused with the
+same quantity name by a neighbouring check. The finiteness check of the
+solid-harmonic blocks of `compute_integrals` cannot be reached through a
+normalized basis in binary32, whose exponents the basis module limits; it is
+tested directly (`detail::finite_spherical_block`), as is the NaN check
+(`detail::check_repulsion_written`).
+
+**Symbolic verification.** `verify_hermite.py` (752 checks) and
+`verify_integrals.py` (751 checks, three of them numerical with `mpmath` at
+30 or 50 digits) are registered as `symbolic-hermite` and
+`symbolic-integrals` and pass; each takes 12 to 15 s alone on the shared
+machine. Where the records of the derivations describe a check more
+narrowly, the programs follow them, with these differences:
+`OVL-TR-001` and `KIN-TR-001` integrate exactly through the moment
+generating function $\int \exp(-\alpha x^2 + \beta x)\,\mathrm{d}x$, itself
+integrated by SymPy, rather than by `sympy.integrate` on each product, which
+takes minutes; `HER-TR-005` differentiates in a polynomial form in which
+$\mathrm{d}F_k/\mathrm{d}w = -F_{k+1}$ is applied as the chain rule, checked
+against SymPy's differentiation of the undefined function up to
+$t + u + v = 4$; `HER-TR-002` uses $\Xi^{x}_{ab} = 1$ in rational arithmetic
+(both sides are linear and homogeneous in it) and a symbolic $\Xi^{x}_{ab}$
+for $a_x, b_x \le 2$; `ERI-TR-001` compares
+[`ERI-EQ-103`](../derivations/integrals/electron-repulsion.md#eri-eq-103)
+with Boys (1950), Eq. (26), without its exponential prefactor, with Boys's
+$F$ of his Eq. (16).
+
+**Run times** (2026-12-10, plain `ctest -j8` after reconfiguring, on a
+six-processor machine shared with other jobs, load average about 10 to 13):
+the default suite has 107 tests in the builds with two types and 132 with
+four, and takes 68 s (GCC Debug with sanitizers, binary32 and binary64), 48 s
+(Clang Release), 183 s (GCC Debug with sanitizers, four types), and 52 s (GCC
+Release, four types). The slowest tests of part B are
+`integrals-contracted` (16 s, 0.6 s, 33 s, 4 s in these builds),
+`integrals-invariants` (4 s, 0.4 s, 31 s, 4 s), and `symbolic-integrals`
+(21 to 29 s); run alone, `integrals-contracted` and `integrals-invariants`
+take 15 to 16 s in the four-type Debug build and the symbolic programs 9 and
+11 s. The tests above about 30 s in that build predate part B
+(`system-binary32_adequacy`, `integrals-boys`, `symbolic-boys`,
+`regression-tools-tests`, `symbolic-system`) and are handled separately. The
+long checks were run once, on 2026-12-10, in the Clang build configured with
+`-DMAHOQC_ENABLE_LONG_TESTS=ON`: `integral-oracles-selfcheck` passed in
+194 s and `integral-oracles-selfcheck-full` in 1 274 s (21 minutes for
+`ctest -L long -j8`, load average 9 to 14). They check the oracles; the
+generator also cross-checks the oracles on the values it writes.
+
+Not yet done: the [black-box comparison](#black-box-comparison), the
+regression cases and samples (part C), and the binary32 accuracy criterion
+(owner).

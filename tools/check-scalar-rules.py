@@ -56,6 +56,8 @@ ALIASES_ALLOWED = {
     "modules/basis/src/basis_instances.cpp",
     "modules/integrals/include/mahoqc/integrals/detail/boys_instances.hpp",
     "modules/integrals/src/boys_instances.cpp",
+    "modules/integrals/include/mahoqc/integrals/detail/integrals_instances.hpp",
+    "modules/integrals/src/integrals_instances.cpp",
 }
 
 FIXED_TYPE = re.compile(

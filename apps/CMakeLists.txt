@@ -3,3 +3,4 @@
 # and docs/design/runtime-model.md, "Executables".
 
 add_subdirectory(system)
+add_subdirectory(integrals)

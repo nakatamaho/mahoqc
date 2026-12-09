@@ -133,6 +133,7 @@ A unit is written in a document by its name in lower case, in the singular.
 | `bohr` | Bohr radius | Lengths; atomic unit |
 | `angstrom` | `1e-10` m | Input lengths only |
 | `second` | SI second | Timings in the `run` record of the output only |
+| `dimensionless` | None | Quantities without a unit that are written as quantities, such as the overlap matrix of `mahoqc-integrals` (owner decision 4 of 2026-12-09) |
 
 `second` is not an atomic unit. It is used only for the wall time and other
 timings of the `run` record, which are not results and are never converted to

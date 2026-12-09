@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The long checks (job `long` below): by hand and weekly.
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * 1'
 
 permissions:
   contents: read
@@ -32,10 +36,18 @@ concurrency:
 # job, without it. Every configure step names the interpreter of the apt
 # packages, /usr/bin/python3, so that another python3 first on PATH, without
 # SymPy, is not chosen by CMake.
+#
+# The long checks (CTest label `long`, the self-checks of the integral oracles,
+# most of an hour) are registered only with -DMAHOQC_ENABLE_LONG_TESTS=ON
+# (docs/verification/README.md, "Test run time"). The jobs of pushes and pull
+# requests do not set it; the job `long` does, and runs only by hand
+# (workflow_dispatch) and on the weekly schedule, while the other jobs run
+# only for pushes and pull requests.
 
 jobs:
   # binary32 and binary64 with GCC, the default configuration.
   checks:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     steps:
@@ -62,6 +74,7 @@ jobs:
           --require io-check-input-valid
           --require symbolic-system
           --require mahoqc-system-executable
+          --require mahoqc-integrals-executable
           --require regression:system-water-singlet:binary64
           --require regression:system-water-singlet:binary32
           --require sample:h2-inline-bohr
@@ -73,6 +86,7 @@ jobs:
   # key from every input of the build: the image release, the compilers, CMake,
   # the GMP, MPFR, and MPC packages, and both scripts.
   mplapack:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
     timeout-minutes: 180
     outputs:
@@ -111,6 +125,7 @@ jobs:
   full:
     name: ${{ matrix.name }}
     needs: mplapack
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     strategy:
@@ -187,6 +202,7 @@ jobs:
           --require io-check-input-valid
           --require symbolic-system
           --require mahoqc-system-executable
+          --require mahoqc-integrals-executable
           --require regression:system-water-singlet:binary64
           --require regression:system-water-singlet:binary32
           --require sample:h2-inline-bohr
@@ -198,6 +214,7 @@ jobs:
   # binary32 and binary64 with Clang. binary128 is GCC-only by design
   # (docs/design/scalar-types.md), and mpfr is built with GCC above.
   clang:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     env:
@@ -227,7 +244,30 @@ jobs:
           --require io-check-input-valid
           --require symbolic-system
           --require mahoqc-system-executable
+          --require mahoqc-integrals-executable
           --require regression:system-water-singlet:binary64
           --require regression:system-water-singlet:binary32
           --require sample:h2-inline-bohr
           build
+
+  # The long checks: configured with MAHOQC_ENABLE_LONG_TESTS=ON, only the
+  # tests with the label `long` are run. They are Python programs (the
+  # integral oracles and their self-checks) and need no build of MahoQC.
+  long:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install BLAS and LAPACK (ILP64) and SymPy
+        run: sudo apt-get update && sudo apt-get install -y libopenblas64-pthread-dev python3-sympy
+      - name: Configure
+        run: cmake -S . -B build -DPython3_EXECUTABLE=/usr/bin/python3 -DMAHOQC_ENABLE_LONG_TESTS=ON
+      - name: Test
+        run: >
+          tools/ci/run-ctest.sh
+          --require integral-oracles-selfcheck
+          --require integral-oracles-selfcheck-full
+          build -L long

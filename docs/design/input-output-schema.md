@@ -126,7 +126,9 @@ The positions of the atoms in an input geometry are written per atom, as shown
 under [Geometry](#geometry), and not in this array form.
 
 Dimensionless values, counts, labels, and options are plain JSON values without
-a unit.
+a unit. An array quantity without a unit that a module writes as a quantity, such as
+the overlap matrix, has the unit name `dimensionless`
+([`units-and-constants.md`](units-and-constants.md#unit-names)).
 
 ## Input document
 
@@ -148,7 +150,7 @@ a unit.
 | `schema` | Schema name and version | This document |
 | `system` | Geometry, total charge, spin multiplicity | This document and [`system.md`](system.md) |
 | `method` | Method name and its options | The design document of each method module |
-| `basis` | Basis set selection, where the method uses one | The `basis` module design (M2) |
+| `basis` | Basis set selection, where the method uses one | [`integrals.md`](integrals.md#input-document) ("Input document") and [`basis.md`](basis.md) (M2) |
 | `numerics` | Scalar type, precision for `mpfr`, thread count, thresholds | This document and [`scalar-types.md`](scalar-types.md) |
 | `output` | Where side-car files are written and when | This document and [`side-car-format.md`](side-car-format.md) |
 
@@ -156,6 +158,10 @@ A section is added to the schema only when the module that reads it is designed.
 `schema`, `system`, and `numerics` are required. `method` and `basis` are
 optional; until their modules are designed, each must be an object, and it is
 passed to the module and echoed in the output as given, without further checks.
+The `basis` section is specified in [`integrals.md`](integrals.md#input-document)
+("Input document"): `mahoqc-integrals` requires it and reads it through the
+`basis` module; `mahoqc-system` keeps its pass-through role (an object, echoed
+as given). `io` checks only that the section is an object.
 
 ### System
 

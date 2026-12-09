@@ -14,3 +14,4 @@ and check its output documents and exit status.
 | Executable | Module | Milestone | Design |
 | --- | --- | --- | --- |
 | [`mahoqc-system`](system/main.cpp) | `system` | M1 | [`system.md`](../docs/design/system.md) ("The executable `mahoqc-system`") |
+| [`mahoqc-integrals`](integrals/main.cpp) | `integrals` | M2 | [`integrals.md`](../docs/design/integrals.md) ("The executable `mahoqc-integrals`") |

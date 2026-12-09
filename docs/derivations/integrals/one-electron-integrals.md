@@ -94,7 +94,7 @@ From: HER-EQ-003, HER-EQ-009
 To: OVL-EQ-101 (= OVL-EQ-002), OVL-EQ-003
 Using: HER-EQ-008; factorization of the integrand
 Assumptions: INT-AS-001
-Verification: planned, tools/symbolic/verify_integrals.py (exact SymPy
+Verification: tools/symbolic/verify_integrals.py (exact SymPy
               integration of the product of two primitives for powers up to 6
               per direction, rational exponents and centers, against
               OVL-EQ-003 with E from the recurrences)
@@ -161,7 +161,7 @@ From: KIN-EQ-101, OVL-EQ-002
 To: KIN-EQ-002, KIN-EQ-102 (= KIN-EQ-003)
 Using: product rule; factorization
 Assumptions: INT-AS-001, INT-AS-002
-Verification: planned, tools/symbolic/verify_integrals.py (exact SymPy
+Verification: tools/symbolic/verify_integrals.py (exact SymPy
               differentiation and integration for powers up to 6 per
               direction; symmetry KIN-EQ-103 checked exactly on the same
               cases)
@@ -253,7 +253,7 @@ From: HER-EQ-151
 To: HER-EQ-152
 Using: GPT-EQ-102; Gaussian integral; substitution s^2 = q^2/(varpi + q^2)
 Assumptions: varpi > 0; Tonelli
-Verification: planned, tools/symbolic/verify_integrals.py (the substitution
+Verification: tools/symbolic/verify_integrals.py (the substitution
               step as an exact SymPy identity of integrands; the result
               against mpmath quadrature of the left-hand side in spherical
               coordinates about R_C, 50 digits)
@@ -263,7 +263,7 @@ From: HER-EQ-010, BOY-EQ-003
 To: HER-EQ-153, HER-EQ-154 (justifying HER-EQ-011 to HER-EQ-013)
 Using: chain rule; Leibniz rule; induction on t + u + v
 Assumptions: varpi > 0; n, t, u, v >= 0 integers
-Verification: planned, tools/symbolic/verify_integrals.py (for t + u + v <= 12,
+Verification: tools/symbolic/verify_integrals.py (for t + u + v <= 12,
               the recurrence values in all three orders of application equal
               the SymPy derivatives of (-2 varpi)^n F_n(varpi |X|^2), with F_n
               kept as an undefined function obeying BOY-EQ-003)
@@ -312,7 +312,7 @@ From: HER-EQ-152, HER-EQ-154, HER-EQ-008
 To: NAI-EQ-101, NAI-EQ-102 (= NAI-EQ-002)
 Using: differentiation under the integral sign; linearity
 Assumptions: INT-AS-001, INT-AS-002
-Verification: planned, tools/symbolic/verify_integrals.py and the oracle of
+Verification: tools/symbolic/verify_integrals.py and the oracle of
               verification/integrals.md (independent route: HER-EQ-151 with
               exact one-dimensional Gaussian moments and mpmath quadrature
               over q; a drafting check agreed to 1.7e-39 relative, see the

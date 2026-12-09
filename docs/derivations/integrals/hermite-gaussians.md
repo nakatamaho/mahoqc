@@ -104,7 +104,7 @@ From: GPT-EQ-101
 To: GPT-EQ-102 (= GPT-EQ-004, GPT-EQ-005), GPT-EQ-103
 Using: GPT-EQ-001, GPT-EQ-002, GPT-EQ-003
 Assumptions: xi_a > 0, xi_b > 0 (so zeta > 0); real coordinates
-Verification: planned, tools/symbolic/verify_hermite.py (polynomial identity
+Verification: tools/symbolic/verify_hermite.py (polynomial identity
               in x with symbolic positive exponents and real centers)
 ```
 
@@ -249,7 +249,7 @@ From: HER-EQ-101, HER-EQ-102
 To: HER-EQ-104, HER-EQ-105
 Using: HER-EQ-103
 Assumptions: varpi > 0; t >= 0 integer
-Verification: planned, tools/symbolic/verify_hermite.py (HER-EQ-104 as an
+Verification: tools/symbolic/verify_hermite.py (HER-EQ-104 as an
               identity of functions for t <= 12, by SymPy differentiation)
 
 HER-TR-002
@@ -257,7 +257,7 @@ From: GPT-EQ-101, HER-EQ-104, HER-EQ-105
 To: HER-EQ-109 (= HER-EQ-005), HER-EQ-006, HER-EQ-004, HER-EQ-007
 Using: HER-EQ-106, HER-EQ-107, HER-EQ-108, HER-EQ-110
 Assumptions: INT-AS-001
-Verification: planned, tools/symbolic/verify_hermite.py (for a_x, b_x <= 8
+Verification: tools/symbolic/verify_hermite.py (for a_x, b_x <= 8
               and rational exponents and centers, the sum of HER-EQ-003
               with coefficients from the recurrences minus the product
               Omega is identically zero; checked by SymPy after division
@@ -293,7 +293,7 @@ From: HER-EQ-001
 To: HER-EQ-111 (= HER-EQ-009)
 Using: Gaussian integral; differentiation under the integral sign
 Assumptions: varpi > 0
-Verification: planned, tools/symbolic/verify_hermite.py (exact integration
+Verification: tools/symbolic/verify_hermite.py (exact integration
               for t <= 12)
 ```
 

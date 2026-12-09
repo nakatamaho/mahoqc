@@ -107,7 +107,7 @@ From: HER-EQ-151
 To: ERI-EQ-101, ERI-EQ-102, ERI-EQ-103
 Using: GPT-EQ-102; Gaussian integral; substitution s^2 = q^2/(vartheta + q^2)
 Assumptions: zeta > 0, eta > 0; Tonelli
-Verification: planned, tools/symbolic/verify_integrals.py (the two
+Verification: tools/symbolic/verify_integrals.py (the two
               simplifications of ERI-EQ-102 and the substitution as exact
               SymPy identities with positive symbols; ERI-EQ-103 against
               Boys (1950), Eq. (26), which it equals symbolically)
@@ -229,7 +229,7 @@ From: GPT-EQ-102, HER-EQ-151
 To: ERI-EQ-107, ERI-EQ-108
 Using: Gaussian integral; Fubini for absolutely convergent integrals
 Assumptions: real coefficients; GBS-AS-004 (real functions)
-Verification: planned, tools/symbolic/verify_integrals.py (ERI-EQ-107 as an
+Verification: tools/symbolic/verify_integrals.py (ERI-EQ-107 as an
               exact SymPy identity in one dimension, cubed); numerically, the
               eigenvalues of the K^2 x K^2 matrix in verification/integrals.md
 ```

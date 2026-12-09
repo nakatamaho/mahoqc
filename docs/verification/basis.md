@@ -191,10 +191,17 @@ The basis-set data of the tests are fixtures written for the tests, in the
 test source and in [`tests/fixtures/basis-data/`](../../tests/fixtures/basis-data/README.md);
 their numbers are not taken from any published basis set.
 
+Part B of the M2 implementation adds the second item of
+[Normalization](#normalization): the self-overlap of contracted functions,
+computed by `integrals`, is compared with 1 (diagonal, both kinds) and with 0
+(off the diagonal of the solid-harmonic block) within the tolerance of each
+element, for one shell of three primitives with coefficients of both signs
+for each $\ell = 0, \ldots, 6$ and for the shells of the whole test bases, in
+`integrals-contracted` and `integrals-invariants`
+([`integrals.md`](integrals.md#implementation-record)).
+
 Not yet done:
 
-- the self-overlap of every contracted function through `integrals`
-  ([Normalization](#normalization), second item) is part B;
 - the comparison of the polynomials for $\ell \le 4$ with MEST Table 6.3 by a
   reviewer ([Source fidelity](#source-fidelity)) is not recorded yet;
 - no basis-set data has been imported (part C), so `basis-data-records` and

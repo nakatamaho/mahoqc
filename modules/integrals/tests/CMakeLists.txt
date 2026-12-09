@@ -24,11 +24,15 @@ set(mahoqc_integrals_hostile_environment
 )
 
 # Registers the plain and the hostile-environment run of `target` as `name`;
-# further arguments are passed to the test program.
+# the arguments after ARGS are passed to both runs, those after HOSTILE_ARGS
+# to the hostile-environment run only (the reference tests compare a subset
+# there, "--every <n>": that run tests the independence of the numerical
+# context from the environment, not the accuracy).
 function(mahoqc_integrals_add_test name target)
-    add_test(NAME ${name} COMMAND ${target} ${ARGN})
+    cmake_parse_arguments(PARSE_ARGV 2 test "" "" "ARGS;HOSTILE_ARGS")
+    add_test(NAME ${name} COMMAND ${target} ${test_ARGS})
     set_tests_properties(${name} PROPERTIES LABELS "M2;integrals")
-    add_test(NAME ${name}-hostile-environment COMMAND ${target} ${ARGN})
+    add_test(NAME ${name}-hostile-environment COMMAND ${target} ${test_ARGS} ${test_HOSTILE_ARGS})
     set_tests_properties(${name}-hostile-environment PROPERTIES
         LABELS "M2;integrals"
         SKIP_RETURN_CODE 77
@@ -42,4 +46,31 @@ endfunction()
 add_executable(integrals_test_boys test_boys.cpp)
 target_link_libraries(integrals_test_boys PRIVATE mahoqc::integrals mahoqc_warnings Threads::Threads)
 mahoqc_integrals_add_test(integrals-boys integrals_test_boys
-    ${CMAKE_CURRENT_SOURCE_DIR}/data/boys-references.txt)
+    ARGS ${CMAKE_CURRENT_SOURCE_DIR}/data/boys-references.txt)
+
+# The integrals for every enabled real type (docs/verification/integrals.md,
+# "Implementation correctness"). The references are read from the data files
+# of tools/reference/integrals-test-values.py, whose paths are the arguments;
+# the mpfr references are for 256 bits, the precision of CTest. The
+# hostile-environment runs compare every 10th group of references.
+add_executable(integrals_test_primitive test_primitive.cpp)
+target_link_libraries(integrals_test_primitive PRIVATE mahoqc::integrals mahoqc_warnings Threads::Threads)
+mahoqc_integrals_add_test(integrals-primitive integrals_test_primitive
+    ARGS ${CMAKE_CURRENT_SOURCE_DIR}/data/integrals-primitive-references.txt
+    HOSTILE_ARGS --every 10)
+
+add_executable(integrals_test_contracted test_contracted.cpp)
+target_link_libraries(integrals_test_contracted PRIVATE mahoqc::integrals mahoqc_warnings Threads::Threads)
+mahoqc_integrals_add_test(integrals-contracted integrals_test_contracted
+    ARGS ${CMAKE_CURRENT_SOURCE_DIR}/data/integrals-contracted-references.txt
+    HOSTILE_ARGS --every 10)
+
+add_executable(integrals_test_range test_range.cpp)
+target_link_libraries(integrals_test_range PRIVATE mahoqc::integrals mahoqc_warnings Threads::Threads)
+mahoqc_integrals_add_test(integrals-range integrals_test_range)
+
+add_executable(integrals_test_invariants test_invariants.cpp)
+target_link_libraries(integrals_test_invariants PRIVATE mahoqc::integrals mahoqc_warnings Threads::Threads)
+mahoqc_integrals_add_test(integrals-invariants integrals_test_invariants
+    ARGS ${CMAKE_CURRENT_SOURCE_DIR}/data/integrals-contracted-references.txt
+    HOSTILE_ARGS --every 10)

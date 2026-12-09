@@ -68,6 +68,18 @@ cmake --build --preset dev
 ctest --test-dir build/dev --output-on-failure
 ```
 
+The long checks, the self-checks of the integral oracles (the full one takes
+most of an hour), carry the CTest label `long` and are registered only in a
+build configured with `-DMAHOQC_ENABLE_LONG_TESTS=ON` (default `OFF`), so the
+commands above stay fast. They are run before pushes and at milestone
+checkpoints, and weekly in CI
+([`docs/verification/README.md`](docs/verification/README.md#test-run-time)):
+
+```bash
+cmake -S . -B build/long -DMAHOQC_ENABLE_LONG_TESTS=ON
+ctest --test-dir build/long --output-on-failure -L long
+```
+
 The repository checks, the tests of the executables, and the regression suite
 need Python 3, and the symbolic verification
 ([`tools/symbolic/`](tools/symbolic/verify_system.py)) needs SymPy
@@ -124,7 +136,8 @@ LOCPATH="$HOME/.local/locale" tools/ci/run-ctest.sh --require repository-policy 
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the default
 configuration, the full configuration in Debug with sanitizers and in Release,
-and `binary32` and `binary64` with Clang.
+and `binary32` and `binary64` with Clang; a separate job, run by hand and
+weekly, runs the long checks.
 
 MahoQC is distributed under the [BSD-2-Clause license](LICENSE). Read
 [`AGENTS.md`](AGENTS.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md) before
