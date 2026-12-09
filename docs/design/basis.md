@@ -420,6 +420,14 @@ Two drafting decisions still need the owner before the first import:
    converting it to a MahoQC format, is acceptable. This settles whether
    MahoQC reads the Basis Set Exchange format directly, a question left open
    when the use of Basis Set Exchange data was first decided.
+   **Decided by the owner on 2026-12-09: each file is stored unchanged and
+   read directly in the Basis Set Exchange format.** Also decided by the
+   owner on 2026-12-09, on the terms of the data: the Basis Set Exchange
+   states the BSD 3-Clause license for its project and code and no separate
+   terms for the data. The license text and copyright notice of the Basis Set
+   Exchange are stored with the files, each file has its provenance record
+   (with the Basis Set Exchange paper and the original publications of the
+   basis set), and only the basis sets MahoQC uses are imported.
 6. That data is embedded at build time rather than read from a data directory
    at run time. **Decided by the owner on 2026-12-09: the basis-set data are
    external files read at run time, not embedded at build time.** The
