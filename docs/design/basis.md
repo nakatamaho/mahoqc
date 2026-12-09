@@ -308,6 +308,7 @@ is accepted with its text. (Clarified in implementation, M2 part A: the design
 did not say how a file whose keys are atomic numbers passes the strict reader
 of `io`.)
 
+<a id="location"></a>
 ### Location
 
 ```text
