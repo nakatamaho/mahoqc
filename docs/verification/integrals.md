@@ -366,6 +366,10 @@ absolute term.
   in every type, including `mpfr` with its $t_{\min} = 2^{p} n_{\min}$.
 - The executable: one input of each refused kind in binary32 gives an error
   document with `status` `error`, kind `numerical_failure`, and exit status 1.
+- Heavy-atom basis sets (owner decision of 2026-12-10): the refusal in
+  binary32 at `prefactor cofactor` is the specified outcome and is checked as
+  such, by the executable test and by the regression cases of
+  [Regression cases and samples](#regression-cases-and-samples).
 
 <a id="contracted-and-solid-harmonic-integrals"></a>
 ### Contracted and solid-harmonic integrals
@@ -501,6 +505,24 @@ analytic values of `integrals-h-s-analytic` are also checked against the
 closed forms of [Invariants](#invariants) by the module tests. Cases that need
 imported data (`sto-3g`, `6-31g`, `cc-pvdz`) are added after the data is
 committed.
+
+**Refusal in binary32 of heavy-atom basis sets** (owner decision of
+2026-12-10, option 1; [`integrals.md`](../design/integrals.md#range-of-the-scalar-type),
+"Range"). At least one case runs a molecule with heavy atoms in one of the
+imported basis sets (STO-3G, 6-31G, cc-pVDZ, 6-31G\*) and expects, in
+binary32, an error document with `status` `error`, kind
+`numerical_failure`, and `prefactor cofactor` named in the message, and in
+binary64 a success document with self references. The molecule, the basis
+set, and the distance are chosen after the data is imported, so that the
+bound evaluator ([`integral_bounds.py`](../../tools/reference/integral_bounds.py))
+predicts the refusal in binary32 at `prefactor cofactor` and acceptance in
+binary64 for the shells of the case; the prediction and the shells
+responsible are recorded in the case README. Such a case needs the extension
+of the regression harness by expected error documents, which is designed in
+[`regression-harness.md`](../design/regression-harness.md) before it is
+implemented ([`basis.md`](../design/basis.md#changes-to-other-documents)).
+Until then the refusal is checked by a test of the executable with the same
+input ([Range checks](#range-checks)).
 
 ### Samples (`samples/M000002/`)
 

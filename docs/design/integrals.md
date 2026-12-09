@@ -667,6 +667,18 @@ underflows to zero, are therefore accepted, and their contribution is zero or
 subnormal. Finally every element of a contracted block is checked to be
 finite.
 
+**Heavy-atom basis sets in binary32 (decided by the owner on 2026-12-10,
+option 1).** The core shells of heavy atoms can have exponents large
+enough that, for two such atoms at ordinary distances, the prefactor of a primitive
+pair falls below $t_{\min}$ while the cofactor $Y$ exceeds $2^{p}$; binary32
+then refuses the calculation with `numerical_failure` at
+`prefactor cofactor` (for example two atoms 4.5 bohr apart with an $s$
+exponent of $2 \times 10^{6}$, found in the review of M2 part B). This
+refusal is the specification, not a defect: binary32 does not compute such a
+basis, and a wider type is required. The rule is not relaxed for it, and no
+scaled form of the prefactors is introduced. Regression cases check the
+refusal ([verification plan](../verification/integrals.md#regression-cases-and-samples)).
+
 **Error analysis.** Write a computed product or quotient as $r(1 + \delta) + \eta$
 with $\lvert \delta \rvert \le \varepsilon_p$ and $\lvert \eta \rvert \le \varepsilon_p t_{\min}$,
 where $\eta \ne 0$ only for a result below $t_{\min}$. In the IEEE types a sum

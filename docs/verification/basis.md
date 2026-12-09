@@ -24,8 +24,43 @@ against oracles that do not share the implementation path.
 | Order of the solid-harmonic components ([`GBS-EQ-012`](../formulation/basis/gaussian-basis.md#gbs-eq-012)) | MEST, Table 6.3 and the caption of Fig. 6.1 | Done while drafting: rows in decreasing $m$. Confirmed by the owner (decision 2 of 2026-12-09; [notes](../notes/integrals/m2-integrals-notes.md#open-questions)) |
 | Cartesian order ([`GBS-EQ-003`](../formulation/basis/gaussian-basis.md#gbs-eq-003)) | Owner decision 2 | Planned: the test of [Orders](#orders) enumerates the owner's rule independently |
 | Primitive normalization ([`GBS-EQ-005`](../formulation/basis/gaussian-basis.md#gbs-eq-005), [`GBS-EQ-006`](../formulation/basis/gaussian-basis.md#gbs-eq-006)) | [McMurchie and Davidson (1978)](../references/bibliography.md#mcmurchie-davidson-1978), Eqs. (2.2)–(2.3); [Obara and Saika (1986)](../references/bibliography.md#obara-saika-1986), Eq. (3) | Done while drafting: the product $\mathcal N_{\ell} \mathcal C_{\mathbf a}$ equals both |
-| Coefficients refer to normalized primitives ([`GBS-AS-001`](../formulation/basis/gaussian-basis.md#gbs-as-001)) | Owner decision 3; the description of the data format | Planned at the first import: the statement of the Basis Set Exchange about its coefficients is read and recorded in the provenance record ([`basis.md`](../design/basis.md#what-the-owner-must-confirm)) |
-| Data format members | The schema and format documentation of the Basis Set Exchange, an authorized interface specification ([`SOURCE_INDEPENDENCE.md`](../../SOURCE_INDEPENDENCE.md), "Interface Specifications Maintained as Source") | Planned at the first import, with the version consulted recorded in the provenance record ([`basis.md`](../design/basis.md#source-and-format)) |
+| Coefficients refer to normalized primitives ([`GBS-AS-001`](../formulation/basis/gaussian-basis.md#gbs-as-001)) | Owner decision 3; the description of the data format | Checked 2026-12-10: the schema files and the documentation pages listed in [`basis.md`](../design/basis.md#source-and-format) state nothing about the normalization to which the coefficients refer. Decided by the owner on 2026-12-10 (Q8, item 4 of [`basis.md`](../design/basis.md#what-the-owner-must-confirm)): the coefficients are read under owner decision 3 and `GBS-AS-001`. Supporting evidence, not a check: the import tool prints the normalization sum of [`GBS-EQ-007`](../formulation/basis/gaussian-basis.md#gbs-eq-007) for every shell, and the source-fidelity record of each imported set ([below](#source-fidelity-of-imported-data)) states the range of these sums |
+| Numbers of the imported basis sets | The tables of the original publications cited for each set | Planned at import, per set: [Source fidelity of imported data](#source-fidelity-of-imported-data) |
+| Data format members | The schema and format documentation of the Basis Set Exchange, an authorized interface specification ([`SOURCE_INDEPENDENCE.md`](../../SOURCE_INDEPENDENCE.md), "Interface Specifications Maintained as Source") | Done 2026-12-10 for schema version `0.1`: the member table of [`basis.md`](../design/basis.md#source-and-format) was checked against `complete-schema.json` and `common-definitions.json` at the commit recorded there, and against a retrieval for H and O of four basis sets that was not stored. Each provenance record repeats the version consulted |
+
+<a id="source-fidelity-of-imported-data"></a>
+### Source fidelity of imported data
+
+The Basis Set Exchange is the source from which the data are retrieved, but
+the scientific authority for the numbers is the original publication of each
+basis set; version 1 of STO-3G and 6-31G states that its numbers were taken
+from the data of other programs ([`basis.md`](../design/basis.md#first-basis-sets)).
+At import, before the commit (step 8 of the
+[import procedure](../design/basis.md#import-procedure)), a reviewer other
+than the tool compares, for hydrogen and oxygen, every exponent and every
+contraction coefficient of the imported file with the tables of the
+publications that its reference file cites for these elements, and records
+the result in the table below, one row per basis set and version.
+
+- The comparison is of decimal values as printed. Where a publication gives
+  the numbers in another form (for example exponents for a unit scale factor
+  together with the scale factors of the element), the reviewer applies the
+  relation the publication states and records it in the row; the reviewer
+  does not use another program's files for the comparison.
+- A difference only in the number of digits printed, agreeing to the digits
+  of the publication, is recorded as agreement with the number of digits
+  compared. Any other difference is recorded with its size and is reported to
+  the owner; the set is not committed until the owner decides.
+- The row records the range of the normalization sums of
+  [`GBS-EQ-007`](../formulation/basis/gaussian-basis.md#gbs-eq-007) printed by
+  the import tool for the H and O shells (owner decision Q8), as supporting
+  evidence for [`GBS-AS-001`](../formulation/basis/gaussian-basis.md#gbs-as-001).
+- The tables are not copied into the repository; the row names the
+  publication, the table, and the page.
+
+| Basis set, version | SHA-256 of the data file | Publications and tables compared (H, O) | Relation applied | Result | Normalization sums (H, O) | Reviewer, date |
+| --- | --- | --- | --- | --- | --- | --- |
+| — | — | — | — | No set imported yet | — | — |
 
 <a id="mathematical-correctness"></a>
 ## Mathematical correctness
@@ -135,7 +170,157 @@ provenance record; the record has every member of
 entry has the expected structure, positive exponents, and a nonzero
 coefficient in every column; and the condition number of the normalization
 sum of every shell is reported. The configure-time check of the embedded data
-is tested by a build with a modified copy, which must fail.
+is tested by a build with a modified copy, which must fail (part A).
+
+In part C, with the data read at run time
+([`basis.md`](../design/basis.md#basis-set-data); adopted by the owner on
+2026-12-10), the configure-time check and its tests (`basis-data-embedding`,
+`basis-data-embedding-modified`, `basis-embedded_data`) are removed, and the
+data test `tools/check-basis-data.py` checks, for the source data directory
+and for the fixtures:
+
+- every record against version 2 of the provenance record: every member
+  present, no other member, `name` and `file` equal to the index entry,
+  `bse` equal to the data file's members, the SHA-256 of the data file and of
+  the reference file, `terms.license_sha256` equal to the SHA-256 of
+  `BSE-LICENSE.txt`, `doi` and `doi_verified_on` present together,
+  `retrieval.method` `bse_api` with a `url` that the URL policy of the import
+  tool accepts and `obtained` `null`, or `file` with `url` `null` and a
+  nonempty `obtained`;
+- the index: keys in lower case and in increasing byte order, distinct file
+  names, each the stem rule of [`basis.md`](../design/basis.md#names-and-files)
+  applied to its key;
+- the directory: `README.md`, `BSE-LICENSE.txt`, and `index.json` present,
+  and every other file one of the three files of an indexed basis set, so
+  that no unrecorded file is installed;
+- the files: the structure, exponents, columns, function types, and angular
+  momenta as in step 4 of the import procedure, the size limits of
+  [`basis.md`](../design/basis.md#reading-a-basis-set), and the condition
+  numbers.
+
+The stored fixture `tests/fixtures/basis-data/modified/` and its test
+`basis-data-records-modified-fixture` are removed in part C. They are
+replaced by a test that copies `tests/fixtures/basis-data/valid/` into a
+temporary directory, changes one digit of an exponent of the data file, and
+runs `check-basis-data.py` on the copy through
+[`MahoqcExpectFailure.cmake`](../../cmake/MahoqcExpectFailure.cmake), which
+passes only when the check fails with the SHA-256 message; faults are thus
+made at test time, as in [Data directory and reading](#data-directory-and-reading).
+
+In part C, `.gitattributes` marks the data files, the reference files, and
+the license as `-text` (proposed), and the repository policy check verifies
+it.
+
+<a id="data-directory-and-reading"></a>
+### Data directory and reading
+
+Planned for part C (the design adopted by the owner on 2026-12-10; the rows
+that test details still marked proposed in the design follow them), testing
+[Finding the data directory](../design/basis.md#finding-the-data-directory),
+[Reading a basis set](../design/basis.md#reading-a-basis-set), the
+[Output record](../design/basis.md#output-record), and the
+[Network rules](../design/basis.md#network-rules). The fixture data
+directory `tests/fixtures/basis-data/valid/` gains a license file, a reference
+file, and a version-2 record; each faulty directory is made by the test from
+a copy of it in a temporary directory, with one change, so that the faults
+are not stored as separate fixtures. The oracle of each test is the stated
+rule, not the reader: the expected SHA-256 values are computed by Python's
+`hashlib`, and the expected kind, location, and message are those of the
+tables.
+
+No test depends on file permissions: a test that removes read permission is
+unreliable when the tests run as root, as they can in CI containers, so the
+"cannot be read" rows are tested with missing files and with files that are
+not regular files. Every test is registered with `MAHOQC_BASIS_DATA_DIR`
+unset through `ENVIRONMENT_MODIFICATION`, or set by the test itself
+([`basis.md`](../design/basis.md#finding-the-data-directory)); one test runs
+the CTest registration check below.
+
+Unit tests of `basis` (C++, every enabled real type, plain and hostile
+environment), through the function that applies the rule to a given
+environment value, executable path, and relative data path, through the
+reader of one basis set, and through the data-use record:
+
+| Case | Expected |
+| --- | --- |
+| Variable set to an absolute existing directory | That directory, source `environment`, whatever the executable path |
+| Variable unset, executable path given | `<executable directory>/<relative data path>`, source `executable`, for the default `../share/mahoqc/basis/bse` and for a non-default relative path such as `../../share/mahoqc/basis/bse` |
+| Variable set but empty; set to a relative path | `io_failure`, its message, no other location tried |
+| Variable unset and executable path unknown: none given, a relative path, a path ending in ` (deleted)` | `io_failure`, its message |
+| Directory missing; a regular file in its place | `io_failure`, message naming the path and the source |
+| `index.json` missing | `io_failure` |
+| `index.json`, the record, or the data file replaced by a directory or by a FIFO | `io_failure`, "not a regular file"; the FIFO case returns without blocking |
+| Data file a sparse file of $2^{26} + 1$ bytes; `index.json` of $2^{20} + 1$ bytes | `io_failure`, "larger than" with the limit; the sparse file costs no disk space or reading time |
+| Index not an object; a key with an upper-case letter; a value that is not a plain file name, ends in `.provenance.json`, or repeats another | `invalid_input`, index message with the detail |
+| Name not in the index; empty index | `invalid_input`, list of names; `none` |
+| Name given in mixed case | Found |
+| Record missing; record not valid JSON; wrong schema name or version; `name` or `file` differing from the index; `sha256` not 64 lower-case hexadecimal digits | `io_failure` for the missing record, otherwise `invalid_input` with the record message |
+| Data file missing | `io_failure` |
+| One digit of an exponent changed (hash mismatch) | `invalid_input`, message with both SHA-256 values; no basis built |
+| Data file truncated (corrupted, also invalid JSON) | The hash-mismatch message, not a JSON error (order of the checks) |
+| Corrupted data file with a record rewritten to match it | `invalid_input`, malformed-data message with line and column |
+| Schema type not `complete`; `name` or `version` differing from the record | `invalid_input`, malformed-data message |
+| Schema version `0.2` | `unsupported` |
+| Element of the molecule absent from `elements` (unknown element for the basis set) | `invalid_input`, "has no functions", as in part A |
+| Entry with function type `sto` for an element of the molecule; the same entry for an element not in the molecule | `unsupported`; not examined, the basis is built |
+| A malformed entry for an element not in the molecule | Not examined, the basis is built |
+| Reference file and license file deleted from the copy | The basis is built; neither file is read at run time |
+| Data-use record: inline shells; variable invalid; directory missing; hash mismatch; schema version `0.2` (after the hash check); element without functions | Directory `null`, files `[]`; directory `null`, files `[]`; directory set, files `[]`; directory set, files `[]`; directory set, the file listed; directory set, the file listed |
+| The valid fixture | The shells of part A ([Shells from data and input](#shells-from-data-and-input)), and the SHA-256 and names of the data-use record |
+
+Tests of `mahoqc-integrals` (the Python test program of the executable,
+binary32 and binary64):
+
+| Case | Expected |
+| --- | --- |
+| Variable set to the fixture directory, `basis.name` the fixture set | Success; `provenance.data_files` holds the one entry with the SHA-256 computed by `hashlib`; `run.data_directory` is the fixture path with source `environment` |
+| The same, with the fixture directory copied to a second path | Output identical outside the `run` record |
+| Variable unset, executable of the build tree | `run.data_directory` is `<build>/<datadir>/mahoqc/basis/bse`, source `executable`; with no imported set, an unknown-name error listing `none` |
+| Inline shells with the variable set to a missing directory | Success; `provenance.data_files` is `[]`, `run.data_directory` is `null` |
+| Variable set to a missing directory, `basis.name` given | Error document, `io_failure` at `basis.name`, exit status 1; `run.data_directory` is the missing path, `provenance.data_files` is `[]` |
+| Hash mismatch | Error document, `invalid_input` at `basis.name`; `provenance.data_files` is `[]`, `run.data_directory` set |
+| Element without functions in a verified file | Error document, `invalid_input`; `provenance.data_files` lists the file |
+| Input that is not valid JSON | Error document; `provenance.data_files` is `[]`, `run.data_directory` is `null` |
+| Variable set to a directory whose path holds a byte that is not valid UTF-8 | `run.data_directory.path` written through `io::visible_text`, with U+FFFD in place of the byte; the document is valid JSON |
+
+Build, installation, and CTest registration:
+
+| Test | Expected |
+| --- | --- |
+| `cmake --install` of the build into a temporary prefix, then the installed `mahoqc-integrals` with the variable unset | The data directory `<prefix>/<datadir>/mahoqc/basis/bse` is used; it contains `README.md` and `BSE-LICENSE.txt` and passes `check-basis-data.py`. The installed tree moved to another prefix gives the same output outside the `run` record |
+| A second installation into the same prefix after a file was added to the installed data directory | The added file is gone ([`basis.md`](../design/basis.md#data-directory)) |
+| The build-tree copy after a file of a copy of the source directory is removed (a scratch configuration of the copy step only, not of the project) | The file is gone from the copy |
+| The CMake function that checks the install directories, run with `cmake -P` for absolute `CMAKE_INSTALL_BINDIR`, absolute `CMAKE_INSTALL_DATADIR`, a component `..`, and `BUILD_SHARED_LIBS` true | Each fails with its message (through `MahoqcExpectFailure.cmake`); the default values pass and give `../share/mahoqc/basis/bse`, and `bin/x86_64` with `share` gives `../../share/mahoqc/basis/bse`. No reconfiguration of the project is needed |
+| Every registered test of the project (read from `ctest --show-only=json-v1`) | Has an `ENVIRONMENT_MODIFICATION` entry for `MAHOQC_BASIS_DATA_DIR`, `unset:` unless the test sets it |
+
+Import tool (`tests/test_import_basis_set.py`, Python, no network):
+
+| Test | Expected |
+| --- | --- |
+| `--offline --from-file` on the fixture files into a temporary directory | Files stored byte for byte, record passing `check-basis-data.py` with `retrieval.method` `file`, `url` `null`, and `obtained` the given text; index entry inserted in order; no `doi` in the record; a normalization sum printed for every shell |
+| A version, name, or schema version differing from the file; a name already in the index; a missing `BSE-LICENSE.txt`; one element with $\ell = 7$ in an otherwise valid file | Refused with a message, nothing written (no partial import) |
+| The tool file differing from the commit of the repository (a scratch Git repository) | Refused, nothing written |
+| URL policy: the URLs of the three kinds of request, including names with `*` and `+` | Accepted, with `%2A` and `%2B` in the path |
+| URL policy: `http` scheme; another host; a subdomain; an IP address; a trailing dot; user information; a port other than 443; a path outside the allowed prefixes; a `LICENSE` path with a commit that is not 40 lower-case hexadecimal digits; a fragment | Refused |
+| Redirect handler: each status 301, 302, 303, 307, 308, to an `https` URL of the same host and to an `http` URL | Failure with the status and the target; nothing requested (a fake request object, no socket) |
+| Response URL differing from the requested URL | Failure |
+| TLS context | `verify_mode` is `ssl.CERT_REQUIRED` and `check_hostname` is true |
+| Proxy handling with `https_proxy` set in the test's copy of the environment | No proxy without `--proxy-from-environment`; that proxy with it |
+| Size limit with a fake response of the limit plus one byte, and with a `Content-Length` above the limit | Failure |
+| Parsing: a duplicate key, `NaN`, invalid UTF-8 | Failure |
+
+Run time ([`README.md`](README.md#test-run-time)): the unit tests read files
+of a few kilobytes and take well under a second (the sparse file is never
+read beyond its size check); the tests of the executable add about fifteen
+process runs on a molecule of one or two atoms; the installation tests install
+the build twice (a copy of files, seconds) and run the executable twice; the
+install-directory check runs `cmake -P` a few times, without configuring the
+project, so that it adds no compiler or library detection; the import-tool
+tests use no network and no process other than the scratch Git repository.
+Each test stays far below 30 s in every configuration, the sanitizer build
+included, and no test needs the label `long`. Retrieval from the Basis Set
+Exchange and the Crossref check of DOIs are not tests: they need the network
+and are run by the importer only.
 
 ## Regression cases and samples
 
@@ -206,5 +391,8 @@ Not yet done:
   reviewer ([Source fidelity](#source-fidelity)) is not recorded yet;
 - no basis-set data has been imported (part C), so `basis-data-records` and
   `basis-embedded_data` check an empty index (the latter that the build
-  embeds no basis set); their checks of a file are exercised on the fixtures. The data-format members remain a design
-  assumption until the first import.
+  embeds no basis set); their checks of a file are exercised on the fixtures.
+  The data-format members were checked against the schema on 2026-12-10
+  ([Source fidelity](#source-fidelity)); the embedding and its tests are
+  replaced in part C by the tests of
+  [Data directory and reading](#data-directory-and-reading).

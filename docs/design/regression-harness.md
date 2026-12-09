@@ -516,6 +516,7 @@ they go in two consecutive commits:
    so the references record the code they were generated from; the commit
    message includes the reports of `update-reference`.
 
+<a id="migration"></a>
 ## Migration
 
 When the schema version changes, `migrate-schema` rewrites every file in the

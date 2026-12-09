@@ -33,7 +33,10 @@ follows [`scalar-types.md`](scalar-types.md), and units follow
   of the Basis Set Exchange, which `basis` reads directly, are not MahoQC
   documents and are read under this profile without the key grammar
   ([`basis.md`](basis.md#source-and-format); clarified in implementation, M2
-  part A).
+  part A). So is the index of the basis-set data directory, whose keys are
+  basis-set names; the provenance records of the data are MahoQC documents
+  and follow the whole profile ([`basis.md`](basis.md#reading-a-basis-set);
+  M2 part C).
 - Arrays and objects nest at most 64 levels deep; the outermost array or object
   is level 1. A deeper document is an error on input.
 - NaN and infinity are never written, and are rejected on input.
@@ -41,10 +44,11 @@ follows [`scalar-types.md`](scalar-types.md), and units follow
   therefore reported instead of being ignored.
 - The order of keys in an output document is fixed by this schema, and the form
   of every number is fixed by [`scalar-types.md`](scalar-types.md#output). Two
-  runs with the same input therefore produce the same bytes outside the `run`
-  record described below, under the conditions of
+  runs with the same input and the same data files therefore produce the same
+  bytes outside the `run` record described below, under the conditions of
   [`runtime-model.md`](runtime-model.md#reproducibility).
 
+<a id="schema-identification"></a>
 ## Schema identification
 
 Every document begins with its schema record.
@@ -286,7 +290,7 @@ input file the output was computed from.
 | Section | Content |
 | --- | --- |
 | `status` | `success` or `error` |
-| `provenance` | Everything that determines the numbers: program, source revision, compiler, the libraries in use with their versions (C library, BLAS and LAPACK, and, when enabled, GMP, MPFR, MPC, gmpfrxx_mkII, MPLAPACK), processor model, scalar type with its numerical context, constants set, thread counts |
+| `provenance` | Everything that determines the numbers: program, source revision, compiler, the libraries in use with their versions (C library, BLAS and LAPACK, and, when enabled, GMP, MPFR, MPC, gmpfrxx_mkII, MPLAPACK), processor model, scalar type with its numerical context, constants set, data files read (from version 2, M2 part C, below), thread counts |
 | `input` | The complete input after defaults are filled in and referenced files are read, so the output alone suffices to repeat the calculation. Every number is echoed with the decimal text and the unit of the input, not after conversion; the contents of a referenced XYZ file are echoed as an inline geometry |
 | `thresholds` | Every threshold in effect |
 | `results` | The results, as quantities; defined by each method module |
@@ -317,13 +321,46 @@ input file the output was computed from.
 - A string that cannot be determined is written `"unknown"`; a number that
   cannot be determined, and every member that depends on a scalar type not yet
   known, is `null`.
+- `data_files` (M2 part C, adopted by the owner on 2026-12-10;
+  [`basis.md`](basis.md#output-record)), placed after `constants_set` and
+  before `threads`, lists the external data files the run read and verified
+  against their provenance records, in the order read, and is `[]` when it
+  read none. An entry has the members `kind`, `name`, `file`, and `sha256`,
+  followed by members of its kind; for a basis set, `kind` is `basis_set`,
+  `name` the MahoQC name, `file` the file name in the data directory,
+  `sha256` the SHA-256 of the bytes read, and `bse_name` and `bse_version`
+  the name and version stated by the Basis Set Exchange. The directory is not
+  recorded here, because the numbers do not depend on it. Every executable
+  writes the member, in success and error documents: after a failure it
+  lists the files verified before the failure, and it is `[]` when the
+  failure precedes the reading of the input
+  ([`basis.md`](basis.md#output-record), proposed).
+- **Output schema version (decided by the owner on 2026-12-10).** The
+  rule of [Schema identification](#schema-identification) requires a new
+  version, because a document without `provenance.data_files` and
+  `run.data_directory` is rejected under the new definition. With these
+  members the output schema is `mahoqc-output` version 2; `mahoqc-input`
+  stays at version 1. `tools/migrate-schema.py` migrates every self reference
+  from version 1 to version 2 by adding `"data_files": []` to `provenance`
+  and `"data_directory": null` to `run`, which moves and changes no number,
+  as [`regression-harness.md`](regression-harness.md#migration) and
+  [`regressions/README.md`](../../regressions/README.md) require.
 
 The `run` record has the members `started`, the start time in UTC to the second
 in the form `YYYY-MM-DDThh:mm:ssZ`, and `wall_time`, a quantity in the unit
 `second` ([`units-and-constants.md`](units-and-constants.md#unit-names)).
+From `mahoqc-output` version 2 (M2 part C; [`basis.md`](basis.md#output-record)),
+a third member, `data_directory`, is the data directory the run read, as
+`{ "path": "<path>", "source": "environment" }` or with the source
+`executable` ([`basis.md`](basis.md#finding-the-data-directory)), or `null`
+when the run determined none; an error document carries it as well.
 
 The `run` record is the only part of the output that may differ between two runs
-of the same build with the same input. Comparison tools ignore it.
+of the same build with the same input and the same data files, that is, with
+equal `provenance.data_files`. The data files can differ between two such runs,
+because the data directory is chosen outside the input
+([`basis.md`](basis.md#finding-the-data-directory)); `provenance.data_files`
+then records the difference. Comparison tools ignore the `run` record.
 
 <a id="errors"></a>
 ### Errors

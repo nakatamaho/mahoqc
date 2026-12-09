@@ -82,6 +82,16 @@ authoritative bibliographic records.
 - Verification: author, title, identifier, version, and date checked against the document itself. No DOI is recorded.
 - Relevance to MahoQC: source of the orbital, integral-bracket, and closed-shell density-matrix notation; reference for Hartree–Fock theory, basis sets, and Gaussian integrals.
 
+<a id="pritchard-2019"></a>
+### Pritchard, Altarawy, Didier, Gibson, and Windus — New Basis Set Exchange
+
+- Authors: Benjamin P. Pritchard; Doaa Altarawy; Brett Didier; Tara D. Gibson; Theresa L. Windus
+- Title: New Basis Set Exchange: An Open, Up-to-Date Resource for the Molecular Sciences Community (title as in the Crossref record; the citation request of the Basis Set Exchange documentation begins it with "A")
+- Container: Journal of Chemical Information and Modeling, 59 (11), 4814–4820, 2019
+- DOI: [`10.1021/acs.jcim.9b00725`](https://doi.org/10.1021/acs.jcim.9b00725) (verified with the Crossref record, 2026-12-10)
+- Verification: authors, title, journal, volume, issue, pages, year, and DOI checked against the Crossref record, and against the citation requested on the first page of the Basis Set Exchange library documentation. The article itself was not read.
+- Relevance to MahoQC: the Basis Set Exchange, the source of the Gaussian basis-set data ([`basis.md`](../design/basis.md#basis-set-data)); cited in the provenance record of every basis set.
+
 <a id="knowles-1989"></a>
 ### Knowles and Handy — A determinant based full configuration interaction program
 
