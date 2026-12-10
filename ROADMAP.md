@@ -9,15 +9,19 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M0 | Foundations | Notation, units and constants, scalar types, linear-algebra layer, input and output schema, regression harness | Done |
 | M1 | System definition | Elements, geometry, charge and multiplicity, nuclear repulsion | Done |
 | M2 | Gaussian basis and integrals | Basis functions, Boys function, overlap, kinetic, nuclear attraction, electron repulsion | In progress |
-| M3 | Hartree-Fock | Self-consistent field and convergence acceleration, restricted first, then unrestricted | Not started |
+| M3 | Hartree-Fock | Self-consistent field and convergence acceleration: restricted (RHF) first, then unrestricted (UHF) and restricted open-shell (ROHF) | Not started |
 | M4 | MP2 | Integral transformation and second-order perturbation energy | Not started |
-| M5 | PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, energies | Not started |
-| M6 | PM6-DH2 | Dispersion and hydrogen-bond corrections to PM6 | Not started |
-| M7 | xTB | Extended tight-binding Hamiltonians and their dispersion models | Not started |
-| M8 | Density functional theory | Numerical grids, exchange-correlation functionals, density fitting | Not started |
-| M9 | Coupled-cluster methods | Correlated wave-function methods beyond MP2 | Not started |
-| M10 | Periodic systems | Lattice sums, Brillouin-zone sampling | Not started |
-| M11 | Relativistic methods | Two- and four-component Hamiltonians | Not started |
+| M5 | CCSD | Coupled-cluster singles and doubles on a Hartree-Fock reference | Not started |
+| M6 | PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, energies | Not started |
+| M7 | PM6-DH2 | Dispersion and hydrogen-bond corrections to PM6 | Not started |
+| M8 | xTB | Extended tight-binding Hamiltonians and their dispersion models | Not started |
+| M9 | Density functional theory | Numerical grids, exchange-correlation functionals, density fitting | Not started |
+| M10 | Coupled-cluster methods beyond CCSD | Correlated wave-function methods beyond CCSD | Not started |
+| M11 | Periodic systems | Lattice sums, Brillouin-zone sampling | Not started |
+| M12 | Relativistic methods | Two- and four-component Hamiltonians | Not started |
+
+ROHF was added to M3 and CCSD inserted as M5 by the owner on 2026-12-10; the
+later milestones were renumbered (PM6 was M5, relativistic methods M11).
 
 Hartree-Fock comes first because its self-consistent-field procedure can be
 verified against analytic cases and invariants, and the semi-empirical methods
