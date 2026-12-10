@@ -42,7 +42,7 @@ and use are in the derivations, which link back here.
   a point charge $Z_A$, in units of the elementary charge, at a fixed position
   $\mathbf R_A$; $Z_A$ is the atomic number of its element
   ([`GEO-EQ-001`](#geo-eq-001)). Finite nuclear charge distributions are
-  excluded (deferred to M18).
+  excluded (deferred to M19).
 - <a id="geo-as-002"></a>**`GEO-AS-002` (electrostatics of point charges).**
   Two point charges $q_1$ and $q_2$ at a distance $r > 0$ in vacuum have the
   potential energy $q_1 q_2 / r$ in atomic units, with the energy zero at
