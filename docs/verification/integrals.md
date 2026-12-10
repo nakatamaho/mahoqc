@@ -460,18 +460,142 @@ Decided by the owner on 2026-12-10: binary32 integrals are accepted when their e
 <a id="black-box-comparison"></a>
 ## Black-box comparison
 
-Planned, under [`SOURCE_INDEPENDENCE.md`](../../SOURCE_INDEPENDENCE.md#black-box-numerical-validation):
-one or two external quantum chemistry programs are run as black boxes on the
-inputs of the regression cases, values only. The record states the program,
-version, input, units, and the requested observables. Function order and
-phase conventions of another program are not read from its source; where its
-documentation does not state them, only quantities that do not depend on
-order and phase are compared: the eigenvalues of $S$, of $T$, of $V$, and of
-the $K^2 \times K^2$ repulsion matrix, their traces, and the Frobenius norms
-of each matrix and tensor. A disagreement follows the route of
+Under [`SOURCE_INDEPENDENCE.md`](../../SOURCE_INDEPENDENCE.md#black-box-numerical-validation),
+an external quantum chemistry program is run as a black box on the inputs of
+the regression cases, values only. The record states the program, version,
+input, units, and observables. Function order and phase conventions of
+another program are not read from its source. The order is taken from its
+user documentation where that states it; phases, and the order where it is
+not stated, are determined from the overlap and kinetic-energy matrices of
+both programs alone. In addition, quantities that do not depend on order and
+phase are compared. A disagreement follows the route of
 [`AGENTS.md`](../../AGENTS.md) ("Black-box external validation"); external
 agreement is recorded as a cross-check, not as verification of the
 formulation.
+
+### Record: PySCF 2.15.1 (2026-12-10)
+
+Owner decision of 2026-12-10: one program, PySCF. The comparison is made by
+[`tools/blackbox/compare-integrals.py`](../../tools/blackbox/compare-integrals.py)
+(added in the commit that records this comparison). It is not part of CTest, because PySCF is not a
+dependency of MahoQC.
+
+- **Program.** PySCF 2.15.1 with NumPy 2.5.5 under Python 3.14.4, used
+  through its documented user interface only. The user-guide page
+  "Molecular structure" (`https://pyscf.org/user/gto.html`) was read, and
+  the generated API reference of `pyscf.gto`
+  (`https://pyscf.org/pyscf_api_docs/pyscf.gto.html`) was read for
+  statements about the interface only, both on 2026-12-10. No source code,
+  package internals, or "[source]" link was read.
+- **MahoQC.** `mahoqc-integrals` built from main `ae4eb60` (the executable
+  has not changed since `d0177da`), binary64, on the inputs of nine cases of
+  `regressions/M000002/`: the eight of part C and `integrals-znh-sto3g`
+  (`integrals-zn2-sto3g` expects an error and has no arrays).
+- **Geometry and units.** The tool reads the XYZ file of each case itself
+  and checks it against the geometry that MahoQC echoes. It converts the
+  coordinates from angstrom to bohr with the CODATA 2022 Bohr radius of
+  [`units-and-constants.md`](../design/units-and-constants.md) and gives
+  them to PySCF in bohr, so PySCF's conversion constant does not enter.
+  Point nuclei.
+- **Basis.** Both programs get the same exponents and coefficients: those
+  of the repository's BSE file or of the inline shells, passed to PySCF as
+  decimal text in the NWChem format, one shell per coefficient column as in
+  [`basis.md`](../design/basis.md#shells-from-basis-set-data). The SHA-256
+  of the file must equal the value pinned in its provenance record, the
+  value in the MahoQC output, and the hash of the file MahoQC read. The
+  shell list and the function counts are checked against the MahoQC
+  output.
+- **Cartesian and solid-harmonic functions.** A PySCF molecule is built
+  with Cartesian functions for the Cartesian arrays and with spherical
+  functions for the solid-harmonic arrays; the function counts confirm the
+  choice. PySCF's documentation states that its Cartesian functions are
+  normalized only for $s$ and $p$, whereas MahoQC normalizes every
+  Cartesian function ([`GBS-EQ-018`](../formulation/basis/gaussian-basis.md#gbs-eq-018)).
+  The Cartesian PySCF arrays are therefore rescaled by their own overlap
+  diagonal $D$, $A \to D^{-1/2} A D^{-1/2}$. This makes the PySCF overlap
+  diagonal one by construction, while the MahoQC overlap diagonal is tested
+  as a property of [`GBS-EQ-018`](../formulation/basis/gaussian-basis.md#gbs-eq-018).
+- **Function correspondence.** The PySCF functions are mapped to MahoQC's by
+  one signed permutation. The shell order is that of the PySCF user guide.
+  The components and their signs are matched with $S$ and $T$ alone on a
+  calibration system of three atoms at a geometry without symmetry, which
+  both programs compute. For every angular momentum used (Cartesian
+  $\ell \le 3$, solid-harmonic $\ell \le 3$ and $\ell = 6$) the matched order
+  equals the documented one and every sign is $+1$. In each case, every
+  shell's rows of $S$ and $T$ must agree under the map; a shell that does
+  not is reported and left out of the elementwise comparison. No shell was.
+- **Checks.** (a) The symmetry of $S$, $T$, $V$ and the 8-fold symmetry of
+  the repulsion integrals, on both sides. (b) Every element of the four
+  arrays after the map. (c) The eigenvalues, trace, and Frobenius norm of
+  each array, the repulsion integrals as the $K^2 \times K^2$ matrix $M$.
+  (d) The generalized eigenvalues of $(T, S)$, $(V, S)$, $(T + V, S)$, and
+  $(M, S \otimes S)$. These are invariant under any nonsingular change of
+  basis, so they tie all arrays to one basis.
+- **Thresholds.** Let $b$ be the binary64 element tolerance of the case for
+  the array ([Tolerances](#tolerances)), the a-priori bound for its largest
+  element. The tool assumes that $b$ bounds every element of each program;
+  PySCF's accuracy is not documented, so for PySCF this is an assumption.
+  An element then disagrees if the difference exceeds the a-priori bound
+  $2b$. For the rescaled Cartesian arrays the bound is enlarged by the
+  rescaling factors and the error of $D$. The norm-wise checks use Weyl's
+  inequality and a first-order perturbation bound for the generalized
+  eigenvalues, from the Frobenius norm of the elementwise bounds. They add
+  a rounding model of the eigensolvers and sums, $(2n + 4) \cdot 2\varepsilon_{53}$
+  times the scale of the quantity, for a matrix of order $n$. This term is
+  a model, not a proven bound.
+- **Agreement level.** Separately from the pass/fail result, every
+  difference is given in units of $2\varepsilon_{53} = 2^{-52}$ times its
+  scale (elementwise, the largest element of the array). It is called
+  rounding level if at most 100; this constant was fixed before the
+  elementwise comparison was first run. A result between the rounding
+  level and the a-priori bound is recorded as unexplained.
+- **Sensitivity.** A single wrong element (with its symmetry partners) in
+  MahoQC's arrays makes the comparison fail from about $2b$, at any
+  position, including elements that vanish by symmetry. For these cases
+  that is $5 \times 10^{-14}$ to $10^{-12}$ for $S$, $2 \times 10^{-12}$ to
+  $2 \times 10^{-11}$ for $T$, $7 \times 10^{-12}$ to $5 \times 10^{-10}$ for
+  $V$, and $7 \times 10^{-13}$ to $5.5 \times 10^{-9}$ for the repulsion
+  integrals. Such an error leaves the rounding level from about
+  $10^{-14}$ to $1.5 \times 10^{-12}$. A sign change or an exchange of two
+  functions in one array alone, and an antisymmetric error, are detected.
+- **Invariances that remain.** The comparison cannot see an error that
+  both programs share by construction: the coordinates and the basis data
+  are the same inputs for both, and a shell sign that $S$ and $T$ do not
+  determine (one shell on a single atom) is taken from the calibration.
+  The generalized eigenvalues and spectra alone do not see a change of
+  basis within the same span; the elementwise comparison does.
+- **Result.** No check disagrees: 448 checks over 9 cases and both
+  function kinds. MahoQC's arrays are exactly symmetric. All but one result
+  are at rounding level. Elementwise, the largest levels are 15 ($S$), 13
+  ($T$), 38 ($V$), and 128 (repulsion integrals), all at most 0.085 of the
+  a-priori bound. The one unexplained result is the elementwise repulsion
+  comparison of `integrals-h-inline-l6`: $1.4 \times 10^{-14}$ at an element
+  of value $0.42$ (level 128, a-priori bound $5.4 \times 10^{-9}$). It
+  lies within MahoQC's a-priori bound for $\ell = 6$ and has not been
+  investigated further. `integrals-znh-sto3g` (zinc) agrees at rounding
+  level in every check.
+- **Independent oracle.** For the $s$-only cases the tool can compare both
+  programs with the exact $s$-type oracle of
+  [Independent oracles](#independent-oracles) (`--oracle-check`). For
+  `integrals-h2-sto3g` MahoQC is within 11 ulp of it for every element
+  (2 ulp for $V$). PySCF is up to 70 ulp away for $V$ and 53 ulp for the
+  repulsion integrals, so in this case most of the difference between the
+  programs lies on PySCF's side.
+- **PySCF's basis library.** Not used for the comparison. As an additional
+  check, the generalized eigenvalues were also computed with PySCF's own
+  STO-3G, 6-31G, and cc-pVDZ. STO-3G and 6-31G differ by up to
+  $8 \times 10^{-6}$, from the fewer digits of PySCF's data. PySCF's cc-pVDZ
+  is the same space with a different contraction: its user guide states
+  that its cc-pV$n$Z data were taken from the Basis Set Exchange
+  ([Pritchard et al. 2019](../references/bibliography.md#pritchard-2019))
+  with the "optimize general contractions" option. The Basis Set Exchange
+  paper cites for that option the reduced form of
+  [Hashimoto, Hirao, and Tatewaki (1995)](../references/bibliography.md#hashimoto-1995),
+  who state that dropping the uncontracted outermost primitives from the
+  contracted functions leaves the space spanned unchanged.
+  The generalized eigenvalues agree to $4 \times 10^{-14}$ for $(T, S)$
+  and $2 \times 10^{-12}$ for the others, which confirms the same span
+  independently of the contraction.
 
 <a id="regression-cases-and-samples"></a>
 ## Regression cases and samples
@@ -1148,7 +1272,8 @@ sanitizers and four types configured with `-DMAHOQC_ENABLE_LONG_TESTS=ON`
 Not yet done: the [black-box comparison](#black-box-comparison), the
 regression cases and samples (part C), and the binary32 accuracy criterion
 (owner; decided on 2026-12-10: the proved bounds). (Amended for part C: the regression cases and samples are recorded
-[below](#implementation-record-part-c).)
+[below](#implementation-record-part-c). Amended on 2026-12-10: the black-box comparison is recorded
+[above](#black-box-comparison).)
 
 <a id="implementation-record-part-c"></a>
 ### Part C: regression cases and samples
