@@ -1,0 +1,45 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 1
+  },
+  "system": {
+    "geometry": {
+      "file": "../../molecules/h2.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "basis": {
+    "shells": [
+      {
+        "atom": 0,
+        "angular_momentum": 3,
+        "exponents": [
+          "1.375",
+          "0.34375"
+        ],
+        "coefficients": [
+          "0.5625",
+          "0.4375"
+        ]
+      },
+      {
+        "atom": 1,
+        "angular_momentum": 3,
+        "exponents": [
+          "1.375",
+          "0.34375"
+        ],
+        "coefficients": [
+          "0.5625",
+          "0.4375"
+        ]
+      }
+    ],
+    "functions": "both"
+  },
+  "numerics": {
+    "scalar_type": "binary64"
+  }
+}

@@ -84,7 +84,10 @@ jobs:
           --require basis-import-tool-tests
           --require regression:system-water-singlet:binary64
           --require regression:system-water-singlet:binary32
+          --require regression:integrals-water-sto3g:binary64
+          --require regression:integrals-water-sto3g:binary32
           --require sample:h2-inline-bohr
+          --require sample:water-sto3g-integrals
           build
 
   # The pinned MPLAPACK (docs/design/architecture.md, "External numerical
@@ -217,10 +220,16 @@ jobs:
           --require basis-import-tool-tests
           --require regression:system-water-singlet:binary64
           --require regression:system-water-singlet:binary32
+          --require regression:integrals-water-sto3g:binary64
+          --require regression:integrals-water-sto3g:binary32
           --require sample:h2-inline-bohr
+          --require sample:water-sto3g-integrals
           --require regression:system-water-singlet:binary128
           --require regression:system-water-singlet:mpfr-256
           --require sample:water-cation-mpfr
+          --require regression:integrals-water-sto3g:binary128
+          --require regression:integrals-water-sto3g:mpfr-256
+          --require sample:water-ccpvdz-mpfr
           build
 
   # binary32 and binary64 with Clang. binary128 is GCC-only by design
@@ -264,7 +273,10 @@ jobs:
           --require basis-import-tool-tests
           --require regression:system-water-singlet:binary64
           --require regression:system-water-singlet:binary32
+          --require regression:integrals-water-sto3g:binary64
+          --require regression:integrals-water-sto3g:binary32
           --require sample:h2-inline-bohr
+          --require sample:water-sto3g-integrals
           build
 
   # The long checks: configured with MAHOQC_ENABLE_LONG_TESTS=ON, only the

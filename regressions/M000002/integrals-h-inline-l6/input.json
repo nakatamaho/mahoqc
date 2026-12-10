@@ -1,0 +1,31 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 1
+  },
+  "system": {
+    "geometry": {
+      "file": "../../molecules/h.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 2
+  },
+  "basis": {
+    "shells": [
+      {
+        "atom": 0,
+        "angular_momentum": 6,
+        "exponents": [
+          "0.8125"
+        ],
+        "coefficients": [
+          "1"
+        ]
+      }
+    ],
+    "functions": "spherical"
+  },
+  "numerics": {
+    "scalar_type": "binary64"
+  }
+}

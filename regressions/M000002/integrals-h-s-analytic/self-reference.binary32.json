@@ -1,0 +1,198 @@
+{
+  "schema": {
+    "name": "mahoqc-output",
+    "version": 2
+  },
+  "status": "success",
+  "provenance": {
+    "program": "mahoqc-integrals",
+    "version": "0.0.0",
+    "source_revision": "d0177dacf2ebf083def458e57f716bdbba16621c",
+    "compiler": "GNU 15.2.0",
+    "libraries": {
+      "c_library": "glibc 2.43",
+      "blas_lapack": "BLAS and LAPACK: libopenblas64.so; OpenBLAS configuration: OpenBLAS 0.3.32  USE64BITINT NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=128",
+      "gmp": "6.3.0",
+      "mpfr": "4.2.2",
+      "mpc": "1.3.1",
+      "gmpfrxx_mkii": "1.5.0",
+      "mplapack": "3.0.1 (revision f1575f6)"
+    },
+    "processor": "Intel(R) Core(TM) i5-9600 CPU @ 3.10GHz",
+    "scalar_type": {
+      "name": "binary32",
+      "precision_bits": 24,
+      "rounding": "nearest_even"
+    },
+    "constants_set": "CODATA2022",
+    "data_files": [],
+    "threads": {
+      "linear_algebra": 1
+    }
+  },
+  "input": {
+    "schema": {
+      "name": "mahoqc-input",
+      "version": 1
+    },
+    "system": {
+      "geometry": {
+        "unit": "angstrom",
+        "atoms": [
+          {
+            "element": "H",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        ]
+      },
+      "charge": 0,
+      "multiplicity": 2
+    },
+    "basis": {
+      "shells": [
+        {
+          "atom": 0,
+          "angular_momentum": 0,
+          "exponents": [
+            "0.8125"
+          ],
+          "coefficients": [
+            "1"
+          ]
+        }
+      ],
+      "functions": "both"
+    },
+    "numerics": {
+      "scalar_type": "binary32",
+      "threads": 1,
+      "thresholds": {}
+    },
+    "output": {
+      "directory": ".",
+      "prefix": "input",
+      "inline_limit": 1024
+    }
+  },
+  "thresholds": {
+    "boys_asymptotic_minimum_argument": 11,
+    "boys_series_relative_tolerance": 2.9802322e-08,
+    "range_minimum_magnitude": 1.1754944e-38,
+    "range_cofactor_limit": 1.6777216e+07
+  },
+  "results": {
+    "basis": {
+      "name": null,
+      "data": null,
+      "function_kinds": [
+        "cartesian",
+        "spherical"
+      ],
+      "cartesian_function_count": 1,
+      "spherical_function_count": 1,
+      "shells": [
+        {
+          "atom": 0,
+          "angular_momentum": 0,
+          "primitive_count": 1,
+          "function_type": null,
+          "first_cartesian_function": 0,
+          "first_spherical_function": 0
+        }
+      ]
+    },
+    "cartesian": {
+      "overlap": {
+        "unit": "dimensionless",
+        "shape": [
+          1,
+          1
+        ],
+        "values": [
+          9.9999994e-01
+        ]
+      },
+      "kinetic_energy": {
+        "unit": "hartree",
+        "shape": [
+          1,
+          1
+        ],
+        "values": [
+          1.2187499e+00
+        ]
+      },
+      "nuclear_attraction": {
+        "unit": "hartree",
+        "shape": [
+          1,
+          1
+        ],
+        "values": [
+          -1.4384067e+00
+        ]
+      },
+      "electron_repulsion": {
+        "unit": "hartree",
+        "shape": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "values": [
+          1.0171071e+00
+        ]
+      }
+    },
+    "spherical": {
+      "overlap": {
+        "unit": "dimensionless",
+        "shape": [
+          1,
+          1
+        ],
+        "values": [
+          9.9999994e-01
+        ]
+      },
+      "kinetic_energy": {
+        "unit": "hartree",
+        "shape": [
+          1,
+          1
+        ],
+        "values": [
+          1.2187499e+00
+        ]
+      },
+      "nuclear_attraction": {
+        "unit": "hartree",
+        "shape": [
+          1,
+          1
+        ],
+        "values": [
+          -1.4384067e+00
+        ]
+      },
+      "electron_repulsion": {
+        "unit": "hartree",
+        "shape": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "values": [
+          1.0171071e+00
+        ]
+      }
+    }
+  },
+  "warnings": []
+}

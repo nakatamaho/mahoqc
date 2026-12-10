@@ -494,17 +494,45 @@ below about 5 MB, and `mpfr` (text side-car files) only for the small cases.
 | `integrals-h-s-analytic` | `h.xyz` | inline, one $s$ primitive, both | 1, 1 | binary64, binary32, binary128, mpfr-256 |
 | `integrals-h2-inline-d` | `h2.xyz` | inline $s$ and $d$ on each atom, both | 14, 12 | binary64, binary32, binary128 |
 | `integrals-h2-inline-f` | `h2.xyz` | inline $f$ on each atom, two primitives, both | 20, 14 | binary64, binary32 |
-| `integrals-h-inline-l6` | `h.xyz` | inline $\ell = 6$, two primitives, spherical | –, 13 | binary64, binary128 |
+| `integrals-h-inline-l6` | `h.xyz` | inline $\ell = 6$, one primitive (amended), spherical | –, 13 | binary64, binary128 |
 
 Every array quantity is compared element by element with an absolute
 tolerance per scalar type, the bound of [Tolerances](#tolerances) for the
 largest element of the case, rounded up to two digits; the comparison
 specification states this in its justification, as the M1 cases do. The
+largest element is the element of the array with the largest absolute value
+$|I|$ in a binary64 run (choice made in implementation, M2 part C). It is not
+necessarily the element with the largest bound: an element with heavier
+cancellation, whose absolute companion $\bar I$ is large compared with $|I|$,
+could in principle have a larger bound. As a check of the choice, the review
+of part C (2026-12-10) compared the binary32 self references of the 6-31G,
+STO-3G, inline-$d$, cc-pVDZ, and inline-$f$ cases with the binary128 (or,
+where there is none, binary64) references of the same case: the largest
+difference was 0.037 of the binary32 tolerance. The
 counts and the shell list of `results.basis` are compared exactly. The
 analytic values of `integrals-h-s-analytic` are also checked against the
 closed forms of [Invariants](#invariants) by the module tests. Cases that need
 imported data (`sto-3g`, `6-31g`, `cc-pvdz`) are added after the data is
 committed.
+
+Amended in implementation (M2 part C), approved by the owner on 2026-12-10: the case
+`integrals-h-inline-l6` has one primitive in place of two. With two
+primitives its runs took 181 s (binary64) and 239 s (binary128) in the Debug
+builds with sanitizers on 2026-12-10, beyond the test run time of
+[`README.md`](README.md#test-run-time) (each test about 30 s); with one, in
+the full runs of `ctest -j8` on 2026-12-10, they took 26.8 s (binary64,
+Debug build with sanitizers and two types), 25.5 s (binary64) and 34.5 s
+(binary128, Debug build with sanitizers and four types), and 4.5 s and 10.6 s
+in the Release build with four types. The binary128 run of 34.5 s is above
+the limit of about 30 s under the load of `-j8`; run alone it took 23.8 s. The $\ell = 6$ contraction of two primitives stays covered by
+the module tests ([Contracted and solid-harmonic integrals](#contracted-and-solid-harmonic-integrals)).
+"The bound for the largest element of the case" is computed for that one
+element (located in the output of a binary64 run, whose value is not used)
+by the bound evaluator, with every input taken as carrying a relative error of
+$2\varepsilon_p$, because the inputs of the cases are decimal numbers and
+coordinates in angstrom, not the dyadic inputs of the test data (clarified in
+implementation, M2 part C;
+[`integrals-regression-cases.py`](../../tools/reference/integrals-regression-cases.py)).
 
 **Refusal in binary32 of heavy-atom basis sets** (owner decision of
 2026-12-10, option 1; [`integrals.md`](../design/integrals.md#range-of-the-scalar-type),
@@ -523,6 +551,25 @@ of the regression harness by expected error documents, which is designed in
 implemented ([`basis.md`](../design/basis.md#changes-to-other-documents)).
 Until then the refusal is checked by a test of the executable with the same
 input ([Range checks](#range-checks)).
+
+Status (M2 part C, 2026-12-10): the extension of the harness is not designed,
+so there is no such regression case yet. The input chosen after the import is
+two zinc atoms 4.5 bohr apart in STO-3G
+([`zn2-sto3g.json`](../../tests/fixtures/heavy-atom/zn2-sto3g.json), with its
+[README](../../tests/fixtures/heavy-atom/README.md) recording the prediction
+of the bound evaluator and the shells responsible): `mahoqc-integrals-executable`
+checks the binary32 error document (kind `numerical_failure`, location
+`basis.name`, `prefactor cofactor` at shells 10 and 2), and the long check
+`mahoqc-integrals-heavy-atom-binary64` the binary64 success (about 90 s in the
+Debug build with sanitizers). Such a regression case would need: a member of
+the comparison specification (or a file of the case) stating, per scalar type,
+the expected error kind, location, and quantity named in the message;
+`check-regression-files`, `run-regression`, and `update-reference` accepting
+an error document for that type only and comparing it; and, because its
+binary64 run takes about 90 s in the Debug build with sanitizers and its
+repulsion integrals 13 MB, either a way to keep such a run out of the default
+`ctest` or a smaller molecule (no heavy-light pair was refused in STO-3G or
+6-31G at 3.0 or 4.5 bohr).
 
 ### Samples (`samples/M000002/`)
 
@@ -964,4 +1011,57 @@ sanitizers and four types configured with `-DMAHOQC_ENABLE_LONG_TESTS=ON`
 
 Not yet done: the [black-box comparison](#black-box-comparison), the
 regression cases and samples (part C), and the binary32 accuracy criterion
-(owner).
+(owner). (Amended for part C: the regression cases and samples are recorded
+[below](#implementation-record-part-c).)
+
+<a id="implementation-record-part-c"></a>
+### Part C: regression cases and samples
+
+The eight cases of [Regression cases](#regression-cases-and-samples) are in
+[`regressions/M000002/`](../../regressions/M000002/README.md), with
+`input.json` and `comparison.json` written by
+[`integrals-regression-cases.py`](../../tools/reference/integrals-regression-cases.py)
+and self references for every listed scalar type (24 references, 0.02 to 4.1 MB
+per case, 11.4 MB in all). Every array of `results.cartesian` and
+`results.spherical` is compared under the absolute tolerance of the case, and
+the two function counts and the members `atom`, `angular_momentum`,
+`primitive_count`, `first_cartesian_function`, and `first_spherical_function`
+of every shell of `results.basis` exactly; `function_type`, a string, is not
+compared by the harness. The binary64 runs are also compared with the
+higher-precision self references of the same case, as for M1; all pass. The
+three samples are in [`samples/M000002/`](../../samples/M000002/README.md).
+
+The self references were generated with `update-reference` from a clean
+build (GCC Release, binary128 and `mpfr` with MPLAPACK f1575f6) of a clean
+checkout of `d0177dacf2ebf083def458e57f716bdbba16621c`, the repository commit
+that holds the imported basis-set data and the code of part C; their
+`provenance.source_revision` is that commit, without a suffix, and the commit
+that adds them changes no file that affects the executable
+([Updating references](../design/regression-harness.md#updating-references)).
+An earlier set had been generated in the same way from a scratch commit made
+outside the repository (`a56ecc581971a8b1ab7f2e519f30438df4a5585d`), whose tree
+equals the code and data of d0177da. Every value of the 24 new references was
+compared with the earlier set by its exact text, and every side-car file byte
+for byte: only `provenance.source_revision` differs; `update-reference`
+reported every compared quantity unchanged.
+
+The slowest regression tests in the Debug build with sanitizers and four
+types (2026-12-10, `ctest -j8`): `integrals-h-inline-l6` 25.5 s (binary64)
+and 34.5 s (binary128; 23.8 s run alone), `integrals-water-ccpvdz` 24.2 s
+(binary64) and 21.0 s (binary32), `integrals-h2-inline-f` 18.7 s (binary64)
+and 14.0 s (binary32). In the Debug build with sanitizers and two types:
+`integrals-h-inline-l6` 26.8 s, `integrals-water-ccpvdz` 24.6 s and 18.8 s,
+`integrals-h2-inline-f` 18.4 s and 16.0 s. In the Release builds the same
+tests took 4.2 to 10.6 s.
+
+Speed labels (owner decision of 2026-12-10: the 10 s of
+[Fast and slow](../design/regression-harness.md#choices-made-in-drafting) are
+measured in a Release build, binary128 included). In the GCC Release build
+with four types (binary32, binary64, binary128, `mpfr`) under `ctest -j8` on
+2026-12-10 the slowest regression tests, in two runs, were
+`integrals-h-inline-l6` 10.1 and 8.0 s (binary128), `integrals-water-ccpvdz`
+8.8 and 9.9 s (binary64), and `integrals-h2-inline-d` 7.8 and 9.1 s
+(binary128). Run one at a time in the same build, the slowest test took
+5.2 s (`integrals-h-inline-l6`, binary128), of which the program took 3.0 s
+and the comparison the rest. `integrals-h-inline-l6` is labelled `slow`
+(owner decision of 2026-12-10), the seven other cases `fast`.

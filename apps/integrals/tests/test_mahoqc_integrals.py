@@ -28,7 +28,11 @@ docs/design/side-car-format.md:
     build tree, next to the executable), set to a missing directory, to a
     copy with a hash mismatch, and to a path with a byte that is not valid
     UTF-8; provenance.data_files and run.data_directory in success and error
-    documents. The expected SHA-256 is computed with hashlib.
+    documents. The expected SHA-256 is computed with hashlib;
+  - with --heavy-atom-case, the input of the binary32 refusal of a
+    heavy-atom basis set (docs/verification/integrals.md, "Regression cases
+    and samples"): refused in binary32 at prefactor cofactor, a success in
+    binary64.
 
 Every run has MAHOQC_BASIS_DATA_DIR removed from its environment unless the
 test sets it.
@@ -45,7 +49,7 @@ eps_p for the closed forms evaluated here at 50 digits and rounded: in all
 
 Usage:
     test_mahoqc_integrals.py --program PATH --types binary32,binary64[,binary128][,mpfr]
-        --fixture-data DIR --build-data-directory DIR
+        --fixture-data DIR --build-data-directory DIR [--heavy-atom-case INPUT]
 """
 
 from __future__ import annotations
@@ -597,25 +601,68 @@ def test_data_directory(checks: Checks, runner: Runner, types, fixture: Path, bu
                      str(output["run"]["data_directory"]))
 
 
+def test_heavy_atom_case(checks: Checks, runner: Runner, path: Path, types: list[str]) -> None:
+    """The input of the binary32 refusal of a heavy-atom basis set
+    (docs/verification/integrals.md, "Regression cases and samples"; owner
+    decision of 2026-12-10, option 1): binary32 refuses with
+    numerical_failure at prefactor cofactor; binary64 succeeds. The input
+    names its geometry by a relative path, so it is run from a copy next to
+    a copy of the geometry."""
+    request = json.loads(path.read_text(encoding="utf-8"))
+    geometry = request["system"]["geometry"]
+    if "file" in geometry:
+        source = (path.parent / geometry["file"]).resolve()
+        target = runner.directory / "heavy-atom" / source.name
+        target.parent.mkdir(exist_ok=True)
+        shutil.copy(source, target)
+        geometry["file"] = source.name
+        base = target.parent
+    else:
+        base = runner.directory
+    for type_name in types:
+        request["numerics"] = numerics(type_name)
+        input_path = base / f"heavy-atom-{type_name}.json"
+        input_path.write_text(json.dumps(request), encoding="utf-8")
+        status, _, output = runner.run_text(None, [str(input_path)])
+        name = f"heavy-atom basis set, {type_name}"
+        if type_name == "binary32":
+            check_error(checks, name, status, output, "numerical_failure", "basis.name",
+                        "The integrals of shells 10, 2 leave the range of binary32 at prefactor cofactor; use a "
+                        "wider type")
+            checks.check(f"{name}: data_files", len((output or {}).get("provenance", {}).get("data_files", [])) == 1)
+        else:
+            check_success(checks, name, status, output, type_name)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--program", required=True)
     parser.add_argument("--types", required=True)
     parser.add_argument("--fixture-data", required=True, type=Path)
     parser.add_argument("--build-data-directory", required=True, type=Path)
+    parser.add_argument("--heavy-atom-case", type=Path)
+    parser.add_argument("--heavy-atom-types", default="binary32",
+                        help="the types of the heavy-atom case (binary32: the refusal; binary64: the success, "
+                             "a long check)")
+    parser.add_argument("--only-heavy-atom-case", action="store_true",
+                        help="run only the heavy-atom case")
     arguments = parser.parse_args()
     types = arguments.types.split(",")
     checks = Checks()
     with tempfile.TemporaryDirectory(prefix="mahoqc-integrals-app-") as directory:
         runner = Runner(arguments.program, Path(directory))
-        test_analytic(checks, runner, types)
-        test_thresholds_text(checks, runner)
-        test_side_cars(checks, runner, types)
-        test_function_kinds(checks, runner)
-        test_errors(checks, runner, types)
-        test_range_refusals(checks, runner)
-        test_data_directory(checks, runner, types, arguments.fixture_data.resolve(),
-                            arguments.build_data_directory)
+        if not arguments.only_heavy_atom_case:
+            test_analytic(checks, runner, types)
+            test_thresholds_text(checks, runner)
+            test_side_cars(checks, runner, types)
+            test_function_kinds(checks, runner)
+            test_errors(checks, runner, types)
+            test_range_refusals(checks, runner)
+            test_data_directory(checks, runner, types, arguments.fixture_data.resolve(),
+                                arguments.build_data_directory)
+        if arguments.heavy_atom_case is not None:
+            test_heavy_atom_case(checks, runner, arguments.heavy_atom_case,
+                                 arguments.heavy_atom_types.split(","))
     print(f"{checks.count} checks, {checks.failures} failures")
     return 0 if checks.failures == 0 and checks.count > 0 else 1
 

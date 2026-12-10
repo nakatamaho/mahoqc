@@ -1,0 +1,242 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-integrals",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.cartesian.overlap",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary64": "1.3e-14",
+          "binary32": "6.9e-6",
+          "binary128": "1.2e-32",
+          "mpfr-256": "1.0e-75"
+        }
+      },
+      "justification": "The bound of docs/verification/integrals.md, Tolerances, for the largest element of the array (0, 0; shells 0, 0), with every input taken as carrying a relative error of 2 eps_p, rounded up to two digits; computed by tools/reference/integrals-regression-cases.py with the bound evaluator tools/reference/integral_bounds.py"
+    },
+    {
+      "path": "results.cartesian.kinetic_energy",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "7.2e-14",
+          "binary32": "3.9e-5",
+          "binary128": "6.3e-32",
+          "mpfr-256": "5.6e-75"
+        }
+      },
+      "justification": "The bound of docs/verification/integrals.md, Tolerances, for the largest element of the array (0, 0; shells 0, 0), with every input taken as carrying a relative error of 2 eps_p, rounded up to two digits; computed by tools/reference/integrals-regression-cases.py with the bound evaluator tools/reference/integral_bounds.py"
+    },
+    {
+      "path": "results.cartesian.nuclear_attraction",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "1.2e-13",
+          "binary32": "5.5e-5",
+          "binary128": "1.3e-31",
+          "mpfr-256": "2.0e-74"
+        }
+      },
+      "justification": "The bound of docs/verification/integrals.md, Tolerances, for the largest element of the array (0, 0; shells 0, 0), with every input taken as carrying a relative error of 2 eps_p, rounded up to two digits; computed by tools/reference/integrals-regression-cases.py with the bound evaluator tools/reference/integral_bounds.py"
+    },
+    {
+      "path": "results.cartesian.electron_repulsion",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "6.2e-14",
+          "binary32": "3.1e-5",
+          "binary128": "6.5e-32",
+          "mpfr-256": "9.4e-75"
+        }
+      },
+      "justification": "The bound of docs/verification/integrals.md, Tolerances, for the largest element of the array (0, 0, 0, 0; shells 0, 0, 0, 0), with every input taken as carrying a relative error of 2 eps_p, rounded up to two digits; computed by tools/reference/integrals-regression-cases.py with the bound evaluator tools/reference/integral_bounds.py"
+    },
+    {
+      "path": "results.spherical.overlap",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary64": "1.5e-14",
+          "binary32": "7.6e-6",
+          "binary128": "1.3e-32",
+          "mpfr-256": "1.1e-75"
+        }
+      },
+      "justification": "The bound of docs/verification/integrals.md, Tolerances, for the largest element of the array (0, 0; shells 0, 0), with every input taken as carrying a relative error of 2 eps_p, rounded up to two digits; computed by tools/reference/integrals-regression-cases.py with the bound evaluator tools/reference/integral_bounds.py"
+    },
+    {
+      "path": "results.spherical.kinetic_energy",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "7.7e-14",
+          "binary32": "4.2e-5",
+          "binary128": "6.7e-32",
+          "mpfr-256": "6.0e-75"
+        }
+      },
+      "justification": "The bound of docs/verification/integrals.md, Tolerances, for the largest element of the array (0, 0; shells 0, 0), with every input taken as carrying a relative error of 2 eps_p, rounded up to two digits; computed by tools/reference/integrals-regression-cases.py with the bound evaluator tools/reference/integral_bounds.py"
+    },
+    {
+      "path": "results.spherical.nuclear_attraction",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "1.2e-13",
+          "binary32": "5.6e-5",
+          "binary128": "1.3e-31",
+          "mpfr-256": "2.1e-74"
+        }
+      },
+      "justification": "The bound of docs/verification/integrals.md, Tolerances, for the largest element of the array (0, 0; shells 0, 0), with every input taken as carrying a relative error of 2 eps_p, rounded up to two digits; computed by tools/reference/integrals-regression-cases.py with the bound evaluator tools/reference/integral_bounds.py"
+    },
+    {
+      "path": "results.spherical.electron_repulsion",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "6.4e-14",
+          "binary32": "3.2e-5",
+          "binary128": "6.7e-32",
+          "mpfr-256": "9.5e-75"
+        }
+      },
+      "justification": "The bound of docs/verification/integrals.md, Tolerances, for the largest element of the array (0, 0, 0, 0; shells 0, 0, 0, 0), with every input taken as carrying a relative error of 2 eps_p, rounded up to two digits; computed by tools/reference/integrals-regression-cases.py with the bound evaluator tools/reference/integral_bounds.py"
+    },
+    {
+      "path": "results.basis.cartesian_function_count",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "A function count of the basis is an integer and must not change (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.spherical_function_count",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "A function count of the basis is an integer and must not change (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[0].atom",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[0].angular_momentum",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[0].primitive_count",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[0].first_cartesian_function",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[0].first_spherical_function",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[1].atom",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[1].angular_momentum",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[1].primitive_count",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[1].first_cartesian_function",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[1].first_spherical_function",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 1
+  },
+  "system": {
+    "geometry": {
+      "file": "../../molecules/h2.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "basis": {
+    "name": "sto-3g",
+    "functions": "both"
+  },
+  "numerics": {
+    "scalar_type": "binary64"
+  }
+}

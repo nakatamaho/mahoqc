@@ -1,0 +1,537 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-integrals",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.cartesian.overlap",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary64": "1.3e-14",
+          "binary32": "6.5e-6",
+          "binary128": "1.1e-32"
+        }
+      },
+      "justification": "The bound of docs/verification/integrals.md, Tolerances, for the largest element of the array (8, 8; shells 4, 4), with every input taken as carrying a relative error of 2 eps_p, rounded up to two digits; computed by tools/reference/integrals-regression-cases.py with the bound evaluator tools/reference/integral_bounds.py"
+    },
+    {
+      "path": "results.cartesian.kinetic_energy",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "2.9e-12",
+          "binary32": "1.6e-3",
+          "binary128": "2.5e-30"
+        }
+      },
+      "justification": "The bound of docs/verification/integrals.md, Tolerances, for the largest element of the array (0, 0; shells 0, 0), with every input taken as carrying a relative error of 2 eps_p, rounded up to two digits; computed by tools/reference/integrals-regression-cases.py with the bound evaluator tools/reference/integral_bounds.py"
+    },
+    {
+      "path": "results.cartesian.nuclear_attraction",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "3.6e-12",
+          "binary32": "1.7e-3",
+          "binary128": "4.0e-30"
+        }
+      },
+      "justification": "The bound of docs/verification/integrals.md, Tolerances, for the largest element of the array (0, 0; shells 0, 0), with every input taken as carrying a relative error of 2 eps_p, rounded up to two digits; computed by tools/reference/integrals-regression-cases.py with the bound evaluator tools/reference/integral_bounds.py"
+    },
+    {
+      "path": "results.cartesian.electron_repulsion",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "6.2e-13",
+          "binary32": "3.2e-4",
+          "binary128": "6.1e-31"
+        }
+      },
+      "justification": "The bound of docs/verification/integrals.md, Tolerances, for the largest element of the array (0, 0, 0, 0; shells 0, 0, 0, 0), with every input taken as carrying a relative error of 2 eps_p, rounded up to two digits; computed by tools/reference/integrals-regression-cases.py with the bound evaluator tools/reference/integral_bounds.py"
+    },
+    {
+      "path": "results.spherical.overlap",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary64": "1.4e-14",
+          "binary32": "7.2e-6",
+          "binary128": "1.2e-32"
+        }
+      },
+      "justification": "The bound of docs/verification/integrals.md, Tolerances, for the largest element of the array (7, 7; shells 4, 4), with every input taken as carrying a relative error of 2 eps_p, rounded up to two digits; computed by tools/reference/integrals-regression-cases.py with the bound evaluator tools/reference/integral_bounds.py"
+    },
+    {
+      "path": "results.spherical.kinetic_energy",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "3.1e-12",
+          "binary32": "1.7e-3",
+          "binary128": "2.7e-30"
+        }
+      },
+      "justification": "The bound of docs/verification/integrals.md, Tolerances, for the largest element of the array (0, 0; shells 0, 0), with every input taken as carrying a relative error of 2 eps_p, rounded up to two digits; computed by tools/reference/integrals-regression-cases.py with the bound evaluator tools/reference/integral_bounds.py"
+    },
+    {
+      "path": "results.spherical.nuclear_attraction",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "3.6e-12",
+          "binary32": "1.8e-3",
+          "binary128": "4.0e-30"
+        }
+      },
+      "justification": "The bound of docs/verification/integrals.md, Tolerances, for the largest element of the array (0, 0; shells 0, 0), with every input taken as carrying a relative error of 2 eps_p, rounded up to two digits; computed by tools/reference/integrals-regression-cases.py with the bound evaluator tools/reference/integral_bounds.py"
+    },
+    {
+      "path": "results.spherical.electron_repulsion",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "6.4e-13",
+          "binary32": "3.3e-4",
+          "binary128": "6.2e-31"
+        }
+      },
+      "justification": "The bound of docs/verification/integrals.md, Tolerances, for the largest element of the array (0, 0, 0, 0; shells 0, 0, 0, 0), with every input taken as carrying a relative error of 2 eps_p, rounded up to two digits; computed by tools/reference/integrals-regression-cases.py with the bound evaluator tools/reference/integral_bounds.py"
+    },
+    {
+      "path": "results.basis.cartesian_function_count",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "A function count of the basis is an integer and must not change (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.spherical_function_count",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "A function count of the basis is an integer and must not change (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[0].atom",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[0].angular_momentum",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[0].primitive_count",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[0].first_cartesian_function",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[0].first_spherical_function",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[1].atom",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[1].angular_momentum",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[1].primitive_count",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[1].first_cartesian_function",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[1].first_spherical_function",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[2].atom",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[2].angular_momentum",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[2].primitive_count",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[2].first_cartesian_function",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[2].first_spherical_function",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[3].atom",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[3].angular_momentum",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[3].primitive_count",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[3].first_cartesian_function",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[3].first_spherical_function",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[4].atom",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[4].angular_momentum",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[4].primitive_count",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[4].first_cartesian_function",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[4].first_spherical_function",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[5].atom",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[5].angular_momentum",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[5].primitive_count",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[5].first_cartesian_function",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[5].first_spherical_function",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[6].atom",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[6].angular_momentum",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[6].primitive_count",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[6].first_cartesian_function",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[6].first_spherical_function",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[7].atom",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[7].angular_momentum",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[7].primitive_count",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[7].first_cartesian_function",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[7].first_spherical_function",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[8].atom",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[8].angular_momentum",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[8].primitive_count",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[8].first_cartesian_function",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    },
+    {
+      "path": "results.basis.shells[8].first_spherical_function",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The shell list of the basis is compared exactly (docs/verification/basis.md, Regression cases and samples)"
+    }
+  ]
+}

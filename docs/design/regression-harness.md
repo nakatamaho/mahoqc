@@ -561,6 +561,7 @@ The migrations made so far:
 | --- | --- | --- | --- | --- |
 | `mahoqc-output` | 1 | 2 | `"data_files": []` added to `provenance` after `constants_set`, and `"data_directory": null` to `run` where a document has one (M2 part C, [`input-output-schema.md`](input-output-schema.md#provenance)); every number of the 40 M1 self references unchanged | empty |
 
+<a id="choices-made-in-drafting"></a>
 ## Choices made in drafting
 
 | Topic | Decision |
@@ -568,7 +569,7 @@ The migrations made so far:
 | Language of the tools | Python. The tools are development aids; the MahoQC libraries and executables contain no Python and do not depend on it. |
 | Output of other programs | Only the extracted values and the input written for the program are stored, not its complete output file. |
 | Self references for other scalar types | `binary64` is required for every case. `binary32` and `mpfr` self references are kept for selected cases. |
-| Fast and slow | A case that runs longer than 10 seconds is labelled `slow`. |
+| Fast and slow | A case that runs longer than 10 seconds is labelled `slow`. Decided by the owner on 2026-12-10: the 10 seconds are measured in a Release build, and a run of any scalar type the case lists, binary128 included, counts. A run of the same case can take several times longer in a Debug build with sanitizers, which does not change the label; the warning of `run-regression` for a `fast` case that took longer than 10 seconds is therefore meaningful only in a Release build. Of the eight M2 cases, `integrals-h-inline-l6` is `slow` (owner decision of 2026-12-10; its binary128 test took 8.0 and 10.1 s in two runs of `ctest -j8` in the Release build with four types) and the others are `fast` ([`integrals.md`](../verification/integrals.md#implementation-record-part-c)). |
 | Milestone membership | Decided by the owner on 2026-12-08: a case or sample belongs to the milestone whose directory holds it, `M` and the milestone number padded to six digits. The earlier milestone lists (`milestones/M<n>.json`, schema `mahoqc-milestone`) are removed; the schema is retired. |
 | Layout problems and CTest | A layout problem of `regressions/` stops the listing, so that the failing placeholder test carries every milestone label, rather than leaving a misplaced case out of a milestone run. |
 | Ignored entries | An entry whose name begins with `.` is ignored at every level of `regressions/` and `samples/`, rather than only `.gitkeep`, so that operating-system files such as `.DS_Store` never stop the registration of the cases. |

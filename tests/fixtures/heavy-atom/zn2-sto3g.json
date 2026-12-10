@@ -1,0 +1,16 @@
+{
+  "schema": { "name": "mahoqc-input", "version": 1 },
+  "system": {
+    "geometry": {
+      "unit": "bohr",
+      "atoms": [
+        { "element": "Zn", "position": ["0", "0", "0"] },
+        { "element": "Zn", "position": ["0", "0", "4.5"] }
+      ]
+    },
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "basis": { "name": "sto-3g", "functions": "spherical" },
+  "numerics": { "scalar_type": "binary32" }
+}

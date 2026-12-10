@@ -1,0 +1,25 @@
+{
+  "schema": { "name": "mahoqc-input", "version": 1 },
+  "system": {
+    "geometry": {
+      "unit": "bohr",
+      "atoms": [
+        { "element": "H", "position": [0, 0, 0] },
+        { "element": "H", "position": [0, 0, 1.4] }
+      ]
+    },
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "basis": {
+    "functions": "spherical",
+    "shells": [
+      { "atom": 0, "angular_momentum": 0, "exponents": ["1.375", "0.34375"], "coefficients": ["0.5625", "0.4375"] },
+      { "atom": 0, "angular_momentum": 2, "exponents": ["0.8125"], "coefficients": ["1"] },
+      { "atom": 1, "angular_momentum": 0, "exponents": ["1.375", "0.34375"], "coefficients": ["0.5625", "0.4375"] },
+      { "atom": 1, "angular_momentum": 2, "exponents": ["0.8125"], "coefficients": ["1"] }
+    ]
+  },
+  "numerics": { "scalar_type": "binary64" },
+  "output": { "inline_limit": 100000 }
+}
