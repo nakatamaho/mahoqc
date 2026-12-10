@@ -285,7 +285,11 @@ because other documents refer to it.
    cannot compute within that bound
    ([`integrals.md`](../../design/integrals.md#range-of-the-scalar-type)). A
    scaled form of the Hermite quantities is not adopted.
-4. **Accuracy criterion for binary32 integrals.** Open. As for the nuclear
+4. **Accuracy criterion for binary32 integrals.** Settled (owner decision of
+   2026-12-10): binary32 integrals are accepted when their errors are within
+   the proved a priori bounds of the design, the criterion the tests already
+   apply; no tighter number is set. The largest measured error/bound ratio is
+   0.144. The question was: as for the nuclear
    repulsion energy in M1, there is no stated requirement. The design gives a
    priori bounds relative to absolute-value sums, which can exceed the
    integral by orders of magnitude for high $\ell$ (cancellation);

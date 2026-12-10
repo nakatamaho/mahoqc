@@ -454,7 +454,7 @@ $\lvert I \rvert \ge 10^{-3} \bar I$, together with the distribution of
 $\bar I / \lvert I \rvert$. Cases in which binary32 reports a range error
 ([`integrals.md`](../design/integrals.md#range-of-the-scalar-type)) are listed
 with the quantity named; for the regression molecules none is expected.
-The owner decides on an accuracy criterion for binary32 from these data
+Decided by the owner on 2026-12-10: binary32 integrals are accepted when their errors are within the proved a priori bounds of the design (the tolerances of these tests); no tighter number is set
 ([open question 4](../notes/integrals/m2-integrals-notes.md#open-questions)).
 
 <a id="black-box-comparison"></a>
@@ -827,9 +827,10 @@ $10^{9}$ for contracted nuclear-attraction integrals and $10^{22}$ for
 primitive repulsion integrals that are small by symmetry (beyond that only
 elements that vanish in exact arithmetic, whose references are nonzero at the
 level of the oracle precision, such as off-diagonal self-overlaps); the tests
-print the distributions by decade. No accuracy
-criterion is set for binary32
-([open question 4](../notes/integrals/m2-integrals-notes.md#open-questions)).
+print the distributions by decade. The binary32 accuracy criterion is the
+proved bound (owner decision of 2026-12-10;
+[open question 4](../notes/integrals/m2-integrals-notes.md#open-questions)):
+the largest measured error/bound ratio, 0.144, meets it.
 
 **Range checks: every check** (after the review of part B). A mutation
 harness in a scratch copy of the module (not part of the repository) removes
@@ -1011,7 +1012,7 @@ sanitizers and four types configured with `-DMAHOQC_ENABLE_LONG_TESTS=ON`
 
 Not yet done: the [black-box comparison](#black-box-comparison), the
 regression cases and samples (part C), and the binary32 accuracy criterion
-(owner). (Amended for part C: the regression cases and samples are recorded
+(owner; decided on 2026-12-10: the proved bounds). (Amended for part C: the regression cases and samples are recorded
 [below](#implementation-record-part-c).)
 
 <a id="implementation-record-part-c"></a>

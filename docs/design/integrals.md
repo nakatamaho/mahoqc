@@ -563,7 +563,8 @@ The ratio $\bar I / \lvert I \rvert$ grows with the angular momenta and with
 the separation of the centers. The verification measures the errors of
 binary32, binary64, and binary128 against `mpfr` at 512 bits and reports them
 with this ratio ([`integrals.md`](../verification/integrals.md#precision-per-scalar-type)).
-No accuracy requirement for binary32 integrals is set in this document
+The accuracy criterion for binary32 integrals is the same bound: Decided by the owner on 2026-12-10: binary32 integrals are accepted when their errors are within the proved a priori bounds of the design; no
+tighter number is set
 ([open question 4](../notes/integrals/m2-integrals-notes.md#open-questions)).
 
 <a id="range-of-the-scalar-type"></a>
