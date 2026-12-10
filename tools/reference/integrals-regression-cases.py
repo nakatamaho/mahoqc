@@ -117,10 +117,10 @@ def inline(atom: int, l: int, shell: dict) -> dict:
 
 
 # (case, molecule, multiplicity, basis section, types, speed), as in
-# docs/verification/integrals.md, "Regression cases". The speed is "slow" when
-# a run of the case takes longer than 10 s in a Release build, any of its
-# types included (docs/design/regression-harness.md, "Fast and slow"; owner
-# decision of 2026-12-10).
+# docs/verification/integrals.md, "Regression cases". The speed follows the
+# rule of docs/design/regression-harness.md, "Measuring the speed" (CPU time
+# of each CTest test over 10 s in a GCC Release build; owner decisions of
+# 2026-12-10); every M2 case is fast.
 CASES = [
     ("integrals-h2-sto3g", "h2", 1, {"name": "sto-3g", "functions": "both"},
      ["binary64", "binary32", "binary128", "mpfr-256"], "fast"),
@@ -142,11 +142,11 @@ CASES = [
     # 3 and 4 minutes (binary64, binary128) in the Debug build with
     # sanitizers, beyond the test run time of docs/verification/README.md
     # (amended in implementation, M2 part C, approved by the owner on
-    # 2026-12-10; docs/verification/integrals.md). Slow (owner decision of
-    # 2026-12-10): its binary128 test took up to 10.1 s in a Release build
-    # under ctest -j8.
+    # 2026-12-10; docs/verification/integrals.md). Fast (owner decision of
+    # 2026-12-10): its binary128 test took at most 6.6 s of CPU time in the
+    # Release build; it had been labelled slow from its ctest -j8 times.
     ("integrals-h-inline-l6", "h", 2, {"shells": [inline(0, 6, S_PRIMITIVE)], "functions": "spherical"},
-     ["binary64", "binary128"], "slow"),
+     ["binary64", "binary128"], "fast"),
     # A heavy atom in the default tests (owner decision of 2026-12-10): ZnH in
     # STO-3G, which binary32 accepts. Solid-harmonic functions only, so that
     # the three self references stay below about 5 MB

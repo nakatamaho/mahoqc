@@ -1324,5 +1324,21 @@ with four types (binary32, binary64, binary128, `mpfr`) under `ctest -j8` on
 8.8 and 9.9 s (binary64), and `integrals-h2-inline-d` 7.8 and 9.1 s
 (binary128). Run one at a time in the same build, the slowest test took
 5.2 s (`integrals-h-inline-l6`, binary128), of which the program took 3.0 s
-and the comparison the rest. `integrals-h-inline-l6` is labelled `slow`
-(owner decision of 2026-12-10), the seven other cases `fast`.
+and the comparison the rest. `integrals-h-inline-l6` was labelled `slow`
+(owner decision of 2026-12-10), the seven other cases `fast`; superseded by
+the [measurement below](#speed-labels).
+
+<a id="speed-labels"></a>
+**Speed labels, measured under the rule** (2026-12-10;
+[Measuring the speed](../design/regression-harness.md#measuring-the-speed)).
+Host: Intel Core i5-9600 (6 processors), GCC 15.2.0, Release build with
+binary128 and `mpfr`; the 27 regression tests of M2 one at a time under
+`nice -n 19`, three rounds, CPU time of `ctest` and its children; 1-minute
+load average 8 to 12 from unrelated work; all 81 runs passed. Largest CPU
+times: `integrals-water-ccpvdz` 9.86 s (binary64; runs 6.35, 7.22, 9.86 s)
+and 6.73 s (binary32); `integrals-h-inline-l6` 6.59 s (binary128);
+`integrals-znh-sto3g` 5.53 s (binary64) and 4.61 s (binary32);
+`integrals-h2-inline-d` 5.43 s (binary128); every other test 4.6 s or less.
+`integrals-water-ccpvdz` lies in the band near the limit; the owner labelled
+it `fast`, and relabelled `integrals-h-inline-l6` `fast` (decisions of
+2026-12-10). Every M2 case is `fast`.

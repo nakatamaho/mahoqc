@@ -522,73 +522,67 @@ which runs `check-regression-files` on the whole tree, carries the label
 
 Status: proposed in implementation and approved by the owner on 2026-12-10;
 it answers the open question of the review of M2 part C (program time or
-CTest test time, and under what load). The decision of the owner of
+CTest test time, and under what load). The rule first approved measured the
+wall time on an idle host; because the host of the record could not be made
+idle, the owner changed it on 2026-12-10 to the CPU time, which can be
+measured under load without adding to it. The decision of the owner of
 2026-12-10 in [Choices made in drafting](#choices-made-in-drafting) (Release
-build, every listed type) stands; the rule below makes it precise and changes
-no label by itself. The formal measurement of the M2 cases under the rule is
-pending: it is to be made on an idle host, and until it is made the labels of
-part C stand.
+build, every listed type) stands; the rule below makes it precise.
 
 **Rule.** A case is `slow` when, for at least one scalar type it lists, the
-time CTest reports for its test `regression:<case>:<tag>` exceeds 10 seconds,
+CPU time of its CTest test `regression:<case>:<tag>` exceeds 10 seconds,
 measured as follows; otherwise it is `fast`:
 
+- the CPU time is the user and system time of the CTest process and all its
+  child processes (the program and the comparison), for example as reported
+  by `/usr/bin/time` around `ctest`;
 - the host is the host of the verification record: the machine on which the
   measurement recorded in the verification record of the module is made,
   named there by its processor model;
 - the build is a GCC Release build that enables binary128 and `mpfr`
   (`-DMAHOQC_ENABLE_BINARY128=ON -DMAHOQC_ENABLE_MPFR=ON`), with the GCC
   version recorded;
-- the tests of the case run one at a time,
-  `ctest -R '^regression:<case>:' -j1`, on that host with no other load: a
-  1-minute load average below 1 before the run;
-- the time of a test is the largest of three such runs.
+- the tests run one at a time (`ctest -R '^regression:<case>:<tag>$' -j1`);
+  other load on the host is allowed, and the measurement may run at the
+  lowest priority (`nice -n 19`) so that it adds as little load as
+  possible; the 1-minute load average is recorded;
+- the time of a test is the largest of three such runs;
+- a case whose largest time lies near the limit, about 7 to 13 seconds, is
+  labelled by the owner.
 
-The measured times, the date, the processor, and the GCC version are recorded
-in the verification record of the module when a case is added or its label is
-changed. A case measured on another host is labelled from the measurement on
-the host of the verification record.
+The measured times, the date, the processor, the GCC version, and the load
+are recorded in the verification record of the module when a case is added
+or its label is changed. A case measured on another host is labelled from the
+measurement on the host of the verification record.
 
 Reasons, from the measurements of M2 (GCC Release, four types, Intel Core
 i5-9600, 6 processors):
 
-- **The CTest time, not the program time.** The label serves the selection
+- **The CTest test, not the program alone.** The label serves the selection
   of tests (`ctest -LE slow`) and the CTest `TIMEOUT`, both of which apply to
   the whole test. For large arrays the exact comparison takes most of it. In
   part C (2026-12-10, one test at a time, `run-regression --case`, wall time
   of the whole run, load not recorded), `integrals-water-ccpvdz` took 4.75 and
   6.38 s (binary64) and `integrals-h2-inline-d` 4.2 s (binary128), of which
-  the program took at most 0.4 s. A rule on the program time would label such
-  a case `fast` although its test is among the longest.
-- **One test at a time, on an idle host.** Under load the time of the same
-  test varies by a factor of two or more: `integrals-h-inline-l6` (binary128)
-  took 10.14, 8.00, and 6.41 s in three runs of `ctest -j8` (part C,
-  2026-12-10, CTest times, load not recorded) and 5.05 and 5.15 s alone
-  (`run-regression --case`, program 2.9 to 3.1 s), and, on a host whose
-  1-minute load average was 21 to 25 from unrelated work (2026-12-10, after
-  part C), 20.1 s in a run of `ctest -j8` and 20.2 s alone (CTest time,
-  program 10.9 s). A threshold of 10 s cannot decide a label from such numbers
-  unless the load is fixed, and the only load that can be reproduced is none.
-- **The largest of three runs** bounds the remaining variation from above,
-  so that a label does not change with one lucky run.
-- **One named host.** The time depends on the processor and the compiler, so
-  a case near 10 s could be `slow` on one machine and `fast` on another;
+  the program took at most 0.4 s.
+- **CPU time, not wall time.** Under load the wall time of the same test
+  varies by a factor of two or more: `integrals-h-inline-l6` (binary128)
+  took 10.14, 8.00, and 6.41 s in three runs of `ctest -j8` (part C, CTest
+  times, load not recorded), and 20.2 s alone on a host whose 1-minute load
+  average was 21 to 25 from unrelated work. Its CPU time in the measurement
+  of the rule was 6.15 to 6.59 s at a load average of 8 to 12. CPU time
+  still varies somewhat with load (caches shared with other work), hence
+  the largest of three runs and the band near the limit.
+- **One named host.** The time depends on the processor and the compiler,
+  so a case near 10 s could be `slow` on one machine and `fast` on another;
   naming the host of the verification record makes the label a function of
   one recorded measurement.
 
-Consequences: no M2 case has been measured under the rule yet; the host was
-loaded on 2026-12-10 after part C, and the measurement is pending. The
-nearest measurement, every M2 regression test run one at a time in part C
-(`run-regression --case` wall times, not CTest times, load not recorded), had
-6.38 s as its slowest time (`integrals-water-ccpvdz`, binary64), so the rule
-would probably label every M2 case `fast`, including `integrals-h-inline-l6`,
-which the owner labelled `slow` on 2026-12-10 from its `-j8` times; that
-label is kept until the measurement under the rule. The warning of
-`run-regression` compares the program time alone with 10 s; under the rule it
-would compare the time of the whole run of `run-regression --case` (program
-and comparisons) instead, and it is meaningful only under the conditions of
-the rule. That change of the warning is not made yet; it follows the
-measurement. The limit of about 30 s per test of
+The M2 cases were measured under the rule on 2026-12-10
+([`integrals.md`](../verification/integrals.md#speed-labels)); every M2 case
+is `fast`. The warning of `run-regression` compares the program time alone
+with 10 s; it is an early hint, not the rule, which needs the measurement
+above. The limit of about 30 s per test of
 [`README.md`](../verification/README.md#test-run-time) is a separate rule,
 which applies in every configuration.
 
@@ -787,7 +781,7 @@ The migrations made so far:
 | Language of the tools | Python. The tools are development aids; the MahoQC libraries and executables contain no Python and do not depend on it. |
 | Output of other programs | Only the extracted values and the input written for the program are stored, not its complete output file. |
 | Self references for other scalar types | `binary64` is required for every case. `binary32` and `mpfr` self references are kept for selected cases. |
-| Fast and slow | A case that runs longer than 10 seconds is labelled `slow`. Decided by the owner on 2026-12-10: the 10 seconds are measured in a Release build, and a run of any scalar type the case lists, binary128 included, counts. A run of the same case can take several times longer in a Debug build with sanitizers, which does not change the label; the warning of `run-regression` for a `fast` case that took longer than 10 seconds is therefore meaningful only in a Release build. Of the eight M2 cases of part C, `integrals-h-inline-l6` is `slow` (owner decision of 2026-12-10; its binary128 test took 10.14, 8.00, and 6.41 s in three runs of `ctest -j8` in the Release build with four types) and the others are `fast` ([`integrals.md`](../verification/integrals.md#implementation-record-part-c)). |
+| Fast and slow | A case that runs longer than 10 seconds is labelled `slow`. Decided by the owner on 2026-12-10: the 10 seconds are measured in a Release build, and a run of any scalar type the case lists, binary128 included, counts. A run of the same case can take several times longer in a Debug build with sanitizers, which does not change the label; the warning of `run-regression` for a `fast` case that took longer than 10 seconds is therefore meaningful only in a Release build. How the time is measured is stated in [Measuring the speed](#measuring-the-speed) (CPU time, owner decision of 2026-12-10). Every M2 case is `fast`; `integrals-h-inline-l6` was first labelled `slow` from its `ctest -j8` times and was relabelled `fast` by the owner on 2026-12-10 after the measurement ([`integrals.md`](../verification/integrals.md#speed-labels)). |
 | Milestone membership | Decided by the owner on 2026-12-08: a case or sample belongs to the milestone whose directory holds it, `M` and the milestone number padded to six digits. The earlier milestone lists (`milestones/M<n>.json`, schema `mahoqc-milestone`) are removed; the schema is retired. |
 | Layout problems and CTest | A layout problem of `regressions/` stops the listing, so that the failing placeholder test carries every milestone label, rather than leaving a misplaced case out of a milestone run. |
 | Ignored entries | An entry whose name begins with `.` is ignored at every level of `regressions/` and `samples/`, rather than only `.gitkeep`, so that operating-system files such as `.DS_Store` never stop the registration of the cases. |
