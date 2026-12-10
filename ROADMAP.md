@@ -18,7 +18,7 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M9 | PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, energies | Not started |
 | M10 | PM6 corrections | Dispersion and hydrogen-bond corrections to PM6: PM6-DH2 and PM6-D3H4 | Not started |
 | M11 | PM7 | The PM7 method | Not started |
-| M12 | xTB | Extended tight-binding Hamiltonians and their dispersion models | Not started |
+| M12 | xTB | Extended tight-binding methods GFN2-xTB and g-xTB, with their dispersion models | Not started |
 | M13 | Density functional theory | Numerical grids, exchange-correlation functionals, density fitting | Not started |
 | M14 | Coupled-cluster methods beyond CCSD | Correlated wave-function methods beyond CCSD | Not started |
 | M15 | Periodic systems | Lattice sums, Brillouin-zone sampling | Not started |
@@ -28,7 +28,8 @@ Owner decisions of 2026-12-10: ROHF was added to M3, CCSD inserted after MP2,
 and Hartree-Fock gradients, geometry optimization and frequencies inserted as
 M4; the later milestones were renumbered (PM6 was M5, relativistic methods
 M11); MP2 and CCSD gradients follow CCSD as M7 and M8; the PM6 corrections
-are PM6-DH2 and PM6-D3H4, and PM7 follows them as M11. Gradients of the
+are PM6-DH2 and PM6-D3H4, PM7 follows them as M11, and the xTB methods are
+GFN2-xTB and g-xTB. Gradients of the
 semi-empirical methods belong to their milestones.
 
 Hartree-Fock comes first because its self-consistent-field procedure can be
