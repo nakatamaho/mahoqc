@@ -1,0 +1,311 @@
+# Verification plan for `scf`
+
+Planning only. No SCF code, symbolic check, numerical reference or black-box
+run is delivered with these documents. Keep results of the three verification
+layers separate, as in [M2](integrals.md). Parts A–C must each verify their
+formulation and implementation before D freezes reference values.
+
+## Source fidelity
+
+For the equation-by-equation source scope see the [working notes](../notes/scf/m3-scf-notes.md#sources-consulted).
+Review three normalization traps: the factor two in the RHF AO density,
+Pople–Nesbet exchange with a unit-occupation spin block, and the half weighting
+of the open projector in Roothaan (1960) Eq. (36). Compare the complete ROHF
+operator (including diagonal blocks), not merely whether it has the correct
+stationary conditions. Check that the residual and extrapolated operators
+refer to one fixed orthogonal coordinate frame, as required by Pulay (1982).
+
+<a id="mathematical-correctness-proposed-checks"></a>
+## Mathematical correctness (proposed checks)
+
+Use exact SymPy matrices and integral symbols constrained only by real ERI
+permutations. Compare the determinant expectation against the trace expression
+and differentiate with respect to trial rotations: verify
+[`SCF-EQ-101`](../derivations/scf/hartree-fock.md#scf-eq-101) to
+[`RHF-EQ-101`](../derivations/scf/hartree-fock.md#rhf-eq-101) and the
+variations [`RHF-EQ-102`](../derivations/scf/hartree-fock.md#rhf-eq-102),
+[`UHF-EQ-101`](../derivations/scf/hartree-fock.md#uhf-eq-101). Use independent
+opposite-spin orbitals and a nonsingular, nonidentity metric. For ROHF vary
+one rotation in each of the three distinct interclass planes and check its
+energy derivative against the corresponding commutator entry; separately
+assemble the source exchange coupling from individual orbital outer products
+and compare every block to [`ROH-EQ-002`](../formulation/scf/hartree-fock.md#roh-eq-002).
+Confirm the limit with no open orbitals. For the spin diagnostic independently
+apply spin ladders to determinants in a tiny orthonormal spin-orbital basis,
+including rotated alpha and beta orbitals; compare to
+[`UHF-EQ-004`](../formulation/scf/hartree-fock.md#uhf-eq-004). Include
+identical, orthogonal and partially overlapping occupied spaces and an empty
+beta space.
+
+Check orthogonalizer and commutator identities using an exact rectangular
+example whose discarded coupling to a retained state is nonzero. Confirm
+projected stationarity without demanding a zero full AO residual. Check
+[`DII-EQ-002`](../formulation/scf/hartree-fock.md#dii-eq-002) against the
+derivative of a least-squares problem eliminated to the affine hyperplane,
+using cases with unique, nonunique and exactly cancelling errors (including
+singular Gram but nonsingular bordered matrix).
+
+<a id="independent-oracles-proposed"></a>
+## Independent oracles (proposed)
+
+- **A:** For minimal-basis H2 (identical one-function shells on the two
+  nuclei), use exchange-of-centres symmetry. Normalize the even and odd
+  combinations analytically with the AO metric. The paired even orbital is
+  a stationary determinant. Evaluate $2h_{ii}+(ii|ii)+E_{\mathrm{nuc}}$ in
+  mpmath using independent M2 integral oracles or exact toy integrals, not a
+  Fock contraction. Also evaluate the determinant along a one-angle rotation
+  of the even/odd pair to distinguish competing stationary points. Check both
+  the selected branch and components. Do not assume the even branch is the
+  unrestricted minimum at stretched bond distances.
+- **B/C:** In a three-orbital model with one closed electron pair and one
+  additional alpha electron, minimize the explicit determinant expectation
+  by rotating occupied subspaces directly in high-precision mpmath. For UHF
+  vary the two spins independently; for ROHF vary a shared orthogonal frame.
+  Use several initial rotations, compare energy derivatives by increasing
+  precision and decreasing the finite-difference step, and independently
+  check candidate branch energies. Construct a small model with a known
+  minimizer (diagonal core with separated levels and zero ERIs) as a sanity
+  check. A second SCF with the same extrapolation is not the primary oracle.
+
+<a id="implementation-correctness-proposed"></a>
+## Implementation correctness (proposed)
+
+- **A:** Test symmetry and positive metric, cutoff boundaries including
+  tolerated and materially negative overlap eigenvalues, dropped count,
+  insufficient rank, and projected stationarity after rank reduction. The
+  trace $\operatorname{Tr}(PS)$ counts electrons and $PSP=2P$; test these and
+  rotation invariance of the energy among occupied columns. Include a
+  nontrivial DIIS trajectory, not only the stationary H2 guess: test start,
+  pruning order, history cap, common rescaling, and plain-step fallback.
+  Use duplicate and near-duplicate errors, exact cancellation, and large
+  coefficients. Check the affine and bordered residual guards separately.
+  Exercise nonfinite extrapolation from finite inputs and confirm that the
+  newest physical Fock survives every retry. Compare accepted coefficients
+  with an independent affine-nullspace least-squares oracle where unique.
+- **B:** For a closed-shell solution with the same occupied subspace verify
+  RHF = UHF in total/density-resolved energies and $P^\alpha=P^\beta=P/2$.
+  In the open-shell cases test each spin trace and unit-occupation
+  idempotency, both physical spin residuals, joint DIIS with opposite signed
+  errors that would cancel if added, and the spin diagnostic.
+- **C:** Check nested projectors and spin counts, the spin-summed trace, all
+  unequal-class commutator blocks, and spin purity. Check that rotations
+  within each occupation class leave energy and densities unchanged. Check
+  returned eigenvalues against the independently formed Roothaan block
+  spectrum. Check ascending filling at separated eigenvalues and use the
+  cross-class degeneracy test below. In the same retained space and at the
+  same spin counts,
+  the minimum ROHF energy is no lower than the minimum UHF energy: the
+  ROHF determinants are a subset of the UHF search space. Test the inequality
+  with known minima or independently located branches; for any ROHF
+  determinant, evaluation as UHF with its nested orbitals must give the same
+  energy. Arbitrary converged stationary roots need not satisfy the ordering.
+- **All:** Independently reconstruct energy and residual from returned
+  coefficients; check both stopping tests against physical history, not
+  DIIS history, and check the metric and occupation counts. Include cap
+  exhaustion, invalid RHF multiplicity, malformed thresholds, valid restart
+  with changed run controls, mismatched method/type/atom and shell order or
+  data digest, and corrupted side-cars. Test a restart outside the retained
+  span and a restart with a failed occupied Gram check; neither can be
+  repaired. Check that equivalent parsed numbers with different decimal
+  spellings match. Replay the two-run archive example after removing the
+  first archive. Check first-index-fastest and per-spin shape under all
+  enabled scalar encodings. Compare stable subspaces or densities rather
+  than degenerate or phase-dependent columns. Use one-thread runs.
+
+<a id="occupation-and-spin-counterexamples"></a>
+### Occupation and spin counterexamples from the M3 review
+
+- **ROHF cross-class degeneracy:** Use three orthonormal AOs, two alpha
+  electrons and one beta electron. Take the core diagonal to be $(-2,-1,3)$
+  and the only nonzero ERIs to be $(00|00)=(11|11)=2$, with zero-based AO
+  labels and no nuclear term. The core guess closes orbital 0 and opens 1.
+  Its energy is $-3$ hartree and its physical coupling operator is diagonal
+  with entries $(0,0,3)$. The residual vanishes. Rotate the first two columns
+  by 45 degrees in the eigensolver output for that same operator and fill in
+  the returned order. This is still an allowed eigenbasis, but now the
+  beta projector has diagonal entries $(1/2,1/2,0)$ instead of $(1,0,0)$ and
+  the energy is $-2.5$ hartree. Verify these values by direct determinant
+  evaluation. Control the two valid eigenbases in the test; do not expect a
+  particular library to return the rotated columns. This is an occupation
+  ambiguity, not a test of minimum finding.
+- **UHF symmetric core guess:** In a two-site orthonormal basis put zero on
+  the core diagonal, $-0.2$ hartree on both hopping entries and $2$ hartree
+  on each on-site repulsion $(00|00)$ and $(11|11)$. All other ERIs and the
+  nuclear term are zero. With one electron of each spin the core guess
+  doubly fills the even combination. Its one-electron energy is $-0.4$
+  and its opposite-spin repulsion is $1$, giving a stationary energy of
+  $0.6$ hartree. Verify equal spin densities and residuals along the
+  unperturbed path. A trial determinant with the alpha and beta electrons
+  localized on different sites has zero hopping expectation and zero
+  repulsion. Its energy of zero proves that the symmetric result need not
+  minimize the unrestricted energy; it is not a new guess option.
+
+<a id="precision-per-type-proposed"></a>
+### Precision per type (proposed)
+
+Test binary32, binary64, and available binary128 and MPFR instantiations
+(including two MPFR precisions). Defaults and accepted residuals must use the
+actual working precision. For invariants on controlled inputs estimate
+rounding from dot-product length, operand norms and metric condition (for
+example with the accumulated error factor $m u/(1-m u)$ for length $m$ and
+unit roundoff $u$, with $m u<1$). Keep those
+rounding comparisons separate from the algorithmic cutoff and the user
+convergence tolerances. Compare wider types to the high-precision oracle at
+matched rank and branch; vary oracle precision until its own uncertainty is
+below the acceptance budget. For nonanalytic cases establish energy accuracy
+by repeat runs with tighter thresholds and an independent local search, not
+by equating the energy-change threshold to an error bar.
+
+In Part A, measure the proposed defaults on all six named RHF cases below
+and on near-cutoff models. Verify the boundary with eigenvalues immediately
+below, at and above the cutoff (use exact prescribed spectra for the gate).
+For an ill-conditioned retained example, use a two-AO unit-diagonal
+matrix with one eigenvalue just above the cutoff. Compare the projected Fock
+and density with a high-precision calculation at the same rank, separately
+from the metric-defect check. Record separately the error from dropping a
+mode and the error from stopping the iterations in the retained space.
+Tabulate observed accuracy, residuals and convergence by case, type, rank
+and branch. Present results for owner approval before adopting or changing
+defaults in Part A. Check the same metrics for the open-shell cases in B/C.
+
+For the finite M3 binary32 regression set require successful convergence
+with default thresholds and $|E_{32}-E_{64}|\le 256\epsilon_{32}|E_{64}|$,
+where $\epsilon_{32}=2^{-23}$ is spacing at one. This is about $3.05\times10^{-5}$
+relative: 256 spacings leave room for M2 integral formation, AO
+contraction and metric/eigensolver rounding plus finite SCF convergence on
+these small molecules. It is an empirical acceptance budget, not a derived
+bound or a promise for arbitrary inputs. Verify both runs use the same
+retained rank and physical branch before attributing a difference to
+rounding; report both if not. Record energy differences, final residuals,
+ranks and iterations. No loosening after a disagreement without investigation
+and owner review.
+
+## Part D regressions and samples (proposed instances)
+
+Under `regressions/M000003/`, use the existing [regression policy](../../regressions/README.md).
+Use the shared [H2](../../regressions/molecules/h2.xyz) and
+[water](../../regressions/molecules/water.xyz) geometries. All cases are
+neutral, with spherical functions. H2 and water are singlets; OH and Li are
+doublets.
+
+| Case directory | Part for solver and calibration | Basis |
+| --- | --- | --- |
+| `scf-rhf-h2-sto3g` | A | STO-3G |
+| `scf-rhf-h2-631g` | A | 6-31G |
+| `scf-rhf-h2-ccpvdz` | A | cc-pVDZ |
+| `scf-rhf-water-sto3g` | A | STO-3G |
+| `scf-rhf-water-631g` | A | 6-31G |
+| `scf-rhf-water-ccpvdz` | A | cc-pVDZ |
+| `scf-uhf-oh-sto3g` | B | STO-3G |
+| `scf-uhf-li-sto3g` | B | STO-3G |
+| `scf-rohf-oh-sto3g` | C | STO-3G |
+| `scf-rohf-li-sto3g` | C | STO-3G |
+
+Place O at the origin and H on the positive $z$ axis, separated by 1.85
+bohr. This is a rounded length chosen by the project, not a literature
+geometry. Use a constructed provenance record with no reference. Serialize
+it to the harness's angstrom XYZ using the [project conversion](../design/units-and-constants.md)
+and record the conversion. Put Li at the origin and record that construction.
+
+Use the existing [STO-3G Li import](../design/basis.md#source-and-format).
+The source and `build/pi-dev` copies checked during review fixes both match
+the provenance SHA-256
+`6e9edeb7ae5ee1c4155dbc84b8bad9b74f07077f8136c7531f86d7f0d358b638`.
+Element 3 has a three-primitive core $s$ shell and a three-primitive combined
+$s,p$ entry with two coefficient columns. M2 reads coefficients for normalized
+primitives and then normalizes contractions. Verify the active digest and
+that convention again in Part D; do not reimport.
+
+Each case has `input.json` and `comparison.json`; there is no separate
+`case.json` or manifest in the current harness. Use `mahoqc-scf` and list
+expected success for binary32, binary64, binary128 and MPFR at 256 bits via
+the type keys in the comparison specification. Exercise a second MPFR
+precision of 512 bits in the separate precision checks. Use per-type self-references as
+change detectors (record the commit, scalar type and constants set). Use
+separate external-reference records for matched black-box results and any
+applicable published numbers. Where an expected-error fixture fits the
+harness, use `expected_errors`, not a self-reference for a failure.
+
+Compare the following paths, with per-type tolerances to be calibrated:
+
+| Path(s) under `results` | Comparison |
+| --- | --- |
+| `energy.total`, `energy.one_electron`, `energy.two_electron`, `energy.nuclear_repulsion` | Each scalar in hartree |
+| `electron_counts.n_alpha`, `electron_counts.n_beta`, `orthogonalization.ao_count`, `orthogonalization.retained_count`, `orthogonalization.dropped_count` | Exact integers |
+| `densities.total`; also `densities.alpha`, `densities.beta` for UHF/ROHF | AO density matrices on the same branch and in the same AO order |
+| `spin_squared` for UHF/ROHF | Dimensionless spin diagnostic |
+
+Do not freeze MO signs, columns of degenerate Li virtual orbitals, or the
+iteration history. In a separate cross-type check, run the same ten inputs
+under binary32 and binary64 with defaults. Verify matching rank, occupation
+counts and occupied spin projectors (from the densities in a common metric),
+then apply the cross-type energy budget above. Report branch mismatch as
+such, not as a rounding discrepancy. The ordinary harness compares each
+type to its own reference. Assign speed labels only after measurement, by
+the harness [Release CPU-time rule](../design/regression-harness.md#measuring-the-speed).
+
+Named negative and cutoff tests (proposed): `scf-rhf-h2-iteration-cap`
+(nonconvergence with a nonstationary fixture), `scf-rhf-h2-doublet` (charged
+H2 with valid doublet counts; RHF rejection), `scf-uhf-li-singlet` and
+`scf-rohf-li-singlet` (odd-electron parity), `scf-uhf-h2-doublet` and
+`scf-rohf-h2-doublet` (even-electron parity); typed/fixture checks
+`scf-overlap-cutoff-neighbors`, `scf-overlap-retained-ill-conditioned`,
+`scf-overlap-insufficient-rank`, `scf-restart-bad-metric`,
+`scf-restart-bad-checksum` and `scf-restart-replay`. Check errors by kind and
+location, and verify the cutoff tests' rank and occupations separately from
+convergence. Use independent toy fixtures when a shared geometry is not
+appropriate.
+
+Use the concrete sample names `scf-rhf-water-sto3g`, `scf-uhf-oh-sto3g`,
+`scf-rohf-li-sto3g` and `scf-rhf-water-restart` under `samples/M000003/`.
+Follow the [sample policy](../../samples/README.md). The restart sample has
+its own core `input.json` and README. For example, the README can instruct
+users to run the following from that sample directory (with `jq` installed).
+The input sets `output.directory` to `.` or leaves it at the default:
+
+```sh
+mahoqc-scf input.json > first-result.json
+jq '.method.guess = {kind:"restart",file:"first-result.json"} |
+    .output.prefix = "restart"' input.json > restart-input.json
+mahoqc-scf restart-input.json > restart-result.json
+```
+
+Use distinct prefixes for the two runs. No result or side-car is checked in,
+and no sample depends on another sample's generated files.
+
+<a id="black-box-comparison-proposed-protocol"></a>
+## Black-box comparison (proposed protocol)
+
+Follow [M2](integrals.md#black-box-comparison): PySCF is a separate
+validator, through its documented user interface only, never a dependency
+or implementation authority. Record release, exact geometry/units, charge,
+spin counts, basis name/version and function kind, requested convergence
+settings, success state, and total energies in hartree. Disable symmetry
+for comparability; tighten the reference convergence until total energies
+are insensitive at the comparison scale. Supply the same explicit ordered
+shell exponents and contraction coefficients through the documented input
+interface, or verify the external basis against them using documented data.
+Match representation, component order and phase conventions. Use documented
+AO overlap output as an additional test of the AO mapping; do not infer basis
+identity from matching energies. Map documented spin densities into the
+common AO order and normalization, then compare occupied subspaces in a
+common metric. Record rank, counts, and the spin projector differences as
+branch evidence, not equal energy as a branch identifier. If the data or
+branch cannot be matched, report the comparison as inconclusive. Do not
+compare ROHF orbital energies across
+canonicalization conventions. For binary64 propose a preliminary absolute
+energy comparison limit of $10^{-8}$ hartree on these cases (allowing finite
+convergence and external data serialization; not an a priori error bound),
+recording raw differences and investigating discrepancies rather than tuning
+limits or overwriting external reference values. A comparison involving
+basis data that cannot be matched is not validation of the same problem.
+No comparison was run for this documentation milestone.
+
+<a id="proposed-decisions"></a>
+## Proposed decisions
+
+The exact/small-model oracles, tolerance methodology, 256-spacing binary32
+budget, case/sample names and type coverage, spherical representation,
+and preliminary black-box comparison budget and
+protocol are proposed. The scientific invariants are consequences of the
+formulation, not new method options.

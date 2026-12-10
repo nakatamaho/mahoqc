@@ -192,7 +192,27 @@ The following matrix names are reserved:
 
 The symbols $\gamma$ and $\Gamma$ are reserved for reduced density matrices and MUST NOT be used casually for unrelated quantities. Hermitian conjugation is $A^\dagger$, complex conjugation is $z^{\ast}$, and transpose is $A^T$. Matrices MUST NOT be assumed real unless the relevant formulation explicitly restricts the problem to the real case.
 
-The uppercase combined-index convention and the density-matrix symbol $P_{\mu\nu}$ are distinguished by context and by their subscripts: a standalone uppercase $P$ is a combined index, while $P_{\mu\nu}$ is the reserved density matrix.
+The role distinguishes the two uses of $P$: in an orbital label or a sum over spin orbitals it is a combined index; in a matrix expression it denotes the spin-summed AO density, written $P_{\mu\nu}$ when indexed by AOs.
+
+<a id="self-consistent-field-proposed-extensions"></a>
+## Self-consistent field (proposed extensions)
+
+For M3, superscript $\sigma$ on $C^{\sigma}$, $P^{\sigma}$ or $F^{\sigma}$ labels
+a spin block in UHF or ROHF. The RHF two-electron contribution to the
+Fock matrix is $G$ in SCF matrix expressions, not a primitive Gaussian.
+$P_{\mathrm c}$ and $P_{\mathrm o}$ denote *unit-occupation* closed and open
+subspace densities, not electron-count-weighted shell densities. Subscripts
+$\mathrm c,\mathrm o,\mathrm v$ on MO matrices refer to closed, open and
+virtual blocks. $\mathcal J[A]$ and $\mathcal K[A]$ are Coulomb and exchange
+maps on a trial density $A$ (not a nuclear label in this context).
+$F_{\mathrm R}$ is the single Roothaan open-shell operator. $X$ is the
+rectangular canonical orthogonalizer and $K_{\mathrm r}$ its retained rank.
+A tilde denotes retained orthonormal coordinates. Use $u,v$ for retained
+coordinate rows and columns, not MO indices $p,q$ or Hermite indices.
+$D$ denotes the density
+paired with a particular Fock matrix in a commutator; it is not necessarily
+the spin sum. $\mathcal E$ denotes a commutator residual and $\epsilon_p$
+an orbital energy, distinct from the type epsilon $\epsilon_{\mathrm{mach}}$.
 
 ## Summation convention
 
@@ -358,6 +378,10 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 | Hermite Coulomb integral | $\mathcal R^{(n)}_{tuv}$ | $R_{tuv}$ ([Helgaker, Jørgensen, and Olsen (2000)](../references/bibliography.md#helgaker-jorgensen-olsen-mest), Eq. (9.9.9)); MahoQC uses $R$ for positions and distances |
 
 ## Revision history
+
+- M3 documentation (proposed): added SCF block labels, orthogonal coordinates,
+  and residual notation, distinguishing retained indices and the matrix uses
+  of $P$ and $G$ by role, without changing existing equation IDs or meanings.
 
 - 2026-12-09: section [Gaussian basis functions and molecular integrals](#gaussian-basis-functions-and-integrals) added for milestone M2, with the corresponding rows of [Relation to the source notation](#relation-to-the-source-notation). After review on the same day, symbols that clashed with existing ones were replaced: the Gaussian-product prefactor $K_{ab}$ by $\Xi_{ab}$, the primitive count $G$ by $N_{\mathrm{prim}}$, the primitive index $h$ by $g'$, the Boys series terms $\tau_{n,k}$ by $f_{n,k}$, the asymptotic truncation $K$ by $J$, and the leading term $L_n$ by $\mathcal L_n$; rows for the primitive Gaussian, $\mathcal A_{\ell}$, $L$, and the Boys auxiliaries were added, and an explicit anchor for [Matrix notation](#matrix-notation). No equation ID was added or changed, and no equation changed its mathematical meaning.
 - 2026-12-08: section [Molecular system](#molecular-system) added for milestone M1. Total spin $\mathcal S$, its projection $\mathcal M_S$, and the spin operators $\hat{\mathcal S}^2$, $\hat{\mathcal S}_z$ are calligraphic (owner decision of 2026-12-08), so that plain $S$ keeps its single meaning as a spin-orbital index. Rows for the number of nuclei, the total spin, and the spin operators added to [Relation to the source notation](#relation-to-the-source-notation). No equation ID was added or changed.

@@ -9,7 +9,7 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M0 | Foundations | Notation, units and constants, scalar types, linear-algebra layer, input and output schema, regression harness | Done |
 | M1 | System definition | Elements, geometry, charge and multiplicity, nuclear repulsion | Done |
 | M2 | Gaussian basis and integrals | Basis functions, Boys function, overlap, kinetic, nuclear attraction, electron repulsion | Done |
-| M3 | Hartree-Fock | Self-consistent field and convergence acceleration: restricted (RHF) first, then unrestricted (UHF) and restricted open-shell (ROHF) | Not started |
+| M3 | Hartree-Fock | Self-consistent field and convergence acceleration: restricted (RHF) first, then unrestricted (UHF) and restricted open-shell (ROHF) | In progress |
 | M4 | Hartree-Fock gradients, geometry optimization, frequencies | Derivative integrals, analytic Hartree-Fock gradients (RHF, UHF, ROHF), geometry optimization, harmonic frequencies from finite differences of analytic gradients | Not started |
 | M5 | MP2 | Integral transformation and second-order perturbation energy | Not started |
 | M6 | Configuration interaction | Determinant-based CI: CIS (excited states), CISD, CASCI, and full CI | Not started |

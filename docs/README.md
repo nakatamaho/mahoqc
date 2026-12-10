@@ -2,8 +2,9 @@
 
 MahoQC follows an equation-first development model. The layers below are
 separate so that an implementation can be audited from the mathematics without
-consulting another quantum chemistry program. Inside each layer, documents are
-grouped in one subdirectory per module.
+consulting another quantum chemistry program. Notes, derivations and
+formulations are grouped by topic in subdirectories. Module design and
+verification documents live directly in their respective layers.
 
 | Directory | Role |
 | --- | --- |

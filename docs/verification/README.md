@@ -43,6 +43,7 @@ subset of it there (the integral tests compare every 10th group,
 | [`system.md`](system.md) | Plan (M1): element table, electron counts, nuclear repulsion energy, binary32 adequacy, regression cases |
 | [`basis.md`](basis.md) | Plan (M2): solid harmonics, normalization, orders, basis-set data |
 | [`integrals.md`](integrals.md) | Plan (M2): independent oracles, Boys function references, invariants, precision per scalar type, black-box comparison, regression cases and samples |
+| [`scf.md`](scf.md) | Plan (M3): Hartree–Fock oracles, occupations, DIIS, restart replay, precision calibration and regressions |
 
 <a id="test-run-time"></a>
 ## Test run time

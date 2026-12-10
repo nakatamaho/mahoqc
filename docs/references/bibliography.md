@@ -173,6 +173,48 @@ authoritative bibliographic records.
 - Verification: title, version date, and copyright line checked against the document itself. No DOI is printed on it, and none is recorded. The file is not redistributed.
 - Relevance to MahoQC: element symbols and atomic numbers ([`GEO-DEF-001`](../formulation/system/molecular-system.md#geo-def-001)). Only the symbols and atomic numbers are used; names, atomic weights, and layout are not reproduced.
 
+## Hartree–Fock and DIIS (M3)
+
+DOIs below were checked against Crossref by the project reviewer on 2026-12-11.
+See the [M3 source notes](../notes/scf/m3-scf-notes.md#sources-consulted) for
+what was consulted.
+
+<a id="roothaan-1951"></a>
+### Roothaan — New Developments in Molecular Orbital Theory
+
+C. C. J. Roothaan, *Rev. Mod. Phys.* **23**, 69–89 (1951).
+DOI: [10.1103/RevModPhys.23.69](https://doi.org/10.1103/RevModPhys.23.69).
+
+<a id="hall-1951"></a>
+### Hall — The Molecular Orbital Theory of Chemical Valency. VIII. A Method of Calculating Ionization Potentials
+
+G. G. Hall, *Proc. R. Soc. Lond. A* **205**, 541–552 (1951).
+DOI: [10.1098/rspa.1951.0048](https://doi.org/10.1098/rspa.1951.0048).
+
+<a id="pople-nesbet-1954"></a>
+### Pople and Nesbet — Self-Consistent Orbitals for Radicals
+
+J. A. Pople and R. K. Nesbet, *J. Chem. Phys.* **22**, 571–572 (1954).
+DOI: [10.1063/1.1740120](https://doi.org/10.1063/1.1740120).
+
+<a id="roothaan-1960"></a>
+### Roothaan — Self-Consistent Field Theory for Open Shells of Electronic Systems
+
+C. C. J. Roothaan, *Rev. Mod. Phys.* **32**, 179–185 (1960).
+DOI: [10.1103/RevModPhys.32.179](https://doi.org/10.1103/RevModPhys.32.179).
+
+<a id="pulay-1980"></a>
+### Pulay — Convergence acceleration of iterative sequences. The case of SCF iteration
+
+P. Pulay, *Chem. Phys. Lett.* **73**, 393–398 (1980).
+DOI: [10.1016/0009-2614(80)80396-4](https://doi.org/10.1016/0009-2614(80)80396-4).
+
+<a id="pulay-1982"></a>
+### Pulay — Improved SCF convergence acceleration
+
+P. Pulay, *J. Comput. Chem.* **3**, 556–560 (1982).
+DOI: [10.1002/jcc.540030413](https://doi.org/10.1002/jcc.540030413).
+
 <a id="basis-set-publications"></a>
 ## Original publications of the imported basis sets
 

@@ -18,6 +18,13 @@ equation numbers. The prefix meanings are centrally defined here.
 | `ERI` | Electron-repulsion integrals |
 | `RDM` | Reduced density matrices |
 | `INT` | Assumptions shared by all integral topics (`INT-AS-*`); no equation carries this prefix |
+| `SCF` | Shared Hartree–Fock definitions, retained-space stationarity and convergence |
+| `RHF` | Restricted closed-shell Hartree–Fock |
+| `UHF` | Unrestricted Hartree–Fock, shared spin-density energy and determinant spin |
+| `ROH` | Restricted open-shell Hartree–Fock |
+| `DII` | Direct inversion in the iterative subspace |
+
+The five SCF prefixes are introduced by the M3 documentation (proposed).
 
 An existing prefix MUST NOT be reassigned. New prefixes require a documented
 meaning and a registry review.

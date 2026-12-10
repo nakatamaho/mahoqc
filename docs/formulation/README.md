@@ -15,3 +15,5 @@ stay at this level.
   integrals in McMurchie–Davidson form (M2).
 - [`integrals/boys-function.md`](integrals/boys-function.md): the Boys
   function, its recursion, series, and asymptotic expansion (M2).
+- [`scf/hartree-fock.md`](scf/hartree-fock.md): M3 Hartree–Fock, retained-space
+  stationarity, and DIIS (pending scientific review).

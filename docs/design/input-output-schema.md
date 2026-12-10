@@ -134,6 +134,7 @@ a unit. An array quantity without a unit that a module writes as a quantity, suc
 the overlap matrix, has the unit name `dimensionless`
 ([`units-and-constants.md`](units-and-constants.md#unit-names)).
 
+<a id="input-document"></a>
 ## Input document
 
 ```json
@@ -165,7 +166,9 @@ passed to the module and echoed in the output as given, without further checks.
 The `basis` section is specified in [`integrals.md`](integrals.md#input-document)
 ("Input document"): `mahoqc-integrals` requires it and reads it through the
 `basis` module; `mahoqc-system` keeps its pass-through role (an object, echoed
-as given). `io` checks only that the section is an object.
+as given). `io` checks only that the section is an object. For M3,
+[`mahoqc-scf`](scf.md) proposes requiring both `method` and `basis` and
+specifies the allowed options and thresholds.
 
 ### System
 
@@ -269,7 +272,7 @@ input file the output was computed from.
   "schema": { "name": "mahoqc-output", "version": 1 },
   "status": "success",
   "provenance": {
-    "program": "mahoqc-hf",
+    "program": "mahoqc-scf",
     "version": "0.1.0",
     "source_revision": "…",
     "compiler": "…",
@@ -291,7 +294,7 @@ input file the output was computed from.
 | --- | --- |
 | `status` | `success` or `error` |
 | `provenance` | Everything that determines the numbers: program, source revision, compiler, the libraries in use with their versions (C library, BLAS and LAPACK, and, when enabled, GMP, MPFR, MPC, gmpfrxx_mkII, MPLAPACK), processor model, scalar type with its numerical context, constants set, data files read (from version 2, M2 part C, below), thread counts |
-| `input` | The complete input after defaults are filled in and referenced files are read, so the output alone suffices to repeat the calculation. Every number is echoed with the decimal text and the unit of the input, not after conversion; the contents of a referenced XYZ file are echoed as an inline geometry |
+| `input` | The complete input after defaults are filled in and referenced files are read, so the output and its side-cars suffice to repeat the calculation with the recorded data and numerical context. Every input number is echoed with its decimal text and unit; the contents of a referenced XYZ file are echoed as an inline geometry. [SCF restart](scf.md#replay-from-the-new-output) echoes the descriptors of local, checksummed copies of the starting coefficient side-cars, not a reference to a prior run. |
 | `thresholds` | Every threshold in effect |
 | `results` | The results, as quantities; defined by each method module |
 | `warnings` | Conditions that did not stop the calculation, each a message string |

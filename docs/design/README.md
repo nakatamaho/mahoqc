@@ -26,3 +26,5 @@ mathematics in [`../formulation/`](../formulation/README.md).
   (M2).
 - [`integrals.md`](integrals.md): the `integrals` module, the Boys function,
   and `mahoqc-integrals` (M2).
+- [`scf.md`](scf.md): proposed M3 design for `scf`, `mahoqc-scf`,
+  RHF, UHF, ROHF, and DIIS.

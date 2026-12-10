@@ -20,11 +20,10 @@ threads, and error reporting are specified in
 | 1 | `system` | Elements, geometry, charge and multiplicity, nuclear repulsion |
 | 1 | `basis` | Slater-type and Gaussian-type basis functions |
 | 2 | `integrals` | One- and two-electron integrals |
-| 2 | `scf` | Self-consistent-field driver shared by all mean-field methods |
+| 2 | `scf` | Self-consistent-field driver and Hartree–Fock (RHF, UHF, ROHF) |
 | 3 | `nddo` | NDDO semi-empirical Hamiltonians |
 | 3 | `dispersion` | Dispersion and related empirical corrections |
 | 3 | `xtb` | Extended tight-binding Hamiltonians |
-| 3 | `hf` | Hartree-Fock |
 | 3 | `dft` | Grids and exchange-correlation functionals |
 | 4 | `posthf` | Correlated wave-function methods |
 | 4 | `periodic` | Periodic boundary conditions |
@@ -57,8 +56,10 @@ modules/<name>/
   tests/                    unit and scientific tests
 ```
 
-Documents for the module live under `docs/<layer>/<name>/` for each
-documentation layer.
+Topic documents use subdirectories in `docs/notes/`, `docs/derivations/`,
+and `docs/formulation/`. Module design and verification documents use the
+flat M2 layout, for example [`design/scf.md`](scf.md) and
+[`verification/scf.md`](../verification/scf.md).
 
 ## Scalar types
 

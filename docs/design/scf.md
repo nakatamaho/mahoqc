@@ -1,0 +1,428 @@
+# The `scf` module and `mahoqc-scf`
+
+Design for M3, pending review. The [formulation](../formulation/scf/hartree-fock.md)
+defines the equations; the [verification plan](../verification/scf.md)
+defines the evidence to collect. Implement A (RHF and DIIS), B (UHF), C (ROHF),
+then D (regressions, samples and black-box comparison). No later method is
+required for an earlier part.
+
+## Responsibilities and interface
+
+Use public headers only. The executable builds one molecule and one basis.
+Set the `integrals` request from `basis.functions`: request only the selected
+kind, and pass that `IntegralSet` to the solver as views. Keep its full ERI
+array for the entire run. Do not pack the ERIs or compute them on demand.
+
+| Target | Direct dependencies (proposed) | Role |
+| --- | --- | --- |
+| `scf` | `core`, `linalg` | Typed math, views and eigensolves; no I/O or diagnostics |
+| `mahoqc-scf` | `core`, `io`, `system`, `basis`, `integrals`, `linalg`, `scf` | JSON, side-cars, numerical context, molecule, basis, integrals and solver dispatch |
+
+The executable uses `system` for spin counts and nuclear energy. The solver
+takes these as values; it does not link `system`, `basis` or `integrals`.
+
+**(proposed)** Use `scf::solve<Real>` with an in-memory overload taking
+`ScfProblem<Real>`: read-only overlap, kinetic, attraction, and rank-four ERI
+views in [M2 ordering](integrals.md#ordering),
+spin counts and nuclear repulsion. The application builds these from the
+molecule and basis; the views are valid until the call returns. Supply
+`ScfOptions<Real>` (method enum, effective thresholds, iteration cap) and an
+optional typed `ScfGuess<Real>` of AO coefficient blocks. Return owning
+`ScfResult<Real>` (energy components, orbital/density blocks, occupation counts,
+optional spin diagnostic, overlap report, history). Use `linalg` owning
+containers and views with column-major layout, signed `Index` dimensions and
+checked products. Let $K$ be the selected AO count. Require positive $K$,
+three $K$-by-$K$ real symmetric matrices and a real ERI tensor with four
+axes of length $K$ satisfying the M2 real permutation symmetries. Require
+finite entries and finite nuclear repulsion, $0\le N_{\beta}\le N_{\alpha}$,
+and equal counts for RHF even though the API has no multiplicity argument.
+Reject invalid typed arguments as `invalid_input`. Check shapes and checked
+sizes before reading arrays. Check rank before allocating iterative state.
+The executable checks restart metadata and bytes; the solver validates an
+optional guess's occupied blocks and metric once, after constructing $X$. All arithmetic runs in `Real` and in the active
+numerical context, not a binary64 staging type. M3 instantiates the enabled
+real types only; complex orbitals (proposed deferral) would require separate
+mathematical and numerical review. Cost is dominated by storing $K^4$ ERIs and
+contracting them each iteration; additional memory is $O(K^2)$ including a
+bounded DIIS history.
+
+<a id="eigenproblems-and-overlap"></a>
+## Eigenproblems and overlap
+
+**(proposed)** Use `linalg::symmetric_eigen` (`ssyev`, `dsyev`, MPLAPACK
+`Rsyev` including binary128 and MPFR), both for $S$ and for each projected
+symmetric eigensystem. Clone matrices when the original is still needed;
+the eigensolver overwrites its matrix. Do not use `xSYGV`: the rectangular
+reduction in [`SCF-EQ-002`](../formulation/scf/hartree-fock.md#scf-eq-002)
+is required before the ordinary symmetric solve. Form the residual as the
+orthogonal commutator, not via an AO commutator followed by cancellation
+in poorly conditioned coordinates. Form ROHF coupling products directly in
+retained coordinates with the same projected $B$ and retained class densities.
+Do not transform the four-index ERI tensor. Use the AO contractions of
+[`SCF-EQ-001`](../formulation/scf/hartree-fock.md#scf-eq-001) with a fixed
+index order ($\lambda$ varies fastest in the density contraction), filling one
+triangle of each symmetric matrix and mirroring it. Symmetrize transformed
+symmetric operators by triangle averaging before diagonalization.
+
+<a id="thresholds"></a>
+## Thresholds (proposed)
+
+Let $p$ be the active precision in bits and $e=\epsilon_{\mathrm{mach}}=2^{1-p}$
+the spacing at one, not unit roundoff ([scalar policy](scalar-types.md)).
+Thresholds are absolute, finite and strictly positive. Evaluate each power
+$e^{a/b}$ as `math::exp(Real((Real(a) / Real(b)) * math::log(e)))`, where
+`e` is the typed spacing and `a` and `b` are integers. Use the existing typed
+real math and typed prefactors. Do not look up the rounded table entries.
+
+| `numerics.thresholds` key | Meaning | Provisional default |
+| --- | --- | --- |
+| `overlap_eigenvalue` | Dimensionless eigenvalue cutoff | $64e$ |
+| `energy_change` | Absolute total-energy change in hartree | $16e^{4/5}$ |
+| `orbital_gradient` | Max absolute residual entry in hartree | $8e^{3/4}$ |
+
+| Type ($p$) | Overlap cutoff | Energy change (hartree) | Orbital gradient (hartree) |
+| --- | ---: | ---: | ---: |
+| binary32 (24) | 7.63e-6 | 4.63e-5 | 5.13e-5 |
+| binary64 (53) | 1.42e-14 | 4.80e-12 | 1.46e-11 |
+| binary128 (113) | 1.23e-32 | 1.71e-26 | 4.14e-25 |
+| MPFR (256) | 1.11e-75 | 6.22e-61 | 2.14e-57 |
+| MPFR (512) | 9.55e-153 | 1.39e-122 | 3.41e-115 |
+
+Normalized AOs give a unit diagonal. The cutoff is a modest multiple of
+spacing on that scale, not a condition estimate for every matrix. Fail on a
+materially negative eigenvalue (below $-64e\max(1,s_{\max})$); regard smaller
+negative values as nonretained. Retain only positive eigenvalues at or above
+the cutoff; report a warning for any removed mode, and reject insufficient
+rank. Do not silently increase the cutoff. Check $X^TSX-I$ in the working
+precision: fail if the max absolute defect exceeds $8\sqrt e$. This guard
+refuses metric loss rather than declaring a poorly resolved subspace sound.
+
+The metric guard does not bound the error in the projected Fock or density.
+Let $s_{\max}$ be the largest overlap eigenvalue. Even for unit diagonal, the
+retained condition number can reach the order of $s_{\max}/(64e)$.
+
+These defaults are heuristics. A small rotation about a stationary determinant
+has a second-order energy cost, unlike its first-order gradient response.
+This motivates different exponents but does not bound solution error by the
+energy change between iterations. The exponents below one and the prefactors
+leave room for rounding in sums and matrix products. Calibrate in Part A on
+the six named RHF cases and the cutoff tests in the [verification plan](../verification/scf.md#precision-per-type-proposed).
+The owner approves or revises the defaults then. Check transfer to the named
+UHF and ROHF cases in Parts B/C; do not silently relax the defaults.
+
+<a id="iteration-and-final-orbitals"></a>
+## Iteration and final orbitals
+
+Initialize from the retained core Hamiltonian eigenvectors or a validated
+restart. RHF occupies the lowest $N/2$ eigenvectors; UHF occupies the lowest
+$N_{\sigma}$ for each spin. The UHF core guess does not break spin symmetry.
+With equal counts the two occupied spaces, physical Focks and residuals
+remain equal in exact arithmetic when equal operators give the same
+occupied subspace. The core guess uses one shared eigensystem. A converged
+result can therefore lie on a
+restricted branch even when an unrestricted determinant has lower energy.
+Restart can preserve distinct spin subspaces already present in the source
+output. M3 adds no other guesses.
+
+ROHF uses aufbau for the core guess and every subsequent diagonalization of
+the trial Roothaan (1960) coupling operator. In ascending eigenvalue order,
+assign the lowest $N_{\beta}$ columns to closed, the next
+$N_{\alpha}-N_{\beta}$ to open, and the rest to virtual. Empty classes are
+legal. At a degeneracy across classes the eigensolver can return any rotation
+in the degenerate space. Filling columns after such a rotation can change
+the assignment and hence the density and energy. See the
+[degeneracy test](../verification/scf.md#occupation-and-spin-counterexamples).
+Neither aufbau nor a small commutator certifies a minimum.
+
+1. Iteration 1 evaluates the guess determinant. Assemble its *physical*
+   Fock blocks (or the single coupling operator), energy and residual;
+   append one history row. Its energy change is null, so it cannot stop.
+2. From iteration 2 onward compare both strict thresholds using the same
+   current determinant and the prior physical energy. Stop on success.
+   If at the cap without success, return `not_converged`. Otherwise store
+   the current physical pair and form the next trial operator. Iteration 1
+   stores history but takes a plain step; DIIS can first form a trial step
+   from iteration 2. Diagonalize and occupy the trial operator as above.
+3. On success diagonalize the *physical* Fock separately within each fixed
+   occupation class, for each orbital set. Return the rotated columns and
+   block eigenvalues in ascending order within each class. This preserves
+   the accepted density to roundoff (output density and energy are from the
+   accepted determinant), avoids reoccupation, and does not report DIIS
+   eigenvalues. The projected full eigen-equation holds to the residual
+   accuracy; the remaining off-block terms are not defined to be zero.
+   For ROHF label the orbital energy convention `roothaan_1960`.
+
+<a id="diis-proposed-numerical-test"></a>
+### DIIS (proposed numerical test)
+
+For each spin/block use the common retained coordinate frame. The combined
+UHF error is the concatenation in alpha, beta order, with a single set of
+coefficients for the two physical Focks. For ROHF store the physical Roothaan
+operator and its spin-summed commutator. Limit history to eight and evict the
+oldest pair first. At iteration 2 or later, with at least two pairs:
+
+- Divide entries by the common largest absolute active error, without forming
+  its reciprocal. If all errors are zero, prune all but the newest pair and
+  take a plain step. Otherwise form the Gram matrix and divide it by its
+  largest diagonal. Positive common rescaling does not change the minimizer.
+- Let $A$ and $b$ be the scaled bordered matrix and right-hand side of
+  [`DII-EQ-002`](../formulation/scf/hartree-fock.md#dii-eq-002). Keep a copy
+  of $A$ for the residual check. Use `symmetric_eigen`; reject a min/max
+  absolute eigenvalue ratio at or below $64e$. This has a rounding margin
+  for a matrix of order at most nine and needs no new condition estimator.
+  A singular Gram block alone is not a rejection. For an accepted spectrum,
+  solve in the eigenbasis using the signed eigenvalues and rotate back.
+- Let $z$ contain the coefficients and the multiplier. Require finite $z$,
+  affine sum defect at most $8\sqrt e$, and
+  $\|Az-b\|_{\infty}/(\|A\|_{\infty}\|z\|_{\infty}+\|b\|_{\infty})\le64e$.
+  Here the matrix norm is the largest absolute row sum and the vector norm
+  is the largest absolute entry. All residual and scale calculations must
+  be finite. Assemble the trial Fock and check every entry of every block
+  for finiteness before diagonalization.
+- On a failed condition, affine or residual check, a nonfinite DIIS
+  intermediate or trial Fock, or numerical failure of the bordered solve,
+  prune the oldest pair and retry with freshly scaled history. With one
+  pair left use the newest physical Fock without extrapolation. Iteration 1
+  also uses the newest physical Fock. No damping or level shift is added.
+  Invalid eigensolver arguments are `internal_error`. Nonfinite physical
+  Focks, energies or residuals and a failed orbital eigensolve are
+  `numerical_failure`, not reasons to prune DIIS history.
+
+## Input document (proposed field choices)
+
+Use the [version 1 input envelope](input-output-schema.md#input-document)
+and [runtime invocation](runtime-model.md#executables). `method` and
+`basis` are mandatory for SCF. Use the M2 `basis` object but require a single
+function kind; when omitted use `spherical`, reject `both`. Use
+`method: {"name":"rhf"}` (or `uhf`, `rohf`), preserving the common method
+object. The other method members are:
+
+| Key | Form | Default |
+| --- | --- | --- |
+| `max_iterations` | Integer at least 2; counts physical evaluations | `100` |
+| `guess` | `{"kind":"core"}` or `{"kind":"restart","file":"previous.json"}`; a restart echo uses `record` instead of `file` | core |
+
+A minimal named-basis input, for example:
+
+```json
+{
+  "schema": {"name": "mahoqc-input", "version": 1},
+  "system": {"geometry": {"file": "water.xyz"}, "charge": 0, "multiplicity": 1},
+  "basis": {"name": "sto-3g"},
+  "method": {"name": "rhf"},
+  "numerics": {"scalar_type": "binary64"}
+}
+```
+
+Only the three keys in [Thresholds](#thresholds) are permitted in
+`numerics.thresholds`; use the shared decimal parsing rules. Preserve the
+common `output` options; SCF always writes MO coefficients and densities as
+side-cars, even when smaller than `inline_limit`.
+
+<a id="restart-proposed-field-choices"></a>
+### Restart (proposed field choices)
+
+A `file` restart reads a successful version-2 `mahoqc-scf` output. Resolve
+`file` from the new input directory. Keep the source JSON at the root of
+its original input layout: resolve its `input.output.directory` from the
+source JSON's parent directory. Use only the source's final coefficient
+blocks, their occupations and the context below. Do not follow any source
+input file references, including its guess. Its geometry must be inline.
+
+The `record` form is the self-contained restart used in the input echo.
+It has exactly these members, derived as shown for a `file` restart:
+
+| Member | Content and source |
+| --- | --- |
+| `method` | Method name from `input.method.name` |
+| `atoms` | Ordered objects with `atomic_number` and `position`, a three-element array quantity in bohr, resolved from the inline `input.system.geometry` |
+| `n_alpha`, `n_beta` | Integers from the source system's charge, multiplicity and atom identities, checked against the occupations |
+| `scalar_type` | The source `provenance.scalar_type` object |
+| `basis` | The source `results.basis` in the [M2 result format](integrals.md#the-executable-mahoqc-integrals), including its ordered `shells`, `function_kinds`, and `data.sha256` (`data` is null for inline shells) |
+| `inline_shells` | The source `input.basis.shells` for inline bases; null for named bases. Each shell has `atom`, `angular_momentum`, `exponents` and `coefficients` as in M2 input. Coefficients refer to normalized primitives, not normalized contractions. |
+| `orbitals` | `spatial` for RHF/ROHF or `alpha` and `beta` for UHF. Each block contains exactly `occupations` and the `coefficients` side-car descriptor from `results.orbitals`, with `file` replaced by the local copy's filename on echo. |
+
+Compare atom identities and bohr positions, the resolved basis record and
+data-file digest, and the scalar type (including MPFR precision). Compare
+parsed values in the working type, not decimal spellings or JSON member
+order. Compare inline shell values as well: the M2 shell list alone records
+structure, not inline exponents and coefficients. Verify that a named
+basis's digest agrees with the source basis provenance and with the data
+verified for this run. Require the same method and spin counts (proposed);
+run controls may change. There is no basis projection or type conversion.
+
+Check the [descriptor and encoding](side-car-format.md#reading): plain file
+name, `dimensionless`, `complex: false`, `symmetry: none`, matching
+`element_type` and, for MPFR only, `precision_bits`. IEEE arrays require
+`byte_order: little`; MPFR text has no byte order field. Check shape
+`[ao_count, source_retained_count]`, matching lengths and legal occupation
+patterns for every block, payload length, SHA-256 and finite values. For a
+`file` restart the source retained count is `results.orthogonalization.retained_count`;
+for a `record` it is the common length of the occupation lists. Unoccupied
+columns are not used by the solver.
+
+For each block of starting occupied AO columns $C_{\mathrm{occ}}$, require
+$C_{\mathrm{occ}}^T S C_{\mathrm{occ}}-I$ to have max absolute entry at most
+$8\sqrt e$. An empty block passes. Require the occupied columns to lie in
+the current retained span to the same tolerance: for each occupied column
+$c$, compare $\|c-U_{\mathrm r}U_{\mathrm r}^Tc\|_2/\|c\|_2$ to $8\sqrt e$,
+where $U_{\mathrm r}$ holds the retained overlap eigenvectors. A failed or
+nonfinite check is an input error. Do not repair or reorthonormalize the
+orbitals. For accepted columns use $X^TSC_{\mathrm{occ}}$ as their coordinates
+in the retained frame. In ROHF check the closed and open columns together.
+Build new physical quantities and start a new history.
+
+<a id="replay-from-the-new-output"></a>
+#### Replay from the new output
+
+Before emitting success, copy the verified starting coefficient side-car
+bytes into this run's `output.directory` as `guess_coefficients_spatial`
+or `guess_coefficients_alpha` and `guess_coefficients_beta` (quantity names
+under the normal prefix and extension rules). Echo `method.guess` as
+`{"kind":"restart","record":{...}}`, with descriptors for these copies and
+their SHA-256 digests. In the `record` form read the files from this run's
+`output.directory`; re-archive them on success. The copies are not the final
+orbitals and do not refer to the source run. Preserve the common echo
+contract. Keep the success JSON with its side-cars when archiving. When
+extracting the echo beside the side-cars in a relocated directory, set
+`output.directory` to `.` if needed; this changes only the file layout.
+The replay uses the same verified named-basis data and numerical context
+as the original run, under the common provenance rules.
+
+For example, run RHF water twice in sibling directories `first` and `second`,
+with `output.directory` set to `.` in both and prefixes `first` and `second`.
+Save stdout as `first/result.json` and `second/result.json`, respectively.
+The second input uses `{"kind":"restart","file":"../first/result.json"}`.
+The second output echoes a `record` pointing to
+`second.guess_coefficients_spatial.bin`, a byte-for-byte copy of
+`first.coefficients_spatial.bin` with the same digest. The second run's final
+coefficients have the separate name `second.coefficients_spatial.bin`.
+Remove the first archive and extract the second result's `input` into
+`second/replay.json`. Running that input with the same context repeats the
+second calculation without opening anything in `first`.
+
+## Output document (proposed field choices)
+
+Use the common version-2 success/error envelopes and provenance, including
+actual thresholds at top level. Success `results` contains:
+
+| Member | Value |
+| --- | --- |
+| `energy` | `total`, `one_electron`, `two_electron`, `nuclear_repulsion`, scalar quantities in hartree |
+| `orbitals` | `spatial` for RHF/ROHF, `alpha` and `beta` for UHF; each has `energies`, `occupations`, `coefficients`; ROHF adds `orbital_energy_convention` beside `spatial` |
+| `densities` | `total` for every method; also `alpha` and `beta` for UHF/ROHF |
+| `electron_counts` | Integer members `n_alpha`, `n_beta` from the validated system |
+| `spin_squared` | Scalar quantity with unit `dimensionless` for UHF/ROHF; absent for RHF |
+| `iterations` | Inline rows: `iteration`, `total_energy`, `energy_change`, `max_residual`, `diis_vectors`, `diis_evicted`, `diis_pruned` |
+| `orthogonalization` | `ao_count`, `retained_count`, `dropped_count`, `overlap_eigenvalues` (ascending), `cutoff`; dimensionless values where applicable |
+| `basis` | Resolved M2 basis record for the selected kind, as specified under [restart](#restart-proposed-field-choices) |
+
+Each iteration records scalar quantities in hartree for total energy, signed
+change (current minus previous, `null` on iteration 1) and maximum residual.
+Only the convergence test takes the absolute value of the change. For the
+outgoing step, `diis_evicted` counts pairs removed to enforce the size cap;
+`diis_pruned` counts pairs removed by retry or zero-error fallback.
+`diis_vectors` counts pairs remaining after both operations, including one
+for a plain step. All three are zero when there is no outgoing step.
+
+`energies` is an inline quantity in hartree of shape `[retained_count]`;
+`occupations` is an inline integer list with one entry per column, $0/2$ for
+RHF, $0/1$ per UHF block, and $0/1/2$ for ROHF. Closed precedes open precedes
+virtual. Overlap eigenvalues are an inline list. Coefficients have shape
+`[ao_count, retained_count]` and density matrices `[ao_count, ao_count]`:
+AO row varies fastest. Spin blocks are separate named quantities, not a
+third tensor index. Use `dimensionless`, `complex: false`, `symmetry: none`,
+and the existing [side-car descriptor and encoding](side-car-format.md)
+(including its multiple-precision text format). Quantity names for files are
+`coefficients_spatial`, `coefficients_alpha`, `coefficients_beta`, and
+`density_total`, `density_alpha`, `density_beta`, as applicable. Record
+constants and numerical context in the common provenance/run fields.
+
+These binary128 success fragments show an energy quantity, the first row
+and a final row (decimal strings shortened for readability). Use the
+[scalar output format](scalar-types.md#output) for full precision. MPFR
+uses decimal strings in JSON too. Counts and occupations are JSON integers
+for all types. Binary64 and binary32 real quantities use JSON numbers.
+
+```json
+{
+  "energy": {"total": {"value":"-1.1","unit":"hartree"}},
+  "iterations": [
+    {"iteration":1,"total_energy":{"value":"-1.0","unit":"hartree"},
+     "energy_change":null,"max_residual":{"value":"0.01","unit":"hartree"},
+     "diis_vectors":1,"diis_evicted":0,"diis_pruned":0},
+    {"iteration":10,"total_energy":{"value":"-1.1","unit":"hartree"},
+     "energy_change":{"value":"-1e-27","unit":"hartree"},
+     "max_residual":{"value":"1e-26","unit":"hartree"},
+     "diis_vectors":0,"diis_evicted":0,"diis_pruned":0}
+  ]
+}
+```
+
+For an outgoing step that appends to eight stored pairs, evicts one, and
+prunes two before a successful solve, the counts are `diis_vectors: 6`,
+`diis_evicted: 1`, `diis_pruned: 2`.
+
+### Validation order and errors (proposed mappings)
+
+After the common envelope and numerical-context checks, validate the system
+before interpreting the method. Within each stage follow the existing module
+rules; stop at the first error.
+
+| Condition | Error kind and location |
+| --- | --- |
+| 1. [System](system.md#validation-and-errors): geometry and electron count $N$, positive multiplicity $\mathcal M$, $\mathcal M-1\le N$, and equal parity of $\mathcal M-1$ and $N$ | `invalid_input` at the offending system key; `io_failure` for unreadable geometry |
+| 2. Method name, options and thresholds; RHF requires $\mathcal M=1$ | `invalid_input` at the offending key (`system.multiplicity` for the RHF rule) |
+| 3. Basis and integral preparation: require `basis` and one function kind | `invalid_input` for missing/malformed input or `both`; otherwise existing M2 basis/integral errors |
+| 4. Overlap reduction: materially negative spectrum, metric loss or eigensolve breakdown | `numerical_failure`, null location |
+| 4. Zero retained rank or $N_{\alpha}$ exceeds rank | `invalid_input` at `basis`, with rank and required count |
+| 4. Small/null overlap mode but occupations fit | Success may continue; warning with the number dropped |
+| 5. Restart context, payload and occupied-orbital checks | `invalid_input` at `method.guess.file` or `method.guess.record` for incompatible or corrupt input; `io_failure` at that key for unreadable files |
+| 6. Nonfinite physical quantity or failed physical eigensolve | `numerical_failure`, null location, with stage/iteration in the message |
+| 6. Iteration cap exhausted | `not_converged`, null location, with iteration count, last energy change and residual in the message |
+| 7. Cannot write an output side-car | `io_failure` at `output.directory` |
+
+For odd $N$, a singlet fails the system parity rule even for RHF. A valid
+odd-electron doublet passes the system rules and then fails the RHF rule.
+An even-electron doublet fails parity for both UHF and ROHF.
+
+Example `error` objects (in the common error envelope):
+
+```json
+{"kind":"invalid_input","location":"method.guess.file","message":"Restart coefficient checksum does not match"}
+```
+
+```json
+{"kind":"not_converged","location":null,"message":"SCF did not converge after 2 iterations: energy change -0.001 hartree, residual 0.02 hartree"}
+```
+
+Use the existing error document without partial results or success side-cars
+for nonconvergence. Use the runtime rules for unsupported types and back-end
+errors. The executable emits JSON only on stdout.
+
+## Reproducibility and deferred work
+
+**(proposed)** Use serial MahoQC contraction order and the fixed frame
+throughout each run. Follow the [runtime reproducibility limits](runtime-model.md#reproducibility)
+and record backend, precision, threads and input/data identities. Report
+backend eigenvector signs and rotations as returned: compare densities or
+subspace projectors, not individual vectors in degenerate classes. At a
+cross-class degeneracy the selected determinant may depend on the eigenbasis;
+no bitwise agreement across back ends or guarantees about branch selection.
+
+Deferred by the owner: stability analysis, point-group symmetry, level shift,
+fractional occupation, second-order SCF, packed ERIs, and direct SCF.
+Overlap-based occupation tracking is also deferred by the owner. Further
+proposed deferrals are complex orbitals, damping and restart conversion.
+
+<a id="proposed-decisions"></a>
+## Proposed decisions
+
+The owner requirements are unchanged. Review the proposed real-only domain,
+API names and ownership, overlap failure/metric checks and cutoff equality,
+scalar defaults and iteration cap, contraction order and symmetric solve,
+shared UHF coefficients and norm, DIIS scaling/conditioning/fallback, final
+in-class reporting, single basis selector, JSON names/placement and errors,
+restart record layout, same-method/count restriction and retained-span check, and
+reproducibility limits above. Verification choices and precision budgets are
+listed in the [verification plan](../verification/scf.md#proposed-decisions).
