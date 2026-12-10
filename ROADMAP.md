@@ -16,7 +16,7 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M7 | Reduced density matrices | 1- to 4-particle reduced density matrices from CI wave functions, with checks of contraction, symmetry, N-representability conditions, and the energy recomputed from them | Not started |
 | M8 | CCSD and CCSD(T) | Coupled-cluster singles and doubles on a Hartree-Fock reference, verified against full CI, and the perturbative triples correction (T) | Not started |
 | M9 | MP2 gradients | Analytic MP2 gradients (relaxed densities and the response equations they need), with geometry optimization and frequencies through the M4 machinery; MP2 reduced density matrices | Not started |
-| M10 | CCSD gradients | Analytic CCSD gradients (Lambda equations and relaxed densities), with geometry optimization and frequencies through the M4 machinery; CCSD reduced density matrices | Not started |
+| M10 | CCSD and CCSD(T) gradients | Analytic CCSD and CCSD(T) gradients (Lambda equations, the triples contributions, and relaxed densities), with geometry optimization and frequencies through the M4 machinery; CCSD and CCSD(T) reduced density matrices | Not started |
 | M11 | PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, energies | Not started |
 | M12 | PM6 corrections | Dispersion and hydrogen-bond corrections to PM6: PM6-DH2 and PM6-D3H4 | Not started |
 | M13 | PM7 | The PM7 method | Not started |
@@ -29,8 +29,8 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 Owner decisions of 2026-12-10: ROHF was added to M3; Hartree-Fock gradients,
 geometry optimization and frequencies follow Hartree-Fock as M4; configuration
 interaction (M6) and reduced density matrices from CI wave functions (M7) come
-before CCSD and CCSD(T) (M8), whose verification uses full CI; the MP2 and CCSD gradients
-follow as M9 and M10, and they also provide the reduced density matrices of
+before CCSD and CCSD(T) (M8), whose verification uses full CI; the MP2, CCSD and CCSD(T)
+gradients follow as M9 and M10, and they also provide the reduced density matrices of
 those methods; the PM6 corrections are PM6-DH2 and PM6-D3H4, PM7 follows them,
 and the xTB methods are GFN2-xTB and g-xTB. Variational optimization of
 reduced density matrices (semidefinite programming) is not in the roadmap.
