@@ -22,7 +22,7 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M13 | PM7 | The PM7 method | Not started |
 | M14 | xTB | Extended tight-binding methods GFN2-xTB and g-xTB, with their dispersion models | Not started |
 | M15 | Density functional theory | Numerical grids, exchange-correlation functionals, density fitting | Not started |
-| M16 | Coupled-cluster methods beyond CCSD(T) | Correlated wave-function methods beyond CCSD(T) | Not started |
+| M16 | Coupled-cluster methods beyond CCSD(T) | Equation-of-motion coupled cluster (EOM-CC) for excited and ionized states, and correlated wave-function methods beyond CCSD(T) | Not started |
 | M17 | Periodic systems | Lattice sums, Brillouin-zone sampling | Not started |
 | M18 | Relativistic methods | Two- and four-component Hamiltonians | Not started |
 
