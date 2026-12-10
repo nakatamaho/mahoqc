@@ -16,17 +16,19 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M7 | MP2 gradients | Analytic MP2 gradients (relaxed densities and the response equations they need), with geometry optimization and frequencies through the M4 machinery | Not started |
 | M8 | CCSD gradients | Analytic CCSD gradients (Lambda equations and relaxed densities), with geometry optimization and frequencies through the M4 machinery | Not started |
 | M9 | PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, energies | Not started |
-| M10 | PM6-DH2 | Dispersion and hydrogen-bond corrections to PM6 | Not started |
-| M11 | xTB | Extended tight-binding Hamiltonians and their dispersion models | Not started |
-| M12 | Density functional theory | Numerical grids, exchange-correlation functionals, density fitting | Not started |
-| M13 | Coupled-cluster methods beyond CCSD | Correlated wave-function methods beyond CCSD | Not started |
-| M14 | Periodic systems | Lattice sums, Brillouin-zone sampling | Not started |
-| M15 | Relativistic methods | Two- and four-component Hamiltonians | Not started |
+| M10 | PM6 corrections | Dispersion and hydrogen-bond corrections to PM6: PM6-DH2 and PM6-D3H4 | Not started |
+| M11 | PM7 | The PM7 method | Not started |
+| M12 | xTB | Extended tight-binding Hamiltonians and their dispersion models | Not started |
+| M13 | Density functional theory | Numerical grids, exchange-correlation functionals, density fitting | Not started |
+| M14 | Coupled-cluster methods beyond CCSD | Correlated wave-function methods beyond CCSD | Not started |
+| M15 | Periodic systems | Lattice sums, Brillouin-zone sampling | Not started |
+| M16 | Relativistic methods | Two- and four-component Hamiltonians | Not started |
 
 Owner decisions of 2026-12-10: ROHF was added to M3, CCSD inserted after MP2,
 and Hartree-Fock gradients, geometry optimization and frequencies inserted as
 M4; the later milestones were renumbered (PM6 was M5, relativistic methods
-M11); MP2 and CCSD gradients follow CCSD as M7 and M8. Gradients of the
+M11); MP2 and CCSD gradients follow CCSD as M7 and M8; the PM6 corrections
+are PM6-DH2 and PM6-D3H4, and PM7 follows them as M11. Gradients of the
 semi-empirical methods belong to their milestones.
 
 Hartree-Fock comes first because its self-consistent-field procedure can be
@@ -51,7 +53,7 @@ then reuse it.
 
 ## Agreement with external programs for parametrized methods
 
-For PM6 and xTB the publications may leave details undetermined, and the
+For PM6, PM7 and xTB the publications may leave details undetermined, and the
 source-independence policy excludes reading another program to settle them. The
 level of agreement with black-box results that these milestones must reach is
 therefore not fixed in advance. It is set after the first comparison data
