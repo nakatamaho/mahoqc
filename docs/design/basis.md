@@ -1,7 +1,8 @@
 # The `basis` module
 
-Status: draft for milestone M2, written before implementation. It becomes
-normative when the owner accepts it with the milestone.
+Status: Accepted by the owner on 2026-12-11 with milestone M2. The `basis`
+module, the data directory, and the import tool implement it, and it is
+normative.
 
 This document maps the formulation
 [`gaussian-basis.md`](../formulation/basis/gaussian-basis.md) to the `basis`
@@ -1458,7 +1459,8 @@ Their oracles are in [`basis.md`](../verification/basis.md).
 <a id="decisions-made-in-drafting"></a>
 ## Decisions made in drafting
 
-These go beyond the owner's decisions of 2026-12-08 and are open to reversal.
+These went beyond the owner's decisions of 2026-12-08; they were accepted
+with milestone M2 on 2026-12-11.
 
 | Topic | Decision | Alternative not taken |
 | --- | --- | --- |

@@ -1,7 +1,7 @@
 # The `integrals` module and `mahoqc-integrals`
 
-Status: draft for milestone M2, written before implementation. It becomes
-normative when the owner accepts it with the milestone.
+Status: Accepted by the owner on 2026-12-11 with milestone M2. The
+`integrals` module and `mahoqc-integrals` implement it, and it is normative.
 
 This document maps the formulations
 [`molecular-integrals.md`](../formulation/integrals/molecular-integrals.md) and
@@ -961,8 +961,8 @@ environment. Their oracles and tolerances are in
 <a id="decisions-made-in-drafting"></a>
 ## Decisions made in drafting
 
-These go beyond the owner's decisions of 2026-12-08 and 2026-12-09 and are open
-to reversal.
+These went beyond the owner's decisions of 2026-12-08 and 2026-12-09; they
+were accepted with milestone M2 on 2026-12-11.
 
 | Topic | Decision | Alternative not taken |
 | --- | --- | --- |

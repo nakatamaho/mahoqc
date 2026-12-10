@@ -23,6 +23,6 @@ mathematics in [`../formulation/`](../formulation/README.md).
 - [`code-naming.md`](code-naming.md): mapping from notation to identifiers.
 - [`system.md`](system.md): the `system` module and `mahoqc-system` (M1).
 - [`basis.md`](basis.md): the `basis` module and the import of basis-set data
-  (M2, draft).
+  (M2).
 - [`integrals.md`](integrals.md): the `integrals` module, the Boys function,
-  and `mahoqc-integrals` (M2, draft).
+  and `mahoqc-integrals` (M2).
