@@ -10,18 +10,22 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M1 | System definition | Elements, geometry, charge and multiplicity, nuclear repulsion | Done |
 | M2 | Gaussian basis and integrals | Basis functions, Boys function, overlap, kinetic, nuclear attraction, electron repulsion | In progress |
 | M3 | Hartree-Fock | Self-consistent field and convergence acceleration: restricted (RHF) first, then unrestricted (UHF) and restricted open-shell (ROHF) | Not started |
-| M4 | MP2 | Integral transformation and second-order perturbation energy | Not started |
-| M5 | CCSD | Coupled-cluster singles and doubles on a Hartree-Fock reference | Not started |
-| M6 | PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, energies | Not started |
-| M7 | PM6-DH2 | Dispersion and hydrogen-bond corrections to PM6 | Not started |
-| M8 | xTB | Extended tight-binding Hamiltonians and their dispersion models | Not started |
-| M9 | Density functional theory | Numerical grids, exchange-correlation functionals, density fitting | Not started |
-| M10 | Coupled-cluster methods beyond CCSD | Correlated wave-function methods beyond CCSD | Not started |
-| M11 | Periodic systems | Lattice sums, Brillouin-zone sampling | Not started |
-| M12 | Relativistic methods | Two- and four-component Hamiltonians | Not started |
+| M4 | Hartree-Fock gradients, geometry optimization, frequencies | Derivative integrals, analytic Hartree-Fock gradients (RHF, UHF, ROHF), geometry optimization, harmonic frequencies from finite differences of analytic gradients | Not started |
+| M5 | MP2 | Integral transformation and second-order perturbation energy | Not started |
+| M6 | CCSD | Coupled-cluster singles and doubles on a Hartree-Fock reference | Not started |
+| M7 | PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, energies | Not started |
+| M8 | PM6-DH2 | Dispersion and hydrogen-bond corrections to PM6 | Not started |
+| M9 | xTB | Extended tight-binding Hamiltonians and their dispersion models | Not started |
+| M10 | Density functional theory | Numerical grids, exchange-correlation functionals, density fitting | Not started |
+| M11 | Coupled-cluster methods beyond CCSD | Correlated wave-function methods beyond CCSD | Not started |
+| M12 | Periodic systems | Lattice sums, Brillouin-zone sampling | Not started |
+| M13 | Relativistic methods | Two- and four-component Hamiltonians | Not started |
 
-ROHF was added to M3 and CCSD inserted as M5 by the owner on 2026-12-10; the
-later milestones were renumbered (PM6 was M5, relativistic methods M11).
+Owner decisions of 2026-12-10: ROHF was added to M3, CCSD inserted after MP2,
+and Hartree-Fock gradients, geometry optimization and frequencies inserted as
+M4; the later milestones were renumbered (PM6 was M5, relativistic methods
+M11). Gradients of the semi-empirical methods belong to their milestones;
+where the gradients of the correlated methods go is not yet decided.
 
 Hartree-Fock comes first because its self-consistent-field procedure can be
 verified against analytic cases and invariants, and the semi-empirical methods
