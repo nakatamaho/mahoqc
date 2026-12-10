@@ -167,3 +167,30 @@ not from the readers or writers of another program.
 
 The schema is specified in [`input-output-schema.md`](input-output-schema.md)
 and the side-car files in [`side-car-format.md`](side-car-format.md).
+
+<a id="build-and-install-layout"></a>
+**Build and install layout (M2 part C;
+[`basis.md`](basis.md#data-directory)).** The build tree has the layout of an
+installed tree. The executables `mahoqc-<module>` are built into
+`<build>/<bindir>/` and installed into `<prefix>/<bindir>/`; the basis-set data
+directory `modules/basis/data/bse/` is copied into
+`<build>/<datadir>/mahoqc/basis/bse/` and installed into
+`<prefix>/<datadir>/mahoqc/basis/bse/`. `<bindir>` and `<datadir>` are
+`CMAKE_INSTALL_BINDIR` and `CMAKE_INSTALL_DATADIR` of `GNUInstallDirs`, by
+default `bin` and `share`.
+
+- The build-tree copy mirrors the source directory: when a file is added,
+  removed, or changed there, the build removes the copy and copies the
+  directory again ([`MahoqcDataMirror.cmake`](../../cmake/MahoqcDataMirror.cmake)).
+  The install rule removes an earlier installed data directory before it
+  copies the directory, so no file of an earlier installation stays behind.
+- The relative data path from `<bindir>` to the data directory is computed at
+  configure time and passed to each executable as a compile definition.
+  Configuration fails when `CMAKE_INSTALL_BINDIR` or `CMAKE_INSTALL_DATADIR`
+  is absolute or has a component `..`, and when `BUILD_SHARED_LIBS` is true:
+  the MahoQC libraries are static, so that an installed tree can be moved as
+  a whole ([`MahoqcInstallDirs.cmake`](../../cmake/MahoqcInstallDirs.cmake)).
+  Libraries outside MahoQC (BLAS and LAPACK, MPLAPACK) keep in the installed
+  executable the path they were linked from.
+- Only the executables and the data directory are installed; the libraries,
+  headers, and tests are not.

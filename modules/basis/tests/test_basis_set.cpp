@@ -1,5 +1,7 @@
 // Tests of the basis of a molecule (basis_input.hpp, basis_data.hpp,
-// basis_set.hpp) for every enabled real type: shells from basis-set data and
+// basis_set.hpp) for every enabled real type, from basis-set data already
+// read (detail::make_basis_set; the reading of the data directory is tested
+// by test_data_directory.cpp): shells from basis-set data and
 // from inline input, their order (GBS-DEF-002), the omission of primitives
 // with zero coefficient text, function_type, the function counts and offsets,
 // and every row of the error table of docs/design/basis.md, "Validation and
@@ -82,7 +84,22 @@ constexpr std::string_view test_set_text = R"({
       "ecp_potentials": []
     },
     "12": {"ecp_electrons": 10, "ecp_potentials": []},
-    "13": {"ecp_electrons": 10, "electron_shells": [], "ecp_potentials": []}
+    "13": {"ecp_electrons": 10, "electron_shells": [], "ecp_potentials": []},
+    "14": {
+      "electron_shells": [
+        {"function_type": "sto", "angular_momentum": [0], "exponents": ["1.0"], "coefficients": [["1.0"]]}
+      ]
+    },
+    "15": {
+      "electron_shells": [
+        {"function_type": "gaussian", "angular_momentum": [0], "exponents": ["1.0"], "coefficients": [["1.0"]]}
+      ]
+    },
+    "16": {
+      "electron_shells": [
+        {"function_type": "sto", "angular_momentum": [0], "exponents": ["-1.0"], "coefficients": [["1.0"]]}
+      ]
+    }
   }
 })";
 
@@ -99,7 +116,6 @@ struct Fixture {
 const std::vector<Fixture>& fixtures() {
     static const std::vector<Fixture> list{
         {"test-set", std::string(test_set_text)},
-        {"bad-json", "{\"elements\": {"},
         {"bad-elements", R"({"elements": []})"},
         {"bad-lengths", malformed_file(R"({"angular_momentum": [0], "exponents": ["1.0", "2.0"],
                                           "coefficients": [["1.0"]]})")},
@@ -117,21 +133,41 @@ const std::vector<Fixture>& fixtures() {
     return list;
 }
 
-// The fixtures as basis-set data; the bytes refer to the static strings.
-std::vector<basis::BasisSetData> make_library() {
-    std::vector<basis::BasisSetData> library;
+// The fixtures as basis-set data read and verified, as read_basis_set
+// returns it.
+std::vector<basis::BasisSetFile> make_library() {
+    std::vector<basis::BasisSetFile> library;
     for (const Fixture& fixture : fixtures()) {
-        library.push_back(basis::BasisSetData{
-            fixture.name, fixture.name + ".json", "Test-Set", "1", "0",
-            std::span<const unsigned char>(
-                reinterpret_cast<const unsigned char*>(fixture.text.data()), fixture.text.size())});
+        library.push_back(
+            basis::BasisSetFile{fixture.name, fixture.name + ".json", "Test-Set", "1", "0",
+                                io::parse_json(fixture.text, io::JsonKeys::any_string)});
     }
     return library;
 }
 
-const std::vector<basis::BasisSetData>& library() {
-    static const std::vector<basis::BasisSetData> instance = make_library();
+const std::vector<basis::BasisSetFile>& library() {
+    static const std::vector<basis::BasisSetFile> instance = make_library();
     return instance;
+}
+
+// The fixture of a name, compared after conversion to lower case, as
+// read_basis_set looks it up; null for an unknown name or inline shells.
+const basis::BasisSetFile* find_fixture(const basis::BasisInput& input) {
+    if (!input.name.has_value()) {
+        return nullptr;
+    }
+    std::string lower = *input.name;
+    for (char& character : lower) {
+        if (character >= 'A' && character <= 'Z') {
+            character = static_cast<char>(character - 'A' + 'a');
+        }
+    }
+    for (const basis::BasisSetFile& set : library()) {
+        if (set.name == lower) {
+            return &set;
+        }
+    }
+    return nullptr;
 }
 
 // The `numerics` section for Real at the precision of the process.
@@ -167,7 +203,8 @@ basis::BasisInput section(std::string_view text) {
 
 template <RealScalar Real>
 basis::BasisSet<Real> build(const mahoqc::system::Molecule<Real>& molecule, std::string_view text) {
-    return basis::detail::make_basis_set(molecule, section(text), library());
+    const basis::BasisInput input = section(text);
+    return basis::detail::make_basis_set(molecule, input, find_fixture(input));
 }
 
 template <RealScalar Real> std::vector<Real> reals(const std::vector<std::string>& texts) {
@@ -273,10 +310,6 @@ template <RealScalar Real> void test_shells_from_data() {
                         ErrorKind::internal_error);
     MAHOQC_CHECK_THROWS(set.first_function(-1, basis::FunctionKind::cartesian),
                         ErrorKind::internal_error);
-    const basis::BasisSetProvenance* provenance = set.data_provenance();
-    MAHOQC_CHECK(provenance != nullptr && provenance->name == "test-set" &&
-                 provenance->bse_name == "Test-Set" && provenance->bse_version == "1" &&
-                 provenance->sha256 == "0");
     // The order of the nuclei decides the order of the shells.
     const basis::BasisSet<Real> reversed =
         build(molecule_of<Real>({"H", "O", "H"}), R"({"name": "test-set"})");
@@ -288,7 +321,7 @@ template <RealScalar Real> void test_shells_from_data() {
 }
 
 // Inline shells: in input order, nondecreasing atoms, atoms without shells,
-// zero-coefficient primitives omitted, no function_type, no data provenance.
+// zero-coefficient primitives omitted, no function_type.
 template <RealScalar Real> void test_inline_shells() {
     const mahoqc::system::Molecule<Real> molecule = molecule_of<Real>({"H", "He", "H"});
     const basis::BasisSet<Real> set = build(molecule, R"({
@@ -308,7 +341,6 @@ template <RealScalar Real> void test_inline_shells() {
                  },
                  "");
     MAHOQC_CHECK(set.requested() == basis::FunctionKind::cartesian);
-    MAHOQC_CHECK(set.data_provenance() == nullptr);
     MAHOQC_CHECK(set.function_count(basis::FunctionKind::cartesian) == 1 + 28 + 10 + 3);
     MAHOQC_CHECK(set.function_count(basis::FunctionKind::spherical) == 1 + 13 + 7 + 3);
     // An empty list of shells is a basis without functions.
@@ -347,16 +379,11 @@ template <RealScalar Real> void test_errors() {
                             ErrorKind::invalid_input, "basis.functions", functions);
     check_input_error<Real>(R"({"name": "test-set", "functions": 1})", ErrorKind::invalid_input,
                             "basis.functions", functions);
-    // Unknown basis-set name: the list of the build (here the fixtures).
-    check_input_error<Real>(
-        R"({"name": "sto-3g"})", ErrorKind::invalid_input, "basis.name",
-        "\"sto-3g\" is not a basis set of this build; available: test-set, "
-        "bad-json, bad-elements, bad-lengths, bad-combination, bad-zero-column, "
-        "bad-exponent, bad-momentum, bad-number");
-    // ... and with the embedded data of this build, which has none yet.
-    MAHOQC_CHECK_ERROR(basis::make_basis_set(h2, section(R"({"name": "sto-3\tg"})")),
-                       ErrorKind::invalid_input, "basis.name",
-                       "\"sto-3\\tg\" is not a basis set of this build; available: none");
+    // A named basis set without its data is a defect of the caller. (Unknown
+    // names are reported by read_basis_set, test_data_directory.cpp.)
+    MAHOQC_CHECK_THROWS(
+        basis::detail::make_basis_set(h2, section(R"({"name": "sto-3g"})"), nullptr),
+        ErrorKind::internal_error);
     // Element without data; the name as given.
     MAHOQC_CHECK_ERROR(build(molecule_of<Real>({"H", "Li"}), R"({"name": "Test-SET"})"),
                        ErrorKind::invalid_input, "basis.name",
@@ -443,27 +470,48 @@ template <RealScalar Real> void test_errors() {
             ErrorKind::invalid_input, "basis.shells[0]",
             "The contracted function of shell 0 has no positive norm in binary32");
     }
-    // Malformed data: internal_error without a location, with the full message
-    // for a non-positive exponent and a column of zeros
-    // (docs/design/basis.md, "Validation and errors", the format of <detail>).
-    MAHOQC_CHECK_ERROR(build(h2, R"({"name": "bad-exponent"})"), ErrorKind::internal_error, "",
+    // Slater-type functions for an element of the molecule (Si, element 14);
+    // the same entry for an element not in the molecule is not examined. The
+    // function type is checked before the exponents (S, element 16, has a
+    // negative exponent as well).
+    MAHOQC_CHECK_ERROR(build(molecule_of<Real>({"H", "Si"}, 0, 2), R"({"name": "test-set"})"),
+                       ErrorKind::unsupported, "basis.name",
+                       "The basis set \"test-set\" has Slater-type functions for Si; they are not "
+                       "supported");
+    MAHOQC_CHECK_ERROR(build(molecule_of<Real>({"S"}), R"({"name": "Test-Set"})"),
+                       ErrorKind::unsupported, "basis.name",
+                       "The basis set \"Test-Set\" has Slater-type functions for S; they are not "
+                       "supported");
+    MAHOQC_CHECK(build(h2, R"({"name": "test-set"})").shells().size() == 4);
+    // A function type outside the accepted values is malformed (P, element 15).
+    MAHOQC_CHECK_ERROR(build(molecule_of<Real>({"H", "P"}), R"({"name": "test-set"})"),
+                       ErrorKind::invalid_input, "basis.name",
+                       "Basis-set data \"test-set\" is malformed: elements.15.electron_shells[0]: "
+                       "function type \"gaussian\" is not gto, gto_spherical, gto_cartesian, or "
+                       "sto");
+    // Malformed data: invalid_input at basis.name (part C; internal_error in
+    // part A), with the full message for a non-positive exponent and a column
+    // of zeros (docs/design/basis.md, "Validation and errors", the format of
+    // <detail>).
+    MAHOQC_CHECK_ERROR(build(h2, R"({"name": "bad-exponent"})"), ErrorKind::invalid_input,
+                       "basis.name",
                        "Basis-set data \"bad-exponent\" is malformed: "
                        "elements.1.electron_shells[0]: exponent 0 is not positive");
-    MAHOQC_CHECK_ERROR(build(h2, R"({"name": "bad-zero-column"})"), ErrorKind::internal_error,
-                       "",
+    MAHOQC_CHECK_ERROR(build(h2, R"({"name": "bad-zero-column"})"), ErrorKind::invalid_input,
+                       "basis.name",
                        "Basis-set data \"bad-zero-column\" is malformed: "
                        "elements.1.electron_shells[0], coefficient column 0: every coefficient "
                        "is zero");
     for (const std::string_view name :
-         {"bad-json", "bad-elements", "bad-lengths", "bad-combination", "bad-zero-column",
-          "bad-exponent", "bad-momentum", "bad-number"}) {
+         {"bad-elements", "bad-lengths", "bad-combination", "bad-zero-column", "bad-exponent",
+          "bad-momentum", "bad-number"}) {
         bool caught = false;
         try {
             static_cast<void>(build(h2, R"({"name": ")" + std::string(name) + "\"}"));
         } catch (const mahoqc::Error& error) {
             const std::string prefix =
                 "Basis-set data \"" + std::string(name) + "\" is malformed: ";
-            caught = error.kind() == ErrorKind::internal_error && error.location().empty() &&
+            caught = error.kind() == ErrorKind::invalid_input && error.location() == "basis.name" &&
                      std::string(error.what()).rfind(prefix, 0) == 0;
             if (!caught) {
                 std::cerr << "    found: " << error.what() << "\n";
@@ -582,32 +630,11 @@ void test_functions_option() {
     MAHOQC_CHECK(input.shells[0].location == "basis.shells[0]");
 }
 
-// The structure check of the data tests (docs/verification/basis.md, "Data
-// files") on the fixtures.
-void test_data_check() {
-    const basis::DataCheck check = basis::check_basis_set_data(library()[0]);
-    MAHOQC_CHECK(check.elements == 8);
-    // H: 2, He: 1, O: 3 + 2 + 1 shells; F (l = 7) and Na (a potential) are
-    // unsupported; Ne, Mg, and Al (potentials without electron shells) have no
-    // electron shells.
-    MAHOQC_CHECK(check.shells == 9);
-    MAHOQC_CHECK(check.unsupported_elements == (std::vector<std::string>{"9", "11"}));
-    MAHOQC_CHECK(check.elements_without_functions ==
-                 (std::vector<std::string>{"10", "12", "13"}));
-    for (std::size_t index = 1; index < library().size(); ++index) {
-        MAHOQC_CHECK_THROWS(basis::check_basis_set_data(library()[index]),
-                            ErrorKind::internal_error);
-    }
-    MAHOQC_CHECK(basis::find_basis_set(library(), "TEST-SET") == &library()[0]);
-    MAHOQC_CHECK(basis::find_basis_set(library(), "test_set") == nullptr);
-}
-
 } // namespace
 
 int main(int argc, char** argv) {
     return mahoqc::test::run(argc, argv, [] {
         test_functions_option();
-        test_data_check();
         mahoqc::test::for_each_real_type([]<typename Real>(std::type_identity<Real>) {
             test_shells_from_data<Real>();
             test_inline_shells<Real>();

@@ -1,0 +1,14 @@
+# Files whose bytes are hashed in a provenance record are never changed by
+# Git: no line-end conversion (docs/design/basis.md, "Data directory", line
+# ends). These are the data files and reference files of the Basis Set
+# Exchange and its license, in the data directory and in the test fixture.
+# The index and the provenance records are MahoQC files and keep the default.
+# tools/check-repository-policy.sh checks the attribute.
+/modules/basis/data/bse/*.json -text
+/modules/basis/data/bse/index.json !text
+/modules/basis/data/bse/*.provenance.json !text
+/modules/basis/data/bse/BSE-LICENSE.txt -text
+/tests/fixtures/basis-data/valid/*.json -text
+/tests/fixtures/basis-data/valid/index.json !text
+/tests/fixtures/basis-data/valid/*.provenance.json !text
+/tests/fixtures/basis-data/valid/BSE-LICENSE.txt -text

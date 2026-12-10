@@ -21,7 +21,7 @@ from .jsontext import JsonError, JsonNumber, PathError, dump_bytes, load_file, p
 # that the two agree.
 CURRENT_VERSIONS = {
     "mahoqc-input": 1,
-    "mahoqc-output": 1,
+    "mahoqc-output": 2,
     "mahoqc-comparison": 1,
     "mahoqc-external-reference": 1,
     "mahoqc-molecule-provenance": 1,

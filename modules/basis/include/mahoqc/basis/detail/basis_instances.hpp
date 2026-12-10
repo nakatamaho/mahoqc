@@ -16,10 +16,11 @@ namespace mahoqc::basis {
 extern template struct Shell<Binary32>;
 extern template class BasisSet<Binary32>;
 extern template BasisSet<Binary32> make_basis_set<Binary32>(const system::Molecule<Binary32>&,
-                                                            const BasisInput&);
+                                                            const BasisInput&, const DataLocation&,
+                                                            DataUse&);
 extern template BasisSet<Binary32>
 detail::make_basis_set<Binary32>(const system::Molecule<Binary32>&, const BasisInput&,
-                                 std::span<const BasisSetData>);
+                                 const BasisSetFile*);
 extern template std::vector<Binary32> cartesian_to_spherical<Binary32>(int);
 extern template Binary32 primitive_normalization<Binary32>(int, const Binary32&);
 extern template Binary32 component_normalization<Binary32>(const std::array<int, 3>&);
@@ -28,10 +29,11 @@ extern template Binary32 contraction_norm_sum<Binary32>(int, const std::vector<B
 extern template struct Shell<Binary64>;
 extern template class BasisSet<Binary64>;
 extern template BasisSet<Binary64> make_basis_set<Binary64>(const system::Molecule<Binary64>&,
-                                                            const BasisInput&);
+                                                            const BasisInput&, const DataLocation&,
+                                                            DataUse&);
 extern template BasisSet<Binary64>
 detail::make_basis_set<Binary64>(const system::Molecule<Binary64>&, const BasisInput&,
-                                 std::span<const BasisSetData>);
+                                 const BasisSetFile*);
 extern template std::vector<Binary64> cartesian_to_spherical<Binary64>(int);
 extern template Binary64 primitive_normalization<Binary64>(int, const Binary64&);
 extern template Binary64 component_normalization<Binary64>(const std::array<int, 3>&);
@@ -41,10 +43,11 @@ extern template Binary64 contraction_norm_sum<Binary64>(int, const std::vector<B
 extern template struct Shell<Binary128>;
 extern template class BasisSet<Binary128>;
 extern template BasisSet<Binary128> make_basis_set<Binary128>(const system::Molecule<Binary128>&,
-                                                              const BasisInput&);
+                                                              const BasisInput&,
+                                                              const DataLocation&, DataUse&);
 extern template BasisSet<Binary128>
 detail::make_basis_set<Binary128>(const system::Molecule<Binary128>&, const BasisInput&,
-                                  std::span<const BasisSetData>);
+                                  const BasisSetFile*);
 extern template std::vector<Binary128> cartesian_to_spherical<Binary128>(int);
 extern template Binary128 primitive_normalization<Binary128>(int, const Binary128&);
 extern template Binary128 component_normalization<Binary128>(const std::array<int, 3>&);
@@ -55,10 +58,11 @@ extern template Binary128 contraction_norm_sum<Binary128>(int, const std::vector
 extern template struct Shell<MultiPrecision>;
 extern template class BasisSet<MultiPrecision>;
 extern template BasisSet<MultiPrecision>
-make_basis_set<MultiPrecision>(const system::Molecule<MultiPrecision>&, const BasisInput&);
+make_basis_set<MultiPrecision>(const system::Molecule<MultiPrecision>&, const BasisInput&,
+                               const DataLocation&, DataUse&);
 extern template BasisSet<MultiPrecision>
 detail::make_basis_set<MultiPrecision>(const system::Molecule<MultiPrecision>&, const BasisInput&,
-                                       std::span<const BasisSetData>);
+                                       const BasisSetFile*);
 extern template std::vector<MultiPrecision> cartesian_to_spherical<MultiPrecision>(int);
 extern template MultiPrecision primitive_normalization<MultiPrecision>(int, const MultiPrecision&);
 extern template MultiPrecision component_normalization<MultiPrecision>(const std::array<int, 3>&);

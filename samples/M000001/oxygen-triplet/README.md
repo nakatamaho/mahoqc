@@ -8,13 +8,13 @@ The multiplicity fixes the difference of the alpha and beta electron counts,
 $N_{\alpha} - N_{\beta} = M - 1$, here 2; the output reports the total, alpha, and
 beta counts.
 
-The executable is built as `apps/system/mahoqc-system` in the build directory
+The executable is built as `bin/mahoqc-system` in the build directory
 `build/<dir>`, for example `build/dev` of the `dev` preset. Run it from this
 directory with the path of the executable, three levels up to the repository
 root:
 
 ```bash
-../../../build/dev/apps/system/mahoqc-system input.json
+../../../build/dev/bin/mahoqc-system input.json
 ```
 
 It writes the output document, with the nuclear repulsion energy in hartree and

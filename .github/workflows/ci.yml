@@ -77,6 +77,11 @@ jobs:
           --require symbolic-system
           --require mahoqc-system-executable
           --require mahoqc-integrals-executable
+          --require basis-data_directory
+          --require basis-data-records
+          --require basis-data-installation
+          --require basis-data-environment
+          --require basis-import-tool-tests
           --require regression:system-water-singlet:binary64
           --require regression:system-water-singlet:binary32
           --require sample:h2-inline-bohr
@@ -205,6 +210,11 @@ jobs:
           --require symbolic-system
           --require mahoqc-system-executable
           --require mahoqc-integrals-executable
+          --require basis-data_directory
+          --require basis-data-records
+          --require basis-data-installation
+          --require basis-data-environment
+          --require basis-import-tool-tests
           --require regression:system-water-singlet:binary64
           --require regression:system-water-singlet:binary32
           --require sample:h2-inline-bohr
@@ -247,6 +257,11 @@ jobs:
           --require symbolic-system
           --require mahoqc-system-executable
           --require mahoqc-integrals-executable
+          --require basis-data_directory
+          --require basis-data-records
+          --require basis-data-installation
+          --require basis-data-environment
+          --require basis-import-tool-tests
           --require regression:system-water-singlet:binary64
           --require regression:system-water-singlet:binary32
           --require sample:h2-inline-bohr

@@ -61,10 +61,12 @@ template <RealScalar Real> void test_provenance() {
     const JsonValue scalar_type = mahoqc::io::scalar_type_record<Real>();
     const JsonValue provenance =
         mahoqc::io::provenance_record("mahoqc-test", scalar_type, test_back_end);
-    MAHOQC_CHECK(
-        keys_of(provenance) ==
-        (std::vector<std::string>{"program", "version", "source_revision", "compiler", "libraries",
-                                  "processor", "scalar_type", "constants_set", "threads"}));
+    MAHOQC_CHECK(keys_of(provenance) ==
+                 (std::vector<std::string>{"program", "version", "source_revision", "compiler",
+                                           "libraries", "processor", "scalar_type", "constants_set",
+                                           "data_files", "threads"}));
+    // data_files is [] in the record; the document writes OutputParts::data_files.
+    MAHOQC_CHECK(*provenance.find("data_files") == JsonValue::array());
     MAHOQC_CHECK(provenance.find("program")->string_value() == "mahoqc-test");
     // The version as read from the text of the top-level CMakeLists.txt at
     // configure time (modules/io/tests/CMakeLists.txt), not from
@@ -134,12 +136,24 @@ void test_run_record() {
     const system_clock::time_point started =
         sys_days{year{2026} / 12 / 7} + hours{1} + minutes{2} + seconds{3} + milliseconds{999};
     const auto wall_time = [&](std::int64_t count) -> std::string {
-        const JsonValue record =
-            mahoqc::io::run_record({.started = started, .wall_time = nanoseconds{count}});
+        const JsonValue record = mahoqc::io::run_record(
+            {.started = started, .wall_time = nanoseconds{count}, .data_directory = JsonValue()});
         return record.find("wall_time")->find("value")->number_text();
     };
-    const JsonValue record = mahoqc::io::run_record({.started = started, .wall_time = seconds{1}});
-    MAHOQC_CHECK(keys_of(record) == (std::vector<std::string>{"started", "wall_time"}));
+    const JsonValue record = mahoqc::io::run_record(
+        {.started = started, .wall_time = seconds{1}, .data_directory = JsonValue()});
+    MAHOQC_CHECK(keys_of(record) ==
+                 (std::vector<std::string>{"started", "wall_time", "data_directory"}));
+    // No data directory determined: null (mahoqc-output version 2).
+    MAHOQC_CHECK(record.find("data_directory")->is_null());
+    const JsonValue directory = parse_json(R"({"path": "/data", "source": "environment"})");
+    MAHOQC_CHECK(*mahoqc::io::run_record(
+                      {.started = started, .wall_time = seconds{1}, .data_directory = directory})
+                      .find("data_directory") == directory);
+    MAHOQC_CHECK_THROWS(
+        mahoqc::io::run_record(
+            {.started = started, .wall_time = seconds{1}, .data_directory = JsonValue::array()}),
+        ErrorKind::internal_error);
     // A quantity in the unit "second" of units-and-constants.md.
     MAHOQC_CHECK(*record.find("wall_time") == parse_json(R"({"value": 1e+00, "unit": "second"})"));
     // UTC to the second, without rounding the fraction up.
@@ -176,13 +190,30 @@ void test_success_document() {
                  (std::vector<std::string>{"schema", "status", "provenance", "input", "thresholds",
                                            "results", "warnings", "run"}));
     MAHOQC_CHECK(*document.find("schema") ==
-                 parse_json(R"({"name": "mahoqc-output", "version": 1})"));
+                 parse_json(R"({"name": "mahoqc-output", "version": 2})"));
     MAHOQC_CHECK(document.find("status")->string_value() == "success");
     MAHOQC_CHECK(*document.find("results") == results);
     MAHOQC_CHECK(*document.find("warnings") ==
                  parse_json(R"(["first warning", "second warning"])"));
     MAHOQC_CHECK(*document.find("run") == parse_json(R"({"started": "1970-01-01T00:00:00Z",
-                       "wall_time": {"value": 2.5e+00, "unit": "second"}})"));
+                       "wall_time": {"value": 2.5e+00, "unit": "second"}, "data_directory": null})"));
+    MAHOQC_CHECK(*document.find("provenance")->find("data_files") == JsonValue::array());
+    // The data files of the parts replace the member of the provenance record,
+    // in place, and the data directory is written in the run record.
+    mahoqc::io::OutputParts with_data = example_parts();
+    with_data.data_files = parse_json(
+        R"([{"kind": "basis_set", "name": "sto-3g", "file": "sto-3g.json", "sha256": "00"}])");
+    with_data.run.data_directory = parse_json(R"({"path": "/d", "source": "executable"})");
+    const JsonValue with_data_document = mahoqc::io::success_document(with_data, results);
+    MAHOQC_CHECK(keys_of(*with_data_document.find("provenance")) ==
+                 keys_of(*document.find("provenance")));
+    MAHOQC_CHECK(*with_data_document.find("provenance")->find("data_files") ==
+                 with_data.data_files);
+    MAHOQC_CHECK(*with_data_document.find("run")->find("data_directory") ==
+                 with_data.run.data_directory);
+    with_data.data_files = JsonValue::object();
+    MAHOQC_CHECK_THROWS(mahoqc::io::success_document(with_data, results),
+                        ErrorKind::internal_error);
     // Deterministic bytes: the same parts give the same text, and the text
     // reads back to the same document.
     const std::string text = write_json(document);
@@ -208,6 +239,8 @@ void test_error_document() {
     MAHOQC_CHECK(document.find("thresholds")->is_null());
     MAHOQC_CHECK(document.find("provenance")->find("scalar_type")->is_null());
     MAHOQC_CHECK(document.find("provenance")->find("threads")->find("linear_algebra")->is_null());
+    MAHOQC_CHECK(*document.find("provenance")->find("data_files") == JsonValue::array());
+    MAHOQC_CHECK(document.find("run")->find("data_directory")->is_null());
     MAHOQC_CHECK(*document.find("error") ==
                  parse_json(R"({"kind": "invalid_input", "message": "JSON: unexpected character",
                                 "location": "line 2, column 7"})"));

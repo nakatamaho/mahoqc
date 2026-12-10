@@ -1,6 +1,7 @@
-// Reading basis-set data in the program-neutral JSON format of the Basis Set
-// Exchange. See basis_data.hpp and docs/design/basis.md, "Basis-set data" and
-// "Shells from basis-set data".
+// The shells of an element in basis-set data in the program-neutral JSON
+// format of the Basis Set Exchange. See basis_data.hpp and docs/design/basis.md,
+// "Source and format", "Reading a basis set" (step 7), and "Shells from
+// basis-set data".
 
 #include "mahoqc/basis/basis_data.hpp"
 
@@ -13,6 +14,7 @@
 
 #include <charconv>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <system_error>
 
@@ -21,13 +23,7 @@ namespace mahoqc::basis {
 namespace {
 
 [[noreturn]] void throw_malformed(std::string_view set_name, const std::string& detail) {
-    throw Error(ErrorKind::internal_error,
-                "Basis-set data \"" + io::visible_text(set_name) + "\" is malformed: " + detail);
-}
-
-char to_lower_ascii(char character) {
-    return (character >= 'A' && character <= 'Z') ? static_cast<char>(character - 'A' + 'a')
-                                                  : character;
+    throw_malformed_data(set_name, detail);
 }
 
 // The decimal text of a number given as a JSON string (the form of the
@@ -82,13 +78,17 @@ std::vector<std::string> decimal_list(const io::JsonValue* value, std::string_vi
 }
 
 // The shells of one entry of "electron_shells", in the order of
-// docs/design/basis.md, "Shells from basis-set data".
+// docs/design/basis.md, "Shells from basis-set data". The entry is checked in
+// the order of step 7 of "Reading a basis set": structure, function type,
+// exponents and coefficients, angular momentum. `input_name` and `symbol`
+// are for the message of Slater-type functions.
 void append_entry_shells(const io::JsonValue& entry, std::string_view set_name,
+                         std::string_view input_name, const std::string& symbol,
                          const std::string& where, std::vector<DataShell>& shells) {
+    // Structure.
     if (entry.kind() != io::JsonKind::object) {
         throw_malformed(set_name, where + ": an entry must be an object");
     }
-    // Angular momenta.
     const io::JsonValue* momenta = entry.find("angular_momentum");
     if (momenta == nullptr || momenta->kind() != io::JsonKind::array ||
         momenta->elements().empty()) {
@@ -104,16 +104,8 @@ void append_entry_shells(const io::JsonValue& entry, std::string_view set_name,
         }
         angular_momenta.push_back(*l);
     }
-    // Exponents.
     const std::vector<std::string> exponents =
         decimal_list(entry.find("exponents"), set_name, where, "exponents");
-    for (std::size_t g = 0; g < exponents.size(); ++g) {
-        if (!decimal_text_is_positive(exponents[g])) {
-            throw_malformed(set_name,
-                            where + ": exponent " + std::to_string(g) + " is not positive");
-        }
-    }
-    // Coefficient columns, each of as many numbers as there are exponents.
     const io::JsonValue* columns = entry.find("coefficients");
     if (columns == nullptr || columns->kind() != io::JsonKind::array ||
         columns->elements().empty()) {
@@ -129,16 +121,8 @@ void append_entry_shells(const io::JsonValue& entry, std::string_view set_name,
                                           " coefficients for " + std::to_string(exponents.size()) +
                                           " exponents");
         }
-        bool nonzero = false;
-        for (const std::string& text : texts) {
-            nonzero = nonzero || !decimal_text_is_zero(text);
-        }
-        if (!nonzero) {
-            throw_malformed(set_name, column_where + ": every coefficient is zero");
-        }
         coefficient_columns.push_back(std::move(texts));
     }
-    // The function type, kept as text.
     std::optional<std::string> function_type;
     if (const io::JsonValue* type = entry.find("function_type"); type != nullptr) {
         if (type->kind() != io::JsonKind::string) {
@@ -155,6 +139,42 @@ void append_entry_shells(const io::JsonValue& entry, std::string_view set_name,
                                       " angular momenta need as many coefficient columns, not " +
                                       std::to_string(column_count));
     }
+    // Function type: kept as text; "sto" is not supported, and a value
+    // outside the accepted ones is malformed (docs/design/basis.md, "Source
+    // and format").
+    if (function_type.has_value()) {
+        if (*function_type == "sto") {
+            throw Error(ErrorKind::unsupported,
+                        "The basis set \"" + io::visible_text(input_name) +
+                            "\" has Slater-type functions for " + symbol +
+                            "; they are not supported",
+                        std::string(basis_name_location));
+        }
+        if (*function_type != "gto" && *function_type != "gto_spherical" &&
+            *function_type != "gto_cartesian") {
+            throw_malformed(set_name, where + ": function type \"" +
+                                          io::visible_text(*function_type) +
+                                          "\" is not gto, gto_spherical, gto_cartesian, or sto");
+        }
+    }
+    // Exponents and coefficients.
+    for (std::size_t g = 0; g < exponents.size(); ++g) {
+        if (!decimal_text_is_positive(exponents[g])) {
+            throw_malformed(set_name,
+                            where + ": exponent " + std::to_string(g) + " is not positive");
+        }
+    }
+    for (std::size_t column = 0; column < column_count; ++column) {
+        bool nonzero = false;
+        for (const std::string& text : coefficient_columns[column]) {
+            nonzero = nonzero || !decimal_text_is_zero(text);
+        }
+        if (!nonzero) {
+            throw_malformed(set_name, where + ", coefficient column " + std::to_string(column) +
+                                          ": every coefficient is zero");
+        }
+    }
+    // Angular momentum.
     for (const std::int64_t l : angular_momenta) {
         if (l > max_angular_momentum) {
             throw Error(ErrorKind::unsupported,
@@ -175,30 +195,12 @@ void append_entry_shells(const io::JsonValue& entry, std::string_view set_name,
     }
 }
 
-const io::JsonValue& elements_of(const io::JsonValue& document, std::string_view set_name) {
-    if (document.kind() != io::JsonKind::object) {
-        throw_malformed(set_name, "the document is not an object");
-    }
-    const io::JsonValue* elements = document.find("elements");
-    if (elements == nullptr || elements->kind() != io::JsonKind::object) {
-        throw_malformed(set_name, "\"elements\" must be an object");
-    }
-    return *elements;
-}
-
 } // namespace
 
-const BasisSetData* find_basis_set(std::span<const BasisSetData> library, std::string_view name) {
-    std::string lower(name);
-    for (char& character : lower) {
-        character = to_lower_ascii(character);
-    }
-    for (const BasisSetData& set : library) {
-        if (set.name == lower) {
-            return &set;
-        }
-    }
-    return nullptr;
+void throw_malformed_data(std::string_view name, const std::string& detail) {
+    throw Error(ErrorKind::invalid_input,
+                "Basis-set data \"" + io::visible_text(name) + "\" is malformed: " + detail,
+                std::string(basis_name_location));
 }
 
 bool decimal_text_is_zero(std::string_view text) noexcept {
@@ -213,26 +215,20 @@ bool decimal_text_is_zero(std::string_view text) noexcept {
     return true;
 }
 
-io::JsonValue parse_basis_set_data(const BasisSetData& set) {
-    const std::string_view text(reinterpret_cast<const char*>(set.bytes.data()), set.bytes.size());
-    io::JsonValue document;
-    try {
-        document = io::parse_json(text, io::JsonKeys::any_string);
-    } catch (const Error& error) {
-        throw_malformed(set.name, std::string(error.what()) + " at " + error.location());
+std::vector<DataShell> element_shells(const BasisSetFile& set, std::string_view input_name,
+                                      int atomic_number, std::size_t atom_index) {
+    const io::JsonValue& document = set.document;
+    if (document.kind() != io::JsonKind::object) {
+        throw_malformed(set.name, "the document is not an object");
     }
-    static_cast<void>(elements_of(document, set.name));
-    return document;
-}
-
-std::vector<DataShell> element_shells(const io::JsonValue& document, const BasisSetData& set,
-                                      std::string_view input_name, int atomic_number,
-                                      std::size_t atom_index) {
-    const io::JsonValue& elements = elements_of(document, set.name);
+    const io::JsonValue* elements = document.find("elements");
+    if (elements == nullptr || elements->kind() != io::JsonKind::object) {
+        throw_malformed(set.name, "\"elements\" must be an object");
+    }
     const std::string key = std::to_string(atomic_number);
     const std::string quoted_name = "\"" + io::visible_text(input_name) + "\"";
     const std::string symbol = io::visible_text(system::element_symbol(atomic_number));
-    const io::JsonValue* element = elements.find(key);
+    const io::JsonValue* element = elements->find(key);
     const std::string no_functions = "The basis set " + quoted_name + " has no functions for " +
                                      symbol + " (atoms[" + std::to_string(atom_index) + "])";
     if (element == nullptr) {
@@ -261,41 +257,11 @@ std::vector<DataShell> element_shells(const io::JsonValue& document, const Basis
     }
     std::vector<DataShell> shells;
     for (std::size_t index = 0; index < entries->elements().size(); ++index) {
-        append_entry_shells(entries->elements()[index], set.name,
+        append_entry_shells(entries->elements()[index], set.name, input_name, symbol,
                             "elements." + key + ".electron_shells[" + std::to_string(index) + "]",
                             shells);
     }
     return shells;
-}
-
-DataCheck check_basis_set_data(const BasisSetData& set) {
-    const io::JsonValue document = parse_basis_set_data(set);
-    const io::JsonValue& elements = elements_of(document, set.name);
-    DataCheck result;
-    for (const io::JsonMember& member : elements.members()) {
-        const std::string& key = member.key;
-        int atomic_number = 0;
-        const char* const end = key.data() + key.size();
-        const std::from_chars_result parsed = std::from_chars(key.data(), end, atomic_number);
-        if (parsed.ec != std::errc{} || parsed.ptr != end || key.front() == '0' ||
-            atomic_number < 1 || atomic_number > system::element_count) {
-            throw_malformed(set.name, "\"" + io::visible_text(key) +
-                                          "\" in \"elements\" is not an atomic number");
-        }
-        ++result.elements;
-        try {
-            result.shells += element_shells(document, set, set.name, atomic_number, 0).size();
-        } catch (const Error& error) {
-            if (error.kind() == ErrorKind::unsupported) {
-                result.unsupported_elements.push_back(key);
-            } else if (error.kind() == ErrorKind::invalid_input) {
-                result.elements_without_functions.push_back(key);
-            } else {
-                throw;
-            }
-        }
-    }
-    return result;
 }
 
 } // namespace mahoqc::basis

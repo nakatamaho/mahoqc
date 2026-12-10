@@ -42,3 +42,5 @@ foreach(test_name IN ITEMS containers multiply symmetric_eigen backend_control)
         ENVIRONMENT "${mahoqc_linalg_hostile_environment}"
     )
 endforeach()
+
+mahoqc_isolate_directory_tests()

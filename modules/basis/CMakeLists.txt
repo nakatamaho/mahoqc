@@ -1,22 +1,21 @@
 # The basis module: Gaussian shells, their components and normalization, the
-# Cartesian-to-solid-harmonic matrices, the embedded basis-set data, and the
-# basis of a molecule. See docs/design/basis.md.
+# Cartesian-to-solid-harmonic matrices, the reading of the basis-set data
+# directory at run time, and the basis of a molecule. See docs/design/basis.md.
+# The data directory itself (data/bse/) is copied into the build tree and
+# installed by the top-level CMakeLists.txt (the copy by
+# cmake/MahoqcDataMirror.cmake, the paths by cmake/MahoqcInstallDirs.cmake).
 #
 # basis depends on core, io, and system (same layer, listed in its design
 # document); it does not depend on linalg.
-
-include(${PROJECT_SOURCE_DIR}/cmake/MahoqcBasisData.cmake)
-set(mahoqc_basis_embedded_data ${CMAKE_CURRENT_BINARY_DIR}/embedded_basis_data.cpp)
-mahoqc_generate_basis_data(${CMAKE_CURRENT_SOURCE_DIR}/data/bse ${mahoqc_basis_embedded_data})
 
 add_library(mahoqc_basis
     src/basis_data.cpp
     src/basis_input.cpp
     src/basis_instances.cpp
     src/components.cpp
+    src/data_directory.cpp
     src/errors.cpp
     src/solid_harmonics.cpp
-    ${mahoqc_basis_embedded_data}
 )
 add_library(mahoqc::basis ALIAS mahoqc_basis)
 

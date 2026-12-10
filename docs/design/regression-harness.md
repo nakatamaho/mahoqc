@@ -343,7 +343,11 @@ strictly inside the resolved work directory; otherwise the run is refused and
 nothing is removed.
 
 The program is run with one thread: the thread variables of OpenMP and of the
-common BLAS and LAPACK libraries are set to 1. The output must record
+common BLAS and LAPACK libraries are set to 1. `MAHOQC_BASIS_DATA_DIR` is
+removed from the environment of every run, so that the executable of the build
+tree reads the basis-set data directory of the build tree, the copy of the
+committed data, and every self reference is produced from the committed data
+([`basis.md`](basis.md#finding-the-data-directory); M2 part C). The output must record
 `provenance.threads.linear_algebra` as 1; any other count, `null`, or a missing
 record fails the run. The exit status must agree with the document: 0 with
 `success`, nonzero with `error`. A run fails when the output states another
@@ -550,6 +554,12 @@ The rules of a migration:
   (`CURRENT_VERSIONS`) and, for `mahoqc-input` and `mahoqc-output`, in the `io`
   module. After a migration, `migrate-schema` checks that the recorded version is
   the new one, or prints the step of raising it in the same commit.
+
+The migrations made so far:
+
+| Schema | From | To | Change | Path map |
+| --- | --- | --- | --- | --- |
+| `mahoqc-output` | 1 | 2 | `"data_files": []` added to `provenance` after `constants_set`, and `"data_directory": null` to `run` where a document has one (M2 part C, [`input-output-schema.md`](input-output-schema.md#provenance)); every number of the 40 M1 self references unchanged | empty |
 
 ## Choices made in drafting
 

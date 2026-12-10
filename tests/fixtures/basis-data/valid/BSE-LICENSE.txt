@@ -1,0 +1,6 @@
+Stand-in license file of the MahoQC test fixture.
+
+This file takes the place of the license of the Basis Set Exchange in the
+fixture data directory tests/fixtures/basis-data/valid/. It was written for
+the tests of MahoQC; the files of this directory are distributed under the
+MahoQC license.

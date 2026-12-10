@@ -1,29 +1,64 @@
 # Basis-set data from the Basis Set Exchange
 
-This directory holds the Gaussian basis-set data that the `basis` module embeds
-at build time ([`basis.md`](../../../../docs/design/basis.md#basis-set-data)).
+This directory is the basis-set data directory of MahoQC
+([`basis.md`](../../../../docs/design/basis.md#data-directory)). It is
+copied into the build tree as `<build>/<datadir>/mahoqc/basis/bse/` and
+installed as `<prefix>/<datadir>/mahoqc/basis/bse/`, and `mahoqc-integrals`
+reads it at run time: from `MAHOQC_BASIS_DATA_DIR` when that variable is set
+(an absolute path), otherwise next to the executable
+([Finding the data directory](../../../../docs/design/basis.md#finding-the-data-directory)).
+Each data file is checked against the SHA-256 of its provenance record before
+it is used.
+
+## Origin and license
+
+The files `<stem>.json` (the basis set) and `<stem>.references.json` (its
+references) were retrieved from the programming interface of the Basis Set
+Exchange in its program-neutral JSON format and are stored unchanged. They are
+distributed under the terms of [`BSE-LICENSE.txt`](BSE-LICENSE.txt), the BSD
+3-Clause license with the copyright notice of the Basis Set Exchange
+(`Copyright (c) 2020 The Molecular Sciences Software Institute, Virginia
+Tech`).
+
+- `BSE-LICENSE.txt` is the file `LICENSE` of the repository
+  `MolSSI-BSE/basis_set_exchange` at commit
+  `4adaf1372c7101620ca1a9f3130be9ae97fb8f30`, retrieved on 2026-12-10 from
+  `https://raw.githubusercontent.com/MolSSI-BSE/basis_set_exchange/4adaf1372c7101620ca1a9f3130be9ae97fb8f30/LICENSE`,
+  unchanged; SHA-256
+  `14b5a1c21a9e0966e295b9e3d66c0cee9475ffe5931e74d063c3713e2ae9a496`.
+- Please cite the Basis Set Exchange: B. P. Pritchard, D. Altarawy, B. Didier,
+  T. D. Gibson, T. L. Windus, New Basis Set Exchange: An Open, Up-to-Date
+  Resource for the Molecular Sciences Community, J. Chem. Inf. Model. 59,
+  4814–4820 (2019), DOI `10.1021/acs.jcim.9b00725`
+  ([bibliography](../../../../docs/references/bibliography.md#pritchard-2019)).
+  The original publications of each basis set are listed in its provenance
+  record.
 
 | File | Content |
 | --- | --- |
-| `index.json` | Map from the MahoQC name of a basis set (its Basis Set Exchange name in lower case) to the file name |
-| `<file>.json` | The file retrieved from the Basis Set Exchange in its program-neutral JSON format, unchanged |
-| `<file>.provenance.json` | The provenance record of the file ([`basis.md`](../../../../docs/design/basis.md#provenance-record)) |
+| `README.md` | This notice |
+| `BSE-LICENSE.txt` | License text and copyright notice of the Basis Set Exchange, unchanged |
+| `index.json` | MahoQC name of each basis set (its Basis Set Exchange name in lower case) to its data file |
+| `<stem>.json` | The basis set as retrieved, unchanged |
+| `<stem>.references.json` | Its reference list as retrieved, unchanged |
+| `<stem>.provenance.json` | Its provenance record, written by MahoQC ([`basis.md`](../../../../docs/design/basis.md#provenance-record)) |
 
 ## Basis sets
 
-None yet. The index is empty, so a build accepts inline shells only and
-rejects every basis-set name. The first basis sets, STO-3G, 6-31G, and
-cc-pVDZ, are added by the import procedure of
-[`basis.md`](../../../../docs/design/basis.md#import-procedure).
+None yet. The index is empty, so `mahoqc-integrals` accepts inline shells
+only and refuses every basis-set name. The first basis sets, STO-3G, 6-31G,
+cc-pVDZ, and 6-31G\*, are added by the
+[import procedure](../../../../docs/design/basis.md#import-procedure).
 
 ## Adding a basis set
 
-Follow the import procedure of
-[`basis.md`](../../../../docs/design/basis.md#import-procedure), including
-the confirmation of the redistribution terms
-([What is confirmed at import](../../../../docs/design/basis.md#what-the-owner-must-confirm)).
-At configure time, CMake checks the SHA-256 of every file named in
-`index.json` against its provenance record and fails on a mismatch
-([`MahoqcBasisData.cmake`](../../../../cmake/MahoqcBasisData.cmake)). The
-data tests ([`basis.md`](../../../../docs/verification/basis.md#data-files))
-check the records and the structure of every file.
+Follow the [import procedure](../../../../docs/design/basis.md#import-procedure):
+confirm the terms, run `python3 -I tools/import-basis-set.py --name <name>
+--version <n> --imported-by <who>` from a clean checkout, have the hydrogen
+and oxygen numbers compared with the original publications
+([source fidelity](../../../../docs/verification/basis.md#source-fidelity-of-imported-data)),
+add the line the tool prints to the table above, and commit the files, the
+index, this notice, and the bibliography entries in one commit that changes no
+code. [`check-basis-data.py`](../../../../tools/check-basis-data.py) checks the
+directory: every file is recorded, every record has every member, and every
+SHA-256 matches.

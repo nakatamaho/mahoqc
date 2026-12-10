@@ -9,20 +9,6 @@
 
 namespace mahoqc::basis::detail {
 
-void throw_unknown_basis_set(std::string_view name, std::span<const BasisSetData> library) {
-    std::string available;
-    for (const BasisSetData& set : library) {
-        available += (available.empty() ? "" : ", ") + std::string(set.name);
-    }
-    if (available.empty()) {
-        available = "none";
-    }
-    throw Error(ErrorKind::invalid_input,
-                "\"" + io::visible_text(name) +
-                    "\" is not a basis set of this build; available: " + available,
-                std::string(basis_name_location));
-}
-
 void throw_atom_out_of_range(const std::string& shell_location, std::int64_t atom,
                              std::size_t atom_count) {
     throw Error(ErrorKind::invalid_input,

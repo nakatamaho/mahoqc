@@ -182,12 +182,27 @@ JsonValue warnings_record(const std::vector<std::string>& warnings) {
     return array;
 }
 
+// parts.provenance with its member data_files replaced by parts.data_files.
+JsonValue provenance_with_data_files(const OutputParts& parts) {
+    if (parts.provenance.kind() != JsonKind::object) {
+        return parts.provenance;
+    }
+    if (parts.data_files.kind() != JsonKind::array) {
+        throw Error(ErrorKind::internal_error, "io: the data files must be an array");
+    }
+    JsonValue provenance = JsonValue::object();
+    for (const JsonMember& member : parts.provenance.members()) {
+        provenance.add(member.key, member.key == "data_files" ? parts.data_files : member.value);
+    }
+    return provenance;
+}
+
 // The members before `results` or `error`.
 JsonValue document_head(const OutputParts& parts, std::string_view status) {
     JsonValue document = JsonValue::object();
     document.add("schema", schema_record());
     document.add("status", JsonValue::string(status));
-    document.add("provenance", parts.provenance);
+    document.add("provenance", provenance_with_data_files(parts));
     document.add("input", parts.input);
     document.add("thresholds", parts.thresholds);
     return document;
@@ -232,6 +247,7 @@ JsonValue provenance_record(std::string_view program, const JsonValue& scalar_ty
     record.add("processor", JsonValue::string(processor_description()));
     record.add("scalar_type", scalar_type);
     record.add("constants_set", JsonValue::string(constants::codata2022.name));
+    record.add("data_files", JsonValue::array());
     JsonValue& threads = record.add("threads", JsonValue::object());
     threads.add("linear_algebra", linear_algebra_threads(scalar_type, back_end.threads));
     return record;
@@ -243,6 +259,10 @@ JsonValue run_record(const RunRecord& run) {
     JsonValue& wall_time = record.add("wall_time", JsonValue::object());
     wall_time.add("value", JsonValue::number(nanoseconds_in_seconds(run.wall_time.count())));
     wall_time.add("unit", JsonValue::string("second"));
+    if (!run.data_directory.is_null() && run.data_directory.kind() != JsonKind::object) {
+        throw Error(ErrorKind::internal_error, "io: the data directory must be an object or null");
+    }
+    record.add("data_directory", run.data_directory);
     return record;
 }
 

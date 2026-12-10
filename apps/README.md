@@ -11,6 +11,18 @@ executable name, so that the regression harness finds it
 The tests of an executable run it as a separate process on input documents
 and check its output documents and exit status.
 
+The executables are built into `<build>/bin/` and installed into
+`<prefix>/bin/` (more precisely `CMAKE_INSTALL_BINDIR`), next to the
+basis-set data directory `<build>/share/mahoqc/basis/bse/` or
+`<prefix>/share/mahoqc/basis/bse/` that `mahoqc-integrals` reads
+([`docs/design/architecture.md`](../docs/design/architecture.md#build-and-install-layout)):
+
+```bash
+cmake --build build/dev
+build/dev/bin/mahoqc-integrals input.json
+cmake --install build/dev --prefix <prefix>
+```
+
 | Executable | Module | Milestone | Design |
 | --- | --- | --- | --- |
 | [`mahoqc-system`](system/main.cpp) | `system` | M1 | [`system.md`](../docs/design/system.md) ("The executable `mahoqc-system`") |

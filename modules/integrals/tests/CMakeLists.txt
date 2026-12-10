@@ -74,3 +74,5 @@ target_link_libraries(integrals_test_invariants PRIVATE mahoqc::integrals mahoqc
 mahoqc_integrals_add_test(integrals-invariants integrals_test_invariants
     ARGS ${CMAKE_CURRENT_SOURCE_DIR}/data/integrals-contracted-references.txt
     HOSTILE_ARGS --every 10)
+
+mahoqc_isolate_directory_tests()

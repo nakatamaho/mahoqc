@@ -13,6 +13,7 @@
 #include "mahoqc/basis/basis_data.hpp"
 #include "mahoqc/basis/basis_input.hpp"
 #include "mahoqc/basis/components.hpp"
+#include "mahoqc/basis/data_directory.hpp"
 #include "mahoqc/basis/normalization.hpp"
 #include "mahoqc/core/decimal.hpp"
 #include "mahoqc/core/error.hpp"
@@ -50,20 +51,12 @@ template <RealScalar Real> struct Shell {
     std::string location; // where the shell came from, for messages
 };
 
-// The provenance of the embedded data a basis was built from.
-struct BasisSetProvenance {
-    std::string name;        // MahoQC name
-    std::string bse_name;    // Basis Set Exchange name, from the provenance record
-    std::string bse_version; // Basis Set Exchange version, from the provenance record
-    std::string sha256;      // SHA-256 of the embedded file
-};
-
 template <RealScalar Real> class BasisSet;
 
 namespace detail {
 template <RealScalar Real>
 BasisSet<Real> make_basis_set(const system::Molecule<Real>& molecule, const BasisInput& input,
-                              std::span<const BasisSetData> library);
+                              const BasisSetFile* data);
 }
 
 // The basis of one molecule (GBS-DEF-002). Constructed only by
@@ -89,16 +82,10 @@ template <RealScalar Real> class BasisSet {
     // The function kinds requested by the input.
     FunctionKind requested() const noexcept { return requested_; }
 
-    // The provenance of the data used; null for inline shells.
-    const BasisSetProvenance* data_provenance() const noexcept {
-        return provenance_.has_value() ? &*provenance_ : nullptr;
-    }
-
   private:
     BasisSet() = default;
     friend BasisSet<Real> detail::make_basis_set<Real>(const system::Molecule<Real>&,
-                                                       const BasisInput&,
-                                                       std::span<const BasisSetData>);
+                                                       const BasisInput&, const BasisSetFile*);
 
     const std::vector<Index>& kind_offsets(FunctionKind kind) const {
         switch (kind) {
@@ -118,15 +105,12 @@ template <RealScalar Real> class BasisSet {
     std::vector<Index> cartesian_offsets_{0};
     std::vector<Index> spherical_offsets_{0};
     FunctionKind requested_ = FunctionKind::both;
-    std::optional<BasisSetProvenance> provenance_;
 };
 
 namespace detail {
 
 // The errors of docs/design/basis.md, "Validation and errors", that are
 // raised by make_basis_set. Defined in src/errors.cpp.
-[[noreturn]] void throw_unknown_basis_set(std::string_view name,
-                                          std::span<const BasisSetData> library);
 [[noreturn]] void throw_atom_out_of_range(const std::string& shell_location, std::int64_t atom,
                                           std::size_t atom_count);
 [[noreturn]] void throw_atoms_not_ordered(const std::string& shell_location);
@@ -174,11 +158,14 @@ Shell<Real> unnormalized_shell(Index atom_index, const std::array<Real, 3>& cent
     return shell;
 }
 
-// Builds the basis from `library` in place of the embedded data; see
-// basis::make_basis_set. Separate so that the tests can supply basis-set data.
+// Builds the basis from the basis set `data` already read and verified
+// (steps 1 to 6 of docs/design/basis.md, "Reading a basis set"), or from the
+// inline shells of the input when `data` is null; see basis::make_basis_set.
+// Separate so that the tests can supply basis-set data without a directory.
+// Throws internal_error when the input names a basis set and `data` is null.
 template <RealScalar Real>
 BasisSet<Real> make_basis_set(const system::Molecule<Real>& molecule, const BasisInput& input,
-                              std::span<const BasisSetData> library) {
+                              const BasisSetFile* data) {
     const std::vector<system::Nucleus<Real>>& nuclei = molecule.nuclei();
     BasisSet<Real> basis;
     basis.requested_ = input.functions;
@@ -186,19 +173,16 @@ BasisSet<Real> make_basis_set(const system::Molecule<Real>& molecule, const Basi
     // 1. The shells, nucleus by nucleus in input order and shell by shell in
     // order (GBS-DEF-002).
     if (input.name.has_value()) {
-        const std::string location(basis_name_location);
-        const BasisSetData* set = find_basis_set(library, *input.name);
-        if (set == nullptr) {
-            throw_unknown_basis_set(*input.name, library);
+        if (data == nullptr) {
+            throw Error(ErrorKind::internal_error,
+                        "basis::detail::make_basis_set: a named basis set without its data");
         }
-        basis.provenance_ =
-            BasisSetProvenance{std::string(set->name), std::string(set->bse_name),
-                               std::string(set->bse_version), std::string(set->sha256)};
-        const io::JsonValue document = parse_basis_set_data(*set);
+        const std::string location(basis_name_location);
+        // 7. Elements (docs/design/basis.md, "Reading a basis set").
         for (std::size_t atom = 0; atom < nuclei.size(); ++atom) {
-            const std::vector<DataShell> data =
-                element_shells(document, *set, *input.name, nuclei[atom].atomic_number, atom);
-            for (const DataShell& entry : data) {
+            const std::vector<DataShell> entries =
+                element_shells(*data, *input.name, nuclei[atom].atomic_number, atom);
+            for (const DataShell& entry : entries) {
                 // The numbers of the data, exponents first, located at basis.name.
                 std::vector<Real> exponents;
                 for (const std::string& text : entry.exponents) {
@@ -295,15 +279,28 @@ BasisSet<Real> make_basis_set(const system::Molecule<Real>& molecule, const Basi
 
 } // namespace detail
 
-// Builds the basis of a molecule from the parsed `basis` section and the
-// embedded basis-set data. Checks, in the order of docs/design/basis.md,
+// Builds the basis of a molecule from the parsed `basis` section. For a
+// named basis set, determines the data directory from `location`
+// (find_data_directory), records it in `use`, and reads the basis set from it
+// (read_basis_set), which records the verified file in `use`; the directory
+// is neither looked for nor opened for inline shells. `use` is filled as far
+// as reading got also when this function throws (docs/design/basis.md,
+// "Output record"). Then checks, in the order of docs/design/basis.md,
 // "Validation and errors": the shells, nucleus by nucleus in input order and
 // shell by shell in order; then the normalization of each shell. The form of
 // the section has been checked by read_basis_input. Throws mahoqc::Error with
-// the kinds, locations, and messages of that section.
+// the kinds, locations, and messages of "Validation and errors" and "Reading
+// a basis set".
 template <RealScalar Real>
-BasisSet<Real> make_basis_set(const system::Molecule<Real>& molecule, const BasisInput& input) {
-    return detail::make_basis_set(molecule, input, embedded_basis_sets());
+BasisSet<Real> make_basis_set(const system::Molecule<Real>& molecule, const BasisInput& input,
+                              const DataLocation& location, DataUse& use) {
+    if (!input.name.has_value()) {
+        return detail::make_basis_set(molecule, input, nullptr);
+    }
+    const DataDirectory directory = find_data_directory(location);
+    use.directory = directory;
+    const BasisSetFile data = read_basis_set(directory, *input.name, use);
+    return detail::make_basis_set(molecule, input, &data);
 }
 
 } // namespace mahoqc::basis

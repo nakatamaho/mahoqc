@@ -21,7 +21,17 @@ docs/design/side-car-format.md:
   - the errors of the design ("Validation and errors") and of the basis
     module that the executable passes on, and, in binary32, one input of each
     refused kind of the range checks, which gives an error document with
-    kind numerical_failure and exit status 1.
+    kind numerical_failure and exit status 1;
+  - the data directory (docs/verification/basis.md, "Data directory and
+    reading", tests of mahoqc-integrals): MAHOQC_BASIS_DATA_DIR set to the
+    fixture directory and to a copy of it, unset (the data directory of the
+    build tree, next to the executable), set to a missing directory, to a
+    copy with a hash mismatch, and to a path with a byte that is not valid
+    UTF-8; provenance.data_files and run.data_directory in success and error
+    documents. The expected SHA-256 is computed with hashlib.
+
+Every run has MAHOQC_BASIS_DATA_DIR removed from its environment unless the
+test sets it.
 
 The tolerance of the analytic values is relative (for s functions the
 absolute companion is the value itself, docs/design/integrals.md,
@@ -35,6 +45,7 @@ eps_p for the closed forms evaluated here at 50 digits and rounded: in all
 
 Usage:
     test_mahoqc_integrals.py --program PATH --types binary32,binary64[,binary128][,mpfr]
+        --fixture-data DIR --build-data-directory DIR
 """
 
 from __future__ import annotations
@@ -43,6 +54,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -146,22 +158,28 @@ class Runner:
         self.directory = directory
         self.counter = 0
 
-    def run_text(self, text, arguments=None, standard_input=None):
+    def run_text(self, text, arguments=None, standard_input=None, data_directory=None):
+        """Runs the program with MAHOQC_BASIS_DATA_DIR removed from the
+        environment, or set to `data_directory` (str or bytes) when given."""
         if arguments is None:
             self.counter += 1
             path = self.directory / f"input-{self.counter}.json"
             path.write_text(text if text is not None else "", encoding="utf-8")
             arguments = [str(path)]
+        environment = os.environb.copy()
+        environment.pop(b"MAHOQC_BASIS_DATA_DIR", None)
+        if data_directory is not None:
+            environment[b"MAHOQC_BASIS_DATA_DIR"] = os.fsencode(data_directory)
         completed = subprocess.run([self.program, *arguments], input=standard_input,
-                                   capture_output=True, text=True, check=False)
+                                   capture_output=True, text=True, check=False, env=environment)
         try:
             parsed = json.loads(completed.stdout, parse_float=str)
         except json.JSONDecodeError:
             parsed = None
         return completed.returncode, completed.stdout, parsed
 
-    def run(self, input_document: dict):
-        return self.run_text(json.dumps(input_document))
+    def run(self, input_document: dict, data_directory=None):
+        return self.run_text(json.dumps(input_document), data_directory=data_directory)
 
 
 def check_success(checks: Checks, name: str, status: int, output, type_name: str) -> bool:
@@ -412,10 +430,7 @@ def test_errors(checks: Checks, runner: Runner, types) -> None:
     request["numerics"]["thresholds"] = {}
     status, _, output = runner.run(request)
     check_success(checks, "empty thresholds", status, output, "binary64")
-    # Errors of the basis module, passed on.
-    status, _, output = runner.run(document(atoms, "binary64", name="sto-3g"))
-    check_error(checks, "unknown basis set", status, output, "invalid_input", "basis.name",
-                '"sto-3g" is not a basis set of this build; available: none')
+    # Errors of the basis module, passed on (the unknown name: test_data_directory).
     status, _, output = runner.run(document(atoms, "binary64", shells=[shell(0, 7, ["1"], ["1"])]))
     check_error(checks, "l = 7", status, output, "unsupported", "basis.shells[0].angular_momentum",
                 "Angular momentum 7 is not supported; the largest supported is 6")
@@ -482,10 +497,112 @@ def test_range_refusals(checks: Checks, runner: Runner) -> None:
         check_error(checks, name, status, output, "numerical_failure", location, message)
 
 
+def without_run(output: dict) -> dict:
+    return {key: value for key, value in output.items() if key != "run"}
+
+
+def test_data_directory(checks: Checks, runner: Runner, types, fixture: Path, build_data: Path) -> None:
+    """docs/verification/basis.md, "Data directory and reading", the tests of
+    mahoqc-integrals."""
+    water = [("O", ["0", "0", "0"]), ("H", ["0", "1.4", "1.1"]), ("H", ["0", "-1.4", "1.1"])]
+    expected_sha = hashlib.sha256((fixture / "test-set.json").read_bytes()).hexdigest()
+    entry = {"kind": "basis_set", "name": "test-set", "file": "test-set.json", "sha256": expected_sha,
+             "bse_name": "Test-Set", "bse_version": "1"}
+    scratch = runner.directory
+    copy = scratch / "second-copy"
+    shutil.copytree(fixture, copy)
+    for type_name in ("binary32", "binary64"):
+        name = f"fixture data, {type_name}"
+        # One input file for both runs, so that the echoed output prefix agrees.
+        input_path = scratch / f"fixture-{type_name}.json"
+        input_path.write_text(json.dumps(document(water, type_name, name="TEST-set")), encoding="utf-8")
+        status, _, output = runner.run_text(None, [str(input_path)], data_directory=str(fixture))
+        if check_success(checks, name, status, output, type_name):
+            checks.check(f"{name}: data_files", output["provenance"].get("data_files") == [entry],
+                         str(output["provenance"].get("data_files")))
+            checks.check(f"{name}: data_directory", output["run"].get("data_directory") ==
+                         {"path": str(fixture), "source": "environment"}, str(output["run"]))
+            checks.check(f"{name}: results.basis.data", output["results"]["basis"]["data"] ==
+                         {"bse_name": "Test-Set", "bse_version": "1", "sha256": expected_sha})
+            # The same data in another directory: identical outside the run record.
+            again_status, _, again = runner.run_text(None, [str(input_path)], data_directory=str(copy))
+            checks.check(f"{name}: second directory", again_status == 0 and again is not None
+                         and without_run(again) == without_run(output)
+                         and again["run"]["data_directory"] == {"path": str(copy), "source": "environment"})
+    # Unset: the data directory of the build tree, next to the executable.
+    status, _, output = runner.run(document(water, "binary64", name="no-such-set"))
+    check_error(checks, "variable unset", status, output, "invalid_input", "basis.name")
+    if output is not None:
+        directory = output.get("run", {}).get("data_directory") or {}
+        checks.check("variable unset: source executable", directory.get("source") == "executable", str(directory))
+        checks.check("variable unset: the build-tree directory",
+                     os.path.realpath(str(directory.get("path"))) == os.path.realpath(build_data), str(directory))
+        index = json.loads((build_data / "index.json").read_text(encoding="utf-8"))
+        available = ", ".join(index) if index else "none"
+        checks.check("variable unset: names listed", output.get("error", {}).get("message") ==
+                     f'"no-such-set" is not a basis set of the data directory {directory.get("path")}; '
+                     f"available: {available}", str(output.get("error")))
+        checks.check("variable unset: data_files", output["provenance"].get("data_files") == [])
+    # Inline shells with the variable set to a missing directory: not looked for.
+    missing = scratch / "missing"
+    status, _, output = runner.run(document([("H", ["0", "0", "0"])], "binary64",
+                                            shells=[shell(0, 0, [XI], ["1"])]), data_directory=str(missing))
+    if check_success(checks, "inline shells, missing directory", status, output, "binary64"):
+        checks.check("inline shells: data_files", output["provenance"].get("data_files") == [])
+        checks.check("inline shells: data_directory", output["run"].get("data_directory", 0) is None)
+    # Variable set to a missing directory with a name.
+    status, _, output = runner.run(document(water, "binary64", name="test-set"), data_directory=str(missing))
+    check_error(checks, "missing directory", status, output, "io_failure", "basis.name",
+                f"The basis-set data directory {missing} (from MAHOQC_BASIS_DATA_DIR) does not exist or is not "
+                f"a directory")
+    if output is not None:
+        checks.check("missing directory: data_directory", output["run"].get("data_directory") ==
+                     {"path": str(missing), "source": "environment"})
+        checks.check("missing directory: data_files", output["provenance"].get("data_files") == [])
+    # Hash mismatch.
+    mismatch = scratch / "mismatch"
+    shutil.copytree(fixture, mismatch)
+    data = (mismatch / "test-set.json").read_bytes().replace(b'"3.375"', b'"3.376"', 1)
+    (mismatch / "test-set.json").write_bytes(data)
+    status, _, output = runner.run(document(water, "binary64", name="test-set"), data_directory=str(mismatch))
+    check_error(checks, "hash mismatch", status, output, "invalid_input", "basis.name",
+                f"The basis-set file {mismatch}/test-set.json does not match its provenance record: its SHA-256 "
+                f"is {hashlib.sha256(data).hexdigest()}, the record states {expected_sha}")
+    if output is not None:
+        checks.check("hash mismatch: data_files", output["provenance"].get("data_files") == [])
+        checks.check("hash mismatch: data_directory", output["run"].get("data_directory") ==
+                     {"path": str(mismatch), "source": "environment"})
+    # Element without functions in a verified file: the file is listed.
+    status, _, output = runner.run(document([("H", ["0", "0", "0"]), ("Li", ["0", "0", "3"])], "binary64",
+                                            name="test-set"), data_directory=str(fixture))
+    check_error(checks, "element without functions", status, output, "invalid_input", "basis.name",
+                'The basis set "test-set" has no functions for Li (atoms[1])')
+    if output is not None:
+        checks.check("element without functions: data_files", output["provenance"].get("data_files") == [entry])
+    # Input that is not valid JSON: neither member filled.
+    status, _, output = runner.run_text("{", data_directory=str(fixture))
+    check_error(checks, "invalid JSON", status, output, "invalid_input", "line 1, column 2")
+    if output is not None:
+        checks.check("invalid JSON: data_files", output["provenance"].get("data_files") == [])
+        checks.check("invalid JSON: data_directory", output["run"].get("data_directory", 0) is None)
+    # A path with a byte that is not valid UTF-8: written with U+FFFD.
+    odd = os.fsencode(str(scratch)) + b"/data-\xff"
+    os.makedirs(odd)
+    for item in fixture.iterdir():
+        shutil.copy(item, os.fsdecode(odd + b"/" + os.fsencode(item.name)))
+    status, text, output = runner.run(document(water, "binary64", name="test-set"), data_directory=odd)
+    if check_success(checks, "non-UTF-8 path", status, output, "binary64"):
+        checks.check("non-UTF-8 path: replacement character",
+                     output["run"]["data_directory"]["path"] == str(scratch) + "/data-\ufffd",
+                     str(output["run"]["data_directory"]))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--program", required=True)
     parser.add_argument("--types", required=True)
+    parser.add_argument("--fixture-data", required=True, type=Path)
+    parser.add_argument("--build-data-directory", required=True, type=Path)
     arguments = parser.parse_args()
     types = arguments.types.split(",")
     checks = Checks()
@@ -497,6 +614,8 @@ def main() -> int:
         test_function_kinds(checks, runner)
         test_errors(checks, runner, types)
         test_range_refusals(checks, runner)
+        test_data_directory(checks, runner, types, arguments.fixture_data.resolve(),
+                            arguments.build_data_directory)
     print(f"{checks.count} checks, {checks.failures} failures")
     return 0 if checks.failures == 0 and checks.count > 0 else 1
 

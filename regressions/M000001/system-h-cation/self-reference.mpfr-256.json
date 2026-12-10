@@ -1,7 +1,7 @@
 {
   "schema": {
     "name": "mahoqc-output",
-    "version": 1
+    "version": 2
   },
   "status": "success",
   "provenance": {
@@ -27,6 +27,7 @@
       "exponent_maximum": 1073741823
     },
     "constants_set": "CODATA2022",
+    "data_files": [],
     "threads": {
       "linear_algebra": 1
     }

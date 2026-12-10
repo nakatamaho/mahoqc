@@ -33,6 +33,23 @@ contains one instantiation of the calculation for each scalar type that was
 enabled when it was built, and selects among them once, after reading the input.
 A request for a type that was not built is an error of kind `unsupported`.
 
+<a id="data-directory"></a>
+**External data (M2 part C).** An executable that reads basis-set data reads
+it from one data directory ([`basis.md`](basis.md#finding-the-data-directory)):
+the directory named by the environment variable `MAHOQC_BASIS_DATA_DIR`, which
+must then be an absolute path, or otherwise the relative data path configured
+at build time (by default `../share/mahoqc/basis/bse`) next to the directory
+of the running executable, read from `/proc/self/exe`. There is no fallback,
+and the directory is determined only when the input names a basis set. The
+executable creates an empty data-use record before it parses the input and
+writes it to the success and the error document: the files read and verified
+as `provenance.data_files`, and the directory as `run.data_directory`
+([`basis.md`](basis.md#output-record),
+[`input-output-schema.md`](input-output-schema.md#provenance)). Every
+executable writes both members; `mahoqc-system`, which reads no data, writes
+`[]` and `null`. Executables are built into `<build>/<bindir>/` and installed
+into `<prefix>/<bindir>/` ([`architecture.md`](architecture.md#build-and-install-layout)).
+
 <a id="numerical-context"></a>
 ## Numerical context
 

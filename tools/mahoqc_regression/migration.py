@@ -27,8 +27,13 @@ first written to a temporary file next to its original, and only when all of
 them exist are they renamed over the originals. An OSError while writing the
 temporaries leaves every original file unchanged.
 
-Only schema version 1 exists, so MIGRATIONS is empty. The tests exercise the
-framework with migrations of their own (tests/test_regression_tools.py).
+One migration is registered: mahoqc-output from version 1 to version 2 (M2
+part C; docs/design/input-output-schema.md, "Provenance"), which adds
+"data_files": [] to provenance, after constants_set, and "data_directory":
+null to the run record when the document has one (self references are stored
+without it). It moves and changes no number, so its path map is empty. The
+tests exercise the framework with migrations of their own as well
+(tests/test_regression_tools.py).
 """
 
 from __future__ import annotations
@@ -66,8 +71,38 @@ class Migration:
         return path if best is None else self.moves[best] + path[len(best):]
 
 
+def output_1_to_2(document: dict) -> dict:
+    """mahoqc-output 1 -> 2: provenance.data_files = [] after constants_set
+    (before threads), and run.data_directory = null as the last member of run.
+
+    Refuses (by raising) a document that already has either member, or whose
+    provenance is not an object or lacks constants_set.
+    """
+    provenance = document.get("provenance")
+    if not isinstance(provenance, dict) or "constants_set" not in provenance:
+        raise ValueError("provenance is not an object with constants_set")
+    if "data_files" in provenance:
+        raise ValueError("provenance.data_files exists already")
+    migrated_provenance = {}
+    for key, value in provenance.items():
+        migrated_provenance[key] = value
+        if key == "constants_set":
+            migrated_provenance["data_files"] = []
+    result = {}
+    for key, value in document.items():
+        result[key] = migrated_provenance if key == "provenance" else value
+    run = result.get("run")
+    if isinstance(run, dict):
+        if "data_directory" in run:
+            raise ValueError("run.data_directory exists already")
+        result["run"] = dict(run, data_directory=None)
+    return result
+
+
 # (schema name, version N) -> the migration from N to N + 1.
-MIGRATIONS: dict[tuple[str, int], Migration] = {}
+MIGRATIONS: dict[tuple[str, int], Migration] = {
+    ("mahoqc-output", 1): Migration(output_1_to_2),
+}
 
 
 class MigrationError(Exception):

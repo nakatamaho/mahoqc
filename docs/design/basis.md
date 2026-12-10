@@ -162,6 +162,27 @@ Notes on the interface:
   and each verified file for the [Output record](#output-record), also when
   it throws; the record replaces `data_provenance()`. The exact signatures
   are fixed in part C.
+- Clarified in implementation (M2 part C): the embedded data,
+  `embedded_basis_sets()`, `find_basis_set`, `parse_basis_set_data`,
+  `check_basis_set_data`, `BasisSetProvenance`, and `data_provenance()` are
+  removed. The header `data_directory.hpp` declares `DataLocation` (the value
+  of `MAHOQC_BASIS_DATA_DIR` if set, the path read from `/proc/self/exe` if
+  it could be read, and the relative data path), `DataDirectory` (path and
+  `DataDirectorySource`), `DataFileUse` (an entry of `provenance.data_files`),
+  `DataUse` (the data-use record: the optional directory and the list of
+  files), `find_data_directory(location)` (the rule, without the
+  environment or the file system), `read_data_file(path, limit)` (Reading a
+  file), and `read_basis_set(directory, input_name, use)` (steps 1 to 6,
+  returning a `BasisSetFile`: the names, the SHA-256, and the parsed file).
+  `make_basis_set(molecule, input, location, use)` determines the directory
+  only for a named basis set, stores it in `use` before step 1, reads the set,
+  and builds the basis; `detail::make_basis_set(molecule, input, data)`
+  performs step 7 and the normalization from a `BasisSetFile` already read
+  (null for inline shells), so that the tests can supply data without a
+  directory. `element_shells(set, input_name, Z, atom)` in `basis_data.hpp`
+  checks each entry in the order of step 7. The executable reads the
+  environment variable and `/proc/self/exe` and receives the relative data
+  path as the compile definition `MAHOQC_RELATIVE_DATA_PATH`.
 
 <a id="limits"></a>
 ## Limits
@@ -286,16 +307,16 @@ directly in the format of the Basis Set Exchange, the license text and
 copyright notice of the Basis Set Exchange are stored with the files, each
 file has a provenance record, and only the basis sets that are used are
 imported. It replaces the build-time embedding of part A
-([`MahoqcBasisData.cmake`](../../cmake/MahoqcBasisData.cmake)), which remains in
-the code until part C changes it.
+(`cmake/MahoqcBasisData.cmake`), which part C removed.
 
 The choices proposed in the first draft were adopted by the owner on
 2026-12-10, as amended by the owner's answers to the other questions
 ([Owner decisions of 2026-12-10](#owner-decisions-of-2026-12-10)); they are
 no longer marked. A statement still marked **(proposed)** is a choice that
 the owner has not confirmed: a choice of the first draft that was not marked
-as one, a detail added to answer the review, or the output-schema version,
-which is pending the owner's confirmation. Each is listed in
+as one, or a detail added to answer the review. (The output-schema version,
+also listed here at first, was confirmed by the owner on 2026-12-10.) Each is
+listed in
 [Decisions made in drafting](#decisions-made-in-drafting).
 
 <a id="source-and-format"></a>
@@ -427,7 +448,7 @@ reference file `<stem>.references.json` is part of provenance record version
 | Tree | Data directory | Executables |
 | --- | --- | --- |
 | Source | `modules/basis/data/bse/` | — |
-| Build | `<build>/<datadir>/mahoqc/basis/bse/`, a copy of the source directory made by the build | `<build>/<bindir>/` (today `<build>/apps/<module>/`) |
+| Build | `<build>/<datadir>/mahoqc/basis/bse/`, a copy of the source directory made by the build | `<build>/<bindir>/` (the executables `mahoqc-system` and `mahoqc-integrals`; test programs stay in their module directories) |
 | Installed | `<prefix>/<datadir>/mahoqc/basis/bse/` | `<prefix>/<bindir>/` |
 
 `<bindir>` and `<datadir>` are `CMAKE_INSTALL_BINDIR` and
@@ -808,6 +829,40 @@ check comes before parsing, so a corrupted or truncated file is reported as a
 mismatch, not by the JSON error it would also cause; a file whose record was
 rewritten to match it is checked by parsing like any other.
 
+Clarified in implementation (M2 part C), where the tables leave details open:
+
+- `<detail>` of a malformed index is the JSON error with its line and column,
+  or one of: `the index is not an object`; `the name "<key>" is empty or
+  contains an upper-case letter`; `the file of "<key>" is not a plain file
+  name ending in .json, other than .references.json and .provenance.json`;
+  `the file "<file>" is named more than once`.
+- `<detail>` of a malformed provenance record is the JSON error, or one of:
+  `the record is not an object`;
+  `"schema" must be mahoqc-basis-provenance version 2`; `"name" must be
+  "<key>", the name of the index entry`; `"file" must be "<file>", the file
+  of the index entry`; `"sha256" must be 64 lower-case hexadecimal digits`;
+  `"bse.name" and "bse.version" must be strings`.
+- `<detail>` of step 6 is one of `molssi_bse_schema.schema_type must be
+  "complete"`, `"name" must be "<bse.name>", the name of the provenance
+  record`, `"version" must be "<bse.version>", the version of the provenance
+  record`, `"elements" must be an object` (also `the document is not an
+  object` for a data file whose top-level value is not an object, and
+  `"molssi_bse_schema" must be an object` and
+  `molssi_bse_schema.schema_version must be a string` for a file without
+  them).
+- In step 7 an entry is checked in the order: its structure (the members
+  and their JSON types, the lengths of the columns, the combination of
+  angular momenta and columns), then its function type (`sto` is
+  `unsupported`; a value other than `gto`, `gto_spherical`, `gto_cartesian`
+  is malformed data, `function type "<value>" is not gto, gto_spherical,
+  gto_cartesian, or sto`; an entry without the member is accepted, as in part
+  A), then the positivity of the exponents and a nonzero coefficient in each
+  column, then the angular momenta. The import tool refuses an entry without
+  a function type (step 4 of the [Import procedure](#import-procedure)).
+- `<path>` is the directory path, `/`, and the file name; a directory path
+  that ends in `/` gets no second one. In `<reason>` the message of the
+  operating system follows the locale of the process.
+
 <a id="output-record"></a>
 ### Output record
 
@@ -953,6 +1008,54 @@ draft is dropped by the owner's instruction of 2026-12-10, review item M4).
    reference file and record, the index, the README, the bibliography, and
    the source-fidelity record in one commit that changes no code. The tool
    does not commit.
+
+Clarified in implementation (M2 part C):
+
+- **Normalization sums (step 4).** The sum of
+  [`GBS-EQ-007`](../formulation/basis/gaussian-basis.md#gbs-eq-007) involves
+  $\rho_{gg'}^{\ell + 3/2}$, which is not rational. The tool forms
+  $\rho_{gg'}^2 = 4\xi_g\xi_{g'}/(\xi_g + \xi_{g'})^2$ and the coefficient
+  products exactly from the decimal text, takes the square roots with
+  Python's `decimal` module at 60 significant digits, and prints the sum
+  rounded to 12 decimals. A sum further than $10^{-3}$ from 1 is marked for
+  the importer's attention; the tool also prints the smallest and largest sum.
+- **Publications (step 5).** A reference cited for several groups of elements
+  is listed once, in the order of first appearance in the reference file,
+  with the union of its elements in increasing atomic number and its
+  distinct reference descriptions joined by `; `. The comparison with the
+  Crossref record requires the `DOI` member of the record to equal the DOI
+  that was asked for, letter case ignored; it removes markup tags such as
+  `<scp>` or `<sup>` from the Crossref title before the letters and digits
+  are compared, and compares the first page with the article number of the
+  record when the record has no page range. The publication of the Basis Set
+  Exchange is recorded with the DOI verification date that its
+  [bibliography entry](../references/bibliography.md#pritchard-2019) states,
+  read by the tool at each import, not with the date of the import.
+- **Unverified DOIs (step 5), approved by the owner on 2026-12-10.** A Crossref
+  query that fails (a TLS error, a timeout, a status other than 200, or a
+  redirect), and a Crossref record that differs, leave the DOI unverified:
+  the reference is recorded without `doi`, and the import continues. The
+  redirect is not followed; for example the alias `10.1002/jcc.1058.abs`
+  cited for 6-31G is answered with a redirect to `10.1002/jcc.1058`. A failure
+  of any other request still stops the import
+  ([Network rules](#network-rules)). The tool reports each unverified DOI
+  when it occurs and prints, at the end of the import, a summary of the DOIs
+  not verified and of the entries without a DOI, so that the importer cannot
+  miss them. This relaxes, for the Crossref queries only, the rule that a
+  redirect stops the import; the owner approved this on 2026-12-10.
+- **Terms.** `terms.statement` and `terms.source` are fixed texts of the
+  tool that state owner decision 5 of 2026-12-09 and the file
+  `BSE-LICENSE.txt`; `terms.checked` is the date of the import and
+  `terms.checked_by` the value of `--imported-by`.
+- **License.** `--license` refuses to overwrite an existing
+  `BSE-LICENSE.txt`; to store another copy, the file is removed first.
+- **Index.** The index is rewritten in the layout of the MahoQC writer (two
+  spaces of indentation) with the keys in increasing byte order, through a
+  temporary file in the data directory renamed over the original, with the
+  mode of the original.
+- **Shared code.** `check-basis-data.py` loads the URL policy, the name
+  rules, the strict JSON reader, and the checks of step 4 from
+  `import-basis-set.py`, so that both apply the same rules.
 
 <a id="network-rules"></a>
 #### Network rules
@@ -1254,8 +1357,8 @@ part of the error budget of [`integrals.md`](integrals.md#precision).
 
 Made with this design (2026-12-10):
 [`input-output-schema.md`](input-output-schema.md#provenance)
-(`provenance.data_files`, `run.data_directory`, `mahoqc-output` version 2
-pending the owner's confirmation, and the qualified reproducibility
+(`provenance.data_files`, `run.data_directory`, `mahoqc-output` version 2,
+confirmed by the owner on 2026-12-10, and the qualified reproducibility
 statement), [`integrals.md`](integrals.md#range-of-the-scalar-type) (the
 refusal of heavy-atom basis sets in binary32 as the specification),
 [`basis.md`](../verification/basis.md#data-directory-and-reading) and
@@ -1264,7 +1367,11 @@ of verification (the tests, the source-fidelity record of imported data, and
 the regression cases of the refusal), and the
 [derivation map](../provenance/derivation-map.md).
 
-To be made in the implementation of part C, each with its tests:
+To be made in the implementation of part C, each with its tests (made in
+the implementation of part C, 2026-12-10, except the extension of the
+regression harness by expected error documents, which is not designed yet; see
+[`integrals.md`](../verification/integrals.md#regression-cases-and-samples) of
+verification):
 
 | Document | Change |
 | --- | --- |
@@ -1274,7 +1381,7 @@ To be made in the implementation of part C, each with its tests:
 | [`regression-harness.md`](regression-harness.md) | The harness removes `MAHOQC_BASIS_DATA_DIR` from the environment of every case run ([Finding the data directory](#finding-the-data-directory)); the migration of `mahoqc-output` from version 1 to version 2, which adds `"data_files": []` and `"data_directory": null` and leaves every number bit-identical; a case may expect, for a stated scalar type, an error document with a stated kind, location, and quantity named in the message, and passes for that type only when the run gives it, as the regression cases of the binary32 refusal need ([`integrals.md`](../verification/integrals.md#regression-cases-and-samples)). The harness today accepts only success documents, so this extension is designed in `regression-harness.md` before it is implemented |
 | [`modules/basis/data/bse/README.md`](../../modules/basis/data/bse/README.md), [`tests/fixtures/basis-data/README.md`](../../tests/fixtures/basis-data/README.md) | The data directory and its notice; the fixtures of the new tests; the stored fixture `tests/fixtures/basis-data/modified/` is removed ([`basis.md`](../verification/basis.md#data-directory-and-reading)) |
 | The README files of the samples under [`samples/M000001/`](../../samples/README.md) | The path of the executable in the build tree, `<build>/bin/` |
-| [`cmake/MahoqcBasisData.cmake`](../../cmake/MahoqcBasisData.cmake) and its tests | Removed with the embedding. The CMake variable `MAHOQC_BASIS_DATA_DIR` of its script mode disappears with it, so that no CMake variable or test argument shares the name of the environment variable |
+| `cmake/MahoqcBasisData.cmake` and its tests | Removed with the embedding. The CMake variable `MAHOQC_BASIS_DATA_DIR` of its script mode disappears with it, so that no CMake variable or test argument shares the name of the environment variable |
 
 ## Tests
 
@@ -1331,9 +1438,9 @@ Part C, proposed on 2026-12-10 and **adopted by the owner on 2026-12-10**
 | First basis sets | STO-3G, 6-31G, cc-pVDZ, 6-31G\* (Q4) | cc-pVTZ as well |
 | Partial import | None: the option `--allow-partial` of the first draft is dropped (owner's instruction of 2026-12-10, review item M4) | A record member for unusable elements |
 
-Pending the owner's confirmation (2026-12-10): `mahoqc-output` version 2
+Confirmed by the owner on 2026-12-10: `mahoqc-output` version 2
 ([`input-output-schema.md`](input-output-schema.md#provenance); Q2, superseded
-by the review).
+by the review and then confirmed).
 
 Still **(proposed)**, for the owner's confirmation: choices of the first
 draft that were not marked as proposals, and details added on 2026-12-10 in

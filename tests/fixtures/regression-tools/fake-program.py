@@ -113,7 +113,7 @@ def main() -> int:
     echo["output"] = {"directory": output_options["directory"], "prefix": output_options["prefix"],
                       "inline_limit": output_options["inline_limit"]}
     out = {
-        "schema": {"name": "mahoqc-output", "version": 1},
+        "schema": {"name": "mahoqc-output", "version": 2},
         "status": "success",
         "provenance": {
             "program": "mahoqc-fake",
@@ -124,16 +124,23 @@ def main() -> int:
             "processor": "fake",
             "scalar_type": scalar_record,
             "constants_set": "CODATA2022",
+            "data_files": [],
             "threads": {"linear_algebra": int(os.environ.get("OPENBLAS_NUM_THREADS", "8"))},
         },
         "input": echo,
         "thresholds": {},
     }
+    # The harness removes MAHOQC_BASIS_DATA_DIR from every case run
+    # (docs/design/regression-harness.md, "Running a case"); a run that still
+    # sees it fails, so that a test of the harness detects it.
+    if "MAHOQC_BASIS_DATA_DIR" in os.environ:
+        method = dict(method, fail=True)
     if method.get("fail"):
         out["status"] = "error"
         out["error"] = {"kind": "numerical_failure", "message": "requested by the test", "location": None}
         out["warnings"] = []
-        out["run"] = {"started": "2026-01-01T00:00:00Z", "wall_time": {"value": Number("1e+00"), "unit": "second"}}
+        out["run"] = {"started": "2026-01-01T00:00:00Z", "wall_time": {"value": Number("1e+00"), "unit": "second"},
+                      "data_directory": None}
         sys.stdout.write(dumps(out))
         return 1
 
@@ -168,7 +175,8 @@ def main() -> int:
         results["amplitude"] = {"value": [real(text) for text in values["amplitude"]], "unit": "hartree"}
     out["results"] = results
     out["warnings"] = []
-    out["run"] = {"started": "2026-01-01T00:00:00Z", "wall_time": {"value": Number("1e+00"), "unit": "second"}}
+    out["run"] = {"started": "2026-01-01T00:00:00Z", "wall_time": {"value": Number("1e+00"), "unit": "second"},
+                      "data_directory": None}
     sys.stdout.write(dumps(out))
     return int(method.get("exit_status", Number("0")).text) if isinstance(method.get("exit_status"), Number) else 0
 

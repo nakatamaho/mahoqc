@@ -34,6 +34,27 @@ endif()
 
 enable_testing()
 
+# Every test is isolated from MAHOQC_BASIS_DATA_DIR of the environment
+# (cmake/MahoqcTestEnvironment.cmake); each CMakeLists.txt that adds tests
+# calls mahoqc_isolate_directory_tests() at its end.
+include(${CMAKE_SOURCE_DIR}/cmake/MahoqcTestEnvironment.cmake)
+
+# The build tree has the layout of an installed tree: the executables in
+# <build>/<bindir>/ and the basis-set data in <build>/<datadir>/mahoqc/basis/bse/,
+# so that one rule finds the data from the executable in both
+# (docs/design/basis.md, "Data directory" and "Finding the data directory").
+# The relative data path is computed once here from the install directories,
+# which must be relative and without "..", and the MahoQC libraries must be
+# static (cmake/MahoqcInstallDirs.cmake).
+include(GNUInstallDirs)
+include(${CMAKE_SOURCE_DIR}/cmake/MahoqcInstallDirs.cmake)
+mahoqc_relative_data_path("${CMAKE_INSTALL_BINDIR}" "${CMAKE_INSTALL_DATADIR}"
+                          "${BUILD_SHARED_LIBS}" MAHOQC_RELATIVE_DATA_PATH)
+set(MAHOQC_BASIS_DATA_SOURCE_DIRECTORY ${CMAKE_SOURCE_DIR}/modules/basis/data/bse)
+set(MAHOQC_BASIS_DATA_INSTALL_DIRECTORY ${CMAKE_INSTALL_DATADIR}/mahoqc/basis/bse)
+set(MAHOQC_BASIS_DATA_BUILD_DIRECTORY ${CMAKE_BINARY_DIR}/${MAHOQC_BASIS_DATA_INSTALL_DIRECTORY})
+set(MAHOQC_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/${CMAKE_INSTALL_BINDIR})
+
 # Long checks (docs/verification/README.md, "Test run time"): tests that take
 # minutes to most of an hour, labelled `long`, are registered only when this
 # option is ON, so that a plain `ctest` stays fast. They are run before pushes
@@ -82,6 +103,17 @@ add_subdirectory(modules/system)
 add_subdirectory(modules/basis)
 add_subdirectory(modules/integrals)
 
+# The basis-set data directory: a mirror of the source directory in the build
+# tree (cmake/MahoqcDataMirror.cmake), and installed after any earlier
+# installed copy is removed, so that no file of an earlier installation stays
+# behind (docs/design/basis.md, "Data directory").
+include(${CMAKE_SOURCE_DIR}/cmake/MahoqcDataMirror.cmake)
+mahoqc_mirror_directory(mahoqc_basis_data ${MAHOQC_BASIS_DATA_SOURCE_DIRECTORY}
+                        ${MAHOQC_BASIS_DATA_BUILD_DIRECTORY})
+install(CODE "file(REMOVE_RECURSE \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${MAHOQC_BASIS_DATA_INSTALL_DIRECTORY}\")")
+install(DIRECTORY ${MAHOQC_BASIS_DATA_SOURCE_DIRECTORY}/
+        DESTINATION ${MAHOQC_BASIS_DATA_INSTALL_DIRECTORY})
+
 # The executables, one per module that performs a calculation. See
 # docs/design/architecture.md and apps/README.md.
 add_subdirectory(apps)
@@ -90,6 +122,40 @@ add_subdirectory(apps)
 # It needs no Python. See cmake/MahoqcSamples.cmake.
 include(${CMAKE_SOURCE_DIR}/cmake/MahoqcSamples.cmake)
 mahoqc_add_sample_tests()
+
+# The check of the install directories in script mode, without configuring
+# the project (cmake/MahoqcInstallDirs.cmake; docs/verification/basis.md,
+# "Data directory and reading"): the defaults and a deeper bindir pass with
+# their relative data paths; an absolute bindir or datadir, a component "..",
+# and shared libraries fail with their messages.
+add_test(NAME install-dirs-default
+    COMMAND ${CMAKE_COMMAND} -DMAHOQC_CHECK_BINDIR=bin -DMAHOQC_CHECK_DATADIR=share
+            -DMAHOQC_CHECK_EXPECTED=../share/mahoqc/basis/bse
+            -P ${CMAKE_SOURCE_DIR}/cmake/MahoqcInstallDirs.cmake)
+add_test(NAME install-dirs-deeper-bindir
+    COMMAND ${CMAKE_COMMAND} -DMAHOQC_CHECK_BINDIR=bin/x86_64 -DMAHOQC_CHECK_DATADIR=share
+            -DMAHOQC_CHECK_EXPECTED=../../share/mahoqc/basis/bse
+            -P ${CMAKE_SOURCE_DIR}/cmake/MahoqcInstallDirs.cmake)
+# mahoqc_add_install_dirs_failure(<name> <message> <definition>...): the script
+# with the definitions must fail with the message.
+function(mahoqc_add_install_dirs_failure name message)
+    add_test(NAME install-dirs-${name}
+        COMMAND ${CMAKE_COMMAND} "-DMAHOQC_EXPECTED_REGEX=${message}"
+                -P ${CMAKE_SOURCE_DIR}/cmake/MahoqcExpectFailure.cmake --
+                ${CMAKE_COMMAND} ${ARGN} -P ${CMAKE_SOURCE_DIR}/cmake/MahoqcInstallDirs.cmake)
+    set_tests_properties(install-dirs-${name} PROPERTIES LABELS "M2;basis")
+endfunction()
+mahoqc_add_install_dirs_failure(absolute-bindir "CMAKE_INSTALL_BINDIR must be a relative path"
+    -DMAHOQC_CHECK_BINDIR=/usr/bin -DMAHOQC_CHECK_DATADIR=share)
+mahoqc_add_install_dirs_failure(absolute-datadir "CMAKE_INSTALL_DATADIR must be a relative path"
+    -DMAHOQC_CHECK_BINDIR=bin -DMAHOQC_CHECK_DATADIR=/usr/share)
+mahoqc_add_install_dirs_failure(parent-component "CMAKE_INSTALL_BINDIR must not have a component"
+    -DMAHOQC_CHECK_BINDIR=bin/../tools -DMAHOQC_CHECK_DATADIR=share)
+mahoqc_add_install_dirs_failure(parent-component-datadir "CMAKE_INSTALL_DATADIR must not have a component"
+    -DMAHOQC_CHECK_BINDIR=bin -DMAHOQC_CHECK_DATADIR=..)
+mahoqc_add_install_dirs_failure(shared-libraries "BUILD_SHARED_LIBS is not supported"
+    -DMAHOQC_CHECK_BINDIR=bin -DMAHOQC_CHECK_DATADIR=share -DMAHOQC_CHECK_SHARED_LIBS=ON)
+set_tests_properties(install-dirs-default install-dirs-deeper-bindir PROPERTIES LABELS "M2;basis")
 
 # Python is a development tool only. MahoQC builds without it; the repository
 # checks and the regression harness are registered when an interpreter exists.
@@ -204,8 +270,11 @@ if(Python3_Interpreter_FOUND)
             REQUIRED_FILES ${mahoqc_boys_full_grid})
     endif()
     # The data tests of the basis-set data and its provenance records
-    # (docs/verification/basis.md, "Data files"): the data of the build, the
-    # valid fixture, and a fixture whose file was modified after its record.
+    # (docs/verification/basis.md, "Data files"): the data directory of the
+    # source tree and the valid fixture, and a copy of the fixture made at test
+    # time with one digit of an exponent changed, which must fail with the
+    # SHA-256 message (cmake/MahoqcExpectFailure.cmake checks the status and
+    # the message).
     add_test(
         NAME basis-data-records
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/check-basis-data.py
@@ -217,19 +286,60 @@ if(Python3_Interpreter_FOUND)
                 ${CMAKE_SOURCE_DIR}/tests/fixtures/basis-data/valid
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     )
-    # The modified fixture must fail with a nonzero status and the stated
-    # message (cmake/MahoqcExpectFailure.cmake checks both).
+    set(mahoqc_basis_modified_copy ${CMAKE_BINARY_DIR}/basis-data-modified-copy)
     add_test(
-        NAME basis-data-records-modified-fixture
+        NAME basis-data-records-modified-copy-setup
+        COMMAND ${CMAKE_COMMAND}
+                -DSOURCE=${CMAKE_SOURCE_DIR}/tests/fixtures/basis-data/valid
+                -DDESTINATION=${mahoqc_basis_modified_copy}
+                -P ${CMAKE_SOURCE_DIR}/tests/fixtures/basis-data/make-modified-copy.cmake
+    )
+    set_tests_properties(basis-data-records-modified-copy-setup PROPERTIES
+        FIXTURES_SETUP mahoqc_basis_modified_copy)
+    add_test(
+        NAME basis-data-records-modified-copy
         COMMAND ${CMAKE_COMMAND}
                 "-DMAHOQC_EXPECTED_REGEX=the SHA-256 of test-set.json is"
                 -P ${CMAKE_SOURCE_DIR}/cmake/MahoqcExpectFailure.cmake --
                 $<TARGET_FILE:Python3::Interpreter> ${CMAKE_SOURCE_DIR}/tools/check-basis-data.py
-                ${CMAKE_SOURCE_DIR}/tests/fixtures/basis-data/modified
+                ${mahoqc_basis_modified_copy}
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     )
+    set_tests_properties(basis-data-records-modified-copy PROPERTIES
+        FIXTURES_REQUIRED mahoqc_basis_modified_copy)
     set_tests_properties(basis-data-records basis-data-records-valid-fixture
-                         basis-data-records-modified-fixture PROPERTIES LABELS "M2;basis")
+                         basis-data-records-modified-copy-setup basis-data-records-modified-copy
+                         PROPERTIES LABELS "M2;basis")
+    # The import tool, without the network (docs/verification/basis.md, "Data
+    # directory and reading", import tool).
+    add_test(
+        NAME basis-import-tool-tests
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_import_basis_set.py
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    set_tests_properties(basis-import-tool-tests PROPERTIES LABELS "M2;basis")
+    # The installation: the data directory next to the installed executables,
+    # a moved installed tree, a second installation over an earlier one, and
+    # the mirror of the build-tree copy in a scratch project of the copy step
+    # (docs/verification/basis.md, "Data directory and reading").
+    add_test(
+        NAME basis-data-installation
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_basis_data_installation.py
+                --cmake ${CMAKE_COMMAND} --build-dir ${CMAKE_BINARY_DIR}
+                --source-dir ${CMAKE_SOURCE_DIR}
+                --bindir ${CMAKE_INSTALL_BINDIR} --datadir ${CMAKE_INSTALL_DATADIR}
+                --generator ${CMAKE_GENERATOR}
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    set_tests_properties(basis-data-installation PROPERTIES LABELS "M2;basis")
+    # Every registered test has MAHOQC_BASIS_DATA_DIR in its
+    # ENVIRONMENT_MODIFICATION (cmake/MahoqcTestEnvironment.cmake).
+    add_test(
+        NAME basis-data-environment
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_ctest_environment.py
+                ${CMAKE_CTEST_COMMAND} ${CMAKE_BINARY_DIR}
+    )
+    set_tests_properties(basis-data-environment PROPERTIES LABELS "M2;basis")
     add_test(
         NAME markdown-math-checker-tests
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_markdown_math.py
@@ -275,3 +385,7 @@ else()
     message(WARNING "Python 3 not found: the repository checks and the regression "
                     "suite are not registered. A milestone cannot be verified with this build.")
 endif()
+
+# Every test of this directory is isolated from MAHOQC_BASIS_DATA_DIR
+# (cmake/MahoqcTestEnvironment.cmake).
+mahoqc_isolate_directory_tests()

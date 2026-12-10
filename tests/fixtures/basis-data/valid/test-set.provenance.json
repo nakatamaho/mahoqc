@@ -1,13 +1,75 @@
 {
-  "schema": { "name": "mahoqc-basis-provenance", "version": 1 },
+  "schema": {
+    "name": "mahoqc-basis-provenance",
+    "version": 2
+  },
   "name": "test-set",
-  "bse_name": "Test-Set",
-  "bse_version": "1",
-  "retrieved": "2026-12-09",
-  "retrieval_url": "none: written for the tests of MahoQC",
   "file": "test-set.json",
-  "sha256": "9cece6586598f988fb371f50c478227717b7d8666eae33c7981e64afca39b85c",
-  "format": { "name": "molssi_bse_schema", "version": "0.1", "specification": "none: test fixture", "specification_version": "none" },
-  "publications": [],
-  "terms": { "statement": "Written for the MahoQC tests and distributed under the MahoQC license", "source": "MahoQC", "checked": "2026-12-09", "checked_by": "MahoQC tests" }
+  "sha256": "03474a4c494cc6e72dc02249bf2439b7a625c97f85c95af1f4176b7241c94db6",
+  "bse": {
+    "name": "Test-Set",
+    "version": "1",
+    "revision_date": "2026-12-10",
+    "revision_description": "Written for the tests of MahoQC",
+    "role": "orbital",
+    "elements": [
+      "1",
+      "8"
+    ],
+    "ecp_elements": []
+  },
+  "retrieval": {
+    "method": "file",
+    "url": null,
+    "obtained": "Written by hand for the tests of MahoQC; not obtained from the Basis Set Exchange",
+    "date": "2026-12-10",
+    "by": "MahoQC tests",
+    "tool": "tools/import-basis-set.py",
+    "tool_revision": "3b8f6263eee90b6d4972ee3e336e92f3138048ca"
+  },
+  "references": {
+    "file": "test-set.references.json",
+    "sha256": "4a7b45647a2e626110c9e7e9c77b109b93e9347c6991b88131183674bed8aaea",
+    "url": null
+  },
+  "format": {
+    "schema_type": "complete",
+    "schema_version": "0.1",
+    "specification": "none: test fixture",
+    "specification_revision": "none"
+  },
+  "publications": [
+    {
+      "key": "pritchard2019",
+      "role": "basis_set_exchange",
+      "citation": "Stand-in citation of the test fixture."
+    },
+    {
+      "key": "test2026a",
+      "role": "basis_set",
+      "elements": [
+        "1",
+        "8"
+      ],
+      "description": "Test data",
+      "citation": "Tester, A., A basis set written for tests, Test J. 1 1-2 (2026)."
+    },
+    {
+      "key": "test2026b",
+      "role": "basis_set",
+      "elements": [
+        "8"
+      ],
+      "description": "Test data",
+      "citation": "Tester, B., Test program. Written for the tests of MahoQC"
+    }
+  ],
+  "terms": {
+    "license_file": "BSE-LICENSE.txt",
+    "license_sha256": "11ff3e118a8054ba1c07b879e92c772d67d325c60b4e66385ad1ab0ad62a279b",
+    "statement": "Written for the MahoQC tests and distributed under the MahoQC license",
+    "source": "MahoQC",
+    "checked": "2026-12-10",
+    "checked_by": "MahoQC tests"
+  }
 }

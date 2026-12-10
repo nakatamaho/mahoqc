@@ -21,7 +21,8 @@ tools/mahoqc_regression/documents.py (CURRENT_VERSIONS) is raised in the same
 commit, so that check-regression-files and check-samples accept the new files; the tool
 checks it and prints the step when it is still to be done.
 
-Only schema version 1 exists, so no migration is registered yet.
+The migrations registered are listed in tools/mahoqc_regression/migration.py
+(MIGRATIONS): mahoqc-output from version 1 to version 2 (M2 part C).
 
 Exit status: 0 when the files were migrated (or, with --dry-run, would be),
 1 otherwise, 2 for a usage error.

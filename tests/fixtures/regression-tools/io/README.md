@@ -30,6 +30,13 @@ for t in binary32 binary64 binary128; do /tmp/generate $F/$t $t; done
 ```
 
 The sanitizer options match those the `build/pi-full` libraries were compiled
-with. The output documents record the source revision, compiler, libraries, and
+with. The `io` and `core` libraries call no MPLAPACK routine, so the link line
+needs no MPLAPACK library; `-lmpc -lmpfr -lgmp` are the system libraries
+(`/usr/lib/x86_64-linux-gnu` on the host used). On 2026-12-10 (M2 part C) this
+exact command, run against the `build/pi-full` tree of that day, reproduced the
+committed files of all four types: `oracle.txt` and `files/` byte for byte,
+and `output.json` except its `provenance` and `run` records. When the
+libraries are not in the default search path of the linker and loader, add
+`-L<dir>` and `-Wl,-rpath,<dir>` for their directory. The output documents record the source revision, compiler, libraries, and
 processor of the generating build; the tests do not depend on those values.
 Regenerate the fixture when the output format of `io` changes.

@@ -12,6 +12,7 @@ required_files=(
     SOURCE_INDEPENDENCE.md
     CMakeLists.txt
     CMakePresets.json
+    .gitattributes
     .gitignore
     .editorconfig
     .clang-format
@@ -75,6 +76,30 @@ if [[ -n "${tracked_reference_documents}" ]]; then
     exit 1
 fi
 echo "No tracked .pdf, .epub, or .djvu files found"
+
+# The files hashed by a basis-set provenance record must not have their line
+# ends changed by Git: the data files, the reference files, and the license
+# file of every basis-set data directory carry the attribute -text
+# (.gitattributes; docs/design/basis.md, "Data directory").
+hashed_files=()
+for directory in modules/basis/data/bse tests/fixtures/basis-data/valid; do
+    for path in "${repository_root}/${directory}"/*.json "${repository_root}/${directory}/BSE-LICENSE.txt"; do
+        [[ -e "${path}" ]] || continue
+        name="$(basename -- "${path}")"
+        case "${name}" in
+            index.json | *.provenance.json) continue ;;
+        esac
+        hashed_files+=("${directory}/${name}")
+    done
+done
+for relative_path in "${hashed_files[@]}"; do
+    attribute="$(git -C "${repository_root}" check-attr text -- "${relative_path}")"
+    if [[ "${attribute}" != "${relative_path}: text: unset" ]]; then
+        echo "The hashed basis-set file ${relative_path} must be marked -text in .gitattributes: ${attribute}" >&2
+        exit 1
+    fi
+done
+echo "The ${#hashed_files[@]} hashed basis-set files are marked -text"
 
 python3 "${repository_root}/tools/check-equation-ids.py"
 python3 "${repository_root}/tools/check-doc-links.py"

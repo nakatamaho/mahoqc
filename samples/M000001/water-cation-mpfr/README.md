@@ -8,7 +8,7 @@ The scalar type `mpfr` needs a build with MPFR enabled
 (`-DMAHOQC_ENABLE_MPFR=ON`). Real values of an `mpfr` run are written as
 decimal text in strings, so that no digit is lost.
 
-The executable is built as `apps/system/mahoqc-system` in the build directory
+The executable is built as `bin/mahoqc-system` in the build directory
 `build/<dir>`. The `dev` preset does not enable MPFR, so configure a build
 directory with it, for example
 `cmake -S . -B build/mpfr -DMAHOQC_ENABLE_MPFR=ON -DCMAKE_PREFIX_PATH=<MPLAPACK prefix>`
@@ -18,7 +18,7 @@ directory with the path of that executable, three levels up to the repository
 root:
 
 ```bash
-../../../build/mpfr/apps/system/mahoqc-system input.json
+../../../build/mpfr/bin/mahoqc-system input.json
 ```
 
 It writes the output document, with the nuclear repulsion energy in hartree and

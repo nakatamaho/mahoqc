@@ -43,6 +43,14 @@ FAST_CASE_SECONDS = 10
 THREAD_VARIABLES = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
                     "BLIS_NUM_THREADS", "GOTO_NUM_THREADS", "VECLIB_MAXIMUM_THREADS")
 
+# The environment variables removed from every case run. MAHOQC_BASIS_DATA_DIR
+# chooses the basis-set data directory outside the input; without it the
+# executable of the build tree reads the data directory of the build tree, the
+# copy of the committed source directory, so that self references are always
+# produced from the committed data (docs/design/basis.md, "Finding the data
+# directory"; docs/design/regression-harness.md, "Running a case").
+REMOVED_VARIABLES = ("MAHOQC_BASIS_DATA_DIR",)
+
 
 class Case:
     def __init__(self, name: str, directory: Path, input_document: dict, comparison: Comparison,
@@ -603,6 +611,8 @@ def run_case(tree: Tree, case: Case, scalar_type: exact.ScalarType, program: Pat
     environment = dict(os.environ)
     for variable in THREAD_VARIABLES:
         environment[variable] = "1"
+    for variable in REMOVED_VARIABLES:
+        environment.pop(variable, None)
     output_path = case_directory / "output.json"
     result = RunResult(case_directory, output_path, None, "")
     if not Path(program).is_file() or not os.access(program, os.X_OK):

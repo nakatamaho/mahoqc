@@ -910,7 +910,10 @@ nonempty object, is refused before `io` reads the run settings, so that the
 message above is reported rather than that of an unknown key (a value that is
 not an object is left to `io`); a missing `basis` section is reported after
 the input is read and before the molecule is built, so that errors of the
-document come before errors of the system. `results.basis.data` is `null` for
+document come before errors of the system. (Part C: `results.basis.data`
+identifies the data file read from the data directory, with the values of its
+entry of `provenance.data_files`, [`basis.md`](basis.md#output-record).)
+`results.basis.data` is `null` for
 inline shells. In a basis, exponents above half the largest finite number of
 the type (for example $2 \times 10^{38}$ in binary32) are refused by the
 normalization of the `basis` module, `invalid_input` at the shell

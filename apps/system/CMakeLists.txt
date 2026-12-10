@@ -4,6 +4,7 @@
 
 add_executable(mahoqc-system main.cpp)
 target_link_libraries(mahoqc-system PRIVATE mahoqc::system mahoqc::io mahoqc::linalg mahoqc_warnings)
+mahoqc_add_executable_target(mahoqc-system)
 
 # The tests of the executable run it as a separate process on input documents
 # and read its output documents; they are a Python program, like the other
@@ -35,3 +36,4 @@ if(Python3_Interpreter_FOUND)
             "GMPXX_DEFAULT_MPF_PRECISION_BITS=64;MPFRXX_DEFAULT_PRECISION_BITS=64;MPFRXX_DEFAULT_EMIN=-1000;MPFRXX_DEFAULT_EMAX=1000;MPFRXX_DEFAULT_ROUNDING_MODE=RNDU;MPCXX_DEFAULT_PRECISION_BITS=64;MPCXX_DEFAULT_REAL_PRECISION_BITS=64;MPCXX_DEFAULT_IMAG_PRECISION_BITS=80;MPCXX_DEFAULT_ROUNDING_MODE=RNDZ;MPCXX_DEFAULT_REAL_ROUNDING_MODE=RNDU;MPCXX_DEFAULT_IMAG_ROUNDING_MODE=RNDD;LC_ALL=de_DE.UTF-8"
     )
 endif()
+mahoqc_isolate_directory_tests()

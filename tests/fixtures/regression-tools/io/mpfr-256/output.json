@@ -1,13 +1,13 @@
 {
   "schema": {
     "name": "mahoqc-output",
-    "version": 1
+    "version": 2
   },
   "status": "success",
   "provenance": {
     "program": "mahoqc-io-fixture",
     "version": "0.0.0",
-    "source_revision": "9a5a844adce76288f133c5e4649b53f09bcdee0a-modified",
+    "source_revision": "3b8f6263eee90b6d4972ee3e336e92f3138048ca-modified",
     "compiler": "GNU 15.2.0",
     "libraries": {
       "c_library": "glibc 2.43",
@@ -27,6 +27,7 @@
       "exponent_maximum": 1073741823
     },
     "constants_set": "CODATA2022",
+    "data_files": [],
     "threads": {
       "linear_algebra": 1
     }
@@ -172,6 +173,7 @@
     "wall_time": {
       "value": 0e+00,
       "unit": "second"
-    }
+    },
+    "data_directory": null
   }
 }

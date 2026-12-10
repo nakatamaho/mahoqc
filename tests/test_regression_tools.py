@@ -17,6 +17,7 @@ place of 1/3, and decimal arithmetic done by hand in the comments.
 from __future__ import annotations
 
 import contextlib
+import copy
 import hashlib
 import importlib.util
 import io
@@ -96,7 +97,7 @@ def test_json() -> None:
     check("huge integer kept", document["b"][2].text == "123456789012345678901234567890")
     # The form of the io writer: two spaces per level, ": " after a key,
     # control characters escaped, other characters as UTF-8, final line feed.
-    io_form = ('{\n  "schema": {\n    "name": "mahoqc-output",\n    "version": 1\n  },\n'
+    io_form = ('{\n  "schema": {\n    "name": "mahoqc-output",\n    "version": 2\n  },\n'
                '  "empty_object": {},\n  "empty_array": [],\n  "text": "tab\\t\\u001b é",\n'
                '  "values": [\n    -7.602676e+01,\n    "1.5e+00",\n    true,\n    null\n  ]\n}\n')
     check("writer reproduces the io form", jsontext.dumps(loads(io_form)) == io_form, jsontext.dumps(loads(io_form)))
@@ -256,7 +257,7 @@ def output(results: dict, tag: str = "mpfr-256") -> dict:
     """An output document. The default type is mpfr, whose inline values are
     not rounded, so that the decimal boundaries below stay exact."""
     scalar_type = exact.parse_scalar_tag(tag)
-    return {"schema": {"name": "mahoqc-output", "version": number("1")}, "status": "success",
+    return {"schema": {"name": "mahoqc-output", "version": number("2")}, "status": "success",
             "provenance": {"scalar_type": {"name": scalar_type.name,
                                            "precision_bits": number(str(scalar_type.precision_bits)),
                                            "rounding": "nearest_even"}},
@@ -743,7 +744,7 @@ def test_integer_tree() -> None:
     def change_count(document: dict) -> dict:
         document["results"]["electron_count"] = JsonNumber("3")
         return document
-    message = raises(lambda: plan(tree, "mahoqc-output", 1, {("mahoqc-output", 1): Migration(change_count)}),
+    message = raises(lambda: plan(tree, "mahoqc-output", 2, {("mahoqc-output", 2): Migration(change_count)}),
                      MigrationError)
     check("migration refuses a changed count",
           message is not None and "results.electron_count changes from 2 to 3" in message, str(message))
@@ -866,10 +867,14 @@ def test_update_and_run() -> None:
           code == 0 and stdout.splitlines() == [f"test\t{CASE}\tbinary64\tM0\tfast\tmahoqc-fake",
                                                 f"test\t{CASE}\tbinary32\tM0\tfast\tmahoqc-fake",
                                                 f"test\t{CASE}\tmpfr-256\tM0\tfast\tmahoqc-fake"], stdout)
-    environment = dict(os.environ, OPENBLAS_NUM_THREADS="4")
+    # MAHOQC_BASIS_DATA_DIR is removed from every case run: the fake program
+    # fails when it sees the variable (docs/design/regression-harness.md,
+    # "Running a case").
+    environment = dict(os.environ, OPENBLAS_NUM_THREADS="4", MAHOQC_BASIS_DATA_DIR="/nonexistent/data")
     code, stdout, _ = tool("run-regression", "--regression-dir", str(tree), "--milestone", "M0", "--bin-dir",
                            str(bin_directory), "--work-dir", str(tree.parent / "work"), environment=environment)
-    check("run-regression passes", code == 0 and "4 of 4 run(s) passed" in stdout, stdout)
+    check("run-regression passes, with MAHOQC_BASIS_DATA_DIR removed from the runs",
+          code == 0 and "4 of 4 run(s) passed" in stdout, stdout)
     code, stdout_long, _ = tool("run-regression", "--regression-dir", str(tree), "--milestone", MILESTONE,
                                 "--bin-dir", str(bin_directory), "--work-dir", str(tree.parent / "work"))
     check("run-regression accepts the milestone directory name",
@@ -955,7 +960,7 @@ def broken_checks(tree: Path) -> None:
     broken("a wrong schema version of a comparison",
            lambda t: set_version(t / case / "comparison.json", "2"), "is not the current version 1")
     broken("a wrong schema version of a self reference",
-           lambda t: set_version(t / case / "self-reference.binary64.json", "2"), "is not the current version 1")
+           lambda t: set_version(t / case / "self-reference.binary64.json", "1"), "is not the current version 2")
     broken("a wrong schema version of an input", lambda t: set_version(t / case / "input.json", "2"),
            "is not the current version 1")
 
@@ -1139,7 +1144,7 @@ def test_samples() -> None:
 
 
 def rename_threads(document: dict) -> dict:
-    """Test-only migration v1 -> v2 of mahoqc-output: provenance.threads becomes thread_counts."""
+    """Test-only migration v2 -> v3 of mahoqc-output: provenance.threads becomes thread_counts."""
     provenance = document["provenance"]
     document["provenance"] = {("thread_counts" if key == "threads" else key): value
                               for key, value in provenance.items()}
@@ -1147,7 +1152,7 @@ def rename_threads(document: dict) -> dict:
 
 
 def restore_threads(document: dict) -> dict:
-    """Test-only migration v2 -> v1, the inverse of rename_threads, used for the round trip."""
+    """Test-only migration v3 -> v2, the inverse of rename_threads, used for the round trip."""
     provenance = document["provenance"]
     document["provenance"] = {("threads" if key == "thread_counts" else key): value
                               for key, value in provenance.items()}
@@ -1187,41 +1192,41 @@ def test_migration() -> None:
         return all(path.read_bytes() == original[path] for path in files) and \
             all(path.read_bytes() == data for path, data in side_cars.items())
 
-    forward = {("mahoqc-output", 1): Migration(rename_threads, THREADS_MOVED)}
-    backward = {("mahoqc-output", 2): Migration(restore_threads, THREADS_RESTORED)}
-    planned = plan(tree, "mahoqc-output", 1, forward)
+    forward = {("mahoqc-output", 2): Migration(rename_threads, THREADS_MOVED)}
+    backward = {("mahoqc-output", 3): Migration(restore_threads, THREADS_RESTORED)}
+    planned = plan(tree, "mahoqc-output", 2, forward)
     check("migration plans every self reference", sorted(item.path for item in planned) == references)
     write(planned)
     migrated = load_file(references[0])
-    check("migrated to version 2", migrated["schema"]["version"].text == "2"
+    check("migrated to version 3", migrated["schema"]["version"].text == "3"
           and "thread_counts" in migrated["provenance"] and "threads" not in migrated["provenance"])
     check("other schemas untouched", all(path.read_bytes() == original[path] for path in files
                                          if path not in references))
     code, stdout, _ = check_files(tree)
-    check("check-regression-files rejects the version-2 files", code == 1 and "version 2" in stdout, stdout)
-    message = raises(lambda: plan(tree, "mahoqc-output", 1, forward), MigrationError)
-    check("migration refuses files at another version", message is not None and "version 2, not 1" in message)
-    write(plan(tree, "mahoqc-output", 2, backward, to_version=1))
+    check("check-regression-files rejects the version-3 files", code == 1 and "version 3" in stdout, stdout)
+    message = raises(lambda: plan(tree, "mahoqc-output", 2, forward), MigrationError)
+    check("migration refuses files at another version", message is not None and "version 3, not 2" in message)
+    write(plan(tree, "mahoqc-output", 3, backward, to_version=2))
     check("migration round trip is byte-identical", unchanged())
 
     # A number that moves without being declared is refused: the same
     # renaming without its path map.
-    message = raises(lambda: plan(tree, "mahoqc-output", 1, {("mahoqc-output", 1): Migration(rename_threads)}),
+    message = raises(lambda: plan(tree, "mahoqc-output", 2, {("mahoqc-output", 2): Migration(rename_threads)}),
                      MigrationError)
     check("migration refuses an undeclared move", message is not None and "provenance.thread_counts" in message,
           str(message))
     # The reviewer's key rotation keeps the sequence of numbers in document
     # order but moves every result to another key.
-    message = raises(lambda: plan(tree, "mahoqc-output", 1, {("mahoqc-output", 1): Migration(rotate_results)}),
+    message = raises(lambda: plan(tree, "mahoqc-output", 2, {("mahoqc-output", 2): Migration(rotate_results)}),
                      MigrationError)
     check("migration refuses the key rotation", message is not None and "results.total_energy" in message,
           str(message))
-    message = raises(lambda: plan(tree, "mahoqc-output", 1, {
-        ("mahoqc-output", 1): Migration(change_digits, THREADS_MOVED)}), MigrationError)
+    message = raises(lambda: plan(tree, "mahoqc-output", 2, {
+        ("mahoqc-output", 2): Migration(change_digits, THREADS_MOVED)}), MigrationError)
     check("migration refuses a changed number", message is not None and "changes from -1.1171516e+00" in message,
           str(message))
-    message = raises(lambda: plan(tree, "mahoqc-output", 1, {
-        ("mahoqc-output", 1): Migration(lambda d: dict(rename_threads(d), warnings=[JsonNumber("1")]),
+    message = raises(lambda: plan(tree, "mahoqc-output", 2, {
+        ("mahoqc-output", 2): Migration(lambda d: dict(rename_threads(d), warnings=[JsonNumber("1")]),
                                         THREADS_MOVED)}), MigrationError)
     check("migration refuses an added number", message is not None and "not the declared place" in message,
           str(message))
@@ -1230,7 +1235,7 @@ def test_migration() -> None:
         description = document["results"]["orbital_energies"]
         description["sha256"] = "0" * 63 + "1"
         return document
-    message = raises(lambda: plan(tree, "mahoqc-output", 1, {("mahoqc-output", 1): Migration(change_checksum)}),
+    message = raises(lambda: plan(tree, "mahoqc-output", 2, {("mahoqc-output", 2): Migration(change_checksum)}),
                      MigrationError)
     check("migration refuses a changed side-car checksum", message is not None and "sha256" in message,
           str(message))
@@ -1262,7 +1267,7 @@ def test_migration() -> None:
     check("migration of external references without number changes", len(planned) == 1)
     check("planning changes nothing", unchanged())
 
-    code, stdout, _ = tool("migrate-schema", "--schema", "mahoqc-output", "--from-version", "1",
+    code, stdout, _ = tool("migrate-schema", "--schema", "mahoqc-output", "--from-version", "2",
                            "--regression-dir", str(tree))
     check("migrate-schema without a registered migration exits 1",
           code == 1 and "no migration" in stdout and unchanged(), stdout)
@@ -1275,7 +1280,7 @@ def test_migration() -> None:
     # printed, and an unwritable directory gives exit 1 with every original
     # file unchanged.
     module = load_tool("migrate-schema")
-    migration.MIGRATIONS[("mahoqc-output", 1)] = Migration(rename_threads, THREADS_MOVED)
+    migration.MIGRATIONS[("mahoqc-output", 2)] = Migration(rename_threads, THREADS_MOVED)
     try:
         if hasattr(os, "geteuid") and os.geteuid() == 0:
             print("note: running as root; the unwritable-directory case of migrate-schema is skipped")
@@ -1284,19 +1289,55 @@ def test_migration() -> None:
             locked.chmod(0o555)
             try:
                 code, stdout, stderr = run_in_process(module.main, ["--schema", "mahoqc-output", "--from-version",
-                                                                    "1", "--regression-dir", str(tree)])
+                                                                    "2", "--regression-dir", str(tree)])
             finally:
                 locked.chmod(0o755)
             leftovers = [path for path in tree.rglob("*.partial")]
             check("migrate-schema with an unwritable directory exits 1 and changes nothing",
                   code == 1 and "Traceback" not in stderr and "not written" in stdout and unchanged()
                   and not leftovers, stdout + stderr)
-        code, stdout, _ = run_in_process(module.main, ["--schema", "mahoqc-output", "--from-version", "1",
+        code, stdout, _ = run_in_process(module.main, ["--schema", "mahoqc-output", "--from-version", "2",
                                                        "--regression-dir", str(tree)])
         check("migrate-schema prints the CURRENT_VERSIONS step",
               code == 0 and 'NEXT STEP: raise CURRENT_VERSIONS["mahoqc-output"]' in stdout, stdout)
     finally:
-        del migration.MIGRATIONS[("mahoqc-output", 1)]
+        del migration.MIGRATIONS[("mahoqc-output", 2)]
+
+    # The registered migration of mahoqc-output from version 1 to version 2
+    # (M2 part C): a self reference taken back to version 1 (without
+    # provenance.data_files) gains "data_files": [] after constants_set, a run
+    # record gains "data_directory": null, and no number moves or changes.
+    fresh, fresh_bin = make_tree("migration-1-2")
+    for tag in ("binary64", "mpfr-256"):
+        update(fresh, fresh_bin, tag)
+    original = {path: path.read_bytes() for path in fresh.rglob("*.json")}
+    version_1 = fresh.parent / "version-1"
+    shutil.copytree(fresh, version_1)
+    for path in sorted(version_1.rglob("self-reference.*.json")):
+        document = load_file(path)
+        document["schema"]["version"] = JsonNumber("1")
+        del document["provenance"]["data_files"]
+        path.write_bytes(dump_bytes(document))
+    before = {path: path.read_bytes() for path in version_1.rglob("self-reference.*.json")}
+    planned = plan(version_1, "mahoqc-output", 1)
+    check("the registered migration plans every self reference", len(planned) == len(before) > 0)
+    write(planned)
+    for path in before:
+        migrated = load_file(path)
+        keys = list(migrated["provenance"])
+        check(f"migration 1 -> 2 of {path.name}", migrated["schema"]["version"].text == "2"
+              and migrated["provenance"]["data_files"] == []
+              and keys[keys.index("constants_set") + 1] == "data_files"
+              and path.read_bytes() == original[fresh / path.relative_to(version_1)], str(keys))
+    with_run = {"schema": {"name": "mahoqc-output", "version": JsonNumber("1")},
+                "provenance": {"constants_set": "CODATA2022", "threads": {}},
+                "run": {"started": "x", "wall_time": {"value": JsonNumber("1e+00"), "unit": "second"}}}
+    converted = migration.output_1_to_2(copy.deepcopy(with_run))
+    check("migration 1 -> 2 adds run.data_directory", list(converted["run"]) == ["started", "wall_time",
+                                                                                 "data_directory"]
+          and converted["run"]["data_directory"] is None)
+    check("migration 1 -> 2 refuses a document with data_files",
+          raises(lambda: migration.output_1_to_2(converted), ValueError) is not None)
 
     # The inputs of the samples are migrated with the inputs of the cases: by
     # default from samples/ next to the regression directory.

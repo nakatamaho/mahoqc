@@ -153,7 +153,8 @@ def check_success_frame(checks: Checks, name: str, status: int, output, type_nam
     checks.check(f"{name}: member order", list(output) == [
         "schema", "status", "provenance", "input", "thresholds", "results", "warnings", "run"],
         str(list(output)))
-    checks.check(f"{name}: schema", output.get("schema") == {"name": "mahoqc-output", "version": 1})
+    checks.check(f"{name}: schema", output.get("schema") == {"name": "mahoqc-output", "version": 2})
+    check_data_members(checks, name, output)
     checks.check(f"{name}: status", output.get("status") == "success", str(output.get("error")))
     provenance = output.get("provenance", {})
     checks.check(f"{name}: program", provenance.get("program") == "mahoqc-system")
@@ -176,6 +177,21 @@ def check_success_frame(checks: Checks, name: str, status: int, output, type_nam
     return status == 0 and output.get("status") == "success"
 
 
+def check_data_members(checks: Checks, name: str, output: dict) -> None:
+    """mahoqc-system reads no data file (mahoqc-output version 2;
+    docs/design/basis.md, "Output record"): provenance.data_files is [],
+    placed after constants_set and before threads, and run.data_directory is
+    null, the third member of the run record."""
+    provenance = output.get("provenance", {})
+    keys = list(provenance)
+    checks.check(f"{name}: data_files", provenance.get("data_files") == [], str(provenance.get("data_files")))
+    checks.check(f"{name}: data_files placed", "data_files" in keys and keys.index("data_files") ==
+                 keys.index("constants_set") + 1 and keys[keys.index("data_files") + 1] == "threads", str(keys))
+    run = output.get("run", {})
+    checks.check(f"{name}: run members", list(run) == ["started", "wall_time", "data_directory"], str(run))
+    checks.check(f"{name}: data_directory", run.get("data_directory", "missing") is None, str(run))
+
+
 def check_error(checks: Checks, name: str, status: int, output, kind: str, location,
                 message: str | None = None) -> None:
     checks.check(f"{name}: exit status 1", status == 1, f"status {status}")
@@ -192,6 +208,7 @@ def check_error(checks: Checks, name: str, status: int, output, kind: str, locat
     if message is not None:
         checks.check(f"{name}: message", error.get("message") == message, str(error))
     checks.check(f"{name}: program", output.get("provenance", {}).get("program") == "mahoqc-system")
+    check_data_members(checks, name, output)
 
 
 def test_types(checks: Checks, runner: Runner, types: list[str]) -> None:

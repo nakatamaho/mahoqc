@@ -91,3 +91,5 @@ add_test(NAME io-check-input-usage-two-inputs
                  -P ${mahoqc_io_expect_script})
 set_tests_properties(io-check-input-valid io-check-input-rejects io-check-input-usage
                      io-check-input-usage-two-inputs PROPERTIES LABELS "M0;io")
+
+mahoqc_isolate_directory_tests()

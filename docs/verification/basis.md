@@ -275,7 +275,7 @@ binary32 and binary64):
 | --- | --- |
 | Variable set to the fixture directory, `basis.name` the fixture set | Success; `provenance.data_files` holds the one entry with the SHA-256 computed by `hashlib`; `run.data_directory` is the fixture path with source `environment` |
 | The same, with the fixture directory copied to a second path | Output identical outside the `run` record |
-| Variable unset, executable of the build tree | `run.data_directory` is `<build>/<datadir>/mahoqc/basis/bse`, source `executable`; with no imported set, an unknown-name error listing `none` |
+| Variable unset, executable of the build tree, a name not in the index | `run.data_directory` is `<build>/<datadir>/mahoqc/basis/bse`, source `executable`; an unknown-name error listing the names of the index of that directory, read by the test (`none` when the index is empty) |
 | Inline shells with the variable set to a missing directory | Success; `provenance.data_files` is `[]`, `run.data_directory` is `null` |
 | Variable set to a missing directory, `basis.name` given | Error document, `io_failure` at `basis.name`, exit status 1; `run.data_directory` is the missing path, `provenance.data_files` is `[]` |
 | Hash mismatch | Error document, `invalid_input` at `basis.name`; `provenance.data_files` is `[]`, `run.data_directory` set |
@@ -287,7 +287,7 @@ Build, installation, and CTest registration:
 
 | Test | Expected |
 | --- | --- |
-| `cmake --install` of the build into a temporary prefix, then the installed `mahoqc-integrals` with the variable unset | The data directory `<prefix>/<datadir>/mahoqc/basis/bse` is used; it contains `README.md` and `BSE-LICENSE.txt` and passes `check-basis-data.py`. The installed tree moved to another prefix gives the same output outside the `run` record |
+| `cmake --install` of the build into a temporary prefix, then the installed `mahoqc-integrals` with the variable unset | The data directory `<prefix>/<datadir>/mahoqc/basis/bse` is used; it contains `README.md` and `BSE-LICENSE.txt` and passes `check-basis-data.py`. The installed tree moved to another prefix gives the same output outside the `run` record. With no imported basis set the run is an unknown name, whose error message states the data directory; the two error documents are then compared with the prefix in their text replaced by a placeholder (clarified in implementation, M2 part C) |
 | A second installation into the same prefix after a file was added to the installed data directory | The added file is gone ([`basis.md`](../design/basis.md#data-directory)) |
 | The build-tree copy after a file of a copy of the source directory is removed (a scratch configuration of the copy step only, not of the project) | The file is gone from the copy |
 | The CMake function that checks the install directories, run with `cmake -P` for absolute `CMAKE_INSTALL_BINDIR`, absolute `CMAKE_INSTALL_DATADIR`, a component `..`, and `BUILD_SHARED_LIBS` true | Each fails with its message (through `MahoqcExpectFailure.cmake`); the default values pass and give `../share/mahoqc/basis/bse`, and `bin/x86_64` with `share` gives `../../share/mahoqc/basis/bse`. No reconfiguration of the project is needed |
@@ -308,6 +308,10 @@ Import tool (`tests/test_import_basis_set.py`, Python, no network):
 | Proxy handling with `https_proxy` set in the test's copy of the environment | No proxy without `--proxy-from-environment`; that proxy with it |
 | Size limit with a fake response of the limit plus one byte, and with a `Content-Length` above the limit | Failure |
 | Parsing: a duplicate key, `NaN`, invalid UTF-8 | Failure |
+| Comparison with a fake Crossref record (clarified in implementation, M2 part C) | Agrees when the record's `DOI` equals the requested DOI with another letter case, its title carries markup tags, and its print year differs from its online year; an article number in place of a page range is compared with the first page; differs for another DOI or no DOI, another title, volume, or article number, or a year that is the online year |
+| Step 5 with a fake opener: a matching record; a query answered with a redirect (raised by the tool's redirect handler); a failed query; a record that differs; `--offline` | The DOI recorded with `doi_verified_on` only for the matching record; otherwise recorded without `doi`, listed as unverified, and the import continues; nothing requested with `--offline` |
+| Summary at the end of an import (`--offline`, a reference with a DOI and two without) | The summary lists the unverified DOI and the entries without a DOI |
+| `doi_verified_on` of the Basis Set Exchange publication | The date stated by its bibliography entry; an entry without a valid date, or no bibliography, refused |
 
 Run time ([`README.md`](README.md#test-run-time)): the unit tests read files
 of a few kilobytes and take well under a second (the sparse file is never
@@ -343,9 +347,9 @@ with all four types (`binary128` and `mpfr` at 256 bits added):
 | `symbolic-gaussian-basis` | [`verify_gaussian_basis.py`](../../tools/symbolic/verify_gaussian_basis.py) | [Mathematical correctness](#mathematical-correctness): `GBS-TR-001` to `GBS-TR-005` |
 | `basis-components` | [`test_components.cpp`](../../modules/basis/tests/test_components.cpp) | [Orders](#orders), [Transformation matrices](#transformation-matrices), [Normalization](#normalization) (closed forms) |
 | `basis-basis_set` | [`test_basis_set.cpp`](../../modules/basis/tests/test_basis_set.cpp) | [Shells from data and input](#shells-from-data-and-input), including every row of the error table and the order of the checks |
-| `basis-embedded_data` | [`test_embedded_data.cpp`](../../modules/basis/tests/test_embedded_data.cpp) | [Data files](#data-files): the structure of every embedded file, checked by the C++ reader; the number of embedded basis sets equals the number of entries of `index.json`, which CMake reads and passes to the test |
-| `basis-data-records`, `basis-data-records-valid-fixture`, `basis-data-records-modified-fixture` | [`check-basis-data.py`](../../tools/check-basis-data.py) | [Data files](#data-files): records, SHA-256, structure, condition numbers, independent of the C++ reader |
-| `basis-data-embedding`, `basis-data-embedding-modified` | [`MahoqcBasisData.cmake`](../../cmake/MahoqcBasisData.cmake) run as a script | [Data files](#data-files): the configure-time check accepts a matching file and fails on a modified copy |
+| `basis-embedded_data` (removed in part C) | `test_embedded_data.cpp` | [Data files](#data-files): the structure of every embedded file, checked by the C++ reader; the number of embedded basis sets equals the number of entries of `index.json`, which CMake reads and passes to the test |
+| `basis-data-records`, `basis-data-records-valid-fixture`, `basis-data-records-modified-fixture` (the last removed in part C) | [`check-basis-data.py`](../../tools/check-basis-data.py) | [Data files](#data-files): records, SHA-256, structure, condition numbers, independent of the C++ reader |
+| `basis-data-embedding`, `basis-data-embedding-modified` (removed in part C) | `cmake/MahoqcBasisData.cmake` run as a script | [Data files](#data-files): the configure-time check accepts a matching file and fails on a modified copy |
 
 The two tests of a modified fixture run through
 [`MahoqcExpectFailure.cmake`](../../cmake/MahoqcExpectFailure.cmake), which
@@ -385,14 +389,40 @@ for each $\ell = 0, \ldots, 6$ and for the shells of the whole test bases, in
 `integrals-contracted` and `integrals-invariants`
 ([`integrals.md`](integrals.md#implementation-record)).
 
+<a id="implementation-record-part-c"></a>
+### Part C: the run-time data directory and the imported data
+
+Part C replaces the embedding of part A by the data directory read at run time
+([`basis.md`](../design/basis.md#basis-set-data)) and imports the first four
+basis sets. Its tests pass (2026-12-10) in the four configurations of part B
+(GCC Debug with ASan and UBSan, binary32 and binary64; Clang Release; GCC
+Debug with sanitizers and GCC Release, both with binary128 and `mpfr`):
+
+| Test (CTest name) | File | Plan items |
+| --- | --- | --- |
+| `basis-data_directory` (and `-hostile-environment`) | [`test_data_directory.cpp`](../../modules/basis/tests/test_data_directory.cpp) | [Data directory and reading](#data-directory-and-reading), unit tests: every row of the table, through `find_data_directory`, `read_data_file`, `read_basis_set`, and `make_basis_set` with the data-use record; the faults are made in copies of the fixture in temporary directories |
+| `basis-basis_set` (and `-hostile-environment`) | [`test_basis_set.cpp`](../../modules/basis/tests/test_basis_set.cpp) | [Shells from data and input](#shells-from-data-and-input) through `detail::make_basis_set` with data already read; malformed data now `invalid_input` at `basis.name`; Slater-type functions and unknown function types |
+| `mahoqc-integrals-executable` (and `-hostile-environment`) | [`test_mahoqc_integrals.py`](../../apps/integrals/tests/test_mahoqc_integrals.py) | The tests of `mahoqc-integrals` of [Data directory and reading](#data-directory-and-reading) |
+| `basis-data-installation` | [`test_basis_data_installation.py`](../../tests/test_basis_data_installation.py) | Installation into a temporary prefix, the moved tree, the second installation, and the mirror of the build-tree copy in a scratch project of [`MahoqcDataMirror.cmake`](../../cmake/MahoqcDataMirror.cmake) |
+| `install-dirs-default`, `install-dirs-deeper-bindir`, `install-dirs-absolute-bindir`, `install-dirs-absolute-datadir`, `install-dirs-parent-component`, `install-dirs-parent-component-datadir`, `install-dirs-shared-libraries` | [`MahoqcInstallDirs.cmake`](../../cmake/MahoqcInstallDirs.cmake) run with `cmake -P` | The check of the install directories and the relative data path |
+| `basis-data-environment` | [`test_ctest_environment.py`](../../tests/test_ctest_environment.py) | Every registered test has `MAHOQC_BASIS_DATA_DIR=unset:` in `ENVIRONMENT_MODIFICATION` ([`MahoqcTestEnvironment.cmake`](../../cmake/MahoqcTestEnvironment.cmake)) |
+| `basis-import-tool-tests` | [`test_import_basis_set.py`](../../tests/test_import_basis_set.py) | The import tool without the network: every row of the table |
+| `basis-data-records`, `basis-data-records-valid-fixture`, `basis-data-records-modified-copy` (with its setup `basis-data-records-modified-copy-setup`) | [`check-basis-data.py`](../../tools/check-basis-data.py), [`make-modified-copy.cmake`](../../tests/fixtures/basis-data/make-modified-copy.cmake) | [Data files](#data-files): version 2 of the record, the index, the directory, the files, and a copy of the fixture with one digit changed at test time |
+| `repository-policy` | [`check-repository-policy.sh`](../../tools/check-repository-policy.sh) | The attribute `-text` of the data, reference, and license files ([`.gitattributes`](../../.gitattributes)) |
+
+The oracle of the SHA-256 values in `test_data_directory.cpp` is Python's
+`hashlib` (values written into the test with the command that produced them);
+the SHA-256 of `io` is used there only to make a changed fixture consistent
+with its record. The unit test checks the messages of
+[`basis.md`](../design/basis.md#reading-a-basis-set) in full, except the reason
+given by the operating system for a missing file, of which it checks the
+prefix `Cannot read <path>: `.
+
 Not yet done:
 
-- the comparison of the polynomials for $\ell \le 4$ with MEST Table 6.3 by a
-  reviewer ([Source fidelity](#source-fidelity)) is not recorded yet;
-- no basis-set data has been imported (part C), so `basis-data-records` and
-  `basis-embedded_data` check an empty index (the latter that the build
-  embeds no basis set); their checks of a file are exercised on the fixtures.
-  The data-format members were checked against the schema on 2026-12-10
-  ([Source fidelity](#source-fidelity)); the embedding and its tests are
-  replaced in part C by the tests of
-  [Data directory and reading](#data-directory-and-reading).
+- no basis-set data is imported yet: `basis-data-records` checks the empty
+  index and the license file, and its checks of a data file are exercised on
+  the fixtures. The import of the first four sets
+  ([`basis.md`](../design/basis.md#import-procedure)) follows in its own
+  commit, which changes no code, with the source-fidelity record of the
+  imported data (reviewer, step 8 of the import procedure).

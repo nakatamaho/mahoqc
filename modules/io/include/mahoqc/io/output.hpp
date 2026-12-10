@@ -29,7 +29,7 @@
 namespace mahoqc::io {
 
 inline constexpr std::string_view output_schema_name = "mahoqc-output";
-inline constexpr std::int64_t output_schema_version = 1;
+inline constexpr std::int64_t output_schema_version = 2;
 
 // The identity of this build of MahoQC.
 //
@@ -70,7 +70,10 @@ struct LinearAlgebraBackEnd {
 // failure preceded it.
 //
 // The members, in order: program, version, source_revision, compiler,
-// libraries, processor, scalar_type, constants_set, threads. `libraries` holds
+// libraries, processor, scalar_type, constants_set, data_files, threads.
+// `data_files` is written here as [] and replaced, when the document is
+// written, by OutputParts::data_files (input-output-schema.md, "Provenance";
+// from mahoqc-output version 2). `libraries` holds
 // c_library and blas_lapack, and, when the build enables them, gmp, mpfr, mpc,
 // gmpfrxx_mkii, and mplapack; mplapack is the package version followed by the
 // source revision, "<version> (revision <revision>)". `threads.linear_algebra`
@@ -87,12 +90,17 @@ JsonValue provenance_record(std::string_view program, const JsonValue& scalar_ty
 struct RunRecord {
     std::chrono::system_clock::time_point started;
     std::chrono::nanoseconds wall_time{0};
+    // The data directory the run read, { "path": ..., "source": ... }, or
+    // null when the run determined none (input-output-schema.md, "Provenance";
+    // docs/design/basis.md, "Output record").
+    JsonValue data_directory;
 };
 
 // The `run` record:
 //
 //   { "started": "YYYY-MM-DDThh:mm:ssZ",
-//     "wall_time": { "value": t, "unit": "second" } }
+//     "wall_time": { "value": t, "unit": "second" },
+//     "data_directory": null or { "path": ..., "source": ... } }
 //
 // The start time is in UTC to the second. The wall time is a quantity in the
 // unit "second" of docs/design/units-and-constants.md, written exactly as the
@@ -105,6 +113,11 @@ JsonValue run_record(const RunRecord& run);
 // the input was read, `thresholds` before the scalar type was known.
 struct OutputParts {
     JsonValue provenance;
+    // provenance.data_files: the external data files read and verified, in
+    // the order read; an array, [] when none was read. It replaces the member
+    // of `provenance` when the document is written, so that the files read
+    // before a failure are recorded in an error document.
+    JsonValue data_files = JsonValue::array();
     JsonValue input;
     JsonValue thresholds;
     // Conditions that did not stop the calculation, one message string each

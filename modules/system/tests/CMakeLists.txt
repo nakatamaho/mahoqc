@@ -71,3 +71,5 @@ if(MAHOQC_ENABLE_LONG_TESTS)
     set_tests_properties(system-binary32_adequacy-full-series PROPERTIES
         LABELS "M1;system;long" TIMEOUT 3600)
 endif()
+
+mahoqc_isolate_directory_tests()

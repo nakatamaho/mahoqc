@@ -1,7 +1,7 @@
 {
   "schema": {
     "name": "mahoqc-output",
-    "version": 1
+    "version": 2
   },
   "status": "success",
   "provenance": {
@@ -25,6 +25,7 @@
       "rounding": "nearest_even"
     },
     "constants_set": "CODATA2022",
+    "data_files": [],
     "threads": {
       "linear_algebra": 1
     }
