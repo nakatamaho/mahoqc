@@ -44,7 +44,7 @@ and restated here in the form this derivation uses.
 - [`GEO-AS-001`](../../formulation/system/molecular-system.md#geo-as-001)
   (point nuclei): each nucleus is a point charge $Z_A e$ at a fixed position
   $\mathbf R_A$, with $Z_A$ the atomic number of its element. Finite nuclear
-  charge distributions are excluded (owner decision 2; deferred to M19).
+  charge distributions are excluded (owner decision 2; deferred to M20).
 - [`GEO-AS-002`](../../formulation/system/molecular-system.md#geo-as-002)
   (electrostatics of point charges): two point charges $q_1$ and $q_2$ at a
   distance $\bar r > 0$ in vacuum have the potential energy of

@@ -21,11 +21,12 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M12 | PM6 corrections | Dispersion and hydrogen-bond corrections to PM6: PM6-DH2 and PM6-D3H4 | Not started |
 | M13 | PM7 | The PM7 method | Not started |
 | M14 | xTB | Extended tight-binding methods GFN2-xTB and g-xTB, with their dispersion models | Not started |
-| M15 | Density functional theory | Numerical grids, exchange-correlation functionals, density fitting | Not started |
-| M16 | Coupled-cluster methods beyond CCSD(T) | Correlated wave-function methods beyond CCSD(T) | Not started |
-| M17 | EOM-CC | Equation-of-motion coupled cluster for excited and ionized states, after the ground-state methods | Not started |
-| M18 | Periodic systems | Lattice sums, Brillouin-zone sampling | Not started |
-| M19 | Relativistic methods | Two- and four-component Hamiltonians | Not started |
+| M15 | Semi-empirical gradients | Analytic gradients of PM6, PM6-DH2, PM6-D3H4, PM7, GFN2-xTB and g-xTB, with geometry optimization and frequencies through the M4 machinery | Not started |
+| M16 | Density functional theory | Numerical grids, exchange-correlation functionals, density fitting | Not started |
+| M17 | Coupled-cluster methods beyond CCSD(T) | Correlated wave-function methods beyond CCSD(T) | Not started |
+| M18 | EOM-CC | Equation-of-motion coupled cluster for excited and ionized states, after the ground-state methods | Not started |
+| M19 | Periodic systems | Lattice sums, Brillouin-zone sampling | Not started |
+| M20 | Relativistic methods | Two- and four-component Hamiltonians | Not started |
 
 Owner decisions of 2026-12-10: ROHF was added to M3; Hartree-Fock gradients,
 geometry optimization and frequencies follow Hartree-Fock as M4; configuration
@@ -35,8 +36,9 @@ gradients follow as M9 and M10, and they also provide the reduced density matric
 those methods; the PM6 corrections are PM6-DH2 and PM6-D3H4, PM7 follows them,
 and the xTB methods are GFN2-xTB and g-xTB. Variational optimization of
 reduced density matrices (semidefinite programming) is not in the roadmap.
-EOM-CC follows the ground-state coupled-cluster methods as M17.
-Gradients of the semi-empirical methods belong to their milestones.
+EOM-CC follows the ground-state coupled-cluster methods as M18.
+Gradients are kept apart from the energies of each method: the gradients of
+the semi-empirical methods form M15.
 
 Hartree-Fock comes first because its self-consistent-field procedure can be
 verified against analytic cases and invariants, and the semi-empirical methods
