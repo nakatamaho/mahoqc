@@ -495,6 +495,8 @@ below about 5 MB, and `mpfr` (text side-car files) only for the small cases.
 | `integrals-h2-inline-d` | `h2.xyz` | inline $s$ and $d$ on each atom, both | 14, 12 | binary64, binary32, binary128 |
 | `integrals-h2-inline-f` | `h2.xyz` | inline $f$ on each atom, two primitives, both | 20, 14 | binary64, binary32 |
 | `integrals-h-inline-l6` | `h.xyz` | inline $\ell = 6$, one primitive (amended), spherical | –, 13 | binary64, binary128 |
+| `integrals-zn2-sto3g` | `zn2.xyz` | `sto-3g`, spherical | –, 36 | binary32 (expected error only) |
+| `integrals-znh-sto3g` | `znh.xyz` | `sto-3g`, both | 20, 19 | binary64, binary32 |
 
 Every array quantity is compared element by element with an absolute
 tolerance per scalar type, the bound of [Tolerances](#tolerances) for the
@@ -551,25 +553,158 @@ of the regression harness by expected error documents, which is designed in
 implemented ([`basis.md`](../design/basis.md#changes-to-other-documents)).
 Until then the refusal is checked by a test of the executable with the same
 input ([Range checks](#range-checks)).
+(Amended 2026-12-10: the extension was designed and implemented in one step
+and approved by the owner on 2026-12-10
+([Expected errors](../design/regression-harness.md#expected-errors)). The
+refused molecule and its binary64 success are not one case: the case
+`integrals-zn2-sto3g` expects the binary32 error only, its binary64 success
+stays the long test `mahoqc-integrals-heavy-atom-binary64` (the full check),
+and binary64 of a heavy atom runs in the default tests in the separate case
+`integrals-znh-sto3g`, which binary32 accepts (owner decision of 2026-12-10;
+[Heavy-atom regression case](#heavy-atom-regression-case)). The prediction
+and the shells responsible are recorded in the
+[README of the fixture](../../tests/fixtures/heavy-atom/README.md), because a
+case directory holds no README.)
 
-Status (M2 part C, 2026-12-10): the extension of the harness is not designed,
-so there is no such regression case yet. The input chosen after the import is
-two zinc atoms 4.5 bohr apart in STO-3G
+Status (M2 part C, 2026-12-10, superseded below): the extension of the
+harness was not designed, so there was no such regression case; the input
+chosen after the import is two zinc atoms 4.5 bohr apart in STO-3G
 ([`zn2-sto3g.json`](../../tests/fixtures/heavy-atom/zn2-sto3g.json), with its
 [README](../../tests/fixtures/heavy-atom/README.md) recording the prediction
-of the bound evaluator and the shells responsible): `mahoqc-integrals-executable`
-checks the binary32 error document (kind `numerical_failure`, location
-`basis.name`, `prefactor cofactor` at shells 10 and 2), and the long check
-`mahoqc-integrals-heavy-atom-binary64` the binary64 success (about 90 s in the
-Debug build with sanitizers). Such a regression case would need: a member of
-the comparison specification (or a file of the case) stating, per scalar type,
-the expected error kind, location, and quantity named in the message;
-`check-regression-files`, `run-regression`, and `update-reference` accepting
-an error document for that type only and comparing it; and, because its
-binary64 run takes about 90 s in the Debug build with sanitizers and its
-repulsion integrals 13 MB, either a way to keep such a run out of the default
-`ctest` or a smaller molecule (no heavy-light pair was refused in STO-3G or
-6-31G at 3.0 or 4.5 bohr).
+of the bound evaluator and the shells responsible).
+
+<a id="heavy-atom-regression-case"></a>
+Status (2026-12-10, harness extension): the harness accepts expected error
+documents ([Expected errors](../design/regression-harness.md#expected-errors),
+approved by the owner on 2026-12-10). The case `integrals-zn2-sto3g` runs the same geometry, written in
+angstrom ([`zn2.xyz`](../../regressions/molecules/zn2.xyz): 2.381297447448
+angstrom, 4.5 times the CODATA 2022 bohr radius), and expects in binary32 an
+error document of kind `numerical_failure` at location `basis.name` whose
+message contains `leave the range of binary32 at prefactor cofactor`; the run
+gives `The integrals of shells 10, 2 leave the range of binary32 at prefactor
+cofactor; use a wider type`, as for the fixture. The refusal has a margin in
+the distance: in binary32 two zinc atoms in STO-3G were accepted at 3.5, 4.0,
+4.2, and 4.3 bohr and refused at 4.4, 4.45, 4.5, and 5.0 bohr (2026-12-10), so
+the rounding of the angstrom coordinate does not decide the outcome. The
+prediction and the shells responsible are recorded in the README of the
+fixture and referred to from the case's justification and from
+[`regressions/M000002/README.md`](../../regressions/M000002/README.md) (a case
+directory holds no README).
+
+The case lists binary32 only, as an expected error, and has no self
+reference. Its binary64 success is not part of the case, because no refused
+input found fits a default test: the binary64 run of this input writes 13 MB
+of repulsion integrals (36 functions), beyond the reference size of about
+5 MB per case, and took about 90 s in the Debug build with sanitizers, beyond
+the test run time of [`README.md`](README.md#test-run-time) (each test about
+30 s). No smaller refused input at an ordinary distance fits either. A search
+on 2026-12-10 in binary32 with STO-3G and solid-harmonic functions found:
+
+- no refusal for the homonuclear pairs Na to Ca at 3.0, 4.5, 6.0, 7.0, and
+  8.0 bohr, nor for Sc, Ti, V, Cr, and Mn at 3.0, 4.5, and 6.0 bohr; Fe, Co,
+  Ni, and Cu are accepted at 3.0 and 4.5 bohr and refused at 6.0 bohr, zinc
+  is accepted at 3.0 bohr and refused from 4.5 bohr, and Ga, Ge, Se, and Br
+  are refused from 4.5 bohr (all with 36 functions; V, Mn, and Co and the
+  3.0 and 4.5 bohr results of Fe, Ni, and Cu were added in the review round
+  of 2026-12-10), so at 4.5 bohr two zinc atoms are the lightest refused
+  homonuclear pair;
+- for zinc and krypton with H, He, Li, C, O, Ne, Na, Si, Ar, K, and Ca at
+  4.5, 6.0, 8.0, and 10 bohr, refusals only for zinc with Ar (10 bohr), K,
+  and Ca (8 and 10 bohr), and krypton with Si, Ar, K, and Ca (8 and 10 bohr;
+  krypton and argon also at 7.0 to 7.75 bohr, not at 6.0), with 27 to 31
+  functions;
+- krypton with Ne refused at 12 bohr and with O at 14 bohr (23 functions), at
+  distances far from any bond.
+
+The smallest refused input at an ordinary distance is krypton and argon at
+4.0 angstrom (7.56 bohr, about the van der Waals distance; 27 functions,
+4.3 MB of repulsion integrals). binary32 refuses it at `prefactor cofactor`
+(shells 10, 2), and binary64 accepts it; its binary64 run took 103 s in the
+Debug build with sanitizers and 5.2 s in the GCC Release build. Krypton and
+neon 12 bohr apart (23 functions, 2.2 MB) took 58 s in the Debug build with
+sanitizers. These times were measured one run at a time on a host whose load
+average was 20 to 23 on 6 processors from unrelated work, so they are upper
+values; a run of krypton and argon in the Debug build that stopped at the
+writing of its side-car files, after the integrals, had taken 51 s. Each is
+beyond the limit of about 30 s. The
+binary64 success therefore stays the long test
+`mahoqc-integrals-heavy-atom-binary64`, on the fixture input (4.5 bohr given in
+bohr), the full check of binary64 for this input; binary64 of a heavy atom in
+the default tests is the case `integrals-znh-sto3g`
+([below](#heavy-atom-binary64-case)). The binary32 refusal is also kept in `mahoqc-integrals-executable` and
+its hostile-environment twin: they are not redundant with the case, because
+they check the whole message (including the shells 10, 2), the data-file
+record of the error document, and, in the twin, the independence of the
+refusal from the environment, which the harness does not run; they take about
+0.3 s.
+
+<a id="heavy-atom-binary64-case"></a>
+**binary64 of a heavy atom in the default tests** (owner decision of
+2026-12-10: binary64 of a heavy atom also runs in the default tests; the
+Zn2 long test stays the full check). The case `integrals-znh-sto3g` runs
+zinc hydride in STO-3G ([`znh.xyz`](../../regressions/molecules/znh.xyz):
+zinc at the origin, hydrogen at 1.6 angstrom on the $z$ axis, a constructed
+geometry), Cartesian and solid-harmonic functions (20 and 19), and lists
+binary64 and binary32 as success types with self references. ZnH was chosen
+over a single zinc atom because it adds the two-centre integrals of a heavy
+atom with a light one at a bonding distance, at nearly the same cost (in the
+Debug build with sanitizers the program took 11.8 s of processor time for
+ZnH and 9.3 s for Zn, solid-harmonic functions, binary64). binary32 accepts
+it, with a margin in the distance: binary32 runs of ZnH in STO-3G at 1.0,
+1.2, 1.4, 1.5, 1.6, 1.7, 1.8, 2.0, 2.4, and 3.0 angstrom all succeeded
+(2026-12-10), as the search above leads one to expect (no refusal of zinc
+with hydrogen at 4.5 to 10 bohr). Its tolerances are those of
+[Regression cases](#regression-cases-and-samples), computed by
+[`integrals-regression-cases.py`](../../tools/reference/integrals-regression-cases.py).
+As a check of the binary32 tolerances, as in the review of part C, the
+binary32 self reference differs from the binary64 one by at most 0.020 of the
+binary32 tolerance in every array (largest in the overlap; a spot check in
+binary64 arithmetic, 2026-12-10).
+
+The choice of types and kinds follows the two budgets of
+[`README.md`](README.md#test-run-time) (each test about 30 s in the Debug
+build with sanitizers; about 5 MB of references per case). The references
+of binary64 and binary32 with both kinds take 3.6 MB. binary128 is not
+listed: with solid-harmonic functions only and binary64, binary32, and
+binary128, the run of `run-regression` for binary128 took 29.2 s of processor
+time (68 s of wall time, load average about 19 on 6 processors) in the Debug
+build with sanitizers, at the limit of about 30 s, and the binary128
+references alone would take 2.1 MB (4.6 MB with both kinds). With the chosen
+set, the runs of `run-regression --case integrals-znh-sto3g` in the Debug
+build with sanitizers (GCC, binary128 and `mpfr` enabled) took 16.6 s
+(binary64) and 15.7 s (binary32) of processor time, program and comparison
+together, and 41 s and 37 s of wall time under a load average of about 18 to
+20 on 6 processors from unrelated work (2026-12-10). Both processes are
+single-threaded, so the processor time estimates the time on an idle host,
+which is within the limit; the wall times under that load exceed it, as do
+those of other default tests under the same load. In the full runs of
+`ctest -j8` on 2026-12-10 (1-minute load average 20 to 26) its tests took
+48.4 s and 44.6 s (binary64, binary32) in the Debug build with sanitizers and
+four types and 51.9 s and 49.6 s with two types, next to 52.1 s and 46.2 s for
+the binary64 tests of `integrals-h-inline-l6` and `integrals-water-ccpvdz`
+in the same run, which took 25.5 s and 24.2 s in part C. A measurement on an
+idle host is pending. In the GCC Release build the program took 0.5 s
+(binary64), and the run of `run-regression` 4.7 s of processor time for each
+type (14.4 s and 15.8 s of wall time under a load average of about 24); the
+case is labelled `fast`, which the measurement of
+[Measuring the speed](../design/regression-harness.md#measuring-the-speed)
+on an idle host, pending, is to confirm.
+
+The self references of `integrals-znh-sto3g` were generated with
+`update-reference` from the clean reference build of part C (GCC Release,
+binary128 and `mpfr` with MPLAPACK f1575f6, of a clean checkout of
+`d0177dacf2ebf083def458e57f716bdbba16621c`), as
+[Updating references](../design/regression-harness.md#updating-references)
+requires; their `provenance.source_revision` is that commit, without a
+suffix. No file that affects the executable changed between that commit and
+the tree the references were added to: `git diff d0177da HEAD` over
+`modules/`, `apps/`, `cmake/`, `CMakeLists.txt`, and `CMakePresets.json`
+changes only `apps/integrals/CMakeLists.txt` (the registration of tests of
+the executable) and the test script of the executable, and the working tree
+changes only `cmake/MahoqcRegression.cmake` (the registration of regression
+tests); the basis-set data under `modules/basis/data/` did not change.
+Generated a second time from the same build, the references were identical
+byte for byte.
 
 ### Samples (`samples/M000002/`)
 

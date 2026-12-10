@@ -12,6 +12,8 @@ The rules checked are those of docs/design/regression-harness.md, "Tools":
 - one test per (case, scalar type) the build enables, labelled "regression",
   its milestone, and its speed, with a TIMEOUT of 300 s (fast) or 1800 s (slow);
 - a case whose program target is not built is registered and fails;
+- a scalar type with an expected error (expected_errors) is registered as
+  the other types are, with the additional label "expected-error";
 - the milestone label is the short name of the milestone directory (M0 for
   M000000, M12 for M000012);
 - a case that cannot be loaded is registered as one failing test, and the
@@ -125,6 +127,28 @@ def scenario_valid(cmake: str, ctest: str, base: Path) -> None:
           slow.get("timeout") == 1800 and slow.get("labels") == ["M0", "regression", "slow"], str(slow))
     check("binary128 and mpfr are not registered when not enabled",
           not any(name.endswith((":binary128", ":mpfr-256")) for name in tests), str(sorted(tests)))
+
+    # binary32 of the other case moves to expected_errors: the same test name,
+    # with the label expected-error (docs/design/regression-harness.md,
+    # "Expected errors").
+    document = json.loads(comparison.read_text())
+    for entry in document["quantities"]:
+        for bound in ("absolute", "relative"):
+            entry["tolerance"].get(bound, {}).pop("binary32", None)
+    document["expected_errors"] = {"binary32": {"kind": "numerical_failure", "location": None,
+                                                "message_contains": ["requested by the test"],
+                                                "justification": "test"}}
+    saved = comparison.read_text()
+    comparison.write_text(json.dumps(document))
+    build, result = configure(cmake, base, tree)
+    tests = registered(ctest, build)
+    refused = tests.get(f"regression:{OTHER}:binary32", {})
+    check("an expected error is registered with the label expected-error",
+          refused.get("labels") == ["M0", "expected-error", "regression", "slow"]
+          and refused.get("timeout") == 1800, str(refused))
+    check("the success types of that case keep their labels",
+          tests.get(f"regression:{OTHER}:binary64", {}).get("labels") == ["M0", "regression", "slow"], str(tests))
+    comparison.write_text(saved)
 
     # A case of milestone M12 is labelled M12, not M000012.
     shutil.move(tree / MILESTONE / OTHER, tree / "M000012" / OTHER)

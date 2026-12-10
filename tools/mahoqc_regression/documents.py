@@ -29,6 +29,10 @@ CURRENT_VERSIONS = {
 
 TOLERANCE_KINDS = ("floating_point", "algorithmic", "convergence")
 SPEEDS = ("fast", "slow")
+# The kinds of error of docs/design/runtime-model.md, "Errors"; an expected
+# error names one of them (docs/design/regression-harness.md, "Expected errors").
+ERROR_KINDS = ("invalid_input", "unsupported", "not_converged", "numerical_failure", "io_failure",
+               "internal_error")
 CASE_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+){2,}")
 # The short name of a milestone, as ROADMAP.md writes it (M0, M12), and the
 # name of its directory under regressions/ and samples/: M and the number
@@ -239,22 +243,60 @@ class ComparedQuantity:
         self.tags = list(integer_tags or []) if integer else list(tolerances)
 
 
+class ExpectedError:
+    """The error document a case expects for one scalar type
+    (docs/design/regression-harness.md, "Expected errors").
+
+    `kind` is an error kind, `location` the exact location (a string, or None
+    for null), and `message_contains` the fragments that must each occur in
+    the message.
+    """
+
+    def __init__(self, tag: str, kind: str, location: str | None, message_contains: list[str],
+                 justification: str) -> None:
+        self.tag = tag
+        self.kind = kind
+        self.location = location
+        self.message_contains = message_contains
+        self.justification = justification
+
+    def describe(self) -> str:
+        where = "null" if self.location is None else self.location
+        return f"{self.kind} at {where}"
+
+
 class Comparison:
     """A comparison specification.
 
     Members beyond the design's `schema` and `quantities`: `program`, the
-    executable that runs the case, and `speed`, `fast` or `slow`.
+    executable that runs the case, `speed`, `fast` or `slow`, and
+    `expected_errors`, the scalar types for which the case expects an error
+    document (docs/design/regression-harness.md, "Expected errors").
     """
 
-    def __init__(self, program: str, speed: str, quantities: list[ComparedQuantity]) -> None:
+    def __init__(self, program: str, speed: str, quantities: list[ComparedQuantity],
+                 expected_errors: dict[str, ExpectedError] | None = None) -> None:
         self.program = program
         self.speed = speed
         self.quantities = quantities
+        self.expected_errors = dict(expected_errors or {})
+
+    @property
+    def success_tags(self) -> list[str]:
+        """The scalar types whose runs succeed and are compared with self
+        references: the types of the quantities, in the order of the first."""
+        return list(self.quantities[0].tags) if self.quantities else []
+
+    @property
+    def error_tags(self) -> list[str]:
+        """The scalar types for which the case expects an error document."""
+        return list(self.expected_errors)
 
     @property
     def scalar_tags(self) -> list[str]:
-        """The scalar types the case is run for, in the order of the first quantity."""
-        return list(self.quantities[0].tags) if self.quantities else []
+        """Every scalar type the case is run for: the success types, then the
+        expected-error types."""
+        return self.success_tags + self.error_tags
 
     def find(self, path: str) -> ComparedQuantity | None:
         for quantity in self.quantities:
@@ -313,12 +355,53 @@ def _integer_entry(entry: dict, at: str, problems: list[str]) -> list[str] | Non
     return tags if len(problems) == count else None
 
 
+def _expected_errors(table: object, at: str, problems: list[str]) -> dict[str, ExpectedError]:
+    """The member `expected_errors`: a nonempty map from scalar type tag to an
+    object with `kind`, `location`, `message_contains`, and `justification`
+    (docs/design/regression-harness.md, "Expected errors")."""
+    result: dict[str, ExpectedError] = {}
+    if not isinstance(table, dict) or not table:
+        problems.append(f"{at}: an object of scalar types, each with its expected error, is required")
+        return result
+    for tag, entry in table.items():
+        try:
+            exact.parse_scalar_tag(tag)
+        except ValueError as error:
+            problems.append(f"{at}: {error}")
+            continue
+        eat = f"{at}.{tag}"
+        if not isinstance(entry, dict):
+            problems.append(f"{eat}: an object is required")
+            continue
+        count = len(problems)
+        problems += unknown_members(entry, {"kind", "location", "message_contains", "justification"}, eat)
+        kind = entry.get("kind")
+        if kind not in ERROR_KINDS:
+            problems.append(f"{eat}.kind: one of {', '.join(ERROR_KINDS)} is required")
+        if "location" not in entry:
+            problems.append(f"{eat}.location: the expected location, a string or null, is required")
+        location = entry.get("location")
+        if location is not None and not nonempty_string(location):
+            problems.append(f"{eat}.location: a nonempty string or null is required")
+        fragments = entry.get("message_contains")
+        if not (isinstance(fragments, list) and fragments and all(nonempty_string(item) for item in fragments)):
+            problems.append(f"{eat}.message_contains: a nonempty array of nonempty strings is required")
+        if not nonempty_string(entry.get("justification")):
+            problems.append(f"{eat}.justification: a nonempty string is required")
+        if len(problems) == count:
+            result[tag] = ExpectedError(tag, kind, location, list(fragments), entry["justification"])
+    return result
+
+
 def parse_comparison(document: object, where: str) -> Comparison:
     """A comparison specification. Raises DocumentError."""
     problems = check_schema(document, "mahoqc-comparison", where)
     if problems:
         raise DocumentError(problems)
-    problems += unknown_members(document, {"schema", "program", "speed", "quantities"}, where)
+    problems += unknown_members(document, {"schema", "program", "speed", "quantities", "expected_errors"}, where)
+    expected_errors: dict[str, ExpectedError] = {}
+    if "expected_errors" in document:
+        expected_errors = _expected_errors(document["expected_errors"], f"{where}: expected_errors", problems)
     program = document.get("program")
     if not (isinstance(program, str) and PROGRAM_NAME.fullmatch(program)):
         problems.append(f"{where}: program: the name of a MahoQC executable, mahoqc-<module>, is required")
@@ -327,9 +410,13 @@ def parse_comparison(document: object, where: str) -> Comparison:
         problems.append(f'{where}: speed: "fast" or "slow" is required')
     entries = document.get("quantities")
     quantities: list[ComparedQuantity] = []
-    if not isinstance(entries, list) or not entries:
-        problems.append(f"{where}: quantities: a nonempty array is required")
+    if not isinstance(entries, list):
+        problems.append(f"{where}: quantities: an array is required")
         entries = []
+    elif not entries and "expected_errors" not in document:
+        # An empty array only in a case of expected errors alone.
+        problems.append(f"{where}: quantities: a nonempty array is required (it is empty only in a case that "
+                        f"lists expected_errors alone)")
     seen_paths: set[str] = set()
     for index, entry in enumerate(entries):
         at = f"{where}: quantities[{index}]"
@@ -400,10 +487,15 @@ def parse_comparison(document: object, where: str) -> Comparison:
                                 f'{sorted(quantity.tags)}, the first quantity {sorted(tags)}; '
                                 f'every quantity lists the same types')
         if quantities and "binary64" not in tags:
-            problems.append(f"{where}: every case is run for binary64")
+            problems.append(f"{where}: every case with compared quantities is run for binary64, with a self "
+                            f"reference")
+        for tag in expected_errors:
+            if tag in tags:
+                problems.append(f"{where}: expected_errors.{tag}: the scalar type {tag} has tolerances or integer "
+                                f"entries; a type either succeeds and is compared, or is expected to fail")
     if problems:
         raise DocumentError(problems)
-    return Comparison(program, speed, quantities)
+    return Comparison(program, speed, quantities, expected_errors)
 
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,19 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-integrals",
+  "speed": "fast",
+  "quantities": [],
+  "expected_errors": {
+    "binary32": {
+      "kind": "numerical_failure",
+      "location": "basis.name",
+      "message_contains": [
+        "leave the range of binary32 at prefactor cofactor"
+      ],
+      "justification": "The refusal in binary32 of a heavy-atom basis set is the specification (owner decision of 2026-12-10, option 1; docs/design/integrals.md, Range of the scalar type): the prefactor of a primitive pair of the 2p shells of the two atoms falls below t_min while its cofactor exceeds 2^p; the bound evaluator predicts the refusal at prefactor cofactor for the shell block 10, 2 (tests/fixtures/heavy-atom/README.md)"
+    }
+  }
+}

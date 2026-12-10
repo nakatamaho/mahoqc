@@ -1,0 +1,6 @@
+{
+  "schema": { "name": "mahoqc-molecule-provenance", "version": 1 },
+  "kind": "constructed",
+  "description": "Two zinc atoms on the z axis at z = 0 and z = 2.381297447448 angstrom, that is 4.5 bohr (4.5 times the CODATA 2022 bohr radius 0.529177210544 angstrom) apart; the geometry of the binary32 refusal of a heavy-atom basis set (tests/fixtures/heavy-atom/README.md)",
+  "reference": null
+}

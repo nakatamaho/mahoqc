@@ -17,6 +17,13 @@ read from the `method` section of the input, which io passes through as given:
       }
     },
     "fail": true,           (optional: write an error document, exit 1)
+    "errors": {             (optional: for these scalar type names, write
+      "<scalar type name>": an error document with this kind, message, and
+        {"kind": "...",     location, exit 1; the status of an expected
+         "message": "...",  error of docs/design/regression-harness.md,
+         "location": ...,   "Expected errors"; "exit_status", optional,
+         "exit_status": 0}  replaces the exit status 1)
+    },
     "exit_status": 3        (optional: write a success document, then exit
                              with this status)
   }
@@ -135,13 +142,20 @@ def main() -> int:
     # sees it fails, so that a test of the harness detects it.
     if "MAHOQC_BASIS_DATA_DIR" in os.environ:
         method = dict(method, fail=True)
-    if method.get("fail"):
+    requested = method.get("errors", {}).get(name)
+    if method.get("fail") or requested is not None:
         out["status"] = "error"
         out["error"] = {"kind": "numerical_failure", "message": "requested by the test", "location": None}
+        if requested is not None and not method.get("fail"):
+            out["error"] = {"kind": requested["kind"], "message": requested["message"],
+                            "location": requested.get("location")}
         out["warnings"] = []
         out["run"] = {"started": "2026-01-01T00:00:00Z", "wall_time": {"value": Number("1e+00"), "unit": "second"},
                       "data_directory": None}
         sys.stdout.write(dumps(out))
+        if requested is not None and not method.get("fail"):
+            status = requested.get("exit_status", 1)
+            return int(status.text) if isinstance(status, Number) else status
         return 1
 
     values = method["results"][name]

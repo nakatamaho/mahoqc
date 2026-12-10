@@ -14,8 +14,10 @@ Verifies, under docs/design/regression-harness.md and regressions/README.md:
 - every case directory is named <method>-<molecule>-<variant>, holds a valid
   input (binary64, one thread, geometry by reference to molecules/, a valid
   output.directory), a valid comparison specification, a self reference for
-  every scalar type the comparison lists (binary64 among them), and only known
-  files; every self reference is a successful output without its run record,
+  every scalar type the quantities of the comparison list (binary64 among
+  them when there are quantities), none for a scalar type with an expected
+  error (expected_errors), and only known files; every self reference is a
+  successful output without its run record,
   in the form the MahoQC writer produces, states the scalar type of its file
   name, echoes the case input for that scalar type, and holds every compared
   quantity, with intact side-car files;

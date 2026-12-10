@@ -34,6 +34,11 @@ error of 2 eps_p (decimal conversion and the angstrom-to-bohr division), an
 upper bound, and the primitive factors 2 eps_p more than the evaluator of the
 test data gives them.
 
+The cases of ERROR_CASES expect an error document for each of their scalar
+types (docs/design/regression-harness.md, "Expected errors"): their
+comparison.json has no quantity and lists expected_errors; nothing is run to
+write them.
+
 With --heavy-atom-prediction, the tool prints instead the outcome of the
 range rule of docs/design/integrals.md, "Range of the scalar type", from the
 bound evaluator, for the one-electron shell blocks of the input of the
@@ -142,6 +147,35 @@ CASES = [
     # under ctest -j8.
     ("integrals-h-inline-l6", "h", 2, {"shells": [inline(0, 6, S_PRIMITIVE)], "functions": "spherical"},
      ["binary64", "binary128"], "slow"),
+    # A heavy atom in the default tests (owner decision of 2026-12-10): ZnH in
+    # STO-3G, which binary32 accepts. Solid-harmonic functions only, so that
+    # the three self references stay below about 5 MB
+    # (docs/verification/integrals.md, "Heavy-atom regression case").
+    ("integrals-znh-sto3g", "znh", 2, {"name": "sto-3g", "functions": "both"},
+     ["binary64", "binary32"], "fast"),
+]
+
+# Cases that expect an error document (docs/design/regression-harness.md,
+# "Expected errors"): (case, molecule, multiplicity, basis section, speed,
+# {scalar type: (kind, location, message fragments, justification)}).
+#
+# integrals-zn2-sto3g: the refusal in binary32 of a heavy-atom basis set
+# (owner decision of 2026-12-10, option 1; docs/verification/integrals.md,
+# "Regression cases and samples"). The geometry is that of
+# tests/fixtures/heavy-atom/zn2-sto3g.json, 4.5 bohr, written in angstrom.
+# binary32 only: the success in binary64 takes about 90 s in the Debug build
+# with sanitizers and writes 13 MB of repulsion integrals, beyond the test run
+# time and the reference size of a default case; it stays the long test
+# mahoqc-integrals-heavy-atom-binary64, the full check. binary64 of a heavy
+# atom in the default tests is integrals-znh-sto3g (CASES).
+ERROR_CASES = [
+    ("integrals-zn2-sto3g", "zn2", 1, {"name": "sto-3g", "functions": "spherical"}, "fast",
+     {"binary32": ("numerical_failure", "basis.name", ["leave the range of binary32 at prefactor cofactor"],
+                   "The refusal in binary32 of a heavy-atom basis set is the specification (owner decision of "
+                   "2026-12-10, option 1; docs/design/integrals.md, Range of the scalar type): the prefactor of a "
+                   "primitive pair of the 2p shells of the two atoms falls below t_min while its cofactor exceeds "
+                   "2^p; the bound evaluator predicts the refusal at prefactor cofactor for the shell block 10, 2 "
+                   "(tests/fixtures/heavy-atom/README.md)")}),
 ]
 
 QUANTITIES = [("overlap", "dimensionless"), ("kinetic_energy", "hartree"),
@@ -159,7 +193,7 @@ def read_xyz(name: str) -> list[tuple[str, list[str]]]:
     return [(fields[0], fields[1:4]) for fields in (line.split() for line in lines[2:2 + count])]
 
 
-SYMBOLS = {"H": 1, "He": 2, "Li": 3, "C": 6, "N": 7, "O": 8}
+SYMBOLS = {"H": 1, "He": 2, "Li": 3, "C": 6, "N": 7, "O": 8, "Zn": 30}
 
 
 def bohr(text: str) -> float:
@@ -445,6 +479,23 @@ def comparison_for(name, molecule, multiplicity, basis, types, speed: str,
     return document, comparison
 
 
+def error_case_files(name, molecule, multiplicity, basis, speed, errors) -> tuple[dict, dict]:
+    """The input and the comparison specification of a case of ERROR_CASES."""
+    document = {
+        "schema": {"name": "mahoqc-input", "version": JsonNumber("1")},
+        "system": {"geometry": {"file": f"../../molecules/{molecule}.xyz"}, "charge": JsonNumber("0"),
+                   "multiplicity": JsonNumber(str(multiplicity))},
+        "basis": basis,
+        "numerics": {"scalar_type": "binary64"},
+    }
+    comparison = {"schema": {"name": "mahoqc-comparison", "version": JsonNumber("1")},
+                  "program": "mahoqc-integrals", "speed": speed, "quantities": [],
+                  "expected_errors": {tag: {"kind": kind, "location": location, "message_contains": fragments,
+                                            "justification": justification}
+                                      for tag, (kind, location, fragments, justification) in errors.items()}}
+    return document, comparison
+
+
 # The input of the binary32 refusal of a heavy-atom basis set
 # (docs/verification/integrals.md, "Regression cases and samples"; owner
 # decision of 2026-12-10, option 1), checked by the test of the executable.
@@ -461,7 +512,6 @@ def heavy_atom_prediction() -> int:
     document = json.loads(HEAVY_ATOM_INPUT.read_text(encoding="utf-8"))
     geometry = document["system"]["geometry"]
     atoms = [(a["element"], [str(x) for x in a["position"]]) for a in geometry["atoms"]]
-    SYMBOLS.setdefault("Zn", 30)
     centers = [tuple(float(Decimal(t)) for t in position) for _, position in atoms]
     nuclei = [(SYMBOLS[symbol], centers[k]) for k, (symbol, _) in enumerate(atoms)]
     shells = data_shells(document["basis"]["name"], atoms)
@@ -504,10 +554,12 @@ def main(arguments: list[str]) -> int:
         return heavy_atom_prediction()
     options.program = str(Path(options.program).resolve())
     status = 0
-    for name, molecule, multiplicity, basis, types, speed in CASES:
+    planned = [(case[0], lambda case=case: comparison_for(*case, options.program)) for case in CASES]
+    planned += [(case[0], lambda case=case: error_case_files(*case)) for case in ERROR_CASES]
+    for name, make in planned:
         if options.case and name not in options.case:
             continue
-        document, comparison = comparison_for(name, molecule, multiplicity, basis, types, speed, options.program)
+        document, comparison = make()
         directory = MILESTONE / name
         for file, content in (("input.json", document), ("comparison.json", comparison)):
             data = dump_bytes(content)

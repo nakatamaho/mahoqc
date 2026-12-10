@@ -24,7 +24,21 @@ temporaries in the case directory. The old side-car directory is then moved
 aside, the new one moved in, and the JSON file replaced last; if a step fails,
 the old directory is restored and the old JSON file is left in place.
 
-Exit status: 0 when the reference was written, 1 otherwise, 2 for a usage error.
+A scalar type listed in expected_errors of the comparison specification has
+no self reference (docs/design/regression-harness.md, "Expected errors"). For
+such a type the tool runs the case (or takes --from-output) and checks the
+output as run-regression does: an error document of the expected kind and
+location whose message contains every expected fragment. With --from-output
+there is no exit status to check, so the agreement of exit status and status
+is not checked, as for a success type. It writes nothing in either case. It
+reports an unexpected success or a different error and exits with 1; the
+expectation is changed only by editing comparison.json. A stored
+self-reference.<tag>.json or self-reference.<tag>/ for such a type is
+reported and left in place.
+
+Exit status: 0 when the reference was written, or, for a type with an
+expected error, when the run gave that error; 1 otherwise; 2 for a usage
+error.
 """
 
 from __future__ import annotations
@@ -41,7 +55,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from mahoqc_regression import exact  # noqa: E402
-from mahoqc_regression.compare import change_report  # noqa: E402
+from mahoqc_regression.compare import change_report, compare_with_expected_error  # noqa: E402
 from mahoqc_regression.documents import (DocumentError, case_name_problem, printable,  # noqa: E402
                                          revision_problem, self_reference_problems)
 from mahoqc_regression.jsontext import JsonError, dump_bytes, load_file  # noqa: E402
@@ -101,6 +115,42 @@ def install(reference: dict, descriptions: list, output_files: Path, reference_p
             shutil.rmtree(backup, ignore_errors=True)
 
 
+def check_expected_error(case, tag: str, output: object, problems: list[str], as_json: bool = False) -> int:
+    """The outcome for a scalar type with an expected error: nothing is written.
+
+    `problems` are those of the run (check_output: an unexpected success, the
+    exit status, the scalar type, the thread record). Exit status 0 when the
+    output is the expected error and no self reference is stored for the
+    type, 1 otherwise. With `as_json`, the outcome is one JSON document.
+    """
+    expected = case.comparison.expected_errors[tag]
+    for path in case.stored_self_reference_entries(tag):
+        problems = problems + [f"{path}: the comparison specification expects an error document for {tag}; no "
+                               f"self reference is stored for an expected error, and this "
+                               f"{'directory' if path.is_dir() else 'file'} is left for removal by hand"]
+    report = None
+    if output is not None and not any(problem.startswith("unexpected success") for problem in problems):
+        report = compare_with_expected_error(output, expected)
+    passed = not problems and report is not None and report.passed
+    if as_json:
+        print(json.dumps({"case": case.name, "scalar_type": tag, "expected_error": True, "written": False,
+                          "passed": passed, "problems": [printable(problem) for problem in problems],
+                          "comparison": report.as_json() if report is not None else None}, indent=2))
+        return 0 if passed else 1
+    if report is not None:
+        print("\n".join(report.lines()))
+    for problem in problems:
+        print(printable(f"REFUSED {problem}"))
+    if not passed:
+        print(f"update-reference: case {case.name}, scalar type {tag}: the run did not give the expected error "
+              f"({expected.describe()}); nothing was written, and the expectation in comparison.json is changed "
+              f"only by editing it")
+        return 1
+    print(f"update-reference: case {case.name}, scalar type {tag}: the run gave the expected error "
+          f"({expected.describe()}); no self reference is stored for an expected error, nothing was written")
+    return 0
+
+
 def main(arguments: list[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="update-reference",
@@ -143,6 +193,7 @@ def main(arguments: list[str]) -> int:
     if tag not in case.comparison.scalar_tags:
         print(f"update-reference: the comparison specification of {case.name} does not list {tag}", file=sys.stderr)
         return 1
+    expected = case.comparison.expected_errors.get(tag)
 
     if options.from_output:
         try:
@@ -151,15 +202,18 @@ def main(arguments: list[str]) -> int:
             print(printable(f"update-reference: {error}"), file=sys.stderr)
             return 1
         output_files = options.output_files or output_side_car_directory(output, options.from_output)
-        problems = check_output(output, scalar_type, None)
+        problems = check_output(output, scalar_type, None, expected)
     else:
         program = options.program or Path(options.bin_dir) / case.comparison.program
         work = options.work_dir or Path(tempfile.mkdtemp(prefix="mahoqc-update-reference-"))
-        run = run_case(tree, case, scalar_type, program, work, options.timeout)
+        run = run_case(tree, case, scalar_type, program, work, options.timeout, expected)
         output, problems = run.document, list(run.problems)
         output_files = run.side_car_directory if output is not None else None
         if problems and run.stderr.strip():
             problems.append("standard error of the program:\n" + run.stderr.rstrip())
+
+    if expected is not None:
+        return check_expected_error(case, tag, output, problems, options.json)
 
     if not problems:
         reference = {key: value for key, value in output.items() if key != "run"}

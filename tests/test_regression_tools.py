@@ -765,6 +765,415 @@ def test_integer_tree() -> None:
 
 
 # ---------------------------------------------------------------------------
+# Expected errors (docs/design/regression-harness.md, "Expected errors")
+
+PREFACTOR_MESSAGE = ("The integrals of shells 10, 2 leave the range of binary32 at prefactor cofactor; use a "
+                     "wider type")
+
+
+def expected_entry(**changes) -> dict:
+    entry = {"kind": "numerical_failure", "location": "basis.name",
+             "message_contains": ["leave the range of binary32 at prefactor cofactor"],
+             "justification": "test"}
+    entry.update(changes)
+    return {key: value for key, value in entry.items() if value is not REMOVED}
+
+
+REMOVED = object()
+
+
+def expected_problems(errors: object, *entries: dict) -> list[str]:
+    document = comparison_document(*entries)
+    document["expected_errors"] = errors
+    try:
+        parse_comparison(document, "test")
+    except DocumentError as error:
+        return error.problems
+    return []
+
+
+def test_expected_error_specification() -> None:
+    energy_entry = {"path": "results.total_energy", "tolerance": absolute("1e-9"), "justification": "test"}
+    energy_entry["tolerance"]["absolute"] = {"binary64": "1e-9", "mpfr-256": "1e-60"}
+    document = comparison_document(energy_entry, integer_entry())
+    document["expected_errors"] = {"binary32": expected_entry()}
+    spec = parse_comparison(document, "test")
+    check("mixed case: success types", spec.success_tags == ["binary64", "mpfr-256"], str(spec.success_tags))
+    check("mixed case: error types", spec.error_tags == ["binary32"], str(spec.error_tags))
+    check("mixed case: every type is run, success types first",
+          spec.scalar_tags == ["binary64", "mpfr-256", "binary32"], str(spec.scalar_tags))
+    expected = spec.expected_errors["binary32"]
+    check("expected error read", expected.kind == "numerical_failure" and expected.location == "basis.name"
+          and expected.message_contains == ["leave the range of binary32 at prefactor cofactor"])
+
+    # A case of expected errors alone: no quantity, and binary64 need not be listed.
+    document = comparison_document()
+    document["expected_errors"] = {"binary32": expected_entry(location=None)}
+    spec = parse_comparison(document, "test")
+    check("error-only case accepted", spec.success_tags == [] and spec.scalar_tags == ["binary32"]
+          and spec.expected_errors["binary32"].location is None)
+    problems = comparison_problems()
+    check("empty quantities without expected errors rejected",
+          any("quantities: a nonempty array is required" in p for p in problems), str(problems))
+
+    without_binary64 = {"path": "results.total_energy", "tolerance": absolute("1e-60"), "justification": "test"}
+    without_binary64["tolerance"]["absolute"] = {"mpfr-256": "1e-60"}
+    problems = expected_problems({"binary64": expected_entry()}, without_binary64)
+    check("quantities without binary64 rejected although binary64 is an expected error",
+          any("every case with compared quantities is run for binary64" in p for p in problems), str(problems))
+    problems = expected_problems({"binary64": expected_entry()}, energy_entry)
+    check("a type both compared and expected to fail rejected",
+          any("expected_errors.binary64" in p and "either succeeds" in p for p in problems), str(problems))
+    for label, errors, fragment in [
+            ("empty map", {}, "expected_errors: an object of scalar types"),
+            ("not an object", ["binary32"], "expected_errors: an object of scalar types"),
+            ("invalid tag", {"mpfr-128": expected_entry()}, "expected_errors: "),
+            ("entry not an object", {"binary32": "numerical_failure"}, "expected_errors.binary32: an object"),
+            ("unknown member", {"binary32": expected_entry(message="x")}, 'unknown member "message"'),
+            ("unknown kind", {"binary32": expected_entry(kind="range_error")}, "expected_errors.binary32.kind"),
+            ("missing kind", {"binary32": expected_entry(kind=REMOVED)}, "expected_errors.binary32.kind"),
+            ("missing location", {"binary32": expected_entry(location=REMOVED)},
+             "expected_errors.binary32.location: the expected location"),
+            ("empty location", {"binary32": expected_entry(location="")}, "expected_errors.binary32.location"),
+            ("numeric location", {"binary32": expected_entry(location=number("1"))},
+             "expected_errors.binary32.location"),
+            ("no fragment", {"binary32": expected_entry(message_contains=[])}, "message_contains"),
+            ("fragment not a string", {"binary32": expected_entry(message_contains=[number("1")])},
+             "message_contains"),
+            ("empty fragment", {"binary32": expected_entry(message_contains=[""])}, "message_contains"),
+            ("fragment list missing", {"binary32": expected_entry(message_contains=REMOVED)}, "message_contains"),
+            ("missing justification", {"binary32": expected_entry(justification=REMOVED)},
+             "expected_errors.binary32.justification")]:
+        problems = expected_problems(errors, energy_entry)
+        check(f"expected error: {label} rejected", any(fragment in p for p in problems), str(problems))
+
+    # compare_with_expected_error: kind, location, and fragments; a success
+    # document is an unexpected success.
+    from mahoqc_regression.compare import compare_with_expected_error
+    expected = parse_comparison(dict(comparison_document(), expected_errors={"binary32": expected_entry()}),
+                                "test").expected_errors["binary32"]
+
+    def error_document(kind: str, message: str, location) -> dict:
+        return {"status": "error", "error": {"kind": kind, "message": message, "location": location}}
+    report = compare_with_expected_error(error_document("numerical_failure", PREFACTOR_MESSAGE, "basis.name"),
+                                         expected)
+    check("the expected error passes", report.passed and statuses(report) == ["pass"] * 4,
+          "\n".join(report.lines()))
+    check("the report names each check",
+          'PASS      error.kind: expected "numerical_failure", obtained "numerical_failure"' in report.lines()
+          and 'PASS      error.message: contains "leave the range of binary32 at prefactor cofactor"'
+          in report.lines(), "\n".join(report.lines()))
+    for label, document, failing in [
+            ("another kind", error_document("invalid_input", PREFACTOR_MESSAGE, "basis.name"), "error.kind"),
+            ("another location", error_document("numerical_failure", PREFACTOR_MESSAGE, "basis.shells[3]"),
+             "error.location"),
+            ("a null location", error_document("numerical_failure", PREFACTOR_MESSAGE, None), "error.location"),
+            ("another quantity", error_document("numerical_failure", PREFACTOR_MESSAGE.replace(
+                "prefactor cofactor", "Hermite coefficient"), "basis.name"), "error.message"),
+            ("another case of letters", error_document("numerical_failure", PREFACTOR_MESSAGE.replace(
+                "prefactor", "Prefactor"), "basis.name"), "error.message")]:
+        report = compare_with_expected_error(document, expected)
+        failed = [result.path for result in report.results if result.status == "fail"]
+        check(f"a different error ({label}) fails", not report.passed and failed == [failing],
+              "\n".join(report.lines()))
+    report = compare_with_expected_error(error_document("invalid_input", "x", None), expected)
+    check("a different error reports what was expected and obtained",
+          'FAIL      error.location: expected "basis.name", obtained null' in report.lines()
+          and any('does not contain "leave the range' in line and 'the message is "x"' in line
+                  for line in report.lines()), "\n".join(report.lines()))
+    report = compare_with_expected_error({"status": "success", "results": {}}, expected)
+    check("a success document is an unexpected success",
+          not report.passed and any("unexpected success" in p and "numerical_failure at basis.name" in p
+                                    for p in report.problems), "\n".join(report.lines()))
+    report = compare_with_expected_error({"status": "success"}, parse_comparison(
+        dict(comparison_document(), expected_errors={"binary32": expected_entry(location=None)}),
+        "test").expected_errors["binary32"])
+    check("a null location is described", any("numerical_failure at null" in p for p in report.problems),
+          str(report.problems))
+    expected_null = parse_comparison(dict(comparison_document(), expected_errors={
+        "binary32": expected_entry(location=None)}), "test").expected_errors["binary32"]
+    report = compare_with_expected_error(error_document("numerical_failure", PREFACTOR_MESSAGE, None),
+                                         expected_null)
+    check("an expected null location passes", report.passed, "\n".join(report.lines()))
+    report = compare_with_expected_error(error_document("numerical_failure", PREFACTOR_MESSAGE, "null"),
+                                         expected_null)
+    check('the location "null" is not null', not report.passed, "\n".join(report.lines()))
+
+    # The error record has exactly the members kind, message, and location,
+    # and an error document has no results (input-output-schema.md, "Errors").
+    report = compare_with_expected_error({"status": "error", "error": {
+        "kind": "numerical_failure", "message": PREFACTOR_MESSAGE}}, expected_null)
+    failed = [result.path for result in report.results if result.status == "fail"]
+    check("an error record without a location member fails, also against an expected null",
+          not report.passed and failed == ["error", "error.location"]
+          and "FAIL      error.location: expected null, obtained no location member" in report.lines(),
+          "\n".join(report.lines()))
+    document = error_document("numerical_failure", PREFACTOR_MESSAGE, "basis.name")
+    document["error"]["detail"] = "x"
+    report = compare_with_expected_error(document, expected)
+    check("an error record with another member fails",
+          not report.passed and "FAIL      error: members detail, kind, location, message; an error record has "
+          "exactly the members kind, location, message" in report.lines(), "\n".join(report.lines()))
+    document = error_document("numerical_failure", PREFACTOR_MESSAGE, "basis.name")
+    document["results"] = {}
+    report = compare_with_expected_error(document, expected)
+    check("an error document with results fails",
+          not report.passed and [r.path for r in report.results if r.status == "fail"] == ["results"],
+          "\n".join(report.lines()))
+    report = compare_with_expected_error(error_document("numerical_failure", PREFACTOR_MESSAGE, "basis.name"),
+                                         expected)
+    check("the report states the members of the error record",
+          "PASS      error: members kind, location, message" in report.lines(), "\n".join(report.lines()))
+
+    # check_output for an expected error: the stated scalar type and the exit
+    # status are checked as for every run.
+    document = output({}, "binary64")
+    document["provenance"]["threads"] = {"linear_algebra": number("1")}
+    document["status"] = "error"
+    del document["results"]
+    document["error"] = {"kind": "numerical_failure", "message": PREFACTOR_MESSAGE, "location": "basis.name"}
+    problems = check_output(document, exact.parse_scalar_tag("binary32"), 1, expected)
+    check("an error document stating another scalar type fails",
+          problems == ["the output states the scalar type binary64, the run requested binary32"], str(problems))
+    problems = check_output(document, exact.parse_scalar_tag("binary64"), 0, expected)
+    check("an error document with exit status 0 fails",
+          problems == ['the exit status 0 does not agree with the status "error"'], str(problems))
+    check("the expected error document passes check_output",
+          check_output(document, exact.parse_scalar_tag("binary64"), 1, expected) == [],
+          str(check_output(document, exact.parse_scalar_tag("binary64"), 1, expected)))
+
+
+def expect_error_in_tree(tree: Path, scalar_name: str, tag: str, kind: str = "numerical_failure",
+                         message: str = PREFACTOR_MESSAGE, location="basis.name") -> None:
+    """Makes the fake program fail for `scalar_name` and moves `tag` from the
+    tolerances of the fixture case to expected_errors."""
+    path = tree / MILESTONE / CASE / "input.json"
+    document = load_file(path)
+    document["method"]["errors"] = {scalar_name: {"kind": kind, "message": message, "location": location}}
+    path.write_bytes(dump_bytes(document))
+    path = tree / MILESTONE / CASE / "comparison.json"
+    spec = load_file(path)
+    for entry in spec["quantities"]:
+        for bound in ("absolute", "relative"):
+            entry["tolerance"].get(bound, {}).pop(tag, None)
+    spec["expected_errors"] = {tag: expected_entry(message_contains=["leave the range of binary32",
+                                                                     "at prefactor cofactor"])}
+    path.write_bytes(dump_bytes(spec))
+
+
+def set_error(tree: Path, scalar_name: str, error: dict | None) -> None:
+    path = tree / MILESTONE / CASE / "input.json"
+    document = load_file(path)
+    if error is None:
+        document["method"].pop("errors", None)
+    else:
+        document["method"]["errors"] = {scalar_name: error}
+    path.write_bytes(dump_bytes(document))
+
+
+def test_expected_error_tree() -> None:
+    tree, bin_directory = make_tree("expected-error")
+    case_directory = tree / MILESTONE / CASE
+    work = tree.parent / "work"
+    expect_error_in_tree(tree, "binary32", "binary32")
+
+    def run(tag: str) -> tuple[int, str, str]:
+        return tool("run-regression", "--regression-dir", str(tree), "--case", CASE, "--scalar-type", tag,
+                    "--bin-dir", str(bin_directory), "--work-dir", str(work))
+
+    for tag in ("binary64", "binary128", "mpfr-256"):
+        code, stdout, stderr = update(tree, bin_directory, tag)
+        check(f"update-reference {tag} in a case with an expected error", code == 0, stdout + stderr)
+    code, stdout, stderr = update(tree, bin_directory, "binary32")
+    check("update-reference accepts the expected error and writes nothing",
+          code == 0 and "the run gave the expected error (numerical_failure at basis.name)" in stdout
+          and "nothing was written" in stdout and not (case_directory / "self-reference.binary32.json").exists()
+          and not (case_directory / "self-reference.binary32").exists(), stdout + stderr)
+    code, stdout, _ = update(tree, bin_directory, "binary32", "--json")
+    report = json.loads(stdout) if stdout.strip().startswith("{") else {}
+    check("update-reference --json for an expected error",
+          code == 0 and report.get("passed") is True and report.get("written") is False
+          and report.get("comparison", {}).get("kind") == "expected_error", stdout)
+    code, stdout, _ = check_files(tree)
+    check("a case with an expected error and no self reference for it is valid", code == 0, stdout)
+
+    code, stdout, _ = tool("run-regression", "--list", "--regression-dir", str(tree))
+    check("the listing marks the expected error",
+          code == 0 and f"test\t{CASE}\tbinary32\tM0\tfast\tmahoqc-fake\texpected-error" in stdout.splitlines()
+          and f"test\t{CASE}\tbinary64\tM0\tfast\tmahoqc-fake\tsuccess" in stdout.splitlines(), stdout)
+    code, stdout, _ = run("binary32")
+    check("run-regression passes the expected error",
+          code == 0 and "== agreement with the expected error: comparison.json, expected_errors.binary32, "
+          "scalar type binary32" in stdout
+          and 'PASS      error.location: expected "basis.name", obtained "basis.name"' in stdout
+          and 'PASS      error.message: contains "at prefactor cofactor"' in stdout
+          and "agreement with the self reference" not in stdout
+          and "agreement with the external reference" not in stdout
+          and "== case result: PASS" in stdout, stdout)
+    code, stdout, _ = tool("run-regression", "--milestone", "M0", "--regression-dir", str(tree), "--bin-dir",
+                           str(bin_directory), "--work-dir", str(work))
+    check("run-regression passes a milestone with an expected error",
+          code == 0 and "4 of 4 run(s) passed" in stdout
+          and "rounding error of the run, measured against a higher-precision self reference" in stdout, stdout)
+    check("the binary64 run is measured only against success types",
+          "self-reference.binary32" not in stdout, stdout)
+
+    # An unexpected success.
+    set_error(tree, "binary32", None)
+    code, stdout, _ = run("binary32")
+    check("run-regression fails an unexpected success",
+          code == 1 and "unexpected success: the comparison specification expects an error document "
+          "(numerical_failure at basis.name) for binary32" in stdout and "== case result: FAIL" in stdout, stdout)
+    code, stdout, _ = update(tree, bin_directory, "binary32")
+    check("update-reference refuses an unexpected success and writes nothing",
+          code == 1 and "REFUSED unexpected success" in stdout
+          and not (case_directory / "self-reference.binary32.json").exists(), stdout)
+
+    # A different error.
+    set_error(tree, "binary32", {"kind": "invalid_input", "message": "Multiplicity 1 is not possible",
+                                 "location": "system.multiplicity"})
+    code, stdout, _ = run("binary32")
+    check("run-regression fails a different error, with expected and obtained values",
+          code == 1 and 'FAIL      error.kind: expected "numerical_failure", obtained "invalid_input"' in stdout
+          and 'FAIL      error.location: expected "basis.name", obtained "system.multiplicity"' in stdout
+          and 'does not contain "at prefactor cofactor"; the message is "Multiplicity 1 is not possible"'
+          in stdout, stdout)
+    code, stdout, _ = update(tree, bin_directory, "binary32")
+    check("update-reference refuses a different error", code == 1 and "did not give the expected error" in stdout,
+          stdout)
+    # The same error in a success type is a failure as before.
+    set_error(tree, "binary64", {"kind": "numerical_failure", "message": PREFACTOR_MESSAGE,
+                                 "location": "basis.name"})
+    code, stdout, _ = run("binary64")
+    check("an error in a success type fails",
+          code == 1 and 'the output has status "error": numerical_failure' in stdout, stdout)
+    code, stdout, _ = update(tree, bin_directory, "binary64")
+    check("update-reference refuses an error document for a success type", code == 1 and "REFUSED" in stdout,
+          stdout)
+    set_error(tree, "binary32", {"kind": "numerical_failure", "message": PREFACTOR_MESSAGE,
+                                 "location": "basis.name"})
+
+    # A self reference stored for an expected-error type.
+    code, stdout, _ = update(tree, bin_directory, "binary64")
+    shutil.copy(case_directory / "self-reference.binary64.json", case_directory / "self-reference.binary32.json")
+    code, stdout, _ = check_files(tree)
+    check("check-regression-files reports a self reference of an expected-error type",
+          code == 1 and "self-reference.binary32.json: the comparison specification expects an error document "
+          "for binary32; no self reference is stored" in stdout, stdout)
+    code, stdout, _ = run("binary32")
+    check("run-regression fails with a self reference of an expected-error type",
+          code == 1 and "expects an error document for binary32 but has self-reference.binary32.json;" in stdout,
+          stdout)
+    code, stdout, _ = update(tree, bin_directory, "binary32")
+    check("update-reference reports it and leaves it",
+          code == 1 and "left for removal by hand" in stdout
+          and (case_directory / "self-reference.binary32.json").exists(), stdout)
+    (case_directory / "self-reference.binary32.json").unlink()
+    (case_directory / "self-reference.binary32").mkdir()
+    code, stdout, _ = check_files(tree)
+    check("check-regression-files reports a side-car directory of an expected-error type",
+          code == 1 and "side-car directory without its self reference" in stdout, stdout)
+    code, stdout, _ = run("binary32")
+    check("run-regression fails with a side-car directory of an expected-error type",
+          code == 1 and "expects an error document for binary32 but has self-reference.binary32/;" in stdout
+          and "== case result: FAIL" in stdout, stdout)
+    code, stdout, _ = update(tree, bin_directory, "binary32")
+    check("update-reference reports a side-car directory of an expected-error type and leaves it",
+          code == 1 and "this directory is left for removal by hand" in stdout
+          and (case_directory / "self-reference.binary32").is_dir(), stdout)
+    (case_directory / "self-reference.binary32").rmdir()
+    code, stdout, _ = check_files(tree)
+    check("tree valid again", code == 0, stdout)
+
+    # The expected error document with exit status 0.
+    set_error(tree, "binary32", {"kind": "numerical_failure", "message": PREFACTOR_MESSAGE,
+                                 "location": "basis.name", "exit_status": number("0")})
+    code, stdout, _ = run("binary32")
+    check("run-regression fails an expected error document with exit status 0",
+          code == 1 and 'the exit status 0 does not agree with the status "error"' in stdout, stdout)
+    code, stdout, _ = update(tree, bin_directory, "binary32")
+    check("update-reference refuses an expected error document with exit status 0",
+          code == 1 and 'REFUSED the exit status 0 does not agree with the status "error"' in stdout, stdout)
+    set_error(tree, "binary32", {"kind": "numerical_failure", "message": PREFACTOR_MESSAGE,
+                                 "location": "basis.name"})
+
+    # update-reference --from-output for an expected-error type: the output
+    # of a run is checked as run-regression checks it, and nothing is written.
+    code, stdout, _ = run("binary32")
+    error_output = Path(stdout.split(", output ", 1)[1].splitlines()[0]) if ", output " in stdout else None
+    check("the output of the expected error is found", code == 0 and error_output is not None
+          and error_output.is_file(), stdout)
+    saved_error_output = tree.parent / "error-output.json"
+    shutil.copy(error_output, saved_error_output)
+    code, stdout, stderr = update_from_output(tree, "binary32", str(saved_error_output))
+    check("update-reference --from-output accepts the expected error and writes nothing",
+          code == 0 and "the run gave the expected error" in stdout
+          and not (case_directory / "self-reference.binary32.json").exists()
+          and not (case_directory / "self-reference.binary32").exists(), stdout + stderr)
+    document = load_file(saved_error_output)
+    document["error"]["kind"] = "invalid_input"
+    changed_output = tree.parent / "changed-output.json"
+    changed_output.write_bytes(dump_bytes(document))
+    code, stdout, stderr = update_from_output(tree, "binary32", str(changed_output))
+    check("update-reference --from-output refuses a different error",
+          code == 1 and 'FAIL      error.kind: expected "numerical_failure", obtained "invalid_input"' in stdout,
+          stdout + stderr)
+    document = load_file(saved_error_output)
+    document["provenance"]["scalar_type"]["name"] = "binary64"
+    document["provenance"]["scalar_type"]["precision_bits"] = number("53")
+    changed_output.write_bytes(dump_bytes(document))
+    code, stdout, stderr = update_from_output(tree, "binary32", str(changed_output))
+    check("update-reference --from-output refuses an error document of another scalar type",
+          code == 1 and "REFUSED the output states the scalar type binary64, the run requested binary32" in stdout,
+          stdout + stderr)
+    set_error(tree, "binary32", None)
+    code, stdout, _ = run("binary32")
+    success_output = Path(stdout.split(", output ", 1)[1].splitlines()[0]) if ", output " in stdout else None
+    check("the output of the unexpected success is found", code == 1 and success_output is not None
+          and success_output.is_file(), stdout)
+    saved_success_output = tree.parent / "success-output.json"
+    shutil.copy(success_output, saved_success_output)
+    code, stdout, stderr = update_from_output(tree, "binary32", str(saved_success_output))
+    check("update-reference --from-output refuses a success document for an expected-error type",
+          code == 1 and "REFUSED unexpected success" in stdout
+          and not (case_directory / "self-reference.binary32.json").exists(), stdout + stderr)
+    set_error(tree, "binary32", {"kind": "numerical_failure", "message": PREFACTOR_MESSAGE,
+                                 "location": "basis.name"})
+
+    # A case of expected errors alone, without binary64 among its types.
+    only = tree / MILESTONE / "fake-h2-refused"
+    only.mkdir()
+    shutil.copy(case_directory / "input.json", only / "input.json")
+    spec = comparison_document()
+    spec["expected_errors"] = {"binary32": expected_entry()}
+    (only / "comparison.json").write_bytes(dump_bytes(spec))
+    code, stdout, _ = check_files(tree)
+    check("a case of expected errors alone is valid", code == 0, stdout)
+    code, stdout, _ = tool("run-regression", "--list", "--regression-dir", str(tree))
+    listed = [line for line in stdout.splitlines() if "fake-h2-refused" in line]
+    check("a case of expected errors alone lists its error types only",
+          listed == ["test\tfake-h2-refused\tbinary32\tM0\tfast\tmahoqc-fake\texpected-error"], stdout)
+    code, stdout, _ = tool("run-regression", "--regression-dir", str(tree), "--case", "fake-h2-refused",
+                           "--scalar-type", "binary32", "--bin-dir", str(bin_directory), "--work-dir", str(work))
+    check("run-regression passes a case of expected errors alone", code == 0, stdout)
+    code, stdout, _ = tool("run-regression", "--regression-dir", str(tree), "--case", "fake-h2-refused",
+                           "--scalar-type", "binary64", "--bin-dir", str(bin_directory), "--work-dir", str(work))
+    check("a type the error-only case does not list fails",
+          code == 1 and "does not list the scalar type binary64" in stdout, stdout)
+    shutil.copytree(case_directory / "external", only / "external")
+    shutil.copy(case_directory / "external-reference.json", only / "external-reference.json")
+    code, stdout, _ = check_files(tree)
+    check("an external reference of a case of expected errors alone is reported",
+          code == 1 and "is not listed in comparison.json" in stdout, stdout)
+    shutil.rmtree(only)
+
+    # migrate-schema: expected_errors holds no number; an identity migration
+    # of the comparison files is planned.
+    planned = plan(tree, "mahoqc-comparison", 1, {("mahoqc-comparison", 1): Migration(lambda d: d)})
+    check("migration of a comparison with expected errors", len(planned) == 1)
+
+
+# ---------------------------------------------------------------------------
 # The case tree: update-reference, run-regression, check-regression-files
 
 
@@ -790,6 +1199,11 @@ def set_result(tree: Path, scalar: str, member: str, value) -> None:
 def update(tree: Path, bin_directory: Path, tag: str, *extra: str) -> tuple[int, str, str]:
     return tool("update-reference", "--regression-dir", str(tree), "--case", CASE, "--scalar-type", tag,
                 "--bin-dir", str(bin_directory), "--work-dir", str(tree.parent / "work"), *extra)
+
+
+def update_from_output(tree: Path, tag: str, output_file: str) -> tuple[int, str, str]:
+    return tool("update-reference", "--regression-dir", str(tree), "--case", CASE, "--scalar-type", tag,
+                "--from-output", output_file)
 
 
 def check_files(tree: Path) -> tuple[int, str, str]:
@@ -864,9 +1278,9 @@ def test_update_and_run() -> None:
     code, stdout, _ = tool("run-regression", "--list", "--regression-dir", str(tree),
                            "--enabled-types", "binary32,binary64,mpfr")
     check("run-regression lists one test per enabled type",
-          code == 0 and stdout.splitlines() == [f"test\t{CASE}\tbinary64\tM0\tfast\tmahoqc-fake",
-                                                f"test\t{CASE}\tbinary32\tM0\tfast\tmahoqc-fake",
-                                                f"test\t{CASE}\tmpfr-256\tM0\tfast\tmahoqc-fake"], stdout)
+          code == 0 and stdout.splitlines() == [f"test\t{CASE}\tbinary64\tM0\tfast\tmahoqc-fake\tsuccess",
+                                                f"test\t{CASE}\tbinary32\tM0\tfast\tmahoqc-fake\tsuccess",
+                                                f"test\t{CASE}\tmpfr-256\tM0\tfast\tmahoqc-fake\tsuccess"], stdout)
     # MAHOQC_BASIS_DATA_DIR is removed from every case run: the fake program
     # fails when it sees the variable (docs/design/regression-harness.md,
     # "Running a case").
@@ -1050,9 +1464,9 @@ def test_milestone_directories() -> None:
     check("a tree with three milestone directories is valid", code == 0, stdout)
     code, stdout, _ = tool("run-regression", "--list", "--regression-dir", str(tree), "--enabled-types", "binary64")
     check("the listing uses the short milestone names in milestone order",
-          code == 0 and stdout.splitlines() == [f"test\t{CASE}\tbinary64\tM0\tfast\tmahoqc-fake",
-                                                "test\tfake-h2-second\tbinary64\tM2\tfast\tmahoqc-fake",
-                                                "test\tfake-h2-tenth\tbinary64\tM10\tfast\tmahoqc-fake"], stdout)
+          code == 0 and stdout.splitlines() == [f"test\t{CASE}\tbinary64\tM0\tfast\tmahoqc-fake\tsuccess",
+                                                "test\tfake-h2-second\tbinary64\tM2\tfast\tmahoqc-fake\tsuccess",
+                                                "test\tfake-h2-tenth\tbinary64\tM10\tfast\tmahoqc-fake\tsuccess"], stdout)
     code, stdout, _ = tool("run-regression", "--milestone", "M000002", "--regression-dir", str(tree),
                            "--enabled-types", "binary64", "--bin-dir", str(bin_directory),
                            "--work-dir", str(tree.parent / "work"))
@@ -2085,7 +2499,8 @@ GROUPS = (test_json, test_exact, test_side_cars, test_comparison, test_compare_o
           test_migration, test_links_and_ignored_entries, test_command_lines,
           test_versions_agree_with_io, test_input_for_scalar_type, test_inline_rounding,
           test_io_interop, test_high_precision, test_exponent_bound, test_review_findings,
-          test_integer_specification, test_integer_comparison, test_integer_tree)
+          test_integer_specification, test_integer_comparison, test_integer_tree,
+          test_expected_error_specification, test_expected_error_tree)
 
 # Worker processes for the groups. Most of the run time is spent in the
 # subprocesses of the tools, so the groups run side by side; CTest reserves as
@@ -2094,7 +2509,7 @@ WORKERS = 4
 # The groups that take seconds (most tool runs), started first so that the
 # workers finish together.
 STARTED_FIRST = (test_review_findings, test_update_and_run, test_links_and_ignored_entries,
-                 test_integer_tree)
+                 test_integer_tree, test_expected_error_tree)
 
 
 def run_group(index: int) -> list[str]:

@@ -1,0 +1,6 @@
+{
+  "schema": { "name": "mahoqc-molecule-provenance", "version": 1 },
+  "kind": "constructed",
+  "description": "A zinc atom at the origin and a hydrogen atom on the z axis at z = 1.6 angstrom; a heavy-atom molecule small enough for a regression case run in binary64 in the default tests (docs/verification/integrals.md, Heavy-atom regression case); the distance is a round number, not taken from any source",
+  "reference": null
+}

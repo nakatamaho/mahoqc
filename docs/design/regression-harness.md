@@ -142,7 +142,8 @@ only for the types it lists. A result that is not listed is not compared.
 `program` names the executable that runs the case, `mahoqc-<module>`; in a CTest
 build it is the CMake target of that name. `speed` is `fast` or `slow`; it is
 declared by the case, and a run of a `fast` case that takes longer than 10
-seconds is reported by `run-regression` with a warning.
+seconds is reported by `run-regression` with a warning. How the 10 seconds
+are measured is stated in [Measuring the speed](#measuring-the-speed).
 
 The rules of a tolerance:
 
@@ -155,7 +156,9 @@ The rules of a tolerance:
   bound, the distance is measured against the modulus of the reference element;
 - a distance exactly on the bound passes;
 - the scalar types a case is run for are the keys of its tolerance maps. Every
-  quantity lists the same types, and `binary64` is one of them;
+  quantity lists the same types, and `binary64` is one of them; a case also
+  runs the types of its [expected errors](#expected-errors), for which it
+  lists no tolerance;
 - the keys are scalar type tags: `binary32`, `binary64`, `binary128`, and
   `mpfr-<bits>` with at least 256 bits. A tag such as `mpfr-256` contains a
   hyphen, which the key grammar of
@@ -214,6 +217,139 @@ existing comparison file stays valid, and no file used the member before, so
 no migration is needed. The tools implement the extension since the
 implementation stage of M1 ([`system.md`](../verification/system.md#integer-comparison-in-the-harness)).
 
+<a id="expected-errors"></a>
+#### Expected errors
+
+Status: proposed in implementation and approved by the owner on 2026-12-10.
+The owner decided on 2026-12-10 (option 1) that the refusal in binary32 of
+heavy-atom basis sets is the specification and that regression cases check
+it ([`integrals.md`](../verification/integrals.md#regression-cases-and-samples)).
+The tools implement the rules below.
+
+A case may state, per scalar type, that the run must write an error document,
+with the member `expected_errors` of the comparison specification:
+
+```json
+{
+  "schema": { "name": "mahoqc-comparison", "version": 1 },
+  "program": "mahoqc-integrals",
+  "speed": "fast",
+  "quantities": [],
+  "expected_errors": {
+    "binary32": {
+      "kind": "numerical_failure",
+      "location": "basis.name",
+      "message_contains": ["leave the range of binary32 at prefactor cofactor"],
+      "justification": "The refusal in binary32 of a heavy-atom basis set is the specification …"
+    }
+  }
+}
+```
+
+The rules of `expected_errors`:
+
+- it is a nonempty map from scalar type tag (as for a tolerance map) to an
+  object with exactly the members `kind`, `location`, `message_contains`, and
+  `justification`;
+- `kind` is one of the kinds of
+  [`runtime-model.md`](runtime-model.md#errors) (`invalid_input`,
+  `unsupported`, `not_converged`, `numerical_failure`, `io_failure`,
+  `internal_error`); `location` is a nonempty string or `null`, and is
+  required; `message_contains` is a nonempty array of nonempty strings;
+  `justification` is a nonempty string that states why the error is the
+  specified outcome, with the decision or equation it comes from;
+- the types of a case are the success types, the keys of the tolerance and
+  integer maps of its quantities, and the error types, the keys of
+  `expected_errors`. The two sets are disjoint: a type is either compared with
+  its self reference or expected to fail;
+- a case with quantities lists `binary64` among its success types, as before.
+  A case may instead have no quantity (`"quantities": []`) and expected errors
+  only; such a case need not list `binary64`. `quantities` is empty only in a
+  case that lists `expected_errors`.
+
+An expected error can only be one raised after the input has been read: an
+error raised before has a `null` scalar type and a `null` thread record
+([`runtime-model.md`](runtime-model.md#errors)), which the checks below of
+the scalar type and the thread count fail. The member serves refusals that
+depend on the scalar type, such as the range refusal of the integrals.
+
+An error type passes when the output is an error document of the current
+version, the exit status is nonzero (as for every run, the status and the
+exit status agree), the output states the requested scalar type and one
+linear-algebra thread, the error record has exactly the members `kind`,
+`message`, and `location` and the document has no `results`
+([`input-output-schema.md`](input-output-schema.md#errors)), `error.kind` equals `kind`, `error.location` equals
+`location` (a `null` location equals only `null`), and every string of
+`message_contains` occurs in `error.message`, characters and case exactly.
+The message is not compared as a whole, so that wording outside the stated
+fragments (for the integrals, the shell indices of the first refused block)
+may change without a change of the specification; a fragment states the
+quantity or condition the specification names.
+
+No self reference is stored for an error type. The expected
+error is a statement of the specification, written and reviewed in
+`comparison.json` as a tolerance is, and not a recorded output. Storing the
+error document as a self reference was rejected: its comparable content is
+text and provenance (compiler, libraries, processor), which the comparison
+rules ignore or do not compare; and `update-reference` would turn any new
+error into the reference, whereas a change of the expected error is a change
+of the specification and is made by editing `comparison.json`. The rule that
+a self reference is the output of a successful run therefore stands
+unchanged. A `self-reference.<tag>.json` or `self-reference.<tag>/` for an
+error type is a problem, reported by each of `check-regression-files`,
+`run-regression`, and `update-reference`.
+
+The tools:
+
+- `check-regression-files` checks the member, the disjointness of the types,
+  and the absence of self references for error types; it requires a self
+  reference for every success type, as before. An external reference applies
+  to success types only; in a case without quantities it has nothing to
+  compare and is a problem.
+- `run-regression` runs an error type as every other type
+  ([Running a case](#running-a-case)). Its report is headed
+  `agreement with the expected error` and has one line per check, for example
+  `PASS      error: members kind, location, message`,
+  `PASS      error.kind: expected "numerical_failure", obtained "numerical_failure"`
+  and `PASS      error.message: contains "…"`. A success document fails the
+  run as an `unexpected success`, which names the expected kind and location;
+  its results are not compared, because there is no reference. A different
+  error fails the run, with the expected and the obtained kind, location, and,
+  for a missing fragment, the whole obtained message. An error document for a
+  success type fails as before. A `self-reference.<tag>.json` or
+  `self-reference.<tag>/` of an error type fails the run before the program
+  is run. There is no external comparison and no
+  rounding-error measurement for an error type, and the binary64 run is
+  measured against the self references of success types only.
+- `update-reference` for an error type runs the case (or reads
+  `--from-output`) and checks the output as `run-regression` does; it writes
+  nothing. With `--from-output` there is no exit status, so the agreement of
+  the exit status with the status is not checked, as for a success type. It
+  exits with 0 when the run gives the expected error, and with 1
+  for an unexpected success, a different error, or a stored self reference
+  (file or side-car directory) of that type, which it reports and leaves in
+  place. It never changes `comparison.json`.
+- `compare-output` is unchanged: it compares success documents.
+
+The member extends version 1 of `mahoqc-comparison`, as `integer` does. The
+rule of [`input-output-schema.md`](input-output-schema.md#schema-identification)
+raises a version when a document valid under the old version would be read
+differently or rejected under the new one. Every existing comparison file
+has no `expected_errors` and a nonempty `quantities`, and is read exactly as
+before, so the version stays 1 and no migration is needed. Tools that
+predate the member reject a file that uses it as an unknown member, so a mix
+of versions fails loudly. `expected_errors` holds no number, so
+the identity check of a [migration](#migration) is unaffected.
+
+A case whose types are all error types has no self reference, so the rule of
+[Updating references](#updating-references) that code and its first references
+land in two commits does not apply to it: it may be added in the commit of
+the code it tests.
+
+Not covered (not needed yet): a case whose `binary64` run is expected to fail
+and a wider type to succeed. It would need a case with quantities without
+`binary64`, which the rules above do not allow.
+
 The `input.json` of a case names `binary64`. To run the case for another type,
 the harness replaces `numerics.scalar_type` and `numerics.precision_bits` and
 changes nothing else. The numbers in the example above only illustrate the form.
@@ -234,7 +370,8 @@ ending in `-modified` (a build of a tree with uncommitted changes), does not.
 fails every run that would compare with it. How a reference is generated from
 a committed revision is stated in [Updating references](#updating-references).
 
-Every scalar type a case lists has a self reference. `check-regression-files`
+Every scalar type a case lists has a self reference, except the types of its
+[expected errors](#expected-errors), which have none. `check-regression-files`
 reports a listed type without one, and `run-regression` fails that type. An
 external reference is compared in addition to the self reference and never
 replaces it.
@@ -330,6 +467,7 @@ never as an uncaught exception.
 pattern as a usage error, and a name that is not a case directory of exactly one
 milestone directory as a failure.
 
+<a id="running-a-case"></a>
 ### Running a case
 
 A case is run for one scalar type in the scratch directory
@@ -351,7 +489,9 @@ committed data, and every self reference is produced from the committed data
 `provenance.threads.linear_algebra` as 1; any other count, `null`, or a missing
 record fails the run. The exit status must agree with the document: 0 with
 `success`, nonzero with `error`. A run fails when the output states another
-scalar type than the one requested.
+scalar type than the one requested. These checks apply to the run of an
+[expected error](#expected-errors) as well, which must write an error
+document.
 
 <a id="ctest-registration"></a>
 ### CTest registration
@@ -359,7 +499,10 @@ scalar type than the one requested.
 A test is named `regression:<case>:<tag>`, labelled `regression`, the short name
 of its milestone (`M0` for a case in `M000000`), and its speed, and has a CTest `TIMEOUT` of 300 seconds for a `fast` case and
 1800 seconds for a `slow` one. A scalar type is registered only when the build
-enables it. The executable a case names is the CMake target of that name; when
+enables it. The test of an [expected error](#expected-errors) has the same
+name, labels, and timeout and the additional label `expected-error`, so that `ctest -L expected-error` runs the expected errors
+alone; `run-regression --list` marks it with a seventh field, `success` or
+`expected-error`. The executable a case names is the CMake target of that name; when
 the target does not exist, the test is registered and fails.
 
 A case that cannot be loaded (for example, an invalid comparison
@@ -373,6 +516,81 @@ with the message of the listing and carries the label `regression` and the
 short-name label of every milestone directory. The test `regression-files`,
 which runs `check-regression-files` on the whole tree, carries the label
 `regression`.
+
+<a id="measuring-the-speed"></a>
+### Measuring the speed
+
+Status: proposed in implementation and approved by the owner on 2026-12-10;
+it answers the open question of the review of M2 part C (program time or
+CTest test time, and under what load). The decision of the owner of
+2026-12-10 in [Choices made in drafting](#choices-made-in-drafting) (Release
+build, every listed type) stands; the rule below makes it precise and changes
+no label by itself. The formal measurement of the M2 cases under the rule is
+pending: it is to be made on an idle host, and until it is made the labels of
+part C stand.
+
+**Rule.** A case is `slow` when, for at least one scalar type it lists, the
+time CTest reports for its test `regression:<case>:<tag>` exceeds 10 seconds,
+measured as follows; otherwise it is `fast`:
+
+- the host is the host of the verification record: the machine on which the
+  measurement recorded in the verification record of the module is made,
+  named there by its processor model;
+- the build is a GCC Release build that enables binary128 and `mpfr`
+  (`-DMAHOQC_ENABLE_BINARY128=ON -DMAHOQC_ENABLE_MPFR=ON`), with the GCC
+  version recorded;
+- the tests of the case run one at a time,
+  `ctest -R '^regression:<case>:' -j1`, on that host with no other load: a
+  1-minute load average below 1 before the run;
+- the time of a test is the largest of three such runs.
+
+The measured times, the date, the processor, and the GCC version are recorded
+in the verification record of the module when a case is added or its label is
+changed. A case measured on another host is labelled from the measurement on
+the host of the verification record.
+
+Reasons, from the measurements of M2 (GCC Release, four types, Intel Core
+i5-9600, 6 processors):
+
+- **The CTest time, not the program time.** The label serves the selection
+  of tests (`ctest -LE slow`) and the CTest `TIMEOUT`, both of which apply to
+  the whole test. For large arrays the exact comparison takes most of it. In
+  part C (2026-12-10, one test at a time, `run-regression --case`, wall time
+  of the whole run, load not recorded), `integrals-water-ccpvdz` took 4.75 and
+  6.38 s (binary64) and `integrals-h2-inline-d` 4.2 s (binary128), of which
+  the program took at most 0.4 s. A rule on the program time would label such
+  a case `fast` although its test is among the longest.
+- **One test at a time, on an idle host.** Under load the time of the same
+  test varies by a factor of two or more: `integrals-h-inline-l6` (binary128)
+  took 10.14, 8.00, and 6.41 s in three runs of `ctest -j8` (part C,
+  2026-12-10, CTest times, load not recorded) and 5.05 and 5.15 s alone
+  (`run-regression --case`, program 2.9 to 3.1 s), and, on a host whose
+  1-minute load average was 21 to 25 from unrelated work (2026-12-10, after
+  part C), 20.1 s in a run of `ctest -j8` and 20.2 s alone (CTest time,
+  program 10.9 s). A threshold of 10 s cannot decide a label from such numbers
+  unless the load is fixed, and the only load that can be reproduced is none.
+- **The largest of three runs** bounds the remaining variation from above,
+  so that a label does not change with one lucky run.
+- **One named host.** The time depends on the processor and the compiler, so
+  a case near 10 s could be `slow` on one machine and `fast` on another;
+  naming the host of the verification record makes the label a function of
+  one recorded measurement.
+
+Consequences: no M2 case has been measured under the rule yet; the host was
+loaded on 2026-12-10 after part C, and the measurement is pending. The
+nearest measurement, every M2 regression test run one at a time in part C
+(`run-regression --case` wall times, not CTest times, load not recorded), had
+6.38 s as its slowest time (`integrals-water-ccpvdz`, binary64), so the rule
+would probably label every M2 case `fast`, including `integrals-h-inline-l6`,
+which the owner labelled `slow` on 2026-12-10 from its `-j8` times; that
+label is kept until the measurement under the rule. The warning of
+`run-regression` compares the program time alone with 10 s; under the rule it
+would compare the time of the whole run of `run-regression --case` (program
+and comparisons) instead, and it is meaningful only under the conditions of
+the rule. That change of the warning is not made yet; it follows the
+measurement. The limit of about 30 s per test of
+[`README.md`](../verification/README.md#test-run-time) is a separate rule,
+which applies in every configuration.
 
 ## Samples
 
@@ -569,10 +787,12 @@ The migrations made so far:
 | Language of the tools | Python. The tools are development aids; the MahoQC libraries and executables contain no Python and do not depend on it. |
 | Output of other programs | Only the extracted values and the input written for the program are stored, not its complete output file. |
 | Self references for other scalar types | `binary64` is required for every case. `binary32` and `mpfr` self references are kept for selected cases. |
-| Fast and slow | A case that runs longer than 10 seconds is labelled `slow`. Decided by the owner on 2026-12-10: the 10 seconds are measured in a Release build, and a run of any scalar type the case lists, binary128 included, counts. A run of the same case can take several times longer in a Debug build with sanitizers, which does not change the label; the warning of `run-regression` for a `fast` case that took longer than 10 seconds is therefore meaningful only in a Release build. Of the eight M2 cases, `integrals-h-inline-l6` is `slow` (owner decision of 2026-12-10; its binary128 test took 8.0 and 10.1 s in two runs of `ctest -j8` in the Release build with four types) and the others are `fast` ([`integrals.md`](../verification/integrals.md#implementation-record-part-c)). |
+| Fast and slow | A case that runs longer than 10 seconds is labelled `slow`. Decided by the owner on 2026-12-10: the 10 seconds are measured in a Release build, and a run of any scalar type the case lists, binary128 included, counts. A run of the same case can take several times longer in a Debug build with sanitizers, which does not change the label; the warning of `run-regression` for a `fast` case that took longer than 10 seconds is therefore meaningful only in a Release build. Of the eight M2 cases of part C, `integrals-h-inline-l6` is `slow` (owner decision of 2026-12-10; its binary128 test took 10.14, 8.00, and 6.41 s in three runs of `ctest -j8` in the Release build with four types) and the others are `fast` ([`integrals.md`](../verification/integrals.md#implementation-record-part-c)). |
 | Milestone membership | Decided by the owner on 2026-12-08: a case or sample belongs to the milestone whose directory holds it, `M` and the milestone number padded to six digits. The earlier milestone lists (`milestones/M<n>.json`, schema `mahoqc-milestone`) are removed; the schema is retired. |
 | Layout problems and CTest | A layout problem of `regressions/` stops the listing, so that the failing placeholder test carries every milestone label, rather than leaving a misplaced case out of a milestone run. |
 | Ignored entries | An entry whose name begins with `.` is ignored at every level of `regressions/` and `samples/`, rather than only `.gitkeep`, so that operating-system files such as `.DS_Store` never stop the registration of the cases. |
 | Symbolic links | No symbolic link belongs under `regressions/` or `samples/`; a link is a problem of `check-regression-files` or `check-samples` and is never followed. |
 | Sample validation | The layout is checked in Python (`check-samples`); the input is validated by the `io` reader itself (`io_check_input`), because the tools hold no complete statement of the input schema. |
 | Integer results | Decided by the owner on 2026-12-08: integer results are compared exactly, through an `integer` entry of the comparison specification, so that the electron counts of M1 and later integer results are protected by the regression suite. |
+| Expected errors (approved by the owner on 2026-12-10) | A case states per scalar type an expected error document (kind, location, message fragments) in `expected_errors` of its comparison specification, and stores no self reference for that type ([Expected errors](#expected-errors)), rather than storing the error document as a self reference, so that a change of the expected error is a change of the specification made by hand and never regenerated from a run. |
+| Speed measurement (approved by the owner on 2026-12-10; formal measurement pending) | The CTest time of each test, one at a time on the idle host of the verification record, in a GCC Release build with all four types, the largest of three runs ([Measuring the speed](#measuring-the-speed)), rather than the program time or a time under `ctest -j8`. |

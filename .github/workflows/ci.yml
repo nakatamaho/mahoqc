@@ -86,6 +86,9 @@ jobs:
           --require regression:system-water-singlet:binary32
           --require regression:integrals-water-sto3g:binary64
           --require regression:integrals-water-sto3g:binary32
+          --require regression:integrals-zn2-sto3g:binary32
+          --require regression:integrals-znh-sto3g:binary64
+          --require regression:integrals-znh-sto3g:binary32
           --require sample:h2-inline-bohr
           --require sample:water-sto3g-integrals
           build
@@ -222,6 +225,9 @@ jobs:
           --require regression:system-water-singlet:binary32
           --require regression:integrals-water-sto3g:binary64
           --require regression:integrals-water-sto3g:binary32
+          --require regression:integrals-zn2-sto3g:binary32
+          --require regression:integrals-znh-sto3g:binary64
+          --require regression:integrals-znh-sto3g:binary32
           --require sample:h2-inline-bohr
           --require sample:water-sto3g-integrals
           --require regression:system-water-singlet:binary128
@@ -275,6 +281,9 @@ jobs:
           --require regression:system-water-singlet:binary32
           --require regression:integrals-water-sto3g:binary64
           --require regression:integrals-water-sto3g:binary32
+          --require regression:integrals-zn2-sto3g:binary32
+          --require regression:integrals-znh-sto3g:binary64
+          --require regression:integrals-znh-sto3g:binary32
           --require sample:h2-inline-bohr
           --require sample:water-sto3g-integrals
           build

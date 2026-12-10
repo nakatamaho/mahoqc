@@ -13,6 +13,16 @@ higher-precision self reference of the case; that measures its rounding error
 and is reported as such. A run of a case labelled fast that takes longer than
 10 seconds is reported with a warning.
 
+A scalar type listed in expected_errors of the comparison specification has
+no self reference: its run must write an error document whose kind and
+location equal the expected ones and whose message contains every expected
+fragment. A success document is reported as an unexpected success, and a
+different error with the expected and the obtained kind, location, and
+message; both fail the run (docs/design/regression-harness.md, "Expected
+errors"). The error record must have exactly the members kind, message, and
+location. A self-reference.<tag>.json or self-reference.<tag>/ of such a type
+fails the run before the program is run.
+
 Modes:
 
   --milestone M      the cases of milestone M and of all earlier milestones,
@@ -21,7 +31,8 @@ Modes:
   --case C --scalar-type T
                      one case for one scalar type: one CTest test
   --list             the tests to register, one per line, tab-separated:
-                     "test", case, scalar type, milestone, speed, program;
+                     "test", case, scalar type, milestone, speed, program,
+                     outcome ("success" or "expected-error");
                      or "invalid", case, milestone, message for a case that
                      cannot be loaded (registered as a failing test); the
                      milestone is its short name (M0)
@@ -46,7 +57,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from mahoqc_regression import exact  # noqa: E402
-from mahoqc_regression.compare import compare_with_external_reference, compare_with_self_reference  # noqa: E402
+from mahoqc_regression.compare import (compare_with_expected_error, compare_with_external_reference,  # noqa: E402
+                                       compare_with_self_reference)
 from mahoqc_regression.documents import DocumentError, case_name_problem, milestone_number, printable  # noqa: E402
 from mahoqc_regression.jsontext import JsonError, load_file  # noqa: E402
 from mahoqc_regression.tree import (FAST_CASE_SECONDS, Tree, case_external_problems,  # noqa: E402
@@ -68,15 +80,20 @@ def run_one(tree: Tree, name: str, tag: str, milestone: str, options: argparse.N
         print("== case result: FAIL")
         return False
     problems = []
+    expected = case.comparison.expected_errors.get(tag)
     if tag not in case.comparison.scalar_tags:
         problems.append(f"the comparison specification of {name} does not list the scalar type {tag}")
+    elif expected is not None:
+        for path in case.stored_self_reference_entries(tag):
+            problems.append(f"{name} expects an error document for {tag} but has {path.name}"
+                            f"{'/' if path.is_dir() else ''}; no self reference is stored for an expected error")
     elif not case.self_reference_path(tag).is_file():
         problems.append(f"{name} lists {tag} but has no self reference self-reference.{tag}.json; every "
                         f"listed scalar type has one, and an external reference does not replace it")
     else:
         # The self references this run compares with: its own type and, for
         # binary64, every listed type of higher precision.
-        used = [tag] + ([other for other in case.comparison.scalar_tags if other != tag and
+        used = [tag] + ([other for other in case.comparison.success_tags if other != tag and
                          exact.parse_scalar_tag(other).precision_bits > scalar_type.precision_bits]
                         if tag == "binary64" else [])
         problems += reference_revision_problems(case, used)
@@ -87,7 +104,7 @@ def run_one(tree: Tree, name: str, tag: str, milestone: str, options: argparse.N
         print("== case result: FAIL")
         return False
     program = options.program if options.program else Path(options.bin_dir) / case.comparison.program
-    result = run_case(tree, case, scalar_type, program, work_directory, options.timeout)
+    result = run_case(tree, case, scalar_type, program, work_directory, options.timeout, expected)
     seconds = f", {result.seconds:.1f} s" if result.seconds is not None else ""
     print(f"run: {program}, exit status {result.returncode}{seconds}, output {result.output_path}")
     if case.comparison.speed == "fast" and result.seconds is not None and result.seconds > FAST_CASE_SECONDS:
@@ -101,6 +118,17 @@ def run_one(tree: Tree, name: str, tag: str, milestone: str, options: argparse.N
             print(result.stderr.rstrip())
         print("== case result: FAIL")
         return False
+
+    if expected is not None:
+        # No self reference, no external comparison, and no rounding-error
+        # measurement for an expected error.
+        report = compare_with_expected_error(result.document, expected)
+        print("\n".join(report.lines()))
+        if not report.passed and result.stderr.strip():
+            print("standard error of the program:")
+            print(result.stderr.rstrip())
+        print(f"== case result: {'PASS' if report.passed else 'FAIL'}")
+        return report.passed
 
     passed = True
     reference_path = case.self_reference_path(tag)
@@ -121,7 +149,7 @@ def run_one(tree: Tree, name: str, tag: str, milestone: str, options: argparse.N
         print("\n".join(report.lines()))
         passed = passed and report.passed
     if tag == "binary64":
-        for other in case.comparison.scalar_tags:
+        for other in case.comparison.success_tags:
             if other == tag or exact.parse_scalar_tag(other).precision_bits <= scalar_type.precision_bits:
                 continue
             if not case.self_reference_path(other).is_file():

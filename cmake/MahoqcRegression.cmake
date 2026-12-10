@@ -14,6 +14,11 @@
 #
 # Every test has a TIMEOUT: 300 s for a fast case and 1800 s for a slow one.
 #
+# A scalar type for which the comparison specification expects an error
+# document (expected_errors; docs/design/regression-harness.md, "Expected
+# errors") is registered in the same way, with the additional label
+# "expected-error"; its test passes when the run gives the expected error.
+#
 # The executable a case names is the CMake target of that name. When the
 # target does not exist in this build, the test is still registered and fails,
 # so that a milestone cannot pass without its executables.
@@ -136,6 +141,7 @@ function(mahoqc_add_regression_tests)
         list(GET fields 3 milestone)
         list(GET fields 4 speed)
         list(GET fields 5 program)
+        list(GET fields 6 outcome)
         if(TARGET ${program})
             set(program_argument --program $<TARGET_FILE:${program}>)
         else()
@@ -154,8 +160,11 @@ function(mahoqc_add_regression_tests)
                     ${program_argument} --regression-dir ${regression_dir}
                     --work-dir ${CMAKE_BINARY_DIR}/regression-work
         )
-        set_tests_properties(${test_name} PROPERTIES LABELS "regression;${milestone};${speed}"
-                             TIMEOUT ${timeout})
+        set(labels "regression;${milestone};${speed}")
+        if(outcome STREQUAL "expected-error")
+            list(APPEND labels expected-error)
+        endif()
+        set_tests_properties(${test_name} PROPERTIES LABELS "${labels}" TIMEOUT ${timeout})
         math(EXPR count "${count} + 1")
     endforeach()
     message(STATUS "Regression tests registered: ${count}, invalid cases: ${invalid}")

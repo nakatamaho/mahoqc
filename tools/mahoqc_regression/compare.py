@@ -20,7 +20,11 @@ The rules are those of docs/design/regression-harness.md, "Comparison rules":
 - an integer result ("Integer results") is a JSON integer in both documents
   and passes when the two integers are equal; it has no unit, no distance, and
   no rounding to the scalar type, it is compared exactly in a rounding-error
-  measurement as well, and an external reference lists none.
+  measurement as well, and an external reference lists none;
+- for a scalar type with an expected error ("Expected errors") the output is
+  an error document whose kind and location equal the expected ones and whose
+  message contains every expected fragment; a success document is an
+  unexpected success, and there is no self reference to compare with.
 
 The tests of the bounds are made on squares, so that the modulus of a complex
 difference never needs a square root; square roots appear in reports only.
@@ -32,7 +36,8 @@ from fractions import Fraction
 from pathlib import Path
 
 from . import exact
-from .documents import Comparison, ExternalQuantity, Tolerance, external_precision_problems, integer_value, printable
+from .documents import (Comparison, ExpectedError, ExternalQuantity, Tolerance, external_precision_problems,
+                        integer_value, printable)
 from .jsontext import MISSING, get_path
 from .quantities import Quantity, QuantityError, read_integer, read_quantity
 
@@ -43,6 +48,10 @@ INTEGER_EXTERNAL_PROBLEM = ("an integer result; an external reference lists no i
 SELF_REFERENCE = "self_reference"
 EXTERNAL_REFERENCE = "external_reference"
 ROUNDING_ERROR = "rounding_error"
+EXPECTED_ERROR = "expected_error"
+#: The members of the error record of an error document, sorted
+#: (input-output-schema.md, "Errors").
+ERROR_RECORD_MEMBERS = ("kind", "location", "message")
 
 
 class QuantityResult:
@@ -139,6 +148,7 @@ class Report:
             EXTERNAL_REFERENCE: "agreement with the external reference",
             ROUNDING_ERROR: "rounding error of the run, measured against a higher-precision self "
                             "reference (not a verification of the algorithm)",
+            EXPECTED_ERROR: "agreement with the expected error",
         }[self.kind]
         lines = [f"== {heading}: {self.reference_label}, scalar type {self.scalar_tag}"]
         for problem in self.problems:
@@ -331,7 +341,7 @@ def compare_with_self_reference(output: object, output_files: Path | None, refer
                                f"outputs of different scalar types are compared only to measure the "
                                f"rounding error of a binary64 output against a higher precision")
         return report
-    if report.kind == SELF_REFERENCE and tag not in comparison.scalar_tags:
+    if report.kind == SELF_REFERENCE and tag not in comparison.success_tags:
         report.problems.append(f"the comparison specification gives no tolerance for {tag}")
         return report
     for quantity in comparison.quantities:
@@ -358,6 +368,70 @@ def compare_with_self_reference(output: object, output_files: Path | None, refer
             elif result.outside:
                 result.status = "fail"
         report.results.append(result)
+    return report
+
+
+def unexpected_success(expected: ExpectedError) -> str:
+    """The failure of a run that succeeded where an error document is expected."""
+    return (f"unexpected success: the comparison specification expects an error document "
+            f"({expected.describe()}) for {expected.tag}, and the run wrote a success document; no self "
+            f"reference is stored for {expected.tag}, so its results are not compared")
+
+
+def compare_with_expected_error(output: object, expected: ExpectedError,
+                                reference_label: str = "comparison.json") -> Report:
+    """Compares an error document with the expected error of its scalar type.
+
+    The error document has an error record with exactly the members kind,
+    message, and location and no results member (input-output-schema.md,
+    "Errors"). The kind and the location must equal the expected ones (a null
+    location only null), and every fragment must occur in the message, case
+    and characters exactly. A success document fails as an unexpected success.
+    The checks of the run itself (schema, exit status, scalar type, threads)
+    are tree.check_output's.
+    """
+    report = Report(EXPECTED_ERROR, expected.tag, f"{reference_label}, expected_errors.{expected.tag}")
+    status = output.get("status") if isinstance(output, dict) else None
+    if status == "success":
+        report.problems.append(unexpected_success(expected))
+        return report
+    error = output.get("error") if isinstance(output, dict) else None
+    if status != "error" or not isinstance(error, dict):
+        report.problems.append(f'the output has status "{status}" and no error record; an error document is '
+                               f"expected ({expected.describe()})")
+        return report
+
+    def shown(value: object) -> str:
+        return "null" if value is None else (f'"{value}"' if isinstance(value, str) else type(value).__name__)
+
+    members = sorted(error)
+    report.results.append(QuantityResult(
+        "error", "pass" if members == list(ERROR_RECORD_MEMBERS) else "fail",
+        f"members {', '.join(members) if members else '(none)'}" +
+        ("" if members == list(ERROR_RECORD_MEMBERS) else
+         f"; an error record has exactly the members {', '.join(ERROR_RECORD_MEMBERS)}")))
+    if "results" in output:
+        report.results.append(QuantityResult(
+            "results", "fail", "present in an error document, which has an error record in place of results"))
+
+    kind = error.get("kind")
+    report.results.append(QuantityResult(
+        "error.kind", "pass" if kind == expected.kind else "fail",
+        f"expected {shown(expected.kind)}, obtained {shown(kind)}"))
+    location = error.get("location")
+    same_location = ("location" in error and location == expected.location
+                     and (location is None) == (expected.location is None))
+    report.results.append(QuantityResult(
+        "error.location", "pass" if same_location else "fail",
+        f"expected {shown(expected.location)}, obtained "
+        f"{shown(location) if 'location' in error else 'no location member'}"))
+    message = error.get("message")
+    for fragment in expected.message_contains:
+        found = isinstance(message, str) and fragment in message
+        report.results.append(QuantityResult(
+            "error.message", "pass" if found else "fail",
+            f"contains {shown(fragment)}" if found else
+            f"does not contain {shown(fragment)}; the message is {shown(message)}"))
     return report
 
 

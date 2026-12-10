@@ -10,6 +10,10 @@ Layout (docs/design/regression-harness.md, "Files"):
       self reference), external-reference.json, external/ (inputs written for
       other programs)
 
+A scalar type for which the comparison specification expects an error
+document (expected_errors) has no self reference; its run is checked against
+the expected error (docs/design/regression-harness.md, "Expected errors").
+
 A case belongs to the milestone whose directory holds it; milestone M0 is the
 directory M000000. A case name is unique across all milestone directories.
 """
@@ -25,7 +29,7 @@ from pathlib import Path
 
 from . import exact
 from .documents import (CURRENT_VERSIONS, MILESTONE_DIRECTORY, SELF_REFERENCE, Comparison,
-                        DocumentError, ExternalQuantity, bibliography_anchors, case_name_problem,
+                        DocumentError, ExpectedError, ExternalQuantity, bibliography_anchors, case_name_problem,
                         check_molecule_provenance, check_schema, check_xyz, external_precision_problems,
                         integer_value, is_ignored, load, milestone_directory_name, milestone_number,
                         milestone_short_name, output_directory_problem, parse_comparison, parse_external_reference, parse_xyz,
@@ -68,6 +72,13 @@ class Case:
 
     def self_reference_files(self, tag: str) -> Path:
         return self.directory / f"self-reference.{tag}"
+
+    def stored_self_reference_entries(self, tag: str) -> list[Path]:
+        """The self-reference.<tag>.json file and self-reference.<tag>/
+        directory of a type that exist (as anything), in that order; for a
+        type with an expected error each is a problem."""
+        return [path for path in (self.self_reference_path(tag), self.self_reference_files(tag))
+                if path.exists() or path.is_symlink()]
 
     def self_reference_tags(self) -> list[str]:
         tags = []
@@ -327,7 +338,8 @@ class Tree:
             return problems
         problems += self._check_input(case)
         input_ok = not problems
-        tags = case.comparison.scalar_tags
+        tags = case.comparison.success_tags
+        error_tags = case.comparison.error_tags
         for path in sorted(directory.iterdir()):
             entry = path.name
             if is_ignored(entry):
@@ -339,6 +351,10 @@ class Tree:
                 continue
             if match and path.is_file():
                 tag = match.group(1)
+                if tag in error_tags:
+                    problems.append(f"{path}: the comparison specification expects an error document for {tag}; "
+                                    f"no self reference is stored for an expected error")
+                    continue
                 if tag not in tags:
                     problems.append(f"{path}: the comparison specification does not list the scalar type {tag}")
                     continue
@@ -408,8 +424,10 @@ class Tree:
     def test_list(self, enabled: set[str] | None) -> list[tuple[str, ...]]:
         """The tests to register, in milestone order.
 
-        ("test", case, tag, milestone, speed, program) for a pair of a case
-        and a scalar type the build enables, and ("invalid", case, milestone,
+        ("test", case, tag, milestone, speed, program, outcome) for a pair of
+        a case and a scalar type the build enables, the outcome being
+        "success" or, for a type with an expected error, "expected-error";
+        and ("invalid", case, milestone,
         message) for a case that cannot be loaded; that case is registered as
         one failing test, and the others stay registered. The milestone is its
         short name (M0). `enabled` holds the names binary32, binary64,
@@ -426,7 +444,9 @@ class Tree:
                     continue
                 for tag in case.comparison.scalar_tags:
                     if enabled is None or exact.parse_scalar_tag(tag).name in enabled:
-                        result.append(("test", name, tag, milestone, case.comparison.speed, case.comparison.program))
+                        outcome = "expected-error" if tag in case.comparison.expected_errors else "success"
+                        result.append(("test", name, tag, milestone, case.comparison.speed, case.comparison.program,
+                                       outcome))
         return result
 
 
@@ -576,13 +596,14 @@ def scratch_directory(work_directory: Path, scalar_type: exact.ScalarType, case_
 
 
 def run_case(tree: Tree, case: Case, scalar_type: exact.ScalarType, program: Path, work_directory: Path,
-             timeout: float | None = None) -> RunResult:
+             timeout: float | None = None, expected: ExpectedError | None = None) -> RunResult:
     """Runs a case in a scratch copy of the tree and reads its output.
 
     The scratch directory <work>/<tag>/<case>/ mirrors the tree: molecules/ is
     copied and the input is written to <milestone directory>/<case>/input.json,
     so that the relative path of the geometry, and the default prefix of
-    side-car files, are those of the case.
+    side-car files, are those of the case. With `expected`, the run is
+    expected to write an error document (check_output).
     """
     document = input_for_scalar_type(case.input, scalar_type)
     output = document.get("output")
@@ -638,19 +659,34 @@ def run_case(tree: Tree, case: Case, scalar_type: exact.ScalarType, program: Pat
     except JsonError as error:
         result.problems.append(f"the output is not a JSON document: {error}")
         return result
-    result.problems += check_output(result.document, scalar_type, completed.returncode)
+    result.problems += check_output(result.document, scalar_type, completed.returncode, expected)
     return result
 
 
-def check_output(document: object, scalar_type: exact.ScalarType, returncode: int | None) -> list[str]:
-    """The checks of a regression run that precede any comparison."""
-    from .compare import document_scalar_type
+def check_output(document: object, scalar_type: exact.ScalarType, returncode: int | None,
+                 expected: ExpectedError | None = None) -> list[str]:
+    """The checks of a regression run that precede any comparison.
+
+    Without `expected`, the output must be a success document. With it (a
+    scalar type with an expected error), it must be an error document; a
+    success document is an unexpected success. Whether the error is the
+    expected one is compare.compare_with_expected_error's check. The schema,
+    the agreement of exit status and status, the stated scalar type, and the
+    thread record are checked in both cases.
+    """
+    from .compare import document_scalar_type, unexpected_success
 
     problems = check_schema(document, "mahoqc-output", "output")
     if problems:
         return problems
     status = document.get("status")
-    if status != "success":
+    if expected is not None:
+        if status == "success":
+            problems.append(unexpected_success(expected))
+        elif status != "error":
+            problems.append(f'the output has status "{status}"; an error document is expected '
+                            f"({expected.describe()})")
+    elif status != "success":
         error = document.get("error")
         detail = f": {error.get('kind')}: {error.get('message')}" if isinstance(error, dict) else ""
         problems.append(f'the output has status "{status}"{detail}')

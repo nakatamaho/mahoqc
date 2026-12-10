@@ -54,6 +54,13 @@ Two kinds are kept apart.
   type, and constants set that produced it. It detects unintended changes and is
   not verification evidence.
 
+A case may instead expect, for a stated scalar type, an error document of a
+stated kind and location whose message contains stated fragments, when the
+specification requires the program to refuse the calculation in that type. No
+self reference is stored for such a type; the expectation is written in the
+comparison specification
+([Expected errors](../docs/design/regression-harness.md#expected-errors)).
+
 ## Comparison
 
 Results are compared as numbers, quantity by quantity, with a tolerance that is

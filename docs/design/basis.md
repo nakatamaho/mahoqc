@@ -1404,8 +1404,10 @@ the regression cases of the refusal), and the
 
 To be made in the implementation of part C, each with its tests (made in
 the implementation of part C, 2026-12-10, except the extension of the
-regression harness by expected error documents, which is not designed yet; see
-[`integrals.md`](../verification/integrals.md#regression-cases-and-samples) of
+regression harness by expected error documents, which was designed and made
+afterwards on 2026-12-10 and approved by the owner on 2026-12-10:
+[Expected errors](regression-harness.md#expected-errors); see
+[`integrals.md`](../verification/integrals.md#heavy-atom-regression-case) of
 verification):
 
 | Document | Change |
