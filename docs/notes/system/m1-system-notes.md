@@ -20,7 +20,7 @@ The owner's decisions of 2026-12-08 fix the scope:
 1. Element symbols for $Z = 1, \ldots, 118$ are accepted; which elements a
    method supports is decided by later modules.
 2. Nuclei are point charges with charge $Z_A$. Finite nuclear models are
-   deferred to M13.
+   deferred to M15.
 3. No ghost atoms, no external point charges, no nuclear-charge overrides.
 4. $N = \sum_A Z_A - \mathcal Q$; an error if $N < 0$, if $\mathcal M - 1 > N$,
    or if $N$ and $\mathcal M - 1$ differ in parity. $N = 0$ is accepted.
