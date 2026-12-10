@@ -8,7 +8,7 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | --- | --- | --- | --- |
 | M0 | Foundations | Notation, units and constants, scalar types, linear-algebra layer, input and output schema, regression harness | Done |
 | M1 | System definition | Elements, geometry, charge and multiplicity, nuclear repulsion | Done |
-| M2 | Gaussian basis and integrals | Basis functions, Boys function, overlap, kinetic, nuclear attraction, electron repulsion | Not started |
+| M2 | Gaussian basis and integrals | Basis functions, Boys function, overlap, kinetic, nuclear attraction, electron repulsion | In progress |
 | M3 | Hartree-Fock | Self-consistent field and convergence acceleration, restricted first, then unrestricted | Not started |
 | M4 | MP2 | Integral transformation and second-order perturbation energy | Not started |
 | M5 | PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, energies | Not started |
