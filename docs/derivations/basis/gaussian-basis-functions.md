@@ -164,17 +164,22 @@ From: GBS-EQ-101
 To: GBS-EQ-104, GBS-EQ-105 (= GBS-EQ-005, GBS-EQ-006)
 Using: GBS-EQ-102, GBS-EQ-103
 Assumptions: GBS-AS-002 (xi > 0); integer powers a_x, a_y, a_z >= 0
-Verification: planned, tools/symbolic/verify_gaussian_basis.py (exact SymPy
-              integration for l <= 6 and symbolic exponents)
+Verification: tools/symbolic/verify_gaussian_basis.py, CTest
+              symbolic-gaussian-basis (GBS-EQ-101 by SymPy integration for
+              k <= 2l; for every power triple with l <= 6 and a positive
+              symbolic exponent, the exact integral of G_a^2 equals
+              GBS-EQ-103 and N_l^2 C_a^2 times it simplifies to 1)
 
 GBS-TR-002
 From: GBS-EQ-102, GBS-EQ-104, GBS-EQ-105
 To: GBS-EQ-107 (with GBS-EQ-007, GBS-EQ-018 for Cartesian functions)
 Using: GBS-EQ-106
 Assumptions: GBS-AS-001, GBS-AS-002, GBS-AS-003
-Verification: planned, tools/symbolic/verify_gaussian_basis.py (exact
-              radial integration for three primitives with rational
-              exponents and coefficients, l = 0..6)
+Verification: tools/symbolic/verify_gaussian_basis.py, CTest
+              symbolic-gaussian-basis (for three primitives with rational
+              exponents and coefficients of both signs and l = 0..6, the
+              exact norm of the contracted function of every component,
+              from exact one-dimensional integrals, equals GBS-EQ-107)
 ```
 
 The check against the sources: the three-dimensional normalization constant
@@ -281,11 +286,13 @@ From: GBS-EQ-108, GBS-EQ-109, GBS-EQ-110, GBS-EQ-111
 To: GBS-EQ-114 (= GBS-EQ-009, GBS-EQ-010)
 Using: GBS-EQ-112, GBS-EQ-113
 Assumptions: integers l >= 0, -l <= m <= l
-Verification: planned, tools/symbolic/verify_gaussian_basis.py (exact
-              polynomial identity for l <= 6 against the real and imaginary
-              parts of GBS-EQ-108 computed by SymPy). Source fidelity:
-              the polynomials for l <= 4 compared by inspection with
-              MEST Table 6.3 (the table is not copied into any file)
+Verification: tools/symbolic/verify_gaussian_basis.py, CTest
+              symbolic-gaussian-basis (exact polynomial identity for l <= 6
+              against the real and imaginary parts of GBS-EQ-108 computed
+              by SymPy). Source fidelity: the polynomials for l <= 4,
+              printed by the program with --print-solid-harmonics, compared
+              by a reviewer with MEST Table 6.3 on 2026-12-09; all 25 agree
+              (the table is not copied into any file)
 ```
 
 ## Normalization of the solid harmonics
@@ -349,8 +356,8 @@ To: GBS-EQ-117 (completing GBS-EQ-018)
 Using: GBS-EQ-116
 Assumptions: GBS-AS-002, GBS-AS-003; orthonormality of spherical harmonics
              (cited, MEST Section 6.4.1)
-Verification: planned, tools/symbolic/verify_gaussian_basis.py (for l <= 6:
-              every S_lm is harmonic, and the Gaussian-weighted integrals
+Verification: tools/symbolic/verify_gaussian_basis.py, CTest
+              symbolic-gaussian-basis (for l <= 6: every S_lm is harmonic, and the Gaussian-weighted integrals
               of S_lm S_lm' equal delta_mm' times that of x^(2l), exactly;
               this checks GBS-EQ-115 without spherical harmonics)
 ```
@@ -409,8 +416,8 @@ From: GBS-EQ-008, GBS-EQ-011, GBS-EQ-013
 To: GBS-EQ-118, GBS-EQ-119 (= GBS-EQ-014 to GBS-EQ-017)
 Using: linearity of the integrals; GBS-EQ-117 (common N^c)
 Assumptions: GBS-AS-004 (real functions)
-Verification: planned, tools/symbolic/verify_gaussian_basis.py (for l <= 6,
-              U^T S_cart U equals the identity matrix exactly for a
+Verification: tools/symbolic/verify_gaussian_basis.py, CTest
+              symbolic-gaussian-basis (for l <= 6, U^T S_cart U equals the identity matrix exactly for a
               one-primitive shell, which checks GBS-EQ-015 together with
               GBS-EQ-115 and GBS-EQ-117)
 ```

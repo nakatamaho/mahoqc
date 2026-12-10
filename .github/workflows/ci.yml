@@ -31,9 +31,13 @@ concurrency:
 # (repository-policy), the checks of the regression files and the samples
 # (regression-files, samples-files), and the test of io_check_input on a valid
 # input (io-check-input-valid), so that a configuration that silently drops
-# them, for example one without Python, fails. SymPy is installed for the
-# symbolic verification (symbolic-system), which is skipped, and so fails the
-# job, without it. Every configure step names the interpreter of the apt
+# them, for example one without Python, fails. Every job also requires the
+# module tests of basis and integrals and the symbolic verification of M2
+# (symbolic-gaussian-basis, symbolic-boys, symbolic-hermite,
+# symbolic-integrals), and the jobs full and full-release every M2 regression
+# case registered for binary128 and mpfr. SymPy is installed for the
+# symbolic verification (symbolic-system and those of M2), which is skipped,
+# and so fails the job, without it. Every configure step names the interpreter of the apt
 # packages, /usr/bin/python3, so that another python3 first on PATH, without
 # SymPy, is not chosen by CMake.
 #
@@ -82,6 +86,17 @@ jobs:
           --require basis-data-installation
           --require basis-data-environment
           --require basis-import-tool-tests
+          --require basis-components
+          --require basis-basis_set
+          --require integrals-boys
+          --require integrals-primitive
+          --require integrals-contracted
+          --require integrals-range
+          --require integrals-invariants
+          --require symbolic-gaussian-basis
+          --require symbolic-boys
+          --require symbolic-hermite
+          --require symbolic-integrals
           --require regression:system-water-singlet:binary64
           --require regression:system-water-singlet:binary32
           --require regression:integrals-water-sto3g:binary64
@@ -221,6 +236,17 @@ jobs:
           --require basis-data-installation
           --require basis-data-environment
           --require basis-import-tool-tests
+          --require basis-components
+          --require basis-basis_set
+          --require integrals-boys
+          --require integrals-primitive
+          --require integrals-contracted
+          --require integrals-range
+          --require integrals-invariants
+          --require symbolic-gaussian-basis
+          --require symbolic-boys
+          --require symbolic-hermite
+          --require symbolic-integrals
           --require regression:system-water-singlet:binary64
           --require regression:system-water-singlet:binary32
           --require regression:integrals-water-sto3g:binary64
@@ -235,6 +261,13 @@ jobs:
           --require sample:water-cation-mpfr
           --require regression:integrals-water-sto3g:binary128
           --require regression:integrals-water-sto3g:mpfr-256
+          --require regression:integrals-h2-sto3g:binary128
+          --require regression:integrals-h2-sto3g:mpfr-256
+          --require regression:integrals-h-s-analytic:binary128
+          --require regression:integrals-h-s-analytic:mpfr-256
+          --require regression:integrals-water-631g:binary128
+          --require regression:integrals-h2-inline-d:binary128
+          --require regression:integrals-h-inline-l6:binary128
           --require sample:water-ccpvdz-mpfr
           build
 
@@ -277,6 +310,17 @@ jobs:
           --require basis-data-installation
           --require basis-data-environment
           --require basis-import-tool-tests
+          --require basis-components
+          --require basis-basis_set
+          --require integrals-boys
+          --require integrals-primitive
+          --require integrals-contracted
+          --require integrals-range
+          --require integrals-invariants
+          --require symbolic-gaussian-basis
+          --require symbolic-boys
+          --require symbolic-hermite
+          --require symbolic-integrals
           --require regression:system-water-singlet:binary64
           --require regression:system-water-singlet:binary32
           --require regression:integrals-water-sto3g:binary64

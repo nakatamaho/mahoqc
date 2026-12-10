@@ -1,10 +1,12 @@
 # Verification of `basis`
 
-Status: plan for milestone M2, written before implementation. It states how the
-[`basis`](../design/basis.md) module is verified against the formulation
-[`gaussian-basis.md`](../formulation/basis/gaussian-basis.md). What part A of
-the implementation runs is listed in the
-[Implementation record](#implementation-record); the checks made while drafting, with
+Status: milestone M2. The plan was written before implementation; it states
+how the [`basis`](../design/basis.md) module is verified against the
+formulation [`gaussian-basis.md`](../formulation/basis/gaussian-basis.md). The
+module, the symbolic program, the tests, and the imported basis-set data exist,
+and their results are recorded in the
+[Implementation record](#implementation-record) (part A) and its
+[part C](#implementation-record-part-c); the checks made while drafting, with
 temporary scripts outside the repository, are recorded in the
 [notes](../notes/integrals/m2-integrals-notes.md#checks-made-while-drafting)
 and are not verification evidence. The integrals over the basis functions are
@@ -19,10 +21,10 @@ against oracles that do not share the implementation path.
 
 | Item | Source | Check |
 | --- | --- | --- |
-| Real solid harmonics: definition, normalization, Condon–Shortley phase ([`GBS-EQ-009`](../formulation/basis/gaussian-basis.md#gbs-eq-009), [`GBS-EQ-010`](../formulation/basis/gaussian-basis.md#gbs-eq-010)) | [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest), Eqs. (6.4.14)–(6.4.21) | Planned: `GBS-TR-003` below compares with the real and imaginary parts of the source expressions, entered in the symbolic program from the source as written, for $\ell \le 6$. Done while drafting for $\ell \le 6$ (notes, check 1) |
+| Real solid harmonics: definition, normalization, Condon–Shortley phase ([`GBS-EQ-009`](../formulation/basis/gaussian-basis.md#gbs-eq-009), [`GBS-EQ-010`](../formulation/basis/gaussian-basis.md#gbs-eq-010)) | [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest), Eqs. (6.4.14)–(6.4.21) | Done: `GBS-TR-003` below compares with the real and imaginary parts of the source expressions, entered in the symbolic program from the source as written, for $\ell \le 6$ (CTest `symbolic-gaussian-basis`). Done while drafting for $\ell \le 6$ (notes, check 1) |
 | The polynomials themselves | MEST, Table 6.3 | Done (reviewer, 2026-12-09): the polynomials printed by `tools/symbolic/verify_gaussian_basis.py --print-solid-harmonics` for $\ell \le 4$ were compared with the table (MEST p. 211) entry by entry; all 25 agree exactly in coefficients, normalization, sign, and order $m = +\ell, \ldots, -\ell$. The differences are of writing only (for example $\tfrac{1}{2}\sqrt{5/2}$ printed as $\sqrt{10}/4$, and $r^2$ expanded). The table is not copied into any file |
 | Order of the solid-harmonic components ([`GBS-EQ-012`](../formulation/basis/gaussian-basis.md#gbs-eq-012)) | MEST, Table 6.3 and the caption of Fig. 6.1 | Done while drafting: rows in decreasing $m$. Confirmed by the owner (decision 2 of 2026-12-09; [notes](../notes/integrals/m2-integrals-notes.md#open-questions)) |
-| Cartesian order ([`GBS-EQ-003`](../formulation/basis/gaussian-basis.md#gbs-eq-003)) | Owner decision 2 | Planned: the test of [Orders](#orders) enumerates the owner's rule independently |
+| Cartesian order ([`GBS-EQ-003`](../formulation/basis/gaussian-basis.md#gbs-eq-003)) | Owner decision 2 | Done: the test of [Orders](#orders) enumerates the owner's rule independently (CTest `basis-components`) |
 | Primitive normalization ([`GBS-EQ-005`](../formulation/basis/gaussian-basis.md#gbs-eq-005), [`GBS-EQ-006`](../formulation/basis/gaussian-basis.md#gbs-eq-006)) | [McMurchie and Davidson (1978)](../references/bibliography.md#mcmurchie-davidson-1978), Eqs. (2.2)–(2.3); [Obara and Saika (1986)](../references/bibliography.md#obara-saika-1986), Eq. (3) | Done while drafting: the product $\mathcal N_{\ell} \mathcal C_{\mathbf a}$ equals both |
 | Coefficients refer to normalized primitives ([`GBS-AS-001`](../formulation/basis/gaussian-basis.md#gbs-as-001)) | Owner decision 3; the description of the data format | Checked 2026-12-10: the schema files and the documentation pages listed in [`basis.md`](../design/basis.md#source-and-format) state nothing about the normalization to which the coefficients refer. Decided by the owner on 2026-12-10 (Q8, item 4 of [`basis.md`](../design/basis.md#what-the-owner-must-confirm)): the coefficients are read under owner decision 3 and `GBS-AS-001`. Supporting evidence, not a check: the import tool prints the normalization sum of [`GBS-EQ-007`](../formulation/basis/gaussian-basis.md#gbs-eq-007) for every shell, and the source-fidelity record of each imported set ([below](#source-fidelity-of-imported-data)) states the range of these sums |
 | Numbers of the imported basis sets | The tables of the original publications cited for each set | Done 2026-12-10 for H and O of the first four sets (STO-3G, 6-31G, 6-31G\* agree; cc-pVDZ compared in part, one difference unresolved, committed unchanged by owner decision): [Source fidelity of imported data](#source-fidelity-of-imported-data). Later sets are not compared with the publication unless used for a published or acceptance result (owner decision of 2026-12-10) |
@@ -266,14 +268,15 @@ passes only when the check fails with the SHA-256 message; faults are thus
 made at test time, as in [Data directory and reading](#data-directory-and-reading).
 
 In part C, `.gitattributes` marks the data files, the reference files, and
-the license as `-text` (proposed), and the repository policy check verifies
+the license as `-text` (approved by the owner on 2026-12-10), and the repository policy check verifies
 it.
 
 <a id="data-directory-and-reading"></a>
 ### Data directory and reading
 
-Planned for part C (the design adopted by the owner on 2026-12-10; the rows
-that test details still marked proposed in the design follow them), testing
+Planned for part C (the design adopted by the owner on 2026-12-10, with the
+details approved on 2026-12-10) and made in part C
+([Implementation record, part C](#implementation-record-part-c)), testing
 [Finding the data directory](../design/basis.md#finding-the-data-directory),
 [Reading a basis set](../design/basis.md#reading-a-basis-set), the
 [Output record](../design/basis.md#output-record), and the

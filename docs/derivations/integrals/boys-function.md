@@ -88,8 +88,12 @@ From: BOY-EQ-001
 To: BOY-EQ-101 (= BOY-EQ-004), BOY-EQ-002, BOY-EQ-003, BOY-EQ-015
 Using: integration by parts; differentiation under the integral sign
 Assumptions: n >= 0 integer, w >= 0
-Verification: planned, tools/symbolic/verify_boys.py (exact SymPy integration
-              for n <= 30 with symbolic w > 0)
+Verification: tools/symbolic/verify_boys.py, CTest symbolic-boys (for
+              n <= 30 with symbolic w > 0, exactly: the integration by parts
+              at the level of the integrand with its boundary values, the
+              derivative of the integrand in w, and BOY-EQ-002 by exact
+              integration; for n <= 2 also the exact SymPy integrals;
+              BOY-EQ-015 numerically with mpmath at 110 digits on a grid)
 ```
 
 ## Convergent series
@@ -144,10 +148,12 @@ From: BOY-EQ-101, BOY-EQ-015
 To: BOY-EQ-005, BOY-EQ-006, BOY-EQ-007
 Using: BOY-EQ-102, BOY-EQ-103, BOY-EQ-104
 Assumptions: n >= 0 integer, w >= 0
-Verification: planned, tools/symbolic/verify_boys.py (BOY-EQ-102 as an exact
-              identity for J <= 10 with F_m kept symbolic and BOY-EQ-101 used
-              as a rewrite rule; BOY-EQ-005 against mpmath quadrature of
-              BOY-EQ-001 at 100 digits)
+Verification: tools/symbolic/verify_boys.py, CTest symbolic-boys
+              (BOY-EQ-102 as an exact identity for J <= 10 with F_m kept
+              symbolic and BOY-EQ-101 used as a rewrite rule; BOY-EQ-104
+              exactly for k <= 50; BOY-EQ-005 against mpmath quadrature of
+              BOY-EQ-001, BOY-EQ-007 and BOY-EQ-103 numerically, at 110
+              digits)
 ```
 
 ## Incomplete gamma form
@@ -248,10 +254,11 @@ To: BOY-EQ-105 (= BOY-EQ-008), BOY-EQ-107 (= BOY-EQ-009), BOY-EQ-011,
     BOY-EQ-012, BOY-EQ-013
 Using: BOY-EQ-106, BOY-EQ-108, BOY-EQ-109, BOY-EQ-110, BOY-EQ-111
 Assumptions: n >= 0 integer, w > 0, J >= n
-Verification: planned, tools/symbolic/verify_boys.py (BOY-EQ-108 and
+Verification: tools/symbolic/verify_boys.py, CTest symbolic-boys
+              (BOY-EQ-105 to BOY-EQ-107 and BOY-EQ-111 exactly; BOY-EQ-108 and
               BOY-EQ-109 as exact SymPy identities with symbolic c, w and
               U_c kept as a function; BOY-EQ-110 to BOY-EQ-013 by mpmath at
-              100 digits on a grid of n <= 24, w in (0, 400], j < 60, as
+              110 digits on a grid of n <= 24, w in (0, 400], j < 60, as
               inequalities with a margin of 10^-90 relative)
 ```
 
@@ -319,10 +326,11 @@ To: BOY-EQ-112 (= BOY-EQ-014), BOY-EQ-114 (= BOY-EQ-017)
 Using: BOY-EQ-108; BOY-EQ-113 (concavity of the logarithm)
 Assumptions: n >= 0 integer; w >= 2n + 1 for BOY-EQ-014; w >= 1 for
              BOY-EQ-017
-Verification: planned, tools/symbolic/verify_boys.py (BOY-EQ-113 exactly in
+Verification: tools/symbolic/verify_boys.py, CTest symbolic-boys
+              (BOY-EQ-113 exactly in
               integers for j <= 2000 by comparing j! with a rational upper
               bound of e j^(j+1/2) exp(-j); BOY-EQ-014 and BOY-EQ-017 by
-              mpmath at 100 digits on a grid, as inequalities)
+              mpmath at 110 digits on a grid, as inequalities)
 ```
 
 ## Order zero
@@ -351,5 +359,6 @@ From: BOY-EQ-001
 To: BOY-EQ-115 (= BOY-EQ-016)
 Using: substitution
 Assumptions: w > 0
-Verification: planned, tools/symbolic/verify_boys.py (exact SymPy)
+Verification: tools/symbolic/verify_boys.py, CTest symbolic-boys
+              (exact SymPy integration)
 ```

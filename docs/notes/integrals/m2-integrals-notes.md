@@ -34,7 +34,10 @@ The owner's decisions of 2026-12-08 fix the scope:
    functions are renormalized.
 4. Basis-set data from the Basis Set Exchange with provenance records;
    redistribution terms checked at import. In this milestone the import is
-   designed, and no data is fetched.
+   designed, and no data is fetched. (Superseded on 2026-12-10: in part C
+   the owner had STO-3G, 6-31G, cc-pVDZ, and 6-31G\* imported, version 1,
+   [`basis.md`](../../design/basis.md#owner-decisions-of-2026-12-10), Q4
+   and Q5.)
 5. Electron-repulsion integrals by McMurchie–Davidson (Hermite Gaussians). An
    independent Obara–Saika reference in Python, with the Head-Gordon–Pople
    horizontal recurrence where useful, is the verification oracle.
@@ -95,9 +98,12 @@ functions was opened, and none is cited.
 These checks were made with temporary scripts in `/tmp`, outside the
 repository. They are evidence for the drafts, not the verification of
 [`verification/basis.md`](../../verification/basis.md) and
-[`verification/integrals.md`](../../verification/integrals.md), which is
-planned with programs under `tools/` that do not exist yet. Recorded on
-2026-12-09.
+[`verification/integrals.md`](../../verification/integrals.md), which was
+then planned with programs under `tools/` that did not exist yet (they exist
+now; see the implementation records of
+[`verification/basis.md`](../../verification/basis.md#implementation-record)
+and [`verification/integrals.md`](../../verification/integrals.md#implementation-record)).
+Recorded on 2026-12-09.
 
 1. **Real solid harmonics** (SymPy, exact). For every $\ell \le 6$ and
    $-\ell \le m \le \ell$, the polynomial of
@@ -263,8 +269,9 @@ planned with programs under `tools/` that do not exist yet. Recorded on
 <a id="open-questions"></a>
 ## Open questions
 
-The first draft listed six questions for the owner. Five were settled by the
-owner's decisions of 2026-12-09 (see [Scope](#scope)); the numbering is kept
+The first draft listed six questions for the owner. All six are settled:
+five by the owner's decisions of 2026-12-09 (see [Scope](#scope)) and
+question 4 by the owner's decision of 2026-12-10; the numbering is kept
 because other documents refer to it.
 
 1. **Order of the solid-harmonic components.** Settled (owner decision 2 of
@@ -301,14 +308,17 @@ because other documents refer to it.
    [`units-and-constants.md`](../../design/units-and-constants.md#unit-names)
    in the implementation stage
    ([`integrals.md`](../../design/integrals.md#changes-to-other-documents)).
-6. **Basis Set Exchange terms and format.** Settled in part (owner decision 3
-   of 2026-12-09): the schema and format documentation of the Basis Set
+6. **Basis Set Exchange terms and format.** Settled (owner decision 3
+   of 2026-12-09, and decisions 5 and 6 of 2026-12-09 for the two drafting
+   decisions below): the schema and format documentation of the Basis Set
    Exchange may be read as an interface specification
    ([`SOURCE_INDEPENDENCE.md`](../../../SOURCE_INDEPENDENCE.md), "Interface
    Specifications Maintained as Source"), and the redistribution terms are
    checked at import and recorded in each provenance record. What is confirmed
-   at import, and the two drafting decisions that still need the owner
-   (storing the file verbatim and embedding it at build time), are listed in
+   at import, and the two drafting decisions that needed the owner (storing
+   the file verbatim, decided on 2026-12-09: stored unchanged and read
+   directly; embedding it at build time, decided on 2026-12-09: read from a
+   data directory at run time instead), are listed in
    [`basis.md`](../../design/basis.md#what-the-owner-must-confirm).
 
 ## Decisions taken in drafting

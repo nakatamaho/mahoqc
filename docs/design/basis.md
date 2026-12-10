@@ -66,7 +66,9 @@ binomial coefficients, the fractions of the solid harmonics) are computed in
 ## Public interface
 
 The sketch fixes names, types, and contracts. Exact signatures may differ in
-detail, but the contracts may not.
+detail, but the contracts may not. (Updated on 2026-12-10 for part C: the
+sketch shows the interface after part C; the notes below record how it
+came about.)
 
 ```cpp
 namespace mahoqc::basis {
@@ -109,17 +111,23 @@ template <RealScalar Real> class BasisSet {
     Index function_count(FunctionKind kind) const;            // K^cart or K^sph
     Index first_function(Index shell, FunctionKind kind) const; // offset of the shell
     FunctionKind requested() const noexcept;                  // from the input
-    const BasisSetProvenance* data_provenance() const noexcept; // null for inline shells
 };
 
 // The parsed `basis` section (see integrals.md, "Input document").
 struct BasisInput { /* name or inline shells as decimal text, function kind, locations */ };
 BasisInput read_basis_input(const io::JsonValue& section);
 
-// Builds the basis of a molecule. Throws mahoqc::Error as listed under
-// "Validation and errors".
+// Where the data directory comes from, and the data-use record (part C;
+// see "Finding the data directory" and "Output record").
+struct DataLocation; struct DataUse;
+
+// Builds the basis of a molecule; for a named basis set reads it from the
+// data directory and records the directory and the verified file in `use`,
+// also when it throws. Throws mahoqc::Error as listed under "Validation and
+// errors" and "Reading a basis set".
 template <RealScalar Real>
-BasisSet<Real> make_basis_set(const system::Molecule<Real>& molecule, const BasisInput& input);
+BasisSet<Real> make_basis_set(const system::Molecule<Real>& molecule, const BasisInput& input,
+                              const DataLocation& location, DataUse& use);
 
 } // namespace mahoqc::basis
 ```
@@ -135,7 +143,8 @@ Notes on the interface:
   their decimal text in `BasisInput`, so that the output can identify them.
 - A `Shell` holds its center by value; the shell does not refer back to the
   molecule.
-- Clarified in implementation (M2 part A): the interface is split over the
+- Clarified in implementation (M2 part A; the data part superseded by
+  part C, below): the interface is split over the
   headers `components.hpp` (orders, counts, double factorials, the integer
   fraction of $\mathcal C_{\mathbf a}^2$), `normalization.hpp`
   ([Normalization](#normalization)), `solid_harmonics.hpp`
@@ -147,8 +156,9 @@ Notes on the interface:
   basis-set data `library` in place of the embedded data, so that the tests
   can supply data files; `make_basis_set` calls it with
   `embedded_basis_sets()`.
-- To be changed in part C (adopted by the owner on 2026-12-10; the
-  data-use record is **(proposed)**): the embedded data and
+- Planned for part C, and made in part C (adopted by the owner on
+  2026-12-10; the data-use record approved by the owner on 2026-12-10):
+  the embedded data and
   `embedded_basis_sets()` are removed. `basis` gains a description of where
   the data directory comes from, filled by the executable (the value of
   `MAHOQC_BASIS_DATA_DIR`, if set, the path of the executable, if known, and
@@ -312,11 +322,10 @@ imported. It replaces the build-time embedding of part A
 The choices proposed in the first draft were adopted by the owner on
 2026-12-10, as amended by the owner's answers to the other questions
 ([Owner decisions of 2026-12-10](#owner-decisions-of-2026-12-10)); they are
-no longer marked. A statement still marked **(proposed)** is a choice that
-the owner has not confirmed: a choice of the first draft that was not marked
-as one, or a detail added to answer the review. (The output-schema version,
-also listed here at first, was confirmed by the owner on 2026-12-10.) Each is
-listed in
+no longer marked. The choices of the first draft that were not marked as
+proposals and the details added to answer the review, marked as proposals
+until then, were approved by the owner on 2026-12-10 as well, and the
+output-schema version was confirmed on the same day. Each is listed in
 [Decisions made in drafting](#decisions-made-in-drafting).
 
 <a id="source-and-format"></a>
@@ -441,7 +450,8 @@ tree:
   <stem>.provenance.json          provenance record, written by MahoQC
 ```
 
-The names `README.md` and `BSE-LICENSE.txt` are **(proposed)**; storing the
+The names `README.md` and `BSE-LICENSE.txt` were approved by the owner on
+2026-12-10; storing the
 reference file `<stem>.references.json` is part of provenance record version
 2, adopted on 2026-12-10.
 
@@ -458,7 +468,7 @@ byte is compiled into a program. The build tree has the layout of an
 installed tree, so that one rule finds the directory in both
 ([Finding the data directory](#finding-the-data-directory)).
 
-**Copies (proposed).** The build-tree directory is a mirror of the source
+**Copies.** The build-tree directory is a mirror of the source
 directory: whenever a file of the source directory is added, removed, or
 changed, the build removes the build-tree directory and copies the source
 directory into it again, so that a file deleted from the source does not
@@ -467,7 +477,7 @@ survive in the build tree (the configure step lists the source directory with
 install rule likewise removes `<prefix>/<datadir>/mahoqc/basis/bse/` before
 copying the directory, so that an earlier installation leaves no file behind.
 
-**Relative path (proposed).** The *relative data path* is the path from the
+**Relative path.** The *relative data path* is the path from the
 executable directory to the data directory, computed once at configure time
 from `CMAKE_INSTALL_BINDIR` and `CMAKE_INSTALL_DATADIR` (with CMake's
 `file(RELATIVE_PATH)`) and followed by `mahoqc/basis/bse`; with the defaults
@@ -483,13 +493,13 @@ function in its own module that also returns the relative data path, so that
 it can be tested in script mode (`cmake -P`) without configuring the project
 ([`basis.md`](../verification/basis.md#data-directory-and-reading)).
 
-**Static libraries (proposed).** The MahoQC libraries are static, as today,
+**Static libraries.** The MahoQC libraries are static, as today,
 so that an executable does not depend on finding MahoQC libraries when the
 installed tree is moved. Configuration with `BUILD_SHARED_LIBS` set to a true
 value fails with a message; shared MahoQC libraries, which would need RPATHs
 relative to the executable, are not supported in part C.
 
-**Line ends (proposed).** The data files, the reference files, and the
+**Line ends.** The data files, the reference files, and the
 license file are marked `-text` in `.gitattributes` so that Git never changes
 their line ends, which would change their SHA-256.
 
@@ -558,7 +568,8 @@ satisfies the conditions of [`SOURCE_INDEPENDENCE.md`](../../SOURCE_INDEPENDENCE
 ("Basis Set Data"). Version 2 replaces version 1 of part A, whose members
 were flat. The members and their grouping were adopted on 2026-12-10; the
 members `retrieval.method`, `retrieval.obtained`, and the name
-`doi_verified_on` were added in answer to the review **(proposed)**:
+`doi_verified_on` were added in answer to the review and approved by the
+owner on 2026-12-10:
 
 ```json
 {
@@ -649,7 +660,7 @@ are present together or not at all; no other member is allowed.
   record of the DOI ([`references/README.md`](../references/README.md)); a
   reference without a verified DOI, such as a program citation, keeps its
   citation without `doi`.
-- **Citation text (proposed).** The citation is built from the reference
+- **Citation text.** The citation is built from the reference
   entry as given, without correction: the authors in the order of the entry,
   separated by `, `; then `, ` and the title; then `, ` and the journal, the
   volume, and the pages, separated by spaces; then the year in parentheses;
@@ -682,7 +693,7 @@ these two rules that applies, and only by it:
    executable of the build tree, and of the installed tree for an installed
    executable.
 
-**Location of the executable (proposed).** The executable reads the symbolic
+**Location of the executable.** The executable reads the symbolic
 link `/proc/self/exe` with `readlink` and takes the path as the kernel gives
 it, without resolving it further. The location is *unknown* when `readlink`
 fails, when the result is not an absolute path, or when it ends in
@@ -723,7 +734,7 @@ the location is an error, listed with the other errors under
 ambiguous: rule 1 and rule 2 never apply together, and the index maps a name
 to at most one file.
 
-**Tests and the regression harness (proposed).** Because
+**Tests and the regression harness.** Because
 `MAHOQC_BASIS_DATA_DIR` is an input outside the input document, a value set
 in a developer's environment must not reach tests or regression runs:
 
@@ -741,8 +752,7 @@ in a developer's environment must not reach tests or regression runs:
 ### Reading a basis set
 
 When the input names a basis set, `make_basis_set` reads it in this order
-and stops at the first violation **(proposed: the order of the steps and
-their content beyond the SHA-256 check before parsing)**. Only the named
+and stops at the first violation. Only the named
 basis set is read; other entries of the index are checked for form only,
 and their files are not opened.
 
@@ -777,7 +787,7 @@ and their files are not opened.
 
 The reference file and the license file are not read at run time.
 
-**Reading a file (proposed).** `index.json`, the provenance record, and the
+**Reading a file.** `index.json`, the provenance record, and the
 data file are each read by one function that opens the path (following
 symbolic links) without blocking (`O_RDONLY | O_NONBLOCK | O_CLOEXEC`),
 checks with `fstat` on the open descriptor that it is a regular file, checks
@@ -794,9 +804,7 @@ Errors, in addition to those of [Validation and errors](#validation-and-errors).
 The location is `basis.name`, the input item that required the data. `<path>`
 is the path of the directory or file concerned, formed as the directory path
 followed by the file name, and quoted through `io::visible_text`; `<source>` is
-`from MAHOQC_BASIS_DATA_DIR` or `next to the executable`. The rows for a file
-that is not a regular file and for a file above the limit are
-**(proposed)**:
+`from MAHOQC_BASIS_DATA_DIR` or `next to the executable`:
 
 | Condition | Kind | Message |
 | --- | --- | --- |
@@ -882,7 +890,7 @@ Clarified in implementation (M2 part C), where the tables leave details open:
   is `{ "path": "<path>", "source": "environment" }` or `"executable"` for the
   directory used, or `null` when none was determined. It is in the `run`
   record because it may differ between installations whose data, and hence
-  numbers, are identical; comparison tools ignore it. **(Proposed.)** A path
+  numbers, are identical; comparison tools ignore it. A path
   that contains bytes that are not valid UTF-8 or control characters is
   written through `io::visible_text`, as in messages; the member then shows
   the path, not its exact bytes.
@@ -895,7 +903,7 @@ The output thus identifies the bytes used, independently of where they were
 found, and two runs with the same data in different directories give the same
 document outside the `run` record.
 
-**After a failure (proposed).** The error document carries both members as
+**After a failure.** The error document carries both members as
 well, filled with what was read before the failure:
 
 - `run.data_directory` is the directory determined by the rule as soon as it
@@ -1076,8 +1084,8 @@ Clarified in implementation (M2 part C):
 <a id="network-rules"></a>
 #### Network rules
 
-**(Proposed: every rule of this subsection; added in answer to the review.)**
-The import tool is the only part of MahoQC that uses the network, and only
+The rules of this subsection were added in answer to the review and approved
+by the owner on 2026-12-10. The import tool is the only part of MahoQC that uses the network, and only
 for the requests below. Everything it downloads is data; it is never
 imported, evaluated, or executed.
 
@@ -1185,8 +1193,12 @@ Decided by the owner on 2026-12-10, after the review:
    by decision 5, together with the directory listing read to identify the
    schema files ([Source and format](#source-and-format)).
 8. The output-schema version is `mahoqc-output` version 2 (Q2 below).
-9. The choices still marked **(proposed)**
-   ([Decisions made in drafting](#decisions-made-in-drafting)).
+9. The choices of the first draft that were not marked as proposals and the
+   details added in answer to the review, which were marked as proposals
+   until the acceptance review of M2: **approved by the owner on
+   2026-12-10**, all twelve rows of the last table of
+   [Decisions made in drafting](#decisions-made-in-drafting); none is
+   pending.
 
 <a id="owner-decisions-of-2026-12-10"></a>
 #### Owner decisions of 2026-12-10
@@ -1309,7 +1321,7 @@ from 0.
 | Neither or both of `name` and `shells` | `invalid_input` | `basis` | `The basis section must give either "name" or "shells"` |
 | Unknown key in the section or in a shell | `invalid_input` | the key | as for every unknown key |
 | `functions` not one of the three values | `invalid_input` | `basis.functions` | `"functions" must be "cartesian", "spherical", or "both"` |
-| Unknown basis-set name | `invalid_input` | `basis.name` | `"<name>" is not a basis set of this build; available: <list>` (part A; replaced in part C by the message of [Reading a basis set](#reading-a-basis-set)) |
+| Unknown basis-set name | `invalid_input` | `basis.name` | `"<name>" is not a basis set of the data directory <path>; available: <list>` ([Reading a basis set](#reading-a-basis-set); part A had `"<name>" is not a basis set of this build; available: <list>`) |
 | Element without data in the basis set | `invalid_input` | `basis.name` | `The basis set "<name>" has no functions for <symbol> (atoms[i])` |
 | Effective core potential for an element of the molecule | `unsupported` | `basis.name` | `The basis set "<name>" uses an effective core potential for <symbol>; effective core potentials are not supported` |
 | Angular momentum above 6 | `unsupported` | `basis.name`, or `basis.shells[s].angular_momentum` | `Angular momentum <l> is not supported; the largest supported is 6` |
@@ -1319,10 +1331,11 @@ from 0.
 | Exponent not positive (inline) | `invalid_input` | `basis.shells[s].exponents[g]` | `An exponent must be positive` |
 | All coefficients zero (inline) | `invalid_input` | `basis.shells[s].coefficients` | `A shell needs at least one nonzero coefficient` |
 | Normalization sum not positive or not finite | `invalid_input` | `basis.shells[s]`, or `basis.name` | `The contracted function of shell <s> has no positive norm in <type>` |
-| Data entry malformed (embedded data) | `internal_error` | `null` | `Basis-set data "<name>" is malformed: <detail>` (part A; in part C `invalid_input` at `basis.name`, [Reading a basis set](#reading-a-basis-set)) |
+| Data entry malformed | `invalid_input` | `basis.name` | `Basis-set data "<name>" is malformed: <detail>` ([Reading a basis set](#reading-a-basis-set); in part A, with embedded data, `internal_error` at `null`) |
 
-In part A the data tests exclude malformed data before a build is used, so the
-last row reports a defect of MahoQC. Part C reads the data at run time and
+In part A the data tests excluded malformed embedded data before a build was
+used, so the last row reported a defect of MahoQC as `internal_error`. Part C
+reads the data at run time, reports malformed data as `invalid_input`, and
 adds the errors of the data directory, the index, the provenance record, and
 the SHA-256 check, listed under [Reading a basis set](#reading-a-basis-set),
 which come before the checks of the elements.
@@ -1354,11 +1367,13 @@ Clarified in implementation (M2 part A), where the table leaves details open:
   coefficient (all malformed data), and then the angular momenta
   (`unsupported`); then the conversion of the numbers, whose errors are
   located at `basis.name`. A non-positive exponent or a column of zeros in the
-  embedded data is malformed data (`internal_error`), not `invalid_input` as
-  for inline shells, because the data tests exclude it.
-- In the message of an unknown name, `<list>` is the MahoQC names of the build
-  in the order of `index.json`, separated by `, `, or `none` when the build
-  has no basis set. `<name>` is the name as given in the input. In the
+  data is malformed data, not an error of an inline shell (in part A
+  `internal_error`, because the data tests excluded it from the embedded
+  data; from part C `invalid_input` at `basis.name`).
+- In the message of an unknown name, `<list>` is the MahoQC names of the data
+  directory in the order of `index.json` (in part A, of the build), separated
+  by `, `, or `none` when there is no basis set. `<name>` is the name as given
+  in the input. In the
   message of malformed data, `<name>` is the MahoQC name and `<detail>` names
   the member, for example `elements.8.electron_shells[2]: exponent 0 is not
   positive`.
@@ -1475,16 +1490,12 @@ Part C, proposed on 2026-12-10 and **adopted by the owner on 2026-12-10**
 | First basis sets | STO-3G, 6-31G, cc-pVDZ, 6-31G\* (Q4) | cc-pVTZ as well |
 | Partial import | None: the option `--allow-partial` of the first draft is dropped (owner's instruction of 2026-12-10, review item M4) | A record member for unusable elements |
 
-Confirmed by the owner on 2026-12-10: `mahoqc-output` version 2
-([`input-output-schema.md`](input-output-schema.md#provenance); Q2, superseded
-by the review and then confirmed).
+Part C, choices of the first draft that were not marked as proposals and
+details added on 2026-12-10 in answer to the review of the first draft,
+marked as proposals until then and **approved by the owner on 2026-12-10**
+(item 9 of [What the owner must confirm](#what-the-owner-must-confirm)):
 
-Still **(proposed)**, for the owner's confirmation: choices of the first
-draft that were not marked as proposals, and details added on 2026-12-10 in
-answer to the review of the first draft. Each is marked in
-[Basis-set data](#basis-set-data).
-
-| Topic | Proposal | Alternative not taken | Review item |
+| Topic | Decision | Alternative not taken | Review item |
 | --- | --- | --- | --- |
 | File names | `README.md` and `BSE-LICENSE.txt` | Other names | L1 |
 | Line ends | Data, reference, and license files `-text` in `.gitattributes` | Relying on the Git configuration of each clone | L1 |
@@ -1498,3 +1509,7 @@ answer to the review of the first draft. Each is marked in
 | Install check | A CMake function tested in script mode | A full reconfiguration in a test | L4 |
 | Libraries | Static only; `BUILD_SHARED_LIBS` refused | Shared libraries with relative RPATHs | L5 |
 | Record and output details | `retrieval.method` and `retrieval.obtained`; `doi_verified_on`; the citation text; the tool refuses to run with uncommitted changes; `run.data_directory.path` through `io::visible_text` | `retrieval.url` holding free text; recording a dirty tree | L6 |
+
+Confirmed by the owner on 2026-12-10: `mahoqc-output` version 2
+([`input-output-schema.md`](input-output-schema.md#provenance); Q2, superseded
+by the review and then confirmed).

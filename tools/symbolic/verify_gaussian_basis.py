@@ -49,9 +49,9 @@ GBS-TR-005  From GBS-EQ-008, GBS-EQ-011, GBS-EQ-013 to GBS-EQ-118 and
             Cartesian functions of the shell (GBS-EQ-008 with GBS-EQ-102).
 
 Options: --print-solid-harmonics prints S_lm for l <= 4, for the comparison
-with Table 6.3 of Helgaker, Jorgensen, and Olsen (2000) planned in
-docs/verification/basis.md, "Source fidelity" (the table is not copied into
-any file).
+with Table 6.3 of Helgaker, Jorgensen, and Olsen (2000) recorded in
+docs/verification/basis.md, "Source fidelity" (made by a reviewer on
+2026-12-09; the table is not copied into any file).
 
 Usage: python3 tools/symbolic/verify_gaussian_basis.py [--print-solid-harmonics]
 

@@ -334,7 +334,8 @@ input file the output was computed from.
   writes the member, in success and error documents: after a failure it
   lists the files verified before the failure, and it is `[]` when the
   failure precedes the reading of the input
-  ([`basis.md`](basis.md#output-record), proposed).
+  ([`basis.md`](basis.md#output-record), approved by the owner on
+  2026-12-10).
 - **Output schema version (decided by the owner on 2026-12-10).** The
   rule of [Schema identification](#schema-identification) requires a new
   version, because a document without `provenance.data_files` and

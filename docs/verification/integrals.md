@@ -1,13 +1,17 @@
 # Verification of `integrals`
 
-Status: plan for milestone M2, written before implementation. It states how the
-[`integrals`](../design/integrals.md) module and `mahoqc-integrals` are
+Status: milestone M2. The plan was written before implementation; it states
+how the [`integrals`](../design/integrals.md) module and `mahoqc-integrals` are
 verified against the formulations
 [`molecular-integrals.md`](../formulation/integrals/molecular-integrals.md) and
-[`boys-function.md`](../formulation/integrals/boys-function.md). What parts A (the
-Boys function) and B (the integrals and `mahoqc-integrals`) of the
-implementation run is listed in the
-[Implementation record](#implementation-record); the checks made while drafting are
+[`boys-function.md`](../formulation/integrals/boys-function.md). The module,
+the executable, the symbolic programs, the oracles, and the tests exist, and
+their results are recorded in the [Implementation record](#implementation-record)
+(part A, the Boys function), its [part B](#implementation-record-part-b) (the
+integrals and `mahoqc-integrals`), and its [part C](#implementation-record-part-c)
+(regression cases and samples). The [precision per scalar type](#precision-per-scalar-type)
+of the regression cases and the [black-box comparison](#black-box-comparison)
+are recorded as well. The checks made while drafting are
 recorded in the [notes](../notes/integrals/m2-integrals-notes.md#checks-made-while-drafting)
 and are not verification evidence.
 
@@ -453,9 +457,191 @@ $\lvert \hat I - I \rvert / \lvert I \rvert$ over elements with
 $\lvert I \rvert \ge 10^{-3} \bar I$, together with the distribution of
 $\bar I / \lvert I \rvert$. Cases in which binary32 reports a range error
 ([`integrals.md`](../design/integrals.md#range-of-the-scalar-type)) are listed
-with the quantity named; for the regression molecules none is expected.
+with the quantity named; for the regression molecules none is expected, and
+none occurred ([record](#precision-record-2026-12-10)).
 Decided by the owner on 2026-12-10: binary32 integrals are accepted when their errors are within the proved a priori bounds of the design (the tolerances of these tests); no tighter number is set
 ([open question 4](../notes/integrals/m2-integrals-notes.md#open-questions)).
+
+<a id="precision-record-2026-12-10"></a>
+### Record: regression cases (2026-12-10)
+
+Made on 2026-12-10 for every case of
+[`regressions/M000002/`](../../regressions/M000002/README.md) that writes
+arrays (nine cases; `integrals-zn2-sto3g` writes an error document and has
+no arrays) by
+[`integrals-precision-per-type.py`](../../tools/reference/integrals-precision-per-type.py):
+
+```text
+nice -n 19 python3 tools/reference/integrals-precision-per-type.py \
+    --bin-dir build/pi-full-release/bin --work-dir <scratch outside the repository> \
+    --json <scratch>/all.json
+```
+
+- **Build.** GCC 15.2.0, Release, all four types (binary128 and `mpfr` on,
+  MPFR 4.2.2, MPLAPACK f1575f6), source revision 591a941; the working tree
+  held uncommitted changes to documentation and tools only, none under
+  `modules/`, `apps/`, or `cmake/` (the outputs record
+  `591a9418fe97f2297cff53f7383d1e35ab5c99d4-modified`). Python 3.14.4 with
+  mpmath 1.3.0 for the bound evaluator.
+- **Runs.** The input of each case unchanged except `numerics`, written by
+  the regression harness (`run_case` of `tools/mahoqc_regression/tree.py`)
+  for the tags `binary32`, `binary64`, `binary128`, and `mpfr-512`; the
+  `mpfr` precision is the run-time input member
+  `numerics.precision_bits` = 512
+  ([`input-output-schema.md`](../design/input-output-schema.md), "Numerics"). Every
+  type is run for every case, including types for which the case stores no
+  self reference (for example binary128 of `integrals-water-ccpvdz` and
+  binary32 of `integrals-h-inline-l6`). All 36 runs wrote a success
+  document: **binary32 reported no range error in any case**. The outputs,
+  182 MB, stayed in the scratch directory and are not in the repository.
+- **Reference and statistics.** Each value is compared with the value of
+  the `mpfr` run at 512 bits, both read exactly through the side-car reader
+  of the harness (`tools/mahoqc_regression/quantities.py`), element by
+  element over every array of `results.cartesian` and `results.spherical`,
+  including the elements that symmetry copies. $\bar I$ and the a priori
+  bound of each element are those of [Tolerances](#tolerances), computed as
+  in part B ([Measured errors](#implementation-record-part-b)) by
+  [`integral_bounds.py`](../../tools/reference/integral_bounds.py) for every
+  element, without the term for the rounding of an oracle reference (the
+  error of the 512-bit reference is below $2^{-400}$ of these bounds).
+  Elements with $I = 0$ in the reference are not counted in the relative
+  error; elements with $0 < \lvert I \rvert \le 2^{-448} \bar I$ (zero in
+  exact arithmetic, nonzero only by the rounding of the reference) are
+  counted as $\approx 0$.
+- **Time.** 95 minutes, almost all in the bound evaluator (for example
+  39 minutes for the repulsion integrals of `integrals-znh-sto3g`), at the
+  lowest priority under a load average of 10 to 24.
+
+**Result.** **No element exceeds its a priori bound** in any case, array, or
+type. The largest ratio of an error to its bound is 0.057 (overlap of
+`integrals-water-631g`, binary64). In each cell below: the largest
+$\lvert \hat I - I \rvert / \bar I$ in units of $\varepsilon_p$; the largest
+ratio of $\lvert \hat I - I \rvert$ to the bound; the largest
+$\lvert \hat I - I \rvert / \lvert I \rvert$ over the elements with
+$\lvert I \rvert \ge 10^{-3} \bar I$ ("none" when no element qualifies).
+Each is the larger of the Cartesian and the solid-harmonic arrays; the
+element counts are given as Cartesian / solid-harmonic, or one number for a
+case with solid-harmonic functions only. Case names omit the prefix
+`integrals-`.
+
+| Case | Quantity | Elements | binary32 | binary64 | binary128 |
+| --- | --- | --- | --- | --- | --- |
+| `h2-sto3g` | $S$ | 4 / 4 | 1.34; 0.012; $8 \times 10^{-8}$ | 4; 0.035; $4.4 \times 10^{-16}$ | 5; 0.044; $4.8 \times 10^{-34}$ |
+| `h2-sto3g` | $T$ | 4 / 4 | 0.565; 0.004; $2.7 \times 10^{-7}$ | 0.803; 0.0051; $4.7 \times 10^{-16}$ | 0.394; 0.0025; $2 \times 10^{-34}$ |
+| `h2-sto3g` | $V$ | 4 / 4 | 1.76; 0.0039; $1.1 \times 10^{-7}$ | 2.46; 0.0048; $2.7 \times 10^{-16}$ | 2.59; 0.0038; $2.5 \times 10^{-34}$ |
+| `h2-sto3g` | $(\mu\nu \vert \lambda\sigma)$ | 16 / 16 | 4.85; 0.0074; $2.9 \times 10^{-7}$ | 14; 0.02; $1.6 \times 10^{-15}$ | 7.22; 0.0087; $7 \times 10^{-34}$ |
+| `water-sto3g` | $S$ | 49 / 49 | 4.98; 0.04; $3 \times 10^{-7}$ | 4; 0.028; $4.4 \times 10^{-16}$ | 5; 0.027; $4.8 \times 10^{-34}$ |
+| `water-sto3g` | $T$ | 49 / 49 | 1.01; 0.0067; $6 \times 10^{-6}$ | 0.528; 0.0041; $3.2 \times 10^{-15}$ | 0.509; 0.0035; $7.9 \times 10^{-33}$ |
+| `water-sto3g` | $V$ | 49 / 49 | 3.19; 0.0059; $2.6 \times 10^{-7}$ | 3.42; 0.0063; $4.6 \times 10^{-16}$ | 6.25; 0.0095; $6 \times 10^{-34}$ |
+| `water-sto3g` | $(\mu\nu \vert \lambda\sigma)$ | 2401 / 2401 | 8.01; 0.015; $1.6 \times 10^{-6}$ | 14; 0.01; $1.6 \times 10^{-15}$ | 9.05; 0.0088; $9.7 \times 10^{-34}$ |
+| `water-631g` | $S$ | 169 / 169 | 4.18; 0.045; $2.6 \times 10^{-7}$ | 6.17; 0.057; $6.9 \times 10^{-16}$ | 6; 0.056; $6.2 \times 10^{-34}$ |
+| `water-631g` | $T$ | 169 / 169 | 1.49; 0.011; $3.3 \times 10^{-6}$ | 1.49; 0.01; $1 \times 10^{-14}$ | 1.89; 0.013; $8 \times 10^{-33}$ |
+| `water-631g` | $V$ | 169 / 169 | 7.72; 0.0097; $4.6 \times 10^{-7}$ | 8.73; 0.012; $9.7 \times 10^{-16}$ | 6.62; 0.01; $6.4 \times 10^{-34}$ |
+| `water-631g` | $(\mu\nu \vert \lambda\sigma)$ | 28561 / 28561 | 14.4; 0.018; $2.2 \times 10^{-6}$ | 15.2; 0.018; $5.5 \times 10^{-15}$ | 12.2; 0.012; $4.3 \times 10^{-33}$ |
+| `water-ccpvdz` | $S$ | 576 | 10.2; 0.047; $1.2 \times 10^{-5}$ | 5.99; 0.034; $3.7 \times 10^{-14}$ | 6.99; 0.041; $6.6 \times 10^{-33}$ |
+| `water-ccpvdz` | $T$ | 576 | 1.6; 0.0099; $1.1 \times 10^{-5}$ | 1.57; 0.0098; $1.8 \times 10^{-14}$ | 2.29; 0.012; $2 \times 10^{-32}$ |
+| `water-ccpvdz` | $V$ | 576 | 5.22; 0.0097; $8 \times 10^{-6}$ | 3.69; 0.0072; $8.7 \times 10^{-15}$ | 6.22; 0.0088; $6.8 \times 10^{-33}$ |
+| `water-ccpvdz` | $(\mu\nu \vert \lambda\sigma)$ | 331776 | 45.4; 0.021; $8.1 \times 10^{-5}$ | 78.9; 0.013; $1.6 \times 10^{-13}$ | 20.8; 0.011; $6.4 \times 10^{-32}$ |
+| `h-s-analytic` | $S$ | 1 / 1 | 1; 0.012; $6 \times 10^{-8}$ | 2; 0.023; $2.2 \times 10^{-16}$ | 2; 0.023; $1.9 \times 10^{-34}$ |
+| `h-s-analytic` | $T$ | 1 / 1 | 0.547; 0.005; $9.8 \times 10^{-8}$ | 0.547; 0.005; $1.8 \times 10^{-16}$ | 0.547; 0.005; $1.6 \times 10^{-34}$ |
+| `h-s-analytic` | $V$ | 1 / 1 | 1.66; 0.0043; $9.9 \times 10^{-8}$ | 3.29; 0.0074; $3.6 \times 10^{-16}$ | 1.32; 0.0022; $1.3 \times 10^{-34}$ |
+| `h-s-analytic` | $(\mu\nu \vert \lambda\sigma)$ | 1 / 1 | 1.77; 0.0038; $1.1 \times 10^{-7}$ | 6.08; 0.012; $6.8 \times 10^{-16}$ | 2.77; 0.0041; $2.7 \times 10^{-34}$ |
+| `h2-inline-d` | $S$ | 196 / 144 | 4.9; 0.043; $2.9 \times 10^{-7}$ | 5.29; 0.036; $1.7 \times 10^{-15}$ | 4.22; 0.036; $5.4 \times 10^{-34}$ |
+| `h2-inline-d` | $T$ | 196 / 144 | 1.21; 0.0069; $4.1 \times 10^{-7}$ | 1.09; 0.006; $3 \times 10^{-15}$ | 0.609; 0.0034; $1.8 \times 10^{-33}$ |
+| `h2-inline-d` | $V$ | 196 / 144 | 3.42; 0.0074; $4.4 \times 10^{-7}$ | 2.62; 0.0044; $1.3 \times 10^{-15}$ | 1.87; 0.0028; $1.6 \times 10^{-33}$ |
+| `h2-inline-d` | $(\mu\nu \vert \lambda\sigma)$ | 38416 / 20736 | 6.44; 0.011; $7.4 \times 10^{-6}$ | 6.01; 0.0069; $1.3 \times 10^{-14}$ | 4.58; 0.0051; $1.4 \times 10^{-32}$ |
+| `h2-inline-f` | $S$ | 400 / 196 | 2.04; 0.011; $5.9 \times 10^{-7}$ | 4.3; 0.023; $1.8 \times 10^{-15}$ | 1.71; 0.0099; $1.2 \times 10^{-33}$ |
+| `h2-inline-f` | $T$ | 400 / 196 | 0.536; 0.0025; $5.3 \times 10^{-6}$ | 1.2; 0.0057; $1 \times 10^{-14}$ | 0.557; 0.0027; $5.5 \times 10^{-33}$ |
+| `h2-inline-f` | $V$ | 400 / 196 | 0.719; 0.0012; $3.4 \times 10^{-7}$ | 0.859; 0.0013; $9 \times 10^{-16}$ | 0.567; 0.00068; $4.9 \times 10^{-34}$ |
+| `h2-inline-f` | $(\mu\nu \vert \lambda\sigma)$ | 160000 / 38416 | 0.808; 0.00092; $1.4 \times 10^{-6}$ | 1.71; 0.0018; $4.4 \times 10^{-15}$ | 1.42; 0.0013; $1.7 \times 10^{-33}$ |
+| `h-inline-l6` | $S$ | 169 | 1.42; 0.0059; $1.2 \times 10^{-6}$ | 1.63; 0.0067; $2.7 \times 10^{-15}$ | 0.813; 0.0034; $6.7 \times 10^{-34}$ |
+| `h-inline-l6` | $T$ | 169 | 0.236; 0.00089; $3.9 \times 10^{-7}$ | 0.451; 0.0017; $2.6 \times 10^{-15}$ | 0.261; 0.00099; $1.4 \times 10^{-33}$ |
+| `h-inline-l6` | $V$ | 169 | 0.11; 0.00018; $2.7 \times 10^{-6}$ | 0.218; 0.00032; $6.8 \times 10^{-15}$ | 0.18; 0.00022; $8.6 \times 10^{-33}$ |
+| `h-inline-l6` | $(\mu\nu \vert \lambda\sigma)$ | 28561 | 0.00561; $5.5 \times 10^{-6}$; none | 0.0106; $9.8 \times 10^{-6}$; none | 0.00913; $7.5 \times 10^{-6}$; none |
+| `znh-sto3g` | $S$ | 400 / 361 | 6; 0.05; $3.4 \times 10^{-6}$ | 4.85; 0.031; $1.1 \times 10^{-14}$ | 5.29; 0.042; $4.5 \times 10^{-33}$ |
+| `znh-sto3g` | $T$ | 400 / 361 | 1.42; 0.0097; $1.2 \times 10^{-5}$ | 1.07; 0.0072; $2.8 \times 10^{-14}$ | 1.01; 0.0073; $1.5 \times 10^{-32}$ |
+| `znh-sto3g` | $V$ | 400 / 361 | 5.73; 0.013; $4.4 \times 10^{-6}$ | 5.49; 0.01; $9.6 \times 10^{-15}$ | 5.77; 0.007; $4.7 \times 10^{-33}$ |
+| `znh-sto3g` | $(\mu\nu \vert \lambda\sigma)$ | 160000 / 130321 | 9.47; 0.015; $3.5 \times 10^{-5}$ | 14; 0.013; $6.9 \times 10^{-14}$ | 13.4; 0.015; $7.7 \times 10^{-32}$ |
+
+The repulsion integrals of `integrals-h-inline-l6` have no element with
+$\lvert I \rvert \ge 10^{-3} \bar I$: every nonzero element has
+$\bar I / \lvert I \rvert \ge 10^{4}$ (and the $\approx 0$ elements are
+zero in exact arithmetic), and their errors are at most
+$0.011 \, \bar I \varepsilon_p$ in every type. The
+largest ratios $\bar I / \lvert I \rvert$, between $10^{8}$ and $10^{9}$, occur in the repulsion
+integrals of `integrals-water-ccpvdz` and `integrals-h-inline-l6`.
+
+Distribution of $\bar I / \lvert I \rvert$ by decade (the column $10^{k}$
+counts the elements with $10^{k} \le \bar I / \lvert I \rvert < 10^{k+1}$;
+the binary64 evaluation of $\bar I$ never fell below $\lvert I \rvert$ by
+more than its rounding; $\approx 0$ and $0$ as above):
+
+| Case | Quantity | Functions | $10^{0}$ | $10^{1}$ | $10^{2}$ | $10^{3}$ | $10^{4}$ | $10^{5}$ | $10^{6}$ | $10^{7}$ | $10^{8}$ | $\approx 0$ | $0$ |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `h2-sto3g` | $S$ | cartesian | 4 |  |  |  |  |  |  |  |  |  |  |
+| `h2-sto3g` | $S$ | spherical | 4 |  |  |  |  |  |  |  |  |  |  |
+| `h2-sto3g` | $T$ | cartesian | 4 |  |  |  |  |  |  |  |  |  |  |
+| `h2-sto3g` | $T$ | spherical | 4 |  |  |  |  |  |  |  |  |  |  |
+| `h2-sto3g` | $V$ | cartesian | 4 |  |  |  |  |  |  |  |  |  |  |
+| `h2-sto3g` | $V$ | spherical | 4 |  |  |  |  |  |  |  |  |  |  |
+| `h2-sto3g` | $(\mu\nu \vert \lambda\sigma)$ | cartesian | 16 |  |  |  |  |  |  |  |  |  |  |
+| `h2-sto3g` | $(\mu\nu \vert \lambda\sigma)$ | spherical | 16 |  |  |  |  |  |  |  |  |  |  |
+| `water-sto3g` | $S$ | cartesian | 27 |  |  |  |  |  |  |  |  |  | 22 |
+| `water-sto3g` | $S$ | spherical | 27 |  |  |  |  |  |  |  |  |  | 22 |
+| `water-sto3g` | $T$ | cartesian | 7 | 14 | 2 | 4 |  |  |  |  |  |  | 22 |
+| `water-sto3g` | $T$ | spherical | 7 | 14 | 2 | 4 |  |  |  |  |  |  | 22 |
+| `water-sto3g` | $V$ | cartesian | 31 |  |  |  |  |  |  |  |  |  | 18 |
+| `water-sto3g` | $V$ | spherical | 31 |  |  |  |  |  |  |  |  |  | 18 |
+| `water-sto3g` | $(\mu\nu \vert \lambda\sigma)$ | cartesian | 1013 | 216 |  | 16 |  |  |  |  |  | 24 | 1132 |
+| `water-sto3g` | $(\mu\nu \vert \lambda\sigma)$ | spherical | 1013 | 216 |  | 16 |  |  |  |  |  | 24 | 1132 |
+| `water-631g` | $S$ | cartesian | 93 |  |  |  |  |  |  |  |  |  | 76 |
+| `water-631g` | $S$ | spherical | 93 |  |  |  |  |  |  |  |  |  | 76 |
+| `water-631g` | $T$ | cartesian | 41 | 38 | 14 |  |  |  |  |  |  |  | 76 |
+| `water-631g` | $T$ | spherical | 41 | 38 | 14 |  |  |  |  |  |  |  | 76 |
+| `water-631g` | $V$ | cartesian | 101 | 4 |  |  |  |  |  |  |  |  | 64 |
+| `water-631g` | $V$ | spherical | 101 | 4 |  |  |  |  |  |  |  |  | 64 |
+| `water-631g` | $(\mu\nu \vert \lambda\sigma)$ | cartesian | 11973 | 2204 | 632 | 16 | 48 |  |  |  |  | 56 | 13632 |
+| `water-631g` | $(\mu\nu \vert \lambda\sigma)$ | spherical | 11973 | 2204 | 632 | 16 | 48 |  |  |  |  | 56 | 13632 |
+| `water-ccpvdz` | $S$ | spherical | 212 | 20 | 4 |  |  | 2 |  |  |  | 6 | 332 |
+| `water-ccpvdz` | $T$ | spherical | 110 | 98 | 22 | 4 | 4 |  |  |  |  | 6 | 332 |
+| `water-ccpvdz` | $V$ | spherical | 216 | 50 | 32 | 12 | 2 |  |  |  |  |  | 264 |
+| `water-ccpvdz` | $(\mu\nu \vert \lambda\sigma)$ | spherical | 55728 | 51812 | 33436 | 12772 | 2664 | 416 | 80 | 16 | 16 | 204 | 174632 |
+| `h-s-analytic` | $S$ | cartesian | 1 |  |  |  |  |  |  |  |  |  |  |
+| `h-s-analytic` | $S$ | spherical | 1 |  |  |  |  |  |  |  |  |  |  |
+| `h-s-analytic` | $T$ | cartesian | 1 |  |  |  |  |  |  |  |  |  |  |
+| `h-s-analytic` | $T$ | spherical | 1 |  |  |  |  |  |  |  |  |  |  |
+| `h-s-analytic` | $V$ | cartesian | 1 |  |  |  |  |  |  |  |  |  |  |
+| `h-s-analytic` | $V$ | spherical | 1 |  |  |  |  |  |  |  |  |  |  |
+| `h-s-analytic` | $(\mu\nu \vert \lambda\sigma)$ | cartesian | 1 |  |  |  |  |  |  |  |  |  |  |
+| `h-s-analytic` | $(\mu\nu \vert \lambda\sigma)$ | spherical | 1 |  |  |  |  |  |  |  |  |  |  |
+| `h2-inline-d` | $S$ | cartesian | 76 |  |  |  |  |  |  |  |  |  | 120 |
+| `h2-inline-d` | $S$ | spherical | 26 | 2 |  |  |  |  |  |  |  | 4 | 112 |
+| `h2-inline-d` | $T$ | cartesian | 26 | 50 |  |  |  |  |  |  |  |  | 120 |
+| `h2-inline-d` | $T$ | spherical | 20 | 8 |  |  |  |  |  |  |  |  | 116 |
+| `h2-inline-d` | $V$ | cartesian | 56 | 20 |  |  |  |  |  |  |  |  | 120 |
+| `h2-inline-d` | $V$ | spherical | 16 | 14 | 2 |  |  |  |  |  |  |  | 112 |
+| `h2-inline-d` | $(\mu\nu \vert \lambda\sigma)$ | cartesian | 3736 | 4816 | 1864 | 160 |  |  |  |  |  |  | 27840 |
+| `h2-inline-d` | $(\mu\nu \vert \lambda\sigma)$ | spherical | 354 | 1370 | 1460 | 788 | 228 | 16 |  |  |  | 52 | 16468 |
+| `h2-inline-f` | $S$ | cartesian | 100 | 12 |  |  |  |  |  |  |  |  | 288 |
+| `h2-inline-f` | $S$ | spherical | 14 | 14 |  |  |  |  |  |  |  | 16 | 152 |
+| `h2-inline-f` | $T$ | cartesian | 8 | 56 | 40 | 8 |  |  |  |  |  |  | 288 |
+| `h2-inline-f` | $T$ | spherical |  | 20 | 8 |  |  |  |  |  |  | 16 | 152 |
+| `h2-inline-f` | $V$ | cartesian | 40 | 44 | 18 | 10 |  |  |  |  |  |  | 288 |
+| `h2-inline-f` | $V$ | spherical |  | 16 | 4 | 8 |  |  |  |  |  | 16 | 152 |
+| `h2-inline-f` | $(\mu\nu \vert \lambda\sigma)$ | cartesian | 1024 | 7952 | 15424 | 11220 | 4254 | 302 | 16 |  |  |  | 119808 |
+| `h2-inline-f` | $(\mu\nu \vert \lambda\sigma)$ | spherical |  | 72 | 398 | 1546 | 3226 | 1750 | 256 |  |  | 2016 | 29152 |
+| `h-inline-l6` | $S$ | spherical | 3 | 10 |  |  |  |  |  |  |  | 28 | 128 |
+| `h-inline-l6` | $T$ | spherical |  | 13 |  |  |  |  |  |  |  | 28 | 128 |
+| `h-inline-l6` | $V$ | spherical |  |  | 13 |  |  |  |  |  |  | 30 | 126 |
+| `h-inline-l6` | $(\mu\nu \vert \lambda\sigma)$ | spherical |  |  |  |  | 169 | 1508 | 1756 | 504 | 64 | 3140 | 21420 |
+| `znh-sto3g` | $S$ | cartesian | 96 | 4 |  |  |  |  |  |  |  |  | 300 |
+| `znh-sto3g` | $S$ | spherical | 61 | 4 |  |  |  |  |  |  |  | 4 | 292 |
+| `znh-sto3g` | $T$ | cartesian | 41 | 27 | 28 | 4 |  |  |  |  |  |  | 300 |
+| `znh-sto3g` | $T$ | spherical | 21 | 16 | 22 | 6 |  |  |  |  |  | 2 | 294 |
+| `znh-sto3g` | $V$ | cartesian | 142 | 8 | 4 |  |  |  |  |  |  |  | 246 |
+| `znh-sto3g` | $V$ | spherical | 95 | 6 | 6 |  | 4 | 2 | 2 |  |  |  | 246 |
+| `znh-sto3g` | $(\mu\nu \vert \lambda\sigma)$ | cartesian | 19372 | 4980 | 2688 | 716 | 172 | 36 |  |  |  |  | 132036 |
+| `znh-sto3g` | $(\mu\nu \vert \lambda\sigma)$ | spherical | 10697 | 5328 | 2752 | 792 | 240 | 68 | 24 | 8 |  |  | 110412 |
 
 <a id="black-box-comparison"></a>
 ## Black-box comparison
@@ -806,13 +992,15 @@ those of other default tests under the same load. In the full runs of
 48.4 s and 44.6 s (binary64, binary32) in the Debug build with sanitizers and
 four types and 51.9 s and 49.6 s with two types, next to 52.1 s and 46.2 s for
 the binary64 tests of `integrals-h-inline-l6` and `integrals-water-ccpvdz`
-in the same run, which took 25.5 s and 24.2 s in part C. A measurement on an
-idle host is pending. In the GCC Release build the program took 0.5 s
+in the same run, which took 25.5 s and 24.2 s in part C. These wall times
+under load are not the measure of the speed label; that is the CPU time
+([Speed labels](#speed-labels) below). In the GCC Release build the program took 0.5 s
 (binary64), and the run of `run-regression` 4.7 s of processor time for each
 type (14.4 s and 15.8 s of wall time under a load average of about 24); the
-case is labelled `fast`, which the measurement of
+case is labelled `fast`, which the measurement under the rule of
 [Measuring the speed](../design/regression-harness.md#measuring-the-speed)
-on an idle host, pending, is to confirm.
+(CPU time, owner change of 2026-12-10) confirmed: 5.53 s (binary64) and
+4.61 s (binary32) of CPU time ([Speed labels](#speed-labels)).
 
 The self references of `integrals-znh-sto3g` were generated with
 `update-reference` from the clean reference build of part C (GCC Release,
@@ -1070,7 +1258,8 @@ measured against the oracle-3 references, computed at 100 digits for the
 IEEE types and at 160 digits for `mpfr` at 256 bits, rather than against
 MahoQC's own `mpfr` at 512 bits; the references are independent of the
 McMurchie–Davidson route and at least as accurate. The regression molecules
-are part C.) Over the primitive, contracted, and whole-basis values of each
+are part C; measured against `mpfr` at 512 bits on 2026-12-10, as planned:
+[Record: regression cases](#precision-record-2026-12-10).) Over the primitive, contracted, and whole-basis values of each
 type (the same in all four builds that have the type):
 
 | Type | Values | Largest $\lvert \hat I - I \rvert / \bar I$ | Largest error / tolerance | Largest $\lvert \hat I - I \rvert / \lvert I \rvert$, $\lvert I \rvert \ge 10^{-3} \bar I$ |
@@ -1289,7 +1478,12 @@ the two function counts and the members `atom`, `angular_momentum`,
 `primitive_count`, `first_cartesian_function`, and `first_spherical_function`
 of every shell of `results.basis` exactly; `function_type`, a string, is not
 compared by the harness. The binary64 runs are also compared with the
-higher-precision self references of the same case, as for M1; all pass. The
+higher-precision self references of the same case, as for M1; all pass.
+(Added on 2026-12-10, after the review of M2: with the two cases added after
+part C, `integrals-zn2-sto3g`, which expects an error and has no self
+reference ([Heavy-atom regression case](#heavy-atom-regression-case)), and
+`integrals-znh-sto3g` ([binary64 of a heavy atom](#heavy-atom-binary64-case)),
+M2 has 10 cases with 26 self references, 15.0 MB in all.) The
 three samples are in [`samples/M000002/`](../../samples/M000002/README.md).
 
 The self references were generated with `update-reference` from a clean

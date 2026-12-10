@@ -118,7 +118,7 @@ OPENBLAS_NUM_THREADS, or MKL_NUM_THREADS is set.
 This tool is not part of ctest: PySCF is not a dependency of MahoQC. Run it
 with a Python that has PySCF and NumPy, for example
 
-    /home/maho/ext/pyscf-venv/bin/python -I tools/blackbox/compare-integrals.py \\
+    <pyscf-venv>/bin/python -I tools/blackbox/compare-integrals.py \\
         --mahoqc build/dev/bin/mahoqc-integrals
 
 Exit status: 0 if every check agrees within its threshold, 1 if a check
