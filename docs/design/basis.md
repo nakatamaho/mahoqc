@@ -995,12 +995,28 @@ draft is dropped by the owner's instruction of 2026-12-10, review item M4).
    inserts the index entry in key order.
 7. **Check.** It runs [`check-basis-data.py`](../../tools/check-basis-data.py)
    on the data directory and prints the line for the list in `README.md`.
-8. **Source fidelity.** A reviewer compares the hydrogen and oxygen numbers of
-   the imported file with the tables of the original publications and
-   records the result per basis set
-   ([`basis.md`](../verification/basis.md#source-fidelity-of-imported-data)).
-   A disagreement that is not explained is reported to the owner, and the
-   basis set is not committed until the owner decides.
+8. **Source fidelity.** The extent of this step was set by the owner on
+   2026-12-10 ([Owner decisions of 2026-12-10](#owner-decisions-of-2026-12-10)).
+   - For the first four basis sets (STO-3G, 6-31G, cc-pVDZ, 6-31G\*,
+     [First basis sets](#first-basis-sets)), a reviewer compares the hydrogen
+     and oxygen numbers of the imported file with the tables of the original
+     publications and records the result per basis set
+     ([`basis.md`](../verification/basis.md#source-fidelity-of-imported-data)).
+   - A later basis set relies on the pinned version of the Basis Set Exchange,
+     the SHA-256 of its files in the provenance record, and the automatic
+     checks of steps 4 and 7; its row is recorded as "not compared with the
+     publication". A comparison with the publication is made for a later set
+     only when that set is used for a published result or an acceptance
+     result.
+   - The publication is an independent second record of the numbers, not the
+     truth. When the two disagree, neither is preferred automatically: the
+     errata, revision notes, and later versions of both are examined, the
+     cause found (or its absence) is recorded, and the disagreement is
+     reported to the owner, who decides; the basis set is not committed until
+     then.
+   - The comparison checks the transcription of the numbers only. The
+     stronger check of the data, the reproduction of published total energies
+     computed with these basis sets, is planned for M3.
 9. **Commit.** The importer adds the line to `README.md`, adds the original
    publications of the basis set to [the bibliography](../references/bibliography.md)
    (with the year of the print issue, and the online date where the
@@ -1205,6 +1221,24 @@ The owner answered the questions of the first draft of this section on
   as a diagnostic, not a failure.
 - **Q9 (schema version of the data):** exactly `"0.1"`; any other version is
   `unsupported`.
+- **6-31G\* Li, Be, and B:** the program citation (Gaussian 09, Revision
+  E.01) that the Basis Set Exchange gives for Li, Be, and B of 6-31G\*,
+  together with their publications, is recorded as given, like He and Ne
+  under Q7 (approved by the owner on 2026-12-10, after the import).
+- **Extent of the source-fidelity comparison (step 8 of the
+  [import procedure](#import-procedure)), decided after the import:** option
+  B. The original publications are compared, for H and O, only for the
+  first four basis sets; later sets rely on the pinned version, the SHA-256,
+  and the automatic checks, and are recorded "not compared with the
+  publication", with a comparison only for a set used for a published or
+  acceptance result. The publication is an independent second record, not
+  the truth: on disagreement neither side is preferred automatically. The
+  stronger check, the reproduction of published total energies with these
+  basis sets, is planned for M3.
+- **cc-pVDZ, oxygen $p$ exponent:** the difference between the data file
+  (0.2753) and Dunning (1989) (0.2754) is unresolved; cc-pVDZ version 1 is
+  committed unchanged
+  ([`basis.md`](../verification/basis.md#source-fidelity-of-imported-data)).
 - **binary32 and heavy-atom basis sets:** the refusal in binary32 of
   heavy-atom basis sets at the prefactor cofactor is the specification (the
   owner's option 1), and regression cases check the refusal
@@ -1231,7 +1265,7 @@ STO-3G, 6-31G, and cc-pVDZ for H to Ne
 | STO-3G (needed by `integrals-h2-sto3g`, `integrals-water-sto3g`) | 1 ("Data from Gaussian09", 2018); 0 (original Basis Set Exchange data, 2007) | All | Entries with angular momenta $(0, 1)$ and two columns | Hehre, Stewart, Pople (1969), DOI `10.1063/1.1672392`, all ten elements; Hehre, Ditchfield, Stewart, Pople (1970), DOI `10.1063/1.1673374`, also for He, Li, Be, B, Ne |
 | 6-31G (needed by `integrals-water-631g`) | 1 ("Data from Gaussian 09/GAMESS", 2018); 0 (original data, 2008) | All | $(0, 1)$ entries; six-primitive core | Ditchfield, Hehre, Pople (1971), DOI `10.1063/1.1674902`, H; Dill, Pople (1975), DOI `10.1063/1.430801`, Li and B; Binkley, Pople (1977), DOI `10.1063/1.433929`, Be; Hehre, Ditchfield, Pople (1972), DOI `10.1063/1.1677527`, C to F; for He and Ne only a program citation (Gaussian 09, Revision E.01), without a publication (decision Q7) |
 | cc-pVDZ (needed by `integrals-water-ccpvdz`) | 1 ("Data from ccRepo/Grant Hill", 2018); 0 (original data, 2011) | All | General contractions (one exponent list, several columns); $d$ shells with `function_type` `gto_spherical` | Dunning (1989), DOI `10.1063/1.456153`, H and B to Ne; Woon, Dunning (1994), DOI `10.1063/1.466439`, He; Prascher et al. (2011), DOI `10.1007/s00214-010-0764-0`, Li and Be |
-| 6-31G\* | 1 ("Data from Gaussian 09/GAMESS", 2018); 0 (2015) | All | $d$ shells with `function_type` `gto_cartesian` | Not retrieved yet; retrieved and verified at import |
+| 6-31G\* | 1 ("Data from Gaussian 09/GAMESS", 2018); 0 (2015) | All | $d$ shells with `function_type` `gto_cartesian` | Retrieved at import (2026-12-10): the publications of 6-31G for the same elements, and Hariharan, Pople (1973), DOI `10.1007/bf00533485`, for the polarization functions of C to F; for He and Ne only the program citation Gaussian 09, Revision E.01, and for Li, Be, and B that program citation together with their publications. The program citation for Li, Be, and B goes beyond decision Q7, which names He and Ne of 6-31G; recorded as given, approved by the owner on 2026-12-10 |
 
 Every DOI in the table was compared on 2026-12-10 with its Crossref record
 (title, year, volume, pages); all agree. Years are those of the print issue;
@@ -1245,9 +1279,10 @@ The revision descriptions of version 1 of STO-3G and 6-31G state that their
 numbers were taken from the data of other programs. Retrieving them from the
 Basis Set Exchange satisfies [`SOURCE_INDEPENDENCE.md`](../../SOURCE_INDEPENDENCE.md)
 ("Basis Set Data") as written, and the owner chose version 1 (Q5). The
-scientific authority for the numbers is the original publication: the
-hydrogen and oxygen numbers of each set are compared with its tables at
-import ([`basis.md`](../verification/basis.md#source-fidelity-of-imported-data)).
+original publication of each set is an independent second record of the
+numbers, not the truth (step 8): the hydrogen and oxygen numbers of these four
+sets were compared with its tables at import ([`basis.md`](../verification/basis.md#source-fidelity-of-imported-data);
+step 8 of the [import procedure](#import-procedure)).
 cc-pVTZ, a candidate of the first draft, is not imported.
 
 ## The `basis` section of the input

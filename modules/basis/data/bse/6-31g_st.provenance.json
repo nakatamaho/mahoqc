@@ -1,0 +1,239 @@
+{
+  "schema": {
+    "name": "mahoqc-basis-provenance",
+    "version": 2
+  },
+  "name": "6-31g*",
+  "file": "6-31g_st.json",
+  "sha256": "32db0683ee4c93f512784e5a2dbbe9b7d408265b45d7b683740dae734c1b5e29",
+  "bse": {
+    "name": "6-31G*",
+    "version": "1",
+    "revision_date": "2018-06-19",
+    "revision_description": "Data from Gaussian 09/GAMESS",
+    "role": "orbital",
+    "elements": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18",
+      "19",
+      "20",
+      "21",
+      "22",
+      "23",
+      "24",
+      "25",
+      "26",
+      "27",
+      "28",
+      "29",
+      "30",
+      "31",
+      "32",
+      "33",
+      "34",
+      "35",
+      "36"
+    ],
+    "ecp_elements": []
+  },
+  "retrieval": {
+    "method": "bse_api",
+    "url": "https://www.basissetexchange.org/api/basis/6-31g%2A/format/json/?version=1",
+    "obtained": null,
+    "date": "2026-12-10",
+    "by": "Claude Opus 5.5 (AI assistant)",
+    "tool": "tools/import-basis-set.py",
+    "tool_revision": "1c2ba30e62a505af0ed3deee8feb17c90b00352d"
+  },
+  "references": {
+    "file": "6-31g_st.references.json",
+    "sha256": "93ea5cff79970b24fec907ad31732b08de5195efb6a17de5068be745bbc39c98",
+    "url": "https://www.basissetexchange.org/api/references/6-31g%2A/format/json/?version=1"
+  },
+  "format": {
+    "schema_type": "complete",
+    "schema_version": "0.1",
+    "specification": "schema and format documentation of the Basis Set Exchange",
+    "specification_revision": "4adaf1372c7101620ca1a9f3130be9ae97fb8f30"
+  },
+  "publications": [
+    {
+      "key": "pritchard2019",
+      "role": "basis_set_exchange",
+      "citation": "Pritchard, B. P., Altarawy, D., Didier, B., Gibson, T. D., Windus, T. L., New Basis Set Exchange: An Open, Up-to-Date Resource for the Molecular Sciences Community, J. Chem. Inf. Model. 59 4814-4820 (2019).",
+      "doi": "10.1021/acs.jcim.9b00725",
+      "doi_verified_on": "2026-12-10"
+    },
+    {
+      "key": "ditchfield1971a",
+      "role": "basis_set",
+      "elements": [
+        "1"
+      ],
+      "description": "31G Split-valence basis set for H,He",
+      "citation": "Ditchfield, R., Hehre, W. J., Pople, J. A., Self-Consistent Molecular-Orbital Methods. IX. An Extended Gaussian-Type Basis for Molecular-Orbital Studies of Organic Molecules, J. Chem. Phys. 54 724-728 (1971).",
+      "doi": "10.1063/1.1674902",
+      "doi_verified_on": "2026-12-10"
+    },
+    {
+      "key": "gaussian09e01",
+      "role": "basis_set",
+      "elements": [
+        "2",
+        "3",
+        "4",
+        "5",
+        "10"
+      ],
+      "description": "31G Split-valence basis set for H,He; Polarization for 6-31G split-valence basis set; 6-31G Split-valence basis set",
+      "citation": "Frisch, M. J., Trucks, G. W., Schlegel, H. B., Scuseria, G. E., Robb, M. A., Cheeseman, J. R., Scalmani, G., Barone, V., Mennucci, B., Petersson, G. A., Nakatsuji, H., Caricato, M., Li, X., Hratchian, H. P., Izmaylov, A. F., Bloino, J., Zheng, G., Sonnenberg, J. L., Hada, M., Ehara, M., Toyota, K., Fukuda, R., Hasegawa, J., Ishida, M., Nakajima, T., Honda, Y., Kitao, O., Nakai, H., Vreven, T., Montgomery, J. A., Jr., Peralta, J. E., Ogliaro, F., Bearpark, M., Heyd, J. J., Brothers, E., Kudin, K. N., Staroverov, V. N., Kobayashi, R., Normand, J., Raghavachari, K., Rendell, A., Burant, J. C., Iyengar, S. S., Tomasi, J., Cossi, M., Rega, N., Millam, M. J., Klene, M., Knox, J. E., Cross, J. B., Bakken, V., Adamo, C., Jaramillo, J., Gomperts, R., Stratmann, R. E., Yazyev, O., Austin, A. J., Cammi, R., Pomelli, C., Ochterski, J. W., Martin, R. L., Morokuma, K., Zakrzewski, V. G., Voth, G. A., Salvador, P., Dannenberg, J. J., Dapprich, S., Daniels, A. D., Farkas, Ö., Foresman, J. B., Ortiz, J. V., Cioslowski, J., Fox, D. J., Gaussian 09 Revision E.01. Gaussian, Inc., Wallingford, CT, 2009"
+    },
+    {
+      "key": "dill1975a",
+      "role": "basis_set",
+      "elements": [
+        "3",
+        "5"
+      ],
+      "description": "6-31G Split-valence basis set",
+      "citation": "Dill, James D., Pople, John A., Self-consistent molecular orbital methods. XV. Extended Gaussian-type basis sets for lithium, beryllium, and boron, J. Chem. Phys. 62 2921-2923 (1975).",
+      "doi": "10.1063/1.430801",
+      "doi_verified_on": "2026-12-10"
+    },
+    {
+      "key": "binkley1977a",
+      "role": "basis_set",
+      "elements": [
+        "4"
+      ],
+      "description": "6-31G Split-valence basis set",
+      "citation": "Binkley, J. Stephen, Pople, John A., Self-consistent molecular orbital methods. XIX. Split-valence Gaussian-type basis sets for beryllium, J. Chem. Phys. 66 879-880 (1977).",
+      "doi": "10.1063/1.433929",
+      "doi_verified_on": "2026-12-10"
+    },
+    {
+      "key": "hehre1972a",
+      "role": "basis_set",
+      "elements": [
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "description": "6-31G Split-valence basis set",
+      "citation": "Hehre, W. J., Ditchfield, R., Pople, J. A., Self-Consistent Molecular Orbital Methods. XII. Further Extensions of Gaussian-Type Basis Sets for Use in Molecular Orbital Studies of Organic Molecules, J. Chem. Phys. 56 2257-2261 (1972).",
+      "doi": "10.1063/1.1677527",
+      "doi_verified_on": "2026-12-10"
+    },
+    {
+      "key": "hariharan1973a",
+      "role": "basis_set",
+      "elements": [
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "description": "Polarization for 6-31G split-valence basis set",
+      "citation": "Hariharan, P. C., Pople, J. A., The influence of polarization functions on molecular orbital hydrogenation energies, Theor. Chim. Acta 28 213-222 (1973).",
+      "doi": "10.1007/bf00533485",
+      "doi_verified_on": "2026-12-10"
+    },
+    {
+      "key": "gordon1982a",
+      "role": "basis_set",
+      "elements": [
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18"
+      ],
+      "description": "6-21G Split-valence basis set",
+      "citation": "Gordon, Mark S., Binkley, J. Stephen, Pople, John A., Pietro, William J., Hehre, Warren J., Self-consistent molecular-orbital methods. 22. Small split-valence basis sets for second-row elements, J. Am. Chem. Soc. 104 2797-2803 (1982).",
+      "doi": "10.1021/ja00374a017",
+      "doi_verified_on": "2026-12-10"
+    },
+    {
+      "key": "francl1982a",
+      "role": "basis_set",
+      "elements": [
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18"
+      ],
+      "description": "31G Split-valence part; Polarization for 6-31G split-valence basis set",
+      "citation": "Francl, Michelle M., Pietro, William J., Hehre, Warren J., Binkley, J. Stephen, Gordon, Mark S., DeFrees, Douglas J., Pople, John A., Self-consistent molecular orbital methods. XXIII. A polarization-type basis set for second-row elements, J. Chem. Phys. 77 3654-3665 (1982).",
+      "doi": "10.1063/1.444267",
+      "doi_verified_on": "2026-12-10"
+    },
+    {
+      "key": "rassolov2001a",
+      "role": "basis_set",
+      "elements": [
+        "19",
+        "20",
+        "31",
+        "32",
+        "33",
+        "34",
+        "35",
+        "36"
+      ],
+      "description": "6-31G Split-valence basis set; Polarization for 6-31G split-valence basis set",
+      "citation": "Rassolov, Vitaly A., Ratner, Mark A., Pople, John A., Redfern, Paul C., Curtiss, Larry A., 6-31G* basis set for third-row atoms, J. Comput. Chem. 22 976-984 (2001)."
+    },
+    {
+      "key": "rassolov1998a",
+      "role": "basis_set",
+      "elements": [
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30"
+      ],
+      "description": "6-31G Split-valence basis set; Polarization for 6-31G split-valence basis set",
+      "citation": "Rassolov, Vitaly A., Pople, John A., Ratner, Mark A., Windus, Theresa L., 6-31G* basis set for atoms K through Zn, J. Chem. Phys. 109 1223-1229 (1998).",
+      "doi": "10.1063/1.476673",
+      "doi_verified_on": "2026-12-10"
+    }
+  ],
+  "terms": {
+    "license_file": "BSE-LICENSE.txt",
+    "license_sha256": "14b5a1c21a9e0966e295b9e3d66c0cee9475ffe5931e74d063c3713e2ae9a496",
+    "statement": "The Basis Set Exchange states the BSD 3-Clause license for its project and code and no separate terms for its data; the data file and the reference file are redistributed unchanged under the terms of BSE-LICENSE.txt, which is stored and installed with them",
+    "source": "LICENSE of the repository MolSSI-BSE/basis_set_exchange, stored as BSE-LICENSE.txt; terms confirmed by the owner, decision 5 of 2026-12-09 (docs/design/basis.md, \"What the owner must confirm\")",
+    "checked": "2026-12-10",
+    "checked_by": "Claude Opus 5.5 (AI assistant)"
+  }
+}

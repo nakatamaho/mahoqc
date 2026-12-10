@@ -25,22 +25,40 @@ against oracles that do not share the implementation path.
 | Cartesian order ([`GBS-EQ-003`](../formulation/basis/gaussian-basis.md#gbs-eq-003)) | Owner decision 2 | Planned: the test of [Orders](#orders) enumerates the owner's rule independently |
 | Primitive normalization ([`GBS-EQ-005`](../formulation/basis/gaussian-basis.md#gbs-eq-005), [`GBS-EQ-006`](../formulation/basis/gaussian-basis.md#gbs-eq-006)) | [McMurchie and Davidson (1978)](../references/bibliography.md#mcmurchie-davidson-1978), Eqs. (2.2)–(2.3); [Obara and Saika (1986)](../references/bibliography.md#obara-saika-1986), Eq. (3) | Done while drafting: the product $\mathcal N_{\ell} \mathcal C_{\mathbf a}$ equals both |
 | Coefficients refer to normalized primitives ([`GBS-AS-001`](../formulation/basis/gaussian-basis.md#gbs-as-001)) | Owner decision 3; the description of the data format | Checked 2026-12-10: the schema files and the documentation pages listed in [`basis.md`](../design/basis.md#source-and-format) state nothing about the normalization to which the coefficients refer. Decided by the owner on 2026-12-10 (Q8, item 4 of [`basis.md`](../design/basis.md#what-the-owner-must-confirm)): the coefficients are read under owner decision 3 and `GBS-AS-001`. Supporting evidence, not a check: the import tool prints the normalization sum of [`GBS-EQ-007`](../formulation/basis/gaussian-basis.md#gbs-eq-007) for every shell, and the source-fidelity record of each imported set ([below](#source-fidelity-of-imported-data)) states the range of these sums |
-| Numbers of the imported basis sets | The tables of the original publications cited for each set | Planned at import, per set: [Source fidelity of imported data](#source-fidelity-of-imported-data) |
+| Numbers of the imported basis sets | The tables of the original publications cited for each set | Done 2026-12-10 for H and O of the first four sets (STO-3G, 6-31G, 6-31G\* agree; cc-pVDZ compared in part, one difference unresolved, committed unchanged by owner decision): [Source fidelity of imported data](#source-fidelity-of-imported-data). Later sets are not compared with the publication unless used for a published or acceptance result (owner decision of 2026-12-10) |
 | Data format members | The schema and format documentation of the Basis Set Exchange, an authorized interface specification ([`SOURCE_INDEPENDENCE.md`](../../SOURCE_INDEPENDENCE.md), "Interface Specifications Maintained as Source") | Done 2026-12-10 for schema version `0.1`: the member table of [`basis.md`](../design/basis.md#source-and-format) was checked against `complete-schema.json` and `common-definitions.json` at the commit recorded there, and against a retrieval for H and O of four basis sets that was not stored. Each provenance record repeats the version consulted |
 
 <a id="source-fidelity-of-imported-data"></a>
 ### Source fidelity of imported data
 
-The Basis Set Exchange is the source from which the data are retrieved, but
-the scientific authority for the numbers is the original publication of each
-basis set; version 1 of STO-3G and 6-31G states that its numbers were taken
-from the data of other programs ([`basis.md`](../design/basis.md#first-basis-sets)).
-At import, before the commit (step 8 of the
-[import procedure](../design/basis.md#import-procedure)), a reviewer other
-than the tool compares, for hydrogen and oxygen, every exponent and every
-contraction coefficient of the imported file with the tables of the
-publications that its reference file cites for these elements, and records
-the result in the table below, one row per basis set and version.
+The Basis Set Exchange is the source from which the data are retrieved; the
+original publication of each basis set is an independent second record of the
+numbers, not the truth. Version 1 of STO-3G and 6-31G states that its numbers
+were taken from the data of other programs
+([`basis.md`](../design/basis.md#first-basis-sets)). The extent of the
+comparison was decided by the owner on 2026-12-10 (option B; step 8 of the
+[import procedure](../design/basis.md#import-procedure),
+[owner decisions](../design/basis.md#owner-decisions-of-2026-12-10)):
+
+- For the first four basis sets (STO-3G, 6-31G, cc-pVDZ, 6-31G\*), at import
+  and before the commit, a reviewer other than the tool compares, for
+  hydrogen and oxygen, every exponent and every contraction coefficient of
+  the imported file with the tables of the publications that its reference
+  file cites for these elements, and records the result in the table below,
+  one row per basis set and version.
+- A later basis set relies on the pinned version of the Basis Set Exchange,
+  the SHA-256 of its files, and the automatic checks of the import tool and
+  [`check-basis-data.py`](../../tools/check-basis-data.py); its row records
+  "not compared with the publication". It is compared with the publication
+  only when it is used for a published result or an acceptance result.
+- On a disagreement neither record is preferred automatically: the errata,
+  revision notes, and later versions are examined, the cause found (or that
+  none was found) is recorded, and the owner decides.
+- The comparison checks the transcription of the numbers. The stronger check,
+  the reproduction of published total energies computed with these basis
+  sets, is planned for M3.
+
+The rules of the comparison:
 
 - The comparison is of decimal values as printed. Where a publication gives
   the numbers in another form (for example exponents for a unit scale factor
@@ -60,7 +78,47 @@ the result in the table below, one row per basis set and version.
 
 | Basis set, version | SHA-256 of the data file | Publications and tables compared (H, O) | Relation applied | Result | Normalization sums (H, O) | Reviewer, date |
 | --- | --- | --- | --- | --- | --- | --- |
-| — | — | — | — | No set imported yet | — | — |
+| STO-3G, BSE version 1 (2018-06-19, "Data from Gaussian09") | `6e9edeb7ae5ee1c4155dbc84b8bad9b74f07077f8136c7531f86d7f0d358b638` | [Hehre, Stewart, Pople (1969)](../references/bibliography.md#hehre-1969), J. Chem. Phys. 51, 2657: Table I, p. 2658, row K = 3 (the expansion for unit Slater exponent); Table IX, p. 2663 (standard molecular exponents) | From Eq. (2.1), p. 2658: each exponent is $\zeta^{2}$ times the unit-exponent value, and coefficients are unchanged. The scale factors come from the paper itself (Table IX): H K shell 1.24; O K shell 7.66, O L shell 2.25. The O 2s and 2p share their exponents (p. 2658) | All 6 H numbers and all 15 O numbers agree to the 6 significant digits of the paper. H $\alpha_{3}$: data$/1.24^{2}$ = 0.1098175, paper 0.109818; it agrees, but only just inside the rounding interval (difference $4.9 \times 10^{-7}$, half-unit $5 \times 10^{-7}$) | Import tool: H 1.000000000070; O 0.999999999980 to 1.000000000049. Agree with the reviewer's independent values (mpmath, 30 digits), 0.99999999998 to 1.00000000007 | Claude Opus 5.5 (AI assistant), 2026-12-10 |
+| 6-31G, BSE version 1 (2018-06-19, "Data from Gaussian 09/GAMESS") | `8e4749c35ca02ea84bd798b87c6c14cd68f43fcefe56f60b4e1b22d3c9dfacda` | H: [Ditchfield, Hehre, Pople (1971)](../references/bibliography.md#ditchfield-1971), J. Chem. Phys. 54, 724: Table I, p. 725; Table IV, p. 726; Eq. (7), p. 725. O: [Hehre, Ditchfield, Pople (1972)](../references/bibliography.md#hehre-1972), J. Chem. Phys. 56, 2257: Table II, p. 2259; text on pp. 2258–2259 | Eq. (7): exponents are scaled by $\zeta^{2}$, and coefficients are unchanged. The scale factors come from Ditchfield 1971 Table IV: H 1.20 (inner) and 1.15 (outer); O 0.99 (inner valence) and 0.98 (outer valence). The 1972 paper, p. 2259, says it uses the factors of its Ref. 9 (= Ditchfield 1971) and that inner shells are unscaled. It also says, on p. 2258, that the H functions are the 4-31G ones. In the O sp shells, 2s and 2p share their exponents; the coefficients are $d_{2s}'$ and $d_{2p}'$ of the same table, and the outer sp shell has coefficient 1 | All 8 H numbers and all 25 O numbers agree to the 7 significant digits of the paper (one 1s shell of 6 primitives, one inner sp shell of 3, one outer sp shell of 1) | Import tool: H 0.999999999924 to 1.000000000000; O 0.999999999337 to 1.000000000070. Agree with the reviewer's independent values, 0.99999999934 to 1.00000000007 | Claude Opus 5.5 (AI assistant), 2026-12-10 |
+| 6-31G\*, BSE version 1 (2018-06-19, "Data from Gaussian 09/GAMESS") | `32db0683ee4c93f512784e5a2dbbe9b7d408265b45d7b683740dae734c1b5e29` | As for 6-31G, plus [Hariharan, Pople (1973)](../references/bibliography.md#hariharan-1973), Theor. Chim. Acta 28, 213: pp. 215–216 | As for 6-31G. On O, one uncontracted d shell with $\alpha_{d} = 0.8$ (p. 216; the abstract on p. 213 gives the same value), using six Cartesian functions (p. 215). This matches `gto_cartesian` in the data file. H is unchanged (p. 215) | H and O s/sp shells are identical to the 6-31G file and agree as stated there. The O d exponent 0.8 agrees. There are no extra shells: H has 2 and O has 4 | Import tool: H 0.999999999924 to 1.000000000000; O 0.999999999337 to 1.000000000070 (the d shell 1.000000000000). Agree with the reviewer's independent values, 0.99999999934 to 1.00000000007 | Claude Opus 5.5 (AI assistant), 2026-12-10 |
+| cc-pVDZ, BSE version 1 (2018-10-03, "Data from ccRepo/Grant Hill") | `43f9f29ae3e2a129cdc2917507b738931bd2c86e8bf11e25d456cc3ad1f8c315` | [Dunning (1989)](../references/bibliography.md#dunning-1989), J. Chem. Phys. 90, 1007: Table VII, p. 1014; Table IX, p. 1018; Table X, p. 1019; Table XI, p. 1020; text on pp. 1017, 1020, 1022; Ref. 29, p. 1022 | No scaling is applied. Structure: O is (9s4p1d)→[3s2p1d] (Table X; p. 1022). H is (4s)→[2s], "the (4s) set should be contracted to [2s]" (p. 1022), plus the (1p) exponent of Table XI. In the general contraction, the contracted functions are the atomic HF orbitals over all primitives (pp. 1017, 1009). The most diffuse s and p primitives are added uncontracted (pp. 1017, 1022; Ref. 34). The data matches this: the uncontracted functions are O s 0.3023, O p 0.2753 and H s 0.122. The d and p polarization functions are spherical (Ref. 29) | **Partial comparison.** Of the H and O numbers, the paper prints only 6, and 5 of them agree: O s 0.3023 and 1.013, O p 1.046 (Table VII), O d 1.185 (Table IX), H p 0.727 (Table XI). One disagrees: O p 0.2753 in the data against 0.2754 in Table VII, p. 1014, where the (4p) set augments a (16s7p) calculation; unresolved ([below](#cc-pvdz-oxygen-p-exponent)). The paper does not print the rest, so it could not be compared: O s 11720, 1759, 400.8, 113.7, 37.03, 13.27, 5.025; O p 17.70, 3.854; H s 13.01, 1.962, 0.4446, 0.122; and every s and p contraction coefficient. The H (4s) set is from van Duijneveldt, IBM Res. Rep. RJ 945 (1971), Ref. 27 of the paper, which the reviewer did not have. The paper is inconsistent about the set: (9s5p1d) on p. 1017, (9s4p1d) in Table X (p. 1019) and on p. 1022; the data has 4p. **Committed unchanged by owner decision of 2026-12-10** | Import tool: H 1.000000000000 to 1.000001016923; O 0.999999295019 to 1.000000352382. Agree with the reviewer's independent values, 0.99999930 to 1.00000102 (deviations of about $10^{-6}$ fit coefficients printed to 6 digits) | Claude Opus 5.5 (AI assistant), 2026-12-10 |
+
+<a id="cc-pvdz-oxygen-p-exponent"></a>
+**cc-pVDZ, oxygen, most diffuse $p$ exponent (unresolved).** The data file has
+`2.753000E-01`; Dunning (1989), Table VII, p. 1014, prints 0.2754 for the
+(4p) Hartree–Fock set, in both the (1p) row and the (2p) row, checked by the
+reviewer on the page image. The difference is $-1.0 \times 10^{-4}$ absolute
+and $-3.6 \times 10^{-4}$ relative, one unit in the last printed digit. Three
+explanations remain, none established:
+
+1. rounding: the underlying value may lie near 0.27535 and have been rounded in
+   opposite directions in the two records (the next exponent, 1.046, agrees
+   exactly);
+2. the sets may differ slightly: Table VII uses the (4p) set to augment a
+   (16s7p) calculation, a different context from cc-pVDZ, and the paper does
+   not print the (4p) set of cc-pVDZ itself;
+3. a typing error in the paper, or a change in the lineage of the data: the
+   revision description of the data is "Data from ccRepo/Grant Hill", it
+   records no revision of this value, and no erratum of the paper was found.
+
+Following the rule that neither record is preferred automatically, the owner
+decided on 2026-12-10 to commit cc-pVDZ version 1 unchanged and to keep the
+difference recorded as unresolved. The planned M3 reproduction of published
+total energies with cc-pVDZ is the stronger check.
+
+Limits of the comparison:
+
+- The STO-3G and 6-31G files carry about 10 significant digits, more than the
+  papers print; the extra digits come from the program data named in the
+  revision description and could not be checked. Only the printed digits
+  were compared.
+- The SHA-256 of each data file in the table equals that of its provenance
+  record, and for H and O each reference file cites the publications
+  compared.
+- The data were imported by an AI assistant (the `imported_by` of the
+  provenance records) and compared by the same AI model in a separate run;
+  the reviewer computed the normalization sums independently of the tool
+  (mpmath at 30 digits), but the independence of the two runs is limited.
 
 <a id="mathematical-correctness"></a>
 ## Mathematical correctness
@@ -418,11 +476,28 @@ with its record. The unit test checks the messages of
 given by the operating system for a missing file, of which it checks the
 prefix `Cannot read <path>: `.
 
+The four basis sets were imported on 2026-12-10 with
+[`import-basis-set.py`](../../tools/import-basis-set.py) (data in
+[`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).
+`check-basis-data.py` reports for them 404 (STO-3G), 298 (6-31G), 332
+(6-31G\*), and 345 (cc-pVDZ) shells, with largest condition numbers of the
+normalization sum of 3.44, 2.28, 2.28, and 21.9. The normalization sums printed
+by the import tool lie between 0.9999971 and 1.0000043 for every shell of the
+four sets, which supports
+[`GBS-AS-001`](../formulation/basis/gaussian-basis.md#gbs-as-001) (owner
+decision Q8). The imports were run from a clean checkout of the repository
+commit `1c2ba30e62a505af0ed3deee8feb17c90b00352d`, which holds the import tool
+unchanged since it was added; that commit is the `tool_revision` of the four
+provenance records. The data and reference files are byte-identical to those
+of the first, trial import of the same day, whose SHA-256 values they were
+checked against. The comparison with the original publications is recorded
+in [Source fidelity of imported data](#source-fidelity-of-imported-data).
+
 Not yet done:
 
-- no basis-set data is imported yet: `basis-data-records` checks the empty
-  index and the license file, and its checks of a data file are exercised on
-  the fixtures. The import of the first four sets
-  ([`basis.md`](../design/basis.md#import-procedure)) follows in its own
-  commit, which changes no code, with the source-fidelity record of the
-  imported data (reviewer, step 8 of the import procedure).
+- the difference in the oxygen $p$ exponent of cc-pVDZ
+  ([above](#cc-pvdz-oxygen-p-exponent)) is unresolved, and most cc-pVDZ
+  numbers for H and O are not printed in the publication; the set is
+  committed unchanged by owner decision of 2026-12-10;
+- the reproduction of published total energies with these basis sets, the
+  stronger check of the data, is planned for M3.

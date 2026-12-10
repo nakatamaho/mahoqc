@@ -1,1 +1,6 @@
-{}
+{
+  "6-31g": "6-31g.json",
+  "6-31g*": "6-31g_st.json",
+  "cc-pvdz": "cc-pvdz.json",
+  "sto-3g": "sto-3g.json"
+}

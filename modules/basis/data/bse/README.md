@@ -45,10 +45,36 @@ Tech`).
 
 ## Basis sets
 
-None yet. The index is empty, so `mahoqc-integrals` accepts inline shells
-only and refuses every basis-set name. The first basis sets, STO-3G, 6-31G,
-cc-pVDZ, and 6-31G\*, are added by the
-[import procedure](../../../../docs/design/basis.md#import-procedure).
+| MahoQC name | Basis Set Exchange name | Version | Elements | Provenance record |
+| --- | --- | --- | --- | --- |
+| `6-31g` | 6-31G | 1 | 36 elements, Z = 1 to 36 | [`6-31g.provenance.json`](6-31g.provenance.json) |
+| `6-31g*` | 6-31G* | 1 | 36 elements, Z = 1 to 36 | [`6-31g_st.provenance.json`](6-31g_st.provenance.json) |
+| `cc-pvdz` | cc-pVDZ | 1 | 35 elements, Z = 1 to 36 | [`cc-pvdz.provenance.json`](cc-pvdz.provenance.json) |
+| `sto-3g` | STO-3G | 1 | 54 elements, Z = 1 to 54 | [`sto-3g.provenance.json`](sto-3g.provenance.json) |
+
+All four were retrieved on 2026-12-10 with
+[`import-basis-set.py`](../../../../tools/import-basis-set.py), with all
+their elements, at the version stated, which was then the latest version of
+each. Their hydrogen and oxygen numbers were compared with the original
+publications before the commit
+([source fidelity](../../../../docs/verification/basis.md#source-fidelity-of-imported-data)).
+
+### Elements cited to a program
+
+For these elements the Basis Set Exchange cites a program rather than a
+publication; the citation is recorded as given, without a DOI (owner decision
+Q7 of 2026-12-10,
+[`basis.md`](../../../../docs/design/basis.md#owner-decisions-of-2026-12-10)):
+
+| Basis set | Elements | Citation of the Basis Set Exchange |
+| --- | --- | --- |
+| `6-31g` | He, Ne | Gaussian 09, Revision E.01 (Gaussian, Inc., Wallingford, CT, 2009), key `gaussian09e01` |
+| `6-31g*` | He, Ne; and Li, Be, B, together with a publication | Gaussian 09, Revision E.01 (Gaussian, Inc., Wallingford, CT, 2009), key `gaussian09e01` |
+
+Decision Q7 names He and Ne of 6-31G. The program citation for Li, Be, and
+B of 6-31G\*, which the Basis Set Exchange gives together with their
+publications, goes beyond it; it is recorded as given, as approved by the
+owner on 2026-12-10.
 
 ## Adding a basis set
 

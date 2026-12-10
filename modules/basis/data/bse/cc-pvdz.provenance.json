@@ -1,0 +1,216 @@
+{
+  "schema": {
+    "name": "mahoqc-basis-provenance",
+    "version": 2
+  },
+  "name": "cc-pvdz",
+  "file": "cc-pvdz.json",
+  "sha256": "43f9f29ae3e2a129cdc2917507b738931bd2c86e8bf11e25d456cc3ad1f8c315",
+  "bse": {
+    "name": "cc-pVDZ",
+    "version": "1",
+    "revision_date": "2018-10-03",
+    "revision_description": "Data from ccRepo/Grant Hill",
+    "role": "orbital",
+    "elements": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18",
+      "20",
+      "21",
+      "22",
+      "23",
+      "24",
+      "25",
+      "26",
+      "27",
+      "28",
+      "29",
+      "30",
+      "31",
+      "32",
+      "33",
+      "34",
+      "35",
+      "36"
+    ],
+    "ecp_elements": []
+  },
+  "retrieval": {
+    "method": "bse_api",
+    "url": "https://www.basissetexchange.org/api/basis/cc-pvdz/format/json/?version=1",
+    "obtained": null,
+    "date": "2026-12-10",
+    "by": "Claude Opus 5.5 (AI assistant)",
+    "tool": "tools/import-basis-set.py",
+    "tool_revision": "1c2ba30e62a505af0ed3deee8feb17c90b00352d"
+  },
+  "references": {
+    "file": "cc-pvdz.references.json",
+    "sha256": "c1ee4ebc0c07d6e5fc429059e99d08863cf6c71e10aa1fc355c8e69cb228e25d",
+    "url": "https://www.basissetexchange.org/api/references/cc-pvdz/format/json/?version=1"
+  },
+  "format": {
+    "schema_type": "complete",
+    "schema_version": "0.1",
+    "specification": "schema and format documentation of the Basis Set Exchange",
+    "specification_revision": "4adaf1372c7101620ca1a9f3130be9ae97fb8f30"
+  },
+  "publications": [
+    {
+      "key": "pritchard2019",
+      "role": "basis_set_exchange",
+      "citation": "Pritchard, B. P., Altarawy, D., Didier, B., Gibson, T. D., Windus, T. L., New Basis Set Exchange: An Open, Up-to-Date Resource for the Molecular Sciences Community, J. Chem. Inf. Model. 59 4814-4820 (2019).",
+      "doi": "10.1021/acs.jcim.9b00725",
+      "doi_verified_on": "2026-12-10"
+    },
+    {
+      "key": "dunning1989a",
+      "role": "basis_set",
+      "elements": [
+        "1",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ],
+      "description": "The cc-pVDZ basis set",
+      "citation": "Dunning, Thom H., Gaussian basis sets for use in correlated molecular calculations. I. The atoms boron through neon and hydrogen, J. Chem. Phys. 90 1007-1023 (1989).",
+      "doi": "10.1063/1.456153",
+      "doi_verified_on": "2026-12-10"
+    },
+    {
+      "key": "woon1994a",
+      "role": "basis_set",
+      "elements": [
+        "2"
+      ],
+      "description": "The cc-pVDZ basis set",
+      "citation": "Woon, David E., Dunning, Thom H., Gaussian basis sets for use in correlated molecular calculations. IV. Calculation of static electrical response properties, J. Chem. Phys. 100 2975-2988 (1994).",
+      "doi": "10.1063/1.466439",
+      "doi_verified_on": "2026-12-10"
+    },
+    {
+      "key": "prascher2011a",
+      "role": "basis_set",
+      "elements": [
+        "3",
+        "4",
+        "11",
+        "12"
+      ],
+      "description": "Common functions for cc-pVDZ and similar; Additional functions to form cc-pVDZ",
+      "citation": "Prascher, Brian P., Woon, David E., Peterson, Kirk A., Dunning, Thom H., Wilson, Angela K., Gaussian basis sets for use in correlated molecular calculations. VII. Valence, core-valence, and scalar relativistic basis sets for Li, Be, Na, and Mg, Theor. Chem. Acc. 128 69-82 (2011).",
+      "doi": "10.1007/s00214-010-0764-0",
+      "doi_verified_on": "2026-12-10"
+    },
+    {
+      "key": "woon1993a",
+      "role": "basis_set",
+      "elements": [
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18"
+      ],
+      "description": "Common functions for cc-pVDZ and similar; Additional functions to form cc-pVDZ",
+      "citation": "Woon, David E., Dunning, Thom H., Gaussian basis sets for use in correlated molecular calculations. III. The atoms aluminum through argon, J. Chem. Phys. 98 1358-1371 (1993).",
+      "doi": "10.1063/1.464303",
+      "doi_verified_on": "2026-12-10"
+    },
+    {
+      "key": "koput2002a",
+      "role": "basis_set",
+      "elements": [
+        "20"
+      ],
+      "description": "The cc-pVDZ basis set",
+      "citation": "Koput, Jacek, Peterson, Kirk A., Ab Initio Potential Energy Surface and Vibrational-Rotational Energy Levels of X2Σ+CaOH, J. Phys. Chem. A 106 9595-9599 (2002).",
+      "doi": "10.1021/jp026283u",
+      "doi_verified_on": "2026-12-10"
+    },
+    {
+      "key": "balabanov2005a",
+      "role": "basis_set",
+      "elements": [
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30"
+      ],
+      "description": "The cc-pVDZ basis set",
+      "citation": "Balabanov, Nikolai B., Peterson, Kirk A., Systematically convergent basis sets for transition metals. I. All-electron correlation consistent basis sets for the 3d elements Sc-Zn, J. Chem. Phys. 123 064107 (2005).",
+      "doi": "10.1063/1.1998907",
+      "doi_verified_on": "2026-12-10"
+    },
+    {
+      "key": "balabanov2006a",
+      "role": "basis_set",
+      "elements": [
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30"
+      ],
+      "description": "The cc-pVDZ basis set",
+      "citation": "Balabanov, Nikolai B., Peterson, Kirk A., Basis set limit electronic excitation energies, ionization potentials, and electron affinities for the 3d transition metal atoms: Coupled cluster and multireference methods, J. Chem. Phys. 125 074110 (2006).",
+      "doi": "10.1063/1.2335444",
+      "doi_verified_on": "2026-12-10"
+    },
+    {
+      "key": "wilson1999a",
+      "role": "basis_set",
+      "elements": [
+        "31",
+        "32",
+        "33",
+        "34",
+        "35",
+        "36"
+      ],
+      "description": "The cc-pVDZ basis set",
+      "citation": "Wilson, Angela K., Woon, David E., Peterson, Kirk A., Dunning, Thom H., Gaussian basis sets for use in correlated molecular calculations. IX. The atoms gallium through krypton, J. Chem. Phys. 110 7667-7676 (1999).",
+      "doi": "10.1063/1.478678",
+      "doi_verified_on": "2026-12-10"
+    }
+  ],
+  "terms": {
+    "license_file": "BSE-LICENSE.txt",
+    "license_sha256": "14b5a1c21a9e0966e295b9e3d66c0cee9475ffe5931e74d063c3713e2ae9a496",
+    "statement": "The Basis Set Exchange states the BSD 3-Clause license for its project and code and no separate terms for its data; the data file and the reference file are redistributed unchanged under the terms of BSE-LICENSE.txt, which is stored and installed with them",
+    "source": "LICENSE of the repository MolSSI-BSE/basis_set_exchange, stored as BSE-LICENSE.txt; terms confirmed by the owner, decision 5 of 2026-12-09 (docs/design/basis.md, \"What the owner must confirm\")",
+    "checked": "2026-12-10",
+    "checked_by": "Claude Opus 5.5 (AI assistant)"
+  }
+}

@@ -162,3 +162,234 @@ authoritative bibliographic records.
 - SHA-256 of the file consulted: `ef6ca2f6d46554f96e30ad3a60693d6630fe45ad81ce83cb14e508c6cbb7d3b3`
 - Verification: title, version date, and copyright line checked against the document itself. No DOI is printed on it, and none is recorded. The file is not redistributed.
 - Relevance to MahoQC: element symbols and atomic numbers ([`GEO-DEF-001`](../formulation/system/molecular-system.md#geo-def-001)). Only the symbols and atomic numbers are used; names, atomic weights, and layout are not reproduced.
+
+<a id="basis-set-publications"></a>
+## Original publications of the imported basis sets
+
+The publications that the Basis Set Exchange cites for the basis sets imported
+in M2 part C (2026-12-10; [`basis.md`](../design/basis.md#import-procedure),
+step 9), in order of year. Each DOI was verified against its Crossref record
+by the import tool, except where an entry says otherwise. The Gaussian 09
+program, cited for He and Ne of 6-31G and for He, Li, Be, B, and Ne of 6-31G\*,
+is a program citation without a DOI and is recorded only in the provenance
+records ([`modules/basis/data/bse/README.md`](../../modules/basis/data/bse/README.md)).
+
+<a id="hehre-1969"></a>
+### Hehre, Stewart, and Pople — Self-Consistent Molecular-Orbital Methods. I. Use of Gaussian Expansions of Slater-Type Atomic Orbitals
+
+- Authors: W. J. Hehre; R. F. Stewart; J. A. Pople
+- Title: Self-Consistent Molecular-Orbital Methods. I. Use of Gaussian Expansions of Slater-Type Atomic Orbitals (as in the Crossref record, with its markup tags removed)
+- Container: The Journal of Chemical Physics, 51 (6), 2657–2664, 1969 (year of the print issue)
+- DOI: [`10.1063/1.1672392`](https://doi.org/10.1063/1.1672392) (verified with the Crossref record, 2026-12-10)
+- Verification: authors, title, journal, volume, issue, pages, year, and DOI taken from the Crossref record of the DOI on 2026-12-10, and compared with the reference entry of the Basis Set Exchange (title, year, volume, first page) by `tools/import-basis-set.py`. The article was read on 2026-12-10 by the source-fidelity reviewer, who compared its tables with the H and O numbers of the imported data ([`basis.md`](../verification/basis.md#source-fidelity-of-imported-data)).
+- Relevance to MahoQC: an original publication of imported basis-set data, cited by the Basis Set Exchange for `sto-3g` (key `hehre1969a`) ([`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).
+
+<a id="hehre-1970"></a>
+### Hehre, Ditchfield, Stewart, and Pople — Self-Consistent Molecular Orbital Methods. IV. Use of Gaussian Expansions of Slater-Type Orbitals. Extension to Second-Row Molecules
+
+- Authors: W. J. Hehre; R. Ditchfield; R. F. Stewart; J. A. Pople
+- Title: Self-Consistent Molecular Orbital Methods. IV. Use of Gaussian Expansions of Slater-Type Orbitals. Extension to Second-Row Molecules (as in the Crossref record, with its markup tags removed)
+- Container: The Journal of Chemical Physics, 52 (5), 2769–2773, 1970 (year of the print issue)
+- DOI: [`10.1063/1.1673374`](https://doi.org/10.1063/1.1673374) (verified with the Crossref record, 2026-12-10)
+- Verification: authors, title, journal, volume, issue, pages, year, and DOI taken from the Crossref record of the DOI on 2026-12-10, and compared with the reference entry of the Basis Set Exchange (title, year, volume, first page) by `tools/import-basis-set.py`. The article itself was not read.
+- Relevance to MahoQC: an original publication of imported basis-set data, cited by the Basis Set Exchange for `sto-3g` (key `hehre1970a`) ([`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).
+
+<a id="ditchfield-1971"></a>
+### Ditchfield, Hehre, and Pople — Self-Consistent Molecular-Orbital Methods. IX. An Extended Gaussian-Type Basis for Molecular-Orbital Studies of Organic Molecules
+
+- Authors: R. Ditchfield; W. J. Hehre; J. A. Pople
+- Title: Self-Consistent Molecular-Orbital Methods. IX. An Extended Gaussian-Type Basis for Molecular-Orbital Studies of Organic Molecules (as in the Crossref record, with its markup tags removed)
+- Container: The Journal of Chemical Physics, 54 (2), 724–728, 1971 (year of the print issue)
+- DOI: [`10.1063/1.1674902`](https://doi.org/10.1063/1.1674902) (verified with the Crossref record, 2026-12-10)
+- Verification: authors, title, journal, volume, issue, pages, year, and DOI taken from the Crossref record of the DOI on 2026-12-10, and compared with the reference entry of the Basis Set Exchange (title, year, volume, first page) by `tools/import-basis-set.py`. The article was read on 2026-12-10 by the source-fidelity reviewer, who compared its tables with the H and O numbers of the imported data ([`basis.md`](../verification/basis.md#source-fidelity-of-imported-data)).
+- Relevance to MahoQC: an original publication of imported basis-set data, cited by the Basis Set Exchange for `6-31g` (key `ditchfield1971a`); `6-31g*` (key `ditchfield1971a`) ([`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).
+
+<a id="hehre-1972"></a>
+### Hehre, Ditchfield, and Pople — Self—Consistent Molecular Orbital Methods. XII. Further Extensions of Gaussian—Type Basis Sets for Use in Molecular Orbital Studies of Organic Molecules
+
+- Authors: W. J. Hehre; R. Ditchfield; J. A. Pople
+- Title: Self—Consistent Molecular Orbital Methods. XII. Further Extensions of Gaussian—Type Basis Sets for Use in Molecular Orbital Studies of Organic Molecules (as in the Crossref record, with its markup tags removed)
+- Container: The Journal of Chemical Physics, 56 (5), 2257–2261, 1972 (year of the print issue)
+- DOI: [`10.1063/1.1677527`](https://doi.org/10.1063/1.1677527) (verified with the Crossref record, 2026-12-10)
+- Verification: authors, title, journal, volume, issue, pages, year, and DOI taken from the Crossref record of the DOI on 2026-12-10, and compared with the reference entry of the Basis Set Exchange (title, year, volume, first page) by `tools/import-basis-set.py`. The article was read on 2026-12-10 by the source-fidelity reviewer, who compared its tables with the H and O numbers of the imported data ([`basis.md`](../verification/basis.md#source-fidelity-of-imported-data)).
+- Relevance to MahoQC: an original publication of imported basis-set data, cited by the Basis Set Exchange for `6-31g` (key `hehre1972a`); `6-31g*` (key `hehre1972a`) ([`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).
+
+<a id="hariharan-1973"></a>
+### Hariharan and Pople — The influence of polarization functions on molecular orbital hydrogenation energies
+
+- Authors: P. C. Hariharan; J. A. Pople
+- Title: The influence of polarization functions on molecular orbital hydrogenation energies (as in the Crossref record, with its markup tags removed)
+- Container: Theoretica Chimica Acta, 28 (3), 213–222, 1973 (year of the print issue)
+- DOI: [`10.1007/bf00533485`](https://doi.org/10.1007/bf00533485) (verified with the Crossref record, 2026-12-10)
+- Verification: authors, title, journal, volume, issue, pages, year, and DOI taken from the Crossref record of the DOI on 2026-12-10, and compared with the reference entry of the Basis Set Exchange (title, year, volume, first page) by `tools/import-basis-set.py`. The article was read on 2026-12-10 by the source-fidelity reviewer, who compared its tables with the H and O numbers of the imported data ([`basis.md`](../verification/basis.md#source-fidelity-of-imported-data)).
+- Relevance to MahoQC: an original publication of imported basis-set data, cited by the Basis Set Exchange for `6-31g*` (key `hariharan1973a`) ([`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).
+
+<a id="dill-1975"></a>
+### Dill and Pople — Self-consistent molecular orbital methods. XV. Extended Gaussian-type basis sets for lithium, beryllium, and boron
+
+- Authors: James D. Dill; John A. Pople
+- Title: Self-consistent molecular orbital methods. XV. Extended Gaussian-type basis sets for lithium, beryllium, and boron (as in the Crossref record, with its markup tags removed)
+- Container: The Journal of Chemical Physics, 62 (7), 2921–2923, 1975 (year of the print issue)
+- DOI: [`10.1063/1.430801`](https://doi.org/10.1063/1.430801) (verified with the Crossref record, 2026-12-10)
+- Verification: authors, title, journal, volume, issue, pages, year, and DOI taken from the Crossref record of the DOI on 2026-12-10, and compared with the reference entry of the Basis Set Exchange (title, year, volume, first page) by `tools/import-basis-set.py`. The article itself was not read.
+- Relevance to MahoQC: an original publication of imported basis-set data, cited by the Basis Set Exchange for `6-31g` (key `dill1975a`); `6-31g*` (key `dill1975a`) ([`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).
+
+<a id="binkley-1977"></a>
+### Binkley and Pople — Self-consistent molecular orbital methods. XIX. Split-valence Gaussian-type basis sets for beryllium
+
+- Authors: J. Stephen Binkley; John A. Pople
+- Title: Self-consistent molecular orbital methods. XIX. Split-valence Gaussian-type basis sets for beryllium (as in the Crossref record, with its markup tags removed)
+- Container: The Journal of Chemical Physics, 66 (2), 879–880, 1977 (year of the print issue)
+- DOI: [`10.1063/1.433929`](https://doi.org/10.1063/1.433929) (verified with the Crossref record, 2026-12-10)
+- Verification: authors, title, journal, volume, issue, pages, year, and DOI taken from the Crossref record of the DOI on 2026-12-10, and compared with the reference entry of the Basis Set Exchange (title, year, volume, first page) by `tools/import-basis-set.py`. The article itself was not read.
+- Relevance to MahoQC: an original publication of imported basis-set data, cited by the Basis Set Exchange for `6-31g` (key `binkley1977a`); `6-31g*` (key `binkley1977a`) ([`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).
+
+<a id="pietro-1980"></a>
+### Pietro, Levi, Hehre, and Stewart — Molecular orbital theory of the properties of inorganic and organometallic compounds. 1. STO-NG basis sets for third-row main-group elements
+
+- Authors: William J. Pietro; Beverly A. Levi; Warren J. Hehre; Robert F. Stewart
+- Title: Molecular orbital theory of the properties of inorganic and organometallic compounds. 1. STO-NG basis sets for third-row main-group elements (as in the Crossref record, with its markup tags removed)
+- Container: Inorganic Chemistry, 19 (8), 2225–2229, 1980 (year of the print issue)
+- DOI: [`10.1021/ic50210a005`](https://doi.org/10.1021/ic50210a005) (verified with the Crossref record, 2026-12-10)
+- Verification: authors, title, journal, volume, issue, pages, year, and DOI taken from the Crossref record of the DOI on 2026-12-10, and compared with the reference entry of the Basis Set Exchange (title, year, volume, first page) by `tools/import-basis-set.py`. The article itself was not read.
+- Relevance to MahoQC: an original publication of imported basis-set data, cited by the Basis Set Exchange for `sto-3g` (key `pietro1980a`) ([`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).
+
+<a id="pietro-1981"></a>
+### Pietro, Blurock, Hout, Hehre, DeFrees, and Stewart — Molecular orbital theory of the properties of inorganic and organometallic compounds. 2. STO-NG basis sets for fourth-row main-group elements
+
+- Authors: William J. Pietro; Edward S. Blurock; Robert F. Hout; Warren J. Hehre; Douglas J. DeFrees; Robert F. Stewart
+- Title: Molecular orbital theory of the properties of inorganic and organometallic compounds. 2. STO-NG basis sets for fourth-row main-group elements (as in the Crossref record, with its markup tags removed)
+- Container: Inorganic Chemistry, 20 (11), 3650–3654, 1981 (year of the print issue)
+- DOI: [`10.1021/ic50225a013`](https://doi.org/10.1021/ic50225a013) (verified with the Crossref record, 2026-12-10)
+- Verification: authors, title, journal, volume, issue, pages, year, and DOI taken from the Crossref record of the DOI on 2026-12-10, and compared with the reference entry of the Basis Set Exchange (title, year, volume, first page) by `tools/import-basis-set.py`. The article itself was not read.
+- Relevance to MahoQC: an original publication of imported basis-set data, cited by the Basis Set Exchange for `sto-3g` (key `pietro1981a`) ([`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).
+
+<a id="francl-1982"></a>
+### Francl, Pietro, Hehre, Binkley, Gordon, DeFrees, and Pople — Self-consistent molecular orbital methods. XXIII. A polarization-type basis set for second-row elements
+
+- Authors: Michelle M. Francl; William J. Pietro; Warren J. Hehre; J. Stephen Binkley; Mark S. Gordon; Douglas J. DeFrees; John A. Pople
+- Title: Self-consistent molecular orbital methods. XXIII. A polarization-type basis set for second-row elements (as in the Crossref record, with its markup tags removed)
+- Container: The Journal of Chemical Physics, 77 (7), 3654–3665, 1982 (year of the print issue)
+- DOI: [`10.1063/1.444267`](https://doi.org/10.1063/1.444267) (verified with the Crossref record, 2026-12-10)
+- Verification: authors, title, journal, volume, issue, pages, year, and DOI taken from the Crossref record of the DOI on 2026-12-10, and compared with the reference entry of the Basis Set Exchange (title, year, volume, first page) by `tools/import-basis-set.py`. The article itself was not read.
+- Relevance to MahoQC: an original publication of imported basis-set data, cited by the Basis Set Exchange for `6-31g` (key `francl1982a`); `6-31g*` (key `francl1982a`) ([`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).
+
+<a id="gordon-1982"></a>
+### Gordon, Binkley, Pople, Pietro, and Hehre — Self-consistent molecular-orbital methods. 22. Small split-valence basis sets for second-row elements
+
+- Authors: Mark S. Gordon; J. Stephen Binkley; John A. Pople; William J. Pietro; Warren J. Hehre
+- Title: Self-consistent molecular-orbital methods. 22. Small split-valence basis sets for second-row elements (as in the Crossref record, with its markup tags removed)
+- Container: Journal of the American Chemical Society, 104 (10), 2797–2803, 1982 (year of the print issue)
+- DOI: [`10.1021/ja00374a017`](https://doi.org/10.1021/ja00374a017) (verified with the Crossref record, 2026-12-10)
+- Verification: authors, title, journal, volume, issue, pages, year, and DOI taken from the Crossref record of the DOI on 2026-12-10, and compared with the reference entry of the Basis Set Exchange (title, year, volume, first page) by `tools/import-basis-set.py`. The article itself was not read.
+- Relevance to MahoQC: an original publication of imported basis-set data, cited by the Basis Set Exchange for `6-31g` (key `gordon1982a`); `6-31g*` (key `gordon1982a`) ([`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).
+
+<a id="pietro-1983"></a>
+### Pietro and Hehre — Molecular orbital theory of the properties of inorganic and organometallic compounds. 3. STO‐3G basis sets for first‐ and second‐row transition metals
+
+- Authors: William J. Pietro; Warren J. Hehre
+- Title: Molecular orbital theory of the properties of inorganic and organometallic compounds. 3. STO‐3G basis sets for first‐ and second‐row transition metals (as in the Crossref record, with its markup tags removed)
+- Container: Journal of Computational Chemistry, 4 (2), 241–251, 1983 (year of the print issue)
+- DOI: [`10.1002/jcc.540040215`](https://doi.org/10.1002/jcc.540040215) (verified with the Crossref record, 2026-12-10)
+- Verification: authors, title, journal, volume, issue, pages, year, and DOI taken from the Crossref record of the DOI on 2026-12-10, and compared with the reference entry of the Basis Set Exchange (title, year, volume, first page) by `tools/import-basis-set.py`. The article itself was not read.
+- Relevance to MahoQC: an original publication of imported basis-set data, cited by the Basis Set Exchange for `sto-3g` (key `pietro1983a`) ([`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).
+
+<a id="dunning-1989"></a>
+### Dunning — Gaussian basis sets for use in correlated molecular calculations. I. The atoms boron through neon and hydrogen
+
+- Authors: Thom H. Dunning
+- Title: Gaussian basis sets for use in correlated molecular calculations. I. The atoms boron through neon and hydrogen (as in the Crossref record, with its markup tags removed)
+- Container: The Journal of Chemical Physics, 90 (2), 1007–1023, 1989 (year of the print issue)
+- DOI: [`10.1063/1.456153`](https://doi.org/10.1063/1.456153) (verified with the Crossref record, 2026-12-10)
+- Verification: authors, title, journal, volume, issue, pages, year, and DOI taken from the Crossref record of the DOI on 2026-12-10, and compared with the reference entry of the Basis Set Exchange (title, year, volume, first page) by `tools/import-basis-set.py`. The article was read on 2026-12-10 by the source-fidelity reviewer, who compared its tables with the H and O numbers of the imported data ([`basis.md`](../verification/basis.md#source-fidelity-of-imported-data)).
+- Relevance to MahoQC: an original publication of imported basis-set data, cited by the Basis Set Exchange for `cc-pvdz` (key `dunning1989a`) ([`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).
+
+<a id="woon-1993"></a>
+### Woon and Dunning — Gaussian basis sets for use in correlated molecular calculations. III. The atoms aluminum through argon
+
+- Authors: David E. Woon; Thom H. Dunning
+- Title: Gaussian basis sets for use in correlated molecular calculations. III. The atoms aluminum through argon (as in the Crossref record, with its markup tags removed)
+- Container: The Journal of Chemical Physics, 98 (2), 1358–1371, 1993 (year of the print issue)
+- DOI: [`10.1063/1.464303`](https://doi.org/10.1063/1.464303) (verified with the Crossref record, 2026-12-10)
+- Verification: authors, title, journal, volume, issue, pages, year, and DOI taken from the Crossref record of the DOI on 2026-12-10, and compared with the reference entry of the Basis Set Exchange (title, year, volume, first page) by `tools/import-basis-set.py`. The article itself was not read.
+- Relevance to MahoQC: an original publication of imported basis-set data, cited by the Basis Set Exchange for `cc-pvdz` (key `woon1993a`) ([`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).
+
+<a id="woon-1994"></a>
+### Woon and Dunning — Gaussian basis sets for use in correlated molecular calculations. IV. Calculation of static electrical response properties
+
+- Authors: David E. Woon; Thom H. Dunning
+- Title: Gaussian basis sets for use in correlated molecular calculations. IV. Calculation of static electrical response properties (as in the Crossref record, with its markup tags removed)
+- Container: The Journal of Chemical Physics, 100 (4), 2975–2988, 1994 (year of the print issue)
+- DOI: [`10.1063/1.466439`](https://doi.org/10.1063/1.466439) (verified with the Crossref record, 2026-12-10)
+- Verification: authors, title, journal, volume, issue, pages, year, and DOI taken from the Crossref record of the DOI on 2026-12-10, and compared with the reference entry of the Basis Set Exchange (title, year, volume, first page) by `tools/import-basis-set.py`. The article itself was not read.
+- Relevance to MahoQC: an original publication of imported basis-set data, cited by the Basis Set Exchange for `cc-pvdz` (key `woon1994a`) ([`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).
+
+<a id="rassolov-1998"></a>
+### Rassolov, Pople, Ratner, and Windus — 6-31G* basis set for atoms K through Zn
+
+- Authors: Vitaly A. Rassolov; John A. Pople; Mark A. Ratner; Theresa L. Windus
+- Title: 6-31G* basis set for atoms K through Zn (as in the Crossref record, with its markup tags removed)
+- Container: The Journal of Chemical Physics, 109 (4), 1223–1229, 1998 (year of the print issue)
+- DOI: [`10.1063/1.476673`](https://doi.org/10.1063/1.476673) (verified with the Crossref record, 2026-12-10)
+- Verification: authors, title, journal, volume, issue, pages, year, and DOI taken from the Crossref record of the DOI on 2026-12-10, and compared with the reference entry of the Basis Set Exchange (title, year, volume, first page) by `tools/import-basis-set.py`. The article itself was not read.
+- Relevance to MahoQC: an original publication of imported basis-set data, cited by the Basis Set Exchange for `6-31g` (key `rassolov1998a`); `6-31g*` (key `rassolov1998a`) ([`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).
+
+<a id="wilson-1999"></a>
+### Wilson, Woon, Peterson, and Dunning — Gaussian basis sets for use in correlated molecular calculations. IX. The atoms gallium through krypton
+
+- Authors: Angela K. Wilson; David E. Woon; Kirk A. Peterson; Thom H. Dunning
+- Title: Gaussian basis sets for use in correlated molecular calculations. IX. The atoms gallium through krypton (as in the Crossref record, with its markup tags removed)
+- Container: The Journal of Chemical Physics, 110 (16), 7667–7676, 1999 (year of the print issue)
+- DOI: [`10.1063/1.478678`](https://doi.org/10.1063/1.478678) (verified with the Crossref record, 2026-12-10)
+- Verification: authors, title, journal, volume, issue, pages, year, and DOI taken from the Crossref record of the DOI on 2026-12-10, and compared with the reference entry of the Basis Set Exchange (title, year, volume, first page) by `tools/import-basis-set.py`. The article itself was not read.
+- Relevance to MahoQC: an original publication of imported basis-set data, cited by the Basis Set Exchange for `cc-pvdz` (key `wilson1999a`) ([`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).
+
+<a id="rassolov-2001"></a>
+### Rassolov, Ratner, Pople, Redfern, and Curtiss — 6‐31G* basis set for third‐row atoms
+
+- Authors: Vitaly A. Rassolov; Mark A. Ratner; John A. Pople; Paul C. Redfern; Larry A. Curtiss
+- Title: 6‐31G* basis set for third‐row atoms (as in the Crossref record, with its markup tags removed)
+- Container: Journal of Computational Chemistry, 22 (9), 976–984, 2001 (year of the print issue; published online 2001-04-23 (Crossref))
+- DOI: [`10.1002/jcc.1058`](https://doi.org/10.1002/jcc.1058) (compared by hand with the Crossref record, 2026-12-10; see Verification)
+- Verification: the Basis Set Exchange cites this article under the alias DOI `10.1002/jcc.1058.abs`. Crossref answers the alias with a redirect (status 301) to `10.1002/jcc.1058`; `tools/import-basis-set.py` follows no redirect, so it did not verify the DOI, and the provenance records of `6-31g` and `6-31g*` carry no `doi` for `rassolov2001a`. The Crossref record of `10.1002/jcc.1058` was retrieved separately on 2026-12-10 and compared by hand with the reference entry of the Basis Set Exchange: title, journal, volume 22, pages 976–984, and print year 2001 agree. The authors, title, journal, volume, issue, pages, and year above are taken from that record. The article itself was not read.
+- Relevance to MahoQC: an original publication of imported basis-set data, cited by the Basis Set Exchange for `6-31g` (key `rassolov2001a`); `6-31g*` (key `rassolov2001a`) ([`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).
+
+<a id="koput-2002"></a>
+### Koput and Peterson — Ab Initio Potential Energy Surface and Vibrational−Rotational Energy Levels of X²Σ⁺ CaOH
+
+- Authors: Jacek Koput; Kirk A. Peterson
+- Title: Ab Initio Potential Energy Surface and Vibrational−Rotational Energy Levels of X²Σ⁺ CaOH (as in the Crossref record, except that the state label, which the record writes with superscript markup tags and without a following space, is written here as X²Σ⁺ followed by a space)
+- Container: The Journal of Physical Chemistry A, 106 (41), 9595–9599, 2002 (year of the print issue; published online 2002-09-17 (Crossref))
+- DOI: [`10.1021/jp026283u`](https://doi.org/10.1021/jp026283u) (verified with the Crossref record, 2026-12-10)
+- Verification: authors, title, journal, volume, issue, pages, year, and DOI taken from the Crossref record of the DOI on 2026-12-10, and compared with the reference entry of the Basis Set Exchange (title, year, volume, first page) by `tools/import-basis-set.py`. The article itself was not read.
+- Relevance to MahoQC: an original publication of imported basis-set data, cited by the Basis Set Exchange for `cc-pvdz` (key `koput2002a`) ([`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).
+
+<a id="balabanov-2005"></a>
+### Balabanov and Peterson — Systematically convergent basis sets for transition metals. I. All-electron correlation consistent basis sets for the 3d elements Sc–Zn
+
+- Authors: Nikolai B. Balabanov; Kirk A. Peterson
+- Title: Systematically convergent basis sets for transition metals. I. All-electron correlation consistent basis sets for the 3d elements Sc–Zn (as in the Crossref record, with its markup tags removed)
+- Container: The Journal of Chemical Physics, 123 (6), 064107, 2005 (year of the print issue)
+- DOI: [`10.1063/1.1998907`](https://doi.org/10.1063/1.1998907) (verified with the Crossref record, 2026-12-10)
+- Verification: authors, title, journal, volume, issue, pages, year, and DOI taken from the Crossref record of the DOI on 2026-12-10, and compared with the reference entry of the Basis Set Exchange (title, year, volume, first page) by `tools/import-basis-set.py`. The article itself was not read.
+- Relevance to MahoQC: an original publication of imported basis-set data, cited by the Basis Set Exchange for `cc-pvdz` (key `balabanov2005a`) ([`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).
+
+<a id="balabanov-2006"></a>
+### Balabanov and Peterson — Basis set limit electronic excitation energies, ionization potentials, and electron affinities for the 3d transition metal atoms: Coupled cluster and multireference methods
+
+- Authors: Nikolai B. Balabanov; Kirk A. Peterson
+- Title: Basis set limit electronic excitation energies, ionization potentials, and electron affinities for the 3d transition metal atoms: Coupled cluster and multireference methods (as in the Crossref record, with its markup tags removed)
+- Container: The Journal of Chemical Physics, 125 (7), 074110, 2006 (year of the print issue; published online 2006-08-18 (Crossref))
+- DOI: [`10.1063/1.2335444`](https://doi.org/10.1063/1.2335444) (verified with the Crossref record, 2026-12-10)
+- Verification: authors, title, journal, volume, issue, pages, year, and DOI taken from the Crossref record of the DOI on 2026-12-10, and compared with the reference entry of the Basis Set Exchange (title, year, volume, first page) by `tools/import-basis-set.py`. The article itself was not read.
+- Relevance to MahoQC: an original publication of imported basis-set data, cited by the Basis Set Exchange for `cc-pvdz` (key `balabanov2006a`) ([`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).
+
+<a id="prascher-2011"></a>
+### Prascher, Woon, Peterson, Dunning, and Wilson — Gaussian basis sets for use in correlated molecular calculations. VII. Valence, core-valence, and scalar relativistic basis sets for Li, Be, Na, and Mg
+
+- Authors: Brian P. Prascher; David E. Woon; Kirk A. Peterson; Thom H. Dunning; Angela K. Wilson
+- Title: Gaussian basis sets for use in correlated molecular calculations. VII. Valence, core-valence, and scalar relativistic basis sets for Li, Be, Na, and Mg (as in the Crossref record, with its markup tags removed)
+- Container: Theoretical Chemistry Accounts, 128 (1), 69–82, 2011 (year of the print issue; published online 2010-05-28 (Crossref))
+- DOI: [`10.1007/s00214-010-0764-0`](https://doi.org/10.1007/s00214-010-0764-0) (verified with the Crossref record, 2026-12-10)
+- Verification: authors, title, journal, volume, issue, pages, year, and DOI taken from the Crossref record of the DOI on 2026-12-10, and compared with the reference entry of the Basis Set Exchange (title, year, volume, first page) by `tools/import-basis-set.py`. The article itself was not read.
+- Relevance to MahoQC: an original publication of imported basis-set data, cited by the Basis Set Exchange for `cc-pvdz` (key `prascher2011a`) ([`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).

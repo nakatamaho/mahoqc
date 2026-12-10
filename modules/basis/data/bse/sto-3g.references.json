@@ -1,0 +1,246 @@
+[
+    {
+        "reference_info": [
+            {
+                "reference_description": "STO-3G Minimal Basis (3 functions/AO)",
+                "reference_data": [
+                    [
+                        "hehre1969a",
+                        {
+                            "_entry_type": "article",
+                            "authors": [
+                                "Hehre, W. J.",
+                                "Stewart, R. F.",
+                                "Pople, J. A."
+                            ],
+                            "title": "Self-Consistent Molecular-Orbital Methods. I. Use of Gaussian Expansions of Slater-Type Atomic Orbitals",
+                            "journal": "J. Chem. Phys.",
+                            "volume": "51",
+                            "pages": "2657-2664",
+                            "year": "1969",
+                            "doi": "10.1063/1.1672392"
+                        }
+                    ]
+                ]
+            }
+        ],
+        "elements": [
+            "1",
+            "6",
+            "7",
+            "8",
+            "9"
+        ]
+    },
+    {
+        "reference_info": [
+            {
+                "reference_description": "STO-3G Minimal Basis (3 functions/AO)",
+                "reference_data": [
+                    [
+                        "hehre1969a",
+                        {
+                            "_entry_type": "article",
+                            "authors": [
+                                "Hehre, W. J.",
+                                "Stewart, R. F.",
+                                "Pople, J. A."
+                            ],
+                            "title": "Self-Consistent Molecular-Orbital Methods. I. Use of Gaussian Expansions of Slater-Type Atomic Orbitals",
+                            "journal": "J. Chem. Phys.",
+                            "volume": "51",
+                            "pages": "2657-2664",
+                            "year": "1969",
+                            "doi": "10.1063/1.1672392"
+                        }
+                    ],
+                    [
+                        "hehre1970a",
+                        {
+                            "_entry_type": "article",
+                            "authors": [
+                                "Hehre, W. J.",
+                                "Ditchfield, R.",
+                                "Stewart, R. F.",
+                                "Pople, J. A."
+                            ],
+                            "title": "Self-Consistent Molecular Orbital Methods. IV. Use of Gaussian Expansions of Slater-Type Orbitals. Extension to Second-Row Molecules",
+                            "journal": "J. Chem. Phys.",
+                            "volume": "52",
+                            "pages": "2769-2773",
+                            "year": "1970",
+                            "doi": "10.1063/1.1673374"
+                        }
+                    ]
+                ]
+            }
+        ],
+        "elements": [
+            "2",
+            "3",
+            "4",
+            "5",
+            "10"
+        ]
+    },
+    {
+        "reference_info": [
+            {
+                "reference_description": "STO-3G Minimal Basis (3 functions/AO)",
+                "reference_data": [
+                    [
+                        "hehre1970a",
+                        {
+                            "_entry_type": "article",
+                            "authors": [
+                                "Hehre, W. J.",
+                                "Ditchfield, R.",
+                                "Stewart, R. F.",
+                                "Pople, J. A."
+                            ],
+                            "title": "Self-Consistent Molecular Orbital Methods. IV. Use of Gaussian Expansions of Slater-Type Orbitals. Extension to Second-Row Molecules",
+                            "journal": "J. Chem. Phys.",
+                            "volume": "52",
+                            "pages": "2769-2773",
+                            "year": "1970",
+                            "doi": "10.1063/1.1673374"
+                        }
+                    ]
+                ]
+            }
+        ],
+        "elements": [
+            "11",
+            "12",
+            "13",
+            "14",
+            "15",
+            "16",
+            "17",
+            "18"
+        ]
+    },
+    {
+        "reference_info": [
+            {
+                "reference_description": "STO-3G Minimal Basis (3 functions/AO)",
+                "reference_data": [
+                    [
+                        "pietro1980a",
+                        {
+                            "_entry_type": "article",
+                            "authors": [
+                                "Pietro, William J.",
+                                "Levi, Beverly A.",
+                                "Hehre, Warren J.",
+                                "Stewart, Robert F."
+                            ],
+                            "title": "Molecular orbital theory of the properties of inorganic and organometallic compounds. 1. STO-NG basis sets for third-row main-group elements",
+                            "journal": "Inorg. Chem.",
+                            "volume": "19",
+                            "pages": "2225-2229",
+                            "year": "1980",
+                            "doi": "10.1021/ic50210a005"
+                        }
+                    ]
+                ]
+            }
+        ],
+        "elements": [
+            "19",
+            "20",
+            "31",
+            "32",
+            "33",
+            "34",
+            "35",
+            "36"
+        ]
+    },
+    {
+        "reference_info": [
+            {
+                "reference_description": "STO-3G Minimal Basis (3 functions/AO)",
+                "reference_data": [
+                    [
+                        "pietro1983a",
+                        {
+                            "_entry_type": "article",
+                            "authors": [
+                                "Pietro, William J.",
+                                "Hehre, Warren J."
+                            ],
+                            "title": "Molecular orbital theory of the properties of inorganic and organometallic compounds. 3.STO-3G basis sets for first- and second-row transition metals",
+                            "journal": "J. Comput. Chem.",
+                            "volume": "4",
+                            "pages": "241-251",
+                            "year": "1983",
+                            "doi": "10.1002/jcc.540040215"
+                        }
+                    ]
+                ]
+            }
+        ],
+        "elements": [
+            "21",
+            "22",
+            "23",
+            "24",
+            "25",
+            "26",
+            "27",
+            "28",
+            "29",
+            "30",
+            "39",
+            "40",
+            "41",
+            "42",
+            "43",
+            "44",
+            "45",
+            "46",
+            "47",
+            "48"
+        ]
+    },
+    {
+        "reference_info": [
+            {
+                "reference_description": "STO-3G Minimal Basis (3 functions/AO)",
+                "reference_data": [
+                    [
+                        "pietro1981a",
+                        {
+                            "_entry_type": "article",
+                            "authors": [
+                                "Pietro, William J.",
+                                "Blurock, Edward S.",
+                                "Hout, Robert F.",
+                                "Hehre, Warren J.",
+                                "DeFrees, Douglas J.",
+                                "Stewart, Robert F."
+                            ],
+                            "title": "Molecular orbital theory of the properties of inorganic and organometallic compounds. 2. STO-NG basis sets for fourth-row main-group elements",
+                            "journal": "Inorg. Chem.",
+                            "volume": "20",
+                            "pages": "3650-3654",
+                            "year": "1981",
+                            "doi": "10.1021/ic50225a013"
+                        }
+                    ]
+                ]
+            }
+        ],
+        "elements": [
+            "37",
+            "38",
+            "49",
+            "50",
+            "51",
+            "52",
+            "53",
+            "54"
+        ]
+    }
+]

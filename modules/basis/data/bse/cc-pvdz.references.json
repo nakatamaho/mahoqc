@@ -1,0 +1,321 @@
+[
+    {
+        "reference_info": [
+            {
+                "reference_description": "The cc-pVDZ basis set",
+                "reference_data": [
+                    [
+                        "dunning1989a",
+                        {
+                            "_entry_type": "article",
+                            "authors": [
+                                "Dunning, Thom H."
+                            ],
+                            "title": "Gaussian basis sets for use in correlated molecular calculations. I. The atoms boron through neon and hydrogen",
+                            "journal": "J. Chem. Phys.",
+                            "volume": "90",
+                            "pages": "1007-1023",
+                            "year": "1989",
+                            "doi": "10.1063/1.456153"
+                        }
+                    ]
+                ]
+            }
+        ],
+        "elements": [
+            "1",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10"
+        ]
+    },
+    {
+        "reference_info": [
+            {
+                "reference_description": "The cc-pVDZ basis set",
+                "reference_data": [
+                    [
+                        "woon1994a",
+                        {
+                            "_entry_type": "article",
+                            "authors": [
+                                "Woon, David E.",
+                                "Dunning, Thom H."
+                            ],
+                            "title": "Gaussian basis sets for use in correlated molecular calculations. IV. Calculation of static electrical response properties",
+                            "journal": "J. Chem. Phys.",
+                            "volume": "100",
+                            "pages": "2975-2988",
+                            "year": "1994",
+                            "doi": "10.1063/1.466439"
+                        }
+                    ]
+                ]
+            }
+        ],
+        "elements": [
+            "2"
+        ]
+    },
+    {
+        "reference_info": [
+            {
+                "reference_description": "Common functions for cc-pVDZ and similar",
+                "reference_data": [
+                    [
+                        "prascher2011a",
+                        {
+                            "_entry_type": "article",
+                            "authors": [
+                                "Prascher, Brian P.",
+                                "Woon, David E.",
+                                "Peterson, Kirk A.",
+                                "Dunning, Thom H.",
+                                "Wilson, Angela K."
+                            ],
+                            "title": "Gaussian basis sets for use in correlated molecular calculations. VII. Valence, core-valence, and scalar relativistic basis sets for Li, Be, Na, and Mg",
+                            "journal": "Theor. Chem. Acc.",
+                            "volume": "128",
+                            "pages": "69-82",
+                            "year": "2011",
+                            "doi": "10.1007/s00214-010-0764-0"
+                        }
+                    ]
+                ]
+            }
+        ],
+        "elements": [
+            "3",
+            "4"
+        ]
+    },
+    {
+        "reference_info": [
+            {
+                "reference_description": "Common functions for cc-pVDZ and similar",
+                "reference_data": [
+                    [
+                        "prascher2011a",
+                        {
+                            "_entry_type": "article",
+                            "authors": [
+                                "Prascher, Brian P.",
+                                "Woon, David E.",
+                                "Peterson, Kirk A.",
+                                "Dunning, Thom H.",
+                                "Wilson, Angela K."
+                            ],
+                            "title": "Gaussian basis sets for use in correlated molecular calculations. VII. Valence, core-valence, and scalar relativistic basis sets for Li, Be, Na, and Mg",
+                            "journal": "Theor. Chem. Acc.",
+                            "volume": "128",
+                            "pages": "69-82",
+                            "year": "2011",
+                            "doi": "10.1007/s00214-010-0764-0"
+                        }
+                    ]
+                ]
+            },
+            {
+                "reference_description": "Additional functions to form cc-pVDZ",
+                "reference_data": [
+                    [
+                        "prascher2011a",
+                        {
+                            "_entry_type": "article",
+                            "authors": [
+                                "Prascher, Brian P.",
+                                "Woon, David E.",
+                                "Peterson, Kirk A.",
+                                "Dunning, Thom H.",
+                                "Wilson, Angela K."
+                            ],
+                            "title": "Gaussian basis sets for use in correlated molecular calculations. VII. Valence, core-valence, and scalar relativistic basis sets for Li, Be, Na, and Mg",
+                            "journal": "Theor. Chem. Acc.",
+                            "volume": "128",
+                            "pages": "69-82",
+                            "year": "2011",
+                            "doi": "10.1007/s00214-010-0764-0"
+                        }
+                    ]
+                ]
+            }
+        ],
+        "elements": [
+            "11",
+            "12"
+        ]
+    },
+    {
+        "reference_info": [
+            {
+                "reference_description": "Common functions for cc-pVDZ and similar",
+                "reference_data": [
+                    [
+                        "woon1993a",
+                        {
+                            "_entry_type": "article",
+                            "authors": [
+                                "Woon, David E.",
+                                "Dunning, Thom H."
+                            ],
+                            "title": "Gaussian basis sets for use in correlated molecular calculations. III. The atoms aluminum through argon",
+                            "journal": "J. Chem. Phys.",
+                            "volume": "98",
+                            "pages": "1358-1371",
+                            "year": "1993",
+                            "doi": "10.1063/1.464303"
+                        }
+                    ]
+                ]
+            },
+            {
+                "reference_description": "Additional functions to form cc-pVDZ",
+                "reference_data": [
+                    [
+                        "woon1993a",
+                        {
+                            "_entry_type": "article",
+                            "authors": [
+                                "Woon, David E.",
+                                "Dunning, Thom H."
+                            ],
+                            "title": "Gaussian basis sets for use in correlated molecular calculations. III. The atoms aluminum through argon",
+                            "journal": "J. Chem. Phys.",
+                            "volume": "98",
+                            "pages": "1358-1371",
+                            "year": "1993",
+                            "doi": "10.1063/1.464303"
+                        }
+                    ]
+                ]
+            }
+        ],
+        "elements": [
+            "13",
+            "14",
+            "15",
+            "16",
+            "17",
+            "18"
+        ]
+    },
+    {
+        "reference_info": [
+            {
+                "reference_description": "The cc-pVDZ basis set",
+                "reference_data": [
+                    [
+                        "koput2002a",
+                        {
+                            "_entry_type": "article",
+                            "authors": [
+                                "Koput, Jacek",
+                                "Peterson, Kirk A."
+                            ],
+                            "title": "Ab Initio Potential Energy Surface and Vibrational-Rotational Energy Levels of X2Σ+CaOH",
+                            "journal": "J. Phys. Chem. A",
+                            "volume": "106",
+                            "pages": "9595-9599",
+                            "year": "2002",
+                            "doi": "10.1021/jp026283u"
+                        }
+                    ]
+                ]
+            }
+        ],
+        "elements": [
+            "20"
+        ]
+    },
+    {
+        "reference_info": [
+            {
+                "reference_description": "The cc-pVDZ basis set",
+                "reference_data": [
+                    [
+                        "balabanov2005a",
+                        {
+                            "_entry_type": "article",
+                            "authors": [
+                                "Balabanov, Nikolai B.",
+                                "Peterson, Kirk A."
+                            ],
+                            "title": "Systematically convergent basis sets for transition metals. I. All-electron correlation consistent basis sets for the 3d elements Sc-Zn",
+                            "journal": "J. Chem. Phys.",
+                            "volume": "123",
+                            "pages": "064107",
+                            "year": "2005",
+                            "doi": "10.1063/1.1998907"
+                        }
+                    ],
+                    [
+                        "balabanov2006a",
+                        {
+                            "_entry_type": "article",
+                            "authors": [
+                                "Balabanov, Nikolai B.",
+                                "Peterson, Kirk A."
+                            ],
+                            "title": "Basis set limit electronic excitation energies, ionization potentials, and electron affinities for the 3d transition metal atoms: Coupled cluster and multireference methods",
+                            "journal": "J. Chem. Phys.",
+                            "volume": "125",
+                            "pages": "074110",
+                            "year": "2006",
+                            "doi": "10.1063/1.2335444"
+                        }
+                    ]
+                ]
+            }
+        ],
+        "elements": [
+            "21",
+            "22",
+            "23",
+            "24",
+            "25",
+            "26",
+            "27",
+            "28",
+            "29",
+            "30"
+        ]
+    },
+    {
+        "reference_info": [
+            {
+                "reference_description": "The cc-pVDZ basis set",
+                "reference_data": [
+                    [
+                        "wilson1999a",
+                        {
+                            "_entry_type": "article",
+                            "authors": [
+                                "Wilson, Angela K.",
+                                "Woon, David E.",
+                                "Peterson, Kirk A.",
+                                "Dunning, Thom H."
+                            ],
+                            "title": "Gaussian basis sets for use in correlated molecular calculations. IX. The atoms gallium through krypton",
+                            "journal": "J. Chem. Phys.",
+                            "volume": "110",
+                            "pages": "7667-7676",
+                            "year": "1999",
+                            "doi": "10.1063/1.478678"
+                        }
+                    ]
+                ]
+            }
+        ],
+        "elements": [
+            "31",
+            "32",
+            "33",
+            "34",
+            "35",
+            "36"
+        ]
+    }
+]
