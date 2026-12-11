@@ -334,6 +334,24 @@ def unrestricted(scf, integrals, directory, kind, bits, case, oracle, rohf=False
 
     residual_bound = k*D(rows[-1]["max_residual"]["value"])
     if rohf:
+        if case in ("oh", "li"):
+            # UHF-EQ-003 at the same determinant, not a separate UHF solve.
+            # Build the trial densities from the returned occupied columns,
+            # not from the ROHF density side-cars.
+            pa, pb = ([sum(c[i]*c[j] for c in occupied[spin]) for j, i in indices]
+                      for spin in ("alpha", "beta"))
+            p = [a+b for a, b in zip(pa, pb)]
+            uhf_one = sum(p[j+k*i]*h[i+k*j] for i, j in indices)
+            uhf_two = sum(
+                p[j+k*i]*p[l+k*m]*eri[i+k*(j+k*(l+k*m))] -
+                (pa[j+k*i]*pa[l+k*m]+pb[j+k*i]*pb[l+k*m])*eri[i+k*(l+k*(j+k*m))]
+                for i, j in indices for l, m in indices)/2
+            # Same small-basis AO contraction roundoff budget as the
+            # occupied-pair reconstruction above; no convergence allowance.
+            for key, value in (("one_electron", uhf_one), ("two_electron", uhf_two),
+                               ("total", uhf_one+uhf_two+nuclear)):
+                reported = D(r["energy"][key]["value"])
+                assert abs(value-reported) < 512*eps*max(1, abs(value)), (case, key, value, reported)
         orbital = orbitals["alpha"]
         fa, fb = (spin_fock(densities[spin]) for spin in ("alpha", "beta"))
         energies = list(map(D, r["orbitals"]["spatial"]["energies"]["values"]))

@@ -401,7 +401,11 @@ not recalculate SCF defaults in Python: it requires the three positive
 effective thresholds in the top-level output `thresholds` record, and checks
 that the echo uses those values for omitted thresholds and preserves the text
 of explicit input thresholds. Solver tests independently cover the defaults.
-This is an output consistency check, not an oracle for the thresholds.
+This is an output consistency check, not an oracle for the thresholds. The
+[SCF defaults](scf.md#thresholds) and [verification budgets](../verification/scf.md#proposed-decisions)
+were approved by the owner on 2026-12-11. Self-reference margins are change
+detectors, separate from the matched-branch binary32 cross-type budget and
+binary64 black-box tolerances.
 
 ### External reference
 

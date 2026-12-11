@@ -163,7 +163,8 @@ side-cars, and keep orbital energies inline, independent of the inline limit.
 The [restart archive](scf.md#replay-from-the-new-output) stores the verified
 starting coefficient bytes unchanged under the normal side-car naming rules.
 
-The geometry is never moved to a side-car file: the output document alone must
-identify the system and suffice to repeat the calculation. The inline limit is
-an input option and counts the elements of one array. Its default is 1024
-elements.
+The geometry is never moved to a side-car file: the output JSON identifies
+the system on its own. Replay also requires the recorded numerical context,
+applicable verified basis data and, for an SCF restart, the archived starting
+coefficient side-cars. The inline limit is an input option and counts the
+elements of one array. Its default is 1024 elements.

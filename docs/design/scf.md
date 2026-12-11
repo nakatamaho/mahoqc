@@ -14,7 +14,7 @@ Set the `integrals` request from `basis.functions`: request only the selected
 kind, and pass that `IntegralSet` to the solver as views. Keep its full ERI
 array for the entire run. Do not pack the ERIs or compute them on demand.
 
-| Target | Direct dependencies (proposed) | Role |
+| Target | Direct dependencies | Role |
 | --- | --- | --- |
 | `scf` | `core`, `linalg` | Typed math, views and eigensolves; no I/O or diagnostics |
 | `mahoqc-scf` | `core`, `io`, `system`, `basis`, `integrals`, `linalg`, `scf` | JSON, side-cars, numerical context, molecule, basis, integrals and solver dispatch |
@@ -22,7 +22,7 @@ array for the entire run. Do not pack the ERIs or compute them on demand.
 The executable uses `system` for spin counts and nuclear energy. The solver
 takes these as values; it does not link `system`, `basis` or `integrals`.
 
-**(proposed)** Use `scf::solve<Real>` with an in-memory overload taking
+Use `scf::solve<Real>` with an in-memory overload taking
 `ScfProblem<Real>`: read-only overlap, kinetic, attraction, and rank-four ERI
 views in [M2 ordering](integrals.md#ordering),
 spin counts and nuclear repulsion. The application builds these from the
@@ -45,7 +45,7 @@ sizes before reading arrays. Check rank before allocating iterative state.
 The executable checks restart metadata and bytes; the solver validates an
 optional guess's occupied blocks and metric once, after constructing $X$. All arithmetic runs in `Real` and in the active
 numerical context, not a binary64 staging type. M3 instantiates the enabled
-real types only; complex orbitals (proposed deferral) would require separate
+real types only; complex orbitals are deferred and would require separate
 mathematical and numerical review. Cost is dominated by storing $K^4$ ERIs and
 contracting them each iteration; additional memory is $O(K^2)$ including a
 bounded DIIS history.
@@ -53,7 +53,7 @@ bounded DIIS history.
 <a id="eigenproblems-and-overlap"></a>
 ## Eigenproblems and overlap
 
-**(proposed)** Use `linalg::symmetric_eigen` (`ssyev`, `dsyev`, MPLAPACK
+Use `linalg::symmetric_eigen` (`ssyev`, `dsyev`, MPLAPACK
 `Rsyev` including binary128 and MPFR), both for $S$ and for each projected
 symmetric eigensystem. Clone matrices when the original is still needed;
 the eigensolver overwrites its matrix. Do not use `xSYGV`: the rectangular
@@ -69,7 +69,10 @@ triangle of each symmetric matrix and mirroring it. Symmetrize transformed
 symmetric operators by triangle averaging before diagonalization.
 
 <a id="thresholds"></a>
-## Thresholds (proposed)
+## Thresholds
+
+The defaults, overlap admissibility and metric policy below were approved by
+the owner on 2026-12-11.
 
 Let $p$ be the active precision in bits and $e=\epsilon_{\mathrm{mach}}=2^{1-p}$
 the spacing at one, not unit roundoff ([scalar policy](scalar-types.md)).
@@ -78,7 +81,7 @@ $e^{a/b}$ as `math::exp(Real((Real(a) / Real(b)) * math::log(e)))`, where
 `e` is the typed spacing and `a` and `b` are integers. Use the existing typed
 real math and typed prefactors. Do not look up the rounded table entries.
 
-| `numerics.thresholds` key | Meaning | Provisional default |
+| `numerics.thresholds` key | Meaning | Default |
 | --- | --- | --- |
 | `overlap_eigenvalue` | Dimensionless eigenvalue cutoff | $64e$ |
 | `energy_change` | Absolute total-energy change in hartree | $16e^{4/5}$ |
@@ -109,10 +112,10 @@ These defaults are heuristics. A small rotation about a stationary determinant
 has a second-order energy cost, unlike its first-order gradient response.
 This motivates different exponents but does not bound solution error by the
 energy change between iterations. The exponents below one and the prefactors
-leave room for rounding in sums and matrix products. Calibrate in Part A on
-the six named RHF cases and the cutoff tests in the [verification plan](../verification/scf.md#precision-per-type-proposed).
-The owner approves or revises the defaults then. Check transfer to the named
-UHF and ROHF cases in Parts B/C; do not silently relax the defaults.
+leave room for rounding in sums and matrix products. [Part A](../verification/scf.md#scf-05-calibration)
+calibrated six RHF cases and checked cutoff behavior. [Part B](../verification/scf.md#part-b-default-calibration)
+and [Part C](../verification/scf.md#part-c-default-calibration) checked transfer
+to UHF and ROHF without relaxing the defaults.
 
 <a id="iteration-and-final-orbitals"></a>
 ## Iteration and final orbitals
@@ -157,7 +160,7 @@ Neither aufbau nor a small commutator certifies a minimum.
    For ROHF label the orbital energy convention `roothaan_1960`.
 
 <a id="diis-proposed-numerical-test"></a>
-### DIIS (proposed numerical test)
+### DIIS numerical policy
 
 For each spin/block use the common retained coordinate frame. The combined
 UHF error is the concatenation in alpha, beta order, with a single set of
@@ -192,7 +195,9 @@ oldest pair first. At iteration 2 or later, with at least two pairs:
   Focks, energies or residuals and a failed orbital eigensolve are
   `numerical_failure`, not reasons to prune DIIS history.
 
-## Input document (proposed field choices)
+<a id="input-document-proposed-field-choices"></a>
+<a id="input-document"></a>
+## Input document
 
 Use the [version 1 input envelope](input-output-schema.md#input-document)
 and [runtime invocation](runtime-model.md#executables). `method` and
@@ -229,7 +234,7 @@ common `output` options; SCF always writes MO coefficients and densities as
 side-cars, even when smaller than `inline_limit`.
 
 <a id="restart-proposed-field-choices"></a>
-### Restart (proposed field choices)
+### Restart
 
 A `file` restart reads a successful version-2 `mahoqc-scf` output. Resolve
 `file` from the new input directory. Keep the source JSON at the root of
@@ -257,7 +262,7 @@ parsed values in the working type, not decimal spellings or JSON member
 order. Compare inline shell values as well: the M2 shell list alone records
 structure, not inline exponents and coefficients. Verify that a named
 basis's digest agrees with the source basis provenance and with the data
-verified for this run. Require the same method and spin counts (proposed);
+verified for this run. Require the same method and spin counts;
 run controls may change. There is no basis projection or type conversion.
 
 Check the [descriptor and encoding](side-car-format.md#reading): plain file
@@ -310,7 +315,8 @@ Remove the first archive and extract the second result's `input` into
 `second/replay.json`. Running that input with the same context repeats the
 second calculation without opening anything in `first`.
 
-## Output document (proposed field choices)
+<a id="output-document-proposed-field-choices"></a>
+## Output document
 
 Use the common version-2 success/error envelopes and provenance, including
 actual thresholds at top level. Success `results` contains:
@@ -372,7 +378,8 @@ For an outgoing step that appends to eight stored pairs, evicts one, and
 prunes two before a successful solve, the counts are `diis_vectors: 6`,
 `diis_evicted: 1`, `diis_pruned: 2`.
 
-### Validation order and errors (proposed mappings)
+<a id="validation-order-and-errors-proposed-mappings"></a>
+### Validation order and errors
 
 After the common envelope and numerical-context checks, validate the system
 before interpreting the method. Within each stage follow the existing module
@@ -434,9 +441,10 @@ Use the existing error document without partial results or success side-cars
 for nonconvergence. Use the runtime rules for unsupported types and back-end
 errors. The executable emits JSON only on stdout.
 
+<a id="reproducibility-and-deferred-work"></a>
 ## Reproducibility and deferred work
 
-**(proposed)** Use serial MahoQC contraction order and the fixed frame
+Use serial MahoQC contraction order and the fixed frame
 throughout each run. Follow the [runtime reproducibility limits](runtime-model.md#reproducibility)
 and record backend, precision, threads and input/data identities. Report
 backend eigenvector signs and rotations as returned: compare densities or
@@ -446,17 +454,19 @@ no bitwise agreement across back ends or guarantees about branch selection.
 
 Deferred by the owner: stability analysis, point-group symmetry, level shift,
 fractional occupation, second-order SCF, packed ERIs, and direct SCF.
-Overlap-based occupation tracking is also deferred by the owner. Further
-proposed deferrals are complex orbitals, damping and restart conversion.
+Overlap-based occupation tracking is also deferred by the owner. Complex
+orbitals, SCF damping, and restart across methods or bases were deferred
+beyond M3 by the owner on 2026-12-11.
 
 <a id="proposed-decisions"></a>
-## Proposed decisions
+## Owner decisions
 
-The owner requirements are unchanged. Review the proposed real-only domain,
-API names and ownership, overlap failure/metric checks and cutoff equality,
-scalar defaults and iteration cap, contraction order and symmetric solve,
-shared UHF coefficients and norm, DIIS scaling/conditioning/fallback, final
-in-class reporting, single basis selector, JSON names/placement and errors,
-restart record layout, same-method/count restriction and retained-span check, and
-reproducibility limits above. Verification choices and precision budgets are
-listed in the [verification plan](../verification/scf.md#proposed-decisions).
+The real-only domain, API names and ownership, overlap failure and metric
+checks, cutoff equality, scalar defaults, contraction order and symmetric
+solve, shared UHF coefficients and norm, DIIS scaling/conditioning/fallback,
+final in-class reporting, single basis selector, JSON names/placement and
+errors, restart layout, same-context restrictions, archival and retained-span
+checks, and reproducibility limits were approved by the owner on 2026-12-11.
+The cap of 200 was decided earlier (see [Input document](#input-document)).
+Verification choices and precision budgets are recorded in the
+[verification decisions](../verification/scf.md#proposed-decisions).

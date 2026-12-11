@@ -2,7 +2,8 @@
 
 Non-normative. The owner decisions of 2026-12-11 set the implementation order:
 A RHF and DIIS, B UHF, C ROHF, D regressions, samples and black-box comparison.
-This contribution stops at planning and formulation for all four parts.
+The original contribution stopped at planning and formulation; dispositions
+of its open issues are linked below.
 
 <a id="sources-consulted"></a>
 ## Sources consulted
@@ -19,7 +20,7 @@ This contribution stops at planning and formulation for all four parts.
 - [Roothaan (1960)](../../references/bibliography.md#roothaan-1960), pp.
   180–185, Eqs. (17)–(20), (24)–(38), (49)–(53) and Sec. 5: translate the
   half-closed-shell constants and check the sign in the single operator
-  against the page image of Eq. (36). Do not use the two-operator energies
+  against the page image of Eq. (36) (see the [review disposition](../../verification/scf.md#source-fidelity)). Do not use the two-operator energies
   of Eq. (32) or an arbitrary effective Fock matrix.
 - [Pulay (1980)](../../references/bibliography.md#pulay-1980), pp. 394–395,
   Eqs. (3)–(6): affine constraint and least-squares extrapolation. [Pulay
@@ -43,13 +44,23 @@ algebraically on nested and mutually orthogonal occupied spaces. Orthogonalizati
 and the spin diagnostic are derived here from definitions, with the spectral
 reduction cross-checked against Loos, Eq. (2.45). Static checks do not verify these identities numerically.
 
-The 2026-12-11 owner decisions specify aufbau filling of the Roothaan
-coupling eigenvalues and a project-chosen OH distance of 1.85 bohr.
-Overlap tracking is deferred. Restart requires the same basis and scalar
-type and archives the actual starting orbitals. The existing STO-3G Li data
-are available; Part D must check the active digest and normalization.
-Convergence and cutoff behavior in binary32, particularly water/cc-pVDZ,
-remain unmeasured. Calibrate provisional defaults in Part A for owner
-approval; review the acceptance budgets with the measured results. See the
-[design decisions](../../design/scf.md#proposed-decisions) and
-[verification plan](../../verification/scf.md).
+Dispositions (2026-12-11):
+
+- [ROHF aufbau filling](../../design/scf.md#iteration-and-final-orbitals) and
+  the [project-chosen OH distance of 1.85 bohr](../../verification/scf.md#part-d-regressions-and-samples)
+  are recorded; [overlap tracking is deferred](../../design/scf.md#reproducibility-and-deferred-work).
+- [Restart context restrictions](../../design/scf.md#restart-proposed-field-choices)
+  and [archival of starting orbitals](../../design/scf.md#replay-from-the-new-output)
+  are implemented and tested.
+- [Part D](../../verification/scf.md#implementation-record-part-d) checked the
+  active STO-3G Li digest and normalization convention without reimporting.
+- Binary32 convergence (including water/cc-pVDZ) and cutoff behavior were
+  measured in [A](../../verification/scf.md#scf-05-calibration), with transfer
+  and cross-type results in [B](../../verification/scf.md#part-b-default-calibration),
+  [C](../../verification/scf.md#part-c-default-calibration) and
+  [D](../../verification/scf.md#cross-type-comparison).
+- The owner approved the [defaults and metric policy](../../design/scf.md#thresholds)
+  and [verification budgets](../../verification/scf.md#proposed-decisions).
+  The [source fidelity](../../verification/scf.md#source-fidelity) and
+  [evidence scope](../../verification/scf.md#precision-per-type-proposed)
+  dispositions are separate from milestone acceptance.

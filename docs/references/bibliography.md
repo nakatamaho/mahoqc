@@ -30,7 +30,7 @@ authoritative bibliographic records.
 - Container: Wiley, 2000
 - ISBN: `9780471967552` (verified)
 - DOI: [`10.1002/9781119019572`](https://doi.org/10.1002/9781119019572) (verified electronic edition)
-- Copy consulted: the paperback reprint of November 2012, PB ISBN `9781118531471`, as printed on the copyright page of that copy (verified against the copyright page, 2026-12-09). Chapters 6 and 9, cited by section, equation, and table numbers in the documents of milestone M2, were read from this printing; the numbers cited are those of this printing.
+- Copy consulted: the paperback reprint of November 2012, PB ISBN `9781118531471`, as printed on the copyright page of that copy (verified against the copyright page, 2026-12-09). Chapters 6 and 9, cited by section, equation, and table numbers in the documents of milestone M2, were read from this printing; the numbers cited are those of this printing. The [M3 source notes](../notes/scf/m3-scf-notes.md#sources-consulted) record the Chapter 10 sections consulted for determinant variation, density normalization, SCF and DIIS.
 - Relevance to MahoQC: Gaussian basis functions and molecular integral notation.
 
 <a id="boys-1950"></a>

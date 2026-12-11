@@ -1,8 +1,8 @@
 # Hartree–Fock in a finite AO basis
 
-Normative specification for M3, pending scientific review. The domain is a
-single determinant with real orbitals in the real M2 AO basis (proposed); all
-energies are in hartree. Use the [system spin counts](../system/molecular-system.md#geo-eq-011),
+Normative specification for M3. The domain, approved by the owner on
+2026-12-11, is a single determinant with real orbitals in the real M2 AO
+basis. All energies are in hartree. Use the [system spin counts](../system/molecular-system.md#geo-eq-011),
 with $N_{\alpha}\ge N_{\beta}$, and [notation](../notation.md#self-consistent-field-proposed-extensions).
 Energy is an expectation value, not a sum of orbital eigenvalues. A solution
 is stationary in the retained variational space; it need not minimize the
@@ -49,7 +49,7 @@ Use spatial AO overlap $S=U\operatorname{diag}(s)U^T$ with orthogonal $U$.
 Retain the positive eigenvalues $s_j\ge\tau_S$ (the $j$ here labels overlap
 eigenmodes, not occupied MOs); $U_{\mathrm r}$ contains the corresponding
 columns and $s_{\mathrm r}$ the corresponding eigenvalues. Numerical
-admissibility is specified in the [design](../../design/scf.md#thresholds).
+admissibility, approved by the owner on 2026-12-11, is specified in the [design](../../design/scf.md#thresholds).
 
 <a id="scf-eq-002"></a>
 **Equation `SCF-EQ-002`**
@@ -133,7 +133,8 @@ $$
 $$
 
 Use independent alpha and beta residuals, concatenated without cancellation
-or relative spin weighting (proposed). Both methods with two spin densities
+or relative spin weighting, as approved by the owner on 2026-12-11. Both
+methods with two spin densities
 (UHF and ROHF) use
 
 <a id="uhf-eq-003"></a>

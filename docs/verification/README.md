@@ -53,7 +53,11 @@ Decision record: owner decision of 2026-12-09 on the test run time.
 - **Default run.** A plain `ctest` (with `-j8`) is the run of every change. Each
   test takes at most about 30 s and the whole suite at most about 2 min, in
   every configuration, the Debug build with AddressSanitizer and
-  UndefinedBehaviorSanitizer included.
+  UndefinedBehaviorSanitizer included. The owner approved retaining
+  `regression:scf-rhf-water-ccpvdz:mpfr-256` in the default suite on
+  2026-12-11 as an exception to this target: about 239 s wall in Debug
+  with sanitizers, 17.8 s CPU in Release, labelled `slow`
+  (see [M3 timings](scf.md#speed-labels)).
 - **Reference data.** Reference data are representative cases, not exhaustive
   grids: every case type of a verification plan is present, with a sample of
   the combinations where there are many, about 1 MB per module.

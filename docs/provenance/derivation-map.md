@@ -31,9 +31,12 @@ verification records are complete.
 | UHF and spin diagnostic (M3 B) | [Pople and Nesbet (1954)](../references/bibliography.md#pople-nesbet-1954); independent spin-ladder derivation | [M3 notes](../notes/scf/m3-scf-notes.md) | [Spin variations](../derivations/scf/hartree-fock.md#uhf-independent-variations), [spin ladder](../derivations/scf/hartree-fock.md#total-spin-of-a-collinear-determinant) | [`UHF-EQ-001`](../formulation/scf/hartree-fock.md#uhf-eq-001)–[`UHF-EQ-004`](../formulation/scf/hartree-fock.md#uhf-eq-004) | [`verify_uhf.py`](../../tools/symbolic/verify_uhf.py) | [Iteration](../design/scf.md#iteration-and-final-orbitals), [restart](../design/scf.md#restart-proposed-field-choices) | [`scf.cpp`](../../modules/scf/src/scf.cpp), [`mahoqc-scf`](../../apps/scf/calculate.hpp) | [Typed tests](../../modules/scf/tests/test_scf.cpp), [executable tests](../../apps/scf/tests/test_mahoqc_scf.py), [independent oracle](../../tools/reference/scf-uhf-oracle.py) | [Implementation record and calibration](../verification/scf.md#implementation-record-part-b) | Implemented (M3 B) |
 | ROHF (M3 C) | [Roothaan (1960)](../references/bibliography.md#roothaan-1960), Eq. (36) and Sec. 5 | [M3 notes](../notes/scf/m3-scf-notes.md) | [Single coupling operator](../derivations/scf/hartree-fock.md#rohf-high-spin-determinant-and-the-single-coupling-operator) | [`ROH-EQ-001`](../formulation/scf/hartree-fock.md#roh-eq-001)–[`ROH-EQ-002`](../formulation/scf/hartree-fock.md#roh-eq-002) | [`verify_rohf.py`](../../tools/symbolic/verify_rohf.py) | [Iteration](../design/scf.md#iteration-and-final-orbitals), [restart](../design/scf.md#restart-proposed-field-choices) | [`scf.cpp`](../../modules/scf/src/scf.cpp), [`mahoqc-scf`](../../apps/scf/calculate.hpp) | [Typed tests](../../modules/scf/tests/test_scf.cpp), [executable tests](../../apps/scf/tests/test_mahoqc_scf.py), [independent oracle](../../tools/reference/scf-uhf-oracle.py) | [Implementation record and calibration](../verification/scf.md#implementation-record-part-c) | Implemented (M3 C) |
 
-M3 documentation was AI-assisted using the cited scientific literature and
-MahoQC documentation. No competing QC source was accessed for this work;
-no implementation or verification evidence is claimed.
+The original M3 documentation-only contribution was AI-assisted using the
+cited scientific literature and MahoQC documentation. It did not include
+implementation or verification evidence; the later A–C contributions are
+linked above. The acceptance-review follow-up was AI-assisted using MahoQC
+formulation and tests. Its [verification record](../verification/scf.md#implementation-record-part-c)
+links the Li and OH same-determinant check. No competing QC source was accessed.
 
 ## Black-box validation
 
@@ -57,3 +60,4 @@ read.
 | Topic | External program | Inputs | Tool | Record | Result |
 | --- | --- | --- | --- | --- | --- |
 | Overlap, kinetic-energy, nuclear-attraction, and electron-repulsion integrals over Cartesian and solid-harmonic functions (M2) | PySCF 2.15.1, through its documented user interface (owner decision of 2026-12-10) | Nine cases of [`regressions/M000002/`](../../regressions/M000002/README.md), binary64 | [`compare-integrals.py`](../../tools/blackbox/compare-integrals.py) (not part of CTest) | [Black-box comparison](../verification/integrals.md#black-box-comparison) (2026-12-10) | No disagreement in 448 checks; one result above rounding level and within the a priori bound, recorded as not investigated |
+| RHF, UHF and ROHF total energies and UHF spin squared (M3) | PySCF 2.15.1, through its documented user interface (owner decision of 2026-12-11) | Ten successful cases of [`regressions/M000003/`](../../regressions/M000003/README.md), binary64 | [`compare-scf.py`](../../tools/blackbox/compare-scf.py) (not part of CTest) | [Black-box comparison](../verification/scf.md#black-box-comparison) (2026-12-11) | Ten energies and both UHF spin diagnostics agree within the approved tolerances on matched branches |

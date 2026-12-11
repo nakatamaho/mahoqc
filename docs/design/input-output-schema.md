@@ -161,14 +161,14 @@ the overlap matrix, has the unit name `dimensionless`
 
 A section is added to the schema only when the module that reads it is designed.
 `schema`, `system`, and `numerics` are required. `method` and `basis` are
-optional; until their modules are designed, each must be an object, and it is
-passed to the module and echoed in the output as given, without further checks.
-The `basis` section is specified in [`integrals.md`](integrals.md#input-document)
-("Input document"): `mahoqc-integrals` requires it and reads it through the
-`basis` module; `mahoqc-system` keeps its pass-through role (an object, echoed
-as given). `io` checks only that the section is an object. For M3,
-[`mahoqc-scf`](scf.md) proposes requiring both `method` and `basis` and
-specifies the allowed options and thresholds.
+optional at the common envelope level; `io` checks that each is an object
+when present. `mahoqc-system` and `mahoqc-integrals` pass through `method` and
+echo it as given. `mahoqc-system` also passes through `basis`, while
+`mahoqc-integrals` requires it and reads it through the `basis` module (see
+[its input design](integrals.md#input-document)). For M3,
+[`mahoqc-scf`](scf.md#input-document) requires both objects and echoes a
+validated, defaulted `method`, rewriting a file restart to an
+[archived restart record](scf.md#replay-from-the-new-output).
 
 ### System
 
@@ -270,12 +270,14 @@ input file the output was computed from.
 
 ## Output document
 
+Historical version-1 envelope example (the current output version is 2):
+
 ```json
 {
   "schema": { "name": "mahoqc-output", "version": 1 },
   "status": "success",
   "provenance": {
-    "program": "mahoqc-scf",
+    "program": "mahoqc-system",
     "version": "0.1.0",
     "source_revision": "…",
     "compiler": "…",
@@ -362,12 +364,15 @@ a third member, `data_directory`, is the data directory the run read, as
 `executable` ([`basis.md`](basis.md#finding-the-data-directory)), or `null`
 when the run determined none; an error document carries it as well.
 
-The `run` record is the only part of the output that may differ between two runs
-of the same build with the same input and the same data files, that is, with
-equal `provenance.data_files`. The data files can differ between two such runs,
-because the data directory is chosen outside the input
-([`basis.md`](basis.md#finding-the-data-directory)); `provenance.data_files`
-then records the difference. Comparison tools ignore the `run` record.
+Comparison tools ignore the `run` record. Replay requires the same build,
+input, verified data and numerical context, including backend and thread
+settings, and the archived starting side-cars for an SCF restart. The data
+directory is chosen outside the input ([`basis.md`](basis.md#finding-the-data-directory));
+`provenance.data_files` records the identity of the data actually used.
+The [runtime reproducibility limits](runtime-model.md#reproducibility) and
+[SCF branch limits](scf.md#reproducibility-and-deferred-work) still apply:
+this is not a promise of bitwise agreement across backends or of the same
+determinant at a cross-class degeneracy.
 
 <a id="errors"></a>
 ### Errors

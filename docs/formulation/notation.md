@@ -188,15 +188,16 @@ The following matrix names are reserved:
 - $S_{\mu\nu}$ is the AO overlap matrix.
 - $h_{\mu\nu}$ is the one-electron core Hamiltonian matrix when that object is introduced.
 - $F_{\mu\nu}$ is a Fock matrix when applicable.
-- $P_{\mu\nu}$ is an SCF one-particle density matrix; see [Closed-shell density matrix](#closed-shell-density-matrix).
+- $P_{\mu\nu}$ is the spin-summed SCF AO density matrix; the [paired closed-shell formula](#closed-shell-density-matrix) is a special case.
 
 The symbols $\gamma$ and $\Gamma$ are reserved for reduced density matrices and MUST NOT be used casually for unrelated quantities. Hermitian conjugation is $A^\dagger$, complex conjugation is $z^{\ast}$, and transpose is $A^T$. Matrices MUST NOT be assumed real unless the relevant formulation explicitly restricts the problem to the real case.
 
 The role distinguishes the two uses of $P$: in an orbital label or a sum over spin orbitals it is a combined index; in a matrix expression it denotes the spin-summed AO density, written $P_{\mu\nu}$ when indexed by AOs.
 
 <a id="self-consistent-field-proposed-extensions"></a>
-## Self-consistent field (proposed extensions)
+## Self-consistent field
 
+The M3 SCF notation was approved by the owner on 2026-12-11.
 For M3, superscript $\sigma$ on $C^{\sigma}$, $P^{\sigma}$ or $F^{\sigma}$ labels
 a spin block in UHF or ROHF. The RHF two-electron contribution to the
 Fock matrix is $G$ in SCF matrix expressions, not a primitive Gaussian.
@@ -368,7 +369,7 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 | Spin-orbital index | Uppercase $P,Q,R,S$ | Lowercase $p,q,r,s$, specified locally |
 | Core Hamiltonian matrix | $h_{\mu\nu}$ | $H_{\mu\nu}$ |
 | Number of nuclei | $N_{\mathrm{nuc}}$ | $M$; MahoQC writes $\mathcal M$ for the multiplicity |
-| Total spin and its projection | $\mathcal S$, $\mathcal M_S$ | $S$, $M_S$; MahoQC uses plain $S$ as a spin-orbital index |
+| Total spin and its projection | $\mathcal S$, $\mathcal M_S$ | $S$, $M_S$; MahoQC uses plain $S$ as a combined spin-orbital index or the AO overlap matrix, depending on context |
 | Spin operators | $\hat{\mathcal S}^2$, $\hat{\mathcal S}_z$ | $\hat S^2$, $\hat S_z$ |
 | Primitive Gaussian exponents | $\xi_a$, $\xi_b$, $\xi_c$, $\xi_d$, and $\xi_g$ | $\alpha$, $\beta$, $\gamma$, $\delta$; MahoQC reserves $\alpha$, $\beta$ for spin, $\gamma$ for the 1-RDM, and $\delta$ for the Kronecker symbol |
 | Centers of primitive Gaussians | $\mathbf R_a$, $\mathbf R_b$, $\mathbf R_c$, $\mathbf R_d$ | $\mathbf A$, $\mathbf B$, $\mathbf C$, $\mathbf D$; MahoQC uses upper-case letters for nuclear labels |
@@ -379,10 +380,10 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 
 ## Revision history
 
-- M3 documentation (proposed): added SCF block labels, orthogonal coordinates,
+- 2026-12-11 (approved by the owner): added M3 SCF block labels, orthogonal coordinates,
   and residual notation, distinguishing retained indices and the matrix uses
   of $P$ and $G$ by role, without changing existing equation IDs or meanings.
 
 - 2026-12-09: section [Gaussian basis functions and molecular integrals](#gaussian-basis-functions-and-integrals) added for milestone M2, with the corresponding rows of [Relation to the source notation](#relation-to-the-source-notation). After review on the same day, symbols that clashed with existing ones were replaced: the Gaussian-product prefactor $K_{ab}$ by $\Xi_{ab}$, the primitive count $G$ by $N_{\mathrm{prim}}$, the primitive index $h$ by $g'$, the Boys series terms $\tau_{n,k}$ by $f_{n,k}$, the asymptotic truncation $K$ by $J$, and the leading term $L_n$ by $\mathcal L_n$; rows for the primitive Gaussian, $\mathcal A_{\ell}$, $L$, and the Boys auxiliaries were added, and an explicit anchor for [Matrix notation](#matrix-notation). No equation ID was added or changed, and no equation changed its mathematical meaning.
-- 2026-12-08: section [Molecular system](#molecular-system) added for milestone M1. Total spin $\mathcal S$, its projection $\mathcal M_S$, and the spin operators $\hat{\mathcal S}^2$, $\hat{\mathcal S}_z$ are calligraphic (owner decision of 2026-12-08), so that plain $S$ keeps its single meaning as a spin-orbital index. Rows for the number of nuclei, the total spin, and the spin operators added to [Relation to the source notation](#relation-to-the-source-notation). No equation ID was added or changed.
+- 2026-12-08: section [Molecular system](#molecular-system) added for milestone M1. Total spin $\mathcal S$, its projection $\mathcal M_S$, and the spin operators $\hat{\mathcal S}^2$, $\hat{\mathcal S}_z$ are calligraphic (owner decision of 2026-12-08), so that plain $S$ does not denote a spin quantum number (it denotes a combined spin-orbital index or the AO overlap matrix, depending on context). Rows for the number of nuclei, the total spin, and the spin operators added to [Relation to the source notation](#relation-to-the-source-notation). No equation ID was added or changed.
 - 2026-12-07: orbital symbols changed to $\phi_{\mu}$ (AO), $\psi_{p}$ (spatial MO), and $\chi_{P}$ (spin orbital), previously $\chi_{\mu}$, $\phi_{p}$, and $\psi_{p\sigma}$. The spin function is written $\sigma(\omega)$. Equations [`NOT-EQ-014`](#not-eq-014) to [`NOT-EQ-018`](#not-eq-018) added. The meaning of existing equation IDs is unchanged.

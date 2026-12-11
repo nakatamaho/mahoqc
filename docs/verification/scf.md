@@ -8,6 +8,7 @@ cross-check). Keep results of the three verification layers
 separate, as in [M2](integrals.md). Parts A–C must each verify their formulation
 and implementation before D freezes reference values.
 
+<a id="source-fidelity"></a>
 ## Source fidelity
 
 For the equation-by-equation source scope see the [working notes](../notes/scf/m3-scf-notes.md#sources-consulted).
@@ -18,8 +19,16 @@ operator (including diagonal blocks), not merely whether it has the correct
 stationary conditions. Check that the residual and extrapolated operators
 refer to one fixed orthogonal coordinate frame, as required by Pulay (1982).
 
+The documents review of 2026-12-11 checked the sign of the open-shell term
+and the half weights in Roothaan (1960) Eq. (36) on the rendered page, and
+checked the [derivation of the full coupling operator](../derivations/scf/hartree-fock.md#rohf-high-spin-determinant-and-the-single-coupling-operator),
+including its diagonal blocks. Separately, the part C review checked the
+implementation against independent direct ROHF minimization and found
+agreement within `1.2e-12` hartree. This numerical check is not a source-page
+check.
+
 <a id="mathematical-correctness-proposed-checks"></a>
-## Mathematical correctness (proposed checks)
+## Mathematical correctness checks
 
 Use exact SymPy matrices and integral symbols constrained only by real ERI
 permutations. Compare the determinant expectation against the trace expression
@@ -49,7 +58,7 @@ using cases with unique, nonunique and exactly cancelling errors (including
 singular Gram but nonsingular bordered matrix).
 
 <a id="independent-oracles-proposed"></a>
-## Independent oracles (proposed)
+## Independent oracles
 
 - **A:** For minimal-basis H2 (identical one-function shells on the two
   nuclei), use exchange-of-centres symmetry. Normalize the even and odd
@@ -71,7 +80,7 @@ singular Gram but nonsingular bordered matrix).
   check. A second SCF with the same extrapolation is not the primary oracle.
 
 <a id="implementation-correctness-proposed"></a>
-## Implementation correctness (proposed)
+## Implementation correctness
 
 - **A:** Test symmetry and positive metric, cutoff boundaries including
   tolerated and materially negative overlap eigenvalues, dropped count,
@@ -146,7 +155,7 @@ singular Gram but nonsingular bordered matrix).
   minimize the unrestricted energy; it is not a new guess option.
 
 <a id="precision-per-type-proposed"></a>
-### Precision per type (proposed)
+### Precision per type
 
 Test binary32, binary64, and available binary128 and MPFR instantiations
 (including two MPFR precisions). Defaults and accepted residuals must use the
@@ -157,22 +166,24 @@ unit roundoff $u$, with $m u<1$). Keep those
 rounding comparisons separate from the algorithmic cutoff and the user
 convergence tolerances. Compare wider types to the high-precision oracle at
 matched rank and branch; vary oracle precision until its own uncertainty is
-below the acceptance budget. For nonanalytic cases establish energy accuracy
-by repeat runs with tighter thresholds and an independent local search, not
-by equating the energy-change threshold to an error bar.
+below the acceptance budget. Do not equate the energy-change threshold to
+an error bar.
 
-In Part A, measure the proposed defaults on all six named RHF cases below
-and on near-cutoff models. Verify the boundary with eigenvalues immediately
-below, at and above the cutoff (use exact prescribed spectra for the gate).
-For an ill-conditioned retained example, use a two-AO unit-diagonal
-matrix with one eigenvalue just above the cutoff. Compare the projected Fock
-and density with a high-precision calculation at the same rank, separately
-from the metric-defect check. Record separately the error from dropping a
-mode and the error from stopping the iterations in the retained space.
-Tabulate observed accuracy, residuals and convergence by case, type, rank
-and branch. Present results for owner approval before adopting or changing
-defaults in Part A. Check the same metrics for the open-shell cases in B/C.
+The acceptance review of 2026-12-11 accepted the representative independent
+oracles ([H2 and HeH+ for RHF](#paired-determinant-oracle),
+[H, Li and OH for UHF](#unrestricted-determinant-oracle) and [for ROHF](#implementation-record-part-c)),
+together with the [production calibration against MPFR-512](#scf-05-calibration)
+and the [PySCF comparison](#black-box-comparison), as evidence for the
+larger named cases. The MPFR production run is not an independent oracle.
+Tightened executable checks are representative, not a sweep of every case.
 
+The [near-cutoff model](#near-cutoff-two-ao-model) uses prescribed spectra
+for the gate and exact analytic Fock and density values instead of a
+numerical high-precision comparison. It separates the effect of dropping
+a mode from iteration stopping error. When the MPFR metric guard refuses
+the retained space, there is no measured projected Fock or density error.
+
+The binary32 cross-type budget was approved by the owner on 2026-12-11.
 For the finite M3 binary32 regression set require successful convergence
 with default thresholds and $|E_{32}-E_{64}|\le 256\epsilon_{32}|E_{64}|$,
 where $\epsilon_{32}=2^{-23}$ is spacing at one. This is about $3.05\times10^{-5}$
@@ -185,7 +196,9 @@ rounding; report both if not. Record energy differences, final residuals,
 ranks and iterations. No loosening after a disagreement without investigation
 and owner review.
 
-## Part D regressions and samples (proposed instances)
+<a id="part-d-regressions-and-samples-proposed-instances"></a>
+<a id="part-d-regressions-and-samples"></a>
+## Part D regressions and samples
 
 Under `regressions/M000003/`, use the existing [regression policy](../../regressions/README.md).
 Use the shared [H2](../../regressions/molecules/h2.xyz) and
@@ -231,7 +244,7 @@ separate records for matched black-box results and any applicable published
 numbers. Where an expected-error fixture fits the
 harness, use `expected_errors`, not a self-reference for a failure.
 
-Compare the following paths, with per-type tolerances to be calibrated:
+Compare the following paths using the [calibrated per-type margins](#implementation-record-part-d):
 
 | Path(s) under `results` | Comparison |
 | --- | --- |
@@ -249,7 +262,7 @@ such, not as a rounding discrepancy. The ordinary harness compares each
 type to its own reference. Assign speed labels only after measurement, by
 the harness [Release CPU-time rule](../design/regression-harness.md#measuring-the-speed).
 
-Named negative and cutoff tests (proposed): `scf-rhf-h2-iteration-cap`
+Named negative and cutoff tests: `scf-rhf-h2-iteration-cap`
 (nonconvergence with a nonstationary fixture), `scf-rhf-h2-doublet` (charged
 H2 with valid doublet counts; RHF rejection), `scf-uhf-li-singlet` and
 `scf-rohf-li-singlet` (odd-electron parity), `scf-uhf-h2-doublet` and
@@ -279,7 +292,7 @@ Use distinct prefixes for the two runs. No result or side-car is checked in,
 and no sample depends on another sample's generated files.
 
 <a id="black-box-comparison-proposed-protocol"></a>
-## Black-box comparison (proposed protocol)
+## Black-box comparison protocol
 
 Follow [M2](integrals.md#black-box-comparison): PySCF is a separate
 validator, through its documented user interface only, never a dependency
@@ -298,22 +311,26 @@ common metric. Record rank, counts, and the spin projector differences as
 branch evidence, not equal energy as a branch identifier. If the data or
 branch cannot be matched, report the comparison as inconclusive. Do not
 compare ROHF orbital energies across
-canonicalization conventions. For binary64 propose a preliminary absolute
-energy comparison limit of $10^{-8}$ hartree on these cases (allowing finite
-convergence and external data serialization; not an a priori error bound),
-recording raw differences and investigating discrepancies rather than tuning
-limits or overwriting external reference values. A comparison involving
+canonicalization conventions. For binary64 the absolute limits approved by
+the owner on 2026-12-11 are $10^{-8}$ hartree in total energy and $10^{-8}$
+in UHF spin squared. These allow for finite convergence and external data
+serialization; they are not a priori error bounds. Require a $10^{-7}$
+projector branch gate, $10^{-10}$ relative overlap and kinetic identification
+gate, and $10^{-10}$ hartree energy tightening gate. Record raw differences
+and investigate discrepancies rather than tuning limits or overwriting
+external reference values. A comparison involving
 basis data that cannot be matched is not validation of the same problem.
 The part D [comparison record](#black-box-comparison) reports the outcome.
 
 <a id="proposed-decisions"></a>
-## Proposed decisions
+## Owner decisions
 
-The exact/small-model oracles, tolerance methodology, 256-spacing binary32
-budget, case/sample names and type coverage, spherical representation,
-and preliminary black-box comparison budget and
-protocol are proposed. The scientific invariants are consequences of the
-formulation, not new method options.
+The exact and small-model oracles, tolerance methodology, matched-branch
+256-spacing binary32 budget, case/sample names and type coverage, spherical
+representation, self-reference change-detector margins, and black-box
+comparison protocol and limits were approved by the owner on 2026-12-11.
+The scientific invariants follow from the formulation; they are not new
+method options.
 
 <a id="implementation-record"></a>
 ## Implementation record (M3 part A)
@@ -350,6 +367,7 @@ formulation, not new method options.
   validation and replay without the source archive. CTest labels these
   `M3;scf`; calibration is separate and serial, not a default test.
 
+<a id="paired-determinant-oracle"></a>
 ### Paired determinant oracle
 
 [`scf-paired-oracle.py`](../../tools/reference/scf-paired-oracle.py) evaluates
@@ -451,6 +469,7 @@ thresholds and the eight-vector DIIS subspace unchanged. The two MPFR-512
 water cases now converge within the default in 128 and 138 iterations,
 respectively, matching their earlier cap-250 retries.
 
+<a id="near-cutoff-two-ao-model"></a>
 #### Near-cutoff two-AO model
 
 The typed test uses a unit-diagonal overlap with off-diagonal $1-\delta$,
@@ -498,7 +517,8 @@ failures; the tests do not relax or repair the metric.
   orthogonal, partly overlapping, and empty beta spaces.
 - **Implementation checks:** The [typed tests](../../modules/scf/tests/test_scf.cpp)
   check the symmetric two-site branch against both RHF and the lower-energy
-  separated trial determinant. They exercise joint DIIS with opposite spin
+  separated trial determinant. On the paired branch the typed check compares
+  total, one-electron and two-electron energies and both half densities. They exercise joint DIIS with opposite spin
   errors and with non-proportional combined errors. The latter have old-pair
   weight $1/5$, rather than $2$ (alpha only) or $0$ (beta only); the Fock
   markers check the shared coefficients in both spin blocks. The tests also
@@ -527,6 +547,7 @@ failures; the tests do not relax or repair the metric.
   tests are registered under `M3;scf`; oracle regeneration and calibration are
   offline.
 
+<a id="unrestricted-determinant-oracle"></a>
 ### Unrestricted determinant oracle
 
 [`scf-uhf-oracle.py`](../../tools/reference/scf-uhf-oracle.py) is the open-shell
@@ -569,6 +590,7 @@ The values agree at 135 significant digits with 768- and 1024-bit integrals
 and 64 guard bits in mpmath 1.3.0. Increasing integral precision also decreases
 the finite-difference step.
 
+<a id="part-b-default-calibration"></a>
 ### Part B default calibration
 
 Measured on 2026-12-11 at `a31f778` plus part B, with the same GNU Release
@@ -638,7 +660,11 @@ No defaults were changed.
   reconstruct the direct expectation, the spin projectors and the Roothaan
   spectrum and interclass residuals. For OH they also rotate the orbitals
   and estimate all three interclass derivatives by centered differences, and
-  test a nontrivial closed-class rotation. Restart tests archive and replay
+  test a nontrivial closed-class rotation. For Li and OH in every enabled
+  encoding, the executable checks also evaluate the UHF AO energy functional
+  at the returned ROHF determinant (alpha fills closed and open columns;
+  beta fills closed only). They compare energy components and total without
+  reoptimizing the orbitals. Restart tests archive and replay
   the spatial side-car, and reject incompatible context and corrupted bytes.
 
 The [mpmath oracle](../../tools/reference/scf-uhf-oracle.py) evaluates
@@ -657,6 +683,7 @@ independent UHF OH branch is lower than the corresponding ROHF branch by
 about `0.00112115` hartree (this comparison does not claim global minima).
 For H and Li the independent UHF and ROHF energies agree.
 
+<a id="part-c-default-calibration"></a>
 ### Part C default calibration
 
 Measured on 2026-12-11 at `13e7596` plus part C, with the GNU Release full
@@ -764,7 +791,10 @@ Frobenius distance of `1e-3` discriminates branches: this empirical margin
 is above the measured binary32 stopping drift in parts A–C and far below the
 `sqrt(2)` distance for replacing an occupied line by an orthogonal one.
 Only a matched branch is judged against the `256 * 2^-23` relative energy
-budget. Residuals and differences below are in hartree.
+budget. Residuals and differences below are in hartree. The B/C calibration
+uses an inline OH distance of 1.85 bohr. Part D instead reads the angstrom
+XYZ above and converts it in the working type. The OH rows are different
+input paths, not repeated measurements on identical rounded coordinates.
 
 | Case | Rank 32/64 | Alpha/beta (both) | Iterations 32/64 | Residual 32/64 | Max projector distance | E32 − E64 | Relative error |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: |
@@ -877,6 +907,8 @@ slow case is RHF water/cc-pVDZ; no maximum lies in the owner decision band.
 | `scf-uhf-oh-sto3g` | 0.10 | 0.12 | 0.15 | 0.31 | fast |
 
 The full GCC Debug + ASan/UBSan CTest run completed the slow MPFR-256 case in
-238.61 s wall time on this host. That exceeds the separate approximate 30 s
-[default-suite target](README.md#test-run-time); it was not a timeout. Part D
-retains the requested four-type CI coverage, including this slow case.
+238.61 s wall time on this host; it was not a timeout. On 2026-12-11 the
+owner approved retaining `regression:scf-rhf-water-ccpvdz:mpfr-256` in the
+default suite as an exception to the approximate 30 s
+[default-suite target](README.md#test-run-time), preserving four-type CI
+coverage. The case remains labelled `slow` (17.8 s Release CPU time).
