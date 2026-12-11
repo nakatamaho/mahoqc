@@ -230,9 +230,12 @@ has no default and is required. `precision_bits` is given only for `mpfr` and
 defaults to 256; it is at least 256 and at most the largest precision of the
 MPFR library. `threads` is the number of threads the linear-algebra back ends
 use and defaults to 1. Thresholds are optional; the defaults are functions of
-the precision, and the values in effect are echoed in the output. No module of
-milestone M0 defines a threshold, so `thresholds`, when given, must be an empty
-object; it is echoed as `{}`.
+the precision, and the values in effect are echoed in the output. Each
+executable's design lists its accepted threshold names; the common reader
+checks the names as part of the envelope and reads the values as positive
+finite decimals at the stage specified by the executable's design. An
+executable with no input thresholds accepts only an empty threshold object
+and echoes `{}`.
 
 <a id="output-options"></a>
 ### Output options

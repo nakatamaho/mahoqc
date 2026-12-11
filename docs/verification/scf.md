@@ -1,9 +1,9 @@
 # Verification plan for `scf`
 
-Planning only. No SCF code, symbolic check, numerical reference or black-box
-run is delivered with these documents. Keep results of the three verification
-layers separate, as in [M2](integrals.md). Parts A–C must each verify their
-formulation and implementation before D freezes reference values.
+The [implementation record](#implementation-record) covers part A (RHF and
+DIIS). Parts B–D remain plans. Keep results of the three verification layers
+separate, as in [M2](integrals.md). Parts A–C must each verify their formulation
+and implementation before D freezes reference values.
 
 ## Source fidelity
 
@@ -309,3 +309,170 @@ budget, case/sample names and type coverage, spherical representation,
 and preliminary black-box comparison budget and
 protocol are proposed. The scientific invariants are consequences of the
 formulation, not new method options.
+
+<a id="implementation-record"></a>
+## Implementation record (M3 part A)
+
+- **Source fidelity:** The implementation uses the committed M3 [source
+  notes](../notes/scf/m3-scf-notes.md#sources-consulted), [derivation](../derivations/scf/hartree-fock.md),
+  [formulation](../formulation/scf/hartree-fock.md) and [design](../design/scf.md).
+  This is not a new literature review. The implementation and tests were
+  AI-assisted; no other quantum chemistry implementation, source or
+  library, or black-box numerical results were consulted during this work.
+- **Mathematical checks:** [`verify_rhf.py`](../../tools/symbolic/verify_rhf.py)
+  uses exact SymPy expressions for the paired spin expectation, AO contraction,
+  constrained variation and commutator, and exact Galerkin and affine DIIS
+  examples. This does not check the deferred UHF and ROHF equations.
+- **Implementation checks:** [`test_scf.cpp`](../../modules/scf/tests/test_scf.cpp)
+  tests the cutoff gate, projected stationarity, retained rank, known energy
+  components and physical orbital energies, occupied rotations, bad occupied
+  metric/span, and DIIS conditioning and retry (including duplicate errors,
+  exact affine cancellation, eviction, and overflow in the trial operator).
+  A four-AO model stops after one plain step, with physical Fock off-diagonals
+  of 1 and 2 hartree in the trial occupation-class blocks. The test projects
+  the analytically assembled physical Fock onto the returned orbitals and
+  checks both blocks against the sorted reported energies, as well as the
+  unchanged occupied projector. Neither returning the trial orbitals nor
+  globally diagonalizing the physical Fock passes these checks.
+  [`test_mahoqc_scf.py`](../../apps/scf/tests/test_mahoqc_scf.py) tests all enabled
+  encodings, reconstructs the paired expectation and AO stationarity from
+  returned quantities, and checks the HeH+ history against independently
+  evaluated physical energies and fixed-frame projected residuals. Analytic
+  two-by-two spectral projectors reconstruct the core guess and the first
+  plain step; both rows of a loose two-evaluation run and the first, second,
+  and final rows of the default run are compared. The tests also check both
+  stopping gates, the default and overridden cap, error precedence, restart
+  validation and replay without the source archive. CTest labels these
+  `M3;scf`; calibration is separate and serial, not a default test.
+
+### Paired determinant oracle
+
+[`scf-paired-oracle.py`](../../tools/reference/scf-paired-oracle.py) evaluates
+[`RHF-EQ-101`](../derivations/scf/hartree-fock.md#rhf-eq-101) directly in a
+one-angle occupied orbital for H2 and HeH+ (spherical STO-3G, separation
+1.4 bohr). H2 uses the analytic even/odd pair; HeH+ uses an independent
+Gram–Schmidt frame and brackets stationary angles of the direct expectation.
+This only shares the already verified M2 integrals, not a Fock build,
+canonical orthogonalizer, or DIIS trajectory. The test values are identical
+at 140 printed significant digits with 768- and 1024-bit integrals and
+64 guard bits in the mpmath evaluation (mpmath 1.3.0). The executable test
+also repeats binary64 HeH+ with both stopping thresholds divided by 64 and
+checks the total against the same independent expectation.
+
+```sh
+nice -n 19 python3 tools/reference/scf-paired-oracle.py \
+    build/pi-full-release/bin/mahoqc-integrals > apps/scf/tests/paired-oracle-values.json
+nice -n 19 python3 tools/reference/scf-paired-oracle.py \
+    build/pi-full-release/bin/mahoqc-integrals --bits 1024 > /tmp/paired-oracle-1024.json
+cmp apps/scf/tests/paired-oracle-values.json /tmp/paired-oracle-1024.json
+```
+
+<a id="scf-05-calibration"></a>
+### SCF-05 calibration of defaults
+
+Measured 2026-12-11 with `pi-full-release` (GNU 15.2.0, Release,
+OpenBLAS ILP64 0.3.32, MPLAPACK 3.0.1 at `f1575f6`, MPFR 4.2.2,
+CODATA2022, one linear-algebra thread). Both optional types were enabled.
+The base revision was `b571bce` with the uncommitted part A implementation.
+The driver uses the shared geometries and spherical functions. It writes a
+separate input/output archive per case and type, executes one process at a
+time, and leaves the thresholds and iteration cap at their defaults.
+For a fresh Release build, first install OpenBLAS ILP64 and the pinned
+MPLAPACK package as described under [external numerical dependencies](../design/architecture.md#external-numerical-dependencies).
+Set `mplapack_prefix` to that install prefix (below, `$HOME/opt/mplapack`).
+To match the recorded run, use the versions above on the discovery paths:
+
+```sh
+mplapack_prefix="$HOME/opt/mplapack"
+CC=gcc CXX=g++ cmake -S . -B build/scf-calibration -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DBLA_VENDOR=OpenBLAS \
+    -DMAHOQC_ENABLE_BINARY128=ON -DMAHOQC_ENABLE_MPFR=ON \
+    -DMAHOQC_MPLAPACK_REVISION=f1575f6 -DCMAKE_PREFIX_PATH="$mplapack_prefix"
+nice -n 19 cmake --build build/scf-calibration -j4
+nice -n 19 python3 tools/reference/scf-calibration.py \
+    build/scf-calibration/bin/mahoqc-scf "$(mktemp -d /tmp/mahoqc-scf-calibration.XXXXXX)"
+```
+
+Energy columns are signed, in hartree. Projector distance is the Frobenius
+norm of the spin-summed density difference divided by two in the common
+binary64 overlap metric; it tests the occupied branch without comparing MO
+signs. It is not an energy-error criterion or a proof of a minimum.
+
+| Case | Type | Rank | Iterations | Last change | Residual | Energy minus MPFR-512 | Projector distance |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| H2 STO-3G | binary32 | 2 | 2 | 2.384186E-7 | 3.530425E-7 | 7.480100E-9 | 1.778325E-7 |
+| H2 STO-3G | binary64 | 2 | 2 | 0 | 5.011323E-17 | 1.396974E-15 | 8.850446E-16 |
+| H2 STO-3G | binary128 | 2 | 2 | 0 | 4.814825E-35 | -1.517805E-35 | 2.436425E-34 |
+| H2 STO-3G | mpfr-256 | 2 | 2 | 3.454467E-77 | 3.670372E-77 | -5.544075E-77 | 2.514984E-77 |
+| H2 STO-3G | mpfr-512 | 2 | 2 | 0 | 0 | 0 | 0 |
+| H2 6-31G | binary32 | 4 | 4 | 0 | 7.003546E-7 | -1.865503E-7 | 7.422503E-7 |
+| H2 6-31G | binary64 | 4 | 5 | -1.949552E-13 | 8.037113E-12 | -6.503791E-16 | 4.871656E-12 |
+| H2 6-31G | binary128 | 4 | 7 | -3.851860E-34 | 2.240097E-32 | -5.497972E-34 | 1.362372E-32 |
+| H2 6-31G | mpfr-256 | 4 | 9 | 3.454467E-77 | 6.369174E-77 | 2.323281E-77 | 1.564857E-76 |
+| H2 6-31G | mpfr-512 | 4 | 10 | 5.966673E-154 | 4.281031E-140 | 0 | 0 |
+| H2 cc-pVDZ | binary32 | 10 | 5 | 4.768372E-7 | 6.780028E-7 | -4.064374E-7 | 9.306740E-7 |
+| H2 cc-pVDZ | binary64 | 10 | 6 | -1.483258E-13 | 6.472933E-12 | 1.195433E-16 | 6.690252E-12 |
+| H2 cc-pVDZ | binary128 | 10 | 9 | -1.540744E-33 | 9.868836E-33 | -4.180176E-34 | 4.283804E-33 |
+| H2 cc-pVDZ | mpfr-256 | 10 | 11 | 8.636169E-77 | 3.584010E-76 | -1.681255E-77 | 2.322013E-76 |
+| H2 cc-pVDZ | mpfr-512 | 10 | 12 | -1.044168E-153 | 1.462406E-119 | 0 | 0 |
+| Water STO-3G | binary32 | 7 | 7 | 3.051758E-5 | 2.384186E-6 | 9.122851E-6 | 2.264692E-6 |
+| Water STO-3G | binary64 | 7 | 9 | 4.263256E-14 | 9.282297E-13 | 3.490285E-14 | 6.352491E-13 |
+| Water STO-3G | binary128 | 7 | 12 | -2.465190E-32 | 1.203706E-29 | 2.091690E-32 | 1.610282E-29 |
+| Water STO-3G | mpfr-256 | 7 | 15 | 2.210859E-75 | 3.515139E-65 | -5.704449E-76 | 2.899288E-65 |
+| Water STO-3G | mpfr-512 | 7 | 18 | 9.546676E-153 | 8.541436E-142 | 0 | 0 |
+| Water 6-31G | binary32 | 13 | 9 | -3.051758E-5 | 3.600120E-5 | -1.972855E-5 | 6.381708E-5 |
+| Water 6-31G | binary64 | 13 | 16 | -1.421085E-13 | 2.710276E-12 | -1.727224E-13 | 3.184540E-12 |
+| Water 6-31G | binary128 | 13 | 30 | 0 | 3.782419E-26 | 1.145140E-31 | 8.128476E-26 |
+| Water 6-31G | mpfr-256 | 13 | 65 | -4.421718E-75 | 2.901386E-58 | -2.368304E-75 | 4.823370E-58 |
+| Water 6-31G | mpfr-512 | 13 | 128 | -5.728006E-152 | 2.387262E-115 | 0 | 0 |
+| Water cc-pVDZ | binary32 | 24 | 10 | -2.288818E-5 | 4.541874E-5 | 1.364775E-5 | 2.408595E-5 |
+| Water cc-pVDZ | binary64 | 24 | 17 | -8.526513E-14 | 1.704997E-12 | -8.784336E-15 | 3.898718E-12 |
+| Water cc-pVDZ | binary128 | 24 | 33 | -9.860761E-32 | 1.462680E-25 | -2.265385E-31 | 2.814481E-25 |
+| Water cc-pVDZ | mpfr-256 | 24 | 70 | 4.421718E-75 | 7.358029E-58 | 4.358993E-75 | 1.178659E-57 |
+| Water cc-pVDZ | mpfr-512 | 24 | 138 | -1.050134E-151 | 4.828937E-116 | 0 | 0 |
+
+All six binary32 runs converged in 2–10 iterations with matching rank,
+occupations, and close projectors. The largest relative binary32–binary64
+energy difference was `3.601e-7` (H2/cc-pVDZ); all are below the
+`3.052e-5` empirical budget. Water/6-31G and water/cc-pVDZ used about 70%
+and 89% of the binary32 residual threshold, respectively, so convergence
+margin is not uniform even within this set.
+
+At the former cap of 100, MPFR-512 water/6-31G and water/cc-pVDZ met the
+energy-change gate but not the residual gate (residuals `6.030775E-90` and
+`5.408395E-83` hartree, respectively). The owner decision of 2026-12-11
+raised the default cap to 200 for every scalar type, leaving the convergence
+thresholds and the eight-vector DIIS subspace unchanged. The two MPFR-512
+water cases now converge within the default in 128 and 138 iterations,
+respectively, matching their earlier cap-250 retries.
+
+#### Near-cutoff two-AO model
+
+The typed test uses a unit-diagonal overlap with off-diagonal $1-\delta$,
+where $\delta=128e$, zero ERIs, and a core Hamiltonian with zero diagonal
+and unit off-diagonal. The odd occupied orbital has exact projected Fock
+value $-1/\delta$ and AO density entry $P_{00}=1/\delta$. Both are powers
+of two up to sign. The test checks the adjacent representable neighbors
+of a separate exact spectral gate, so that solver roundoff does not move a
+gate input. The near-cutoff errors below are measured against the analytic
+values, not against another eigensolve. Relative errors are signed and use
+the magnitude of the exact value as denominator.
+
+| Type | Relative projected Fock error | Relative density error | Occupied metric defect | Retained rank (default cutoff) |
+| --- | ---: | ---: | ---: | ---: |
+| binary32 | 5.96046E-8 | -5.96046E-8 | -5.96046E-8 | 2 |
+| binary64 | 2.22045E-16 | -2.22045E-16 | -2.22045E-16 | 2 |
+| binary128 | -3.85186E-34 | 3.85186E-34 | 3.85186E-34 | 2 |
+| mpfr-256 | — | — | metric guard refused | — |
+| mpfr-512 | — | — | metric guard refused | — |
+
+Recorded 2026-12-11 using `nice -n 19 build/pi-full/modules/scf/test_scf`
+(and `512` as the argument for the second MPFR context). With cutoff raised
+above the odd eigenvalue the rank is one for every type, the even orbital is
+occupied, and the retained-space energy is $2/(2-\delta)$, a separate
+stationary solution. Its evaluation differs from the rounded analytic
+value by at most two spacings at that value in every type; both accepted
+iterations give the same energy. The exact change from dropping the odd
+mode is $2/(2-\delta)+2/\delta$, not an error from stopping the iterations.
+MPFR metric-guard refusals at the default cutoff are kept as numerical
+failures; the tests do not relax or repair the metric.

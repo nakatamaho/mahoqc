@@ -102,6 +102,7 @@ add_subdirectory(modules/io)
 add_subdirectory(modules/system)
 add_subdirectory(modules/basis)
 add_subdirectory(modules/integrals)
+add_subdirectory(modules/scf)
 
 # The basis-set data directory: a mirror of the source directory in the build
 # tree (cmake/MahoqcDataMirror.cmake), and installed after any earlier
@@ -223,6 +224,9 @@ if(Python3_Interpreter_FOUND)
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     )
     set_tests_properties(symbolic-integrals PROPERTIES LABELS "M2;integrals;symbolic" SKIP_RETURN_CODE 77)
+    add_test(NAME symbolic-rhf
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_rhf.py)
+    set_tests_properties(symbolic-rhf PROPERTIES LABELS "M3;scf;symbolic" SKIP_RETURN_CODE 77)
     # The independent integral oracles of milestone M2 and their cross-checks
     # (docs/verification/integrals.md, "Independent oracles"): the quick mode
     # (two worker processes, a few minutes) and the full mode (six worker

@@ -1,0 +1,435 @@
+// Included by main.cpp inside its application namespace.
+using mahoqc::Error;
+using mahoqc::ErrorKind;
+using mahoqc::Index;
+using mahoqc::io::JsonKind;
+using mahoqc::io::JsonValue;
+using mahoqc::io::read_integer;
+using mahoqc::io::read_string;
+using mahoqc::io::require_kind;
+using mahoqc::io::require_known_keys;
+using mahoqc::io::require_member;
+using mahoqc::io::throw_invalid_input;
+namespace io = mahoqc::io;
+
+constexpr std::initializer_list<std::string_view> threshold_names{
+    "overlap_eigenvalue", "energy_change", "orbital_gradient"};
+
+const JsonValue& member(const JsonValue& object, std::string_view key) {
+    require_kind(object, JsonKind::object, "method.guess");
+    return require_member(object, key, "method.guess");
+}
+
+JsonValue with_member(const JsonValue& object, std::string_view key, const JsonValue& value) {
+    JsonValue result = JsonValue::object();
+    for (const auto& field : object.members()) {
+        result.add(field.key, field.key == key ? value : field.value);
+    }
+    if (object.find(key) == nullptr) { result.add(key, value); }
+    return result;
+}
+
+struct GuessInput {
+    std::string selector;
+    JsonValue value;
+};
+
+GuessInput read_guess(const JsonValue& method) {
+    const auto* guess = method.find("guess");
+    if (guess == nullptr) { return {}; }
+    require_kind(*guess, JsonKind::object, "method.guess");
+    const std::string kind = read_string(require_member(*guess, "kind", "method.guess"), "method.guess.kind");
+    if (kind == "core") {
+        require_known_keys(*guess, {"kind"}, "method.guess");
+        return {};
+    }
+    if (kind != "restart") { throw_invalid_input("method.guess.kind", "Unknown SCF guess kind"); }
+    require_known_keys(*guess, {"kind", "file", "record"}, "method.guess");
+    if ((guess->find("file") != nullptr) == (guess->find("record") != nullptr)) {
+        throw_invalid_input("method.guess", "Specify exactly one restart file or record");
+    }
+    const std::string selector = guess->find("file") ? "file" : "record";
+    return {selector, *guess->find(selector)};
+}
+
+// Compare structured metadata independently of order and integer spelling.
+bool same_json(const JsonValue& a, const JsonValue& b) {
+    if (a.kind() != b.kind()) { return false; }
+    if (a.kind() == JsonKind::object) {
+        if (a.members().size() != b.members().size()) { return false; }
+        for (const auto& field : a.members()) {
+            const auto* value = b.find(field.key);
+            if (value == nullptr || !same_json(field.value, *value)) { return false; }
+        }
+        return true;
+    }
+    if (a.kind() == JsonKind::array) {
+        if (a.elements().size() != b.elements().size()) { return false; }
+        for (std::size_t i = 0; i < a.elements().size(); ++i) {
+            if (!same_json(a.elements()[i], b.elements()[i])) { return false; }
+        }
+        return true;
+    }
+    if (a.kind() == JsonKind::number) {
+        return read_integer(a, "method.guess") == read_integer(b, "method.guess");
+    }
+    return a == b;
+}
+
+void check_restart(bool good, const std::string& message) {
+    if (!good) { throw_invalid_input("method.guess", message); }
+}
+
+template <mahoqc::RealScalar Real>
+JsonValue atoms_record(const mahoqc::system::Molecule<Real>& molecule) {
+    JsonValue result = JsonValue::array();
+    for (const auto& nucleus : molecule.nuclei()) {
+        auto& atom = result.append(JsonValue::object());
+        atom.add("atomic_number", JsonValue::integer(nucleus.atomic_number));
+        const std::array<Index, 1> shape{3};
+        atom.add("position", io::inline_array<Real>(nucleus.position, shape, "bohr"));
+    }
+    return result;
+}
+
+// Resolve only source fields needed for a restart. Never follow source input
+// references: even the geometry must already be inline.
+template <mahoqc::RealScalar Real>
+JsonValue source_record(const std::filesystem::path& path, const io::Input<Real>& current,
+                        std::filesystem::path& directory, Index& rank) {
+    const auto source = io::load_input_document(path.string());
+    const auto& doc = source.json;
+    const auto& schema = member(doc, "schema");
+    const auto& provenance = member(doc, "provenance");
+    check_restart(read_string(member(schema, "name"), "schema.name") == "mahoqc-output" &&
+                  read_integer(member(schema, "version"), "schema.version") == 2 &&
+                  read_string(member(doc, "status"), "status") == "success" &&
+                  read_string(member(provenance, "program"), "provenance.program") == program_name,
+                  "Restart source is not a successful version-2 mahoqc-scf document");
+    const auto& input = member(doc, "input");
+    const auto& system = member(input, "system");
+    const auto& geometry = member(system, "geometry");
+    require_kind(geometry, JsonKind::object, "system.geometry");
+    check_restart(geometry.find("file") == nullptr, "Restart geometry must be inline");
+    JsonValue envelope = JsonValue::object();
+    envelope.add("schema", member(current.echo, "schema"));
+    envelope.add("system", system);
+    auto numerics = JsonValue::object();
+    numerics.add("scalar_type", JsonValue::string(current.settings.numerics.scalar_type));
+    if (current.settings.numerics.scalar_type == "mpfr") {
+        numerics.add("precision_bits", JsonValue::integer(current.settings.numerics.precision_bits));
+    }
+    envelope.add("numerics", std::move(numerics));
+    auto output = JsonValue::object();
+    output.add("directory", member(member(input, "output"), "directory"));
+    output.add("prefix", JsonValue::string("restart"));
+    envelope.add("output", std::move(output));
+    const auto parsed = io::read_input<Real>(envelope, source.source);
+    directory = parsed.settings.output.directory;
+    const auto molecule = mahoqc::system::make_molecule(parsed.system);
+    const auto& results = member(doc, "results");
+    const auto& basis = member(results, "basis");
+    const auto& basis_input = member(input, "basis");
+    require_kind(basis_input, JsonKind::object, "input.basis");
+    const auto* shells = basis_input.find("shells");
+    if (const auto& data = member(basis, "data"); !data.is_null()) {
+        const auto& files = member(provenance, "data_files");
+        require_kind(files, JsonKind::array, "provenance.data_files");
+        bool matched = false;
+        for (const auto& file : files.elements()) {
+            if (member(file, "kind") == JsonValue::string("basis_set") &&
+                member(file, "name") == member(basis, "name") &&
+                member(file, "sha256") == member(data, "sha256")) { matched = true; }
+        }
+        check_restart(matched, "Restart basis digest disagrees with source provenance");
+    }
+    const auto& orbitals = member(member(results, "orbitals"), "spatial");
+    rank = read_integer(member(member(results, "orthogonalization"), "retained_count"),
+                        "results.orthogonalization.retained_count");
+    check_restart(rank > 0, "Invalid source retained count");
+    auto result = JsonValue::object();
+    result.add("method", member(member(input, "method"), "name"));
+    result.add("atoms", atoms_record(molecule));
+    result.add("n_alpha", JsonValue::integer(molecule.electron_counts().alpha));
+    result.add("n_beta", JsonValue::integer(molecule.electron_counts().beta));
+    result.add("scalar_type", member(provenance, "scalar_type"));
+    result.add("basis", basis);
+    result.add("inline_shells", shells ? *shells : JsonValue());
+    auto& spatial = result.add("orbitals", JsonValue::object()).add("spatial", JsonValue::object());
+    spatial.add("occupations", member(orbitals, "occupations"));
+    spatial.add("coefficients", member(orbitals, "coefficients"));
+    return result;
+}
+
+template <mahoqc::RealScalar Real>
+bool same_shells(const JsonValue& original, const mahoqc::basis::BasisInput& current) {
+    if (current.name) { return original.is_null(); }
+    auto basis = JsonValue::object();
+    basis.add("shells", original);
+    const auto parsed = mahoqc::basis::read_basis_input(basis);
+    const auto equal_values = [](const auto& a, const auto& b) {
+        if (a.size() != b.size()) { return false; }
+        for (std::size_t i = 0; i < a.size(); ++i) {
+            if (mahoqc::parse_decimal<Real>(a[i]) != mahoqc::parse_decimal<Real>(b[i])) { return false; }
+        }
+        return true;
+    };
+    if (parsed.shells.size() != current.shells.size()) { return false; }
+    for (std::size_t i = 0; i < parsed.shells.size(); ++i) {
+        const auto& a = parsed.shells[i];
+        const auto& b = current.shells[i];
+        if (a.atom != b.atom || a.angular_momentum != b.angular_momentum ||
+            !equal_values(a.exponents, b.exponents) || !equal_values(a.coefficients, b.coefficients)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+template <mahoqc::RealScalar Real>
+mahoqc::scf::ScfGuess<Real> load_guess(const GuessInput& guess, const io::Input<Real>& input,
+                                       const io::InputSource& source,
+                                       const mahoqc::system::Molecule<Real>& molecule,
+                                       const mahoqc::basis::BasisInput& basis_input,
+                                       const JsonValue& basis, Index k, JsonValue& record,
+                                       std::string& bytes) {
+    Index rank = 0;
+    auto directory = input.settings.output.directory;
+    if (guess.selector == "file") {
+        const auto file = read_string(guess.value, "method.guess.file");
+        check_restart(!file.empty(), "Restart file name is empty");
+        const std::filesystem::path path = source.directory / file;
+        // Using '-' as a restart file name must not read standard input.
+        record = source_record<Real>(std::filesystem::absolute(path), input, directory, rank);
+    } else {
+        record = guess.value;
+    }
+    require_known_keys(record, {"method", "atoms", "n_alpha", "n_beta", "scalar_type", "basis",
+                                "inline_shells", "orbitals"}, "method.guess");
+    const auto counts = molecule.electron_counts();
+    check_restart(member(record, "method") == JsonValue::string("rhf") &&
+                  read_integer(member(record, "n_alpha"), "n_alpha") == counts.alpha &&
+                  read_integer(member(record, "n_beta"), "n_beta") == counts.beta &&
+                  same_json(member(record, "scalar_type"), io::scalar_type_record<Real>()),
+                  "Restart method, spin counts or scalar context do not match");
+    check_restart(same_json(member(record, "basis"), basis) &&
+                  same_shells<Real>(member(record, "inline_shells"), basis_input),
+                  "Restart basis does not match");
+    const auto& atoms = member(record, "atoms");
+    require_kind(atoms, JsonKind::array, "atoms");
+    check_restart(atoms.elements().size() == molecule.nuclei().size(), "Restart atom count differs");
+    for (std::size_t i = 0; i < atoms.elements().size(); ++i) {
+        const auto& atom = atoms.elements()[i];
+        require_known_keys(atom, {"atomic_number", "position"}, "atoms");
+        const auto& nucleus = molecule.nuclei()[i];
+        check_restart(read_integer(member(atom, "atomic_number"), "atomic_number") ==
+                      nucleus.atomic_number, "Restart atom identity differs");
+        const auto& position = member(atom, "position");
+        require_kind(position, JsonKind::object, "position");
+        check_restart(position.find("file") == nullptr, "Restart atom position must be inline");
+        const auto xyz = io::read_array<Real>(position, "position", directory, "bohr");
+        check_restart(xyz.shape == std::vector<Index>{3} &&
+                      std::equal(xyz.values.begin(), xyz.values.end(), nucleus.position.begin()),
+                      "Restart atom position differs");
+    }
+    const auto& orbitals = member(record, "orbitals");
+    require_known_keys(orbitals, {"spatial"}, "orbitals");
+    const auto& spatial = member(orbitals, "spatial");
+    require_known_keys(spatial, {"occupations", "coefficients"}, "orbitals.spatial");
+    const auto& occupations = member(spatial, "occupations");
+    require_kind(occupations, JsonKind::array, "occupations");
+    if (guess.selector == "record") { rank = static_cast<Index>(occupations.elements().size()); }
+    check_restart(rank > 0 && counts.alpha <= rank && rank <= k &&
+                  std::cmp_equal(occupations.elements().size(), rank), "Invalid restart rank");
+    for (Index i = 0; i < rank; ++i) {
+        check_restart(read_integer(occupations.elements()[static_cast<std::size_t>(i)], "occupations") ==
+                      (i < counts.alpha ? 2 : 0), "Invalid restart occupations");
+    }
+    const auto& coefficients = member(spatial, "coefficients");
+    require_kind(coefficients, JsonKind::object, "coefficients");
+    check_restart(coefficients.find("file") != nullptr, "Restart coefficients must be a side-car");
+    const auto& shape = member(coefficients, "shape");
+    require_kind(shape, JsonKind::array, "shape");
+    check_restart(shape.elements().size() == 2 && read_integer(shape.elements()[0], "shape") == k &&
+                  read_integer(shape.elements()[1], "shape") == rank, "Invalid restart coefficient shape");
+    const auto array = io::read_array_with_bytes<Real>(coefficients, "coefficients", directory,
+                                                       "dimensionless", &bytes);
+    mahoqc::linalg::Matrix<Real> occupied(k, counts.alpha);
+    for (Index j = 0; j < counts.alpha; ++j) {
+        for (Index i = 0; i < k; ++i) {
+            occupied(i, j) = array.values[static_cast<std::size_t>(i + j * k)];
+        }
+    }
+    return {std::move(occupied)};
+}
+
+template <mahoqc::RealScalar Real> JsonValue hartree(const Real& value) {
+    auto result = JsonValue::object();
+    result.add("value", io::scalar_value(value));
+    result.add("unit", JsonValue::string("hartree"));
+    return result;
+}
+
+template <class Write> JsonValue write_side_car(Write write) {
+    try {
+        return write();
+    } catch (const Error& error) {
+        if (error.kind() != ErrorKind::io_failure) { throw; }
+        throw Error(error.kind(), error.what(), "output.directory");
+    }
+}
+
+template <mahoqc::RealScalar Real>
+JsonValue matrix_side_car(const mahoqc::linalg::Matrix<Real>& matrix, std::string_view name,
+                          const io::OutputOptions& output) {
+    const std::array<Index, 2> shape{matrix.rows(), matrix.columns()};
+    return write_side_car([&]() -> JsonValue {
+        return io::side_car_array<Real>({matrix.data(), static_cast<std::size_t>(shape[0] * shape[1])},
+                                        shape, "dimensionless", name, output);
+    });
+}
+
+template <mahoqc::RealScalar Real>
+JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
+                    mahoqc::basis::DataUse& use) {
+    using mahoqc::basis::FunctionKind;
+    parts.provenance = io::provenance_record(program_name, io::scalar_type_record<Real>(), back_end());
+    const auto input = io::read_input<Real>(document.json, document.source, threshold_names);
+    parts.input = input.echo;
+    const auto molecule = mahoqc::system::make_molecule(input.system);
+    const auto nuclear = mahoqc::system::nuclear_repulsion_energy(molecule);
+    if (input.method.is_null()) { throw_invalid_input("method", "mahoqc-scf requires method"); }
+    const auto name = read_string(require_member(input.method, "name", "method"), "method.name");
+    if (name == "uhf" || name == "rohf") {
+        throw Error(ErrorKind::unsupported, name == "uhf" ? "available from M3 part B" :
+                                                            "available from M3 part C", "method.name");
+    }
+    if (name != "rhf") { throw_invalid_input("method.name", "Unknown SCF method"); }
+    require_known_keys(input.method, {"name", "max_iterations", "guess"}, "method");
+    auto options = mahoqc::scf::default_options<Real>();
+    if (const JsonValue* cap = input.method.find("max_iterations")) {
+        options.max_iterations = read_integer(*cap, "method.max_iterations");
+        if (options.max_iterations < 2) { throw_invalid_input("method.max_iterations", "Expected at least 2"); }
+    }
+    const auto guess = read_guess(input.method);
+    const auto& numerics = input.settings.numerics;
+    options.overlap_eigenvalue = io::read_threshold(numerics, "overlap_eigenvalue", options.overlap_eigenvalue);
+    options.energy_change = io::read_threshold(numerics, "energy_change", options.energy_change);
+    options.orbital_gradient = io::read_threshold(numerics, "orbital_gradient", options.orbital_gradient);
+    parts.thresholds = JsonValue::object();
+    parts.thresholds.add("overlap_eigenvalue", io::scalar_value(options.overlap_eigenvalue));
+    parts.thresholds.add("energy_change", io::scalar_value(options.energy_change));
+    parts.thresholds.add("orbital_gradient", io::scalar_value(options.orbital_gradient));
+    auto numerics_echo = member(parts.input, "numerics");
+    auto thresholds_echo = JsonValue::object();
+    for (const auto& threshold : parts.thresholds.members()) {
+        const auto* original = numerics.thresholds.find(threshold.key);
+        thresholds_echo.add(threshold.key, original ? *original : threshold.value);
+    }
+    parts.input = with_member(parts.input, "numerics", with_member(numerics_echo, "thresholds", thresholds_echo));
+    if (input.system.multiplicity != 1) {
+        throw_invalid_input("system.multiplicity", "RHF requires a singlet");
+    }
+    if (input.basis.is_null()) { throw_invalid_input("basis", "mahoqc-scf requires basis"); }
+    auto basis_echo = input.basis;
+    if (!basis_echo.find("functions")) { basis_echo.add("functions", JsonValue::string("spherical")); }
+    const auto basis_input = mahoqc::basis::read_basis_input(basis_echo);
+    if (basis_input.functions == FunctionKind::both) {
+        throw_invalid_input("basis.functions", "SCF requires a single function kind");
+    }
+    parts.input = with_member(parts.input, "basis", basis_echo);
+    const auto basis = mahoqc::basis::make_basis_set(molecule, basis_input, data_location(), use);
+    const auto basis_json = basis_record(basis_input, basis, basis_input.name ? &use.files.back() : nullptr);
+    const auto integrals = mahoqc::integrals::compute_integrals(molecule, basis);
+    const auto& set = basis.requested() == FunctionKind::spherical ? integrals.spherical : integrals.cartesian;
+    const auto& matrices = set.one_electron;
+    const auto counts = molecule.electron_counts();
+    const Index k = matrices.overlap.rows();
+    const mahoqc::scf::ScfProblem<Real> problem{matrices.overlap, matrices.kinetic_energy,
+        matrices.nuclear_attraction, {set.electron_repulsion.data(),
+                                     static_cast<std::size_t>(set.electron_repulsion.size())},
+        {set.electron_repulsion.dimension(0), set.electron_repulsion.dimension(1),
+         set.electron_repulsion.dimension(2), set.electron_repulsion.dimension(3)},
+        counts.alpha, counts.beta, nuclear};
+    JsonValue record;
+    std::string bytes;
+    std::function<mahoqc::scf::ScfGuess<Real>()> provider;
+    if (!guess.selector.empty()) {
+        provider = [&] {
+            try {
+                return load_guess(guess, input, document.source, molecule, basis_input,
+                                  basis_json, k, record, bytes);
+            } catch (const Error& error) {
+                if (error.kind() != ErrorKind::invalid_input && error.kind() != ErrorKind::io_failure) {
+                    throw;
+                }
+                throw Error(error.kind(), error.what(), "method.guess." + guess.selector);
+            }
+        };
+    }
+    auto result = [&] {
+        try {
+            return mahoqc::scf::solve(problem, options, provider);
+        } catch (const Error& error) {
+            if (error.location() != "method.guess") { throw; }
+            throw Error(error.kind(), error.what(), "method.guess." + guess.selector);
+        }
+    }();
+    const auto& output = input.settings.output;
+    auto method_echo = JsonValue::object();
+    method_echo.add("name", JsonValue::string("rhf"));
+    method_echo.add("max_iterations", input.method.find("max_iterations") ?
+                   *input.method.find("max_iterations") : JsonValue::integer(options.max_iterations));
+    auto& guess_echo = method_echo.add("guess", JsonValue::object());
+    guess_echo.add("kind", JsonValue::string(provider ? "restart" : "core"));
+    if (provider) {
+        const auto& orbitals = member(record, "orbitals");
+        const auto& spatial = member(orbitals, "spatial");
+        const auto copy = write_side_car([&] {
+            return io::archive_side_car(member(spatial, "coefficients"), bytes,
+                                        "guess_coefficients_spatial", output);
+        });
+        guess_echo.add("record", with_member(record, "orbitals",
+                       with_member(orbitals, "spatial", with_member(spatial, "coefficients", copy))));
+    }
+    parts.input = with_member(parts.input, "method", method_echo);
+    const Index rank = result.coefficients.columns();
+    auto results = JsonValue::object();
+    auto& energy = results.add("energy", JsonValue::object());
+    energy.add("total", hartree(result.total));
+    energy.add("one_electron", hartree(result.one_electron));
+    energy.add("two_electron", hartree(result.two_electron));
+    energy.add("nuclear_repulsion", hartree(result.nuclear_repulsion));
+    auto& spatial = results.add("orbitals", JsonValue::object()).add("spatial", JsonValue::object());
+    const std::array<Index, 1> spectrum_shape{rank};
+    spatial.add("energies", io::inline_array<Real>({result.orbital_energies.data(),
+                 static_cast<std::size_t>(rank)}, spectrum_shape, "hartree"));
+    auto& occupations = spatial.add("occupations", JsonValue::array());
+    for (Index i = 0; i < rank; ++i) { occupations.append(JsonValue::integer(i < counts.alpha ? 2 : 0)); }
+    spatial.add("coefficients", matrix_side_car(result.coefficients, "coefficients_spatial", output));
+    results.add("densities", JsonValue::object()).add("total", matrix_side_car(result.density, "density_total", output));
+    auto& electrons = results.add("electron_counts", JsonValue::object());
+    electrons.add("n_alpha", JsonValue::integer(result.n_alpha));
+    electrons.add("n_beta", JsonValue::integer(result.n_beta));
+    auto& iterations = results.add("iterations", JsonValue::array());
+    for (const auto& row : result.history) {
+        auto& item = iterations.append(JsonValue::object());
+        item.add("iteration", JsonValue::integer(row.iteration));
+        item.add("total_energy", hartree(row.total_energy));
+        item.add("energy_change", row.energy_change ? hartree(*row.energy_change) : JsonValue());
+        item.add("max_residual", hartree(row.max_residual));
+        item.add("diis_vectors", JsonValue::integer(row.diis_vectors));
+        item.add("diis_evicted", JsonValue::integer(row.diis_evicted));
+        item.add("diis_pruned", JsonValue::integer(row.diis_pruned));
+    }
+    auto& orthogonalization = results.add("orthogonalization", JsonValue::object());
+    orthogonalization.add("ao_count", JsonValue::integer(k));
+    orthogonalization.add("retained_count", JsonValue::integer(rank));
+    orthogonalization.add("dropped_count", JsonValue::integer(k - rank));
+    auto& spectrum = orthogonalization.add("overlap_eigenvalues", JsonValue::array());
+    for (Index i = 0; i < k; ++i) { spectrum.append(io::scalar_value(result.overlap_eigenvalues(i))); }
+    orthogonalization.add("cutoff", io::scalar_value(result.cutoff));
+    if (k > rank) { parts.warnings.push_back("Dropped " + std::to_string(k - rank) + " overlap modes"); }
+    results.add("basis", basis_json);
+    return results;
+}

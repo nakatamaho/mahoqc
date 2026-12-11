@@ -1,0 +1,487 @@
+#include "diis.hpp"
+
+#include "mahoqc/core/decimal.hpp"
+#include "mahoqc/core/error.hpp"
+#include "mahoqc/core/index.hpp"
+#include "mahoqc/linalg/operations.hpp"
+
+#include <algorithm>
+#include <deque>
+#include <limits>
+#include <string>
+#include <type_traits>
+#include <utility>
+
+namespace mahoqc::scf {
+namespace {
+using linalg::ConstMatrixView;
+using linalg::Matrix;
+using linalg::Transpose;
+using linalg::Vector;
+constexpr auto normal = Transpose::none;
+constexpr auto transposed = Transpose::transpose;
+
+[[noreturn]] void invalid(const std::string& message, const std::string& location = {}) {
+    throw Error(ErrorKind::invalid_input, message, location);
+}
+
+[[noreturn]] void numerical(const std::string& stage) {
+    throw Error(ErrorKind::numerical_failure, "SCF " + stage);
+}
+
+template <class R> bool positive(const R& x) { return math::is_finite(x) && x > R(0); }
+
+template <class R> Matrix<R> product(ConstMatrixView<R> a, ConstMatrixView<R> b,
+                                     Transpose ta = normal, Transpose tb = normal,
+                                     R scale = R(1)) {
+    Matrix<R> result(ta == normal ? a.rows() : a.columns(),
+                     tb == normal ? b.columns() : b.rows());
+    linalg::multiply(ta, tb, scale, a, b, R(0), result.view());
+    return result;
+}
+
+template <class R> void symmetrize(Matrix<R>& a) {
+    for (Index j = 0; j < a.columns(); ++j) {
+        for (Index i = j + 1; i < a.rows(); ++i) {
+            a(i, j) = a(j, i) = a(i, j) / R(2) + a(j, i) / R(2);
+        }
+    }
+}
+
+template <class R> Matrix<R> project(ConstMatrixView<R> x, ConstMatrixView<R> a) {
+    auto ax = product<R>(a, x);
+    auto result = product<R>(x, ax, transposed);
+    symmetrize(result);
+    return result;
+}
+
+template <class R> bool finite(ConstMatrixView<R> a) {
+    for (Index j = 0; j < a.columns(); ++j) {
+        for (Index i = 0; i < a.rows(); ++i) {
+            if (!math::is_finite(a(i, j))) { return false; }
+        }
+    }
+    return true;
+}
+
+template <class R> Vector<R> eigen(Matrix<R>& a, const std::string& stage) {
+    if (!finite<R>(a)) { numerical(stage + ": nonfinite operator"); }
+    Vector<R> values(a.rows());
+    try {
+        linalg::symmetric_eigen(a.view(), values.view());
+    } catch (const Error& error) {
+        if (error.kind() != ErrorKind::numerical_failure) { throw; }
+        numerical(stage + ": " + error.what());
+    }
+    if (!finite<R>(a)) { numerical(stage + ": nonfinite eigenvectors"); }
+    return values;
+}
+
+template <class R> bool metric_ok(ConstMatrixView<R> c, ConstMatrixView<R> sc, const R& limit) {
+    const auto gram = product<R>(c, sc, transposed);
+    for (Index j = 0; j < gram.columns(); ++j) {
+        for (Index i = 0; i < gram.rows(); ++i) {
+            const R defect = gram(i, j) - R(i == j ? 1 : 0);
+            if (!math::is_finite(defect) || math::abs(defect) > limit) { return false; }
+        }
+    }
+    return true;
+}
+
+template <class R> struct Orthogonalization {
+    Matrix<R> x, retained;
+    Vector<R> spectrum;
+};
+
+template <class R> Orthogonalization<R> reduce(ConstMatrixView<R> s, Index occupied,
+                                               const R& cutoff, const R& epsilon,
+                                               const R& metric_limit) {
+    const Index k = s.rows();
+    Matrix<R> u(k, k);
+    for (Index j = 0; j < k; ++j) {
+        for (Index i = 0; i < k; ++i) { u(i, j) = s(i, j); }
+    }
+    auto values = eigen(u, "overlap reduction");
+    if (values(0) < -R(64) * epsilon * std::max(R(1), values(k - 1))) {
+        numerical("overlap reduction: materially negative eigenvalue");
+    }
+    Index start = 0;
+    while (start < k && values(start) < cutoff) { ++start; }
+    const Index rank = k - start;
+    if (rank == 0 || occupied > rank) {
+        invalid("Retained overlap rank " + std::to_string(rank) +
+                "; required count " + std::to_string(std::max(Index(1), occupied)), "basis");
+    }
+    // SCF-EQ-002.
+    Matrix<R> x(k, rank), retained(k, rank);
+    for (Index j = 0; j < rank; ++j) {
+        const R root = math::sqrt(values(start + j));
+        for (Index i = 0; i < k; ++i) {
+            retained(i, j) = u(i, start + j);
+            x(i, j) = retained(i, j) / root;
+        }
+    }
+    const auto sx = product<R>(s, x);
+    if (!metric_ok<R>(x, sx, metric_limit)) { numerical("overlap reduction: metric loss"); }
+    return {std::move(x), std::move(retained), std::move(values)};
+}
+
+template <class R> Matrix<R> restart_coordinates(const ScfGuess<R>& guess, Index occupied,
+                                                  const Orthogonalization<R>& ortho,
+                                                  ConstMatrixView<R> s, const R& limit) {
+    const auto& c = guess.occupied;
+    if (c.rows() != s.rows() || c.columns() != occupied || !finite<R>(c)) {
+        invalid("Invalid starting occupied orbitals", "method.guess");
+    }
+    const auto sc = product<R>(s, c);
+    if (!metric_ok<R>(c, sc, limit)) {
+        invalid("Starting occupied orbitals fail the overlap metric check", "method.guess");
+    }
+    const auto coordinates = product<R>(ortho.retained, c, transposed);
+    const auto image = product<R>(ortho.retained, coordinates);
+    for (Index j = 0; j < occupied; ++j) {
+        R scale(0), defect(0), norm(0);
+        for (Index i = 0; i < c.rows(); ++i) { scale = std::max(scale, math::abs(c(i, j))); }
+        for (Index i = 0; i < c.rows(); ++i) {
+            const R delta = image(i, j) / scale - c(i, j) / scale;
+            const R entry = c(i, j) / scale;
+            defect += delta * delta;
+            norm += entry * entry;
+        }
+        const R relative = math::sqrt(R(defect / norm));
+        if (!math::is_finite(relative) || relative > limit) {
+            invalid("Starting occupied orbitals are outside the retained span", "method.guess");
+        }
+    }
+    auto result = product<R>(ortho.x, sc, transposed);
+    if (!finite<R>(result)) { invalid("Nonfinite starting coordinates", "method.guess"); }
+    return result;
+}
+
+} // namespace
+
+namespace detail {
+
+template <class R> bool affine_ok(const Vector<R>& solution, const R& limit) {
+    R sum(0);
+    for (Index i = 0; i < solution.size() - 1; ++i) { sum += solution(i); }
+    return math::is_finite(sum) && math::abs(R(sum - R(1))) <= limit;
+}
+
+template <class R> bool backward_error_ok(const Matrix<R>& a, const Vector<R>& z, const R& limit) {
+    R z_norm(0), a_norm(0), residual(0);
+    const Index last = z.size() - 1;
+    for (Index i = 0; i <= last; ++i) {
+        if (!math::is_finite(z(i))) { return false; }
+        z_norm = std::max(z_norm, math::abs(z(i)));
+        R sum(0), row_norm(0);
+        for (Index j = 0; j <= last; ++j) {
+            sum += a(i, j) * z(j);
+            row_norm += math::abs(a(i, j));
+        }
+        const R delta = sum - R(i == last ? 1 : 0);
+        if (!math::is_finite(delta) || !math::is_finite(row_norm)) { return false; }
+        residual = std::max(residual, math::abs(delta));
+        a_norm = std::max(a_norm, row_norm);
+    }
+    const R denominator = a_norm * z_norm + R(1);
+    return math::is_finite(denominator) && residual / denominator <= limit;
+}
+
+namespace {
+
+// DII-EQ-002, with the design's two common rescalings and bordered checks.
+template <class R> std::optional<Matrix<R>> extrapolate(const std::deque<Pair<R>>& pairs,
+                                                        const R& epsilon, const R& affine_limit) {
+    const auto count = static_cast<Index>(pairs.size());
+    const Index rank = pairs.back().error.rows();
+    R scale(0);
+    for (const auto& pair : pairs) {
+        for (Index j = 0; j < rank; ++j) {
+            for (Index i = 0; i < rank; ++i) {
+                scale = std::max(scale, math::abs(pair.error(i, j)));
+            }
+        }
+    }
+    if (scale == R(0)) { return std::nullopt; }
+    Matrix<R> a(count + 1, count + 1);
+    R largest(0);
+    for (Index m = 0; m < count; ++m) {
+        for (Index n = 0; n <= m; ++n) {
+            R value(0);
+            for (Index j = 0; j < rank; ++j) {
+                for (Index i = 0; i < rank; ++i) {
+                    value += (pairs[static_cast<std::size_t>(m)].error(i, j) / scale) *
+                             (pairs[static_cast<std::size_t>(n)].error(i, j) / scale);
+                }
+            }
+            a(m, n) = a(n, m) = value;
+        }
+        largest = std::max(largest, a(m, m));
+        a(m, count) = a(count, m) = R(1);
+    }
+    if (!positive(largest) || !finite<R>(a)) { return std::nullopt; }
+    for (Index m = 0; m < count; ++m) {
+        for (Index n = 0; n < count; ++n) { a(m, n) /= largest; }
+    }
+    Matrix<R> u = a.clone();
+    Vector<R> eigenvalues;
+    try {
+        eigenvalues = eigen(u, "DIIS bordered solve");
+    } catch (const Error& error) {
+        if (error.kind() != ErrorKind::numerical_failure) { throw; }
+        return std::nullopt;
+    }
+    R smallest = math::abs(eigenvalues(0));
+    largest = smallest;
+    for (Index j = 1; j <= count; ++j) {
+        const R magnitude = math::abs(eigenvalues(j));
+        smallest = std::min(smallest, magnitude);
+        largest = std::max(largest, magnitude);
+    }
+    const R conditioning_limit = R(64) * epsilon;
+    if (!positive(largest) || smallest / largest <= conditioning_limit) { return std::nullopt; }
+    Vector<R> z(count + 1);
+    for (Index j = 0; j <= count; ++j) {
+        const R value = u(count, j) / eigenvalues(j);
+        for (Index i = 0; i <= count; ++i) { z(i) += u(i, j) * value; }
+    }
+    if (!affine_ok(z, affine_limit) || !backward_error_ok(a, z, conditioning_limit)) {
+        return std::nullopt;
+    }
+    Matrix<R> result(rank, rank);
+    for (Index m = 0; m < count; ++m) {
+        const auto& fock = pairs[static_cast<std::size_t>(m)].fock;
+        for (Index j = 0; j < rank; ++j) {
+            for (Index i = j; i < rank; ++i) { result(i, j) += z(m) * fock(i, j); }
+        }
+    }
+    for (Index j = 0; j < rank; ++j) {
+        for (Index i = j + 1; i < rank; ++i) { result(j, i) = result(i, j); }
+    }
+    if (!finite<R>(result)) { return std::nullopt; }
+    return result;
+}
+
+} // namespace
+
+template <class R>
+Matrix<R> trial_fock(std::deque<Pair<R>>& pairs, Pair<R> current, const R& epsilon,
+                     const R& metric_limit, Iteration<R>& row) {
+    pairs.push_back(std::move(current));
+    if (pairs.size() > 8) { pairs.pop_front(); ++row.diis_evicted; }
+    while (pairs.size() > 1) {
+        if (auto trial = extrapolate(pairs, epsilon, metric_limit)) {
+            row.diis_vectors = static_cast<Index>(pairs.size());
+            return std::move(*trial);
+        }
+        pairs.pop_front();
+        ++row.diis_pruned;
+    }
+    row.diis_vectors = 1;
+    return pairs.back().fock.clone();
+}
+
+} // namespace detail
+
+namespace {
+// SCF-EQ-001 and RHF-EQ-001.
+template <class R> Matrix<R> physical(const ScfProblem<R>& problem, const Matrix<R>& h,
+                                      const Matrix<R>& p, R& one, R& two) {
+    const Index k = h.rows();
+    Matrix<R> f(k, k);
+    const auto integral = [&](Index i, Index j, Index l, Index m) -> const R& {
+        return problem.eri[static_cast<std::size_t>(i + k * (j + k * (l + k * m)))];
+    };
+    for (Index j = 0; j < k; ++j) {
+        for (Index i = j; i < k; ++i) {
+            R coulomb(0), exchange(0);
+            for (Index m = 0; m < k; ++m) {
+                for (Index l = 0; l < k; ++l) {
+                    coulomb += p(l, m) * integral(i, j, l, m);
+                    exchange += p(l, m) * integral(i, l, j, m);
+                }
+            }
+            const R g = coulomb - exchange / R(2);
+            f(i, j) = f(j, i) = h(i, j) + g;
+            const R weight = R(i == j ? 1 : 2) * p(i, j);
+            one += weight * h(i, j);
+            two += weight * g / R(2);
+        }
+    }
+    return f;
+}
+
+template <class R> void validate(const ScfProblem<R>& p, const ScfOptions<R>& o) {
+    const Index k = p.overlap.rows();
+    if (k <= 0 || p.n_beta < 0 || p.n_alpha != p.n_beta || !math::is_finite(p.nuclear_repulsion) ||
+        o.method != Method::rhf || o.max_iterations < 2 || !positive(o.overlap_eigenvalue) ||
+        !positive(o.energy_change) || !positive(o.orbital_gradient)) {
+        invalid("Invalid RHF problem or options");
+    }
+    for (const auto a : {p.overlap, p.kinetic, p.attraction}) {
+        if (a.rows() != k || a.columns() != k) { invalid("Invalid one-electron matrix shape"); }
+    }
+    Index size = 1;
+    for (const Index extent : p.eri_shape) {
+        if (extent != k) { invalid("Invalid ERI shape"); }
+        if (size > std::numeric_limits<Index>::max() / k) { invalid("ERI size overflow"); }
+        size *= k;
+    }
+    if (!std::cmp_equal(p.eri.size(), size)) { invalid("Invalid ERI size"); }
+    for (const auto a : {p.overlap, p.kinetic, p.attraction}) {
+        for (Index j = 0; j < k; ++j) {
+            for (Index i = j; i < k; ++i) {
+                if (!math::is_finite(a(i, j)) || a(i, j) != a(j, i)) {
+                    invalid("One-electron matrices must be finite and symmetric");
+                }
+            }
+        }
+    }
+    const auto integral = [&](Index i, Index j, Index l, Index m) -> const R& {
+        return p.eri[static_cast<std::size_t>(i + k * (j + k * (l + k * m)))];
+    };
+    for (Index m = 0; m < k; ++m) {
+        for (Index l = 0; l < k; ++l) {
+            for (Index j = 0; j < k; ++j) {
+                for (Index i = 0; i < k; ++i) {
+                    const auto& v = integral(i, j, l, m);
+                    if (!math::is_finite(v) || v != integral(j, i, l, m) ||
+                        v != integral(l, m, i, j)) { invalid("ERIs must be finite and symmetric"); }
+                }
+            }
+        }
+    }
+}
+} // namespace
+
+template <RealScalar Real> ScfOptions<Real> default_options() {
+    const Real epsilon = scalar_traits<Real>::epsilon();
+    const auto power = [&](int numerator, int denominator) -> Real {
+        return math::exp(Real((Real(numerator) / Real(denominator)) * math::log(epsilon)));
+    };
+    return {Method::rhf, Real(64) * epsilon, Real(16) * power(4, 5), Real(8) * power(3, 4), 200};
+}
+
+template <RealScalar Real>
+ScfResult<Real> solve(const ScfProblem<Real>& p, const ScfOptions<Real>& o,
+                      const std::function<ScfGuess<Real>()>& guess) {
+    validate(p, o);
+    const Real epsilon = scalar_traits<Real>::epsilon();
+    const Real metric_limit = Real(8) * math::sqrt(epsilon);
+    const Index k = p.overlap.rows(), occupied = p.n_alpha;
+    auto ortho = reduce(p.overlap, occupied, o.overlap_eigenvalue, epsilon, metric_limit);
+    const auto& x = ortho.x;
+    const Index rank = x.columns();
+    Matrix<Real> orbitals;
+    if (guess) { orbitals = restart_coordinates(guess(), occupied, ortho, p.overlap, metric_limit); }
+    Matrix<Real> h(k, k);
+    for (Index j = 0; j < k; ++j) {
+        for (Index i = j; i < k; ++i) { h(i, j) = h(j, i) = p.kinetic(i, j) + p.attraction(i, j); }
+    }
+    if (!guess) {
+        orbitals = project<Real>(x, h);
+        eigen(orbitals, "core guess eigensolve");
+    }
+    std::deque<detail::Pair<Real>> pairs;
+    std::vector<Iteration<Real>> history;
+    for (Index step = 1;; ++step) {
+        const std::string stage = "iteration " + std::to_string(step);
+        const auto filled = orbitals.block(0, 0, rank, occupied);
+        const auto c = product<Real>(x, filled);
+        auto density = product<Real>(c, c, normal, transposed, Real(2));
+        symmetrize(density);
+        auto d = product<Real>(filled, filled, normal, transposed, Real(2));
+        symmetrize(d);
+        Real one(0), two(0);
+        const auto f = physical(p, h, density, one, two);
+        const Real total = one + two + p.nuclear_repulsion;
+        auto projected = project<Real>(x, f);
+        const auto fd = product<Real>(projected, d);
+        Matrix<Real> error(rank, rank);
+        Real residual(0);
+        if (!finite<Real>(f) || !finite<Real>(projected) || !math::is_finite(total)) {
+            numerical(stage + ": nonfinite physical Fock or energy");
+        }
+        // SCF-EQ-004: the transpose of FD is DF for symmetric operands.
+        for (Index j = 0; j < rank; ++j) {
+            for (Index i = 0; i < rank; ++i) {
+                error(i, j) = fd(i, j) - fd(j, i);
+                if (!math::is_finite(error(i, j))) { numerical(stage + ": nonfinite residual"); }
+                residual = std::max(residual, math::abs(error(i, j)));
+            }
+        }
+        Iteration<Real> row{step, total, std::nullopt, residual};
+        if (!history.empty()) {
+            row.energy_change = Real(total - history.back().total_energy);
+            if (!math::is_finite(*row.energy_change)) { numerical(stage + ": nonfinite energy change"); }
+            // SCF-EQ-005.
+            if (math::abs(*row.energy_change) < o.energy_change && residual < o.orbital_gradient) {
+                history.push_back(row);
+                Vector<Real> energies(rank);
+                Matrix<Real> rotated(rank, rank);
+                for (const auto& [start, count] : {std::pair{Index(0), occupied},
+                                                  std::pair{occupied, rank - occupied}}) {
+                    if (count == 0) { continue; }
+                    const auto block = orbitals.block(0, start, rank, count);
+                    auto operator_block = project<Real>(block, projected);
+                    const Vector<Real> values = eigen(operator_block, stage + " final in-class eigensolve");
+                    const auto columns = product<Real>(block, operator_block);
+                    for (Index j = 0; j < count; ++j) {
+                        energies(start + j) = values(j);
+                        for (Index i = 0; i < rank; ++i) { rotated(i, start + j) = columns(i, j); }
+                    }
+                }
+                auto coefficients = product<Real>(x, rotated);
+                if (!finite<Real>(coefficients)) { numerical(stage + ": nonfinite final coefficients"); }
+                return {total, one, two, p.nuclear_repulsion, std::move(coefficients),
+                        std::move(density), std::move(energies), std::move(ortho.spectrum),
+                        o.overlap_eigenvalue, occupied, occupied, std::move(history)};
+            }
+        }
+        if (step == o.max_iterations) {
+            throw Error(ErrorKind::not_converged, "SCF did not converge after " + std::to_string(step) +
+                        " iterations: energy change " + format_decimal(*row.energy_change) +
+                        " hartree, residual " + format_decimal(residual) + " hartree");
+        }
+        orbitals = detail::trial_fock(pairs, {std::move(projected), std::move(error)},
+                                      epsilon, metric_limit, row);
+        history.push_back(row);
+        eigen(orbitals, stage + " trial eigensolve");
+    }
+}
+
+// Internal entry points are also linked by the DIIS unit tests.
+#define MAHOQC_INSTANTIATE_DIIS(Real)                                                         \
+    template Matrix<Real> detail::trial_fock(std::deque<detail::Pair<Real>>&, detail::Pair<Real>, \
+                                             const Real&, const Real&, Iteration<Real>&);     \
+    template bool detail::affine_ok(const Vector<Real>&, const Real&);                        \
+    template bool detail::backward_error_ok(const Matrix<Real>&, const Vector<Real>&, const Real&)
+MAHOQC_INSTANTIATE_DIIS(std::type_identity_t<Binary32>);
+MAHOQC_INSTANTIATE_DIIS(std::type_identity_t<Binary64>);
+#if defined(MAHOQC_ENABLE_BINARY128)
+MAHOQC_INSTANTIATE_DIIS(std::type_identity_t<Binary128>);
+#endif
+#if defined(MAHOQC_ENABLE_MPFR)
+MAHOQC_INSTANTIATE_DIIS(std::type_identity_t<MultiPrecision>);
+#endif
+#undef MAHOQC_INSTANTIATE_DIIS
+
+template ScfOptions<Binary32> default_options<Binary32>();
+template ScfResult<Binary32> solve(const ScfProblem<Binary32>&, const ScfOptions<Binary32>&,
+                                   const std::function<ScfGuess<Binary32>()>&);
+template ScfOptions<Binary64> default_options<Binary64>();
+template ScfResult<Binary64> solve(const ScfProblem<Binary64>&, const ScfOptions<Binary64>&,
+                                   const std::function<ScfGuess<Binary64>()>&);
+#if defined(MAHOQC_ENABLE_BINARY128)
+template ScfOptions<Binary128> default_options<Binary128>();
+template ScfResult<Binary128> solve(const ScfProblem<Binary128>&, const ScfOptions<Binary128>&,
+                                    const std::function<ScfGuess<Binary128>()>&);
+#endif
+#if defined(MAHOQC_ENABLE_MPFR)
+template ScfOptions<MultiPrecision> default_options<MultiPrecision>();
+template ScfResult<MultiPrecision> solve(const ScfProblem<MultiPrecision>&,
+    const ScfOptions<MultiPrecision>&, const std::function<ScfGuess<MultiPrecision>()>&);
+#endif
+
+} // namespace mahoqc::scf

@@ -19,3 +19,4 @@ endfunction()
 
 add_subdirectory(system)
 add_subdirectory(integrals)
+add_subdirectory(scf)

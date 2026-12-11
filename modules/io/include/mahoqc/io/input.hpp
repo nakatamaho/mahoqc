@@ -83,9 +83,8 @@ struct Numerics {
     // The number of threads of the linear-algebra back ends.
     Index threads = 1;
 
-    // Thresholds: no module of milestone M0 defines one, so `thresholds`, when
-    // given, must be an empty object. A module that defines a threshold adds
-    // it here, with its default, when it is designed.
+    // Envelope-validated names; values are read at the executable's stage.
+    JsonValue thresholds = JsonValue::object();
 
     // The numerical context the executable establishes before it computes.
     NumericalContext numerical_context() const {
@@ -125,7 +124,21 @@ struct RunSettings {
 // and the name of the input file without its extension is not a plain file
 // name or not valid UTF-8, the error is at "output.prefix" and asks for the
 // prefix to be set.
-RunSettings read_run_settings(const JsonValue& document, const InputSource& source);
+RunSettings read_run_settings(const JsonValue& document, const InputSource& source,
+                              std::initializer_list<std::string_view> threshold_names = {});
+
+// Read a threshold in the active context, leaving defaults to the caller.
+template <RealScalar Real>
+Real read_threshold(const Numerics& numerics, std::string_view name, const Real& fallback) {
+    const JsonValue* value = numerics.thresholds.find(name);
+    if (value == nullptr) { return fallback; }
+    const auto location = member_location("numerics.thresholds", name);
+    const Real result = read_real<Real>(*value, location);
+    if (!math::is_finite(result) || result <= Real(0)) {
+        throw_invalid_input(location, "Threshold must be positive and finite");
+    }
+    return result;
+}
 
 enum class LengthUnit { angstrom, bohr };
 
@@ -209,7 +222,8 @@ struct InputText {
 
 // Defined in src/input.cpp. Validates the whole document and reads referenced
 // files.
-InputText read_input_text(const JsonValue& document, const InputSource& source);
+InputText read_input_text(const JsonValue& document, const InputSource& source,
+                          std::initializer_list<std::string_view> threshold_names);
 
 // Throws an Error of kind internal_error unless the instantiation and the
 // numerical context agree with the settings.
@@ -231,8 +245,9 @@ void check_instantiation(const RunSettings& settings, std::string_view scalar_ty
 // the document are thrown as by read_run_settings; a referenced file that
 // cannot be read throws an Error of kind io_failure.
 template <RealScalar Real>
-Input<Real> read_input(const JsonValue& document, const InputSource& source) {
-    detail::InputText text = detail::read_input_text(document, source);
+Input<Real> read_input(const JsonValue& document, const InputSource& source,
+                       std::initializer_list<std::string_view> threshold_names = {}) {
+    detail::InputText text = detail::read_input_text(document, source, threshold_names);
     detail::check_instantiation(text.settings, scalar_traits<Real>::name,
                                 scalar_traits<Real>::precision());
 
@@ -279,14 +294,17 @@ Input<Real> read_input(const JsonValue& document, const InputSource& source) {
     return input;
 }
 
-extern template Input<Binary32> read_input<Binary32>(const JsonValue&, const InputSource&);
-extern template Input<Binary64> read_input<Binary64>(const JsonValue&, const InputSource&);
+extern template Input<Binary32> read_input<Binary32>(
+    const JsonValue&, const InputSource&, std::initializer_list<std::string_view>);
+extern template Input<Binary64> read_input<Binary64>(
+    const JsonValue&, const InputSource&, std::initializer_list<std::string_view>);
 #if defined(MAHOQC_ENABLE_BINARY128)
-extern template Input<Binary128> read_input<Binary128>(const JsonValue&, const InputSource&);
+extern template Input<Binary128> read_input<Binary128>(
+    const JsonValue&, const InputSource&, std::initializer_list<std::string_view>);
 #endif
 #if defined(MAHOQC_ENABLE_MPFR)
-extern template Input<MultiPrecision> read_input<MultiPrecision>(const JsonValue&,
-                                                                 const InputSource&);
+extern template Input<MultiPrecision> read_input<MultiPrecision>(
+    const JsonValue&, const InputSource&, std::initializer_list<std::string_view>);
 #endif
 
 } // namespace mahoqc::io

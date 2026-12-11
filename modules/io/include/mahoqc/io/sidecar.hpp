@@ -362,6 +362,28 @@ JsonValue array_quantity(std::span<const Scalar> values, std::span<const Index> 
     return side_car_array(values, shape, unit, quantity, output);
 }
 
+// Archive bytes returned by read_array_with_bytes using the normal side-car
+// writer; the descriptor's format fields still describe the unchanged bytes.
+inline JsonValue archive_side_car(const JsonValue& descriptor, std::string_view bytes,
+                                  std::string_view quantity, const OutputOptions& output) {
+    const auto path = detail::side_car_path(output, quantity,
+                                           descriptor.find("byte_order") ? "bin" : "txt");
+    detail::SideCarWriter writer(path);
+    writer.write(bytes);
+    const auto checksum = writer.commit();
+    JsonValue result = JsonValue::object();
+    for (const auto& member : descriptor.members()) {
+        if (member.key == "file") {
+            result.add(member.key, JsonValue::string(path.filename().string()));
+        } else if (member.key == "sha256") {
+            result.add(member.key, JsonValue::string(checksum));
+        } else {
+            result.add(member.key, member.value);
+        }
+    }
+    return result;
+}
+
 // Reads an array quantity at `location` in either form. A side-car file is
 // looked up in `directory`, the output directory of the document.
 //
@@ -375,9 +397,9 @@ JsonValue array_quantity(std::span<const Scalar> values, std::span<const Index> 
 // when the description or the file violates the format, and of kind io_failure
 // when the file cannot be read.
 template <SupportedScalar Scalar>
-ArrayData<Scalar> read_array(const JsonValue& description, const std::string& location,
-                             const std::filesystem::path& directory,
-                             std::string_view expected_unit) {
+ArrayData<Scalar> read_array_with_bytes(const JsonValue& description, const std::string& location,
+                                       const std::filesystem::path& directory,
+                                       std::string_view expected_unit, std::string* verified_bytes) {
     using Real = typename scalar_traits<Scalar>::real_type;
     constexpr bool is_complex = scalar_traits<Scalar>::is_complex;
     constexpr bool binary = stored_in_binary_file<Real>();
@@ -507,10 +529,18 @@ ArrayData<Scalar> read_array(const JsonValue& description, const std::string& lo
         }
         expected_size = count * element_size;
     }
-    const std::string bytes =
+    std::string bytes =
         detail::read_side_car_file(directory, name, expected_size, checksum, file_location);
     result.values = detail::decode_elements<Scalar>(bytes, count, file_location);
+    if (verified_bytes != nullptr) { *verified_bytes = std::move(bytes); }
     return result;
+}
+
+template <SupportedScalar Scalar>
+ArrayData<Scalar> read_array(const JsonValue& description, const std::string& location,
+                            const std::filesystem::path& directory,
+                            std::string_view expected_unit) {
+    return read_array_with_bytes<Scalar>(description, location, directory, expected_unit, nullptr);
 }
 
 // Explicit instantiations, in src/sidecar_instances.cpp.

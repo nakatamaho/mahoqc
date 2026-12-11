@@ -41,7 +41,10 @@ other than these: `linalg` and `io` depend on `core`. `io` does not depend on
 by the executable. In layer 1, `basis` depends on `system`
 ([`basis.md`](basis.md), "Responsibility and dependencies"), besides `core` and
 `io`; `integrals` depends on `core`, `linalg`, `system`, and `basis`
-([`integrals.md`](integrals.md), "Responsibility and dependencies"). The rule is enforced by the CMake target graph: a module links only
+([`integrals.md`](integrals.md), "Responsibility and dependencies"). The
+[`scf` module](scf.md#responsibilities-and-interface) depends only on `core`
+and `linalg`; the executable obtains the integrals and spin counts via the
+public module interfaces. The rule is enforced by the CMake target graph: a module links only
 the targets it is allowed to use, and its public headers include only those
 modules' public headers.
 

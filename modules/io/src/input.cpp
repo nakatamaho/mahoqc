@@ -66,7 +66,8 @@ JsonValue read_schema(const JsonValue& document) {
     return echo;
 }
 
-Numerics read_numerics(const JsonValue& document, JsonValue& echo) {
+Numerics read_numerics(const JsonValue& document, JsonValue& echo,
+                       std::initializer_list<std::string_view> threshold_names) {
     const std::string location = member_location(root, "numerics");
     const JsonValue& numerics = require_member(document, "numerics", root);
     require_known_keys(numerics, {"scalar_type", "precision_bits", "threads", "thresholds"},
@@ -129,14 +130,11 @@ Numerics read_numerics(const JsonValue& document, JsonValue& echo) {
     }
     echo.add("threads", echo_integer(threads, result.threads));
 
-    // No module of milestone M0 defines a threshold, so every key inside
-    // `thresholds` is unknown and an error (input-output-schema.md,
-    // "Numerics"). The echo states the thresholds in effect: none.
-    const JsonValue* thresholds = numerics.find("thresholds");
-    if (thresholds != nullptr) {
-        require_known_keys(*thresholds, {}, member_location(location, "thresholds"));
+    if (const JsonValue* thresholds = numerics.find("thresholds"); thresholds != nullptr) {
+        require_known_keys(*thresholds, threshold_names, member_location(location, "thresholds"));
+        result.thresholds = *thresholds;
     }
-    echo.add("thresholds", JsonValue::object());
+    echo.add("thresholds", result.thresholds);
     return result;
 }
 
@@ -364,11 +362,12 @@ JsonValue echo_inline_geometry(LengthUnit unit, const JsonValue& atoms) {
 // No file is read.
 RunSettings read_settings(const JsonValue& document, const InputSource& source,
                           JsonValue& schema_echo, JsonValue& numerics_echo,
-                          JsonValue& output_echo) {
+                          JsonValue& output_echo,
+                          std::initializer_list<std::string_view> threshold_names) {
     check_document(document);
     RunSettings settings;
     schema_echo = read_schema(document);
-    settings.numerics = read_numerics(document, numerics_echo);
+    settings.numerics = read_numerics(document, numerics_echo, threshold_names);
     settings.output = read_output(document, source, output_echo);
     require_kind(require_member(document, "system", root), JsonKind::object,
                  member_location(root, "system"));
@@ -447,21 +446,24 @@ InputDocument load_input_document(std::string_view argument) {
     return document;
 }
 
-RunSettings read_run_settings(const JsonValue& document, const InputSource& source) {
+RunSettings read_run_settings(const JsonValue& document, const InputSource& source,
+                              std::initializer_list<std::string_view> threshold_names) {
     JsonValue schema_echo;
     JsonValue numerics_echo;
     JsonValue output_echo;
-    return read_settings(document, source, schema_echo, numerics_echo, output_echo);
+    return read_settings(document, source, schema_echo, numerics_echo, output_echo, threshold_names);
 }
 
 namespace detail {
 
-InputText read_input_text(const JsonValue& document, const InputSource& source) {
+InputText read_input_text(const JsonValue& document, const InputSource& source,
+                          std::initializer_list<std::string_view> threshold_names) {
     InputText result;
     JsonValue schema_echo;
     JsonValue numerics_echo;
     JsonValue output_echo;
-    result.settings = read_settings(document, source, schema_echo, numerics_echo, output_echo);
+    result.settings = read_settings(document, source, schema_echo, numerics_echo, output_echo,
+                                    threshold_names);
 
     // The system. Charge and multiplicity are required integers without
     // defaults, and the multiplicity is at least 1 (input-output-schema.md,

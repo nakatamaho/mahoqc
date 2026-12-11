@@ -6,6 +6,7 @@ defines the evidence to collect. Implement A (RHF and DIIS), B (UHF), C (ROHF),
 then D (regressions, samples and black-box comparison). No later method is
 required for an earlier part.
 
+<a id="responsibilities-and-interface"></a>
 ## Responsibilities and interface
 
 Use public headers only. The executable builds one molecule and one basis.
@@ -27,7 +28,10 @@ views in [M2 ordering](integrals.md#ordering),
 spin counts and nuclear repulsion. The application builds these from the
 molecule and basis; the views are valid until the call returns. Supply
 `ScfOptions<Real>` (method enum, effective thresholds, iteration cap) and an
-optional typed `ScfGuess<Real>` of AO coefficient blocks. Return owning
+optional typed `ScfGuess<Real>` of AO coefficient blocks. The executable's
+restart adapter supplies this guess through a deferred provider invoked after
+successful overlap reduction, so restart I/O cannot precede the rank check
+(**Clarified in implementation, M3 part A**). Return owning
 `ScfResult<Real>` (energy components, orbital/density blocks, occupation counts,
 optional spin diagnostic, overlap report, history). Use `linalg` owning
 containers and views with column-major layout, signed `Index` dimensions and
@@ -199,7 +203,7 @@ object. The other method members are:
 
 | Key | Form | Default |
 | --- | --- | --- |
-| `max_iterations` | Integer at least 2; counts physical evaluations | `100` |
+| `max_iterations` | Integer at least 2; counts physical evaluations | `200` for every scalar type |
 | `guess` | `{"kind":"core"}` or `{"kind":"restart","file":"previous.json"}`; a restart echo uses `record` instead of `file` | core |
 
 A minimal named-basis input, for example:
@@ -213,6 +217,11 @@ A minimal named-basis input, for example:
   "numerics": {"scalar_type": "binary64"}
 }
 ```
+
+The owner set the default iteration cap to 200 on 2026-12-11 after
+[SCF-05 calibration](../verification/scf.md#scf-05-calibration). Inputs may
+override it; the convergence thresholds and eight-vector DIIS limit are
+unchanged.
 
 Only the three keys in [Thresholds](#thresholds) are permitted in
 `numerics.thresholds`; use the shared decimal parsing rules. Preserve the
@@ -368,6 +377,19 @@ prunes two before a successful solve, the counts are `diis_vectors: 6`,
 After the common envelope and numerical-context checks, validate the system
 before interpreting the method. Within each stage follow the existing module
 rules; stop at the first error.
+
+**Clarified in implementation, M3 part A:** The common reader checks the
+kinds of `method`, `basis` and `numerics`, and the allowed names in
+`numerics.thresholds`, as envelope checks before stages 1–7. These stages
+order checks of the contents. The executable declares its allowed threshold
+names; the common reader checks their values as positive finite decimals
+in stage 2. The other executables accept no input thresholds, as before.
+
+**Clarified in implementation, M3 part A:** Stage 2 checks `method.name`
+first. `uhf` and `rohf` immediately return `unsupported` at `method.name`
+with `available from M3 part B` and `available from M3 part C`, respectively,
+before checking options or threshold values. Any other unknown name returns
+`invalid_input` at `method.name`.
 
 | Condition | Error kind and location |
 | --- | --- |

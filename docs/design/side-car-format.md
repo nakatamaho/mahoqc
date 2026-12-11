@@ -158,9 +158,10 @@ not only on its size.
 | Scalars and iteration histories | Energies, convergence history | Always inline |
 | Arrays indexed by basis functions or orbitals | Overlap, Fock, and density matrices, orbital coefficients, two-electron integrals | Inline up to the inline limit, in a side-car file above it |
 
-The [M3 SCF design](scf.md) proposes an exception: always write MO
-coefficients and density matrices as side-cars, and keep orbital energies
-inline, independent of the inline limit.
+In [M3 SCF](scf.md), always write MO coefficients and density matrices as
+side-cars, and keep orbital energies inline, independent of the inline limit.
+The [restart archive](scf.md#replay-from-the-new-output) stores the verified
+starting coefficient bytes unchanged under the normal side-car naming rules.
 
 The geometry is never moved to a side-car file: the output document alone must
 identify the system and suffice to repeat the calculation. The inline limit is

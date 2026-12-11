@@ -1,0 +1,348 @@
+#include "diis.hpp"
+
+#include "mahoqc/core/decimal.hpp"
+#include "mahoqc/core/error.hpp"
+#include "mahoqc/core/numerical_context.hpp"
+#include "mahoqc/linalg/backend_control.hpp"
+#include "mahoqc/linalg/operations.hpp"
+
+#include <array>
+#include <iostream>
+#include <stdexcept>
+#include <string_view>
+#include <type_traits>
+
+namespace {
+using namespace mahoqc;
+using namespace mahoqc::scf;
+using linalg::Matrix;
+using linalg::Vector;
+namespace diis_detail = mahoqc::scf::detail;
+
+void check(bool condition, const char* message) {
+    if (!condition) { throw std::runtime_error(message); }
+}
+
+template <class Call> void rejects(Call call, ErrorKind kind, std::string_view location) {
+    try {
+        call();
+    } catch (const Error& error) {
+        check(error.kind() == kind && error.location() == location, error.what());
+        return;
+    }
+    throw std::runtime_error("Expected an SCF error");
+}
+
+template <class Real> void close(const Real& value, const std::type_identity_t<Real>& expected,
+                               const std::type_identity_t<Real>& limit) {
+    check(math::abs(Real(value - expected)) <= limit, "Typed comparison failed");
+}
+
+template <class Real> struct TwoAo {
+    Matrix<Real> s{2, 2}, t{2, 2}, v{2, 2};
+    std::array<Real, 16> eri{};
+
+    TwoAo() {
+        s(0, 0) = s(1, 1) = Real(1);
+        t(0, 0) = Real(-2);
+        t(1, 1) = Real(3);
+    }
+
+    ScfProblem<Real> problem(Index occupied = 1) const {
+        return {s, t, v, eri, {2, 2, 2, 2}, occupied, occupied, Real(1)};
+    }
+};
+
+template <class Real> void orthogonalization_and_energy() {
+    const Real e = scalar_traits<Real>::epsilon();
+    // The examples have at most two AO terms per dot product and small,
+    // bounded operands. Allow rounding from successive contractions and solves.
+    const Real limit = Real(64) * e;
+    TwoAo<Real> data;
+    auto options = default_options<Real>();
+    check(options.max_iterations == 200, "Default iteration cap must be scalar-independent");
+    // Independent determinant expectation: one pair in AO 0, (00|00)=2.
+    data.eri[0] = Real(2);
+    data.eri[3] = data.eri[12] = Real(1);
+    for (const auto i : {5, 6, 9, 10}) { data.eri[static_cast<std::size_t>(i)] = Real(1) / Real(4); }
+    auto result = solve(data.problem(), options);
+    close(result.total, Real(-1), limit);
+    close(result.one_electron, Real(-4), limit);
+    close(result.two_electron, Real(2), limit);
+    close(result.orbital_energies(0), Real(0), limit);
+    close(result.orbital_energies(1), Real(19) / Real(4), limit);
+    close(result.density(0, 0), Real(2), limit);
+    close(result.density(1, 1), Real(0), limit);
+    check(result.history.size() == 2 && !result.history.front().energy_change &&
+          result.history.front().diis_vectors == 1 && result.history.back().diis_vectors == 0,
+          "Unexpected stationary history");
+
+    // Rectangular projected stationarity with nonzero dropped-space coupling.
+    // The retained AO is row 1; its core Rayleigh quotient remains 3.
+    data.eri.fill(Real(0));
+    data.t(0, 1) = data.t(1, 0) = Real(1);
+    options.overlap_eigenvalue = Real(1) / Real(2);
+    for (const int neighbor : {-1, 0, 1}) {
+        data.s(0, 0) = options.overlap_eigenvalue + Real(neighbor) * e / Real(neighbor < 0 ? 4 : 2);
+        const auto boundary = solve(data.problem(), options);
+        check(boundary.coefficients.columns() == (neighbor < 0 ? 1 : 2), "Cutoff boundary");
+        if (neighbor < 0) {
+            close(boundary.total, Real(7), limit);
+            close(boundary.history.back().max_residual, Real(0), limit);
+            close(boundary.density(1, 1), Real(2), limit);
+        }
+    }
+    data.s(0, 0) = -e;
+    check(solve(data.problem(), options).coefficients.columns() == 1, "Roundoff-negative mode");
+    rejects([&] { solve(data.problem(2), options); }, ErrorKind::invalid_input, "basis");
+    data.s(0, 0) = -Real(128) * e;
+    rejects([&] { solve(data.problem(), options); }, ErrorKind::numerical_failure, "");
+    data.s(0, 0) = Real(1) / Real(4);
+    using GuessFunction = std::function<ScfGuess<Real>()>;
+    const GuessFunction outside = [] {
+        Matrix<Real> c(2, 1);
+        c(0, 0) = Real(2); // Unit S-norm, but entirely in the discarded span.
+        return ScfGuess<Real>{std::move(c)};
+    };
+    const GuessFunction bad_metric = [] {
+        Matrix<Real> c(2, 1);
+        c(1, 0) = Real(2);
+        return ScfGuess<Real>{std::move(c)};
+    };
+    rejects([&] { solve(data.problem(), options, outside); }, ErrorKind::invalid_input, "method.guess");
+    rejects([&] { solve(data.problem(), options, bad_metric); }, ErrorKind::invalid_input, "method.guess");
+
+    // Rotating the fully occupied span cannot change E or the density.
+    data.s(0, 0) = Real(1);
+    const auto full = solve(data.problem(2), options);
+    const GuessFunction rotated = [] {
+        Matrix<Real> c(2, 2);
+        c(0, 0) = c(1, 1) = Real(3) / Real(5);
+        c(0, 1) = Real(4) / Real(5);
+        c(1, 0) = -c(0, 1);
+        return ScfGuess<Real>{std::move(c)};
+    };
+    const auto rotated_run = solve(data.problem(2), options, rotated);
+    close(rotated_run.history.front().total_energy, full.total, limit);
+    for (Index j = 0; j < 2; ++j) {
+        for (Index i = 0; i < 2; ++i) { close(rotated_run.density(i, j), full.density(i, j), limit); }
+    }
+    auto invalid = data.problem();
+    invalid.n_beta = 0;
+    rejects([&] { solve(invalid, options); }, ErrorKind::invalid_input, "");
+    invalid = data.problem();
+    invalid.eri_shape = {2, 2, 1, 4};
+    rejects([&] { solve(invalid, options); }, ErrorKind::invalid_input, "");
+}
+
+template <class Real> void final_class_diagonalization() {
+    Matrix<Real> s(4, 4), h(4, 4), v(4, 4);
+    const std::array diagonal{-4, -3, 1, 2};
+    for (Index i = 0; i < 4; ++i) {
+        s(i, i) = Real(1);
+        h(i, i) = Real(diagonal[static_cast<std::size_t>(i)]);
+    }
+    std::array<Real, 256> eri{};
+    const auto set_eri = [&](int i, int j, int k, int l, int value) {
+        for (const auto a : {i + 4*j, j + 4*i}) {
+            for (const auto b : {k + 4*l, l + 4*k}) {
+                eri[static_cast<std::size_t>(a + 16*b)] = Real(value);
+                eri[static_cast<std::size_t>(b + 16*a)] = Real(value);
+            }
+        }
+    };
+    set_eri(0, 0, 0, 0, 9);
+    set_eri(1, 1, 1, 1, 10);
+    set_eri(2, 3, 2, 2, 1);
+    set_eri(0, 1, 2, 2, 1);
+    set_eri(0, 2, 3, 3, 1);
+    auto options = default_options<Real>();
+    options.max_iterations = 2;
+    options.energy_change = Real(2);
+    options.orbital_gradient = Real(5);
+    const auto result = solve(ScfProblem<Real>{s, h, v, eri, {4, 4, 4, 4}, 2, 2, Real(0)}, options);
+    // Core occupies AOs 0 and 1. Their on-site terms make the first physical
+    // Fock diagonal (5,7,1,2), so the plain step occupies AOs 2 and 3.
+    // With that fixed density, RHF-EQ-001 gives F23=2-1 (direct minus
+    // exchange) and F01=F02=2 (direct only); the diagonal is again h's.
+    // Thus the trial frame has nonzero off-diagonals in *both* classes,
+    // and a global diagonalization would mix the accepted subspaces.
+    const std::array<std::array<int, 4>, 4> physical{{
+        {-4, 2, 2, 0}, {2, -3, 0, 0}, {2, 0, 1, 1}, {0, 0, 1, 2}}};
+    // Four-dimensional orthonormal model with entries at most seven;
+    // allow 128 spacings for the solves and short projections.
+    const Real limit = Real(128) * scalar_traits<Real>::epsilon();
+    check(result.history.size() == 2, "Expected acceptance after the first plain step");
+    const auto& c = result.coefficients;
+    for (Index i = 0; i < 4; ++i) {
+        for (Index j = 0; j < 4; ++j) {
+            Real spin_density(0), metric(0), rotated_fock(0);
+            for (Index k = 0; k < 4; ++k) {
+                metric += c(k, i) * c(k, j);
+                if (k < 2) { spin_density += Real(2) * c(i, k) * c(j, k); }
+                for (Index l = 0; l < 4; ++l) {
+                    rotated_fock += c(k, i) * Real(physical[static_cast<std::size_t>(k)]
+                                                          [static_cast<std::size_t>(l)]) * c(l, j);
+                }
+            }
+            const Real expected_density(i == j && i >= 2 ? 2 : 0);
+            close(result.density(i, j), expected_density, limit);
+            close(spin_density, expected_density, limit);
+            close(metric, Real(i == j ? 1 : 0), limit);
+            if (i / 2 == j / 2) {
+                check(math::abs(Real(rotated_fock - (i == j ? result.orbital_energies(i) : Real(0))))
+                          <= limit, "Final occupation-class block must diagonalize the physical Fock");
+            }
+        }
+    }
+    check(result.orbital_energies(0) < result.orbital_energies(1) &&
+          result.orbital_energies(2) < result.orbital_energies(3), "Sort within each occupation class");
+}
+
+template <class Real> diis_detail::Pair<Real> pair(Real fock, Real error, Index axis = 1) {
+    Matrix<Real> f(5, 5), d(5, 5);
+    f(0, 0) = fock;
+    d(axis % 5, axis / 5) = error;
+    d(axis / 5, axis % 5) = -error;
+    return {std::move(f), std::move(d)};
+}
+
+template <class Real> void diis() {
+    const Real e = scalar_traits<Real>::epsilon();
+    const Real limit = Real(8) * math::sqrt(e);
+    std::deque<diis_detail::Pair<Real>> history;
+    Iteration<Real> row{};
+    const auto trial = [&](Real f, Real error, Index axis = 1) {
+        row = {};
+        return diis_detail::trial_fock(history, pair(f, error, axis), e, limit, row)(0, 0);
+    };
+    close(trial(Real(1), Real(1)), Real(1), e);
+    check(row.diis_vectors == 1 && row.diis_pruned == 0, "First DIIS step");
+    close(trial(Real(2), Real(1)), Real(2), e);
+    check(row.diis_pruned == 1 && row.diis_vectors == 1, "Exact duplicate");
+    close(trial(Real(3), Real(Real(1) + e)), Real(3), e);
+    check(row.diis_pruned == 1, "Near duplicate");
+    for (const auto& scale : {Real(1), Real(Real(1) / Real(1024)), Real(1024)}) {
+        history.clear();
+        trial(Real(2), scale);
+        // The unique affine cancellation of [scale,-3*scale] has c=(3/4,1/4).
+        close(trial(Real(10), Real(-Real(3) * scale)), Real(4), Real(256) * e);
+        check(row.diis_vectors == 2, "Singular Gram must not force rejection");
+    }
+    history.clear();
+    trial(Real(1), Real(0));
+    close(trial(Real(8), Real(0)), Real(8), e);
+    check(row.diis_pruned == 1, "Zero-error fallback");
+    history.clear();
+    for (Index axis : {1, 2, 3, 4, 7, 8, 9, 13}) { trial(Real(axis), Real(1), axis); }
+    check(row.diis_vectors == 8, "DIIS cap not reached");
+    trial(Real(14), Real(1), 14);
+    check(row.diis_vectors == 8 && row.diis_evicted == 1 && row.diis_pruned == 0 &&
+          history.front().fock(0, 0) == Real(2), "DIIS did not evict oldest");
+    trial(Real(15), Real(1), 14);
+    check(row.diis_vectors == 1 && row.diis_evicted == 1 && row.diis_pruned == 7 &&
+          history.front().fock(0, 0) == Real(15), "DIIS did not retain newest after retries");
+
+    // At a moderate near-cancellation the signed coefficients are large and
+    // identifiable. The same coefficients would overflow in a scaled Fock.
+    history.clear();
+    const Real separation = Real(1) / Real(8);
+    trial(Real(1), Real(1));
+    close(trial(Real(0), Real(Real(1) + separation)), Real(9), Real(8192) * e);
+    history.clear();
+    const Real huge = scalar_traits<Real>::largest() / Real(2);
+    trial(huge, Real(1));
+    close(trial(Real(0), Real(Real(1) + separation)), Real(0), e);
+    check(row.diis_vectors == 1 && row.diis_pruned == 1, "Nonfinite trial must fall back");
+
+    Vector<Real> z(3);
+    Matrix<Real> a(3, 3);
+    a(0, 0) = a(1, 1) = Real(1);
+    a(0, 2) = a(2, 0) = a(1, 2) = a(2, 1) = Real(1);
+    z(0) = Real(1);
+    check(diis_detail::affine_ok(z, limit) && !diis_detail::backward_error_ok<Real>(a, z, Real(64) * e),
+          "Affine sum is insufficient for the bordered solve");
+    z(0) = z(1) = Real(3) / Real(4);
+    z(2) = -z(0);
+    check(!diis_detail::affine_ok(z, limit), "Incorrect affine sum accepted");
+    z(0) = z(1) = Real(1) / Real(2);
+    z(2) = -z(0);
+    check(diis_detail::affine_ok(z, limit) && diis_detail::backward_error_ok<Real>(a, z, Real(64) * e),
+          "Exact bordered solution rejected");
+}
+
+template <class Real> void cutoff_model() {
+    const Real e = scalar_traits<Real>::epsilon();
+    const Real small = Real(128) * e;
+    TwoAo<Real> data;
+    data.s(0, 1) = data.s(1, 0) = Real(1) - small;
+    data.t(0, 0) = data.t(1, 1) = Real(0);
+    data.t(0, 1) = data.t(1, 0) = Real(1);
+    auto options = default_options<Real>();
+    auto problem = data.problem();
+    problem.nuclear_repulsion = Real(0);
+    // In the even/odd frame the exact S spectrum is 2-small, small. The
+    // odd determinant has orbital energy -1/small and P_00=1/small.
+    // These two expectations are exactly representable powers of two.
+    try {
+        const auto result = solve(problem, options);
+        check(result.coefficients.columns() == 2, "Near-cutoff mode should be retained");
+        const Real fock_error = result.orbital_energies(0) * small + Real(1);
+        const Real density_error = result.density(0, 0) * small - Real(1);
+        const Real c0 = result.coefficients(0, 0), c1 = result.coefficients(1, 0);
+        const Real even = c0 + c1, odd = c0 - c1;
+        const Real defect = ((Real(2) - small) * even * even + small * odd * odd) / Real(2) - Real(1);
+        // For a two-by-two projection allow a handful of roundoff terms
+        // amplified by the inverse small eigenvalue, not a metric tolerance.
+        const Real projection_budget = Real(8) * e / small;
+        close(fock_error, Real(0), projection_budget);
+        close(density_error, Real(0), projection_budget);
+        std::cout << scalar_traits<Real>::name << '-' << scalar_traits<Real>::precision()
+                  << " cutoff: Fock " << format_decimal(fock_error) << ", density "
+                  << format_decimal(density_error) << ", occupied metric "
+                  << format_decimal(defect) << '\n';
+    } catch (const Error& error) {
+        check(error.kind() == ErrorKind::numerical_failure &&
+              std::string_view(error.what()).find("metric loss") != std::string_view::npos,
+              error.what());
+        std::cout << scalar_traits<Real>::name << '-' << scalar_traits<Real>::precision()
+                  << " cutoff: metric guard refusal\n";
+    }
+    options.overlap_eigenvalue = Real(2) * small;
+    const auto reduced = solve(problem, options);
+    check(reduced.coefficients.columns() == 1, "Raised cutoff must drop the odd mode");
+    const Real expected = Real(2) / (Real(2) - small);
+    close(reduced.total, expected, Real(64) * e);
+    std::cout << scalar_traits<Real>::name << '-' << scalar_traits<Real>::precision()
+              << " cutoff: reduced-space error " << format_decimal(Real(reduced.total - expected))
+              << ", dropping energy difference " << format_decimal(Real(expected + Real(2) / small)) << '\n';
+}
+
+template <class Real> void run() {
+    orthogonalization_and_energy<Real>();
+    final_class_diagonalization<Real>();
+    diis<Real>();
+    cutoff_model<Real>();
+}
+} // namespace
+
+int main(int argc, char** argv) {
+    try {
+        const bool extended = argc == 2 && std::string_view(argv[1]) == "512";
+        establish_numerical_context({.mpfr_precision_bits = extended ? 512 : 256});
+        linalg::set_backend_threads(1);
+        if (!extended) {
+            run<Binary32>();
+            run<Binary64>();
+#if defined(MAHOQC_ENABLE_BINARY128)
+            run<Binary128>();
+#endif
+        }
+#if defined(MAHOQC_ENABLE_MPFR)
+        run<MultiPrecision>();
+#endif
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}
