@@ -1,6 +1,7 @@
 # The `scf` module and `mahoqc-scf`
 
-Design for M3, pending review. The [formulation](../formulation/scf/hartree-fock.md)
+Status: Accepted by the owner on 2026-12-11 with milestone M3. The `scf`
+module and `mahoqc-scf` implement it, and it is normative. The [formulation](../formulation/scf/hartree-fock.md)
 defines the equations; the [verification plan](../verification/scf.md)
 defines the evidence to collect. Implement A (RHF and DIIS), B (UHF), C (ROHF),
 then D (regressions, samples and black-box comparison). No later method is

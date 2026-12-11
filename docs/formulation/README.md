@@ -16,4 +16,4 @@ stay at this level.
 - [`integrals/boys-function.md`](integrals/boys-function.md): the Boys
   function, its recursion, series, and asymptotic expansion (M2).
 - [`scf/hartree-fock.md`](scf/hartree-fock.md): M3 Hartree–Fock, retained-space
-  stationarity, and DIIS (pending scientific review).
+  stationarity, and DIIS (M3).
