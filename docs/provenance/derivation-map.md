@@ -37,9 +37,16 @@ no implementation or verification evidence is claimed.
 
 ## Black-box validation
 
-M3 part D comparison of total energies with PySCF is
-[planned](../verification/scf.md#black-box-comparison-proposed-protocol),
-not performed. It is separate from the M3 derivation and independent oracles.
+M3 part D supplies [regressions](../../regressions/M000003/README.md),
+[samples](../../samples/M000003/README.md), and the
+[cross-type check](../verification/scf.md#cross-type-comparison).
+The [implementation record](../verification/scf.md#implementation-record-part-d)
+traces the self references to the committed RHF, UHF and ROHF executables.
+Part D does not change their formulations or independent oracles.
+
+The [M3 PySCF comparison](../verification/scf.md#black-box-comparison) checked
+all ten energies and both UHF spin diagnostics after matching the AO basis
+and occupied branches.
 
 External programs used as black-box numerical validators, recorded
 separately from the derivations ([`AGENTS.md`](../../AGENTS.md), "Black-box

@@ -1,0 +1,28 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 1
+  },
+  "system": {
+    "geometry": {
+      "file": "../../molecules/li.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "basis": {
+    "name": "sto-3g",
+    "functions": "spherical"
+  },
+  "method": {
+    "name": "uhf",
+    "guess": {
+      "kind": "core"
+    },
+    "max_iterations": 200
+  },
+  "numerics": {
+    "scalar_type": "binary64",
+    "threads": 1
+  }
+}

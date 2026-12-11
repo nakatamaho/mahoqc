@@ -367,7 +367,7 @@ class Tree:
                 expected = None
                 if input_ok:
                     try:
-                        expected = expected_echo(case, exact.parse_scalar_tag(tag))
+                        expected = expected_echo(case, exact.parse_scalar_tag(tag), output=document)
                     except DocumentError as error:
                         problems += error.problems
                 problems += self_reference_problems(document, tag, str(path), case.comparison,
@@ -494,7 +494,8 @@ def case_external_problems(case: Case) -> list[str]:
     return problems
 
 
-def expected_echo(case: Case, scalar_type: exact.ScalarType, input_stem: str = "input") -> dict:
+def expected_echo(case: Case, scalar_type: exact.ScalarType, input_stem: str = "input",
+                  *, output: dict | None = None) -> dict:
     """The echo of the case input for a scalar type, as the MahoQC reader writes it.
 
     The case input after the scalar-type substitution, completed as
@@ -534,6 +535,22 @@ def expected_echo(case: Case, scalar_type: exact.ScalarType, input_stem: str = "
         numerics_echo["precision_bits"] = numerics.get("precision_bits", JsonNumber("256"))
     numerics_echo["threads"] = numerics.get("threads", JsonNumber("1"))
     numerics_echo["thresholds"] = {}
+    if case.comparison is not None and case.comparison.program == "mahoqc-scf":
+        # SCF computes its defaults in the working type. Check the two
+        # records against one another without independently rounding defaults.
+        keys = {"overlap_eigenvalue", "energy_change", "orbital_gradient"}
+        effective = output.get("thresholds") if isinstance(output, dict) else None
+        supplied = numerics.get("thresholds", {})
+        try:
+            valid = (isinstance(effective, dict) and effective.keys() == keys
+                     and all((exact.real_of_json(v) or 0) > 0 for v in effective.values()))
+        except exact.NumberError:
+            valid = False
+        if not valid:
+            raise DocumentError(["SCF output must record the three positive effective thresholds"])
+        if not isinstance(supplied, dict) or not supplied.keys() <= keys:
+            raise DocumentError(["SCF input has invalid threshold keys"])
+        numerics_echo["thresholds"] = effective | supplied
     echo["numerics"] = numerics_echo
     output = document.get("output", {})
     echo["output"] = {"directory": output.get("directory", "."), "prefix": output.get("prefix", input_stem),

@@ -1,0 +1,250 @@
+{
+  "schema": {
+    "name": "mahoqc-output",
+    "version": 2
+  },
+  "status": "success",
+  "provenance": {
+    "program": "mahoqc-scf",
+    "version": "0.0.0",
+    "source_revision": "ee8e64e833fb0b60bcc80e2a7a865c6e2dca1d75",
+    "compiler": "GNU 15.2.0",
+    "libraries": {
+      "c_library": "glibc 2.43",
+      "blas_lapack": "BLAS and LAPACK: libopenblas64.so; OpenBLAS configuration: OpenBLAS 0.3.32  USE64BITINT NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=128",
+      "gmp": "6.3.0",
+      "mpfr": "4.2.2",
+      "mpc": "1.3.1",
+      "gmpfrxx_mkii": "1.5.0",
+      "mplapack": "3.0.1 (revision f1575f6)"
+    },
+    "processor": "Intel(R) Core(TM) i5-9600 CPU @ 3.10GHz",
+    "scalar_type": {
+      "name": "binary32",
+      "precision_bits": 24,
+      "rounding": "nearest_even"
+    },
+    "constants_set": "CODATA2022",
+    "data_files": [
+      {
+        "kind": "basis_set",
+        "name": "sto-3g",
+        "file": "sto-3g.json",
+        "sha256": "6e9edeb7ae5ee1c4155dbc84b8bad9b74f07077f8136c7531f86d7f0d358b638",
+        "bse_name": "STO-3G",
+        "bse_version": "1"
+      }
+    ],
+    "threads": {
+      "linear_algebra": 1
+    }
+  },
+  "input": {
+    "schema": {
+      "name": "mahoqc-input",
+      "version": 1
+    },
+    "system": {
+      "geometry": {
+        "unit": "angstrom",
+        "atoms": [
+          {
+            "element": "H",
+            "position": [
+              0.0,
+              0.0,
+              -0.37
+            ]
+          },
+          {
+            "element": "H",
+            "position": [
+              0.0,
+              0.0,
+              0.37
+            ]
+          }
+        ]
+      },
+      "charge": 0,
+      "multiplicity": 1
+    },
+    "method": {
+      "name": "rhf",
+      "max_iterations": 200,
+      "guess": {
+        "kind": "core"
+      }
+    },
+    "basis": {
+      "name": "sto-3g",
+      "functions": "spherical"
+    },
+    "numerics": {
+      "scalar_type": "binary32",
+      "threads": 1,
+      "thresholds": {
+        "overlap_eigenvalue": 7.6293945e-06,
+        "energy_change": 4.6256e-05,
+        "orbital_gradient": 5.1324238e-05
+      }
+    },
+    "output": {
+      "directory": ".",
+      "prefix": "input",
+      "inline_limit": 1024
+    }
+  },
+  "thresholds": {
+    "overlap_eigenvalue": 7.6293945e-06,
+    "energy_change": 4.6256e-05,
+    "orbital_gradient": 5.1324238e-05
+  },
+  "results": {
+    "energy": {
+      "total": {
+        "value": -1.1167593e+00,
+        "unit": "hartree"
+      },
+      "one_electron": {
+        "value": -2.5066197e+00,
+        "unit": "hartree"
+      },
+      "two_electron": {
+        "value": 6.747561e-01,
+        "unit": "hartree"
+      },
+      "nuclear_repulsion": {
+        "value": 7.151043e-01,
+        "unit": "hartree"
+      }
+    },
+    "orbitals": {
+      "spatial": {
+        "energies": {
+          "unit": "hartree",
+          "shape": [
+            2
+          ],
+          "values": [
+            -5.785538e-01,
+            6.711439e-01
+          ]
+        },
+        "occupations": [
+          2,
+          0
+        ],
+        "coefficients": {
+          "unit": "dimensionless",
+          "shape": [
+            2,
+            2
+          ],
+          "file": "input.coefficients_spatial.bin",
+          "element_type": "binary32",
+          "complex": false,
+          "byte_order": "little",
+          "symmetry": "none",
+          "sha256": "16ca53a72b2772e6155fab0808036d88fb52d411c4d941a675f551023b9439d4"
+        }
+      }
+    },
+    "densities": {
+      "total": {
+        "unit": "dimensionless",
+        "shape": [
+          2,
+          2
+        ],
+        "file": "input.density_total.bin",
+        "element_type": "binary32",
+        "complex": false,
+        "byte_order": "little",
+        "symmetry": "none",
+        "sha256": "01a5339846e5761cf2698f395dad553f10d7d88ea2243a29156e6a8a07ab044c"
+      }
+    },
+    "electron_counts": {
+      "n_alpha": 1,
+      "n_beta": 1
+    },
+    "iterations": [
+      {
+        "iteration": 1,
+        "total_energy": {
+          "value": -1.1167595e+00,
+          "unit": "hartree"
+        },
+        "energy_change": null,
+        "max_residual": {
+          "value": 2.4189643e-07,
+          "unit": "hartree"
+        },
+        "diis_vectors": 1,
+        "diis_evicted": 0,
+        "diis_pruned": 0
+      },
+      {
+        "iteration": 2,
+        "total_energy": {
+          "value": -1.1167593e+00,
+          "unit": "hartree"
+        },
+        "energy_change": {
+          "value": 2.3841858e-07,
+          "unit": "hartree"
+        },
+        "max_residual": {
+          "value": 3.530425e-07,
+          "unit": "hartree"
+        },
+        "diis_vectors": 0,
+        "diis_evicted": 0,
+        "diis_pruned": 0
+      }
+    ],
+    "orthogonalization": {
+      "ao_count": 2,
+      "retained_count": 2,
+      "dropped_count": 0,
+      "overlap_eigenvalues": [
+        3.4012684e-01,
+        1.659873e+00
+      ],
+      "cutoff": 7.6293945e-06
+    },
+    "basis": {
+      "name": "sto-3g",
+      "data": {
+        "bse_name": "STO-3G",
+        "bse_version": "1",
+        "sha256": "6e9edeb7ae5ee1c4155dbc84b8bad9b74f07077f8136c7531f86d7f0d358b638"
+      },
+      "function_kinds": [
+        "spherical"
+      ],
+      "cartesian_function_count": 2,
+      "spherical_function_count": 2,
+      "shells": [
+        {
+          "atom": 0,
+          "angular_momentum": 0,
+          "primitive_count": 3,
+          "function_type": "gto",
+          "first_cartesian_function": 0,
+          "first_spherical_function": 0
+        },
+        {
+          "atom": 1,
+          "angular_momentum": 0,
+          "primitive_count": 3,
+          "function_type": "gto",
+          "first_cartesian_function": 1,
+          "first_spherical_function": 1
+        }
+      ]
+    }
+  },
+  "warnings": []
+}

@@ -35,8 +35,9 @@ concurrency:
 # module tests of basis and integrals and the symbolic verification of M2
 # (symbolic-gaussian-basis, symbolic-boys, symbolic-hermite,
 # symbolic-integrals), and the jobs full and full-release every M2 regression
-# case registered for binary128 and mpfr. SymPy is installed for the
-# symbolic verification (symbolic-system and those of M2), which is skipped,
+# case registered for binary128 and mpfr. The non-long test jobs require the
+# M3 SCF module, executable, symbolic and regression tests for their enabled
+# types. SymPy is installed for the symbolic verification, which is skipped,
 # and so fails the job, without it. Every configure step names the interpreter of the apt
 # packages, /usr/bin/python3, so that another python3 first on PATH, without
 # SymPy, is not chosen by CMake.
@@ -106,7 +107,54 @@ jobs:
           --require regression:integrals-znh-sto3g:binary32
           --require sample:h2-inline-bohr
           --require sample:water-sto3g-integrals
+          $M3_REQUIRED_TESTS
           build
+        env:
+          M3_REQUIRED_TESTS: &m3_base >-
+            --require scf-typed
+            --require symbolic-rhf
+            --require symbolic-uhf
+            --require symbolic-rohf
+            --require scf-executable-binary32-24
+            --require scf-executable-binary64-53
+            --require scf-rohf-executable-binary32-24
+            --require scf-rohf-executable-binary64-53
+            --require regression:scf-rhf-h2-631g:binary32
+            --require regression:scf-rhf-h2-631g:binary64
+            --require regression:scf-rhf-h2-ccpvdz:binary32
+            --require regression:scf-rhf-h2-ccpvdz:binary64
+            --require regression:scf-rhf-h2-doublet:binary32
+            --require regression:scf-rhf-h2-doublet:binary64
+            --require regression:scf-rhf-h2-iteration-cap:binary32
+            --require regression:scf-rhf-h2-iteration-cap:binary64
+            --require regression:scf-rhf-h2-sto3g:binary32
+            --require regression:scf-rhf-h2-sto3g:binary64
+            --require regression:scf-rhf-water-631g:binary32
+            --require regression:scf-rhf-water-631g:binary64
+            --require regression:scf-rhf-water-ccpvdz:binary32
+            --require regression:scf-rhf-water-ccpvdz:binary64
+            --require regression:scf-rhf-water-sto3g:binary32
+            --require regression:scf-rhf-water-sto3g:binary64
+            --require regression:scf-rohf-h2-doublet:binary32
+            --require regression:scf-rohf-h2-doublet:binary64
+            --require regression:scf-rohf-li-singlet:binary32
+            --require regression:scf-rohf-li-singlet:binary64
+            --require regression:scf-rohf-li-sto3g:binary32
+            --require regression:scf-rohf-li-sto3g:binary64
+            --require regression:scf-rohf-oh-sto3g:binary32
+            --require regression:scf-rohf-oh-sto3g:binary64
+            --require regression:scf-uhf-h2-doublet:binary32
+            --require regression:scf-uhf-h2-doublet:binary64
+            --require regression:scf-uhf-li-singlet:binary32
+            --require regression:scf-uhf-li-singlet:binary64
+            --require regression:scf-uhf-li-sto3g:binary32
+            --require regression:scf-uhf-li-sto3g:binary64
+            --require regression:scf-uhf-oh-sto3g:binary32
+            --require regression:scf-uhf-oh-sto3g:binary64
+            --require sample:scf-rhf-water-restart
+            --require sample:scf-rhf-water-sto3g
+            --require sample:scf-uhf-oh-sto3g
+            --require sample:scf-rohf-li-sto3g
 
   # The pinned MPLAPACK (docs/design/architecture.md, "External numerical
   # dependencies"), built by tools/ci/build-mplapack.sh only when no cached
@@ -269,7 +317,49 @@ jobs:
           --require regression:integrals-h2-inline-d:binary128
           --require regression:integrals-h-inline-l6:binary128
           --require sample:water-ccpvdz-mpfr
+          --require scf-mpfr-512
+          --require scf-executable-binary128-113
+          --require scf-executable-mpfr-256
+          --require scf-executable-mpfr-512
+          --require scf-rohf-executable-binary128-113
+          --require scf-rohf-executable-mpfr-256
+          --require scf-rohf-executable-mpfr-512
+          --require regression:scf-rhf-h2-631g:binary128
+          --require regression:scf-rhf-h2-631g:mpfr-256
+          --require regression:scf-rhf-h2-ccpvdz:binary128
+          --require regression:scf-rhf-h2-ccpvdz:mpfr-256
+          --require regression:scf-rhf-h2-doublet:binary128
+          --require regression:scf-rhf-h2-doublet:mpfr-256
+          --require regression:scf-rhf-h2-iteration-cap:binary128
+          --require regression:scf-rhf-h2-iteration-cap:mpfr-256
+          --require regression:scf-rhf-h2-sto3g:binary128
+          --require regression:scf-rhf-h2-sto3g:mpfr-256
+          --require regression:scf-rhf-water-631g:binary128
+          --require regression:scf-rhf-water-631g:mpfr-256
+          --require regression:scf-rhf-water-ccpvdz:binary128
+          --require regression:scf-rhf-water-ccpvdz:mpfr-256
+          --require regression:scf-rhf-water-sto3g:binary128
+          --require regression:scf-rhf-water-sto3g:mpfr-256
+          --require regression:scf-rohf-h2-doublet:binary128
+          --require regression:scf-rohf-h2-doublet:mpfr-256
+          --require regression:scf-rohf-li-singlet:binary128
+          --require regression:scf-rohf-li-singlet:mpfr-256
+          --require regression:scf-rohf-li-sto3g:binary128
+          --require regression:scf-rohf-li-sto3g:mpfr-256
+          --require regression:scf-rohf-oh-sto3g:binary128
+          --require regression:scf-rohf-oh-sto3g:mpfr-256
+          --require regression:scf-uhf-h2-doublet:binary128
+          --require regression:scf-uhf-h2-doublet:mpfr-256
+          --require regression:scf-uhf-li-singlet:binary128
+          --require regression:scf-uhf-li-singlet:mpfr-256
+          --require regression:scf-uhf-li-sto3g:binary128
+          --require regression:scf-uhf-li-sto3g:mpfr-256
+          --require regression:scf-uhf-oh-sto3g:binary128
+          --require regression:scf-uhf-oh-sto3g:mpfr-256
+          $M3_REQUIRED_TESTS
           build
+        env:
+          M3_REQUIRED_TESTS: *m3_base
 
   # binary32 and binary64 with Clang. binary128 is GCC-only by design
   # (docs/design/scalar-types.md), and mpfr is built with GCC above.
@@ -330,7 +420,10 @@ jobs:
           --require regression:integrals-znh-sto3g:binary32
           --require sample:h2-inline-bohr
           --require sample:water-sto3g-integrals
+          $M3_REQUIRED_TESTS
           build
+        env:
+          M3_REQUIRED_TESTS: *m3_base
 
   # The long checks: configured with MAHOQC_ENABLE_LONG_TESTS=ON, only the
   # tests with the label `long` are run. The self-checks of the integral

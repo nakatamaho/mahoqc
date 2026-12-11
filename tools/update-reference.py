@@ -218,7 +218,7 @@ def main(arguments: list[str]) -> int:
     if not problems:
         reference = {key: value for key, value in output.items() if key != "run"}
         try:
-            expected = expected_echo(case, scalar_type)
+            expected = expected_echo(case, scalar_type, output=reference)
         except DocumentError as error:
             expected = None
             problems += error.problems

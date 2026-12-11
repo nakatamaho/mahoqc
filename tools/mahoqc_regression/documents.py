@@ -15,6 +15,7 @@ from pathlib import Path
 
 from . import exact
 from .jsontext import JsonError, JsonNumber, PathError, dump_bytes, load_file, parse_path
+from .scf_checks import OH_ALIGNMENT, OH_DENSITIES
 
 # The current version of every schema. The versions of mahoqc-input and
 # mahoqc-output are those of modules/io (input.hpp, output.hpp); a test checks
@@ -271,15 +272,18 @@ class Comparison:
     Members beyond the design's `schema` and `quantities`: `program`, the
     executable that runs the case, `speed`, `fast` or `slow`, and
     `expected_errors`, the scalar types for which the case expects an error
-    document (docs/design/regression-harness.md, "Expected errors").
+    document. `density_alignment` opts into the OH azimuth rule. See
+    docs/design/regression-harness.md.
     """
 
     def __init__(self, program: str, speed: str, quantities: list[ComparedQuantity],
-                 expected_errors: dict[str, ExpectedError] | None = None) -> None:
+                 expected_errors: dict[str, ExpectedError] | None = None,
+                 density_alignment: str | None = None) -> None:
         self.program = program
         self.speed = speed
         self.quantities = quantities
         self.expected_errors = dict(expected_errors or {})
+        self.density_alignment = density_alignment
 
     @property
     def success_tags(self) -> list[str]:
@@ -398,7 +402,8 @@ def parse_comparison(document: object, where: str) -> Comparison:
     problems = check_schema(document, "mahoqc-comparison", where)
     if problems:
         raise DocumentError(problems)
-    problems += unknown_members(document, {"schema", "program", "speed", "quantities", "expected_errors"}, where)
+    problems += unknown_members(document, {"schema", "program", "speed", "quantities", "expected_errors",
+                                           "density_alignment"}, where)
     expected_errors: dict[str, ExpectedError] = {}
     if "expected_errors" in document:
         expected_errors = _expected_errors(document["expected_errors"], f"{where}: expected_errors", problems)
@@ -493,9 +498,15 @@ def parse_comparison(document: object, where: str) -> Comparison:
             if tag in tags:
                 problems.append(f"{where}: expected_errors.{tag}: the scalar type {tag} has tolerances or integer "
                                 f"entries; a type either succeeds and is compared, or is expected to fail")
+    alignment = document.get("density_alignment")
+    if "density_alignment" in document:
+        if alignment != OH_ALIGNMENT:
+            problems.append(f'{where}: density_alignment: "{OH_ALIGNMENT}" is the only supported rule')
+        elif program != "mahoqc-scf" or not set(OH_DENSITIES) <= {q.path for q in quantities if not q.integer}:
+            problems.append(f"{where}: density_alignment requires mahoqc-scf and numerical total, alpha and beta densities")
     if problems:
         raise DocumentError(problems)
-    return Comparison(program, speed, quantities, expected_errors)
+    return Comparison(program, speed, quantities, expected_errors, alignment)
 
 
 # ---------------------------------------------------------------------------

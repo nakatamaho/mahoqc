@@ -1,0 +1,43 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-scf",
+  "speed": "fast",
+  "quantities": [],
+  "expected_errors": {
+    "binary32": {
+      "kind": "invalid_input",
+      "location": "system.multiplicity",
+      "message_contains": [
+        "RHF requires a singlet"
+      ],
+      "justification": "H2+ passes system parity as a doublet but RHF requires paired singlet occupations."
+    },
+    "binary64": {
+      "kind": "invalid_input",
+      "location": "system.multiplicity",
+      "message_contains": [
+        "RHF requires a singlet"
+      ],
+      "justification": "H2+ passes system parity as a doublet but RHF requires paired singlet occupations."
+    },
+    "binary128": {
+      "kind": "invalid_input",
+      "location": "system.multiplicity",
+      "message_contains": [
+        "RHF requires a singlet"
+      ],
+      "justification": "H2+ passes system parity as a doublet but RHF requires paired singlet occupations."
+    },
+    "mpfr-256": {
+      "kind": "invalid_input",
+      "location": "system.multiplicity",
+      "message_contains": [
+        "RHF requires a singlet"
+      ],
+      "justification": "H2+ passes system parity as a doublet but RHF requires paired singlet occupations."
+    }
+  }
+}

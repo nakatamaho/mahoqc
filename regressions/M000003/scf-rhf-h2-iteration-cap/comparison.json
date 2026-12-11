@@ -1,0 +1,43 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-scf",
+  "speed": "fast",
+  "quantities": [],
+  "expected_errors": {
+    "binary32": {
+      "kind": "not_converged",
+      "location": null,
+      "message_contains": [
+        "SCF did not converge after 2 iterations"
+      ],
+      "justification": "The nonstationary 6-31G H2 core guess cannot meet both SCF-EQ-005 gates at the two-evaluation cap."
+    },
+    "binary64": {
+      "kind": "not_converged",
+      "location": null,
+      "message_contains": [
+        "SCF did not converge after 2 iterations"
+      ],
+      "justification": "The nonstationary 6-31G H2 core guess cannot meet both SCF-EQ-005 gates at the two-evaluation cap."
+    },
+    "binary128": {
+      "kind": "not_converged",
+      "location": null,
+      "message_contains": [
+        "SCF did not converge after 2 iterations"
+      ],
+      "justification": "The nonstationary 6-31G H2 core guess cannot meet both SCF-EQ-005 gates at the two-evaluation cap."
+    },
+    "mpfr-256": {
+      "kind": "not_converged",
+      "location": null,
+      "message_contains": [
+        "SCF did not converge after 2 iterations"
+      ],
+      "justification": "The nonstationary 6-31G H2 core guess cannot meet both SCF-EQ-005 gates at the two-evaluation cap."
+    }
+  }
+}

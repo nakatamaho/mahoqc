@@ -272,6 +272,49 @@ def statuses(report) -> list[str]:
     return [result.status for result in report.results]
 
 
+def test_oh_density_alignment() -> None:
+    document = {"schema": {"name": "mahoqc-comparison", "version": number("1")},
+                "program": "mahoqc-scf", "speed": "fast", "density_alignment": "oh_sto3g_azimuth",
+                "quantities": [{"path": f"results.densities.{spin}", "justification": "fixture",
+                                "tolerance": absolute("3.5e-56", "dimensionless")}
+                               for spin in ("total", "alpha", "beta")]}
+    spec = parse_comparison(document, "test")
+    check("OH alignment requires both spin blocks", raises(lambda: parse_comparison(
+        dict(document, quantities=document["quantities"][:2]), "test"), DocumentError))
+
+    def densities(x, y, beta_weight=10, alpha_xy=None):
+        # Rank-one transverse beta block, plus an alpha block with mixed
+        # transverse/sigma entries to distinguish the two half-turn choices.
+        beta_line = (0, 0, x, 0, y, 0)
+        ax, ay = (x, y) if alpha_xy is None else alpha_xy
+        alpha_line = (10, 0, ax, 0, ay, 0)
+        beta = [beta_weight * i * j for j in beta_line for i in beta_line]
+        alpha = [10 * i * j for j in alpha_line for i in alpha_line]
+        return output({"densities": {
+            spin: {"unit": "dimensionless", "shape": [number("6"), number("6")],
+                   "values": [f"{value}e-3" for value in matrix]}
+            for spin, matrix in (("total", [a + b for a, b in zip(alpha, beta)]),
+                                 ("alpha", alpha), ("beta", beta))}})
+
+    unchanged = densities(6, -8)
+    report = compare_with_self_reference(unchanged, None, unchanged, None, spec)
+    check("OH identical densities have zero distance",
+          report.passed and all(result.max_absolute == 0 for result in report.results), str(report.lines()))
+    reference = densities(10, 0)
+    for x, y in ((6, 8), (6, -8), (0, 10)):
+        report = compare_with_self_reference(densities(x, y), None, reference, None, spec)
+        check("OH shared rotation passes at MPFR margin", report.passed, str(report.lines()))
+    report = compare_with_self_reference(densities(6, -8, beta_weight=5), None, reference, None, spec)
+    check("OH half-occupation fails total and beta", statuses(report) == ["fail", "pass", "fail"],
+          str(report.lines()))
+    # An independent alpha azimuth is not in the shared orbit.
+    report = compare_with_self_reference(densities(6, -8, alpha_xy=(8, 6)), None, reference, None, spec)
+    check("OH spin blocks require one shared azimuth", statuses(report) == ["fail", "fail", "pass"],
+          str(report.lines()))
+    report = compare_with_self_reference(densities(6, -8, beta_weight=0), None, reference, None, spec)
+    check("OH absent beta line fails", not report.passed and "no occupied transverse beta line" in report.problems[0])
+
+
 def test_comparison() -> None:
     # Absolute tolerance at the boundary. |-0.750000001 - (-0.75)| is exactly
     # 1e-9, which passes a tolerance of 1e-9. In binary64 arithmetic the
@@ -2024,6 +2067,24 @@ def test_input_for_scalar_type() -> None:
     check("input for the case left unchanged", document["numerics"] == {"scalar_type": "binary64"})
 
 
+def test_scf_threshold_echo() -> None:
+    original = Tree(FIXTURES / "tree").load_case(CASE)
+    document = copy.deepcopy(original.input)
+    document["numerics"]["thresholds"] = {"energy_change": "1.0e-8"}
+    spec = parse_comparison(dict(comparison_document(integer_entry()), program="mahoqc-scf"), "test")
+    case = Case(CASE, original.directory, document, spec, None)
+    scalar = exact.parse_scalar_tag("binary64")
+    effective = {"energy_change": number("1e-8"), "overlap_eigenvalue": number("1e-14"),
+                 "orbital_gradient": number("1e-11")}
+    echo = expected_echo(case, scalar, output={"thresholds": effective})
+    check("SCF threshold echo preserves overrides and uses recorded defaults",
+          echo["numerics"]["thresholds"] == dict(effective, energy_change="1.0e-8"))
+    for malformed in (None, {}, dict(effective, orbital_gradient="0"), dict(effective, extra="1")):
+        check("invalid effective SCF thresholds are rejected",
+              raises(lambda: expected_echo(case, scalar, output={"thresholds": malformed}), DocumentError)
+              is not None)
+
+
 # ---------------------------------------------------------------------------
 # Inline values of binary types are rounded to their type
 
@@ -2494,10 +2555,11 @@ def test_review_findings() -> None:
 
 # The test groups, in the order of the report. They are independent: each
 # works in its own scratch directory (run_group).
-GROUPS = (test_json, test_exact, test_side_cars, test_comparison, test_compare_output_cli,
+GROUPS = (test_json, test_exact, test_side_cars, test_comparison, test_oh_density_alignment,
+          test_compare_output_cli,
           test_update_and_run, test_empty_tree, test_milestone_directories, test_samples,
           test_migration, test_links_and_ignored_entries, test_command_lines,
-          test_versions_agree_with_io, test_input_for_scalar_type, test_inline_rounding,
+          test_versions_agree_with_io, test_input_for_scalar_type, test_scf_threshold_echo, test_inline_rounding,
           test_io_interop, test_high_precision, test_exponent_bound, test_review_findings,
           test_integer_specification, test_integer_comparison, test_integer_tree,
           test_expected_error_specification, test_expected_error_tree)

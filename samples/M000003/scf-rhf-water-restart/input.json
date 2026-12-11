@@ -1,0 +1,24 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 1
+  },
+  "system": {
+    "geometry": {
+      "file": "water.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "basis": {
+    "name": "sto-3g",
+    "functions": "spherical"
+  },
+  "method": {
+    "name": "rhf"
+  },
+  "numerics": {
+    "scalar_type": "binary64",
+    "threads": 1
+  }
+}

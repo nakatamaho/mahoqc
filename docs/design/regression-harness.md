@@ -144,6 +144,8 @@ build it is the CMake target of that name. `speed` is `fast` or `slow`; it is
 declared by the case, and a run of a `fast` case that takes longer than 10
 seconds is reported by `run-regression` with a warning. How the 10 seconds
 are measured is stated in [Measuring the speed](#measuring-the-speed).
+The two OH cases opt into [OH azimuth alignment](#oh-azimuth-alignment)
+with `density_alignment` before applying their ordinary density tolerances.
 
 The rules of a tolerance:
 
@@ -392,6 +394,14 @@ echo, that is, with defaults filled in (`numerics.threads`,
 file read and echoed as an inline geometry in angstrom with the decimal text of
 the file. `update-reference` refuses an output whose echo differs, and
 `check-regression-files` reports such a self reference.
+
+M3 SCF cases spell out the method and basis options added to the echo (core
+initial guess, iteration cap and spherical representation). The harness does
+not recalculate SCF defaults in Python: it requires the three positive
+effective thresholds in the top-level output `thresholds` record, and checks
+that the echo uses those values for omitted thresholds and preserves the text
+of explicit input thresholds. Solver tests independently cover the defaults.
+This is an output consistency check, not an oracle for the thresholds.
 
 ### External reference
 
@@ -650,8 +660,9 @@ migrated.
 
 ## Comparison rules
 
-- Values are compared as exact decimal numbers, not after conversion to
-  `double`, so comparisons work for every scalar type.
+- Values are compared as exact rationals, not after conversion to `double`,
+  so comparisons work for every scalar type. The OH azimuth rule below
+  approximates only the rotation normalization before measuring distances.
 - A value passes when its distance from the reference is within the stated
   tolerance. Agreement with a self reference and agreement with an external
   reference are reported separately.
@@ -684,6 +695,36 @@ migrated.
   dimension) lies in the range of a signed 64-bit integer, $-2^{63}$ to
   $2^{63}-1$; an integer outside it is rejected. Text longer than 19 digits is
   rejected without being converted.
+
+<a id="oh-azimuth-alignment"></a>
+### OH azimuth alignment
+
+The optional comparison member `density_alignment: "oh_sto3g_azimuth"`
+is specific to the two real spherical STO-3G OH fixtures with the bond on
+z and O first. It requires `mahoqc-scf` and numerical entries for total,
+alpha and beta. All three must be real $6 \times 6$ AO densities. It applies
+when comparing with a self reference, including rounding-error reports;
+external references use the ordinary unaligned comparison.
+
+Only the O transverse p functions (zero-based indices 2 and 4) mix under
+this rotation. The beta transverse block contains one occupied line. Read
+a direction for that line from its column with the larger diagonal entry,
+and fail if the direction vanishes. Align the output line to the reference
+line, trying the two rotations that differ by a half turn because the line
+has no sign. By the density definitions in
+[`UHF-EQ-001`](../formulation/scf/hartree-fock.md#uhf-eq-001) and
+[`ROH-EQ-001`](../formulation/scf/hartree-fock.md#roh-eq-001), the rotation
+acts on both indices as $P \mapsto R P R^T$. Use the same rotation for all
+three matrices, choosing the candidate with the smaller summed squared
+entry error. Then compare every entry with its ordinary tolerance. The
+line supplies the angle only; no density or occupation is rescaled.
+
+[`scf_checks.py`](../../tools/mahoqc_regression/scf_checks.py) uses rational
+arithmetic, with the square root for rotation normalization truncated to
+320 fractional bits after scaling both directions to maximum component one.
+The resulting coefficient error is below $2^{-319}$, negligible at the
+fixture's tightest density margin (`3.5e-56`). No NumPy dependency is needed
+for regression comparisons.
 
 ### compare-output
 

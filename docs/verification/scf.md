@@ -2,7 +2,9 @@
 
 The implementation records cover [part A](#implementation-record) (RHF and
 DIIS), [part B](#implementation-record-part-b) (UHF), and
-[part C](#implementation-record-part-c) (ROHF). Part D remains a plan. Keep results of the three verification layers
+[part C](#implementation-record-part-c) (ROHF), and
+[part D](#implementation-record-part-d) (regressions, samples and external
+cross-check). Keep results of the three verification layers
 separate, as in [M2](integrals.md). Parts A–C must each verify their formulation
 and implementation before D freezes reference values.
 
@@ -225,8 +227,8 @@ expected success for binary32, binary64, binary128 and MPFR at 256 bits via
 the type keys in the comparison specification. Exercise a second MPFR
 precision of 512 bits in the separate precision checks. Use per-type self-references as
 change detectors (record the commit, scalar type and constants set). Use
-separate external-reference records for matched black-box results and any
-applicable published numbers. Where an expected-error fixture fits the
+separate records for matched black-box results and any applicable published
+numbers. Where an expected-error fixture fits the
 harness, use `expected_errors`, not a self-reference for a failure.
 
 Compare the following paths, with per-type tolerances to be calibrated:
@@ -302,7 +304,7 @@ convergence and external data serialization; not an a priori error bound),
 recording raw differences and investigating discrepancies rather than tuning
 limits or overwriting external reference values. A comparison involving
 basis data that cannot be matched is not validation of the same problem.
-No comparison was run for this documentation milestone.
+The part D [comparison record](#black-box-comparison) reports the outcome.
 
 <a id="proposed-decisions"></a>
 ## Proposed decisions
@@ -693,3 +695,188 @@ existing limit, versus about 99% for UHF OH in part B. The aligned OH
 spin projectors support the same physical branch up to azimuth. These
 measurements do not guarantee convergence on other systems or back ends.
 No defaults were changed.
+
+<a id="implementation-record-part-d"></a>
+## Implementation record (M3 part D)
+
+Part D adds [regressions](../../regressions/M000003/README.md),
+[samples](../../samples/M000003/README.md), and
+[CI requirements](../../.github/workflows/ci.yml). It does not change the
+SCF equations, solver, defaults or independent analytic and numerical
+oracles of parts A–C. The work was AI-assisted using MahoQC's committed
+formulation, design and verification plan. The external software was used
+only as a black box through its documented user interface. No competing QC
+source, internals or source-derived implementation was consulted.
+
+- **Self references.** `update-reference` used a clean-source GCC 15.2.0
+  Release build of `ee8e64e833fb0b60bcc80e2a7a865c6e2dca1d75`, OpenBLAS ILP64,
+  MPLAPACK `f1575f6`, CODATA 2022, and one thread. There are 40 success
+  archives (binary32, binary64, binary128 and MPFR-256 for each successful
+  case); six negative cases use expected errors for the same four types.
+  MPFR-512 remains covered by the separate executable and typed precision
+  tests. The harness checks SCF's [threshold echo](../design/regression-harness.md#self-reference).
+  The regression files occupy less than 0.9 MB of payload; the largest case
+  (water/cc-pVDZ) occupies about 250 kB. No reference stores ERIs. Complete
+  archives include their original metadata, history and MO arrays, but the
+  regression comparisons ignore history and MO coefficients and energies.
+- **Budgets.** Total energy uses about 256 spacings at one relative to the
+  reported energy, consistent with the calibration in A–C. Nuclear
+  repulsion uses 32 spacings relative (including XYZ conversion); Li's
+  reference is zero. One- and two-electron components, AO densities and
+  spin are first-order-sensitive to orbital changes. Their empirical
+  absolute margins use about 64, 16 and 16 times the numerical value of the
+  default gradient gate in hartree, respectively. These are change-detector
+  margins, not a residual-to-error theorem. The two OH cases use the harness's
+  [OH azimuth alignment](../design/regression-harness.md#oh-azimuth-alignment):
+  a single spatial rotation inferred from the occupied beta transverse line
+  is applied to total, alpha and beta. All entries then use the ordinary
+  type-dependent density margin. The rotation preserves occupation; halving
+  the transverse beta block cannot be explained by a different azimuth.
+  The [harness tests](../../tests/test_regression_tools.py) exercise both
+  a valid rotation and loss of occupation. Counts and ranks are exact.
+- **Geometry and basis.** The shared H2/water files are unchanged. In the
+  constructed OH file, H lies at `0.9789778395064` angstrom on positive z
+  (`1.85` bohr times `0.529177210544` angstrom per bohr); Li lies at the
+  origin. Both have constructed provenance. The active STO-3G v1 digest
+  in the build data and the output matches the pinned BSE checksum
+  `6e9edeb7ae5ee1c4155dbc84b8bad9b74f07077f8136c7531f86d7f0d358b638`.
+  Li has the contracted three-primitive core s shell and two valence
+  contractions (s and p) from the combined three-primitive entry. The
+  [reader convention](../design/basis.md#source-and-format) is normalized
+  primitive coefficients followed by contraction normalization. The
+  external overlap and kinetic energy checks below verify that convention
+  for the active basis, not a reimport or a library basis by name.
+
+<a id="cross-type-comparison"></a>
+### Cross-type comparison
+
+```sh
+nice -n 19 env OPENBLAS_NUM_THREADS=1 python3 tools/reference/check-scf-cross-type.py build/pi-full-release/bin
+```
+
+The [offline tool](../../tools/reference/check-scf-cross-type.py) uses NumPy
+for the symmetric square root of the binary64 M2 overlap. It compares each
+unit-occupation projector in this common metric; RHF uses half its total
+AO density in each spin. On OH a shared spatial rotation per run aligns the
+occupied beta transverse line to a common axis before both spin blocks are
+compared. Counts and retained ranks must match. A maximum projector
+Frobenius distance of `1e-3` discriminates branches: this empirical margin
+is above the measured binary32 stopping drift in parts A–C and far below the
+`sqrt(2)` distance for replacing an occupied line by an orthogonal one.
+Only a matched branch is judged against the `256 * 2^-23` relative energy
+budget. Residuals and differences below are in hartree.
+
+| Case | Rank 32/64 | Alpha/beta (both) | Iterations 32/64 | Residual 32/64 | Max projector distance | E32 − E64 | Relative error |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: |
+| `scf-rhf-h2-631g` | 4/4 | 1/1 | 4/5 | 7.004e-7 / 8.037e-12 | 7.422e-7 | -1.865503e-7 | 1.656e-7 |
+| `scf-rhf-h2-ccpvdz` | 10/10 | 1/1 | 5/6 | 6.780e-7 / 6.473e-12 | 9.307e-7 | -4.064374e-7 | 3.601e-7 |
+| `scf-rhf-h2-sto3g` | 2/2 | 1/1 | 2/2 | 3.530e-7 / 5.011e-17 | 1.778e-7 | +7.480098e-9 | 6.698e-9 |
+| `scf-rhf-water-631g` | 13/13 | 5/5 | 9/16 | 3.600e-5 / 2.710e-12 | 6.382e-5 | -1.972855e-5 | 2.596e-7 |
+| `scf-rhf-water-ccpvdz` | 24/24 | 5/5 | 10/17 | 4.542e-5 / 1.705e-12 | 2.409e-5 | +1.364775e-5 | 1.795e-7 |
+| `scf-rhf-water-sto3g` | 7/7 | 5/5 | 7/9 | 2.384e-6 / 9.282e-13 | 2.265e-6 | +9.122851e-6 | 1.217e-7 |
+| `scf-rohf-li-sto3g` | 5/5 | 2/1 | 4/5 | 8.979e-8 / 3.375e-14 | 4.684e-7 | +5.555428e-9 | 7.594e-10 |
+| `scf-rohf-oh-sto3g` | 6/6 | 5/4 | 5/7 | 5.722e-6 / 7.088e-13 | 2.864e-6 | +3.553885e-5 | 4.779e-7 |
+| `scf-uhf-li-sto3g` | 5/5 | 2/1 | 4/4 | 2.384e-7 / 4.441e-16 | 2.152e-7 | +1.005555e-6 | 1.375e-7 |
+| `scf-uhf-oh-sto3g` | 6/6 | 5/4 | 8/10 | 3.338e-6 / 4.911e-12 | 2.361e-6 | +2.668859e-5 | 3.589e-7 |
+
+All ten cases converged with matching branches and passed the energy budget.
+
+<a id="black-box-comparison"></a>
+### Black-box comparison: PySCF 2.15.1 (2026-12-11)
+
+The owner extended the [M2 decision](integrals.md#black-box-comparison) to
+M3. Run [the standalone comparison](../../tools/blackbox/compare-scf.py)
+with the separate PySCF environment (Python 3.14.4 and NumPy 2.5.5 here):
+
+```sh
+nice -n 19 <pyscf-venv>/bin/python -I tools/blackbox/compare-scf.py build/pi-full-release/bin
+```
+
+- **Inputs.** MahoQC used the binary64 build and the neutral singlet and
+  doublet cases above, with its usual SCF convergence thresholds. PySCF
+  received the same XYZ geometries converted to bohr with MahoQC's CODATA
+  factor. In bohr, H2 has its nuclei on z at `±0.6991986665858795`;
+  water has O at the origin and H at `(±1.434419292583813, 0,
+  1.110646846253655)`. OH and Li are as specified above. Spin, charge,
+  rank and spin counts were checked; the rank and counts are in the
+  cross-type table. All runs use spherical functions and no spatial symmetry.
+- **Basis witness.** The tool reused the M2 shell expansion, digest checks
+  and signed AO map. It supplied the same BSE v1 decimal exponents and
+  coefficients as explicit per-atom shells through the documented NWChem
+  parser, not PySCF's basis library. Calibration with a symmetry-free
+  geometry matched s, p and d orders to the documented ones, with all
+  phases positive. Every case then matched its own mapped AO overlap and
+  kinetic matrices within the M2 identification gate (`1e-10` of each
+  matrix's largest entry). Maximum absolute discrepancies were `6.66e-16`
+  in overlap and `1.07e-14` hartree in kinetic energy.
+- **SCF witness.** The PySCF [SCF user guide](https://pyscf.org/user/scf.html)
+  and [generated SCF API reference](https://pyscf.org/pyscf_api_docs/pyscf.scf.html)
+  were consulted for documented interfaces only, without following source
+  links. PySCF ran ordinary RHF, UHF or ROHF, one thread,
+  no density fitting, with a one-electron guess and cap of 200. The first
+  energy/gradient targets were `1e-12`/`1e-7`, then `1e-14`/`1e-9`
+  starting from the first density; both runs converged in every case.
+  The table reports the change from tightening. Mapped spin projectors
+  agree in the common M2 metric (`1e-7` empirical branch limit, with the
+  same OH azimuth alignment). Compare only the total energies (`1e-8`
+  hartree) and UHF spin diagnostic (`1e-8` absolute, allowing rotation
+  error). No orbital energies, including ROHF's, were compared.
+
+| Case | MahoQC E | PySCF E | MahoQC − PySCF | PySCF tightening | Max projector distance | Result |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `scf-rhf-h2-631g` | -1.126755313449693 | -1.126755313449659 | -3.42e-14 | 0 | 3.63e-12 | agree |
+| `scf-rhf-h2-ccpvdz` | -1.128700093562571 | -1.128700093562577 | +6.66e-15 | 2.22e-15 | 2.19e-11 | agree |
+| `scf-rhf-h2-sto3g` | -1.116759307480098 | -1.116759307480081 | -1.73e-14 | 0 | 9.56e-16 | agree |
+| `scf-rhf-water-631g` | -75.983940271452283 | -75.983940271452227 | -5.68e-14 | 2.84e-14 | 1.08e-10 | agree |
+| `scf-rhf-water-ccpvdz` | -76.026653647750365 | -76.026653647750706 | +3.41e-13 | 2.27e-13 | 4.51e-10 | agree |
+| `scf-rhf-water-sto3g` | -74.963319122851459 | -74.963319122851274 | -1.85e-13 | 0 | 4.03e-11 | agree |
+| `scf-rohf-li-sto3g` | -7.315526005555428 | -7.315526005555429 | +8.88e-16 | 8.88e-16 | 8.25e-12 | agree |
+| `scf-rohf-oh-sto3g` | -74.362385538847633 | -74.362385538847803 | +1.71e-13 | 4.26e-14 | 5.95e-13 | agree |
+| `scf-uhf-li-sto3g` | -7.315526005555428 | -7.315526005555427 | -8.88e-16 | 0 | 7.48e-16 | agree |
+| `scf-uhf-oh-sto3g` | -74.363506688593901 | -74.363506688594057 | +1.56e-13 | 2.84e-14 | 2.64e-10 | agree |
+
+| UHF case | MahoQC spin squared | PySCF spin squared | MahoQC − PySCF | Result |
+| --- | ---: | ---: | ---: | --- |
+| Li | 0.75000000000000 | 0.75000000000000 | -2.22e-16 | agree |
+| OH | 0.75345431123643 | 0.75345431120209 | +3.43e-11 | agree |
+
+Energies and energy differences are in hartree; differences use values
+before display rounding. These are separate binary64 validation records,
+not harness `external-reference.json` files: the harness uses one external
+record for every successful scalar type and rejects numbers too coarsely
+reported for the wider self-reference budgets. The agreement is not a
+source-fidelity check or a proof of stationarity, uniqueness or minimum
+finding.
+
+<a id="speed-labels"></a>
+### Speed labels
+
+Measured on 2026-12-11 with GCC 15.2.0 Release, binary128 and MPFR both on,
+Intel Core i5-9600, one-minute load 2.97–3.72. Each entry is the largest of
+three user-plus-system CPU times in seconds of the CTest command and its
+children (`nice -n 19`, `ctest -R` one exact test at a time, `-j1`). The only
+slow case is RHF water/cc-pVDZ; no maximum lies in the owner decision band.
+
+| Case | binary32 | binary64 | binary128 | MPFR-256 | Label |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `scf-rhf-h2-631g` | 0.09 | 0.11 | 0.11 | 0.13 | fast |
+| `scf-rhf-h2-ccpvdz` | 0.10 | 0.11 | 0.14 | 0.31 | fast |
+| `scf-rhf-h2-doublet` | 0.09 | 0.09 | 0.09 | 0.08 | fast |
+| `scf-rhf-h2-iteration-cap` | 0.09 | 0.09 | 0.21 | 0.39 | fast |
+| `scf-rhf-h2-sto3g` | 0.12 | 0.10 | 0.10 | 0.11 | fast |
+| `scf-rhf-water-631g` | 0.12 | 0.15 | 0.55 | 2.66 | fast |
+| `scf-rhf-water-ccpvdz` | 0.33 | 0.40 | 3.81 | 17.83 | slow |
+| `scf-rhf-water-sto3g` | 0.10 | 0.11 | 0.20 | 0.53 | fast |
+| `scf-rohf-h2-doublet` | 0.09 | 0.08 | 0.08 | 0.08 | fast |
+| `scf-rohf-li-singlet` | 0.08 | 0.09 | 0.08 | 0.08 | fast |
+| `scf-rohf-li-sto3g` | 0.09 | 0.10 | 0.12 | 0.16 | fast |
+| `scf-rohf-oh-sto3g` | 0.17 | 0.13 | 0.22 | 0.34 | fast |
+| `scf-uhf-h2-doublet` | 0.10 | 0.09 | 0.10 | 0.09 | fast |
+| `scf-uhf-li-singlet` | 0.08 | 0.09 | 0.08 | 0.08 | fast |
+| `scf-uhf-li-sto3g` | 0.09 | 0.11 | 0.11 | 0.15 | fast |
+| `scf-uhf-oh-sto3g` | 0.10 | 0.12 | 0.15 | 0.31 | fast |
+
+The full GCC Debug + ASan/UBSan CTest run completed the slow MPFR-256 case in
+238.61 s wall time on this host. That exceeds the separate approximate 30 s
+[default-suite target](README.md#test-run-time); it was not a timeout. Part D
+retains the requested four-type CI coverage, including this slow case.

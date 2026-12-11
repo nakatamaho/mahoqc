@@ -1,0 +1,172 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-scf",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.energy.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "relative": {
+          "binary32": "3.06e-5",
+          "binary64": "5.69e-14",
+          "binary128": "4.94e-32",
+          "mpfr-256": "4.43e-75"
+        }
+      },
+      "justification": "About 256 spacings at one relative to the total energy: empirical allowance for integral formation, SCF arithmetic and stopping on these small systems."
+    },
+    {
+      "path": "results.energy.one_electron",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": "3.3e-3",
+          "binary64": "9.4e-10",
+          "binary128": "2.7e-23",
+          "mpfr-256": "1.4e-55"
+        }
+      },
+      "justification": "About 64 times the default gradient gate on the hartree scale; individual components can change to first order under an occupied-space rotation. Empirical, not a residual error bound."
+    },
+    {
+      "path": "results.energy.two_electron",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": "3.3e-3",
+          "binary64": "9.4e-10",
+          "binary128": "2.7e-23",
+          "mpfr-256": "1.4e-55"
+        }
+      },
+      "justification": "About 64 times the default gradient gate on the hartree scale; individual components can change to first order under an occupied-space rotation. Empirical, not a residual error bound."
+    },
+    {
+      "path": "results.energy.nuclear_repulsion",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "hartree",
+        "relative": {
+          "binary32": "3.82e-6",
+          "binary64": "7.11e-15",
+          "binary128": "6.17e-33",
+          "mpfr-256": "5.53e-76"
+        }
+      },
+      "justification": "32 spacings at one relative to the nuclear term, for XYZ conversion and the few distance and repulsion operations. For Li the reference is exactly zero."
+    },
+    {
+      "path": "results.electron_counts.n_alpha",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "Spin counts and AO ranks are discrete and must not change."
+    },
+    {
+      "path": "results.electron_counts.n_beta",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "Spin counts and AO ranks are discrete and must not change."
+    },
+    {
+      "path": "results.orthogonalization.ao_count",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "Spin counts and AO ranks are discrete and must not change."
+    },
+    {
+      "path": "results.orthogonalization.retained_count",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "Spin counts and AO ranks are discrete and must not change."
+    },
+    {
+      "path": "results.orthogonalization.dropped_count",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "Spin counts and AO ranks are discrete and must not change."
+    },
+    {
+      "path": "results.densities.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": "8.3e-4",
+          "binary64": "2.4e-10",
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "About 16 times the numerical value of the default gradient gate in hartree, an empirical absolute AO density margin for first-order subspace changes and rounding on these bases."
+    },
+    {
+      "path": "results.densities.alpha",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": "8.3e-4",
+          "binary64": "2.4e-10",
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "About 16 times the numerical value of the default gradient gate in hartree, an empirical absolute AO density margin for first-order subspace changes and rounding on these bases."
+    },
+    {
+      "path": "results.densities.beta",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": "8.3e-4",
+          "binary64": "2.4e-10",
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "About 16 times the numerical value of the default gradient gate in hartree, an empirical absolute AO density margin for first-order subspace changes and rounding on these bases."
+    },
+    {
+      "path": "results.spin_squared",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": "8.3e-4",
+          "binary64": "2.4e-10",
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "As in the independent oracle comparison, about 16 times the gradient gate on the hartree scale for first-order spin changes under occupied-space rotations."
+    }
+  ]
+}

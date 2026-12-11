@@ -6,7 +6,8 @@ The rules are those of docs/design/regression-harness.md, "Comparison rules":
   from the bits of a side-car file, never after conversion to float;
 - a value passes when its distance from the reference is within the stated
   tolerance; the distance of a complex value is the modulus of the difference;
-- an array passes when every element passes (element-wise comparison);
+- an array passes when every element passes (element-wise comparison),
+  after a shared azimuth alignment for the opt-in OH self comparisons;
 - when a tolerance gives both an absolute and a relative bound, both must hold;
 - a missing result, a different unit, and a different shape are failures;
 - a comparison of a binary64 output with a self reference of higher precision
@@ -27,7 +28,8 @@ The rules are those of docs/design/regression-harness.md, "Comparison rules":
   unexpected success, and there is no self reference to compare with.
 
 The tests of the bounds are made on squares, so that the modulus of a complex
-difference never needs a square root; square roots appear in reports only.
+difference never needs a square root; square roots are used for reported
+magnitudes and to normalize the optional OH rotation.
 """
 
 from __future__ import annotations
@@ -40,6 +42,7 @@ from .documents import (Comparison, ExpectedError, ExternalQuantity, Tolerance, 
                         integer_value, printable)
 from .jsontext import MISSING, get_path
 from .quantities import Quantity, QuantityError, read_integer, read_quantity
+from .scf_checks import CheckError, OH_DENSITIES, align_oh_regression
 
 # The failure of an external value for an integer result.
 INTEGER_EXTERNAL_PROBLEM = ("an integer result; an external reference lists no integer entry, integer results "
@@ -344,6 +347,22 @@ def compare_with_self_reference(output: object, output_files: Path | None, refer
     if report.kind == SELF_REFERENCE and tag not in comparison.success_tags:
         report.problems.append(f"the comparison specification gives no tolerance for {tag}")
         return report
+    aligned, density_reference = {}, {}
+    if comparison.density_alignment:
+        densities = {}
+        for path in OH_DENSITIES:
+            out = _read(output, path, output_files, output_type, "output")
+            ref = _read(reference, path, reference_files, reference_type, "reference")
+            message = out if isinstance(out, str) else (ref if isinstance(ref, str) else None)
+            if message is not None:
+                report.problems.append(f"OH azimuth alignment, {path}: {message}")
+                return report
+            densities[path], density_reference[path] = out, ref
+        try:
+            aligned = align_oh_regression(densities, density_reference)
+        except CheckError as error:
+            report.problems.append(str(error))
+            return report
     for quantity in comparison.quantities:
         if quantity.integer:
             # Exact in a rounding-error measurement as well.
@@ -353,8 +372,11 @@ def compare_with_self_reference(output: object, output_files: Path | None, refer
             continue
         tolerance = quantity.tolerances.get(tag) if report.kind == SELF_REFERENCE else None
         result = QuantityResult(quantity.path, "pass", tolerance=tolerance)
-        out = _read(output, quantity.path, output_files, output_type, "output")
-        ref = _read(reference, quantity.path, reference_files, reference_type, "reference")
+        if quantity.path in aligned:
+            out, ref = aligned[quantity.path], density_reference[quantity.path]
+        else:
+            out = _read(output, quantity.path, output_files, output_type, "output")
+            ref = _read(reference, quantity.path, reference_files, reference_type, "reference")
         message = out if isinstance(out, str) else (ref if isinstance(ref, str) else None)
         if message is None:
             message = _structure_problem(out, ref, tolerance)

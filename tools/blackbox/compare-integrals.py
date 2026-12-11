@@ -305,14 +305,14 @@ def read_xyz(path: Path) -> list[tuple[str, tuple[str, str, str]]]:
     return atoms
 
 
-def case_geometry(case: str, output: dict) -> tuple[list, dict]:
+def case_geometry(case: str, output: dict, case_directory: Path = CASE_DIRECTORY) -> tuple[list, dict]:
     """Atoms in bohr, read independently from the XYZ file, checked against the echo."""
-    case_input = read_json(CASE_DIRECTORY / case / "input.json", "case input")
+    case_input = read_json(case_directory / case / "input.json", "case input")
     geometry = case_input["system"]["geometry"]
     echo = output["input"]["system"]["geometry"]
     record = {}
     if "file" in geometry:
-        path = (CASE_DIRECTORY / case / geometry["file"]).resolve()
+        path = (case_directory / case / geometry["file"]).resolve()
         xyz = read_xyz(path)
         record["source"] = str(path.relative_to(REPOSITORY_ROOT))
         if echo.get("unit") != "angstrom" or len(echo["atoms"]) != len(xyz):

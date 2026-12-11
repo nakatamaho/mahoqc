@@ -1,0 +1,9 @@
+{
+  "schema": {
+    "name": "mahoqc-molecule-provenance",
+    "version": 1
+  },
+  "kind": "constructed",
+  "description": "O at the origin and H on positive z at 1.85 bohr, converted with the CODATA 2022 factor 0.529177210544 angstrom per bohr.",
+  "reference": null
+}
