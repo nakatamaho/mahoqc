@@ -388,12 +388,20 @@ in stage 2. The other executables accept no input thresholds, as before.
 **Clarified in implementation, M3 part A:** Stage 2 checks `method.name`
 first. Unknown names return `invalid_input` at `method.name`.
 
-**Clarified in implementation, M3 part B:** Stage 2 accepts `uhf` and
-validates its options. `rohf` still returns `unsupported` at `method.name`
-with `available from M3 part C`, before checking its options or threshold
+**Clarified in implementation, M3 part B:** Before part C, stage 2 accepted
+`uhf` and returned `unsupported` for `rohf` at `method.name` with
+`available from M3 part C`, before checking ROHF options or threshold
 values. Internally the UHF DIIS pair uses adjacent column-major square
 blocks, alpha then beta, for both the projected Focks and errors. This
 is a storage choice and does not mix corresponding entries across spins.
+
+**Clarified in implementation, M3 part C:** Stage 2 accepts `rhf`, `uhf`,
+and `rohf` with the same method options. The primary typed orbital fields
+hold the shared spatial coefficients and Roothaan orbital energies for ROHF;
+the optional `restricted_open` record carries the two spin densities and the
+spin diagnostic. A spatial restart supplies the occupied columns in closed,
+then open order, without a separate beta block. The JSON convention label
+is the string `"roothaan_1960"`.
 
 | Condition | Error kind and location |
 | --- | --- |

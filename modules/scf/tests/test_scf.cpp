@@ -1,4 +1,5 @@
 #include "diis.hpp"
+#include "solve_detail.hpp"
 
 #include "mahoqc/core/decimal.hpp"
 #include "mahoqc/core/error.hpp"
@@ -410,12 +411,108 @@ template <class Real> void unrestricted() {
     joint_fit(Real(1), Real(3), Real(2), Real(0), Real(1) / Real(5));
 }
 
+template <class Real> void restricted_open() {
+    const Real limit = Real(64) * scalar_traits<Real>::epsilon(); // Three-AO products and eigensolves.
+    auto options = default_options<Real>();
+    TwoAo<Real> paired_data;
+    const auto paired = solve(paired_data.problem(), options);
+    options.method = Method::rohf;
+    const auto closed = solve(paired_data.problem(), options);
+    close(closed.total, paired.total, limit);
+    close(closed.one_electron, paired.one_electron, limit);
+    close(closed.two_electron, paired.two_electron, limit);
+    check(closed.restricted_open->spin_squared == Real(0), "Closed ROHF spin must be zero");
+    for (Index j = 0; j < 2; ++j) {
+        close(closed.orbital_energies(j), paired.orbital_energies(j), limit);
+        for (Index i = 0; i < 2; ++i) {
+            close(closed.density(i, j), paired.density(i, j), limit);
+            close(closed.restricted_open->density_alpha(i, j), Real(paired.density(i, j) / Real(2)), limit);
+            close(closed.restricted_open->density_beta(i, j), Real(paired.density(i, j) / Real(2)), limit);
+        }
+    }
+
+    // ROH-EQ-002 cross-class degeneracy: F_R at the diagonal core filling
+    // is diag(0,0,3). Its first two eigenvectors need not be unique.
+    Matrix<Real> s(3, 3), h(3, 3), v(3, 3);
+    s(0, 0) = s(1, 1) = s(2, 2) = Real(1);
+    h(0, 0) = Real(-2);
+    h(1, 1) = Real(-1);
+    h(2, 2) = Real(3);
+    std::array<Real, 81> eri{};
+    ScfProblem<Real> problem{s, h, v, eri, {3, 3, 3, 3}, 2, 1, Real(0)};
+    // Separated levels and no ERIs: the lowest one-body energy for each spin
+    // is a sharp lower bound on both variational spaces.
+    const auto separated = solve(problem, options);
+    auto unrestricted_options = options;
+    unrestricted_options.method = Method::uhf;
+    close(separated.total, Real(-5), limit);
+    close(separated.total, solve(problem, unrestricted_options).total, limit);
+    close(separated.restricted_open->density_beta(0, 0), Real(1), limit);
+    close(separated.restricted_open->density_alpha(1, 1), Real(1), limit);
+    check(separated.restricted_open->spin_squared == Real(3) / Real(4), "ROHF spin must be exact");
+
+    eri[0] = eri[40] = Real(2);
+    ScfGuess<Real> basis{Matrix<Real>(3, 2)};
+    basis.occupied(0, 0) = basis.occupied(1, 1) = Real(1);
+    auto loose = options;
+    loose.energy_change = loose.orbital_gradient = Real(10);
+    const auto aligned = mahoqc::scf::detail::solve_with_trial_eigen<Real>(
+        problem, loose, [&] { return ScfGuess<Real>{basis.occupied.clone()}; },
+        [](Matrix<Real>& trial, const Matrix<Real>& x) {
+            // For S = I, X^T maps the ordered AO axes into retained coordinates.
+            // Select the aligned eigenbasis rather than relying on the backend's tie-break.
+            for (Index j = 0; j < 3; ++j) {
+                for (Index i = 0; i < 3; ++i) { trial(i, j) = x(j, i); }
+            }
+        });
+    close(aligned.history.front().total_energy, Real(-3), limit);
+    close(aligned.history.front().max_residual, Real(0), limit);
+    check(aligned.restricted_open.has_value(), "Missing aligned ROHF spin densities");
+    for (Index j = 0; j < 3; ++j) {
+        close(aligned.orbital_energies(j), Real(j == 2 ? 3 : 0), limit);
+        for (Index i = 0; i < 3; ++i) {
+            close(aligned.restricted_open->density_alpha(i, j), Real(i == j && j < 2 ? 1 : 0), limit);
+            close(aligned.restricted_open->density_beta(i, j), Real(i == j && j == 0 ? 1 : 0), limit);
+        }
+    }
+    const auto beta_before = basis.occupied.clone();
+    const Real w = Real(1) / math::sqrt(Real(2));
+    basis.occupied(0, 0) = basis.occupied(1, 0) = basis.occupied(1, 1) = w;
+    basis.occupied(0, 1) = -w;
+    // In both bases alpha fills sites 0 and 1: one-electron alpha -3,
+    // no same-spin interaction, and a direct contribution of 2 regardless
+    // of the beta vector. The beta one-body expectation changes on rotation.
+    const auto expectation = [&](const Matrix<Real>& c) -> Real {
+        close(Real(c(0, 0)*c(0, 0) + c(1, 0)*c(1, 0)), Real(1), limit);
+        return Real(-3) + (h(0, 0)*c(0, 0)*c(0, 0) + h(1, 1)*c(1, 0)*c(1, 0)) + Real(2);
+    };
+    close(expectation(beta_before), Real(-3), limit);
+    close(expectation(basis.occupied), -Real(5) / Real(2), limit);
+    for (Index i = 0; i < 2; ++i) {
+        close(Real(basis.occupied(i, 0)*basis.occupied(i, 0)), Real(1) / Real(2), limit);
+    }
+    const auto from_rotated = solve(problem, loose, basis);
+    close(from_rotated.history.front().total_energy, expectation(basis.occupied), limit);
+    // The rotated filling is an eigenbasis of the OLD F_R, not a fixed point.
+    close(from_rotated.history.front().max_residual, Real(1) / Real(2), limit);
+    basis.occupied(0, 1) = w;
+    rejects([&] { solve(problem, options, basis); }, ErrorKind::invalid_input, "method.guess");
+
+    s(2, 2) = Real(1) / Real(4);
+    basis.occupied(0, 0) = Real(1);
+    basis.occupied(1, 0) = basis.occupied(0, 1) = basis.occupied(1, 1) = Real(0);
+    basis.occupied(2, 1) = Real(2); // Norm one but outside the retained span.
+    options.overlap_eigenvalue = Real(1) / Real(2);
+    rejects([&] { solve(problem, options, basis); }, ErrorKind::invalid_input, "method.guess");
+}
+
 template <class Real> void run() {
     orthogonalization_and_energy<Real>();
     final_class_diagonalization<Real>();
     diis<Real>();
     cutoff_model<Real>();
     unrestricted<Real>();
+    restricted_open<Real>();
 }
 } // namespace
 

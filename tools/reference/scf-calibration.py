@@ -98,7 +98,7 @@ def fmt(x):
 def measure(program, directory, reuse, method):
     molecules = ("h2", "water") if method == "rhf" else ("h", "li", "oh")
     bases = ("sto-3g", "6-31g", "cc-pvdz") if method == "rhf" else ("sto-3g",)
-    extra = " OH azimuth-aligned distance |" if method == "uhf" else ""
+    extra = " OH azimuth-aligned distance |" if method != "rhf" else ""
     print("| Case | Type | Rank | Iterations | Last change | Residual | Energy minus MPFR-512 | Projector distance |" + extra)
     print("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |" + (" ---: |" if extra else ""), flush=True)
     for molecule in molecules:
@@ -154,7 +154,7 @@ def main():
     parser.add_argument("program", type=Path)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--reuse", action="store_true", help="summarize existing results where available")
-    parser.add_argument("--method", choices=("rhf", "uhf"), default="rhf")
+    parser.add_argument("--method", choices=("rhf", "uhf", "rohf"), default="rhf")
     args = parser.parse_args()
     with localcontext() as context:
         context.prec = 200

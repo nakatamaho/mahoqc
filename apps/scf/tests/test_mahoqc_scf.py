@@ -260,9 +260,11 @@ def open_shell_request(kind, bits, case):
     return request
 
 
-def unrestricted(scf, integrals, directory, kind, bits, case, oracle):
+def unrestricted(scf, integrals, directory, kind, bits, case, oracle, rohf=False):
     request = open_shell_request(kind, bits, case)
-    out = run(scf, directory / "uhf.json", request)
+    method = "rohf" if rohf else "uhf"
+    request["method"]["name"] = method
+    out = run(scf, directory / f"{method}.json", request)
     r = out["results"]
     ints = run(integrals, directory / "integrals.json", request)["results"]["spherical"]
     k = r["orthogonalization"]["retained_count"]
@@ -287,10 +289,14 @@ def unrestricted(scf, integrals, directory, kind, bits, case, oracle):
     occupied = {}
     densities = {}
     orbitals = {}
+    na, nb = (r["electron_counts"][f"n_{spin}"] for spin in ("alpha", "beta"))
+    if rohf:
+        assert set(r["orbitals"]) == {"spatial", "orbital_energy_convention"}
+        assert r["orbitals"]["orbital_energy_convention"] == "roothaan_1960"
     for spin in ("alpha", "beta"):
-        block = r["orbitals"][spin]
+        block = r["orbitals"]["spatial" if rohf else spin]
         n = r["electron_counts"][f"n_{spin}"]
-        assert block["occupations"] == [1]*n + [0]*(k-n)
+        assert block["occupations"] == ([2]*nb + [1]*(na-nb) + [0]*(k-na) if rohf else [1]*n + [0]*(k-n))
         assert block["coefficients"]["shape"] == [k, k]
         assert r["densities"][spin]["shape"] == [k, k]
         c = side_car(directory, block["coefficients"], kind, bits)
@@ -321,11 +327,58 @@ def unrestricted(scf, integrals, directory, kind, bits, case, oracle):
                        ("nuclear_repulsion", nuclear), ("total", one+two+nuclear)):
         assert abs(value-D(r["energy"][key]["value"])) < 512*eps*max(1, abs(value))
     assert rows[-1]["total_energy"] == r["energy"]["total"]
-    for spin, orbital in orbitals.items():
-        p = densities[spin]
-        f = [h[i+k*j] + sum(total[l+k*m]*eri[i+k*(j+k*(l+k*m))] -
-                            p[l+k*m]*eri[i+k*(l+k*(j+k*m))] for l, m in indices)
-             for j in range(k) for i in range(k)]
+    def spin_fock(p):
+        return [h[i+k*j] + sum(total[l+k*m]*eri[i+k*(j+k*(l+k*m))] -
+                              p[l+k*m]*eri[i+k*(l+k*(j+k*m))] for l, m in indices)
+                for j in range(k) for i in range(k)]
+
+    residual_bound = k*D(rows[-1]["max_residual"]["value"])
+    if rohf:
+        orbital = orbitals["alpha"]
+        fa, fb = (spin_fock(densities[spin]) for spin in ("alpha", "beta"))
+        energies = list(map(D, r["orbitals"]["spatial"]["energies"]["values"]))
+        occupation = r["orbitals"]["spatial"]["occupations"]
+        rounding = 512*eps*max(1, *map(abs, energies))
+        for i, j in indices:
+            # ROH-EQ-002 evaluated in MOs: W is diagonal and B = Fb - Fa.
+            a, b = (sum(orbital[i][l]*f[l+k*m]*orbital[j][m] for l, m in indices) for f in (fa, fb))
+            n_i, n_j = occupation[i], occupation[j]
+            mo = (a+b+(n_i+n_j-2)*(b-a))/2
+            if n_i == n_j:
+                assert abs(mo - (energies[i] if i == j else 0)) < rounding
+                if i < j:
+                    assert energies[i] <= energies[j]
+            else:
+                assert abs((n_j-n_i)*mo) < residual_bound + rounding
+        if kind == "binary64" and case == "oh":
+            def determinant(columns):
+                states = [(columns[i], spin) for spin, n in enumerate((na, nb)) for i in range(n)]
+                return (sum(sum(c[i]*h[i+k*j]*c[j] for i, j in indices) for c, _ in states) +
+                        sum(integral(c, c, d, d) - (integral(c, d, d, c) if spin == other else 0)
+                            for n, (c, spin) in enumerate(states) for d, other in states[:n]))
+
+            def rotated(i, j, t):
+                # Cayley rotation; angle = 2 atan(t), avoiding a float trig stage.
+                cosine, sine = (1-t*t)/(1+t*t), 2*t/(1+t*t)
+                columns = list(orbital)
+                columns[i] = [cosine*a+sine*b for a, b in zip(orbital[i], orbital[j])]
+                columns[j] = [-sine*a+cosine*b for a, b in zip(orbital[i], orbital[j])]
+                return columns
+
+            t = eps.sqrt()
+            for i, j in ((0, nb), (0, na), (nb, na)):
+                derivative = (determinant(rotated(i, j, t))-determinant(rotated(i, j, -t)))/(4*t)
+                # The centered truncation is O(t^2); the roundoff allowance
+                # covers that scale as well as finite-precision MO orthogonality.
+                assert abs(derivative) < 2*residual_bound + rounding
+            for i, j in ((0, 1),):  # OH has only one open and one virtual orbital.
+                columns = rotated(i, j, D(1)/3)
+                assert abs(determinant(columns) - (one+two)) < rounding
+                for density, n in zip(densities.values(), (na, nb)):
+                    for l, m in indices:
+                        assert abs(sum(c[l]*c[m] for c in columns[:n])-density[l+k*m]) < rounding
+    for spin, orbital in (() if rohf else orbitals.items()):
+        f = spin_fock(densities[spin])
         energies = list(map(D, r["orbitals"][spin]["energies"]["values"]))
         n = len(occupied[spin])
         scale = max(1, *map(abs, energies))
@@ -343,7 +396,7 @@ def unrestricted(scf, integrals, directory, kind, bits, case, oracle):
                        for a in occupied["alpha"] for b in occupied["beta"])
     spin_from_coefficients = D("0.75") + len(occupied["beta"]) - spin_overlap
     assert abs(D(spin["value"]) - spin_from_coefficients) < 256*eps
-    if case == "h":
+    if case == "h" or rohf:
         assert D(spin["value"]) == D("0.75")
     # Energy uses the empirical rounding budget, while spin changes to
     # first order in a rotation, so include the accepted gradient scale.
@@ -357,6 +410,7 @@ def unrestricted(scf, integrals, directory, kind, bits, case, oracle):
         tighter = run(scf, directory / "tight.json", request)["results"]
         assert abs(D(tighter["energy"]["total"]["value"])-e) < 256*eps*abs(e)
         assert abs(D(tighter["spin_squared"]["value"])-D(oracle["spin_squared"])) < 16*thresholds["orbital_gradient"]/64
+    return r
 
 
 def joint_uhf_history(scf, integrals, directory):
@@ -466,10 +520,12 @@ def joint_uhf_history(scf, integrals, directory):
                   thresholds, rounding)
 
 
-def replay(scf, root, kind, bits, uhf=False):
+def replay(scf, root, kind, bits, uhf=False, rohf=False):
     first = root / "first"
     second = root / "second"
-    request = open_shell_request(kind, bits, "li") if uhf else document(kind, bits, "He")
+    request = open_shell_request(kind, bits, "li") if uhf or rohf else document(kind, bits, "He")
+    if rohf:
+        request["method"]["name"] = "rohf"
     names = ("alpha", "beta") if uhf else ("spatial",)
     (first / "data").mkdir(parents=True)
     request["output"] = {"directory": "data"}
@@ -497,7 +553,12 @@ def replay(scf, root, kind, bits, uhf=False):
         invalid = deepcopy(b["input"])
         invalid["method"]["guess"]["record"][field] = replacement
         run(scf, second / "invalid.json", invalid, ("invalid_input", "method.guess.record"))
-    for mutate in (lambda r: r["atoms"][0].update(atomic_number=1) if uhf else r["atoms"].reverse(),
+    if rohf:
+        invalid = deepcopy(b["input"])
+        occ = invalid["method"]["guess"]["record"]["orbitals"]["spatial"]["occupations"]
+        occ[0], occ[1] = occ[1], occ[0]
+        run(scf, second / "invalid.json", invalid, ("invalid_input", "method.guess.record"))
+    for mutate in (lambda r: r["atoms"][0].update(atomic_number=1) if uhf or rohf else r["atoms"].reverse(),
                    lambda r: r["basis"]["shells"].reverse(),
                    lambda r: r["basis"]["data"].update(sha256="0" * 64),
                    lambda r: r["atoms"][0].update(position=False),
@@ -531,18 +592,16 @@ def inline_restart(scf, directory):
 
 def validation(scf, directory):
     base = document("binary64", 53)
-    for name, part in (("rohf", "C"), ("wrong", None)):
-        request = deepcopy(base)
-        request["method"] = {"name": name, "max_iterations": False}
-        request["numerics"]["thresholds"] = {"energy_change": "bad"}
-        result = run(scf, directory / "method.json", request,
-                     ("unsupported" if part else "invalid_input", "method.name"))
-        if part:
-            assert result["error"]["message"] == f"available from M3 part {part}"
-        request["system"]["charge"] = 1
-        run(scf, directory / "parity.json", request, ("invalid_input", "system.multiplicity"))
-        request["basis"] = False
-        run(scf, directory / "envelope.json", request, ("invalid_input", "basis"))
+    request = deepcopy(base)
+    request["method"] = {"name": "wrong", "max_iterations": False}
+    request["numerics"]["thresholds"] = {"energy_change": "bad"}
+    run(scf, directory / "method.json", request, ("invalid_input", "method.name"))
+    request["method"]["name"] = "rohf"
+    run(scf, directory / "rohf-method.json", request, ("invalid_input", "method.max_iterations"))
+    request["system"]["charge"] = 1
+    run(scf, directory / "parity.json", request, ("invalid_input", "system.multiplicity"))
+    request["basis"] = False
+    run(scf, directory / "envelope.json", request, ("invalid_input", "basis"))
     for bad in ("0", "-1", "nan", "1e9999", False):
         request = deepcopy(base)
         request["numerics"]["thresholds"] = {"orbital_gradient": bad}
@@ -563,9 +622,10 @@ def validation(scf, directory):
     run(scf, directory / "rank-before-restart.json", request, ("invalid_input", "basis"))
     for multiplicity in (0, 2, 4):
         request = deepcopy(base)
-        request["method"]["name"] = "uhf"
         request["system"]["multiplicity"] = multiplicity
-        run(scf, directory / "spin.json", request, ("invalid_input", "system.multiplicity"))
+        for method in ("uhf", "rohf"):
+            request["method"]["name"] = method
+            run(scf, directory / "spin.json", request, ("invalid_input", "system.multiplicity"))
     # Same geometry, basis and electron counts do not authorize a method conversion.
     rhf = run(scf, directory / "rhf-source.json", base)
     (directory / "source-result.json").write_text(json.dumps(rhf), encoding="utf-8")
@@ -587,10 +647,43 @@ def main():
     parser.add_argument("integrals", type=Path)
     parser.add_argument("kind")
     parser.add_argument("bits", type=int)
+    parser.add_argument("--rohf", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory, localcontext() as context:
         context.prec = 240
         root = Path(directory)
+        if args.rohf:
+            oracle = json.loads((HERE / "rohf-oracle-values.json").read_text(encoding="utf-8"))
+            uhf = json.loads((HERE / "uhf-oracle-values.json").read_text(encoding="utf-8"))
+            for case in ("h", "li", "oh"):
+                result = unrestricted(args.scf, args.integrals, root / case, args.kind, args.bits, case,
+                                      oracle[case], rohf=True)
+                # Compare the independently located same-problem branches.
+                e = D(result["energy"]["total"]["value"])
+                rounding = 256*D(2)**(1-args.bits)*abs(e)
+                # Same reference serialization floor as the oracle test.
+                assert e >= D(uhf[case]["total"]) - max(rounding, D("1e-132"))
+                if case == "oh":
+                    assert D(oracle[case]["total"]) > D(uhf[case]["total"])
+                    if args.kind == "binary64":
+                        request = open_shell_request(args.kind, args.bits, case)
+                        result_u = run(args.scf, root / case / "compare-uhf.json", request)["results"]
+                        e_u = D(result_u["energy"]["total"]["value"])
+                        assert abs(e_u-D(uhf[case]["total"])) < rounding
+                        assert e > e_u
+            replay(args.scf, root / "rohf-restart", args.kind, args.bits, rohf=True)
+            if args.kind == "binary64":
+                for case, multiplicity in (("li", 1), ("oh", 10)):
+                    request = open_shell_request(args.kind, args.bits, case)
+                    request["method"]["name"] = "rohf"
+                    request["system"]["multiplicity"] = multiplicity
+                    error = ("invalid_input", "system.multiplicity" if case == "li" else "basis")
+                    run(args.scf, root / "rohf-spin.json", request, error)
+                request = open_shell_request(args.kind, args.bits, "li")
+                request["method"] = {"name": "rohf", "max_iterations": 2}
+                run(args.scf, root / "rohf-cap.json", request, ("not_converged", None))
+                assert not list(root.glob("rohf-cap.*.bin"))
+            return
         for case, right in (("h2", "H"), ("heh_plus", "He")):
             result = paired(args.scf, args.integrals, root / case, args.kind, args.bits, case, right)
             if case == "heh_plus":

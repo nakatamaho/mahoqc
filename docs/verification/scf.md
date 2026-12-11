@@ -1,8 +1,8 @@
 # Verification plan for `scf`
 
 The implementation records cover [part A](#implementation-record) (RHF and
-DIIS) and [part B](#implementation-record-part-b) (UHF). Parts C–D remain
-plans. Keep results of the three verification layers
+DIIS), [part B](#implementation-record-part-b) (UHF), and
+[part C](#implementation-record-part-c) (ROHF). Part D remains a plan. Keep results of the three verification layers
 separate, as in [M2](integrals.md). Parts A–C must each verify their formulation
 and implementation before D freezes reference values.
 
@@ -121,7 +121,9 @@ singular Gram but nonsingular bordered matrix).
   and the only nonzero ERIs to be $(00|00)=(11|11)=2$, with zero-based AO
   labels and no nuclear term. The core guess closes orbital 0 and opens 1.
   Its energy is $-3$ hartree and its physical coupling operator is diagonal
-  with entries $(0,0,3)$. The residual vanishes. Rotate the first two columns
+  with entries $(0,0,3)$. The residual vanishes. Check the returned in-class
+  energies against this spectrum and verify that the returned spin densities
+  still represent the aligned determinant. Rotate the first two columns
   by 45 degrees in the eigensolver output for that same operator and fill in
   the returned order. This is still an allowed eigenbasis, but now the
   beta projector has diagonal entries $(1/2,1/2,0)$ instead of $(1,0,0)$ and
@@ -606,4 +608,88 @@ are signed and in hartree.
 All runs converged, with the largest binary32–binary64 relative energy
 error about `4.49e-7` (H). Binary32 OH used about 99% of its residual threshold;
 this is a narrow margin on this host, not a guarantee across back ends.
+No defaults were changed.
+
+<a id="implementation-record-part-c"></a>
+## Implementation record (M3 part C)
+
+- **Source fidelity:** The AI-assisted implementation uses the existing
+  [source notes](../notes/scf/m3-scf-notes.md#sources-consulted),
+  [coupling derivation](../derivations/scf/hartree-fock.md#rohf-high-spin-determinant-and-the-single-coupling-operator),
+  [formulation](../formulation/scf/hartree-fock.md#roh-eq-002), and
+  [iteration design](../design/scf.md#iteration-and-final-orbitals), including
+  the owner's aufbau decision. No other quantum chemistry implementation,
+  library or black-box results were consulted, and no new literature review
+  was performed.
+- **Mathematics:** The [exact check](../../tools/symbolic/verify_rohf.py)
+  compares every block of the exchange coupling assembled from orbital
+  projectors with the density expression, tests the paired limit and the
+  retained commutator identity in a nonidentity metric, and differentiates
+  the direct spin-pair expectation in each of the three interclass planes.
+- **Implementation:** The [typed checks](../../modules/scf/tests/test_scf.cpp)
+  cover the paired limit, separated levels with a known minimum, exact spin,
+  jointly validated closed/open restart columns, and both explicitly supplied
+  bases of the cross-class degeneracy. A private trial-eigensolve seam keeps
+  the aligned eigenbasis independent of backend tie-breaking; the production
+  final reporting path must return the analytic $(0,0,3)$ block spectrum and
+  the aligned spin projectors. The [executable checks](../../apps/scf/tests/test_mahoqc_scf.py)
+  reconstruct the direct expectation, the spin projectors and the Roothaan
+  spectrum and interclass residuals. For OH they also rotate the orbitals
+  and estimate all three interclass derivatives by centered differences, and
+  test a nontrivial closed-class rotation. Restart tests archive and replay
+  the spatial side-car, and reject incompatible context and corrupted bytes.
+
+The [mpmath oracle](../../tools/reference/scf-uhf-oracle.py) evaluates
+[`SCF-EQ-101`](../derivations/scf/hartree-fock.md#scf-eq-101) independently
+of the production Fock and DIIS. For OH it searches a symmetry branch with
+one missing sigma orbital shared by the two spins, and a fixed occupied beta
+pi line. H and Li are already nested in their respective symmetry branches.
+The three-orbital sanity check rotates the shared frame directly from several
+initial points, with and without on-site repulsion. Use the same 256-spacing
+relative total-energy budget and reference serialization floor as in part B.
+The independent [ROHF fixtures](../../apps/scf/tests/rohf-oracle-values.json)
+are generated with `--method rohf`. The fixtures agree at all 135 printed
+significant digits with 768- and 1024-bit integrals and 64 mpmath guard bits;
+the higher precision run also reduces the finite-difference step. The
+independent UHF OH branch is lower than the corresponding ROHF branch by
+about `0.00112115` hartree (this comparison does not claim global minima).
+For H and Li the independent UHF and ROHF energies agree.
+
+### Part C default calibration
+
+Measured on 2026-12-11 at `13e7596` plus part C, with the GNU Release full
+build, OpenBLAS ILP64 and MPLAPACK `f1575f6`, one thread, and CODATA 2022
+constants. All are neutral doublets, spherical STO-3G,
+with OH at 1.85 bohr. Energies and residuals are in hartree; projector
+distances have the same interpretation and OH azimuth alignment as in part B.
+The MPFR-512 comparator here is a production run, not the independent oracle.
+
+```sh
+nice -n 19 python3 tools/reference/scf-calibration.py \
+    build/pi-full-release/bin/mahoqc-scf "$(mktemp -d /tmp/mahoqc-rohf-calibration.XXXXXX)" --method rohf
+```
+
+| Case | Type | Rank | Iterations | Last change | Residual | Energy minus MPFR-512 | Projector distance | OH azimuth-aligned distance |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| H STO-3G | binary32 | 1 | 2 | 0 | 0 | -2.096215E-7 | 2.384186E-7 | — |
+| H STO-3G | binary64 | 1 | 2 | 0 | 0 | -1.832035E-17 | 4.440892E-16 | — |
+| H STO-3G | binary128 | 1 | 2 | 0 | 0 | -8.752720E-35 | 7.703720E-34 | — |
+| H STO-3G | mpfr-256 | 1 | 2 | 0 | 0 | -1.377712E-77 | 0 | — |
+| H STO-3G | mpfr-512 | 1 | 2 | 0 | 0 | 0 | 0 | — |
+| Li STO-3G | binary32 | 5 | 4 | -9.536743E-7 | 8.978998E-8 | 5.555428E-9 | 4.683716E-7 | — |
+| Li STO-3G | binary64 | 5 | 5 | 2.664535E-15 | 3.375078E-14 | 3.393912E-16 | 2.296999E-14 | — |
+| Li STO-3G | binary128 | 5 | 7 | -1.540744E-33 | 1.648051E-34 | 2.520321E-33 | 7.350727E-34 | — |
+| Li STO-3G | mpfr-256 | 5 | 8 | -2.763574E-76 | 3.822721E-62 | 1.874076E-76 | 2.610586E-62 | — |
+| Li STO-3G | mpfr-512 | 5 | 10 | 5.966673E-154 | 9.706428E-155 | 0 | 0 | — |
+| OH STO-3G | binary32 | 6 | 5 | -7.629394E-6 | 4.053116E-6 | 1.553885E-5 | 1.369276E+0 | 1.580940E-6 |
+| OH STO-3G | binary64 | 6 | 7 | -2.842171E-14 | 6.701306E-13 | -7.383076E-14 | 8.903142E-1 | 5.395908E-13 |
+| OH STO-3G | binary128 | 6 | 10 | -2.465190E-32 | 6.162976E-33 | -8.148996E-33 | 8.732583E-1 | 5.624595E-33 |
+| OH STO-3G | mpfr-256 | 6 | 12 | -5.527148E-75 | 1.090900E-60 | -2.032784E-75 | 1.246547E+0 | 1.008146E-60 |
+| OH STO-3G | mpfr-512 | 6 | 15 | -9.546676E-153 | 2.240486E-150 | 0 | 0 | 0 |
+
+All runs converged. The largest binary32–binary64 relative energy difference
+was about `4.49e-7` (H). The binary32 OH residual used about 7.9% of the
+existing limit, versus about 99% for UHF OH in part B. The aligned OH
+spin projectors support the same physical branch up to azimuth. These
+measurements do not guarantee convergence on other systems or back ends.
 No defaults were changed.

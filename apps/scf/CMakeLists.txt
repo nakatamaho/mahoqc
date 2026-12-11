@@ -10,7 +10,11 @@ if(Python3_Interpreter_FOUND)
         add_test(NAME scf-executable-${kind}-${bits}
             COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_mahoqc_scf.py
                 $<TARGET_FILE:mahoqc-scf> $<TARGET_FILE:mahoqc-integrals> ${kind} ${bits})
-        set_tests_properties(scf-executable-${kind}-${bits} PROPERTIES LABELS "M3;scf")
+        add_test(NAME scf-rohf-executable-${kind}-${bits}
+            COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_mahoqc_scf.py
+                $<TARGET_FILE:mahoqc-scf> $<TARGET_FILE:mahoqc-integrals> ${kind} ${bits} --rohf)
+        set_tests_properties(scf-executable-${kind}-${bits} scf-rohf-executable-${kind}-${bits}
+            PROPERTIES LABELS "M3;scf")
     endfunction()
     mahoqc_scf_app_test(binary32 24)
     mahoqc_scf_app_test(binary64 53)

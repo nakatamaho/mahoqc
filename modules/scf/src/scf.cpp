@@ -1,4 +1,5 @@
 #include "diis.hpp"
+#include "solve_detail.hpp"
 
 #include "mahoqc/core/decimal.hpp"
 #include "mahoqc/core/error.hpp"
@@ -290,7 +291,7 @@ namespace {
 template <class R> Matrix<R> physical(const ScfProblem<R>& problem, const Matrix<R>& h,
                                       const Matrix<R>& p, R& one, R& two,
                                       const Matrix<R>& alpha, const Matrix<R>& beta, Matrix<R>& fb,
-                                      bool uhf) {
+                                      bool spin_resolved, const Matrix<R>& open, Matrix<R>& b) {
     const Index k = h.rows();
     Matrix<R> f(k, k);
     const auto integral = [&](Index i, Index j, Index l, Index m) -> const R& {
@@ -298,21 +299,23 @@ template <class R> Matrix<R> physical(const ScfProblem<R>& problem, const Matrix
     };
     for (Index j = 0; j < k; ++j) {
         for (Index i = j; i < k; ++i) {
-            R coulomb(0), exchange(0), exchange_beta(0);
+            R coulomb(0), exchange(0), exchange_beta(0), exchange_open(0);
             for (Index m = 0; m < k; ++m) {
                 for (Index l = 0; l < k; ++l) {
                     coulomb += p(l, m) * integral(i, j, l, m);
                     const R& exchange_integral = integral(i, l, j, m);
-                    exchange += (uhf ? alpha(l, m) : p(l, m)) * exchange_integral;
-                    if (uhf) { exchange_beta += beta(l, m) * exchange_integral; }
+                    exchange += (spin_resolved ? alpha(l, m) : p(l, m)) * exchange_integral;
+                    if (spin_resolved) { exchange_beta += beta(l, m) * exchange_integral; }
+                    if (b.rows()) { exchange_open += open(l, m) * exchange_integral; }
                 }
             }
-            const R g = coulomb - (uhf ? exchange : R(exchange / R(2)));
+            if (b.rows()) { b(i, j) = b(j, i) = exchange_open; }
+            const R g = coulomb - (spin_resolved ? exchange : R(exchange / R(2)));
             f(i, j) = f(j, i) = h(i, j) + g;
             const R multiplicity(i == j ? 1 : 2);
             const R weight = multiplicity * p(i, j);
             one += weight * h(i, j);
-            if (uhf) {
+            if (spin_resolved) {
                 const R gb = coulomb - exchange_beta;
                 fb(i, j) = fb(j, i) = h(i, j) + gb;
                 two += multiplicity * (alpha(i, j) * g + beta(i, j) * gb) / R(2);
@@ -328,9 +331,10 @@ template <class R> void validate(const ScfProblem<R>& p, const ScfOptions<R>& o)
     const Index k = p.overlap.rows();
     if (k <= 0 || p.n_beta < 0 || p.n_alpha < p.n_beta || !math::is_finite(p.nuclear_repulsion) ||
         (o.method == Method::rhf && p.n_alpha != p.n_beta) ||
-        (o.method != Method::rhf && o.method != Method::uhf) ||
+        (o.method != Method::rhf && o.method != Method::uhf && o.method != Method::rohf) ||
         o.max_iterations < 2 || !positive(o.overlap_eigenvalue) ||
         !positive(o.energy_change) || !positive(o.orbital_gradient)) {
+        if (o.method == Method::rohf) { invalid("Invalid ROHF problem or options"); }
         invalid(o.method == Method::uhf ? "Invalid UHF problem or options" : "Invalid RHF problem or options");
     }
     for (const auto a : {p.overlap, p.kinetic, p.attraction}) {
@@ -378,8 +382,9 @@ template <RealScalar Real> ScfOptions<Real> default_options() {
 }
 
 template <RealScalar Real>
-ScfResult<Real> solve(const ScfProblem<Real>& p, const ScfOptions<Real>& o,
-                      const std::function<ScfGuess<Real>()>& guess) {
+ScfResult<Real> detail::solve_with_trial_eigen(const ScfProblem<Real>& p, const ScfOptions<Real>& o,
+                                              const std::function<ScfGuess<Real>()>& guess,
+                                              TrialEigen<Real> trial_eigen) {
     validate(p, o);
     const Real epsilon = scalar_traits<Real>::epsilon();
     const Real metric_limit = Real(8) * math::sqrt(epsilon);
@@ -387,7 +392,8 @@ ScfResult<Real> solve(const ScfProblem<Real>& p, const ScfOptions<Real>& o,
     auto ortho = reduce(p.overlap, occupied, o.overlap_eigenvalue, epsilon, metric_limit);
     const auto& x = ortho.x;
     const Index rank = x.columns();
-    const bool uhf = o.method == Method::uhf;
+    const bool uhf = o.method == Method::uhf, rohf = o.method == Method::rohf;
+    const bool spin_resolved = uhf || rohf;
     const std::size_t blocks = uhf ? 2 : 1;
     const std::array<Index, 2> counts{occupied, p.n_beta};
     std::array<Matrix<Real>, 2> orbitals;
@@ -413,22 +419,43 @@ ScfResult<Real> solve(const ScfProblem<Real>& p, const ScfOptions<Real>& o,
         std::array<Matrix<Real>, 2> c, spin_density, d, f, projected;
         for (std::size_t s = 0; s < blocks; ++s) {
             const auto filled = orbitals[s].block(0, 0, rank, counts[s]);
-            const Real weight(uhf ? 1 : 2);
+            const Real weight(spin_resolved ? 1 : 2);
             c[s] = product<Real>(x, filled);
             spin_density[s] = product<Real>(c[s], c[s], normal, transposed, weight);
             symmetrize(spin_density[s]);
             d[s] = product<Real>(filled, filled, normal, transposed, weight);
             symmetrize(d[s]);
         }
-        auto density = uhf ? Matrix<Real>(k, k) : std::move(spin_density[0]);
-        if (uhf) {
+        Matrix<Real> open, exchange_open;
+        if (rohf) {
+            // ROH-EQ-001: the same spatial frame supplies both spin blocks.
+            const auto closed = orbitals[0].block(0, 0, rank, p.n_beta);
+            const auto cc = product<Real>(x, closed);
+            spin_density[1] = product<Real>(cc, cc, normal, transposed);
+            symmetrize(spin_density[1]);
+            const auto dc = product<Real>(closed, closed, normal, transposed);
+            for (Index j = 0; j < rank; ++j) {
+                for (Index i = j; i < rank; ++i) {
+                    d[0](i, j) = d[0](j, i) = d[0](i, j) + (dc(i, j) + dc(j, i)) / Real(2);
+                }
+            }
+            if (occupied != p.n_beta) {
+                const ConstMatrixView<Real> co = c[0].block(0, p.n_beta, k, occupied - p.n_beta);
+                open = product<Real>(co, co, normal, transposed);
+                symmetrize(open);
+                exchange_open = Matrix<Real>(k, k);
+            }
+        }
+        auto density = spin_resolved ? Matrix<Real>(k, k) : std::move(spin_density[0]);
+        if (spin_resolved) {
             f[1] = Matrix<Real>(k, k);
             for (Index j = 0; j < k; ++j) {
                 for (Index i = 0; i < k; ++i) { density(i, j) = spin_density[0](i, j) + spin_density[1](i, j); }
             }
         }
         Real one(0), two(0);
-        f[0] = physical(p, h, density, one, two, spin_density[0], spin_density[1], f[1], uhf);
+        f[0] = physical(p, h, density, one, two, spin_density[0], spin_density[1], f[1],
+                        spin_resolved, open, exchange_open);
         const Real total = one + two + p.nuclear_repulsion;
         if (!math::is_finite(total)) { numerical(stage + ": nonfinite physical Fock or energy"); }
         const Index columns = uhf ? 2 * rank : rank;
@@ -436,6 +463,29 @@ ScfResult<Real> solve(const ScfProblem<Real>& p, const ScfOptions<Real>& o,
         Real residual(0);
         for (std::size_t s = 0; s < blocks; ++s) {
             projected[s] = project<Real>(x, f[s]);
+            if (rohf) {
+                // ROH-EQ-002 in retained coordinates: W = D / 2.
+                const auto beta_fock = project<Real>(x, f[1]);
+                if (!finite<Real>(f[1]) || !finite<Real>(beta_fock)) {
+                    numerical(stage + ": nonfinite physical Fock or energy");
+                }
+                for (Index j = 0; j < rank; ++j) {
+                    for (Index i = j; i < rank; ++i) {
+                        projected[0](j, i) = projected[0](i, j) =
+                            (projected[0](i, j) + beta_fock(i, j)) / Real(2);
+                    }
+                }
+                if (exchange_open.rows()) {
+                    const auto b = project<Real>(x, exchange_open);
+                    const Matrix<Real> wb = product<Real>(d[0], b, normal, normal, Real(1) / Real(2));
+                    for (Index j = 0; j < rank; ++j) {
+                        for (Index i = j; i < rank; ++i) {
+                            projected[0](j, i) = projected[0](i, j) =
+                                projected[0](i, j) + (wb(i, j) + wb(j, i) - b(i, j));
+                        }
+                    }
+                }
+            }
             const auto fd = product<Real>(projected[s], d[s]);
             if (!finite<Real>(f[s]) || !finite<Real>(projected[s])) {
                 numerical(stage + ": nonfinite physical Fock or energy");
@@ -462,8 +512,11 @@ ScfResult<Real> solve(const ScfProblem<Real>& p, const ScfOptions<Real>& o,
                 for (std::size_t s = 0; s < blocks; ++s) {
                     energies[s] = Vector<Real>(rank);
                     Matrix<Real> rotated(rank, rank);
-                    for (const auto& [start, count] : {std::pair{Index(0), counts[s]},
-                                                       std::pair{counts[s], rank - counts[s]}}) {
+                    const Index first = rohf ? p.n_beta : counts[s];
+                    const Index second = counts[s];
+                    for (const auto& [start, count] : {std::pair{Index(0), first},
+                                                       std::pair{first, second - first},
+                                                       std::pair{second, rank - second}}) {
                         if (count == 0) { continue; }
                         const auto block = orbitals[s].block(0, start, rank, count);
                         auto operator_block = project<Real>(block, projected[s]);
@@ -493,6 +546,13 @@ ScfResult<Real> solve(const ScfProblem<Real>& p, const ScfOptions<Real>& o,
                     if (!math::is_finite(spin)) { numerical(stage + ": nonfinite spin diagnostic"); }
                     result.unrestricted.emplace(std::move(spin_density[0]), std::move(spin_density[1]),
                         std::move(coefficients[1]), std::move(energies[1]), spin);
+                }
+                if (rohf) {
+                    // UHF-EQ-004 reduces exactly by nesting (no overlap subtraction).
+                    const Real ms = Real(occupied - p.n_beta) / Real(2);
+                    const Real spin = ms * (ms + Real(1));
+                    result.restricted_open.emplace(std::move(spin_density[0]),
+                                                   std::move(spin_density[1]), spin);
                 }
                 return result;
             }
@@ -524,8 +584,17 @@ ScfResult<Real> solve(const ScfProblem<Real>& p, const ScfOptions<Real>& o,
         } else {
             orbitals[0] = std::move(trial);
         }
-        for (std::size_t s = 0; s < blocks; ++s) { eigen(orbitals[s], stage + " trial eigensolve"); }
+        for (std::size_t s = 0; s < blocks; ++s) {
+            if (trial_eigen) { trial_eigen(orbitals[s], x); }
+            else { eigen(orbitals[s], stage + " trial eigensolve"); }
+        }
     }
+}
+
+template <RealScalar Real>
+ScfResult<Real> solve(const ScfProblem<Real>& p, const ScfOptions<Real>& o,
+                      const std::function<ScfGuess<Real>()>& guess) {
+    return detail::solve_with_trial_eigen<Real>(p, o, guess, nullptr);
 }
 
 // Internal entry points are also linked by the DIIS unit tests.
@@ -543,6 +612,20 @@ MAHOQC_INSTANTIATE_DIIS(std::type_identity_t<Binary128>);
 MAHOQC_INSTANTIATE_DIIS(std::type_identity_t<MultiPrecision>);
 #endif
 #undef MAHOQC_INSTANTIATE_DIIS
+
+#define MAHOQC_INSTANTIATE_TRIAL_EIGEN(Real)                                                    \
+    template ScfResult<Real> detail::solve_with_trial_eigen<Real>(                               \
+        const ScfProblem<Real>&, const ScfOptions<Real>&, const std::function<ScfGuess<Real>()>&, \
+        detail::TrialEigen<Real>)
+MAHOQC_INSTANTIATE_TRIAL_EIGEN(std::type_identity_t<Binary32>);
+MAHOQC_INSTANTIATE_TRIAL_EIGEN(std::type_identity_t<Binary64>);
+#if defined(MAHOQC_ENABLE_BINARY128)
+MAHOQC_INSTANTIATE_TRIAL_EIGEN(std::type_identity_t<Binary128>);
+#endif
+#if defined(MAHOQC_ENABLE_MPFR)
+MAHOQC_INSTANTIATE_TRIAL_EIGEN(std::type_identity_t<MultiPrecision>);
+#endif
+#undef MAHOQC_INSTANTIATE_TRIAL_EIGEN
 
 template ScfOptions<Binary32> default_options<Binary32>();
 template ScfResult<Binary32> solve(const ScfProblem<Binary32>&, const ScfOptions<Binary32>&,

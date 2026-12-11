@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Open-shell companion to scf-paired-oracle.py, using M2 integrals only.
+"""Open-shell UHF/ROHF companion to scf-paired-oracle.py, using M2 integrals only.
 
 SCF-EQ-101: evaluate occupied spin pairs by deleting holes from a fixed
 reference determinant. Search independently over the normalized sigma holes,
@@ -26,7 +26,8 @@ def integral_input(case, bits):
             "numerics": {"scalar_type": "mpfr", "precision_bits": bits, "threads": 1}}
 
 
-def expectation(h, eri, full, dimensions, nuclear, step, signs=(-1, -1), pivots=(-1, -1)):
+def expectation(h, eri, full, dimensions, nuclear, step, signs=(-1, -1), pivots=(-1, -1),
+                shared_hole=False):
     """Direct spin-pair expectation in a common orthonormal orbital basis."""
     k = h.rows
     one_full = sum(h[i, i] for spin in full for i in spin)
@@ -54,7 +55,8 @@ def expectation(h, eri, full, dimensions, nuclear, step, signs=(-1, -1), pivots=
             coordinates = list(x[offset:offset+d-1])
             coordinates.insert(pivot % d, 1)
             v = mp.matrix(coordinates)
-            offset += d - 1
+            if not shared_hole:
+                offset += d - 1
             v /= mp.norm(v)
             holes.append(v)
             one += sign * (v.T * h[:d, :d] * v)[0]
@@ -67,7 +69,7 @@ def expectation(h, eri, full, dimensions, nuclear, step, signs=(-1, -1), pivots=
         # In the doublet models beta lies in the full alpha reference
         # space. Only the alpha hole contributes to the spin-raising norm.
         spin = mp.mpf(3)/4
-        if pairs:
+        if pairs and not shared_hole:
             projection = (a.T * b)[0]**2
             spin += 1 - projection if signs[1] < 0 else projection
         return one, two, nuclear, spin
@@ -75,7 +77,7 @@ def expectation(h, eri, full, dimensions, nuclear, step, signs=(-1, -1), pivots=
     def energy(*x):
         return sum(evaluate(*x)[:3])
 
-    n = sum(max(0, d-1) for d in dimensions)
+    n = max(dimensions)-1 if shared_hole else sum(max(0, d-1) for d in dimensions)
     if not n:
         return evaluate()
 
@@ -122,7 +124,7 @@ def expectation(h, eri, full, dimensions, nuclear, step, signs=(-1, -1), pivots=
     return evaluate(*root)
 
 
-def oracle(program, case, bits, step):
+def oracle(program, case, bits, step, rohf=False):
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "input.json"
         path.write_text(json.dumps(integral_input(case, bits)), encoding="utf-8")
@@ -161,7 +163,12 @@ def oracle(program, case, bits, step):
                   "li": ((range(2), range(2)), (0, 2)),
                   "oh": ((range(6), range(5)), (4, 4))}[case]
     nuclear = 8/mp.mpf("1.85") if case == "oh" else mp.mpf(0)
-    one, two, nuclear, spin = expectation(c.T*h*c, tensor, full, dims, nuclear, step)
+    # ROH-EQ-001: OH's occupied sigma space is shared. Deleting the
+    # same normalized sigma orbital from each reference enforces nesting;
+    # the remaining open orbital is the transverse pi orbital absent from beta.
+    # H and Li already have nested occupied spaces in these symmetry branches.
+    one, two, nuclear, spin = expectation(c.T*h*c, tensor, full, dims, nuclear, step,
+                                        shared_hole=rohf and case == "oh")
     return {key: mp.nstr(value, 135) for key, value in zip(
         ("one_electron", "two_electron", "nuclear_repulsion", "total", "spin_squared"),
         (one, two, nuclear, one+two+nuclear, spin))}
@@ -181,15 +188,51 @@ def toy_model(step):
         assert nuclear == 0 and abs(spin-mp.mpf(3)/4) < mp.sqrt(mp.eps)
 
 
+def rohf_toy_model(step):
+    # SCF-EQ-101 on a three-orbital shared orthogonal frame. Separate the
+    # classes energetically; also check a nonzero on-site interaction.
+    h = mp.diag([-2, -1, 3])
+    for repulsion in (0, mp.mpf(1)/4):
+        def energy(*angles):
+            c = mp.eye(3)
+            for (i, j), t in zip(((0, 1), (0, 2), (1, 2)), angles):
+                g = mp.eye(3)
+                g[i, i] = g[j, j] = mp.cos(t)
+                g[j, i], g[i, j] = mp.sin(t), -mp.sin(t)
+                c *= g
+            # Alpha occupies columns 0 and 1; beta occupies 0. At one
+            # site the same-spin direct and exchange terms cancel exactly.
+            return (2*(c[:, 0].T*h*c[:, 0])[0] + (c[:, 1].T*h*c[:, 1])[0] +
+                    repulsion*c[0, 0]**2*(c[0, 0]**2+c[0, 1]**2))
+
+        def gradient(*angles):
+            return [(energy(*angles[:j], angles[j]+step, *angles[j+1:]) -
+                     energy(*angles[:j], angles[j]-step, *angles[j+1:]))/(2*step) for j in range(3)]
+
+        tolerance = mp.sqrt(mp.eps)*16
+        for start in ((0, 0, 0), ("0.08", "-0.07", "0.09"), ("-0.12", "0.04", "0.11")):
+            root = tuple(mp.findroot(gradient, tuple(map(mp.mpf, start)), tol=tolerance**2, maxsteps=40))
+            hessian = mp.matrix([[mp.diff(energy, root, tuple(int(k == i)+int(k == j) for k in range(3)))
+                                  for j in range(3)] for i in range(3)])
+            assert min(mp.eigsy(hessian, eigvals_only=True)) > 0
+            assert max(map(abs, gradient(*root))) < tolerance
+            assert abs(energy(*root) - (-5+repulsion)) < tolerance
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("integrals", type=Path)
     parser.add_argument("--bits", type=int, default=768)
+    parser.add_argument("--method", choices=("uhf", "rohf"), default="uhf")
     args = parser.parse_args()
     with mp.workprec(args.bits + 64):
         step = mp.ldexp(1, -args.bits//2)
-        toy_model(step)
-        print(json.dumps({case: oracle(args.integrals.resolve(), case, args.bits, step)
+        if args.method == "rohf":
+            rohf_toy_model(step)
+        else:
+            toy_model(step)
+        print(json.dumps({case: oracle(args.integrals.resolve(), case, args.bits, step,
+                                       rohf=args.method == "rohf")
                           for case in ("h", "li", "oh")}, indent=2))
 
 

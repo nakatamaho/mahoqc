@@ -13,7 +13,7 @@
 
 namespace mahoqc::scf {
 
-enum class Method { rhf, uhf };
+enum class Method { rhf, uhf, rohf };
 
 template <RealScalar Real> struct ScfProblem {
     linalg::ConstMatrixView<Real> overlap, kinetic, attraction;
@@ -33,7 +33,7 @@ template <RealScalar Real> struct ScfOptions {
 template <RealScalar Real> ScfOptions<Real> default_options();
 
 template <RealScalar Real> struct ScfGuess {
-    linalg::Matrix<Real> occupied; // Spatial for RHF, alpha for UHF.
+    linalg::Matrix<Real> occupied; // Spatial for RHF/ROHF (closed then open), alpha for UHF.
     std::optional<linalg::Matrix<Real>> beta{};
 };
 
@@ -59,6 +59,12 @@ template <RealScalar Real> struct ScfResult {
     };
     // In UHF the primary orbital fields hold alpha; density is always total.
     std::optional<Unrestricted> unrestricted{};
+    struct RestrictedOpen {
+        linalg::Matrix<Real> density_alpha, density_beta;
+        Real spin_squared;
+    };
+    // Primary orbital energies use the Roothaan (1960) convention in ROHF.
+    std::optional<RestrictedOpen> restricted_open{};
 };
 
 // A guess provider, if supplied, runs only after successful overlap reduction.

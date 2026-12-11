@@ -230,6 +230,9 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME symbolic-uhf
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_uhf.py)
     set_tests_properties(symbolic-uhf PROPERTIES LABELS "M3;scf;symbolic" SKIP_RETURN_CODE 77)
+    add_test(NAME symbolic-rohf
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_rohf.py)
+    set_tests_properties(symbolic-rohf PROPERTIES LABELS "M3;scf;symbolic" SKIP_RETURN_CODE 77)
     # The independent integral oracles of milestone M2 and their cross-checks
     # (docs/verification/integrals.md, "Independent oracles"): the quick mode
     # (two worker processes, a few minutes) and the full mode (six worker

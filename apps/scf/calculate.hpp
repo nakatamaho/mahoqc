@@ -35,6 +35,11 @@ std::span<const std::string_view> orbital_names(bool uhf) {
     return uhf ? std::span<const std::string_view>(unrestricted) : restricted;
 }
 
+Index occupation(Index column, Index filled, Index closed) {
+    if (column < closed) { return 2; }
+    return column < filled ? 1 : 0;
+}
+
 struct GuessInput {
     std::string selector;
     JsonValue value;
@@ -262,9 +267,10 @@ mahoqc::scf::ScfGuess<Real> load_guess(const GuessInput& guess, const io::Input<
         check_restart(rank > 0 && counts.alpha <= rank && rank <= k &&
                       std::cmp_equal(occupations.elements().size(), rank), "Invalid restart rank");
         const Index count = s == 0 ? counts.alpha : counts.beta;
+        const Index closed = uhf ? 0 : counts.beta;
         for (Index i = 0; i < rank; ++i) {
             check_restart(read_integer(occupations.elements()[static_cast<std::size_t>(i)], "occupations") ==
-                          (i < count ? (uhf ? 1 : 2) : 0), "Invalid restart occupations");
+                          occupation(i, count, closed), "Invalid restart occupations");
         }
         const auto& coefficients = member(block, "coefficients");
         require_kind(coefficients, JsonKind::object, "coefficients");
@@ -321,14 +327,12 @@ JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
     const auto nuclear = mahoqc::system::nuclear_repulsion_energy(molecule);
     if (input.method.is_null()) { throw_invalid_input("method", "mahoqc-scf requires method"); }
     const auto name = read_string(require_member(input.method, "name", "method"), "method.name");
-    if (name == "rohf") {
-        throw Error(ErrorKind::unsupported, "available from M3 part C", "method.name");
-    }
-    const bool uhf = name == "uhf";
-    if (!uhf && name != "rhf") { throw_invalid_input("method.name", "Unknown SCF method"); }
+    const bool uhf = name == "uhf", rohf = name == "rohf";
+    if (!uhf && !rohf && name != "rhf") { throw_invalid_input("method.name", "Unknown SCF method"); }
     require_known_keys(input.method, {"name", "max_iterations", "guess"}, "method");
     auto options = mahoqc::scf::default_options<Real>();
     if (uhf) { options.method = mahoqc::scf::Method::uhf; }
+    if (rohf) { options.method = mahoqc::scf::Method::rohf; }
     if (const JsonValue* cap = input.method.find("max_iterations")) {
         options.max_iterations = read_integer(*cap, "method.max_iterations");
         if (options.max_iterations < 2) { throw_invalid_input("method.max_iterations", "Expected at least 2"); }
@@ -349,7 +353,7 @@ JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
         thresholds_echo.add(threshold.key, original ? *original : threshold.value);
     }
     parts.input = with_member(parts.input, "numerics", with_member(numerics_echo, "thresholds", thresholds_echo));
-    if (!uhf && input.system.multiplicity != 1) {
+    if (!uhf && !rohf && input.system.multiplicity != 1) {
         throw_invalid_input("system.multiplicity", "RHF requires a singlet");
     }
     if (input.basis.is_null()) { throw_invalid_input("basis", "mahoqc-scf requires basis"); }
@@ -435,7 +439,7 @@ JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
                                                     spectrum_shape, "hartree"));
         auto& occupations = block.add("occupations", JsonValue::array());
         for (Index i = 0; i < rank; ++i) {
-            occupations.append(JsonValue::integer(i < count ? (uhf ? 1 : 2) : 0));
+            occupations.append(JsonValue::integer(occupation(i, count, uhf ? 0 : counts.beta)));
         }
         block.add("coefficients", matrix_side_car(coefficients, "coefficients_" + std::string(block_name), output));
     };
@@ -444,12 +448,19 @@ JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
         write_orbitals("beta", result.unrestricted->orbital_energies_beta,
                        result.unrestricted->coefficients_beta, counts.beta);
     }
+    if (rohf) { orbitals.add("orbital_energy_convention", JsonValue::string("roothaan_1960")); }
     auto& densities = results.add("densities", JsonValue::object());
     densities.add("total", matrix_side_car(result.density, "density_total", output));
     if (uhf) {
         densities.add("alpha", matrix_side_car(result.unrestricted->density_alpha, "density_alpha", output));
         densities.add("beta", matrix_side_car(result.unrestricted->density_beta, "density_beta", output));
         results.add("spin_squared", io::quantity(result.unrestricted->spin_squared, "dimensionless"));
+    }
+    if (rohf) {
+        const typename mahoqc::scf::ScfResult<Real>::RestrictedOpen& state = *result.restricted_open;
+        densities.add("alpha", matrix_side_car(state.density_alpha, "density_alpha", output));
+        densities.add("beta", matrix_side_car(state.density_beta, "density_beta", output));
+        results.add("spin_squared", io::quantity(state.spin_squared, "dimensionless"));
     }
     auto& electrons = results.add("electron_counts", JsonValue::object());
     electrons.add("n_alpha", JsonValue::integer(result.n_alpha));
