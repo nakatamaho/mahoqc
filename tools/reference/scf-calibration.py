@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure SCF-05 defaults in serial, against an MPFR-512 RHF run.
+"""Measure SCF-05 defaults in serial, against same-method MPFR-512 runs.
 
 Run with nice -n 19. This driver starts one executable at a time and
 requires convergence with the defaults. A common M2 overlap is used to
@@ -39,49 +39,76 @@ def load(path):
         return json.load(stream, parse_float=Decimal)
 
 
-def request(folder, molecule, basis, scalar, bits):
+def request(folder, molecule, basis, scalar, bits, method="rhf"):
     folder.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(GEOMETRIES / f"{molecule}.xyz", folder / "molecule.xyz")
+    if method == "rhf":
+        shutil.copyfile(GEOMETRIES / f"{molecule}.xyz", folder / "molecule.xyz")
+        geometry = {"file": "molecule.xyz"}
+    else:
+        atoms = [{"element": {"h": "H", "li": "Li", "oh": "O"}[molecule], "position": [0, 0, 0]}]
+        if molecule == "oh":
+            atoms.append({"element": "H", "position": [0, 0, "1.85"]})
+        geometry = {"unit": "bohr", "atoms": atoms}
     numerics = {"scalar_type": scalar, "threads": 1}
     if bits is not None:
         numerics["precision_bits"] = bits
     return {
         "schema": {"name": "mahoqc-input", "version": 1},
-        "system": {"geometry": {"file": "molecule.xyz"}, "charge": 0, "multiplicity": 1},
-        "basis": {"name": basis}, "method": {"name": "rhf"}, "numerics": numerics,
+        "system": {"geometry": geometry, "charge": 0, "multiplicity": 1 if method == "rhf" else 2},
+        "basis": {"name": basis}, "method": {"name": method}, "numerics": numerics,
     }
 
 
-def density(path):
+def density(path, block="total"):
     doc = load_file(path)
-    quantity = read_quantity(doc["results"]["densities"]["total"], "density", path.parent)
+    quantity = read_quantity(doc["results"]["densities"][block], "density", path.parent)
     return [Decimal(v.numerator) / Decimal(v.denominator) for v in quantity.values]
 
 
-def projector_distance(p, reference, overlap, k):
+def projector_distance(p, reference, overlap, k, occupation=2):
     # Frobenius norm of S^(1/2) (P-P_ref) S^(1/2) / 2, evaluated
     # as tr((delta P S)^2) / 4 to avoid another eigendecomposition.
     delta = [a-b for a, b in zip(p, reference)]
     ds = [sum(delta[i+k*l] * overlap[l+k*j] for l in range(k))
           for j in range(k) for i in range(k)]
-    return sum(ds[i+k*j] * ds[j+k*i] for j in range(k) for i in range(k)).sqrt() / 2
+    return sum(ds[i+k*j] * ds[j+k*i] for j in range(k) for i in range(k)).sqrt() / occupation
+
+
+def align_oh_azimuth(densities, k):
+    # The real spherical O p shell has transverse m=-1,+1 at AO 2,4.
+    # Align each run's occupied beta transverse line to the first axis,
+    # using the same rotation on both spins. Do not discard any entries.
+    a, b = 2, 4
+    beta = densities["beta"]
+    pivot = max((a, b), key=lambda i: beta[i+k*i])
+    x, y = beta[a+k*pivot], beta[b+k*pivot]
+    norm = (x*x+y*y).sqrt()
+    assert norm > 0
+    x, y = x/norm, y/norm
+    trans = [[(i, 1)] for i in range(k)]
+    trans[a], trans[b] = [(a, x), (b, y)], [(a, -y), (b, x)]
+    return {block: [sum(u*v*p[l+k*m] for l, u in trans[i] for m, v in trans[j])
+                    for j in range(k) for i in range(k)] for block, p in densities.items()}
 
 
 def fmt(x):
     return f"{x:.6E}" if x else "0"
 
 
-def measure(program, directory, reuse):
-    print("| Case | Type | Rank | Iterations | Last change | Residual | Energy minus MPFR-512 | Projector distance |")
-    print("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |", flush=True)
-    for molecule in ("h2", "water"):
-        for basis in ("sto-3g", "6-31g", "cc-pvdz"):
+def measure(program, directory, reuse, method):
+    molecules = ("h2", "water") if method == "rhf" else ("h", "li", "oh")
+    bases = ("sto-3g", "6-31g", "cc-pvdz") if method == "rhf" else ("sto-3g",)
+    extra = " OH azimuth-aligned distance |" if method == "uhf" else ""
+    print("| Case | Type | Rank | Iterations | Last change | Residual | Energy minus MPFR-512 | Projector distance |" + extra)
+    print("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |" + (" ---: |" if extra else ""), flush=True)
+    for molecule in molecules:
+        for basis in bases:
             case = f"{molecule} {basis}"
             paths = {}
             for scalar, bits in TYPES:
                 tag = scalar if bits is None else f"{scalar}-{bits}"
                 folder = directory / f"{molecule}-{basis}" / tag
-                doc = request(folder, molecule, basis, scalar, bits)
+                doc = request(folder, molecule, basis, scalar, bits, method)
                 path = run(program, folder, "input.json", "result.json", doc, reuse)
                 data = load(path)
                 if data["status"] != "success":
@@ -92,11 +119,12 @@ def measure(program, directory, reuse):
             e_ref = Decimal(reference["energy"]["total"]["value"])
             k = reference["orthogonalization"]["ao_count"]
             s_folder = directory / f"{molecule}-{basis}" / "overlap"
-            s_doc = request(s_folder, molecule, basis, "binary64", None)
+            s_doc = request(s_folder, molecule, basis, "binary64", None, method)
             s_doc["output"] = {"inline_limit": k**4}
             s_path = run(program.with_name("mahoqc-integrals"), s_folder, "input.json", "result.json", s_doc, reuse)
             overlap = list(map(Decimal, load(s_path)["results"]["spherical"]["overlap"]["values"]))
-            p_ref = density(ref_path)
+            blocks = ("total",) if method == "rhf" else ("alpha", "beta")
+            p_ref = {block: density(ref_path, block) for block in blocks}
             for tag, path in paths.items():
                 results = load(path)["results"]
                 rows = results["iterations"]
@@ -106,9 +134,19 @@ def measure(program, directory, reuse):
                 change = Decimal(rows[-1]["energy_change"]["value"])
                 residual = Decimal(rows[-1]["max_residual"]["value"])
                 energy = Decimal(results["energy"]["total"]["value"])
-                distance = projector_distance(density(path), p_ref, overlap, k)
+                p = {block: density(path, block) for block in blocks}
+                distance = max(projector_distance(p[block], p_ref[block], overlap, k,
+                                                  2 if method == "rhf" else 1) for block in blocks)
+                aligned_column = ""
+                if molecule == "oh":
+                    aligned, aligned_ref = align_oh_azimuth(p, k), align_oh_azimuth(p_ref, k)
+                    aligned_distance = max(projector_distance(aligned[block], aligned_ref[block], overlap, k, 1)
+                                           for block in blocks)
+                    aligned_column = f" {fmt(aligned_distance)} |"
+                elif extra:
+                    aligned_column = " — |"
                 print(f"| {case} | {tag} | {rank} | {len(rows)} | {fmt(change)} | "
-                      f"{fmt(residual)} | {fmt(energy-e_ref)} | {fmt(distance)} |", flush=True)
+                      f"{fmt(residual)} | {fmt(energy-e_ref)} | {fmt(distance)} |" + aligned_column, flush=True)
 
 
 def main():
@@ -116,10 +154,11 @@ def main():
     parser.add_argument("program", type=Path)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--reuse", action="store_true", help="summarize existing results where available")
+    parser.add_argument("--method", choices=("rhf", "uhf"), default="rhf")
     args = parser.parse_args()
     with localcontext() as context:
         context.prec = 200
-        measure(args.program.resolve(), args.directory.resolve(), args.reuse)
+        measure(args.program.resolve(), args.directory.resolve(), args.reuse, args.method)
 
 
 if __name__ == "__main__":

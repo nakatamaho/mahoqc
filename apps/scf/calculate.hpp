@@ -29,6 +29,12 @@ JsonValue with_member(const JsonValue& object, std::string_view key, const JsonV
     return result;
 }
 
+std::span<const std::string_view> orbital_names(bool uhf) {
+    static constexpr std::array<std::string_view, 1> restricted{"spatial"};
+    static constexpr std::array<std::string_view, 2> unrestricted{"alpha", "beta"};
+    return uhf ? std::span<const std::string_view>(unrestricted) : restricted;
+}
+
 struct GuessInput {
     std::string selector;
     JsonValue value;
@@ -143,21 +149,26 @@ JsonValue source_record(const std::filesystem::path& path, const io::Input<Real>
         }
         check_restart(matched, "Restart basis digest disagrees with source provenance");
     }
-    const auto& orbitals = member(member(results, "orbitals"), "spatial");
+    const auto& orbitals = member(results, "orbitals");
+    const auto& method = member(member(input, "method"), "name");
     rank = read_integer(member(member(results, "orthogonalization"), "retained_count"),
                         "results.orthogonalization.retained_count");
     check_restart(rank > 0, "Invalid source retained count");
     auto result = JsonValue::object();
-    result.add("method", member(member(input, "method"), "name"));
+    result.add("method", method);
     result.add("atoms", atoms_record(molecule));
     result.add("n_alpha", JsonValue::integer(molecule.electron_counts().alpha));
     result.add("n_beta", JsonValue::integer(molecule.electron_counts().beta));
     result.add("scalar_type", member(provenance, "scalar_type"));
     result.add("basis", basis);
     result.add("inline_shells", shells ? *shells : JsonValue());
-    auto& spatial = result.add("orbitals", JsonValue::object()).add("spatial", JsonValue::object());
-    spatial.add("occupations", member(orbitals, "occupations"));
-    spatial.add("coefficients", member(orbitals, "coefficients"));
+    auto& blocks = result.add("orbitals", JsonValue::object());
+    for (const auto name : orbital_names(method == JsonValue::string("uhf"))) {
+        const auto& source_block = member(orbitals, name);
+        auto& block = blocks.add(name, JsonValue::object());
+        block.add("occupations", member(source_block, "occupations"));
+        block.add("coefficients", member(source_block, "coefficients"));
+    }
     return result;
 }
 
@@ -192,7 +203,7 @@ mahoqc::scf::ScfGuess<Real> load_guess(const GuessInput& guess, const io::Input<
                                        const mahoqc::system::Molecule<Real>& molecule,
                                        const mahoqc::basis::BasisInput& basis_input,
                                        const JsonValue& basis, Index k, JsonValue& record,
-                                       std::string& bytes) {
+                                       std::array<std::string, 2>& bytes, const std::string& method) {
     Index rank = 0;
     auto directory = input.settings.output.directory;
     if (guess.selector == "file") {
@@ -207,7 +218,7 @@ mahoqc::scf::ScfGuess<Real> load_guess(const GuessInput& guess, const io::Input<
     require_known_keys(record, {"method", "atoms", "n_alpha", "n_beta", "scalar_type", "basis",
                                 "inline_shells", "orbitals"}, "method.guess");
     const auto counts = molecule.electron_counts();
-    check_restart(member(record, "method") == JsonValue::string("rhf") &&
+    check_restart(member(record, "method") == JsonValue::string(method) &&
                   read_integer(member(record, "n_alpha"), "n_alpha") == counts.alpha &&
                   read_integer(member(record, "n_beta"), "n_beta") == counts.beta &&
                   same_json(member(record, "scalar_type"), io::scalar_type_record<Real>()),
@@ -233,41 +244,51 @@ mahoqc::scf::ScfGuess<Real> load_guess(const GuessInput& guess, const io::Input<
                       "Restart atom position differs");
     }
     const auto& orbitals = member(record, "orbitals");
-    require_known_keys(orbitals, {"spatial"}, "orbitals");
-    const auto& spatial = member(orbitals, "spatial");
-    require_known_keys(spatial, {"occupations", "coefficients"}, "orbitals.spatial");
-    const auto& occupations = member(spatial, "occupations");
-    require_kind(occupations, JsonKind::array, "occupations");
-    if (guess.selector == "record") { rank = static_cast<Index>(occupations.elements().size()); }
-    check_restart(rank > 0 && counts.alpha <= rank && rank <= k &&
-                  std::cmp_equal(occupations.elements().size(), rank), "Invalid restart rank");
-    for (Index i = 0; i < rank; ++i) {
-        check_restart(read_integer(occupations.elements()[static_cast<std::size_t>(i)], "occupations") ==
-                      (i < counts.alpha ? 2 : 0), "Invalid restart occupations");
-    }
-    const auto& coefficients = member(spatial, "coefficients");
-    require_kind(coefficients, JsonKind::object, "coefficients");
-    check_restart(coefficients.find("file") != nullptr, "Restart coefficients must be a side-car");
-    const auto& shape = member(coefficients, "shape");
-    require_kind(shape, JsonKind::array, "shape");
-    check_restart(shape.elements().size() == 2 && read_integer(shape.elements()[0], "shape") == k &&
-                  read_integer(shape.elements()[1], "shape") == rank, "Invalid restart coefficient shape");
-    const auto array = io::read_array_with_bytes<Real>(coefficients, "coefficients", directory,
-                                                       "dimensionless", &bytes);
-    mahoqc::linalg::Matrix<Real> occupied(k, counts.alpha);
-    for (Index j = 0; j < counts.alpha; ++j) {
-        for (Index i = 0; i < k; ++i) {
-            occupied(i, j) = array.values[static_cast<std::size_t>(i + j * k)];
+    const bool uhf = method == "uhf";
+    const auto names = orbital_names(uhf);
+    require_kind(orbitals, JsonKind::object, "orbitals");
+    check_restart(orbitals.members().size() == names.size(), "Invalid restart orbital blocks");
+    mahoqc::scf::ScfGuess<Real> result;
+    for (std::size_t s = 0; s < names.size(); ++s) {
+        const auto name = names[s];
+        const auto& block = member(orbitals, name);
+        require_known_keys(block, {"occupations", "coefficients"}, "orbitals." + std::string(name));
+        const auto& occupations = member(block, "occupations");
+        require_kind(occupations, JsonKind::array, "occupations");
+        if (s == 0 && guess.selector == "record") {
+            check_restart(std::cmp_less_equal(occupations.elements().size(), k), "Invalid restart rank");
+            rank = static_cast<Index>(occupations.elements().size());
         }
+        check_restart(rank > 0 && counts.alpha <= rank && rank <= k &&
+                      std::cmp_equal(occupations.elements().size(), rank), "Invalid restart rank");
+        const Index count = s == 0 ? counts.alpha : counts.beta;
+        for (Index i = 0; i < rank; ++i) {
+            check_restart(read_integer(occupations.elements()[static_cast<std::size_t>(i)], "occupations") ==
+                          (i < count ? (uhf ? 1 : 2) : 0), "Invalid restart occupations");
+        }
+        const auto& coefficients = member(block, "coefficients");
+        require_kind(coefficients, JsonKind::object, "coefficients");
+        check_restart(coefficients.find("file") != nullptr, "Restart coefficients must be a side-car");
+        const auto& shape = member(coefficients, "shape");
+        require_kind(shape, JsonKind::array, "shape");
+        check_restart(shape.elements().size() == 2 && read_integer(shape.elements()[0], "shape") == k &&
+                      read_integer(shape.elements()[1], "shape") == rank, "Invalid restart coefficient shape");
+        const auto array = io::read_array_with_bytes<Real>(coefficients, "coefficients", directory,
+                                                           "dimensionless", &bytes[s]);
+        mahoqc::linalg::Matrix<Real> occupied(k, count);
+        for (Index j = 0; j < count; ++j) {
+            for (Index i = 0; i < k; ++i) {
+                occupied(i, j) = array.values[static_cast<std::size_t>(i + j * k)];
+            }
+        }
+        if (s == 0) { result.occupied = std::move(occupied); }
+        else { result.beta = std::move(occupied); }
     }
-    return {std::move(occupied)};
+    return result;
 }
 
 template <mahoqc::RealScalar Real> JsonValue hartree(const Real& value) {
-    auto result = JsonValue::object();
-    result.add("value", io::scalar_value(value));
-    result.add("unit", JsonValue::string("hartree"));
-    return result;
+    return io::quantity(value, "hartree");
 }
 
 template <class Write> JsonValue write_side_car(Write write) {
@@ -300,13 +321,14 @@ JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
     const auto nuclear = mahoqc::system::nuclear_repulsion_energy(molecule);
     if (input.method.is_null()) { throw_invalid_input("method", "mahoqc-scf requires method"); }
     const auto name = read_string(require_member(input.method, "name", "method"), "method.name");
-    if (name == "uhf" || name == "rohf") {
-        throw Error(ErrorKind::unsupported, name == "uhf" ? "available from M3 part B" :
-                                                            "available from M3 part C", "method.name");
+    if (name == "rohf") {
+        throw Error(ErrorKind::unsupported, "available from M3 part C", "method.name");
     }
-    if (name != "rhf") { throw_invalid_input("method.name", "Unknown SCF method"); }
+    const bool uhf = name == "uhf";
+    if (!uhf && name != "rhf") { throw_invalid_input("method.name", "Unknown SCF method"); }
     require_known_keys(input.method, {"name", "max_iterations", "guess"}, "method");
     auto options = mahoqc::scf::default_options<Real>();
+    if (uhf) { options.method = mahoqc::scf::Method::uhf; }
     if (const JsonValue* cap = input.method.find("max_iterations")) {
         options.max_iterations = read_integer(*cap, "method.max_iterations");
         if (options.max_iterations < 2) { throw_invalid_input("method.max_iterations", "Expected at least 2"); }
@@ -327,7 +349,7 @@ JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
         thresholds_echo.add(threshold.key, original ? *original : threshold.value);
     }
     parts.input = with_member(parts.input, "numerics", with_member(numerics_echo, "thresholds", thresholds_echo));
-    if (input.system.multiplicity != 1) {
+    if (!uhf && input.system.multiplicity != 1) {
         throw_invalid_input("system.multiplicity", "RHF requires a singlet");
     }
     if (input.basis.is_null()) { throw_invalid_input("basis", "mahoqc-scf requires basis"); }
@@ -352,13 +374,13 @@ JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
          set.electron_repulsion.dimension(2), set.electron_repulsion.dimension(3)},
         counts.alpha, counts.beta, nuclear};
     JsonValue record;
-    std::string bytes;
+    std::array<std::string, 2> bytes;
     std::function<mahoqc::scf::ScfGuess<Real>()> provider;
     if (!guess.selector.empty()) {
         provider = [&] {
             try {
                 return load_guess(guess, input, document.source, molecule, basis_input,
-                                  basis_json, k, record, bytes);
+                                  basis_json, k, record, bytes, name);
             } catch (const Error& error) {
                 if (error.kind() != ErrorKind::invalid_input && error.kind() != ErrorKind::io_failure) {
                     throw;
@@ -377,20 +399,24 @@ JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
     }();
     const auto& output = input.settings.output;
     auto method_echo = JsonValue::object();
-    method_echo.add("name", JsonValue::string("rhf"));
+    method_echo.add("name", JsonValue::string(name));
     method_echo.add("max_iterations", input.method.find("max_iterations") ?
                    *input.method.find("max_iterations") : JsonValue::integer(options.max_iterations));
     auto& guess_echo = method_echo.add("guess", JsonValue::object());
     guess_echo.add("kind", JsonValue::string(provider ? "restart" : "core"));
     if (provider) {
         const auto& orbitals = member(record, "orbitals");
-        const auto& spatial = member(orbitals, "spatial");
-        const auto copy = write_side_car([&] {
-            return io::archive_side_car(member(spatial, "coefficients"), bytes,
-                                        "guess_coefficients_spatial", output);
-        });
-        guess_echo.add("record", with_member(record, "orbitals",
-                       with_member(orbitals, "spatial", with_member(spatial, "coefficients", copy))));
+        auto archived = JsonValue::object();
+        const auto names = orbital_names(uhf);
+        for (std::size_t s = 0; s < names.size(); ++s) {
+            const auto& block = member(orbitals, names[s]);
+            const JsonValue copy = write_side_car([&]() -> JsonValue {
+                return io::archive_side_car(member(block, "coefficients"), bytes[s],
+                                            "guess_coefficients_" + std::string(names[s]), output);
+            });
+            archived.add(names[s], with_member(block, "coefficients", copy));
+        }
+        guess_echo.add("record", with_member(record, "orbitals", archived));
     }
     parts.input = with_member(parts.input, "method", method_echo);
     const Index rank = result.coefficients.columns();
@@ -400,14 +426,31 @@ JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
     energy.add("one_electron", hartree(result.one_electron));
     energy.add("two_electron", hartree(result.two_electron));
     energy.add("nuclear_repulsion", hartree(result.nuclear_repulsion));
-    auto& spatial = results.add("orbitals", JsonValue::object()).add("spatial", JsonValue::object());
-    const std::array<Index, 1> spectrum_shape{rank};
-    spatial.add("energies", io::inline_array<Real>({result.orbital_energies.data(),
-                 static_cast<std::size_t>(rank)}, spectrum_shape, "hartree"));
-    auto& occupations = spatial.add("occupations", JsonValue::array());
-    for (Index i = 0; i < rank; ++i) { occupations.append(JsonValue::integer(i < counts.alpha ? 2 : 0)); }
-    spatial.add("coefficients", matrix_side_car(result.coefficients, "coefficients_spatial", output));
-    results.add("densities", JsonValue::object()).add("total", matrix_side_car(result.density, "density_total", output));
+    auto& orbitals = results.add("orbitals", JsonValue::object());
+    const auto write_orbitals = [&](std::string_view block_name, const auto& energies,
+                                    const auto& coefficients, Index count) {
+        auto& block = orbitals.add(block_name, JsonValue::object());
+        const std::array<Index, 1> spectrum_shape{rank};
+        block.add("energies", io::inline_array<Real>({energies.data(), static_cast<std::size_t>(rank)},
+                                                    spectrum_shape, "hartree"));
+        auto& occupations = block.add("occupations", JsonValue::array());
+        for (Index i = 0; i < rank; ++i) {
+            occupations.append(JsonValue::integer(i < count ? (uhf ? 1 : 2) : 0));
+        }
+        block.add("coefficients", matrix_side_car(coefficients, "coefficients_" + std::string(block_name), output));
+    };
+    write_orbitals(uhf ? "alpha" : "spatial", result.orbital_energies, result.coefficients, counts.alpha);
+    if (uhf) {
+        write_orbitals("beta", result.unrestricted->orbital_energies_beta,
+                       result.unrestricted->coefficients_beta, counts.beta);
+    }
+    auto& densities = results.add("densities", JsonValue::object());
+    densities.add("total", matrix_side_car(result.density, "density_total", output));
+    if (uhf) {
+        densities.add("alpha", matrix_side_car(result.unrestricted->density_alpha, "density_alpha", output));
+        densities.add("beta", matrix_side_car(result.unrestricted->density_beta, "density_beta", output));
+        results.add("spin_squared", io::quantity(result.unrestricted->spin_squared, "dimensionless"));
+    }
     auto& electrons = results.add("electron_counts", JsonValue::object());
     electrons.add("n_alpha", JsonValue::integer(result.n_alpha));
     electrons.add("n_beta", JsonValue::integer(result.n_beta));

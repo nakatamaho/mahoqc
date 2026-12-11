@@ -318,11 +318,104 @@ template <class Real> void cutoff_model() {
               << ", dropping energy difference " << format_decimal(Real(expected + Real(2) / small)) << '\n';
 }
 
+template <class Real> void unrestricted() {
+    const Real limit = Real(64) * scalar_traits<Real>::epsilon(); // Two-AO solve and contractions.
+    auto options = default_options<Real>();
+    TwoAo<Real> data;
+    data.t(0, 0) = data.t(1, 1) = Real(0);
+    data.t(0, 1) = data.t(1, 0) = -Real(1) / Real(5);
+    data.eri[0] = data.eri[15] = Real(2);
+    auto problem = data.problem();
+    problem.nuclear_repulsion = Real(0);
+    const auto paired = solve(problem, options);
+    options.method = Method::uhf;
+    const auto symmetric = solve(problem, options);
+    const typename ScfResult<Real>::Unrestricted& spin = *symmetric.unrestricted;
+    // The even determinant has hopping -2/5 and on-site repulsion 1.
+    close(symmetric.total, Real(3) / Real(5), limit);
+    close(symmetric.total, paired.total, limit);
+    close(symmetric.one_electron, paired.one_electron, limit);
+    close(symmetric.two_electron, paired.two_electron, limit);
+    close(spin.spin_squared, Real(0), limit);
+    for (Index j = 0; j < 2; ++j) {
+        for (Index i = 0; i < 2; ++i) {
+            close(spin.density_alpha(i, j), Real(paired.density(i, j) / Real(2)), limit);
+            close(spin.density_beta(i, j), spin.density_alpha(i, j), limit);
+        }
+    }
+    check(symmetric.history.size() == 2, "Symmetric core path must remain stationary");
+    for (const auto& row : symmetric.history) { close(row.max_residual, Real(0), limit); }
+    ScfGuess<Real> localized{Matrix<Real>(2, 1), Matrix<Real>(2, 1)};
+    localized.occupied(0, 0) = Real(1);
+    (*localized.beta)(1, 0) = Real(1);
+    auto loose = options;
+    loose.energy_change = loose.orbital_gradient = Real(10);
+    const auto trial = solve(problem, loose, localized);
+    // Separating the electrons onto different sites gives zero direct
+    // expectation of both hopping and repulsion, below the core branch.
+    close(trial.history.front().total_energy, Real(0), limit);
+    check(trial.history.front().total_energy < symmetric.total, "Unrestricted trial must be lower");
+    (*localized.beta)(1, 0) = Real(2);
+    rejects([&] { solve(problem, options, localized); }, ErrorKind::invalid_input, "method.guess");
+    data.s(1, 1) = Real(1) / Real(4);
+    auto reduced = options;
+    reduced.overlap_eigenvalue = Real(1) / Real(2);
+    (*localized.beta)(1, 0) = Real(2); // Metric norm one, but wholly discarded.
+    try {
+        solve(problem, reduced, localized);
+        throw std::runtime_error("Expected beta retained-span rejection");
+    } catch (const Error& error) {
+        check(error.kind() == ErrorKind::invalid_input && error.location() == "method.guess" &&
+              std::string_view(error.what()).find("outside the retained span") != std::string_view::npos,
+              error.what());
+    }
+    data.s(1, 1) = Real(1);
+    problem.n_beta = 0;
+    check(solve(problem, options).unrestricted->spin_squared == Real(3) / Real(4),
+          "One-electron spin must be exact");
+    problem.n_alpha = 3;
+    rejects([&] { solve(problem, options); }, ErrorKind::invalid_input, "basis");
+    problem.n_alpha = -1;
+    rejects([&] { solve(problem, options); }, ErrorKind::invalid_input, "");
+
+    const auto joint_fit = [&](const Real& alpha_old, const Real& beta_old, const Real& alpha_new,
+                               const Real& beta_new, const Real& old_weight) {
+        std::deque<diis_detail::Pair<Real>> pairs;
+        const Real e = scalar_traits<Real>::epsilon();
+        for (const int index : {0, 1}) {
+            Matrix<Real> f(2, 4), error(2, 4);
+            const Real alpha(index == 0 ? alpha_old : alpha_new);
+            const Real beta(index == 0 ? beta_old : beta_new);
+            f(0, 0) = Real(index == 0 ? 4 : 0);
+            f(1, 3) = Real(index == 0 ? 0 : 8);
+            error(0, 1) = alpha;
+            error(1, 0) = -alpha;
+            error(0, 3) = beta;
+            error(1, 2) = -beta;
+            Iteration<Real> row{Index(index + 1), Real(0), std::nullopt, Real(0)};
+            const Matrix<Real> mixed = diis_detail::trial_fock<Real>(pairs, {std::move(f), std::move(error)},
+                                                      e, Real(8) * math::sqrt(e), row);
+            if (index == 1) {
+                check(row.diis_vectors == 2 && row.diis_pruned == 0, "Combined spin DIIS history lost");
+                close(mixed(0, 0), Real(Real(4) * old_weight), limit);
+                close(mixed(1, 3), Real(Real(8) * (Real(1) - old_weight)), limit);
+            }
+        }
+    };
+    // DII-EQ-001: summing the spin errors of either pair would give zero.
+    joint_fit(Real(1), Real(-1), Real(-3), Real(3), Real(3) / Real(4));
+    // For old weight w the joint squared error, in units of ||A||_F^2,
+    // is (2-w)^2 + (3w)^2. The minimum is w=1/5, not 2 (alpha only)
+    // or 0 (beta only). The Fock markers test the shared fit in both blocks.
+    joint_fit(Real(1), Real(3), Real(2), Real(0), Real(1) / Real(5));
+}
+
 template <class Real> void run() {
     orthogonalization_and_energy<Real>();
     final_class_diagonalization<Real>();
     diis<Real>();
     cutoff_model<Real>();
+    unrestricted<Real>();
 }
 } // namespace
 

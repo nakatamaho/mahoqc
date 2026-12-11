@@ -1,7 +1,8 @@
 # Verification plan for `scf`
 
-The [implementation record](#implementation-record) covers part A (RHF and
-DIIS). Parts B–D remain plans. Keep results of the three verification layers
+The implementation records cover [part A](#implementation-record) (RHF and
+DIIS) and [part B](#implementation-record-part-b) (UHF). Parts C–D remain
+plans. Keep results of the three verification layers
 separate, as in [M2](integrals.md). Parts A–C must each verify their formulation
 and implementation before D freezes reference values.
 
@@ -476,3 +477,133 @@ iterations give the same energy. The exact change from dropping the odd
 mode is $2/(2-\delta)+2/\delta$, not an error from stopping the iterations.
 MPFR metric-guard refusals at the default cutoff are kept as numerical
 failures; the tests do not relax or repair the metric.
+
+<a id="implementation-record-part-b"></a>
+## Implementation record (M3 part B)
+
+- **Source fidelity:** Part B implements the committed [source notes](../notes/scf/m3-scf-notes.md#sources-consulted),
+  [independent spin variations](../derivations/scf/hartree-fock.md#uhf-independent-variations),
+  [UHF formulation](../formulation/scf/hartree-fock.md#uhf-eq-001), and [design](../design/scf.md).
+  No new literature fidelity review was performed. The work was AI-assisted;
+  no other quantum chemistry implementation, source, library, or black-box
+  results were used.
+- **Mathematical checks:** [`verify_uhf.py`](../../tools/symbolic/verify_uhf.py)
+  checks the opposite-spin pair expansion and independent variations in a
+  nonidentity metric using exact algebra. It applies spin raising through the
+  signed occupation determinants of a three-orbital frame, including nested,
+  orthogonal, partly overlapping, and empty beta spaces.
+- **Implementation checks:** The [typed tests](../../modules/scf/tests/test_scf.cpp)
+  check the symmetric two-site branch against both RHF and the lower-energy
+  separated trial determinant. They exercise joint DIIS with opposite spin
+  errors and with non-proportional combined errors. The latter have old-pair
+  weight $1/5$, rather than $2$ (alpha only) or $0$ (beta only); the Fock
+  markers check the shared coefficients in both spin blocks. The tests also
+  cover beta metric rejection, rank and count rejection, and the exact
+  one-electron spin. The
+  [executable tests](../../apps/scf/tests/test_mahoqc_scf.py) reconstruct the
+  spin projectors and the occupied-pair expectation, check physical in-class
+  energies and bound the off-class Fock elements, and compare the total
+  energy and spin to the independent oracle in all enabled encodings. A
+  binary64 linear H3 doublet uses M2 overlap and reflection parity to
+  reconstruct the fixed canonical frame analytically. From the core and
+  first plain determinants it minimizes the two-spin affine objective in
+  one variable independently of the bordered solve, then checks the physical
+  energy and residual of the outgoing DIIS determinant. Either single-spin
+  fit gives a distinguishable energy. Test-only stopping gates accept that
+  determinant at iteration three. Rebuilding both physical Focks from the
+  accepted density side-cars and projecting the AO-metric commutators checks
+  the reported maximum directly ([`SCF-EQ-004`](../formulation/scf/hartree-fock.md#scf-eq-004),
+  [`SCF-EQ-005`](../formulation/scf/hartree-fock.md#scf-eq-005)). Both spin
+  residuals are well above the rounding budget and beta supplies the maximum.
+  Binary64 OH is
+  also tested at both stopping thresholds divided by 64. File and record
+  restart tests check both archived coefficient blocks, replay without the
+  source archive, reject conversion from RHF, and exercise corrupt or missing
+  beta payloads and mismatched metadata. The `symbolic-uhf` and augmented SCF
+  tests are registered under `M3;scf`; oracle regeneration and calibration are
+  offline.
+
+### Unrestricted determinant oracle
+
+[`scf-uhf-oracle.py`](../../tools/reference/scf-uhf-oracle.py) is the open-shell
+companion to the paired oracle. It shares M2 integral values but does not
+build Focks, use a canonical overlap reduction, take orbitals from the
+solver, or run SCF. It evaluates occupied spin pairs via
+[`SCF-EQ-101`](../derivations/scf/hartree-fock.md#scf-eq-101), expanding the
+expectation about a fixed determinant by one missing orbital for each spin
+where needed. Independent normalization of the two trial hole vectors
+rotates the occupied spaces. A Cholesky metric factor and a core eigensystem
+initialize the chart. The search uses descent from three starting rotations
+and refines the roots of central-difference derivatives. It checks positive
+curvature in the chart and agreement among these local searches. A separate
+three-orbital model varies the alpha hole and beta particle independently;
+zero ERIs give a known lowest core filling and an added on-site term checks
+that branch's pair energy.
+
+H (atom) has no variational freedom at this basis size. Li optimizes the
+beta orbital in the radial block. For OH (O at the origin, H at 1.85 bohr
+along positive z), the compared branch has both transverse functions in
+alpha and one in beta; the oracle fixes the azimuth and searches the sigma
+spaces. This is a symmetry-sector reference, not a proof of a global UHF
+minimum. Its spin expectation uses the squared projection of the beta
+space onto the alpha hole, as in the [spin-raising derivation](../derivations/scf/hartree-fock.md#total-spin-of-a-collinear-determinant).
+All three use neutral doublets and spherical STO-3G. The executable comparisons
+use the empirical 256-spacing relative energy budget for these cases, with
+a floor of `1e-132` for reference serialization. The spin comparison includes
+16 times the gradient threshold to allow first-order rotation error; this
+is an empirical budget, not a guaranteed conversion of residual into error.
+
+```sh
+nice -n 19 python3 tools/reference/scf-uhf-oracle.py \
+    build/pi-full-release/bin/mahoqc-integrals > apps/scf/tests/uhf-oracle-values.json
+nice -n 19 python3 tools/reference/scf-uhf-oracle.py \
+    build/pi-full-release/bin/mahoqc-integrals --bits 1024 > /tmp/uhf-oracle-1024.json
+cmp apps/scf/tests/uhf-oracle-values.json /tmp/uhf-oracle-1024.json
+```
+
+The values agree at 135 significant digits with 768- and 1024-bit integrals
+and 64 guard bits in mpmath 1.3.0. Increasing integral precision also decreases
+the finite-difference step.
+
+### Part B default calibration
+
+Measured on 2026-12-11 at `a31f778` plus part B, with the same GNU Release
+configuration, one thread, and dependencies as [part A](#scf-05-calibration).
+Run the same driver with `--method uhf` and a fresh archive directory:
+
+```sh
+nice -n 19 python3 tools/reference/scf-calibration.py \
+    build/pi-full-release/bin/mahoqc-scf "$(mktemp -d /tmp/mahoqc-uhf-calibration.XXXXXX)" --method uhf
+```
+
+The projector distance now takes the larger of the two spin distances, with
+unit occupation. For OH the raw distance records the different degenerate
+transverse beta lines selected in the unperturbed runs. The last column
+aligns each line to a common azimuth by rotating both spin projectors by
+that same physical rotation in the transverse O pair; no density entries
+are dropped. The aligned norms support branch equivalence up to azimuth,
+not identical determinants in fixed AO coordinates. The energy columns
+are signed and in hartree.
+
+| Case | Type | Rank | Iterations | Last change | Residual | Energy minus MPFR-512 | Projector distance | OH azimuth-aligned distance |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| H STO-3G | binary32 | 1 | 2 | 0 | 0 | -2.096215E-7 | 2.384186E-7 | — |
+| H STO-3G | binary64 | 1 | 2 | 0 | 0 | -1.832035E-17 | 4.440892E-16 | — |
+| H STO-3G | binary128 | 1 | 2 | 0 | 0 | -8.752720E-35 | 7.703720E-34 | — |
+| H STO-3G | mpfr-256 | 1 | 2 | 0 | 0 | -1.377712E-77 | 0 | — |
+| H STO-3G | mpfr-512 | 1 | 2 | 0 | 0 | 0 | 0 | — |
+| Li STO-3G | binary32 | 5 | 4 | 9.536743E-7 | 2.384186E-7 | 1.005555E-6 | 2.152396E-7 | — |
+| Li STO-3G | binary64 | 5 | 4 | 0 | 4.440892E-16 | 3.393912E-16 | 5.953111E-16 | — |
+| Li STO-3G | binary128 | 5 | 4 | 0 | 3.851860E-34 | 4.060321E-33 | 4.865368E-34 | — |
+| Li STO-3G | mpfr-256 | 5 | 4 | 0 | 0 | 4.940757E-77 | 6.088657E-77 | — |
+| Li STO-3G | mpfr-512 | 5 | 4 | -2.386669E-153 | 1.491668E-154 | 0 | 0 | — |
+| OH STO-3G | binary32 | 6 | 7 | -1.525879E-5 | 5.066395E-5 | 1.168859E-5 | 1.369279E+0 | 1.487348E-4 |
+| OH STO-3G | binary64 | 6 | 10 | 2.842171E-14 | 4.914957E-12 | -2.444130E-14 | 8.903142E-1 | 1.013896E-11 |
+| OH STO-3G | binary128 | 6 | 14 | -4.930381E-32 | 9.961122E-27 | -1.736384E-32 | 8.732583E-1 | 2.683580E-26 |
+| OH STO-3G | mpfr-256 | 6 | 18 | -1.105430E-75 | 1.149336E-63 | 1.172410E-75 | 1.246547E+0 | 4.624021E-63 |
+| OH STO-3G | mpfr-512 | 6 | 21 | 1.909335E-152 | 1.188500E-126 | 0 | 0 | 0 |
+
+All runs converged, with the largest binary32–binary64 relative energy
+error about `4.49e-7` (H). Binary32 OH used about 99% of its residual threshold;
+this is a narrow margin on this host, not a guarantee across back ends.
+No defaults were changed.

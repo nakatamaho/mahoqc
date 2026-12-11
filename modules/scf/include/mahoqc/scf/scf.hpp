@@ -13,7 +13,7 @@
 
 namespace mahoqc::scf {
 
-enum class Method { rhf };
+enum class Method { rhf, uhf };
 
 template <RealScalar Real> struct ScfProblem {
     linalg::ConstMatrixView<Real> overlap, kinetic, attraction;
@@ -33,7 +33,8 @@ template <RealScalar Real> struct ScfOptions {
 template <RealScalar Real> ScfOptions<Real> default_options();
 
 template <RealScalar Real> struct ScfGuess {
-    linalg::Matrix<Real> occupied;
+    linalg::Matrix<Real> occupied; // Spatial for RHF, alpha for UHF.
+    std::optional<linalg::Matrix<Real>> beta{};
 };
 
 template <RealScalar Real> struct Iteration {
@@ -51,6 +52,13 @@ template <RealScalar Real> struct ScfResult {
     Real cutoff;
     Index n_alpha, n_beta;
     std::vector<Iteration<Real>> history;
+    struct Unrestricted {
+        linalg::Matrix<Real> density_alpha, density_beta, coefficients_beta;
+        linalg::Vector<Real> orbital_energies_beta;
+        Real spin_squared;
+    };
+    // In UHF the primary orbital fields hold alpha; density is always total.
+    std::optional<Unrestricted> unrestricted{};
 };
 
 // A guess provider, if supplied, runs only after successful overlap reduction.
@@ -63,7 +71,8 @@ template <RealScalar Real>
 ScfResult<Real> solve(const ScfProblem<Real>& problem, const ScfOptions<Real>& options,
                       const ScfGuess<Real>& guess) {
     return solve<Real>(problem, options, [&guess] {
-        return ScfGuess<Real>{guess.occupied.clone()};
+        return ScfGuess<Real>{guess.occupied.clone(),
+                              guess.beta ? std::optional{guess.beta->clone()} : std::nullopt};
     });
 }
 

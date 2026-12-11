@@ -386,10 +386,14 @@ names; the common reader checks their values as positive finite decimals
 in stage 2. The other executables accept no input thresholds, as before.
 
 **Clarified in implementation, M3 part A:** Stage 2 checks `method.name`
-first. `uhf` and `rohf` immediately return `unsupported` at `method.name`
-with `available from M3 part B` and `available from M3 part C`, respectively,
-before checking options or threshold values. Any other unknown name returns
-`invalid_input` at `method.name`.
+first. Unknown names return `invalid_input` at `method.name`.
+
+**Clarified in implementation, M3 part B:** Stage 2 accepts `uhf` and
+validates its options. `rohf` still returns `unsupported` at `method.name`
+with `available from M3 part C`, before checking its options or threshold
+values. Internally the UHF DIIS pair uses adjacent column-major square
+blocks, alpha then beta, for both the projected Focks and errors. This
+is a storage choice and does not mix corresponding entries across spins.
 
 | Condition | Error kind and location |
 | --- | --- |

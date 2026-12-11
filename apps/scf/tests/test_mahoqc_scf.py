@@ -1,4 +1,4 @@
-"""RHF executable, independent two-orbital expectations and restart contract."""
+"""RHF/UHF executable, independent determinant expectations and restart contract."""
 
 import argparse
 from copy import deepcopy
@@ -79,7 +79,7 @@ def matrix(flat):
 
 
 def matmul(a, b):
-    return [[sum(a[i][k]*b[k][j] for k in range(2)) for j in range(2)] for i in range(2)]
+    return [[sum(x*y for x, y in zip(row, column)) for column in transpose(b)] for row in a]
 
 
 def matrix_distance(a, b):
@@ -123,7 +123,8 @@ def check_history(rows, reconstructed, thresholds, rounding):
     for index, (energy, residual) in reconstructed.items():
         row = rows[index]
         assert row["iteration"] == index + 1
-        assert abs(D(row["total_energy"]["value"]) - energy) < rounding * max(1, abs(energy))
+        reported = D(row["total_energy"]["value"])
+        assert abs(reported - energy) < rounding * max(1, abs(energy)), (index + 1, reported, energy)
         assert abs(D(row["max_residual"]["value"]) - residual) < rounding, (row, residual)
         if index - 1 in reconstructed:
             previous, _ = reconstructed[index - 1]
@@ -248,10 +249,228 @@ def paired(scf, integrals, directory, kind, bits, case, right):
     return scf_output
 
 
-def replay(scf, root, kind, bits):
+def open_shell_request(kind, bits, case):
+    request = document(kind, bits)
+    atoms = [{"element": {"h": "H", "li": "Li", "oh": "O"}[case], "position": [0, 0, 0]}]
+    if case == "oh":
+        atoms.append({"element": "H", "position": [0, 0, "1.85"]})
+    request["system"] = {"geometry": {"unit": "bohr", "atoms": atoms}, "charge": 0, "multiplicity": 2}
+    request["method"]["name"] = "uhf"
+    request["output"] = {"inline_limit": 4096}
+    return request
+
+
+def unrestricted(scf, integrals, directory, kind, bits, case, oracle):
+    request = open_shell_request(kind, bits, case)
+    out = run(scf, directory / "uhf.json", request)
+    r = out["results"]
+    ints = run(integrals, directory / "integrals.json", request)["results"]["spherical"]
+    k = r["orthogonalization"]["retained_count"]
+    assert k == {"h": 1, "li": 5, "oh": 6}[case]
+    assert r["electron_counts"] == dict(zip(("n_alpha", "n_beta"), {"h": (1, 0), "li": (2, 1), "oh": (5, 4)}[case]))
+    eps = D(2)**(1-bits)
+    s = list(map(D, ints["overlap"]["values"]))
+    h = [D(t)+D(v) for t, v in zip(ints["kinetic_energy"]["values"], ints["nuclear_attraction"]["values"])]
+    eri = list(map(D, ints["electron_repulsion"]["values"]))
+    indices = list(product(range(k), repeat=2))
+    rows = r["iterations"]
+    thresholds = {key: D(value) for key, value in out["thresholds"].items()}
+    for i, row in enumerate(rows):
+        change = row["energy_change"]
+        residual = D(row["max_residual"]["value"])
+        if i == 0:
+            assert change is None and row["diis_vectors"] == 1
+        else:
+            assert (abs(D(change["value"])) < thresholds["energy_change"] and
+                    residual < thresholds["orbital_gradient"]) == (i == len(rows)-1)
+    assert rows[-1]["diis_vectors"] == 0
+    occupied = {}
+    densities = {}
+    orbitals = {}
+    for spin in ("alpha", "beta"):
+        block = r["orbitals"][spin]
+        n = r["electron_counts"][f"n_{spin}"]
+        assert block["occupations"] == [1]*n + [0]*(k-n)
+        assert block["coefficients"]["shape"] == [k, k]
+        assert r["densities"][spin]["shape"] == [k, k]
+        c = side_car(directory, block["coefficients"], kind, bits)
+        p = side_car(directory, r["densities"][spin], kind, bits)
+        orbital = [c[k*j:k*(j+1)] for j in range(k)]
+        orbitals[spin] = orbital
+        occupied[spin] = orbital[:n]
+        densities[spin] = p
+        # Generous accumulated roundoff for two length-k products, after
+        # metric reduction and final class rotations in these small bases.
+        for i, j in indices:
+            assert abs(sum(c[i+k*q]*c[j+k*q] for q in range(n))-p[i+k*j]) < 256*eps
+            assert abs(sum(orbital[i][l]*s[l+k*m]*orbital[j][m] for l, m in indices)-int(i == j)) < 256*eps
+            assert abs(sum(p[i+k*l]*s[l+k*m]*p[m+k*j] for l, m in indices)-p[i+k*j]) < 256*eps
+        assert abs(sum(p[i+k*j]*s[j+k*i] for i, j in indices)-n) < 256*eps
+    total = side_car(directory, r["densities"]["total"], kind, bits)
+    assert all(abs(t-a-b) < 8*eps for t, a, b in zip(total, *densities.values()))
+    flat = [(c, spin) for spin, columns in occupied.items() for c in columns]
+
+    def integral(a, b, c, d):
+        return sum(a[i]*b[j]*c[l]*d[m]*eri[i+k*(j+k*(l+k*m))] for i, j in indices for l, m in indices)
+
+    one = sum(sum(c[i]*h[i+k*j]*c[j] for i, j in indices) for c, _ in flat)
+    two = sum(integral(c, c, d, d) - (integral(c, d, d, c) if spin == other else 0)
+              for n, (c, spin) in enumerate(flat) for d, other in flat[:n])
+    nuclear = 8/D("1.85") if case == "oh" else D(0)
+    for key, value in (("one_electron", one), ("two_electron", two),
+                       ("nuclear_repulsion", nuclear), ("total", one+two+nuclear)):
+        assert abs(value-D(r["energy"][key]["value"])) < 512*eps*max(1, abs(value))
+    assert rows[-1]["total_energy"] == r["energy"]["total"]
+    for spin, orbital in orbitals.items():
+        p = densities[spin]
+        f = [h[i+k*j] + sum(total[l+k*m]*eri[i+k*(j+k*(l+k*m))] -
+                            p[l+k*m]*eri[i+k*(l+k*(j+k*m))] for l, m in indices)
+             for j in range(k) for i in range(k)]
+        energies = list(map(D, r["orbitals"][spin]["energies"]["values"]))
+        n = len(occupied[spin])
+        scale = max(1, *map(abs, energies))
+        for i, j in indices:
+            mo = sum(orbital[i][l]*f[l+k*m]*orbital[j][m] for l, m in indices)
+            if (i < n) == (j < n):
+                assert abs(mo - (energies[i] if i == j else 0)) < 512*eps*scale
+            else:
+                # An orthogonal change from the fixed frame to MOs can
+                # enlarge an entry by at most rank times the max norm.
+                assert abs(mo) < k*D(rows[-1]["max_residual"]["value"]) + 512*eps*scale
+    spin = r["spin_squared"]
+    assert spin["unit"] == "dimensionless"
+    spin_overlap = sum(sum(a[i]*s[i+k*j]*b[j] for i, j in indices)**2
+                       for a in occupied["alpha"] for b in occupied["beta"])
+    spin_from_coefficients = D("0.75") + len(occupied["beta"]) - spin_overlap
+    assert abs(D(spin["value"]) - spin_from_coefficients) < 256*eps
+    if case == "h":
+        assert D(spin["value"]) == D("0.75")
+    # Energy uses the empirical rounding budget, while spin changes to
+    # first order in a rotation, so include the accepted gradient scale.
+    e = D(oracle["total"])
+    assert abs(D(r["energy"]["total"]["value"])-e) < max(256*eps*abs(e), D("1e-132"))
+    assert abs(D(spin["value"])-D(oracle["spin_squared"])) < max(
+        16*thresholds["orbital_gradient"], D("1e-132"))
+    if kind == "binary64" and case == "oh":
+        request["numerics"]["thresholds"] = {name: str(value/64) for name, value in thresholds.items()
+                                               if name != "overlap_eigenvalue"}
+        tighter = run(scf, directory / "tight.json", request)["results"]
+        assert abs(D(tighter["energy"]["total"]["value"])-e) < 256*eps*abs(e)
+        assert abs(D(tighter["spin_squared"]["value"])-D(oracle["spin_squared"])) < 16*thresholds["orbital_gradient"]/64
+
+
+def joint_uhf_history(scf, integrals, directory):
+    # Linear H3 doublet: reflection splits the AO space into a 2x2 even
+    # block and a one-dimensional odd block. There are no overlap ties.
+    request = open_shell_request("binary64", 53, "h")
+    request["system"]["geometry"]["atoms"] = [
+        {"element": "H", "position": [0, 0, z]} for z in ("-1.4", 0, "1.4")]
+    ints = run(integrals, directory / "integrals.json", request)["results"]["spherical"]
+    # Stop at the first joint-DIIS determinant, before the two residuals
+    # become comparable to rounding. Other cases exercise the defaults.
+    request["method"]["max_iterations"] = 3
+    request["numerics"]["thresholds"] = {"energy_change": "0.01", "orbital_gradient": "0.01"}
+    out = run(scf, directory / "scf.json", request)
+    r = out["results"]
+    assert r["orthogonalization"]["retained_count"] == 3
+    assert r["electron_counts"] == {"n_alpha": 2, "n_beta": 1}
+    indices = list(product(range(3), repeat=2))
+
+    def ao_matrix(flat):
+        return [flat[i::3] for i in range(3)]
+
+    s = ao_matrix(list(map(D, ints["overlap"]["values"])))
+    h = ao_matrix([D(t)+D(v) for t, v in zip(ints["kinetic_energy"]["values"],
+                                             ints["nuclear_attraction"]["values"])])
+    eri = list(map(D, ints["electron_repulsion"]["values"]))
+    q = 1/D(2).sqrt()
+    reflection = [[q, 0, q], [0, 1, 0], [q, 0, -q]]
+    overlap = matmul(transpose(reflection), matmul(s, reflection))
+    gap = half_gap(overlap)
+    center = (overlap[0][0] + overlap[1][1])/2
+    columns = []
+    for offset in (-gap, gap):
+        b, y = overlap[0][1], overlap[1][1] - center + offset
+        norm = ((b*b + y*y)*(center + offset)).sqrt()
+        columns.append([b/norm, y/norm, 0])
+    assert D("0.18") < center - gap < overlap[2][2] < center + gap < D("2.1")
+    columns.append([0, 0, 1/overlap[2][2].sqrt()])
+    x = matmul(reflection, transpose(columns))
+    xt = transpose(x)
+
+    def fill(operator, n):
+        a = matmul(xt, matmul(operator, x))
+        center = (a[0][0] + a[1][1])/2
+        gap = half_gap(a)
+        assert center - gap < a[2][2] < center + gap
+        # Lower even spectral projector, plus the odd orbital for alpha.
+        diagonal = (a[1][1] - a[0][0])/(2*gap)
+        p = [[(1+diagonal)/2, -a[0][1]/(2*gap), 0],
+             [-a[1][0]/(2*gap), (1-diagonal)/2, 0], [0, 0, n-1]]
+        return matmul(x, matmul(p, xt))
+
+    def evaluate(densities):
+        alpha, beta = densities
+        focks, errors = [], []
+        energy = 5/D("2.8")  # Three unit charges at separations 1.4, 1.4, 2.8.
+        for p in densities:
+            f = [[h[i][j] + sum(
+                (alpha[l][m]+beta[l][m])*eri[i+3*(j+3*(l+3*m))] -
+                p[l][m]*eri[i+3*(l+3*(j+3*m))] for l, m in indices)
+                  for j in range(3)] for i in range(3)]
+            energy += sum(p[j][i]*(h[i][j]+f[i][j])/2 for i, j in indices)
+            # SCF-EQ-004: evaluate the AO-metric products first, independently
+            # of the projected Fock and density used by the production solver.
+            fps = matmul(f, matmul(p, s))
+            spf = matmul(s, matmul(p, f))
+            projected = matmul(xt, matmul([[fps[i][j]-spf[i][j] for j in range(3)]
+                                          for i in range(3)], x))
+            focks.append(f)
+            errors.append([projected[i][j] for i, j in indices])
+        return focks, errors, energy
+
+    first = evaluate([fill(h, n) for n in (2, 1)])
+    second = evaluate([fill(f, n) for f, n in zip(first[0], (2, 1))])
+
+    def weight(old, new):
+        # Minimize ||new + w*(old-new)||^2 directly, no bordered solve.
+        delta = [a-b for a, b in zip(old, new)]
+        return -sum(b*d for b, d in zip(new, delta))/sum(d*d for d in delta)
+
+    def outgoing(w):
+        return evaluate([fill([[w*a[i][j]+(1-w)*b[i][j] for j in range(3)]
+                               for i in range(3)], n)
+                         for a, b, n in zip(first[0], second[0], (2, 1))])
+
+    trial = outgoing(weight(sum(first[1], []), sum(second[1], [])))
+    # 512 spacings cover the short AO sums, two metric products and the
+    # modest overlap amplification (condition number < 12).
+    rounding = 512 * D(2)**-52
+    for spin in range(2):
+        single = outgoing(weight(first[1][spin], second[1][spin]))
+        assert abs(trial[2]-single[2]) > 100*rounding
+    rows = r["iterations"]
+    assert rows[1]["diis_vectors"] == 2 and rows[1]["diis_pruned"] == 0
+    assert len(rows) == 3
+
+    # Check the reported max directly from the accepted AO density side-cars.
+    _, errors, _ = evaluate([ao_matrix(side_car(directory, r["densities"][spin], "binary64", 53))
+                             for spin in ("alpha", "beta")])
+    alpha_max, beta_max = (max(map(abs, block)) for block in errors)
+    assert beta_max > alpha_max + rounding and alpha_max > rounding
+    reported = D(rows[-1]["max_residual"]["value"])
+    assert abs(reported - max(alpha_max, beta_max)) < rounding, (reported, alpha_max, beta_max)
+    thresholds = {key: D(value) for key, value in out["thresholds"].items()}
+    check_history(rows, {i: (energy, max(abs(v) for block in errors for v in block))
+                         for i, (_, errors, energy) in enumerate((first, second, trial))},
+                  thresholds, rounding)
+
+
+def replay(scf, root, kind, bits, uhf=False):
     first = root / "first"
     second = root / "second"
-    request = document(kind, bits, "He")
+    request = open_shell_request(kind, bits, "li") if uhf else document(kind, bits, "He")
+    names = ("alpha", "beta") if uhf else ("spatial",)
     (first / "data").mkdir(parents=True)
     request["output"] = {"directory": "data"}
     a = run(scf, first / "first.json", request)
@@ -261,10 +480,11 @@ def replay(scf, root, kind, bits):
     request["method"]["max_iterations"] = 30
     b = run(scf, second / "second.json", request)
     assert b["input"]["method"]["max_iterations"] == 30
-    descriptor = b["input"]["method"]["guess"]["record"]["orbitals"]["spatial"]["coefficients"]
-    assert descriptor["file"].startswith("second.guess_coefficients_spatial.")
-    original = a["results"]["orbitals"]["spatial"]["coefficients"]
-    assert (first / "data" / original["file"]).read_bytes() == (second / descriptor["file"]).read_bytes()
+    for spin in names:
+        descriptor = b["input"]["method"]["guess"]["record"]["orbitals"][spin]["coefficients"]
+        assert descriptor["file"].startswith(f"second.guess_coefficients_{spin}.")
+        original = a["results"]["orbitals"][spin]["coefficients"]
+        assert (first / "data" / original["file"]).read_bytes() == (second / descriptor["file"]).read_bytes()
     shutil.rmtree(first)
     again = run(scf, second / "replay.json", b["input"])
     assert again["results"] == b["results"] and again["input"] == b["input"]
@@ -273,14 +493,15 @@ def replay(scf, root, kind, bits):
     assert run(scf, second / "equivalent.json", equivalent)["results"] == b["results"]
     if kind != "binary64":
         return
-    for field, replacement in (("method", "uhf"), ("n_alpha", 0), ("n_beta", 0)):
+    for field, replacement in (("method", "rhf" if uhf else "uhf"), ("n_alpha", 0), ("n_beta", 0)):
         invalid = deepcopy(b["input"])
         invalid["method"]["guess"]["record"][field] = replacement
         run(scf, second / "invalid.json", invalid, ("invalid_input", "method.guess.record"))
-    for mutate in (lambda r: r["atoms"].reverse(), lambda r: r["basis"]["shells"].reverse(),
+    for mutate in (lambda r: r["atoms"][0].update(atomic_number=1) if uhf else r["atoms"].reverse(),
+                   lambda r: r["basis"]["shells"].reverse(),
                    lambda r: r["basis"]["data"].update(sha256="0" * 64),
                    lambda r: r["atoms"][0].update(position=False),
-                   lambda r: r["orbitals"]["spatial"].update(coefficients=False),
+                   lambda r: r["orbitals"][names[-1]].update(coefficients=False),
                    lambda r: r["scalar_type"].update(name="binary32")):
         invalid = deepcopy(b["input"])
         mutate(invalid["method"]["guess"]["record"])
@@ -310,7 +531,7 @@ def inline_restart(scf, directory):
 
 def validation(scf, directory):
     base = document("binary64", 53)
-    for name, part in (("uhf", "B"), ("rohf", "C"), ("wrong", None)):
+    for name, part in (("rohf", "C"), ("wrong", None)):
         request = deepcopy(base)
         request["method"] = {"name": name, "max_iterations": False}
         request["numerics"]["thresholds"] = {"energy_change": "bad"}
@@ -340,6 +561,21 @@ def validation(scf, directory):
     request["numerics"]["thresholds"] = {"overlap_eigenvalue": 3}
     request["method"]["guess"] = {"kind": "restart", "file": "nonexistent.json"}
     run(scf, directory / "rank-before-restart.json", request, ("invalid_input", "basis"))
+    for multiplicity in (0, 2, 4):
+        request = deepcopy(base)
+        request["method"]["name"] = "uhf"
+        request["system"]["multiplicity"] = multiplicity
+        run(scf, directory / "spin.json", request, ("invalid_input", "system.multiplicity"))
+    # Same geometry, basis and electron counts do not authorize a method conversion.
+    rhf = run(scf, directory / "rhf-source.json", base)
+    (directory / "source-result.json").write_text(json.dumps(rhf), encoding="utf-8")
+    request = deepcopy(base)
+    request["method"] = {"name": "uhf", "guess": {"kind": "restart", "file": "source-result.json"}}
+    run(scf, directory / "cross-method.json", request, ("invalid_input", "method.guess.file"))
+    request = open_shell_request("binary64", 53, "li")
+    request["method"]["max_iterations"] = 2
+    run(scf, directory / "uhf-cap.json", request, ("not_converged", None))
+    assert not list(directory.glob("uhf-cap.*.bin"))
     request = deepcopy(base)
     request["output"] = {"directory": "missing"}
     run(scf, directory / "missing-output.json", request, ("io_failure", "output.directory"))
@@ -360,7 +596,12 @@ def main():
             if case == "heh_plus":
                 assert max(row["diis_vectors"] for row in result["results"]["iterations"]) > 1
         replay(args.scf, root, args.kind, args.bits)
+        oracle = json.loads((HERE / "uhf-oracle-values.json").read_text(encoding="utf-8"))
+        for case in ("h", "li", "oh"):
+            unrestricted(args.scf, args.integrals, root / case, args.kind, args.bits, case, oracle[case])
+        replay(args.scf, root / "uhf-restart", args.kind, args.bits, uhf=True)
         if args.kind == "binary64":
+            joint_uhf_history(args.scf, args.integrals, root / "h3")
             validation(args.scf, root / "errors")
             inline_restart(args.scf, root / "inline")
 
