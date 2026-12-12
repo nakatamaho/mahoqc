@@ -455,6 +455,7 @@ no bitwise agreement across back ends or guarantees about branch selection.
 
 Deferred by the owner: stability analysis, point-group symmetry, level shift,
 fractional occupation, second-order SCF, packed ERIs, and direct SCF.
+Point-group symmetry is milestone M4 (owner decision of 2026-12-12).
 Overlap-based occupation tracking is also deferred by the owner. Complex
 orbitals, SCF damping, and restart across methods or bases were deferred
 beyond M3 by the owner on 2026-12-11.

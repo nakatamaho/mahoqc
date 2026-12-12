@@ -42,7 +42,7 @@ For milestone M2 it
   [`GBS-EQ-015`](../formulation/basis/gaussian-basis.md#gbs-eq-015).
 
 Slater-type functions, which [`architecture.md`](architecture.md) also assigns
-to `basis`, are added in M11 (PM6).
+to `basis`, are added in M12 (PM6).
 
 The library depends on `core`, `io` (the JSON value of the `basis` section and
 of the basis-set data, SHA-256, and `io::visible_text` for messages), and `system` (the
@@ -1444,7 +1444,7 @@ Their oracles are in [`basis.md`](../verification/basis.md).
 
 ## Deferred
 
-- Slater-type functions (M11); effective core potentials; ghost centers and
+- Slater-type functions (M12); effective core potentials; ghost centers and
   basis functions not centered on a nucleus
   ([`GBS-AS-005`](../formulation/basis/gaussian-basis.md#gbs-as-005)).
 - Angular momenta above 6 ([Limits](#limits)). A basis set with such a shell

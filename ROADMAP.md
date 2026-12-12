@@ -10,24 +10,25 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M1 | System definition | Elements, geometry, charge and multiplicity, nuclear repulsion | Done |
 | M2 | Gaussian basis and integrals | Basis functions, Boys function, overlap, kinetic, nuclear attraction, electron repulsion | Done |
 | M3 | Hartree-Fock | Self-consistent field and convergence acceleration: restricted (RHF) first, then unrestricted (UHF) and restricted open-shell (ROHF) | Done |
-| M4 | Hartree-Fock gradients, geometry optimization, frequencies | Derivative integrals, analytic Hartree-Fock gradients (RHF, UHF, ROHF), geometry optimization, harmonic frequencies from finite differences of analytic gradients | Not started |
-| M5 | MP2 | Integral transformation and second-order perturbation energy | Not started |
-| M6 | Configuration interaction | Determinant-based CI: CIS (excited states), CISD, CASCI, and full CI | Not started |
-| M7 | Reduced density matrices | 1- to 4-particle reduced density matrices from CI wave functions, with checks of contraction, symmetry, N-representability conditions, and the energy recomputed from them | Not started |
-| M8 | CCSD and CCSD(T) | Coupled-cluster singles and doubles on a Hartree-Fock reference, verified against full CI, and the perturbative triples correction (T) | Not started |
-| M9 | MP2 gradients | Analytic MP2 gradients (relaxed densities and the response equations they need), with geometry optimization and frequencies through the M4 machinery; MP2 reduced density matrices | Not started |
-| M10 | CCSD and CCSD(T) gradients | Analytic CCSD and CCSD(T) gradients (Lambda equations, the triples contributions, and relaxed densities), with geometry optimization and frequencies through the M4 machinery; CCSD and CCSD(T) reduced density matrices | Not started |
-| M11 | PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, energies | Not started |
-| M12 | PM6 corrections | Dispersion and hydrogen-bond corrections to PM6: PM6-DH2 and PM6-D3H4 | Not started |
-| M13 | PM7 | The PM7 method | Not started |
-| M14 | xTB | Extended tight-binding methods GFN2-xTB and g-xTB, with their dispersion models | Not started |
-| M15 | Semi-empirical gradients | Analytic gradients of PM6, PM6-DH2, PM6-D3H4, PM7, GFN2-xTB and g-xTB, with geometry optimization and frequencies through the M4 machinery | Not started |
-| M16 | Density functional theory | Numerical grids, exchange-correlation functionals, density fitting | Not started |
-| M17 | DFT gradients | Analytic DFT gradients, including the grid contributions, with geometry optimization and frequencies through the M4 machinery | Not started |
-| M18 | Coupled-cluster methods beyond CCSD(T) | Correlated wave-function methods beyond CCSD(T) | Not started |
-| M19 | EOM-CC | Equation-of-motion coupled cluster for excited and ionized states, after the ground-state methods | Not started |
-| M20 | Periodic systems | Lattice sums, Brillouin-zone sampling | Not started |
-| M21 | Relativistic methods | Two- and four-component Hamiltonians | Not started |
+| M4 | Point-group symmetry | Detection of the molecular point group (all point groups, including the linear and cubic groups) and symmetrization of the geometry; symmetry-adapted AO basis for all point groups, including degenerate irreducible representations; Hartree-Fock (RHF, UHF, ROHF) in the symmetry-adapted basis with irreducible-representation labels of the orbitals and occupations per irreducible representation | Not started |
+| M5 | Hartree-Fock gradients, geometry optimization, frequencies | Derivative integrals, analytic Hartree-Fock gradients (RHF, UHF, ROHF), geometry optimization, harmonic frequencies from finite differences of analytic gradients | Not started |
+| M6 | MP2 | Integral transformation and second-order perturbation energy | Not started |
+| M7 | Configuration interaction | Determinant-based CI: CIS (excited states), CISD, CASCI, and full CI | Not started |
+| M8 | Reduced density matrices | 1- to 4-particle reduced density matrices from CI wave functions, with checks of contraction, symmetry, N-representability conditions, and the energy recomputed from them | Not started |
+| M9 | CCSD and CCSD(T) | Coupled-cluster singles and doubles on a Hartree-Fock reference, verified against full CI, and the perturbative triples correction (T) | Not started |
+| M10 | MP2 gradients | Analytic MP2 gradients (relaxed densities and the response equations they need), with geometry optimization and frequencies through the M5 machinery; MP2 reduced density matrices | Not started |
+| M11 | CCSD and CCSD(T) gradients | Analytic CCSD and CCSD(T) gradients (Lambda equations, the triples contributions, and relaxed densities), with geometry optimization and frequencies through the M5 machinery; CCSD and CCSD(T) reduced density matrices | Not started |
+| M12 | PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, energies | Not started |
+| M13 | PM6 corrections | Dispersion and hydrogen-bond corrections to PM6: PM6-DH2 and PM6-D3H4 | Not started |
+| M14 | PM7 | The PM7 method | Not started |
+| M15 | xTB | Extended tight-binding methods GFN2-xTB and g-xTB, with their dispersion models | Not started |
+| M16 | Semi-empirical gradients | Analytic gradients of PM6, PM6-DH2, PM6-D3H4, PM7, GFN2-xTB and g-xTB, with geometry optimization and frequencies through the M5 machinery | Not started |
+| M17 | Density functional theory | Numerical grids, exchange-correlation functionals, density fitting | Not started |
+| M18 | DFT gradients | Analytic DFT gradients, including the grid contributions, with geometry optimization and frequencies through the M5 machinery | Not started |
+| M19 | Coupled-cluster methods beyond CCSD(T) | Correlated wave-function methods beyond CCSD(T) | Not started |
+| M20 | EOM-CC | Equation-of-motion coupled cluster for excited and ionized states, after the ground-state methods | Not started |
+| M21 | Periodic systems | Lattice sums, Brillouin-zone sampling | Not started |
+| M22 | Relativistic methods | Two- and four-component Hamiltonians | Not started |
 
 Owner decisions of 2026-12-10: ROHF was added to M3; Hartree-Fock gradients,
 geometry optimization and frequencies follow Hartree-Fock as M4; configuration
@@ -40,6 +41,10 @@ reduced density matrices (semidefinite programming) is not in the roadmap.
 EOM-CC follows the ground-state coupled-cluster methods as M19.
 Gradients are kept apart from the energies of each method: the gradients of
 the semi-empirical methods form M15, and the DFT gradients M17.
+
+Owner decision of 2026-12-12: point-group symmetry was inserted as M4, before
+the Hartree-Fock gradients; the milestones numbered M4 to M21 in the paragraph
+above are now M5 to M22.
 
 Hartree-Fock comes first because its self-consistent-field procedure can be
 verified against analytic cases and invariants, and the semi-empirical methods
