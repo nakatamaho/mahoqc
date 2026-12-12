@@ -145,6 +145,9 @@ Notes on the interface:
   the output can report them without re-reading the input.
 - The element symbol is not stored per nucleus; `element_symbol` recovers it
   from the atomic number.
+- For [M4](symmetry.md), `with_positions` returns an ordered copy with new finite
+  bohr coordinates and unchanged charges and counts. Check distinct positions;
+  projected coordinates are not from the original XYZ file.
 - `Nucleus::line` and `Molecule::geometry_file()` are copied from the new
   members of `io` ([Changes to `io`](#changes-to-io)), so that the range errors
   of `nuclear_repulsion_energy`, which occur after `make_molecule`, can name

@@ -63,6 +63,31 @@ Owner clarification: try the detected group first. A partial aufbau shell
 available subgroup of D2h type; explicit split counts are errors. Permit a
 requested subgroup. Detection failure must not prevent a disabled calculation.
 
+## Review follow-up: geometry fits
+
+For a thin cloud a cross covariance may lose the sign of the last direction.
+Use both polar witnesses and a separate rank approximation to exclude maps.
+For requests look first for a single free axis or a planar orbit: split sums
+and differences for an involution and use the trace argument on the two
+opposite differences for a square. Check symmetry on the returned array,
+not on the projection a second detection would make.
+
+Round 2: squaring the involution fit hides small but resolved residuals.
+Keep cross and dot products as linear rows. Test exact containment before
+fitting. For a rigid single orbit the stabilizer fixes the seed up to scale;
+allow either parity in the trace argument. A fixed point off the centroid
+of a cyclic square can couple height and normal and needs separate care.
+
+Round 3: detection defines the resolved geometry even for a contained
+request. In a forced fit, inspect the entire kernel, not just generators.
+Relax the shared frame across orbits: if individual template optima fit
+in one frame, no coupled iteration can improve the cost.
+
+Round 4: a singular gap measures direction uncertainty, not equality of
+projection costs. Compare the actual residuals. For a bent triple the
+swapped difference and the bend already identify both mirror planes;
+check that action before iterating on the poorly conditioned bend.
+
 ## Draft checks and open questions
 
 Hand checks, not machine verification: a triangle has two orthogonal lifts

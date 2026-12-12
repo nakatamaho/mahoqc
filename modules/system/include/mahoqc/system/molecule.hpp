@@ -54,6 +54,31 @@ template <RealScalar Real> class Molecule {
     // The `file` member of the geometry as given; empty for an inline geometry.
     const std::string& geometry_file() const noexcept { return geometry_file_; }
 
+    // Ordered working copy, e.g. after SYM-EQ-002. No XYZ source for new positions.
+    Molecule with_positions(const std::vector<std::array<Real, 3>>& positions) const {
+        if (positions.size() != nuclei_.size()) {
+            throw Error(ErrorKind::internal_error, "Wrong number of replacement positions");
+        }
+        Molecule result = *this;
+        result.geometry_file_.clear();
+        for (std::size_t i = 0; i < positions.size(); ++i) {
+            for (const Real& x : positions[i]) {
+                if (!math::is_finite(x)) {
+                    throw Error(ErrorKind::numerical_failure, "Nonfinite replacement coordinate");
+                }
+            }
+            for (std::size_t j = 0; j < i; ++j) {
+                if (positions[i] == positions[j]) {
+                    throw Error(ErrorKind::invalid_input, "Coincident replacement positions",
+                                "system.geometry");
+                }
+            }
+            result.nuclei_[i].position = positions[i];
+            result.nuclei_[i].line = 0;
+        }
+        return result;
+    }
+
   private:
     Molecule() = default;
     friend Molecule<Real> make_molecule<Real>(const io::SystemInput<Real>& input);

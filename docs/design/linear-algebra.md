@@ -42,11 +42,11 @@ element counts exceed the range of 32-bit integers for modest basis sets.
   the build links a probe,
   [`cmake/check_lapack_ilp64.cpp`](../../cmake/check_lapack_ilp64.cpp), through
   the same libraries as the module and runs it. The probe calls each routine
-  `linalg` uses (`sgemm`, `dgemm`, `ssyev`, `dsyev`) with arguments that a
+  `linalg` uses (`sgemm`, `dgemm`, `ssyev`, `dsyev`, `sgesvd`, `dgesvd`) with arguments that a
   library reading 32-bit integers rejects or answers differently: a leading
   dimension of $2^{32}-1$ for the products and a status argument preset to
   $-1$ for the eigensolvers. Configuration fails unless the probe exits with
-  status 0 and prints exactly `ILP64`. The probe covers these four routines
+  status 0 and prints exactly `ILP64`. The probe covers these six routines
   only; a routine added to `linalg` is added to the probe.
 - The file names of the libraries found are recorded through
   `backend_description()`; see
@@ -276,6 +276,13 @@ checked to be finite; a NaN or an infinity throws `numerical_failure`, because
 a matrix with an infinite element gives NaN eigenvalues with status zero. When
 an error is thrown the contents of both arguments are not specified. Back end:
 `ssyev`, `dsyev`, or MPLAPACK `Rsyev`.
+
+For [M4 geometry](symmetry.md), `thin_svd<Real>` takes a finite constant
+matrix view and returns owning left columns, descending nonnegative singular
+values and transposed right columns. Both short dimensions equal the smaller
+input dimension. Use `sgesvd`, `dgesvd` or `Rgesvd` with both jobs S on a
+private copy; check status and finiteness. Verify rectangular cases by
+reconstruction, orthogonality and known spectra, including deficient rank.
 
 <a id="back-end-threads-and-identity"></a>
 ## Back-end threads and identity

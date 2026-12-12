@@ -54,6 +54,13 @@ Index syev(char jobz, char uplo, Index order, MultiPrecision* matrix, Index lead
     return info;
 }
 
+Index gesvd(Index m, Index n, MultiPrecision* a, MultiPrecision* s, MultiPrecision* u,
+            MultiPrecision* vt, Index k, MultiPrecision* work, Index size) {
+    Index info = 0;
+    Rgesvd("S", "S", m, n, a, m, s, u, m, vt, k, work, size, info);
+    return info;
+}
+
 Index workspace_size_to_index(const MultiPrecision& value) {
     // 2^52 is exact at every mpfr precision MahoQC accepts.
     if (mpfr_number_p(value.get_mpfr_t()) == 0 || mpfr_sgn(value.get_mpfr_t()) < 0 ||

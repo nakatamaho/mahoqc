@@ -38,6 +38,7 @@
 
 #include "mahoqc/linalg/matrix.hpp"
 #include "mahoqc/linalg/operations.hpp"
+#include "mahoqc/linalg/thin_svd.hpp"
 #include "mahoqc/linalg/vector.hpp"
 
 #include <concepts>
@@ -305,6 +306,39 @@ template <RealScalar Real> void test_not_finite() {
     }
 }
 
+// M4: rectangular thin factors, with orthogonal columns of lengths 5 and
+// 0 or 2 (or their transpose). Same backward error budget as the eigensolve.
+template <RealScalar Real> void test_thin_svd() {
+    const Real tol = Real(8 * 3) * scalar_traits<Real>::epsilon();
+    for (Index m : {2, 3}) {
+        for (int last : {0, 2}) {
+            Matrix<Real> a(m, 5 - m);
+            a(0, 0) = 3;
+            a(m == 3 ? 1 : 0, m == 3 ? 0 : 1) = 4;
+            a(m - 1, 4 - m) = Real(last);
+            const auto d = mahoqc::linalg::thin_svd<Real>(a);
+            MAHOQC_CHECK(math::abs(Real(d.values(0) - 5)) <= Real(5) * tol);
+            MAHOQC_CHECK(math::abs(Real(d.values(1) - Real(last))) <= Real(5) * tol);
+            for (Index i = 0; i < m; ++i)
+                for (Index j = 0; j < 5 - m; ++j) {
+                    Real r = a(i, j);
+                    for (Index h = 0; h < 2; ++h)
+                        r -= d.left(i, h) * d.values(h) * d.right_transpose(h, j);
+                    MAHOQC_CHECK(math::abs(r) <= Real(5) * tol);
+                }
+            for (Index i = 0; i < 2; ++i)
+                for (Index j = 0; j < 2; ++j) {
+                    Real u = i == j ? -1 : 0, v = u;
+                    for (Index h = 0; h < m; ++h)
+                        u += d.left(h, i) * d.left(h, j);
+                    for (Index h = 0; h < 5 - m; ++h)
+                        v += d.right_transpose(i, h) * d.right_transpose(j, h);
+                    MAHOQC_CHECK(math::abs(u) <= tol && math::abs(v) <= tol);
+                }
+        }
+    }
+}
+
 template <RealScalar Real> void test_argument_checks() {
     Matrix<Real> not_square(2, 3);
     Vector<Real> two(2);
@@ -333,6 +367,7 @@ template <RealScalar Real> void test_argument_checks() {
 int main() {
     return mahoqc::test::run([] {
         mahoqc::test::for_each_real_type([]<typename Real>(std::type_identity<Real>) {
+            test_thin_svd<Real>();
             test_diagonal<Real>();
             test_two_by_two<Real>();
             test_tridiagonal<Real>();

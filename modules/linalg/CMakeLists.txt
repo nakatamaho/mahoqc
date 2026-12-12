@@ -108,6 +108,7 @@ set(mahoqc_linalg_sources
     src/backend_control.cpp
     src/operations.cpp
     src/operations_instances.cpp
+    src/thin_svd.cpp
 )
 if(MAHOQC_ENABLE_BINARY128)
     find_package(mplapack REQUIRED COMPONENTS binary128)

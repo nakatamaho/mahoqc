@@ -11,7 +11,7 @@
 //   on a little-endian and 0 on a big-endian machine, rejects the argument
 //   through xerbla, and leaves the result unchanged; a reference xerbla ends
 //   the program instead.
-// - dsyev and ssyev are called with their status argument `info` preset to -1,
+// - The syev and gesvd routines are called with their status argument `info` preset to -1,
 //   all bits set. An ILP64 library stores 0 in all 64 bits; an LP64 library
 //   stores 0 in 32 bits only and leaves the other bits set. Every integer
 //   passed in is small and positive, so the call is valid for both.
@@ -25,6 +25,11 @@
 #include <cstdio>
 
 extern "C" {
+using I = std::int64_t;
+void sgesvd_(const char*, const char*, const I*, const I*, float*, const I*, float*, float*,
+             const I*, float*, const I*, float*, const I*, I*, std::size_t, std::size_t);
+void dgesvd_(const char*, const char*, const I*, const I*, double*, const I*, double*, double*,
+             const I*, double*, const I*, double*, const I*, I*, std::size_t, std::size_t);
 void dsyev_(const char* jobz, const char* uplo, const std::int64_t* n, double* a,
             const std::int64_t* lda, double* w, double* work, const std::int64_t* lwork,
             std::int64_t* info, std::size_t jobz_length, std::size_t uplo_length);
@@ -119,6 +124,17 @@ int main() {
         return 1;
     }
 
+    const char thin = 'S';
+    const I one = 1;
+    double x = 3, u = 0, v = 0;
+    float xs = 3, us = 0, vs = 0;
+    info = -1;
+    dgesvd_(&thin, &thin, &one, &one, &x, &one, w, &u, &one, &v, &one, work, &lwork, &info, 1, 1);
+    if (info != 0 || w[0] != 3) return 1;
+    info = -1;
+    sgesvd_(&thin, &thin, &one, &one, &xs, &one, single_w, &us, &one, &vs, &one, single_work,
+            &lwork, &info, 1, 1);
+    if (info != 0 || single_w[0] != 3) return 1;
     std::printf("ILP64\n");
     return 0;
 }

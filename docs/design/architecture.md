@@ -20,6 +20,7 @@ threads, and error reporting are specified in
 | 1 | `system` | Elements, geometry, charge and multiplicity, nuclear repulsion |
 | 1 | `basis` | Slater-type and Gaussian-type basis functions |
 | 2 | `integrals` | One- and two-electron integrals |
+| 2 | [`symmetry`](symmetry.md) | Molecular point groups and geometry projection |
 | 2 | `scf` | Self-consistent-field driver and Hartree–Fock (RHF, UHF, ROHF) |
 | 3 | `nddo` | NDDO semi-empirical Hamiltonians |
 | 3 | `dispersion` | Dispersion and related empirical corrections |

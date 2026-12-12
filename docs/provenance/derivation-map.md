@@ -42,7 +42,7 @@ links the Li and OH same-determinant check. No competing QC source was accessed.
 
 | Topic | Source references | Notes | Derivation | Normative equations | Symbolic verification | Design | Implementation | Tests | Verification | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A: nuclear action and geometry | [M1](../formulation/system/molecular-system.md), Euclidean isometry; [Beruski and Vidal](../references/bibliography.md#beruski-vidal-2014) pp. 291–296 (comparison) | [Scope](../notes/symmetry/m4-symmetry-notes.md) | [Lift](../derivations/symmetry/point-groups.md#sym-eq-101) | [Group](../formulation/symmetry/point-groups.md#sym-eq-001), [projection](../formulation/symmetry/point-groups.md#sym-eq-002) | Planned | [Detection](../design/symmetry.md) | Pending | Pending | [Geometry](../verification/symmetry.md) | For review |
+| A: nuclear action and geometry | [M1](../formulation/system/molecular-system.md), Euclidean isometry; [Beruski and Vidal](../references/bibliography.md#beruski-vidal-2014) pp. 291–296 (comparison) | [Scope](../notes/symmetry/m4-symmetry-notes.md) | [Lift](../derivations/symmetry/point-groups.md#sym-eq-101) | [Group](../formulation/symmetry/point-groups.md#sym-eq-001), [projection](../formulation/symmetry/point-groups.md#sym-eq-002) | [Geometry identities](../../tools/symbolic/verify_symmetry.py) | [Detection and requests](../design/symmetry.md) | [Module](../../modules/symmetry/src/geometry.cpp), [requests](../../modules/symmetry/src/realize.cpp), [application](../../apps/symmetry/main.cpp) | [Independent oracle](../../tools/reference/symmetry.py), [executable](../../apps/symmetry/tests/geometry.py) | [Geometry](../verification/symmetry.md#implementation-record-part-a) | Part A implemented; defaults pending review |
 | B: representations and adapted AOs | [M2](../formulation/basis/gaussian-basis.md), [Serre](../references/bibliography.md#serre-1977) pp. 13–24, 32–34, 106–109; [Dixon](../references/bibliography.md#dixon-1967) pp. 446–449; [Dupuis and King](../references/bibliography.md#dupuis-king-1977) pp. 615–616 | [Checks](../notes/symmetry/m4-symmetry-notes.md) | [Averaging](../derivations/symmetry/point-groups.md#sym-eq-103), [shells](../derivations/symmetry/point-groups.md#sym-eq-106), [linear](../derivations/symmetry/point-groups.md#sym-eq-108) | [Species](../formulation/symmetry/point-groups.md#sym-eq-003), [projectors](../formulation/symmetry/point-groups.md#sym-eq-007) | Planned | [Computed species](../design/symmetry.md) | Pending | Pending | [Certificates](../verification/symmetry.md) | For review |
 | C: constrained determinants | [Dupuis and King](../references/bibliography.md#dupuis-king-1977) pp. 615–616, 618–621; [Serre](../references/bibliography.md#serre-1977) pp. 13–17; [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest), [Loos notation](../references/bibliography.md#loos-2026), [M3](../formulation/scf/hartree-fock.md) | [Scope of source checks](../notes/symmetry/m4-symmetry-notes.md) | [Covariance](../derivations/symmetry/point-groups.md#sym-eq-109) | [Blocks](../formulation/symmetry/point-groups.md#sym-eq-011), [counts](../formulation/symmetry/point-groups.md#sym-eq-012) | Planned | [SCF contract](../design/symmetry.md) | Pending | Pending | [SCF checks](../verification/symmetry.md) | For review |
 
@@ -51,7 +51,31 @@ listed inputs and owner decisions; no competing source accessed or prior
 relevant exposure known to the drafting agent. No imported tables. Initial paper review was pending;
 [follow-up](../notes/symmetry/m4-symmetry-notes.md) on 2026-12-12 records the
 new sources, geometry counterexamples and owner decisions. AI-assisted
-revision, no competing source used. Calibration and owner approval remain open.
+revision, no competing source used. Part A implementation on 2026-12-12 was
+AI-assisted from the approved MahoQC documents and owner/judge decisions;
+no other QC source or validation program used, no known relevant prior
+exposure. The implementation agent did not repeat the literature review.
+No change to the SCF schema or implementation in this part.
+The AI-assisted review fixes follow the same source policy and owner/judge
+instructions. See [bounds and direct fits](../derivations/symmetry/point-groups.md#bounds-and-direct-fits-for-part-a),
+[orientation](../../modules/symmetry/src/orientation.hpp), [site checks](../../modules/symmetry/src/sites.hpp),
+[subgroups](../../modules/symmetry/src/subgroup.hpp), [composition and arithmetic tests](../../modules/symmetry/tests/test_geometry.cpp)
+and the [holdout record](../verification/symmetry.md#geometry-review-holdouts).
+Round 2 (2026-12-13 JST): the same AI-assisted process used MahoQC review
+counterexamples and judge decisions for [embedding checks](../../modules/symmetry/src/embedding.hpp),
+[competition](../../modules/symmetry/src/competition.hpp), residual and template fits.
+The [symbolic pair identity](../../tools/symbolic/verify_symmetry.py) and
+[requested orbit checks](../../tools/reference/symmetry.py) use the existing
+fixed-action specification, not external QC outputs.
+Round 3 (2026-12-13 JST), also AI-assisted: judge decision on ordinary
+detection precedence, [kernel and orbit argument](../derivations/symmetry/point-groups.md#bounds-and-direct-fits-for-part-a),
+[implementation](../../modules/symmetry/src/realize.cpp) and
+[containment and forced-fit checks](../verification/symmetry.md#requested-action-review-round-3).
+Round 4, AI-assisted from the same specification and review process:
+[direct mirror frame](../derivations/symmetry/point-groups.md#bounds-and-direct-fits-for-part-a),
+[measured direction costs](../../modules/symmetry/src/realize.cpp) and
+[thin triple checks](../verification/symmetry.md#requested-action-review-round-4).
+No other QC implementation was used and no relevant prior exposure is known.
 
 ## Black-box validation
 

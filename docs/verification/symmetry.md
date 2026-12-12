@@ -1,6 +1,6 @@
 # Verification plan for `symmetry` and symmetry-constrained SCF
 
-M4 A–D, **(proposed)**, not results. Require independent evidence at each
+M4 A–D verification plan. See the [part A record](#implementation-record-part-a) for measurements. Require independent evidence at each
 stage before freezing regressions. [Equations](../formulation/symmetry/point-groups.md),
 [derivation](../derivations/symmetry/point-groups.md), [design](../design/symmetry.md).
 
@@ -101,6 +101,263 @@ resolved counterparts. Record every decision including refusals. Disabled
 SCF must give `undetermined` plus warning and unchanged off computation on
 detection failure. Freeze no default until the part A calibration and owner
 review, following [M3](scf.md#scf-05-calibration).
+
+<a id="implementation-record-part-a"></a>
+## Implementation record, part A
+
+2026-12-12, base `34b9ae9` plus working-tree changes. The implementation
+uses the approved [source review](../notes/symmetry/m4-symmetry-notes.md)
+and [independent derivation](../derivations/symmetry/point-groups.md), not
+another program or its numerical output. The [module](../../modules/symmetry/src/geometry.cpp)
+uses [candidate search](../../modules/symmetry/src/candidates.hpp), [shared
+fit](../../modules/symmetry/src/fit.hpp), [group checks](../../modules/symmetry/src/group.hpp)
+and [requested fits](../../modules/symmetry/src/realize.cpp). The [standalone
+program](../../apps/symmetry/main.cpp) has its own schema boundary. B–D are
+not acceptance claims here.
+
+The [symbolic check](../../tools/symbolic/verify_symmetry.py) proves the
+axial relations by angle addition and induction. For the rational rectangle
+it checks all 24 permutations, the centered Gram identity, both normal
+signs, lift products and equality of the fixed-space nullspace and group
+projectors, including orthogonality and idempotence. For the lifted hexagon
+it separately checks the twelve maps at 192 and 384 bits: maximum plane
+miss $4.99999999167t$, rejected minimum RMS at least $2.35702t$, two
+survivors. At offsets two and four both polar completions have the same
+minimum RMS but different maxima; compare the smaller maximum, not an
+arbitrary solver completion. This last check is numerical, not a proof.
+
+The [independent driver](../../tools/reference/symmetry.py) builds finite
+clouds from generators or polyhedral vertices and certifies their full
+stabilizers by oriented Gram-matched frames. In `basic`, `poly` and `all`,
+compare conjugated matrices, target lists and determinant signs after
+reflection, rotation, translation, reordering and site/orbit perturbation.
+Reconstruct the discrete products from those lists and signs. The
+[executable checks](../../apps/symmetry/tests/geometry.py) include the judge's
+four-site rank and six-site collision cases, nonclosure, a failed linear
+fit, separation, subgroups and a forced C4 projection to a higher D4h
+stabilizer. The [thin SVD test](../../modules/linalg/tests/test_symmetric_eigen.cpp)
+uses rectangular integer matrices with orthogonal rows or columns and
+known lengths, including zero.
+
+### Calibration (proposal, not frozen)
+
+GCC 15, Release `build/pi-full-release`, OpenBLAS ILP64, MPLAPACK
+`f1575f6`, one numerical thread, both optional precisions enabled. Commands:
+
+```bash
+nice -n 19 cmake -S . -B build/pi-full-release -DCMAKE_BUILD_TYPE=Release -DMAHOQC_ENABLE_BINARY128=ON -DMAHOQC_ENABLE_MPFR=ON
+nice -n 19 cmake --build build/pi-full-release -j4
+nice -n 19 python3 tools/symbolic/verify_symmetry.py
+for bits in 24 53 113 256 512; do
+    nice -n 19 python3 tools/reference/symmetry.py build/pi-full-release/bin/mahoqc-symmetry calibrate "$bits"
+done
+```
+
+`calibrate` re-parses inputs and output decimals at the job precision,
+measures shifts and mismatches at $2p+100$ bits and twice that, and
+requires agreement within $b/10$. The first MPFR-512 run on the rotated
+thin cloud exhausted the Euler search **on identity**. Forming a cross
+covariance squares the small singular scale and can lose the sign of the
+normal. Identity is its own exact zero-error witness; test it directly
+without a covariance or a relaxed gate.
+
+Use $r=16e^{3/4}$ below. The scaled rectangle uses $t=r\sqrt{2}$, the
+scaled hexagon $t=r$, translated override $10^{-3}$ or $2r$, triangle
+override $10^{-3}$ or $\max(10^{-8},2r)$. Thin heights are the judge's
+pattern scaled to maximum misses $0.6t,t,1.2t$, with $t=10^{-3}$ or,
+after rotation, $8r$ ($0.002$ for binary32). A deliberate translation
+loss test sets $t=e$ bohr. All lengths here are in bohr.
+
+All 95 decisions agreed with the specified expectations (78 accepted,
+17 refused). Here R means insufficient arithmetic resolution, G the
+unresolved rank guard. Slash-separated entries follow the case order.
+
+| Case | binary32 | binary64 | binary128 | MPFR-256 | MPFR-512 |
+| --- | --- | --- | --- | --- | --- |
+| Rectangle, fixed and scaled | D4h | D4h | D4h | D4h | D4h |
+| Lifted hexagon, fixed/scaled | R/Cs | Cs/Cs | Cs/Cs | Cs/Cs | Cs/Cs |
+| Centered/translated default | D4h/R | D4h/D4h | D4h/D4h | D4h/D4h | D4h/D4h |
+| Translated, both overrides | D4h | D4h | D4h | D4h | D4h |
+| Triangle, exact/rounded | D3h/D3h | D3h/C2v | D3h/C2v | D3h/C2v | D3h/C2v |
+| Rounded, both overrides | D3h | D3h | D3h | D3h | D3h |
+| Thin, both sweeps | Cs/G/C1 | Cs/G/C1 | Cs/G/C1 | Cs/G/C1 | Cs/G/C1 |
+| Deliberate loss | R | R | R | R | R |
+
+| Bits | Largest accepted b/t | Largest shift/t | Largest mismatch/t | Scaled hexagon mismatch/t | Rotated thin C1 shift/t |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 24 | 0.13936 | 0.848652 | 1.69729 | 0.007594 | 0.001349 |
+| 53 | 0.00183105 | 0.848530 | 1.69706 | 1.4781e-5 | 1.9367e-5 |
+| 113 | 5.58794e-8 | 0.848528 | 1.69706 | 7.4347e-10 | 3.2927e-10 |
+| 256 | 9.67006e-19 | 0.848528 | 1.69706 | 1.2235e-20 | 1.8877e-20 |
+| 512 | 5.24215e-38 | 0.848528 | 1.69706 | 5.3686e-40 | 2.7524e-40 |
+
+For the unrotated thin cloud the singular lengths are 6, $\sqrt{8}$ and
+$\sqrt{2}$ times the maximum miss. Thus the smallest retained singular
+gap to zero in the C1 cases decreases linearly with t, while the one for
+the planar cases stays near $\sqrt{8}$; rotating does not improve that
+conditioning. In the lifted hexagon the rejected RMS values, rather than
+a projector split on all twelve permutations, resolve the ambiguity.
+
+**Proposal to the owner:** retain the [design defaults](../design/symmetry.md),
+including the one-t shift and two-t mismatch gates, four-t pair screen,
+$b<t/4$ and the arithmetic factor 32. The rectangle exercises most of the
+physical budget without entering a guard. The binary32 translated cloud
+has $b/t$ about 0.279 and its scaled override halves that ratio. Increasing
+t globally to hide that refusal would conflate arithmetic and input
+uncertainty; increase precision or give a justified input resolution instead.
+These cases do not prove bounds for arbitrary shapes or freeze defaults.
+
+<a id="geometry-review-holdouts"></a>
+### Geometry review holdouts
+
+2026-12-13 JST, same Release build and one thread. The original calibration
+was rerun with an independent b calculation from the parsed sites and both
+**guarded** shift and mismatch tests. All 95 decisions were unchanged.
+The original identity shortcut did not protect nonidentity permutations.
+The new [bound and witnesses](../derivations/symmetry/point-groups.md#bounds-and-direct-fits-for-part-a)
+are tested by `focused` and `holdout` in the [driver](../../tools/reference/symmetry.py).
+Run the calibration loop above with each of these mode names in place of
+`calibrate`. `focused` is in default CTest. It includes the H,H,C,C half
+turn (binary64 height 3e-10 bohr, scaled at the other precisions), the
+near-reversal and exact controls, a rejected higher mirror, indexed C1
+separation, multiple rectangle orders for C4, C4v and D4h, tetrahedral
+tied line fits, rotated Td and allene axes, and a noisy C2v fit checked
+by projecting away an orthonormal basis of the generator constraint rows
+on the actual input. Compare displacement vectors, not just fixed sites.
+
+`holdout` rotates H,H,C,C at heights $0.6t,t,1.1t,3t$ with $t=r\sqrt{90}$.
+All five precisions gave C2h, unresolved rank, C2, C2, respectively, with
+the double exchange present on every success. Translate the unit square
+and octahedron along x to target $b/t=0.24,0.26$. All ten below passed
+(D4h, Oh), all ten above refused insufficient resolution. No unexpected
+failures in these 40 decisions. Maxima below compare conversion to the
+original decimals (all translations), serialized center to the centroid
+of rounded sites, and serialized shifts and site errors to the guarded
+limits (accepted translations). They include decimal serialization effects.
+
+| Bits | Conversion/b | Center/b | Shift/(t−b) | Mismatch/(2t−b) |
+| --- | ---: | ---: | ---: | ---: |
+| 24 | 0.019081 | 0.004248 | 0.009890 | 0.003924 |
+| 53 | 0.006410 | 0.005208 | 0.001645 | 0.001424 |
+| 113 | 0.006410 | 0.0001711 | 5.404e-5 | 4.668e-5 |
+| 256 | 0.01778 | 0.0003334 | 0.0001053 | 9.092e-5 |
+| 512 | 0.007995 | 0.0001194 | 3.769e-5 | 3.255e-5 |
+
+For solver and action defects run `OPENBLAS_NUM_THREADS=1` with
+`build/pi-full-release/modules/symmetry/symmetry_test_geometry` first
+without arguments, then with `512`. The [typed test](../../modules/symmetry/tests/test_geometry.cpp)
+uses tilted C2 pairs, a thin four-site geometry, a five-site cloud with a
+center and six sites with a third pair. Divide each Frobenius defect by
+$qe/(1-qe)$, **without** the proposed 32. Report maxima for products and
+frame orthogonality (q=3), initial coordinate SVD (larger of reconstruction
+relative to leading singular value and both orthogonality defects), and
+averaged projector eigenpair residual (last two q=site count). The final
+column is the minimum retained singular gap in units of L. The smallest
+projector gap exceeded 0.99999. These are measured working-precision
+residuals, not independent forward errors or a guarantee for thinner inputs.
+
+| Bits | Product | Frame | SVD | Projector | Minimum span gap |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 24 | 2.148 | 0.421 | 1.864 | 0.709 | 5.1934e-4 |
+| 53 | 2.722 | 0.553 | 0.927 | 0.612 | 1.4726e-10 |
+| 113 | 2.134 | 0.632 | 1.914 | 0.879 | 4.1852e-24 |
+| 256 | 3.102 | 0.662 | 1.178 | 0.683 | 2.1690e-56 |
+| 512 | 2.812 | 0.667 | 1.140 | 1.179 | 3.4554e-114 |
+
+These observations do not bound the errors or freeze the proposed factors.
+The post-realization search distance $8b$ and separation $33b$ are distinct
+from input detection defaults. Only the fixed-site gate certifies the
+returned coordinates, including axial reversal; no second projection.
+
+<a id="requested-action-review-round-4"></a>
+### Requested action review, round 4
+
+In [focused](../../tools/reference/symmetry.py), offset C by $240e$ along
+an H pair and by $(600e,\pm600e)$ across it. For C2 and C2v compare against
+a feasible projection: move every paired x coordinate to put the midpoint
+at the centroid and move C onto that bisector, preserving the bend. The
+squared displacement in units of $e^2$ is $2(80)^2+160^2=38400$ at $t=100e$,
+or $4(48)^2+192^2=46080$ with the additional O pair at default distance.
+As a refusal control, scale one of two orthogonal equal-length columns
+by $1-384e$: both line projections separate the sites but the spectral gap
+is between two and four allowances for four sites. For the two exact bent
+triples the pair and offset are perpendicular. Require rounding-only motion,
+both mirror maps and the action on the original sites in all six orders
+at 24 and 53 bits.
+
+<a id="requested-action-review-round-3"></a>
+### Requested action review, round 3
+
+Compare ordinary detection and every contained request field for field
+except `requested_group` for transverse offsets $(300e,-300e)$ and
+$(192e,0)$, and a resolved bend. Use tight overrides to exercise the older
+forced-fit controls independently of ordinary detection. Check both lifts
+when a proposed line fails fixedness. Test malformed constant maps through
+both selectors. For rotated distorted D2d compare with a feasible undistorted
+orbit; for reversed radial D3h compare with the analytic radius (mean of
+three radii), unchanged axial half-length and common centroid translation.
+
+The focused Release checks passed at all five precisions, including the
+$100e$ override forcing realization of the thin involutions and the C2v
+kernel mirror. Both `requests` jobs passed (24 and 53 bits). This verifies
+the named assignments, not global convergence of multistart.
+
+### Requested action review, round 2
+
+At 24 and 53 bits require rounding-only motion for thin mirrors and half
+turns, nearly equilateral paired triangles and exact integer Td and Oh.
+For distorted polyhedra check the cost against a known feasible regular
+orbit and test regularity. Compare rotated rectangles with their analytic
+square, including a central atom first or last, and compare reordered D3h
+results after undoing the permutation. At 53 bits select index 2 on both
+sides of a higher-symmetry fallback: it must be the positive-normal mirror.
+Exercise missing and malformed finite tables by name and generators in the
+[typed test](../../modules/symmetry/tests/test_geometry.cpp).
+
+On 2026-12-13 JST both `requests` jobs and the [symbolic pair residual
+identity](../../tools/symbolic/verify_symmetry.py) passed in all four
+reconfigured default suites. The latter reduces the polynomial cost
+difference modulo the unit-axis constraint, including both involutions.
+GCC Debug `pi-dev` and Clang Release `pi-clang` passed 192/192 each;
+GCC Debug `pi-full` and Release `pi-full-release`, both with binary128
+and MPFR, passed 273/273 each. No skips or timeouts. A separate Release
+binary32 sweep of the perturbed D3h case passed all 120 orders. The largest
+site difference after undoing the permutation was $8.15\times10^{-7}$ bohr
+(rounded up), below the unit-scale q=3 gate. These are regression checks,
+not a new calibration or a global optimality claim for coupled frames.
+
+### Review build evidence (2026-12-13 JST)
+
+Default CTest, four reconfigured builds, four build jobs and two test jobs:
+GCC Debug `pi-dev` and Clang Release `pi-clang` each passed 190/190;
+GCC Debug `pi-full` and GCC Release `pi-full-release` each passed 271/271
+with binary128 and MPFR enabled. No skips or timeouts. The slowest focused
+case in `pi-full` took 5.00 s; the slowest symmetry case took 7.23 s.
+A separate Release sweep checked both the higher D4h stabilizer and the
+projected coordinates for all 24 rectangle orders, three requests and five
+precisions (360 successes). The `long` suite was not requested in this round.
+
+### Build evidence (2026-12-12)
+
+Reconfigured and built with at most four jobs and ran default CTest with
+`-j2 --output-on-failure` and the German locale available: GCC Debug
+`pi-dev` 187/187, Clang Release `pi-clang` 187/187, GCC Debug `pi-full`
+264/264 and GCC Release `pi-full-release` 264/264. Both full builds enabled
+binary128 and MPFR. No skipped tests or timeouts. The longest symmetry
+test in `pi-full` took 10.07 s wall time on the shared host.
+
+In addition, run the calibration command above with `basic` in place of
+`calibrate` for all five precisions. The Release checks passed. Extended
+checks passed using `all` for 24 and 53 bits (66 finite fixtures, each
+exact and perturbed, plus the continuous cases) and `poly` for 113, 256
+and 512 bits (all seven polyhedral groups). The first binary32 S4 input
+contained a spurious nonzero residual of a right-angle cosine below the
+binary32 range. Remove only reference-roundoff zeros in generated sites
+at 256 times the **oracle** spacing, not at working precision; both full
+axial sweeps passed after that fixture correction. This did not change
+production code or tolerance rules. The extended high-precision axial grids
+are registered under `long` when enabled, not included in the counts above
+and not run here.
 
 ### B. Character and matrix certificates
 

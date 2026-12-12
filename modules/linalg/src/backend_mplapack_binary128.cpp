@@ -48,6 +48,13 @@ Index syev(char jobz, char uplo, Index order, Binary128* matrix, Index leading_d
     return info;
 }
 
+Index gesvd(Index m, Index n, Binary128* a, Binary128* s, Binary128* u, Binary128* vt,
+            Index k, Binary128* work, Index size) {
+    Index info = 0;
+    Rgesvd("S", "S", m, n, a, m, s, u, m, vt, k, work, size, info);
+    return info;
+}
+
 Index workspace_size_to_index(const Binary128& value) {
     return workspace_size_to_index_ieee(value);
 }

@@ -26,6 +26,8 @@ namespace mahoqc::linalg::backend {
 // A workspace size of -1 is a workspace query, which stores the optimal size
 // in workspace[0]. Returns the status `info`.
 #define MAHOQC_LINALG_DECLARE_SYEV(Real)                                                           \
+    Index gesvd(Index m, Index n, Real* a, Real* s, Real* u, Real* vt, Index k, Real* work,       \
+                Index size);                                                                      \
     Index syev(char jobz, char uplo, Index order, Real* matrix, Index leading_dimension,           \
                Real* eigenvalues, Real* workspace, Index workspace_size);
 

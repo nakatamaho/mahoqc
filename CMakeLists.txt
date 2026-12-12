@@ -103,6 +103,7 @@ add_subdirectory(modules/system)
 add_subdirectory(modules/basis)
 add_subdirectory(modules/integrals)
 add_subdirectory(modules/scf)
+add_subdirectory(modules/symmetry)
 
 # The basis-set data directory: a mirror of the source directory in the build
 # tree (cmake/MahoqcDataMirror.cmake), and installed after any earlier

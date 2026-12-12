@@ -78,6 +78,19 @@ Index syev(char jobz, char uplo, Index order, Binary64* matrix, Index leading_di
     return info;
 }
 
+#define MAHOQC_GESVD(Real, routine) \
+    extern "C" void routine(const char*, const char*, const Index*, const Index*, Real*, \
+                             const Index*, Real*, Real*, const Index*, Real*, const Index*, \
+                             Real*, const Index*, Index*, std::size_t, std::size_t); \
+    Index gesvd(Index m, Index n, Real* a, Real* s, Real* u, Real* vt, Index k, Real* work, Index size) { \
+        Index info = 0; \
+        routine("S", "S", &m, &n, a, &m, s, u, &m, vt, &k, work, &size, &info, 1, 1); \
+        return info; \
+    }
+MAHOQC_GESVD(Binary32, sgesvd_)
+MAHOQC_GESVD(Binary64, dgesvd_)
+#undef MAHOQC_GESVD
+
 Index workspace_size_to_index(const Binary32& value) { return workspace_size_to_index_ieee(value); }
 
 Index workspace_size_to_index(const Binary64& value) { return workspace_size_to_index_ieee(value); }

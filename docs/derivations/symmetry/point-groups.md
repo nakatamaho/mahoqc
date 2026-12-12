@@ -136,6 +136,80 @@ most t, an input image misses its partner by at most $2t$ by orthogonality
 and the triangle inequality. Each distance can change by $2t$ on **each**
 side of a match: $4t$ is necessary, not sufficient.
 
+<a id="bounds-and-direct-fits-for-part-a"></a>
+### Bounds and direct fits for part A
+
+Stack $Y$ over $YM_g$. For any orthogonal Q, replace the upper block by
+$W=(Y+Q^T YM_g)/2$ and the lower by $QW$. This has rank at most three
+and squared Frobenius error $\|QY-YM_g\|_F^2/2$. In singular coordinates
+any rank-three approximation misses at least the squared tail beyond the
+first three singular values: its column projector retains a sum of squared
+singular values weighted by diagonal entries in $[0,1]$ summing to at most
+three. Thus twice the tail divided by site count bounds the squared RMS
+from below, independently of the covariance fit.
+
+For a fixed involution of sites write $s_A=(Y_A+Y_{\pi(A)})/2$ and
+$d_A=(Y_A-Y_{\pi(A)})/2$. They occupy orthogonal site spaces. For unit
+axis z and $P=zz^T$, an axial projection retains $P d_A$ with reversal,
+$P Y_A$ without it. Maximizing total retained squared norm therefore takes
+the leading right singular direction of the corresponding row array.
+A half turn retains $P s_A+(I-P)d_A$, a mirror $P d_A+(I-P)s_A$.
+For the half turn the discarded components are $(I-P)s_A$ and $P d_A$.
+Their cross term sums to zero by pairing. Their lengths are respectively
+$\|s_A\times z\|$ and $|d_A^T z|$. Stack these linear maps before taking
+the norm, exchanging s and d for the mirror. The minimum cost is the square
+of the last singular value, attained on its right singular space. On a line
+the cost is instead the squared singular tail plus, for reversal, the
+squared norm of the discarded half-sums. In a tied extremal
+space a line collision is one linear equation in the axis. Substituting
+coordinates proportional to $(1,u,u^2)$ truncated to the space dimension
+excludes at most two u per pair unless the pair always coincides.
+
+For a noncollinear triple with a swapped pair, let x be the unit pair
+difference and z the normalized component of the third site's offset from
+the midpoint perpendicular to x. Reflection normal to x exchanges the pair
+and fixes the third site if the offset is perpendicular to x: the centroid
+then lies on the perpendicular bisector. Reflection normal to $z\times x$
+fixes the entire plane. The product reverses x and the plane normal, so
+it is a half turn about z. Both generators therefore fix the labeled array
+under their assigned maps, and the average has zero displacement. Without
+perpendicularity this frame gives only a candidate, not an optimum.
+
+For a single square orbit in cycle order the centroid removes the common
+height. Write the fitted columns as $r x,r y,-r x,-r y$ for orthonormal x,y.
+The squared cost is a constant plus $4r^2-4r(x^T d_1+y^T d_2)$ with d the
+opposite half-differences. For nonnegative r the trace argument gives the
+polar two-frame of these differences, then r is half the sum of their
+singular values. Any missing singular direction admits an orthonormal
+completion. A stabilizing vertical mirror fixes the canonical first radius
+but not its laboratory direction. A singleton adds no orientation term if
+forced to the origin, or if already centered: in the latter case its axial
+projection and the orbit's average height both vanish.
+
+For a single tetrahedral or octahedral vertex orbit the stabilizer contains
+a nontrivial turn, so its fixed seed lies on one line. Transport one unit
+seed by the assigned operations to form the template U (zero column for a
+fixed center). All fixed arrays in a lab frame F are then $r F U$ with
+signed scale r. Allowing an improper F adds nothing: negate both F and r.
+For nonnegative scale, minimize the squared error by maximizing the trace
+pairing of F with $Y U^T$ as in the lift. The polar factor attains the sum
+of the singular values, including for a singular product by orthogonal
+completion. Dividing that sum by the number of vertices gives the fitted
+radius by completing the square; zero forces a collision. These reductions select frames for
+[`SYM-EQ-002`](../../formulation/symmetry/point-groups.md#sym-eq-002),
+not a different projection.
+
+The same template argument applies whenever the stabilizer average has
+trace one: it is an orthogonal projector by the averaging proof, hence
+its image is a line. Trace zero forces the center. At a fixed input
+centroid, allowing each orbit its own frame relaxes the shared-frame
+constraint. Squared residuals add over disjoint sites, so the sum of the
+independent minima is a lower bound. A common frame reproducing those
+individual fits attains it. Separately, any nonidentity proper rotation
+in the kernel of the site action fixes each projected vector, forcing
+all of them onto its axis. This includes powers of improper operations;
+only the sign along the axis can then affect the site pairing.
+
 ## B. Recovering the table and matrices
 
 Take two p shells on the C3v axis. Each z orbital is unchanged; each (x,y)
