@@ -34,6 +34,11 @@
 
 namespace mahoqc::integrals {
 
+// Contract only S, for one requested function kind. No quartet storage.
+template <RealScalar Real>
+linalg::Matrix<Real> overlap(const system::Molecule<Real>& molecule,
+                             const basis::BasisSet<Real>& basis);
+
 // A primitive Cartesian Gaussian of GBS-EQ-001, unnormalized: the powers
 // (a_x, a_y, a_z), the exponent xi in bohr^-2, and the center in bohr.
 template <RealScalar Real> struct Primitive {

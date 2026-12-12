@@ -13,3 +13,4 @@ module list, the dependency rule, and the directory layout are defined in
 | [`basis`](basis) | M2 | Gaussian shells: Cartesian and solid-harmonic orders, normalization, the Cartesian-to-solid-harmonic matrices, the embedded basis-set data and its reader, the basis of a molecule from the `basis` section |
 | [`integrals`](integrals) | M2 | The Boys function and the thresholds of the range checks (part A); the molecular integrals follow |
 | [`scf`](scf) | M3 A | Canonical overlap reduction, RHF energy and stationarity, and bounded DIIS |
+| [`symmetry`](symmetry) | M4 A–B | Point groups, projected geometry, computed species and adapted AOs |

@@ -1,11 +1,16 @@
-// Geometry-only M4 A. The standalone schema boundary is local until the
+// M4 A and B. The standalone schema boundary is local until the
 // coordinated migration; validate the incoming version before delegating
 // the unchanged common fields to the M1 reader.
+#include "mahoqc/integrals/integrals.hpp"
 #include "mahoqc/io/output.hpp"
+#include "mahoqc/io/sidecar.hpp"
 #include "mahoqc/linalg/backend_control.hpp"
-#include "mahoqc/symmetry/geometry.hpp"
+#include "mahoqc/scf/scf.hpp"
+#include "mahoqc/symmetry/species.hpp"
 #include <chrono>
+#include <cstdlib>
 #include <iostream>
+#include <unistd.h>
 
 namespace {
 using namespace mahoqc;
@@ -13,6 +18,8 @@ using namespace mahoqc::symmetry;
 using J = io::JsonValue;
 constexpr std::string_view program = "mahoqc-symmetry";
 constexpr std::string_view threshold = "symmetry_distance";
+constexpr std::initializer_list<std::string_view> geometry_limits{threshold};
+constexpr std::initializer_list<std::string_view> basis_limits{threshold, "overlap_eigenvalue"};
 J schema(std::string_view name, Index version) {
     J s = J::object();
     s.add("name", J::string(name));
@@ -28,7 +35,8 @@ J envelope(const J& doc, J version, bool common = false) {
     return out;
 }
 J common_input(const J& doc) {
-    io::require_known_keys(doc, {"schema", "system", "numerics", "output", "symmetry"}, "");
+    io::require_known_keys(doc, {"schema", "system", "numerics", "output", "symmetry", "basis"},
+                           "");
     const std::string root;
     const J& s = io::require_member(doc, "schema", root);
     if (doc.members().front().key != "schema")
@@ -117,6 +125,9 @@ io::LinearAlgebraBackEnd backend() {
     }
     return result;
 }
+#include "../common/basis.hpp"
+#include "catalogue.hpp"
+
 template <RealScalar Real>
 J calculate(const io::InputDocument& doc, const J& common, io::OutputParts& parts,
             std::string& detected) {
@@ -128,7 +139,8 @@ J calculate(const io::InputDocument& doc, const J& common, io::OutputParts& part
         return a;
     };
     parts.thresholds = thresholds({}, {});
-    const auto input = io::read_input<Real>(common, doc.source, {threshold});
+    const auto input = io::read_input<Real>(common, doc.source,
+                                            common.find("basis") ? basis_limits : geometry_limits);
     parts.input = envelope(input.echo, schema(io::input_schema_name, 2));
     const J* controls = doc.json.find("symmetry");
     if (controls)
@@ -181,16 +193,22 @@ J calculate(const io::InputDocument& doc, const J& common, io::OutputParts& part
         out.add("working_group", J::string(h.name));
         out.add("working", descriptor(h));
     };
+    std::optional<PointGroup<Real>> subgroup_action;
     if (request)
-        report(select_subgroup(g, *request));
-    else
-        report(g);
+        subgroup_action = select_subgroup(g, *request);
+    const PointGroup<Real>& working = request ? *subgroup_action : g;
+    report(working);
     out.add("selection", J::string(request ? "requested" : "full"));
+    const auto set = decompose(working);
+    out.add("species", catalogue_record(set, std::ssize(working.operations)));
+    if (!input.basis.is_null())
+        basis_job(input, projection.molecule, working, set, parts, results, out);
     return results;
 }
 J run(const io::InputDocument& doc, io::OutputParts& parts, std::string& detected) {
     const J common = common_input(doc.json);
-    const auto settings = io::read_run_settings(common, doc.source, {threshold});
+    const auto settings = io::read_run_settings(
+        common, doc.source, common.find("basis") ? basis_limits : geometry_limits);
     try {
         linalg::set_backend_threads(settings.numerics.threads);
     } catch (const Error& e) {

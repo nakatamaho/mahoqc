@@ -2,7 +2,7 @@
 
 M4 design for review, 2026-12-12. See [scope and sources](../notes/symmetry/m4-symmetry-notes.md)
 and [formulation](../formulation/symmetry/point-groups.md). Choices below are
-**(proposed)** unless marked as owner requirements. Part A implements geometry only.
+**(proposed)** unless marked as owner requirements. Parts A and B implement geometry and the standalone catalogue and adaptation.
 
 ## What passes from A to B to C?
 
@@ -37,7 +37,9 @@ solver never calls the symmetry module directly.
 - `decompose<Real>(group)` returns `SpeciesSet<Real>`: the catalogue of
   distinct elementary actions, with traces, matrices and labels or analytic
   rules. `adapt<Real>(group, species, basis, S, X)` returns `Adaptation<Real>`:
-  shell maps, retained transforms, offsets, dimensions and pairing flags.
+  shell maps, the working frame, retained transforms, offsets, dimensions and pairing flags.
+  Both calls require the same certified, unmodified A group; pass its
+  unmodified catalogue in the same numerical context. Regenerate it for a subgroup.
 - Expose `integrals::overlap<Real>` sharing M2 contracted shell assembly;
   standalone must not form ERIs. Both applications use one public
   `scf::reduce_overlap<Real>` extracted from [M3](scf.md#thresholds). Reject
@@ -453,6 +455,62 @@ about two independent axes and inversion. Project columns with $X^TS$, select
 independent first-row combinations **in retained coordinates**, repeat on
 every row. No radial cutoff. Require total retained rank and metric identity.
 
+<a id="clarified-in-implementation-m4-part-b"></a>
+### Clarified in implementation, M4 part B
+
+- **A/B/C handover (review round 1).** In symmetry mode alone, start from
+  M3's retained columns on A's working geometry. Before projection form
+  $E=X^T S X-I$ and replace $X$ by $X(I-E/2)$. For symmetric E the new
+  defect in exact arithmetic is $-3E^2/4+E^3/4$; the factor is invertible
+  for small E. This corrects normalization within the same span, without
+  changing eigenvalues, cutoff or rank. Even an initially passing metric
+  can fail compressed orthogonality (identity gives $(I+E)^2$). Take one
+  step and try a second if the defect exceeds half the B gate, keeping the
+  better corrected metric. Recheck all B gates; report rank, defect and
+  gate on numerical metric failure. `Adaptation::frame` is the resulting X;
+  `coefficients` equals `frame` times `retained`. C must use that frame for
+  every transform, history and restart check. On descent pass it unchanged
+  with `FrameMode::fixed`, not through refinement again. Off bypasses B.
+- Check species and member label uniqueness separately, member extents and
+  scalar pair conjugacy (the same order budget as catalogue pairing).
+  This catches accidental damage, not arbitrary mismatched inputs; do not
+  reconstruct geometric actions or recertify every model at this boundary.
+- Validate the ordered A class partition against conjugation. Work on real
+  class space when every class is inverse-stable, otherwise on its real
+  doubling. A final two-real-dimensional complex line needs just one seed
+  and its quarter turn. Evaluate joint eigenvalues by Rayleigh quotients.
+  Use clustered normalized signatures within degree. Reject unresolved
+  gaps; choose the first index within the tie band of a largest seed or
+  phase component (tie width twice the unit allowance). Test the largest
+  remaining norm against zero with the two/four allowance guard, not a
+  radial cutoff. Use balanced sums for long dot products that determine
+  small matrices. For matrix identities use the Frobenius upper bound on
+  spectral defects, as in A. For the retained trace multiplicity use rank
+  scale and the larger of group order and AO count for the sum budget;
+  reject vacuous integer tests.
+- Use the M2 real harmonics times radial powers also as polynomial coordinates
+  on a line. In the M2 sum the even/odd k terms are the real/imaginary
+  parts of the transverse plus power; each transverse squared radius adds
+  one plus and one minus factor. Thus the signed m columns give the cosine
+  and sine pair directly. The axis rotation fixes each shell. Extract dual
+  rows by full-rank QR once per degree for the chosen kind, with rank and
+  residual guards local to that block. Fill only diagonal shell blocks of
+  each unit before applying inversion and retained compression. Integrating
+  rotations and reflections keeps exactly the corresponding matrix units;
+  average separately with central inversion. Check leakage on these units
+  (Fourier coefficients), and on two generators and inversion for atoms.
+  For atomic seeds apply each first-row elimination and scaling to all rows.
+  Build the leakage factor from S with all positive eigenvalues, including
+  those below cutoff. An inadmissible negative eigenvalue is an error;
+  only nonpositive roundoff modes get zero weight. At full rank a leakage
+  failure indicates lost accuracy, not a nonclosed cutoff.
+- Use `species: {"rule":"axial_frequency"}` or the corresponding
+  `harmonic_degree` object for continuous groups even with a basis. List
+  only populated continuous blocks; retain zero-copy finite blocks. Shell
+  maps for continuous actions are identity followed by reversal if present.
+  Keep signatures and matrices inline as group metadata. Apply `inline_limit`
+  to the adapted coefficient array. Only basis jobs accept an overlap cutoff.
+
 ## C. SCF contract (proposed)
 
 Use full M2 integrals and [M3 AO contractions](scf.md#eigenproblems-and-overlap).
@@ -508,11 +566,10 @@ above. Euler feasibility stops unresolved after 100000 boxes per permutation.
 
 Standalone `mahoqc-symmetry` takes common system, numerics and output options,
 optional `symmetry.point_group` and optional `symmetry.subgroup`.
-Optional M2 basis input starts in B; A rejects it. Reject method, SCF controls,
+Optional M2 basis input starts in B. Reject method, SCF controls,
 `enabled` and `occupations`; here symmetry is always applied. Without a basis
 report A and the abstract B catalogue (continuous rules, not infinite lists).
-With a basis allow `overlap_eigenvalue` and report adaptation. Part A alone
-omits B data until available. Example:
+With a basis allow `overlap_eigenvalue` and report adaptation. Example:
 
 ```json
 {
@@ -637,7 +694,8 @@ Complete illustrative standalone output for one He atom without a basis
     "symmetrized_geometry":{"unit":"bohr","atoms":[{"element":"He","position":[0e0,0e0,0e0]}]},
     "displacements":{"unit":"bohr","shape":[3,1],"values":[0e0,0e0,0e0]},
     "max_displacement":{"value":0e0,"unit":"bohr"},"detected":{"continuous":"orthogonal"},
-    "working_group":"O(3)","working":{"continuous":"orthogonal"},"selection":"full"}},
+    "working_group":"O(3)","working":{"continuous":"orthogonal"},"selection":"full",
+    "species":{"rule":"harmonic_degree"}}},
   "warnings":[],"run":{"started":"2026-12-12T00:00:00Z","wall_time":{"value":1e-3,"unit":"second"},"data_directory":null}
 }
 ```

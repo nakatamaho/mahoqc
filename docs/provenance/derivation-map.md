@@ -43,7 +43,7 @@ links the Li and OH same-determinant check. No competing QC source was accessed.
 | Topic | Source references | Notes | Derivation | Normative equations | Symbolic verification | Design | Implementation | Tests | Verification | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | A: nuclear action and geometry | [M1](../formulation/system/molecular-system.md), Euclidean isometry; [Beruski and Vidal](../references/bibliography.md#beruski-vidal-2014) pp. 291–296 (comparison) | [Scope](../notes/symmetry/m4-symmetry-notes.md) | [Lift](../derivations/symmetry/point-groups.md#sym-eq-101) | [Group](../formulation/symmetry/point-groups.md#sym-eq-001), [projection](../formulation/symmetry/point-groups.md#sym-eq-002) | [Geometry identities](../../tools/symbolic/verify_symmetry.py) | [Detection and requests](../design/symmetry.md) | [Module](../../modules/symmetry/src/geometry.cpp), [requests](../../modules/symmetry/src/realize.cpp), [application](../../apps/symmetry/main.cpp) | [Independent oracle](../../tools/reference/symmetry.py), [executable](../../apps/symmetry/tests/geometry.py) | [Geometry](../verification/symmetry.md#implementation-record-part-a) | Part A implemented; defaults pending review |
-| B: representations and adapted AOs | [M2](../formulation/basis/gaussian-basis.md), [Serre](../references/bibliography.md#serre-1977) pp. 13–24, 32–34, 106–109; [Dixon](../references/bibliography.md#dixon-1967) pp. 446–449; [Dupuis and King](../references/bibliography.md#dupuis-king-1977) pp. 615–616 | [Checks](../notes/symmetry/m4-symmetry-notes.md) | [Averaging](../derivations/symmetry/point-groups.md#sym-eq-103), [shells](../derivations/symmetry/point-groups.md#sym-eq-106), [linear](../derivations/symmetry/point-groups.md#sym-eq-108) | [Species](../formulation/symmetry/point-groups.md#sym-eq-003), [projectors](../formulation/symmetry/point-groups.md#sym-eq-007) | Planned | [Computed species](../design/symmetry.md) | Pending | Pending | [Certificates](../verification/symmetry.md) | For review |
+| B: representations and adapted AOs | [M2](../formulation/basis/gaussian-basis.md), [Serre](../references/bibliography.md#serre-1977) pp. 13–24, 32–34, 106–109; [Dixon](../references/bibliography.md#dixon-1967) pp. 446–449; [Dupuis and King](../references/bibliography.md#dupuis-king-1977) pp. 615–616 | [Checks](../notes/symmetry/m4-symmetry-notes.md) | [Averaging](../derivations/symmetry/point-groups.md#sym-eq-103), [shells](../derivations/symmetry/point-groups.md#sym-eq-106), [linear](../derivations/symmetry/point-groups.md#sym-eq-108) | [Species](../formulation/symmetry/point-groups.md#sym-eq-003), [projectors](../formulation/symmetry/point-groups.md#sym-eq-007) | [Fourier identities](../../tools/reference/symmetry_ao.py) | [Computed species](../design/symmetry.md) | [Characters and models](../../modules/symmetry/src/species.cpp), [shells](../../modules/symmetry/src/shells.hpp), [adaptation](../../modules/symmetry/src/adapt.cpp), [application](../../apps/symmetry/catalogue.hpp) | [Typed tests](../../modules/symmetry/tests/test_species.cpp), [group](../../tools/reference/symmetry_species.py) and [AO](../../tools/reference/symmetry_ao.py) oracles | [Certificates](../verification/symmetry.md#implementation-record-part-b) | Part B implemented; gates under review |
 | C: constrained determinants | [Dupuis and King](../references/bibliography.md#dupuis-king-1977) pp. 615–616, 618–621; [Serre](../references/bibliography.md#serre-1977) pp. 13–17; [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest), [Loos notation](../references/bibliography.md#loos-2026), [M3](../formulation/scf/hartree-fock.md) | [Scope of source checks](../notes/symmetry/m4-symmetry-notes.md) | [Covariance](../derivations/symmetry/point-groups.md#sym-eq-109) | [Blocks](../formulation/symmetry/point-groups.md#sym-eq-011), [counts](../formulation/symmetry/point-groups.md#sym-eq-012) | Planned | [SCF contract](../design/symmetry.md) | Pending | Pending | [SCF checks](../verification/symmetry.md) | For review |
 
 2026-12-12: AI-assisted documentation only. Original derivations from the
@@ -76,6 +76,22 @@ Round 4, AI-assisted from the same specification and review process:
 [measured direction costs](../../modules/symmetry/src/realize.cpp) and
 [thin triple checks](../verification/symmetry.md#requested-action-review-round-4).
 No other QC implementation was used and no relevant prior exposure is known.
+
+Part B (2026-12-13 JST) was AI-assisted from the MahoQC formulation,
+derivation, prior source review and owner decisions. No competing QC source,
+external validation program, character table or known relevant prior exposure.
+The implementation agent did not repeat the literature review. Dixon is
+limited to the class-algebra discussion on pp. 446–447 (1)–(2). The AO
+checks read the repository's neutral [basis data](../../modules/basis/data/bse/sto-3g.json).
+The [overlap-only path](../../modules/integrals/src/mcmurchie_davidson.hpp)
+and [public reduction](../../modules/scf/src/scf.cpp) reuse M2 and M3;
+no SCF symmetry integration or migration is claimed.
+Part B review round 1, also AI-assisted: MahoQC review counterexamples and
+judge decisions led to the [same-span frame correction and handover](../design/symmetry.md#clarified-in-implementation-m4-part-b),
+[block QR](../../modules/symmetry/src/shells.hpp), catalogue checks and
+[holdouts](../verification/symmetry.md#part-b-review-holdouts). The numerical
+correction targets the existing [retained metric](../formulation/symmetry/point-groups.md#sym-eq-009);
+no change to the M3 reduction, no external QC source or validator.
 
 ## Black-box validation
 

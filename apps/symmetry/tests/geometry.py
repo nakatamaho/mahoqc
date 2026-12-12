@@ -81,7 +81,8 @@ def test_subgroups_and_controls(program):
     helium=job(program,53,atom)
     assert list(helium)==['detected_group','enabled','geometry_used','center','axes',
                           'symmetrized_geometry','displacements','max_displacement',
-                          'detected','working_group','working','selection','limits']
+                          'detected','working_group','working','selection','species','limits']
+    assert helium['species']=={'rule':'harmonic_degree'}
     assert helium['displacements']['shape']==[3,1] and helium['selection']=='full'
     out = job(program,53,atom,controls={'subgroup':'D2h'})
     assert out['working_group']=='D2h' and len(out['working']['operations'])==8

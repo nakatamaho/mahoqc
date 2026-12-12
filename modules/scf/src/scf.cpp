@@ -89,18 +89,22 @@ template <class R> bool metric_ok(ConstMatrixView<R> c, ConstMatrixView<R> sc, c
     return true;
 }
 
-template <class R> struct Orthogonalization {
-    Matrix<R> x, retained;
-    Vector<R> spectrum;
-};
+} // namespace
 
-template <class R> Orthogonalization<R> reduce(ConstMatrixView<R> s, Index occupied,
-                                               const R& cutoff, const R& epsilon,
-                                               const R& metric_limit) {
+template <RealScalar R>
+Orthogonalization<R> reduce_overlap(ConstMatrixView<R> s, const R& cutoff, Index occupied) {
     const Index k = s.rows();
+    if (k <= 0 || s.columns() != k || !positive(cutoff) || occupied < 0) {
+        invalid("Invalid overlap reduction dimensions or cutoff", "basis");
+    }
+    const R epsilon = scalar_traits<R>::epsilon();
+    const R metric_limit = R(8) * math::sqrt(epsilon);
     Matrix<R> u(k, k);
     for (Index j = 0; j < k; ++j) {
-        for (Index i = 0; i < k; ++i) { u(i, j) = s(i, j); }
+        for (Index i = 0; i < k; ++i) {
+            if (s(i, j) != s(j, i)) { numerical("overlap reduction: asymmetric overlap"); }
+            u(i, j) = s(i, j);
+        }
     }
     auto values = eigen(u, "overlap reduction");
     if (values(0) < -R(64) * epsilon * std::max(R(1), values(k - 1))) {
@@ -127,6 +131,7 @@ template <class R> Orthogonalization<R> reduce(ConstMatrixView<R> s, Index occup
     return {std::move(x), std::move(retained), std::move(values)};
 }
 
+namespace {
 template <class R> Matrix<R> restart_coordinates(const Matrix<R>& c, Index occupied,
                                                   const Orthogonalization<R>& ortho,
                                                   ConstMatrixView<R> s, const R& limit) {
@@ -389,7 +394,7 @@ ScfResult<Real> detail::solve_with_trial_eigen(const ScfProblem<Real>& p, const 
     const Real epsilon = scalar_traits<Real>::epsilon();
     const Real metric_limit = Real(8) * math::sqrt(epsilon);
     const Index k = p.overlap.rows(), occupied = p.n_alpha;
-    auto ortho = reduce(p.overlap, occupied, o.overlap_eigenvalue, epsilon, metric_limit);
+    auto ortho = reduce_overlap(p.overlap, o.overlap_eigenvalue, occupied);
     const auto& x = ortho.x;
     const Index rank = x.columns();
     const bool uhf = o.method == Method::uhf, rohf = o.method == Method::rohf;
@@ -627,18 +632,26 @@ MAHOQC_INSTANTIATE_TRIAL_EIGEN(std::type_identity_t<MultiPrecision>);
 #endif
 #undef MAHOQC_INSTANTIATE_TRIAL_EIGEN
 
+template Orthogonalization<Binary32> reduce_overlap<Binary32>(
+    ConstMatrixView<Binary32>, const std::type_identity_t<Binary32>&, Index);
 template ScfOptions<Binary32> default_options<Binary32>();
 template ScfResult<Binary32> solve(const ScfProblem<Binary32>&, const ScfOptions<Binary32>&,
                                    const std::function<ScfGuess<Binary32>()>&);
+template Orthogonalization<Binary64> reduce_overlap<Binary64>(
+    ConstMatrixView<Binary64>, const std::type_identity_t<Binary64>&, Index);
 template ScfOptions<Binary64> default_options<Binary64>();
 template ScfResult<Binary64> solve(const ScfProblem<Binary64>&, const ScfOptions<Binary64>&,
                                    const std::function<ScfGuess<Binary64>()>&);
 #if defined(MAHOQC_ENABLE_BINARY128)
+template Orthogonalization<Binary128> reduce_overlap<Binary128>(
+    ConstMatrixView<Binary128>, const std::type_identity_t<Binary128>&, Index);
 template ScfOptions<Binary128> default_options<Binary128>();
 template ScfResult<Binary128> solve(const ScfProblem<Binary128>&, const ScfOptions<Binary128>&,
                                     const std::function<ScfGuess<Binary128>()>&);
 #endif
 #if defined(MAHOQC_ENABLE_MPFR)
+template Orthogonalization<MultiPrecision> reduce_overlap<MultiPrecision>(
+    ConstMatrixView<MultiPrecision>, const std::type_identity_t<MultiPrecision>&, Index);
 template ScfOptions<MultiPrecision> default_options<MultiPrecision>();
 template ScfResult<MultiPrecision> solve(const ScfProblem<MultiPrecision>&,
     const ScfOptions<MultiPrecision>&, const std::function<ScfGuess<MultiPrecision>()>&);

@@ -13,6 +13,15 @@
 
 namespace mahoqc::scf {
 
+// SCF-EQ-002. A standalone reduction needs no occupation capacity.
+template <RealScalar R> struct Orthogonalization {
+    linalg::Matrix<R> x, retained;
+    linalg::Vector<R> spectrum;
+};
+template <RealScalar R>
+Orthogonalization<R> reduce_overlap(linalg::ConstMatrixView<R> overlap, const R& cutoff,
+                                    Index occupied = 0);
+
 enum class Method { rhf, uhf, rohf };
 
 template <RealScalar Real> struct ScfProblem {

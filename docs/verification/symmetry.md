@@ -446,6 +446,102 @@ extraction to uniform angular quadrature with more than $2\ell_{\max}$
 points (no nonconstant product frequency aliases to zero), plus separate
 reflection and inversion averages. This integrates continuous products.
 
+<a id="implementation-record-part-b"></a>
+## Implementation record, part B
+
+2026-12-13 JST, base `c39b6af` plus working-tree changes. The
+[public interface](../../modules/symmetry/include/mahoqc/symmetry/species.hpp)
+returns owning species, shell maps and row-major **block order** (copy
+fastest; matrix storage remains column-major). [Class multiplication and
+regular restrictions](../../modules/symmetry/src/species.cpp) use the A
+ordering and independently recheck the discrete algebra. The [shell action](../../modules/symmetry/src/shells.hpp)
+uses [QR](../../modules/linalg/include/mahoqc/linalg/qr.hpp) on harmonic
+columns. [Adaptation](../../modules/symmetry/src/adapt.cpp) uses the
+span of the [M3 reduction](../../modules/scf/src/scf.cpp), with symmetry-only
+[frame refinement](../design/symmetry.md#clarified-in-implementation-m4-part-b).
+[Standalone basis jobs](../../apps/symmetry/catalogue.hpp) request only S
+from [M2](../../modules/integrals/src/mcmurchie_davidson.hpp). No change to
+A detection, its proposed defaults or the SCF input version.
+
+Reproduce using a Release build with one numerical thread, substituting the
+program path and 24, 53, 113, 256 or 512 for `PROGRAM` and `BITS`:
+
+```text
+python3 tools/reference/symmetry_species.py PROGRAM small BITS
+python3 tools/reference/symmetry_species.py PROGRAM poly BITS
+python3 tools/reference/symmetry_species.py PROGRAM axial BITS
+python3 tools/reference/symmetry_ao.py PROGRAM molecules BITS
+python3 tools/reference/symmetry_ao.py PROGRAM benzene BITS
+python3 tools/reference/symmetry_ao.py PROGRAM continuous BITS
+python3 tools/reference/symmetry_ao.py PROGRAM shells BITS
+python3 tools/reference/symmetry_ao.py PROGRAM boundary BITS
+```
+
+The [finite oracle](../../tools/reference/symmetry_species.py) constructs
+axial models from cyclic weights and reflection, and polyhedral models
+from rotations, quotient permutations, field conjugation, cosets and
+traceless quadratics. It compares signatures, not phases. `poly` includes
+Ih; `axial` singles out D31h; `all` uses the extended A grid. Elimination
+along generator edges leaves exactly one arbitrary row of length d in a
+regular intertwiner. Non-tree edges test consistency; the Gram of all
+resulting columns tests the ranks and mutual orthogonality. Count both
+complex members. The finite checks include the two-copy skew example.
+
+The [AO oracle](../../tools/reference/symmetry_ao.py) computes normalized
+s and p overlaps from Gaussian moments on the reported sites, evaluates
+higher harmonics by Legendre derivatives and checks partner action at
+inverse images. On the small molecules it eliminates generator constraints,
+checks the nullity against copy counts and verifies transport of each
+returned copy. The complex scalar case has twice as many real intertwiners.
+Atomic matrices use angular interpolation; discrete orthogonality of Fourier
+weights checks the continuous characters. The axial quadrature includes both
+mirror components. [Typed tests](../../modules/symmetry/tests/test_species.cpp)
+include an actual Cartesian d spectral cut through a multiplet, the
+invariant exchanged pair, dependent radial copies, guarded splits and
+pullback of S, kinetic, attraction and the ERI on a moved d pair. Only the
+covariance test requests ERIs. The standalone size control uses 252 AOs.
+
+<a id="part-b-review-holdouts"></a>
+### Part B review holdouts
+
+Run the AO driver with `split` (default) and `polarized` (`long`) at 24 and 53 bits. Require
+full ranks and complete blocks in both kinds for eclipsed benzene rings
+(2.64 and 4.70 bohr, D6h, 6-31G, 6-31G* and cc-pVDZ) and ethylene
+(D2h, cc-pVDZ). These are interface regressions at the unchanged production
+metric and closure gates, not independent overlap oracles. Check the
+returned frame against an analytic symmetric retained line and a singular
+negative control. For repeated axial degrees check frequency and parity
+counts. Damage a C3 partner or duplicate a label and require refusal.
+The finite oracle must reject a scalar product defect strictly between
+its degree and order gates; group sums still use order.
+
+### Part B development measurements
+
+GCC Release, `pi-full-release`. These are development observations, not
+frozen bounds. For the seven polyhedral groups and D31h, report the largest
+Frobenius matrix product error divided by the unit gate at q = degree.
+For STO-3G water, ammonia, methane, two twisted triangles and benzene,
+report the maximum adapted metric defect divided by the q = AO count gate.
+The maximum overlap condition estimate was 21.12 (rounded up, methane).
+The numerical oracles parse at working precision, then use at least
+$2p+100$ bits; the independent overlap check repeats at twice that precision
+with a tenth-budget guard. Matrix product checks use exact integer sums
+on a finer fixed-point grid. The columns below are rounded up.
+
+| Bits | Polyhedral | D31h | Adapted metric |
+| --- | ---: | ---: | ---: |
+| 24 | 0.094 | 0.063 | 0.134 |
+| 53 | 0.063 | 0.094 | 0.145 |
+| 113 | 0.063 | 0.061 | 0.145 |
+| 256 | 0.126 | 0.058 | 0.116 |
+| 512 | 0.063 | 0.094 | 0.129 |
+
+The synthetic intermediate gap of three allowances and the chain spanning
+four allowances are both refusals. No tolerance was raised. The tests do
+not certify arbitrary conditioning, freeze the gates or supersede the A
+resolution study. Source fidelity rests on the [prior review](../notes/symmetry/m4-symmetry-notes.md),
+not numerical agreement; no external QC validator was used.
+
 ## Implementation correctness
 
 - **A:** Perturb individual sites and whole orbits, with resolved defects

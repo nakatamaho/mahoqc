@@ -14,7 +14,7 @@ and check its output documents and exit status.
 The executables are built into `<build>/bin/` and installed into
 `<prefix>/bin/` (more precisely `CMAKE_INSTALL_BINDIR`), next to the
 basis-set data directory `<build>/share/mahoqc/basis/bse/` or
-`<prefix>/share/mahoqc/basis/bse/` that `mahoqc-integrals` and `mahoqc-scf` read
+`<prefix>/share/mahoqc/basis/bse/` that `mahoqc-integrals`, `mahoqc-scf` and `mahoqc-symmetry` read
 ([`docs/design/architecture.md`](../docs/design/architecture.md#build-and-install-layout)):
 
 ```bash
@@ -28,3 +28,4 @@ cmake --install build/dev --prefix <prefix>
 | [`mahoqc-system`](system/main.cpp) | `system` | M1 | [`system.md`](../docs/design/system.md) ("The executable `mahoqc-system`") |
 | [`mahoqc-integrals`](integrals/main.cpp) | `integrals` | M2 | [`integrals.md`](../docs/design/integrals.md) ("The executable `mahoqc-integrals`") |
 | [`mahoqc-scf`](scf/main.cpp) | `scf` | M3 A | [`scf.md`](../docs/design/scf.md) (RHF with DIIS and restart) |
+| [`mahoqc-symmetry`](symmetry/main.cpp) | `symmetry` | M4 A–B | [`symmetry.md`](../docs/design/symmetry.md) (geometry, species and optional AO adaptation) |

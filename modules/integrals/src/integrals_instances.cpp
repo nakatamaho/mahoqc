@@ -7,6 +7,17 @@
 
 namespace mahoqc::integrals {
 
+#define INSTANTIATE_OVERLAP(R) template linalg::Matrix<R> overlap(const system::Molecule<R>&, const basis::BasisSet<R>&)
+INSTANTIATE_OVERLAP(Binary32);
+INSTANTIATE_OVERLAP(Binary64);
+#ifdef MAHOQC_ENABLE_BINARY128
+INSTANTIATE_OVERLAP(Binary128);
+#endif
+#ifdef MAHOQC_ENABLE_MPFR
+INSTANTIATE_OVERLAP(MultiPrecision);
+#endif
+#undef INSTANTIATE_OVERLAP
+
 template struct Primitive<Binary32>;
 template struct OneElectronIntegrals<Binary32>;
 template struct IntegralSet<Binary32>;

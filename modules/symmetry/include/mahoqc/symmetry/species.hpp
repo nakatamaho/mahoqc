@@ -1,0 +1,46 @@
+#pragma once
+#include "mahoqc/basis/basis_set.hpp"
+#include "mahoqc/linalg/matrix.hpp"
+#include "mahoqc/symmetry/geometry.hpp"
+
+namespace mahoqc::symmetry {
+template <RealScalar R> struct Entry {
+    R real = 0, imag = 0;
+};
+template <RealScalar R> struct Member {
+    std::string label;
+    Index degree = 0;
+    std::vector<Entry<R>> characters, matrices; // class order; row, column, operation
+};
+template <RealScalar R> struct Species {
+    std::string label;
+    Index dimension;
+    std::vector<Member<R>> members;
+};
+template <RealScalar R> struct SpeciesSet {
+    std::string rule;
+    std::vector<Species<R>> species;
+    R character_defect = 0, product_defect = 0, trace_defect = 0, minimum_gap = 0;
+};
+// Requires a certified, unmodified point group from part A.
+template <RealScalar R> SpeciesSet<R> decompose(const PointGroup<R>& group);
+struct Block {
+    std::string species;
+    Index dimension, copies, offset;
+    bool paired;
+};
+template <RealScalar R> struct Adaptation {
+    std::vector<Indices> shell_maps;
+    std::vector<Block> blocks;
+    linalg::Matrix<R> frame;                  // Working X: coefficients = frame * retained.
+    linalg::Matrix<R> retained, coefficients; // columns: species, row, copy (fastest)
+    R leakage = 0, metric_defect = 0;
+};
+enum class FrameMode { refine, fixed };
+// Supply decompose(group) unchanged, with the same unmodified certified group.
+// Start with M3's X; reuse the returned frame in fixed mode for subgroup descent.
+template <RealScalar R>
+Adaptation<R> adapt(const PointGroup<R>& group, const SpeciesSet<R>& species,
+                    const basis::BasisSet<R>& basis, const linalg::Matrix<R>& overlap,
+                    const linalg::Matrix<R>& x, FrameMode mode = FrameMode::refine);
+} // namespace mahoqc::symmetry

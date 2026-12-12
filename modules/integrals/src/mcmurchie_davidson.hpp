@@ -777,9 +777,9 @@ template <RealScalar Real> void check_primitive_exponent(const Real& exponent) {
 // Blocks of contracted Cartesian functions.
 
 template <RealScalar Real>
-OneElectronBlock<Real> one_electron_block(const basis::Shell<Real>& first,
-                                          const basis::Shell<Real>& second,
-                                          const system::Molecule<Real>& molecule) {
+OneElectronBlock<Real> contracted_pair(const basis::Shell<Real>& first,
+                                       const basis::Shell<Real>& second,
+                                       const system::Molecule<Real>& molecule, bool only_s) {
     const RunConstants<Real>& constants = run_constants<Real>();
     const int la = first.angular_momentum;
     const int lb = second.angular_momentum;
@@ -804,9 +804,11 @@ OneElectronBlock<Real> one_electron_block(const basis::Shell<Real>& first,
     for (std::size_t g1 = 0; g1 < first.exponents.size(); ++g1) {
         for (std::size_t g2 = 0; g2 < second.exponents.size(); ++g2) {
             form_pair(first.exponents[g1], first.center, second.exponents[g2], second.center, la,
-                      lb + 2, pair);
-            form_kinetic_factors(pair, lb, kinetic);
-            form_nuclear_tables(pair, la + lb, molecule.nuclei(), coulomb);
+                      only_s ? lb : lb + 2, pair);
+            if (!only_s) {
+                form_kinetic_factors(pair, lb, kinetic);
+                form_nuclear_tables(pair, la + lb, molecule.nuclei(), coulomb);
+            }
             const Real factors = first.primitive_factors[g1] * second.primitive_factors[g2];
             check_term(factors, first.primitive_factors[g1], second.primitive_factors[g2],
                        RangeQuantity::prefactor_cofactor);
@@ -819,6 +821,7 @@ OneElectronBlock<Real> one_electron_block(const basis::Shell<Real>& first,
                     const Real overlap = overlap_cofactor(pair, a, b);
                     add_contribution(factors, overlap, pair.prefactor, small,
                                      block.overlap[element]);
+                    if (only_s) { continue; }
                     const Real kinetic_energy = kinetic_cofactor(pair, kinetic, a, b);
                     add_contribution(factors, kinetic_energy, pair.prefactor, small,
                                      block.kinetic_energy[element]);
@@ -851,6 +854,13 @@ OneElectronBlock<Real> one_electron_block(const basis::Shell<Real>& first,
         }
     }
     return block;
+}
+
+template <RealScalar Real>
+OneElectronBlock<Real> one_electron_block(const basis::Shell<Real>& first,
+                                          const basis::Shell<Real>& second,
+                                          const system::Molecule<Real>& molecule) {
+    return contracted_pair(first, second, molecule, false);
 }
 
 // The data of one primitive pair of a shell pair for the repulsion: the pair
@@ -1237,7 +1247,7 @@ template <RealScalar Real> void check_repulsion_written(const linalg::Tensor4<Re
 
 template <RealScalar Real>
 IntegralResult<Real> compute_integrals(const system::Molecule<Real>& molecule,
-                                       const basis::BasisSet<Real>& basis) {
+                                       const basis::BasisSet<Real>& basis, bool only_s = false) {
     using basis::FunctionKind;
     const std::vector<basis::Shell<Real>>& shells = basis.shells();
     const Index shell_count = static_cast<Index>(shells.size());
@@ -1247,20 +1257,24 @@ IntegralResult<Real> compute_integrals(const system::Molecule<Real>& molecule,
 
     // K^4 within the range of Index for every requested kind, before anything
     // is allocated.
-    if (cartesian) {
+    if (!only_s && cartesian) {
         checked_fourth_power(basis.function_count(FunctionKind::cartesian));
     }
-    if (spherical) {
+    if (!only_s && spherical) {
         checked_fourth_power(basis.function_count(FunctionKind::spherical));
     }
 
     IntegralResult<Real> result;
-    if (cartesian) {
-        result.cartesian = make_integral_set<Real>(basis.function_count(FunctionKind::cartesian));
-    }
-    if (spherical) {
-        result.spherical = make_integral_set<Real>(basis.function_count(FunctionKind::spherical));
-    }
+    auto allocate = [&](IntegralSet<Real>& set, FunctionKind kind) {
+        const Index size = basis.function_count(kind);
+        if (only_s) {
+            set.one_electron.overlap = linalg::Matrix<Real>(size, size);
+        } else {
+            set = make_integral_set<Real>(size);
+        }
+    };
+    if (cartesian) { allocate(result.cartesian, FunctionKind::cartesian); }
+    if (spherical) { allocate(result.spherical, FunctionKind::spherical); }
 
     auto function_first = [&basis](Index shell, FunctionKind kind) -> Index {
         return basis.first_function(shell, kind);
@@ -1279,7 +1293,7 @@ IntegralResult<Real> compute_integrals(const system::Molecule<Real>& molecule,
             OneElectronBlock<Real> block;
             const std::array<Index, 2> indices{i, j};
             try {
-                block = one_electron_block(first, second, molecule);
+                block = contracted_pair(first, second, molecule, only_s);
             } catch (const RangeFailure& failure) {
                 throw_block_failure(indices, first.location, type, failure.quantity);
             }
@@ -1296,7 +1310,7 @@ IntegralResult<Real> compute_integrals(const system::Molecule<Real>& molecule,
                 const std::array<linalg::Matrix<Real>*, 3> matrices{
                     &set.one_electron.overlap, &set.one_electron.kinetic_energy,
                     &set.one_electron.nuclear_attraction};
-                for (std::size_t k = 0; k < 3; ++k) {
+                for (std::size_t k = 0; k < (only_s ? 1U : 3U); ++k) {
                     const std::vector<Real> values =
                         kind == FunctionKind::cartesian
                             ? *blocks[k]
@@ -1309,6 +1323,8 @@ IntegralResult<Real> compute_integrals(const system::Molecule<Real>& molecule,
             }
         }
     }
+
+    if (only_s) { return result; }
 
     // Repulsion blocks for the canonical quartets.
     for (const std::array<Index, 4>& quartet : canonical_quartets(shell_count)) {
@@ -1356,6 +1372,17 @@ IntegralResult<Real> compute_integrals(const system::Molecule<Real>& molecule,
 }
 
 } // namespace detail
+
+template <RealScalar Real>
+linalg::Matrix<Real> overlap(const system::Molecule<Real>& molecule,
+                             const basis::BasisSet<Real>& basis) {
+    if (basis.requested() == basis::FunctionKind::both) {
+        throw Error(ErrorKind::invalid_input, "Expected one function kind", "basis.functions");
+    }
+    auto result = detail::compute_integrals(molecule, basis, true);
+    auto& set = basis.requested() == basis::FunctionKind::cartesian ? result.cartesian : result.spherical;
+    return std::move(set.one_electron.overlap);
+}
 
 template <RealScalar Real>
 IntegralResult<Real> compute_integrals(const system::Molecule<Real>& molecule,
