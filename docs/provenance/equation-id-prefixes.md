@@ -23,6 +23,7 @@ equation numbers. The prefix meanings are centrally defined here.
 | `UHF` | Unrestricted Hartree–Fock, shared spin-density energy and determinant spin |
 | `ROH` | Restricted open-shell Hartree–Fock |
 | `DII` | Direct inversion in the iterative subspace |
+| `SYM` | Molecular point groups, geometry projection, representations, AO and SCF symmetry (M4, proposed) |
 
 The five SCF prefixes are introduced by the M3 documentation (proposed).
 

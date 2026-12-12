@@ -38,7 +38,25 @@ linked above. The acceptance-review follow-up was AI-assisted using MahoQC
 formulation and tests. Its [verification record](../verification/scf.md#implementation-record-part-c)
 links the Li and OH same-determinant check. No competing QC source was accessed.
 
+## Molecular point groups (M4)
+
+| Topic | Source references | Notes | Derivation | Normative equations | Symbolic verification | Design | Implementation | Tests | Verification | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A: nuclear action and geometry | [M1](../formulation/system/molecular-system.md), Euclidean isometry; [Beruski and Vidal](../references/bibliography.md#beruski-vidal-2014) pp. 291–296 (comparison) | [Scope](../notes/symmetry/m4-symmetry-notes.md) | [Lift](../derivations/symmetry/point-groups.md#sym-eq-101) | [Group](../formulation/symmetry/point-groups.md#sym-eq-001), [projection](../formulation/symmetry/point-groups.md#sym-eq-002) | Planned | [Detection](../design/symmetry.md) | Pending | Pending | [Geometry](../verification/symmetry.md) | For review |
+| B: representations and adapted AOs | [M2](../formulation/basis/gaussian-basis.md), [Serre](../references/bibliography.md#serre-1977) pp. 13–24, 32–34, 106–109; [Dixon](../references/bibliography.md#dixon-1967) pp. 446–449; [Dupuis and King](../references/bibliography.md#dupuis-king-1977) pp. 615–616 | [Checks](../notes/symmetry/m4-symmetry-notes.md) | [Averaging](../derivations/symmetry/point-groups.md#sym-eq-103), [shells](../derivations/symmetry/point-groups.md#sym-eq-106), [linear](../derivations/symmetry/point-groups.md#sym-eq-108) | [Species](../formulation/symmetry/point-groups.md#sym-eq-003), [projectors](../formulation/symmetry/point-groups.md#sym-eq-007) | Planned | [Computed species](../design/symmetry.md) | Pending | Pending | [Certificates](../verification/symmetry.md) | For review |
+| C: constrained determinants | [Dupuis and King](../references/bibliography.md#dupuis-king-1977) pp. 615–616, 618–621; [Serre](../references/bibliography.md#serre-1977) pp. 13–17; [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest), [Loos notation](../references/bibliography.md#loos-2026), [M3](../formulation/scf/hartree-fock.md) | [Scope of source checks](../notes/symmetry/m4-symmetry-notes.md) | [Covariance](../derivations/symmetry/point-groups.md#sym-eq-109) | [Blocks](../formulation/symmetry/point-groups.md#sym-eq-011), [counts](../formulation/symmetry/point-groups.md#sym-eq-012) | Planned | [SCF contract](../design/symmetry.md) | Pending | Pending | [SCF checks](../verification/symmetry.md) | For review |
+
+2026-12-12: AI-assisted documentation only. Original derivations from the
+listed inputs and owner decisions; no competing source accessed or prior
+relevant exposure known to the drafting agent. No imported tables. Initial paper review was pending;
+[follow-up](../notes/symmetry/m4-symmetry-notes.md) on 2026-12-12 records the
+new sources, geometry counterexamples and owner decisions. AI-assisted
+revision, no competing source used. Calibration and owner approval remain open.
+
 ## Black-box validation
+
+M4 D: [regressions and PySCF protocol](../verification/symmetry.md) planned
+only. No external result is a source for A–C.
 
 M3 part D supplies [regressions](../../regressions/M000003/README.md),
 [samples](../../samples/M000003/README.md), and the

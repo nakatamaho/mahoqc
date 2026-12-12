@@ -17,3 +17,5 @@ stay at this level.
   function, its recursion, series, and asymptotic expansion (M2).
 - [`scf/hartree-fock.md`](scf/hartree-fock.md): M3 Hartree–Fock, retained-space
   stationarity, and DIIS (M3).
+- [`symmetry/point-groups.md`](symmetry/point-groups.md): molecular symmetry,
+  projection, real species and Hartree–Fock blocks (M4, for review).

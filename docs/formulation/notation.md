@@ -215,6 +215,21 @@ paired with a particular Fock matrix in a commutator; it is not necessarily
 the spin sum. $\mathcal E$ denotes a commutator residual and $\epsilon_p$
 an orbital energy, distinct from the type epsilon $\epsilon_{\mathrm{mach}}$.
 
+## Point-group symmetry (proposed)
+
+In M4, $g,h'$ denote elements of a spatial group $\mathcal G$, not primitive
+indices. $Q_g$ is its active Cartesian matrix, $\pi_g$ its permutation of
+nuclei and $T_g$ its AO coefficient action (not the kinetic matrix $T$).
+$D^{[t]}(g)$ denotes a representation with label $t$, dimension $d_t$ and
+character $\chi^{[t]}(g)$, not an SCF density or spin orbital. Use $b,c$
+for representation rows and $j,k$ for equivalent copies in representation
+formulas, not MO indices. $\mathrm i$ denotes the imaginary unit. In axial
+coordinates $|m|$ denotes angular frequency, including for Cartesian shells.
+Use $\ell$ for atomic harmonic degree, $p_{\mathrm{inv}}$ for inversion parity
+(not an MO index), $Y$ for centered coordinates and $s_{\mathrm{disp,max}}$
+for maximum site displacement. In numerical discussions spacing at one is
+$e=2^{1-p}$, twice unit roundoff $\varepsilon_p=2^{-p}$ for p bits.
+
 ## Summation convention
 
 MahoQC documentation MUST NOT assume Einstein summation by default. Sums SHOULD be written explicitly, for example
@@ -379,6 +394,10 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 | Hermite Coulomb integral | $\mathcal R^{(n)}_{tuv}$ | $R_{tuv}$ ([Helgaker, Jørgensen, and Olsen (2000)](../references/bibliography.md#helgaker-jorgensen-olsen-mest), Eq. (9.9.9)); MahoQC uses $R$ for positions and distances |
 
 ## Revision history
+
+- 2026-12-12 (proposed): distinguish M4 group actions, representation rows
+  and copies from the M2 and M3 quantities; reserve separate parity and
+  displacement symbols after review. No equation changes.
 
 - 2026-12-11 (approved by the owner): added M3 SCF block labels, orthogonal coordinates,
   and residual notation, distinguishing retained indices and the matrix uses

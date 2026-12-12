@@ -215,6 +215,36 @@ DOI: [10.1016/0009-2614(80)80396-4](https://doi.org/10.1016/0009-2614(80)80396-4
 P. Pulay, *J. Comput. Chem.* **3**, 556–560 (1982).
 DOI: [10.1002/jcc.540030413](https://doi.org/10.1002/jcc.540030413).
 
+## Molecular point groups (M4)
+
+Metadata verified by the project judge (2026-12-12). See the
+[M4 source notes](../notes/symmetry/m4-symmetry-notes.md) for scope.
+
+<a id="beruski-vidal-2014"></a>
+### Beruski and Vidal — Algorithms for Computer Detection of Symmetry Elements in Molecular Systems
+
+O. Beruski and L. N. Vidal, *J. Comput. Chem.* **35**, 290–299 (2014).
+DOI: [10.1002/jcc.23493](https://doi.org/10.1002/jcc.23493).
+
+<a id="dixon-1967"></a>
+### Dixon — High Speed Computation of Group Characters
+
+J. D. Dixon, *Numer. Math.* **10**, 446–450 (1967).
+DOI: [10.1007/bf02162877](https://doi.org/10.1007/bf02162877).
+
+<a id="dupuis-king-1977"></a>
+### Dupuis and King — Molecular Symmetry and Closed-Shell SCF Calculations. I
+
+M. Dupuis and H. F. King, *Int. J. Quantum Chem.* **11**, 613–625 (1977).
+DOI: [10.1002/qua.560110408](https://doi.org/10.1002/qua.560110408).
+
+<a id="serre-1977"></a>
+### Serre — Linear Representations of Finite Groups
+
+J.-P. Serre, *Linear Representations of Finite Groups*, Springer,
+Graduate Texts in Mathematics **42** (1977).
+DOI: [10.1007/978-1-4684-9458-7](https://doi.org/10.1007/978-1-4684-9458-7).
+
 <a id="basis-set-publications"></a>
 ## Original publications of the imported basis sets
 
