@@ -75,7 +75,7 @@ def write_input(directory: Path, data_directory: Path) -> Path:
     index = json.loads((data_directory / "index.json").read_text(encoding="utf-8"))
     name = next(iter(index), "no-such-basis-set")
     document = {
-        "schema": {"name": "mahoqc-input", "version": 1},
+        "schema": {"name": "mahoqc-input", "version": 2},
         "system": {"geometry": {"unit": "bohr", "atoms": [
             {"element": "H", "position": ["0", "0", "0"]}, {"element": "H", "position": ["0", "0", "1.4"]}]},
             "charge": 0, "multiplicity": 1},

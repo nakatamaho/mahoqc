@@ -20,7 +20,7 @@ def oracle(integrals, right_atom, bits):
     r = mp.mpf("1.4")
     charge = int(right_atom == "He")
     input_document = {
-        "schema": {"name": "mahoqc-input", "version": 1},
+        "schema": {"name": "mahoqc-input", "version": 2},
         "system": {"geometry": {"unit": "bohr", "atoms": [
             {"element": "H", "position": [0, 0, 0]},
             {"element": right_atom, "position": [0, 0, "1.4"]},

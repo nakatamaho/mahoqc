@@ -27,8 +27,9 @@ first written to a temporary file next to its original, and only when all of
 them exist are they renamed over the originals. An OSError while writing the
 temporaries leaves every original file unchanged.
 
-One migration is registered: mahoqc-output from version 1 to version 2 (M2
-part C; docs/design/input-output-schema.md, "Provenance"), which adds
+M4 upgrades inputs and echoed inputs to 2 and outputs to 3. The earlier
+migration of mahoqc-output from version 1 to version 2 (M2
+part C; docs/design/input-output-schema.md, "Provenance") adds
 "data_files": [] to provenance, after constants_set, and "data_directory":
 null to the run record when the document has one (self references are stored
 without it). It moves and changes no number, so its path map is empty. The
@@ -51,7 +52,7 @@ from .jsontext import JsonError, JsonNumber, dump_bytes, load_file, number_texts
 from .quantities import side_car_descriptions
 
 # The schemas whose numbers the migration check covers.
-CHECKED_SCHEMAS = ("mahoqc-output", "mahoqc-comparison", "mahoqc-external-reference")
+CHECKED_SCHEMAS = ("mahoqc-input", "mahoqc-output", "mahoqc-comparison", "mahoqc-external-reference")
 
 
 class Migration:
@@ -99,9 +100,65 @@ def output_1_to_2(document: dict) -> dict:
     return result
 
 
+def require_schema(document: dict, name: str, version: int) -> None:
+    if not isinstance(document, dict) or document.get('schema') != {
+            'name': name, 'version': JsonNumber(str(version))}:
+        raise ValueError(f'expected exactly {name} version {version}')
+
+
+def has_scf_method(document: dict) -> bool:
+    method = document.get('method')
+    return isinstance(method, dict) and method.get('name') in ('rhf', 'uhf', 'rohf')
+
+
+def mark_historical_scf(document: dict) -> None:
+    if 'symmetry' in document:
+        raise ValueError('unexpected symmetry in historical SCF input')
+    document['symmetry'] = {'enabled': False}
+    method = document.get('method')
+    guess = method.get('guess') if isinstance(method, dict) else None
+    record = guess.get('record') if isinstance(guess, dict) else None
+    if isinstance(record, dict):
+        if 'symmetry' in record:
+            raise ValueError('unexpected symmetry in archived guess')
+        record['symmetry'] = {'enabled': False}
+
+
+def input_1_to_2(document: dict) -> dict:
+    require_schema(document, 'mahoqc-input', 1)
+    if has_scf_method(document):
+        mark_historical_scf(document)
+    return document
+
+
+def output_2_to_3(document: dict) -> dict:
+    require_schema(document, 'mahoqc-output', 2)
+    success = document.get('status') == 'success'
+    scf = document.get('provenance', {}).get('program') == 'mahoqc-scf'
+    if document.get('input') is not None:
+        echo = document['input']
+        require_schema(echo, 'mahoqc-input', 1)
+        if scf:
+            if success and not has_scf_method(echo):
+                raise ValueError('missing SCF method in echo')
+            mark_historical_scf(echo)
+        echo['schema']['version'] = JsonNumber('2')
+    elif success:
+        raise ValueError('successful output requires input echo')
+    if success and scf:
+        results = document['results']
+        if 'symmetry' in results:
+            raise ValueError('unexpected symmetry in historical results')
+        results['symmetry'] = {'enabled': False, 'selection': 'historical_off',
+                               'geometry_used': 'original'}
+    return document
+
+
 # (schema name, version N) -> the migration from N to N + 1.
 MIGRATIONS: dict[tuple[str, int], Migration] = {
     ("mahoqc-output", 1): Migration(output_1_to_2),
+    ("mahoqc-input", 1): Migration(input_1_to_2),
+    ("mahoqc-output", 2): Migration(output_2_to_3),
 }
 
 
@@ -207,6 +264,9 @@ def plan(root: Path, schema: str, from_version: int,
         if not isinstance(migrated, dict) or schema_of(migrated)[0] != schema:
             problems.append(f"{path}: the migration did not return a document of schema {schema}")
             continue
+        if migrated['schema'] != document['schema']:
+            problems.append(f'{path}: only the migration framework can set the outer version')
+            continue
         migrated["schema"]["version"] = JsonNumber(str(target))
         if schema in CHECKED_SCHEMAS:
             problems += number_changes(path, document, migrated, migration)
@@ -223,10 +283,27 @@ def number_changes(path: Path, before: object, after: object, migration: Migrati
     old = number_texts(before, skip=("schema",))
     new = dict(number_texts(after, skip=("schema",)))
     problems = []
+    # Only this coordinated transition can change an embedded version. Check
+    # the complete result too: numbers alone cannot protect hashes or paths.
+    nested = False
+    for name, version, convert in (('mahoqc-output', 2, output_2_to_3),
+                                   ('mahoqc-input', 1, input_1_to_2)):
+        if schema_of(before) == (name, version) or migration.convert is convert:
+            try:
+                require_schema(after, name, version + 1)
+                target = convert(copy.deepcopy(before))
+                target['schema']['version'] = JsonNumber(str(version + 1))
+                if target != after:
+                    raise ValueError('unexpected structural or data change')
+                nested = name == 'mahoqc-output' and before.get('input') is not None
+            except (ValueError, KeyError, TypeError, AttributeError) as error:
+                problems.append(f'{path}: invalid M4 migration: {error}')
     expected: set[str] = set()
     for old_path, old_text in old:
         new_path = migration.new_path(old_path)
         expected.add(new_path)
+        if nested and old_path == new_path == 'input.schema.version':
+            continue
         where = old_path if new_path == old_path else f"{old_path} (declared to move to {new_path})"
         if new_path not in new:
             problems.append(f"{path}: the number {old_text} at {where} is missing after the migration")

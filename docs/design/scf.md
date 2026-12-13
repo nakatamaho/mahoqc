@@ -18,7 +18,7 @@ array for the entire run. Do not pack the ERIs or compute them on demand.
 | Target | Direct dependencies | Role |
 | --- | --- | --- |
 | `scf` | `core`, `linalg` | Typed math, views and eigensolves; no I/O or diagnostics |
-| `mahoqc-scf` | `core`, `io`, `system`, `basis`, `integrals`, `linalg`, `scf` | JSON, side-cars, numerical context, molecule, basis, integrals and solver dispatch |
+| `mahoqc-scf` | `core`, `io`, `system`, `basis`, `integrals`, `linalg`, `symmetry`, `scf` | JSON, side-cars, numerical context, molecule, basis, integrals and solver dispatch |
 
 The executable uses `system` for spin counts and nuclear energy. The solver
 takes these as values; it does not link `system`, `basis` or `integrals`.
@@ -200,7 +200,12 @@ oldest pair first. At iteration 2 or later, with at least two pairs:
 <a id="input-document"></a>
 ## Input document
 
-Use the [version 1 input envelope](input-output-schema.md#input-document)
+M4 adds the [symmetry contract](symmetry.md#c-scf-contract) to M3. Symmetry
+is on by default. Use `"symmetry":{"enabled":false}` for the original M3
+geometry, filling and unblocked solve. Otherwise use the projected molecule
+and refined retained frame throughout, including restart and DIIS.
+
+Use the [version 2 input envelope](input-output-schema.md#input-document)
 and [runtime invocation](runtime-model.md#executables). `method` and
 `basis` are mandatory for SCF. Use the M2 `basis` object but require a single
 function kind; when omitted use `spherical`, reject `both`. Use
@@ -216,7 +221,7 @@ A minimal named-basis input, for example:
 
 ```json
 {
-  "schema": {"name": "mahoqc-input", "version": 1},
+  "schema": {"name": "mahoqc-input", "version": 2},
   "system": {"geometry": {"file": "water.xyz"}, "charge": 0, "multiplicity": 1},
   "basis": {"name": "sto-3g"},
   "method": {"name": "rhf"},
@@ -229,7 +234,7 @@ The owner set the default iteration cap to 200 on 2026-12-11 after
 override it; the convergence thresholds and eight-vector DIIS limit are
 unchanged.
 
-Only the three keys in [Thresholds](#thresholds) are permitted in
+Only the three keys in [Thresholds](#thresholds) and `symmetry_distance` are permitted in
 `numerics.thresholds`; use the shared decimal parsing rules. Preserve the
 common `output` options; SCF always writes MO coefficients and densities as
 side-cars, even when smaller than `inline_limit`.
@@ -237,7 +242,7 @@ side-cars, even when smaller than `inline_limit`.
 <a id="restart-proposed-field-choices"></a>
 ### Restart
 
-A `file` restart reads a successful version-2 `mahoqc-scf` output. Resolve
+A `file` restart reads a successful version-3 `mahoqc-scf` output. Resolve
 `file` from the new input directory. Keep the source JSON at the root of
 its original input layout: resolve its `input.output.directory` from the
 source JSON's parent directory. Use only the source's final coefficient
@@ -250,6 +255,7 @@ It has exactly these members, derived as shown for a `file` restart:
 | Member | Content and source |
 | --- | --- |
 | `method` | Method name from `input.method.name` |
+| `symmetry` | [M4 restart context](symmetry.md#restart-and-failure-paths); only `enabled:false` when disabled |
 | `atoms` | Ordered objects with `atomic_number` and `position`, a three-element array quantity in bohr, resolved from the inline `input.system.geometry` |
 | `n_alpha`, `n_beta` | Integers from the source system's charge, multiplicity and atom identities, checked against the occupations |
 | `scalar_type` | The source `provenance.scalar_type` object |
@@ -319,13 +325,14 @@ second calculation without opening anything in `first`.
 <a id="output-document-proposed-field-choices"></a>
 ## Output document
 
-Use the common version-2 success/error envelopes and provenance, including
+Use the common version-3 success/error envelopes and provenance, including
 actual thresholds at top level. Success `results` contains:
 
 | Member | Value |
 | --- | --- |
 | `energy` | `total`, `one_electron`, `two_electron`, `nuclear_repulsion`, scalar quantities in hartree |
-| `orbitals` | `spatial` for RHF/ROHF, `alpha` and `beta` for UHF; each has `energies`, `occupations`, `coefficients`; ROHF adds `orbital_energy_convention` beside `spatial` |
+| `symmetry` | [Detected and working groups, allocation and descent](symmetry.md#output) |
+| `orbitals` | `spatial` for RHF/ROHF, `alpha` and `beta` for UHF; each has `energies`, `occupations`, `coefficients`, `labels` (null off); ROHF adds `orbital_energy_convention` beside `spatial` |
 | `densities` | `total` for every method; also `alpha` and `beta` for UHF/ROHF |
 | `electron_counts` | Integer members `n_alpha`, `n_beta` from the validated system |
 | `spin_squared` | Scalar quantity with unit `dimensionless` for UHF/ROHF; absent for RHF |
@@ -453,7 +460,7 @@ subspace projectors, not individual vectors in degenerate classes. At a
 cross-class degeneracy the selected determinant may depend on the eigenbasis;
 no bitwise agreement across back ends or guarantees about branch selection.
 
-Deferred by the owner: stability analysis, point-group symmetry, level shift,
+Deferred by the owner: stability analysis, level shift,
 fractional occupation, second-order SCF, packed ERIs, and direct SCF.
 Point-group symmetry is milestone M4 (owner decision of 2026-12-12).
 Overlap-based occupation tracking is also deferred by the owner. Complex

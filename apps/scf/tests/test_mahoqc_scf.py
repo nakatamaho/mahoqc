@@ -21,11 +21,12 @@ def document(kind, bits, right="H"):
     if kind == "mpfr":
         numerics["precision_bits"] = bits
     return {
-        "schema": {"name": "mahoqc-input", "version": 1},
+        "schema": {"name": "mahoqc-input", "version": 2},
         "system": {"geometry": {"unit": "bohr", "atoms": [
             {"element": "H", "position": [0, 0, 0]},
             {"element": right, "position": [0, 0, "1.4"]},
         ]}, "charge": int(right == "He"), "multiplicity": 1},
+        "symmetry": {"enabled": False},
         "basis": {"name": "sto-3g"}, "method": {"name": "rhf"},
         "numerics": numerics,
     }
@@ -43,7 +44,7 @@ def run(program, path, request, error=None):
         assert process.returncode == 1 and output["status"] == "error", output
         assert (output["error"]["kind"], output["error"]["location"]) == error, output["error"]
         assert "results" not in output
-    assert output["schema"] == {"name": "mahoqc-output", "version": 2}
+    assert output["schema"] == {"name": "mahoqc-output", "version": 3}
     return output
 
 
@@ -139,13 +140,15 @@ def check_history(rows, reconstructed, thresholds, rounding):
                 assert residual < thresholds["orbital_gradient"]
 
 
-def paired(scf, integrals, directory, kind, bits, case, right):
+def paired(scf, integrals, directory, kind, bits, case, right, symmetry=False):
     request = document(kind, bits, right)
+    if symmetry:
+        del request['symmetry']
     request["output"] = {"inline_limit": 4096}
     scf_output = run(scf, directory / "scf.json", request)
     assert scf_output["input"]["method"]["max_iterations"] == 200
     results = scf_output["results"]
-    thresholds = {key: D(value) for key, value in scf_output["thresholds"].items()}
+    thresholds = {key: D(value) for key, value in scf_output["thresholds"].items() if not key.startswith("symmetry_")}
     assert results["electron_counts"] == {"n_alpha": 1, "n_beta": 1}
     ortho = results["orthogonalization"]
     assert ortho["ao_count"] == ortho["retained_count"] == 2 and ortho["dropped_count"] == 0
@@ -190,7 +193,7 @@ def paired(scf, integrals, directory, kind, bits, case, right):
         assert abs(D(strict["energy"]["total"]["value"]) - D(reference["total"])) < rounding
         assert D(strict["iterations"][-1]["max_residual"]["value"]) < convergence / 64
 
-    integrals_request = {key: value for key, value in request.items() if key != "method"}
+    integrals_request = {key: value for key, value in request.items() if key not in ("method", "symmetry")}
     m2 = run(integrals, directory / "integrals.json", integrals_request)["results"]["spherical"]
     s = matrix(list(map(D, m2["overlap"]["values"])))
     h = matrix([D(t)+D(v) for t, v in zip(m2["kinetic_energy"]["values"],
@@ -260,13 +263,15 @@ def open_shell_request(kind, bits, case):
     return request
 
 
-def unrestricted(scf, integrals, directory, kind, bits, case, oracle, rohf=False):
+def unrestricted(scf, integrals, directory, kind, bits, case, oracle, rohf=False, symmetry=False):
     request = open_shell_request(kind, bits, case)
+    if symmetry:
+        del request['symmetry']
     method = "rohf" if rohf else "uhf"
     request["method"]["name"] = method
     out = run(scf, directory / f"{method}.json", request)
     r = out["results"]
-    ints = run(integrals, directory / "integrals.json", request)["results"]["spherical"]
+    ints = run(integrals, directory / "integrals.json", {k: v for k, v in request.items() if k != "symmetry"})["results"]["spherical"]
     k = r["orthogonalization"]["retained_count"]
     assert k == {"h": 1, "li": 5, "oh": 6}[case]
     assert r["electron_counts"] == dict(zip(("n_alpha", "n_beta"), {"h": (1, 0), "li": (2, 1), "oh": (5, 4)}[case]))
@@ -276,7 +281,7 @@ def unrestricted(scf, integrals, directory, kind, bits, case, oracle, rohf=False
     eri = list(map(D, ints["electron_repulsion"]["values"]))
     indices = list(product(range(k), repeat=2))
     rows = r["iterations"]
-    thresholds = {key: D(value) for key, value in out["thresholds"].items()}
+    thresholds = {key: D(value) for key, value in out["thresholds"].items() if not key.startswith("symmetry_")}
     for i, row in enumerate(rows):
         change = row["energy_change"]
         residual = D(row["max_residual"]["value"])
@@ -437,7 +442,7 @@ def joint_uhf_history(scf, integrals, directory):
     request = open_shell_request("binary64", 53, "h")
     request["system"]["geometry"]["atoms"] = [
         {"element": "H", "position": [0, 0, z]} for z in ("-1.4", 0, "1.4")]
-    ints = run(integrals, directory / "integrals.json", request)["results"]["spherical"]
+    ints = run(integrals, directory / "integrals.json", {k: v for k, v in request.items() if k != "symmetry"})["results"]["spherical"]
     # Stop at the first joint-DIIS determinant, before the two residuals
     # become comparable to rounding. Other cases exercise the defaults.
     request["method"]["max_iterations"] = 3
@@ -532,7 +537,7 @@ def joint_uhf_history(scf, integrals, directory):
     assert beta_max > alpha_max + rounding and alpha_max > rounding
     reported = D(rows[-1]["max_residual"]["value"])
     assert abs(reported - max(alpha_max, beta_max)) < rounding, (reported, alpha_max, beta_max)
-    thresholds = {key: D(value) for key, value in out["thresholds"].items()}
+    thresholds = {key: D(value) for key, value in out["thresholds"].items() if not key.startswith("symmetry_")}
     check_history(rows, {i: (energy, max(abs(v) for block in errors for v in block))
                          for i, (_, errors, energy) in enumerate((first, second, trial))},
                   thresholds, rounding)

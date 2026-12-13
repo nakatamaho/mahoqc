@@ -96,7 +96,7 @@ def main() -> int:
     if name == "mpfr":
         scalar_record["exponent_minimum"] = -1073741821
         scalar_record["exponent_maximum"] = 1073741821
-    echo = {"schema": {"name": "mahoqc-input", "version": 1}}
+    echo = {"schema": {"name": "mahoqc-input", "version": 2}}
     system = document["system"]
     geometry = system["geometry"]
     if "file" in geometry:
@@ -120,7 +120,7 @@ def main() -> int:
     echo["output"] = {"directory": output_options["directory"], "prefix": output_options["prefix"],
                       "inline_limit": output_options["inline_limit"]}
     out = {
-        "schema": {"name": "mahoqc-output", "version": 2},
+        "schema": {"name": "mahoqc-output", "version": 3},
         "status": "success",
         "provenance": {
             "program": "mahoqc-fake",

@@ -1,7 +1,7 @@
 {
   "schema": {
     "name": "mahoqc-input",
-    "version": 1
+    "version": 2
   },
   "system": {
     "geometry": {
@@ -20,5 +20,8 @@
   "numerics": {
     "scalar_type": "binary64",
     "threads": 1
+  },
+  "symmetry": {
+    "enabled": false
   }
 }

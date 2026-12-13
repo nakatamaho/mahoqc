@@ -13,7 +13,7 @@ using mahoqc::io::throw_invalid_input;
 namespace io = mahoqc::io;
 
 constexpr std::initializer_list<std::string_view> threshold_names{
-    "overlap_eigenvalue", "energy_change", "orbital_gradient"};
+    "overlap_eigenvalue", "energy_change", "orbital_gradient", "symmetry_distance"};
 
 const JsonValue& member(const JsonValue& object, std::string_view key) {
     require_kind(object, JsonKind::object, "method.guess");
@@ -103,6 +103,8 @@ JsonValue atoms_record(const mahoqc::system::Molecule<Real>& molecule) {
     return result;
 }
 
+#include "symmetry.hpp"
+
 // Resolve only source fields needed for a restart. Never follow source input
 // references: even the geometry must already be inline.
 template <mahoqc::RealScalar Real>
@@ -113,11 +115,14 @@ JsonValue source_record(const std::filesystem::path& path, const io::Input<Real>
     const auto& schema = member(doc, "schema");
     const auto& provenance = member(doc, "provenance");
     check_restart(read_string(member(schema, "name"), "schema.name") == "mahoqc-output" &&
-                  read_integer(member(schema, "version"), "schema.version") == 2 &&
+                  schema.members().size() == 2 &&
+                  read_integer(member(schema, "version"), "schema.version") == io::output_schema_version &&
                   read_string(member(doc, "status"), "status") == "success" &&
                   read_string(member(provenance, "program"), "provenance.program") == program_name,
-                  "Restart source is not a successful version-2 mahoqc-scf document");
+                  "Restart source is not a successful version-3 mahoqc-scf document");
     const auto& input = member(doc, "input");
+    check_restart(same_json(member(input, "schema"), member(current.echo, "schema")),
+                  "Restart input schema differs");
     const auto& system = member(input, "system");
     const auto& geometry = member(system, "geometry");
     require_kind(geometry, JsonKind::object, "system.geometry");
@@ -161,6 +166,7 @@ JsonValue source_record(const std::filesystem::path& path, const io::Input<Real>
     check_restart(rank > 0, "Invalid source retained count");
     auto result = JsonValue::object();
     result.add("method", method);
+    result.add("symmetry", source_symmetry(doc));
     result.add("atoms", atoms_record(molecule));
     result.add("n_alpha", JsonValue::integer(molecule.electron_counts().alpha));
     result.add("n_beta", JsonValue::integer(molecule.electron_counts().beta));
@@ -208,7 +214,8 @@ mahoqc::scf::ScfGuess<Real> load_guess(const GuessInput& guess, const io::Input<
                                        const mahoqc::system::Molecule<Real>& molecule,
                                        const mahoqc::basis::BasisInput& basis_input,
                                        const JsonValue& basis, Index k, JsonValue& record,
-                                       std::array<std::string, 2>& bytes, const std::string& method) {
+                                       std::array<std::string, 2>& bytes, const std::string& method,
+                                       Spatial<Real>& spatial) {
     Index rank = 0;
     auto directory = input.settings.output.directory;
     if (guess.selector == "file") {
@@ -221,7 +228,7 @@ mahoqc::scf::ScfGuess<Real> load_guess(const GuessInput& guess, const io::Input<
         record = guess.value;
     }
     require_known_keys(record, {"method", "atoms", "n_alpha", "n_beta", "scalar_type", "basis",
-                                "inline_shells", "orbitals"}, "method.guess");
+                                "inline_shells", "orbitals", "symmetry"}, "method.guess");
     const auto counts = molecule.electron_counts();
     check_restart(member(record, "method") == JsonValue::string(method) &&
                   read_integer(member(record, "n_alpha"), "n_alpha") == counts.alpha &&
@@ -290,6 +297,7 @@ mahoqc::scf::ScfGuess<Real> load_guess(const GuessInput& guess, const io::Input<
         if (s == 0) { result.occupied = std::move(occupied); }
         else { result.beta = std::move(occupied); }
     }
+    spatial.restart(member(record, "symmetry"), rank, result.labels);
     return result;
 }
 
@@ -318,13 +326,13 @@ JsonValue matrix_side_car(const mahoqc::linalg::Matrix<Real>& matrix, std::strin
 
 template <mahoqc::RealScalar Real>
 JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
-                    mahoqc::basis::DataUse& use) {
+                    mahoqc::basis::DataUse& use, std::string& detected) {
     using mahoqc::basis::FunctionKind;
     parts.provenance = io::provenance_record(program_name, io::scalar_type_record<Real>(), back_end());
     const auto input = io::read_input<Real>(document.json, document.source, threshold_names);
     parts.input = input.echo;
-    const auto molecule = mahoqc::system::make_molecule(input.system);
-    const auto nuclear = mahoqc::system::nuclear_repulsion_energy(molecule);
+    const auto original_molecule = mahoqc::system::make_molecule(input.system);
+    detected = "undetermined";
     if (input.method.is_null()) { throw_invalid_input("method", "mahoqc-scf requires method"); }
     const auto name = read_string(require_member(input.method, "name", "method"), "method.name");
     const bool uhf = name == "uhf", rohf = name == "rohf";
@@ -352,10 +360,14 @@ JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
         const auto* original = numerics.thresholds.find(threshold.key);
         thresholds_echo.add(threshold.key, original ? *original : threshold.value);
     }
+    if (const JsonValue* distance = numerics.thresholds.find(distance_key)) thresholds_echo.add(distance_key, *distance);
     parts.input = with_member(parts.input, "numerics", with_member(numerics_echo, "thresholds", thresholds_echo));
     if (!uhf && !rohf && input.system.multiplicity != 1) {
         throw_invalid_input("system.multiplicity", "RHF requires a singlet");
     }
+    Spatial<Real> spatial(input, original_molecule, parts, options, detected);
+    const auto& molecule = spatial.enabled ? spatial.projection->molecule : original_molecule;
+    const auto nuclear = mahoqc::system::nuclear_repulsion_energy(molecule);
     if (input.basis.is_null()) { throw_invalid_input("basis", "mahoqc-scf requires basis"); }
     auto basis_echo = input.basis;
     if (!basis_echo.find("functions")) { basis_echo.add("functions", JsonValue::string("spherical")); }
@@ -377,14 +389,19 @@ JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
         {set.electron_repulsion.dimension(0), set.electron_repulsion.dimension(1),
          set.electron_repulsion.dimension(2), set.electron_repulsion.dimension(3)},
         counts.alpha, counts.beta, nuclear};
+    if (spatial.enabled) {
+        options.prepare = [&](auto& x) -> const scf::Blocking<Real>& {
+            return spatial.prepare(basis, matrices.overlap, x);
+        };
+    }
     JsonValue record;
     std::array<std::string, 2> bytes;
     std::function<mahoqc::scf::ScfGuess<Real>()> provider;
     if (!guess.selector.empty()) {
         provider = [&] {
             try {
-                return load_guess(guess, input, document.source, molecule, basis_input,
-                                  basis_json, k, record, bytes, name);
+                return load_guess(guess, input, document.source, original_molecule, basis_input,
+                                  basis_json, k, record, bytes, name, spatial);
             } catch (const Error& error) {
                 if (error.kind() != ErrorKind::invalid_input && error.kind() != ErrorKind::io_failure) {
                     throw;
@@ -425,6 +442,13 @@ JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
     parts.input = with_member(parts.input, "method", method_echo);
     const Index rank = result.coefficients.columns();
     auto results = JsonValue::object();
+    results.add("symmetry", spatial.report(result.labels));
+    if (spatial.enabled && spatial.working.name != "C1")
+        parts.warnings.push_back("Constrained SCF excludes spatially broken branches; stability was not tested");
+    if (!spatial.descent.is_null())
+        parts.warnings.push_back("Partial multiplet: symmetry descent to " + spatial.working.name);
+    if (result.ambiguous_filling)
+        parts.warnings.push_back("Alternative whole-copy occupations at an energy tie");
     auto& energy = results.add("energy", JsonValue::object());
     energy.add("total", hartree(result.total));
     energy.add("one_electron", hartree(result.one_electron));
@@ -441,6 +465,8 @@ JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
         for (Index i = 0; i < rank; ++i) {
             occupations.append(JsonValue::integer(occupation(i, count, uhf ? 0 : counts.beta)));
         }
+        block.add("labels", spatial.enabled ? label_record(spatial.adapted.blocks,
+                  result.labels[block_name == "beta" ? 1 : 0]) : JsonValue());
         block.add("coefficients", matrix_side_car(coefficients, "coefficients_" + std::string(block_name), output));
     };
     write_orbitals(uhf ? "alpha" : "spatial", result.orbital_energies, result.coefficients, counts.alpha);

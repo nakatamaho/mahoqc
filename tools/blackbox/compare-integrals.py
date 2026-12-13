@@ -511,7 +511,7 @@ def calibrate(executable: Path, kind: str, l: int, work: Path) -> dict:
         shells.append({"atom": index, "angular_momentum": 0, "primitives": [(CALIBRATION_S_EXPONENT, "1")]})
         shells.append({"atom": index, "angular_momentum": l, "primitives": [(CALIBRATION_L_EXPONENT, "1")]})
     document = {
-        "schema": {"name": "mahoqc-input", "version": 1},
+        "schema": {"name": "mahoqc-input", "version": 2},
         "system": {"geometry": {"unit": "bohr", "atoms": [{"element": e, "position": list(p)} for e, p in atoms]},
                    "charge": 0, "multiplicity": 2},
         "basis": {"shells": [{"atom": s["atom"], "angular_momentum": s["angular_momentum"],

@@ -795,7 +795,7 @@ including the setting of the back-end thread count and the usage message.
 <a id="input-document"></a>
 ### Input document
 
-The `mahoqc-input` document, version 1. `schema`, `system`, `basis`, and
+The `mahoqc-input` document, version 2. `schema`, `system`, `basis`, and
 `numerics` are required for `mahoqc-integrals`; `output` is optional;
 `method`, when present, is accepted and echoed as for `mahoqc-system`.
 `numerics.thresholds`, when given, must be `{}`: the Boys and range thresholds

@@ -36,7 +36,7 @@
 namespace mahoqc::io {
 
 inline constexpr std::string_view input_schema_name = "mahoqc-input";
-inline constexpr std::int64_t input_schema_version = 1;
+inline constexpr std::int64_t input_schema_version = 2;
 
 // The default of `output.inline_limit`.
 inline constexpr Index default_inline_limit = 1024;

@@ -1,7 +1,7 @@
 {
   "schema": {
     "name": "mahoqc-output",
-    "version": 2
+    "version": 3
   },
   "status": "success",
   "provenance": {
@@ -44,7 +44,7 @@
   "input": {
     "schema": {
       "name": "mahoqc-input",
-      "version": 1
+      "version": 2
     },
     "system": {
       "geometry": {
@@ -96,6 +96,9 @@
       "directory": ".",
       "prefix": "input",
       "inline_limit": 1024
+    },
+    "symmetry": {
+      "enabled": false
     }
   },
   "thresholds": {
@@ -486,6 +489,11 @@
           "first_spherical_function": 5
         }
       ]
+    },
+    "symmetry": {
+      "enabled": false,
+      "selection": "historical_off",
+      "geometry_used": "original"
     }
   },
   "warnings": []

@@ -22,7 +22,8 @@ commit, so that check-regression-files and check-samples accept the new files; t
 checks it and prints the step when it is still to be done.
 
 The migrations registered are listed in tools/mahoqc_regression/migration.py
-(MIGRATIONS): mahoqc-output from version 1 to version 2 (M2 part C).
+(MIGRATIONS): mahoqc-output 1 to 2 (M2 part C); mahoqc-input 1 to 2 and
+mahoqc-output 2 to 3, including echoed inputs (M4 part C).
 
 Exit status: 0 when the files were migrated (or, with --dry-run, would be),
 1 otherwise, 2 for a usage error.

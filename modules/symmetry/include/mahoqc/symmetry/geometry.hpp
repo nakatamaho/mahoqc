@@ -56,4 +56,6 @@ Realization<Real> realize(const system::Molecule<Real>& molecule, const std::str
 // A subgroup changes the working descriptor, never the geometry projection.
 template <RealScalar Real>
 PointGroup<Real> select_subgroup(const PointGroup<Real>& parent, const Subgroup& request);
+// Maximum commuting sign subgroup, across all names and embeddings.
+template <RealScalar Real> PointGroup<Real> aufbau_subgroup(const PointGroup<Real>& parent);
 } // namespace mahoqc::symmetry

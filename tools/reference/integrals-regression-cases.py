@@ -417,7 +417,7 @@ def integer_entry(path: str, types: list[str], justification: str) -> dict:
 def comparison_for(name, molecule, multiplicity, basis, types, speed: str,
                    program: str) -> tuple[dict, dict]:
     document = {
-        "schema": {"name": "mahoqc-input", "version": JsonNumber("1")},
+        "schema": {"name": "mahoqc-input", "version": JsonNumber("2")},
         "system": {"geometry": {"file": f"../../molecules/{molecule}.xyz"}, "charge": JsonNumber("0"),
                    "multiplicity": JsonNumber(str(multiplicity))},
         "basis": basis,
@@ -482,7 +482,7 @@ def comparison_for(name, molecule, multiplicity, basis, types, speed: str,
 def error_case_files(name, molecule, multiplicity, basis, speed, errors) -> tuple[dict, dict]:
     """The input and the comparison specification of a case of ERROR_CASES."""
     document = {
-        "schema": {"name": "mahoqc-input", "version": JsonNumber("1")},
+        "schema": {"name": "mahoqc-input", "version": JsonNumber("2")},
         "system": {"geometry": {"file": f"../../molecules/{molecule}.xyz"}, "charge": JsonNumber("0"),
                    "multiplicity": JsonNumber(str(multiplicity))},
         "basis": basis,

@@ -136,7 +136,7 @@ def document(atoms, type_name: str, shells=None, functions=None, name=None, extr
     if functions is not None:
         basis["functions"] = functions
     result = {
-        "schema": {"name": "mahoqc-input", "version": 1},
+        "schema": {"name": "mahoqc-input", "version": 2},
         "system": {
             "geometry": {"unit": "bohr",
                          "atoms": [{"element": e, "position": p} for e, p in atoms]},

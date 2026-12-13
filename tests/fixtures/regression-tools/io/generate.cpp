@@ -94,7 +94,7 @@ template <typename Real> std::vector<Real> fixture_values() {
 std::string input_text(const std::string& name) {
     const std::string precision = (name == "mpfr") ? ", \"precision_bits\": 256" : "";
     return "{\n"
-           "  \"schema\": { \"name\": \"mahoqc-input\", \"version\": 1 },\n"
+           "  \"schema\": { \"name\": \"mahoqc-input\", \"version\": 2 },\n"
            "  \"system\": { \"geometry\": { \"file\": \"h2.xyz\" }, \"charge\": 0, \"multiplicity\": 1 },\n"
            "  \"method\": { \"name\": \"io-fixture\" },\n"
            "  \"numerics\": { \"scalar_type\": \"" +

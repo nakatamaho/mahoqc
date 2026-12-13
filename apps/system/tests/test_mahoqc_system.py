@@ -90,7 +90,7 @@ def numerics(type_name: str) -> dict:
 def document(atoms: list[tuple[str, list]], type_name: str, charge=0, multiplicity=1,
              unit="bohr", extra: dict | None = None) -> dict:
     result = {
-        "schema": {"name": "mahoqc-input", "version": 1},
+        "schema": {"name": "mahoqc-input", "version": 2},
         "system": {
             "geometry": {
                 "unit": unit,
@@ -153,7 +153,7 @@ def check_success_frame(checks: Checks, name: str, status: int, output, type_nam
     checks.check(f"{name}: member order", list(output) == [
         "schema", "status", "provenance", "input", "thresholds", "results", "warnings", "run"],
         str(list(output)))
-    checks.check(f"{name}: schema", output.get("schema") == {"name": "mahoqc-output", "version": 2})
+    checks.check(f"{name}: schema", output.get("schema") == {"name": "mahoqc-output", "version": 3})
     check_data_members(checks, name, output)
     checks.check(f"{name}: status", output.get("status") == "success", str(output.get("error")))
     provenance = output.get("provenance", {})
@@ -320,7 +320,7 @@ def test_errors(checks: Checks, runner: Runner, types: list[str]) -> None:
     molecules.mkdir(exist_ok=True)
     (molecules / "coincident.xyz").write_text("3\n\nH 0 0 0\nHe 1 0 0\nH 0 0 0\n", encoding="utf-8")
     file_input = {
-        "schema": {"name": "mahoqc-input", "version": 1},
+        "schema": {"name": "mahoqc-input", "version": 2},
         "system": {"geometry": {"file": "molecules/coincident.xyz"}, "charge": 0,
                    "multiplicity": 1},
         "numerics": {"scalar_type": "binary64"},

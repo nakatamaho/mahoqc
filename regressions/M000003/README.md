@@ -1,5 +1,9 @@
 # M3 Hartree–Fock regressions
 
+The [M4 schema migration](../../docs/design/symmetry.md#coordinated-migration)
+sets symmetry explicitly off for every M3 case and echo. `historical_off`
+identifies migrated results without a new detection or any regenerated data.
+
 All cases run `mahoqc-scf` in binary32, binary64, binary128 and MPFR-256
 when the types are enabled. The success cases are neutral and use spherical AOs.
 

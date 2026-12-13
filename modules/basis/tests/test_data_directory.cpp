@@ -137,7 +137,7 @@ template <RealScalar Real> std::string numerics() {
 template <RealScalar Real>
 mahoqc::system::Molecule<Real> molecule_of(const std::vector<std::string>& elements,
                                            int multiplicity = 1) {
-    std::string text = R"({"schema": {"name": "mahoqc-input", "version": 1}, "system": {)"
+    std::string text = R"({"schema": {"name": "mahoqc-input", "version": 2}, "system": {)"
                        R"("geometry": {"unit": "bohr", "atoms": [)";
     for (std::size_t index = 0; index < elements.size(); ++index) {
         text += (index == 0 ? "" : ", ");

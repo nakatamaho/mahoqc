@@ -1,41 +1,4 @@
 #pragma once
-// Standalone output in catalogue order. Group metadata are always inline.
-template <RealScalar R>
-J complex_quantity(const std::vector<Entry<R>>& data, const Indices& shape) {
-    J q = J::object();
-    q.add("unit", J::string("dimensionless"));
-    q.add("shape", integers(shape));
-    q.add("complex", J::boolean(true));
-    auto& values = q.add("values", J::array());
-    for (const auto& z : data) {
-        auto& pair = values.append(J::array());
-        pair.append(io::real_value(z.real));
-        pair.append(io::real_value(z.imag));
-    }
-    return q;
-}
-template <RealScalar R> J catalogue_record(const SpeciesSet<R>& set, Index order) {
-    if (!set.rule.empty()) {
-        J item = J::object();
-        item.add("rule", J::string(set.rule));
-        return item;
-    }
-    J list = J::array();
-    for (const auto& s : set.species) {
-        auto& item = list.append(J::object());
-        item.add("species", J::string(s.label));
-        item.add("dimension", J::integer(s.dimension));
-        auto& members = item.add("members", J::array());
-        for (const auto& r : s.members) {
-            auto& m = members.append(J::object());
-            m.add("label", J::string(r.label));
-            m.add("degree", J::integer(r.degree));
-            m.add("characters", complex_quantity(r.characters, {std::ssize(r.characters)}));
-            m.add("matrices", complex_quantity(r.matrices, {r.degree, r.degree, order}));
-        }
-    }
-    return list;
-}
 J replace_field(const J& object, std::string_view key, const J& value) {
     J result = J::object();
     for (const auto& item : object.members())
@@ -96,14 +59,7 @@ void basis_job(const Input& input, const mahoqc::system::Molecule<R>& molecule,
                         e.location());
         }
     }();
-    auto& blocks = out.add("blocks", J::array());
-    for (const auto& block : a.blocks) {
-        auto& item = blocks.append(J::object());
-        item.add("species", J::string(block.species));
-        item.add("dimension", J::integer(block.dimension));
-        item.add("copies", J::integer(block.copies));
-        item.add("offset", J::integer(block.offset));
-    }
+    group_io::blocks_record(out, a);
     constexpr std::string_view name = "adapted_coefficients";
     try {
         out.add(name,

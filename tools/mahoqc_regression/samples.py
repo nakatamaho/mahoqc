@@ -115,6 +115,8 @@ def check_sample(directory: Path) -> list[str]:
         document, schema_problems = load(input_path, "mahoqc-input")
         problems += schema_problems
         if not schema_problems:
+            if directory.parent.name == 'M000003' and document.get('symmetry') != {'enabled': False}:
+                problems.append(f'{input_path}: historical SCF requires explicit symmetry off')
             geometry_file, input_problems = _check_input(document, directory, str(input_path))
             problems += input_problems
     for path in sorted(directory.iterdir()):

@@ -91,7 +91,7 @@ std::string neutral_multiplicity(const std::vector<AtomText>& atoms) {
 }
 
 template <RealScalar Real> std::string inline_document(const GeometryText& geometry) {
-    std::string text = R"({"schema": {"name": "mahoqc-input", "version": 1}, "system": {)"
+    std::string text = R"({"schema": {"name": "mahoqc-input", "version": 2}, "system": {)"
                        R"("geometry": {"unit": ")" +
                        geometry.unit + R"(", "atoms": [)";
     for (std::size_t index = 0; index < geometry.atoms.size(); ++index) {

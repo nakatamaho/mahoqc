@@ -53,8 +53,9 @@ def request(folder, molecule, basis, scalar, bits, method="rhf"):
     if bits is not None:
         numerics["precision_bits"] = bits
     return {
-        "schema": {"name": "mahoqc-input", "version": 1},
+        "schema": {"name": "mahoqc-input", "version": 2},
         "system": {"geometry": geometry, "charge": 0, "multiplicity": 1 if method == "rhf" else 2},
+        "symmetry": {"enabled": False},
         "basis": {"name": basis}, "method": {"name": method}, "numerics": numerics,
     }
 

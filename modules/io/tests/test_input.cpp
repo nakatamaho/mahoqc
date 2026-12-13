@@ -35,7 +35,7 @@ std::string with_type(std::string_view text, std::string_view type) {
 
 // A valid input document with an inline geometry in bohr.
 constexpr std::string_view valid_document = R"({
-  "schema": {"name": "mahoqc-input", "version": 1},
+  "schema": {"name": "mahoqc-input", "version": 2},
   "system": {
     "geometry": {
       "unit": "bohr",
@@ -101,7 +101,7 @@ template <RealScalar Real> void test_inline_geometry() {
     const std::string expected = with_type(R"({
   "schema": {
     "name": "mahoqc-input",
-    "version": 1
+    "version": 2
   },
   "system": {
     "geometry": {
@@ -161,7 +161,7 @@ template <RealScalar Real> void test_angstrom() {
     // that forms the factor, and the final division. The relative error is
     // therefore below 3 epsilon (a floating-point comparison tolerance).
     const std::string text = with_type(R"({
-  "schema": {"name": "mahoqc-input", "version": 1},
+  "schema": {"name": "mahoqc-input", "version": 2},
   "system": {
     "geometry": {"atoms": [{"element": "H", "position": [1.058354421088, "-0.529177210544", 0]}]},
     "charge": 0,
@@ -187,7 +187,7 @@ template <RealScalar Real> void test_angstrom() {
     // A coordinate in angstrom that is finite in Real but not in bohr.
     const std::string largest = mahoqc::format_decimal(scalar_traits<Real>::largest());
     const std::string overflowing = with_type(
-        R"({"schema": {"name": "mahoqc-input", "version": 1},
+        R"({"schema": {"name": "mahoqc-input", "version": 2},
             "system": {"geometry": {"atoms": [{"element": "H", "position": [0, 0, ")" +
             largest + R"("]}]}, "charge": 0, "multiplicity": 2},
             "numerics": {"scalar_type": "@TYPE@"}})",
@@ -206,7 +206,7 @@ template <RealScalar Real> void test_xyz_geometry() {
                "3\r\nwater\r\nO 0.0 0.0 +0.1173\r\nH 0.0 0.7572 -0.4692\r\n"
                "H 0.0 -0.7572 -0.4692\r\n\r\n");
     const std::string text = with_type(R"({
-  "schema": {"name": "mahoqc-input", "version": 1},
+  "schema": {"name": "mahoqc-input", "version": 2},
   "system": {"geometry": {"file": "molecules/water.xyz"}, "charge": 0, "multiplicity": 1},
   "numerics": {"scalar_type": "@TYPE@", "threads": 4, "thresholds": {}},
   "output": {"directory": "results", "prefix": "w", "inline_limit": 0}
@@ -244,7 +244,7 @@ template <RealScalar Real> void test_xyz_geometry() {
     // column in the message.
     write_text(directory.path() / "bad.xyz", "1\n\nH 0 0 0x1\n");
     const std::string bad = with_type(R"({
-  "schema": {"name": "mahoqc-input", "version": 1},
+  "schema": {"name": "mahoqc-input", "version": 2},
   "system": {"geometry": {"file": "bad.xyz"}, "charge": 0, "multiplicity": 2},
   "numerics": {"scalar_type": "@TYPE@"}
 })",
@@ -260,7 +260,7 @@ template <RealScalar Real> void test_xyz_geometry() {
     // A coordinate outside the range of the type, in a file.
     write_text(directory.path() / "far.xyz", "1\n\nH 0 0 1e400000000\n");
     const std::string far = with_type(R"({
-  "schema": {"name": "mahoqc-input", "version": 1},
+  "schema": {"name": "mahoqc-input", "version": 2},
   "system": {"geometry": {"file": "far.xyz"}, "charge": 0, "multiplicity": 2},
   "numerics": {"scalar_type": "@TYPE@"}
 })",
@@ -268,7 +268,7 @@ template <RealScalar Real> void test_xyz_geometry() {
     MAHOQC_CHECK_THROWS_AT(mahoqc::io::read_input<Real>(parse_json(far), source),
                            ErrorKind::invalid_input, "system.geometry.file");
     const std::string missing = with_type(R"({
-  "schema": {"name": "mahoqc-input", "version": 1},
+  "schema": {"name": "mahoqc-input", "version": 2},
   "system": {"geometry": {"file": "missing.xyz"}, "charge": 0, "multiplicity": 2},
   "numerics": {"scalar_type": "@TYPE@"}
 })",
@@ -284,7 +284,7 @@ template <RealScalar Real> void test_atom_source() {
     mahoqc::test::TemporaryDirectory directory;
     std::filesystem::create_directory(directory.path() / "molecules");
     const std::string document_text = R"({
-  "schema": {"name": "mahoqc-input", "version": 1},
+  "schema": {"name": "mahoqc-input", "version": 2},
   "system": {"geometry": {"file": "@FILE@"}, "charge": 0, "multiplicity": 1},
   "numerics": {"scalar_type": "@TYPE@"}
 })";
@@ -445,21 +445,21 @@ template <RealScalar Real> void test_invalid_documents() {
     // Schema record.
     MAHOQC_CHECK_THROWS_AT(read<Real>(edited(type, "\"mahoqc-input\"", "\"mahoqc-output\"")),
                            invalid, "schema.name");
-    MAHOQC_CHECK_THROWS_AT(read<Real>(edited(type, "\"version\": 1", "\"version\": 2")), invalid,
+    MAHOQC_CHECK_THROWS_AT(read<Real>(edited(type, "\"version\": 2", "\"version\": 1")), invalid,
                            "schema.version");
-    MAHOQC_CHECK_THROWS_AT(read<Real>(edited(type, "\"version\": 1", "\"version\": 1.0")), invalid,
+    MAHOQC_CHECK_THROWS_AT(read<Real>(edited(type, "\"version\": 2", "\"version\": 2.0")), invalid,
                            "schema.version");
-    MAHOQC_CHECK_THROWS_AT(read<Real>(edited(type, "\"version\": 1", "\"version\": 1, \"x\": 0")),
+    MAHOQC_CHECK_THROWS_AT(read<Real>(edited(type, "\"version\": 2", "\"version\": 2, \"x\": 0")),
                            invalid, "schema.x");
-    MAHOQC_CHECK_THROWS_AT(read<Real>(edited(type, "\"version\": 1}", "\"version\": 1}, \"x\": 0")),
+    MAHOQC_CHECK_THROWS_AT(read<Real>(edited(type, "\"version\": 2}", "\"version\": 2}, \"x\": 0")),
                            invalid, "x");
     {
         // The schema record must come first.
         std::string moved = with_type(valid_document, type);
-        const std::string schema = "\n  \"schema\": {\"name\": \"mahoqc-input\", \"version\": 1},";
+        const std::string schema = "\n  \"schema\": {\"name\": \"mahoqc-input\", \"version\": 2},";
         moved.erase(moved.find(schema), schema.size());
         moved.replace(moved.rfind('}'), 1,
-                      ", \"schema\": {\"name\": \"mahoqc-input\", \"version\": 1}}");
+                      ", \"schema\": {\"name\": \"mahoqc-input\", \"version\": 2}}");
         MAHOQC_CHECK_THROWS_AT(read<Real>(moved), invalid, "schema");
     }
     MAHOQC_CHECK_THROWS_AT(read<Real>("[]"), invalid, "(document)");
@@ -605,7 +605,7 @@ void test_output_options() {
 void test_xyz_read_once() {
     mahoqc::test::TemporaryDirectory directory;
     const JsonValue document = parse_json(R"({
-  "schema": {"name": "mahoqc-input", "version": 1},
+  "schema": {"name": "mahoqc-input", "version": 2},
   "system": {"geometry": {"file": "g.xyz"}, "charge": 0, "multiplicity": 2},
   "numerics": {"scalar_type": "binary64"}
 })");
@@ -625,19 +625,19 @@ void test_xyz_read_once() {
 
     // read_run_settings checks only the presence and kind of `system`.
     const JsonValue without_charge = parse_json(R"({
-  "schema": {"name": "mahoqc-input", "version": 1},
+  "schema": {"name": "mahoqc-input", "version": 2},
   "system": {"geometry": {"file": "missing.xyz"}},
   "numerics": {"scalar_type": "binary64"}
 })");
     static_cast<void>(mahoqc::io::read_run_settings(without_charge, source));
     MAHOQC_CHECK_THROWS_AT(mahoqc::io::read_run_settings(parse_json(R"({
-  "schema": {"name": "mahoqc-input", "version": 1},
+  "schema": {"name": "mahoqc-input", "version": 2},
   "numerics": {"scalar_type": "binary64"}
 })"),
                                                          source),
                            ErrorKind::invalid_input, "system");
     MAHOQC_CHECK_THROWS_AT(mahoqc::io::read_run_settings(parse_json(R"({
-  "schema": {"name": "mahoqc-input", "version": 1},
+  "schema": {"name": "mahoqc-input", "version": 2},
   "system": [],
   "numerics": {"scalar_type": "binary64"}
 })"),

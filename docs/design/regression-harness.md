@@ -396,7 +396,9 @@ the file. `update-reference` refuses an output whose echo differs, and
 `check-regression-files` reports such a self reference.
 
 M3 SCF cases spell out the method and basis options added to the echo (core
-initial guess, iteration cap and spherical representation). The harness does
+initial guess, iteration cap and spherical representation), and explicitly
+disable symmetry. New off runs record detection limits separately; the M3
+archives have the historical-off marker and no invented limits. The harness does
 not recalculate SCF defaults in Python: it requires the three positive
 effective thresholds in the top-level output `thresholds` record, and checks
 that the echo uses those values for omitted thresholds and preserves the text
@@ -816,6 +818,8 @@ The migrations made so far:
 
 | Schema | From | To | Change | Path map |
 | --- | --- | --- | --- | --- |
+| `mahoqc-input` | 1 | 2 | [M4 migration](symmetry.md#coordinated-migration): explicit off for historical SCF inputs and archived guesses | empty |
+| `mahoqc-output` | 2 | 3 | Upgrade the identified echo schema as well, add historical-off to successful SCF results only; compare every original value except the two validated version transitions | empty |
 | `mahoqc-output` | 1 | 2 | `"data_files": []` added to `provenance` after `constants_set`, and `"data_directory": null` to `run` where a document has one (M2 part C, [`input-output-schema.md`](input-output-schema.md#provenance)); every number of the 40 M1 self references unchanged | empty |
 
 <a id="choices-made-in-drafting"></a>

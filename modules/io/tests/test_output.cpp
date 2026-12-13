@@ -173,7 +173,7 @@ mahoqc::io::OutputParts example_parts() {
     mahoqc::io::OutputParts parts;
     parts.provenance = mahoqc::io::provenance_record(
         "mahoqc-test", mahoqc::io::scalar_type_record<mahoqc::Binary64>(), test_back_end);
-    parts.input = parse_json(R"({"schema": {"name": "mahoqc-input", "version": 1}})");
+    parts.input = parse_json(R"({"schema": {"name": "mahoqc-input", "version": 2}})");
     parts.thresholds = JsonValue::object();
     parts.warnings = {"first warning", "second warning"};
     parts.run.started = std::chrono::system_clock::time_point{};
@@ -190,7 +190,7 @@ void test_success_document() {
                  (std::vector<std::string>{"schema", "status", "provenance", "input", "thresholds",
                                            "results", "warnings", "run"}));
     MAHOQC_CHECK(*document.find("schema") ==
-                 parse_json(R"({"name": "mahoqc-output", "version": 2})"));
+                 parse_json(R"({"name": "mahoqc-output", "version": 3})"));
     MAHOQC_CHECK(document.find("status")->string_value() == "success");
     MAHOQC_CHECK(*document.find("results") == results);
     MAHOQC_CHECK(*document.find("warnings") ==

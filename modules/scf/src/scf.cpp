@@ -6,6 +6,9 @@
 #include "mahoqc/core/index.hpp"
 #include "mahoqc/linalg/operations.hpp"
 
+#include "mahoqc/linalg/thin_svd.hpp"
+#include <map>
+#include <tuple>
 #include <algorithm>
 #include <deque>
 #include <limits>
@@ -132,6 +135,8 @@ Orthogonalization<R> reduce_overlap(ConstMatrixView<R> s, const R& cutoff, Index
 }
 
 namespace {
+#include "blocked.hpp"
+
 template <class R> Matrix<R> restart_coordinates(const Matrix<R>& c, Index occupied,
                                                   const Orthogonalization<R>& ortho,
                                                   ConstMatrixView<R> s, const R& limit) {
@@ -296,7 +301,20 @@ namespace {
 template <class R> Matrix<R> physical(const ScfProblem<R>& problem, const Matrix<R>& h,
                                       const Matrix<R>& p, R& one, R& two,
                                       const Matrix<R>& alpha, const Matrix<R>& beta, Matrix<R>& fb,
-                                      bool spin_resolved, const Matrix<R>& open, Matrix<R>& b) {
+                                      bool spin_resolved, const Matrix<R>& open, Matrix<R>& b,
+                                      bool compensate) {
+    // SCF-EQ-001. Limit accumulation before small overlap modes magnify
+    // the AO error. Keep the original M3 sum when symmetry is disabled.
+    const auto add = [compensate](R& sum, R& error, const R& term) {
+        if (!compensate) {
+            sum += term;
+            return;
+        }
+        const R corrected = term - error;
+        const R next = sum + corrected;
+        error = (next - sum) - corrected;
+        sum = next;
+    };
     const Index k = h.rows();
     Matrix<R> f(k, k);
     const auto integral = [&](Index i, Index j, Index l, Index m) -> const R& {
@@ -305,13 +323,15 @@ template <class R> Matrix<R> physical(const ScfProblem<R>& problem, const Matrix
     for (Index j = 0; j < k; ++j) {
         for (Index i = j; i < k; ++i) {
             R coulomb(0), exchange(0), exchange_beta(0), exchange_open(0);
+            R direct_error(0), exchange_error(0), beta_error(0), open_error(0);
             for (Index m = 0; m < k; ++m) {
                 for (Index l = 0; l < k; ++l) {
-                    coulomb += p(l, m) * integral(i, j, l, m);
+                    add(coulomb, direct_error, p(l, m) * integral(i, j, l, m));
                     const R& exchange_integral = integral(i, l, j, m);
-                    exchange += (spin_resolved ? alpha(l, m) : p(l, m)) * exchange_integral;
-                    if (spin_resolved) { exchange_beta += beta(l, m) * exchange_integral; }
-                    if (b.rows()) { exchange_open += open(l, m) * exchange_integral; }
+                    add(exchange, exchange_error,
+                        (spin_resolved ? alpha(l, m) : p(l, m)) * exchange_integral);
+                    if (spin_resolved) add(exchange_beta, beta_error, beta(l, m) * exchange_integral);
+                    if (b.rows()) add(exchange_open, open_error, open(l, m) * exchange_integral);
                 }
             }
             if (b.rows()) { b(i, j) = b(j, i) = exchange_open; }
@@ -395,27 +415,60 @@ ScfResult<Real> detail::solve_with_trial_eigen(const ScfProblem<Real>& p, const 
     const Real metric_limit = Real(8) * math::sqrt(epsilon);
     const Index k = p.overlap.rows(), occupied = p.n_alpha;
     auto ortho = reduce_overlap(p.overlap, o.overlap_eigenvalue, occupied);
+    const Index rank = ortho.x.columns();
+    const auto* symmetry = o.prepare ? &o.prepare(ortho.x) : nullptr;
     const auto& x = ortho.x;
-    const Index rank = x.columns();
+    Labels labels;
+    bool ambiguous = false;
     const bool uhf = o.method == Method::uhf, rohf = o.method == Method::rohf;
     const bool spin_resolved = uhf || rohf;
     const std::size_t blocks = uhf ? 2 : 1;
     const std::array<Index, 2> counts{occupied, p.n_beta};
+    if (symmetry) {
+        if (x.rows() != k || x.columns() != rank) invalid("Invalid symmetry frame dimensions");
+        const auto sx = product<Real>(p.overlap, x);
+        if (!metric_ok<Real>(x, sx, metric_limit))
+            invalid("Invalid symmetry frame");
+        validate_blocks(*symmetry, rank, o.method, counts);
+    }
     std::array<Matrix<Real>, 2> orbitals;
     if (guess) {
         const auto start = guess();
         if (start.beta.has_value() != uhf) { invalid("Invalid starting spin blocks", "method.guess"); }
         orbitals[0] = restart_coordinates(start.occupied, occupied, ortho, p.overlap, metric_limit);
         if (uhf) { orbitals[1] = restart_coordinates(*start.beta, p.n_beta, ortho, p.overlap, metric_limit); }
+        if (symmetry) {
+            validate_blocks(*symmetry, rank, o.method, counts);
+            for (std::size_t s = 0; s < blocks; ++s)
+                check_start(*symmetry, orbitals[s], start.labels[s], rohf ? p.n_beta : 0);
+            if (symmetry->fixed) {
+                Allocation actual(symmetry->blocks.size());
+                for (std::size_t s = 0; s < 2; ++s) {
+                    const auto& source = start.labels[uhf ? s : 0];
+                    for (Index j = 0; j < counts[s]; ++j)
+                        ++actual[source[static_cast<std::size_t>(j)].species][s];
+                }
+                if (actual != symmetry->fixed.value())
+                    invalid("Starting occupations differ from fixed counts", "method.guess");
+            }
+        }
     }
     Matrix<Real> h(k, k);
     for (Index j = 0; j < k; ++j) {
         for (Index i = j; i < k; ++i) { h(i, j) = h(j, i) = p.kinetic(i, j) + p.attraction(i, j); }
     }
+    if (guess && symmetry) {
+        const auto core = project<Real>(x, h);
+        checked_operator(*symmetry, core, spectral(core), "restart core");
+    }
     if (!guess) {
         orbitals[0] = project<Real>(x, h);
-        eigen(orbitals[0], "core guess eigensolve");
-        if (uhf) { orbitals[1] = orbitals[0].clone(); }
+        if (symmetry) {
+            blocked_step(*symmetry, orbitals, o.method, counts, 0, labels, ambiguous);
+        } else {
+            eigen(orbitals[0], "core guess eigensolve");
+            if (uhf) { orbitals[1] = orbitals[0].clone(); }
+        }
     }
     std::deque<detail::Pair<Real>> pairs;
     std::vector<Iteration<Real>> history;
@@ -424,6 +477,7 @@ ScfResult<Real> detail::solve_with_trial_eigen(const ScfProblem<Real>& p, const 
         std::array<Matrix<Real>, 2> c, spin_density, d, f, projected;
         for (std::size_t s = 0; s < blocks; ++s) {
             const auto filled = orbitals[s].block(0, 0, rank, counts[s]);
+            if (symmetry) check_projector<Real>(*symmetry, filled, nullptr, guess && step == 1);
             const Real weight(spin_resolved ? 1 : 2);
             c[s] = product<Real>(x, filled);
             spin_density[s] = product<Real>(c[s], c[s], normal, transposed, weight);
@@ -435,6 +489,7 @@ ScfResult<Real> detail::solve_with_trial_eigen(const ScfProblem<Real>& p, const 
         if (rohf) {
             // ROH-EQ-001: the same spatial frame supplies both spin blocks.
             const auto closed = orbitals[0].block(0, 0, rank, p.n_beta);
+            if (symmetry) check_projector<Real>(*symmetry, closed, nullptr, guess && step == 1);
             const auto cc = product<Real>(x, closed);
             spin_density[1] = product<Real>(cc, cc, normal, transposed);
             symmetrize(spin_density[1]);
@@ -460,7 +515,7 @@ ScfResult<Real> detail::solve_with_trial_eigen(const ScfProblem<Real>& p, const 
         }
         Real one(0), two(0);
         f[0] = physical(p, h, density, one, two, spin_density[0], spin_density[1], f[1],
-                        spin_resolved, open, exchange_open);
+                        spin_resolved, open, exchange_open, symmetry != nullptr);
         const Real total = one + two + p.nuclear_repulsion;
         if (!math::is_finite(total)) { numerical(stage + ": nonfinite physical Fock or energy"); }
         const Index columns = uhf ? 2 * rank : rank;
@@ -471,6 +526,10 @@ ScfResult<Real> detail::solve_with_trial_eigen(const ScfProblem<Real>& p, const 
             if (rohf) {
                 // ROH-EQ-002 in retained coordinates: W = D / 2.
                 const auto beta_fock = project<Real>(x, f[1]);
+                if (symmetry) {
+                    checked_operator(*symmetry, projected[0], spectral(projected[0]), stage);
+                    checked_operator(*symmetry, beta_fock, spectral(beta_fock), stage);
+                }
                 if (!finite<Real>(f[1]) || !finite<Real>(beta_fock)) {
                     numerical(stage + ": nonfinite physical Fock or energy");
                 }
@@ -491,6 +550,7 @@ ScfResult<Real> detail::solve_with_trial_eigen(const ScfProblem<Real>& p, const 
                     }
                 }
             }
+            if (symmetry) checked_operator(*symmetry, projected[s], spectral(projected[s]), stage);
             const auto fd = product<Real>(projected[s], d[s]);
             if (!finite<Real>(f[s]) || !finite<Real>(projected[s])) {
                 numerical(stage + ": nonfinite physical Fock or energy");
@@ -519,20 +579,35 @@ ScfResult<Real> detail::solve_with_trial_eigen(const ScfProblem<Real>& p, const 
                     Matrix<Real> rotated(rank, rank);
                     const Index first = rohf ? p.n_beta : counts[s];
                     const Index second = counts[s];
-                    for (const auto& [start, count] : {std::pair{Index(0), first},
-                                                       std::pair{first, second - first},
-                                                       std::pair{second, rank - second}}) {
-                        if (count == 0) { continue; }
-                        const auto block = orbitals[s].block(0, start, rank, count);
-                        auto operator_block = project<Real>(block, projected[s]);
-                        const Vector<Real> values = eigen(operator_block, stage + " final in-class eigensolve");
-                        const auto rotated_block = product<Real>(block, operator_block);
-                        for (Index j = 0; j < count; ++j) {
-                            energies[s](start + j) = values(j);
-                            for (Index i = 0; i < rank; ++i) { rotated(i, start + j) = rotated_block(i, j); }
+                    if (symmetry) {
+                        rotated = canonical(*symmetry, orbitals[s], projected[s], first, second,
+                                            energies[s], labels[s], stage);
+                    } else {
+                        for (const auto& [start, count] :
+                             {std::pair{Index(0), first}, std::pair{first, second - first},
+                              std::pair{second, rank - second}}) {
+                            if (count == 0) {
+                                continue;
+                            }
+                            const auto block = orbitals[s].block(0, start, rank, count);
+                            auto operator_block = project<Real>(block, projected[s]);
+                            const Vector<Real> values =
+                                eigen(operator_block, stage + " final in-class eigensolve");
+                            const auto rotated_block = product<Real>(block, operator_block);
+                            for (Index j = 0; j < count; ++j) {
+                                energies[s](start + j) = values(j);
+                                for (Index i = 0; i < rank; ++i) {
+                                    rotated(i, start + j) = rotated_block(i, j);
+                                }
+                            }
                         }
                     }
                     coefficients[s] = product<Real>(x, rotated);
+                    if (symmetry) {
+                        const auto sc = product<Real>(p.overlap, coefficients[s]);
+                        if (!isometric<Real>(coefficients[s], sc, k))
+                            numerical(stage + ": lifted orbital metric loss");
+                    }
                     if (!finite<Real>(coefficients[s])) { numerical(stage + ": nonfinite final coefficients"); }
                 }
                 ScfResult<Real> result{total, one, two, p.nuclear_repulsion, std::move(coefficients[0]),
@@ -559,6 +634,8 @@ ScfResult<Real> detail::solve_with_trial_eigen(const ScfProblem<Real>& p, const 
                     result.restricted_open.emplace(std::move(spin_density[0]),
                                                    std::move(spin_density[1]), spin);
                 }
+                result.labels = std::move(labels);
+                result.ambiguous_filling = ambiguous;
                 return result;
             }
         }
@@ -588,6 +665,10 @@ ScfResult<Real> detail::solve_with_trial_eigen(const ScfProblem<Real>& p, const 
             }
         } else {
             orbitals[0] = std::move(trial);
+        }
+        if (symmetry) {
+            blocked_step(*symmetry, orbitals, o.method, counts, step, labels, ambiguous);
+            continue;
         }
         for (std::size_t s = 0; s < blocks; ++s) {
             if (trial_eigen) { trial_eigen(orbitals[s], x); }

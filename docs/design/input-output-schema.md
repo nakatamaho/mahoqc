@@ -51,10 +51,13 @@ follows [`scalar-types.md`](scalar-types.md), and units follow
 <a id="schema-identification"></a>
 ## Schema identification
 
-Every document begins with its schema record.
+Every document begins with its schema record. The current versions are
+`mahoqc-input` 2 and `mahoqc-output` 3. The [M4 migration](symmetry.md#coordinated-migration)
+also upgrades embedded echoes and archived guesses. Only the current versions
+are accepted, including for SCF file restart.
 
 ```json
-{ "schema": { "name": "mahoqc-input", "version": 1 } }
+{ "schema": { "name": "mahoqc-input", "version": 2 } }
 ```
 
 `name` is `mahoqc-input` or `mahoqc-output`. `version` is an integer that
@@ -139,7 +142,7 @@ the overlap matrix, has the unit name `dimensionless`
 
 ```json
 {
-  "schema": { "name": "mahoqc-input", "version": 1 },
+  "schema": { "name": "mahoqc-input", "version": 2 },
   "system": {
     "geometry": { "file": "water.xyz" },
     "charge": 0,
@@ -155,6 +158,7 @@ the overlap matrix, has the unit name `dimensionless`
 | `schema` | Schema name and version | This document |
 | `system` | Geometry, total charge, spin multiplicity | This document and [`system.md`](system.md) |
 | `method` | Method name and its options | The design document of each method module |
+| `symmetry` | Optional object; SCF defaults to enabled. Standalone accepts geometry and subgroup requests. Other programs pass it through. | [Symmetry](symmetry.md#input-and-catalogue-discovery) |
 | `basis` | Basis set selection, where the method uses one | [`integrals.md`](integrals.md#input-document) ("Input document") and [`basis.md`](basis.md) (M2) |
 | `numerics` | Scalar type, precision for `mpfr`, thread count, thresholds | This document and [`scalar-types.md`](scalar-types.md) |
 | `output` | Where side-car files are written and when | This document and [`side-car-format.md`](side-car-format.md) |
@@ -270,7 +274,7 @@ input file the output was computed from.
 
 ## Output document
 
-Historical version-1 envelope example (the current output version is 2):
+Historical version-1 envelope example (the current output version is 3):
 
 ```json
 {
@@ -348,8 +352,8 @@ Historical version-1 envelope example (the current output version is 2):
   rule of [Schema identification](#schema-identification) requires a new
   version, because a document without `provenance.data_files` and
   `run.data_directory` is rejected under the new definition. With these
-  members the output schema is `mahoqc-output` version 2; `mahoqc-input`
-  stays at version 1. `tools/migrate-schema.py` migrates every self reference
+  members the M2 output schema became `mahoqc-output` version 2; `mahoqc-input`
+  stayed at version 1 until M4. `tools/migrate-schema.py` migrates every self reference
   from version 1 to version 2 by adding `"data_files": []` to `provenance`
   and `"data_directory": null` to `run`, which moves and changes no number,
   as [`regression-harness.md`](regression-harness.md#migration) and

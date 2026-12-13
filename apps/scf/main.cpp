@@ -9,6 +9,7 @@
 #include "mahoqc/core/real_types.hpp"
 #include "mahoqc/core/scalar.hpp"
 #include "mahoqc/scf/scf.hpp"
+#include "mahoqc/symmetry/species.hpp"
 #include "mahoqc/integrals/integrals.hpp"
 #include "mahoqc/io/input.hpp"
 #include "mahoqc/io/json.hpp"
@@ -29,6 +30,7 @@
 #include <cstdint>
 #include <exception>
 #include <iostream>
+#include <limits>
 #include <optional>
 #include <span>
 #include <string>
@@ -83,11 +85,12 @@ mahoqc::io::LinearAlgebraBackEnd back_end() {
                                             .threads = backend_threads()};
 }
 
+#include "../common/symmetry.hpp"
 #include "calculate.hpp"
 
 // Steps 1 to 5. Returns the results.
 mahoqc::io::JsonValue run(std::string_view argument, mahoqc::io::OutputParts& parts,
-                          mahoqc::basis::DataUse& use) {
+                          mahoqc::basis::DataUse& use, std::string& detected) {
     const mahoqc::io::InputDocument document = mahoqc::io::load_input_document(argument);
     const mahoqc::io::RunSettings settings =
         mahoqc::io::read_run_settings(document.json, document.source, threshold_names);
@@ -100,19 +103,19 @@ mahoqc::io::JsonValue run(std::string_view argument, mahoqc::io::OutputParts& pa
 
     const std::string& type = settings.numerics.scalar_type;
     if (type == "binary32") {
-        return calculate<mahoqc::Binary32>(document, parts, use);
+        return calculate<mahoqc::Binary32>(document, parts, use, detected);
     }
     if (type == "binary64") {
-        return calculate<mahoqc::Binary64>(document, parts, use);
+        return calculate<mahoqc::Binary64>(document, parts, use, detected);
     }
 #if defined(MAHOQC_ENABLE_BINARY128)
     if (type == "binary128") {
-        return calculate<mahoqc::Binary128>(document, parts, use);
+        return calculate<mahoqc::Binary128>(document, parts, use, detected);
     }
 #endif
 #if defined(MAHOQC_ENABLE_MPFR)
     if (type == "mpfr") {
-        return calculate<mahoqc::MultiPrecision>(document, parts, use);
+        return calculate<mahoqc::MultiPrecision>(document, parts, use, detected);
     }
 #endif
     // read_run_settings accepts only the scalar types of this build.
@@ -132,6 +135,7 @@ int main(int argc, char** argv) {
     // the basis-set data is read; written to success and error documents.
     mahoqc::basis::DataUse use;
     mahoqc::io::JsonValue output;
+    std::string detected;
     int status = success_exit_status;
     try {
         // Before the scalar type is known.
@@ -142,14 +146,15 @@ int main(int argc, char** argv) {
                                 "usage: mahoqc-scf <input.json>, or mahoqc-scf - to "
                                 "read the input from standard input");
         }
-        mahoqc::io::JsonValue results = run(argv[1], parts, use);
+        mahoqc::io::JsonValue results = run(argv[1], parts, use, detected);
         parts.run.wall_time = std::chrono::duration_cast<std::chrono::nanoseconds>(
             std::chrono::steady_clock::now() - start);
         parts.data_files = data_files_record(use);
         parts.run.data_directory = data_directory_record(use);
         output = mahoqc::io::success_document(parts, std::move(results));
     } catch (...) {
-        const mahoqc::io::ErrorReport report = mahoqc::io::error_report(std::current_exception());
+        auto report = mahoqc::io::error_report(std::current_exception());
+        if (!detected.empty()) report.message = "Detected group: " + detected + "; " + report.message;
         parts.run.wall_time = std::chrono::duration_cast<std::chrono::nanoseconds>(
             std::chrono::steady_clock::now() - start);
         try {

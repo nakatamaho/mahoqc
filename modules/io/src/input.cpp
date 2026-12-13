@@ -225,7 +225,7 @@ OutputOptions read_output(const JsonValue& document, const InputSource& source, 
 
 void check_document(const JsonValue& document) {
     require_kind(document, JsonKind::object, std::string(document_location));
-    require_known_keys(document, {"schema", "system", "method", "basis", "numerics", "output"},
+    require_known_keys(document, {"schema", "system", "method", "basis", "symmetry", "numerics", "output"},
                        root);
 }
 
@@ -371,7 +371,7 @@ RunSettings read_settings(const JsonValue& document, const InputSource& source,
     settings.output = read_output(document, source, output_echo);
     require_kind(require_member(document, "system", root), JsonKind::object,
                  member_location(root, "system"));
-    for (const std::string_view section : {"method", "basis"}) {
+    for (const std::string_view section : {"method", "basis", "symmetry"}) {
         if (const JsonValue* value = document.find(section); value != nullptr) {
             require_kind(*value, JsonKind::object, member_location(root, section));
         }
@@ -514,6 +514,7 @@ InputText read_input_text(const JsonValue& document, const InputSource& source,
     if (!result.basis.is_null()) {
         result.echo.add("basis", result.basis);
     }
+    if (const JsonValue* symmetry = document.find("symmetry")) { result.echo.add("symmetry", *symmetry); }
     result.echo.add("numerics", std::move(numerics_echo));
     result.echo.add("output", std::move(output_echo));
     return result;

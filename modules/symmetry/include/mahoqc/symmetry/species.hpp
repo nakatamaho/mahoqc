@@ -34,6 +34,9 @@ template <RealScalar R> struct Adaptation {
     std::vector<Block> blocks;
     linalg::Matrix<R> frame;                  // Working X: coefficients = frame * retained.
     linalg::Matrix<R> retained, coefficients; // columns: species, row, copy (fastest)
+    // Compressed operations (continuous: generators or Fourier units) for
+    // independent projector checks in the fixed frame, with generator scales.
+    std::vector<std::pair<linalg::Matrix<R>, Index>> checks;
     R leakage = 0, metric_defect = 0;
 };
 enum class FrameMode { refine, fixed };

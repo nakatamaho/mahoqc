@@ -1,11 +1,24 @@
 {
-  "schema": { "name": "mahoqc-input", "version": 1 },
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
   "system": {
-    "geometry": { "file": "water.xyz" },
+    "geometry": {
+      "file": "water.xyz"
+    },
     "charge": 0,
     "multiplicity": 1
   },
-  "basis": { "name": "cc-pvdz", "functions": "spherical" },
-  "numerics": { "scalar_type": "mpfr", "precision_bits": 256 },
-  "output": { "directory": "integrals" }
+  "basis": {
+    "name": "cc-pvdz",
+    "functions": "spherical"
+  },
+  "numerics": {
+    "scalar_type": "mpfr",
+    "precision_bits": 256
+  },
+  "output": {
+    "directory": "integrals"
+  }
 }

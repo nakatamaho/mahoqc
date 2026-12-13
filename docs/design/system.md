@@ -595,7 +595,7 @@ Details fixed when the executable was implemented:
 ### Input document
 
 The input is the `mahoqc-input` document of
-[`input-output-schema.md`](input-output-schema.md) ("Input document"), version 1,
+[`input-output-schema.md`](input-output-schema.md) ("Input document"), version 2,
 with no new keys.
 
 - `schema`, `system`, and `numerics` are required; `output` is optional and
@@ -616,7 +616,7 @@ Example:
 
 ```json
 {
-  "schema": { "name": "mahoqc-input", "version": 1 },
+  "schema": { "name": "mahoqc-input", "version": 2 },
   "system": {
     "geometry": {
       "unit": "bohr",
@@ -635,7 +635,7 @@ Example:
 ### Output document
 
 The output is the `mahoqc-output` document of
-[`input-output-schema.md`](input-output-schema.md) ("Output document"), version 1.
+[`input-output-schema.md`](input-output-schema.md) ("Output document"), version 3.
 `provenance.program` is `mahoqc-system`, `thresholds` is `{}`, and `warnings`
 is empty. `results` has these members, in this order:
 

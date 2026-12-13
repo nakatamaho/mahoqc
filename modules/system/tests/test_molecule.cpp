@@ -51,7 +51,7 @@ template <RealScalar Real> std::string numerics() {
 template <RealScalar Real>
 std::string inline_document(std::string_view unit, const std::vector<AtomText>& atoms,
                             std::string_view charge, std::string_view multiplicity) {
-    std::string text = R"({"schema": {"name": "mahoqc-input", "version": 1}, "system": {)"
+    std::string text = R"({"schema": {"name": "mahoqc-input", "version": 2}, "system": {)"
                        R"("geometry": {"unit": ")" +
                        std::string(unit) + R"(", "atoms": [)";
     for (std::size_t index = 0; index < atoms.size(); ++index) {
@@ -68,7 +68,7 @@ std::string inline_document(std::string_view unit, const std::vector<AtomText>& 
 template <RealScalar Real>
 std::string file_document(std::string_view file, std::string_view charge,
                           std::string_view multiplicity) {
-    return R"({"schema": {"name": "mahoqc-input", "version": 1}, "system": {)"
+    return R"({"schema": {"name": "mahoqc-input", "version": 2}, "system": {)"
            R"("geometry": {"file": ")" +
            std::string(file) + R"("}, "charge": )" + std::string(charge) +
            R"(, "multiplicity": )" + std::string(multiplicity) + "}, " + numerics<Real>() + "}";

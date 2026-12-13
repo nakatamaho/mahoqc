@@ -619,6 +619,100 @@ energy differences by type. Test the [M3 binary32 budget](scf.md#precision-per-t
 as a hypothesis, not a new approval. Freeze per-observable margins only after
 owner review of these measurements.
 
+<a id="implementation-record-part-c"></a>
+## Implementation record, part C
+
+2026-12-13 JST, base `e59101d`. The AI-assisted implementation uses the
+[prior source review](../notes/symmetry/m4-symmetry-notes.md), the
+[covariance and paired-block argument](../derivations/symmetry/point-groups.md#sym-eq-109)
+and the [SCF contract](../design/symmetry.md#c-scf-contract). No independent
+rereading of the literature or external QC calculation is claimed here.
+
+The [solver](../../modules/scf/src/scf.cpp) checks spin projectors and
+physical Focks in B's fixed frame. [Block reduction](../../modules/scf/src/blocked.hpp)
+checks forbidden entries and aligned row differences against the retained
+spectral scale, then solves and lifts. The unaveraged retained operator
+supplies the physical commutator and DIIS history. [Typed cases](../../modules/scf/tests/test_scf.cpp)
+include an exactly zero ROHF tie requiring a joint choice, a separated
+plane below a tiny scalar, an outgoing trial obstruction with a two-step
+cap, a forbidden row difference, and two paired copies with a purely skew
+coupling. The latter has eigenvalues −1 and +1 twice each, not four zeros.
+During development this test exposed double counting of a paired defect;
+the off-diagonal comparison now runs once for the pair.
+
+[Executable tests](../../apps/scf/tests/symmetry.py) reuse [M3 determinant
+and physical residual reconstruction](../../apps/scf/tests/test_mahoqc_scf.py)
+and its independent H2, HeH+ and OH references. They check allocation,
+column labels, forced projection, full and restricted finite embeddings,
+partial shell descent, explicit refusals, same-context restart and archive
+replay. A permutation inside the Ne p shell passes; exchanging a p and s
+column with an updated checksum fails despite preserving the total occupied
+space. Restart tests also run in the hostile numerical environment.
+
+Development measurements, GCC Release, one numerical thread, STO-3G.
+Run `ctest --test-dir build/pi-full-release -V -R scf-symmetry`.
+For the common ten paired comparisons (H2, Ne, UHF/ROHF Li, water,
+ammonia in C3v and requested C3, methane, rectangular H4 and a C3 pair
+of twisted triangles), ranks 2–9, maximum overlap condition 21.12. The
+table gives rounded-up maxima: enabled final residual, an upper bound
+on the orthonormal density distance (largest overlap eigenvalue times AO
+Frobenius difference, including spin sum), and absolute total energy
+difference in hartree. Off uses the enabled projected geometry. These are
+same-branch measurements, not independent correctness proofs.
+
+| Bits | Residual (hartree) | Density distance bound | Energy difference |
+| --- | ---: | ---: | ---: |
+| 24 | 1.77e-5 | 6.11e-5 | 2.01e-5 |
+| 53 | 4.69e-12 | 7.51e-13 | 5.01e-14 |
+| 113 | 2.59e-25 | 2.06e-26 | 4.94e-32 |
+| 256 | 1.33e-58 | 5.47e-58 | 4.44e-75 |
+| 512 | 5.76e-122 | 1.11e-120 | 1.92e-152 |
+
+Separate D6h benzene, rank 36, condition below 14.68: binary32 and
+binary64 energy differences respectively 3.3e-4 and
+2.3e-13 hartree; density bounds below 3.79e-4 and 7.50e-13. Wider benzene
+runs are registered only with `MAHOQC_ENABLE_LONG_TESTS`. No M3 threshold
+or A detection default changed. No new observable margin is frozen.
+
+<a id="part-c-review-holdouts"></a>
+### Part C review holdouts
+
+Require D6h 6-31G benzene (radii 1.39 and 2.47 angstrom) to converge at
+binary64 for neutral RHF and both doublet cation methods without weakening
+the operator checks. Separate AO covariance, contraction and projection
+roundoff on the first physical operator. Check the public block boundary
+with one normalized AO: identity gives two electrons and energy −2 for
+core −1 and zero ERIs; zero and doubled transforms must fail.
+
+At the binary64 RHF core density, recontracting the same stored integrals
+in extended precision gave a half-turn AO covariance defect of 1.32e-14
+hartree, versus 9.80e-14 for ordinary summation. The contraction difference
+had spectral norm 1.15e-13 in AOs, 2.15e-11 after projection, 1.81e-11
+in just the six lowest overlap modes. The projection arithmetic itself
+contributed only 2.20e-14. The forbidden defect was 9.60e-12 against
+4.22e-12; the extended contraction gave 5.22e-13 and binary64 compensated
+sums about 8.0e-13 under extended projection. These are numerical isolation
+checks, not independent integral references. With compensation all three
+methods converged at binary64 (core descent) and binary32 (neutral full
+group, ions descending at trial 1). Run `split` for RHF and `split-ions`
+(`long`) for the cations. The wider binary32 tie band changes filling;
+these are not cross-precision branch matches.
+
+Descent can select a different SCF branch or orientation. In the independent
+binary64 review eight of 28 descent pairs starting separately from core
+differed by more than the energy stop (up to 0.007826 hartree). Starting
+unblocked from the enabled occupied spaces on the projected sites instead
+gave differences at most 5.70e-13 hartree. Agreement is claimed only on the
+same branch; equal energies alone do not establish equal occupied spaces.
+This comparison used test guesses, not cross-mode file restart.
+
+The [migration](../../tools/mahoqc_regression/migration.py) covered 36
+case inputs, 11 samples and 106 self references. All 40 M3 success
+archives retain their old numbers and coefficient and density hashes.
+[Migration tests](../../tests/test_regression_tools.py) include the nested
+water echo, non-schema mutations, missing echoes, errors and both restart
+selectors. Part D regressions and external validation remain separate.
+
 ## D. Regression and sample plan (proposed)
 
 Use [regression rules](../../regressions/README.md) under `regressions/M000004/`.

@@ -506,7 +506,107 @@ template <class Real> void restricted_open() {
     rejects([&] { solve(problem, options, basis); }, ErrorKind::invalid_input, "method.guess");
 }
 
+// Exact, unit-metric examples. Form the adapted axes in X rather than
+// assuming a particular eigenframe for the degenerate identity overlap.
+template <class R> void symmetry_models() {
+    // A scalar commutator vanishes even if a faulty provider loses the
+    // normalization required by SCF-EQ-003. Reject before forming P.
+    {
+        Matrix<R> unit(1, 1), core(1, 1), zero(1, 1), transform(1, 1);
+        unit(0, 0) = transform(0, 0) = R(1);
+        core(0, 0) = R(-1);
+        std::array<R, 1> none{};
+        ScfProblem<R> scalar{unit, core, zero, none, {1, 1, 1, 1}, 1, 1, R(0)};
+        Blocking<R> view;
+        view.transform = &transform;
+        view.blocks = {{1, 1, 0, false}};
+        view.actions.emplace_back(unit.view(), 1);
+        auto opts = default_options<R>();
+        opts.prepare = [&](const Matrix<R>&) -> const Blocking<R>& { return view; };
+        const auto result = solve(scalar, opts);
+        check(result.total == R(-2) && result.density(0, 0) == R(2), "Normalized scalar block");
+        for (int scale : {0, 2}) {
+            transform(0, 0) = R(scale);
+            rejects([&] { solve(scalar, opts); }, ErrorKind::invalid_input, "");
+        }
+    }
+    Matrix<R> s(3, 3), h(3, 3), v(3, 3), axes(3, 3);
+    for (Index i = 0; i < 3; ++i) s(i, i) = R(1);
+    std::array<R, 81> eri{};
+    ScfProblem<R> p{s, h, v, eri, {3, 3, 3, 3}, 3, 2, R(0)};
+    auto options = default_options<R>();
+    options.method = Method::rohf;
+    Blocking<R> blocks;
+    blocks.blocks = {{1, 1, 0, false}, {2, 1, 1, false}};
+    blocks.transform = &axes;
+    options.prepare = [&](const Matrix<R>& x) -> const Blocking<R>& {
+        for (Index i = 0; i < 3; ++i)
+            for (Index j = 0; j < 3; ++j) axes(i, j) = x(j, i);
+        return blocks;
+    };
+    // A greedy closed scalar would strand one beta electron. Only the
+    // plane can be closed, with the scalar open, at a zero operator.
+    auto joint = solve(p, options);
+    check(joint.labels[0][0].species == 1 && joint.labels[0][2].species == 0 &&
+          !joint.ambiguous_filling, "Joint ROHF boundary");
+    options.method = Method::rhf;
+    p.n_alpha = p.n_beta = 1;
+    h(0, 0) = scalar_traits<R>::epsilon();
+    // Separated even at tiny scale: the plane is strictly below the scalar.
+    bool descended = false;
+    blocks.descend = [&](PartialFill f) {
+        descended = true;
+        check(!f.step && f.species == 1 && f.remaining == 1, "Core descent");
+        blocks.blocks = {{1, 1, 0, false}, {1, 2, 1, false}};
+    };
+    check(solve(p, options).ambiguous_filling && descended, "Tied subgroup alternatives");
+    // The first physical Fock raises the occupied scalar above the plane.
+    // The determinant oscillates: keep M3's cap and diagnose the outgoing step.
+    h(0, 0) = R(-1);
+    eri[0] = R(3);
+    blocks.blocks[1] = {2, 1, 1, false};
+    options.max_iterations = 2;
+    descended = false;
+    blocks.descend = [&](PartialFill f) {
+        descended = true;
+        check(f.step == 1 && f.species == 1 && f.remaining == 1, "Trial descent");
+        blocks.blocks[1] = {1, 2, 1, false};
+    };
+    rejects([&] { solve(p, options); }, ErrorKind::not_converged, "");
+    check(descended, "Missing trial descent");
+    blocks.blocks[1] = {2, 1, 1, false};
+    blocks.descend = [&](PartialFill) {
+        blocks.blocks[1] = {1, 2, 1, false};
+        axes(0, 0) = R(2);
+    };
+    rejects([&] { solve(p, options); }, ErrorKind::invalid_input, "");
+    blocks.blocks[1] = {2, 1, 1, false};
+    h(1, 1) = R(1);
+    rejects([&] { solve(p, options); }, ErrorKind::numerical_failure, "");
+
+    // SYM-EQ-110: the skew block alone gives eigenvalues -1,+1,
+    // each twice. Dropping it gives zero instead of -4 hartree.
+    Matrix<R> id(4, 4), a(4, 4), zero(4, 4), frame(4, 4);
+    for (Index i = 0; i < 4; ++i) id(i, i) = R(1);
+    a(0, 3) = a(3, 0) = R(-1);
+    a(1, 2) = a(2, 1) = R(1);
+    std::array<R, 256> none{};
+    ScfProblem<R> q{id, a, zero, none, {4, 4, 4, 4}, 2, 2, R(0)};
+    blocks.transform = &frame;
+    blocks.blocks = {{2, 2, 0, true}};
+    options.prepare = [&](const Matrix<R>& x) -> const Blocking<R>& {
+        for (Index i = 0; i < 4; ++i)
+            for (Index j = 0; j < 4; ++j) frame(i, j) = x(j, i);
+        return blocks;
+    };
+    const auto paired = solve(q, options);
+    // Two four-term dot products, eigensolve and lift at unit scale.
+    close(paired.total, R(-4), R(256) * scalar_traits<R>::epsilon());
+    check(paired.labels[0][1].row == 1 && paired.labels[0][2].copy == 1, "Paired rows");
+}
+
 template <class Real> void run() {
+    symmetry_models<Real>();
     orthogonalization_and_energy<Real>();
     final_class_diagonalization<Real>();
     diis<Real>();

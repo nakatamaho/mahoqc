@@ -2,7 +2,7 @@
 
 M4 design for review, 2026-12-12. See [scope and sources](../notes/symmetry/m4-symmetry-notes.md)
 and [formulation](../formulation/symmetry/point-groups.md). Choices below are
-**(proposed)** unless marked as owner requirements. Parts A and B implement geometry and the standalone catalogue and adaptation.
+**(proposed)** unless marked as owner requirements. Parts A and B implement geometry and the standalone catalogue and adaptation. Part C integrates them into SCF.
 
 ## What passes from A to B to C?
 
@@ -169,6 +169,7 @@ inside a guard is unresolved; keep borderline candidates until tested.
    union against the same conditions. Reject unresolved conflicts, changes
    on redetection or nonclosure; do not pick a convenient subgroup.
 
+<a id="requested-geometry"></a>
 ### Requested geometry (owner decision 2026-12-12)
 
 An optional `symmetry.point_group` string requests **invariance**, not an
@@ -511,7 +512,8 @@ every row. No radial cutoff. Require total retained rank and metric identity.
   Keep signatures and matrices inline as group metadata. Apply `inline_limit`
   to the adapted coefficient array. Only basis jobs accept an overlap cutoff.
 
-## C. SCF contract (proposed)
+<a id="c-scf-contract"></a>
+## C. SCF contract
 
 Use full M2 integrals and [M3 AO contractions](scf.md#eigenproblems-and-overlap).
 Transform one-body operators and Focks, not the four-index tensor. Compare
@@ -558,10 +560,11 @@ fail, suggesting subgroup selection or off. Recanonicalize within occupation
 class and species only, emitting M3 class order then energy, catalogue, copy,
 row. Partner directions need not be unique across numerical contexts.
 
+<a id="input-and-catalogue-discovery"></a>
 ### Input and catalogue discovery
 
-**Clarified in implementation, M4 part A:** Only the standalone executable
-uses input 2 and output 3 until part C. It accepts `symmetry.point_group` as
+**Clarified in implementation, M4 part A:** The standalone executable
+used input 2 and output 3 before their common activation in C. It accepts `symmetry.point_group` as
 above. Euler feasibility stops unresolved after 100000 boxes per permutation.
 
 Standalone `mahoqc-symmetry` takes common system, numerics and output options,
@@ -581,7 +584,9 @@ With a basis allow `overlap_eigenvalue` and report adaptation. Example:
 
 SCF requires [M3 basis and method](scf.md#input-document). Top-level
 `symmetry` is optional. Its Boolean `enabled` defaults to true by owner
-decision; the other optional members are `subgroup` and `occupations`.
+decision; the other optional members are `point_group` (see the
+[projection rules](#requested-geometry)), `subgroup` and `occupations`.
+All three are forbidden when `enabled` is false.
 For minimal H2 the value of `symmetry` could be:
 
 ```json
@@ -591,7 +596,7 @@ For minimal H2 the value of `symmetry` could be:
 Absent `occupations` means aufbau. Otherwise supply all nonzero allocations. Omitted
 species mean zero; require known unique real species, both nonnegative
 integer counts, [whole-copy capacities and totals](../formulation/symmetry/point-groups.md#sym-eq-012),
-RHF equality and ROHF nesting. Reject counts or subgroup when disabled.
+RHF equality and ROHF nesting.
 Use this array of objects for **species** counts everywhere, including echo,
 results and restart (not M3's per-column integer lists). Labels are values,
 never JSON keys or side-car names. Accept arbitrary input order; serialize
@@ -612,6 +617,7 @@ can reverse the order of the two mirror permutations and exchange labels
 of equal capacity. Regenerate allocations: a stale but valid label cannot
 be detected from the array alone.
 
+<a id="output"></a>
 ### Output
 
 Follow [common quantities](input-output-schema.md) and [side-cars](side-car-format.md).
@@ -700,9 +706,10 @@ Complete illustrative standalone output for one He atom without a basis
 }
 ```
 
-### Coordinated migration (proposed, judge-recommended)
+<a id="coordinated-migration"></a>
+### Coordinated migration
 
-Owner approval required before activation. Change the shared [schema](input-output-schema.md#schema-identification)
+Owner approval 2026-12-12. Change the shared [schema](input-output-schema.md#schema-identification)
 and M3 restart contract together: input 1 → 2, output 2 → 3. Accept only
 one current version, including file restart. Document the projected working
 copy as distinct from the unchanged input. No runtime legacy default.
@@ -734,6 +741,7 @@ copy as distinct from the unchanged input. No runtime legacy default.
    allowed structural additions, bit/text identity of every original datum
    and byte identity of all side-cars under [regression rules](../../regressions/README.md).
 
+<a id="restart-and-failure-paths"></a>
 ### Restart and failure paths
 
 Keep [M3 archive and checks](scf.md#restart-proposed-field-choices). Derive a
@@ -777,6 +785,62 @@ at `symmetry.subgroup` for unavailable embedding, `system.geometry` for
 conflicting fits (state operations, residuals and resolution), `basis` for
 nonclosed cutoff (state cutoff and rank). Arithmetic loss, failed algebra or
 eigensolve: `numerical_failure` with null location. Never silently switch off.
+
+### Clarified in implementation, M4 part C
+
+- For enabled solves compensate each direct and exchange sum separately
+  (including open exchange), in M3 index order. Subtract the previous
+  addition's rounding error from the incoming product; estimate the new
+  error by subtracting the old sum then the corrected product from the
+  rounded sum. This reduces accumulation over $K^2$ terms before projection:
+  an AO error $E$ becomes $X^T E X$, potentially amplified by $\|X\|_2^2$.
+  No change to the forbidden-block gate, physical residual or off path.
+- Providers must supply a certified B decomposition in the fixed refined
+  frame, including on replacement. Check the retained transform's Gram
+  defect in Frobenius norm at the B unit gate (q retained rank) before use,
+  and the final lifted $C^T S C-I$ at the B AO gate for each orbital set.
+- Descent can select a different orientation or SCF branch than an unblocked
+  core solve. Compare on/off only on the same branch, using the same starting
+  occupied spaces at the same geometry, not merely the same electron counts.
+- A file's fresh core event requires a core guess. A fresh trial requires
+  a numbered outgoing row with positive vector count and a successor.
+  Inheritance requires a restart guess. For archived or inherited events
+  the originating history need not be available: require a representable
+  successor for every trial, not a bound from the replay history or cap.
+  Compare the finite nonnegative maximum displacement as a derived length
+  at the same absolute budget as the site shifts, not as an input control.
+- `spin` names the boundary: `alpha` for a paired RHF spatial fill,
+  `beta` for ROHF closed and `alpha` for ROHF total. The outgoing trial
+  number is the history row that generated it. A suffix count capped at two
+  distinguishes impossible, unique and ambiguous ties without enumerating
+  determinants. A seed is the within-block solve ordinal; on the doubled
+  spectrum take independent directions in eigenvalue order, removing both
+  accepted partners twice by orthogonalization. Report one common energy.
+- `working_axes` gives the convention frame of an enabled working group.
+  `descent.source_catalogue` contains `working`, `axes` and `species` for
+  the obstructed group. A requested embedding can itself descend, but only
+  within that embedding. Off does not emit working axes. A distance override
+  remains in the echo even for an atom. Detection failure off has null
+  effective limits. An empty allocation is valid for zero electrons.
+- Enabled `record.symmetry` starts with the source `results.symmetry` and
+  adds `controls` (defaulted symmetry input; absent counts mean aufbau),
+  `distance_override` (null if absent), effective `symmetry_distance`,
+  `constants_set`, `cutoff`, `retained_count` and `labels` keyed by orbital
+  block with occupied entries only. The working action and source catalogue
+  are reconstructed; step and boundary are historical metadata checked for
+  consistency, not a requirement to repeat the old SCF trajectory. A file
+  may itself have inherited the descent. Free orbital row directions are
+  checked by range, not coefficient equality. In a linear group use the
+  compressed Fourier units from B for projector commutators. Their first
+  column suffices: transpose follows from projector symmetry and multiplication
+  supplies the other units. The copy frame used to diagonalize the next trial
+  does not depend on the source row order.
+- The common reader checks the optional symmetry section as an object;
+  system and integrals pass it through like `method`. For version migration,
+  recognize standalone SCF inputs by method name and SCF outputs by program
+  identity. Require a valid echoed method only for success. Preserve malformed
+  error fields, descending only into object guesses and records. Error outputs
+  without an echo do not gain one.
 
 Deferred: symmetry-unique integrals, screening, tracking, stability analysis,
 ensembles, complex MOs, spin-orbit symmetry, gradients and cross-context

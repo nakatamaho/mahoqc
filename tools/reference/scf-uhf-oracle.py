@@ -20,7 +20,7 @@ def integral_input(case, bits):
     atoms = [{"element": {"h": "H", "li": "Li", "oh": "O"}[case], "position": [0, 0, 0]}]
     if case == "oh":
         atoms.append({"element": "H", "position": [0, 0, "1.85"]})
-    return {"schema": {"name": "mahoqc-input", "version": 1},
+    return {"schema": {"name": "mahoqc-input", "version": 2},
             "system": {"geometry": {"unit": "bohr", "atoms": atoms}, "charge": 0, "multiplicity": 2},
             "basis": {"name": "sto-3g"}, "output": {"inline_limit": 4096},
             "numerics": {"scalar_type": "mpfr", "precision_bits": bits, "threads": 1}}

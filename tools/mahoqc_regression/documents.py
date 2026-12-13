@@ -21,8 +21,8 @@ from .scf_checks import OH_ALIGNMENT, OH_DENSITIES
 # mahoqc-output are those of modules/io (input.hpp, output.hpp); a test checks
 # that the two agree.
 CURRENT_VERSIONS = {
-    "mahoqc-input": 1,
-    "mahoqc-output": 2,
+    "mahoqc-input": 2,
+    "mahoqc-output": 3,
     "mahoqc-comparison": 1,
     "mahoqc-external-reference": 1,
     "mahoqc-molecule-provenance": 1,

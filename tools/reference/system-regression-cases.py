@@ -141,7 +141,7 @@ def round_up(value: Fraction, digits: int = 2) -> str:
 
 def documents(case: str, molecule: str, charge: int, multiplicity: int) -> tuple[dict, dict]:
     input_document = {
-        "schema": {"name": "mahoqc-input", "version": JsonNumber("1")},
+        "schema": {"name": "mahoqc-input", "version": JsonNumber("2")},
         "system": {
             "geometry": {"file": f"../../molecules/{molecule}.xyz"},
             "charge": JsonNumber(str(charge)),

@@ -29,7 +29,7 @@
 namespace mahoqc::io {
 
 inline constexpr std::string_view output_schema_name = "mahoqc-output";
-inline constexpr std::int64_t output_schema_version = 2;
+inline constexpr std::int64_t output_schema_version = 3;
 
 // The identity of this build of MahoQC.
 //

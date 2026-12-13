@@ -1,5 +1,9 @@
 # M3 Hartree–Fock samples
 
+These historical examples explicitly disable symmetry to preserve the M3
+calculation. [Current SCF inputs](../../docs/design/symmetry.md#input-and-catalogue-discovery)
+default to enabled; the restart sample must match its source's mode.
+
 | Sample | What it shows |
 | --- | --- |
 | [RHF water](scf-rhf-water-sto3g/README.md) | Closed-shell energy and density |

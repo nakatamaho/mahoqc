@@ -255,6 +255,9 @@ class Tree:
                 comparison = parse_comparison(comparison_document, str(directory / "comparison.json"))
             except DocumentError as error:
                 problems += error.problems
+        if (directory.parent.name == 'M000003' and comparison and comparison.program == 'mahoqc-scf'
+                and not input_problems and input_document.get('symmetry') != {'enabled': False}):
+            problems.append(f'{directory}: historical SCF requires explicit symmetry off')
         external = None
         external_path = directory / "external-reference.json"
         if external_path.exists():
@@ -370,6 +373,13 @@ class Tree:
                         expected = expected_echo(case, exact.parse_scalar_tag(tag), output=document)
                     except DocumentError as error:
                         problems += error.problems
+                if case.comparison.program == 'mahoqc-scf' and directory.parent.name == 'M000003':
+                    results = document.get('results') if isinstance(document, dict) else None
+                    record = results.get('symmetry') if isinstance(results, dict) else None
+                    historical = {'enabled': False, 'selection': 'historical_off', 'geometry_used': 'original'}
+                    if not isinstance(record, dict) or record.get('enabled') is not False or (
+                            record != historical and record.get('selection') != 'off'):
+                        problems.append(f'{path}: missing or invalid disabled symmetry record')
                 problems += self_reference_problems(document, tag, str(path), case.comparison,
                                                     case.self_reference_files(tag), raw, expected)
                 continue
@@ -526,7 +536,7 @@ def expected_echo(case: Case, scalar_type: exact.ScalarType, input_stem: str = "
                                    for atom in geometry.get("atoms", [])]}
     echo["system"] = {"geometry": geometry_echo, "charge": system.get("charge"),
                       "multiplicity": system.get("multiplicity")}
-    for section in ("method", "basis"):
+    for section in ("method", "basis", "symmetry"):
         if section in document:
             echo[section] = document[section]
     numerics = document["numerics"]
@@ -540,6 +550,8 @@ def expected_echo(case: Case, scalar_type: exact.ScalarType, input_stem: str = "
         # records against one another without independently rounding defaults.
         keys = {"overlap_eigenvalue", "energy_change", "orbital_gradient"}
         effective = output.get("thresholds") if isinstance(output, dict) else None
+        if isinstance(effective, dict) and effective.keys() == keys | {'symmetry_distance', 'symmetry_arithmetic'}:
+            effective = {key: effective[key] for key in keys}
         supplied = numerics.get("thresholds", {})
         try:
             valid = (isinstance(effective, dict) and effective.keys() == keys

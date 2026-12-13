@@ -3,7 +3,8 @@
 namespace mahoqc::symmetry {
 // Enumerate sign subgroups by commuting involutions, keeping parent order.
 template <RealScalar Real>
-PointGroup<Real> select_subgroup(const PointGroup<Real>& parent, const Subgroup& request) {
+PointGroup<Real> choose_subgroup(const PointGroup<Real>& parent, const Subgroup& request,
+                                 bool automatic) {
     using namespace detail;
     const bool continuous = parent.continuous;
     PointGroup<Real> signs;
@@ -87,12 +88,14 @@ PointGroup<Real> select_subgroup(const PointGroup<Real>& parent, const Subgroup&
     const auto& name = std::get<std::string>(request);
     const std::map<std::string, Index> sizes{{"C1", 1},  {"Cs", 2},  {"Ci", 2}, {"C2", 2},
                                              {"C2v", 4}, {"C2h", 4}, {"D2", 4}, {"D2h", 8}};
-    if (!sizes.contains(name))
+    if (!automatic && !sizes.contains(name))
         invalid();
-    const Index order = sizes.at(name);
+    const Index order = automatic ? 8 : sizes.at(name);
     std::set<Set> choices;
     const auto visit = [&](const auto& recurse, Indices generators, Index start) -> void {
         const auto members = generate(p.products, generators);
+        if (automatic)
+            choices.insert(members);
         if (std::ssize(members) == order) {
             choices.insert(members);
             return;
@@ -147,14 +150,16 @@ PointGroup<Real> select_subgroup(const PointGroup<Real>& parent, const Subgroup&
     std::vector<std::array<Real, 9>> best;
     PointGroup<Real> selected;
     for (const auto& members : choices) {
+        if (members.size() < best.size())
+            continue;
         auto h = restrict_to(members);
-        if (h.name != name)
+        if (!automatic && h.name != name)
             continue;
         std::vector<std::array<Real, 9>> key;
         for (Index i : members)
             key.push_back(keys[slot(i)]);
         std::sort(key.begin(), key.end());
-        if (best.empty() || key < best) {
+        if (key.size() > best.size() || key < best) {
             best = key;
             selected = std::move(h);
         }
@@ -162,5 +167,12 @@ PointGroup<Real> select_subgroup(const PointGroup<Real>& parent, const Subgroup&
     if (best.empty())
         invalid();
     return selected;
+}
+template <RealScalar Real>
+PointGroup<Real> select_subgroup(const PointGroup<Real>& parent, const Subgroup& request) {
+    return choose_subgroup(parent, request, false);
+}
+template <RealScalar Real> PointGroup<Real> aufbau_subgroup(const PointGroup<Real>& parent) {
+    return choose_subgroup(parent, std::string{}, true);
 }
 } // namespace mahoqc::symmetry

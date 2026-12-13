@@ -224,6 +224,7 @@ template <RealScalar R> struct Builder {
                       allowance * math::sqrt(number<R>(width)));
             }
         }
+        for (auto& a : actions) out.checks.emplace_back(std::move(a), 1);
     }
     // One set of radial combinations for all 2l+1 rows. Elimination on
     // the first row is simultaneously applied to each partner matrix.
@@ -232,13 +233,14 @@ template <RealScalar R> struct Builder {
             Frame<R> q{};
             q[slot(axis + 1)][slot((axis + 2) % 3)] = 1;
             q[slot((axis + 2) % 3)][slot(axis + 1)] = -1;
-            compress(action(basis, q, out.shell_maps.front(), true), Test::generator,
-                     std::max(1, maximum));
+            const Index scale = std::max(1, maximum);
+            out.checks.emplace_back(compress(action(basis, q, out.shell_maps.front(), true),
+                                             Test::generator, scale), scale);
         }
         auto inv = identity<R>();
         for (std::size_t i = 0; i < 3; ++i)
             inv[i][i] = -1;
-        compress(action(basis, inv, out.shell_maps.front()));
+        out.checks.emplace_back(compress(action(basis, inv, out.shell_maps.front())), 1);
         auto projected = mm(sx, polys, true);
         for (int l = 0; l <= maximum; ++l) {
             Indices first;
@@ -354,7 +356,7 @@ template <RealScalar R> struct Builder {
             for (std::size_t i = 0; i < 3; ++i)
                 inv[i][i] = -1;
             inversion = action(basis, inv, out.shell_maps.back());
-            compress(inversion);
+            out.checks.emplace_back(compress(inversion), 1);
         }
         for (int m = 0; m <= maximum; ++m)
             for (int sign = 1; sign >= (parity ? -1 : 1); sign -= 2) {
@@ -386,6 +388,7 @@ template <RealScalar R> struct Builder {
                 if (!m)
                     name += "+";
                 transfer(name, units, copies);
+                for (auto& unit : units) out.checks.emplace_back(std::move(unit), 1);
             }
     }
 };

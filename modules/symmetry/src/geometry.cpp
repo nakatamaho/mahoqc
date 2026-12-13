@@ -95,6 +95,7 @@ PointGroup<Real> detect(const system::Molecule<Real>& mol, const Options<Real>& 
 #define INSTANTIATE(Real)                                                                          \
     template PointGroup<Real> detect(const system::Molecule<Real>&, const Options<Real>&);         \
     template Projection<Real> symmetrize(const system::Molecule<Real>&, const PointGroup<Real>&);  \
+    template PointGroup<Real> aufbau_subgroup(const PointGroup<Real>&);                          \
     template PointGroup<Real> select_subgroup(const PointGroup<Real>&, const Subgroup&);
 INSTANTIATE(std::type_identity_t<Binary32>)
 INSTANTIATE(std::type_identity_t<Binary64>)
