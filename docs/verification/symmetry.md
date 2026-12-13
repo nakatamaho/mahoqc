@@ -767,6 +767,7 @@ labels. Under `samples/M000004/` propose `sym-detect-methane`, `sym-rhf-ammonia`
 `sym-rohf-oxygen-counts`, `sym-uhf-oh-off` with self-contained inputs, run
 instructions, no reference values per [sample rules](../../samples/README.md).
 
+<a id="d-black-box-comparison"></a>
 ## D. Black-box comparison
 
 Follow the

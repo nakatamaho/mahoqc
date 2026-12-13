@@ -4,6 +4,7 @@ Status: Accepted by the owner on 2026-12-08 with milestones M0 and M1. Sections
 marked "open" are decided by the milestone that needs them
 ([`ROADMAP.md`](../../ROADMAP.md)).
 
+<a id="modules"></a>
 ## Modules
 
 MahoQC is a set of modules. Each module is a library with its own headers,
@@ -17,11 +18,14 @@ threads, and error reporting are specified in
 | 0 | `core` | Scalar-type support, mathematical and physical constants, units, error reporting |
 | 0 | `linalg` | Dense matrix and tensor containers, BLAS/LAPACK dispatch |
 | 0 | `io` | JSON input and output, binary side-car files, schema versions |
-| 1 | `system` | Elements, geometry, charge and multiplicity, nuclear repulsion |
+| 1 | `system` | Elements, geometry, charge and multiplicity, nuclear repulsion, rigid-motion (translation and rotation) vectors (M5, owner decision of 2026-12-13) and their orthonormalization (M5, judge decision of 2026-12-13) |
 | 1 | `basis` | Slater-type and Gaussian-type basis functions |
 | 2 | `integrals` | One- and two-electron integrals |
 | 2 | [`symmetry`](symmetry.md) | Molecular point groups, geometry projection, representations and adapted AOs |
 | 2 | `scf` | Self-consistent-field driver and Hartree–Fock (RHF, UHF, ROHF) |
+| 2 | [`optimization`](gradients.md#modules) | Method-independent Cartesian trust-region BFGS geometry optimization behind its own energy-and-gradient provider interface (M5, owner decision of 2026-12-13) |
+| 2 | [`frequencies`](gradients.md#modules) | Method-independent finite-difference Hessian of gradients, mass weighting, projection and harmonic analysis behind its own gradient provider interface, which also returns the energy (M5, owner decision of 2026-12-13; energy required by judge decision of 2026-12-13) |
+| 3 | [`scf_gradient`](gradients.md) | Hartree–Fock nuclear gradients and the Hartree–Fock adapters to the provider interfaces of `optimization` and `frequencies` (M5) |
 | 3 | `nddo` | NDDO semi-empirical Hamiltonians |
 | 3 | `dispersion` | Dispersion and related empirical corrections |
 | 3 | `xtb` | Extended tight-binding Hamiltonians |
@@ -31,6 +35,12 @@ threads, and error reporting are specified in
 | 4 | `relativistic` | Relativistic Hamiltonians |
 
 A module is created when its milestone starts, not before.
+
+The executable `mahoqc-optimize` drives `optimization` and
+`mahoqc-frequencies` drives `frequencies`, each with an adapter of a method
+module to that module's provider interface (in M5 the Hartree–Fock adapters
+of `scf_gradient`); `scf_gradient` also has its own
+executable, `mahoqc-scf-gradient` ([`gradients.md`](gradients.md#modules)).
 
 ## Dependency rule
 
@@ -45,7 +55,15 @@ by the executable. In layer 1, `basis` depends on `system`
 ([`integrals.md`](integrals.md), "Responsibility and dependencies"). The
 [`scf` module](scf.md#responsibilities-and-interface) depends only on `core`
 and `linalg`; the executable obtains the integrals and spin counts via the
-public module interfaces. The rule is enforced by the CMake target graph: a module links only
+public module interfaces. `system` depends on `core` and `io` and not on
+`linalg` ([`system.md`](system.md)); its M5 additions (nuclear repulsion
+gradient, rigid-motion vectors and their orthonormalization by modified
+Gram–Schmidt) use plain arrays and keep this so (judge decision of
+2026-12-13, [`gradients.md`](gradients.md#rigid-motion-vectors)). In layer 2, `optimization` and `frequencies` each depend only on
+`core`, `linalg`, and `system`, and not on each other (owner decision of
+2026-12-13); in layer 3, `scf_gradient` depends on `core`, `linalg`,
+`system`, `basis`, `integrals`, `symmetry`, `scf`, `optimization`, and
+`frequencies`, for whose provider interfaces it supplies adapters ([`gradients.md`](gradients.md#modules)). The rule is enforced by the CMake target graph: a module links only
 the targets it is allowed to use, and its public headers include only those
 modules' public headers.
 

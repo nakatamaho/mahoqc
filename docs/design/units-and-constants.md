@@ -39,6 +39,7 @@ These values are exact by the definition of the SI.
 | Boltzmann constant | `boltzmann_constant` | `1.380649e-23` | J K⁻¹ |
 | Avogadro constant | `avogadro_constant` | `6.02214076e23` | mol⁻¹ |
 
+<a id="adjusted-constants"></a>
 ### Adjusted constants
 
 | Constant | Identifier | Value as published | Unit |
@@ -93,6 +94,7 @@ such as the International Table calorie, are not used.
    exact by convention, so that a result is a reproducible function of its
    input and of the named constants set.
 
+<a id="derived-conversion-factors"></a>
 ## Derived conversion factors
 
 | Conversion | Expression | Value, first digits |
@@ -155,4 +157,8 @@ The set is used only inside that method and its name is written to the output.
 - **Atomic masses.** Isotopic masses and standard atomic weights are not part of
   CODATA. No energy calculation on the roadmap up to PM6 needs them; a molecule
   is defined by its nuclear charges. Their source is chosen when a milestone
-  first needs masses.
+  first needs masses. For M5 (harmonic frequencies) the owner decided on
+  2026-12-13 to use neutral-atom masses of the most abundant isotope from
+  AME2020, with the choice of isotope based on Meija et al. (2016); the data
+  format and import procedure are in [`gradients.md`](gradients.md#isotope-mass-data).
+  No value is committed until the import contribution.

@@ -45,6 +45,7 @@ subset of it there (the integral tests compare every 10th group,
 | [`integrals.md`](integrals.md) | Plan (M2): independent oracles, Boys function references, invariants, precision per scalar type, black-box comparison, regression cases and samples |
 | [`scf.md`](scf.md) | Plan (M3): Hartree–Fock oracles, occupations, DIIS, restart replay, precision calibration and regressions |
 | [`symmetry.md`](symmetry.md) | Plan (M4): group certificates, projected geometry, AO actions, constrained SCF and black-box comparison |
+| [`gradients.md`](gradients.md) | Plan (M5, proposed): derivative-integral and gradient oracles, optimization and frequency checks, binary32 measurement, regressions, samples and black-box plan |
 
 <a id="test-run-time"></a>
 ## Test run time

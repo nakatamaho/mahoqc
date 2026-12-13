@@ -30,7 +30,7 @@ authoritative bibliographic records.
 - Container: Wiley, 2000
 - ISBN: `9780471967552` (verified)
 - DOI: [`10.1002/9781119019572`](https://doi.org/10.1002/9781119019572) (verified electronic edition)
-- Copy consulted: the paperback reprint of November 2012, PB ISBN `9781118531471`, as printed on the copyright page of that copy (verified against the copyright page, 2026-12-09). Chapters 6 and 9, cited by section, equation, and table numbers in the documents of milestone M2, were read from this printing; the numbers cited are those of this printing. The [M3 source notes](../notes/scf/m3-scf-notes.md#sources-consulted) record the Chapter 10 sections consulted for determinant variation, density normalization, SCF and DIIS.
+- Copy consulted: the paperback reprint of November 2012, PB ISBN `9781118531471`, as printed on the copyright page of that copy (verified against the copyright page, 2026-12-09). Chapters 6 and 9, cited by section, equation, and table numbers in the documents of milestone M2, were read from this printing; the numbers cited are those of this printing. The [M3 source notes](../notes/scf/m3-scf-notes.md#sources-consulted) record the Chapter 10 sections consulted for determinant variation, density normalization, SCF and DIIS. The [M5 source notes](../notes/gradients/m5-gradients-notes.md#sources-consulted) record Sections 4.2.6–4.2.7, 9.2.2, 9.3.1–9.3.2, 9.4.2 and 9.9.1 consulted for nuclear derivatives and forces.
 - Relevance to MahoQC: Gaussian basis functions and molecular integral notation.
 
 <a id="boys-1950"></a>
@@ -244,6 +244,56 @@ DOI: [10.1002/qua.560110408](https://doi.org/10.1002/qua.560110408).
 J.-P. Serre, *Linear Representations of Finite Groups*, Springer,
 Graduate Texts in Mathematics **42** (1977).
 DOI: [10.1007/978-1-4684-9458-7](https://doi.org/10.1007/978-1-4684-9458-7).
+
+## Gradients, geometry optimization and frequencies (M5)
+
+DOIs verified on Crossref by the owner (2026-12-11) and re-checked against
+the Crossref records (title, authors, volume, issue, pages) on 2026-12-13.
+The pages opened are listed in the
+[M5 source notes](../notes/gradients/m5-gradients-notes.md#sources-consulted).
+The two data references are intended sources for isotope masses; no value
+from them is in the repository.
+
+<a id="pulay-1969"></a>
+### Pulay — Ab initio calculation of force constants and equilibrium geometries in polyatomic molecules. I. Theory
+
+P. Pulay, *Mol. Phys.* **17**, 197–204 (1969).
+DOI: [10.1080/00268976900100941](https://doi.org/10.1080/00268976900100941).
+
+<a id="fletcher-1970"></a>
+### Fletcher — A new approach to variable metric algorithms
+
+R. Fletcher, *Comput. J.* **13**, 317–322 (1970).
+DOI: [10.1093/comjnl/13.3.317](https://doi.org/10.1093/comjnl/13.3.317).
+
+<a id="schlegel-1982"></a>
+### Schlegel — Optimization of equilibrium geometries and transition structures
+
+H. B. Schlegel, *J. Comput. Chem.* **3**, 214–218 (1982).
+DOI: [10.1002/jcc.540030212](https://doi.org/10.1002/jcc.540030212).
+
+<a id="wang-2021"></a>
+### Wang, Huang, Kondev, Audi, and Naimi — The AME 2020 atomic mass evaluation (II). Tables, graphs and references
+
+M. Wang, W. J. Huang, F. G. Kondev, G. Audi, and S. Naimi, *Chin. Phys. C*
+**45**, 030003 (2021).
+DOI: [10.1088/1674-1137/abddaf](https://doi.org/10.1088/1674-1137/abddaf).
+The article states (p. 030003-1) that its content may be used under the
+terms of the Creative Commons Attribution 3.0 licence. Owner decision of
+2026-12-13: the atomic masses of the selected nuclides (and their mass
+numbers) may be redistributed in MahoQC under that licence, with
+attribution; no value has been imported yet.
+
+<a id="meija-2016"></a>
+### Meija et al. — Isotopic compositions of the elements 2013 (IUPAC Technical Report)
+
+J. Meija, T. B. Coplen, M. Berglund, W. A. Brand, P. De Bièvre, M. Gröning,
+N. E. Holden, J. Irrgeher, R. D. Loss, T. Walczyk, and T. Prohaska,
+*Pure Appl. Chem.* **88**, 293–306 (2016).
+DOI: [10.1515/pac-2015-0503](https://doi.org/10.1515/pac-2015-0503).
+The article states a CC BY-NC-ND 4.0 licence. Owner decision of
+2026-12-13: the article is cited as the basis of the choice of the most
+abundant isotope; no abundance value from it is stored in the repository.
 
 <a id="basis-set-publications"></a>
 ## Original publications of the imported basis sets

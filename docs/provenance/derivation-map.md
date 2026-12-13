@@ -105,6 +105,34 @@ The [holdouts](../verification/symmetry.md#part-c-review-holdouts) cover
 symmetry-only compensated summation and provider isometry. AI-assisted
 from the same sources and internal review; no gate or equation change.
 
+## Gradients, geometry optimization and frequencies (M5)
+
+| Topic | Source references | Notes | Derivation | Normative equations | Symbolic verification | Design | Implementation | Tests | Verification | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A: derivative integrals | [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) Eqs. (9.2.5), (9.3.4), (9.3.14), (9.4.5), (9.9.1)–(9.9.10) (comparison); [M2](../formulation/integrals/molecular-integrals.md) | [M5 notes](../notes/gradients/m5-gradients-notes.md) | [`DRV-EQ-101`](../derivations/gradients/derivative-integrals.md#drv-eq-101)–[`DRV-EQ-108`](../derivations/gradients/derivative-integrals.md#drv-eq-108) | [`DRV-EQ-001`](../formulation/gradients/derivative-integrals.md#drv-eq-001)–[`DRV-EQ-008`](../formulation/gradients/derivative-integrals.md#drv-eq-008) | Planned | [Part A](../design/gradients.md#derivative-integrals) | — | — | [Plan](../verification/gradients.md#oracles-a) | Documented (proposed) |
+| B: HF gradients and energy-weighted density | [Pulay (1969)](../references/bibliography.md#pulay-1969) pp. 197–202; [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) Secs. 4.2.6–4.2.7; [M3](../formulation/scf/hartree-fock.md), [M4](../formulation/symmetry/point-groups.md) | [M5 notes](../notes/gradients/m5-gradients-notes.md) | [`GRD-EQ-101`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-101)–[`GRD-EQ-112`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-112) | [`GRD-EQ-001`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-001)–[`GRD-EQ-007`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-007) | Planned | [Part B](../design/gradients.md#gradient) | — | — | [Plan](../verification/gradients.md#oracles-b) | Documented (proposed) |
+| C: geometry optimization | [Fletcher (1970)](../references/bibliography.md#fletcher-1970) Eq. (6); [Schlegel (1982)](../references/bibliography.md#schlegel-1982) p. 216; [Pulay (1969)](../references/bibliography.md#pulay-1969) Sec. 5 | [M5 notes](../notes/gradients/m5-gradients-notes.md) | [`OPT-EQ-101`](../derivations/gradients/geometry-optimization.md#opt-eq-101)–[`OPT-EQ-106`](../derivations/gradients/geometry-optimization.md#opt-eq-106) | [`OPT-EQ-001`](../formulation/gradients/geometry-optimization.md#opt-eq-001)–[`OPT-EQ-006`](../formulation/gradients/geometry-optimization.md#opt-eq-006) | Planned | [Provider interfaces](../design/gradients.md#provider), [rigid-motion vectors](../design/gradients.md#rigid-motion-vectors), [optimizer](../design/gradients.md#optimizer) (`optimization`) | — | — | [Plan](../verification/gradients.md#oracles-c) | Documented (proposed) |
+| D: harmonic frequencies and masses | [Pulay (1969)](../references/bibliography.md#pulay-1969) pp. 197–198; [CODATA 2022](../references/bibliography.md#codata-2022) (existing factors); data sources [Wang et al. (2021)](../references/bibliography.md#wang-2021), [Meija et al. (2016)](../references/bibliography.md#meija-2016) (format only, no values) | [M5 notes](../notes/gradients/m5-gradients-notes.md) | [`FRQ-EQ-101`](../derivations/gradients/harmonic-frequencies.md#frq-eq-101)–[`FRQ-EQ-107`](../derivations/gradients/harmonic-frequencies.md#frq-eq-107) | [`FRQ-EQ-001`](../formulation/gradients/harmonic-frequencies.md#frq-eq-001)–[`FRQ-EQ-005`](../formulation/gradients/harmonic-frequencies.md#frq-eq-005) | Planned | [Provider interfaces](../design/gradients.md#provider), [rigid-motion vectors](../design/gradients.md#rigid-motion-vectors), [part D](../design/gradients.md#hessian-and-frequencies) (`frequencies`), [isotope data](../design/gradients.md#isotope-mass-data) | — | — | [Plan](../verification/gradients.md#oracles-d) | Documented (proposed); no isotope values committed |
+
+2026-12-13: AI-assisted documentation only, from the MahoQC M1–M4
+documents, the owner decisions of 2026-12-11 and the pages of the sources
+listed in the [M5 notes](../notes/gradients/m5-gradients-notes.md#sources-consulted).
+The derivations were written independently; no competing QC source code or
+documentation of another program's internals was accessed, no tables or
+pseudocode were copied, and no relevant prior exposure is known to the
+drafting agent. The Crossref records of the five new references were
+re-checked on 2026-12-13. Source fidelity of the cited equations is pending
+a second reader ([plan](../verification/gradients.md#source-fidelity)).
+The owner decisions of 2026-12-13 (D1–D8,
+[design](../design/gradients.md#owner-decisions-of-2026-12-13)) were applied
+to the documents the same day; they change module placement, scope and
+data policy, and no equation. The module split of D2 (two modules
+`optimization` and `frequencies`, replacing the single combined module
+recorded earlier that day) and the judge decisions J1 and J2 of 2026-12-13
+([design](../design/gradients.md#judge-decisions-of-2026-12-13)) were
+applied the same day; they change interfaces and module content, and no
+equation.
+
 ## Black-box validation
 
 M4 part D (2026-12-13 JST): [regressions](../../regressions/M000004/README.md),

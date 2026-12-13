@@ -230,6 +230,42 @@ Use $\ell$ for atomic harmonic degree, $p_{\mathrm{inv}}$ for inversion parity
 for maximum site displacement. In numerical discussions spacing at one is
 $e=2^{1-p}$, twice unit roundoff $\varepsilon_p=2^{-p}$ for p bits.
 
+<a id="nuclear-derivatives-optimization-and-frequencies-proposed"></a>
+## Nuclear derivatives, optimization and frequencies (proposed)
+
+M5 adds the following symbols; no equation is added to this document.
+
+| Symbol | Meaning |
+| --- | --- |
+| $\iota$ | Cartesian direction $x$, $y$ or $z$ of a nuclear coordinate; $\mathbf 1_{\iota}$ raises power or Hermite index $\iota$ by one |
+| $A_{\mu}$ | Nucleus carrying the shell of basis function $\phi_{\mu}$ |
+| $O^{(A\iota)}$ | Derivative $\partial O/\partial R_{A,\iota}$ of a position-dependent matrix or integral |
+| $\phi^{[\iota]}_{\mu}$ | Basis function with every primitive replaced by its center derivative |
+| $\mathbf g_A$, $g_{A\iota}$ | Energy gradient of nucleus $A$ and its components, in hartree per bohr |
+| $\Omega$ | Energy-weighted AO density; not the ROHF weighted density $W$ |
+| $\mathbf u_j$, $s_j$ | Overlap eigenvectors and eigenvalues; $j$ retained, $j'$ dropped |
+| $\mathsf r$, $\mathsf g$, $\mathsf p$, $\mathsf s$, $\mathsf y$ | Stacked nuclear coordinates, gradient, trust-region step, accepted step and gradient change, in $\mathbb R^{3N_{\mathrm{nuc}}}$ |
+| $\mathsf B$, $\mathsf H$, $\mathsf H_{\mathrm{mw}}$ | Hessian approximation, Cartesian Hessian, mass-weighted Hessian; not $B$ of ROHF or the DIIS Gram matrix $H$ |
+| $\Pi$, $\Pi_{\mathrm{ext}}$, $\Pi_{\mathrm{sym}}$ | Projectors onto search subspace, translations and rotations, totally symmetric displacements |
+| $\Pi_S$ | $S$-orthogonal projector $XX^{T}S$ onto the retained AO span |
+| $\mathsf t_{\iota}$, $\mathsf w_{\iota}$ | Translation along and rotation about the axis $\mathbf e_{\iota}$; $[\mathbf e_{\iota}]_{\times}$ is the cross-product matrix of the axis |
+| $\Delta$, $\rho$, $\eta$ | Trust radius, ratio of actual to predicted change, trust-region multiplier |
+| $M_A$, $m_A$ | Mass assigned to nucleus $A$ (by default the neutral-atom mass of the most abundant isotope) in electron masses (as in Loos (2026)) and in unified atomic mass units |
+| $\mathsf M$ | Diagonal matrix of masses, each $M_A$ three times |
+| $\boldsymbol\ell_k$, $\theta_k$, $\omega_k$, $\tilde\nu_k$ | Normal mode, eigenvalue of the projected mass-weighted Hessian, angular frequency, wavenumber |
+
+Sans-serif letters denote vectors and matrices over nuclear coordinates and
+do not clash with the sans-serif solid-harmonic symbols
+$\mathsf S_{\ell m}$ and $\mathsf U^{(\ell)}$, which carry their own
+indices. The M5 symbols avoid the reserved letters: $\lambda$ and $\kappa$
+remain AO indices only. The trust-region multiplier $\eta$ occurs only in
+the optimization documents, where the ket exponent $\eta$ of the integral
+topics never appears. The angular frequency $\omega_k$ always carries a
+mode index and is distinct from the spin coordinate $\omega$ of
+[`NOT-EQ-003`](#not-eq-003), which no M5 formula contains; rotations are
+written with the axis vectors $\mathbf e_{\iota}$, not with a rotation
+vector. $\Pi_S$ is distinct from the search projector $\Pi$.
+
 ## Summation convention
 
 MahoQC documentation MUST NOT assume Einstein summation by default. Sums SHOULD be written explicitly, for example
@@ -394,6 +430,9 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 | Hermite Coulomb integral | $\mathcal R^{(n)}_{tuv}$ | $R_{tuv}$ ([Helgaker, Jørgensen, and Olsen (2000)](../references/bibliography.md#helgaker-jorgensen-olsen-mest), Eq. (9.9.9)); MahoQC uses $R$ for positions and distances |
 
 ## Revision history
+
+- 2026-12-13 (proposed): M5 symbols for nuclear derivatives, energy-weighted
+  density, optimization and harmonic analysis. No equation changes.
 
 - 2026-12-12 (proposed): distinguish M4 group actions, representation rows
   and copies from the M2 and M3 quantities; reserve separate parity and

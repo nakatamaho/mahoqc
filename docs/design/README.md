@@ -30,3 +30,7 @@ mathematics in [`../formulation/`](../formulation/README.md).
   and DIIS (M3).
 - [`symmetry.md`](symmetry.md): point-group detection, computed representations,
   adapted bases and symmetry-constrained SCF (M4).
+- [`gradients.md`](gradients.md): the `scf_gradient`, `optimization` and
+  `frequencies` modules, derivative integrals, Hartree–Fock gradients, geometry
+  optimization and harmonic frequencies; `mahoqc-scf-gradient`, `mahoqc-optimize`,
+  `mahoqc-frequencies` (M5, proposed).
