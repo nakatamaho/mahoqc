@@ -123,7 +123,9 @@ add_subdirectory(apps)
 # One test per sample under samples/, validating its input with the io reader.
 # It needs no Python. See cmake/MahoqcSamples.cmake.
 include(${CMAKE_SOURCE_DIR}/cmake/MahoqcSamples.cmake)
-mahoqc_add_sample_tests()
+mahoqc_add_sample_tests(SYMMETRY_CAPABLE
+    scf-rhf-water-restart scf-rhf-water-sto3g scf-rohf-li-sto3g scf-uhf-oh-sto3g
+    sym-detect-methane sym-rhf-ammonia sym-rohf-oxygen-counts sym-uhf-oh-off)
 
 # The check of the install directories in script mode, without configuring
 # the project (cmake/MahoqcInstallDirs.cmake; docs/verification/basis.md,
@@ -163,6 +165,13 @@ set_tests_properties(install-dirs-default install-dirs-deeper-bindir PROPERTIES 
 # checks and the regression harness are registered when an interpreter exists.
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
+    execute_process(COMMAND "${Python3_EXECUTABLE}" -c "from mpmath import mp"
+                    RESULT_VARIABLE mpmath_status ERROR_QUIET)
+    if(NOT mpmath_status STREQUAL "0")
+        message(WARNING "Registered M4 tests require mpmath, unavailable in ${Python3_EXECUTABLE}. "
+                        "Install mpmath or configure with -DPython3_EXECUTABLE=/path/to/python3. "
+                        "These tests will fail, not skip, without it.")
+    endif()
     add_test(
         NAME repository-policy
         COMMAND ${CMAKE_SOURCE_DIR}/tools/check-repository-policy.sh

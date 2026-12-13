@@ -1,0 +1,214 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-scf",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.energy.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": "7.6294e-04",
+          "binary64": "1.4211e-12",
+          "binary128": "1.2326e-30",
+          "mpfr-256": "1.1054e-73"
+        }
+      },
+      "justification": "M3 allowance of 256 spacings times the energy scale rounded up to 25 hartree for SCF formation and stopping."
+    },
+    {
+      "path": "results.energy.one_electron",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": "3.3e-3",
+          "binary64": "9.4e-10",
+          "binary128": "2.7e-23",
+          "mpfr-256": "1.4e-55"
+        }
+      },
+      "justification": "About 64 times the default gradient gate on the hartree scale; individual components can change to first order under an occupied-space rotation. Empirical, not a residual error bound."
+    },
+    {
+      "path": "results.energy.two_electron",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": "3.3e-3",
+          "binary64": "9.4e-10",
+          "binary128": "2.7e-23",
+          "mpfr-256": "1.4e-55"
+        }
+      },
+      "justification": "About 64 times the default gradient gate on the hartree scale; individual components can change to first order under an occupied-space rotation. Empirical, not a residual error bound."
+    },
+    {
+      "path": "results.energy.nuclear_repulsion",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": "0.0000e+00",
+          "binary64": "0.0000e+00",
+          "binary128": "0.0000e+00",
+          "mpfr-256": "0.0000e+00"
+        }
+      },
+      "justification": "M3 allowance of 32 spacings times the energy scale rounded up to 0 hartree for conversion, projection and pair summation."
+    },
+    {
+      "path": "results.electron_counts.n_alpha",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "Spin counts and AO ranks are discrete and must not change."
+    },
+    {
+      "path": "results.electron_counts.n_beta",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "Spin counts and AO ranks are discrete and must not change."
+    },
+    {
+      "path": "results.orthogonalization.ao_count",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "Spin counts and AO ranks are discrete and must not change."
+    },
+    {
+      "path": "results.orthogonalization.retained_count",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "Spin counts and AO ranks are discrete and must not change."
+    },
+    {
+      "path": "results.orthogonalization.dropped_count",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "Spin counts and AO ranks are discrete and must not change."
+    },
+    {
+      "path": "results.densities.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": "8.3e-4",
+          "binary64": "2.4e-10",
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "About 16 default gradient gates on the hartree scale for first-order AO density drift; compare occupied sums, not partner columns."
+    },
+    {
+      "path": "results.densities.alpha",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": "8.3e-4",
+          "binary64": "2.4e-10",
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "About 16 default gradient gates on the hartree scale for first-order AO density drift; compare occupied sums, not partner columns."
+    },
+    {
+      "path": "results.densities.beta",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": "8.3e-4",
+          "binary64": "2.4e-10",
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "About 16 default gradient gates on the hartree scale for first-order AO density drift; compare occupied sums, not partner columns."
+    },
+    {
+      "path": "results.spin_squared",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": "8.3e-4",
+          "binary64": "2.4e-10",
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "As in the independent oracle comparison, about 16 times the gradient gate on the hartree scale for first-order spin changes under occupied-space rotations."
+    },
+    {
+      "path": "results.symmetry.center",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "bohr",
+        "absolute": {
+          "binary32": "3.0518e-05",
+          "binary64": "5.6843e-14",
+          "binary128": "4.9304e-32",
+          "mpfr-256": "4.4217e-75"
+        }
+      },
+      "justification": "64 spacings times a 4 bohr site scale for XYZ conversion, centering and fixed-action projection. Not the detection tolerance."
+    },
+    {
+      "path": "results.symmetry.displacements",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "bohr",
+        "absolute": {
+          "binary32": "3.0518e-05",
+          "binary64": "5.6843e-14",
+          "binary128": "4.9304e-32",
+          "mpfr-256": "4.4217e-75"
+        }
+      },
+      "justification": "64 spacings times a 4 bohr site scale for XYZ conversion, centering and fixed-action projection. Not the detection tolerance."
+    },
+    {
+      "path": "results.symmetry.max_displacement",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "bohr",
+        "absolute": {
+          "binary32": "3.0518e-05",
+          "binary64": "5.6843e-14",
+          "binary128": "4.9304e-32",
+          "mpfr-256": "4.4217e-75"
+        }
+      },
+      "justification": "64 spacings times a 4 bohr site scale for XYZ conversion, centering and fixed-action projection. Not the detection tolerance."
+    }
+  ]
+}

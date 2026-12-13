@@ -1,0 +1,9 @@
+{
+  "schema": {
+    "name": "mahoqc-molecule-provenance",
+    "version": 1
+  },
+  "kind": "constructed",
+  "description": "C at the origin, H at the four triples of +/-0.63 with positive product, positive signs first in x then y. Coordinates in angstrom rounded to 12 decimal places.",
+  "reference": null
+}

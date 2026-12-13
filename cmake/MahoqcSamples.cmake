@@ -21,10 +21,11 @@
 #
 # Call mahoqc_add_sample_tests() after modules/io has been added, so that the
 # target io_check_input exists. The optional argument SAMPLES_DIR replaces
-# samples/ of the project.
+# samples/ of the project. SYMMETRY_CAPABLE lists samples for consumers
+# that accept a distance override even without a symmetry section.
 
 function(mahoqc_add_sample_tests)
-    cmake_parse_arguments(PARSE_ARGV 0 arg "" "SAMPLES_DIR" "")
+    cmake_parse_arguments(PARSE_ARGV 0 arg "" "SAMPLES_DIR" "SYMMETRY_CAPABLE")
     set(samples_dir ${PROJECT_SOURCE_DIR}/samples)
     if(arg_SAMPLES_DIR)
         set(samples_dir ${arg_SAMPLES_DIR})
@@ -74,7 +75,11 @@ function(mahoqc_add_sample_tests)
         # without leading zeros, which math(EXPR) could otherwise misread.
         math(EXPR milestone_number "1${milestone_digits} - 1000000")
         set(test_name sample:${sample_name})
-        add_test(NAME ${test_name} COMMAND io_check_input ${input})
+        set(reader_options "")
+        if(sample_name IN_LIST arg_SYMMETRY_CAPABLE)
+            set(reader_options --symmetry)
+        endif()
+        add_test(NAME ${test_name} COMMAND io_check_input ${reader_options} ${input})
         set_tests_properties(${test_name} PROPERTIES LABELS "samples;M${milestone_number}"
                              SKIP_RETURN_CODE 77 TIMEOUT 300)
         math(EXPR count "${count} + 1")

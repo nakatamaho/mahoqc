@@ -1,0 +1,17 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {
+      "file": "methane.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "numerics": {
+    "scalar_type": "binary64",
+    "threads": 1
+  }
+}

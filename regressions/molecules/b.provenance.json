@@ -1,0 +1,9 @@
+{
+  "schema": {
+    "name": "mahoqc-molecule-provenance",
+    "version": 1
+  },
+  "kind": "constructed",
+  "description": "Boron atom at the origin. Coordinates in angstrom rounded to 12 decimal places.",
+  "reference": null
+}

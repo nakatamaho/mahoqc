@@ -2135,6 +2135,81 @@ def test_scf_threshold_echo() -> None:
               raises(lambda: expected_echo(case, scalar, output={"thresholds": malformed}), DocumentError)
               is not None)
 
+    document['numerics']['thresholds'] = {'symmetry_distance': '0.0010'}
+    document['basis'] = {'name': 'sto-3g'}
+    for program in ('mahoqc-scf', 'mahoqc-symmetry'):
+        spec = parse_comparison(dict(comparison_document(integer_entry()), program=program), 'test')
+        case = Case(CASE, original.directory, document, spec, None)
+        defaults = effective if program == 'mahoqc-scf' else {'overlap_eigenvalue': number('1e-14')}
+        limits = dict(defaults, symmetry_distance='1e-3', symmetry_arithmetic='1e-14')
+        echo = expected_echo(case, scalar, output={'thresholds': limits})
+        check('only the requested distance enters the echo',
+              echo['numerics']['thresholds'] == dict(defaults, symmetry_distance='0.0010'))
+        check('override requires symmetry diagnostics', raises(lambda: expected_echo(
+            case, scalar, output={'thresholds': defaults}), DocumentError) is not None)
+        for key in ('symmetry_distance', 'symmetry_arithmetic'):
+            for bad in (None, number('0'), '-1', 'garbage', 'NaN', '1e999', '1e-999', True):
+                malformed = dict(limits, **{key: bad})
+                check(f'{program} rejects invalid {key}: {bad}', raises(lambda: expected_echo(
+                    case, scalar, output={'thresholds': malformed}), DocumentError) is not None)
+            missing = dict(limits)
+            del missing[key]
+            check(f'{program} rejects missing {key}', raises(lambda: expected_echo(
+                case, scalar, output={'thresholds': missing}), DocumentError) is not None)
+        # Exact binary32 rounding of 0.001 is 8589935 / 2**33. A binary64
+        # calculation must distinguish it from the original override.
+        rounded = dict(limits, symmetry_distance='0.001000000047497451305389404296875')
+        echo = expected_echo(case, exact.parse_scalar_tag('binary32'), output={'thresholds': rounded})
+        check('rounded effective distance leaves echo text intact',
+              echo['numerics']['thresholds']['symmetry_distance'] == '0.0010')
+        check('different positive distance rejected', raises(lambda: expected_echo(
+            case, scalar, output={'thresholds': rounded}), DocumentError) is not None)
+        del limits['overlap_eigenvalue']
+        check('missing cutoff refused', raises(lambda: expected_echo(
+            case, scalar, output={'thresholds': limits}), DocumentError) is not None)
+
+
+def test_symmetry_regression() -> None:
+    tree = Tree(ROOT / 'regressions')
+    case = tree.load_case('sym-detect-octahedron')
+    scalar = exact.parse_scalar_tag('binary32')
+    output = load_file(case.self_reference_path(scalar.tag))
+    # Substitute a working group without touching geometry, rank or any
+    # comparison.json quantity. Exercise the runner, not just the helper.
+    program = SCRATCH / 'stand-in'
+    program.write_text('#!/bin/sh\ncat "$(dirname "$0")/result.json"\n')
+    program.chmod(0o755)
+
+    def run():
+        (SCRATCH / 'result.json').write_bytes(dump_bytes(output))
+        return tool('run-regression', '--case', case.name, '--scalar-type', scalar.tag,
+                    '--program', str(program), '--work-dir', str(SCRATCH / 'work'))
+
+    code, stdout, stderr = run()
+    check('unchanged Oh accepted', code == 0, stdout + stderr)
+    output['results']['symmetry']['working_group'] = 'C1'
+    code, stdout, stderr = run()
+    check('same-rank C1 rejected', code == 1 and 'working_group' in stdout, stdout + stderr)
+    output['results']['symmetry']['working_group'] = 'Oh'
+    output['thresholds']['symmetry_arithmetic'] = 'garbage'
+    code, stdout, stderr = run()
+    check('fresh invalid arithmetic rejected', code == 1 and 'symmetry_arithmetic' in stdout, stdout + stderr)
+
+    for name in ('sym-rhf-water', 'sym-detect-octahedron'):
+        case = tree.load_case(name)
+        output = load_file(case.self_reference_path(scalar.tag))
+        del output['thresholds']['symmetry_distance'], output['thresholds']['symmetry_arithmetic']
+        check('defaults require both effective limits', raises(lambda: expected_echo(
+            case, scalar, output=output), DocumentError) is not None)
+    for name in ('sym-rohf-b-auto', 'sym-rhf-water-off'):
+        case = tree.load_case(name)
+        output = load_file(case.self_reference_path(scalar.tag))
+        if name.endswith('-off'):
+            output['results']['symmetry']['detected_group'] = 'undetermined'
+            output['thresholds'].update(symmetry_distance=None, symmetry_arithmetic=None)
+        check('atom or unavailable detection permits null lengths',
+              expected_echo(case, scalar, output=output) == output['input'])
+
 
 # ---------------------------------------------------------------------------
 # Inline values of binary types are rounded to their type
@@ -2610,7 +2685,8 @@ GROUPS = (test_json, test_exact, test_side_cars, test_comparison, test_oh_densit
           test_compare_output_cli,
           test_update_and_run, test_empty_tree, test_milestone_directories, test_samples,
           test_migration, test_links_and_ignored_entries, test_command_lines,
-          test_versions_agree_with_io, test_input_for_scalar_type, test_scf_threshold_echo, test_inline_rounding,
+          test_versions_agree_with_io, test_input_for_scalar_type, test_scf_threshold_echo,
+          test_symmetry_regression, test_inline_rounding,
           test_io_interop, test_high_precision, test_exponent_bound, test_review_findings,
           test_integer_specification, test_integer_comparison, test_integer_tree,
           test_expected_error_specification, test_expected_error_tree)

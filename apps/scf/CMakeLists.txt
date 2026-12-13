@@ -6,6 +6,12 @@ mahoqc_add_executable_target(mahoqc-scf)
 
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
+    add_test(NAME symmetry-regression-fields
+        COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/symmetry_cases.py
+            $<TARGET_FILE:mahoqc-scf> $<TARGET_FILE:mahoqc-symmetry> $<TARGET_FILE:mahoqc-integrals>
+            $<TARGET_FILE:io_check_input>)
+    set_tests_properties(symmetry-regression-fields PROPERTIES LABELS "M4;scf;symmetry")
+
     function(mahoqc_scf_app_test kind bits)
         add_test(NAME scf-executable-${kind}-${bits}
             COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_mahoqc_scf.py

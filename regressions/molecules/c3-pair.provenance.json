@@ -1,0 +1,9 @@
+{
+  "schema": {
+    "name": "mahoqc-molecule-provenance",
+    "version": 1
+  },
+  "kind": "constructed",
+  "description": "H triangles on the z axis. In bohr: radii 1.5 and 2 at z=-1 and +1 respectively, azimuths 0,120,240 and 20,140,260 degrees from +x towards +y. Multiply by 0.529177210544 angstrom per bohr. Coordinates in angstrom rounded to 12 decimal places.",
+  "reference": null
+}

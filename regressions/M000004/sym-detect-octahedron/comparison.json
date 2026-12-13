@@ -1,0 +1,82 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-symmetry",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.orthogonalization.ao_count",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "Spin counts and AO ranks are discrete and must not change."
+    },
+    {
+      "path": "results.orthogonalization.retained_count",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "Spin counts and AO ranks are discrete and must not change."
+    },
+    {
+      "path": "results.orthogonalization.dropped_count",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "Spin counts and AO ranks are discrete and must not change."
+    },
+    {
+      "path": "results.symmetry.center",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "bohr",
+        "absolute": {
+          "binary32": "3.0518e-05",
+          "binary64": "5.6843e-14",
+          "binary128": "4.9304e-32",
+          "mpfr-256": "4.4217e-75"
+        }
+      },
+      "justification": "64 spacings times a 4 bohr site scale for XYZ conversion, centering and fixed-action projection. Not the detection tolerance."
+    },
+    {
+      "path": "results.symmetry.displacements",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "bohr",
+        "absolute": {
+          "binary32": "3.0518e-05",
+          "binary64": "5.6843e-14",
+          "binary128": "4.9304e-32",
+          "mpfr-256": "4.4217e-75"
+        }
+      },
+      "justification": "64 spacings times a 4 bohr site scale for XYZ conversion, centering and fixed-action projection. Not the detection tolerance."
+    },
+    {
+      "path": "results.symmetry.max_displacement",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "bohr",
+        "absolute": {
+          "binary32": "3.0518e-05",
+          "binary64": "5.6843e-14",
+          "binary128": "4.9304e-32",
+          "mpfr-256": "4.4217e-75"
+        }
+      },
+      "justification": "64 spacings times a 4 bohr site scale for XYZ conversion, centering and fixed-action projection. Not the detection tolerance."
+    }
+  ]
+}

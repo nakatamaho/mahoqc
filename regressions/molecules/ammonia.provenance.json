@@ -1,0 +1,9 @@
+{
+  "schema": {
+    "name": "mahoqc-molecule-provenance",
+    "version": 1
+  },
+  "kind": "constructed",
+  "description": "N at (0,0,0.38), H in the xy plane on radius 0.94 at azimuths 0,120,240 degrees from +x towards +y. Coordinates in angstrom rounded to 12 decimal places.",
+  "reference": null
+}

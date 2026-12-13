@@ -200,19 +200,25 @@ def round_to_binary(value: Fraction, name: str) -> Fraction:
     the precision. Raises EncodingError when the value rounds to infinity.
     """
     precision, exponent_bits, _ = BINARY_FORMATS[name]
+    bias = (1 << (exponent_bits - 1)) - 1
+    rounded = round_significand(value, precision, 1 - bias)
+    largest = (2 - Fraction(2) ** (1 - precision)) * Fraction(2) ** bias
+    if abs(rounded) > largest:
+        raise EncodingError(f"the value rounds to infinity in {name}")
+    return rounded
+
+
+def round_significand(value: Fraction, precision: int, minimum_exponent: int | None = None) -> Fraction:
+    """Round to precision bits, ties to even; MPFR needs no subnormal floor here."""
     if value == 0:
         return Fraction(0)
-    bias = (1 << (exponent_bits - 1)) - 1
     magnitude = abs(value)
     # The exponent e with 2^e <= magnitude < 2^(e+1).
     exponent = magnitude.numerator.bit_length() - magnitude.denominator.bit_length()
     if Fraction(2) ** exponent > magnitude:
         exponent -= 1
-    exponent = max(exponent, 1 - bias)
+    if minimum_exponent is not None:
+        exponent = max(exponent, minimum_exponent)
     quantum = Fraction(2) ** (exponent - precision + 1)
     # round() of a Fraction rounds half to even.
-    rounded = round(magnitude / quantum) * quantum
-    largest = (2 - Fraction(2) ** (1 - precision)) * Fraction(2) ** bias
-    if rounded > largest:
-        raise EncodingError(f"the value rounds to infinity in {name}")
-    return rounded if value > 0 else -rounded
+    return round(value / quantum) * quantum

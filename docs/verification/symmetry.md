@@ -713,7 +713,7 @@ archives retain their old numbers and coefficient and density hashes.
 water echo, non-schema mutations, missing echoes, errors and both restart
 selectors. Part D regressions and external validation remain separate.
 
-## D. Regression and sample plan (proposed)
+## D. Regression and sample plan
 
 Use [regression rules](../../regressions/README.md) under `regressions/M000004/`.
 Use shared XYZs with construction records for new geometries. Use explicit
@@ -767,9 +767,9 @@ labels. Under `samples/M000004/` propose `sym-detect-methane`, `sym-rhf-ammonia`
 `sym-rohf-oxygen-counts`, `sym-uhf-oh-off` with self-contained inputs, run
 instructions, no reference values per [sample rules](../../samples/README.md).
 
-## D. Black-box comparison (proposed)
+## D. Black-box comparison
 
-No M4 external run or external interface review yet. Follow the
+Follow the
 [M3 protocol](scf.md#black-box-comparison-proposed-protocol) and
 [policy](../../SOURCE_INDEPENDENCE.md#black-box-numerical-validation).
 Before use confirm each public call in the installed release's user/API
@@ -798,3 +798,266 @@ character tables.
   conventions or force a partial occupation. Mark unmatched branches and
   unsupported features explicitly. Reduce discrepancies to analytic or
   independent high-precision tests before revising any MahoQC result.
+
+<a id="implementation-record-part-d"></a>
+## Implementation record, part D
+
+2026-12-13 JST. The [15 cases](../../regressions/M000004/README.md) and
+[four samples](../../samples/M000004/README.md) use the existing A–C
+specification. No change to detection, solver, schema or defaults. The
+[regression runner](../../tools/run-regression.py) applies the
+[symmetry checks](../../tools/mahoqc_regression/symmetry_checks.py) to each
+successful M4 output and its same-type reference, without another solve.
+Check projected sites, groups, selection, both descent events, standalone
+orders and dimensions, species counts and column labels (including copy
+and row, not individual coefficients). Require complete row sets and
+reconstruct spin counts. A binary32 control substitutes C1 at unchanged rank.
+The [binary64 executable checks](../../apps/scf/tests/symmetry_cases.py)
+retain water on/off and restart, the paired solve below, OH discovery and
+sample runs. Run these with `ctest -R '^symmetry-regression-fields$'`
+in addition to the M4 regressions.
+
+### Clarified in implementation, M4 part D
+
+- Case names require three components, so the standalone cases are
+  `sym-detect-octahedron` and `sym-detect-icosahedron`. Both include basis
+  adaptation. Water off is a separate case. File restart needs live source
+  files, not just an XYZ. Generate it from `sym-rhf-water` in scratch,
+  delete the source JSON and replay the echoed archive. Compare fresh
+  history, labels, total energy and occupied density.
+- The [XYZ constructions](../../regressions/molecules/) use 12 decimal
+  places for new sites. For the rounded rings and Ih use 0.001 bohr:
+  comfortably above rounding (below 2e-12 bohr per site) and the binary32
+  arithmetic guard, with minimum separation above four times this distance.
+  The [echo check](../../tools/mahoqc_regression/tree.py) preserves explicit
+  distance text but not derived geometry diagnostics, and checks the
+  standalone basis cutoff like SCF. [Tests](../../tests/test_regression_tools.py)
+  cover missing and malformed limits. For successful non-atomic detections
+  require finite positive limits in fresh and archived outputs and compare
+  distance to the override after rounding both to the requested precision.
+  Atomic and unavailable limits can be null; historical off has no limits.
+  [Sample registration](../../cmake/MahoqcSamples.cmake) tells the
+  [reader](../../modules/io/tests/check_input.cpp) which consumers accept
+  `symmetry_distance`, independently of optional controls. Test implicit
+  symmetry with and without a method, and reject zero, non-finite values,
+  unrelated keys and overrides without that capability.
+- In OH there are **four available** sigma-plus columns (two O s, O axial
+  p and H s), **three occupied** per spin. Discovery checks this and the
+  single transverse pair before testing the specified beta split. OH and B
+  descend at core, beta pi and alpha l1 respectively, one column remaining.
+  Compare their deterministic subgroup assignments directly in regressions.
+- N2 global core filling would cut a pair and descend to D2h (binary64
+  energy −106.76967389344604 hartree). To test the intended Dinfh branch,
+  request sigma g/u counts 3/2 and the complete pi u pair per spin.
+  O2 adds the pi g pair in alpha only. Check both species and actual column
+  counts. These are fixed allocations, not claims about global minima.
+- For the external label test, restrict to the common axis signs even for
+  continuous groups. In OH use the **same** azimuth alignment for densities
+  and orbital actions: an unrotated label comparison interchanged the beta
+  transverse lines despite matched aligned projectors. The offline checks
+  below test this mapping and record unmatched core starts separately.
+- Both Release maxima in the 7–13 s owner review band are below 10 s.
+  Use the numerical rule (`fast`) and retain all four types in default
+  CTest; the owner accepted both labels (see the owner decisions below).
+  No test exceeds the requested 30 s Release target.
+
+### Self references and calibration
+
+`update-reference` used a clean GCC 15.2.0 Release build of
+`7a2bb0995a9c86e424255a9d9d06b213b3273d5c`, OpenBLAS ILP64, MPLAPACK
+`f1575f6`, one thread, CODATA2022. The pinned [STO-3G v1 data](../../modules/basis/data/bse/sto-3g.json)
+contains H, B, C, N, O and F. Each success records scalar and precision:
+14 cases × binary32, binary64, binary128 and MPFR-256 = 56 archives.
+The four expected errors require `invalid_input`, `Cinfv`, a split
+multiplet and `symmetry.occupations[1].beta`; no failure references.
+
+Use [M3 margins](scf.md#implementation-record-part-d) as change detectors,
+not correctness bounds. With spacing at one e, compare center, site shifts
+and maximum displacement to 256e bohr (64 spacings on a 4 bohr site
+scale). Absolute total and nuclear budgets are 256e and 32e times their
+respective absolute energy scales rounded up to whole hartree. Zero nuclear
+repulsion stays exact. Components use about 64 gradient gates, spin and AO
+density entries about 16, using the numerical gate in hartree. Occupied
+sums remove all whole-partner rotations. Ranks and spin counts are exact.
+
+Calibration: compare serialized default results to MPFR-256 on the same
+XYZs, and rerun the twelve SCF inputs per type with both SCF stopping
+thresholds divided by four. All converged. Largest overlap condition below
+11.93, no rank losses. Rounded-up maxima below: default residual, absolute
+total-energy differences (hartree), and largest fraction of a density
+entry budget used in either comparison. MPFR tightening here did not
+change the reported energies or density entries. The projected component
+changes versus MPFR were below 0.089 of the length budget; component
+energies and spin changes used below 0.022 and 0.007 of their margins.
+These are sensitivity measurements, not an independent high-precision oracle.
+
+| Bits | Residual | E vs MPFR | E tightening | Density fraction |
+| --- | ---: | ---: | ---: | ---: |
+| 24 | 2.23e-5 | 7.28e-5 | 5.00e-5 | 0.031 |
+| 53 | 4.09e-12 | 9.32e-14 | 1.10e-13 | 0.017 |
+| 113 | 1.39e-25 | 1.25e-31 | 1.48e-31 | 0.023 |
+| 256 | 4.74e-58 | — | 0 | 0 |
+
+**C3 independent check.** In the unrotated standalone frame the two
+coupled copies precede the scalars. Reconstruct the physical RHF Fock
+from [M2](../formulation/integrals/molecular-integrals.md) integrals on
+the projected sites and the returned total density. The absolute skew
+entries of the [paired form](../derivations/symmetry/point-groups.md#sym-eq-110)
+were 0.01238616 (core) and 0.01556446 (physical) hartree, versus arithmetic
+gates 6.35e-13 and 1.39e-13 rounded up. At 50 decimal digits compare the
+full Cholesky-whitened real spectrum to the duplicated complex Hermitian
+spectrum plus the scalar block, for both operators. Check the full occupied
+projector and final levels, and a separate unblocked real SCF solve on the
+same sites. No comparison of partner phases or reuse of the production
+paired eigensolver.
+
+### Part D speed labels
+
+2026-12-13 JST, Intel Core i5-9600, same GCC Release build with both
+optional precisions, one-minute load 1.76–4.12. Largest of three user plus
+system CPU seconds including children, `nice -n 19`, exact single-test
+`ctest -R` selections with `-j1` per [timing rule](../design/regression-harness.md#measuring-the-speed).
+All 180 runs passed. Case names omit `sym-`.
+
+| Case | binary32 | binary64 | binary128 | MPFR-256 |
+| --- | ---: | ---: | ---: | ---: |
+| detect-icosahedron | 0.265 | 0.754 | 2.783 | 7.493 |
+| detect-octahedron | 0.120 | 0.203 | 0.291 | 0.679 |
+| rhf-ammonia | 0.113 | 0.129 | 0.316 | 1.116 |
+| rhf-c3-pair | 0.108 | 0.127 | 0.310 | 1.157 |
+| rhf-ethylene | 0.177 | 0.222 | 1.847 | 9.900 |
+| rhf-hf | 0.106 | 0.118 | 0.156 | 0.334 |
+| rhf-methane | 0.121 | 0.146 | 0.497 | 1.929 |
+| rhf-n2 | 0.127 | 0.136 | 0.366 | 1.353 |
+| rhf-water | 0.106 | 0.120 | 0.219 | 0.604 |
+| rhf-water-off | 0.107 | 0.120 | 0.197 | 0.526 |
+| rohf-b-auto | 0.104 | 0.118 | 0.131 | 0.180 |
+| rohf-o2 | 0.129 | 0.159 | 0.417 | 1.494 |
+| rohf-oh-auto | 0.109 | 0.126 | 0.168 | 0.361 |
+| rohf-oh-partial | 0.100 | 0.101 | 0.133 | 0.258 |
+| uhf-o2 | 0.129 | 0.164 | 0.459 | 1.695 |
+
+**Owner decisions (D-05, D-06), 2026-12-13.** Independent review measured
+Release MPFR-256 CPU maxima of 9.99 s for ethylene and 7.70 s for Ih (three
+runs apiece). Debug elapsed times seen in the full suite were 119 s and
+79 s, respectively. The owner accepted both cases as `fast` in default
+CTest and accepted their Debug runtime as an exception, as for M3. The
+uncompressed M4 regression tree is 14.1 MB (14,145,570 bytes), including
+10.4 MB for Ih (10,371,206 bytes). The owner accepted this size exception;
+all four full archives are retained per case in the existing format.
+
+<a id="part-d-external-evidence"></a>
+### Part D external evidence: PySCF 2.15.1
+
+Separate from self references, 2026-12-13 JST. Run the [offline tool](../../tools/blackbox/compare-symmetry.py)
+with NumPy 2.5.5 and the same Release executables:
+
+```sh
+nice -n 19 <pyscf-venv>/bin/python -I tools/blackbox/compare-symmetry.py build/pi-full-release/bin
+```
+
+Used installed public API documentation only (Mole inputs and outputs,
+NWChem parser, integrals, thread count, SCF drivers, symmetry occupations,
+densities, spin and orbital labelling); no source links or package internals.
+Use each enabled success input once, not the original-site water off repeat
+or an invalid determinant. Supply `results.symmetry.symmetrized_geometry`
+in bohr without reorientation, charge zero, spin alpha minus beta and
+`cart=False`. The tool prints every site. Expand explicit ordered shells
+from the same pinned BSE decimals (SHA-256
+`6e9edeb7ae5ee1c4155dbc84b8bad9b74f07077f8136c7531f86d7f0d358b638`).
+Check the documented positive s and p phases and x,z,y versus x,y,z
+permutation with overlap and kinetic matrices before densities. Maxima
+5.56e-16 and 1.07e-14 hartree for kinetic, below the respective 1e-10
+relative identification gates. All ranks full. H6 Oh and H12 Ih standalone
+checks stop at geometry, basis and AO spaces: PySCF top/working Oh/D2h
+(rank 6: Ag three, B1u/B2u/B3u one each) and Ih/Ci (rank 12: Ag/Au six each).
+
+| Case | Rank | Alpha/beta | MahoQC E (hartree) |
+| --- | ---: | ---: | ---: |
+| rhf-ammonia | 8 | 5/5 | -55.454191378872196 |
+| rhf-c3-pair | 6 | 3/3 | -2.894743541607187 |
+| rhf-ethylene | 14 | 8/8 | -77.071728276758080 |
+| rhf-hf | 6 | 5/5 | -98.571100516080930 |
+| rhf-methane | 9 | 5/5 | -39.726639902730085 |
+| rhf-n2 | 10 | 7/7 | -107.496500562596300 |
+| rhf-water | 7 | 5/5 | -74.963319122851500 |
+| rohf-b-auto | 5 | 3/2 | -24.148988664919536 |
+| rohf-o2 | 10 | 9/7 | -147.632141769420310 |
+| rohf-oh-auto | 6 | 5/4 | -74.362385538847750 |
+| uhf-o2 | 10 | 9/7 | -147.633922750382600 |
+
+Use MahoQC defaults and [M3 controls](scf.md#black-box-comparison-proposed-protocol):
+one thread, no density fitting, non-direct, cap 200, PySCF energy/gradient
+1e-12/1e-7 then 1e-14/1e-9 from the first density. Both stages converged
+for every row. `off` means `symmetry=False`; otherwise `True` with public
+`topgroup/groupname`. `1e` denotes the one-electron guess; `matched` uses
+the mapped MahoQC density instead, without modifying occupations in a
+partially filled parent. For enabled non-descent cases set `irrep_nelec`
+from spin ranks projected into the documented symmetry spaces, verifying
+idempotence. Thus this tests specified branches, not independent filling.
+
+Compare `label_orb_symm` on each returned MO set with the occupied MahoQC
+character restricted to the subgroup: move centers and rotate p triples,
+identify operations acting by a common sign per external label, require
+the expected order and orthogonal sign rows, then take character inner
+products. For axial s,p use transverse signs and inversion where present;
+for B use the descended signs. Per spin: water A1/B1/B2 = 3/1/1, ethylene
+Ag/B1u/B2u/B3g/B3u = 3/2/1/1/1, ammonia even/odd = 4/1, methane A/B1/B2/B3
+= 2/1/1/1, triangles A = 3. HF A1/E1x/E1y = 3/1/1; OH beta lacks the
+last line after alignment. B has two s in both and one alpha p+0. N2 has
+three A1g, two A1u and both E1u lines; O2 adds both E1g in alpha only.
+Subgroup agreement cannot validate the missing rotations or full multiplets.
+
+Absolute differences before rounding. E, difference and tightening in
+hartree; distance is the larger unit-spin projector Frobenius difference
+in the common overlap metric. All matched rows pass 1e-8 energy, 1e-10
+tightening and 1e-7 branch limits. No ROHF orbital energy comparison.
+
+| Case | PySCF groups | Start | PySCF E | Absolute difference | Tightening | Distance |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| rhf-ammonia | off | 1e | -55.454191378872196 | 0.00e+00 | 2.84e-14 | 1.43e-11 |
+| rhf-ammonia | C3v/Cs | 1e | -55.454191378872210 | 1.42e-14 | 0.00e+00 | 1.75e-10 |
+| rhf-c3-pair | off | 1e | -2.894743541607216 | 2.93e-14 | 2.66e-15 | 3.64e-11 |
+| rhf-c3-pair | C3/C1 | 1e | -2.894743541607216 | 2.93e-14 | 2.66e-15 | 3.64e-11 |
+| rhf-ethylene | off | 1e | -77.071728276757952 | 1.28e-13 | 1.42e-13 | 3.72e-12 |
+| rhf-ethylene | D2h/D2h | 1e | -77.071728276758009 | 7.11e-14 | 4.26e-14 | 3.67e-12 |
+| rhf-hf | off | 1e | -98.571100516081017 | 8.53e-14 | 2.84e-14 | 2.25e-14 |
+| rhf-hf | Coov/Coov | 1e | -98.571100516080932 | 0.00e+00 | 2.84e-14 | 2.85e-14 |
+| rhf-methane | off | 1e | -39.726639902729957 | 1.28e-13 | 2.84e-14 | 4.67e-13 |
+| rhf-methane | Td/D2 | 1e | -39.726639902729971 | 1.14e-13 | 4.26e-14 | 4.62e-13 |
+| rhf-n2 | off | matched | -107.496500562595358 | 9.38e-13 | 0.00e+00 | 5.63e-14 |
+| rhf-n2 | Dooh/Dooh | 1e | -107.496500562595415 | 8.81e-13 | 2.84e-14 | 4.89e-12 |
+| rhf-water | off | 1e | -74.963319122851274 | 2.27e-13 | 2.84e-14 | 1.23e-10 |
+| rhf-water | C2v/C2v | 1e | -74.963319122851289 | 2.13e-13 | 1.42e-14 | 1.23e-10 |
+| rohf-b-auto | off | matched | -24.148988664919518 | 1.78e-14 | 3.55e-15 | 9.63e-16 |
+| rohf-b-auto | SO3/SO3 | matched | -24.148988664919521 | 1.42e-14 | 0.00e+00 | 5.68e-16 |
+| rohf-o2 | off | 1e | -147.632141769420770 | 4.55e-13 | 0.00e+00 | 1.72e-12 |
+| rohf-o2 | Dooh/Dooh | 1e | -147.632141769420741 | 4.26e-13 | 2.84e-14 | 1.73e-12 |
+| rohf-oh-auto | off | 1e | -74.362385538847732 | 1.42e-14 | 1.42e-14 | 5.70e-13 |
+| rohf-oh-auto | Coov/Coov | 1e | -74.362385538847803 | 5.68e-14 | 0.00e+00 | 6.73e-13 |
+| uhf-o2 | off | matched | -147.633922750382993 | 3.98e-13 | 0.00e+00 | 1.18e-13 |
+| uhf-o2 | Dooh/Dooh | 1e | -147.633922750382936 | 3.41e-13 | 2.84e-14 | 9.57e-11 |
+
+UHF spin squared: MahoQC 2.00341080552635; PySCF off 2.0034108055263644
+and on 2.0034108055405726, differences 1.42e-14 and 1.42e-11 (limit 1e-8).
+OH raw distances 1.163 and 1.414 reduce as above by one common rotation
+of both spins about the molecular axis using the beta line, as in M3.
+
+**Unmatched one-electron starts, not agreements.** All four converged:
+
+| Case | Groups | E | Absolute difference | Tightening | Distance |
+| --- | --- | ---: | ---: | ---: | ---: |
+| rhf-n2 | off | -106.769673893445159 | 0.727 | 2.84e-14 | 1.42 |
+| rohf-b-auto | off | -24.148988664919528 | 7.11e-15 | 0 | 1.41 |
+| rohf-b-auto | SO3/SO3 | -24.148988664919532 | 3.55e-15 | 0 | 1.41 |
+| uhf-o2 | off | -147.378215704392431 | 0.256 | 0 | 1.42 |
+
+For N2 both spins and O2 beta, summing the transverse p diagonal of the
+AO density times overlap gives **three** instead of two electrons. That
+block is separate by axial symmetry of the metric; an azimuth change cannot
+alter its trace. O2 spin squared 2.0127087567612003 differs by 0.00930 on
+this branch. The N2 result also reproduces the energy of the descending
+MahoQC core run. In B the single alpha p line was x (off) or y (on)
+instead of z, explaining equal energies but orthogonal projectors. These
+are different determinants, not evidence to revise a solver or tolerance.
+Matched starts isolate the branch effect; they do not demonstrate uniqueness.

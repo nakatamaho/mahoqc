@@ -504,6 +504,29 @@ def case_external_problems(case: Case) -> list[str]:
     return problems
 
 
+def check_geometry_limits(effective: dict, supplied: dict, scalar: exact.ScalarType,
+                          unavailable: bool) -> None:
+    """Check effective lengths, not the decimal text retained by the echo."""
+    def positive(key, record):
+        try:
+            value = exact.real_of_json(record[key])
+            if value is not None:
+                rounded = (exact.round_to_binary(value, scalar.name) if scalar.is_binary
+                           else exact.round_significand(value, scalar.precision_bits))
+                if rounded > 0:
+                    return rounded
+        except (exact.NumberError, exact.EncodingError):
+            pass
+        raise DocumentError([f"{key} must be finite and positive in {scalar.tag}"])
+
+    if unavailable and effective["symmetry_distance"] is None and effective["symmetry_arithmetic"] is None:
+        return
+    distance = positive("symmetry_distance", effective)
+    positive("symmetry_arithmetic", effective)
+    if "symmetry_distance" in supplied and distance != positive("symmetry_distance", supplied):
+        raise DocumentError([f"Effective symmetry_distance differs from the override in {scalar.tag}"])
+
+
 def expected_echo(case: Case, scalar_type: exact.ScalarType, input_stem: str = "input",
                   *, output: dict | None = None) -> dict:
     """The echo of the case input for a scalar type, as the MahoQC reader writes it.
@@ -545,23 +568,37 @@ def expected_echo(case: Case, scalar_type: exact.ScalarType, input_stem: str = "
         numerics_echo["precision_bits"] = numerics.get("precision_bits", JsonNumber("256"))
     numerics_echo["threads"] = numerics.get("threads", JsonNumber("1"))
     numerics_echo["thresholds"] = {}
-    if case.comparison is not None and case.comparison.program == "mahoqc-scf":
-        # SCF computes its defaults in the working type. Check the two
-        # records against one another without independently rounding defaults.
-        keys = {"overlap_eigenvalue", "energy_change", "orbital_gradient"}
+    program = case.comparison.program if case.comparison else None
+    if program in ("mahoqc-scf", "mahoqc-symmetry"):
+        # Only the solver defaults enter the echo. Geometry limits are
+        # diagnostics; preserve the original text of any distance override.
+        keys = {"overlap_eigenvalue"} if "basis" in document else set()
+        if program == "mahoqc-scf":
+            keys = {"overlap_eigenvalue", "energy_change", "orbital_gradient"}
         effective = output.get("thresholds") if isinstance(output, dict) else None
-        if isinstance(effective, dict) and effective.keys() == keys | {'symmetry_distance', 'symmetry_arithmetic'}:
-            effective = {key: effective[key] for key in keys}
+        geometry = {"symmetry_distance", "symmetry_arithmetic"}
         supplied = numerics.get("thresholds", {})
+        if not isinstance(supplied, dict) or not supplied.keys() <= keys | {"symmetry_distance"}:
+            raise DocumentError([f"{program} input has invalid threshold keys"])
+        results = output.get("results") if isinstance(output, dict) else None
+        symmetry = results.get("symmetry") if isinstance(results, dict) else None
+        symmetry = symmetry if isinstance(symmetry, dict) else {}
+        historical = symmetry.get("selection") == "historical_off" and case.milestone != "M4"
+        if isinstance(effective, dict) and effective.keys() == keys | geometry:
+            unavailable = (len(geometry_echo["atoms"]) == 1 or
+                           (symmetry.get("enabled") is False and symmetry.get("detected_group") == "undetermined"))
+            check_geometry_limits(effective, supplied, scalar_type, unavailable)
+            effective = {key: effective[key] for key in keys}
+        elif (program == "mahoqc-symmetry" or "symmetry_distance" in supplied or
+              (not historical and (case.milestone == "M4" or symmetry))):
+            raise DocumentError(["Missing effective symmetry limits"])
         try:
             valid = (isinstance(effective, dict) and effective.keys() == keys
                      and all((exact.real_of_json(v) or 0) > 0 for v in effective.values()))
         except exact.NumberError:
             valid = False
         if not valid:
-            raise DocumentError(["SCF output must record the three positive effective thresholds"])
-        if not isinstance(supplied, dict) or not supplied.keys() <= keys:
-            raise DocumentError(["SCF input has invalid threshold keys"])
+            raise DocumentError([f"{program} output must record positive effective solver thresholds"])
         numerics_echo["thresholds"] = effective | supplied
     echo["numerics"] = numerics_echo
     output = document.get("output", {})

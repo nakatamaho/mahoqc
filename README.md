@@ -86,8 +86,9 @@ The repository checks, the tests of the executables, and the regression suite
 need Python 3, and the symbolic verification
 ([`tools/symbolic/`](tools/symbolic/verify_system.py)) needs SymPy
 (`python3-sympy` on Debian and Ubuntu); without SymPy that test is reported as
-skipped. When another `python3` without SymPy comes first on `PATH`, name the
-interpreter at configure time, for example
+skipped. **Registered M4 tests require mpmath** (`python3-mpmath` on Debian
+and Ubuntu); they do not skip if it is missing. Select an interpreter with
+both packages at configure time, for example
 `-DPython3_EXECUTABLE=/usr/bin/python3`, as CI does. The test-value generators
 under `tools/reference/` need mpmath, and the large binary32 series of
 `system-test-values.py --large-header` also numpy; they are run by hand, and

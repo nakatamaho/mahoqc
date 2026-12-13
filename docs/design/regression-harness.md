@@ -509,6 +509,12 @@ scalar type than the one requested. These checks apply to the run of an
 [expected error](#expected-errors) as well, which must write an error
 document.
 
+For successful M4 SCF and standalone symmetry cases, also check the
+[discrete symmetry fields](../verification/symmetry.md#implementation-record-part-d)
+against the same-type archive in this run, not in the higher-precision
+rounding-error comparison. Check the effective geometry limits separately
+from the echoed override, both here and when validating stored references.
+
 <a id="ctest-registration"></a>
 ### CTest registration
 
@@ -648,6 +654,11 @@ Two checks are registered with CTest:
   the scalar type its input requests; an input whose scalar type cannot be read
   is registered, and its test reports the problem. A sample reached through a
   symbolic link is not registered; `samples-files` reports the link.
+
+The registration list `SYMMETRY_CAPABLE` selects `io_check_input --symmetry`
+for SCF and standalone symmetry samples. This permits a positive finite
+`symmetry_distance` even with implicit controls. Other consumers do not
+accept that override, regardless of the input sections.
 
 `io_check_input` exits with 0 for a valid input, 1 for an invalid one or one
 that cannot be read, with the error kind, location, and message, and 2 for a

@@ -79,7 +79,7 @@ add_test(NAME io-check-input-usage
          COMMAND ${CMAKE_COMMAND}
                  -DPROGRAM=$<TARGET_FILE:io_check_input>
                  -DEXPECTED_EXIT=2
-                 "-DEXPECTED_OUTPUT=^usage: io_check_input <input\\.json>\n$"
+                 "-DEXPECTED_OUTPUT=^usage: io_check_input \\[--symmetry\\] <input\\.json>\n$"
                  -P ${mahoqc_io_expect_script})
 add_test(NAME io-check-input-usage-two-inputs
          COMMAND ${CMAKE_COMMAND}
@@ -87,7 +87,7 @@ add_test(NAME io-check-input-usage-two-inputs
                  -DARGUMENT_1=first.json
                  -DARGUMENT_2=second.json
                  -DEXPECTED_EXIT=2
-                 "-DEXPECTED_OUTPUT=^usage: io_check_input <input\\.json>\n$"
+                 "-DEXPECTED_OUTPUT=^usage: io_check_input \\[--symmetry\\] <input\\.json>\n$"
                  -P ${mahoqc_io_expect_script})
 set_tests_properties(io-check-input-valid io-check-input-rejects io-check-input-usage
                      io-check-input-usage-two-inputs PROPERTIES LABELS "M0;io")

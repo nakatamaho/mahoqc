@@ -1,0 +1,46 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {
+      "file": "../../molecules/c3-pair.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "basis": {
+    "name": "sto-3g",
+    "functions": "spherical"
+  },
+  "method": {
+    "name": "rhf",
+    "guess": {
+      "kind": "core"
+    },
+    "max_iterations": 200
+  },
+  "numerics": {
+    "scalar_type": "binary64",
+    "threads": 1,
+    "thresholds": {
+      "symmetry_distance": 0.001
+    }
+  },
+  "symmetry": {
+    "enabled": true,
+    "occupations": [
+      {
+        "species": "E(R1.1,R1.2)",
+        "alpha": 2,
+        "beta": 2
+      },
+      {
+        "species": "R1.3",
+        "alpha": 1,
+        "beta": 1
+      }
+    ]
+  }
+}

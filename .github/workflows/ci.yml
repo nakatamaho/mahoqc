@@ -37,7 +37,8 @@ concurrency:
 # symbolic-integrals), and the jobs full and full-release every M2 regression
 # case registered for binary128 and mpfr. The non-long test jobs require the
 # M3 SCF module, executable, symbolic and regression tests for their enabled
-# types. SymPy is installed for the symbolic verification, which is skipped,
+# types, plus M4 field, sample and representative regression checks.
+# SymPy is installed for the symbolic verification, which is skipped,
 # and so fails the job, without it. Every configure step names the interpreter of the apt
 # packages, /usr/bin/python3, so that another python3 first on PATH, without
 # SymPy, is not chosen by CMake.
@@ -61,8 +62,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Install BLAS and LAPACK (ILP64) and SymPy
-        run: sudo apt-get update && sudo apt-get install -y libopenblas64-pthread-dev python3-sympy
+      - name: Install BLAS and LAPACK (ILP64), SymPy and mpmath
+        run: sudo apt-get update && sudo apt-get install -y libopenblas64-pthread-dev python3-sympy python3-mpmath
       - name: Generate the de_DE.UTF-8 locale
         run: |
           sudo apt-get install -y locales
@@ -111,6 +112,14 @@ jobs:
           build
         env:
           M3_REQUIRED_TESTS: &m3_base >-
+            --require symmetry-regression-fields
+            --require regression:sym-rhf-c3-pair:binary64
+            --require regression:sym-detect-icosahedron:binary32
+            --require regression:sym-rohf-oh-partial:binary64
+            --require sample:sym-detect-methane
+            --require sample:sym-rhf-ammonia
+            --require sample:sym-rohf-oxygen-counts
+            --require sample:sym-uhf-oh-off
             --require scf-typed
             --require symbolic-rhf
             --require symbolic-uhf
@@ -224,7 +233,7 @@ jobs:
       - name: Install BLAS and LAPACK (ILP64), GMP, MPFR, MPC, and SymPy
         run: |
           sudo apt-get update
-          sudo apt-get install -y libopenblas64-pthread-dev libgmp-dev libmpfr-dev libmpc-dev python3-sympy
+          sudo apt-get install -y libopenblas64-pthread-dev libgmp-dev libmpfr-dev libmpc-dev python3-sympy python3-mpmath
       - name: Generate the de_DE.UTF-8 locale
         run: |
           sudo apt-get install -y locales
@@ -324,6 +333,9 @@ jobs:
           --require scf-rohf-executable-binary128-113
           --require scf-rohf-executable-mpfr-256
           --require scf-rohf-executable-mpfr-512
+          --require regression:sym-rhf-c3-pair:binary128
+          --require regression:sym-detect-icosahedron:mpfr-256
+          --require regression:sym-rohf-oh-partial:mpfr-256
           --require regression:scf-rhf-h2-631g:binary128
           --require regression:scf-rhf-h2-631g:mpfr-256
           --require regression:scf-rhf-h2-ccpvdz:binary128
@@ -374,8 +386,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Install BLAS and LAPACK (ILP64) and SymPy
-        run: sudo apt-get update && sudo apt-get install -y libopenblas64-pthread-dev python3-sympy
+      - name: Install BLAS and LAPACK (ILP64), SymPy and mpmath
+        run: sudo apt-get update && sudo apt-get install -y libopenblas64-pthread-dev python3-sympy python3-mpmath
       - name: Generate the de_DE.UTF-8 locale
         run: |
           sudo apt-get install -y locales
@@ -440,8 +452,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Install BLAS and LAPACK (ILP64) and SymPy
-        run: sudo apt-get update && sudo apt-get install -y libopenblas64-pthread-dev python3-sympy
+      - name: Install BLAS and LAPACK (ILP64), SymPy and mpmath
+        run: sudo apt-get update && sudo apt-get install -y libopenblas64-pthread-dev python3-sympy python3-mpmath
       - name: Configure
         run: cmake -S . -B build -DPython3_EXECUTABLE=/usr/bin/python3 -DMAHOQC_ENABLE_LONG_TESTS=ON
       - name: Build

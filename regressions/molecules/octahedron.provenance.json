@@ -1,0 +1,9 @@
+{
+  "schema": {
+    "name": "mahoqc-molecule-provenance",
+    "version": 1
+  },
+  "kind": "constructed",
+  "description": "One H at unit distance on each signed coordinate axis, x then y then z, positive first. Coordinates in angstrom rounded to 12 decimal places.",
+  "reference": null
+}

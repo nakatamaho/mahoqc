@@ -1,0 +1,1785 @@
+{
+  "schema": {
+    "name": "mahoqc-output",
+    "version": 3
+  },
+  "status": "success",
+  "provenance": {
+    "program": "mahoqc-scf",
+    "version": "0.0.0",
+    "source_revision": "7a2bb0995a9c86e424255a9d9d06b213b3273d5c",
+    "compiler": "GNU 15.2.0",
+    "libraries": {
+      "c_library": "glibc 2.43",
+      "blas_lapack": "BLAS and LAPACK: libopenblas64.so; OpenBLAS configuration: OpenBLAS 0.3.32  USE64BITINT NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=128",
+      "gmp": "6.3.0",
+      "mpfr": "4.2.2",
+      "mpc": "1.3.1",
+      "gmpfrxx_mkii": "1.5.0",
+      "mplapack": "3.0.1 (revision f1575f6)"
+    },
+    "processor": "Intel(R) Core(TM) i5-9600 CPU @ 3.10GHz",
+    "scalar_type": {
+      "name": "binary64",
+      "precision_bits": 53,
+      "rounding": "nearest_even"
+    },
+    "constants_set": "CODATA2022",
+    "data_files": [
+      {
+        "kind": "basis_set",
+        "name": "sto-3g",
+        "file": "sto-3g.json",
+        "sha256": "6e9edeb7ae5ee1c4155dbc84b8bad9b74f07077f8136c7531f86d7f0d358b638",
+        "bse_name": "STO-3G",
+        "bse_version": "1"
+      }
+    ],
+    "threads": {
+      "linear_algebra": 1
+    }
+  },
+  "input": {
+    "schema": {
+      "name": "mahoqc-input",
+      "version": 2
+    },
+    "system": {
+      "geometry": {
+        "unit": "angstrom",
+        "atoms": [
+          {
+            "element": "C",
+            "position": [
+              0.670000000000,
+              0.000000000000,
+              0.000000000000
+            ]
+          },
+          {
+            "element": "C",
+            "position": [
+              -0.670000000000,
+              0.000000000000,
+              0.000000000000
+            ]
+          },
+          {
+            "element": "H",
+            "position": [
+              1.220000000000,
+              0.930000000000,
+              0.000000000000
+            ]
+          },
+          {
+            "element": "H",
+            "position": [
+              1.220000000000,
+              -0.930000000000,
+              0.000000000000
+            ]
+          },
+          {
+            "element": "H",
+            "position": [
+              -1.220000000000,
+              0.930000000000,
+              0.000000000000
+            ]
+          },
+          {
+            "element": "H",
+            "position": [
+              -1.220000000000,
+              -0.930000000000,
+              0.000000000000
+            ]
+          }
+        ]
+      },
+      "charge": 0,
+      "multiplicity": 1
+    },
+    "method": {
+      "name": "rhf",
+      "max_iterations": 200,
+      "guess": {
+        "kind": "core"
+      }
+    },
+    "basis": {
+      "name": "sto-3g",
+      "functions": "spherical"
+    },
+    "symmetry": {
+      "enabled": true
+    },
+    "numerics": {
+      "scalar_type": "binary64",
+      "threads": 1,
+      "thresholds": {
+        "overlap_eigenvalue": 1.4210854715202004e-14,
+        "energy_change": 4.800341815181652e-12,
+        "orbital_gradient": 1.455191522836688e-11
+      }
+    },
+    "output": {
+      "directory": ".",
+      "prefix": "input",
+      "inline_limit": 1024
+    }
+  },
+  "thresholds": {
+    "overlap_eigenvalue": 1.4210854715202004e-14,
+    "energy_change": 4.800341815181652e-12,
+    "orbital_gradient": 1.455191522836688e-11,
+    "symmetry_distance": 8.4369925671138e-11,
+    "symmetry_arithmetic": 2.0598126384555175e-14
+  },
+  "results": {
+    "symmetry": {
+      "detected_group": "D2h",
+      "enabled": true,
+      "geometry_used": "symmetrized",
+      "center": {
+        "unit": "bohr",
+        "shape": [
+          3
+        ],
+        "values": [
+          2.220446049250313e-16,
+          0e+00,
+          0e+00
+        ]
+      },
+      "axes": {
+        "unit": "dimensionless",
+        "shape": [
+          3,
+          3
+        ],
+        "values": [
+          1.3877787807814457e-17,
+          1e+00,
+          -0e+00,
+          0e+00,
+          0e+00,
+          1e+00,
+          1e+00,
+          -1.3877787807814457e-17,
+          0e+00
+        ]
+      },
+      "symmetrized_geometry": {
+        "unit": "bohr",
+        "atoms": [
+          {
+            "element": "C",
+            "position": [
+              1.2661165043582148e+00,
+              -3.514179237491018e-17,
+              0e+00
+            ]
+          },
+          {
+            "element": "C",
+            "position": [
+              -1.2661165043582143e+00,
+              3.514179237491018e-17,
+              0e+00
+            ]
+          },
+          {
+            "element": "H",
+            "position": [
+              2.3054658736074947e+00,
+              1.7574452970942378e+00,
+              0e+00
+            ]
+          },
+          {
+            "element": "H",
+            "position": [
+              2.3054658736074947e+00,
+              -1.7574452970942378e+00,
+              0e+00
+            ]
+          },
+          {
+            "element": "H",
+            "position": [
+              -2.3054658736074947e+00,
+              1.7574452970942378e+00,
+              0e+00
+            ]
+          },
+          {
+            "element": "H",
+            "position": [
+              -2.3054658736074947e+00,
+              -1.7574452970942378e+00,
+              0e+00
+            ]
+          }
+        ]
+      },
+      "displacements": {
+        "unit": "bohr",
+        "shape": [
+          3,
+          6
+        ],
+        "values": [
+          2.220446049250313e-16,
+          -3.514179237491018e-17,
+          0e+00,
+          2.220446049250313e-16,
+          3.514179237491018e-17,
+          0e+00,
+          0e+00,
+          -2.220446049250313e-16,
+          0e+00,
+          0e+00,
+          2.220446049250313e-16,
+          0e+00,
+          0e+00,
+          -2.220446049250313e-16,
+          0e+00,
+          0e+00,
+          2.220446049250313e-16,
+          0e+00
+        ]
+      },
+      "max_displacement": {
+        "value": 2.2480825640450695e-16,
+        "unit": "bohr"
+      },
+      "detected": {
+        "operations": [
+          {
+            "matrix": {
+              "unit": "dimensionless",
+              "shape": [
+                3,
+                3
+              ],
+              "values": [
+                1e+00,
+                -2.7755575615628914e-17,
+                0e+00,
+                -2.7755575615628914e-17,
+                1e+00,
+                0e+00,
+                0e+00,
+                0e+00,
+                1e+00
+              ]
+            },
+            "permutation": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          {
+            "matrix": {
+              "unit": "dimensionless",
+              "shape": [
+                3,
+                3
+              ],
+              "values": [
+                1e+00,
+                -2.7755575615628914e-17,
+                0e+00,
+                -2.7755575615628914e-17,
+                1e+00,
+                0e+00,
+                0e+00,
+                0e+00,
+                -1e+00
+              ]
+            },
+            "permutation": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          {
+            "matrix": {
+              "unit": "dimensionless",
+              "shape": [
+                3,
+                3
+              ],
+              "values": [
+                1e+00,
+                -2.7755575615628914e-17,
+                0e+00,
+                -2.7755575615628914e-17,
+                -9.999999999999999e-01,
+                0e+00,
+                0e+00,
+                -0e+00,
+                1e+00
+              ]
+            },
+            "permutation": [
+              0,
+              1,
+              3,
+              2,
+              5,
+              4
+            ]
+          },
+          {
+            "matrix": {
+              "unit": "dimensionless",
+              "shape": [
+                3,
+                3
+              ],
+              "values": [
+                1e+00,
+                -2.7755575615628914e-17,
+                0e+00,
+                -2.7755575615628914e-17,
+                -9.999999999999999e-01,
+                0e+00,
+                0e+00,
+                -0e+00,
+                -1e+00
+              ]
+            },
+            "permutation": [
+              0,
+              1,
+              3,
+              2,
+              5,
+              4
+            ]
+          },
+          {
+            "matrix": {
+              "unit": "dimensionless",
+              "shape": [
+                3,
+                3
+              ],
+              "values": [
+                -1e+00,
+                2.7755575615628914e-17,
+                0e+00,
+                2.7755575615628914e-17,
+                9.999999999999999e-01,
+                0e+00,
+                0e+00,
+                0e+00,
+                1e+00
+              ]
+            },
+            "permutation": [
+              1,
+              0,
+              4,
+              5,
+              2,
+              3
+            ]
+          },
+          {
+            "matrix": {
+              "unit": "dimensionless",
+              "shape": [
+                3,
+                3
+              ],
+              "values": [
+                -1e+00,
+                2.7755575615628914e-17,
+                0e+00,
+                2.7755575615628914e-17,
+                9.999999999999999e-01,
+                0e+00,
+                0e+00,
+                0e+00,
+                -1e+00
+              ]
+            },
+            "permutation": [
+              1,
+              0,
+              4,
+              5,
+              2,
+              3
+            ]
+          },
+          {
+            "matrix": {
+              "unit": "dimensionless",
+              "shape": [
+                3,
+                3
+              ],
+              "values": [
+                -1e+00,
+                2.7755575615628914e-17,
+                0e+00,
+                2.7755575615628914e-17,
+                -1e+00,
+                0e+00,
+                0e+00,
+                0e+00,
+                1e+00
+              ]
+            },
+            "permutation": [
+              1,
+              0,
+              5,
+              4,
+              3,
+              2
+            ]
+          },
+          {
+            "matrix": {
+              "unit": "dimensionless",
+              "shape": [
+                3,
+                3
+              ],
+              "values": [
+                -1e+00,
+                2.7755575615628914e-17,
+                0e+00,
+                2.7755575615628914e-17,
+                -1e+00,
+                0e+00,
+                0e+00,
+                0e+00,
+                -1e+00
+              ]
+            },
+            "permutation": [
+              1,
+              0,
+              5,
+              4,
+              3,
+              2
+            ]
+          }
+        ],
+        "generators": [
+          1,
+          2,
+          4
+        ],
+        "classes": [
+          [
+            0
+          ],
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ]
+        ]
+      },
+      "working_group": "D2h",
+      "working": {
+        "operations": [
+          {
+            "matrix": {
+              "unit": "dimensionless",
+              "shape": [
+                3,
+                3
+              ],
+              "values": [
+                1e+00,
+                -2.7755575615628914e-17,
+                0e+00,
+                -2.7755575615628914e-17,
+                1e+00,
+                0e+00,
+                0e+00,
+                0e+00,
+                1e+00
+              ]
+            },
+            "permutation": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          {
+            "matrix": {
+              "unit": "dimensionless",
+              "shape": [
+                3,
+                3
+              ],
+              "values": [
+                1e+00,
+                -2.7755575615628914e-17,
+                0e+00,
+                -2.7755575615628914e-17,
+                1e+00,
+                0e+00,
+                0e+00,
+                0e+00,
+                -1e+00
+              ]
+            },
+            "permutation": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          {
+            "matrix": {
+              "unit": "dimensionless",
+              "shape": [
+                3,
+                3
+              ],
+              "values": [
+                1e+00,
+                -2.7755575615628914e-17,
+                0e+00,
+                -2.7755575615628914e-17,
+                -9.999999999999999e-01,
+                0e+00,
+                0e+00,
+                -0e+00,
+                1e+00
+              ]
+            },
+            "permutation": [
+              0,
+              1,
+              3,
+              2,
+              5,
+              4
+            ]
+          },
+          {
+            "matrix": {
+              "unit": "dimensionless",
+              "shape": [
+                3,
+                3
+              ],
+              "values": [
+                1e+00,
+                -2.7755575615628914e-17,
+                0e+00,
+                -2.7755575615628914e-17,
+                -9.999999999999999e-01,
+                0e+00,
+                0e+00,
+                -0e+00,
+                -1e+00
+              ]
+            },
+            "permutation": [
+              0,
+              1,
+              3,
+              2,
+              5,
+              4
+            ]
+          },
+          {
+            "matrix": {
+              "unit": "dimensionless",
+              "shape": [
+                3,
+                3
+              ],
+              "values": [
+                -1e+00,
+                2.7755575615628914e-17,
+                0e+00,
+                2.7755575615628914e-17,
+                9.999999999999999e-01,
+                0e+00,
+                0e+00,
+                0e+00,
+                1e+00
+              ]
+            },
+            "permutation": [
+              1,
+              0,
+              4,
+              5,
+              2,
+              3
+            ]
+          },
+          {
+            "matrix": {
+              "unit": "dimensionless",
+              "shape": [
+                3,
+                3
+              ],
+              "values": [
+                -1e+00,
+                2.7755575615628914e-17,
+                0e+00,
+                2.7755575615628914e-17,
+                9.999999999999999e-01,
+                0e+00,
+                0e+00,
+                0e+00,
+                -1e+00
+              ]
+            },
+            "permutation": [
+              1,
+              0,
+              4,
+              5,
+              2,
+              3
+            ]
+          },
+          {
+            "matrix": {
+              "unit": "dimensionless",
+              "shape": [
+                3,
+                3
+              ],
+              "values": [
+                -1e+00,
+                2.7755575615628914e-17,
+                0e+00,
+                2.7755575615628914e-17,
+                -1e+00,
+                0e+00,
+                0e+00,
+                0e+00,
+                1e+00
+              ]
+            },
+            "permutation": [
+              1,
+              0,
+              5,
+              4,
+              3,
+              2
+            ]
+          },
+          {
+            "matrix": {
+              "unit": "dimensionless",
+              "shape": [
+                3,
+                3
+              ],
+              "values": [
+                -1e+00,
+                2.7755575615628914e-17,
+                0e+00,
+                2.7755575615628914e-17,
+                -1e+00,
+                0e+00,
+                0e+00,
+                0e+00,
+                -1e+00
+              ]
+            },
+            "permutation": [
+              1,
+              0,
+              5,
+              4,
+              3,
+              2
+            ]
+          }
+        ],
+        "generators": [
+          1,
+          2,
+          4
+        ],
+        "classes": [
+          [
+            0
+          ],
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ]
+        ]
+      },
+      "working_axes": {
+        "unit": "dimensionless",
+        "shape": [
+          3,
+          3
+        ],
+        "values": [
+          1.3877787807814457e-17,
+          1e+00,
+          -0e+00,
+          0e+00,
+          0e+00,
+          1e+00,
+          1e+00,
+          -1.3877787807814457e-17,
+          0e+00
+        ]
+      },
+      "selection": "full",
+      "species": [
+        {
+          "species": "R1.1",
+          "dimension": 1,
+          "members": [
+            {
+              "label": "R1.1",
+              "degree": 1,
+              "characters": {
+                "unit": "dimensionless",
+                "shape": [
+                  8
+                ],
+                "complex": true,
+                "values": [
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "species": "R1.2",
+          "dimension": 1,
+          "members": [
+            {
+              "label": "R1.2",
+              "degree": 1,
+              "characters": {
+                "unit": "dimensionless",
+                "shape": [
+                  8
+                ],
+                "complex": true,
+                "values": [
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "species": "R1.3",
+          "dimension": 1,
+          "members": [
+            {
+              "label": "R1.3",
+              "degree": 1,
+              "characters": {
+                "unit": "dimensionless",
+                "shape": [
+                  8
+                ],
+                "complex": true,
+                "values": [
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "species": "R1.4",
+          "dimension": 1,
+          "members": [
+            {
+              "label": "R1.4",
+              "degree": 1,
+              "characters": {
+                "unit": "dimensionless",
+                "shape": [
+                  8
+                ],
+                "complex": true,
+                "values": [
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "species": "R1.5",
+          "dimension": 1,
+          "members": [
+            {
+              "label": "R1.5",
+              "degree": 1,
+              "characters": {
+                "unit": "dimensionless",
+                "shape": [
+                  8
+                ],
+                "complex": true,
+                "values": [
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "species": "R1.6",
+          "dimension": 1,
+          "members": [
+            {
+              "label": "R1.6",
+              "degree": 1,
+              "characters": {
+                "unit": "dimensionless",
+                "shape": [
+                  8
+                ],
+                "complex": true,
+                "values": [
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "species": "R1.7",
+          "dimension": 1,
+          "members": [
+            {
+              "label": "R1.7",
+              "degree": 1,
+              "characters": {
+                "unit": "dimensionless",
+                "shape": [
+                  8
+                ],
+                "complex": true,
+                "values": [
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ],
+                  [
+                    -1e+00,
+                    0e+00
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "species": "R1.8",
+          "dimension": 1,
+          "members": [
+            {
+              "label": "R1.8",
+              "degree": 1,
+              "characters": {
+                "unit": "dimensionless",
+                "shape": [
+                  8
+                ],
+                "complex": true,
+                "values": [
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ],
+                  [
+                    1e+00,
+                    0e+00
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "blocks": [
+        {
+          "species": "R1.1",
+          "dimension": 1,
+          "copies": 0,
+          "offset": 0
+        },
+        {
+          "species": "R1.2",
+          "dimension": 1,
+          "copies": 0,
+          "offset": 0
+        },
+        {
+          "species": "R1.3",
+          "dimension": 1,
+          "copies": 1,
+          "offset": 0
+        },
+        {
+          "species": "R1.4",
+          "dimension": 1,
+          "copies": 1,
+          "offset": 1
+        },
+        {
+          "species": "R1.5",
+          "dimension": 1,
+          "copies": 2,
+          "offset": 2
+        },
+        {
+          "species": "R1.6",
+          "dimension": 1,
+          "copies": 2,
+          "offset": 4
+        },
+        {
+          "species": "R1.7",
+          "dimension": 1,
+          "copies": 4,
+          "offset": 6
+        },
+        {
+          "species": "R1.8",
+          "dimension": 1,
+          "copies": 4,
+          "offset": 10
+        }
+      ],
+      "constrained": true,
+      "occupations": [
+        {
+          "species": "R1.4",
+          "alpha": 1,
+          "beta": 1
+        },
+        {
+          "species": "R1.5",
+          "alpha": 1,
+          "beta": 1
+        },
+        {
+          "species": "R1.6",
+          "alpha": 1,
+          "beta": 1
+        },
+        {
+          "species": "R1.7",
+          "alpha": 2,
+          "beta": 2
+        },
+        {
+          "species": "R1.8",
+          "alpha": 3,
+          "beta": 3
+        }
+      ]
+    },
+    "energy": {
+      "total": {
+        "value": -7.707172827675808e+01,
+        "unit": "hartree"
+      },
+      "one_electron": {
+        "value": -1.6947943708345503e+02,
+        "unit": "hartree"
+      },
+      "two_electron": {
+        "value": 5.905952651849358e+01,
+        "unit": "hartree"
+      },
+      "nuclear_repulsion": {
+        "value": 3.334818228820336e+01,
+        "unit": "hartree"
+      }
+    },
+    "orbitals": {
+      "spatial": {
+        "energies": {
+          "unit": "hartree",
+          "shape": [
+            14
+          ],
+          "values": [
+            -1.1019024630606172e+01,
+            -1.1018256386678132e+01,
+            -9.773484111990884e-01,
+            -7.445296743751338e-01,
+            -6.058136831749525e-01,
+            -5.261301656321531e-01,
+            -4.662082871845148e-01,
+            -3.2288078438374374e-01,
+            3.168173872152609e-01,
+            6.413326459504102e-01,
+            6.866824694819692e-01,
+            6.965881412326936e-01,
+            9.493303521081058e-01,
+            9.745540452579703e-01
+          ]
+        },
+        "occupations": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "labels": [
+          {
+            "species": "R1.8",
+            "copy": 0,
+            "row": 0
+          },
+          {
+            "species": "R1.7",
+            "copy": 0,
+            "row": 0
+          },
+          {
+            "species": "R1.8",
+            "copy": 1,
+            "row": 0
+          },
+          {
+            "species": "R1.7",
+            "copy": 1,
+            "row": 0
+          },
+          {
+            "species": "R1.6",
+            "copy": 0,
+            "row": 0
+          },
+          {
+            "species": "R1.8",
+            "copy": 2,
+            "row": 0
+          },
+          {
+            "species": "R1.5",
+            "copy": 0,
+            "row": 0
+          },
+          {
+            "species": "R1.4",
+            "copy": 0,
+            "row": 0
+          },
+          {
+            "species": "R1.3",
+            "copy": 0,
+            "row": 0
+          },
+          {
+            "species": "R1.6",
+            "copy": 1,
+            "row": 0
+          },
+          {
+            "species": "R1.8",
+            "copy": 3,
+            "row": 0
+          },
+          {
+            "species": "R1.7",
+            "copy": 2,
+            "row": 0
+          },
+          {
+            "species": "R1.5",
+            "copy": 1,
+            "row": 0
+          },
+          {
+            "species": "R1.7",
+            "copy": 3,
+            "row": 0
+          }
+        ],
+        "coefficients": {
+          "unit": "dimensionless",
+          "shape": [
+            14,
+            14
+          ],
+          "file": "input.coefficients_spatial.bin",
+          "element_type": "binary64",
+          "complex": false,
+          "byte_order": "little",
+          "symmetry": "none",
+          "sha256": "f35148591f2464e62110a82346bd9acea74946f7b8f498c8b02219ca537129c9"
+        }
+      }
+    },
+    "densities": {
+      "total": {
+        "unit": "dimensionless",
+        "shape": [
+          14,
+          14
+        ],
+        "file": "input.density_total.bin",
+        "element_type": "binary64",
+        "complex": false,
+        "byte_order": "little",
+        "symmetry": "none",
+        "sha256": "5d38d0389752a0b7f1c3c7a0fc9b3901dc551243268c3cbd0980feaa90d220bb"
+      }
+    },
+    "electron_counts": {
+      "n_alpha": 8,
+      "n_beta": 8
+    },
+    "iterations": [
+      {
+        "iteration": 1,
+        "total_energy": {
+          "value": -7.111753998820433e+01,
+          "unit": "hartree"
+        },
+        "energy_change": null,
+        "max_residual": {
+          "value": 1.1774345531153287e+00,
+          "unit": "hartree"
+        },
+        "diis_vectors": 1,
+        "diis_evicted": 0,
+        "diis_pruned": 0
+      },
+      {
+        "iteration": 2,
+        "total_energy": {
+          "value": -7.681388300064893e+01,
+          "unit": "hartree"
+        },
+        "energy_change": {
+          "value": -5.696343012444601e+00,
+          "unit": "hartree"
+        },
+        "max_residual": {
+          "value": 4.0839362895358866e-01,
+          "unit": "hartree"
+        },
+        "diis_vectors": 2,
+        "diis_evicted": 0,
+        "diis_pruned": 0
+      },
+      {
+        "iteration": 3,
+        "total_energy": {
+          "value": -7.706383870333471e+01,
+          "unit": "hartree"
+        },
+        "energy_change": {
+          "value": -2.499557026857815e-01,
+          "unit": "hartree"
+        },
+        "max_residual": {
+          "value": 7.536689667687585e-02,
+          "unit": "hartree"
+        },
+        "diis_vectors": 3,
+        "diis_evicted": 0,
+        "diis_pruned": 0
+      },
+      {
+        "iteration": 4,
+        "total_energy": {
+          "value": -7.707165399078423e+01,
+          "unit": "hartree"
+        },
+        "energy_change": {
+          "value": -7.815287449517427e-03,
+          "unit": "hartree"
+        },
+        "max_residual": {
+          "value": 8.054201941763844e-03,
+          "unit": "hartree"
+        },
+        "diis_vectors": 4,
+        "diis_evicted": 0,
+        "diis_pruned": 0
+      },
+      {
+        "iteration": 5,
+        "total_energy": {
+          "value": -7.707172754209249e+01,
+          "unit": "hartree"
+        },
+        "energy_change": {
+          "value": -7.355130826169898e-05,
+          "unit": "hartree"
+        },
+        "max_residual": {
+          "value": 8.340586615149803e-04,
+          "unit": "hartree"
+        },
+        "diis_vectors": 5,
+        "diis_evicted": 0,
+        "diis_pruned": 0
+      },
+      {
+        "iteration": 6,
+        "total_energy": {
+          "value": -7.707172826971473e+01,
+          "unit": "hartree"
+        },
+        "energy_change": {
+          "value": -7.27622236240677e-07,
+          "unit": "hartree"
+        },
+        "max_residual": {
+          "value": 1.0184436720107881e-04,
+          "unit": "hartree"
+        },
+        "diis_vectors": 6,
+        "diis_evicted": 0,
+        "diis_pruned": 0
+      },
+      {
+        "iteration": 7,
+        "total_energy": {
+          "value": -7.707172827668046e+01,
+          "unit": "hartree"
+        },
+        "energy_change": {
+          "value": -6.965734655750566e-09,
+          "unit": "hartree"
+        },
+        "max_residual": {
+          "value": 1.1031121779442321e-05,
+          "unit": "hartree"
+        },
+        "diis_vectors": 7,
+        "diis_evicted": 0,
+        "diis_pruned": 0
+      },
+      {
+        "iteration": 8,
+        "total_energy": {
+          "value": -7.707172827675647e+01,
+          "unit": "hartree"
+        },
+        "energy_change": {
+          "value": -7.601386187161552e-11,
+          "unit": "hartree"
+        },
+        "max_residual": {
+          "value": 1.348927855082671e-06,
+          "unit": "hartree"
+        },
+        "diis_vectors": 8,
+        "diis_evicted": 0,
+        "diis_pruned": 0
+      },
+      {
+        "iteration": 9,
+        "total_energy": {
+          "value": -7.707172827675802e+01,
+          "unit": "hartree"
+        },
+        "energy_change": {
+          "value": -1.5489831639570184e-12,
+          "unit": "hartree"
+        },
+        "max_residual": {
+          "value": 2.7336103741726347e-08,
+          "unit": "hartree"
+        },
+        "diis_vectors": 7,
+        "diis_evicted": 1,
+        "diis_pruned": 1
+      },
+      {
+        "iteration": 10,
+        "total_energy": {
+          "value": -7.707172827675808e+01,
+          "unit": "hartree"
+        },
+        "energy_change": {
+          "value": -5.684341886080802e-14,
+          "unit": "hartree"
+        },
+        "max_residual": {
+          "value": 8.73998200201509e-10,
+          "unit": "hartree"
+        },
+        "diis_vectors": 7,
+        "diis_evicted": 0,
+        "diis_pruned": 1
+      },
+      {
+        "iteration": 11,
+        "total_energy": {
+          "value": -7.707172827675797e+01,
+          "unit": "hartree"
+        },
+        "energy_change": {
+          "value": 1.1368683772161603e-13,
+          "unit": "hartree"
+        },
+        "max_residual": {
+          "value": 1.1449765441318149e-10,
+          "unit": "hartree"
+        },
+        "diis_vectors": 7,
+        "diis_evicted": 0,
+        "diis_pruned": 1
+      },
+      {
+        "iteration": 12,
+        "total_energy": {
+          "value": -7.707172827675808e+01,
+          "unit": "hartree"
+        },
+        "energy_change": {
+          "value": -1.1368683772161603e-13,
+          "unit": "hartree"
+        },
+        "max_residual": {
+          "value": 4.084677041049645e-12,
+          "unit": "hartree"
+        },
+        "diis_vectors": 0,
+        "diis_evicted": 0,
+        "diis_pruned": 0
+      }
+    ],
+    "orthogonalization": {
+      "ao_count": 14,
+      "retained_count": 14,
+      "dropped_count": 0,
+      "overlap_eigenvalues": [
+        1.9133418287851653e-01,
+        2.806708168901187e-01,
+        2.9823844687402884e-01,
+        3.287538942699379e-01,
+        3.8376029393046945e-01,
+        7.627317790450813e-01,
+        9.415685147825916e-01,
+        9.756969140106527e-01,
+        1.2372682209549184e+00,
+        1.275557905439469e+00,
+        1.4409958366639266e+00,
+        1.7437134582844753e+00,
+        1.8588919551407128e+00,
+        2.2808177808351013e+00
+      ],
+      "cutoff": 1.4210854715202004e-14
+    },
+    "basis": {
+      "name": "sto-3g",
+      "data": {
+        "bse_name": "STO-3G",
+        "bse_version": "1",
+        "sha256": "6e9edeb7ae5ee1c4155dbc84b8bad9b74f07077f8136c7531f86d7f0d358b638"
+      },
+      "function_kinds": [
+        "spherical"
+      ],
+      "cartesian_function_count": 14,
+      "spherical_function_count": 14,
+      "shells": [
+        {
+          "atom": 0,
+          "angular_momentum": 0,
+          "primitive_count": 3,
+          "function_type": "gto",
+          "first_cartesian_function": 0,
+          "first_spherical_function": 0
+        },
+        {
+          "atom": 0,
+          "angular_momentum": 0,
+          "primitive_count": 3,
+          "function_type": "gto",
+          "first_cartesian_function": 1,
+          "first_spherical_function": 1
+        },
+        {
+          "atom": 0,
+          "angular_momentum": 1,
+          "primitive_count": 3,
+          "function_type": "gto",
+          "first_cartesian_function": 2,
+          "first_spherical_function": 2
+        },
+        {
+          "atom": 1,
+          "angular_momentum": 0,
+          "primitive_count": 3,
+          "function_type": "gto",
+          "first_cartesian_function": 5,
+          "first_spherical_function": 5
+        },
+        {
+          "atom": 1,
+          "angular_momentum": 0,
+          "primitive_count": 3,
+          "function_type": "gto",
+          "first_cartesian_function": 6,
+          "first_spherical_function": 6
+        },
+        {
+          "atom": 1,
+          "angular_momentum": 1,
+          "primitive_count": 3,
+          "function_type": "gto",
+          "first_cartesian_function": 7,
+          "first_spherical_function": 7
+        },
+        {
+          "atom": 2,
+          "angular_momentum": 0,
+          "primitive_count": 3,
+          "function_type": "gto",
+          "first_cartesian_function": 10,
+          "first_spherical_function": 10
+        },
+        {
+          "atom": 3,
+          "angular_momentum": 0,
+          "primitive_count": 3,
+          "function_type": "gto",
+          "first_cartesian_function": 11,
+          "first_spherical_function": 11
+        },
+        {
+          "atom": 4,
+          "angular_momentum": 0,
+          "primitive_count": 3,
+          "function_type": "gto",
+          "first_cartesian_function": 12,
+          "first_spherical_function": 12
+        },
+        {
+          "atom": 5,
+          "angular_momentum": 0,
+          "primitive_count": 3,
+          "function_type": "gto",
+          "first_cartesian_function": 13,
+          "first_spherical_function": 13
+        }
+      ]
+    }
+  },
+  "warnings": [
+    "Constrained SCF excludes spatially broken branches; stability was not tested"
+  ]
+}

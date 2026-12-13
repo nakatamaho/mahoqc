@@ -1,0 +1,9 @@
+{
+  "schema": {
+    "name": "mahoqc-molecule-provenance",
+    "version": 1
+  },
+  "kind": "constructed",
+  "description": "C at (+/-0.67,0,0); H at (+/-1.22,+/-0.93,0), independent signs. Coordinates in angstrom rounded to 12 decimal places.",
+  "reference": null
+}

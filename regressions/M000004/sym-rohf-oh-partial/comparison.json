@@ -1,0 +1,47 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-scf",
+  "speed": "fast",
+  "quantities": [],
+  "expected_errors": {
+    "binary32": {
+      "kind": "invalid_input",
+      "location": "symmetry.occupations[1].beta",
+      "message_contains": [
+        "Cinfv",
+        "splits a multiplet"
+      ],
+      "justification": "SYM-EQ-012 requires whole pi pairs even for beta; explicit counts must not trigger descent."
+    },
+    "binary64": {
+      "kind": "invalid_input",
+      "location": "symmetry.occupations[1].beta",
+      "message_contains": [
+        "Cinfv",
+        "splits a multiplet"
+      ],
+      "justification": "SYM-EQ-012 requires whole pi pairs even for beta; explicit counts must not trigger descent."
+    },
+    "binary128": {
+      "kind": "invalid_input",
+      "location": "symmetry.occupations[1].beta",
+      "message_contains": [
+        "Cinfv",
+        "splits a multiplet"
+      ],
+      "justification": "SYM-EQ-012 requires whole pi pairs even for beta; explicit counts must not trigger descent."
+    },
+    "mpfr-256": {
+      "kind": "invalid_input",
+      "location": "symmetry.occupations[1].beta",
+      "message_contains": [
+        "Cinfv",
+        "splits a multiplet"
+      ],
+      "justification": "SYM-EQ-012 requires whole pi pairs even for beta; explicit counts must not trigger descent."
+    }
+  }
+}
