@@ -1,0 +1,205 @@
+# Getting started: RHF water from start to end
+
+Verified at M5 part A (commit `bb48440`, 2026-12-14): steps 2 to 7 were run
+with a binary64 Release build of that commit (`build/<dir>/bin` in place of
+`build/dev/bin`); step 1 was run as far as `cmake --preset dev`.
+
+This page runs a restricted Hartree–Fock calculation on water in the STO-3G
+basis, reads the result, enables point-group symmetry, and restarts from the
+result. Every command was run for this manual with a binary64 Release build;
+the numbers shown are from that run. They are illustrations, not reference
+values: the regression suite holds the references.
+
+<a id="1-build"></a>
+## 1. Build
+
+Build the executables as described in [Installation](installation.md), for
+example with the developer preset:
+
+```bash
+cmake --preset dev
+cmake --build --preset dev
+```
+
+The executables are in `build/dev/bin/`. Put that directory on `PATH` (or
+call the executables by path):
+
+```bash
+export PATH="$PWD/build/dev/bin:$PATH"
+```
+
+The basis-set data is found automatically next to the executables
+([Installation](installation.md#basis-set-data)).
+
+<a id="2-copy-the-sample"></a>
+## 2. Copy the sample
+
+The sample [`samples/M000003/scf-rhf-water-sto3g`](../../samples/M000003/scf-rhf-water-sto3g/README.md)
+holds `input.json` and `water.xyz`. Copy it to a writable directory, because
+the run writes side-car files next to the input:
+
+```bash
+cp -r samples/M000003/scf-rhf-water-sto3g "$HOME/water"
+cd "$HOME/water"
+```
+
+`water.xyz` gives the geometry in angstrom:
+
+```text
+3
+Water
+O 0.0 0.0 0.0
+H 0.759062 0.0 0.587729
+H -0.759062 0.0 0.587729
+```
+
+`input.json` asks for RHF on the neutral singlet, STO-3G over spherical
+functions, binary64, and switches symmetry off:
+
+```json
+{
+  "schema": { "name": "mahoqc-input", "version": 2 },
+  "system": { "geometry": { "file": "water.xyz" }, "charge": 0, "multiplicity": 1 },
+  "basis": { "name": "sto-3g", "functions": "spherical" },
+  "method": { "name": "rhf" },
+  "numerics": { "scalar_type": "binary64", "threads": 1 },
+  "symmetry": { "enabled": false }
+}
+```
+
+Every key is explained on the [`mahoqc-scf`](mahoqc-scf.md#input) page and on
+the [input document](input-document.md) page.
+
+<a id="3-run"></a>
+## 3. Run
+
+```bash
+mahoqc-scf input.json > result.json
+echo $?        # 0 on success, 1 on error
+```
+
+The run takes a few hundredths of a second. Besides `result.json` it writes
+two side-car files, named after the input file (`input`) because
+`output.prefix` is not set:
+
+```text
+input.coefficients_spatial.bin
+input.density_total.bin
+```
+
+<a id="4-read-the-result"></a>
+## 4. Read the result
+
+`result.json` is one JSON document ([Outputs](outputs.md)). The total energy:
+
+```json
+"total": {
+  "value": -7.496331912285146e+01,
+  "unit": "hartree"
+}
+```
+
+With `jq` (any JSON tool will do):
+
+```bash
+jq -c '.results.orbitals.spatial.occupations' result.json
+jq -r '.results.iterations[] | [.iteration, .total_energy.value, .max_residual.value] | @tsv' result.json
+jq '.results.symmetry.detected_group' result.json
+```
+
+The occupations are `[2,2,2,2,2,0,0]`: five doubly occupied orbitals out of
+seven. The iteration history shows nine evaluations; the largest residual
+entry falls from 0.98 to $9.3 \times 10^{-13}$ hartree, below the binary64
+default of $1.46 \times 10^{-11}$, and the last energy change, $4 \times 10^{-14}$
+hartree, is below $4.8 \times 10^{-12}$. The detected group is `C2v`, reported
+even though symmetry is off.
+
+The coefficient and density side-cars are described in the JSON
+(`results.orbitals.spatial.coefficients`, `results.densities.total`) with
+shape, element type and SHA-256. They can be read with NumPy; the first index
+varies fastest (`order="F"`):
+
+```python
+import numpy as np
+C = np.fromfile("input.coefficients_spatial.bin", dtype="<f8").reshape((7, 7), order="F")
+P = np.fromfile("input.density_total.bin", dtype="<f8").reshape((7, 7), order="F")
+print(np.allclose(P, 2 * C[:, :5] @ C[:, :5].T))   # True
+```
+
+`sha256sum input.coefficients_spatial.bin` prints the same digest as the
+`sha256` member of its description.
+
+<a id="5-use-symmetry"></a>
+## 5. Use symmetry
+
+Symmetry is on by default. Remove the `symmetry` section (or set
+`"enabled": true`) and give the run its own prefix so that the first result's
+side-cars are kept:
+
+```bash
+jq 'del(.symmetry) | .output.prefix = "water-sym"' input.json > sym.json
+mahoqc-scf sym.json > sym-result.json
+jq -c '.results.symmetry | {detected_group, working_group, selection, occupations}' sym-result.json
+```
+
+The run uses the symmetrized geometry, solves one block per species of
+$C_{2v}$ and reports the occupied species: `R1.4` (the totally symmetric
+species) three times per spin, `R1.2` and `R1.3` once. The orbital `labels`
+give the species, copy and row of every column. The total energy agrees with
+the unconstrained run to the last digits (`-7.49633191228515e+01`), and the
+output carries the warning that a constrained run excludes symmetry-broken
+solutions. How to read and fix species counts is explained on the
+[Symmetry](symmetry.md) page.
+
+<a id="6-restart"></a>
+## 6. Restart
+
+A later run can start from the orbitals of `result.json`
+(the [restart sample](../../samples/M000003/scf-rhf-water-restart/README.md)
+uses the same commands):
+
+```bash
+jq '.method.guess = {kind:"restart",file:"result.json"} | .output.prefix = "restart"' input.json > restart-input.json
+mahoqc-scf restart-input.json > restart-result.json
+```
+
+It converges in two iterations. The output copies the starting coefficients
+to `restart.guess_coefficients_spatial.bin` and echoes the guess as a
+self-contained `record`, so the echoed input can be run again later without
+`result.json`:
+
+```bash
+jq '.input | .output.prefix = "replay"' restart-result.json > replay-input.json
+mahoqc-scf replay-input.json > replay-result.json
+```
+
+The new prefix makes the replay write `replay.*` side-cars; with the echoed
+prefix `restart` it would overwrite the side-cars that `restart-result.json`
+describes, and their checksums would no longer match if the replay changed
+anything.
+
+<a id="7-other-executables-on-the-same-input"></a>
+## 7. Other executables on the same input
+
+`mahoqc-system` and `mahoqc-integrals` accept the same `input.json`: they
+pass `method` and `symmetry` through. `mahoqc-system` writes the nuclear
+repulsion energy (`9.168190910530864e+00` hartree) and the electron counts;
+`mahoqc-integrals` writes the four integral arrays over the spherical
+functions, the repulsion tensor to `input.spherical_electron_repulsion.bin`.
+`mahoqc-symmetry` refuses `method` and `symmetry.enabled`, so remove them:
+
+```bash
+mahoqc-system input.json > system.json
+mahoqc-integrals input.json > integrals.json
+jq 'del(.method, .symmetry)' input.json > sym-only.json
+mahoqc-symmetry sym-only.json > symmetry.json
+```
+
+<a id="next-steps"></a>
+## Next steps
+
+- Other methods: the UHF and ROHF samples in
+  [`samples/M000003/`](../../samples/M000003/README.md).
+- Higher precision: set `"scalar_type": "binary128"` or `"mpfr"` in a full
+  build ([Precision](precision.md)).
+- Fixed occupations and subgroups: [Symmetry](symmetry.md).

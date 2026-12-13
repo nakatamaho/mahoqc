@@ -65,6 +65,12 @@ then reuse it.
    six digits: `M000000` for M0, `M000012` for M12.
 7. [`docs/provenance/derivation-map.md`](docs/provenance/derivation-map.md) is
    updated.
+8. The [user manual](docs/manual/README.md) covers every executable, input key,
+   output member, default, warning and error added or changed by the
+   milestone, with the details, links to the derivations and the cited sources
+   required by [`AGENTS.md`](AGENTS.md#docsmanual), and every page of the
+   manual records `Verified at M<n>` for this milestone after the whole manual
+   has been re-read against the code.
 
 ## Agreement with external programs for parametrized methods
 

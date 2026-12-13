@@ -367,6 +367,11 @@ if(Python3_Interpreter_FOUND)
     )
     set_tests_properties(basis-data-environment PROPERTIES LABELS "M2;basis")
     add_test(
+        NAME manual-checker-tests
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_check_manual.py
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    add_test(
         NAME markdown-math-checker-tests
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_markdown_math.py
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}

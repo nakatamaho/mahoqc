@@ -8,6 +8,7 @@ verification documents live directly in their respective layers.
 
 | Directory | Role |
 | --- | --- |
+| [`manual/`](manual/README.md) | User manual for the executables: inputs, outputs, errors, limits, with links to derivations, sources and verification. |
 | [`notes/`](notes/README.md) | Non-normative working material and unresolved questions. |
 | [`derivations/`](derivations/README.md) | Auditable, independently authored mathematical derivations. |
 | [`formulation/`](formulation/README.md) | Normative mathematical definitions implemented by MahoQC. |

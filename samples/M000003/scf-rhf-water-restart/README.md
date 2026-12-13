@@ -13,13 +13,14 @@ Keep each result with its side-cars. The first run uses the core guess and
 writes files with the prefix `input`. The restarted run uses a different
 prefix and archives the starting coefficients independently of the first run.
 To repeat the restart without the first archive, extract the echoed input and
-run it next to the restart side-cars. Do not change the echoed prefix: the
-record points to the archived starting coefficients under that prefix.
+run it next to the restart side-cars. The record names the archived starting
+coefficients by file name, so the replay can use its own prefix and leave the
+restart files unchanged:
 
 ```sh
-jq '.input' restart-result.json > replay-input.json
+jq '.input | .output.prefix = "replay"' restart-result.json > replay-input.json
 mahoqc-scf replay-input.json > replay-result.json
 ```
 
-Replay writes to the restart prefix again. Copy the restart archive first
-if you want to preserve its files unchanged.
+With the echoed prefix `restart` the replay would write to the restart side-cars
+again.

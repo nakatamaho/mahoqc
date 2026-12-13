@@ -43,6 +43,8 @@ required_files=(
     tools/check-equation-ids.py
     tools/check-doc-links.py
     tools/check-markdown-math.py
+    tools/check-manual.py
+    docs/manual/README.md
     .github/PULL_REQUEST_TEMPLATE.md
     .github/workflows/ci.yml
 )
@@ -104,5 +106,6 @@ echo "The ${#hashed_files[@]} hashed basis-set files are marked -text"
 python3 "${repository_root}/tools/check-equation-ids.py"
 python3 "${repository_root}/tools/check-doc-links.py"
 python3 "${repository_root}/tools/check-markdown-math.py"
+python3 "${repository_root}/tools/check-manual.py"
 
 echo "Repository policy checks passed"

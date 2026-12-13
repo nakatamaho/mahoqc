@@ -3,7 +3,7 @@
 Run the cumulative suite from the repository root, for example:
 
 ```sh
-python3 tools/run-regression.py --milestone M4 --scalar-type binary64 --bin-dir build/dev/bin
+python3 tools/run-regression.py --milestone M4 --enabled-types binary64 --bin-dir build/dev/bin
 ctest --test-dir build/dev -R '^symmetry-regression-fields$' --output-on-failure
 ```
 

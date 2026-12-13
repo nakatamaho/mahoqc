@@ -312,6 +312,10 @@ Historical version-1 envelope example (the current output version is 3):
 <a id="provenance"></a>
 ### Provenance
 
+- `source_revision` is the Git commit of the source tree at build time, with
+  `-modified` appended when the working tree had uncommitted changes (or its
+  status could not be read), and `"unknown"` without Git or outside the top
+  level of a Git work tree ([`source_revision.cmake`](../../cmake/source_revision.cmake)).
 - `libraries` has the members `c_library` and `blas_lapack`, and, when the build
   enables them, `gmp`, `mpfr`, `mpc`, `gmpfrxx_mkii` (the key of gmpfrxx_mkII,
   in lower case as keys are), and `mplapack`. The value of `mplapack` is the

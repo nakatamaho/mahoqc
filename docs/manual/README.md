@@ -1,0 +1,152 @@
+# MahoQC user manual
+
+Verified at M5 part A (commit `bb48440`, 2026-12-14): the commands, examples
+and quoted messages of this page were run with a Release build of that commit
+(all four scalar types); conditions that this build cannot produce (a scalar
+type not built, a serial BLAS, exhausted memory) are stated from the design
+documents.
+
+This manual is for people who run the MahoQC executables. It describes what
+each executable does, every input key, every output member, the side-car
+files, warnings, errors and limits, and for every feature it links to the
+equations that define it, to its design, to the published sources it rests
+on, and to its verification record.
+
+The manual describes; it does not define. The mathematics is defined in
+[`docs/formulation/`](../formulation/README.md), the interfaces in
+[`docs/design/`](../design/README.md), and the evidence is in
+[`docs/verification/`](../verification/README.md). Where this manual and a
+design document differ, the design document is authoritative; please report
+the difference. The manual covers milestones M0 to M4 and part A of M5, the
+state of the repository at commit `bb48440`
+([`ROADMAP.md`](../../ROADMAP.md), [`HISTORY.md`](../../HISTORY.md)).
+
+<a id="how-to-read-it"></a>
+## How to read it
+
+1. [Installation](installation.md): requirements, build options, scalar types
+   of a build, tests.
+2. [Getting started](getting-started.md): RHF water from start to end.
+3. The page of the executable you run, for its input keys and results.
+4. [Input document](input-document.md) and [Outputs](outputs.md) for the
+   rules all executables share; [Precision](precision.md) for the choice of
+   scalar type; [Symmetry](symmetry.md) for the point-group options.
+
+Each feature section of an executable page has three parts: **Details** (what
+it computes), **Derivation** (equation IDs in `docs/formulation/` and
+`docs/derivations/`, and the design document) and **Basis** (the published
+sources from the [bibliography](../references/bibliography.md) and the
+verification record).
+
+<a id="pages"></a>
+## Pages
+
+| Page | Content |
+| --- | --- |
+| [installation.md](installation.md) | Requirements, CMake presets and options, scalar types, install layout, basis-set data, tests and labels |
+| [getting-started.md](getting-started.md) | A complete RHF water run, reading results and side-cars, symmetry, restart |
+| [input-document.md](input-document.md) | Invocation, JSON rules, `schema`, `system`, `numerics`, `output`, common errors |
+| [outputs.md](outputs.md) | Output document, numbers and units, provenance, run record, error documents, side-car files |
+| [precision.md](precision.md) | What each scalar type gives and costs, refused cases |
+| [symmetry.md](symmetry.md) | Detection, projection, requested groups, subgroups, species labels, fixed occupations, descent |
+| [mahoqc-system.md](mahoqc-system.md) | `mahoqc-system`: nuclear repulsion energy and electron counts (M1) |
+| [mahoqc-integrals.md](mahoqc-integrals.md) | `mahoqc-integrals`: Gaussian basis and molecular integrals (M2) |
+| [mahoqc-scf.md](mahoqc-scf.md) | `mahoqc-scf`: RHF, UHF, ROHF with DIIS, restart and symmetry (M3, M4) |
+| [mahoqc-symmetry.md](mahoqc-symmetry.md) | `mahoqc-symmetry`: point groups, species, adapted basis (M4) |
+
+<a id="features"></a>
+## Features
+
+| Feature | Milestone | Executable | Derivation | Sources | Verification |
+| --- | --- | --- | --- | --- | --- |
+| JSON input and output, side-car files, provenance | M0 | all ([Input](input-document.md), [Outputs](outputs.md)) | [`input-output-schema.md`](../design/input-output-schema.md), [`side-car-format.md`](../design/side-car-format.md) | [RFC 8259](../references/bibliography.md#rfc-8259), [FIPS 180-4](../references/bibliography.md#fips-180-4) | [`io.md`](../verification/io.md) |
+| Scalar types `binary32`, `binary64`, `binary128`, `mpfr` | M0 | all ([Precision](precision.md)) | [`scalar-types.md`](../design/scalar-types.md), [`runtime-model.md`](../design/runtime-model.md) | [IEEE 754-2019](../references/bibliography.md#ieee-754-2019) | [`linalg.md`](../verification/linalg.md), [`io.md`](../verification/io.md) |
+| Atomic units, CODATA 2022 constants | M0 | all | [`NOT-EQ-001`](../formulation/notation.md#not-eq-001), [`units-and-constants.md`](../design/units-and-constants.md) | [CODATA 2022](../references/bibliography.md#codata-2022) | [`system.md`](../verification/system.md#source-fidelity) |
+| Molecular system, electron counts | M1 | [`mahoqc-system`](mahoqc-system.md#nuclear-repulsion-energy-and-electron-counts) | [`GEO-EQ-005`](../formulation/system/molecular-system.md#geo-eq-005)–[`GEO-EQ-012`](../formulation/system/molecular-system.md#geo-eq-012), [`electron-counts.md`](../derivations/system/electron-counts.md#geo-eq-151) | [IUPAC 2022](../references/bibliography.md#iupac-periodic-table-2022), [Loos 2026](../references/bibliography.md#loos-2026) | [`system.md`](../verification/system.md) |
+| Nuclear repulsion energy | M1 | [`mahoqc-system`](mahoqc-system.md#nuclear-repulsion-energy-and-electron-counts) | [`GEO-EQ-004`](../formulation/system/molecular-system.md#geo-eq-004), [`nuclear-repulsion.md`](../derivations/system/nuclear-repulsion.md#geo-eq-109) | [CODATA 2022](../references/bibliography.md#codata-2022), [Loos 2026](../references/bibliography.md#loos-2026) | [`system.md`](../verification/system.md#nuclear-repulsion-oracles) |
+| Gaussian basis functions, basis-set data | M2 | [`mahoqc-integrals`](mahoqc-integrals.md#gaussian-basis-functions) | [`GBS-EQ-001`](../formulation/basis/gaussian-basis.md#gbs-eq-001)–[`GBS-EQ-021`](../formulation/basis/gaussian-basis.md#gbs-eq-021), [`gaussian-basis-functions.md`](../derivations/basis/gaussian-basis-functions.md#gbs-eq-101) | [Helgaker et al. 2000](../references/bibliography.md#helgaker-jorgensen-olsen-mest), [Pritchard et al. 2019](../references/bibliography.md#pritchard-2019), [basis-set publications](../references/bibliography.md#basis-set-publications) | [`basis.md`](../verification/basis.md) |
+| Overlap, kinetic, nuclear-attraction, electron-repulsion integrals; Boys function | M2 | [`mahoqc-integrals`](mahoqc-integrals.md#one--and-two-electron-integrals) | [`OVL-EQ-001`](../formulation/integrals/molecular-integrals.md#ovl-eq-001), [`KIN-EQ-001`](../formulation/integrals/molecular-integrals.md#kin-eq-001), [`NAI-EQ-001`](../formulation/integrals/molecular-integrals.md#nai-eq-001), [`ERI-EQ-001`](../formulation/integrals/molecular-integrals.md#eri-eq-001), [`BOY-EQ-001`](../formulation/integrals/boys-function.md#boy-eq-001) | [McMurchie and Davidson 1978](../references/bibliography.md#mcmurchie-davidson-1978), [Boys 1950](../references/bibliography.md#boys-1950) | [`integrals.md`](../verification/integrals.md) |
+| RHF and UHF | M3 | [`mahoqc-scf`](mahoqc-scf.md#restricted-and-unrestricted-hartreefock) | [`RHF-EQ-001`](../formulation/scf/hartree-fock.md#rhf-eq-001), [`UHF-EQ-001`](../formulation/scf/hartree-fock.md#uhf-eq-001)–[`UHF-EQ-004`](../formulation/scf/hartree-fock.md#uhf-eq-004), [`SCF-EQ-001`](../formulation/scf/hartree-fock.md#scf-eq-001)–[`SCF-EQ-005`](../formulation/scf/hartree-fock.md#scf-eq-005) | [Roothaan 1951](../references/bibliography.md#roothaan-1951), [Hall 1951](../references/bibliography.md#hall-1951), [Pople and Nesbet 1954](../references/bibliography.md#pople-nesbet-1954) | [`scf.md`](../verification/scf.md) |
+| ROHF | M3 | [`mahoqc-scf`](mahoqc-scf.md#restricted-open-shell-hartreefock) | [`ROH-EQ-001`](../formulation/scf/hartree-fock.md#roh-eq-001), [`ROH-EQ-002`](../formulation/scf/hartree-fock.md#roh-eq-002) | [Roothaan 1960](../references/bibliography.md#roothaan-1960) | [`scf.md`](../verification/scf.md#implementation-record-part-c) |
+| DIIS | M3 | [`mahoqc-scf`](mahoqc-scf.md#diis-acceleration) | [`DII-EQ-001`](../formulation/scf/hartree-fock.md#dii-eq-001), [`DII-EQ-002`](../formulation/scf/hartree-fock.md#dii-eq-002) | [Pulay 1980](../references/bibliography.md#pulay-1980), [Pulay 1982](../references/bibliography.md#pulay-1982) | [`scf.md`](../verification/scf.md#implementation-record) |
+| SCF restart and replay | M3 | [`mahoqc-scf`](mahoqc-scf.md#guess-and-restart) | [`scf.md`](../design/scf.md#restart-proposed-field-choices) (no new equation) | none (no published method; engineering feature) | [`scf.md`](../verification/scf.md) |
+| Point-group detection, projection, species, adapted basis | M4 | [`mahoqc-symmetry`](mahoqc-symmetry.md#point-group-detection-and-projection), [`mahoqc-scf`](mahoqc-scf.md#symmetry-constrained-scf) | [`SYM-EQ-001`](../formulation/symmetry/point-groups.md#sym-eq-001)–[`SYM-EQ-011`](../formulation/symmetry/point-groups.md#sym-eq-011), [`point-groups.md`](../derivations/symmetry/point-groups.md#sym-eq-101) | [Beruski and Vidal 2014](../references/bibliography.md#beruski-vidal-2014), [Dixon 1967](../references/bibliography.md#dixon-1967), [Serre 1977](../references/bibliography.md#serre-1977) | [`symmetry.md`](../verification/symmetry.md) |
+| Symmetry-constrained SCF, occupations, descent | M4 | [`mahoqc-scf`](mahoqc-scf.md#symmetry-constrained-scf) | [`SYM-EQ-010`](../formulation/symmetry/point-groups.md#sym-eq-010)–[`SYM-EQ-012`](../formulation/symmetry/point-groups.md#sym-eq-012) | [Dupuis and King 1977](../references/bibliography.md#dupuis-king-1977) | [`symmetry.md`](../verification/symmetry.md#implementation-record-part-c) |
+| Derivative integrals | M5 A | library only ([below](#library-level-features)) | [`DRV-EQ-001`](../formulation/gradients/derivative-integrals.md#drv-eq-001)–[`DRV-EQ-008`](../formulation/gradients/derivative-integrals.md#drv-eq-008) | [Helgaker et al. 2000](../references/bibliography.md#helgaker-jorgensen-olsen-mest), [McMurchie and Davidson 1978](../references/bibliography.md#mcmurchie-davidson-1978) | [`gradients.md`](../verification/gradients.md#part-a-implementation-record) |
+| Nuclear repulsion gradient | M5 A | library only ([below](#library-level-features)) | [`GRD-EQ-001`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-001) | [Helgaker et al. 2000](../references/bibliography.md#helgaker-jorgensen-olsen-mest), [Pulay 1969](../references/bibliography.md#pulay-1969) | [`gradients.md`](../verification/gradients.md#part-a-implementation-record) |
+
+<a id="library-level-features"></a>
+## Library-level features without an executable (M5 part A)
+
+Part A of milestone M5 added the derivative integrals and the nuclear
+repulsion gradient to the `integrals` and `system` libraries. No executable
+reads or writes them yet: the executables `mahoqc-scf-gradient`,
+`mahoqc-optimize` and `mahoqc-frequencies` come with parts B to D
+([`gradients.md`](../design/gradients.md#parts)), and this manual will
+describe them then. Nothing in the executables above changed.
+
+<a id="details"></a>
+### Details
+
+- **Derivative integrals.** For one shell pair, the derivatives of the
+  overlap and kinetic-energy integrals with respect to each of the two
+  centers and the basis-function part of the nuclear attraction; for one
+  shell pair and one nucleus, the operator-center term of the attraction; for
+  one shell quartet, the derivatives of the electron-repulsion integrals at
+  each of the four centers; Cartesian and solid-harmonic, all four scalar
+  types. Every center is evaluated explicitly; the translational sum rules are
+  checks, not shortcuts. The M2 range rules apply with one more angular order.
+- **Nuclear repulsion gradient.** The gradient of the nuclear repulsion
+  energy with respect to every nuclear coordinate, in hartree per bohr, with
+  the same range checks as the energy.
+
+<a id="derivation"></a>
+### Derivation
+
+- Derivative integrals: [`DRV-EQ-001`](../formulation/gradients/derivative-integrals.md#drv-eq-001)
+  to [`DRV-EQ-008`](../formulation/gradients/derivative-integrals.md#drv-eq-008),
+  derived in [`DRV-EQ-101`](../derivations/gradients/derivative-integrals.md#drv-eq-101)
+  to [`DRV-EQ-108`](../derivations/gradients/derivative-integrals.md#drv-eq-108).
+- Nuclear repulsion gradient: [`GRD-EQ-001`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-001),
+  derived in [`GRD-EQ-110`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-110).
+- Design: [`docs/design/gradients.md`](../design/gradients.md#derivative-integrals)
+  (part A and its [clarifications](../design/gradients.md#part-a-clarifications)),
+  and the error table of [`docs/design/system.md`](../design/system.md#validation-and-errors).
+- Symbolic verification: [`tools/symbolic/verify_derivative_integrals.py`](../../tools/symbolic/verify_derivative_integrals.py).
+
+<a id="basis"></a>
+### Basis
+
+- T. Helgaker, P. Jørgensen and J. Olsen, *Molecular Electronic-Structure
+  Theory*, Wiley (2000), Sections 9.2–9.4 and 9.9, DOI
+  [`10.1002/9781119019572`](https://doi.org/10.1002/9781119019572)
+  ([bibliography](../references/bibliography.md#helgaker-jorgensen-olsen-mest)).
+- L. E. McMurchie and E. R. Davidson (1978), DOI
+  [`10.1016/0021-9991(78)90092-x`](https://doi.org/10.1016/0021-9991(78)90092-x)
+  ([bibliography](../references/bibliography.md#mcmurchie-davidson-1978)), the
+  Hermite route reused for the raised and lowered functions.
+- P. Pulay, Ab initio calculation of force constants and equilibrium
+  geometries in polyatomic molecules. I. Theory, *Mol. Phys.* 17, 197–204
+  (1969), DOI [`10.1080/00268976900100941`](https://doi.org/10.1080/00268976900100941)
+  ([bibliography](../references/bibliography.md#pulay-1969)).
+- Verification record: [`docs/verification/gradients.md`](../verification/gradients.md#part-a-implementation-record)
+  (exact symbolic checks, an independent finite-difference oracle built on a
+  different integral route, sum rules, precision per type).
+
+<a id="checks-of-this-manual"></a>
+## Checks of this manual
+
+[`tools/check-manual.py`](../../tools/check-manual.py) fails when an
+executable under `apps/` has no page here; when an input key accepted by an
+executable (read, with the dotted path of its parent, from the allow-lists of
+the validation code in the executable's sources and in the modules it links)
+is not documented in the Input section of its page; when a feature (a section
+with Details) lacks its own Derivation and Basis subsections or their links;
+when a page does not record the milestone of its last verification
+("Verified at M*n*") or records one older than the latest milestone marked
+Done in [`ROADMAP.md`](../../ROADMAP.md); or when a linked equation, sample,
+regression case or source no longer exists. It runs with the other repository checks in
+[`tools/check-repository-policy.sh`](../../tools/check-repository-policy.sh)
+(CTest `repository-policy`, required by every CI job); its own tests are
+[`tests/test_check_manual.py`](../../tests/test_check_manual.py)
+(CTest `manual-checker-tests`).

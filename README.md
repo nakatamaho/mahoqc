@@ -10,11 +10,17 @@ verification. Source code from other quantum chemistry programs is not used as
 an implementation reference; see the
 [source-independence policy](SOURCE_INDEPENDENCE.md).
 
+To run MahoQC, read the [user manual](docs/manual/README.md): installation,
+a worked example, and one page per executable with every input key, output
+member, error, and the equations and sources behind each feature.
+
 ## Status
 
 The repository was restarted from a blank slate on 2026-12-07. Milestones M0
-(foundations) and M1 (system definition) are done; M2 (Gaussian basis and
-integrals) is in progress. The order of work is defined in
+(foundations), M1 (system definition), M2 (Gaussian basis and integrals), M3
+(Hartree-Fock) and M4 (point-group symmetry) are done; part A of M5
+(derivative integrals and the nuclear repulsion gradient) is implemented and
+M5 is in progress. The order of work is defined in
 [`ROADMAP.md`](ROADMAP.md), and [`HISTORY.md`](HISTORY.md) records when each
 milestone started and finished.
 
@@ -42,13 +48,13 @@ The software architecture is described in
 | [`SOURCE_INDEPENDENCE.md`](SOURCE_INDEPENDENCE.md) | Normative source-independence policy |
 | [`ROADMAP.md`](ROADMAP.md) | Milestones and their order |
 | [`HISTORY.md`](HISTORY.md) | Start and end of the repository and of each milestone |
-| [`docs/`](docs/README.md) | Notes, derivations, formulation, design, verification, references, provenance |
+| [`docs/`](docs/README.md) | User manual, notes, derivations, formulation, design, verification, references, provenance |
 | [`modules/`](modules/README.md) | One directory per module: headers, sources, tests |
 | [`apps/`](apps/README.md) | Command-line executables, one per module |
 | [`regressions/`](regressions/README.md) | Shared molecules and one directory of cases per milestone (`M000000` for M0) |
 | [`samples/`](samples/README.md) | Example inputs for users, one directory per milestone |
 | [`tests/`](tests/README.md) | Tests of the repository tools |
-| `tools/` | Policy, equation-ID, link, and math-rendering checkers; test-value generators under `tools/reference/`; symbolic verification under `tools/symbolic/`; CI scripts under `tools/ci/` |
+| `tools/` | Policy, equation-ID, link, math-rendering, and user-manual checkers; test-value generators under `tools/reference/`; symbolic verification under `tools/symbolic/`; CI scripts under `tools/ci/` |
 
 ## Checks
 

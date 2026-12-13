@@ -1,6 +1,8 @@
 # Applications
 
-Command-line executables, one per module, named `mahoqc-<module>`. Each reads a
+Command-line executables, one per module, named `mahoqc-<module>`. How to
+run them is described in the [user manual](../docs/manual/README.md), one
+page per executable. Each reads a
 JSON document and writes a JSON document to standard output; see
 [`docs/design/architecture.md`](../docs/design/architecture.md).
 
@@ -23,9 +25,9 @@ build/dev/bin/mahoqc-integrals input.json
 cmake --install build/dev --prefix <prefix>
 ```
 
-| Executable | Module | Milestone | Design |
-| --- | --- | --- | --- |
-| [`mahoqc-system`](system/main.cpp) | `system` | M1 | [`system.md`](../docs/design/system.md) ("The executable `mahoqc-system`") |
-| [`mahoqc-integrals`](integrals/main.cpp) | `integrals` | M2 | [`integrals.md`](../docs/design/integrals.md) ("The executable `mahoqc-integrals`") |
-| [`mahoqc-scf`](scf/main.cpp) | `scf` | M3 A | [`scf.md`](../docs/design/scf.md) (RHF with DIIS and restart) |
-| [`mahoqc-symmetry`](symmetry/main.cpp) | `symmetry` | M4 A–B | [`symmetry.md`](../docs/design/symmetry.md) (geometry, species and optional AO adaptation) |
+| Executable | Module | Milestone | Design | Manual |
+| --- | --- | --- | --- | --- |
+| [`mahoqc-system`](system/main.cpp) | `system` | M1 | [`system.md`](../docs/design/system.md) ("The executable `mahoqc-system`") | [`mahoqc-system.md`](../docs/manual/mahoqc-system.md) |
+| [`mahoqc-integrals`](integrals/main.cpp) | `integrals` | M2 | [`integrals.md`](../docs/design/integrals.md) ("The executable `mahoqc-integrals`") | [`mahoqc-integrals.md`](../docs/manual/mahoqc-integrals.md) |
+| [`mahoqc-scf`](scf/main.cpp) | `scf` | M3, M4 C | [`scf.md`](../docs/design/scf.md) (RHF/UHF/ROHF, DIIS, restart, symmetry) | [`mahoqc-scf.md`](../docs/manual/mahoqc-scf.md) |
+| [`mahoqc-symmetry`](symmetry/main.cpp) | `symmetry` | M4 A–B | [`symmetry.md`](../docs/design/symmetry.md) (geometry, species and optional AO adaptation) | [`mahoqc-symmetry.md`](../docs/manual/mahoqc-symmetry.md) |

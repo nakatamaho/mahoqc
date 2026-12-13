@@ -245,6 +245,49 @@ equations, design, implementation, tests, and verification. Update
 when significant scientific functionality is added. The contribution record
 template in that directory SHOULD be used for significant work.
 
+<a id="docsmanual"></a>
+### `docs/manual/`
+
+The user manual is written in English for people who run the MahoQC
+executables. It MUST be kept complete for every milestone, including the
+milestones completed before this rule (owner decision, 2026-12-14). For every
+user-visible feature it MUST state:
+
+1. **What was added and its details**: the executable, every input key with
+   its type, default and allowed values, the output members and units,
+   side-car files, warnings, errors and exit status, and the limits of the
+   feature (scalar types, refused cases).
+2. **Links to the derivations**: Markdown links to the equations in
+   `docs/derivations/` and `docs/formulation/` that the feature computes,
+   using their equation IDs, and to the design document of the module.
+3. **The basis, with citations**: the published sources the method rests on,
+   cited from [`docs/references/bibliography.md`](docs/references/bibliography.md)
+   (authors, year, DOI), and the verification record in `docs/verification/`.
+
+The manual describes; it does not define. Mathematics stays in
+`docs/formulation/`, interfaces in `docs/design/`. The manual MUST NOT copy
+text, tables or pseudocode from sources. Worked examples link to `samples/`
+instead of duplicating them.
+
+The manual is updated at every milestone so that it never goes stale (owner
+decision, 2026-12-14):
+
+- A milestone that adds or changes an executable, an input key, an output
+  member, a default, a warning or an error updates the manual in the same
+  milestone, in the same commits as the code. A milestone is not done while
+  its manual pages are missing or out of date (ROADMAP exit criterion 8).
+- At the close of every milestone the whole manual is re-read against the
+  code: every documented command and example is run again with the
+  milestone's executables, and every page records the milestone at which it
+  was last verified ("Verified at M*n*").
+- `tools/check-manual.py` runs in CI and fails when an executable or input key
+  has no manual entry, when a feature lacks its derivation or basis section,
+  when a linked equation, sample, regression case or source no longer exists,
+  or when a page was last verified before the latest milestone marked Done in
+  [`ROADMAP.md`](ROADMAP.md).
+- The review of each implementation part checks the manual changes with the
+  code.
+
 ## Equation-first workflow
 
 Every significant quantum-chemistry-specific feature MUST follow this sequence:

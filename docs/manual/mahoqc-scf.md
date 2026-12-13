@@ -1,0 +1,439 @@
+# `mahoqc-scf`
+
+Verified at M5 part A (commit `bb48440`, 2026-12-14): the commands, examples
+and quoted messages of this page were run with a Release build of that commit
+(all four scalar types); conditions that this build cannot produce (a scalar
+type not built, a serial BLAS, exhausted memory) are stated from the design
+documents.
+
+`mahoqc-scf` solves the Hartree–Fock equations for a molecule in a Gaussian
+basis: restricted closed-shell (RHF), unrestricted (UHF) and restricted
+open-shell (ROHF), with DIIS acceleration, the core-Hamiltonian guess or a
+restart from a previous output, and point-group symmetry. It is the
+executable of the `scf` module, added in milestone M3 and extended with
+symmetry in milestone M4 (part C).
+
+Design: [`docs/design/scf.md`](../design/scf.md) and, for symmetry,
+[`docs/design/symmetry.md`](../design/symmetry.md#c-scf-contract).
+Source: [`apps/scf/main.cpp`](../../apps/scf/main.cpp),
+[`apps/scf/calculate.hpp`](../../apps/scf/calculate.hpp),
+[`apps/scf/symmetry.hpp`](../../apps/scf/symmetry.hpp).
+
+<a id="usage"></a>
+## Usage
+
+```bash
+mahoqc-scf input.json > result.json
+```
+
+Coefficient and density matrices are always written to side-car files in
+`output.directory`; keep `result.json` together with them. A complete worked
+example is on the [Getting started](getting-started.md) page.
+
+<a id="input"></a>
+## Input
+
+Every key `mahoqc-scf` accepts:
+
+| Key | Type | Default | Allowed values and notes |
+| --- | --- | --- | --- |
+| `schema.name`, `schema.version` | string, integer | required | `mahoqc-input`, `2` |
+| `system.geometry` (`unit`, `atoms` with `element` and `position`, or `file`) | object | required | As on the [input document](input-document.md#geometry) page |
+| `system.charge`, `system.multiplicity` | integer | required | RHF requires multiplicity 1 |
+| `method.name` | string | required | `rhf`, `uhf`, `rohf` |
+| `method.max_iterations` | integer | 200 | At least 2; counts evaluations of the physical Fock operator(s) |
+| `method.guess` | object | `{"kind": "core"}` | [Guess and restart](#guess-and-restart) |
+| `method.guess.kind` | string | `core` | `core` or `restart` |
+| `method.guess.file` | string | | With `restart`: a previous successful `mahoqc-scf` output, relative to the input directory |
+| `method.guess.record` | object | | With `restart`: the self-contained restart record that an output echoes; exactly one of `file` and `record` |
+| `basis.name` | string | one of `name`, `shells` is required | A basis-set name, as for [`mahoqc-integrals`](mahoqc-integrals.md#the-basis-section) |
+| `basis.shells` | array | one of `name`, `shells` is required | Inline shells with `atom`, `angular_momentum`, `exponents`, `coefficients`, as for [`mahoqc-integrals`](mahoqc-integrals.md#the-basis-section) |
+| `basis.functions` | string | `spherical` | `cartesian` or `spherical`; `both` is refused |
+| `symmetry.enabled` | Boolean | `true` | `false` uses the original geometry and an unblocked solve |
+| `symmetry.point_group` | string | absent | Request invariance under a group and project the geometry onto it ([Symmetry](symmetry.md#requested-point-group)) |
+| `symmetry.subgroup` | string or object | absent | Work in a subgroup of the detected group: a name (`C1`, `Cs`, `Ci`, `C2`, `C2v`, `C2h`, `D2`, `D2h`) or an object `{"generators": [i, ...]}` with the single key `generators` ([Symmetry](symmetry.md#subgroup-selection)) |
+| `symmetry.occupations` | array | absent (aufbau) | Fixed counts per species: objects with `species`, `alpha`, `beta` ([Symmetry](symmetry.md#fixed-occupations)) |
+| `numerics.scalar_type` | string | required | `binary32`, `binary64`, `binary128`, `mpfr` (as built) |
+| `numerics.precision_bits` | integer | 256 | `mpfr` only; at least 256 |
+| `numerics.threads` | integer | 1 | BLAS thread count |
+| `numerics.thresholds.overlap_eigenvalue` | real | $64e$ | Overlap eigenvalues below it are dropped (dimensionless) |
+| `numerics.thresholds.energy_change` | real | $16e^{4/5}$ | Absolute change of the total energy between iterations, hartree |
+| `numerics.thresholds.orbital_gradient` | real | $8e^{3/4}$ | Largest absolute entry of the orbital residual, hartree |
+| `numerics.thresholds.symmetry_distance` | real | $16e^{3/4}L$ | Geometric tolerance of symmetry detection, bohr ([Symmetry](symmetry.md#detection-tolerance)) |
+| `output.directory`, `output.prefix`, `output.inline_limit` | | `.`, input file name, 1024 | As on the [input document](input-document.md#output) page; coefficients and densities are side-cars whatever the inline limit |
+
+Here $e = 2^{1-p}$ is the spacing of the working type at one ($p$ the precision
+in bits) and $L$ the radius of the centered molecule. Every threshold must be a
+positive finite real. The three SCF thresholds (and `symmetry_distance` when
+given) are echoed in `input.numerics.thresholds`; all effective values are in
+the top-level `thresholds`. Defaults
+([`scf.md`](../design/scf.md#thresholds)):
+
+| Type ($p$) | `overlap_eigenvalue` | `energy_change` (hartree) | `orbital_gradient` (hartree) |
+| --- | ---: | ---: | ---: |
+| `binary32` (24) | 7.63e-6 | 4.63e-5 | 5.13e-5 |
+| `binary64` (53) | 1.42e-14 | 4.80e-12 | 1.46e-11 |
+| `binary128` (113) | 1.23e-32 | 1.71e-26 | 4.14e-25 |
+| `mpfr` (256) | 1.11e-75 | 6.22e-61 | 2.14e-57 |
+| `mpfr` (512) | 9.55e-153 | 1.39e-122 | 3.41e-115 |
+
+A minimal input ([`samples/M000003/scf-rhf-water-sto3g`](../../samples/M000003/scf-rhf-water-sto3g/README.md)
+uses the same with symmetry off):
+
+```json
+{
+  "schema": {"name": "mahoqc-input", "version": 2},
+  "system": {"geometry": {"file": "water.xyz"}, "charge": 0, "multiplicity": 1},
+  "basis": {"name": "sto-3g"},
+  "method": {"name": "rhf"},
+  "numerics": {"scalar_type": "binary64"}
+}
+```
+
+<a id="guess-and-restart"></a>
+### Guess and restart
+
+`{"kind": "core"}` starts from the eigenvectors of the core Hamiltonian in the
+retained orthogonal basis. The UHF core guess does not break spin symmetry:
+for equal spin counts it stays on the restricted branch.
+
+`{"kind": "restart", "file": "previous.json"}` starts from the final occupied
+orbitals of a successful version-3 `mahoqc-scf` output. The source must have
+an inline geometry (an output always has), and its side-cars must be in its
+own `output.directory` relative to the source file. The restart requires the
+same method, spin counts, atoms and positions, basis (including inline shell
+values and the data digest), scalar type and precision, and, with symmetry
+enabled, the same constants set and symmetry context; iteration controls may change.
+There is no basis projection or type conversion. The occupied columns are
+checked for orthonormality and for lying in the retained span (both to
+$8\sqrt{e}$); they are never repaired.
+
+On success the starting coefficient side-cars are copied into this run's
+output directory as `<prefix>.guess_coefficients_spatial` (RHF, ROHF) or
+`<prefix>.guess_coefficients_alpha` and `<prefix>.guess_coefficients_beta`
+(UHF), and the echo becomes `{"kind": "restart", "record": {...}}`. The
+record is self-contained; its members are specified in
+[`scf.md`](../design/scf.md#restart-proposed-field-choices) and, for symmetry,
+[`symmetry.md`](../design/symmetry.md#restart-and-failure-paths). It is meant to
+be copied from an output, not written by hand. The member names, with the
+location an error in them reports:
+
+| Record part | Location in errors | Members |
+| --- | --- | --- |
+| `method.guess.record` | `method.guess` | `method`, `symmetry`, `atoms`, `n_alpha`, `n_beta`, `scalar_type`, `basis`, `inline_shells`, `orbitals` |
+| `method.guess.record.atoms[i]` | `atoms` | `atomic_number`, `position` |
+| `method.guess.record.atoms[i].position` | `position` | `unit`, `shape`, `values` and the optional `complex` of an inline quantity, in bohr; a side-car description (`file`, `element_type`, `precision_bits`, `byte_order`, `symmetry`, `sha256`) is refused |
+| `method.guess.record.orbitals.<spin>` | `orbitals.<spin>` | `occupations`, `coefficients` (`<spin>` is `spatial`, or `alpha` and `beta`) |
+| `method.guess.record.orbitals.<spin>.coefficients` | `coefficients` | `unit`, `shape`, `file`, `element_type`, `precision_bits`, `complex`, `byte_order`, `symmetry`, `sha256` (a side-car description); the inline form with `values` is refused |
+| `method.guess.record.symmetry` | `results.symmetry` | The members of [`results.symmetry`](#symmetry-results) and the restart context; `{"enabled": false}` with symmetry off |
+
+Running the echoed `input` again next to these side-cars repeats the
+calculation without the first run ([`scf.md`](../design/scf.md#replay-from-the-new-output)). The
+[restart sample](../../samples/M000003/scf-rhf-water-restart/README.md) shows
+the commands.
+
+<a id="validation-order"></a>
+### Validation order
+
+1. The common envelope: JSON, schema, unknown keys, `numerics` (including the
+   allowed threshold names), `output`.
+2. `system` and the molecule, as for [`mahoqc-system`](mahoqc-system.md#validation-order).
+3. `method.name`, the method keys, `max_iterations`, `guess`, threshold
+   values; then RHF requires a singlet.
+4. Symmetry controls and detection (before the basis); a disabled run
+   continues after a detection failure, with a warning.
+5. `basis` (required, one function kind) and the integrals, as for
+   [`mahoqc-integrals`](mahoqc-integrals.md#validation-order).
+6. Overlap reduction: a materially negative eigenvalue or metric loss is a
+   `numerical_failure`; zero retained rank or $N_{\alpha}$ above the rank is
+   `invalid_input` at `basis`.
+7. Symmetry adaptation and fixed occupations; restart checks.
+8. The iterations; nonconvergence.
+9. Writing the side-cars.
+
+<a id="output"></a>
+## Output
+
+`provenance.program` is `mahoqc-scf`. The top-level `thresholds` record holds
+`overlap_eigenvalue`, `energy_change`, `orbital_gradient`, and
+`symmetry_distance` and `symmetry_arithmetic` (the effective detection
+tolerance and arithmetic allowance in bohr, `null` for a single atom or when
+unavailable). `results`, in this order:
+
+| Member | Content |
+| --- | --- |
+| `symmetry` | Detected and working groups, geometry used, species, blocks, occupations ([below](#symmetry-results)) |
+| `energy` | `total`, `one_electron`, `two_electron`, `nuclear_repulsion`, each a quantity in `hartree` |
+| `orbitals` | `spatial` (RHF, ROHF) or `alpha` and `beta` (UHF); each with `energies` (inline, `hartree`, shape `[retained_count]`), `occupations` (integers per column: 0/2 for RHF, 0/1 for UHF, 0/1/2 for ROHF), `labels` (per column `species`, `copy`, `row`; `null` with symmetry off) and `coefficients` (side-car, `dimensionless`, shape `[ao_count, retained_count]`). ROHF adds `orbital_energy_convention`: `roothaan_1960` |
+| `densities` | `total`, and for UHF and ROHF also `alpha` and `beta`: side-cars, `dimensionless`, shape `[ao_count, ao_count]` |
+| `electron_counts` | `n_alpha`, `n_beta` |
+| `spin_squared` | UHF and ROHF only: $\langle \hat S^2 \rangle$ of the determinant, `dimensionless` |
+| `iterations` | One row per evaluation: `iteration`, `total_energy`, `energy_change` (current minus previous; `null` in row 1), `max_residual` (`hartree`), `diis_vectors`, `diis_evicted`, `diis_pruned` |
+| `orthogonalization` | `ao_count`, `retained_count`, `dropped_count`, `overlap_eigenvalues` (ascending, inline), `cutoff` |
+| `basis` | The basis record of [`mahoqc-integrals`](mahoqc-integrals.md#output) for the selected kind |
+
+Columns are ordered closed, then open, then virtual, and within a class by
+orbital energy. The orbitals of each class are the eigenvectors of the
+physical Fock operator within that class of the converged determinant;
+orbital energies of ROHF follow the Roothaan (1960) coupling operator. The
+side-car quantity names are `coefficients_spatial`, `coefficients_alpha`,
+`coefficients_beta`, `density_total`, `density_alpha`, `density_beta`, and
+for a restart also the `guess_coefficients_*` copies. The AO row index varies
+fastest. The total density is $P^{\alpha} + P^{\beta}$ in the AO basis.
+
+<a id="symmetry-results"></a>
+### `results.symmetry`
+
+| Member | Content |
+| --- | --- |
+| `detected_group` | Name of the full detected point group (`C2v`, `Td`, `Dinfh`, `O(3)`, ...), or `undetermined` |
+| `requested_group` | Only with `symmetry.point_group`: the requested name |
+| `higher_symmetry_unresolved` | Diagnostic, only when higher symmetry of a projected geometry could not be certified |
+| `enabled` | Whether the projected geometry and blocking were used |
+| `geometry_used` | `symmetrized` or `original` |
+| `center`, `axes` | Center in bohr (shape `[3]`) and the convention frame (`dimensionless`, `[3, 3]`, columns $x, y, z$ in input coordinates) |
+| `symmetrized_geometry` | The projected geometry, inline, in bohr, atoms in input order |
+| `displacements`, `max_displacement` | Projected minus input positions, bohr, shape `[3, atom_count]`, and the largest |
+| `detected` | The parent group: `operations` (each `matrix`, `[3, 3]`, and `permutation`, target atom per source atom), `generators`, `classes`; or `continuous` (`axial` with `axis`, `mirror_normal`, `reversal`; or `orthogonal`) |
+| `working_group`, `working`, `working_axes` | Name, descriptor and frame of the group used; `null` (and no `working_axes`) with symmetry off |
+| `selection` | `full`, `requested` (subgroup), `partial_aufbau` (automatic descent) or `off` |
+| `descent` | Only after an automatic descent: `from_group`, `to_group`, `stage` (`core` or `trial`), `step`, `spin`, `species`, `remaining`, `reason` (`partial_multiplet`), `source_catalogue`; `inherited: true` when carried over by a restart |
+| `species` | The species of the working group with `dimension` and `members` (`label`, `degree`, `characters`), or a continuous `rule` |
+| `blocks` | Per species `dimension`, `copies`, `offset` |
+| `constrained` | `true` when symmetry is enabled and the working group is not `C1` |
+| `occupations` | Actual counts per species (`species`, `alpha`, `beta`); `null` with symmetry off |
+
+The meaning of species labels and how to choose occupations are explained on
+the [Symmetry](symmetry.md) page.
+
+<a id="warnings-errors-and-exit-status"></a>
+## Warnings, errors and exit status
+
+Warnings (the run succeeds):
+
+| Warning | When |
+| --- | --- |
+| `Constrained SCF excludes spatially broken branches; stability was not tested` | Symmetry enabled with a working group other than `C1` |
+| `Partial multiplet: symmetry descent to <group>` | Aufbau would split a degenerate set; the run continued in a subgroup |
+| `Alternative whole-copy occupations at an energy tie` | Aufbau found more than one admissible filling of tied levels |
+| `Dropped <n> overlap modes` | Overlap eigenvalues below `overlap_eigenvalue` were removed |
+| `Symmetry detection failed: <reason>` | Detection failed in a run with `symmetry.enabled` false; the run continues |
+
+Errors (exit status 1, no results, no promised side-cars). Once the molecule
+has been validated, every message begins with `Detected group: <group>; `,
+where `<group>` is `undetermined` until detection has succeeded (also with
+symmetry disabled).
+Observed and specified errors besides those of
+[`mahoqc-integrals`](mahoqc-integrals.md#warnings-errors-and-exit-status):
+
+| Condition | Kind | Location | Message (after the prefix) |
+| --- | --- | --- | --- |
+| No `method` | `invalid_input` | `method` | `mahoqc-scf requires method` |
+| Unknown method | `invalid_input` | `method.name` | `Unknown SCF method` |
+| Unknown method key | `invalid_input` | `method.<key>` | `Unknown key "<key>"` |
+| `max_iterations` below 2 | `invalid_input` | `method.max_iterations` | `Expected at least 2` |
+| Unknown guess kind | `invalid_input` | `method.guess.kind` | `Unknown SCF guess kind` |
+| Restart without exactly one of `file`, `record` | `invalid_input` | `method.guess` | `Specify exactly one restart file or record` |
+| Threshold not positive and finite | `invalid_input` | `numerics.thresholds.<name>` | `Threshold must be positive and finite` |
+| RHF with multiplicity other than 1 | `invalid_input` | `system.multiplicity` | `RHF requires a singlet` |
+| Symmetry controls with `enabled: false` | `invalid_input` | `symmetry.<key>` | `Cannot request symmetry controls when disabled` |
+| No `basis` | `invalid_input` | `basis` | `mahoqc-scf requires basis` |
+| `functions: both` | `invalid_input` | `basis.functions` | `SCF requires a single function kind` |
+| Zero retained rank or $N_{\alpha}$ above the rank | `invalid_input` | `basis` | with rank and required count |
+| Materially negative overlap eigenvalue, metric loss, eigensolver breakdown | `numerical_failure` | `null` | |
+| Restart source unreadable | `io_failure` | `method.guess.file` | `Not a readable regular file: <path>` |
+| Restart incompatible (method, spins, scalar context, basis, atoms, symmetry) or corrupt (checksum, shape, occupations, metric) | `invalid_input` | `method.guess.file` or `method.guess.record` | for example `Restart method, spin counts or scalar context do not match` |
+| Fixed occupations invalid | `invalid_input` | `symmetry.occupations[i].species`, `.alpha`, `.beta`, or `symmetry.occupations` | for example `Count splits a multiplet; select a subgroup or disable symmetry` |
+| Unavailable subgroup | `invalid_input` | `symmetry.subgroup` | `Unavailable subgroup embedding` |
+| Nonfinite physical quantity, failed eigensolve | `numerical_failure` | `null` | stage and iteration in the message |
+| Iteration cap reached | `not_converged` | `null` | `SCF did not converge after <n> iterations: energy change <dE> hartree, residual <r> hartree` |
+| Side-car cannot be written | `io_failure` | `output.directory` | `Cannot create <dir>/<file>.partial-<hex>: ...` |
+
+For an odd electron count a singlet already fails the parity rule of
+`system`; a valid odd-electron doublet passes `system` and fails the RHF rule.
+
+<a id="limits-per-scalar-type"></a>
+## Limits per scalar type
+
+| Scalar type | Notes |
+| --- | --- |
+| All | Real orbitals only; full $K^4$ ERI tensor in memory; no level shift, damping, fractional occupation, stability analysis or second-order SCF. A converged result is a stationary point, not a certified minimum. At a degeneracy across occupation classes the selected determinant may depend on the eigensolver |
+| `binary32` | Converges to the default thresholds above (about $5 \times 10^{-5}$ hartree); total energies agree with binary64 to better than $5 \times 10^{-7}$ relative (up to $4 \times 10^{-5}$ hartree) on the M3 regression cases ([cross-type comparison](../verification/scf.md#cross-type-comparison)) |
+| `binary64` | The production type |
+| `binary128`, `mpfr` | Tight defaults need more iterations: RHF water/cc-pVDZ took 10, 17, 33 and 70 iterations in `binary32`, `binary64`, `binary128` and `mpfr` (256 bits) ([Precision](precision.md#cost)) |
+
+<a id="examples"></a>
+## Examples
+
+Samples, under [`samples/M000003/`](../../samples/M000003/README.md) and
+[`samples/M000004/`](../../samples/M000004/README.md):
+
+| Sample | Shows |
+| --- | --- |
+| [`scf-rhf-water-sto3g`](../../samples/M000003/scf-rhf-water-sto3g/README.md) | RHF, symmetry off |
+| [`scf-uhf-oh-sto3g`](../../samples/M000003/scf-uhf-oh-sto3g/README.md) | UHF doublet, `spin_squared` |
+| [`scf-rohf-li-sto3g`](../../samples/M000003/scf-rohf-li-sto3g/README.md) | ROHF doublet |
+| [`scf-rhf-water-restart`](../../samples/M000003/scf-rhf-water-restart/README.md) | Restart from a file and replay of the echoed record |
+| [`sym-rhf-ammonia`](../../samples/M000004/sym-rhf-ammonia/README.md) | Symmetry-constrained RHF in $C_{3v}$ with a `symmetry_distance` override |
+| [`sym-rohf-oxygen-counts`](../../samples/M000004/sym-rohf-oxygen-counts/README.md) | ROHF triplet O2 with fixed species occupations |
+| [`sym-uhf-oh-off`](../../samples/M000004/sym-uhf-oh-off/README.md) | UHF with symmetry disabled |
+
+Results of these samples in a binary64 Release build at this revision:
+water RHF/STO-3G $-74.96331912285146$ hartree in 9 iterations (symmetry off;
+$C_{2v}$ detected); OH UHF/STO-3G $-74.3635066885939$ hartree,
+$\langle S^2 \rangle = 0.7534543$; Li ROHF/STO-3G $-7.315526005555428$ hartree,
+$\langle S^2 \rangle = 0.75$; ammonia RHF $-55.454191378872196$ hartree in
+$C_{3v}$; O2 ROHF $-147.63214176942031$ hartree in $D_{\infty h}$. These are
+illustrations, not reference values.
+
+Regression cases: [`regressions/M000003/`](../../regressions/M000003/README.md)
+(RHF, UHF and ROHF on H2, water, OH and Li, and six expected-error cases) and
+[`regressions/M000004/`](../../regressions/M000004/README.md) (symmetry-enabled
+RHF, UHF and ROHF, descent, fixed counts, and the expected error
+`sym-rohf-oh-partial`).
+
+<a id="restricted-and-unrestricted-hartreefock"></a>
+## Restricted and unrestricted Hartree–Fock
+
+### Details
+
+The AO overlap is reduced by canonical orthogonalization: eigenvectors with
+eigenvalue at or above `overlap_eigenvalue` are kept, smaller ones dropped
+with a warning. The Fock matrices are built from the AO integrals by direct
+contraction of the full ERI tensor. RHF solves the Roothaan–Hall equations,
+UHF the Pople–Nesbet equations with one coefficient set per spin. Iteration 1
+evaluates the guess; from iteration 2 the run stops when both the absolute
+energy change and the largest residual entry are below their thresholds. The
+residual is the commutator of Fock and density in the orthogonal basis.
+
+### Derivation
+
+- Core Hamiltonian and Coulomb/exchange contractions [`SCF-EQ-001`](../formulation/scf/hartree-fock.md#scf-eq-001),
+  canonical orthogonalization [`SCF-EQ-002`](../formulation/scf/hartree-fock.md#scf-eq-002),
+  densities [`SCF-EQ-003`](../formulation/scf/hartree-fock.md#scf-eq-003),
+  residual [`SCF-EQ-004`](../formulation/scf/hartree-fock.md#scf-eq-004),
+  convergence criterion [`SCF-EQ-005`](../formulation/scf/hartree-fock.md#scf-eq-005).
+- RHF energy and Fock matrix [`RHF-EQ-001`](../formulation/scf/hartree-fock.md#rhf-eq-001),
+  Roothaan–Hall equations [`RHF-EQ-002`](../formulation/scf/hartree-fock.md#rhf-eq-002);
+  derived in [`RHF-EQ-101`](../derivations/scf/hartree-fock.md#rhf-eq-101) and
+  [`RHF-EQ-102`](../derivations/scf/hartree-fock.md#rhf-eq-102).
+- UHF spin densities and Fock matrices [`UHF-EQ-001`](../formulation/scf/hartree-fock.md#uhf-eq-001),
+  Pople–Nesbet equations [`UHF-EQ-002`](../formulation/scf/hartree-fock.md#uhf-eq-002),
+  energy components [`UHF-EQ-003`](../formulation/scf/hartree-fock.md#uhf-eq-003),
+  spin diagnostic [`UHF-EQ-004`](../formulation/scf/hartree-fock.md#uhf-eq-004);
+  derived in [`UHF-EQ-101`](../derivations/scf/hartree-fock.md#uhf-eq-101) and
+  [`UHF-EQ-102`](../derivations/scf/hartree-fock.md#uhf-eq-102).
+- Design: [`docs/design/scf.md`](../design/scf.md) (eigenproblems and overlap,
+  thresholds, iteration, input, restart, output, errors).
+- Symbolic verification: [`verify_rhf.py`](../../tools/symbolic/verify_rhf.py),
+  [`verify_uhf.py`](../../tools/symbolic/verify_uhf.py).
+
+### Basis
+
+- C. C. J. Roothaan, New Developments in Molecular Orbital Theory,
+  *Rev. Mod. Phys.* 23, 69–89 (1951), DOI [`10.1103/RevModPhys.23.69`](https://doi.org/10.1103/RevModPhys.23.69)
+  ([bibliography](../references/bibliography.md#roothaan-1951)).
+- G. G. Hall, *Proc. R. Soc. Lond. A* 205, 541–552 (1951), DOI
+  [`10.1098/rspa.1951.0048`](https://doi.org/10.1098/rspa.1951.0048)
+  ([bibliography](../references/bibliography.md#hall-1951)).
+- J. A. Pople and R. K. Nesbet, Self-Consistent Orbitals for Radicals,
+  *J. Chem. Phys.* 22, 571–572 (1954), DOI [`10.1063/1.1740120`](https://doi.org/10.1063/1.1740120)
+  ([bibliography](../references/bibliography.md#pople-nesbet-1954)).
+- T. Helgaker, P. Jørgensen and J. Olsen (2000), Chapter 10, and P.-F. Loos
+  (2026) ([bibliography](../references/bibliography.md#helgaker-jorgensen-olsen-mest),
+  [bibliography](../references/bibliography.md#loos-2026)).
+- Verification record: [`docs/verification/scf.md`](../verification/scf.md)
+  (paired and unrestricted determinant oracles, calibration of the defaults,
+  cross-type comparison, black-box comparison with PySCF 2.15.1).
+
+<a id="restricted-open-shell-hartreefock"></a>
+## Restricted open-shell Hartree–Fock
+
+### Details
+
+ROHF uses one set of spatial orbitals with closed, open and virtual classes:
+the lowest $N_{\beta}$ columns are closed, the next $N_{\alpha} - N_{\beta}$
+open. A single Roothaan (1960) coupling operator is diagonalized; its
+eigenvalues are reported as orbital energies with the label
+`roothaan_1960`. The alpha and beta densities are nested.
+
+### Derivation
+
+- Nested spin densities [`ROH-EQ-001`](../formulation/scf/hartree-fock.md#roh-eq-001),
+  coupling operator [`ROH-EQ-002`](../formulation/scf/hartree-fock.md#roh-eq-002);
+  derived in [`ROH-EQ-101`](../derivations/scf/hartree-fock.md#roh-eq-101) and
+  [`ROH-EQ-102`](../derivations/scf/hartree-fock.md#roh-eq-102).
+- Design: [`docs/design/scf.md`](../design/scf.md#iteration-and-final-orbitals).
+- Symbolic verification: [`verify_rohf.py`](../../tools/symbolic/verify_rohf.py).
+
+### Basis
+
+- C. C. J. Roothaan, Self-Consistent Field Theory for Open Shells of
+  Electronic Systems, *Rev. Mod. Phys.* 32, 179–185 (1960), DOI
+  [`10.1103/RevModPhys.32.179`](https://doi.org/10.1103/RevModPhys.32.179)
+  ([bibliography](../references/bibliography.md#roothaan-1960)).
+- Verification record: [`docs/verification/scf.md`](../verification/scf.md#implementation-record-part-c).
+
+<a id="diis-acceleration"></a>
+## DIIS acceleration
+
+### Details
+
+From iteration 2 the next trial Fock operator is the DIIS extrapolation of up
+to eight stored (Fock, residual) pairs in the fixed orthogonal frame; UHF uses
+one set of coefficients for both spins. An ill-conditioned or inaccurate
+DIIS solve prunes the oldest pair and retries; with one pair left a plain step
+is taken. `diis_vectors`, `diis_evicted` and `diis_pruned` in each iteration
+row report this. No damping or level shift is applied.
+
+### Derivation
+
+- Affine residual minimization [`DII-EQ-001`](../formulation/scf/hartree-fock.md#dii-eq-001)
+  and bordered equations [`DII-EQ-002`](../formulation/scf/hartree-fock.md#dii-eq-002);
+  derived in [`DII-EQ-101`](../derivations/scf/hartree-fock.md#dii-eq-101).
+- Design: [`docs/design/scf.md`](../design/scf.md#diis-proposed-numerical-test).
+
+### Basis
+
+- P. Pulay, *Chem. Phys. Lett.* 73, 393–398 (1980), DOI
+  [`10.1016/0009-2614(80)80396-4`](https://doi.org/10.1016/0009-2614(80)80396-4)
+  ([bibliography](../references/bibliography.md#pulay-1980)).
+- P. Pulay, Improved SCF convergence acceleration, *J. Comput. Chem.* 3,
+  556–560 (1982), DOI [`10.1002/jcc.540030413`](https://doi.org/10.1002/jcc.540030413)
+  ([bibliography](../references/bibliography.md#pulay-1982)).
+- Verification record: [`docs/verification/scf.md`](../verification/scf.md#implementation-record).
+
+<a id="symmetry-constrained-scf"></a>
+## Symmetry-constrained SCF
+
+### Details
+
+With symmetry enabled (the default) the run detects the point group, projects
+the geometry onto it, adapts the retained orbital basis to the species of the
+working group, and solves one block per species. Occupations follow aufbau
+over whole degenerate sets (copies), or the fixed counts of
+`symmetry.occupations`. When aufbau would split a degenerate set, the run
+descends automatically to a subgroup and reports it. Off
+(`"enabled": false`) uses the original geometry and the unblocked M3 solve,
+and still reports the detected group. The options are described on the
+[Symmetry](symmetry.md) page.
+
+### Derivation
+
+- Point group, projection, species and adapted basis:
+  [`SYM-EQ-001`](../formulation/symmetry/point-groups.md#sym-eq-001) to
+  [`SYM-EQ-011`](../formulation/symmetry/point-groups.md#sym-eq-011); whole-copy
+  spin counts [`SYM-EQ-012`](../formulation/symmetry/point-groups.md#sym-eq-012);
+  derived in [`point-groups.md`](../derivations/symmetry/point-groups.md#sym-eq-101),
+  including the two-electron covariance [`SYM-EQ-109`](../derivations/symmetry/point-groups.md#sym-eq-109).
+- Design: [`docs/design/symmetry.md`](../design/symmetry.md#c-scf-contract)
+  (filling and descent, input, output, restart).
+
+### Basis
+
+- M. Dupuis and H. F. King, Molecular Symmetry and Closed-Shell SCF
+  Calculations. I, *Int. J. Quantum Chem.* 11, 613–625 (1977), DOI
+  [`10.1002/qua.560110408`](https://doi.org/10.1002/qua.560110408)
+  ([bibliography](../references/bibliography.md#dupuis-king-1977)).
+- The detection and representation sources on the [Symmetry](symmetry.md#basis) page.
+- Verification record: [`docs/verification/symmetry.md`](../verification/symmetry.md#implementation-record-part-c).
