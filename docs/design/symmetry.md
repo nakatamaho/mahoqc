@@ -100,6 +100,12 @@ minimum separation above $4t$ for unique matching within $2t$. Guard length
 boundaries on both sides by b, pair differences by $2b$. A final decision
 inside a guard is unresolved; keep borderline candidates until tested.
 
+**Owner decision 2026-12-13: defaults frozen.** After parts A–D and the
+cross-type calibration in the [verification record](../verification/symmetry.md),
+the defaults above are final: $t=16e^{3/4}L$, $b=8(1+\lceil\log_2 N\rceil)eB$
+with $b<t/4$, maximum shift $t$, mismatch $2t$, pair screen $4t$, and the
+arithmetic factor 32 of the [arithmetic gates](#arithmetic-gates).
+
 ### From candidates to one action
 
 1. Fit a line, then if needed a plane, through the centroid by least squares (thin SVD of
@@ -282,6 +288,7 @@ lines, then target lists. Use the subgroup entry cluster rule and arithmetic tie
 (with a squared roundoff floor for exact fits). As in ordinary detection,
 resource exhaustion is an unresolved result, not evidence of impossibility.
 
+<a id="arithmetic-gates"></a>
 ### Arithmetic gates (proposed, subject to calibration)
 
 Use $a_q=32qe/(1-qe)$ for q-term work; reject $qe\ge1$, $a_q\ge1/4$,
