@@ -13,10 +13,16 @@ executable name, so that the regression harness finds it
 The tests of an executable run it as a separate process on input documents
 and check its output documents and exit status.
 
+Headers shared by several executables live in `apps/common/`: the basis and
+symmetry input helpers, and the M3/M4 SCF driver
+([`scf_driver.hpp`](common/scf_driver.hpp) with
+[`scf_calculate.hpp`](common/scf_calculate.hpp)) on which `mahoqc-scf` and
+`mahoqc-scf-gradient` are built.
+
 The executables are built into `<build>/bin/` and installed into
 `<prefix>/bin/` (more precisely `CMAKE_INSTALL_BINDIR`), next to the
 basis-set data directory `<build>/share/mahoqc/basis/bse/` or
-`<prefix>/share/mahoqc/basis/bse/` that `mahoqc-integrals`, `mahoqc-scf` and `mahoqc-symmetry` read
+`<prefix>/share/mahoqc/basis/bse/` that `mahoqc-integrals`, `mahoqc-scf`, `mahoqc-symmetry` and `mahoqc-scf-gradient` read
 ([`docs/design/architecture.md`](../docs/design/architecture.md#build-and-install-layout)):
 
 ```bash
@@ -31,3 +37,4 @@ cmake --install build/dev --prefix <prefix>
 | [`mahoqc-integrals`](integrals/main.cpp) | `integrals` | M2 | [`integrals.md`](../docs/design/integrals.md) ("The executable `mahoqc-integrals`") | [`mahoqc-integrals.md`](../docs/manual/mahoqc-integrals.md) |
 | [`mahoqc-scf`](scf/main.cpp) | `scf` | M3, M4 C | [`scf.md`](../docs/design/scf.md) (RHF/UHF/ROHF, DIIS, restart, symmetry) | [`mahoqc-scf.md`](../docs/manual/mahoqc-scf.md) |
 | [`mahoqc-symmetry`](symmetry/main.cpp) | `symmetry` | M4 A–B | [`symmetry.md`](../docs/design/symmetry.md) (geometry, species and optional AO adaptation) | [`mahoqc-symmetry.md`](../docs/manual/mahoqc-symmetry.md) |
+| [`mahoqc-scf-gradient`](scf_gradient/main.cpp) | `scf_gradient` | M5 B | [`gradients.md`](../docs/design/gradients.md#executables) (the M3 SCF followed by the analytic RHF, UHF or ROHF gradient) | [`mahoqc-scf-gradient.md`](../docs/manual/mahoqc-scf-gradient.md) |

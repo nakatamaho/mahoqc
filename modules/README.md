@@ -12,5 +12,6 @@ module list, the dependency rule, and the directory layout are defined in
 | [`system`](system) | M1 | The element symbols, the validated molecule (nuclei, charge, multiplicity), the electron counts, the internuclear distance, the nuclear repulsion energy, and its gradient (M5 A) |
 | [`basis`](basis) | M2 | Gaussian shells: Cartesian and solid-harmonic orders, normalization, the Cartesian-to-solid-harmonic matrices, the embedded basis-set data and its reader, the basis of a molecule from the `basis` section |
 | [`integrals`](integrals) | M2 | The Boys function and the thresholds of the range checks (part A); the molecular integrals follow; their nuclear derivatives (M5 A) |
-| [`scf`](scf) | M3 A | Canonical overlap reduction, RHF energy and stationarity, and bounded DIIS |
+| [`scf`](scf) | M3 A | Canonical overlap reduction, RHF energy and stationarity, and bounded DIIS; the public spin-Fock builder and the dropped overlap eigenvectors (M5 B) |
 | [`symmetry`](symmetry) | M4 A–B | Point groups, projected geometry, computed species and adapted AOs |
+| [`scf_gradient`](scf_gradient) | M5 B | Analytic RHF, UHF and ROHF nuclear gradients: the five terms of GRD-EQ-005, the energy-weighted density, the retained-space complement term with its gap gate, net force, torque and symmetry diagnostics |

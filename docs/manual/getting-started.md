@@ -2,7 +2,10 @@
 
 Verified at M5 part A (commit `bb48440`, 2026-12-14): steps 2 to 7 were run
 with a binary64 Release build of that commit (`build/<dir>/bin` in place of
-`build/dev/bin`); step 1 was run as far as `cmake --preset dev`.
+`build/dev/bin`); step 1 was run as far as `cmake --preset dev`. Updated at
+M5 part B (working tree of part B on commit `4e5bdf0`, 2026-12-14): the
+`mahoqc-scf-gradient` paragraph of step 7, run with a Clang Release build of
+that tree.
 
 This page runs a restricted Hartree–Fock calculation on water in the STO-3G
 basis, reads the result, enables point-group symmetry, and restarts from the
@@ -193,6 +196,16 @@ mahoqc-system input.json > system.json
 mahoqc-integrals input.json > integrals.json
 jq 'del(.method, .symmetry)' input.json > sym-only.json
 mahoqc-symmetry sym-only.json > symmetry.json
+```
+
+`mahoqc-scf-gradient` (M5 part B) runs the same SCF and adds the analytic
+nuclear gradient in hartree per bohr, direction fastest, and the side-car
+`input.density_energy_weighted.bin`; for this input the $z$ component on
+oxygen is `5.798436749870556e-02`
+([`mahoqc-scf-gradient`](mahoqc-scf-gradient.md)):
+
+```bash
+mahoqc-scf-gradient input.json > gradient.json
 ```
 
 <a id="next-steps"></a>

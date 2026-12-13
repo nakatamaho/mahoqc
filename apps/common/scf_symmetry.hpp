@@ -328,5 +328,5 @@ template <mahoqc::RealScalar R> struct Spatial {
         out.add("occupations", enabled ? allocation_record(adapted.blocks, actual) : J());
         return out;
     }
-#include "symmetry_restart.hpp"
+#include "scf_symmetry_restart.hpp"
 };

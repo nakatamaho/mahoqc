@@ -2,7 +2,9 @@
 
 Plan for M5 (2026-12-13), **proposed**. The
 [implementation record of part A](#part-a-implementation-record) (derivative
-integrals and the nuclear repulsion gradient) follows the plan. It
+integrals and the nuclear repulsion gradient) and the
+[implementation record of part B](#part-b-implementation-record) (RHF, UHF
+and ROHF gradients and `mahoqc-scf-gradient`) follow the plan. It
 keeps the three layers of the [verification policy](README.md) separate:
 source fidelity, mathematical correctness, implementation correctness. The
 specification is in [`derivative-integrals.md`](../formulation/gradients/derivative-integrals.md),
@@ -64,7 +66,7 @@ differences simplified to zero:
 | Program | Transformations checked |
 | --- | --- |
 | [`verify_derivative_integrals.py`](../../tools/symbolic/verify_derivative_integrals.py) (implemented, part A; see the [implementation record](#part-a-implementation-record)) | [`DRV-EQ-101`](../derivations/gradients/derivative-integrals.md#drv-eq-101) for $a_x\le4$; [`DRV-EQ-105`](../derivations/gradients/derivative-integrals.md#drv-eq-105) from the integral form of $F_n$; [`DRV-EQ-107`](../derivations/gradients/derivative-integrals.md#drv-eq-107) and [`DRV-EQ-108`](../derivations/gradients/derivative-integrals.md#drv-eq-108) for one-dimensional overlap and kinetic factors with symbolic centers and exponents |
-| `verify_hf_gradient.py` | [`GRD-EQ-101`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-101) → [`GRD-EQ-102`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-102); [`GRD-EQ-106`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-106) → [`GRD-EQ-107`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-107) for RHF, UHF and nested ROHF occupation patterns with symbolic Fock entries; [`GRD-EQ-108`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-108) for a rational one-parameter overlap family |
+| [`verify_hf_gradient.py`](../../tools/symbolic/verify_hf_gradient.py) (implemented, part B; see the [implementation record](#part-b-implementation-record)) | [`GRD-EQ-101`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-101) → [`GRD-EQ-102`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-102); [`GRD-EQ-106`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-106) → [`GRD-EQ-107`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-107) for RHF, UHF and nested ROHF occupation patterns with symbolic Fock entries; [`GRD-EQ-108`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-108) for a rational one-parameter overlap family; the whole gradient on closed-form models (`GRD-TR-004`, below) |
 | `verify_optimization.py` | [`OPT-EQ-103`](../derivations/gradients/geometry-optimization.md#opt-eq-103) to [`OPT-EQ-106`](../derivations/gradients/geometry-optimization.md#opt-eq-106) with symbolic symmetric matrices of order three |
 | `verify_frequencies.py` | [`FRQ-EQ-104`](../derivations/gradients/harmonic-frequencies.md#frq-eq-104) for a rotation-invariant three-particle model energy; [`FRQ-EQ-105`](../derivations/gradients/harmonic-frequencies.md#frq-eq-105); the leading term of [`FRQ-EQ-106`](../derivations/gradients/harmonic-frequencies.md#frq-eq-106) |
 
@@ -77,7 +79,17 @@ compare with [`GRD-EQ-005`](../formulation/gradients/hartree-fock-gradients.md#g
 evaluated from the same polynomials. Include one model in which a dropped
 overlap eigenvector rotates with the parameter, so that
 [`GRD-EQ-004`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-004)
-is nonzero.
+is nonzero. Implemented in the fix round of part B as `GRD-TR-004` of
+[`verify_hf_gradient.py`](../../tools/symbolic/verify_hf_gradient.py)
+([derivation](../derivations/gradients/hartree-fock-gradients.md#symbolic-verification)):
+three AOs with a parity, the overlap not orthonormal at the origin but with
+one dropped even eigenvector rotating with the parameter; a paired and a
+spin-polarized determinant, both known in closed form by parity; the chain
+[`GRD-EQ-108`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-108)
+→ [`GRD-EQ-109`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-109)
+→ [`GRD-EQ-004`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-004)
+and the whole of [`GRD-EQ-005`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-005)
+checked exactly in the field of rational functions of the parameter.
 
 <a id="independent-oracles"></a>
 ## Independent oracles
@@ -116,9 +128,15 @@ is nonzero.
 
 - **Energy differences at high precision.** For every gradient case and
   method, compare the analytic gradient in MPFR-512 with the fourth-order
-  central difference of production energies at $h=10^{-6}$ and
-  $5\times10^{-7}$ bohr, SCF thresholds tightened to $e^{9/10}$ for energy
-  change and $e^{4/5}$ for the orbital gradient. This checks the gradient
+  central difference of production energies at $h=10^{-12}$ and
+  $5\times10^{-13}$ bohr, SCF thresholds tightened to $e^{9/10}$ for energy
+  change and $e^{4/5}$ for the orbital gradient. (Amended in the fix round of
+  part B, from $h=10^{-6}$: the truncation error of the difference is then
+  about $10^{-48}$ hartree/bohr and its rounding error about $10^{-138}$, so
+  that it resolves the binary128 gradient errors; the Richardson value
+  $(16D(h/2)-D(h))/15$, with the estimate from one more pair of energies at
+  $\pm h/4$, resolves the mpfr-256 errors. Acceptance uses the estimates
+  with a floor far below them, $10^{-100}$ hartree/bohr.) This checks the gradient
   implementation against the energy implementation, verified in M3; it
   does not share the gradient formula. The retained set must be the same at
   all displaced points (check counts and the gap).
@@ -128,7 +146,12 @@ is nonzero.
   mpmath (`mpmath.diff` at 50 digits) along the bond; for the UHF and ROHF
   models of [`scf-uhf-oracle.py`](../../tools/reference/scf-uhf-oracle.py),
   differentiate the directly minimized energy with respect to a model
-  parameter that moves a center. These do not use MahoQC code.
+  parameter that moves a center. These do not use MahoQC code. The UHF/ROHF
+  model oracle is deferred to part E (judge decision on the part B review):
+  in part B the open-shell gradients are covered by oracle B1 (open-shell
+  cases including a truncated ROHF case), the typed energy differences, and
+  the exact spin-polarized model of `GRD-TR-004`; part E adds the
+  independent open-shell comparison together with the black-box comparison.
 - **Truncated retained space.** Four collinear hydrogen atoms (neutral
   singlet) with unequal spacings of 0.5, 0.4 and 0.6 bohr, each with a
   single diffuse s function (exponent 0.05) given inline, with the overlap
@@ -573,3 +596,193 @@ possible later without loss of coverage.
 rigid-motion vectors (parts C/D), optimization, frequencies, regression
 cases, samples and the PySCF comparison (part E). Source fidelity (second
 reader) is still pending.
+
+<a id="part-b-implementation-record"></a>
+## Implementation record, part B
+
+2026-12-14 JST, M5 part B: the module [`scf_gradient`](../../modules/scf_gradient/include/mahoqc/scf_gradient/scf_gradient.hpp)
+(RHF, UHF and ROHF gradients, [`GRD-EQ-002`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-002)
+to [`GRD-EQ-007`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-007);
+definitions in [`scf_gradient.cpp`](../../modules/scf_gradient/src/scf_gradient.cpp)),
+the public spin-Fock builder and the dropped overlap eigenvectors in
+[`scf`](../../modules/scf/include/mahoqc/scf/scf.hpp), and the executable
+[`mahoqc-scf-gradient`](../../apps/scf_gradient/main.cpp). All four scalar
+types, templated; derivative integrals only through the public interface of
+`integrals`. ROHF uses the two physical spin Fock matrices,
+$\Omega=\sum_{\sigma}P^{\sigma}F^{\sigma}P^{\sigma}$; truncated retained
+spaces are supported through [`GRD-EQ-004`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-004)
+with the gap failure (owner D3); `not_converged` and every other error leave
+no partial results (owner D6). The design points left open are resolved
+under [Clarified in implementation, M5 part B](../design/gradients.md#part-b-clarifications);
+no formula of the formulation was changed. AI-assisted from the MahoQC
+M1–M5 documents; no other quantum chemistry program, its source or its
+documentation was consulted; no quantum chemistry library is used.
+
+**Mathematical correctness.** [`verify_hf_gradient.py`](../../tools/symbolic/verify_hf_gradient.py)
+(CTest `symbolic-hf-gradient`) checks `GRD-TR-001` to `GRD-TR-003` of the
+[derivation](../derivations/gradients/hartree-fock-gradients.md#symbolic-verification)
+exactly: the first variation [`GRD-EQ-101`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-101)
+→ [`GRD-EQ-102`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-102)
+for RHF, UHF and nested ROHF patterns with symbolic integrals; the
+energy-weighted forms [`GRD-EQ-106`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-106)
+→ [`GRD-EQ-107`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-107)
+with the ROHF block combinations of `ROH-EQ-101`; and
+[`GRD-EQ-108`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-108)
+for a rational overlap family. Fix round: `GRD-TR-004`, the exact
+closed-form check of the whole formula planned under
+[Mathematical correctness](#mathematical-correctness), on a paired and a
+spin-polarized three-AO model with a rotating dropped overlap eigenvector:
+[`GRD-EQ-108`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-108)
+→ [`GRD-EQ-109`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-109)
+→ [`GRD-EQ-004`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-004)
+and $\mathrm{d}E/\mathrm{d}\lambda$ equal to
+[`GRD-EQ-005`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-005),
+in exact rational-function arithmetic; the complement term is nonzero and
+needed, and in the spin-polarized model the spin-resolved sum is needed. 48
+checks, about 6 s. Deliberate errors in a scratch copy (complement factor 1
+instead of 2; denominator $s_j+s_{j'}$; $\Omega$ with $F^{\alpha}$ for both
+spins) each failed checks of `GRD-TR-004`.
+
+**Independent oracles B.** [`scf-gradient-test-values.py`](../../tools/reference/scf-gradient-test-values.py)
+writes [`gradient-references.json`](../../apps/scf_gradient/tests/gradient-references.json)
+(44 KB, ten cases; regenerated in the fix round).
+
+- *B1, energy differences at high precision* (the plan's first oracle, step
+  amended in the fix round): every component of every case is the
+  fourth-order central difference $D(h)$ of `mahoqc-scf` total energies in
+  mpfr at 512 bits with $h=10^{-12}$ bohr, SCF thresholds $e^{9/10}$ (energy
+  change) and $e^{4/5}$ (orbital gradient), symmetry disabled, with the
+  estimate $\lvert D(h)-D(h/2)\rvert$, and the Richardson value
+  $R(h)=(16D(h/2)-D(h))/15$ with the estimate $\lvert R(h)-R(h/2)\rvert$
+  (energies at $\pm h/4$ added); the retained count and gap are checked at
+  every displaced point. The analytic gradient of `mahoqc-scf-gradient` at
+  512 bits with the same thresholds (`analytic_512`) agrees with $D(h)$
+  within 1.067 times the estimate in every case (16/15, the ratio of a pure
+  $h^{4}$ error to its estimate): at most $7.6\times10^{-49}$ hartree/bohr for
+  the regular cases and $1.9\times10^{-48}$ for the two `h4-diffuse` cases;
+  and with $R(h)$ within 1.016 times its estimate (64/63, a pure $h^{6}$
+  error): at most $5.4\times10^{-74}$ and $3.8\times10^{-73}$. The single
+  atom has zero estimates and agrees to $7\times10^{-308}$. Acceptance in the
+  generator and the tests: $\lvert a-f\rvert\le4s+10^{-100}$ for both values
+  (the floor replaces the earlier $10^{-20}$): far below the estimates of
+  every component that does not vanish by symmetry (at least
+  $6\times10^{-53}$ for $D(h)$ and $3\times10^{-78}$ for $R(h)$) and far
+  above the rounding level, about $10^{-139}$, of the differences of
+  components that vanish by symmetry. (The references were generated with a
+  floor of $10^{-60}$; the stored data satisfy the floor $10^{-100}$, checked
+  on the file, and the generator now uses it, which changes only the
+  recorded `floor` field.)
+  Generation: 672 SCF runs, about 25 minutes with three processes on a
+  loaded host.
+- *B2, independent Python energies* (H2 only): the paired-determinant
+  energy of H2 in STO-3G from the M2 integrals of `mahoqc-integrals` (no SCF,
+  no gradient code), differentiated by the same difference at $h=10^{-12}$
+  bohr in mpmath, agrees with `analytic_512` of the bond component to
+  $5.7\times10^{-49}$ (1.07 times its estimate $5.3\times10^{-49}$). The UHF/ROHF model
+  oracle of the plan (differentiating the directly minimized energy of
+  `scf-uhf-oracle.py`) is deferred to part E ([plan](#oracles-b)); the
+  open-shell gradients rest on B1 (including the truncated ROHF case), the
+  typed differences below and the exact spin-polarized model of
+  `GRD-TR-004`.
+
+Cases (bohr, dyadic coordinates, construction in the generator):
+`h2-sto3g` (RHF, $D_{\infty h}$), `water-sto3g` (RHF, $C_{2v}$),
+`water-distorted-631g` (RHF, $C_s$: O–H 0.98 and 0.94 Å, 101°),
+`water-distorted-631gs-cartesian` (RHF, 6-31G* Cartesian $d$),
+`ammonia-distorted-631g` (RHF, $C_1$), `oh-tilted-uhf` and `oh-tilted-rohf`
+(axis off the coordinate axes), `li-atom-uhf` (zero gradient, $O(3)$), and
+`h4-diffuse` (RHF, inline diffuse $s$, one dropped mode;
+[clarification B12](../design/gradients.md#part-b-clarifications)), and
+`h4-diffuse-cation-rohf` (the same nuclei, basis and cutoff, charge $+1$,
+doublet ROHF; fix round: the open-shell complement term).
+
+**Tests.**
+
+| CTest | Program | Checks |
+| --- | --- | --- |
+| `scf_gradient-typed`, `scf_gradient-typed-mpfr-256`, `-512` | [`test_scf_gradient.cpp`](../../modules/scf_gradient/tests/test_scf_gradient.cpp) | In-process SCF with constructed inline bases: every component of RHF water, UHF and ROHF OH, the truncated h4 model (RHF) and the truncated h4 cation (UHF and ROHF doublets, fix round) against fourth-order differences of the module's own SCF energies (binary64, binary128; in mpfr one direction per atom, that of the largest component); binary32 against binary64 for the same six cases within $4\tau_{\mathrm{orb}}+64e\max(1,g_{\mathrm{scale}})$ (fix round; formerly RHF water within $64\tau_{\mathrm{orb}}$; measured at most $4.8\times10^{-5}$ against limits near $2.5\times10^{-4}$, UHF OH); $\Omega$ against the canonical MO form (RHF) and the symmetrized form of GRD-EQ-106 (UHF, ROHF) within the GRD-EQ-107 bound; $\Omega$ and the gradient unchanged by a rotation within the occupied class; per-term sum rules and the torque; total = sum of the terms bitwise; complement term zero at full rank; RHF = UHF; translation invariance; single atom; covariance defect of finite, axial (with reversal) and orthogonal groups; the gate formula; errors (symmetry defect above the gate, inconsistent problems, retained/dropped gap below the gate on a constructed near-degenerate pair) |
+| `scf-typed`, `scf-mpfr-512` | [`test_scf.cpp`](../../modules/scf/tests/test_scf.cpp) | `spin_fock` reproduces the SCF energy parts (RHF, UHF), equal RHF spin Focks, shape error; `dropped` eigenvectors orthonormal and orthogonal to the retained ones |
+| `scf_gradient-executable-references-<type>` | [`test_mahoqc_scf_gradient.py`](../../apps/scf_gradient/tests/test_mahoqc_scf_gradient.py) | `h2-sto3g`, `water-sto3g`, both OH cases, `li-atom-uhf`, `h4-diffuse`, `h4-diffuse-cation-rohf`: every component against `analytic_512` (and `analytic_512` against $D(h)$ and $R(h)$); the H2 oracle B2; the five terms sum to the total; per-term and total force sums within $\tau_{\mathrm{sym}}$; the complement term against its 512-bit value and necessary for agreement; `overlap_gap` against its 512-bit value within, and above, `overlap_gap_gate` (null at full rank); symmetry enabled: the same references at the projected geometry, defect within the gate, the working groups $D_{\infty h}$, $O(3)$ |
+| `scf_gradient-executable-references-631g-<type>` (mpfr: `long`) | same | The two distorted waters and ammonia; $C_s$: every $z$ component within the gate, every in-plane component resolved |
+| `scf_gradient-executable-invariance-<type>` | same | A rigid rotation (a rational orthogonal matrix) and translation rotates the gradient; RHF = UHF for the closed shell |
+| `scf_gradient-executable-contract-<type>` (hostile environment of the M3 restart test) | same | Member order (M3 members, then the five gradient members; the diagnostics members including `overlap_gap` and `overlap_gap_gate`), units, shapes, side-car of $\Omega$, input echo equal to `mahoqc-scf`, `gradient_symmetry` threshold, restart from a `mahoqc-scf` and a `mahoqc-scf-gradient` document, `mahoqc-scf` refusing a gradient document; binary64: unknown method and key, an unaccepted threshold key, `not_converged` without side-cars, and the gap failure (`numerical_failure`, null location, no side-car) |
+| `symbolic-hf-gradient` | [`verify_hf_gradient.py`](../../tools/symbolic/verify_hf_gradient.py) | `GRD-TR-001` to `GRD-TR-004` |
+
+Types: binary32, binary64, binary128 and mpfr at 256 bits (the typed test
+also at 512 bits; the oracle at 512 bits in the generator).
+
+**Tolerances (calibrated, implementation record).** The gradient error of
+a converged determinant is first order in the SCF residual. Over every
+case, type and symmetry setting, $\max\lvert g-g_{512}\rvert$ is at most
+0.36 times the orbital-gradient threshold $\tau_{\mathrm{orb}}$ in effect
+(the residual itself is at most 0.97 $\tau_{\mathrm{orb}}$), and at most 2.4
+$e\,g_{\mathrm{scale}}$ when the residual is below the rounding level. The
+executable tests use $4\tau_{\mathrm{orb}}+64\,e\max(1,g_{\mathrm{scale}})$
+(margins 11 and 26), plus $48$ hartree/bohr² times the reported projection
+displacement with symmetry enabled. The typed differences use the
+difference estimate, the energy noise $6\cdot16e\max(1,\lvert E\rvert)/h$ and
+$64\tau_{\mathrm{orb}}$.
+
+**Precision per type** (fix round, 2026-12-14, Release, every case of the
+references, references-631g and invariance modes, symmetry enabled and
+disabled; the plan's "analytic minus difference" error is
+max $\lvert g-D(h)\rvert$, resolved by $D(h)$ down to its truncation error
+$1.9\times10^{-48}$, and by $R(h)$ down to $3.8\times10^{-73}$). The last three
+columns are the part B measurements (unchanged code paths).
+
+| Type | max $\lvert g-D(h)\rvert$ | max $\lvert g-R(h)\rvert$ | max $\lvert g-g_{512}\rvert$ | / $\tau_{\mathrm{orb}}$ | per-term force sum / $(e\,g_{\mathrm{scale}})$ | symmetry defect / $(e\,g_{\mathrm{scale}})$ | torque / residual |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| binary32 | 1.8e-5 | 1.8e-5 | 1.8e-5 | 0.36 | 23 | 7.4 | 1.03 |
+| binary64 | 4.6e-12 | 4.6e-12 | 4.6e-12 | 0.31 | 19 | 3.7 | 0.53 |
+| binary128 | 8.4e-26 | 8.4e-26 | 8.4e-26 | 0.20 | 23 | 3.4 | 0.73 |
+| mpfr (256) | 1.9e-48 (resolution of $D(h)$) | 4.1e-58 | 4.1e-58 | 0.19 | 22 | 5.3 | 0.69 |
+
+The mpfr maximum, $4.1\times10^{-58}$, is the Cartesian 6-31G* water of the
+`long` references-631g mode; the default modes reach $2.2\times10^{-64}$ (OH UHF),
+the value recorded before the fix round. The open-shell truncated case
+`h4-diffuse-cation-rohf` agrees with `analytic_512` to $4.7\times10^{-6}$,
+$4.8\times10^{-15}$, $1.9\times10^{-26}$ and $1.1\times10^{-70}$ in the four
+types.
+
+binary32 (owner: measured, not assumed): every case converges with the
+defaults, including `h4-diffuse` after the calibration of B12; the largest
+error, $1.8\times10^{-5}$ hartree/bohr (ammonia 6-31G), is 0.36
+$\tau_{\mathrm{orb}}$ and below the default $\tau_{F,\max}=5.5\times10^{-3}$ by
+a factor 300. The symmetry gate factor 256 and the default orbital-gradient
+threshold need no change for part B.
+
+Mutation checks (not kept; the source was restored, its SHA-256 compared
+with the saved copy, and the build redone). Fix round: the review's
+mutation M3, the complement term with $2F^{\alpha}P^{\alpha}$ instead of
+$\sum_{\sigma}F^{\sigma}P^{\sigma}$ (passed every part B test before the fix
+round), now fails 16 typed checks (the UHF and ROHF truncated h4 cation in
+binary64 and binary128) and the executable references mode in binary64 and
+binary128 (`h4-diffuse-cation-rohf`, error $1.9\times10^{-3}$
+hartree/bohr). Made during the implementation: $\Omega$ built with $F^{\alpha}$ for both
+spins failed 30 typed checks and the UHF reference comparison (error
+$5\times10^{-3}$ hartree/bohr); the complement term set to zero failed the
+h4 reference comparison (error $2.9\times10^{-3}$) and 8 typed checks of
+the truncated model plus its nonzero checks.
+
+**Fix round of the part B review (2026-12-14).** Besides the items above:
+the typed test no longer writes through `const_cast` to a const object and
+lost a stray redeclaration; the torque warning gate is
+$\tau_{\mathrm{sym}}\max(1,\text{extent})+16r$ (proposed,
+[clarification B6](../design/gradients.md#part-b-clarifications)); the
+output writes `overlap_gap` and `overlap_gap_gate` (B8), and a warning for an
+eigenvalue near the cutoff is proposed for part D; B12 quotes the M4
+messages actually observed, and the M4 metric-gate limitation is an open
+item of the [symmetry design](../design/symmetry.md#deferred-open-items);
+`hf_gradient` is split into named steps and the SCF driver moved to
+`apps/common/` with a shared `main` (B13). `mahoqc-scf` was compared with
+the `mahoqc-scf` of `bb48440` (built from `git archive`, Release, binary128
+and mpfr) on every M3/M4 `mahoqc-scf` regression input and sample in
+binary32, binary64, binary128 and mpfr-256, the restart sample also
+restarted as its README describes, plus the usage, missing-method and
+missing-basis errors: 151 runs, standard output (apart from the `run`
+record and the revision strings of `provenance`), exit status, standard
+error and side-car SHA-256 identical in every run.
+
+**Not in part B.** The provider adapters and optimization (part C),
+frequencies (part D), regression cases, samples and the PySCF comparison
+(part E). Source fidelity (second reader) is still pending.

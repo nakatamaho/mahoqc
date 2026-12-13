@@ -323,14 +323,92 @@ The coefficient involves the orbital response, which M5 does not compute;
 the gradient error per scalar type is therefore measured, not bounded a
 priori (see the [verification plan](../../verification/gradients.md#precision-per-type)).
 
-## Symbolic verification (planned)
+<a id="symbolic-verification"></a>
+## Symbolic verification
 
-A planned program `tools/symbolic/verify_hf_gradient.py` is to check, with
-exact rational matrices and symbolic integrals constrained only by the real
-permutation symmetry, the transformations
-[`GRD-EQ-101`](#grd-eq-101) → [`GRD-EQ-102`](#grd-eq-102),
-[`GRD-EQ-106`](#grd-eq-106) → [`GRD-EQ-107`](#grd-eq-107) for RHF, UHF and
-ROHF occupation patterns, and [`GRD-EQ-108`](#grd-eq-108) for a symbolic
-one-parameter family of overlap matrices. Assumptions: real symmetric
-matrices, positive-definite overlap, zero or one occupations, nested ROHF
-occupations, and distinct retained and dropped eigenvalues.
+The SymPy program [`verify_hf_gradient.py`](../../../tools/symbolic/verify_hf_gradient.py)
+(M5 part B; CTest `symbolic-hf-gradient`) verifies the transformations below
+with exact arithmetic, the differences simplified to zero. Assumptions,
+stated in the program as well: real symmetric one-electron and Fock
+matrices, repulsion integrals constrained only by the real permutation
+symmetry, zero or one occupations, nested ROHF occupations, and distinct
+retained and dropped overlap eigenvalues (here rational families with an
+exact eigendecomposition, positive eigenvalues; for `GRD-TR-004` also the
+model parity stated there).
+
+```text
+GRD-TR-001
+
+From: GRD-EQ-101
+To: GRD-EQ-102
+Using: UHF-EQ-001, UHF-EQ-003, ROH-EQ-001
+Assumptions: K = 3 AOs; symbolic real h and repulsion integrals with the
+             eight-fold symmetry; RHF (one shared occupied orbital), UHF (two
+             alpha and one beta occupied orbital), ROHF (common C, alpha two
+             columns, beta the first)
+Verification: tools/symbolic/verify_hf_gradient.py (exact)
+```
+
+```text
+GRD-TR-002
+
+From: GRD-EQ-106
+To: GRD-EQ-107 (and the ROH-EQ-101 block combinations for ROHF)
+Assumptions: symbolic real symmetric MO Fock matrices of order four;
+             occupations (1,1,0,0) for RHF/UHF, alpha (1,1,1,0) and beta
+             (1,0,0,0) for ROHF
+Verification: tools/symbolic/verify_hf_gradient.py (exact)
+```
+
+```text
+GRD-TR-003
+
+From: S u_j = s_j u_j for a one-parameter overlap family
+To: GRD-EQ-108
+Assumptions: S(lam) = R(lam) diag(s(lam)) R(lam)^T with a rational Cayley
+             rotation and rational eigenvalues, s_j > s_j' for retained j and
+             dropped j'
+Verification: tools/symbolic/verify_hf_gradient.py (exact, as an identity in
+              lam and at three rational points)
+```
+
+```text
+GRD-TR-004
+
+From: GRD-EQ-108
+To: GRD-EQ-109, GRD-EQ-004 and the whole gradient GRD-EQ-005
+Using: GRD-EQ-101, GRD-EQ-103, GRD-EQ-104, GRD-EQ-106, GRD-EQ-107, UHF-EQ-001
+Assumptions: K = 3 AOs whose overlap, core matrix, repulsion integrals and
+             nuclear repulsion are rational functions of one parameter lam,
+             with the real eight-fold symmetry and a parity (AO 2 odd) that
+             every entry respects; S(lam) = s_d u_d u_d^T + s_r u_r u_r^T
+             + s_o e_2 e_2^T with the even eigenvectors u_d, u_r rotating
+             with lam (Cayley rotation) and s_j = q_j(lam)^2, q_j rational and
+             positive; u_d dropped (s_d below the cutoff 1/20, s_r and s_o
+             above it, checked at three rational points). Closed-form
+             determinants, exactly stationary in the retained space by
+             parity: paired (RHF, two electrons in u_r / q_r) and
+             spin-polarized (alpha in u_r / q_r and e_2 / q_o, beta in
+             u_r / q_r; a UHF and ROHF determinant)
+Verification: tools/symbolic/verify_hf_gradient.py (exact, in the field
+              Q(lam)): eigenpairs, normalization and retained-space
+              stationarity of the models; GRD-EQ-108 for both retained
+              eigenvectors; the frame-derivative term of GRD-EQ-103 equal to
+              -Tr(Omega S') plus the complement part; GRD-EQ-109, left side
+              from the derivative of the canonical frame, equal to the
+              GRD-EQ-004 form; d E / d lam of the closed-form energy equal to
+              GRD-EQ-005; the complement term nonzero, needed for agreement,
+              and (spin-polarized) changed by replacing F^beta P^beta with
+              F^alpha P^alpha
+```
+
+`GRD-TR-004` is the exact check of the whole gradient formula on closed-form
+models planned in the [verification plan](../../verification/gradients.md#mathematical-correctness);
+its model parameter `lam` stands for a nuclear coordinate, and the derivative
+matrices $S'$, $h'$ and the repulsion derivatives take the place of
+$S^{(A\iota)}$, $h^{(A\iota)}$ and $(\mu\nu\vert\lambda\kappa)^{(A\iota)}$.
+The models do not exercise the orbital response of a retained space with
+several orbitals of one parity (it vanishes by parity); that case is checked
+numerically against differences of energies (oracle B1), together with the
+independent paired-determinant energy of H2 (oracle B2), in the
+[implementation record of part B](../../verification/gradients.md#part-b-implementation-record).

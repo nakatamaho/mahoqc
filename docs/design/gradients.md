@@ -373,6 +373,157 @@ the [verification plan](../verification/gradients.md#precision-per-type)
 measures the resulting gradient error per type, and the force thresholds
 below are required to exceed the orbital-gradient threshold.
 
+<a id="part-b-clarifications"></a>
+### Clarified in implementation, M5 part B
+
+The module is [`scf_gradient.hpp`](../../modules/scf_gradient/include/mahoqc/scf_gradient/scf_gradient.hpp)
+with [`scf_gradient.cpp`](../../modules/scf_gradient/src/scf_gradient.cpp); the
+executable is [`apps/scf_gradient`](../../apps/scf_gradient/main.cpp), which
+reuses the M3/M4 SCF driver shared with `mahoqc-scf`
+([`scf_driver.hpp`](../../apps/common/scf_driver.hpp) and
+[`scf_calculate.hpp`](../../apps/common/scf_calculate.hpp); B13). The
+points below resolve what the part B text leaves open; none changes a
+formula. Each has a test, named in the
+[implementation record](../verification/gradients.md#part-b-implementation-record).
+
+- **B1 Typed API.** `GradientProblem<Real>` holds, besides the members listed
+  above, the function kind of the SCF (`cartesian` or `spherical`), a view of
+  the SCF integrals (`scf::ScfProblem`, for the Fock rebuild of step 1 and the
+  overlap reduction of step 4; its electron counts are not used), and the
+  point group of the covariance check with a flag `enforce_symmetry`
+  (symmetry enabled). `Gradient<Real>` holds the warnings as strings;
+  `GradientDiagnostics` holds the net force, the net torque, `term_scale`,
+  the gate $\tau_{\mathrm{sym}}$, the defect (optional), whether the torque
+  rule applies, the dropped count, and the gap with its gate. Free functions
+  `symmetry_defect(gradient, group)` and `gradient_symmetry_gate(term_scale)`
+  are public. Inconsistent input (shapes, a method without its spin
+  densities, a function kind other than one of the two, a retained count
+  different from the SCF) is `internal_error`.
+- **B2 Additions to `scf`.** `scf::spin_fock(problem, method, alpha, beta, compensated)`
+  returns $F^{\alpha}$, $F^{\beta}$ and the electronic energy parts by the
+  private SCF contraction (RHF: one Fock of the total density, returned
+  twice; UHF and ROHF: the two physical spin Focks, never the Roothaan
+  operator). `scf::Orthogonalization` gains `dropped`, the eigenvectors of
+  the dropped index set (no columns at full rank). The gradient rebuilds the
+  Fock matrices with the compensated summation of the symmetry-enabled SCF in
+  every case.
+- **B3 Densities and $\Omega$.** RHF uses $P^{\alpha}=P^{\beta}=P/2$ (exact
+  halving). $\Omega$ is accumulated as $P^{\alpha}(F^{\alpha}P^{\alpha})$ then
+  $P^{\beta}(F^{\beta}P^{\beta})$ with `linalg::multiply` and triangle-averaged.
+- **B4 Contraction order.** One-electron and overlap terms: shell pairs
+  $i\ge j$, $i$ outer, a pair with $i\ne j$ counted twice; per element the
+  two center slots, then the operator-center terms of every nucleus in
+  nucleus order. Two-electron term: the canonical shell quartets in the M2
+  order ($ij=i(i+1)/2+j$ outer, $kl\le ij$ inner), whole blocks weighted by
+  the shell-level multiplicity of part A (C12) with the symmetrized weight
+  $\Gamma_{\mu\nu\lambda\kappa}=\tfrac12\big[P_{\mu\nu}P_{\lambda\kappa}-\tfrac12\sum_{\sigma}(P^{\sigma}_{\mu\lambda}P^{\sigma}_{\nu\kappa}+P^{\sigma}_{\mu\kappa}P^{\sigma}_{\nu\lambda})\big]$,
+  which has the permutation symmetry of [`ERI-EQ-005`](../formulation/integrals/molecular-integrals.md#eri-eq-005)
+  and gives the same contraction as [`GRD-EQ-002`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-002)
+  over all ordered quartets. Each term accumulates per component in `Real`.
+- **B5 Complement term.** When modes are dropped, the matrices
+  $S^{(A\iota)}$ are assembled from the pair blocks; with $U_{\mathrm r}$ and
+  $U_{\mathrm d}$ from `scf::reduce_overlap` (cutoff of the SCF, occupation
+  capacity 0), $M=U_{\mathrm d}^{T}\big(\sum_{\sigma}F^{\sigma}P^{\sigma}\big)U_{\mathrm r}$
+  is divided elementwise by $s_j-s_{j'}$ and contracted with
+  $U_{\mathrm d}^{T}S^{(A\iota)}U_{\mathrm r}$, $j$ outer; the result is doubled.
+  The gap gate is evaluated right after the Fock rebuild, before any
+  derivative integral, as `gap >= gate` (a NaN fails). The message names the
+  gap, the gate, the type and [`GRD-AS-002`](../derivations/gradients/hartree-fock-gradients.md#grd-as-002).
+  The warning is emitted when any component of the term is nonzero.
+- **B6 Diagnostics and warnings.** The torque is taken about the unweighted
+  centroid; both warnings compare the largest absolute component. The torque
+  rule applies when no mode is dropped or the functions are solid harmonics.
+  (proposed, for owner review with the other thresholds; proposal 13) The
+  torque gate is $\tau_{\mathrm{sym}}\max(1,\max_A\lVert\mathbf R_A-\mathbf o\rVert)+16r$
+  with $r$ the residual of the accepted SCF iteration (hartree): the torque
+  sum rule holds only at exact stationarity, and the evaluated torque is
+  first order in the residual ([accuracy note](../derivations/gradients/hartree-fock-gradients.md#accuracy-at-finite-convergence)):
+  for a rigid rotation with generator $A$ acting on the basis functions it is,
+  schematically, a trace of $A$ against the residual, so its residual part
+  does not scale with the extent of the molecule, whereas the rounding part
+  of a sum of moments does. Measured basis (implementation record): the
+  torque is at most 1.03 $r$ in every case and type, so the factor 16 is
+  empirical with a margin of about 15, while the design gate
+  $\tau_{\mathrm{sym}}\max(1,\text{extent})$ alone warned for every binary128
+  and mpfr run. The gate only decides a warning. The force gate is
+  unchanged. The factor 256 of $\tau_{\mathrm{sym}}$ is kept: the largest
+  measured per-term force sum is 23 $e\,g_{\mathrm{scale}}$ and the largest
+  symmetry defect 7.4 $e\,g_{\mathrm{scale}}$ (implementation record).
+- **B7 Covariance of continuous groups.** For the defect of
+  [`GRD-EQ-007`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-007)
+  the generators of an axial group are the quarter turn about its axis and
+  the mirror with its stored normal (both fixing every nucleus), and the
+  inversion with the `reversal` permutation when the group has one; those of
+  the orthogonal group of an atom are the quarter turns about its first and
+  third axes and the inversion. A finite group uses all its operations. With
+  symmetry enabled the working group is checked (after any descent); with
+  symmetry disabled the detected group, when detection succeeded, and the
+  defect is only reported.
+- **B8 Executable.** The gradient is computed after the SCF and before any
+  result member or side-car is written, so that a gradient failure leaves no
+  partial result. `thresholds.gradient_symmetry` is always written (not null)
+  by `mahoqc-scf-gradient`, because it gates the net-force warning; it follows
+  the SCF and symmetry thresholds and is absent from an error document of a
+  failure at or before the gradient. `gradient_diagnostics` ends with
+  `overlap_gap` (the smallest retained minus the largest dropped overlap
+  eigenvalue, `dimensionless`, null at full rank) and `overlap_gap_gate`
+  ($64e\max(1,s_{\max})$, `dimensionless`, always written). `gradient` and
+  every member of `gradient_terms`, `net_force` and `net_torque` are inline;
+  `energy_weighted_density` is always a side-car. `geometry` has the inline
+  M1 form `{"unit": "bohr", "atoms": [{"element", "position"}]}`. The gradient
+  warnings follow the M3 warnings. Error messages of the M3 driver name the
+  running program ("mahoqc-scf-gradient requires method").
+- **B9 Restart.** The M3 restart source of `mahoqc-scf-gradient` is a success
+  document of `mahoqc-scf` or of `mahoqc-scf-gradient` (its results begin with
+  the same M3 members); `mahoqc-scf` still accepts only its own documents.
+- **B10 Unit.** `hartree_per_bohr` is added to the
+  [unit table](units-and-constants.md#unit-names).
+- **B11 Dependencies.** In part B, `scf_gradient` links `core`, `linalg`,
+  `system`, `basis`, `integrals`, `symmetry` and `scf`; `optimization` and
+  `frequencies` are added with the adapters of parts C and D.
+- **B12 Test geometry of the truncation case.** The plan's spacings 0.5,
+  0.4 and 0.6 bohr with exponent 0.05 give a smallest retained overlap
+  eigenvalue of $3\times10^{-4}$, with which the binary32 SCF does not
+  converge and binary64 loses four digits; the constructed geometry is made
+  dyadic and scaled by three (spacings 1.5, 1.125 and 1.875 bohr), with the
+  cutoff $2.5\times10^{-3}$ between the eigenvalues $2.6\times10^{-4}$ and
+  $2.4\times10^{-2}$; one mode is dropped, the gap is resolved and the SCF
+  converges in every type. With symmetry enabled (the default), `mahoqc-scf`
+  at the plan's geometry fails in M4 before any gradient is computed
+  (observed again in the fix round, `Detected group: Cinfv;` prefix
+  omitted): with the cutoff $10^{-5}$ (one mode dropped, smallest retained
+  eigenvalue $3.3\times10^{-4}$) binary64 gives `numerical_failure` "Invalid
+  retained metric rank=3 defect=4.7606700094580736e-14
+  gate=2.842170943040403e-14" and binary128 the same message with
+  defect $5.23\times10^{-32}$ and gate $2.47\times10^{-32}$; at full rank
+  (default cutoff) binary64 gives "Invalid retained metric rank=4
+  defect=7.803520415616165e-11 gate=2.842170943040403e-14" and binary128
+  defect $1.07\times10^{-28}$, gate $2.47\times10^{-32}$; binary32 stops
+  with `not_converged` after 200 iterations at both cutoffs; with the cutoff
+  $10^{-3}$ (two modes dropped) all three succeed. (The part B record cited
+  `Adapted metric failure` for this geometry; that message was not observed.)
+  This is a limitation of M4 for ill-conditioned retained spaces, not of the
+  gradient; it is recorded as an open item in the
+  [symmetry design](symmetry.md#deferred-open-items). The calibrated geometry
+  works with symmetry enabled and disabled.
+- **B13 Shared SCF driver (fix round of the part B review).** The M3/M4
+  driver of `mahoqc-scf` is in `apps/common/`: [`scf_calculate.hpp`](../../apps/common/scf_calculate.hpp)
+  (with [`scf_symmetry.hpp`](../../apps/common/scf_symmetry.hpp) and
+  [`scf_symmetry_restart.hpp`](../../apps/common/scf_symmetry_restart.hpp),
+  formerly `apps/scf/calculate.hpp`, `symmetry.hpp` and
+  `symmetry_restart.hpp`) and [`scf_driver.hpp`](../../apps/common/scf_driver.hpp),
+  the shared runtime setup, scalar-type dispatch and `main` program
+  (`scf_driver_main`) parameterized by the program name, the restart source
+  programs and an extension called after the SCF (`NoExtension` for
+  `mahoqc-scf`, `GradientExtension` for `mahoqc-scf-gradient`; parts C and D
+  reuse it). `mahoqc-scf` is unchanged in behaviour: its output, exit
+  status, standard error and side-cars were compared with those of `bb48440`
+  ([implementation record](../verification/gradients.md#part-b-implementation-record)).
+  `hf_gradient` is split into the named steps of the design (spin densities,
+  overlap reduction with the gap gate, energy-weighted density, nuclear,
+  one-electron, two-electron and complement terms, total, diagnostics), with
+  unchanged arithmetic.
+
 <a id="provider"></a>
 ## Provider interfaces
 
@@ -729,6 +880,15 @@ the per-atom overrides and the isotope table read by `system`.
 6. (proposed) Warn when the projected reference gradient exceeds the default
    $\tau_{F,\max}$ ("frequencies at a non-stationary geometry") and when any
    $\theta_k<0$ (count of imaginary modes).
+7. (proposed, part D; from the part B review, not implemented in part B)
+   Warn when an overlap eigenvalue of the reference evaluation lies within
+   the gap gate of the cutoff, $\min_j\lvert s_j-\tau_S\rvert<64e\max(1,s_{\max})$:
+   the second half of [`GRD-AS-002`](../derivations/gradients/hartree-fock-gradients.md#grd-as-002)
+   (no eigenvalue at the cutoff) is then not resolved, the energy need not be
+   differentiable there, and a displacement of $\pm h$ can change the retained
+   set (which the rank check then reports as `numerical_failure`). Part B
+   reports only the retained/dropped gap and its gate (`overlap_gap`,
+   `overlap_gap_gate`).
 
 <a id="branch-consistency"></a>
 ### Branch checks of the displaced evaluations (proposed)
@@ -943,7 +1103,7 @@ followed by
 | `geometry` | Inline M1 geometry in bohr actually used (projected when symmetry is enabled) |
 | `gradient` | Quantity `[3, atom_count]` in `hartree_per_bohr`, direction fastest |
 | `gradient_terms` | Object with `nuclear_repulsion`, `one_electron`, `two_electron`, `overlap`, `truncation`, each like `gradient` |
-| `gradient_diagnostics` | `net_force` `[3]`, `net_torque` `[3]` (hartree), `term_scale` scalar, `symmetry_defect` scalar or null, `dropped_overlap_modes` integer |
+| `gradient_diagnostics` | `net_force` `[3]`, `net_torque` `[3]` (hartree), `term_scale` scalar, `symmetry_defect` scalar or null, `dropped_overlap_modes` integer, `overlap_gap` scalar (`dimensionless`) or null at full rank, `overlap_gap_gate` scalar (`dimensionless`) |
 | `energy_weighted_density` | AO side-car `[ao_count, ao_count]` in hartree, quantity name `density_energy_weighted` |
 
 `mahoqc-optimize` `results`:
@@ -1217,3 +1377,7 @@ Engineering choices within the owner decisions, binding.
 11. Isotope data file layout and key names, location, import and checking
     procedure, attribution text; per-atom mass override in the input.
 12. Error mapping of [the table above](#validation-and-errors).
+13. The torque warning gate of part B,
+    $\tau_{\mathrm{sym}}\max(1,\text{extent})+16r$ with $r$ the accepted SCF
+    residual ([clarification B6](#part-b-clarifications)), with the factor 16
+    measured, not derived.

@@ -51,6 +51,13 @@ mathematical and numerical review. Cost is dominated by storing $K^4$ ERIs and
 contracting them each iteration; additional memory is $O(K^2)$ including a
 bounded DIIS history.
 
+M5 part B adds two public pieces for the gradient, without new mathematics
+([`gradients.md`](gradients.md#part-b-clarifications), B2):
+`scf::spin_fock` returns the physical spin Fock matrices and energy parts of
+given spin densities by the same contraction as `solve`, and
+`scf::Orthogonalization` reports the dropped overlap eigenvectors beside the
+retained ones.
+
 <a id="eigenproblems-and-overlap"></a>
 ## Eigenproblems and overlap
 

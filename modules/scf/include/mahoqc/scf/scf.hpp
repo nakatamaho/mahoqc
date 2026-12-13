@@ -14,9 +14,14 @@
 namespace mahoqc::scf {
 
 // SCF-EQ-002. A standalone reduction needs no occupation capacity.
+// `spectrum` holds all overlap eigenvalues in ascending order; `retained`
+// and `dropped` hold the matching orthonormal eigenvectors of the retained
+// and the dropped index sets (the dropped ones are used by the retained-space
+// complement term GRD-EQ-004 of M5; zero columns at full rank).
 template <RealScalar R> struct Orthogonalization {
     linalg::Matrix<R> x, retained;
     linalg::Vector<R> spectrum;
+    linalg::Matrix<R> dropped{};
 };
 template <RealScalar R>
 Orthogonalization<R> reduce_overlap(linalg::ConstMatrixView<R> overlap, const R& cutoff,
@@ -110,6 +115,23 @@ template <RealScalar Real> struct ScfResult {
     Labels labels{};
     bool ambiguous_filling = false;
 };
+
+// The physical spin Fock matrices F^alpha and F^beta of given spin densities
+// (UHF-EQ-001; RHF-EQ-001 for method rhf, where both equal F of the total
+// density alpha + beta) and the electronic energy parts of SCF-EQ-001, by the
+// same AO contraction that solve() uses. For ROHF they are the two physical
+// spin Fock matrices, not the Roothaan operator. Only the one-electron
+// matrices and the repulsion integrals of `problem` are used; the electron
+// counts are ignored. With `compensated` the AO sums use the compensated
+// summation of the symmetry-enabled SCF. Used by the M5 gradient (GRD-EQ-003).
+template <RealScalar Real> struct SpinFock {
+    linalg::Matrix<Real> alpha, beta;
+    Real one_electron, two_electron;
+};
+template <RealScalar Real>
+SpinFock<Real> spin_fock(const ScfProblem<Real>& problem, Method method,
+                         linalg::ConstMatrixView<Real> alpha_density,
+                         linalg::ConstMatrixView<Real> beta_density, bool compensated);
 
 // A guess provider, if supplied, runs only after successful overlap reduction.
 // It can perform deferred restart validation without making the solver depend on I/O.

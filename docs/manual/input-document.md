@@ -4,7 +4,9 @@ Verified at M5 part A (commit `bb48440`, 2026-12-14): the commands, examples
 and quoted messages of this page were run with a Release build of that commit
 (all four scalar types); conditions that this build cannot produce (a scalar
 type not built, a serial BLAS, exhausted memory) are stated from the design
-documents.
+documents. Updated at M5 part B (working tree of part B on commit `4e5bdf0`,
+2026-12-14): the row of `mahoqc-scf-gradient` in the section table, checked
+with the executables of that tree.
 
 Every MahoQC executable reads one JSON document, the `mahoqc-input` document,
 version 2. This page describes the parts that all executables share:
@@ -74,6 +76,7 @@ or refuses:
 | [`mahoqc-integrals`](mahoqc-integrals.md) | passed through | **required** | passed through |
 | [`mahoqc-scf`](mahoqc-scf.md) | **required** | **required** | read (enabled by default) |
 | [`mahoqc-symmetry`](mahoqc-symmetry.md) | **refused** (unknown key) | optional | read (`point_group`, `subgroup` only) |
+| [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md) | **required** | **required** | read (enabled by default), as for `mahoqc-scf` |
 
 "Passed through" means that the section must be an object, is not
 interpreted, and is echoed in the output as given. You can therefore run the

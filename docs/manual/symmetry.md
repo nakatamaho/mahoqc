@@ -4,14 +4,18 @@ Verified at M5 part A (commit `bb48440`, 2026-12-14): the commands, examples
 and quoted messages of this page were run with a Release build of that commit
 (all four scalar types); conditions that this build cannot produce (a scalar
 type not built, a serial BLAS, exhausted memory) are stated from the design
-documents.
+documents. Updated at M5 part B (working tree of part B on commit `4e5bdf0`,
+2026-12-14): the mention of `mahoqc-scf-gradient`.
 
-Point-group symmetry (milestone M4) is used by two executables:
+Point-group symmetry (milestone M4) is used by
 [`mahoqc-symmetry`](mahoqc-symmetry.md), which detects the group, projects the
 geometry and builds the symmetry-adapted orbital basis on its own, and
 [`mahoqc-scf`](mahoqc-scf.md), which uses the same steps to constrain the SCF
-solution. This page explains the options they share and how to read the
-results. The design is [`docs/design/symmetry.md`](../design/symmetry.md).
+solution. [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#symmetry-behaviour)
+runs the SCF of `mahoqc-scf` with the same options and checks the gradient
+against the working group. This page explains the options they share and how
+to read the results. The design is
+[`docs/design/symmetry.md`](../design/symmetry.md).
 
 <a id="what-happens"></a>
 ## What happens

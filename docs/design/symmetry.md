@@ -854,3 +854,21 @@ eigensolve: `numerical_failure` with null location. Never silently switch off.
 Deferred: symmetry-unique integrals, screening, tracking, stability analysis,
 ensembles, complex MOs, spin-orbit symmetry, gradients and cross-context
 restart. Part D follows the [verification plan](../verification/symmetry.md).
+
+<a id="deferred-open-items"></a>
+Open items (for the owner; M4 behaviour unchanged):
+
+- **Retained-metric gate and the conditioning of the retained space**
+  (found in M5 part B, [gradients design B12](gradients.md#part-b-clarifications)).
+  The retained and adapted metric gates of the SCF adaptation
+  ("Invalid retained metric", "Adapted retained metric failure") do not
+  scale with the conditioning of the retained overlap space. For four
+  collinear H atoms with spacings 0.5, 0.4 and 0.6 bohr and one $s$ function
+  of exponent 0.05 each (smallest retained overlap eigenvalue
+  $3.3\times10^{-4}$ with the cutoff $10^{-5}$), a default run with symmetry
+  enabled fails with `numerical_failure` "Invalid retained metric" in
+  binary64 (defect $4.8\times10^{-14}$ against the gate
+  $2.8\times10^{-14}$) and binary128, and at full rank as well. A user's default run of an ill-conditioned basis therefore
+  fails in M4. A gate that includes the condition number of the retained
+  metric, or a documented error message pointing to the overlap cutoff, is
+  a possible remedy; neither is decided.

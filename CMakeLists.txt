@@ -104,6 +104,7 @@ add_subdirectory(modules/basis)
 add_subdirectory(modules/integrals)
 add_subdirectory(modules/scf)
 add_subdirectory(modules/symmetry)
+add_subdirectory(modules/scf_gradient)
 
 # The basis-set data directory: a mirror of the source directory in the build
 # tree (cmake/MahoqcDataMirror.cmake), and installed after any earlier
@@ -248,6 +249,12 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME symbolic-derivative-integrals
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_derivative_integrals.py)
     set_tests_properties(symbolic-derivative-integrals PROPERTIES LABELS "M5;integrals;symbolic"
+                         SKIP_RETURN_CODE 77)
+    # The symbolic verification of the Hartree-Fock gradient derivation of
+    # milestone M5 part B (GRD-TR-001 to GRD-TR-003).
+    add_test(NAME symbolic-hf-gradient
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_hf_gradient.py)
+    set_tests_properties(symbolic-hf-gradient PROPERTIES LABELS "M5;scf_gradient;symbolic"
                          SKIP_RETURN_CODE 77)
     # The independent integral oracles of milestone M2 and their cross-checks
     # (docs/verification/integrals.md, "Independent oracles"): the quick mode

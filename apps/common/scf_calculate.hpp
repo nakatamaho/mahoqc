@@ -1,4 +1,6 @@
-// Included by main.cpp inside its application namespace.
+// The M3/M4 SCF driver shared by mahoqc-scf and mahoqc-scf-gradient (and the
+// later executables built on the SCF), included by scf_driver.hpp inside the
+// application namespace of each program.
 using mahoqc::Error;
 using mahoqc::ErrorKind;
 using mahoqc::Index;
@@ -103,7 +105,7 @@ JsonValue atoms_record(const mahoqc::system::Molecule<Real>& molecule) {
     return result;
 }
 
-#include "symmetry.hpp"
+#include "scf_symmetry.hpp"
 
 // Resolve only source fields needed for a restart. Never follow source input
 // references: even the geometry must already be inline.
@@ -118,8 +120,11 @@ JsonValue source_record(const std::filesystem::path& path, const io::Input<Real>
                   schema.members().size() == 2 &&
                   read_integer(member(schema, "version"), "schema.version") == io::output_schema_version &&
                   read_string(member(doc, "status"), "status") == "success" &&
-                  read_string(member(provenance, "program"), "provenance.program") == program_name,
-                  "Restart source is not a successful version-3 mahoqc-scf document");
+                  std::find(restart_programs.begin(), restart_programs.end(),
+                            read_string(member(provenance, "program"), "provenance.program")) !=
+                      restart_programs.end(),
+                  std::string("Restart source is not a successful version-3 ") +
+                      std::string(restart_source_description) + " document");
     const auto& input = member(doc, "input");
     check_restart(same_json(member(input, "schema"), member(current.echo, "schema")),
                   "Restart input schema differs");
@@ -324,16 +329,37 @@ JsonValue matrix_side_car(const mahoqc::linalg::Matrix<Real>& matrix, std::strin
     });
 }
 
-template <mahoqc::RealScalar Real>
+// What an executable built on the SCF (mahoqc-scf-gradient) sees of a
+// converged run: called after the SCF and before any result or side-car is
+// written, so that its own failure leaves no partial results; the returned
+// function, if any, appends its members after the M3 results.
+template <mahoqc::RealScalar Real> struct ScfContext {
+    const mahoqc::system::Molecule<Real>& molecule;
+    const mahoqc::basis::BasisSet<Real>& basis;
+    mahoqc::basis::FunctionKind kind;
+    const mahoqc::scf::ScfProblem<Real>& problem;
+    const mahoqc::scf::ScfResult<Real>& result;
+    const mahoqc::scf::ScfOptions<Real>& options;
+    const Spatial<Real>& spatial;
+    io::OutputParts& parts;
+    const io::OutputOptions& output;
+};
+
+struct NoExtension {
+    template <class Context> std::function<void(JsonValue&)> operator()(const Context&) const { return {}; }
+};
+
+template <mahoqc::RealScalar Real, class Extension = NoExtension>
 JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
-                    mahoqc::basis::DataUse& use, std::string& detected) {
+                    mahoqc::basis::DataUse& use, std::string& detected,
+                    const Extension& extension = {}) {
     using mahoqc::basis::FunctionKind;
     parts.provenance = io::provenance_record(program_name, io::scalar_type_record<Real>(), back_end());
     const auto input = io::read_input<Real>(document.json, document.source, threshold_names);
     parts.input = input.echo;
     const auto original_molecule = mahoqc::system::make_molecule(input.system);
     detected = "undetermined";
-    if (input.method.is_null()) { throw_invalid_input("method", "mahoqc-scf requires method"); }
+    if (input.method.is_null()) { throw_invalid_input("method", std::string(program_name) + " requires method"); }
     const auto name = read_string(require_member(input.method, "name", "method"), "method.name");
     const bool uhf = name == "uhf", rohf = name == "rohf";
     if (!uhf && !rohf && name != "rhf") { throw_invalid_input("method.name", "Unknown SCF method"); }
@@ -368,7 +394,7 @@ JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
     Spatial<Real> spatial(input, original_molecule, parts, options, detected);
     const auto& molecule = spatial.enabled ? spatial.projection->molecule : original_molecule;
     const auto nuclear = mahoqc::system::nuclear_repulsion_energy(molecule);
-    if (input.basis.is_null()) { throw_invalid_input("basis", "mahoqc-scf requires basis"); }
+    if (input.basis.is_null()) { throw_invalid_input("basis", std::string(program_name) + " requires basis"); }
     auto basis_echo = input.basis;
     if (!basis_echo.find("functions")) { basis_echo.add("functions", JsonValue::string("spherical")); }
     const auto basis_input = mahoqc::basis::read_basis_input(basis_echo);
@@ -419,6 +445,8 @@ JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
         }
     }();
     const auto& output = input.settings.output;
+    const std::function<void(JsonValue&)> finish = extension(ScfContext<Real>{
+        molecule, basis, basis_input.functions, problem, result, options, spatial, parts, output});
     auto method_echo = JsonValue::object();
     method_echo.add("name", JsonValue::string(name));
     method_echo.add("max_iterations", input.method.find("max_iterations") ?
@@ -511,5 +539,6 @@ JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
     orthogonalization.add("cutoff", io::scalar_value(result.cutoff));
     if (k > rank) { parts.warnings.push_back("Dropped " + std::to_string(k - rank) + " overlap modes"); }
     results.add("basis", basis_json);
+    if (finish) { finish(results); }
     return results;
 }

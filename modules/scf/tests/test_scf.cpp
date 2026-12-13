@@ -605,6 +605,51 @@ template <class R> void symmetry_models() {
     check(paired.labels[0][1].row == 1 && paired.labels[0][2].copy == 1, "Paired rows");
 }
 
+// M5 part B additions: the public spin-Fock builder reproduces the SCF
+// energy parts of the returned densities (same contraction, SCF-EQ-001), and
+// the dropped overlap eigenvectors of reduce_overlap are orthonormal and
+// orthogonal to the retained ones (SCF-EQ-002).
+template <class Real> void spin_fock_and_dropped() {
+    const Real limit = Real(64) * scalar_traits<Real>::epsilon(); // Two-AO contractions.
+    TwoAo<Real> data;
+    data.t(0, 1) = data.t(1, 0) = -Real(1) / Real(5);
+    data.eri[0] = data.eri[15] = Real(2);
+    data.eri[3] = data.eri[12] = Real(1) / Real(2);
+    auto options = default_options<Real>();
+    const auto problem = data.problem();
+    const auto paired = solve(problem, options);
+    Matrix<Real> half(2, 2);
+    for (Index j = 0; j < 2; ++j)
+        for (Index i = 0; i < 2; ++i) half(i, j) = paired.density(i, j) / Real(2);
+    for (const bool compensated : {false, true}) {
+        const auto fock = spin_fock<Real>(problem, Method::rhf, half.view(), half.view(), compensated);
+        close(fock.one_electron, paired.one_electron, limit);
+        close(fock.two_electron, paired.two_electron, limit);
+        for (Index j = 0; j < 2; ++j)
+            for (Index i = 0; i < 2; ++i) check(fock.alpha(i, j) == fock.beta(i, j), "RHF spin Focks agree");
+    }
+    options.method = Method::uhf;
+    const auto open = solve(problem, options);
+    const typename ScfResult<Real>::Unrestricted& spin = *open.unrestricted;
+    const auto fock = spin_fock<Real>(problem, Method::uhf, spin.density_alpha.view(), spin.density_beta.view(), false);
+    close(fock.one_electron, open.one_electron, limit);
+    close(fock.two_electron, open.two_electron, limit);
+    Matrix<Real> wrong(3, 3);
+    rejects([&] { (void)spin_fock<Real>(problem, Method::uhf, wrong.view(), wrong.view(), false); },
+            ErrorKind::invalid_input, "");
+    // Overlap eigenvalues 1/2 and 3/2; the cutoff 1 drops the first.
+    Matrix<Real> s(2, 2);
+    s(0, 0) = s(1, 1) = Real(1);
+    s(0, 1) = s(1, 0) = Real(1) / Real(2);
+    const auto reduced = reduce_overlap<Real>(s.view(), Real(1));
+    check(reduced.retained.columns() == 1 && reduced.dropped.columns() == 1, "One dropped mode");
+    const Real cross = reduced.dropped(0, 0) * reduced.retained(0, 0) + reduced.dropped(1, 0) * reduced.retained(1, 0);
+    const Real norm = reduced.dropped(0, 0) * reduced.dropped(0, 0) + reduced.dropped(1, 0) * reduced.dropped(1, 0);
+    close(cross, Real(0), limit);
+    close(norm, Real(1), limit);
+    check(reduce_overlap<Real>(s.view(), Real(1) / Real(4)).dropped.columns() == 0, "No dropped mode at full rank");
+}
+
 template <class Real> void run() {
     symmetry_models<Real>();
     orthogonalization_and_energy<Real>();
@@ -613,6 +658,7 @@ template <class Real> void run() {
     cutoff_model<Real>();
     unrestricted<Real>();
     restricted_open<Real>();
+    spin_fock_and_dropped<Real>();
 }
 } // namespace
 

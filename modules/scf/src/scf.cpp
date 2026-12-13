@@ -129,9 +129,13 @@ Orthogonalization<R> reduce_overlap(ConstMatrixView<R> s, const R& cutoff, Index
             x(i, j) = retained(i, j) / root;
         }
     }
+    Matrix<R> dropped(k, start);
+    for (Index j = 0; j < start; ++j) {
+        for (Index i = 0; i < k; ++i) { dropped(i, j) = u(i, j); }
+    }
     const auto sx = product<R>(s, x);
     if (!metric_ok<R>(x, sx, metric_limit)) { numerical("overlap reduction: metric loss"); }
-    return {std::move(x), std::move(retained), std::move(values)};
+    return {std::move(x), std::move(retained), std::move(values), std::move(dropped)};
 }
 
 namespace {
@@ -397,6 +401,43 @@ template <class R> void validate(const ScfProblem<R>& p, const ScfOptions<R>& o)
     }
 }
 } // namespace
+
+template <RealScalar Real>
+SpinFock<Real> spin_fock(const ScfProblem<Real>& p, Method method, ConstMatrixView<Real> alpha,
+                         ConstMatrixView<Real> beta, bool compensated) {
+    const Index k = p.overlap.rows();
+    ScfOptions<Real> options = default_options<Real>();
+    options.method = method;
+    ScfProblem<Real> checked = p;
+    checked.n_alpha = checked.n_beta = 0;
+    validate(checked, options);
+    for (const auto a : {alpha, beta}) {
+        if (a.rows() != k || a.columns() != k || !finite<Real>(a)) {
+            invalid("Invalid spin density for the Fock build");
+        }
+    }
+    Matrix<Real> h(k, k), pa(k, k), pb(k, k), total(k, k);
+    for (Index j = 0; j < k; ++j) {
+        for (Index i = 0; i < k; ++i) {
+            pa(i, j) = alpha(i, j);
+            pb(i, j) = beta(i, j);
+            total(i, j) = alpha(i, j) + beta(i, j);
+            h(i, j) = p.kinetic(i, j) + p.attraction(i, j);
+        }
+    }
+    const bool spin_resolved = method != Method::rhf;
+    Real one(0), two(0);
+    Matrix<Real> fb = spin_resolved ? Matrix<Real>(k, k) : Matrix<Real>();
+    // No ROHF open-shell exchange operator: only the physical spin Focks.
+    Matrix<Real> open_density, open_exchange;
+    Matrix<Real> fa = physical(p, h, total, one, two, pa, pb, fb, spin_resolved, open_density,
+                               open_exchange, compensated);
+    if (!spin_resolved) { fb = fa.clone(); }
+    if (!finite<Real>(fa) || !finite<Real>(fb) || !math::is_finite(one) || !math::is_finite(two)) {
+        numerical("Fock build: nonfinite physical Fock or energy");
+    }
+    return {std::move(fa), std::move(fb), one, two};
+}
 
 template <RealScalar Real> ScfOptions<Real> default_options() {
     const Real epsilon = scalar_traits<Real>::epsilon();
@@ -716,17 +757,23 @@ MAHOQC_INSTANTIATE_TRIAL_EIGEN(std::type_identity_t<MultiPrecision>);
 template Orthogonalization<Binary32> reduce_overlap<Binary32>(
     ConstMatrixView<Binary32>, const std::type_identity_t<Binary32>&, Index);
 template ScfOptions<Binary32> default_options<Binary32>();
+template SpinFock<Binary32> spin_fock<Binary32>(const ScfProblem<Binary32>&, Method, ConstMatrixView<Binary32>,
+    ConstMatrixView<Binary32>, bool);
 template ScfResult<Binary32> solve(const ScfProblem<Binary32>&, const ScfOptions<Binary32>&,
                                    const std::function<ScfGuess<Binary32>()>&);
 template Orthogonalization<Binary64> reduce_overlap<Binary64>(
     ConstMatrixView<Binary64>, const std::type_identity_t<Binary64>&, Index);
 template ScfOptions<Binary64> default_options<Binary64>();
+template SpinFock<Binary64> spin_fock<Binary64>(const ScfProblem<Binary64>&, Method, ConstMatrixView<Binary64>,
+    ConstMatrixView<Binary64>, bool);
 template ScfResult<Binary64> solve(const ScfProblem<Binary64>&, const ScfOptions<Binary64>&,
                                    const std::function<ScfGuess<Binary64>()>&);
 #if defined(MAHOQC_ENABLE_BINARY128)
 template Orthogonalization<Binary128> reduce_overlap<Binary128>(
     ConstMatrixView<Binary128>, const std::type_identity_t<Binary128>&, Index);
 template ScfOptions<Binary128> default_options<Binary128>();
+template SpinFock<Binary128> spin_fock<Binary128>(const ScfProblem<Binary128>&, Method, ConstMatrixView<Binary128>,
+    ConstMatrixView<Binary128>, bool);
 template ScfResult<Binary128> solve(const ScfProblem<Binary128>&, const ScfOptions<Binary128>&,
                                     const std::function<ScfGuess<Binary128>()>&);
 #endif
@@ -734,6 +781,8 @@ template ScfResult<Binary128> solve(const ScfProblem<Binary128>&, const ScfOptio
 template Orthogonalization<MultiPrecision> reduce_overlap<MultiPrecision>(
     ConstMatrixView<MultiPrecision>, const std::type_identity_t<MultiPrecision>&, Index);
 template ScfOptions<MultiPrecision> default_options<MultiPrecision>();
+template SpinFock<MultiPrecision> spin_fock<MultiPrecision>(const ScfProblem<MultiPrecision>&, Method, ConstMatrixView<MultiPrecision>,
+    ConstMatrixView<MultiPrecision>, bool);
 template ScfResult<MultiPrecision> solve(const ScfProblem<MultiPrecision>&,
     const ScfOptions<MultiPrecision>&, const std::function<ScfGuess<MultiPrecision>()>&);
 #endif

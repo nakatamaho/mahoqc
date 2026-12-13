@@ -4,7 +4,10 @@ Verified at M5 part A (commit `bb48440`, 2026-12-14): the commands, examples
 and quoted messages of this page were run with a Release build of that commit
 (all four scalar types); conditions that this build cannot produce (a scalar
 type not built, a serial BLAS, exhausted memory) are stated from the design
-documents.
+documents. Updated at M5 part B (working tree of part B on commit `4e5bdf0`):
+the source links, and the restart rule for outputs of `mahoqc-scf-gradient`;
+the sample results quoted under Examples were run again with that tree and
+are unchanged.
 
 `mahoqc-scf` solves the Hartree–Fock equations for a molecule in a Gaussian
 basis: restricted closed-shell (RHF), unrestricted (UHF) and restricted
@@ -15,9 +18,15 @@ symmetry in milestone M4 (part C).
 
 Design: [`docs/design/scf.md`](../design/scf.md) and, for symmetry,
 [`docs/design/symmetry.md`](../design/symmetry.md#c-scf-contract).
-Source: [`apps/scf/main.cpp`](../../apps/scf/main.cpp),
-[`apps/scf/calculate.hpp`](../../apps/scf/calculate.hpp),
-[`apps/scf/symmetry.hpp`](../../apps/scf/symmetry.hpp).
+Source: [`apps/scf/main.cpp`](../../apps/scf/main.cpp) and the SCF driver
+that it shares with [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md) since
+M5 part B: [`apps/common/scf_driver.hpp`](../../apps/common/scf_driver.hpp),
+[`apps/common/scf_calculate.hpp`](../../apps/common/scf_calculate.hpp),
+[`apps/common/scf_symmetry.hpp`](../../apps/common/scf_symmetry.hpp) and
+[`apps/common/scf_symmetry_restart.hpp`](../../apps/common/scf_symmetry_restart.hpp)
+(formerly `apps/scf/calculate.hpp`, `symmetry.hpp` and `symmetry_restart.hpp`;
+the move did not change the behaviour of `mahoqc-scf`,
+[clarification B13](../design/gradients.md#part-b-clarifications)).
 
 <a id="usage"></a>
 ## Usage
@@ -98,7 +107,10 @@ retained orthogonal basis. The UHF core guess does not break spin symmetry:
 for equal spin counts it stays on the restricted branch.
 
 `{"kind": "restart", "file": "previous.json"}` starts from the final occupied
-orbitals of a successful version-3 `mahoqc-scf` output. The source must have
+orbitals of a successful version-3 `mahoqc-scf` output. An output of
+[`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#guess-and-restart) is refused
+(`Restart source is not a successful version-3 mahoqc-scf document`); the
+converse restart is accepted. The source must have
 an inline geometry (an output always has), and its side-cars must be in its
 own `output.directory` relative to the source file. The restart requires the
 same method, spin counts, atoms and positions, basis (including inline shell
