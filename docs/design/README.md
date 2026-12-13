@@ -29,4 +29,4 @@ mathematics in [`../formulation/`](../formulation/README.md).
 - [`scf.md`](scf.md): the `scf` module and `mahoqc-scf`: RHF, UHF, ROHF,
   and DIIS (M3).
 - [`symmetry.md`](symmetry.md): point-group detection, computed representations,
-  adapted bases and symmetry-constrained SCF (M4, proposed).
+  adapted bases and symmetry-constrained SCF (M4).

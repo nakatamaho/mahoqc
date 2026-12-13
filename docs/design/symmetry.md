@@ -1,6 +1,8 @@
 # The `symmetry` module, `mahoqc-symmetry` and SCF integration
 
-M4 design for review, 2026-12-12. See [scope and sources](../notes/symmetry/m4-symmetry-notes.md)
+Status: Accepted by the owner on 2026-12-13 with milestone M4. The
+`symmetry` module, `mahoqc-symmetry` and the SCF integration implement it,
+and it is normative. See [scope and sources](../notes/symmetry/m4-symmetry-notes.md)
 and [formulation](../formulation/symmetry/point-groups.md). Choices below are
 **(proposed)** unless marked as owner requirements. Parts A and B implement geometry and the standalone catalogue and adaptation. Part C integrates them into SCF.
 
