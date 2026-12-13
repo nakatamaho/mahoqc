@@ -3,6 +3,7 @@
 // This file names the real types and contains no other code.
 
 #include "mahoqc/integrals/integrals.hpp"
+#include "derivatives.hpp"
 #include "mcmurchie_davidson.hpp"
 
 namespace mahoqc::integrals {
@@ -110,5 +111,25 @@ template std::vector<MultiPrecision> detail::finite_spherical_block<MultiPrecisi
     std::span<const int>, std::span<const Index>, const std::string&, std::string_view);
 template void detail::check_repulsion_written<MultiPrecision>(const linalg::Tensor4<MultiPrecision>&);
 #endif
+
+// The derivative kernels of M5 part A (src/derivatives.hpp).
+#define INSTANTIATE_DERIVATIVES(R)                                                                  \
+    template struct OneElectronDerivativeBlock<R>;                                                  \
+    template OneElectronDerivativeBlock<R> one_electron_derivative_block<R>(                        \
+        const system::Molecule<R>&, const basis::BasisSet<R>&, Index, Index, basis::FunctionKind);  \
+    template std::vector<R> attraction_center_derivative_block<R>(                                  \
+        const system::Molecule<R>&, const basis::BasisSet<R>&, Index, Index, Index,                 \
+        basis::FunctionKind);                                                                       \
+    template std::vector<R> repulsion_derivative_block<R>(const basis::BasisSet<R>&, Index, Index,  \
+                                                          Index, Index, basis::FunctionKind)
+INSTANTIATE_DERIVATIVES(Binary32);
+INSTANTIATE_DERIVATIVES(Binary64);
+#ifdef MAHOQC_ENABLE_BINARY128
+INSTANTIATE_DERIVATIVES(Binary128);
+#endif
+#ifdef MAHOQC_ENABLE_MPFR
+INSTANTIATE_DERIVATIVES(MultiPrecision);
+#endif
+#undef INSTANTIATE_DERIVATIVES
 
 } // namespace mahoqc::integrals

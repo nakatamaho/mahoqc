@@ -9,8 +9,8 @@ module list, the dependency rule, and the directory layout are defined in
 | [`core`](core) | M0 | Scalar types and their traits, `mahoqc::math`, decimal conversion, the numerical context, physical constants and unit conversion, error reporting |
 | [`linalg`](linalg) | M0 | Containers and views (`Vector`, `Matrix`, `Tensor4`, `Vec3`), `multiply` and `symmetric_eigen` through BLAS, LAPACK, and MPLAPACK |
 | [`io`](io) | M0 | JSON reader and writer, SHA-256, the XYZ reader, the input document, the output document with provenance and error documents, side-car files |
-| [`system`](system) | M1 | The element symbols, the validated molecule (nuclei, charge, multiplicity), the electron counts, the internuclear distance, and the nuclear repulsion energy |
+| [`system`](system) | M1 | The element symbols, the validated molecule (nuclei, charge, multiplicity), the electron counts, the internuclear distance, the nuclear repulsion energy, and its gradient (M5 A) |
 | [`basis`](basis) | M2 | Gaussian shells: Cartesian and solid-harmonic orders, normalization, the Cartesian-to-solid-harmonic matrices, the embedded basis-set data and its reader, the basis of a molecule from the `basis` section |
-| [`integrals`](integrals) | M2 | The Boys function and the thresholds of the range checks (part A); the molecular integrals follow |
+| [`integrals`](integrals) | M2 | The Boys function and the thresholds of the range checks (part A); the molecular integrals follow; their nuclear derivatives (M5 A) |
 | [`scf`](scf) | M3 A | Canonical overlap reduction, RHF energy and stationarity, and bounded DIIS |
 | [`symmetry`](symmetry) | M4 A–B | Point groups, projected geometry, computed species and adapted AOs |

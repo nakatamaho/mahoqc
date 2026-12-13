@@ -18,12 +18,18 @@ extern template Binary32 internuclear_distance<Binary32>(const Nucleus<Binary32>
 extern template Binary64 internuclear_distance<Binary64>(const Nucleus<Binary64>&,
                                                          const Nucleus<Binary64>&);
 extern template Binary32 nuclear_repulsion_energy<Binary32>(const Molecule<Binary32>&);
+extern template std::vector<std::array<Binary32, 3>>
+nuclear_repulsion_gradient<Binary32>(const Molecule<Binary32>&);
 extern template Binary64 nuclear_repulsion_energy<Binary64>(const Molecule<Binary64>&);
+extern template std::vector<std::array<Binary64, 3>>
+nuclear_repulsion_gradient<Binary64>(const Molecule<Binary64>&);
 #if defined(MAHOQC_ENABLE_BINARY128)
 extern template Molecule<Binary128> make_molecule<Binary128>(const io::SystemInput<Binary128>&);
 extern template Binary128 internuclear_distance<Binary128>(const Nucleus<Binary128>&,
                                                            const Nucleus<Binary128>&);
 extern template Binary128 nuclear_repulsion_energy<Binary128>(const Molecule<Binary128>&);
+extern template std::vector<std::array<Binary128, 3>>
+nuclear_repulsion_gradient<Binary128>(const Molecule<Binary128>&);
 #endif
 #if defined(MAHOQC_ENABLE_MPFR)
 extern template Molecule<MultiPrecision>
@@ -33,6 +39,8 @@ internuclear_distance<MultiPrecision>(const Nucleus<MultiPrecision>&,
                                       const Nucleus<MultiPrecision>&);
 extern template MultiPrecision
 nuclear_repulsion_energy<MultiPrecision>(const Molecule<MultiPrecision>&);
+extern template std::vector<std::array<MultiPrecision, 3>>
+nuclear_repulsion_gradient<MultiPrecision>(const Molecule<MultiPrecision>&);
 #endif
 
 } // namespace mahoqc::system

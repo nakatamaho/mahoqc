@@ -245,6 +245,7 @@ the file and the line, and for an element also the column, as the errors of
 | Squared distance not finite, XYZ file | `invalid_input` | `system.geometry.file` | `<file>, lines Li and Lj: the distance between the atoms is too large to be computed in <type>: its square is not finite` |
 | More nuclei than the [size limit of binary32](#size-limit-of-binary32), binary32 only, inline or XYZ geometry | `invalid_input` | `system.geometry` | `The geometry has <n> atoms; binary32 accepts at most 58, the largest number of atoms for which the a priori error bound of the nuclear repulsion energy is at most 1/10000; use binary64 or a wider type` |
 | Running sum not finite | `invalid_input` | `system.geometry` | `The nuclear repulsion energy exceeds the range of <type>` |
+| Nuclear repulsion gradient (M5): a term or accumulator not finite; see the M5 part A clarification [Nuclear repulsion gradient](gradients.md#part-a-clarifications) for the evaluation order and the checks shared with the energy | `invalid_input` | `system.geometry` | `The nuclear repulsion gradient exceeds the range of <type>` |
 | A term not finite | `internal_error` | `null` | `A term of the nuclear repulsion energy is not finite although its distance is in range` |
 
 The range errors are `invalid_input` and are located at the atom $j$ of the

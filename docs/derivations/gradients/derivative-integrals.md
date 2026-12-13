@@ -240,13 +240,42 @@ shortcuts: M5 evaluates every center derivative explicitly (see the
 [design](../../design/gradients.md#derivative-integrals)), so that the rules
 remain independent checks.
 
-## Symbolic verification (planned)
+<a id="symbolic-verification"></a>
+## Symbolic verification
 
-A planned SymPy program `tools/symbolic/verify_derivative_integrals.py`
-(not part of this documentation contribution) is to verify
-[`DRV-EQ-101`](#drv-eq-101) exactly for symbolic $\xi_a>0$ and integer
-powers $0\le a_x\le4$, [`DRV-EQ-105`](#drv-eq-105) from the integral
-definition of $F_n$, and [`DRV-EQ-108`](#drv-eq-108) and the analogue of
-[`DRV-EQ-107`](#drv-eq-107) for one-dimensional overlap and kinetic factors
-with symbolic centers and exponents. Assumptions: real centers, positive
-exponents, nonnegative integer powers.
+The SymPy program [`verify_derivative_integrals.py`](../../../tools/symbolic/verify_derivative_integrals.py)
+(M5 part A) verifies the transformations below with exact arithmetic.
+Assumptions, stated in the program as well: real centers, electron
+coordinate and integration variable; positive exponents; nonnegative
+integer powers.
+
+```text
+DRV-TR-001
+
+From: GBS-EQ-001
+To: DRV-EQ-101, DRV-EQ-102
+Using: DRV-AS-001
+Assumptions: xi_a > 0; real x, R_a; 0 <= a_x <= 4
+Verification: tools/symbolic/verify_derivative_integrals.py (exact)
+```
+
+```text
+DRV-TR-002
+
+From: HER-EQ-154, BOY-EQ-001 (integral form of F_0)
+To: DRV-EQ-105, DRV-EQ-106
+Using: NAI-EQ-002
+Assumptions: varpi > 0, zeta > 0; real P, R_C, s; t + u + v <= 3
+             (DRV-EQ-106 with symbolic coefficients for t + u + v <= 2)
+Verification: tools/symbolic/verify_derivative_integrals.py (exact, on the
+              integrand of the integral over s in [0, 1])
+```
+
+```text
+DRV-TR-003
+
+From: DRV-EQ-101, GPT-EQ-002, HER-EQ-005, HER-EQ-006
+To: DRV-EQ-107, DRV-EQ-108 (one-dimensional overlap and kinetic factors)
+Assumptions: xi_a, xi_b > 0; real R_a, R_b, x; a, b <= 3
+Verification: tools/symbolic/verify_derivative_integrals.py (exact)
+```

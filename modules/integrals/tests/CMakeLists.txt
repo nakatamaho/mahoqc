@@ -75,4 +75,21 @@ mahoqc_integrals_add_test(integrals-invariants integrals_test_invariants
     ARGS ${CMAKE_CURRENT_SOURCE_DIR}/data/integrals-contracted-references.txt
     HOSTILE_ARGS --every 10)
 
+# The derivative kernels of M5 part A (docs/verification/gradients.md,
+# "A. Derivative integrals"). The references are read from the data file of
+# tools/reference/derivative-integrals-test-values.py; the mpfr references are
+# for 256 bits. The hostile-environment run compares every 10th block.
+add_executable(integrals_test_derivatives test_derivatives.cpp)
+target_link_libraries(integrals_test_derivatives PRIVATE mahoqc::integrals mahoqc_warnings Threads::Threads)
+add_test(NAME integrals-derivatives COMMAND integrals_test_derivatives
+         ${CMAKE_CURRENT_SOURCE_DIR}/data/derivative-integrals-references.txt)
+set_tests_properties(integrals-derivatives PROPERTIES LABELS "M5;integrals")
+add_test(NAME integrals-derivatives-hostile-environment COMMAND integrals_test_derivatives
+         ${CMAKE_CURRENT_SOURCE_DIR}/data/derivative-integrals-references.txt --every 10)
+set_tests_properties(integrals-derivatives-hostile-environment PROPERTIES
+    LABELS "M5;integrals"
+    SKIP_RETURN_CODE 77
+    ENVIRONMENT "${mahoqc_integrals_hostile_environment}"
+)
+
 mahoqc_isolate_directory_tests()

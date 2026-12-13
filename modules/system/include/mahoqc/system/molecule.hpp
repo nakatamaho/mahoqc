@@ -1,9 +1,11 @@
 #ifndef MAHOQC_SYSTEM_MOLECULE_HPP
 #define MAHOQC_SYSTEM_MOLECULE_HPP
 
-// The molecular system: nuclei, validation, internuclear distances, and the
-// nuclear repulsion energy. See docs/formulation/system/molecular-system.md and
-// docs/design/system.md.
+// The molecular system: nuclei, validation, internuclear distances, the
+// nuclear repulsion energy, and its gradient. See
+// docs/formulation/system/molecular-system.md, docs/design/system.md, and, for
+// the gradient (GRD-EQ-001), docs/formulation/gradients/hartree-fock-gradients.md
+// and docs/design/gradients.md.
 //
 // The templates are over a real type only, because the formulation is real
 // (docs/design/system.md, "Scalar type"). Integer quantities are computed in
@@ -109,6 +111,7 @@ namespace detail {
                                                     std::string_view type, const std::string& file,
                                                     std::size_t line_i, std::size_t line_j);
 [[noreturn]] void throw_energy_out_of_range(std::string_view type);
+[[noreturn]] void throw_gradient_out_of_range(std::string_view type);
 [[noreturn]] void throw_too_many_atoms_for_binary32(std::size_t atoms, std::int64_t limit);
 [[noreturn]] void throw_term_not_finite();
 [[noreturn]] void throw_charge_sum_overflow();
@@ -281,6 +284,68 @@ template <RealScalar Real> Real nuclear_repulsion_energy(const Molecule<Real>& m
         }
     }
     return detail::nuclear_repulsion_sum(molecule);
+}
+
+// The nuclear repulsion gradient g^nuc_{A iota} of GRD-EQ-001, one element per
+// nucleus in input order, components x, y, z, in hartree per bohr (plain
+// arrays: system does not depend on linalg, docs/design/gradients.md, judge
+// decision J2). Evaluation (docs/design/gradients.md, "Nuclear repulsion
+// gradient", clarified in implementation, M5 part A): for each nucleus A in
+// input order, one accumulator per component starting at zero; for B = 0, ...,
+// n - 1 in input order, B != A: the squared distance s of squared_distance
+// with the range checks of nuclear_repulsion_sum (reported for the pair in
+// increasing order), R = sqrt(s), t = Z_A Z_B / R (pair_term), f = t / s, and
+// per component g = g - f (R_A - R_B). A term or an accumulator that is not
+// finite is an Error of kind invalid_input at "system.geometry". In binary32
+// the size limit of nuclear_repulsion_energy applies first.
+template <RealScalar Real>
+std::vector<std::array<Real, 3>> nuclear_repulsion_gradient(const Molecule<Real>& molecule) {
+    if constexpr (std::is_same_v<Real, Binary32>) {
+        const std::int64_t limit = binary32_atom_limit();
+        const std::size_t atoms = molecule.nuclei().size();
+        if (atoms > static_cast<std::size_t>(limit)) {
+            detail::throw_too_many_atoms_for_binary32(atoms, limit);
+        }
+    }
+    const std::vector<Nucleus<Real>>& nuclei = molecule.nuclei();
+    const std::string& file = molecule.geometry_file();
+    const std::string_view type = scalar_traits<Real>::name;
+    const Real smallest_normal = scalar_traits<Real>::smallest_normal();
+    std::vector<std::array<Real, 3>> gradient(nuclei.size(), {Real(0), Real(0), Real(0)});
+    for (std::size_t a = 0; a < nuclei.size(); ++a) {
+        for (std::size_t b = 0; b < nuclei.size(); ++b) {
+            if (b == a) {
+                continue;
+            }
+            const std::size_t first = a < b ? a : b;
+            const std::size_t second = a < b ? b : a;
+            const Real s = detail::squared_distance(nuclei[a].position, nuclei[b].position);
+            if (!math::is_finite(s)) {
+                detail::throw_squared_distance_not_finite(first, second, type, file,
+                                                          nuclei[first].line, nuclei[second].line);
+            }
+            if (s < smallest_normal) {
+                detail::throw_squared_distance_too_small(first, second, type, file,
+                                                         nuclei[first].line, nuclei[second].line);
+            }
+            const Real distance = math::sqrt(s);
+            // At most 118 * 118 = 13924, exact in std::int64_t.
+            const std::int64_t charge_product =
+                static_cast<std::int64_t>(nuclei[a].atomic_number) * nuclei[b].atomic_number;
+            const Real term = detail::pair_term(charge_product, distance);
+            const Real factor = term / s;
+            for (std::size_t k = 0; k < 3; ++k) {
+                const Real difference = nuclei[a].position[k] - nuclei[b].position[k];
+                const Real value = factor * difference;
+                const Real sum = gradient[a][k] - value;
+                if (!math::is_finite(value) || !math::is_finite(sum)) {
+                    detail::throw_gradient_out_of_range(type);
+                }
+                gradient[a][k] = sum;
+            }
+        }
+    }
+    return gradient;
 }
 
 } // namespace mahoqc::system

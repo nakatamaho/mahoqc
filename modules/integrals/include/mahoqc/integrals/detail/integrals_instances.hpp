@@ -104,6 +104,26 @@ extern template std::vector<MultiPrecision> detail::finite_spherical_block<Multi
 extern template void detail::check_repulsion_written<MultiPrecision>(const linalg::Tensor4<MultiPrecision>&);
 #endif
 
+// The derivative kernels of M5 part A.
+#define MAHOQC_INTEGRALS_DECLARE_DERIVATIVES(R)                                                     \
+    extern template struct OneElectronDerivativeBlock<R>;                                           \
+    extern template OneElectronDerivativeBlock<R> one_electron_derivative_block<R>(                 \
+        const system::Molecule<R>&, const basis::BasisSet<R>&, Index, Index, basis::FunctionKind);  \
+    extern template std::vector<R> attraction_center_derivative_block<R>(                           \
+        const system::Molecule<R>&, const basis::BasisSet<R>&, Index, Index, Index,                 \
+        basis::FunctionKind);                                                                       \
+    extern template std::vector<R> repulsion_derivative_block<R>(                                   \
+        const basis::BasisSet<R>&, Index, Index, Index, Index, basis::FunctionKind)
+MAHOQC_INTEGRALS_DECLARE_DERIVATIVES(Binary32);
+MAHOQC_INTEGRALS_DECLARE_DERIVATIVES(Binary64);
+#if defined(MAHOQC_ENABLE_BINARY128)
+MAHOQC_INTEGRALS_DECLARE_DERIVATIVES(Binary128);
+#endif
+#if defined(MAHOQC_ENABLE_MPFR)
+MAHOQC_INTEGRALS_DECLARE_DERIVATIVES(MultiPrecision);
+#endif
+#undef MAHOQC_INTEGRALS_DECLARE_DERIVATIVES
+
 } // namespace mahoqc::integrals
 
 #endif

@@ -243,6 +243,12 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME symbolic-rohf
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_rohf.py)
     set_tests_properties(symbolic-rohf PROPERTIES LABELS "M3;scf;symbolic" SKIP_RETURN_CODE 77)
+    # The symbolic verification of the derivative integrals of milestone M5
+    # part A (docs/verification/gradients.md, "Mathematical correctness").
+    add_test(NAME symbolic-derivative-integrals
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_derivative_integrals.py)
+    set_tests_properties(symbolic-derivative-integrals PROPERTIES LABELS "M5;integrals;symbolic"
+                         SKIP_RETURN_CODE 77)
     # The independent integral oracles of milestone M2 and their cross-checks
     # (docs/verification/integrals.md, "Independent oracles"): the quick mode
     # (two worker processes, a few minutes) and the full mode (six worker

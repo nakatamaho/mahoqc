@@ -1,6 +1,8 @@
 # Verification plan for gradients, geometry optimization and frequencies
 
-Plan for M5 (2026-12-13), **proposed**; no implementation record yet. It
+Plan for M5 (2026-12-13), **proposed**. The
+[implementation record of part A](#part-a-implementation-record) (derivative
+integrals and the nuclear repulsion gradient) follows the plan. It
 keeps the three layers of the [verification policy](README.md) separate:
 source fidelity, mathematical correctness, implementation correctness. The
 specification is in [`derivative-integrals.md`](../formulation/gradients/derivative-integrals.md),
@@ -53,14 +55,15 @@ numerical oracles below. This is recorded as such, not as source fidelity.
 <a id="mathematical-correctness"></a>
 ## Mathematical correctness
 
-Planned SymPy programs under `tools/symbolic/` (names provisional), each
+SymPy programs under `tools/symbolic/` (implemented where marked; the others
+planned, names provisional), each
 with the header required by [`AGENTS.md`](../../AGENTS.md) (source and target
 equation IDs, assumptions, derivation document), exact arithmetic and
 differences simplified to zero:
 
 | Program | Transformations checked |
 | --- | --- |
-| `verify_derivative_integrals.py` | [`DRV-EQ-101`](../derivations/gradients/derivative-integrals.md#drv-eq-101) for $a_x\le4$; [`DRV-EQ-105`](../derivations/gradients/derivative-integrals.md#drv-eq-105) from the integral form of $F_n$; [`DRV-EQ-107`](../derivations/gradients/derivative-integrals.md#drv-eq-107) and [`DRV-EQ-108`](../derivations/gradients/derivative-integrals.md#drv-eq-108) for one-dimensional overlap and kinetic factors with symbolic centers and exponents |
+| [`verify_derivative_integrals.py`](../../tools/symbolic/verify_derivative_integrals.py) (implemented, part A; see the [implementation record](#part-a-implementation-record)) | [`DRV-EQ-101`](../derivations/gradients/derivative-integrals.md#drv-eq-101) for $a_x\le4$; [`DRV-EQ-105`](../derivations/gradients/derivative-integrals.md#drv-eq-105) from the integral form of $F_n$; [`DRV-EQ-107`](../derivations/gradients/derivative-integrals.md#drv-eq-107) and [`DRV-EQ-108`](../derivations/gradients/derivative-integrals.md#drv-eq-108) for one-dimensional overlap and kinetic factors with symbolic centers and exponents |
 | `verify_hf_gradient.py` | [`GRD-EQ-101`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-101) → [`GRD-EQ-102`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-102); [`GRD-EQ-106`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-106) → [`GRD-EQ-107`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-107) for RHF, UHF and nested ROHF occupation patterns with symbolic Fock entries; [`GRD-EQ-108`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-108) for a rational one-parameter overlap family |
 | `verify_optimization.py` | [`OPT-EQ-103`](../derivations/gradients/geometry-optimization.md#opt-eq-103) to [`OPT-EQ-106`](../derivations/gradients/geometry-optimization.md#opt-eq-106) with symbolic symmetric matrices of order three |
 | `verify_frequencies.py` | [`FRQ-EQ-104`](../derivations/gradients/harmonic-frequencies.md#frq-eq-104) for a rotation-invariant three-particle model energy; [`FRQ-EQ-105`](../derivations/gradients/harmonic-frequencies.md#frq-eq-105); the leading term of [`FRQ-EQ-106`](../derivations/gradients/harmonic-frequencies.md#frq-eq-106) |
@@ -408,3 +411,165 @@ features. Decided by the owner on 2026-12-13 and no longer proposed:
 truncated retained spaces in scope (D3, case `grad-rhf-h4-diffuse`),
 constructed integer masses in regression cases (D7), the black-box limits
 (D8).
+
+<a id="part-a-implementation-record"></a>
+## Implementation record, part A
+
+2026-12-13 JST, M5 part A: the derivative kernels of
+[`integrals`](../../modules/integrals/include/mahoqc/integrals/integrals.hpp)
+(owner decision D1; definitions in
+[`derivatives.hpp`](../../modules/integrals/src/derivatives.hpp)) and the
+nuclear repulsion gradient [`GRD-EQ-001`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-001)
+in [`molecule.hpp`](../../modules/system/include/mahoqc/system/molecule.hpp)
+(plain arrays, `system` still links only `core` and `io`, judge decision J2).
+All four scalar types, templated. The design points left open are resolved
+under [Clarified in implementation, M5 part A](../design/gradients.md#part-a-clarifications);
+no formula of the formulation was changed. AI-assisted from the MahoQC M1–M5
+documents; no other quantum chemistry program, its source or its
+documentation was consulted; no quantum chemistry library is used.
+
+**Mathematical correctness.** [`verify_derivative_integrals.py`](../../tools/symbolic/verify_derivative_integrals.py)
+(CTest `symbolic-derivative-integrals`) checks `DRV-TR-001` to `DRV-TR-003` of the
+[derivation](../derivations/gradients/derivative-integrals.md#symbolic-verification)
+exactly: [`DRV-EQ-101`](../derivations/gradients/derivative-integrals.md#drv-eq-101)
+and [`DRV-EQ-102`](../derivations/gradients/derivative-integrals.md#drv-eq-102)
+for $a_x\le4$; [`DRV-EQ-105`](../derivations/gradients/derivative-integrals.md#drv-eq-105)
+on the integrand of $F_0$ for $t+u+v\le3$ and the sign of
+[`DRV-EQ-106`](../derivations/gradients/derivative-integrals.md#drv-eq-106);
+[`DRV-EQ-107`](../derivations/gradients/derivative-integrals.md#drv-eq-107)
+for the one-dimensional overlap and kinetic integrands ($a,b\le3$) and
+[`DRV-EQ-108`](../derivations/gradients/derivative-integrals.md#drv-eq-108)
+by exact integration. 142 checks, 13 s.
+
+**Independent oracle A.** [`derivative-integrals-test-values.py`](../../tools/reference/derivative-integrals-test-values.py)
+writes [`derivative-integrals-references.txt`](../../modules/integrals/tests/data/derivative-integrals-references.txt)
+(1.12 MB, 106 blocks): fourth-order central differences of oracle 3 (Obara–Saika,
+double evaluation) with one center displaced, $h=2^{-34}$ bohr at 60 digits
+(table `ieee`) and $h=2^{-100}$ bohr at 200 digits (table `mpfr`, 5 blocks),
+with the estimate $\lvert D(h)-D(h/2)\rvert$ of every value (largest
+estimate $2.0\times10^{-40}$ of the absolute companion in `ieee`, at the
+operator-center term of the tight–diffuse pair, and $3.3\times10^{-121}$ in
+`mpfr`; read from the data file, review A-03). The driver does not raise or
+lower powers and shares no code with the C++ module. Cases: one-electron
+pairs $(s,s)$, $(p,s)$, $(s,p)$, $(p,p)$, $(d,p)$, $(d,d)$ on one center, one
+$p$ shell twice, $(p,d)$ with a nucleus on each Gaussian center and one on
+the product center, $(s,p)$ single primitives on one center, a tight
+($\xi=1024$) and a diffuse ($\xi=0.05$) shell 6 bohr apart, $(f,d)$,
+$(f,f)$, $(g,d)$; repulsion quartets $(ss|ss)$ on four centers, $(ps|sp)$,
+$(pp|ps)$ with one shell twice, $(ds|ps)$ with a center in the bra and the
+ket, $(dp|pd)$, $(fs|ps)$, tight and diffuse; and the 81 ordered quartets of
+a basis of an $s$ and a $p$ shell on one nucleus and an $s$ shell on another
+(every element); Cartesian and solid-harmonic; every slot, every
+direction, and the operator-center term of every nucleus; large blocks
+sampled with a fixed seed. Exact raising identity: 252 overlap and kinetic
+derivatives of two single-primitive blocks computed by exact SymPy
+integration of the symbolic center derivative agree with the differences to
+$10^{-25}$ relative (checked by the generator). Generation 1007 s with three
+processes; 1427 s after the $p$ shell was added to the canonical-quartet
+basis (review A-06), when every line outside that basis was reproduced byte
+for byte. The nuclear repulsion gradient is checked against the numerical
+derivative of the nuclear repulsion energy with mpmath at 2000 bits
+([`nuclear-gradient-test-values.py`](../../tools/reference/nuclear-gradient-test-values.py),
+agreeing with GRD-EQ-001 in mpmath to $10^{-400}$).
+
+**Tests.**
+
+| CTest | Program | Checks |
+| --- | --- | --- |
+| `integrals-derivatives` | [`test_derivatives.cpp`](../../modules/integrals/tests/test_derivatives.cpp) | All 10881 `ieee` values (binary32, binary64, binary128) and 486 `mpfr` values against oracle A within the M2 tolerance plus the oracle estimate; 2658 (`ieee`) and 114 (`mpfr`) translational sum rules [`DRV-EQ-008`](../formulation/gradients/derivative-integrals.md#drv-eq-008) over the reference lines, the attraction including the operator terms of all nuclei; kernel-only sum rules over every element of every evaluated block (9153 per `ieee` type, 924 `mpfr`); canonical-quartet weighting with a $p$ shell against the full loop and the references; shapes, determinism, error paths; the binary32 range refusals with $L+1$ (a needed coefficient below the range, exponent 100, and only a formed, unneeded one, exponent 60) |
+| `integrals-derivatives-hostile-environment` | same | Every 10th block, under the hostile environment of M2 |
+| `system-nuclear_gradient-mpfr-256`, `-512`, `-1024` (or `system-nuclear_gradient`), each with its hostile-environment run | [`test_nuclear_gradient.cpp`](../../modules/system/tests/test_nuclear_gradient.cpp) | GRD-EQ-001 against the references for five molecules within $(n+14)\varepsilon_pS+2\varepsilon_p\lvert g\rvert$; exact cases; sum rule; errors shared with the energy and the binary32 overflow refusal |
+| `symbolic-derivative-integrals` | [`verify_derivative_integrals.py`](../../tools/symbolic/verify_derivative_integrals.py) | `DRV-TR-001` to `DRV-TR-003` |
+
+Mutation checks made during the implementation (not kept): reversing the
+sign of the lowering term of [`DRV-EQ-004`](../formulation/gradients/derivative-integrals.md#drv-eq-004)
+failed 1688 checks, reversing the sign of the operator-center term failed
+1025 checks of `integrals-derivatives`. In the fix round of the review
+(with the kernel-only sum rules and the larger canonical basis): reversing
+the sign of the operator-center term failed 8892 checks, 5334 of them
+kernel-only sum rules; replacing the factor $n$ of the lowering term by
+$n-1$ for $n\ge2$ failed 10305 checks, 9290 of them kernel-only sum rules.
+The kernel-only rule therefore fails independently of the element
+comparisons, also on elements that are not sampled.
+
+**Precision per type** (measured 2026-12-13, Release, against oracle A;
+$\bar I$ the absolute companion of the bound evaluator; largest over each
+group).
+
+| Type | Group | Values | max $\lvert\mathrm{err}\rvert/\bar I$ in $\varepsilon_p$ | max err / tolerance | max relative error ($\lvert I\rvert\ge10^{-3}\bar I$) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| binary32 | one-electron Cartesian | 822 | 8.6 | 1.8e-2 | 9.3e-6 |
+| binary32 | one-electron spherical | 807 | 2.7 | 4.9e-3 | 5.4e-6 |
+| binary32 | repulsion Cartesian | 8316 | 5.0 | 9.7e-3 | 6.6e-6 |
+| binary32 | repulsion spherical | 936 | 0.96 | 1.0e-3 | 3.3e-6 |
+| binary64 | one-electron Cartesian | 822 | 4.0 | 8.0e-3 | 1.6e-14 |
+| binary64 | one-electron spherical | 807 | 4.0 | 7.8e-3 | 1.5e-14 |
+| binary64 | repulsion Cartesian | 8316 | 7.0 | 1.1e-2 | 5.2e-15 |
+| binary64 | repulsion spherical | 936 | 1.1 | 1.1e-3 | 8.0e-15 |
+| binary128 | one-electron Cartesian | 822 | 4.9 | 7.3e-3 | 5.2e-33 |
+| binary128 | one-electron spherical | 807 | 4.9 | 7.2e-3 | 6.6e-33 |
+| binary128 | repulsion Cartesian | 8316 | 6.2 | 8.3e-3 | 6.4e-33 |
+| binary128 | repulsion spherical | 936 | 0.7 | 6.2e-4 | 1.1e-32 |
+| mpfr (256) | one-electron Cartesian | 123 | 2.6 | 2.0e-3 | 8.0e-76 |
+| mpfr (256) | one-electron spherical | 123 | 2.6 | 2.0e-3 | 5.2e-76 |
+| mpfr (256) | repulsion Cartesian | 120 | 2.0 | 1.3e-3 | 1.4e-76 |
+| mpfr (256) | repulsion spherical | 120 | 2.0 | 1.3e-3 | 1.4e-76 |
+
+The ratio $\bar I/\lvert I\rvert$ reaches $10^{11}$ for some derivative
+elements (cancellation between the raised and lowered terms and between
+contributions), so the relative error is not a useful measure for them; the
+errors stay within a few $\varepsilon_p\bar I$ in every type. The sum
+rules, measured on the plan's scale $\lvert\sum\rvert/(\varepsilon_p\sum\lvert\cdot\rvert)$,
+reach $3.8\times10^{4}$ (binary32), $1.7\times10^{4}$ (binary64),
+$4.0\times10^{4}$ (binary128) and 12 (mpfr, the smaller subset): the
+entries of a sum carry errors relative to their companions, which can
+exceed their magnitudes by those factors, so a fixed multiple of
+$\varepsilon_p$ times the magnitudes would not be a valid tolerance; the
+tests use the sum of the element tolerances
+([design](../design/gradients.md#part-a-clarifications)). The kernel-only
+sum rules (review A-04), $\lvert\sum\rvert/(n_{\mathrm{terms}}\varepsilon_p\bar I)$
+over every element of every block with bound data of its function kind
+(the spherical blocks of the 83 repulsion quartets whose lines are written
+in Cartesian functions only, the canonical basis and two others, are not
+checked):
+
+| Type | $S$ | $T$ | $V$ + all $W$ | $G$ |
+| --- | ---: | ---: | ---: | ---: |
+| binary32 | 0.55 | 0.14 | 0.15 | 0.95 |
+| binary64 | 0.59 | 0.17 | 0.13 | 0.63 |
+| binary128 | 0.55 | 0.16 | 0.25 | 1.13 |
+| mpfr (256) | 0.53 | 0.21 | 0.19 | 0.25 |
+
+The tolerance factor is $c=16$, more than 14 times the largest ratio.
+The nuclear
+repulsion gradient errors are at most $3.0\,\varepsilon_pS$ (binary64),
+$1.4$ (binary32), $1.7$ (binary128) and $2.2$ (mpfr 256) in units of
+$\varepsilon_p$ times the sum of the magnitudes of its terms.
+
+**Range with $L+1$ (review A-01).** The coefficient tables are formed
+rectangular to $(\ell_a+1,\ell_b+3)$ for the one-electron kernel and to
+$(\ell_a+1,\ell_b+1)$ for the repulsion pairs and range-checked as formed,
+one order beyond the minimal $L+1$
+([design](../design/gradients.md#part-a-clarifications), **Range**). So
+binary32 may refuse a block whose needed coefficients are in range: two
+$\ell=6$ single-primitive shells with exponent 60 on one atom (the shell
+with itself) are refused at `Hermite coefficient` although every needed
+coefficient is at least $240^{-15}\approx2.0\times10^{-36}$; only the formed
+$240^{-16}\approx8.3\times10^{-39}$ is below the range. This is the safe
+direction (a refusal, never a wrong number) and is tested as such.
+
+**Size of the test data (review A-05).** The reference data of
+`modules/integrals/tests/data` are 3.43 MB (the M2 files 2.30 MB, this
+file 1.12 MB), against the guideline of about 1 MB per module of the
+[verification README](README.md); the module already exceeded it with M2.
+The values cannot be generated by the tests: the oracle is the Python
+mpmath route (fourth-order differences of oracle 3, about 25 minutes), and
+a C++ generator would either share the production algorithm or duplicate
+oracle 3 in C++, in conflict with the independence of the oracle. Kept as
+it is (judge decision); reductions (fewer digits, smaller samples) are
+possible later without loss of coverage.
+
+**Not in part A.** HF gradients and `mahoqc-scf-gradient` (part B), the
+rigid-motion vectors (parts C/D), optimization, frequencies, regression
+cases, samples and the PySCF comparison (part E). Source fidelity (second
+reader) is still pending.

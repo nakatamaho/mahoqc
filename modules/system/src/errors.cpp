@@ -1,5 +1,8 @@
-// The errors of make_molecule and nuclear_repulsion_energy, with the kinds,
-// locations, and messages of docs/design/system.md, "Validation and errors".
+// The errors of make_molecule, nuclear_repulsion_energy, and
+// nuclear_repulsion_gradient, with the kinds, locations, and messages of
+// docs/design/system.md, "Validation and errors" (the gradient's range error
+// is listed there and specified in docs/design/gradients.md, M5 part A
+// clarification "Nuclear repulsion gradient").
 
 #include "mahoqc/core/error.hpp"
 #include "mahoqc/io/values.hpp"
@@ -91,6 +94,12 @@ void throw_squared_distance_not_finite(std::size_t i, std::size_t j, std::string
 void throw_energy_out_of_range(std::string_view type) {
     throw Error(ErrorKind::invalid_input,
                 "The nuclear repulsion energy exceeds the range of " + std::string(type),
+                geometry_location);
+}
+
+void throw_gradient_out_of_range(std::string_view type) {
+    throw Error(ErrorKind::invalid_input,
+                "The nuclear repulsion gradient exceeds the range of " + std::string(type),
                 geometry_location);
 }
 

@@ -104,6 +104,67 @@ template <RealScalar Real>
 IntegralResult<Real> compute_integrals(const system::Molecule<Real>& molecule,
                                        const basis::BasisSet<Real>& basis);
 
+// ---------------------------------------------------------------------------
+// Nuclear derivatives of the integrals (M5 part A; docs/formulation/gradients/
+// derivative-integrals.md, docs/design/gradients.md, "Derivative integrals
+// (part A)"), by raising and lowering the powers on the M2 route
+// (DRV-EQ-001, DRV-EQ-004). Every center derivative is evaluated; the
+// translational sum rules (DRV-EQ-008) are not used.
+//
+// Layout of a derivative block over n shells (n = 2 or 4) of one function
+// kind: the element (p, q[, r, s]) of center slot c and direction iota
+// (0, 1, 2 for x, y, z) is at offset
+//     e + B (iota + 3 c),   e = p + n_1 (q + n_2 (r + n_3 s)),
+// with B = n_1 n_2 [n_3 n_4] the size of the M2 block (center slot slowest,
+// then direction, then the M2 ordering). Center slot c is the c-th shell of
+// the call; its nucleus is basis.shells()[shell].atom_index. A derivative with
+// respect to the coordinates of a nucleus A is the sum over the slots whose
+// shell is on A (DRV-EQ-002), plus, for the attraction, the operator-center
+// term of A (DRV-EQ-005).
+//
+// The blocks are formed in Cartesian functions and, for the kind spherical,
+// transformed on the original indices (GBS-EQ-016, GBS-EQ-017). Shell indices
+// may be in any order (no canonical order is required).
+//
+// Errors: a function kind other than cartesian or spherical, or a shell or
+// nucleus index outside the basis or molecule, is internal_error; a
+// violation of the range checks (the M2 rules with L + 1) is numerical_failure
+// at the location of the first shell of the call, "The integrals of shells
+// <i>, <j>[, <k>, <l>] leave the range of <type> at <quantity>; use a wider
+// type" (as an M2 block, docs/design/integrals.md, "Validation and errors").
+
+// The derivatives of a shell pair (i, j) at its two center slots: overlap and
+// kinetic energy (DRV-EQ-003), and the basis-function part of the attraction
+// of all nuclei of the molecule (the first two terms of DRV-EQ-005, summed
+// over C). Each vector holds 2 x 3 x n_i n_j elements.
+template <RealScalar Real> struct OneElectronDerivativeBlock {
+    std::vector<Real> overlap;
+    std::vector<Real> kinetic_energy;
+    std::vector<Real> nuclear_attraction; // basis-function part, all nuclei
+};
+
+template <RealScalar Real>
+OneElectronDerivativeBlock<Real>
+one_electron_derivative_block(const system::Molecule<Real>& molecule,
+                              const basis::BasisSet<Real>& basis, Index i, Index j,
+                              basis::FunctionKind kind);
+
+// The operator-center term of DRV-EQ-005 for the shell pair (i, j) and the
+// nucleus `nucleus` (position in the molecule, from 0), DRV-EQ-006: one center
+// slot, 3 x n_i n_j elements.
+template <RealScalar Real>
+std::vector<Real> attraction_center_derivative_block(const system::Molecule<Real>& molecule,
+                                                     const basis::BasisSet<Real>& basis,
+                                                     Index i, Index j, Index nucleus,
+                                                     basis::FunctionKind kind);
+
+// The derivatives of the repulsion integrals (ij|kl) at the four center
+// slots (DRV-EQ-007), chemists' order: 4 x 3 x n_i n_j n_k n_l elements.
+template <RealScalar Real>
+std::vector<Real> repulsion_derivative_block(const basis::BasisSet<Real>& basis, Index i,
+                                             Index j, Index k, Index l,
+                                             basis::FunctionKind kind);
+
 namespace detail {
 
 // The contracted Cartesian blocks of one shell pair, after the component

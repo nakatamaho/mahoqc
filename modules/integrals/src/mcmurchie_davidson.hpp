@@ -116,6 +116,7 @@ template <RealScalar Real> struct PairData {
     Real inv_two_zeta;          // 1/(2 zeta)
     Real root_pi_over_zeta;     // sqrt(pi/zeta)
     Real minus_two_pi_over_zeta; // -2 pi/zeta
+    Real two_pi_over_zeta;       // 2 pi/zeta, for the operator-center derivative (M5)
     Real prefactor;             // Xi_ab, GPT-EQ-005; not a checked quantity
     std::array<Real, 3> center; // P, GPT-EQ-002
     // E~^{ij}_t of each direction, for i <= a_max, j <= b_max, 0 <= t <= i + j,
@@ -239,6 +240,7 @@ void form_pair(const Real& exponent_a, const std::array<Real, 3>& center_a, cons
     const Real two_pi_over_zeta = constants.two_pi / pair.zeta;
     check_term(two_pi_over_zeta, constants.two_pi, pair.zeta, name);
     pair.minus_two_pi_over_zeta = -two_pi_over_zeta;
+    pair.two_pi_over_zeta = two_pi_over_zeta;
 
     // Xi_ab = exp(-xi_ab ((X X + Y Y) + Z Z)), not a checked quantity.
     const Real xx = x_ab[0] * x_ab[0];

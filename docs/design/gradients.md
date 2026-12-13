@@ -121,6 +121,201 @@ Owner: raising and lowering on the M2 McMurchie–Davidson route.
 - **Range.** The [M2 range rules](integrals.md#range-of-the-scalar-type) apply
   with $L$ increased by one. A derivative block that would overflow or
   underflow under those rules is reported in the same way as an M2 block.
+  Exact rule (clarified in implementation, M5 part A, review A-01): the
+  Hermite coefficient tables are formed rectangular to
+  $(\ell_a+1,\ell_b+3)$ for the one-electron kernel and to
+  $(\ell_a+1,\ell_b+1)$ for each pair of the repulsion kernel, and are
+  range-checked as formed. This is one order beyond the minimal $L+1$ (the
+  derivatives need at most $(\ell_a+1,\ell_b+2)$ and $(\ell_a,\ell_b+3)$,
+  respectively $(\ell_a+1,\ell_b)$ and $(\ell_a,\ell_b+1)$), so binary32
+  may refuse a block whose needed coefficients are in range. This is the safe
+  direction: a refusal, never a wrong number.
+
+<a id="part-a-clarifications"></a>
+### Clarified in implementation, M5 part A
+
+The kernels are declared in
+[`integrals.hpp`](../../modules/integrals/include/mahoqc/integrals/integrals.hpp)
+and defined in [`derivatives.hpp`](../../modules/integrals/src/derivatives.hpp);
+the nuclear repulsion gradient is in
+[`molecule.hpp`](../../modules/system/include/mahoqc/system/molecule.hpp).
+The points below resolve what the bullets above leave open; none changes a
+formula. Each has a test, named in the
+[implementation record](../verification/gradients.md#part-a-implementation-record).
+
+- **Signatures.** `one_electron_derivative_block(molecule, basis, i, j, kind)`,
+  `attraction_center_derivative_block(molecule, basis, i, j, nucleus, kind)` and
+  `repulsion_derivative_block(basis, i, j, k, l, kind)`, with shell indices
+  of `basis`, `nucleus` a position in the molecule from 0, and `kind`
+  `cartesian` or `spherical`. The shells are given by index, so that a range
+  failure is reported with the shell indices and the location of the first
+  shell, as an M2 block. The one-electron kernel returns
+  `OneElectronDerivativeBlock` with the members `overlap`, `kinetic_energy`
+  and `nuclear_attraction`; the other two return a vector. The shell indices
+  may be in any order: no canonical order is required, so that the full loop
+  and the canonical loop of part B use the same kernel.
+- **Layout.** In a block over $n$ shells ($n=2$ or 4) the element
+  $e=p+n_1(q+n_2(r+n_3s))$ of center slot $c$ and direction $\iota$ ($0,1,2$
+  for $x,y,z$) is at offset $e+B(\iota+3c)$, $B=n_1n_2[n_3n_4]$ the size of
+  the M2 block: center slot slowest, then direction, then the M2 order. Slot
+  $c$ is the $c$-th shell of the call; its nucleus is the `atom_index` of
+  that shell. The operator-center block has one slot. A derivative with
+  respect to a nucleus is the sum over the slots on that nucleus
+  ([`DRV-EQ-002`](../formulation/gradients/derivative-integrals.md#drv-eq-002)),
+  plus, for the attraction, the operator-center term of that nucleus.
+- **Attraction.** "The basis-function part of the attraction for every
+  nucleus" is the basis-function part of the whole attraction operator of
+  the molecule, $\sum_C$ of the first two terms of
+  [`DRV-EQ-005`](../formulation/gradients/derivative-integrals.md#drv-eq-005),
+  as the M2 matrix $V$ sums over the nuclei. The operator-center term is
+  requested per nucleus. A per-nucleus basis-function part is not provided;
+  part B needs only the sum.
+- **Evaluation order of the one-electron kernel.** Per primitive pair, first
+  shell outermost: the pair quantities with coefficients up to
+  $a_{\max}=\ell_a+1$ and $b_{\max}=\ell_b+3$ for all three operators
+  (the raised second function of the kinetic energy needs $b+3$), formed as
+  one rectangular table to $(\ell_a+1,\ell_b+3)$ and range-checked as
+  formed, including the coefficients that no derivative uses (see
+  **Range**), the
+  kinetic factors up to $b=\ell_b+1$, the Hermite Coulomb tables of every
+  nucleus to $\ell_a+\ell_b+1$, the primitive factors $\bar D\bar D$, and
+  $2\xi_a$, $2\xi_b$, each formed as `2 * xi` and checked as a pair quantity.
+  For each component pair, slot and direction, the M2 cofactors $W$ of $S$,
+  $T$ and $V$ at the raised power triple and, when the power $n$ is
+  positive, at the lowered one, by the unchanged M2 functions; then
+  [`DRV-EQ-004`](../formulation/gradients/derivative-integrals.md#drv-eq-004)
+  per cofactor as $D=(2\xi W_+)-(n W_-)$, without the second term for $n=0$,
+  checked as a primitive integral of one or two terms; then the M2
+  contribution $Y\,\Xi$ with $Y=(\bar D\bar D)\,D$, with the M2 cofactor
+  condition. After all primitives each element is multiplied by the
+  component normalizations of its original indices, left to right, and must
+  be finite.
+- **Evaluation order of the operator-center term.** Per primitive pair: the
+  pair quantities as in M2, the Hermite Coulomb table of the nucleus to
+  $\ell_a+\ell_b+1$; per component pair the M2 products
+  $\tilde E^{\mathbf a\mathbf b}_{tuv}$; per direction the sum
+  $\sum_{tuv}\tilde E_{tuv}\mathcal R^{(0)}_{(tuv)+\mathbf 1_{\iota}}$
+  ($t$ outermost, recursive summation, checked as a primitive integral),
+  then $W=(Z_C\cdot\mathrm{sum})\cdot(2\pi/\zeta)$, each product checked; the
+  minus signs of [`NAI-EQ-002`](../formulation/integrals/molecular-integrals.md#nai-eq-002)
+  and [`DRV-EQ-105`](../derivations/gradients/derivative-integrals.md#drv-eq-105)
+  cancel ([`DRV-EQ-106`](../derivations/gradients/derivative-integrals.md#drv-eq-106)).
+  $2\pi/\zeta$ is the M2 pair quantity before its negation, kept in the pair
+  data (no M2 value changes).
+- **Evaluation order of the repulsion kernel.** The M2 order with these
+  changes: the bra and ket pairs have coefficients up to $\ell+1$ in both
+  powers (one rectangular table to $(\ell_a+1,\ell_b+1)$ per pair,
+  range-checked as formed; see **Range**) and, besides the M2 products, the products of every component pair
+  with the power of either function raised or lowered in each direction;
+  the Hermite Coulomb table of a primitive quartet goes to $L+1$. For the
+  slots of the bra, the inner sums of the unshifted ket are formed for bra
+  Hermite indices up to $\ell_a+\ell_b+1$ and contracted with the shifted
+  bra products; for the slots of the ket, the inner sums of the shifted ket
+  products are formed for bra indices up to $\ell_a+\ell_b$ and contracted
+  with the unshifted bra products. $D$, the contribution and the
+  normalizations as in the one-electron kernel.
+- **Solid harmonics.** Each (slot, direction) sub-block is transformed by
+  the M2 transformation with its finiteness check (`finite_spherical_block`).
+- **Errors.** A function kind other than `cartesian` or `spherical`, or a
+  shell or nucleus index outside the basis or molecule, is `internal_error`.
+  A range failure is `numerical_failure` at the location of the first shell
+  of the call with the M2 message "The integrals of shells $i$, $j$[, $k$,
+  $l$] leave the range of <type> at <quantity>; use a wider type" (for the
+  operator-center term the two shells of the pair).
+- **Boys order.** The Boys function is called to order $L+1$, at most 25 for
+  a $(66|66)$ quartet. The M2 algorithm and its error analysis are
+  parametric in $n_{\max}$; the M2 Boys references cover the orders up to 30
+  ([`integrals.md`](../verification/integrals.md#boys-function-references)),
+  so no new Boys test is needed.
+- **Nuclear repulsion gradient.** `system::nuclear_repulsion_gradient(molecule)`
+  returns `std::vector<std::array<Real, 3>>`, one element per nucleus in input
+  order (judge decision J2). Evaluation: for each nucleus $A$ in input order,
+  one accumulator per component from zero; for $B=0,\ldots,N_{\mathrm{nuc}}-1$,
+  $B\ne A$, in input order: the squared distance $s$ of
+  [`system.md`](system.md#evaluation) with the range checks of the energy
+  (reported for the pair in increasing order, with the messages of the
+  energy), $R=\sqrt s$, $t=Z_AZ_B/R$ as the energy term, $f=t/s$, and per
+  component $g\leftarrow g-f\,(R_{A,\iota}-R_{B,\iota})$
+  ([`GRD-EQ-001`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-001)).
+  A term or accumulator that is not finite is `invalid_input` at
+  `system.geometry`, "The nuclear repulsion gradient exceeds the range of
+  <type>": in binary32, $f\approx Z_AZ_B/R^{3}$ overflows for nuclei closer
+  than about $10^{-12}$ bohr, where the energy is still in range. In
+  binary32 the size limit of the energy ([`system.md`](system.md#size-limit-of-binary32))
+  is checked first, with the same error, because the gradient is always
+  used with the energy.
+
+Gaps of the [verification plan](../verification/gradients.md#oracles-a)
+resolved for the tests of part A (clarified in implementation, M5 part A):
+
+- **Oracle precision per type.** The plan's steps ($h$ between $10^{-12}$ and
+  $10^{-10}$ bohr at 60 digits; MahoQC uses $h=2^{-34}$, dyadic so that the
+  displaced coordinates are exact) give references to about $10^{-30}$
+  relative, enough for binary32, binary64 and binary128. For mpfr at 256 bits
+  the same difference formula is evaluated at 200 digits with $h=2^{-100}$,
+  on a subset of the blocks. The reference is $D(h)$; the estimate
+  $\lvert D(h)-D(h/2)\rvert$ is written with each value and twice it is
+  added to the tolerance; it is not used to extrapolate. A value is written
+  only if the estimate is below $10^{-25}$ (60 digits) or $10^{-85}$ (200
+  digits) times the absolute companion of the element.
+- **Tolerance of a kernel value.** That of the M2 tests
+  ([`reference_support.hpp`](../../modules/integrals/tests/reference_support.hpp)):
+  absolute companion and rounding, input and Boys coefficients from the M2
+  bound evaluator applied to the evaluation order above, the absolute term
+  $11\,t_{\min}N_{\mathrm{comb}}\Gamma$ with the $\Gamma$ of the original
+  shells, plus the oracle estimate. A block whose range outcome the bound
+  evaluator cannot decide (outcome E, for example an exact zero by
+  cancellation that it cannot prove exact) may be refused only with one of
+  the listed quantities; no block of the data is surely refused.
+- **Sum-rule tolerance.** The plan scales the comparison by the sum of the
+  magnitudes of the summed entries; the tests use the sum of the tolerances
+  of the entries (each entry is within its tolerance of its exact value and
+  the exact entries sum to zero) plus $2n\varepsilon_p$ times the sum of the
+  magnitudes of the $n$ computed entries. The measured ratio
+  $\lvert\sum\rvert/(\varepsilon_p\sum\lvert\cdot\rvert)$ is reported, as
+  the plan's scale. Because this tolerance is implied by the element checks
+  when the references satisfy the rule, a second, kernel-only sum rule
+  (review A-04) is formed over every element of every evaluated block,
+  sampled or not: per element and direction the recursive sum over the
+  slots (for the attraction, then the operator-center terms of every
+  nucleus in nucleus order) must satisfy
+  $\lvert\sum\rvert\le c\,n_{\mathrm{terms}}\,\varepsilon_p\,\bar I$, with
+  $n_{\mathrm{terms}}$ the number of summed values (2 for $S$ and $T$,
+  $2+N_{\mathrm{nuc}}$ for the attraction, 4 for the repulsion), $\bar I$
+  the largest absolute companion of the block's lines of that group in the
+  data file (bound data, not reference values), and $c=16$, chosen from the
+  measured ratios with margin (recorded in the
+  [implementation record](../verification/gradients.md#part-a-implementation-record)).
+- **Exact raising identity.** Done in the reference generator: for two
+  single-primitive blocks the overlap and kinetic derivatives of every
+  Cartesian element are computed exactly with SymPy (symbolic derivative of
+  [`GBS-EQ-001`](../formulation/basis/gaussian-basis.md#gbs-eq-001) with
+  respect to its center, integrated exactly) and must agree with the finite
+  difference; the production values are compared with that difference.
+- **Canonical-quartet weighting.** A basis of an $s$ shell (two primitives)
+  and a $p$ shell (one primitive) on the oxygen atom and an $s$ shell on one
+  hydrogen atom of a water-like molecule (review A-06: with a $p$ shell the
+  element orders within the blocks of $(ij|ij)$, $(ii|jj)$ and the other
+  orbits are exercised); weights $\Gamma_{\mu\nu\lambda\kappa}=P_{\mu\nu}P_{\lambda\kappa}-\tfrac14(P_{\mu\lambda}P_{\nu\kappa}+P_{\mu\kappa}P_{\nu\lambda})$
+  over function indices with a symmetric dyadic $P$, which have the symmetry of
+  [`ERI-EQ-005`](../formulation/integrals/molecular-integrals.md#eri-eq-005).
+  The contraction over all 81 ordered shell quartets (each evaluated by the
+  kernel, every element) and over the 21 canonical shell quartets, whole
+  blocks, times their shell-level multiplicity are
+  compared with each other and with the contraction of the references, each
+  within the sum of $\lvert\Gamma\rvert$ times the element tolerances plus
+  the rounding of the sums.
+- **Range with $L+1$.** A binary32 shell with $\ell=6$ and one primitive of
+  exponent 100, paired with itself: the M2 one-electron block needs
+  $\tilde E^{6,8}_{14}=400^{-14}$, in range; the derivative block needs
+  $\tilde E^{6,9}_{15}=400^{-15}$, below the range, and is refused at
+  `Hermite coefficient` with the M2 message. The same shell with exponent 60:
+  every needed coefficient is in range (the smallest,
+  $\tilde E^{6,9}_{15}=240^{-15}\approx2.0\times10^{-36}$), but the
+  formed, unneeded $\tilde E^{7,9}_{16}=240^{-16}\approx8.3\times10^{-39}$ is
+  below the smallest normal binary32 number, and the block is refused with
+  the same message (the safe direction of **Range**; review A-01). Both
+  refusals are tested.
 
 <a id="gradient"></a>
 ## Hartree–Fock gradient (part B)
