@@ -35,7 +35,8 @@ mahoqc::io::JsonValue visible_string(std::string_view text) {
 }
 
 // provenance.data_files from the data-use record.
-mahoqc::io::JsonValue data_files_record(const mahoqc::basis::DataUse& use) {
+mahoqc::io::JsonValue data_files_record(const mahoqc::basis::DataUse& use,
+                                         const mahoqc::io::JsonValue& additional = mahoqc::io::JsonValue::array()) {
     using mahoqc::io::JsonValue;
     JsonValue files = JsonValue::array();
     for (const mahoqc::basis::DataFileUse& file : use.files) {
@@ -48,6 +49,7 @@ mahoqc::io::JsonValue data_files_record(const mahoqc::basis::DataUse& use) {
         entry.add("bse_version", visible_string(file.bse_version));
         files.append(std::move(entry));
     }
+    for (const auto& entry : additional.elements()) { files.append(entry); }
     return files;
 }
 

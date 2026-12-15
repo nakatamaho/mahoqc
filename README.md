@@ -148,6 +148,8 @@ configuration, the full configuration in Debug with sanitizers and in Release,
 and `binary32` and `binary64` with Clang; a separate job, run by hand and
 weekly, runs the long checks.
 
-MahoQC is distributed under the [BSD-2-Clause license](LICENSE). Read
+MahoQC is distributed under the [BSD-2-Clause license](LICENSE). The bundled
+AME2020 masses have separate [CC BY 3.0 attribution and terms](modules/system/data/isotopes/NOTICE.txt).
+Read
 [`AGENTS.md`](AGENTS.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md) before
 proposing work.

@@ -115,9 +115,8 @@ translations $\mathsf t_{\iota}$. The span of translations and rotations,
 with or without mass weighting, is therefore the same for every origin, and
 so are the projector
 [`FRQ-EQ-003`](../../formulation/gradients/harmonic-frequencies.md#frq-eq-003),
-which orthonormalizes that span, and the projected frequencies. The origin
-only decides whether the raw vectors are mutually orthogonal. Their
-mass-weighted inner product is
+which orthonormalizes that span, and the projected frequencies. The origin affects translation–rotation orthogonality, not the span.
+The mass-weighted cross term is
 
 <a id="frq-eq-105"></a>
 **Equation `FRQ-EQ-105`**
@@ -135,15 +134,18 @@ The rank of the external space is six for a nonlinear arrangement, five for
 a linear one (rotation about the axis moves no nucleus) and three for one
 nucleus. Because the span does not depend on the origin and every
 point-group operation maps translations to translations and rotations about
-a fixed point to rotations about its image, the span and its projector
-commute with the point-group action.
+a fixed point to rotations about its image, the unweighted rigid span is
+invariant. Its orthogonal projector commutes with the action. This argument
+extends to the weighted projector for operations preserving the assigned
+masses, not in general for isotope exchanges. Rotations need not be mutually
+orthogonal even about the center of mass.
 
 <a id="finite-difference-hessian"></a>
 ## Finite-difference Hessian
 
 The column of $\mathsf H$ belonging to coordinate $k$ is the derivative of
 the analytic gradient along $\mathbf e_k$ (Pulay 1969, pp. 197–198, method C).
-By Taylor's theorem with remainder for a gradient that is four times
+By Taylor's theorem with remainder for a gradient that is locally five times
 continuously differentiable, the central difference with step $h$ satisfies
 
 <a id="frq-eq-106"></a>
@@ -157,20 +159,20 @@ If each evaluated gradient carries an error of size at most $\varepsilon_g$
 (finite SCF convergence, rounding), the difference adds at most
 $\varepsilon_g/h$. The sum $K_3h^{2}/6+\varepsilon_g/h$, with $K_3$ a bound
 on the third derivatives, is smallest at $h=(3\varepsilon_g/K_3)^{1/3}$,
-where the total is of order $\varepsilon_g^{2/3}K_3^{1/3}$. Since the
-gradient error is first order in the SCF residual, $\varepsilon_g$ scales
+where the total is of order $\varepsilon_g^{2/3}K_3^{1/3}$. Assuming a well-conditioned branch with
+gradient error first order in the SCF residual, model $\varepsilon_g$ as scaling
 with the orbital-gradient threshold $8e^{3/4}$ of [M3](../../design/scf.md#thresholds),
 which motivates the step $h\propto e^{1/4}$ of the design and an expected
 Hessian error of order $e^{1/2}$. The design constant is calibrated, not
 derived from a bound on $K_3$. The difference matrix is not exactly
-symmetric; its symmetric part keeps the exact Hessian and halves the
+symmetric; its symmetric part keeps the exact Hessian and removes the
 antisymmetric error, and the size of the antisymmetric part is a measured
 diagnostic.
 
 <a id="sensitivity"></a>
 ## Sensitivity of the frequencies
 
-For a simple eigenvalue, a symmetric perturbation $\delta\mathsf H_{\mathrm{mw}}$
+At fixed projection, for a simple positive mode, a symmetric perturbation $\delta\mathsf H_{\mathrm{mw}}$
 changes it to first order by
 
 <a id="frq-eq-107"></a>
@@ -180,16 +182,20 @@ $$
 \delta\theta_k=\boldsymbol\ell_k^{T}\delta\mathsf H_{\mathrm{mw}}\boldsymbol\ell_k,\qquad \delta\omega_k=\frac{\delta\theta_k}{2\omega_k} .
 $$
 
-A Hessian error therefore produces a frequency error inversely proportional
+The frequency derivative is singular at zero; the formula as printed does
+not apply to the signed imaginary-mode convention. For a positive mode,
+a Hessian error therefore produces a frequency error inversely proportional
 to the frequency: small frequencies (soft modes, nearly free internal
 rotations) are the least accurate, and residual external modes of nonzero
 size can mix with them. For degenerate eigenvalues only the eigenvalues, not
 the individual eigenvectors, are stable.
 
-## Symbolic verification (planned)
+## Symbolic verification
 
-A planned program `tools/symbolic/verify_frequencies.py` is to verify
+[`verify_frequencies.py`](../../../tools/symbolic/verify_frequencies.py) checks
 [`FRQ-EQ-104`](#frq-eq-104) for a symbolic rotation-invariant model energy
-of three particles, [`FRQ-EQ-105`](#frq-eq-105) for symbolic masses and
-positions, and the leading term of [`FRQ-EQ-106`](#frq-eq-106) by series
-expansion. Assumptions: positive masses, real coordinates, smooth energy.
+quartic in three particles' coordinates, [`FRQ-EQ-105`](#frq-eq-105) for symbolic masses and
+positions, and the constant, quadratic and fourth-order coefficients in
+[`FRQ-EQ-106`](#frq-eq-106) for a fifth-degree Taylor polynomial. It assumes
+positive masses, real coordinates and derivatives and a nonzero real step;
+it does not prove electronic regularity or a remainder bound.

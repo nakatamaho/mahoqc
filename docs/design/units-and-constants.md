@@ -137,7 +137,11 @@ A unit is written in a document by its name in lower case, in the singular.
 | `second` | SI second | Timings in the `run` record of the output only |
 | `dimensionless` | None | Quantities without a unit that are written as quantities, such as the overlap matrix of `mahoqc-integrals` (owner decision 4 of 2026-12-09) |
 | `hartree_per_bohr` | Hartree energy per bohr radius | Nuclear gradients and forces of `mahoqc-scf-gradient` (M5 part B) and `mahoqc-optimize` (M5 part C); atomic unit |
-| `hartree_per_bohr_squared` | Hartree energy per bohr radius squared | The initial Hessian scale of the `optimization` input of `mahoqc-optimize` (M5 part C); atomic unit |
+| `hartree_per_bohr_squared` | Hartree energy per bohr radius squared | Initial Hessian scale and Cartesian Hessian diagnostics |
+| `hartree_per_bohr_squared_per_electron_mass` | Mass-weighted curvature | External residuals |
+| `electron_mass` | Electron mass | Resolved masses |
+| `unified_atomic_mass_unit` | Unified atomic mass unit | Tabulated masses and overrides |
+| `reciprocal_centimeter` | Inverse centimeter | Wavenumbers |
 
 `second` is not an atomic unit. It is used only for the wall time and other
 timings of the `run` record, which are not results and are never converted to
@@ -154,7 +158,7 @@ for published parameter sets in
 [`SOURCE_INDEPENDENCE.md`](../../SOURCE_INDEPENDENCE.md#published-parameter-sets).
 The set is used only inside that method and its name is written to the output.
 
-## Deferred
+## Isotope data
 
 - **Atomic masses.** Isotopic masses and standard atomic weights are not part of
   CODATA. No energy calculation on the roadmap up to PM6 needs them; a molecule
@@ -163,4 +167,4 @@ The set is used only inside that method and its name is written to the output.
   2026-12-13 to use neutral-atom masses of the most abundant isotope from
   AME2020, with the choice of isotope based on Meija et al. (2016); the data
   format and import procedure are in [`gradients.md`](gradients.md#isotope-mass-data).
-  No value is committed until the import contribution.
+  Part D installs the data separately from CODATA.

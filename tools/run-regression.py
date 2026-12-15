@@ -97,7 +97,12 @@ def run_one(tree: Tree, name: str, tag: str, milestone: str, options: argparse.N
         used = [tag] + ([other for other in case.comparison.success_tags if other != tag and
                          exact.parse_scalar_tag(other).precision_bits > scalar_type.precision_bits]
                         if tag == "binary64" else [])
-        problems += reference_revision_problems(case, used)
+        if case.comparison.program == 'mahoqc-frequencies':
+            # Validate stored echoes and side-cars as well as revisions. Live
+            # runs independently expand the case for their requested type.
+            problems += tree.check_one(name)
+        else:
+            problems += reference_revision_problems(case, used)
     problems += case_external_problems(case)
     if problems:
         for problem in problems:

@@ -15,9 +15,11 @@ from pathlib import Path
 INCLUDE = re.compile(r'#include\s+"mahoqc/([a-z_]+)/')
 ALLOWED = {
     "optimization": {"core", "linalg", "system", "optimization"},
+    "frequencies": {"core", "linalg", "system", "frequencies"},
     "system": {"core", "io", "system"},
 }
 LINKS = {"optimization": {"mahoqc::core", "mahoqc::linalg", "mahoqc::system"},
+         "frequencies": {"mahoqc::core", "mahoqc::linalg", "mahoqc::system"},
          "system": {"mahoqc::core", "mahoqc::io"}}
 
 

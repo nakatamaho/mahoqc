@@ -99,11 +99,13 @@ The build tree has the layout of an installed tree:
 
 | Path | Content |
 | --- | --- |
-| `<build>/bin/mahoqc-system`, `mahoqc-integrals`, `mahoqc-scf`, `mahoqc-symmetry`, `mahoqc-scf-gradient`, `mahoqc-optimize` | The executables |
+| `<build>/bin/mahoqc-system`, `mahoqc-integrals`, `mahoqc-scf`, `mahoqc-symmetry`, `mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies` | The executables |
+| `<build>/share/mahoqc/isotopes/` | Neutral-atom isotope data, provenance and AME2020 CC BY 3.0 notice |
 | `<build>/share/mahoqc/basis/bse/` | The basis-set data directory, a mirror of `modules/basis/data/bse/` |
 
 `cmake --install <build> --prefix <prefix>` installs the executables into
-`<prefix>/bin/` and the data directory into `<prefix>/share/mahoqc/basis/bse/`;
+`<prefix>/bin/` and data into `<prefix>/share/mahoqc/basis/bse/` and
+`<prefix>/share/mahoqc/isotopes/`;
 libraries, headers and tests are not installed. An earlier installed data
 directory is removed first.
 
@@ -125,6 +127,15 @@ files read in `provenance.data_files` ([Outputs](outputs.md#provenance)). The
 basis sets of the data directory at this revision are listed under
 [`mahoqc-integrals`](mahoqc-integrals.md#basis-sets).
 
+### Isotope data
+
+[`mahoqc-frequencies`](mahoqc-frequencies.md) finds `most-abundant-isotopes.json`
+relative to the executable in the same way, independently of basis lookup.
+`MAHOQC_ISOTOPE_DATA_DIR` overrides the isotope directory with an absolute
+path. No lookup is made if every atom has an explicit mass. The installed
+`NOTICE.txt` credits AME2020, Wang et al. (2021), DOI 10.1088/1674-1137/abddaf,
+CC BY 3.0. MahoQC selected and reformatted the masses.
+
 <a id="tests"></a>
 ## Tests
 
@@ -137,7 +148,7 @@ ctest --test-dir build/release -L regression  # the regression suite
 | Label | Selects |
 | --- | --- |
 | `M0` … `M5` | The tests of one milestone (module tests, symbolic verification, regression cases, samples) |
-| `core`, `linalg`, `io`, `system`, `basis`, `integrals`, `scf`, `symmetry`, `scf_gradient`, `optimization` | The tests of one module (`optimization` also labels the tests of `mahoqc-optimize`) |
+| `core`, `linalg`, `io`, `system`, `basis`, `integrals`, `scf`, `symmetry`, `scf_gradient`, `optimization`, `frequencies` | The tests of one module (`optimization` also labels the tests of `mahoqc-optimize`) |
 | `symbolic` | The symbolic verification of the derivations ([`tools/symbolic/`](../../tools/symbolic/verify_system.py)) |
 | `regression` | The regression cases (`regression:<case>:<scalar tag>`) and the check of their files |
 | `fast`, `slow` | The speed class of a regression case: `slow` runs longer than 10 s of CPU time in a Release build |

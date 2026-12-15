@@ -105,6 +105,7 @@ add_subdirectory(modules/integrals)
 add_subdirectory(modules/scf)
 add_subdirectory(modules/symmetry)
 add_subdirectory(modules/optimization)
+add_subdirectory(modules/frequencies)
 add_subdirectory(modules/scf_gradient)
 
 # The basis-set data directory: a mirror of the source directory in the build
@@ -118,6 +119,12 @@ install(CODE "file(REMOVE_RECURSE \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${MAH
 install(DIRECTORY ${MAHOQC_BASIS_DATA_SOURCE_DIRECTORY}/
         DESTINATION ${MAHOQC_BASIS_DATA_INSTALL_DIRECTORY})
 
+set(isotope_source ${CMAKE_SOURCE_DIR}/modules/system/data/isotopes)
+set(isotope_directory ${CMAKE_INSTALL_DATADIR}/mahoqc/isotopes)
+mahoqc_mirror_directory(mahoqc_isotope_data ${isotope_source} ${CMAKE_BINARY_DIR}/${isotope_directory})
+install(CODE "file(REMOVE_RECURSE \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${isotope_directory}\")")
+install(DIRECTORY ${isotope_source}/ DESTINATION ${isotope_directory})
+
 # The executables, one per module that performs a calculation. See
 # docs/design/architecture.md and apps/README.md.
 add_subdirectory(apps)
@@ -127,7 +134,8 @@ add_subdirectory(apps)
 include(${CMAKE_SOURCE_DIR}/cmake/MahoqcSamples.cmake)
 mahoqc_add_sample_tests(SYMMETRY_CAPABLE
     scf-rhf-water-restart scf-rhf-water-sto3g scf-rohf-li-sto3g scf-uhf-oh-sto3g
-    sym-detect-methane sym-rhf-ammonia sym-rohf-oxygen-counts sym-uhf-oh-off)
+    sym-detect-methane sym-rhf-ammonia sym-rohf-oxygen-counts sym-uhf-oh-off
+    freq-rhf-water-sto3g freq-uhf-oh-sto3g)
 
 # The check of the install directories in script mode, without configuring
 # the project (cmake/MahoqcInstallDirs.cmake; docs/verification/basis.md,
@@ -259,6 +267,10 @@ if(Python3_Interpreter_FOUND)
                          SKIP_RETURN_CODE 77)
     # The symbolic verification of the trust-region BFGS derivation of
     # milestone M5 part C (OPT-TR-001 to OPT-TR-005).
+    add_test(NAME symbolic-frequencies COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_frequencies.py)
+    set_tests_properties(symbolic-frequencies PROPERTIES LABELS "M5;frequencies;symbolic" SKIP_RETURN_CODE 77)
+    add_test(NAME isotope-data COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/check-isotope-data.py)
+    set_tests_properties(isotope-data PROPERTIES LABELS "M5;system;frequencies")
     add_test(NAME symbolic-optimization
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_optimization.py)
     set_tests_properties(symbolic-optimization PROPERTIES LABELS "M5;optimization;symbolic"

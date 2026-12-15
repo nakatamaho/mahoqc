@@ -48,8 +48,9 @@ A second reader is to compare, on the page images:
   [`OPT-EQ-006`](../formulation/gradients/geometry-optimization.md#opt-eq-006);
 - Wang et al. (2021), p. 030003-5, and Meija et al. (2016), Sec. 4, for the
   meaning of the columns named in the
-  [isotope data format](../design/gradients.md#isotope-mass-data), before
-  any value is imported.
+  [isotope data format](../design/gradients.md#isotope-mass-data). The owner
+  approved the two-transcription import on 2026-12-15 without requiring
+  human page review.
 
 The UHF and ROHF energy-weighted density and the retained-space complement
 term have no source in the literature consulted; they rest on the
@@ -258,10 +259,10 @@ checked exactly in the field of rational functions of the parameter.
   to rounding, the same span as the six raw vectors, $n_{\mathrm{ext}}$
   equal to 6, 5 and 3 in the cases above, and the documented cutoff
   applied at a constructed nearly linear geometry.
-- Isotope data, when imported (owner decisions D4, D5): the file holds only
+- Isotope data (owner decisions D4, D5): the file holds only
   `atomic_number`, `symbol`, `mass_number` and `atomic_mass` per element plus
-  the attribution; the import tool stops with an error on a constructed tie
-  of the two largest representative abundances.
+  the attribution; the transcriptions must have no unresolved choices. There is no
+  repository importer of abundance data to test for ties.
 - Provider: carried guess passes the M3 metric and span checks; ROHF
   nesting kept; branch diagnostic and warning on a constructed branch jump
   in the optimizer; in `mahoqc-frequencies` the same jump, and a synthetic
@@ -355,14 +356,16 @@ binary32, binary64, binary128 and MPFR-256 unless stated.
 | `freq-rhf-water-sto3g` | `mahoqc-frequencies` | RHF / STO-3G | Three modes; not MPFR (cost) |
 | `freq-uhf-oh-sto3g` | `mahoqc-frequencies` | UHF / STO-3G | Open shell; not MPFR |
 | `opt-rhf-water-iteration-cap` | `mahoqc-optimize` | RHF / STO-3G, cap 2 | Expected `not_converged` |
-| `freq-missing-mass` | `mahoqc-frequencies` | RHF / inline even-tempered s basis with enough functions for the 44 electrons | Constructed TcH; expected `invalid_input` at `frequencies.masses` naming the Tc atom, raised during validation before any SCF evaluation. Before the import no isotope table is installed and the error is the same `invalid_input`, not `io_failure`. Tc has no stable isotope and hence no representative isotopic abundance, so it never has a table entry and the expectation stays valid after the data import |
+| `freq-missing-mass` | `mahoqc-frequencies` | RHF / inline even-tempered s basis with enough functions for the 44 electrons | Constructed TcH; expected `invalid_input` at `frequencies.masses` naming the Tc atom, raised during validation before any SCF evaluation. Tc has no stable isotope and hence no representative isotopic abundance, so it never has a table entry and the expectation stays valid after the data import |
 | `opt-bad-force-threshold` | `mahoqc-optimize` | RHF / STO-3G | Expected `invalid_input` for a force threshold below the orbital-gradient threshold |
 
-The frequency cases use constructed input masses of exactly 1 u for H and
-16 u for O, given as per-atom input overrides and labelled in the case
-README as constructed and not isotope masses, because no isotope value is
-committed yet (owner decision D7 of 2026-12-13); cases with physical masses
-are added after the data import. The frequency and optimization cases
+Use the imported masses for the frequency regression inputs, and constructed
+input overrides for scaling tests (D7). Require a common Cartesian Hessian
+when only the masses change; compare its external residuals at optimized
+water to the force and difference scales. Check the tetrahedral multiplicities
+on a symmetric model. Inject independent slope, curvature and overlap faults
+and require the named failure rather than just any error. Compare both
+transcriptions byte for byte and validate the installed digest and page map. The frequency and optimization cases
 start at the geometries of the `opt` results only through the shared
 molecule files, not through generated outputs.
 
@@ -379,6 +382,8 @@ are change detectors only. Assign speed labels after measurement under the
 <a id="samples"></a>
 ## Samples (`samples/M000005/`)
 
+Part D supplies the [water](../../samples/M000005/freq-rhf-water-sto3g/README.md)
+and [OH](../../samples/M000005/freq-uhf-oh-sto3g/README.md) frequency samples.
 Proposed: `grad-rhf-water-sto3g` (gradient with term breakdown),
 `opt-rhf-water-sto3g` (symmetric optimization), `opt-uhf-oh-off`
 (optimization with symmetry disabled), each with a self-contained input and
@@ -1059,3 +1064,158 @@ comparisons are identical error documents; 812 side-car files per side).
 **Not in part C.** The `frequencies` module and `mahoqc-frequencies` (part
 D), regression cases, samples and the PySCF comparison (part E). Source
 fidelity (second reader) is still pending.
+
+<a id="part-d-implementation-record"></a>
+## Implementation record, part D
+
+2026-12-15, working tree on `236b22a`, Pi openai/gpt-6.3-astra. This is
+not milestone closure. Two independent tool transcriptions of 84 masses
+from the same PDF text layer were byte-identical. The
+[page map and attribution](../../modules/system/data/isotopes/most-abundant-isotopes.provenance.json)
+record **not human-checked**. A separate AI image check confirmed all
+84 selections and compared Table I: 77 identical strings, six rounded
+values and one terminal-zero difference. The AI reviewer reported 17 image
+matches including exact Table A digits for H, He, N, O, F, Si and P.
+These are reports of separate runs, not human verification. The [checker](../../tools/check-isotope-data.py)
+checks metadata, the digest, element order, symbols and rounded mass numbers,
+not the choice of the most abundant isotope from the original pages.
+As a text-layer spot check, the mass digits for H through Ne matched
+the corresponding element lines on AME2020 pp. 030003-2, -6 and -8.
+This shares the transcribers' extraction source, not the page images.
+
+- [Symbolic checks](../../tools/symbolic/verify_frequencies.py): rigid motions
+  on a three-site quartic energy, the weighted cross term and Taylor
+  coefficients. These do not establish correctness of electronic gradients.
+- [Typed tests](../../modules/frequencies/tests/test_frequencies.cpp): a
+  longitudinal spring with unequal masses and both curvature signs, two
+  springs on a line and at right angles, free bends, external rank and
+  residuals. An energy jump at one sign fails slope, equal jumps at both
+  signs fail curvature and zero continuity fails overlap. The provider also
+  checks order, reference reuse and error propagation. All four types passed.
+- [Executable tests](../../apps/frequencies/tests/test_frequencies.py): H2
+  mass doubling on the identical Cartesian Hessian, side-car hashes, table
+  bypass, invalid masses and steps, one atom and missing Tc mass. The
+  [water](../../samples/M000005/freq-rhf-water-sto3g/input.json) and
+  [OH](../../samples/M000005/freq-uhf-oh-sto3g/input.json) sample inputs drive
+  invariants before [case promotion](../../regressions/M000005/README.md).
+  They check external blocks, translation sums, symmetry, orthonormality,
+  mode counts, signs and sensitivity to a 0.01 bohr step (the two-run
+  water refinement is `long`; default coverage retains the water invariants).
+
+### Producer acceptance checks
+
+Require signed absolute unit-spring wavenumbers from reduced mass 2/3 and
+SI constants, H-1 mass and conversion, prescribed nonzero skew and symmetry
+defects, each displacement sign before either evaluation, and a real excited
+H2 overlap refusal. Contrast initial and displaced rank loss, including zero.
+Check exact replay of explicit step tokens and reject corrupt case echoes,
+limits and files. Force a late rename failure with and without previous files;
+compare published bytes to a control and check temporary cleanup. Earlier
+failures must preserve old files without publishing even restart archives.
+
+[Boundary tests](../../apps/frequencies/tests/test_boundaries.py) use a
+binary64 H2 control (288-byte Hessian), a directory blocking the mode rename,
+a prior sentinel and a restart followed by curvature failure. The
+[harness tests](../../apps/frequencies/tests/test_harness.py) exercise scalar
+substitution, stored-file rejection and same-type comparison. In the typed
+spring test, the independent SI quotient gives 268800.42916256668 inverse
+centimeters in magnitude (115-digit decimal arithmetic with CODATA 2022);
+H-1 gives 1837.152646829765 electron masses. Allow 128 spacings divided by
+the step for the subtracted spring and two small eigensolves, eight spacings
+for mass scaling and text round trips. A synthetic derivative with just one
+transverse entry of 2 has half-difference 1 and x-reflection defect 2 after
+symmetrization. This passes the longitudinal checks by construction.
+
+### Step and branch calibration
+
+GCC Release, OpenBLAS one thread, MPLAPACK `f1575f6`, default SCF settings,
+STO-3G. At the binary64 optimized geometries (water RHF, OH UHF) and
+[H2](../../regressions/molecules/h2.xyz) (RHF), the following are the
+maximum Hessian asymmetry in hartree per bohr squared at the default step,
+and maximum change in wavenumber in inverse centimeters on halving it.
+These are observations, not error bounds. Wider precision resolves residual
+forces at a geometry optimized only in binary64.
+
+| System | binary32 | binary64 | binary128 | MPFR 256 | MPFR 512 |
+| --- | --- | --- | --- | --- | --- |
+| Water | 3.74e-4, 5.23 | 1.35e-8, 7.27e-5 | 6.46e-18, 4.90e-15 | — | — |
+| OH | 1.32e-5, 2.36 | 4.04e-12, 1.08e-4 | 1.16e-25, 1.01e-13 | — | — |
+| H2 | 8.05e-7, 4.53 | 6.54e-13, 1.94e-4 | 8.08e-28, 1.81e-13 | 5.86e-59, 5.41e-35 | 8.00e-117, 1.59e-73 |
+
+Binary32 maximum absolute differences from binary64 at its default step,
+Hessian entry and wavenumber in the same units:
+
+| System | 0.01 bohr | 0.02 bohr | 0.0372 bohr | default |
+| --- | --- | --- | --- | --- |
+| Water | 1.45e-3, 2.48 | 6.92e-4, 2.60 | 6.98e-4, 2.46 | 6.93e-4, 2.36 |
+| OH | 1.37e-3, 4.63 | 4.60e-4, 1.57 | 1.12e-3, 3.69 | 1.10e-3, 3.68 |
+| H2 | 8.15e-5, 0.399 | 3.32e-4, 1.73 | 1.15e-3, 5.99 | 1.15e-3, 6.00 |
+
+Smaller steps improve H2 but not uniformly water or OH. Keep the default step. For these three STO-3G examples alone on matching
+branches at each type's default, the empirical binary32 versus binary64
+envelope is 0.002 hartree per bohr squared maximum absolute entry difference
+and 10 inverse centimeters maximum matched wavenumber difference. It is not
+a general bound, runtime test, self-reference margin or external tolerance. At default steps the largest slope and curvature ratios were
+0.667 and 0.0168 and the smallest overlap exceeded 0.9999. At 0.01 bohr
+in binary64, the initial curvature ratios were 1.669, 1.406 and 0.820 for
+H2, OH and water. This motivated the [fourth-derivative scale](../design/gradients.md#branch-consistency),
+not a change in the C18 energy resolution or J1 checks. The new ratios at
+that step were 0.417, 0.353 and 0.206 respectively.
+
+A repeat with the same branch and each type's default gave maximum entry
+and matched mode differences of 0.00115435 and 5.998 (rounded up), both H2.
+These calibration choices do not require new factors. With symmetry off,
+binary32 H2 at 1.3515625 bohr succeeds near the origin. A shift of 32770
+bohr changes the represented default displacement from about 0.037162725
+to 0.0390625; the resolution test rejects it, as it does a step of 0.006
+at separation 1.34375 shifted by 16386. This is not a proof of translation
+invariance in finite precision.
+
+Compressed binary64 H2 at 1 bohr (RHF/STO-3G, symmetry off) gives about
+9642.3223 inverse centimeters at default. Steps 0.005, 0.01 and 0.02 bohr
+fail the coordinate 2 curvature consistency check on the pair (ratios about
+2.053, 2.055 and 2.056). A smooth fourth-order residual can grow at the
+same rate as the gate. Do not infer a switch or tune the gate to compression.
+At 1.4 bohr the fixed excited pair in `sigma_u+` instead fails the first
+unblocked overlap check. Neither finite overlap nor longitudinal energy
+probes certify identity or all mixed derivatives.
+
+### Physical checks in binary64
+
+The water modes were 2170.046, 4140.002 and 4391.067 inverse centimeters,
+all distinct. Assigning a constructed 2 u mass to atom 1 gave 1902.909,
+3099.848 and 4276.400 with an identical Hessian file. For OH the UHF
+stretch was 4064.947; ROHF at the same geometry gave 4086.714. The
+external coupling and curvature maxima (hartree per bohr squared per
+electron mass) were 8.84e-13 and 3.53e-12 for water, 5.19e-16 and
+3.40e-11 for UHF OH. The Cartesian symmetry defects were 1.81e-11 and
+1.27e-13 hartree per bohr squared. The relocated installation reproduced
+both sample spectra.
+
+At the [methane geometry](../../regressions/molecules/methane.xyz),
+RHF/STO-3G gave tetrahedral multiplicities 3, 2, 1, 3 near 1693, 1909,
+3458 and 3714 inverse centimeters (spread within each multiplet below
+6e-8 inverse centimeters and Hessian symmetry defect 1.65e-11 hartree per
+bohr squared). This was a symmetry check: the geometry gave the expected
+non-stationarity warning. H2 at 4 bohr gave one negative wavenumber
+(−1636.327 inverse centimeters) and both warnings. The off-symmetry H2
+run had null defect and accepted an SCF-file restart. A He atom with the
+cutoff just below its sole overlap eigenvalue warned of the unresolved
+cutoff distance without a rank change.
+
+### Directional energy oracle
+
+For H2 and optimized water (RHF/STO-3G, symmetry off, MPFR 512), compare
+central differences of gradients at the default step and half that step.
+Richardson extrapolation (four times the finer result minus the coarser,
+divided by three) changed a Cartesian entry from the default by at most
+4.08e-77 and 2.01e-77 hartree per bohr squared, respectively.
+Independently use the SCF total energy, displacing along a vector whose
+zero-based component $i$ is $((7i+3)\bmod 5)-2$. At parameter steps
+1e-22 and 5e-23 bohr the second energy differences differed from the
+extrapolated Hessian quadratic form by 9.26e-45 and 2.32e-45 for H2,
+3.96e-43 and 9.89e-44 for water. Extrapolating these energy differences
+as well reduced the discrepancies to 1.65e-89 and 3.80e-77. This checks
+one direction per molecule, not every matrix entry against energy differences.
+
+No external quantum chemistry comparison was performed in part D.

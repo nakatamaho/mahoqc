@@ -641,6 +641,11 @@ template <class Real> void spin_fock_and_dropped() {
     Matrix<Real> s(2, 2);
     s(0, 0) = s(1, 1) = Real(1);
     s(0, 1) = s(1, 0) = Real(1) / Real(2);
+    // Rank one cannot fit two occupied orbitals. This is bad initial input,
+    // but loss from a displaced client's reference rank two is numerical.
+    rejects([&] { reduce_overlap<Real>(s.view(), Real(1), 2); }, ErrorKind::invalid_input, "basis");
+    rejects([&] { reduce_overlap<Real>(s.view(), Real(1), 2, 2); }, ErrorKind::numerical_failure, "");
+    rejects([&] { reduce_overlap<Real>(s.view(), Real(0), 2, 2); }, ErrorKind::invalid_input, "basis");
     const auto reduced = reduce_overlap<Real>(s.view(), Real(1));
     check(reduced.retained.columns() == 1 && reduced.dropped.columns() == 1, "One dropped mode");
     const Real cross = reduced.dropped(0, 0) * reduced.retained(0, 0) + reduced.dropped(1, 0) * reduced.retained(1, 0);

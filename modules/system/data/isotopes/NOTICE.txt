@@ -1,0 +1,9 @@
+Atomic masses: AME2020, M. Wang, W. J. Huang, F. G. Kondev, G. Audi,
+and S. Naimi (2021), The AME 2020 atomic mass
+evaluation (II). Tables, graphs and references, Chinese Physics C 45,
+030003. https://doi.org/10.1088/1674-1137/abddaf
+Redistributed under CC BY 3.0, https://creativecommons.org/licenses/by/3.0/.
+MahoQC selected nuclides and reformatted the mass digits without grouping.
+Selection criterion: Meija et al. (2016), Table 1, Column 9,
+DOI 10.1515/pac-2015-0503 (CC BY-NC-ND 4.0); citation only.
+No abundances or tables from Meija et al. are reproduced.

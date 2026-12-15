@@ -17,7 +17,10 @@ solution. [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#symmetry-behaviour)
 runs the SCF of `mahoqc-scf` with the same options and checks the gradient
 against the working group, and [`mahoqc-optimize`](mahoqc-optimize.md#symmetry-behaviour)
 keeps the working group of the starting geometry for a whole geometry
-optimization. This page explains the options they share and how
+optimization. [`mahoqc-frequencies`](mahoqc-frequencies.md) uses symmetry
+only for the reference and measures the Cartesian Hessian defect. It does
+not constrain displaced SCFs or assign symmetry labels to modes.
+This page explains the options they share and how
 to read the results. The design is
 [`docs/design/symmetry.md`](../design/symmetry.md).
 

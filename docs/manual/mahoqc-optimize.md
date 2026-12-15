@@ -28,7 +28,8 @@ one SCF and one gradient per step, until the largest and RMS force and
 displacement are below their thresholds. It is the executable of the
 `optimization` module, added in milestone M5 (part C). Internal coordinates,
 constraints and transition-state searches are not available; harmonic
-frequencies, the check of a minimum, come with part D.
+frequencies for checking a minimum are available separately with
+[`mahoqc-frequencies`](mahoqc-frequencies.md).
 
 Design: [`docs/design/gradients.md`](../design/gradients.md#optimizer) (the
 optimizer, its [clarifications](../design/gradients.md#part-c-clarifications),
@@ -198,7 +199,8 @@ needs no input.
 4. The optimization steps, each with one SCF and one gradient.
 5. Writing the results and the side-cars of the final SCF and the trajectory.
 
-Every failure leaves no results and no side-car of the run, including an
+Every validation or calculation failure leaves no results and no new
+side-cars (including restart archives). This includes an
 exhausted evaluation cap: the error message then states the last four
 measures, but no geometry is written.
 
@@ -327,7 +329,9 @@ not tested`, `Partial multiplet: symmetry descent to <group>`,
 | `Larger point group <group> detected during the optimization; the run keeps <working>` | Detection at a later geometry found a strictly larger group ([Symmetry behaviour](#symmetry-behaviour)) |
 | `Symmetric optimization: the result is a stationary point within the symmetric subspace; check its minimum character with frequencies` | Symmetry enabled with a working group other than C1 and at least one search direction (not for a single atom, which has none) |
 
-Errors (exit status 1, no results, no side-car of the run). Once the molecule
+Errors exit 1 without results. Late I/O failure can leave complete files
+or replace earlier ones; see [recovery advice](outputs.md#side-car-files).
+Once the molecule
 has been validated, every message begins with `Detected group: <group>; `, as
 for `mahoqc-scf`; the errors of the common envelope come before that and have
 no prefix. The errors of [`mahoqc-scf`](mahoqc-scf.md#warnings-errors-and-exit-status)
@@ -351,7 +355,8 @@ first evaluation with `Evaluation 1 (initial point): `.
 | Restart source not a successful output of `mahoqc-scf` or `mahoqc-scf-gradient` (an optimize output included) | `invalid_input` | `method.guess.file` | `Restart source is not a successful version-3 mahoqc-scf or mahoqc-scf-gradient document` |
 | SCF nonconvergence at any evaluation | `not_converged` | `null` | `SCF did not converge after <n> iterations: ...` with the evaluation prefix |
 | Evaluation cap exhausted | `not_converged` | `null` | `Geometry optimization did not converge in <n> evaluations: max_force=<f> rms_force=<f> max_displacement=<d> rms_displacement=<d>` (`1 evaluation` when the cap is 1) |
-| Retained or dropped overlap count changed between geometries | `numerical_failure` | `null` | `The retained overlap rank changed from <r> (<d> dropped) at the first evaluation to <r'> (<d'> dropped); the energy surface is discontinuous there (GRD-AS-002)` |
+| Insufficient initial rank, including zero | `invalid_input` | `basis` | `Retained overlap rank <r>; required count <n>` |
+| Retained rank changed at a later evaluation, including zero or nonzero below occupancy, before carrying or solving | `numerical_failure` | `null` | `The retained overlap rank changed from <r> (<d> dropped) at the first evaluation to <r'> (<d'> dropped); the energy surface is discontinuous there (GRD-AS-002)` |
 | Carried orbitals lose rank at a new geometry | `numerical_failure` | `null` | `The carried occupied orbitals lose rank at the new geometry (smallest metric eigenvalue <v>)` |
 | SCF descent requested at a later geometry (symmetry enabled) | `numerical_failure` | `null` | `The SCF at this geometry requests a symmetry descent; the working group is fixed for the optimization` |
 | Gradient symmetry defect above its gate; gap failure | `numerical_failure` | `null` | As for `mahoqc-scf-gradient` |
@@ -388,7 +393,7 @@ between atoms 0 and 2, binary32 defaults stop after 7 evaluations with about
 **0.52 bohr absolute bond-length error**. To check sensitivity, reoptimize
 from `final_geometry` with tighter attainable force and displacement thresholds
 (keep both force thresholds at or above `orbital_gradient`) or higher precision,
-and compare geometries. Harmonic frequencies (part D, not implemented here)
+and compare geometries. [Harmonic frequencies](mahoqc-frequencies.md)
 assess local curvature and minimum character near stationarity, not distance
 to a minimum. Separately, a [symmetry restriction](#symmetry-behaviour) can
 hide a downhill direction outside the symmetric subspace.

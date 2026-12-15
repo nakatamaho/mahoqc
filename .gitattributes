@@ -4,6 +4,7 @@
 # Exchange and its license, in the data directory and in the test fixture.
 # The index and the provenance records are MahoQC files and keep the default.
 # tools/check-repository-policy.sh checks the attribute.
+/modules/system/data/isotopes/most-abundant-isotopes.json -text
 /modules/basis/data/bse/*.json -text
 /modules/basis/data/bse/index.json !text
 /modules/basis/data/bse/*.provenance.json !text

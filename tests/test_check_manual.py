@@ -218,6 +218,20 @@ class ManualCheckerTests(unittest.TestCase):
         # threshold list.
         self.assertEqual(CHECKER.keys_of_executable(self.demo(), self.root), EXPECTED_PAIRS)
 
+    def test_frequency_paths_in_the_shared_driver(self) -> None:
+        # The nested mass object is inside an indexed array. An unrelated
+        # quantity's unit/value keys must not stand in for this object's.
+        root = CHECKER_PATH.parents[1]
+        programs = CHECKER.executables(root)
+        required = {('frequencies', 'masses'), ('frequencies.masses', 'atom'),
+                    ('frequencies.masses', 'mass'), ('frequencies.masses.mass', 'value'),
+                    ('frequencies.masses.mass', 'unit'),
+                    ('numerics.thresholds', 'finite_difference_step')}
+        keys = CHECKER.keys_of_executable(programs['mahoqc-frequencies'], root)
+        self.assertTrue(required <= keys, required - keys)
+        for name in ('mahoqc-scf', 'mahoqc-scf-gradient', 'mahoqc-optimize'):
+            self.assertFalse(required & CHECKER.keys_of_executable(programs[name], root), name)
+
     def test_complete_manual_passes(self) -> None:
         self.assertEqual(self.problems(), [])
 

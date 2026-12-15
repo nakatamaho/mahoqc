@@ -23,8 +23,10 @@ Design: [`docs/design/scf.md`](../design/scf.md) and, for symmetry,
 [`docs/design/symmetry.md`](../design/symmetry.md#c-scf-contract).
 Source: [`apps/scf/main.cpp`](../../apps/scf/main.cpp) and the SCF driver
 that it shares with [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md) since
-M5 part B and with [`mahoqc-optimize`](mahoqc-optimize.md) since M5 part C
-(the `optimization` section and the force and displacement thresholds of
+M5 part B, [`mahoqc-optimize`](mahoqc-optimize.md) since M5 part C and
+[`mahoqc-frequencies`](mahoqc-frequencies.md) since M5 part D
+(the `frequencies` section, `finite_difference_step`, the `optimization`
+section and the force and displacement thresholds of
 `mahoqc-optimize` are refused here as unknown keys): [`apps/common/scf_driver.hpp`](../../apps/common/scf_driver.hpp),
 [`apps/common/scf_calculate.hpp`](../../apps/common/scf_calculate.hpp),
 [`apps/common/scf_symmetry.hpp`](../../apps/common/scf_symmetry.hpp) and

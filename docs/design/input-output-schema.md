@@ -160,6 +160,7 @@ the overlap matrix, has the unit name `dimensionless`
 | `method` | Method name and its options | The design document of each method module |
 | `symmetry` | Optional object; SCF defaults to enabled. Standalone accepts geometry and subgroup requests. Other programs pass it through. | [Symmetry](symmetry.md#input-and-catalogue-discovery) |
 | `basis` | Basis set selection, where the method uses one | [`integrals.md`](integrals.md#input-document) ("Input document") and [`basis.md`](basis.md) (M2) |
+| `optimization`, `frequencies` | Optional objects accepted only by their respective drivers | [Gradient applications](gradients.md#input-documents) |
 | `numerics` | Scalar type, precision for `mpfr`, thread count, thresholds | This document and [`scalar-types.md`](scalar-types.md) |
 | `output` | Where side-car files are written and when | This document and [`side-car-format.md`](side-car-format.md) |
 
@@ -351,7 +352,10 @@ Historical version-1 envelope example (the current output version is 3):
   followed by members of its kind; for a basis set, `kind` is `basis_set`,
   `name` the MahoQC name, `file` the file name in the data directory,
   `sha256` the SHA-256 of the bytes read, and `bse_name` and `bse_version`
-  the name and version stated by the Basis Set Exchange. The directory is not
+  the name and version stated by the Basis Set Exchange. For `isotope_masses`
+  the four common members suffice; the digest is pinned by the reader and
+  checked against the [isotope record](gradients.md#isotope-mass-data) offline.
+  The directory is not
   recorded here, because the numbers do not depend on it. Every executable
   writes the member, in success and error documents: after a failure it
   lists the files verified before the failure, and it is `[]` when the
@@ -400,6 +404,11 @@ failure precedes the reading of the input, are specified in
 ```json
 { "error": { "kind": "invalid_input", "message": "…", "location": "system.charge" } }
 ```
+
+Validation and calculation errors precede publication of success files,
+including restart archives. A late I/O error can leave complete individual
+files, including replacements, without a complete set. See the
+[per-file publication rule](side-car-format.md).
 
 The `location` of an error in the input document is a path of keys joined by
 dots, with array indices from zero in brackets, for example

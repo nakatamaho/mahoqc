@@ -1,0 +1,688 @@
+{
+  "transcription_date": "2026-12-15",
+  "transcriber": "Pi openai/gpt-6.3-astra, run a",
+  "independent_checker": null,
+  "second_transcription": "Pi openai/gpt-6.3-astra, run b, independently transcribed on 2026-12-15. Both transcriptions used the same PDF text layer and were compared digit for digit: byte-identical files, 84 elements, no unresolved choice. Not human-checked. A separate AI image check reported all 84 selections matching; Table I: 77 identical strings, six rounded values and one terminal-zero difference. The AI reviewer compared 17 entries on images, including exact Table A matches for all seven (H, He, N, O, F, Si, P).",
+  "corrections": [],
+  "mass_unit": "micro_unified_atomic_mass_unit",
+  "sha256": "548403ef57d066d0940ef85734703ef398aaf1f0e115edb195a825cb59eb7aa3",
+  "attribution": "Atomic masses: AME2020, Wang et al. (2021), The AME 2020 atomic mass evaluation (II). Tables, graphs and references, Chinese Physics C 45, 030003, DOI 10.1088/1674-1137/abddaf, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). The selection of nuclides and the format are MahoQC's.",
+  "references": {
+    "masses": "Wang et al. (2021), AME2020, Tables I and A, DOI 10.1088/1674-1137/abddaf, CC BY 3.0",
+    "selection": "Meija et al. (2016), Isotopic compositions of the elements 2013, Table 1, Column 9, DOI 10.1515/pac-2015-0503, CC BY-NC-ND 4.0; cited only."
+  },
+  "elements": [
+    {
+      "atomic_number": 1,
+      "symbol": "H",
+      "mass_number": 1,
+      "ame_table": "A",
+      "ame_page": "030003-2",
+      "meija_table_1_page": 296
+    },
+    {
+      "atomic_number": 2,
+      "symbol": "He",
+      "mass_number": 4,
+      "ame_table": "A",
+      "ame_page": "030003-2",
+      "meija_table_1_page": 296
+    },
+    {
+      "atomic_number": 3,
+      "symbol": "Li",
+      "mass_number": 7,
+      "ame_table": "I",
+      "ame_page": "030003-6",
+      "meija_table_1_page": 296
+    },
+    {
+      "atomic_number": 4,
+      "symbol": "Be",
+      "mass_number": 9,
+      "ame_table": "I",
+      "ame_page": "030003-6",
+      "meija_table_1_page": 296
+    },
+    {
+      "atomic_number": 5,
+      "symbol": "B",
+      "mass_number": 11,
+      "ame_table": "I",
+      "ame_page": "030003-6",
+      "meija_table_1_page": 296
+    },
+    {
+      "atomic_number": 6,
+      "symbol": "C",
+      "mass_number": 12,
+      "ame_table": "I",
+      "ame_page": "030003-6",
+      "meija_table_1_page": 296
+    },
+    {
+      "atomic_number": 7,
+      "symbol": "N",
+      "mass_number": 14,
+      "ame_table": "A",
+      "ame_page": "030003-2",
+      "meija_table_1_page": 296
+    },
+    {
+      "atomic_number": 8,
+      "symbol": "O",
+      "mass_number": 16,
+      "ame_table": "A",
+      "ame_page": "030003-2",
+      "meija_table_1_page": 296
+    },
+    {
+      "atomic_number": 9,
+      "symbol": "F",
+      "mass_number": 19,
+      "ame_table": "A",
+      "ame_page": "030003-2",
+      "meija_table_1_page": 296
+    },
+    {
+      "atomic_number": 10,
+      "symbol": "Ne",
+      "mass_number": 20,
+      "ame_table": "I",
+      "ame_page": "030003-8",
+      "meija_table_1_page": 296
+    },
+    {
+      "atomic_number": 11,
+      "symbol": "Na",
+      "mass_number": 23,
+      "ame_table": "I",
+      "ame_page": "030003-8",
+      "meija_table_1_page": 296
+    },
+    {
+      "atomic_number": 12,
+      "symbol": "Mg",
+      "mass_number": 24,
+      "ame_table": "I",
+      "ame_page": "030003-8",
+      "meija_table_1_page": 296
+    },
+    {
+      "atomic_number": 13,
+      "symbol": "Al",
+      "mass_number": 27,
+      "ame_table": "I",
+      "ame_page": "030003-9",
+      "meija_table_1_page": 296
+    },
+    {
+      "atomic_number": 14,
+      "symbol": "Si",
+      "mass_number": 28,
+      "ame_table": "A",
+      "ame_page": "030003-2",
+      "meija_table_1_page": 296
+    },
+    {
+      "atomic_number": 15,
+      "symbol": "P",
+      "mass_number": 31,
+      "ame_table": "A",
+      "ame_page": "030003-2",
+      "meija_table_1_page": 296
+    },
+    {
+      "atomic_number": 16,
+      "symbol": "S",
+      "mass_number": 32,
+      "ame_table": "I",
+      "ame_page": "030003-10",
+      "meija_table_1_page": 296
+    },
+    {
+      "atomic_number": 17,
+      "symbol": "Cl",
+      "mass_number": 35,
+      "ame_table": "I",
+      "ame_page": "030003-10",
+      "meija_table_1_page": 296
+    },
+    {
+      "atomic_number": 18,
+      "symbol": "Ar",
+      "mass_number": 40,
+      "ame_table": "I",
+      "ame_page": "030003-12",
+      "meija_table_1_page": 296
+    },
+    {
+      "atomic_number": 19,
+      "symbol": "K",
+      "mass_number": 39,
+      "ame_table": "I",
+      "ame_page": "030003-11",
+      "meija_table_1_page": 296
+    },
+    {
+      "atomic_number": 20,
+      "symbol": "Ca",
+      "mass_number": 40,
+      "ame_table": "I",
+      "ame_page": "030003-12",
+      "meija_table_1_page": 296
+    },
+    {
+      "atomic_number": 21,
+      "symbol": "Sc",
+      "mass_number": 45,
+      "ame_table": "I",
+      "ame_page": "030003-13",
+      "meija_table_1_page": 296
+    },
+    {
+      "atomic_number": 22,
+      "symbol": "Ti",
+      "mass_number": 48,
+      "ame_table": "I",
+      "ame_page": "030003-14",
+      "meija_table_1_page": 297
+    },
+    {
+      "atomic_number": 23,
+      "symbol": "V",
+      "mass_number": 51,
+      "ame_table": "I",
+      "ame_page": "030003-14",
+      "meija_table_1_page": 297
+    },
+    {
+      "atomic_number": 24,
+      "symbol": "Cr",
+      "mass_number": 52,
+      "ame_table": "I",
+      "ame_page": "030003-15",
+      "meija_table_1_page": 297
+    },
+    {
+      "atomic_number": 25,
+      "symbol": "Mn",
+      "mass_number": 55,
+      "ame_table": "I",
+      "ame_page": "030003-15",
+      "meija_table_1_page": 297
+    },
+    {
+      "atomic_number": 26,
+      "symbol": "Fe",
+      "mass_number": 56,
+      "ame_table": "I",
+      "ame_page": "030003-16",
+      "meija_table_1_page": 297
+    },
+    {
+      "atomic_number": 27,
+      "symbol": "Co",
+      "mass_number": 59,
+      "ame_table": "I",
+      "ame_page": "030003-16",
+      "meija_table_1_page": 297
+    },
+    {
+      "atomic_number": 28,
+      "symbol": "Ni",
+      "mass_number": 58,
+      "ame_table": "I",
+      "ame_page": "030003-16",
+      "meija_table_1_page": 297
+    },
+    {
+      "atomic_number": 29,
+      "symbol": "Cu",
+      "mass_number": 63,
+      "ame_table": "I",
+      "ame_page": "030003-17",
+      "meija_table_1_page": 297
+    },
+    {
+      "atomic_number": 30,
+      "symbol": "Zn",
+      "mass_number": 64,
+      "ame_table": "I",
+      "ame_page": "030003-18",
+      "meija_table_1_page": 297
+    },
+    {
+      "atomic_number": 31,
+      "symbol": "Ga",
+      "mass_number": 69,
+      "ame_table": "I",
+      "ame_page": "030003-19",
+      "meija_table_1_page": 297
+    },
+    {
+      "atomic_number": 32,
+      "symbol": "Ge",
+      "mass_number": 74,
+      "ame_table": "I",
+      "ame_page": "030003-20",
+      "meija_table_1_page": 297
+    },
+    {
+      "atomic_number": 33,
+      "symbol": "As",
+      "mass_number": 75,
+      "ame_table": "I",
+      "ame_page": "030003-20",
+      "meija_table_1_page": 297
+    },
+    {
+      "atomic_number": 34,
+      "symbol": "Se",
+      "mass_number": 80,
+      "ame_table": "I",
+      "ame_page": "030003-22",
+      "meija_table_1_page": 297
+    },
+    {
+      "atomic_number": 35,
+      "symbol": "Br",
+      "mass_number": 79,
+      "ame_table": "I",
+      "ame_page": "030003-21",
+      "meija_table_1_page": 297
+    },
+    {
+      "atomic_number": 36,
+      "symbol": "Kr",
+      "mass_number": 84,
+      "ame_table": "I",
+      "ame_page": "030003-23",
+      "meija_table_1_page": 297
+    },
+    {
+      "atomic_number": 37,
+      "symbol": "Rb",
+      "mass_number": 85,
+      "ame_table": "I",
+      "ame_page": "030003-23",
+      "meija_table_1_page": 297
+    },
+    {
+      "atomic_number": 38,
+      "symbol": "Sr",
+      "mass_number": 88,
+      "ame_table": "I",
+      "ame_page": "030003-24",
+      "meija_table_1_page": 298
+    },
+    {
+      "atomic_number": 39,
+      "symbol": "Y",
+      "mass_number": 89,
+      "ame_table": "I",
+      "ame_page": "030003-24",
+      "meija_table_1_page": 298
+    },
+    {
+      "atomic_number": 40,
+      "symbol": "Zr",
+      "mass_number": 90,
+      "ame_table": "I",
+      "ame_page": "030003-24",
+      "meija_table_1_page": 298
+    },
+    {
+      "atomic_number": 41,
+      "symbol": "Nb",
+      "mass_number": 93,
+      "ame_table": "I",
+      "ame_page": "030003-25",
+      "meija_table_1_page": 298
+    },
+    {
+      "atomic_number": 42,
+      "symbol": "Mo",
+      "mass_number": 98,
+      "ame_table": "I",
+      "ame_page": "030003-26",
+      "meija_table_1_page": 298
+    },
+    {
+      "atomic_number": 44,
+      "symbol": "Ru",
+      "mass_number": 102,
+      "ame_table": "I",
+      "ame_page": "030003-28",
+      "meija_table_1_page": 298
+    },
+    {
+      "atomic_number": 45,
+      "symbol": "Rh",
+      "mass_number": 103,
+      "ame_table": "I",
+      "ame_page": "030003-28",
+      "meija_table_1_page": 298
+    },
+    {
+      "atomic_number": 46,
+      "symbol": "Pd",
+      "mass_number": 106,
+      "ame_table": "I",
+      "ame_page": "030003-29",
+      "meija_table_1_page": 298
+    },
+    {
+      "atomic_number": 47,
+      "symbol": "Ag",
+      "mass_number": 107,
+      "ame_table": "I",
+      "ame_page": "030003-29",
+      "meija_table_1_page": 298
+    },
+    {
+      "atomic_number": 48,
+      "symbol": "Cd",
+      "mass_number": 114,
+      "ame_table": "I",
+      "ame_page": "030003-32",
+      "meija_table_1_page": 298
+    },
+    {
+      "atomic_number": 49,
+      "symbol": "In",
+      "mass_number": 115,
+      "ame_table": "I",
+      "ame_page": "030003-32",
+      "meija_table_1_page": 298
+    },
+    {
+      "atomic_number": 50,
+      "symbol": "Sn",
+      "mass_number": 120,
+      "ame_table": "I",
+      "ame_page": "030003-34",
+      "meija_table_1_page": 299
+    },
+    {
+      "atomic_number": 51,
+      "symbol": "Sb",
+      "mass_number": 121,
+      "ame_table": "I",
+      "ame_page": "030003-34",
+      "meija_table_1_page": 299
+    },
+    {
+      "atomic_number": 52,
+      "symbol": "Te",
+      "mass_number": 130,
+      "ame_table": "I",
+      "ame_page": "030003-37",
+      "meija_table_1_page": 299
+    },
+    {
+      "atomic_number": 53,
+      "symbol": "I",
+      "mass_number": 127,
+      "ame_table": "I",
+      "ame_page": "030003-36",
+      "meija_table_1_page": 299
+    },
+    {
+      "atomic_number": 54,
+      "symbol": "Xe",
+      "mass_number": 132,
+      "ame_table": "I",
+      "ame_page": "030003-38",
+      "meija_table_1_page": 299
+    },
+    {
+      "atomic_number": 55,
+      "symbol": "Cs",
+      "mass_number": 133,
+      "ame_table": "I",
+      "ame_page": "030003-38",
+      "meija_table_1_page": 299
+    },
+    {
+      "atomic_number": 56,
+      "symbol": "Ba",
+      "mass_number": 138,
+      "ame_table": "I",
+      "ame_page": "030003-40",
+      "meija_table_1_page": 299
+    },
+    {
+      "atomic_number": 57,
+      "symbol": "La",
+      "mass_number": 139,
+      "ame_table": "I",
+      "ame_page": "030003-40",
+      "meija_table_1_page": 299
+    },
+    {
+      "atomic_number": 58,
+      "symbol": "Ce",
+      "mass_number": 140,
+      "ame_table": "I",
+      "ame_page": "030003-40",
+      "meija_table_1_page": 299
+    },
+    {
+      "atomic_number": 59,
+      "symbol": "Pr",
+      "mass_number": 141,
+      "ame_table": "I",
+      "ame_page": "030003-41",
+      "meija_table_1_page": 299
+    },
+    {
+      "atomic_number": 60,
+      "symbol": "Nd",
+      "mass_number": 142,
+      "ame_table": "I",
+      "ame_page": "030003-41",
+      "meija_table_1_page": 299
+    },
+    {
+      "atomic_number": 62,
+      "symbol": "Sm",
+      "mass_number": 152,
+      "ame_table": "I",
+      "ame_page": "030003-44",
+      "meija_table_1_page": 300
+    },
+    {
+      "atomic_number": 63,
+      "symbol": "Eu",
+      "mass_number": 153,
+      "ame_table": "I",
+      "ame_page": "030003-45",
+      "meija_table_1_page": 300
+    },
+    {
+      "atomic_number": 64,
+      "symbol": "Gd",
+      "mass_number": 158,
+      "ame_table": "I",
+      "ame_page": "030003-46",
+      "meija_table_1_page": 300
+    },
+    {
+      "atomic_number": 65,
+      "symbol": "Tb",
+      "mass_number": 159,
+      "ame_table": "I",
+      "ame_page": "030003-47",
+      "meija_table_1_page": 300
+    },
+    {
+      "atomic_number": 66,
+      "symbol": "Dy",
+      "mass_number": 164,
+      "ame_table": "I",
+      "ame_page": "030003-48",
+      "meija_table_1_page": 300
+    },
+    {
+      "atomic_number": 67,
+      "symbol": "Ho",
+      "mass_number": 165,
+      "ame_table": "I",
+      "ame_page": "030003-49",
+      "meija_table_1_page": 300
+    },
+    {
+      "atomic_number": 68,
+      "symbol": "Er",
+      "mass_number": 166,
+      "ame_table": "I",
+      "ame_page": "030003-49",
+      "meija_table_1_page": 300
+    },
+    {
+      "atomic_number": 69,
+      "symbol": "Tm",
+      "mass_number": 169,
+      "ame_table": "I",
+      "ame_page": "030003-50",
+      "meija_table_1_page": 300
+    },
+    {
+      "atomic_number": 70,
+      "symbol": "Yb",
+      "mass_number": 174,
+      "ame_table": "I",
+      "ame_page": "030003-52",
+      "meija_table_1_page": 300
+    },
+    {
+      "atomic_number": 71,
+      "symbol": "Lu",
+      "mass_number": 175,
+      "ame_table": "I",
+      "ame_page": "030003-52",
+      "meija_table_1_page": 300
+    },
+    {
+      "atomic_number": 72,
+      "symbol": "Hf",
+      "mass_number": 180,
+      "ame_table": "I",
+      "ame_page": "030003-54",
+      "meija_table_1_page": 300
+    },
+    {
+      "atomic_number": 73,
+      "symbol": "Ta",
+      "mass_number": 181,
+      "ame_table": "I",
+      "ame_page": "030003-54",
+      "meija_table_1_page": 300
+    },
+    {
+      "atomic_number": 74,
+      "symbol": "W",
+      "mass_number": 184,
+      "ame_table": "I",
+      "ame_page": "030003-55",
+      "meija_table_1_page": 301
+    },
+    {
+      "atomic_number": 75,
+      "symbol": "Re",
+      "mass_number": 187,
+      "ame_table": "I",
+      "ame_page": "030003-55",
+      "meija_table_1_page": 301
+    },
+    {
+      "atomic_number": 76,
+      "symbol": "Os",
+      "mass_number": 192,
+      "ame_table": "I",
+      "ame_page": "030003-57",
+      "meija_table_1_page": 301
+    },
+    {
+      "atomic_number": 77,
+      "symbol": "Ir",
+      "mass_number": 193,
+      "ame_table": "I",
+      "ame_page": "030003-57",
+      "meija_table_1_page": 301
+    },
+    {
+      "atomic_number": 78,
+      "symbol": "Pt",
+      "mass_number": 195,
+      "ame_table": "I",
+      "ame_page": "030003-57",
+      "meija_table_1_page": 301
+    },
+    {
+      "atomic_number": 79,
+      "symbol": "Au",
+      "mass_number": 197,
+      "ame_table": "I",
+      "ame_page": "030003-58",
+      "meija_table_1_page": 301
+    },
+    {
+      "atomic_number": 80,
+      "symbol": "Hg",
+      "mass_number": 202,
+      "ame_table": "I",
+      "ame_page": "030003-59",
+      "meija_table_1_page": 301
+    },
+    {
+      "atomic_number": 81,
+      "symbol": "Tl",
+      "mass_number": 205,
+      "ame_table": "I",
+      "ame_page": "030003-60",
+      "meija_table_1_page": 301
+    },
+    {
+      "atomic_number": 82,
+      "symbol": "Pb",
+      "mass_number": 208,
+      "ame_table": "I",
+      "ame_page": "030003-61",
+      "meija_table_1_page": 301
+    },
+    {
+      "atomic_number": 83,
+      "symbol": "Bi",
+      "mass_number": 209,
+      "ame_table": "I",
+      "ame_page": "030003-61",
+      "meija_table_1_page": 301
+    },
+    {
+      "atomic_number": 90,
+      "symbol": "Th",
+      "mass_number": 232,
+      "ame_table": "I",
+      "ame_page": "030003-66",
+      "meija_table_1_page": 301
+    },
+    {
+      "atomic_number": 91,
+      "symbol": "Pa",
+      "mass_number": 231,
+      "ame_table": "I",
+      "ame_page": "030003-66",
+      "meija_table_1_page": 301
+    },
+    {
+      "atomic_number": 92,
+      "symbol": "U",
+      "mass_number": 238,
+      "ame_table": "I",
+      "ame_page": "030003-68",
+      "meija_table_1_page": 301
+    }
+  ]
+}

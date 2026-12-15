@@ -160,7 +160,7 @@ template <class Extension> int scf_driver_main(int argc, char** argv, const Exte
         mahoqc::io::JsonValue results = run(argv[1], parts, use, detected, extension);
         parts.run.wall_time = std::chrono::duration_cast<std::chrono::nanoseconds>(
             std::chrono::steady_clock::now() - start);
-        parts.data_files = data_files_record(use);
+        parts.data_files = data_files_record(use, parts.data_files);
         parts.run.data_directory = data_directory_record(use);
         output = mahoqc::io::success_document(parts, std::move(results));
     } catch (...) {
@@ -169,7 +169,7 @@ template <class Extension> int scf_driver_main(int argc, char** argv, const Exte
         parts.run.wall_time = std::chrono::duration_cast<std::chrono::nanoseconds>(
             std::chrono::steady_clock::now() - start);
         try {
-            parts.data_files = data_files_record(use);
+            parts.data_files = data_files_record(use, parts.data_files);
             parts.run.data_directory = data_directory_record(use);
             output = mahoqc::io::error_document(parts, report);
         } catch (const std::exception& error) {

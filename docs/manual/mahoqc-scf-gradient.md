@@ -16,7 +16,8 @@ converged energy with respect to every nuclear coordinate, in hartree per
 bohr. It is the executable of the `scf_gradient` module, added in milestone
 M5 (part B). It does not move the nuclei: geometry optimization is done by
 [`mahoqc-optimize`](mahoqc-optimize.md) (M5 part C), which runs the same SCF
-and gradient at every geometry; frequencies come with part D.
+and gradient at every geometry. [`mahoqc-frequencies`](mahoqc-frequencies.md)
+uses these gradients at pairs of displaced geometries (M5 part D).
 
 Design: [`docs/design/gradients.md`](../design/gradients.md#gradient) (the
 gradient, its [clarifications](../design/gradients.md#part-b-clarifications),
@@ -255,7 +256,10 @@ Warnings (the run succeeds), after the [`mahoqc-scf` warnings](mahoqc-scf.md#war
 | `The net torque <t> hartree exceeds the gate <g> (GRD-EQ-006)` | The largest absolute component of `net_torque` exceeds $\tau_{\mathrm{sym}} \max(1, \max_A \lVert \mathbf R_A - \mathbf o \rVert) + 16 r$, $r$ the residual of the last SCF iteration in hartree (proposed gate, under owner review); checked only when no overlap mode was dropped or the functions are spherical, where the rotational sum rule holds |
 | `The retained-space complement term (GRD-EQ-004) is nonzero: <n> overlap modes dropped` | Overlap modes were dropped and the `truncation` term has a nonzero component |
 
-Errors (exit status 1, no results, no side-car of the run). Once the molecule
+Errors exit 1 without results. Validation and calculation failures write no
+new files, including restart archives. Late publication failure may leave or
+replace individual files; see [recovery advice](outputs.md#side-car-files).
+Once the molecule
 has been validated, every message begins with `Detected group: <group>; `, as
 for `mahoqc-scf`. The errors of [`mahoqc-scf`](mahoqc-scf.md#warnings-errors-and-exit-status)
 apply unchanged, with the program name in the messages that name it; the

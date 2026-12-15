@@ -126,7 +126,9 @@ as a new file that must not exist: an existing file or symbolic link of that
 name is never opened, followed, or truncated, and another random suffix is
 drawn instead. Two runs that write the same final name therefore never share a
 temporary file. On any failure the temporary file is removed. An existing file
-under the final name, from an earlier run, is replaced.
+under the final name, from an earlier run, is replaced. This guarantee is
+per file, not per output document. A later failure does not roll back any
+completed rename; the resulting set may mix files from different runs.
 
 Within one process run a side-car file is written at most once: a quantity is
 written at most once per output directory and prefix. A second write of the same

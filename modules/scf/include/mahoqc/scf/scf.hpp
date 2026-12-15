@@ -25,7 +25,8 @@ template <RealScalar R> struct Orthogonalization {
 };
 template <RealScalar R>
 Orthogonalization<R> reduce_overlap(linalg::ConstMatrixView<R> overlap, const R& cutoff,
-                                    Index occupied = 0);
+                                    Index occupied = 0,
+                                    std::optional<Index> reference_rank = std::nullopt);
 
 enum class Method { rhf, uhf, rohf };
 

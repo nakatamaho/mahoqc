@@ -222,6 +222,17 @@ SCF and the side-car `input.trajectory.bin`
 mahoqc-optimize input.json > optimized.json
 ```
 
+For normal modes, copy the [optimized water sample](../../samples/M000005/freq-rhf-water-sto3g/README.md)
+into its own directory and run there:
+
+```bash
+mahoqc-frequencies input.json > frequencies.json
+```
+
+Check `warnings`, `results.imaginary_count` and `results.wavenumbers`.
+Keep the `hessian` and `normal_modes` files. See
+[`mahoqc-frequencies`](mahoqc-frequencies.md) for mass overrides and step size.
+
 <a id="next-steps"></a>
 ## Next steps
 

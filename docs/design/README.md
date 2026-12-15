@@ -33,4 +33,4 @@ mathematics in [`../formulation/`](../formulation/README.md).
 - [`gradients.md`](gradients.md): the `scf_gradient`, `optimization` and
   `frequencies` modules, derivative integrals, Hartree–Fock gradients, geometry
   optimization and harmonic frequencies; `mahoqc-scf-gradient`, `mahoqc-optimize`,
-  `mahoqc-frequencies` (M5, proposed).
+  `mahoqc-frequencies` (M5 parts A–D).

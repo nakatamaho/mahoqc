@@ -95,7 +95,8 @@ template <class R> bool metric_ok(ConstMatrixView<R> c, ConstMatrixView<R> sc, c
 } // namespace
 
 template <RealScalar R>
-Orthogonalization<R> reduce_overlap(ConstMatrixView<R> s, const R& cutoff, Index occupied) {
+Orthogonalization<R> reduce_overlap(ConstMatrixView<R> s, const R& cutoff, Index occupied,
+                                    std::optional<Index> reference_rank) {
     const Index k = s.rows();
     if (k <= 0 || s.columns() != k || !positive(cutoff) || occupied < 0) {
         invalid("Invalid overlap reduction dimensions or cutoff", "basis");
@@ -116,6 +117,14 @@ Orthogonalization<R> reduce_overlap(ConstMatrixView<R> s, const R& cutoff, Index
     Index start = 0;
     while (start < k && values(start) < cutoff) { ++start; }
     const Index rank = k - start;
+    // GRD-AS-002: compare before the initial-basis occupancy check, even at rank zero.
+    if (reference_rank && rank != *reference_rank) {
+        throw Error(ErrorKind::numerical_failure,
+                  "The retained overlap rank changed from " + std::to_string(*reference_rank) + " (" +
+                  std::to_string(k - *reference_rank) + " dropped) at the first evaluation to " +
+                  std::to_string(rank) + " (" + std::to_string(start) +
+                  " dropped); the energy surface is discontinuous there (GRD-AS-002)");
+    }
     if (rank == 0 || occupied > rank) {
         invalid("Retained overlap rank " + std::to_string(rank) +
                 "; required count " + std::to_string(std::max(Index(1), occupied)), "basis");
@@ -755,14 +764,14 @@ MAHOQC_INSTANTIATE_TRIAL_EIGEN(std::type_identity_t<MultiPrecision>);
 #undef MAHOQC_INSTANTIATE_TRIAL_EIGEN
 
 template Orthogonalization<Binary32> reduce_overlap<Binary32>(
-    ConstMatrixView<Binary32>, const std::type_identity_t<Binary32>&, Index);
+    ConstMatrixView<Binary32>, const std::type_identity_t<Binary32>&, Index, std::optional<Index>);
 template ScfOptions<Binary32> default_options<Binary32>();
 template SpinFock<Binary32> spin_fock<Binary32>(const ScfProblem<Binary32>&, Method, ConstMatrixView<Binary32>,
     ConstMatrixView<Binary32>, bool);
 template ScfResult<Binary32> solve(const ScfProblem<Binary32>&, const ScfOptions<Binary32>&,
                                    const std::function<ScfGuess<Binary32>()>&);
 template Orthogonalization<Binary64> reduce_overlap<Binary64>(
-    ConstMatrixView<Binary64>, const std::type_identity_t<Binary64>&, Index);
+    ConstMatrixView<Binary64>, const std::type_identity_t<Binary64>&, Index, std::optional<Index>);
 template ScfOptions<Binary64> default_options<Binary64>();
 template SpinFock<Binary64> spin_fock<Binary64>(const ScfProblem<Binary64>&, Method, ConstMatrixView<Binary64>,
     ConstMatrixView<Binary64>, bool);
@@ -770,7 +779,7 @@ template ScfResult<Binary64> solve(const ScfProblem<Binary64>&, const ScfOptions
                                    const std::function<ScfGuess<Binary64>()>&);
 #if defined(MAHOQC_ENABLE_BINARY128)
 template Orthogonalization<Binary128> reduce_overlap<Binary128>(
-    ConstMatrixView<Binary128>, const std::type_identity_t<Binary128>&, Index);
+    ConstMatrixView<Binary128>, const std::type_identity_t<Binary128>&, Index, std::optional<Index>);
 template ScfOptions<Binary128> default_options<Binary128>();
 template SpinFock<Binary128> spin_fock<Binary128>(const ScfProblem<Binary128>&, Method, ConstMatrixView<Binary128>,
     ConstMatrixView<Binary128>, bool);
@@ -779,7 +788,7 @@ template ScfResult<Binary128> solve(const ScfProblem<Binary128>&, const ScfOptio
 #endif
 #if defined(MAHOQC_ENABLE_MPFR)
 template Orthogonalization<MultiPrecision> reduce_overlap<MultiPrecision>(
-    ConstMatrixView<MultiPrecision>, const std::type_identity_t<MultiPrecision>&, Index);
+    ConstMatrixView<MultiPrecision>, const std::type_identity_t<MultiPrecision>&, Index, std::optional<Index>);
 template ScfOptions<MultiPrecision> default_options<MultiPrecision>();
 template SpinFock<MultiPrecision> spin_fock<MultiPrecision>(const ScfProblem<MultiPrecision>&, Method, ConstMatrixView<MultiPrecision>,
     ConstMatrixView<MultiPrecision>, bool);

@@ -75,7 +75,8 @@ basis of the span of the six vectors and $n_{\mathrm{ext}}$ its dimension
 (6 nonlinear, 5 linear, 3 for one nucleus). The span, and hence
 $\Pi^{\mathrm{mw}}_{\mathrm{ext}}$ and the frequencies, do not depend on the
 rotation origin; the center of mass is a convenient choice that makes the
-raw vectors mutually orthogonal
+translations orthogonal to the rotations, not generally the rotations to
+one another
 ([`FRQ-EQ-105`](../../derivations/gradients/harmonic-frequencies.md#frq-eq-105)). Let $Z_{\mathrm{int}}$ hold an
 orthonormal basis of the orthogonal complement, $n_{\mathrm{vib}}=3N_{\mathrm{nuc}}-n_{\mathrm{ext}}$
 columns.
@@ -90,7 +91,7 @@ $$
 $$
 
 with $\theta_1\le\cdots\le\theta_{n_{\mathrm{vib}}}$ and orthonormal
-$\mathbf c_k$. The eigenvalues equal the nonzero-subspace eigenvalues of
+$\mathbf c_k$. The eigenvalues equal the eigenvalues on the internal subspace (including any zeros) of
 $(I-\Pi^{\mathrm{mw}}_{\mathrm{ext}})\mathsf H_{\mathrm{mw}}(I-\Pi^{\mathrm{mw}}_{\mathrm{ext}})$
 and do not depend on the choice of $Z_{\mathrm{int}}$. The harmonic quantum
 of mode $k$ in hartree and its wavenumber are

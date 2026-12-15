@@ -1,0 +1,514 @@
+{
+  "format": {
+    "name": "mahoqc-isotope-masses",
+    "version": 1
+  },
+  "mass_unit": "micro_unified_atomic_mass_unit",
+  "elements": [
+    {
+      "atomic_number": 1,
+      "symbol": "H",
+      "mass_number": 1,
+      "atomic_mass": "1007825.031898"
+    },
+    {
+      "atomic_number": 2,
+      "symbol": "He",
+      "mass_number": 4,
+      "atomic_mass": "4002603.254130"
+    },
+    {
+      "atomic_number": 3,
+      "symbol": "Li",
+      "mass_number": 7,
+      "atomic_mass": "7016003.434"
+    },
+    {
+      "atomic_number": 4,
+      "symbol": "Be",
+      "mass_number": 9,
+      "atomic_mass": "9012183.06"
+    },
+    {
+      "atomic_number": 5,
+      "symbol": "B",
+      "mass_number": 11,
+      "atomic_mass": "11009305.167"
+    },
+    {
+      "atomic_number": 6,
+      "symbol": "C",
+      "mass_number": 12,
+      "atomic_mass": "12000000.0"
+    },
+    {
+      "atomic_number": 7,
+      "symbol": "N",
+      "mass_number": 14,
+      "atomic_mass": "14003074.004251"
+    },
+    {
+      "atomic_number": 8,
+      "symbol": "O",
+      "mass_number": 16,
+      "atomic_mass": "15994914.619257"
+    },
+    {
+      "atomic_number": 9,
+      "symbol": "F",
+      "mass_number": 19,
+      "atomic_mass": "18998403.162067"
+    },
+    {
+      "atomic_number": 10,
+      "symbol": "Ne",
+      "mass_number": 20,
+      "atomic_mass": "19992440.1753"
+    },
+    {
+      "atomic_number": 11,
+      "symbol": "Na",
+      "mass_number": 23,
+      "atomic_mass": "22989769.2820"
+    },
+    {
+      "atomic_number": 12,
+      "symbol": "Mg",
+      "mass_number": 24,
+      "atomic_mass": "23985041.689"
+    },
+    {
+      "atomic_number": 13,
+      "symbol": "Al",
+      "mass_number": 27,
+      "atomic_mass": "26981538.41"
+    },
+    {
+      "atomic_number": 14,
+      "symbol": "Si",
+      "mass_number": 28,
+      "atomic_mass": "27976926.534422"
+    },
+    {
+      "atomic_number": 15,
+      "symbol": "P",
+      "mass_number": 31,
+      "atomic_mass": "30973761.997677"
+    },
+    {
+      "atomic_number": 16,
+      "symbol": "S",
+      "mass_number": 32,
+      "atomic_mass": "31972071.1735"
+    },
+    {
+      "atomic_number": 17,
+      "symbol": "Cl",
+      "mass_number": 35,
+      "atomic_mass": "34968852.69"
+    },
+    {
+      "atomic_number": 18,
+      "symbol": "Ar",
+      "mass_number": 40,
+      "atomic_mass": "39962383.1220"
+    },
+    {
+      "atomic_number": 19,
+      "symbol": "K",
+      "mass_number": 39,
+      "atomic_mass": "38963706.485"
+    },
+    {
+      "atomic_number": 20,
+      "symbol": "Ca",
+      "mass_number": 40,
+      "atomic_mass": "39962590.851"
+    },
+    {
+      "atomic_number": 21,
+      "symbol": "Sc",
+      "mass_number": 45,
+      "atomic_mass": "44955907.1"
+    },
+    {
+      "atomic_number": 22,
+      "symbol": "Ti",
+      "mass_number": 48,
+      "atomic_mass": "47947940.68"
+    },
+    {
+      "atomic_number": 23,
+      "symbol": "V",
+      "mass_number": 51,
+      "atomic_mass": "50943957.66"
+    },
+    {
+      "atomic_number": 24,
+      "symbol": "Cr",
+      "mass_number": 52,
+      "atomic_mass": "51940504.71"
+    },
+    {
+      "atomic_number": 25,
+      "symbol": "Mn",
+      "mass_number": 55,
+      "atomic_mass": "54938043.04"
+    },
+    {
+      "atomic_number": 26,
+      "symbol": "Fe",
+      "mass_number": 56,
+      "atomic_mass": "55934935.54"
+    },
+    {
+      "atomic_number": 27,
+      "symbol": "Co",
+      "mass_number": 59,
+      "atomic_mass": "58933193.5"
+    },
+    {
+      "atomic_number": 28,
+      "symbol": "Ni",
+      "mass_number": 58,
+      "atomic_mass": "57935341.7"
+    },
+    {
+      "atomic_number": 29,
+      "symbol": "Cu",
+      "mass_number": 63,
+      "atomic_mass": "62929597.1"
+    },
+    {
+      "atomic_number": 30,
+      "symbol": "Zn",
+      "mass_number": 64,
+      "atomic_mass": "63929141.8"
+    },
+    {
+      "atomic_number": 31,
+      "symbol": "Ga",
+      "mass_number": 69,
+      "atomic_mass": "68925573.5"
+    },
+    {
+      "atomic_number": 32,
+      "symbol": "Ge",
+      "mass_number": 74,
+      "atomic_mass": "73921177.761"
+    },
+    {
+      "atomic_number": 33,
+      "symbol": "As",
+      "mass_number": 75,
+      "atomic_mass": "74921594.6"
+    },
+    {
+      "atomic_number": 34,
+      "symbol": "Se",
+      "mass_number": 80,
+      "atomic_mass": "79916521.8"
+    },
+    {
+      "atomic_number": 35,
+      "symbol": "Br",
+      "mass_number": 79,
+      "atomic_mass": "78918337.6"
+    },
+    {
+      "atomic_number": 36,
+      "symbol": "Kr",
+      "mass_number": 84,
+      "atomic_mass": "83911497.727"
+    },
+    {
+      "atomic_number": 37,
+      "symbol": "Rb",
+      "mass_number": 85,
+      "atomic_mass": "84911789.736"
+    },
+    {
+      "atomic_number": 38,
+      "symbol": "Sr",
+      "mass_number": 88,
+      "atomic_mass": "87905612.254"
+    },
+    {
+      "atomic_number": 39,
+      "symbol": "Y",
+      "mass_number": 89,
+      "atomic_mass": "88905838.2"
+    },
+    {
+      "atomic_number": 40,
+      "symbol": "Zr",
+      "mass_number": 90,
+      "atomic_mass": "89904698.76"
+    },
+    {
+      "atomic_number": 41,
+      "symbol": "Nb",
+      "mass_number": 93,
+      "atomic_mass": "92906373.2"
+    },
+    {
+      "atomic_number": 42,
+      "symbol": "Mo",
+      "mass_number": 98,
+      "atomic_mass": "97905403.61"
+    },
+    {
+      "atomic_number": 44,
+      "symbol": "Ru",
+      "mass_number": 102,
+      "atomic_mass": "101904340.3"
+    },
+    {
+      "atomic_number": 45,
+      "symbol": "Rh",
+      "mass_number": 103,
+      "atomic_mass": "102905494.1"
+    },
+    {
+      "atomic_number": 46,
+      "symbol": "Pd",
+      "mass_number": 106,
+      "atomic_mass": "105903480.3"
+    },
+    {
+      "atomic_number": 47,
+      "symbol": "Ag",
+      "mass_number": 107,
+      "atomic_mass": "106905091.5"
+    },
+    {
+      "atomic_number": 48,
+      "symbol": "Cd",
+      "mass_number": 114,
+      "atomic_mass": "113903365.00"
+    },
+    {
+      "atomic_number": 49,
+      "symbol": "In",
+      "mass_number": 115,
+      "atomic_mass": "114903878.773"
+    },
+    {
+      "atomic_number": 50,
+      "symbol": "Sn",
+      "mass_number": 120,
+      "atomic_mass": "119902202.6"
+    },
+    {
+      "atomic_number": 51,
+      "symbol": "Sb",
+      "mass_number": 121,
+      "atomic_mass": "120903811.4"
+    },
+    {
+      "atomic_number": 52,
+      "symbol": "Te",
+      "mass_number": 130,
+      "atomic_mass": "129906222.745"
+    },
+    {
+      "atomic_number": 53,
+      "symbol": "I",
+      "mass_number": 127,
+      "atomic_mass": "126904473"
+    },
+    {
+      "atomic_number": 54,
+      "symbol": "Xe",
+      "mass_number": 132,
+      "atomic_mass": "131904155.083"
+    },
+    {
+      "atomic_number": 55,
+      "symbol": "Cs",
+      "mass_number": 133,
+      "atomic_mass": "132905451.959"
+    },
+    {
+      "atomic_number": 56,
+      "symbol": "Ba",
+      "mass_number": 138,
+      "atomic_mass": "137905247.06"
+    },
+    {
+      "atomic_number": 57,
+      "symbol": "La",
+      "mass_number": 139,
+      "atomic_mass": "138906362.9"
+    },
+    {
+      "atomic_number": 58,
+      "symbol": "Ce",
+      "mass_number": 140,
+      "atomic_mass": "139905448.4"
+    },
+    {
+      "atomic_number": 59,
+      "symbol": "Pr",
+      "mass_number": 141,
+      "atomic_mass": "140907659.6"
+    },
+    {
+      "atomic_number": 60,
+      "symbol": "Nd",
+      "mass_number": 142,
+      "atomic_mass": "141907728.8"
+    },
+    {
+      "atomic_number": 62,
+      "symbol": "Sm",
+      "mass_number": 152,
+      "atomic_mass": "151919738.6"
+    },
+    {
+      "atomic_number": 63,
+      "symbol": "Eu",
+      "mass_number": 153,
+      "atomic_mass": "152921236.8"
+    },
+    {
+      "atomic_number": 64,
+      "symbol": "Gd",
+      "mass_number": 158,
+      "atomic_mass": "157924111.2"
+    },
+    {
+      "atomic_number": 65,
+      "symbol": "Tb",
+      "mass_number": 159,
+      "atomic_mass": "158925353.7"
+    },
+    {
+      "atomic_number": 66,
+      "symbol": "Dy",
+      "mass_number": 164,
+      "atomic_mass": "163929180.8"
+    },
+    {
+      "atomic_number": 67,
+      "symbol": "Ho",
+      "mass_number": 165,
+      "atomic_mass": "164930329.1"
+    },
+    {
+      "atomic_number": 68,
+      "symbol": "Er",
+      "mass_number": 166,
+      "atomic_mass": "165930301.1"
+    },
+    {
+      "atomic_number": 69,
+      "symbol": "Tm",
+      "mass_number": 169,
+      "atomic_mass": "168934219.0"
+    },
+    {
+      "atomic_number": 70,
+      "symbol": "Yb",
+      "mass_number": 174,
+      "atomic_mass": "173938867.546"
+    },
+    {
+      "atomic_number": 71,
+      "symbol": "Lu",
+      "mass_number": 175,
+      "atomic_mass": "174940777.2"
+    },
+    {
+      "atomic_number": 72,
+      "symbol": "Hf",
+      "mass_number": 180,
+      "atomic_mass": "179946559.5"
+    },
+    {
+      "atomic_number": 73,
+      "symbol": "Ta",
+      "mass_number": 181,
+      "atomic_mass": "180947998.5"
+    },
+    {
+      "atomic_number": 74,
+      "symbol": "W",
+      "mass_number": 184,
+      "atomic_mass": "183950933.2"
+    },
+    {
+      "atomic_number": 75,
+      "symbol": "Re",
+      "mass_number": 187,
+      "atomic_mass": "186955752.2"
+    },
+    {
+      "atomic_number": 76,
+      "symbol": "Os",
+      "mass_number": 192,
+      "atomic_mass": "191961478.8"
+    },
+    {
+      "atomic_number": 77,
+      "symbol": "Ir",
+      "mass_number": 193,
+      "atomic_mass": "192962923.8"
+    },
+    {
+      "atomic_number": 78,
+      "symbol": "Pt",
+      "mass_number": 195,
+      "atomic_mass": "194964794.3"
+    },
+    {
+      "atomic_number": 79,
+      "symbol": "Au",
+      "mass_number": 197,
+      "atomic_mass": "196966570.1"
+    },
+    {
+      "atomic_number": 80,
+      "symbol": "Hg",
+      "mass_number": 202,
+      "atomic_mass": "201970643.6"
+    },
+    {
+      "atomic_number": 81,
+      "symbol": "Tl",
+      "mass_number": 205,
+      "atomic_mass": "204974427.3"
+    },
+    {
+      "atomic_number": 82,
+      "symbol": "Pb",
+      "mass_number": 208,
+      "atomic_mass": "207976652.0"
+    },
+    {
+      "atomic_number": 83,
+      "symbol": "Bi",
+      "mass_number": 209,
+      "atomic_mass": "208980398.6"
+    },
+    {
+      "atomic_number": 90,
+      "symbol": "Th",
+      "mass_number": 232,
+      "atomic_mass": "232038053.6"
+    },
+    {
+      "atomic_number": 91,
+      "symbol": "Pa",
+      "mass_number": 231,
+      "atomic_mass": "231035882.5"
+    },
+    {
+      "atomic_number": 92,
+      "symbol": "U",
+      "mass_number": 238,
+      "atomic_mass": "238050786.9"
+    }
+  ],
+  "attribution": "Atomic masses: AME2020, Wang et al. (2021), The AME 2020 atomic mass evaluation (II). Tables, graphs and references, Chinese Physics C 45, 030003, DOI 10.1088/1674-1137/abddaf, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). The selection of nuclides and the format are MahoQC's."
+}

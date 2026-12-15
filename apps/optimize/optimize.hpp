@@ -10,7 +10,7 @@
 // `optimization`, and writes all results.
 #include "mahoqc/core/constants.hpp"
 #include "mahoqc/optimization/optimization.hpp"
-#include "mahoqc/scf_gradient/optimization_provider.hpp"
+#include "../common/gradient_evaluator.hpp"
 
 #include <memory>
 #include <optional>
@@ -115,16 +115,6 @@ OptimizationInput<Real> read_optimization(const io::Input<Real>& input, const ma
     return result;
 }
 
-// The energy object of mahoqc-scf and mahoqc-scf-gradient.
-template <mahoqc::RealScalar Real> JsonValue energy_record(const mahoqc::scf::ScfResult<Real>& result) {
-    JsonValue energy = JsonValue::object();
-    energy.add("total", hartree(result.total));
-    energy.add("one_electron", hartree(result.one_electron));
-    energy.add("two_electron", hartree(result.two_electron));
-    energy.add("nuclear_repulsion", hartree(result.nuclear_repulsion));
-    return energy;
-}
-
 std::string update_name(opt::HessianUpdate update) {
     switch (update) {
     case opt::HessianUpdate::bfgs: return "bfgs";
@@ -202,61 +192,11 @@ struct OptimizeExtension {
         const bool enabled = spatial.enabled;
         const Index atoms = static_cast<Index>(context.molecule.nuclei().size());
 
-        // The first gradient (evaluation 1), with the covariance check of the
-        // working group when symmetry is enabled.
-        const grad::GradientProblem<Real> problem{context.molecule, context.basis, context.kind, context.problem,
-                                                  context.result, context.options.method,
-                                                  context.options.overlap_eigenvalue,
-                                                  enabled ? &spatial.working : nullptr, enabled};
-        auto first_gradient = std::make_shared<grad::Gradient<Real>>([&] {
-            try {
-                return grad::hf_gradient(problem);
-            } catch (const Error& error) {
-                first_evaluation_error(error);
-            }
-        }());
         const auto counts = context.molecule.electron_counts();
-        const bool uhf = context.options.method == mahoqc::scf::Method::uhf;
         const Index k = context.problem.overlap.rows();
-        const auto occupied_columns = [&](const mahoqc::linalg::Matrix<Real>& c, Index n) {
-            mahoqc::linalg::Matrix<Real> block(c.rows(), n);
-            for (Index j = 0; j < n; ++j) {
-                for (Index i = 0; i < c.rows(); ++i) { block(i, j) = c(i, j); }
-            }
-            return block;
-        };
-        grad::FirstEvaluation<Real> first{context.result.total,
-                                          grad::energy_scale(context.result),
-                                          first_gradient->total.clone(),
-                                          enabled ? first_gradient->diagnostics.symmetry_defect : std::optional<Real>{},
-                                          static_cast<Index>(context.result.history.size()),
-                                          first_gradient->warnings,
-                                          occupied_columns(context.result.coefficients, counts.alpha),
-                                          uhf ? std::optional{occupied_columns(context.result.unrestricted->coefficients_beta,
-                                                                               counts.beta)}
-                                              : std::nullopt,
-                                          context.result.labels,
-                                          context.result.coefficients.columns(),
-                                          k - context.result.coefficients.columns()};
-
-        // The basis at a later geometry: the same input, the basis-set data
-        // read once from the data directory.
-        struct BasisCache {
-            std::optional<mahoqc::basis::BasisSetFile> data;
-        };
-        auto cache = std::make_shared<BasisCache>();
-        const mahoqc::basis::BasisInput basis_input = context.basis_input;
-        auto basis_factory = [cache, basis_input](const mahoqc::system::Molecule<Real>& m) -> mahoqc::basis::BasisSet<Real> {
-            if (basis_input.name && !cache->data) {
-                mahoqc::basis::DataUse scratch;
-                const auto directory = mahoqc::basis::find_data_directory(data_location());
-                cache->data = mahoqc::basis::read_basis_set(directory, *basis_input.name, scratch);
-            }
-            return mahoqc::basis::make_basis_set_from_data(m, basis_input, cache->data ? &*cache->data : nullptr);
-        };
-        mahoqc::scf::ScfOptions<Real> options = context.options;
-        options.prepare = nullptr;
-        grad::EvaluatorSettings<Real> evaluator_settings{context.molecule, basis_factory, context.kind, options};
+        auto first_gradient = reference_gradient(context, "initial point");
+        grad::FirstEvaluation<Real> first = reference_state(context, *first_gradient);
+        auto evaluator_settings = gradient_settings(context);
         if (enabled) {
             evaluator_settings.working = &spatial.working;
             evaluator_settings.catalogue = &spatial.catalogue;

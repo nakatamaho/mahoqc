@@ -1056,12 +1056,9 @@ the per-atom overrides and the isotope table read by `system`.
 
 0. (proposed) Resolve masses during input validation, before the
    reference evaluation: input override per atom, else the isotope table.
-   The table is read only if some atom has no override. Until the isotope
-   data are imported no table is installed; the run then behaves as with
-   an empty table, and an atom without override is `invalid_input` at
-   `frequencies.masses` naming the atom and its element and stating that
-   no isotope table is installed. After the import the same error names
-   an element absent from the table. No SCF runs before masses are
+   The installed table is read only if some atom has no override. An
+   uncovered element is `invalid_input` at `frequencies.masses` naming
+   the atom and its element. No SCF runs before masses are
    resolved ([errors](#validation-and-errors)).
 1. Evaluate the reference energy and gradient at the input geometry with
    the input's symmetry policy (projected geometry when enabled).
@@ -1101,14 +1098,52 @@ the per-atom overrides and the isotope table read by `system`.
    reports only the retained/dropped gap and its gate (`overlap_gap`,
    `overlap_gap_gate`).
 
+### Part D implementation choices (2026-12-15)
+
+- Follow C1, C7, C8, C10, C12, C14 and C15 for consistent indexing,
+  error context, warning deduplication, validation and restart. Evaluation
+  1 is the reference; displaced calls always name 1, without labels or
+  blocking. Pair checks name both signs because neither point alone is
+  identifiable as the cause. Displacement counts exclude the reference.
+- Use the J2 basis and diagonalize its complementary projector (select
+  the known number of largest eigenvalues, separated by a unit gap) to
+  avoid dividing by nearly dependent Cartesian pivots. Report both
+  residuals as maximum absolute entries in full mass-weighted coordinates,
+  unit `hartree_per_bohr_squared_per_electron_mass`. Test stationarity in
+  Cartesian force units after removing rigid motion, not after mass scaling
+  or restriction to a symmetry species, so isotope overrides cannot change
+  the warning. A single atom has empty spectra and a zero-column side-car.
+- The step is a scalar threshold in bohr. Echo the original token and kind
+  if supplied; serialize the default and effective threshold in working precision.
+  At each actual reference coordinate $x$ after projection, store both working
+  endpoints $x_+=x+h$, $x_-=x-h$ before either evaluation. Require finite
+  endpoints and finite positive lengths $d=x_+-x,x-x_-$ with
+  $\lvert d-h\rvert\le h\sqrt e$ for each. Otherwise refuse with
+  `numerical_failure`, null location, coordinate, sign and advice to recenter
+  or increase precision. Use those endpoints and the original denominator.
+  This screens relative distortion at the nominal default Hessian error scale
+  of [`FRQ-EQ-106`](../derivations/gradients/harmonic-frequencies.md#frq-eq-106),
+  not all finite-precision frame dependence or gradient errors. Echo an omitted mass list as
+  empty to distinguish defaults from overrides. Resolve the installed
+  table relative to the executable independently of basis overrides;
+  `MAHOQC_ISOTOPE_DATA_DIR` overrides that directory with an absolute
+  path for relocation, like the corresponding basis variable.
+  Pin the reviewed digest in the reader as well as in provenance to detect
+  replacement of both files. Only the data file enters runtime provenance.
+- Evaluate energy differences about the reference to limit cancellation.
+  Keep the proposed step, slope and noise factors. At 0.01 bohr the trial
+  fourth-derivative scale of 1 rejected smooth H2 and OH (ratios 1.669
+  and 1.406); use 4 for about a factor of two margin over the largest
+  observed ratio in the truncation regime. This is not an error bound.
+
 <a id="branch-consistency"></a>
 ### Branch checks of the displaced evaluations (proposed)
 
 M3 re-occupies by aufbau at every iteration, and displaced evaluations run
 without symmetry. If the reference determinant is not the aufbau state of
 the unconstrained problem (for example a symmetry-blocked state with
-per-species occupations), a displaced SCF can relax to another branch. Such
-a column is detected with numbers already computed: the energies
+per-species occupations), a displaced SCF can relax to another branch. We test
+for inconsistency with numbers already computed: the energies
 $E_0$, $E_{k}^{\pm}=E(\mathsf r_0\pm h\mathbf e_k)$ and the gradients
 $\mathsf g_0$, $\mathsf g_k^{\pm}$. Let $\varepsilon_E$ be the energy
 resolution defined for the [optimizer](#optimizer) (the same formula,
@@ -1123,7 +1158,7 @@ two residuals below. For every coordinate $k$:
 
 - **Slope check.** $\lvert E_k^{+}-E_k^{-}-2hg_{0,k}\rvert\le\tfrac h2t_k+4\varepsilon_E+4h\varepsilon_g$.
 - **Curvature check.** $\lvert E_k^{+}+E_k^{-}-2E_0-h^{2}\mathsf D_{kk}\rvert\le16\varepsilon_E+4h\varepsilon_g+\tfrac14K_4h^{4}$,
-  with $K_4=1$ hartree per bohr⁴ (provisional).
+  with $K_4=4$ hartree per bohr⁴ (calibration above).
 - **Overlap check.** `continuity` $\ge1/\sqrt2$ for every displaced
   evaluation whose provider returns it (for HF $\varsigma_{\min}$,
   [provider](#provider-hf)).
@@ -1134,9 +1169,12 @@ gradient, both required; the slope and curvature checks always run, and
 there is no path that skips them. The overlap check runs whenever the
 provider supplies `continuity` (always for HF).
 
-The factors are proposed and calibrated in part D on the regression set;
-a branch change typically moves the energy by many orders of magnitude more
-than these gates. The output reports the largest ratio of each residual to
+The factors are calibrated on the part D examples. Longitudinal probes
+and finite overlap cannot certify mixed derivatives or state identity.
+Even on a smooth stiff surface the fourth-order residual can scale like the
+curvature gate and exceed it over several steps. A failed consistency check
+is fatal, not proof of switching. Keep the C18 reference scale and all J1
+gates; no automatic retry, adaptive step or stronger state tracking. The output reports the largest ratio of each residual to
 its gate. The alternative of refusing a reference occupation that is not
 the unconstrained aufbau state was not chosen, because it would forbid
 frequencies for legitimate symmetry-blocked states whose displaced runs
@@ -1153,10 +1191,10 @@ Table I and Table A), redistributed under CC BY 3.0 with attribution.
 [Meija et al. (2016)](../references/bibliography.md#meija-2016) (CC BY-NC-ND
 4.0) is cited as the basis of the choice of the isotope (Table 1, Column 9);
 no abundance value is stored. A tie between the two most abundant isotopes
-is an error at import time; there is no fallback to Column 6. **No value is
-written into the repository by this design**; the import is a later
-contribution. File layout, key names and procedure details below are
-(proposed).
+is an error at import time; there is no fallback to Column 6. The 2026-12-15
+owner-approved import uses two independent tool transcriptions of the same
+PDF text layer, not two human readers. The data are **not human-checked**;
+the owner requires no human page check. See the [AI image checks](../verification/gradients.md#part-d-implementation-record).
 
 - **Location.** `modules/system/data/isotopes/most-abundant-isotopes.json`
   with a provenance record `most-abundant-isotopes.provenance.json` beside
@@ -1176,7 +1214,7 @@ contribution. File layout, key names and procedure details below are
 - **Provenance record.** References with DOI, the AME table (I or A) and
   page of each mass, the Meija et al. Column 9 page used for each choice
   (page only, no abundance value), transcription date, the person or tool
-  that transcribed and the person who checked independently, every
+  that transcribed and the independent run (human checker null), every
   correction with its source, the SHA-256 of the data file, the CC BY 3.0
   attribution of AME2020 and the licence statement of Meija et al. The rules of
   [published parameter sets](../../SOURCE_INDEPENDENCE.md#published-parameter-sets)
@@ -1189,7 +1227,7 @@ contribution. File layout, key names and procedure details below are
   writes no file (owner D4); resolving such an element needs a new owner
   decision. (2) Read the atomic mass of that nuclide from Table I in micro-u, or from
   Table A when it lists the nuclide with more digits; reject values marked
-  `#`. (3) A second person repeats steps 1–2 without seeing the first file;
+  `#`. (3) An independent AI run repeats steps 1–2 without seeing the first file;
   the two files must be identical. (4) A checker script compares the file
   against its provenance digest and checks ordering, uniqueness, the key
   grammar and that every mass number is consistent with the symbol.
@@ -1237,8 +1275,7 @@ Owner Q9 asked for a proposal; the default is kept simple.
   structure the user disables symmetry or requests a subgroup.
 - **Frequencies.** The reference evaluation uses the input policy. Displaced
   evaluations run with symmetry disabled, since a Cartesian displacement
-  breaks the group; a displaced run that leaves the reference branch is
-  caught by the [branch checks](#branch-consistency) and is
+  breaks the group; failure of any [consistency check](#branch-consistency) is
   `numerical_failure`. The Hessian defect
   $\max_g\lVert T_g\mathsf HT_g^{T}-\mathsf H\rVert_{\max}$ over the working
   group is reported. Species labels of the normal modes are **deferred**:
@@ -1371,7 +1408,7 @@ invalid restart reports the M5 option):
 | --- | --- |
 | Unknown or malformed M5 option, threshold below its floor, $\Delta_0>\Delta_{\max}$ | `invalid_input` at the offending key |
 | Repeated or out-of-range atom in `frequencies.masses`; nonpositive mass | `invalid_input` at `frequencies.masses[i].atom` or `.mass` |
-| Element without a tabulated mass and no input mass, including every element while no isotope table is installed (before the import) | `invalid_input` at `frequencies.masses`, naming the atom and element; raised during validation, before any SCF |
+| Element without a tabulated mass and no input mass | `invalid_input` at `frequencies.masses`, naming the atom and element; raised during validation, before any SCF |
 | Installed isotope data file unreadable or failing its digest (read only if some atom has no input mass) | `io_failure` or `invalid_input` at `frequencies.masses`, as for basis data |
 | SCF nonconvergence at any geometry | `not_converged`, null location, message with evaluation index and displacement or iteration |
 | Retained or dropped overlap count changes between geometries; retained/dropped gap unresolved | `numerical_failure`, null location |
@@ -1381,8 +1418,16 @@ invalid restart reports the M5 option):
 | Optimization cap exhausted | `not_converged`, null location, last four measures in the message |
 | Two nuclei coincide after a step | `numerical_failure` (the step, not the input, produced it) |
 
-No partial results or success side-cars accompany an error, following the
-common rule. Owner (D6, 2026-12-13): this holds for `not_converged` from
+Both clients reject insufficient initial rank as `invalid_input` at `basis`.
+At displaced evaluations the overlap reduction compares rank to the initial
+rank before carrying orbitals or solving. Any change, including zero or a
+nonzero rank below occupancy, is `numerical_failure` with evaluation context
+and null location. Invalid dimensions or cutoff remain input errors.
+
+No partial results accompany an error. Validation and calculation failures
+publish no success files, including restart archives. Late I/O failure can
+leave a subset of complete files, replacing previous files: publication is
+[per file](side-car-format.md), not transactional. Owner (D6, 2026-12-13): this holds for `not_converged` from
 `mahoqc-optimize` as well; the error document carries no last geometry or
 trajectory (the message states the last four measures, as above).
 

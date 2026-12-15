@@ -69,7 +69,10 @@ integer. Reading a string back at the same precision gives the same value.
 | `hartree` | Hartree energy (atomic unit); all energies and energy-like matrices, and the net torque of `mahoqc-scf-gradient` |
 | `bohr` | Bohr radius (atomic unit); all output lengths |
 | `hartree_per_bohr` | Hartree per bohr (atomic unit of force); nuclear gradients of [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#output) (M5 part B) and forces of [`mahoqc-optimize`](mahoqc-optimize.md#output) (M5 part C) |
-| `hartree_per_bohr_squared` | Hartree per bohr squared; input only, the `optimization.initial_hessian_scale` of [`mahoqc-optimize`](mahoqc-optimize.md#input) |
+| `hartree_per_bohr_squared` | Hartree per bohr squared; Cartesian Hessian, asymmetry and symmetry defect of [`mahoqc-frequencies`](mahoqc-frequencies.md#output), and the `optimization.initial_hessian_scale` of [`mahoqc-optimize`](mahoqc-optimize.md#input) |
+| `hartree_per_bohr_squared_per_electron_mass` | Mass-weighted external residuals |
+| `electron_mass`, `unified_atomic_mass_unit` | Assigned mass and its input or tabulated value |
+| `reciprocal_centimeter` | Signed harmonic wavenumbers, additional to energies in hartree |
 | `angstrom` | $10^{-10}$ m; input lengths only (geometries, the trust radii of `mahoqc-optimize`) |
 | `dimensionless` | No unit, for array quantities such as overlaps, coefficients and densities |
 | `second` | SI second; only the timings of `run` |
@@ -90,7 +93,7 @@ Outputs are in atomic units. The constants set is CODATA 2022, named
 | `processor` | Model name of the first processor in `/proc/cpuinfo` |
 | `scalar_type` | `name`, `precision_bits`, `rounding` (`nearest_even`), and for `mpfr` also `exponent_minimum` and `exponent_maximum`; `null` when the failure precedes the choice of type |
 | `constants_set` | `CODATA2022` |
-| `data_files` | The external data files read and verified, in the order read: for a basis set `kind` (`basis_set`), `name`, `file`, `sha256`, `bse_name`, `bse_version`. `[]` when none was read |
+| `data_files` | The external data files read and verified, in the order read: for a basis set `kind` (`basis_set`), `name`, `file`, `sha256`, `bse_name`, `bse_version`; for isotope masses `kind` (`isotope_masses`), `name`, `file`, `sha256`. `[]` when none was read |
 | `threads` | `linear_algebra`: the thread count of the back end of the scalar type (that of BLAS and LAPACK for `binary32` and `binary64`, 1 for MPLAPACK) |
 
 A string that cannot be determined is `"unknown"`; a number that cannot be
@@ -137,7 +140,7 @@ the input is read, `input`, `thresholds`, `provenance.scalar_type` and
 `provenance.threads.linear_algebra` are `null`. An error document has no
 partial results, and no success side-car is promised.
 
-`mahoqc-scf`, `mahoqc-scf-gradient`, `mahoqc-optimize` and `mahoqc-symmetry` prefix the message of every error that occurs
+`mahoqc-scf`, `mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies` and `mahoqc-symmetry` prefix the message of every error that occurs
 after the molecule has been validated with `Detected group: <group>; `, where
 `<group>` is the detected point group, or `undetermined` before detection has
 succeeded.
@@ -145,7 +148,9 @@ succeeded.
 <a id="side-car-files"></a>
 ## Side-car files
 
-An array with more elements than `output.inline_limit`, and in `mahoqc-scf`
+In [`mahoqc-frequencies`](mahoqc-frequencies.md#output), `hessian` and
+`normal_modes` are always side-cars; the spectra stay inline.
+An array with more elements than `output.inline_limit`, and in `mahoqc-scf`,
 `mahoqc-scf-gradient` and `mahoqc-optimize` every coefficient and density
 matrix (in `mahoqc-scf-gradient` also the energy-weighted density, quantity
 name `density_energy_weighted`, unit `hartree`; in `mahoqc-optimize` also the
@@ -197,7 +202,13 @@ On x86-64 the NumPy type `float128` is the 80-bit extended format, not
 binary128; a `binary128` file needs a reader for the IEEE encoding.
 
 A side-car is written under a temporary name and renamed when complete, so an
-interrupted run leaves no truncated file under the final name. Keep the JSON
+interrupted run leaves no truncated file under the final name. This protects
+**one file**, not a set. Validation and calculation failures publish no new
+success files, including restart archives. A late `io_failure` at
+`output.directory` can leave some complete files, even replacements of
+older files, without success JSON. Use a fresh directory or prefix. Discard
+files from a failed run; if names were reused, check hashes against prior
+JSON and restore from backup or rerun before using those results. Keep the JSON
 output together with its side-cars: the descriptions refer to them by name and
 checksum. Which arrays may leave the JSON is fixed: geometries, per-atom
 quantities, scalars and iteration histories are always inline

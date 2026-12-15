@@ -536,9 +536,12 @@ JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
             return spatial.prepare(basis, matrices.overlap, x);
         };
     }
-    constexpr bool validates = requires { extension.before_scf(input, options, parts); };
+    constexpr bool needs_molecule = requires { extension.before_scf(input, options, parts, molecule); };
+    constexpr bool validates = needs_molecule || requires { extension.before_scf(input, options, parts); };
     const auto validated = [&] {
-        if constexpr (validates) {
+        if constexpr (needs_molecule) {
+            return extension.before_scf(input, options, parts, molecule);
+        } else if constexpr (validates) {
             return extension.before_scf(input, options, parts);
         } else {
             return 0;

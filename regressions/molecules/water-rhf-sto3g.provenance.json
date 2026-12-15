@@ -1,0 +1,6 @@
+{
+  "schema": {"name": "mahoqc-molecule-provenance", "version": 1},
+  "kind": "constructed",
+  "description": "MahoQC 236b22a mahoqc-optimize, water.xyz, neutral singlet RHF/STO-3G binary64 defaults, final_geometry converted from bohr to angstrom with CODATA2022 and rounded to 12 decimal places.",
+  "reference": null
+}

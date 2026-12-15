@@ -17,12 +17,12 @@ Headers shared by several executables live in `apps/common/`: the basis and
 symmetry input helpers, and the M3/M4 SCF driver
 ([`scf_driver.hpp`](common/scf_driver.hpp) with
 [`scf_calculate.hpp`](common/scf_calculate.hpp)) on which `mahoqc-scf`,
-`mahoqc-scf-gradient` and `mahoqc-optimize` are built.
+`mahoqc-scf-gradient`, `mahoqc-optimize` and `mahoqc-frequencies` are built.
 
 The executables are built into `<build>/bin/` and installed into
 `<prefix>/bin/` (more precisely `CMAKE_INSTALL_BINDIR`), next to the
 basis-set data directory `<build>/share/mahoqc/basis/bse/` or
-`<prefix>/share/mahoqc/basis/bse/` that `mahoqc-integrals`, `mahoqc-scf`, `mahoqc-symmetry`, `mahoqc-scf-gradient` and `mahoqc-optimize` read
+`<prefix>/share/mahoqc/basis/bse/` that `mahoqc-integrals`, `mahoqc-scf`, `mahoqc-symmetry`, `mahoqc-scf-gradient`, `mahoqc-optimize` and `mahoqc-frequencies` read
 ([`docs/design/architecture.md`](../docs/design/architecture.md#build-and-install-layout)):
 
 ```bash
@@ -38,4 +38,5 @@ cmake --install build/dev --prefix <prefix>
 | [`mahoqc-scf`](scf/main.cpp) | `scf` | M3, M4 C | [`scf.md`](../docs/design/scf.md) (RHF/UHF/ROHF, DIIS, restart, symmetry) | [`mahoqc-scf.md`](../docs/manual/mahoqc-scf.md) |
 | [`mahoqc-symmetry`](symmetry/main.cpp) | `symmetry` | M4 A–B | [`symmetry.md`](../docs/design/symmetry.md) (geometry, species and optional AO adaptation) | [`mahoqc-symmetry.md`](../docs/manual/mahoqc-symmetry.md) |
 | [`mahoqc-scf-gradient`](scf_gradient/main.cpp) | `scf_gradient` | M5 B | [`gradients.md`](../docs/design/gradients.md#executables) (the M3 SCF followed by the analytic RHF, UHF or ROHF gradient) | [`mahoqc-scf-gradient.md`](../docs/manual/mahoqc-scf-gradient.md) |
+| [`mahoqc-frequencies`](frequencies/main.cpp) | `frequencies` | M5 D | [Hessian and harmonic analysis](../docs/design/gradients.md#hessian-and-frequencies) | [Manual](../docs/manual/mahoqc-frequencies.md) |
 | [`mahoqc-optimize`](optimize/main.cpp) | `optimization` | M5 C | [`gradients.md`](../docs/design/gradients.md#optimizer) (the M3 SCF at the start, then trust-region BFGS with analytic Hartree–Fock gradients) | [`mahoqc-optimize.md`](../docs/manual/mahoqc-optimize.md) |

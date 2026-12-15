@@ -78,6 +78,11 @@ cc-pVDZ at 256 bits write a text side-car of about 28 MB
 ([`water-ccpvdz-mpfr`](../../samples/M000002/water-ccpvdz-mpfr/README.md)).
 These timings illustrate the ratios; they are not a benchmark.
 
+For [`mahoqc-frequencies`](mahoqc-frequencies.md), the default step shrinks
+as the fourth root of the spacing at one. Check the [measured step sensitivity](../verification/gradients.md#part-d-implementation-record)
+before interpreting a small binary32 splitting. The force test for the
+stationarity warning also tightens with precision.
+
 <a id="refused-cases"></a>
 ## Refused cases
 

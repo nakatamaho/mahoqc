@@ -31,7 +31,7 @@ from . import exact
 from .documents import (CURRENT_VERSIONS, MILESTONE_DIRECTORY, SELF_REFERENCE, Comparison,
                         DocumentError, ExpectedError, ExternalQuantity, bibliography_anchors, case_name_problem,
                         check_molecule_provenance, check_schema, check_xyz, external_precision_problems,
-                        integer_value, is_ignored, load, milestone_directory_name, milestone_number,
+                        first_difference, integer_value, is_ignored, load, milestone_directory_name, milestone_number,
                         milestone_short_name, output_directory_problem, parse_comparison, parse_external_reference, parse_xyz,
                         printable, revision_problem, self_reference_problems, symlink_problem, symlinks_below,
                         symlinks_on_path)
@@ -47,13 +47,14 @@ FAST_CASE_SECONDS = 10
 THREAD_VARIABLES = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
                     "BLIS_NUM_THREADS", "GOTO_NUM_THREADS", "VECLIB_MAXIMUM_THREADS")
 
+# Do not use a caller's isotope table in place of the producer's data.
 # The environment variables removed from every case run. MAHOQC_BASIS_DATA_DIR
 # chooses the basis-set data directory outside the input; without it the
 # executable of the build tree reads the data directory of the build tree, the
 # copy of the committed source directory, so that self references are always
 # produced from the committed data (docs/design/basis.md, "Finding the data
 # directory"; docs/design/regression-harness.md, "Running a case").
-REMOVED_VARIABLES = ("MAHOQC_BASIS_DATA_DIR",)
+REMOVED_VARIABLES = ("MAHOQC_BASIS_DATA_DIR", "MAHOQC_ISOTOPE_DATA_DIR")
 
 
 class Case:
@@ -504,27 +505,66 @@ def case_external_problems(case: Case) -> list[str]:
     return problems
 
 
+def positive_threshold(key: str, record: dict, scalar: exact.ScalarType):
+    try:
+        value = exact.real_of_json(record[key])
+        if value is not None:
+            rounded = (exact.round_to_binary(value, scalar.name) if scalar.is_binary
+                       else exact.round_significand(value, scalar.precision_bits))
+            if rounded > 0:
+                return rounded
+    except (exact.NumberError, exact.EncodingError):
+        pass
+    raise DocumentError([f"{key} must be finite and positive in {scalar.tag}"])
+
+
 def check_geometry_limits(effective: dict, supplied: dict, scalar: exact.ScalarType,
                           unavailable: bool) -> None:
     """Check effective lengths, not the decimal text retained by the echo."""
-    def positive(key, record):
-        try:
-            value = exact.real_of_json(record[key])
-            if value is not None:
-                rounded = (exact.round_to_binary(value, scalar.name) if scalar.is_binary
-                           else exact.round_significand(value, scalar.precision_bits))
-                if rounded > 0:
-                    return rounded
-        except (exact.NumberError, exact.EncodingError):
-            pass
-        raise DocumentError([f"{key} must be finite and positive in {scalar.tag}"])
 
     if unavailable and effective["symmetry_distance"] is None and effective["symmetry_arithmetic"] is None:
         return
-    distance = positive("symmetry_distance", effective)
-    positive("symmetry_arithmetic", effective)
-    if "symmetry_distance" in supplied and distance != positive("symmetry_distance", supplied):
+    distance = positive_threshold("symmetry_distance", effective, scalar)
+    positive_threshold("symmetry_arithmetic", effective, scalar)
+    if "symmetry_distance" in supplied and distance != positive_threshold("symmetry_distance", supplied, scalar):
         raise DocumentError([f"Effective symmetry_distance differs from the override in {scalar.tag}"])
+
+
+def frequency_thresholds(echo: dict, supplied: dict, output: dict | None, scalar: exact.ScalarType) -> dict:
+    """Validate diagnostics separately from the four defaults that enter the echo."""
+    keys = {"overlap_eigenvalue", "energy_change", "orbital_gradient", "finite_difference_step"}
+    geometry = {"symmetry_distance", "symmetry_arithmetic"}
+    diagnostics = {"energy_resolution", "gradient_symmetry"}
+    if not isinstance(supplied, dict) or not supplied.keys() <= keys | {"symmetry_distance"}:
+        raise DocumentError(["mahoqc-frequencies input has invalid threshold keys"])
+    effective = output.get("thresholds") if isinstance(output, dict) else None
+    if not isinstance(effective, dict) or effective.keys() != keys | geometry | diagnostics:
+        raise DocumentError(["Invalid effective frequency threshold keys"])
+    results = output.get("results")
+    reference = results.get("reference") if isinstance(results, dict) else None
+    symmetry = reference.get("symmetry") if isinstance(reference, dict) else None
+    enabled = echo["symmetry"]["enabled"]
+    if (not isinstance(symmetry, dict) or "symmetry" in results or not isinstance(enabled, bool)
+            or symmetry.get("enabled") is not enabled
+            or symmetry.get("selection") not in (("full", "requested", "partial_aufbau") if enabled else ("off",))
+            or not isinstance(symmetry.get("detected_group"), str) or not symmetry["detected_group"]
+            or (enabled and symmetry["detected_group"] == "undetermined")):
+        raise DocumentError(["Invalid results.reference.symmetry"])
+    unavailable = len(echo["system"]["geometry"]["atoms"]) == 1 or symmetry["detected_group"] == "undetermined"
+    for key, value in effective.items():
+        if unavailable and key in geometry:
+            if value is not None:
+                raise DocumentError([f"Expected null {key}"])
+        elif not isinstance(value, JsonNumber if scalar.name in ("binary32", "binary64") else str):
+            raise DocumentError([f"Wrong effective type for {key}"])
+    check_geometry_limits(effective, supplied, scalar, unavailable)
+    if unavailable and "symmetry_distance" in supplied:
+        positive_threshold("symmetry_distance", supplied, scalar)
+    for key in keys | diagnostics:
+        value = positive_threshold(key, effective, scalar)
+        if key in supplied and value != positive_threshold(key, supplied, scalar):
+            raise DocumentError([f"Effective {key} differs from the override in {scalar.tag}"])
+    return {key: effective[key] for key in keys} | supplied
 
 
 def expected_echo(case: Case, scalar_type: exact.ScalarType, input_stem: str = "input",
@@ -569,7 +609,17 @@ def expected_echo(case: Case, scalar_type: exact.ScalarType, input_stem: str = "
     numerics_echo["threads"] = numerics.get("threads", JsonNumber("1"))
     numerics_echo["thresholds"] = {}
     program = case.comparison.program if case.comparison else None
-    if program in ("mahoqc-scf", "mahoqc-symmetry"):
+    if program == "mahoqc-frequencies":
+        if (not isinstance(document.get("method"), dict) or not isinstance(document.get("basis"), dict)
+                or not isinstance(document.get("symmetry", {}), dict)
+                or not isinstance(document.get("frequencies", {}), dict)):
+            raise DocumentError(["Invalid frequency case sections"])
+        echo["method"] = {"max_iterations": JsonNumber("200"), "guess": {"kind": "core"}} | document["method"]
+        echo["basis"] = {"functions": "spherical"} | document["basis"]
+        echo["symmetry"] = {"enabled": True} | document.get("symmetry", {})
+        echo["frequencies"] = {"masses": []} | document.get("frequencies", {})
+        numerics_echo["thresholds"] = frequency_thresholds(echo, numerics.get("thresholds", {}), output, scalar_type)
+    elif program in ("mahoqc-scf", "mahoqc-symmetry"):
         # Only the solver defaults enter the echo. Geometry limits are
         # diagnostics; preserve the original text of any distance override.
         keys = {"overlap_eigenvalue"} if "basis" in document else set()
@@ -726,6 +776,15 @@ def run_case(tree: Tree, case: Case, scalar_type: exact.ScalarType, program: Pat
         result.problems.append(f"the output is not a JSON document: {error}")
         return result
     result.problems += check_output(result.document, scalar_type, completed.returncode, expected)
+    if (not result.problems and expected is None and case.comparison
+            and case.comparison.program == "mahoqc-frequencies"):
+        try:
+            echo = expected_echo(case, scalar_type, output=result.document)
+            difference = first_difference(result.document.get("input"), echo)
+            if difference is not None:
+                result.problems.append(f"Frequency echo differs at input.{difference}")
+        except DocumentError as error:
+            result.problems += error.problems
     return result
 
 

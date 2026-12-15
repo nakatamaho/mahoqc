@@ -278,12 +278,12 @@ optimization::Evaluation<Real> HartreeFockEvaluator<Real>::evaluate(const Matrix
         counts.alpha, counts.beta, nuclear};
 
     // The retained rank must not change (owner D3; GRD-AS-002).
-    const auto reduction = scf::reduce_overlap<Real>(matrices.overlap, settings_.options.overlap_eigenvalue, counts.alpha);
-    const Index retained = reduction.x.columns(), dropped = k - retained;
-    if (retained != first_.retained || dropped != first_.dropped) {
-        numerical("The retained overlap rank changed from " + std::to_string(first_.retained) + " (" +
-                  std::to_string(first_.dropped) + " dropped) at the first evaluation to " + std::to_string(retained) +
-                  " (" + std::to_string(dropped) + " dropped); the energy surface is discontinuous there (GRD-AS-002)");
+    // A displaced rank smaller than the occupied count is still a change
+    // of rank, not invalid user input. Check it before solving the SCF.
+    const auto reduction = scf::reduce_overlap<Real>(matrices.overlap, settings_.options.overlap_eigenvalue,
+                                                     counts.alpha, first_.retained);
+    if (k - reduction.x.columns() != first_.dropped) {
+        numerical("The dropped overlap count changed at the new geometry (GRD-AS-002)");
     }
 
     // The carried guess.

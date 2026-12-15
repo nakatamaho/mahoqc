@@ -409,6 +409,17 @@ were approved by the owner on 2026-12-11. Self-reference margins are change
 detectors, separate from the matched-branch binary32 cross-type budget and
 binary64 black-box tolerances.
 
+For M5 `mahoqc-frequencies` named-basis core starts, expand the case
+with spherical functions, 200 iterations, core guess, symmetry enabled and
+an empty mass list unless specified. Preserve override order, kinds and
+decimal tokens. Apply the same SCF consistency check with one additional
+positive effective threshold, `finite_difference_step`. Only these four
+solver and step values supply omitted input defaults. Require the geometry
+limits against `results.reference.symmetry` even when disabled (no historical
+exception), `gradient_symmetry` and `energy_resolution` as diagnostics, never
+as extra defaults. Explicit distance is echoed like other overrides. Check
+working-type overrides by exact rounding. This is not restart expansion.
+
 ### External reference
 
 ```json

@@ -59,6 +59,7 @@ verification record).
 | [mahoqc-scf.md](mahoqc-scf.md) | `mahoqc-scf`: RHF, UHF, ROHF with DIIS, restart and symmetry (M3, M4) |
 | [mahoqc-symmetry.md](mahoqc-symmetry.md) | `mahoqc-symmetry`: point groups, species, adapted basis (M4) |
 | [mahoqc-scf-gradient.md](mahoqc-scf-gradient.md) | `mahoqc-scf-gradient`: the SCF of `mahoqc-scf` followed by the analytic RHF, UHF or ROHF nuclear gradient (M5 part B) |
+| [mahoqc-frequencies.md](mahoqc-frequencies.md) | `mahoqc-frequencies`: harmonic analysis of finite differences of Hartree–Fock gradients, with isotope overrides (M5 part D) |
 | [mahoqc-optimize.md](mahoqc-optimize.md) | `mahoqc-optimize`: geometry optimization by trust-region BFGS in Cartesian coordinates with analytic Hartree–Fock gradients, with or without symmetry (M5 part C) |
 
 <a id="features"></a>
@@ -84,6 +85,7 @@ verification record).
 | Analytic RHF, UHF and ROHF gradients, energy-weighted density | M5 B | [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#analytic-hartreefock-gradient) | [`GRD-EQ-001`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-001)–[`GRD-EQ-003`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-003), [`GRD-EQ-005`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-005), [`DRV-EQ-001`](../formulation/gradients/derivative-integrals.md#drv-eq-001)–[`DRV-EQ-008`](../formulation/gradients/derivative-integrals.md#drv-eq-008), [`gradients.md`](../design/gradients.md#gradient) | [Pulay 1969](../references/bibliography.md#pulay-1969), [Helgaker et al. 2000](../references/bibliography.md#helgaker-jorgensen-olsen-mest) | [`gradients.md`](../verification/gradients.md#part-b-implementation-record) |
 | Gradient of truncated retained spaces, gap failure | M5 B | [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#truncated-retained-spaces) | [`GRD-EQ-004`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-004), [`GRD-AS-002`](../derivations/gradients/hartree-fock-gradients.md#grd-as-002) | none (MahoQC derivation; [source fidelity](../verification/gradients.md#source-fidelity)) | [`gradients.md`](../verification/gradients.md#part-b-implementation-record) |
 | Gradient sum rules and point-group covariance | M5 B | [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#sum-rules-and-symmetry-covariance) | [`GRD-EQ-006`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-006), [`GRD-EQ-007`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-007) | [Helgaker et al. 2000](../references/bibliography.md#helgaker-jorgensen-olsen-mest) | [`gradients.md`](../verification/gradients.md#part-b-implementation-record) |
+| Finite-difference Hessian and harmonic modes | M5 D | [`mahoqc-frequencies`](mahoqc-frequencies.md) | [`FRQ-EQ-001`](../formulation/gradients/harmonic-frequencies.md#frq-eq-001)–[`FRQ-EQ-005`](../formulation/gradients/harmonic-frequencies.md#frq-eq-005) | [Pulay 1969](../references/bibliography.md#pulay-1969), [Wang et al. 2021](../references/bibliography.md#wang-2021), [Meija et al. 2016](../references/bibliography.md#meija-2016) | [Part D](../verification/gradients.md#part-d-implementation-record) |
 | Geometry optimization: trust-region BFGS, convergence on forces and displacements | M5 C | [`mahoqc-optimize`](mahoqc-optimize.md#trust-region-bfgs-optimization) | [`OPT-EQ-003`](../formulation/gradients/geometry-optimization.md#opt-eq-003)–[`OPT-EQ-006`](../formulation/gradients/geometry-optimization.md#opt-eq-006), [`gradients.md`](../design/gradients.md#optimizer) | [Fletcher 1970](../references/bibliography.md#fletcher-1970), [Schlegel 1982](../references/bibliography.md#schlegel-1982), [Pulay 1969](../references/bibliography.md#pulay-1969) | [`gradients.md`](../verification/gradients.md#part-c-implementation-record) |
 | Search subspace without rigid motions; symmetry-constrained optimization | M5 C | [`mahoqc-optimize`](mahoqc-optimize.md#search-subspace-rigid-motions-and-symmetry) | [`OPT-EQ-001`](../formulation/gradients/geometry-optimization.md#opt-eq-001), [`OPT-EQ-002`](../formulation/gradients/geometry-optimization.md#opt-eq-002), [`gradients.md`](../design/gradients.md#rigid-motion-vectors) | [Pulay 1969](../references/bibliography.md#pulay-1969), [Helgaker et al. 2000](../references/bibliography.md#helgaker-jorgensen-olsen-mest) | [`gradients.md`](../verification/gradients.md#part-c-implementation-record) |
 
@@ -95,8 +97,8 @@ repulsion gradient to the `integrals` and `system` libraries. No executable
 writes them on their own: since part B they are used by
 [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md), which reports the nuclear
 repulsion term in `gradient_terms`, and since part C by
-[`mahoqc-optimize`](mahoqc-optimize.md). The executable `mahoqc-frequencies`
-comes with part D ([`gradients.md`](../design/gradients.md#parts)).
+[`mahoqc-optimize`](mahoqc-optimize.md). [`mahoqc-frequencies`](mahoqc-frequencies.md)
+uses them at the reference and the displaced geometries in part D ([`gradients.md`](../design/gradients.md#parts)).
 
 <a id="details"></a>
 ### Details
