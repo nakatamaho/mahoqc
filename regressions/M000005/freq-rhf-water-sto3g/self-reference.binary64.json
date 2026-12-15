@@ -1,0 +1,861 @@
+{
+  "schema": {
+    "name": "mahoqc-output",
+    "version": 3
+  },
+  "status": "success",
+  "provenance": {
+    "program": "mahoqc-frequencies",
+    "version": "0.0.0",
+    "source_revision": "05c01cf85e7b26aa5cb1a8aa686f397b1b73da78",
+    "compiler": "GNU 15.2.0",
+    "libraries": {
+      "c_library": "glibc 2.43",
+      "blas_lapack": "BLAS and LAPACK: libopenblas64.so; OpenBLAS configuration: OpenBLAS 0.3.32  USE64BITINT NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=128",
+      "gmp": "6.3.0",
+      "mpfr": "4.2.2",
+      "mpc": "1.3.1",
+      "gmpfrxx_mkii": "1.5.0",
+      "mplapack": "3.0.1 (revision f1575f6)"
+    },
+    "processor": "Intel(R) Core(TM) i5-9600 CPU @ 3.10GHz",
+    "scalar_type": {
+      "name": "binary64",
+      "precision_bits": 53,
+      "rounding": "nearest_even"
+    },
+    "constants_set": "CODATA2022",
+    "data_files": [
+      {
+        "kind": "basis_set",
+        "name": "sto-3g",
+        "file": "sto-3g.json",
+        "sha256": "6e9edeb7ae5ee1c4155dbc84b8bad9b74f07077f8136c7531f86d7f0d358b638",
+        "bse_name": "STO-3G",
+        "bse_version": "1"
+      },
+      {
+        "kind": "isotope_masses",
+        "name": "most-abundant-isotopes",
+        "file": "most-abundant-isotopes.json",
+        "sha256": "548403ef57d066d0940ef85734703ef398aaf1f0e115edb195a825cb59eb7aa3"
+      }
+    ],
+    "threads": {
+      "linear_algebra": 1
+    }
+  },
+  "input": {
+    "schema": {
+      "name": "mahoqc-input",
+      "version": 2
+    },
+    "system": {
+      "geometry": {
+        "unit": "angstrom",
+        "atoms": [
+          {
+            "element": "O",
+            "position": [
+              0,
+              0,
+              -0.032048839981
+            ]
+          },
+          {
+            "element": "H",
+            "position": [
+              0.758080654429,
+              0,
+              0.603753419991
+            ]
+          },
+          {
+            "element": "H",
+            "position": [
+              -0.758080654429,
+              0,
+              0.603753419991
+            ]
+          }
+        ]
+      },
+      "charge": 0,
+      "multiplicity": 1
+    },
+    "method": {
+      "name": "rhf",
+      "max_iterations": 200,
+      "guess": {
+        "kind": "core"
+      }
+    },
+    "basis": {
+      "name": "sto-3g",
+      "functions": "spherical"
+    },
+    "numerics": {
+      "scalar_type": "binary64",
+      "threads": 1,
+      "thresholds": {
+        "overlap_eigenvalue": 1.4210854715202004e-14,
+        "energy_change": 4.800341815181652e-12,
+        "orbital_gradient": 1.455191522836688e-11,
+        "finite_difference_step": 2.4414062500000016e-04
+      }
+    },
+    "output": {
+      "directory": ".",
+      "prefix": "input",
+      "inline_limit": 1024
+    },
+    "symmetry": {
+      "enabled": true
+    },
+    "frequencies": {
+      "masses": []
+    }
+  },
+  "thresholds": {
+    "overlap_eigenvalue": 1.4210854715202004e-14,
+    "energy_change": 4.800341815181652e-12,
+    "orbital_gradient": 1.455191522836688e-11,
+    "symmetry_distance": 4.32917899117613e-11,
+    "symmetry_arithmetic": 9.75956385970626e-15,
+    "finite_difference_step": 2.4414062500000016e-04,
+    "gradient_symmetry": 3.6479020016263517e-13,
+    "energy_resolution": 5.993511395918433e-13
+  },
+  "results": {
+    "reference": {
+      "geometry": {
+        "unit": "bohr",
+        "atoms": [
+          {
+            "element": "O",
+            "position": [
+              2.814091412190481e-17,
+              0e+00,
+              -6.0563530217133454e-02
+            ]
+          },
+          {
+            "element": "H",
+            "position": [
+              1.4325648182197508e+00,
+              0e+00,
+              1.1409286113631665e+00
+            ]
+          },
+          {
+            "element": "H",
+            "position": [
+              -1.4325648182197508e+00,
+              0e+00,
+              1.1409286113631667e+00
+            ]
+          }
+        ]
+      },
+      "energy": {
+        "total": {
+          "value": -7.496590121729885e+01,
+          "unit": "hartree"
+        },
+        "one_electron": {
+          "value": -1.2183412463770904e+02,
+          "unit": "hartree"
+        },
+        "two_electron": {
+          "value": 3.7961734290053904e+01,
+          "unit": "hartree"
+        },
+        "nuclear_repulsion": {
+          "value": 8.906489130356288e+00,
+          "unit": "hartree"
+        }
+      },
+      "gradient": {
+        "unit": "hartree_per_bohr",
+        "shape": [
+          3,
+          3
+        ],
+        "values": [
+          4.0939474033052647e-16,
+          -1.5858659815715786e-32,
+          4.96123031545892e-10,
+          -9.949865181768658e-09,
+          9.129315651520423e-32,
+          -2.480542438121347e-10,
+          9.949865265035385e-09,
+          -7.543449669948772e-32,
+          -2.480539107452273e-10
+        ]
+      },
+      "symmetry": {
+        "detected_group": "C2v",
+        "enabled": true,
+        "geometry_used": "symmetrized",
+        "center": {
+          "unit": "bohr",
+          "shape": [
+            3
+          ],
+          "values": [
+            0e+00,
+            0e+00,
+            7.404312308364e-01
+          ]
+        },
+        "axes": {
+          "unit": "dimensionless",
+          "shape": [
+            3,
+            3
+          ],
+          "values": [
+            1e+00,
+            0e+00,
+            7.376881536639585e-18,
+            -0e+00,
+            -1e+00,
+            0e+00,
+            7.376881536639585e-18,
+            -0e+00,
+            -1e+00
+          ]
+        },
+        "symmetrized_geometry": {
+          "unit": "bohr",
+          "atoms": [
+            {
+              "element": "O",
+              "position": [
+                2.814091412190481e-17,
+                0e+00,
+                -6.0563530217133454e-02
+              ]
+            },
+            {
+              "element": "H",
+              "position": [
+                1.4325648182197508e+00,
+                0e+00,
+                1.1409286113631665e+00
+              ]
+            },
+            {
+              "element": "H",
+              "position": [
+                -1.4325648182197508e+00,
+                0e+00,
+                1.1409286113631667e+00
+              ]
+            }
+          ]
+        },
+        "displacements": {
+          "unit": "bohr",
+          "shape": [
+            3,
+            3
+          ],
+          "values": [
+            2.814091412190481e-17,
+            0e+00,
+            1.3183898417423734e-16,
+            0e+00,
+            0e+00,
+            -2.220446049250313e-16,
+            0e+00,
+            0e+00,
+            0e+00
+          ]
+        },
+        "max_displacement": {
+          "value": 2.220446049250313e-16,
+          "unit": "bohr"
+        },
+        "detected": {
+          "operations": [
+            {
+              "matrix": {
+                "unit": "dimensionless",
+                "shape": [
+                  3,
+                  3
+                ],
+                "values": [
+                  1e+00,
+                  0e+00,
+                  -5.551115123125783e-17,
+                  0e+00,
+                  1e+00,
+                  0e+00,
+                  -5.551115123125783e-17,
+                  0e+00,
+                  9.999999999999999e-01
+                ]
+              },
+              "permutation": [
+                0,
+                1,
+                2
+              ]
+            },
+            {
+              "matrix": {
+                "unit": "dimensionless",
+                "shape": [
+                  3,
+                  3
+                ],
+                "values": [
+                  1e+00,
+                  0e+00,
+                  -5.551115123125783e-17,
+                  0e+00,
+                  -1e+00,
+                  0e+00,
+                  -5.551115123125783e-17,
+                  0e+00,
+                  9.999999999999999e-01
+                ]
+              },
+              "permutation": [
+                0,
+                1,
+                2
+              ]
+            },
+            {
+              "matrix": {
+                "unit": "dimensionless",
+                "shape": [
+                  3,
+                  3
+                ],
+                "values": [
+                  -1e+00,
+                  0e+00,
+                  -1.475376307327917e-17,
+                  0e+00,
+                  1e+00,
+                  0e+00,
+                  -1.4753763073279173e-17,
+                  0e+00,
+                  9.999999999999999e-01
+                ]
+              },
+              "permutation": [
+                0,
+                2,
+                1
+              ]
+            },
+            {
+              "matrix": {
+                "unit": "dimensionless",
+                "shape": [
+                  3,
+                  3
+                ],
+                "values": [
+                  -1e+00,
+                  0e+00,
+                  -1.475376307327917e-17,
+                  0e+00,
+                  -1e+00,
+                  0e+00,
+                  -1.4753763073279173e-17,
+                  0e+00,
+                  9.999999999999999e-01
+                ]
+              },
+              "permutation": [
+                0,
+                2,
+                1
+              ]
+            }
+          ],
+          "generators": [
+            1,
+            2
+          ],
+          "classes": [
+            [
+              0
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3
+            ]
+          ]
+        },
+        "working_group": "C2v",
+        "working": {
+          "operations": [
+            {
+              "matrix": {
+                "unit": "dimensionless",
+                "shape": [
+                  3,
+                  3
+                ],
+                "values": [
+                  1e+00,
+                  0e+00,
+                  -5.551115123125783e-17,
+                  0e+00,
+                  1e+00,
+                  0e+00,
+                  -5.551115123125783e-17,
+                  0e+00,
+                  9.999999999999999e-01
+                ]
+              },
+              "permutation": [
+                0,
+                1,
+                2
+              ]
+            },
+            {
+              "matrix": {
+                "unit": "dimensionless",
+                "shape": [
+                  3,
+                  3
+                ],
+                "values": [
+                  1e+00,
+                  0e+00,
+                  -5.551115123125783e-17,
+                  0e+00,
+                  -1e+00,
+                  0e+00,
+                  -5.551115123125783e-17,
+                  0e+00,
+                  9.999999999999999e-01
+                ]
+              },
+              "permutation": [
+                0,
+                1,
+                2
+              ]
+            },
+            {
+              "matrix": {
+                "unit": "dimensionless",
+                "shape": [
+                  3,
+                  3
+                ],
+                "values": [
+                  -1e+00,
+                  0e+00,
+                  -1.475376307327917e-17,
+                  0e+00,
+                  1e+00,
+                  0e+00,
+                  -1.4753763073279173e-17,
+                  0e+00,
+                  9.999999999999999e-01
+                ]
+              },
+              "permutation": [
+                0,
+                2,
+                1
+              ]
+            },
+            {
+              "matrix": {
+                "unit": "dimensionless",
+                "shape": [
+                  3,
+                  3
+                ],
+                "values": [
+                  -1e+00,
+                  0e+00,
+                  -1.475376307327917e-17,
+                  0e+00,
+                  -1e+00,
+                  0e+00,
+                  -1.4753763073279173e-17,
+                  0e+00,
+                  9.999999999999999e-01
+                ]
+              },
+              "permutation": [
+                0,
+                2,
+                1
+              ]
+            }
+          ],
+          "generators": [
+            1,
+            2
+          ],
+          "classes": [
+            [
+              0
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3
+            ]
+          ]
+        },
+        "working_axes": {
+          "unit": "dimensionless",
+          "shape": [
+            3,
+            3
+          ],
+          "values": [
+            1e+00,
+            0e+00,
+            7.376881536639585e-18,
+            -0e+00,
+            -1e+00,
+            0e+00,
+            7.376881536639585e-18,
+            -0e+00,
+            -1e+00
+          ]
+        },
+        "selection": "full",
+        "species": [
+          {
+            "species": "R1.1",
+            "dimension": 1,
+            "members": [
+              {
+                "label": "R1.1",
+                "degree": 1,
+                "characters": {
+                  "unit": "dimensionless",
+                  "shape": [
+                    4
+                  ],
+                  "complex": true,
+                  "values": [
+                    [
+                      1e+00,
+                      0e+00
+                    ],
+                    [
+                      -1e+00,
+                      0e+00
+                    ],
+                    [
+                      -1e+00,
+                      0e+00
+                    ],
+                    [
+                      1e+00,
+                      0e+00
+                    ]
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "species": "R1.2",
+            "dimension": 1,
+            "members": [
+              {
+                "label": "R1.2",
+                "degree": 1,
+                "characters": {
+                  "unit": "dimensionless",
+                  "shape": [
+                    4
+                  ],
+                  "complex": true,
+                  "values": [
+                    [
+                      1e+00,
+                      0e+00
+                    ],
+                    [
+                      -1e+00,
+                      0e+00
+                    ],
+                    [
+                      1e+00,
+                      0e+00
+                    ],
+                    [
+                      -1e+00,
+                      0e+00
+                    ]
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "species": "R1.3",
+            "dimension": 1,
+            "members": [
+              {
+                "label": "R1.3",
+                "degree": 1,
+                "characters": {
+                  "unit": "dimensionless",
+                  "shape": [
+                    4
+                  ],
+                  "complex": true,
+                  "values": [
+                    [
+                      1e+00,
+                      0e+00
+                    ],
+                    [
+                      1e+00,
+                      0e+00
+                    ],
+                    [
+                      -1e+00,
+                      0e+00
+                    ],
+                    [
+                      -1e+00,
+                      0e+00
+                    ]
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "species": "R1.4",
+            "dimension": 1,
+            "members": [
+              {
+                "label": "R1.4",
+                "degree": 1,
+                "characters": {
+                  "unit": "dimensionless",
+                  "shape": [
+                    4
+                  ],
+                  "complex": true,
+                  "values": [
+                    [
+                      1e+00,
+                      0e+00
+                    ],
+                    [
+                      1e+00,
+                      0e+00
+                    ],
+                    [
+                      1e+00,
+                      0e+00
+                    ],
+                    [
+                      1e+00,
+                      0e+00
+                    ]
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "blocks": [
+          {
+            "species": "R1.1",
+            "dimension": 1,
+            "copies": 0,
+            "offset": 0
+          },
+          {
+            "species": "R1.2",
+            "dimension": 1,
+            "copies": 1,
+            "offset": 0
+          },
+          {
+            "species": "R1.3",
+            "dimension": 1,
+            "copies": 2,
+            "offset": 1
+          },
+          {
+            "species": "R1.4",
+            "dimension": 1,
+            "copies": 4,
+            "offset": 3
+          }
+        ],
+        "constrained": true,
+        "occupations": [
+          {
+            "species": "R1.2",
+            "alpha": 1,
+            "beta": 1
+          },
+          {
+            "species": "R1.3",
+            "alpha": 1,
+            "beta": 1
+          },
+          {
+            "species": "R1.4",
+            "alpha": 3,
+            "beta": 3
+          }
+        ]
+      }
+    },
+    "masses": [
+      {
+        "atom": 0,
+        "mass": {
+          "value": 2.915694569844551e+04,
+          "unit": "electron_mass"
+        },
+        "mass_input": {
+          "value": 1.5994914619257e+01,
+          "unit": "unified_atomic_mass_unit"
+        },
+        "source": "table",
+        "mass_number": 16
+      },
+      {
+        "atom": 1,
+        "mass": {
+          "value": 1.8371526468297648e+03,
+          "unit": "electron_mass"
+        },
+        "mass_input": {
+          "value": 1.007825031898e+00,
+          "unit": "unified_atomic_mass_unit"
+        },
+        "source": "table",
+        "mass_number": 1
+      },
+      {
+        "atom": 2,
+        "mass": {
+          "value": 1.8371526468297648e+03,
+          "unit": "electron_mass"
+        },
+        "mass_input": {
+          "value": 1.007825031898e+00,
+          "unit": "unified_atomic_mass_unit"
+        },
+        "source": "table",
+        "mass_number": 1
+      }
+    ],
+    "hessian": {
+      "unit": "hartree_per_bohr_squared",
+      "shape": [
+        9,
+        9
+      ],
+      "file": "input.hessian.bin",
+      "element_type": "binary64",
+      "complex": false,
+      "byte_order": "little",
+      "symmetry": "none",
+      "sha256": "c576c8e63dadeeb9ec8351e345043087fb34183b782beb2c072fd6c4e77ac4ab"
+    },
+    "hessian_asymmetry": {
+      "value": 1.3456968872560537e-08,
+      "unit": "hartree_per_bohr_squared"
+    },
+    "external_modes": {
+      "count": 6,
+      "residual_coupling": {
+        "value": 8.843821516802215e-13,
+        "unit": "hartree_per_bohr_squared_per_electron_mass"
+      },
+      "residual_curvature": {
+        "value": 3.530312654666694e-12,
+        "unit": "hartree_per_bohr_squared_per_electron_mass"
+      }
+    },
+    "harmonic_energies": {
+      "unit": "hartree",
+      "shape": [
+        3
+      ],
+      "values": [
+        9.88745613702507e-03,
+        1.8863237394987672e-02,
+        2.0007172271177893e-02
+      ]
+    },
+    "wavenumbers": {
+      "unit": "reciprocal_centimeter",
+      "shape": [
+        3
+      ],
+      "values": [
+        2.1700457907928044e+03,
+        4.140002073580338e+03,
+        4.391066758835627e+03
+      ]
+    },
+    "imaginary_count": 0,
+    "normal_modes": {
+      "unit": "dimensionless",
+      "shape": [
+        9,
+        3
+      ],
+      "file": "input.normal_modes.bin",
+      "element_type": "binary64",
+      "complex": false,
+      "byte_order": "little",
+      "symmetry": "none",
+      "sha256": "1d7144530d49c25a38ae1fa9a1dc366da9ea59d2ed265e775e9871404c5e3126"
+    },
+    "displacements": {
+      "count": 18,
+      "total_scf_iterations": 136,
+      "min_branch_overlap": {
+        "value": 9.999999969257827e-01,
+        "unit": "dimensionless"
+      },
+      "max_slope_ratio": {
+        "value": 4.5496648918850613e-01,
+        "unit": "dimensionless"
+      },
+      "max_curvature_ratio": {
+        "value": 1.3849829737188167e-02,
+        "unit": "dimensionless"
+      }
+    },
+    "symmetry_defect": {
+      "value": 1.8104739929469815e-11,
+      "unit": "hartree_per_bohr_squared"
+    }
+  },
+  "warnings": [
+    "Constrained SCF excludes spatially broken branches; stability was not tested"
+  ]
+}

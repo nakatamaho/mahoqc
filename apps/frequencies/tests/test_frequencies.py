@@ -143,7 +143,7 @@ def contract():
 
 
 def regression(name):
-    source = REG.parent / 'samples/M000005' / name
+    source = REG / 'M000005' / name
     x = json.loads((source / 'input.json').read_text())
     d = run(x, source=source)
     r = d['results']

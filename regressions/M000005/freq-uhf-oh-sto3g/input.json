@@ -1,0 +1,7 @@
+{
+  "schema": {"name": "mahoqc-input", "version": 2},
+  "system": {"geometry": {"file": "../../molecules/oh-uhf-sto3g.xyz"}, "charge": 0, "multiplicity": 2},
+  "basis": {"name": "sto-3g"},
+  "method": {"name": "uhf"},
+  "numerics": {"scalar_type": "binary64", "threads": 1}
+}

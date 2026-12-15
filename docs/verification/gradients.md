@@ -353,8 +353,8 @@ binary32, binary64, binary128 and MPFR-256 unless stated.
 | `opt-rhf-water-distorted-sto3g` | `mahoqc-optimize` | RHF / STO-3G, symmetry off | Unconstrained path to the same minimum |
 | `opt-uhf-oh-sto3g`, `opt-rohf-oh-sto3g` | `mahoqc-optimize` | UHF, ROHF / STO-3G | Open-shell optimization |
 | `freq-rhf-h2-sto3g` | `mahoqc-frequencies` | RHF / STO-3G | One mode, five external |
-| `freq-rhf-water-sto3g` | `mahoqc-frequencies` | RHF / STO-3G | Three modes; not MPFR (cost) |
-| `freq-uhf-oh-sto3g` | `mahoqc-frequencies` | UHF / STO-3G | Open shell; not MPFR |
+| [`freq-rhf-water-sto3g`](../../regressions/M000005/freq-rhf-water-sto3g/input.json) | `mahoqc-frequencies` | RHF / STO-3G | Three modes; binary64 |
+| [`freq-uhf-oh-sto3g`](../../regressions/M000005/freq-uhf-oh-sto3g/input.json) | `mahoqc-frequencies` | UHF / STO-3G | Open shell; binary64 |
 | `opt-rhf-water-iteration-cap` | `mahoqc-optimize` | RHF / STO-3G, cap 2 | Expected `not_converged` |
 | `freq-missing-mass` | `mahoqc-frequencies` | RHF / inline even-tempered s basis with enough functions for the 44 electrons | Constructed TcH; expected `invalid_input` at `frequencies.masses` naming the Tc atom, raised during validation before any SCF evaluation. Tc has no stable isotope and hence no representative isotopic abundance, so it never has a table entry and the expectation stays valid after the data import |
 | `opt-bad-force-threshold` | `mahoqc-optimize` | RHF / STO-3G | Expected `invalid_input` for a force threshold below the orbital-gradient threshold |
@@ -1095,12 +1095,39 @@ This shares the transcribers' extraction source, not the page images.
 - [Executable tests](../../apps/frequencies/tests/test_frequencies.py): H2
   mass doubling on the identical Cartesian Hessian, side-car hashes, table
   bypass, invalid masses and steps, one atom and missing Tc mass. The
-  [water](../../samples/M000005/freq-rhf-water-sto3g/input.json) and
-  [OH](../../samples/M000005/freq-uhf-oh-sto3g/input.json) sample inputs drive
-  invariants before [case promotion](../../regressions/M000005/README.md).
+  [water and OH regression inputs](../../regressions/M000005/README.md) drive
+  the stationary-point invariants.
   They check external blocks, translation sums, symmetry, orthonormality,
   mode counts, signs and sensitivity to a 0.01 bohr step (the two-run
   water refinement is `long`; default coverage retains the water invariants).
+
+<a id="frequency-self-references"></a>
+### Frequency self references
+
+2026-12-16, Pi openai/gpt-6.3-astra. The [two cases](../../regressions/M000005/README.md)
+use binary64 only. These absolute margins detect changes on the same branch
+at the same step; they are not accuracy bounds or cross-type budgets.
+
+- Compare every Cartesian Hessian entry, including near zeros. With the
+  [default thresholds](../design/gradients.md#thresholds), 32 times the
+  orbital-gradient threshold divided by the step is about 1.91e-6 in
+  atomic units. Round up to 2e-6 hartree per bohr squared. This uses the
+  gradient-noise model of [FRQ-EQ-106](../derivations/gradients/harmonic-frequencies.md#frq-eq-106),
+  allowing for two runs and an empirical factor of 16 for SCF response.
+- For these distinct positive modes, a representative soft spring of 0.1
+  hartree per bohr squared gives a fractional frequency scale of 1e-5
+  (half the fractional curvature change, [FRQ-EQ-107](../derivations/gradients/harmonic-frequencies.md#frq-eq-107)).
+  At up to 4500 inverse centimeters, double 0.045 for projection and rounding
+  and round up to 0.1 inverse centimeters. The equivalent harmonic energy
+  allowance rounds up to 5e-7 hartree using the [conversion factor](../design/units-and-constants.md#derived-conversion-factors).
+- Require exact displacement, external and imaginary counts. Do not compare
+  iteration counts or mode columns: eigensolver signs are arbitrary.
+
+[Speed measurements](../design/regression-harness.md#measuring-the-speed),
+2026-12-16: Intel Core i5-9600, GCC 15.2.0 Release with binary128 and MPFR,
+one BLAS thread, nice 19, one-minute load 3.51–3.58. Serial CTest CPU seconds
+including children were 1.34, 1.39, 1.34 for water and 0.69, 0.69, 0.69 for OH.
+Both maxima are below 7 seconds: `fast`, neither borderline.
 
 ### Producer acceptance checks
 

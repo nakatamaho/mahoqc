@@ -1,0 +1,64 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-frequencies",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.hessian",
+      "tolerance": {
+        "kind": "algorithmic",
+        "unit": "hartree_per_bohr_squared",
+        "absolute": {
+          "binary64": "2e-6"
+        }
+      },
+      "justification": "32 orbital-gradient gates divided by the default step, rounded up for same-type gradient noise."
+    },
+    {
+      "path": "results.wavenumbers",
+      "tolerance": {
+        "kind": "algorithmic",
+        "unit": "reciprocal_centimeter",
+        "absolute": {
+          "binary64": "0.1"
+        }
+      },
+      "justification": "Half the fractional curvature allowance at a 0.1 hartree per bohr squared spring, doubled for projection at up to 4500 inverse centimeters and rounded up."
+    },
+    {
+      "path": "results.harmonic_energies",
+      "tolerance": {
+        "kind": "algorithmic",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "5e-7"
+        }
+      },
+      "justification": "The same 0.1 inverse centimeter margin converted to hartree and rounded up."
+    },
+    {
+      "path": "results.displacements.count",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "Each Cartesian coordinate requires both signs."
+    },
+    {
+      "path": "results.external_modes.count",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "Rigid-motion rank is fixed by linearity of the geometry."
+    },
+    {
+      "path": "results.imaginary_count",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "All internal modes are positive at this minimum."
+    }
+  ]
+}
