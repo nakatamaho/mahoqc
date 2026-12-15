@@ -41,10 +41,10 @@ The `mahoqc-input` document, version 2, with no keys of its own. Every key
 | `system.charge` | integer | required | Leaves a nonnegative electron count |
 | `system.multiplicity` | integer | required | $\mathcal M \ge 1$, $\mathcal M - 1 \le N$, same parity as $N$ |
 | `numerics.scalar_type` | string | required | `binary32`, `binary64`, `binary128`, `mpfr` (as built) |
-| `numerics.precision_bits` | integer | 256 | `mpfr` only; at least 256 |
+| `numerics.precision_bits` | integer | 256 | `mpfr` only; 256 to 65536 inclusive |
 | `numerics.threads` | integer | 1 | At least 1; sets the BLAS thread count recorded in the provenance (no linear algebra is done) |
 | `numerics.thresholds` | object | `{}` | Must be empty: `mahoqc-system` defines no threshold |
-| `output.directory`, `output.prefix`, `output.inline_limit` | | `.`, input file name, 1024 | Accepted and validated, without effect: no side-car file is written |
+| `output.directory`, `output.prefix`, `output.inline_limit` | | `.`, input file name, 1024 | The directory must exist and be writable even though no side-car file is written |
 | `method` | object | absent | Passed through: not interpreted, echoed as given |
 | `basis` | object | absent | Passed through |
 | `symmetry` | object | absent | Passed through |
@@ -69,6 +69,7 @@ given to `mahoqc-system` unchanged.
    coincident nuclei pair by pair.
 5. The nuclear repulsion energy: in `binary32` the size limit first, then the
    range checks pair by pair.
+6. A missing or unwritable output directory gives `io_failure` at `output.directory`.
 
 The first violation stops the run, so one input always gives the same error.
 

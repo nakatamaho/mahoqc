@@ -80,6 +80,7 @@ J calculate(const io::InputDocument& doc, const J& common, io::OutputParts& part
     out.add("species", catalogue_record(set, std::ssize(working.operations)));
     if (!input.basis.is_null())
         basis_job(input, projection.molecule, working, set, parts, results, out);
+    io::check_output_directory(input.settings.output);
     return results;
 }
 J run(const io::InputDocument& doc, io::OutputParts& parts, std::string& detected) {

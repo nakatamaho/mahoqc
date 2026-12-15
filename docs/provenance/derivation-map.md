@@ -188,6 +188,16 @@ AI assistance: Pi openai/gpt-6.3-astra, from MahoQC materials and review
 directions only; no competing QC source or library used, no implementation
 copied or translated, no known relevant prior source exposure.
 
+## Input and output follow-up (2026-12-15)
+
+Pi (openai/gpt-6.3-astra) assisted with the [schema](../design/input-output-schema.md),
+[reader](../../modules/io/src/input.cpp), executable diagnostics,
+[verification](../verification/io.md), manual and CI timeout change. The
+65536-bit input cap, uniform output directory errors and 120-minute `full`
+job budget follow the owner decisions of 2026-12-14. No equations changed.
+Only MahoQC and general software interfaces were used, not another quantum
+chemistry implementation or library.
+
 ## Black-box validation
 
 M4 part D (2026-12-13 JST): [regressions](../../regressions/M000004/README.md),

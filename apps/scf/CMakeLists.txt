@@ -6,6 +6,12 @@ mahoqc_add_executable_target(mahoqc-scf)
 
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
+    add_test(NAME executable-output-directory
+        COMMAND Python3::Interpreter -B ${CMAKE_CURRENT_SOURCE_DIR}/tests/output_directory.py
+            $<TARGET_FILE:mahoqc-system> $<TARGET_FILE:mahoqc-integrals> $<TARGET_FILE:mahoqc-symmetry>
+            $<TARGET_FILE:mahoqc-scf> $<TARGET_FILE:mahoqc-scf-gradient> $<TARGET_FILE:mahoqc-optimize>)
+    set_tests_properties(executable-output-directory PROPERTIES LABELS "io")
+
     add_test(NAME symmetry-regression-fields
         COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/symmetry_cases.py
             $<TARGET_FILE:mahoqc-scf> $<TARGET_FILE:mahoqc-symmetry> $<TARGET_FILE:mahoqc-integrals>

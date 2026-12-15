@@ -43,7 +43,7 @@ Every key `mahoqc-symmetry` accepts:
 | `basis.shells` | array | absent | Optional, instead of `name`: inline shells with `atom`, `angular_momentum`, `exponents`, `coefficients`, as for [`mahoqc-integrals`](mahoqc-integrals.md#the-basis-section) |
 | `basis.functions` | string | `spherical` | `cartesian` or `spherical`; `both` is refused |
 | `numerics.scalar_type` | string | required | `binary32`, `binary64`, `binary128`, `mpfr` (as built) |
-| `numerics.precision_bits` | integer | 256 | `mpfr` only |
+| `numerics.precision_bits` | integer | 256 | `mpfr` only; 256 to 65536 inclusive |
 | `numerics.threads` | integer | 1 | BLAS thread count |
 | `numerics.thresholds.symmetry_distance` | real | $16 e^{3/4} L$ | Detection tolerance in bohr ([Symmetry](symmetry.md#detection-tolerance)) |
 | `numerics.thresholds.overlap_eigenvalue` | real | $64e$ | Only with a basis: overlap eigenvalue cutoff, as in `mahoqc-scf` |
@@ -117,6 +117,7 @@ exit status 1; once the molecule has been validated the message begins with
 | `basis.functions` is `both` | `invalid_input` | `basis.functions` | `Expected a single function kind` |
 | Retained space not closed under the group | `invalid_input` | `basis` | with the cutoff and rank |
 | Arithmetic loss, failed algebra or eigensolve | `numerical_failure` | `null` | |
+| Missing or unwritable output directory, even for inline results | `io_failure` | `output.directory` | See [common errors](input-document.md#errors-common-to-all-executables) |
 | Basis-set and side-car errors | | | As for [`mahoqc-integrals`](mahoqc-integrals.md#warnings-errors-and-exit-status) |
 
 <a id="limits-per-scalar-type"></a>

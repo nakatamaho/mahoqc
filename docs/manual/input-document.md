@@ -143,24 +143,22 @@ Two nuclei whose positions are equal in the working scalar type are an error.
 | Key | Type | Default | Allowed values |
 | --- | --- | --- | --- |
 | `numerics.scalar_type` | string | required | `binary32`, `binary64`, `binary128`, `mpfr`, as built ([Precision](precision.md)) |
-| `numerics.precision_bits` | integer | 256 | Only for `mpfr`: at least 256 and at most the largest precision of the MPFR library. Given for another type it is an error |
+| `numerics.precision_bits` | integer | 256 | Only for `mpfr`: 256 to 65536 inclusive. Given for another type it is an error |
 | `numerics.threads` | integer | 1 | At least 1: the thread count of the BLAS and LAPACK library (`binary32`, `binary64`). MahoQC code itself is serial, and the MPLAPACK back ends of `binary128` and `mpfr` are serial |
 | `numerics.thresholds` | object | `{}` | Only the names the executable declares, each a positive finite real; see each executable |
 
 The output echoes the thresholds in effect in the top-level `thresholds`
 record. An executable that declares no input threshold accepts only `{}`.
 
-Caution: `numerics.precision_bits` has no practical upper bound below the MPFR
-limit. A very large value makes every number of the run that large; the
-process can exhaust memory and abort without writing a JSON document (no
-error document, exit status of the abort). Use the precision you need.
+The cap limits memory use and computation time. Even within this range,
+higher precision makes each number more expensive to store and process.
 
 <a id="output"></a>
 ## `output`
 
 | Key | Type | Default | Allowed values |
 | --- | --- | --- | --- |
-| `output.directory` | string | `.` | Nonempty relative path without a `..` component, resolved against the input directory. It must exist; MahoQC does not create it |
+| `output.directory` | string | `.` | Nonempty relative path without a `..` component, resolved against the input directory. It must exist and be writable even for inline results; MahoQC does not create it |
 | `output.prefix` | string | the input file name without its extension | A plain file name: ASCII letters, digits, `_`, `-`, `.`, not beginning with `.`. Required when the input comes from standard input and a side-car file is written |
 | `output.inline_limit` | integer | 1024 | At least 0: the largest number of elements of an array written inline; larger arrays go to side-car files |
 
@@ -185,9 +183,11 @@ observed with `mahoqc-system` (the same reader serves every executable):
 | Unknown scalar type | `invalid_input` | `numerics.scalar_type` | `Unknown scalar type "<name>"; the scalar types are binary32, binary64, binary128, and mpfr` |
 | Scalar type not built | `unsupported` | `numerics.scalar_type` | `The scalar type <name> was not built into this program` |
 | `precision_bits` for a type other than `mpfr` | `invalid_input` | `numerics.precision_bits` | `precision_bits is given only for the scalar type mpfr` |
+| `precision_bits` above 65536 | `invalid_input` | `numerics.precision_bits` | `The precision of mpfr must be at most 65536 bits, not <n>` |
 | `precision_bits` below 256 | `invalid_input` | `numerics.precision_bits` | `The precision of mpfr must be at least 256 bits, not <n>` |
 | `threads` below 1 | `invalid_input` | `numerics.threads` | `The number of threads must be at least 1` |
 | `threads` refused by the BLAS (a serial BLAS and `threads` above 1) | `invalid_input` | `numerics.threads` | the message of the linear-algebra layer |
+| Missing or unwritable output directory | `io_failure` | `output.directory` | `Cannot write to output directory <dir>` or `Cannot create <dir>/<file>.partial-<hex>: ...` |
 | Output directory with `..` or absolute | `invalid_input` | `output.directory` | `The output directory "<dir>" must be a nonempty relative path without a ".." component` |
 | No prefix for standard input when a side-car is written | `invalid_input` | `output.prefix` | `A side-car file is written, so output.prefix must be given when the input arrives on standard input` |
 | Unknown element | `invalid_input` | `system.geometry.atoms[i].element` | `"<symbol>" is not an element symbol; the elements with atomic numbers 1 to 118 are accepted` |

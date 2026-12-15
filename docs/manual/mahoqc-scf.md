@@ -68,7 +68,7 @@ Every key `mahoqc-scf` accepts:
 | `symmetry.subgroup` | string or object | absent | Work in a subgroup of the detected group: a name (`C1`, `Cs`, `Ci`, `C2`, `C2v`, `C2h`, `D2`, `D2h`) or an object `{"generators": [i, ...]}` with the single key `generators` ([Symmetry](symmetry.md#subgroup-selection)) |
 | `symmetry.occupations` | array | absent (aufbau) | Fixed counts per species: objects with `species`, `alpha`, `beta` ([Symmetry](symmetry.md#fixed-occupations)) |
 | `numerics.scalar_type` | string | required | `binary32`, `binary64`, `binary128`, `mpfr` (as built) |
-| `numerics.precision_bits` | integer | 256 | `mpfr` only; at least 256 |
+| `numerics.precision_bits` | integer | 256 | `mpfr` only; 256 to 65536 inclusive |
 | `numerics.threads` | integer | 1 | BLAS thread count |
 | `numerics.thresholds.overlap_eigenvalue` | real | $64e$ | Overlap eigenvalues below it are dropped (dimensionless) |
 | `numerics.thresholds.energy_change` | real | $16e^{4/5}$ | Absolute change of the total energy between iterations, hartree |
@@ -264,7 +264,7 @@ Observed and specified errors besides those of
 | Unavailable subgroup | `invalid_input` | `symmetry.subgroup` | `Unavailable subgroup embedding` |
 | Nonfinite physical quantity, failed eigensolve | `numerical_failure` | `null` | stage and iteration in the message |
 | Iteration cap reached | `not_converged` | `null` | `SCF did not converge after <n> iterations: energy change <dE> hartree, residual <r> hartree` |
-| Side-car cannot be written | `io_failure` | `output.directory` | `Cannot create <dir>/<file>.partial-<hex>: ...` |
+| Side-car cannot be written (including a missing or unwritable directory) | `io_failure` | `output.directory` | `Cannot create <dir>/<file>.partial-<hex>: ...` |
 
 For an odd electron count a singlet already fails the parity rule of
 `system`; a valid odd-electron doublet passes `system` and fails the RHF rule.

@@ -227,12 +227,16 @@ the file is an error. In detail:
 - a coordinate follows the number grammar of JSON, with an optional leading
   plus sign.
 
+<a id="numerics"></a>
 ### Numerics
 
 `scalar_type` is one of the names in [`scalar-types.md`](scalar-types.md). It
 has no default and is required. `precision_bits` is given only for `mpfr` and
-defaults to 256; it is at least 256 and at most the largest precision of the
-MPFR library. `threads` is the number of threads the linear-algebra back ends
+defaults to 256. The input reader accepts integers from 256 through 65536
+inclusive and reports `invalid_input` at `numerics.precision_bits` outside
+that range. The upper bound limits the memory and time cost of `mpfr` runs
+before the process establishes its numerical context.
+`threads` is the number of threads the linear-algebra back ends
 use and defaults to 1. Thresholds are optional; the defaults are functions of
 the precision, and the values in effect are echoed in the output. Each
 executable's design lists its accepted threshold names; the common reader
@@ -253,8 +257,10 @@ and echoes `{}`.
   current directory when the input arrives on standard input). An absolute
   path, a path with a `..` component, and the empty string are errors. It
   defaults to `.`, the input directory. The directory must exist; MahoQC does
-  not create it, and writing a side-car file into a missing directory fails
-  with `io_failure`.
+  not create it. At output time every executable reports a missing or
+  unwritable directory as `io_failure` at `output.directory`, even when all
+  results are inline. This check does not apply to a restart source read
+  from an earlier run.
 - `prefix` begins the name of every side-car file. It must be a plain file name
   as defined in [`side-car-format.md`](side-car-format.md#names-and-location):
   nonempty, only the ASCII letters, digits, `_`, `-`, and `.`, and not beginning

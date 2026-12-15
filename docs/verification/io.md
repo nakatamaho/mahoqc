@@ -129,7 +129,10 @@ file; a side-car file without a known prefix fails at `output.prefix`.
   name is rejected at `output.prefix` with a message that asks for the prefix,
   and a given prefix makes the file name irrelevant.
 - **Output directory.** Absolute paths, `..` components, and the empty string
-  are rejected at `output.directory`.
+  are rejected at `output.directory`. The [executable test](../../apps/scf/tests/output_directory.py)
+  checks all six programs with a missing directory and, when permissions
+  are enforced, a read-only directory. Expect exit 1 and `io_failure` at
+  `output.directory` for both inline and side-car output.
 - **Temporary files.** With a symbolic link to another file at the first
   temporary name tried, the writer draws another name; the linked file is
   unchanged and the final file is a regular file. A writer that only meets
@@ -150,8 +153,9 @@ file; a side-car file without a known prefix fails at `output.prefix`.
 - **Error documents.** A report with invalid UTF-8 in its message and location,
   not made by `error_report`, still gives a valid document with replacement
   characters.
-- **Precision.** `precision_bits` above the limit of the MPFR library is
-  rejected at `numerics.precision_bits`.
+- **Precision.** In MPFR builds [the settings test](../../modules/io/tests/test_input.cpp)
+  accepts 65536 bits without establishing that precision and rejects 65537
+  with `invalid_input` at `numerics.precision_bits`.
 
 <a id="planned-additions-m1"></a>
 ## Planned additions (M1)

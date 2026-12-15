@@ -75,6 +75,9 @@ bool is_scalar_type_name(std::string_view name) noexcept;
 // Whether the scalar type was built into this program.
 bool is_scalar_type_enabled(std::string_view name) noexcept;
 
+// Input limit, not a limit of the MPFR library.
+inline constexpr long maximum_input_precision_bits = 65536;
+
 struct Numerics {
     std::string scalar_type;
     // The precision of the mpfr type; given only for mpfr. For the other
@@ -106,6 +109,10 @@ struct OutputOptions {
     std::string prefix;
     Index inline_limit = default_inline_limit;
 };
+
+// Executables that can return all results inline must still check the
+// destination at output time. Throws io_failure at output.directory.
+void check_output_directory(const OutputOptions& output);
 
 // The parts of an input document that do not depend on the scalar type.
 struct RunSettings {

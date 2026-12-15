@@ -99,6 +99,7 @@ mahoqc::io::JsonValue calculate(const mahoqc::io::InputDocument& document,
     results.add("electron_count", mahoqc::io::JsonValue::integer(counts.total));
     results.add("alpha_electron_count", mahoqc::io::JsonValue::integer(counts.alpha));
     results.add("beta_electron_count", mahoqc::io::JsonValue::integer(counts.beta));
+    mahoqc::io::check_output_directory(input.settings.output);
     return results;
 }
 

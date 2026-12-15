@@ -29,8 +29,9 @@ the corresponding rule in [`AGENTS.md`](../../AGENTS.md).
 | `dd`, `qd` | Double-double and quad-double types | About 106 and 212 | MPLAPACK | Deferred. Not supported until a later decision. |
 
 The precision of the `mpfr` type is chosen at run time. The default is 256 bits
-and a request below 256 bits is an error. MahoQC sets no upper limit; the MPFR
-library and the available memory do. CI builds and tests the type at 256 bits.
+and a request below 256 bits is an error. The [input schema](input-output-schema.md#numerics)
+limits executable requests to 65536 bits; this is not a limit of the scalar
+type. CI builds and tests the type at 256 bits.
 Where the precision lives, and the rules that keep one process at one precision,
 are specified in [`runtime-model.md`](runtime-model.md#numerical-context).
 

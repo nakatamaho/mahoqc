@@ -9,31 +9,26 @@
 #include <array>
 #include <iostream>
 #include <iterator>
-#include <limits>
+#include <unistd.h>
 #include <utility>
 #include <vector>
 
-#if defined(MAHOQC_ENABLE_MPFR)
-#include <mpfr.h>
-#endif
-
 namespace mahoqc::io {
+
+void check_output_directory(const OutputOptions& output) {
+    // The trailing dot requires a directory, not just a writable file.
+    if (::access((output.directory / ".").c_str(), W_OK | X_OK) != 0) {
+        throw Error(ErrorKind::io_failure,
+                    "Cannot write to output directory " + output.directory.string(),
+                    "output.directory");
+    }
+}
 
 namespace {
 
 const std::string root;
 
 bool has_nul(std::string_view text) noexcept { return text.find('\0') != std::string_view::npos; }
-
-// The largest precision of the MPFR library. Only reached for the scalar type
-// mpfr, which is rejected as unsupported when it was not built.
-std::int64_t maximum_precision_bits() noexcept {
-#if defined(MAHOQC_ENABLE_MPFR)
-    return static_cast<std::int64_t>(MPFR_PREC_MAX);
-#else
-    return std::numeric_limits<long>::max();
-#endif
-}
 
 // A copy of `value`, or the integer `fallback` when `value` is null.
 JsonValue echo_integer(const JsonValue* value, std::int64_t fallback) {
@@ -111,12 +106,11 @@ Numerics read_numerics(const JsonValue& document, JsonValue& echo,
                                         std::to_string(minimum_mpfr_precision_bits) +
                                         " bits, not " + std::to_string(bits));
             }
-            if (bits > maximum_precision_bits()) {
+            if (bits > maximum_input_precision_bits) {
                 throw_invalid_input(precision_location,
                                     "The precision of mpfr must be at most " +
-                                        std::to_string(maximum_precision_bits()) +
-                                        " bits, the limit of the MPFR library, not " +
-                                        std::to_string(bits));
+                                        std::to_string(maximum_input_precision_bits) +
+                                        " bits, not " + std::to_string(bits));
             }
             result.precision_bits = static_cast<long>(bits);
         }

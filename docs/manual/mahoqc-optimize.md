@@ -91,7 +91,7 @@ the input is read from standard input, and then `output.prefix` is required
 | `optimization.max_trust_radius` | length quantity `{"value", "unit"}` | 1 bohr | $\Delta_{\max}$; positive; unit `bohr` or `angstrom` |
 | `optimization.initial_hessian_scale` | quantity `{"value", "unit"}` | 0.5 `hartree_per_bohr_squared` | $k_0$ of the initial matrix $\mathsf B_0=k_0 I$; positive; the unit must be `hartree_per_bohr_squared` |
 | `numerics.scalar_type` | string | required | `binary32`, `binary64`, `binary128`, `mpfr` (as built) |
-| `numerics.precision_bits` | integer | 256 | `mpfr` only; at least 256 |
+| `numerics.precision_bits` | integer | 256 | `mpfr` only; 256 to 65536 inclusive |
 | `numerics.threads` | integer | 1 | BLAS thread count |
 | `numerics.thresholds.overlap_eigenvalue` | real | $64e$ | Overlap eigenvalues below it are dropped; the retained and dropped counts must stay the same at every geometry |
 | `numerics.thresholds.energy_change` | real | $16e^{4/5}$ | SCF convergence of every evaluation, hartree |
@@ -358,7 +358,7 @@ first evaluation with `Evaluation 1 (initial point): `.
 | Trust radius below `max_displacement`/16 while the force tests fail | `numerical_failure` | `null` | `Trust radius collapsed to <r> bohr at evaluation <k> while the force tests fail: the energy and the gradient are inconsistent at resolvable step lengths` |
 | Two nuclei coincide after a step | `numerical_failure` | `null` | `Nuclei <i> and <j> coincide after the step from evaluation <k>` |
 | Nonfinite energy, gradient or model quantity; nonpositive model curvature | `numerical_failure` | `null` | e.g. `Nonfinite energy or gradient at evaluation <k>`, `Nonpositive reduced Hessian approximation (eigenvalue <v>)` |
-| Side-car cannot be written | `io_failure` | `output.directory` | `Cannot create <dir>/<file>.partial-<hex>: ...` |
+| Side-car cannot be written (including a missing or unwritable directory) | `io_failure` | `output.directory` | `Cannot create <dir>/<file>.partial-<hex>: ...` |
 
 Observed with the water input above in binary64: `"optimization":
 {"max_iterations": 2}` gives `not_converged`, `Detected group: C2v; Geometry

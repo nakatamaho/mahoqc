@@ -480,7 +480,7 @@ template <RealScalar Real> void test_invalid_documents() {
             read<Real>(edited(type, "\"scalar_type\"", "\"precision_bits\": 512, \"scalar_type\"")),
             ErrorKind::internal_error);
         read<Real>(edited(type, "\"scalar_type\"", "\"precision_bits\": 256, \"scalar_type\""));
-        // Above the limit of the MPFR library, reported at its location.
+        // Check the upper bound before narrowing the parsed integer.
         MAHOQC_CHECK_THROWS_AT(read<Real>(edited(type, "\"scalar_type\"",
                                                  "\"precision_bits\": 9223372036854775807, "
                                                  "\"scalar_type\"")),
@@ -533,6 +533,15 @@ void test_run_settings() {
     MAHOQC_CHECK_THROWS_AT(
         mahoqc::io::read_run_settings(parse_json(with_type(valid_document, "mpfr")), source),
         ErrorKind::unsupported, "numerics.scalar_type");
+#else
+    // Parse only: do not establish a high-precision numerical context.
+    const auto precision = [&](std::string_view bits) {
+        const auto text = edited("mpfr", "\"scalar_type\"",
+                                 "\"precision_bits\": " + std::string(bits) + ", \"scalar_type\"");
+        return mahoqc::io::read_run_settings(parse_json(text), source).numerics.precision_bits;
+    };
+    MAHOQC_CHECK(precision("65536") == 65536);
+    MAHOQC_CHECK_THROWS_AT(precision("65537"), ErrorKind::invalid_input, "numerics.precision_bits");
 #endif
     MAHOQC_CHECK_THROWS_AT(
         mahoqc::io::read_run_settings(parse_json(with_type(valid_document, "long double")), source),

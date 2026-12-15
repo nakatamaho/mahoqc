@@ -269,7 +269,7 @@ mahoqc::io::JsonValue matrix_record(const mahoqc::linalg::Matrix<Real>& values, 
 template <mahoqc::RealScalar Real>
 mahoqc::io::JsonValue integral_set_record(const mahoqc::integrals::IntegralSet<Real>& set,
                                           std::string_view kind,
-                                          const mahoqc::io::OutputOptions& output) {
+                                          const mahoqc::io::OutputOptions& output) try {
     using mahoqc::io::JsonValue;
     const std::string prefix = std::string(kind) + "_";
     JsonValue record = JsonValue::object();
@@ -287,6 +287,11 @@ mahoqc::io::JsonValue integral_set_record(const mahoqc::integrals::IntegralSet<R
                mahoqc::io::array_quantity<Real>(elements, shape, "hartree",
                                                 prefix + "electron_repulsion", output));
     return record;
+} catch (const mahoqc::Error& error) {
+    if (error.kind() != mahoqc::ErrorKind::io_failure || !error.location().empty()) {
+        throw;
+    }
+    throw mahoqc::Error(error.kind(), error.what(), "output.directory");
 }
 
 // Steps 3 to 5 of docs/design/integrals.md, "Steps", for the scalar type Real.
@@ -327,6 +332,7 @@ mahoqc::io::JsonValue calculate(const mahoqc::io::InputDocument& document,
     if (basis.requested() != FunctionKind::cartesian) {
         results.add("spherical", integral_set_record(integrals.spherical, "spherical", output));
     }
+    mahoqc::io::check_output_directory(output);
     return results;
 }
 

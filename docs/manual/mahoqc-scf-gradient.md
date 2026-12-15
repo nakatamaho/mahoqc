@@ -70,7 +70,7 @@ gradient-specific key and no additional threshold. Every key:
 | `symmetry.subgroup` | string or object | absent | Work in a subgroup of the detected group: a name (`C1`, `Cs`, `Ci`, `C2`, `C2v`, `C2h`, `D2`, `D2h`) or an object `{"generators": [i, ...]}` with the single key `generators` ([Symmetry](symmetry.md#subgroup-selection)) |
 | `symmetry.occupations` | array | absent (aufbau) | Fixed counts per species: objects with `species`, `alpha`, `beta` ([Symmetry](symmetry.md#fixed-occupations)) |
 | `numerics.scalar_type` | string | required | `binary32`, `binary64`, `binary128`, `mpfr` (as built) |
-| `numerics.precision_bits` | integer | 256 | `mpfr` only; at least 256 |
+| `numerics.precision_bits` | integer | 256 | `mpfr` only; 256 to 65536 inclusive |
 | `numerics.threads` | integer | 1 | BLAS thread count |
 | `numerics.thresholds.overlap_eigenvalue` | real | $64e$ | Overlap eigenvalues below it are dropped (dimensionless); the dropped modes enter the gradient through the [complement term](#truncated-retained-spaces) |
 | `numerics.thresholds.energy_change` | real | $16e^{4/5}$ | Absolute change of the total energy between iterations, hartree |
@@ -273,7 +273,7 @@ observed and specified errors that differ or are new:
 | Symmetry enabled and `symmetry_defect` above `gradient_symmetry` | `numerical_failure` | `null` | `The gradient symmetry defect <d> hartree/bohr exceeds the gate <g> of the group <group> (GRD-EQ-007)` |
 | A gradient term, the total or $\Omega$ not finite | `numerical_failure` | `null` | `The <term> term of the gradient is not finite`, `The energy-weighted density is not finite` |
 | A derivative-integral block outside the range of the type | `numerical_failure` | the first shell of the block, as for [`mahoqc-integrals`](mahoqc-integrals.md#warnings-errors-and-exit-status) | `The integrals of shells <i>, <j>[, <k>, <l>] leave the range of <type> at <quantity>; use a wider type` |
-| Side-car cannot be written | `io_failure` | `output.directory` | `Cannot create <dir>/<file>.partial-<hex>: ...` |
+| Side-car cannot be written (including a missing or unwritable directory) | `io_failure` | `output.directory` | `Cannot create <dir>/<file>.partial-<hex>: ...` |
 
 The gap failure was produced with two H2 units 11 bohr apart (one $s$
 function of exponent 0.5 per atom, symmetry disabled) and the cutoff set to

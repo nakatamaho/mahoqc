@@ -21,7 +21,7 @@ the measured errors are in the verification records linked below.
 | `binary32` | 24 | $1.2 \times 10^{-7}$ | Shortest round-trip, JSON number | BLAS/LAPACK | C library | Always |
 | `binary64` | 53 | $2.2 \times 10^{-16}$ | Shortest round-trip, JSON number | BLAS/LAPACK | C library | Always |
 | `binary128` | 113 | $1.9 \times 10^{-34}$ | 36 significant digits, JSON string | MPLAPACK | C library (`f128` functions) | GCC, `MAHOQC_ENABLE_BINARY128=ON` |
-| `mpfr` | `precision_bits`, default 256, at least 256 | $1.7 \times 10^{-77}$ at 256 bits | $\lceil p \log_{10} 2 \rceil + 1$ digits (79 at 256), JSON string | MPLAPACK | MPFR, correctly rounded | `MAHOQC_ENABLE_MPFR=ON` |
+| `mpfr` | `precision_bits`, default 256, range 256 to 65536 inclusive | $1.7 \times 10^{-77}$ at 256 bits | $\lceil p \log_{10} 2 \rceil + 1$ digits (79 at 256), JSON string | MPLAPACK | MPFR, correctly rounded | `MAHOQC_ENABLE_MPFR=ON` |
 
 - Rounding is to nearest, ties to even. The build disables floating-point
   contraction: a fused multiply-add happens only where the code asks for one.
@@ -84,7 +84,7 @@ These timings illustrate the ratios; they are not a benchmark.
 | Case | Types | Error |
 | --- | --- | --- |
 | A type not built into the executable | any | `unsupported` at `numerics.scalar_type` |
-| `precision_bits` below 256, or given for another type | `mpfr`, other | `invalid_input` at `numerics.precision_bits` |
+| `precision_bits` below 256, above 65536, or given for another type | `mpfr`, other | `invalid_input` at `numerics.precision_bits` |
 | More than 58 atoms | `binary32` | `invalid_input` at `system.geometry` |
 | An input number outside the range of the type, or a nonzero number that rounds to zero | any (in practice `binary32`) | `invalid_input` at the number |
 | Two positions equal in the working type | any | `invalid_input` |

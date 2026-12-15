@@ -43,10 +43,10 @@ Every key `mahoqc-integrals` accepts:
 | `basis.shells` | array | one of `name`, `shells` | Inline shells: objects with `atom`, `angular_momentum`, `exponents`, `coefficients` |
 | `basis.functions` | string | `both` | `cartesian`, `spherical`, `both` |
 | `numerics.scalar_type` | string | required | `binary32`, `binary64`, `binary128`, `mpfr` (as built) |
-| `numerics.precision_bits` | integer | 256 | `mpfr` only; at least 256 |
+| `numerics.precision_bits` | integer | 256 | `mpfr` only; 256 to 65536 inclusive |
 | `numerics.threads` | integer | 1 | At least 1; BLAS thread count |
 | `numerics.thresholds` | object | `{}` | Must be empty: the Boys-function and range thresholds are functions of the precision, not options |
-| `output.directory` | string | `.` | Existing directory, relative, without `..` |
+| `output.directory` | string | `.` | Existing writable directory, relative, without `..`, even for inline results |
 | `output.prefix` | string | input file name without extension | Plain file name; required for standard input when a side-car is written |
 | `output.inline_limit` | integer | 1024 | Largest array written inline |
 | `method` | object | absent | Passed through, echoed as given |
@@ -191,7 +191,7 @@ and those of [`mahoqc-system`](mahoqc-system.md#warnings-errors-and-exit-status)
 | Data file does not match its provenance record | `invalid_input` | `basis.name` | `The basis-set file <path> does not match its provenance record: ...` |
 | An intermediate leaves the range of the scalar type | `numerical_failure` | `basis.shells[s]` or `basis.name` | `The integrals of shells <i>, <j>[, <k>, <l>] leave the range of <type> at <quantity>; use a wider type` |
 | $K^4$ too large to index | `invalid_input` | `basis` | |
-| Output directory missing or not writable | `io_failure` | `null` (unlike `mahoqc-scf`, which reports `output.directory` for the same condition) | `Cannot create <dir>/<file>.partial-<hex>: No such file or directory` |
+| Output directory missing or not writable | `io_failure` | `output.directory` | `Cannot create <dir>/<file>.partial-<hex>: ...` or `Cannot write to output directory <dir>` |
 | Out of memory | `internal_error` | `null` | `out of memory` |
 
 The complete tables are in [`integrals.md`](../design/integrals.md#validation-and-errors)
