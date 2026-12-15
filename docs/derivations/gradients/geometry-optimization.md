@@ -169,16 +169,71 @@ $\tfrac12\mathsf g^{T}\mathsf H^{-1}\mathsf g$. The predicted step, however,
 is $-\mathsf B^{-1}\bar{\mathsf g}$ (inside the trust region), not
 $-\mathsf H^{-1}\bar{\mathsf g}$: the displacement tests guard against soft
 modes only where $\mathsf B$ has learned the soft curvature from secant
-pairs. A soft direction not yet sampled keeps the curvature of
-$\mathsf B_0$, and a small gradient along it can then pass all four tests
-far from the minimum. These are heuristic measures, not error bounds; the
-harmonic frequencies at the converged geometry are the check.
+pairs. If the model overestimates the curvature, a small gradient and a
+small predicted next step can pass all four tests far from the minimum.
+These are heuristic measures, not error bounds. Harmonic frequencies near
+stationarity assess local curvature, not distance to a minimum.
 
-## Symbolic verification (planned)
+<a id="symbolic-verification"></a>
+## Symbolic verification
 
-A planned program `tools/symbolic/verify_optimization.py` is to verify
-[`OPT-EQ-103`](#opt-eq-103), [`OPT-EQ-104`](#opt-eq-104) and
-[`OPT-EQ-105`](#opt-eq-105) with symbolic symmetric matrices of order three
-and exact rational vectors, and [`OPT-EQ-106`](#opt-eq-106) for a symbolic
-orthogonal involution. Assumptions: real entries, symmetric positive-definite
-$\mathsf B$, $\mathsf y^{T}\mathsf s>0$, $\eta\ge0$.
+[`tools/symbolic/verify_optimization.py`](../../../tools/symbolic/verify_optimization.py)
+(M5 part C; CTest `symbolic-optimization`) verifies the transformations below
+with exact arithmetic (SymPy symbols and rationals), each difference
+simplified to zero. Assumptions, stated in the program as well: real
+entries; $\mathsf B$ symmetric, and positive definite where positivity is
+claimed (checked on exact positive-definite rational instances);
+$\mathsf y^{T}\mathsf s>0$ for the update; $\eta\ge0$.
+
+```text
+OPT-TR-001
+
+From: OPT-EQ-101
+To: OPT-EQ-103
+Assumptions: symbolic real symmetric B of order three, symbolic eta and p,
+             g defined by (B + eta I) p = -g
+Verification: tools/symbolic/verify_optimization.py (exact)
+```
+
+```text
+OPT-TR-002
+
+From: OPT-EQ-101
+To: OPT-EQ-102 (length and its derivative in eta; the bracket end)
+Assumptions: B diagonal with positive symbolic entries (eigenbasis), eta >= 0;
+             the bracket end |g| / Delta checked on rational instances
+Verification: tools/symbolic/verify_optimization.py (exact)
+```
+
+```text
+OPT-TR-003
+
+From: OPT-EQ-005
+To: OPT-EQ-104 and the symmetry of B+
+Assumptions: symbolic real symmetric B of order three, symbolic s and y
+Verification: tools/symbolic/verify_optimization.py (exact)
+```
+
+```text
+OPT-TR-004
+
+From: OPT-EQ-005
+To: OPT-EQ-105; positive definiteness for y^T s > 0 and s^T B+ s = y^T s
+Assumptions: symbolic symmetric B, s, y, z for the identity; exact
+             positive-definite rational B with y^T s > 0 for positivity
+Verification: tools/symbolic/verify_optimization.py (exact)
+```
+
+```text
+OPT-TR-005
+
+From: OPT-EQ-005 with T B T^T = B, T s = s, T y = y
+To: OPT-EQ-106
+Assumptions: T the orthogonal involution exchanging the first two
+             coordinates; B, s, y symbolic in the T-invariant form
+Verification: tools/symbolic/verify_optimization.py (exact)
+```
+
+Deliberate errors in a scratch copy (the last term of the update halved; the
+sign of $\eta\lVert\mathsf p\rVert^{2}$ in the predicted change reversed)
+each failed checks.

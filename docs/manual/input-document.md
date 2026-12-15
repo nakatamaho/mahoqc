@@ -6,7 +6,9 @@ and quoted messages of this page were run with a Release build of that commit
 type not built, a serial BLAS, exhausted memory) are stated from the design
 documents. Updated at M5 part B (working tree of part B on commit `4e5bdf0`,
 2026-12-14): the row of `mahoqc-scf-gradient` in the section table, checked
-with the executables of that tree.
+with the executables of that tree. Updated at M5 part C (working tree of part
+C on commit `0b78ec5`, 2026-12-14): the section `optimization` and the row of
+`mahoqc-optimize`, checked with the executables of that tree.
 
 Every MahoQC executable reads one JSON document, the `mahoqc-input` document,
 version 2. This page describes the parts that all executables share:
@@ -64,6 +66,7 @@ it.
 | `method` | object | per executable | Method and its options; see each executable |
 | `basis` | object | per executable | Basis set; see [`mahoqc-integrals`](mahoqc-integrals.md#the-basis-section) |
 | `symmetry` | object | no | Point-group options; see [Symmetry](symmetry.md) |
+| `optimization` | object | no | Optimizer settings, accepted only by [`mahoqc-optimize`](mahoqc-optimize.md#input); every other executable refuses it as an unknown key |
 | `numerics` | object | yes | Scalar type and numerical settings ([below](#numerics)) |
 | `output` | object | no | Side-car location and inline limit ([below](#output)) |
 
@@ -77,6 +80,7 @@ or refuses:
 | [`mahoqc-scf`](mahoqc-scf.md) | **required** | **required** | read (enabled by default) |
 | [`mahoqc-symmetry`](mahoqc-symmetry.md) | **refused** (unknown key) | optional | read (`point_group`, `subgroup` only) |
 | [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md) | **required** | **required** | read (enabled by default), as for `mahoqc-scf` |
+| [`mahoqc-optimize`](mahoqc-optimize.md) | **required** | **required** | read (enabled by default), as for `mahoqc-scf`; the working group is kept for the whole optimization |
 
 "Passed through" means that the section must be an object, is not
 interpreted, and is echoed in the output as given. You can therefore run the

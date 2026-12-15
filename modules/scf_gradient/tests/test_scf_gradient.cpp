@@ -181,10 +181,11 @@ template <class R> std::vector<std::array<R, 3>> oh_positions() {
 
 // GRD-EQ-005 against energy differences. The fourth-order difference with
 // step h and h/2; the tolerance is the difference of the two (truncation
-// estimate), plus the energy noise 3 * eps_E / h with eps_E = 16 e max(1,|E|)
-// (the provisional energy resolution of the design), plus 64 times the
-// orbital-gradient threshold (the gradient error is first order in the SCF
-// residual, accuracy note of the derivation).
+// estimate), plus the energy noise 3 * delta_E / h with delta_E = 16 e max(1,|E|)
+// (this test's own bound on the rounding noise of one energy, part of its
+// finite-difference tolerance; |E| at the reference point), plus 64 times
+// the orbital-gradient threshold (the gradient error is first order in the
+// SCF residual, accuracy note of the derivation).
 template <class R>
 void finite_differences(const std::string& name, const std::vector<std::string>& elements, std::int64_t multiplicity,
                         scf::Method method, const std::vector<std::array<R, 3>>& positions,

@@ -5,10 +5,13 @@
 
 #include "file_access.hpp"
 
+#include <algorithm>
+#include <array>
 #include <iostream>
 #include <iterator>
 #include <limits>
 #include <utility>
+#include <vector>
 
 #if defined(MAHOQC_ENABLE_MPFR)
 #include <mpfr.h>
@@ -223,10 +226,28 @@ OutputOptions read_output(const JsonValue& document, const InputSource& source, 
     return result;
 }
 
-void check_document(const JsonValue& document) {
+// The optional top-level sections that one executable may own and accept
+// (docs/design/gradients.md, "The executables": `optimization` for
+// mahoqc-optimize, `frequencies` for mahoqc-frequencies). Every other
+// executable refuses them as unknown keys.
+constexpr std::array<std::string_view, 2> owned_section_names{"optimization", "frequencies"};
+
+void check_document(const JsonValue& document, std::initializer_list<std::string_view> sections) {
     require_kind(document, JsonKind::object, std::string(document_location));
-    require_known_keys(document, {"schema", "system", "method", "basis", "symmetry", "numerics", "output"},
-                       root);
+    if (sections.size() == 0) {
+        require_known_keys(document, {"schema", "system", "method", "basis", "symmetry", "numerics", "output"},
+                           root);
+        return;
+    }
+    std::vector<std::string_view> allowed{"schema", "system", "method", "basis", "symmetry", "numerics", "output"};
+    for (const std::string_view section : sections) {
+        if (std::find(owned_section_names.begin(), owned_section_names.end(), section) ==
+            owned_section_names.end()) {
+            throw Error(ErrorKind::internal_error, "io: " + std::string(section) + " is not an optional section");
+        }
+        allowed.push_back(section);
+    }
+    require_keys_in(document, allowed, root);
 }
 
 detail::GeometryText read_inline_geometry(const JsonValue& geometry, const std::string& location) {
@@ -363,8 +384,9 @@ JsonValue echo_inline_geometry(LengthUnit unit, const JsonValue& atoms) {
 RunSettings read_settings(const JsonValue& document, const InputSource& source,
                           JsonValue& schema_echo, JsonValue& numerics_echo,
                           JsonValue& output_echo,
-                          std::initializer_list<std::string_view> threshold_names) {
-    check_document(document);
+                          std::initializer_list<std::string_view> threshold_names,
+                          std::initializer_list<std::string_view> sections) {
+    check_document(document, sections);
     RunSettings settings;
     schema_echo = read_schema(document);
     settings.numerics = read_numerics(document, numerics_echo, threshold_names);
@@ -372,6 +394,11 @@ RunSettings read_settings(const JsonValue& document, const InputSource& source,
     require_kind(require_member(document, "system", root), JsonKind::object,
                  member_location(root, "system"));
     for (const std::string_view section : {"method", "basis", "symmetry"}) {
+        if (const JsonValue* value = document.find(section); value != nullptr) {
+            require_kind(*value, JsonKind::object, member_location(root, section));
+        }
+    }
+    for (const std::string_view section : sections) {
         if (const JsonValue* value = document.find(section); value != nullptr) {
             require_kind(*value, JsonKind::object, member_location(root, section));
         }
@@ -447,23 +474,25 @@ InputDocument load_input_document(std::string_view argument) {
 }
 
 RunSettings read_run_settings(const JsonValue& document, const InputSource& source,
-                              std::initializer_list<std::string_view> threshold_names) {
+                              std::initializer_list<std::string_view> threshold_names,
+                              std::initializer_list<std::string_view> sections) {
     JsonValue schema_echo;
     JsonValue numerics_echo;
     JsonValue output_echo;
-    return read_settings(document, source, schema_echo, numerics_echo, output_echo, threshold_names);
+    return read_settings(document, source, schema_echo, numerics_echo, output_echo, threshold_names, sections);
 }
 
 namespace detail {
 
 InputText read_input_text(const JsonValue& document, const InputSource& source,
-                          std::initializer_list<std::string_view> threshold_names) {
+                          std::initializer_list<std::string_view> threshold_names,
+                          std::initializer_list<std::string_view> sections) {
     InputText result;
     JsonValue schema_echo;
     JsonValue numerics_echo;
     JsonValue output_echo;
     result.settings = read_settings(document, source, schema_echo, numerics_echo, output_echo,
-                                    threshold_names);
+                                    threshold_names, sections);
 
     // The system. Charge and multiplicity are required integers without
     // defaults, and the multiplicity is at least 1 (input-output-schema.md,
@@ -515,6 +544,11 @@ InputText read_input_text(const JsonValue& document, const InputSource& source,
         result.echo.add("basis", result.basis);
     }
     if (const JsonValue* symmetry = document.find("symmetry")) { result.echo.add("symmetry", *symmetry); }
+    // An owned optional section as given, after `symmetry`; its executable
+    // checks its keys and fills in its defaults.
+    for (const std::string_view section : sections) {
+        if (const JsonValue* value = document.find(section)) { result.echo.add(section, *value); }
+    }
     result.echo.add("numerics", std::move(numerics_echo));
     result.echo.add("output", std::move(output_echo));
     return result;

@@ -10,4 +10,10 @@ if(MAHOQC_ENABLE_MPFR)
         set_tests_properties(scf_gradient-typed-mpfr-${bits} PROPERTIES LABELS "M5;scf_gradient")
     endforeach()
 endif()
+# The Hartree-Fock adapter to `optimization` and the symmetry constraint
+# (docs/verification/gradients.md, implementation record of part C).
+add_executable(test_optimization_provider test_optimization_provider.cpp)
+target_link_libraries(test_optimization_provider PRIVATE mahoqc::scf_gradient mahoqc::io mahoqc_warnings)
+add_test(NAME scf_gradient-optimization-provider COMMAND test_optimization_provider)
+set_tests_properties(scf_gradient-optimization-provider PROPERTIES LABELS "M5;scf_gradient;optimization")
 mahoqc_isolate_directory_tests()

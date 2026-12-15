@@ -133,10 +133,11 @@ A unit is written in a document by its name in lower case, in the singular.
 | --- | --- | --- |
 | `hartree` | Hartree energy | Energies; atomic unit |
 | `bohr` | Bohr radius | Lengths; atomic unit |
-| `angstrom` | `1e-10` m | Input lengths only |
+| `angstrom` | `1e-10` m | Input lengths only (geometries; the trust radii of `mahoqc-optimize`) |
 | `second` | SI second | Timings in the `run` record of the output only |
 | `dimensionless` | None | Quantities without a unit that are written as quantities, such as the overlap matrix of `mahoqc-integrals` (owner decision 4 of 2026-12-09) |
-| `hartree_per_bohr` | Hartree energy per bohr radius | Nuclear gradients and forces of `mahoqc-scf-gradient` (M5 part B); atomic unit |
+| `hartree_per_bohr` | Hartree energy per bohr radius | Nuclear gradients and forces of `mahoqc-scf-gradient` (M5 part B) and `mahoqc-optimize` (M5 part C); atomic unit |
+| `hartree_per_bohr_squared` | Hartree energy per bohr radius squared | The initial Hessian scale of the `optimization` input of `mahoqc-optimize` (M5 part C); atomic unit |
 
 `second` is not an atomic unit. It is used only for the wall time and other
 timings of the `run` record, which are not results and are never converted to

@@ -39,7 +39,7 @@ function(mahoqc_system_add_test name target)
     )
 endfunction()
 
-foreach(test_name IN ITEMS elements electron_counts molecule binary32_adequacy nuclear_gradient)
+foreach(test_name IN ITEMS elements electron_counts molecule binary32_adequacy nuclear_gradient rigid_motion)
     add_executable(system_test_${test_name} test_${test_name}.cpp)
     target_link_libraries(system_test_${test_name}
         PRIVATE mahoqc::system mahoqc_warnings Threads::Threads)
@@ -75,6 +75,10 @@ if(MAHOQC_ENABLE_MPFR)
 else()
     mahoqc_system_add_test(system-nuclear_gradient system_test_nuclear_gradient)
 endif()
+# The rigid-motion vectors and their orthonormalization (M5 part C;
+# docs/verification/gradients.md, "Implementation correctness") for every
+# enabled real type; with mpfr at 256 bits.
+mahoqc_system_add_test(system-rigid_motion system_test_rigid_motion)
 set(mahoqc_system_test_labels "M1;system")
 
 # The binary32 adequacy series (docs/verification/system.md, "Binary32

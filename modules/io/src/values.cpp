@@ -75,6 +75,11 @@ void require_kind(const JsonValue& value, JsonKind kind, const std::string& loca
 
 void require_known_keys(const JsonValue& object, std::initializer_list<std::string_view> allowed,
                         const std::string& location) {
+    require_keys_in(object, std::span<const std::string_view>(allowed.begin(), allowed.size()), location);
+}
+
+void require_keys_in(const JsonValue& object, std::span<const std::string_view> allowed,
+                     const std::string& location) {
     require_kind(object, JsonKind::object, location);
     for (const JsonMember& member : object.members()) {
         bool known = false;

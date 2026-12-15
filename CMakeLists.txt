@@ -104,6 +104,7 @@ add_subdirectory(modules/basis)
 add_subdirectory(modules/integrals)
 add_subdirectory(modules/scf)
 add_subdirectory(modules/symmetry)
+add_subdirectory(modules/optimization)
 add_subdirectory(modules/scf_gradient)
 
 # The basis-set data directory: a mirror of the source directory in the build
@@ -255,6 +256,12 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME symbolic-hf-gradient
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_hf_gradient.py)
     set_tests_properties(symbolic-hf-gradient PROPERTIES LABELS "M5;scf_gradient;symbolic"
+                         SKIP_RETURN_CODE 77)
+    # The symbolic verification of the trust-region BFGS derivation of
+    # milestone M5 part C (OPT-TR-001 to OPT-TR-005).
+    add_test(NAME symbolic-optimization
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_optimization.py)
+    set_tests_properties(symbolic-optimization PROPERTIES LABELS "M5;optimization;symbolic"
                          SKIP_RETURN_CODE 77)
     # The independent integral oracles of milestone M2 and their cross-checks
     # (docs/verification/integrals.md, "Independent oracles"): the quick mode

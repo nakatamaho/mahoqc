@@ -22,6 +22,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -64,6 +65,10 @@ void require_kind(const JsonValue& value, JsonKind kind, const std::string& loca
 // not in `allowed`; an unknown key is an error, not a warning.
 void require_known_keys(const JsonValue& object, std::initializer_list<std::string_view> allowed,
                         const std::string& location);
+// The same with a list built at run time (the envelope keys plus the
+// optional sections that an executable owns).
+void require_keys_in(const JsonValue& object, std::span<const std::string_view> allowed,
+                     const std::string& location);
 
 // The member `key` of `object`, which must exist.
 const JsonValue& require_member(const JsonValue& object, std::string_view key,

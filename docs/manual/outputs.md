@@ -7,7 +7,9 @@ type not built, a serial BLAS, exhausted memory) are stated from the design
 documents. Updated at M5 part B (working tree of part B on commit `4e5bdf0`,
 2026-12-14): the unit `hartree_per_bohr`, the side-car quantity
 `density_energy_weighted` and the error prefix of `mahoqc-scf-gradient`, run
-with the executables of that tree.
+with the executables of that tree. Updated at M5 part C (working tree of part
+C on commit `0b78ec5`, 2026-12-14): the units and side-car of
+`mahoqc-optimize`, run with the executables of that tree.
 
 Every executable writes one JSON document, the `mahoqc-output` document,
 version 3, to standard output, and large arrays to side-car files. This page
@@ -66,8 +68,9 @@ integer. Reading a string back at the same precision gives the same value.
 | --- | --- |
 | `hartree` | Hartree energy (atomic unit); all energies and energy-like matrices, and the net torque of `mahoqc-scf-gradient` |
 | `bohr` | Bohr radius (atomic unit); all output lengths |
-| `hartree_per_bohr` | Hartree per bohr (atomic unit of force); nuclear gradients of [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#output) (M5 part B) |
-| `angstrom` | $10^{-10}$ m; input lengths only |
+| `hartree_per_bohr` | Hartree per bohr (atomic unit of force); nuclear gradients of [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#output) (M5 part B) and forces of [`mahoqc-optimize`](mahoqc-optimize.md#output) (M5 part C) |
+| `hartree_per_bohr_squared` | Hartree per bohr squared; input only, the `optimization.initial_hessian_scale` of [`mahoqc-optimize`](mahoqc-optimize.md#input) |
+| `angstrom` | $10^{-10}$ m; input lengths only (geometries, the trust radii of `mahoqc-optimize`) |
 | `dimensionless` | No unit, for array quantities such as overlaps, coefficients and densities |
 | `second` | SI second; only the timings of `run` |
 
@@ -134,7 +137,7 @@ the input is read, `input`, `thresholds`, `provenance.scalar_type` and
 `provenance.threads.linear_algebra` are `null`. An error document has no
 partial results, and no success side-car is promised.
 
-`mahoqc-scf`, `mahoqc-scf-gradient` and `mahoqc-symmetry` prefix the message of every error that occurs
+`mahoqc-scf`, `mahoqc-scf-gradient`, `mahoqc-optimize` and `mahoqc-symmetry` prefix the message of every error that occurs
 after the molecule has been validated with `Detected group: <group>; `, where
 `<group>` is the detected point group, or `undetermined` before detection has
 succeeded.
@@ -143,9 +146,10 @@ succeeded.
 ## Side-car files
 
 An array with more elements than `output.inline_limit`, and in `mahoqc-scf`
-and `mahoqc-scf-gradient` every coefficient and density matrix (in
-`mahoqc-scf-gradient` also the energy-weighted density, quantity name
-`density_energy_weighted`, unit `hartree`), is written to a side-car file and
+`mahoqc-scf-gradient` and `mahoqc-optimize` every coefficient and density
+matrix (in `mahoqc-scf-gradient` also the energy-weighted density, quantity
+name `density_energy_weighted`, unit `hartree`; in `mahoqc-optimize` also the
+trajectory, quantity name `trajectory`, unit `bohr`), is written to a side-car file and
 replaced in the JSON by its description:
 
 ```json

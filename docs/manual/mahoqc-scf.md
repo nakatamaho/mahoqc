@@ -7,7 +7,10 @@ type not built, a serial BLAS, exhausted memory) are stated from the design
 documents. Updated at M5 part B (working tree of part B on commit `4e5bdf0`):
 the source links, and the restart rule for outputs of `mahoqc-scf-gradient`;
 the sample results quoted under Examples were run again with that tree and
-are unchanged.
+are unchanged. Updated at M5 part C (working tree of part C on commit
+`0b78ec5`, 2026-12-14): the driver shared with `mahoqc-optimize`, whose
+outputs are refused as restart sources like those of `mahoqc-scf-gradient`,
+and the refusal of the `optimization` section.
 
 `mahoqc-scf` solves the Hartree–Fock equations for a molecule in a Gaussian
 basis: restricted closed-shell (RHF), unrestricted (UHF) and restricted
@@ -20,7 +23,9 @@ Design: [`docs/design/scf.md`](../design/scf.md) and, for symmetry,
 [`docs/design/symmetry.md`](../design/symmetry.md#c-scf-contract).
 Source: [`apps/scf/main.cpp`](../../apps/scf/main.cpp) and the SCF driver
 that it shares with [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md) since
-M5 part B: [`apps/common/scf_driver.hpp`](../../apps/common/scf_driver.hpp),
+M5 part B and with [`mahoqc-optimize`](mahoqc-optimize.md) since M5 part C
+(the `optimization` section and the force and displacement thresholds of
+`mahoqc-optimize` are refused here as unknown keys): [`apps/common/scf_driver.hpp`](../../apps/common/scf_driver.hpp),
 [`apps/common/scf_calculate.hpp`](../../apps/common/scf_calculate.hpp),
 [`apps/common/scf_symmetry.hpp`](../../apps/common/scf_symmetry.hpp) and
 [`apps/common/scf_symmetry_restart.hpp`](../../apps/common/scf_symmetry_restart.hpp)

@@ -14,8 +14,9 @@ module tests.
 point-group symmetry) and then computes the analytic gradient of the
 converged energy with respect to every nuclear coordinate, in hartree per
 bohr. It is the executable of the `scf_gradient` module, added in milestone
-M5 (part B). It does not move the nuclei: geometry optimization and
-frequencies are later parts of M5 and have no executable yet.
+M5 (part B). It does not move the nuclei: geometry optimization is done by
+[`mahoqc-optimize`](mahoqc-optimize.md) (M5 part C), which runs the same SCF
+and gradient at every geometry; frequencies come with part D.
 
 Design: [`docs/design/gradients.md`](../design/gradients.md#gradient) (the
 gradient, its [clarifications](../design/gradients.md#part-b-clarifications),

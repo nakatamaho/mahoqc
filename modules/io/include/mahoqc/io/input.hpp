@@ -124,8 +124,14 @@ struct RunSettings {
 // and the name of the input file without its extension is not a plain file
 // name or not valid UTF-8, the error is at "output.prefix" and asks for the
 // prefix to be set.
+//
+// `sections` names the optional top-level sections that the calling
+// executable owns and accepts (`optimization`, `frequencies`; any other name
+// is internal_error); without them these keys are unknown. An accepted
+// section must be an object and is echoed as given after `symmetry`.
 RunSettings read_run_settings(const JsonValue& document, const InputSource& source,
-                              std::initializer_list<std::string_view> threshold_names = {});
+                              std::initializer_list<std::string_view> threshold_names = {},
+                              std::initializer_list<std::string_view> sections = {});
 
 // Read a threshold in the active context, leaving defaults to the caller.
 template <RealScalar Real>
@@ -223,7 +229,8 @@ struct InputText {
 // Defined in src/input.cpp. Validates the whole document and reads referenced
 // files.
 InputText read_input_text(const JsonValue& document, const InputSource& source,
-                          std::initializer_list<std::string_view> threshold_names);
+                          std::initializer_list<std::string_view> threshold_names,
+                          std::initializer_list<std::string_view> sections = {});
 
 // Throws an Error of kind internal_error unless the instantiation and the
 // numerical context agree with the settings.
@@ -246,8 +253,9 @@ void check_instantiation(const RunSettings& settings, std::string_view scalar_ty
 // cannot be read throws an Error of kind io_failure.
 template <RealScalar Real>
 Input<Real> read_input(const JsonValue& document, const InputSource& source,
-                       std::initializer_list<std::string_view> threshold_names = {}) {
-    detail::InputText text = detail::read_input_text(document, source, threshold_names);
+                       std::initializer_list<std::string_view> threshold_names = {},
+                       std::initializer_list<std::string_view> sections = {}) {
+    detail::InputText text = detail::read_input_text(document, source, threshold_names, sections);
     detail::check_instantiation(text.settings, scalar_traits<Real>::name,
                                 scalar_traits<Real>::precision());
 
@@ -295,16 +303,20 @@ Input<Real> read_input(const JsonValue& document, const InputSource& source,
 }
 
 extern template Input<Binary32> read_input<Binary32>(
-    const JsonValue&, const InputSource&, std::initializer_list<std::string_view>);
+    const JsonValue&, const InputSource&, std::initializer_list<std::string_view>,
+    std::initializer_list<std::string_view>);
 extern template Input<Binary64> read_input<Binary64>(
-    const JsonValue&, const InputSource&, std::initializer_list<std::string_view>);
+    const JsonValue&, const InputSource&, std::initializer_list<std::string_view>,
+    std::initializer_list<std::string_view>);
 #if defined(MAHOQC_ENABLE_BINARY128)
 extern template Input<Binary128> read_input<Binary128>(
-    const JsonValue&, const InputSource&, std::initializer_list<std::string_view>);
+    const JsonValue&, const InputSource&, std::initializer_list<std::string_view>,
+    std::initializer_list<std::string_view>);
 #endif
 #if defined(MAHOQC_ENABLE_MPFR)
 extern template Input<MultiPrecision> read_input<MultiPrecision>(
-    const JsonValue&, const InputSource&, std::initializer_list<std::string_view>);
+    const JsonValue&, const InputSource&, std::initializer_list<std::string_view>,
+    std::initializer_list<std::string_view>);
 #endif
 
 } // namespace mahoqc::io

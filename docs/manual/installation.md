@@ -7,7 +7,10 @@ this manual. The long checks take hours and were not rerun; their commands are
 those of the repository [README](../../README.md). Updated at M5 part B
 (working tree of part B on commit `4e5bdf0`, 2026-12-14): the executable
 `mahoqc-scf-gradient` and the label `scf_gradient`, checked in a Clang Release
-build of that tree (`ctest -N -L scf_gradient`).
+build of that tree (`ctest -N -L scf_gradient`). Updated at M5 part C
+(working tree of part C on commit `0b78ec5`, 2026-12-14): the executable
+`mahoqc-optimize` and the label `optimization`, checked in a Release build of
+that tree (`ctest -N -L optimization`).
 
 This page tells you how to build the MahoQC executables, which scalar types a
 build provides, and how to run the tests. The authoritative statements are in
@@ -96,7 +99,7 @@ The build tree has the layout of an installed tree:
 
 | Path | Content |
 | --- | --- |
-| `<build>/bin/mahoqc-system`, `mahoqc-integrals`, `mahoqc-scf`, `mahoqc-symmetry`, `mahoqc-scf-gradient` | The executables |
+| `<build>/bin/mahoqc-system`, `mahoqc-integrals`, `mahoqc-scf`, `mahoqc-symmetry`, `mahoqc-scf-gradient`, `mahoqc-optimize` | The executables |
 | `<build>/share/mahoqc/basis/bse/` | The basis-set data directory, a mirror of `modules/basis/data/bse/` |
 
 `cmake --install <build> --prefix <prefix>` installs the executables into
@@ -134,7 +137,7 @@ ctest --test-dir build/release -L regression  # the regression suite
 | Label | Selects |
 | --- | --- |
 | `M0` … `M5` | The tests of one milestone (module tests, symbolic verification, regression cases, samples) |
-| `core`, `linalg`, `io`, `system`, `basis`, `integrals`, `scf`, `symmetry`, `scf_gradient` | The tests of one module |
+| `core`, `linalg`, `io`, `system`, `basis`, `integrals`, `scf`, `symmetry`, `scf_gradient`, `optimization` | The tests of one module (`optimization` also labels the tests of `mahoqc-optimize`) |
 | `symbolic` | The symbolic verification of the derivations ([`tools/symbolic/`](../../tools/symbolic/verify_system.py)) |
 | `regression` | The regression cases (`regression:<case>:<scalar tag>`) and the check of their files |
 | `fast`, `slow` | The speed class of a regression case: `slow` runs longer than 10 s of CPU time in a Release build |

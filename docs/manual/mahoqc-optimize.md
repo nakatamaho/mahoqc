@@ -1,0 +1,586 @@
+# `mahoqc-optimize`
+
+Verified at M5 part C (working tree of part C on commit `0b78ec5`,
+2026-12-14): the commands, examples and quoted messages of this page were run
+with the executables of that tree, all four scalar types from a GCC Release
+build. The rank-change failure, the descent at a later geometry, the
+trust-radius collapse and the coincident-nuclei failure were not produced by
+a run of the executable; they are stated from the design documents and the
+module tests. Updated after the part C review (2026-12-14): the single-atom
+run without the symmetric-optimization warning, the non-object
+`optimization` section, the evaluation cap of 1 and a displacement threshold
+of `1e-300` were run again with the executable of the corrected tree.
+Updated for the owner's energy-resolution decision (2026-12-14, review
+C-01): `energy_resolution` and the optimizations of the precision table were
+run again with the executable of the changed tree. Updated 2026-12-15: the judge's option A supersedes the owner's option D
+of 2026-12-14 ([C19](../design/gradients.md#c19)). The experimental step-span
+warning missed the [soft spring](#limits-per-scalar-type): a mixed step can
+complete the span without establishing accurate soft curvature. The four
+convergence tests still apply, including at the starting geometry.
+
+`mahoqc-optimize` finds a stationary point of the Hartree–Fock energy with
+respect to the nuclear positions. It runs the calculation of
+[`mahoqc-scf`](mahoqc-scf.md) (RHF, UHF or ROHF, with DIIS, restart and
+point-group symmetry) at the input geometry, computes the analytic gradient
+of [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md), and then moves the nuclei
+by a quasi-Newton (BFGS) method with a trust region in Cartesian coordinates,
+one SCF and one gradient per step, until the largest and RMS force and
+displacement are below their thresholds. It is the executable of the
+`optimization` module, added in milestone M5 (part C). Internal coordinates,
+constraints and transition-state searches are not available; harmonic
+frequencies, the check of a minimum, come with part D.
+
+Design: [`docs/design/gradients.md`](../design/gradients.md#optimizer) (the
+optimizer, its [clarifications](../design/gradients.md#part-c-clarifications),
+the [provider interface](../design/gradients.md#provider), the
+[rigid-motion vectors](../design/gradients.md#rigid-motion-vectors), the
+[symmetry constraint](../design/gradients.md#symmetry-constraint), the
+[executables](../design/gradients.md#executables) and the
+[thresholds](../design/gradients.md#thresholds)); the SCF and the gradient are
+those of [`mahoqc-scf`](mahoqc-scf.md) and
+[`mahoqc-scf-gradient`](mahoqc-scf-gradient.md). Source:
+[`apps/optimize/main.cpp`](../../apps/optimize/main.cpp),
+[`apps/optimize/optimize.hpp`](../../apps/optimize/optimize.hpp), the shared
+SCF driver ([`apps/common/scf_driver.hpp`](../../apps/common/scf_driver.hpp),
+[`apps/common/scf_calculate.hpp`](../../apps/common/scf_calculate.hpp)), the
+module [`optimization.hpp`](../../modules/optimization/include/mahoqc/optimization/optimization.hpp)
+and the Hartree–Fock adapter
+[`optimization_provider.hpp`](../../modules/scf_gradient/include/mahoqc/scf_gradient/optimization_provider.hpp).
+
+<a id="usage"></a>
+## Usage
+
+```bash
+mahoqc-optimize input.json > result.json
+```
+
+The input is a `mahoqc-scf` input, optionally with an `optimization` section
+and the four force and displacement thresholds. The coefficients and
+densities of the final SCF and the trajectory are always written to side-car
+files in `output.directory`; keep `result.json` together with them. With `-`
+the input is read from standard input, and then `output.prefix` is required
+([Input document](input-document.md#invocation)).
+
+<a id="input"></a>
+## Input
+
+`mahoqc-optimize` accepts the keys of `mahoqc-scf`, the section
+`optimization` and four more thresholds. Every key:
+
+| Key | Type | Default | Allowed values and notes |
+| --- | --- | --- | --- |
+| `schema.name`, `schema.version` | string, integer | required | `mahoqc-input`, `2` |
+| `system.geometry` (`unit`, `atoms` with `element` and `position`, or `file`) | object | required | The starting geometry, as on the [input document](input-document.md#geometry) page |
+| `system.charge`, `system.multiplicity` | integer | required | RHF requires multiplicity 1 |
+| `method.name` | string | required | `rhf`, `uhf`, `rohf` |
+| `method.max_iterations` | integer | 200 | At least 2; the SCF iteration cap of every evaluation |
+| `method.guess` | object | `{"kind": "core"}` | The guess of the first evaluation only ([Guess and restart](#guess-and-restart)) |
+| `method.guess.kind` | string | `core` | `core` or `restart` |
+| `method.guess.file` | string | | With `restart`: a previous successful `mahoqc-scf` **or** `mahoqc-scf-gradient` output at the same geometry, relative to the input directory |
+| `method.guess.record` | object | | With `restart`: the self-contained restart record that an output echoes; exactly one of `file` and `record` |
+| `basis.name` | string | one of `name`, `shells` is required | A basis-set name, as for [`mahoqc-integrals`](mahoqc-integrals.md#the-basis-section) |
+| `basis.shells` | array | one of `name`, `shells` is required | Inline shells with `atom`, `angular_momentum`, `exponents`, `coefficients`, as for [`mahoqc-integrals`](mahoqc-integrals.md#the-basis-section); the shells move with their atoms |
+| `basis.functions` | string | `spherical` | `cartesian` or `spherical`; `both` is refused |
+| `symmetry.enabled` | Boolean | `true` | `false` optimizes without symmetry ([Symmetry behaviour](#symmetry-behaviour)) |
+| `symmetry.point_group` | string | absent | Request invariance under a group and project the starting geometry onto it ([Symmetry](symmetry.md#requested-point-group)) |
+| `symmetry.subgroup` | string or object | absent | Work in a subgroup of the detected group: a name (`C1`, `Cs`, `Ci`, `C2`, `C2v`, `C2h`, `D2`, `D2h`) or an object `{"generators": [i, ...]}` with the single key `generators` ([Symmetry](symmetry.md#subgroup-selection)) |
+| `symmetry.occupations` | array | absent (aufbau) | Fixed counts per species: objects with `species`, `alpha`, `beta` ([Symmetry](symmetry.md#fixed-occupations)); applied at every geometry |
+| `optimization` | object | all defaults | The optimizer settings below; refused by every other executable |
+| `optimization.max_iterations` | integer | 100 | At least 1; the cap on energy-and-gradient evaluations, the first one and the rejected trial points included |
+| `optimization.initial_trust_radius` | length quantity `{"value", "unit"}` | 0.3 bohr | $\Delta_0$; positive, at most `max_trust_radius`; unit `bohr` or `angstrom` |
+| `optimization.max_trust_radius` | length quantity `{"value", "unit"}` | 1 bohr | $\Delta_{\max}$; positive; unit `bohr` or `angstrom` |
+| `optimization.initial_hessian_scale` | quantity `{"value", "unit"}` | 0.5 `hartree_per_bohr_squared` | $k_0$ of the initial matrix $\mathsf B_0=k_0 I$; positive; the unit must be `hartree_per_bohr_squared` |
+| `numerics.scalar_type` | string | required | `binary32`, `binary64`, `binary128`, `mpfr` (as built) |
+| `numerics.precision_bits` | integer | 256 | `mpfr` only; at least 256 |
+| `numerics.threads` | integer | 1 | BLAS thread count |
+| `numerics.thresholds.overlap_eigenvalue` | real | $64e$ | Overlap eigenvalues below it are dropped; the retained and dropped counts must stay the same at every geometry |
+| `numerics.thresholds.energy_change` | real | $16e^{4/5}$ | SCF convergence of every evaluation, hartree |
+| `numerics.thresholds.orbital_gradient` | real | $8e^{3/4}$ | SCF convergence of every evaluation, hartree; the floor of the force thresholds |
+| `numerics.thresholds.symmetry_distance` | real | $16e^{3/4}L$ | Geometric tolerance of symmetry detection, bohr ([Symmetry](symmetry.md#detection-tolerance)); also used for the larger-group check |
+| `numerics.thresholds.max_force` | real | $16e^{1/2}$ | $\tau_{F,\max}$: largest absolute component of the projected gradient, hartree per bohr; at least `orbital_gradient` |
+| `numerics.thresholds.rms_force` | real | $8e^{1/2}$ | $\tau_{F,\mathrm{rms}}$: RMS of the projected gradient over $3N$ components, hartree per bohr; at least `orbital_gradient` |
+| `numerics.thresholds.max_displacement` | real | $64e^{1/2}$ | $\tau_{D,\max}$: largest absolute component of the predicted next step, bohr |
+| `numerics.thresholds.rms_displacement` | real | $32e^{1/2}$ | $\tau_{D,\mathrm{rms}}$: RMS of the predicted next step, bohr |
+| `output.directory`, `output.prefix`, `output.inline_limit` | | `.`, input file name, 1024 | As on the [input document](input-document.md#output) page; coefficients, densities and the trajectory are side-cars whatever the inline limit |
+
+Here $e = 2^{1-p}$ is the spacing of the working type at one ($p$ the precision
+in bits), $L$ the radius of the centered molecule and $N$ the number of
+atoms. The quantities `optimization.<name>.value` and
+`optimization.<name>.unit` are the two members of each quantity object; the
+value is a JSON number or a string holding one. The default thresholds per
+type:
+
+| Type ($p$) | `max_force` | `rms_force` | `max_displacement` | `rms_displacement` |
+| --- | ---: | ---: | ---: | ---: |
+| `binary32` (24) | 5.52e-3 | 2.76e-3 | 2.21e-2 | 1.10e-2 |
+| `binary64` (53) | 2.38e-7 | 1.19e-7 | 9.54e-7 | 4.77e-7 |
+| `binary128` (113) | 2.22e-16 | 1.11e-16 | 8.88e-16 | 4.44e-16 |
+| `mpfr` (256) | 6.65e-38 | 3.32e-38 | 2.66e-37 | 1.33e-37 |
+
+A force threshold given below `orbital_gradient` is refused, because a force
+test below the noise of the gradient cannot be met reliably; a default force
+threshold below a raised `orbital_gradient` is raised to it. Every threshold
+must be a positive finite real. The displacement thresholds have no floor: a
+displacement threshold below what the scalar type can resolve near the
+minimum is accepted, and the run can end in `not_converged` when the
+evaluation cap is exhausted (observed in binary64 with `"max_displacement":
+"1e-300"`: 100 evaluations, `Geometry optimization did not converge in 100
+evaluations: ...`). `gradient_symmetry` and `energy_resolution`
+are **not** input keys: they are derived and reported in the output
+`thresholds` ([Output](#output)); like `finite_difference_step` they are
+refused with `Unknown key`.
+
+The minimal input is that of `mahoqc-scf`, for example RHF water in STO-3G
+with the geometry file of [`samples/M000003/scf-rhf-water-sto3g`](../../samples/M000003/scf-rhf-water-sto3g/README.md):
+
+```json
+{
+  "schema": {"name": "mahoqc-input", "version": 2},
+  "system": {"geometry": {"file": "water.xyz"}, "charge": 0, "multiplicity": 1},
+  "basis": {"name": "sto-3g"},
+  "method": {"name": "rhf"},
+  "numerics": {"scalar_type": "binary64"}
+}
+```
+
+An `optimization` section with every member:
+
+```json
+"optimization": {
+  "max_iterations": 50,
+  "initial_trust_radius": {"value": "0.1", "unit": "angstrom"},
+  "max_trust_radius": {"value": "0.5", "unit": "bohr"},
+  "initial_hessian_scale": {"value": "1", "unit": "hartree_per_bohr_squared"}
+}
+```
+
+<a id="guess-and-restart"></a>
+### Guess and restart
+
+The guess and restart rules of the **first** evaluation are those of
+[`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#guess-and-restart): the
+restart source is a successful version-3 output of `mahoqc-scf` or of
+`mahoqc-scf-gradient` at the same geometry (and basis, method, spin and
+scalar type), given by `file` or as a `record`. The record members, with the
+location an error in them reports:
+
+| Record part | Location in errors | Members |
+| --- | --- | --- |
+| `method.guess.record` | `method.guess` | `method`, `symmetry`, `atoms`, `n_alpha`, `n_beta`, `scalar_type`, `basis`, `inline_shells`, `orbitals` |
+| `method.guess.record.atoms[i]` | `atoms` | `atomic_number`, `position` |
+| `method.guess.record.atoms[i].position` | `position` | `unit`, `shape`, `values` and the optional `complex` of an inline quantity, in bohr; a side-car description (`file`, `element_type`, `precision_bits`, `byte_order`, `symmetry`, `sha256`) is refused |
+| `method.guess.record.orbitals.<spin>` | `orbitals.<spin>` | `occupations`, `coefficients` (`<spin>` is `spatial`, or `alpha` and `beta`) |
+| `method.guess.record.orbitals.<spin>.coefficients` | `coefficients` | `unit`, `shape`, `file`, `element_type`, `precision_bits`, `complex`, `byte_order`, `symmetry`, `sha256` (a side-car description); the inline form with `values` is refused |
+| `method.guess.record.symmetry` | `results.symmetry` | The members of [`results.symmetry`](mahoqc-scf.md#symmetry-results) and the restart context; `{"enabled": false}` with symmetry off |
+
+An output of `mahoqc-optimize` is **not** a restart source: its SCF members
+are under `final_scf` and belong to another geometry. To continue an
+optimization, use its `final_geometry` as the geometry of a new run.
+Restarting from the optimizer state (the BFGS matrix) is not available.
+
+Every later evaluation starts from the converged occupied orbitals of the
+point the step starts from, projected into the new retained space and
+orthonormalized again (for ROHF the closed shells first, then the open
+shells; with symmetry their species labels are kept). This is internal; it
+needs no input.
+
+<a id="validation-order"></a>
+### Validation order
+
+1. The common envelope (an unknown key, including an unknown threshold name,
+   fails here), `system`, `method`, symmetry, `basis` and the integrals, as
+   for [`mahoqc-scf`](mahoqc-scf.md#validation-order).
+2. The `optimization` section (unknown member, `max_iterations`, the radii,
+   their order, the Hessian scale) and the four thresholds with their floor.
+3. The first SCF: overlap reduction, symmetry adaptation and restart checks,
+   iterations; then its gradient (with the checks of
+   [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#validation-order)).
+4. The optimization steps, each with one SCF and one gradient.
+5. Writing the results and the side-cars of the final SCF and the trajectory.
+
+Every failure leaves no results and no side-car of the run, including an
+exhausted evaluation cap: the error message then states the last four
+measures, but no geometry is written.
+
+<a id="output"></a>
+## Output
+
+`provenance.program` is `mahoqc-optimize`. The `input` echo is the input with
+its defaults: the whole `optimization` section (written even when absent)
+and the four thresholds in `numerics.thresholds`. The top-level `thresholds`
+record holds, in this order, `overlap_eigenvalue`, `energy_change`,
+`orbital_gradient`, `symmetry_distance`, `symmetry_arithmetic`, `max_force`,
+`rms_force`, `max_displacement`, `rms_displacement`, then:
+
+- `gradient_symmetry`: the gate $\tau_{\mathrm{sym}}$ of the
+  [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#output) page, at the final
+  evaluation, hartree per bohr;
+- `energy_resolution`: $\varepsilon_E = 16 e \max(1, S)$ with
+  $S = \lvert E_1\rvert + \lvert E_2\rvert + E_{\mathrm{nuc}}$, the members
+  `one_electron`, `two_electron` and `nuclear_repulsion` of `final_energy`,
+  hartree ([below](#trust-region-bfgs-optimization)).
+
+`results`, members in this order:
+
+| Member | Content |
+| --- | --- |
+| `iterations` | One row per evaluation ([below](#iteration-rows)) |
+| `final_geometry` | The last accepted geometry, inline, `{"unit": "bohr", "atoms": [{"element", "position"}, ...]}`, atoms in input order, in the frame of the input (of the projected starting geometry with symmetry enabled) |
+| `final_energy` | `total`, `one_electron`, `two_electron`, `nuclear_repulsion` in hartree at the final geometry, as `energy` of `mahoqc-scf` |
+| `final_gradient` | Inline quantity in `hartree_per_bohr`, shape `[3, atom_count]`, direction fastest: the raw gradient at the final geometry, as `gradient` of `mahoqc-scf-gradient` |
+| `symmetry` | The symmetry record of the first evaluation (the members of [`results.symmetry`](mahoqc-scf.md#symmetry-results); its `occupations` are those of the first determinant), followed by `kept_group` (the working group kept for the whole run, `null` with symmetry disabled) and `larger_group_detected` (the name of a strictly larger group found at the final geometry, or `null`) |
+| `final_scf` | The `mahoqc-scf` results of the final SCF without `symmetry`: `energy`, `orbitals`, `densities`, `electron_counts`, `spin_squared` (UHF, ROHF), `iterations`, `orthogonalization`, `basis` |
+| `trajectory` | Side-car, `bohr`, shape `[3, atom_count, accepted_count]`, quantity name `trajectory`: every accepted geometry in order, the first being the starting geometry |
+
+The side-car files are `<prefix>.coefficients_spatial` (RHF, ROHF) or
+`<prefix>.coefficients_alpha` and `<prefix>.coefficients_beta` (UHF),
+`<prefix>.density_total`, for UHF and ROHF `<prefix>.density_alpha` and
+`<prefix>.density_beta` (all at the final geometry), the `guess_coefficients_*`
+copies of a restart, and `<prefix>.trajectory`, each with `.bin` (`.txt` for
+`mpfr`). The format is described on the [Outputs](outputs.md#side-car-files)
+page.
+
+<a id="symmetry-results"></a>
+### `results.symmetry`
+
+The symmetry record of `mahoqc-scf` for the first evaluation, member for
+member; its meaning is given on the [`mahoqc-scf`](mahoqc-scf.md#symmetry-results)
+page, and the same members form the `symmetry` part of a restart record
+([Guess and restart](#guess-and-restart)). Members, in their order:
+`detected_group`, `requested_group` (only with `symmetry.point_group`),
+`higher_symmetry_unresolved` (diagnostic, only when present), `enabled`,
+`geometry_used`, `center`, `axes`, `symmetrized_geometry`, `displacements`,
+`max_displacement`, `detected`, `working_group`, `working`, `working_axes`,
+`selection`, `descent` (only after a descent), `species`, `blocks`,
+`constrained`, `occupations`, then the two members of `mahoqc-optimize`,
+`kept_group` and `larger_group_detected`.
+
+<a id="iteration-rows"></a>
+### `results.iterations`
+
+| Member | Content |
+| --- | --- |
+| `iteration` | The evaluation number, from 1 |
+| `energy` | Total energy at the evaluated point, hartree |
+| `energy_change` | Its difference to the current accepted point, hartree; `null` in row 1 |
+| `max_force`, `rms_force` | Largest absolute component and RMS (over $3N$ components) of the projected gradient, hartree per bohr |
+| `max_displacement`, `rms_displacement` | The same for the step, bohr |
+| `trust_radius` | The trust radius after the decision of this row, bohr |
+| `ratio` | Actual over predicted energy change, `dimensionless`; `null` in row 1 and for an unresolved trial ($\lvert\Delta m\rvert\le\varepsilon_E(\mathrm{start})$, not the reported final resolution) |
+| `accepted` | Whether the point became the current point (row 1 is accepted) |
+| `hessian_update` | `none` (row 1), `bfgs` or `skipped` (the curvature condition failed) |
+| `scf_iterations` | SCF iterations of this evaluation |
+| `symmetry_defect` | The gradient covariance defect of the evaluation, hartree per bohr; `null` with symmetry disabled |
+| `branch_overlap` | The smallest singular value of the overlap between the occupied orbitals found and those carried from the start point, `dimensionless`; `null` in row 1 |
+
+For row 1 and every accepted row the four measures are those of the
+convergence test at the new current point: the projected gradient there and
+the step that the optimizer would take next. For a rejected row they are the
+gradient of the trial point (projected as at the current point) and the
+rejected step.
+
+<a id="symmetry-behaviour"></a>
+### Symmetry behaviour
+
+- **Enabled (default).** The starting geometry is projected onto the
+  detected (or requested) group, as in `mahoqc-scf`. That working group and
+  its action are kept for the whole run: every gradient is projected onto the
+  totally symmetric displacements, every step lies among them, every new
+  geometry is projected again at the same action, and every SCF uses the same
+  group (a descent of the first evaluation is carried forward). A step that
+  breaks the symmetry therefore cannot occur. The covariance defect of every
+  gradient is checked against `gradient_symmetry` as in
+  `mahoqc-scf-gradient`. The result is a stationary point within the
+  symmetric subspace, which need not be a minimum of the full surface; the
+  run warns for a non-C1 working group with a nonempty search space.
+  To search for a broken-symmetry structure, disable
+  symmetry or request a subgroup.
+- **Disabled.** The input geometry is used and moved freely; no defect is
+  computed.
+
+When detection at a later geometry finds a strictly larger group than at the
+start, a warning names it and `larger_group_detected` records it at the
+final geometry; the run does not switch groups. Because a converged point is
+symmetric only within the displacement thresholds, about $e^{1/2}$ bohr,
+while the default detection tolerance is of order $e^{3/4}$ bohr, this
+happens in practice only with a raised `symmetry_distance`.
+
+<a id="warnings-errors-and-exit-status"></a>
+## Warnings, errors and exit status
+
+Warnings (the run succeeds), in this order: `Symmetry detection failed:
+<reason>` of the symmetry stage before the first SCF (see
+[`mahoqc-scf`](mahoqc-scf.md#warnings-errors-and-exit-status)); the warnings
+of the gradients of all evaluations (see
+[`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#warnings-errors-and-exit-status)),
+each once, and the branch and larger-group warnings below; then the
+symmetric-optimization warning; then the
+[`mahoqc-scf` warnings](mahoqc-scf.md#warnings-errors-and-exit-status) of the
+final SCF (`Constrained SCF excludes spatially broken branches; stability was
+not tested`, `Partial multiplet: symmetry descent to <group>`,
+`Alternative whole-copy occupations at an energy tie`,
+`Dropped <n> overlap modes`).
+
+| Warning | When |
+| --- | --- |
+| `Branch overlap <v> below 1/sqrt(2) at evaluation <k>: the electronic state may have changed branch` | The occupied orbitals found at evaluation $k$ kept less than half the weight of some carried occupied direction |
+| `Larger point group <group> detected during the optimization; the run keeps <working>` | Detection at a later geometry found a strictly larger group ([Symmetry behaviour](#symmetry-behaviour)) |
+| `Symmetric optimization: the result is a stationary point within the symmetric subspace; check its minimum character with frequencies` | Symmetry enabled with a working group other than C1 and at least one search direction (not for a single atom, which has none) |
+
+Errors (exit status 1, no results, no side-car of the run). Once the molecule
+has been validated, every message begins with `Detected group: <group>; `, as
+for `mahoqc-scf`; the errors of the common envelope come before that and have
+no prefix. The errors of [`mahoqc-scf`](mahoqc-scf.md#warnings-errors-and-exit-status)
+and [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#warnings-errors-and-exit-status)
+apply, with the program name in the messages that name it. An error of an
+evaluation after the first is prefixed with `Evaluation <k> (trial point
+from evaluation <j>): `; the SCF nonconvergence and the gradient errors of the
+first evaluation with `Evaluation 1 (initial point): `.
+
+| Condition | Kind | Location | Message (after the prefixes) |
+| --- | --- | --- | --- |
+| Not exactly one argument | `invalid_input` | `null` | `usage: mahoqc-optimize <input.json>, or mahoqc-optimize - to read the input from standard input` |
+| `optimization` not an object (envelope, no group prefix) | `invalid_input` | `optimization` | `Expected an object, found <kind>`, e.g. `Expected an object, found an array` |
+| Unknown key in `optimization`, or a section `frequencies` | `invalid_input` | `optimization.<key>`, `frequencies` | `Unknown key "<key>"` |
+| `max_iterations` below 1 | `invalid_input` | `optimization.max_iterations` | `Expected at least 1` |
+| Radius unit other than `bohr`, `angstrom` | `invalid_input` | `optimization.<radius>.unit` | `Unknown length unit "<u>"; the units are angstrom and bohr` |
+| Radius not positive and finite | `invalid_input` | `optimization.<radius>.value` | `Expected a positive finite length` |
+| `initial_trust_radius` above `max_trust_radius` | `invalid_input` | `optimization.initial_trust_radius` | `The initial trust radius exceeds max_trust_radius` |
+| Hessian scale unit or value | `invalid_input` | `optimization.initial_hessian_scale.unit` or `.value` | `Expected the unit hartree_per_bohr_squared`, `Expected a positive finite value` |
+| Force threshold below `orbital_gradient` | `invalid_input` | `numerics.thresholds.max_force` or `rms_force` | `The force threshold is below the orbital-gradient threshold <value>` |
+| Restart source not a successful output of `mahoqc-scf` or `mahoqc-scf-gradient` (an optimize output included) | `invalid_input` | `method.guess.file` | `Restart source is not a successful version-3 mahoqc-scf or mahoqc-scf-gradient document` |
+| SCF nonconvergence at any evaluation | `not_converged` | `null` | `SCF did not converge after <n> iterations: ...` with the evaluation prefix |
+| Evaluation cap exhausted | `not_converged` | `null` | `Geometry optimization did not converge in <n> evaluations: max_force=<f> rms_force=<f> max_displacement=<d> rms_displacement=<d>` (`1 evaluation` when the cap is 1) |
+| Retained or dropped overlap count changed between geometries | `numerical_failure` | `null` | `The retained overlap rank changed from <r> (<d> dropped) at the first evaluation to <r'> (<d'> dropped); the energy surface is discontinuous there (GRD-AS-002)` |
+| Carried orbitals lose rank at a new geometry | `numerical_failure` | `null` | `The carried occupied orbitals lose rank at the new geometry (smallest metric eigenvalue <v>)` |
+| SCF descent requested at a later geometry (symmetry enabled) | `numerical_failure` | `null` | `The SCF at this geometry requests a symmetry descent; the working group is fixed for the optimization` |
+| Gradient symmetry defect above its gate; gap failure | `numerical_failure` | `null` | As for `mahoqc-scf-gradient` |
+| Trust radius below `max_displacement`/16 while the force tests fail | `numerical_failure` | `null` | `Trust radius collapsed to <r> bohr at evaluation <k> while the force tests fail: the energy and the gradient are inconsistent at resolvable step lengths` |
+| Two nuclei coincide after a step | `numerical_failure` | `null` | `Nuclei <i> and <j> coincide after the step from evaluation <k>` |
+| Nonfinite energy, gradient or model quantity; nonpositive model curvature | `numerical_failure` | `null` | e.g. `Nonfinite energy or gradient at evaluation <k>`, `Nonpositive reduced Hessian approximation (eigenvalue <v>)` |
+| Side-car cannot be written | `io_failure` | `output.directory` | `Cannot create <dir>/<file>.partial-<hex>: ...` |
+
+Observed with the water input above in binary64: `"optimization":
+{"max_iterations": 2}` gives `not_converged`, `Detected group: C2v; Geometry
+optimization did not converge in 2 evaluations: max_force=5.7984367498531954e-02
+rms_force=2.5671211530956705e-02 max_displacement=2.967369671348333e-02
+rms_displacement=1.2835605765478353e-02`; `"max_force": "1e-12"` gives
+`invalid_input` at `numerics.thresholds.max_force`, `Detected group: C2v; The
+force threshold is below the orbital-gradient threshold
+1.455191522836688e-11`; `"max_iterations": 2` in `method` gives `Detected
+group: C2v; Evaluation 1 (initial point): SCF did not converge after 2
+iterations: ...`; `"optimization": {"max_iterations": 1}` gives `Detected
+group: C2v; Geometry optimization did not converge in 1 evaluation:
+max_force=5.7984367498531954e-02 ...`; `"optimization": []` gives
+`invalid_input` at `optimization`, `Expected an object, found an array`. A
+single atom (Li, UHF, symmetry enabled, group O(3)) converges at row 1 with
+the only warning `Constrained SCF excludes spatially broken branches;
+stability was not tested`. `mahoqc-scf` and `mahoqc-scf-gradient` refuse an
+`optimization` section and the four new thresholds with `Unknown key`.
+
+<a id="limits-per-scalar-type"></a>
+## Limits per scalar type
+
+**Convergence is not a bound on geometry error.** Small forces and a small
+**predicted next step** can leave a large displacement if the model curvature
+is poor. In the synthetic triangle with a $10^{-3}$ hartree/bohr² spring
+between atoms 0 and 2, binary32 defaults stop after 7 evaluations with about
+**0.52 bohr absolute bond-length error**. To check sensitivity, reoptimize
+from `final_geometry` with tighter attainable force and displacement thresholds
+(keep both force thresholds at or above `orbital_gradient`) or higher precision,
+and compare geometries. Harmonic frequencies (part D, not implemented here)
+assess local curvature and minimum character near stationarity, not distance
+to a minimum. Separately, a [symmetry restriction](#symmetry-behaviour) can
+hide a downhill direction outside the symmetric subspace.
+
+Measured on the runs of the
+[part C record](../verification/gradients.md#part-c-implementation-record)
+(water, OH UHF and ROHF, ammonia, H2 in STO-3G; Release):
+
+| Scalar type | Evaluations | Geometry against binary64 (bohr) | Notes |
+| --- | --- | ---: | --- |
+| All | | | Cartesian coordinates only; one SCF and one analytic gradient per evaluation; the full $K^4$ ERI tensor in memory at each geometry; real orbitals |
+| `binary32` | 3 to 6 | peak about $6.0\times10^{-3}$ | Peak energy difference from binary64 about $4.3\times10^{-5}$ hartree. These measurements do not cover soft springs. |
+| `binary64` | 7 to 12 | | The production type; water/STO-3G took 0.5 s |
+| `binary128` | 9 to 20 | $8.1\times10^{-7}$ (binary64 against binary128) | Water/STO-3G 13 evaluations, 5.8 s |
+| `mpfr` (256) | 10 to 29 | | Water/STO-3G 16 evaluations (C2v start), 38 to 68 s (Release, loaded host) |
+
+The force thresholds lie above the SCF orbital-gradient threshold by
+$2e^{-1/4}$ (more than 100 in binary32), so the force test is resolvable;
+late predicted changes are often unresolved at the step-start scale,
+and those steps are then accepted or rejected on the gradient alone.
+
+<a id="examples"></a>
+## Examples
+
+Part C has no samples or regression cases yet (they come with part E of M5,
+[`gradients.md`](../verification/gradients.md#regression-plan)). The example
+below was run as stated at the top of this page.
+
+RHF water/STO-3G with the input of the [Input](#input) section, binary64,
+symmetry enabled (the default):
+
+```text
+row  energy (hartree)     max_force   trust_radius  ratio    accepted
+1    -74.9633191228515    5.80e-02    0.3                    true
+2    -74.96154583386573   6.51e-02    0.0385        -0.299   false
+3    -74.96538477547183   2.46e-02    0.0770         0.958   true
+...
+9    -74.96590121729888   9.95e-09    0.0770                  true
+final_geometry   O ( 6.1e-17, 0, -0.0605635302178642 )
+                 H (  1.4325648182200101, 0, 1.1409286113625867 )
+                 H ( -1.4325648182200104, 0, 1.1409286113625872 )
+symmetry.kept_group  C2v
+warnings  Symmetric optimization: the result is a stationary point within
+          the symmetric subspace; check its minimum character with frequencies
+          Constrained SCF excludes spatially broken branches; stability was not tested
+side-cars input.coefficients_spatial.bin, input.density_total.bin,
+          input.trajectory.bin (shape [3, 3, 8])
+```
+
+The first trial overshoots inside the 0.3 bohr radius and is rejected.
+Its length is about 0.154 bohr, so the radius shrinks to about 0.0385 bohr.
+In row 9 the predicted change has magnitude about $5\times10^{-13}$ hartree,
+below the step-start resolution (about $6.0\times10^{-13}$ hartree, similar
+to the final reported value), so `ratio` is null and
+the step is accepted on the gradient. The O–H distance is 1.8697 bohr
+(0.9894 Å) and the angle 100.0°. The same input in binary32 stops after 4
+evaluations at $E=-74.96588$ hartree, in binary128 after 13 at
+$-74.9659012172988257225794540906709512$, in `mpfr` after 18.
+With `symmetry.enabled` false the binary64 energy agrees within $10^{-13}$
+hartree and there are no warnings.
+
+These numbers are illustrations, not reference values. The reference of the
+tests is the oracle bond length of H2 in
+[`optimization-references.json`](../../apps/optimize/tests/optimization-references.json),
+generated by [`optimization-test-values.py`](../../tools/reference/optimization-test-values.py).
+
+<a id="trust-region-bfgs-optimization"></a>
+## Trust-region BFGS optimization
+
+### Details
+
+At the current geometry the gradient is projected onto the search subspace
+([below](#search-subspace-rigid-motions-and-symmetry)). A quadratic model with
+the matrix $\mathsf B$ (initially $k_0 I$) gives the step: the Newton step if
+it lies within the trust radius $\Delta$, otherwise the step of the
+constrained model minimum on the sphere $\lVert\mathsf p\rVert=\Delta$, found
+by bisection on its multiplier. After the SCF and gradient at the trial
+point, the ratio $\rho$ of actual to predicted energy change $\Delta m$ decides
+only for resolved trials. Row 1 has no trial and its `ratio` is `null`:
+
+| Condition | Decision |
+| --- | --- |
+| $\lvert\Delta m\rvert\le\varepsilon_E(\mathrm{start})$ (predicted change unresolved) | Accept only if the new projected gradient has a nonpositive component along the step or does not grow in norm; otherwise reject and set $\Delta$ to a quarter of the step; `ratio` null; the radius is otherwise unchanged |
+| $\rho \le 0$ | Reject; $\Delta \leftarrow \lVert\mathsf p\rVert/4$ |
+| $0 < \rho < 1/4$ | Accept; $\Delta \leftarrow \lVert\mathsf p\rVert/4$ |
+| $\rho > 3/4$ and $\lVert\mathsf p\rVert \ge 0.9\Delta$ | Accept; $\Delta \leftarrow \min(2\Delta, \Delta_{\max})$ |
+| otherwise | Accept; radius unchanged |
+
+After every trial point, accepted or rejected, $\mathsf B$ receives the BFGS
+update from the step and the change of the gradient when the curvature
+condition $\mathsf y^{T}\mathsf s > e^{1/2}\lVert\mathsf y\rVert\lVert\mathsf s\rVert$
+holds (`hessian_update` `bfgs`), and is left unchanged otherwise (`skipped`).
+The run has converged when, at an accepted point, the largest and RMS
+projected gradient components and the largest and RMS components of the next
+predicted step are all within their thresholds. The energy resolution is
+$\varepsilon_E = 16 e \max(1, S)$ with
+$S = \lvert E_1\rvert + \lvert E_2\rvert + E_{\mathrm{nuc}}$, the magnitudes
+of the one-electron energy, the two-electron energy and the nuclear
+repulsion (for UHF and ROHF the totals over the spins) at the accepted
+point the step starts from (owner option (b), 2026-12-14). Rejection keeps
+that scale. `thresholds.energy_resolution` reports only the final accepted
+point's resolution, not the threshold used for each trial.
+
+The earlier [calibration](../verification/gradients.md#part-c-implementation-record)
+uses an empirical printed-energy proxy: Decimal differences of JSON energies,
+including references, not reconstructed working-type values or optimizer
+subtractions. Each line has 21 points $\mathsf r_j=\mathsf r_0+j\delta\mathsf d$,
+$j=0,\ldots,20$, with parameter increment $\delta=2^{-10}$ bohr along a
+non-unit integer direction $\mathsf d$ (Cartesian spacing $\delta\lVert\mathsf d\rVert$).
+With $S$ fixed at the first reference point per line, the peak adjacent
+energy-difference errors divided by $e\max(1,S)$ ranged from about 1.99 to
+7.75. The smallest observed margins to 16 were about 2.1 (C2H4 binary32)
+and 2.8 (NH2 binary64). This is not a general guarantee.
+
+### Derivation
+
+- Quadratic model and trust-region step [`OPT-EQ-003`](../formulation/gradients/geometry-optimization.md#opt-eq-003),
+  ratio [`OPT-EQ-004`](../formulation/gradients/geometry-optimization.md#opt-eq-004),
+  BFGS update [`OPT-EQ-005`](../formulation/gradients/geometry-optimization.md#opt-eq-005),
+  convergence test [`OPT-EQ-006`](../formulation/gradients/geometry-optimization.md#opt-eq-006);
+  derived in [`OPT-EQ-101`](../derivations/gradients/geometry-optimization.md#opt-eq-101)
+  to [`OPT-EQ-105`](../derivations/gradients/geometry-optimization.md#opt-eq-105).
+- The gradient of each evaluation: [`GRD-EQ-005`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-005)
+  ([`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#analytic-hartreefock-gradient)).
+- Design: [`docs/design/gradients.md`](../design/gradients.md#optimizer)
+  (parameters, acceptance table, [soft-mode limitation](../design/gradients.md#c19),
+  [clarifications C1 to C19](../design/gradients.md#part-c-clarifications),
+  [thresholds](../design/gradients.md#thresholds)).
+- Symbolic verification: [`tools/symbolic/verify_optimization.py`](../../tools/symbolic/verify_optimization.py)
+  (`OPT-TR-001` to `OPT-TR-005`).
+
+### Basis
+
+- R. Fletcher, A new approach to variable metric algorithms, *Comput. J.*
+  13, 317–322 (1970), DOI [`10.1093/comjnl/13.3.317`](https://doi.org/10.1093/comjnl/13.3.317)
+  ([bibliography](../references/bibliography.md#fletcher-1970)): the update
+  of the Hessian approximation and its positivity condition.
+- H. B. Schlegel, Optimization of equilibrium geometries and transition
+  structures, *J. Comput. Chem.* 3, 214–218 (1982), DOI
+  [`10.1002/jcc.540030212`](https://doi.org/10.1002/jcc.540030212)
+  ([bibliography](../references/bibliography.md#schlegel-1982)): the four
+  convergence measures (largest and RMS force and displacement).
+- P. Pulay (1969), DOI [`10.1080/00268976900100941`](https://doi.org/10.1080/00268976900100941)
+  ([bibliography](../references/bibliography.md#pulay-1969)): optimization of
+  equilibrium geometries with analytic gradients, restricted to totally
+  symmetric coordinates.
+- The trust-region step, its multiplier and the ratio rules are derived in
+  the MahoQC derivation; the numerical constants are design choices.
+- Verification record: [`docs/verification/gradients.md`](../verification/gradients.md#part-c-implementation-record)
+  (exact symbolic checks, synthetic surfaces with hand-derived rows, the
+  unresolved-energy rule, H2 against an independent oracle bond length,
+  independent gradients and energy differences at the final points, the
+  calibration of the energy resolution, precision per type and the triangle's
+  soft bond error).
+
+<a id="search-subspace-rigid-motions-and-symmetry"></a>
+## Search subspace: rigid motions and symmetry
+
+### Details
+
+An exact gradient does not change under translations and rotations of the
+whole molecule, so the optimizer removes these directions: at every accepted
+geometry the six translation and rotation vectors about the centroid (five
+for a linear arrangement, three for one atom) are orthonormalized by
+modified Gram–Schmidt applied twice, with a cutoff $64e\max(1,\gamma)$ on the
+squared residual that decides their number. With symmetry enabled the
+search is restricted further to the displacements fixed by every operation of
+the kept group (the average of the operations for a finite group, the common
+fixed space of the generators for a linear molecule or an atom), and every
+new geometry is projected back onto the group at its fixed action. A single
+atom has no search direction: it converges at the first evaluation.
+
+### Derivation
+
+- External displacement vectors [`OPT-EQ-001`](../formulation/gradients/geometry-optimization.md#opt-eq-001),
+  projector onto the search subspace [`OPT-EQ-002`](../formulation/gradients/geometry-optimization.md#opt-eq-002);
+  the commutation of the update with the group action [`OPT-EQ-106`](../derivations/gradients/geometry-optimization.md#opt-eq-106).
+- Gradient invariance and covariance: [`GRD-EQ-006`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-006),
+  [`GRD-EQ-007`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-007);
+  geometry projection at fixed action [`SYM-EQ-002`](../formulation/symmetry/point-groups.md#sym-eq-002).
+- Design: [`docs/design/gradients.md`](../design/gradients.md#rigid-motion-vectors)
+  (rigid-motion vectors in `system`, judge decision J2),
+  [symmetry constraint](../design/gradients.md#symmetry-constraint),
+  [symmetry interaction](../design/gradients.md#symmetry-interaction-proposed).
+
+### Basis
+
+- P. Pulay (1969), Sec. 5 ([bibliography](../references/bibliography.md#pulay-1969)):
+  the relaxation restricted to totally symmetric coordinates.
+- T. Helgaker, P. Jørgensen and J. Olsen (2000), the invariance discussion
+  following Eq. (4.2.73) ([bibliography](../references/bibliography.md#helgaker-jorgensen-olsen-mest)).
+- The point-group sources of the [Symmetry](symmetry.md#basis) page.
+- Verification record: [`docs/verification/gradients.md`](../verification/gradients.md#part-c-implementation-record)
+  (the rank 6, 5, 3 and the cutoff at nearly linear geometries, rigid-motion
+  invariance of the optimization, symmetric runs keeping the group).

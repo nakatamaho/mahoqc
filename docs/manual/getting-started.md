@@ -5,7 +5,9 @@ with a binary64 Release build of that commit (`build/<dir>/bin` in place of
 `build/dev/bin`); step 1 was run as far as `cmake --preset dev`. Updated at
 M5 part B (working tree of part B on commit `4e5bdf0`, 2026-12-14): the
 `mahoqc-scf-gradient` paragraph of step 7, run with a Clang Release build of
-that tree.
+that tree. Updated at M5 part C (working tree of part C on commit `0b78ec5`,
+2026-12-14): the `mahoqc-optimize` paragraph of step 7, run with a Release
+build of that tree.
 
 This page runs a restricted Hartree–Fock calculation on water in the STO-3G
 basis, reads the result, enables point-group symmetry, and restarts from the
@@ -206,6 +208,18 @@ oxygen is `5.798436749870556e-02`
 
 ```bash
 mahoqc-scf-gradient input.json > gradient.json
+```
+
+`mahoqc-optimize` (M5 part C) runs the same SCF and gradient and then moves
+the nuclei until the forces and the predicted displacements are below their
+thresholds; for this input it converges in 9 evaluations to the total energy
+`-74.96590121729888` hartree with O–H 1.8697 bohr and the angle 100.0°, keeps
+the group C2v, and writes the final geometry, the iteration rows, the final
+SCF and the side-car `input.trajectory.bin`
+([`mahoqc-optimize`](mahoqc-optimize.md)):
+
+```bash
+mahoqc-optimize input.json > optimized.json
 ```
 
 <a id="next-steps"></a>

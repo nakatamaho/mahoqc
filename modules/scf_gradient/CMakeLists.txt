@@ -1,14 +1,15 @@
 # The scf_gradient module: analytic RHF, UHF and ROHF nuclear gradients (M5
 # part B). See docs/design/gradients.md, "Modules and dependencies" and
-# "Hartree-Fock gradient (part B)". Part B links the modules it uses; the
-# provider adapters to `optimization` and `frequencies` come with parts C
-# and D.
-add_library(mahoqc_scf_gradient src/scf_gradient.cpp)
+# "Hartree-Fock gradient (part B)". Part C adds the Hartree-Fock adapter to
+# the provider interface of `optimization` and the symmetry constraint
+# (src/optimization_provider.cpp); the adapter to `frequencies` comes with
+# part D.
+add_library(mahoqc_scf_gradient src/scf_gradient.cpp src/optimization_provider.cpp)
 add_library(mahoqc::scf_gradient ALIAS mahoqc_scf_gradient)
 target_include_directories(mahoqc_scf_gradient PUBLIC include)
 target_link_libraries(mahoqc_scf_gradient
     PUBLIC mahoqc::core mahoqc::linalg mahoqc::system mahoqc::basis mahoqc::integrals
-           mahoqc::symmetry mahoqc::scf
+           mahoqc::symmetry mahoqc::scf mahoqc::optimization
     PRIVATE mahoqc_warnings)
 
 add_subdirectory(tests)

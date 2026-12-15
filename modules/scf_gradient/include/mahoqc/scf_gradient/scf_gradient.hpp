@@ -87,6 +87,13 @@ template <RealScalar Real> Gradient<Real> hf_gradient(const GradientProblem<Real
 template <RealScalar Real>
 Real symmetry_defect(const linalg::Matrix<Real>& gradient, const symmetry::PointGroup<Real>& group);
 
+// The Cartesian operations of `group` acting on `atoms` nuclei over which the
+// defect is taken: all the operations of a finite group, the generators of
+// docs/design/gradients.md, "Clarified in implementation, M5 part B", B7, for
+// a continuous group (public since M5 part C, for the symmetry constraint).
+template <RealScalar Real>
+std::vector<symmetry::Operation<Real>> covariance_operations(const symmetry::PointGroup<Real>& group, Index atoms);
+
 // The gate tau_sym = min(256 e max(1, g_scale), tau_F,max / 4) with the
 // default tau_F,max = 16 e^(1/2) of the type (docs/design/gradients.md,
 // "Thresholds and finite-difference step").

@@ -4,7 +4,9 @@ Plan for M5 (2026-12-13), **proposed**. The
 [implementation record of part A](#part-a-implementation-record) (derivative
 integrals and the nuclear repulsion gradient) and the
 [implementation record of part B](#part-b-implementation-record) (RHF, UHF
-and ROHF gradients and `mahoqc-scf-gradient`) follow the plan. It
+and ROHF gradients and `mahoqc-scf-gradient`) and the
+[implementation record of part C](#part-c-implementation-record) (geometry
+optimization and `mahoqc-optimize`) follow the plan. It
 keeps the three layers of the [verification policy](README.md) separate:
 source fidelity, mathematical correctness, implementation correctness. The
 specification is in [`derivative-integrals.md`](../formulation/gradients/derivative-integrals.md),
@@ -67,7 +69,7 @@ differences simplified to zero:
 | --- | --- |
 | [`verify_derivative_integrals.py`](../../tools/symbolic/verify_derivative_integrals.py) (implemented, part A; see the [implementation record](#part-a-implementation-record)) | [`DRV-EQ-101`](../derivations/gradients/derivative-integrals.md#drv-eq-101) for $a_x\le4$; [`DRV-EQ-105`](../derivations/gradients/derivative-integrals.md#drv-eq-105) from the integral form of $F_n$; [`DRV-EQ-107`](../derivations/gradients/derivative-integrals.md#drv-eq-107) and [`DRV-EQ-108`](../derivations/gradients/derivative-integrals.md#drv-eq-108) for one-dimensional overlap and kinetic factors with symbolic centers and exponents |
 | [`verify_hf_gradient.py`](../../tools/symbolic/verify_hf_gradient.py) (implemented, part B; see the [implementation record](#part-b-implementation-record)) | [`GRD-EQ-101`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-101) → [`GRD-EQ-102`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-102); [`GRD-EQ-106`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-106) → [`GRD-EQ-107`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-107) for RHF, UHF and nested ROHF occupation patterns with symbolic Fock entries; [`GRD-EQ-108`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-108) for a rational one-parameter overlap family; the whole gradient on closed-form models (`GRD-TR-004`, below) |
-| `verify_optimization.py` | [`OPT-EQ-103`](../derivations/gradients/geometry-optimization.md#opt-eq-103) to [`OPT-EQ-106`](../derivations/gradients/geometry-optimization.md#opt-eq-106) with symbolic symmetric matrices of order three |
+| [`verify_optimization.py`](../../tools/symbolic/verify_optimization.py) (implemented, part C; see the [implementation record](#part-c-implementation-record)) | [`OPT-EQ-102`](../derivations/gradients/geometry-optimization.md#opt-eq-102) to [`OPT-EQ-106`](../derivations/gradients/geometry-optimization.md#opt-eq-106) with symbolic symmetric matrices of order three (`OPT-TR-001` to `OPT-TR-005`) |
 | `verify_frequencies.py` | [`FRQ-EQ-104`](../derivations/gradients/harmonic-frequencies.md#frq-eq-104) for a rotation-invariant three-particle model energy; [`FRQ-EQ-105`](../derivations/gradients/harmonic-frequencies.md#frq-eq-105); the leading term of [`FRQ-EQ-106`](../derivations/gradients/harmonic-frequencies.md#frq-eq-106) |
 
 A further exact check of the whole gradient formula, independent of the
@@ -296,7 +298,7 @@ convergence thresholds (forces, displacements). Record per type:
   $h\in\{10^{-2},2\times10^{-2},3.72\times10^{-2}\}$ bohr, because a review
   measurement suggests that the default step is truncation dominated in
   binary32 (to be confirmed with binary32 derivative integrals);
-- the energy noise along lines of displaced points, to calibrate the
+- the printed-energy noise proxy along lines of displaced points, to calibrate the
   prefactor $c_E$ of the energy resolution and the gates of the branch
   checks of the [design](../design/gradients.md#branch-consistency);
 - optimization iteration counts and the final measures.
@@ -786,3 +788,274 @@ error and side-car SHA-256 identical in every run.
 **Not in part B.** The provider adapters and optimization (part C),
 frequencies (part D), regression cases, samples and the PySCF comparison
 (part E). Source fidelity (second reader) is still pending.
+
+<a id="part-c-implementation-record"></a>
+## Implementation record, part C
+
+2026-12-14 JST, M5 part C: the rigid-motion vectors and their
+orthonormalization in [`system`](../../modules/system/include/mahoqc/system/rigid_motion.hpp)
+(owner D2, judge J2), the module [`optimization`](../../modules/optimization/include/mahoqc/optimization/optimization.hpp)
+(provider interface, trust-region BFGS in the projected subspace,
+[`OPT-EQ-001`](../formulation/gradients/geometry-optimization.md#opt-eq-001)
+to [`OPT-EQ-006`](../formulation/gradients/geometry-optimization.md#opt-eq-006);
+definitions in [`optimization.cpp`](../../modules/optimization/src/optimization.cpp)),
+the Hartree–Fock adapter and the symmetry constraint in
+[`scf_gradient`](../../modules/scf_gradient/include/mahoqc/scf_gradient/optimization_provider.hpp),
+the optional input sections of the common reader in
+[`io`](../../modules/io/include/mahoqc/io/input.hpp), and the executable
+[`mahoqc-optimize`](../../apps/optimize/main.cpp) on the shared SCF driver
+([`scf_calculate.hpp`](../../apps/common/scf_calculate.hpp), whose M3 result
+writer became the function `add_scf_results`). All four scalar types,
+templated; `optimization` links only `core`, `linalg` and `system`. The
+design points left open are resolved under
+[Clarified in implementation, M5 part C](../design/gradients.md#part-c-clarifications);
+no formula of the formulation was changed. AI-assisted from the MahoQC
+M1–M5 documents; no other quantum chemistry program, its source or its
+documentation was consulted; no quantum chemistry library is used.
+
+**Mathematical correctness.** [`verify_optimization.py`](../../tools/symbolic/verify_optimization.py)
+(CTest `symbolic-optimization`) checks `OPT-TR-001` to `OPT-TR-005` of the
+[derivation](../derivations/gradients/geometry-optimization.md#symbolic-verification)
+exactly: [`OPT-EQ-101`](../derivations/gradients/geometry-optimization.md#opt-eq-101)
+→ [`OPT-EQ-103`](../derivations/gradients/geometry-optimization.md#opt-eq-103);
+the length of [`OPT-EQ-102`](../derivations/gradients/geometry-optimization.md#opt-eq-102),
+its monotonicity and the bracket end; the secant property
+[`OPT-EQ-104`](../derivations/gradients/geometry-optimization.md#opt-eq-104)
+and symmetry of the update; [`OPT-EQ-105`](../derivations/gradients/geometry-optimization.md#opt-eq-105)
+with positivity on exact instances; [`OPT-EQ-106`](../derivations/gradients/geometry-optimization.md#opt-eq-106)
+for an orthogonal involution. 18 checks, about 1 s. Two deliberate errors
+in a scratch copy failed 5 and 1 checks.
+
+**Independent oracles C.**
+
+- *Synthetic providers* (typed, no SCF; [`test_optimization.cpp`](../../modules/optimization/tests/test_optimization.cpp)):
+  closed-form energies of the internuclear distances, invariant under rigid
+  motions. The step against [`OPT-EQ-101`](../derivations/gradients/geometry-optimization.md#opt-eq-101)
+  ($B=I$, $\mathsf g=(2,0,0)$, $\Delta=1$: $\eta=1$, $\mathsf p=(-1,0,0)$,
+  predicted change $-3/2$, derived by hand) and the residual of
+  $(\mathsf B+\eta I)\mathsf p=-\mathsf g$; the update against the secant
+  property, its symmetry, the embedding $k_0(I-ZZ^{T})$ and the skip; a
+  harmonic diatomic from 4 bohr whose rows were derived by hand (boundary
+  steps, radii $3/10$, $3/5$, $1$, $1$, the first ratio, three BFGS updates,
+  $R_0$ reached in four evaluations); a stiff diatomic whose first step is
+  rejected ($\rho\le0$, radius $\lVert\mathsf p\rVert/4$, update applied on the
+  rejected point); a Morse diatomic beyond the inflection point (first update
+  skipped, step accepted); a triangle of springs with curvatures $10^{2}$, 1
+  and $10^{-3}$ (known minimum within the force bound); a Rosenbrock-like
+  valley in two distances (10 to 21 evaluations by type); rigid-motion
+  invariance (a rational rotation and translation of the start gives the same
+  energies along the path and the same internal geometry; the centroid does
+  not move); a mirror constraint (every accepted geometry symmetric to
+  rounding); the unresolved-energy rule (with $\varepsilon_E$ above every
+  predicted change and energies that rise at every evaluation, every step
+  whose gradient has $\bar{\mathsf g}_{\mathrm{new}}^{T}\mathsf p\le0$ is
+  accepted with `ratio` null and unchanged radius, and a stiff overshoot whose
+  projected gradient grows and points along the step is rejected; added after
+  the review (C-02): the two cases in which only one condition of the rule
+  holds, an overshoot to half the gradient with
+  $\bar{\mathsf g}_{\mathrm{new}}^{T}\mathsf p>0$ and a Morse step inward
+  whose gradient grows with $\bar{\mathsf g}_{\mathrm{new}}^{T}\mathsf p<0$,
+  both accepted with the radius 3/10 unchanged, and the overshoot with a
+  constant translational gradient, decided on the projected gradient); the
+  convergence test (review C-03: forces passing at row 1 with a predicted
+  step above user displacement thresholds of $\tau_{F,\max}/2$ continues and
+  ends with all four measures passing; a start at the exact minimum $R_0=3/2$
+  stops at row 1 without a step); radius-table rows derived by hand (review
+  C-04: harmonic $k=1/8$ from $R=7/4$, Newton step $\lVert\mathsf p\rVert=\sqrt2/16$,
+  predicted change $-1/512$: $\rho=3/2$ inside $0.9\Delta$ keeps the radius
+  3/10, a raised energy gives $\rho\le0$ and the radius $\sqrt2/64$, a
+  prescribed energy gives $\rho=1/10$, accepted with the radius $\sqrt2/64$);
+  the boundary step exactly inside the ball ($\lVert\mathsf p\rVert\le\Delta$
+  without tolerance); the update skipped for $0<\mathsf y^{T}\mathsf s$ below
+  the margin; the energy scale (C18, owner decision 2026-12-14: the same
+  harmonic start with $S=1/(8e)$ at the starting point leaves the step
+  unresolved, with $S$ large only at the trial point it stays resolved; the
+  next trial must exist after acceptance of evaluation 2 in both cases.
+  At $R=13/8$ the updated stretch curvature is $1/4$ and the predicted
+  change to the minimum is $-1/1024$: row 3 must have a ratio only in the
+  first case, detecting a scale frozen at row 1. The large scale gives
+  $\varepsilon_E=c_E/8=2$. The reported resolution is exactly $64e$ for $S=4$ and $16e$ for $S=1/4$; a
+  negative or nonfinite $S$ is refused); the cap message for one evaluation; a single
+  nucleus; the branch warning and the forwarding of provider warnings once;
+  the errors (cap with the four measures, provider error with evaluation and
+  role, nonfinite energy, trust-radius collapse, coincident nuclei after the
+  re-projection, inconsistent settings).
+- *H2 bond length* (the plan's oracle): [`optimization-test-values.py`](../../tools/reference/optimization-test-values.py)
+  writes [`optimization-references.json`](../../apps/optimize/tests/optimization-references.json):
+  the root of the fourth-order difference ($h=10^{-12}$ bohr) of the
+  paired-determinant energy of H2 in STO-3G from the 512-bit integrals of
+  `mahoqc-integrals` (no SCF, gradient or optimizer), found by the secant
+  method in mpmath: $R^{*}=1.345919363991686718609821344234\ldots$ bohr,
+  $E''=0.573$ hartree/bohr², error estimate $1.0\times10^{-48}$ bohr. About
+  2 s with the Release build. `mahoqc-optimize` reaches it within
+  $4.4\times10^{-10}$ bohr (binary64) and $1.6\times10^{-39}$ bohr (mpfr 256),
+  symmetry enabled and disabled.
+- *Independent gradient at the final point*: `mahoqc-scf-gradient` (verified
+  in part B) at every final geometry with symmetry disabled agrees with
+  `final_gradient` within the part B tolerance, and its largest component is
+  within `max_force` plus that tolerance (water, distorted water, OH UHF and
+  ROHF, ammonia symmetric and C1, H2).
+- *Energy differences* (water, binary64): the fourth-order difference of
+  `mahoqc-scf` energies along the symmetric stretch at the final geometry
+  ($h=2^{-10}$ bohr) equals the final gradient along it ($1.256\times10^{-7}$
+  hartree/bohr both).
+- *Same minimum from other starts*: symmetric and distorted water (Cs kept
+  with symmetry, and symmetry disabled from a rotated and translated start),
+  OH UHF with and without symmetry, C3v and C1 ammonia: equal energies and
+  internal coordinates within the bounds of the force thresholds.
+
+**Tests.**
+
+| CTest | Program | Checks |
+| --- | --- | --- |
+| `system-rigid_motion` (and hostile environment) | [`test_rigid_motion.cpp`](../../modules/system/tests/test_rigid_motion.cpp) | [`OPT-EQ-001`](../formulation/gradients/geometry-optimization.md#opt-eq-001) and the weighted vectors of [`FRQ-EQ-003`](../formulation/gradients/harmonic-frequencies.md#frq-eq-003) component by component; orthonormality and span; $n_{\mathrm{ext}}=6$, 5, 3; origin independence; the cutoff at nearly linear geometries (squared rotation residual $\tfrac23d^{2}$ against $64e\max(1,\gamma)$: $d^{2}=e$ gives 5, $d^{2}=4096e$ gives 6); errors |
+| `optimization-typed` | [`test_optimization.cpp`](../../modules/optimization/tests/test_optimization.cpp) | Synthetic providers above, every type; log triangle soft bond error and evaluations |
+| `optimization-module-boundaries` | [`check_module_boundaries.py`](../../modules/optimization/tests/check_module_boundaries.py) | Includes and CMake links of `optimization` (core, linalg, system) and `system` (core, io) |
+| `scf_gradient-optimization-provider` | [`test_optimization_provider.cpp`](../../modules/scf_gradient/tests/test_optimization_provider.cpp) | Carried orbitals pass the M3 metric and span checks; ROHF nesting; branch diagnostic 1 and 0 (constructed jump); the constraint symmetric, idempotent, fixed by every operation, rank 3 (C2v water), 1 ($D_{\infty h}$ H2), 0 (atom); the evaluator against a fresh SCF and gradient; the energy scale $\lvert E_1\rvert+\lvert E_2\rvert+E_{\mathrm{nuc}}$ of each SCF result (C18); retained-rank change refused |
+| `io-input` | [`test_input.cpp`](../../modules/io/tests/test_input.cpp) | Owned sections: accepted, echoed, refused when not owned, not an object, unknown section name |
+| `optimize-executable-small-<type>` | [`test_mahoqc_optimize.py`](../../apps/optimize/tests/test_mahoqc_optimize.py) | H2 with symmetry enabled and disabled against the oracle bond length and the independent gradient; single atom converged at iteration 1, without the symmetric-optimization warning (review C-07) |
+| `optimize-executable-water-<type>` (mpfr: `long`) | same | Symmetric water (C2v kept, the symmetric-optimization warning, defect within the cap, final geometry invariant under the kept operations); distorted water with symmetry (Cs kept, the larger group C2v detected with a raised detection distance, [C16](../design/gradients.md#part-c-clarifications)); rotated start without symmetry; energy differences (binary64) |
+| `optimize-executable-open-shell-<type>` (mpfr: `long`) | same | OH UHF and ROHF with symmetry (descent to C2v carried), UHF without symmetry, independent gradients |
+| `optimize-executable-ammonia-<type>` (binary128 and mpfr: `long`) | same | C3v ammonia and a C1 start without symmetry reach the same minimum |
+| `optimize-executable-contract-<type>` (hostile environment) | same | Member order, row keys, units, `final_scf` without `symmetry`, trajectory side-car, thresholds and their defaults, input echo, user settings (angstrom radius), restart from `mahoqc-scf`, an optimize output refused as restart source; `trajectory` last, no step-span warning on loose-threshold H2 at row 1, symmetric warning before final SCF warnings; binary64: the option errors, a force threshold below the orbital-gradient threshold, `frequencies` refused, `optimization` and `max_force` refused by `mahoqc-scf` and `mahoqc-scf-gradient`, the cap (`not_converged`, null location, the four measures, no file written), SCF nonconvergence at the first evaluation with its prefix |
+| `symbolic-optimization` | [`verify_optimization.py`](../../tools/symbolic/verify_optimization.py) | `OPT-TR-001` to `OPT-TR-005` |
+
+Types: binary32, binary64, binary128 and mpfr at 256 bits.
+
+**Calibration of the energy resolution.** The rule is
+$\varepsilon_E=16e\max(1,S)$ with
+$S=\lvert E_1\rvert+\lvert E_2\rvert+E_{\mathrm{nuc}}$ (owner decision of
+2026-12-14 on review C-01,
+[C18](../design/gradients.md#part-c-clarifications)). [`optimization-energy-noise.py`](../../tools/reference/optimization-energy-noise.py)
+`--set all` supplied the earlier **empirical printed-energy proxy** below.
+It takes Decimal differences of JSON energies (including the references),
+not exact reconstructed working-type energies or optimizer subtractions.
+Each line has 21 points $\mathsf r_j=\mathsf r_0+j\delta\mathsf d$, $j=0,\ldots,20$.
+The parameter increment is $\delta=2^{-10}$ bohr along the specified non-unit
+integer direction $\mathsf d$; Cartesian spacing is $\delta\lVert\mathsf d\rVert$.
+For each line
+(slightly distorted near-equilibrium structures, symmetry disabled, default
+thresholds), the proxy is the largest absolute error in adjacent energy
+differences against reference energies with tightened thresholds: water RHF and OH UHF (doublet)
+in STO-3G in all four types against mpfr at 512 bits, and HCN RHF, NH2 UHF
+(doublet), CH2O RHF and C2H4 RHF in 6-31G in binary32 and binary64 against
+binary128. The denominator fixes $S$ at the first reference point per line,
+not the optimizer's accepted step start (unchanged on rejection). Here $e$
+is spacing at one; HF components are spin totals. The table gives the
+proxy, its ratio to $e\max(1,S)$, the margin $16/\text{ratio}$, and for comparison the ratio to
+$e\max(1,\lvert E\rvert)$ of the earlier rule (Release build of the
+corrected tree, `nice -n 19`, 6.0 min for both sets).
+
+| Line | $S/\lvert E\rvert$ | Type | Proxy (hartree) | Ratio to $e\max(1,S)$ | Margin to 16 | Ratio to $e\max(1,\lvert E\rvert)$ |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| water RHF, STO-3G | 2.25 | binary32 | 4.8e-5 | 2.38 | 6.7 | 5.4 |
+| | | binary64 | 1.6e-13 | 4.37 | 3.7 | 9.8 |
+| | | binary128 | 1.2e-31 | 3.72 | 4.3 | 8.4 |
+| | | mpfr (256) | 8.6e-75 | 2.96 | 5.4 | 6.6 |
+| OH UHF, STO-3G | 2.05 | binary32 | 4.6e-5 | 2.54 | 6.3 | 5.2 |
+| | | binary64 | 8.7e-14 | 2.59 | 6.2 | 5.3 |
+| | | binary128 | 1.1e-31 | 3.59 | 4.5 | 7.4 |
+| | | mpfr (256) | 5.2e-75 | 1.99 | 8.0 | 4.1 |
+| HCN RHF, 6-31G | 2.71 | binary32 | 1.09e-4 | 3.64 | 4.4 | 9.9 |
+| | | binary64 | 2.6e-13 | 4.59 | 3.5 | 12.4 |
+| NH2 UHF, 6-31G | 2.28 | binary32 | 5.0e-5 | 3.30 | 4.9 | 7.5 |
+| | | binary64 | 1.6e-13 | 5.77 | 2.8 | 13.2 |
+| CH2O RHF, 6-31G | 2.82 | binary32 | 1.50e-4 | 3.92 | 4.1 | 11.0 |
+| | | binary64 | 3.3e-13 | 4.66 | 3.4 | 13.1 |
+| C2H4 RHF, 6-31G | 3.36 | binary32 | 2.42e-4 | 7.75 | 2.1 | 26.1 |
+| | | binary64 | 2.5e-13 | 4.27 | 3.7 | 14.4 |
+
+The former normalization gave peak ratios of about 9.8 in STO-3G and
+26.1 (binary32) and 14.4 (binary64) in 6-31G. With the component scale,
+observed ratios were about 1.99–7.75. The smallest margins to 16 were
+about 2.1 (C2H4, binary32) and about 2.8 (NH2, binary64), not guaranteed
+lower bounds. For
+binary32 water in STO-3G, $\varepsilon_E=3.2\times10^{-4}$ hartree
+($S=168.6$ hartree). Typed tests: `test_energy_scale` of
+[`test_optimization.cpp`](../../modules/optimization/tests/test_optimization.cpp)
+(the classification follows the scale of the point the step starts from,
+not of the trial point; the reported value is $16e\max(1,S)$ of the final
+evaluation; a negative or nonfinite scale refused) and the evaluator check
+of [`test_optimization_provider.cpp`](../../modules/scf_gradient/tests/test_optimization_provider.cpp)
+($S$ of each SCF result); the executable contract test checks the reported
+`energy_resolution` against the components of `final_energy`. Mutations
+(scratch build, file restored after each): $\lvert E\rvert$ in place of
+$S$ in the classification, the trial point's $S$, $\lvert E\rvert$ in the
+reported value, and $S$ without $\max(1,\cdot)$ are each caught; the
+unresolved-band mutations of review C-02 ("or" replaced by "and", the
+unprojected trial gradient) are still caught.
+
+**Precision per type** (Release, the optimizations of the executable tests;
+evaluations per run, final measures, and binary32 against binary64 at the
+optimized geometries as the owner asked: energy, gradient, and the largest
+coordinate difference after optimal superposition).
+
+| Run | evaluations b32 / b64 / b128 | $\lvert E_{32}-E_{64}\rvert$ | $\max\lvert g_{32}-g_{64}\rvert$ | coordinates 32–64 | coordinates 64–128 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| water, C2v | 4 / 7 / 11 | 1.1e-5 | 1.6e-3 | 1.9e-3 | 1.1e-7 |
+| water, C1 start, symmetry off | 4 / 10 / 13 | 2.1e-5 | 2.5e-3 | 5.4e-3 | 2.6e-8 |
+| OH UHF | 4 / 7 / 9 | 1.6e-5 | 2.9e-3 | 2.4e-3 | 9.7e-10 |
+| OH ROHF | 4 / 7 / 9 | 2.8e-5 | 2.8e-3 | 2.3e-3 | 7.5e-10 |
+| ammonia, C3v | 3 / 8 / 13 | 9.8e-6 | 9.1e-4 | 2.6e-3 | 4.3e-7 |
+| ammonia, C1 start, symmetry off | 6 / 12 / 20 | 4.3e-5 | 3.5e-3 | 6.0e-3 | 8.1e-7 |
+| H2 | 4 / 7 / 9 | 1.2e-5 | 3.7e-3 | 3.3e-3 | 2.2e-10 |
+
+binary32 (owner: measured, not assumed): every run converges with the
+defaults in 3 to 6 evaluations; the largest geometry difference from binary64
+is about $6.0\times10^{-3}$ bohr, below the default $\tau_{D,\max}=2.2\times10^{-2}$,
+and the largest energy difference about $4.3\times10^{-5}$ hartree. The peak
+binary32 gradient difference from binary64 at convergence is about $3.7\times10^{-3}$
+hartree/bohr because each type stops at its own threshold
+($\tau_{F,\max}=5.5\times10^{-3}$). Proposed binary32 budget (the measured
+values, review C-06): with the default thresholds, convergence in at most 6
+evaluations on these molecules, geometry within $6.0\times10^{-3}$ bohr of
+binary64 (below $\tau_{D,\max}=2.2\times10^{-2}$), energy within
+$4.3\times10^{-5}$ hartree, gradient within $3.7\times10^{-3}$ hartree/bohr;
+these figures do not bound errors on soft modes ([C19](../design/gradients.md#c19)).
+The owner decides on the budget with the other thresholds. The mpfr water runs take 16 (C2v) and 19 (C1 start)
+evaluations and 38 to 73 s (Release, loaded host; about 28 s at light load in
+the first part C measurement), the
+mpfr ammonia runs 18 and 29, so the mpfr water, open-shell and ammonia modes
+are `long`.
+
+Re-measured after the owner's energy-resolution decision (C18, 2026-12-14)
+with an own scratch script over the same seven runs in all four types, and
+with a scratch build that differs only in returning $\lvert E\rvert$ as the
+energy scale (the earlier rule): both give the evaluation counts of the
+table (mpfr: 16, 19, 11, 11, 18, 29, 10 in the order of the table) and the
+same binary32–binary64 and binary64–binary128 differences to the digits
+shown; on these molecules the larger resolution changes no decision that
+alters the path length.
+
+**Soft modes ([C19](../design/gradients.md#c19)).** Judge option A of
+2026-12-15 supersedes owner option D of 2026-12-14. At binary32 defaults
+`test_soft_and_stiff` stops after 7 evaluations with about **0.52 bohr**
+absolute bond-length error for the triangle's 0–2 spring ($10^{-3}$
+hartree/bohr²). Record the error and evaluation count per type, not an
+expected failure. The discarded warning missed this case: mixed steps can
+span the space without accurately modeling soft curvature. Rank can vary
+with tiny asymmetric step components and would flag even an exact stiff
+start without steps. Small force and small predicted next step do not bound
+remaining displacement. Compare reoptimized geometries as described in the
+[manual](../manual/mahoqc-optimize.md#limits-per-scalar-type).
+
+**Identity of `mahoqc-scf` and `mahoqc-scf-gradient`.** Both were compared
+with the executables of `0b78ec5` (built from `git archive`, Release,
+binary128 and mpfr) on every `mahoqc-scf` input of the M3 and M4 regression
+cases and samples (36 inputs), each run by both programs in binary32,
+binary64, binary128 and mpfr-256: 288 comparisons (576 runs), standard output (apart
+from the `run` record, the source revision and the MPLAPACK revision string
+of `provenance`), exit status, standard error and side-car SHA-256 identical
+in every comparison, 812 side-car files included (56 comparisons are the
+identical error documents of the seven cases that expect a failure).
+Re-checked after the review fixes (which touch the shared SCF driver and
+`io`): executables of `0b78ec5` built again from `git archive` (Release, all
+four types) against the corrected tree, every `input.json` of
+`regressions/` and `samples/` M000003 and M000004 (39 inputs, including the
+three `mahoqc-symmetry` inputs, which both programs refuse identically), four
+types, both programs: 312 comparisons, 0 differences (same exclusions; 80
+comparisons are identical error documents; 812 side-car files per side).
+
+**Not in part C.** The `frequencies` module and `mahoqc-frequencies` (part
+D), regression cases, samples and the PySCF comparison (part E). Source
+fidelity (second reader) is still pending.

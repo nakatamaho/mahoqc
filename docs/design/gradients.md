@@ -556,6 +556,10 @@ other.
   ($3\times N_{\mathrm{nuc}}$, hartree per bohr), `continuity` (optional
   value in $[0,1]$, the smallest overlap between the state found and the
   state carried from `start`; null when the method has none),
+  `energy_scale` (hartree, $S\ge0$, the sum of the magnitudes of the
+  components the energy is accumulated from; it sets the
+  [energy resolution](#optimizer), [C18](#part-c-clarifications); a provider
+  whose energy has no components returns $\lvert E\rvert$),
   `symmetry_defect` (optional, already checked by the provider),
   `inner_iterations` (integer work count, the SCF iterations for HF) and
   `warnings` (strings forwarded to the output). An error of the provider
@@ -708,6 +712,11 @@ later `start` arguments.
 
 - **First evaluation.** Uses the input guess (core or a validated M3
   restart).
+- **Energy scale.** Every evaluation returns
+  $S=\lvert E_1\rvert+\lvert E_2\rvert+E_{\mathrm{nuc}}$ of its SCF result
+  (`scf_gradient::energy_scale`): the one-electron energy, the
+  two-electron energy and the nuclear repulsion, for UHF and ROHF the totals
+  over the spins ([C18](#part-c-clarifications)).
 - **Later evaluations (proposed).** Start from the occupied orbitals of
   evaluation `start`, carried to the new geometry: project each occupied
   block into the new retained span with $\Pi_S=XX^{T}S$ and orthonormalize it
@@ -751,7 +760,8 @@ parameters below are (proposed).
 
 **Typed API (proposed).** `optimization::optimize<Real>(const Provider<Real>&, const OptimizationSettings<Real>&, const std::optional<SymmetryConstraint<Real>>&)`
 returns `OptimizationResult<Real>` (iteration rows, final geometry, final
-evaluation, trajectory, convergence measures). The starting geometry is
+evaluation, trajectory, convergence measures, energy resolution, search
+dimension, external count and warnings). The starting geometry is
 that of the provider's molecule. `OptimizationSettings` holds the
 thresholds of the [table](#thresholds), the trust-region constants, $k_0$
 and the evaluation cap.
@@ -784,13 +794,20 @@ take the step of the upper end (which lies inside the ball). Fail with
 
 **Ratio, acceptance and radius.** Let $\Delta E$ be the actual change and
 $\Delta m<0$ the predicted change. Let
-$\varepsilon_E=c_Ee\max(1,\lvert E\rvert)$ be the energy resolution, with the
-provisional prefactor $c_E=16$; part C calibrates $c_E$ from the energy noise
-measured along displacement lines in every type. For binary32 water
-($\lvert E\rvert\approx75$ hartree) a review measurement found a
-point-to-point energy noise of about $4\times10^{-5}$ to $7\times10^{-5}$
-hartree, against $1.4\times10^{-4}$ for $c_E=16$ and $2.3\times10^{-3}$ for
-the earlier draft's prefactor 256, which disabled the ratio test long before
+$\varepsilon_E=c_Ee\max(1,S)$ be the energy resolution, with the prefactor
+$c_E=16$ and $S$ the provider's `energy_scale` of the current accepted
+point, the point the step starts from (for HF
+$S=\lvert E_1\rvert+\lvert E_2\rvert+E_{\mathrm{nuc}}$; owner decision of
+2026-12-14 on review C-01, [C18](#part-c-clarifications)). The energy is a
+sum of large terms of opposite sign, and the rounding error of a difference
+of two energies grows with the magnitudes summed, not with $\lvert E\rvert$;
+see [C18](#part-c-clarifications) for the empirical printed-energy proxy.
+Rejection leaves the step-start scale unchanged. Output reports the final
+accepted point's resolution, not the history of trial thresholds.
+For binary32 water in STO-3G ($S\approx169$ hartree) $\varepsilon_E$
+is about $3.2\times10^{-4}$ hartree, against a peak printed-energy proxy of
+about $4.8\times10^{-5}$ hartree and $2.3\times10^{-3}$ for the earlier draft's
+$256e\max(1,\lvert E\rvert)$, which disabled the ratio test long before
 convergence. Let $\bar{\mathsf g}$ and
 $\bar{\mathsf g}_{\mathrm{new}}$ be the projected gradients at the current and
 the trial point, both projected with the current $\Pi$.
@@ -825,6 +842,200 @@ with the thresholds of the [table](#thresholds), evaluated after every
 accepted point, with the predicted step computed from the current
 $\mathsf B$ and $\Delta$. The cap counts energy-and-gradient evaluations,
 default 100 for every type. Exhausting it is `not_converged`.
+
+<a id="part-c-clarifications"></a>
+### Clarified in implementation, M5 part C
+
+The module is [`optimization.hpp`](../../modules/optimization/include/mahoqc/optimization/optimization.hpp)
+with [`optimization.cpp`](../../modules/optimization/src/optimization.cpp); the
+rigid-motion vectors are in [`rigid_motion.hpp`](../../modules/system/include/mahoqc/system/rigid_motion.hpp);
+the Hartree–Fock adapter and the symmetry constraint are in
+[`optimization_provider.hpp`](../../modules/scf_gradient/include/mahoqc/scf_gradient/optimization_provider.hpp)
+with [`optimization_provider.cpp`](../../modules/scf_gradient/src/optimization_provider.cpp);
+the executable is [`apps/optimize`](../../apps/optimize/main.cpp)
+([`optimize.hpp`](../../apps/optimize/optimize.hpp)), built on the shared SCF
+driver of B13. The points below resolve what the part C text leaves open;
+none changes a formula. Each has a test, named in the
+[implementation record](../verification/gradients.md#part-c-implementation-record).
+
+- **C1 Typed API.** `optimization::Provider<Real>` holds `evaluate`, a
+  `std::function` of the geometry ($3\times N_{\mathrm{nuc}}$ `linalg::Matrix`)
+  and `start`, `gradient_noise` and the `molecule` (by value). `start` is the
+  number of the earlier evaluation, counted from 1 in the order of the calls,
+  the same numbers as the `iteration` rows. `optimization::Evaluation<Real>`
+  has the members of the [interface](#provider-interface).
+  `OptimizationSettings<Real>` holds the four thresholds, $\Delta_0$,
+  $\Delta_{\max}$, $k_0$, the evaluation cap `max_evaluations` and the energy
+  resolution factor $c_E$; `default_settings<Real>()` gives the defaults.
+  The parts of the algorithm (`search_subspace`, `trust_region_step`,
+  `bfgs_update`, `measures`) are public for the tests. `OptimizationResult`
+  reports `search_dimension` and `external_count` at the final point. Inconsistent settings
+  (a nonpositive or nonfinite value, $\Delta_0>\Delta_{\max}$, a cap below 1, a
+  force threshold below `gradient_noise`) and wrong shapes are
+  `internal_error`: the executable validates its input first.
+- **C2 Rows.** One row per evaluation, accepted or rejected, numbered from 1.
+  `energy` is that of the evaluated point and `energy_change` its difference
+  to the current accepted point (null in row 1). For row 1 and every accepted
+  row the four measures are those of [`OPT-EQ-006`](../formulation/gradients/geometry-optimization.md#opt-eq-006)
+  at the (new) accepted point, with the step predicted from the updated
+  $\mathsf B$ and $\Delta$; for a rejected row they are the trial gradient
+  projected with the current $\Pi$ and the rejected step. `trust_radius` is
+  the radius after the decision of the row. `ratio` is null in row 1 and in
+  the unresolved regime. `hessian_update` is `none` in row 1.
+- **C3 Convergence.** The test runs on row 1 as well, so that a start at a
+  stationary point stops without a step, and after every accepted point. An
+  empty search space (rank of $\Pi$ zero: a single nucleus, or a symmetry
+  constraint that leaves no internal displacement) converges at row 1 with
+  zero measures.
+- **C4 Boundary step.** The bisection stops when the bracket is below $8e$
+  times its upper end or after 200 halvings. For mpfr at 256 bits or more the
+  200 halvings come first, so a boundary step has $\lVert\mathsf p\rVert/\Delta$
+  equal to one within about $2^{-200}$ instead of $8e$; the step is still
+  inside the ball. The tests use the resolution $64\max(e,2^{-196})$.
+- **C5 Update.** $\mathsf s$ is the actual displacement of the trial point,
+  after the symmetry re-projection, and $\mathsf y$ the change of the raw
+  gradient; both are reduced with $Z$ of the start point. A nonpositive
+  $\mathsf s^{T}\mathsf B\mathsf s$ is `numerical_failure` (it cannot occur
+  for a positive-definite reduced $\mathsf B$). The start geometry is not
+  re-projected (the SCF driver has already projected it at fixed action);
+  every trial geometry is.
+- **C6 Collapse and coincidence.** The collapse test runs after every
+  decision: $\Delta<\tau_{D,\max}/16$ while the force tests at the current
+  point fail. Two nuclei coincide when all three trial coordinates are equal
+  in the working type ("Nuclei $i$ and $j$ coincide after the step from
+  evaluation $k$").
+- **C7 Errors of the provider.** The message is prefixed with
+  "Evaluation $k$ (initial point): " or "Evaluation $k$ (trial point from
+  evaluation $j$): "; kind and location are kept. In `mahoqc-optimize` the
+  first evaluation is the SCF of the driver: its `not_converged` and the
+  errors of its gradient carry the prefix "Evaluation 1 (initial point): ";
+  its validation, overlap and restart errors are those of M3 without prefix.
+- **C8 Warnings.** The provider's warnings are forwarded once each, in order
+  of first appearance. A `continuity` below $1/\sqrt2$ adds "Branch overlap
+  $v$ below 1/sqrt(2) at evaluation $k$: the electronic state may have
+  changed branch". `mahoqc-optimize` writes them after the warning of the
+  symmetry stage (`Symmetry detection failed`, issued before the first SCF),
+  then, with symmetry enabled, a working group other than C1 and a nonempty
+  search space (`search_dimension` > 0, so not for a single atom),
+  "Symmetric optimization: the result is a stationary point within the
+  symmetric subspace; check its minimum character with frequencies", then
+  the M3 warnings of the final SCF. (Review C-07: the condition on the
+  search space was added.)
+- **C9 Thresholds.** A user force threshold below the orbital-gradient
+  threshold in effect is `invalid_input` at its key; a default force
+  threshold below it (only possible with a raised `orbital_gradient`) is
+  raised to it and reported. The displacement thresholds have no floor
+  (judge decision on review C-06: no floor and no code change); a
+  run with a displacement threshold below the scalar type's resolution can
+  end in `not_converged` at the evaluation cap, as the manual states.
+  `thresholds` lists the SCF and symmetry keys, then `max_force`,
+  `rms_force`, `max_displacement`, `rms_displacement`, then
+  `gradient_symmetry` (the gate of the final evaluation) and
+  `energy_resolution` ($\varepsilon_E$ with the energy scale of the final
+  evaluation, [C18](#part-c-clarifications)).
+- **C10 Validation order.** The `optimization` section and the four
+  thresholds are validated after the system, method, symmetry, basis and
+  integral stages and before the first SCF solve. The overlap reduction and
+  the restart checks run inside that solve, so an input with both an invalid
+  M5 option and an invalid restart reports the M5 option.
+- **C11 Input.** `initial_trust_radius` and `max_trust_radius` are
+  `{"value", "unit"}` with unit `bohr` or `angstrom` (converted with the
+  CODATA 2022 factor of the geometry reader), positive and finite;
+  `initial_hessian_scale` has the unit `hartree_per_bohr_squared` only. Errors
+  are at `optimization.<key>.value` or `.unit`; $\Delta_0>\Delta_{\max}$ at
+  `optimization.initial_trust_radius`. `max_iterations` is the evaluation cap
+  (every energy-and-gradient evaluation, the first and the rejected ones
+  included). The echo holds the whole section with its defaults and the four
+  thresholds in `numerics.thresholds`.
+- **C12 Sections in the common reader.** `io::read_run_settings` and
+  `io::read_input` take the optional sections that the calling executable
+  owns; `mahoqc-optimize` passes `optimization`. Without it the key is
+  unknown, so `mahoqc-scf` and `mahoqc-scf-gradient` refuse `optimization`
+  (and `frequencies`) as before, and every other executable is unchanged.
+- **C13 Output.** The M3 members are not written at the top level. `symmetry`
+  is the M4 record of the first evaluation (its occupations by species from
+  the first determinant) followed by `kept_group` (the working group, null
+  when disabled) and `larger_group_detected` (the group found at the final
+  geometry, or null). `final_scf` holds the M3 members of the final SCF in
+  their order without `symmetry`, with the M3 side-car names. The last member,
+  `trajectory`, is always a side-car, shape $[3,N_{\mathrm{nuc}},n_{\mathrm{acc}}]$ in
+  bohr, direction fastest, the accepted geometries in order.
+- **C14 Restart.** The restart sources of `mahoqc-optimize` are success
+  documents of `mahoqc-scf` and `mahoqc-scf-gradient` at the same geometry.
+  An output of `mahoqc-optimize` is refused (its SCF members are under
+  `final_scf` and at another geometry); its `final_geometry` can start a new
+  run.
+- **C15 Evaluator.** The first evaluation is the SCF and gradient of the
+  driver. A later one rebuilds the molecule with the new positions, the
+  basis from the same input (named basis-set data read once from the data
+  directory found by the same rule), the integrals and the overlap
+  reduction; a retained or dropped count different from the first
+  evaluation is `numerical_failure` before the SCF. The carried guess is
+  orthonormalized by the symmetric procedure; a block whose metric
+  $C^{T}SC$ has its smallest eigenvalue at or below $64e\max(1,\lambda_{\max})$
+  is `numerical_failure`. With symmetry the occupied labels of evaluation
+  `start` are carried, the fixed working group is adapted again at the new
+  geometry (refined frame), fixed occupations are applied again, and a
+  descent requested at a later geometry is `numerical_failure` (the group is
+  fixed for the run). The covariance check of the working group is enforced
+  at every evaluation; with symmetry disabled no defect is computed (rows
+  report null). The branch diagnostic uses the occupied block for RHF, the
+  alpha and beta blocks for UHF, and the alpha block and the closed block for
+  ROHF; it resolves singular values to about $e^{1/2}$ (eigenvalues of
+  $M^{T}M$), which is far finer than the gate. The evaluator keeps the
+  occupied orbitals and the record (molecule, SCF result, gradient) only of
+  the start of the latest call and of the latest evaluation, the only
+  possible later starts and final points; the others are released at each
+  call (review C-10). The basis at a later geometry is built by the public
+  `basis::make_basis_set_from_data` from the data read once (review C-09).
+- **C16 Larger group.** "Strictly larger": the orthogonal group above axial
+  groups above finite groups, finite groups by their order, compared with the
+  group detected at the first evaluation, using the same detection distance;
+  a detection failure at a later geometry is ignored. Because a converged
+  point is symmetric only within the displacement thresholds (order
+  $e^{1/2}$ bohr) and the default detection tolerance is of order $e^{3/4}$,
+  the warning appears in practice only when the input raises
+  `symmetry_distance`. Owner informed (review C-06, by the judge): a looser
+  detection distance for this check only, or dropping the feature, is the
+  owner's choice; the code is unchanged.
+- **C17 Symmetry constraint.** Built by `scf_gradient::symmetry_constraint`
+  from the working group, with the public `covariance_operations` (the
+  generators of B7, formerly private): for a finite group the average of
+  $T_g$; for a continuous group the projector onto the null space of
+  $\sum_g(T_g-I)^{T}(T_g-I)$, whose other eigenvalues are at least 2
+  (quarter turns, mirrors, inversion), with the cutoff 1.
+- **C18 Energy resolution (owner decision 2026-12-14, option (b), review C-01).**
+  $\varepsilon_E=16e\max(1,S)$ with $S$ the provider's `energy_scale`; the
+  HF adapter returns
+  $S=\lvert E_1\rvert+\lvert E_2\rvert+E_{\mathrm{nuc}}$ of each SCF
+  result (`scf_gradient::energy_scale`; for UHF and ROHF the totals over the
+  spins), synthetic providers their own scale. The step from the current
+  accepted point is classified with $S$ of that point; the reported
+  `energy_resolution` uses $S$ of the final evaluation, which is the last
+  accepted point. A rejection does not refresh $S$. Here $e$ is spacing at one.
+  The earlier [calibration](../verification/gradients.md#part-c-implementation-record)
+  uses an empirical printed-energy proxy: [`optimization-energy-noise.py`](../../tools/reference/optimization-energy-noise.py)
+  differences JSON decimals (including the references), not reconstructed
+  working-type values or optimizer subtractions. Each line has 21 points
+  $\mathsf r_j=\mathsf r_0+j\delta\mathsf d$, $j=0,\ldots,20$, parameter increment
+  $\delta=2^{-10}$ bohr, non-unit integer direction $\mathsf d$ and Cartesian
+  spacing $\delta\lVert\mathsf d\rVert$. With the first reference scale fixed
+  per line, ratios to $e\max(1,S)$ were about 1.99–7.75; the smallest margins
+  to 16 were about 2.1 (C2H4 binary32) and 2.8 (NH2 binary64). The earlier
+  normalization by $e\max(1,\lvert E\rvert)$ gave ratios up to about 26.1.
+  These observations are not bounds.
+- <a id="c19"></a> **C19 Soft modes.** Judge decision 2026-12-15, option A,
+  supersedes owner option D of 2026-12-14. Keep the four tests, including at
+  row 1, without a step-span warning, count or gate. The experimental warning
+  missed the [synthetic triangle](../verification/gradients.md#part-c-implementation-record):
+  full numerical span despite about 0.52 bohr absolute error in the 0–2 bond
+  after 7 evaluations at binary32 defaults ($10^{-3}$ hartree/bohr² spring).
+  A mixed step can complete the span without establishing soft curvature.
+  Span does not identify unchanged entries of $\mathsf B$. An exact stiff
+  start without steps would warn, and tiny asymmetric components of short
+  steps can change the classification across precisions. There is no separate
+  need for a rank diagnostic. See the [manual](../manual/mahoqc-optimize.md#limits-per-scalar-type)
+  for checking geometry sensitivity.
 
 <a id="hessian-and-frequencies"></a>
 ## Finite-difference Hessian and harmonic analysis (part D)
@@ -901,7 +1112,8 @@ a column is detected with numbers already computed: the energies
 $E_0$, $E_{k}^{\pm}=E(\mathsf r_0\pm h\mathbf e_k)$ and the gradients
 $\mathsf g_0$, $\mathsf g_k^{\pm}$. Let $\varepsilon_E$ be the energy
 resolution defined for the [optimizer](#optimizer) (the same formula,
-evaluated in `frequencies`), $\varepsilon_g$ the provider's
+evaluated in `frequencies` with the `energy_scale` of the reference
+evaluation), $\varepsilon_g$ the provider's
 `gradient_noise` (for HF the orbital-gradient threshold in effect), and
 $t_k=\lvert g^{+}_{k,k}-2g_{0,k}+g^{-}_{k,k}\rvert$, where $g^{\pm}_{k,k}$ is
 component $k$ of $\mathsf g_k^{\pm}$, so that $t_k/h^{2}$ estimates the third
@@ -1149,8 +1361,11 @@ used as the geometry of a new run. A frequencies run has no restart.
 <a id="validation-and-errors"></a>
 ### Validation order and errors
 
-After the M3/M4 stages (system, method, basis, symmetry controls, overlap,
-restart):
+After the M3/M4 stages system, method, symmetry controls, basis and
+integrals, and before the first SCF solve, which performs the overlap
+reduction and the restart checks; for `mahoqc-optimize` this order is fixed
+by [C10](#part-c-clarifications) (an input with an invalid M5 option and an
+invalid restart reports the M5 option):
 
 | Condition | Error kind and location |
 | --- | --- |
@@ -1186,7 +1401,7 @@ defaults that the input may override within the stated floors.
 | `rms_displacement` | $\tau_{D,\mathrm{rms}}$, bohr | $32e^{1/2}$ |
 | `finite_difference_step` | $h$, bohr | $2e^{1/4}$ |
 | `gradient_symmetry` (derived, reported) | $\tau_{\mathrm{sym}}$, symmetry and sum-rule gate, hartree per bohr | $\min\big(256e\max(1,g_{\mathrm{scale}}),\ \tau_{F,\max}/4\big)$ |
-| `energy_resolution` (derived, reported) | $\varepsilon_E$, hartree | $16e\max(1,\lvert E\rvert)$ (provisional) |
+| `energy_resolution` (derived, reported) | $\varepsilon_E$, hartree | $16e\max(1,S)$, $S=\lvert E_1\rvert+\lvert E_2\rvert+E_{\mathrm{nuc}}$ of the final accepted point for optimization (owner decision 2026-12-14, [C18](#part-c-clarifications)) |
 
 | Type ($p$) | max force | RMS force | max displacement | RMS displacement | FD step $h$ |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -1205,13 +1420,10 @@ times a modest factor, matching the precision of the M3 energy. The
 displacement thresholds are four times the force thresholds in bohr. Because
 the predicted step uses $\mathsf B$, not the true Hessian, this makes the
 displacement test binding for curvatures of $\mathsf B$ below about a quarter
-of a hartree per bohr squared; a soft direction that has not yet been
-sampled keeps the curvature $k_0=1/2$ of $\mathsf B_0$ and is not guarded by
-the displacement test (a review run on a quadratic with curvature
-$10^{-3}$ stopped 0.47 bohr from the minimum in binary32). The frequency run
-is the check of a converged geometry. Requiring at least one BFGS update
-along each search direction before convergence is an option to be decided
-in part C on the soft-mode synthetic test; it is not part of the default.
+of a hartree per bohr squared. With poor model curvature, small forces and a
+small predicted next step need not imply small remaining displacement.
+See [C19](#c19) for the decision and measured limitation.
+
 The symmetry and sum-rule gate $\tau_{\mathrm{sym}}$ is a rounding-level
 multiple of $e$ times the term scale, because the defect of a symmetric
 determinant and the translational sums are rounding errors of the
@@ -1360,7 +1572,7 @@ Engineering choices within the owner decisions, binding.
 6. Initial matrix $k_0=1/2$; trust-region constants $\Delta_0=0.3$,
    $\Delta_{\max}=1$ bohr, quarter-step shrink, doubling at $\rho>3/4$ on
    the boundary, rejection when the energy does not decrease, energy
-   resolution with the provisional prefactor $c_E=16$ and gradient-based
+   resolution $16e\max(1,\lvert E_1\rvert+\lvert E_2\rvert+E_{\mathrm{nuc}})$ (owner decision 2026-12-14, C18) and gradient-based
    acceptance when the energy change is unresolved, collapse failure; BFGS skip margin $\sqrt e$; update on
    rejected points; convergence on the predicted next step; cap 100.
 7. Carried-orbital guess with Löwdin re-orthonormalization from the

@@ -303,6 +303,17 @@ BasisSet<Real> make_basis_set(const system::Molecule<Real>& molecule, const Basi
     return detail::make_basis_set(molecule, input, &data);
 }
 
+// Builds the basis of a molecule from the basis set `data` already read by
+// read_basis_set, or from the inline shells of the input when `data` is null,
+// for a caller that builds bases at several geometries from one reading
+// (mahoqc-optimize). The checks and errors are those of make_basis_set after
+// the reading; a named basis set with null `data` is an internal_error.
+template <RealScalar Real>
+BasisSet<Real> make_basis_set_from_data(const system::Molecule<Real>& molecule, const BasisInput& input,
+                                        const BasisSetFile* data) {
+    return detail::make_basis_set(molecule, input, data);
+}
+
 } // namespace mahoqc::basis
 
 // The explicit instantiations of the library, declared so that users of this

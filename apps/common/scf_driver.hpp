@@ -1,5 +1,5 @@
 // The shared main program of the executables built on the M3/M4 SCF driver
-// (mahoqc-scf, mahoqc-scf-gradient): runtime setup, scalar-type dispatch,
+// (mahoqc-scf, mahoqc-scf-gradient, mahoqc-optimize): runtime setup, scalar-type dispatch,
 // success and error documents. The including main.cpp defines, before this
 // header, in its anonymous namespace:
 //   program_name                the executable's name;
@@ -103,8 +103,8 @@ template <class Extension>
 mahoqc::io::JsonValue run(std::string_view argument, mahoqc::io::OutputParts& parts,
                           mahoqc::basis::DataUse& use, std::string& detected, const Extension& extension) {
     const mahoqc::io::InputDocument document = mahoqc::io::load_input_document(argument);
-    const mahoqc::io::RunSettings settings =
-        mahoqc::io::read_run_settings(document.json, document.source, threshold_names);
+    const mahoqc::io::RunSettings settings = mahoqc::io::read_run_settings(
+        document.json, document.source, program_threshold_names<Extension>(), program_sections<Extension>());
 
     // The process-wide settings, from the main thread before any value of a
     // scalar type exists (docs/design/runtime-model.md, "Numerical context"

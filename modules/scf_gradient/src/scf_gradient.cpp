@@ -145,10 +145,15 @@ template <RealScalar Real> Real gradient_symmetry_gate(const Real& term_scale) {
 }
 
 template <RealScalar Real>
+std::vector<symmetry::Operation<Real>> covariance_operations(const symmetry::PointGroup<Real>& group, Index atoms) {
+    return group.continuous ? continuous_generators(group, atoms) : group.operations;
+}
+
+template <RealScalar Real>
 Real symmetry_defect(const Matrix<Real>& g, const symmetry::PointGroup<Real>& group) {
     const Index atoms = g.columns();
     if (g.rows() != 3) { inconsistent("gradient must have three rows"); }
-    const auto operations = group.continuous ? continuous_generators(group, atoms) : group.operations;
+    const auto operations = covariance_operations(group, atoms);
     Real defect(0);
     for (const auto& operation : operations) {
         if (std::ssize(operation.permutation) != atoms) {
@@ -562,7 +567,8 @@ template <RealScalar Real> Gradient<Real> hf_gradient(const GradientProblem<Real
 #define MAHOQC_INSTANTIATE_SCF_GRADIENT(Real)                                                      \
     template Gradient<Real> hf_gradient<Real>(const GradientProblem<Real>&);                       \
     template Real symmetry_defect<Real>(const Matrix<Real>&, const symmetry::PointGroup<Real>&);   \
-    template Real gradient_symmetry_gate<Real>(const Real&)
+    template Real gradient_symmetry_gate<Real>(const Real&);                                     \
+    template std::vector<symmetry::Operation<Real>> covariance_operations<Real>(const symmetry::PointGroup<Real>&, Index)
 MAHOQC_INSTANTIATE_SCF_GRADIENT(std::type_identity_t<Binary32>);
 MAHOQC_INSTANTIATE_SCF_GRADIENT(std::type_identity_t<Binary64>);
 #if defined(MAHOQC_ENABLE_BINARY128)

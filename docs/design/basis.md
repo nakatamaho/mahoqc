@@ -194,6 +194,12 @@ Notes on the interface:
   checks each entry in the order of step 7. The executable reads the
   environment variable and `/proc/self/exe` and receives the relative data
   path as the compile definition `MAHOQC_RELATIVE_DATA_PATH`.
+- Clarified in implementation (M5 part C):
+  `make_basis_set_from_data(molecule, input, data)` is the public form of
+  `detail::make_basis_set` for a caller that reads a basis set once with
+  `read_basis_set` and builds the basis at several geometries
+  (`mahoqc-optimize`); `data` is null for inline shells. The tests may call
+  either form.
 
 <a id="limits"></a>
 ## Limits

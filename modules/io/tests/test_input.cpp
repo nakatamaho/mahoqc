@@ -539,6 +539,27 @@ void test_run_settings() {
         ErrorKind::invalid_input, "numerics.scalar_type");
     MAHOQC_CHECK(mahoqc::io::is_scalar_type_name("mpfr"));
     MAHOQC_CHECK(!mahoqc::io::is_scalar_type_name("dd"));
+
+    // The optional M5 sections (docs/design/gradients.md, "The executables"):
+    // accepted only by the executable that owns them, as objects, and echoed
+    // as given after `symmetry`; otherwise unknown keys.
+    std::string with_section = with_type(valid_document, "binary64");
+    with_section.replace(with_section.find("\"numerics\""), 10, "\"optimization\": {\"x\": 1}, \"numerics\"");
+    MAHOQC_CHECK_THROWS_AT(mahoqc::io::read_run_settings(parse_json(with_section), source),
+                           ErrorKind::invalid_input, "optimization");
+    MAHOQC_CHECK(mahoqc::io::read_run_settings(parse_json(with_section), source, {}, {"optimization"})
+                     .numerics.scalar_type == "binary64");
+    MAHOQC_CHECK_THROWS_AT(mahoqc::io::read_run_settings(parse_json(with_section), source, {}, {"frequencies"}),
+                           ErrorKind::invalid_input, "optimization");
+    const auto echoed = mahoqc::io::read_input<mahoqc::Binary64>(parse_json(with_section), source, {}, {"optimization"});
+    MAHOQC_CHECK(echoed.echo.find("optimization") != nullptr &&
+                 *echoed.echo.find("optimization") == parse_json(R"({"x": 1})"));
+    std::string scalar_section = with_type(valid_document, "binary64");
+    scalar_section.replace(scalar_section.find("\"numerics\""), 10, "\"optimization\": 1, \"numerics\"");
+    MAHOQC_CHECK_THROWS_AT(mahoqc::io::read_run_settings(parse_json(scalar_section), source, {}, {"optimization"}),
+                           ErrorKind::invalid_input, "optimization");
+    MAHOQC_CHECK_THROWS(mahoqc::io::read_run_settings(parse_json(with_section), source, {}, {"method"}),
+                        ErrorKind::internal_error);
 }
 
 // The run settings of the valid binary64 document with `output` set to the

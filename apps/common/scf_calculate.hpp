@@ -17,6 +17,24 @@ namespace io = mahoqc::io;
 constexpr std::initializer_list<std::string_view> threshold_names{
     "overlap_eigenvalue", "energy_change", "orbital_gradient", "symmetry_distance"};
 
+// The threshold keys and owned optional input sections of a program: those of
+// its extension when it declares them (mahoqc-optimize), else the SCF keys
+// and no section.
+template <class Extension> constexpr std::initializer_list<std::string_view> program_threshold_names() {
+    if constexpr (requires { Extension::threshold_names; }) {
+        return Extension::threshold_names;
+    } else {
+        return threshold_names;
+    }
+}
+template <class Extension> constexpr std::initializer_list<std::string_view> program_sections() {
+    if constexpr (requires { Extension::sections; }) {
+        return Extension::sections;
+    } else {
+        return {};
+    }
+}
+
 const JsonValue& member(const JsonValue& object, std::string_view key) {
     require_kind(object, JsonKind::object, "method.guess");
     return require_member(object, key, "method.guess");
@@ -343,134 +361,39 @@ template <mahoqc::RealScalar Real> struct ScfContext {
     const Spatial<Real>& spatial;
     io::OutputParts& parts;
     const io::OutputOptions& output;
+    // Added in M5 part C for mahoqc-optimize: the read input, the parsed basis
+    // section, the `basis` result record and the method name.
+    const io::Input<Real>& input;
+    const mahoqc::basis::BasisInput& basis_input;
+    const JsonValue& basis_json;
+    const std::string& method;
 };
 
 struct NoExtension {
     template <class Context> std::function<void(JsonValue&)> operator()(const Context&) const { return {}; }
 };
 
-template <mahoqc::RealScalar Real, class Extension = NoExtension>
-JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
-                    mahoqc::basis::DataUse& use, std::string& detected,
-                    const Extension& extension = {}) {
-    using mahoqc::basis::FunctionKind;
-    parts.provenance = io::provenance_record(program_name, io::scalar_type_record<Real>(), back_end());
-    const auto input = io::read_input<Real>(document.json, document.source, threshold_names);
-    parts.input = input.echo;
-    const auto original_molecule = mahoqc::system::make_molecule(input.system);
-    detected = "undetermined";
-    if (input.method.is_null()) { throw_invalid_input("method", std::string(program_name) + " requires method"); }
-    const auto name = read_string(require_member(input.method, "name", "method"), "method.name");
+// The optional hooks of an extension (M5 part C): `before_scf(input, options,
+// parts)`, called after the symmetry, basis and integral stages and before the
+// SCF, validates and echoes the extension's own input and returns it, and the
+// extension is then called as `extension(context, validated)`; `wrap_scf_error(error)`
+// rethrows a not_converged error of the first SCF with the extension's
+// context; `replaces_results` (true) means the extension's finishing function
+// writes all results and the M3 members are not written at the top level.
+template <class Extension>
+concept ReplacesResults = requires { requires Extension::replaces_results; };
+
+// The M3 `results` members of a converged SCF (all of them for mahoqc-scf;
+// without `symmetry` for the final SCF of mahoqc-optimize), with their
+// side-cars and warnings, in the order of docs/design/scf.md.
+template <mahoqc::RealScalar Real>
+void add_scf_results(JsonValue& results, const mahoqc::scf::ScfResult<Real>& result, const Spatial<Real>& spatial,
+                     io::OutputParts& parts, const io::OutputOptions& output, const JsonValue& basis_json,
+                     const mahoqc::system::ElectronCounts& counts, Index k, const std::string& name,
+                     bool with_symmetry) {
     const bool uhf = name == "uhf", rohf = name == "rohf";
-    if (!uhf && !rohf && name != "rhf") { throw_invalid_input("method.name", "Unknown SCF method"); }
-    require_known_keys(input.method, {"name", "max_iterations", "guess"}, "method");
-    auto options = mahoqc::scf::default_options<Real>();
-    if (uhf) { options.method = mahoqc::scf::Method::uhf; }
-    if (rohf) { options.method = mahoqc::scf::Method::rohf; }
-    if (const JsonValue* cap = input.method.find("max_iterations")) {
-        options.max_iterations = read_integer(*cap, "method.max_iterations");
-        if (options.max_iterations < 2) { throw_invalid_input("method.max_iterations", "Expected at least 2"); }
-    }
-    const auto guess = read_guess(input.method);
-    const auto& numerics = input.settings.numerics;
-    options.overlap_eigenvalue = io::read_threshold(numerics, "overlap_eigenvalue", options.overlap_eigenvalue);
-    options.energy_change = io::read_threshold(numerics, "energy_change", options.energy_change);
-    options.orbital_gradient = io::read_threshold(numerics, "orbital_gradient", options.orbital_gradient);
-    parts.thresholds = JsonValue::object();
-    parts.thresholds.add("overlap_eigenvalue", io::scalar_value(options.overlap_eigenvalue));
-    parts.thresholds.add("energy_change", io::scalar_value(options.energy_change));
-    parts.thresholds.add("orbital_gradient", io::scalar_value(options.orbital_gradient));
-    auto numerics_echo = member(parts.input, "numerics");
-    auto thresholds_echo = JsonValue::object();
-    for (const auto& threshold : parts.thresholds.members()) {
-        const auto* original = numerics.thresholds.find(threshold.key);
-        thresholds_echo.add(threshold.key, original ? *original : threshold.value);
-    }
-    if (const JsonValue* distance = numerics.thresholds.find(distance_key)) thresholds_echo.add(distance_key, *distance);
-    parts.input = with_member(parts.input, "numerics", with_member(numerics_echo, "thresholds", thresholds_echo));
-    if (!uhf && !rohf && input.system.multiplicity != 1) {
-        throw_invalid_input("system.multiplicity", "RHF requires a singlet");
-    }
-    Spatial<Real> spatial(input, original_molecule, parts, options, detected);
-    const auto& molecule = spatial.enabled ? spatial.projection->molecule : original_molecule;
-    const auto nuclear = mahoqc::system::nuclear_repulsion_energy(molecule);
-    if (input.basis.is_null()) { throw_invalid_input("basis", std::string(program_name) + " requires basis"); }
-    auto basis_echo = input.basis;
-    if (!basis_echo.find("functions")) { basis_echo.add("functions", JsonValue::string("spherical")); }
-    const auto basis_input = mahoqc::basis::read_basis_input(basis_echo);
-    if (basis_input.functions == FunctionKind::both) {
-        throw_invalid_input("basis.functions", "SCF requires a single function kind");
-    }
-    parts.input = with_member(parts.input, "basis", basis_echo);
-    const auto basis = mahoqc::basis::make_basis_set(molecule, basis_input, data_location(), use);
-    const auto basis_json = basis_record(basis_input, basis, basis_input.name ? &use.files.back() : nullptr);
-    const auto integrals = mahoqc::integrals::compute_integrals(molecule, basis);
-    const auto& set = basis.requested() == FunctionKind::spherical ? integrals.spherical : integrals.cartesian;
-    const auto& matrices = set.one_electron;
-    const auto counts = molecule.electron_counts();
-    const Index k = matrices.overlap.rows();
-    const mahoqc::scf::ScfProblem<Real> problem{matrices.overlap, matrices.kinetic_energy,
-        matrices.nuclear_attraction, {set.electron_repulsion.data(),
-                                     static_cast<std::size_t>(set.electron_repulsion.size())},
-        {set.electron_repulsion.dimension(0), set.electron_repulsion.dimension(1),
-         set.electron_repulsion.dimension(2), set.electron_repulsion.dimension(3)},
-        counts.alpha, counts.beta, nuclear};
-    if (spatial.enabled) {
-        options.prepare = [&](auto& x) -> const scf::Blocking<Real>& {
-            return spatial.prepare(basis, matrices.overlap, x);
-        };
-    }
-    JsonValue record;
-    std::array<std::string, 2> bytes;
-    std::function<mahoqc::scf::ScfGuess<Real>()> provider;
-    if (!guess.selector.empty()) {
-        provider = [&] {
-            try {
-                return load_guess(guess, input, document.source, original_molecule, basis_input,
-                                  basis_json, k, record, bytes, name, spatial);
-            } catch (const Error& error) {
-                if (error.kind() != ErrorKind::invalid_input && error.kind() != ErrorKind::io_failure) {
-                    throw;
-                }
-                throw Error(error.kind(), error.what(), "method.guess." + guess.selector);
-            }
-        };
-    }
-    auto result = [&] {
-        try {
-            return mahoqc::scf::solve(problem, options, provider);
-        } catch (const Error& error) {
-            if (error.location() != "method.guess") { throw; }
-            throw Error(error.kind(), error.what(), "method.guess." + guess.selector);
-        }
-    }();
-    const auto& output = input.settings.output;
-    const std::function<void(JsonValue&)> finish = extension(ScfContext<Real>{
-        molecule, basis, basis_input.functions, problem, result, options, spatial, parts, output});
-    auto method_echo = JsonValue::object();
-    method_echo.add("name", JsonValue::string(name));
-    method_echo.add("max_iterations", input.method.find("max_iterations") ?
-                   *input.method.find("max_iterations") : JsonValue::integer(options.max_iterations));
-    auto& guess_echo = method_echo.add("guess", JsonValue::object());
-    guess_echo.add("kind", JsonValue::string(provider ? "restart" : "core"));
-    if (provider) {
-        const auto& orbitals = member(record, "orbitals");
-        auto archived = JsonValue::object();
-        const auto names = orbital_names(uhf);
-        for (std::size_t s = 0; s < names.size(); ++s) {
-            const auto& block = member(orbitals, names[s]);
-            const JsonValue copy = write_side_car([&]() -> JsonValue {
-                return io::archive_side_car(member(block, "coefficients"), bytes[s],
-                                            "guess_coefficients_" + std::string(names[s]), output);
-            });
-            archived.add(names[s], with_member(block, "coefficients", copy));
-        }
-        guess_echo.add("record", with_member(record, "orbitals", archived));
-    }
-    parts.input = with_member(parts.input, "method", method_echo);
     const Index rank = result.coefficients.columns();
-    auto results = JsonValue::object();
-    results.add("symmetry", spatial.report(result.labels));
+    if (with_symmetry) { results.add("symmetry", spatial.report(result.labels)); }
     if (spatial.enabled && spatial.working.name != "C1")
         parts.warnings.push_back("Constrained SCF excludes spatially broken branches; stability was not tested");
     if (!spatial.descent.is_null())
@@ -539,6 +462,154 @@ JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
     orthogonalization.add("cutoff", io::scalar_value(result.cutoff));
     if (k > rank) { parts.warnings.push_back("Dropped " + std::to_string(k - rank) + " overlap modes"); }
     results.add("basis", basis_json);
-    if (finish) { finish(results); }
-    return results;
+}
+
+template <mahoqc::RealScalar Real, class Extension = NoExtension>
+JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
+                    mahoqc::basis::DataUse& use, std::string& detected,
+                    const Extension& extension = {}) {
+    using mahoqc::basis::FunctionKind;
+    parts.provenance = io::provenance_record(program_name, io::scalar_type_record<Real>(), back_end());
+    const auto input = io::read_input<Real>(document.json, document.source, program_threshold_names<Extension>(),
+                                            program_sections<Extension>());
+    parts.input = input.echo;
+    const auto original_molecule = mahoqc::system::make_molecule(input.system);
+    detected = "undetermined";
+    if (input.method.is_null()) { throw_invalid_input("method", std::string(program_name) + " requires method"); }
+    const auto name = read_string(require_member(input.method, "name", "method"), "method.name");
+    const bool uhf = name == "uhf", rohf = name == "rohf";
+    if (!uhf && !rohf && name != "rhf") { throw_invalid_input("method.name", "Unknown SCF method"); }
+    require_known_keys(input.method, {"name", "max_iterations", "guess"}, "method");
+    auto options = mahoqc::scf::default_options<Real>();
+    if (uhf) { options.method = mahoqc::scf::Method::uhf; }
+    if (rohf) { options.method = mahoqc::scf::Method::rohf; }
+    if (const JsonValue* cap = input.method.find("max_iterations")) {
+        options.max_iterations = read_integer(*cap, "method.max_iterations");
+        if (options.max_iterations < 2) { throw_invalid_input("method.max_iterations", "Expected at least 2"); }
+    }
+    const auto guess = read_guess(input.method);
+    const auto& numerics = input.settings.numerics;
+    options.overlap_eigenvalue = io::read_threshold(numerics, "overlap_eigenvalue", options.overlap_eigenvalue);
+    options.energy_change = io::read_threshold(numerics, "energy_change", options.energy_change);
+    options.orbital_gradient = io::read_threshold(numerics, "orbital_gradient", options.orbital_gradient);
+    parts.thresholds = JsonValue::object();
+    parts.thresholds.add("overlap_eigenvalue", io::scalar_value(options.overlap_eigenvalue));
+    parts.thresholds.add("energy_change", io::scalar_value(options.energy_change));
+    parts.thresholds.add("orbital_gradient", io::scalar_value(options.orbital_gradient));
+    auto numerics_echo = member(parts.input, "numerics");
+    auto thresholds_echo = JsonValue::object();
+    for (const auto& threshold : parts.thresholds.members()) {
+        const auto* original = numerics.thresholds.find(threshold.key);
+        thresholds_echo.add(threshold.key, original ? *original : threshold.value);
+    }
+    if (const JsonValue* distance = numerics.thresholds.find(distance_key)) thresholds_echo.add(distance_key, *distance);
+    parts.input = with_member(parts.input, "numerics", with_member(numerics_echo, "thresholds", thresholds_echo));
+    if (!uhf && !rohf && input.system.multiplicity != 1) {
+        throw_invalid_input("system.multiplicity", "RHF requires a singlet");
+    }
+    Spatial<Real> spatial(input, original_molecule, parts, options, detected);
+    const auto& molecule = spatial.enabled ? spatial.projection->molecule : original_molecule;
+    const auto nuclear = mahoqc::system::nuclear_repulsion_energy(molecule);
+    if (input.basis.is_null()) { throw_invalid_input("basis", std::string(program_name) + " requires basis"); }
+    auto basis_echo = input.basis;
+    if (!basis_echo.find("functions")) { basis_echo.add("functions", JsonValue::string("spherical")); }
+    const auto basis_input = mahoqc::basis::read_basis_input(basis_echo);
+    if (basis_input.functions == FunctionKind::both) {
+        throw_invalid_input("basis.functions", "SCF requires a single function kind");
+    }
+    parts.input = with_member(parts.input, "basis", basis_echo);
+    const auto basis = mahoqc::basis::make_basis_set(molecule, basis_input, data_location(), use);
+    const auto basis_json = basis_record(basis_input, basis, basis_input.name ? &use.files.back() : nullptr);
+    const auto integrals = mahoqc::integrals::compute_integrals(molecule, basis);
+    const auto& set = basis.requested() == FunctionKind::spherical ? integrals.spherical : integrals.cartesian;
+    const auto& matrices = set.one_electron;
+    const auto counts = molecule.electron_counts();
+    const Index k = matrices.overlap.rows();
+    const mahoqc::scf::ScfProblem<Real> problem{matrices.overlap, matrices.kinetic_energy,
+        matrices.nuclear_attraction, {set.electron_repulsion.data(),
+                                     static_cast<std::size_t>(set.electron_repulsion.size())},
+        {set.electron_repulsion.dimension(0), set.electron_repulsion.dimension(1),
+         set.electron_repulsion.dimension(2), set.electron_repulsion.dimension(3)},
+        counts.alpha, counts.beta, nuclear};
+    if (spatial.enabled) {
+        options.prepare = [&](auto& x) -> const scf::Blocking<Real>& {
+            return spatial.prepare(basis, matrices.overlap, x);
+        };
+    }
+    constexpr bool validates = requires { extension.before_scf(input, options, parts); };
+    const auto validated = [&] {
+        if constexpr (validates) {
+            return extension.before_scf(input, options, parts);
+        } else {
+            return 0;
+        }
+    }();
+    JsonValue record;
+    std::array<std::string, 2> bytes;
+    std::function<mahoqc::scf::ScfGuess<Real>()> provider;
+    if (!guess.selector.empty()) {
+        provider = [&] {
+            try {
+                return load_guess(guess, input, document.source, original_molecule, basis_input,
+                                  basis_json, k, record, bytes, name, spatial);
+            } catch (const Error& error) {
+                if (error.kind() != ErrorKind::invalid_input && error.kind() != ErrorKind::io_failure) {
+                    throw;
+                }
+                throw Error(error.kind(), error.what(), "method.guess." + guess.selector);
+            }
+        };
+    }
+    auto result = [&] {
+        try {
+            return mahoqc::scf::solve(problem, options, provider);
+        } catch (const Error& error) {
+            if constexpr (requires { extension.wrap_scf_error(error); }) {
+                if (error.kind() == ErrorKind::not_converged) { extension.wrap_scf_error(error); }
+            }
+            if (error.location() != "method.guess") { throw; }
+            throw Error(error.kind(), error.what(), "method.guess." + guess.selector);
+        }
+    }();
+    const auto& output = input.settings.output;
+    const ScfContext<Real> context{molecule, basis, basis_input.functions, problem, result, options, spatial, parts,
+                                   output, input, basis_input, basis_json, name};
+    const std::function<void(JsonValue&)> finish = [&]() -> std::function<void(JsonValue&)> {
+        if constexpr (validates) {
+            return extension(context, validated);
+        } else {
+            static_cast<void>(validated);
+            return extension(context);
+        }
+    }();
+    auto method_echo = JsonValue::object();
+    method_echo.add("name", JsonValue::string(name));
+    method_echo.add("max_iterations", input.method.find("max_iterations") ?
+                   *input.method.find("max_iterations") : JsonValue::integer(options.max_iterations));
+    auto& guess_echo = method_echo.add("guess", JsonValue::object());
+    guess_echo.add("kind", JsonValue::string(provider ? "restart" : "core"));
+    if (provider) {
+        const auto& orbitals = member(record, "orbitals");
+        auto archived = JsonValue::object();
+        const auto names = orbital_names(uhf);
+        for (std::size_t s = 0; s < names.size(); ++s) {
+            const auto& block = member(orbitals, names[s]);
+            const JsonValue copy = write_side_car([&]() -> JsonValue {
+                return io::archive_side_car(member(block, "coefficients"), bytes[s],
+                                            "guess_coefficients_" + std::string(names[s]), output);
+            });
+            archived.add(names[s], with_member(block, "coefficients", copy));
+        }
+        guess_echo.add("record", with_member(record, "orbitals", archived));
+    }
+    parts.input = with_member(parts.input, "method", method_echo);
+    auto results = JsonValue::object();
+    if constexpr (ReplacesResults<Extension>) {
+        finish(results);
+        return results;
+    } else {
+        add_scf_results(results, result, spatial, parts, output, basis_json, counts, k, name, true);
+        if (finish) { finish(results); }
+        return results;
+    }
 }
