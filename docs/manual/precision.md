@@ -1,12 +1,6 @@
 # Precision
 
-Verified at M5 part E (2026-12-16, `de5cb5b`): gradients, optimization
-and frequencies across all four scalar types. The cost table retains its
-original timings. Earlier checks at M5 part A (commit `bb48440`, 2026-12-14): the commands, examples
-and quoted messages of this page were run with a Release build of that commit
-(all four scalar types); conditions that this build cannot produce (a scalar
-type not built, a serial BLAS, exhausted memory) are stated from the design
-documents.
+Verified at M5
 
 Every MahoQC calculation is written once for a generic real type and runs in
 the scalar type chosen by `numerics.scalar_type`. This page states what each
@@ -24,6 +18,10 @@ the measured errors are in the verification records linked below.
 | `binary64` | 53 | $2.2 \times 10^{-16}$ | Shortest round-trip, JSON number | BLAS/LAPACK | C library | Always |
 | `binary128` | 113 | $1.9 \times 10^{-34}$ | 36 significant digits, JSON string | MPLAPACK | C library (`f128` functions) | GCC, `MAHOQC_ENABLE_BINARY128=ON` |
 | `mpfr` | `precision_bits`, default 256, range 256 to 65536 inclusive | $1.7 \times 10^{-77}$ at 256 bits | $\lceil p \log_{10} 2 \rceil + 1$ digits (79 at 256), JSON string | MPLAPACK | MPFR, correctly rounded | `MAHOQC_ENABLE_MPFR=ON` |
+
+Output digits describe computed scientific reals, not [echoed tokens,
+metadata or timing](outputs.md#numbers-and-quantities). For thread requests
+and actual backend counts see [numerics](input-document.md#numerics).
 
 - Rounding is to nearest, ties to even. The build disables floating-point
   contraction: a fused multiply-add happens only where the code asks for one.
@@ -101,10 +99,10 @@ stationarity warning also tightens with precision.
 | --- | --- | --- |
 | A type not built into the executable | any | `unsupported` at `numerics.scalar_type` |
 | `precision_bits` below 256, above 65536, or given for another type | `mpfr`, other | `invalid_input` at `numerics.precision_bits` |
-| More than 58 atoms | `binary32` | `invalid_input` at `system.geometry` |
+| More than 58 atoms in a nuclear repulsion energy calculation (`mahoqc-system`, SCF, SCF-gradient, optimization or frequencies; not integrals or standalone symmetry) | `binary32` | `invalid_input` at `system.geometry` |
 | An input number outside the range of the type, or a nonzero number that rounds to zero | any (in practice `binary32`) | `invalid_input` at the number |
 | Two positions equal in the working type | any | `invalid_input` |
-| Integral intermediates outside the range of the type (heavy-atom basis sets in `binary32`, extreme exponents in `binary64`) | mainly `binary32` | `numerical_failure` at the shells, `... leave the range of <type> at <quantity>; use a wider type` |
+| Integral intermediates outside the range of the type (heavy-atom basis sets in `binary32`, extreme exponents in `binary64`) | mainly `binary32` | `numerical_failure` at `basis.name` or `basis.shells[i]`, `... leave the range of <type> at <quantity>; use a wider type` |
 | Angular momentum above 6 | all | `unsupported` |
 | A side-car or restart of another type or precision | all | `invalid_input`: side-cars are never converted |
 

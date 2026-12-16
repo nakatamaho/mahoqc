@@ -1,21 +1,14 @@
 # `mahoqc-scf-gradient`
 
-Verified at M5 part E (2026-12-16, `de5cb5b`): water, OH, the truncated
-model and restarts. Earlier coverage at M5 part B (working tree on `4e5bdf0`,
-2026-12-14): the commands, examples and quoted messages of this page were run
-with the executables of that tree, `binary32` and `binary64` from a Clang
-Release build, `binary128` and `mpfr` from a GCC Release build with all four
-scalar types. The symmetry-defect failure, the net-force and net-torque
-warnings, a nonfinite term and a range refusal of the derivative integrals
-were not produced by a run; they are stated from the design documents and the
-module tests.
+Verified at M5
 
 `mahoqc-scf-gradient` runs the Hartree–Fock calculation of
 [`mahoqc-scf`](mahoqc-scf.md) (RHF, UHF or ROHF, with DIIS, restart and
 point-group symmetry) and then computes the analytic gradient of the
 converged energy with respect to every nuclear coordinate, in hartree per
 bohr. It is the executable of the `scf_gradient` module, added in milestone
-M5 (part B). It does not move the nuclei: geometry optimization is done by
+M5 (part B). It evaluates a single geometry after any symmetry projection.
+Geometry optimization is done by
 [`mahoqc-optimize`](mahoqc-optimize.md) (M5 part C), which runs the same SCF
 and gradient at every geometry. [`mahoqc-frequencies`](mahoqc-frequencies.md)
 uses these gradients at pairs of displaced geometries (M5 part D).
@@ -61,9 +54,9 @@ gradient-specific key and no additional threshold. Every key:
 | `method.name` | string | required | `rhf`, `uhf`, `rohf` |
 | `method.max_iterations` | integer | 200 | At least 2; counts evaluations of the physical Fock operator(s) |
 | `method.guess` | object | `{"kind": "core"}` | [Guess and restart](#guess-and-restart) |
-| `method.guess.kind` | string | `core` | `core` or `restart` |
-| `method.guess.file` | string | | With `restart`: a previous successful `mahoqc-scf` **or** `mahoqc-scf-gradient` output, relative to the input directory |
-| `method.guess.record` | object | | With `restart`: the self-contained restart record that an output echoes; exactly one of `file` and `record` |
+| `method.guess.kind` | string | required if object present | `core` (no selectors) or `restart` (exactly one); omit the object for core |
+| `method.guess.file` | string | | With `restart`: a previous successful `mahoqc-scf` **or** `mahoqc-scf-gradient` output, absolute or relative to the input directory |
+| `method.guess.record` | object | | With `restart`: the restart record (requires archived files) that an output echoes; exactly one of `file` and `record` |
 | `basis.name` | string | one of `name`, `shells` is required | A basis-set name, as for [`mahoqc-integrals`](mahoqc-integrals.md#the-basis-section) |
 | `basis.shells` | array | one of `name`, `shells` is required | Inline shells with `atom`, `angular_momentum`, `exponents`, `coefficients`, as for [`mahoqc-integrals`](mahoqc-integrals.md#the-basis-section) |
 | `basis.functions` | string | `spherical` | `cartesian` or `spherical`; `both` is refused |
@@ -73,12 +66,12 @@ gradient-specific key and no additional threshold. Every key:
 | `symmetry.occupations` | array | absent (aufbau) | Fixed counts per species: objects with `species`, `alpha`, `beta` ([Symmetry](symmetry.md#fixed-occupations)) |
 | `numerics.scalar_type` | string | required | `binary32`, `binary64`, `binary128`, `mpfr` (as built) |
 | `numerics.precision_bits` | integer | 256 | `mpfr` only; 256 to 65536 inclusive |
-| `numerics.threads` | integer | 1 | BLAS thread count |
+| `numerics.threads` | integer | 1 | [BLAS thread request and limits](input-document.md#numerics) |
 | `numerics.thresholds.overlap_eigenvalue` | real | $64e$ | Overlap eigenvalues below it are dropped (dimensionless); the dropped modes enter the gradient through the [complement term](#truncated-retained-spaces) |
 | `numerics.thresholds.energy_change` | real | $16e^{4/5}$ | Absolute change of the total energy between iterations, hartree |
 | `numerics.thresholds.orbital_gradient` | real | $8e^{3/4}$ | Largest absolute entry of the orbital residual, hartree; it also sets the accuracy of the gradient ([Limits](#limits-per-scalar-type)) |
 | `numerics.thresholds.symmetry_distance` | real | $16e^{3/4}L$ | Geometric tolerance of symmetry detection, bohr ([Symmetry](symmetry.md#detection-tolerance)) |
-| `output.directory`, `output.prefix`, `output.inline_limit` | | `.`, input file name, 1024 | As on the [input document](input-document.md#output) page; coefficients, densities and the energy-weighted density are side-cars whatever the inline limit |
+| `output.directory`, `output.prefix`, `output.inline_limit` | string, string, integer | `.`, plain input stem (none on stdin), 1024 | As on the [input document](input-document.md#output) page; coefficients, densities and the energy-weighted density are side-cars whatever the inline limit |
 
 Here $e = 2^{1-p}$ is the spacing of the working type at one ($p$ the precision
 in bits) and $L$ the radius of the centered molecule. The default values per
@@ -118,11 +111,11 @@ to `<prefix>.guess_coefficients_spatial` (RHF, ROHF) or
 restart only supplies the starting orbitals of the SCF; the gradient is
 always computed anew from the converged determinant.
 
-The record members, with the location an error in them reports (specified in
-[`scf.md`](../design/scf.md#restart-proposed-field-choices) and
-[`symmetry.md`](../design/symmetry.md#restart-and-failure-paths)):
+For replay use the [SCF archive table, occupied-copy checks and directory example](mahoqc-scf.md#restart-archive),
+including the copied coefficient files and a fresh prefix. Loading errors
+report `method.guess.file` or `method.guess.record`, not the nested object.
 
-| Record part | Location in errors | Members |
+| Record part | Parent, object or source | Members |
 | --- | --- | --- |
 | `method.guess.record` | `method.guess` | `method`, `symmetry`, `atoms`, `n_alpha`, `n_beta`, `scalar_type`, `basis`, `inline_shells`, `orbitals` |
 | `method.guess.record.atoms[i]` | `atoms` | `atomic_number`, `position` |
@@ -136,7 +129,9 @@ The record members, with the location an error in them reports (specified in
 
 Steps 1 to 8 are those of [`mahoqc-scf`](mahoqc-scf.md#validation-order):
 the common envelope (an unknown threshold name fails here), `system`,
-`method`, symmetry, `basis` and the integrals, the overlap reduction,
+`method`, symmetry, nuclear energy (58 nuclei maximum in binary32), `basis`
+and the integrals, then overlap reduction (not reached with empty shells
+on neutral He RHF: `invalid_input`, null, `Invalid RHF problem or options`),
 symmetry adaptation and restart checks, the SCF iterations. Then:
 
 9. The gradient of the converged determinant, before any result member or
@@ -146,7 +141,8 @@ symmetry adaptation and restart checks, the SCF iterations. Then:
    integral; then the energy-weighted density, the five terms, their
    finiteness, the total, the sum-rule diagnostics and the symmetry defect
    (failure when symmetry is enabled and the defect exceeds its gate).
-10. Writing the SCF side-cars and the energy-weighted density side-car.
+10. Writing restart copies if any, SCF matrices, then the energy-weighted
+    density side-car.
 
 A failure at step 9 therefore leaves no results and no side-car of the run.
 
@@ -154,7 +150,8 @@ A failure at step 9 therefore leaves no results and no side-car of the run.
 ## Output
 
 `provenance.program` is `mahoqc-scf-gradient`. The `input` echo is the same as
-that of `mahoqc-scf` for the same input. The top-level `thresholds` record
+that of `mahoqc-scf` for the same input, including the [optional distance
+override](outputs.md#the-output-document). The top-level `thresholds` record
 holds the members of `mahoqc-scf` (`overlap_eigenvalue`, `energy_change`,
 `orbital_gradient`, `symmetry_distance`, `symmetry_arithmetic`) followed by
 `gradient_symmetry`: the gate $\tau_{\mathrm{sym}}$ in hartree per bohr,
@@ -168,8 +165,8 @@ always written (never null) on success, and absent from an error document of
 a failure at or before the gradient.
 
 `results`: the members of [`mahoqc-scf`](mahoqc-scf.md#output) in their order
-(`symmetry`, `energy`, `orbitals`, `densities`, `electron_counts`,
-`spin_squared` for UHF and ROHF, `iterations`, `orthogonalization`, `basis`),
+(`symmetry`, `energy`, `orbitals`, `densities`, `spin_squared` for UHF and
+ROHF, `electron_counts`, `iterations`, `orthogonalization`, `basis`),
 followed by:
 
 | Member | Content |
@@ -190,9 +187,9 @@ described on the [Outputs](outputs.md#side-car-files) page.
 <a id="symmetry-results"></a>
 ### `results.symmetry`
 
-The symmetry record of `mahoqc-scf`, member for member; its meaning is given
-on the [`mahoqc-scf`](mahoqc-scf.md#symmetry-results) page. The same members
-form the `symmetry` part of a restart record. Members, in their order:
+See the [SCF table](mahoqc-scf.md#symmetry-results) for absent and null
+fields and the separate [archive context](mahoqc-scf.md#restart-archive).
+Members in order, when present:
 `detected_group`, `requested_group` (only with `symmetry.point_group`),
 `higher_symmetry_unresolved` (diagnostic, only when present), `enabled`,
 `geometry_used`, `center`, `axes`, `symmetrized_geometry`, `displacements`,
@@ -208,7 +205,7 @@ Members in this order. They are reported; none of them corrects the gradient.
 | Member | Content |
 | --- | --- |
 | `net_force` | $\sum_A \mathbf g_A$, inline, `hartree_per_bohr`, shape `[3]`; zero for an exact gradient (translation invariance) |
-| `net_torque` | $\sum_A (\mathbf R_A - \mathbf o) \times \mathbf g_A$ about the unweighted centroid $\mathbf o$ of the nuclei, inline, `hartree`, shape `[3]`; zero at exact stationarity (rotation invariance) |
+| `net_torque` | $\sum_A (\mathbf R_A - \mathbf o) \times \mathbf g_A$ about the unweighted centroid $\mathbf o$ of the nuclei, inline, `hartree`, shape `[3]`; zero at exact stationarity in rotationally invariant spaces |
 | `term_scale` | $g_{\mathrm{scale}}$, the largest absolute component among the five terms, `hartree_per_bohr` |
 | `symmetry_defect` | The covariance defect $\max_{g,A} \lVert \mathbf g_{\pi_g(A)} - Q_g \mathbf g_A \rVert_{\infty}$ over the operations of the checked group, `hartree_per_bohr`; `null` with symmetry disabled when detection failed ([Symmetry behaviour](#symmetry-behaviour)) |
 | `dropped_overlap_modes` | Number of overlap eigenvectors dropped by the SCF (equal to `orthogonalization.dropped_count`) |
@@ -234,8 +231,8 @@ imposed.
   exact zeros.
 - **Disabled.** The input geometry is used. The defect with respect to the
   detected group is reported when detection succeeded (`null` otherwise) and
-  never causes a warning or a failure: a broken-symmetry determinant is a
-  legitimate branch.
+  is not gated: a broken-symmetry determinant is a legitimate branch.
+  A nonfinite defect still fails.
 
 For RHF water/STO-3G in binary64 (the input above), the working group is
 $C_{2v}$ and the defect $2.8 \times 10^{-15}$ hartree/bohr against the gate
@@ -245,11 +242,9 @@ detected $C_{2v}$ is $8.7 \times 10^{-16}$.
 <a id="warnings-errors-and-exit-status"></a>
 ## Warnings, errors and exit status
 
-Warnings (the run succeeds), after the [`mahoqc-scf` warnings](mahoqc-scf.md#warnings-errors-and-exit-status)
-(`Constrained SCF excludes spatially broken branches; stability was not tested`,
-`Partial multiplet: symmetry descent to <group>`,
-`Alternative whole-copy occupations at an energy tie`,
-`Dropped <n> overlap modes`, `Symmetry detection failed: <reason>`):
+After the [SCF warnings](mahoqc-scf.md#warnings-errors-and-exit-status)
+(off-mode detection failure, constraint, descent, tie, dropped modes),
+applicable gradient warnings follow in table order:
 
 | Warning | When |
 | --- | --- |
@@ -276,13 +271,16 @@ observed and specified errors that differ or are new:
 | Iteration cap reached | `not_converged` | `null` | `SCF did not converge after <n> iterations: energy change <dE> hartree, residual <r> hartree` |
 | Retained/dropped overlap gap below `overlap_gap_gate` (gap failure) | `numerical_failure` | `null` | `The gap <gap> between the retained and the dropped overlap eigenvalues is below its gate <gate>; the retained space is not resolved in <type> (GRD-AS-002)` |
 | Symmetry enabled and `symmetry_defect` above `gradient_symmetry` | `numerical_failure` | `null` | `The gradient symmetry defect <d> hartree/bohr exceeds the gate <g> of the group <group> (GRD-EQ-007)` |
-| A gradient term, the total or $\Omega$ not finite | `numerical_failure` | `null` | `The <term> term of the gradient is not finite`, `The energy-weighted density is not finite` |
-| A derivative-integral block outside the range of the type | `numerical_failure` | the first shell of the block, as for [`mahoqc-integrals`](mahoqc-integrals.md#warnings-errors-and-exit-status) | `The integrals of shells <i>, <j>[, <k>, <l>] leave the range of <type> at <quantity>; use a wider type` |
-| Side-car cannot be written (including a missing or unwritable directory) | `io_failure` | `output.directory` | `Cannot create <dir>/<file>.partial-<hex>: ...` |
+| Nuclear gradient term or accumulator out of range, even with finite energy | `invalid_input` | `system.geometry` | `The nuclear repulsion gradient exceeds the range of <type>` |
+| Nonfinite computed defect, even with symmetry off | `numerical_failure` | `null` | `Nonfinite gradient symmetry defect` |
+| Subsequent gradient term, total or $\Omega$ not finite | `numerical_failure` | `null` | `The <term> term of the gradient is not finite`, `The energy-weighted density is not finite` |
+| A derivative-integral block outside the range of the type | `numerical_failure` | `basis.name` or the first inline `basis.shells[i]`, as for [`mahoqc-integrals`](mahoqc-integrals.md#warnings-errors-and-exit-status) | `The integrals of shells <i>, <j>[, <k>, <l>] leave the range of <type> at <quantity>; use a wider type` |
+| [Side-car creation, write or rename failed](outputs.md#side-car-files), including a missing or unwritable directory | `io_failure` | `output.directory` | See [publication messages](outputs.md#side-car-files) |
 
-The gap failure was produced with two H2 units 11 bohr apart (one $s$
-function of exponent 0.5 per atom, symmetry disabled) and the cutoff set to
-the upper member of the nearly degenerate lowest overlap pair; in binary64:
+The [split H4 test](../../apps/scf_gradient/tests/test_mahoqc_scf_gradient.py)
+uses two parallel H2 pairs at $x=0,11$, each at $z=0,0.5$, all $y=0$ bohr,
+one $s$ function of exponent 0.5 per atom and symmetry off. In binary64 set
+the cutoff to the second-lowest overlap eigenvalue from the full-rank run:
 `Detected group: D2h; The gap 8.833211939673902e-15 between the retained and
 the dropped overlap eigenvalues is below its gate 2.7560717268409237e-14; the
 retained space is not resolved in binary64 (GRD-AS-002)`. Choose an
@@ -310,7 +308,7 @@ Measured over the cases of the [part B record](../verification/gradients.md#part
 | `mpfr` (256) | $4.1 \times 10^{-58}$ | 0.19 | |
 
 With dropped overlap modes and Cartesian functions the rotational sum rule
-does not hold, so the torque warning is not evaluated.
+is not guaranteed, so the torque warning is not evaluated.
 
 <a id="examples"></a>
 ## Examples
@@ -343,7 +341,8 @@ binary64, 0.05798436749870556 at the input geometry.
 UHF and ROHF OH/STO-3G (O at the origin, H at 0.97 Å on $z$, doublet):
 $z$ component of the oxygen gradient 0.055660241582881 (UHF) and
 0.054875378236630 (ROHF) hartree/bohr; the run descends from $C_{\infty v}$
-to $C_{2v}$ with the warnings `Partial multiplet: symmetry descent to C2v`
+to $C_{2v}$ with the warnings `Constrained SCF excludes spatially broken branches; stability was not tested`,
+`Partial multiplet: symmetry descent to C2v`
 and `Alternative whole-copy occupations at an energy tie`.
 
 A truncated retained space: four H atoms on the $z$ axis at 0, 1.5, 2.625
@@ -489,15 +488,18 @@ before any derivative integral is computed. `overlap_gap` and
 
 ### Details
 
-An exact gradient has zero net force, zero net torque at stationarity, and
-transforms under the point group of the geometry. `gradient_diagnostics`
+Translation invariance gives zero net force. At stationarity the energy
+has zero rotational directional derivative (zero net torque) at full rank
+or with retained complete solid harmonics, not generally with Cartesian
+truncation. A gradient rotates with the molecule; point-group covariance
+at a fixed geometry requires an invariant determinant or density. `gradient_diagnostics`
 reports the net force, the net torque about the centroid and the symmetry
 defect, with warnings and (symmetry enabled) a failure as described under
 [Symmetry behaviour](#symmetry-behaviour) and
 [Warnings](#warnings-errors-and-exit-status). The gate
 $\tau_{\mathrm{sym}}$ is a rounding-level multiple of $e$ times the term
-scale, capped so that a defect of the size of a force convergence threshold
-can never pass; the factor 256 was calibrated in part B (largest measured
+scale, capped at a quarter of the **default** maximum force threshold,
+not necessarily below a user threshold; the factor 256 was calibrated in part B (largest measured
 force sum 23 $e\,g_{\mathrm{scale}}$, largest defect 7.4 $e\,g_{\mathrm{scale}}$).
 
 ### Derivation

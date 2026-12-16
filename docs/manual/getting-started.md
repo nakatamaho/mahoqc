@@ -1,8 +1,6 @@
 # Getting started: RHF water from start to end
 
-Verified at M5 part E (2026-12-16): steps 2–7 with the binary64 GCC Release
-executables of `de5cb5b` on `PATH`. See [Installation](installation.md) for
-build configurations. Step 1 illustrates a separate Debug build.
+Verified at M5
 
 This page runs a restricted Hartree–Fock calculation on water in the STO-3G
 basis, reads the result, enables point-group symmetry, and restarts from the
@@ -12,11 +10,14 @@ values: the regression suite holds the references.
 <a id="1-build"></a>
 ## 1. Build
 
+For the commands below use Bash, `jq`, `sha256sum` and Python 3 with NumPy.
+For full QA use a Git checkout, SymPy, mpmath and the [test locale](installation.md#requirements);
+substitute the appropriate Python interpreter below.
 Build the executables as described in [Installation](installation.md), for
 example with the `dev` preset (Debug, not the Release build used below):
 
 ```bash
-cmake --preset dev
+cmake --preset dev -DPython3_EXECUTABLE=/usr/bin/python3
 cmake --build --preset dev
 ```
 
@@ -164,8 +165,8 @@ mahoqc-scf restart-input.json > restart-result.json
 
 It converges in two iterations. The output copies the starting coefficients
 to `restart.guess_coefficients_spatial.bin` and echoes the guess as a
-self-contained `record`, so the echoed input can be run again later without
-`result.json`:
+`record` that points to that copy. Keep the copy for [replay](mahoqc-scf.md#restart-archive);
+you no longer need `result.json`:
 
 ```bash
 jq '.input | .output.prefix = "replay"' restart-result.json > replay-input.json

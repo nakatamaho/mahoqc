@@ -172,6 +172,20 @@ the other `io` tests, in the plain and the hostile environment:
 | `XyzAtom::element_column` | `test_element_column` in [`test_xyz.cpp`](../../modules/io/tests/test_xyz.cpp) | The symbol in column 1, after three spaces (column 4), and after two tabs (column 3); the coordinate columns of the same lines, counted by hand, are unchanged |
 | `Geometry::file`, `Atom::line`, `Atom::element_column` | `test_atom_source` in [`test_input.cpp`](../../modules/io/tests/test_input.cpp), for every enabled real type | An XYZ file of three atoms named by a relative path: `file` equals the text given, lines 3, 4, 5, and the columns of the XYZ reader; the same after an empty comment line and with a path beginning `./`; an inline geometry: `file` empty and 0 for every line and column |
 
+## Integrals input echo (M5 manual review)
+
+The [output contract](../design/input-output-schema.md)
+requires owned defaults in a successful echo. The M2
+[executable](../design/integrals.md#the-executable-mahoqc-integrals)
+already computed both kinds when `basis.functions` was omitted, but omitted
+that member from `input.basis` too. The correction appends `"functions":"both"`
+only to that successful echo, after publication checks. It changes neither
+the schema nor the calculation, explicit selections, pass-through sections,
+other clients or partial error echoes. The [executable test](../../apps/integrals/tests/test_mahoqc_integrals.py)
+compares omitted and explicit `both` for named and inline bases, including
+input tokens, results and file bytes, and checks single kinds and a failed
+publication separately.
+
 ## Not covered
 
 - Byte order conversion on a big-endian machine; the code path exists but no

@@ -333,6 +333,17 @@ mahoqc::io::JsonValue calculate(const mahoqc::io::InputDocument& document,
         results.add("spherical", integral_set_record(integrals.spherical, "spherical", output));
     }
     mahoqc::io::check_output_directory(output);
+    // Fill the executable's default only in the successful echo.
+    if (!input.basis.find("functions")) {
+        auto echo = mahoqc::io::JsonValue::object();
+        for (const auto& member : input.echo.members()) {
+            auto& value = echo.add(member.key, member.value);
+            if (member.key == "basis") {
+                value.add("functions", mahoqc::io::JsonValue::string("both"));
+            }
+        }
+        parts.input = std::move(echo);
+    }
     return results;
 }
 

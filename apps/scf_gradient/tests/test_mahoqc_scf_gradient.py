@@ -221,6 +221,43 @@ def side_car(directory, descriptor, kind, bits, unit):
     return payload
 
 
+def archive_replay(gradient, scf, root):
+    source = request("h2-sto3g", "binary64", 53, symmetry=True, directory="matrices")
+    (root / "source" / "matrices").mkdir(parents=True)
+    initial = run(scf, root / "source" / "input.json", source)
+    (root / "source" / "result.json").write_text(json.dumps(initial), encoding="utf-8")
+    target = root / "copies"
+    target.mkdir()
+    doc = request("h2-sto3g", "binary64", 53, symmetry=True, directory="copies")
+    doc["method"]["guess"] = {"kind": "restart", "file": "source/result.json"}
+    first = run(gradient, root / "input.json", doc)
+    replay = first["input"]
+    record = replay["method"]["guess"]["record"]
+    spatial = initial["results"]["orbitals"]["spatial"]
+    ortho = initial["results"]["orthogonalization"]
+    expected = dict(initial["results"]["symmetry"], controls=initial["input"]["symmetry"],
+                    distance_override=None, symmetry_distance=initial["thresholds"]["symmetry_distance"],
+                    constants_set=initial["provenance"]["constants_set"], cutoff=ortho["cutoff"],
+                    retained_count=ortho["retained_count"], labels={"spatial": spatial["labels"][:1]})
+    assert record["symmetry"] == expected, "archive symmetry context and occupied labels"
+    replay["output"]["prefix"] = "replay"
+    again = run(gradient, root / "again.json", replay)
+    assert again["results"]["gradient"] == first["results"]["gradient"]
+    replay["output"]["prefix"] = "failed"
+    path = root / "bad.json"
+    invalid = ("invalid_input", "method.guess.record")
+    position = record["atoms"][0]["position"]
+    position["extra"] = 0
+    assert 'Unknown key "extra"' in run(gradient, path, replay, invalid)["error"]["message"]
+    del position["extra"]
+    copy = target / record["orbitals"]["spatial"]["coefficients"]["file"]
+    copy.write_bytes(bytes(len(copy.read_bytes())))
+    run(gradient, path, replay, invalid)
+    copy.unlink()
+    run(gradient, path, replay, ("io_failure", "method.guess.record"))
+    assert not list(target.glob("failed.*"))
+
+
 def contract(gradient, scf, root, kind, bits):
     case = "oh-tilted-rohf"
     (root / "a").mkdir(parents=True)
@@ -281,6 +318,7 @@ def contract(gradient, scf, root, kind, bits):
     capped["method"]["max_iterations"] = 2
     run(gradient, errors / "cap.json", capped, ("not_converged", None))
     assert not [p for p in errors.iterdir() if p.suffix in (".bin", ".txt")]
+    archive_replay(gradient, scf, root / "archive")
     gap_failure(gradient, root / "gap", kind, bits)
 
 

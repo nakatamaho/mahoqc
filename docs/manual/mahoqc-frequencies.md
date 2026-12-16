@@ -1,15 +1,24 @@
 # `mahoqc-frequencies`
 
-Verified at M5 part E (2026-12-16, `de5cb5b`): binary64 water and OH.
+Verified at M5
+
 See [M5 regressions](../../regressions/M000005/README.md) and the
 [external Hessian and wavenumber comparison](../verification/gradients.md#black-box-comparison-plan).
 
 Run `mahoqc-frequencies input.json > result.json` from a copy of the
 [water sample](../../samples/M000005/freq-rhf-water-sto3g/README.md) or
 [OH sample](../../samples/M000005/freq-uhf-oh-sto3g/README.md). Keep the two
-side-cars with the output. To check an optimization, use its `final_geometry`
-as `system.geometry`, keep the basis and method and remove `optimization`
-and its thresholds. **This command does not optimize the molecule.** A negative
+side-cars with the output.
+
+To check an optimization, set `system.geometry` to `results.final_geometry`.
+Keep the basis, method name and compatible controls, remove `optimization`
+and its thresholds, and choose a fresh `output.prefix`. After movement,
+neither the original restart file nor the [optimizer's echoed guess](mahoqc-optimize.md#guess-and-restart)
+fits the new geometry. Omit `method.guess` for core or use a compatible SCF
+or SCF-gradient restart at the final geometry with matching scalar and
+symmetry context. Neither optimization nor frequency output is a restart source.
+
+**This command does not optimize the molecule.** A negative
 wavenumber denotes an imaginary mode. Check the reference gradient and
 repeat with a different step and precision before interpreting soft modes.
 
@@ -29,14 +38,15 @@ $e=2^{1-p}$; all thresholds are positive real scalars in atomic units.
 | `basis.functions` | string, `spherical` | `cartesian` or `spherical`, not `both` |
 | `method.name` | required string | `rhf`, `uhf`, `rohf` |
 | `method.max_iterations` | integer, 200 | At least 2, per SCF |
-| `method.guess.kind` | string, `core` | `core` or `restart`, reference only |
+| `method.guess` | object, omitted means core | Reference only |
+| `method.guess.kind` | string, required in object | `core` (neither selector) or `restart`; `{}` fails at `method.guess.kind` |
 | `method.guess.file`, `method.guess.record` | string or object, absent | Exactly one for restart: a successful SCF or SCF-gradient output at the same geometry, or its echoed restart record. Neither optimization nor frequency output is a restart source. |
 | `symmetry.enabled` | Boolean, true | Apply symmetry at the reference only |
 | `symmetry.point_group`, `symmetry.subgroup` | string, string or object; absent | [Request a group](symmetry.md#requested-point-group) or [select a subgroup](symmetry.md#subgroup-selection) by name or `generators` indices |
 | `symmetry.occupations` | array, absent (aufbau) | [Fixed counts](symmetry.md#fixed-occupations) with `species`, `alpha`, `beta` at the reference |
 | `numerics.scalar_type` | required string | `binary32`, `binary64`, `binary128`, `mpfr` as built |
 | `numerics.precision_bits` | integer, 256 | Only for `mpfr`, 256 through 65536 |
-| `numerics.threads` | integer, 1 | Positive, subject to [back-end limits](precision.md) |
+| `numerics.threads` | integer, 1 | Positive, subject to [back-end limits](input-document.md#numerics) |
 | `numerics.thresholds.overlap_eigenvalue` | real, $64e$ | Overlap cutoff |
 | `numerics.thresholds.energy_change`, `numerics.thresholds.orbital_gradient` | real, $16e^{4/5}$ and $8e^{3/4}$ | SCF convergence thresholds |
 | `numerics.thresholds.symmetry_distance` | real, $16e^{3/4}L$ | [Detection tolerance](symmetry.md#detection-tolerance) |
@@ -44,13 +54,13 @@ $e=2^{1-p}$; all thresholds are positive real scalars in atomic units.
 | `frequencies.masses` | array, `[]` | Optional `frequencies` object; omit atoms to use the installed neutral-atom masses |
 | `frequencies.masses[i].atom` | required integer per entry | Unique zero-based atom index in input order |
 | `frequencies.masses[i].mass.value`, `frequencies.masses[i].mass.unit` | required real and string per entry | Positive finite mass and `unified_atomic_mass_unit` only |
-| `output.directory`, `output.prefix`, `output.inline_limit` | strings and integer; `.`, input stem, 1024 | [Output rules](input-document.md#output); existing relative directory, plain prefix required with stdin (`-`), nonnegative limit. Both matrices are always side-cars; the reference gradient and spectra stay inline. |
+| `output.directory`, `output.prefix`, `output.inline_limit` | strings and integer; `.`, input stem (none on stdin), 1024 | [Output rules](input-document.md#output); existing relative directory, plain prefix required with stdin (`-`), nonnegative limit. Both matrices are always side-cars; the reference gradient and spectra stay inline. |
 
-Nested keys follow the [SCF-gradient restart rules](mahoqc-scf-gradient.md#guess-and-restart).
-The restart must match the geometry, method, spin, basis, scalar type and
-symmetry context. Use the complete record, not a partial set of orbitals.
+Follow the [SCF archive rules, occupied-copy checks and directory example](mahoqc-scf.md#restart-archive).
+Keep the archived coefficient files and use a fresh prefix. Loading errors
+report `method.guess.file` or `method.guess.record`, not a nested key.
 
-| Object or error path | Members |
+| Object | Members |
 | --- | --- |
 | `basis.shells` | `atom`, `angular_momentum`, `exponents`, `coefficients` |
 | `symmetry.subgroup` | `generators` for object form |
@@ -66,11 +76,20 @@ assigns a constructed 2 u mass, not the measured mass of deuterium. The
 mass changes the analysis, not the electronic structure or Hessian. If all
 atoms have overrides, the isotope data directory need not exist.
 
+The [common envelope](input-document.md#top-level-sections) checks section
+types and threshold names early. Then follow [SCF validation](mahoqc-scf.md#validation-order)
+through method and SCF settings, symmetry, nuclear energy (58 nuclei maximum
+in binary32), basis and integrals. Only then is the step value checked,
+followed by `frequencies` keys, mass rows and table resolution, all before
+initial rank reduction, restart loading and SCF. Empty shells on neutral He
+RHF fail before reduction (`invalid_input`, null, `Invalid RHF problem or options`).
+
 <a id="output"></a>
 ## Output
 
-Standard output is one [version 3 document](outputs.md). `input` echoes the
-settings with defaults. An explicit step keeps its exact decimal spelling
+Usable stdout receives one [version 3 document](outputs.md). `input` echoes the
+settings with defaults and any [optional symmetry distance override](outputs.md#the-output-document).
+An explicit step keeps its exact decimal spelling
 and JSON kind in `input`; the omitted default and the effective step in
 `thresholds` use working precision. `thresholds` also includes `gradient_symmetry`
 (reference force gate in hartree per bohr) and `energy_resolution`
@@ -80,43 +99,69 @@ and JSON kind in `input`; the omitted default and the effective step in
 
 | Member | Meaning |
 | --- | --- |
-| `reference` | `results.reference.symmetry` is the frequency run's symmetry record; `geometry` in bohr after any projection; `energy` (`total`, `one_electron`, `two_electron`, `nuclear_repulsion`, hartree), `gradient` (3 by N, hartree per bohr), [SCF `symmetry`](mahoqc-scf.md#output) |
+| `reference` | `results.reference.symmetry` is the frequency run's symmetry record; `geometry` in bohr after any projection; `energy` (`total`, `one_electron`, `two_electron`, `nuclear_repulsion`, hartree), `gradient` (3 by N, hartree per bohr), [conditional SCF symmetry fields](mahoqc-scf.md#symmetry-results) |
 | `masses` | In atom order: `atom`, `mass` in `electron_mass`, `mass_input` in `unified_atomic_mass_unit`, `source` (`input` or `table`), `mass_number` (null for input) |
 | `hessian` | Symmetric $3N$ by $3N$ side-car, `hartree_per_bohr_squared`, x,y,z within each atom |
 | `hessian_asymmetry` | Maximum absolute entry of the discarded antisymmetric part, same unit |
-| `external_modes` | `count` (3 for one atom, 5 linear, 6 nonlinear), `residual_coupling` to internal motion and `residual_curvature` within rigid motion, both maximum absolute entries in `hartree_per_bohr_squared_per_electron_mass` |
+| `external_modes` | `count` (numerical rigid rank, typically 3 for one atom, 5 linear, 6 nonlinear), `residual_coupling` to internal motion and `residual_curvature` within rigid motion, both maximum absolute entries in `hartree_per_bohr_squared_per_electron_mass` |
 | `harmonic_energies`, `wavenumbers` | Signed length-v arrays, hartree and `reciprocal_centimeter`, ascending squared frequency |
 | `imaginary_count` | Number of negative eigenvalues; no clipping |
 | `normal_modes` | Dimensionless $3N$ by $v$ side-car of mass-weighted orthonormal columns. Divide each atom's components by the square root of its mass for Cartesian displacements. Signs and bases within degeneracies can vary. A single atom has zero columns and empty spectra. |
 | `displacements` | `count` (6N), `total_scf_iterations` excluding the reference, dimensionless `min_branch_overlap`, `max_slope_ratio`, `max_curvature_ratio` (residual divided by gate) |
 | `symmetry_defect` | Maximum absolute Hessian change under a working operation, `hartree_per_bohr_squared`, null with symmetry off |
 
-Side-car names use `hessian` and `normal_modes` under the standard
-[naming and encoding rules](outputs.md); restart coefficients, when used,
-are archived with the input as for SCF. No SCF result matrices are written.
+After archiving any restart coefficients as for SCF, publish `hessian` then
+`normal_modes` under the standard [naming and encoding rules](outputs.md#side-car-files).
+No SCF result matrices are written.
 
 ## Warnings, errors and exit status
 
-Success exits 0. [SCF](mahoqc-scf.md) and [gradient](mahoqc-scf-gradient.md)
-warnings apply. A reference overlap eigenvalue within the gap gate of the
-cutoff warns of possible loss of differentiability. Projected force above
-$16\sqrt e$ warns of a non-stationary geometry. Imaginary modes produce a
-warning with the count. Symmetric optimization alone does not prove a minimum.
+Success exits 0. Applicable messages appear in this order:
+
+1. [Reference SCF notices](mahoqc-scf.md#warnings-errors-and-exit-status):
+   off-mode detection failure, constraint, descent, tie, dropped modes.
+2. `Reference overlap eigenvalue within the cutoff gap gate; the energy may not be differentiable`
+   if any absolute reference eigenvalue–cutoff difference is strictly below the gap gate.
+3. [Gradient notices](mahoqc-scf-gradient.md#warnings-errors-and-exit-status)
+   from reference then displacements, distinct strings in evaluation order.
+4. `Frequencies at a non-stationary geometry` if the largest absolute reference
+   gradient component after **unweighted** rigid removal about the centroid
+   exceeds $16\sqrt e$ hartree/bohr. This is not mass or species projection.
+5. `Imaginary modes: <n>` for a positive imaginary count. Symmetric
+   optimization alone does not prove a minimum.
 
 Failure exits 1 with `error` instead of results. Validation or calculation
 failure publishes no new files, including restart archives. A late
 `io_failure` at `output.directory` can leave complete files or replace
-older ones; see [recovery advice](outputs.md#side-car-files). Invalid sections, steps or
-masses are `invalid_input` at the offending key; a missing isotope names the
-atom at `frequencies.masses` before SCF. An unreadable table is `io_failure`,
-a digest mismatch `invalid_input`. The common geometry, basis, integral,
-restart, precision, side-car and symmetry errors apply. Failed SCF convergence
-is `not_converged` with evaluation context. Changed rank, unresolved overlap
-gap, coincident displaced nuclei, nonfinite results and failed overlap, slope
-or curvature checks are `numerical_failure`. Branch messages identify the
-zero-based Cartesian coordinate and sign or sign pair. No retries.
+older ones on create, write or rename; see [recovery advice](outputs.md#side-car-files).
+Invalid steps give `invalid_input` at `numerics.thresholds.finite_difference_step`.
+Under `frequencies.masses[i]`, repeated or out-of-range indices fail at
+`.atom`, wrong units at `.mass.unit`, malformed numbers at `.mass.value`,
+nonpositive or conversion-overflow masses at `.mass` (`invalid_input`).
+The [84-element table](installation.md#isotope-data) has no fallback:
+missing element, empty or relative `MAHOQC_ISOTOPE_DATA_DIR` or digest
+mismatch gives `invalid_input` at `frequencies.masses`; unlocatable or
+unreadable data gives `io_failure` there.
 
-- Insufficient initial overlap rank (including zero): `invalid_input` at
+After the [group prefix](outputs.md#error-documents), reference SCF
+nonconvergence (`not_converged`) and gradient errors carry `Evaluation 1 (reference): `,
+not pre-solve validation. Displaced provider errors carry `Evaluation <n> (coordinate <k> +h): `
+or `-h`, with zero-based Cartesian index. Stencil and pair checks are outside
+that wrapper. [Gradient errors](mahoqc-scf-gradient.md#warnings-errors-and-exit-status)
+include nuclear gradient overflow (`invalid_input`, `system.geometry`),
+derivative range (`numerical_failure`, `basis.name` or `basis.shells[i]`)
+and `Nonfinite gradient symmetry defect` (`numerical_failure`, null).
+Unresolved overlap gap, coincident displaced nuclei and failed overlap,
+slope or curvature checks give `numerical_failure`. No retries.
+
+For harmonic analysis use mass-weighted rigid vectors about the center of
+mass. Two orthogonalization passes retain a direction only for squared
+residual strictly above $64e\max(1,\gamma)$, with $\gamma$ the maximum raw
+squared vector norm. Scale and near-linearity can change the rank.
+`Nonfinite rigid-motion vector` or `Unresolved rigid-motion rank` (not 3 for
+one atom or below 5 for multiple atoms) gives `numerical_failure`, null.
+
+- Insufficient initial overlap rank for a nonempty basis (including zero): `invalid_input` at
   `basis`, `Retained overlap rank <r>; required count <n>`. A displaced
   change, including zero or nonzero below occupancy, is `numerical_failure`
   at null location with evaluation and old/new ranks before carrying or solving.
@@ -127,7 +172,8 @@ zero-based Cartesian coordinate and sign or sign pair. No retries.
   guarantee translation invariance in finite precision.
 - A failed consistency check is `numerical_failure` at null location, not
   proof of a state switch. For example, compressed RHF/STO-3G H2 at 1 bohr
-  can fail curvature even at 0.005 bohr. A smooth fourth-order residual can
+  with symmetry off in binary64 can fail curvature even at 0.005 bohr
+  (below the binary32 step floor). A smooth fourth-order residual can
   scale like the gate. Try the default or a smaller well-resolved step and
   check step sensitivity, convergence and occupations; success is not guaranteed.
 

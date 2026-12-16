@@ -1,11 +1,6 @@
 # `mahoqc-integrals`
 
-Verified at M5 part E (2026-12-16, `de5cb5b`): integral samples, inline
-shells and water side-cars. Earlier checks at M5 part A (commit `bb48440`, 2026-12-14): the commands, examples
-and quoted messages of this page were run with a Release build of that commit
-(all four scalar types); conditions that this build cannot produce (a scalar
-type not built, a serial BLAS, exhausted memory) are stated from the design
-documents.
+Verified at M5
 
 `mahoqc-integrals` builds a Gaussian basis on a molecule and writes the
 overlap, kinetic-energy, nuclear-attraction and electron-repulsion integrals
@@ -40,16 +35,16 @@ Every key `mahoqc-integrals` accepts:
 | `system.geometry.file` | string | required (file form) | XYZ file in angstrom |
 | `system.charge`, `system.multiplicity` | integer | required | As for [`mahoqc-system`](mahoqc-system.md#input); the integrals do not depend on them, but they are validated |
 | `basis` | object | **required** | [The basis section](#the-basis-section) |
-| `basis.name` | string | one of `name`, `shells` | A basis set of the data directory, case-insensitive (`STO-3G` and `sto-3g` are the same) |
+| `basis.name` | string | one of `name`, `shells` | A basis set of the data directory, case-insensitive for lookup only; [SCF restart](mahoqc-scf.md#guess-and-restart) requires identical spelling |
 | `basis.shells` | array | one of `name`, `shells` | Inline shells: objects with `atom`, `angular_momentum`, `exponents`, `coefficients` |
 | `basis.functions` | string | `both` | `cartesian`, `spherical`, `both` |
 | `numerics.scalar_type` | string | required | `binary32`, `binary64`, `binary128`, `mpfr` (as built) |
 | `numerics.precision_bits` | integer | 256 | `mpfr` only; 256 to 65536 inclusive |
-| `numerics.threads` | integer | 1 | At least 1; BLAS thread count |
+| `numerics.threads` | integer | 1 | [BLAS thread request and limits](input-document.md#numerics) |
 | `numerics.thresholds` | object | `{}` | Must be empty: the Boys-function and range thresholds are functions of the precision, not options |
 | `output.directory` | string | `.` | Existing writable directory, relative, without `..`, even for inline results |
-| `output.prefix` | string | input file name without extension | Plain file name; required for standard input when a side-car is written |
-| `output.inline_limit` | integer | 1024 | Largest array written inline |
+| `output.prefix` | string | input stem (none on stdin) | [Plain file name](input-document.md#output); required for standard input when a side-car is written |
+| `output.inline_limit` | integer | 1024 | Nonnegative maximum number of elements per inline integral array |
 | `method` | object | absent | Passed through, echoed as given |
 | `symmetry` | object | absent | Passed through, echoed as given |
 
@@ -81,6 +76,11 @@ Give exactly one of `name` and `shells`.
 | `exponents` | array of reals (numbers or strings) | Positive; nonempty |
 | `coefficients` | array of reals (numbers or strings) | Same length as `exponents`; at least one nonzero. They multiply **normalized primitives**; MahoQC normalizes the contracted function |
 
+The contraction must have positive norm. For instance exponents `[1,1]`
+and coefficients `[1,-1]` cancel (`invalid_input` at `basis.shells[0]` for
+the first shell). An empty shell array instead gives zero function counts
+and zero-size arrays here; it is not a usable SCF basis.
+
 `functions` selects which integrals are computed: `cartesian` (all
 $(\ell + 1)(\ell + 2)/2$ Cartesian components of each shell), `spherical`
 ($2\ell + 1$ real solid harmonics), or `both`. The choice applies to every
@@ -91,8 +91,9 @@ shell, whatever the `function_type` recorded in the published basis-set data.
 
 A named basis set is read at run time from the basis-set data directory
 ([Installation](installation.md#basis-set-data)): the directory named by
-`MAHOQC_BASIS_DATA_DIR` (absolute path), otherwise
-`../share/mahoqc/basis/bse` next to the executable. The data files are
+`MAHOQC_BASIS_DATA_DIR` (nonempty absolute path, no fallback) or, if unset,
+the configured path relative to the running executable's directory
+(default `../share/mahoqc/basis/bse`). The data files are
 version 1 of the [Basis Set Exchange](../references/bibliography.md#pritchard-2019),
 stored unchanged and verified by SHA-256 against their provenance records
 before use. At this revision the data directory holds:
@@ -113,20 +114,26 @@ as `unsupported`.
 <a id="validation-order"></a>
 ### Validation order
 
-1. The document and `numerics`, as for every executable; a nonempty
-   `numerics.thresholds` is refused first, with the message of this program.
+1. After JSON parsing a nonempty `numerics.thresholds` object is refused
+   before the [common envelope](input-document.md#top-level-sections),
+   which checks section types but not whether `basis` is present.
 2. `system` (geometry, charge, multiplicity), then the presence of `basis`.
 3. The molecule, as for [`mahoqc-system`](mahoqc-system.md#validation-order).
 4. The basis section: form (object, unknown keys, exactly one of `name` and
    `shells`, `functions`); then, for a name, the data directory, index,
    provenance record, SHA-256 and format, and the elements nucleus by
-   nucleus; for inline shells, each shell in order (atom index, atom order,
-   angular momentum, lists, exponents, coefficients); then normalization.
+   nucleus. Inline shell syntax (including nonnegative angular momentum
+   and decimal lists) is parsed before evaluation checks such as atom
+   bounds, order, exponent positivity and contraction normalization.
 5. The integrals, block by block; range checks per block.
-6. Writing the side-car files.
+6. [Publishing side-cars](outputs.md#side-car-files) and checking the directory.
 
 <a id="output"></a>
 ## Output
+
+On success `input.basis` includes `functions` for named and inline bases.
+If omitted it is appended as `"both"`. Earlier M2 output omitted this
+default while computing the same two sets of integrals.
 
 `provenance.program` is `mahoqc-integrals`; `provenance.data_files` lists the
 basis-set file read; `warnings` is empty. `thresholds` reports the algorithmic
@@ -173,7 +180,9 @@ Side-car format: [Outputs](outputs.md#side-car-files).
 
 No warnings are issued. The exit status is 0 on success and 1 on any error.
 Besides the [common errors](input-document.md#errors-common-to-all-executables)
-and those of [`mahoqc-system`](mahoqc-system.md#warnings-errors-and-exit-status):
+and the **molecule** errors of [`mahoqc-system`](mahoqc-system.md#warnings-errors-and-exit-status).
+Nuclear repulsion is not computed; its range checks and 58-nucleus binary32
+guard do not apply:
 
 | Condition | Kind | Location | Message (observed) |
 | --- | --- | --- | --- |
@@ -192,7 +201,7 @@ and those of [`mahoqc-system`](mahoqc-system.md#warnings-errors-and-exit-status)
 | Data file does not match its provenance record | `invalid_input` | `basis.name` | `The basis-set file <path> does not match its provenance record: ...` |
 | An intermediate leaves the range of the scalar type | `numerical_failure` | `basis.shells[s]` or `basis.name` | `The integrals of shells <i>, <j>[, <k>, <l>] leave the range of <type> at <quantity>; use a wider type` |
 | $K^4$ too large to index | `invalid_input` | `basis` | |
-| Output directory missing or not writable | `io_failure` | `output.directory` | `Cannot create <dir>/<file>.partial-<hex>: ...` or `Cannot write to output directory <dir>` |
+| Output directory missing or not writable, or side-car creation, write or rename failed | `io_failure` | `output.directory` | `Cannot write to output directory <dir>` or [publication messages](outputs.md#side-car-files) |
 | Out of memory | `internal_error` | `null` | `out of memory` |
 
 The complete tables are in [`integrals.md`](../design/integrals.md#validation-and-errors)

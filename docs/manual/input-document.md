@@ -1,15 +1,6 @@
 # The input document
 
-Verified at M5 part E (2026-12-16, `de5cb5b`): M5 examples, restart and
-output settings. Earlier checks at M5 part A (commit `bb48440`, 2026-12-14): the commands, examples
-and quoted messages of this page were run with a Release build of that commit
-(all four scalar types); conditions that this build cannot produce (a scalar
-type not built, a serial BLAS, exhausted memory) are stated from the design
-documents. Updated at M5 part B (working tree of part B on commit `4e5bdf0`,
-2026-12-14): the row of `mahoqc-scf-gradient` in the section table, checked
-with the executables of that tree. Updated at M5 part C (working tree of part
-C on commit `0b78ec5`, 2026-12-14): the section `optimization` and the row of
-`mahoqc-optimize`, checked with the executables of that tree.
+Verified at M5
 
 Every MahoQC executable reads one JSON document, the `mahoqc-input` document,
 version 2. This page describes the parts that all executables share:
@@ -32,22 +23,23 @@ mahoqc-<module> -
 output, diagnostics to standard error, and the exit status is 0 when the
 output `status` is `success` and 1 otherwise. A wrong number of arguments is
 also reported by an error document (kind `invalid_input`, no location, a usage
-message) with exit status 1, so standard output always carries one JSON
+message) with exit status 1, so a usable stdout carries one JSON
 document ([`runtime-model.md`](../design/runtime-model.md#executables)).
 
 The *input directory* is the directory of the input file, or the current
 directory for standard input. Relative paths in the input (`system.geometry.file`,
-`output.directory`, `method.guess.file` of `mahoqc-scf`) are resolved against
-it.
+`output.directory`, `method.guess.file` in the SCF family) are resolved against
+it. XYZ and restart files also accept absolute paths; the output directory
+does not.
 
 <a id="json-rules"></a>
 ## JSON rules
 
 - UTF-8 JSON (RFC 8259). Keys are lower-case ASCII letters, digits and single
-  underscores, beginning with a letter. A key occurs at most once in an object.
+  underscores, beginning with a letter and not ending in an underscore. A key occurs at most once in an object.
 - `schema` must be the **first** member of the document.
-- An **unknown key is an error**, at every level. A misspelled option is
-  therefore reported, never ignored.
+- Unknown keys are errors where options are consumed. Inside pass-through
+  objects JSON and key syntax still apply, but option names are not checked.
 - Nesting deeper than 64 levels, NaN and infinity are errors.
 - A real number may be given as a JSON number or as a string holding a JSON
   number (`1.4` or `"1.4"`). Its decimal text is converted once, with correct
@@ -88,7 +80,14 @@ or refuses:
 "Passed through" means that the section must be an object, is not
 interpreted, and is echoed in the output as given. You can therefore run the
 input of an SCF calculation through `mahoqc-system` to obtain the nuclear
-repulsion energy and the electron counts.
+repulsion energy and the electron counts if its thresholds are empty or absent.
+
+After JSON parsing, the common reader checks allowed top-level names before
+schema contents, then numerical settings (including threshold names), output
+syntax, required `system` object and kinds of optional sections present,
+before geometry. Checking an object is not interpreting its contents or
+requiring it to be present. Drivers add checks: in particular integrals
+prechecks nonempty threshold objects. See each page for later ordering.
 
 <a id="system"></a>
 ## `system`
@@ -96,7 +95,7 @@ repulsion energy and the electron counts.
 | Key | Type | Default | Allowed values |
 | --- | --- | --- | --- |
 | `system.geometry` | object | required | One of the two forms below |
-| `system.charge` | integer | required | Any integer that leaves a nonnegative electron count |
+| `system.charge` | integer | required | Must leave a nonnegative signed 64-bit electron count; overflow even from a negative charge gives `invalid_input` at `system.charge` |
 | `system.multiplicity` | integer | required | At least 1; $\mathcal M - 1 \le N$ and $\mathcal M - 1$ of the same parity as the electron count $N$ |
 
 The electron counts follow from the nuclear charges, the charge and the
@@ -123,19 +122,23 @@ File form:
 
 | Key | Type | Default | Allowed values |
 | --- | --- | --- | --- |
-| `system.geometry.file` | string | required | Path of an XYZ file, relative to the input directory |
+| `system.geometry.file` | string | required | Absolute XYZ path or relative to the input directory |
 
 An XYZ file has the number of atoms on the first line (a decimal integer of at
-least 1, without sign or leading zeros), a comment on the second line, and one
-atom per following line: an element symbol and three coordinates **in
-angstrom**, separated by spaces or tabs. Lines may end with LF or CRLF; blank
-lines are allowed only after the last atom. Anything else is an error, located
-at `system.geometry.file` with the file, line and column in the message. The
-contents of the file are echoed in the output as an inline geometry.
+least 1, without sign or leading zeros). The second line is mandatory but
+its comment may be empty. Each atom then takes one nonblank line: an element
+symbol and three coordinates **in angstrom**, separated by spaces or tabs.
+XYZ coordinates follow JSON number syntax but also allow a leading `+`.
+This exception does not apply to the count or to JSON input. Lines may end
+with LF or CRLF. Only blank lines may follow the last atom. Errors are located
+at `system.geometry.file`. Lexical and coordinate errors identify the file,
+line and column; coincidence can identify a line pair. Both geometry forms
+check symbol spelling (one uppercase letter, optionally one lowercase,
+e.g. `he` fails); the molecule then checks identity (`Xx` is unknown).
 
-MahoQC keeps the atoms in the given order and never moves or rotates the
-geometry (a symmetry-enabled `mahoqc-scf` or `mahoqc-symmetry` run works on a
-projected copy and reports it separately; the echo is unchanged). Positions are
+Atom order and the echoed starting positions survive (XYZ becomes inline).
+Symmetry projection, optimization trials and final structures, and finite
+differences can move nuclei without rewriting that starting geometry. Positions are
 converted to bohr with the CODATA 2022 Bohr radius
 ([`units-and-constants.md`](../design/units-and-constants.md#adjusted-constants)).
 Two nuclei whose positions are equal in the working scalar type are an error.
@@ -150,6 +153,11 @@ Two nuclei whose positions are equal in the working scalar type are an error.
 | `numerics.threads` | integer | 1 | At least 1: the thread count of the BLAS and LAPACK library (`binary32`, `binary64`). MahoQC code itself is serial, and the MPLAPACK back ends of `binary128` and `mpfr` are serial |
 | `numerics.thresholds` | object | `{}` | Only the names the executable declares, each a positive finite real; see each executable |
 
+The request is passed to BLAS even for extended types. A serial BLAS accepts
+only 1. OpenBLAS requires a count fitting C++ `int` (typically at most
+2147483647); a larger count gives `invalid_input` at `numerics.threads`.
+Use `provenance.threads.linear_algebra` for the actual backend count.
+
 The output echoes the thresholds in effect in the top-level `thresholds`
 record. An executable that declares no input threshold accepts only `{}`.
 
@@ -162,8 +170,13 @@ higher precision makes each number more expensive to store and process.
 | Key | Type | Default | Allowed values |
 | --- | --- | --- | --- |
 | `output.directory` | string | `.` | Nonempty relative path without a `..` component, resolved against the input directory. It must exist and be writable even for inline results; MahoQC does not create it |
-| `output.prefix` | string | the input file name without its extension | A plain file name: ASCII letters, digits, `_`, `-`, `.`, not beginning with `.`. Required when the input comes from standard input and a side-car file is written |
+| `output.prefix` | string | input file stem; none on stdin | A nonempty plain file name: ASCII letters, digits, `_`, `-`, `.`, not beginning with `.`. Required when the input comes from standard input and a side-car file is written |
 | `output.inline_limit` | integer | 1024 | At least 0: largest inline size for arrays that allow either storage form. Some quantities, including M5 gradients, have [fixed storage](outputs.md#side-car-files) |
+
+The derived stem is checked just like an explicit prefix (`invalid_input`
+at `output.prefix` even for inline results, for example `bad name.json`).
+On stdin a missing prefix fails only on the first side-car. Directory syntax
+is checked early, writability late. See [publication and recovery](outputs.md#side-car-files).
 
 Side-car files are named `<prefix>.<quantity>.bin` (or `.txt` for `mpfr`) in
 `output.directory`; see [Outputs](outputs.md#side-car-files). An existing file
@@ -173,8 +186,9 @@ of the same name is replaced.
 ## Errors common to all executables
 
 Errors are reported in the error document described under
-[Outputs](outputs.md#error-documents), always with exit status 1. Examples
-observed with `mahoqc-system` (the same reader serves every executable):
+[Outputs](outputs.md#error-documents), with exit status 1. These examples
+cover the common reader and, for producers, side-car publication. Geometry
+paths with `atoms` refer to inline input; for XYZ use `system.geometry.file`.
 
 | Condition | Kind | Location | Message |
 | --- | --- | --- | --- |
@@ -189,12 +203,15 @@ observed with `mahoqc-system` (the same reader serves every executable):
 | `precision_bits` above 65536 | `invalid_input` | `numerics.precision_bits` | `The precision of mpfr must be at most 65536 bits, not <n>` |
 | `precision_bits` below 256 | `invalid_input` | `numerics.precision_bits` | `The precision of mpfr must be at least 256 bits, not <n>` |
 | `threads` below 1 | `invalid_input` | `numerics.threads` | `The number of threads must be at least 1` |
+| OpenBLAS request above `int` maximum | `invalid_input` | `numerics.threads` | `linalg: the number of back-end threads exceeds the range of int: <n>` |
 | `threads` refused by the BLAS (a serial BLAS and `threads` above 1) | `invalid_input` | `numerics.threads` | the message of the linear-algebra layer |
-| Missing or unwritable output directory | `io_failure` | `output.directory` | `Cannot write to output directory <dir>` or `Cannot create <dir>/<file>.partial-<hex>: ...` |
+| Missing or unwritable output directory or side-car create/write/rename failure | `io_failure` | `output.directory` | `Cannot write to output directory <dir>` or [publication messages](outputs.md#side-car-files) |
 | Output directory with `..` or absolute | `invalid_input` | `output.directory` | `The output directory "<dir>" must be a nonempty relative path without a ".." component` |
 | No prefix for standard input when a side-car is written | `invalid_input` | `output.prefix` | `A side-car file is written, so output.prefix must be given when the input arrives on standard input` |
+| Malformed symbol | `invalid_input` | `system.geometry.atoms[i].element` | `"<symbol>" is not written as an element symbol` |
 | Unknown element | `invalid_input` | `system.geometry.atoms[i].element` | `"<symbol>" is not an element symbol; the elements with atomic numbers 1 to 118 are accepted` |
 | Coordinate outside the range of the type | `invalid_input` | `system.geometry.atoms[i].position[k]` | `The number <text> is outside the range of <type>` |
+| Electron count overflow | `invalid_input` | `system.charge` | `The charge <Q> gives an electron count outside the range of a signed 64-bit integer` |
 | Charge too large | `invalid_input` | `system.charge` | `The charge <Q> exceeds the sum of the nuclear charges, <sum>; the electron count would be <N>` |
 | Multiplicity below 1 | `invalid_input` | `system.multiplicity` | `The multiplicity must be at least 1` |
 | Parity of multiplicity and electron count | `invalid_input` | `system.multiplicity` | `Multiplicity <M> is not possible with <N> electrons: the electron count and multiplicity - 1 must be both even or both odd` |

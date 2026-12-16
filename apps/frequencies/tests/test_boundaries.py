@@ -87,6 +87,30 @@ def publication(root):
     assert hessian.read_bytes() == b'previous'
 
 
+def gradient_range_and_rigid_rank(root):
+    short = molecule(1e-14, kind='binary32')
+    short['basis'] = {'functions': 'spherical', 'shells': [
+        {'atom': 0, 'angular_momentum': 0, 'exponents': [1], 'coefficients': [1]}]}
+    # The energy fits; the nuclear gradient intermediate does not.
+    with tempfile.TemporaryDirectory() as tmp:
+        invoke(Path(tmp), short, 'scf')
+    for client, context in [('scf-gradient', ''), ('optimize', 'Evaluation 1 (initial point): '),
+                            ('frequencies', 'Evaluation 1 (reference): ')]:
+        message = invoke(root, short, client, ('invalid_input', 'system.geometry'))
+        assert message == ('Detected group: Dinfh; ' + context +
+                           'The nuclear repulsion gradient exceeds the range of binary32'), message
+
+    atom = molecule()
+    atom['system']['geometry']['atoms'] = [{'element': 'He', 'position': [0, 0, 0]}]
+    with tempfile.TemporaryDirectory() as tmp:
+        ordinary, _ = invoke(Path(tmp), atom)
+        assert ordinary['results']['external_modes']['count'] == 3
+    atom['frequencies'] = {'masses': [
+        {'atom': 0, 'mass': {'unit': 'unified_atomic_mass_unit', 'value': '1e-20'}}]}
+    message = invoke(root, atom, error=('numerical_failure', None))
+    assert message == 'Detected group: O(3); Unresolved rigid-motion rank', message
+
+
 def failures(root):
     numerical = ('numerical_failure', None)
     for client, distance, cutoff, number in [('optimize', 1, 1.79, 2), ('frequencies', 1.4, 1.6593, 7)]:
@@ -125,6 +149,6 @@ def frame(root):
         assert math.isclose(reference, rotated, rel_tol=128*sys.float_info.epsilon/h)
 
 
-for test in (failures, publication, replay, frame):
+for test in (gradient_range_and_rigid_rank, failures, publication, replay, frame):
     with tempfile.TemporaryDirectory() as directory:
         test(Path(directory))

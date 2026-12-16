@@ -1,11 +1,6 @@
 # `mahoqc-symmetry`
 
-Verified at M5 part E (2026-12-16, `de5cb5b`): methane detection and the
-water walkthrough. Earlier checks at M5 part A (commit `bb48440`, 2026-12-14): the commands, examples
-and quoted messages of this page were run with a Release build of that commit
-(all four scalar types); conditions that this build cannot produce (a scalar
-type not built, a serial BLAS, exhausted memory) are stated from the design
-documents.
+Verified at M5
 
 `mahoqc-symmetry` detects the point group of a molecule, projects the
 geometry onto it, computes the species (irreducible representations) of the
@@ -45,10 +40,10 @@ Every key `mahoqc-symmetry` accepts:
 | `basis.functions` | string | `spherical` | `cartesian` or `spherical`; `both` is refused |
 | `numerics.scalar_type` | string | required | `binary32`, `binary64`, `binary128`, `mpfr` (as built) |
 | `numerics.precision_bits` | integer | 256 | `mpfr` only; 256 to 65536 inclusive |
-| `numerics.threads` | integer | 1 | BLAS thread count |
+| `numerics.threads` | integer | 1 | [BLAS thread request and limits](input-document.md#numerics) |
 | `numerics.thresholds.symmetry_distance` | real | $16 e^{3/4} L$ | Detection tolerance in bohr ([Symmetry](symmetry.md#detection-tolerance)) |
 | `numerics.thresholds.overlap_eigenvalue` | real | $64e$ | Only with a basis: overlap eigenvalue cutoff, as in `mahoqc-scf` |
-| `output.directory`, `output.prefix`, `output.inline_limit` | | `.`, input file name, 1024 | `adapted_coefficients` is a side-car above the inline limit |
+| `output.directory`, `output.prefix`, `output.inline_limit` | string, string, integer | `.`, [plain input stem](input-document.md#output) (none on stdin), 1024 | `adapted_coefficients` is a side-car above the inline limit |
 
 Refused, because symmetry is always applied here and no SCF is run: the
 top-level `method` (`Unknown key "method"`), and `symmetry.enabled` and
@@ -69,13 +64,14 @@ Example ([`samples/M000004/sym-detect-methane`](../../samples/M000004/sym-detect
 ### Validation order
 
 1. The document: top-level keys (`schema`, `system`, `numerics`, `output`,
-   `symmetry`, `basis` only), then `numerics` with the threshold names
-   allowed for a run with or without a basis, then `output`.
+   `symmetry`, `basis` only), schema, then `numerics` with the threshold names
+   allowed for a run with or without a basis, then `output` syntax and
+   section object types.
 2. `system` (geometry, charge, multiplicity), the keys of `symmetry`, then
    the molecule, as for [`mahoqc-system`](mahoqc-system.md#validation-order).
 3. The form of `symmetry.subgroup`, the `symmetry_distance` value, then
-   detection (or realization of `point_group`), projection, subgroup
-   selection, species.
+   detection and projection (or [realization of `point_group`](symmetry.md#requested-point-group)),
+   subgroup selection, species.
 4. With a basis: `overlap_eigenvalue`, the basis section and data, the
    overlap matrix, its reduction, and the adaptation.
 5. Writing `adapted_coefficients`, if it is a side-car.
@@ -86,11 +82,12 @@ Example ([`samples/M000004/sym-detect-methane`](../../samples/M000004/sym-detect
 `provenance.program` is `mahoqc-symmetry`. The top-level `thresholds` record
 holds `symmetry_distance` and `symmetry_arithmetic` (effective tolerance and
 arithmetic allowance in bohr; `null` for a single atom) and, with a basis,
-`overlap_eigenvalue`. `results`:
+`overlap_eigenvalue`. A forced fit can return a different distance from the
+one echoed in `input.numerics.thresholds`. `results`:
 
 | Member | Content |
 | --- | --- |
-| `symmetry` | As in [`mahoqc-scf`](mahoqc-scf.md#symmetry-results), always with `enabled: true` and `geometry_used: "symmetrized"`: `detected_group`, `requested_group` (with `point_group`), `higher_symmetry_unresolved` (diagnostic), `center`, `axes`, `symmetrized_geometry`, `displacements`, `max_displacement`, `detected`, `working_group`, `working`, `selection` (`full` or `requested`), `species` (each member also with `matrices`, a complex `[degree, degree, order]` array in operation order; or a `rule` for continuous groups) |
+| `symmetry` | Standalone catalogue, not the [SCF report](mahoqc-scf.md#symmetry-results); always with `enabled: true` and `geometry_used: "symmetrized"`: `detected_group`, `requested_group` (with `point_group`), `higher_symmetry_unresolved` (diagnostic), `center`, `axes`, `symmetrized_geometry`, `displacements`, `max_displacement`, `detected`, `working_group`, `working`, `selection` (`full` or `requested`), `species` (each member also with `matrices`, a complex `[degree, degree, order]` array in operation order; or a `rule` for continuous groups) |
 | `symmetry.blocks` | With a basis: per species `species`, `dimension`, `copies`, `offset` |
 | `symmetry.adapted_coefficients` | With a basis: the adapted orbital coefficients, real, `dimensionless`, shape `[ao_count, retained_count]`, inline up to the inline limit, otherwise the side-car `<prefix>.adapted_coefficients` |
 | `basis` | With a basis: the basis record of [`mahoqc-integrals`](mahoqc-integrals.md#output) |
@@ -105,24 +102,32 @@ copies of `R1.2` and 2 copies of `R3.2`.
 ## Warnings, errors and exit status
 
 `Dropped <n> overlap modes` is the only warning (with a basis). Errors, with
-exit status 1; once the molecule has been validated the message begins with
-`Detected group: <group>; ` (`undetermined` until detection has succeeded):
+exit status 1; only after subgroup form and distance checks does the message begin with
+`Detected group: <group>; `. The name stays `undetermined` until ordinary
+detection returns (before the separate projection) or, with `point_group`,
+until realization returns. See [retry and combined errors](symmetry.md#requested-point-group).
 
 | Condition | Kind | Location | Message (after the prefix) |
 | --- | --- | --- | --- |
 | `method`, `symmetry.enabled`, `symmetry.occupations`, or another unknown key | `invalid_input` | the key | `Unknown key "<key>"` |
 | `overlap_eigenvalue` without a basis | `invalid_input` | `numerics.thresholds.overlap_eigenvalue` | `Unknown key "overlap_eigenvalue"` |
 | Unavailable subgroup | `invalid_input` | `symmetry.subgroup` | `Unavailable subgroup embedding` |
-| Incompatible `point_group` request | `invalid_input` | `symmetry.point_group` | for example `Incompatible charges or counts: atoms 0 and 1 would both occupy the center` |
-| Conflicting fits of the geometry | `invalid_input` | `system.geometry` | with operations, residuals and resolution |
+| Incompatible charges or counts for `point_group` | `invalid_input` | `symmetry.point_group` | for example `Incompatible charges or counts: atoms 0 and 1 would both occupy the center` |
+| No `point_group`: sites too close for the [detection tolerance](symmetry.md#detection-tolerance) | `invalid_input` | `system.geometry` | `Site separation atoms ...` |
+| No `point_group`: insufficient arithmetic resolution for detection | `numerical_failure` | `null` | `Insufficient resolution: arithmetic allowance must be below t/4: ...` |
+| No `point_group`: conflicting geometry fits | `invalid_input` | `system.geometry` | for example `Nonclosed site matches ...` |
 | `basis.functions` is `both` | `invalid_input` | `basis.functions` | `Expected a single function kind` |
+| Empty `basis.shells` | `invalid_input` | `basis` | `Invalid overlap reduction dimensions or cutoff` |
 | Retained space not closed under the group | `invalid_input` | `basis` | with the cutoff and rank |
-| Arithmetic loss, failed algebra or eigensolve | `numerical_failure` | `null` | |
-| Missing or unwritable output directory, even for inline results | `io_failure` | `output.directory` | See [common errors](input-document.md#errors-common-to-all-executables) |
+| Unrecovered arithmetic loss, algebra or eigensolve failure | `numerical_failure` | `null` | |
+| Missing or unwritable output directory even inline, or side-car [create/write/rename failure](outputs.md#side-car-files) | `io_failure` | `output.directory` | See [common errors](input-document.md#errors-common-to-all-executables) |
 | Basis-set and side-car errors | | | As for [`mahoqc-integrals`](mahoqc-integrals.md#warnings-errors-and-exit-status) |
 
 <a id="limits-per-scalar-type"></a>
 ## Limits per scalar type
+
+Molecule checks apply but nuclear repulsion is not evaluated, so its
+binary32 limit of 58 nuclei does not apply.
 
 | Scalar type | Notes |
 | --- | --- |
@@ -146,7 +151,9 @@ Candidate symmetry operations are tested on the whole molecule against the
 distance tolerance; the accepted operations are closed into a group, named,
 and given a convention frame. The geometry is then projected onto the nearest
 geometry invariant under that fixed action (least total squared
-displacement). A requested `point_group` is realized by the same projection.
+displacement). A [group request](symmetry.md#requested-point-group) uses
+that projection if the parent contains the action; otherwise a forced fit
+can return different sites. A larger certified parent does not move them again.
 
 ### Derivation
 

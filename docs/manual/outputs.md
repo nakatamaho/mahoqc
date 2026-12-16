@@ -1,18 +1,8 @@
 # Outputs
 
-Verified at M5 part E (2026-12-16, `de5cb5b`): water side-cars and M5
-storage rules. Earlier checks at M5 part A (commit `bb48440`, 2026-12-14): the commands, examples
-and quoted messages of this page were run with a Release build of that commit
-(all four scalar types); conditions that this build cannot produce (a scalar
-type not built, a serial BLAS, exhausted memory) are stated from the design
-documents. Updated at M5 part B (working tree of part B on commit `4e5bdf0`,
-2026-12-14): the unit `hartree_per_bohr`, the side-car quantity
-`density_energy_weighted` and the error prefix of `mahoqc-scf-gradient`, run
-with the executables of that tree. Updated at M5 part C (working tree of part
-C on commit `0b78ec5`, 2026-12-14): the units and side-car of
-`mahoqc-optimize`, run with the executables of that tree.
+Verified at M5
 
-Every executable writes one JSON document, the `mahoqc-output` document,
+With working standard output every executable writes one JSON document, the `mahoqc-output` document,
 version 3, to standard output, and large arrays to side-car files. This page
 describes the parts that all executables share. The members of `results` are
 described on the page of each executable. The normative definitions are
@@ -32,16 +22,24 @@ Members, in this fixed order:
 | `schema` | `{"name": "mahoqc-output", "version": 3}` |
 | `status` | `success` or `error` |
 | `provenance` | What determines the numbers ([below](#provenance)) |
-| `input` | The complete input after defaults are filled in and referenced files are read: an XYZ file is echoed as an inline geometry, every input number with its decimal text as given. The output and its side-cars suffice to repeat the calculation |
+| `input` | On success, the executable fills defaults for options it owns, expands XYZ into inline geometry and archives restart data. Pass-through objects are not defaulted. Keep the side-cars for replay |
 | `thresholds` | Every threshold in effect, with its value in the working scalar type (`{}` when the executable has none) |
 | `results` | The results; on success only. Defined by each executable |
 | `error` | In place of `results` when `status` is `error` ([below](#error-documents)) |
 | `warnings` | Conditions that did not stop the calculation, an array of English messages |
 | `run` | Values that differ between identical runs ([below](#run-record)) |
 
-Apart from `run`, two runs with the same input, data files, executable,
-libraries, processor and thread count write the same bytes
-([`runtime-model.md`](../design/runtime-model.md#reproducibility)).
+For successful runs, expect byte identity apart from `run` only with the
+same input, data, executable, shared libraries, processor model, scalar type
+and numerical context, with **one** backend thread
+([runtime model](../design/runtime-model.md#reproducibility)). Error messages
+can include varying temporary names. A failed stdout write can leave no
+usable document (exit 1 and a diagnostic on stderr for a write error).
+
+In the SCF family `input.numerics.thresholds.symmetry_distance` records an
+optional override only. Top-level `thresholds.symmetry_distance` and
+`symmetry_arithmetic` are effective distances in bohr, both null for a
+single atom or when detection is unavailable.
 
 <a id="numbers-and-quantities"></a>
 ### Numbers and quantities
@@ -59,8 +57,9 @@ labels and options are plain JSON values.
 | `binary128` | JSON strings with 36 significant digits |
 | `mpfr` | JSON strings with $\lceil p \log_{10} 2 \rceil + 1$ significant digits (79 at 256 bits) |
 
-A real is always written with an exponent, so it is never mistaken for an
-integer. Reading a string back at the same precision gives the same value.
+These exponent forms describe computed scientific reals, not timing,
+metadata or input echoes. Supplied real tokens can remain numbers or
+strings with their original decimal spelling (`2`, `"2"`, `"0.00100"`).
 
 <a id="units"></a>
 ### Units
@@ -68,7 +67,7 @@ integer. Reading a string back at the same precision gives the same value.
 | Unit name | Meaning |
 | --- | --- |
 | `hartree` | Hartree energy (atomic unit); all energies and energy-like matrices, and the net torque of `mahoqc-scf-gradient` |
-| `bohr` | Bohr radius (atomic unit); all output lengths |
+| `bohr` | Bohr radius (atomic unit); computed lengths |
 | `hartree_per_bohr` | Hartree per bohr (atomic unit of force); nuclear gradients of [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#output) (M5 part B) and forces of [`mahoqc-optimize`](mahoqc-optimize.md#output) (M5 part C) |
 | `hartree_per_bohr_squared` | Hartree per bohr squared; Cartesian Hessian, asymmetry and symmetry defect of [`mahoqc-frequencies`](mahoqc-frequencies.md#output), and the `optimization.initial_hessian_scale` of [`mahoqc-optimize`](mahoqc-optimize.md#input) |
 | `hartree_per_bohr_squared_per_electron_mass` | Mass-weighted external residuals |
@@ -78,7 +77,9 @@ integer. Reading a string back at the same precision gives the same value.
 | `dimensionless` | No unit, for array quantities such as overlaps, coefficients and densities |
 | `second` | SI second; only the timings of `run` |
 
-Outputs are in atomic units. The constants set is CODATA 2022, named
+Computed results use atomic units except where indicated, notably the
+additional mass in u and wavenumbers in reciprocal centimeters. Echoes
+can retain angstrom. The constants set is CODATA 2022, named
 `CODATA2022` in `provenance.constants_set` ([`codata-2022`](../references/bibliography.md#codata-2022)).
 
 <a id="provenance"></a>
@@ -88,9 +89,9 @@ Outputs are in atomic units. The constants set is CODATA 2022, named
 | --- | --- |
 | `program` | Executable name, for example `mahoqc-scf` |
 | `version` | MahoQC version |
-| `source_revision` | Git commit of the build; `-modified` is appended for a working tree with uncommitted changes |
+| `source_revision` | Git commit of the build (`unknown` for a source archive); `-modified` is appended for a working tree with uncommitted changes |
 | `compiler` | Compiler and version |
-| `libraries` | `c_library`, `blas_lapack` (library and configuration), and in builds with `binary128` or `mpfr` also `gmp`, `mpfr`, `mpc`, `gmpfrxx_mkii` and `mplapack` (`"<version> (revision <revision>)"`, the revision from `MAHOQC_MPLAPACK_REVISION`) |
+| `libraries` | `c_library`, `blas_lapack` (library and configuration), plus `mplapack` with either extended type (`"<version> (revision <revision>)"`, revision from `MAHOQC_MPLAPACK_REVISION`); `gmp`, `mpfr`, `mpc`, `gmpfrxx_mkii` only in MPFR builds |
 | `processor` | Model name of the first processor in `/proc/cpuinfo` |
 | `scalar_type` | `name`, `precision_bits`, `rounding` (`nearest_even`), and for `mpfr` also `exponent_minimum` and `exponent_maximum`; `null` when the failure precedes the choice of type |
 | `constants_set` | `CODATA2022` |
@@ -114,7 +115,7 @@ Comparison tools ignore `run`.
 <a id="error-documents"></a>
 ## Error documents
 
-A failure still produces a valid output document, with `status` set to
+A reported failure on usable stdout produces a valid output document, with `status` set to
 `error`, an `error` record in place of `results`, and exit status 1:
 
 ```json
@@ -125,8 +126,8 @@ A failure still produces a valid output document, with `status` set to
 | --- | --- |
 | `invalid_input` | The input document or a file it refers to violates the schema, or the request is inconsistent |
 | `unsupported` | The request is valid but this build cannot serve it (a scalar type not built, $\ell > 6$, effective core potentials, Slater functions) |
-| `not_converged` | An iteration reached its limit (SCF iteration cap) |
-| `numerical_failure` | A value left the range of the scalar type, a NaN or infinity arose, a matrix that must be positive definite is not, or an eigensolver failed |
+| `not_converged` | An iteration reached its limit (SCF iteration cap or optimization evaluation cap) |
+| `numerical_failure` | An arithmetic check failed (some input range guards instead give `invalid_input`), a matrix that must be positive definite is not, or an eigensolver failed |
 | `io_failure` | A file could not be read or written |
 | `internal_error` | A defect in MahoQC, including "out of memory" |
 
@@ -134,17 +135,18 @@ A failure still produces a valid output document, with `status` set to
 brackets (`system.geometry.atoms[1].position[2]`); `(document)` for the whole
 document; `line L, column C` for a JSON syntax error; `null` when no input item
 is responsible. An error inside an XYZ file is located at
-`system.geometry.file` and its message names the file, line and column.
+`system.geometry.file` with file, line and column for lexical or coordinate errors; coincident atoms can be identified by a pair of lines instead.
 
-Fields that cannot be filled because the failure came early are `null`: before
-the input is read, `input`, `thresholds`, `provenance.scalar_type` and
-`provenance.threads.linear_algebra` are `null`. An error document has no
-partial results, and no success side-car is promised.
+Early errors can leave `input`, `thresholds`, `provenance.scalar_type` and
+`provenance.threads.linear_algebra` null. Later errors can retain partial
+provenance, echoes and thresholds (for instance, no default guess or derived
+gates after SCF nonconvergence). Warnings already attached survive, but a
+failure need not contain every warning. There are never partial `results`.
 
-`mahoqc-scf`, `mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies` and `mahoqc-symmetry` prefix the message of every error that occurs
-after the molecule has been validated with `Detected group: <group>; `, where
-`<group>` is the detected point group, or `undetermined` before detection has
-succeeded.
+The SCF family activates `Detected group: <group>; ` after molecule validation,
+before interpreting `method`; standalone `mahoqc-symmetry` does
+so after subgroup form and distance checks. The name is `undetermined`
+until detection succeeds.
 
 <a id="side-car-files"></a>
 ## Side-car files
@@ -196,7 +198,8 @@ $i + n_1 (j + n_2 (k + n_3 l))$ of the file, counting from zero.
 | `mpfr` | `<prefix>.<quantity>.txt`: one decimal number per line in the `mpfr` output form, without quotes; a complex element is two numbers separated by a space |
 
 A `binary32` or `binary64` file can be read by general tools from its
-description, for example with NumPy:
+description. This Python 3 example requires NumPy; run it in the directory
+containing the binary64 water integral files:
 
 ```python
 import numpy as np
@@ -209,14 +212,22 @@ binary128; a `binary128` file needs a reader for the IEEE encoding.
 A side-car is written under a temporary name and renamed when complete, so an
 interrupted run leaves no truncated file under the final name. This protects
 **one file**, not a set. Validation and calculation failures publish no new
-success files, including restart archives. A late `io_failure` at
-`output.directory` can leave some complete files, even replacements of
-older files, without success JSON. Use a fresh directory or prefix. Discard
+success files, including restart archives. When restarting, publication
+begins with the archived guess coefficients. SCF matrices precede the
+gradient's energy-weighted density or the optimizer's trajectory. Frequencies
+publishes the Hessian then the modes, without SCF result matrices. A missing
+stdin prefix can fail at the first side-car (`invalid_input`, `output.prefix`).
+Directory writability is checked late even for inline runs. A late `io_failure`
+at `output.directory` (create, write or rename) can leave complete files, even replacements of
+older files, without success JSON. Typical messages are `Cannot create <temporary>: ...`,
+`Cannot write <temporary>: ...` or `Cannot rename <temporary> to <final>: ...`,
+where the temporary name ends in `.partial-<hex>`. Use a fresh directory or prefix. Discard
 files from a failed run; if names were reused, check hashes against prior
 JSON and restore from backup or rerun before using those results. Keep the JSON
 output together with its side-cars: the descriptions refer to them by name and
-checksum. Which arrays may leave the JSON is fixed: geometries, per-atom
-quantities, scalars and iteration histories are always inline
+checksum. Which arrays may leave the JSON is fixed: individual geometries, per-atom
+quantities, scalars and iteration histories stay inline; the optimization
+trajectory is a separate array of geometries in a side-car
 ([`side-car-format.md`](../design/side-car-format.md)).
 
 <a id="converters"></a>

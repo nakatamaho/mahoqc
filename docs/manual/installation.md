@@ -1,10 +1,6 @@
 # Installation
 
-Verified at M5 part E (2026-12-16): configured, built and ran the registered
-tests in GCC sanitizer Debug and Clang Release with the two standard types,
-and GCC sanitizer Debug and Release with all four types. Build directories
-and the local MPLAPACK path differed from the examples. The optional `long`
-suite was not rerun; see the [repository README](../../README.md).
+Verified at M5
 
 This page tells you how to build the MahoQC executables, which scalar types a
 build provides, and how to run the tests. The authoritative statements are in
@@ -22,8 +18,17 @@ build and install layout), [`docs/design/scalar-types.md`](../design/scalar-type
 | CMake 3.25 or later, a build tool (Ninja for the presets) | Everything | `CMakePresets.json` uses the Ninja generator |
 | BLAS and LAPACK with 64-bit integers (ILP64) | Everything | For example OpenBLAS built for ILP64, `libopenblas64-pthread-dev` on Debian and Ubuntu. A configure-time probe fails when the library reads 32-bit integers. A library other than OpenBLAS has no thread control and must be declared serial with `-DMAHOQC_BLAS_SERIAL=ON` |
 | MPLAPACK at commit `f1575f6`, with GMP, MPFR and MPC | `binary128` and `mpfr` | Built by [`tools/ci/build-mplapack.sh`](../../tools/ci/build-mplapack.sh) (about half an hour on six cores); see the [README](../../README.md) |
-| `jq` (optional) | The commands of [Getting started](getting-started.md) | Any JSON tool works; the pages use `jq` to edit and read documents |
-| Python 3 with SymPy and mpmath | The tests, not the executables | MahoQC itself contains no Python. Without Python the repository checks and the regression suite are not registered; without SymPy the symbolic tests are skipped; without mpmath the M4 tests fail |
+| Bash, standard shell utilities including `sed` and `sha256sum`, `jq`, Python 3 with NumPy | Running the examples as printed | NumPy reads binary arrays in [Getting started](getting-started.md) and [Outputs](outputs.md#side-car-files) |
+| Python 3 with SymPy and mpmath | Tests, not executables | Without Python, repository checks and regressions are not registered. Missing packages cause failures (including M4), not just skips. |
+
+Full QA needs a Git checkout and its index for the repository-policy test.
+A source archive can build and install but cannot pass that test. Select
+an interpreter with the packages above in **each** configure command
+(substitute its absolute path for `/usr/bin/python3`). For hostile-locale
+tests install `de_DE.UTF-8` or, with glibc locale sources, generate it with
+`localedef -i de_DE -f UTF-8 "$PWD/de_DE.UTF-8"` in an empty directory
+outside the checkout and export `LOCPATH="$PWD"` there before returning
+to the checkout. Otherwise tests can skip.
 
 At run time the executables need their linked shared libraries. A named
 basis requires [basis-set data](#basis-set-data); inline shells do not.
@@ -37,7 +42,7 @@ The developer preset builds a Debug configuration with `binary32` and
 `binary64` in `build/dev`:
 
 ```bash
-cmake --preset dev
+cmake --preset dev -DPython3_EXECUTABLE=/usr/bin/python3
 cmake --build --preset dev
 ctest --test-dir build/dev --output-on-failure
 ```
@@ -56,7 +61,7 @@ cmake --build build/release -j4
 ```
 
 `MAHOQC_MPLAPACK_REVISION` only labels the outputs: it is written into
-`provenance.libraries.mplapack` of every output document
+`provenance.libraries.mplapack` in builds with either extended type
 ([Outputs](outputs.md#provenance)). Without it the label is `unknown`.
 
 <a id="cmake-options"></a>
@@ -66,11 +71,11 @@ cmake --build build/release -j4
 | --- | --- | --- |
 | `MAHOQC_ENABLE_BINARY128` | `OFF` | Build the `binary128` scalar type. Requires GCC and MPLAPACK; configuration fails with another compiler |
 | `MAHOQC_ENABLE_MPFR` | `OFF` | Build the `mpfr` scalar type. Requires MPLAPACK (`find_package(mplapack)`) |
-| `MAHOQC_MPLAPACK_REVISION` | `unknown` | The MPLAPACK source revision recorded in the provenance of every output |
+| `MAHOQC_MPLAPACK_REVISION` | `unknown` | The revision label when MPLAPACK is built in |
 | `MAHOQC_BLAS_SERIAL` | `OFF` | Declare a BLAS without thread control serial; `numerics.threads` above 1 is then refused |
 | `MAHOQC_ENABLE_LONG_TESTS` | `OFF` | Register the long checks, CTest label `long` |
 | `MAHOQC_ENABLE_SANITIZERS` | `OFF` | AddressSanitizer and UndefinedBehaviorSanitizer (used by the `dev-sanitizers` preset) |
-| `CMAKE_INSTALL_BINDIR`, `CMAKE_INSTALL_DATADIR` | `bin`, `share` | Must be relative and without `..`; `BUILD_SHARED_LIBS` must stay off, so that an installed tree can be moved as a whole |
+| `CMAKE_INSTALL_BINDIR`, `CMAKE_INSTALL_DATADIR` | `bin`, `share` | Must be relative and without `..`; `BUILD_SHARED_LIBS` must stay off. See [isotope lookup](#isotope-data) before nesting directories |
 
 <a id="scalar-types-of-a-build"></a>
 ### Scalar types of a build
@@ -90,7 +95,10 @@ and costs is on the [Precision](precision.md) page.
 <a id="layout-of-the-build-and-of-an-installation"></a>
 ## Layout of the build and of an installation
 
-The build tree has the layout of an installed tree:
+The build and installation use the same configured layout: executables in
+`<bindir>`, data in `<datadir>/mahoqc/basis/bse` and `<datadir>/mahoqc/isotopes`.
+With the default `CMAKE_INSTALL_BINDIR` (`bin`) and `CMAKE_INSTALL_DATADIR` (`share`), the
+build contains:
 
 | Path | Content |
 | --- | --- |
@@ -98,7 +106,7 @@ The build tree has the layout of an installed tree:
 | `<build>/share/mahoqc/isotopes/` | Neutral-atom isotope data, provenance and AME2020 CC BY 3.0 notice |
 | `<build>/share/mahoqc/basis/bse/` | The basis-set data directory, a mirror of `modules/basis/data/bse/` |
 
-`cmake --install <build> --prefix <prefix>` installs the executables into
+With these defaults, `cmake --install <build> --prefix <prefix>` installs the executables into
 `<prefix>/bin/` and data into `<prefix>/share/mahoqc/basis/bse/` and
 `<prefix>/share/mahoqc/isotopes/`;
 libraries, headers and tests are not installed. An earlier installed data
@@ -113,8 +121,10 @@ directory by exactly one rule
 
 1. if the environment variable `MAHOQC_BASIS_DATA_DIR` is set, its value, which
    must be a nonempty absolute path;
-2. otherwise `../share/mahoqc/basis/bse` relative to the directory of the
-   running executable (read from `/proc/self/exe`).
+2. otherwise the path compiled into the executable, relative to the directory
+   of the running executable (read from `/proc/self/exe`). CMake computes it
+   from `CMAKE_INSTALL_BINDIR` to `CMAKE_INSTALL_DATADIR/mahoqc/basis/bse`;
+   the default is `../share/mahoqc/basis/bse`.
 
 There is no fallback. A run with inline shells never looks for the directory.
 The directory used is recorded in `run.data_directory` of the output, and the
@@ -125,10 +135,25 @@ basis sets of the data directory at this revision are listed under
 <a id="isotope-data"></a>
 ### Isotope data
 
-[`mahoqc-frequencies`](mahoqc-frequencies.md) finds `most-abundant-isotopes.json`
-relative to the executable in the same way, independently of basis lookup.
-`MAHOQC_ISOTOPE_DATA_DIR` overrides the isotope directory with an absolute
-path. No lookup is made if every atom has an explicit mass. The installed
+[`mahoqc-frequencies`](mahoqc-frequencies.md) looks for `most-abundant-isotopes.json`
+independently of `MAHOQC_BASIS_DATA_DIR`. Set `MAHOQC_ISOTOPE_DATA_DIR` to
+an absolute directory to override lookup, without fallback.
+
+Automatic basis lookup uses the configured relative basis path intact.
+Automatic isotope lookup takes its two lexical parents **before** joining the result
+to the running executable's directory and appending `isotopes`. When the
+path ends in `basis/bse` (including the default), this reaches the installed
+sibling of `basis`. CMake also accepts `<datadir>/mahoqc/basis` or its `bin`
+child as `<bindir>`. The relative paths are then `bse` and `../bse`,
+respectively; both lead to `<exe-dir>/isotopes` instead. Prefer a separate
+executable directory outside the basis subtree and both replaced data mirrors.
+
+The table covers 84 elements (atomic numbers 1–83
+except 43 and 61, plus 90–92). A missing element, digest mismatch or empty
+or relative override gives `invalid_input` at `frequencies.masses`; failure
+to locate or read the file gives `io_failure` there. An empty or relative
+**basis** override instead gives `io_failure` at `basis.name` for named
+bases. No isotope lookup is made if every atom has an explicit mass. The installed
 `NOTICE.txt` credits AME2020, Wang et al. (2021), DOI 10.1088/1674-1137/abddaf,
 CC BY 3.0. MahoQC selected and reformatted the masses.
 
@@ -150,7 +175,7 @@ ctest --test-dir build/release -L regression  # the regression suite
 | `fast`, `slow` | The speed class of a regression case: `slow` runs longer than 10 s of CPU time in a Release build |
 | `expected-error` | Regression cases whose specification is an error document |
 | `samples` | The validation of every sample input (`sample:<sample>`) and the check of the samples directory |
-| `oracle` | The self-checks of the independent integral oracles (long) |
+| `oracle` | Ordinary M4 symmetry oracle tests as well as long integral oracle self-checks |
 | `long` | Checks that take minutes to hours; registered only with `-DMAHOQC_ENABLE_LONG_TESTS=ON` |
 
 A regression case is registered once per scalar type that the build enables
@@ -158,14 +183,15 @@ and the case lists; the scalar tags are `binary32`, `binary64`, `binary128`
 and `mpfr-256`. The long checks are run with:
 
 ```bash
-cmake -S . -B build/long -DMAHOQC_ENABLE_LONG_TESTS=ON
+cmake -S . -B build/long -DMAHOQC_ENABLE_LONG_TESTS=ON -DPython3_EXECUTABLE=/usr/bin/python3
 cmake --build build/long
 ctest --test-dir build/long --output-on-failure -L long
 ```
 
 The regression suite of a milestone and of every earlier milestone can also be
 run directly, without CTest. `--enabled-types` restricts the scalar types;
-`--scalar-type` is accepted only together with `--case`:
+`--scalar-type` is accepted only together with `--case`. With the default
+executable directory:
 
 ```bash
 python3 tools/run-regression.py --milestone M5 --enabled-types binary64 --bin-dir build/release/bin

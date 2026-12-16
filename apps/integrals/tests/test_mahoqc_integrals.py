@@ -416,6 +416,27 @@ def test_function_kinds(checks: Checks, runner: Runner) -> None:
         checks.check(f"{name}: function kinds", output["results"]["basis"]["function_kinds"] == kinds)
         checks.check(f"{name}: basis echoed", output["input"]["basis"]["functions"] == functions)
 
+    for label, basis in (("named", {"name": "sto-3g"}),
+                         ("inline", {"shells": [shell(0, 0, ["0.81250"], [1])]})):
+        request = document([("H", [0, "0.00", 0])], "binary64", **basis)
+        request["output"] = {"prefix": label, "inline_limit": 0}
+        expected = {**basis, "functions": "both"}
+        snapshots = []
+        for selection in (basis, expected):
+            request["basis"] = selection
+            status, _, output = runner.run(request)
+            if not check_success(checks, label, status, output, "binary64"):
+                continue
+            checks.check(f"{label}: defaulted basis echo",
+                         json.dumps(output["input"]["basis"]) == json.dumps(expected))
+            files = {p.name: p.read_bytes() for p in runner.directory.glob(f"{label}.*.bin")}
+            checks.check(f"{label}: both sets published", len(files) == 8)
+            snapshots.append((without_run(output), files))
+            for filename in files:
+                (runner.directory / filename).unlink()
+        checks.check(f"{label}: omitted equals explicit both",
+                     len(snapshots) == 2 and snapshots[0] == snapshots[1])
+
 
 def test_errors(checks: Checks, runner: Runner, types) -> None:
     atoms = [("H", ["0", "0", "0"])]
@@ -453,6 +474,8 @@ def test_errors(checks: Checks, runner: Runner, types) -> None:
     status, _, output = runner.run_text(None, ["-"], standard_input=text)
     check_error(checks, "standard input, side-car without prefix", status, output, "invalid_input",
                 "output.prefix")
+    checks.check("no success default on publication error",
+                 output["input"]["basis"] == json.loads(text)["basis"])
     # A type that this build does not include.
     for type_name in ALL_TYPES:
         if type_name not in types:

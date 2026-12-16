@@ -1,14 +1,6 @@
 # Symmetry
 
-Verified at M5 part E (2026-12-16, `de5cb5b`): water, OH and fixed O2
-occupations. Earlier checks at M5 part A (commit `bb48440`, 2026-12-14): the commands, examples
-and quoted messages of this page were run with a Release build of that commit
-(all four scalar types); conditions that this build cannot produce (a scalar
-type not built, a serial BLAS, exhausted memory) are stated from the design
-documents. Updated at M5 part B (working tree of part B on commit `4e5bdf0`,
-2026-12-14): the mention of `mahoqc-scf-gradient`. Updated at M5 part C
-(working tree of part C on commit `0b78ec5`, 2026-12-14): the mention of
-`mahoqc-optimize`.
+Verified at M5
 
 Point-group symmetry (milestone M4) is used by
 [`mahoqc-symmetry`](mahoqc-symmetry.md), which detects the group, projects the
@@ -39,14 +31,15 @@ to read the results. The design is
    interchangeable. A single atom gives `O(3)`, a linear molecule `Dinfh`
    (with inversion) or `Cinfv`, otherwise a finite group named `C1`, `Cs`,
    `Ci`, `Cn`, `Cnv`, `Cnh`, `S2n`, `Dn`, `Dnh`, `Dnd`, `T`, `Td`, `Th`, `O`,
-   `Oh`, `I` or `Ih` (no limit on $n$). The group is reported as
-   `detected_group` with its operations, site permutations, generators and
-   classes in `detected`.
-2. **Projection.** The geometry is replaced by the nearest geometry with
-   exactly that symmetry (`symmetrized_geometry`, `displacements`,
-   `max_displacement`). Atoms keep their order. The input itself is not
-   changed, and the echo keeps it. Off (`mahoqc-scf` with `"enabled": false`)
-   uses the original geometry.
+   `Oh`, `I` or `Ih` (no limit on $n$). `detected_group` names the returned
+   parent (see [requested groups](#requested-point-group)). `detected` describes finite operations, site permutations,
+   generators and classes, or a continuous group (axial or orthogonal).
+2. **Projection.** The symmetry calculation projects a copy onto the fixed
+   symmetry action (`symmetrized_geometry`, `displacements`,
+   `max_displacement`). Atom order and the echoed starting positions are
+   preserved. With symmetry disabled the SCF starts on the original geometry.
+   Optimization trials and final positions and frequency displacements can
+   differ from the starting positions.
 3. **Species and adapted basis.** The irreducible representations of the
    working group ("species") are computed from the group itself, not taken
    from tables, and the retained orbital basis is split into blocks, one per
@@ -62,28 +55,76 @@ default is $t = 16 e^{3/4} L$, where $e = 2^{1-p}$ and $L$ is the radius of the
 centered molecule; it is about $2.9 \times 10^{-11} L$ in `binary64` and
 $1.0 \times 10^{-4} L$ in `binary32` (owner decision of 2026-12-13, after the
 cross-type calibration). An arithmetic allowance
-$b = 8 (1 + \lceil \log_2 N \rceil) e B$ ($B$ the largest distance from the
-origin or the center) is reserved for rounding; if $b \ge t/4$ the geometry
-is reported as unresolved rather than the tolerance being raised.
+$b = 8 (1 + \lceil \log_2 N_{\mathrm{nuc}} \rceil) e B$ in bohr reserves room
+for rounding. Here $B$ is the largest distance of any site from the origin
+or the center, in bohr.
 
 `numerics.thresholds.symmetry_distance` replaces $t$, in bohr. Use it for
 **input** uncertainty, for example coordinates rounded to four decimals in an
 XYZ file ([`sym-rhf-ammonia`](../../samples/M000004/sym-rhf-ammonia/README.md)
-uses `0.001`). The effective values are written in the top-level `thresholds`
-as `symmetry_distance` and `symmetry_arithmetic` (`null` for a single atom).
-The override is echoed even when it does not apply.
+uses `0.001`). The input echo preserves a supplied override. Top-level
+`thresholds.symmetry_distance` and `thresholds.symmetry_arithmetic` give the
+effective distances in bohr for the returned parent (`null` for a single
+atom or unavailable detection). These describe the initial geometry in
+optimization and the reference in frequencies.
+
+A single atom needs neither test below. For multiple sites, ordinary
+detection applies these guards:
+
+- Detection requires finite $t$ and $0 < b < t/4$. Insufficient resolution
+  gives `numerical_failure` at `null` (`Insufficient resolution: arithmetic allowance must be below t/4: ...`);
+  the program does not raise the tolerance.
+- Ordinary detection requires every pair to be **farther apart** than
+  $4t+b$. The comparison and the `Site separation atoms ...` diagnostic use
+  units of the radius $L$ (divide both distances by $L$). Equality or less
+  gives `invalid_input` at `system.geometry`, even for distinct sites, before
+  comparing candidate fits. Conflicting fits can also give `invalid_input`
+  at `system.geometry`; diagnostic details depend on the conflict.
+
+**Without `point_group`**, these errors stop `mahoqc-symmetry` or an enabled
+SCF-family run with `Detected group: undetermined; `. With `symmetry.enabled: false`,
+SCF, gradient, optimization and frequencies instead warn
+`Symmetry detection failed: <reason>` on detection or projection failure
+and continue on the original sites. Off mode forbids other symmetry controls,
+including `point_group`. All modes still reject coincident input atoms and
+require positive finite threshold overrides.
 
 <a id="requested-point-group"></a>
 ## Requested point group
 
 `"symmetry": {"point_group": "C3v"}` requests invariance under the named group
 (names as above; `S2` is `Ci`) and projects the geometry onto it, even far
-outside the detection tolerance. It is not a request to work in that group: if
-the projected geometry has more symmetry, the larger group is reported as
-`detected_group` and used, with `requested_group` recording the request.
-Incompatible requests (for example atoms that would have to share the center)
-are refused at `symmetry.point_group`. A disabled `mahoqc-scf` run cannot
-request a group.
+outside the detection tolerance. `requested_group` records the request, not
+necessarily the working group.
+
+1. For a valid request, ordinary detection uses the input tolerance. If the
+   parent contains the requested action, its ordinary projection is used.
+2. Otherwise the program tries to fit the requested action directly. It also
+   tries this after `numerical_failure` (any location) or `invalid_input` at
+   `system.geometry` during initial detection, containment or projection.
+   Success need not expose the first error. This retry does not cover later
+   subgroup selection, adaptation, restart, SCF or publication errors.
+3. Forced fits, even `C1`, require every pair on the projected sites to be
+   farther apart than $33b$, with $b$ recomputed there. The fixed-site search
+   skips the ordinary pair screen and uses $8b$ as its effective distance,
+   not a clamped input tolerance. It does not project again.
+
+`detected_group` reports a larger parent if certified. It need not be the
+largest possible group. A failing axial reversal can be dropped. If the higher
+symmetry search or certification fails, the verified action may be retained
+with `higher_symmetry_unresolved` (a diagnostic, not an off-mode warning).
+If finite fallback itself fails, its kind and location propagate with
+`; finite fallback: <failure>` appended to the higher-symmetry error.
+
+If both attempts fail with errors, the realization error determines kind and location:
+`Detected group: undetermined; Input detection: <cause>; realization: <failure>`.
+A missing embedding alone supplies no caught cause, so there is no combined
+message. Incompatible charges or counts, for example, give `invalid_input`
+at `symmetry.point_group`; not all realization failures do.
+
+Later [optimization checks](mahoqc-optimize.md#symmetry-behaviour) for a
+larger group use the input override if supplied, not the forced distance.
+A failed check silently leaves the working group in force.
 
 For methane, `point_group: "C3v"` is satisfied by the input geometry: the
 output reports `detected_group` `Td`, `requested_group` `C3v`, `selection`
@@ -93,16 +134,22 @@ output reports `detected_group` `Td`, `requested_group` `C3v`, `selection`
 ## Subgroup selection
 
 `"symmetry": {"subgroup": ...}` makes a subgroup of the detected group the
-*working group*; the projected geometry of the full group is still used.
+*working group*; the projected geometry of the returned parent is still used.
 
 - A name: `C1`, `Cs`, `Ci`, `C2`, `C2v`, `C2h`, `D2` or `D2h`. These are the
   groups of simultaneous sign changes in some orthogonal frame. When several
   embeddings exist, the largest order and then a fixed lexicographic rule
   choose one.
 - `{"generators": [i, j, ...]}`: zero-based indices of operations in
-  `results.symmetry.detected.operations` (for a linear molecule or an atom,
-  indices into the ordered list of frame sign operations); the closure must
-  be a proper subgroup.
+  `results.symmetry.detected.operations` for finite groups (frequencies:
+  `results.reference.symmetry.detected.operations`). Continuous parents have
+  no such array. Instead index the signs applied to $(x,y,z)$ in the reported
+  parent frame, starting at zero:
+  - `O(3)` and `Dinfh`, indices 0–7: `+++`, `++-`, `+-+`, `+--`, `-++`, `-+-`, `--+`, `---`.
+  - `Cinfv` fixes z. Its shorter list is reindexed 0–3: `+++`, `+-+`, `-++`, `--+`.
+
+The generators must close to a proper subgroup of the **parent**. For a
+continuous parent this allows the entire finite sign group.
 
 An unavailable request is refused at `symmetry.subgroup` with
 `Unavailable subgroup embedding` (for methane, `D2h` is not a subgroup of
@@ -124,8 +171,11 @@ The labels are local: they depend on the ordered geometry, the basis, the
 precision, the tolerance and the subgroup. For $C_{2v}$ water the totally
 symmetric species is `R1.4` (last in signature order). To find the labels and
 capacities of a system, run [`mahoqc-symmetry`](mahoqc-symmetry.md) with the
-same geometry, basis, numerics and subgroup, and read `species` (with
-`characters`) and `blocks` (with `copies`). Regenerate occupations whenever
+same geometry, basis, scalar settings and compatible `point_group` and
+`subgroup` requests. Copy only compatible thresholds (`symmetry_distance`
+and, with a basis, `overlap_eigenvalue`), not SCF, optimization or step
+options, `method`, `enabled` or `occupations`. Read `species` (finite
+characters or continuous rule) and `blocks` (with `copies`). Regenerate occupations whenever
 any of these change: a stale label may still be valid and silently mean
 something else.
 

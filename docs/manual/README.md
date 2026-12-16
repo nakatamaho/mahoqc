@@ -1,6 +1,8 @@
 # MahoQC user manual
 
-Verified at M5 part E (2026-12-16) against `de5cb5b`. See the
+Verified at M5
+
+See the
 [worked examples](getting-started.md) and [M5 verification record](../verification/gradients.md#part-e).
 
 This manual is for people who run the MahoQC executables. It describes what
@@ -105,7 +107,9 @@ uses them at the reference and the displaced geometries in part D ([`gradients.m
   checks, not shortcuts. The M2 range rules apply with one more angular order.
 - **Nuclear repulsion gradient.** The gradient of the nuclear repulsion
   energy with respect to every nuclear coordinate, in hartree per bohr, with
-  the same range checks as the energy.
+  separate term and accumulator range checks. Even with finite energy,
+  nuclear gradient overflow gives `invalid_input` at `system.geometry`,
+  distinct from later [gradient arithmetic failures](mahoqc-scf-gradient.md#warnings-errors-and-exit-status).
 
 <a id="derivation"></a>
 ### Derivation
