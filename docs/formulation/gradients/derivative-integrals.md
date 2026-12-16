@@ -1,6 +1,6 @@
 # Nuclear derivatives of the molecular integrals
 
-**Status: normative for review (M5 part A, proposed).** This document
+**Status: normative (M5 part A; accepted on 2026-12-17).** This document
 defines the first derivatives of the [M2 integrals](../integrals/molecular-integrals.md)
 with respect to the Cartesian coordinates of the nuclei, by raising and
 lowering the angular momentum on the M2 McMurchie–Davidson route (owner

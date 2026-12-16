@@ -1,6 +1,6 @@
 # Geometry optimization by trust-region BFGS in Cartesian coordinates
 
-**Status: normative for review (M5 part C, proposed).** This document defines
+**Status: normative (M5 part C; accepted on 2026-12-17).** This document defines
 the minimization of an energy $E(\mathsf r)$ with gradient $\mathsf g(\mathsf r)$
 over Cartesian nuclear coordinates by a quasi-Newton (BFGS) method with a
 trust region, and its convergence test on the largest and RMS force and

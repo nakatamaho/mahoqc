@@ -1,6 +1,6 @@
 # Analytic Hartree–Fock nuclear gradients
 
-**Status: normative for review (M5 part B, proposed).** This document
+**Status: normative (M5 part B; accepted on 2026-12-17).** This document
 defines the first derivative of the [M3 Hartree–Fock energy](../scf/hartree-fock.md)
 (RHF, UHF and ROHF, real orbitals, retained space of the canonical
 orthogonalizer) with respect to the Cartesian coordinates of the nuclei.

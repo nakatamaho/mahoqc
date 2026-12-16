@@ -1,6 +1,6 @@
 # Harmonic vibrational frequencies
 
-**Status: normative for review (M5 part D, proposed).** This document
+**Status: normative (M5 part D; accepted on 2026-12-17).** This document
 defines the Cartesian Hessian by central differences of analytic gradients
 (owner decision 4 of 2026-12-11), its mass weighting, the projection of
 translations and rotations, and the harmonic frequencies and wavenumbers

@@ -21,12 +21,11 @@ stay at this level.
   projection, real species and Hartree–Fock blocks (M4).
 - [`gradients/derivative-integrals.md`](gradients/derivative-integrals.md):
   nuclear derivatives of the overlap, kinetic, attraction and repulsion
-  integrals (M5, proposed).
+  integrals (M5).
 - [`gradients/hartree-fock-gradients.md`](gradients/hartree-fock-gradients.md):
-  analytic RHF, UHF and ROHF nuclear gradients in the retained space (M5,
-  proposed).
+  analytic RHF, UHF and ROHF nuclear gradients in the retained space (M5).
 - [`gradients/geometry-optimization.md`](gradients/geometry-optimization.md):
-  Cartesian trust-region BFGS and its convergence test (M5, proposed).
+  Cartesian trust-region BFGS and its convergence test (M5).
 - [`gradients/harmonic-frequencies.md`](gradients/harmonic-frequencies.md):
   finite-difference Hessian, mass weighting, projection and harmonic
-  frequencies (M5, proposed).
+  frequencies (M5).

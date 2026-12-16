@@ -1,6 +1,6 @@
 # Verification of gradients, geometry optimization and frequencies
 
-M5, in progress (2026-12-16). The original plan (2026-12-13) and the
+M5, accepted by the owner on 2026-12-17. The original plan (2026-12-13) and the
 implementation records distinguish planned coverage from measurements.
 See also [part D](#part-d-implementation-record) and [part E](#part-e).
 The [AI second reading](#source-fidelity) is complete. The

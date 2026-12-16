@@ -1,8 +1,10 @@
 # The `scf_gradient`, `optimization` and `frequencies` modules, `mahoqc-scf-gradient`, `mahoqc-optimize` and `mahoqc-frequencies`
 
-Status: **proposed** (M5 documents, 2026-12-13). The owner decisions of
+Status: Accepted by the owner on 2026-12-17 with milestone M5. The modules
+and executables below implement it, and it is normative. The owner decisions of
 2026-12-11 (Q1–Q9) and of 2026-12-13 (D1–D8) are binding and are marked
-"owner". Every other choice in this document is **(proposed)** and listed in
+"owner". Every other choice, marked **(proposed)** when it was written, was
+accepted with the milestone and is listed in
 [Owner decisions and proposals](#owner-decisions-and-proposals). The
 mathematics is defined in the formulation documents
 [`derivative-integrals.md`](../formulation/gradients/derivative-integrals.md),

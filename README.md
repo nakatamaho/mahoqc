@@ -18,9 +18,8 @@ member, error, and the equations and sources behind each feature.
 
 The repository was restarted from a blank slate on 2026-12-07. Milestones M0
 (foundations), M1 (system definition), M2 (Gaussian basis and integrals), M3
-(Hartree-Fock) and M4 (point-group symmetry) are done; part A of M5
-(derivative integrals and the nuclear repulsion gradient) is implemented and
-M5 is in progress. The order of work is defined in
+(Hartree-Fock), M4 (point-group symmetry) and M5 (Hartree-Fock
+gradients, geometry optimization, frequencies) are done. The order of work is defined in
 [`ROADMAP.md`](ROADMAP.md), and [`HISTORY.md`](HISTORY.md) records when each
 milestone started and finished.
 
