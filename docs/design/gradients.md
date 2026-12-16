@@ -840,7 +840,9 @@ as specified in [symmetry interaction](#symmetry-interaction-proposed).
 **Convergence and cap.** [`OPT-EQ-006`](../formulation/gradients/geometry-optimization.md#opt-eq-006)
 with the thresholds of the [table](#thresholds), evaluated after every
 accepted point, with the predicted step computed from the current
-$\mathsf B$ and $\Delta$. The cap counts energy-and-gradient evaluations,
+$\mathsf B$ and $\Delta$. M5 accepts equality at each threshold; only the
+four measures come from [Schlegel (1982)](../references/bibliography.md#schlegel-1982),
+p. 216. The cap counts energy-and-gradient evaluations,
 default 100 for every type. Exhausting it is `not_converged`.
 
 <a id="part-c-clarifications"></a>
@@ -1189,8 +1191,8 @@ element, only the mass number of that isotope and its atomic mass from
 [Wang et al. (2021)](../references/bibliography.md#wang-2021) (AME2020,
 Table I and Table A), redistributed under CC BY 3.0 with attribution.
 [Meija et al. (2016)](../references/bibliography.md#meija-2016) (CC BY-NC-ND
-4.0) is cited as the basis of the choice of the isotope (Table 1, Column 9);
-no abundance value is stored. A tie between the two most abundant isotopes
+4.0) supplies the representative abundances (Table 1, Column 9). M5 selects
+the largest and stores no abundance value. A tie between the two most abundant isotopes
 is an error at import time; there is no fallback to Column 6. The 2026-12-15
 owner-approved import uses two independent tool transcriptions of the same
 PDF text layer, not two human readers. The data are **not human-checked**;
@@ -1209,7 +1211,10 @@ the owner requires no human page check. See the [AI image checks](../verificatio
   printed, without digit-group spaces), and `attribution`, a text naming
   AME2020, Wang et al. (2021) with its DOI, the CC BY 3.0 licence, and
   stating that the selection of nuclides and the format are MahoQC's (owner
-  D5). No uncertainty, abundance or other value is stored. Elements without
+  D5). The Table I key (p. 030003-5) specifies one standard deviation for
+  mass excess, not separately for atomic mass. The format assumes no
+  atomic-mass uncertainty convention and stores no uncertainty, abundance
+  or other value. Elements without
   a Column 9 entry are absent.
 - **Provenance record.** References with DOI, the AME table (I or A) and
   page of each mass, the Meija et al. Column 9 page used for each choice

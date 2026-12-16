@@ -3,7 +3,7 @@
 M5, in progress (2026-12-16). The original plan (2026-12-13) and the
 implementation records distinguish planned coverage from measurements.
 See also [part D](#part-d-implementation-record) and [part E](#part-e).
-Source fidelity still awaits the second reader. The
+The [AI second reading](#source-fidelity) is complete. The
 [implementation record of part A](#part-a-implementation-record) (derivative
 integrals and the nuclear repulsion gradient) and the
 [implementation record of part B](#part-b-implementation-record) (RHF, UHF
@@ -27,33 +27,43 @@ minima, frequencies against analytic oscillators.
 <a id="source-fidelity"></a>
 ## Source fidelity
 
-Scope of the sources read is in the
-[working notes](../notes/gradients/m5-gradients-notes.md#sources-consulted).
-A second reader is to compare, on the page images:
+On 2026-12-16 an independent AI second reader (Pi openai/gpt-6.3-astra),
+not a human, compared rendered page images with the M5 documents at
+`6cea5ab`. The reader enlarged Pulay (7) and Fletcher (6). All passages
+were legible, and the printed numbers and pages of the listed equations
+matched. **Pass for the mathematical and column-meaning comparisons below.**
+See the [working notes](../notes/gradients/m5-gradients-notes.md#sources-consulted)
+for the original consultation.
 
-- MEST Eq. (9.2.5), p. 340, with [`DRV-EQ-001`](../formulation/gradients/derivative-integrals.md#drv-eq-001)
-  (sign of the center derivative and of the lowering term);
-- MEST Eqs. (9.9.1), (9.9.7), pp. 373–374, and Eq. (9.9.10), p. 374
-  (differentiated Hermite Coulomb integrals with raised indices and sign
-  $(-1)^{e+f+g}$), with the sign of
-  [`DRV-EQ-006`](../formulation/gradients/derivative-integrals.md#drv-eq-006);
-- MEST Eq. (9.3.4), p. 345, and Eq. (9.3.14), p. 346, with
-  [`DRV-EQ-008`](../formulation/gradients/derivative-integrals.md#drv-eq-008),
-  and the paragraph following Eq. (4.2.73), p. 123, with
-  [`GRD-EQ-006`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-006);
-- Pulay (1969) Eqs. (3), (6), (7), pp. 199–200, with
-  [`GRD-EQ-002`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-002)
-  and [`GRD-EQ-003`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-003)
-  for RHF, including the factor two between his $D$ and our $P$;
-- Fletcher (1970) Eq. (6), p. 319, with [`OPT-EQ-005`](../formulation/gradients/geometry-optimization.md#opt-eq-005),
-  and the positivity remark on p. 318;
-- Schlegel (1982), p. 216, for the four convergence measures of
-  [`OPT-EQ-006`](../formulation/gradients/geometry-optimization.md#opt-eq-006);
-- Wang et al. (2021), p. 030003-5, and Meija et al. (2016), Sec. 4, for the
-  meaning of the columns named in the
-  [isotope data format](../design/gradients.md#isotope-mass-data). The owner
-  approved the two-transcription import on 2026-12-15 without requiring
-  human page review.
+| Printed source | MahoQC comparison | Verdict and scope |
+| --- | --- | --- |
+| MEST p. 340, (9.2.5) | [`DRV-EQ-001`](../formulation/gradients/derivative-integrals.md#drv-eq-001) | Agrees. Only the chosen axis changes. Raising has a positive coefficient twice the exponent; lowering subtracts the original power times the lowered primitive and vanishes at zero power. The original normalization stays outside the rule. |
+| MEST p. 373, (9.9.1) | [`DRV-EQ-006`](../formulation/gradients/derivative-integrals.md#drv-eq-006) | Agrees. The operator-center derivatives act on the positive inverse distance, with the Gaussian pair fixed and no charge factor yet. |
+| MEST p. 374, (9.9.7) | [`DRV-EQ-105`](../derivations/gradients/derivative-integrals.md#drv-eq-105) | Agrees. Changing to product-center derivatives adds the orders axis by axis and contributes one minus sign per operator-center derivative, giving $(-1)^{e+f+g}$. |
+| MEST p. 374, (9.9.10) | [`DRV-EQ-006`](../formulation/gradients/derivative-integrals.md#drv-eq-006) | Agrees. At first order only the matching Hermite index rises. The kernel sign cancels the sign of the attraction, leaving $+2\pi Z_C/\zeta$. |
+| MEST p. 345, (9.3.4) | [`DRV-EQ-008`](../formulation/gradients/derivative-integrals.md#drv-eq-008) | Direct agreement for overlap: the two center derivatives cancel before grouping by nucleus. |
+| MEST p. 346, (9.3.14) | [`DRV-EQ-107`](../derivations/gradients/derivative-integrals.md#drv-eq-107) | Analogy only. The third derivative translates a multipole origin, not an attraction center. M5 derives the rules for attraction, kinetic energy and repulsion by translating all centers. |
+| MEST p. 123, paragraph after (4.2.73) | [`GRD-EQ-006`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-006) | Agrees for total force and torque in invariant spaces, not a proof of termwise cancellation. Negating forces preserves both zero sums. M5 guarantees zero torque at full rank and for retained complete solid-harmonic representations, not generally after Cartesian truncation. |
+| Pulay (1969) p. 199, (3) and density definition | [`GRD-EQ-002`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-002) | Agrees for RHF. Each spin density is $D=P/2$. In terms of $D$, the one-electron weight is $2D$ and the direct and exchange products carry factors $+2$ and $-1$. |
+| Pulay p. 200, (4)–(6) | [`GRD-EQ-003`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-003) | Agrees. A particular density derivative satisfying differentiated idempotency gives the negative overlap contraction with $PFP/2$ at RHF stationarity. It does not determine a unique orbital response. |
+| Pulay p. 199, (2), and p. 200, (7) | [`GRD-EQ-002`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-002), [`GRD-EQ-003`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-003) | Equations agree; prose corrected. Equation (7) expands the negative of the wave-function force. Both one-electron and all four two-electron basis slots contribute, along with overlap. The explicit operator derivative is separate. |
+| Fletcher (1970) pp. 318–319, (6) | [`OPT-EQ-005`](../formulation/gradients/geometry-optimization.md#opt-eq-005) | Agrees for the direct Hessian approximation, not its inverse. With $\Gamma,\delta,\gamma$ mapped to $\mathsf B,\mathsf s,\mathsf y$, both rank-one corrections have the stated signs and denominators. |
+| Fletcher p. 318 and p. 319 below (6) | [`OPT-EQ-105`](../derivations/gradients/geometry-optimization.md#opt-eq-105) | Agrees. Positive curvature preserves positive definiteness. Projection, the numerical margin and skipping an update are M5 choices. |
+| Schlegel (1982) p. 216 | [`OPT-EQ-006`](../formulation/gradients/geometry-optimization.md#opt-eq-006) | Agrees on all four measures: RMS and maximum absolute component for both gradient and estimated displacement. Schlegel describes values below thresholds. M5 accepts equality and specifies the thresholds, projected Cartesian gradient, predicted next step and RMS divisor. |
+| Wang et al. (2021) p. 030003-5, Table I key | [Mass fields](../design/gradients.md#isotope-mass-data) | Agrees on atomic number, symbol, mass number and atomic mass in micro-u, distinct from mass excess in keV. The one-standard-deviation statement concerns mass excess, not explicitly atomic mass. M5 rejects `#` entries because they are not wholly experimental. |
+| Meija et al. (2016) Sec. 4, pp. 295 and 302, Table 1 | [Abundance fields](../design/gradients.md#isotope-mass-data) | Agrees. Columns 1–3 identify the nuclide. Column 9 gives representative abundances, sometimes intervals, unlike Column 6 for a single source. Selecting the largest, refusing unresolved ties and disallowing fallback are M5 rules. |
+
+**Disposition.** The prose after [`GRD-EQ-101`](../derivations/gradients/hartree-fock-gradients.md#grd-eq-101)
+and the notes now distinguish force from gradient for stationary RHF without
+truncation. The notes distinguish the start of Meija's Sec. 4 (p. 295)
+from the Column 9 explanation (p. 302). The optimization and isotope
+records now distinguish M5 conventions from the statements by Schlegel and
+Wang. No equation, sign, threshold, data format or isotope value changed.
+
+**Limits.** This was not a human review or an implementation check. The
+reader did not check individual isotope values or Table A. The owner
+approved the two-transcription import on 2026-12-15 without requiring human
+page review; the [part D checks](#part-d-implementation-record) are separate.
 
 The UHF and ROHF energy-weighted density and the retained-space complement
 term have no source in the literature consulted; they rest on the
@@ -691,8 +701,8 @@ possible later without loss of coverage.
 
 **Not in part A.** HF gradients and `mahoqc-scf-gradient` (part B), the
 rigid-motion vectors (parts C/D), optimization, frequencies, regression
-cases, samples and the PySCF comparison (part E). Source fidelity (second
-reader) is still pending.
+cases, samples and the PySCF comparison (part E). The
+[second reading](#source-fidelity) was pending at the end of part A.
 
 <a id="part-b-implementation-record"></a>
 ## Implementation record, part B
@@ -882,7 +892,7 @@ error and side-car SHA-256 identical in every run.
 
 **Not in part B.** The provider adapters and optimization (part C),
 frequencies (part D), regression cases, samples and the PySCF comparison
-(part E). Source fidelity (second reader) is still pending.
+(part E). The [second reading](#source-fidelity) was pending at the end of part B.
 
 <a id="part-c-implementation-record"></a>
 ## Implementation record, part C
@@ -1152,8 +1162,8 @@ types, both programs: 312 comparisons, 0 differences (same exclusions; 80
 comparisons are identical error documents; 812 side-car files per side).
 
 **Not in part C.** The `frequencies` module and `mahoqc-frequencies` (part
-D), regression cases, samples and the PySCF comparison (part E). Source
-fidelity (second reader) is still pending.
+D), regression cases, samples and the PySCF comparison (part E). The
+[second reading](#source-fidelity) was pending at the end of part C.
 
 <a id="part-d-implementation-record"></a>
 ## Implementation record, part D

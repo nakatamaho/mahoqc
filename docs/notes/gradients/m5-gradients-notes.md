@@ -81,7 +81,9 @@ the source's own numbering, not MahoQC IDs.
   unlike [`NOT-EQ-017`](../../formulation/notation.md#not-eq-017)); Eqs.
   (4)–(6), p. 200, the idempotency condition, its derivative and the
   particular solution $\partial D/\partial q=-D(\partial S/\partial q)D$;
-  Eq. (7), p. 200, the resulting wave-function force; Sec. 4, pp. 201–202,
+  Eq. (7), p. 200, the negative of the wave-function force for stationary
+  RHF without truncation, including both one- and two-electron basis
+  derivatives and the overlap contribution; Sec. 4, pp. 201–202,
   Cartesian versus internal forces; Sec. 5, p. 202, relaxation of the
   geometry with a guessed force-constant matrix, restricted to totally
   symmetric coordinates; footnote on p. 202, mass-weighted generalized
@@ -91,9 +93,10 @@ the source's own numbering, not MahoQC IDs.
   214–218: Hessian (not inverse) updating, line search by a constrained
   quartic, eigenvalue sign reversal and step scaling (p. 216), and the
   four-part convergence test on RMS and largest gradient and estimated
-  displacement (p. 216). We adopt the four-part test (owner decision 5)
-  but neither the update of Eq. (4), p. 215, nor the line search, nor any
-  threshold value; the paper gives no numerical thresholds.
+  displacement (p. 216). We adopt the four measures (owner decision 5),
+  not the update of Eq. (4), p. 215, or the line search. Schlegel describes
+  values below thresholds without specifying their values. M5 sets the
+  thresholds and accepts equality.
 - [Fletcher (1970)](../../references/bibliography.md#fletcher-1970), pp.
   317–320: Eq. (1) the inverse update, Eqs. (4)–(6) the dual pair, of which
   Eq. (6), p. 319, is the direct update of the Hessian approximation used
@@ -103,17 +106,19 @@ the source's own numbering, not MahoQC IDs.
   to our $\mathsf s$, $\mathsf y$, $\mathsf B$. The trust region is not
   taken from this paper.
 - [Wang et al. (2021)](../../references/bibliography.md#wang-2021),
-  p. 030003-5: explanation of Table I (atomic mass of the neutral atom in
-  micro-u with one-standard-deviation uncertainty; `#` marks values not
-  derived from purely experimental data) and p. 030003-2 for Table A, which
+  p. 030003-5: the Table I key gives atomic mass in micro-u; `#` marks
+  values not derived from purely experimental data. The key specifies one
+  standard deviation for mass excess, not separately for atomic mass.
+  See also p. 030003-2 for Table A, which
   gives additional digits for the most precisely known light nuclides.
   Only the table layout was read to design the data format; no value was
   transcribed.
 - [Meija et al. (2016)](../../references/bibliography.md#meija-2016),
-  pp. 293–296, Sec. 4 and the column descriptions of Table 1: Column 9 holds
-  the representative isotopic abundance (sometimes an interval), Column 6
-  the best single measurement. Only the column definitions were read; no
-  value was transcribed. The article states a CC BY-NC-ND 4.0 licence on
+  original consultation, pp. 293–296. Section 4 begins on p. 295. The
+  second reader located the explanation of Table 1, Column 9 on p. 302:
+  it gives representative isotopic abundance (sometimes an interval),
+  whereas Column 6 refers to a single terrestrial source. Neither reading
+  transcribed isotope values. The article states a CC BY-NC-ND 4.0 licence on
   p. 293 (settled by owner decision D5, see [open questions](#open-questions)). Wang et al. (2021) state
   on p. 030003-1 that their content may be used under the terms of the
   Creative Commons Attribution 3.0 licence.
@@ -122,18 +127,10 @@ the source's own numbering, not MahoQC IDs.
   [notation](../../formulation/notation.md); the text contains no gradient
   formulation that we use.
 
-**Source fidelity pending.** The owner's brief listed the five
-Crossref-verified sources as not yet available. Their PDFs were found in the
-private reference directory on 2026-12-13 and were opened for the pages
-listed above. The derivations below were written independently; a second
-reader should still compare the cited equations, in particular Pulay (1969)
-Eqs. (6)–(7) with [`GRD-EQ-003`](../../formulation/gradients/hartree-fock-gradients.md#grd-eq-003)
-and Fletcher (1970) Eq. (6) with
-[`OPT-EQ-005`](../../formulation/gradients/geometry-optimization.md#opt-eq-005),
-before the source-fidelity layer of the
-[verification plan](../../verification/gradients.md#source-fidelity) is
-declared complete. No isotope mass or abundance value is written into the
-repository by this contribution.
+**Source fidelity.** The five Crossref-verified sources initially listed
+as unavailable were consulted on 2026-12-13. The derivations below were
+written independently. See the [AI second reading of 2026-12-16](../../verification/gradients.md#source-fidelity)
+for the comparisons, corrections and limits.
 
 <a id="checks-while-drafting"></a>
 ## Checks made while drafting

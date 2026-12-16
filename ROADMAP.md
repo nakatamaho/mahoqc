@@ -52,8 +52,8 @@ then reuse it.
 
 M5 remains in progress. [Part E](docs/verification/gradients.md#part-e)
 adds regression and external comparison evidence, not a closure decision.
-The [second reading](docs/verification/gradients.md#source-fidelity) and
-final scientific and milestone reviews are still outstanding.
+The [AI second reading](docs/verification/gradients.md#source-fidelity) is
+complete. Final scientific and milestone reviews are still outstanding.
 
 ## Exit criteria for every milestone
 

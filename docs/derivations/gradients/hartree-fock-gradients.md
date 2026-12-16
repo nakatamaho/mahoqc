@@ -75,8 +75,10 @@ differentiating gives the explicit part
 [`GRD-EQ-002`](../../formulation/gradients/hartree-fock-gradients.md#grd-eq-002).
 Its one-electron term contains the operator-center (Hellmann–Feynman) part of
 [`DRV-EQ-005`](../../formulation/gradients/derivative-integrals.md#drv-eq-005)
-and the basis-function terms; the latter, together with the overlap term
-derived below, form the wave-function force of Pulay (1969), Eq. (2), p. 199.
+and the basis-function terms. For stationary RHF without truncation, the
+one- and two-electron basis derivatives plus the overlap term derived below
+give the negative of Pulay's wave-function force (1969, Eq. (2), p. 199,
+and Eq. (7), p. 200).
 
 For fixed nuclei, a variation of the coefficients changes each spin density
 by $\delta P^{\sigma}=\delta C^{\sigma}n^{\sigma}(C^{\sigma})^{T}+C^{\sigma}n^{\sigma}(\delta C^{\sigma})^{T}$.
