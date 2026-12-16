@@ -1,8 +1,8 @@
 # `mahoqc-frequencies`
 
-Verified at M5 part D (2026-12-15, working tree on `236b22a`): H2 on
-all four scalar types, optimized water and open-shell OH in binary64.
-This is not a milestone-wide verification.
+Verified at M5 part E (2026-12-16, `de5cb5b`): binary64 water and OH.
+See [M5 regressions](../../regressions/M000005/README.md) and the
+[external Hessian and wavenumber comparison](../verification/gradients.md#black-box-comparison-plan).
 
 Run `mahoqc-frequencies input.json > result.json` from a copy of the
 [water sample](../../samples/M000005/freq-rhf-water-sto3g/README.md) or
@@ -44,7 +44,7 @@ $e=2^{1-p}$; all thresholds are positive real scalars in atomic units.
 | `frequencies.masses` | array, `[]` | Optional `frequencies` object; omit atoms to use the installed neutral-atom masses |
 | `frequencies.masses[i].atom` | required integer per entry | Unique zero-based atom index in input order |
 | `frequencies.masses[i].mass.value`, `frequencies.masses[i].mass.unit` | required real and string per entry | Positive finite mass and `unified_atomic_mass_unit` only |
-| `output.directory`, `output.prefix`, `output.inline_limit` | strings and integer; `.`, input stem, 1024 | [Output rules](input-document.md#output); existing relative directory, plain prefix required with stdin (`-`), nonnegative limit. Both matrices are always side-cars. |
+| `output.directory`, `output.prefix`, `output.inline_limit` | strings and integer; `.`, input stem, 1024 | [Output rules](input-document.md#output); existing relative directory, plain prefix required with stdin (`-`), nonnegative limit. Both matrices are always side-cars; the reference gradient and spectra stay inline. |
 
 Nested keys follow the [SCF-gradient restart rules](mahoqc-scf-gradient.md#guess-and-restart).
 The restart must match the geometry, method, spin, basis, scalar type and

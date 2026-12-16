@@ -1,6 +1,7 @@
 # `mahoqc-optimize`
 
-Verified at M5 part C (working tree of part C on commit `0b78ec5`,
+Verified at M5 part E (2026-12-16, `de5cb5b`): water, open-shell OH,
+restarts and the evaluation cap. Earlier coverage at M5 part C (working tree on `0b78ec5`,
 2026-12-14): the commands, examples and quoted messages of this page were run
 with the executables of that tree, all four scalar types from a GCC Release
 build. The rank-change failure, the descent at a later geometry, the
@@ -88,9 +89,9 @@ the input is read from standard input, and then `output.prefix` is required
 | `symmetry.occupations` | array | absent (aufbau) | Fixed counts per species: objects with `species`, `alpha`, `beta` ([Symmetry](symmetry.md#fixed-occupations)); applied at every geometry |
 | `optimization` | object | all defaults | The optimizer settings below; refused by every other executable |
 | `optimization.max_iterations` | integer | 100 | At least 1; the cap on energy-and-gradient evaluations, the first one and the rejected trial points included |
-| `optimization.initial_trust_radius` | length quantity `{"value", "unit"}` | 0.3 bohr | $\Delta_0$; positive, at most `max_trust_radius`; unit `bohr` or `angstrom` |
-| `optimization.max_trust_radius` | length quantity `{"value", "unit"}` | 1 bohr | $\Delta_{\max}$; positive; unit `bohr` or `angstrom` |
-| `optimization.initial_hessian_scale` | quantity `{"value", "unit"}` | 0.5 `hartree_per_bohr_squared` | $k_0$ of the initial matrix $\mathsf B_0=k_0 I$; positive; the unit must be `hartree_per_bohr_squared` |
+| `optimization.initial_trust_radius` | length: real `value`, string `unit` | 0.3 bohr | $\Delta_0$; positive, at most `max_trust_radius`; unit `bohr` or `angstrom` |
+| `optimization.max_trust_radius` | length: real `value`, string `unit` | 1 bohr | $\Delta_{\max}$; positive; unit `bohr` or `angstrom` |
+| `optimization.initial_hessian_scale` | quantity: real `value`, string `unit` | 0.5 `hartree_per_bohr_squared` | $k_0$ of the initial matrix $\mathsf B_0=k_0 I$; positive; the unit must be `hartree_per_bohr_squared` |
 | `numerics.scalar_type` | string | required | `binary32`, `binary64`, `binary128`, `mpfr` (as built) |
 | `numerics.precision_bits` | integer | 256 | `mpfr` only; 256 to 65536 inclusive |
 | `numerics.threads` | integer | 1 | BLAS thread count |
@@ -132,7 +133,7 @@ are **not** input keys: they are derived and reported in the output
 refused with `Unknown key`.
 
 The minimal input is that of `mahoqc-scf`, for example RHF water in STO-3G
-with the geometry file of [`samples/M000003/scf-rhf-water-sto3g`](../../samples/M000003/scf-rhf-water-sto3g/README.md):
+with the geometry file of the [water optimization sample](../../samples/M000005/opt-rhf-water-sto3g/README.md):
 
 ```json
 {
@@ -418,9 +419,11 @@ and those steps are then accepted or rejected on the gradient alone.
 <a id="examples"></a>
 ## Examples
 
-Part C has no samples or regression cases yet (they come with part E of M5,
-[`gradients.md`](../verification/gradients.md#regression-plan)). The example
-below was run as stated at the top of this page.
+Compare the [symmetric water sample](../../samples/M000005/opt-rhf-water-sto3g/README.md)
+with [UHF OH without symmetry](../../samples/M000005/opt-uhf-oh-off/README.md).
+The [M5 regressions](../../regressions/M000005/README.md) compare the final
+energy, gradient and coordinates, not the sequence of accepted steps.
+See also the [independent stationarity checks](../verification/gradients.md#black-box-comparison-plan).
 
 RHF water/STO-3G with the input of the [Input](#input) section, binary64,
 symmetry enabled (the default):

@@ -1,6 +1,7 @@
 # `mahoqc-scf-gradient`
 
-Verified at M5 part B (working tree of part B on commit `4e5bdf0`,
+Verified at M5 part E (2026-12-16, `de5cb5b`): water, OH, the truncated
+model and restarts. Earlier coverage at M5 part B (working tree on `4e5bdf0`,
 2026-12-14): the commands, examples and quoted messages of this page were run
 with the executables of that tree, `binary32` and `binary64` from a Clang
 Release build, `binary128` and `mpfr` from a GCC Release build with all four
@@ -90,7 +91,7 @@ name outside the four keys above (for example the later M5 keys
 `max_force` or `finite_difference_step`), it is refused with `Unknown key`.
 
 The minimal input is that of `mahoqc-scf`, for example RHF water in STO-3G
-with the geometry file of [`samples/M000003/scf-rhf-water-sto3g`](../../samples/M000003/scf-rhf-water-sto3g/README.md):
+with the geometry file of the [water gradient sample](../../samples/M000005/grad-rhf-water-sto3g/README.md):
 
 ```json
 {
@@ -162,7 +163,7 @@ $$ \tau_{\mathrm{sym}} = \min\big(256 e \max(1, g_{\mathrm{scale}}),\ 4 e^{1/2}\
 
 where $g_{\mathrm{scale}}$ is `gradient_diagnostics.term_scale` and
 $4e^{1/2}$ is a quarter of the default force threshold $16e^{1/2}$ of the
-later optimizer ([threshold table](../design/gradients.md#thresholds)). It is
+optimizer ([threshold table](../design/gradients.md#thresholds)). It is
 always written (never null) on success, and absent from an error document of
 a failure at or before the gradient.
 
@@ -314,9 +315,11 @@ does not hold, so the torque warning is not evaluated.
 <a id="examples"></a>
 ## Examples
 
-Part B has no samples or regression cases yet (they come with part E of M5,
-[`gradients.md`](../verification/gradients.md#regression-plan)). The examples
-below were run as stated at the top of this page.
+Run the [water sample](../../samples/M000005/grad-rhf-water-sto3g/README.md)
+to inspect the gradient and its five terms. The [M5 cases](../../regressions/M000005/README.md)
+also exercise UHF and ROHF on OH at 1.85 bohr, not the 0.97 Å example below.
+See the [external comparison](../verification/gradients.md#black-box-comparison-plan)
+for the matched electronic states.
 
 RHF water/STO-3G with the input of the [Input](#input) section, binary64,
 symmetry enabled (the default):

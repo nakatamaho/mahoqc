@@ -10,6 +10,7 @@ in the review of the manual checker (MAN-01 to MAN-06): each must be reported.
 from __future__ import annotations
 
 import importlib.util
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -217,6 +218,54 @@ class ManualCheckerTests(unittest.TestCase):
         # variable, a parameter resolved through its call site, and the named
         # threshold list.
         self.assertEqual(CHECKER.keys_of_executable(self.demo(), self.root), EXPECTED_PAIRS)
+
+    def test_local_constants_do_not_escape_their_scope(self) -> None:
+        self.append("modules/io/src/input.cpp", '''
+void unrelated() { constexpr std::string_view key = "foreign"; }
+''')
+        self.append("apps/demo/main.cpp", '''
+void other() { constexpr std::string_view other_key = "other"; }
+void inspect() {
+    const std::string parent = "outer";
+    { const std::string parent = "inner";
+      require_known_keys(x, {"a"}, parent); }
+    require_known_keys(x, {"b"}, parent);
+    require_known_keys(x, {"c"}, key);
+    require_known_keys(x, {"d"}, other_key);
+}
+''')
+        scan = CHECKER.scan_executable(self.demo(), self.root)
+        self.assertEqual(scan.pairs - EXPECTED_PAIRS, {("inner", "a"), ("outer", "b")})
+        self.assertEqual(len(scan.problems), 2, scan.problems)
+        for name in ("key", "other_key"):
+            self.assertTrue(any(f"location {name} " in problem for problem in scan.problems))
+
+    def test_literal_range_shadows_and_restores_constant(self) -> None:
+        self.append("apps/demo/main.cpp", '''
+void inspect() {
+    const std::string_view key = "outer";
+    for (const std::string_view key : {"low", "high"}) {
+        require_known_keys(x, {"unit"}, member_location("limits", key));
+    }
+    require_known_keys(x, {"after"}, key);
+    for (auto key : {"partial", dynamic()}) {
+        require_known_keys(x, {"unknown"}, key);
+    }
+}
+''')
+        scan = CHECKER.scan_executable(self.demo(), self.root)
+        self.assertEqual(scan.pairs - EXPECTED_PAIRS,
+                         {("limits.low", "unit"), ("limits.high", "unit"), ("outer", "after")})
+        self.assertEqual(len(scan.problems), 1, scan.problems)
+        self.assertIn("cannot be evaluated", scan.problems[0])
+
+    def test_optimizer_list_keys(self) -> None:
+        lines = subprocess.check_output([sys.executable, str(CHECKER_PATH), "--list-keys"], text=True)
+        keys = {line.split("\t")[1] for line in lines.splitlines() if line.startswith("mahoqc-optimize\t")}
+        required = {f"optimization.{parent}.{child}" for child in ("unit", "value")
+                    for parent in ("initial_trust_radius", "max_trust_radius", "initial_hessian_scale")}
+        self.assertFalse({key for key in keys if key.startswith("optimization.model name.")})
+        self.assertFalse(required - keys)
 
     def test_frequency_paths_in_the_shared_driver(self) -> None:
         # The nested mass object is inside an indexed array. An unrelated

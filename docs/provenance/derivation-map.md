@@ -205,6 +205,24 @@ See [boundary tests](../../apps/frequencies/tests/test_boundaries.py) and
 [harness tests](../../apps/frequencies/tests/test_harness.py). No competing
 QC implementation consulted, no known relevant prior exposure or external validation.
 
+2026-12-16, M5 part E: Pi openai/gpt-6.3-astra assisted with the
+[regressions](../../regressions/M000005/README.md), [samples](../verification/gradients.md#samples),
+[case expansion](../../tools/mahoqc_regression/tree.py), [geometry comparisons](../../tools/mahoqc_regression/quantities.py),
+[harness tests](../../tests/test_regression_tools.py), [open-shell slopes](../../tools/reference/scf-uhf-oracle.py),
+manual and [verification](../verification/gradients.md#part-e). The new
+references use producer `de5cb5b`. No formulation or production change.
+MahoQC materials and the published force-difference basis of Pulay (1969)
+were used. No known prior source exposure; no competing implementation
+consulted, copied or translated. The public interfaces below were used
+only to request observable numerical results.
+
+For the [part E review checks](../verification/gradients.md#part-e-review-checks),
+Pi openai/gpt-6.3-astra assisted with stored-reference validation, direct
+geometry comparison, manual key discovery, tests and documentation using
+MahoQC materials. No known relevant prior source exposure; no other QC
+implementation consulted or run for these fixes. The producer, reference
+files and scientific scope are unchanged.
+
 ## Input and output follow-up (2026-12-15)
 
 Pi (openai/gpt-6.3-astra) assisted with the [schema](../design/input-output-schema.md),
@@ -246,6 +264,7 @@ read.
 
 | Topic | External program | Inputs | Tool | Record | Result |
 | --- | --- | --- | --- | --- | --- |
+| M5 gradients, stationarity, Hessians and projected spectra | PySCF 2.15.1 | Water RHF, OH UHF and ROHF, spherical STO-3G, binary64 | [Offline tool](../../tools/blackbox/compare-gradients.py) | [Measurements and tightening](../verification/gradients.md#black-box-comparison-plan) | Final D8 limits met; preliminary ROHF difference miss recorded; optimized energies not compared |
 | Point groups, restricted labels, occupied spaces, energies and UHF spin (M4) | PySCF 2.15.1 | [Enabled M4 successes](../../regressions/M000004/README.md), projected bohr, binary64 | [Offline comparison](../../tools/blackbox/compare-symmetry.py) | [External evidence](../verification/symmetry.md#part-d-external-evidence) | Two standalone AO checks and 22 matched SCF comparisons; four different core starts recorded separately |
 | Overlap, kinetic-energy, nuclear-attraction, and electron-repulsion integrals over Cartesian and solid-harmonic functions (M2) | PySCF 2.15.1, through its documented user interface (owner decision of 2026-12-10) | Nine cases of [`regressions/M000002/`](../../regressions/M000002/README.md), binary64 | [`compare-integrals.py`](../../tools/blackbox/compare-integrals.py) (not part of CTest) | [Black-box comparison](../verification/integrals.md#black-box-comparison) (2026-12-10) | No disagreement in 448 checks; one result above rounding level and within the a priori bound, recorded as not investigated |
 | RHF, UHF and ROHF total energies and UHF spin squared (M3) | PySCF 2.15.1, through its documented user interface (owner decision of 2026-12-11) | Ten successful cases of [`regressions/M000003/`](../../regressions/M000003/README.md), binary64 | [`compare-scf.py`](../../tools/blackbox/compare-scf.py) (not part of CTest) | [Black-box comparison](../verification/scf.md#black-box-comparison) (2026-12-11) | Ten energies and both UHF spin diagnostics agree within the approved tolerances on matched branches |

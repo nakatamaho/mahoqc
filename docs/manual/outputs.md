@@ -1,6 +1,7 @@
 # Outputs
 
-Verified at M5 part A (commit `bb48440`, 2026-12-14): the commands, examples
+Verified at M5 part E (2026-12-16, `de5cb5b`): water side-cars and M5
+storage rules. Earlier checks at M5 part A (commit `bb48440`, 2026-12-14): the commands, examples
 and quoted messages of this page were run with a Release build of that commit
 (all four scalar types); conditions that this build cannot produce (a scalar
 type not built, a serial BLAS, exhausted memory) are stated from the design
@@ -148,14 +149,18 @@ succeeded.
 <a id="side-car-files"></a>
 ## Side-car files
 
-In [`mahoqc-frequencies`](mahoqc-frequencies.md#output), `hessian` and
-`normal_modes` are always side-cars; the spectra stay inline.
-An array with more elements than `output.inline_limit`, and in `mahoqc-scf`,
-`mahoqc-scf-gradient` and `mahoqc-optimize` every coefficient and density
-matrix (in `mahoqc-scf-gradient` also the energy-weighted density, quantity
-name `density_energy_weighted`, unit `hartree`; in `mahoqc-optimize` also the
-trajectory, quantity name `trajectory`, unit `bohr`), is written to a side-car file and
-replaced in the JSON by its description:
+`output.inline_limit` controls arrays that allow either storage form, such
+as integral arrays and the symmetry-adapted coefficients. It does not
+move every array to a file when set to zero. Nuclear gradients, their
+terms and frequency spectra stay inline.
+
+SCF coefficient and density matrices are always side-cars, including the
+energy-weighted density (`density_energy_weighted`, `hartree`) of
+[`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#output). So are the
+`trajectory` (`bohr`) of [`mahoqc-optimize`](mahoqc-optimize.md#output)
+and `hessian` and `normal_modes` of
+[`mahoqc-frequencies`](mahoqc-frequencies.md#output).
+A side-car array is replaced in the JSON by its description:
 
 ```json
 {

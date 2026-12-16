@@ -156,6 +156,19 @@ def _read_quantity(node: object, path: str, side_car_directory: Path | None,
     if not isinstance(unit, str):
         raise QuantityError(f"{path}.unit: the unit is a string")
     binary = scalar_type.name if scalar_type is not None and scalar_type.is_binary else None
+    if path == "results.final_geometry":
+        # Comparison checks identities against both echoes before measuring.
+        atoms = node.get("atoms")
+        if unit != "bohr" or not isinstance(atoms, list) or not atoms:
+            raise QuantityError(f"{path}: expected atoms in bohr")
+        values = []
+        for i, atom in enumerate(atoms):
+            xyz = atom.get("position") if isinstance(atom, dict) else None
+            if not isinstance(xyz, list) or len(xyz) != 3:
+                raise QuantityError(f"{path}.atoms[{i}]: expected three coordinates")
+            values.extend(_element(x, False, f"{path}.atoms[{i}].position[{j}]", binary)
+                          for j, x in enumerate(xyz))
+        return Quantity(unit, (3, len(atoms)), False, values)
     if "value" in node:
         value = node["value"]
         is_complex = isinstance(value, list)
@@ -222,8 +235,8 @@ def read_integer(node: object, path: str) -> int:
 
 
 def read_side_car(node: dict, path: str, shape: tuple[int, ...], directory: Path,
-                  scalar_type: exact.ScalarType | None = None) -> list[Element]:
-    """The elements of a side-car file, after its size and checksum are checked."""
+                  scalar_type: exact.ScalarType | None = None, *, decode: bool = True) -> list[Element]:
+    """Check file integrity; return elements only for numerical reads."""
     for member in ("file", "element_type", "complex", "symmetry", "sha256"):
         if member not in node:
             raise QuantityError(f"{path}: a side-car description has the member {member}")
@@ -245,7 +258,7 @@ def read_side_car(node: dict, path: str, shape: tuple[int, ...], directory: Path
     count = _count(shape)
     parts = 2 if is_complex else 1
 
-    if element_type in exact.BINARY_FORMATS:
+    if isinstance(element_type, str) and element_type in exact.BINARY_FORMATS:
         if "precision_bits" in node:
             raise QuantityError(f"{path}.precision_bits: given only for mpfr elements")
         if node.get("byte_order") != "little":
@@ -269,6 +282,8 @@ def read_side_car(node: dict, path: str, shape: tuple[int, ...], directory: Path
     try:
         # The size is checked before the contents are read, so a description
         # whose shape exceeds the file reserves nothing.
+        if not file_path.is_file():
+            raise QuantityError(f"{path}.file: missing or not a regular file: {file_path}")
         actual_size = file_path.stat().st_size
         if expected_size is not None and actual_size != expected_size:
             raise QuantityError(f"{path}.file: {name} has {actual_size} bytes; the shape implies {expected_size}")
@@ -280,6 +295,8 @@ def read_side_car(node: dict, path: str, shape: tuple[int, ...], directory: Path
 
     values: list[Element] = []
     if expected_size is not None:
+        if not decode:
+            return []
         try:
             reals = [exact.decode_binary(data[offset:offset + size], element_type)
                      for offset in range(0, len(data), size)]
@@ -294,8 +311,10 @@ def read_side_car(node: dict, path: str, shape: tuple[int, ...], directory: Path
                 fields = line.decode("ascii").split(" ")
             except UnicodeDecodeError:
                 raise QuantityError(f"{path}.file: {name}, line {line_number}: not ASCII text") from None
-            if len(fields) != parts:
+            if len(fields) != parts or not all(fields):
                 raise QuantityError(f"{path}.file: {name}, line {line_number}: {parts} number(s) per line are required")
+            if not decode:
+                continue
             for field in fields:
                 try:
                     reals.append(exact.fraction_of_text(field))
@@ -308,18 +327,37 @@ def read_side_car(node: dict, path: str, shape: tuple[int, ...], directory: Path
     return values
 
 
-def side_car_descriptions(node: object, path: str = "") -> list[tuple[str, dict]]:
-    """Every side-car description in a document, as (path, description)."""
+def side_car_descriptions(node: object, path: str = "", *, stored_results: bool = False) -> list[tuple[str, dict]]:
+    """Find side-cars; inside stored results include incomplete declarations too.
+
+    A checksum alone can describe basis data. A shape with values is inline.
+    Whole-document migration also visits input files and provenance, where
+    file names alone do not identify arrays.
+    """
     found: list[tuple[str, dict]] = []
     if isinstance(node, dict):
-        if "file" in node and "sha256" in node and "shape" in node:
+        if stored_results:
+            candidate = ("file" in node or "element_type" in node or "byte_order" in node
+                         or ("shape" in node and "values" not in node))
+        else:
+            candidate = "file" in node and "sha256" in node and "shape" in node
+        if candidate:
             found.append((path, node))
         for key, member in node.items():
-            found.extend(side_car_descriptions(member, f"{path}.{key}" if path else key))
+            found.extend(side_car_descriptions(member, f"{path}.{key}" if path else key,
+                                               stored_results=stored_results))
     elif isinstance(node, list):
         for index, element in enumerate(node):
-            found.extend(side_car_descriptions(element, f"{path}[{index}]"))
+            found.extend(side_car_descriptions(element, f"{path}[{index}]", stored_results=stored_results))
     return found
+
+
+def check_stored_side_car(node: dict, path: str, directory: Path | None, scalar: exact.ScalarType) -> None:
+    if directory is None:
+        raise QuantityError(f"{path}: no side-car directory is known")
+    if "value" in node or "values" in node or not isinstance(node.get("unit"), str):
+        raise QuantityError(f"{path}: expected a side-car array with a unit and no inline values")
+    read_side_car(node, path, _shape(node.get("shape"), f"{path}.shape"), directory, scalar, decode=False)
 
 
 def output_side_car_directory(document: object, document_path: Path) -> Path | None:

@@ -1,16 +1,10 @@
 # Installation
 
-Verified at M5 part A (commit `bb48440`, 2026-12-14): the Release build with
-all four scalar types, `cmake --preset dev` (configure), the install, the
-label list, `ctest -L M1` and the `run-regression.py` commands were run for
-this manual. The long checks take hours and were not rerun; their commands are
-those of the repository [README](../../README.md). Updated at M5 part B
-(working tree of part B on commit `4e5bdf0`, 2026-12-14): the executable
-`mahoqc-scf-gradient` and the label `scf_gradient`, checked in a Clang Release
-build of that tree (`ctest -N -L scf_gradient`). Updated at M5 part C
-(working tree of part C on commit `0b78ec5`, 2026-12-14): the executable
-`mahoqc-optimize` and the label `optimization`, checked in a Release build of
-that tree (`ctest -N -L optimization`).
+Verified at M5 part E (2026-12-16): configured, built and ran the registered
+tests in GCC sanitizer Debug and Clang Release with the two standard types,
+and GCC sanitizer Debug and Release with all four types. Build directories
+and the local MPLAPACK path differed from the examples. The optional `long`
+suite was not rerun; see the [repository README](../../README.md).
 
 This page tells you how to build the MahoQC executables, which scalar types a
 build provides, and how to run the tests. The authoritative statements are in
@@ -31,9 +25,10 @@ build and install layout), [`docs/design/scalar-types.md`](../design/scalar-type
 | `jq` (optional) | The commands of [Getting started](getting-started.md) | Any JSON tool works; the pages use `jq` to edit and read documents |
 | Python 3 with SymPy and mpmath | The tests, not the executables | MahoQC itself contains no Python. Without Python the repository checks and the regression suite are not registered; without SymPy the symbolic tests are skipped; without mpmath the M4 tests fail |
 
-The executables need nothing at run time except the shared libraries they were
-linked with and the basis-set data directory installed next to them
-([Basis-set data](#basis-set-data)).
+At run time the executables need their linked shared libraries. A named
+basis requires [basis-set data](#basis-set-data); inline shells do not.
+`mahoqc-frequencies` also needs [isotope data](#isotope-data) unless you
+supply an explicit mass for every atom in `frequencies.masses`.
 
 <a id="configure-and-build"></a>
 ## Configure and build
@@ -127,6 +122,7 @@ files read in `provenance.data_files` ([Outputs](outputs.md#provenance)). The
 basis sets of the data directory at this revision are listed under
 [`mahoqc-integrals`](mahoqc-integrals.md#basis-sets).
 
+<a id="isotope-data"></a>
 ### Isotope data
 
 [`mahoqc-frequencies`](mahoqc-frequencies.md) finds `most-abundant-isotopes.json`
@@ -172,11 +168,14 @@ run directly, without CTest. `--enabled-types` restricts the scalar types;
 `--scalar-type` is accepted only together with `--case`:
 
 ```bash
-python3 tools/run-regression.py --milestone M4 --enabled-types binary64 --bin-dir build/release/bin
+python3 tools/run-regression.py --milestone M5 --enabled-types binary64 --bin-dir build/release/bin
 python3 tools/run-regression.py --case scf-rhf-water-sto3g --scalar-type binary32 --bin-dir build/release/bin
 ```
 
-The first command ran 50 cases in about 25 s of CPU time for this manual.
+The first command includes the [M5 gradient, optimization and frequency
+cases](../../regressions/M000005/README.md) and all earlier milestones.
+The [external comparison](../verification/gradients.md#black-box-comparison-plan)
+is separate. No external chemistry package is needed to build, run or test MahoQC.
 
 The rules of the regression suite are in
 [`regressions/README.md`](../../regressions/README.md) and

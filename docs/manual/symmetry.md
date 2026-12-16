@@ -1,6 +1,7 @@
 # Symmetry
 
-Verified at M5 part A (commit `bb48440`, 2026-12-14): the commands, examples
+Verified at M5 part E (2026-12-16, `de5cb5b`): water, OH and fixed O2
+occupations. Earlier checks at M5 part A (commit `bb48440`, 2026-12-14): the commands, examples
 and quoted messages of this page were run with a Release build of that commit
 (all four scalar types); conditions that this build cannot produce (a scalar
 type not built, a serial BLAS, exhausted memory) are stated from the design
@@ -19,7 +20,13 @@ against the working group, and [`mahoqc-optimize`](mahoqc-optimize.md#symmetry-b
 keeps the working group of the starting geometry for a whole geometry
 optimization. [`mahoqc-frequencies`](mahoqc-frequencies.md) uses symmetry
 only for the reference and measures the Cartesian Hessian defect. It does
-not constrain displaced SCFs or assign symmetry labels to modes.
+not constrain displaced SCFs or assign symmetry labels to modes. Compare
+the [constrained water optimization](../../samples/M000005/opt-rhf-water-sto3g/README.md)
+with [OH run without symmetry](../../samples/M000005/opt-uhf-oh-off/README.md).
+Detection alone does not imply a constraint. For both optimizations, check
+`results.symmetry.enabled`. For frequencies, check
+`results.reference.symmetry.enabled`; it applies only to the reference,
+not to the displaced calculations.
 This page explains the options they share and how
 to read the results. The design is
 [`docs/design/symmetry.md`](../design/symmetry.md).

@@ -295,6 +295,32 @@ def _compare_integer(result: QuantityResult, output: object, reference: object, 
     result.status = "pass" if out == ref else "fail"
 
 
+def _geometry_problem(output: object, reference: object) -> str | None:
+    """Coordinates are comparable only with the same ordered atom labels."""
+    output_order = None
+    for side, document in (("output", output), ("reference", reference)):
+        final_order = None
+        for path in ("results.final_geometry.atoms", "input.system.geometry.atoms"):
+            atoms = get_path(document, path)
+            if not isinstance(atoms, list) or not atoms:
+                return f"{side} {path}: expected a nonempty atom list"
+            elements = []
+            for index, atom in enumerate(atoms):
+                element = atom.get("element") if isinstance(atom, dict) else None
+                if not isinstance(element, str) or not element.strip():
+                    return f"{side} {path}[{index}].element: expected an element name"
+                elements.append(element)
+            if final_order is None:
+                final_order = elements
+            elif final_order != elements:
+                return f"{side} final_geometry atom order differs from its input"
+        if output_order is None:
+            output_order = final_order
+        elif output_order != final_order:
+            return "final_geometry atom order differs between output and reference"
+    return None
+
+
 def _structure_problem(output: Quantity, reference: Quantity, tolerance: Tolerance | None) -> str | None:
     if output.unit != reference.unit:
         return f'different unit: the output has "{output.unit}", the reference "{reference.unit}"'
@@ -380,6 +406,8 @@ def compare_with_self_reference(output: object, output_files: Path | None, refer
         message = out if isinstance(out, str) else (ref if isinstance(ref, str) else None)
         if message is None:
             message = _structure_problem(out, ref, tolerance)
+        if message is None and quantity.path == "results.final_geometry":
+            message = _geometry_problem(output, reference)
         if message is not None:
             result.status = "fail"
             result.message = message

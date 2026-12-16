@@ -1,6 +1,8 @@
 # Precision
 
-Verified at M5 part A (commit `bb48440`, 2026-12-14): the commands, examples
+Verified at M5 part E (2026-12-16, `de5cb5b`): gradients, optimization
+and frequencies across all four scalar types. The cost table retains its
+original timings. Earlier checks at M5 part A (commit `bb48440`, 2026-12-14): the commands, examples
 and quoted messages of this page were run with a Release build of that commit
 (all four scalar types); conditions that this build cannot produce (a scalar
 type not built, a serial BLAS, exhausted memory) are stated from the design
@@ -28,8 +30,8 @@ the measured errors are in the verification records linked below.
 - Input decimals (coordinates, exponents, coefficients, thresholds, basis-set
   data, physical constants) are converted once from their decimal text to the
   working type. A `binary64` run uses the nearest `binary64` value of each
-  published number; a wider run uses a closer approximation of the same
-  number. Results of two types therefore differ by rounding only.
+  published number. A wider type can reduce rounding in this conversion
+  and in subsequent arithmetic.
 - One process uses one `mpfr` precision. The precision, rounding and exponent
   range ($\pm 1073741823$) are written in `provenance.scalar_type`. The
   environment variables of the MPFR C++ wrapper have no effect.
@@ -37,9 +39,12 @@ the measured errors are in the verification records linked below.
 - Thresholds that depend on the precision are formulas in $e$, not constants
   tuned for `binary64`; their values are written in the output.
 
-Higher precision measures the rounding error of a lower-precision run; it is
-not by itself independent verification, because both runs share the formulas
-and the code ([`scalar-types.md`](../design/scalar-types.md), "Use in verification").
+A difference between runs at two precisions need not be rounding error.
+To isolate rounding, match the electronic branch, retained overlap rank,
+geometry and settings (including the finite-difference step), and control
+convergence error in both runs. A wider run alone is not independent
+verification: the runs share formulas and code
+([`scalar-types.md`](../design/scalar-types.md), "Use in verification").
 
 <a id="what-each-type-gives"></a>
 ## What each type gives
@@ -78,8 +83,14 @@ cc-pVDZ at 256 bits write a text side-car of about 28 MB
 ([`water-ccpvdz-mpfr`](../../samples/M000002/water-ccpvdz-mpfr/README.md)).
 These timings illustrate the ratios; they are not a benchmark.
 
-For [`mahoqc-frequencies`](mahoqc-frequencies.md), the default step shrinks
-as the fourth root of the spacing at one. Check the [measured step sensitivity](../verification/gradients.md#part-d-implementation-record)
+For a [gradient](mahoqc-scf-gradient.md#limits-per-scalar-type), the SCF
+residual affects the derivative even if the energy appears stable. For an
+[optimization](mahoqc-optimize.md#limits-per-scalar-type), check both the
+force and displacement tests; neither bounds the distance to a minimum.
+Precision-dependent thresholds can change when the solver stops and thus
+which geometry it returns. For [`mahoqc-frequencies`](mahoqc-frequencies.md),
+the default step shrinks as the fourth root of the spacing at one, so
+changing precision also changes the finite-difference truncation error. Check the [measured step sensitivity](../verification/gradients.md#part-d-implementation-record)
 before interpreting a small binary32 splitting. The force test for the
 stationarity warning also tightens with precision.
 

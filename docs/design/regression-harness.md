@@ -380,6 +380,14 @@ replaces it.
 
 The side-car files of `self-reference.<tag>.json` are stored in the directory
 `self-reference.<tag>/` next to it, under the names the output gave them.
+Stored-file validation walks **all** side-car descriptions under `results`,
+including nested arrays not selected in `comparison.json`. It checks the
+[description and file](side-car-format.md#reading): plain name, readable
+file in that directory, shape, element type and precision, binary byte count
+or MPFR text dimensions, and SHA-256. A basis provenance checksum does not
+declare an array. This checks the stored record against its own files; it
+does not require identical bytes across runs. Numerical comparison and
+reading live output arrays remain limited to selected quantities.
 
 A self reference is byte for byte in the layout the io writer produces (two
 spaces of indentation, one member or element per line, numbers as their text),
@@ -419,6 +427,25 @@ limits against `results.reference.symmetry` even when disabled (no historical
 exception), `gradient_symmetry` and `energy_resolution` as diagnostics, never
 as extra defaults. Explicit distance is echoed like other overrides. Check
 working-type overrides by exact rounding. This is not restart expansion.
+
+For the binary64 M5 gradient and optimization cases, expand the same SCF
+and symmetry defaults. Check `results.symmetry` directly. Gradients add only
+`gradient_symmetry` as a diagnostic. Optimization also reports
+`energy_resolution`, echoes the four force and displacement thresholds,
+and fills the [optimization defaults](gradients.md#optimizer). Treat
+`results.final_geometry` as a real `[3,N]` quantity in bohr, requiring the
+input element sequence. Compare Cartesian components in the input frame
+without aligning, permuting or fitting the structures. As for frequencies,
+check the echo on fresh runs as well as stored references. Before launching
+any of these three programs for a success case, `run-regression` applies
+the same stored case checks as `check-regression-files --case`. An expected
+error has no self reference.
+
+Direct `compare-output` has no case input to expand. When `results.final_geometry`
+is selected for a self comparison, the comparator requires nonempty atom
+lists and checks the element names in order against each document's own
+`input.system.geometry.atoms` and across the two documents. This is not
+validation of the full case echo or of unselected files.
 
 ### External reference
 

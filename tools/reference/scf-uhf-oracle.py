@@ -16,10 +16,10 @@ import tempfile
 import mpmath as mp
 
 
-def integral_input(case, bits):
+def integral_input(case, bits, bond="1.85"):
     atoms = [{"element": {"h": "H", "li": "Li", "oh": "O"}[case], "position": [0, 0, 0]}]
     if case == "oh":
-        atoms.append({"element": "H", "position": [0, 0, "1.85"]})
+        atoms.append({"element": "H", "position": [0, 0, bond]})
     return {"schema": {"name": "mahoqc-input", "version": 2},
             "system": {"geometry": {"unit": "bohr", "atoms": atoms}, "charge": 0, "multiplicity": 2},
             "basis": {"name": "sto-3g"}, "output": {"inline_limit": 4096},
@@ -124,10 +124,10 @@ def expectation(h, eri, full, dimensions, nuclear, step, signs=(-1, -1), pivots=
     return evaluate(*root)
 
 
-def oracle(program, case, bits, step, rohf=False):
+def oracle(program, case, bits, step, rohf=False, bond="1.85"):
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "input.json"
-        path.write_text(json.dumps(integral_input(case, bits)), encoding="utf-8")
+        path.write_text(json.dumps(integral_input(case, bits, bond)), encoding="utf-8")
         arrays = json.loads(subprocess.check_output([program, path], text=True))["results"]["spherical"]
     k = arrays["overlap"]["shape"][0]
     def matrix(key):
@@ -162,7 +162,7 @@ def oracle(program, case, bits, step, rohf=False):
     full, dims = {"h": ((range(1), range(0)), (0, 0)),
                   "li": ((range(2), range(2)), (0, 2)),
                   "oh": ((range(6), range(5)), (4, 4))}[case]
-    nuclear = 8/mp.mpf("1.85") if case == "oh" else mp.mpf(0)
+    nuclear = 8/mp.mpf(bond) if case == "oh" else mp.mpf(0)
     # ROH-EQ-001: OH's occupied sigma space is shared. Deleting the
     # same normalized sigma orbital from each reference enforces nesting;
     # the remaining open orbital is the transverse pi orbital absent from beta.
@@ -224,9 +224,21 @@ def main():
     parser.add_argument("integrals", type=Path)
     parser.add_argument("--bits", type=int, default=768)
     parser.add_argument("--method", choices=("uhf", "rohf"), default="uhf")
+    parser.add_argument("--oh-slopes", action="store_true",
+                        help="M5: difference minimized OH energies along the bond at 1.85 bohr")
     args = parser.parse_args()
     with mp.workprec(args.bits + 64):
         step = mp.ldexp(1, -args.bits//2)
+        if args.oh_slopes:
+            # GRD-EQ-005: H z derivative, independently of the SCF solver.
+            def energy(offset):
+                bond = mp.nstr(mp.mpf("1.85") + offset, 20)
+                return mp.mpf(oracle(args.integrals.resolve(), "oh", args.bits, step,
+                                     rohf=args.method == "rohf", bond=bond)["total"])
+
+            for h in map(mp.mpf, ("1e-5", "5e-6")):
+                print(args.method, h, mp.nstr((energy(h) - energy(-h)) / (2*h), 24))
+            return
         if args.method == "rohf":
             rohf_toy_model(step)
         else:

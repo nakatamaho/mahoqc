@@ -806,7 +806,8 @@ def self_reference_problems(document: object, tag: str, where: str, comparison: 
     With `require_commit`, the source revision must identify a commit
     (revision_problem).
     """
-    from .quantities import QuantityError, read_integer, read_quantity  # avoids an import cycle
+    from .quantities import (QuantityError, check_stored_side_car, read_integer, read_quantity,
+                             side_car_descriptions)  # avoids an import cycle
     from .jsontext import MISSING, get_path
 
     problems = check_schema(document, "mahoqc-output", where)
@@ -843,6 +844,8 @@ def self_reference_problems(document: object, tag: str, where: str, comparison: 
     if raw is not None and dump_bytes(document) != raw:
         problems.append(f"{where}: the file is not in the form the MahoQC writer produces; "
                         f"a self reference is written only by update-reference")
+    # Selected arrays already get integrity checks during numerical reading.
+    checked = set()
     if comparison is not None:
         for quantity in comparison.quantities:
             node = get_path(document, quantity.path)
@@ -854,6 +857,15 @@ def self_reference_problems(document: object, tag: str, where: str, comparison: 
                     read_integer(node, quantity.path)
                 else:
                     read_quantity(node, quantity.path, side_car_directory, expected)
+                    if ("file" in node and "value" not in node and "values" not in node
+                            and quantity.path != "results.final_geometry"):
+                        checked.add(quantity.path)
+            except QuantityError as error:
+                problems.append(f"{where}: {error}")
+    for path, node in side_car_descriptions(document.get("results"), "results", stored_results=True):
+        if path not in checked:
+            try:
+                check_stored_side_car(node, path, side_car_directory, expected)
             except QuantityError as error:
                 problems.append(f"{where}: {error}")
     return problems

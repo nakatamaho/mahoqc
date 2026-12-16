@@ -1,6 +1,7 @@
 # The input document
 
-Verified at M5 part A (commit `bb48440`, 2026-12-14): the commands, examples
+Verified at M5 part E (2026-12-16, `de5cb5b`): M5 examples, restart and
+output settings. Earlier checks at M5 part A (commit `bb48440`, 2026-12-14): the commands, examples
 and quoted messages of this page were run with a Release build of that commit
 (all four scalar types); conditions that this build cannot produce (a scalar
 type not built, a serial BLAS, exhausted memory) are stated from the design
@@ -162,7 +163,7 @@ higher precision makes each number more expensive to store and process.
 | --- | --- | --- | --- |
 | `output.directory` | string | `.` | Nonempty relative path without a `..` component, resolved against the input directory. It must exist and be writable even for inline results; MahoQC does not create it |
 | `output.prefix` | string | the input file name without its extension | A plain file name: ASCII letters, digits, `_`, `-`, `.`, not beginning with `.`. Required when the input comes from standard input and a side-car file is written |
-| `output.inline_limit` | integer | 1024 | At least 0: the largest number of elements of an array written inline; larger arrays go to side-car files |
+| `output.inline_limit` | integer | 1024 | At least 0: largest inline size for arrays that allow either storage form. Some quantities, including M5 gradients, have [fixed storage](outputs.md#side-car-files) |
 
 Side-car files are named `<prefix>.<quantity>.bin` (or `.txt` for `mpfr`) in
 `output.directory`; see [Outputs](outputs.md#side-car-files). An existing file

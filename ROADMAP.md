@@ -50,6 +50,11 @@ Hartree-Fock comes first because its self-consistent-field procedure can be
 verified against analytic cases and invariants, and the semi-empirical methods
 then reuse it.
 
+M5 remains in progress. [Part E](docs/verification/gradients.md#part-e)
+adds regression and external comparison evidence, not a closure decision.
+The [second reading](docs/verification/gradients.md#source-fidelity) and
+final scientific and milestone reviews are still outstanding.
+
 ## Exit criteria for every milestone
 
 1. Permitted references are identified and their metadata verified in

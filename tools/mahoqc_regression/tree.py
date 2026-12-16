@@ -530,26 +530,45 @@ def check_geometry_limits(effective: dict, supplied: dict, scalar: exact.ScalarT
         raise DocumentError([f"Effective symmetry_distance differs from the override in {scalar.tag}"])
 
 
-def frequency_thresholds(echo: dict, supplied: dict, output: dict | None, scalar: exact.ScalarType) -> dict:
-    """Validate diagnostics separately from the four defaults that enter the echo."""
-    keys = {"overlap_eigenvalue", "energy_change", "orbital_gradient", "finite_difference_step"}
+M5_PROGRAMS = ("mahoqc-scf-gradient", "mahoqc-optimize", "mahoqc-frequencies")
+
+
+def m5_thresholds(program: str, echo: dict, supplied: dict, output: dict | None, scalar: exact.ScalarType) -> dict:
+    """Validate diagnostics separately from defaults that enter the echo."""
+    keys = {"overlap_eigenvalue", "energy_change", "orbital_gradient"}
     geometry = {"symmetry_distance", "symmetry_arithmetic"}
-    diagnostics = {"energy_resolution", "gradient_symmetry"}
+    diagnostics = {"gradient_symmetry"}
+    if program != "mahoqc-scf-gradient":
+        diagnostics.add("energy_resolution")
+    if program == "mahoqc-frequencies":
+        keys.add("finite_difference_step")
+    elif program == "mahoqc-optimize":
+        keys.update(("max_force", "rms_force", "max_displacement", "rms_displacement"))
     if not isinstance(supplied, dict) or not supplied.keys() <= keys | {"symmetry_distance"}:
-        raise DocumentError(["mahoqc-frequencies input has invalid threshold keys"])
+        raise DocumentError([f"{program} input has invalid threshold keys"])
     effective = output.get("thresholds") if isinstance(output, dict) else None
     if not isinstance(effective, dict) or effective.keys() != keys | geometry | diagnostics:
-        raise DocumentError(["Invalid effective frequency threshold keys"])
+        raise DocumentError([f"Invalid effective {program} threshold keys"])
     results = output.get("results")
-    reference = results.get("reference") if isinstance(results, dict) else None
+    if not isinstance(results, dict):
+        raise DocumentError(["Missing results"])
+    frequency = program == "mahoqc-frequencies"
+    reference = results.get("reference") if frequency else results
+    if program == "mahoqc-optimize":
+        final = results.get("final_geometry")
+        atoms = final.get("atoms") if isinstance(final, dict) else None
+        expected = echo["system"]["geometry"]["atoms"]
+        if (not isinstance(atoms, list) or not all(isinstance(a, dict) for a in atoms)
+                or [a.get("element") for a in atoms] != [a["element"] for a in expected]):
+            raise DocumentError(["Invalid results.final_geometry atom order"])
     symmetry = reference.get("symmetry") if isinstance(reference, dict) else None
     enabled = echo["symmetry"]["enabled"]
-    if (not isinstance(symmetry, dict) or "symmetry" in results or not isinstance(enabled, bool)
+    if (not isinstance(symmetry, dict) or (frequency and "symmetry" in results) or not isinstance(enabled, bool)
             or symmetry.get("enabled") is not enabled
             or symmetry.get("selection") not in (("full", "requested", "partial_aufbau") if enabled else ("off",))
             or not isinstance(symmetry.get("detected_group"), str) or not symmetry["detected_group"]
             or (enabled and symmetry["detected_group"] == "undetermined")):
-        raise DocumentError(["Invalid results.reference.symmetry"])
+        raise DocumentError(["Invalid results.reference.symmetry" if frequency else "Invalid results.symmetry"])
     unavailable = len(echo["system"]["geometry"]["atoms"]) == 1 or symmetry["detected_group"] == "undetermined"
     for key, value in effective.items():
         if unavailable and key in geometry:
@@ -609,16 +628,25 @@ def expected_echo(case: Case, scalar_type: exact.ScalarType, input_stem: str = "
     numerics_echo["threads"] = numerics.get("threads", JsonNumber("1"))
     numerics_echo["thresholds"] = {}
     program = case.comparison.program if case.comparison else None
-    if program == "mahoqc-frequencies":
+    if program in M5_PROGRAMS:
         if (not isinstance(document.get("method"), dict) or not isinstance(document.get("basis"), dict)
                 or not isinstance(document.get("symmetry", {}), dict)
-                or not isinstance(document.get("frequencies", {}), dict)):
-            raise DocumentError(["Invalid frequency case sections"])
+                or not isinstance(document.get("frequencies", {}), dict)
+                or not isinstance(document.get("optimization", {}), dict)):
+            raise DocumentError([f"Invalid {program} case sections"])
         echo["method"] = {"max_iterations": JsonNumber("200"), "guess": {"kind": "core"}} | document["method"]
         echo["basis"] = {"functions": "spherical"} | document["basis"]
         echo["symmetry"] = {"enabled": True} | document.get("symmetry", {})
-        echo["frequencies"] = {"masses": []} | document.get("frequencies", {})
-        numerics_echo["thresholds"] = frequency_thresholds(echo, numerics.get("thresholds", {}), output, scalar_type)
+        if program == "mahoqc-frequencies":
+            echo["frequencies"] = {"masses": []} | document.get("frequencies", {})
+        elif program == "mahoqc-optimize":
+            echo["optimization"] = {
+                "max_iterations": JsonNumber("100"),
+                "initial_trust_radius": {"value": JsonNumber("3e-01"), "unit": "bohr"},
+                "max_trust_radius": {"value": JsonNumber("1e+00"), "unit": "bohr"},
+                "initial_hessian_scale": {"value": JsonNumber("5e-01"), "unit": "hartree_per_bohr_squared"},
+            } | document.get("optimization", {})
+        numerics_echo["thresholds"] = m5_thresholds(program, echo, numerics.get("thresholds", {}), output, scalar_type)
     elif program in ("mahoqc-scf", "mahoqc-symmetry"):
         # Only the solver defaults enter the echo. Geometry limits are
         # diagnostics; preserve the original text of any distance override.
@@ -777,12 +805,12 @@ def run_case(tree: Tree, case: Case, scalar_type: exact.ScalarType, program: Pat
         return result
     result.problems += check_output(result.document, scalar_type, completed.returncode, expected)
     if (not result.problems and expected is None and case.comparison
-            and case.comparison.program == "mahoqc-frequencies"):
+            and case.comparison.program in M5_PROGRAMS):
         try:
             echo = expected_echo(case, scalar_type, output=result.document)
             difference = first_difference(result.document.get("input"), echo)
             if difference is not None:
-                result.problems.append(f"Frequency echo differs at input.{difference}")
+                result.problems.append(f"{case.comparison.program} echo differs at input.{difference}")
         except DocumentError as error:
             result.problems += error.problems
     return result

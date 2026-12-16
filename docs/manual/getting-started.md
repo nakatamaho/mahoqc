@@ -1,25 +1,19 @@
 # Getting started: RHF water from start to end
 
-Verified at M5 part A (commit `bb48440`, 2026-12-14): steps 2 to 7 were run
-with a binary64 Release build of that commit (`build/<dir>/bin` in place of
-`build/dev/bin`); step 1 was run as far as `cmake --preset dev`. Updated at
-M5 part B (working tree of part B on commit `4e5bdf0`, 2026-12-14): the
-`mahoqc-scf-gradient` paragraph of step 7, run with a Clang Release build of
-that tree. Updated at M5 part C (working tree of part C on commit `0b78ec5`,
-2026-12-14): the `mahoqc-optimize` paragraph of step 7, run with a Release
-build of that tree.
+Verified at M5 part E (2026-12-16): steps 2–7 with the binary64 GCC Release
+executables of `de5cb5b` on `PATH`. See [Installation](installation.md) for
+build configurations. Step 1 illustrates a separate Debug build.
 
 This page runs a restricted Hartree–Fock calculation on water in the STO-3G
 basis, reads the result, enables point-group symmetry, and restarts from the
-result. Every command was run for this manual with a binary64 Release build;
-the numbers shown are from that run. They are illustrations, not reference
+result. The numbers shown are from the Release runs in steps 2–7. They are illustrations, not reference
 values: the regression suite holds the references.
 
 <a id="1-build"></a>
 ## 1. Build
 
 Build the executables as described in [Installation](installation.md), for
-example with the developer preset:
+example with the `dev` preset (Debug, not the Release build used below):
 
 ```bash
 cmake --preset dev
@@ -202,31 +196,38 @@ mahoqc-symmetry sym-only.json > symmetry.json
 
 `mahoqc-scf-gradient` (M5 part B) runs the same SCF and adds the analytic
 nuclear gradient in hartree per bohr, direction fastest, and the side-car
-`input.density_energy_weighted.bin`; for this input the $z$ component on
+`gradient.density_energy_weighted.bin`. Use a new prefix here and for the
+optimization so neither overwrites the original SCF side-cars. The $z$ component on
 oxygen is `5.798436749870556e-02`
 ([`mahoqc-scf-gradient`](mahoqc-scf-gradient.md)):
 
 ```bash
-mahoqc-scf-gradient input.json > gradient.json
+jq '.output.prefix = "gradient"' input.json > gradient-input.json
+mahoqc-scf-gradient gradient-input.json > gradient.json
 ```
 
 `mahoqc-optimize` (M5 part C) runs the same SCF and gradient and then moves
 the nuclei until the forces and the predicted displacements are below their
 thresholds; for this input it converges in 9 evaluations to the total energy
-`-74.96590121729888` hartree with O–H 1.8697 bohr and the angle 100.0°, keeps
-the group C2v, and writes the final geometry, the iteration rows, the final
-SCF and the side-car `input.trajectory.bin`
+`-74.9659012172988` hartree with O–H 1.8697 bohr and the angle 100.0°.
+It detects C2v but does not constrain the optimization because the original
+input disables symmetry. For a constrained run use the
+[optimization sample](../../samples/M000005/opt-rhf-water-sto3g/README.md).
+The output includes the final geometry, iteration rows, final SCF and
+`optimized.trajectory.bin`
 ([`mahoqc-optimize`](mahoqc-optimize.md)):
 
 ```bash
-mahoqc-optimize input.json > optimized.json
+jq '.output.prefix = "optimized"' input.json > optimize-input.json
+mahoqc-optimize optimize-input.json > optimized.json
 ```
 
 For normal modes, copy the [optimized water sample](../../samples/M000005/freq-rhf-water-sto3g/README.md)
 into its own directory and run there:
 
 ```bash
-mahoqc-frequencies input.json > frequencies.json
+jq '.output.prefix = "frequency"' input.json > frequency-input.json
+mahoqc-frequencies frequency-input.json > frequencies.json
 ```
 
 Check `warnings`, `results.imaginary_count` and `results.wavenumbers`.

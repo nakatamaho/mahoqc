@@ -1,6 +1,7 @@
 # `mahoqc-integrals`
 
-Verified at M5 part A (commit `bb48440`, 2026-12-14): the commands, examples
+Verified at M5 part E (2026-12-16, `de5cb5b`): integral samples, inline
+shells and water side-cars. Earlier checks at M5 part A (commit `bb48440`, 2026-12-14): the commands, examples
 and quoted messages of this page were run with a Release build of that commit
 (all four scalar types); conditions that this build cannot produce (a scalar
 type not built, a serial BLAS, exhausted memory) are stated from the design

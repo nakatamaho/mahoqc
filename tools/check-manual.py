@@ -26,7 +26,8 @@ because an unknown key is an error (docs/design/input-output-schema.md,
 call in the sources of an executable gives keys and the dotted path of their
 parent object. A key is a string literal inside the braces, or an identifier
 resolved through a string constant. The location argument is evaluated
-statically: string literals, string constants, member_location(<a>, "<key>")
+statically: string literals, scoped string constants, braced range-for loops
+with literal string lists, member_location(<a>, "<key>")
 (a dotted path), element_location(<a>, <i>) (the path of the array <a>),
 concatenations with + (a part that cannot be evaluated becomes the wildcard
 "*"), local variables of the enclosing function, and parameters of the
@@ -310,17 +311,38 @@ class Source:
         return self.text.count("\n", 0, position) + 1
 
 
-def keys_in_list(body: str, constants: dict[str, str]) -> set[str]:
+def keys_in_list(body: str, evaluator: Evaluator, source: Source, position: int) -> set[str]:
     keys = set()
     without_literals = STRING_LITERAL.sub(" ", body)
     for literal in STRING_LITERAL.findall(body):
         if KEY.match(literal):
             keys.add(literal)
     for identifier in IDENTIFIER.findall(without_literals):
-        value = constants.get(identifier)
-        if value is not None and KEY.match(value):
-            keys.add(value)
+        for value in evaluator.evaluate(identifier, source, position) or ():
+            if KEY.match(value):
+                keys.add(value)
     return keys
+
+
+def still_in_block(masked: str, start: int, position: int) -> bool:
+    """False once the block containing start has closed."""
+    level = 0
+    for brace in re.findall(r"[{}]", masked[start:position]):
+        level += 1 if brace == "{" else -1
+        if level < 0:
+            return False
+    return True
+
+
+def literal_range(expression: str) -> set[str] | None:
+    """Resolve the entire initializer list or none of it."""
+    expression = expression.strip()
+    if not (expression.startswith("{") and expression.endswith("}")):
+        return None
+    items = split_top(expression[1:-1].rstrip().removesuffix(","), ",")
+    if not all(STRING_LITERAL.fullmatch(item.strip()) for item in items):
+        return None
+    return {item.strip()[1:-1] for item in items}
 
 
 def normalize_path(path: str) -> str:
@@ -333,11 +355,27 @@ class Evaluator:
 
     def __init__(self, sources: list[Source]) -> None:
         self.sources = sources
-        self.constants: dict[str, str] = {}
+        self.constants: dict[str, list[tuple[Source, int, str]]] = {}
+        self.includes: dict[Path, set[Path]] = {}
         for source in sources:
             for match in STRING_CONSTANT.finditer(source.text):
-                value = next((group for group in match.groups()[1:] if group is not None), "")
-                self.constants[match.group(1)] = value
+                if source.enclosing(match.start()) is None:
+                    value = next((group for group in match.groups()[1:] if group is not None), "")
+                    self.constants.setdefault(match.group(1), []).append((source, match.start(), value))
+
+    def constant(self, name: str, source: Source, position: int) -> set[str] | None:
+        declarations = self.constants.get(name, [])
+        local = [value for owner, start, value in declarations if owner is source and start < position]
+        if local:
+            return {local[-1]}
+        if not declarations:
+            return None
+        if source.path not in self.includes:
+            root = source.path.parents[len(Path(source.relative).parts) - 1]
+            self.includes[source.path] = set(include_closure([source.path], root))
+        values = {value for owner, _, value in declarations
+                  if owner is not source and owner.path in self.includes[source.path]}
+        return values if len(values) == 1 else None
 
     def evaluate(self, expression: str, source: Source, position: int, depth: int = 0,
                  visiting: frozenset = frozenset()) -> set[str] | None:
@@ -390,28 +428,32 @@ class Evaluator:
                    visiting: frozenset) -> set[str] | None:
         function = source.enclosing(position)
         if function is not None:
-            body = source.masked[function.start:position]
-            declaration = None
-            pattern = re.compile(
-                r"(?:std::string|std::string_view|auto)\s*&{0,2}\s+" + re.escape(name) + r"\s*(=|\(|\{)")
-            for declaration in pattern.finditer(body):
-                pass
-            if declaration is not None:
-                begin = function.start + declaration.end()
-                if declaration.group(1) == "=":
-                    end = source.masked.find(";", begin)
-                    while end >= 0 and split_top(source.text[begin:end], ";")[-1] != source.text[begin:end]:
-                        end = source.masked.find(";", end + 1)
-                    expression = source.text[begin:end]
-                else:
-                    close = matching(source.masked, begin - 1)
-                    expression = source.text[begin:close]
-                return self.evaluate(expression, source, begin, depth + 1, visiting)
+            # Walk backwards through declarations, skipping closed sibling
+            # blocks. An unsupported binding still shadows outer constants.
+            pattern = re.compile(r"(?:\bfor\s*(\()\s*)?(?:const\s+)?\b(?:std::string_view|std::string|auto)\b"
+                                 r"\s*(?:const\s+)?&{0,2}\s*" + re.escape(name) + r"\s*([=({;:])")
+            for declaration in reversed(list(pattern.finditer(source.masked, function.start, position))):
+                begin = declaration.end()
+                kind = declaration.group(2)
+                if kind == ":":
+                    if not declaration.group(1):
+                        continue
+                    close = matching(source.masked, declaration.start(1))
+                    if close < begin or close >= position:
+                        continue
+                    block = re.compile(r"\s*\{").match(source.masked, close + 1)
+                    if not block or not block.end() <= position < matching(source.masked, block.end() - 1):
+                        continue
+                    return literal_range(source.text[begin:close])
+                if not still_in_block(source.masked, declaration.start(), position):
+                    continue
+                if kind == ";":
+                    return {""}
+                end = source.masked.find(";", begin) if kind == "=" else matching(source.masked, begin - 1)
+                return self.evaluate(source.text[begin:end], source, declaration.start(), depth + 1, visiting)
             if name in function.params:
                 return self.callers(function.name, function.params.index(name), depth, visiting)
-        if name in self.constants:
-            return {self.constants[name]}
-        return None
+        return self.constant(name, source, position)
 
     def callers(self, function: str, index: int, depth: int, visiting: frozenset) -> set[str] | None:
         key = (function, index)
@@ -440,7 +482,7 @@ class KeyCall:
     location: str
 
 
-def known_keys_calls(source: Source, constants: dict[str, str]) -> list[KeyCall]:
+def known_keys_calls(source: Source, evaluator: Evaluator) -> list[KeyCall]:
     calls = []
     for match in KNOWN_KEYS_CALL.finditer(source.masked):
         before = source.masked[:match.start()].rstrip()
@@ -451,7 +493,7 @@ def known_keys_calls(source: Source, constants: dict[str, str]) -> list[KeyCall]
             continue
         listed = arguments[1]
         if listed.startswith("{"):
-            calls.append(KeyCall(source, match.start(), keys_in_list(listed[1:-1], constants),
+            calls.append(KeyCall(source, match.start(), keys_in_list(listed[1:-1], evaluator, source, match.start()),
                                  False, arguments[2]))
         else:
             calls.append(KeyCall(source, match.start(), set(), True, arguments[2]))
@@ -598,12 +640,12 @@ def scan_executable(executable: Executable, root: Path) -> KeyScan:
             for match in INITIALIZER_LIST.finditer(source.text):
                 close = matching(source.masked, match.end() - 1)
                 if close > 0:
-                    named_keys |= keys_in_list(source.text[match.end():close], evaluator.constants)
+                    named_keys |= keys_in_list(source.text[match.end():close], evaluator, source, match.start())
     pairs: set[tuple[str, str]] = set()
     attributed: set[tuple[str, int]] = set()
     problems: list[str] = []
     for source in sources:
-        for call in known_keys_calls(source, evaluator.constants):
+        for call in known_keys_calls(source, evaluator):
             locations = evaluator.evaluate(call.location, source, call.position)
             where = f"{source.relative}:{source.line(call.position)}"
             if locations is None:
@@ -626,7 +668,7 @@ def module_calls(root: Path) -> list[tuple[str, int]]:
     for directory in sorted(path for path in (root / "modules").glob("*") if path.is_dir()):
         for path in module_files(directory):
             source = Source.read(path, root)
-            for call in known_keys_calls(source, {}):
+            for call in known_keys_calls(source, Evaluator([source])):
                 calls.append((source.relative, source.line(call.position)))
     return calls
 

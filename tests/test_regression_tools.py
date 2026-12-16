@@ -46,7 +46,7 @@ from mahoqc_regression.documents import (CURRENT_VERSIONS, DocumentError, parse_
 from mahoqc_regression.jsontext import JsonError, JsonNumber, dump_bytes, load_file, loads  # noqa: E402
 from mahoqc_regression import migration  # noqa: E402
 from mahoqc_regression.migration import Migration, MigrationError, plan, write  # noqa: E402
-from mahoqc_regression.documents import first_difference  # noqa: E402
+from mahoqc_regression.documents import first_difference, self_reference_problems  # noqa: E402
 from mahoqc_regression.quantities import QuantityError, output_side_car_directory, read_quantity  # noqa: E402
 from mahoqc_regression.tree import (Case, Tree, check_output, expected_echo, input_for_scalar_type,  # noqa: E402
                                     run_case, scratch_directory)
@@ -270,6 +270,164 @@ def energy(text: str, unit: str = "hartree") -> dict:
 
 def statuses(report) -> list[str]:
     return [result.status for result in report.results]
+
+
+def test_stored_text_integrity() -> None:
+    array = side_car(SCRATCH, "a.txt", b"1e+00 -1e+00\n", "mpfr", [1], True, 256)
+    document = output({"nested": [{"array": array}], "basis": {"sha256": "a" * 64}})
+    document["provenance"].update(source_revision="a" * 40, constants_set="test")
+
+    def problems() -> list[str]:
+        return self_reference_problems(document, "mpfr-256", "stored", None, SCRATCH)
+
+    check("nested MPFR control", not problems(), str(problems()))
+    array["shape"] = [number("2")]
+    check("stored MPFR lines", any("results.nested[0].array.file: a.txt does not hold 2 lines" in p
+                                   for p in problems()))
+    array["shape"] = [number("1")]
+    array["complex"] = False
+    check("stored MPFR fields", any("1 number(s) per line" in p for p in problems()))
+
+
+def test_m5_stored_preflight() -> None:
+    source = ROOT / "regressions"
+    tree = SCRATCH / "regressions"
+    shutil.copytree(source / "molecules", tree / "molecules")
+    launched = SCRATCH / "launched"
+    program = SCRATCH / "replay"
+    gradient = "grad-rhf-water-sto3g"
+    water = "opt-rhf-water-sto3g"
+    oh = "opt-uhf-oh-sto3g"
+
+    def exercise(name: str, defect: str = "", diagnostic: str = "") -> None:
+        original = source / "M000005" / name
+        case = tree / "M000005" / name
+        if case.exists():
+            shutil.rmtree(case)
+        shutil.copytree(original, case)
+        path = case / "self-reference.binary64.json"
+        files = path.with_suffix("")
+        document = load_file(path)
+        trajectory = files / "input.trajectory.bin"
+        if defect == "gradient diagnostic":
+            del document["thresholds"]["gradient_symmetry"]
+        elif defect == "optimization diagnostic":
+            del document["thresholds"]["energy_resolution"]
+        elif defect == "order":
+            document["results"]["final_geometry"]["atoms"][0]["element"] = "He"
+        elif defect == "directory":
+            shutil.rmtree(files)
+        elif defect == "missing":
+            trajectory.unlink()
+        elif defect == "size":
+            trajectory.write_bytes(trajectory.read_bytes()[:-1])
+        elif defect == "unsafe":
+            document["results"]["trajectory"]["file"] = "../input.trajectory.bin"
+        elif defect in ("file", "sha256", "shape"):
+            del document["results"]["trajectory"][defect]
+        elif defect == "digest":
+            density = files / "input.density_energy_weighted.bin"
+            data = bytearray(density.read_bytes())
+            data[0] ^= 1
+            density.write_bytes(data)
+        path.write_bytes(dump_bytes(document))
+        # Replay the undamaged fixture, even when only the stored copy is bad.
+        launched.unlink(missing_ok=True)
+        program.write_text(f"#!{sys.executable}\nfrom pathlib import Path\nimport sys\n"
+                           f"Path({str(launched)!r}).touch()\n"
+                           f"sys.stdout.buffer.write(Path({str(original / path.name)!r}).read_bytes())\n")
+        program.chmod(0o755)
+        for command, extra in (("check-regression-files", ()),
+                               ("run-regression", ("--program", str(program), "--scalar-type", "binary64",
+                                                   "--work-dir", str(SCRATCH / "runs")))):
+            code, out, err = tool(command, "--regression-dir", str(tree), "--case", name, *extra)
+            label = f"{command} {name} {defect or 'control'}"
+            check(label, code == int(bool(defect)) and diagnostic in out + err and "Traceback" not in err,
+                  f"exit {code}: {out}{err}")
+            if extra:
+                check(label + " launch", launched.exists() == (not defect))
+
+    for name in (gradient, water, oh):
+        exercise(name)
+    exercise(gradient, "gradient diagnostic", "Invalid effective mahoqc-scf-gradient threshold keys")
+    exercise(water, "optimization diagnostic", "Invalid effective mahoqc-optimize threshold keys")
+    exercise(water, "order", "Invalid results.final_geometry atom order")
+    exercise(oh, "directory", "missing or not a regular file")
+    exercise(oh, "missing", "results.trajectory.file: missing or not a regular file")
+    exercise(oh, "size", "input.trajectory.bin has")
+    exercise(oh, "unsafe", "results.trajectory.file: not a plain file name")
+    exercise(oh, "shape", "results.trajectory.shape: a shape")
+    for member in ("file", "sha256"):
+        exercise(oh, member, f"results.trajectory: a side-car description has the member {member}")
+    exercise(gradient, "digest", "SHA-256 of input.density_energy_weighted.bin does not match")
+
+
+def test_final_geometry_cli() -> None:
+    case = ROOT / "regressions/M000005/opt-rhf-water-sto3g"
+    files = case / "self-reference.binary64"
+    clean = load_file(case / "self-reference.binary64.json")
+    paths = [SCRATCH / "output.json", SCRATCH / "reference.json"]
+    spec = SCRATCH / "comparison.json"
+    shutil.copyfile(case / spec.name, spec)
+
+    def compare(documents: list[dict], label: str, diagnostic: str = "") -> None:
+        for path, document in zip(paths, documents):
+            path.write_bytes(dump_bytes(document))
+        code, out, err = tool("compare-output", str(spec), *map(str, paths), "--output-files", str(files),
+                              "--reference-files", str(files), "--json")
+        check(label, code == int(bool(diagnostic)) and diagnostic in out and not err
+              and json.loads(out)["passed"] == (not diagnostic), f"exit {code}: {out}{err}")
+
+    compare([clean, clean], "geometry control")
+    for side in (0, 1):
+        for defect in ("wrong", "missing", "absent pair", "echo", "both", "malformed"):
+            documents = [copy.deepcopy(clean), copy.deepcopy(clean)]
+            final = documents[side]["results"]["final_geometry"]["atoms"][0]
+            echo = documents[side]["input"]["system"]["geometry"]["atoms"][0]
+            diagnostic = "atom order differs from its input"
+            if defect == "wrong":
+                final["element"] = "He"
+            elif defect == "missing":
+                del final["element"]
+                diagnostic = "expected an element name"
+            elif defect == "absent pair":
+                del final["element"], echo["element"]
+                diagnostic = "expected an element name"
+            elif defect == "echo":
+                echo["element"] = "He"
+            elif defect == "both":
+                final["element"] = echo["element"] = "He"
+                diagnostic = "atom order differs between output and reference"
+            else:
+                echo["element"] = []
+                diagnostic = "expected an element name"
+            compare(documents, f"geometry side {side} {defect}", diagnostic)
+
+
+def test_m5_comparisons() -> None:
+    tree = Tree(ROOT / "regressions")
+    scalar = exact.parse_scalar_tag("binary64")
+    for name in ("grad-rohf-oh-sto3g", "opt-rhf-water-sto3g"):
+        case = tree.load_case(name)
+        reference = load_file(case.self_reference_path(scalar.tag))
+        bad = copy.deepcopy(reference)
+        del bad["thresholds"]["gradient_symmetry"]
+        check(f"{name} missing diagnostic", raises(lambda: expected_echo(case, scalar, output=bad),
+                                                   DocumentError) is not None)
+    case = tree.load_case("opt-rhf-water-sto3g")
+    reference = load_file(case.self_reference_path(scalar.tag))
+    bad = copy.deepcopy(reference)
+    atoms = bad["results"]["final_geometry"]["atoms"]
+    atoms.reverse()
+    check("final atom order", raises(lambda: expected_echo(case, scalar, output=bad), DocumentError) is not None)
+    atoms.reverse()
+    files = case.self_reference_files(scalar.tag)
+    check("original geometry", compare_with_self_reference(bad, files, reference, files, case.comparison).passed)
+    atoms[0]["position"][0] = number("1")
+    check("changed geometry", not compare_with_self_reference(bad, files, reference, files, case.comparison).passed)
+    atoms[0]["position"].pop()
+    check("short position", raises(lambda: read_quantity(bad["results"]["final_geometry"],
+                                                         "results.final_geometry", None), QuantityError) is not None)
 
 
 def test_oh_density_alignment() -> None:
@@ -2681,7 +2839,8 @@ def test_review_findings() -> None:
 
 # The test groups, in the order of the report. They are independent: each
 # works in its own scratch directory (run_group).
-GROUPS = (test_json, test_exact, test_side_cars, test_comparison, test_oh_density_alignment,
+GROUPS = (test_json, test_exact, test_side_cars, test_comparison, test_oh_density_alignment, test_m5_comparisons,
+          test_stored_text_integrity, test_m5_stored_preflight, test_final_geometry_cli,
           test_compare_output_cli,
           test_update_and_run, test_empty_tree, test_milestone_directories, test_samples,
           test_migration, test_links_and_ignored_entries, test_command_lines,

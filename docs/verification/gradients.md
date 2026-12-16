@@ -1,6 +1,9 @@
-# Verification plan for gradients, geometry optimization and frequencies
+# Verification of gradients, geometry optimization and frequencies
 
-Plan for M5 (2026-12-13), **proposed**. The
+M5, in progress (2026-12-16). The original plan (2026-12-13) and the
+implementation records distinguish planned coverage from measurements.
+See also [part D](#part-d-implementation-record) and [part E](#part-e).
+Source fidelity still awaits the second reader. The
 [implementation record of part A](#part-a-implementation-record) (derivative
 integrals and the nuclear repulsion gradient) and the
 [implementation record of part B](#part-b-implementation-record) (RHF, UHF
@@ -150,11 +153,18 @@ checked exactly in the field of rational functions of the parameter.
   models of [`scf-uhf-oracle.py`](../../tools/reference/scf-uhf-oracle.py),
   differentiate the directly minimized energy with respect to a model
   parameter that moves a center. These do not use MahoQC code. The UHF/ROHF
-  model oracle is deferred to part E (judge decision on the part B review):
+  model oracle was assigned to part E (judge decision on the part B review):
   in part B the open-shell gradients are covered by oracle B1 (open-shell
   cases including a truncated ROHF case), the typed energy differences, and
   the exact spin-polarized model of `GRD-TR-004`; part E adds the
   independent open-shell comparison together with the black-box comparison.
+  Specifically, move H along the OH axis about 1.85 bohr. Use the M3
+  directly minimized energies at both signs of 0.00001 and 0.000005 bohr,
+  recomputing the nuclear term too. Require the two central slopes to agree
+  within 1e-9 hartree/bohr (second-order step error at a derivative scale
+  of ten atomic units) and the finer one to match the binary64 H component
+  within the same allowance. This is independent of the SCF and gradient
+  solvers, **not** of the M2 integrals.
 - **Truncated retained space.** Four collinear hydrogen atoms (neutral
   singlet) with unequal spacings of 0.5, 0.4 and 0.6 bohr, each with a
   single diffuse s function (exponent 0.05) given inline, with the overlap
@@ -316,7 +326,10 @@ error for that type rather than loosening thresholds.
 <a id="regression-plan"></a>
 ## Regression cases (`regressions/M000005/`)
 
-Follow the [regression rules](../../regressions/README.md). Neutral systems,
+The table below is the **original candidate list**, not a claim that every
+row was installed. The [M5 manifest](../../regressions/M000005/README.md)
+is the actual suite; [part E](#part-e) records its scope. The candidates
+follow the [regression rules](../../regressions/README.md). Neutral systems,
 spherical functions, shared geometries. New constructed geometries, each
 with rounded coordinates and a construction record:
 
@@ -384,15 +397,14 @@ are change detectors only. Assign speed labels after measurement under the
 
 Part D supplies the [water](../../samples/M000005/freq-rhf-water-sto3g/README.md)
 and [OH](../../samples/M000005/freq-uhf-oh-sto3g/README.md) frequency samples.
-Proposed: `grad-rhf-water-sto3g` (gradient with term breakdown),
-`opt-rhf-water-sto3g` (symmetric optimization), `opt-uhf-oh-off`
-(optimization with symmetry disabled), each with a self-contained input and
-a README, no reference values, following the [sample rules](../../samples/README.md).
-A frequencies sample is added after the isotope data are imported, so that
-no sample needs constructed masses.
+Part E adds the [gradient breakdown](../../samples/M000005/grad-rhf-water-sto3g/README.md),
+[symmetric water optimization](../../samples/M000005/opt-rhf-water-sto3g/README.md)
+and [unconstrained OH optimization](../../samples/M000005/opt-uhf-oh-off/README.md).
+Each is self-contained with no reference values, following the
+[sample rules](../../samples/README.md).
 
 <a id="black-box-comparison-plan"></a>
-## Black-box comparison plan
+## Black-box comparison: PySCF 2.15.1 (2026-12-16)
 
 Owner: PySCF through its documented user interface only, as a separate
 numerical validator, never a dependency or implementation authority. Follow
@@ -401,15 +413,23 @@ the [M3 protocol](scf.md#black-box-comparison-proposed-protocol) and the
 explicit ordered basis, spherical functions, matched AO map validated by
 overlap and kinetic matrices, matched occupied projectors, one thread, no
 density fitting, convergence tightened until the compared quantities are
-insensitive. Before use, confirm each public call in the installed release's
-user and API documentation without following source links.
+insensitive. Checked the 2.15 [molecule](https://pyscf.org/user/gto.html),
+[SCF](https://pyscf.org/user/scf.html) and [optimization](https://pyscf.org/user/geomopt.html)
+user guides and public API for [GTO](https://pyscf.org/pyscf_api_docs/pyscf.gto.html),
+[SCF](https://pyscf.org/pyscf_api_docs/pyscf.scf.html),
+[gradients](https://pyscf.org/pyscf_api_docs/pyscf.grad.html) and
+[Hessians](https://pyscf.org/pyscf_api_docs/pyscf.hessian.html), without
+following source links. The M2 helpers use `gto.M`, `basis.parse`, atom
+symbols, coordinates, AO counts and `intor`. The validator uses the SCF
+constructors, `kernel`, convergence status, `make_rdm1`, and the derivative
+classes below. It is not linked into MahoQC or run by CTest.
 
-| Feature | Documented interface to confirm | Compared quantity |
+| Feature | Public interface | Compared quantity |
 | --- | --- | --- |
-| RHF, UHF, ROHF gradients | The nuclear-gradient method of a converged SCF object (gradient module of the user guide) | Gradient at the same geometry, after mapping atom order |
+| RHF, UHF, ROHF gradients | `grad.rhf`, `grad.uhf`, `grad.rohf`: `Gradients(mf).kernel()` | Gradient at the same geometry, after mapping atom order |
 | Stationarity of MahoQC optima | Same gradient interface | PySCF gradient evaluated at the MahoQC optimized geometry; must be below the MahoQC force thresholds plus the gradient tolerance |
-| Optimized energies | Geometry optimization interface, only if documented with an external optimizer installed separately | Final energy only; geometries compared through internal coordinates; trajectories never |
-| Hessian | Analytic Hessian module for RHF and UHF, if documented | Cartesian Hessian entries at the same geometry |
+| Optimized energies | Neither geomeTRIC nor PyBerny installed | **Not compared**; a single point at our optimum is not an independent optimization |
+| Hessian | `hessian.rhf`, `hessian.uhf`: `Hessian(mf).kernel()`; ROHF gradient differences | Cartesian Hessian entries at the same geometry |
 | Frequencies | Hessian array only | Wavenumbers obtained by applying the MahoQC mass weighting and projection to the PySCF Hessian, so that masses are identical by construction |
 
 Binary64 limits (owner decision D8 of 2026-12-13; empirical limits, not a
@@ -424,14 +444,84 @@ MahoQC side. The two limits are consistent by
 a Hessian error of $10^{-7}$ in an H–H block changes a 100 cm⁻¹ wavenumber
 by about $10^{-2}$ cm⁻¹, while the earlier proposal of $10^{-6}$ would
 have allowed about $0.13$ cm⁻¹.
-ROHF Hessians are compared only through differences of documented PySCF
-gradients if no analytic ROHF Hessian is documented. Record release,
-inputs, settings, raw differences and tightening; investigate a discrepancy
-by the [mandatory route](../../SOURCE_INDEPENDENCE.md#black-box-numerical-validation),
-never by editing an external value or by consulting source code.
+No analytic ROHF Hessian was documented. Use the central differences and
+symmetrization of [`FRQ-EQ-001`](../formulation/gradients/harmonic-frequencies.md#frq-eq-001)
+with the same step, carrying the central external density to both signs.
+
+Reproduce with `<pyscf-venv>/bin/python -I tools/blackbox/compare-gradients.py build/pi-full-release/bin`
+([offline tool](../../tools/blackbox/compare-gradients.py); NumPy 2.5.5,
+GCC Release, `de5cb5b`, CODATA2022). Use the [M5 inputs](../../regressions/M000005/README.md)
+without modifying the defaults. For ROHF optimization change only `method.name`
+in the UHF optimization; run ROHF frequencies at that final geometry with
+symmetry still off. Water is neutral RHF (5/5), OH neutral doublet (5/4).
+Use each actual bohr result in atom order, including symmetry projection;
+the tool prints those coordinates and the full signed differences. For a
+frequency run recover the occupied spaces by a fresh symmetry-off gradient
+at the reference point and check its gradient against the reported one.
+
+Expand spherical STO-3G in MahoQC shell order from the pinned BSE file
+(SHA-256 `6e9edeb7ae5ee1c4155dbc84b8bad9b74f07077f8136c7531f86d7f0d358b638`).
+M2 calibration gave s identity and p permutation 0,2,1, all positive.
+Across the nine points the largest overlap difference was 5.55e-16
+(dimensionless) and the largest kinetic difference 1.07e-14 hartree.
+All spaces had full rank. Require the M3 relative-scale 1e-10 AO gates and 1e-7 spin projector
+Frobenius gate, with [OH azimuth alignment](../design/regression-harness.md#oh-azimuth-alignment)
+for both spins. Check the twelve ROHF displacements too, rotating the O p
+shell into a bond-aligned frame before aligning the azimuth.
+
+External settings: symmetry off, ordinary non-direct HF, no density fitting,
+200 cycles, `1e` guess then preceding density. Tighten `(conv_tol,
+conv_tol_grad, conv_tol_cpscf)` from `(1e-13,1e-9,1e-10)` to
+`(1e-14,1e-11,1e-12)`; for ROHF differences additionally tighten the middle
+entry to 1e-12 then 1e-13. Require final changes below a tenth of D8 to
+separate convergence sensitivity from disagreement. For wavenumbers use
+the reported electron masses, the orthogonal complement of the mass-weighted
+translations and rotations by SVD, and the CODATA2022 conversion
+([`FRQ-EQ-002`](../formulation/gradients/harmonic-frequencies.md#frq-eq-002)–[`FRQ-EQ-005`](../formulation/gradients/harmonic-frequencies.md#frq-eq-005)).
+All five modes exceed 100 cm⁻¹.
+
+Signed largest component differences (MahoQC minus external), last
+absolute tightening change and final maximum spin projector distance.
+Gradient units are hartree/bohr. Stationarity uses the full external
+maximum and RMS, against 2.38419e-7 and 1.19209e-7 plus 1e-8 respectively.
+
+| Point | Projector | Gradient difference | Tightening | External max / RMS at optimum |
+| --- | ---: | ---: | ---: | ---: |
+| RHF water start | 8.39e-13 | −2.249e-13 | 4.641e-13 | — |
+| RHF optimum | 7.26e-14 | −4.427e-14 | 7.305e-14 | 9.94949e-9 / 4.69459e-9 |
+| RHF frequency | 1.73e-12 | +3.871e-13 | 9.193e-14 | — |
+| UHF OH start | 1.38e-11 | −2.480e-13 | 2.071e-11 | — |
+| UHF optimum | 2.33e-11 | −1.500e-12 | 3.625e-11 | 1.28740e-7 / 7.43283e-8 |
+| UHF frequency | 5.57e-11 | +3.474e-12 | 3.632e-11 | — |
+| ROHF OH start | 5.70e-13 | −1.442e-13 | 6.095e-12 | — |
+| ROHF optimum | 9.46e-14 | −9.603e-15 | 7.480e-12 | 9.47857e-8 / 5.47245e-8 |
+| ROHF frequency | 1.48e-12 | −3.390e-13 | 3.109e-15 | — |
+
+| Frequency point | Hessian difference (hartree/bohr²) | Tightening | Wavenumber difference (cm⁻¹) | Tightening |
+| --- | ---: | ---: | ---: | ---: |
+| RHF | −2.45092e-8 | 7.694e-12 | −1.62562e-4 | 7.381e-9 |
+| UHF | +3.63526e-8 | 1.338e-10 | +1.24625e-4 | 4.586e-7 |
+| ROHF | +1.07119e-10 | 8.345e-10 | +4.01851e-8 | 1.679e-7 |
+
+**Preliminary miss and reduction.** The loose ROHF Hessian missed D8;
+repeating reproduced the same values. The largest error was the H x,y
+entry. With H displaced along x, the two external H y derivatives were
++3.35040e-10 and −3.35040e-10; reversing x and y gave +2.51077e-10 and
+−2.51077e-10. By axial bond geometry the transverse cross derivative
+vanishes. Rechecking the [force-difference basis](../references/bibliography.md#pulay-1969)
+and [`FRQ-EQ-106`](../derivations/gradients/harmonic-frequencies.md#frq-eq-106),
+subtracting these pairs, dividing by twice 0.000244140625 bohr and averaging
+predicts +1.20037e-6, versus −7.35e-12 native. Thus a gradient within D8
+can still be too noisy after division by the step. The maximum absolute
+Hessian errors were 1.20037e-6, 9.79932e-9, 9.20552e-10 and 1.07119e-10;
+the corresponding wavenumber errors were 8.45648e-6, 1.28882e-6,
+2.08072e-7 and 4.01851e-8. Displaced projector distances were at most
+2.98e-9 throughout. All final limits held without changing a reference,
+production code or a gate. This checks external convergence, not the
+shared ROHF difference truncation error.
 
 <a id="proposed-decisions"></a>
-## Proposed decisions
+## Original review questions
 
 For owner review: the oracle set and precisions above; the constructed
 geometries `water-distorted` (Cs), `ammonia-distorted` (C1) and
@@ -1246,3 +1336,86 @@ as well reduced the discrepancies to 1.65e-89 and 3.80e-77. This checks
 one direction per molecule, not every matrix entry against energy differences.
 
 No external quantum chemistry comparison was performed in part D.
+
+<a id="part-e"></a>
+## Implementation record, part E (2026-12-16)
+
+[Five binary64 cases](../../regressions/M000005/README.md) supplement
+the two frequency cases. The scope is deliberately smaller than the
+candidate list: RHF water, UHF and ROHF OH gradients; symmetric RHF water
+and symmetry-off UHF OH optimizations. Wider-type, failure and model
+coverage remains in the executable and typed tests, not additional
+self references. The corresponding [samples](#samples) run independently.
+
+The clean GCC Release producer `de5cb5b` (CODATA2022) supplied the new
+references through `update-reference`. The [harness](../design/regression-harness.md#self-reference)
+checks echoed defaults, diagnostic limits and atom order. Neither the
+harness nor the [external check](#black-box-comparison-plan) changes a
+MahoQC executable. For these small systems use one rounded-up SCF energy
+gate (5e-12 hartree), doubled for separate optimization stops. For gradients
+use 5e-10 hartree/bohr (32 orbital gates rounded up), four times that for
+individual cancelling terms. For optimization use two maximum force and
+predicted displacement gates rounded up (5e-7 hartree/bohr and 2e-6 bohr),
+not a bound on distance to a general minimum. Compare all Cartesian
+components in the original frame; compare spin counts and dropped-mode
+counts exactly. Do not compare trajectories. Clang Release on the same host
+reproduced every selected real component of all five GCC references with
+zero observed difference. This does not establish a bound for other backends.
+These checks detect changes only.
+
+[Speed measurement](../design/regression-harness.md#measuring-the-speed),
+2026-12-16: Core i5-9600, GCC 15.2.0 Release with binary128 and MPFR,
+OpenBLAS 0.3.32, one thread, nice 19, one-minute load 3.87–3.95.
+Three separate single-test CTest runs per case; user plus system CPU seconds
+including children. Every maximum is below the 10 s `fast` ceiling.
+
+| Case | Run 1 | Run 2 | Run 3 | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| `grad-rhf-water-sto3g` | 0.18 | 0.18 | 0.19 | 0.19 |
+| `grad-uhf-oh-sto3g` | 0.16 | 0.16 | 0.17 | 0.17 |
+| `grad-rohf-oh-sto3g` | 0.16 | 0.16 | 0.16 | 0.16 |
+| `opt-rhf-water-sto3g` | 0.73 | 0.71 | 0.73 | 0.73 |
+| `opt-uhf-oh-sto3g` | 0.37 | 0.38 | 0.38 | 0.38 |
+
+**Independent open-shell slopes** ([oracle B](#oracles-b)). Run
+[`scf-uhf-oracle.py`](../../tools/reference/scf-uhf-oracle.py) with the
+`mahoqc-integrals` executable, `--bits 256 --oh-slopes` and `--method uhf`
+or `--method rohf`. At 1.85 bohr compare the H z component in the binary64
+regression run (the shared XYZ rounds to the model separation to working
+precision). Units: hartree/bohr. Both step changes and finer-step errors
+are below 1e-9; no PySCF result enters this check.
+
+| Method | Slope at step 1e-5 | Slope at step 5e-6 | Analytic | Absolute error vs finer |
+| --- | ---: | ---: | ---: | ---: |
+| UHF | −0.04316634828328818 | −0.04316634825739662 | −0.04316634824773477 | 9.66e-12 |
+| ROHF | −0.04231001129177319 | −0.04231001126617640 | −0.04231001125776263 | 8.41e-12 |
+
+The [black-box comparison](#black-box-comparison-plan) is separate from
+these checks. Local registered CTest passed in GCC sanitizer Debug and
+Clang Release (313 each), and GCC sanitizer Debug and Release with both
+wide types (476 each). The archive comparison covered all 198 declared
+case/type combinations, the additional unmodified binary64 Zn2 input and
+20 samples: identical results and 358 side-cars after excluding the `run`
+record and source revision. This is not CI or scientific sign-off.
+
+<a id="part-e-review-checks"></a>
+### Part E review checks
+
+The [harness tests](../../tests/test_regression_tools.py) use copied cases
+and a replay executable to separate stored-file failures from live output
+checks. They cover missing diagnostics, atom order and unselected side-cars
+(including a one-bit density change), plus direct geometry comparisons
+without a case. The [manual checker tests](../../tests/test_check_manual.py)
+cover scope and literal ranges. The seven-program inventory now has 519
+paths: four trust-radius children replace two spurious paths under
+`optimization.model name`. This is the static scan, not a complete C++ parse.
+
+Scoped [manual](../manual/README.md) checks with GCC Release included steps
+2–7 of the walkthrough, the symmetry flags for the water and OH examples,
+and H2 with valid basis data but missing isotope data (I/O error without
+mass overrides, success with both masses supplied). For binary32, binary64,
+binary128 and MPFR 256 respectively, the constrained [water optimization](../../samples/M000005/opt-rhf-water-sto3g/README.md)
+took 4, 9, 13 and 18 evaluations. The default [H2](../../regressions/molecules/h2.xyz)
+RHF/STO-3G frequency steps were about 0.0372, 0.000244, 7.45e-9 and
+1.29e-19 bohr. These illustrate different stopping and differencing settings,
+not a rounding-error budget or a milestone-wide manual certification.

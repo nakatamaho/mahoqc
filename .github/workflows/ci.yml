@@ -113,6 +113,11 @@ jobs:
           build
         env:
           M3_REQUIRED_TESTS: &m3_base >-
+            --require regression:grad-rhf-water-sto3g:binary64
+            --require regression:grad-uhf-oh-sto3g:binary64
+            --require regression:grad-rohf-oh-sto3g:binary64
+            --require regression:opt-rhf-water-sto3g:binary64
+            --require regression:opt-uhf-oh-sto3g:binary64
             --require regression:freq-rhf-water-sto3g:binary64
             --require regression:freq-uhf-oh-sto3g:binary64
             --require symmetry-regression-fields

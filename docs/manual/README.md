@@ -1,15 +1,7 @@
 # MahoQC user manual
 
-Verified at M5 part A (commit `bb48440`, 2026-12-14): the commands, examples
-and quoted messages of this page were run with a Release build of that commit
-(all four scalar types); conditions that this build cannot produce (a scalar
-type not built, a serial BLAS, exhausted memory) are stated from the design
-documents. Updated at M5 part B (working tree of part B on commit `4e5bdf0`,
-2026-12-14): the page table, the feature table and the M5 sections; the
-`mahoqc-scf-gradient` page was verified with the executables of that tree. Updated at M5 part C
-(working tree of part C on commit `0b78ec5`, 2026-12-14): the page table,
-the feature table and the M5 sections; the `mahoqc-optimize` page was
-verified with the executables of that tree.
+Verified at M5 part E (2026-12-16) against `de5cb5b`. See the
+[worked examples](getting-started.md) and [M5 verification record](../verification/gradients.md#part-e).
 
 This manual is for people who run the MahoQC executables. It describes what
 each executable does, every input key, every output member, the side-car
@@ -22,9 +14,9 @@ The manual describes; it does not define. The mathematics is defined in
 [`docs/design/`](../design/README.md), and the evidence is in
 [`docs/verification/`](../verification/README.md). Where this manual and a
 design document differ, the design document is authoritative; please report
-the difference. The manual covers milestones M0 to M4 and parts A, B and C
-of M5: the state of the repository at commit `0b78ec5` with the part C
-working tree ([`ROADMAP.md`](../../ROADMAP.md), [`HISTORY.md`](../../HISTORY.md)).
+the difference. The manual covers milestones M0 to M4 and M5 through
+part E, including harmonic frequencies. Milestone status is tracked in
+[`ROADMAP.md`](../../ROADMAP.md), not inferred from manual coverage.
 
 <a id="how-to-read-it"></a>
 ## How to read it
@@ -152,9 +144,8 @@ uses them at the reference and the displaced geometries in part D ([`gradients.m
 ## Checks of this manual
 
 [`tools/check-manual.py`](../../tools/check-manual.py) fails when an
-executable under `apps/` has no page here; when an input key accepted by an
-executable (read, with the dotted path of its parent, from the allow-lists of
-the validation code in the executable's sources and in the modules it links)
+executable under `apps/` has no page here; when a key path found in the
+validation allow-lists of an executable and its linked modules
 is not documented in the Input section of its page; when a feature (a section
 with Details) lacks its own Derivation and Basis subsections or their links;
 when a page does not record the milestone of its last verification
@@ -165,3 +156,8 @@ regression case or source no longer exists. It runs with the other repository ch
 (CTest `repository-policy`, required by every CI job); its own tests are
 [`tests/test_check_manual.py`](../../tests/test_check_manual.py)
 (CTest `manual-checker-tests`).
+
+Use `python3 tools/check-manual.py --list-keys` to audit the paths. This
+static scan handles scoped string constants, literal lists in braced
+range-for loops and locations passed by callers. It is not a C++ parser
+or proof that every possible input is covered.

@@ -1,0 +1,108 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-scf-gradient",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.energy.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "5e-12"
+        }
+      },
+      "justification": "One binary64 SCF energy-change gate rounded up for these small systems."
+    },
+    {
+      "path": "results.gradient",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree_per_bohr",
+        "absolute": {
+          "binary64": "5e-10"
+        }
+      },
+      "justification": "Two runs at four orbital-gradient gates each (part B), times four for rounding, projection and backend variation, rounded up."
+    },
+    {
+      "path": "results.gradient_terms.nuclear_repulsion",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree_per_bohr",
+        "absolute": {
+          "binary64": "2e-9"
+        }
+      },
+      "justification": "Four times the total gradient allowance for cancellation between individual terms on these small systems."
+    },
+    {
+      "path": "results.gradient_terms.one_electron",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree_per_bohr",
+        "absolute": {
+          "binary64": "2e-9"
+        }
+      },
+      "justification": "Four times the total gradient allowance for cancellation between individual terms on these small systems."
+    },
+    {
+      "path": "results.gradient_terms.two_electron",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree_per_bohr",
+        "absolute": {
+          "binary64": "2e-9"
+        }
+      },
+      "justification": "Four times the total gradient allowance for cancellation between individual terms on these small systems."
+    },
+    {
+      "path": "results.gradient_terms.overlap",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree_per_bohr",
+        "absolute": {
+          "binary64": "2e-9"
+        }
+      },
+      "justification": "Four times the total gradient allowance for cancellation between individual terms on these small systems."
+    },
+    {
+      "path": "results.gradient_terms.truncation",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree_per_bohr",
+        "absolute": {
+          "binary64": "2e-9"
+        }
+      },
+      "justification": "Four times the total gradient allowance for cancellation between individual terms on these small systems."
+    },
+    {
+      "path": "results.electron_counts.n_alpha",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "Charge and multiplicity fix the spin counts."
+    },
+    {
+      "path": "results.electron_counts.n_beta",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "Charge and multiplicity fix the spin counts."
+    },
+    {
+      "path": "results.orthogonalization.dropped_count",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "Full overlap rank is required for this case."
+    }
+  ]
+}

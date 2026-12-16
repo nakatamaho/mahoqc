@@ -1,0 +1,64 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-optimize",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.final_energy.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "1e-11"
+        }
+      },
+      "justification": "Two energy-change gates rounded up for independent optimization stops."
+    },
+    {
+      "path": "results.final_gradient",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree_per_bohr",
+        "absolute": {
+          "binary64": "5e-7"
+        }
+      },
+      "justification": "Two maximum force thresholds rounded up for independent stops."
+    },
+    {
+      "path": "results.final_geometry",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "bohr",
+        "absolute": {
+          "binary64": "2e-6"
+        }
+      },
+      "justification": "Two maximum predicted displacement thresholds rounded up for these stiff minima in the input frame."
+    },
+    {
+      "path": "results.final_scf.electron_counts.n_alpha",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "Charge and multiplicity fix the spin counts."
+    },
+    {
+      "path": "results.final_scf.electron_counts.n_beta",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "Charge and multiplicity fix the spin counts."
+    },
+    {
+      "path": "results.final_scf.orthogonalization.dropped_count",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "Full overlap rank is required for this case."
+    }
+  ]
+}
