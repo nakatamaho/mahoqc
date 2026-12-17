@@ -1,6 +1,7 @@
-# Verification plan: conventional MP2
+# Verification of conventional MP2
 
-M6, 2026-12-17. **Plan only**, not implementation evidence. The
+M6, 2026-12-17. [Part A results](#part-a-results) are recorded below;
+the remaining work is planned. The
 [three policy choices](../notes/mp2/m6-mp2-notes.md#proposals) were approved by the owner on 2026-12-17.
 Use the [derivation](../derivations/mp2/mp2.md), [specification](../formulation/mp2/mp2.md)
 and [parts A–E](../design/mp2.md). Record results and failures separately
@@ -17,7 +18,8 @@ mask and record any remaining source hold at exit.
 
 ## Mathematical checks
 
-Plan `tools/symbolic/verify_mp2.py` with exact SymPy arithmetic. Identify
+Use [verify_mp2.py](../../tools/symbolic/verify_mp2.py) with exact SymPy arithmetic
+(MP2-TR-003 implemented; the other checks are planned). Identify
 assumptions, equation IDs and transformation in its header. Require exact
 zero differences, not floating-point substitutions.
 
@@ -205,7 +207,112 @@ Debug (ASan/UBSan), including hostile reruns, against about 30 seconds per test
 and two minutes for the suite at `-j8`; no inherited M6 exception. Register
 heavy sweeps, regeneration, precision doubling and curvature studies only
 as opt-in `long` with `MAHOQC_ENABLE_LONG_TESTS=ON`. External runs remain
-separate. No timing or production result is claimed.
+separate.
+
+<a id="part-a-results"></a>
+## Part A results
+
+The [symbolic check](../../tools/symbolic/verify_mp2.py) matched all 64
+formal AO coefficients for two AO rows and output shape 1 by 2 by 2 by 1
+(MP2-TR-003). This is a finite identity check, not a source rereading.
+
+The [typed test](../../modules/posthf/tests/test_transform.cpp) checks the
+[rectangular kernel](../../modules/posthf/src/transform.cpp) at $K=5,6$ with
+separate padded spin views, five columns each, and output shape 3 by 2 by
+2 by 3. For each intermediate and output it fixes any remaining AO indices
+and sums directly over the original nonsymmetric tensor. Inputs are small
+integers divided by four. Even the sum of absolute product numerators is
+bounded by $6^4\cdot7\cdot3^4<2^{24}$, so the required error is exactly
+zero for every type. No rounded oracle or tolerance is needed. The bit
+comparison uses IEEE object bytes or MPFR precision, exact finite value
+and sign including signed zero.
+
+At $K=5$ three more rectangles use ascending spin-local subsets in
+$i,a,j,b$ order: `(01,24,13,4)`, `(01,24,0,4)` and `(023,4,0,24)`
+(each digit is one ID). Width two splits the last first-hole list into
+`[0,2]` and `[3]`. At every width from full through one, the test requires
+complete batch coverage, depth, extent and all four expected parent or AO
+identity lists. Per scalar precision this gives 7,636 exact direct comparisons
+across all four depths and 24 batch visits, using
+[`MP2-EQ-002`](../formulation/mp2/mp2.md#mp2-eq-002) for the output and
+partial sums for [`MP2-EQ-109`](../derivations/mp2/mp2.md#mp2-eq-109).
+
+Measured width-one concurrent payload in bytes on this host. The original
+rectangles have 207 and 324 slots; the sparse cases above have 199, 162
+and 157 respectively.
+
+| Scalar | K = 5 | K = 6 | Sparse 1 | Sparse 2 | Sparse 3 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| binary32 | 828 | 1296 | 796 | 648 | 628 |
+| binary64 | 1656 | 2592 | 1592 | 1296 | 1256 |
+| binary128 | 3312 | 5184 | 3184 | 2592 | 2512 |
+| MPFR 256 | 13248 | 20736 | 12736 | 10368 | 10048 |
+| MPFR 257 | 14904 | 23328 | 14328 | 11664 | 11304 |
+| MPFR 512 | 19872 | 31104 | 19104 | 15552 | 15072 |
+
+In all builds the test reconstructs logical payload, checking each MPFR
+precision against the process and using `mpfr_custom_get_size` per element.
+It compares the sum against independent shape totals for the clipped width
+and the production reservation counter. In sanitizer builds, after reading
+all expected values and verifying extents, it also queries ASan for a poisoned
+address immediately past each live array at these visits, without dereferencing
+it. Inspection found an exact-size `new[]` in the kernel and `delete[]`
+before decrement in the [deleter](../../modules/posthf/src/transform.hpp).
+A sentinel thrown with four live blocks unwound the counter to zero. These
+checks do not independently intercept allocation requests or frees, measure
+backend heap usage or RSS, or exclude transient allocations between visits.
+
+All exact comparisons passed. Widths 1, 2 (clipped tail) and 3 gave
+identical bits at all four stages, also on a separate inexact run with the
+six-row AO data divided by seven. The latter checks reproducibility, not
+accuracy. A rank-five diagonal metric model with a dropped sixth row,
+permuted spin frames and noncontiguous selections matched the single-entry
+AO prediction. Observed peaks equaled the table times the chosen width.
+Empty axes bypassed allocation, one byte below minimum failed, one byte
+below full selected width two, and overflow of the AO extent or MiB
+conversion was refused. Lost products and overflow raised numerical errors
+and released the buffers. The path uses no spill storage.
+
+A separate order test isolated each of the four AO dots with unit factors
+and selectors on the other axes. At precision $p$ the terms were
+$2^{p+1},-2^{p+1},1,0,0$. Each visit returned one as required; reversing
+loses the unit under nearest-even rounding. The truncated model required
+one visit with 16 outputs.
+
+Full default CTest runs on one host (`-j2`, one OpenBLAS thread), all
+passed without skips. Times in seconds; the main process includes MPFR
+256 when enabled, with 257 and 512 in separate MPFR-only processes.
+All Part A tests were below the 30-second target; these are not `-j8`
+suite-budget measurements.
+
+| Configuration | Passed | Suite | Symbolic | Main | 257 | 512 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| GCC sanitizer Debug | 315 | 1276.32 | 0.51 | 0.49 | — | — |
+| Clang Release | 315 | 214.64 | 0.57 | 0.01 | — | — |
+| GCC all-types sanitizer Debug | 480 | 3085.62 | 0.52 | 1.95 | 1.27 | 1.35 |
+| GCC all-types Release | 480 | 380.90 | 0.51 | 0.14 | 0.10 | 0.14 |
+
+Independent scratch mutations used matching GCC all-types controls, which
+passed all three invocations in sanitizer Debug and Release. One extra
+array element with unchanged accounting failed the ASan tail assertion in
+all three Debug invocations. In Release, flooring the MPFR limb count passed
+at 256 and 512 but failed live bytes at 257. The remaining Release main
+mutants failed as follows:
+
+- Direct AO mismatch: subtracting the first ID for second-hole lookup,
+  collapsing first-particle gaps to one, transposing the first two AO
+  indices, selecting the first spin for the second hole, swapping both
+  spin views, or restarting first-hole lookup locally while retaining IDs.
+- Wrong parent IDs: restarting the batch ID list or changing contraction
+  order to 0,1,2,3 (zero-based).
+- Ascending dot: reversing all AO reductions.
+- Batch coverage: omitting the clipped sparse visit; separately, omitting
+  the truncated visit failed retained batch coverage.
+
+These AI-assisted review checks used MahoQC materials and review directions
+only. No new source-fidelity or external validation evidence. Multi-leaf
+scheduling, molecular Cartesian and spherical AO comparisons and end-to-end
+checks remain open.
 
 ## Part E: regressions, samples and external comparison
 

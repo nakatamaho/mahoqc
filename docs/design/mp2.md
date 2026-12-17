@@ -4,7 +4,7 @@ M6 in progress, 2026-12-17. The [scope](../notes/mp2/m6-mp2-notes.md#scope)
 is binding. The owner approved the
 [three policy choices](../notes/mp2/m6-mp2-notes.md#proposals) on 2026-12-17. Technical design follows the [specification](../formulation/mp2/mp2.md)
 and [derivation](../derivations/mp2/mp2.md); numerical margins remain
-provisional pending [calibration](../verification/mp2.md). No implementation yet.
+provisional pending [calibration](../verification/mp2.md). Part A implements the rectangular kernel only.
 
 ## Module and lifetime
 
@@ -229,6 +229,19 @@ Choose the largest fitting common width up to the largest working first-hole
 species, clipping per batch. Streaming rows never changes whole-copy
 selection. No disk. If width one fails report its minimum required bytes.
 Width and peak are both zero iff no transformation remains.
+
+### Part A implementation clarification
+
+The public batch-plan fields are for the eventual result. Inside `posthf`,
+a single rectangular path takes two borrowed coefficient views indexed by
+original spin-local column and four ordered ID lists. Unchanged AO slots
+have identity lists. Each quarter returns a separately owned exact-size
+array; a shared live-byte counter follows allocation and destruction, not
+visits to the final leaf. For MPFR count whole significand limbs at process
+precision, not the allocator header. On this path each live count scales
+linearly with the clipped first width, so integer division by the width-one
+peak suffices. The individual quarter operations remain available to part B
+for shared prefixes; a single-path plan is not a multi-leaf plan.
 
 ## Executable contract (owner)
 

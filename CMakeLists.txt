@@ -107,6 +107,7 @@ add_subdirectory(modules/symmetry)
 add_subdirectory(modules/optimization)
 add_subdirectory(modules/frequencies)
 add_subdirectory(modules/scf_gradient)
+add_subdirectory(modules/posthf)
 
 # The basis-set data directory: a mirror of the source directory in the build
 # tree (cmake/MahoqcDataMirror.cmake), and installed after any earlier
@@ -274,6 +275,11 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME symbolic-optimization
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_optimization.py)
     set_tests_properties(symbolic-optimization PROPERTIES LABELS "M5;optimization;symbolic"
+                         SKIP_RETURN_CODE 77)
+    # Occupied-first quarter transformations (M6 part A, MP2-TR-003).
+    add_test(NAME symbolic-mp2-transform
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_mp2.py)
+    set_tests_properties(symbolic-mp2-transform PROPERTIES LABELS "M6;posthf;symbolic"
                          SKIP_RETURN_CODE 77)
     # The independent integral oracles of milestone M2 and their cross-checks
     # (docs/verification/integrals.md, "Independent oracles"): the quick mode

@@ -1,0 +1,376 @@
+#include "transform.hpp"
+
+#include "mahoqc/core/error.hpp"
+#include "mahoqc/core/numerical_context.hpp"
+
+#if defined(MAHOQC_SANITIZERS)
+#include <sanitizer/asan_interface.h>
+#endif
+
+#include <charconv>
+#include <cstring>
+#include <iostream>
+#include <limits>
+#include <stdexcept>
+#include <string_view>
+
+namespace {
+using namespace mahoqc;
+using namespace mahoqc::posthf;
+using namespace mahoqc::posthf::detail;
+
+void require(bool ok, const char* message) {
+    if (!ok) {
+        throw std::runtime_error(message);
+    }
+}
+
+template <typename Action> void refuses(ErrorKind kind, Action action) {
+    try {
+        action();
+    } catch (const Error& error) {
+        require(error.kind() == kind, "wrong error kind");
+        if (kind == ErrorKind::invalid_input) {
+            require(error.location() == "mp2.memory_mib", "wrong payload location");
+        }
+        return;
+    }
+    throw std::runtime_error("missing refusal");
+}
+
+template <RealScalar Real> bool same_bits(const Real& x, const Real& y) {
+#if defined(MAHOQC_ENABLE_MPFR)
+    if constexpr (std::same_as<Real, MultiPrecision>) {
+        return x == y && mpfr_get_prec(x.get_mpfr_t()) == mpfr_get_prec(y.get_mpfr_t()) &&
+               mpfr_signbit(x.get_mpfr_t()) == mpfr_signbit(y.get_mpfr_t());
+    }
+#endif
+    return std::memcmp(&x, &y, sizeof(Real)) == 0;
+}
+
+// Called after reading every expected element and checking the logical extent.
+template <RealScalar Real> Index reserved(const PairBlock<Real>& block) {
+#if defined(MAHOQC_SANITIZERS)
+    require(__asan_address_is_poisoned(block.values.get() + block.size),
+            "unpoisoned quarter array tail");
+#endif
+    Index bytes = block.size * static_cast<Index>(sizeof(Real));
+#if defined(MAHOQC_ENABLE_MPFR)
+    if constexpr (std::same_as<Real, MultiPrecision>) {
+        for (Index p = 0; p < block.size; ++p) {
+            const long bits = mpfr_get_prec(block.values.get()[p].get_mpfr_t());
+            require(bits == process_mpfr_precision_bits(), "wrong MPFR precision");
+            bytes += static_cast<Index>(mpfr_custom_get_size(bits));
+        }
+    }
+#endif
+    return bytes;
+}
+
+// MP2-EQ-002 and partial sums: fix untransformed AO slots, multiply
+// coefficients directly into each original ERI, never use a prefix.
+template <RealScalar Real> struct Model {
+    Index k;
+    linalg::Matrix<Real> alpha, beta;
+    std::vector<Real> eri;
+
+    explicit Model(Index rows)
+        : k(rows), alpha(k + 1, 5), beta(k + 2, 5), eri(static_cast<std::size_t>(k * k * k * k)) {
+        // Independent, deterministic dyadics. Even the sum of absolute
+        // numerators is <= 6^4 * 7 * 3^4 < 2^24: no rounding tolerance.
+        Index seed = 37;
+        const auto draw = [&](Index radius) -> Real {
+            seed = (seed * 48271) % 2147483647;
+            return Real((seed % (2 * radius + 1)) - radius) / Real(4);
+        };
+        for (Real& g : eri) {
+            g = draw(7);
+        }
+        for (Index p = 0; p < 5; ++p) {
+            for (Index m = 0; m < k; ++m) {
+                alpha(m, p) = draw(3);
+                beta(m, p) = draw(3);
+            }
+        }
+    }
+
+    Transform<Real> transform() const {
+        return {eri, alpha.block(0, 0, k, 5), beta.block(0, 0, k, 5)};
+    }
+
+    Real direct(Index depth, Index i, Index a, Index j, Index b) const {
+        Real sum(0);
+        for (Index m = 0; m < k; ++m) {
+            for (Index v = 0; v < k; ++v) {
+                if (depth < 3 && v != a)
+                    continue;
+                for (Index l = 0; l < k; ++l) {
+                    if (depth < 2 && l != j)
+                        continue;
+                    for (Index n = 0; n < k; ++n) {
+                        if (depth < 4 && n != b)
+                            continue;
+                        Real term = eri.data()[m + k * (v + k * (l + k * n))];
+                        term *= alpha(m, i);
+                        if (depth >= 3)
+                            term *= alpha(v, a);
+                        if (depth >= 2)
+                            term *= beta(l, j);
+                        if (depth >= 4)
+                            term *= beta(n, b);
+                        sum += term;
+                    }
+                }
+            }
+        }
+        return sum;
+    }
+};
+
+constexpr Index holes[]{0, 1, 2};
+constexpr Index particles[]{3, 4};
+constexpr Index other_holes[]{0, 1};
+constexpr Index other_particles[]{2, 3, 4};
+constexpr Index identity[]{0, 1, 2, 3, 4, 5};
+constexpr Axes ids{holes, particles, other_holes, other_particles};
+
+template <RealScalar Real> void rectangles(Index k, bool rounded = false, Axes request = ids) {
+    Model<Real> model(k);
+    if (rounded) {
+        // Exercise inexact dots separately from the exact AO oracle.
+        for (Real& g : model.eri) {
+            g /= Real(7);
+        }
+    }
+    const auto transform = model.transform();
+    const Columns ao(identity, static_cast<std::size_t>(k));
+    const auto [i_ids, a_ids, j_ids, b_ids] = request;
+    const Index full = std::ssize(i_ids);
+    const Index na = std::ssize(a_ids), nj = std::ssize(j_ids), nb = std::ssize(b_ids);
+    const Index slots = k * k * k + nj * k * k + na * nj * k + na * nj * nb;
+    Index unit = sizeof(Real);
+#if defined(MAHOQC_ENABLE_MPFR)
+    if constexpr (std::same_as<Real, MultiPrecision>) {
+        unit += static_cast<Index>(mpfr_custom_get_size(process_mpfr_precision_bits()));
+    }
+#endif
+    const Index minimum = unit * slots;
+    std::array<std::vector<Real>, 4> baseline;
+    for (Index width = full; width > 0; --width) {
+        Payload payload{width * minimum};
+        Index start = 0;
+        const auto check = [&](const PairBlock<Real>& block, std::size_t stage, Axes expected) {
+            require(block.depth == static_cast<Index>(stage + 1), "wrong quarter");
+            for (std::size_t axis = 0; axis < 4; ++axis) {
+                require(std::ranges::equal(block.axes[axis], expected[axis]), "wrong parent IDs");
+            }
+            Index offset = 0;
+            Index slab = 0;
+            for (Index b : expected[3]) {
+                for (Index j : expected[2]) {
+                    for (Index a : expected[1]) {
+                        Index global = full * slab++ + start;
+                        for (Index i : expected[0]) {
+                            require(offset < block.size, "short allocation");
+                            const Real& value = block.values.get()[offset++];
+                            if (!rounded) {
+                                require(value == model.direct(block.depth, i, a, j, b),
+                                        "direct AO mismatch");
+                            }
+                            if (width == full) {
+                                baseline[stage].push_back(value);
+                            } else {
+                                require(same_bits(value, baseline[stage].data()[global]),
+                                        "batch bits");
+                            }
+                            ++global;
+                        }
+                    }
+                }
+            }
+            require(offset == block.size, "oversized allocation");
+        };
+        const Mp2BatchPlan plan = transform.rectangle(
+            payload, request,
+            [&](const auto& one, const auto& two, const auto& three, const auto& four) {
+                require(start < full, "extra batch");
+                const Index count = std::min(width, full - start);
+                const Columns batch(i_ids.data() + start, static_cast<std::size_t>(count));
+                check(one, 0, {batch, ao, ao, ao});
+                check(two, 1, {batch, ao, j_ids, ao});
+                check(three, 2, {batch, a_ids, j_ids, ao});
+                check(four, 3, {batch, a_ids, j_ids, b_ids});
+                const Index measured =
+                    reserved(one) + reserved(two) + reserved(three) + reserved(four);
+                require(measured == payload.live && measured == count * minimum, "live bytes");
+                start += count;
+            });
+        require(start == full && plan.batch_width == width, "batch coverage");
+        require(payload.live == 0 && payload.peak == width * minimum &&
+                    plan.peak_payload_bytes == payload.peak,
+                "planned peak");
+    }
+    struct Stop {};
+    Payload interrupted{minimum};
+    try {
+        transform.rectangle(interrupted, request, [&](const auto&... blocks) {
+            require(((blocks.values != nullptr) && ...) && interrupted.live == minimum,
+                    "expected four live quarters");
+            throw Stop{};
+        });
+        throw std::runtime_error("missing visitor exception");
+    } catch (const Stop&) {
+        require(interrupted.live == 0, "visitor unwind leaked reservation");
+    }
+    Payload short_limit{minimum - 1};
+    const auto unexpected = [](const auto&...) { throw std::runtime_error("unexpected work"); };
+    refuses(ErrorKind::invalid_input, [&] { transform.rectangle(short_limit, request, unexpected); });
+    for (std::size_t axis = 0; axis < 4; ++axis) {
+        Axes empty = request;
+        empty[axis] = {};
+        const auto plan = transform.rectangle(short_limit, empty, unexpected);
+        require(!plan.batch_width && !plan.peak_payload_bytes && !short_limit.peak, "empty path");
+    }
+    Payload between{full * minimum - 1};
+    const auto plan = transform.rectangle(between, request, [](const auto&...) {});
+    require(plan.batch_width == full - 1 && between.peak == (full - 1) * minimum && !between.live,
+            "width rounding");
+    std::cout << scalar_traits<Real>::name << '/' << scalar_traits<Real>::precision() << " K=" << k
+              << " shape=" << full << 'x' << na << 'x' << nj << 'x' << nb
+              << " width-one bytes=" << minimum << '\n';
+}
+
+// Retain the first five modes of diag(4,4,4,4,4,0). Distinct permutations
+// of the scaled unit columns make the answer a single AO entry divided by 16.
+template <RealScalar Real> void truncated() {
+    Model<Real> model(6);
+    for (Index p = 0; p < 5; ++p) {
+        for (Index m = 0; m < 6; ++m) {
+            model.alpha(m, p) = m == p ? Real(1) / Real(2) : Real(0);
+            model.beta(m, p) = m == 4 - p ? Real(1) / Real(2) : Real(0);
+        }
+    }
+    constexpr Index selected[]{0, 2};
+    constexpr Index last[]{2, 4};
+    Payload payload{memory_bytes(1)};
+    Index visits = 0;
+    model.transform().rectangle(
+        payload, {selected, particles, other_holes, last},
+        [&](const auto&, const auto&, const auto&, const auto& four) {
+            ++visits;
+            require(four.size == 16, "retained extent");
+            Index index = 0;
+            for (Index b : last) {
+                for (Index j : other_holes) {
+                    for (Index a : particles) {
+                        for (Index i : selected) {
+                            const Index p = i + 6 * (a + 6 * (4 - j + 6 * (4 - b)));
+                            require(four.values.get()[index++] == model.eri.data()[p] / Real(16),
+                                    "retained column selection");
+                        }
+                    }
+                }
+            }
+        });
+    require(visits == 1, "retained batch coverage");
+}
+
+template <RealScalar Real> void sparse() {
+    constexpr Index first_pair[]{0, 1}, gapped[]{2, 4}, second_pair[]{1, 3}, last[]{4};
+    constexpr Index split[]{0, 2, 3}, first[]{0};
+    rectangles<Real>(5, false, {first_pair, gapped, second_pair, last});
+    rectangles<Real>(5, false, {first_pair, gapped, first, last});
+    rectangles<Real>(5, false, {split, last, first, gapped});
+}
+
+// Isolate each AO dot in MP2-EQ-109. Ascending cancels the large pair first;
+// in reverse, 1 - large rounds to -large (nearest, ties to even).
+template <RealScalar Real> void reduction_order() {
+    Model<Real> model(5);
+    Real large(1);
+    for (Index bit = 0; bit <= scalar_traits<Real>::precision(); ++bit) {
+        large *= Real(2);
+    }
+    constexpr Index hole[]{0}, particle[]{1};
+    Index stride = 1;
+    for (Index slot = 0; slot < 4; ++slot) {
+        for (Index axis = 0; axis < 4; ++axis) {
+            auto& spin = axis < 2 ? model.alpha : model.beta;
+            for (Index row = 0; row < model.k; ++row) {
+                spin(row, axis % 2) = axis == slot || row == 0 ? Real(1) : Real(0);
+            }
+        }
+        std::ranges::fill(model.eri, Real(0));
+        model.eri[0] = large;
+        model.eri.data()[stride] = -large;
+        model.eri.data()[2 * stride] = Real(1);
+        stride *= model.k;
+        Payload payload{memory_bytes(1)};
+        Index visits = 0;
+        model.transform().rectangle(
+            payload, {hole, particle, hole, particle},
+            [&](const auto&, const auto&, const auto&, const auto& four) {
+                ++visits;
+                require(four.size == 1 && four.values[0] == Real(1), "ascending AO dot");
+            });
+        require(visits == 1, "AO dot coverage");
+    }
+}
+
+template <RealScalar Real> void run() {
+    rectangles<Real>(5);
+    rectangles<Real>(6);
+    rectangles<Real>(6, true);
+    sparse<Real>();
+    truncated<Real>();
+    reduction_order<Real>();
+    Model<Real> model(5);
+    Payload payload{memory_bytes(1)};
+    model.alpha(0, 0) = 2;
+    model.eri[0] = scalar_traits<Real>::largest();
+    refuses(ErrorKind::numerical_failure, [&] { model.transform().first(payload, holes); });
+    model.alpha(0, 0) = scalar_traits<Real>::smallest_normal();
+    model.eri[0] = model.alpha(0, 0);
+    refuses(ErrorKind::numerical_failure, [&] { model.transform().first(payload, holes); });
+    require(payload.live == 0, "exception leaked reservation");
+    const Index huge = 100000;
+    const linalg::ConstMatrixView<Real> empty(nullptr, huge, 0, huge);
+    refuses(ErrorKind::unsupported, [&] { Transform<Real> oversized({}, empty, empty); });
+}
+} // namespace
+
+int main(int argc, char** argv) {
+    try {
+        long bits = 256;
+        if (argc != 1) {
+#if defined(MAHOQC_ENABLE_MPFR)
+            const std::string_view arg(argv[1]);
+            const auto parsed = std::from_chars(arg.begin(), arg.end(), bits);
+            require(argc == 2 && parsed.ec == std::errc{} && parsed.ptr == arg.end(),
+                    "expected one MPFR precision");
+#else
+            (void)argv;
+            throw std::runtime_error("MPFR disabled");
+#endif
+        }
+        establish_numerical_context({.mpfr_precision_bits = bits});
+        require(process_mpfr_precision_bits() == bits, "wrong process precision");
+        constexpr Index max_mib = std::numeric_limits<Index>::max() >> 20;
+        require(memory_bytes(max_mib) == max_mib << 20, "MiB conversion");
+        refuses(ErrorKind::invalid_input, [] { memory_bytes(max_mib + 1); });
+        refuses(ErrorKind::invalid_input, [] { memory_bytes(0); });
+        if (argc == 1) {
+            run<Binary32>();
+            run<Binary64>();
+#if defined(MAHOQC_ENABLE_BINARY128)
+            run<Binary128>();
+#endif
+        }
+#if defined(MAHOQC_ENABLE_MPFR)
+        run<MultiPrecision>();
+#endif
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}
