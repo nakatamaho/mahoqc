@@ -198,6 +198,25 @@ inline Binary128 convert(const MultiPrecision& value, std::type_identity<Binary1
 
 #endif
 
+template <IeeeReal R> R adjacent(R x, bool upward) {
+    const R direction = upward ? R(INFINITY) : -R(INFINITY);
+#if defined(MAHOQC_ENABLE_BINARY128)
+    if constexpr (std::same_as<R, Binary128>)
+        return ::nextafterf128(x, direction);
+    else
+#endif
+        return std::nextafter(x, direction);
+}
+#if defined(MAHOQC_ENABLE_MPFR)
+inline MultiPrecision adjacent(MultiPrecision x, bool upward) {
+    if (upward)
+        mpfr_nextabove(x.get_mpfr_t());
+    else
+        mpfr_nextbelow(x.get_mpfr_t());
+    return x;
+}
+#endif
+
 } // namespace mahoqc::math::detail
 
 #endif

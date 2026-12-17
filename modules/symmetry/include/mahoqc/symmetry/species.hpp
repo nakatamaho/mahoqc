@@ -3,6 +3,9 @@
 #include "mahoqc/linalg/matrix.hpp"
 #include "mahoqc/symmetry/geometry.hpp"
 
+#include <optional>
+#include <variant>
+
 namespace mahoqc::symmetry {
 template <RealScalar R> struct Entry {
     R real = 0, imag = 0;
@@ -24,14 +27,27 @@ template <RealScalar R> struct SpeciesSet {
 };
 // Requires a certified, unmodified point group from part A.
 template <RealScalar R> SpeciesSet<R> decompose(const PointGroup<R>& group);
+struct FiniteSpecies {
+    std::size_t catalogue_index; // Includes zero-copy species; use every member.
+};
+struct AxialSpecies {
+    Index frequency;
+    std::optional<int> inversion, mirror; // Mirror only at zero frequency.
+};
+struct AtomicSpecies {
+    Index degree;
+    int inversion;
+};
 struct Block {
     std::string species;
     Index dimension, copies, offset;
     bool paired;
+    std::variant<FiniteSpecies, AxialSpecies, AtomicSpecies> descriptor{};
 };
 template <RealScalar R> struct Adaptation {
     std::vector<Indices> shell_maps;
     std::vector<Block> blocks;
+    Indices class_sizes; // Final finite group, in character order.
     linalg::Matrix<R> frame;                  // Working X: coefficients = frame * retained.
     linalg::Matrix<R> retained, coefficients; // columns: species, row, copy (fastest)
     // Compressed operations (continuous: generators or Fourier units) for

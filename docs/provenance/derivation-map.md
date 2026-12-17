@@ -242,7 +242,7 @@ chemistry implementation or library.
 | Topic | Source references | Notes | Derivation | Normative equations | Symbolic verification | Design | Implementation | Tests | Verification | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | A: four-index transformation | [Loos](../references/bibliography.md#loos-2026) (1.378)–(1.384); [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) pp. 764, 766; [Pople et al.](../references/bibliography.md#pople-binkley-seeger-1976) §5 (cost context) | [M6](../notes/mp2/m6-mp2-notes.md) | [`MP2-EQ-109`](../derivations/mp2/mp2.md#mp2-eq-109) | [`MP2-EQ-002`](../formulation/mp2/mp2.md#mp2-eq-002) | [MP2-TR-003](../../tools/symbolic/verify_mp2.py) | [Fused contractions and batches](../design/mp2.md) | [Blocks](../../modules/posthf/src/transform.hpp), [quarters](../../modules/posthf/src/transform.cpp), [plan fields](../../modules/posthf/include/mahoqc/posthf/mp2.hpp) | [Direct AO oracle and payload checks](../../modules/posthf/tests/test_transform.cpp) | [Part A](../verification/mp2.md#part-a-results) | Rectangular path for review |
-| B: full-group selection | [M4 actions](../formulation/symmetry/point-groups.md) and independent derivation | [M6](../notes/mp2/m6-mp2-notes.md) | [`MP2-EQ-110`](../derivations/mp2/mp2.md#mp2-eq-110)–[`MP2-EQ-111`](../derivations/mp2/mp2.md#mp2-eq-111) | [`MP2-EQ-008`](../formulation/mp2/mp2.md#mp2-eq-008) | MP2-TR-004 planned | [Partner blocks](../design/mp2.md) | Pending | Generator and dense oracles planned | [Plan](../verification/mp2.md) | For review |
+| B: full-group selection | [M4 actions](../formulation/symmetry/point-groups.md) and independent derivation | [M6](../notes/mp2/m6-mp2-notes.md) | [`MP2-EQ-110`](../derivations/mp2/mp2.md#mp2-eq-110)–[`MP2-EQ-111`](../derivations/mp2/mp2.md#mp2-eq-111) | [`MP2-EQ-008`](../formulation/mp2/mp2.md#mp2-eq-008) | [MP2-TR-004](../../tools/symbolic/verify_mp2.py) | [Partner blocks](../design/mp2.md) | [Descriptors](../../modules/symmetry/include/mahoqc/symmetry/species.hpp), [adaptation](../../modules/symmetry/src/adapt.cpp), [ranks](../../modules/posthf/src/rank.hpp), [slices](../../modules/posthf/src/slices.cpp), [tree](../../modules/posthf/src/stream.cpp), [tuples](../../modules/posthf/src/stream.hpp) | [Handover](../../modules/symmetry/tests/test_species.cpp), [dense and prefix checks](../../modules/posthf/tests/test_blocks.cpp) | [Part B](../verification/mp2.md#part-b-results) | AI-assisted, for review |
 | C–E: RHF and UHF spin energies, freeze and additivity | [Binkley and Pople](../references/bibliography.md#binkley-pople-1975) (1)–(4); [Pople et al.](../references/bibliography.md#pople-binkley-seeger-1976) (2)–(12), (14), §6; [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) (14.1.21), (14.2.53); [Loos](../references/bibliography.md#loos-2026) (1.367)–(1.375); [M3](../formulation/scf/hartree-fock.md) | [M6](../notes/mp2/m6-mp2-notes.md) | [`MP2-EQ-101`](../derivations/mp2/mp2.md#mp2-eq-101)–[`MP2-EQ-108`](../derivations/mp2/mp2.md#mp2-eq-108), [`MP2-EQ-112`](../derivations/mp2/mp2.md#mp2-eq-112) | [`MP2-EQ-001`](../formulation/mp2/mp2.md#mp2-eq-001)–[`MP2-EQ-007`](../formulation/mp2/mp2.md#mp2-eq-007) | MP2-TR-001 and MP2-TR-002 planned | [Reference and application](../design/mp2.md) | Pending | Determinant oracle and regressions planned | [Plan](../verification/mp2.md) | For review |
 
 2026-12-17: AI-assisted documentation only. Based on the listed readings,
@@ -261,6 +261,14 @@ above, without a new literature reading. No other QC implementation used,
 copied or translated; no relevant source exposure identified in this work.
 Evidence covers the rectangular kernel, not symmetry, energies or external validation;
 [O2 probe disagreement](../verification/mp2.md) unresolved, not a reference.
+
+Part B review: AI-assisted [coefficient range checks](../../modules/posthf/src/slices.cpp)
+and [handover, rank and stream tests](../../modules/posthf/tests/test_blocks.cpp)
+from the existing M4 and M6 records and reviewer probes. See the
+[review evidence](../verification/mp2.md#part-b-review-results). The archive
+comparison is against earlier MahoQC programs, not an external validator.
+No new literature reading, equation change, outside QC implementation use,
+copying, translation or relevant prior source exposure identified.
 
 ## Black-box validation
 

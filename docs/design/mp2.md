@@ -4,7 +4,7 @@ M6 in progress, 2026-12-17. The [scope](../notes/mp2/m6-mp2-notes.md#scope)
 is binding. The owner approved the
 [three policy choices](../notes/mp2/m6-mp2-notes.md#proposals) on 2026-12-17. Technical design follows the [specification](../formulation/mp2/mp2.md)
 and [derivation](../derivations/mp2/mp2.md); numerical margins remain
-provisional pending [calibration](../verification/mp2.md). Part A implements the rectangular kernel only.
+provisional pending [calibration](../verification/mp2.md). Part A implements the rectangular kernel; part B adds the final-group stream.
 
 ## Module and lifetime
 
@@ -141,6 +141,19 @@ these equivalents, never private includes:
    **all** positive modes, even dropped ones. Fail on excessive leakage.
    Off, use $C$ directly.
 
+### Coefficient range (clarified in implementation (M6 part B))
+
+Check every product and running sum forming $SC$, $Y=X^T(SC)$, $L=U^T Y$
+and the matching-species $B_t L_t$ slices, in ascending contracted order.
+A finite final dot or small reconstruction defect cannot rule out a lost
+product. Refuse nonfinite arithmetic or a zero product of nonzero factors
+with the stage, output row, original MO column and contracted index. Allow
+true zeros, cancellation and nonzero subnormals. Diagnostic-only projector,
+leakage and reconstruction norms retain their finite and gate checks;
+tiny residual squares are not transformed coefficients. No per-product
+instrumentation of diagnostic BLAS or eigensolvers is required. The AO
+quarters and subsequent energy arithmetic retain their own range checks.
+
 ## Full-group mask
 
 Make one [rank decision](../formulation/mp2/mp2.md#mp2-eq-008) per sorted
@@ -242,6 +255,24 @@ precision, not the allocator header. On this path each live count scales
 linearly with the clipped first width, so integer division by the width-one
 peak suffices. The individual quarter operations remain available to part B
 for shared prefixes; a single-path plan is not a multi-leaf plan.
+
+### Blocking schedule (clarified in implementation (M6 part B))
+
+`Block::descriptor` distinguishes an index into the final catalogue (whose
+members supply both paired traces), an axial frequency with optional signs,
+and an atomic harmonic with natural parity. `Adaptation::class_sizes` follows
+the final class partition. The private spin gather takes the final labels
+and already selected frozen IDs; RHF shares one gather. A borrowed visitor
+receives one or two live rectangles and can enumerate direct tuples with
+their swapped values before either rectangle expires.
+
+Keep whole second-hole species lists. A same-spin second edge is needed
+exactly when the batch's first ID precedes the second list's last ID and
+there is a surviving particle pair. Subsequent batches only lose edges;
+the first is widest. Thus for each working first species the exact peak
+is its width-one first-batch peak times the common width clipped to its
+length. Take the maximum across species and tasks, not the product of
+independent maxima. This also accounts for an empty last batch.
 
 ## Executable contract (owner)
 

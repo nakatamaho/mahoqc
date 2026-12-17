@@ -13,6 +13,8 @@ namespace {
 constexpr Index maximum = std::numeric_limits<Index>::max();
 constexpr std::array<std::size_t, 4> order{0, 2, 1, 3};
 
+} // namespace
+
 Index product(Index a, Index b) {
     if (a < 0 || b < 0 || (b && a > maximum / b)) {
         throw Error(ErrorKind::unsupported, "MP2 tensor size out of range");
@@ -38,7 +40,14 @@ template <RealScalar Real> Index slot_bytes() {
     return sizeof(Real);
 }
 
-} // namespace
+template Index slot_bytes<Binary32>();
+template Index slot_bytes<Binary64>();
+#if defined(MAHOQC_ENABLE_BINARY128)
+template Index slot_bytes<Binary128>();
+#endif
+#if defined(MAHOQC_ENABLE_MPFR)
+template Index slot_bytes<MultiPrecision>();
+#endif
 
 Index memory_bytes(Index mib) {
     constexpr Index unit = 1 << 20;

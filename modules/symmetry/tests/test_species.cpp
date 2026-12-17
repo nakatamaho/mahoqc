@@ -93,6 +93,19 @@ template <RealScalar R> void cuts() {
     auto adapted = adapt(full, decompose(full), repeated, sr, reduced.x);
     check(adapted.blocks.size() == 2 && adapted.blocks[0].copies == 2 &&
           adapted.blocks[1].dimension == 5 && adapted.blocks[1].copies == 1);
+    check(std::get<AtomicSpecies>(adapted.blocks[0].descriptor).degree == 0 &&
+          std::get<AtomicSpecies>(adapted.blocks[1].descriptor).degree == 2);
+    // M6 handover: retain only |m|=2 in a spherical d shell on each site.
+    // The populated frequencies must not be inferred from block positions.
+    auto line = make(mol, FunctionKind::spherical, {2});
+    Matrix<R> planes(10, 4);
+    planes(0, 0) = planes(4, 1) = planes(5, 2) = planes(9, 3) = 1;
+    auto high = adapt(group, decompose(group), line, eye<R>(10), planes);
+    check(high.blocks.size() == 2);
+    for (const auto& block : high.blocks) {
+        const auto& axial = std::get<AxialSpecies>(block.descriptor);
+        check(axial.frequency == 2 && axial.inversion && !axial.mirror);
+    }
     R limit = gate<R>(3);
     Matrix<R> tied(2, 2);
     tied(0, 0) = -1;

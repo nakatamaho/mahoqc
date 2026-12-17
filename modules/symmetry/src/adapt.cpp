@@ -151,6 +151,8 @@ template <RealScalar R> struct Builder {
         }
         Index order = std::ssize(actions);
         R allowance = gate<R>(std::max(k, order));
+        for (const auto& members : g.classes)
+            out.class_sizes.push_back(std::ssize(members));
         Indices classes(slot(order), -1);
         for (Index c = 0; c < std::ssize(g.classes); ++c)
             for (Index h : g.classes[slot(c)]) {
@@ -206,6 +208,7 @@ template <RealScalar R> struct Builder {
             }
             // Certify the common copy frame, not just its span.
             auto& block = out.blocks.back();
+            block.descriptor = FiniteSpecies{out.blocks.size() - 1};
             Index width = block.dimension * copies;
             if (!width)
                 continue;
@@ -305,6 +308,7 @@ template <RealScalar R> struct Builder {
                 for (auto& row : rows)
                     row = columns(row, 0, m);
                 append("l" + std::to_string(l), rows);
+                out.blocks.back().descriptor = AtomicSpecies{l, l % 2 ? -1 : 1};
             }
         }
     }
@@ -388,6 +392,9 @@ template <RealScalar R> struct Builder {
                 if (!m)
                     name += "+";
                 transfer(name, units, copies);
+                out.blocks.back().descriptor = AxialSpecies{
+                    m, parity ? std::optional(sign) : std::nullopt,
+                    m == 0 ? std::optional(1) : std::nullopt};
                 for (auto& unit : units) out.checks.emplace_back(std::move(unit), 1);
             }
     }

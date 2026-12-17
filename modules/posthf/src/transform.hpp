@@ -18,6 +18,9 @@ using Columns = std::span<const Index>;
 using Axes = std::array<Columns, 4>;
 
 Index memory_bytes(Index mib);
+Index product(Index a, Index b);
+Index add(Index a, Index b);
+template <RealScalar Real> Index slot_bytes();
 
 // Shared by all live prefixes. The owner must outlive the blocks.
 struct Payload {

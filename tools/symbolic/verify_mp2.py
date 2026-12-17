@@ -2,12 +2,15 @@
 
 Real coefficients, two AO rows, independent formal AO entries (no ERI
 symmetry). Check each coefficient separately for rectangular output.
+MP2-TR-004, MP2-EQ-110 -> MP2-EQ-008: orthogonal real C3 and C3v planes,
+axial planes with mirror and polar atomic vectors including inversion.
+Only these examples; the continuous generators act on every tensor slot.
 """
 
 from itertools import product
 
 try:
-    from sympy import symbols
+    from sympy import Matrix, diag, eye, kronecker_product, sqrt, symbols, zeros
 except ImportError:
     raise SystemExit(77)
 
@@ -32,5 +35,44 @@ def verify():
     print('MP2-TR-003: 64 exact AO coefficients verified')
 
 
+def fixed_space():
+    turn = Matrix([[-1, -sqrt(3)], [sqrt(3), -1]]) / 2
+    mirror = diag(1, -1)
+    for reflect, expected in ((False, 6), (True, 3)):
+        group = [eye(2), turn, turn.T]
+        if reflect:
+            group += [g * mirror for g in group]
+        actions = [kronecker_product(*([g] * 4)) for g in group]
+        p = sum(actions, zeros(16)) / len(group)
+        constraints = Matrix.vstack(*(a - eye(16) for a in actions[1:]))
+        if not (p == p.T == p*p and constraints*p == zeros(constraints.rows, 16)
+                and 16 - constraints.rank() == p.trace() == expected):
+            raise AssertionError(('C3', reflect))
+
+    def derivative(generators):
+        size = kronecker_product(*(eye(g.rows) for g in generators)).rows
+        return sum((kronecker_product(*(g if j == i else eye(g.rows)
+                                       for j, g in enumerate(generators)))
+                    for i in range(4)), zeros(size))
+
+    j = Matrix([[0, -1], [1, 0]])
+    for weights, expected in (((1, 1, 1, 1), 3), ((1, 1, 1, 4), 0), ((1, 1, 2, 4), 1)):
+        constraints = derivative([w*j for w in weights]).col_join(
+            kronecker_product(*([mirror] * 4)) - eye(16))
+        if 16 - constraints.rank() != expected:
+            raise AssertionError(weights)
+    x, z = diag(0, j), diag(j, 0)
+    for count, expected in ((3, 0), (4, 3)):
+        rows = 3**count
+        constraints = Matrix.vstack(*(derivative([g]*count + [zeros(1)]*(4-count))
+                                      for g in (x, z)))
+        if rows - constraints.rank() != (1 if count == 3 else 3):
+            raise AssertionError('proper rotations')
+        if rows - constraints.col_join(((-1)**count - 1)*eye(rows)).rank() != expected:
+            raise AssertionError('inversion')
+    print('MP2-TR-004: exact finite projectors and continuous generator nullities verified')
+
+
 if __name__ == '__main__':
     verify()
+    fixed_space()

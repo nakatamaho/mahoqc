@@ -59,6 +59,11 @@ template <detail::RealType Real> Real atan2(const Real& y, const Real& x) {
     return detail::atan2(y, x);
 }
 
+// One representable step toward positive (upward) or negative infinity.
+template <detail::RealType Real> Real adjacent(const Real& x, bool upward) {
+    return detail::adjacent(x, upward);
+}
+
 // Whether x is neither an infinity nor a NaN.
 template <detail::RealType Real> bool is_finite(const Real& x) { return detail::is_finite(x); }
 

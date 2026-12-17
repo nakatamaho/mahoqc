@@ -1,9 +1,19 @@
-add_library(mahoqc_posthf src/transform.cpp)
+add_library(mahoqc_posthf src/transform.cpp src/slices.cpp src/stream.cpp)
 add_library(mahoqc::posthf ALIAS mahoqc_posthf)
 target_include_directories(mahoqc_posthf PUBLIC include)
 target_link_libraries(mahoqc_posthf
     PUBLIC mahoqc::core mahoqc::linalg
-    PRIVATE mahoqc_warnings)
+    PRIVATE mahoqc::scf mahoqc::symmetry mahoqc_warnings)
+
+add_executable(test_mp2_blocks tests/test_blocks.cpp)
+target_include_directories(test_mp2_blocks PRIVATE src)
+target_link_libraries(test_mp2_blocks PRIVATE mahoqc::posthf mahoqc::scf mahoqc::symmetry mahoqc_warnings)
+add_test(NAME mp2-blocks COMMAND test_mp2_blocks)
+set_tests_properties(mp2-blocks PROPERTIES LABELS "M6;posthf")
+if(MAHOQC_ENABLE_MPFR)
+    add_test(NAME mp2-blocks-512 COMMAND test_mp2_blocks 512)
+    set_tests_properties(mp2-blocks-512 PROPERTIES LABELS "M6;posthf")
+endif()
 
 add_executable(test_mp2_transform tests/test_transform.cpp)
 target_include_directories(test_mp2_transform PRIVATE src)
