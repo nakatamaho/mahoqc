@@ -295,6 +295,38 @@ The article states a CC BY-NC-ND 4.0 licence. Owner decision of
 2026-12-13: the article is cited as the basis of the choice of the most
 abundant isotope; no abundance value from it is stored in the repository.
 
+## Primary references for MP2 (M6)
+
+The original draft recorded Crossref checks of authors, titles, journals,
+volumes, issues, pages and DOIs on 2026-12-17, without the papers. The
+[AI second reading](../notes/mp2/m6-mp2-notes.md#second-reading) that day
+checked passages in the 1975 and 1976 papers, not the DOI records.
+Møller and Plesset (1934) remains metadata only; source fidelity pending.
+
+<a id="moller-plesset-1934"></a>
+### Møller and Plesset — Note on an Approximation Treatment for Many-Electron Systems
+
+- Authors: Chr. Møller; M. S. Plesset
+- Container: Physical Review 46 (7), 618–622 (1934, Crossref)
+- DOI: [`10.1103/PhysRev.46.618`](https://doi.org/10.1103/PhysRev.46.618)
+
+<a id="binkley-pople-1975"></a>
+### Binkley and Pople — Møller–Plesset theory for atomic ground state energies
+
+- Authors: J. S. Binkley; J. A. Pople
+- Container: International Journal of Quantum Chemistry 9 (2), 229–236 (1975, Crossref)
+- DOI: [`10.1002/qua.560090204`](https://doi.org/10.1002/qua.560090204)
+
+<a id="pople-binkley-seeger-1976"></a>
+### Pople, Binkley and Seeger — Theoretical models incorporating electron correlation
+
+- Authors: John A. Pople; J. Stephen Binkley; Rolf Seeger
+- Container: International Journal of Quantum Chemistry 10 (S10), 1–19.
+  Crossref records issue `S10` and online publication 2009-06-18, no print
+  date. The printed heading on p. 1 independently confirms Symposium
+  No. 10, 1–19 (1976).
+- DOI: [`10.1002/qua.560100802`](https://doi.org/10.1002/qua.560100802)
+
 <a id="basis-set-publications"></a>
 ## Original publications of the imported basis sets
 

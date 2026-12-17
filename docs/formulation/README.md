@@ -29,3 +29,5 @@ stay at this level.
 - [`gradients/harmonic-frequencies.md`](gradients/harmonic-frequencies.md):
   finite-difference Hessian, mass weighting, projection and harmonic
   frequencies (M5).
+- [`mp2/mp2.md`](mp2/mp2.md): conventional integral transformation,
+  symmetry selection and spin-resolved RHF and UHF MP2 energy (M6).

@@ -1,0 +1,325 @@
+# Conventional MP2: transformation and energy
+
+M6 in progress, 2026-12-17. The [scope](../notes/mp2/m6-mp2-notes.md#scope)
+is binding. The owner approved the
+[three policy choices](../notes/mp2/m6-mp2-notes.md#proposals) on 2026-12-17. Technical design follows the [specification](../formulation/mp2/mp2.md)
+and [derivation](../derivations/mp2/mp2.md); numerical margins remain
+provisional pending [calibration](../verification/mp2.md). No implementation yet.
+
+## Module and lifetime
+
+Use [layer 4](architecture.md), module and namespace `posthf`, depending on
+`core`, `linalg`, `scf` and `symmetry` through public headers. No general
+correlation framework. The application owns JSON, `io`, `system`, `basis`,
+`integrals` and the SCF driver. In the [driver extension](../../apps/common/scf_calculate.hpp)
+consume `ScfContext` after the solve and before publication. Construct a
+borrowed `Mp2Reference<Real>` from the same `ScfProblem`, successful
+`ScfResult`, effective `ScfOptions` and the final symmetry data exposed by
+[Spatial](../../apps/common/scf_symmetry.hpp). Keep application types out of
+the library. Identity and unchanged lifetime through return are caller
+preconditions, including geometry, ordered basis, integrals and retained span.
+
+`mp2<Real>(Mp2Reference<Real> const&, Mp2Options const&)` takes core count
+and memory limit and returns an owning `Mp2Result<Real>` with energies,
+selections and diagnostics. Validate method, dimensions, finite data,
+history, populations and label consistency; do not certify arbitrary
+supplied orbitals. Use signed `Index`, column-major `linalg` views and the
+resident unpacked [M2 tensor](integrals.md#ordering). Rectangular `PairBlock`
+buffers keep chemist's order, first index fastest, with four local-to-parent
+lists. MO column IDs are spin-local, not interchangeable across spins.
+
+## Reference policy (owner)
+
+Run [M3/M4](scf.md#iteration-and-final-orbitals) afresh for closed-shell RHF
+or UHF only, in enabled real binary32, binary64, binary128 or MPFR at run
+precision. No demotion or complex reference. A compatible v3 `mahoqc-scf`
+restart via `method.guess` supplies initial occupied spaces only. Keep final
+physical orbitals, energies, geometry, retained rank and spin projectors;
+never restore dropped AOs. No stability or spin-purity certification.
+
+Use [M4](symmetry.md#c-scf-contract) by default. After requested subgroup
+selection or M4 descent use the final working group for both spins and both
+stages; no M6 descent. Fixed whole multiplets and determinant signs are
+legal. Broken symmetry requires a compatible final group or explicit
+`symmetry.enabled:false` (M3 geometry, no spatial exclusions). Cancellation
+of broken spin projectors in the total density is insufficient. Preserve
+M4 warnings and input errors. No averaging, reordering an inverted root,
+retry or partial result.
+
+## Core selection (owner)
+
+`mp2.frozen_core` is one integer from zero (default) to the smaller spin
+population. Freeze that many lowest occupied columns independently by
+physical energy per spin, original ID breaking ties. Pair RHF columns;
+UHF spatial cores need not coincide. Require whole copies and a resolved
+cut even off (single-column copies); accidental ties across species count.
+No cut for zero or all occupied in a spin. No element or irrep lists or
+virtual freeze. Validate first, then return exact zero for each sector
+without a possible double.
+
+<a id="gates"></a>
+## Reference checks
+
+The [SCF finalization](../../modules/scf/src/scf.cpp) rotates **within**
+classes. A successful solve and separated levels do not establish sufficient
+stationarity. Under the reference policy require the last history
+row's absolute total-energy change and maximum physical residual each
+strictly below the smaller of its requested threshold and corresponding
+[M3 default](scf.md#thresholds). Judge achieved accuracy, not override size.
+An inadequate success fails numerically without another solve; keep M3
+`not_converged` distinct.
+
+Rebuild physical Focks with public `scf::spin_fock`, compensated exactly
+when SCF used blocking, passing half the total density twice for RHF or
+actual UHF spin densities. For each spin require the Frobenius norm of
+$C^T S C-I$ at most $a_K$ even off. Use [M4 allowances](symmetry.md#arithmetic-gates)
+$a_q=32qe/(1-qe)$ with $e=2^{1-p}$ for $p$ bits; reject $qe\ge1$ or
+$a_q\ge1/4$. Let $r$ be the maximum over spins of the Frobenius norm of
+$C^T F C-\operatorname{diag}(\epsilon)$ using that spin's physical Fock.
+Set $L_E=\max(1\ \mathrm{hartree},\max_{p,\sigma}|\epsilon_p^{\sigma}|)$,
+$d=8\sqrt e\,L_E$ and $g=\max(d,4r)$. Record $r,d,g$; no overrides.
+
+| Scalar | Bits | $d/L_E$ (rounded illustration) |
+| --- | ---: | ---: |
+| binary32 | 24 | 2.76e-3 |
+| binary64 | 53 | 1.19e-7 |
+| binary128 | 113 | 1.11e-16 |
+| MPFR | 256 | 3.32e-38 |
+| MPFR | 512 | 9.77e-77 |
+
+At separation of order $\sqrt e L_E$, operand errors of order $eL_E$
+can cost half the digits. Eight allows four errors and a twofold margin.
+The observed Hermitian defect has spectral norm at most $r$; two ordered
+eigenvalues can approach by $2r$, for which we allow another factor two.
+These provisional safeguards are conservative and the global scale is
+shift-sensitive. Neither defect nor gap bounds SCF root error.
+
+- Before freezing, lowest virtual minus highest occupied must exceed $g$
+  in each spin with both classes, across species, even for fixed roots
+  and uncoupled levels. First active minus last frozen must exceed $g$
+  wherever there is a cut.
+- For every included double, even with zero numerator, compute the negative
+  sum of the two positive particle–hole gaps. Check strictly below $-2g$:
+  an arithmetic invariant, not another tunable threshold. Never shift,
+  reverse sign or screen. Reject nonfinite or range-losing arithmetic
+  throughout, including nonzero products lost to underflow, a nonzero
+  integral or difference squaring to zero or a nonzero numerator dividing
+  to zero. Distinguish exact cancellation from range loss.
+
+## Public M4 handover
+
+Extend the [symmetry public interface](../../modules/symmetry/include/mahoqc/symmetry/species.hpp)
+with a typed descriptor per adapted block supplied by symmetry, not parsed
+from labels. Use final post-descent group, catalogue, adaptation and SCF
+assignments together. Preserve original finite catalogue indices through
+zero-copy omissions, with class membership, real dimension and conjugate
+members. A continuous catalogue is only a rule: adaptation must supply
+harmonic degree (including Cartesian radial copies) or absolute axial
+frequency, inversion sign where applicable and zero-frequency mirror sign.
+Neither ordinal positions nor gaps in populated frequencies determine these.
+
+Use `Adaptation::frame` $X$, `retained` $U$ and `coefficients` $B=XU$.
+For each spin form $Y=X^T S C$, then $L=U^T Y$. Use public checks or
+these equivalents, never private includes:
+
+1. For occupied, frozen, active occupied and virtual selections of rank $s$,
+   test the projector $Y_{\mathrm{sel}}Y_{\mathrm{sel}}^T$ in **X** against
+   each `Adaptation::checks` matrix (operations, generators or Fourier
+   units). Its commutator Frobenius norm must not exceed
+   $a_{2K_{\mathrm r}}\sqrt{s}$ times the supplied generator scale; empty passes.
+2. $B$ orders species, row, copy fastest. Final MO copies have contiguous
+   rows in occupation, energy, species and seed order. Gather original
+   column IDs explicitly from validated species/copy/row assignments,
+   mirroring RHF labels and keeping UHF lists separate. Check coverage,
+   offsets, dimensions and whole rows. Keep full [realified mixing](../derivations/symmetry/point-groups.md#sym-eq-110),
+   including the imaginary multiplicity part, not duplicate real scalars.
+3. Before masking, bound the Frobenius norm of all off-species entries of
+   $L$ by $a_{\max(K,2K_{\mathrm r})}$. Form actual species slices $B_t L_t$
+   with only matching rows of $L$. Reassemble in original column order and
+   compare against $C$ in [S norm](../formulation/symmetry/point-groups.md#sym-eq-009),
+   at most $a_K\sqrt{K_{\mathrm r}}$ using overlap square-root weights for
+   **all** positive modes, even dropped ones. Fail on excessive leakage.
+   Off, use $C$ directly.
+
+## Full-group mask
+
+Make one [rank decision](../formulation/mp2/mp2.md#mp2-eq-008) per sorted
+species multiset shared across all permutations and spins. For linear and
+atomic groups use exact checked integer weight convolution, reflection and
+parity rules [derived here](../derivations/mp2/mp2.md#mp2-eq-111); no
+frequency truncation or finite subgroup approximation.
+
+For a finite group of order $n$ use final class sizes and catalogue order.
+For this calculation only, enclose every elementary endpoint operation by
+stepping the rounded result one representable value down for a lower bound
+and up for an upper bound in the active scalar (MPFR predecessor/successor
+at run precision). Enclose integer conversions if not exact. Require finite
+operands, results and outward steps. Start with stored real character parts;
+add both conjugate members outwards for paired species. Expand the trace
+interval on both sides by the upper bound of $a_{\max(n,4)}$ times real
+dimension, computing the radius outwards including the allowance quotient
+(positive denominator). Multiply four signed intervals successively using
+the minimum lower and maximum upper of all four endpoint products at each
+step. Weight by class sizes, sum in class order and divide by positive $n$
+outwards. Require upper width bound below one and exactly one integer in
+the **closed** interval intersected with zero through the checked product
+of dimensions. Reject ambiguity or inconsistency; prune only rank zero.
+This models empirical M4 trace accuracy, not a proof, general interval
+library or detector of arbitrary corruptions.
+
+## Fused transformation and energy schedule
+
+By [multilinearity](../derivations/mp2/mp2.md#mp2-eq-109) and the
+[invariant projector](../derivations/mp2/mp2.md#mp2-eq-110), use the validated
+MO slices directly on AO slots **1,3,2,4**. Explicit partners can save
+little for one populated species. Reduced channels would need multiplicity,
+phase and exchange recoupling machinery. No second adapted tensor, reduced
+backend, Abelian shortcut or dense OVOV post-filter.
+
+1. In task order AA, BB, AB (reuse RHF AA for BB), enumerate species
+   requests in integral order from eligible doubles. SS uses global
+   $i<j,a<b$; OS uses all alpha-first pairs. Close SS requests under
+   swapping slots 2 and 4 **before** masking. Remove forbidden leaves and
+   prune every prefix without an allowed completion before contracting,
+   including empty batch restrictions. Use the same tree for summation.
+2. For each first-hole species batch keep $U^{(1)}$; for each second-hole
+   species under it keep $U^{(2)}$. Build $U^{(3)}$ once per needed first
+   particle species at that prefix and retain their union until all its
+   children finish. Stream only allowed fourth edges, together for an SS
+   exchange pair in the same hole batch, singly for equal species or OS.
+3. Traverse species by catalogue (continuous: adaptation) order, leaf pairs
+   by lesser then greater tuple, leaves in tuple order. Within species use
+   ascending original IDs, including when species interleave. For each first
+   hole visit each direct domain in leaf order, then $j,a,b$ in ID order.
+   Apply the global SS inequalities regardless of which leaf sorts first;
+   fetch exchange by swapped IDs even for unequal widths or an in-block
+   swap. Square the difference once without a quarter. OS has no exchange.
+   No partner weights. This evaluates [OS](../formulation/mp2/mp2.md#mp2-eq-004)
+   and [SS](../formulation/mp2/mp2.md#mp2-eq-005).
+4. Use scalar dots in ascending contracted index order. Maintain one
+   compensated accumulator per first hole across second species and leaf
+   pairs. Merge finished holes with compensation in first-species then ID
+   order per task, never batch subtotals. Combine SS, then OS, then HF.
+   Require identical energy bits across widths in the [same one-thread context](runtime-model.md#reproducibility),
+   without repeating prefixes. No cross-mode or cross-library bit promise.
+
+Count each visited edge once: $K$ products per output entry. At each depth
+unpruned species and first-hole batches partition the corresponding dense
+row of [the counts](../derivations/mp2/mp2.md#mp2-eq-109). Exchange closure
+cannot exceed that domain. Prefix sharing therefore bounds transformation
+by fifth-order work and energy by fourth-order work.
+
+## Payload planner
+
+Under the memory policy charge concurrent **reserved** rank-four
+capacities, not RSS. For width $w$ and largest second-hole species width
+$h$, a safe live slot bound per task is
+$wK^3+whK^2+whV_{\sigma}K+2whV_{\sigma}V_{\tau}$.
+Plan actual clipped first and second widths $u,v$: reserve $uK^3$,
+$uvK^2$, $uvK$ times the sum of needed third-edge species widths and
+$uv$ times the maximum simultaneous sum of fourth-leaf virtual width
+products (one or two leaves). Release child reservations before changing
+parent, with no transient growth copies. Maximize concurrent bytes over
+prefixes, batches and tasks, including last batches. Charge object size
+plus backend significand allocation at run precision for MPFR. Exclude
+resident M3 AO tensor, SCF storage, matrices, metadata, allocator overhead
+and backend scratch. Check extents, products, sums, bytes and MiB conversion.
+
+Choose the largest fitting common width up to the largest working first-hole
+species, clipping per batch. Streaming rows never changes whole-copy
+selection. No disk. If width one fails report its minimum required bytes.
+Width and peak are both zero iff no transformation remains.
+
+## Executable contract (owner)
+
+`mahoqc-mp2` uses [common invocation](runtime-model.md), JSON only on stdout,
+additive [input v2/output v3](input-output-schema.md). Keep [SCF inputs](scf.md#input-document)
+including system, single-kind basis, `method.name` (`rhf` or `uhf`), guess,
+iteration cap, symmetry, numerics and output. No new input thresholds.
+Register optional top-level `mp2` in the [IO owned-section allowlist](../../modules/io/src/input.cpp)
+and [header](../../modules/io/include/mahoqc/io/input.hpp), run settings and
+typed input path, shared schema and [harness echo/replay](../../tools/mahoqc_regression/tree.py).
+Only this executable opts in; register refusal by all others. Reject unknown
+keys including scale factors. Absent object means both defaults.
+
+| Member | Type, range and default |
+| --- | --- |
+| `frozen_core` | Integer 0 through smaller occupied spin count; default 0 |
+| `memory_mib` | Positive integer times $2^{20}$ bytes, representable; default 512, additional rank-four payload only |
+
+```json
+{
+  "schema":{"name":"mahoqc-input","version":2},
+  "system":{"geometry":{"file":"water.xyz"},"charge":0,"multiplicity":1},
+  "basis":{"name":"sto-3g"},"method":{"name":"rhf"},
+  "numerics":{"scalar_type":"binary64"},"mp2":{"frozen_core":1}
+}
+```
+
+Echo validated defaults and M3/M4 provenance. Replay **echoed input** with
+its local checksummed SCF guess copies. MP2 output is not an SCF restart.
+Keep [HF results](scf.md#output-document-proposed-field-choices) and side-cars,
+including `energy.total` at HF and UHF `spin_squared`. No new integral,
+amplitude or restart files. Add `results.mp2`:
+
+| Member | Contents |
+| --- | --- |
+| `alpha_alpha`, `beta_beta`, `same_spin`, `opposite_spin`, `correlation`, `total` | Unscaled components, sums and HF plus correlation, hartree |
+| `alpha`, `beta` | Each has `frozen` (ascending inline zero-based original occupied IDs), `active_occupied`, `active_virtual` (counts), `gap` (pre-freeze), `freeze_gap` (cut); gaps in hartree or null without boundary |
+| `canonical_defect` | Measured $r$ in hartree |
+| `blocks` | Integer `candidates`, `forbidden`, `transformed`, `batch_width` (columns), `peak_payload_bytes` (planned concurrent bytes) |
+
+Count distinct **ordered spatial species tuples** unioned over eligible
+spin tasks including required exchange leaves before masking, removed by
+mask and retained, respectively. No multiplicity for batches or RHF reuse.
+No eligible doubles gives three zeros; all forbidden gives zero transformed.
+Off or C1 with work gives 1,0,1; C1 retains M4 geometry and checks.
+Keep detailed edge and energy counters private.
+
+Preserve M3/M4 `thresholds`. Add `mp2_energy_change`, `mp2_orbital_gradient`
+(effective minima), `mp2_resolution`, `mp2_gap` ($d,g$), `mp2_denominator`
+($2g$), all hartree; dimensionless `mp2_metric` ($a_K$), `mp2_frame`
+(off-species bound), `mp2_leakage` (S-norm bound), `mp2_character_factor`
+(trace radius per dimension). Use null for inapplicable checks, including
+no evaluated denominators, frame/leakage off and no finite mask evaluation.
+No new warnings.
+
+### Failure order
+
+Preserve common and M3/M4 validation, including early method and guess
+syntax checks. Reject ROHF at method selection where possible. Validate
+MP2 controls and population bound by `before_scf`, after symmetry, basis
+and integral construction but before deferred guess loading. A bad count
+precedes an unreadable restart; a postsolve split or unresolved cut does
+not. After success check reference, gaps, cut, selected spaces, mask,
+memory and arithmetic in order.
+
+| Condition | Kind and location |
+| --- | --- |
+| Invalid method name or MP2 key/value | `invalid_input` at offending path |
+| ROHF or unavailable scalar | `unsupported` at `method.name` or `numerics.scalar_type` |
+| M3 iteration exhaustion | `not_converged`, null |
+| Split copy or unresolved core cut | `invalid_input` at `mp2.frozen_core`, identify spin and boundary |
+| Payload limit too small | `invalid_input` at `mp2.memory_mib` |
+| Tensor extent beyond representable range | `unsupported`, null |
+| Inadequate achieved convergence, metric, projector, leakage, rank, reference gap, denominator or arithmetic failure | `numerical_failure`, null; identify check, spin/indices, measurement and gate as applicable |
+| Impossible internal mapping or unexpected allocation failure | `internal_error` per runtime rules |
+
+Exit 0 on success, 1 on error. No partial HF results or success side-cars
+on calculation failure. Common late `io_failure` and per-file rules apply.
+
+## Implementation parts and acceptance
+
+Start after scientific review. Follow the [verification plan](../verification/mp2.md)
+and update the manual with each user-visible change.
+
+| Part | Acceptance before proceeding |
+| --- | --- |
+| A. Transformation | Rectangular intermediates and outputs versus direct AO, output bits and allocator across widths and types. |
+| B. Symmetry | Typed handover, ranks, emitted tuples, paired leaves, visited prefixes, omissions, zeros and measured peak. |
+| C. Energies | Actual sum work counters and bits, determinant resolvent, gates and calibration, freeze, rotations, additivity and on/off comparisons. |
+| D. Application | Schema, errors, replay, side-cars, hostile subset, executable manual and coverage. |
+| E. Exit | Cumulative M0–M6, samples, independent and bounded external comparisons, source and provenance review and whole-manual rerun against [exit criteria](../../ROADMAP.md). |
+
+No ROHF partition, scaling, fitted, local, Laplace or noncanonical route.
+Gradients, densities and natural orbitals belong to M10.

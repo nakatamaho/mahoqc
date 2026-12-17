@@ -28,6 +28,10 @@ equation numbers. The prefix meanings are centrally defined here.
 | `GRD` | Hartree–Fock nuclear gradients: nuclear repulsion derivative, energy-weighted density, retained-space term, sum rules (M5, proposed) |
 | `OPT` | Geometry optimization: search subspace, trust-region step, BFGS update, convergence test (M5, proposed) |
 | `FRQ` | Finite-difference Hessian, mass weighting, projection of external motions, harmonic frequencies (M5, proposed) |
+| `MP2` | Conventional four-index transformation, symmetry selection and second-order Møller–Plesset energy (M6, proposed) |
+
+`MP2` is introduced for M6 (2026-12-17, proposed); see the
+[M6 notes](../notes/mp2/m6-mp2-notes.md).
 
 The five SCF prefixes are introduced by the M3 documentation (proposed).
 

@@ -12,7 +12,7 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M3 | Hartree-Fock | Self-consistent field and convergence acceleration: restricted (RHF) first, then unrestricted (UHF) and restricted open-shell (ROHF) | Done |
 | M4 | Point-group symmetry | Detection of the molecular point group (all point groups, including the linear and cubic groups) and symmetrization of the geometry; symmetry-adapted AO basis for all point groups, including degenerate irreducible representations; Hartree-Fock (RHF, UHF, ROHF) in the symmetry-adapted basis with irreducible-representation labels of the orbitals and occupations per irreducible representation | Done |
 | M5 | Hartree-Fock gradients, geometry optimization, frequencies | Derivative integrals, analytic Hartree-Fock gradients (RHF, UHF, ROHF), geometry optimization, harmonic frequencies from finite differences of analytic gradients | Done |
-| M6 | MP2 | Integral transformation and second-order perturbation energy | Not started |
+| M6 | MP2 | Integral transformation and second-order perturbation energy | In progress |
 | M7 | Configuration interaction | Determinant-based CI: CIS (excited states), CISD, CASCI, and full CI | Not started |
 | M8 | Reduced density matrices | 1- to 4-particle reduced density matrices from CI wave functions, with checks of contraction, symmetry, N-representability conditions, and the energy recomputed from them | Not started |
 | M9 | CCSD and CCSD(T) | Coupled-cluster singles and doubles on a Hartree-Fock reference, verified against full CI, and the perturbative triples correction (T) | Not started |

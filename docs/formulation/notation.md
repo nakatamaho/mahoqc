@@ -266,6 +266,24 @@ mode index and is distinct from the spin coordinate $\omega$ of
 written with the axis vectors $\mathbf e_{\iota}$, not with a rotation
 vector. $\Pi_S$ is distinct from the search projector $\Pi$.
 
+<a id="mp2-notation"></a>
+## Second-order Møller–Plesset theory (proposed)
+
+M6 keeps $P,Q,R,S$ for combined spin orbitals (in an excitation, holes
+$P,Q$ and particles $R,S$). In a spatial integral $i^{\sigma}$ means the
+spatial part of orbital $i$ in spin set $\sigma$, with coefficients
+$C^{\sigma}$ and energy $\epsilon_i^{\sigma}$; $i\sigma$ denotes the spin
+orbital itself. $\mathcal O_{\sigma},\mathcal V_{\sigma}$ are active
+occupied and virtual spatial index sets, with sizes $O_{\sigma},V_{\sigma}$.
+$G_{iajb}^{\sigma\tau}$ is a transition-pair integral, not the two-index
+RHF Fock contribution. $\Delta_{ijab}^{\sigma\tau}$ is the signed energy
+denominator, not an optimization radius. $E_{\mathrm{SS}},E_{\mathrm{OS}}$
+are same- and opposite-spin corrections. $z$ is a perturbation parameter,
+$n$ a determinant label in state sums. Species labels $t_1,\ldots,t_4$
+refer to whole M4 real species; $\xi_t$ denotes their real character, not
+a Gaussian exponent. Use $B$ for the adapted AO coefficient frame in M6,
+where the ROHF operator is absent.
+
 ## Summation convention
 
 MahoQC documentation MUST NOT assume Einstein summation by default. Sums SHOULD be written explicitly, for example
@@ -430,6 +448,9 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 | Hermite Coulomb integral | $\mathcal R^{(n)}_{tuv}$ | $R_{tuv}$ ([Helgaker, Jørgensen, and Olsen (2000)](../references/bibliography.md#helgaker-jorgensen-olsen-mest), Eq. (9.9.9)); MahoQC uses $R$ for positions and distances |
 
 ## Revision history
+
+- 2026-12-17 (proposed): distinguish spin-specific spatial factors, active
+  spaces, pair integrals and real characters for M6. No equation changes.
 
 - 2026-12-13 (proposed): M5 symbols for nuclear derivatives, energy-weighted
   density, optimization and harmonic analysis. No equation changes.

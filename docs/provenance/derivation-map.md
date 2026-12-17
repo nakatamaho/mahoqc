@@ -237,6 +237,26 @@ job budget follow the owner decisions of 2026-12-14. No equations changed.
 Only MahoQC and general software interfaces were used, not another quantum
 chemistry implementation or library.
 
+## Conventional MP2 (M6)
+
+| Topic | Source references | Notes | Derivation | Normative equations | Symbolic verification | Design | Implementation | Tests | Verification | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A: four-index transformation | [Loos](../references/bibliography.md#loos-2026) (1.378)–(1.384); [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) pp. 764, 766; [Pople et al.](../references/bibliography.md#pople-binkley-seeger-1976) §5 (cost context) | [M6](../notes/mp2/m6-mp2-notes.md) | [`MP2-EQ-109`](../derivations/mp2/mp2.md#mp2-eq-109) | [`MP2-EQ-002`](../formulation/mp2/mp2.md#mp2-eq-002) | MP2-TR-003 planned | [Fused contractions and batches](../design/mp2.md) | Pending | Direct AO oracle planned | [Plan](../verification/mp2.md) | For review |
+| B: full-group selection | [M4 actions](../formulation/symmetry/point-groups.md) and independent derivation | [M6](../notes/mp2/m6-mp2-notes.md) | [`MP2-EQ-110`](../derivations/mp2/mp2.md#mp2-eq-110)–[`MP2-EQ-111`](../derivations/mp2/mp2.md#mp2-eq-111) | [`MP2-EQ-008`](../formulation/mp2/mp2.md#mp2-eq-008) | MP2-TR-004 planned | [Partner blocks](../design/mp2.md) | Pending | Generator and dense oracles planned | [Plan](../verification/mp2.md) | For review |
+| C–E: RHF and UHF spin energies, freeze and additivity | [Binkley and Pople](../references/bibliography.md#binkley-pople-1975) (1)–(4); [Pople et al.](../references/bibliography.md#pople-binkley-seeger-1976) (2)–(12), (14), §6; [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) (14.1.21), (14.2.53); [Loos](../references/bibliography.md#loos-2026) (1.367)–(1.375); [M3](../formulation/scf/hartree-fock.md) | [M6](../notes/mp2/m6-mp2-notes.md) | [`MP2-EQ-101`](../derivations/mp2/mp2.md#mp2-eq-101)–[`MP2-EQ-108`](../derivations/mp2/mp2.md#mp2-eq-108), [`MP2-EQ-112`](../derivations/mp2/mp2.md#mp2-eq-112) | [`MP2-EQ-001`](../formulation/mp2/mp2.md#mp2-eq-001)–[`MP2-EQ-007`](../formulation/mp2/mp2.md#mp2-eq-007) | MP2-TR-001 and MP2-TR-002 planned | [Reference and application](../design/mp2.md) | Pending | Determinant oracle and regressions planned | [Plan](../verification/mp2.md) | For review |
+
+2026-12-17: AI-assisted documentation only. Based on the listed readings,
+MahoQC equations and owner requirements. No external QC implementation was
+consulted or translated; no relevant source exposure identified in this work.
+At first drafting all three primary papers had metadata only. The
+[AI second reading](../notes/mp2/m6-mp2-notes.md#second-reading) checked
+the two UHF papers, MEST and Loos, separately from prior reviewer and
+Crossref checks. Møller and Plesset (1934) remains metadata only, source
+fidelity pending. The fused schedule and validation gates are MahoQC
+design, not source claims. [Three owner proposals](../notes/mp2/m6-mp2-notes.md#proposals)
+remain open. M6 in progress: no production evidence or external validation;
+[O2 probe disagreement](../verification/mp2.md) unresolved, not a reference.
+
 ## Black-box validation
 
 M4 part D (2026-12-13 JST): [regressions](../../regressions/M000004/README.md),
