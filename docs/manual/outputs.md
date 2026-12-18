@@ -36,6 +36,11 @@ and numerical context, with **one** backend thread
 can include varying temporary names. A failed stdout write can leave no
 usable document (exit 1 and a diagnostic on stderr for a write error).
 
+[`mahoqc-mp2`](mahoqc-mp2.md#output) keeps `results.energy.total` at HF and
+adds `results.mp2.total` (hartree) and `mp2_` thresholds. Only the HF
+matrices and any archived guess copies are side-cars. Replay `input`, not
+the MP2 output as a restart file.
+
 In the SCF family `input.numerics.thresholds.symmetry_distance` records an
 optional override only. Top-level `thresholds.symmetry_distance` and
 `symmetry_arithmetic` are effective distances in bohr, both null for a

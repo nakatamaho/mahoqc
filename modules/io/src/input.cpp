@@ -222,9 +222,10 @@ OutputOptions read_output(const JsonValue& document, const InputSource& source, 
 
 // The optional top-level sections that one executable may own and accept
 // (docs/design/gradients.md, "The executables": `optimization` for
-// mahoqc-optimize, `frequencies` for mahoqc-frequencies). Every other
+// mahoqc-optimize, `frequencies` for mahoqc-frequencies; docs/design/mp2.md
+// for mahoqc-mp2). Every other
 // executable refuses them as unknown keys.
-constexpr std::array<std::string_view, 2> owned_section_names{"optimization", "frequencies"};
+constexpr std::array<std::string_view, 3> owned_section_names{"optimization", "frequencies", "mp2"};
 
 void check_document(const JsonValue& document, std::initializer_list<std::string_view> sections) {
     require_kind(document, JsonKind::object, std::string(document_location));

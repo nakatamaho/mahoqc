@@ -1,7 +1,7 @@
 # Verification of conventional MP2
 
 M6, 2026-12-17. [Part A](#part-a-results), [part B](#part-b-results)
-and [part C](#part-c-results) results are recorded below; parts D–E remain planned. The
+[part C](#part-c-results) and [part D](#part-d-results) results are recorded below; part E remains planned. The
 [three policy choices](../notes/mp2/m6-mp2-notes.md#proposals) were approved by the owner on 2026-12-17.
 Use the [derivation](../derivations/mp2/mp2.md), [specification](../formulation/mp2/mp2.md)
 and [parts A–E](../design/mp2.md). Record results and failures separately
@@ -981,6 +981,111 @@ a quarter of the outward spacing. All products and quotients are exact.
 Zero terms leave the quarter-step residual recoverable; nearest-even ties
 carry at most half a spacing. Each four increments reach the next exact
 spacing, so require $-1/2-2^{1-p}$, not the naive −1/2.
+
+<a id="part-d-results"></a>
+## Part D results
+
+The [manual example](../manual/mahoqc-mp2.md) on GCC sanitizer Debug
+returned HF −1.1167143251757694, opposite spin −0.013157870046229422,
+same spin zero and corrected total −1.1298721952219988 hartree. The
+single ordered H2 block used width one and 120 bytes. This checks the
+published fields, not the physical accuracy of the energy.
+
+In the [executable test](../../apps/mp2/tests/test_mp2.py) the triplet
+three-hydrogen cation had two occupied alpha orbitals of opposite parity
+and two even virtuals. The single candidate was forbidden, with no
+transformation, payload or denominator test. Atomic H had no candidates.
+A neon cut after three occupied columns split the alpha multiplet. With
+an unreadable guess this cut instead reported the file error, whereas
+six frozen columns still failed at `mp2.frozen_core`.
+
+### Application runs
+
+One default CTest pass per configuration, sequential builds at `-j4`,
+CTest at `-j2`, nice 19 and one OpenBLAS thread on a shared host. Times
+are wall seconds; the last three columns are the new executable tests.
+No timeout or skip occurred.
+
+| Configuration | Passed / total | Suite | Contract | Replay | Hostile |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| GCC sanitizer Debug | 320 / 321 | 2833.14 | 10.57 | 4.38 | 5.19 |
+| Clang Release | 321 / 321 | 193.11 | 0.49 | 0.24 | 0.26 |
+| GCC all-types sanitizer Debug | 488 / 488 | 3441.59 | 11.24 | 12.25 | 11.92 |
+| GCC all-types Release | 488 / 488 | 463.34 | 0.70 | 0.71 | 0.77 |
+
+The first suite failed only `scalar-rules` on four deduced types in the
+[application](../../apps/mp2/main.cpp). After making the types explicit,
+the rebuilt Debug target passed the checker and all three executable tests
+(4/4, 10.60 s); the whole suite was not repeated. During test development,
+the H2 check initially overlooked the existing constrained-SCF warning and
+the inline triplet shells were not in atom order. The corrected checks
+compare the HF results, thresholds and warnings with `mahoqc-scf` and use
+atom-ordered shells.
+
+Replay covered binary32 RHF and binary64 UHF, plus binary128 RHF and
+256-bit MPFR UHF when built. It checked local starting copies byte for
+byte, checked all file digests, removed the SCF archive and compared the
+replayed output outside `run`, retaining JSON number tokens. The
+[hostile subset](README.md#hostile-environment) also compared with a
+clean-environment replay. A damaged local copy was refused. Neither the
+SCF nor MP2 program accepted MP2 output as a restart file.
+
+### Compatibility and mutation checks
+
+All seven earlier programs matched an all-types GCC Release build of
+`git archive 02b39a8` on the 58 regression inputs as stored (51 successes,
+7 errors) and 20 samples (all successful). Exit status, stderr, stdout
+bytes and digests of 149 side-cars matched after excluding only source
+revision, start and wall time and different build and scratch roots.
+Input v2 and output v3 did not change.
+
+The Clang scratch control passed. Seven separately compiled mutants each
+failed the contract test: ROHF located at `method` rather than `method.name`,
+control validation moved after solve (missing restart won over excessive
+count), omitted default `memory_mib`, `mahoqc-system` opting into `mp2`,
+`results` on nonconvergence, dimensionless correlation and transformed
+count written as forbidden count. These are application checks, not an
+independent molecular oracle or external validation.
+
+### Part D review checks
+
+The binary64 contract distinguished the active occupied/virtual counts
+for atomic H (alpha 1/0, beta 0/1) and linear doublet H4+ (2/2, 1/3).
+For H4+, alpha–alpha was negative and beta–beta was zero.
+H2 retained both 0.1 SCF overrides but reported the tighter defaults for
+MP2. Its metric allowance matched the [two-AO gate](../design/symmetry.md#arithmetic-gates).
+With a valid Ne file restart, the alpha split at boundary 3 left the new
+directory empty and returned no results.
+
+On all-types GCC Release, scratch contract and replay controls exited 0.
+Each injected fault below made the indicated test exit 1. These were
+changes to observed output or files, not production defects.
+
+| Injection (separate runs unless combined) | Detecting check |
+| --- | --- |
+| Copy alpha selection to beta, alone or together with alpha–alpha to beta–beta | Atomic H beta counts |
+| Copy only alpha–alpha to beta–beta; swap both spins' `gap` and `freeze_gap` | H4+ zero beta–beta; H4+ null cuts, respectively |
+| Add `extra: 1` to `results.mp2`, `alpha`, `beta` or `blocks` | Exact member sets |
+| Replace `mp2_metric` with `mp2_resolution`; replace each loose H2 MP2 minimum separately with its SCF override | H2 arithmetic allowance; corresponding default |
+| Set total density SHA-256 to 64 zeros | Contract HF comparison and replay digest recomputation |
+| Publish the starting coefficient copy on Ne failure | Unchanged directory in `invoke` |
+
+One default suite per build at `-j2`, nice 19, one OpenBLAS thread and
+German decimal-comma locale for hostile tests. Times are wall seconds.
+No skips, disabled tests or timeouts. Both all-types builds included
+256-bit MPFR in replay and hostile mode.
+
+| Configuration | Passed / total | Suite | Contract | Replay | Hostile |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| GCC sanitizer Debug | 321 / 321 | 1595.73 | 10.87 | 3.97 | 4.94 |
+| Clang Release | 321 / 321 | 241.64 | 0.72 | 0.28 | 0.29 |
+| GCC all-types sanitizer Debug | 488 / 488 | 3628.73 | 11.28 | 10.80 | 12.40 |
+| GCC all-types Release | 488 / 488 | 420.16 | 0.63 | 0.63 | 0.71 |
+
+Repeating the archive comparison above against `02b39a8` found no
+differences across seven programs, 58 regressions
+(including seven expected errors), 20 samples and 149 side-cars. M4 accounted
+for 19 inputs and 44 files; M5 for 12 inputs and 43 files.
 
 ## Part E: regressions, samples and external comparison
 

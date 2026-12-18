@@ -17,7 +17,7 @@ The manual describes; it does not define. The mathematics is defined in
 [`docs/verification/`](../verification/README.md). Where this manual and a
 design document differ, the design document is authoritative; please report
 the difference. The manual covers milestones M0 to M4 and M5 through
-part E, including harmonic frequencies. Milestone status is tracked in
+part E, plus conventional MP2 (M6 part D). Milestone status is tracked in
 [`ROADMAP.md`](../../ROADMAP.md), not inferred from manual coverage.
 
 <a id="how-to-read-it"></a>
@@ -53,6 +53,7 @@ verification record).
 | [mahoqc-scf.md](mahoqc-scf.md) | `mahoqc-scf`: RHF, UHF, ROHF with DIIS, restart and symmetry (M3, M4) |
 | [mahoqc-symmetry.md](mahoqc-symmetry.md) | `mahoqc-symmetry`: point groups, species, adapted basis (M4) |
 | [mahoqc-scf-gradient.md](mahoqc-scf-gradient.md) | `mahoqc-scf-gradient`: the SCF of `mahoqc-scf` followed by the analytic RHF, UHF or ROHF nuclear gradient (M5 part B) |
+| [mahoqc-mp2.md](mahoqc-mp2.md) | `mahoqc-mp2`: unscaled RHF or UHF MP2 energy with optional frozen core (M6 part D) |
 | [mahoqc-frequencies.md](mahoqc-frequencies.md) | `mahoqc-frequencies`: harmonic analysis of finite differences of Hartree–Fock gradients, with isotope overrides (M5 part D) |
 | [mahoqc-optimize.md](mahoqc-optimize.md) | `mahoqc-optimize`: geometry optimization by trust-region BFGS in Cartesian coordinates with analytic Hartree–Fock gradients, with or without symmetry (M5 part C) |
 
@@ -81,6 +82,7 @@ verification record).
 | Gradient sum rules and point-group covariance | M5 B | [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#sum-rules-and-symmetry-covariance) | [`GRD-EQ-006`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-006), [`GRD-EQ-007`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-007) | [Helgaker et al. 2000](../references/bibliography.md#helgaker-jorgensen-olsen-mest) | [`gradients.md`](../verification/gradients.md#part-b-implementation-record) |
 | Finite-difference Hessian and harmonic modes | M5 D | [`mahoqc-frequencies`](mahoqc-frequencies.md) | [`FRQ-EQ-001`](../formulation/gradients/harmonic-frequencies.md#frq-eq-001)–[`FRQ-EQ-005`](../formulation/gradients/harmonic-frequencies.md#frq-eq-005) | [Pulay 1969](../references/bibliography.md#pulay-1969), [Wang et al. 2021](../references/bibliography.md#wang-2021), [Meija et al. 2016](../references/bibliography.md#meija-2016) | [Part D](../verification/gradients.md#part-d-implementation-record) |
 | Geometry optimization: trust-region BFGS, convergence on forces and displacements | M5 C | [`mahoqc-optimize`](mahoqc-optimize.md#trust-region-bfgs-optimization) | [`OPT-EQ-003`](../formulation/gradients/geometry-optimization.md#opt-eq-003)–[`OPT-EQ-006`](../formulation/gradients/geometry-optimization.md#opt-eq-006), [`gradients.md`](../design/gradients.md#optimizer) | [Fletcher 1970](../references/bibliography.md#fletcher-1970), [Schlegel 1982](../references/bibliography.md#schlegel-1982), [Pulay 1969](../references/bibliography.md#pulay-1969) | [`gradients.md`](../verification/gradients.md#part-c-implementation-record) |
+| Conventional MP2 | M6 D | [`mahoqc-mp2`](mahoqc-mp2.md#conventional-mp2) | [`MP2-EQ-007`](../formulation/mp2/mp2.md#mp2-eq-007) | [Pople et al. 1976](../references/bibliography.md#pople-binkley-seeger-1976) | [MP2](../verification/mp2.md) |
 | Search subspace without rigid motions; symmetry-constrained optimization | M5 C | [`mahoqc-optimize`](mahoqc-optimize.md#search-subspace-rigid-motions-and-symmetry) | [`OPT-EQ-001`](../formulation/gradients/geometry-optimization.md#opt-eq-001), [`OPT-EQ-002`](../formulation/gradients/geometry-optimization.md#opt-eq-002), [`gradients.md`](../design/gradients.md#rigid-motion-vectors) | [Pulay 1969](../references/bibliography.md#pulay-1969), [Helgaker et al. 2000](../references/bibliography.md#helgaker-jorgensen-olsen-mest) | [`gradients.md`](../verification/gradients.md#part-c-implementation-record) |
 
 <a id="library-level-features"></a>

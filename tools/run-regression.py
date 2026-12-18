@@ -62,7 +62,7 @@ from mahoqc_regression.compare import (compare_with_expected_error, compare_with
 from mahoqc_regression.documents import DocumentError, case_name_problem, milestone_number, printable  # noqa: E402
 from mahoqc_regression.jsontext import JsonError, load_file  # noqa: E402
 from mahoqc_regression.symmetry_checks import check_symmetry  # noqa: E402
-from mahoqc_regression.tree import (FAST_CASE_SECONDS, M5_PROGRAMS, Tree, case_external_problems,  # noqa: E402
+from mahoqc_regression.tree import (EXTENDED_SCF_PROGRAMS, FAST_CASE_SECONDS, Tree, case_external_problems,  # noqa: E402
                                    reference_revision_problems, run_case)
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -97,7 +97,7 @@ def run_one(tree: Tree, name: str, tag: str, milestone: str, options: argparse.N
         used = [tag] + ([other for other in case.comparison.success_tags if other != tag and
                          exact.parse_scalar_tag(other).precision_bits > scalar_type.precision_bits]
                         if tag == "binary64" else [])
-        if case.comparison.program in M5_PROGRAMS:
+        if case.comparison.program in EXTENDED_SCF_PROGRAMS:
             # Validate stored echoes and side-cars as well as revisions. Live
             # runs independently expand the case for their requested type.
             problems += tree.check_one(name)

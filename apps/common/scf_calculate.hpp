@@ -479,6 +479,7 @@ JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
     const auto name = read_string(require_member(input.method, "name", "method"), "method.name");
     const bool uhf = name == "uhf", rohf = name == "rohf";
     if (!uhf && !rohf && name != "rhf") { throw_invalid_input("method.name", "Unknown SCF method"); }
+    if constexpr (requires { extension.check_method(name); }) { extension.check_method(name); }
     require_known_keys(input.method, {"name", "max_iterations", "guess"}, "method");
     auto options = mahoqc::scf::default_options<Real>();
     if (uhf) { options.method = mahoqc::scf::Method::uhf; }

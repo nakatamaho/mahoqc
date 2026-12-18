@@ -81,6 +81,11 @@ cc-pVDZ at 256 bits write a text side-car of about 28 MB
 ([`water-ccpvdz-mpfr`](../../samples/M000002/water-ccpvdz-mpfr/README.md)).
 These timings illustrate the ratios; they are not a benchmark.
 
+For [MP2](mahoqc-mp2.md#output), inspect the achieved SCF accuracy and the
+reported separation gate `mp2_gap`. A gap that is unresolved at one precision
+can be resolved at another. Increasing precision can also increase the
+transformation memory needed per column.
+
 For a [gradient](mahoqc-scf-gradient.md#limits-per-scalar-type), the SCF
 residual affects the derivative even if the energy appears stable. For an
 [optimization](mahoqc-optimize.md#limits-per-scalar-type), check both the

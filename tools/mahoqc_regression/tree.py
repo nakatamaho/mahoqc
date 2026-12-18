@@ -530,15 +530,18 @@ def check_geometry_limits(effective: dict, supplied: dict, scalar: exact.ScalarT
         raise DocumentError([f"Effective symmetry_distance differs from the override in {scalar.tag}"])
 
 
-M5_PROGRAMS = ("mahoqc-scf-gradient", "mahoqc-optimize", "mahoqc-frequencies")
+EXTENDED_SCF_PROGRAMS = ("mahoqc-scf-gradient", "mahoqc-optimize", "mahoqc-frequencies", "mahoqc-mp2")
 
 
-def m5_thresholds(program: str, echo: dict, supplied: dict, output: dict | None, scalar: exact.ScalarType) -> dict:
+def extended_thresholds(program: str, echo: dict, supplied: dict, output: dict | None, scalar: exact.ScalarType) -> dict:
     """Validate diagnostics separately from defaults that enter the echo."""
     keys = {"overlap_eigenvalue", "energy_change", "orbital_gradient"}
     geometry = {"symmetry_distance", "symmetry_arithmetic"}
     diagnostics = {"gradient_symmetry"}
-    if program != "mahoqc-scf-gradient":
+    if program == "mahoqc-mp2":
+        diagnostics = {"mp2_energy_change", "mp2_orbital_gradient", "mp2_resolution", "mp2_gap",
+                       "mp2_denominator", "mp2_metric", "mp2_frame", "mp2_leakage", "mp2_character_factor"}
+    elif program != "mahoqc-scf-gradient":
         diagnostics.add("energy_resolution")
     if program == "mahoqc-frequencies":
         keys.add("finite_difference_step")
@@ -570,8 +573,22 @@ def m5_thresholds(program: str, echo: dict, supplied: dict, output: dict | None,
             or (enabled and symmetry["detected_group"] == "undetermined")):
         raise DocumentError(["Invalid results.reference.symmetry" if frequency else "Invalid results.symmetry"])
     unavailable = len(echo["system"]["geometry"]["atoms"]) == 1 or symmetry["detected_group"] == "undetermined"
+    inactive = set()
+    if program == "mahoqc-mp2":
+        mp2 = results.get("mp2")
+        blocks = mp2.get("blocks") if isinstance(mp2, dict) else None
+        if not isinstance(blocks, dict) or any(integer_value(blocks.get(k)) is None
+                                               for k in ("candidates", "transformed")):
+            raise DocumentError(["Missing MP2 block counts"])
+        if not enabled:
+            inactive.update(("mp2_frame", "mp2_leakage"))
+        if not integer_value(blocks["transformed"]):
+            inactive.add("mp2_denominator")
+        if (not enabled or not integer_value(blocks["candidates"])
+                or symmetry.get("working_group") in ("O(3)", "Cinfv", "Dinfh")):
+            inactive.add("mp2_character_factor")
     for key, value in effective.items():
-        if unavailable and key in geometry:
+        if key in inactive or (unavailable and key in geometry):
             if value is not None:
                 raise DocumentError([f"Expected null {key}"])
         elif not isinstance(value, JsonNumber if scalar.name in ("binary32", "binary64") else str):
@@ -579,7 +596,7 @@ def m5_thresholds(program: str, echo: dict, supplied: dict, output: dict | None,
     check_geometry_limits(effective, supplied, scalar, unavailable)
     if unavailable and "symmetry_distance" in supplied:
         positive_threshold("symmetry_distance", supplied, scalar)
-    for key in keys | diagnostics:
+    for key in (keys | diagnostics) - inactive:
         value = positive_threshold(key, effective, scalar)
         if key in supplied and value != positive_threshold(key, supplied, scalar):
             raise DocumentError([f"Effective {key} differs from the override in {scalar.tag}"])
@@ -628,7 +645,7 @@ def expected_echo(case: Case, scalar_type: exact.ScalarType, input_stem: str = "
     numerics_echo["threads"] = numerics.get("threads", JsonNumber("1"))
     numerics_echo["thresholds"] = {}
     program = case.comparison.program if case.comparison else None
-    if program in M5_PROGRAMS:
+    if program in EXTENDED_SCF_PROGRAMS:
         if (not isinstance(document.get("method"), dict) or not isinstance(document.get("basis"), dict)
                 or not isinstance(document.get("symmetry", {}), dict)
                 or not isinstance(document.get("frequencies", {}), dict)
@@ -637,7 +654,12 @@ def expected_echo(case: Case, scalar_type: exact.ScalarType, input_stem: str = "
         echo["method"] = {"max_iterations": JsonNumber("200"), "guess": {"kind": "core"}} | document["method"]
         echo["basis"] = {"functions": "spherical"} | document["basis"]
         echo["symmetry"] = {"enabled": True} | document.get("symmetry", {})
-        if program == "mahoqc-frequencies":
+        if program == "mahoqc-mp2":
+            controls = document.get("mp2", {})
+            if not isinstance(controls, dict) or not controls.keys() <= {"frozen_core", "memory_mib"}:
+                raise DocumentError(["Invalid mp2 controls"])
+            echo["mp2"] = {"frozen_core": JsonNumber("0"), "memory_mib": JsonNumber("512")} | controls
+        elif program == "mahoqc-frequencies":
             echo["frequencies"] = {"masses": []} | document.get("frequencies", {})
         elif program == "mahoqc-optimize":
             echo["optimization"] = {
@@ -646,7 +668,7 @@ def expected_echo(case: Case, scalar_type: exact.ScalarType, input_stem: str = "
                 "max_trust_radius": {"value": JsonNumber("1e+00"), "unit": "bohr"},
                 "initial_hessian_scale": {"value": JsonNumber("5e-01"), "unit": "hartree_per_bohr_squared"},
             } | document.get("optimization", {})
-        numerics_echo["thresholds"] = m5_thresholds(program, echo, numerics.get("thresholds", {}), output, scalar_type)
+        numerics_echo["thresholds"] = extended_thresholds(program, echo, numerics.get("thresholds", {}), output, scalar_type)
     elif program in ("mahoqc-scf", "mahoqc-symmetry"):
         # Only the solver defaults enter the echo. Geometry limits are
         # diagnostics; preserve the original text of any distance override.
@@ -805,7 +827,7 @@ def run_case(tree: Tree, case: Case, scalar_type: exact.ScalarType, program: Pat
         return result
     result.problems += check_output(result.document, scalar_type, completed.returncode, expected)
     if (not result.problems and expected is None and case.comparison
-            and case.comparison.program in M5_PROGRAMS):
+            and case.comparison.program in EXTENDED_SCF_PROGRAMS):
         try:
             echo = expected_echo(case, scalar_type, output=result.document)
             difference = first_difference(result.document.get("input"), echo)

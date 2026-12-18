@@ -160,6 +160,7 @@ the overlap matrix, has the unit name `dimensionless`
 | `method` | Method name and its options | The design document of each method module |
 | `symmetry` | Optional object; SCF defaults to enabled. Standalone accepts geometry and subgroup requests. Other programs pass it through. | [Symmetry](symmetry.md#input-and-catalogue-discovery) |
 | `basis` | Basis set selection, where the method uses one | [`integrals.md`](integrals.md#input-document) ("Input document") and [`basis.md`](basis.md) (M2) |
+| `mp2` | Optional `frozen_core` and `memory_mib` integers for `mahoqc-mp2` only; additive in v2, with HF plus `results.mp2` and MP2 thresholds in v3 | [MP2 contract](mp2.md#executable-contract-owner) |
 | `optimization`, `frequencies` | Optional objects accepted only by their respective drivers | [Gradient applications](gradients.md#input-documents) |
 | `numerics` | Scalar type, precision for `mpfr`, thread count, thresholds | This document and [`scalar-types.md`](scalar-types.md) |
 | `output` | Where side-car files are written and when | This document and [`side-car-format.md`](side-car-format.md) |

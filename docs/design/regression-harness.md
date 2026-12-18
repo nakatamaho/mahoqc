@@ -441,6 +441,13 @@ any of these three programs for a success case, `run-regression` applies
 the same stored case checks as `check-regression-files --case`. An expected
 error has no self reference.
 
+For [MP2](mp2.md#executable-contract-owner) use the same fresh and stored
+checks, expanding the SCF controls and both MP2 defaults. Check all nine
+additional effective limits separately, including nulls for inactive checks;
+never replay them as input thresholds. The executable tests also exercise
+archived `record` echoes with local coefficient copies. A regression tree
+does not package arbitrary earlier runs as `file` guesses.
+
 Direct `compare-output` has no case input to expand. When `results.final_geometry`
 is selected for a self comparison, the comparator requires nonempty atom
 lists and checks the element names in order against each document's own

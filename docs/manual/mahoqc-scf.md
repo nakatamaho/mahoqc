@@ -13,9 +13,10 @@ Design: [`docs/design/scf.md`](../design/scf.md) and, for symmetry,
 [`docs/design/symmetry.md`](../design/symmetry.md#c-scf-contract).
 Source: [`apps/scf/main.cpp`](../../apps/scf/main.cpp) and the SCF driver
 that it shares with [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md) since
-M5 part B, [`mahoqc-optimize`](mahoqc-optimize.md) since M5 part C and
-[`mahoqc-frequencies`](mahoqc-frequencies.md) since M5 part D
-(the `frequencies` section, `finite_difference_step`, the `optimization`
+M5 part B, [`mahoqc-optimize`](mahoqc-optimize.md) since M5 part C,
+[`mahoqc-frequencies`](mahoqc-frequencies.md) since M5 part D and
+[`mahoqc-mp2`](mahoqc-mp2.md) since M6 part D
+(the `mp2` and `frequencies` sections, `finite_difference_step`, the `optimization`
 section and the force and displacement thresholds of
 `mahoqc-optimize` are refused here as unknown keys): [`apps/common/scf_driver.hpp`](../../apps/common/scf_driver.hpp),
 [`apps/common/scf_calculate.hpp`](../../apps/common/scf_calculate.hpp),
@@ -137,8 +138,8 @@ and [symmetry design](../design/symmetry.md#restart-and-failure-paths).
 <a id="restart-archive"></a>
 #### Restart archive shared by the SCF family
 
-For `file`, SCF accepts only SCF; gradient, optimization and frequencies
-accept SCF or SCF-gradient, never optimization or frequencies. Supply a
+For `file`, SCF and MP2 accept only SCF; gradient, optimization and frequencies
+accept SCF or SCF-gradient. No program accepts an MP2 output as a restart. Supply a
 successful version-3 output, not an input or a bare archive. The loader
 uses the source's echoed **original** inline geometry, not the projected
 result. It does not follow an old XYZ path. For either selector, loading

@@ -5,8 +5,8 @@ is binding. The owner approved the
 [three policy choices](../notes/mp2/m6-mp2-notes.md#proposals) on 2026-12-17. Technical design follows the [specification](../formulation/mp2/mp2.md)
 and [derivation](../derivations/mp2/mp2.md); numerical margins remain
 provisional pending [calibration](../verification/mp2.md). Part A implements the rectangular kernel; part B adds the final-group stream.
-Part C consumes that stream in the library. The executable contract below
-remains a plan for part D.
+Part C consumes that stream in the library. Part D exposes the library through
+[mahoqc-mp2](../../apps/mp2/main.cpp).
 
 ## Module and lifetime
 
@@ -297,6 +297,7 @@ is its width-one first-batch peak times the common width clipped to its
 length. Take the maximum across species and tasks, not the product of
 independent maxima. This also accounts for an empty last batch.
 
+<a id="executable-contract-owner"></a>
 ## Executable contract (owner)
 
 `mahoqc-mp2` uses [common invocation](runtime-model.md), JSON only on stdout,
@@ -351,6 +352,17 @@ Preserve M3/M4 `thresholds`. Add `mp2_energy_change`, `mp2_orbital_gradient`
 no evaluated denominators, frame/leakage off and no finite mask evaluation.
 No new warnings.
 
+### Encoding (clarified in implementation (M6 part D))
+
+As in M3, energies and non-null gaps and defects under `results` are
+quantities with `unit: "hartree"`; top-level thresholds are working-type
+reals or null, not quantity objects. Only the SCF controls and any supplied
+distance override enter `input.numerics.thresholds`. Both defaulted MP2
+integers enter `input.mp2`. The common reader checks the section's object
+kind at envelope validation. Its contents are deferred as below. MiB must
+convert to bytes in a signed 64-bit index.
+
+<a id="failure-order"></a>
 ### Failure order
 
 Preserve common and M3/M4 validation, including early method and guess
