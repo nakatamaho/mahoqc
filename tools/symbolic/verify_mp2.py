@@ -1,4 +1,10 @@
-"""MP2-TR-003, docs/derivations/mp2/mp2.md: MP2-EQ-109 -> MP2-EQ-002.
+"""docs/derivations/mp2/mp2.md, exact finite examples.
+MP2-TR-001: MP2-EQ-101 -> MP2-EQ-102 -> MP2-EQ-103, isolated reference,
+real symmetric perturbation, intermediate normalization, nonzero gaps.
+MP2-TR-002: MP2-EQ-106,107 -> MP2-EQ-004..006, orthogonal spin labels,
+real spatial integrals with electron interchange symmetry; identical
+spatial frames only for the final closed-shell reduction.
+MP2-TR-003: MP2-EQ-109 -> MP2-EQ-002.
 
 Real coefficients, two AO rows, independent formal AO entries (no ERI
 symmetry). Check each coefficient separately for rectangular output.
@@ -13,6 +19,44 @@ try:
     from sympy import Matrix, diag, eye, kronecker_product, sqrt, symbols, zeros
 except ImportError:
     raise SystemExit(77)
+
+
+def projection():
+    z, e, first, second = symbols('z e first second', real=True)
+    a, b = symbols('a b', nonzero=True, real=True)
+    x, y, w, u, v, t = symbols('x y w u v t', real=True)
+    c, d, f, g = symbols('c d f g', real=True)
+    h = diag(e, e+a, e+b) + z*Matrix([[w, x, y], [x, u, t], [y, t, v]])
+    psi = Matrix([1, z*c+z**2*f, z*d+z**2*g])
+    residual = h*psi - (e+z*first+z**2*second)*psi
+    linear = [r.expand().coeff(z) for r in residual]
+    if linear != [w-first, a*c+x, b*d+y]:
+        raise AssertionError('first order')
+    quadratic = residual[0].expand().coeff(z, 2)
+    if quadratic != x*c+y*d-second:
+        raise AssertionError('second order')
+    if quadratic.subs({c: -x/a, d: -y/b, second: -x**2/a-y**2/b}).expand():
+        raise AssertionError('spectral sum')
+    print('MP2-TR-001: two orthogonal components and reference projection')
+
+
+def spin():
+    x, y = symbols('direct exchange', real=True)
+    by_spin = [0, 0, 0]
+    for i, j, a, b in product(range(2), repeat=4):
+        coupling = int((i, j) == (a, b))*x - int((i, j) == (b, a))*y
+        by_spin[i+j] += coupling**2
+    # Each unlike-spin assignment is relabelled into alpha-first order;
+    # exchange-ordered y then denotes the same alpha-first direct integral.
+    if by_spin[0] != (x-y)**2 or by_spin[2] != (x-y)**2:
+        raise AssertionError('same spin')
+    if by_spin[1] != 2*x**2+2*y**2 or by_spin[1].subs(y, x)/4 != x**2:
+        raise AssertionError('opposite spin')
+    # Average the closed-shell integrand over both virtual orders.
+    ordered = x*(2*x-y) + y*(2*y-x)
+    if (ordered - x**2 - y**2 - (by_spin[0]+by_spin[2])/2).expand():
+        raise AssertionError('closed shell')
+    print('MP2-TR-002: sixteen spin assignments and closed-shell pairing')
 
 
 def verify():
@@ -74,5 +118,7 @@ def fixed_space():
 
 
 if __name__ == '__main__':
+    projection()
+    spin()
     verify()
     fixed_space()

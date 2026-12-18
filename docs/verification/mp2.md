@@ -1,7 +1,7 @@
 # Verification of conventional MP2
 
-M6, 2026-12-17. [Part A](#part-a-results) and [part B](#part-b-results)
-results are recorded below; parts C–E remain planned. The
+M6, 2026-12-17. [Part A](#part-a-results), [part B](#part-b-results)
+and [part C](#part-c-results) results are recorded below; parts D–E remain planned. The
 [three policy choices](../notes/mp2/m6-mp2-notes.md#proposals) were approved by the owner on 2026-12-17.
 Use the [derivation](../derivations/mp2/mp2.md), [specification](../formulation/mp2/mp2.md)
 and [parts A–E](../design/mp2.md). Record results and failures separately
@@ -19,7 +19,7 @@ mask and record any remaining source hold at exit.
 ## Mathematical checks
 
 Use [verify_mp2.py](../../tools/symbolic/verify_mp2.py) with exact SymPy arithmetic
-(MP2-TR-003 and MP2-TR-004 implemented; the other checks are planned). Identify
+(MP2-TR-001 through MP2-TR-004 implemented for finite examples). Identify
 assumptions, equation IDs and transformation in its header. Require exact
 zero differences, not floating-point substitutions.
 
@@ -32,8 +32,9 @@ zero differences, not floating-point substitutions.
 
 ## Independent numerical oracles
 
-Plan `tools/reference/mp2-test-values.py` using Python integers, rational
-models and `mpmath`, not a port of the blocked calculation. As with the
+The [part C oracle](../../tools/reference/mp2-test-values.py) uses exact
+rational arithmetic. For nonrational extensions use `mpmath`, not a port
+of the blocked calculation. As with the
 [M3 paired](../../tools/reference/scf-paired-oracle.py) and [unrestricted](../../tools/reference/scf-uhf-oracle.py)
 oracles, keep generation separate from the production path. Record input,
 precision, convergence, provenance and a regeneration command per fixture.
@@ -197,6 +198,100 @@ For end-to-end runs record gap, canonical defect, condition number, SCF
 residual, block counts and component changes on tightening SCF and raising
 precision. Check branch identity first. Failure to resolve a budget is a
 review hold, not permission to increase a tolerance. Integer and categorical results compare exactly.
+
+### Original part C matrix (historical record)
+
+The implementer attests that the cases and limits, including the extra
+sign challenge, were specified before measurement and tolerances were not
+changed. Concrete plans and results appear together in one uncommitted
+diff, not an independently timed preregistration. Retain the original
+criteria and counts as historical evidence, not new confirmation.
+
+Keep the design constants fixed. At 24, 53, 113, 256 and 512 bits use
+absolute per-component fixed-input ceilings of respectively 1e-5, 2e-14,
+2e-32, 2e-75 and 2e-152 hartree for the following bounded matrix. Require
+also the tighter operation-specific envelope; reserve ten percent for
+oracle uncertainty. Exact rational controls need no precision extrapolation.
+
+- Calibration: two-level paired reference with hole zero, transition
+  integral 1/64, gaps 1/2, half, one and twice the unit-scale design
+  resolution. Holdout: integral 1/128, gaps 3/4, three quarters and three
+  times that resolution. Cross with absent/present uncoupled +1000
+  spectator. For near ties scale the integral by the gap to keep the
+  response bounded. Compare global and boundary-only decisions at the same
+  measured defect. Demand refusal exactly at or below the design gate.
+- Basis stress: paired two-function single-centre normalized s Gaussians,
+  exponents (1,64) and (1,1/64); hold out (1,256) and (1,1/256).
+  Use the physical overlap with a manufactured stationary one-body
+  spectrum (0,1), zero interaction, so the exact correction is zero.
+  Require acceptance and no leakage of correlation. This isolates metric
+  conditioning, not molecular SCF convergence.
+- Character controls: exact scalar parity ranks for even and odd sign
+  counts in order two, holding out the corresponding order-four product
+  group. Demand exact ranks and no ambiguity. Any unexpected refusal,
+  acceptance, component outside budget or unresolved comparison is a
+  review hold. Report molecular probes separately from this matrix.
+
+**Original additional fixed-input envelope challenge.**
+Use a three-column sign model with one paired hole at zero, particles at
+1 and 2, unit metric, signs +,+,−. The transition-pair matrix has diagonal
+1/64 and 1/128 and off-diagonal $e$. Perturb the first virtual column by
+adding $e$ times each virtual axis. Use the same absolute ceilings as above
+for each of the forbidden, frame and arithmetic contributions separately;
+require acceptance. This stress case is neither calibration nor a holdout.
+Use exact rational arithmetic at the rounded inputs to separate all three
+changes and bound the floating-point reduction. Keep the same review rule.
+
+<a id="c-confirmation"></a>
+### Supplementary confirmation plan (C-01 and C-05)
+
+Freeze this section through the end marker before new runs. This is a
+local prospective check, not independent time certification, a replacement
+matrix or a tuning set. Any unexpected outcome or unresolved bound stops
+review. At 24, 53, 113, 256 and 512 bits respectively retain absolute
+ceilings 1e-5, 2e-14, 2e-32, 2e-75 and 2e-152 hartree per AA, BB and OS;
+these are acceptance choices, not derived constants. Reserve 10% for
+oracle uncertainty. Use nearest-even arithmetic, $u=2^{-p}$.
+
+**New paired cases.** Identity metric and columns, off, one RHF hole at
+zero, no freeze. Put $d=8\sqrt{2u}$ rounded in type. Use gap $D=5/8$
+with coupling $x=1/256$, or rounded $D=d/4,5d/4$ with $x=D/256$.
+Set the virtual core diagonal to rounded $D+x$, only transition ERI
+$(01|01)=x$ and permutations, all other core and ERI entries zero except
+an optional uncoupled virtual diagonal +1000. Cross all three with both
+spectator choices. Neither ordinary nor near gaps or coupling factors
+repeat the original paired sets. No Gaussian, rank or sign case is reused.
+
+Require $D>\max(Ld,4r)$ strictly, with $L=1000$ for spectator, otherwise
+one; contrast boundary-only $L=1$ with the same defect measured by
+subtracting x from the stored diagonal then comparing with D. No fallback.
+Without spectator accept ordinary and upper near, refuse lower near; with
+spectator refuse both near and accept ordinary except at 24 bits. All
+refusals must be alpha reference gap numerical failures with null location.
+Local prediction: four passes per type. Require exact zero AA and BB,
+OS $-x^2/(2D)$: compare to $-1/81920$ ordinary or $-D/131072$ near.
+Selectors and denominator scaling are exact; one square and one division
+cost at most $(2u+u^2)$ times magnitude; single-term reduction exact.
+Require target difference at most three u times magnitude (ordinary square
+exact, near oracle exact; close subtraction exact), and within 90% ceiling.
+
+**Fixed determinant challenge.** Keep the five-site interaction, levels,
+3/2 populations, beta virtual 3–4 rotation, both core choices and exact
+signed-action tuples in [part C](#part-c-results). Also check the existing
+frozen permutation and unfrozen spin swap. Bound each sector using the sum
+of squared absolute AO product sums (combine direct and exchange before
+squaring) divided by positive excitation energies. Require this sum below
+0.01, 0.03, 0.04 hartree for AA, BB, OS respectively, swapping sectors
+with spins; frozen nonempty sectors below 0.001, empty exactly zero.
+Allow 17u times these caps through quotient (including input rounding),
+4u per compensated level on its absolute inputs, hence 26u overall and
+27u including rational conversion for the target comparison. Require
+both this bound and the reserved-budget test. Verify caps and bounds with
+exact rationals, recover actual binary values for discrepancies against
+unrounded truth, and separate rounded-column effects from evaluation.
+Keep the sign/leakage check separate.
+
+<!-- end C confirmation plan -->
 
 ## Test cost and registration
 
@@ -518,6 +613,375 @@ number spellings, excluding only source revision, start and wall times and
 run-specific build and temporary roots. This checks compatibility, not
 external scientific accuracy.
 
+<a id="part-c-results"></a>
+## Part C results
+
+### Determinant and reduction checks
+
+[Symbolic verification](../../tools/symbolic/verify_mp2.py) matched both
+first-order orthogonal components and the first- and second-order reference
+projections for a three-state real symmetric model. The spin check matched
+all sixteen assignments, identifying the two sets only for the last
+closed-shell pairing. These are finite checks, not a source rereading.
+
+`python3 tools/reference/mp2-test-values.py` assembled the full 100-state
+sector of five sites with populations 3/2 by signed fermion actions. The
+occupied frames are coordinate columns, so only one minor is nonzero.
+Every interaction has four different indices: the occupied contractions
+vanish, leaving the input diagonal one-body operator as the mean field.
+The reference was isolated, the Hamiltonian symmetric and all reference
+singles zero. With the reference removed, the exact projected solve is
+diagonal in site determinants; there is no enumeration of doubles in
+this oracle. The [typed comparison](../../modules/posthf/tests/test_energy.cpp)
+rotates the beta virtual pair by a 3–4–5 rotation. The rational responses
+by virtual number were:
+
+| Frozen per spin | AA | BB | OS |
+| --- | ---: | ---: | ---: |
+| 0 | −731/286720 | −223/24576 | −7099/430080 |
+| 1 | −1/5120 | 0 | −1/5120 |
+
+The independent paired two-state curvature probe (`--curvature`) followed
+the reference by overlap at positive and negative steps. At steps 1/256,
+1/512 and 1/1024 the errors from the exact −1/32 coefficient were
+7.45057704421e-9, 1.86264492719e-9 and 4.65661273430e-10 hartree at
+both 128 and 256 bits to the digits shown. Both ratios agreed with four
+within the square of the largest step. This is numerical evidence only.
+
+The sign model with two noninteracting fragments and four holes per spin
+kept 8 of 16 ordered candidate leaves. Independent global IDs generated
+the expected terms and prefix sets. The observer counted actual insertions
+into hole sums and measured each contracted extent; the counts below are
+entries (eight products each), not distinct species. Both widths gave
+identical bits for AA, BB, SS, OS, correlation and total, with one BLAS
+thread. RHF executed no BB stream.
+
+| Reference | Summed / eligible | Fourth entries, width 1 / 2 | Dense fourth entries |
+| --- | ---: | ---: | ---: |
+| RHF | 148 / 292 | 192 / 224 | 512 |
+| UHF | 168 / 328 | 256 / 320 | 768 |
+
+Spin interchange swapped the unequal responses. Phase reversal and a
+hole permutation carried the frozen IDs to alpha 2 and beta 0 without
+changing the frozen result. Additivity held with compatible frozen and
+unfrozen projections, including after mixing degenerate fragment partners.
+Moving both lowest holes onto the same fragment instead selected IDs 0
+and 1, not the one-per-fragment freeze. Opposite occupied–virtual rotations
+cancelled the off-diagonal total density but failed the alpha projector;
+restoring alpha alone exposed the beta failure.
+
+The [typed tests](../../modules/posthf/tests/test_energy.cpp) used adjacent
+representable values on both sides of equality. Energy change, orbital
+gradient, both resolution- and defect-dominated reference gaps, cut and
+signed denominator rejected equality; metric off, projector, off-species
+and reconstruction norms accepted it. The latter three use isolated
+single-entry injections, not new physical group actions. The denominator
+probe used zero coupling. Binary32 exact cancellation and a surviving
+minimum subnormal passed; nonfinite data, overflow and both losses to zero
+failed. The fixed O2 occupation exposed a real split-copy cut.
+
+### Calibration and holdouts
+
+Counts below include two Gaussian metric controls per set, not the two
+separate rank checks. Each refusal was the pre-freeze reference gap;
+no other reason occurred. Local counts cover only the paired gap models
+(8 calibration, 6 holdout). The spectator raised the global scale but did
+not enter the boundary scale. At 24 bits it even excluded the ordinary
+1/2 and 3/4 gaps. No fallback or margin change was made.
+
+| Bits | Calibration pass / refuse | Local pass | Max absolute AA, BB, OS discrepancy | Holdout pass / refuse | Local pass | Max absolute AA, BB, OS discrepancy |
+| ---: | ---: | ---: | --- | ---: | ---: | --- |
+| 24 | 4 / 6 | 4 | 0, 0, 0 | 4 / 4 | 4 | 0, 0, 0 |
+| 53 | 5 / 5 | 4 | 0, 0, 0 | 5 / 3 | 4 | 0, 0, 0 |
+| 113 | 5 / 5 | 4 | 0, 0, 0 | 5 / 3 | 4 | 0, 0, 0 |
+| 256 | 5 / 5 | 4 | 0, 0, 0 | 5 / 3 | 4 | 0, 0, 0 |
+| 512 | 5 / 5 | 4 | 0, 0, 0 | 5 / 3 | 4 | 0, 0, 0 |
+
+These zeros are differences from the **target-rounded** analytic values,
+not exact real arithmetic claims. The accepted near ties have transition
+integral equal to the rounded gap divided by a power of two. Cancelling
+one gap gives a representable oracle. For the ordinary 3/4 holdout the
+only oracle rounding is the reciprocal, followed by exact power-of-two
+scaling. Its uncertainty is bounded by one unit roundoff times the exact
+magnitude, below the reserved tenth at each precision. The other ordinary
+case is dyadic. The contraction dots have one nonzero term with unit
+selectors. A square and division each cost at most one relative rounding
+unit; zero spectator terms and merging a single nonzero hole add no error.
+All admitted denominators are at least twice the positive input gap in
+magnitude. The two scalar parity controls per set returned 1 and 0 at all
+five precisions. Reciprocal ratios give the identical normalized overlap
+$(2\sqrt{t}/(1+t))^{3/2}$, so the two Gaussian controls per set are
+not distinct conditioning stresses or measurements of realistic basis error.
+
+In the additional sign challenge the [rational calculation](../../tools/reference/mp2-test-values.py)
+separates the dense response using the given columns from that using only
+matching species coordinates, then removes the two forbidden terms.
+All columns of the adaptation are selectors. The fused coefficient is
+exactly $1+e$ in its own species; the contaminating $e$ in the other is
+removed. The remaining denominators have magnitudes 2 and 4. The first
+nontrivial contraction is exact power-of-two scaling; the next drops the
+quadratic term in $(1+e)^2$. The square rounds once more. The oracle
+propagates both errors with exact rationals and verifies that the two
+increments and sum are representable in a common spacing, so neither
+compensated update nor the one-hole merge adds error. No numerical
+precision extrapolation is needed for these exact bounds. Rounded display
+of the absolute changes and arithmetic upper bound, hartree:
+
+| Bits | Frame | Forbidden | Rounding bound |
+| ---: | ---: | ---: | ---: |
+| 24 | 5.944e-16 | 9.474e-15 | 1.041e-17 |
+| 53 | 2.062e-33 | 3.287e-32 | 3.611e-35 |
+| 113 | 1.552e-69 | 2.473e-68 | 2.717e-71 |
+| 256 | 1.248e-155 | 1.989e-154 | 2.185e-157 |
+| 512 | 9.307e-310 | 1.483e-308 | 1.630e-311 |
+
+### Fresh references
+
+The [context test](../../apps/scf/tests/mp2_reference.cpp) stopped before
+publication. It ran the water comparison on the same projected geometry
+and AO data with fresh off solves, checking rank, occupied density, frozen
+projector, HF and frozen MP2 energies. With both stopping controls 0.1,
+SCF succeeded, $r=0.02909179945$ and gap 0.9961745911 hartree. Despite
+$4r$ below that gap, the achieved absolute change 0.01693682405 failed
+the 4.800341815e-12 limit. A fresh off solve initialized from the converged
+occupied frame passed with those same loose requests. Tightening both
+controls to 1e-13 on the C2v branch changed each SS component by about
+7.3e-17 and OS by 8.4e-15 hartree. The requested C1 solve retained all
+work. OH descended to C2v; the off solve is reported separately, without
+asserting a common transverse orientation.
+
+| Solve | Bits | Rank | Overlap condition | Alpha gap | Defect | Last residual | Kept / candidate |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Water | 53 | 7 | 5.602 | 0.993992 | 1.15e-12 | 1.36e-12 | 10 / 36 |
+| Water tight | 53 | 7 | 5.602 | 0.993992 | 1.88e-14 | 1.91e-14 | 10 / 36 |
+| Water C1 | 53 | 7 | 5.602 | 0.993992 | 7.63e-13 | 8.44e-13 | 1 / 1 |
+| OH descent | 53 | 6 | 4.287 | 1.040369 | 9.03e-12 | 4.91e-12 | 3 / 14 |
+| OH off | 53 | 6 | 4.287 | 1.040369 | 9.04e-12 | 4.91e-12 | 1 / 1 |
+| O2 | 53 | 10 | 4.697 | 1.104469 | 5.43e-13 | 2.88e-13 | 10 / 38 |
+| O2 | 113 | 10 | 4.697 | 1.104469 | 1.48e-31 | 8.11e-32 | 10 / 38 |
+
+<a id="oxygen-resolution"></a>
+### O2 historical inference and identical-input comparison
+
+For the [fixed M4 triplet](../../regressions/M000004/sym-uhf-o2/input.json)
+the reported approximate BB −0.04581302 and OS −0.05044573 are consistent
+with binary64 BB and binary32 OS. This is an inference, not a precision-tagged
+transcript. The original arithmetic and provenance of the pair are not
+established. Neither number is a fixture.
+
+At each precision the library and independent check borrowed the **same**
+Dinfh 9/7 solve, orbital energies, coefficients and projected AO tensor.
+The latter contracted four AO indices literally without any A/B kernel,
+mask or exchange pairing, summing ordered SS with the quarter. AA was zero
+in both paths. The table gives hartree, with extra digits to show the
+fixed-input difference. The 113-bit test is `mp2-oxygen-113` in long builds.
+
+| Bits | Path | BB | OS |
+| ---: | --- | ---: | ---: |
+| 53 | Direct | −0.04581301760675325 | −0.05044631675781404 |
+| 53 | Library | −0.04581301760675327 | −0.05044631675781412 |
+| 113 | Direct | −0.0458130176067543344201019829258424967 | −0.0504463167578202657997919038961547350 |
+| 113 | Library | −0.0458130176067543344201019829258424847 | −0.0504463167578202657997919038961546327 |
+
+On raising precision the fixed-occupation branch retained rank 10 and
+HF near −147.6339227503826 hartree. BB changed by about 1.1e-15 and OS
+by 6.1e-15 hartree including the SCF change. These are implementation
+cross-checks at shared M2 inputs, not independent molecular integrals or
+external validation. Neither earlier probe is a reference.
+
+### Registered suites
+
+Sequential configurations on one host, builds `-j4`, CTest `-j2`, one
+OpenBLAS thread. Times in seconds. All default tests passed in these runs;
+the last three columns are the new library tests. These are not suite
+budget measurements at `-j8`.
+
+| Configuration | Passed | Suite | Energies | Energies 512 | Fresh solves |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| GCC sanitizer Debug | 318 | 1650.06 | 0.74 | — | 6.37 |
+| Clang Release | 318 | 270.64 | 0.03 | — | 0.14 |
+| GCC all-types sanitizer Debug | 485 | 4209.96 | 5.78 | 4.55 | 6.58 |
+| GCC all-types Release | 485 | 618.21 | 0.25 | 0.14 | 0.16 |
+
+The initial GCC sanitizer run failed only scalar rules (317/318).
+After correcting the type declarations and exceptional-value construction,
+the full repeat passed. Clang then flagged unused internal provenance
+helpers in the test driver. The molecular test now checks the basis data
+record; that test and scalar rules passed again in GCC sanitizer Debug
+(6.21 seconds for the molecular test), before the Clang rebuild and the
+remaining full suites. The long oxygen and oracle probes were invoked
+individually, not included in the counts.
+
+### Compatibility and mutation probes
+
+A GCC all-types Release build from `git archive 01b1680` matched all seven
+existing programs on the 58 stored regressions (51 successes, 7 errors)
+and 20 samples (all successful). Compared exit status, stderr, JSON including
+number spellings and hashes of 149 side-cars. Excluded source revision,
+start and wall time and build- and temporary-directory roots only.
+
+With Clang and the two native types the unmodified scratch control passed.
+The wrong denominator sign failed the signed invariant. Dropping exchange
+turned exact cancellation into a lost quotient. Swapping AA and BB failed
+the determinant response; doubling the reused RHF component failed paired
+reduction. Allowing a zero separation to split a degenerate level and,
+separately, allowing a separation equal to the positive frozen gate each
+missed a required refusal. Rejecting equality at the metric bound refused the exact boundary. Removing
+the lost-square and lost-quotient guards separately missed the respective
+range refusals. Each mutant compiled and exited 1. An earlier interrupted
+compiler run during test editing is not counted as mutation evidence.
+
+<a id="c-review-results"></a>
+## Part C review results
+
+The [supplementary section](#c-confirmation) was saved locally before
+execution over `01b1680` plus uncommitted C. SHA-256 of its UTF-8 lines
+from the explicit anchor through the end comment, both inclusive with LF:
+`465791c8400445177aa26f5d6ec5305341e21177b8b6ff5033b047b4af9fe45d`.
+This identifies the plan, not an independent timestamp. First runs in
+GCC all-types Release passed. Reproduce with one OpenBLAS thread from the
+repository root, using a writable temporary directory for the two logs:
+
+```bash
+b=build/pi-full-release
+"$b/modules/posthf/test_mp2_energy" > "$TMPDIR/main.log"
+"$b/modules/posthf/test_mp2_energy" 512 > "$TMPDIR/512.log"
+python3 tools/reference/mp2-test-values.py --curvature "$TMPDIR/main.log" "$TMPDIR/512.log"
+python3 tools/symbolic/verify_mp2.py
+"$b/apps/scf/test_mp2_reference" "$PWD/regressions"
+"$b/apps/scf/test_mp2_reference" "$PWD/regressions" 113
+```
+
+### Supplementary paired matrix only
+
+All refusals were alpha reference gaps, including the binary32 ordinary
+spectator case. No other refusals. Local is a contrast only. Max absolute
+errors in hartree against the exact response at the stored gap:
+
+| Bits | Global pass / refuse | Local pass / refuse | AA | BB | OS |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 24 | 2 / 4 | 4 / 2 | 0 | 0 | 1.819e-13 |
+| 53 | 3 / 3 | 4 / 2 | 0 | 0 | 6.7763e-22 |
+| 113 | 3 / 3 | 4 / 2 | 0 | 0 | 5.8775e-40 |
+| 256 | 3 / 3 | 4 / 2 | 0 | 0 | 2.6355e-83 |
+| 512 | 3 / 3 | 4 / 2 | 0 | 0 | 2.2761e-160 |
+
+Every accepted near response was exact. For the ordinary case conversion
+costs at most $u/81920$, below the reserve. The analytic magnitude never
+exceeds $1/81920$, so the three-unit comparison fits even allowing rounding
+of its bound. All admitted excitation magnitudes are at least $2D>0$.
+
+### Fixed-input determinant error analysis
+
+The [rational tool](../../tools/reference/mp2-test-values.py) checks both
+compiled fixture rows **after** the signed-action solve. A separate literal
+AO expansion checks the scale, not the determinant truth. In each unique
+SS or alpha-first OS term let A be the sum of absolute products in the
+ideal expansion, **adding** exchange's absolute sum where present. Let H
+be the sum of $A^2/|\Delta|$ in that sector. The tool verifies the frozen
+plan's strict caps directly. Phases, hole permutations and spin interchange
+only reorder these scales. All gaps and sums are small exact integers;
+$2\le |\Delta|\le10$. Off uses the columns directly, so no adapted slice
+arithmetic, discarded frame entries or forbidden contributions occur.
+
+Both occupied contractions are signed selectors. A particle is a selector
+or has two entries. The 3/5 and 4/5 input divisions each round once per
+rotated factor. In each particle dot a path has at most one product and one
+addition of nonzero terms; other operations are exact. Thus each ideal AO
+product carries at most six roundings including input formation. Subtracting
+exchange adds one, so the absolute amplitude error is at most
+$A((1+u)^7-1)$ even under cancellation. Squaring and dividing give absolute
+error at most $((1+u)^{16}-1)A^2/|\Delta|$, below $17u A^2/|\Delta|$ for
+nonzero A. For the rounded-column comparison remove the two input roundings
+and use absolute sums at most $(1+u)^2 A$; the same cap suffices. Input
+formation alone costs at most $((1+u)^4-1)H$ by the same expansion.
+
+All absent paths multiply exact zeros. The only two-rotation SS pair with
+both particles in the plane has direct and exchanged numerators
+$5(3^2)-2(4^2)$ and $2(3^2)-5(4^2)$ over 800. Other nonempty paths have
+selectors or a single rotated factor per product, with the unrotated AA
+exchange difference also nonzero. Nonzero intermediate amplitudes are at
+least 1/800 in ideal magnitude, with A below one; no near-range product
+or quotient occurs. In particular nonzero rounded terms exceed $2^{-24}$
+in magnitude and are below one. Sums and differences remain on a lattice
+no finer than $2^{-24-p}$, normal even at 24 bits. Empty frozen BB has no
+double. These are model-specific arguments.
+
+For either compensated level write T for the sum of absolute input terms,
+including zero updates. There are at most 18 updates per hole (also after
+spin swap), at most three on merge. For old sum v and correction c write
+$y=t-c+f$, $v'=v+y+h$, recovered increment $v'-v+j$ and
+$c'=h+j+k$, where f, h, j, k are the four local rounding errors in order.
+For $u\le2^{-24}$ induction gives $|v|\le2T$, $|c|\le5uT$:
+$|y|\le1.001T$, $|h|\le3.01uT$, $|j|\le1.01uT$ and
+$|k|\le5u^2T$; summing increments bounds every partial sum by
+$T+18(5+1.01+3.01)uT<1.001T$. More sharply, the sum of absolute y values
+is at most $(1+u)(1+90u)T$. Thus the sums of absolute f and j errors are
+each below $1.01uT$ (for j include the 18 h errors), and the last h is
+below $1.01uT$ by the same partial-input bound including the last y.
+Telescoping cancels every earlier h against the next correction. Only
+all f, earlier j and k, and the last h remain: error below $4uT$ for
+positive T, exactly zero otherwise. Applying this twice, including the
+rounded hole totals, gives $((1+17u)(1+4u)^2-1)H<26uH$ for positive H.
+
+Integer tuple entries are exact. One division costs at most u times the
+absolute rational, within the reserved tenth. The typed check uses 27u
+times the sector cap including conversion. The compared nonzero values
+are within a factor two (even the smallest nonzero rational exceeds
+0.00019), so subtraction is exact. Rounding the comparison limit once is
+covered by the slack from 16 to 17 and the two reductions (combined factor
+below 25u before conversion using the exact power bound). The rational
+audit independently checks unrounded discrepancies against 26u times the
+caps. Largest 27u cap by precision: 6.438e-8, 1.200e-16, 1.041e-34,
+9.328e-78, 8.056e-155 hartree (rounded up), each below 90% of its ceiling.
+
+Absolute discrepancies in hartree from exact binary transcripts, rounded
+for display. Each triple is AA, BB, OS. Left compares to the signed-action
+rational, right to exact evaluation on the stored columns. The per-row
+bound for both triples is $26\cdot2^{-p}$ times (0.01, 0.03, 0.04) or
+(0.001, 0, 0.001) hartree respectively.
+
+| Bits | Core | Ideal | Stored columns |
+| ---: | ---: | --- | --- |
+| 24 | 0 | 8.648e-11, 3.1044e-10, 9.2245e-10 | 8.648e-11, 1.7462e-10, 5.1566e-10 |
+| 24 | 1 | 2.9104e-12, 0, 1.7462e-11 | 2.9104e-12, 0, 8.1491e-12 |
+| 53 | 0 | 4.9564e-20, 1.1565e-18, 5.2868e-19 | 4.9564e-20, 7.0473e-19, 9.0753e-19 |
+| 53 | 1 | 1.0842e-20, 0, 1.0842e-20 | 1.0842e-20, 0, 2.1684e-21 |
+| 113 | 0 | 4.299e-38, 1.0031e-36, 4.5855e-37 | 4.299e-38, 6.1126e-37, 7.8716e-37 |
+| 113 | 1 | 9.404e-39, 0, 9.404e-39 | 9.404e-39, 0, 1.8808e-39 |
+| 256 | 0 | 1.9277e-81, 4.498e-80, 2.0562e-80 | 1.9277e-81, 2.5301e-80, 7.9502e-80 |
+| 256 | 1 | 4.2169e-82, 0, 4.2169e-82 | 4.2169e-82, 0, 9.2771e-82 |
+| 512 | 0 | 2.4972e-158, 3.8846e-157, 5.1054e-157 | 2.4972e-158, 2.1851e-157, 1.0196e-156 |
+| 512 | 1 | 3.6418e-159, 0, 2.1851e-158 | 3.6418e-159, 0, 1.0197e-158 |
+
+The permuted and spin-reversed comparisons also passed those bounds with
+sectors relabelled. SS, correlation and HF plus correlation were checked
+in addition order with HF −8. Fragment rotations test invariance; the
+molecular direct sums are shared-input diagnostics. Neither supplies this
+bound or a general forward-error guarantee.
+
+### Isolated library checks
+
+The [typed test](../../modules/posthf/tests/test_energy.cpp) shifts only
+alpha's reported energy by one eighth of the unit-scale gate in the beta
+boundary probes. Thus alpha passes, its defect cannot set g, and the beta
+boundary alone straddles equality. A tied alpha cut and full freeze still
+leave the beta reference check first. Separate single-spin defects of 1/8
+set g to 1/2 in either order. Asymmetric half/double stopping requests use
+[M3 defaults](../design/scf.md#thresholds) independently. The two-alpha
+case gives zero or $-(3/8-1/8)^2/4=-1/64$; the unlike pair gives
+$-(1/4)^2/(3/2+5/2)=-1/64$. The equal-frame comparison includes all six
+energies and nonzero HF.
+
+For compensation only diagonal transition pairs survive. In ascending ID
+order start at −1/2, then add eight negative increments, in one hole or
+as separate hole totals. With coupling $2^{-\lfloor(p+2)/2\rfloor}$ and
+gap one for odd p, one half for even p, each magnitude is $2^{-p}/4$,
+a quarter of the outward spacing. All products and quotients are exact.
+Zero terms leave the quarter-step residual recoverable; nearest-even ties
+carry at most half a spacing. Each four increments reach the next exact
+spacing, so require $-1/2-2^{1-p}$, not the naive −1/2.
+
 ## Part E: regressions, samples and external comparison
 
 Plan [regressions](../../regressions/README.md) under `regressions/M000006/`
@@ -535,11 +999,8 @@ using shared geometries and initially STO-3G unless stated otherwise:
 | `mp2-rhf-water-bad-core` | Expected out-of-range `invalid_input` at `mp2.frozen_core` |
 
 Li and OH do not exercise substantial SS. Require independent AA, BB and
-OS checks for O2, not just the sum. **Open discrepancy:** reported reviewer
-and judge O2 OS probes differ by about $5.87\times10^{-7}$ hartree.
-Neither is a reference. Reproduce on identical inputs, branch, orbitals,
-energies and precision and resolve independently by direct AO contraction
-before using any value.
+OS checks for O2, not just the sum. See the [part C comparison](#oxygen-resolution)
+and the limits of the historical precision inference.
 
 Compare all components, total, reference, active counts, group and masking
 diagnostics. Record self-reference commit, scalar and constants; never

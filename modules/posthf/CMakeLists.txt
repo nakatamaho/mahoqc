@@ -1,9 +1,10 @@
-add_library(mahoqc_posthf src/transform.cpp src/slices.cpp src/stream.cpp)
+add_library(mahoqc_posthf src/transform.cpp src/slices.cpp src/stream.cpp src/energy.cpp)
 add_library(mahoqc::posthf ALIAS mahoqc_posthf)
 target_include_directories(mahoqc_posthf PUBLIC include)
 target_link_libraries(mahoqc_posthf
     PUBLIC mahoqc::core mahoqc::linalg
-    PRIVATE mahoqc::scf mahoqc::symmetry mahoqc_warnings)
+           mahoqc::scf mahoqc::symmetry
+    PRIVATE mahoqc_warnings)
 
 add_executable(test_mp2_blocks tests/test_blocks.cpp)
 target_include_directories(test_mp2_blocks PRIVATE src)
@@ -25,5 +26,23 @@ if(MAHOQC_ENABLE_MPFR)
         add_test(NAME mp2-transform-${bits} COMMAND test_mp2_transform ${bits})
         set_tests_properties(mp2-transform-${bits} PROPERTIES LABELS "M6;posthf")
     endforeach()
+endif()
+add_executable(test_mp2_energy tests/test_energy.cpp)
+target_include_directories(test_mp2_energy PRIVATE src)
+target_link_libraries(test_mp2_energy PRIVATE mahoqc::posthf mahoqc_warnings)
+add_test(NAME mp2-energy COMMAND test_mp2_energy)
+set_tests_properties(mp2-energy PROPERTIES LABELS "M6;posthf")
+if(MAHOQC_ENABLE_MPFR)
+    add_test(NAME mp2-energy-512 COMMAND test_mp2_energy 512)
+    set_tests_properties(mp2-energy-512 PROPERTIES LABELS "M6;posthf")
+endif()
+if(MAHOQC_ENABLE_LONG_TESTS)
+    find_package(Python3 COMPONENTS Interpreter)
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME mp2-oracle-regeneration COMMAND Python3::Interpreter
+            ${CMAKE_SOURCE_DIR}/tools/reference/mp2-test-values.py --curvature)
+        set_tests_properties(mp2-oracle-regeneration PROPERTIES
+            LABELS "M6;posthf;long" SKIP_RETURN_CODE 77)
+    endif()
 endif()
 mahoqc_isolate_directory_tests()

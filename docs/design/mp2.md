@@ -5,6 +5,8 @@ is binding. The owner approved the
 [three policy choices](../notes/mp2/m6-mp2-notes.md#proposals) on 2026-12-17. Technical design follows the [specification](../formulation/mp2/mp2.md)
 and [derivation](../derivations/mp2/mp2.md); numerical margins remain
 provisional pending [calibration](../verification/mp2.md). Part A implements the rectangular kernel; part B adds the final-group stream.
+Part C consumes that stream in the library. The executable contract below
+remains a plan for part D.
 
 ## Module and lifetime
 
@@ -105,6 +107,27 @@ shift-sensitive. Neither defect nor gap bounds SCF root error.
   throughout, including nonzero products lost to underflow, a nonzero
   integral or difference squaring to zero or a nonzero numerator dividing
   to zero. Distinguish exact cancellation from range loss.
+
+### Borrowed state and reduction (clarified in implementation (M6 part C))
+
+The [library interface](../../modules/posthf/include/mahoqc/posthf/mp2.hpp)
+accepts no guess, orbitals file or solve callback. The caller attests that
+these are the objects of the fresh solve. The presence of `options.prepare`
+must agree with both final symmetry pointers. Its callback is not invoked
+again. M3 history carries **signed** changes; take the magnitude only at
+the gate. The [reference check](../../modules/posthf/src/energy.cpp) scales
+MO defects by their largest entry before the Frobenius reduction. Check
+both reference gaps before either cut, and both cuts before gathering.
+A split partner copy takes diagnostic precedence over a small separation
+at that same cut. Keep the measured gaps distinct from the common gate.
+
+Per-task compensated sums are indexed by first-hole ID, not by the
+current batch. Use the Kahan update (subtract the stored rounding error
+from the next term, add, then recover the rounding error from the increment)
+both within holes and on merging their final values. No extra correction
+is added at the end. [Private observation hooks](../../modules/posthf/src/energy.hpp)
+see only completed contributions and contracted edges; no tuples or rank-four
+arrays are retained for diagnostics.
 
 ## Public M4 handover
 
