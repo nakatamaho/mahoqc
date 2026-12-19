@@ -31,11 +31,12 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M22 | Relativistic methods | Two- and four-component Hamiltonians | Not started |
 
 Owner decisions of 2026-12-10: ROHF was added to M3; Hartree-Fock gradients,
-geometry optimization and frequencies follow Hartree-Fock as M4; configuration
-interaction (M6) and reduced density matrices from CI wave functions (M7) come
-before CCSD and CCSD(T) (M8), whose verification uses full CI; the MP2, CCSD and CCSD(T)
-gradients follow as M9 and M10, and they also provide the reduced density matrices of
-those methods; the PM6 corrections are PM6-DH2 and PM6-D3H4, PM7 follows them,
+geometry optimization and frequencies follow Hartree-Fock; configuration
+interaction and reduced density matrices from CI wave functions come before CCSD
+and CCSD(T), whose verification uses full CI; the MP2, CCSD and CCSD(T) gradients
+follow, and they also provide the reduced density matrices of those methods (the
+milestone numbers of that decision shifted by one when point-group symmetry
+became M4; the table above gives the current numbers); the PM6 corrections are PM6-DH2 and PM6-D3H4, PM7 follows them,
 and the xTB methods are GFN2-xTB and g-xTB. Variational optimization of
 reduced density matrices (semidefinite programming) is not in the roadmap.
 EOM-CC follows the ground-state coupled-cluster methods as M19.
