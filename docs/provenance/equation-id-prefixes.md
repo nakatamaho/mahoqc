@@ -29,9 +29,19 @@ equation numbers. The prefix meanings are centrally defined here.
 | `OPT` | Geometry optimization: search subspace, trust-region step, BFGS update, convergence test (M5, proposed) |
 | `FRQ` | Finite-difference Hessian, mass weighting, projection of external motions, harmonic frequencies (M5, proposed) |
 | `MP2` | Conventional four-index transformation, symmetry selection and second-order Møller–Plesset energy (M6, proposed) |
+| `CI` | Configuration-interaction models: active spaces, inactive folding, class sectors, CIS, CISD, CASCI, full CI, roots, cluster resolution, angular-momentum (full-group) labels, integral-file records (M7) |
+| `DET` | Determinants and spin strings: phases, matrix elements, Hamiltonian action, diagonal, Abelian blocking (M7) |
+| `SPN` | Many-electron spin in a determinant basis: spin operators, spin completeness, multiplet counts, spin projector (M7) |
+| `DAV` | Subspace (Davidson-type) eigensolver: Ritz pairs, residual bounds, preconditioned correction, spin-averaged diagonal (M7) |
 
 `MP2` is introduced for M6 (2026-12-17, proposed); see the
 [M6 notes](../notes/mp2/m6-mp2-notes.md).
+
+`CI`, `DET`, `SPN` and `DAV` are introduced for M7 (2026-12-19; settled in
+review, 2026-12-19); see the [M7 notes](../notes/ci/m7-ci-notes.md). `DAV`
+covers the eigensolver mathematics only; the solver itself is general
+numerical infrastructure. The rotation-generator and angular-momentum
+label equations of the owner decision on full-group labels use `CI`.
 
 The five SCF prefixes are introduced by the M3 documentation (proposed).
 

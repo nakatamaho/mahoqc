@@ -109,8 +109,9 @@ authoritative bibliographic records.
 - Title: A determinant based full configuration interaction program
 - Container: Computer Physics Communications, 54, 75–83, 1989
 - Publisher item identifier: `0010-4655(89)90033-7`, as printed on the article
-- Verification: authors, title, journal, volume, pages, and year checked against the article itself. No DOI is recorded.
-- Relevance to MahoQC: defines the text format for one- and two-electron molecular-orbital integrals that is commonly called FCIDUMP.
+- DOI: [`10.1016/0010-4655(89)90033-7`](https://doi.org/10.1016/0010-4655(89)90033-7) (verified with the Crossref record, 2026-12-19; issue 1, April 1989)
+- Verification: authors, title, journal, volume, pages, and year checked against the article itself. The DOI, which matches the printed publisher item identifier, was added on 2026-12-19 after checking authors, title, journal, volume, issue, pages, and year against the Crossref record. The [M7 notes](../notes/ci/m7-ci-notes.md#sources-consulted) record the pages read for M7.
+- Relevance to MahoQC: defines the text format for one- and two-electron molecular-orbital integrals that is commonly called FCIDUMP; also a source of the spin-averaged diagonal compared in the M7 derivation.
 
 <a id="codata-2022"></a>
 ### Mohr, Newell, Taylor, and Tiesinga — CODATA recommended values: 2022
@@ -329,6 +330,89 @@ year and pages. The issue and DOI remain based on Crossref. See the
   date. The printed heading on p. 1 independently confirms Symposium
   No. 10, 1–19 (1976).
 - DOI: [`10.1002/qua.560100802`](https://doi.org/10.1002/qua.560100802)
+
+## Primary references for configuration interaction (M7)
+
+Bibliographic fields and DOIs below were checked against the Crossref
+records on 2026-12-19 by the AI implementer. The owner supplied the
+articles on 2026-12-19; an AI second reader (not a human reviewer) read
+their relevant pages as images on the same day and checked the printed
+mastheads against these entries. Source fidelity: qualified agreement with
+the caveats of the [M7 notes](../notes/ci/m7-ci-notes.md#second-reading) and
+the [verification record](../verification/ci.md#second-reading).
+
+<a id="davidson-1975"></a>
+### Davidson — The iterative calculation of a few of the lowest eigenvalues and corresponding eigenvectors of large real-symmetric matrices
+
+- Authors: Ernest R. Davidson
+- Container: Journal of Computational Physics 17 (1), 87–94 (1975, Crossref);
+  the printed masthead reads 17, 87–94 (1975), section "Note"
+- DOI: [`10.1016/0021-9991(75)90065-0`](https://doi.org/10.1016/0021-9991(75)90065-0)
+
+<a id="knowles-handy-1984"></a>
+### Knowles and Handy — A new determinant-based full configuration interaction method
+
+- Authors: P. J. Knowles; N. C. Handy
+- Container: Chemical Physics Letters 111 (4–5), 315–321 (1984, Crossref)
+- DOI: [`10.1016/0009-2614(84)85513-X`](https://doi.org/10.1016/0009-2614(84)85513-X)
+
+<a id="olsen-1988"></a>
+### Olsen, Roos, Jørgensen and Jensen — Determinant based configuration interaction algorithms for complete and restricted configuration interaction spaces
+
+- Authors: Jeppe Olsen; Björn O. Roos; Poul Jørgensen; Hans Jørgen Aa. Jensen
+- Container: The Journal of Chemical Physics 89 (4), 2185–2192 (1988, Crossref)
+- DOI: [`10.1063/1.455063`](https://doi.org/10.1063/1.455063)
+
+<a id="roos-1972"></a>
+### Roos — A new method for large-scale CI calculations
+
+- Authors: B. Roos
+- Container: Chemical Physics Letters 15 (2), 153–159 (1972, Crossref)
+- DOI: [`10.1016/0009-2614(72)80140-4`](https://doi.org/10.1016/0009-2614(72)80140-4)
+
+<a id="roos-taylor-siegbahn-1980"></a>
+### Roos, Taylor and Siegbahn — A complete active space SCF method (CASSCF) using a density matrix formulated super-CI approach
+
+- Authors: Björn O. Roos; Peter R. Taylor; Per E. M. Siegbahn (the Crossref record spells the last surname "Sigbahn"; the printed article has "Siegbahn")
+- Container: Chemical Physics 48 (2), 157–173 (1980, Crossref)
+- DOI: [`10.1016/0301-0104(80)80045-0`](https://doi.org/10.1016/0301-0104(80)80045-0)
+
+<a id="foresman-1992"></a>
+### Foresman, Head-Gordon, Pople and Frisch — Toward a systematic molecular orbital theory for excited states
+
+- Authors: James B. Foresman; Martin Head-Gordon; John A. Pople; Michael J. Frisch
+- Container: The Journal of Physical Chemistry 96 (1), 135–149 (1992, Crossref)
+- DOI: [`10.1021/j100180a030`](https://doi.org/10.1021/j100180a030)
+
+<a id="maurice-head-gordon-1995"></a>
+### Maurice and Head-Gordon — Configuration interaction with single substitutions for excited states of open-shell molecules
+
+- Authors: David Maurice; Martin Head-Gordon
+- Container: International Journal of Quantum Chemistry 56 (S29), 361–370 (1995, Crossref);
+  the printed masthead reads International Journal of Quantum Chemistry:
+  Quantum Chemistry Symposium 29, 361–370 (1995), without a volume number
+- DOI: [`10.1002/qua.560560840`](https://doi.org/10.1002/qua.560560840)
+
+<a id="slater-1929"></a>
+### Slater — The Theory of Complex Spectra
+
+- Authors: J. C. Slater
+- Container: Physical Review 34 (10), 1293–1322 (1929, Crossref)
+- DOI: [`10.1103/PhysRev.34.1293`](https://doi.org/10.1103/PhysRev.34.1293)
+
+<a id="condon-1930"></a>
+### Condon — The Theory of Complex Spectra
+
+- Authors: E. U. Condon
+- Container: Physical Review 36 (7), 1121–1133 (1930, Crossref)
+- DOI: [`10.1103/PhysRev.36.1121`](https://doi.org/10.1103/PhysRev.36.1121)
+
+<a id="lowdin-1955"></a>
+### Löwdin — Quantum Theory of Many-Particle Systems. III. Extension of the Hartree-Fock Scheme to Include Degenerate Systems and Correlation Effects
+
+- Authors: Per-Olov Löwdin
+- Container: Physical Review 97 (6), 1509–1520 (1955, Crossref)
+- DOI: [`10.1103/PhysRev.97.1509`](https://doi.org/10.1103/PhysRev.97.1509)
 
 <a id="basis-set-publications"></a>
 ## Original publications of the imported basis sets

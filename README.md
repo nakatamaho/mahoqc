@@ -20,7 +20,10 @@ The repository was restarted from a blank slate on 2026-12-07. Milestones M0
 (foundations), M1 (system definition), M2 (Gaussian basis and integrals), M3
 (Hartree-Fock), M4 (point-group symmetry), M5 (Hartree-Fock
 gradients, geometry optimization, frequencies) and M6 (conventional
-[MP2 transformation and energy](docs/design/mp2.md)) are done. The order of work is defined in
+[MP2 transformation and energy](docs/design/mp2.md)) are done. M7
+(configuration interaction) started on 2026-12-19; its
+[design](docs/design/ci.md) was reviewed and judged on 2026-12-19 and awaits
+owner approval, and nothing of it is implemented yet. The order of work is defined in
 [`ROADMAP.md`](ROADMAP.md), and [`HISTORY.md`](HISTORY.md) records when each
 milestone started and finished.
 

@@ -31,3 +31,7 @@ stay at this level.
   frequencies (M5).
 - [`mp2/mp2.md`](mp2/mp2.md): conventional integral transformation,
   symmetry selection and spin-resolved RHF and UHF MP2 energy (M6).
+- [`ci/ci.md`](ci/ci.md): determinant configuration interaction (CIS, CISD,
+  CASCI, full CI) on RHF and ROHF orbitals, spin selection, Abelian blocking,
+  angular-momentum labels and integral-file records (M7, reviewed and
+  judged; awaiting owner approval).

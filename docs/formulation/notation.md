@@ -284,6 +284,58 @@ refer to whole M4 real species; $\xi_t$ denotes their real character, not
 a Gaussian exponent. Use $B$ for the adapted AO coefficient frame in M6,
 where the ROHF operator is absent.
 
+<a id="ci-notation"></a>
+## Configuration interaction
+
+M7 adds the following symbols; no equation is added to this document. The
+section was settled in review on 2026-12-19; the angular-momentum symbols
+were added the same day for the owner decision on full-group labels.
+
+| Symbol | Meaning |
+| --- | --- |
+| $\mathcal I$, $\mathcal A$ | Inactive (always doubly occupied, including a frozen core) and active orbital sets; $n_{\mathcal A}$ active orbitals, $N_{\mathcal A}$ active electrons, $N^{\mathcal A}_{\sigma}$ per spin |
+| $\mathcal A_{\mathrm c}$, $\mathcal A_{\mathrm o}$, $\mathcal A_{\mathrm v}$ | Closed, open and virtual classes of the active orbitals of a restricted reference |
+| $h_{\mathrm c}$, $n_{\mathrm o}$, $n_{\mathrm v}$, $L$ | Closed-class holes, open- and virtual-class electrons of a determinant, excitation level |
+| $\hat E_{pq}$, $\hat E^{\sigma}_{pq}$ | Spin-summed and single-spin excitation operators |
+| $I_{\sigma}$, $J_{\sigma}$ | Strings: ordered sets of occupied active orbitals of spin $\sigma$ |
+| $\Theta$, $\Theta'$ | Determinants; $\Phi$ a configuration (spatial occupation list), $\mathcal F_{\Phi}(\mathcal M)$ its span at projection $\mathcal M$, $k_{\Phi}$ its open shells |
+| $c_{I_{\alpha}I_{\beta}}$, $y_{I_{\alpha}I_{\beta}}$ | CI coefficients and the Hamiltonian action on them |
+| $F^{\mathcal I}_{pq}$, $h^{\mathrm{eff}}_{pq}$, $E_{\mathrm{core}}$ | Inactive Fock matrix, effective one-body integrals, core energy |
+| $\mathcal H$, $\Gamma$, $\Gamma_p$ | Abelian blocking group, its labels, the label of orbital $p$ |
+| $\mathcal P_{\mathcal S}$, $d_{\mathcal S}$ | Spin projector and spin-resolved dimension |
+| $\mathcal B$, $\theta_k$, $r_k$, $\bar H_{\Phi}$ | Subspace basis, Ritz values, residuals, spin-averaged diagonal |
+| $\mathcal S_{\mathrm{ref}}$ | Total spin of the reference determinant (zero for RHF, half the open-shell count for ROHF) |
+| $\mathcal L$, $\Lambda$ | Many-electron orbital angular-momentum quantum numbers: total $\mathcal L$ of an atom ($\mathcal L(\mathcal L+1)$ the eigenvalue of the squared total orbital angular momentum) and the axial $\Lambda\ge0$ of a linear molecule ($\Lambda^2$ the eigenvalue of the squared axial component) |
+| $R_k(\theta)$, $\dot T_k$ | Rotation by the angle $\theta$ about frame axis $k\in\{x,y,z\}$ through the frame origin, and the derivative at $\theta=0$ of its M4 AO action |
+| $A_k$, $\hat A_k$ | Real antisymmetric one-body rotation generator about axis $k$ over the active orbitals, and its spin-free many-electron operator |
+| $a_{\mathrm l}$, $\ell_{\mathrm l}$ | Axial frequency and atomic harmonic degree of an M4 orbital level $\mathrm l$ |
+| $\Gamma(R_k)$, $\tau_{\mathrm{ang}}$ | Abelian label of the rotation generator about axis $k$; acceptance tolerance of the angular-momentum values |
+
+In CI documents $p,q,r,s$ are active orbitals and $i$ an inactive one; the
+class sets carry the M3 subscripts c, o, v and differ from the M6 sets
+$\mathcal O_{\sigma}$, $\mathcal V_{\sigma}$. Strings are written with a spin
+subscript and are not the inactive set $\mathcal I$, the identity matrix or
+a combined spin-orbital index. Determinants are $\Theta$ because $K$ is the
+number of basis functions. The coefficient $c$ always carries two string
+subscripts and is not a virtual index; $y$ replaces the customary sigma
+because $\sigma$ is a spin label. $\theta_k$ always carries a root index and
+is distinct from the M5 eigenvalues; $\mathcal B$ is calligraphic and differs
+from the M6 adapted frame $B$. $\Gamma$ without indices is a representation
+label, not the two-particle density matrix, which carries indices.
+
+The plain $L$ is always the excitation level of a determinant and never an
+angular momentum. The calligraphic $\mathcal L$ without subscript is the
+atomic quantum number and differs from the Boys leading term $\mathcal L_n$
+of M2, which always carries its subscript. The generator subscript $k$ is a
+frame axis, not a root index; in CI documents where both occur the root is
+written without an index. $A_k$ is the derivative at zero angle of the M4
+retained action $A_g$ along the rotations about axis $k$ and differs from
+the CIS matrices $A^{(1)}$, $A^{(3)}$, which carry a parenthesized
+superscript, and from the active set $\mathcal A$. The level frequency
+$a_{\mathrm l}$ is the M4 frequency $a=|m|$ of a level and always carries the
+level subscript, unlike the alpha open-shell count $a$ of the spin-averaged
+diagonal.
+
 ## Summation convention
 
 MahoQC documentation MUST NOT assume Einstein summation by default. Sums SHOULD be written explicitly, for example
@@ -448,6 +500,15 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 | Hermite Coulomb integral | $\mathcal R^{(n)}_{tuv}$ | $R_{tuv}$ ([Helgaker, Jørgensen, and Olsen (2000)](../references/bibliography.md#helgaker-jorgensen-olsen-mest), Eq. (9.9.9)); MahoQC uses $R$ for positions and distances |
 
 ## Revision history
+
+- 2026-12-19 (settled in review, 2026-12-19): M7 symbols for active
+  spaces, classes, strings, determinants, spin projection and the subspace
+  eigensolver; the same day, for the owner decision on full-group labels,
+  the reference spin $\mathcal S_{\mathrm{ref}}$, the angular-momentum quantum
+  numbers $\mathcal L$ and $\Lambda$ (distinct from the excitation level $L$),
+  the rotation generators $A_k$, $\hat A_k$, $\dot T_k$, the level
+  frequency and degree $a_{\mathrm l}$, $\ell_{\mathrm l}$, $\Gamma(R_k)$ and
+  $\tau_{\mathrm{ang}}$. No equation changes.
 
 - 2026-12-17 (proposed): distinguish spin-specific spatial factors, active
   spaces, pair integrals and real characters for M6. No equation changes.
