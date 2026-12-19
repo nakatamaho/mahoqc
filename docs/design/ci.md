@@ -1,7 +1,10 @@
 # Configuration interaction: the `ci` module, `mahoqc-ci` and the integral-file converter
 
 Status: reviewed and judged on 2026-12-19 for milestone M7; awaiting owner
-approval. Documentation only, nothing is implemented. The
+approval. Part A (strings, blocks, replacement tables, spin operators and
+projector) is implemented, with the
+[clarifications of part A](#clarified-in-implementation-m7-part-a); parts B–G
+are not implemented. The
 [owner decisions of 2026-12-19](../notes/ci/m7-ci-notes.md#scope), the
 [owner decisions on the review](../notes/ci/m7-ci-notes.md#owner-decisions-on-the-review)
 of the same day and the design constraint of 2026-12-17 are binding. The
@@ -20,8 +23,9 @@ this document does not redefine it. Evidence is planned in the
   `linalg`, `scf`, `symmetry` and `posthf` through public headers only. A
   separate module keeps the CI vectors, string spaces and Hamiltonian action
   available to M8 (reduced density matrices) and M9 (CCSD verified against
-  full CI) without the MP2 code. Registered in `architecture.md` when part A
-  starts.
+  full CI) without the MP2 code. Registered in `architecture.md` in part A,
+  which links only `core` and `linalg`; `scf`, `symmetry` and `posthf` join
+  with the parts that use them (clarified in implementation (M7 part A)).
 - `posthf` gains a small public header `mahoqc/posthf/transform.hpp` with
   `posthf::transform_active(problem, columns, memory_mib)`. It transforms the
   AO repulsion integrals of an `scf::ScfProblem` to the given orthonormal
@@ -128,13 +132,87 @@ literal appears in templated code; indices are the signed `Index` of
   projection and target label; `ci::solve(problem, options)` returns an owning
   `ci::Result<Scalar>` with roots, diagnostics and vectors. Lower calls are
   public for M8 and tests: `apply_hamiltonian(space, ham, c, y)`,
-  `apply_spin_squared(space, c, y)`, `project_spin(space, S, c)`,
+  `apply_spin_squared(space, replacements, c, y)`,
+  `project_spin(space, replacements, twice_spin, c)` (see
+  [the part A clarification](#clarified-in-implementation-m7-part-a)),
   `apply_one_body(space_from, space_to, A, c, y)`, `diagonal(space, ham)`,
   `spin_averaged_diagonal(space, ham)`. `apply_one_body` evaluates
   $y=\hat A(B)c$ for a real matrix $B$ over the active orbitals, with
   $\hat A(B)=\sum_{pq}B_{pq}\hat E_{pq}$ on both spins, from the coefficients of
   `space_from` into those of `space_to`; it refuses spaces of different
   model, spin or electron count.
+
+<a id="clarified-in-implementation-m7-part-a"></a>
+### Clarified in implementation (M7 part A)
+
+The headers are [`strings.hpp`](../../modules/ci/include/mahoqc/ci/strings.hpp),
+[`space.hpp`](../../modules/ci/include/mahoqc/ci/space.hpp) and
+[`spin.hpp`](../../modules/ci/include/mahoqc/ci/spin.hpp). The points below
+fix what the list above left open; none changes the mathematics.
+
+- `ActiveOrbitals` holds the part of `OrbitalPartition` that the strings
+  need, in active order: the class of every active orbital
+  (`OrbitalClass::active` for CASCI and full CI; `closed`, `open`,
+  `virtual_orbital` for CIS and CISD), its label code $b(\Gamma_p)$, and the
+  codes of all labels of $\mathcal H$ in catalogue order (`label_order`, a
+  permutation of $0,\ldots,2^g-1$). Part D builds it from the partition. The
+  group order "class key, then label catalogue order" uses the position of
+  the label code in `label_order`; with symmetry off every code is 0.
+- `StringGroup` gives the global indices of its strings; a string is
+  identified by its global index or by (group, index in group).
+- A `SingleReplacement` of a source string means
+  $\hat E^{\sigma}_{pq}|J_{\sigma}\rangle=\varepsilon|I_{\sigma}\rangle$ with
+  $p$ = `created`, $q$ = `annihilated` and target $I_{\sigma}$ given by group
+  and index. A `PairReplacement` means
+  $a_{p\sigma}^{\dagger}a_{r\sigma}^{\dagger}a_{s\sigma}a_{q\sigma}|J_{\sigma}\rangle=\varepsilon|I_{\sigma}\rangle$
+  with $p<r$ created and $q<s$ annihilated; it includes every term of the
+  last line of [`DET-EQ-105`](../derivations/ci/ci.md#det-eq-105), also those
+  where $\{p,r\}$ and $\{q,s\}$ share orbitals (including $\{p,r\}=\{q,s\}$).
+  Entries of a string are in a fixed order (singles by annihilated, then
+  created orbital; pairs by the annihilated, then the created pair). A
+  `ReplacementTable` is built for a list of groups.
+- Because a table is shared by a space and its image spaces, the lower calls
+  take the two tables explicitly as `Replacements{alpha, beta}`:
+  `apply_spin_squared(space, replacements, c, y)` and
+  `project_spin(space, replacements, twice_spin, c)`; spins are passed as
+  $2\mathcal S$ (`twice_spin`). `CiSpace::alpha_groups()` and `beta_groups()`
+  list the groups a table must cover. The later lower calls
+  (`apply_hamiltonian`, `diagonal`, `apply_one_body`) take `Replacements` in
+  the same way; the table coverage required by `apply_one_body` is fixed in
+  part E.
+- `CiSpace(alpha, beta, model, twice_spin, target)` takes the requested spin
+  because the CIS sector set depends on whether $\mathcal S=\mathcal S_{\mathrm{ref}}$;
+  $2\mathcal S_{\mathrm{ref}}$ is the number of open orbitals, and
+  `admitted_levels(model, twice_spin, reference_twice_spin)` returns the
+  admitted levels $L$ of [`CI-EQ-004`](../formulation/ci/ci.md#ci-eq-004)
+  (empty for CASCI and full CI, which admit every pair). The largest number
+  of singly occupied orbitals, which fixes $\Sigma$ of
+  [`SPN-EQ-003`](../formulation/ci/ci.md#spn-eq-003), is computed when the
+  space is built.
+- `count_states(space, twice_spin)` returns the determinant and
+  configuration counts and $d_{\mathcal S}$ of
+  [`SPN-EQ-002`](../formulation/ci/ci.md#spn-eq-002); each configuration is
+  counted once, at its determinant whose alpha open-shell electrons occupy
+  the lowest singly occupied orbitals, which lies in the space because every
+  space is spin complete. $d_{\mathcal S}$ is zero for $|\mathcal M_S|>\mathcal S$
+  or $\mathcal S-\mathcal M_S\notin\mathbb Z$. `multiplet_count(k, twice_spin)`
+  is $f(k,\mathcal S)$ of [`SPN-EQ-103`](../derivations/ci/ci.md#spn-eq-103).
+- `spin_expectation`, `assigned_spin` and `accepts_spin` evaluate
+  [`SPN-EQ-004`](../formulation/ci/ci.md#spn-eq-004); the tolerance is passed
+  by the caller (its value $\tau_{\mathcal S^2}$ is calibrated in part C).
+  `spin_expectation` returns `Scalar`, which equals `RealOf<Scalar>` for the
+  real types instantiated; the return type and a conjugated product follow
+  when complex scalars arrive.
+- When $2\mathcal S$ exceeds the largest number of open shells the space has
+  no spin-$\mathcal S$ state and `project_spin` returns zero (it applies the
+  factors of the lower spins up to $\mathcal S$, which include spins outside
+  $\Sigma$).
+- Errors: a spin and projection with $|\mathcal M_S|>\mathcal S$ or
+  $\mathcal S-\mathcal M_S\notin\mathbb Z$ is `invalid_input` at `ci.twice_ms`
+  (from `CiSpace` and `project_spin`); a binomial, rank, string storage or
+  determinant count beyond the 64-bit index is `unsupported`; malformed
+  orbital data, inconsistent string spaces, uncovered tables and a space
+  that is not spin complete are `internal_error`.
 
 <a id="hamiltonian-action"></a>
 ## Hamiltonian action

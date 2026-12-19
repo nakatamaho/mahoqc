@@ -443,6 +443,16 @@ spin-adapted functions of one total spin; MahoQC uses all determinants of
 one projection and selects the spin afterwards. Freezing is a restriction of the determinant
 space, not a change of orbitals.
 
+Clarified in implementation (M7 part A): the folded operator acts on the
+active determinants of [`DET-EQ-001`](../../formulation/ci/ci.md#det-eq-001)
+with the inactive creation operators standing to their left in one fixed
+order for all determinants. If instead every determinant is written in the
+global order of [`DET-EQ-101`](#det-eq-101) over all orbitals, its phase
+relative to that convention depends on how many active electrons precede
+each inactive orbital, so when inactive and active orbitals interleave the
+matrix elements agree with the folded operator only up to a diagonal change
+of sign; the spectrum is the same. CI-TR-001 checks the stated convention.
+
 ## Classes, sectors and excitation level
 
 For a truncated model, split the active orbitals of a restricted reference

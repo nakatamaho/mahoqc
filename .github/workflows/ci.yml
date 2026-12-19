@@ -38,7 +38,9 @@ concurrency:
 # case registered for binary128 and mpfr. The non-long test jobs require the
 # M3 SCF module, executable, symbolic and regression tests for their enabled
 # types, plus M4 field, sample and representative regression checks and
-# the M5 binary64 and M6 binary64 regression cases and M6 samples.
+# the M5 binary64 and M6 binary64 regression cases and M6 samples, and the
+# M7 part A typed, verifier and symbolic tests (ci-spaces, ci-oracle-spaces,
+# symbolic-ci).
 # SymPy is installed for the symbolic verification, which is skipped,
 # and so fails the job, without it. Every configure step names the interpreter of the apt
 # packages, /usr/bin/python3, so that another python3 first on PATH, without
@@ -135,6 +137,9 @@ jobs:
             --require sample:mp2-water-frozen
             --require sample:mp2-oh-uhf
             --require sample:mp2-methane-blocks
+            --require ci-spaces
+            --require ci-oracle-spaces
+            --require symbolic-ci
             --require symmetry-regression-fields
             --require regression:sym-rhf-c3-pair:binary64
             --require regression:sym-detect-icosahedron:binary32
@@ -300,7 +305,8 @@ jobs:
       - name: Build
         run: cmake --build build --parallel
       # The regression tests of binary128 and mpfr and the mpfr sample are
-      # registered only in this build, so they are required here.
+      # registered only in this build, so they are required here, as is the
+      # MPFR typed pass of M7 part A (ci-spaces-mpfr), a test of its own.
       - name: Test
         run: >
           tools/ci/run-ctest.sh
@@ -391,6 +397,7 @@ jobs:
           --require regression:scf-uhf-li-sto3g:mpfr-256
           --require regression:scf-uhf-oh-sto3g:binary128
           --require regression:scf-uhf-oh-sto3g:mpfr-256
+          --require ci-spaces-mpfr
           $M3_REQUIRED_TESTS
           build
         env:
@@ -464,7 +471,8 @@ jobs:
   # tests with the label `long` are run. The self-checks of the integral
   # oracles are Python programs; the Boys function on the full grid and the
   # whole binary32 adequacy series run test programs of MahoQC, which are built
-  # (binary32 and binary64, the default configuration).
+  # (binary32 and binary64, the default configuration). The extended symbolic
+  # verification of M7 (symbolic-ci-long) is required as well.
   long:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     runs-on: ubuntu-26.04
@@ -489,4 +497,5 @@ jobs:
           --require integrals-boys-full-grid-references
           --require integrals-boys-full-grid
           --require system-binary32_adequacy-full-series
+          --require symbolic-ci-long
           build -L long

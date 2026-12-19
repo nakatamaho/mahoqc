@@ -1,0 +1,32 @@
+# The ci module: determinant configuration interaction (milestone M7). Part A
+# provides strings, blocks, replacement tables and the spin operators and needs
+# only core and linalg; scf, symmetry and posthf join with the parts that use
+# them. See docs/design/ci.md.
+add_library(mahoqc_ci src/strings.cpp src/space.cpp src/spin.cpp)
+add_library(mahoqc::ci ALIAS mahoqc_ci)
+target_include_directories(mahoqc_ci PUBLIC include)
+target_link_libraries(mahoqc_ci PUBLIC mahoqc::core mahoqc::linalg PRIVATE mahoqc_warnings)
+
+# Typed checks of part A (docs/verification/ci.md, "Implementation acceptance").
+# The MPFR typed pass runs as its own test so that the two run in parallel.
+add_executable(test_ci_spaces tests/test_spaces.cpp)
+target_include_directories(test_ci_spaces PRIVATE src)
+target_link_libraries(test_ci_spaces PRIVATE mahoqc::ci mahoqc_warnings)
+add_test(NAME ci-spaces COMMAND test_ci_spaces)
+set_tests_properties(ci-spaces PROPERTIES LABELS "M7;ci")
+if(MAHOQC_ENABLE_MPFR)
+    add_test(NAME ci-spaces-mpfr COMMAND test_ci_spaces mpfr)
+    set_tests_properties(ci-spaces-mpfr PROPERTIES LABELS "M7;ci")
+endif()
+
+# The independent determinant verifier checks the dump of the same cases
+# (docs/verification/ci.md, "Independent determinant verifier"). It uses the
+# Python standard library only.
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME ci-oracle-spaces
+             COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/reference/ci-oracle.py
+                     --check-dump $<TARGET_FILE:test_ci_spaces>)
+    set_tests_properties(ci-oracle-spaces PROPERTIES LABELS "M7;ci;oracle")
+endif()
+mahoqc_isolate_directory_tests()

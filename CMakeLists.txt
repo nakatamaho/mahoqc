@@ -108,6 +108,7 @@ add_subdirectory(modules/optimization)
 add_subdirectory(modules/frequencies)
 add_subdirectory(modules/scf_gradient)
 add_subdirectory(modules/posthf)
+add_subdirectory(modules/ci)
 
 # The basis-set data directory: a mirror of the source directory in the build
 # tree (cmake/MahoqcDataMirror.cmake), and installed after any earlier
@@ -282,6 +283,18 @@ if(Python3_Interpreter_FOUND)
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_mp2.py)
     set_tests_properties(symbolic-mp2-transform PROPERTIES LABELS "M6;posthf;symbolic"
                          SKIP_RETURN_CODE 77)
+    # The exact verification of the M7 derivation except the angular-momentum
+    # transformations (docs/verification/ci.md, "Mathematical checks"); the
+    # long variant extends the exhaustive multiplet counts to ten open shells.
+    add_test(NAME symbolic-ci
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_ci.py)
+    set_tests_properties(symbolic-ci PROPERTIES LABELS "M7;ci;symbolic" SKIP_RETURN_CODE 77)
+    if(MAHOQC_ENABLE_LONG_TESTS)
+        add_test(NAME symbolic-ci-long
+            COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_ci.py --long)
+        set_tests_properties(symbolic-ci-long PROPERTIES LABELS "M7;ci;symbolic;long"
+                             SKIP_RETURN_CODE 77 TIMEOUT 3600)
+    endif()
     # The independent integral oracles of milestone M2 and their cross-checks
     # (docs/verification/integrals.md, "Independent oracles"): the quick mode
     # (two worker processes, a few minutes) and the full mode (six worker

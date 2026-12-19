@@ -1,7 +1,8 @@
 # Verification plan for configuration interaction
 
-M7 plan, reviewed and judged on 2026-12-19; awaiting owner approval. No
-implementation exists and no result is recorded yet. It covers the
+M7 plan, reviewed and judged on 2026-12-19; awaiting owner approval. Part A
+is implemented and its results are recorded in
+[part A results](#part-a-results); parts B–G are not implemented. It covers the
 [derivation](../derivations/ci/ci.md), the [formulation](../formulation/ci/ci.md)
 and the [design parts A–G](../design/ci.md#implementation-parts). Results and
 failures are recorded separately for source fidelity, mathematical
@@ -82,14 +83,15 @@ quantum-chemistry source; its evidence is mathematical (below).
 <a id="mathematical-checks"></a>
 ## Mathematical checks
 
-A symbolic script `tools/symbolic/verify_ci.py` (parts A and E) states for
+A symbolic script `tools/symbolic/verify_ci.py` states for
 each check its source and target equation IDs and assumptions, uses exact
 arithmetic (SymPy symbols for integrals, rational numbers otherwise) and
 requires differences to vanish exactly. Exhaustive finite enumerations are
 labelled as such and are not called proofs of the general case. Every
 registered symbolic or exhaustive check finishes within about 30 s in a
 Debug build with sanitizers; larger enumerations (for example the counts
-for many open shells or strings of more orbitals) are labelled `long`.
+for many open shells or strings of more orbitals) are labelled `long`. Part A holds every transformation below except CI-TR-007 to
+CI-TR-010, which part E adds.
 
 | Transformation | Independent check |
 | --- | --- |
@@ -329,3 +331,221 @@ The acceptance of each part is in the [design](../design/ci.md#implementation-pa
 Each part records its measurements here, keeps the default test run within
 the [run-time budget](README.md#test-run-time) and labels longer checks
 `long`.
+
+<a id="part-a-results"></a>
+## Part A results (2026-12-19)
+
+AI-assisted implementation (Pi, Claude Opus 5.5) from the MahoQC documents
+only; no other quantum chemistry program's source, library or output was
+used. Only measured results are recorded here.
+
+**Scope of the symbolic script in part A.** [`verify_ci.py`](../../tools/symbolic/verify_ci.py)
+implements every transformation of the [table above](#mathematical-checks)
+except CI-TR-007 to CI-TR-010, which belong to the angular-momentum route of
+part E. Registered as `symbolic-ci` (labels `M7;ci;symbolic`); the variant
+`symbolic-ci-long` (label `long`) extends the exhaustive multiplet counts of
+SPN-TR-002 to ten open shells. Results of the default run, all exact:
+
+| Transformation | Checked |
+| --- | --- |
+| DET-TR-001 | 5630 string replacements of up to eight orbitals: operator product reordered by permutation parity equals the interval phase; beta replacements on every full determinant of up to four orbitals per spin take no sign from the alpha string |
+| DET-TR-002, DET-TR-003 | Every matrix element on the Fock space of three orbitals (64 determinants) and on three sectors of four orbitals (76 determinants): spin-orbital Hamiltonian, [`DET-EQ-102`](../derivations/ci/ci.md#det-eq-102), both forms of [`DET-EQ-105`](../derivations/ci/ci.md#det-eq-105), [`DET-EQ-103`](../derivations/ci/ci.md#det-eq-103) with signs and [`DET-EQ-106`](../derivations/ci/ci.md#det-eq-106) agree per unique integral. Sub-check of [`DET-EQ-107`](../derivations/ci/ci.md#det-eq-107) in the sectors of four orbitals with label codes 0, 1, 3, 1: every determinant label equals the exclusive or of its occupied codes with doubly occupied orbitals cancelling, and every character of the group agrees with it; with the one-body integrals between different labels and the two-electron integrals of a nonsymmetric label product set to zero (the others independent), all 1284 elements between determinants of different labels that were nonzero vanish exactly, and 372 elements between different determinants of equal label remain nonzero |
+| SPN-TR-001 | 1364 determinants of up to five orbitals, every projection: $\hat{\mathcal S}_x^2+\hat{\mathcal S}_y^2+\hat{\mathcal S}_z^2$ equals [`SPN-EQ-101`](../derivations/ci/ci.md#spn-eq-101) and $\hat{\mathcal S}_-\hat{\mathcal S}_++\hat{\mathcal S}_z(\hat{\mathcal S}_z+1)$ |
+| SPN-TR-002 | Multiplet counts and dimensions of [`SPN-EQ-103`](../derivations/ci/ci.md#spn-eq-103) for zero to eight open shells and every projection (exhaustive, exact kernels); for up to six open shells the ordered projector is idempotent, symmetric, of rank $f(k,\mathcal S)$, and every stage multiplies the exact eigenvectors of each spin by $m$ of [`SPN-EQ-105`](../derivations/ci/ci.md#spn-eq-105); the contraction and growth statements hold for every spin set up to $2\mathcal S=8$ |
+| SPN-TR-003 | [`SPN-EQ-106`](../derivations/ci/ci.md#spn-eq-106) on exact spin eigenvectors of zero projection of up to four orbitals, the flip phase $(-1)^{n^2}$, and the exact (algebraic) eigenvectors of a rational two-orbital Hamiltonian |
+| CI-TR-001 | [`CI-EQ-101`](../derivations/ci/ci.md#ci-eq-101) for three partitions (four orbitals with inactive {0} and {0, 2}, five with {1}), with the inactive creators placed before the active determinant |
+| CI-TR-002 | [`CI-EQ-102`](../derivations/ci/ci.md#ci-eq-102) under Cayley rotations of each class of five orbitals on the whole Fock space; [`CI-EQ-103`](../derivations/ci/ci.md#ci-eq-103) for 1603 class occupations |
+| CI-TR-003 | [`CI-EQ-104`](../derivations/ci/ci.md#ci-eq-104): the energy derivative for every orbital pair of a reference with one closed, two open and two virtual orbitals; [`CI-EQ-105`](../derivations/ci/ci.md#ci-eq-105) for two closed and two virtual orbitals |
+| CI-TR-004 | [`CI-EQ-106`](../derivations/ci/ci.md#ci-eq-106) blocks and energies; [`CI-EQ-107`](../derivations/ci/ci.md#ci-eq-107) characteristic polynomial of the CISD subspace reached from the reference (dimension $m+1$) for one to three copies; full CI of two copies equals the Kronecker sum |
+| CI-TR-005 | [`CI-EQ-109`](../derivations/ci/ci.md#ci-eq-109) for one to six open orbitals and every projection (whole-sector kernels up to four, per configuration after an explicit check that $\hat{\mathcal S}^2$ keeps the configuration); [`CI-EQ-110`](../derivations/ci/ci.md#ci-eq-110) content and size for the 64 class sizes with entries up to three; RHF $L\le1$, $L\le2$ equal rank truncation |
+| CI-TR-006 | [`CI-EQ-111`](../derivations/ci/ci.md#ci-eq-111) for four rational bases of a four-root cluster: grouped energies exact, the diagonal alone wrong but within half the split |
+| DAV-TR-001 | [`DAV-EQ-101`](../derivations/ci/ci.md#dav-eq-101) polynomial identity for four weights; [`DAV-EQ-103`](../derivations/ci/ci.md#dav-eq-103) equals the average of [`DET-EQ-106`](../derivations/ci/ci.md#det-eq-106) for 24 configuration and projection choices |
+
+Nine deliberate corruptions of a scratch copy of the script (dropped
+contraction term, exchange sign of the normal-ordered line, inclusive
+interval, missing $\hat N_{\beta}$, a missing CI-EQ-110 set, a wrong
+averaging weight, a wrong inactive exchange factor, swapped Brillouin
+spins, a wrong $A^{(1)}$ coefficient) were each rejected; a tenth, reversing
+the upper stage order, was not, as expected, because the exact product does not
+depend on the order (the ordering is numerical, and the stage statements are
+checked separately). In the fix after review, four more corruptions were
+each rejected: a kept two-electron integral with a nonsymmetric label
+product and a wrong label code of one orbital in the determinant labels
+(both by the [`DET-EQ-107`](../derivations/ci/ci.md#det-eq-107) sub-check), and
+in SPN-TR-003 a wrong eigenvalue target and an eigenvector perturbed by
+$10^{-6}$ in one component (both by the exact test of the unmodified
+Rayleigh quotient, which a numerical value now only selects).
+
+The long variant (`python3 tools/symbolic/verify_ci.py --long`, the final
+script of the fix, `nice -n 19` on the shared host) passed in 239 s wall
+time (2026-12-20); it differs from the default run only in the multiplet
+counts of SPN-TR-002, for up to ten open shells.
+
+**Independent verifier.** [`ci-oracle.py`](../../tools/reference/ci-oracle.py)
+uses the Python standard library only (no NumPy, no SymPy) and no production
+code. The registered test `ci-oracle-spaces` (labels `M7;ci;oracle`) runs
+`test_ci_spaces --dump`, which writes the 25 spaces of
+[`cases.hpp`](../../modules/ci/tests/cases.hpp) (every model; RHF and ROHF
+with one to three open orbitals; spins below, at and above
+$\mathcal S_{\mathrm{ref}}$; positive, zero and negative projections; a C2v-like
+and a D2h-like catalogue in nonmonotonic order; symmetry off; zero and one
+electron), and checks them as described [above](#independent-oracles). No
+fixture is committed; the dump is regenerated at every run
+(`python3 tools/reference/ci-oracle.py --check-dump <build>/modules/ci/test_ci_spaces`).
+Result: 25 cases, 512 determinants and 347 strings with replacement tables
+agree; every $4\hat{\mathcal S}^2$ matrix is identical; spin-state counts
+equal exact kernel dimensions. Every binary64 projector element lies
+within its forward bound $8K(w+2)e\prod_kg_k$ of the exact rational
+projector (with $K$ stages, $w$ the largest number of nonzeros in a row of
+$\hat{\mathcal S}^2$ and
+$g_k=(\lVert\hat{\mathcal S}^2\rVert_\infty+\mathcal S'(\mathcal S'+1))/|\mathcal S(\mathcal S+1)-\mathcal S'(\mathcal S'+1)|$).
+The verifier prints the two extremes; with the dump of the GCC Debug
+all-types build with sanitizers of the fix it printed: largest deviation
+$3.66\times10^{-16}$, 0.103 % of its bound (`fci-quartet-negative-c2v`,
+$2\mathcal S=3$); largest ratio to the bound 0.167 %, deviation
+$3.7\times10^{-17}$ (`fci-doublet-c2v`, $2\mathcal S=1$).
+Nine tampered dumps (a rank, two swapped ranks, a pair sign, the order of two
+singles, a symmetric $\hat{\mathcal S}^2$ element, a projector element changed by
+$10^{-9}$, a spin count, the target label, a dropped block) were each
+rejected; in the fix, a projector element of `fci-quartet-negative-c2v`
+($2\mathcal S=3$) changed by $10^{-9}$ and by $10^{-12}$ was again rejected.
+
+**Typed checks.** `ci-spaces` ([`test_spaces.cpp`](../../modules/ci/tests/test_spaces.cpp),
+labels `M7;ci`) runs the integer checks and the typed checks in binary32,
+binary64 and, when enabled, binary128; `ci-spaces-mpfr` (same labels,
+registered only with MPFR) runs `test_ci_spaces mpfr`, the MPFR typed pass
+alone, with every case. Without MPFR the argument `mpfr` is refused (exit
+status 1), as is any other argument except `--dump`. The checks are, for
+every case: strings, ranks (a permutation of
+$0,\ldots,\binom{n}{N}-1$), group and block order, lookup, and every single
+and pair replacement against signed operator products on full determinants;
+in every enabled scalar type, that $\hat{\mathcal S}^2$ is exactly symmetric with
+quarter-integer elements, that its eigenvalue multiplicities from
+`symmetric_eigen` equal [`SPN-EQ-002`](../formulation/ci/ci.md#spn-eq-002) and add
+up to the dimension, and that each projector is symmetric, idempotent, of
+trace $d_{\mathcal S}$ and maps into spin $\mathcal S$ within the forward bound above
+with the type's $e$; a contaminated vector projects to an accepted spin and
+the acceptance is selective. Integer checks: the
+[`CI-EQ-110`](../derivations/ci/ci.md#ci-eq-110) size for all 64 class sizes with
+entries up to three; for RHF the CIS and CISD dimensions, $n_{\mathrm C}n_{\mathrm V}$
+singlet and triplet CIS states and $L\le1$ for $\mathcal S\ne0$; refusals
+(`invalid_input` at `ci.twice_ms`, `unsupported` beyond the 64-bit index with
+$\binom{66}{33}$ representable and $\binom{68}{34}$ not, `internal_error` for
+malformed data). Added in the fix after review: the projector stage list
+(the private helper [`spin_stages.hpp`](../../modules/ci/src/spin_stages.hpp)
+that `project_spin` iterates) against twelve literal lists written from
+[`SPN-EQ-105`](../derivations/ci/ci.md#spn-eq-105) for
+$(2|\mathcal M_S|,k_{\max},2\mathcal S)$ with $\mathcal M_S=\mathcal S$ and
+$\mathcal M_S<\mathcal S$, $\mathcal S$ at the minimum and at the maximum, even and
+odd electron counts, a single spin, and $2\mathcal S$ above the largest
+open-shell count; literal `admitted_levels` of
+[`CI-EQ-004`](../formulation/ci/ci.md#ci-eq-004) for ROHF CIS and CISD with
+$\mathcal S<\mathcal S_{\mathrm{ref}}$, $=\mathcal S_{\mathrm{ref}}$ and
+$>\mathcal S_{\mathrm{ref}}$ and for RHF; and in `rohf2-cis-singlet`
+($k=2$, $2\mathcal M_S=2\mathcal S=0$) that the sector $L=0$ is one block of
+the four determinants with each open orbital doubly occupied in turn and the
+two open-shell determinants, that $\hat{\mathcal S}^2$ maps it into itself with
+$(\hat{\mathcal S}^2)^2=2\hat{\mathcal S}^2$ and trace 2 there (exact in binary64:
+three singlets and one triplet component), and that `count_states` of the
+same two-orbital sector gives $d_0=3$ and $d_1=1$
+([`CI-EQ-109`](../derivations/ci/ci.md#ci-eq-109)).
+
+**Mutation evidence.** Scratch copies of `modules/ci`, each compiled with the
+new test against the unmodified `core` and `linalg` (GCC with AddressSanitizer
+and UndefinedBehaviorSanitizer); production files were not edited. The
+unmutated control passed both the typed test and the verifier. Every
+mutation failed both:
+
+| Mutation | Typed test | Verifier |
+| --- | --- | --- |
+| Wrong single-replacement sign for one interval length | Replacement sign | Single replacement of `fci-doublet-c2v` |
+| Off-by-one rank formula | Enumeration self-check | Enumeration self-check in the dump |
+| Off-by-one stored rank | Missing replaced string | Missing replaced string in the dump |
+| Missing part of a sector (one spin distribution of $h_{\mathrm c}=n_{\mathrm v}=1$) | CI-EQ-110 size | Space not spin complete |
+| Missing sector ($h_{\mathrm c}=n_{\mathrm v}=1$) | CI-EQ-110 size | Determinant set of `rhf-cis-singlet` |
+| Wrong doubly occupied term in $\hat{\mathcal S}^2$ | Multiplicities | $4\hat{\mathcal S}^2$ matrix |
+| Projector stage dropped (lowest spin) | Range not of spin $\mathcal S$ | Projector element |
+| RHF rule applied to ROHF ($\mathcal S_{\mathrm{ref}}=0$) | CI-EQ-110 size | Determinant set of `rohf1-cis-doublet` |
+| CIS rule inverted | CI-EQ-110 size | Admitted levels of `rhf-cis-singlet` |
+
+In the fix after review, mutations of a scratch copy of the working tree
+were rebuilt in one GCC Release all-types tree and run through
+`ci-spaces`, `ci-spaces-mpfr` and `ci-oracle-spaces`; the unmutated control
+passed all three:
+
+| Mutation | `ci-spaces` | `ci-spaces-mpfr` | Verifier |
+| --- | --- | --- | --- |
+| Upper projector factors in increasing $\mathcal S'$ (in the stage helper) | Fails: SPN-EQ-105 stage order | Passes | Passes (the exact product does not depend on the order) |
+| CIS rule `<=` instead of `==` ($\mathcal S<\mathcal S_{\mathrm{ref}}$ admits only $L=1$) | Fails: CIS levels for $\mathcal S<\mathcal S_{\mathrm{ref}}$ | Passes (no level check in the typed pass) | Fails: determinant set of `rohf2-cis-singlet` |
+| One projector stage dropped (in `project_spin`) | Fails: range not of spin $\mathcal S$ | Fails: range not of spin $\mathcal S$ | Fails: projector element |
+
+An unknown argument and `mpfr` together with another argument were refused
+(exit status 1, usage message); `mpfr` in a build without MPFR was refused
+(exit status 1), and there `ci-spaces-mpfr` is not registered.
+
+**Run time and configurations.** See [part A measurements](#part-a-measurements).
+
+<a id="part-a-measurements"></a>
+### Part A measurements
+
+Each configuration was configured, built (`-j4`) and tested with
+`ctest -j2` under `nice -n 19` with `OPENBLAS_NUM_THREADS=1`, one at a time on
+a shared host under load from other users. Seconds are wall-clock times of
+the test.
+
+| Configuration | Suite | `ci-spaces` | `ci-oracle-spaces` | `symbolic-ci` |
+| --- | --- | ---: | ---: | ---: |
+| GCC Debug, AddressSanitizer and UndefinedBehaviorSanitizer, binary32 and binary64 | 339/339 passed, 1311 s | 7.34 (7.17 after the fix below) | 4.64 (4.98) | 9.26 |
+| Clang Release, binary32 and binary64 | 339/339 passed, 196 s | 0.04 (0.04) | 3.84 (3.69) | 8.56 |
+| GCC Debug with sanitizers, all four types | 504/506 in the first run (below); after the fix the four affected tests passed | 27.20 | 5.08 | 8.17 |
+| GCC Release, all four types | 506/506 passed, 395 s | 1.31 | 4.09 | 8.90 |
+
+The first build with MPFR failed because `math::abs` of an MPFR expression
+template did not deduce its type; the calls now name it (`math::abs<Real>`)
+and the affected tests were rerun and passed. `ci-spaces` then took about
+27 s in the all-types Debug build with sanitizers, close to the per-test
+budget, mostly in the MPFR pass; the fix after review moved that pass into
+`ci-spaces-mpfr` ([fix measurements](#part-a-fix-measurements)).
+
+Existing programs are unchanged: every regression and sample input (68
+regression cases, 60 successes and 8 expected errors, and 24 samples) was run
+with an all-types Release build of the commit this work starts from
+(`c03d35b`) and with this build;
+standard output (apart from the build and work paths, `source_revision`,
+`started` and `wall_time`), standard error, exit status and the SHA-256 of
+all 193 side-car files were identical.
+
+<a id="part-a-fix-measurements"></a>
+### Part A fix measurements (2026-12-20)
+
+The four configurations of the part A table were rebuilt (`-j4`) and
+tested once each with `ctest -j2` under `nice -n 19` with
+`OPENBLAS_NUM_THREADS=1`, one after the other on the shared host under load
+from other users. Seconds are wall-clock times of the test.
+
+| Configuration | Suite | `ci-spaces` | `ci-spaces-mpfr` | `ci-oracle-spaces` | `symbolic-ci` |
+| --- | --- | ---: | ---: | ---: | ---: |
+| GCC Debug, AddressSanitizer and UndefinedBehaviorSanitizer, binary32 and binary64 | 338/339 passed, 1300 s (`scalar-rules` failed, below) | 7.33 | not registered | 5.08 | 9.35 |
+| Clang Release, binary32 and binary64 | 338/339 passed, 196 s (`scalar-rules` failed, below) | 0.04 | not registered | 4.24 | 9.22 |
+| GCC Debug with sanitizers, all four types | 507/507 passed, 3056 s | 11.78 | 16.51 | 5.31 | 9.06 |
+| GCC Release, all four types | 507/507 passed, 392 s | 0.42 | 0.92 | 4.30 | 9.05 |
+
+In the first two runs `scalar-rules` found two `auto` declarations and two
+scalars declared as `Binary64` in the new $L=0$ check of the typed test; the
+check was rewritten as a function template over the scalar type, called
+with binary64, before the last two configurations were built. The first two
+configurations were then rebuilt and only `scalar-rules`, `compile-flags`,
+`ci-spaces` and `ci-oracle-spaces` were rerun: all passed (`ci-spaces` 6.72 s
+and 0.04 s). The all-types Debug build had started compiling while the test
+was rewritten; to exclude an earlier version of it, that configuration was
+rebuilt afterwards and the same tests plus `ci-spaces-mpfr` were rerun: all
+passed (`ci-spaces` 10.86 s, `ci-spaces-mpfr` 17.05 s). The split keeps both tests well below the per-test budget in
+the slowest configuration (11.78 s and 16.51 s against the 27.20 s of the
+single test in part A). The mutation runs above were repeated with the
+rewritten test, with the same outcomes.
+
+Existing programs are unchanged: the comparison of part A was repeated with
+the all-types Release build of this fix against the same build of `c03d35b`
+(68 regression cases, 60 successes and 8 expected errors, and 24 samples;
+standard output with the same fields normalized, standard error, exit status
+and the SHA-256 of all 193 side-car files identical).
