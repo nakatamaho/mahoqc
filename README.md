@@ -18,10 +18,9 @@ member, error, and the equations and sources behind each feature.
 
 The repository was restarted from a blank slate on 2026-12-07. Milestones M0
 (foundations), M1 (system definition), M2 (Gaussian basis and integrals), M3
-(Hartree-Fock), M4 (point-group symmetry) and M5 (Hartree-Fock
-gradients, geometry optimization, frequencies) are done. M6 (conventional
-[MP2 transformation and energy](docs/design/mp2.md)) is in progress, with
-documentation under review and implementation pending. The order of work is defined in
+(Hartree-Fock), M4 (point-group symmetry), M5 (Hartree-Fock
+gradients, geometry optimization, frequencies) and M6 (conventional
+[MP2 transformation and energy](docs/design/mp2.md)) are done. The order of work is defined in
 [`ROADMAP.md`](ROADMAP.md), and [`HISTORY.md`](HISTORY.md) records when each
 milestone started and finished.
 

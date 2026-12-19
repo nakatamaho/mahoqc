@@ -1,6 +1,6 @@
 # From a stationary determinant to the MP2 energy
 
-M6, independent derivation for review. See the [source readings](../../notes/mp2/m6-mp2-notes.md),
+M6, independent derivation, accepted by the owner on 2026-12-19. See the [source readings](../../notes/mp2/m6-mp2-notes.md),
 [notation](../../formulation/notation.md#mp2-notation), [normative results](../../formulation/mp2/mp2.md)
 and [checks](../../verification/mp2.md). External equation numbers below are
 not MahoQC identifiers.

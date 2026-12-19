@@ -1,6 +1,6 @@
 # Conventional second-order Møller–Plesset energy
 
-M6 normative specification for review, 2026-12-17. See [notation](../notation.md#mp2-notation),
+M6 normative specification, accepted by the owner on 2026-12-19. See [notation](../notation.md#mp2-notation),
 [derivation](../../derivations/mp2/mp2.md), [design](../../design/mp2.md)
 and [verification](../../verification/mp2.md). All energies are in hartree.
 

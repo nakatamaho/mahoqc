@@ -1,6 +1,6 @@
 # Conventional MP2: transformation and energy
 
-M6 in progress, 2026-12-17. The [scope](../notes/mp2/m6-mp2-notes.md#scope)
+M6, accepted by the owner on 2026-12-19; normative. The [scope](../notes/mp2/m6-mp2-notes.md#scope)
 is binding. The owner approved the
 [three policy choices](../notes/mp2/m6-mp2-notes.md#proposals) on 2026-12-17. Technical design follows the [specification](../formulation/mp2/mp2.md)
 and [derivation](../derivations/mp2/mp2.md).

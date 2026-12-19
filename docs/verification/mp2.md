@@ -2,7 +2,7 @@
 
 M6, 2026-12-19. [Part A](#part-a-results), [part B](#part-b-results),
 [part C](#part-c-results), [part D](#part-d-results) and [part E](#part-e)
-results are recorded below for review, not milestone approval. The
+results are recorded below. The owner accepted M6 on 2026-12-19. The
 [three policy choices](../notes/mp2/m6-mp2-notes.md#proposals) were approved by the owner on 2026-12-17.
 Use the [derivation](../derivations/mp2/mp2.md), [specification](../formulation/mp2/mp2.md)
 and [parts A–E](../design/mp2.md). Record results and failures separately
