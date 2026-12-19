@@ -1,6 +1,6 @@
 # `mahoqc-scf`
 
-Verified at M5
+Verified at M6
 
 `mahoqc-scf` solves the Hartree–Fock equations for a molecule in a Gaussian
 basis: restricted closed-shell (RHF), unrestricted (UHF) and restricted
@@ -270,7 +270,7 @@ fastest. The total density is $P^{\alpha} + P^{\beta}$ in the AO basis.
 <a id="symmetry-results"></a>
 ### `results.symmetry`
 
-This table also describes the gradient report, optimization's starting
+This table also describes the MP2 and gradient reports, optimization's starting
 report and frequency `results.reference.symmetry`, not the standalone
 [symmetry output](mahoqc-symmetry.md#output). With symmetry off, `working_group`,
 `working` and `occupations` are null; `working_axes`, `species` and `blocks`

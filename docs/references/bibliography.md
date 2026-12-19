@@ -301,7 +301,10 @@ The original draft recorded Crossref checks of authors, titles, journals,
 volumes, issues, pages and DOIs on 2026-12-17, without the papers. The
 [AI second reading](../notes/mp2/m6-mp2-notes.md#second-reading) that day
 checked passages in the 1975 and 1976 papers, not the DOI records.
-Møller and Plesset (1934) remains metadata only; source fidelity pending.
+On 2026-12-19 an independent AI second reader checked the rendered pages
+of Møller and Plesset (1934), confirming the byline, title, journal, volume,
+year and pages. The issue and DOI remain based on Crossref. See the
+[qualified source comparison](../notes/mp2/m6-mp2-notes.md#mp1934-reading).
 
 <a id="moller-plesset-1934"></a>
 ### Møller and Plesset — Note on an Approximation Treatment for Many-Electron Systems

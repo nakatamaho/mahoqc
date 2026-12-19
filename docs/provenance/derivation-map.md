@@ -243,8 +243,9 @@ chemistry implementation or library.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | A: four-index transformation | [Loos](../references/bibliography.md#loos-2026) (1.378)–(1.384); [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) pp. 764, 766; [Pople et al.](../references/bibliography.md#pople-binkley-seeger-1976) §5 (cost context) | [M6](../notes/mp2/m6-mp2-notes.md) | [`MP2-EQ-109`](../derivations/mp2/mp2.md#mp2-eq-109) | [`MP2-EQ-002`](../formulation/mp2/mp2.md#mp2-eq-002) | [MP2-TR-003](../../tools/symbolic/verify_mp2.py) | [Fused contractions and batches](../design/mp2.md) | [Blocks](../../modules/posthf/src/transform.hpp), [quarters](../../modules/posthf/src/transform.cpp), [plan fields](../../modules/posthf/include/mahoqc/posthf/mp2.hpp) | [Direct AO oracle and payload checks](../../modules/posthf/tests/test_transform.cpp) | [Part A](../verification/mp2.md#part-a-results) | Rectangular path for review |
 | B: full-group selection | [M4 actions](../formulation/symmetry/point-groups.md) and independent derivation | [M6](../notes/mp2/m6-mp2-notes.md) | [`MP2-EQ-110`](../derivations/mp2/mp2.md#mp2-eq-110)–[`MP2-EQ-111`](../derivations/mp2/mp2.md#mp2-eq-111) | [`MP2-EQ-008`](../formulation/mp2/mp2.md#mp2-eq-008) | [MP2-TR-004](../../tools/symbolic/verify_mp2.py) | [Partner blocks](../design/mp2.md) | [Descriptors](../../modules/symmetry/include/mahoqc/symmetry/species.hpp), [adaptation](../../modules/symmetry/src/adapt.cpp), [ranks](../../modules/posthf/src/rank.hpp), [slices](../../modules/posthf/src/slices.cpp), [tree](../../modules/posthf/src/stream.cpp), [tuples](../../modules/posthf/src/stream.hpp) | [Handover](../../modules/symmetry/tests/test_species.cpp), [dense and prefix checks](../../modules/posthf/tests/test_blocks.cpp) | [Part B](../verification/mp2.md#part-b-results) | AI-assisted, for review |
-| C: RHF and UHF spin energies, freeze and additivity | [Binkley and Pople](../references/bibliography.md#binkley-pople-1975) (1)–(4); [Pople et al.](../references/bibliography.md#pople-binkley-seeger-1976) (2)–(12), (14), §6; [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) (14.1.21), (14.2.53); [Loos](../references/bibliography.md#loos-2026) (1.367)–(1.375); [M3](../formulation/scf/hartree-fock.md) | [M6](../notes/mp2/m6-mp2-notes.md) | [`MP2-EQ-101`](../derivations/mp2/mp2.md#mp2-eq-101)–[`MP2-EQ-108`](../derivations/mp2/mp2.md#mp2-eq-108), [`MP2-EQ-112`](../derivations/mp2/mp2.md#mp2-eq-112) | [`MP2-EQ-001`](../formulation/mp2/mp2.md#mp2-eq-001)–[`MP2-EQ-007`](../formulation/mp2/mp2.md#mp2-eq-007) | [MP2-TR-001 and MP2-TR-002](../../tools/symbolic/verify_mp2.py) | [Reference checks and reduction](../design/mp2.md#gates) | [API](../../modules/posthf/include/mahoqc/posthf/mp2.hpp), [reference and sum](../../modules/posthf/src/energy.cpp), [term](../../modules/posthf/src/energy.hpp) | [Exact oracle](../../tools/reference/mp2-test-values.py), [typed energies](../../modules/posthf/tests/test_energy.cpp), [fresh solves and direct AO](../../apps/scf/tests/mp2_reference.cpp) | [Part C](../verification/mp2.md#part-c-results) | AI-assisted, for review; external checks pending |
+| C: RHF and UHF spin energies, freeze and additivity | [Møller and Plesset](../references/bibliography.md#moller-plesset-1934) (13)–(16), (29), (39)–(40) (later comparison only); [Binkley and Pople](../references/bibliography.md#binkley-pople-1975) (1)–(4); [Pople et al.](../references/bibliography.md#pople-binkley-seeger-1976) (2)–(12), (14), §6; [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) (14.1.21), (14.2.53); [Loos](../references/bibliography.md#loos-2026) (1.367)–(1.375); [M3](../formulation/scf/hartree-fock.md) | [M6](../notes/mp2/m6-mp2-notes.md) | [`MP2-EQ-101`](../derivations/mp2/mp2.md#mp2-eq-101)–[`MP2-EQ-108`](../derivations/mp2/mp2.md#mp2-eq-108), [`MP2-EQ-112`](../derivations/mp2/mp2.md#mp2-eq-112) | [`MP2-EQ-001`](../formulation/mp2/mp2.md#mp2-eq-001)–[`MP2-EQ-007`](../formulation/mp2/mp2.md#mp2-eq-007) | [MP2-TR-001 and MP2-TR-002](../../tools/symbolic/verify_mp2.py) | [Reference checks and reduction](../design/mp2.md#gates) | [API](../../modules/posthf/include/mahoqc/posthf/mp2.hpp), [reference and sum](../../modules/posthf/src/energy.cpp), [term](../../modules/posthf/src/energy.hpp) | [Exact oracle](../../tools/reference/mp2-test-values.py), [typed energies](../../modules/posthf/tests/test_energy.cpp), [fresh solves and direct AO](../../apps/scf/tests/mp2_reference.cpp) | [Part C](../verification/mp2.md#part-c-results) | AI-assisted, for review; [external results](../verification/mp2.md#external-mp2) separate |
 | D: fresh HF and MP2 output | Same sources as C | [Interface choices](../notes/mp2/m6-mp2-notes.md#proposals) | [`MP2-EQ-106`](../derivations/mp2/mp2.md#mp2-eq-106) | [`MP2-EQ-007`](../formulation/mp2/mp2.md#mp2-eq-007) | No new mathematics | [Executable contract](../design/mp2.md#executable-contract-owner) | [Application](../../apps/mp2/main.cpp), [SCF driver](../../apps/common/scf_calculate.hpp), [IO](../../modules/io/src/input.cpp), [echo](../../tools/mahoqc_regression/tree.py) | [Contract and replay](../../apps/mp2/tests/test_mp2.py) | [Part D](../verification/mp2.md#part-d-results) | [Manual](../manual/mahoqc-mp2.md); for review |
+| E: conventional MP2 regression coverage | Same sources as C | [Scope](../notes/mp2/m6-mp2-notes.md#scope) | [Spin reduction](../derivations/mp2/mp2.md#mp2-eq-107) | [`MP2-EQ-004`](../formulation/mp2/mp2.md#mp2-eq-004)–[`MP2-EQ-008`](../formulation/mp2/mp2.md#mp2-eq-008) | No new mathematics | [Self references](../design/regression-harness.md#self-reference) | [Unchanged producer](../../apps/mp2/main.cpp), [runner](../../tools/run-regression.py), [discrete fields](../../tools/mahoqc_regression/symmetry_checks.py), [sample reader](../../modules/io/tests/check_input.cpp) | [Cases](../../regressions/M000006/README.md), [samples](../../samples/M000006/README.md), [runner field checks](../../apps/mp2/tests/test_regression_fields.py) | [Part E](../verification/mp2.md#part-e) | For review; self references are change detectors only |
 
 2026-12-17: AI-assisted documentation only. Based on the listed readings,
 MahoQC equations and owner requirements. No external QC implementation was
@@ -252,8 +253,7 @@ consulted or translated; no relevant source exposure identified in this work.
 At first drafting all three primary papers had metadata only. The
 [AI second reading](../notes/mp2/m6-mp2-notes.md#second-reading) checked
 the two UHF papers, MEST and Loos, separately from prior reviewer and
-Crossref checks. Møller and Plesset (1934) remains metadata only, source
-fidelity pending. The fused schedule and validation gates are MahoQC
+Crossref checks. At that date the 1934 paper was still metadata only. The fused schedule and validation gates are MahoQC
 design, not source claims. The [three policy choices](../notes/mp2/m6-mp2-notes.md#proposals)
 were approved on 2026-12-17.
 
@@ -276,7 +276,7 @@ MahoQC M3/M4 and M6 equations and design. The earlier MahoQC-only probe
 suggests a [precision mix](../verification/mp2.md#oxygen-resolution) but
 does not establish the original precisions or supply an energy oracle. No external QC program was run or used as an implementation source;
 no copying, translation or relevant prior source exposure identified. No
-new source reading or change in formulation. The 1934 source hold remains.
+new source reading or change in formulation. The 1934 source hold remained at part C.
 
 Part C review: AI-assisted [supplementary plan](../verification/mp2.md#c-confirmation),
 [typed checks](../../modules/posthf/tests/test_energy.cpp), [rational audit](../../tools/reference/mp2-test-values.py)
@@ -284,13 +284,37 @@ and [results](../verification/mp2.md#c-review-results) from the above equations,
 MahoQC code, independent arithmetic and review requirements. No production or
 formulation change, new source reading, external QC use, copying, translation
 or relevant prior source exposure identified. Historical counts are distinct
-from prospective confirmation; the original source hold is unchanged.
+from prospective confirmation; the original source hold was unchanged at that review.
 
 Part D: AI-assisted application, tests and documentation from MahoQC's
 existing SCF and MP2 contracts and the owner requirements. No new literature
 reading or mathematics. No other QC program run, consulted, copied or
 translated; no relevant prior source exposure identified. The 1934 source
-hold and part E comparisons remain open.
+hold and part E comparisons remained open at part D.
+
+Part E (2026-12-19): Pi openai/gpt-6.3-astra assisted with cases, samples,
+test infrastructure, the offline validator, measurements and manual review.
+Inputs came from the M6 plan and existing MahoQC geometries, occupations,
+basis and equations. No new mathematics or literature reading by the implementation agent. No known
+relevant prior source exposure, external implementation inspection, copying
+or translation. PySCF use was restricted to the public interface for the
+separate numerical checks below.
+
+Part E review fixes (2026-12-19): Pi openai/gpt-6.3-astra added the
+[runner test](../../apps/mp2/tests/test_regression_fields.py) and checked
+[one-field mismatches and omissions](../verification/mp2.md#e-review-results)
+using MahoQC materials and review instructions. The agent integrated the
+separate reading below without consulting the paper or running an external
+validator. No known relevant prior source exposure or use, copying or
+translation of another QC implementation. No producer or reference changes.
+
+Separate source review (2026-12-19): an independent AI second reader
+(Pi openai/gpt-6.3-astra) checked the 1934 page images against M6, not
+another QC implementation. The [reading record](../notes/mp2/m6-mp2-notes.md#mp1934-reading)
+and [qualified result](../verification/mp2.md#source-fidelity) supersede
+the historical hold. This is a later cross-check of the partition and
+doubles result, not a source for the spatial spin reductions, a human
+approval or a change to the equations.
 
 ## Black-box validation
 
@@ -323,6 +347,7 @@ read.
 
 | Topic | External program | Inputs | Tool | Record | Result |
 | --- | --- | --- | --- | --- | --- |
+| M6 conventional MP2 | PySCF 2.15.1 | [RHF H2 and water (both freezes), UHF Li, OH and O2](../../regressions/M000006/README.md), spherical STO-3G, binary64 | [Offline tool](../../tools/blackbox/compare-mp2.py) | [Part E measurements](../verification/mp2.md#external-mp2) | Six matched HF, correlation, total, SS and OS comparisons within limits; individual AA and BB not compared externally |
 | M5 gradients, stationarity, Hessians and projected spectra | PySCF 2.15.1 | Water RHF, OH UHF and ROHF, spherical STO-3G, binary64 | [Offline tool](../../tools/blackbox/compare-gradients.py) | [Measurements and tightening](../verification/gradients.md#black-box-comparison-plan) | Final D8 limits met; preliminary ROHF difference miss recorded; optimized energies not compared |
 | Point groups, restricted labels, occupied spaces, energies and UHF spin (M4) | PySCF 2.15.1 | [Enabled M4 successes](../../regressions/M000004/README.md), projected bohr, binary64 | [Offline comparison](../../tools/blackbox/compare-symmetry.py) | [External evidence](../verification/symmetry.md#part-d-external-evidence) | Two standalone AO checks and 22 matched SCF comparisons; four different core starts recorded separately |
 | Overlap, kinetic-energy, nuclear-attraction, and electron-repulsion integrals over Cartesian and solid-harmonic functions (M2) | PySCF 2.15.1, through its documented user interface (owner decision of 2026-12-10) | Nine cases of [`regressions/M000002/`](../../regressions/M000002/README.md), binary64 | [`compare-integrals.py`](../../tools/blackbox/compare-integrals.py) (not part of CTest) | [Black-box comparison](../verification/integrals.md#black-box-comparison) (2026-12-10) | No disagreement in 448 checks; one result above rounding level and within the a priori bound, recorded as not investigated |

@@ -144,7 +144,8 @@ def run_one(tree: Tree, name: str, tag: str, milestone: str, options: argparse.N
         print(printable(f"FAIL  {error}"))
         print("== case result: FAIL")
         return False
-    if milestone == "M4" and case.comparison.program in ("mahoqc-scf", "mahoqc-symmetry"):
+    if (case.comparison.program == "mahoqc-mp2" or
+            (milestone == "M4" and case.comparison.program in ("mahoqc-scf", "mahoqc-symmetry"))):
         try:
             check_symmetry(case, scalar_type, result.document, reference)
         except DocumentError as error:

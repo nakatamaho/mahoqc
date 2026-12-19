@@ -1,9 +1,9 @@
 # MahoQC user manual
 
-Verified at M5
+Verified at M6
 
 See the
-[worked examples](getting-started.md) and [M5 verification record](../verification/gradients.md#part-e).
+[worked examples](getting-started.md) and [M6 verification record](../verification/mp2.md#part-e).
 
 This manual is for people who run the MahoQC executables. It describes what
 each executable does, every input key, every output member, the side-car
@@ -16,8 +16,8 @@ The manual describes; it does not define. The mathematics is defined in
 [`docs/design/`](../design/README.md), and the evidence is in
 [`docs/verification/`](../verification/README.md). Where this manual and a
 design document differ, the design document is authoritative; please report
-the difference. The manual covers milestones M0 to M4 and M5 through
-part E, plus conventional MP2 (M6 part D). Milestone status is tracked in
+the difference. The manual covers M0–M5 and [conventional MP2](mahoqc-mp2.md)
+through M6 part E. Milestone status is tracked in
 [`ROADMAP.md`](../../ROADMAP.md), not inferred from manual coverage.
 
 <a id="how-to-read-it"></a>
@@ -53,7 +53,7 @@ verification record).
 | [mahoqc-scf.md](mahoqc-scf.md) | `mahoqc-scf`: RHF, UHF, ROHF with DIIS, restart and symmetry (M3, M4) |
 | [mahoqc-symmetry.md](mahoqc-symmetry.md) | `mahoqc-symmetry`: point groups, species, adapted basis (M4) |
 | [mahoqc-scf-gradient.md](mahoqc-scf-gradient.md) | `mahoqc-scf-gradient`: the SCF of `mahoqc-scf` followed by the analytic RHF, UHF or ROHF nuclear gradient (M5 part B) |
-| [mahoqc-mp2.md](mahoqc-mp2.md) | `mahoqc-mp2`: unscaled RHF or UHF MP2 energy with optional frozen core (M6 part D) |
+| [mahoqc-mp2.md](mahoqc-mp2.md) | `mahoqc-mp2`: unscaled RHF or UHF MP2 energy with optional frozen core ([M6 samples](../../samples/M000006/README.md)) |
 | [mahoqc-frequencies.md](mahoqc-frequencies.md) | `mahoqc-frequencies`: harmonic analysis of finite differences of Hartree–Fock gradients, with isotope overrides (M5 part D) |
 | [mahoqc-optimize.md](mahoqc-optimize.md) | `mahoqc-optimize`: geometry optimization by trust-region BFGS in Cartesian coordinates with analytic Hartree–Fock gradients, with or without symmetry (M5 part C) |
 

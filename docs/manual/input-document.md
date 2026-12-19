@@ -1,6 +1,6 @@
 # The input document
 
-Verified at M5
+Verified at M6
 
 Every MahoQC executable reads one JSON document, the `mahoqc-input` document,
 version 2. This page describes the parts that all executables share:

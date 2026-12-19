@@ -19,5 +19,8 @@ if(Python3_Interpreter_FOUND)
     mp2_contract(contract)
     mp2_contract(replay)
     mp2_contract(hostile)
+    add_test(NAME mp2-regression-fields
+        COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_regression_fields.py)
+    set_tests_properties(mp2-regression-fields PROPERTIES LABELS "M6;posthf")
 endif()
 mahoqc_isolate_directory_tests()

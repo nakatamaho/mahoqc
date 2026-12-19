@@ -1,20 +1,30 @@
 # Verification of conventional MP2
 
-M6, 2026-12-17. [Part A](#part-a-results), [part B](#part-b-results)
-[part C](#part-c-results) and [part D](#part-d-results) results are recorded below; part E remains planned. The
+M6, 2026-12-19. [Part A](#part-a-results), [part B](#part-b-results),
+[part C](#part-c-results), [part D](#part-d-results) and [part E](#part-e)
+results are recorded below for review, not milestone approval. The
 [three policy choices](../notes/mp2/m6-mp2-notes.md#proposals) were approved by the owner on 2026-12-17.
 Use the [derivation](../derivations/mp2/mp2.md), [specification](../formulation/mp2/mp2.md)
 and [parts A–E](../design/mp2.md). Record results and failures separately
 for source fidelity, mathematical correctness and implementation correctness.
 
+<a id="source-fidelity"></a>
 ## Source fidelity
 
 The [AI second reading](../notes/mp2/m6-mp2-notes.md#second-reading)
 records the MEST, Loos and two UHF paper conversions and the 1976 print
-check separately from initial metadata. Møller and Plesset (1934) remains
-metadata only, **source fidelity pending**. Do not infer agreement from
-later papers. Review the independent UHF split, freeze projection and
-mask and record any remaining source hold at exit.
+check separately from initial metadata.
+The [1934 page-image check](../notes/mp2/m6-mp2-notes.md#mp1934-reading)
+by an independent AI second reader on 2026-12-19 gives qualified agreement,
+not human sign-off. The scalar shift redistributes the electronic HF energy
+between orders zero and one but changes neither the spectral sum (29)
+nor the doubles denominator.
+Read (40) once per distinct determinant; its pair counting is ambiguous,
+not an explicit ordered-sum prefactor. Apparent omissions in (21) and (33)
+preclude line-by-line endorsement. This closes the metadata-only hold for
+the core result. The spatial spin reductions, frozen-space projection and
+symmetry mask rely on the [M6 derivation](../derivations/mp2/mp2.md), not
+on the 1934 comparison.
 
 ## Mathematical checks
 
@@ -1087,10 +1097,11 @@ differences across seven programs, 58 regressions
 (including seven expected errors), 20 samples and 149 side-cars. M4 accounted
 for 19 inputs and 44 files; M5 for 12 inputs and 43 files.
 
+<a id="part-e"></a>
 ## Part E: regressions, samples and external comparison
 
-Plan [regressions](../../regressions/README.md) under `regressions/M000006/`
-using shared geometries and initially STO-3G unless stated otherwise:
+The [M6 cases](../../regressions/M000006/README.md) use shared geometries,
+neutral systems, spherical STO-3G and binary64:
 
 | Case | Purpose |
 | --- | --- |
@@ -1103,31 +1114,205 @@ using shared geometries and initially STO-3G unless stated otherwise:
 | `mp2-uhf-h` | Empty double space |
 | `mp2-rhf-water-bad-core` | Expected out-of-range `invalid_input` at `mp2.frozen_core` |
 
-Li and OH do not exercise substantial SS. Require independent AA, BB and
-OS checks for O2, not just the sum. See the [part C comparison](#oxygen-resolution)
-and the limits of the historical precision inference.
+The [reference producer](../design/regression-harness.md#self-reference) was
+a clean GCC 15.2.0 Release build of `7bcdd08`, CODATA2022, one thread.
+`tools/update-reference.py` wrote nine archives and 33 side-cars; the
+population error stores no output. These detect changes only. For HF, AA,
+BB, SS, OS, correlation and total use absolute differences in hartree:
+zero for structurally empty sectors and otherwise 1e-10 (about seven
+binary64 SCF residual thresholds for solver and reduction variation, not
+a forward bound). Check retained rank, active counts, all five block
+fields, frozen IDs and [group and occupation fields](../../tools/mahoqc_regression/symmetry_checks.py)
+exactly. OH with descent kept 3/14 candidates; off kept 1/1. These are
+separate runs, not a claim that the transverse orbitals coincide.
 
-Compare all components, total, reference, active counts, group and masking
-diagnostics. Record self-reference commit, scalar and constants; never
-regenerate an external value to follow code. Run M0–M6 cumulatively. Plan
-self-contained [samples](../../samples/README.md) in `samples/M000006/`:
-`mp2-water-all`, `mp2-water-frozen`, `mp2-oh-uhf`, `mp2-methane-blocks`.
-Each has a runnable input, geometry and README, no reference values. Time
-larger probes under the [test runtime rules](README.md#test-run-time).
+Li and OH do not exercise substantial SS. For O2 the separate archived
+AA, BB and OS values agree with the 53-bit library row of the
+[part C direct AO comparison](#oxygen-resolution); the earlier estimates
+are not fixtures. The four [samples](../../samples/M000006/README.md)
+use local XYZ files, with no references. The frozen-water sample exercises
+explicit opt-in to `mp2` in the [sample reader](../../modules/io/tests/check_input.cpp).
 
-Use PySCF only as a separate executable black box through its documented
-user interface, following the [M5 protocol](gradients.md#black-box-comparison-plan).
-Before running, verify public controls and observables for the installed
-version without source links. Record version, invocation, one-thread
-binary64 context, explicit matching spherical basis, geometry in bohr,
-charge, spin populations, reference type, conventional non-fitted algorithm,
-convergence and frozen selections. Start with RHF H2 and water (both core
-choices), then UHF Li, OH and O2 where controls permit. For OH align both
-spin projectors by **one common spatial rotation**, not independent fits.
-Match overlap, occupied projectors, HF energy,
-rank and frozen subspaces before comparing correlation and total energies
-in hartree. Compare spin components only when separately documented outputs;
-mark unavailable observables or unmatched branches **not compared**.
-Record limits, differences and discrepancies separately from derivation.
-No source, generated intermediates, internals or external test fixtures.
-Reduce disagreements to the independent oracles and return to the equations.
+### Runtime and cumulative coverage
+
+[Speed measurements](../design/regression-harness.md#measuring-the-speed),
+2026-12-19: Core i5-9600, GCC 15.2.0 Release with binary128 and MPFR,
+OpenBLAS 0.3.32, one thread, nice 19, one-minute load 9.44–9.98.
+Separate timing registration using the [CTest harness](../../cmake/MahoqcRegression.cmake)
+with the archive executable and current cases and tools. User plus system
+CPU seconds including children, three isolated `-j1` measurements each:
+
+| Case | Run 1 | Run 2 | Run 3 | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| `mp2-rhf-h2` | 0.16 | 0.14 | 0.14 | 0.16 |
+| `mp2-rhf-methane` | 0.19 | 0.22 | 0.20 | 0.22 |
+| `mp2-rhf-water` | 0.17 | 0.17 | 0.18 | 0.18 |
+| `mp2-rhf-water-bad-core` | 0.18 | 0.15 | 0.13 | 0.18 |
+| `mp2-rhf-water-core` | 0.16 | 0.22 | 0.21 | 0.22 |
+| `mp2-uhf-h` | 0.20 | 0.19 | 0.15 | 0.20 |
+| `mp2-uhf-li` | 0.16 | 0.17 | 0.16 | 0.17 |
+| `mp2-uhf-o2` | 0.19 | 0.22 | 0.19 | 0.22 |
+| `mp2-uhf-oh` | 0.18 | 0.17 | 0.16 | 0.18 |
+| `mp2-uhf-oh-off` | 0.17 | 0.17 | 0.25 | 0.25 |
+
+All qualify as `fast`. One default cumulative CTest run per configuration
+on the shared host, sequential builds `-j4`, tests `-j2`, nice 19, one
+OpenBLAS thread. Wall seconds, not `-j8` budget measurements. The final
+column covers only the ten new cases and four sample checks.
+
+| Configuration | Passed / total | M6 passed / total | Suite | Longest new test |
+| --- | ---: | ---: | ---: | ---: |
+| GCC sanitizer Debug | 335/335 | 22/22 | 3084.86 | 2.11 |
+| Clang Release | 335/335 | 22/22 | 396.43 | 0.30 |
+| GCC all-types sanitizer Debug | 501/502 | 26/26 | 6784.43 | 5.07 |
+| GCC all-types Release | 502/502 | 26/26 | 1176.18 | 0.96 |
+
+The all-types sanitizer suite timed out on the existing M4
+`regression:sym-rhf-ethylene:mpfr-256` at 300.14 s. No rerun or limit
+change. The scheduled all-types Release suite passed that case in 23.54 s
+and covered all 208 regression case/type pairs. The Debug timeout is not
+a passing result. No M6 test required a `long` designation in part E.
+
+The standalone binary64 M0–M6 runner passed 67/67. As a separate
+compatibility check, compared GCC all-types Release against the same build
+of `git archive 7bcdd08` on every earlier input as supplied: 51 successful
+regressions, seven errors and 20 samples. Exit statuses and stderr matched,
+as did stdout byte for byte after normalizing build and work roots,
+`source_revision`, `started` and `wall_time.value`. All 149 side-car
+SHA-256 digests matched. This checks compatibility, not scientific accuracy.
+
+Reviewed the [manual](../manual/README.md) against the all-types Release
+installation. Ran all eight programs, including all 24 sample inputs,
+the water walkthrough, side-car reads, restart and replay examples,
+precision variants and expected refusals. The four MP2 samples ran as
+programs in addition to the CTest input checks. The verification markers
+record this review, not a change to milestone status.
+The original part E run used the four configurations above and an installed
+all-types Release PATH instead of the literal preset and build paths. The
+Debug builds used sanitizers. We used an existing test locale and configured
+build trees rather than replaying the installation guide’s setup from scratch.
+The M3 and regression tests ran within the default suites, not as separate
+label selections. We did not repeat the guide’s opt-in long build and full
+long run. The standalone regression commands used the all-types Release
+binary directory.
+The owner accepted these substitutions for the M6 manual check on
+2026-12-19.
+
+<a id="e-review-results"></a>
+### Part E review checks
+
+The [runner test](../../apps/mp2/tests/test_regression_fields.py) uses the
+binary64 frozen-water archive as a successful run and loads the reference
+independently. The matching control passed. Changing only the in-memory
+reference rejected each of `enabled`, `detected_group`, `working_group`,
+`selection`, `geometry_used`, `occupations` and the alpha and beta frozen
+IDs separately. Each rejection named the field or spin; the live echo and
+ordinary quantity comparisons passed.
+
+In scratch copies, omitting any one of the eight comparisons made just
+that mismatch pass unexpectedly. Bypassing MP2 dispatch in the runner or
+the MP2 branch in the comparator separately let all eight through. Each
+of the ten mutants exited 1 on the case-verdict assertion; the original
+and restored controls exited 0. This checks the harness, not the energies.
+
+**Focused long checks, 2026-12-19.** From the part E working tree, configured
+a fresh Ninja build with GCC 15.2.0 Release, binary128, MPFR and long tests
+enabled, MPLAPACK `f1575f6` and `/usr/bin/python3`. Built only
+`test_mp2_reference` and dependencies (`-j4`); the oracle runs in Python.
+With one OpenBLAS thread, ran once:
+
+```bash
+nice -n 19 ctest --test-dir "$long_build" -j2 --output-on-failure --no-tests=error -L '^long$' -R '^(mp2-oracle-regeneration|mp2-oxygen-113)$'
+```
+
+`mp2-oracle-regeneration` passed in 0.37 s and `mp2-oxygen-113` passed
+in 1.75 s (2/2, no skips, 1.79 s wall). This was not a repository-wide
+checkpoint, pre-push run or replay of the manual’s long recipe.
+On 2026-12-19 the owner accepted these two M6 long checks in place of a
+full `ctest -L long` checkpoint for this milestone.
+
+**Default suites, 2026-12-19.** One run per configuration after adding
+`mp2-regression-fields`, with long tests off, nice 19, one OpenBLAS thread,
+builds `-j4` and CTest `-j2`. No failures, skips or disabled tests. Counts
+below are separate from the original part E runs. Regression counts include
+expected errors and cover every enabled M0–M6 case/type pair. Times are
+wall seconds.
+
+| Configuration | Passed / total | M6 | Regression pairs | Samples | Suite | New field test |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| GCC sanitizer Debug | 336/336 | 23/23 | 117/117 | 22/22 | 1860.31 | 0.36 |
+| Clang Release | 336/336 | 23/23 | 117/117 | 22/22 | 275.72 | 0.35 |
+| GCC all-types sanitizer Debug | 503/503 | 27/27 | 208/208 | 24/24 | 5588.08 | 0.39 |
+| GCC all-types Release | 503/503 | 27/27 | 208/208 | 24/24 | 866.73 | 1.29 |
+
+The M4 ethylene MPFR case passed in 165.48 s in all-types sanitizer Debug
+and 19.51 s in all-types Release. These passes do not erase the original
+300.14 s timeout. The fresh all-types GCC Release comparison with archived
+`7bcdd08` used the same exclusions as above. All 58 earlier regressions
+(including seven errors), 20 samples and 149 named side-car digests matched.
+M4 accounted for 19 inputs and 44 files; M5 for 12 inputs and 43 files.
+
+<a id="external-mp2"></a>
+### External MP2 comparison
+
+Owner-authorized offline comparison, 2026-12-19. Run
+`<pyscf-venv>/bin/python -I tools/blackbox/compare-mp2.py build/pi-full-release/bin`
+with the [validator](../../tools/blackbox/compare-mp2.py) in the repository.
+Measured with PySCF 2.15.1, NumPy 2.5.5 and GCC all-types Release executables
+from `git archive 7bcdd08` (archive revision field `unknown`). This is a
+cross-check, not a dependency, CTest test or source of reference values.
+
+Before running, checked the public 2.15 [molecule](https://pyscf.org/user/gto.html),
+[SCF](https://pyscf.org/user/scf.html) and [MP2](https://pyscf.org/user/mp.html)
+guides and [GTO](https://pyscf.org/pyscf_api_docs/pyscf.gto.html),
+[SCF](https://pyscf.org/pyscf_api_docs/pyscf.scf.html) and
+[MP2](https://pyscf.org/pyscf_api_docs/pyscf.mp.html) API documentation.
+Used `gto.M`, `basis.parse`, `atom_pure_symbol`, `atom_coords`, `intor`,
+`scf.RHF`/`UHF`, `kernel(dm0=...)`, `converged`, `make_rdm1`, `mo_coeff`,
+`mo_occ`, `e_tot` and `mp.MP2(mf, frozen=...).kernel(with_t2=False)`.
+RMP2 and UMP2 share the documented `MP2Base` energy outputs `e_corr`,
+`e_tot`, `e_corr_ss` and `e_corr_os`. **AA and BB separately: not compared**;
+no separate public outputs identified. No source links, package internals,
+amplitudes or generated intermediates inspected.
+
+Followed the [M5 protocol](gradients.md#black-box-comparison-plan). Used the
+six [case inputs](../../regressions/M000006/README.md) below with default
+MahoQC convergence and the actual `symmetrized_geometry` in bohr, in atom
+order, for both the fresh integral check and external molecule. The tool
+prints the sites. Both programs used one thread and binary64. Expanded the
+pinned BSE STO-3G v1 file (SHA-256
+`6e9edeb7ae5ee1c4155dbc84b8bad9b74f07077f8136c7531f86d7f0d358b638`)
+per atom, spherical, using the [M2](../../tools/blackbox/compare-integrals.py)
+positive s identity and p permutation 0,2,1. Required overlap and kinetic
+entry errors at most 1e-10 times their respective maximum magnitudes;
+observed maxima 5.55e-16 (dimensionless) and 1.07e-14 hartree, respectively. Full ranks in table order: 2, 7, 7, 5, 6, 10.
+
+External symmetry off, ordinary HF (`direct_scf=False`, `chkfile=None`,
+`max_cycle=200`) and conventional MP2 without density fitting. First
+`1e` guess except O2, seeded with the mapped MahoQC spin densities to
+select the fixed triplet branch, not an independent search for the root.
+Tightened `(conv_tol, conv_tol_grad)` from `(1e-13,1e-9)` to
+`(1e-14,1e-11)` with the preceding external density. At both settings
+required convergence, matching rank and HF, and each occupied projector
+distance at most 1e-7 in the orthonormalized AO Frobenius norm. For OH
+[one azimuth from the beta line](../../tools/mahoqc_regression/scf_checks.py)
+rotates both spins together. Only frozen water excludes column 0 in both
+spins (`frozen=[0]`); its frozen projector distances were 2.48e-14 and
+7.04e-15 against the same limit. All other runs used `frozen=None`.
+
+Used the [M3 HF limit](scf.md#black-box-comparison) of 1e-8 hartree also
+for each unscaled MP2 observable, absolute to cover vanishing components.
+Required tightening changes below a tenth of that budget to separate
+convergence sensitivity. These are empirical comparison limits, not
+accuracy guarantees. All six passed. Signed raw differences (MahoQC minus
+tighter PySCF, hartree, rounded for display), maximum final spin projector
+distance and maximum absolute tightening change over the five energies:
+
+| Neutral reference (alpha/beta) | HF | Correlation | Total | SS | OS | Projector | Tightening |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| RHF H2 (1/1) | −1.909584e-14 | −1.285430e-15 | −2.042810e-14 | 0 | −1.285430e-15 | 3.98e-16 | 0 |
+| RHF water (5/5) | −1.989520e-13 | +1.686151e-15 | −1.989520e-13 | −5.412337e-16 | +2.227385e-15 | 8.39e-13 | 2.01e-14 |
+| RHF water frozen (5/5) | −1.989520e-13 | +1.575129e-15 | −1.989520e-13 | −5.412337e-16 | +2.116363e-15 | 8.39e-13 | 2.02e-14 |
+| UHF Li (2/1) | −2.664535e-15 | −7.047314e-19 | −2.664535e-15 | 0 | −7.047314e-19 | 5.28e-16 | 2.93e-18 |
+| UHF OH (5/4) | +2.842171e-14 | +1.392081e-13 | +1.563194e-13 | 0 | +1.392081e-13 | 1.38e-11 | 9.74e-13 |
+| UHF O2 (9/7) | +3.410605e-13 | +1.748601e-15 | +3.410605e-13 | −4.718448e-16 | +2.220446e-15 | 1.17e-13 | 2.84e-14 |

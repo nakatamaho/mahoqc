@@ -1,4 +1,4 @@
-"""M4 checks on the actual regression run and its same-precision archive."""
+"""Symmetry checks on the actual regression run and its same-precision archive."""
 
 from collections import Counter
 from fractions import Fraction
@@ -107,6 +107,14 @@ def check_symmetry(case, scalar, output, reference):
         difference = first_difference(echo, output['input'], 'input')
         if difference:
             raise DocumentError([f'Incorrect symmetry run echo: {difference}'])
-        check_results(case.name, output, reference['results'], scalar)
+        if case.comparison.program == 'mahoqc-mp2':
+            actual, expected = output['results'], reference['results']
+            for key in ('enabled', 'detected_group', 'working_group', 'selection', 'geometry_used', 'occupations'):
+                require(first_difference(actual['symmetry'][key], expected['symmetry'][key]) is None, key)
+            for spin in ('alpha', 'beta'):
+                require(first_difference(actual['mp2'][spin]['frozen'], expected['mp2'][spin]['frozen']) is None,
+                        f'{spin} frozen IDs')
+        else:
+            check_results(case.name, output, reference['results'], scalar)
     except (KeyError, TypeError, ValueError, AttributeError) as error:
         raise DocumentError([f'Malformed symmetry result: {error}']) from error

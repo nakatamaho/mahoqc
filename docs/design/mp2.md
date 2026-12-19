@@ -3,8 +3,10 @@
 M6 in progress, 2026-12-17. The [scope](../notes/mp2/m6-mp2-notes.md#scope)
 is binding. The owner approved the
 [three policy choices](../notes/mp2/m6-mp2-notes.md#proposals) on 2026-12-17. Technical design follows the [specification](../formulation/mp2/mp2.md)
-and [derivation](../derivations/mp2/mp2.md); numerical margins remain
-provisional pending [calibration](../verification/mp2.md). Part A implements the rectangular kernel; part B adds the final-group stream.
+and [derivation](../derivations/mp2/mp2.md).
+For calibration and its limits see the [part C results](../verification/mp2.md#part-c-results)
+and [review checks](../verification/mp2.md#c-review-results).
+Part A implements the rectangular kernel; part B adds the final-group stream.
 Part C consumes that stream in the library. Part D exposes the library through
 [mahoqc-mp2](../../apps/mp2/main.cpp).
 
@@ -93,7 +95,7 @@ At separation of order $\sqrt e L_E$, operand errors of order $eL_E$
 can cost half the digits. Eight allows four errors and a twofold margin.
 The observed Hermitian defect has spectral norm at most $r$; two ordered
 eigenvalues can approach by $2r$, for which we allow another factor two.
-These provisional safeguards are conservative and the global scale is
+These safeguards are conservative and the global scale is
 shift-sensitive. Neither defect nor gap bounds SCF root error.
 
 - Before freezing, lowest virtual minus highest occupied must exceed $g$

@@ -1,0 +1,157 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-mp2",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.energy.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10
+        }
+      },
+      "justification": "Absolute change detector: about seven binary64 SCF residual thresholds for solver and reduction variation, including near-zero terms."
+    },
+    {
+      "path": "results.mp2.alpha_alpha",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10
+        }
+      },
+      "justification": "Absolute change detector: about seven binary64 SCF residual thresholds for solver and reduction variation, including near-zero terms."
+    },
+    {
+      "path": "results.mp2.beta_beta",
+      "tolerance": {
+        "kind": "algorithmic",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 0
+        }
+      },
+      "justification": "No eligible doubles in this sector; require exact zero."
+    },
+    {
+      "path": "results.mp2.same_spin",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10
+        }
+      },
+      "justification": "Absolute change detector: about seven binary64 SCF residual thresholds for solver and reduction variation, including near-zero terms."
+    },
+    {
+      "path": "results.mp2.opposite_spin",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10
+        }
+      },
+      "justification": "Absolute change detector: about seven binary64 SCF residual thresholds for solver and reduction variation, including near-zero terms."
+    },
+    {
+      "path": "results.mp2.correlation",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10
+        }
+      },
+      "justification": "Absolute change detector: about seven binary64 SCF residual thresholds for solver and reduction variation, including near-zero terms."
+    },
+    {
+      "path": "results.mp2.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10
+        }
+      },
+      "justification": "Absolute change detector: about seven binary64 SCF residual thresholds for solver and reduction variation, including near-zero terms."
+    },
+    {
+      "path": "results.orthogonalization.retained_count",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The retained space, active counts and binary64 block plan are discrete for this reference."
+    },
+    {
+      "path": "results.mp2.alpha.active_occupied",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The retained space, active counts and binary64 block plan are discrete for this reference."
+    },
+    {
+      "path": "results.mp2.alpha.active_virtual",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The retained space, active counts and binary64 block plan are discrete for this reference."
+    },
+    {
+      "path": "results.mp2.beta.active_occupied",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The retained space, active counts and binary64 block plan are discrete for this reference."
+    },
+    {
+      "path": "results.mp2.beta.active_virtual",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The retained space, active counts and binary64 block plan are discrete for this reference."
+    },
+    {
+      "path": "results.mp2.blocks.candidates",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The retained space, active counts and binary64 block plan are discrete for this reference."
+    },
+    {
+      "path": "results.mp2.blocks.forbidden",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The retained space, active counts and binary64 block plan are discrete for this reference."
+    },
+    {
+      "path": "results.mp2.blocks.transformed",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The retained space, active counts and binary64 block plan are discrete for this reference."
+    },
+    {
+      "path": "results.mp2.blocks.batch_width",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The retained space, active counts and binary64 block plan are discrete for this reference."
+    },
+    {
+      "path": "results.mp2.blocks.peak_payload_bytes",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The retained space, active counts and binary64 block plan are discrete for this reference."
+    }
+  ]
+}

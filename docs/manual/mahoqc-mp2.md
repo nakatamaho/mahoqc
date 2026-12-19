@@ -1,6 +1,6 @@
 # `mahoqc-mp2`
 
-Verified at M6 part D
+Verified at M6
 
 Run a fresh closed-shell RHF or unrestricted UHF calculation and add the
 conventional second-order correlation energy. **Read `results.mp2.total`
@@ -27,6 +27,14 @@ JSON
 Here there is one occupied and one virtual orbital per spin. Only opposite
 spins contribute. Adding `"mp2":{"frozen_core":1}` freezes both electrons:
 the correction is zero and the HF calculation is unchanged.
+
+For a file-based run, copy one of the [M6 samples](../../samples/M000006/README.md)
+and run `mahoqc-mp2 input.json > result.json` in that directory. Compare [all-electron water](../../samples/M000006/mp2-water-all/README.md)
+with [one frozen pair](../../samples/M000006/mp2-water-frozen/README.md): the HF
+total stays fixed while the active counts and correlation change. For
+[OH](../../samples/M000006/mp2-oh-uhf/README.md), check `results.symmetry.working_group`
+after descent. For [methane](../../samples/M000006/mp2-methane-blocks/README.md),
+inspect `results.mp2.blocks` for exclusions in the full tetrahedral group.
 
 <a id="input"></a>
 ## Input
@@ -159,4 +167,6 @@ The [projected response](../derivations/mp2/mp2.md#mp2-eq-103) reduces to
 
 [Binkley and Pople (1975)](../references/bibliography.md#binkley-pople-1975),
 DOI 10.1002/qua.560090204; [Pople, Binkley and Seeger (1976)](../references/bibliography.md#pople-binkley-seeger-1976),
-DOI 10.1002/qua.560100802. See the [verification and source limits](../verification/mp2.md).
+DOI 10.1002/qua.560100802. See the [verification and source limits](../verification/mp2.md),
+[regression cases](../../regressions/M000006/README.md) and
+[external comparison](../verification/mp2.md#external-mp2).

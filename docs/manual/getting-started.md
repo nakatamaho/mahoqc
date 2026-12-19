@@ -1,6 +1,6 @@
 # Getting started: RHF water from start to end
 
-Verified at M5
+Verified at M6
 
 This page runs a restricted Hartree–Fock calculation on water in the STO-3G
 basis, reads the result, enables point-group symmetry, and restarts from the
@@ -222,6 +222,19 @@ The output includes the final geometry, iteration rows, final SCF and
 jq '.output.prefix = "optimized"' input.json > optimize-input.json
 mahoqc-optimize optimize-input.json > optimized.json
 ```
+
+For a [conventional MP2 single point](mahoqc-mp2.md), use the symmetry-enabled
+water input from step 5. This runs a fresh RHF calculation. Read the HF
+and corrected totals separately, both in hartree:
+
+```bash
+jq '.output.prefix = "water-mp2"' sym.json > mp2-input.json
+mahoqc-mp2 mp2-input.json > mp2-result.json
+jq '.results | [.energy.total.value, .mp2.correlation.value, .mp2.total.value]' mp2-result.json
+```
+
+See the [frozen-core sample](../../samples/M000006/mp2-water-frozen/README.md)
+for a different active space at the same geometry.
 
 For normal modes, copy the [optimized water sample](../../samples/M000005/freq-rhf-water-sto3g/README.md)
 into its own directory and run there:

@@ -6,7 +6,7 @@
 // each sample (cmake/MahoqcSamples.cmake); see
 // docs/design/regression-harness.md, "Samples".
 //
-// Usage: io_check_input [--symmetry] <input.json>
+// Usage: io_check_input [--symmetry|--mp2] <input.json>
 //
 // Exit status: 0 when the input is valid; 1 when it is not or cannot be read,
 // with the error kind, its location in the document, and the message on
@@ -35,30 +35,31 @@ constexpr int skipped_exit_status = 77;
 // Registration identifies the consumer, not the optional symmetry section.
 using Thresholds = std::initializer_list<std::string_view>;
 constexpr Thresholds symmetry_thresholds{"symmetry_distance"};
+constexpr Thresholds mp2_sections{"mp2"};
 
 template <mahoqc::RealScalar Real>
-void read_completely(const mahoqc::io::InputDocument& document, Thresholds thresholds) {
-    const auto input = mahoqc::io::read_input<Real>(document.json, document.source, thresholds);
+void read_completely(const mahoqc::io::InputDocument& document, Thresholds thresholds, Thresholds sections) {
+    const auto input = mahoqc::io::read_input<Real>(document.json, document.source, thresholds, sections);
     static_cast<void>(mahoqc::io::read_threshold(input.settings.numerics, "symmetry_distance", Real(1)));
 }
 
-void check(std::string_view argument, Thresholds thresholds) {
+void check(std::string_view argument, Thresholds thresholds, Thresholds sections) {
     const mahoqc::io::InputDocument document = mahoqc::io::load_input_document(argument);
     const mahoqc::io::RunSettings settings =
-        mahoqc::io::read_run_settings(document.json, document.source, thresholds);
+        mahoqc::io::read_run_settings(document.json, document.source, thresholds, sections);
     mahoqc::establish_numerical_context(settings.numerics.numerical_context());
     const std::string& type = settings.numerics.scalar_type;
     if (type == "binary32") {
-        read_completely<mahoqc::Binary32>(document, thresholds);
+        read_completely<mahoqc::Binary32>(document, thresholds, sections);
     } else if (type == "binary64") {
-        read_completely<mahoqc::Binary64>(document, thresholds);
+        read_completely<mahoqc::Binary64>(document, thresholds, sections);
 #if defined(MAHOQC_ENABLE_BINARY128)
     } else if (type == "binary128") {
-        read_completely<mahoqc::Binary128>(document, thresholds);
+        read_completely<mahoqc::Binary128>(document, thresholds, sections);
 #endif
 #if defined(MAHOQC_ENABLE_MPFR)
     } else if (type == "mpfr") {
-        read_completely<mahoqc::MultiPrecision>(document, thresholds);
+        read_completely<mahoqc::MultiPrecision>(document, thresholds, sections);
 #endif
     } else {
         // read_run_settings accepts only the scalar types of this build.
@@ -70,14 +71,15 @@ void check(std::string_view argument, Thresholds thresholds) {
 } // namespace
 
 int main(int argc, char** argv) {
-    const bool symmetry = argc > 1 && std::string_view(argv[1]) == "--symmetry";
+    const bool mp2 = argc > 1 && std::string_view(argv[1]) == "--mp2";
+    const bool symmetry = mp2 || (argc > 1 && std::string_view(argv[1]) == "--symmetry");
     if (argc != (symmetry ? 3 : 2)) {
-        std::cerr << "usage: io_check_input [--symmetry] <input.json>\n";
+        std::cerr << "usage: io_check_input [--symmetry|--mp2] <input.json>\n";
         return usage_exit_status;
     }
     const std::string_view argument = argv[argc - 1];
     try {
-        check(argument, symmetry ? symmetry_thresholds : Thresholds{});
+        check(argument, symmetry ? symmetry_thresholds : Thresholds{}, mp2 ? mp2_sections : Thresholds{});
     } catch (const mahoqc::Error& error) {
         std::cout << argument << ": " << mahoqc::to_string(error.kind());
         if (!error.location().empty()) {

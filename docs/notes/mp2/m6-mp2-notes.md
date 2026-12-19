@@ -55,8 +55,8 @@ For this revision the AI implementer reopened the following passages and
 checked them against the [derivation](../../derivations/mp2/mp2.md) and
 [notation](../../formulation/notation.md#mp2-notation), not against another
 implementation. This was not a repeat of the earlier Crossref checks.
-Møller and Plesset (1934) remains metadata only, **source fidelity pending**;
-later citations do not establish what that paper says.
+At this reading the 1934 paper was still known only through metadata;
+see the [later check](#mp1934-reading).
 
 - Binkley and Pople, p. 230 (1)–(4): the UHF Fock partition gives HF
   through first order. Each ascending hole and particle pair occurs once;
@@ -86,6 +86,40 @@ later citations do not establish what that paper says.
   The general contraction order is 4,3,2,1; ours is 1,3,2,4.
 
 Freezing policy, numerical gates, blocking and interfaces are MahoQC choices.
+
+<a id="mp1934-reading"></a>
+## Møller and Plesset: AI second reading, 2026-12-19
+
+An independent AI second reader (not a human reviewer) checked rendered
+images of [Møller and Plesset (1934)](../../references/bibliography.md#moller-plesset-1934),
+pp. 618–622. Numbers in parentheses below belong to the paper.
+
+For (9)–(16), let $C$ denote half the sum of direct minus exchange
+over all ordered occupied spin-orbital pairs.
+The paper subtracts $C$ from the many-electron Fock sum and adds it to
+the residual. Its zeroth-order reference energy is the electronic HF
+energy and its first energy correction vanishes (36). In [our unshifted partition](../../derivations/mp2/mp2.md#mp2-eq-104)
+the corresponding energies are electronic HF plus $C$ and $-C$. The shift
+cancels in energy differences and has no off-diagonal matrix elements.
+The paper sets degeneracies aside; (28)–(29) use zeroth-order energies
+despite the apparent missing order mark in the prose after (26).
+
+The [spectral sum](../../derivations/mp2/mp2.md#mp2-eq-103) matches (29).
+The paper states the singles cancellation and gives the antisymmetrized
+double in (39), with the virtual bra rather than our occupied bra. Hermitian
+reversal preserves the modulus square. The denominator in (40) is the occupied
+energy sum minus the virtual energy sum. Count independent determinants once: the text after (30)
+allows independent labels, but (40) prints neither pair restrictions nor
+a quarter. Each nonzero double has four ordered representations, hence
+[our unique pairs](../../derivations/mp2/mp2.md#mp2-eq-106) or the quarter in
+[our ordered sum](../../formulation/mp2/mp2.md#mp2-eq-003).
+
+There is no visible plus between the two right-hand terms in (21), nor
+a visible half on the diagonal subtraction in (33) needed to cancel the
+term in (34). We rely on independent projection and determinant expectation,
+not literal agreement at those steps. Spin is included in the coordinates,
+but the [RHF and UHF spatial reductions](../../derivations/mp2/mp2.md#mp2-eq-107),
+including the same- and opposite-spin weights, are not given in this paper.
 
 ## Checks made while drafting
 

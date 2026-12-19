@@ -38,7 +38,7 @@ concurrency:
 # case registered for binary128 and mpfr. The non-long test jobs require the
 # M3 SCF module, executable, symbolic and regression tests for their enabled
 # types, plus M4 field, sample and representative regression checks and
-# the two M5 binary64 frequency regressions.
+# the M5 binary64 and M6 binary64 regression cases and M6 samples.
 # SymPy is installed for the symbolic verification, which is skipped,
 # and so fails the job, without it. Every configure step names the interpreter of the apt
 # packages, /usr/bin/python3, so that another python3 first on PATH, without
@@ -120,6 +120,21 @@ jobs:
             --require regression:opt-uhf-oh-sto3g:binary64
             --require regression:freq-rhf-water-sto3g:binary64
             --require regression:freq-uhf-oh-sto3g:binary64
+            --require mp2-regression-fields
+            --require regression:mp2-rhf-h2:binary64
+            --require regression:mp2-rhf-water:binary64
+            --require regression:mp2-rhf-water-core:binary64
+            --require regression:mp2-uhf-li:binary64
+            --require regression:mp2-uhf-o2:binary64
+            --require regression:mp2-uhf-oh:binary64
+            --require regression:mp2-uhf-oh-off:binary64
+            --require regression:mp2-rhf-methane:binary64
+            --require regression:mp2-uhf-h:binary64
+            --require regression:mp2-rhf-water-bad-core:binary64
+            --require sample:mp2-water-all
+            --require sample:mp2-water-frozen
+            --require sample:mp2-oh-uhf
+            --require sample:mp2-methane-blocks
             --require symmetry-regression-fields
             --require regression:sym-rhf-c3-pair:binary64
             --require regression:sym-detect-icosahedron:binary32

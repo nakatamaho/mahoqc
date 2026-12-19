@@ -1,6 +1,6 @@
 # Precision
 
-Verified at M5
+Verified at M6
 
 Every MahoQC calculation is written once for a generic real type and runs in
 the scalar type chosen by `numerics.scalar_type`. This page states what each
@@ -104,7 +104,7 @@ stationarity warning also tightens with precision.
 | --- | --- | --- |
 | A type not built into the executable | any | `unsupported` at `numerics.scalar_type` |
 | `precision_bits` below 256, above 65536, or given for another type | `mpfr`, other | `invalid_input` at `numerics.precision_bits` |
-| More than 58 atoms in a nuclear repulsion energy calculation (`mahoqc-system`, SCF, SCF-gradient, optimization or frequencies; not integrals or standalone symmetry) | `binary32` | `invalid_input` at `system.geometry` |
+| More than 58 atoms in a nuclear repulsion energy calculation (`mahoqc-system`, SCF, MP2, SCF-gradient, optimization or frequencies; not integrals or standalone symmetry) | `binary32` | `invalid_input` at `system.geometry` |
 | An input number outside the range of the type, or a nonzero number that rounds to zero | any (in practice `binary32`) | `invalid_input` at the number |
 | Two positions equal in the working type | any | `invalid_input` |
 | Integral intermediates outside the range of the type (heavy-atom basis sets in `binary32`, extreme exponents in `binary64`) | mainly `binary32` | `numerical_failure` at `basis.name` or `basis.shells[i]`, `... leave the range of <type> at <quantity>; use a wider type` |

@@ -136,7 +136,8 @@ include(${CMAKE_SOURCE_DIR}/cmake/MahoqcSamples.cmake)
 mahoqc_add_sample_tests(SYMMETRY_CAPABLE
     scf-rhf-water-restart scf-rhf-water-sto3g scf-rohf-li-sto3g scf-uhf-oh-sto3g
     sym-detect-methane sym-rhf-ammonia sym-rohf-oxygen-counts sym-uhf-oh-off
-    freq-rhf-water-sto3g freq-uhf-oh-sto3g)
+    freq-rhf-water-sto3g freq-uhf-oh-sto3g
+    MP2_CAPABLE mp2-water-all mp2-water-frozen mp2-oh-uhf mp2-methane-blocks)
 
 # The check of the install directories in script mode, without configuring
 # the project (cmake/MahoqcInstallDirs.cmake; docs/verification/basis.md,

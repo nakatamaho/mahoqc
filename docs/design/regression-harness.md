@@ -446,7 +446,10 @@ checks, expanding the SCF controls and both MP2 defaults. Check all nine
 additional effective limits separately, including nulls for inactive checks;
 never replay them as input thresholds. The executable tests also exercise
 archived `record` echoes with local coefficient copies. A regression tree
-does not package arbitrary earlier runs as `file` guesses.
+does not package arbitrary earlier runs as `file` guesses. On the same-type
+run compare symmetry use, detected and working groups, selection, geometry
+choice, occupations and both frozen ID lists exactly. Compare block counts,
+batch width and payload as integer entries in the case specification.
 
 Direct `compare-output` has no case input to expand. When `results.final_geometry`
 is selected for a self comparison, the comparator requires nonempty atom
@@ -702,7 +705,9 @@ Two checks are registered with CTest:
 
 The registration list `SYMMETRY_CAPABLE` selects `io_check_input --symmetry`
 for SCF and standalone symmetry samples. This permits a positive finite
-`symmetry_distance` even with implicit controls. Other consumers do not
+`symmetry_distance` even with implicit controls. `MP2_CAPABLE` selects
+`--mp2` for MP2 samples: the same override plus the owned `mp2` object in
+both reader passes. Its member checks belong to `mahoqc-mp2`. Other consumers do not
 accept that override, regardless of the input sections.
 
 `io_check_input` exits with 0 for a valid input, 1 for an invalid one or one

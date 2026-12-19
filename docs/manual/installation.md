@@ -1,6 +1,6 @@
 # Installation
 
-Verified at M5
+Verified at M6
 
 This page tells you how to build the MahoQC executables, which scalar types a
 build provides, and how to run the tests. The authoritative statements are in
@@ -194,13 +194,13 @@ run directly, without CTest. `--enabled-types` restricts the scalar types;
 executable directory:
 
 ```bash
-python3 tools/run-regression.py --milestone M5 --enabled-types binary64 --bin-dir build/release/bin
+python3 tools/run-regression.py --milestone M6 --enabled-types binary64 --bin-dir build/release/bin
 python3 tools/run-regression.py --case scf-rhf-water-sto3g --scalar-type binary32 --bin-dir build/release/bin
 ```
 
-The first command includes the [M5 gradient, optimization and frequency
-cases](../../regressions/M000005/README.md) and all earlier milestones.
-The [external comparison](../verification/gradients.md#black-box-comparison-plan)
+The first command includes the [M6 MP2 cases](../../regressions/M000006/README.md)
+and all earlier milestones that list binary64. The
+[external comparison](../verification/mp2.md#external-mp2)
 is separate. No external chemistry package is needed to build, run or test MahoQC.
 
 The rules of the regression suite are in

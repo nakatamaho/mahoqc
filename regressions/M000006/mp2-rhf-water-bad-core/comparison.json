@@ -1,0 +1,19 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-mp2",
+  "speed": "fast",
+  "quantities": [],
+  "expected_errors": {
+    "binary64": {
+      "kind": "invalid_input",
+      "location": "mp2.frozen_core",
+      "message_contains": [
+        "smaller spin population"
+      ],
+      "justification": "Six frozen holes per spin exceed the five occupied columns in neutral singlet water."
+    }
+  }
+}

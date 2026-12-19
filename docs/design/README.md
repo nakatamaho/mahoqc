@@ -35,4 +35,4 @@ mathematics in [`../formulation/`](../formulation/README.md).
   optimization and harmonic frequencies; `mahoqc-scf-gradient`, `mahoqc-optimize`,
   `mahoqc-frequencies` (M5 parts A–D).
 - [`mp2.md`](mp2.md): symmetry-blocked transformation and MP2 energy,
-  `posthf` and `mahoqc-mp2` (M6, proposed).
+  `posthf` and `mahoqc-mp2` (M6).
