@@ -336,6 +336,22 @@ $a_{\mathrm l}$ is the M4 frequency $a=|m|$ of a level and always carries the
 level subscript, unlike the alpha open-shell count $a$ of the spin-averaged
 diagonal.
 
+<a id="gausslet-notation"></a>
+## One-dimensional gausslets (G0, proposed)
+
+In this topic alone, without electrons, spin coordinates, MOs or CI roots,
+$N$ counts ternary layers and $\theta_k$ is the rotation angle of layer $k$
+in radians. $c,b^{+},b^{-}$ are the site scaling and two edge wavelet
+sequences. $L,H$ count consecutive ordinary and alternating moment orders,
+respectively (ordinary zeros are imposed on the wavelets); $p$ in numerical discussions
+is significand precision, not moment order. $j,k,n$ are signed lattice or
+summation indices, not orbital labels. $t$ is a Cartesian coordinate in
+bohr, $a$ the final spacing, $d$ the fine spacing and $\rho$ the Gaussian
+width in units of $d$. $G_j(t)$ is a normalized gausslet, not a primitive
+or a Fock contribution; $w_j$ is its signed integral. The dimensionless
+Fourier variable $z$ is not a Cartesian component. Matrix elements over
+physical sites keep Greek basis indices in electronic applications.
+
 ## Summation convention
 
 MahoQC documentation MUST NOT assume Einstein summation by default. Sums SHOULD be written explicitly, for example
@@ -500,6 +516,9 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 | Hermite Coulomb integral | $\mathcal R^{(n)}_{tuv}$ | $R_{tuv}$ ([Helgaker, Jørgensen, and Olsen (2000)](../references/bibliography.md#helgaker-jorgensen-olsen-mest), Eq. (9.9.9)); MahoQC uses $R$ for positions and distances |
 
 ## Revision history
+
+- 2026-12-21 (proposed): local lattice and filter notation for G0 on the
+  gausslet line. No equation changes.
 
 - 2026-12-19 (settled in review, 2026-12-19): M7 symbols for active
   spaces, classes, strings, determinants, spin projection and the subspace

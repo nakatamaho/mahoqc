@@ -1,0 +1,249 @@
+# G0 design: the `gausslet` module
+
+Proposed, 2026-12-21. Documents only. [Notes](../notes/gausslet/g0-gausslet-notes.md),
+[derivations](../derivations/gausslet/gausslet.md), [specification](../formulation/gausslet/gausslet.md),
+[acceptance plan](../verification/gausslet.md). This is the uniform reference
+construction; no particular published coefficient vector is the target.
+
+## Layer and ownership
+
+A layer-1 basis library alongside `basis` under the
+[dependency rule](architecture.md#modules), using only public `core` and
+`linalg`. No changes to shared modules, data imports, file handling,
+executable, mapped integrals, SCF or export in G0. The eventual G4 driver
+owns interchange. Store signed offsets and sizes as checked `Index` values;
+check powers of three, products, endpoints, offsets and allocation sizes
+before use. Dense matrices are zero-based and column-major. Results own
+their arrays; evaluation takes immutable views and call-local work space.
+No ambient cache, parameter file or random state.
+
+## Data types and API
+
+Names are proposed interface contracts, not implementation declarations.
+
+- `FilterSpec`: depth, low and alternating counts, channel set, conventions
+  and discovery version. `discover` adds a certified branch record as below.
+  `refine<Real>` takes that record and an accuracy request; `Bank<Real>`
+  owns lifted angles, three contiguous sequences with signed origins,
+  singular values, residuals and bounds. `synthesize<Real>` also accepts
+  arbitrary finite angles without claiming a solved bank.
+- `LineSpec`: exact finite decimal spacing in bohr and width ratio, integer
+  site labels, ordered fine-to-coarse specs with branch records, not
+  rounded banks. `Request`: destination type and bits $p$, separate work
+  type and bits, maximum certified centered order, observables (including
+  exact decimal coordinates or intervals and lag ranges), absolute budgets
+  in [scaled units](../verification/gausslet.md#precision), work-bit,
+  iteration, sample, radius, time and memory caps. Keep all but the work
+  context fixed on retry. Derive fine geometry anew from the exact inputs.
+- `prepare<Real>` produces an immutable expansion for boundary transfer.
+  `Line<Real>` at destination owns the spec, request, work and destination
+  contexts, bank provenance, geometry, even inverse-root taps, **actual
+  flattened amplitudes**, signed ranges and outward error records by
+  source, order and observable. Translate by site label. Reject queries
+  outside the certificate; a larger domain or order needs new preparation.
+- `evaluate(line,j,t)` returns value, first and second physical derivatives;
+  `moment(line,j,m)` integrates the centered power for nonnegative integer
+  order, `integral(line,j)` is order zero, `overlap(line,j,l)` integrates
+  the actual represented pair. Return absolute numerical error bounds
+  with units of the result. Arbitrary potential integrals belong to G1.
+- Geometry and filter construction use `Real`. Synthesis of amplitude
+  vectors uses `Scalar` and its associated real type; analysis is the
+  adjoint. Keep conjugation on bra coefficients, real abscissae, weights
+  and norms, no ordering of complex values. No complex eigensolver needed.
+
+Each channel has finite support in a declared integer interval (possibly
+empty), with signed origin separate from zero-based storage. Extend by
+zero. For every input index $j$ and channel $y$ include $3j$ plus its
+entire [support envelope](../formulation/gausslet/gausslet.md#twv-eq-002)
+in the output interval hull, including intervening zeros and any requested
+halo (empty input gives empty output). Accumulate $y_{n-3j}$ times the
+input. Analysis on these same sets sums over the full output with
+$y_{n-3j}^{\ast}$; reject mismatched ranges. No wrap or implicit crop.
+Analysis after synthesis is identity in exact arithmetic; the other order
+is the range projector. Rings belong only to the verifier.
+
+Carry actual finite coefficients, grid and branch, signed weights, derivative
+and metric uncertainties forward. Neither finite-box identity nor mapped
+weights follow automatically. Preserve stable site order, units, precision,
+spin convention, full Hermitian $h$, real symmetric two-index interaction
+$\mathcal V$ including diagonal, nuclear energy, orbitals and approximation
+metadata for later work.
+
+<a id="solver"></a>
+## Regenerating a bank
+
+Generate the three impulses of [`TWV-EQ-001`](../formulation/gausslet/gausslet.md#twv-eq-001)
+on the full support envelope with zero cells outside. Apply the rotation
+to complete triples, and simultaneous disjoint exchanges only between
+layers. Propagate one tangent per angle through the same linear maps,
+adding the differentiated rotation times its input at that angle. Check
+reflected partners **before** any enforcement of parity.
+
+Assemble [`TWV-EQ-003`](../formulation/gausslet/gausslet.md#twv-eq-003)
+and its Jacobian by contracting columns and tangents with identical
+weights. In increasing degree keep alternating choices of ordinary detail
+(sum for even, difference for odd), then even alternating-frequency center
+rows and, if requested, odd alternating-frequency edge sum rows. Divide
+powers by $(3N)^m$ to limit dynamic range; verify unscaled rows separately.
+
+### B0: bounded discovery v1 (proposed)
+
+Freeze that orientation, row order, scaling and the following search for
+maximal depths 2, 4, 6, mixed 2, 4, 6, 8, 10 and type I six. No requested
+line, moment, destination precision or locality enters it.
+
+1. Solve all rows and variables of each square system. Use the depth-two
+   [closed forms](../derivations/gausslet/gausslet.md#twv-eq-103) as
+   controls, never seeds. Start 0 has equal angles summing to
+   $\operatorname{atan2}(\sqrt{2},1)$. For ordinals 1 through 255 in order,
+   reverse the ordinal's digits across the radix point in the first $N-1$
+   prime bases in order, mapping each fraction linearly to $[-\pi,\pi)$.
+   Set the last angle by the same sum modulo $2\pi$. Use continuous lifts
+   thereafter; never split a box at the cut. No literature seeds.
+2. At each stored iterate enclose the scaled Euclidean residual and
+   Jacobian. Use public [thin SVD](linear-algebra.md) for Newton, applying
+   both frames and reciprocal singular values. Bound singular-value errors
+   by reconstruction and input errors in spectral norm (Frobenius upper
+   bounds suffice). Include frame errors: for each frame with Gram defect
+   $e<1$ its polar correction costs at most $e/(1+\sqrt{1-e})$ in operator
+   norm by its singular values; propagate both corrections through the
+   product. Reject the start for ratio smallest/largest at or below
+   $2^{-32}$ (also reject a proved zero matrix). This reserves 224 nominal
+   bits at 256 before other losses. Unresolved rank or invalid frames block
+   selection. Enclose step error by the linear residual divided by the
+   certified smallest singular value, plus update rounding.
+3. Stop before testing decrease when residual is at most $2^{-96}$:
+   allowing 32 bits of relative conditioning loss aims at about 64 bits
+   on unit scale, not a proof. Reject proved negative scaling mass;
+   otherwise require strict positivity and independent isolation. Above
+   threshold try Newton steps scaled by $2^{-k}$ for $k=0,\ldots,16$ in
+   order. Accept first residual norm strictly below $(1-2^{-k-10})$ times
+   the old one. This demands resolvable progress even at the last trial.
+   Exact equality fails the decrease test. Reject for stagnation (no
+   qualifying trial or unchanged stored update), or after 64 updates
+   including a final stop check. These limits bound work, not basins.
+4. Enclose decisions at stored arguments. Any undecidable comparison,
+   including a possible tie, uncertain sign, failed enclosure or exhausted
+   search blocks discovery, not permission to skip a start. Replay from
+   scratch in separate 256- and 512-bit MPFR processes. Require identical
+   decisive prefix dispositions (ordinal and reason through first acceptance),
+   not equal step counts, and both candidates in the same independently
+   certified isolating box after periodic alignment. Disagreement blocks B.
+   Keep class, conventions, version and exact dyadic box as identity;
+   ordinal and logs as evidence. Record squared-tap second moment, outer
+   mass and frequency response. A poor first root remains a control;
+   changing selection needs review and a new version. Depth-ten success
+   is unknown; failure proves no absence.
+
+### B: refinement
+
+Use the [independent certificate](../verification/gausslet.md#isolation)
+for the pinned box. Starting at its center, refine with Newton, halving up
+to 16 times to stay inside and reduce the certified error bound, at most
+32 updates per context. For fixed inverse approximation $Y$ and contraction
+bound $q<1$, the fixed-point triangle inequality bounds angle infinity
+error at any enclosed iterate $x$ by $\|YR(x)\|_\infty/(1-q)$ with outward
+operations. Propagate this radius through interval rotations and the actual
+requested cascade until budgets hold, or retry/fail. Neither a residual
+condition estimate nor box membership suffices. No rediscovery. Native
+solve checks at low precision may use a wider neighborhood certified
+contractive around the same root if rounding exceeds the pinned box;
+they are diagnostics, not branch refinement or line preparation.
+
+## From the grid to the evaluator
+
+For [`GLT-EQ-002`](../formulation/gausslet/gausslet.md#glt-eq-002), sample
+$S^{-1/2}$ on an equally spaced full period and use direct cosine sums.
+Start at radius 16 and 64 samples; double both within the request limits.
+Evaluate $S$ by the positive image sum of
+[`GLT-EQ-101`](../derivations/gausslet/gausslet.md#glt-eq-101), pairing
+images about the nearest one. Bound a discarded Gaussian series by its
+first omitted term divided by one minus an upper bound below one on
+successive ratios, separately on either side. Compute each real pair once
+and mirror exactly in storage; charge any symmetrization to error. A sampled
+inverse on a ring is **not** the desired inverse on the line.
+
+For the highest requested polynomial weight $m$ use the sequence norm
+$\|v\|_m=\sum_n(1+|n|)^m |v_n|$. The weight is submultiplicative by the
+triangle inequality. With candidate $q'$ form the linear convolution
+$r=\delta-q'\ast S\ast q'$ using the Gram **sequence**. Include an
+upper bound on the omitted Gram norm times $\|q'\|_m^2$ and arithmetic
+error in $u\ge\|r\|_m$. For the positive tail beyond $n$, the successive
+ratio is $((n+2)/(n+1))^m\exp[-(2n+1)/(4\rho^2)]$; go beyond the maximum
+before using the geometric bound. Require outward $u<1$ and a strictly
+positive lower bound on $\sum_n q'_n$. The real continuous candidate
+symbol then cannot cross zero. The binomial series for $(1-r)^{-1/2}$
+corrects to the specified root, with norm error at most
+$\|q'\|_m u/[\sqrt{1-u}(1+\sqrt{1-u})]$. This includes sampling
+alias, image truncation and tap cutoff, not just the last observed tap.
+
+Convolve with each mask dilated by $3^{r-1}$ in increasing stage order
+([`GLT-EQ-103`](../derivations/gausslet/gausslet.md#glt-eq-103)). Propagate
+norm error by submultiplication, including mask errors; do not trim small
+interior coefficients. Use dimensionless offsets from $ja$ before applying
+physical scale factors. For each primitive let $y=(t-ja-nd)/s$. Multiply
+its value by $-y/s$ and $(y^2-1)/s^2$ for the derivatives. For centered
+moments of that primitive use its area and first moment $nd$ times area;
+integration by parts gives the next from $nd$ times the current plus
+$m s^2$ times the preceding moment at current order $m$. Pair overlaps
+contract both coefficient arrays against the shifted fine Gram sequence,
+not the identity. Sum in fixed index order with pairwise reduction. Keep
+unprojected odd residuals for checks.
+
+Bound the effect of omitted amplitudes by the propagated norm error times
+a primitive supremum (also for derivatives), or for order $m$ by the
+supremum of the absolute primitive moment divided by $(1+|n|)^m$; expanding
+$(|nd|+|t-ja-nd|)^m$ reduces this to centered absolute Gaussian integrals.
+For overlaps use $|S_n|\le1$ and include both linear error terms and their
+product. For a whole row sum use $\sum_n S_n$ instead, since the shifted
+lags sample a subset of that positive series.
+
+<a id="precision"></a>
+## Precision and failure contract
+
+Follow [scalar rules](scalar-types.md) and [one precision per process](runtime-model.md#numerical-context).
+Use the same templates for binary32, binary64, binary128 and MPFR; no fixed
+floating type, bare floating literals, implicit widening, deduced arithmetic
+results or host-precision trigonometry. Use exact small integers, checked
+larger conversions, `math` constants and functions, and traits for precision
+and range. Never promote rounded angles to manufacture precision.
+
+- Allocate one unit $2^{-p}$ per scaled observable **after propagation**,
+  divided equally among all masks together, inverse-root error, geometry
+  and convolution arithmetic (split mask and convolution shares equally
+  among stages). Multiply incoming errors by upper norms of later dilated
+  factors, including their errors, and by observable sensitivities. Include
+  cross terms, both legs of overlaps and all terms of sums. Tighten shares
+  proportionally for smaller budgets. This excludes physical alias defects.
+- Caller/test driver starts guarded work at MPFR $\max(256,2p)$; double
+  in fresh processes at most three times, never beyond request limits.
+  Retry from exact spec for insufficient work bits (rounding-dominated
+  residuals, refinement stagnation or propagation). Signal retry by a
+  work estimate and reason in the preparation report, without a line.
+  Exhaustion is terminal. Discovery ambiguity, unsupported destination
+  accuracy, range, unknown elementary error or storage loss cannot be
+  waived by more producer bits.
+- At a legal same-context boundary use explicit `math::convert`; across
+  contexts transfer signed integer significands and binary exponents exactly,
+  rounding once to nearest ties-even by retained and discarded bits including
+  subnormal spacing. Reject overflow. Ordinary same-type round-trip decimal
+  text is insufficient. Transfer bound endpoints exactly or widen outward.
+  Charge actual geometry and amplitude conversion differences including
+  computed tails rounded to zero (not nonzero decimal inputs underflowing).
+  Never reflatten rounded banks. Recheck ranges, symmetry, positive DC and
+  destination budgets; the weighted correction certificate concerns the
+  work candidate, not a claim of exact correction by its rounded copy.
+  Charge storage, conversion and destination arithmetic separately from
+  preparation, using the actual stored expansion.
+- Use the [verification error model](../verification/gausslet.md#precision)
+  including cancellation and underflow. Report work and target bits, bounds,
+  condition estimates, cutoffs, branch and residuals. Determinism has the
+  [runtime scope](runtime-model.md#reproducibility).
+
+Throw `mahoqc::Error` without printing: `invalid_input` for malformed
+specifications, nonfinite input, nonpositive scales or invalid orders;
+`unsupported` for unavailable types, unsupported classes or size limits;
+`not_converged` for exhausted searches or cutoffs; `numerical_failure` for
+unresolved conditioning, branch ambiguity, range breakdown or failed
+bounds; `internal_error` for violated internal invariants. Do not return a
+partially certified line. See [parts and gates](../verification/gausslet.md#parts).

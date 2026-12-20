@@ -32,6 +32,22 @@ are Japan Standard Time.
   basis functions, the Boys function, and all integrals, together with their
   derivations, formulations, verification records, and symbolic verifiers.
 
+## Gausslet line
+
+G0 started 2026-12-21 on `gausslet` from `6daab4a` (M7 part B), with
+[one-dimensional construction documents](docs/notes/gausslet/g0-gausslet-notes.md).
+Owner decisions of 2026-12-21: [separate G milestones](ROADMAP.md#gausslet-line),
+main line first on the shared host, no G0 changes to `core`, `linalg`, `io`,
+`system` or `scf`, RHF only for the first HF milestone, test systems H, He,
+H2, LiH and Be. Preserve orthonormal sites, two-index interaction and all
+four real precisions for G4 export to Gausslet coupled cluster after M9.
+Owner decisions of 2026-12-21 on the G0 document questions: an independently
+regenerated, certified member is acceptable without matching a published root
+or compactness; neutral H is a one-electron and occupied-spin self-interaction
+check, not a paired RHF state; G000000, G000001, ... are reserved for
+gausslet-line regressions and samples by prospective policy amendments; pilot
+accuracy goal 1 mEh per resolved closed-shell system.
+
 ## Milestones
 
 | ID | Milestone | Started | Finished | Notes |

@@ -35,3 +35,5 @@ stay at this level.
   CASCI, full CI) on RHF and ROHF orbitals, spin selection, Abelian blocking,
   angular-momentum labels and integral-file records (M7, reviewed and
   judged; awaiting owner approval).
+- [`gausslet/gausslet.md`](gausslet/gausslet.md): ternary filters, uniform
+  gausslets and continuous defects (G0, proposed).

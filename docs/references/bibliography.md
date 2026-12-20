@@ -23,6 +23,38 @@ DOI and ISBN values MUST be verified before commit. Identifiers MUST NOT be gues
 The following entries record only identifiers checked against publisher or
 authoritative bibliographic records.
 
+<a id="white-2017"></a>
+### White — Hybrid grid/basis set discretizations of the Schrödinger equation
+
+Steven R. White, *The Journal of Chemical Physics* **147**, 244102 (2017).
+DOI [10.1063/1.5007066](https://doi.org/10.1063/1.5007066), checked against
+p. 244102-1. G0: Gaussian translates, wavelet labels, orthogonalization
+and the motivation for integral diagonal approximations.
+
+<a id="evenbly-white-2018"></a>
+### Evenbly and White — Representation and design of wavelets using unitary circuits
+
+Glen Evenbly and Steven R. White, *Physical Review A* **97**, 052314 (2018).
+DOI [10.1103/PhysRevA.97.052314](https://doi.org/10.1103/PhysRevA.97.052314),
+checked against p. 052314-1. G0: ternary reflection symmetry and moment
+conditions, Sec. IV A.
+
+<a id="white-stoudenmire-2019"></a>
+### White and Stoudenmire — Multisliced gausslet basis sets for electronic structure
+
+Steven R. White and E. Miles Stoudenmire, *Physical Review B* **99**,
+081110(R) (2019). DOI [10.1103/PhysRevB.99.081110](https://doi.org/10.1103/PhysRevB.99.081110),
+checked against the published first page. Gausslet line notes: mapped sites
+and three-dimensional products.
+
+<a id="beylkin-monzon-2010"></a>
+### Beylkin and Monzón — Approximation by exponential sums revisited
+
+Gregory Beylkin and Lucas Monzón, *Applied and Computational Harmonic Analysis*
+**28**, 131–149 (2010). DOI [10.1016/j.acha.2009.08.011](https://doi.org/10.1016/j.acha.2009.08.011),
+checked against p. 131. Gausslet line notes: radial Gaussian sums and
+integrated error near the singularity, Sec. 4.
+
 <a id="helgaker-jorgensen-olsen-mest"></a>
 ### Helgaker, Jørgensen, and Olsen — Molecular Electronic-Structure Theory
 

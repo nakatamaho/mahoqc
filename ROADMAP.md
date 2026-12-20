@@ -66,6 +66,23 @@ M7 started on 2026-12-19 with the owner decisions recorded in the
 the review of the same day are recorded there as well; its documents were
 reviewed and judged on 2026-12-19 and await owner approval.
 
+<a id="gausslet-line"></a>
+## Gausslet line
+
+Owner decision, 2026-12-21: separate sequence on `gausslet` from M7 part B,
+not a renumbering or dependency of the M milestones. The main line has host
+priority. See [scope and open questions](docs/notes/gausslet/g0-gausslet-notes.md)
+and [G0 gates](docs/verification/gausslet.md#parts).
+
+| ID | Milestone | Scope | Status |
+| --- | --- | --- | --- |
+| G0 | Uniform gausslet | Documents first; regenerate ternary filters, refine and orthogonalize a one-dimensional Gaussian grid, verify properties | In progress |
+| G1 | Resolution and integrals | Coordinate map, identity overlap, kinetic, position and Gaussian factors, precision-controlled Gaussian sum for the Coulomb kernel | Not started |
+| G2 | Product basis | One then several centers, full one-body matrix, two-index integral diagonal interaction with measured error, nuclear repulsion from `system`, matrix export | Not started |
+| G3 | Gausslet RHF | Identity metric, Coulomb and exchange from two-index interaction; compare He, H2, LiH and Be with Gaussian HF and published limits; neutral H as a one-electron and occupied-spin J−K control, not paired RHF (owner decision 2026-12-21) | Not started |
+| G4 | Executable and interchange | Manual and export of one-body and interaction matrices, nuclear repulsion and orbitals for later coupled cluster after M9 | Not started |
+| G5 | Optional extensions | Hybrid gausslet/Gaussian or nested basis | Not started |
+
 ## Exit criteria for every milestone
 
 1. Permitted references are identified and their metadata verified in

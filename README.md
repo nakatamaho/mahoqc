@@ -27,6 +27,8 @@ owner approval, and nothing of it is implemented yet. The order of work is defin
 [`ROADMAP.md`](ROADMAP.md), and [`HISTORY.md`](HISTORY.md) records when each
 milestone started and finished.
 
+The `gausslet` branch carries the separate [Gausslet line](ROADMAP.md#gausslet-line), starting with G0 documents.
+
 ## Design in brief
 
 - The scalar type is a template parameter, from binary32 to multiple precision.

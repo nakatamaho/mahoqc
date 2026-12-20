@@ -392,6 +392,25 @@ or relevant prior source exposure identified in this work.
   extend only the typed checks and evidence for batched extraction, dense
   access and inactive Fock wiring (same assistance and source basis).
 
+## Gausslet line (G0)
+
+| Topic | Literature | Notes | Derivation | Formulation | Symbolic checks | Design | Implementation | Tests | Verification | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ternary bank and angle classes | [Evenbly and White (2018)](../references/bibliography.md#evenbly-white-2018) (1), Fig. 5, (38)–(48); [White (2017)](../references/bibliography.md#white-2017) Sec. IV | [G0](../notes/gausslet/g0-gausslet-notes.md) | [`TWV-EQ-101`](../derivations/gausslet/gausslet.md#twv-eq-101)–[`TWV-EQ-105`](../derivations/gausslet/gausslet.md#twv-eq-105) | [`TWV-EQ-001`](../formulation/gausslet/gausslet.md#twv-eq-001)–[`TWV-EQ-004`](../formulation/gausslet/gausslet.md#twv-eq-004) | Parity, depth two and polynomial identities planned | [Solver](../design/gausslet.md#solver) | — | — | [A, B0, B](../verification/gausslet.md#parts) | Proposed |
+| Fine Gram inverse, finite refinement, sampling | [White (2017)](../references/bibliography.md#white-2017) (8)–(25); independent full-grid error analysis | [G0](../notes/gausslet/g0-gausslet-notes.md) | [`GLT-EQ-101`](../derivations/gausslet/gausslet.md#glt-eq-101)–[`GLT-EQ-106`](../derivations/gausslet/gausslet.md#glt-eq-106) | [`GLT-EQ-001`](../formulation/gausslet/gausslet.md#glt-eq-001)–[`GLT-EQ-005`](../formulation/gausslet/gausslet.md#glt-eq-005) | Gaussian moments planned | [Line](../design/gausslet.md) | — | — | [C–D](../verification/gausslet.md#parts) | Proposed |
+
+2026-12-21, G0 documents and review revisions only; AI assistance: Pi, GPT 6.3 astra.
+The [strip estimate](../derivations/gausslet/gausslet.md#glt-eq-102) and
+[transfer budgets](../design/gausslet.md#precision) are proposed, not measured.
+Bounded [branch isolation](../verification/gausslet.md#isolation) and the
+continuous cost pilot remain pending. Record decisions, oracle evidence,
+measurements and failures here as each gate is reviewed.
+Permitted published mathematics and MahoQC documents only. No external QC
+source consulted, copied or translated; no relevant prior source exposure
+known for this work. No imported numerical tables, implementation, scientific
+test results or external program comparisons. Scientific and owner review
+pending. Later-line readings are identified in the [notes](../notes/gausslet/g0-gausslet-notes.md).
+
 ## Black-box validation
 
 M4 part D (2026-12-13 JST): [regressions](../../regressions/M000004/README.md),
