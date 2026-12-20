@@ -3,8 +3,8 @@
 Status: reviewed and judged on 2026-12-19 for milestone M7; awaiting owner
 approval. Part A (strings, blocks, replacement tables, spin operators and
 projector) is implemented, with the
-[clarifications of part A](#clarified-in-implementation-m7-part-a); parts B–G
-are not implemented. The
+[clarifications of part A](#clarified-in-implementation-m7-part-a). Part B
+implements the [Hamiltonian](#hamiltonian-action); parts C–G are not implemented. The
 [owner decisions of 2026-12-19](../notes/ci/m7-ci-notes.md#scope), the
 [owner decisions on the review](../notes/ci/m7-ci-notes.md#owner-decisions-on-the-review)
 of the same day and the design constraint of 2026-12-17 are binding. The
@@ -99,9 +99,12 @@ literal appears in templated code; indices are the signed `Index` of
   positions of every orbit from the one value per element of $\mathcal U$
   returned by `posthf::transform_active`
   ([`CI-EQ-108`](../derivations/ci/ci.md#ci-eq-108)). The eightfold symmetry is
-  then exact by construction and the sigma operator exactly symmetric; the
-  equality check of the eight positions computed independently is kept only
-  as a diagnostic of the transformation in tests. Other representations
+  then exact by construction; differently ordered floating-point sums can
+  differ by rounding. **Diagnostic (clarified in implementation (M7 part B)):**
+  the [Python verifier](../../tools/reference/ci-oracle.py) sums directly
+  from AO data for every ordering. The [C++ test](../../modules/ci/tests/test_hamiltonian.cpp)
+  checks the retained representative and its dense copies and slices, not
+  discarded rectangle positions. Other representations
   (factorized, fitted, diagonal Gausslet forms in a later project) implement
   the same interface.
 - `StringSpace`: for each spin, the strings grouped by **class key** and
@@ -131,12 +134,12 @@ literal appears in templated code; indices are the signed `Index` of
 - `ci::Problem<Scalar>` bundles the partition, Hamiltonian, model, spin,
   projection and target label; `ci::solve(problem, options)` returns an owning
   `ci::Result<Scalar>` with roots, diagnostics and vectors. Lower calls are
-  public for M8 and tests: `apply_hamiltonian(space, ham, c, y)`,
+  public for M8 and tests: `apply_hamiltonian(space, replacements, ham, c, y)`,
   `apply_spin_squared(space, replacements, c, y)`,
   `project_spin(space, replacements, twice_spin, c)` (see
   [the part A clarification](#clarified-in-implementation-m7-part-a)),
-  `apply_one_body(space_from, space_to, A, c, y)`, `diagonal(space, ham)`,
-  `spin_averaged_diagonal(space, ham)`. `apply_one_body` evaluates
+  `apply_one_body(space_from, space_to, replacements, A, c, y)`,
+  `diagonal(space, replacements, ham)`, `spin_averaged_diagonal(space, replacements, ham)`. `apply_one_body` evaluates
   $y=\hat A(B)c$ for a real matrix $B$ over the active orbitals, with
   $\hat A(B)=\sum_{pq}B_{pq}\hat E_{pq}$ on both spins, from the coefficients of
   `space_from` into those of `space_to`; it refuses spaces of different
@@ -213,6 +216,33 @@ fix what the list above left open; none changes the mathematics.
   determinant count beyond the 64-bit index is `unsupported`; malformed
   orbital data, inconsistent string spaces, uncovered tables and a space
   that is not spin complete are `internal_error`.
+
+<a id="clarified-in-implementation-m7-part-b"></a>
+### Hamiltonian interfaces (clarified in implementation (M7 part B))
+
+- [`transform_active`](../../modules/posthf/include/mahoqc/posthf/transform.hpp)
+  takes an AO-by-active view in active order, uses it for all four slots
+  of the M6 rectangle and extracts the canonical entries in each batch.
+  Its local MiB allowance covers the returned unique values and concurrent
+  rectangles (M6 slot sizes); check the sum at width one before allocating
+  either, then report the actual peak in bytes. The calling CI driver in
+  part F must also precharge the dense store and tables before constructing
+  them (including simultaneous live buffers); these lower constructors
+  take no budget. The action borrows the tables and never builds them.
+- [`inactive_fock`](../../modules/ci/include/mahoqc/ci/hamiltonian.hpp)
+  takes preselected inactive and active coefficient views and the integral
+  source, returns the owning one-body matrix (one triangle mirrored after
+  projection), core energy and a borrowed source reference. The source must
+  outlive all uses. Real energies use `scalar_traits<Scalar>::real_type`.
+- Read replacements **from** the output string: their adjoints connect the
+  source to the output with the same sign, so annihilated indices of table
+  entries are creation indices of the integrals. Include the occupied
+  diagonal excitations in both spins, including both factors of the mixed
+  term. Input and output vectors must be disjoint. Both diagonal routines
+  take the same tables for consistency and validate coverage, but use
+  occupations directly. Compute the average only at the representative
+  used by `count_states`, then look up that representative to copy the
+  value to other assignments without a configuration-sized cache.
 
 <a id="hamiltonian-action"></a>
 ## Hamiltonian action

@@ -1,4 +1,4 @@
-add_library(mahoqc_posthf src/transform.cpp src/slices.cpp src/stream.cpp src/energy.cpp)
+add_library(mahoqc_posthf src/active.cpp src/transform.cpp src/slices.cpp src/stream.cpp src/energy.cpp)
 add_library(mahoqc::posthf ALIAS mahoqc_posthf)
 target_include_directories(mahoqc_posthf PUBLIC include)
 target_link_libraries(mahoqc_posthf

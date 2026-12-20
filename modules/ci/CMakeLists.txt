@@ -1,11 +1,8 @@
-# The ci module: determinant configuration interaction (milestone M7). Part A
-# provides strings, blocks, replacement tables and the spin operators and needs
-# only core and linalg; scf, symmetry and posthf join with the parts that use
-# them. See docs/design/ci.md.
-add_library(mahoqc_ci src/strings.cpp src/space.cpp src/spin.cpp)
+# Determinant CI (M7 parts A and B). See docs/design/ci.md.
+add_library(mahoqc_ci src/strings.cpp src/space.cpp src/spin.cpp src/integrals.cpp src/hamiltonian.cpp)
 add_library(mahoqc::ci ALIAS mahoqc_ci)
 target_include_directories(mahoqc_ci PUBLIC include)
-target_link_libraries(mahoqc_ci PUBLIC mahoqc::core mahoqc::linalg PRIVATE mahoqc_warnings)
+target_link_libraries(mahoqc_ci PUBLIC mahoqc::core mahoqc::linalg mahoqc::scf PRIVATE mahoqc_warnings)
 
 # Typed checks of part A (docs/verification/ci.md, "Implementation acceptance").
 # The MPFR typed pass runs as its own test so that the two run in parallel.
@@ -28,5 +25,12 @@ if(Python3_Interpreter_FOUND)
              COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/reference/ci-oracle.py
                      --check-dump $<TARGET_FILE:test_ci_spaces>)
     set_tests_properties(ci-oracle-spaces PROPERTIES LABELS "M7;ci;oracle")
+
+    add_executable(test_ci_hamiltonian tests/test_hamiltonian.cpp)
+    target_link_libraries(test_ci_hamiltonian PRIVATE mahoqc::ci mahoqc::posthf mahoqc_warnings)
+    add_test(NAME ci-oracle-hamiltonian
+             COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/reference/ci-oracle.py
+                     --hamiltonian $<TARGET_FILE:test_ci_hamiltonian> $<TARGET_FILE:test_ci_spaces>)
+    set_tests_properties(ci-oracle-hamiltonian PROPERTIES LABELS "M7;ci;oracle")
 endif()
 mahoqc_isolate_directory_tests()

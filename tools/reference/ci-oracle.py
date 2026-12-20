@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent determinant verifier of milestone M7 (part A).
+"""Independent determinant verifier of milestone M7 (parts A and B).
 
 docs/verification/ci.md, "Independent determinant verifier". The verifier
 works on determinants as bit patterns of spin orbitals in the global order of
@@ -35,7 +35,11 @@ Part A checks, against the dump written by `test_ci_spaces --dump`
     M_S = 0) or have the same spin-state counts (M_S != 0), and the ROHF CIS
     space at M_S = S_ref equals the five sets of CI-EQ-110.
 
+Part B supplies the typed tester with exact synthetic AO data and full-space
+operator matrices, without using DET-EQ-103, DET-EQ-105 or inactive folding.
+
 Usage:
+  ci-oracle.py --hamiltonian PATH_TO_test_ci_hamiltonian PATH_TO_test_ci_spaces
   ci-oracle.py --check-dump PATH_TO_test_ci_spaces
   ci-oracle.py --check-dump-file DUMP.json
 """
@@ -45,7 +49,8 @@ import json
 import subprocess
 import sys
 from fractions import Fraction
-from itertools import combinations
+from itertools import combinations, product
+from random import Random
 
 EPSILON_BINARY64 = Fraction(1, 2**52)
 
@@ -550,14 +555,130 @@ def check_dump(data):
               f"({name}, 2S = {t})")
 
 
+# --- Part B: full spin-orbital Hamiltonian ---------------------------------
+
+def dense_hamiltonian(dets, n, nuclear, h, g):
+    """Ordered spin pairs, bare Coulomb integrals, no exchange shortcut."""
+    index = {bits: j for j, bits in enumerate(dets)}
+    matrix = [[Fraction(0) for _ in dets] for _ in dets]
+    terms = []
+    for (p, q), value in h.items():
+        for spin in (0, n):
+            terms.append((value, [(True, spin + p), (False, spin + q)]))
+    for (p, q, r, s), value in g.items():
+        if value:
+            for first, second in product((0, n), repeat=2):
+                terms.append((value / 2, [(True, first + p), (True, second + r),
+                                          (False, second + s), (False, first + q)]))
+    for j, bits in enumerate(dets):
+        matrix[j][j] = nuclear
+        for value, ops in terms:
+            result = act(bits, ops)
+            if result and result[0] in index:
+                matrix[index[result[0]]][j] += result[1] * value
+    require(matrix == list(map(list, zip(*matrix))), 'nonsymmetric full-space reference')
+    return matrix
+
+
+def model_integrals(labels, rng, rotate):
+    """Exact direct AO sums, evaluating each permutation independently."""
+    k = len(labels)
+    orbitals = range(k)
+    pairs = list(product(orbitals, repeat=2))
+    h, g, values = {}, {}, {}
+    for p, q in pairs:
+        key = tuple(sorted((p, q)))
+        if key not in values:
+            values[key] = Fraction(rng.randint(-13, 13), 64) if labels[p] == labels[q] else Fraction(0)
+        h[p, q] = values[key]
+    for p, q in pairs:
+        for r, s in pairs:
+            key = tuple(sorted((tuple(sorted((p, q))), tuple(sorted((r, s))))))
+            if key not in values:
+                allowed = labels[p] ^ labels[q] ^ labels[r] ^ labels[s] == 0
+                # 15 clears the odd factors of the spin average for k <= 6.
+                values[key] = Fraction(15 * rng.randint(-5, 5), 64) if allowed else Fraction(0)
+            g[p, q, r, s] = values[key]
+    columns = [[(p, Fraction(1))] for p in orbitals]
+    if rotate:
+        # A permuted Hadamard frame mixing inactive and active AOs.
+        for p, mask in enumerate((2, 0, 3, 1)):
+            columns[p] = [(i, Fraction((-1)**bin(i & mask).count('1'), 2)) for i in range(4)]
+
+    def transform(tensor, indices):
+        total = Fraction(0)
+        for factors in product(*(columns[p] for p in indices)):
+            term = tensor[tuple(i for i, _ in factors)]
+            for _, coefficient in factors:
+                term *= coefficient
+            total += term
+        return total
+
+    return (columns, h, g, {pq: transform(h, pq) for pq in h},
+            {pqrs: transform(g, pqrs) for pqrs in g})
+
+
+def hamiltonian_input(case, seed):
+    n = len(case['classes'])
+    dets = production_determinants(case)
+    check_space(case, dets)
+    # These cases have symmetry off (or a vacuum); inactive columns come
+    # first, so reordering the full determinants costs one common phase.
+    frozen = {'fci-singlet-off': 1, 'rohf2-cis-singlet': 2, 'fci-empty': 2}.get(case['name'], 0)
+    k = n + frozen
+    labels = [0] * k if frozen else case['labels']
+    columns, h, g, mo_h, mo_g = model_integrals(labels, Random(seed), bool(frozen))
+    nuclear = Fraction(11, 32)
+    core = list(range(frozen))
+    active = range(frozen, k)
+    vacuum = determinant(core, core, k)
+    one = [determinant(core + [p], core, k) for p in active]
+    full = []
+    for bits in dets:
+        a, b = occupations(bits, n)
+        full.append(determinant(core + [frozen + p for p in a], core + [frozen + q for q in b], k))
+    matrix = dense_hamiltonian([vacuum] + one, k, nuclear, mo_h, mo_g)
+    energy = matrix[0][0]
+    expected = dense_hamiltonian(full, k, nuclear, mo_h, mo_g)
+    groups = {}
+    for i, bits in enumerate(dets):
+        groups.setdefault(configuration(bits, n), []).append(expected[i][i])
+    averages = {key: sum(entries) / len(entries) for key, entries in groups.items()}
+    data = [nuclear]
+    data.extend(dict(col).get(i, 0) for col in columns for i in range(k))
+    data.extend(h.values())
+    data.extend(g.values())
+    data.append(energy)
+    data.extend(matrix[i][j] - (energy if i == j else 0) for i, j in product(range(1, n + 1), repeat=2))
+    data.extend(mo_g[key] for key in product(active, repeat=4))
+    data.extend(averages[configuration(bits, n)] for bits in dets)
+    data.extend(expected[i][j] for j in range(len(dets)) for i in range(len(dets)))
+    # All input and expected values are multiples of 1/1024, including
+    # the brute-force means. No floating-point interchange or rounding.
+    scaled = [x * 1024 for x in data]
+    require(all(int(x) == x and abs(x) < 2**24 for x in scaled), 'not exactly encodable')
+    return f"{case['name']} {len(dets)} {frozen} " + ' '.join(str(int(x)) for x in scaled)
+
+
+def check_hamiltonian(executable, cases):
+    require(bool(cases), 'empty Hamiltonian suite')
+    text = '\n'.join(hamiltonian_input(case, 7100 + i) for i, case in enumerate(cases))
+    run = subprocess.run([executable], input=text, text=True, check=False)
+    require(run.returncode == 0, f'Hamiltonian tester exited {run.returncode}')
+    print(f"ci-oracle: {len(cases)} exact Hamiltonians, "
+          f"{sum(len(production_determinants(c))**2 for c in cases)} elements per type")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument('--check-dump', metavar='EXECUTABLE')
     group.add_argument('--check-dump-file', metavar='JSON')
+    group.add_argument('--hamiltonian', nargs=2, metavar=('TESTER', 'SPACES'))
     arguments = parser.parse_args()
-    if arguments.check_dump:
-        run = subprocess.run([arguments.check_dump, '--dump'], capture_output=True, text=True, check=False)
+    if arguments.check_dump or arguments.hamiltonian:
+        spaces = arguments.check_dump or arguments.hamiltonian[1]
+        run = subprocess.run([spaces, '--dump'], capture_output=True, text=True, check=False)
         if run.returncode != 0:
             print(run.stderr, file=sys.stderr)
             return 1
@@ -566,7 +687,10 @@ def main():
         with open(arguments.check_dump_file, encoding='utf-8') as handle:
             data = json.load(handle)
     try:
-        check_dump(data)
+        if arguments.hamiltonian:
+            check_hamiltonian(arguments.hamiltonian[0], data['cases'])
+        else:
+            check_dump(data)
     except Failure as failure:
         print(f"ci-oracle: FAILED: {failure}", file=sys.stderr)
         return 1

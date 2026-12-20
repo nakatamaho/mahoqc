@@ -2,7 +2,8 @@
 
 M7 plan, reviewed and judged on 2026-12-19; awaiting owner approval. Part A
 is implemented and its results are recorded in
-[part A results](#part-a-results); parts B–G are not implemented. It covers the
+[part A results](#part-a-results); see also [part B results](#part-b-results).
+Parts C–G are not implemented. It covers the
 [derivation](../derivations/ci/ci.md), the [formulation](../formulation/ci/ci.md)
 and the [design parts A–G](../design/ci.md#implementation-parts). Results and
 failures are recorded separately for source fidelity, mathematical
@@ -549,3 +550,174 @@ the all-types Release build of this fix against the same build of `c03d35b`
 (68 regression cases, 60 successes and 8 expected errors, and 24 samples;
 standard output with the same fields normalized, standard error, exit status
 and the SHA-256 of all 193 side-car files identical).
+
+<a id="part-b-results"></a>
+## Part B results (2026-12-20)
+
+AI assistance: Pi, GPT 6.3 astra. The source basis is the existing
+[M7 record](#source-fidelity), not a new reading or external comparison.
+Part A already covers DET-TR-002, DET-TR-003, CI-TR-001 and DAV-TR-001;
+no symbolic transformation was assigned to B.
+
+**Implementation check.** The [independent verifier](../../tools/reference/ci-oracle.py)
+regenerates the [typed test](../../modules/ci/tests/test_hamiltonian.cpp)
+inputs in memory. Run `ctest --test-dir <build> -R '^ci-oracle-hamiltonian$' -V`.
+It checks the determinant sets from the part A dump, then uses signed
+creation and annihilation on full spin-orbital bit patterns. It sums both
+orders of the two electrons with a half and the bare Coulomb integral.
+It neither subtracts exchange explicitly nor folds the inactive orbitals.
+The filled-core vacuum gives the constant and the one-active-electron
+sector minus that constant gives the one-body matrix. The inactive columns
+come first, so moving their beta creators through a fixed number of active
+alpha creators changes every determinant by the same sign. Means are taken
+directly over all diagonal entries with the same spatial occupations.
+
+Inputs are synthetic, not SCF solutions: identity metric, nuclear constant
+11/32 hartree, symmetric one-body and eightfold two-body AO data from
+`Random(7100 + case_index)` (zero-based [case order](../../modules/ci/tests/cases.hpp)),
+with forbidden products zero under the generator labels. Nonfrozen cases
+use the catalogue labels; all three frozen cases use zero labels, even
+`fci-empty` with active catalogue `[0,1]`. Its active vacuum action sees
+only the constant. The verifier uses direct AO sums and exact
+`Fraction` arithmetic. The AO two-body numerators include a factor 15 to
+cancel odd denominators in the spin averages through six open shells.
+All values exchanged with the test are checked to be exact multiples of
+1/1024 with scaled magnitudes below $2^{24}$. Comparisons require equality,
+including in binary32; no tolerance was fitted.
+
+The all-types scratch check passed for 25 Hamiltonians, 22,136 matrix
+entries per type, in binary32, binary64, binary128 and MPFR-256. This
+includes every unit column, an alternating-sign vector and both diagonals.
+`fci-singlet-off` has one inactive orbital and compensated SCF contractions;
+`rohf2-cis-singlet` and `fci-empty` have two inactive orbitals and ordinary
+contractions. These use a permuted four-column Hadamard rotation, including
+mixing between the inactive and active columns. The remaining cases have
+no inactive orbitals. Every canonical transformed value, dense permutation
+and pair slice agreed with the direct sums. At 16 orbitals and 1 MiB the
+batched transform passed the peak and batch-origin checks in the three
+IEEE types and refused the insufficient budget in MPFR-256.
+
+**Mutation evidence.** Each scratch variant replaced one production
+translation unit linked to the all-types Release test. The unchanged
+control passed; all seven variants exited 1 at these checks:
+
+| Mutation | First rejection |
+| --- | --- |
+| Reverse mixed-spin two-electron sign | `fci-doublet-c2v`, Hamiltonian column |
+| Drop same-spin exchange | `fci-doublet-c2v`, Hamiltonian column |
+| Add back the inactive exchange matrix to cancel its subtraction | `fci-singlet-off`, filled-core one-electron Fock element |
+| Count the core two-electron energy twice | `fci-singlet-off`, filled-core vacuum energy |
+| Exchange middle indices in the dense permutation map | `fci-doublet-c2v`, dense permutation |
+| Return the exact diagonal in place of the average | `fci-doublet-c2v`, spin-averaged diagonal |
+| Exchange middle indices when reading the transformed rectangle | `fci-doublet-c2v`, dense permutation |
+
+**Suites.** Single sequential configure, build (`-j4`) and CTest (`-j2`)
+per configuration, `nice -n 19`, `OPENBLAS_NUM_THREADS=1` on the shared
+host. All configurations and builds succeeded. Times are wall seconds.
+
+| Configuration | Suite | `ci-oracle-hamiltonian` |
+| --- | --- | ---: |
+| GCC Debug with sanitizers, binary32 and binary64 | 340/340 passed, 3068.28 s | 8.94 |
+| Clang Release, binary32 and binary64 | 340/340 passed, 267.63 s | 2.72 |
+| GCC Debug with sanitizers, all types | Interrupted after 66/508, 63 passed, 3 timeouts | 141.05 (direct) |
+| GCC Release, all types | 508/508 passed, 6156.55 s | 15.00 |
+
+In all-types Debug, the MPFR-256 regressions `sym-rhf-ethylene`,
+`sym-detect-icosahedron` and `scf-rhf-water-631g` reached their wall limits
+(301.08, 301.07 and 300.72 s). CTest later terminated by signal 15
+(status 143, 16,073 s elapsed): Claude stopped it under host load by
+owner choice on 2026-12-20, not because of a part B defect. Neither the suite
+nor the timed-out cases were repeated. The new test had not started; its
+first run, directly with the same verifier and Debug binaries, passed
+(21.14 s user, 5.21 s system). This is not a complete all-types Debug pass.
+
+**Compatibility with `db24276`.** The [M6 kernel](../../modules/posthf/src/transform.cpp)
+and [tests](../../modules/posthf/tests/test_transform.cpp) are unchanged.
+The three completed suites passed every M6 test (23, 23 and 27 respectively),
+including all ten MP2 regressions each. In separate all-types Release
+builds of the archived commit and the working tree, scratch copies of the
+M6 rectangular test emitted the values visited at all four depths, including
+inexact dots and clipped batches. All 10,552 values per precision matched
+bit for bit: object bytes for binary32, binary64 and binary128; exact base-two
+significand and exponent, sign including zero and precision for MPFR at 256,
+257 and 512 bits. This comparison checks the transformation itself, not
+only the final energies.
+
+Across the same builds all 68 regression inputs (60 successes, 8 expected
+errors) and 24 samples gave identical exit status, standard error, standard
+output apart from build/work paths, `source_revision`, `started` and
+`wall_time`, and SHA-256 digests for all 193 side-cars.
+
+### Part B review criteria
+
+Keep the independent 25-case comparison. For each enabled real type:
+
+- B03: in the same reversed 16-column, 1 MiB test require the exact count,
+  peak and every retained value in [`CI-EQ-108`](../derivations/ci/ci.md#ci-eq-108)
+  order, including later batches and the clipped tail. Encode each AO orbit
+  independently with sorted base-16 digits. Retain width-one refusal.
+- B04: require `internal_error` at both bounds of each dense access index
+  and for each wrong slice extent. Check an offset padded slice and every
+  surrounding sentinel exactly.
+- B05: require exact symmetry after an inexact projection and exact agreement
+  of core and projected element with public M3 RHF builds for both compensation
+  settings. Require distinct reference elements under cancellation. These
+  are wiring checks, not independent energy references.
+
+Require a passing scratch control and assertion failures for losing later
+unequal pairs, second-pair validation, slice stride or shape checks, the
+mirror or the compensation flag. Raw products need not differ on every BLAS.
+
+<a id="part-b-review-results"></a>
+### Part B review results (2026-12-20)
+
+AI assistance: Pi, GPT 6.3 astra. Tests and evidence only, from the same
+MahoQC sources. The [typed test](../../modules/ci/tests/test_hamiltonian.cpp)
+passed the criteria above. The single nonempty budget transform checked
+9,316 representatives at widths 15, 7 and 3 (binary32, binary64 and
+binary128); MPFR-256 refused width one. The projection used two exact
+Hadamard columns and a symmetric half-spacing perturbation. With four
+inactive coordinate columns the active Coulomb sum has two half spacings
+between opposite units. The two M3 references differed in the selected
+active element in every type; both settings matched, including core energy.
+
+**Scratch mutations.** A freshly compiled GCC all-types Release tester
+passed unchanged (exit 0). Each variant exited 1 in binary32, the first
+type, with the following first diagnostic:
+
+| Change | Diagnostic |
+| --- | --- |
+| 9: zero unequal first pairs after the first batch | `batched canonical integral` |
+| 8: omit the second pair check in `value` | `value r bound` |
+| 6: omit projection mirror | `projected Fock mirror` |
+| 7: force ordinary summation; separately force compensation | `RHF compensation flag` |
+| Ignore destination stride; separately overwrite the preceding sentinel | `slice padding` |
+| Skip row or column validation separately | `slice row count`, `slice column count` respectively |
+| Skip slice index validation | `slice p bound` |
+
+Reversing singles (selector 2) is equivalent for the real symmetric one-body
+matrix and within-pair ERI symmetry. This does not test complex orientation.
+
+**Fix suites.** Same sequential settings as above, one successful configure,
+build and CTest invocation each. Observed wall seconds only.
+
+| Configuration | Selection and result | `ci-oracle-hamiltonian` |
+| --- | --- | ---: |
+| GCC Debug with sanitizers, two types | Whole suite 340/340, 7021.37 s | 18.22 |
+| Clang Release, two types | Whole suite 340/340, 1021.11 s | 9.66 |
+| GCC Debug with sanitizers, all types | Focused 35/35, 75.82 s | 17.24 |
+| GCC Release, all types | Whole suite 508/508, 378.84 s | 2.41 |
+
+The focus covered the four CI tests, posthf/MP2 (including four samples,
+ten regressions and symbolic transformation), symbolic CI, both scalar-rule
+tests and compile flags. This was not a whole all-types Debug run. R10
+preallocation for simultaneously live payloads and tables remains with
+[part F](../design/ci.md#clarified-in-implementation-m7-part-b).
+
+**Fix compatibility.** Against the verified `db24276` archive in equivalent
+all-types Release builds, all 68 regressions (including eight expected
+errors) and 24 samples had identical inputs and referenced geometries,
+exit codes, stderr, stdout with only the original exclusions above, and
+names and SHA-256 digests of 193 side-cars. The M6 kernel and tests remain
+unchanged; the bounded bitwise probe above was not repeated. No external
+validation or milestone closure is claimed.
