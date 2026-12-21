@@ -780,6 +780,17 @@ In particular:
 - a change that alters numbers MUST state its cause and size in the commit that
   regenerates the references.
 
+When the regression cases run (owner decision of 2026-12-21): the regression
+tests are heavy, so they are not run for every part of a milestone. For each
+part (the implementer's run, a fix run and the orchestrator's verification),
+every local build configuration runs the suite without them,
+`ctest -E '^regression:'`. The whole suite, regressions included, runs once
+per configuration at the end of each milestone, before the owner accepts it.
+GitHub CI still runs the regressions on every push. A part that changes
+existing program outputs on purpose, or must show that they did not change,
+compares them with the previous commit by a direct output comparison rather
+than through the regression suite.
+
 ## Commits, hooks, CI, and failures
 
 Before committing, run:
