@@ -1,0 +1,510 @@
+#include "mahoqc/ci/orbitals.hpp"
+#include "mahoqc/ci/solver.hpp"
+#include "mahoqc/core/decimal.hpp"
+#include "mahoqc/core/error.hpp"
+#include "mahoqc/core/numerical_context.hpp"
+#include "mahoqc/integrals/integrals.hpp"
+#include "mahoqc/posthf/transform.hpp"
+
+#include <algorithm>
+#include <iostream>
+#include <stdexcept>
+
+namespace {
+using namespace mahoqc;
+using namespace mahoqc::ci;
+using linalg::Matrix;
+using enum OrbitalClass;
+using Codes = std::vector<LabelCode>;
+
+void check(bool ok, const char* message) {
+    if (!ok)
+        throw std::runtime_error(message);
+}
+
+template <class F> void reject(F action, ErrorKind kind, const char* path, const char* text) {
+    try {
+        action();
+    } catch (const Error& e) {
+        check(e.kind() == kind && e.location() == path &&
+                  std::string_view(e.what()).find(text) != std::string_view::npos,
+              e.what());
+        return;
+    }
+    throw std::runtime_error(std::string("missing refusal: ") + text);
+}
+
+template <RealScalar R> struct SymmetryRun {
+    symmetry::PointGroup<R> group;
+    symmetry::Adaptation<R> adapted;
+    scf::Blocking<R> view;
+    const basis::BasisSet<R>& basis;
+    const Matrix<R>& overlap;
+
+    void enable(scf::ScfOptions<R>& options) {
+        options.prepare = [this](auto& x) -> const scf::Blocking<R>& {
+            adapted = symmetry::adapt(group, symmetry::decompose(group), basis, overlap, x);
+            x = adapted.frame.clone();
+            view.transform = &adapted.retained;
+            for (const auto& b : adapted.blocks)
+                view.blocks.push_back({b.dimension, b.copies, b.offset, b.paired});
+            for (const auto& [a, scale] : adapted.checks)
+                view.actions.emplace_back(a.view(), scale);
+            return view;
+        };
+    }
+    ReferenceSymmetry<R> reference() const { return {group, adapted, basis, overlap}; }
+};
+
+template <RealScalar R> struct Spectrum {
+    std::vector<R> energies;
+    Index dimension = 0, populated = 0;
+};
+
+// Take all roots of the chosen spin, not just the reference block.
+template <RealScalar R>
+Spectrum<R> spectrum(const scf::ScfProblem<R>& problem, const OrbitalPartition<R>& part, Index spin,
+                     bool compensated) {
+    const auto orbitals = part.active_orbitals();
+    const auto integrals = posthf::transform_active<R>(problem, part.active, 1);
+    const DenseTwoElectron<R> source(part.active.columns(), integrals.unique.view());
+    const auto ham = inactive_fock<R>(problem, part.inactive, part.active, source, compensated);
+    const StringSpace a(orbitals, (part.active_electrons + spin) / 2);
+    const StringSpace b(orbitals, (part.active_electrons - spin) / 2);
+    Spectrum<R> result;
+    for (auto code : orbitals.label_order) {
+        const CiSpace space(a, b, part.model, spin, code);
+        result.dimension += space.dimension();
+        const Index roots = count_states(space, spin).spin_states;
+        if (!roots)
+            continue;
+        ++result.populated;
+        const ReplacementTable ta(a, space.alpha_groups()), tb(b, space.beta_groups());
+        const auto block = solve_block<R>(space, {ta, tb}, ham, {Solver::dense, roots});
+        for (Index j = 0; j < roots; ++j)
+            result.energies.push_back(block.roots.values(j));
+    }
+    std::sort(result.energies.begin(), result.energies.end());
+    return result;
+}
+
+template <RealScalar R> R difference(const Spectrum<R>& on, const Spectrum<R>& off) {
+    check(on.dimension == off.dimension && on.populated > 1 && off.populated == 1 &&
+              !off.energies.empty() && on.energies.size() == off.energies.size(),
+          "on/off blocks");
+    R largest(0);
+    for (std::size_t j = 0; j < on.energies.size(); ++j)
+        largest = math::max(largest, math::abs<R>(on.energies[j] - off.energies[j]));
+    return largest;
+}
+
+template <RealScalar R>
+void compare(const Spectrum<R>& on, Spectrum<R> off, Index dimension, Index roots) {
+    check(on.dimension == dimension && std::ssize(on.energies) == roots,
+          "missing determinants or roots");
+    const R error = difference(on, off);
+    // Two independent solves, transforms and dense diagonalizations. Allow
+    // 64 spacings per determinant at the largest energy scale (at least 1).
+    const R scale =
+        math::max(R(1), math::max(math::abs(off.energies.front()), math::abs(off.energies.back())));
+    const R bound = R(64) * math::from_integer<R>(dimension) * scalar_traits<R>::epsilon() * scale;
+    std::cout << " dim=" << dimension << " roots=" << roots << " error=" << format_decimal(error)
+              << std::flush;
+    check(error <= bound, "blocked and unblocked spectra disagree");
+    off.energies.back() += R(1);
+    check(difference(on, off) > bound, "vacuous spectrum comparison");
+}
+
+// Equilateral H3+, one s primitive per site. D3h -> C2v. All three
+// AOs are even in the molecular plane; the other generator swaps two
+// sites. Hence E' gives the odd and even combinations under that swap.
+template <RealScalar R> void triangle() {
+    io::SystemInput<R> input;
+    input.charge = 1;
+    input.geometry.atoms = {{"H", {-1, 0, 0}}, {"H", {1, 0, 0}}, {"H", {0, math::sqrt(R(3)), 0}}};
+    const auto molecule = system::make_molecule(input);
+    basis::BasisInput shells;
+    shells.functions = basis::FunctionKind::cartesian;
+    for (Index i = 0; i < 3; ++i)
+        shells.shells.push_back({i, 0, {"1"}, {"1"}, "basis"});
+    basis::DataUse use;
+    const auto basis = basis::make_basis_set(molecule, shells, {}, use);
+    const auto data = integrals::compute_integrals(molecule, basis).cartesian;
+    const auto& one = data.one_electron;
+    const scf::ScfProblem<R> p{one.overlap,
+                               one.kinetic_energy,
+                               one.nuclear_attraction,
+                               {data.electron_repulsion.data(), 81},
+                               {3, 3, 3, 3},
+                               1,
+                               1,
+                               system::nuclear_repulsion_energy(molecule)};
+    auto options = scf::default_options<R>();
+    const auto plain = scf::solve(p, options);
+    const auto off = partition_orbitals(p, options, plain, {Model::fci});
+    check(off.active_orbitals() == ActiveOrbitals{{active, active, active}, {0, 0, 0}, {0}},
+          "identity group");
+    for (Index i = 0; i < 3; ++i)
+        for (Index j = 0; j < 3; ++j)
+            check(off.active(i, j) == plain.coefficients(i, j), "rotation with symmetry off");
+    SymmetryRun<R> run{symmetry::detect(molecule), {}, {}, basis, one.overlap};
+    run.enable(options);
+    const auto state = scf::solve(p, options);
+    const auto sym = run.reference();
+    const auto on = partition_orbitals(p, options, state, {Model::fci}, &sym);
+    check(run.group.name == "D3h" && on.blocking.name == "C2v" && on.levels.size() == 2,
+          "non-Abelian parent and blocking group");
+    check(on.active_orbitals() == ActiveOrbitals{{active, active, active}, {0, 2, 0}, {3, 1, 2, 0}},
+          "D3h restriction and catalogue order");
+    const auto& rotation = on.levels.back().rotation;
+    const R gate =
+        R(128) * scalar_traits<R>::epsilon(); // Three-term projections and M4 metric allowance.
+    for (Index j = 0; j < 2; ++j) {
+        const Index pivot = math::abs(rotation(0, j)) >= math::abs(rotation(1, j)) ? 0 : 1;
+        check(rotation(pivot, j) > 0, "rotation phase");
+        for (Index i = 0; i < 3; ++i) {
+            const R value = state.coefficients(i, 1) * rotation(0, j) +
+                            state.coefficients(i, 2) * rotation(1, j);
+            check(math::abs<R>(value - on.active(i, j + 1)) <= gate, "level transform");
+        }
+    }
+    for (std::size_t g = 0; g < 2; ++g) {
+        const auto& op =
+            run.group.operations.at(static_cast<std::size_t>(on.parent_generators.at(g)));
+        for (std::size_t i = 0; i < 3; ++i)
+            for (Index j = 0; j < 3; ++j) {
+                const R sign(g == 1 && j == 1 ? -1 : 1);
+                check(math::abs<R>(on.active(op.permutation[i], j) -
+                                   sign * on.active(static_cast<Index>(i), j)) <= gate,
+                      "site permutation eigencharacter");
+            }
+    }
+    reject([&] { partition_orbitals(p, options, state, {Model::casci, {}, 2, 2}, &sym); },
+           ErrorKind::invalid_input, "ci.active_orbitals", "splits");
+    compare(spectrum(p, on, 0, true), spectrum(p, off, 0, false), 9, 6);
+}
+
+// ROH-EQ-001/002: occupations (2,1,0), only (co|co) and (vo|vo)
+// and their permutations nonzero, each x. Direct terms vanish. The spin
+// mean shifts h by (-x/2,-x,-x/2); B = diag(x,0,x) adds (x,0,-x)
+// at weights (1,1/2,0). The separated diagonal levels stay in class order.
+template <RealScalar R> void open_exchange() {
+    Matrix<R> s(3, 3), h(3, 3), v(3, 3);
+    for (Index i = 0; i < 3; ++i)
+        s(i, i) = 1;
+    h(0, 0) = -4;
+    h(1, 1) = -1;
+    h(2, 2) = 4;
+    const R x = R(1) / 4;
+    std::vector<R> eri(81);
+    for (std::size_t i : {0U, 2U})
+        for (auto left : {i + 3, 1 + 3 * i})
+            for (auto right : {i + 3, 1 + 3 * i})
+                eri[left + 9 * right] = x;
+    const scf::ScfProblem<R> p{s, h, v, eri, {3, 3, 3, 3}, 2, 1, 0};
+    auto options = scf::default_options<R>();
+    options.method = scf::Method::rohf;
+    const auto state = scf::solve(p, options);
+    const auto part = partition_orbitals(p, options, state, {Model::fci});
+    // Exact dyadic data and unit columns: allow 32 spacings at scale four
+    // for the short contractions and projections, far below the shift x.
+    const R bound = R(32) * scalar_traits<R>::epsilon() * 4;
+    const auto& e = state.orbital_energies;
+    check(math::abs<R>(e(0) - (-4 + x / 2)) <= bound && math::abs<R>(e(1) + 1 + x) <= bound &&
+              math::abs<R>(e(2) - (4 - 3 * x / 2)) <= bound,
+          "Roothaan class energies");
+    check(part.canonical_defect <= bound && math::abs<R>(e(0) + 4 + x / 2) > bound,
+          "Roothaan exchange correction, not spin mean");
+}
+
+// A Cinfv model in an orthonormal s, px, py, pz, s basis on two sites.
+// The repulsion delta_pq delta_rs / 8 is invariant under every rotation.
+// Closed s, open transverse pair, two distinct virtual sigma levels.
+template <RealScalar R> void linear() {
+    io::SystemInput<R> input;
+    input.multiplicity = 3;
+    input.geometry.atoms = {{"Li", {0, 0, -1}}, {"H", {0, 0, 1}}};
+    const auto molecule = system::make_molecule(input);
+    basis::BasisInput shells;
+    shells.functions = basis::FunctionKind::cartesian;
+    shells.shells = {{0, 0, {"2"}, {"1"}, "basis"},
+                     {0, 1, {"1"}, {"1"}, "basis"},
+                     {1, 0, {"1"}, {"1"}, "basis"}};
+    basis::DataUse use;
+    const auto basis = basis::make_basis_set(molecule, shells, {}, use);
+    Matrix<R> s(5, 5), h(5, 5), v(5, 5);
+    std::vector<R> eri(625);
+    const R repulsion = R(1) / 8;
+    for (Index i = 0; i < 5; ++i) {
+        s(i, i) = 1;
+        for (Index j = 0; j < 5; ++j)
+            eri[static_cast<std::size_t>(6 * i + 150 * j)] = repulsion;
+    }
+    h(0, 0) = -4;
+    h(1, 1) = h(2, 2) = -1;
+    h(3, 3) = 3;
+    h(4, 4) = 1;
+    const scf::ScfProblem<R> p{s, h, v, eri, {5, 5, 5, 5}, 3, 1, 0};
+    auto options = scf::default_options<R>();
+    options.method = scf::Method::rohf;
+    const auto plain = scf::solve(p, options);
+    const auto off = partition_orbitals(p, options, plain, {Model::cis});
+    SymmetryRun<R> run{symmetry::detect(molecule), {}, {}, basis, s};
+    run.enable(options);
+    auto state = scf::solve(p, options);
+    const auto sym = run.reference();
+    auto select = [&](OrbitalSelection request) {
+        return partition_orbitals(p, options, state, request, &sym);
+    };
+    for (auto model : {Model::cis, Model::cisd}) {
+        auto on = select({model});
+        check(run.group.name == "Cinfv" && on.blocking.name == "C2v" && on.levels.size() == 4,
+              "linear parent and blocking group");
+        check(on.canonical_defect < on.resolution, "single Roothaan canonical defect");
+        check(std::get<symmetry::AxialSpecies>(on.levels.at(1).descriptor).frequency == 1,
+              "open pi level descriptor");
+        std::reverse(on.levels.begin(), on.levels.end());
+        const auto orbitals = on.active_orbitals();
+        check(orbitals.classes ==
+                  std::vector<OrbitalClass>{closed, open, open, virtual_orbital, virtual_orbital},
+              "class order from shuffled levels");
+        check(orbitals.label_order == Codes{3, 1, 2, 0},
+              "catalogue order, not orbital label order");
+        check(orbitals.labels == Codes{0, 1, 2, 0, 0}, "linear pi restriction");
+        // M4 orders signs lexicographically (+ first), z fixed: flip y,
+        // then x in the continuous parent frame. Reflect the Cartesian p
+        // vector in the plane normal to u; both s functions are fixed.
+        check(on.parent_generators == symmetry::Indices{1, 2}, "Cinfv sign generators");
+        // Unit columns: M4's 32 spacings per AO plus a three-term dot product.
+        const R bound = R(32 * 6) * scalar_traits<R>::epsilon();
+        for (std::size_t g = 0; g < 2; ++g) {
+            const symmetry::Site<R>& u = run.group.axes[1 - g];
+            for (Index j : {1, 2}) {
+                const auto code = orbitals.labels[static_cast<std::size_t>(j)];
+                const R sign((code & (LabelCode{1} << g)) ? -1 : 1);
+                R dot(0);
+                for (Index i = 1; i <= 3; ++i)
+                    dot += u[static_cast<std::size_t>(i - 1)] * on.active(i, j);
+                for (Index i = 0; i < 5; ++i) {
+                    R image = on.active(i, j);
+                    if (i >= 1 && i <= 3)
+                        image -= 2 * dot * u[static_cast<std::size_t>(i - 1)];
+                    check(math::abs<R>(image - sign * on.active(i, j)) <= bound,
+                          "open pi column reflection character");
+                }
+            }
+        }
+        if (model == Model::cis)
+            compare(spectrum(p, on, 2, true), spectrum(p, off, 2, false), 18, 16);
+    }
+    const auto core = select({Model::fci, 1});
+    const auto cas = select({Model::casci, {}, 4, 2});
+    check(core.inactive_ids == std::vector<Index>{0} && core.inactive.columns() == 1 &&
+              core.active_electrons == 2 && core.active.columns() == 4 &&
+              core.active_orbitals() == cas.active_orbitals(),
+          "frozen FCI and CASCI selection");
+    const auto folded = spectrum(p, core, 2, true);
+    const auto equivalent = spectrum(p, cas, 2, true);
+    check(folded.energies == equivalent.energies && folded.energies.size() == 6,
+          "frozen CASCI spectrum");
+    // CI-EQ-101: two core electrons, two active electrons, six pairs.
+    const R gate =
+        R(256) * scalar_traits<R>::epsilon(); // Six pairs, two transforms, energy scale ten.
+    check(math::abs<R>(folded.energies.front() + 10 - 6 * repulsion) <= gate,
+          "inactive Fock and core energy");
+    const auto small = select({Model::casci, {}, 3, 2});
+    check(small.secondary == 1 &&
+              small.active_orbitals().classes == std::vector<OrbitalClass>(3, active) &&
+              math::abs<R>(math::abs(small.active(4, 2)) - 1) <= gate,
+          "lowest virtual in CASCI");
+    for (Index count : {3, 2})
+        reject([&] { select({Model::cisd, count}); }, ErrorKind::invalid_input, "ci.frozen_core", "closed");
+    reject([&] { select({Model::casci, {}, 3, 0}); }, ErrorKind::invalid_input,
+           "ci.active_electrons", "closed");
+    reject([&] { select({Model::casci, {}, 3, 3}); }, ErrorKind::invalid_input,
+           "ci.active_electrons", "closed");
+    reject([&] { select({Model::casci, 0, 3, 2}); }, ErrorKind::invalid_input, "ci.frozen_core",
+           "CASCI");
+    for (Index count : {1, 5})
+        reject([&] { select({Model::casci, {}, count, 2}); }, ErrorKind::invalid_input,
+               "ci.active_orbitals", "range");
+
+    // Preserve the metric but mix the closed sigma with one open pi.
+    // Neither the successful history nor isometry certifies the restriction.
+    for (Index i = 0; i < 5; ++i) {
+        const R x = state.coefficients(i, 0), y = state.coefficients(i, 1);
+        state.coefficients(i, 0) = (3 * x + 4 * y) / 5;
+        state.coefficients(i, 1) = (3 * y - 4 * x) / 5;
+    }
+    reject([&] { select({Model::fci}); }, ErrorKind::numerical_failure, "", "projector eigenvalue");
+
+    // Fill the entire pi pair in an RHF solve of the same model.
+    auto filled = p;
+    filled.n_beta = 3;
+    SymmetryRun<R> rhf{run.group, {}, {}, basis, s};
+    options = scf::default_options<R>();
+    rhf.enable(options);
+    const auto paired = scf::solve(filled, options);
+    const auto reference = rhf.reference();
+    for (OrbitalSelection request :
+         {OrbitalSelection{Model::fci, 2}, OrbitalSelection{Model::casci, {}, 3, 2}})
+        reject([&] { partition_orbitals(filled, options, paired, request, &reference); },
+               ErrorKind::invalid_input,
+               request.model == Model::fci ? "ci.frozen_core" : "ci.active_electrons", "splits");
+}
+
+// Two equivalent s sites: reversing z exchanges the sites, while both
+// transverse signs act trivially. Repeat with an already Abelian parent.
+template <RealScalar R> void inversion() {
+    io::SystemInput<R> input;
+    input.geometry.atoms = {{"H", {0, 0, -1}}, {"H", {0, 0, 1}}};
+    const auto molecule = system::make_molecule(input);
+    basis::BasisInput shells;
+    shells.functions = basis::FunctionKind::cartesian;
+    shells.shells = {{0, 0, {"1"}, {"1"}, "basis"}, {1, 0, {"1"}, {"1"}, "basis"}};
+    basis::DataUse use;
+    const auto basis = basis::make_basis_set(molecule, shells, {}, use);
+    const auto data = integrals::compute_integrals(molecule, basis).cartesian;
+    const auto& one = data.one_electron;
+    const scf::ScfProblem<R> p{one.overlap,
+                               one.kinetic_energy,
+                               one.nuclear_attraction,
+                               {data.electron_repulsion.data(), 16},
+                               {2, 2, 2, 2},
+                               1,
+                               1,
+                               system::nuclear_repulsion_energy(molecule)};
+    const auto parent = symmetry::detect(molecule);
+    check(parent.name == "Dinfh", "centrosymmetric line");
+    for (bool finite : {false, true}) {
+        SymmetryRun<R> run{finite ? symmetry::select_subgroup(parent, std::string("D2h")) : parent,
+                           {},
+                           {},
+                           basis,
+                           one.overlap};
+        auto options = scf::default_options<R>();
+        run.enable(options);
+        const auto state = scf::solve(p, options);
+        const auto sym = run.reference();
+        const auto result = partition_orbitals(p, options, state, {Model::fci}, &sym);
+        check(result.blocking.name == "D2h" &&
+                  result.parent_generators == symmetry::Indices{1, 2, 4} &&
+                  result.active_orbitals() ==
+                      ActiveOrbitals{{active, active}, {0, 1}, {7, 3, 5, 1, 6, 2, 4, 0}},
+              "D2h signs, inversion and absent labels");
+    }
+}
+
+// Exact diagonal RHF solves. The occupied/virtual gap vanishes; only
+// interior cuts within a class require a resolved gap.
+template <RealScalar R> void gates() {
+    Matrix<R> s(4, 4), h(4, 4), v(4, 4);
+    std::vector<R> eri(256);
+    for (Index i = 0; i < 4; ++i)
+        s(i, i) = 1;
+    h(0, 0) = -1;
+    h(3, 3) = 1;
+    const scf::ScfProblem<R> p{s, h, v, eri, {4, 4, 4, 4}, 2, 2, 0};
+    auto options = scf::default_options<R>();
+    auto state = scf::solve(p, options);
+    auto select = [&](OrbitalSelection request) {
+        return partition_orbitals(p, options, state, request);
+    };
+    const auto all = select({Model::fci});
+    check(all.active_orbitals() == select({Model::casci, {}, 4, 4}).active_orbitals(),
+          "complete CASCI");
+    const auto both = select({Model::casci, {}, 2, 2});
+    check(both.inactive_ids == std::vector<Index>{0} && both.active(1, 0) == 1 &&
+              both.active(2, 1) == 1 && both.secondary == 1,
+          "two CASCI cuts");
+    // Permute within both classes. Energy, not the incoming slot, selects the columns.
+    for (Index i : {0, 2}) {
+        std::swap(state.orbital_energies(i), state.orbital_energies(i + 1));
+        for (Index j = 0; j < 4; ++j)
+            std::swap(state.coefficients(j, i), state.coefficients(j, i + 1));
+    }
+    const auto sorted = select({Model::casci, {}, 2, 2});
+    check(sorted.inactive_ids == std::vector<Index>{1} && sorted.active(1, 0) == 1 &&
+              sorted.active(2, 1) == 1,
+          "CASCI cuts by energy");
+    const R d = R(8) * math::sqrt(scalar_traits<R>::epsilon());
+    check(all.gap == d && all.canonical_defect == 0, "M6 resolution");
+    h(0, 0) = -d;
+    state = scf::solve(p, options);
+    reject([&] { select({Model::fci, 1}); }, ErrorKind::invalid_input, "ci.frozen_core", "gap");
+    reject([&] { select({Model::casci, {}, 2, 2}); }, ErrorKind::invalid_input,
+           "ci.active_electrons", "gap");
+    h(0, 0) = -1;
+    h(3, 3) = d;
+    state = scf::solve(p, options);
+    reject([&] { select({Model::casci, {}, 3, 4}); }, ErrorKind::invalid_input,
+           "ci.active_orbitals", "gap");
+    // Discard the fourth AO. Unit retained columns give energies (-2d,0,4):
+    // the closed cut clears d but not 4d. Only the metric uses all four AOs.
+    s(3, 3) = h(3, 3) = 0;
+    h(0, 0) = -2 * d;
+    h(2, 2) = 4;
+    state = scf::solve(p, options);
+    const auto reduced = select({Model::fci});
+    const R e = scalar_traits<R>::epsilon();
+    check(state.coefficients.rows() == 4 && state.coefficients.columns() == 3 &&
+              state.orbital_energies(2) == 4 &&
+              state.orbital_energies(1) - state.orbital_energies(0) == 2 * d,
+          "retained spectrum after overlap truncation");
+    check(reduced.metric == 128 * e / (1 - 4 * e), "metric allowance uses AO dimension");
+    check(reduced.resolution == 4 * d && reduced.canonical_defect == 0,
+          "resolution uses retained energy scale");
+    reject([&] { select({Model::fci, 1}); }, ErrorKind::invalid_input, "ci.frozen_core", "gap");
+    s(3, 3) = h(3, 3) = 1;
+    h(0, 0) = -1;
+    h(2, 2) = 0;
+    state = scf::solve(p, options);
+    state.orbital_energies(0) = R(-3) / 4;
+    check(select({Model::fci}).gap == 1, "canonical defect gate");
+    reject([&] { select({Model::fci, 1}); }, ErrorKind::invalid_input, "ci.frozen_core", "gap");
+    state.coefficients(0, 0) = 2;
+    reject([&] { select({Model::fci}); }, ErrorKind::numerical_failure, "", "metric");
+    state = scf::solve(p, options);
+    auto& last = state.history.back();
+    last.energy_change = -options.energy_change;
+    options.energy_change *= 2;
+    reject([&] { select({Model::fci}); }, ErrorKind::numerical_failure, "", "energy change");
+    last.energy_change = R(0);
+    options.orbital_gradient /= 2;
+    last.max_residual = options.orbital_gradient;
+    reject([&] { select({Model::fci}); }, ErrorKind::numerical_failure, "", "orbital gradient");
+    last.max_residual = 0;
+    options.method = scf::Method::uhf;
+    state = scf::solve(p, options);
+    reject([&] { select({Model::fci}); }, ErrorKind::unsupported, "method.name", "RHF or ROHF");
+    options.method = scf::Method::rhf;
+    reject([&] { select({Model::fci}); }, ErrorKind::unsupported, "method.name", "RHF or ROHF");
+}
+
+template <RealScalar R> void run() {
+    std::cout << "bits=" << scalar_traits<R>::precision() << std::flush;
+    open_exchange<R>();
+    gates<R>();
+    triangle<R>();
+    linear<R>();
+    inversion<R>();
+    std::cout << '\n';
+}
+} // namespace
+
+int main() {
+    try {
+        establish_numerical_context();
+        run<Binary32>();
+        run<Binary64>();
+#if defined(MAHOQC_ENABLE_BINARY128)
+        run<Binary128>();
+#endif
+#if defined(MAHOQC_ENABLE_MPFR)
+        run<MultiPrecision>();
+#endif
+    } catch (const std::exception& e) {
+        std::cerr << e.what() << '\n';
+        return 1;
+    }
+}

@@ -3,7 +3,9 @@
 M7 plan, reviewed and judged on 2026-12-19; awaiting owner approval. Part A
 is implemented and its results are recorded in
 [part A results](#part-a-results); see also [part B results](#part-b-results).
-See [part C results](#part-c-results) for the solvers. Parts D–G are not implemented. It covers the
+See [part C results](#part-c-results) for the solvers and
+[part D results](#part-d-results) for reference orbitals. Parts E–G are not
+implemented. It covers the
 [derivation](../derivations/ci/ci.md), the [formulation](../formulation/ci/ci.md)
 and the [design parts A–G](../design/ci.md#implementation-parts). Results and
 failures are recorded separately for source fidelity, mathematical
@@ -973,3 +975,139 @@ harness and running the affected cases, all 68 regression inputs (including
 eight expected errors) and 24 samples matched: inputs and geometry, exits,
 stderr, stdout with only the initial run's exclusions, and names and SHA-256
 hashes of 193 side-cars. No references changed.
+
+<a id="part-d-results"></a>
+## Part D results (2026-12-21)
+
+The [typed test](../../modules/ci/tests/test_orbitals.cpp) used fresh
+M3 solves, the [partition](../design/ci.md#ci-part-d), the part B
+transformation and inactive Fock, and part C dense solves. No new source
+reading or symbolic result. The following are implementation checks.
+
+- Exact diagonal RHF: a zero occupied–virtual gap passed without an
+  interior cut there. Both CASCI cuts selected the expected unit vectors
+  even after permuting the input columns within classes. Gaps equal to
+  the resolution failed at each cut, including the frozen FCI cut. Changing
+  one energy by a quarter hartree gave a gate of one hartree. Metric damage,
+  a negative change at the default limit with a looser request, a residual
+  at the tighter requested limit and UHF (also under an RHF option) failed.
+- Equilateral H3+ (side two bohr, one exponent-one s primitive per site):
+  M2 integrals, RHF, D3h to C2v. The adapted columns obeyed the two parent
+  site permutations, including opposite characters for the degenerate
+  virtual pair. Cutting that pair failed. H2 at two bohr with the same
+  basis gave codes `0,1` in D2h both from D∞h and from a requested D2h,
+  with catalogue `7,3,5,1,6,2,4,0` including absent labels.
+- Linear two-site **model** (Li and H sites, not molecular integrals):
+  identity metric, diagonal one-body entries `-4,-1,-1,3,1` for s, three
+  Cartesian p functions and s, and $(pq|rs)=\delta_{pq}\delta_{rs}/8$.
+  The ROHF transverse pair restricted from C∞v to codes `1,2`. For CIS and
+  CISD, reversing the list of levels still gave closed, open, open, virtual,
+  virtual and catalogue `3,1,2,0`. A rotation mixing a closed and an open
+  orbital failed the level projector check. Freezing open orbitals and
+  splitting the filled transverse pair in a separate RHF solve failed.
+  Frozen FCI and CASCI with the same one inactive orbital gave identical
+  six triplet energies; the lowest agreed with the independent pair count
+  (one-body sum −10, six pairs at 1/8 hartree). A smaller CASCI retained
+  the lower virtual. The count, parity and forbidden-key checks passed.
+
+The all-types GCC Release build measured these maximum absolute
+energy differences in hartree between independent symmetry-on and -off
+solves. All labels were combined and sorted with multiplicities. The
+summed dimensions and root counts matched the unblocked calculation:
+9 determinants and 6 singlets for H3+ FCI, 18 determinants and 16 triplets
+for model CIS ([`CI-EQ-110`](../derivations/ci/ci.md#ci-eq-110), two
+quintets). The allowance was 64 working spacings per determinant times
+the larger of one hartree and the largest absolute unblocked energy for
+the two SCF, transformation and dense eigensolver paths together.
+
+| Bits | H3+ | Linear model |
+| ---: | ---: | ---: |
+| 24 | 4.77e-7 | 1.43e-6 |
+| 53 | 7.77e-16 | 1.78e-15 |
+| 113 | 1.25e-33 | 7.70e-34 |
+| 256 | 1.73e-77 | 2.42e-76 |
+
+The Clang scratch control passed in binary32 and binary64. Each of ten
+separate mutations exited 1 in binary32: replacing all truncated classes
+by open, sorting catalogue codes numerically, ignoring the frozen count,
+passing no inactive columns to the Fock build, gathering the highest
+virtual at the CASCI cut, zeroing the triangle labels, collapsing the
+linear pair, allowing open-shell freezing, skipping achieved convergence,
+and accepting an unrestricted result under an RHF option. A further
+mutation comparing the on spectrum to itself failed the negative control
+(a one-hartree displacement of the last off root). The scratch harness
+initially expected a later diagnostic for the ignored frozen count; the
+first failure was already the missing gap refusal.
+
+All configurations and builds succeeded. Each suite ran once, sequentially
+with two test jobs. No timeouts. Times in seconds are shared-host elapsed
+measurements, not benchmarks.
+
+| Configuration | Selection and result | Suite | `ci-orbitals` |
+| --- | --- | ---: | ---: |
+| GCC Debug with sanitizers, two types | All, 343/343 | 2304.76 | 0.89 |
+| Clang Release, two types | All, 343/343 | 202.78 | 0.02 |
+| GCC Debug with sanitizers, all types | Excluding `^regression:`, 303/303 | 2356.81 | 3.10 |
+| GCC Release, all types | All, 511/511 | 399.24 | 0.17 |
+
+The all-types Release comparison against a fresh build of `git archive
+6fa2e57` matched on 68 regression inputs (eight expected errors) and 24
+samples. Compared inputs and geometry bytes, exits, stderr, stdout bytes
+apart from build and work paths, `source_revision`, `started` and
+`wall_time`, and names and SHA-256 hashes of 193 side-cars. No reference
+values changed.
+
+### Part D review fixes (2026-12-21)
+
+The [typed test](../../modules/ci/tests/test_orbitals.cpp) added three
+independent checks. All passed at 24, 53, 113 and 256 bits.
+
+- **D-01.** In an orthonormal closed, open, virtual basis take the one-body
+  diagonal $(-4,-1,4)$ and only $(01|01)=(21|21)=1/4$ and their permutations
+  nonzero (zero-based). With occupations $(2,1,0)$ the direct terms vanish
+  and exchange shifts the spin mean from the one-body diagonal by
+  $(-1/8,-1/4,-1/8)$. The open exchange in
+  [`ROH-EQ-001`](../formulation/scf/hartree-fock.md#roh-eq-001) and
+  [`ROH-EQ-002`](../formulation/scf/hartree-fock.md#roh-eq-002) adds
+  $(1/4,0,-1/4)$. The fresh solve gave $(-31/8,-5/4,29/8)$ hartree.
+  The energy errors and partition canonical defect were within 32 working
+  spacings at scale four, well below the closed-orbital correction.
+- **D-02.** One null overlap mode left three of four columns. With
+  $d_0=8\sqrt e$ the retained energies were $(-2d_0,0,4)$ hartree.
+  The [metric allowance](../design/mp2.md#gates) was $128e/(1-4e)$,
+  the resolution $4d_0$ and the canonical defect zero. Freezing one closed
+  orbital failed at `ci.frozen_core` for the gap $2d_0$, above the unscaled
+  limit but below the scaled one.
+- **D-03.** For both CIS and CISD, each gathered open column had the sign
+  of its label under each [M4 reflection](../design/symmetry.md#selecting-a-subgroup).
+  The test reflects the Cartesian p vector about the planes normal to the
+  continuous parent's y then x axes, leaving both s coefficients unchanged.
+  It compares all five components with the signed column, allowing $192e$
+  for unit columns, adaptation and the three-term inner product.
+
+The Clang scratch control passed at 24 and 53 bits. Seven separate
+production mutations exited 1 at 24 bits. Removing the exchange correction
+and forcing unit occupations each failed the single-operator defect check.
+Dropping the energy scale failed the resolution check; using retained rank
+failed the metric check. Bypassing the three-level gap refusal failed the
+frozen cut. Swapping only the continuous pair's rotation columns after
+projection failed the reflection check with unchanged codes; reversing the
+reported C∞v generator indices failed the generator-order check.
+
+All four configurations and builds succeeded (Ninja recovered from a
+premature end-of-file warning in `pi-full`). Each selection ran once, with
+no timeouts. Elapsed seconds on the shared host:
+
+| Configuration | Selection and result | Suite | `ci-orbitals` |
+| --- | --- | ---: | ---: |
+| `pi-dev` | All, 343/343 | 1863.94 | 0.85 |
+| `pi-clang` | All, 343/343 | 269.49 | 0.02 |
+| `pi-full` | Excluding `^regression:`, 303/303 | 2847.52 | 3.97 |
+| `pi-full-release` | All, 511/511 | 412.17 | 0.17 |
+
+The fix run reused the matching all-types Release archive build after
+checking its sources against `git archive 6fa2e57`. A new comparison of
+68 regressions (eight expected errors) and 24 samples matched input and
+geometry bytes, exit codes, stderr, stdout with only the same volatile
+exceptions listed above, and names and SHA-256 hashes of 193 side-cars.
+No numerical normalization or reference changes.

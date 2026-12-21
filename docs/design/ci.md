@@ -5,7 +5,8 @@ approval. Part A (strings, blocks, replacement tables, spin operators and
 projector) is implemented, with the
 [clarifications of part A](#clarified-in-implementation-m7-part-a). Part B
 implements the [Hamiltonian](#hamiltonian-action); part C adds the
-[eigensolvers](#eigensolvers). Parts D–G are not implemented. The
+[eigensolvers](#eigensolvers). Part D adds the [orbital partition](#ci-part-d).
+Parts E–G are not implemented. The
 [owner decisions of 2026-12-19](../notes/ci/m7-ci-notes.md#scope), the
 [owner decisions on the review](../notes/ci/m7-ci-notes.md#owner-decisions-on-the-review)
 of the same day and the design constraint of 2026-12-17 are binding. The
@@ -484,6 +485,36 @@ one give the new columns $C_{\mathrm l}W_t$, each with its largest component
 positive. The multiplicities must add up to the level width. The orbital
 energy and class are those of the level. Symmetry off gives the identity
 group and no rotation.
+
+<a id="ci-part-d"></a>
+### Reference interface (clarified in implementation (M7 part D))
+
+- [`partition_orbitals`](../../modules/ci/include/mahoqc/ci/orbitals.hpp)
+  borrows a fresh successful solve as in M6. The caller supplies the same
+  problem, options, result and (only with blocking) final group, adaptation,
+  basis and overlap. Do not call the preparation callback again. For ROHF
+  compare the reported energies with the **single** Roothaan operator of
+  [`ROH-EQ-002`](../formulation/scf/hartree-fock.md#roh-eq-002), not with
+  either physical spin Fock separately. In the common MO frame use the
+  difference of beta and alpha Focks for the open exchange and the diagonal
+  half occupations for the weights. As in M6 the defect affects cuts only.
+- Test a gap strictly inside the closed or virtual class, never between
+  classes. Selecting none or all of a class makes no cut in it. Diagnose a
+  split copy before an unresolved gap. The inactive CASCI cut belongs to
+  `ci.active_electrons`, the virtual cut to `ci.active_orbitals`.
+- Keep zero-based input slots for each level. After rotation these identify
+  the **source level and slot**, not necessarily an unchanged orbital.
+  Keep the level rotation in source-row by output-column order, with the
+  largest absolute component of each rotation column positive (first wins
+  ties). The partition owns the gathered inactive and active matrices for
+  [part B](#hamiltonian-action). Build `ActiveOrbitals` by active column
+  and $\mathcal H$ catalogue ordinal, not level traversal, label encounter
+  or code order. Use the final M4 frame in fixed mode. For a continuous
+  parent, generator indices refer to its M4 finite frame-sign list (the
+  full $\mathcal H$); there is no indexed list of all continuous operations.
+  Use the continuous parent's axes for those signs: classifying the
+  finite D2h subgroup in isolation can permute its equivalent twofold axes.
+  With symmetry disabled only the identity name and catalogue are needed.
 
 <a id="generators"></a>
 ### Rotation generators

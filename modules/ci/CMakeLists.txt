@@ -1,9 +1,14 @@
-# Determinant CI (M7 parts A-C). See docs/design/ci.md.
+# Determinant CI (M7 parts A-D). See docs/design/ci.md.
 add_library(mahoqc_ci src/strings.cpp src/space.cpp src/spin.cpp src/integrals.cpp
-            src/hamiltonian.cpp src/solver.cpp)
+            src/hamiltonian.cpp src/solver.cpp src/orbitals.cpp)
 add_library(mahoqc::ci ALIAS mahoqc_ci)
 target_include_directories(mahoqc_ci PUBLIC include)
-target_link_libraries(mahoqc_ci PUBLIC mahoqc::core mahoqc::linalg mahoqc::scf PRIVATE mahoqc_warnings)
+target_link_libraries(mahoqc_ci PUBLIC mahoqc::core mahoqc::linalg mahoqc::scf mahoqc::symmetry PRIVATE mahoqc_warnings)
+
+add_executable(test_ci_orbitals tests/test_orbitals.cpp)
+target_link_libraries(test_ci_orbitals PRIVATE mahoqc::ci mahoqc::posthf mahoqc::integrals mahoqc_warnings)
+add_test(NAME ci-orbitals COMMAND test_ci_orbitals)
+set_tests_properties(ci-orbitals PROPERTIES LABELS "M7;ci")
 
 # Typed checks of part A (docs/verification/ci.md, "Implementation acceptance").
 # The MPFR typed pass runs as its own test so that the two run in parallel.
