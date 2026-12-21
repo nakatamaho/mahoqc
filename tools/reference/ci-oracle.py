@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent determinant verifier of milestone M7 (parts A and B).
+"""Independent determinant verifier of milestone M7 (parts A–C).
 
 docs/verification/ci.md, "Independent determinant verifier". The verifier
 works on determinants as bit patterns of spin orbitals in the global order of
@@ -38,7 +38,10 @@ Part A checks, against the dump written by `test_ci_spaces --dump`
 Part B supplies the typed tester with exact synthetic AO data and full-space
 operator matrices, without using DET-EQ-103, DET-EQ-105 or inactive folding.
 
+Part C brackets spin-resolved eigenvalues by exact characteristic polynomials.
+
 Usage:
+  ci-oracle.py --solver PATH_TO_test_ci_solver
   ci-oracle.py --hamiltonian PATH_TO_test_ci_hamiltonian PATH_TO_test_ci_spaces
   ci-oracle.py --check-dump PATH_TO_test_ci_spaces
   ci-oracle.py --check-dump-file DUMP.json
@@ -669,13 +672,95 @@ def check_hamiltonian(executable, cases):
           f"{sum(len(production_determinants(c))**2 for c in cases)} elements per type")
 
 
+# --- Part C: exact simple-root brackets ------------------------------------
+
+def spectrum(h, basis):
+    """Newton identities in rational kernel coordinates, then sign brackets."""
+    def multiply(a, b):
+        return [[sum(x * y for x, y in zip(row, col)) for col in zip(*b)] for row in a]
+
+    columns = list(zip(*basis))
+    image = multiply(h, columns)
+    a = multiply(inverse(multiply(basis, columns)), multiply(basis, image))
+    require(multiply(columns, a) == image, 'non-invariant spin kernel')
+    degree = len(a)
+    power, traces, coefficients = a, [], [Fraction(1)]
+    for k in range(1, degree + 1):
+        traces.append(sum(power[i][i] for i in range(degree)))
+        coefficients.append(-sum(c * t for c, t in zip(coefficients, reversed(traces))) / k)
+        power = multiply(power, a)
+
+    def sign(x):
+        value = coefficients[0]
+        for c in coefficients[1:]:
+            value = value * x + c
+        require(value != 0, 'root at a bracket endpoint')
+        return value > 0
+
+    bound = int(max(sum(map(abs, row)) for row in h)) + 1
+    roots = []
+    left = Fraction(-bound)
+    positive = sign(left)
+    for i in range(-64 * bound + 1, 64 * bound + 1):
+        right = Fraction(i, 64)
+        if sign(right) != positive:
+            lo, hi = left, right
+            for _ in range(300):
+                mid = (lo + hi) / 2
+                if sign(mid) == positive:
+                    lo = mid
+                else:
+                    hi = mid
+            roots.append((lo + hi) / 2)
+            positive = not positive
+        left = right
+    require(len(roots) == degree, 'not all simple roots bracketed')
+    return roots
+
+
+def check_solver(executable):
+    n = 4
+    _, h, g, _, _ = model_integrals([0] * n, Random(7200), False)
+    core = Fraction(-5, 4)
+    pairs = [(i, j) for i in range(n) for j in range(i + 1)]
+    data = [core, *h.values(), *(g[p + q] for k, p in enumerate(pairs) for q in pairs[:k+1])]
+    for singles in (False, True):
+        for spin in (0, 1):
+            dets = [d for d in all_determinants(n, 1, 1)
+                    if not singles or configuration(d, n)[0] == 1]
+            matrix = dense_hamiltonian(dets, n, core, h, g)
+            shifted = spin_matrix(dets, n, 'solver')
+            for i, row in enumerate(shifted):
+                row[i] -= 4 * spin * (spin + 1)
+            roots = spectrum(matrix, kernel(shifted))
+            data.extend([max(sum(map(abs, row)) for row in matrix), *roots])
+            print(f'ci-oracle: singles={singles}, spin={spin}: {len(roots)} disjoint brackets')
+    # Exact decimal expansion for dyadic inputs and bracket midpoints.
+    def decimal(x):
+        bits = x.denominator.bit_length() - 1
+        require(x.denominator == 2**bits, 'non-dyadic reference')
+        return f'{x.numerator * 5**bits}e-{bits}'
+
+    run = subprocess.run([executable, '--oracle'], input=' '.join(map(decimal, data)),
+                         text=True, check=False)
+    require(run.returncode == 0, f'solver tester exited {run.returncode}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument('--check-dump', metavar='EXECUTABLE')
     group.add_argument('--check-dump-file', metavar='JSON')
     group.add_argument('--hamiltonian', nargs=2, metavar=('TESTER', 'SPACES'))
+    group.add_argument('--solver', metavar='TESTER')
     arguments = parser.parse_args()
+    if arguments.solver:
+        try:
+            check_solver(arguments.solver)
+        except Failure as failure:
+            print(f'ci-oracle: FAILED: {failure}', file=sys.stderr)
+            return 1
+        return 0
     if arguments.check_dump or arguments.hamiltonian:
         spaces = arguments.check_dump or arguments.hamiltonian[1]
         run = subprocess.run([spaces, '--dump'], capture_output=True, text=True, check=False)

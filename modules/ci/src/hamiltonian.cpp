@@ -1,5 +1,7 @@
 #include "mahoqc/ci/hamiltonian.hpp"
 
+#include "shifted.hpp"
+
 #include "mahoqc/core/error.hpp"
 
 #include <algorithm>
@@ -148,6 +150,14 @@ template <RealScalar Scalar>
 void apply_hamiltonian(const CiSpace& space, const Replacements& replacements,
                        const ActiveHamiltonian<Scalar>& ham, linalg::ConstVectorView<Scalar> c,
                        linalg::VectorView<Scalar> y) {
+    detail::apply_shifted<Scalar>(space, replacements, ham, c, y, Scalar(0));
+}
+
+template <RealScalar Scalar>
+void detail::apply_shifted(const CiSpace& space, const Replacements& replacements,
+                           const ActiveHamiltonian<Scalar>& ham, linalg::ConstVectorView<Scalar> c,
+                           linalg::VectorView<Scalar> y,
+                           const typename scalar_traits<Scalar>::real_type& shift) {
     validate(space, replacements, ham);
     if (c.size() != space.dimension() || y.size() != space.dimension() ||
         (c.size() && c.data() == y.data())) {
@@ -155,8 +165,9 @@ void apply_hamiltonian(const CiSpace& space, const Replacements& replacements,
     }
     const Index n = ham.two_body.dimension();
     linalg::Matrix<Scalar> slice(n, n);
+    const Scalar constant = ham.core_energy - shift;
     for (Index i = 0; i < c.size(); ++i) {
-        y(i) = ham.core_energy * c(i);
+        y(i) = constant * c(i);
     }
     for (const Block& block : space.blocks()) {
         same_spin(space, block, true, replacements.alpha, ham, c, y);
@@ -276,6 +287,8 @@ spin_averaged_diagonal(const CiSpace& space, const Replacements& replacements,
 }
 
 #define MAHOQC_CI_HAMILTONIAN(R)                                                                   \
+    template void detail::apply_shifted<R>(const CiSpace&, const Replacements&,                   \
+        const ActiveHamiltonian<R>&, linalg::ConstVectorView<R>, linalg::VectorView<R>, const R&); \
     template void apply_hamiltonian<R>(const CiSpace&, const Replacements&,                        \
                                        const ActiveHamiltonian<R>&, linalg::ConstVectorView<R>,    \
                                        linalg::VectorView<R>);                                     \

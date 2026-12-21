@@ -4,14 +4,15 @@ Status: reviewed and judged on 2026-12-19 for milestone M7; awaiting owner
 approval. Part A (strings, blocks, replacement tables, spin operators and
 projector) is implemented, with the
 [clarifications of part A](#clarified-in-implementation-m7-part-a). Part B
-implements the [Hamiltonian](#hamiltonian-action); parts C–G are not implemented. The
+implements the [Hamiltonian](#hamiltonian-action); part C adds the
+[eigensolvers](#eigensolvers). Parts D–G are not implemented. The
 [owner decisions of 2026-12-19](../notes/ci/m7-ci-notes.md#scope), the
 [owner decisions on the review](../notes/ci/m7-ci-notes.md#owner-decisions-on-the-review)
 of the same day and the design constraint of 2026-12-17 are binding. The
 other choices here were settled in review on 2026-12-19 and are listed in
 the [notes](../notes/ci/m7-ci-notes.md#decisions-on-the-open-questions);
-numerical defaults that are still to be measured are marked "calibrated in
-part C" or "calibrated in part E". The mathematics is in the
+see the [part C calibration](../verification/ci.md#part-c-results) for solver
+defaults. Angular checks remain for part E. The mathematics is in the
 [formulation](../formulation/ci/ci.md) and the [derivation](../derivations/ci/ci.md);
 this document does not redefine it. Evidence is planned in the
 [verification plan](../verification/ci.md).
@@ -74,8 +75,9 @@ shares none of these components.
 
 ## Data types and API
 
-All quantum-chemistry types are templated over `Scalar`, with energies,
-thresholds and $\langle\hat{\mathcal S}^2\rangle$ in `RealOf<Scalar>`. M7
+Quantum-chemistry types are templated over the working scalar. Energies,
+thresholds and $\langle\hat{\mathcal S}^2\rangle$ are real; see the
+[real-only eigensolver carrier](#complex-scalars). M7
 instantiates the real scalar types of the [scalar policy](scalar-types.md)
 only (binary32, binary64, enabled binary128, MPFR). No bare floating-point
 literal appears in templated code; indices are the signed `Index` of
@@ -318,6 +320,51 @@ the target label.
 - The Davidson routine lives in `linalg` and only sees callbacks; it does
   not know that a projector is a spin projector.
 
+### Solver details (clarified in implementation (M7 part C))
+
+- [`solve_block(space, replacements, ham, options)`](../../modules/ci/include/mahoqc/ci/solver.hpp)
+  takes one explicit label
+  and the spin of the space. The driver will handle `all` and precharge
+  storage in F. `SolverOptions` takes the M3 default gradient and energy
+  thresholds as the residual and change defaults. Explicit values must
+  be finite and at least one working spacing at one in hartree; smaller
+  tolerances are refused, not silently raised. The [generic real solver](../../modules/linalg/include/mahoqc/linalg/davidson.hpp)
+  accepts a shifted action, diagonal
+  view, optional projector and streamed candidate vectors. Subtract the
+  shift from the core **before** multiplying and accumulating, not from a
+  rounded product. Test energy changes before restoring the offset; retain
+  the shifted Ritz value for the fresh residual too.
+- A projected zero cannot be normalized. Screen the projection against
+  the original norm as well as screening twice-orthogonalized vectors
+  against their projected norm. Orthogonalize against the entire basis,
+  including converged directions; append surviving corrections in root
+  order up to capacity. At capacity solve once before restarting, reuse
+  product storage for retained vectors and rebuild their images. Cap
+  storage by the projected dimension. If all residuals pass but a previous
+  value is absent or the change test fails, repeat Rayleigh–Ritz without
+  expansion to confirm stationarity. Stagnation concerns a nonempty set
+  of failed residuals with no surviving correction. As with any restricted
+  start, residual convergence cannot certify absence of a lower root in
+  an invariant subspace unseen by the guesses.
+- Dense symmetry uses the [M4 gate](symmetry.md#arithmetic-gates) at block
+  dimension times the larger of one and the largest absolute matrix entry,
+  on the largest absolute skew difference. Cluster by consecutive gaps
+  (inclusive) over the whole sorted block before spin selection, using the
+  largest fresh residual and absolute energy there. A singleton already
+  spans its spin and energy group; check its spin too. Sort again after
+  resolution. Count all Hamiltonian calls including fresh checks. Dense
+  solves have no Davidson iterations or shift. Both paths require a fresh
+  Euclidean residual at most $\tau_r$ for every normalized root returned.
+  For dense solves this test follows joint resolution, energy ordering and
+  spin selection; neither the preliminary cluster scale nor unrequested
+  roots are tested against this limit. Only Davidson tests energy changes.
+- In addition to returned columns and small projected eigenproblems, the
+  iterative path uses the basis, images and at most four simultaneous
+  working vectors including the diagonal and projector scratch. Rank
+  indices are needed only during initialization, before allocating images.
+  Dense rotations operate row by row on the overwritten Hamiltonian;
+  projected workspace scales with cluster width, not the number of clusters.
+
 <a id="thresholds"></a>
 ## Thresholds
 
@@ -326,8 +373,8 @@ evaluated in the working type in the same way:
 
 | Key or quantity | Meaning | Default |
 | --- | --- | --- |
-| `numerics.thresholds.ci_residual` | Largest residual norm $\tau_r$ of a converged root, hartree | $8e^{3/4}$ |
-| `numerics.thresholds.ci_energy_change` | Largest Ritz value change $\tau_E$ in the last iteration, hartree | $16e^{4/5}$ |
+| `numerics.thresholds.ci_residual` | Largest final residual norm $\tau_r$ on either path, hartree | $8e^{3/4}$ |
+| `numerics.thresholds.ci_energy_change` | Largest Ritz value change $\tau_E$ in the last Davidson iteration, hartree | $16e^{4/5}$ |
 | $\tau_{\mathcal S^2}$ (not an input) | Spin acceptance of [`SPN-EQ-004`](../formulation/ci/ci.md#spn-eq-004) | $8\sqrt e$ |
 | $\tau_{\mathrm{ang}}$ (not an input) | Acceptance of [`CI-EQ-012`](../formulation/ci/ci.md#ci-eq-012) | $8\sqrt e\max(1,\omega)$, $\omega=\max_{\mathrm l}a_{\mathrm l}^2$ (linear) or $\max_{\mathrm l}\ell_{\mathrm l}(\ell_{\mathrm l}+1)$ (atom) over the active levels |
 | $\delta_{\mathrm c}$ (not an input) | Cluster tolerance for [`CI-EQ-006`](../formulation/ci/ci.md#ci-eq-006) and [`CI-EQ-013`](../formulation/ci/ci.md#ci-eq-013) | $\max(8\sqrt e L_E,4\max_k\lVert r_k\rVert)$, $L_E=\max(1\ \mathrm{hartree},\max_k\lvert\theta_k\rvert)$ |
@@ -354,21 +401,24 @@ the squared generator norm, hence the factor $\omega$. If
 $\tau_{\mathrm{ang}}\ge1/4$ the nearest value would not be safely unique and
 the labels of the run are null, with the values reported.
 
-The cluster tolerance stays of order $\sqrt e$ on purpose. With joint
-resolution a cluster that is too large costs nothing, while a tolerance of
-order $e\|H\|$ would leave roots of different spin with gaps between about
+The cluster tolerance stays of order $\sqrt e$ on purpose. Joint resolution
+preserves exact splittings in an invariant subspace, but larger clusters
+require more work and workspace (clarified in implementation (M7 part C)).
+A tolerance of order $e\|H\|$ would leave roots of different spin with gaps between about
 $e\|H\|$ and $e^{3/4}\|H\|$ unclustered; the dense eigensolver mixes such
 roots enough to fail the spin acceptance
 ([`CI-EQ-111`](../derivations/ci/ci.md#ci-eq-111)).
 
-The dense limit is per type because the dense path costs one Hamiltonian
-application per column plus about $\tfrac43n^3$ operations of the
-eigensolver, which is fast in hardware types and slow in software types.
-All these values are calibrated in part C ($\tau_{\mathrm{ang}}$ and the
-generator allowance in part E); a change is recorded with its measurements,
-never made to hide a failure. The memory default `ci.memory_mib` = 1024 and
-the iteration cap 100 were settled in review on 2026-12-19, subject to the
-same calibration.
+The dense limit is per type because the eigensolver has cubic cost and
+software arithmetic is expensive. Clarified in implementation (M7 part C):
+count one Hamiltonian application per column to assemble the matrix, one
+per eigenvector for the cluster residual scale, one per member of each
+nonsingleton cluster to resolve energy, and one per returned vector for
+the final residual. The [measurements](../verification/ci.md#part-c-results)
+retain the reviewed limits and the default 100 iterations; these are not
+performance or convergence guarantees. The angular tolerance and generator
+allowance are calibrated in part E and the 1024 MiB budget is enforced by
+the driver in F.
 
 ## Reference policy (as in M6)
 
@@ -583,6 +633,7 @@ M6-style `ci_resolution`, `ci_gap`, `ci_metric`.
 | Explicit label with fewer spin-$\mathcal S$ states than roots, or `"all"` with no label having a spin-$\mathcal S$ state | `invalid_input` at `ci.roots` |
 | Payload above the memory limit | `invalid_input` at `ci.memory_mib` |
 | Count or index beyond the representable range | `unsupported`, null |
+| Final dense or Davidson residual above the limit (clarified in implementation (M7 part C)) | `numerical_failure`, null, naming the check and measured norm; dense also reports the limit |
 | SCF or Davidson iteration exhaustion | `not_converged`, null |
 | Reference check, re-adaptation, symmetry, generator check, stagnation, spin acceptance, angular-momentum label consistency or arithmetic failure | `numerical_failure`, null, naming the check and its measurement |
 | Impossible internal mapping | `internal_error` |
@@ -652,10 +703,15 @@ code-to-label map. No reader is part of M7 (owner decision); tests use an
 independent reader. An FCIDUMP is written only from a CI run (owner decision
 on the review, 2026-12-19; see [out of scope](#out-of-scope)).
 
+<a id="complex-scalars"></a>
 ## Complex scalars
 
-Not instantiated in M7 because M3 orbitals are real. The templates keep
-`Scalar` separate from `RealOf<Scalar>`, the integral interface carries a
+Not instantiated in M7 because M3 orbitals are real. The real-symmetric
+`Eigenpairs<Real>` in `BlockResult` uses the same real type for columns,
+energies and residual norms (clarified in implementation (M7 part C)).
+A future Hermitian carrier needs `Scalar` columns but `RealOf<Scalar>`
+energies and norms; removing the real constraint alone would not suffice.
+The integral interface carries a
 symmetry tag instead of assuming eightfold equalities, the formulation is
 written with conjugation where it matters, and the eigenvector sign rule
 would become a phase rule. The converter writes real values only.

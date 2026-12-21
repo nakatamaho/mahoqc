@@ -3,7 +3,7 @@
 M7 plan, reviewed and judged on 2026-12-19; awaiting owner approval. Part A
 is implemented and its results are recorded in
 [part A results](#part-a-results); see also [part B results](#part-b-results).
-Parts C–G are not implemented. It covers the
+See [part C results](#part-c-results) for the solvers. Parts D–G are not implemented. It covers the
 [derivation](../derivations/ci/ci.md), the [formulation](../formulation/ci/ci.md)
 and the [design parts A–G](../design/ci.md#implementation-parts). Results and
 failures are recorded separately for source fidelity, mathematical
@@ -246,6 +246,7 @@ for a $\pi$ pair the axially invariant form). Checks:
 The measured values, $\tau_{\mathrm{ang}}$ and the generator allowance are
 recorded per type in part E.
 
+<a id="precision-and-tolerances"></a>
 ## Precision and tolerances
 
 Comparisons of production results with the verifier are made at identical
@@ -721,3 +722,254 @@ exit codes, stderr, stdout with only the original exclusions above, and
 names and SHA-256 digests of 193 side-cars. The M6 kernel and tests remain
 unchanged; the bounded bitwise probe above was not repeated. No external
 validation or milestone closure is claimed.
+
+<a id="part-c-results"></a>
+## Part C results (2026-12-20)
+
+AI assistance: Pi, GPT 6.3 astra. The [source record](#source-fidelity)
+and part A symbolic checks DAV-TR-001 and CI-TR-006 are unchanged. This
+part checks the [implementation](../design/ci.md#eigensolvers), not a new
+formulation or an external program. Initial scientific measurements used GCC Release,
+serial OpenBLAS and the four enabled real types, MPFR at 256 bits.
+
+### Spectra and thresholds
+
+`ctest --test-dir <build> -V -R '^ci-(oracle-)?solver$'` runs the
+[typed checks](../../modules/ci/tests/test_solver.cpp) and the independent
+[verifier](../../tools/reference/ci-oracle.py) (`--solver` followed by the
+test binary). No fixture is stored. The latter used four unlabelled
+orbitals, two electrons, the B generator with `Random(7200)` and no
+rotation, core energy −5/4 hartree. The rational spin kernels came from
+Cartesian spin actions. The verifier checked invariance under the full
+spin-orbital matrix, formed the characteristic polynomial in each kernel
+by Newton identities and found as many disjoint sign-changing brackets
+as the degree. A grid of spacing 1/64 followed by 300 exact bisections
+per root gave 10 singlets and 6 triplets, and 3 of each for the singles
+configurations. Dyadic inputs and bracket midpoints went to the tester
+as exact decimals. These synthetic integrals test sector spectra, not
+stationarity of an RHF reference.
+
+Both solvers passed for all these roots in CIS, CISD, full CI and all-active
+CASCI as applicable, including full-CI triplets at all three projections.
+Davidson also passed for one and two requested full-CI roots at zero
+projection. The initial test checked the full-CI zero-projection flip, signs, orthonormality,
+spin and residuals recomputed with the unshifted Hamiltonian. At the scales
+of [Precision and tolerances](#precision-and-tolerances), a scratch pilot
+without the energy assertion gave worst normalized errors 1.1532 and
+1.3024 (binary64, dense and Davidson), 1.8114 and 1.7675 (binary128),
+rounded up. We used $c=32$ for the acceptance runs: the next integer
+above the pilot maximum was 2, multiplied by an extra chosen safety margin
+of 16 informed by the largest dot length. The pilot already includes
+accumulation; this is neither a measured backend spread nor a proof.
+The gap term used consecutive same-spin brackets (previous gap for the
+last root). No widening after testing.
+
+| Type | $\tau_r$ | $\tau_E$ | $\tau_{\mathcal S^2}$ | Max error / rounding scale, dense / Davidson | Max residual (hartree) | Max absolute spin-squared error | Max iterations |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| binary32 | 5.13242e-5 | 4.62560e-5 | 2.76214e-3 | 2.113 / 2.218 | 4.194e-6 | 4.768e-7 | 6 |
+| binary64 | 1.45519e-11 | 4.80034e-12 | 1.19209e-7 | 1.153 / 1.302 | 5.983e-15 | 8.882e-16 | 7 |
+| binary128 | 4.13590e-25 | 1.70542e-26 | 1.11022e-16 | 1.811 / 1.767 | 4.380e-33 | 9.630e-34 | 7 |
+| MPFR | 2.14340e-57 | 6.22302e-61 | 3.32480e-38 | 1.509 / 2.535 | 5.890e-76 | 6.909e-77 | 7 |
+
+### Cluster and iteration controls
+
+The [cluster routine](../../modules/ci/src/cluster.hpp) ran on 48 bases
+per type (three plane rotations per basis, `minstd_rand(7201)`) in a
+12-dimensional commuting pair. The first three energies are centred at
+−76 hartree with spins 0, 1, 0. The adjacent gap is 1e-6 hartree for
+binary64 and one eighth of the computed cluster width otherwise. The
+negative control measures the lower singlet energy from just the two
+Rayleigh quotients after spin rotation. The actual CI adapter also
+separated an exactly degenerate singlet and triplet in two orbitals.
+
+In the shift check one electron occupies eight orbitals with diagonal
+0 through 7/2 in half steps and adjacent coupling 1/8 hartree. The CI
+shift is −76 hartree, the entire constant. The control applies the
+unshifted action with the same five initial coordinates. The binary32
+residual was similar on these inputs; no general speedup or reduction
+of the residual floor follows from this comparison. All entries below
+except iterations are absolute values in hartree.
+
+| Type | Max grouped energy error | Max diagonal-only error | Shifted residual | Unshifted residual | Energy difference | Restart stress iterations |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| binary32 | 5.341e-5 | 2.486e-2 | 1.82522e-5 | 1.82538e-5 | 0 | 47 |
+| binary64 | 8.527e-14 | 9.337e-7 | 1.279e-17 | 1.589e-14 | 1.421e-14 | 89 |
+| binary128 | 6.163e-32 | 1.052e-15 | 2.274e-35 | 2.412e-35 | 1.233e-32 | 161 |
+| MPFR | 6.633e-75 | 3.034e-37 | 8.221e-79 | 2.785e-76 | 0 | 362 |
+
+A separate scratch run of `shift_check` requested four roots and thus
+all eight starts on both paths. With no truncation error in the initial
+span, binary32 gave first-root residuals 3.84526e-9 shifted and 8.53327e-6
+unshifted, energies differing by 7.62939e-6 hartree. In the other three
+types the first-root measurements matched the table above.
+
+The stress problem is the 26-site path Laplacian, one endpoint start,
+zero diagonal model, capacity 24. The initial binary128 test exhausted
+100 iterations. This deliberately unpreconditioned case now specifies
+$100+4p$ iterations to exercise repeated restarts at increasing precision;
+the thresholds and production default 100 did not change. The ordinary
+cases fit the default but it is not sufficient for every operator. Other
+checks covered a projected-out start, dependent starts, ranked ties,
+the sign and guard at zero gap, an already converged direction, fresh
+images, loss of symmetry, excess roots, an unresolved input tolerance,
+iteration exhaustion and exact stagnation.
+
+### Dense limit calibration
+
+A separate scratch timing (not a default test) exercised `solve_block`
+with one requested singlet at zero projection, two electrons, all labels
+zero, full CI, zero repulsion, core −1, diagonal $i(i+1)/32$ for zero-based
+orbital $i$ and adjacent coupling 1/64. `auto` selected dense for 32 or 16
+orbitals at the respective limits, Davidson with one more orbital. At the
+limit we also forced Davidson. Times are process CPU seconds on this host,
+not a crossover model. Calls include residual and cluster work.
+
+| Type | Limit | Dense seconds / calls | Davidson seconds / calls | Dense / Davidson residual (hartree) | Above limit: dimension / Davidson seconds |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| binary32 | 1024 | 41.790 / 3072 | 0.094 / 7 | 7.108e-7 / 2.659e-5 | 1089 / 0.093 |
+| binary64 | 1024 | 50.913 / 3042 | 0.187 / 12 | 1.775e-16 / 3.269e-12 | 1089 / 0.177 |
+| binary128 | 256 | 4.496 / 753 | 0.089 / 20 | 1.083e-34 / 7.663e-26 | 289 / 0.104 |
+| MPFR | 256 | 11.365 / 753 | 0.489 / 43 | 8.674e-78 / 1.272e-58 | 289 / 0.562 |
+
+Davidson was faster for this one well-separated low root. The reviewed
+limits are retained as bounds for automatic **complete** diagonalization,
+not claims of optimal performance. The default memory budget was not
+exercised: precharging the run belongs to part F.
+
+### Initial mutations, suites and compatibility
+
+A scratch GCC all-types Release control passed. Each variant rebuilt the
+changed translation unit outside the working tree and exited 1. The last
+variant rebuilt both the adapter and tester with the changed private header.
+
+| Mutation | First rejection |
+| --- | --- |
+| First absolute component instead of Euclidean norm | Euclidean residual |
+| Omit the first basis direction from both orthogonalization passes at width two and above | Converged direction retained |
+| Reverse correction sign | Preconditioner sign before projection |
+| Set the CI shift to zero | Ranked projected starts |
+| Do not project start vectors | Projection and application counts; also stagnation in the independent verifier run |
+| Disable dense clustering with a negative width | Unresolved spin squared 1 |
+| Suppress stagnation detection | Iteration exhaustion instead of stagnation |
+| Reverse the dense root order | Ordered degenerate roots |
+| Reverse start tie order | Ranked start tie and width |
+| Negative guard at zero | Shifted guard |
+| Keep the diagonal only after spin rotation | Grouped versus diagonal-only energies |
+
+One sequential configure and build (`-j4`) per tree succeeded. CTest ran
+once per selection (`-j2`), all under `nice -n 19`, `OPENBLAS_NUM_THREADS=1`.
+Times are wall seconds. The only failure was an absent explicit anchor
+for the precision section here. After adding it the link check and the
+focused `repository-policy` rerun in GCC Debug passed (5.00 s for the
+latter). No timeout or whole-suite retry occurred.
+
+| Configuration | Selection and first result | `ci-solver` | `ci-oracle-solver` |
+| --- | --- | ---: | ---: |
+| GCC Debug with sanitizers, two types | All, 341/342, 1438.27 s | 0.19 | 1.01 |
+| Clang Release, two types | All, 342/342, 216.09 s | 0.01 | 0.90 |
+| GCC Debug with sanitizers, all types | Excluding `^regression:`, 302/302, 2408.63 s | 28.34 | 4.31 |
+| GCC Release, all types | All, 510/510, 586.14 s | 2.41 | 0.77 |
+
+All-types Release against a separate build of `git archive 6daab4a`:
+68 regression inputs (60 successes and 8 expected errors) and 24 samples
+matched in exit status, stderr, stdout excluding build and work paths,
+`source_revision`, `started` and `wall_time`, and names and SHA-256 hashes
+of all 193 side-cars. No executable or manual contract changed.
+
+<a id="part-c-review"></a>
+### Part C review criteria (2026-12-21)
+
+Check dense rejection against a permissive one-root measurement, including
+an explicit working spacing, default and equality controls. Probe both sides
+of the automatic limits and the cluster width, two-pass orthogonality,
+restart width, a signed sub-guard gap, energy change and fresh rejection.
+Extend the flip check to CISD blocks and compare common roots directly
+with one Davidson allowance, retaining the independent bracket tests.
+
+### Part C fix results (2026-12-21)
+
+AI assistance: Pi, GPT 6.3 astra. The original dense path measured but
+never enforced the final limit. On the eight-site hopping problem, the
+GCC all-types Release preflight measured these fresh one-root norms with
+a permissive 1 hartree limit. Automatic and forced dense agreed. Both
+refused the indicated tighter requests with `numerical_failure` identifying
+the dense residual, measured norm and limit. Repeating with the measured
+norm as limit passed, as did the default at −76. Half a working spacing
+was rejected as `invalid_input` before either dense solve. The tests require a
+factor of two failure margin, not these particular rounded values.
+
+| Type | Core (hartree) | Limit (hartree) | Norm (hartree) |
+| --- | ---: | ---: | ---: |
+| binary32 | −76 | spacing 1.19209e-7 | 8.53327e-6 |
+| binary64 | −76 | spacing 2.22045e-16 | 1.58944e-14 |
+| binary32 | −1000 | default 5.13242e-5 | 2.83238e-4 |
+
+On all four types the tests checked the following:
+
+- A start differing from $(1,1,0)$ by $4\sqrt e$ in the third coordinate
+  survived; the sum of its first two components after orthogonalization
+  and normalization was within $8e$ of zero at application. On the path,
+  applications 25 and 26 both saw 26 projections: two retained vectors
+  projected before rebuilding either image.
+- A negative gap of half the guard at shifted Ritz value 2 gave a positive
+  correction of magnitude $1/(2\sqrt e)$ before projection. For a change
+  from 2 to 1, two iterations sufficed with change limit 2 but not 1/2.
+  Fault injection (not a physical operator) added a unit transverse error
+  only to the fresh action on an exact unit root: Davidson refused it.
+- The returned spin tolerance was $8\sqrt e$. For a diagonal eight-site
+  spectrum below one hartree, a first gap half or twice the predicted
+  $8\sqrt e$ hartree width gave 19 or 17 applications: eight for assembly,
+  eight for cluster scaling, two or zero for resolution and one final check.
+  The [private dispatch decision](../../modules/ci/src/dispatch.hpp) chose
+  dense at 1024 or 256 as applicable and Davidson one above. This boundary
+  test did not repeat the large diagonalizations or timings.
+- For every zero-projection singlet and triplet returned in full CI and
+  CISD, both paths passed [`SPN-EQ-106`](../derivations/ci/ci.md#spn-eq-106)
+  using exchanged group blocks and transposed local coordinates. The
+  bracket checks still passed. At fixed model, spin, projection and label,
+  each Davidson energy agreed directly with dense; the one-, two- and
+  full-root Davidson runs agreed pairwise on their common roots where
+  available. Each difference used just $\tau_r^2/\delta+32e\|H\|_1$,
+  with the same consecutive bracket gap as above.
+
+Scratch Clang binary32/64 controls passed both modes. Each mutation below
+exited 1; the oracle mutations affect only the tester, not the reference.
+The cluster count check precedes the large-offset refusal tests so that a
+width error is distinguishable from a change in the measured residual.
+
+| Mode | Mutation | Rejection |
+| --- | --- | --- |
+| Typed | One classical pass | Two-pass orthogonality |
+| Typed | Retain only the requested root | First thick restart width |
+| Typed | Require exact stationarity | Iteration limit on the permissive two-step solve |
+| Typed | Omit fresh Davidson rejection | Missing fresh residual refusal |
+| Typed | Guard only exact zero | Negative sub-guard gap |
+| Typed | Spin tolerance $80\sqrt e$ | Spin tolerance |
+| Typed | Resolve with one hundredth of the width | Dense cluster boundary applications |
+| Typed | Always dense for automatic | Automatic solver boundary |
+| Typed | Remove dense gate or substitute default limit (separate runs) | Missing dense residual refusal at explicit spacing |
+| Typed | Reject equality | Dense residual refusal at the measured limit |
+| Oracle | CISD identity instead of transpose or omit triplet minus (separate runs) | Zero-projection flip |
+| Oracle | Perturb saved dense, full Davidson or single Davidson energy separately | Dense versus Davidson, partial versus full, single versus two-root respectively |
+
+### Fix suites and compatibility (2026-12-21)
+
+Each configuration and build succeeded, followed by one CTest run with
+`-j2` and the same selections as in the initial runs. No failures or
+timeouts. Times are elapsed seconds on a shared host, not benchmarks.
+
+| Configuration | Selection and result | `ci-solver` | `ci-oracle-solver` |
+| --- | --- | ---: | ---: |
+| GCC Debug with sanitizers, two types | All, 342/342, 1094.45 s | 0.53 | 0.91 |
+| Clang Release, two types | All, 342/342, 184.76 s | 0.01 | 0.74 |
+| GCC Debug with sanitizers, all types | Excluding `^regression:`, 302/302, 3911.47 s | 24.88 | 5.22 |
+| GCC Release, all types | All, 510/510, 1637.84 s | 11.82 | 1.57 |
+
+The all-types Release comparison used a fresh build of `git archive 6daab4a`.
+The scratch harness initially missed digits in executable names and omitted
+`mkdir -p integrals` for two water samples. Both builds failed those samples
+with different temporary filenames in the errors. After correcting the
+harness and running the affected cases, all 68 regression inputs (including
+eight expected errors) and 24 samples matched: inputs and geometry, exits,
+stderr, stdout with only the initial run's exclusions, and names and SHA-256
+hashes of 193 side-cars. No references changed.

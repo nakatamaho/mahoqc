@@ -1,5 +1,6 @@
-# Determinant CI (M7 parts A and B). See docs/design/ci.md.
-add_library(mahoqc_ci src/strings.cpp src/space.cpp src/spin.cpp src/integrals.cpp src/hamiltonian.cpp)
+# Determinant CI (M7 parts A-C). See docs/design/ci.md.
+add_library(mahoqc_ci src/strings.cpp src/space.cpp src/spin.cpp src/integrals.cpp
+            src/hamiltonian.cpp src/solver.cpp)
 add_library(mahoqc::ci ALIAS mahoqc_ci)
 target_include_directories(mahoqc_ci PUBLIC include)
 target_link_libraries(mahoqc_ci PUBLIC mahoqc::core mahoqc::linalg mahoqc::scf PRIVATE mahoqc_warnings)
@@ -16,6 +17,12 @@ if(MAHOQC_ENABLE_MPFR)
     set_tests_properties(ci-spaces-mpfr PROPERTIES LABELS "M7;ci")
 endif()
 
+add_executable(test_ci_solver tests/test_solver.cpp)
+target_include_directories(test_ci_solver PRIVATE src)
+target_link_libraries(test_ci_solver PRIVATE mahoqc::ci mahoqc_warnings)
+add_test(NAME ci-solver COMMAND test_ci_solver)
+set_tests_properties(ci-solver PROPERTIES LABELS "M7;ci")
+
 # The independent determinant verifier checks the dump of the same cases
 # (docs/verification/ci.md, "Independent determinant verifier"). It uses the
 # Python standard library only.
@@ -25,6 +32,11 @@ if(Python3_Interpreter_FOUND)
              COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/reference/ci-oracle.py
                      --check-dump $<TARGET_FILE:test_ci_spaces>)
     set_tests_properties(ci-oracle-spaces PROPERTIES LABELS "M7;ci;oracle")
+
+    add_test(NAME ci-oracle-solver
+             COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/reference/ci-oracle.py
+                     --solver $<TARGET_FILE:test_ci_solver>)
+    set_tests_properties(ci-oracle-solver PROPERTIES LABELS "M7;ci;oracle")
 
     add_executable(test_ci_hamiltonian tests/test_hamiltonian.cpp)
     target_link_libraries(test_ci_hamiltonian PRIVATE mahoqc::ci mahoqc::posthf mahoqc_warnings)
