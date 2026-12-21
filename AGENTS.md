@@ -143,6 +143,48 @@ appears suspiciously similar to identifiable external source code MUST NOT be
 merged. Return to the MahoQC formulation and independently rewrite the affected
 work.
 
+### Delegating work to external agents (`pi`)
+
+The owner may ask for work to be delegated to the `pi` agent and names the
+model and effort for each role (for example "implementer, reviewer and judge:
+pi gpt-6.3-astra medium"). The orchestrating agent then runs it as follows.
+
+- Model: `--model openai/gpt-6.3-astra --thinking medium` (or what the owner
+  names). Use the `openai` provider, not `openai-codex`, which often stalls
+  without output.
+- Progress: always run with `--mode json` and redirect the event stream to a
+  file outside the tracked tree (an ignored or private scratch directory).
+  Messages and tool calls are written as they happen, so a stalled run is
+  noticed early; `pi -p` without `--mode json` prints nothing until it ends.
+- Run in the background with a time limit (`timeout <seconds> pi -p ...`, or
+  a watchdog wrapper that also restarts a run with no activity), at
+  `nice -n 19` on a shared host, one heavy job (build or whole test suite) at
+  a time. Stop only the processes you started.
+- Every run starts from a written brief. The brief names the files and
+  directories the run may create or edit, the scratch and report locations,
+  the documents to obey (this file, `SOURCE_INDEPENDENCE.md`, the milestone
+  documents) and the checks to run, and forbids commits, pushes and every
+  other state-changing Git command. Briefs, event logs and reports are
+  private records: no private path or private record goes into a tracked
+  file.
+- Implementer: implements the brief within its file scope, runs the
+  prescribed checks once per build configuration, and writes a report of what
+  was run, failures and retries, remaining issues and owner questions.
+- Reviewer: read-only (`--exclude-tools edit,write`; it may write only its
+  findings file and scratch). Findings carry a severity (blocker, major,
+  minor, nit), `file:line`, evidence and a proposed change, and the review
+  ends with a verdict: ACCEPT, ACCEPT WITH MINOR CHANGES or REJECT.
+- Judge: decides APPLY, DEFER or REJECT for every finding, with a reason, and
+  lists owner questions separately. It either applies the APPLY items within
+  the same file scope and reruns the checks, or writes a fix brief for a
+  separate implementer run; it states READY or NOT READY.
+- The orchestrating agent verifies the result itself before reporting it to
+  the owner: it reads the diff, runs the repository checks and the test
+  suites of every required configuration, and scans for private paths and
+  copied material. It commits only as the owner has asked (the owner's
+  standing arrangement for the current line), and every push needs the
+  owner's explicit approval.
+
 ### Default rule
 
 When in doubt, do not guess, do not consult another quantum chemistry
