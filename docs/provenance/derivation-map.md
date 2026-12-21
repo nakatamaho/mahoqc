@@ -396,8 +396,15 @@ or relevant prior source exposure identified in this work.
 
 | Topic | Literature | Notes | Derivation | Formulation | Symbolic checks | Design | Implementation | Tests | Verification | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Ternary bank and angle classes | [Evenbly and White (2018)](../references/bibliography.md#evenbly-white-2018) (1), Fig. 5, (38)–(48); [White (2017)](../references/bibliography.md#white-2017) Sec. IV | [G0](../notes/gausslet/g0-gausslet-notes.md) | [`TWV-EQ-101`](../derivations/gausslet/gausslet.md#twv-eq-101)–[`TWV-EQ-105`](../derivations/gausslet/gausslet.md#twv-eq-105) | [`TWV-EQ-001`](../formulation/gausslet/gausslet.md#twv-eq-001)–[`TWV-EQ-004`](../formulation/gausslet/gausslet.md#twv-eq-004) | Parity, depth two and polynomial identities planned | [Solver](../design/gausslet.md#solver) | — | — | [A, B0, B](../verification/gausslet.md#parts) | Proposed |
+| Ternary bank and angle classes | [Evenbly and White (2018)](../references/bibliography.md#evenbly-white-2018) (1), Fig. 5, (38)–(48); [White (2017)](../references/bibliography.md#white-2017) Sec. IV | [G0](../notes/gausslet/g0-gausslet-notes.md) | [`TWV-EQ-101`](../derivations/gausslet/gausslet.md#twv-eq-101)–[`TWV-EQ-105`](../derivations/gausslet/gausslet.md#twv-eq-105) | [`TWV-EQ-001`](../formulation/gausslet/gausslet.md#twv-eq-001)–[`TWV-EQ-004`](../formulation/gausslet/gausslet.md#twv-eq-004) | [Exact rings and depth two](../../tools/symbolic/verify_gausslet.py); polynomial reproduction pending | [Circuit](../design/gausslet.md), [solver](../design/gausslet.md#solver) | [A](../../modules/gausslet/include/mahoqc/gausslet/circuit.hpp), [instantiations](../../modules/gausslet/src/circuit.cpp) | [Finite maps and column probe](../../modules/gausslet/tests/test_circuit.cpp) | [A, B0, B](../verification/gausslet.md#parts) | A in review; B0 and B pending |
 | Fine Gram inverse, finite refinement, sampling | [White (2017)](../references/bibliography.md#white-2017) (8)–(25); independent full-grid error analysis | [G0](../notes/gausslet/g0-gausslet-notes.md) | [`GLT-EQ-101`](../derivations/gausslet/gausslet.md#glt-eq-101)–[`GLT-EQ-106`](../derivations/gausslet/gausslet.md#glt-eq-106) | [`GLT-EQ-001`](../formulation/gausslet/gausslet.md#glt-eq-001)–[`GLT-EQ-005`](../formulation/gausslet/gausslet.md#glt-eq-005) | Gaussian moments planned | [Line](../design/gausslet.md) | — | — | [C–D](../verification/gausslet.md#parts) | Proposed |
+
+2026-12-21, G0 A, AI assistance: Pi, GPT 6.3 astra. The circuit, finite
+maps and verification were developed from the linked MahoQC documents and
+independent integer arithmetic, not published parameters. No other QC
+implementation consulted, copied, translated or requested from AI; no known
+relevant prior exposure. No external program comparison. See the
+[part A record](../verification/gausslet.md#part-a-record).
 
 2026-12-21, G0 documents and review revisions only; AI assistance: Pi, GPT 6.3 astra.
 The [strip estimate](../derivations/gausslet/gausslet.md#glt-eq-102) and

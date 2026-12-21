@@ -1,7 +1,7 @@
 # G0 verification plan: one-dimensional gausslets
 
-Proposed, 2026-12-21. No implementation, verifier, test result or scientific
-approval is claimed. [Notes](../notes/gausslet/g0-gausslet-notes.md),
+Proposed, 2026-12-21. Only the [part A record](#part-a-record) below
+reports executed checks. Scientific review is pending. [Notes](../notes/gausslet/g0-gausslet-notes.md),
 [derivation](../derivations/gausslet/gausslet.md), [formulation](../formulation/gausslet/gausslet.md),
 [design](../design/gausslet.md).
 
@@ -43,6 +43,88 @@ depths 1, 2, 4, 10). Use unequal signed channel intervals starting at
 −3, 0 and 2 with lengths 4, 2 and 3, plus empty and single-channel cases.
 Check full output and two extra halo cells per side, complex inner products,
 analysis after synthesis and the reverse projector on an extra halo impulse.
+
+<a id="part-a-record"></a>
+### Part A record
+
+The [integer verifier](../../tools/symbolic/verify_gausslet.py) passed both
+exact Gram products, reflection and support on 15- and 27-site rings. It
+pulls rows back through the rotations, then through the edge gate. Clearing
+the squared circle denominators leaves degree at most four per parameter;
+the five-point tensor grid therefore verifies identities, not just samples.
+The three [depth-two reductions](../derivations/gausslet/gausslet.md#twv-eq-103)
+passed, retaining the starting-cell term until imposing zero detail mass.
+
+2026-12-21, AI assistance: Pi, GPT 6.3 astra. The focused GCC Debug
+sanitizer build passed `gausslet-finite`, `gausslet-circuit` and
+`gausslet-circuit-long` (0.28, 18.38 and 73.11 s wall respectively;
+combined 73.50 s wall, 10.07 s CPU, peak child RSS 50656 KiB at `-j2`).
+The [C++ probe](../../modules/gausslet/tests/test_circuit.cpp) exercised
+full and padded complex maps, signed translations, empty and single
+channels, adjoint and projector, nonfinite and malformed inputs and index
+limits. Two fresh processes emitted identical exact dyadics for each grid.
+
+On the 48-case extended grid the largest absolute column and stride
+errors in units of $u$ were, respectively, 2.452 and 9.662 (binary32),
+3.863 and 16.791 (binary64), 3.570 and 12.970 (binary128), 3.478 and
+12.183 (MPFR-256), rounded up. Reflection residuals were zero. The
+largest stride defect was the zero-shift difference-channel norm at
+depth ten, nonspecial binary64. These are direct checks of delivered
+coefficients, not forward estimates for arbitrary angles. The verifier
+contracts the emitted dyadics exactly at each stride. It bounds each
+reference sine and cosine by summing individually floored rational Taylor
+terms and charging one last place per term plus the alternating remainder;
+the right-angle target is exact, with a separate alternating arctangent
+check of the argument. It composes rotation errors in operator norm,
+including products, and bounds the final radical by integer square root.
+The largest reference radius was below $5\times10^{-94}u$ across 512 and
+1024 bits (576 and 1152 for MPFR). The bank destination limit was $128u$,
+without preparation credit. An additional separate directed MPFR 4.2.2
+check at 1152 bits bracketed square root, sine and cosine on the probe's
+exact arguments and pi for right angles (524 checks, maximum discrepancy
+below $1.467u$ including pi). No global libm accuracy is inferred.
+
+Private mutation builds failed at depth two, binary32, general angles:
+reversing the center coupling sign failed the ordered scaling impulse at
+−3; shifting the swap one site, omitting it, dropping the final layer and
+reversing the angle order each failed that impulse at −4. Interchanging
+edge residues failed sum reflection at −4; reversing the difference
+sequence failed its signed impulse at −4. Cropping the padded range failed
+`Halo endpoints`; removing bra conjugation failed `Conjugated complex norm`.
+The mutation driver initially expected the residue exchange to reach the
+signed comparison first; the earlier reflection failure was retained.
+
+After review, the focused four-type GCC Debug sanitizer run passed 3/3.
+The scalar checker then flagged a deduced arithmetic index in the test.
+With the index type explicit, all three checks passed again (finite 0.03 s,
+circuit 0.78 s, long 5.53 s; combined 5.55 s wall, 6.35 s CPU, peak child
+RSS 51332 KiB). In each channel, extending
+the real impulse at $j=-2$ by a preceding zero added three leading zero
+sites without moving the taps. Analysis recovered the two slots and kept
+an empty channel at origin 7. Rebuilt C++ mutants reversing slot indices
+in both maps, reversing only real analysis, or resetting empty origins
+failed `Ordered real impulse`, `Ordered real analysis` and
+`Empty channel origin`, respectively. Against the configured default grid, removing
+binary128, MPFR or both, or adding a 257-bit label failed the grid check.
+Repeating the MPFR case failed the duplicate check. Omitting binary32
+from the configured list failed the native-type requirement.
+
+Host: Intel Core i5-9600, GCC 15.2.0 or Clang 21.1.8, glibc 2.43,
+OpenBLAS ILP64 0.3.32 (one thread), full builds with MPLAPACK `f1575f6`,
+GMP 6.3.0, MPFR 4.2.2 and MPC 1.3.1. Builds used Ninja `-j4`, tests
+`-j2` at low scheduling priority. Suite measurements below give wall and
+summed CPU seconds, then peak child RSS in KiB. They do not establish
+`-j8` suite headroom.
+
+- GCC Debug sanitizers, two types: 341/342 (5766.47, 3768.45, 734920).
+  All 22 samples passed. The only failure was the existing binary64 water
+  STO-3G RHF frequency regression, wall timeout at 300.21 s; not rerun.
+- Clang Release, two types: 342/342 (1014.31, 644.58, 175444), including
+  that regression in 2.40 s. Clang initially rejected implicit signed
+  storage conversions. After correcting them, the focused GCC checks
+  passed again (two types 2/2; all types with long 3/3, unchanged maxima).
+- GCC Debug sanitizers, four types, regressions excluded: 302/302
+  (3302.64, 5771.13, 783548), including all 24 samples.
 
 <a id="isolation"></a>
 **B0 — independent isolation.** For every [v1 search](../design/gausslet.md#solver)
@@ -302,12 +384,16 @@ advancing. None has passed. Proposed default and extended matrices:
   insufficient destination budget, forced cutoff and retry exhaustion.
 
 **Mutation witnesses.** Require the named numerical or contract failure,
-not a timeout:
+not a timeout. Boundary and conjugation witnesses (clarified in implementation (G0 part A)):
+keep the separate complex adjoint check. With
+real taps the bilinear identity also holds, so that check alone cannot
+detect a missing conjugation.
 
 | Mutation | Required failing check |
 | --- | --- |
 | Reverse layers, omit swap, wrong edge phase, sign or reflection | A ordered signed impulse columns, edge parity and translated endpoints |
-| Crop or wrap, omit conjugation in complex inner product | A halo impulse and complex adjoint identity |
+| Crop or wrap | A halo endpoints, padded values or halo impulse projection |
+| Omit bra conjugation | A known Hermitian squared norm |
 | Drop last order or change alternating channel | B independent row inventory and unscaled analysis moments |
 | Wrong tangent sign; substitute another root | B independent Jacobian; B0 common box and B pinned identity |
 | Gram inverse, wrapped tails, understated radius or suppressed cutoff | C weighted residual, independent tap tail and actual range audit |

@@ -1,6 +1,6 @@
 # G0 design: the `gausslet` module
 
-Proposed, 2026-12-21. Documents only. [Notes](../notes/gausslet/g0-gausslet-notes.md),
+Proposed, 2026-12-21. Part A implements the circuit and finite maps only. [Notes](../notes/gausslet/g0-gausslet-notes.md),
 [derivations](../derivations/gausslet/gausslet.md), [specification](../formulation/gausslet/gausslet.md),
 [acceptance plan](../verification/gausslet.md). This is the uniform reference
 construction; no particular published coefficient vector is the target.
@@ -61,6 +61,18 @@ input. Analysis on these same sets sums over the full output with
 $y_{n-3j}^{\ast}$; reject mismatched ranges. No wrap or implicit crop.
 Analysis after synthesis is identity in exact arithmetic; the other order
 is the range projector. Rings belong only to the verifier.
+
+**Part A interface (clarified in implementation (G0 part A)).** In
+`mahoqc::gausslet`, `synthesize<Real>(span)` takes angles in radians and
+returns an unsolved `Bank<Real>` with owned angles and columns. `Sequence`
+stores `first` and contiguous `values`; `Range` stores `first` and `count`.
+Arrays are always in scaling, edge sum, left-positive difference order.
+`synthesize(bank, channels, halo)` and `analyze(bank, ranges, output, halo)`
+use a symmetric nonnegative halo counted in fine sites, default zero, and
+canonical empty output starting at zero. Analysis uses the original channel
+ranges, including the origins of empty channels. No complex filter taps:
+the adjoint uses the same real multiplier on both components. The maps
+check the bank layout and finite data, not moment constraints or a branch.
 
 Carry actual finite coefficients, grid and branch, signed weights, derivative
 and metric uncertainties forward. Neither finite-box identity nor mapped

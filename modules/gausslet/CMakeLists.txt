@@ -1,0 +1,10 @@
+add_library(mahoqc_gausslet src/circuit.cpp)
+add_library(mahoqc::gausslet ALIAS mahoqc_gausslet)
+target_include_directories(mahoqc_gausslet PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_features(mahoqc_gausslet PUBLIC cxx_std_20)
+target_link_libraries(mahoqc_gausslet PUBLIC mahoqc::core mahoqc::linalg PRIVATE mahoqc_warnings)
+
+add_executable(test_gausslet tests/test_circuit.cpp)
+target_link_libraries(test_gausslet PRIVATE mahoqc::gausslet mahoqc_warnings)
+add_test(NAME gausslet-finite COMMAND test_gausslet)
+mahoqc_isolate_directory_tests()
