@@ -428,7 +428,21 @@ Adaptation<R> adapt(const PointGroup<R>& group, const SpeciesSet<R>& catalogue,
             frob(difference(mm(out.retained, out.retained, true), eye<R>(b.rank))), b.tol);
     return std::move(out);
 }
+
+// CI-EQ-113: columns of the infinitesimal active rotation; shell_action
+// differentiates the pullback, including the Cartesian normalization ratio.
+template <RealScalar R>
+linalg::Matrix<R> rotation_derivative(const basis::BasisSet<R>& basis, const Site<R>& axis) {
+    Frame<R> q{};
+    for (std::size_t k = 0; k < 3; ++k) {
+        const std::size_t i = (k + 1) % 3, j = (k + 2) % 3;
+        q[i][j] = axis[k];
+        q[j][i] = -axis[k];
+    }
+    return detail::action(basis, q, detail::sequence(std::ssize(basis.shells())), true);
+}
 #define INSTANTIATE(R)                                                                             \
+    template linalg::Matrix<R> rotation_derivative(const basis::BasisSet<R>&, const Site<R>&);     \
     template Adaptation<R> adapt(const PointGroup<R>&, const SpeciesSet<R>&,                       \
                                  const basis::BasisSet<R>&, const linalg::Matrix<R>&,              \
                                  const linalg::Matrix<R>&, FrameMode)

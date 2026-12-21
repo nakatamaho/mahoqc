@@ -1,5 +1,5 @@
 #include "mahoqc/ci/orbitals.hpp"
-#include "reference.hpp"
+#include "generators.hpp"
 
 #include <tuple>
 #include <type_traits>
@@ -262,6 +262,8 @@ partition_orbitals(const scf::ScfProblem<R>& p, const scf::ScfOptions<R>& option
                          R(0), target);
         start += d;
     }
+    if (sym && sym->group.continuous)
+        out.angular = detail::generators(*sym, out);
     return out;
 }
 

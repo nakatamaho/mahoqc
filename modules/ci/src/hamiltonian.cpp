@@ -18,13 +18,9 @@ namespace {
 
 std::size_t to_size(Index i) { return static_cast<std::size_t>(i); }
 
-template <RealScalar Scalar>
-void validate(const CiSpace& space, const Replacements& tables,
-              const ActiveHamiltonian<Scalar>& ham) {
-    const Index n = space.alpha().orbital_count();
-    if (ham.one_body.rows() != n || ham.one_body.columns() != n || ham.two_body.dimension() != n ||
-        &tables.alpha.strings() != &space.alpha() || &tables.beta.strings() != &space.beta()) {
-        internal("Hamiltonian or replacement tables do not match the space");
+void validate_tables(const CiSpace& space, const Replacements& tables) {
+    if (&tables.alpha.strings() != &space.alpha() || &tables.beta.strings() != &space.beta()) {
+        internal("replacement tables do not match the space");
     }
     for (const Block& block : space.blocks()) {
         if (!tables.alpha.covers_group(block.alpha_group) ||
@@ -32,6 +28,15 @@ void validate(const CiSpace& space, const Replacements& tables,
             internal("incomplete replacement tables");
         }
     }
+}
+
+template <RealScalar Scalar>
+void validate(const CiSpace& space, const Replacements& tables,
+              const ActiveHamiltonian<Scalar>& ham) {
+    const Index n = space.alpha().orbital_count();
+    if (ham.one_body.rows() != n || ham.one_body.columns() != n || ham.two_body.dimension() != n)
+        internal("Hamiltonian does not match the space");
+    validate_tables(space, tables);
 }
 
 Index position(const Block& block, Index row, Index column) {
@@ -64,8 +69,8 @@ void accumulate(Scalar& sum, const Scalar& integral, int sign, const Scalar& coe
 // only the final pair of string groups has to belong to the space.
 template <RealScalar Scalar>
 void same_spin(const CiSpace& space, const Block& block, bool alpha, const ReplacementTable& table,
-               const ActiveHamiltonian<Scalar>& ham, linalg::ConstVectorView<Scalar> c,
-               linalg::VectorView<Scalar> y) {
+               linalg::ConstMatrixView<Scalar> one, const TwoElectronSource<Scalar>* two,
+               linalg::ConstVectorView<Scalar> c, linalg::VectorView<Scalar> y) {
     const Index group = alpha ? block.alpha_group : block.beta_group;
     const Index first = table.strings().groups()[to_size(group)].first;
     for (Index i = 0; i < (alpha ? block.rows : block.columns); ++i) {
@@ -83,12 +88,14 @@ void same_spin(const CiSpace& space, const Block& block, bool alpha, const Repla
             }
         };
         excitations(table, group, i, [&](Index g, Index j, Index p, Index q, int sign) {
-            apply(g, j, ham.one_body(p, q), sign);
+            apply(g, j, one(p, q), sign);
         });
+        if (!two)
+            continue;
         for (const auto& e : table.pairs(first + i)) {
             const Index p = e.annihilated_first, r = e.annihilated_second;
             const Index q = e.created_first, s = e.created_second;
-            const Scalar integral = ham.two_body.value(p, q, r, s) - ham.two_body.value(p, s, r, q);
+            const Scalar integral = two->value(p, q, r, s) - two->value(p, s, r, q);
             apply(e.target_group, e.target_index, integral, e.sign);
         }
     }
@@ -147,6 +154,28 @@ Scalar average(const ActiveHamiltonian<Scalar>& ham, Occupied closed, Occupied o
 } // namespace
 
 template <RealScalar Scalar>
+void apply_one_body(const CiSpace& from, const CiSpace& to, const Replacements& tables,
+                    linalg::ConstMatrixView<Scalar> matrix, linalg::ConstVectorView<Scalar> c,
+                    linalg::VectorView<Scalar> y) {
+    validate_tables(from, tables);
+    validate_tables(to, tables);
+    const Index n = from.alpha().orbital_count();
+    if (from.model() != to.model() || from.twice_spin() != to.twice_spin() ||
+        matrix.rows() != n || matrix.columns() != n || c.size() != from.dimension() ||
+        y.size() != to.dimension() || (c.size() && y.size() && c.data() == y.data()))
+        internal("incompatible one-body spaces or views");
+    for (Index i = 0; i < y.size(); ++i)
+        y(i) = 0;
+    for (const Block& block : to.blocks()) {
+        same_spin<Scalar>(from, block, true, tables.alpha, matrix, nullptr, c, y);
+        same_spin<Scalar>(from, block, false, tables.beta, matrix, nullptr, c, y);
+    }
+    for (Index i = 0; i < y.size(); ++i)
+        if (!math::is_finite(y(i)))
+            throw Error(ErrorKind::numerical_failure, "ci: nonfinite one-body action");
+}
+
+template <RealScalar Scalar>
 void apply_hamiltonian(const CiSpace& space, const Replacements& replacements,
                        const ActiveHamiltonian<Scalar>& ham, linalg::ConstVectorView<Scalar> c,
                        linalg::VectorView<Scalar> y) {
@@ -170,8 +199,8 @@ void detail::apply_shifted(const CiSpace& space, const Replacements& replacement
         y(i) = constant * c(i);
     }
     for (const Block& block : space.blocks()) {
-        same_spin(space, block, true, replacements.alpha, ham, c, y);
-        same_spin(space, block, false, replacements.beta, ham, c, y);
+        same_spin<Scalar>(space, block, true, replacements.alpha, ham.one_body, &ham.two_body, c, y);
+        same_spin<Scalar>(space, block, false, replacements.beta, ham.one_body, &ham.two_body, c, y);
         // DET-EQ-003: opposite spins, no half and no exchange subtraction.
         for (Index i = 0; i < block.rows; ++i) {
             excitations(replacements.alpha, block.alpha_group, i,
@@ -287,6 +316,9 @@ spin_averaged_diagonal(const CiSpace& space, const Replacements& replacements,
 }
 
 #define MAHOQC_CI_HAMILTONIAN(R)                                                                   \
+    template void apply_one_body<R>(const CiSpace&, const CiSpace&, const Replacements&,          \
+                                    linalg::ConstMatrixView<R>, linalg::ConstVectorView<R>,       \
+                                    linalg::VectorView<R>);                                        \
     template void detail::apply_shifted<R>(const CiSpace&, const Replacements&,                   \
         const ActiveHamiltonian<R>&, linalg::ConstVectorView<R>, linalg::VectorView<R>, const R&); \
     template void apply_hamiltonian<R>(const CiSpace&, const Replacements&,                        \

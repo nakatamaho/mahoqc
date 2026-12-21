@@ -36,6 +36,19 @@ template <typename Scalar> struct OrbitalLevel {
     std::optional<Index> active_column; // First output column, if active.
 };
 
+template <RealScalar R> struct RotationGenerator {
+    std::size_t axis; // x, y, z = 0, 1, 2 in the continuous frame.
+    LabelCode code;
+    linalg::Matrix<R> matrix;
+};
+
+template <RealScalar R> struct AngularRoute {
+    bool atomic{}, inversion{};
+    std::array<LabelCode, 3> coordinate_codes{};
+    std::vector<RotationGenerator<R>> generators;
+    R omega{}, tolerance{}, allowance{}, defect{};
+};
+
 template <RealScalar R> struct OrbitalPartition {
     Model model;
     Index active_electrons{}, secondary{};
@@ -47,6 +60,7 @@ template <RealScalar R> struct OrbitalPartition {
     std::vector<Index> inactive_ids;
     linalg::Matrix<R> inactive, active; // AO rows, in part B input order.
 
+    std::optional<AngularRoute<R>> angular; // CI-EQ-008/009, continuous parent only.
     ActiveOrbitals active_orbitals() const;
 };
 

@@ -4,8 +4,8 @@ M7 plan, reviewed and judged on 2026-12-19; awaiting owner approval. Part A
 is implemented and its results are recorded in
 [part A results](#part-a-results); see also [part B results](#part-b-results).
 See [part C results](#part-c-results) for the solvers and
-[part D results](#part-d-results) for reference orbitals. Parts E–G are not
-implemented. It covers the
+[part D results](#part-d-results) for reference orbitals. See
+[part E results](#part-e-results) for labels. Parts F–G are not implemented. It covers the
 [derivation](../derivations/ci/ci.md), the [formulation](../formulation/ci/ci.md)
 and the [design parts A–G](../design/ci.md#implementation-parts). Results and
 failures are recorded separately for source fidelity, mathematical
@@ -94,7 +94,7 @@ labelled as such and are not called proofs of the general case. Every
 registered symbolic or exhaustive check finishes within about 30 s in a
 Debug build with sanitizers; larger enumerations (for example the counts
 for many open shells or strings of more orbitals) are labelled `long`. Part A holds every transformation below except CI-TR-007 to
-CI-TR-010, which part E adds.
+CI-TR-010, which part E adds in [a separate script](../../tools/symbolic/verify_ci_angular.py).
 
 | Transformation | Independent check |
 | --- | --- |
@@ -235,15 +235,40 @@ for a $\pi$ pair the axially invariant form). Checks:
 - production `apply_one_body` and $v$ agree with the verifier on these models
   and on random antisymmetric one-body matrices between different label
   blocks;
-- integer recovery: values inside $\tau_{\mathrm{ang}}$ give the integer, a
+- integer recovery on angular eigenvectors: values inside $\tau_{\mathrm{ang}}$ give the integer, a
   value perturbed beyond it gives a null label with the value reported, an
   inconsistent label (for example $\mathcal L=1$ assigned to a totally
-  symmetric root) gives `numerical_failure`; a cluster cut by the last
+  symmetric root) gives `numerical_failure`; a nonsingleton cluster cut by the last
   computed root gives null labels;
 - applicability: a descended reference (²Π radical, open-p-shell atom), a
   requested subgroup and symmetry off give `angular_momentum: null`;
 - the generator checks of [`CI-EQ-009`](../formulation/ci/ci.md#ci-eq-009)
   fail with `numerical_failure` for a deliberately corrupted level.
+
+Additional acceptance plan:
+
+- For two p copies, a radial overlap of one half gives metric eigenvalues
+  $1\pm1/2$. Normalize the sum and difference in that metric; both must
+  reproduce the signed Cartesian rotations with no interlevel terms. Check
+  incomplete replacement coverage in each direction and a complete control.
+  Split the double occupations of a linear pair within one cluster but by
+  more than twice the Hamiltonian residual limit: the original solve must
+  pass and the angular rotation must fail its renewed Hamiltonian check.
+- Angular gate, clarified in implementation (M7 part E) (owner decision
+  2026-12-22, E-04): measure full residuals separately from value errors
+  for both paths and all types. Check the inclusive limit, an isolated
+  one-root delta and a flat spherical d pair. The symmetric square has
+  only even degrees 0, 2, 4; [`CI-EQ-119`](../derivations/ci/ci.md#ci-eq-119)
+  gives 1, 2, 3 totally symmetric components. A real doubly occupied d
+  orbital has zero mean generator on each electron, so the squared value
+  is twice six, not evidence for F. Require null number and name for that
+  singleton and the complete even spectrum for six roots.
+- Finite coverage, clarified in implementation (M7 part E) (owner decision
+  2026-12-22, E-05): cap the D3h triangle at one root per code, omitting
+  one E′ partner. Require null for the other partner and preserve the lower
+  A1′ only with sufficient evidence. Check actual solver bounds, complete
+  and empty blocks, missing evidence, strict equality versus beyond, and
+  decomposition after restoring the partner.
 
 The measured values, $\tau_{\mathrm{ang}}$ and the generator allowance are
 recorded per type in part E.
@@ -1111,3 +1136,157 @@ checking its sources against `git archive 6fa2e57`. A new comparison of
 geometry bytes, exit codes, stderr, stdout with only the same volatile
 exceptions listed above, and names and SHA-256 hashes of 193 side-cars.
 No numerical normalization or reference changes.
+
+<a id="part-e-results"></a>
+## Part E results (2026-12-21)
+
+AI assistance: Pi, GPT 6.3 astra. The [source basis](#source-fidelity)
+is unchanged; this is not an external comparison. The [exact script](../../tools/symbolic/verify_ci_angular.py)
+passed CI-TR-007 through CI-TR-010: one-centre s through f with symbolic
+positive exponent, three rotation derivatives, spherical and trace
+spectra, axial frequencies through four, both orientations, the full
+256-determinant Fock space of four orbitals for the operator checks, eight
+frame signs, the three model spectra, the expectation polynomial and all
+four D2 multiplicities through degree eight. These are finite checks,
+not proofs for arbitrary shells or electron counts.
+
+The [verifier](../../tools/reference/ci-oracle.py) (`--angular` followed by
+`test_ci_labels`) found these joint kernel dimensions for the isotropic
+tensor of the [plan](#angular-momentum-checks) with coefficients 2 and 1,
+zero one-body and core terms. Each generator was skew and commuted exactly
+with the Hamiltonian and spin square. At zero projection the linear pair
+had (energy, term, count) (1, triplet sigma−, 1), (3, singlet delta, 2),
+(5, singlet sigma+, 1); two p electrons gave (1, triplet P, 3),
+(3, singlet D, 5), (6, singlet S, 1). Three p electrons at projection
+one half gave (3, quartet S, 1), (6, doublet D, 5), (8, doublet P, 3).
+The [typed checks](../../modules/ci/tests/test_labels.cpp) passed for both
+solvers, also with the second coefficient zero (constant energy within
+each model). The oracle regenerated 38 source-vector comparisons per
+type from full determinant bits, `Random(7300)`, including axial d rows,
+a random skew matrix and a general matrix; all image entries and summed
+squared norms matched exactly. No fixture is stored.
+
+### Angular calibration
+
+GCC optimized scratch measurements, MPFR at 256 bits. Each triple is
+angular tolerance, generator allowance, maximum generator defect. The
+transverse p pair uses a line along (1,2,3), four retained functions;
+the atom uses three Cartesian p functions, or six functions including a
+spherical d shell above a closed s orbital in the [SCF test](../../modules/ci/tests/test_orbitals.cpp).
+The last column gives maximum absolute errors in the squared observables
+for the linear and atomic p models respectively.
+
+| Bits | Linear | Atomic p | Atomic s and d | Value errors |
+| ---: | --- | --- | --- | --- |
+| 24 | 2.76214e-3, 1.52588e-5, 8.532e-8 | 5.52427e-3, 2.28882e-5, 0 | 1.65728e-2, 1.37329e-4, 1.784e-6 | 4.768e-7, 9.537e-7 |
+| 53 | 1.19209e-7, 2.84217e-14, 1.195e-17 | 2.38419e-7, 4.26326e-14, 0 | 7.15256e-7, 2.55795e-13, 3.263e-15 | 8.882e-16, 1.776e-15 |
+| 113 | 1.11022e-16, 2.46519e-32, 5.447e-34 | 2.22045e-16, 3.69779e-32, 0 | 6.66134e-16, 2.21867e-31, 9.435e-34 | 1.541e-33, 1.541e-33 |
+| 256 | 3.32480e-38, 2.21086e-75, 9.771e-77 | 6.64960e-38, 3.31629e-75, 0 | 1.99488e-37, 1.98977e-74, 8.462e-77 | 3.454e-76, 2.764e-76 |
+
+The [reviewed thresholds](../design/ci.md#thresholds) were retained.
+Equality at the angular limit passed, twice the limit gave null with the
+value preserved, and a tolerance of one quarter suppressed assignment.
+The three-root sigma test distinguished a gap equal to the width from
+twice the width under truncation and retained the splitting without
+truncation. The final-group tests used explicit M4 sign subgroups for
+partial p and pi occupations, not application-level automatic descent.
+D3h gave `R1.4` for the isolated totally symmetric root and null for the
+decomposable pair; requesting only one block suppressed the restriction.
+
+In scratch Clang builds, the typed, orbital and oracle controls passed.
+Ten individual mutations exited 1: changing one shell derivative sign
+(symmetric part), skipping the level square (missing axial refusal),
+reading the image instead of the source block (image entry), quadrupling
+the acceptance tolerance (outside tolerance), suppressing the axial
+consistency check (missing C2 refusal), disabling the cluster rotation
+(null complete multiplet), excluding equality at the cluster width and
+labelling a cut (both cluster boundary), printing J for K (atomic string)
+and inverting the decomposition test (unique versus decomposable).
+
+The non-regression suites passed once each: 229 tests each in `pi-dev`
+and `pi-clang`, 306 each in `pi-full` and `pi-full-release`. Against a
+Release build of `git archive 61d2b2f` with matching settings, all 68
+regression and 24 sample inputs matched, including eight expected errors.
+Exit status, stderr, stdout (with the same volatile exceptions as part D)
+and names and SHA-256 hashes of all 193 side-cars agreed.
+
+<a id="part-e-follow-up"></a>
+### Part E follow-up (2026-12-22)
+
+AI assistance: Pi, GPT 6.3 astra. These are new measurements for the
+[additional acceptance plan](#angular-momentum-checks), not the earlier
+expectation errors. A scratch copy of the GCC full Release build's CI
+sources logged the actual full-block residual and route limit at final
+assignment. The [linear and atomic p tests](../../modules/ci/tests/test_labels.cpp)
+used split and constant interactions; the [d test](../../modules/ci/tests/test_orbitals.cpp)
+used the re-adapted five-column shell alone. Per path and precision there
+were 9 accepted linear vectors (including the isolated delta), 36 accepted
+atomic p vectors and 6 accepted d vectors. Cut nonsingletons are excluded.
+Each entry is maximum accepted $\rho$ on dense / Davidson, followed by the
+common $\tau_{\mathrm{ang}}$. Bits are working precision, including MPFR at 256.
+
+| Bits | Linear $\pi^2$ | Atomic $p^2,p^3$ | Atomic $d^2$ complete |
+| ---: | --- | --- | --- |
+| 24 | 3.372e-7 / 3.372e-7; 2.762e-3 | 8.760e-7 / 6.743e-7; 5.524e-3 | 7.020e-6 / 7.020e-6; 1.657e-2 |
+| 53 | 6.280e-16 / 6.280e-16; 1.192e-7 | 4.804e-15 / 1.884e-15; 2.384e-7 | 7.243e-15 / 7.243e-15; 7.153e-7 |
+| 113 | 5.447e-34 / 5.447e-34; 1.110e-16 | 2.179e-33 / 2.179e-33; 2.220e-16 | 9.514e-33 / 9.514e-33; 6.661e-16 |
+| 256 | 4.885e-77 / 4.885e-77; 3.325e-38 | 1.954e-76 / 2.539e-76; 6.650e-38 | 9.386e-76 / 9.386e-76; 1.995e-37 |
+
+Rejected $d^2$ singleton, one root returned with null name and number on
+both paths (identical at the precision shown):
+
+| Bits | $v$ | $\rho$ | $\tau_{\mathrm{ang}}$ |
+| ---: | ---: | ---: | ---: |
+| 24 | 11.999998 | 8.485280 | 1.6572814e-2 |
+| 53 | 12.000000000000004 | 8.48528137 | 7.1525574e-7 |
+| 113 | 12.00000000 | 8.48528137 | 6.6613381e-16 |
+| 256 | 12.00000000 | 8.48528137 | 1.9948801e-37 |
+
+The complete block gave one `S_g`, two `D_g` and three `G_g`. The direct
+boundary check accepted equality and rejected twice the angular limit
+before a would-be character inconsistency. No threshold changed. With
+$h_{11}=\sqrt e$ on the second linear orbital (zero-based index), the
+unrotated double occupations passed at zero and $2\sqrt e$ hartree;
+rotation failed the **Hamiltonian** residual check on both paths.
+
+In the one-electron D3h fixture the cap gave codes 2, 0 at energies 0, −1
+in caller order. Dense returned bound 0 for code 0 and labels null, `R1.4`;
+Davidson returned bound −1 and two nulls. Restoring the third root gave
+`R1.4` below the decomposable pair on both paths. The independent width
+check used the residual branch of the global width, including a bound
+from an absent code. Unknown or absent coverage suppressed assignment.
+
+Scratch Clang controls (`test_ci_labels`, `test_ci_orbitals`, binary32 and
+binary64) exited 0. Each separate mutant compiled and exited 1:
+
+| Change | Test | Failure |
+| --- | --- | --- |
+| Project with C instead of SC | labels | radial atomic square defect 1.924501 versus 4.57764e-5 |
+| Drop source table validation only | labels | missing incomplete replacement tables refusal |
+| Drop renewed Hamiltonian limit only | labels | missing angular residual refusal |
+| Skip angular eigenvector gate | orbitals | mixed d square singleton labelled |
+| Reject angular residual equality | labels | angular residual boundary before consistency |
+| Bypass block coverage | orbitals | incomplete or decomposable E pair |
+| Discard dense omitted bound | orbitals | restored coverage bound |
+| Keep last instead of first omitted spin energy | labels | first omitted matching spin |
+| Accept coverage equality | orbitals | coverage equality |
+| Mark capped Davidson exhausted | orbitals | spin spectrum exhaustion |
+
+Follow-up QA (not the preceding part E run): configure and build succeeded
+in order, one non-regression CTest run per tree, two test jobs, one
+OpenBLAS thread. No retries or timeouts. The registered angular oracle
+and symbolic checks passed in each tree.
+
+| Tree | Passed / run | Suite seconds | Labels / orbitals seconds |
+| --- | ---: | ---: | ---: |
+| `pi-dev` | 229 / 229 | 3825.78 | 0.49 / 1.59 |
+| `pi-clang` | 229 / 229 | 162.82 | 0.01 / 0.02 |
+| `pi-full` | 306 / 306 | 2269.75 | 0.74 / 5.96 |
+| `pi-full-release` | 306 / 306 | 268.10 | 0.03 / 0.35 |
+
+Separately, all 68 regression and 24 sample inputs matched the verified
+Release archive build of `61d2b2f` with matching options and MPLAPACK
+`f1575f6`. The eight expected errors matched. Exit status, stderr, stdout
+and names and SHA-256 digests of 193 side-cars agreed, normalizing only
+`source_revision`, `started`, `wall_time` and build/work roots. No numeric
+exceptions, including SCF and MP2. No regression CTests were run.

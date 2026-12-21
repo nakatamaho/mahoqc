@@ -6,14 +6,14 @@ projector) is implemented, with the
 [clarifications of part A](#clarified-in-implementation-m7-part-a). Part B
 implements the [Hamiltonian](#hamiltonian-action); part C adds the
 [eigensolvers](#eigensolvers). Part D adds the [orbital partition](#ci-part-d).
-Parts E–G are not implemented. The
+Part E adds [full-group labels](#ci-part-e). Parts F–G are not implemented. The
 [owner decisions of 2026-12-19](../notes/ci/m7-ci-notes.md#scope), the
 [owner decisions on the review](../notes/ci/m7-ci-notes.md#owner-decisions-on-the-review)
 of the same day and the design constraint of 2026-12-17 are binding. The
 other choices here were settled in review on 2026-12-19 and are listed in
 the [notes](../notes/ci/m7-ci-notes.md#decisions-on-the-open-questions);
 see the [part C calibration](../verification/ci.md#part-c-results) for solver
-defaults. Angular checks remain for part E. The mathematics is in the
+defaults. See also the [angular checks](../verification/ci.md#angular-momentum-checks). The mathematics is in the
 [formulation](../formulation/ci/ci.md) and the [derivation](../derivations/ci/ci.md);
 this document does not redefine it. Evidence is planned in the
 [verification plan](../verification/ci.md).
@@ -377,7 +377,7 @@ evaluated in the working type in the same way:
 | `numerics.thresholds.ci_residual` | Largest final residual norm $\tau_r$ on either path, hartree | $8e^{3/4}$ |
 | `numerics.thresholds.ci_energy_change` | Largest Ritz value change $\tau_E$ in the last Davidson iteration, hartree | $16e^{4/5}$ |
 | $\tau_{\mathcal S^2}$ (not an input) | Spin acceptance of [`SPN-EQ-004`](../formulation/ci/ci.md#spn-eq-004) | $8\sqrt e$ |
-| $\tau_{\mathrm{ang}}$ (not an input) | Acceptance of [`CI-EQ-012`](../formulation/ci/ci.md#ci-eq-012) | $8\sqrt e\max(1,\omega)$, $\omega=\max_{\mathrm l}a_{\mathrm l}^2$ (linear) or $\max_{\mathrm l}\ell_{\mathrm l}(\ell_{\mathrm l}+1)$ (atom) over the active levels |
+| $\tau_{\mathrm{ang}}$ (not an input) | Absolute angular eigenvector residual and acceptance of [`CI-EQ-012`](../formulation/ci/ci.md#ci-eq-012) | $8\sqrt e\max(1,\omega)$, $\omega=\max_{\mathrm l}a_{\mathrm l}^2$ (linear) or $\max_{\mathrm l}\ell_{\mathrm l}(\ell_{\mathrm l}+1)$ (atom) over the active levels |
 | $\delta_{\mathrm c}$ (not an input) | Cluster tolerance for [`CI-EQ-006`](../formulation/ci/ci.md#ci-eq-006) and [`CI-EQ-013`](../formulation/ci/ci.md#ci-eq-013) | $\max(8\sqrt e L_E,4\max_k\lVert r_k\rVert)$, $L_E=\max(1\ \mathrm{hartree},\max_k\lvert\theta_k\rvert)$ |
 | $\eta_k$ (not an input) | Preconditioner guard | $\sqrt e\max(1,\lvert\theta_k\rvert)$ |
 | Generator checks (not an input) | Allowance for the last three relations of [`CI-EQ-009`](../formulation/ci/ci.md#ci-eq-009) | M4 [arithmetic gate](symmetry.md#arithmetic-gates) $a_q$ with $q$ the retained AO dimension, times the generator scale $\max(1,\omega)$ |
@@ -401,6 +401,12 @@ the eigenvector error enters $v$ at second order
 the squared generator norm, hence the factor $\omega$. If
 $\tau_{\mathrm{ang}}\ge1/4$ the nearest value would not be safely unique and
 the labels of the run are null, with the values reported.
+
+Angular residual, clarified in implementation (M7 part E) (owner decision
+2026-12-22, E-04): on a unit vector the residual norm has the same squared
+angular units as the expectation. Use the route tolerance directly and
+inclusively, not its square or an energy tolerance. The second-order value
+estimate does not bound this residual; calibrate it separately.
 
 The cluster tolerance stays of order $\sqrt e$ on purpose. Joint resolution
 preserves exact splittings in an invariant subspace, but larger clusters
@@ -562,14 +568,16 @@ No integral is computed for the generators.
   space of label $\Gamma_{\mathrm t}\otimes\Gamma(R_k)$ and form $v$ of
   [`CI-EQ-011`](../formulation/ci/ci.md#ci-eq-011); resolve clusters of one
   block and one spin by [`CI-EQ-013`](../formulation/ci/ci.md#ci-eq-013) (the
-  same routine as the spin resolution); recover and check the integer by
-  [`CI-EQ-012`](../formulation/ci/ci.md#ci-eq-012). A cluster cut by the last
-  computed root of a block gives null labels to its members. The route
+  same routine as the spin resolution); require the full angular residual
+  gate before assigning and checking the integer by
+  [`CI-EQ-012`](../formulation/ci/ci.md#ci-eq-012). A cut nonsingleton
+  cluster gives null labels to its members. The route
   needs no `"all"`.
 - **Restriction rule** for every other $\mathcal G\ne\mathcal H$, only with
   `"all"`: roots of all labels and the same spin are grouped into clusters
-  by $\delta_{\mathrm c}$; a cluster gets the label of a $\mathcal G$ species
-  when exactly one species restricts to its multiset of Abelian labels and
+  by $\delta_{\mathrm c}$; a cluster with coverage from every block gets the
+  label of a $\mathcal G$ species when exactly one species restricts to its
+  multiset of Abelian labels and
   no sum of two or more species does; otherwise null. With one requested
   label the full-group label is null unless $\mathcal G=\mathcal H$. Its reach
   is stated plainly in the [formulation](../formulation/ci/ci.md#full-group-labels):
@@ -590,6 +598,58 @@ No integral is computed for the generators.
   `spin`.
 - Character evaluation of CI vectors under non-Abelian operations of
   finite groups is not part of M7.
+
+<a id="ci-part-e"></a>
+### Label interfaces (clarified in implementation (M7 part E))
+
+- The partition owns an optional `AngularRoute`. Use the final M4 group,
+  never the detected precursor. `symmetry::rotation_derivative` exposes
+  M4's differentiated shell action with identity shell map; the direction
+  is a column of the continuous parent's frame in input coordinates. The
+  generator checks use Frobenius norms per source level (symmetric part,
+  off-level rows, and squared action minus its target on the level), with
+  the retained rank before orbital cuts. The empty active set has scale
+  one and zero defect. Derive coordinate codes from the M4 sign masks on
+  the ordered generators, not the reclassified finite subgroup axes.
+- `apply_one_body` requires the same two string spaces, model and spin,
+  disjoint vectors and tables covering the **union** of source and image
+  groups. As for the Hamiltonian, gather by adjoint replacements on the
+  output string (no transpose assumption about the input matrix). For
+  the cluster Gram matrix apply the skew generator back from its image
+  with a minus sign. This uses one image and a source work vector rather
+  than an image per root. Measure final values directly by squared norms.
+- Pass the route to `solve_block` for angular resolution. Use its block
+  cluster width and the returned spin-selected columns. If fewer roots than
+  the spin dimension were returned, leave a final nonsingleton cluster
+  unrotated and unlabelled. Test returned singletons directly without a
+  lookahead root. For joint resolution regroup by the nearest admissible
+  value, restore energy order and signs and recheck spin and Hamiltonian
+  residual after rotation. Test angular acceptance on the final vectors.
+- Angular gate, clarified in implementation (M7 part E) (owner decision
+  2026-12-22, E-04): on both paths, for each final column accumulate the
+  negative reverse actions from the XOR images into one source vector.
+  Use one temporary image and one reverse work vector. Subtract $vx$ once
+  after summing axes and test the full norm, not a cluster projection or
+  a difference of moments. Failure preserves the value without number or
+  name; the separate renewed Hamiltonian residual remains mandatory.
+- For finite groups `restriction_labels` takes summaries for one spin in
+  caller order. Cluster across labels using the returned energies and
+  residuals. Restrict the **entire** parent catalogue (including absent
+  orbital species and both conjugate members) on products of the recorded
+  generators. Test decompositions with repetitions, not just uniqueness
+  among single species.
+- Coverage, clarified in implementation (M7 part E) (owner decision
+  2026-12-22, E-05): off and equal groups map directly. Otherwise `all`
+  is necessary but not sufficient. Supply all returned roots plus one
+  `BlockCoverage` per XOR code, not catalogue ordinal, for this spin.
+  Explicitly mark counted zero-state blocks exhausted. Forward `solve_block`
+  evidence unchanged: exhausted if all spin roots returned, otherwise the
+  first omitted matching-spin energy from dense ranking or the last returned
+  Davidson energy. No extra solve. Use restored energies throughout. Missing
+  or default entries are unknown. At each cluster maximum $E$, require every
+  code exhausted or its bound minus $E$ strictly greater than the global
+  restriction width, even for codes absent from this cluster. Otherwise
+  leave just that cluster null.
 
 <a id="executable-contract"></a>
 ## Executable contract
@@ -642,7 +702,7 @@ The output keeps the HF results and side-cars of M3/M4 and adds
 `angular_momentum` is null when the route does not apply. When it applies,
 `value` is always reported, and `quantum_number` and `full_group_label` are
 null when the acceptance of [`CI-EQ-012`](../formulation/ci/ci.md#ci-eq-012)
-fails or the root's cluster is cut.
+fails, the angular eigenvector gate fails or a nonsingleton cluster is cut.
 
 The optional side-car `ci_integrals` follows the
 [side-car rules](side-car-format.md): $F^{\mathcal I}$ as

@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <iostream>
+#include <numeric>
 #include <stdexcept>
 
 namespace {
@@ -115,6 +116,65 @@ void compare(const Spectrum<R>& on, Spectrum<R> off, Index dimension, Index root
     check(difference(on, off) > bound, "vacuous spectrum comparison");
 }
 
+// One electron in A1' and E'. The code-0 partner at zero is omitted by
+// the cap, so the other component alone must never be named A2'.
+template <RealScalar R>
+void coverage_checks(const OrbitalPartition<R>& part, const symmetry::PointGroup<R>& parent) {
+    const auto orbitals = part.active_orbitals();
+    const StringSpace a(orbitals, 1), b(orbitals, 0);
+    linalg::Vector<R> unique(21);
+    const DenseTwoElectron<R> source(3, unique.view());
+    ActiveHamiltonian<R> ham{R(0), Matrix<R>(3, 3), source};
+    ham.one_body(0, 0) = -1;
+    for (Solver solver : {Solver::dense, Solver::davidson}) {
+        for (Index cap : {1, 2}) {
+            std::vector<BlockCoverage<R>> coverage(part.catalogue.size());
+            std::vector<RestrictionRoot<R>> roots;
+            for (LabelCode code : orbitals.label_order) {
+                const CiSpace space(a, b, Model::fci, 1, code);
+                const Index count = count_states(space, 1).spin_states;
+                if (!count) {
+                    coverage[code].exhausted = true;
+                    continue;
+                }
+                const ReplacementTable ta(a, space.alpha_groups()), tb(b, space.beta_groups());
+                const Index take = std::min(count, cap);
+                const auto block = solve_block<R>(space, {ta, tb}, ham, {solver, take});
+                coverage[code] = block.coverage;
+                check(block.coverage.exhausted == (count == take), "spin spectrum exhaustion");
+                if (count > take)
+                    check(block.coverage.bound == R(solver == Solver::dense ? 0 : -1),
+                          "restored coverage bound");
+                for (Index j = 0; j < take; ++j)
+                    roots.push_back({code, block.roots.values(j), block.roots.residuals(j)});
+            }
+            check(std::ssize(roots) == cap + 1 && roots[0].code == 2 && roots[0].energy == 0 &&
+                      roots[1].code == 0 && roots[1].energy == -1 && roots[0].residual == 0 &&
+                      roots[1].residual == 0, "triangle capped order");
+            const auto names = restriction_labels<R>(part, &parent, roots, true, coverage);
+            check(!names[0] && (cap == 1 || !names[2]), "incomplete or decomposable E pair");
+            if (cap == 2 || solver == Solver::dense)
+                check(names[1] == "R1.4", "covered lower cluster");
+            else
+                check(!names[1], "uncovered Davidson lower cluster");
+        }
+    }
+    // Residual sets the global width to twice its unit-scale floor. The
+    // bound is supplied by a different code than the candidate's.
+    const R floor = 8 * math::sqrt(scalar_traits<R>::epsilon());
+    const std::vector<RestrictionRoot<R>> single{{0, 0, floor / 2}};
+    std::vector<BlockCoverage<R>> coverage(part.catalogue.size(), BlockCoverage<R>{true});
+    auto name = [&] { return restriction_labels<R>(part, &parent, single, true, coverage)[0]; };
+    coverage[2] = {false, R(2 * floor)};
+    check(!name(), "coverage equality");
+    coverage[2].bound = 3 * floor;
+    check(name() == "R1.4", "coverage beyond width");
+    coverage[2] = {};
+    check(!name(), "unknown coverage");
+    coverage.clear();
+    check(!name(), "missing coverage");
+}
+
 // Equilateral H3+, one s primitive per site. D3h -> C2v. All three
 // AOs are even in the molecular plane; the other generator swaps two
 // sites. Hence E' gives the odd and even combinations under that swap.
@@ -156,6 +216,18 @@ template <RealScalar R> void triangle() {
           "non-Abelian parent and blocking group");
     check(on.active_orbitals() == ActiveOrbitals{{active, active, active}, {0, 2, 0}, {3, 1, 2, 0}},
           "D3h restriction and catalogue order");
+    check(!on.angular && !off.angular, "finite and disabled angular routes");
+    // D3h: A1' is last among the four degree-one rows. E' restricts
+    // to the same multiset as A1' + A2' and must not be assigned.
+    const R width = R(8) * math::sqrt(scalar_traits<R>::epsilon());
+    const std::vector<RestrictionRoot<R>> roots{{2, width / 2, 0}, {0, -1, 0}, {0, 0, 0}};
+    coverage_checks(on, run.group);
+    const std::vector<BlockCoverage<R>> complete(on.catalogue.size(), BlockCoverage<R>{true});
+    const auto names = restriction_labels<R>(on, &run.group, roots, true, complete);
+    check(!names[0] && names[1] == "R1.4" && !names[2], "unique versus decomposable restriction");
+    check(!restriction_labels<R>(on, &run.group, roots, false, complete)[1], "single-label restriction");
+    check(restriction_labels<R>(off, nullptr, std::span(roots).last(1), false)[0] == "R1.1",
+          "disabled identity label");
     const auto& rotation = on.levels.back().rotation;
     const R gate =
         R(128) * scalar_traits<R>::epsilon(); // Three-term projections and M4 metric allowance.
@@ -260,6 +332,9 @@ template <RealScalar R> void linear() {
         auto on = select({model});
         check(run.group.name == "Cinfv" && on.blocking.name == "C2v" && on.levels.size() == 4,
               "linear parent and blocking group");
+        check(on.angular && !on.angular->atomic && !on.angular->inversion &&
+                  on.angular->generators.size() == 1 && on.angular->generators[0].code == 3,
+              "linear route after re-adaptation");
         check(on.canonical_defect < on.resolution, "single Roothaan canonical defect");
         check(std::get<symmetry::AxialSpecies>(on.levels.at(1).descriptor).frequency == 1,
               "open pi level descriptor");
@@ -297,6 +372,17 @@ template <RealScalar R> void linear() {
         if (model == Model::cis)
             compare(spectrum(p, on, 2, true), spectrum(p, off, 2, false), 18, 16);
     }
+    // The finite subgroup is the final group after partial pi filling.
+    auto radical = p;
+    radical.n_alpha = 2;
+    SymmetryRun<R> descended{symmetry::aufbau_subgroup(run.group), {}, {}, basis, s};
+    auto radical_options = scf::default_options<R>();
+    radical_options.method = scf::Method::rohf;
+    descended.enable(radical_options);
+    const auto doublet = scf::solve(radical, radical_options);
+    const auto final = descended.reference();
+    check(!partition_orbitals(radical, radical_options, doublet, {Model::fci}, &final).angular,
+          "partial pi filling after descent");
     const auto core = select({Model::fci, 1});
     const auto cas = select({Model::casci, {}, 4, 2});
     check(core.inactive_ids == std::vector<Index>{0} && core.inactive.columns() == 1 &&
@@ -387,12 +473,136 @@ template <RealScalar R> void inversion() {
         const auto state = scf::solve(p, options);
         const auto sym = run.reference();
         const auto result = partition_orbitals(p, options, state, {Model::fci}, &sym);
+        check(bool(result.angular) != finite, "requested finite subgroup suppresses angular labels");
+        if (finite) {
+            const std::vector<RestrictionRoot<R>> roots{{1, 0, 0}};
+            check(restriction_labels<R>(result, &run.group, roots, false)[0] == result.catalogue[3].name,
+                  "sign parent label");
+        } else {
+            check(result.angular->inversion && result.angular->omega == 0, "Dinfh sigma route");
+        }
         check(result.blocking.name == "D2h" &&
                   result.parent_generators == symmetry::Indices{1, 2, 4} &&
                   result.active_orbitals() ==
                       ActiveOrbitals{{active, active}, {0, 1}, {7, 3, 5, 1, 6, 2, 4, 0}},
               "D2h signs, inversion and absent labels");
     }
+}
+
+// The symmetric d square contains only S, D and G. In code zero their
+// D2 multiplicities are 1, 2 and 3 (CI-EQ-119). A double occupation has
+// expectation 2*6 but is not an F eigenvector.
+template <RealScalar R> void d_square(const OrbitalPartition<R>& part) {
+    auto orbitals = part.active_orbitals();
+    orbitals.labels.erase(orbitals.labels.begin()); // Drop the closed s column.
+    orbitals.classes.assign(5, active);
+    const AngularRoute<R>& full = *part.angular;
+    AngularRoute<R> route{true, true, full.coordinate_codes, {}, full.omega, full.tolerance,
+                          full.allowance, full.defect};
+    for (const auto& g : full.generators) {
+        Matrix<R> d(5, 5);
+        for (Index j = 0; j < 5; ++j)
+            for (Index i = 0; i < 5; ++i)
+                d(i, j) = g.matrix(i + 1, j + 1);
+        route.generators.push_back({g.axis, g.code, std::move(d)});
+    }
+    const StringSpace a(orbitals, 1), b(orbitals, 1);
+    const CiSpace space(a, b, Model::fci, 0, 0);
+    std::vector<Index> groups(a.groups().size());
+    std::iota(groups.begin(), groups.end(), Index{0});
+    const ReplacementTable ta(a, groups), tb(b, groups);
+    linalg::Vector<R> unique(120);
+    const DenseTwoElectron<R> source(5, unique.view());
+    const ActiveHamiltonian<R> ham{R(0), Matrix<R>(5, 5), source};
+    // Two electron actions on each of three axes, with M4 projection error
+    // and small (at most seven-row) spin and angular eigensolves.
+    const R error = 6 * route.allowance;
+    for (Solver solver : {Solver::dense, Solver::davidson}) {
+        const auto one = solve_block<R>(space, {ta, tb}, ham, {solver, 1}, &route);
+        check(one.roots.values.size() == 1 && one.angular.size() == 1 &&
+                  math::abs<R>(one.angular[0].value - 12) <= error,
+              "d square singleton expectation");
+        check(!one.angular[0].name && !one.angular[0].quantum_number,
+              "mixed d square singleton labelled");
+        const auto six = solve_block<R>(space, {ta, tb}, ham, {solver, 6}, &route);
+        std::array<int, 3> counts{};
+        for (const auto& item : six.angular) {
+            const int n = item.name == "S_g" ? 0 : item.name == "D_g" ? 2 :
+                          item.name == "G_g" ? 4 : -1;
+            check(n >= 0 && item.quantum_number == n &&
+                      math::abs<R>(item.value - R(n * (n + 1))) <= error,
+                  "d square angular eigenvalue");
+            ++counts[static_cast<std::size_t>(n / 2)];
+        }
+        check(counts == std::array<int, 3>{1, 2, 3}, "d square even terms");
+    }
+}
+
+// One complete spherical d level above a closed s orbital, identity
+// metric and no repulsion. The M4 adaptation fixes the harmonic frame.
+template <RealScalar R> void atomic() {
+    io::SystemInput<R> input;
+    input.geometry.atoms = {{"He", {1, 2, 3}}};
+    const auto molecule = system::make_molecule(input);
+    basis::BasisInput shells;
+    shells.functions = basis::FunctionKind::spherical;
+    shells.shells = {{0, 0, {"1"}, {"1"}, "basis"}, {0, 2, {"1"}, {"1"}, "basis"}};
+    basis::DataUse use;
+    const auto basis = basis::make_basis_set(molecule, shells, {}, use);
+    Matrix<R> s(6, 6), h(6, 6), v(6, 6);
+    for (Index i = 0; i < 6; ++i)
+        s(i, i) = 1;
+    h(0, 0) = -1;
+    const std::vector<R> eri(1296);
+    const scf::ScfProblem<R> p{s, h, v, eri, {6, 6, 6, 6}, 1, 1, 0};
+    const auto parent = symmetry::detect(molecule);
+    for (bool descended : {false, true}) {
+        SymmetryRun<R> run{descended ? symmetry::aufbau_subgroup(parent) : parent, {}, {}, basis, s};
+        auto options = scf::default_options<R>();
+        run.enable(options);
+        const auto state = scf::solve(p, options);
+        const auto sym = run.reference();
+        const auto result = partition_orbitals(p, options, state, {Model::fci}, &sym);
+        check(bool(result.angular) != descended, "atomic final-group applicability");
+        if (!descended) {
+            const AngularRoute<R>& route = *result.angular;
+            const R e = scalar_traits<R>::epsilon();
+            check(route.atomic && route.inversion && route.omega == 6 &&
+                      route.generators.size() == 3 && route.tolerance == 48 * math::sqrt(e) &&
+                      route.allowance == 32 * (6 * e) / (1 - 6 * e) * 6 &&
+                      route.defect <= route.allowance, "spherical d calibration");
+            d_square(result);
+            std::cout << " d=" << format_decimal(route.tolerance) << ','
+                      << format_decimal(route.allowance) << ',' << format_decimal(route.defect);
+        }
+    }
+}
+
+// A single open p orbital cannot fill the three-row O(3) level.
+// Supply the final M4 sign group, not the detected continuous parent.
+template <RealScalar R> void partial_p() {
+    io::SystemInput<R> input;
+    input.geometry.atoms = {{"H", {0, 0, 0}}};
+    input.multiplicity = 2;
+    const auto molecule = system::make_molecule(input);
+    basis::BasisInput shells;
+    shells.functions = basis::FunctionKind::cartesian;
+    shells.shells = {{0, 1, {"1"}, {"1"}, "basis"}};
+    basis::DataUse use;
+    const auto basis = basis::make_basis_set(molecule, shells, {}, use);
+    Matrix<R> s(3, 3), h(3, 3), v(3, 3);
+    for (Index i = 0; i < 3; ++i)
+        s(i, i) = 1;
+    const std::vector<R> eri(81);
+    const scf::ScfProblem<R> p{s, h, v, eri, {3, 3, 3, 3}, 1, 0, 0};
+    SymmetryRun<R> run{symmetry::aufbau_subgroup(symmetry::detect(molecule)), {}, {}, basis, s};
+    auto options = scf::default_options<R>();
+    options.method = scf::Method::rohf;
+    run.enable(options);
+    const auto state = scf::solve(p, options);
+    const auto final = run.reference();
+    check(!partition_orbitals(p, options, state, {Model::fci}, &final).angular,
+          "partial p filling after descent");
 }
 
 // Exact diagonal RHF solves. The occupied/virtual gap vanishes; only
@@ -488,6 +698,8 @@ template <RealScalar R> void run() {
     triangle<R>();
     linear<R>();
     inversion<R>();
+    atomic<R>();
+    partial_p<R>();
     std::cout << '\n';
 }
 } // namespace

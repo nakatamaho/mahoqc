@@ -55,6 +55,11 @@ template <RealScalar R> struct Adaptation {
     std::vector<std::pair<linalg::Matrix<R>, Index>> checks;
     R leakage = 0, metric_defect = 0;
 };
+// SYM-EQ-006, CI-EQ-113: derivative for a unit axis in input coordinates.
+// The caller guarantees that the rotation fixes every shell centre.
+template <RealScalar R>
+linalg::Matrix<R> rotation_derivative(const basis::BasisSet<R>& basis, const Site<R>& axis);
+
 enum class FrameMode { refine, fixed };
 // Supply decompose(group) unchanged, with the same unmodified certified group.
 // Start with M3's X; reuse the returned frame in fixed mode for subgroup descent.

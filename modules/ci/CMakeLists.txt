@@ -1,9 +1,15 @@
-# Determinant CI (M7 parts A-D). See docs/design/ci.md.
+# Determinant CI (M7 parts A-E). See docs/design/ci.md.
 add_library(mahoqc_ci src/strings.cpp src/space.cpp src/spin.cpp src/integrals.cpp
-            src/hamiltonian.cpp src/solver.cpp src/orbitals.cpp)
+            src/hamiltonian.cpp src/solver.cpp src/orbitals.cpp src/restriction.cpp)
 add_library(mahoqc::ci ALIAS mahoqc_ci)
 target_include_directories(mahoqc_ci PUBLIC include)
 target_link_libraries(mahoqc_ci PUBLIC mahoqc::core mahoqc::linalg mahoqc::scf mahoqc::symmetry PRIVATE mahoqc_warnings)
+
+add_executable(test_ci_labels tests/test_labels.cpp)
+target_include_directories(test_ci_labels PRIVATE src)
+target_link_libraries(test_ci_labels PRIVATE mahoqc::ci mahoqc_warnings)
+add_test(NAME ci-labels COMMAND test_ci_labels)
+set_tests_properties(ci-labels PROPERTIES LABELS "M7;ci")
 
 add_executable(test_ci_orbitals tests/test_orbitals.cpp)
 target_link_libraries(test_ci_orbitals PRIVATE mahoqc::ci mahoqc::posthf mahoqc::integrals mahoqc_warnings)
@@ -33,6 +39,14 @@ set_tests_properties(ci-solver PROPERTIES LABELS "M7;ci")
 # Python standard library only.
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
+    add_test(NAME symbolic-ci-angular
+             COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_ci_angular.py)
+    set_tests_properties(symbolic-ci-angular PROPERTIES LABELS "M7;ci;symbolic" SKIP_RETURN_CODE 77)
+    add_test(NAME ci-oracle-angular
+             COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/reference/ci-oracle.py
+                     --angular $<TARGET_FILE:test_ci_labels>)
+    set_tests_properties(ci-oracle-angular PROPERTIES LABELS "M7;ci;oracle")
+
     add_test(NAME ci-oracle-spaces
              COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/reference/ci-oracle.py
                      --check-dump $<TARGET_FILE:test_ci_spaces>)
