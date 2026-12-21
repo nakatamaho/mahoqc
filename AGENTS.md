@@ -738,6 +738,59 @@ In particular:
 - a change that alters numbers MUST state its cause and size in the commit that
   regenerates the references.
 
+## Delegating to external agents (Pi)
+
+The owner may ask for work to be delegated to the Pi coding agent, naming the
+model and effort for each role (for example "implementer, reviewer and judge:
+Pi gpt-6.3-astra medium"). The agent that orchestrates the delegation runs it
+as follows.
+
+- **Model.** Use the model and thinking level the owner named, for example
+  `--model openai/gpt-6.3-astra --thinking medium`. For OpenAI models use the
+  `openai` provider, not `openai-codex`, which often stalls without output.
+- **Progress.** Run with `--mode json` and redirect the output to a file in a
+  scratch directory outside the repository (for example `<scratch>/pi/<role>.jsonl`).
+  The events (messages, tool calls) are written as they happen, so a stalled run
+  is noticed early; `pi -p` without `--mode json` prints nothing until the end.
+- **Background and limits.** Run in the background with a wall-clock limit (for
+  example `timeout 3600 pi -p ...`), under `nice -n 19` on a shared host, and
+  stop only the processes you started. A run that shows no activity for a long
+  time may be restarted; the restarted run is told that partial work may be in
+  the working tree.
+- **Briefs.** Every brief is self-contained and written in English. It names the
+  repository state (commit and uncommitted work), the files the agent may create
+  or edit, its scratch directory and its report file. It forbids commits,
+  pushes, staging, stashes and every other Git state change. It requires this
+  file, `SOURCE_INDEPENDENCE.md` and the documents of the current milestone,
+  forbids reading another quantum chemistry program's source, and states the
+  verification to run (the build configurations, each test suite run once, the
+  repository checks, mutation evidence for new tests, unchanged outputs of
+  existing programs) and the test-time and host-load rules. No brief, report or
+  repository file may contain a private path or a link to private material.
+- **Roles.**
+  - *Implementer:* works from the brief within the named files, leaves the work
+    uncommitted and reports what was run, failures and retries, remaining
+    issues and any decision the owner must make.
+  - *Reviewer:* read-only (`--exclude-tools edit,write`; it may write only its
+    findings file and scratch files). It reports findings with a severity
+    (blocker / major / minor / nit), a `file:line` location, evidence and a
+    proposed change, appending as it goes, and ends with a verdict (ACCEPT /
+    ACCEPT WITH MINOR CHANGES / REJECT). It may run focused tests and its own
+    mutations on scratch copies, never a whole suite or a rebuild of shared
+    build trees.
+  - *Judge:* decides APPLY / DEFER / REJECT for each finding with a one-line
+    reason and lists every question for the owner separately. The APPLY items
+    are made within the same file scope, by the judge or by a fix run from a
+    self-contained fix brief the judge writes; the checks are then rerun and
+    the result is stated as READY / NOT READY.
+- **Verification and commits.** The orchestrating agent verifies the result
+  itself (reads the diff, runs the repository checks and the test suites of
+  every required build configuration, and scans for private paths) before
+  reporting it to the owner. It records the AI assistance in the provenance
+  documents. It commits only when the owner's workflow or an explicit request
+  allows it, and pushes to the public repository only with the owner's explicit
+  approval.
+
 ## Commits, hooks, CI, and failures
 
 Before committing, run:
