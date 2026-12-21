@@ -738,6 +738,15 @@ In particular:
 - a change that alters numbers MUST state its cause and size in the commit that
   regenerates the references.
 
+The regression tests (CTest names `regression:*`) are heavy. During a
+milestone, the local test runs of each implementation part, fix and
+verification exclude them in every build configuration with
+`ctest -E '^regression:'`. A part that touches existing programs still
+compares their outputs with the previous commit over the regression and sample
+inputs; that comparison is cheap and stays per part. The whole suites,
+regression tests included, run locally in every configuration once, at
+milestone closure. The CI still runs the regression tests on every push.
+
 ## Delegating to external agents (Pi)
 
 The owner may ask for work to be delegated to the Pi coding agent, naming the
@@ -763,8 +772,9 @@ as follows.
   pushes, staging, stashes and every other Git state change. It requires this
   file, `SOURCE_INDEPENDENCE.md` and the documents of the current milestone,
   forbids reading another quantum chemistry program's source, and states the
-  verification to run (the build configurations, each test suite run once, the
-  repository checks, mutation evidence for new tests, unchanged outputs of
+  verification to run (the build configurations, each test suite run once and
+  without the regression tests until milestone closure (see "Regression
+  suite"), the repository checks, mutation evidence for new tests, unchanged outputs of
   existing programs) and the test-time and host-load rules. No brief, report or
   repository file may contain a private path or a link to private material.
 - **Roles.**
