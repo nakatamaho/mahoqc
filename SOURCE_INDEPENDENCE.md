@@ -161,6 +161,7 @@ Authorized sources:
 
 - **QCSchema**, as defined by the data-model definitions in the QCElemental repository (authorized 2026-12-07).
 - **Basis Set Exchange JSON format**, as defined by the schema and the format documentation of the Basis Set Exchange; no other code of the Basis Set Exchange (authorized 2026-12-09, owner decision).
+- **FCIDUMP integral-file format**, as defined by the input description of [Knowles and Handy (1989)](docs/references/bibliography.md#knowles-1989), pp. 80–81, including the program listing printed there as part of that description; no other listing in the paper and no distributed program (authorized 2026-12-22, owner decision).
 
 Limits:
 
