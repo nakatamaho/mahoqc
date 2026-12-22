@@ -259,6 +259,15 @@ std::optional<Index> StringSpace::find(std::span<const Index> occupied) const {
     return static_cast<Index>(position - ranks_.begin());
 }
 
+ReplacementCounts replacement_counts(const StringSpace& strings, Index covered_strings) {
+    // DET-EQ-002 excludes diagonal singles. DET-EQ-105 pair creation
+    // can reuse either or both of the slots freed by annihilation.
+    const Index e = strings.electrons(), v = strings.orbital_count() - e;
+    const auto product = [](Index a, Index b) { return checked_multiply(a, b, "the replacement count"); };
+    return {product(product(covered_strings, e), v),
+            product(product(covered_strings, binomial(e, 2)), binomial(v + 2, 2))};
+}
+
 ReplacementTable::ReplacementTable(const StringSpace& strings, std::span<const Index> groups)
     : strings_(&strings), covered_(strings.groups().size(), 0) {
     for (const Index group : groups) {
@@ -270,6 +279,13 @@ ReplacementTable::ReplacementTable(const StringSpace& strings, std::span<const I
     const Index total = strings.size();
     const Index orbitals = strings.orbital_count();
     const Index electrons = strings.electrons();
+    Index covered = 0;
+    for (std::size_t i = 0; i < covered_.size(); ++i) {
+        if (covered_[i]) covered += strings.groups()[i].size;
+    }
+    const auto counts = replacement_counts(strings, covered);
+    singles_.reserve(to_size(counts.singles));
+    pairs_.reserve(to_size(counts.pairs));
     single_offsets_.assign(to_size(total) + 1, 0);
     pair_offsets_.assign(to_size(total) + 1, 0);
     std::vector<char> occupation(to_size(orbitals), 0);
@@ -364,6 +380,9 @@ ReplacementTable::ReplacementTable(const StringSpace& strings, std::span<const I
                 }
             }
         }
+    }
+    if (singles_.size() != to_size(counts.singles) || pairs_.size() != to_size(counts.pairs)) {
+        internal("replacement storage count disagrees with enumeration");
     }
     single_offsets_[to_size(total)] = static_cast<Index>(singles_.size());
     pair_offsets_[to_size(total)] = static_cast<Index>(pairs_.size());

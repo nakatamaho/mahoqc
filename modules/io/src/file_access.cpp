@@ -122,7 +122,8 @@ void AtomicFileWriter::write(std::string_view bytes) {
     }
 }
 
-void AtomicFileWriter::commit() {
+void AtomicFileWriter::commit(bool exclusive,
+                              const std::function<int(const char*)>& unlink_temporary) {
     if (finished_) {
         throw Error(ErrorKind::internal_error, "io: a finished file was committed");
     }
@@ -132,7 +133,30 @@ void AtomicFileWriter::commit() {
         const int code = errno;
         fail("Cannot write " + temporary_.string() + ": " + system_message(code));
     }
-    if (::rename(temporary_.c_str(), path_.c_str()) != 0) {
+    if (exclusive) {
+        if (::link(temporary_.c_str(), path_.c_str()) != 0) {
+            const int code = errno;
+            int cleanup_error;
+            do {
+                cleanup_error = unlink_temporary(temporary_.c_str()) == 0 ? 0 : errno;
+            } while (cleanup_error == EINTR);
+            finished_ = true;
+            std::string detail;
+            if (cleanup_error != 0) {
+                detail = "; cannot remove " + temporary_.string() + ": " + system_message(cleanup_error);
+            }
+            if (code == EEXIST) {
+                throw Error(ErrorKind::invalid_input, "Target already exists" + detail, "file");
+            }
+            throw Error(ErrorKind::io_failure,
+                        "Cannot publish " + path_.string() + ": " + system_message(code) + detail);
+        }
+        // Publication succeeded. Never roll back by removing the final name.
+        if (::unlink(temporary_.c_str()) != 0) {
+            const int code = errno;
+            fail("Cannot remove " + temporary_.string() + ": " + system_message(code));
+        }
+    } else if (::rename(temporary_.c_str(), path_.c_str()) != 0) {
         const int code = errno;
         fail("Cannot rename " + temporary_.string() + " to " + path_.string() + ": " +
              system_message(code));

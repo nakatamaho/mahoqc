@@ -108,8 +108,10 @@ class SideCarWriter {
     SideCarWriter& operator=(const SideCarWriter&) = delete;
 
     void write(std::string_view bytes);
-    // Renames the file to its final name and returns its SHA-256 in hex.
+    // Publish and return SHA-256 in hex. Exclusive creation refuses any
+    // existing directory entry with invalid_input at file.
     std::string commit();
+    std::string commit_exclusive();
 
   private:
     struct State;
@@ -268,6 +270,9 @@ void check_values(std::span<const Scalar> values, std::span<const Index> shape) 
 }
 
 } // namespace detail
+
+// Converters also stream a checksummed file through a temporary name.
+using CheckedFileWriter = detail::SideCarWriter;
 
 // An array quantity written inline:
 //

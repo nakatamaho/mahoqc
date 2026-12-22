@@ -6,7 +6,7 @@ projector) is implemented, with the
 [clarifications of part A](#clarified-in-implementation-m7-part-a). Part B
 implements the [Hamiltonian](#hamiltonian-action); part C adds the
 [eigensolvers](#eigensolvers). Part D adds the [orbital partition](#ci-part-d).
-Part E adds [full-group labels](#ci-part-e). Parts F–G are not implemented. The
+Part E adds [full-group labels](#ci-part-e). Part F adds [both executables](#ci-part-f); G remains open. The
 [owner decisions of 2026-12-19](../notes/ci/m7-ci-notes.md#scope), the
 [owner decisions on the review](../notes/ci/m7-ci-notes.md#owner-decisions-on-the-review)
 of the same day and the design constraint of 2026-12-17 are binding. The
@@ -134,9 +134,10 @@ literal appears in templated code; indices are the signed `Index` of
   group, in group order (class key, then label catalogue order). This fixes
   the coefficient order of every vector. Image spaces are `CiSpace` objects
   of the same model and spin for the image labels.
-- `ci::Problem<Scalar>` bundles the partition, Hamiltonian, model, spin,
-  projection and target label; `ci::solve(problem, options)` returns an owning
-  `ci::Result<Scalar>` with roots, diagnostics and vectors. Lower calls are
+- Clarified in implementation (M7 part F): the driver holds the partition
+  and Hamiltonian and builds a `CiSpace` per target. `ci::solve_block`
+  returns an owning `ci::BlockResult<Scalar>` with roots, diagnostics and
+  vectors; no duplicate `Problem`/`Result` wrapper. Lower calls are
   public for M8 and tests: `apply_hamiltonian(space, replacements, ham, c, y)`,
   `apply_spin_squared(space, replacements, c, y)`,
   `project_spin(space, replacements, twice_spin, c)` (see
@@ -656,7 +657,7 @@ No integral is computed for the generators.
 
 `mahoqc-ci` follows the [common invocation](runtime-model.md), JSON on
 stdout, additive input v2 and output v3, the [SCF inputs](scf.md#input-document)
-and an optional top-level `ci` object registered in the IO allowlist for
+and a required top-level `ci` object registered in the IO allowlist for
 this executable only. Unknown keys are rejected.
 
 | Member of `ci` | Type, range and default |
@@ -735,13 +736,52 @@ are checked before the SCF; cuts, labels and dimensions after it. A label
 whose spin-$\mathcal S$ count is below `ci.roots` under `"all"` is not an
 error; the count returned is reported in `blocks`.
 
+<a id="ci-part-f"></a>
+### Executable details (clarified in implementation (M7 part F))
+
+- The [CI manual](../manual/mahoqc-ci.md#warnings-and-errors) lists the
+  recognized complex names; unknown names are invalid. Active contraction
+  range failures identify CI, slot, column and AO, not MP2.
+- Require `ci.method` (no implicit model). Resolve the species default after
+  partitioning. Replay the expanded `input`, including both CI threshold
+  controls and the M3 guess archive, not the result file as a restart.
+  As in M6 only `mahoqc-scf` is a file guess. The driver uses the public
+  partition and `solve_block` interfaces directly, summarizing and releasing
+  columns per label rather than retaining a second all-block result type.
+- `blocks`, `solver` and `roots` are arrays in catalogue order, with roots
+  energy ordered within label. Empty requested blocks have counts only.
+  Report each local cluster width in `solver`, their maximum in `ci_cluster`.
+  `results.ci_integrals` holds two descriptors `one_body`, `two_body`;
+  `results.ci` supplies the core, active counts and labels. See the
+  [field dictionary](../manual/mahoqc-ci.md#output).
+- The converter takes a dedicated JSON object `source` (output path),
+  `file` (target path), and optional `species` (one returned blocking label;
+  required if more than one label returned roots). Resolve both paths at
+  the converter input, the echoed output directory at the source document.
+  Infer type and precision from that run. No system or second set of
+  numerics. Publish the closed temporary by atomic hard link, never by
+  replacement. A collision (even a dangling link) is `invalid_input` at
+  `file`; other publication failures are `io_failure`. See the [converter contract](../manual/mahoqc-fcidump.md).
+- Transform first with the full MiB allowance; charge unique plus dense at
+  expansion, then release unique. Charge strings before enumeration including
+  construction temporaries. Per covered string with `e` electrons and `v`
+  vacancies reserve `e*v` off-diagonal singles and `choose(e,2)*choose(v+2,2)`
+  pairs (only pair replacements include the removed slots). Include both
+  offset arrays, coverage,
+  construction scratch, and the union of image groups; share equal spin
+  spaces and tables. Add the concurrent solver charge including returned
+  columns, root values and residuals, ranking indices and Davidson projected
+  matrix. Dense storage includes the matrix and three determinant-length
+  vectors (energies, work and spin image). Keep the returned arrays live
+  for angular resolution but do not sum the two phases' scratch. See the [memory scope](../manual/mahoqc-ci.md#memory).
+
 ## Memory and size
 
 Before allocation, charge the CI payload in bytes of the working type
 (MPFR: object plus significand): Davidson vectors and their products,
 $2m_{\max}$ arrays of the block dimension plus four work arrays; the dense
-matrix on the dense path; the image vectors of the generators (one per axis
-in the largest image block, reused root by root); the two-electron array
+matrix on the dense path; the image workspace of the generators (one largest
+image and two source vectors reused across axes and roots, as in part E); the two-electron array
 $n_{\mathcal A}^4$; string and replacement tables including the image
 groups. Refuse above `ci.memory_mib`; no disk. Index arithmetic is checked
 in `Index`; a determinant count beyond its range is `unsupported`.
@@ -826,7 +866,7 @@ disk storage, integral-file reading, complex scalars and reduced density
 matrices (M8).
 
 Notes for M8: vectors and the string layout are taken from the library API
-(`ci::Result`, `StringSpace`, `CiSpace`); a vector side-car is added in M8
+(`ci::BlockResult`, `StringSpace`, `CiSpace`); a vector side-car is added in M8
 only if M8 needs a file. The replacement tables of M7 hold single and
 same-spin pair replacements; 3- and 4-RDMs on truncated spaces need higher
 same-spin replacements, which `StringSpace` supports because it enumerates

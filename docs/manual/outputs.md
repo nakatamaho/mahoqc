@@ -36,6 +36,10 @@ and numerical context, with **one** backend thread
 can include varying temporary names. A failed stdout write can leave no
 usable document (exit 1 and a diagnostic on stderr for a write error).
 
+[`mahoqc-ci`](mahoqc-ci.md#output) keeps the HF total and adds `results.ci`
+(including `roots` with spin and symmetry information), `ci_` thresholds
+and, on request, two unpacked hartree side-cars under `results.ci_integrals`.
+
 [`mahoqc-mp2`](mahoqc-mp2.md#output) keeps `results.energy.total` at HF and
 adds `results.mp2.total` (hartree) and `mp2_` thresholds. Only the HF
 matrices and any archived guess copies are side-cars. Replay `input`, not
@@ -217,8 +221,12 @@ binary128; a `binary128` file needs a reader for the IEEE encoding.
 A side-car is written under a temporary name and renamed when complete, so an
 interrupted run leaves no truncated file under the final name. This protects
 **one file**, not a set. Validation and calculation failures publish no new
-success files, including restart archives. When restarting, publication
-begins with the archived guess coefficients. SCF matrices precede the
+success files, including restart archives. With `ci.write_integrals`, CI
+publishes the one-body file then the two-body file **before** any archived
+restart guess coefficients and HF arrays (clarified in implementation (M7 part F)).
+If the second write fails, the first may already have replaced an old file;
+if a later write fails, both and any completed guess or HF files may have
+been replaced. Otherwise a restart publishes the guess first. SCF matrices precede the
 gradient's energy-weighted density or the optimizer's trajectory. Frequencies
 publishes the Hessian then the modes, without SCF result matrices. A missing
 stdin prefix can fail at the first side-car (`invalid_input`, `output.prefix`).
@@ -238,6 +246,7 @@ trajectory is a separate array of geometries in a side-car
 <a id="converters"></a>
 ## Converters
 
-QCSchema and FCIDUMP ([Knowles and Handy 1989](../references/bibliography.md#knowles-1989))
-are planned as converters outside the executables; none exists at this
-revision.
+[`mahoqc-fcidump`](mahoqc-fcidump.md) writes a text file from a saved CI
+run with integral side-cars. Its JSON echoes the conversion request, not a
+calculation input, and gives the digest, counts and label map in
+`results.fcidump`. QCSchema conversion is not available.

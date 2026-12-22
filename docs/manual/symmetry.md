@@ -85,7 +85,7 @@ detection applies these guards:
 
 **Without `point_group`**, these errors stop `mahoqc-symmetry` or an enabled
 SCF-family run with `Detected group: undetermined; `. With `symmetry.enabled: false`,
-SCF, MP2, gradient, optimization and frequencies instead warn
+SCF, MP2, CI, gradient, optimization and frequencies instead warn
 `Symmetry detection failed: <reason>` on detection or projection failure
 and continue on the original sites. Off mode forbids other symmetry controls,
 including `point_group`. All modes still reject coincident input atoms and
@@ -175,7 +175,7 @@ symmetric species is `R1.4` (last in signature order). To find the labels and
 capacities of a system, run [`mahoqc-symmetry`](mahoqc-symmetry.md) with the
 same geometry, basis, scalar settings and compatible `point_group` and
 `subgroup` requests. Copy only compatible thresholds (`symmetry_distance`
-and, with a basis, `overlap_eigenvalue`), not SCF, MP2, optimization or step
+and, with a basis, `overlap_eigenvalue`), not SCF, MP2, CI, optimization or step
 options, `method`, `enabled` or `occupations`. Read `species` (finite
 characters or continuous rule) and `blocks` (with `copies`). Regenerate occupations whenever
 any of these change: a stale label may still be valid and silently mean

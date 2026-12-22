@@ -184,6 +184,12 @@ std::string SideCarWriter::commit() {
     return to_hex(state_->hash.finish());
 }
 
+std::string SideCarWriter::commit_exclusive() {
+    state_->file.commit(true);
+    state_->claim.keep();
+    return to_hex(state_->hash.finish());
+}
+
 std::string read_side_car_file(const std::filesystem::path& directory, const std::string& name,
                                Index expected_size, const std::string& expected_sha256,
                                const std::string& location) {

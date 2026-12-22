@@ -9,6 +9,8 @@
 #include <string>
 #include <string_view>
 
+#include <unistd.h>
+
 namespace mahoqc::io::detail {
 
 // The bytes of a regular file. Throws an Error of kind io_failure when the
@@ -23,7 +25,7 @@ std::size_t read_file_count() noexcept;
 // digits, appended to a final file name to form a temporary name.
 std::string random_temporary_suffix();
 
-// Writes a file under a temporary name in the same directory and renames it to
+// Writes a file under a temporary name in the same directory and publishes it at
 // its final name when it is complete, so that an interrupted run does not leave
 // a truncated file under the final name (docs/design/side-car-format.md,
 // "Names and location").
@@ -35,8 +37,8 @@ std::string random_temporary_suffix();
 // drawn instead, up to a fixed number of attempts. Two writers of the same
 // final name therefore never share a temporary file.
 //
-// Every failure throws an Error of kind io_failure and removes the temporary
-// file. A writer destroyed before commit() removes its temporary file.
+// Failures are io_failure except for exclusive publication collisions.
+// A writer destroyed before commit() removes its temporary file.
 class AtomicFileWriter {
   public:
     explicit AtomicFileWriter(
@@ -49,8 +51,10 @@ class AtomicFileWriter {
 
     void write(std::string_view bytes);
 
-    // Closes the temporary file and renames it to the final name.
-    void commit();
+    // Close, then rename or atomically create a new link without replacement.
+    // The unlink operation is injectable for failed-link cleanup tests.
+    void commit(bool exclusive = false,
+                const std::function<int(const char*)>& unlink_temporary = ::unlink);
 
     const std::filesystem::path& temporary_path() const noexcept { return temporary_; }
 

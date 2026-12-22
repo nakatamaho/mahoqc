@@ -5,7 +5,8 @@ is implemented and its results are recorded in
 [part A results](#part-a-results); see also [part B results](#part-b-results).
 See [part C results](#part-c-results) for the solvers and
 [part D results](#part-d-results) for reference orbitals. See
-[part E results](#part-e-results) for labels. Parts F–G are not implemented. It covers the
+[part E results](#part-e-results) for labels and [part F results](#part-f-results)
+for the executables. Part G remains open. It covers the
 [derivation](../derivations/ci/ci.md), the [formulation](../formulation/ci/ci.md)
 and the [design parts A–G](../design/ci.md#implementation-parts). Results and
 failures are recorded separately for source fidelity, mathematical
@@ -1290,3 +1291,130 @@ Release archive build of `61d2b2f` with matching options and MPLAPACK
 and names and SHA-256 digests of 193 side-cars agreed, normalizing only
 `source_revision`, `started`, `wall_time` and build/work roots. No numeric
 exceptions, including SCF and MP2. No regression CTests were run.
+
+<a id="part-f-results"></a>
+## Part F results (2026-12-22)
+
+Review acceptance criteria: test exact-fit and one-byte-short block budgets
+for unequal spin tables and a larger angular image, plus a dense refusal at
+2 MiB. Check signed normalized H2 coefficients and HF-relative energies,
+active counts with a frozen pair, and the empty active space. Require exact
+nearest-even recovery of every allowed integral, including rejection of an
+adjacent value with a fresh digest. Exercise publication against a competing
+creator, failed output, non-success archives, scalar spelling and separate
+CI and MP2 range diagnostics.
+
+The [executable tests](../../apps/ci/tests/test_ci.py) exercise the
+[CLI contract](../design/ci.md#executable-contract). In the focused Debug
+sanitizer contract check the symmetry-off ten-H CISD case refused 2 MiB at
+`ci.memory_mib`; at 3 MiB it reached the deliberate one-iteration Davidson
+limit (`not_converged`). The two spins share a table. Of 252 strings per
+spin, 126 require replacements, each with 25 off-diagonal singles and 210
+pairs. The table constructor checks predicted entry counts against enumeration.
+
+- H2: the frozen pair left one spin state with core energy agreeing with
+  HF within 32 binary64 spacings at one. CASCI with just the occupied
+  orbital returned occupation `2`. The two CIS projections tested gave
+  `sigma_u+` with spin-squared expectations within the reported tolerance
+  of 0 and 2. Replaying the expanded CISD input after removing the original
+  SCF archive reproduced `input`, `results`, `thresholds` and `warnings`
+  for binary32/64/128 and MPFR at 320 bits.
+- For the N quartet reference, the doublet calculation returned five `D_u`
+  and three `P_u` roots; every spin and angular value passed its reported
+  gate. The cut Be cluster kept values but no names or numbers. Equilateral
+  H3+ had two empty codes; with one root per label dense gave null and
+  `R1.4`, Davidson two nulls, as required by the coverage rule.
+- The [test reader](../../apps/ci/tests/roundtrip.py) decoded the side-cars
+  independently, enumerated ordered tuples and compared all reconstructed
+  slots, counts, header and digest. The [rational oracle](../../tools/reference/ci-oracle.py)
+  formed the Hamiltonian and bracketed the spin-selected energies. The H2
+  singlet and negative-projection triplet passed in all four types. Corrupting
+  either side-car was rejected. Wrong indices, a changed sign and a duplicate
+  record were rejected even with recalculated file digests.
+
+Scratch Clang controls passed all four groups; each of 15 individual
+mutations failed its group:
+
+| Group | Detected changes |
+| --- | --- |
+| Contract | Accept negative leading count; wrong UHF kind; omit dense integral or shared table charge (both reached iteration exhaustion at 2 MiB); ignore frozen core |
+| Labels | Drop spin squared or full label after the first root; mark incomplete blocks exhausted; omit empty-block evidence |
+| Replay | Drop CI thresholds from the echoed input |
+| Round trip | Drop two-body descriptor; interchange middle integral indices; negate values; collapse orbital codes to 1; accept malformed files unconditionally in the reader |
+
+One non-regression suite per configuration, sequential builds with four
+jobs, two CTest jobs and one OpenBLAS thread. Times are elapsed seconds on
+a shared host, not benchmarks. No timeouts.
+
+| Tree | First pass | Suite seconds | Contract / replay / labels / round trip seconds |
+| --- | ---: | ---: | ---: |
+| `pi-dev` | 232/233 | 936.30 | 10.98 / 1.67 / 2.01 / 1.88 |
+| `pi-clang` | 233/233 | 137.55 | 0.46 / 0.12 / 0.14 / 0.18 |
+| `pi-full` | 310/310 | 2167.34 | 12.26 / 5.12 / 2.32 / 4.58 |
+| `pi-full-release` | 310/310 | 552.91 | 0.50 / 0.31 / 0.15 / 0.35 |
+
+The Debug policy failure was a missing explicit converter input anchor;
+`repository-policy` alone passed after repair (6.68 s). The first Debug
+build exposed an include-order dependency on the MiB constant, and Clang
+rejected mixed signedness in a workspace byte sum. Both builds passed after
+fixes; the focused Debug contract also passed after the checked sum change
+(10.64 s). No suite was repeated.
+
+Against a matching all-type Release archive of `3d21154`, all 68 regression
+and 24 sample inputs matched (including eight errors, 36 SCF and 14 MP2
+inputs). Compared exit status, stderr, stdout bytes except `source_revision`,
+`started`, `wall_time` and build/work roots, and the names and SHA-256
+digests of 193 side-cars. No numerical exceptions. No regression CTests or
+external comparisons were run.
+
+<a id="part-f-review"></a>
+### Part F review fixes (2026-12-22)
+
+The preceding suite and comparison figures are for the initial implementation.
+Focused scratch controls for the fixes passed with all four real types enabled:
+
+- The [planner](../../apps/ci/tests/test_plan.cpp) accepted exact fits and
+  refused one byte less. The unequal-spin case uses nine determinants, two
+  roots and two tables. A one-determinant block has a nine-determinant XOR
+  image, making the angular phase decisive. Seven separate s shells on Be
+  (binary64, 135 roots, dense FCI) were refused at 2 MiB.
+- The [contract](../../apps/ci/tests/test_ci.py) checked H2 signed weights
+  against the RHF diagonal and both relative energies against HF subtraction.
+  LiH at 3 bohr with one frozen pair exported five orbitals and two electrons;
+  the occupied active pair restored the RHF diagonal and the spin-selected
+  energy passed the independent oracle. H2 CASCI(0,0) exported just the core
+  for all enabled types. The reader rounds allowed decimals and MPFR source
+  decimals independently to nearest even using rationals. The forbidden-slot
+  tolerance is unchanged.
+- The [writer test](../../modules/io/tests/test_sidecar.cpp) preserved the
+  competing file created after streaming began, with no temporary left.
+  The converter rejected a dangling link, returned `io_failure` for a
+  300-character basename and reported a failed stdout flush on stderr with
+  exit 1. [Synthetic overflow](../../modules/posthf/tests/test_transform.cpp)
+  distinguished the CI and MP2 diagnostics at slot 1, column 0, AO 0.
+
+Each scratch mutation below failed a focused check:
+
+| Check | Changes detected separately |
+| --- | --- |
+| One byte short | Omit beta table, angular workspace, dense spin image or root value and residual arrays |
+| Writer and converter | Rename instead of exclusive publication; converter using ordinary commit; restore throwing status probe; suppress flush refusal; skip source success check |
+| Root and input contracts | Total for relative energy; zero coefficients; accept arbitrary complex suffixes as known |
+| Transformation | Use the MP2 context for active integrals |
+| Export and reader | Total electron count for frozen LiH; one-spacing acceptance (adjacent binary64 value toward zero with recomputed digest); reject empty orbital list at zero; allow it at positive size; truncate instead of nearest even |
+
+After the fixes, each configure and build passed. One non-regression suite
+per configuration passed without retries or timeouts (sequential trees,
+four build jobs, two CTest jobs, one OpenBLAS thread):
+
+| Tree | Passed | Elapsed seconds |
+| --- | ---: | ---: |
+| `pi-dev` | 234/234 | 1064.55 |
+| `pi-clang` | 234/234 | 145.89 |
+| `pi-full` | 311/311 | 2030.65 |
+| `pi-full-release` | 311/311 | 260.95 |
+
+The separate all-type Release comparison against `3d21154` again matched
+68 regression inputs and 24 sample inputs, including eight expected errors
+and 193 side-cars, under the byte and digest checks above. No regression
+CTest, external comparison or milestone closure is included.

@@ -18,7 +18,7 @@ follows [`scalar-types.md`](scalar-types.md), and units follow
 - A geometry is given inline or as a reference to an XYZ file. Coordinates
   without a stated unit are in angstrom.
 - Output quantities are in atomic units and state their unit.
-- Every document carries a schema version, and every output carries a
+- Every calculation input and every output carries a schema version, and every output carries a
   provenance record.
 
 <a id="json-profile"></a>
@@ -51,7 +51,8 @@ follows [`scalar-types.md`](scalar-types.md), and units follow
 <a id="schema-identification"></a>
 ## Schema identification
 
-Every document begins with its schema record. The current versions are
+Calculation inputs and outputs begin with their schema record; see the
+[converter request exception](#converters). The current versions are
 `mahoqc-input` 2 and `mahoqc-output` 3. The [M4 migration](symmetry.md#coordinated-migration)
 also upgrades embedded echoes and archived guesses. Only the current versions
 are accepted, including for SCF file restart.
@@ -160,6 +161,7 @@ the overlap matrix, has the unit name `dimensionless`
 | `method` | Method name and its options | The design document of each method module |
 | `symmetry` | Optional object; SCF defaults to enabled. Standalone accepts geometry and subgroup requests. Other programs pass it through. | [Symmetry](symmetry.md#input-and-catalogue-discovery) |
 | `basis` | Basis set selection, where the method uses one | [`integrals.md`](integrals.md#input-document) ("Input document") and [`basis.md`](basis.md) (M2) |
+| `ci` | Required for `mahoqc-ci` only in v2; v3 retains HF and adds `results.ci`, optional `results.ci_integrals` and CI thresholds | [CI contract](ci.md#executable-contract) |
 | `mp2` | Optional `frozen_core` and `memory_mib` integers for `mahoqc-mp2` only; additive in v2, with HF plus `results.mp2` and MP2 thresholds in v3 | [MP2 contract](mp2.md#executable-contract-owner) |
 | `optimization`, `frequencies` | Optional objects accepted only by their respective drivers | [Gradient applications](gradients.md#input-documents) |
 | `numerics` | Scalar type, precision for `mpfr`, thread count, thresholds | This document and [`scalar-types.md`](scalar-types.md) |
@@ -424,11 +426,16 @@ replaced by U+FFFD, the replacement character, so that the error document is
 valid JSON. Control characters quoted from the input are shown as escapes such
 as `\r` and `\x1B`.
 
+<a id="converters"></a>
 ## Converters
 
-Converters for QCSchema and for the integral file format of
-[Knowles and Handy (1989)](../references/bibliography.md#knowles-1989) are
-separate tools that read and write the documents defined here. When the QCSchema
+The [FCIDUMP converter](ci.md#ci-part-f) accepts an **unversioned** request
+with `source`, `file` and optional `species`, not a v2 calculation input
+(clarified in implementation (M7 part F)). It reads a successful v3 CI
+archive and emits v3 output echoing that request, with empty `thresholds`
+and `results.fcidump` on success. Neither schema version changes.
+
+When the QCSchema
 converter is written, the mapping between the two schemas is recorded in its own
 design document, together with the version of the QCSchema definition that was
 consulted.

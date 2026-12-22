@@ -9,6 +9,13 @@ namespace mahoqc::ci {
 
 enum class Solver { automatic, dense, davidson };
 
+// The memory planner and solve_block must select the same path.
+template <RealScalar R> Solver selected_solver(Solver requested, Index dimension) {
+    if (requested != Solver::automatic) return requested;
+    const Index limit = scalar_traits<R>::precision() <= 53 ? 1024 : 256;
+    return dimension <= limit ? Solver::dense : Solver::davidson;
+}
+
 template <RealScalar Real> struct SolverOptions {
     Solver solver = Solver::automatic;
     Index roots = 1, max_iterations = 100;

@@ -86,6 +86,11 @@ reported separation gate `mp2_gap`. A gap that is unresolved at one precision
 can be resolved at another. Increasing precision can also increase the
 transformation memory needed per column.
 
+For [CI](mahoqc-ci.md#output), precision sets the default residual and
+energy tolerances and affects orbital cuts, spin and angular acceptance and
+the automatic dense limit. The [FCIDUMP writer](mahoqc-fcidump.md) uses
+the source precision without rounding to binary64.
+
 For a [gradient](mahoqc-scf-gradient.md#limits-per-scalar-type), the SCF
 residual affects the derivative even if the energy appears stable. For an
 [optimization](mahoqc-optimize.md#limits-per-scalar-type), check both the
@@ -104,7 +109,7 @@ stationarity warning also tightens with precision.
 | --- | --- | --- |
 | A type not built into the executable | any | `unsupported` at `numerics.scalar_type` |
 | `precision_bits` below 256, above 65536, or given for another type | `mpfr`, other | `invalid_input` at `numerics.precision_bits` |
-| More than 58 atoms in a nuclear repulsion energy calculation (`mahoqc-system`, SCF, MP2, SCF-gradient, optimization or frequencies; not integrals or standalone symmetry) | `binary32` | `invalid_input` at `system.geometry` |
+| More than 58 atoms in a nuclear repulsion energy calculation (`mahoqc-system`, SCF, MP2, CI, SCF-gradient, optimization or frequencies; not integrals or standalone symmetry) | `binary32` | `invalid_input` at `system.geometry` |
 | An input number outside the range of the type, or a nonzero number that rounds to zero | any (in practice `binary32`) | `invalid_input` at the number |
 | Two positions equal in the working type | any | `invalid_input` |
 | Integral intermediates outside the range of the type (heavy-atom basis sets in `binary32`, extreme exponents in `binary64`) | mainly `binary32` | `numerical_failure` at `basis.name` or `basis.shells[i]`, `... leave the range of <type> at <quantity>; use a wider type` |

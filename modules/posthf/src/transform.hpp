@@ -47,10 +47,12 @@ template <RealScalar Real> struct PairBlock {
 
 // Inputs, column lists and the transform (which owns the AO identity list)
 // must stay alive and unchanged through the last use of their blocks.
+enum class TransformUse { mp2, active };
+
 template <RealScalar Real> class Transform {
   public:
     Transform(std::span<const Real> eri, linalg::ConstMatrixView<Real> sigma,
-              linalg::ConstMatrixView<Real> tau);
+              linalg::ConstMatrixView<Real> tau, TransformUse use = TransformUse::mp2);
 
     PairBlock<Real> first(Payload& payload, Columns holes) const;
 
@@ -90,6 +92,7 @@ template <RealScalar Real> class Transform {
 
     std::span<const Real> eri_;
     linalg::ConstMatrixView<Real> sigma_, tau_;
+    TransformUse use_;
     std::vector<Index> ao_;
 };
 

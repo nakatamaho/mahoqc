@@ -2,8 +2,9 @@
 
 Verified at M6
 
-Every MahoQC executable reads one JSON document, the `mahoqc-input` document,
-version 2. This page describes the parts that all executables share:
+Each calculation reads one `mahoqc-input` JSON document, version 2.
+The [FCIDUMP converter](mahoqc-fcidump.md#input) instead reads a request
+naming a saved CI result. This page describes the parts calculations share:
 `schema`, `system`, `numerics` and `output`, the geometry forms, the number
 rules and the common errors. The sections `method`, `basis` and `symmetry`
 are described on the page of each executable that reads them. The normative
@@ -60,6 +61,7 @@ does not.
 | `basis` | object | per executable | Basis set; see [`mahoqc-integrals`](mahoqc-integrals.md#the-basis-section) |
 | `symmetry` | object | no | Point-group options; see [Symmetry](symmetry.md) |
 | `frequencies` | object | no | Per-atom mass overrides; accepted only by [`mahoqc-frequencies`](mahoqc-frequencies.md#input), as is `numerics.thresholds.finite_difference_step` |
+| `ci` | object | only for CI | Required `method` and [CI controls](mahoqc-ci.md#input); rejected by other calculations |
 | `mp2` | object | no | `frozen_core` (default 0) and `memory_mib` (default 512); only [`mahoqc-mp2`](mahoqc-mp2.md#input) accepts it |
 | `optimization` | object | no | Optimizer settings, accepted only by [`mahoqc-optimize`](mahoqc-optimize.md#input); every other executable refuses it as an unknown key |
 | `numerics` | object | yes | Scalar type and numerical settings ([below](#numerics)) |
@@ -76,6 +78,7 @@ or refuses:
 | [`mahoqc-symmetry`](mahoqc-symmetry.md) | **refused** (unknown key) | optional | read (`point_group`, `subgroup` only) |
 | [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md) | **required** | **required** | read (enabled by default), as for `mahoqc-scf` |
 | [`mahoqc-frequencies`](mahoqc-frequencies.md) | **required** | **required** | read for the reference only (enabled by default) |
+| [`mahoqc-ci`](mahoqc-ci.md) | **required**, RHF or ROHF | **required** | read (enabled by default), CI blocks by the largest commuting sign subgroup of the final group |
 | [`mahoqc-mp2`](mahoqc-mp2.md) | **required**, RHF or UHF | **required** | read (enabled by default), same final group for SCF and MP2 |
 | [`mahoqc-optimize`](mahoqc-optimize.md) | **required** | **required** | read (enabled by default), as for `mahoqc-scf`; the working group is kept for the whole optimization |
 

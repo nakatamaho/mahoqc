@@ -34,7 +34,7 @@ ActiveIntegrals<Real> transform_active(const scf::ScfProblem<Real>& problem,
                     "ci.memory_mib");
     }
     const Index limit = memory_mib * unit;
-    const detail::Transform<Real> transform(problem.eri, columns, columns);
+    const detail::Transform<Real> transform(problem.eri, columns, columns, detail::TransformUse::active);
     if (!n) {
         return {};
     }

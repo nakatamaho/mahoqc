@@ -326,7 +326,7 @@ approval or a change to the equations.
 | Abelian blocking from the M4 working group | [M4 subgroup rule](../design/symmetry.md#selecting-a-subgroup) and independent derivation | [M7](../notes/ci/m7-ci-notes.md) | [`DET-EQ-107`](../derivations/ci/ci.md#det-eq-107) | [`DET-EQ-005`](../formulation/ci/ci.md#det-eq-005) | [DET-TR-003, DET-EQ-107 sub-check](../../tools/symbolic/verify_ci.py) (label of a determinant from its occupied codes; elements between different labels vanish exactly when integrals of a nonsymmetric label product are zero); label selection of the spaces checked by the [verifier](../../tools/reference/ci-oracle.py) | [Labels](../design/ci.md#labels), [part A clarifications](../design/ci.md#clarified-in-implementation-m7-part-a) | Part A: label codes of [strings and blocks](../../modules/ci/src/space.cpp) | [typed checks](../../modules/ci/tests/test_spaces.cpp), [verifier](../../tools/reference/ci-oracle.py) | [Part A results](../verification/ci.md#part-a-results), [plan](../verification/ci.md) | Part A (blocks by label code and catalogue order) implemented 2026-12-19; [re-adaptation from M4 in part D](#ci-part-d) |
 | Full-group labels: rotation generators and angular momentum ($\Lambda^2$, $\mathcal L^2$), restriction rule | Independent derivation from the M4 shell actions [`SYM-EQ-006`](../formulation/symmetry/point-groups.md#sym-eq-006), [`SYM-EQ-008`](../formulation/symmetry/point-groups.md#sym-eq-008), [`SYM-EQ-009`](../formulation/symmetry/point-groups.md#sym-eq-009) and general properties of the rotation group; no quantum-chemistry source | [M7](../notes/ci/m7-ci-notes.md#owner-decisions-on-the-review) | [`CI-EQ-112`](../derivations/ci/ci.md#ci-eq-112)–[`CI-EQ-119`](../derivations/ci/ci.md#ci-eq-119), [`CI-EQ-111`](../derivations/ci/ci.md#ci-eq-111) | [`CI-EQ-008`](../formulation/ci/ci.md#ci-eq-008)–[`CI-EQ-013`](../formulation/ci/ci.md#ci-eq-013) | [CI-TR-007 to CI-TR-010](../../tools/symbolic/verify_ci_angular.py) | [Generators](../design/ci.md#generators), [Labels](../design/ci.md#ci-part-e) | [Part E](#ci-part-e) | [Typed tests](../../modules/ci/tests/test_labels.cpp), [verifier](../../tools/reference/ci-oracle.py) | [Measurements](../verification/ci.md#part-e-results) | Implemented in part E |
 | Subspace eigensolver, preconditioner and convergence | [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) (11.4.1)–(11.5.26); [Knowles and Handy (1989)](../references/bibliography.md#knowles-1989) (23)–(26); for comparison (AI second reading, 2026-12-19): [Davidson (1975)](../references/bibliography.md#davidson-1975) pp. 90–91; [Knowles and Handy (1984)](../references/bibliography.md#knowles-handy-1984) (8)–(10), an approximate average | [M7](../notes/ci/m7-ci-notes.md) | [`DAV-EQ-101`](../derivations/ci/ci.md#dav-eq-101)–[`DAV-EQ-103`](../derivations/ci/ci.md#dav-eq-103) | [`DAV-EQ-001`](../formulation/ci/ci.md#dav-eq-001)–[`DAV-EQ-003`](../formulation/ci/ci.md#dav-eq-003) | [DAV-TR-001](../../tools/symbolic/verify_ci.py) | [Thresholds](../design/ci.md#thresholds) | [Spin-averaged diagonal](../../modules/ci/src/hamiltonian.cpp) | [Typed checks](../../modules/ci/tests/test_hamiltonian.cpp) | [Part B](../verification/ci.md#part-b-results) | Diagonal in B; [solver in part C](#ci-part-c) |
-| Integral-file (FCIDUMP) converter | [Knowles and Handy (1989)](../references/bibliography.md#knowles-1989) pp. 80–81 | [M7](../notes/ci/m7-ci-notes.md) | [`CI-EQ-108`](../derivations/ci/ci.md#ci-eq-108) | [`CI-EQ-007`](../formulation/ci/ci.md#ci-eq-007) | Round trip (planned) | [Converter](../design/ci.md#integral-file-converter) | — | — | [Plan](../verification/ci.md) | Reviewed and judged 2026-12-19 (documents only) |
+| Integral-file (FCIDUMP) converter | [Knowles and Handy (1989)](../references/bibliography.md#knowles-1989) pp. 80–81 | [M7](../notes/ci/m7-ci-notes.md) | [`CI-EQ-108`](../derivations/ci/ci.md#ci-eq-108) | [`CI-EQ-007`](../formulation/ci/ci.md#ci-eq-007) | [Independent readback](../../apps/ci/tests/roundtrip.py) | [Converter](../design/ci.md#integral-file-converter) | [Writer](../../apps/fcidump/main.cpp) | [CLI tests](../../apps/ci/tests/test_ci.py) | [Part F](../verification/ci.md#part-f-results) | Writer only, 2026-12-22 |
 
 2026-12-19: AI-assisted documentation only (Pi, Claude Opus 5.5), from the
 owner decisions of 2026-12-19, the design constraint of 2026-12-17, the
@@ -476,6 +476,36 @@ using [skew adjoints](../derivations/ci/ci.md#ci-eq-115), the
 and [follow-up measurements](../verification/ci.md#part-e-follow-up).
 Same source basis and disclosure as above; no new external material or
 relevant prior exposure identified.
+
+### M7 part F: executables (2026-12-22)
+
+AI assistance: Pi, GPT 6.3 astra. From the M7 sources, formulation and
+checks above and the [executable design](../design/ci.md#ci-part-f), with
+no new literature reading or external comparison. No competing QC source
+consulted, copied or translated; no relevant prior source exposure identified.
+
+- The [driver](../../apps/ci/main.cpp) uses [CI controls](../../apps/ci/input.hpp),
+  [common SCF preparation](../../apps/common/scf_calculate.hpp), the part D
+  partition and part B transform. Its [budget](../../apps/ci/plan.hpp) uses
+  [replacement counts](../../modules/ci/src/strings.cpp) for the part A
+  tables before the part C solve. [Output](../../apps/ci/report.hpp) keeps
+  the part E angular gate and per-code restriction evidence. See the
+  [CI manual](../manual/mahoqc-ci.md).
+- [Export](../../apps/fcidump/main.cpp) uses the CI side-cars and
+  [integral-file convention](../manual/mahoqc-fcidump.md). The
+  [test-only reader](../../apps/ci/tests/roundtrip.py) uses the independent
+  [determinant oracle](../../tools/reference/ci-oracle.py). See the
+  [part F measurements](../verification/ci.md#part-f-results).
+
+Part F review fixes (Pi, GPT 6.3 astra): the [planner boundary test](../../apps/ci/tests/test_plan.cpp)
+checks simultaneous storage against the existing [solver](../../modules/ci/src/solver.cpp).
+The [checked writer](../../modules/io/src/sidecar.cpp) adds [exclusive publication](../../modules/io/src/file_access.cpp)
+with a [competing writer check](../../modules/io/tests/test_sidecar.cpp).
+The [active transform](../../modules/posthf/src/active.cpp) distinguishes its
+[range errors](../../modules/posthf/tests/test_transform.cpp) from MP2.
+[CLI checks](../../apps/ci/tests/test_ci.py) cover the [scalar gate](../../modules/io/src/input.cpp),
+root data and exports. See the [review evidence](../verification/ci.md#part-f-review).
+Same MahoQC sources and independence declaration as above; no new mathematics.
 
 ## Black-box validation
 

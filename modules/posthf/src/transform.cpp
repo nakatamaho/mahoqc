@@ -59,8 +59,8 @@ Index memory_bytes(Index mib) {
 
 template <RealScalar Real>
 Transform<Real>::Transform(std::span<const Real> eri, linalg::ConstMatrixView<Real> sigma,
-                           linalg::ConstMatrixView<Real> tau)
-    : eri_(eri), sigma_(sigma), tau_(tau) {
+                           linalg::ConstMatrixView<Real> tau, TransformUse use)
+    : eri_(eri), sigma_(sigma), tau_(tau), use_(use) {
     const Index k = sigma.rows();
     const Index pairs = product(k, k);
     if (product(pairs, pairs) != std::ssize(eri) || tau.rows() != k) {
@@ -153,7 +153,8 @@ PairBlock<Real> Transform<Real>::quarter(Payload& payload, std::span<const Real>
                     sum += term;
                     if (!math::is_finite(sum) || (term == 0 && value != 0 && factor != 0)) {
                         throw Error(ErrorKind::numerical_failure,
-                                    "MP2 contraction range failure at slot " +
+                                    std::string(use_ == TransformUse::active ? "CI" : "MP2") +
+                                        " contraction range failure at slot " +
                                         std::to_string(slot + 1) + ", column " +
                                         std::to_string(id) + ", AO " + std::to_string(ao));
                     }

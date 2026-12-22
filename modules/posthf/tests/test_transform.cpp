@@ -1,4 +1,5 @@
 #include "transform.hpp"
+#include "mahoqc/posthf/transform.hpp"
 
 #include "mahoqc/core/error.hpp"
 #include "mahoqc/core/numerical_context.hpp"
@@ -329,6 +330,24 @@ template <RealScalar Real> void run() {
     model.alpha(0, 0) = 2;
     model.eri[0] = scalar_traits<Real>::largest();
     refuses(ErrorKind::numerical_failure, [&] { model.transform().first(payload, holes); });
+    // The same overflowing first product must identify the calling path.
+    const auto check_range = [](auto run_transform, std::string_view message) {
+        try {
+            run_transform();
+        } catch (const Error& e) {
+            require(e.kind() == ErrorKind::numerical_failure && e.what() == message,
+                    "wrong contraction range diagnostic");
+            return;
+        }
+        throw std::runtime_error("missing contraction range failure");
+    };
+    const std::array<Index, 1> first{0};
+    check_range([&] { model.transform().first(payload, first); },
+                "MP2 contraction range failure at slot 1, column 0, AO 0");
+    const auto c = model.alpha.block(0, 0, 5, 5);
+    const scf::ScfProblem<Real> problem{c, c, c, model.eri, {5, 5, 5, 5}, 1, 1, 0};
+    check_range([&] { transform_active<Real>(problem, c, 1); },
+                "CI contraction range failure at slot 1, column 0, AO 0");
     model.alpha(0, 0) = scalar_traits<Real>::smallest_normal();
     model.eri[0] = model.alpha(0, 0);
     refuses(ErrorKind::numerical_failure, [&] { model.transform().first(payload, holes); });

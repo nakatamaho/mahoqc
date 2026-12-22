@@ -23,6 +23,10 @@ template <RealScalar Scalar> class DenseTwoElectron final : public TwoElectronSo
     // Copy one value per orbit, in CI-EQ-108 compound pair order.
     DenseTwoElectron(Index n, linalg::ConstVectorView<Scalar> unique);
     Index dimension() const noexcept override { return n_; }
+    // Unpacked, first index fastest, for the integral side-car only.
+    std::span<const Scalar> values() const {
+        return {values_.data(), static_cast<std::size_t>(values_.size())};
+    }
     IntegralSymmetry symmetry() const noexcept override { return IntegralSymmetry::real_eightfold; }
     Scalar value(Index p, Index q, Index r, Index s) const override;
     void pair_slice(Index p, Index q, linalg::MatrixView<Scalar> out) const override;

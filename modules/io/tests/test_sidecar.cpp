@@ -10,10 +10,14 @@
 #include "reference_values.hpp"
 #include "test_support.hpp"
 
+#include <cerrno>
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <system_error>
 #include <vector>
+
+#include <unistd.h>
 
 namespace {
 
@@ -553,6 +557,60 @@ void test_temporary_files() {
         second.commit();
     }
     MAHOQC_CHECK(read_bytes(final_path) == "second");
+
+    // A competitor appears after streaming begins. A refused commit releases
+    // the path claim, so a subsequent exclusive writer can publish it.
+    using Writer = mahoqc::io::CheckedFileWriter;
+    const std::filesystem::path target = path / "export";
+    {
+        Writer writer(target);
+        writer.write("ours");
+        write_bytes(target, "competitor");
+        MAHOQC_CHECK_THROWS_AT(writer.commit_exclusive(),
+                               ErrorKind::invalid_input, "file");
+        MAHOQC_CHECK(read_bytes(target) == "competitor");
+    }
+    // Inject faults only in cleanup after the failed exclusive link.
+    for (const bool interrupted : {true, false}) {
+        AtomicFileWriter writer(target);
+        writer.write("ours");
+        const auto temporary = writer.temporary_path();
+        int attempts = 0;
+        const auto cleanup = [&](const char* name) -> int {
+            ++attempts;
+            if (interrupted && attempts > 1) {
+                return ::unlink(name);
+            }
+            errno = interrupted ? EINTR : EACCES;
+            return -1;
+        };
+        try {
+            writer.commit(true, cleanup);
+            MAHOQC_CHECK(false);
+        } catch (const mahoqc::Error& error) {
+            MAHOQC_CHECK(error.kind() == ErrorKind::invalid_input && error.location() == "file");
+            const std::string message = error.what();
+            MAHOQC_CHECK(message.find("Target already exists") != std::string::npos);
+            if (!interrupted) {
+                MAHOQC_CHECK(message.find(temporary.string()) != std::string::npos);
+                const auto reason = std::generic_category().message(EACCES);
+                MAHOQC_CHECK(message.find(reason) != std::string::npos);
+            }
+        }
+        MAHOQC_CHECK(attempts == (interrupted ? 2 : 1));
+        MAHOQC_CHECK(std::filesystem::exists(temporary) == !interrupted);
+        MAHOQC_CHECK(read_bytes(target) == "competitor");
+        std::filesystem::remove(temporary);
+    }
+    std::filesystem::remove(target);
+    {
+        Writer writer(target);
+        writer.write("abc");
+        MAHOQC_CHECK(writer.commit_exclusive() ==
+                     "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        MAHOQC_CHECK(read_bytes(target) == "abc");
+    }
+    std::filesystem::remove(target); // Final directory count also checks for leaked temporaries.
 
     // A writer destroyed before commit removes its temporary file; a failed
     // rename (onto a directory) removes it too.

@@ -135,6 +135,11 @@ struct PairReplacement {
 // groups. Entries of a string are in a fixed order: singles by annihilated,
 // then created orbital; pairs by the annihilated pair, then the created pair,
 // each pair in lexicographic order. The string space must outlive the table.
+struct ReplacementCounts {
+    Index singles, pairs;
+};
+ReplacementCounts replacement_counts(const StringSpace& strings, Index covered_strings);
+
 class ReplacementTable {
   public:
     ReplacementTable(const StringSpace& strings, std::span<const Index> groups);
