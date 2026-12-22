@@ -108,9 +108,8 @@ authoritative bibliographic records.
 - Authors: Peter J. Knowles; Nicholas C. Handy
 - Title: A determinant based full configuration interaction program
 - Container: Computer Physics Communications, 54, 75–83, 1989
-- Publisher item identifier: `0010-4655(89)90033-7`, as printed on the article
 - DOI: [`10.1016/0010-4655(89)90033-7`](https://doi.org/10.1016/0010-4655(89)90033-7) (verified with the Crossref record, 2026-12-19; issue 1, April 1989)
-- Verification: authors, title, journal, volume, pages, and year checked against the article itself. The DOI, which matches the printed publisher item identifier, was added on 2026-12-19 after checking authors, title, journal, volume, issue, pages, and year against the Crossref record. The [M7 notes](../notes/ci/m7-ci-notes.md#sources-consulted) record the pages read for M7.
+- Verification: authors, title, journal, volume, pages, and year checked against the article itself. The DOI was added on 2026-12-19 after checking authors, title, journal, volume, issue, pages, and year against the Crossref record. The [M7 notes](../notes/ci/m7-ci-notes.md#sources-consulted) record the pages read for M7.
 - Relevance to MahoQC: defines the text format for one- and two-electron molecular-orbital integrals that is commonly called FCIDUMP; also a source of the spin-averaged diagonal compared in the M7 derivation.
 
 <a id="codata-2022"></a>

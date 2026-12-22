@@ -1,6 +1,6 @@
 # `mahoqc-scf`
 
-Verified at M6
+Verified at M7
 
 `mahoqc-scf` solves the Hartree–Fock equations for a molecule in a Gaussian
 basis: restricted closed-shell (RHF), unrestricted (UHF) and restricted
@@ -14,9 +14,10 @@ Design: [`docs/design/scf.md`](../design/scf.md) and, for symmetry,
 Source: [`apps/scf/main.cpp`](../../apps/scf/main.cpp) and the SCF driver
 that it shares with [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md) since
 M5 part B, [`mahoqc-optimize`](mahoqc-optimize.md) since M5 part C,
-[`mahoqc-frequencies`](mahoqc-frequencies.md) since M5 part D and
-[`mahoqc-mp2`](mahoqc-mp2.md) since M6 part D
-(the `mp2` and `frequencies` sections, `finite_difference_step`, the `optimization`
+[`mahoqc-frequencies`](mahoqc-frequencies.md) since M5 part D,
+[`mahoqc-mp2`](mahoqc-mp2.md) since M6 part D and
+[`mahoqc-ci`](mahoqc-ci.md) since M7 part F
+(the `ci`, `mp2` and `frequencies` sections, `finite_difference_step`, the `optimization`
 section and the force and displacement thresholds of
 `mahoqc-optimize` are refused here as unknown keys): [`apps/common/scf_driver.hpp`](../../apps/common/scf_driver.hpp),
 [`apps/common/scf_calculate.hpp`](../../apps/common/scf_calculate.hpp),
@@ -138,8 +139,8 @@ and [symmetry design](../design/symmetry.md#restart-and-failure-paths).
 <a id="restart-archive"></a>
 #### Restart archive shared by the SCF family
 
-For `file`, SCF and MP2 accept only SCF; gradient, optimization and frequencies
-accept SCF or SCF-gradient. No program accepts an MP2 output as a restart. Supply a
+For `file`, SCF, MP2 and CI accept only SCF; gradient, optimization and frequencies
+accept SCF or SCF-gradient. No program accepts an MP2 or CI output as a restart. Supply a
 successful version-3 output, not an input or a bare archive. The loader
 uses the source's echoed **original** inline geometry, not the projected
 result. It does not follow an old XYZ path. For either selector, loading
@@ -270,7 +271,7 @@ fastest. The total density is $P^{\alpha} + P^{\beta}$ in the AO basis.
 <a id="symmetry-results"></a>
 ### `results.symmetry`
 
-This table also describes the MP2 and gradient reports, optimization's starting
+This table also describes the CI, MP2 and gradient reports, optimization's starting
 report and frequency `results.reference.symmetry`, not the standalone
 [symmetry output](mahoqc-symmetry.md#output). With symmetry off, `working_group`,
 `working` and `occupations` are null; `working_axes`, `species` and `blocks`

@@ -34,7 +34,8 @@ SPEEDS = ("fast", "slow")
 # error names one of them (docs/design/regression-harness.md, "Expected errors").
 ERROR_KINDS = ("invalid_input", "unsupported", "not_converged", "numerical_failure", "io_failure",
                "internal_error")
-CASE_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+){2,}")
+# The M7 verification table also names five families without a variant.
+CASE_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+){2,}|ci-(?:davidson|ohrohf|precision|errors|fcidump)")
 # The short name of a milestone, as ROADMAP.md writes it (M0, M12), and the
 # name of its directory under regressions/ and samples/: M and the number
 # padded to six digits (M000000, M000012), so that `ls` lists the directories

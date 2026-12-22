@@ -530,7 +530,31 @@ def check_geometry_limits(effective: dict, supplied: dict, scalar: exact.ScalarT
         raise DocumentError([f"Effective symmetry_distance differs from the override in {scalar.tag}"])
 
 
-EXTENDED_SCF_PROGRAMS = ("mahoqc-scf-gradient", "mahoqc-optimize", "mahoqc-frequencies", "mahoqc-mp2")
+EXTENDED_SCF_PROGRAMS = ("mahoqc-scf-gradient", "mahoqc-optimize", "mahoqc-frequencies", "mahoqc-mp2", "mahoqc-ci")
+
+
+def ci_echo(controls: dict, system: dict, output: dict) -> dict:
+    """Expand case controls, including the product of open-shell labels."""
+    try:
+        multiplicity = controls.get('multiplicity', system['multiplicity'])
+        defaults = dict(multiplicity=multiplicity, twice_ms=JsonNumber(str(integer_value(multiplicity) - 1)),
+                        roots=JsonNumber('1'), max_iterations=JsonNumber('100'), solver='auto',
+                        leading_determinants=JsonNumber('5'), memory_mib=JsonNumber('1024'), write_integrals=False)
+        if controls['method'] != 'casci':
+            defaults['frozen_core'] = JsonNumber('0')
+        if 'species' not in controls:
+            defaults['species'] = 'all'
+            if controls['method'] != 'cis':
+                ci = output['results']['ci']
+                codes = {x['label']: integer_value(x['code']) for x in ci['blocking']['labels']}
+                code = 0
+                for orbital in ci['orbitals']['active']:
+                    if orbital['class'] == 'open':
+                        code ^= codes[orbital['label']]
+                defaults['species'], = [name for name, value in codes.items() if value == code]
+        return defaults | controls
+    except (AttributeError, KeyError, TypeError, ValueError):
+        raise DocumentError(['Invalid CI controls or orbital labels']) from None
 
 
 def extended_thresholds(program: str, echo: dict, supplied: dict, output: dict | None, scalar: exact.ScalarType) -> dict:
@@ -541,6 +565,10 @@ def extended_thresholds(program: str, echo: dict, supplied: dict, output: dict |
     if program == "mahoqc-mp2":
         diagnostics = {"mp2_energy_change", "mp2_orbital_gradient", "mp2_resolution", "mp2_gap",
                        "mp2_denominator", "mp2_metric", "mp2_frame", "mp2_leakage", "mp2_character_factor"}
+    elif program == "mahoqc-ci":
+        keys.update(('ci_residual', 'ci_energy_change'))
+        diagnostics = {'ci_spin_squared', 'ci_cluster', 'ci_resolution', 'ci_gap', 'ci_metric',
+                       'ci_angular', 'ci_generator'}
     elif program != "mahoqc-scf-gradient":
         diagnostics.add("energy_resolution")
     if program == "mahoqc-frequencies":
@@ -574,6 +602,8 @@ def extended_thresholds(program: str, echo: dict, supplied: dict, output: dict |
         raise DocumentError(["Invalid results.reference.symmetry" if frequency else "Invalid results.symmetry"])
     unavailable = len(echo["system"]["geometry"]["atoms"]) == 1 or symmetry["detected_group"] == "undetermined"
     inactive = set()
+    if program == 'mahoqc-ci' and symmetry.get('working_group') not in ('O(3)', 'Cinfv', 'Dinfh'):
+        inactive.update(('ci_angular', 'ci_generator'))
     if program == "mahoqc-mp2":
         mp2 = results.get("mp2")
         blocks = mp2.get("blocks") if isinstance(mp2, dict) else None
@@ -659,6 +689,8 @@ def expected_echo(case: Case, scalar_type: exact.ScalarType, input_stem: str = "
             if not isinstance(controls, dict) or not controls.keys() <= {"frozen_core", "memory_mib"}:
                 raise DocumentError(["Invalid mp2 controls"])
             echo["mp2"] = {"frozen_core": JsonNumber("0"), "memory_mib": JsonNumber("512")} | controls
+        elif program == 'mahoqc-ci':
+            echo['ci'] = ci_echo(document.get('ci'), system, output)
         elif program == "mahoqc-frequencies":
             echo["frequencies"] = {"masses": []} | document.get("frequencies", {})
         elif program == "mahoqc-optimize":

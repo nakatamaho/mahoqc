@@ -47,7 +47,7 @@ subset of it there (the integral tests compare every 10th group,
 | [`symmetry.md`](symmetry.md) | Plan (M4): group certificates, projected geometry, AO actions, constrained SCF and black-box comparison |
 | [`gradients.md`](gradients.md) | M5 plan and records A–E: derivative-integral and gradient oracles, optimization and frequency checks, binary32 measurement, regressions, samples and bounded black-box comparisons |
 | [`mp2.md`](mp2.md) | M6: direct AO and determinant oracles, symmetry blocks, spin energies, regressions and external comparison |
-| [`ci.md`](ci.md) | Plan (M7): symbolic checks, independent determinant verifier, analytic cases, invariances, spin and angular-momentum checks, regressions, integral-file round trip and PySCF plan |
+| [`ci.md`](ci.md) | Configuration interaction (M7): symbolic checks, independent determinant verifier, analytic cases, invariances, spin and angular-momentum checks, regressions, integral-file round trip and PySCF comparison |
 
 <a id="test-run-time"></a>
 ## Test run time
@@ -62,6 +62,10 @@ Decision record: owner decision of 2026-12-09 on the test run time.
   2026-12-11 as an exception to this target: about 239 s wall in Debug
   with sanitizers, 17.8 s CPU in Release, labelled `slow`
   (see [M3 timings](scf.md#speed-labels)).
+  On 2026-12-22 the owner also accepted the tests above the target in the M7
+  closure run, because other work loaded the shared host. The exception covers
+  that run only; every affected test and its measured time per configuration
+  are in the [M7 closure run](ci.md#closure-run).
 - **Reference data.** Reference data are representative cases, not exhaustive
   grids: every case type of a verification plan is present, with a sample of
   the combinations where there are many, about 1 MB per module.

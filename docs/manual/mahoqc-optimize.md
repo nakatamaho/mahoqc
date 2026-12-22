@@ -1,6 +1,6 @@
 # `mahoqc-optimize`
 
-Verified at M6
+Verified at M7
 
 The judge's option A supersedes the owner's option D
 of 2026-12-14 ([C19](../design/gradients.md#c19)). The experimental step-span

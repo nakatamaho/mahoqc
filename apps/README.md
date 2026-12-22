@@ -18,11 +18,13 @@ symmetry input helpers, and the M3/M4 SCF driver
 ([`scf_driver.hpp`](common/scf_driver.hpp) with
 [`scf_calculate.hpp`](common/scf_calculate.hpp)) on which `mahoqc-scf`,
 `mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies` and `mahoqc-mp2` are built.
+`mahoqc-ci` also uses that driver. The `mahoqc-fcidump` converter consumes
+saved CI output; its joint round-trip tests live under `ci/tests/`.
 
 The executables are built into `<build>/bin/` and installed into
 `<prefix>/bin/` (more precisely `CMAKE_INSTALL_BINDIR`), next to the
 basis-set data directory `<build>/share/mahoqc/basis/bse/` or
-`<prefix>/share/mahoqc/basis/bse/` that `mahoqc-integrals`, `mahoqc-scf`, `mahoqc-symmetry`, `mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies` and `mahoqc-mp2` read
+`<prefix>/share/mahoqc/basis/bse/` that `mahoqc-integrals`, `mahoqc-scf`, `mahoqc-symmetry`, `mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies`, `mahoqc-mp2` and `mahoqc-ci` read
 ([`docs/design/architecture.md`](../docs/design/architecture.md#build-and-install-layout)):
 
 ```bash
@@ -40,4 +42,6 @@ cmake --install build/dev --prefix <prefix>
 | [`mahoqc-scf-gradient`](scf_gradient/main.cpp) | `scf_gradient` | M5 B | [`gradients.md`](../docs/design/gradients.md#executables) (the M3 SCF followed by the analytic RHF, UHF or ROHF gradient) | [`mahoqc-scf-gradient.md`](../docs/manual/mahoqc-scf-gradient.md) |
 | [`mahoqc-frequencies`](frequencies/main.cpp) | `frequencies` | M5 D | [Hessian and harmonic analysis](../docs/design/gradients.md#hessian-and-frequencies) | [Manual](../docs/manual/mahoqc-frequencies.md) |
 | [`mahoqc-mp2`](mp2/main.cpp) | `posthf` | M6 D | [Conventional MP2](../docs/design/mp2.md) | [Manual](../docs/manual/mahoqc-mp2.md) |
+| [`mahoqc-ci`](ci/main.cpp) | `ci` | M7 F | [Configuration interaction](../docs/design/ci.md) | [Manual](../docs/manual/mahoqc-ci.md) |
+| [`mahoqc-fcidump`](fcidump/main.cpp) | Converter | M7 F | [Integral export](../docs/design/ci.md#integral-file-converter) | [Manual](../docs/manual/mahoqc-fcidump.md) |
 | [`mahoqc-optimize`](optimize/main.cpp) | `optimization` | M5 C | [`gradients.md`](../docs/design/gradients.md#optimizer) (the M3 SCF at the start, then trust-region BFGS with analytic Hartree–Fock gradients) | [`mahoqc-optimize.md`](../docs/manual/mahoqc-optimize.md) |

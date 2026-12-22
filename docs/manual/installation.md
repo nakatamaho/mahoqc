@@ -1,6 +1,6 @@
 # Installation
 
-Verified at M6
+Verified at M7
 
 This page tells you how to build the MahoQC executables, which scalar types a
 build provides, and how to run the tests. The authoritative statements are in
@@ -168,14 +168,14 @@ ctest --test-dir build/release -L regression  # the regression suite
 
 | Label | Selects |
 | --- | --- |
-| `M0` … `M6` | The tests of one milestone (module tests, symbolic verification, regression cases, samples) |
-| `core`, `linalg`, `io`, `system`, `basis`, `integrals`, `scf`, `symmetry`, `scf_gradient`, `optimization`, `frequencies`, `posthf` | The tests of one module (`optimization` also labels the tests of `mahoqc-optimize`) |
+| `M0` … `M7` | The tests of one milestone (module tests, symbolic verification, regression cases, samples) |
+| `core`, `linalg`, `io`, `system`, `basis`, `integrals`, `scf`, `symmetry`, `scf_gradient`, `optimization`, `frequencies`, `posthf`, `ci` | The tests of one module (`optimization` also labels the tests of `mahoqc-optimize`) |
 | `symbolic` | The symbolic verification of the derivations ([`tools/symbolic/`](../../tools/symbolic/verify_system.py)) |
 | `regression` | The regression cases (`regression:<case>:<scalar tag>`) and the check of their files |
 | `fast`, `slow` | The speed class of a regression case: `slow` runs longer than 10 s of CPU time in a Release build |
 | `expected-error` | Regression cases whose specification is an error document |
 | `samples` | The validation of every sample input (`sample:<sample>`) and the check of the samples directory |
-| `oracle` | Ordinary M4 symmetry oracle tests as well as long integral oracle self-checks |
+| `oracle` | Ordinary M4 symmetry and M7 CI oracle tests as well as long integral oracle self-checks |
 | `long` | Checks that take minutes to hours; registered only with `-DMAHOQC_ENABLE_LONG_TESTS=ON` |
 
 A regression case is registered once per scalar type that the build enables
@@ -194,13 +194,13 @@ run directly, without CTest. `--enabled-types` restricts the scalar types;
 executable directory:
 
 ```bash
-python3 tools/run-regression.py --milestone M6 --enabled-types binary64 --bin-dir build/release/bin
-python3 tools/run-regression.py --case scf-rhf-water-sto3g --scalar-type binary32 --bin-dir build/release/bin
+python3 tools/run-regression.py --milestone M7 --enabled-types binary64 --bin-dir build/release/bin
+python3 tools/run-regression.py --case ci-precision --scalar-type binary32 --bin-dir build/release/bin
 ```
 
-The first command includes the [M6 MP2 cases](../../regressions/M000006/README.md)
+The first command includes the [M7 CI cases](../../regressions/M000007/README.md)
 and all earlier milestones that list binary64. The
-[external comparison](../verification/mp2.md#external-mp2)
+[external comparison](../verification/ci.md#external-ci)
 is separate. No external chemistry package is needed to build, run or test MahoQC.
 
 The rules of the regression suite are in

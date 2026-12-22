@@ -1,6 +1,6 @@
 # `mahoqc-fcidump`
 
-Verified at M7 part F
+Verified at M7
 
 Write an active-space Hamiltonian from a **successful CI calculation**.
 This converter neither runs SCF nor reads FCIDUMP. There is no integrals-only
@@ -23,6 +23,8 @@ The request is its own JSON object, **not** a calculation document.
 | `file` | Required nonempty string | New text file in an existing directory. Do not redirect stdout here. |
 | `species` | String, defaults to the only returned blocking label | Required if several labels returned roots. Choose one `results.ci.roots[].label`, not `all` or a full-group name. |
 
+The [water converter sample](../../samples/M000007/ci-fcidump/README.md)
+shows both commands, including the stdin request.
 Both paths are relative to the request directory (working directory on stdin)
 unless absolute. The source's echoed `output.directory` is relative to the
 **source document**. Save it beside the original calculation input, or adjust
@@ -61,7 +63,9 @@ Each data line gives a decimal hartree value and four one-based indices.
 Two-electron values use chemist order `(pq|rs)`, larger index first within
 each pair and larger pair first, in increasing compound order. Next come the
 lower triangle of the inactive Fock matrix with two trailing zeros and finally
-the nuclear plus inactive energy with four zeros. Only symmetry-forbidden
+the nuclear plus inactive energy with four zeros. The writer puts this
+energy last by choice. EOF ends the data, not the four-zero record.
+Only symmetry-forbidden
 records are omitted. Allowed zeros are retained. Precision suffices to read
 back the working type.
 
@@ -85,7 +89,10 @@ Standard output is [version-3 JSON](outputs.md), not the integral text.
 `input` echoes the request, `thresholds` is empty. `results.fcidump` contains
 `file`, `sha256` of the text, integer `two_body_records`, `one_body_records`,
 `core_records` (one), `ms2`, `isym` and `labels` (entries `code` starting at
-one and `label`). No additional side-cars or converter warnings. The converter
+one and `label`). No additional side-cars or converter warnings. The converter does not
+call BLAS: `provenance.libraries.blas_lapack` is `none` and
+`provenance.threads.linear_algebra` is null for binary32 and binary64
+(1 for the serial extended types). The converter
 loads both arrays; the CI solve's memory budget does not apply.
 
 Publication requires hard links in the target directory (clarified in implementation (M7 part F)).

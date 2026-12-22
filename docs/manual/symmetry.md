@@ -1,6 +1,6 @@
 # Symmetry
 
-Verified at M6
+Verified at M7
 
 Point-group symmetry (milestone M4) is used by
 [`mahoqc-symmetry`](mahoqc-symmetry.md), which detects the group, projects the
@@ -8,7 +8,12 @@ geometry and builds the symmetry-adapted orbital basis on its own, and
 [`mahoqc-scf`](mahoqc-scf.md), which uses the same steps to constrain the SCF
 solution. [`mahoqc-mp2`](mahoqc-mp2.md) uses the final SCF working group
 for both spins and requires whole, resolved frozen spaces. It does not
-lower the group further. [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#symmetry-behaviour)
+lower the group further. [`mahoqc-ci`](mahoqc-ci.md#output) uses a
+commuting sign subgroup for blocking and reports labels of the final
+SCF group where they can be assigned. See the
+[O2 example](../../samples/M000007/ci-fci-o2-singlet/README.md) for how
+whole-level occupations preserve the linear group.
+[`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#symmetry-behaviour)
 runs the SCF of `mahoqc-scf` with the same options and checks the gradient
 against the working group, and [`mahoqc-optimize`](mahoqc-optimize.md#symmetry-behaviour)
 keeps the working group of the starting geometry for a whole geometry

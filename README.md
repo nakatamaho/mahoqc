@@ -23,7 +23,10 @@ gradients, geometry optimization, frequencies) and M6 (conventional
 [MP2 transformation and energy](docs/design/mp2.md)) are done. M7
 (configuration interaction) started on 2026-12-19; its
 [design](docs/design/ci.md) was reviewed and judged on 2026-12-19 and awaits
-owner approval, and nothing of it is implemented yet. The order of work is defined in
+owner approval. [CI](docs/manual/mahoqc-ci.md) and
+[FCIDUMP export](docs/manual/mahoqc-fcidump.md) are implemented;
+see the [M7 examples](samples/M000007/README.md) and
+[verification record](docs/verification/ci.md). The order of work is defined in
 [`ROADMAP.md`](ROADMAP.md), and [`HISTORY.md`](HISTORY.md) records when each
 milestone started and finished.
 

@@ -6,7 +6,10 @@ projector) is implemented, with the
 [clarifications of part A](#clarified-in-implementation-m7-part-a). Part B
 implements the [Hamiltonian](#hamiltonian-action); part C adds the
 [eigensolvers](#eigensolvers). Part D adds the [orbital partition](#ci-part-d).
-Part E adds [full-group labels](#ci-part-e). Part F adds [both executables](#ci-part-f); G remains open. The
+Part E adds [full-group labels](#ci-part-e). Part F adds [both executables](#ci-part-f).
+Part G adds [regressions](../verification/ci.md#regression-cases),
+[samples](../../samples/M000007/README.md) and the
+[external comparison](../verification/ci.md#external-ci). The
 [owner decisions of 2026-12-19](../notes/ci/m7-ci-notes.md#scope), the
 [owner decisions on the review](../notes/ci/m7-ci-notes.md#owner-decisions-on-the-review)
 of the same day and the design constraint of 2026-12-17 are binding. The
@@ -15,8 +18,8 @@ the [notes](../notes/ci/m7-ci-notes.md#decisions-on-the-open-questions);
 see the [part C calibration](../verification/ci.md#part-c-results) for solver
 defaults. See also the [angular checks](../verification/ci.md#angular-momentum-checks). The mathematics is in the
 [formulation](../formulation/ci/ci.md) and the [derivation](../derivations/ci/ci.md);
-this document does not redefine it. Evidence is planned in the
-[verification plan](../verification/ci.md).
+this document does not redefine it. See the
+[verification record](../verification/ci.md) for evidence.
 
 ## Modules and dependencies
 
@@ -827,7 +830,9 @@ pp. 80–81. Decisions settled in review on 2026-12-19:
 
 Then two-electron records in increasing compound pair order of $\mathcal U$,
 one-electron records with $p\ge q$, and the core-energy record last, one
-record per line as value followed by four integers. Values are decimal with
+record per line as value followed by four integers. EOF ends the data.
+The four-zero record carries energy, not a terminator; putting it last is
+a writer choice. Values are decimal with
 enough significant digits to round-trip the working type (17 for binary64).
 The output JSON lists the file, its SHA-256, record counts and the
 code-to-label map. No reader is part of M7 (owner decision); tests use an

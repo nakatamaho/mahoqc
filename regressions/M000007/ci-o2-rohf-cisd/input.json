@@ -1,0 +1,53 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {
+      "file": "../../molecules/o2.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 3
+  },
+  "basis": {
+    "name": "sto-3g"
+  },
+  "method": {
+    "name": "rohf"
+  },
+  "numerics": {
+    "scalar_type": "binary64"
+  },
+  "ci": {
+    "method": "cisd",
+    "frozen_core": 2,
+    "multiplicity": 3,
+    "roots": 2
+  },
+  "symmetry": {
+    "enabled": true,
+    "occupations": [
+      {
+        "species": "sigma_g+",
+        "alpha": 3,
+        "beta": 3
+      },
+      {
+        "species": "sigma_u+",
+        "alpha": 2,
+        "beta": 2
+      },
+      {
+        "species": "pi_g",
+        "alpha": 2,
+        "beta": 0
+      },
+      {
+        "species": "pi_u",
+        "alpha": 2,
+        "beta": 2
+      }
+    ]
+  }
+}

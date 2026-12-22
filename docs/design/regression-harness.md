@@ -30,6 +30,30 @@ regressions/
 A case is named `<method>-<molecule>-<variant>`, in lower case with hyphens. Its
 `input.json` refers to the geometry by relative path,
 `../../molecules/<name>.xyz`, and never copies it.
+The [M7 case table](../verification/ci.md#regression-cases) also fixes five
+short family names: `ci-davidson`, `ci-ohrohf`, `ci-precision`, `ci-errors`
+and `ci-fcidump`. Each is a case; additional runs have suffixes, not extra
+inputs within the same directory. The runner expands CI defaults including
+the product of open-orbital labels, checks effective CI thresholds, and
+compares [discrete state data and angular expectations](../../tools/mahoqc_regression/ci_checks.py)
+in addition to the specified numerical quantities. The `ci-fcidump` case
+runs `mahoqc-ci` and tests the sibling converter on fixed archived arrays;
+its [additional byte reference](../../regressions/M000007/README.md) shares
+the provenance and side-car directory of the CI self reference.
+
+<a id="ci-spin-check"></a>
+**CI spin check.** Compare `multiplicity` and `twice_ms` exactly with the
+archive. The assigned `spin` is a real inverse, not a label
+([`SPN-EQ-004`](../formulation/ci/ci.md#spn-eq-004)). For every root take
+$T$ as half the archived multiplicity minus one half, $q$ as the reported
+dimensionless `spin_squared.value`, $x$ as `spin` and $t$ as the archived
+`thresholds.ci_spin_squared`. In exact rational arithmetic on the decimal
+tokens or strings, require $1+4q\ge0$, $2x\ge-1$ and all pairwise distances
+among $q$, $T(T+1)$ and $x(x+1)$ at most $t$. The last two differ by
+$(x-T)(x+T+1)$ up to sign. This tests the assignment in squared-spin units,
+allows tiny signed singlet roundoff and excludes the other quadratic branch.
+Missing or invalid values fail. The ordinary typed expectation comparison
+against the archive still applies independently.
 
 <a id="milestone-directories"></a>
 ### Milestone directories
@@ -707,8 +731,11 @@ The registration list `SYMMETRY_CAPABLE` selects `io_check_input --symmetry`
 for SCF and standalone symmetry samples. This permits a positive finite
 `symmetry_distance` even with implicit controls. `MP2_CAPABLE` selects
 `--mp2` for MP2 samples: the same override plus the owned `mp2` object in
-both reader passes. Its member checks belong to `mahoqc-mp2`. Other consumers do not
-accept that override, regardless of the input sections.
+both reader passes. `CI_CAPABLE` similarly selects `--ci` and the `ci`
+object. Member checks belong to `mahoqc-mp2` and `mahoqc-ci` respectively.
+The converter example validates its calculation input here; its README
+supplies the separate export request. Other modes of the sample reader do
+not accept that override, regardless of the input sections.
 
 `io_check_input` exits with 0 for a valid input, 1 for an invalid one or one
 that cannot be read, with the error kind, location, and message, and 2 for a

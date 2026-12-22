@@ -1,9 +1,10 @@
 # MahoQC user manual
 
-Verified at M6
+Verified at M7
 
 See the
-[worked examples](getting-started.md) and [M6 verification record](../verification/mp2.md#part-e).
+[worked examples](getting-started.md), [CI samples](../../samples/M000007/README.md)
+and [M7 verification record](../verification/ci.md#regression-cases).
 
 This manual is for people who run the MahoQC executables. It describes what
 each executable does, every input key, every output member, the side-car
@@ -18,7 +19,7 @@ The manual describes; it does not define. The mathematics is defined in
 design document differ, the design document is authoritative; please report
 the difference. The manual covers M0–M5 and [conventional MP2](mahoqc-mp2.md)
 through M6 part E, plus [CI](mahoqc-ci.md) and [FCIDUMP export](mahoqc-fcidump.md)
-in M7 part F. Milestone status is tracked in
+through M7 part G. Milestone status is tracked in
 [`ROADMAP.md`](../../ROADMAP.md), not inferred from manual coverage.
 
 <a id="how-to-read-it"></a>

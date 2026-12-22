@@ -39,7 +39,7 @@ concurrency:
 # M3 SCF module, executable, symbolic and regression tests for their enabled
 # types, plus M4 field, sample and representative regression checks and
 # the M5 binary64 and M6 binary64 regression cases and M6 samples, and the
-# M7 part A typed, verifier and symbolic tests (ci-spaces, ci-oracle-spaces,
+# M7 regressions, samples and part A typed, verifier and symbolic tests (ci-spaces, ci-oracle-spaces,
 # symbolic-ci).
 # SymPy is installed for the symbolic verification, which is skipped,
 # and so fails the job, without it. Every configure step names the interpreter of the apt
@@ -137,6 +137,47 @@ jobs:
             --require sample:mp2-water-frozen
             --require sample:mp2-oh-uhf
             --require sample:mp2-methane-blocks
+            --require regression:ci-casci-water:binary64
+            --require regression:ci-cis-ammonia:binary64
+            --require regression:ci-cis-h2:binary64
+            --require regression:ci-cis-h2-triplet:binary64
+            --require regression:ci-cis-water:binary64
+            --require regression:ci-cis-water-triplet:binary64
+            --require regression:ci-cisd-water:binary64
+            --require regression:ci-davidson:binary64
+            --require regression:ci-errors:binary64
+            --require regression:ci-errors-memory:binary64
+            --require regression:ci-errors-projection:binary64
+            --require regression:ci-errors-roots:binary64
+            --require regression:ci-errors-split:binary64
+            --require regression:ci-fci-carbon:binary64
+            --require regression:ci-fci-carbon-singlet:binary64
+            --require regression:ci-fci-h2:binary64
+            --require regression:ci-fci-nitrogen:binary64
+            --require regression:ci-fci-o2:binary64
+            --require regression:ci-fci-o2-singlet:binary64
+            --require regression:ci-fci-o2-zero:binary64
+            --require regression:ci-fci-water:binary64
+            --require regression:ci-fci-water-core:binary64
+            --require regression:ci-fci-water-core-off:binary64
+            --require regression:ci-fci-water-off:binary64
+            --require regression:ci-fcidump:binary64
+            --require regression:ci-o2-rohf:binary64
+            --require regression:ci-o2-rohf-cisd:binary64
+            --require regression:ci-o2-rohf-singlet:binary64
+            --require regression:ci-ohrohf:binary64
+            --require regression:ci-ohrohf-cisd:binary64
+            --require regression:ci-ohrohf-cisd-minus:binary64
+            --require regression:ci-ohrohf-minus:binary64
+            --require regression:ci-precision:binary32
+            --require regression:ci-precision:binary64
+            --require sample:ci-casci-water
+            --require sample:ci-cis-water
+            --require sample:ci-cisd-water
+            --require sample:ci-fci-water
+            --require sample:ci-fci-o2-singlet
+            --require sample:ci-ohrohf-cisd
+            --require sample:ci-fcidump
             --require ci-spaces
             --require ci-oracle-spaces
             --require symbolic-ci
@@ -397,6 +438,8 @@ jobs:
           --require regression:scf-uhf-li-sto3g:mpfr-256
           --require regression:scf-uhf-oh-sto3g:binary128
           --require regression:scf-uhf-oh-sto3g:mpfr-256
+          --require regression:ci-precision:binary128
+          --require regression:ci-precision:mpfr-256
           --require ci-spaces-mpfr
           $M3_REQUIRED_TESTS
           build

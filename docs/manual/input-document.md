@@ -1,6 +1,6 @@
 # The input document
 
-Verified at M6
+Verified at M7
 
 Each calculation reads one `mahoqc-input` JSON document, version 2.
 The [FCIDUMP converter](mahoqc-fcidump.md#input) instead reads a request
@@ -189,6 +189,9 @@ of the same name is replaced.
 
 <a id="errors-common-to-all-executables"></a>
 ## Errors common to all executables
+
+The schema and calculation sections below apply to `mahoqc-input`. For the
+separate converter request, see [FCIDUMP errors](mahoqc-fcidump.md).
 
 Errors are reported in the error document described under
 [Outputs](outputs.md#error-documents), with exit status 1. These examples

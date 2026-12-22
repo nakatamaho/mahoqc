@@ -280,8 +280,12 @@ $$
 $$
 
 Each set is restricted to the requested $N^{\mathcal A}_{\sigma}$ and target
-label; every set is a union of sectors, hence spin complete and invariant
-under rotations within each class ([`CI-EQ-102`](../../derivations/ci/ci.md#ci-eq-102)).
+label. The level filters use spin-summed class populations, so the selected
+unions retain whole configurations at fixed projection and label. This
+ensures spin completeness, unlike fixation of six spin-resolved class counts
+alone. Class rotations preserve the unblocked space; for an individual block
+restrict them to symmetry-compatible rotations
+([`CI-EQ-102`](../../derivations/ci/ci.md#ci-eq-102)).
 CASCI and full CI differ only in their orbital partition.
 
 The CIS model is defined as the span of the sectors with $L\le1$ with the

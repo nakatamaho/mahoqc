@@ -1,12 +1,14 @@
-# Verification plan for configuration interaction
+# Verification of configuration interaction
 
-M7 plan, reviewed and judged on 2026-12-19; awaiting owner approval. Part A
+M7 plan reviewed and judged on 2026-12-19; closure awaits owner approval. Part A
 is implemented and its results are recorded in
 [part A results](#part-a-results); see also [part B results](#part-b-results).
 See [part C results](#part-c-results) for the solvers and
 [part D results](#part-d-results) for reference orbitals. See
 [part E results](#part-e-results) for labels and [part F results](#part-f-results)
-for the executables. Part G remains open. It covers the
+for the executables. Part G adds the [regressions](#regression-cases),
+[samples](#samples) and [external comparison](#external-ci).
+This record covers the
 [derivation](../derivations/ci/ci.md), the [formulation](../formulation/ci/ci.md)
 and the [design parts A–G](../design/ci.md#implementation-parts). Results and
 failures are recorded separately for source fidelity, mathematical
@@ -19,20 +21,34 @@ correctness and implementation correctness, following the
 The passages read while drafting and while fixing the review, with pages and
 equation numbers, are in the [notes](../notes/ci/m7-ci-notes.md#sources-consulted).
 The ten primary papers supplied by the owner on 2026-12-19 were read on page
-images on the same day; see [below](#second-reading). Before
-the exit of M7 a second reader, separate from the implementer, checks:
+images on the same day; see [below](#second-reading).
 
-- MEST chapters 1, 2, 10, 11 and the cited passage of chapter 12 against
-  [`DET-EQ-101`](../derivations/ci/ci.md#det-eq-101) to
-  [`DAV-EQ-102`](../derivations/ci/ci.md#dav-eq-102), especially the string
-  order and phases, the spin identity, the generalized Brillouin
-  conditions, the inactive Fock matrix and energy, and the noninteracting
-  model (CID versus CISD);
-- Knowles and Handy (1989) against the [integral-file records](../formulation/ci/ci.md#ci-eq-007),
-  the `MS2` remark of the [converter](../design/ci.md#integral-file-converter)
-  and the [spin-averaged diagonal](../derivations/ci/ci.md#dav-eq-103);
-- each primary paper against the step that cites it (done for the ten
-  papers below by an AI reader; a human check remains open).
+**Separate reading, 2026-12-22.** An independent AI second reader (Pi,
+OpenAI GPT-6.3 Astra), not a human reviewer, checked rendered page images
+of the cited passages of MEST (chapters 1, 2, 10–12) and Knowles and Handy
+(1989). MEST gives the inactive matrix on p. 622 and energy on p. 623.
+Its generalized stationarity is spin summed; the [high-spin specialization](../derivations/ci/ci.md#ci-eq-104)
+allows individual closed–virtual couplings. Its (11.3.13) is CID; local
+parity and fragment-number conservation extend it to the [reference-connected
+CISD branch](../derivations/ci/ci.md#ci-eq-107) only. Knowles and Handy's
+exchange average agrees at maximal projection and `MS2` means twice the
+spin. General fixed projection and the absent open-pair term for $k<2$
+are [local](../derivations/ci/ci.md#dav-eq-103), as is writing twice the
+projection. The core Fock example does not specify the separate scalar's
+[decomposition or nuclear contribution](../formulation/ci/ci.md#ci-eq-002).
+
+The [follow-up reading](../notes/ci/m7-ci-notes.md#interface-reading)
+superseded the initial record-layout reservation: **ACCEPT**, no record-format
+discrepancy. The owner's
+[authorization](../../SOURCE_INDEPENDENCE.md#interface-specifications-maintained-as-source)
+covered only printed interface facts on pp. 80–81 §3.3, the program listing on p. 81
+included; no code was copied, and the writer predates this reading. The `FCI` namelist, value-first fields,
+chemist pairs, third- then first-index tests, zero patterns, EOF termination
+and permission to omit permutation duplicates and zeros agree with
+[`CI-EQ-007`](../formulation/ci/ci.md#ci-eq-007) and the [writer](../../apps/fcidump/main.cpp).
+Scalar last and retention of symmetry-allowed zeros are writer choices.
+This static check is separate from implementation and [interoperability](#external-ci).
+A human reading remains open.
 
 <a id="second-reading"></a>
 ### AI second reading of the primary papers (2026-12-19)
@@ -64,7 +80,7 @@ these findings.
 3. **Approximate versus exact averaging.** [Knowles and Handy (1984)](../references/bibliography.md#knowles-handy-1984),
    p. 317, approximate the spin-averaged diagonal with the largest exchange
    integral; [`DAV-EQ-103`](../derivations/ci/ci.md#dav-eq-103) is the exact
-   average, compared with Knowles and Handy (1989) only.
+   average, compared with Knowles and Handy (1989) at maximal projection only.
 4. **Conventions.** Condon's replacement rules carry a factor 2 for his
    pair sum and no explicit phase; Olsen et al. and Löwdin use flip and
    projector conventions that give the same relations as
@@ -171,10 +187,11 @@ The verifier is a few hundred lines; it is not a second production solver.
   and triplet CIS excitation energies.
 - RHF Brillouin decoupling: in CISD the reference couples to no single;
   for ROHF the couplings obey [`CI-EQ-104`](../derivations/ci/ci.md#ci-eq-104).
-- Noninteracting copies: CISD correlation of one to four copies follows
-  [`CI-EQ-107`](../derivations/ci/ci.md#ci-eq-107); full CI and CASCI with
-  direct-sum active spaces are additive. This shows size inconsistency of
-  truncated CI as an expected property, not a defect.
+- Noninteracting copies: reference-connected CISD correlation of one to
+  four copies follows [`CI-EQ-107`](../derivations/ci/ci.md#ci-eq-107);
+  nonadditivity for multiple copies with nonzero coupling is expected.
+  The separated neutral product has additive energy in full CI and in
+  CASCI with compatible direct-sum active spaces.
 - ROHF CIS for a spin below the reference spin: with a triplet-type class
   structure (one closed, two open, two virtual orbitals) the singlet roots
   of $L\le1$ include the open-shell rearrangements of $L=0$, and the triplet
@@ -291,14 +308,14 @@ case and investigated through the formulation. Every scalar type runs the
 small cases; binary32 runs the dense path and the shifted Davidson path and
 its results are reported as measured.
 
+<a id="regression-cases"></a>
 ## Regression cases
 
-Cases under `regressions/M000007/`, spherical STO-3G unless stated, binary64
-unless stated, with self references as change detectors only
-([harness rules](../design/regression-harness.md)). The case list was
-settled in review on 2026-12-19; each case is checked before it is fixed,
-in particular that the reference keeps the full group where labels are
-expected.
+The [M7 cases](../../regressions/M000007/README.md) use spherical STO-3G,
+binary64 unless stated. Each row is a family: separate inputs for each
+spin, projection, freeze, symmetry setting or refusal (33 directories,
+36 case/type pairs). Self references from clean `a1a1459` are change
+detectors only ([harness rules](../design/regression-harness.md)).
 
 | Case | Content |
 | --- | --- |
@@ -319,16 +336,57 @@ expected.
 | `ci-errors` | UHF refused, explicit label with too many roots, bad projection parity, memory limit, split frozen level |
 | `ci-fcidump` | Converter output for the water CASCI case, compared byte for byte |
 
+### Part G preflight (2026-12-22)
+
+Checked each input with the clean GCC Release producer before archiving
+its output. All energies below are in hartree.
+
+- H2 kept Dinfh. Both even states were `sigma_g+` and passed the independent
+  [two-state check](../../tools/mahoqc_regression/ci_checks.py) against
+  [CI-EQ-106](../derivations/ci/ci.md#ci-eq-106). Both CIS roots were `sigma_u+`.
+- C2v water: dense full CI −75.01315481210304 (133 determinants in the
+  block); Davidson −75.01315481210298 in 14 iterations, difference below
+  the $4.80\times10^{-12}$ Ritz change limit. Switching off symmetry changed
+  either frozen-core choice by at most $1.1\times10^{-13}$. CIS returned
+  ten roots per spin. OH descended to C2v with null angular data at both
+  projections. Ammonia kept C3v with Cs blocks: five named singlets and
+  ten unnamed components of E pairs.
+- Automatic O2 core filling split `pi_g` in beta and descended to D2h.
+  Fixed whole-level counts as in the [M4 example](../../samples/M000004/sym-rohf-oxygen-counts/README.md)
+  kept Dinfh, including in the split-cut refusal. Both triplet projections
+  gave `sigma_g-` within $1.3\times10^{-13}$ of each other. Singlets
+  included `delta_g` and `sigma_g+`; ROHF CIS admitted levels 0 and 1
+  for singlets. Both atoms kept O(3) with D2h blocks. The carbon ground
+  triplet and lowest two singlet terms gave `P_g`, `D_g`, `S_g`;
+  nitrogen gave `S_u`.
+- Axis-aligned water in binary32 hit the documented contraction range
+  guard (slot 2, column 4, AO 3). No threshold or code changed. For the
+  cross-precision case use the [same geometry rigidly rotated](../../regressions/molecules/water-rotated.provenance.json)
+  in **all** types. C2v and the 133-determinant block survived. Preflight
+  wall seconds including HF in binary32/64/128 and MPFR-256 respectively:
+  0.127, 0.100, 0.912, 2.863. The first energy was −75.01314, the last
+  two agreed through −75.01315481210298102345435569659. This Release preflight alone
+  did not suggest a `long` check; it did not establish default-run timing
+  in every configuration (see [review timings](#part-g-fix)).
+- The five refusals are hand-written `expected_errors`, without self
+  references. In scratch copies the runner accepted unchanged H2 and
+  converter controls, then rejected each individual change: total energy,
+  full label, spin squared, angular value, space levels, group, active
+  count or a single byte of the archived file. These controls exercised
+  the runner with saved results, not additional solves.
+
+<a id="samples"></a>
 ## Samples
 
-`samples/M000007/` holds water CISD, water CIS with all labels, water
+[Seven examples](../../samples/M000007/README.md) cover water CISD, water CIS with all labels, water
 CASCI(4,4), water full CI, OH ROHF CISD, O2 full CI with labels and a
 converter example, each with the input and a short description and no
 reference values.
 
+<a id="integral-file-round-trip"></a>
 ## Integral-file round trip
 
-A test-only Python reader, written from [`CI-EQ-007`](../formulation/ci/ci.md#ci-eq-007)
+The [test-only Python reader](../../apps/ci/tests/roundtrip.py), written from [`CI-EQ-007`](../formulation/ci/ci.md#ci-eq-007)
 and the paper, parses the header and records of `mahoqc-fcidump` output,
 rebuilds the full arrays through the eightfold equalities, and compares
 them with the `ci_integrals` side-cars of the same run within the
@@ -336,24 +394,115 @@ decimal round-trip bound. The verifier then computes full CI from the
 parsed file and compares with `mahoqc-ci`. Checks: every unique nonzero
 value appears exactly once, no forbidden record appears, codes multiply by
 exclusive or, `NELEC`, `MS2` ($N^{\mathcal A}_{\alpha}-N^{\mathcal A}_{\beta}$) and
-`ISYM` agree with the run.
+`ISYM` agree with the run. See [part F measurements](#part-f-results)
+and [review fixes](#part-f-review) for exact allowed-value recovery and
+independent energy brackets. Separately, `ci-fcidump` re-exports fixed
+water CASCI arrays to avoid treating HF rounding or sign changes as format
+changes. Its 912 bytes (SHA-256 `85395f9e5a47f6825cdc7f1ad6318fc7b1fa2727e8cb011620057cca2881c200`)
+are compared directly, including the namelist and final newline.
 
-## Black-box comparison with PySCF (plan)
+<a id="external-ci"></a>
+## Black-box comparison with PySCF
 
-Only the documented user interface of PySCF is used, as in M2–M6; no source
-or internals are read. The version is recorded. Planned comparisons on
-matched geometry, basis (spherical STO-3G), retained space and converged
-references: full CI for RHF and ROHF references (orbital invariant),
-RHF CISD, RHF CIS singlets and triplets through the Tamm–Dancoff interface,
-RHF CASCI, and full CI from the converter's file read by PySCF's documented
-integral-file reader, which is also the acceptance test of the `&FCI ... /`
-header. ROHF CIS and CISD are not compared, because the class-sector spaces
-of [`CI-EQ-004`](../formulation/ci/ci.md#ci-eq-004) are larger than the
-determinant ROHF spaces of other programs. The agreement limits are set
-before the runs from the matched SCF energy differences and both
-convergence thresholds, recorded with justification, and not relaxed
-afterwards. External agreement is a cross-check, not verification of the
-formulation.
+**Limits fixed before execution, 2026-12-22.** Use the M6 matched-branch
+[absolute gates](mp2.md#external-mp2): $10^{-8}$ hartree for HF and each
+CI total or CIS excitation, $10^{-7}$ for each occupied or inactive
+projector distance in the overlap metric. Require the full AO rank and
+agreement of both mapped overlap and kinetic matrices to $10^{-10}$ of
+their respective largest magnitudes. These are small binary64 STO-3G
+systems. The energy allowance includes the actual HF offset (also gated
+separately), orbital relaxation and integral rounding: it exceeds 100
+times the sum of MahoQC HF and CI gradient/residual limits (each
+$1.46\times10^{-11}$), external HF gradient ($10^{-11}$), TDA residual
+($10^{-11}$) and iterative energy thresholds (external HF $10^{-14}$,
+CI $10^{-13}$; native energy changes $4.81\times10^{-12}$ or less).
+This is an empirical comparison budget, not a forward-error theorem.
+For the exported (4,4) Hamiltonian there is no HF mismatch: require
+$10^{-10}$ hartree, about seven native residual limits. No relaxation
+on failure.
+
+**Target checks added at review.** Use the [input defaults](../manual/mahoqc-ci.md#input)
+for method (required), multiplicity and projection, not the native answer.
+Check these three fields before matching HF. The reference stays RHF for
+both water CIS targets. Require ten native excitations per spectrum (five
+occupied times two virtual; `all` with `roots` per label), two native CISD
+roots before comparing just the first total, and one native root for each
+FCI and CASCI run. Apply the [spin check](../design/regression-harness.md#ci-spin-check)
+to every native root with the requested target and the independent
+[binary64 budget](../design/ci.md#thresholds) $8\sqrt{2^{-52}}$, not a
+reported threshold. Require external convergence and counts for each
+comparison. The lowest external fixed-projection energies without explicit
+total-spin or spatial selection assume the matching native ground branch;
+agreement cannot establish the external spin or label.
+
+Run [compare-ci.py](../../tools/blackbox/compare-ci.py) offline with
+`<pyscf-venv>/bin/python -I tools/blackbox/compare-ci.py <build>/bin`.
+PySCF 2.15.1, NumPy 2.5.5; clean GCC Release `a1a1459`, CODATA2022,
+binary64, one thread. Checked public calls in the API documentation for
+[GTO](https://pyscf.org/pyscf_api_docs/pyscf.gto.html),
+[basis parsing](https://pyscf.org/pyscf_api_docs/pyscf.gto.basis.html),
+[SCF](https://pyscf.org/pyscf_api_docs/pyscf.scf.html),
+[FCI](https://pyscf.org/pyscf_api_docs/pyscf.fci.html),
+[CISD](https://pyscf.org/pyscf_api_docs/pyscf.ci.html),
+[CASCI](https://pyscf.org/pyscf_api_docs/pyscf.mcscf.html),
+[TDA](https://pyscf.org/pyscf_api_docs/pyscf.tdscf.html) and
+[FCIDUMP](https://pyscf.org/pyscf_api_docs/pyscf.tools.html), and the
+[CI](https://pyscf.org/user/ci.html), [active-space](https://pyscf.org/user/mcscf.html)
+and [excited-state](https://pyscf.org/user/tddft.html) guides. No external
+source or internals were inspected.
+
+Inputs below are [M7 regression inputs](../../regressions/M000007/README.md),
+except that both ROHF full-CI comparisons remove the freeze. Use the
+native projected bohr positions verbatim (`atom_coords` equality checked),
+MahoQC's spherical STO-3G primitives via `gto.basis.parse` and `gto.M`,
+external symmetry off, the [M2 AO map](../../tools/blackbox/compare-integrals.py)
+and all 7, 5 and 10 functions for water, N and O2. Maximum absolute
+`intor` differences over all runs were 5.56e-16 (overlap) and 1.07e-14
+(kinetic, hartree), rounded up. `scf.RHF` or `scf.ROHF`, `direct_scf=False`,
+`chkfile=None`, 200 cycles maximum, core guess except for O2 where
+`kernel(dm0=...)` starts on the selected triplet using the mapped total
+density. Occupied projectors from `mo_coeff` and `mo_occ` differed by at
+most 1.65e-12, inactive projectors by 8.40e-15 (one frozen pair) and
+5.98e-13 (three inactive pairs). All solves reported convergence.
+
+Raw signed differences, MahoQC minus PySCF, in hartree. `fci.FCI` and
+`ci.CISD` compare the ground total, `mcscf.CASCI` the lowest (4,4) total.
+`tools.fcidump.read` accepted the unchanged `&FCI ... /` header and
+`fci.direct_spin1.FCI` used its `H1`, `H2`, `NORB`, `NELEC` and `ECORE`.
+
+| Input | HF difference | PySCF total | CI difference |
+| --- | ---: | ---: | ---: |
+| `ci-fci-water` | −2.2737367544323206e-13 | −75.01315481210273 | −3.126388037344441e-13 |
+| `ci-fci-nitrogen` | −3.552713678800501e-14 | −53.719010187353256 | −4.263256414560601e-14 |
+| `ci-fci-o2` | 4.547473508864641e-13 | −147.74388119432425 | 5.684341886080801e-13 |
+| `ci-cisd-water` | −2.2737367544323206e-13 | −75.01236192728047 | −2.1316282072803006e-13 |
+| `ci-casci-water` | −2.2737367544323206e-13 | −74.97080975184016 | −2.2737367544323206e-13 |
+| Same CASCI via file | — | −74.97080975184036 | −2.842170943040401e-14 |
+
+`ci-cis-water` and `ci-cis-water-triplet`: same water HF difference;
+`tdscf.TDA`, `singlet=True` and `False`, `nstates=10`. Compare all
+excitation energies in increasing order independently of block numbering.
+
+| Root | Singlet difference | Triplet difference |
+| ---: | ---: | ---: |
+| 1 | −5.531686220194842e-13 | −5.341282971471628e-13 |
+| 2 | −1.1324274851176597e-13 | −1.892930256985892e-14 |
+| 3 | −3.0897506775318107e-13 | −1.5065726444163374e-13 |
+| 4 | 2.020605904817785e-14 | 1.4721557306529576e-13 |
+| 5 | −3.1463720517876936e-13 | −3.979039320256561e-13 |
+| 6 | −4.796163466380676e-14 | 4.440892098500626e-14 |
+| 7 | −4.4919623576333834e-13 | −4.2099657093785936e-13 |
+| 8 | −5.0182080713057076e-14 | 1.1102230246251565e-15 |
+| 9 | −8.881784197001252e-13 | −8.704148513061227e-13 |
+| 10 | −7.673861546209082e-13 | −7.212008767965017e-13 |
+
+The first tool run incorrectly required one BLAS thread even for the
+converter, which links no BLAS and reports null. Correcting that context
+check allowed the file comparison; adding O2 then exercised a correlated
+ROHF case beyond the minimal N quartet. All common outputs were unchanged.
+No limit changed. ROHF CIS/CISD were excluded because the class-sector
+spaces of [CI-EQ-004](../formulation/ci/ci.md#ci-eq-004) are not determinant
+truncations. This is a cross-check, not formulation evidence.
 
 ## Implementation acceptance
 
@@ -1417,4 +1566,234 @@ four build jobs, two CTest jobs, one OpenBLAS thread):
 The separate all-type Release comparison against `3d21154` again matched
 68 regression inputs and 24 sample inputs, including eight expected errors
 and 193 side-cars, under the byte and digest checks above. No regression
-CTest, external comparison or milestone closure is included.
+CTest, external comparison or milestone closure was included in part F.
+
+<a id="part-g-results"></a>
+## Part G runs and manual review (2026-12-22)
+
+The [M7 regressions](../../regressions/M000007/README.md) passed 34/34
+in `pi-dev` (89.58 s) and 36/36 in `pi-full-release` (6.83 s). In the
+latter tree the water precision tests took 0.28, 0.24, 1.19 and 3.26 s
+respectively in binary32/64/128 and MPFR-256, including startup, archive
+validation and comparison. No product code changed. The cumulative
+regression run is reserved for closure.
+
+Original single-pass CTest wall costs on the shared host (two jobs, one
+BLAS thread; contemporaneous load unavailable): `ci-fci-water-off` and
+`ci-fci-o2-singlet` took 59.769 and 31.8473 s in `pi-dev` (Debug with
+sanitizers), 1.29584 and 0.753817 s in `pi-full-release`. The Release
+maximum was 3.26476 s for `ci-precision` MPFR-256.
+
+The [manual](../manual/README.md) review checked all 17 pages against the
+interfaces, including 779 input paths in the source audit. Installed the
+all-types Release build to a scratch prefix. Ran all ten programs and
+all 31 sample inputs in writable copies, including the seven [new examples](../../samples/M000007/README.md),
+file and stdin conversion, the water walkthrough, NumPy side-car reads,
+restart and archived replay, named and inline basis examples, subgroup
+requests, fixed occupations, the isotope override and expected failures.
+The cc-pVDZ water cost example reproduced 10/17/33/70 iterations; the
+symmetric STO-3G optimization reproduced 4/9/13/18 evaluations in the
+same type order. A scratch driver initially failed to recognize the digit
+in the MP2 executable name; resumed at the first MP2 input after correcting
+that driver. No sample calculation failed.
+
+As in [M6](mp2.md#part-e), used the four configured trees, supplied locale
+and installed Release programs instead of literal example build paths.
+Did not repeat the guide's environment setup, opt-in long run or separate
+label selections. The single-case precision run was covered by CTest;
+the cumulative command was deliberately not run in this part. The markers
+record the interface and example review, not milestone approval.
+
+One non-regression suite per configured tree, four build jobs, two CTest
+jobs and one OpenBLAS thread. `pi-dev` (963.55 s) and `pi-clang` (156.38 s)
+each passed 239/241 on first run: both had configured with the two old
+sample-reader usage expectations. Added `--ci` to both exact expectations
+and ran just those corrected CMake test commands against each existing
+reader; all four passed. `pi-full-release` passed 318/318 in 302.10 s
+and `pi-full` passed 318/318 in 2605.53 s, both including the corrected
+usage tests. No timeouts, skipped tests or full-suite retries.
+
+<a id="part-g-fix"></a>
+### Part G review and fix (2026-12-22)
+
+Pi (OpenAI GPT-6.3 Astra) reviewed and repaired the checks. The prose
+corrections above follow the independent reading, not new implementation
+work. In particular the [single replacement](../derivations/ci/ci.md#det-eq-103)
+uses the adjoint in the bra. A [six-count sector](../derivations/ci/ci.md#ci-eq-102)
+is rotation invariant, not necessarily spin complete; the [level filters](../formulation/ci/ci.md#ci-eq-004)
+retain whole configurations at fixed projection and label. No equation,
+product, reference or numerical budget changed.
+
+**G-01, regression.** Review reproduced an exact `roots[2][2]` failure
+on a computed spin even though every typed comparison passed. With the
+[assigned-spin check](../design/regression-harness.md#ci-spin-check), a
+separate binary64 `ci-cis-water-triplet` run passed in 7.985 s wall.
+Provenance confirmed OpenBLAS 0.3.32 Nehalem (`OPENBLAS_CORETYPE=Nehalem`)
+against Haswell in the archive. Zero-based root 2 gave 0.9999999999999998
+versus 1.0000000000000002, with absolute squared-spin change 8.88178e-16.
+
+Scratch `run_one` replays accepted unchanged results, last-bit triplet
+rounding and tiny negative singlet spin. They rejected missing, null,
+wrong and opposite-branch assignments, changed expectation, individually
+near-target but mutually inconsistent values, a wrong spin with enlarged
+live threshold, multiplicity and projection changes. Binary128 and MPFR-256
+strings passed unchanged and with tiny signed perturbations; $x=t$, $q=0$
+failed since $t(t+1)>t$. H2 energy failed both the spectrum and typed gates;
+full label, angular expectation and a single changed converter byte each
+failed their own check. Unchanged export passed.
+
+**G-02, external rerun.** One full [offline comparison](#external-ci) with
+`pi-full-release`, revision `a1a14591c8803fe703fe6b01d5c27bb8af7ca38c-modified`,
+PySCF 2.15.1, NumPy 2.5.5, binary64, CODATA2022, one thread and the same
+inputs, solver settings and gates passed in 206.332 s wall (one-minute
+load 23.64 to 22.30). All solves converged. Maximum absolute mapped overlap
+and kinetic differences were 5.56e-16 and 1.07e-14 (rounded up); maximum
+occupied and inactive projector distances were 1.65e-12 and 5.98e-13.
+Signed differences in hartree (MahoQC minus PySCF), recorded separately
+from the clean producer:
+
+| Comparison | HF | CI or file |
+| --- | ---: | ---: |
+| Water FCI | −2.2737367544323206e-13 | −3.126388037344441e-13 |
+| N FCI | −3.552713678800501e-14 | −4.263256414560601e-14 |
+| O2 FCI | +4.547473508864641e-13 | +5.684341886080801e-13 |
+| Water CISD | −2.2737367544323206e-13 | −2.1316282072803006e-13 |
+| Water CASCI | −2.2737367544323206e-13 | −2.2737367544323206e-13 |
+| FCIDUMP | — | −2.842170943040401e-14 |
+
+For each water CIS target the HF difference was −2.2737367544323206e-13.
+Both complete sorted ten-element excitation difference vectors reproduced
+**every signed entry** of the [singlet and triplet table](#external-ci)
+above at the precision printed (largest magnitude 8.881784197001252e-13).
+
+The pre-fix comparator accepted an actual triplet substituted for the
+singlet (review, exit 0). A scratch launcher repeated just this substitution,
+leaving the comparator request intact. The genuine triplet JSON and both
+arrays (digests checked) now gave `native CI target mismatch: multiplicity`,
+exit 1 before external selection. Separate mutations of method, projection,
+root count and the last root's expectation, assigned branch and unit failed
+with the corresponding diagnostics.
+
+**G-03, timing.** Focused GCC 15.2.0 Release run on a shared Intel Core
+i5-9600 at 3.10 GHz, nice 19, two CTest jobs, one BLAS thread, one-minute
+load 21.74 before and 23.31 after: `ctest -R '^regression:ci-'` passed
+36/36 in 301.01 s without timeout or retry. Wall seconds above 30:
+`ci-fci-water-off` 56.67, `ci-fci-o2-singlet` 39.25, `ci-o2-rohf-singlet`
+35.75, `ci-precision` binary128 57.23 and MPFR-256 115.96. The runner
+also warned about wall time for declared `fast` cases. Neither parallel
+pass measures the [Release classification](../design/regression-harness.md#measuring-the-speed)
+(maximum of three serial CPU times, 10 s boundary). Keep the declared
+`fast` labels separate from the [roughly 30 s default target](README.md#test-run-time)
+in every configuration and opt-in `long` checks. The cumulative run and the
+owner's exception are in the [closure run](#closure-run); no coverage or
+timeout changes.
+
+<a id="closure-run"></a>
+### Closure run (2026-12-22)
+
+All default tests, the cumulative M0–M7 regressions included, ran on the part G
+tree with `ctest -j2`, nice 19 and one BLAS thread, one configuration after
+another on the shared six-core host. No test failed, was skipped, timed out or
+was repeated. The repository, document, sample and regression-file checks
+passed before the run. Only prose and one comment in the offline comparator
+changed afterwards.
+
+| Configuration | Passed / total | Regressions | Suite wall time (s) |
+| --- | ---: | ---: | ---: |
+| GCC Debug with sanitizers, two types (`pi-dev`) | 392/392 | 151 | 6627.25 |
+| Clang Release, two types (`pi-clang`) | 392/392 | 151 | 566.63 |
+| GCC Debug with sanitizers, all types (`pi-full`) | 562/562 | 244 | 5569.41 |
+| GCC Release, all types (`pi-full-release`) | 562/562 | 244 | 514.83 |
+
+The opt-in `long` checks are not registered in these trees and were not part
+of this run.
+
+**Timing exception.** Other work used most of the processors: sampled
+one-minute loads were between 4.5 and 20.8, and at times a test received 10 to
+20 % of one core. On 2026-12-22 the owner accepted every test above the
+[roughly 30 s target](README.md#test-run-time) in this run as an exception
+because of that load. No case was shortened, relabelled or dropped. The table
+lists every test above 30 s in at least one configuration, with CTest wall
+seconds in all four; bold marks the values above 30 s and a dash a test not
+registered in that configuration. These are times under load, not
+[speed classifications](../design/regression-harness.md#measuring-the-speed).
+
+| Test | `pi-dev` | `pi-clang` | `pi-full` | `pi-full-release` |
+| --- | ---: | ---: | ---: | ---: |
+| `scf-symmetry-split-24` | **2991.51** | 28.61 | **1885.96** | 26.28 |
+| `scf-symmetry-split-53` | **2976.38** | **30.49** | **1860.05** | 27.10 |
+| `scf-symmetry-benzene-53` | **921.78** | 11.97 | **298.27** | 9.08 |
+| `scf-symmetry-benzene-24` | **883.52** | 8.33 | **296.72** | 6.75 |
+| `regression:sym-rhf-ethylene:mpfr-256` | — | — | **281.60** | 13.76 |
+| `scf_gradient-typed-mpfr-512` | — | — | **263.91** | 24.66 |
+| `regression:scf-rhf-water-ccpvdz:mpfr-256` | — | — | **260.83** | **32.36** |
+| `frequencies-uhf-oh-sto3g` | **253.54** | 1.93 | **30.40** | 1.54 |
+| `scf-symmetry-molecules-512` | — | — | **248.99** | **36.59** |
+| `scf-symmetry-restart-256` | — | — | **210.57** | 5.67 |
+| `scf_gradient-executable-contract-mpfr-256` | — | — | **208.06** | 4.51 |
+| `scf-symmetry-restart-512` | — | — | **206.83** | 10.14 |
+| `scf_gradient-executable-invariance-mpfr-256` | — | — | **206.78** | 8.95 |
+| `scf_gradient-executable-references-mpfr-256` | — | — | **203.69** | 13.22 |
+| `optimize-executable-water-binary128-113` | — | — | **198.25** | 28.93 |
+| `optimize-executable-open-shell-binary64-53` | **197.75** | 2.28 | 26.82 | 1.28 |
+| `scf-symmetry-molecules-256` | — | — | **197.30** | 17.85 |
+| `symmetry-focused-256` | — | — | **192.03** | 6.86 |
+| `regression:sym-detect-icosahedron:mpfr-256` | — | — | **178.50** | 12.05 |
+| `symmetry-focused-512` | — | — | **177.01** | 9.77 |
+| `scf_gradient-typed-mpfr-256` | — | — | **171.54** | 12.29 |
+| `regression-tools-tests` | **97.90** | **151.69** | **33.19** | 28.03 |
+| `symmetry-species-poly-53` | **150.32** | **30.68** | 29.24 | 25.23 |
+| `optimize-executable-ammonia-binary32-24` | **148.76** | 1.48 | 26.65 | 1.55 |
+| `scf_gradient-executable-references-631g-binary128-113` | — | — | **127.36** | 13.51 |
+| `optimize-executable-ammonia-binary64-53` | **100.48** | 4.68 | **125.46** | 2.95 |
+| `regression:ci-fci-water-off:binary64` | **122.71** | 6.29 | **104.46** | 2.38 |
+| `optimize-executable-water-binary64-53` | **82.13** | 2.95 | **107.36** | 2.60 |
+| `ci-executable-contract` | **99.10** | 1.22 | 21.60 | 0.87 |
+| `regression:opt-rhf-water-sto3g:binary64` | **92.63** | 1.33 | 17.88 | 1.02 |
+| `optimize-executable-open-shell-binary32-24` | **91.79** | 1.33 | 23.43 | 0.88 |
+| `symmetry-requests-24` | **89.87** | 0.74 | 21.33 | 0.95 |
+| `regression-files` | **87.96** | 23.38 | 16.44 | 21.71 |
+| `symmetry-species-poly-24` | **87.18** | 25.79 | 28.48 | 25.00 |
+| `symmetry-species-axial-53` | **87.14** | 21.73 | 22.19 | 15.99 |
+| `symbolic-derivative-integrals` | **84.26** | 29.47 | 16.57 | 21.85 |
+| `regression:freq-uhf-oh-sto3g:binary64` | **83.51** | 1.42 | 17.50 | 1.07 |
+| `scf_gradient-executable-invariance-binary32-24` | **81.01** | 1.04 | 19.56 | 1.04 |
+| `regression:ci-fci-o2-singlet:binary64` | **80.69** | 3.46 | **50.50** | 1.16 |
+| `scf_gradient-executable-invariance-binary64-53` | **77.95** | 1.19 | 21.24 | 1.18 |
+| `scf_gradient-executable-references-631g-binary64-53` | **77.17** | 2.83 | **41.10** | 2.37 |
+| `regression:freq-rhf-water-sto3g:binary64` | **70.74** | 2.46 | **33.99** | 1.63 |
+| `scf_gradient-executable-references-631g-binary32-24` | **70.05** | 2.30 | **44.84** | 2.33 |
+| `optimize-executable-contract-mpfr-256` | — | — | **65.12** | 2.95 |
+| `frequencies-rhf-water-sto3g` | **62.54** | 2.13 | **32.83** | 1.71 |
+| `symmetry-species-axial-24` | **60.31** | 18.26 | 28.39 | 14.65 |
+| `optimize-executable-water-binary32-24` | **56.25** | 1.10 | 25.77 | 1.32 |
+| `mp2-executable-contract` | **54.54** | 1.35 | 11.43 | 0.59 |
+| `regression:ci-precision:mpfr-256` | — | — | **52.41** | 5.78 |
+| `regression:ci-fci-water-core-off:binary64` | **51.40** | 1.64 | 18.87 | 0.45 |
+| `regression:integrals-h2-inline-f:binary32` | **50.97** | 4.11 | 10.59 | 3.35 |
+| `regression:integrals-water-ccpvdz:binary64` | **50.46** | 7.73 | 13.27 | 5.61 |
+| `frequencies-boundaries` | **49.21** | 1.09 | 22.87 | 1.83 |
+| `optimize-executable-open-shell-binary128-113` | — | — | **45.77** | 13.42 |
+| `scf-rohf-executable-binary64-53` | **44.85** | 3.33 | 12.00 | 2.78 |
+| `optimize-executable-contract-binary64-53` | **43.84** | 1.02 | 11.11 | 0.57 |
+| `scf-symmetry-restart-53` | **43.42** | 1.59 | 22.66 | 1.25 |
+| `regression:scf-rhf-water-631g:mpfr-256` | — | — | **40.31** | 3.44 |
+| `optimize-executable-small-mpfr-256` | — | — | **39.21** | 2.37 |
+| `regression:opt-uhf-oh-sto3g:binary64` | **39.05** | 0.72 | 7.61 | 0.48 |
+| `symmetry-ao-shells-24` | **39.03** | 3.38 | 7.40 | 1.96 |
+| `symbolic-hermite` | **38.71** | 10.87 | 8.09 | 9.82 |
+| `regression:integrals-znh-sto3g:binary32` | **38.51** | 5.50 | 13.03 | 3.83 |
+| `executable-output-directory` | **38.30** | 0.62 | 5.11 | 0.32 |
+| `regression:ci-precision:binary64` | **38.23** | 3.09 | 9.25 | 0.45 |
+| `symbolic-boys` | **36.65** | **38.08** | 7.12 | 6.60 |
+| `ci-oracle-hamiltonian` | **37.54** | 4.02 | 22.89 | 3.88 |
+| `regression:ci-fci-o2-zero:binary64` | **37.02** | 1.27 | 7.98 | 0.26 |
+| `mp2-executable-replay` | **36.48** | 0.65 | 9.99 | 0.73 |
+| `regression:ci-fci-water:binary64` | **36.22** | 1.62 | 8.71 | 0.34 |
+| `regression-cmake-tests` | **35.61** | 13.11 | 9.55 | 9.48 |
+| `frequencies-contract-mpfr` | — | — | **35.52** | 2.39 |
+| `frequencies-contract-binary32` | **33.15** | 0.45 | 4.19 | 0.31 |
+| `scf-executable-binary64-53` | **32.89** | 2.01 | 17.92 | 1.17 |
+| `scf-symmetry-molecules-53` | **32.67** | 1.00 | 9.09 | 0.48 |
+| `repository-policy` | **31.10** | 13.16 | 6.92 | 7.55 |
+| `integrals-derivatives-hostile-environment` | 21.13 | 0.57 | **30.03** | 1.68 |

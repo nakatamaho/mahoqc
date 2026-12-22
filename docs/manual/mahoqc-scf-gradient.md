@@ -1,6 +1,6 @@
 # `mahoqc-scf-gradient`
 
-Verified at M6
+Verified at M7
 
 `mahoqc-scf-gradient` runs the Hartree–Fock calculation of
 [`mahoqc-scf`](mahoqc-scf.md) (RHF, UHF or ROHF, with DIIS, restart and

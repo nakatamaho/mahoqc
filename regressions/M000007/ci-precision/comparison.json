@@ -1,0 +1,120 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-ci",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.ci.reference_energy",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10,
+          "binary32": 0.0004,
+          "binary128": 3e-24,
+          "mpfr-256": 1.5e-56
+        }
+      },
+      "justification": "Absolute change detector: about seven CI residual limits for SCF, diagonalization and reduction variation."
+    },
+    {
+      "path": "results.ci.core_energy",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10,
+          "binary32": 0.0004,
+          "binary128": 3e-24,
+          "mpfr-256": 1.5e-56
+        }
+      },
+      "justification": "Absolute change detector: about seven CI residual limits for SCF, diagonalization and reduction variation."
+    },
+    {
+      "path": "results.ci.multiplicity",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "Discrete spin and orbital partition controls are independent of arithmetic precision."
+    },
+    {
+      "path": "results.ci.twice_ms",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "Discrete spin and orbital partition controls are independent of arithmetic precision."
+    },
+    {
+      "path": "results.ci.orbitals.active_electrons",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "Discrete spin and orbital partition controls are independent of arithmetic precision."
+    },
+    {
+      "path": "results.ci.orbitals.secondary",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "Discrete spin and orbital partition controls are independent of arithmetic precision."
+    },
+    {
+      "path": "results.ci.roots[0].energy",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10,
+          "binary32": 0.0004,
+          "binary128": 3e-24,
+          "mpfr-256": 1.5e-56
+        }
+      },
+      "justification": "Absolute change detector: about seven CI residual limits for SCF, diagonalization and reduction variation."
+    },
+    {
+      "path": "results.ci.roots[0].relative_energy",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10,
+          "binary32": 0.0004,
+          "binary128": 3e-24,
+          "mpfr-256": 1.5e-56
+        }
+      },
+      "justification": "Absolute change detector: about seven CI residual limits for SCF, diagonalization and reduction variation."
+    },
+    {
+      "path": "results.ci.roots[0].spin_squared",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary64": 1.2e-07,
+          "binary32": 0.0028,
+          "binary128": 1.2e-16,
+          "mpfr-256": 3.4e-38
+        }
+      },
+      "justification": "Spin acceptance, eight square roots of the working spacing at one, rounded up."
+    }
+  ]
+}

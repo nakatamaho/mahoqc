@@ -1,6 +1,6 @@
 # Getting started: RHF water from start to end
 
-Verified at M6
+Verified at M7
 
 This page runs a restricted Hartree–Fock calculation on water in the STO-3G
 basis, reads the result, enables point-group symmetry, and restarts from the
@@ -251,6 +251,9 @@ Keep the `hessian` and `normal_modes` files. See
 <a id="next-steps"></a>
 ## Next steps
 
+- For correlation beyond HF, try [water full CI](../../samples/M000007/ci-fci-water/README.md)
+  or [water CASCI and FCIDUMP export](../../samples/M000007/ci-fcidump/README.md).
+  Read `results.ci.roots` for CI energies, not `results.energy.total`.
 - Other methods: the UHF and ROHF samples in
   [`samples/M000003/`](../../samples/M000003/README.md).
 - Higher precision: set `"scalar_type": "binary128"` or `"mpfr"` in a full

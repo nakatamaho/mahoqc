@@ -1,11 +1,13 @@
 # `mahoqc-ci`
 
-Verified at M7 part F
+Verified at M7
 
 Run `mahoqc-ci input.json > result.json` or use `-` for stdin. Start with a
 [restricted SCF input](mahoqc-scf.md#input) and add `"ci":{"method":"fci"}`
 for a small full-CI calculation. **Read `results.ci.roots` for CI energies.**
 `results.energy.total`, densities and orbital files still describe HF.
+See the [worked inputs](../../samples/M000007/README.md) and the
+[regression cases](../../regressions/M000007/README.md).
 
 <a id="input"></a>
 ## Input
