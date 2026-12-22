@@ -26,7 +26,7 @@ gradients, geometry optimization, frequencies), M6 (conventional
 see the [M7 examples](samples/M000007/README.md) and
 [verification record](docs/verification/ci.md). M8
 ([reduced density matrices](docs/design/rdm.md)) is in progress; only its
-documents exist, reviewed and judged, awaiting owner approval. The order of work is defined in
+documents exist, accepted by the owner on 2026-12-23. The order of work is defined in
 [`ROADMAP.md`](ROADMAP.md), and [`HISTORY.md`](HISTORY.md) records when each
 milestone started and finished.
 

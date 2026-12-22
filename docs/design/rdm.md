@@ -1,6 +1,6 @@
 # Reduced density matrices
 
-Status: M8, reviewed and judged on 2026-12-23, awaiting owner approval; not
+Status: M8, accepted by the owner on 2026-12-23; not
 implemented. Mathematics is in the
 [formulation](../formulation/rdm/rdm.md), scope and owner decisions in the
 [notes](../notes/rdm/m8-rdm-notes.md#scope), tests in the
@@ -225,7 +225,7 @@ In addition to the [M7 table](ci.md#executable-contract):
 | Too few roots for an explicit label, no root at all | `invalid_input` at `ci.roots`, as in M7 |
 | Representable payload above the limit | `invalid_input` at `ci.memory_mib` |
 | Count, offset, shape or byte size beyond `Index` | `unsupported`, null |
-| Decisive check outside its limit (awaiting the owner, [question 1](../notes/rdm/m8-rdm-notes.md#open-questions)) | `numerical_failure`, null, naming root or pair, order or block, value and limit |
+| Decisive check outside its limit ([owner decision 1](../notes/rdm/m8-rdm-notes.md#open-questions)) | `numerical_failure`, null, naming root or pair, order or block, value and limit |
 | Nonfinite value, eigensolver failure, nonzero element where the structure requires an exact zero | `numerical_failure`, null |
 | Impossible mapping, quantity written twice | `internal_error` |
 | Prefix, directory, write, close or rename | As in the [side-car rules](side-car-format.md#names-and-location) |

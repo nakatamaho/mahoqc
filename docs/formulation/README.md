@@ -37,4 +37,4 @@ stay at this level.
   judged, accepted by the owner on 2026-12-23).
 - [`rdm/rdm.md`](rdm/rdm.md): 1- to 4-particle reduced density matrices of CI
   wave functions, contractions, expectation values and N-representability
-  conditions (M8, reviewed and judged on 2026-12-23, awaiting owner approval).
+  conditions (M8, accepted by the owner on 2026-12-23).

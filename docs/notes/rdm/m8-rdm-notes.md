@@ -1,6 +1,6 @@
 # M8 working notes: reduced density matrices
 
-Non-normative; reviewed and judged on 2026-12-23, awaiting owner approval.
+Non-normative; accepted by the owner on 2026-12-23.
 Documentation only. Follow the
 [derivation](../../derivations/rdm/rdm.md), [formulation](../../formulation/rdm/rdm.md),
 [design](../../design/rdm.md) and [verification plan](../../verification/rdm.md).
@@ -107,7 +107,7 @@ throughout.
 <a id="decisions"></a>
 ## Decisions on the open points
 
-Proposed here, not owner decisions; reasons are in the [design](../../design/rdm.md).
+Accepted with the documents; reasons are in the [design](../../design/rdm.md).
 
 | Point | Decision |
 | --- | --- |
@@ -119,30 +119,31 @@ Proposed here, not owner decisions; reasons are in the [design](../../design/rdm
 | $T2$ and $T2'$ | The option reports both. $T2$ is a leading submatrix of $T2'$ and costs no second assembly |
 | $\langle\hat H^2\rangle$ and angular momentum | Tests only. As a check of $E^2$ it is valid for full spaces only |
 | P condition | Reported, but the matrix is a Gram matrix by construction: weak evidence |
-| Failed check | `numerical_failure`; see question 1 |
+| Failed check | `numerical_failure`; see [decision 1](#open-questions) |
 | Undecidable check | Where rounding hides a real fault, report the value as `not_decisive`; neither passed nor failed ([rule](../../design/rdm.md#thresholds)) |
 | Contraction | Undivided partial traces with their factors, because a factor can be zero |
 | Files | Published only after all checks of all roots and pairs ([publication](../../design/rdm.md#publication)) |
 | Natural orbitals | Of the spin-summed matrix, per label; occupations inline |
 
 <a id="open-questions"></a>
-## Open questions for the owner
+## Decisions on the open questions
 
-The recommendations are those of the judgement of 2026-12-23. The
-[design](../../design/rdm.md) describes the recommended behaviour.
+Owner decisions of 2026-12-23 (binding):
 
-1. **A failed decisive check.** Recommended: `numerical_failure`, null results and
-   exit status 1 before any file is published, with a message naming root or pair,
-   order or block, value and limit. A `not_decisive` check is a limit of the
-   report and does not stop the run. The alternative is a warning.
-2. **Primary source of $T2'$.** Recommended: accept the independent derivation now,
-   with Nakata et al. (2008) for comparison and secondary attribution only, and read
-   the primary papers if copies are supplied.
-3. **Reach of the PySCF comparison.** Recommended: orders 1 and 2 are required, with
-   documented conventions; higher orders and transitions only where the published
-   user interface determines normalization, index order and bra and ket. If a
-   required comparison is undocumented, the gap is reported to the owner. The
-   independent verifier is mandatory at every order in either case.
+1. **A failed decisive check.** `numerical_failure`, null results and exit status 1
+   before any file is published, with a message naming root or pair, order or
+   block, value and limit. A `not_decisive` check is a limit of the report: it
+   gives a warning and does not stop the run.
+2. **Primary source of $T2'$.** The independent derivation is accepted, with Nakata
+   et al. (2008) for comparison and secondary attribution only. The primary papers
+   are read and compared if copies are supplied.
+3. **Reach of the PySCF comparison.** Orders 1 and 2 are required, with documented
+   conventions; higher orders and transitions only where the published user
+   interface determines normalization, index order and bra and ket. If a required
+   comparison is undocumented, the gap is reported to the owner. The independent
+   verifier is mandatory at every order in either case.
+4. **Comparison with printed formulas.** It stays in
+   [one place](#operator-comparisons) of these notes.
 
 <a id="scratch-checks"></a>
 ## Scratch checks

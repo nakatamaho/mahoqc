@@ -1,6 +1,6 @@
 # Reduced density matrices of CI wave functions: derivations
 
-M8, independent derivation, reviewed and judged on 2026-12-23, awaiting owner approval. See the
+M8, independent derivation, accepted by the owner on 2026-12-23. See the
 [working notes](../../notes/rdm/m8-rdm-notes.md), the
 [notation](../../formulation/notation.md#rdm-notation), the
 [normative results](../../formulation/rdm/rdm.md), the

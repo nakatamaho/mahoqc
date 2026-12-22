@@ -45,8 +45,8 @@ element is stored as its real part followed by its imaginary part.
 
 With `symmetry` equal to `none` every element of the array is stored. A packed
 layout is added to this document, with a name and an index formula, when a
-module first needs it. The only one is `rdm_spin_blocks` (M8, reviewed and judged
-on 2026-12-23, awaiting owner approval, not implemented).
+module first needs it. The only one is `rdm_spin_blocks` (M8, accepted by the owner
+on 2026-12-23, not implemented).
 
 <a id="rdm-spin-blocks"></a>
 ### Layout `rdm_spin_blocks`

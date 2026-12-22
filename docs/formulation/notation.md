@@ -339,7 +339,7 @@ diagonal.
 <a id="rdm-notation"></a>
 ## Reduced density matrices of CI wave functions
 
-M8 adds the following symbols (reviewed and judged on 2026-12-23, awaiting owner approval). The
+M8 adds the following symbols (accepted by the owner on 2026-12-23). The
 definitions [`NOT-EQ-009`](#not-eq-009)–[`NOT-EQ-012`](#not-eq-012) are unchanged
 and no equation is added here.
 

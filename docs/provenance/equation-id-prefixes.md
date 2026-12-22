@@ -43,7 +43,7 @@ covers the eigensolver mathematics only; the solver itself is general
 numerical infrastructure. The rotation-generator and angular-momentum
 label equations of the owner decision on full-group labels use `CI`.
 
-`RDM` receives its first equations with M8 (reviewed and judged on 2026-12-23, awaiting owner approval); see the
+`RDM` receives its first equations with M8 (accepted by the owner on 2026-12-23); see the
 [M8 notes](../notes/rdm/m8-rdm-notes.md).
 
 The five SCF prefixes are introduced by the M3 documentation (proposed).

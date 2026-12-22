@@ -1,6 +1,6 @@
 # Reduced density matrices of CI wave functions
 
-M8 normative specification, reviewed and judged on 2026-12-23, awaiting owner approval. See
+M8 normative specification, accepted by the owner on 2026-12-23. See
 [notation](../notation.md#rdm-notation), the
 [derivation](../../derivations/rdm/rdm.md), the [design](../../design/rdm.md),
 the [verification plan](../../verification/rdm.md) and the

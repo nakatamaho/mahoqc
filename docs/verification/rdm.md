@@ -1,6 +1,6 @@
 # Verification of the reduced density matrices
 
-Plan for M8, reviewed and judged on 2026-12-23, awaiting owner approval; no
+Plan for M8, accepted by the owner on 2026-12-23; no
 implementation exists and no result below is claimed. It covers the [derivation](../derivations/rdm/rdm.md), the
 [formulation](../formulation/rdm/rdm.md) and the
 [design parts A–F](../design/rdm.md#implementation-parts). Results will be recorded
@@ -225,7 +225,7 @@ offers its density matrices; ROHF CISD is not compared, as in M7.
 
 If the documentation leaves an order open, the comparison is limited to quantities
 that do not depend on it, and a gap in orders 1 or 2 is reported to the owner
-([question 3](../notes/rdm/m8-rdm-notes.md#open-questions)). The order is not to be
+([owner decision 3](../notes/rdm/m8-rdm-notes.md#open-questions)). The order is not to be
 inferred by trying permutations until the numbers agree. Limits are fixed and recorded here before the first run;
 they must account for the two independently converged orbital sets and for the
 first-order sensitivity [`RDM-EQ-023`](../formulation/rdm/rdm.md#rdm-eq-023).
