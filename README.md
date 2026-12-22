@@ -19,11 +19,9 @@ member, error, and the equations and sources behind each feature.
 The repository was restarted from a blank slate on 2026-12-07. Milestones M0
 (foundations), M1 (system definition), M2 (Gaussian basis and integrals), M3
 (Hartree-Fock), M4 (point-group symmetry), M5 (Hartree-Fock
-gradients, geometry optimization, frequencies) and M6 (conventional
-[MP2 transformation and energy](docs/design/mp2.md)) are done. M7
-(configuration interaction) started on 2026-12-19; its
-[design](docs/design/ci.md) was reviewed and judged on 2026-12-19 and awaits
-owner approval. [CI](docs/manual/mahoqc-ci.md) and
+gradients, geometry optimization, frequencies), M6 (conventional
+[MP2 transformation and energy](docs/design/mp2.md)) and M7
+([configuration interaction](docs/design/ci.md)) are done. [CI](docs/manual/mahoqc-ci.md) and
 [FCIDUMP export](docs/manual/mahoqc-fcidump.md) are implemented;
 see the [M7 examples](samples/M000007/README.md) and
 [verification record](docs/verification/ci.md). The order of work is defined in

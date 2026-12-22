@@ -38,4 +38,4 @@ mathematics in [`../formulation/`](../formulation/README.md).
   `posthf` and `mahoqc-mp2` (M6).
 - [`ci.md`](ci.md): determinant CI, the `ci` module, `mahoqc-ci`, full-group
   labels and the integral-file converter `mahoqc-fcidump` (M7, reviewed and
-  judged; awaiting owner approval).
+  judged, accepted by the owner on 2026-12-23).

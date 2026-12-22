@@ -1,7 +1,7 @@
 # Determinant configuration interaction
 
-M7 normative specification, reviewed and judged on 2026-12-19; awaiting
-owner approval. See [notation](../notation.md#ci-notation), the
+M7 normative specification, reviewed and judged on 2026-12-19;
+accepted by the owner on 2026-12-23. See [notation](../notation.md#ci-notation), the
 [derivation](../../derivations/ci/ci.md), the [design](../../design/ci.md),
 the [verification plan](../../verification/ci.md) and the
 [working notes](../../notes/ci/m7-ci-notes.md). All energies are in hartree.

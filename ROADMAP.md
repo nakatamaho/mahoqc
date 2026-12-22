@@ -13,7 +13,7 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M4 | Point-group symmetry | Detection of the molecular point group (all point groups, including the linear and cubic groups) and symmetrization of the geometry; symmetry-adapted AO basis for all point groups, including degenerate irreducible representations; Hartree-Fock (RHF, UHF, ROHF) in the symmetry-adapted basis with irreducible-representation labels of the orbitals and occupations per irreducible representation | Done |
 | M5 | Hartree-Fock gradients, geometry optimization, frequencies | Derivative integrals, analytic Hartree-Fock gradients (RHF, UHF, ROHF), geometry optimization, harmonic frequencies from finite differences of analytic gradients | Done |
 | M6 | MP2 | Integral transformation and second-order perturbation energy | Done |
-| M7 | Configuration interaction | Determinant-based CI: CIS (excited states), CISD, CASCI, and full CI | In progress |
+| M7 | Configuration interaction | Determinant-based CI: CIS (excited states), CISD, CASCI, and full CI | Done |
 | M8 | Reduced density matrices | 1- to 4-particle reduced density matrices from CI wave functions, with checks of contraction, symmetry, N-representability conditions, and the energy recomputed from them | Not started |
 | M9 | CCSD and CCSD(T) | Coupled-cluster singles and doubles on a Hartree-Fock reference, verified against full CI, and the perturbative triples correction (T) | Not started |
 | M10 | MP2 gradients | Analytic MP2 gradients (relaxed densities and the response equations they need), with geometry optimization and frequencies through the M5 machinery; MP2 reduced density matrices | Not started |
@@ -61,10 +61,14 @@ The owner accepted M6 on 2026-12-19. Its evidence, including the
 and the [AI second reading](docs/verification/mp2.md#source-fidelity)
 of Møller and Plesset (1934), is in the verification record.
 
-M7 started on 2026-12-19 with the owner decisions recorded in the
-[M7 notes](docs/notes/ci/m7-ci-notes.md#scope), and the owner decisions on
-the review of the same day are recorded there as well; its documents were
-reviewed and judged on 2026-12-19 and await owner approval.
+The owner accepted M7 on 2026-12-23. Its evidence, including the
+[regression cases](docs/verification/ci.md#regression-cases), the
+[external comparison](docs/verification/ci.md#external-ci), the
+[closure run](docs/verification/ci.md#closure-run), the
+[fix after it](docs/verification/ci.md#dense-backend-fix) and the
+[AI second readings](docs/verification/ci.md#source-fidelity) of the sources,
+is in the verification record. The owner decisions are in the
+[M7 notes](docs/notes/ci/m7-ci-notes.md#scope).
 
 ## Exit criteria for every milestone
 

@@ -34,4 +34,4 @@ stay at this level.
 - [`ci/ci.md`](ci/ci.md): determinant configuration interaction (CIS, CISD,
   CASCI, full CI) on RHF and ROHF orbitals, spin selection, Abelian blocking,
   angular-momentum labels and integral-file records (M7, reviewed and
-  judged; awaiting owner approval).
+  judged, accepted by the owner on 2026-12-23).

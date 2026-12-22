@@ -1,6 +1,7 @@
 # Verification of configuration interaction
 
-M7 plan reviewed and judged on 2026-12-19; closure awaits owner approval. Part A
+M7 plan reviewed and judged on 2026-12-19. The owner accepted
+M7 on 2026-12-23. Part A
 is implemented and its results are recorded in
 [part A results](#part-a-results); see also [part B results](#part-b-results).
 See [part C results](#part-c-results) for the solvers and
@@ -1709,6 +1710,16 @@ changed afterwards.
 
 The opt-in `long` checks are not registered in these trees and were not part
 of this run.
+They passed separately in the manually started
+[CI run 51038649001](https://github.com/nakatamaho/mahoqc/actions/runs/51038649001)
+of `b35e94c` (19/19), before the later [dense-path fix](#dense-backend-fix), and
+were not repeated after it.
+
+**Owner dispositions, 2026-12-22.** The owner accepted the build
+substitutions recorded in the [manual review](#part-g-results) and the one-pass
+Release timings in place of the three-run
+[speed calibration](../design/regression-harness.md#measuring-the-speed) for
+the M7 regression cases.
 
 **Timing exception.** Other work used most of the processors: sampled
 one-minute loads were between 4.5 and 20.8, and at times a test received 10 to
@@ -1935,6 +1946,10 @@ the dense path of `ci` is the only library code changed.
 | GCC Release, all types | 319/319, 457.45 s | 36/36, 8.18 s | 7/7 |
 
 After these runs only this record was edited.
+The pushed commit `fe98ff6` passed
+[CI run 51127485686](https://github.com/nakatamaho/mahoqc/actions/runs/51127485686)
+in every job, including the four that had failed; the `long` job does not run
+on a push.
 
 **Archives.** None was regenerated: every case passes against the existing
 references. A comparison of all result fields of the 31 successful pairs

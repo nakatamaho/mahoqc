@@ -1,7 +1,7 @@
 # Determinant configuration interaction: derivations
 
-M7, independent derivation, reviewed and judged on 2026-12-19; awaiting
-owner approval.
+M7, independent derivation, reviewed and judged on 2026-12-19;
+accepted by the owner on 2026-12-23.
 See the [working notes](../../notes/ci/m7-ci-notes.md), the
 [notation](../../formulation/notation.md#ci-notation), the
 [normative results](../../formulation/ci/ci.md), the [design](../../design/ci.md)

@@ -1,7 +1,8 @@
 # Configuration interaction: the `ci` module, `mahoqc-ci` and the integral-file converter
 
-Status: reviewed and judged on 2026-12-19 for milestone M7; awaiting owner
-approval. Part A (strings, blocks, replacement tables, spin operators and
+Status: accepted and normative for milestone M7 (reviewed and judged on
+2026-12-19, accepted by the owner on 2026-12-23). Part A (strings, blocks,
+replacement tables, spin operators and
 projector) is implemented, with the
 [clarifications of part A](#clarified-in-implementation-m7-part-a). Part B
 implements the [Hamiltonian](#hamiltonian-action); part C adds the
