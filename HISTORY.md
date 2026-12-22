@@ -61,6 +61,11 @@ G0 part B (refinement and discrete exactness) in `2509f24`. From part C on,
 implementation and review are by Pi with Claude Opus 5.6 and judgement by Pi
 with GPT 6.3 astra (owner decision of 2026-12-22); the gausslet line may use
 three cores (owner decision of 2026-12-23).
+G0 part C (inverse square root, cascade and Gram checks) in `2fff4bd`. Owner
+decision of 2026-12-23: the nine native Gram rows refused at width 5/4 with
+one stage (W660 at every precision; W220, W440, W872 at orders 14 and 18, and
+Type I six at 24 bits) stay documented capability limits under the existing
+ceilings; no separate budget for wide primitives.
 
 ## Milestones
 
