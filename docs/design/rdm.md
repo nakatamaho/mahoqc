@@ -1,0 +1,403 @@
+# Reduced density matrices
+
+Status: M8, reviewed and judged on 2026-12-23, awaiting owner approval; not
+implemented. Mathematics is in the
+[formulation](../formulation/rdm/rdm.md), scope and owner decisions in the
+[notes](../notes/rdm/m8-rdm-notes.md#scope), tests in the
+[verification plan](../verification/rdm.md). This document extends
+[`mahoqc-ci`](ci.md#executable-contract) and changes nothing when `ci.density`
+is absent.
+
+<a id="modules-and-dependencies"></a>
+## Modules and dependencies
+
+| Module | Content | Depends on |
+| --- | --- | --- |
+| `rdm` (new, layer 2) | Packed container, index map, partial traces, spin sum, expectation values, condition matrices, natural orbitals, checks | `core`, `linalg` |
+| `ci` | Construction from CI vectors, `ci/density.hpp` | adds `rdm` |
+| `mahoqc-ci` | `ci.density`, side-cars, report | adds `rdm` |
+
+`rdm` knows no strings, molecules or point groups. Orbital labels are the integer
+codes of [M7](ci.md#labels), combined by exclusive or. The module is created in part A.
+
+M10 and M11 will fill the same container from other wave functions. It holds
+Hermitian matrices with the stated spin structure only. A producer whose matrix is
+not Hermitian justifies and makes a Hermitian one or uses another representation;
+no triangle is dropped silently. Checks are separate calls that return measurements.
+What a failure means is the policy of the caller, because a response density need
+not satisfy them.
+
+<a id="data-types"></a>
+## Data types and API
+
+Signatures are indicative; names follow [`code-naming.md`](code-naming.md).
+
+```cpp
+namespace mahoqc::rdm {
+struct Electrons { Index alpha, beta; };
+
+template <class Scalar> class DensityMatrix {   // one state, Hermitian, order 1 to 4
+  // order(), orbitals(), electrons(), labels()
+  // block(k_alpha): packed upper triangle, RDM-EQ-024
+  // element(upper, lower): any spin-orbital tuples, with permutation sign
+};
+template <class Scalar> class TransitionMatrix; // order 1, two full n x n blocks
+
+// Undivided left side of RDM-EQ-007 for order 2 to 4, removed spin given or summed,
+// with the integer factor of every lower block. Not a DensityMatrix.
+template <class Scalar> struct PartialTrace;
+PartialTrace<Scalar> partial_trace(const DensityMatrix<Scalar>&, RemovedSpin);
+}
+namespace mahoqc::ci {
+rdm::DensityMatrix<Scalar> reduced_density(const CiSpace&, column, Index order);
+rdm::TransitionMatrix<Scalar> transition_density(const CiSpace&, column,
+                                                 const CiSpace&, column);
+}
+```
+
+- The storage is one contiguous array in the order of
+  [`RDM-EQ-024`](../formulation/rdm/rdm.md#rdm-eq-024). The block $k_{\alpha}=0$,
+  all beta, comes first.
+- `element` sorts both tuples, multiplies the signs and conjugates when the
+  row exceeds the column. Repeated indices and unequal spin counts return zero.
+- Orders with $k_{\sigma}>N_{\sigma}$ are valid zero blocks, not errors. They are
+  recognized before any string count with a negative population is formed.
+- The factor of a partial trace is $N_{\sigma}-k_{\sigma}$ of the **lower** block, or
+  $N-k+1$ when summed over spin. It can be zero, so the library never divides.
+  A check compares the partial trace with factor times the lower matrix built on its
+  own. Order 1 uses the scalar trace and norm.
+- Eigenvalues, occupations, state traces, norms and defects are `RealOf<Scalar>`;
+  overlaps and transition traces are `Scalar`.
+- Everything is templated over the scalar. Real types are instantiated; see
+  [complex scalars](#complex-scalars).
+
+<a id="construction"></a>
+## Construction
+
+For spin block $(k_{\alpha},k_{\beta})$ evaluate
+[`RDM-EQ-004`](../formulation/rdm/rdm.md#rdm-eq-004):
+
+1. Take one intermediate alpha string $K_{\alpha}$ at a time, in rank order. Only
+   the $\binom{n-N_{\alpha}+k_{\alpha}}{k_{\alpha}}$ sets $A$ disjoint from it give
+   nonzero columns; keep only those, for all $B$.
+2. Fill $X$ with rows $K_{\beta}$ from the CI vector, using the string ranks and
+   the parity counts. A pair outside the CI space gives zero.
+3. Form $X^{\dagger}X$ with `linalg` GEMM and add it to the packed triangle. A
+   transition matrix uses two $X$ and stores full blocks.
+
+Rows are taken in chunks of at most 1024 and product columns in tiles of at
+most 256. These constants are fixed in the source, are calibrated once in part C,
+and **do not depend on the memory limit**. The same input therefore gives the
+same numbers under every admissible `ci.memory_mib`. Columns are grouped by label
+code, so forbidden products are not formed and stay exact zeros. A bra and a ket
+column are compatible when bra label XOR row-tuple code equals ket label XOR
+column-tuple code; equal tuple codes are not enough across labels.
+
+| Case | Determinants | $k=2$ | $k=3$ | $k=4$ |
+| --- | ---: | ---: | ---: | ---: |
+| 7 orbitals, 5+5 (water, minimal basis) | 441 | 0.013 / 8.9e5 | 0.18 / 7.6e6 | 1.2 / 3.1e7 |
+| 8 orbitals, 4+4 | 4 900 | 0.022 / 7.0e6 | 0.41 / 5.6e7 | 3.9 / 2.1e8 |
+| 10 orbitals, 5+5 | 63 504 | 0.054 / 2.3e8 | 1.7 / 3.1e9 | 27 / 2.1e10 |
+| 12 orbitals, 6+6 | 853 776 | 0.11 / 6.8e9 | 5.2 / 1.4e11 | 127 / 1.4e12 |
+| 14 orbitals, 7+7 | 11 778 624 | 0.21 / 1.8e11 | 13 / 5.2e12 | 467 / 7.8e13 |
+
+Entries are packed MiB in binary64 / multiply-adds, counted exactly for full CI
+without labels and without use of the triangle. A dense spin-summed 4-RDM would
+need 44 MiB, 128 MiB, 763 MiB, 3.2 GiB and 11 GiB. For order 4 arithmetic is the
+limit from about 12 orbitals, earlier in software arithmetic; the manual states
+this. No orbital limit is enforced.
+
+Alternatives not taken. Without the restriction to disjoint $A$ the count for
+$k=4$ is 3 to 11 times larger. Restricting $K_{\beta}$ to disjoint $B$ too would
+save a further factor of 3 to 10, but turns the matrix product into scattered
+updates. Recursion over products of
+$\hat E_{pq}$ stores $n^{2k}$ arrays, needs lower-order corrections and passes
+through states outside a truncated space.
+
+## Derived quantities
+
+- **Partial traces, spin sum:** loops over canonical tuples of the lower order;
+  each output element is computed by one owner, in fixed order.
+- **Energy, spin:** [`RDM-EQ-010`](../formulation/rdm/rdm.md#rdm-eq-010) with the active
+  integrals of the CI run and both forms of [`RDM-EQ-011`](../formulation/rdm/rdm.md#rdm-eq-011).
+- **Natural occupations:** eigenvalues of the spin-summed 1-RDM per label,
+  in decreasing order. The library returns the orbital coefficients
+  $v_{pi}^{\ast}$ of [`RDM-EQ-016`](../formulation/rdm/rdm.md#rdm-eq-016), not the raw
+  eigenvectors $v_{pi}$, and says so. Inactive orbitals
+  have occupation two and are not listed.
+- **Condition matrices:** [`RDM-EQ-017`](../formulation/rdm/rdm.md#rdm-eq-017)–[`RDM-EQ-021`](../formulation/rdm/rdm.md#rdm-eq-021),
+  one dense matrix per net-spin and label block, eigenvalues only, released
+  before the next. Largest dimension without labels: $2n^2$ for G,
+  $n\binom n2$ for T1, $n\binom n2+n^3+n$ for T2'. That is 1460 rows (16 MiB) for
+  ten orbitals, 4032 (124 MiB) for 14 and 11 820 (1.0 GiB) for 20. The T2 block is
+  the leading part of the T2' block.
+
+<a id="input"></a>
+## Input
+
+Optional object `ci.density`; unknown keys are rejected. An empty object selects
+the defaults.
+
+| Member | Type, range and default |
+| --- | --- |
+| `max_order` | Integer 1 to 4; default 2. All orders up to it are computed |
+| `write` | Array of distinct orders in 1 to `max_order`; default empty |
+| `three_index` | Boolean; default false. Report T1, T2 and T2'; needs `max_order` at least 2 |
+| `transitions` | Boolean; default false. One-particle transition matrices between all pairs of returned roots |
+
+```json
+"ci":{"method":"casci","active_orbitals":6,"active_electrons":8,"roots":2,
+      "density":{"max_order":3,"write":[1,2],"transitions":true}}
+```
+
+## Output
+
+`results.ci.density`, present only when requested. Roots are numbered from zero
+in the order of `results.ci.roots`.
+
+| Member | Contents |
+| --- | --- |
+| `max_order`, `electrons` | Orders computed; active electrons per spin |
+| `roots` | One entry per root, see below |
+| `transitions` | Only with `transitions`: one entry per pair `bra` < `ket`, also across labels: the two root numbers, `trace`, `overlap`, `frobenius_norm` per spin, `checks`, side-car description. Empty array for one root |
+
+| Member of a root entry | Contents |
+| --- | --- |
+| `root`, `cluster_size` | Root number; size of its group of returned energies, see below |
+| `natural_occupations` | Per label: code and occupations |
+| `traces` | Per order and spin block: value and exact value |
+| `contraction_defects` | Largest absolute defect of [`RDM-EQ-007`](../formulation/rdm/rdm.md#rdm-eq-007), per step and removed spin |
+| `energy`, `energy_defect` | From [`RDM-EQ-010`](../formulation/rdm/rdm.md#rdm-eq-010), hartree; difference from the root; null at `max_order` 1 |
+| `spin_squared`, `spin_squared_summed` | The two forms of [`RDM-EQ-011`](../formulation/rdm/rdm.md#rdm-eq-011); null at `max_order` 1 |
+| `lowest_eigenvalues` | `one_particle`, `one_hole`, `p`, `q`, `g`; with `three_index` also `t1`, `t2`, `t2_prime`: raw minimum over all blocks, never clamped. Members other than the first two are null at `max_order` 1. An empty spectrum gives null, a nonempty zero matrix zero |
+| `checks` | One record per check and block, [states below](#check-states) |
+| `side_cars` | Descriptions of the files requested by `write` |
+
+`cluster_size` groups the returned energies of the same label and spin whose
+adjacent gaps are at most the M7 cluster width of that label (inclusive). It is not
+an M7 cluster and never crosses labels. Above one, the matrices belong to one vector
+of a nearly degenerate set and depend on the choice of that vector
+([`RDM-EQ-023`](../formulation/rdm/rdm.md#rdm-eq-023)). A value of one does **not** prove
+separation: omitted roots, other spins and partners in other labels are not seen.
+
+<a id="side-cars"></a>
+### Side-car files
+
+Density matrices always go to side-cars, as in [M3](side-car-format.md).
+`r` is the root number.
+
+| Quantity | Shape | `symmetry` | Content |
+| --- | --- | --- | --- |
+| `ci_rdm<k>_root<r>` | `[L]` | `rdm_spin_blocks` | All spin blocks of order $k$ |
+| `ci_rdm1_sum_root<r>` | `[n, n]` | `none` | $\bar\gamma^{p}_{q}$ at $[p,q]$ |
+| `ci_rdm2_sum_root<r>` | `[n, n, n, n]` | `none` | $\bar\Gamma^{pq}_{rs}$ at $[p,q,r,s]$ |
+| `ci_trdm1_root<r>_root<t>` | `[n, n, 2]` | `none` | $\gamma^{p}_{q}[\Psi^r,\Psi^t]$, last index alpha, beta |
+
+The spin-summed file of order 1 or 2 is written with the packed one. The
+layout [`rdm_spin_blocks`](side-car-format.md#rdm-spin-blocks) is the first packed
+layout of the format. No CI-vector side-car is added: vectors are consumed
+through the library.
+
+<a id="publication"></a>
+### Publication
+
+1. **Stage.** Each file is written, closed and given its checksum under the temporary
+   name of the [side-car rules](side-car-format.md#names-and-location) as soon as its
+   matrix has passed its checks; then the matrix is released.
+2. **Decide.** No final name is touched before every label is solved and every M7 and
+   density check of every root and pair has passed. A failure before that removes all
+   temporary files and leaves earlier files of the same names as they were.
+3. **Publish.** Renames in fixed order: roots by number and order, packed before
+   spin-summed; then pairs; then the M7 integral, SCF and restart files as today.
+
+From the first rename on, only the existing per-file guarantee holds: completed
+renames are not rolled back, and pending temporary files are removed. Staging uses
+disk for output only; no intermediate of the calculation is written.
+
+<a id="errors"></a>
+## Errors
+
+In addition to the [M7 table](ci.md#executable-contract):
+
+| Condition | Kind and location |
+| --- | --- |
+| Unknown key, wrong type, order out of range, repeated or too high order in `write`, `three_index` with `max_order` 1 | `invalid_input` at the member of `ci.density` |
+| Too few roots for an explicit label, no root at all | `invalid_input` at `ci.roots`, as in M7 |
+| Representable payload above the limit | `invalid_input` at `ci.memory_mib` |
+| Count, offset, shape or byte size beyond `Index` | `unsupported`, null |
+| Decisive check outside its limit (awaiting the owner, [question 1](../notes/rdm/m8-rdm-notes.md#open-questions)) | `numerical_failure`, null, naming root or pair, order or block, value and limit |
+| Nonfinite value, eigensolver failure, nonzero element where the structure requires an exact zero | `numerical_failure`, null |
+| Impossible mapping, quantity written twice | `internal_error` |
+| Prefix, directory, write, close or rename | As in the [side-car rules](side-car-format.md#names-and-location) |
+
+Every error gives null results and exit status 1.
+
+<a id="failure-order"></a>
+### Order
+
+| Phase | Checked in this order |
+| --- | --- |
+| Before the SCF | M7 input, symmetry, basis and integral checks; existing `ci` controls, counts and thresholds; `ci.density`: object and unknown keys, `max_order`, `write` in array order, `three_index`, `transitions`; sizes that follow from known counts, as a lower bound of the payload |
+| SCF | Deferred restart, then the solve |
+| After the reference | Orbital cuts, partition, label; M7 charges for transformation, expansion and strings before each allocation; dimensions and root counts of all requested labels; all remaining sizes and [phase peaks](#memory) |
+| Per label | Solve, M7 checks, then per root: matrices, checks, staging |
+| After the last label | Remaining M7 label checks, transitions with checks and staging, publication |
+
+A memory refusal needed by an earlier phase can therefore precede a root-count error.
+At each step the `Index` range is checked before the comparison with the limit;
+an even factor is divided out before triangular numbers are multiplied, so an
+avoidable intermediate does not cause a refusal. Without `ci.density` nothing in
+this order changes.
+
+<a id="thresholds"></a>
+## Checks and tolerances
+
+The checks are identities or theorems for **any** normalized vector, so
+convergence of the root does not enter; only rounding does. With
+$e=2^{1-p}$, $D$ the number of determinants of the label (the larger one for a
+pair), $n$ active orbitals, $N$ active electrons and $d$ the dimension of the
+condition block:
+
+| Check | Starting scale |
+| --- | --- |
+| Trace, relative to its exact nonzero value | $\tau_{\mathrm t}=32e\sqrt D\,n$ |
+| Partial trace, absolute | $\tau_{\mathrm t}\max(1,N)$ |
+| Transition trace per spin against $N_{\sigma}$ times the overlap, absolute | $\tau_{\mathrm t}\max(1,N)$ |
+| Spin, both forms against the value measured by M7 | $\tau_{\mathrm t}\max(1,N^2)$ |
+| Energy | $\tau_{\mathrm t}\left(\lvert E_{\mathrm{core}}\rvert+\sum\lvert F^{\mathcal I}\bar\gamma\rvert+\tfrac12\sum\lvert(pq\vert rs)\bar\Gamma\rvert\right)$ |
+| Lowest eigenvalue of **each** block $\ge-\tau$ | $32e(d+\sqrt D\,n)\max(1,\lVert M\rVert_2)$ with the norm of that block |
+
+These are starting scales, not bounds and not accepted limits. In binary32 they
+become useless quickly: ten orbitals with 63 504 determinants and ten electrons give
+0.96 for the spin, half of the singlet–triplet difference, and 1.9 hartree for an
+assumed absolute energy sum of 200 hartree.
+
+**Calibration rule.** Faults, regimes and margins are fixed before measuring. For
+each check, scalar type and regime, record the largest clean defect with headroom
+and the smallest defect of a relevant fault with margin. If they are separated,
+freeze a deterministic limit strictly between them; otherwise the check is not
+decisive there. Regimes that were not measured are not decisive. Orders 1 and 2 are
+calibrated in part B, orders 3 and 4 in C, transitions and optional conditions in D;
+a change of the kernel repeats the earlier measurements. All rules are final before
+part E. The [verification plan](../verification/rdm.md#precision) records them.
+
+<a id="check-states"></a>
+### Check states
+
+A record has `check`, its block (order and $k_{\alpha}$, or net spin and label),
+`status`, `value` (defect or minimum), `limit` and `reason`.
+
+| Situation | `status` | `limit` | Effect |
+| --- | --- | --- | --- |
+| Decisive, within the limit | `passed` | number | none |
+| Decisive, outside the limit | none: results are null | in the message | `numerical_failure` |
+| Clean and faulty defects not separated | `not_decisive`, reason `rounding_not_separated` | null | One warning lists the checks and suggests a higher precision; exit status 0, all values and files as usual |
+| Empty spectrum or not requested | `not_applicable` | null | none |
+| Zero required by the structure | `passed` by exact comparison | 0 | otherwise an error |
+
+Whether a check is decisive follows from the rule for type and regime, **never** from
+the measured value. P, Q and G are reported at order 2 or higher in every case. One more
+record with a null block gives the state of the whole condition: failed if any decisive block fails, otherwise
+`not_decisive` if any applicable block is, otherwise `passed`. A finite target of
+zero, such as the trace between orthogonal roots, is a rounding check and not a
+structural zero.
+
+The applied limits join `thresholds` as `rdm_trace`, `rdm_transition_trace`,
+`rdm_contraction`, `rdm_spin`, `rdm_energy` and `rdm_eigenvalue`, each with the
+root or pair and block it applies to. None is an input. Comparisons **between runs**
+follow other [rules](../verification/rdm.md#precision).
+
+<a id="memory"></a>
+## Memory
+
+Charged to `ci.memory_mib` before allocation, with the M7 payload scope (arrays, not
+process size). Let $b$ be the bytes of one scalar including an MPFR significand,
+$D_l$ the determinants of label $l$ and $r_l$ its returned roots:
+`ci.roots` for an explicit label, the smaller of `ci.roots` and the spin-selected
+dimension under `"all"`. With $R=\sum_lr_l$ there are $R(R-1)/2$ pairs.
+$H_l=b\sum_{h<l}D_hr_h$ are the columns retained from earlier labels, zero without
+`transitions`, and $H_{\mathrm{end}}$ those of all labels. Columns are kept by moving
+them, not by a copy. The peak is the largest of
+
+| Phase | Payload |
+| --- | --- |
+| M7 preparation | As in M7 |
+| Solve of label $l$ | $H_l$ + M7 charge: integrals, strings, tables, solver or angular work, returned columns |
+| Densities of label $l$ | $H_l$ + integrals, strings and columns still live + state peak; solver scratch is gone |
+| Pairs, if any | $H_{\mathrm{end}}$ + integrals and strings still live + pair peak |
+
+The **state peak** is the packed matrices of all orders of one root, retained
+spin-summed matrices, and the largest of these buffers that are not live together:
+
+| Step | Buffers |
+| --- | --- |
+| Construction | One chunk of $X$, one product tile |
+| Derived quantities | Partial-trace work, spin sums under construction |
+| Eigenvalues | Largest label or condition block with workspace, and a copy of T2' unless it is rebuilt, since the solver destroys it before T2 is read |
+| Staging | Conversion buffers of the writer |
+
+The **pair peak** is two full $n\times n$ blocks with two chunks of $X$ and one tile,
+or with the writer buffers. Retained index maps and views count where they are
+stored. Zero active electrons or orbitals of a spin are allowed and need no special
+lower bound.
+
+For $m=k_{\alpha}$ one $X$ costs $b\min(\mathrm{rows},1024)\cdot\mathrm{cols}$ with
+$\mathrm{rows}=\binom n{N_{\beta}-k_{\beta}}$ and
+$\mathrm{cols}=\binom{n-N_{\alpha}+m}m\binom n{k_{\beta}}$; a tile costs at most
+$b\min(\mathrm{cols},256)^2$. Without chunks the largest $X$ of order 4 would be
+0.034, 0.12, 0.90, 7.0 and 50 MiB in binary64 for the five cases above; with chunks
+the last one is 26 MiB and the others are unchanged. Limits refuse; there is no disk
+storage of intermediates and no silent change of algorithm.
+
+<a id="determinism"></a>
+## Determinism
+
+Fixed loop order, one owner for every output element, constants independent of the
+memory limit, one numerical context. Numerical members and side-car bytes are equal
+under every sufficient limit; the output echoes the limit itself. The
+[M7 sign rule](ci.md) fixes the vectors, hence also the signs of transition matrices,
+except where two coefficients tie. The sign of a transition matrix and the signs of
+orbitals have no physical meaning, and comparisons must not rely on them.
+
+<a id="complex-scalars"></a>
+## Complex scalars
+
+Not instantiated in M8 because the M7 vectors are real. Conjugation is written in
+the construction, in `element`, in the natural orbitals and in the condition matrices;
+the packed file layout stores the upper triangle with the row as creation tuple,
+which is unambiguous for complex elements. The library tests instantiate the
+container and the inner-product kernel for `std::complex<double>`.
+
+<a id="deferred"></a>
+## Deferred
+
+State averages over degenerate roots; transition matrices of higher order;
+densities including the inactive orbitals ([`RDM-EQ-015`](../formulation/rdm/rdm.md#rdm-eq-015)
+gives the formula) and in the AO basis; one-electron properties; cumulants;
+use of [`RDM-EQ-009`](../formulation/rdm/rdm.md#rdm-eq-009) to halve the work; label-packed
+files; disk storage; threading; $\langle\hat H^2\rangle$ in the output. Semidefinite
+programming is out of scope by roadmap.
+
+<a id="manual-requirements"></a>
+## Manual requirements
+
+Written in part E with the code; the manual is not changed by this draft. The
+`mahoqc-ci` page must state every member above with links to the equations; the
+index order and normalization with a worked element; that matrices cover active
+orbitals only and how to add the inactive ones; how to read a packed file; what
+the conditions mean and that they are necessary and not sufficient; that P is
+weak evidence; that `cluster_size` one does not certify separation; what
+`not_decisive` means, in particular in binary32; that publication is safe per file
+only; and the cost table.
+
+<a id="implementation-parts"></a>
+## Implementation parts and acceptance
+
+| Part | Acceptance before proceeding |
+| --- | --- |
+| A. Module `rdm` and verifier | Index map a bijection for all orders and small $n$, including edge cases; `element` signs; partial traces with zero factors ($N=1$, $k=2$), spin sum, natural orbitals of a complex vector, expectation values and condition matrices reproduce exact verifier data; `tools/reference/rdm-oracle.py` and `tools/symbolic/verify_rdm.py` committed; dependency on `core` and `linalg` only shown by the target graph. |
+| B. Orders 1 and 2 | All four models, RHF and ROHF, $\lvert\mathcal M_S\rvert\le\mathcal S$, labels on and off equal the verifier; energy and spin equal M7; checks of orders 1 and 2 calibrated for four types. |
+| C. Orders 3 and 4 | Equal the verifier; $\langle\hat H'^2\rangle$; chunk and tile boundaries; refusal one byte below the charge and acceptance at it; [equal results](#determinism) under different sufficient limits; tile constants frozen; orders 3 and 4 calibrated. |
+| D. Transitions, natural orbitals, conditions | Transition matrices within and between labels, with the retained columns charged; occupations; exact comparison of P, Q, G, T1, T2, T2' and their spectra; sign mutations detected; remaining checks calibrated and all rules final. |
+| E. Executable | Keys, output, check states including `not_decisive`, side-cars with an independent reader, staging and publication under injected failures, errors in the stated order, replay, manual pages; byte-identical M7 outputs without `ci.density` over regressions and samples. |
+| F. Exit | `regressions/M000008/`, `samples/M000008/`, PySCF comparison, second reading of the sources, provenance, whole suites in every configuration once, manual re-read and the [exit criteria](../../ROADMAP.md). |

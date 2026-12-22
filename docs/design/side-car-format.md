@@ -43,9 +43,40 @@ array with dimensions `n1, n2, n3, n4` is element number
 `i + n1 * (j + n2 * (k + n3 * l))` of the file, counting from zero. A complex
 element is stored as its real part followed by its imaginary part.
 
-Only `symmetry` equal to `none` is defined at present: every element of the
-array is stored. A packed layout is added to this document, with a name and an
-index formula, when a module first needs it.
+With `symmetry` equal to `none` every element of the array is stored. A packed
+layout is added to this document, with a name and an index formula, when a
+module first needs it. The only one is `rdm_spin_blocks` (M8, reviewed and judged
+on 2026-12-23, awaiting owner approval, not implemented).
+
+<a id="rdm-spin-blocks"></a>
+### Layout `rdm_spin_blocks`
+
+It holds the Hermitian reduced density matrix of order `k` of one state over `n`
+orbitals. The
+description has one more member,
+`"packing": {"order": k, "orbitals": n}`, present only for this layout, and
+`shape` is `[L]` with
+
+    T(m) = binomial(n, m) * binomial(n, k - m)
+    L    = sum over m = 0..k of T(m) * (T(m) + 1) / 2
+
+Blocks follow each other for `m = 0, 1, ..., k`, the number of alpha indices.
+Orbitals are numbered from zero, `binomial(n, j)` is zero for `j > n`, and the
+empty tuple has position zero. The tuple with increasing alpha orbitals
+`a1 < ... < am` and increasing beta orbitals `b1 < ... < b(k-m)` has the position
+
+    pos(t1 < ... < tj) = binomial(t1, 1) + ... + binomial(tj, j)
+    i = pos(a) + binomial(n, m) * pos(b)
+
+and the element with creation tuple `i` and annihilation tuple `j`, `i <= j`, is
+number `i + j * (j + 1) / 2` **of its block**. Its position in the file is this
+number plus the lengths `T(m') * (T(m') + 1) / 2` of all blocks `m' < m`. An element with `i > j` is the complex
+conjugate of the stored `(j, i)`. Other index orders follow by antisymmetry with
+the alpha indices before the beta ones. The definition of the element is
+[`NOT-EQ-011`](../formulation/notation.md#not-eq-011), the index formula
+[`RDM-EQ-024`](../formulation/rdm/rdm.md#rdm-eq-024). Elements that vanish by orbital
+symmetry or electron count are stored as zeros. With no tuple at all `shape` is
+`[0]` and the file is empty. A reader checks `L` against `packing`.
 
 ## Binary files
 
@@ -128,7 +159,9 @@ drawn instead. Two runs that write the same final name therefore never share a
 temporary file. On any failure the temporary file is removed. An existing file
 under the final name, from an earlier run, is replaced. This guarantee is
 per file, not per output document. A later failure does not roll back any
-completed rename; the resulting set may mix files from different runs.
+completed rename; the resulting set may mix files from different runs. A module may
+delay the renames until its checks have passed, as planned for the
+[M8 density files](rdm.md#publication); once they start, the same rule applies.
 
 Within one process run a side-car file is written at most once: a quantity is
 written at most once per output directory and prefix. A second write of the same
@@ -164,6 +197,9 @@ In [M3 SCF](scf.md), always write MO coefficients and density matrices as
 side-cars, and keep orbital energies inline, independent of the inline limit.
 The [restart archive](scf.md#replay-from-the-new-output) stores the verified
 starting coefficient bytes unchanged under the normal side-car naming rules.
+
+In [M8](rdm.md#side-cars) (planned), always write density matrices of CI roots as
+side-cars, independent of the inline limit, and keep natural occupations inline.
 
 The geometry is never moved to a side-car file: the output JSON identifies
 the system on its own. Replay also requires the recorded numerical context,

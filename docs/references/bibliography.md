@@ -30,7 +30,7 @@ authoritative bibliographic records.
 - Container: Wiley, 2000
 - ISBN: `9780471967552` (verified)
 - DOI: [`10.1002/9781119019572`](https://doi.org/10.1002/9781119019572) (verified electronic edition)
-- Copy consulted: the paperback reprint of November 2012, PB ISBN `9781118531471`, as printed on the copyright page of that copy (verified against the copyright page, 2026-12-09). Chapters 6 and 9, cited by section, equation, and table numbers in the documents of milestone M2, were read from this printing; the numbers cited are those of this printing. The [M3 source notes](../notes/scf/m3-scf-notes.md#sources-consulted) record the Chapter 10 sections consulted for determinant variation, density normalization, SCF and DIIS. The [M5 source notes](../notes/gradients/m5-gradients-notes.md#sources-consulted) record Sections 4.2.6–4.2.7, 9.2.2, 9.3.1–9.3.2, 9.4.2 and 9.9.1 consulted for nuclear derivatives and forces.
+- Copy consulted: the paperback reprint of November 2012, PB ISBN `9781118531471`, as printed on the copyright page of that copy (verified against the copyright page, 2026-12-09). Chapters 6 and 9, cited by section, equation, and table numbers in the documents of milestone M2, were read from this printing; the numbers cited are those of this printing. The [M3 source notes](../notes/scf/m3-scf-notes.md#sources-consulted) record the Chapter 10 sections consulted for determinant variation, density normalization, SCF and DIIS. The [M5 source notes](../notes/gradients/m5-gradients-notes.md#sources-consulted) record Sections 4.2.6–4.2.7, 9.2.2, 9.3.1–9.3.2, 9.4.2 and 9.9.1 consulted for nuclear derivatives and forces. The [M8 source notes](../notes/rdm/m8-rdm-notes.md#sources-consulted) record Sections 1.7 and 2.7 consulted for density matrices.
 - Relevance to MahoQC: Gaussian basis functions and molecular integral notation.
 
 <a id="boys-1950"></a>
@@ -412,6 +412,66 @@ the [verification record](../verification/ci.md#second-reading).
 - Authors: Per-Olov Löwdin
 - Container: Physical Review 97 (6), 1509–1520 (1955, Crossref)
 - DOI: [`10.1103/PhysRev.97.1509`](https://doi.org/10.1103/PhysRev.97.1509)
+
+<a id="coleman-1963"></a>
+### Coleman — Structure of Fermion Density Matrices
+
+- Authors: A. J. Coleman
+- Title: Structure of Fermion Density Matrices
+- Container: Reviews of Modern Physics, 35 (3), 668–686, 1963
+- DOI: [`10.1103/RevModPhys.35.668`](https://doi.org/10.1103/RevModPhys.35.668) (verified with the Crossref record, 2026-12-23)
+- Copy consulted: see the [M8 source notes](../notes/rdm/m8-rdm-notes.md#sources-consulted) for the pages and equations read.
+- Relevance to MahoQC: N-representability, natural orbitals and normalizations (M8).
+
+<a id="garrod-percus-1964"></a>
+### Garrod and Percus — Reduction of the N-Particle Variational Problem
+
+- Authors: Claude Garrod; Jerome K. Percus
+- Title: Reduction of the N-Particle Variational Problem
+- Container: Journal of Mathematical Physics, 5 (12), 1756–1776, 1964
+- DOI: [`10.1063/1.1704098`](https://doi.org/10.1063/1.1704098) (verified with the Crossref record, 2026-12-23)
+- Copy consulted: see the [M8 source notes](../notes/rdm/m8-rdm-notes.md#sources-consulted) for the pages and equations read.
+- Relevance to MahoQC: The G and Q conditions (M8).
+
+<a id="erdahl-1978"></a>
+### Erdahl — Representability
+
+- Authors: R. M. Erdahl
+- Title: Representability
+- Container: International Journal of Quantum Chemistry, 13 (6), 697–718, 1978
+- DOI: [`10.1002/qua.560130603`](https://doi.org/10.1002/qua.560130603) (verified with the Crossref record, 2026-12-23)
+- Copy consulted: see the [M8 source notes](../notes/rdm/m8-rdm-notes.md#sources-consulted) for the pages and equations read.
+- Relevance to MahoQC: Three-index conditions (M8).
+
+<a id="nakata-2001"></a>
+### Nakata et al. (2001) — Variational calculations of fermion second-order reduced density matrices
+
+- Authors: Maho Nakata; Hiroshi Nakatsuji; Masahiro Ehara; Mitsuhiro Fukuda; Kazuhide Nakata; Katsuki Fujisawa
+- Title: Variational calculations of fermion second-order reduced density matrices by semidefinite programming algorithm
+- Container: The Journal of Chemical Physics, 114 (19), 8282–8292, 2001
+- DOI: [`10.1063/1.1360199`](https://doi.org/10.1063/1.1360199) (verified with the Crossref record, 2026-12-23)
+- Copy consulted: see the [M8 source notes](../notes/rdm/m8-rdm-notes.md#sources-consulted) for the pages and equations read.
+- Relevance to MahoQC: Linear form of the P, Q and G conditions (M8).
+
+<a id="zhao-2004"></a>
+### Zhao et al. (2004) — The reduced density matrix method and three-index representability conditions
+
+- Authors: Zhengji Zhao; Bastiaan J. Braams; Mituhiro Fukuda; Michael L. Overton; Jerome K. Percus
+- Title: The reduced density matrix method for electronic structure calculations and the role of three-index representability conditions
+- Container: The Journal of Chemical Physics, 120 (5), 2095–2104, 2004
+- DOI: [`10.1063/1.1636721`](https://doi.org/10.1063/1.1636721) (verified with the Crossref record, 2026-12-23)
+- Copy consulted: see the [M8 source notes](../notes/rdm/m8-rdm-notes.md#sources-consulted) for the pages and equations read.
+- Relevance to MahoQC: Explicit T1 and T2 conditions (M8).
+
+<a id="nakata-2008"></a>
+### Nakata et al. (2008) — Strong N-representability conditions
+
+- Authors: Maho Nakata; Bastiaan J. Braams; Katsuki Fujisawa; Mituhiro Fukuda; Jerome K. Percus; Makoto Yamashita; Zhengji Zhao
+- Title: Variational calculation of second-order reduced density matrices by strong N-representability conditions and an accurate semidefinite programming solver
+- Container: The Journal of Chemical Physics, 128 (16), 164113, 2008
+- DOI: [`10.1063/1.2911696`](https://doi.org/10.1063/1.2911696) (verified with the Crossref record, 2026-12-23)
+- Copy consulted: see the [M8 source notes](../notes/rdm/m8-rdm-notes.md#sources-consulted) for the pages and equations read.
+- Relevance to MahoQC: The T2' condition (M8).
 
 <a id="basis-set-publications"></a>
 ## Original publications of the imported basis sets

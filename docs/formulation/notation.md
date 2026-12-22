@@ -336,6 +336,41 @@ $a_{\mathrm l}$ is the M4 frequency $a=|m|$ of a level and always carries the
 level subscript, unlike the alpha open-shell count $a$ of the spin-averaged
 diagonal.
 
+<a id="rdm-notation"></a>
+## Reduced density matrices of CI wave functions
+
+M8 adds the following symbols (reviewed and judged on 2026-12-23, awaiting owner approval). The
+definitions [`NOT-EQ-009`](#not-eq-009)–[`NOT-EQ-012`](#not-eq-012) are unchanged
+and no equation is added here.
+
+| Symbol | Meaning |
+| --- | --- |
+| $\mathbf P$, $\mathbf Q$ | Ordered tuples of $k$ spin orbitals; upper (creation) and lower (annihilation) |
+| $\lvert\eta_{\mathbf Q}\rangle$ | Annihilation vector $a_{Q_k}\cdots a_{Q_1}\lvert\Psi\rangle$ |
+| $k_{\sigma}$ | Number of indices of spin $\sigma$ in a tuple; $k_{\alpha}$ labels a spin block |
+| $(A,B)$ | Canonical tuple: increasing alpha orbitals $A$, then increasing beta orbitals $B$ |
+| $K_{\sigma}$, $\nu(K,A)$ | Intermediate string of $N_{\sigma}-k_{\sigma}$ electrons; its parity count with $A$ |
+| $X_{K_{\alpha}K_{\beta},AB}$ | Coefficients of an annihilation vector, up to the sign common to a spin block in [`RDM-EQ-102`](../derivations/rdm/rdm.md#rdm-eq-102) |
+| $\Psi^{0}$, $\Psi^{1}$; ${}^{(k)}\Gamma[\Psi^{0},\Psi^{1}]$ | Bra and ket state; transition density matrix |
+| $\bar\gamma$, ${}^{(k)}\bar\Gamma$ | Spin-summed matrices over spatial indices |
+| $n_i$, $v_{pi}$ | Natural occupation; component of an eigenvector of $\bar\gamma$, the conjugate of the orbital coefficient |
+| $f_{PQ}$, $w^{PQ}_{RS}$ | One-body and antisymmetrized two-body integrals over spin orbitals |
+| $\hat P_{\mathcal D}$ | Projector on the CI determinant space |
+| $\hat O_{PQR}$, $\hat W_{PQR}$ | Cubic operators $a_Ra_Qa_P$ and $a_P^{\dagger}a_Ra_Q$ of the three-index conditions |
+| $g$ | In [`RDM-EQ-023`](rdm/rdm.md#rdm-eq-023): distance of a Ritz value from the rest of the block spectrum |
+| $\mathsf P$, $\mathsf Q$, $\mathsf G$, $\mathsf T^{(1)}$, $\mathsf T^{(2)}$, $\mathsf T^{(2\prime)}$, $Y$ | Condition matrices; border of the last |
+| $\mathsf A$ | Signed sum over permutations of the subscripted indices, without a factor |
+| $\operatorname{pos}$, $\ell$, $T_m$ | Packed positions; number of canonical tuples of block $m$ |
+
+In RDM documents $N$ and $N_{\sigma}$ are active electron counts. A string
+$K_{\sigma}$ always carries its spin, unlike the number of basis functions $K$;
+$A$ and $B$ are index sets there, not nuclei or the adapted frame; $X$ with
+these subscripts is not the orthogonalizer; $\eta$ with a tuple is not the
+preconditioner guard $\eta_k$; $g$ in the sensitivity bound is not a primitive index. $\mathsf Q$ and $\mathsf P$ are matrices, while
+$\mathbf Q$, $\mathbf P$ are tuples and $Q$, $P$ spin orbitals. $\Gamma$ carries
+upper and lower indices, or a bar or bracketed states; without any it remains
+an Abelian label, as does $\Gamma(\mathbf P)$, the product of the labels of a tuple.
+
 ## Summation convention
 
 MahoQC documentation MUST NOT assume Einstein summation by default. Sums SHOULD be written explicitly, for example

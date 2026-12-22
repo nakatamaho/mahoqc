@@ -581,6 +581,33 @@ unchanged, and the returned value is the one-vector case of
   required in the [CI](../../.github/workflows/ci.yml).
 - [Cause, measurements and mutations](../verification/ci.md#dense-backend-fix).
 
+<a id="reduced-density-matrices-m8"></a>
+## Reduced density matrices (M8)
+
+| Topic | Source references | Notes | Derivation | Normative equations | Symbolic verification | Design | Implementation | Tests | Verification | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Construction, selection rules, traces, contractions, spin sums | [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) (1.7.4)–(1.7.6), (2.7.8)–(2.7.13); independent derivation of the string form | [M8](../notes/rdm/m8-rdm-notes.md) | [`RDM-EQ-101`](../derivations/rdm/rdm.md#rdm-eq-101)–[`RDM-EQ-104`](../derivations/rdm/rdm.md#rdm-eq-104) | [`RDM-EQ-001`](../formulation/rdm/rdm.md#rdm-eq-001)–[`RDM-EQ-009`](../formulation/rdm/rdm.md#rdm-eq-009) | RDM-TR-001, RDM-TR-002, planned | [Construction](../design/rdm.md#construction) | Planned | Planned | [Plan](../verification/rdm.md#independent-verifier) | Reviewed and judged 2026-12-23, awaiting owner approval |
+| Energy, spin, one-body squares, squared Hamiltonian | Independent derivation; [Zhao et al.](../references/bibliography.md#zhao-2004) (3), (21) for comparison | [M8](../notes/rdm/m8-rdm-notes.md) | [`RDM-EQ-105`](../derivations/rdm/rdm.md#rdm-eq-105)–[`RDM-EQ-109`](../derivations/rdm/rdm.md#rdm-eq-109) | [`RDM-EQ-010`](../formulation/rdm/rdm.md#rdm-eq-010)–[`RDM-EQ-013`](../formulation/rdm/rdm.md#rdm-eq-013), [`RDM-EQ-025`](../formulation/rdm/rdm.md#rdm-eq-025) | RDM-TR-003, planned | [Tolerances](../design/rdm.md#thresholds) | Planned | Planned | [Plan](../verification/rdm.md#invariances) | Reviewed and judged 2026-12-23, awaiting owner approval |
+| One determinant, inactive orbitals, natural orbitals | [Löwdin (1955)](../references/bibliography.md#lowdin-1955) p. 1513; [Coleman (1963)](../references/bibliography.md#coleman-1963) p. 670, (9.8) | [M8](../notes/rdm/m8-rdm-notes.md) | [`RDM-EQ-110`](../derivations/rdm/rdm.md#rdm-eq-110)–[`RDM-EQ-111`](../derivations/rdm/rdm.md#rdm-eq-111) | [`RDM-EQ-014`](../formulation/rdm/rdm.md#rdm-eq-014)–[`RDM-EQ-016`](../formulation/rdm/rdm.md#rdm-eq-016) | RDM-TR-005, planned | [Output](../design/rdm.md) | Planned | Planned | [Plan](../verification/rdm.md#analytic-cases) | Reviewed and judged 2026-12-23, awaiting owner approval |
+| N-representability conditions | Independent derivation, compared with [Garrod and Percus (1964)](../references/bibliography.md#garrod-percus-1964) (5.7)–(5.15); [Erdahl (1978)](../references/bibliography.md#erdahl-1978) pp. 716–717; [Nakata et al. (2001)](../references/bibliography.md#nakata-2001) (2.13)–(2.16); [Zhao et al. (2004)](../references/bibliography.md#zhao-2004) (8)–(17); [Nakata et al. (2008)](../references/bibliography.md#nakata-2008) pp. 164113-3, 164113-4 | [M8](../notes/rdm/m8-rdm-notes.md) | [`RDM-EQ-112`](../derivations/rdm/rdm.md#rdm-eq-112)–[`RDM-EQ-116`](../derivations/rdm/rdm.md#rdm-eq-116) | [`RDM-EQ-017`](../formulation/rdm/rdm.md#rdm-eq-017)–[`RDM-EQ-022`](../formulation/rdm/rdm.md#rdm-eq-022) | RDM-TR-004, planned | [Input](../design/rdm.md#input) | Planned | Planned | [Plan](../verification/rdm.md#mathematical-checks) | Reviewed and judged 2026-12-23, awaiting owner approval |
+| Sensitivity and packed index | Independent derivation | [M8](../notes/rdm/m8-rdm-notes.md) | [`RDM-EQ-117`](../derivations/rdm/rdm.md#rdm-eq-117)–[`RDM-EQ-118`](../derivations/rdm/rdm.md#rdm-eq-118) | [`RDM-EQ-023`](../formulation/rdm/rdm.md#rdm-eq-023)–[`RDM-EQ-024`](../formulation/rdm/rdm.md#rdm-eq-024) | RDM-TR-006, RDM-TR-007, planned | [Side-cars](../design/rdm.md#side-cars) | Planned | Planned | [Plan](../verification/rdm.md#precision) | Reviewed and judged 2026-12-23, awaiting owner approval |
+
+2026-12-23: AI-assisted documentation only (Pi, Claude Opus 5.6), from the owner
+decisions of 2026-12-23, the readings listed in the
+[M8 notes](../notes/rdm/m8-rdm-notes.md#sources-consulted) and the existing MahoQC
+equations. No other quantum chemistry program's source code was read, run or
+consulted; nothing was copied or translated; no relevant prior source exposure was
+identified in this work. The conditions were derived first and then compared with the
+printed ones.
+
+2026-12-23: review by a separate session (Pi, Claude Opus 5.6) with its own exact
+checks, judgement by Pi, GPT-6.3 Astra, and corrections by Pi, Claude Opus 5.6. The
+judge read page images of Nakata et al. (2001) p. 8283, (2008) pp. 164113-2 to
+164113-4, Zhao et al. (2004) pp. 2097–2098 and Coleman (1963) p. 685. This is not a
+second reading of all M8 sources; the remaining source checks belong to part F. No
+source code of another quantum chemistry program was read. The [scratch checks](../notes/rdm/m8-rdm-notes.md#scratch-checks)
+lie outside the repository and are not verification evidence.
+
 ## Black-box validation
 
 M4 part D (2026-12-13 JST): [regressions](../../regressions/M000004/README.md),

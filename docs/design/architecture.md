@@ -25,6 +25,7 @@ threads, and error reporting are specified in
 | 2 | `scf` | Self-consistent-field driver and Hartree–Fock (RHF, UHF, ROHF) |
 | 2 | [`optimization`](gradients.md#modules) | Method-independent Cartesian trust-region BFGS geometry optimization behind its own energy-and-gradient provider interface (M5, owner decision of 2026-12-13) |
 | 2 | [`frequencies`](gradients.md#modules) | Method-independent finite-difference Hessian of gradients, mass weighting, projection and harmonic analysis behind its own gradient provider interface, which also returns the energy (M5, owner decision of 2026-12-13; energy required by judge decision of 2026-12-13) |
+| 2 | [`rdm`](rdm.md) | Packed reduced density matrices of orders 1 to 4, contraction, expectation values and N-representability conditions, independent of the method that produces them (M8, planned; created in part A) |
 | 3 | [`scf_gradient`](gradients.md) | Hartree–Fock nuclear gradients and the Hartree–Fock adapters to the provider interfaces of `optimization` and `frequencies` (M5) |
 | 3 | `nddo` | NDDO semi-empirical Hamiltonians |
 | 3 | `dispersion` | Dispersion and related empirical corrections |
@@ -64,7 +65,7 @@ Gram–Schmidt) use plain arrays and keep this so (judge decision of
 `core`, `linalg`, and `system`, and not on each other (owner decision of
 2026-12-13); in layer 3, `scf_gradient` depends on `core`, `linalg`,
 `system`, `basis`, `integrals`, `symmetry`, `scf`, `optimization`, and
-`frequencies`, for whose provider interfaces it supplies adapters ([`gradients.md`](gradients.md#modules)); in layer 4, `ci` depends on `core`, `linalg`, `scf`, `symmetry` and `posthf` ([`ci.md`](ci.md)), of which M7 part A links only `core` and `linalg`. The rule is enforced by the CMake target graph: a module links only
+`frequencies`, for whose provider interfaces it supplies adapters ([`gradients.md`](gradients.md#modules)); in layer 4, `ci` depends on `core`, `linalg`, `scf`, `symmetry` and `posthf` ([`ci.md`](ci.md)), of which M7 part A links only `core` and `linalg`. In M8 (planned) `rdm` in layer 2 depends only on `core` and `linalg`, and `ci` adds a dependency on `rdm`, never the reverse ([`rdm.md`](rdm.md#modules-and-dependencies)). The rule is enforced by the CMake target graph: a module links only
 the targets it is allowed to use, and its public headers include only those
 modules' public headers.
 

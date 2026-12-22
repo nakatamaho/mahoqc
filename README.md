@@ -24,7 +24,9 @@ gradients, geometry optimization, frequencies), M6 (conventional
 ([configuration interaction](docs/design/ci.md)) are done. [CI](docs/manual/mahoqc-ci.md) and
 [FCIDUMP export](docs/manual/mahoqc-fcidump.md) are implemented;
 see the [M7 examples](samples/M000007/README.md) and
-[verification record](docs/verification/ci.md). The order of work is defined in
+[verification record](docs/verification/ci.md). M8
+([reduced density matrices](docs/design/rdm.md)) is in progress; only its
+documents exist, reviewed and judged, awaiting owner approval. The order of work is defined in
 [`ROADMAP.md`](ROADMAP.md), and [`HISTORY.md`](HISTORY.md) records when each
 milestone started and finished.
 
