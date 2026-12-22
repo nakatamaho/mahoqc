@@ -40,7 +40,8 @@ concurrency:
 # types, plus M4 field, sample and representative regression checks and
 # the M5 binary64 and M6 binary64 regression cases and M6 samples, and the
 # M7 regressions, samples and part A typed, verifier and symbolic tests (ci-spaces, ci-oracle-spaces,
-# symbolic-ci).
+# symbolic-ci), the solver test (ci-solver) and the binary32 case on a second
+# OpenBLAS kernel (ci-precision-nehalem).
 # SymPy is installed for the symbolic verification, which is skipped,
 # and so fails the job, without it. Every configure step names the interpreter of the apt
 # packages, /usr/bin/python3, so that another python3 first on PATH, without
@@ -178,6 +179,8 @@ jobs:
             --require sample:ci-fci-o2-singlet
             --require sample:ci-ohrohf-cisd
             --require sample:ci-fcidump
+            --require ci-solver
+            --require ci-precision-nehalem
             --require ci-spaces
             --require ci-oracle-spaces
             --require symbolic-ci

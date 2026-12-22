@@ -291,7 +291,9 @@ the target label.
   check symmetry to the metric allowance, diagonalize all of it, form
   clusters and apply the joint resolution of
   [`CI-EQ-006`](../formulation/ci/ci.md#ci-eq-006) to every cluster, keep the
-  lowest roots of the requested spin.
+  lowest roots of the requested spin. All of it runs on
+  $\hat H_{\mathcal A}-E_{\mathrm{shift}}$ with the shift defined for Davidson
+  below (since the [backend fix](#dense-shift)).
 - **Davidson** (`davidson`, or `auto` above the dense limit): the subspace
   method of [`DAV-EQ-001`](../formulation/ci/ci.md#dav-eq-001) and
   [`DAV-EQ-002`](../formulation/ci/ci.md#dav-eq-002), run on
@@ -358,7 +360,8 @@ the target label.
   largest fresh residual and absolute energy there. A singleton already
   spans its spin and energy group; check its spin too. Sort again after
   resolution. Count all Hamiltonian calls including fresh checks. Dense
-  solves have no Davidson iterations or shift. Both paths require a fresh
+  solves have no Davidson iterations; their shift is described
+  [below](#dense-shift). Both paths require a fresh
   Euclidean residual at most $\tau_r$ for every normalized root returned.
   For dense solves this test follows joint resolution, energy ordering and
   spin selection; neither the preliminary cluster scale nor unrequested
@@ -369,6 +372,39 @@ the target label.
   indices are needed only during initialization, before allocating images.
   Dense rotations operate row by row on the overwritten Hamiltonian;
   projected workspace scales with cluster width, not the number of clusters.
+
+<a id="dense-shift"></a>
+### Shift and returned values of dense solves (2026-12-22)
+
+The residual limit is absolute, but diagonalizing and checking the matrix
+with its constant part leaves roundoff proportional to the total energy.
+In binary32 water full CI this reached the limit on some BLAS kernels
+([measurements](../verification/ci.md#dense-backend-fix)). Hence:
+
+- Subtract the lowest spin-averaged diagonal element of the block, as in
+  Davidson, in every Hamiltonian application: assembly, the residuals for
+  the cluster scale, cluster resolution, the final check and the angular
+  resolution. Eigenvectors, residuals and gaps are mathematically unchanged.
+- For each returned normalized vector take the Rayleigh quotient of the image
+  that is computed for its final residual, the one-vector case of
+  [`DAV-EQ-001`](../formulation/ci/ci.md#dav-eq-001). It minimizes the residual
+  for that vector and removes the value error of the eigensolver, which
+  scales with the width of the whole spectrum. Then sort again: quotients of
+  degenerate roots can exchange by roundoff.
+  The reported residual therefore does not show the roundoff of the image
+  along the vector itself; the verification record bounds it in binary64.
+  Roots rotated afterwards by the angular resolution take the eigenvalues of
+  their projected cluster matrix instead and a residual from a new image, which
+  does include that roundoff.
+- Restore the shift last, in the returned energies and the first omitted
+  energy, and report it in `solver[].shift`.
+- The symmetry check and the cluster width keep the scales of the unshifted
+  operator (shift restored on the diagonal and in the energies). No limit
+  changed.
+
+There is no additional Hamiltonian application. The diagonal vector is
+released before the matrix is allocated, so the memory charge is unchanged.
+A mid-spectrum shift was rejected: it leaves the lowest roots far from zero.
 
 <a id="thresholds"></a>
 ## Thresholds

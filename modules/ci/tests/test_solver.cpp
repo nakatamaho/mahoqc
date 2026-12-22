@@ -6,6 +6,7 @@
 #include "mahoqc/core/decimal.hpp"
 #include "mahoqc/core/error.hpp"
 #include "mahoqc/core/numerical_context.hpp"
+#include "shifted.hpp"
 
 #include <algorithm>
 #include <iostream>
@@ -334,6 +335,96 @@ template <RealScalar R> void selection() {
         "symmetry defect");
 }
 
+// One electron on an open chain with unit hopping and a common diagonal:
+// E_k = core - 2 cos(k pi / (n + 1)). The offset is four residual limits per
+// roundoff, so the same matrix without a shift cannot meet the limit.
+template <RealScalar R> void common_offset() {
+    constexpr Index n = 12;
+    ActiveOrbitals orbitals;
+    orbitals.classes.assign(n, OrbitalClass::active);
+    orbitals.labels.assign(n, 0);
+    orbitals.label_order = {0};
+    const StringSpace a(orbitals, 1), b(orbitals, 0);
+    const CiSpace space(a, b, Model::fci, 1, 0);
+    const ReplacementTable ta(a, space.alpha_groups()), tb(b, space.beta_groups());
+    Vector<R> unique(n * (n + 1) / 2 * (n * (n + 1) / 2 + 1) / 2);
+    DenseTwoElectron<R> source(n, unique.view());
+    SolverOptions<R> options{Solver::dense, n};
+    const R e = scalar_traits<R>::epsilon(), core = -4 * options.residual / e;
+    ActiveHamiltonian<R> ham{core, Matrix<R>(n, n), source};
+    Matrix<R> plain(n, n);
+    for (Index i = 0; i < n; ++i) {
+        plain(i, i) = core;
+        if (i)
+            ham.one_body(i, i - 1) = ham.one_body(i - 1, i) = plain(i, i - 1) = plain(i - 1, i) = 1;
+    }
+    // Negative control: diagonalize and check with the offset in place.
+    const auto matrix = plain.clone();
+    Vector<R> values(n), image(n);
+    symmetric_eigen(plain.view(), values.view());
+    R control(0), worst(0);
+    for (Index k = 0; k < n; ++k) {
+        for (Index i = 0; i < n; ++i) {
+            image(i) = 0;
+            for (Index j = 0; j < n; ++j)
+                image(i) += matrix(i, j) * plain(j, k);
+        }
+        control = math::max(control, eigen_residual<R>(plain.column(k), values(k), image.view()));
+    }
+    require(control > options.residual, "unshifted offset control");
+    const auto r = solve_block(space, {ta, tb}, ham, options);
+    require(r.shift == core, "dense shift");
+    for (Index k = 0; k < n; ++k) {
+        const R angle = math::from_integer<R>(k + 1) * math::pi<R>() / (n + 1);
+        // One rounding each for the restored value and for the reference.
+        require(math::abs<R>(r.roots.values(k) - (core - 2 * math::cos(angle))) <= -2 * e * core,
+                "chain energies");
+        worst = math::max(worst, r.roots.residuals(k));
+        if (k)
+            require(r.roots.values(k) >= r.roots.values(k - 1), "ordered chain energies");
+    }
+    // The margin required of the dense path on every BLAS kernel.
+    require(2 * worst <= options.residual, "dense offset residual");
+    options.roots = 1;
+    const auto one = solve_block(space, {ta, tb}, ham, options);
+    require(one.coverage.bound &&
+                math::abs<R>(*one.coverage.bound - r.roots.values(1)) <= -2 * e * core,
+            "restored omitted bound");
+    // Scales are those of the unshifted operator.
+    require(r.cluster_tolerance > -8 * math::sqrt(e) * core, "unshifted cluster scale");
+    const R allowed = -32 * n * e * core;
+    options.residual = -core;
+    ham.one_body(1, 0) = 1 + allowed / 2;
+    solve_block(space, {ta, tb}, ham, options);
+    ham.one_body(1, 0) = 1 + 2 * allowed;
+    refuses(
+        ErrorKind::numerical_failure, [&] { solve_block(space, {ta, tb}, ham, options); },
+        "symmetry defect");
+    // Close the chain without an offset: E_k = -2 cos(2 k pi / n) in pairs.
+    // The shift is zero, so each value is the bare Rayleigh quotient.
+    ham.core_energy = 0;
+    ham.one_body(1, 0) = ham.one_body(0, n - 1) = ham.one_body(n - 1, 0) = 1;
+    const SolverOptions<R> all{Solver::dense, n};
+    const auto ring = solve_block(space, {ta, tb}, ham, all);
+    for (Index k = 0; k < n; ++k) {
+        const R value = ring.roots.values(k);
+        const R angle = math::from_integer<R>((k + 1) / 2) * 2 * math::pi<R>() / n;
+        require(math::abs<R>(value + 2 * math::cos(angle)) <= 32 * n * e, "ring energies");
+        if (k)
+            require(value >= ring.roots.values(k - 1), "ordered ring energies");
+        ci::detail::apply_shifted<R>(space, {ta, tb}, ham, ring.roots.vectors.column(k),
+                                     image.view(), R(0));
+        R quotient(0);
+        for (Index i = 0; i < n; ++i)
+            quotient += ring.roots.vectors(i, k) * image(i);
+        require(ring.shift == 0 && value == quotient, "Rayleigh quotient");
+        require(eigen_residual<R>(ring.roots.vectors.column(k), value, image.view()) ==
+                    ring.roots.residuals(k),
+                "ring residual order");
+    }
+    std::cout << " offset=" << format_decimal(worst) << "/" << format_decimal(control);
+}
+
 // One electron, ordered diagonal, tridiagonal hopping. Compare the CI
 // adapter to the same unshifted problem through the generic interface.
 template <RealScalar R> void shift_check() {
@@ -409,13 +500,17 @@ template <RealScalar R> void shift_check() {
             refuses(
                 ErrorKind::invalid_input, [&] { solve_block(space, tables, ham, request); },
                 "threshold");
+            // The shift removes a constant, not a wide spectrum. Scale the
+            // couplings: roundoff then exceeds the default limit in binary32.
+            const auto narrow = ham.one_body.clone();
+            for (Index i = 0; i < n; ++i)
+                for (Index j = 0; j < n; ++j)
+                    ham.one_body(i, j) *= 262144;
             request.residual = e;
             gate(request);
-            if constexpr (std::is_same_v<R, Binary32>) {
-                ham.core_energy = -1000;
-                gate({mode, 1}); // Even the default fails at this offset.
-                ham.core_energy = -76;
-            }
+            if constexpr (std::is_same_v<R, Binary32>)
+                gate({mode, 1});
+            ham.one_body = narrow.clone();
         }
     }
     // Four tied low coordinates plus the lower index of the last tie.
@@ -537,8 +632,7 @@ template <RealScalar R> void oracle(const std::string& data) {
                                 continue;
                             SolverOptions<R> options{solver, roots};
                             const auto r = solve_block(space, tables, ham, options);
-                            require(r.roots.values.size() == roots &&
-                                        r.shift == (solver == Solver::dense ? R(0) : minimum),
+                            require(r.roots.values.size() == roots && r.shift == minimum,
                                     "shift and count");
                             iterations = std::max(iterations, r.roots.iterations);
                             for (Index k = 0; k < roots; ++k) {
@@ -607,6 +701,7 @@ template <RealScalar R> void run(const std::string& data) {
         clusters<R>();
         selection<R>();
         shift_check<R>();
+        common_offset<R>();
         restart<R>();
     } else
         oracle<R>(data);

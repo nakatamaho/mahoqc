@@ -16,5 +16,15 @@ if(Python3_Interpreter_FOUND)
             $<TARGET_FILE:mahoqc-fcidump> ${mode} ${MAHOQC_ENABLE_BINARY128} ${MAHOQC_ENABLE_MPFR})
         set_tests_properties(ci-executable-${mode} PROPERTIES LABELS "M7;ci")
     endforeach()
+    # The binary32 residual check must not depend on the BLAS kernel. OpenBLAS
+    # selects this one at run time; other libraries ignore the variable. An
+    # OpenBLAS built without it silently uses its default kernel: the test then
+    # passes without covering a second kernel.
+    add_test(NAME ci-precision-nehalem COMMAND Python3::Interpreter
+        ${CMAKE_SOURCE_DIR}/tools/run-regression.py --case ci-precision --scalar-type binary32
+        --program $<TARGET_FILE:mahoqc-ci> --regression-dir ${CMAKE_SOURCE_DIR}/regressions
+        --work-dir ${CMAKE_CURRENT_BINARY_DIR}/nehalem-work)
+    set_tests_properties(ci-precision-nehalem PROPERTIES LABELS "M7;ci" TIMEOUT 300
+        ENVIRONMENT "OPENBLAS_CORETYPE=Nehalem")
 endif()
 mahoqc_isolate_directory_tests()

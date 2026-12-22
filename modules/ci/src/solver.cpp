@@ -34,10 +34,12 @@ template <RealScalar R> Index spin_of(const CiSpace& space, const R& s, const R&
     throw Error(ErrorKind::numerical_failure, "ci: unresolved spin squared " + format_decimal(s));
 }
 
-template <RealScalar R> void check_symmetric(const Matrix<R>& h) {
+// The scale is that of the operator itself: restore the diagonal shift.
+template <RealScalar R> void check_symmetric(const Matrix<R>& h, const R& shift) {
     R scale(1), defect(0);
     for (Index j = 0; j < h.columns(); ++j) {
-        for (Index i = j; i < h.rows(); ++i) {
+        scale = math::max(scale, math::abs<R>(h(j, j) + shift));
+        for (Index i = j + 1; i < h.rows(); ++i) {
             scale = math::max(scale, math::abs(h(i, j)));
             scale = math::max(scale, math::abs(h(j, i)));
             defect = math::max(defect, math::abs<R>(h(i, j) - h(j, i)));
@@ -64,16 +66,39 @@ void restrict_operator(ConstMatrixView<R> x, MatrixView<R> projected, Apply appl
     }
 }
 
+// Stable insertion in energy order, in place.
+template <RealScalar R>
+void order_roots(VectorView<R> energies, VectorView<R> residuals, MatrixView<R> x) {
+    for (Index i = 1; i < energies.size(); ++i) {
+        for (Index j = i; j > 0 && energies(j) < energies(j - 1); --j) {
+            std::swap(energies(j), energies(j - 1));
+            std::swap(residuals(j), residuals(j - 1));
+            for (Index p = 0; p < x.rows(); ++p)
+                std::swap(x(p, j), x(p, j - 1));
+        }
+    }
+}
+
+// Lowest spin-averaged diagonal element, the shift of both solvers.
+template <RealScalar R>
+R lowest_diagonal(const CiSpace& space, const Replacements& tables,
+                  const ActiveHamiltonian<R>& ham) {
+    const auto diagonal = spin_averaged_diagonal(space, tables, ham);
+    return *std::min_element(diagonal.data(), diagonal.data() + diagonal.size());
+}
+
+// Work on H - shift throughout; restore the shift only in scales and results.
 template <RealScalar R>
 Eigenpairs<R> dense(const CiSpace& space, const Replacements& tables,
                     const ActiveHamiltonian<R>& ham, Index roots, Index states, const R& tolerance,
-                    R& cluster, BlockCoverage<R>& coverage) {
+                    R& shift, R& cluster, BlockCoverage<R>& coverage) {
     const Index n = space.dimension();
     if (n > std::numeric_limits<Index>::max() / n)
         throw Error(ErrorKind::unsupported, "ci: dense size overflow");
+    shift = lowest_diagonal(space, tables, ham);
     Index calls = 0;
     const auto apply = [&](ConstVectorView<R> x, VectorView<R> y) {
-        apply_hamiltonian<R>(space, tables, ham, x, y);
+        detail::apply_shifted<R>(space, tables, ham, x, y, shift);
         ++calls;
     };
     Matrix<R> vectors(n, n);
@@ -83,11 +108,11 @@ Eigenpairs<R> dense(const CiSpace& space, const Replacements& tables,
         apply(work.view(), vectors.column(j));
         work(j) = 0;
     }
-    check_symmetric(vectors);
+    check_symmetric(vectors, shift);
     symmetric_eigen(vectors.view(), energies.view());
     R scale(1), worst(0);
     for (Index j = 0; j < n; ++j) {
-        scale = math::max(scale, math::abs(energies(j)));
+        scale = math::max(scale, math::abs<R>(energies(j) + shift));
         apply(vectors.column(j), work.view());
         worst = math::max(worst, eigen_residual<R>(vectors.column(j), energies(j), work.view()));
     }
@@ -113,13 +138,18 @@ Eigenpairs<R> dense(const CiSpace& space, const Replacements& tables,
         if (spin_of(space, s, tolerance) != space.twice_spin())
             continue;
         if (found < roots) {
-            for (Index i = 0; i < n; ++i)
-                result.vectors(i, found) = v(i);
-            result.values(found) = energies(j);
+            // DAV-EQ-001 for one vector: the Rayleigh quotient minimizes the
+            // residual of v and does not carry the eigensolver's value error.
             apply(v, work.view());
-            result.residuals(found) = eigen_residual<R>(v, energies(j), work.view());
+            R value(0);
+            for (Index i = 0; i < n; ++i) {
+                result.vectors(i, found) = v(i);
+                value += v(i) * work(i);
+            }
+            result.values(found) = value;
+            result.residuals(found) = eigen_residual<R>(v, value, work.view());
         } else if (found == roots) {
-            coverage.bound = energies(j);
+            coverage.bound = energies(j) + shift;
         }
         ++found;
     }
@@ -127,6 +157,10 @@ Eigenpairs<R> dense(const CiSpace& space, const Replacements& tables,
         throw Error(ErrorKind::numerical_failure, "ci: resolved spin count " +
                                                       std::to_string(found) + " differs from " +
                                                       std::to_string(states));
+    // The quotients may exchange roots that agree to roundoff.
+    order_roots<R>(result.values.view(), result.residuals.view(), result.vectors.view());
+    for (Index k = 0; k < roots; ++k)
+        result.values(k) += shift;
     result.applications = calls;
     return result;
 }
@@ -156,8 +190,8 @@ Eigenpairs<R> iterative(const CiSpace& space, const Replacements& tables,
         });
 }
 
-// CI-EQ-013. Only complete observed clusters are rotated. As on the
-// Davidson path, retain shifted values until after the fresh residual.
+// CI-EQ-013. Only complete observed clusters are rotated. As in both
+// solvers, retain shifted values until after the fresh residual.
 template <RealScalar R>
 std::vector<AngularLabel<R>> resolve_angular(const CiSpace& space, const Replacements& tables,
                                             const ActiveHamiltonian<R>& ham, const AngularRoute<R>& route,
@@ -185,14 +219,7 @@ std::vector<AngularLabel<R>> resolve_angular(const CiSpace& space, const Replace
                 [&](const R& value) { return detail::nearest(value, route.atomic); },
                 [&](ConstMatrixView<R> v, MatrixView<R> h) { restrict_operator<R>(v, h, apply); });
             Vector<R> work(space.dimension());
-            for (Index i = 0; i < size; ++i) {
-                // Stable insertion in energy order, in place.
-                for (Index j = i; j > 0 && energies(j) < energies(j - 1); --j) {
-                    std::swap(energies(j), energies(j - 1));
-                    for (Index p = 0; p < x.rows(); ++p)
-                        std::swap(x(p, j), x(p, j - 1));
-                }
-            }
+            order_roots<R>(energies, VectorView<R>(pairs.residuals.data() + first, size, 1), x);
             for (Index j = 0; j < size; ++j) {
                 normalize_root(x.column(j));
                 apply(x.column(j), work.view());
@@ -234,7 +261,7 @@ BlockResult<Scalar> solve_block(const CiSpace& space, const Replacements& tables
     R shift(0), cluster(0);
     BlockCoverage<R> coverage{o.roots == states};
     auto pairs = kind == Solver::dense
-                     ? dense(space, tables, ham, o.roots, states, tolerance, cluster, coverage)
+                     ? dense(space, tables, ham, o.roots, states, tolerance, shift, cluster, coverage)
                      : iterative(space, tables, ham, o, states, shift);
     R scale(1), worst(0);
     for (Index k = 0; k < o.roots; ++k) {

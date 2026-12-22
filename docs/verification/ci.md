@@ -305,8 +305,9 @@ inputs. The tolerance for $\langle\hat{\mathcal S}^2\rangle$ is
 $\tau_{\mathcal S^2}$ and for the angular values $\tau_{\mathrm{ang}}$. Tolerances
 are not widened to absorb a disagreement; a failure is reduced to a minimal
 case and investigated through the formulation. Every scalar type runs the
-small cases; binary32 runs the dense path and the shifted Davidson path and
-its results are reported as measured.
+small cases; binary32 runs the dense and Davidson paths, both shifted (dense
+since the [backend fix](#dense-backend-fix)), and its results are reported as
+measured.
 
 <a id="regression-cases"></a>
 ## Regression cases
@@ -359,7 +360,7 @@ its output. All energies below are in hartree.
   for singlets. Both atoms kept O(3) with D2h blocks. The carbon ground
   triplet and lowest two singlet terms gave `P_g`, `D_g`, `S_g`;
   nitrogen gave `S_u`.
-- Axis-aligned water in binary32 hit the documented contraction range
+- <a id="contraction-range-guard"></a>Axis-aligned water in binary32 hit the documented contraction range
   guard (slot 2, column 4, AO 3). No threshold or code changed. For the
   cross-precision case use the [same geometry rigidly rotated](../../regressions/molecules/water-rotated.provenance.json)
   in **all** types. C2v and the 133-determinant block survived. Preflight
@@ -1063,6 +1064,7 @@ restart width, a signed sub-guard gap, energy change and fresh rejection.
 Extend the flip check to CISD blocks and compare common roots directly
 with one Davidson allowance, retaining the independent bracket tests.
 
+<a id="part-c-fix"></a>
 ### Part C fix results (2026-12-21)
 
 AI assistance: Pi, GPT 6.3 astra. The original dense path measured but
@@ -1797,3 +1799,149 @@ registered in that configuration. These are times under load, not
 | `scf-symmetry-molecules-53` | **32.67** | 1.00 | 9.09 | 0.48 |
 | `repository-policy` | **31.10** | 13.16 | 6.92 | 7.55 |
 | `integrals-derivatives-hostile-environment` | 21.13 | 0.57 | **30.03** | 1.68 |
+
+<a id="dense-backend-fix"></a>
+### Dense residuals and the BLAS kernel (2026-12-22)
+
+AI assistance: Pi, Claude Opus 5.6 (fix and, in a separate session, review).
+
+**Failure.** GitHub CI run 51038626021 failed `regression:ci-precision:binary32`
+in four jobs (`checks` with GCC, `clang`, and the all-type GCC builds `full`
+and `full-release`) and passed everything else, with fresh dense
+residuals up to 6.54e-5 against the limit $\tau_r=5.13\times10^{-5}$ hartree.
+The [closure run](#closure-run) above had passed this case in all
+four local configurations. That result was correct but covered one processor:
+OpenBLAS chooses its kernels at run time and all four used the same ones, with
+a residual of 4.09e-5, already 80 % of the limit. Setting
+`OPENBLAS_CORETYPE=Nehalem` reproduces the failure locally.
+
+**Cause.** The case has 133 determinants and a root at −75.01 hartree. The
+dense path diagonalized and checked the matrix with its constant part, so
+roundoff scaled with the total energy: $\tau_r$ is only about six times that
+energy times the working spacing. Scratch instrumentation evaluated the same vectors in
+binary64. Over seven kernels the unshifted vectors had true residuals of
+2.13e-5 to 3.52e-5, and evaluating the residual in binary32 added errors of
+2.43e-5 to 3.60e-5. Both parts matter, and both come from the constant.
+
+**Fix.** The dense path subtracts the Davidson shift throughout and returns the
+Rayleigh quotient of the final image ([design](../design/ci.md#dense-shift)).
+No limit, tolerance, input or comparison changed.
+
+`ci-precision` in binary32, residual in $10^{-5}$ hartree (limit 5.13):
+
+| Variant | Prescott | Core2 | Penryn | Sandybridge | Nehalem | Haswell | Zen |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Before | 2.70 | 3.73 | 3.81 | 3.77 | **5.92** | 4.09 | 4.09 |
+| Shift only | 0.77 | 0.95 | 1.45 | 0.13 | 0.45 | 0.40 | 0.40 |
+| Shift at mid-spectrum | 1.94 | 4.83 | 2.08 | 3.27 | 2.01 | 3.69 | 3.69 |
+| Shift and Rayleigh quotient (adopted) | 0.14 | 0.24 | 0.29 | 0.09 | 0.14 | 0.12 | 0.12 |
+| Binary64 residual of the adopted roots | 0.77 | 1.42 | 1.90 | 0.31 | 0.55 | 0.63 | 0.63 |
+
+The other water and O2 inputs, OH, ammonia and the atoms were run in scratch
+in binary32 on the same seven kernels (no integral output; the rotated water geometry,
+because axis-aligned water can hit the [contraction range guard](#contraction-range-guard)
+in binary32, before and after this fix). Entries are maxima over roots and kernels in hartree; parentheses
+count the kernels on which at least one root exceeded the limit.
+
+| Case | Before | After, reported | After, binary64 |
+| --- | ---: | ---: | ---: |
+| `ci-precision` | 5.92e-5 (1) | 2.91e-6 | 1.90e-5 |
+| `ci-casci-water` | 4.42e-5 (0) | 6.06e-7 | 6.10e-7 |
+| `ci-cis-water` | 5.43e-5 (4) | 9.85e-6 | 1.24e-5 |
+| `ci-cis-water-triplet` | 5.20e-5 (2) | 1.03e-5 | 1.30e-5 |
+| `ci-cisd-water` | 5.37e-5 (1) | 2.53e-6 | 3.14e-6 |
+| `ci-fci-water-core` | 3.17e-5 (0) | 6.93e-7 | 4.21e-6 |
+| `ci-fci-o2` | 1.66e-4 (6) | 2.88e-6 | 1.08e-5 |
+| `ci-fci-o2-zero` | 2.35e-4 (7) | 4.63e-6 | 5.06e-6 |
+| `ci-fci-o2-singlet` | 3.68e-4 (7) | 9.11e-6 | 1.49e-5 |
+| `ci-o2-rohf` | 1.72e-4 (7) | 1.44e-5 | 1.04e-5 |
+| `ci-o2-rohf-cisd` | 3.14e-4 (7) | 4.36e-6 | 5.44e-6 |
+| `ci-o2-rohf-singlet` | 1.58e-4 (7) | 1.35e-5 | 7.77e-6 |
+| `ci-ohrohf-cisd` | 3.88e-5 (0) | 1.59e-6 | 9.15e-6 |
+| `ci-cis-ammonia` | 6.88e-5 (5) | 8.75e-6 | 9.39e-6 |
+| `ci-fci-carbon` | 1.91e-5 (0) | 4.45e-7 | 3.83e-7 |
+| `ci-fci-carbon-singlet` | 1.33e-5 (0) | 5.35e-7 | 3.85e-7 |
+| `ci-fci-nitrogen` | 0 (0) | 0 | 2.91e-7 |
+| `ci-fci-water-core-off` | 2.55e-5 (0) | 6.12e-7 | 3.64e-6 |
+| `ci-fci-water-off` | 1.25e-4 (3) | 2.71e-6 | 1.52e-5 |
+
+All 133 runs succeed. The largest reported residual, 1.44e-5, is 3.5 times
+below the limit. With the shift alone the largest was 2.64e-5
+(`ci-cis-water`, Nehalem), short of the required factor of two: core-excited
+roots lie about 20 hartree above the shift, and the eigensolver's value error
+follows the width of the spectrum.
+
+**Limitation.** The quotient and the residual use the same image, so the
+reported norm omits the part of its roundoff that is parallel to the vector.
+This does not apply to roots rotated by the angular resolution, whose residual
+uses a new image.
+The binary64 column includes that part; it was taken before the angular
+resolution, which rotates some roots of the O2 and atom cases. Its maximum, 1.90e-5, is still 2.7
+times below the limit. The independent review repeated this evaluation on the
+final vectors and energies, after angular resolution: at most 2.06e-5 over the
+same inputs and kernels, 2.5 times below the limit.
+
+**Tests.** `common_offset` in the [typed test](../../modules/ci/tests/test_solver.cpp)
+places an open chain with unit hopping on a common diagonal of
+$-4\tau_r/e$ hartree (−1722 in binary32) and compares all roots with the
+analytic spectrum. The reported residuals must stay below half the limit. The
+same matrix diagonalized and checked without a shift must exceed the limit: in
+binary32 it gives 2.79e-4 against 1.62e-6 for the solver. The former solver is
+refused with a residual of 1.15e-3 (Prescott) or 1.98e-3 (Haswell, Nehalem). A ring of the same sites has degenerate
+pairs and checks order and quotient. The part C control at −1000 hartree
+([above](#part-c-fix)) no longer fails, as intended; the
+refusal at the default limit is now tested with couplings scaled by $2^{18}$,
+which no shift removes. The typed test passes on all seven kernels.
+`ci-precision-nehalem` repeats the failing pair on the failing kernel in the
+default suite and in CI. Other BLAS libraries ignore the selection, and an
+OpenBLAS without this kernel silently uses its default one; the test does not
+detect that. With `OPENBLAS_VERBOSE=2` the library used here reports the
+Nehalem kernel.
+
+| Mutation (Haswell, Nehalem and Prescott) | Rejection |
+| --- | --- |
+| Zero shift | Dense residual above the limit |
+| Return the eigensolver value instead of the quotient | Rayleigh quotient |
+| Do not restore the first omitted energy | Restored omitted bound |
+| Do not sort again | Ordered ring energies |
+| Move the vectors and energies but not the residuals when sorting again (added after the review) | Ring residual order |
+| Cluster scale from shifted energies | Unshifted cluster scale |
+| Symmetry scale from the shifted diagonal | Symmetry defect at half the allowance |
+
+**Runs.** `ctest -j2`, nice 19, one BLAS thread, on a host loaded by other
+work (sampled one-minute loads 7.7 to 16.0). Older regressions were not run.
+
+| Configuration | `-R ci` without regressions and samples | M7 regressions | M7 samples |
+| --- | --- | --- | --- |
+| GCC Release, all types | 40/40, 805.21 s | 36/36, 71.19 s | 7/7 |
+| GCC Debug with sanitizers, two types | 33/33, 1349.35 s | 33/34, 441.33 s | 7/7 |
+
+The one Debug failure was the 300 s wall timeout of
+`regression:ci-fci-water-off:binary64`. Repeated alone it passed in 111.21 s.
+The executable used 80.1 s of processor time there and 81.1 s with the former
+solver, so the load and not the change caused it. The timeout is unchanged.
+
+The final tree then ran in all four configurations (2026-12-23, `ctest -j2`,
+nice 19, one-minute load 8 to 12): the complete suites without regressions,
+the M7 regressions, and `ci-solver` on the seven kernels above. There was no
+failure, timeout or rerun. Regressions of earlier milestones were not repeated;
+the dense path of `ci` is the only library code changed.
+
+| Configuration | Suite without regressions | M7 regressions | `ci-solver`, seven kernels |
+| --- | --- | --- | --- |
+| GCC Debug with sanitizers, two types | 242/242, 5041.28 s | 34/34, 124.84 s | 7/7 |
+| Clang Release, two types | 242/242, 531.48 s | 34/34, 6.69 s | 7/7 |
+| GCC Debug with sanitizers, all types | 319/319, 5755.50 s | 36/36, 194.71 s | 7/7 |
+| GCC Release, all types | 319/319, 457.45 s | 36/36, 8.18 s | 7/7 |
+
+After these runs only this record was edited.
+
+**Archives.** None was regenerated: every case passes against the existing
+references. A comparison of all result fields of the 31 successful pairs
+found identical application, iteration and determinant counts and labels.
+Energies moved by at most 5.0e-6 (binary32), 3.7e-13 (binary64), 1.1e-31
+(binary128) and 6.6e-75 (MPFR-256) hartree. `solver[].shift` is now the actual
+shift where dense archives hold zero; the harness does not compare it. The
+other changes are roundoff in the residual, relative energy, spin, angular
+value and cluster width, and `leading` entries, which are not unique for
+degenerate vectors or equal magnitudes.

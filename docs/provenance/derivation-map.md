@@ -562,6 +562,25 @@ The [review record](../verification/ci.md#part-g-fix) separates the
 request-driven [offline comparator](../../tools/blackbox/compare-ci.py)
 and timing observations. No product, equation or archive changes.
 
+<a id="ci-dense-shift"></a>
+### M7: dense solves independent of the BLAS kernel (2026-12-22)
+
+AI assistance: Pi, Claude Opus 5.6. From a failure of MahoQC's own GitHub CI,
+measurements of MahoQC executables and the sources recorded for part C. No
+new literature, no other quantum chemistry program consulted, no code copied
+or translated, no relevant prior source exposure identified. No equation or
+identifier changes: a constant shift leaves eigenvectors and residuals
+unchanged, and the returned value is the one-vector case of
+[`DAV-EQ-001`](../formulation/ci/ci.md#dav-eq-001).
+
+- [Dense solver](../../modules/ci/src/solver.cpp) and its
+  [design](../design/ci.md#dense-shift).
+- [Typed test](../../modules/ci/tests/test_solver.cpp) (`common_offset`: analytic
+  open-chain and ring spectra, with an unshifted negative control) and the
+  [second-kernel run](../../apps/ci/CMakeLists.txt) `ci-precision-nehalem`, both
+  required in the [CI](../../.github/workflows/ci.yml).
+- [Cause, measurements and mutations](../verification/ci.md#dense-backend-fix).
+
 ## Black-box validation
 
 M4 part D (2026-12-13 JST): [regressions](../../regressions/M000004/README.md),
