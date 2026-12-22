@@ -79,6 +79,11 @@ $N=6,L=H=3$. These are minima on orders, not uniqueness claims. A resolved
 filter includes its branch, ordered angles modulo $2\pi$ and channel
 conventions; a label alone is not a numerical basis definition.
 
+Scope (owner decision 2026-12-22): require the eight certified classes
+W220, W440, W660, W212, W432, W652, W872 and type I six. W1092 is an
+unresolved extended class. Retain v1 exhaustion as evidence; v2 search
+is a later, separate design item.
+
 By [`TWV-EQ-104`](../../derivations/gausslet/gausslet.md#twv-eq-104) and
 [`TWV-EQ-105`](../../derivations/gausslet/gausslet.md#twv-eq-105), exactly
 on the lattice:

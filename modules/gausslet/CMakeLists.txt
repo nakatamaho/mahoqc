@@ -7,6 +7,8 @@ target_link_libraries(mahoqc_gausslet PUBLIC mahoqc::core mahoqc::linalg PRIVATE
 add_executable(test_gausslet tests/test_circuit.cpp)
 target_link_libraries(test_gausslet PRIVATE mahoqc::gausslet mahoqc_warnings)
 add_test(NAME gausslet-finite COMMAND test_gausslet)
+add_executable(test_gausslet_bank tests/test_bank.cpp)
+target_link_libraries(test_gausslet_bank PRIVATE mahoqc::gausslet mahoqc_warnings)
 if(MAHOQC_ENABLE_MPFR)
     target_sources(mahoqc_gausslet PRIVATE src/discovery.cpp)
     add_executable(test_gausslet_discovery tests/test_discovery.cpp)

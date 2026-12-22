@@ -396,8 +396,22 @@ or relevant prior source exposure identified in this work.
 
 | Topic | Literature | Notes | Derivation | Formulation | Symbolic checks | Design | Implementation | Tests | Verification | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Ternary bank and angle classes | [Evenbly and White (2018)](../references/bibliography.md#evenbly-white-2018) (1), Fig. 5, (38)–(48); [White (2017)](../references/bibliography.md#white-2017) Sec. IV | [G0](../notes/gausslet/g0-gausslet-notes.md) | [`TWV-EQ-101`](../derivations/gausslet/gausslet.md#twv-eq-101)–[`TWV-EQ-105`](../derivations/gausslet/gausslet.md#twv-eq-105) | [`TWV-EQ-001`](../formulation/gausslet/gausslet.md#twv-eq-001)–[`TWV-EQ-004`](../formulation/gausslet/gausslet.md#twv-eq-004) | [Exact rings and depth two](../../tools/symbolic/verify_gausslet.py); polynomial reproduction pending | [Circuit](../design/gausslet.md), [solver](../design/gausslet.md#solver) | [A](../../modules/gausslet/include/mahoqc/gausslet/circuit.hpp), [instantiations](../../modules/gausslet/src/circuit.cpp), [v1 replay](../../modules/gausslet/src/discovery.cpp) | [Finite maps and column probe](../../modules/gausslet/tests/test_circuit.cpp), [replay probe](../../modules/gausslet/tests/test_discovery.cpp), [isolation](../../tools/symbolic/isolate_gausslet.py) | [A, B0, B](../verification/gausslet.md#parts) | B0 exhausted W1092; B blocked |
+| Ternary bank and angle classes | [Evenbly and White (2018)](../references/bibliography.md#evenbly-white-2018) (1), Fig. 5, (38)–(48); [White (2017)](../references/bibliography.md#white-2017) Sec. IV | [G0](../notes/gausslet/g0-gausslet-notes.md) | [`TWV-EQ-101`](../derivations/gausslet/gausslet.md#twv-eq-101)–[`TWV-EQ-105`](../derivations/gausslet/gausslet.md#twv-eq-105) | [`TWV-EQ-001`](../formulation/gausslet/gausslet.md#twv-eq-001)–[`TWV-EQ-004`](../formulation/gausslet/gausslet.md#twv-eq-004) | [Exact rings and depth two](../../tools/symbolic/verify_gausslet.py); [discrete checks](../../tools/symbolic/refine_gausslet.py) | [Circuit](../design/gausslet.md), [solver](../design/gausslet.md#solver) | [A](../../modules/gausslet/include/mahoqc/gausslet/circuit.hpp), [instantiations](../../modules/gausslet/src/circuit.cpp), [v1 replay](../../modules/gausslet/src/discovery.cpp) | [Finite maps and column probe](../../modules/gausslet/tests/test_circuit.cpp), [replay probe](../../modules/gausslet/tests/test_discovery.cpp), [isolation](../../tools/symbolic/isolate_gausslet.py) | [A, B0, B](../verification/gausslet.md#parts) | Eight v1 banks; W1092 extended, unresolved |
 | Fine Gram inverse, finite refinement, sampling | [White (2017)](../references/bibliography.md#white-2017) (8)–(25); independent full-grid error analysis | [G0](../notes/gausslet/g0-gausslet-notes.md) | [`GLT-EQ-101`](../derivations/gausslet/gausslet.md#glt-eq-101)–[`GLT-EQ-106`](../derivations/gausslet/gausslet.md#glt-eq-106) | [`GLT-EQ-001`](../formulation/gausslet/gausslet.md#glt-eq-001)–[`GLT-EQ-005`](../formulation/gausslet/gausslet.md#glt-eq-005) | Gaussian moments planned | [Line](../design/gausslet.md) | — | — | [C–D](../verification/gausslet.md#parts) | Proposed |
+
+2026-12-22, G0 B, AI assistance: Pi, GPT 6.3 astra. The
+[refinement interface](../../modules/gausslet/include/mahoqc/gausslet/refinement.hpp),
+[guarded solver](../../modules/gausslet/src/discovery.cpp),
+[iteration policy](../../modules/gausslet/src/refinement_control.hpp),
+[moment sums](../../modules/gausslet/include/mahoqc/gausslet/moment.hpp),
+[private native check](../../modules/gausslet/tests/native.hpp),
+[probe](../../modules/gausslet/tests/test_bank.cpp) and independent integer
+interval checks follow the linked ternary equations and B design. Inputs
+are the unchanged B0 dyadics only. See the [B record](../verification/gausslet.md#part-b-record)
+for v1 exhaustion reproduction, discrete exactness and limitations. Developed
+from permitted MahoQC documents and code. No published parameters or QC
+implementation consulted, copied, translated or requested from AI; no
+known relevant prior exposure or external QC comparison.
 
 2026-12-21, G0 B0, AI assistance: Pi, GPT 6.3 astra. The
 [replay interface](../../modules/gausslet/include/mahoqc/gausslet/discovery.hpp),

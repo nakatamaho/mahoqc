@@ -1,6 +1,7 @@
 #include "mahoqc/gausslet/discovery.hpp"
-#include "mahoqc/gausslet/circuit.hpp"
+#include "mahoqc/gausslet/refinement.hpp"
 #include "mahoqc/linalg/thin_svd.hpp"
+#include "refinement_control.hpp"
 
 namespace mahoqc::gausslet {
 namespace {
@@ -145,12 +146,14 @@ template <RealScalar Real> class Search {
         return x;
     }
 
+    using Columns = std::array<std::vector<Line>, 3>;
     struct System {
         Line residual, jacobian, scaling;
         I norm;
     };
     // TWV-EQ-001, TWV-EQ-101. At its birth a tangent has zero odd part.
-    System evaluate(const Point& x, bool differentiate) const {
+    System evaluate(const Point& x, bool differentiate, Real radius = Real(0),
+                    Columns* enclosure = nullptr) const {
         System result;
         std::vector<I> cosine, sine;
         for (const Real& angle : x) {
@@ -159,6 +162,12 @@ template <RealScalar Real> class Search {
             mpfr_cos(c.hi.get_mpfr_t(), angle.get_mpfr_t(), MPFR_RNDU);
             mpfr_sin(s.lo.get_mpfr_t(), angle.get_mpfr_t(), MPFR_RNDD);
             mpfr_sin(s.hi.get_mpfr_t(), angle.get_mpfr_t(), MPFR_RNDU);
+            // Unit Lipschitz bounds include stationary points inside the box.
+            if (radius > 0) {
+                const I spread(-radius, radius);
+                c = c + spread;
+                s = s + spread;
+            }
             cosine.push_back(c);
             sine.push_back(s);
         }
@@ -230,7 +239,9 @@ template <RealScalar Real> class Search {
             }
         }
         result.norm = squared.radical();
-        if (differentiate)
+        if (enclosure)
+            *enclosure = std::move(columns);
+        else if (differentiate)
             result.scaling = std::move(columns[0][0]);
         return result;
     }
@@ -250,7 +261,8 @@ template <RealScalar Real> class Search {
         require(e.hi < 1, "Invalid SVD frame");
         return e.divided(one + (one - e).radical());
     }
-    bool solve(const System& system, Point& step, I& error) const {
+    bool solve(const System& system, Point& step, I& error, Point* inverse = nullptr,
+               Point* spectrum = nullptr) const {
         const Index size = detail::size(n);
         linalg::Matrix<Real> matrix(size, size);
         for (std::size_t i = 0; i < n; ++i)
@@ -266,6 +278,8 @@ template <RealScalar Real> class Search {
             require(sigma(k) >= 0 && (!k || sigma(k) <= sigma(k - 1)), "Invalid singular values");
             singular.push_back(sigma(k));
         }
+        if (spectrum)
+            *spectrum = singular;
         emit("sigma", singular);
         Point frames;
         for (const auto* frame : {&u, &vt})
@@ -299,6 +313,15 @@ template <RealScalar Real> class Search {
             coefficient /= sigma(k);
             for (Index j = 0; j < size; ++j)
                 step[static_cast<std::size_t>(j)] += vt(k, j) * coefficient;
+        }
+        if (inverse) {
+            for (Index i = 0; i < size; ++i)
+                for (Index j = 0; j < size; ++j) {
+                    Real value(0);
+                    for (Index k = 0; k < size; ++k)
+                        value += vt(k, i) * u(j, k) / sigma(k);
+                    inverse->push_back(value);
+                }
         }
         I linear;
         for (std::size_t i = 0; i < n; ++i) {
@@ -396,6 +419,92 @@ template <RealScalar Real> class Search {
             weights.push_back(std::move(w));
         }
     }
+    Refined<Real> refine_box(const Point& center, int exponent, int target_bits) {
+        const Real radius = unit(-exponent), goal = unit(target_bits + 48);
+        if (center.size() != n)
+            throw Error(ErrorKind::invalid_input, "Incorrect branch dimension");
+        detail::check(center, ErrorKind::invalid_input);
+        Point inverse, initial(n, Real(0));
+        I error;
+        const System base = evaluate(center, true), box = evaluate(center, true, radius);
+        require(solve(base, initial, error, &inverse), "Singular branch center");
+        I mass;
+        for (const I& tap : box.scaling)
+            mass = mass + tap;
+        require(mass.lo > 0, "Nonpositive branch mass");
+        const auto magnitude = [](const I& v) -> Real { return std::max(Real(-v.lo), v.hi); };
+        const auto apply = [&](const Line& values, std::size_t i, std::size_t offset,
+                               std::size_t stride) {
+            I sum;
+            for (std::size_t j = 0; j < n; ++j)
+                sum = sum + I(inverse[i * n + j]) * values[offset + stride * j];
+            return sum;
+        };
+        Real q(0);
+        for (std::size_t i = 0; i < n; ++i) {
+            I defect;
+            for (std::size_t j = 0; j < n; ++j) {
+                const I term = I(Real(i == j ? 1 : 0)) - apply(box.jacobian, i, j, n);
+                defect = defect + I(magnitude(term));
+            }
+            q = std::max(q, defect.hi);
+            const I shift(magnitude(apply(base.residual, i, 0, 1)));
+            require((shift + defect * I(radius)).hi < radius, "Branch inclusion failure");
+        }
+        require(q < 1, "Branch not contractive");
+        emit("inverse", inverse);
+        bounds("box-jacobian", box.jacobian);
+        emit("contraction", {q});
+        const auto inside = [&](const Point& x) {
+            for (std::size_t i = 0; i < n; ++i)
+                if (magnitude(I(x[i]) - I(center[i])) > radius)
+                    return false;
+            return true;
+        };
+        Refined<Real> result{};
+        const auto distance = [&](const Point& x) {
+            emit("point", x);
+            const Line residual = evaluate(x, false).residual;
+            bounds("residual", residual);
+            Real norm(0);
+            for (std::size_t i = 0; i < n; ++i)
+                norm = std::max(norm, magnitude(apply(residual, i, 0, 1)));
+            result.distance = I(norm).divided(one - I(q)).hi;
+            emit("distance", {norm, result.distance});
+            return result.distance;
+        };
+        const auto direction = [&](const Point& x) {
+            if (x == center)
+                return initial;
+            Point step(n, Real(0));
+            require(solve(evaluate(x, true), step, error), "Singular refinement step");
+            return step;
+        };
+        const Point x = detail::descend(center, goal, direction, inside, distance);
+        const System final = evaluate(x, true);
+        Point step(n, Real(0));
+        require(solve(final, step, error, nullptr, &result.singular), "Singular refined bank");
+        result.bank.angles = x;
+        result.tangents.resize(n);
+        Columns columns;
+        evaluate(x, true, result.distance, &columns);
+        result.tap_radius = result.tangent_radius = 0;
+        for (const I& r : final.residual) {
+            result.residual.push_back(r.center());
+            result.residual_radius.push_back(magnitude(r - I(r.center())));
+        }
+        for (std::size_t h0 = 0; h0 < columns.size(); ++h0)
+            for (std::size_t k = 0; k <= n; ++k) {
+                Sequence<Real>& col = k ? result.tangents[k - 1][h0] : result.bank.columns[h0];
+                col.first = detail::envelope(detail::size(n), h0).first;
+                Real& cost = k ? result.tangent_radius : result.tap_radius;
+                for (const I& v : columns[h0][k]) {
+                    col.values.push_back(v.center());
+                    cost = std::max(cost, magnitude(v - I(col.values.back())));
+                }
+            }
+        return result;
+    }
     Point run() {
         for (ordinal = 0; ordinal < 256; ++ordinal) {
             Point x = start();
@@ -408,6 +517,17 @@ template <RealScalar Real> class Search {
     }
 };
 } // namespace
+
+Refined<MultiPrecision> refine(FilterClass family, const std::vector<MultiPrecision>& center,
+                               int exponent, int target_bits, const Trace<MultiPrecision>& trace) {
+    const long bits = scalar_traits<MultiPrecision>::precision();
+    if (family == FilterClass::W1092)
+        throw Error(ErrorKind::unsupported, "Unresolved extended branch");
+    if (bits < 256 || bits > 4096 || exponent != -40 || target_bits < 24 || target_bits > bits ||
+        !trace)
+        throw Error(ErrorKind::invalid_input, "Invalid v1 refinement request");
+    return Search<MultiPrecision>(family, trace).refine_box(center, exponent, target_bits);
+}
 
 std::vector<MultiPrecision> replay(FilterClass family, const Trace<MultiPrecision>& record) {
     const long bits = scalar_traits<MultiPrecision>::precision();

@@ -535,6 +535,17 @@ def replay(probe, name, precision, directory):
     return result
 
 
+def pinned(path):
+    data = json.loads(path.read_text())
+    # Pin identity AND evidence independently of fresh last-bit variation.
+    check(hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest() ==
+          'c4641129b86e3ff4091a326443e0cc71d6efa18d5c7c120ff76adaea4f62d5a6',
+          'changed v1 record')
+    check(data['version'] == VERSION and data['conventions'] == CONVENTIONS, 'v1 conventions')
+    check(set(data['classes']) == set(CLASSES), 'nine classes required')
+    return data['classes']
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('records', type=Path)
@@ -543,18 +554,12 @@ def main():
     parser.add_argument('--exact-regeneration', action='store_true',
                         help='require both original vectors in the generating environment')
     args = parser.parse_args()
-    if args.exact_regeneration and not args.probe:
-        parser.error('--exact-regeneration needs --probe')
-    data = json.loads(args.records.read_text())
-    # Pin identity AND evidence independently of fresh last-bit variation.
-    check(hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest() ==
-          'c4641129b86e3ff4091a326443e0cc71d6efa18d5c7c120ff76adaea4f62d5a6',
-          'changed v1 record')
-    check(data['version'] == VERSION and data['conventions'] == CONVENTIONS, 'v1 conventions')
-    check(set(data['classes']) == set(CLASSES), 'nine classes required')
-    blocked = []
+    if (args.long or args.exact_regeneration) and not args.probe:
+        parser.error('fresh replay needs --probe')
+    records = pinned(args.records)
+    reproduced = {}
     for name in CLASSES:
-        record = data['classes'][name]
+        record = records[name]
         prefix = record['prefix']
         check(1 <= len(prefix) <= 256 and set(prefix) <= DISPOSITIONS and
               'candidate' not in prefix[:-1], 'invalid decisive prefix')
@@ -562,7 +567,7 @@ def main():
             if name == 'W1092':
                 check(len(prefix) == 256 and 'candidate' not in prefix and set(record) == {'prefix'},
                       'unreviewed depth-ten branch')
-                print(name, 'v1 exhausted; no box; B blocked')
+                print(name, 'v1 exhausted; extended promotion unresolved')
             else:
                 check(prefix[-1] == 'candidate', 'missing isolator')
                 check(isolate(name, record['center'], record['replay']) == record['exponent'],
@@ -572,10 +577,12 @@ def main():
             directory = Path('discovery-long' if args.long else 'discovery-default')
             directory.mkdir(exist_ok=True)
             results = [replay(args.probe, name, p, directory) for p in (256, 512)]
-            if not paired(name, *results, record, args.exact_regeneration):
-                blocked.append(name)
+            reproduced[name] = paired(name, *results, record, args.exact_regeneration)
             print(name, 'total wall', time.monotonic()-start, 'checker CPU', time.process_time()-cpu)
-    check(not blocked, 'v1 exhausted; B blocked: '+', '.join(blocked))
+    if args.probe:
+        required = CLASSES if args.long else ('W220', 'W440')
+        check(reproduced == {name: name != 'W1092' for name in required},
+              'unexpected v1 outcome; review required')
 
 
 if __name__ == '__main__':

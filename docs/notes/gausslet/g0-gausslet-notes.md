@@ -131,9 +131,11 @@ carry actual signed weights, not a rule for mapped weights.
   any transform. Accept longer tails for a unique reference; name it by
   construction, not as a reproduction of White's compact coefficients.
 - (proposed) Start with width/spacing one; vary width and cascade length
-  independently. Retain all nine systems, including maximal four and six
-  and type I six. Separate bounded discovery from branch refinement;
-  neither success nor impossibility at depth ten is established. Check
+  independently. **Scope (owner decision 2026-12-22):** require the eight
+  certified systems (maximal two, four and six, mixed two through eight
+  at even depths, and type I six). W1092 is extended and unresolved;
+  retain v1 exhaustion as evidence, not impossibility. A v2 search is a
+  separate later design item. Check
   the independent image-strip tail cost before accepting cascades. Only
   below the minimum low count can we transfer the fine comb guarantee. Review root and localization evidence before
   selecting any G1 default.

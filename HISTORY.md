@@ -48,8 +48,8 @@ check, not a paired RHF state; G000000, G000001, ... are reserved for
 gausslet-line regressions and samples by prospective policy amendments; pilot
 accuracy goal 1 mEh per resolved closed-shell system.
 G0 part A (the ternary unitary circuit) committed in `62d0337`. G0 part B0
-(bounded discovery v1 and independent isolation): eight of the nine classes
-certified; W1092 exhausted all 256 v1 starts at 256 and 512 bits with
+(bounded discovery v1 and independent isolation) in `15d4b03`: eight of the
+nine classes certified; W1092 exhausted all 256 v1 starts at 256 and 512 bits with
 identical dispositions, which is not a proof that no root exists. Owner
 decisions of 2026-12-22: W1092 moves to an extended, unresolved class and part
 B proceeds with the eight certified classes (a later v2 search is a separate

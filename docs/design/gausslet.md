@@ -198,6 +198,12 @@ including update rounding, trial norm and required target. `response` gives DC, 
 Nyquist, squared-tap second moment and outer mass. The final `time` line
 reports wall nanoseconds, CPU ticks and ticks per second.
 
+**Scope (owner decision 2026-12-22).** Require the eight certified v1
+classes only. W1092 is extended and unresolved. Reproduce its entire v1
+exhaustion as evidence alongside the eight successful replays; even a new
+success fails reproduction. Promotion and design of a v2 search are separate
+later items.
+
 ### B: refinement
 
 Use the [independent certificate](../verification/gausslet.md#isolation)
@@ -212,6 +218,50 @@ condition estimate nor box membership suffices. No rediscovery. Native
 solve checks at low precision may use a wider neighborhood certified
 contractive around the same root if rounding exceeds the pinned box;
 they are diagnostics, not branch refinement or line preparation.
+
+**Interface (clarified in implementation (G0 part B)).** The caller checks
+v1 identity and the independent certificate, then supplies class, exact
+center and radius. The MPFR worker rechecks inclusion and positive mass
+using a fixed dyadic SVD inverse at the center and interval synthesis
+on the box (expand each trig enclosure by the argument radius since
+both derivatives have magnitude at most one). Compare successive outward
+upper bounds strictly. Return the bank, final singular values and residual
+enclosures, angle bound and column and tangent enclosures over that bound.
+For standalone bank checks request an angle error below $2^{-p-48}$,
+reserving 48 bits for interval growth; verify actual propagated errors.
+Transfer angles, columns and tangents separately by exact dyadic rounding.
+Some unwrapped lifts are hundreds of radians from zero; their nearest
+single-scalar spacing can exceed the absolute angle ceiling. Preserve each
+lift as an exact nearest integer number of radians and a separately rounded
+signed remainder (ties to even). Compare their exact sum, never wrap or
+recombine at target precision for transfer. The depth-two native diagnostic
+alone adds the two parts as a stopping proxy, checked independently against
+the guarded root. `Refined.bank.angles` holds work values, not the split
+transfer pair. Report single-scalar loss separately. This
+is branch metadata, not input to a new synthesis of the transferred taps.
+Without MPFR the test harness supplies independent guarded dyadics for
+consumer tests only. Native depth-two diagnostics use the analytic
+rotation derivatives and thin SVD, stopping against the guarded reference;
+no claim of isolation at native precision. The two-angle correction is
+private test support, not a general solver.
+
+**Independent B audit (clarified in implementation (G0 part B)).** Use
+polynomial analysis at each solve point for the frame and linear checks.
+Compare returned residual intervals with that system, singular values with
+the last solve, and every origin with the support envelope. Check the
+emitted inverse against the full pinned box independently of the worker's
+interval extension. Taylor-expand each Jacobian entry at the center.
+In any one angle it is a constant plus a first harmonic by
+[`TWV-EQ-001`](../formulation/gausslet/gausslet.md#twv-eq-001), so half the
+difference at offsets $+\pi/2$ and $-\pi/2$ gives its exact derivative.
+Contract each derivative with the fixed inverse before taking magnitudes.
+Each mixed second derivative of a Jacobian entry acts on a unit impulse
+through exchanges and ordinary or differentiated rotations of norm at most
+one, even for repeated indices. Scaled row weights have magnitude at most
+one on at most $6N$ sites. Thus Cauchy–Schwarz and the directional Taylor
+remainder give at most $\sqrt{6N}(Nr)^2/2$ per entry for box radius $r$.
+Charge this through absolute inverse row sums. Require the resulting maximum
+row sum, including center defect and linear variation, not to exceed $q$.
 
 ## From the grid to the evaluator
 

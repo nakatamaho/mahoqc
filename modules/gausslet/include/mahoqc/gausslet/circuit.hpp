@@ -81,9 +81,9 @@ template <typename Scalar> void check(const std::vector<Scalar>& values, ErrorKi
     }
 }
 
-} // namespace detail
-
-template <RealScalar Real> Bank<Real> synthesize(std::span<const Real> angles) {
+// A differentiated layer has no odd projector (TWV-EQ-101).
+template <RealScalar Real>
+Bank<Real> propagate(std::span<const Real> angles, std::size_t derivative) {
     const Index depth = detail::size(angles.size());
     const Range edge = detail::envelope(depth, 1);
     Bank<Real> bank;
@@ -101,10 +101,12 @@ template <RealScalar Real> Bank<Real> synthesize(std::span<const Real> angles) {
     }
 
     for (std::size_t k = 0; k < angles.size(); ++k) {
-        const Real cosine = math::cos(angles[k]);
-        const Real coupling = math::sin(angles[k]) * half_root;
-        const Real same = (cosine + 1) / 2;
-        const Real opposite = (cosine - 1) / 2;
+        const Real c = math::cos(angles[k]), s = math::sin(angles[k]);
+        const Real cosine = k == derivative ? Real(-s) : c;
+        const Real coupling = (k == derivative ? c : s) * half_root;
+        const Real odd(k == derivative ? 0 : 1);
+        const Real same = (cosine + odd) / 2;
+        const Real opposite = (cosine - odd) / 2;
         for (auto& column : bank.columns) {
             auto& x = column.values;
             const std::size_t count = x.size();
@@ -127,6 +129,12 @@ template <RealScalar Real> Bank<Real> synthesize(std::span<const Real> angles) {
         detail::check(column.values, ErrorKind::numerical_failure);
     }
     return bank;
+}
+
+} // namespace detail
+
+template <RealScalar Real> Bank<Real> synthesize(std::span<const Real> angles) {
+    return detail::propagate<Real>(angles, angles.size());
 }
 
 namespace detail {

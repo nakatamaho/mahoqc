@@ -1,7 +1,7 @@
 # G0 verification plan: one-dimensional gausslets
 
 Proposed, 2026-12-21. The [part A record](#part-a-record) and
-[B0 record](#part-b0-record) report executed checks. Scientific review is pending. [Notes](../notes/gausslet/g0-gausslet-notes.md),
+[B0 record](#part-b0-record) and [B record](#part-b-record) report executed checks. Scientific review is pending. [Notes](../notes/gausslet/g0-gausslet-notes.md),
 [derivation](../derivations/gausslet/gausslet.md), [formulation](../formulation/gausslet/gausslet.md),
 [design](../design/gausslet.md).
 
@@ -277,27 +277,26 @@ stored vector for the other failed the record checksum and, separately,
 exact regeneration. Either fresh vector outside the pinned box failed
 membership. A different in-box second vector passed the portable check.
 
-### Owner decisions pending (B0)
+### Scope (owner decision 2026-12-22)
 
-1. W1092 exhausted the specified search. The owner may leave B on hold
-   or commission a reviewed redesign with a separately identified search
-   version. Neither option changes the v1 evidence or establishes absence.
-2. Keep the MPFR `long` acceptance test red during investigation, or
-   separate an exact exhaustion-reproduction test from a mandatory,
-   still-blocked promotion gate. Reproduction would require all nine fresh
-   paired searches, both complete ordered prefixes and precisely the
-   recorded failure, not just a nonzero exit. It would not establish
-   successful discovery. Registration is unchanged pending that decision.
+The historical B0 block above is superseded. Require the eight certified
+classes. `gausslet-v1-reproduction-long` must reproduce both ordered
+prefixes at 256 and 512 bits for all nine fresh searches, recertify the
+eight pinned boxes with both fresh candidates and reproduce precisely the
+recorded W1092 exhaustion. Even a W1092 success fails pending review.
+This is evidence of exhaustion, not absence. Extended W1092 promotion
+remains unresolved and unregistered: require a reviewed successful paired
+search and common certificate before promotion. A v2 search is a separate
+later design item.
 
 The [weekly/manual long job](../../.github/workflows/ci.yml) enables long
 checks but not MPFR, which defaults off. It does **not** register this
 [discovery test](../../CMakeLists.txt). Green results there do not cover
-B0 discovery. An MPFR-enabled job and explicit required-test check depend
-on the owner's choice of gate.
+B0 replay or guarded B production.
 
-### Remaining verification plan
+### Discrete verification
 
-**B — branch and discrete exactness.** For all nine systems compare
+**B — branch and discrete exactness.** For all eight certified systems compare
 unwrapped solutions, all three columns and tangents, original unscaled
 centered and uncentered sums, parity-forced rows, positive mass, alternating
 zeros by differentiation at $\pi$ and first unconstrained orders (include
@@ -308,6 +307,146 @@ one degree beyond the guarantee. Check every scaling moment below twice
 the minimum count and the next even term against squared leading details
 in [`TWV-EQ-105`](../derivations/gausslet/gausslet.md#twv-eq-105).
 Only an actual first failed detail order fixes the exact doubled order.
+
+<a id="part-b-record"></a>
+### Part B record
+
+2026-12-22, AI assistance: Pi, GPT 6.3 astra. Scratch GCC Release,
+four types, same host and libraries as A, two pinned cores, low priority,
+one BLAS thread, `-j2`. The fresh v1 reproduction passed in 177.66 s wall
+(188.51 wall, 180.55 CPU, peak child RSS 39000 KiB including configure
+and incremental build). Both complete prefixes matched for every search;
+the eight boxes recertified. W1092 again exhausted 256 starts with 1414
+updates and 9917 backtracks per precision. No promotion.
+
+The [B checker](../../tools/symbolic/refine_gausslet.py) and
+[probe](../../modules/gausslet/tests/test_bank.cpp) passed `gausslet-bank-long`
+(8.10 s wall, 8.14 CPU, peak child RSS 30032 KiB including CTest).
+Independent polynomial iteration checked inclusion at 576 and 1152
+fractional bits, intersected the resulting angle enclosures and used the
+finer one for transposed ring analysis with each differentiated layer.
+The checker audited the work inverse against reported interval Jacobians,
+residual enclosures against polynomial analysis, every stored point against
+the pinned lift, and the norm and denominator with exact fractions. All
+actual updates were full steps. The first fixed six-iteration reference
+pilot failed its precision test for W220 and W432; continuing by the
+outward distance criterion within 32 iterations passed both.
+
+Angle infinity bounds below are rounded up in radians. The 24- and
+53-bit targets both stopped at the center, 113 took one update (all
+three at 256 work bits). The 256-bit target used 512 work bits; its
+update count is listed. Times include all targets and the independent
+checker. Maxima in units of destination $u$ include guarded transfer,
+columns, tangents, stride, moments and reconstruction, not native solves.
+
+| Bank | 24 / 53 | 113 | 256 | Updates | Max / u | Wall / CPU (s) |
+| --- | --- | --- | --- | --- | --- | --- |
+| W220 | 3.63e−46 | 5.90e−77 | 1.87e−92 | 1 | 2.37 | 0.36 / 0.36 |
+| W440 | 2.98e−41 | 1.60e−75 | 1.54e−152 | 2 | 2.78 | 0.62 / 0.63 |
+| W660 | 6.12e−48 | 8.65e−73 | 1.86e−95 | 1 | 5.54 | 1.22 / 1.23 |
+| W212 | 3.05e−35 | 4.62e−77 | 3.79e−104 | 1 | 2.47 | 0.35 / 0.36 |
+| W432 | 5.06e−41 | 5.18e−75 | 4.37e−152 | 2 | 3.54 | 0.63 / 0.63 |
+| W652 | 7.08e−38 | 1.31e−73 | 1.37e−149 | 2 | 4.47 | 1.29 / 1.30 |
+| W872 | 1.34e−45 | 9.70e−73 | 7.42e−150 | 2 | 4.33 | 2.24 / 2.26 |
+| Type I six | 7.68e−41 | 8.14e−74 | 7.66e−151 | 2 | 6.53 | 1.30 / 1.31 |
+
+**Storage limit (clarified in implementation (G0 part B)).** A single
+rounded unwrapped angle exceeded the $128u$ allocation in W660 and W652
+at every precision (maxima 405.81 and 222.35 units, rounded up). The
+[split lift](../design/gausslet.md#solver) passed without changing the
+ceiling. Columns and tangents were rounded independently from work;
+no resynthesis from rounded angles. Native W220 and W212 took respectively
+1, 2, 3, 4 updates each at 24, 53, 113, 256 bits after the first-angle
+displacement. W220 condition estimates went from about 4.15728 to
+4.15732; W212 remained within 0.000001 of one. Including native checks,
+maxima were below 5.49 and 4.47 units respectively. The checker tested
+singular invariants, linear residuals and elementary values on the actual
+arguments, not a general library accuracy assertion.
+
+**Discrete outcomes.** All masses positive. Every required centered and
+uncentered zero and each parity-forced centered zero passed. For all eight,
+the first nonzero ordinary sum-detail order was the first even degree at
+least $L$, the difference-detail order the first odd degree at least $L$.
+Scaling orders 1 through $2L-1$ vanished and the resolved order $2L$
+agreed with the signed squared-detail prediction. At Nyquist the first
+nonzeros (scaling, sum, difference) were (0,1,0) for maximal, (2,1,0)
+for mixed, (4,3,0) for type I six. The initial interval classification
+alone did not resolve the type I six alternating difference orders 2 and
+4. Both are forced zeros: the scaling and sum responses vanish to at least
+third order at Nyquist, so by the energy identity in
+[`TWV-EQ-105`](../derivations/gausslet/gausslet.md#twv-eq-105) the squared
+difference magnitude is $3+O(z^6)$ at offset $z$. The centered alternating
+difference is real even and nonzero at zero offset, so its second and
+fourth coefficients vanish. Polynomial synthesis passed through $L-1$ at
+both origins. Degree $L$ failed on every residue for maximal, on 1 and 2
+for mixed and type I six. For the latter classes $L$ is odd: at residue
+zero and origin zero opposite terms cancel by even scaling symmetry.
+Changing the origin adds only reproduced lower powers by
+[`TWV-EQ-004`](../formulation/gausslet/gausslet.md#twv-eq-004).
+
+**Mutation evidence.** At the paired replay gate, changing the last
+W1092 disposition in both prefixes failed `changed prefix`; changing the
+W220 certificate radius failed `changed isolator`. Ten separate C++
+mutation builds failed on W220 (28.70 s wall, 28.00 CPU for the mutation
+run). Quartering steps, permitting update 33 and bypassing the box guard
+failed `Halving schedule`, `Update cap` and `Outside pinned box` on the
+bounded controller. Removing the contraction denominator failed
+`fixed-point distance denominator`. Reversing the refined difference sign
+failed `propagated preparation`. Omitting the forced constant difference
+row failed `row inventory`; shifting the reconstruction residue failed
+`monomial residue`; zeroing the first free sum row failed `centered row`
+at degree two. Using degree three instead of two in the energy prediction
+failed `squared leading details`. Moving the displacement to the second
+angle failed `first-angle displacement`.
+
+**Ordinary suites.** Same host and toolchains as A, two pinned cores,
+`-j2`, one non-regression run per configuration. Build and test columns
+are wall / summed CPU seconds; peak child RSS is for CTest. No timeouts.
+The slowest default B test was 3.26 s; no `-j8` headroom claim.
+
+| Configuration | Build | Passed | Tests | KiB |
+| --- | --- | --- | --- | --- |
+| GCC Debug sanitizers, two types | 28.07 / 32.80 | 229/229 | 1151.28 / 2247.59 | 749544 |
+| Clang Release, two types | 21.15 / 19.28 | 229/229 | 164.51 / 313.84 | 175748 |
+| GCC Debug sanitizers, four types | 44.30 / 63.55 | 307/307 | 2551.41 / 4697.53 | 792700 |
+| GCC Release, four types | 25.44 / 30.74 | 307/307 | 280.56 / 546.28 | 177344 |
+
+### Part B review verification
+
+Pi, GPT 6.3 astra. The ordinary-suite figures above precede these fixes.
+Scratch GCC Release, same four types, two pinned cores and one BLAS thread:
+configure and focused build `-j4` took 34.29 s wall / 46.75 CPU. At `-j2`
+the seven defaults passed (1.66 s wall / 3.00 CPU, peak child 25372 KiB)
+and the affected `gausslet-bank-long` passed (10.64 s wall / 10.67 CPU,
+30528 KiB including CTest). All eight banks passed the predicted zero
+inclusions and resolved first Nyquist and polynomial failures. No unresolved
+orders remained in the reported rows. No fresh long discovery run here.
+
+The [independent Taylor bound](../design/gausslet.md#solver) passed with
+each emitted inverse at all four targets. At target 24 it was approximately
+$2.57244\times10^{-13}$ for W220 and $4.47769\times10^{-11}$ for W432.
+A C++ mutant using only 1/1024 of the radius for the box evaluation
+reported $q$ about $8.19867\times10^{-15}$ and $1.36773\times10^{-12}$,
+respectively; both failed `full-box contraction`. W212 alone did not
+reject that mutant: its $q$ still covered the independent bound
+(about $6.79428\times10^{-15}$ versus $6.61745\times10^{-24}$ at 24).
+This tests the contraction claim, not equality of interval extensions.
+
+On W220, rebuilt mutants omitting either polar cost or either correction
+from the combined radius failed the corresponding polar or frame check.
+Zero reconstruction, zero linear intervals and zero step error failed
+`reconstruction cost`, `linear residual` and `step error` against independent
+point systems. Returning unit residuals or zero radii failed `returned
+residual enclosure`. Removing the distance denominator and quartering
+steps failed the denominator and schedule checks. W440 replay mutants
+omitting rounding or scaled step error failed `update error`; full steps
+on backtracks failed `scaled trial point`. Checker input mutations caught
+an understated inclusion margin, reordered solve or returned spectra,
+shifted column or tangent origins, perturbed type I six alternating
+orders 2 and 4, each missing first Nyquist failure, a broken odd-degree
+residue-zero identity and an unresolved degree-$L$ failure on residue 1.
+
+### Remaining verification plan
 
 **C — continuous oracle.** Recheck the [image-strip proof](../derivations/gausslet/gausslet.md#glt-eq-102)
 including bin endpoints and both tails. For order 18 and weighted tail
@@ -497,8 +636,8 @@ advancing. None has passed. Proposed default and extended matrices:
   searches for all nine including depth ten. Record every start disposition,
   accepted steps, backtracks, rank margins, comparisons, enclosures and
   time by class. At most 256 starts × 64 updates × 17 trials per class per
-  precision. Failure blocks B pending reviewed redesign, never a smaller set.
-- **B:** default both depth-two and mixed four, extended all nine. Require
+  precision. Any departure from the reviewed v1 record blocks acceptance.
+- **B:** default both depth-two and mixed four, extended all eight. Require
   certified branches and discrete checks for every bank, every target.
   Separately require successful native Newton correction from the certified
   center displaced by $2^{-8}$ in the first angle for both depth-two banks
