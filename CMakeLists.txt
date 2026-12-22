@@ -214,6 +214,32 @@ if(Python3_Interpreter_FOUND)
         add_test(NAME gausslet-circuit-long COMMAND Python3::Interpreter ${gausslet_verifier} --long)
         set_tests_properties(gausslet-circuit-long PROPERTIES LABELS long)
     endif()
+    set(gausslet_line ${CMAKE_SOURCE_DIR}/tools/symbolic/orthogonalize_gausslet.py
+        ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/isolators.json
+        $<TARGET_FILE:test_gausslet_line> --precisions)
+    add_test(NAME gausslet-line-contracts
+             COMMAND Python3::Interpreter ${gausslet_line} ${gausslet_precisions} --contracts)
+    if(MAHOQC_ENABLE_MPFR)
+        # One precision each to keep the tests short.
+        foreach(line "W212" "W432 W432" "W872 W652 W432")
+            string(REPLACE " " "-" name gausslet-line-${line})
+            separate_arguments(line)
+            foreach(bits ${gausslet_precisions})
+                add_test(NAME ${name}-${bits} COMMAND Python3::Interpreter ${gausslet_line}
+                         ${bits} --line ${line})
+            endforeach()
+        endforeach()
+        if(MAHOQC_ENABLE_LONG_TESTS)
+            foreach(ratio 3/4 1 5/4)
+                foreach(group single wide mixed high)
+                    string(REPLACE "/" "-" name gausslet-line-long-${ratio}-${group})
+                    add_test(NAME ${name} COMMAND Python3::Interpreter ${gausslet_line}
+                             ${gausslet_precisions} --long ${ratio} --group ${group})
+                    set_tests_properties(${name} PROPERTIES LABELS long TIMEOUT 7200)
+                endforeach()
+            endforeach()
+        endif()
+    endif()
     execute_process(COMMAND "${Python3_EXECUTABLE}" -c "from mpmath import mp"
                     RESULT_VARIABLE mpmath_status ERROR_QUIET)
     if(NOT mpmath_status STREQUAL "0")

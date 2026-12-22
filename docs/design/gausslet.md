@@ -1,6 +1,6 @@
 # G0 design: the `gausslet` module
 
-Proposed, 2026-12-21. Part A implements the circuit and finite maps only. [Notes](../notes/gausslet/g0-gausslet-notes.md),
+Proposed, 2026-12-21. Parts A to C implement the circuit, refinement and certified line, not the evaluator. [Notes](../notes/gausslet/g0-gausslet-notes.md),
 [derivations](../derivations/gausslet/gausslet.md), [specification](../formulation/gausslet/gausslet.md),
 [acceptance plan](../verification/gausslet.md). This is the uniform reference
 construction; no particular published coefficient vector is the target.
@@ -310,6 +310,72 @@ $(|nd|+|t-ja-nd|)^m$ reduces this to centered absolute Gaussian integrals.
 For overlaps use $|S_n|\le1$ and include both linear error terms and their
 product. For a whole row sum use $\sum_n S_n$ instead, since the shifted
 lags sample a subset of that positive series.
+
+**Interface (clarified in implementation (G0 part C)).** The MPFR worker
+`prepare(LineSpec, Request)` in
+[`cascade.hpp`](../../modules/gausslet/include/mahoqc/gausslet/cascade.hpp)
+returns the even inverse-root taps, flattened amplitudes, shares by source
+and order and operation counts, or an estimate of the necessary work bits
+and a reason without a line. Everything is in units of the fine spacing;
+the spacing in bohr enters with the evaluator. The width ratio is a pair of
+positive integers not above 1024. Stages carry the filter class, the exact
+dyadic branch center and its box exponent. A center that does not fit the
+work precision without rounding is refused, and there is no entry for a
+rounded bank.
+
+- For each doubling, old samples of $S^{-1/2}$ are the even ones of the new
+  period; only the odd ones are evaluated. The period is four times the
+  radius. Sums, the autocorrelation and stage convolutions use fused
+  products in fixed order. The sampled values and their rounding need no
+  separate bound: the certificate evaluates the residual of the taps as
+  they are, for every order from zero to the requested one.
+- Discarded Gram terms are charged by the first omitted weighted term over
+  one minus the successive ratio, only after that ratio falls below one half.
+- The exact masks are even. Their nonnegative side with the tap radius of
+  the refinement is therefore a valid enclosure of both sides; reject a
+  pair further apart than twice that radius.
+- Each share is one quarter of $2^{-p}$. Geometry has none to spend here
+  and stays unused. Order-$m$ errors are scaled by the primitive absolute
+  moment: $(|n|+\rho|v|)^m/(1+|n|)^m$ is at most the larger of one and
+  $\rho^m|v|^m$, and the normalized Gaussian mean of $|v|^m$ is at most
+  $(m-1)!!$. Order zero also covers the three derivative suprema and both
+  legs of the Gram row with their product.
+- A failed mask or convolution share, stagnating refinement or an estimated
+  tap rounding above the root share asks for more bits. The last estimate
+  only chooses between more taps and more bits. Reaching a radius or sample
+  cap is an error, not a retry.
+
+[`transfer.hpp`](../../modules/gausslet/include/mahoqc/gausslet/transfer.hpp)
+exchanges signed base-two significands and rounds once, returning a bound
+of the difference. [`gram.hpp`](../../modules/gausslet/include/mahoqc/gausslet/gram.hpp)
+joins the transferred amplitudes and forms the Gram row in the destination
+type. Storage differences stay separate for each tap; the preparation bound
+is known only as a one-norm.
+
+**Destination row (clarified in implementation (G0 part C)).** The proof is
+the [verification error model](../verification/gausslet.md#gram-error-model)
+for the overlaps of [`GLT-EQ-101`](../derivations/gausslet/gausslet.md#glt-eq-101)
+and the stride of [`GLT-EQ-103`](../derivations/gausslet/gausslet.md#glt-eq-103).
+
+- `fine_table(width, bits)` is a separate MPFR worker operation for one
+  exact width ratio and one destination precision, with at least 64 guard
+  bits. It returns exact dyadic endpoints of $S_n$, the count, the first
+  omitted term and an outward tail of both sides. A table is never reused
+  for another precision. The caller starts the worker at $\max(256,2p)$ bits.
+- `receive_fine` accepts the table only for the same width and precision,
+  with complete arrays, ordered endpoints and one common nearest-even
+  rounding per entry. It never evaluates an exponential, so builds without
+  MPFR consume tables made elsewhere. The weighted Gram sequence of the
+  preparation certificate stays separate, with its own cost.
+- `gram_row` keeps the index order and the pairwise trees. Each node carries
+  its value, the sum of absolute computed nodes and the inherited radius.
+  Bounds are inflated for their own counted roundings and underflow.
+- `receive` keeps one radius per stored tap and the preparation bound apart.
+  A line from `prepare` has zero storage radii and its whole error in the
+  norm bound. Missing or inconsistent radii are refused.
+- Arithmetic, omitted and transfer terms together must not exceed the
+  requested budget; otherwise no row is returned. The row defect and the
+  operation counts are diagnostics and decide nothing.
 
 <a id="precision"></a>
 ## Precision and failure contract

@@ -1,7 +1,7 @@
 # G0 verification plan: one-dimensional gausslets
 
 Proposed, 2026-12-21. The [part A record](#part-a-record) and
-[B0 record](#part-b0-record) and [B record](#part-b-record) report executed checks. Scientific review is pending. [Notes](../notes/gausslet/g0-gausslet-notes.md),
+[B0 record](#part-b0-record), [B record](#part-b-record) and [C record](#part-c-record) report executed checks. Scientific review is pending. [Notes](../notes/gausslet/g0-gausslet-notes.md),
 [derivation](../derivations/gausslet/gausslet.md), [formulation](../formulation/gausslet/gausslet.md),
 [design](../design/gausslet.md).
 
@@ -446,6 +446,285 @@ shifted column or tangent origins, perturbed type I six alternating
 orders 2 and 4, each missing first Nyquist failure, a broken odd-degree
 residue-zero identity and an unresolved degree-$L$ failure on residue 1.
 
+<a id="part-c-record"></a>
+### Part C record
+
+2026-12-22 and 2026-12-23, AI assistance: implementation and fixes Pi,
+Claude Opus 5.6; review judgement Pi, GPT 6.3 astra. Scratch GCC 15.2.0
+Release, four types, same host and libraries as A, two pinned cores at low
+priority under heavy outside load, one BLAS thread. The probe
+([source](../../modules/gausslet/tests/test_line.cpp)) runs one fresh
+process per preparation attempt, fine table and consumption. The
+[checker](../../tools/symbolic/orthogonalize_gausslet.py) uses integers with
+tracked error units, the standard library and `mpmath` elementary functions.
+
+*Final run.* One build ran all twelve `long` groups once: 12 of 12 passed,
+9118 CPU s, 2:51:44 wall at `-j2`, peak RSS 267284 KiB, slowest group
+2692 s wall. The longest single row (W660, width $5/4$, target 256), with
+both guard runs, took 274 CPU s. After that run only a comment in
+`cascade.hpp` and one line break in the checker changed, and later the
+contract fixtures described under the mutation evidence were added; the
+production code and the row checks are those of the run.
+The matrix is sixteen lines (eight classes, five mixed or repeated
+sequences, three at order 18), widths $3/4,1,5/4$ and targets 24, 53, 113
+and 256: 192 native rows, each once. Orders are twice the smallest low count
+unless stated. All 192 preparations met every budget. Of the native rows
+183 passed and nine were refused, exactly the set fixed in the
+[error model](#gram-error-model) before the run. All 48 preparations at
+target 256 also passed the 256-bit goal at 512 and at 1024 bits. Of the
+preparations 103 needed no retry, 64 one and 25 two.
+
+*Earlier runs, superseded.* The first implementation used the chain rule
+for the whole row, refused 22 native rows and compared a refusal only with
+its own terms, so it could not notice a new one. Its groups had also run on
+three states of the code. Review rejected that evidence. The fine table,
+running bounds, localized transfer and literal outcomes replace it.
+
+*Manual evidence only.* The weekly and manual CI configuration with long
+tests has no MPFR, so it does not run this matrix.
+
+**Cost pilot.** Predictions used the outward strip envelope of
+[`GLT-EQ-102`](../derivations/gausslet/gausslet.md#glt-eq-102) before any
+production run. Recomputed first omitted indices at order 18 agree with
+the planning radii 1620, 2990 and 4820. The largest predicted case was
+radius 8192 with 32768 samples and 1024 work bits (order 18, two
+three-stage sequences, width 5/4, target 256), inside every cap. No
+measured radius exceeded its prediction, no case reached a cap, and none
+used the last allowed doubling. Measured CPU includes heavy outside load. In an
+earlier build with the same arithmetic the largest preparation (three
+stages, order 18, width 5/4, target 256) peaked at 15976 KiB, against
+26.2 MiB predicted for its larger radius.
+
+Predicted / measured at target 256; operations in millions, all attempts
+included in the measured counts.
+
+| Line, order, width | Radius | Work bits | Cosines | Products | CPU s |
+| --- | --- | --- | --- | --- | --- |
+| W212, 2, 3/4 | 512 / 512 | 512 / 512 | 0.5 / 0.7 | 0.5 / 0.5 | 0.3 / 0.5 |
+| W212, 2, 1 | 1024 / 1024 | 512 / 512 | 2.1 / 2.8 | 2.1 / 1.7 | 1.0 / 1.2 |
+| W212, 2, 5/4 | 2048 / 2048 | 512 / 512 | 8.4 / 11.2 | 8.4 / 6.4 | 3.4 / 3.4 |
+| W872, 14, 3/4 | 1024 / 1024 | 1024 / 1024 | 2.1 / 2.8 | 2.1 / 1.8 | 1.5 / 3.5 |
+| W872, 14, 1 | 2048 / 2048 | 1024 / 1024 | 8.4 / 11.2 | 8.4 / 6.7 | 5.2 / 8.8 |
+| W872, 14, 5/4 | 4096 / 4096 | 1024 / 1024 | 33.6 / 44.8 | 33.6 / 25.0 | 18.7 / 30.3 |
+| W872, 18, 3/4 | 2048 / 1024 | 1024 / 1024 | 8.4 / 2.8 | 8.4 / 1.8 | 5.2 / 3.4 |
+| W872, 18, 1 | 4096 / 2048 | 1024 / 1024 | 33.6 / 11.2 | 33.6 / 6.7 | 18.7 / 8.0 |
+| W872, 18, 5/4 | 4096 / 4096 | 1024 / 1024 | 33.6 / 44.8 | 33.6 / 25.0 | 18.7 / 27.5 |
+| W872 → W652 → W432, 18, 3/4 | 2048 / 2048 | 1024 / 1024 | 8.4 / 11.2 | 8.4 / 6.7 | 5.2 / 9.7 |
+| W872 → W652 → W432, 18, 1 | 4096 / 4096 | 1024 / 1024 | 33.6 / 44.8 | 33.6 / 25.0 | 18.7 / 27.3 |
+| W872 → W652 → W432, 18, 5/4 | 8192 / 4096 | 1024 / 1024 | 134.0 / 44.8 | 134.0 / 25.4 | 71.0 / 23.8 |
+| W432 → W652 → W872, 18, 3/4 | 2048 / 2048 | 1024 / 1024 | 8.4 / 11.2 | 8.4 / 6.7 | 5.2 / 12.1 |
+| W432 → W652 → W872, 18, 1 | 4096 / 4096 | 1024 / 1024 | 33.6 / 44.8 | 33.6 / 25.0 | 18.7 / 26.4 |
+| W432 → W652 → W872, 18, 5/4 | 8192 / 4096 | 1024 / 1024 | 134.0 / 44.8 | 134.0 / 25.4 | 71.0 / 25.4 |
+
+**Widths and targets.** Root radius / final radius, samples and work bits
+at target 256. The last column is the certified unweighted one-norm error
+of the delivered line, largest over the widths. Every root, mask and
+convolution share met its budget; the largest used fraction was 0.196.
+
+| Line, order | $3/4$ | $1$ | $5/4$ | Largest bound |
+| --- | --- | --- | --- | --- |
+| W432 → W432, 6 | 1024 / 1064; 4096; 512 | 1024 / 1064; 4096; 512 | 2048 / 2088; 8192; 512 | $1.1\times10^{-109}$ |
+| W220, 4 | 512 / 516; 2048; 512 | 1024 / 1028; 4096; 512 | 2048 / 2052; 8192; 512 | $2.8\times10^{-99}$ |
+| W440, 8 | 1024 / 1034; 4096; 512 | 2048 / 2058; 8192; 512 | 2048 / 2058; 8192; 512 | $5.0\times10^{-139}$ |
+| W432 → W652, 6 | 1024 / 1082; 4096; 512 | 1024 / 1082; 4096; 512 | 2048 / 2106; 8192; 512 | $1.2\times10^{-109}$ |
+| W652 → W432, 6 | 1024 / 1070; 4096; 512 | 1024 / 1070; 4096; 512 | 2048 / 2094; 8192; 512 | $1.2\times10^{-109}$ |
+| W660, 12 | 1024 / 1040; 4096; 1024 | 2048 / 2064; 8192; 1024 | 4096 / 4112; 16384; 1024 | $5.4\times10^{-198}$ |
+| W872 → W652 → W432, 6 | 1024 / 1184; 4096; 512 | 2048 / 2208; 8192; 512 | 2048 / 2208; 8192; 512 | $3.1\times10^{-138}$ |
+| W212, 2 | 512 / 516; 2048; 512 | 1024 / 1028; 4096; 512 | 2048 / 2052; 8192; 512 | $2.7\times10^{-99}$ |
+| W432 → W652 → W872, 6 | 1024 / 1280; 4096; 512 | 2048 / 2304; 8192; 512 | 2048 / 2304; 8192; 512 | $3.1\times10^{-138}$ |
+| W432, 6 | 1024 / 1034; 4096; 512 | 1024 / 1034; 4096; 512 | 2048 / 2058; 8192; 512 | $4.8\times10^{-110}$ |
+| W652, 10 | 1024 / 1040; 4096; 512 | 2048 / 2064; 8192; 512 | 2048 / 2064; 8192; 1024 | $5.0\times10^{-139}$ |
+| W872, 18 | 1024 / 1046; 4096; 1024 | 2048 / 2070; 8192; 1024 | 4096 / 4118; 16384; 1024 | $3.7\times10^{-198}$ |
+| W872 → W652 → W432, 18 | 2048 / 2208; 8192; 1024 | 4096 / 4256; 16384; 1024 | 4096 / 4256; 16384; 1024 | $1.1\times10^{-280}$ |
+| W872, 14 | 1024 / 1046; 4096; 1024 | 2048 / 2070; 8192; 1024 | 4096 / 4118; 16384; 1024 | $3.7\times10^{-198}$ |
+| W432 → W652 → W872, 18 | 2048 / 2304; 8192; 1024 | 4096 / 4352; 16384; 1024 | 4096 / 4352; 16384; 1024 | $1.1\times10^{-280}$ |
+| TypeI6, 6 | 1024 / 1040; 4096; 512 | 1024 / 1040; 4096; 512 | 2048 / 2064; 8192; 512 | $7.9\times10^{-110}$ |
+
+**Destination limits.** The certified Gram row bound has a ceiling $C/2$.
+Fractions below are of that ceiling at the native target: absolute row
+defect of the computed row / certified total bound. The checker sums both
+signs of the lag from the emitted dyadics. R marks a row that production
+refused with `Gram budget`; it was evaluated again with a wide budget only
+to measure it. Rows not listed stay below 0.05.
+
+| Line, width, order | 24 | 53 | 113 | 256 |
+| --- | --- | --- | --- | --- |
+| W660, 1, 12 | 0.0131 / 0.396 | 0.00107 / 0.0249 | 0.00123 / 0.0275 | 0.00137 / 0.0296 |
+| TypeI6, 5/4, 6 | 0.133 / 1.6 R | 0.00606 / 0.101 | 0.00333 / 0.108 | 0.00628 / 0.115 |
+| W220, 5/4, 4 | 0.607 / 7.74 R | 0.0362 / 0.479 | 0.0118 / 0.505 | 0.0199 / 0.561 |
+| W440, 5/4, 8 | 1.06 / 8.42 R | 0.0021 / 0.519 | 0.0132 / 0.547 | 0.00693 / 0.608 |
+| W660, 5/4, 12 | 7.71 / 97.2 R | 0.404 / 5.96 R | 0.0414 / 6.26 R | 0.178 / 6.99 R |
+| W872, 5/4, 14 | 0.22 / 5.07 R | 0.0104 / 0.314 | 0.00694 / 0.332 | 0.0191 / 0.365 |
+| W872, 5/4, 18 | 0.22 / 5.07 R | 0.0104 / 0.314 | 0.00695 / 0.332 | 0.0191 / 0.365 |
+
+All refusals are at width $5/4$. Their parts, and three defects of the same
+stored taps: with exact overlaps (independent autocorrelation), with the
+rounded overlaps in exact arithmetic, and as computed.
+
+| Line, order, target | Arithmetic | Omitted | Transfer | Exact $S$ | Rounded $S$ | Computed |
+| --- | --- | --- | --- | --- | --- | --- |
+| TypeI6, 6, 24 | 1.6 | $3.5\times10^{-9}$ | 0.00306 | 0.000812 | 0.0947 | 0.133 |
+| W220, 4, 24 | 7.74 | $1.8\times10^{-8}$ | 0.00766 | 0.00267 | 0.74 | 0.607 |
+| W440, 8, 24 | 8.41 | $1.9\times10^{-8}$ | 0.00987 | 0.00222 | 0.804 | 1.06 |
+| W660, 12, 24 | 97.2 | $2.3\times10^{-7}$ | 0.0394 | 0.0105 | 9.36 | 7.71 |
+| W660, 12, 53 | 5.96 | $7.6\times10^{-18}$ | 0.00279 | 0.000758 | 0.316 | 0.404 |
+| W660, 12, 113 | 6.26 | $2.6\times10^{-37}$ | 0.00232 | 0.00102 | 0.15 | 0.0414 |
+| W660, 12, 256 | 6.98 | $3.3\times10^{-83}$ | 0.0016 | 0.000542 | 0.0445 | 0.178 |
+| W872, 14, 24 | 5.06 | $1.2\times10^{-8}$ | 0.00698 | 0.00258 | 0.315 | 0.22 |
+| W872, 18, 24 | 5.06 | $1.2\times10^{-8}$ | 0.00698 | 0.00258 | 0.315 | 0.22 |
+
+A refusal means that the bound exceeds the ceiling, not that the error
+does. The computed defect itself exceeds it only for W440 and W660 at 24
+bits; elsewhere the bound is conservative. The stored taps alone are far
+below the ceiling in every refused row, so the limit belongs to rounding
+the overlaps and to the two cancelling products in the native type.
+This does not show that native evaluation is impossible by another method.
+The arithmetic term dominates each limit. It scales with the squared
+amplitude one-norm (219.6 for W872 at width $5/4$). No line of two or three
+stages was refused. At the fixed 256-bit goal the largest bound was
+$8.5\times10^{-27}$ of the ceiling.
+
+**Independent checks per line.**
+
+- Root taps and flattened amplitudes against integer transforms on a period
+  whose alias is bounded by the strip envelope, for every weight up to the
+  order; the same reference at twice the bits stayed inside its tracked
+  errors. Largest actual error over certified bound: 0.353 for root
+  taps and 0.127 for final amplitudes.
+- The weighted residual was evaluated again from the delivered taps. W212
+  taps 0, 1, half radius and endpoint agreed with quadrature of
+  [`GLT-EQ-002`](../formulation/gausslet/gausslet.md#glt-eq-002) split at
+  cosine zeros (targets 53 and 113; defaults use taps 0 and 1).
+- Function samples by stage at child sites against the flattened
+  amplitudes, with a reversed-order control for mixed sequences.
+- Every retained lag of the finite Gram row against zero-padded
+  autocorrelation, plus a stage-by-stage overlap recursion without
+  flattening; both omitted tails were summed. Quadrature of lags 0, 1, 2
+  and the last retained one ran at targets 24, 53 and 113 (default: 53).
+  It did **not** run at 256 or for the three lines at order 18; those rows
+  rest on the two sequence methods.
+- Every transferred scalar equals one ties-to-even rounding of the exact
+  dyadic. Every fine table is checked against deeper Gaussians: count,
+  enclosures, each rounding and radius, and both tails, refused rows too.
+- Lower floors for every charge: root, each mask and each convolution with
+  dilated weights and later factors, omitted overlaps and the whole
+  transfer term with both lag signs. Exact replay of both rounded trees
+  and brackets of all radii run on small raw rows.
+- The native outcome must equal the literal set in both directions, and
+  each group asserts its own inventory, so a missing or repeated row fails.
+- Central eigensolves of sizes 17, 33 and 65 converged toward the line
+  taps (cross-check only).
+
+**What is independent.** The checker shares no code with production, but it
+does share code with the B0 and B verifiers: the pinned isolators and their
+reader, $\pi$ and trigonometric integers, bank reference and pullback, and
+dyadic conversion. An error in those would not be seen here. Branch centers
+are pinned inputs, not found again. Operation counts, work bits and retry
+reasons are reported by production and are not verified, except that each
+line must meet its budgets at the reported work bits.
+
+**Defects found and fixed.** In the first implementation: the positivity
+check charged one unit per tap instead of the pairwise depth plus the line
+error and refused W660 at width $5/4$, target 24; the certificate read past
+the candidate at small radii; transfer of the least MPFR normal number did
+not end. In the review: the refusal evidence above, unprotected charges for
+masks, convolutions, certificate rounding, Gram mass and overlap radii, and
+a budget that could double unnoticed. In the fix run, the checker's upper
+limit of the preparation bound lacked destination underflow, found in a
+trial before the final run. The first start of the default tests failed
+because CMake had chosen a Python without `mpmath`; the scratch build was
+configured again with another interpreter. The underflow allowance is two
+least normal numbers; no ceiling, share or expected outcome was changed after
+a result.
+
+**Mutation evidence.** On the final code four unmodified controls passed and
+37 rebuilt C++ mutants failed by a named assertion. Where a new floor failed
+first, the intended older witness also failed with that floor disabled.
+
+| Mutant | Failed check |
+| --- | --- |
+| Sampled ring inverse accepted as the line inverse | `independent tap tail, inverse root` |
+| Aliased lags left out of the residual | refusal of a 64-site ring candidate |
+| Autocorrelation cut at the tap radius | `residual of a ring candidate` |
+| Omitted Gram terms uncharged | `certificate Gram cost`; `residual of a ring candidate` |
+| Weight $|n|$ for $1+|n|$ | `weighted tap norm` |
+| Stages reversed; mask one site off; small interior sums zeroed | `independent tap tail, cascade` |
+| Bank rounded to binary64 and promoted | `mask input`; `independent tap tail, cascade` |
+| Identity for the fine Gram sequence | `fixed pairwise trees`; `raw squared norm` |
+| Cross term dropped; one leg dropped | `transfer floor`; `overlap error legs and product` |
+| Residual norm of one accepted | refusal of the bare delta or ring candidate |
+| Ties away from even; stored difference zero | `transfer rounding`; `transfer error` |
+| Gram legs missing from the shares | `observable scale` |
+| Mask error, or its dilated radius norm, uncharged; later factors dropped | `mask share floor` |
+| Convolution rounding uncharged; mask norm not dilated | `convolution share floor` |
+| Certificate rounding uncharged; its Gram radii uncharged | `certificate Gram cost` |
+| Gram mass or localized part missing from the transfer; one lag sign only | `transfer floor` |
+| Fine radii, smoothing radii, additions or products uncharged | `running radius floor` |
+| Omitted overlaps uncharged | `omitted floor` |
+| Fine radius zero; tail halved; early cutoff; endpoints not compared | fine table checks |
+| Budget doubled | refusal just below a row's own total |
+| Radii 65536 times too large, W212, width 1, 24 bits, `long` mode | `unexpected native refusal` |
+
+The reverse error, an expected refusal that succeeds, is checked on the
+outcome gate itself.
+
+*Single terms.* A second review found six terms of the row bound that could
+be left out while the contracts passed. Small raw rows with declared
+overlaps and tail bounds now make each visible. The production code is
+unchanged and passed at all four targets. Each mutant was rebuilt and run
+at one target at a time; it failed by the named assertion at 24, 53, 113 and
+256 bits, except as noted.
+
+| Mutant | Failed check |
+| --- | --- |
+| Counted underflow allowance zero (24, 53 and 113 bits only) | `underflow allowance` |
+| Budget comparison without its inflation | `accepted budget below the exact sum of bounds` |
+| Stored error times omitted tail dropped | `stored error times omitted tail floor` |
+| Smoothing radius left out where the smoothed value is positive; negative | `smoothing radius at a positive value floor`; `... negative value floor` |
+| Omitted tail missing from the Gram mass | `omitted tail in the Gram mass floor` |
+| Received tail without rounding error and inflation; without inflation only | `received tail floor` |
+
+The underflow reference is the counted allowance of item 2 of the error
+model, not an observed error: with gradual underflow the actual loss is far
+smaller. At 256 bits that mutant passes, since the least normal MPFR number
+is outside the exchanged range; there the allowance is verified by
+derivation only. The other references are exact fractions of the declared
+inputs and of the replayed trees. In the budget case the budget equals the
+row's omitted bound, and an independent positive floor of the arithmetic
+error proves that the sum exceeds it.
+
+**Refusals.** Exact kinds were checked for radius and sample caps, retry
+exhaustion, negative order, W1092, an insufficient destination budget, an
+overlong halo, a vacuous budget, an asymmetric or invalid line and
+transfer range. Two fresh processes returned identical dyadics.
+
+A build without MPFR passed the 24- and 53-bit contracts with a table made
+by the checker from exact exponential series.
+
+**Default tests.** 13 of 13 passed on the final build: 138.8 CPU s,
+165.5 s wall at `-j2`, peak 72304 KiB. W872 → W652 → W432 took 25.6 CPU s
+(44.2 s wall) at 53 bits and 18.4 (30.6) at 256. No test used 30 CPU
+seconds, but under this load six exceeded 30 s wall (largest 56.9 s,
+W432 → W432 at 53 bits). A quiet host and sanitizers remain to be measured.
+With the single-term fixtures 13 of 13 passed again (133.6 CPU s, 72588 KiB);
+the contracts at all four targets took 4.8 CPU s.
+
+**Ordinary suites.** Same toolchains as B, three pinned cores, `-j3`, one
+non-regression run per configuration on the production code of the final run,
+before the single-term contract fixtures were added. No failure or timeout.
+
+| Configuration | Passed | Wall s | Slowest gausslet test, wall s |
+| --- | --- | --- | --- |
+| GCC Debug, sanitizers | 230/230 | 2124 | 11.1 (gausslet-line-contracts) |
+| Clang Release | 230/230 | 354 | 5.4 (gausslet-line-contracts) |
+| GCC Debug, sanitizers, all types | 320/320 | 3607 | 75.4 (gausslet-line-W872-W652-W432-256) |
+| GCC Release, all types | 320/320 | 621 | 26.8 (gausslet-line-W872-W652-W432-53) |
+
+The host carried heavy outside load, so these wall times are upper values;
+six line tests exceed the 30 s target in the all-types sanitizer build. Timing
+on a quiet host, and a split that keeps the coverage if it is still needed, remain
+open before milestone closure.
+
 ### Remaining verification plan
 
 **C — continuous oracle.** Recheck the [image-strip proof](../derivations/gausslet/gausslet.md#glt-eq-102)
@@ -467,8 +746,8 @@ Pilot the cost before committing to this baseline, not just the bulk oracle.
   radius $K$, aliases into these taps come from disjoint indices of
   magnitude at least $P-K$; use the strip tail there with the same or larger
   weights. Double from the next power of two above $2K$ until propagation
-  passes. Check taps 0, 1, half radius (floor) and endpoint by adaptive
-  quadrature of [`GLT-EQ-002`](../formulation/gausslet/gausslet.md#glt-eq-002),
+  passes. Check taps 0, 1, half radius (floor) and endpoint (by default taps 0
+  and 1, clarified in implementation (G0 part C)) by adaptive quadrature of [`GLT-EQ-002`](../formulation/gausslet/gausslet.md#glt-eq-002),
   splitting near the minimum and at cosine zeros. Growing nonperiodic
   eigensolves (sizes 17, 33, 65) are small central cross-checks only.
 - Cache translated **function samples** by stage, integer shift and offset;
@@ -573,6 +852,85 @@ Use exact dyadic or outward-inflated arithmetic for bounds themselves,
 including absolute underflow allowances, cancellation, subnormal spacing,
 range and positive denominator checks. A vacuous count, zero-containing
 divisor or unknown error fails; do not silently increase producer bits.
+
+<a id="gram-error-model"></a>
+**Destination Gram row (clarified in implementation (G0 part C)).** This is
+the numerical bound of the finite row for
+[`GLT-EQ-001`](../formulation/gausslet/gausslet.md#glt-eq-001),
+[`GLT-EQ-002`](../formulation/gausslet/gausslet.md#glt-eq-002) and
+[`GLT-EQ-003`](../formulation/gausslet/gausslet.md#glt-eq-003), with the fine
+overlaps of [`GLT-EQ-101`](../derivations/gausslet/gausslet.md#glt-eq-101) and
+the stride of [`GLT-EQ-103`](../derivations/gausslet/gausslet.md#glt-eq-103).
+It adds no equation. The chain rule above stays in force elsewhere,
+including preparation. A small measured error is never used as a bound.
+
+Notation: $u=2^{-p}$, $\alpha=u/(1-u)$; $d_i$ are the stored taps, taken as
+exact; $D=\sum_i|d_i|$; $L=3^R$; $\omega$ is the least normal number.
+
+1. *Fine table.* For the exact width ratio and the actual destination
+   precision a guarded MPFR process encloses each $S_n$ by directed
+   operations on exact integers. The cutoff is the first $h>0$ with upper
+   $S_h<4^{1-p}$ and upper ratio $r_h=e^{-(2h+1)/(4\rho^2)}<1/2$. Ratios
+   fall with $n$, so both omitted sides together are at most
+   $T\ge2S_h/(1-r_h)$. Both endpoints must round to the same nearest-even
+   number $s_n$; rounding is monotone, so this is the rounded exact value.
+   The radius $b_n$ is the larger endpoint distance and thus includes the
+   interval width. $S_0=1$ is exact.
+2. *One rounded operation.* If $z$ is the rounded value of $t$, then
+   $|z-t|\le u|t|+\omega$, hence $|z-t|\le\alpha|z|+2\omega$ for $u\le1/2$. The cost
+   uses the **computed** node, not its operands.
+3. *Fixed trees.* Local addition errors telescope: the error of a pairwise
+   sum of rounded products is at most the propagated input radii plus
+   $\alpha$ times the sum of $|z|$ over all product and addition nodes, plus
+   underflow. For the first product $v_k$ of $d$ with the retained $s_n$
+   this gives $B_k\ge\sum_i|d_i|b_{|k-i|}+\alpha\sum|z|+$ underflow. For
+   lag $j$ of the second, $A_j\ge\sum_i|d_i|B_{i-Lj}+\alpha\sum|z|+$
+   underflow: the error of $v$ is multiplied by the exact $d_i$, not by the
+   cancelled result. Outside the retained convolution $v$ is exactly zero.
+   The row arithmetic is at least $A_0+2\sum_{j>0}A_j$.
+4. *Omitted overlaps.* Shifted lags sample a subset of the positive series,
+   so the whole row loses at most $D^2T$.
+5. *Transfer.* The exact line is $d$ minus a stored part with known
+   $e_i$ (tails rounded to zero included) minus a preparation part known
+   only by its one-norm $P$, possibly off the support. Expand the row about
+   $d$. Reversing the lag maps one linear term to the other. With
+   $E\ge P+\sum_ie_i$ and $M\ge T+\sum_{|n|<h}(s_{|n|}+b_{|n|})$,
+   the defect of the row is at most the sum of
+   $2\sum_ie_i\sum_{j\in\mathbb Z}(|v_{i-Lj}|+B_{i-Lj})$,
+   $2DT\sum_ie_i$, $2PDM$ and $E^2M$.
+   The first two cover stored errors with retained and missing overlaps, the
+   third all preparation errors, the last both products. Absolute values
+   are taken after smoothing, on both signs of the lag; no symmetry of $e$
+   is assumed. A line that knows only a norm bound charges all of it as $P$.
+6. *Bounds of bounds.* Every bound is formed from nonnegative numbers. If
+   at most $k$ roundings lie on any path, the exact value is at most the
+   computed one over $(1-u)^k\ge1-ku$. For $4(k+3)u\le1$ that factor is at
+   most $1+2ku$, and the rounded evaluation of
+   $x+(2(k+3)u\,x+\omega)$ stays above $(1+2ku)x$. The factor
+   $1/(1-u)$ in $\alpha$ counts as one more rounding. Lost underflow is added
+   as counted multiples of $\omega$ before the inflation. The last
+   comparison with the budget is inflated in the same way. A larger count
+   is refused.
+
+The tests are fixed before the implementation. *Table:* cutoff, every
+rounding and radius, and both tails against deeper Gaussians for each
+consumed table, refused rows included; malformed, truncated, mismatched and
+unresolved tables are refused. *Trees:* exact replay of both rounded trees
+for small positive taps, with every radius bracketed by the formulas above.
+*Transfer:* bracketed for a pure norm bound at width $5/4$, and for
+inexact stored taps with both lag signs; its floor is also checked for every
+line. *Budget:* refusal just below and success just above a row's own total.
+*Single terms (added after review):* one raw row for each charge that is
+negligible in genuine rows, with declared overlaps and tail bounds.
+*Outcome:* the native refusals are a literal set of nine keys, checked in
+both directions, all at width $5/4$ with one stage: TypeI6 (order 6), W220
+(4), W440 (8) and W872 (14 and 18) at 24 bits, and W660 (12) at 24, 53, 113
+and 256 bits. A refused row is replayed with a wide budget for evidence
+only. *Preparation:* the certificate cost, each mask charge and each
+convolution charge have independent floors with dilated weights and later
+factors. Every changed charge needs a rebuilt mutant that fails, except the
+counted underflow allowance at MPFR targets, which is verified by derivation
+only.
 
 **Fixed numerical ceilings (proposed).** Compare absolute errors in the
 following units. Set $C=\min(2^b u,2^{-8})$ per row. The exponents reserve

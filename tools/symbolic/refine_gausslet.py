@@ -90,7 +90,7 @@ def reference(name, center, radius, bits):
     return [v+Interval(-bound, bound) for v in z]
 
 
-def pullback(angles):
+def pullback(angles, tangents=True):
     # Three output functionals suffice by translation. Pull them through
     # transposed layers on a zero-padded ring. Replace one rotation by its
     # derivative, including the zero derivative of the odd projector.
@@ -98,7 +98,7 @@ def pullback(angles):
     length = 12*n+3
     rotations = list(map(iso.trig, angles))
     banks = []
-    for derivative in range(-1, n):
+    for derivative in range(-1, n if tangents else 0):
         rows = []
         for residue in range(3):
             row = [iso.zero]*length

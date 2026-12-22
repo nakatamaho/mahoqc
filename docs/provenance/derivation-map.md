@@ -397,7 +397,22 @@ or relevant prior source exposure identified in this work.
 | Topic | Literature | Notes | Derivation | Formulation | Symbolic checks | Design | Implementation | Tests | Verification | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Ternary bank and angle classes | [Evenbly and White (2018)](../references/bibliography.md#evenbly-white-2018) (1), Fig. 5, (38)–(48); [White (2017)](../references/bibliography.md#white-2017) Sec. IV | [G0](../notes/gausslet/g0-gausslet-notes.md) | [`TWV-EQ-101`](../derivations/gausslet/gausslet.md#twv-eq-101)–[`TWV-EQ-105`](../derivations/gausslet/gausslet.md#twv-eq-105) | [`TWV-EQ-001`](../formulation/gausslet/gausslet.md#twv-eq-001)–[`TWV-EQ-004`](../formulation/gausslet/gausslet.md#twv-eq-004) | [Exact rings and depth two](../../tools/symbolic/verify_gausslet.py); [discrete checks](../../tools/symbolic/refine_gausslet.py) | [Circuit](../design/gausslet.md), [solver](../design/gausslet.md#solver) | [A](../../modules/gausslet/include/mahoqc/gausslet/circuit.hpp), [instantiations](../../modules/gausslet/src/circuit.cpp), [v1 replay](../../modules/gausslet/src/discovery.cpp) | [Finite maps and column probe](../../modules/gausslet/tests/test_circuit.cpp), [replay probe](../../modules/gausslet/tests/test_discovery.cpp), [isolation](../../tools/symbolic/isolate_gausslet.py) | [A, B0, B](../verification/gausslet.md#parts) | Eight v1 banks; W1092 extended, unresolved |
-| Fine Gram inverse, finite refinement, sampling | [White (2017)](../references/bibliography.md#white-2017) (8)–(25); independent full-grid error analysis | [G0](../notes/gausslet/g0-gausslet-notes.md) | [`GLT-EQ-101`](../derivations/gausslet/gausslet.md#glt-eq-101)–[`GLT-EQ-106`](../derivations/gausslet/gausslet.md#glt-eq-106) | [`GLT-EQ-001`](../formulation/gausslet/gausslet.md#glt-eq-001)–[`GLT-EQ-005`](../formulation/gausslet/gausslet.md#glt-eq-005) | Gaussian moments planned | [Line](../design/gausslet.md) | — | — | [C–D](../verification/gausslet.md#parts) | Proposed |
+| Fine Gram inverse, finite refinement, sampling | [White (2017)](../references/bibliography.md#white-2017) (8)–(25); independent full-grid error analysis | [G0](../notes/gausslet/g0-gausslet-notes.md) | [`GLT-EQ-101`](../derivations/gausslet/gausslet.md#glt-eq-101)–[`GLT-EQ-106`](../derivations/gausslet/gausslet.md#glt-eq-106) | [`GLT-EQ-001`](../formulation/gausslet/gausslet.md#glt-eq-001)–[`GLT-EQ-005`](../formulation/gausslet/gausslet.md#glt-eq-005) | [Independent numerical oracle](../../tools/symbolic/orthogonalize_gausslet.py), not symbolic; Gaussian moments planned | [Line](../design/gausslet.md) | [Preparation](../../modules/gausslet/src/cascade.cpp), [certificate](../../modules/gausslet/src/certificate.hpp), [Gram row](../../modules/gausslet/include/mahoqc/gausslet/gram.hpp), [transfer](../../modules/gausslet/include/mahoqc/gausslet/transfer.hpp) | [Line probe](../../modules/gausslet/tests/test_line.cpp) | [C](../verification/gausslet.md#part-c-record), [D planned](../verification/gausslet.md#parts) | C implemented and fixed after review, acceptance pending; D proposed |
+
+2026-12-22 and 2026-12-23, G0 C, AI assistance: implementation and fixes Pi,
+Claude Opus 5.6; review judgement Pi, GPT 6.3 astra. The
+[line interface](../../modules/gausslet/include/mahoqc/gausslet/cascade.hpp)
+and its implementation follow [`GLT-EQ-002`](../formulation/gausslet/gausslet.md#glt-eq-002),
+[`GLT-EQ-003`](../formulation/gausslet/gausslet.md#glt-eq-003) and
+[`GLT-EQ-101`](../derivations/gausslet/gausslet.md#glt-eq-101)–[`GLT-EQ-103`](../derivations/gausslet/gausslet.md#glt-eq-103)
+and the C design; the destination row follows the
+[error model](../verification/gausslet.md#gram-error-model), written before
+its code. Inputs are the certified part B banks from the unchanged
+B0 dyadics. See the [C record](../verification/gausslet.md#part-c-record)
+for measurements and limits. Developed from permitted MahoQC documents and
+code. No published parameters or QC implementation consulted, copied,
+translated or requested from AI; no known relevant prior exposure or
+external QC comparison.
 
 2026-12-22, G0 B, AI assistance: Pi, GPT 6.3 astra. The
 [refinement interface](../../modules/gausslet/include/mahoqc/gausslet/refinement.hpp),
@@ -435,7 +450,7 @@ relevant prior exposure. No external program comparison. See the
 The [strip estimate](../derivations/gausslet/gausslet.md#glt-eq-102) and
 [transfer budgets](../design/gausslet.md#precision) are proposed, not measured.
 Bounded [branch isolation](../verification/gausslet.md#isolation) and the
-continuous cost pilot remain pending. Record decisions, oracle evidence,
+continuous cost pilot were pending at that date. Record decisions, oracle evidence,
 measurements and failures here as each gate is reviewed.
 Permitted published mathematics and MahoQC documents only. No external QC
 source consulted, copied or translated; no relevant prior source exposure

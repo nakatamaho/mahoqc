@@ -57,6 +57,10 @@ design item); the long discovery test is split into a passing exact
 reproduction of the v1 exhaustion and a separate unresolved W1092 promotion
 check; gausslet-line builds and tests run concurrently with the main line at
 the lowest priority on at most two cores.
+G0 part B (refinement and discrete exactness) in `2509f24`. From part C on,
+implementation and review are by Pi with Claude Opus 5.6 and judgement by Pi
+with GPT 6.3 astra (owner decision of 2026-12-22); the gausslet line may use
+three cores (owner decision of 2026-12-23).
 
 ## Milestones
 
