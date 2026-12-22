@@ -47,6 +47,16 @@ or compactness; neutral H is a one-electron and occupied-spin self-interaction
 check, not a paired RHF state; G000000, G000001, ... are reserved for
 gausslet-line regressions and samples by prospective policy amendments; pilot
 accuracy goal 1 mEh per resolved closed-shell system.
+G0 part A (the ternary unitary circuit) committed in `62d0337`. G0 part B0
+(bounded discovery v1 and independent isolation): eight of the nine classes
+certified; W1092 exhausted all 256 v1 starts at 256 and 512 bits with
+identical dispositions, which is not a proof that no root exists. Owner
+decisions of 2026-12-22: W1092 moves to an extended, unresolved class and part
+B proceeds with the eight certified classes (a later v2 search is a separate
+design item); the long discovery test is split into a passing exact
+reproduction of the v1 exhaustion and a separate unresolved W1092 promotion
+check; gausslet-line builds and tests run concurrently with the main line at
+the lowest priority on at most two cores.
 
 ## Milestones
 

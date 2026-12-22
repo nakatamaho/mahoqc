@@ -1,7 +1,7 @@
 # G0 verification plan: one-dimensional gausslets
 
-Proposed, 2026-12-21. Only the [part A record](#part-a-record) below
-reports executed checks. Scientific review is pending. [Notes](../notes/gausslet/g0-gausslet-notes.md),
+Proposed, 2026-12-21. The [part A record](#part-a-record) and
+[B0 record](#part-b0-record) report executed checks. Scientific review is pending. [Notes](../notes/gausslet/g0-gausslet-notes.md),
 [derivation](../derivations/gausslet/gausslet.md), [formulation](../formulation/gausslet/gausslet.md),
 [design](../design/gausslet.md).
 
@@ -147,6 +147,155 @@ nonsingular and contraction into the box, hence one root there only.
 Keep the first certified common box or block B. For B re-enclose these
 operations at the needed precision and use the [distance bound](../design/gausslet.md#solver)
 at each refined iterate, not the original box radius.
+
+<a id="part-b0-record"></a>
+### Part B0 record
+
+2026-12-21, AI assistance: Pi, GPT 6.3 astra. **B blocked.** W1092
+exhausted v1 at both precisions. The other eight classes have
+[common boxes](../../modules/gausslet/tests/isolators.json). No absence
+claim and no change of starts, thresholds or class set.
+
+The [checker](../../tools/symbolic/isolate_gausslet.py) uses integer
+interval endpoints on a binary grid. It translates centered powers by
+binomial expansion, changes cell sign for alternating input, and replaces
+one transposed rotation at a time by its derivative. It encloses pi by
+alternating arctangent series, radicals by integer square root and trig
+endpoints by halving, alternating series with next-term bounds and angle
+doubling. It includes possible interior extrema. Integer elimination only
+proposes the fixed inverse; row sums and strict inclusion are checked
+outward. Three independent fixed-inverse iterations remained inside each
+box with final scaled residual components below $2^{-160}$; both small
+positive depth-two controls passed at the same bound.
+
+Scratch GCC Release, same host and four-type libraries as A, one BLAS
+thread. Default replay and stored-box checks passed together in 0.24 s
+wall, 0.31 s CPU, peak child RSS 22604 KiB at `-j2`. The fresh `long`
+check **failed** at the W1092 gate after running all nine (108.70 s wall,
+108.58 s CPU, 22540 KiB). The [probe](../../modules/gausslet/tests/test_discovery.cpp)
+wrote separate exact-dyadic event streams by class and work precision.
+Both precisions agreed on every disposition through first acceptance or
+exhaustion. Counts below are per precision over that prefix. CPU columns
+are 256/512-bit replay seconds, excluding checker CPU. Wall includes both
+and the checker. Each certificate used 512-bit fractional endpoints and
+radius $2^{-40}$; $q$ and image radius were strictly below the powers of
+two with the listed exponents.
+
+| Class | Ordinal | Updates | Backtracks | CPU 256 / 512 | Wall (s) | q / image exponents |
+| --- | --- | --- | --- | --- | --- | --- |
+| W220 | 0 | 5 | 0 | 0.0027 / 0.0032 | 0.035 | −36 / −76 |
+| W440 | 0 | 7 | 3 | 0.0212 / 0.0367 | 0.114 | −27 / −67 |
+| W660 | 1 | 35 | 246 | 0.2877 / 0.4424 | 0.887 | −20 / −60 |
+| W212 | 0 | 4 | 0 | 0.0022 / 0.0027 | 0.031 | −38 / −78 |
+| W432 | 0 | 25 | 54 | 0.0644 / 0.0922 | 0.234 | −28 / −68 |
+| W652 | 3 | 53 | 295 | 0.4307 / 0.6395 | 1.261 | −19 / −59 |
+| W872 | 4 | 152 | 1556 | 2.6941 / 3.8399 | 7.066 | −15 / −55 |
+| W1092 | none | 1414 | 9917 | 38.2491 / 55.9200 | 98.032 | none |
+| Type I six | 1 | 44 | 198 | 0.3327 / 0.4813 | 0.978 | −24 / −64 |
+
+W1092: 219 conditioning rejections, 29 stagnations and 8 update caps
+per process. At 256 bits the nearest passing lower rank margin exceeded
+$3.84\times10^{-11}$ and the nearest rejecting upper margin was below
+$-9.21\times10^{-12}$. No marginal comparison was bypassed. The branch
+record has the full failure prefix and **no** W1092 box. The default test
+checks the recorded evidence; only the extended test attempts the full
+acceptance gate. The measured default test times do not establish suite
+headroom at `-j8`.
+
+Private trace mutations reversed one tangent interval (independent
+Jacobian entry 0), changed the first ordinal (start ordinal order),
+dropped the right polar correction from the singular radius (missing
+frame correction), and recomputed margins at $2^{-33}$ (conditioning
+floor). Checker input mutations substituted the other W212 difference-angle
+branch (substituted branch identity), moved one replay outside the box
+(common box membership), forced a zero inverse (contraction q at least
+one), and changed one precision's disposition (256/512 mismatch). Each
+failed at the indicated assertion, not by timeout.
+
+All four ordinary builds passed at `-j4`. Non-regression CTest runs at
+`-j2`, once each, on the same host and library versions as A (wall and
+summed CPU seconds, peak child RSS in KiB):
+
+- GCC Debug sanitizers, two types: 226/226 (928.91, 1862.30, 749156).
+- Clang Release, two types: 226/226 (135.58, 275.75, 175768).
+- GCC Debug sanitizers, four types: 304/304 (1954.48, 3913.88, 795524).
+- GCC Release, four types: 304/304 (258.29, 521.93, 177484).
+
+Stored isolators took 0.22 s in each run. The paired W220 replay took
+0.18 s Debug and 0.09 s Release in MPFR-enabled builds. No regression
+cases ran. These results do not override the failed extended gate.
+
+### B0 review verification
+
+Pi, GPT 6.3 astra. The four-build figures above precede the review fixes.
+In a focused four-type GCC Release build with long tests enabled, same
+host and back ends, `-j4` build and `-j2` tests, the four default gausslet
+checks passed (0.97 s wall, 1.20 s CPU, peak child RSS 22464 KiB). Paired
+W220 and W440 together took 0.24 s; W440 exercised three backtracks at
+each precision. The single fresh `gausslet-discovery-long` run **failed**
+only at the final W1092 gate (156.58 s wall, 156.53 s CPU, 22504 KiB;
+268 MiB of traces). All nine paired prefixes and all eight pairs of
+candidate vectors matched the stored evidence exactly. All eight original
+boxes certified again at 512 bits and radius $2^{-40}$. W1092 repeated
+219 condition, 29 stagnation and 8 cap rejections at each precision,
+with 1414 updates and 9917 backtracks each. No new search was selected.
+
+The trace audit checked every frame pair, including rank rejections. For
+square frames, row and column Gram defects have the same Frobenius norm
+by cyclicity of trace. The checker used row products on cleared dyadics
+and tested the polar cost by squaring the equivalent inequality for a
+cost below one. It also checked reconstruction against the full Jacobian
+box, linear residuals and both error endpoints, nearest-even coordinates
+and actual rounding distances for every trial, and iterate and trial
+norms against their respective interval rows. This checks the arithmetic
+on the reported systems; independent polynomial comparisons remain at
+the first iterate and candidate stops, not every trial.
+
+Scratch C++ mutants failed as follows:
+
+- Omitting either polar calculation failed that frame's cost; dropping
+  either addend from the radius failed `missing frame correction`.
+  Zero reconstruction failed `reconstruction cost`.
+- Zero linear residual or a corrupted step failed `linear residual`;
+  zero step error, division by the largest singular interval or raising
+  the lower endpoint to the upper failed `step error`.
+- Full steps on backtracks or a one-place trial perturbation failed
+  `scaled trial point`. Dropping rounding or the scaled error, scaling
+  the error twice, zeroing the bound or raising its lower endpoint failed
+  `update error`. Zeroing either norm failed the corresponding row check;
+  changing the decrease factor failed `decrease factor`.
+- Reversing the cosine tangent, loosening the floor, shifting the ordinal
+  and adding a period to the equal-angle sum failed the independent
+  Jacobian, floor, radical-inverse and unwrapped-start checks respectively.
+  A binary32 trace sink was rejected at compile time.
+
+Input mutations caught missing or misordered records, wrong dimensions,
+reversed endpoints, unsorted singular values, a wrong trial index,
+premature or repeated timing and a W440 stream without a backtrack.
+Malformed and overprecision dyadics failed parsing. Substituting either
+stored vector for the other failed the record checksum and, separately,
+exact regeneration. Either fresh vector outside the pinned box failed
+membership. A different in-box second vector passed the portable check.
+
+### Owner decisions pending (B0)
+
+1. W1092 exhausted the specified search. The owner may leave B on hold
+   or commission a reviewed redesign with a separately identified search
+   version. Neither option changes the v1 evidence or establishes absence.
+2. Keep the MPFR `long` acceptance test red during investigation, or
+   separate an exact exhaustion-reproduction test from a mandatory,
+   still-blocked promotion gate. Reproduction would require all nine fresh
+   paired searches, both complete ordered prefixes and precisely the
+   recorded failure, not just a nonzero exit. It would not establish
+   successful discovery. Registration is unchanged pending that decision.
+
+The [weekly/manual long job](../../.github/workflows/ci.yml) enables long
+checks but not MPFR, which defaults off. It does **not** register this
+[discovery test](../../CMakeLists.txt). Green results there do not cover
+B0 discovery. An MPFR-enabled job and explicit required-test check depend
+on the owner's choice of gate.
+
+### Remaining verification plan
 
 **B — branch and discrete exactness.** For all nine systems compare
 unwrapped solutions, all three columns and tangents, original unscaled
@@ -343,7 +492,8 @@ advancing. None has passed. Proposed default and extended matrices:
 
 - **A:** default exact small cases, depth-two nonspecial and finite complex
   checks; extended all rotations and shifts above. **B0:** default replay
-  one depth-two start and verify stored isolators; extended fresh v1 dual
+  one depth-two start, exercise W440 backtracking and verify stored isolators;
+  extended fresh v1 dual
   searches for all nine including depth ten. Record every start disposition,
   accepted steps, backtracks, rank margins, comparisons, enclosures and
   time by class. At most 256 starts × 64 updates × 17 trials per class per

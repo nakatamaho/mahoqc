@@ -179,6 +179,17 @@ set_tests_properties(install-dirs-default install-dirs-deeper-bindir PROPERTIES 
 # checks and the regression harness are registered when an interpreter exists.
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
+    set(gausslet_checker ${CMAKE_SOURCE_DIR}/tools/symbolic/isolate_gausslet.py
+        ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/isolators.json)
+    add_test(NAME gausslet-isolators COMMAND Python3::Interpreter ${gausslet_checker})
+    if(MAHOQC_ENABLE_MPFR)
+        set(gausslet_replay ${gausslet_checker} --probe $<TARGET_FILE:test_gausslet_discovery>)
+        add_test(NAME gausslet-replay COMMAND Python3::Interpreter ${gausslet_replay})
+        if(MAHOQC_ENABLE_LONG_TESTS)
+            add_test(NAME gausslet-discovery-long COMMAND Python3::Interpreter ${gausslet_replay} --long)
+            set_tests_properties(gausslet-discovery-long PROPERTIES LABELS long)
+        endif()
+    endif()
     set(gausslet_precisions 24 53)
     if(MAHOQC_ENABLE_BINARY128)
         list(APPEND gausslet_precisions 113)

@@ -147,6 +147,57 @@ line, moment, destination precision or locality enters it.
    changing selection needs review and a new version. Depth-ten success
    is unknown; failure proves no absence.
 
+**Replay boundary (clarified in implementation (G0 part B0)).** The MPFR
+module routine produces one ordered prefix, not a certified bank. Supply a
+trace sink; the test driver alone serializes the evidence. Evaluate starts
+with nearest operations, using integer digit reversals, subtracting the
+angles in order and wrapping the last into the principal interval. The
+stored arguments define the search. Take midpoints of directed moment and
+Jacobian enclosures for SVD and the right-hand side; enclose reconstruction
+directly against the interval Jacobian (so its input error is included).
+Use the largest returned singular value times the sum and product of the
+two polar correction bounds in addition to that defect. Log the common
+error and singular values, thus enclosing every one. Check rank even on
+the final stop. At a candidate report scaling squared-tap second moment,
+squared mass beyond half the support radius and real response at zero,
+half Nyquist and Nyquist, not selection criteria.
+
+Independent development verification joins the two processes and alone
+issues the B0 certificate. Store one JSON object in
+`modules/gausslet/tests/isolators.json`: common version and conventions,
+then by class the 256-bit `center` vector and negative binary radius
+`exponent`. Dyadics are signed hexadecimal integers times two to a signed
+decimal exponent (separator `p`). Keep the second candidate (`replay`)
+and ordered disposition strings (`prefix`, indexed from zero) as evidence,
+not identity. Exhaustion stores only the 256 reasons, never a box. No
+coefficient file is loaded by the library. Pin the reviewed JSON content
+(including both evidence vectors) by a formatting-independent checksum.
+Validate the significand lengths after removing trailing binary zeros.
+Fresh searches must reproduce the prefix and land in the **stored** box;
+recertify that box without recentering. For regeneration in the original
+[runtime environment](runtime-model.md#reproducibility), additionally use
+`--exact-regeneration` to compare both vectors exactly; this last check is
+not a cross-host requirement.
+
+The test driver leaves `discovery-default` or `discovery-long` traces in
+the test working directory, one per class and precision. Records start with
+ordinal, update count, trial index (−1 before trials), event. Point vectors
+are exact; bounds are alternating lower and upper endpoints. `rows` and
+`jacobian` follow equation order, flattening one row at a time for the
+trace only. After `sigma`, `frames` gives the left matrix then the
+transposed right matrix, both in row order. `rank` gives reconstruction,
+left and right polar costs, total radius, smallest and largest singular
+intervals and the floor margin
+(smallest minus scaled largest). `linear` gives linear residual and step
+error norm bounds after `step`; `trial-rows` follows each trial point.
+Check both frame defects and reconstruction against exact dyadics, norms
+against interval rows, and the linear residual against the interval system.
+Check the nearest ties-even trial coordinates and include their actual
+rounding distance in the bound. `decrease` gives the scaled step error
+including update rounding, trial norm and required target. `response` gives DC, half Nyquist,
+Nyquist, squared-tap second moment and outer mass. The final `time` line
+reports wall nanoseconds, CPU ticks and ticks per second.
+
 ### B: refinement
 
 Use the [independent certificate](../verification/gausslet.md#isolation)
