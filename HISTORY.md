@@ -72,6 +72,8 @@ accepted when its defect bound stays within half of the point-value ceiling
 times the sum of the absolute delivered coefficients. That rule was adopted
 after the fixed reconstruction ceiling had failed for ill-conditioned fits;
 every excess over the fixed ceiling is still recorded.
+Heavy gausslet tests are `long` tests in sanitizer builds and default tests in
+the others (owner decision of 2026-12-23).
 
 ## Milestones
 

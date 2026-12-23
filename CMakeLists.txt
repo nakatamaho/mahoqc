@@ -214,6 +214,17 @@ if(Python3_Interpreter_FOUND)
         add_test(NAME gausslet-circuit-long COMMAND Python3::Interpreter ${gausslet_verifier} --long)
         set_tests_properties(gausslet-circuit-long PROPERTIES LABELS long)
     endif()
+    # Tests that far exceed the default time with sanitizers: there they are
+    # long tests (owner decision 2026-12-23), otherwise default tests.
+    function(add_gausslet_heavy_test name)
+        if(MAHOQC_ENABLE_SANITIZERS AND NOT MAHOQC_ENABLE_LONG_TESTS)
+            return()
+        endif()
+        add_test(NAME ${name} COMMAND Python3::Interpreter ${ARGN})
+        if(MAHOQC_ENABLE_SANITIZERS)
+            set_tests_properties(${name} PROPERTIES LABELS long)
+        endif()
+    endfunction()
     set(gausslet_line ${CMAKE_SOURCE_DIR}/tools/symbolic/orthogonalize_gausslet.py
         ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/isolators.json
         $<TARGET_FILE:test_gausslet_line> --precisions)
@@ -224,9 +235,15 @@ if(Python3_Interpreter_FOUND)
         foreach(line "W212" "W432 W432" "W872 W652 W432")
             string(REPLACE " " "-" name gausslet-line-${line})
             separate_arguments(line)
+            list(LENGTH line stages)
             foreach(bits ${gausslet_precisions})
-                add_test(NAME ${name}-${bits} COMMAND Python3::Interpreter ${gausslet_line}
-                         ${bits} --line ${line})
+                set(arguments ${gausslet_line} ${bits} --line ${line})
+                if(bits EQUAL 256 OR (stages EQUAL 2 AND bits EQUAL 113) OR
+                   (stages EQUAL 3 AND NOT bits EQUAL 24))
+                    add_gausslet_heavy_test(${name}-${bits} ${arguments})
+                else()
+                    add_test(NAME ${name}-${bits} COMMAND Python3::Interpreter ${arguments})
+                endif()
             endforeach()
         endforeach()
         if(MAHOQC_ENABLE_LONG_TESTS)
@@ -239,6 +256,96 @@ if(Python3_Interpreter_FOUND)
                 endforeach()
             endforeach()
         endif()
+    endif()
+    set(gausslet_measure ${CMAKE_SOURCE_DIR}/tools/symbolic/measure_gausslet.py
+        ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/isolators.json
+        $<TARGET_FILE:test_gausslet_measure>)
+    if(MAHOQC_ENABLE_MPFR)
+        list(APPEND gausslet_measure --line-probe $<TARGET_FILE:test_gausslet_line>)
+    endif()
+    foreach(bits ${gausslet_precisions})
+        set(parts operations)
+        if(NOT bits EQUAL 24) # too short for the brackets of single charges
+            list(APPEND parts components)
+        endif()
+        set(arguments ${gausslet_measure} --precisions ${bits} --contracts)
+        if(bits EQUAL 256)
+            add_gausslet_heavy_test(gausslet-measure-contracts-${bits} ${arguments} basic)
+            add_gausslet_heavy_test(gausslet-measure-contracts-${bits}-operations
+                                    ${arguments} ${parts})
+        else()
+            add_test(NAME gausslet-measure-contracts-${bits}
+                     COMMAND Python3::Interpreter ${arguments} basic)
+            add_test(NAME gausslet-measure-contracts-${bits}-operations
+                     COMMAND Python3::Interpreter ${arguments} ${parts})
+        endif()
+    endforeach()
+    # Every charged error term, moved inside its declared size.
+    foreach(part truncations values records smooth locality)
+        add_test(NAME gausslet-measure-contracts-53-${part} COMMAND Python3::Interpreter
+                 ${gausslet_measure} --precisions 53 --contracts ${part})
+    endforeach()
+    set(gausslet_wide ${gausslet_precisions})
+    list(REMOVE_ITEM gausslet_wide 24 53)
+    if(MAHOQC_ENABLE_MPFR)
+        # Refusals of a line that exceeds its budgets, and resolved small
+        # defects: both need the guarded preparation of part C.
+        add_test(NAME gausslet-measure-contracts-53-refusals COMMAND Python3::Interpreter
+                 ${gausslet_measure} --precisions 53 --contracts refusals)
+        foreach(ratio 3/4 1 5/4)
+            string(REPLACE "/" "-" name gausslet-measure-guard-${ratio})
+            add_gausslet_heavy_test(${name} ${gausslet_measure} --guard --ratio ${ratio})
+        endforeach()
+        list(APPEND gausslet_wide 512) # repeats the goal of 256 bits
+    endif()
+    foreach(line W212 W432)
+        foreach(bits 24 53)
+            add_test(NAME gausslet-measure-${line}-${bits} COMMAND Python3::Interpreter
+                     ${gausslet_measure} --precisions ${bits} --line ${line})
+        endforeach()
+        # One group each to keep the tests short; neighboring precisions from
+        # 113 on are compared directly.
+        if(gausslet_wide)
+            foreach(group values records fit smooth locality)
+                set(name gausslet-measure-${line}-${group})
+                set(arguments ${gausslet_measure} --precisions ${gausslet_wide} --line ${line}
+                    --groups ${group})
+                if(MAHOQC_ENABLE_MPFR)
+                    add_gausslet_heavy_test(${name} ${arguments})
+                else()
+                    add_test(NAME ${name} COMMAND Python3::Interpreter ${arguments})
+                endif()
+            endforeach()
+        endif()
+    endforeach()
+    if(MAHOQC_ENABLE_LONG_TESTS AND MAHOQC_ENABLE_MPFR)
+        # The whole grid: every line, width, precision and spacing, and the
+        # 256-bit goal at 512 and 1024 bits, one group in one test. Then the
+        # references of every case at twice the bits and half the mesh.
+        foreach(ratio 3/4 1 5/4)
+            foreach(line "W212" "W220" "W432" "W440" "W652" "TypeI6" "W660" "W872" "W432 W432"
+                    "W432 W652" "W652 W432" "W872 W652 W432" "W432 W652 W872")
+                string(REGEX REPLACE "[ /]" "-" name "gausslet-measure-long-${ratio}-${line}")
+                separate_arguments(line)
+                foreach(group values records fit smooth locality)
+                    add_test(NAME ${name}-${group} COMMAND Python3::Interpreter
+                             ${gausslet_measure} --precisions ${gausslet_precisions} 512 1024
+                             --full --ratio ${ratio} --line ${line} --groups ${group})
+                    set_tests_properties(${name}-${group} PROPERTIES LABELS long TIMEOUT 1800)
+                endforeach()
+                add_test(NAME ${name}-reference COMMAND Python3::Interpreter ${gausslet_measure}
+                         --reference --ratio ${ratio} --line ${line})
+                set_tests_properties(${name}-reference PROPERTIES LABELS long TIMEOUT 1800)
+            endforeach()
+        endforeach()
+    endif()
+    if(MAHOQC_ENABLE_SANITIZERS)
+        # Recursive sums give each MPFR allocation its own call stack. Complete
+        # stacks took 12 GiB and most of the time; the checks are the same.
+        get_property(measure_tests DIRECTORY PROPERTY TESTS)
+        list(FILTER measure_tests INCLUDE REGEX "^gausslet-measure-")
+        set_tests_properties(${measure_tests} PROPERTIES
+                             ENVIRONMENT ASAN_OPTIONS=malloc_context_size=1)
     endif()
     execute_process(COMMAND "${Python3_EXECUTABLE}" -c "from mpmath import mp"
                     RESULT_VARIABLE mpmath_status ERROR_QUIET)

@@ -1,6 +1,7 @@
 # G0 design: the `gausslet` module
 
-Proposed, 2026-12-21. Parts A to C implement the circuit, refinement and certified line, not the evaluator. [Notes](../notes/gausslet/g0-gausslet-notes.md),
+Proposed, 2026-12-21. Parts A to D implement the circuit, refinement, certified line,
+evaluator and approximation measurements. [Notes](../notes/gausslet/g0-gausslet-notes.md),
 [derivations](../derivations/gausslet/gausslet.md), [specification](../formulation/gausslet/gausslet.md),
 [acceptance plan](../verification/gausslet.md). This is the uniform reference
 construction; no particular published coefficient vector is the target.
@@ -376,6 +377,106 @@ and the stride of [`GLT-EQ-103`](../derivations/gausslet/gausslet.md#glt-eq-103)
 - Arithmetic, omitted and transfer terms together must not exceed the
   requested budget; otherwise no row is returned. The row defect and the
   operation counts are diagnostics and decide nothing.
+
+**Evaluator (clarified in implementation (G0 part D)).**
+[`ball.hpp`](../../modules/gausslet/include/mahoqc/gausslet/ball.hpp) and
+[`line.hpp`](../../modules/gausslet/include/mahoqc/gausslet/line.hpp) are the
+evaluator infrastructure. The other headers of this part, listed under
+Measurements, are tools of the G0 measurement and no interface for G1.
+A ball is a destination number with a radius. Each operation adds its exact
+rounding residual and the propagated radii, inflated outward for the
+arithmetic of the bound itself. Exponential, cosine, sine and the
+complementary error function are Taylor sums with a geometric remainder. So no
+accuracy statement of a mathematical library is used, except the rounding of
+basic operations, square root, fused product and the constant $\pi$.
+
+- *Quotient and root.* Below, $\omega$ is the least normal number and $u$ the
+  half unit. For the rounded quotient $z$ of $x$ and $y$ with radii $r_x$,
+  $r_y$ and $q=|y|-r_y>0$ the radius is at least $(|x-zy|+r_x+|z|r_y)/q$. The
+  residual and the product may underflow, also to zero. An absolute loss in
+  the numerator is magnified by $1/q$, so $3\omega/\min(q,1)$ is added at the
+  scale of the quotient, whenever the numerator is not proved to be exactly
+  zero. For a root $z$ the radius is at least $(r_x+|x-z^2|)/z$. The same
+  rule adds $4\omega/\min(z,1)$ unless $r_x$ and the residual are zero and
+  the residual cannot underflow. The minimum matters for large $z$: there the
+  quotient itself, and also $\omega/z$, can fall below the range.
+- *Exponential.* After exact halvings the series gives
+  $E=e^t-1$, not $e^t$. A halving is undone by $E\leftarrow E(2+E)$, which
+  keeps the relative error of a small $E$. Once $|E|>1/4$ the sum $S=1+E$ is
+  formed and squared for the remaining steps. One is added exactly once.
+  Squaring from the start would double the absolute rounding error of $1+E$
+  with every halving. The truncated series is charged with twice the first
+  omitted term; an uncertain argument with $S(r+r^2)$, $r\le1$. Phases still
+  square a cosine and a sine and pay that factor.
+- *Position.* With the ball $D=t-ja$ (center $d$, radius $r_d$), the spacing
+  ball $A$ (center $a$, radius $r_a$) and the exact stride $s$, let $q$ and $y$
+  be the rounded $d/a$ and $qs$. Then $sD/A=y+T+s(D-qA)/A$ with $T=qs-y$. The
+  two residuals $d-qa$ and $T$ come from fused products with their own
+  rounding radius; $D-qA$ has the additional radius $r_d+|q|r_a$ and is divided
+  by the whole ball $A$. The nearest site is subtracted from $y$ before the
+  small terms are added. What remains uncertain is one common shift of all
+  Gaussians. It is charged once through the next two derivatives. Neither the
+  rounding of the quotient nor that of the product stays in it.
+- `assemble` joins spacing, transferred taps, the weighted preparation norms
+  by order, the fine table, budgets and a domain (largest site label and
+  largest $|t|/a$, both at most 4096). It forms the Gram row and refuses the
+  line if the row misses its budget. `evaluate`, `moment`, `integral` and
+  `overlap` return a value and an absolute bound in units of the result.
+  A bound above its budget is an error, never a returned value.
+- One exponential of the offset, its powers and the squares of the certified
+  overlaps $S_k$ of
+  [`GLT-EQ-101`](../derivations/gausslet/gausslet.md#glt-eq-101) give all
+  Gaussians.
+- Charges kept apart: arithmetic, stored taps, preparation norm of the order
+  in question, spacing, fine overlaps and omitted Gaussians.
+- Order $m$ needs the preparation bound of order $m$; a line certified
+  through order $M$ refuses larger moments and polynomial degrees.
+
+<a id="kernel-cut"></a>
+*Kernel cut.* For offsets up to $f_0=33/64$ the majorant
+$H_l=(1+l^2/\rho^2)\exp((f_0l-l^2/2)/\rho^2)$ bounds the value and two
+derivatives at both sites $\pm l$. The kernel stops before the first $l$ with
+$H_l$ below the cut and $H_{l+1}/H_l<1/4$; the rest on both sides is at most
+$4H_l$. A weight of polynomial degree is accepted if its growth times this
+ratio is at most one half. The evaluator cuts at $\epsilon/16$ with
+$\epsilon=2u$. The measurements cut at $2^{-40}\epsilon$, because moments of
+the site sum and the coefficients multiply the omitted part. The kernel needs
+the certified fine table. At 24 bits and widths $3/4$ and $1$ that table ends
+before this cut can be shown. Then the last $l$ is used whose ratio is still
+available, but only if $H_l<\epsilon/256$ and all ratio checks hold;
+otherwise the call fails. The table is not extended. Such kernels are
+counted, and a cut given by the caller is never relaxed.
+
+**Measurements (clarified in implementation (G0 part D)).** They depend on the
+line and the width ratio only, not on $a$.
+[`measure.hpp`](../../modules/gausslet/include/mahoqc/gausslet/measure.hpp)
+has polynomial records 1–3, [`fit.hpp`](../../modules/gausslet/include/mahoqc/gausslet/fit.hpp)
+record 4, [`smooth.hpp`](../../modules/gausslet/include/mahoqc/gausslet/smooth.hpp)
+the sampling and action defects and
+[`locality.hpp`](../../modules/gausslet/include/mahoqc/gausslet/locality.hpp)
+the norms, masses and the Fourier share.
+
+- Sums over all sites are exact finite sums over the stored taps for each
+  fine site; there is no site halo to converge. Omitted Gaussians and the
+  preparation error are charged with the polynomial weight.
+- The fit uses the thin singular value decomposition of `linalg`. Its
+  defects (orthogonality of both factors, residual) are measured afterwards
+  and enter the bound, so the factorization itself is not trusted. The
+  cutoff follows the accuracy goal, also in a wider working type. Record 4
+  is the defect of the delivered coefficients; their distance from the exact
+  truncated solution is a separate number.
+- *Distance of the fit.* Let $\eta$ bound the matrix radius, the residual of
+  the factors and both corrections to orthonormal factors, $s$ be the last
+  kept and $n$ the first rejected singular value plus $\eta$, $l$ and $r$ the
+  orthogonality gaps, $b$ the norm of the target and $e$ the norm of its
+  remainder. With $\theta=\eta/(s-n)$, $\tau=\theta+\eta/s$ and
+  $v=v_0+(l+r+lr)b/s$, where $v_0$ is the rounding radius of the coefficients
+  of norm $c$, the distance is at most
+  $(\theta(e+(\theta+2l+l^2)b)/s+\tau(c+v))/(1-\tau)+v$. A nonpositive gap or
+  $\tau\ge1$ is refused.
+- The Fourier share is one minus the integral below $\pi/a$, by
+  Clenshaw–Curtis quadrature with a bound from an ellipse of analyticity.
+  Node count, quadrature remainder and dropped taps are reported.
 
 <a id="precision"></a>
 ## Precision and failure contract
