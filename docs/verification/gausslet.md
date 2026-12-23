@@ -771,6 +771,29 @@ Pilot the cost before committing to this baseline, not just the bulk oracle.
   retained centers use absolute coefficients and complementary Gaussian
   integrals, including polynomial factors for derivatives and moments.
 
+<a id="g0-closure"></a>
+### G0 closure record
+
+2026-12-23 and 24, commit `1523037`, same host, three pinned cores, `-j3`,
+nice 19, other load on the host. Whole suites with all regressions, once per
+configuration:
+
+| Configuration | Passed | Wall s |
+| --- | --- | --- |
+| GCC Release, all types | 559/559 | 531 |
+| Clang Release | 360/360 | 238 |
+| GCC Debug, sanitizers | 360/360 | 1120 |
+| GCC Debug, sanitizers, all types | 538/538 | 4527 |
+
+Then every `long` gausslet test, GCC Release, all types: 249/249 in 16008 s
+wall. These are the part A and B grids, the exact reproduction of the v1
+search including the W1092 exhaustion, the twelve part C groups and the
+complete part D grid of 234 tests, now with the frozen tables: every limit
+matched its literal entry and no other limit appeared. The slowest test took
+1275 s. Finally the 21 heavy part C and D tests that are `long` in sanitizer
+builds passed there, GCC Debug, all types: 21/21 in 1126 s, at most 368 s.
+No failure, timeout or rerun in any of these runs.
+
 ## Approximation measurements (D)
 
 First converge arithmetic and cutoffs at fixed branch. Extended grid:
@@ -938,9 +961,9 @@ pending until the closure of G0.
   at $5/4$ and W872 → W652 → W432 at $3/4$. Release, 24 of 24 in 5618 s CPU,
   1953 s wall, 389 MiB, at most 947 s for one test. All 3409 printed result
   lines equal those of the complete grid.
-  The other 35 cases have run only before the freeze. **The complete `long`
-  run with the frozen tables is pending until the closure of G0;** no complete
-  final run is claimed.
+  The other 35 cases ran only before the freeze at that time. The complete
+  `long` run with the frozen tables followed at the closure of G0; see the
+  [closure record](#g0-closure).
 
 Between the complete grid and the later runs the checker changed only in the
 tables, the name of the acceptance rule and wording, and the tests in their
