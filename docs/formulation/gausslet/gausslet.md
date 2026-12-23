@@ -1,6 +1,6 @@
 # Uniform one-dimensional gausslets
 
-G0 specification, 2026-12-21; reviewed 2026-12-24, owner acceptance pending. See
+G0 specification, 2026-12-21; reviewed 2026-12-24, accepted by the owner on 2026-12-24. See
 [notation](../notation.md#gausslet-notation), [notes and sources](../../notes/gausslet/g0-gausslet-notes.md),
 [derivation](../../derivations/gausslet/gausslet.md), [design](../../design/gausslet.md)
 and [verification](../../verification/gausslet.md). Only the infinite uniform

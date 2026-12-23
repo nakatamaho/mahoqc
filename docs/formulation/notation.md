@@ -517,7 +517,7 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 
 ## Revision history
 
-- 2026-12-21 (reviewed 2026-12-24, owner acceptance pending): local
+- 2026-12-21 (reviewed 2026-12-24, accepted 2026-12-24): local
   lattice and filter notation for G0 on the gausslet line. No equation changes.
 
 - 2026-12-19 (settled in review, 2026-12-19): M7 symbols for active

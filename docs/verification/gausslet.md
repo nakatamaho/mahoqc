@@ -4,7 +4,7 @@ Plan of 2026-12-21 with its records. The [part A record](#part-a-record) and
 [B0 record](#part-b0-record), [B record](#part-b-record), [C record](#part-c-record)
 and [D record](#part-d-record) report executed checks, the [closure record](#g0-closure) the final runs.
 Reviewed 2026-12-24, see the [second reading](#second-reading) of the sources;
-owner acceptance is pending. [Notes](../notes/gausslet/g0-gausslet-notes.md),
+accepted by the owner on 2026-12-24. [Notes](../notes/gausslet/g0-gausslet-notes.md),
 [derivation](../derivations/gausslet/gausslet.md), [formulation](../formulation/gausslet/gausslet.md),
 [design](../design/gausslet.md).
 
@@ -989,7 +989,7 @@ prepared by the part C probe in a fresh process. The
 and `mpmath`. A first version was rejected in review because of the defects
 listed below; all its measurements were repeated and are replaced here.
 A second review checked this version, accepted it with minor changes and found
-one more defect; these points are corrected. Owner acceptance is pending.
+one more defect; these points are corrected. Accepted by the owner with G0 on 2026-12-24.
 
 **Runs.** Three kinds of run have to be distinguished.
 
@@ -1629,7 +1629,8 @@ example or tune ceilings after seeing data.
 ## Implementation parts and acceptance
 
 Each checkpoint needs independent evidence, review and provenance before
-advancing. The outcomes are in the records above; owner acceptance is pending.
+advancing. The owner accepted G0 on 2026-12-24 with the outcomes and
+limitations recorded above; see the closure record.
 These are the default and extended matrices as planned. Some defaults were later
 registered as `long` tests or divided; the records of parts C and D give the
 final registration.

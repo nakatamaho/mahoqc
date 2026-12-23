@@ -1,6 +1,6 @@
 # G0 design: the `gausslet` module
 
-2026-12-21; reviewed 2026-12-24, owner acceptance pending. Parts A to D
+2026-12-21; reviewed 2026-12-24, accepted by the owner on 2026-12-24. Parts A to D
 implement the circuit, refinement, certified line, evaluator and approximation
 measurements. [Notes](../notes/gausslet/g0-gausslet-notes.md),
 [derivations](../derivations/gausslet/gausslet.md), [specification](../formulation/gausslet/gausslet.md),

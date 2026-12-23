@@ -1,6 +1,6 @@
 # One-dimensional gausslet: derivations
 
-G0, 2026-12-21; reviewed 2026-12-24, owner acceptance pending. See the [notes](../../notes/gausslet/g0-gausslet-notes.md),
+G0, 2026-12-21; reviewed 2026-12-24, accepted by the owner on 2026-12-24. See the [notes](../../notes/gausslet/g0-gausslet-notes.md),
 [notation](../../formulation/notation.md#gausslet-notation), [normative results](../../formulation/gausslet/gausslet.md),
 [design](../../design/gausslet.md) and [verification](../../verification/gausslet.md).
 Source equation numbers below are external, not MahoQC IDs.

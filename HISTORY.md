@@ -75,9 +75,10 @@ every excess over the fixed ceiling is still recorded.
 Heavy gausslet tests are `long` tests in sanitizer builds and default tests in
 the others (owner decision of 2026-12-23).
 G0 part D (evaluator and approximation measurements) in `1523037`, record of
-the closure runs in `fdf79eb`. Exit review of G0 on 2026-12-24; owner
-acceptance pending. A second independent check of that review led to argument
-checks in the part C and D headers; values for valid input are unchanged.
+the closure runs in `fdf79eb`. Exit review of G0 on 2026-12-24. A
+second independent check of that review led to argument checks in the part C
+and D headers; values for valid input are unchanged. G0 accepted by the owner
+on 2026-12-24 at commit `5acb924`.
 
 ## Milestones
 
