@@ -41,3 +41,5 @@ mathematics in [`../formulation/`](../formulation/README.md).
   judged; awaiting owner approval).
 - [`gausslet.md`](gausslet.md): uniform one-dimensional basis library,
   angle solver and precision contract (G0).
+- [`gausslet-integrals.md`](gausslet-integrals.md): map, integrals, pair factors and
+  Coulomb sum in the same module (G1, proposed).

@@ -352,6 +352,24 @@ or a Fock contribution; $w_j$ is its signed integral. The dimensionless
 Fourier variable $z$ is not a Cartesian component. Matrix elements over
 physical sites keep Greek basis indices in electronic applications.
 
+<a id="mapped-gausslet-notation"></a>
+## Mapped gausslets and the Coulomb sum (G1)
+
+In this topic $x$ is a Cartesian coordinate in bohr, not a space-spin
+coordinate, and $u$ the dimensionless reference coordinate in which the sites
+are the integers. $\kappa=\mathrm{d}u/\mathrm{d}x$ is the density of sites, not
+a basis index; primes on $\kappa$ are derivatives with respect to $x$. $\gamma$ is
+the strength of the map, $c_A$ the core size at the nucleus coordinate $X_A$, $\ell$ the
+outer spacing, $u_0$ the offset and $B$ the box margin. $\chi_j(x)$ is a mapped
+gausslet, not a spin orbital, $x_j$ its site and $w_j$ its signed integral; $G_j(u)$
+is the uniform gausslet at unit spacing with integral $\bar w$. $\delta$ without
+indices is the spacing at a nucleus. $\zeta$ is the exponent of a Gaussian
+factor. For the Coulomb sum $\tau$ is the node, $h$ the step in its logarithm, $q$ the
+integer label and $\omega$ the weight. $\eta$ and $h_v$ are quadrature steps
+and $\sigma$ is the width of a Gaussian factor in units of sites. $\mathbf i$
+is a triple of site labels and $\mathcal V$ the two-index interaction. $R$ is a
+distance of two nuclei, $\rho$ a density and $s$ a Gaussian width in $u$.
+
 ## Summation convention
 
 MahoQC documentation MUST NOT assume Einstein summation by default. Sums SHOULD be written explicitly, for example

@@ -37,3 +37,5 @@ stay at this level.
   judged; awaiting owner approval).
 - [`gausslet/gausslet.md`](gausslet/gausslet.md): ternary filters, uniform
   gausslets and continuous defects (G0).
+- [`gausslet/mapped-integrals.md`](gausslet/mapped-integrals.md): coordinate map,
+  mapped basis, one-dimensional integrals and Coulomb sum (G1, proposed).

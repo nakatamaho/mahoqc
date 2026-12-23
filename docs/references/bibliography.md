@@ -48,13 +48,58 @@ Steven R. White and E. Miles Stoudenmire, *Physical Review B* **99**,
 checked against the published first page. Gausslet line notes: mapped sites
 and three-dimensional products.
 
+<a id="qiu-white-2021"></a>
+### Qiu and White — Hybrid gausslet/Gaussian basis sets
+
+Yiheng Qiu and Steven R. White, *The Journal of Chemical Physics* **155**,
+184107 (2021). DOI [10.1063/5.0068887](https://doi.org/10.1063/5.0068887), checked against
+Crossref. Read only
+as arXiv:2103.02734v1; equation numbers are those of the preprint. G1:
+logarithmic map, near Eq. (3).
+
+<a id="white-lindsey-2023"></a>
+### White and Lindsey — Nested gausslet basis sets
+
+Steven R. White and Michael J. Lindsey, *The Journal of Chemical Physics* **159**,
+234112 (2023). DOI [10.1063/5.0180092](https://doi.org/10.1063/5.0180092), checked against
+Crossref. Read only
+as arXiv:2309.10704v1; equation numbers are those of the preprint. G1: map,
+Eqs. (13), (14); Gaussian sum, Eqs. (15)–(17); Sec. V, an evaluation of
+integrals that is not used; pp. 8–11, sizes of nested bases, comparison only.
+
+<a id="white-2026"></a>
+### White — Reference-density Hartree screening for gausslet Hamiltonians
+
+Steven R. White, *The Journal of Chemical Physics* **165**, 234101 (2026).
+DOI [10.1063/5.0360287](https://doi.org/10.1063/5.0360287), checked against
+Crossref. Read only as
+arXiv:2609.01459v1; equation numbers are those of the preprint. G1:
+error of the diagonal rule, Eqs. (1)–(3), a later option.
+
+<a id="beylkin-monzon-2005"></a>
+### Beylkin and Monzón — On approximation of functions by exponential sums
+
+Gregory Beylkin and Lucas Monzón, *Applied and Computational Harmonic Analysis*
+**19**, 17–48 (2005). DOI [10.1016/j.acha.2005.01.003](https://doi.org/10.1016/j.acha.2005.01.003), checked against
+the first page.
+G1: comparison with near-optimal sums, Theorem 9.
+
+<a id="braess-hackbusch-2005"></a>
+### Braess and Hackbusch — Approximation of 1/x by exponential sums in [1,∞)
+
+Dietrich Braess and Wolfgang Hackbusch, *IMA Journal of Numerical Analysis*
+**25**, 685–697 (2005). DOI [10.1093/imanum/dri015](https://doi.org/10.1093/imanum/dri015), checked against
+the first page.
+G1: comparison with best sums, Eq. (1.1).
+
 <a id="beylkin-monzon-2010"></a>
 ### Beylkin and Monzón — Approximation by exponential sums revisited
 
 Gregory Beylkin and Lucas Monzón, *Applied and Computational Harmonic Analysis*
 **28**, 131–149 (2010). DOI [10.1016/j.acha.2009.08.011](https://doi.org/10.1016/j.acha.2009.08.011),
 checked against p. 131. Gausslet line notes: radial Gaussian sums and
-integrated error near the singularity, Sec. 4.
+integrated error near the singularity, Sec. 4; G1: equal-step sums, Theorems 3
+and 5, Lemma 4.
 
 <a id="helgaker-jorgensen-olsen-mest"></a>
 ### Helgaker, Jørgensen, and Olsen — Molecular Electronic-Structure Theory

@@ -392,6 +392,25 @@ or relevant prior source exposure identified in this work.
   extend only the typed checks and evidence for batched extraction, dense
   access and inactive Fock wiring (same assistance and source basis).
 
+## Gausslet line (G1)
+
+| Topic | Literature | Notes | Derivation | Formulation | Symbolic checks | Design | Implementation | Tests | Verification | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Coordinate map, mapped basis, finite domain | [White and Stoudenmire (2019)](../references/bibliography.md#white-stoudenmire-2019); [Qiu and White (2021)](../references/bibliography.md#qiu-white-2021), preprint, near (3); [White and Lindsey (2023)](../references/bibliography.md#white-lindsey-2023), preprint, (13), (14); own bounds | [G1](../notes/gausslet/g1-mapped-integrals-notes.md) | [`GCM-EQ-101`](../derivations/gausslet/mapped-integrals.md#gcm-eq-101)–[`GCM-EQ-108`](../derivations/gausslet/mapped-integrals.md#gcm-eq-108) | [`GCM-EQ-001`](../formulation/gausslet/mapped-integrals.md#gcm-eq-001)–[`GCM-EQ-004`](../formulation/gausslet/mapped-integrals.md#gcm-eq-004) | Planned | [G1](../design/gausslet-integrals.md) | None | None | [Plan](../verification/gausslet-integrals.md) | Proposed |
+| One-dimensional integrals, diagonal rule | [White (2017)](../references/bibliography.md#white-2017) p. 244102-8, (16) sampling, (20) one-body, (24) interaction; own quadrature analysis | [G1](../notes/gausslet/g1-mapped-integrals-notes.md) | [`GIN-EQ-101`](../derivations/gausslet/mapped-integrals.md#gin-eq-101)–[`GIN-EQ-106`](../derivations/gausslet/mapped-integrals.md#gin-eq-106) | [`GIN-EQ-001`](../formulation/gausslet/mapped-integrals.md#gin-eq-001)–[`GIN-EQ-005`](../formulation/gausslet/mapped-integrals.md#gin-eq-005) | Planned | [G1](../design/gausslet-integrals.md) | None | None | [Plan](../verification/gausslet-integrals.md) | Proposed |
+| Gaussian sum for the Coulomb kernel | [Beylkin and Monzón (2010)](../references/bibliography.md#beylkin-monzon-2010) Theorem 3 with (16), Theorem 5; [White and Lindsey (2023)](../references/bibliography.md#white-lindsey-2023), preprint, (15)–(17); own constant for $1/r$ and merged term | [G1](../notes/gausslet/g1-mapped-integrals-notes.md) | [`CGS-EQ-101`](../derivations/gausslet/mapped-integrals.md#cgs-eq-101)–[`CGS-EQ-106`](../derivations/gausslet/mapped-integrals.md#cgs-eq-106) | [`CGS-EQ-001`](../formulation/gausslet/mapped-integrals.md#cgs-eq-001)–[`CGS-EQ-002`](../formulation/gausslet/mapped-integrals.md#cgs-eq-002) | Planned | [G1](../design/gausslet-integrals.md) | None | None | [Plan](../verification/gausslet-integrals.md) | Proposed |
+
+2026-12-24, G1 documents, AI assistance: Pi, Claude Opus 5.6. Notes, derivations,
+formulation, design and verification plan were drafted from the sources above and from
+mathematics; no program source was consulted and no coefficient was copied. Private
+numerical probes fixed the parameters. Their results in the notes are not verification
+evidence. An AI review (Pi, Claude Opus 5.6) and an independent AI judgement (Pi,
+GPT-6.3 Astra) followed on the same day. The corrections were made by Pi, Claude Opus 5.6,
+from that judgement, the listed sources and mathematics. An AI recheck (Pi, GPT-6.3 Astra)
+gave eight findings, corrected by Pi, Claude Opus 5.6, after its own calculation of each.
+There is no implementation. A second AI recheck (same reader) found no blocker or major
+point; its three minor points were applied by the orchestrating agent. Owner acceptance comes with G1.
+
 ## Gausslet line (G0)
 
 | Topic | Literature | Notes | Derivation | Formulation | Symbolic checks | Design | Implementation | Tests | Verification | Status |

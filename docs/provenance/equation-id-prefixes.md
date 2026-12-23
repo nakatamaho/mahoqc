@@ -35,6 +35,9 @@ equation numbers. The prefix meanings are centrally defined here.
 | `DAV` | Subspace (Davidson-type) eigensolver: Ritz pairs, residual bounds, preconditioned correction, spin-averaged diagonal (M7) |
 | `TWV` | Ternary wavelet circuits, filters and discrete moments (G0) |
 | `GLT` | Uniform one-dimensional gausslets, orthogonalization, refinement and continuous moments, with the error bounds of their measurements (G0) |
+| `GCM` | Gausslet coordinate map, mapped basis, finite domain and their defects (G1, proposed) |
+| `GIN` | One-dimensional integrals over mapped gausslets, their quadrature, and the integral diagonal approximation (G1, proposed) |
+| `CGS` | Gaussian sum for the Coulomb kernel and its error bounds (G1, proposed) |
 
 `MP2` is introduced for M6 (2026-12-17, proposed); see the
 [M6 notes](../notes/mp2/m6-mp2-notes.md).

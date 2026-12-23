@@ -77,7 +77,7 @@ and [G0 gates](docs/verification/gausslet.md#parts).
 | ID | Milestone | Scope | Status |
 | --- | --- | --- | --- |
 | G0 | Uniform gausslet | Documents first; regenerate ternary filters, refine and orthogonalize a one-dimensional Gaussian grid, verify properties | Done |
-| G1 | Resolution and integrals | Coordinate map, identity overlap, kinetic, position and Gaussian factors, precision-controlled Gaussian sum for the Coulomb kernel | Not started |
+| G1 | Resolution and integrals | Coordinate map, identity overlap, kinetic, position and Gaussian factors, precision-controlled Gaussian sum for the Coulomb kernel | In progress |
 | G2 | Product basis | One then several centers, full one-body matrix, two-index integral diagonal interaction with measured error, nuclear repulsion from `system`, matrix export | Not started |
 | G3 | Gausslet RHF | Identity metric, Coulomb and exchange from two-index interaction; compare He, H2, LiH and Be with Gaussian HF and published limits; neutral H as a one-electron and occupied-spin J−K control, not paired RHF (owner decision 2026-12-21) | Not started |
 | G4 | Executable and interchange | Manual and export of one-body and interaction matrices, nuclear repulsion and orbitals for later coupled cluster after M9 | Not started |
@@ -90,6 +90,8 @@ Criterion 8 does not apply, because G0 adds no executable, input key or output.
 The amendments for the G numbers are due before their first use in a later G
 milestone. The exit review of G0 is dated 2026-12-24.
 The owner accepted G0 on 2026-12-24.
+G1 started the same day with its [documents](docs/notes/gausslet/g1-mapped-integrals-notes.md)
+and [plan of parts](docs/verification/gausslet-integrals.md#parts).
 
 ## Exit criteria for every milestone
 

@@ -79,6 +79,14 @@ the closure runs in `fdf79eb`. Exit review of G0 on 2026-12-24. A
 second independent check of that review led to argument checks in the part C
 and D headers; values for valid input are unchanged. G0 accepted by the owner
 on 2026-12-24 at commit `5acb924`.
+G1 started 2026-12-24 with
+[documents on the map, the integrals and the Coulomb sum](docs/notes/gausslet/g1-mapped-integrals-notes.md),
+reviewed the same day. Owner decisions of 2026-12-24: W652 with one stage, unit
+width and map strength 0.28 is the first candidate, not a default; settings stay
+explicit until the G3 closed-shell tests; separate absolute error shares of 0.4,
+0.4 and 0.2 mEh with frozen screens; large operators as one-dimensional factors,
+dense matrices only on request; complete line data from the caller without MPFR,
+a bundle with G4; high precision tested on small cases.
 
 ## Milestones
 
