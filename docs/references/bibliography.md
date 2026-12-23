@@ -29,7 +29,8 @@ authoritative bibliographic records.
 Steven R. White, *The Journal of Chemical Physics* **147**, 244102 (2017).
 DOI [10.1063/1.5007066](https://doi.org/10.1063/1.5007066), checked against
 p. 244102-1. G0: Gaussian translates, wavelet labels, orthogonalization
-and the motivation for integral diagonal approximations.
+and the motivation for integral diagonal approximations, Secs. III–VI,
+Eqs. (3)–(25).
 
 <a id="evenbly-white-2018"></a>
 ### Evenbly and White — Representation and design of wavelets using unitary circuits
@@ -37,7 +38,7 @@ and the motivation for integral diagonal approximations.
 Glen Evenbly and Steven R. White, *Physical Review A* **97**, 052314 (2018).
 DOI [10.1103/PhysRevA.97.052314](https://doi.org/10.1103/PhysRevA.97.052314),
 checked against p. 052314-1. G0: ternary reflection symmetry and moment
-conditions, Sec. IV A.
+conditions, Sec. IV A, Eqs. (1), (38)–(48) and Fig. 5.
 
 <a id="white-stoudenmire-2019"></a>
 ### White and Stoudenmire — Multisliced gausslet basis sets for electronic structure

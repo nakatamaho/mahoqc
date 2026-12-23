@@ -1,9 +1,10 @@
 # G0 design: the `gausslet` module
 
-Proposed, 2026-12-21. Parts A to D implement the circuit, refinement, certified line,
-evaluator and approximation measurements. [Notes](../notes/gausslet/g0-gausslet-notes.md),
+2026-12-21; reviewed 2026-12-24, owner acceptance pending. Parts A to D
+implement the circuit, refinement, certified line, evaluator and approximation
+measurements. [Notes](../notes/gausslet/g0-gausslet-notes.md),
 [derivations](../derivations/gausslet/gausslet.md), [specification](../formulation/gausslet/gausslet.md),
-[acceptance plan](../verification/gausslet.md). This is the uniform reference
+[verification](../verification/gausslet.md). This is the uniform reference
 construction; no particular published coefficient vector is the target.
 
 ## Layer and ownership
@@ -20,32 +21,38 @@ No ambient cache, parameter file or random state.
 
 ## Data types and API
 
-Names are proposed interface contracts, not implementation declarations.
+The interfaces as built. The paragraphs marked *clarified in implementation*
+give the details and take precedence. This list replaces the first proposal of
+2026-12-21, whose names and `Request` fields were not all built.
 
-- `FilterSpec`: depth, low and alternating counts, channel set, conventions
-  and discovery version. `discover` adds a certified branch record as below.
-  `refine<Real>` takes that record and an accuracy request; `Bank<Real>`
-  owns lifted angles, three contiguous sequences with signed origins,
-  singular values, residuals and bounds. `synthesize<Real>` also accepts
-  arbitrary finite angles without claiming a solved bank.
-- `LineSpec`: exact finite decimal spacing in bohr and width ratio, integer
-  site labels, ordered fine-to-coarse specs with branch records, not
-  rounded banks. `Request`: destination type and bits $p$, separate work
-  type and bits, maximum certified centered order, observables (including
-  exact decimal coordinates or intervals and lag ranges), absolute budgets
-  in [scaled units](../verification/gausslet.md#precision), work-bit,
-  iteration, sample, radius, time and memory caps. Keep all but the work
-  context fixed on retry. Derive fine geometry anew from the exact inputs.
-- `prepare<Real>` produces an immutable expansion for boundary transfer.
-  `Line<Real>` at destination owns the spec, request, work and destination
-  contexts, bank provenance, geometry, even inverse-root taps, **actual
-  flattened amplitudes**, signed ranges and outward error records by
-  source, order and observable. Translate by site label. Reject queries
-  outside the certificate; a larger domain or order needs new preparation.
+- Filters: `FilterClass` ([`discovery.hpp`](../../modules/gausslet/include/mahoqc/gausslet/discovery.hpp))
+  names a class and fixes depth, counts and channel set. `replay(family, record)`
+  repeats the v1 search in MPFR and returns a candidate, not a certificate.
+  `synthesize<Real>(angles)` ([`circuit.hpp`](../../modules/gausslet/include/mahoqc/gausslet/circuit.hpp)) returns
+  a `Bank<Real>`: owned angles and three contiguous sequences with signed
+  origins, without claiming a solved bank.
+- `refine(family, center, exponent, target_bits, trace)`
+  ([`refinement.hpp`](../../modules/gausslet/include/mahoqc/gausslet/refinement.hpp)), MPFR only and no template,
+  returns the bank with tangents, singular values, residuals and radii.
+- `LineSpec` ([`cascade.hpp`](../../modules/gausslet/include/mahoqc/gausslet/cascade.hpp)): stages from fine to
+  coarse, each a class with its exact pinned box, never a rounded bank, and
+  the exact width ratio. It has no spacing and no sites. `Request`: accuracy
+  in bits, highest centered moment order, radius and sample caps. A retry
+  changes only the work precision.
+- `prepare(spec, request)`, MPFR only and no template, returns a `Preparation`:
+  even inverse-root taps, flattened amplitudes and error shares, or an
+  estimate of the work bits with a reason. `fine_table` is a separate call.
+- `assemble<Real>(spacing, expansion, weighted, table, budgets, domain)`
+  ([`line.hpp`](../../modules/gausslet/include/mahoqc/gausslet/line.hpp)) joins the transferred data at the
+  destination. Spacing, [scaled budgets](../verification/gausslet.md#precision)
+  and domain enter here. The returned `Line<Real>` owns them, the **actual
+  flattened amplitudes**, the fine overlaps and the Gram row. Translate by
+  site label. Queries outside the domain or the certified order are refused;
+  a higher order needs a new preparation.
 - `evaluate(line,j,t)` returns value, first and second physical derivatives;
   `moment(line,j,m)` integrates the centered power for nonnegative integer
   order, `integral(line,j)` is order zero, `overlap(line,j,l)` integrates
-  the actual represented pair. Return absolute numerical error bounds
+  the actual represented pair. All return absolute numerical error bounds
   with units of the result. Arbitrary potential integrals belong to G1.
 - Geometry and filter construction use `Real`. Synthesis of amplitude
   vectors uses `Scalar` and its associated real type; analysis is the
@@ -99,7 +106,7 @@ weights. In increasing degree keep alternating choices of ordinary detail
 rows and, if requested, odd alternating-frequency edge sum rows. Divide
 powers by $(3N)^m$ to limit dynamic range; verify unscaled rows separately.
 
-### B0: bounded discovery v1 (proposed)
+### B0: bounded discovery v1 (frozen 2026-12-21)
 
 Freeze that orientation, row order, scaling and the following search for
 maximal depths 2, 4, 6, mixed 2, 4, 6, 8, 10 and type I six. No requested
@@ -447,6 +454,7 @@ available, but only if $H_l<\epsilon/256$ and all ratio checks hold;
 otherwise the call fails. The table is not extended. Such kernels are
 counted, and a cut given by the caller is never relaxed.
 
+<a id="measurements"></a>
 **Measurements (clarified in implementation (G0 part D)).** They depend on the
 line and the width ratio only, not on $a$.
 [`measure.hpp`](../../modules/gausslet/include/mahoqc/gausslet/measure.hpp)
@@ -461,22 +469,38 @@ the norms, masses and the Fourier share.
   preparation error are charged with the polynomial weight.
 - The fit uses the thin singular value decomposition of `linalg`. Its
   defects (orthogonality of both factors, residual) are measured afterwards
-  and enter the bound, so the factorization itself is not trusted. The
-  cutoff follows the accuracy goal, also in a wider working type. Record 4
+  and enter the bound. The caller may supply approximate thin factors instead;
+  wholly empty ones are computed. Supplied factors must have the prescribed
+  dimensions and finite entries, and nonnegative, nonincreasing singular values
+  with a positive first one
+  ([GLT-AS-002](../derivations/gausslet/gausslet.md#glt-as-002)). This is
+  checked before any element is used and refused as `invalid_input`, because no
+  measured defect reveals a wrong order. An empty kept set, possible only for
+  a zero matrix, an unresolved cutoff and an unresolved kept space are
+  `numerical_failure`. The cutoff follows the accuracy goal, also in a wider working type. Record 4
   is the defect of the delivered coefficients; their distance from the exact
   truncated solution is a separate number.
-- *Distance of the fit.* Let $\eta$ bound the matrix radius, the residual of
+- *Distance of the fit*
+  ([`GLT-EQ-108`](../derivations/gausslet/gausslet.md#glt-eq-108)). Let $\eta$ bound the matrix radius, the residual of
   the factors and both corrections to orthonormal factors, $s$ be the last
   kept and $n$ the first rejected singular value plus $\eta$, $l$ and $r$ the
   orthogonality gaps, $b$ the norm of the target and $e$ the norm of its
   remainder. With $\theta=\eta/(s-n)$, $\tau=\theta+\eta/s$ and
   $v=v_0+(l+r+lr)b/s$, where $v_0$ is the rounding radius of the coefficients
   of norm $c$, the distance is at most
-  $(\theta(e+(\theta+2l+l^2)b)/s+\tau(c+v))/(1-\tau)+v$. A nonpositive gap or
-  $\tau\ge1$ is refused.
+  $(\theta(e+(\theta+2l+l^2)b)/s+\tau(c+v))/(1-\tau)+v$. For a nonpositive gap
+  or $\tau\ge1$ this estimate gives no bound, and the fit is refused.
 - The Fourier share is one minus the integral below $\pi/a$, by
-  Clenshaw–Curtis quadrature with a bound from an ellipse of analyticity.
-  Node count, quadrature remainder and dropped taps are reported.
+  Clenshaw–Curtis quadrature with a bound from an ellipse of analyticity
+  ([`GLT-EQ-109`](../derivations/gausslet/gausslet.md#glt-eq-109)).
+  The $n$ intervals ($n+1$ nodes), the quadrature remainder and the dropped taps
+  are reported.
+- *Arguments outside the supported range.* A negative position shift, a
+  derivative order other than 0 to 2, a negative polynomial degree and an
+  amplitude range that is not centered are `invalid_input`. Positions and sites
+  whose fine index could overflow, overflowing index differences, Chebyshev or
+  binomial coefficients, and binary exponents beyond twice the transfer limit
+  are `unsupported`. The checks precede the arithmetic they protect.
 
 <a id="precision"></a>
 ## Precision and failure contract

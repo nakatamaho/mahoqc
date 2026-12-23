@@ -2274,6 +2274,72 @@ def rejections(probe, x, p):
                       message=message)
 
 
+def preconditions(probe, x, p):
+    """Declared inputs outside the assumptions, refused before any use.
+
+    An oversized factor holds the right one, so a missing size check delivers
+    a result instead of reading outside. The swapped pair keeps the product
+    and both Gram matrices: no measured defect can replace the order.
+    """
+    source, loose = None if x.table is None else x.probe, [WIDE]*6
+    big, low, overflow = 2**63-1, -2**63, ('unsupported', 'Gausslet index overflow')
+    size = ('invalid_input', 'Invalid fit factor dimensions')
+    broken = ('invalid_input', 'Nonfinite fit factors')
+    order = ('invalid_input', 'Unordered fit singular values')
+    spoiled = [('zero', 1, ('invalid_input', 'Zero fit singular values')), ('rising', 1, order),
+               ('negative', 1, ('invalid_input', 'Negative fit singular value')),
+               *((kind, 1, broken) for kind in ('infinite', 'nan', 'left-nan', 'right-nan')),
+               ('left-empty', 1, size),
+               *((kind, by, size) for kind in ('left-rows', 'left-columns', 'values-size',
+                                               'right-rows', 'right-columns') for by in (1, -1))]
+    place, far = ('unsupported', 'Position range'), 2**61//x.stride+1
+    commands = [(('fit', 0, 1, 20, kind, F(by)), answer) for kind, by, answer in spoiled]
+    commands += [
+        (('fit', 0, 12, 20, 'swap', F(1)), order),
+        (('fit', 0, 2**62, 20, 'none', F(0)), ('unsupported', 'Fit window')),
+        (('shape', 0, -1, 0, 0), ('invalid_input', 'Negative position shift')),
+        (('shape', 0, 61, 0, 0), place), (('shape', far, 0, 0, 0), place),
+        (('shape', -far, 0, 0, 0), place), (('shape', 0, 0, far, 0), place),
+        (('shape', 0, 0, -far, 0), place),
+        (('shape', 0, 0, 0, -1), ('invalid_input', 'Derivative order')),
+        (('shape', 0, 0, 0, 3), ('invalid_input', 'Derivative order')),
+        (('lag', 0, low), overflow), (('lag', -1, big), overflow), (('lag', big, -1), overflow),
+        (('polynomial', -1, 0), ('invalid_input', 'Negative polynomial degree')),
+        (('polynomial', 53, 1), overflow), (('polynomial', 65, 1), overflow),
+        (('binomial', 62, 31), overflow),
+        (('receive', low), ('invalid_input', 'Invalid amplitude range')),
+        (('receive', -1), ('invalid_input', 'Invalid amplitude range')),
+        (('row', low), ('invalid_input', 'Invalid amplitude range or budget')),
+        (('receive', big), ('invalid_input', 'Invalid amplitude range')),
+        *((('row', first), ('invalid_input', 'Invalid amplitude range or budget'))
+          for first in (1, big, 1-len(x.taps)//2)),
+        *(((name, e), ('unsupported', 'Transfer exponent range'))
+          for name in ('store', 'less', 'more') for e in (big, low))]
+    accepted = [('shape', 1, 1, 0, 0), ('lag', 0, big), ('polynomial', 5, 1), ('binomial', 20, 10),
+                ('receive', 0), ('row', -(len(x.taps)//2)), ('store', 0), ('less', -1), ('more', 1),
+                ('point', 0, F(1, 2)), ('polynomial', 0, 0)]
+    rows, _ = run(probe, p, x.data(source, p, F(1), loose), [*(c for c, _ in commands), *accepted])
+    for (command, (kind, message)), row in zip(commands, rows):
+        check(row == ['error', kind, *message.split()], f'precondition {command}: {row[:9]}')
+    left = rows[len(commands):]
+    check(all(r[0] == c[0] for r, c in zip(left, accepted, strict=True)), 'accepted neighbors')
+    (v, e), (w, f) = pairs(left[0])[0], pairs(left[9])[0]
+    check(abs(v-w) <= e+f, 'shape at one half')
+    check(pairs(left[1])[0][0] == 0 < pairs(left[1])[0][1], 'lag beyond the row')
+    check([pairs(r)[0][0] for r in left[7:9]] == [1, 1], 'order of magnitudes')
+    check([v for v, _ in pairs(left[2])][1::2] == [rounded(nearby(c, p), p) for c in
+          (F(1, 2), F(-1, 50), F(1, 6250))], 'Chebyshev coefficients')
+    check(pairs(left[3])[0] == (184756, 0), 'binomial coefficient')
+    # A zero matrix has valid factors but nothing to keep.
+    middle = len(x.taps)//2
+    zero = [(name, n, F(0)) for n in range(-middle, middle+1) for name in ('tap', 'storage')]
+    zero += [('weighted', m, F(0)) for m in range(len(x.weighted))]
+    rows, _ = run(probe, p, x.data(source, p, F(1), loose, changes=zero),
+                  [('fit', 0, 1, 20, 'none', F(0))])
+    check(rows == ['error numerical_failure Empty kept singular subspace'.split()],
+          f'empty kept set {rows[0][:9]}')
+
+
 def digits(probe, x, p):
     """Spacings and positions that only the actual type resolves."""
     shift = power(-(p-1) if p < 113 else -90 if p == 113 else -180)
@@ -2550,6 +2616,7 @@ def contracts(line_probe, probe, records, precisions, parts):
                 charges(probe, x, p, part)
         if 'basic' in parts:
             rejections(probe, x, p)
+            preconditions(probe, x, p)
             digits(probe, x, p)
             reproducible(probe, x, p)
         print('contracts', p, *parts, f'{cpu()-begin:.2f} s', flush=True)

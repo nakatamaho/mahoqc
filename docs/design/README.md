@@ -39,5 +39,5 @@ mathematics in [`../formulation/`](../formulation/README.md).
 - [`ci.md`](ci.md): determinant CI, the `ci` module, `mahoqc-ci`, full-group
   labels and the integral-file converter `mahoqc-fcidump` (M7, reviewed and
   judged; awaiting owner approval).
-- [`gausslet.md`](gausslet.md): proposed uniform one-dimensional basis library,
+- [`gausslet.md`](gausslet.md): uniform one-dimensional basis library,
   angle solver and precision contract (G0).

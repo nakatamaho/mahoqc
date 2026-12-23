@@ -1,34 +1,62 @@
-# G0 verification plan: one-dimensional gausslets
+# Verification of G0: one-dimensional gausslets
 
-Proposed, 2026-12-21. The [part A record](#part-a-record) and
+Plan of 2026-12-21 with its records. The [part A record](#part-a-record) and
 [B0 record](#part-b0-record), [B record](#part-b-record), [C record](#part-c-record)
-and [D record](#part-d-record) report executed checks. Scientific review is pending. [Notes](../notes/gausslet/g0-gausslet-notes.md),
+and [D record](#part-d-record) report executed checks, the [closure record](#g0-closure) the final runs.
+Reviewed 2026-12-24, see the [second reading](#second-reading) of the sources;
+owner acceptance is pending. [Notes](../notes/gausslet/g0-gausslet-notes.md),
 [derivation](../derivations/gausslet/gausslet.md), [formulation](../formulation/gausslet/gausslet.md),
 [design](../design/gausslet.md).
 
 ## Source fidelity
 
-Read [Evenbly and White (2018)](../references/bibliography.md#evenbly-white-2018),
-Eq. (1), Fig. 5 and Eqs. (38)–(45), on columns. Number (1,2,3), (4,5,6)
-left to right, subtract two. Check input 2 at zero, 3 and 4 on (1,2):
-the $\pi/4$ gate gives left-positive difference and sum respectively,
-opposite the literal residues of (45). Test the gate and caption convention,
-edge center $3/2$, first rotation then exchange then second rotation, no
-terminal exchange. Check connectedness within the reflection-commuting
-subgroup. Distinguish (47) and (48). Check the
-[family interpretation](../notes/gausslet/g0-gausslet-notes.md) against
-[White (2017)](../references/bibliography.md#white-2017), Secs. III–V and
-Eqs. (10)–(14), (16)–(25), including the point-order observation on
-p. 244102-5. Record physical dilation, full versus partial correction and
-branch selection separately. Printed-angle comparisons are private only;
-no published angle enters a seed, threshold, fixture or public record.
+The requirements were as follows. Read
+[Evenbly and White (2018)](../references/bibliography.md#evenbly-white-2018),
+Eq. (1), Fig. 5 and Eqs. (38)–(48), on columns. The cells (1,2,3), (4,5,6)
+were numbered left to right, minus two. Input 2 had to give the center at
+zero, 3 and 4 the pair (1,2): the $\pi/4$ gate gives left-positive difference
+and sum respectively, opposite the literal residues of (45). The tests had to
+follow the gate and caption convention, edge center $3/2$, first rotation then
+exchange then second rotation, no terminal exchange, and connectedness within
+the reflection-commuting subgroup; (47) and (48) had to be distinguished. The
+[family interpretation](../notes/gausslet/g0-gausslet-notes.md) was to be
+compared with [White (2017)](../references/bibliography.md#white-2017),
+Secs. III–V and Eqs. (10)–(14), (16)–(25), including the point-order
+observation on p. 244102-5. Physical dilation, full versus partial correction
+and branch selection were to be recorded separately. Printed-angle comparisons
+are private only; no published angle enters a seed, threshold, fixture or
+public record.
+
+<a id="second-reading"></a>
+**Second reading, 2026-12-24.** By an AI reader (Pi, Claude Opus 5.6) that did
+not draft the documents, but is the same model as the implementer of parts C
+and D; not human sign-off. The published versions of both papers were opened.
+Eqs. (1), (38)–(48) and Fig. 5 of Evenbly and White and Secs. III–VI,
+Eqs. (3)–(25) of White agree with
+[`TWV-EQ-001`](../formulation/gausslet/gausslet.md#twv-eq-001)–[`TWV-EQ-004`](../formulation/gausslet/gausslet.md#twv-eq-004)
+and [`GLT-EQ-001`](../formulation/gausslet/gausslet.md#glt-eq-001)–[`GLT-EQ-005`](../formulation/gausslet/gausslet.md#glt-eq-005)
+under the conventions and departures below. For the signed weight we follow
+White's Eq. (17); the closed form of
+[`GLT-EQ-004`](../formulation/gausslet/gausslet.md#glt-eq-004) and the bounds
+of the sampling defects are our own.
+
+- the edge difference is left-positive and follows Fig. 5, not the literal
+  residues of (45);
+- the fine Gaussians have unit norm, not the unit height of White's Eq. (3);
+- the fine grid is fully orthogonalized, instead of White's optimized short
+  vector. The [text below White's Eq. (14)](../derivations/gausslet/gausslet.md#glt-eq-101)
+  is ambiguous about the overlap matrix; the reading taken is that of Eq. (8);
+- the dilation keeps physical amplitudes.
+
+The reading found no error in an equation.
 
 ## Independent verifier and mathematical checks
 
-Plan a separate Python development verifier using exact rationals and
+The separate Python development verifiers use exact rationals and
 symbolic radicals for identities, outward intervals for certificates and
-high-precision numerics for convergence studies. Derive inputs from the
-equations, not production expansions. Record assumptions, bounds, residual
+high-precision numerics for convergence studies. Reference expansions are
+constructed independently from the equations and pinned branch data. Separate
+audits use the delivered taps, factors, coefficients and bounds. They report assumptions, bounds, residual
 maxima and offending indices. Repeating production at more bits is not an oracle.
 
 **A — columns and boundary.** On verifier rings divisible by three and
@@ -293,7 +321,10 @@ later design item.
 The [weekly/manual long job](../../.github/workflows/ci.yml) enables long
 checks but not MPFR, which defaults off. It does **not** register this
 [discovery test](../../CMakeLists.txt). Green results there do not cover
-B0 replay or guarded B production.
+B0 replay or guarded B production, nor the long part C groups and the part D
+grid, which are registered only with MPFR too. No CI job runs those. The
+default gausslet tests run with MPFR in the all-types jobs, but only on pull
+requests and pushes to `main`. All G0 records are therefore from one host.
 
 ### Discrete verification
 
@@ -727,7 +758,9 @@ owner decision of 2026-12-23 the six heavy ones (every line at 256 bits, both
 chains at 113 bits and the three-stage chain at 53 bits) are `long` tests in
 sanitizer builds. They stay default tests in the other builds.
 
-### Remaining verification plan
+### Plan of part C
+
+Executed; the [part C record](#part-c-record) gives the results and changes.
 
 **C — continuous oracle.** Recheck the [image-strip proof](../derivations/gausslet/gausslet.md#glt-eq-102)
 including bin endpoints and both tails. For order 18 and weighted tail
@@ -794,6 +827,21 @@ matched its literal entry and no other limit appeared. The slowest test took
 builds passed there, GCC Debug, all types: 21/21 in 1126 s, at most 368 s.
 No failure, timeout or rerun in any of these runs.
 
+These runs precede the [argument checks](#exit-preconditions) added after the
+exit check. All default gausslet tests (parts A to D) were repeated on the code
+with these checks in the four configurations, and in GCC Release, all types,
+the `long` fit groups of part D and the `long` groups of part C, whose headers
+changed. The other `long` groups were not repeated: the output of the default
+measurements is identical in every word before and after the change.
+
+| Rerun, 2026-12-24 | Passed | Wall s |
+| --- | --- | --- |
+| GCC Release, all types | 51/51 | 246 |
+| Clang Release | 20/20 | 97 |
+| GCC Debug, sanitizers | 20/20 | 153 |
+| GCC Debug, sanitizers, all types | 30/30 | 68 |
+| `long` fit groups (39) and part C groups (12) | 51/51 | 6432 |
+
 ## Approximation measurements (D)
 
 First converge arithmetic and cutoffs at fixed branch. Extended grid:
@@ -848,6 +896,7 @@ $\exp[-(x-c)^2/(2s_0^2)]$ for both $f$ and multiplier $U$, all pairs at
 common scales $s_0=1,2,4,8$ and independent offsets $c=0,1/3$.
 Compare $E_j(f)/w_j$ and $[I_j(Uf)-I_j(U)I_j(f)/w_j]/w_j$ with direct
 quadrature and check the [Taylor and product bounds](../derivations/gausslet/gausslet.md#glt-eq-106)
+([`GLT-EQ-107`](../derivations/gausslet/gausslet.md#glt-eq-107))
 using absolute moments at orders 2 and 4. Record $a^r\|G_0^{(r)}\|_2$
 for $r=1,2$, squared mass outside $|t|\le 4a$, least integer radius in
 units of $a$ with omitted squared mass at most $2^{-20}$ (a fixed one-part-
@@ -940,8 +989,7 @@ prepared by the part C probe in a fresh process. The
 and `mpmath`. A first version was rejected in review because of the defects
 listed below; all its measurements were repeated and are replaced here.
 A second review checked this version, accepted it with minor changes and found
-one more defect; these points are corrected. Acceptance by the owner is
-pending until the closure of G0.
+one more defect; these points are corrected. Owner acceptance is pending.
 
 **Runs.** Three kinds of run have to be distinguished.
 
@@ -980,7 +1028,9 @@ on identical input: all 87820 and 805452 words are equal. The printed values,
 errors, bounds and limits of the ten `long` commands also equal those of the
 complete grid. The other cases were not repeated.
 
-*Four ordinary configurations.* The default tests of parts C (line) and D
+*Four ordinary configurations.* (Before the
+[argument checks](#exit-preconditions); see the [closure record](#g0-closure) for
+the rerun.) The default tests of parts C (line) and D
 passed on the final code with the change of registration below, three pinned
 cores, `-j3`, loaded host. No other module was tested, because no existing C++
 code changed.
@@ -1014,35 +1064,51 @@ $a^r\lVert G_0^{(r)}\rVert_2$. Mass is squared mass outside $|t|\le4a$; the
 radius is the least integer one, in units of $a$, with omitted mass at most
 $2^{-20}$; the Fourier share lies above $\pi/a$. Polynomial defects are the
 largest holdout discrepancy of the sampled sum (record 3) for $(x/10)^m$.
+Do not rank lines with different $L$ by these two columns: the degree $m$
+differs, and the test function contains the factor $10^{-m}$.
 Sampling and action defects are the largest over all functions, pairs and
-sites. The last column is the CPU time of all six precisions together,
-production and checker, without the reference test.
+sites, at scales 1, 2 and 4. Scale 1 is the least smooth; scale 8 was measured
+as well and is omitted here. The last column is the CPU time of all six
+precisions together, production and checker, without the reference test.
 
-| Line | $L$ | $\lVert\varphi'\rVert$, $\lVert\varphi''\rVert$ | Mass $\lvert x\rvert\ge4$ | Radius | Fourier share | Defect, degree $L-1$ | Defect, degree $L$ | Sampling, scale 2; 4 | Action, scale 2; 4 | CPU s |
+| Line | $L$ | $\lVert\varphi'\rVert$, $\lVert\varphi''\rVert$ | Mass $\lvert x\rvert\ge4$ | Radius | Fourier share | Defect, degree $L-1$ | Defect, degree $L$ | Sampling, scale 1; 2; 4 | Action, scale 1; 2; 4 | CPU s |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| W212 | 1 | 2.10, 6.73 | $9.2\times10^{-10}$ / $9.8\times10^{-9}$ / $1.7\times10^{-8}$ | 2 / 2 / 2 | 0.14 / 0.14 / 0.14 | $3.0\times10^{-5}$ / $5.4\times10^{-9}$ / $8.1\times10^{-14}$ | 0.015 / 0.015 / 0.015 | 0.0021; $3.8\times10^{-4}$ | 0.0018; $9.9\times10^{-5}$ | 244 / 366 / 664 |
-| W220 | 2 | 2.32, 11.9 | $1.2\times10^{-7}$ / $7.1\times10^{-6}$ / $4.8\times10^{-5}$ | 4 / 6 / 8 | 0.13 / 0.13 / 0.13 | $3.8\times10^{-6}$ / $1.1\times10^{-9}$ / $2.7\times10^{-14}$ | 0.0030 / 0.0030 / 0.0030 | $9.6\times10^{-4}$; $6.3\times10^{-5}$ | 0.0019; $1.3\times10^{-4}$ | 286 / 386 / 928 |
-| W432 | 3 | 1.95, 5.51 | $1.7\times10^{-10}$ / $1.7\times10^{-9}$ / $3.7\times10^{-9}$ | 4 / 4 / 4 | 0.091 / 0.091 / 0.091 | $4.6\times10^{-7}$ / $2.4\times10^{-10}$ / $8.7\times10^{-15}$ | $2.0\times10^{-4}$ / $2.0\times10^{-4}$ / $2.0\times10^{-4}$ | $9.3\times10^{-5}$; $1.2\times10^{-6}$ | $6.0\times10^{-4}$; $8.1\times10^{-6}$ | 363 / 513 / 804 |
-| W440 | 4 | 2.16, 10.7 | $3.8\times10^{-7}$ / $1.2\times10^{-5}$ / $6.4\times10^{-5}$ | 4 / 6 / 8 | 0.092 / 0.092 / 0.092 | $6.2\times10^{-8}$ / $5.3\times10^{-11}$ / $2.9\times10^{-15}$ | $7.3\times10^{-5}$ / $7.1\times10^{-5}$ / $7.1\times10^{-5}$ | $5.9\times10^{-5}$; $3.1\times10^{-7}$ | $5.3\times10^{-4}$; $3.9\times10^{-6}$ | 389 / 725 / 1176 |
-| W652 | 5 | 1.90, 5.14 | $3.3\times10^{-7}$ / $3.3\times10^{-7}$ / $3.4\times10^{-7}$ | 4 / 4 / 4 | 0.074 / 0.074 / 0.074 | $7.3\times10^{-9}$ / $1.1\times10^{-11}$ / $9.5\times10^{-16}$ | $1.0\times10^{-5}$ / $1.0\times10^{-5}$ / $1.0\times10^{-5}$ | $1.3\times10^{-5}$; $1.6\times10^{-8}$ | $2.5\times10^{-4}$; $4.5\times10^{-7}$ | 431 / 767 / 1657 |
-| TypeI6 | 3 | 3.37, 19.3 | 0.0018 / 0.0017 / 0.0016 | 6 / 6 / 6 | 0.33 / 0.33 / 0.33 | $4.6\times10^{-7}$ / $2.4\times10^{-10}$ / $8.7\times10^{-15}$ | 0.0044 / 0.0044 / 0.0044 | 0.015; $4.0\times10^{-4}$ | 0.039; 0.0018 | 359 / 521 / 1061 |
-| W660 | 6 | 3.22, 24.3 | 0.0010 / 0.0020 / 0.0035 | 7 / 9 / 11 | 0.26 / 0.26 / 0.26 | $9.2\times10^{-10}$ / $2.4\times10^{-12}$ / $4.6\times10^{-15}$ | $1.5\times10^{-5}$ / $1.5\times10^{-5}$ / $1.5\times10^{-5}$ | $8.2\times10^{-5}$; $4.9\times10^{-8}$ | 0.0017; $2.2\times10^{-6}$ | 614 / 1321 / 3106 |
-| W872 | 7 | 2.28, 11.7 | 0.0012 / 0.0013 / 0.0012 | 7 / 8 / 9 | 0.14 / 0.14 / 0.14 | $1.2\times10^{-10}$ / $5.0\times10^{-13}$ / $1.9\times10^{-15}$ | $6.8\times10^{-6}$ / $6.8\times10^{-6}$ / $6.8\times10^{-6}$ | $4.2\times10^{-5}$; $1.3\times10^{-8}$ | $8.3\times10^{-4}$; $8.9\times10^{-7}$ | 701 / 1219 / 3251 |
-| W432 → W432 | 3 | 1.97, 7.18 | $9.6\times10^{-11}$ / $9.4\times10^{-11}$ / $9.4\times10^{-11}$ | 3 / 3 / 3 | 0.091 / 0.091 / 0.091 | $1.1\times10^{-7}$ / $3.8\times10^{-11}$ / $1.1\times10^{-15}$ | $2.1\times10^{-4}$ / $2.1\times10^{-4}$ / $2.1\times10^{-4}$ | $9.3\times10^{-5}$; $1.2\times10^{-6}$ | $6.0\times10^{-4}$; $8.1\times10^{-6}$ | 351 / 471 / 645 |
-| W432 → W652 | 3 | 1.92, 6.60 | $3.3\times10^{-7}$ / $3.3\times10^{-7}$ / $3.3\times10^{-7}$ | 4 / 4 / 4 | 0.074 / 0.074 / 0.074 | $1.1\times10^{-7}$ / $3.8\times10^{-11}$ / $1.1\times10^{-15}$ | $7.5\times10^{-6}$ / $7.5\times10^{-6}$ / $7.5\times10^{-6}$ | $1.3\times10^{-5}$; $1.7\times10^{-8}$ | $2.5\times10^{-4}$; $4.6\times10^{-7}$ | 350 / 466 / 642 |
-| W652 → W432 | 3 | 1.95, 5.68 | $3.6\times10^{-10}$ / $3.6\times10^{-10}$ / $3.6\times10^{-10}$ | 3 / 3 / 3 | 0.091 / 0.091 / 0.091 | $1.1\times10^{-7}$ / $3.8\times10^{-11}$ / $1.1\times10^{-15}$ | $2.1\times10^{-4}$ / $2.1\times10^{-4}$ / $2.1\times10^{-4}$ | $9.3\times10^{-5}$; $1.2\times10^{-6}$ | $6.0\times10^{-4}$; $8.1\times10^{-6}$ | 342 / 481 / 654 |
-| W872 → W652 → W432 | 3 | 1.95, 6.95 | $3.6\times10^{-10}$ / $3.6\times10^{-10}$ / $3.6\times10^{-10}$ | 3 / 3 / 3 | 0.091 / 0.091 / 0.091 | $7.9\times10^{-8}$ / $1.6\times10^{-11}$ / $2.9\times10^{-16}$ | $2.1\times10^{-4}$ / $2.1\times10^{-4}$ / $2.1\times10^{-4}$ | $9.3\times10^{-5}$; $1.2\times10^{-6}$ | $6.0\times10^{-4}$; $8.1\times10^{-6}$ | 429 / 571 / 705 |
-| W432 → W652 → W872 | 3 | 2.33, 16.4 | $9.4\times10^{-4}$ / $9.4\times10^{-4}$ / $9.4\times10^{-4}$ | 7 / 7 / 7 | 0.14 / 0.14 / 0.14 | $7.9\times10^{-8}$ / $1.6\times10^{-11}$ / $2.9\times10^{-16}$ | $2.8\times10^{-7}$ / $2.8\times10^{-7}$ / $2.8\times10^{-7}$ | $4.2\times10^{-5}$; $1.3\times10^{-8}$ | $8.3\times10^{-4}$; $8.9\times10^{-7}$ | 457 / 583 / 737 |
+| W212 | 1 | 2.10, 6.73 | $9.2\times10^{-10}$ / $9.8\times10^{-9}$ / $1.7\times10^{-8}$ | 2 / 2 / 2 | 0.14 / 0.14 / 0.14 | $3.0\times10^{-5}$ / $5.4\times10^{-9}$ / $8.1\times10^{-14}$ | 0.015 / 0.015 / 0.015 | 0.015; 0.0021; $3.8\times10^{-4}$ | 0.035; 0.0018; $9.9\times10^{-5}$ | 244 / 366 / 664 |
+| W220 | 2 | 2.32, 11.9 | $1.2\times10^{-7}$ / $7.1\times10^{-6}$ / $4.8\times10^{-5}$ | 4 / 6 / 8 | 0.13 / 0.13 / 0.13 | $3.8\times10^{-6}$ / $1.1\times10^{-9}$ / $2.7\times10^{-14}$ | 0.0030 / 0.0030 / 0.0030 | 0.013; $9.6\times10^{-4}$; $6.3\times10^{-5}$ | 0.032; 0.0019; $1.3\times10^{-4}$ | 286 / 386 / 928 |
+| W432 | 3 | 1.95, 5.51 | $1.7\times10^{-10}$ / $1.7\times10^{-9}$ / $3.7\times10^{-9}$ | 4 / 4 / 4 | 0.091 / 0.091 / 0.091 | $4.6\times10^{-7}$ / $2.4\times10^{-10}$ / $8.7\times10^{-15}$ | $2.0\times10^{-4}$ / $2.0\times10^{-4}$ / $2.0\times10^{-4}$ | 0.0055; $9.3\times10^{-5}$; $1.2\times10^{-6}$ | 0.018; $6.0\times10^{-4}$; $8.1\times10^{-6}$ | 363 / 513 / 804 |
+| W440 | 4 | 2.16, 10.7 | $3.8\times10^{-7}$ / $1.2\times10^{-5}$ / $6.4\times10^{-5}$ | 4 / 6 / 8 | 0.092 / 0.092 / 0.092 | $6.2\times10^{-8}$ / $5.3\times10^{-11}$ / $2.9\times10^{-15}$ | $7.3\times10^{-5}$ / $7.1\times10^{-5}$ / $7.1\times10^{-5}$ | 0.0053; $5.9\times10^{-5}$; $3.1\times10^{-7}$ | 0.018; $5.3\times10^{-4}$; $3.9\times10^{-6}$ | 389 / 725 / 1176 |
+| W652 | 5 | 1.90, 5.14 | $3.3\times10^{-7}$ / $3.3\times10^{-7}$ / $3.4\times10^{-7}$ | 4 / 4 / 4 | 0.074 / 0.074 / 0.074 | $7.3\times10^{-9}$ / $1.1\times10^{-11}$ / $9.5\times10^{-16}$ | $1.0\times10^{-5}$ / $1.0\times10^{-5}$ / $1.0\times10^{-5}$ | 0.0035; $1.3\times10^{-5}$; $1.6\times10^{-8}$ | 0.018; $2.5\times10^{-4}$; $4.5\times10^{-7}$ | 431 / 767 / 1657 |
+| TypeI6 | 3 | 3.37, 19.3 | 0.0018 / 0.0017 / 0.0016 | 6 / 6 / 6 | 0.33 / 0.33 / 0.33 | $4.6\times10^{-7}$ / $2.4\times10^{-10}$ / $8.7\times10^{-15}$ | 0.0044 / 0.0044 / 0.0044 | 0.21; 0.015; $4.0\times10^{-4}$ | 0.61; 0.039; 0.0018 | 359 / 521 / 1061 |
+| W660 | 6 | 3.22, 24.3 | 0.0010 / 0.0020 / 0.0035 | 7 / 9 / 11 | 0.26 / 0.26 / 0.26 | $9.2\times10^{-10}$ / $2.4\times10^{-12}$ / $4.6\times10^{-15}$ | $1.5\times10^{-5}$ / $1.5\times10^{-5}$ / $1.5\times10^{-5}$ | 0.021; $8.2\times10^{-5}$; $4.9\times10^{-8}$ | 0.080; 0.0017; $2.2\times10^{-6}$ | 614 / 1321 / 3106 |
+| W872 | 7 | 2.28, 11.7 | 0.0012 / 0.0013 / 0.0012 | 7 / 8 / 9 | 0.14 / 0.14 / 0.14 | $1.2\times10^{-10}$ / $5.0\times10^{-13}$ / $1.9\times10^{-15}$ | $6.8\times10^{-6}$ / $6.8\times10^{-6}$ / $6.8\times10^{-6}$ | 0.0082; $4.2\times10^{-5}$; $1.3\times10^{-8}$ | 0.026; $8.3\times10^{-4}$; $8.9\times10^{-7}$ | 701 / 1219 / 3251 |
+| W432 → W432 | 3 | 1.97, 7.18 | $9.6\times10^{-11}$ / $9.4\times10^{-11}$ / $9.4\times10^{-11}$ | 3 / 3 / 3 | 0.091 / 0.091 / 0.091 | $1.1\times10^{-7}$ / $3.8\times10^{-11}$ / $1.1\times10^{-15}$ | $2.1\times10^{-4}$ / $2.1\times10^{-4}$ / $2.1\times10^{-4}$ | 0.0055; $9.3\times10^{-5}$; $1.2\times10^{-6}$ | 0.018; $6.0\times10^{-4}$; $8.1\times10^{-6}$ | 351 / 471 / 645 |
+| W432 → W652 | 3 | 1.92, 6.60 | $3.3\times10^{-7}$ / $3.3\times10^{-7}$ / $3.3\times10^{-7}$ | 4 / 4 / 4 | 0.074 / 0.074 / 0.074 | $1.1\times10^{-7}$ / $3.8\times10^{-11}$ / $1.1\times10^{-15}$ | $7.5\times10^{-6}$ / $7.5\times10^{-6}$ / $7.5\times10^{-6}$ | 0.0035; $1.3\times10^{-5}$; $1.7\times10^{-8}$ | 0.018; $2.5\times10^{-4}$; $4.6\times10^{-7}$ | 350 / 466 / 642 |
+| W652 → W432 | 3 | 1.95, 5.68 | $3.6\times10^{-10}$ / $3.6\times10^{-10}$ / $3.6\times10^{-10}$ | 3 / 3 / 3 | 0.091 / 0.091 / 0.091 | $1.1\times10^{-7}$ / $3.8\times10^{-11}$ / $1.1\times10^{-15}$ | $2.1\times10^{-4}$ / $2.1\times10^{-4}$ / $2.1\times10^{-4}$ | 0.0055; $9.3\times10^{-5}$; $1.2\times10^{-6}$ | 0.018; $6.0\times10^{-4}$; $8.1\times10^{-6}$ | 342 / 481 / 654 |
+| W872 → W652 → W432 | 3 | 1.95, 6.95 | $3.6\times10^{-10}$ / $3.6\times10^{-10}$ / $3.6\times10^{-10}$ | 3 / 3 / 3 | 0.091 / 0.091 / 0.091 | $7.9\times10^{-8}$ / $1.6\times10^{-11}$ / $2.9\times10^{-16}$ | $2.1\times10^{-4}$ / $2.1\times10^{-4}$ / $2.1\times10^{-4}$ | 0.0055; $9.3\times10^{-5}$; $1.2\times10^{-6}$ | 0.018; $6.0\times10^{-4}$; $8.1\times10^{-6}$ | 429 / 571 / 705 |
+| W432 → W652 → W872 | 3 | 2.33, 16.4 | $9.4\times10^{-4}$ / $9.4\times10^{-4}$ / $9.4\times10^{-4}$ | 7 / 7 / 7 | 0.14 / 0.14 / 0.14 | $7.9\times10^{-8}$ / $1.6\times10^{-11}$ / $2.9\times10^{-16}$ | $2.8\times10^{-7}$ / $2.8\times10^{-7}$ / $2.8\times10^{-7}$ | 0.0082; $4.2\times10^{-5}$; $1.3\times10^{-8}$ | 0.026; $8.3\times10^{-4}$; $8.9\times10^{-7}$ | 457 / 583 / 737 |
 
 - The defect at degree $L-1$ depends on the width: it is the image term of
   the Gaussian comb. Entries below about $2\times10^{-14}$ are at the level
   of binary64 rounding. At degree $L$ it is a property of the filters and does
   not improve with the width.
-- In mixed sequences the degree range is that of the smallest low count, but
-  the size of the first defect outside it follows the last (coarsest) stage,
-  as do the derivative norms, the mass and the Fourier share.
-- These are sampled maxima at 256 midpoints, not continuum bounds, and say
-  nothing about the accuracy of a physical calculation.
+- In mixed sequences the degree range is that of the smallest low count $L$.
+  Where one stage alone has that count, the defect of degree $L$ is consistent
+  with an attenuation by about $3^{-L}$ for each later stage of higher count.
+  It is $2.0\times10^{-4}$ for W432 alone, 27.0 times smaller with one such
+  stage (W432 → W652) and 27.0 times smaller again with two
+  (W432 → W652 → W872). This is an observation on these sequences, not a
+  derived rule. The data do not isolate the cause, least of all for
+  W432 → W432, where both stages have the smallest count.
+  Stage order therefore matters: with W432 last the defect stays at
+  $2.1\times10^{-4}$.
+- The first-derivative norm (within 3 %), the Fourier share and the sampling
+  and action defects follow the last (coarsest) stage. The second-derivative
+  norm is about 3 to 41 % larger than that of the last stage alone, at unit width.
+  The mass outside four spacings does not follow it in general: at unit width
+  W432 → W432 has about 18 times less than W432.
+- Only the polynomial defects here are maxima over 256 midpoints; the smooth
+  defects use the listed sites and test functions. None is a continuum bound,
+  and none says anything about the accuracy of a physical calculation.
 
 **Signed moments.** From the delivered 256-bit values at spacing one, site
 zero, for the three widths: $w/\sqrt a-1$ and
@@ -1370,6 +1436,45 @@ Two mutants survive, both by proved slack:
   weight.* A tap reaches one fine residue of three, while the weight sums all
   residues. The other residues exceed the tail by far.
 
+<a id="exit-preconditions"></a>
+**Preconditions (added after the exit check, 2026-12-24).** The bound
+[`GLT-EQ-108`](../derivations/gausslet/gausslet.md#glt-eq-108) assumes ordered,
+nonnegative singular values. The code did not check this for factors supplied by
+the caller, nor their dimensions, and it read the last kept value before it
+refused an empty kept set. The measured defects cannot replace the check: for
+$A=\mathrm{diag}(1,0.8,0.001)$ with the last two triplets exchanged, cutoff
+$1/8$ and the second unit vector as target, all three separation tests pass at
+rank one with $\eta=10^{-30}$. The bound is then about $10^{-30}$, the error
+of the coefficients 1.25. No run had such input: the decomposition of `linalg`
+returns ordered values, and the probe scaled them by a common positive factor.
+
+All headers of parts C and D were examined for the same kind of defect. Besides
+the fit, unchecked arguments were found and are now refused in the shapes
+(position, site, derivative), the polynomial and binomial coefficients, the
+Gram row (first tap, difference of sites) and the binary exponents of a
+transfer. The kinds are listed in the [design](../design/gausslet.md#measurements).
+
+- *Contract rows.* In each precision group supplied factors are refused if they
+  are zero, out of order, negative, not finite, partly empty, or one row or
+  column too large or too small, also with the second and last triplet
+  exchanged on 25 columns. Each of the other checks has a row outside its limit,
+  mostly at the ends of the index type. Admissible neighbors are accepted. A
+  matrix of zeros gives the empty kept set.
+- *Mutants.* 36 C++ mutants, one change each, at 53 bits: none survives. 29 fail
+  the contract row of the removed check (28 in Release, that of the empty kept
+  set with checked indices). For seven the removed check leaves undefined
+  behavior without a wrong row: window size, negative shift, positive first tap
+  and two exponent checks are reported by the sanitizer at the unprotected
+  operation, the two derivative orders by the index assertion of the standard
+  library.
+- *Unchanged values.* The binaries before and after the change were given the same
+  input, that of the default tests of W212 and W432, all fits included. All 87820
+  words (Release, 24 to 512 bits) and 35128 words (Debug with sanitizers, 24 and
+  53 bits) of output are equal.
+- *Tests.* Default line and measurement tests on the loaded host: GCC Release with
+  MPFR 44 of 44 in 307 s wall, GCC Debug with sanitizers and without MPFR 26 of
+  26 in 502 s wall. Other configurations: [closure record](#g0-closure).
+
 <a id="precision"></a>
 ## Precision and tolerances
 
@@ -1468,7 +1573,10 @@ factors. Every changed charge needs a rebuilt mutant that fails, except the
 counted underflow allowance at MPFR targets, which is verified by derivation
 only.
 
-**Fixed numerical ceilings (proposed).** Compare absolute errors in the
+**Fixed numerical ceilings (frozen before use).** These original ceilings
+predate the implementation. Record 4 retains the plain comparison but is
+accepted by the later owner-approved rule weighted with the coefficients, see
+the *fit bound* of the [part D record](#measured-quantities). Compare absolute errors in the
 following units. Set $C=\min(2^b u,2^{-8})$ per row. The exponents reserve
 8 bits for short bank reductions, four more for long sums and area, two
 more per derivative for fine-scale amplification, and up to 20 for signed
@@ -1521,7 +1629,10 @@ example or tune ceilings after seeing data.
 ## Implementation parts and acceptance
 
 Each checkpoint needs independent evidence, review and provenance before
-advancing. None has passed. Proposed default and extended matrices:
+advancing. The outcomes are in the records above; owner acceptance is pending.
+These are the default and extended matrices as planned. Some defaults were later
+registered as `long` tests or divided; the records of parts C and D give the
+final registration.
 
 - **A:** default exact small cases, depth-two nonspecial and finite complex
   checks; extended all rotations and shifts above. **B0:** default replay

@@ -397,7 +397,31 @@ or relevant prior source exposure identified in this work.
 | Topic | Literature | Notes | Derivation | Formulation | Symbolic checks | Design | Implementation | Tests | Verification | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Ternary bank and angle classes | [Evenbly and White (2018)](../references/bibliography.md#evenbly-white-2018) (1), Fig. 5, (38)–(48); [White (2017)](../references/bibliography.md#white-2017) Sec. IV | [G0](../notes/gausslet/g0-gausslet-notes.md) | [`TWV-EQ-101`](../derivations/gausslet/gausslet.md#twv-eq-101)–[`TWV-EQ-105`](../derivations/gausslet/gausslet.md#twv-eq-105) | [`TWV-EQ-001`](../formulation/gausslet/gausslet.md#twv-eq-001)–[`TWV-EQ-004`](../formulation/gausslet/gausslet.md#twv-eq-004) | [Exact rings and depth two](../../tools/symbolic/verify_gausslet.py); [discrete checks](../../tools/symbolic/refine_gausslet.py) | [Circuit](../design/gausslet.md), [solver](../design/gausslet.md#solver) | [A](../../modules/gausslet/include/mahoqc/gausslet/circuit.hpp), [instantiations](../../modules/gausslet/src/circuit.cpp), [v1 replay](../../modules/gausslet/src/discovery.cpp) | [Finite maps and column probe](../../modules/gausslet/tests/test_circuit.cpp), [replay probe](../../modules/gausslet/tests/test_discovery.cpp), [isolation](../../tools/symbolic/isolate_gausslet.py) | [A, B0, B](../verification/gausslet.md#parts) | Eight v1 banks; W1092 extended, unresolved |
-| Fine Gram inverse, finite refinement, sampling | [White (2017)](../references/bibliography.md#white-2017) (8)–(25); independent full-grid error analysis | [G0](../notes/gausslet/g0-gausslet-notes.md) | [`GLT-EQ-101`](../derivations/gausslet/gausslet.md#glt-eq-101)–[`GLT-EQ-106`](../derivations/gausslet/gausslet.md#glt-eq-106) | [`GLT-EQ-001`](../formulation/gausslet/gausslet.md#glt-eq-001)–[`GLT-EQ-005`](../formulation/gausslet/gausslet.md#glt-eq-005) | [Independent numerical oracle](../../tools/symbolic/orthogonalize_gausslet.py), not symbolic; [evaluator and measurement checker](../../tools/symbolic/measure_gausslet.py), also numerical | [Line](../design/gausslet.md) | [Preparation](../../modules/gausslet/src/cascade.cpp), [certificate](../../modules/gausslet/src/certificate.hpp), [Gram row](../../modules/gausslet/include/mahoqc/gausslet/gram.hpp), [transfer](../../modules/gausslet/include/mahoqc/gausslet/transfer.hpp), [evaluator](../../modules/gausslet/include/mahoqc/gausslet/line.hpp), [polynomial records](../../modules/gausslet/include/mahoqc/gausslet/measure.hpp), [fit](../../modules/gausslet/include/mahoqc/gausslet/fit.hpp), [smooth functions](../../modules/gausslet/include/mahoqc/gausslet/smooth.hpp), [locality](../../modules/gausslet/include/mahoqc/gausslet/locality.hpp) | [Line probe](../../modules/gausslet/tests/test_line.cpp), [measurement probe](../../modules/gausslet/tests/test_measure.cpp) | [C](../verification/gausslet.md#part-c-record), [D](../verification/gausslet.md#part-d-record) | C and D implemented, D review and acceptance pending |
+| Fine Gram inverse, finite refinement, sampling | [White (2017)](../references/bibliography.md#white-2017) (8)–(25); independent full-grid error analysis | [G0](../notes/gausslet/g0-gausslet-notes.md) | [`GLT-EQ-101`](../derivations/gausslet/gausslet.md#glt-eq-101)–[`GLT-EQ-109`](../derivations/gausslet/gausslet.md#glt-eq-109) | [`GLT-EQ-001`](../formulation/gausslet/gausslet.md#glt-eq-001)–[`GLT-EQ-005`](../formulation/gausslet/gausslet.md#glt-eq-005) | [Independent numerical oracle](../../tools/symbolic/orthogonalize_gausslet.py), not symbolic; [evaluator and measurement checker](../../tools/symbolic/measure_gausslet.py), also numerical | [Line](../design/gausslet.md) | [Preparation](../../modules/gausslet/src/cascade.cpp), [certificate](../../modules/gausslet/src/certificate.hpp), [Gram row](../../modules/gausslet/include/mahoqc/gausslet/gram.hpp), [transfer](../../modules/gausslet/include/mahoqc/gausslet/transfer.hpp), [evaluator](../../modules/gausslet/include/mahoqc/gausslet/line.hpp), [polynomial records](../../modules/gausslet/include/mahoqc/gausslet/measure.hpp), [fit](../../modules/gausslet/include/mahoqc/gausslet/fit.hpp), [smooth functions](../../modules/gausslet/include/mahoqc/gausslet/smooth.hpp), [locality](../../modules/gausslet/include/mahoqc/gausslet/locality.hpp) | [Line probe](../../modules/gausslet/tests/test_line.cpp), [measurement probe](../../modules/gausslet/tests/test_measure.cpp) | [C](../verification/gausslet.md#part-c-record), [D](../verification/gausslet.md#part-d-record) | C and D implemented and reviewed; owner acceptance pending |
+
+2026-12-24, G0 exit review and its documentation fixes, AI assistance: Pi,
+Claude Opus 5.6. The [second reading](../verification/gausslet.md#second-reading)
+of the two papers is recorded. Two error bounds that existed only as code
+comments and design text now have derivations:
+[`GLT-EQ-108`](../derivations/gausslet/gausslet.md#glt-eq-108) for
+[`fit.hpp`](../../modules/gausslet/include/mahoqc/gausslet/fit.hpp) and
+[`GLT-EQ-109`](../derivations/gausslet/gausslet.md#glt-eq-109) for
+[`locality.hpp`](../../modules/gausslet/include/mahoqc/gausslet/locality.hpp).
+They were written after the code and compared with it term by term; no charge
+was missing for inputs that satisfy
+[GLT-AS-002](../derivations/gausslet/gausslet.md#glt-as-002) and the rank
+conditions. The product identity below
+[`GLT-EQ-106`](../derivations/gausslet/gausslet.md#glt-eq-106) became
+[`GLT-EQ-107`](../derivations/gausslet/gausslet.md#glt-eq-107), used by
+[`smooth.hpp`](../../modules/gausslet/include/mahoqc/gausslet/smooth.hpp).
+The derivations are MahoQC's own, from elementary analysis; no published error
+estimate or implementation was consulted for them. A second check, by Pi with
+GPT-6.3 Astra, found that the code did not verify those conditions for factors
+supplied by the caller. They are now checked, together with other unchecked
+arguments of the part C and D headers; see
+[preconditions](../verification/gausslet.md#exit-preconditions). Otherwise only
+comments changed in code. No QC implementation consulted, copied, translated or requested from
+AI; no known relevant prior exposure or external QC comparison.
 
 2026-12-23, G0 D, AI assistance: Pi, Claude Opus 5.6. The evaluator evaluates
 [`GLT-EQ-003`](../formulation/gausslet/gausslet.md#glt-eq-003) and its two

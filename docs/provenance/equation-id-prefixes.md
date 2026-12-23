@@ -33,8 +33,8 @@ equation numbers. The prefix meanings are centrally defined here.
 | `DET` | Determinants and spin strings: phases, matrix elements, Hamiltonian action, diagonal, Abelian blocking (M7) |
 | `SPN` | Many-electron spin in a determinant basis: spin operators, spin completeness, multiplet counts, spin projector (M7) |
 | `DAV` | Subspace (Davidson-type) eigensolver: Ritz pairs, residual bounds, preconditioned correction, spin-averaged diagonal (M7) |
-| `TWV` | Ternary wavelet circuits, filters and discrete moments (G0, proposed) |
-| `GLT` | Uniform one-dimensional gausslets, orthogonalization, refinement and continuous moments (G0, proposed) |
+| `TWV` | Ternary wavelet circuits, filters and discrete moments (G0) |
+| `GLT` | Uniform one-dimensional gausslets, orthogonalization, refinement and continuous moments, with the error bounds of their measurements (G0) |
 
 `MP2` is introduced for M6 (2026-12-17, proposed); see the
 [M6 notes](../notes/mp2/m6-mp2-notes.md).

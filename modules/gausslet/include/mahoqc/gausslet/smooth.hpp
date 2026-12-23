@@ -113,7 +113,8 @@ template <RealScalar Real> class SmoothAction {
         return mean_f - value({detail::smooth_term(f, scale)}, j);
     }
 
-    // [I_j(Uf) - I_j(U) I_j(f)/w_j]/w_j from both means.
+    // [I_j(Uf) - I_j(U) I_j(f)/w_j]/w_j from both means, the left side of
+    // GLT-EQ-107 over w_j.
     B action(const SmoothTest<Real>& u, const B& mean_u, const SmoothTest<Real>& f, const B& mean_f,
              const B& scale, Index j) const {
         return integral(detail::smooth_product(u, f, scale), j) / weight - mean_u * mean_f;

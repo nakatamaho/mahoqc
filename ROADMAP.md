@@ -83,6 +83,13 @@ and [G0 gates](docs/verification/gausslet.md#parts).
 | G4 | Executable and interchange | Manual and export of one-body and interaction matrices, nuclear repulsion and orbitals for later coupled cluster after M9 | Not started |
 | G5 | Optional extensions | Hybrid gausslet/Gaussian or nested basis | Not started |
 
+G0 is library-only. By the
+[owner decision of 2026-12-21](docs/notes/gausslet/g0-gausslet-notes.md#g-numbers)
+its registered scientific checks take the place of exit criterion 6 below.
+Criterion 8 does not apply, because G0 adds no executable, input key or output.
+The amendments for the G numbers are due before their first use in a later G
+milestone. The exit review of G0 is dated 2026-12-24; owner acceptance is pending.
+
 ## Exit criteria for every milestone
 
 1. Permitted references are identified and their metadata verified in

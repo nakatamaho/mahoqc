@@ -36,4 +36,4 @@ stay at this level.
   angular-momentum labels and integral-file records (M7, reviewed and
   judged; awaiting owner approval).
 - [`gausslet/gausslet.md`](gausslet/gausslet.md): ternary filters, uniform
-  gausslets and continuous defects (G0, proposed).
+  gausslets and continuous defects (G0).

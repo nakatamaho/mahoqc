@@ -230,6 +230,7 @@ template <RealScalar Real> Ball<Real> weighted_mean(const Shape<Real>& shape, in
     return result + Ball<Real>::integer(1);
 }
 
+// GLT-EQ-104, differentiated m times at zero.
 // Moment in units a^(m+1/2). Physical area of the primitive for order zero,
 // then integration by parts; the tap multiplies first to limit the range.
 template <RealScalar Real> Ball<Real> centered_moment(const Line<Real>& line, int m) {

@@ -25,8 +25,11 @@ template <RealScalar Real> Ball<Real> abscissa(Position x) {
 
 template <RealScalar Real> Ball<Real> binomial(int n, int k) {
     Index result = 1;
-    for (int i = 1; i <= k; ++i)
+    for (int i = 1; i <= k; ++i) {
+        if (result > std::numeric_limits<Index>::max() / (n - k + i))
+            throw Error(ErrorKind::unsupported, "Gausslet index overflow");
         result = result * (n - k + i) / i;
+    }
     return Ball<Real>::integer(result);
 }
 
@@ -47,6 +50,10 @@ template <RealScalar Real> class Shapes {
 
     // Nearest fine site and kernel of the offset from it.
     std::pair<Index, const detail::Kernel<Real>*> at(Position x) {
+        if (x.shift < 0)
+            throw Error(ErrorKind::invalid_input, "Negative position shift");
+        if (x.shift > 60 || x.numerator > farthest() || x.numerator < -farthest())
+            throw Error(ErrorKind::unsupported, "Position range");
         const Index unit = Index(1) << x.shift, fine = x.numerator * shape.stride;
         Index center = (2 * fine + unit) / (2 * unit);
         if (2 * fine + unit < 0 && (2 * fine + unit) % (2 * unit) != 0)
@@ -63,6 +70,10 @@ template <RealScalar Real> class Shapes {
 
     // phi^(r)(x - j) with every bound included.
     B operator()(Position x, Index j, int r = 0) {
+        if (r < 0 || r > 2)
+            throw Error(ErrorKind::invalid_input, "Derivative order");
+        if (j > farthest() || j < -farthest())
+            throw Error(ErrorKind::unsupported, "Position range");
         const auto [center, k] = at(x);
         const B sum = detail::expand(line.expansion, *k, center - j * shape.stride, r, largest);
         return widen(sum, line.weighted[0]) * shape.amplitude / detail::power(shape.sigma, r);
@@ -80,20 +91,25 @@ template <RealScalar Real> class Shapes {
         : line(l), shape(l.expansion), largest(detail::peak(l.expansion)), cut(std::move(first)),
           loose(std::move(second)) {}
 
+    // Numerators and sites whose fine positions leave room for every sum here.
+    Index farthest() const { return (Index(1) << 61) / shape.stride; }
+
     std::map<std::pair<Index, int>, detail::Kernel<Real>> kernels;
 };
 
 // Coefficients of a polynomial in x: (x/10)^m, or T_m(x/10).
 template <RealScalar Real> std::vector<Ball<Real>> scaled_polynomial(int m, bool chebyshev) {
     using B = Ball<Real>;
+    if (m < 0)
+        throw Error(ErrorKind::invalid_input, "Negative polynomial degree");
     std::vector<Index> before, now{1};
     for (int k = 0; k < m; ++k) {
         std::vector<Index> next(now.size() + 1, 0);
         for (std::size_t i = 0; i < now.size(); ++i)
-            next[i + 1] = (chebyshev && k ? 2 : 1) * now[i];
+            next[i + 1] = chebyshev && k ? detail::add(now[i], now[i]) : now[i];
         if (chebyshev)
             for (std::size_t i = 0; i < before.size(); ++i)
-                next[i] -= before[i];
+                next[i] -= before[i]; // the doubling above overflows first
         before = std::move(now);
         now = std::move(next);
     }

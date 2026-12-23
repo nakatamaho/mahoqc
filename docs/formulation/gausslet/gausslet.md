@@ -1,6 +1,6 @@
 # Uniform one-dimensional gausslets
 
-G0 normative proposal, 2026-12-21; scientific review pending. See
+G0 specification, 2026-12-21; reviewed 2026-12-24, owner acceptance pending. See
 [notation](../notation.md#gausslet-notation), [notes and sources](../../notes/gausslet/g0-gausslet-notes.md),
 [derivation](../../derivations/gausslet/gausslet.md), [design](../../design/gausslet.md)
 and [verification](../../verification/gausslet.md). Only the infinite uniform
@@ -100,7 +100,8 @@ $$
 
 For final spacing $a>0$ in bohr and $R\ge1$ transforms, choose the width
 ratio $\rho>0$ explicitly (reference case one). The width is the standard
-deviation of the amplitude profile, not its square.
+deviation of the amplitude profile, not its square. The norm is one, not
+the height.
 
 <a id="glt-eq-001"></a>
 **Equation `GLT-EQ-001`**
@@ -169,6 +170,7 @@ $$
 
 $D_P$ tests sampled synthesis, not the best fit. Also measure a fit with
 independent coefficients. The size of $E_j$ depends on variation over the
-site and its tails; see [`GLT-EQ-106`](../../derivations/gausslet/gausslet.md#glt-eq-106).
+site and its tails; see [`GLT-EQ-106`](../../derivations/gausslet/gausslet.md#glt-eq-106)
+and, for products, [`GLT-EQ-107`](../../derivations/gausslet/gausslet.md#glt-eq-107).
 Neither $G_j$ nor its square is a point distribution. No coordinate map,
 interaction, electronic Hamiltonian or boundary basis is defined here.

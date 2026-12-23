@@ -146,6 +146,60 @@ template <RealScalar Real> void records(const Line<Real>& line, int degree, cons
         }
 }
 
+// Declared violations of the assumptions on supplied factors. `by` changes a
+// dimension; the entries that remain are kept, so an unchecked size goes unseen.
+template <RealScalar Real>
+bool spoil(linalg::ThinSvd<Real>& svd, const std::string& kind, Index by) {
+    const Index rows = svd.left.rows(), n = svd.values.size();
+    const auto resized = [](const linalg::Matrix<Real>& x, Index m, Index k) {
+        linalg::Matrix<Real> y(m, k);
+        for (Index j = 0; j < k; ++j)
+            for (Index i = 0; i < m; ++i)
+                y(i, j) = i < x.rows() && j < x.columns() ? x(i, j) : Real(0);
+        return y;
+    };
+    const Real infinite = scalar_traits<Real>::largest() * 2;
+    if (kind == "zero")
+        for (Index k = 0; k < n; ++k)
+            svd.values(k) = Real(0);
+    else if (kind == "rising")
+        svd.values(n - 1) = 2 * svd.values(0);
+    else if (kind == "negative")
+        svd.values(n - 1) = -svd.values(n - 1);
+    else if (kind == "infinite")
+        svd.values(0) = infinite;
+    else if (kind == "nan")
+        svd.values(1) = infinite - infinite;
+    else if (kind == "left-nan")
+        svd.left(rows - 1, n - 1) = infinite - infinite;
+    else if (kind == "right-nan")
+        svd.right_transpose(n - 1, n - 1) = infinite - infinite;
+    else if (kind == "swap") { // the product and both Gram matrices stay
+        std::swap(svd.values(1), svd.values(n - 1));
+        for (Index i = 0; i < rows; ++i)
+            std::swap(svd.left(i, 1), svd.left(i, n - 1));
+        for (Index j = 0; j < n; ++j)
+            std::swap(svd.right_transpose(1, j), svd.right_transpose(n - 1, j));
+    } else if (kind == "left-empty")
+        svd.left = linalg::Matrix<Real>();
+    else if (kind == "left-rows")
+        svd.left = resized(svd.left, rows + by, n);
+    else if (kind == "left-columns")
+        svd.left = resized(svd.left, rows, n + by);
+    else if (kind == "right-rows")
+        svd.right_transpose = resized(svd.right_transpose, n + by, n);
+    else if (kind == "right-columns")
+        svd.right_transpose = resized(svd.right_transpose, n, n + by);
+    else if (kind == "values-size") {
+        linalg::Vector<Real> values(n + by);
+        for (Index k = 0; k < n + by; ++k)
+            values(k) = k < n ? svd.values(k) : Real(0);
+        svd.values = std::move(values);
+    } else
+        return false;
+    return true;
+}
+
 // A nonzero `error` spoils the factors before their defects are measured.
 template <RealScalar Real>
 LeastSquares<Real> solver_of(Shapes<Real>& shapes, Index sites, Index bits, const std::string& kind,
@@ -154,6 +208,8 @@ LeastSquares<Real> solver_of(Shapes<Real>& shapes, Index sites, Index bits, cons
     if (error == 0)
         return solver;
     linalg::ThinSvd<Real> svd = std::move(solver.svd);
+    if (spoil(svd, kind, error < 0 ? -1 : 1))
+        return LeastSquares<Real>(shapes, sites, bits, std::move(svd));
     // A scaled orthonormal factor keeps the product by a scaled value.
     const Real one(1), scale(one + error);
     for (Index k = 0; k < svd.values.size(); ++k) {
@@ -290,6 +346,50 @@ template <RealScalar Real> void command(const Line<Real>& line, const std::strin
         std::cout << "\nquadrature " << x.nodes << ' ' << x.last;
         print(x.quadrature);
         print(x.dropped);
+    } else if (name == "shape") { // one shape at a dyadic position
+        const Index numerator = count();
+        const int shift = static_cast<int>(count());
+        const Index j = count();
+        const int r = static_cast<int>(count());
+        Shapes<Real> shapes(line);
+        const Ball<Real> x = shapes({numerator, shift}, j, r);
+        std::cout << name;
+        print(x);
+    } else if (name == "lag") { // the row without the domain of the line
+        const Index j = count();
+        const Stored<Real> x = overlap(line.metric, j, count());
+        std::cout << name;
+        print(x);
+    } else if (name == "polynomial") {
+        const int m = static_cast<int>(count());
+        const auto p = scaled_polynomial<Real>(m, count() == 1);
+        std::cout << name;
+        for (const Ball<Real>& x : p)
+            print(x);
+    } else if (name == "binomial") {
+        const int n = static_cast<int>(count());
+        const Ball<Real> x = mahoqc::gausslet::detail::binomial<Real>(n, static_cast<int>(count()));
+        std::cout << name;
+        print(x);
+    } else if (name == "receive") { // one tap declared at this first site
+        const Dyadic one{false, "1", 0};
+        const auto x = receive<Real>(count(), {one}, 1, line.expansion.width, {});
+        std::cout << name << ' ' << x.taps.values.size() << '\n';
+        return;
+    } else if (name == "row") {
+        Amplitudes<Real> taps = line.expansion;
+        taps.taps.first = count();
+        const auto x = gram_row(taps, line.fine, line.budgets.metric);
+        std::cout << name << ' ' << x.values.size() << '\n';
+        return;
+    } else if (name == "store" || name == "less" || name == "more") {
+        const Dyadic x{false, "1", count()}, one{false, "1", 0};
+        using mahoqc::gausslet::detail::magnitude_less;
+        const Real y = name == "store"  ? store<Real>(x).value
+                       : name == "less" ? Real(magnitude_less(x, one) ? 1 : 0)
+                                        : Real(magnitude_less(one, x) ? 1 : 0);
+        std::cout << name;
+        print(Stored<Real>{y, Real(0)});
     } else if (name == "kernel") { // one kernel at an offset; cut 0 is that of the measurements
         const Real f = number<Real>().value, cut = number<Real>().value;
         const Shapes<Real> shapes = cut > 0 ? Shapes<Real>(line, cut) : Shapes<Real>(line);

@@ -18,9 +18,10 @@ template <RealScalar Real> struct Fit {
 
 namespace detail {
 
-// Perturbation of a truncated pseudoinverse. With orthonormal factors U, V of
-// the kept part, `kept` its least value s, U'', V'' the rejected exact factors
-// and values at most `rejected`, defects eta give |U^T U''|, |V^T V''| <= angle.
+// Perturbation of a truncated pseudoinverse, derived at GLT-EQ-108.
+// With orthonormal factors U, V of the kept part, `kept` its least value s,
+// U'', V'' the rejected exact factors and values at most `rejected`, defects
+// eta give |U^T U''|, |V^T V''| <= angle.
 // For the kept pseudoinverses M (computed) and N (exact)
 //   M b - N b = M U'' U''^T b - (1 - M A) N b,
 //   |M U''| <= angle/s, |1 - M A| on N b <= angle + eta/s.
@@ -44,8 +45,8 @@ template <RealScalar Real> struct Perturbation {
         resolved = room.value > room.radius;
     }
 
-    // Norms of the target, of its rest outside the kept space, of the computed
-    // coefficients and of their radii.
+    // The bound of GLT-EQ-108. Norms of the target, of its rest outside the
+    // kept space, of the computed coefficients and of their radii.
     Real distance(const B& target, const B& rest, const B& size, const B& spread) const {
         if (!resolved)
             throw Error(ErrorKind::numerical_failure, "Unresolved fit subspace");
@@ -70,14 +71,21 @@ template <RealScalar Real> class LeastSquares {
     LeastSquares(Shapes<Real>& shapes, Index sites, Index bits)
         : LeastSquares(shapes, sites, bits, linalg::ThinSvd<Real>()) {}
 
-    // Any approximate factorization may be supplied: its defects are measured
-    // here and enter the bounds, so none is trusted.
+    // Approximate thin factors may be supplied, wholly empty ones are computed.
+    // They must have the dimensions of the matrix and finite entries; the values
+    // must be nonnegative and nonincreasing from a positive first one (GLT-AS-002).
+    // Orthogonality and reconstruction are measured here and enter the bounds.
     LeastSquares(Shapes<Real>& shapes, Index sites, Index bits, linalg::ThinSvd<Real> factors)
-        : half(sites), columns(2 * sites + 1), svd(std::move(factors)) {
+        : half(sites), svd(std::move(factors)) {
         if (sites < 1 || sites > 64)
             throw Error(ErrorKind::unsupported, "Fit window");
         if (bits < 2 || bits > Index(scalar_traits<Real>::precision()))
             throw Error(ErrorKind::unsupported, "Fit cutoff precision");
+        columns = 2 * sites + 1;
+        const bool supplied =
+            !(empty(svd.left) && svd.values.size() == 0 && empty(svd.right_transpose));
+        if (supplied)
+            admit();
         linalg::Matrix<Real> stored(nodes, columns);
         B error;
         for (Index j = 0; j < columns; ++j)
@@ -86,7 +94,7 @@ template <RealScalar Real> class LeastSquares {
                 stored(i, j) = x.value;
                 error = error + square(B(x.radius));
             }
-        if (svd.left.rows() == 0)
+        if (!supplied)
             svd = linalg::thin_svd<Real>(stored.view());
         const auto s = [&](Index k) { return B(svd.values(k)); };
         // Distances of both factors from orthonormal ones, and of the matrix.
@@ -109,6 +117,8 @@ template <RealScalar Real> class LeastSquares {
         rank = 0;
         while (rank < columns && svd.values(rank) > Real(cut.value * svd.values(0)))
             ++rank;
+        if (rank == 0) // only a zero matrix
+            throw Error(ErrorKind::numerical_failure, "Empty kept singular subspace");
         // Every exact singular value is within eta of the computed one.
         const auto separated = [](const B& large, const B& small) -> bool {
             return large.value - large.radius > small.upper();
@@ -178,7 +188,7 @@ template <RealScalar Real> class LeastSquares {
         return fit;
     }
 
-    Index half, columns, rank = 0;
+    Index half, columns = 0, rank = 0;
     linalg::ThinSvd<Real> svd;
     B matrix, product; // Frobenius norms: radii of the shapes, residual of the factors
     B eta;             // both and the two corrections to orthonormal factors
@@ -188,6 +198,33 @@ template <RealScalar Real> class LeastSquares {
     std::vector<B> holdout; // translated shapes, row by row
 
     static B square(const B& x) { return x * x; }
+
+    static bool empty(const linalg::Matrix<Real>& x) { return x.rows() == 0 && x.columns() == 0; }
+
+    // The assumptions of GLT-EQ-108 that no defect measures. An unordered value
+    // could leave a rejected exact direction inside the kept space.
+    void admit() const {
+        const auto refuse = [](bool bad, const char* reason) {
+            if (bad)
+                throw Error(ErrorKind::invalid_input, reason);
+        };
+        const auto &u = svd.left, &v = svd.right_transpose;
+        refuse(u.rows() != nodes || u.columns() != columns || svd.values.size() != columns ||
+                   v.rows() != columns || v.columns() != columns,
+               "Invalid fit factor dimensions");
+        for (Index k = 0; k < columns; ++k) {
+            refuse(!math::is_finite(svd.values(k)), "Nonfinite fit factors");
+            for (Index i = 0; i < nodes; ++i)
+                refuse(!math::is_finite(u(i, k)), "Nonfinite fit factors");
+            for (Index j = 0; j < columns; ++j)
+                refuse(!math::is_finite(v(k, j)), "Nonfinite fit factors");
+        }
+        refuse(!(svd.values(0) > 0), "Zero fit singular values");
+        for (Index k = 1; k < columns; ++k) {
+            refuse(svd.values(k) < 0, "Negative fit singular value");
+            refuse(svd.values(k) > svd.values(k - 1), "Unordered fit singular values");
+        }
+    }
 
     // Frobenius norm of X^T X - 1, which bounds the distance of X from its
     // orthonormal polar factor.

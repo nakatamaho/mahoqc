@@ -38,6 +38,13 @@ template <RealScalar Real> Real scale(Real x, Index k) {
 // Largest exponent magnitude of the exchange form.
 inline constexpr Index exponent_limit = Index(1) << 30;
 
+// Exchanged exponents end at the limit; those of `exact_dyadic` may lie a
+// significand below it.
+inline void check_exponent(const Dyadic& x) {
+    if (x.exponent > 2 * exponent_limit || x.exponent < -2 * exponent_limit)
+        throw Error(ErrorKind::unsupported, "Transfer exponent range");
+}
+
 // Exponent e with 2^e <= x < 2^(e+1), for finite positive x.
 template <RealScalar Real> Index exponent_of(Real x) {
     constexpr Index chunk = 64;
@@ -60,6 +67,8 @@ inline bool magnitude_less(const Dyadic& a, const Dyadic& b) {
     const bool zero = b.bits.find('1') == std::string::npos;
     if (zero || a.bits.find('1') == std::string::npos)
         return !zero;
+    check_exponent(a);
+    check_exponent(b);
     const Index top_a = a.exponent + static_cast<Index>(a.bits.size());
     const Index top_b = b.exponent + static_cast<Index>(b.bits.size());
     if (top_a != top_b)
@@ -136,6 +145,7 @@ template <RealScalar Real> Stored<Real> store(const Dyadic& x) {
         return {Real(0), Real(0)};
     if (x.bits.front() != '1')
         throw Error(ErrorKind::invalid_input, "Unnormalized dyadic");
+    detail::check_exponent(x);
     const Index top = x.exponent + length - 1;
     Index spacing = top - precision + 1;
     bool subnormal = false;

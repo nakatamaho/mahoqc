@@ -193,7 +193,8 @@ template <RealScalar Real> Locality<Real> locality(const Line<Real>& line, const
             break;
         dropped = change;
     }
-    // On the ellipse with semi-axis sum r about [0, 1], |Im u| <= (r - 1/r)/4
+    // GLT-EQ-109, with the dropped taps charged above. On the ellipse with
+    // semi-axis sum r after mapping [0, 1] to [-1, 1], |Im u| <= (r - 1/r)/4
     // bounds the integrand by M. Its Chebyshev coefficients are at most 2M r^-k
     // and both functionals at most 1: the error is at most 4M r^-n/(r - 1).
     Index nodes = 4098;

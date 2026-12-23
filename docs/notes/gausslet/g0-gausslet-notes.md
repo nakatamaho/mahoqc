@@ -1,8 +1,8 @@
 # Gausslet line: working notes
 
-Non-normative, 2026-12-21. Documents only. See the [derivation](../../derivations/gausslet/gausslet.md),
+Non-normative, 2026-12-21. Written before the implementation. See the [derivation](../../derivations/gausslet/gausslet.md),
 [specification](../../formulation/gausslet/gausslet.md), [design](../../design/gausslet.md)
-and [verification plan](../../verification/gausslet.md).
+and [verification](../../verification/gausslet.md).
 
 <a id="scope"></a>
 ## Scope
@@ -74,7 +74,7 @@ full. No diagonal approximation is made in G0.
   of Tables V–VI imposes **three** low orders on both details and **three**
   alternating orders on the scaling and middle channels at depth six.
   It is not White's W652. Types II and III change the scaling channel.
-- [White (2017)](../../references/bibliography.md#white-2017), pp. 244102-3–6,
+- [White (2017)](../../references/bibliography.md#white-2017), pp. 244102-4–6,
   Eqs. (6)–(14), Secs. III–V, and p. 244102-8, Eqs. (15)–(25).
   Read the label as depth, number of low orders, number of alternating
   **scaling** orders. Use degrees starting at zero and strictly below the
@@ -102,10 +102,13 @@ define a unique result. No printed parameters are inputs, seeds or fixtures.
 White (p. 244102-5) reports different point orders at identical labels.
 We do not infer the reason. Distinguish minimum counts from the actual
 first failed detail order in the [flatness argument](../../derivations/gausslet/gausslet.md#twv-eq-105).
-White (pp. 244102-5–6) optimizes a partial fine correction for a specific
+White (p. 244102-6) optimizes a partial fine correction for a specific
 transform with restarts, then corrects the remaining coarse overlap by an
 inverse square root. Full fine orthogonalization before discarding details
-can select a different coarse space, with longer tails. At fixed width
+can select a different coarse space, with longer tails. The text below his
+Eq. (14) names the overlap of the transformed functions for the full vector,
+but states that the fine functions become orthonormal. We take the inverse
+root of the fine overlap, as in Eq. (8). At fixed width
 ratio even uniform rescaling leaves the relative comb ripple unchanged.
 Reassess extent, derivative cost, resolution and the map Jacobian in G1;
 carry actual signed weights, not a rule for mapped weights.
@@ -125,23 +128,27 @@ carry actual signed weights, not a rule for mapped weights.
   in relative amplitude. More arithmetic bits cannot remove this ripple.
   This is a comb estimate, not a measured final gausslet error.
 
-## Open questions and proposed decisions
+## Decisions and open questions
 
-- (proposed) Use the full symmetric fine-grid inverse square root before
+- (adopted in G0) Use the full symmetric fine-grid inverse square root before
   any transform. Accept longer tails for a unique reference; name it by
   construction, not as a reproduction of White's compact coefficients.
-- (proposed) Start with width/spacing one; vary width and cascade length
+- (adopted in G0) Start with width/spacing one; vary width and cascade length
   independently. **Scope (owner decision 2026-12-22):** require the eight
   certified systems (maximal two, four and six, mixed two through eight
   at even depths, and type I six). W1092 is extended and unresolved;
   retain v1 exhaustion as evidence, not impossibility. A v2 search is a
-  separate later design item. Check
-  the independent image-strip tail cost before accepting cascades. Only
-  below the minimum low count can we transfer the fine comb guarantee. Review root and localization evidence before
-  selecting any G1 default.
-- (proposed) Use a layer-1 `gausslet` library, deterministic root search
-  and separate precision runs for ill-conditioned preparation. Review the
-  proposed numerical budgets with the independent verifier before coding.
+  separate later design item. The
+  independent image-strip tail cost was checked before accepting cascades, see
+  the [cost pilot](../../verification/gausslet.md#part-c-record). Only
+  below the minimum low count can we transfer the fine comb guarantee.
+  Open: review root and localization evidence before selecting any G1 default.
+- (adopted in G0) Use a layer-1 `gausslet` library, deterministic root search
+  and separate precision runs for ill-conditioned preparation. The
+  original [fixed ceilings](../../verification/gausslet.md#precision) predate the
+  implementation. Record 4 retains the plain comparison but uses the later
+  owner-approved acceptance rule weighted with the coefficients, see the
+  [part D record](../../verification/gausslet.md#measured-quantities).
 - (owner, decided 2026-12-21) A particular published branch or compactness
   is not required. Independently regenerated, certified members identified
   by construction and branch are acceptable; the full fine-grid inverse
@@ -153,6 +160,7 @@ carry actual signed weights, not a rule for mapped weights.
   occupied-spin self-interaction check ($J-K$ on that spin orbital, not
   $2J-K$), never a paired RHF state or a new SCF mode. He, H2, LiH and Be
   are the closed-shell RHF comparisons.
+<a id="g-numbers"></a>
 - (owner, decided 2026-12-21) Gausslet-line regressions and samples use the
   names G000000, G000001, ..., introduced by prospective amendments of
   AGENTS.md, the ROADMAP exit criteria, the directory rules, the regression

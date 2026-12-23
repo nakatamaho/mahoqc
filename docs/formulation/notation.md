@@ -337,7 +337,7 @@ level subscript, unlike the alpha open-shell count $a$ of the spin-averaged
 diagonal.
 
 <a id="gausslet-notation"></a>
-## One-dimensional gausslets (G0, proposed)
+## One-dimensional gausslets (G0)
 
 In this topic alone, without electrons, spin coordinates, MOs or CI roots,
 $N$ counts ternary layers and $\theta_k$ is the rotation angle of layer $k$
@@ -517,8 +517,8 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 
 ## Revision history
 
-- 2026-12-21 (proposed): local lattice and filter notation for G0 on the
-  gausslet line. No equation changes.
+- 2026-12-21 (reviewed 2026-12-24, owner acceptance pending): local
+  lattice and filter notation for G0 on the gausslet line. No equation changes.
 
 - 2026-12-19 (settled in review, 2026-12-19): M7 symbols for active
   spaces, classes, strings, determinants, spin projection and the subspace

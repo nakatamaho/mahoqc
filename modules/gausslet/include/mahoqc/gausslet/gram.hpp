@@ -51,6 +51,13 @@ template <RealScalar Real> struct GramRow {
 
 namespace detail {
 
+// large - small, for small <= large.
+inline Index distance(Index small, Index large) {
+    if (small < 0 && large > std::numeric_limits<Index>::max() + small)
+        throw Error(ErrorKind::unsupported, "Gausslet index overflow");
+    return large - small;
+}
+
 inline Index power_of_three(int stages) {
     if (stages < 1)
         throw Error(ErrorKind::invalid_input, "A line needs at least one stage");
@@ -65,6 +72,11 @@ inline void check_width(WidthRatio width) {
         throw Error(ErrorKind::invalid_input, "Nonpositive width ratio");
     if (width.numerator > 1024 || width.denominator > 1024)
         throw Error(ErrorKind::unsupported, "Width ratio terms above 1024");
+}
+
+// Whether `count` taps from `first` on are centered at zero.
+inline bool centered(Index first, Index count) {
+    return first <= 0 && first > -count && count == 1 - 2 * first;
 }
 
 // Fixed index order, pairwise reduction.
@@ -195,9 +207,10 @@ GramRow<Real> gram_row(const Amplitudes<Real>& line, const FineOverlaps<Real>& f
     detail::check_width(line.width);
     const Index stride = detail::power_of_three(line.stages);
     const auto& d = line.taps.values;
-    const Index count = detail::size(d.size()), radius = -line.taps.first;
-    if (radius < 0 || count != 2 * radius + 1 || !(budget > 0) || !math::is_finite(budget))
+    const Index count = detail::size(d.size()), first = line.taps.first;
+    if (!detail::centered(first, count) || !(budget > 0) || !math::is_finite(budget))
         throw Error(ErrorKind::invalid_input, "Invalid amplitude range or budget");
+    const Index radius = -first;
     if (fine.width.numerator != line.width.numerator ||
         fine.width.denominator != line.width.denominator || fine.values.empty() ||
         fine.values.size() != fine.radii.size() || !(fine.tail > 0) || !math::is_finite(fine.tail))
@@ -301,8 +314,7 @@ GramRow<Real> gram_row(const Amplitudes<Real>& line, const FineOverlaps<Real>& f
 
 // Metric of translates j and l. Beyond the row only the omitted bound remains.
 template <RealScalar Real> Stored<Real> overlap(const GramRow<Real>& row, Index j, Index l) {
-    const Index difference = detail::add(j, -l);
-    const Index lag = difference < 0 ? -difference : difference;
+    const Index lag = j < l ? detail::distance(j, l) : detail::distance(l, j);
     if (lag >= detail::size(row.values.size()))
         return {Real(0), detail::outward(Real(row.omitted + row.transfer), 1)};
     const auto k = static_cast<std::size_t>(lag);
@@ -316,7 +328,7 @@ Amplitudes<Real> receive(Index first, const std::vector<Dyadic>& taps, int stage
                          const Dyadic& preparation) {
     detail::check_width(width);
     detail::power_of_three(stages);
-    if (first > 0 || detail::size(taps.size()) != 1 - 2 * first)
+    if (!detail::centered(first, detail::size(taps.size())))
         throw Error(ErrorKind::invalid_input, "Invalid amplitude range");
     Amplitudes<Real> line;
     line.taps.first = first;
