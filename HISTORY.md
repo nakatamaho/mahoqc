@@ -66,6 +66,12 @@ decision of 2026-12-23: the nine native Gram rows refused at width 5/4 with
 one stage (W660 at every precision; W220, W440, W872 at orders 14 and 18, and
 Type I six at 24 bits) stay documented capability limits under the existing
 ceilings; no separate budget for wide primitives.
+Owner decisions of 2026-12-23 for part D: per part only the part's own tests
+and the tests of changed existing code run; the least-squares fit diagnostic is
+accepted when its defect bound stays within half of the point-value ceiling
+times the sum of the absolute delivered coefficients. That rule was adopted
+after the fixed reconstruction ceiling had failed for ill-conditioned fits;
+every excess over the fixed ceiling is still recorded.
 
 ## Milestones
 
