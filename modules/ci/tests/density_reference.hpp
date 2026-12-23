@@ -5,7 +5,7 @@
 // ci/density.hpp. Annihilators act one at a time on bit patterns and vectors
 // with the same remaining pattern are multiplied: no string ranks, chunks,
 // tiles or matrix products. Planned faults can be switched on
-// (docs/verification/rdm.md, "Calibration of orders 1 and 2").
+// (docs/verification/rdm.md, "Calibration of orders 1 and 2" and "... 3 and 4").
 
 #include "mahoqc/ci/density.hpp"
 #include "mahoqc/ci/hamiltonian.hpp"
@@ -58,6 +58,7 @@ struct Fault {
     bool half_rows = false;     // the second half of the K_beta is dropped
     bool half_columns = false;  // the second half of the tuples is dropped as ket
     bool omitted_label = false; // the products of the last label are dropped
+    bool disjoint = false;      // elements without a common index: no trace sees it
 };
 
 template <typename Number> struct Entry {
@@ -83,6 +84,7 @@ std::vector<Number> reference_block(const std::vector<Pattern>& patterns,
         }
     }
     std::vector<LabelCode> labels(static_cast<std::size_t>(dimension));
+    std::vector<Pattern> members(static_cast<std::size_t>(dimension));
     // Large lists are treated in slices of the remaining pattern.
     const Pattern slices = patterns.size() > 200000 ? 16 : 1;
     std::vector<Entry<Number>> entries;
@@ -118,19 +120,27 @@ std::vector<Number> reference_block(const std::vector<Pattern>& patterns,
                 }
                 const Index position = rdm::canonical_position(n, a, b);
                 labels[static_cast<std::size_t>(position)] = label;
+                members[static_cast<std::size_t>(position)] = patterns[d] ^ pattern;
                 entries.push_back({pattern, position, passed % 2 == 0 ? values[d] : -values[d]});
             };
-            for (Index p = 0; p < 2 * n; ++p) {
-                if (order == 1 && (p < n) == (k_alpha == 1)) {
-                    add(std::vector<Index>{p});
+            // Every increasing tuple of occupied spin orbitals with k_alpha alpha ones.
+            std::vector<Index> tuple;
+            const auto extend = [&](const auto& self, Index first) -> void {
+                const Index size = std::ssize(tuple);
+                if (size == order) {
+                    add(tuple);
+                    return;
                 }
-                for (Index q = p + 1; order == 2 && q < 2 * n; ++q) {
-                    if ((p < n) + (q < n) == k_alpha && (patterns[d] >> p & 1) != 0) {
-                        const Index pair[]{p, q};
-                        add(pair);
+                const Index begin = size < k_alpha ? first : std::max(first, n);
+                for (Index p = begin; p < (size < k_alpha ? n : 2 * n); ++p) {
+                    if ((patterns[d] >> p & 1) != 0) {
+                        tuple.push_back(p);
+                        self(self, p + 1);
+                        tuple.pop_back();
                     }
                 }
-            }
+            };
+            extend(extend, 0);
         }
         std::sort(entries.begin(), entries.end(), [](const auto& x, const auto& y) {
             return x.remaining != y.remaining ? x.remaining < y.remaining : x.position < y.position;
@@ -159,7 +169,12 @@ std::vector<Number> reference_block(const std::vector<Pattern>& patterns,
                     continue;
                 }
                 Number* const out = block.data() + rdm::triangle_length(column);
+                const Pattern common = members[static_cast<std::size_t>(column)];
                 for (std::size_t i = first; i <= j; ++i) {
+                    if (fault.disjoint &&
+                        (common & members[static_cast<std::size_t>(entries[i].position)]) == 0) {
+                        continue;
+                    }
                     out[entries[i].position] += entries[i].value * entries[j].value;
                 }
             }

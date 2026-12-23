@@ -74,7 +74,8 @@ M8 started on 2026-12-23 with its documents. The owner decisions are in the
 [M8 notes](docs/notes/rdm/m8-rdm-notes.md#scope), the parts and their acceptance
 in the [design](docs/design/rdm.md#implementation-parts). Part A (module `rdm` and
 the verifiers) is implemented, reviewed and judged on 2026-12-23. Part B (orders 1 and 2
-from CI vectors and their calibration) is implemented, reviewed and judged on 2026-12-23.
+from CI vectors and their calibration) is implemented, reviewed and judged on 2026-12-23. Part C (orders 3 and
+4, the memory charge and the calibration of these orders) is implemented, reviewed and judged on 2026-12-23.
 
 ## Exit criteria for every milestone
 

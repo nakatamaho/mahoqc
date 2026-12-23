@@ -692,3 +692,276 @@ no visible effect, since `R1` and `R2` have the same rules, and was not tried.
 were removed without a change of the checks made, and the three tests of that program, the dump
 comparison and its mutations were repeated with the results above. The first run of the
 mutations was stopped by a time limit of the shell and continued in a second one.
+
+<a id="calibration-plan-c"></a>
+## Calibration of orders 3 and 4: plan
+
+Fixed before any measurement (M8 part C, 2026-12-23), as the
+[calibration rule](../design/rdm.md#thresholds) requires. The limits of orders 1 and 2 and
+their [results](#calibration-results-b) do not change; energy, spin and conditions use orders 1 and 2
+only and have no limit at orders 3 and 4.
+
+**Measured quantities.** For $k=3$ and $k=4$ separately, the largest over all blocks of the matrices of one state:
+
+| Check | Defect | Unit $u$ (starting scale) |
+| --- | --- | --- |
+| `rdm_trace` | Relative error of a nonzero trace of order $k$ | $\tau_{\mathrm t}$ |
+| `rdm_contraction` | Order $k$ to $k-1$, each removed spin and summed, absolute | $\tau_{\mathrm t}\max(1,N)$ |
+
+**Regimes and vectors** are those of the [plan of part B](#calibration-plan-b): `R1` to `R4` by
+$s=\sqrt D\,n$, and the vectors `flat` and `decaying` from the same generator, normalized in the type
+under test.
+
+**Cases and types.** The kernel costs about 30 ns (binary128) and 70 ns (MPFR) per multiply-add, so the
+largest cases are measured in the hardware types only:
+
+| Regime | Cases | binary32, binary64 | binary128, MPFR(256) |
+| --- | --- | --- | --- |
+| `R1` | Full CI (4,2,2), (5,3,2), (7,5,5), (6,3,3) with four labels; CIS of 7 orbitals with 2 closed; CISD of 7 with 3 closed, and with 2 closed and one open | orders 3, 4 | orders 3, 4 |
+| `R2` | Full CI (8,4,4) without and with four labels; CISD of 9 with 4 closed | orders 3, 4 | orders 3, 4 |
+| `R3` | Full CI (10,5,5) | orders 3, 4 | orders 3, 4 |
+| `R3` | CISD of 14 with 4 closed | orders 3, 4 | order 3 |
+| `R4` | Full CI (12,6,6) | orders 3, 4 | not measured |
+
+The CISD case of 24 orbitals of part B is replaced, since its matrix of order 4 would need more than
+20 GB. A combination of order, type and regime without a case is not measured and hence `not_decisive`.
+
+**Faults**, made by the determinant-wise builder of the test and applied to both orders of a
+contraction, except for the last one. They are measured in binary64 for every case:
+
+| Fault | Trace | Contraction |
+| --- | --- | --- |
+| 1: parity count of alpha, of beta | | yes |
+| 2: $N_\sigma$ or $N$ as factor | | yes |
+| 4: intermediate strings limited to two closed holes (CIS and CISD) | yes | yes |
+| 5: block offset shifted by one | yes | yes |
+| 6: second half of the rows, second half of the columns, one label omitted | yes | yes |
+| Zero contraction: elements whose upper and lower tuple share no spin orbital are dropped | | |
+
+The last fault is new and is applied to order $k$ only. A partial trace and a trace of order $k$
+contain only elements with a common index, so neither check can see it; it is measured to confirm
+that, and is left to the elementwise comparison and $\langle\hat H'^2\rangle$. A defect below $10^{-9}$ is unseen, as in part B.
+
+**Decision.** As in part B: headroom 8, margin 4, $c$ the largest clean defect and $f$ the smallest visible
+defect of a relevant fault in the regime; `not_decisive` unless $8c<f/4$. The limit is the
+smaller of $u$ and a cap. There is one cap **per check and order**, the largest power of two not above
+$f/4$ of all decisive regimes; a regime where $u$ or the cap is below $8c$ is `not_decisive` for that
+type. Orders 3 and 4 do not share a cap with each other or with orders 1 and 2, whose caps stay. A cap
+per regime is not used, in accordance with the owner decision of 2026-12-23. Nothing is raised to
+make a case pass.
+
+<a id="calibration-results-c"></a>
+## Calibration of orders 3 and 4: results
+
+Measured on 2026-12-23 with `calibrate_ci_density TYPE CASE ORDER` ([source](../../modules/ci/tests/calibrate_density.cpp))
+in the Release build with OpenBLAS and MPLAPACK, one process at a time, 3.8 hours in total. The rule (cases, faults,
+headroom, margin and decision) is that of the [plan](#calibration-plan-c) and was not changed after the first
+measurement. Its execution deviates in one point: the faults of full CI (12,6,6) at order 4 have no
+result, see [below](#calibration-gaps-c). Symbols are those of the [results of part B](#calibration-results-b).
+
+| Check | Order | Regime | $c$ binary32 | $c$ binary64 | $c$ binary128 | $c$ MPFR(256) | $f$ | Case and fault of $f$ |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `rdm_trace` | 3 | `R1` | $1.6\cdot10^{-6}$ | $1.0\cdot10^{-15}$ | $8.6\cdot10^{-34}$ | $8.8\cdot10^{-77}$ | $5.5\cdot10^{-3}$ | `fci-6-labels`, 6, rows |
+| `rdm_trace` | 3 | `R2` | $2.9\cdot10^{-5}$ | $2.4\cdot10^{-15}$ | $1.0\cdot10^{-33}$ | $5.2\cdot10^{-77}$ | $9.3\cdot10^{-3}$ | `fci-8-labels`, 6, columns |
+| `rdm_trace` | 3 | `R3` | $2.3\cdot10^{-4}$ **n.d.** | $7.6\cdot10^{-14}$ | $1.8\cdot10^{-33}$ | $8.3\cdot10^{-77}$ | $3.7\cdot10^{-2}$ | `fci-10`, 6, columns |
+| `rdm_trace` | 3 | `R4` | $1.1\cdot10^{-3}$ **n.d.** | $1.3\cdot10^{-12}$ | not measured | not measured | $3.7\cdot10^{-2}$ | `fci-12`, 6, columns |
+| `rdm_trace` | 4 | `R1` | $1.7\cdot10^{-6}$ | $5.9\cdot10^{-16}$ | $1.4\cdot10^{-33}$ | $1.3\cdot10^{-76}$ | $5.5\cdot10^{-3}$ | `fci-6-labels`, 6, rows |
+| `rdm_trace` | 4 | `R2` | $2.9\cdot10^{-5}$ | $3.0\cdot10^{-15}$ | $2.7\cdot10^{-33}$ | $2.1\cdot10^{-76}$ | $9.3\cdot10^{-3}$ | `fci-8-labels`, 6, columns |
+| `rdm_trace` | 4 | `R3` | $2.3\cdot10^{-4}$ **n.d.** | $7.7\cdot10^{-14}$ | $3.6\cdot10^{-33}$ | $1.9\cdot10^{-76}$ | $3.7\cdot10^{-2}$ | `fci-10`, 6, columns |
+| `rdm_trace` | 4 | `R4` | $1.1\cdot10^{-3}$ **n.d.** | $1.3\cdot10^{-12}$ **n.d.** | not measured | not measured | not measured |  |
+| `rdm_contraction` | 3 | `R1` | $1.4\cdot10^{-6}$ | $1.8\cdot10^{-15}$ | $1.5\cdot10^{-33}$ | $2.1\cdot10^{-76}$ | $1.1\cdot10^{-2}$ | `fci-6-labels`, 6, rows |
+| `rdm_contraction` | 3 | `R2` | $1.9\cdot10^{-6}$ | $4.4\cdot10^{-15}$ | $2.3\cdot10^{-33}$ | $2.8\cdot10^{-76}$ | $1.9\cdot10^{-2}$ | `fci-8`, 6, rows |
+| `rdm_contraction` | 3 | `R3` | $2.9\cdot10^{-6}$ | $7.1\cdot10^{-15}$ | $3.9\cdot10^{-33}$ | $9.0\cdot10^{-76}$ | $2.4\cdot10^{-2}$ | `fci-10`, 1, beta |
+| `rdm_contraction` | 3 | `R4` | $1.1\cdot10^{-5}$ | $1.2\cdot10^{-14}$ | not measured | not measured | $9.4\cdot10^{-3}$ | `fci-12`, 1, beta |
+| `rdm_contraction` | 4 | `R1` | $1.4\cdot10^{-6}$ | $2.7\cdot10^{-15}$ | $1.5\cdot10^{-33}$ | $1.4\cdot10^{-76}$ | $1.0\cdot10^{-2}$ | `fci-6-labels`, 6, rows |
+| `rdm_contraction` | 4 | `R2` | $1.4\cdot10^{-6}$ | $2.7\cdot10^{-15}$ | $2.3\cdot10^{-33}$ | $2.1\cdot10^{-76}$ | $2.4\cdot10^{-2}$ | `fci-8-labels`, 6, rows |
+| `rdm_contraction` | 4 | `R3` | $3.3\cdot10^{-6}$ | $8.9\cdot10^{-15}$ | $3.9\cdot10^{-33}$ | $6.2\cdot10^{-76}$ | $2.0\cdot10^{-2}$ | `fci-10`, 1, beta |
+| `rdm_contraction` | 4 | `R4` | $1.1\cdot10^{-5}$ **n.d.** | $1.6\cdot10^{-14}$ **n.d.** | not measured | not measured | not measured |  |
+
+| Limit | Order | Cap | Decisive in binary32 | binary64 | binary128, MPFR |
+| --- | --- | --- | --- | --- | --- |
+| `rdm_trace` | 3 | $2^{-10}$ | `R1`, `R2` | `R1` to `R4` | `R1` to `R3` |
+| `rdm_trace` | 4 | $2^{-10}$ | `R1`, `R2` | `R1` to `R3` | `R1` to `R3` |
+| `rdm_contraction` | 3 | $2^{-9}$ | `R1` to `R4` | `R1` to `R4` | `R1` to `R3` |
+| `rdm_contraction` | 4 | $2^{-9}$ | `R1` to `R3` | `R1` to `R3` | `R1` to `R3` |
+
+The limit is $\min(u,\mathrm{cap})$. The caps were found for each order separately and happen to equal
+those of orders 1 and 2. No clean defect exceeds $0.027\,u$.
+
+<a id="calibration-gaps-c"></a>
+**Not measured.** One deviation from the plan:
+
+- **Order 4 in `R4`, faults.** The plan had the run of full CI (12,6,6) in binary64. Order 3 took 75 minutes, and order 4 costs
+  about four times as much, beyond the time set for the calibration. The run was
+  stopped after a few seconds without a result, and no partial value was used. The clean defects of binary32 and
+  binary64 in the table were measured, but without $f$ both checks are `not_decisive` at order 4 in `R4`, in every type.
+
+Omitted by the plan itself:
+
+- **Orders 3 and 4 in `R4`, binary128 and MPFR**, hence `not_decisive`.
+- **CISD of 14 orbitals at order 4 in binary128 and MPFR.** `R3` rests there on full CI (10,5,5) alone.
+
+**Truncated spaces.** CISD of 14 orbitals with 4 closed has $D=2221$ and $s\approx660$, just inside `R3`. The case of 24
+orbitals that it replaces has $D=8841$ and $s\approx2257$. The largest $s$ measured in `R3` and `R4`, 2520 and 11088,
+are those of full CI only. These are the sizes of the cases, not the bounds of the regimes.
+
+**Binary32 trace.** `R3` fails the common cap at both orders: $8c=1.8\cdot10^{-3}$ is above $2^{-10}$. In `R4` a
+separation was measured at order 3 only: $8c=0.0089192$ is below $f/4=0.009204$ of that regime, but the largest power of two
+not above $f/4$ is $2^{-7}=0.0078125$. The rounding is not the only obstacle: the cap is common to
+the regimes, and even without rounding it could not exceed $0.0054656/4=0.0013664$, from `R1`. At order 4 there is no
+fault result in `R4`.
+
+**Unseen faults**, in the completed runs. A dropped element without a common index of its tuples (zero contraction) is below
+$10^{-9}$ in trace and contraction for every case, vector and order measured, as the plan expected. The parity (1) does not change
+the trace. The contraction does
+not see an omitted label where both orders lose it. At order 4 it does not see the limited closed holes in some CIS
+and CISD states, and the trace does not see the omitted rows in some states of the smallest spaces.
+These faults act on matrix elements, and the elementwise comparison sees them wherever they change an element of the
+state; an omission that changes none is invisible to every check of that state. The factor faults (2) are different: they change
+the factor of a partial trace and no matrix element. Only a check of the contraction can see them, not the
+elementwise comparison and not the trace.
+
+CTest `rdm-ci-calibration-high` repeats four cases, `fci-4`, `fci-5`, `cisd-7-open` and `fci-6-labels`, with both orders, all
+faults and every enabled type. All four are in `R1`. The other cases of `R1` and all of `R2`, `R3` and `R4` are run by hand; a
+change of the kernel or of the chunk and tile sizes repeats them.
+
+<a id="record-part-c"></a>
+## Implementation record, part C
+
+2026-12-23, implemented, reviewed and [corrected](#record-part-c-fixes). Orders 3 and 4 from CI vectors, the memory charge of one
+root and the calibration above. There is no new mathematics; the kernel and its constants are those of part B.
+
+**Implementation correctness.** The three spaces added to those of part B are one orbital with two electrons (orders 3
+and 4 exceed both $N$ and the number of spin orbitals), and CISD of two and of four electrons (the complete and an incomplete
+space of the squared Hamiltonian). With every projection there are 69 spaces: all four models, RHF
+and ROHF sectors, labels, exhausted spins and empty matrices.
+
+| Test | Content |
+| --- | --- |
+| `rdm-ci-oracle` | [`rdm-oracle.py --ci`](../../tools/reference/rdm-oracle.py): every element of orders 1 to 4 of 138 integer states (69 spaces, real through the library, complex through the kernel with small chunks and tiles). All 142455 nonzero elements are equal and no other is nonzero |
+| the same, squared Hamiltonian | 14 states, seven real and seven complex, with integer integrals. Python forms $2H'\Psi$ by operators one at a time; its exact squared norm equals four times the real part of [`RDM-EQ-013`](../formulation/rdm/rdm.md#rdm-eq-013) from the program, whose imaginary part is zero. Whether the norm inside the space equals the full norm agrees with the completeness expected for the space. The value of the norm inside is not compared with the program |
+| `rdm-ci-density`, `rdm-ci-density-mpfr` | In every enabled type: exact equality of orders 1 to 4 with the determinant-wise builder, and exact partial traces 4→3→2→1 for each removed spin and the sum. Chunk and tile boundaries and labels on and off: orders 1 and 2 in every type, orders 3 and 4 in binary64 (these paths do not depend on the type) |
+| the same | [`RDM-EQ-009`](../formulation/rdm/rdm.md#rdm-eq-009), orders 1 to 4, at $\mathcal M_S=0$ for even and odd states |
+| the same | [`RDM-EQ-025`](../formulation/rdm/rdm.md#rdm-eq-025), exact, seven spaces: zero leakage for CASCI, full CI and CISD of two electrons; nonzero for CISD of four electrons and three other truncated spaces. The states are real. The numerical split into the parts inside and outside comes from the M7 products in the restricted space and in the space of every determinant. The identity of the energy and residual terms is checked in binary64 |
+| the same | Solver states: traces and partial traces of orders 3 and 4 within the limits, first root of each space |
+| `rdm-ci-density-memory` | See [below](#memory-record-c) |
+| `rdm-ci-calibration-high` | See the [results](#calibration-results-c) |
+
+The evidence independent of MahoQC code is that of the oracle: the full square, and whether there is
+leakage. The size of the leakage is compared only in `rdm-ci-density`, with M7 products.
+
+<a id="memory-record-c"></a>
+**Memory charge.** `rdm-ci-density-memory` replaces the allocation functions of C++ and of GMP and compares the
+largest number of bytes held with the charge, for maximum orders 1 to 4 and five kinds of space (one, with more than one chunk, at order 2 only).
+The charge is the payload of the arrays; the temporary scalars of the functions are not in it. In the tested
+spaces the retained matrices agree to the byte, and no construction, spin sum, partial trace or peak exceeds its
+charge, in MPFR up to an allowance of 256 bytes for the temporary scalars. The closest peak in binary64
+is 5035088 of 5035152 bytes. In MPFR only the spin sums exceed their charge, by 120 bytes.
+The allowance is that of the tested spaces at 256 bits: the bytes of the temporary scalars grow with
+the precision, and no other precision was tested. This is no bound of the heap for every space, precision or library.
+
+A limit of exactly the charge is accepted. One byte less is refused before any density matrix is allocated;
+planning and the message use memory, and the test requires less than 8192 bytes for a refusal. The elements are
+bit-identical under the two limits compared, the charge itself and the largest `Index`. That no other sufficient
+limit changes them follows from the code, which uses the limit only for the refusal. Arguments are
+checked before the range of `Index`, and the range before the limit. MPFR covers two kinds of space only, one
+of them up to order 3, for time.
+
+This test found that a multiple-precision number allocates one word more than its limbs, observed with MPFR 4.2.2
+and limbs of 64 bits: 40 bytes at 256 bits, not 32. MPFR does not promise this. `scalar_bytes` in the
+library was corrected.
+
+<a id="tile-times"></a>
+**Chunk and tile sizes.** One time comparison on a **shared host** under other load, Release build, one thread, seconds of one construction;
+"both runs" are the first and last of each series and show the noise.
+
+| Case | 1024/256, both runs | Tile 64 | 128 | 512 | 1024 | Rows 256 to 4096 |
+| --- | --- | --- | --- | --- | --- | --- |
+| binary64, full CI (10,5,5), order 3 | 0.29, 0.29 | 0.25 | 0.27 | 0.28 | 0.28 | 0.27 to 0.28 |
+| binary64, full CI (10,5,5), order 4 | 1.26, 1.18 | 1.16 | 1.09 | 1.27 | 1.53 | 1.08 to 1.10 |
+| binary64, full CI (14,2,7), order 3 | 2.30, 2.28 | 2.37 | 2.23 | 2.51 | 2.84 | 2.28 to 2.40 |
+| binary64, full CI (12,6,6), order 2 | 1.43, 1.42 | 1.41 | 1.48 | 1.40 | 1.39 | 1.34 to 1.40 |
+| binary32, full CI (10,5,5), order 4 | 0.69, 0.68 | 0.75 | 0.75 | 0.74 | 0.88 | 0.68 to 0.72 |
+| binary128, full CI (8,4,4), order 4 | 5.64, 5.58 | 4.10 | – | – | 6.94 | – |
+| MPFR(256), full CI (8,4,4), order 3 | 3.53, 4.26 | 3.54 | – | – | 4.18 | – |
+
+No size is clearly better over the cases, so 1024 rows and 256 columns stay and are frozen. A tile of 64 was 27 %
+faster in the one binary128 case, without a gain in the common types.
+
+**Mutations**, each on a scratch copy and restricted to orders 3 and 4 where it touches the kernel; numbers are those of the [plan](#mutations):
+
+| Mutation | Failing test |
+| --- | --- |
+| 1: parity of alpha; of beta | `rdm-ci-density`, `rdm-ci-oracle`, `rdm-ci-calibration-high` |
+| 4: closed holes of the model; highest level one too low | the same three |
+| 5: bra and ket of the packed triangle exchanged | `rdm-ci-oracle` (complex kernel) |
+| 5: block offset shifted | the same three |
+| 6: last row chunk; last tile | `rdm-ci-density`, `rdm-ci-oracle` |
+| 6: last label | the same three |
+| 8: $K\cap A\ne\varnothing$ kept | `rdm-ci-density`, `rdm-ci-oracle` |
+| Element of zero contraction dropped at orders 3 and 4 | the same three; the calibration sees it at order 4 only through the changed matrix of order 3 |
+| The same at order 4 only | `rdm-ci-density`, `rdm-ci-oracle`; **not** `rdm-ci-calibration-high` |
+| 10: chunk, tile, index maps, strings, position tables, matrix of order 4, spin sums, partial trace, its tuple lists, significand or its extra word not charged; only the last step charged | `rdm-ci-density-memory` |
+| 10: limit one byte early or late; limit before the range; refusal after the first matrix | `rdm-ci-density-memory` |
+| Limits of orders 3 and 4: each cap doubled and halved; each number of decisive regimes one more and one less where possible; spin, energy or eigenvalue decisive | `rdm-ci-density` |
+
+With the elementwise comparison removed from `rdm-ci-density`, the fault at order 4 is still found by the squared
+Hamiltonian; with that removed too, the test passes. So traces and partial traces do not see it, and the elementwise
+comparison is the primary check.
+
+One mutation first survived: the temporary list omitted from the tuple lists of a partial trace. A direct
+evaluation up to 399 orbitals shows that it changes the charge only for one orbital at order 4. That
+value is now tested, and the mutation fails `rdm-ci-density-memory`.
+
+**Runs.** `ctest -R rdm` passed in the four build configurations of the project: 10 tests each in the Debug build with
+sanitizers and the Clang build, 12 each in the Debug and Release builds with binary128 and MPFR. A first run
+had failed in two: a sign conversion that only Clang reports, and an allocation function that the memory
+test had not replaced. `rdm-ci-density` was then shortened by omitting repetitions (orders 3 and 4 of the second root,
+and boundaries and labels of orders 3 and 4 outside binary64).
+After those runs the check of one orbital was added to `rdm-ci-density-memory`, and only that test was run again, in all four.
+In the Release build with every type the longest test takes 44 s (`rdm-ci-calibration`, of part B); of the new ones,
+`rdm-ci-density-memory` 35 s and `rdm-ci-calibration-high` 12 s. With sanitizers and every type, `rdm-ci-calibration` takes 397 s,
+`rdm-ci-density-mpfr` 287 s and `rdm-ci-density` 183 s. The times are from the shared host.
+
+**Not covered.** No external program was compared. In binary32 the energy and spin have no limit. The memory
+of a whole run, its messages and exit status belong to part E.
+
+<a id="record-part-c-fixes"></a>
+### Corrections of part C after the review
+
+2026-12-23. Only the memory test, this record and the
+[memory clarification of the design](../design/rdm.md#memory-part-c) changed. The library, limits, plan, tables and
+measured values of the calibration are the same, and nothing was calibrated again.
+
+| Correction | Content |
+| --- | --- |
+| Range of a sum | `rdm-ci-density-memory` had only cases in which a product leaves the range of `Index`. Two cases are new in which every product fits and a sum does not: the label catalogue plus its positions, and the matrices plus the spin sums of orders 1 and 2 (28490 orbitals). They compute sizes only |
+| Bit identity | The elements under the two limits were compared with `==`, which takes both signed zeros for equal. Now the bytes are compared in the binary types, and value, precision and sign in MPFR. A control in every enabled type requires that the two zeros differ |
+| Allowance | The comment states that the number of temporary scalars is fixed, not their bytes, and that 256 bytes are for 256 bits. The value is unchanged |
+| Records | The deviation from the plan, the truncated spaces, the binary32 trace, the cases of `rdm-ci-calibration-high`, the reach of the elementwise comparison, the content of the oracle for the squared Hamiltonian, and the scope of the [memory record](#memory-record-c) are stated more exactly above |
+
+**Runs.** Only `rdm-ci-density-memory`, on a shared host under other load; it passed in all four builds:
+
+| Build | Time |
+| --- | --- |
+| Release with binary128 and MPFR | 136 s |
+| Clang | 1.7 s |
+| Debug with sanitizers | 43 s |
+| Debug with sanitizers, binary128 and MPFR | 92 s |
+
+The first time is attributed to the load: later on the same host, copies compiled with the same flags took 19 s before the
+corrections and 24 s and 18 s after them. All sizes printed by the test are the same before and after.
+
+**Mutations** of scratch copies with the flags of the Release build with every type. The unchanged copy passes, also with
+the two new cases exchanged. In the sum, the result is still formed by the checked addition and only its flag is ignored;
+the checks of products stay.
+
+| Mutation | Result of `rdm-ci-density-memory` |
+| --- | --- |
+| Overflow of a sum ignored | Fails: catalogue plus label positions beyond the range: not refused |
+| The same, the two new cases exchanged | Fails: matrices plus spin sums beyond the range: not refused |
+| `==` as comparison in the binary types | Fails: binary32: the comparison of bits misses the sign of zero |
+| `==` as comparison in MPFR | Fails: mpfr: the comparison of bits misses the sign of zero |
+| Zeros of the matrices negated under the largest `Index`, every type | Fails: binary32 cube 1: the limit changes the elements |
+| The same in MPFR only | Fails: mpfr cube 1: the limit changes the elements |
+| Zeros negated in every type, `==` as comparison and its control removed | Passes: the former comparison does not see it |

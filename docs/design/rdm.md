@@ -3,6 +3,7 @@
 Status: M8, accepted by the owner on 2026-12-23. Part A is
 implemented, reviewed and corrected ([record](../verification/rdm.md#record-part-a)).
 Part B is implemented, reviewed and judged on 2026-12-23 ([record](../verification/rdm.md#record-part-b)).
+Part C is implemented, reviewed and judged on 2026-12-23 ([record](../verification/rdm.md#record-part-c)).
 The other parts are not implemented. Mathematics is in the
 [formulation](../formulation/rdm/rdm.md), scope and owner decisions in the
 [notes](../notes/rdm/m8-rdm-notes.md#scope), tests in the
@@ -133,7 +134,8 @@ For spin block $(k_{\alpha},k_{\beta})$ evaluate
    transition matrix uses two $X$ and stores full blocks.
 
 Rows are taken in chunks of at most 1024 and product columns in tiles of at
-most 256. These constants are fixed in the source, are calibrated once in part C,
+most 256. These constants are fixed in the source, were compared once with other sizes
+and frozen in part C ([times](../verification/rdm.md#tile-times)),
 and **do not depend on the memory limit**. The same input therefore gives the
 same numbers under every admissible `ci.memory_mib`. Columns are grouped by label
 code, so forbidden products are not formed and stay exact zeros. A bra and a ket
@@ -171,12 +173,14 @@ Clarified in implementation (M8 part B); the public header is
   electrons, with those of $K_{\alpha}$, exceed the highest excitation level of the space are
   skipped: adding electrons never lowers that number, so their rows are zero. The number of
   closed holes of an intermediate string is **not** restricted.
-- The kernel takes any order; `reduced_density` accepts orders 1 and 2 until part C.
+- The kernel takes any order; `reduced_density` accepts orders 1 to 4 since part C, which did
+  not change the kernel. Another chunk or tile size changes the rounding and hence repeats the
+  calibration.
 - `linalg` has GEMM for real types only. For a complex type, which only the tests
   instantiate, the kernel forms the products by a loop.
 - `density_steps` gives, per spin block, the scalars of a chunk and of a tile and the
   integers of the index maps, as checked upper bounds without labels. The string tables
-  of a step are named there and counted by the plan of part C.
+  of a step are counted by [`density_charge`](#memory-part-c).
 - The limits of the checks are `rounding_limit` in
   [`limits.hpp`](../../modules/rdm/include/mahoqc/rdm/limits.hpp), in `rdm` because they
   depend on sizes only.
@@ -354,6 +358,13 @@ decisive up to $\sqrt D\,n=12000$ and condition blocks of dimension 1152. In bin
 energy and the spin are never decisive. The norm of a condition block may be replaced by
 a lower bound, the Frobenius norm divided by $\sqrt d$.
 
+Owner decisions of 2026-12-23, which change no limit:
+
+1. Binary32 never decides the energy and the spin. This is accepted: they are reported as
+   `not_decisive` with a warning and exit status 0. A calibration per regime is not planned.
+2. The checks use the CI vector as it is given. Nothing is divided by its measured norm, so
+   an error of the norm is part of the defect.
+
 <a id="check-states"></a>
 ### Check states
 
@@ -421,6 +432,33 @@ $b\min(\mathrm{cols},256)^2$. Without chunks the largest $X$ of order 4 would be
 0.034, 0.12, 0.90, 7.0 and 50 MiB in binary64 for the five cases above; with chunks
 the last one is 26 MiB and the others are unchanged. Limits refuse; there is no disk
 storage of intermediates and no silent change of algorithm.
+
+<a id="memory-part-c"></a>
+Clarified in implementation (M8 part C). The state peak without eigenvalues and staging, which
+belong to parts D and E, is `density_charge` in
+[`density.hpp`](../../modules/ci/include/mahoqc/ci/density.hpp), a function of $n$, the electrons,
+the number of labels of the catalogue, the highest order and the type only:
+
+- **Terms.** The matrices of all orders, plus the retained spin sums of orders 1 and 2, plus the larger of
+  the largest construction step and the largest partial trace. The matrices include their
+  labels and position tables. A step includes the string tables and index maps, which
+  the table above does not name. The strings, tables and coefficients of the CI space are charged by M7
+  and are not repeated.
+- **Lists that grow** element by element are charged with twice their size and, while they move, three
+  times.
+- **Not charged.** The charge is the payload of the arrays, not a bound of the whole heap. The local scalars of the
+  functions are left out: their number does not depend on the space, but in MPFR each has a significand
+  on the heap, whose bytes grow with the precision.
+- **MPFR.** With MPFR 4.2.2 and limbs of 64 bits, the library used here, a significand was observed to be
+  allocated with one word more than its limbs: 40 bytes at 256 bits instead of 32. The interface of MPFR
+  does not promise this, so another version needs a new check. The charge counts that word. The planner of
+  M7 does not; it is unchanged.
+- **Order of the checks.** `reduced_densities` checks the arguments, then every count and byte size against the range of `Index`
+  (`unsupported`), and only then compares the charge with the limit (`invalid_input` at
+  `ci.memory_mib`), before any density matrix is allocated. Planning and the message of the error
+  use a little memory before that. A charge equal to the limit is accepted.
+- **Planner of M7.** Its functions belong to `mahoqc-ci` and count the charge of a run; the library
+  cannot use them. Part E adds the state peak to them.
 
 <a id="determinism"></a>
 ## Determinism

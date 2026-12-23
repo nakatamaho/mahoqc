@@ -24,7 +24,8 @@ enum class RoundingCheck {
 // The limit of a check on matrices up to `order` of a normalized state with
 // `determinants` coefficients; no value where the check is not decisive. That
 // follows from the type and the sizes only, never from a measured defect.
-// Orders 3 and 4 are not calibrated yet. A scale below one counts as one for
+// At orders 3 and 4 only the trace and the contraction to the next lower order
+// have a limit. A scale below one counts as one for
 // eigenvalues; other checks than energy and eigenvalue do not use it.
 //
 // Every argument is checked first, also where there is no limit: an order

@@ -421,9 +421,41 @@ def fixture():
     return "\n".join(out) + "\n"
 
 
+def check_squared(name, n, state, integrals, dumped):
+    """RDM-EQ-013 of the program against the norm of H' |state>, RDM-EQ-025.
+
+    `integrals` maps (p, q) to F_pq and (p, q, r, s) to (pq|rs). The image is
+    twice H' |state>, so that it stays an integer. Returns the number of
+    failures and whether the image leaves the space.
+    """
+    image = {}
+    for indices, value in integrals.items():
+        for spins in itertools.product((0, n), repeat=len(indices) // 2):
+            if len(indices) == 2:
+                (p, q), (first,) = indices, spins
+                operators, factor = [(p + first, True), (q + first, False)], 2 * value
+            else:
+                (p, q, r, s), (first, second) = indices, spins
+                operators = [(p + first, True), (r + second, True)]
+                operators += [(s + second, False), (q + first, False)]
+                factor = value
+            add(image, act(operators, state), Gaussian(factor))
+    norm = overlap(image, image).re
+    inside = overlap(*[{key: c for key, c in image.items() if key in state}] * 2).re
+    total, imaginary, complete = dumped
+    if 4 * total != norm or imaginary != 0 or (norm == inside) != bool(complete):
+        print(
+            f"{name}: squared Hamiltonian: computed {norm}/4 with {inside}/4 inside, "
+            f"program {dumped}",
+            file=sys.stderr,
+        )
+        return 1
+    return 0
+
+
 def check_ci_state(name, n, state, dumped):
     expected = {}
-    for k in (1, 2):
+    for k in (1, 2, 3, 4):
         vectors = {t: removed(t, state) for t in itertools.combinations(range(2 * n), k)}
         for upper, lower in itertools.combinations_with_replacement(vectors, 2):
             value = overlap(vectors[upper], vectors[lower])
@@ -447,7 +479,8 @@ def check_ci(program):
         print(run.stderr or "incomplete dump", file=sys.stderr)
         return 1
     states = elements = failures = 0
-    name, n, state, dumped = None, 0, {}, {}
+    squares = 0
+    name, n, state, dumped, integrals = None, 0, {}, {}, {}
     for line in lines:
         kind, *fields = line.split()
         if kind in ("ci", "end"):
@@ -456,10 +489,16 @@ def check_ci(program):
                 states += 1
                 elements += len(dumped)
             if kind == "ci":
-                name, n, state, dumped = fields[0], int(fields[1]), {}, {}
+                name, n, state, dumped, integrals = fields[0], int(fields[1]), {}, {}, {}
         elif kind == "coefficient":
             pattern, re, im = map(int, fields)
             state[pattern] = Gaussian(re, im)
+        elif kind == "integral":
+            *indices, value = map(int, fields)
+            integrals[tuple(indices)] = value
+        elif kind == "squared":
+            failures += check_squared(name, n, state, integrals, tuple(map(int, fields)))
+            squares += 1
         else:
             k, *values = map(int, fields)
             key = tuple(values[:k]), tuple(values[k : 2 * k])
@@ -467,10 +506,13 @@ def check_ci(program):
                 print(f"{name}: element {key} twice", file=sys.stderr)
                 return 1
             dumped[key] = tuple(values[2 * k :])
-    if states < 100 or elements == 0:
-        print(f"only {states} states", file=sys.stderr)
+    if states < 100 or elements == 0 or squares < 14:
+        print(f"only {states} states and {squares} squares", file=sys.stderr)
         return 1
-    print(f"{states} states, {elements} nonzero elements agree" if not failures else "FAILED")
+    if failures:
+        print("FAILED")
+    else:
+        print(f"{states} states, {elements} nonzero elements, {squares} squares agree")
     return 1 if failures else 0
 
 

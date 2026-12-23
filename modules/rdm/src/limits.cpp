@@ -11,7 +11,8 @@ namespace mahoqc::rdm {
 
 namespace {
 
-// docs/verification/rdm.md, "Calibration of orders 1 and 2: results". A size
+// docs/verification/rdm.md, "Calibration of orders 1 and 2: results" and
+// "Calibration of orders 3 and 4: results". A size
 // sqrt(determinants) * orbitals up to the bound belongs to the regime.
 constexpr std::array<Index, 4> regime_bounds{200, 600, 2600, 12000};
 constexpr std::size_t unmeasured = regime_bounds.size();
@@ -30,22 +31,31 @@ std::size_t regime_of(Index determinants, Index orbitals) {
 }
 
 struct Calibration {
-    int cap;                      // the largest limit is 2^-cap
-    std::size_t binary32_regimes; // the first regimes decisive in binary32
+    int cap; // the largest limit is 2^-cap
+    // The number of first regimes that are measured and decisive.
+    std::size_t binary32;
+    std::size_t binary64;
+    std::size_t higher; // binary128 and MPFR
 };
 
-constexpr Calibration calibration_of(RoundingCheck check) {
+constexpr Calibration calibration_of(RoundingCheck check, Index order) {
+    constexpr Calibration none{0, 0, 0, 0};
     switch (check) {
     case RoundingCheck::trace:
-        return {10, 2};
+        return order <= 2   ? Calibration{10, 2, 4, 4}
+               : order == 3 ? Calibration{10, 2, 4, 3}
+                            : Calibration{10, 2, 3, 3};
     case RoundingCheck::contraction:
-        return {9, 4};
+        return order <= 2   ? Calibration{9, 4, 4, 4}
+               : order == 3 ? Calibration{9, 4, 4, 3}
+                            : Calibration{9, 3, 3, 3};
+    // These use orders 1 and 2 only.
     case RoundingCheck::spin:
-        return {16, 0};
+        return order <= 2 ? Calibration{16, 0, 4, 4} : none;
     case RoundingCheck::energy:
-        return {20, 0};
+        return order <= 2 ? Calibration{20, 0, 4, 4} : none;
     case RoundingCheck::eigenvalue:
-        return {15, 3};
+        return order <= 2 ? Calibration{15, 3, 4, 4} : none;
     }
     throw Error(ErrorKind::internal_error, "rdm: an unknown rounding check");
 }
@@ -67,11 +77,12 @@ std::optional<Real> rounding_limit(RoundingCheck check, Index order, Index deter
         !(scale >= Real(0))) {
         throw Error(ErrorKind::internal_error, "rdm: invalid arguments for the limit of a check");
     }
-    const Calibration calibration = calibration_of(check);
+    const Calibration calibration = calibration_of(check, order);
     const std::size_t regime = regime_of(determinants, orbitals);
-    const std::size_t measured =
-        std::is_same_v<Real, Binary32> ? calibration.binary32_regimes : unmeasured;
-    if (order > 2 || regime >= measured ||
+    const std::size_t measured = std::is_same_v<Real, Binary32>   ? calibration.binary32
+                                 : std::is_same_v<Real, Binary64> ? calibration.binary64
+                                                                  : calibration.higher;
+    if (regime >= measured ||
         (check == RoundingCheck::eigenvalue && dimension > largest_dimension)) {
         return std::nullopt;
     }

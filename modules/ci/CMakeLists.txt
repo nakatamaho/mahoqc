@@ -1,5 +1,5 @@
 # Determinant CI (M7 parts A-E), see docs/design/ci.md, and its density matrices
-# (M8 part B), see docs/design/rdm.md.
+# (M8 parts B and C), see docs/design/rdm.md.
 add_library(mahoqc_ci src/strings.cpp src/space.cpp src/spin.cpp src/integrals.cpp
             src/hamiltonian.cpp src/solver.cpp src/orbitals.cpp src/restriction.cpp src/density.cpp)
 add_library(mahoqc::ci ALIAS mahoqc_ci)
@@ -35,7 +35,7 @@ target_link_libraries(test_ci_solver PRIVATE mahoqc::ci mahoqc_warnings)
 add_test(NAME ci-solver COMMAND test_ci_solver)
 set_tests_properties(ci-solver PROPERTIES LABELS "M7;ci")
 
-# Density matrices (M8 part B, docs/verification/rdm.md): exact elements, the
+# Density matrices (M8 parts B and C, docs/verification/rdm.md): exact elements, the
 # states of the solver and the calibration of the rounding checks.
 add_executable(test_ci_density tests/test_density.cpp)
 target_include_directories(test_ci_density PRIVATE src)
@@ -46,10 +46,17 @@ if(MAHOQC_ENABLE_MPFR)
     add_test(NAME rdm-ci-density-mpfr COMMAND test_ci_density mpfr)
     set_tests_properties(rdm-ci-density-mpfr PROPERTIES LABELS "M8;ci;rdm")
 endif()
+# The memory charge against the allocations. It replaces operator new.
+add_executable(test_ci_density_memory tests/test_density_memory.cpp)
+target_link_libraries(test_ci_density_memory PRIVATE mahoqc::ci mahoqc_warnings)
+add_test(NAME rdm-ci-density-memory COMMAND test_ci_density_memory)
+set_tests_properties(rdm-ci-density-memory PROPERTIES LABELS "M8;ci;rdm")
 add_executable(calibrate_ci_density tests/calibrate_density.cpp)
 target_link_libraries(calibrate_ci_density PRIVATE mahoqc::ci mahoqc_warnings)
 add_test(NAME rdm-ci-calibration COMMAND calibrate_ci_density)
 set_tests_properties(rdm-ci-calibration PROPERTIES LABELS "M8;ci;rdm")
+add_test(NAME rdm-ci-calibration-high COMMAND calibrate_ci_density high)
+set_tests_properties(rdm-ci-calibration-high PROPERTIES LABELS "M8;ci;rdm")
 
 # The independent determinant verifier checks the dump of the same cases
 # (docs/verification/ci.md, "Independent determinant verifier"). It uses the

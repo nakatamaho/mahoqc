@@ -1,9 +1,11 @@
-// M8 part B: calibration of the rounding checks of orders 1 and 2
-// (docs/verification/rdm.md, "Calibration of orders 1 and 2").
+// M8 parts B and C: calibration of the rounding checks (docs/verification/rdm.md,
+// "Calibration of orders 1 and 2" and "Calibration of orders 3 and 4").
 //
-//   calibrate_ci_density                    regimes R1 and R2, every type; fails
-//                                           if a limit does not separate
+//   calibrate_ci_density                    orders 1 and 2, regimes R1 and R2, every
+//                                           type; fails if a limit does not separate
+//   calibrate_ci_density high               the same for orders 3 and 4, small cases
 //   calibrate_ci_density TYPE|faults CASE   print the measurements of one case
+//   calibrate_ci_density TYPE|faults CASE ORDER     the same for order 3 or 4
 #include "density_reference.hpp"
 
 #include "mahoqc/core/decimal.hpp"
@@ -61,6 +63,15 @@ std::vector<Item> items() {
             {"fci-12", 4, orbitals(0, 0, 12, false), 6, 6, Model::fci}};
 }
 
+// The cases of orders 3 and 4: the CISD case of 24 orbitals is replaced.
+std::vector<Item> high_items() {
+    auto list = items();
+    std::erase_if(list, [](const Item& item) { return item.name == "cisd-24"; });
+    list.push_back({"cisd-9", 2, orbitals(4, 0, 5, false), 4, 4, Model::cisd});
+    list.push_back({"cisd-14", 3, orbitals(4, 0, 10, false), 4, 4, Model::cisd});
+    return list;
+}
+
 constexpr std::size_t check_count = 7;
 constexpr std::array<const char*, check_count> names{"trace",    "contraction", "spin", "energy",
                                                      "one_hole", "q",           "g"};
@@ -107,6 +118,44 @@ template <RealScalar R> R eigenvalue_defect(const std::optional<R>& lowest, cons
     return math::max(R(0), finite<R>(ratio, "a lowest eigenvalue divided by its scale"));
 }
 
+// The planned vector, normalized in the type under test.
+template <RealScalar R> linalg::Vector<R> planned_vector(const CiSpace& ci, bool decaying) {
+    const Index alpha = ci.alpha().electrons(), beta = ci.beta().electrons();
+    linalg::Vector<R> column(ci.dimension());
+    const Index n = ci.alpha().orbital_count();
+    testing::Dyadic number;
+    const auto patterns = testing::determinants(ci);
+    Index least = 2 * n, reference = 0;
+    for (Index i = 0; i < column.size(); ++i) {
+        column(i) = number.value<R>();
+        const auto pattern = patterns[static_cast<std::size_t>(i)];
+        const testing::Pattern low =
+            ((testing::Pattern{1} << alpha) - 1) | (((testing::Pattern{1} << beta) - 1) << n);
+        const Index level = std::popcount(pattern & ~low);
+        for (Index l = 0; decaying && l < level; ++l) {
+            column(i) /= R(8);
+        }
+        if (level < least) {
+            least = level;
+            reference = i;
+        }
+    }
+    if (decaying) {
+        column(reference) = R(1);
+    }
+    // Summed from small to large blocks of terms would hide nothing: the
+    // rounding of the norm belongs to a clean state.
+    R square(0);
+    for (Index i = 0; i < column.size(); ++i) {
+        square += column(i) * column(i);
+    }
+    const R norm = math::sqrt(square);
+    for (Index i = 0; i < column.size(); ++i) {
+        column(i) /= norm;
+    }
+    return column;
+}
+
 template <RealScalar R> struct Problem {
     const CiSpace& space;
     rdm::Electrons electrons;
@@ -116,38 +165,7 @@ template <RealScalar R> struct Problem {
 
     Problem(const CiSpace& ci, bool decaying)
         : space(ci), electrons{ci.alpha().electrons(), ci.beta().electrons()},
-          hamiltonian(ci.alpha().orbitals()), column(ci.dimension()) {
-        const Index n = ci.alpha().orbital_count();
-        testing::Dyadic number;
-        const auto patterns = testing::determinants(ci);
-        Index least = 2 * n, reference = 0;
-        for (Index i = 0; i < column.size(); ++i) {
-            column(i) = number.value<R>();
-            const auto pattern = patterns[static_cast<std::size_t>(i)];
-            const testing::Pattern low = ((testing::Pattern{1} << electrons.alpha) - 1) |
-                                         (((testing::Pattern{1} << electrons.beta) - 1) << n);
-            const Index level = std::popcount(pattern & ~low);
-            for (Index l = 0; decaying && l < level; ++l) {
-                column(i) /= R(8);
-            }
-            if (level < least) {
-                least = level;
-                reference = i;
-            }
-        }
-        if (decaying) {
-            column(reference) = R(1);
-        }
-        // Summed from small to large blocks of terms would hide nothing: the
-        // rounding of the norm belongs to a clean state.
-        R square(0);
-        for (Index i = 0; i < column.size(); ++i) {
-            square += column(i) * column(i);
-        }
-        const R norm = math::sqrt(square);
-        for (Index i = 0; i < column.size(); ++i) {
-            column(i) /= norm;
-        }
+          hamiltonian(ci.alpha().orbitals()), column(planned_vector<R>(ci, decaying)) {
         const ReplacementTable a(ci.alpha(), ci.alpha_groups()), b(ci.beta(), ci.beta_groups());
         const Replacements tables{a, b};
         spin = spin_expectation<R>(ci, tables, column.view());
@@ -401,6 +419,167 @@ template <RealScalar R> void compare_faults(const Item& item, bool print) {
     }
 }
 
+// Orders 3 and 4: the trace of `upper` and its contraction to `lower`.
+constexpr std::array<RoundingCheck, 2> high_checks{RoundingCheck::trace,
+                                                   RoundingCheck::contraction};
+
+template <RealScalar R>
+std::array<R, 2> measure_high(const rdm::DensityMatrix<R>& lower,
+                              const rdm::DensityMatrix<R>& upper,
+                              LaterFault fault = LaterFault::none) {
+    Defects<R> defects;
+    const rdm::Electrons electrons = upper.electrons();
+    for (Index k = 0; k <= upper.order(); ++k) {
+        const Index exact = rdm::exact_block_trace(electrons, upper.order(), k);
+        if (exact != 0) {
+            const R target = math::from_integer<R>(exact);
+            defects.raise(0, math::abs<R>(rdm::block_trace(upper, k) - target) / target);
+        }
+    }
+    const auto blocks = static_cast<std::size_t>(upper.order());
+    for (const auto removed :
+         {rdm::RemovedSpin::alpha, rdm::RemovedSpin::beta, rdm::RemovedSpin::summed}) {
+        auto partial = rdm::partial_trace(upper, removed);
+        if (fault == LaterFault::factor && removed != rdm::RemovedSpin::summed) {
+            partial.factors.assign(blocks, removed == rdm::RemovedSpin::alpha ? electrons.alpha
+                                                                              : electrons.beta);
+        }
+        if (fault == LaterFault::factor_summed && removed == rdm::RemovedSpin::summed) {
+            partial.factors.assign(blocks, electrons.alpha + electrons.beta);
+        }
+        defects.raise(1, rdm::contraction_defect(partial, lower));
+    }
+    return {defects.value[0], defects.value[1]};
+}
+
+template <RealScalar Tested>
+std::optional<Tested> high_limit(const Strings& strings, std::size_t check, Index order) {
+    return rdm::rounding_limit<Tested>(high_checks[check], order, strings.space.dimension(),
+                                       strings.alpha.orbital_count(),
+                                       {strings.alpha.electrons(), strings.beta.electrons()});
+}
+
+template <RealScalar R>
+void clean_high(const Item& item, const char* type, std::span<const Index> orders, bool print) {
+    const Strings strings(item);
+    for (const bool decaying : {false, true}) {
+        const auto column = planned_vector<R>(strings.space, decaying);
+        rdm::DensityMatrix<R> lower =
+            reduced_density<R>(strings.space, column.view(), orders.front() - 1);
+        for (const Index order : orders) {
+            auto upper = reduced_density<R>(strings.space, column.view(), order);
+            const auto defects = measure_high<R>(lower, upper);
+            for (std::size_t c = 0; c < high_checks.size(); ++c) {
+                const auto limit = high_limit<R>(strings, c, order);
+                if (print) {
+                    std::cout << "clean " << type << " R" << item.regime << ' ' << item.name
+                              << (decaying ? " decaying " : " flat ") << names[c] << " k=" << order
+                              << ' ' << short_text(defects[c])
+                              << " limit=" << (limit ? short_text(*limit) : "none") << std::endl;
+                } else if (limit && !(R(8) * defects[c] < *limit)) {
+                    throw std::runtime_error(std::string(type) + ' ' + item.name + ' ' + names[c] +
+                                             ": the headroom is lost: " + short_text(defects[c]));
+                }
+            }
+            lower = std::move(upper);
+        }
+    }
+}
+
+std::vector<Named> high_faults() {
+    auto list = faults();
+    std::erase_if(list, [](const Named& named) {
+        return named.later == LaterFault::exchanged || named.later == LaterFault::half ||
+               named.later == LaterFault::one_particle_sign;
+    });
+    list.push_back({"disjoint", {.disjoint = true}, LaterFault::none, {}});
+    return list;
+}
+
+template <RealScalar R>
+void faults_high(const Item& item, std::span<const Index> orders, bool print) {
+    const Strings strings(item);
+    const auto patterns = testing::determinants(strings.space);
+    for (const bool decaying : {false, true}) {
+        const auto column = planned_vector<R>(strings.space, decaying);
+        std::vector<R> values;
+        for (Index i = 0; i < column.size(); ++i) {
+            values.push_back(column(i));
+        }
+        const auto build = [&](Index order, const testing::Fault& fault) {
+            return faulty<R>(strings.space, patterns, values, order, fault);
+        };
+        for (const Index order : orders) {
+            for (const Named& named : high_faults()) {
+                // Without closed orbitals the model rule drops nothing.
+                if (named.fault.closed_holes && !strings.alpha.truncated()) {
+                    continue;
+                }
+                rdm::DensityMatrix<R> lower =
+                    build(order - 1, named.fault.disjoint ? testing::Fault{} : named.fault);
+                auto upper = build(order, named.fault);
+                if (named.later == LaterFault::offset) {
+                    shift(lower);
+                    shift(upper);
+                }
+                const auto defects = measure_high<R>(lower, upper, named.later);
+                for (std::size_t c = 0; c < high_checks.size(); ++c) {
+                    const R& defect = defects[c];
+                    const bool visible = !(R(1000000000) * defect < R(1));
+                    if (print) {
+                        std::cout << "fault R" << item.regime << ' ' << item.name
+                                  << (decaying ? " decaying " : " flat ") << named.name << ' '
+                                  << names[c] << " k=" << order << ' ' << (visible ? "" : "unseen ")
+                                  << (named.relevant[c] ? "" : "other ") << short_text(defect)
+                                  << std::endl;
+                        continue;
+                    }
+                    if (named.fault.disjoint && visible) {
+                        throw std::runtime_error(item.name +
+                                                 ": a trace sees elements without a common index");
+                    }
+                    if (!visible || !named.relevant[c]) {
+                        continue;
+                    }
+                    const auto detected = [&]<RealScalar Tested>() {
+                        const auto limit = high_limit<Tested>(strings, c, order);
+                        if (limit && !(Tested(4) * *limit <= Tested(defect))) {
+                            throw std::runtime_error(item.name + ' ' + named.name + ' ' + names[c] +
+                                                     ": the margin is lost");
+                        }
+                    };
+                    detected.template operator()<Binary32>();
+                    detected.template operator()<Binary64>();
+                }
+            }
+        }
+    }
+}
+
+void run_high(const Item& item, std::string_view type, std::span<const Index> orders) {
+    const bool print = !type.empty();
+    const auto wanted = [&](std::string_view name) { return !print || type == name; };
+    if (wanted("faults")) {
+        faults_high<Binary64>(item, orders, print);
+    }
+    if (wanted("binary32")) {
+        clean_high<Binary32>(item, "binary32", orders, print);
+    }
+    if (wanted("binary64")) {
+        clean_high<Binary64>(item, "binary64", orders, print);
+    }
+#if defined(MAHOQC_ENABLE_BINARY128)
+    if (wanted("binary128")) {
+        clean_high<Binary128>(item, "binary128", orders, print);
+    }
+#endif
+#if defined(MAHOQC_ENABLE_MPFR)
+    if (wanted("mpfr")) {
+        clean_high<MultiPrecision>(item, "mpfr", orders, print);
+    }
+#endif
+}
+
 // The guards above see an infinity and a NaN.
 template <RealScalar R> void guard_checks() {
     const R infinity = R(1) / R(0), undefined = infinity - infinity;
@@ -434,10 +613,34 @@ template <RealScalar R> void guard_checks() {
 int main(int argc, char** argv) {
     try {
         establish_numerical_context();
-        const std::string_view type = argc == 3 ? argv[1] : "";
-        if (argc != 1 && argc != 3) {
-            throw std::runtime_error("usage: calibrate_ci_density [TYPE|faults CASE]");
+        const std::string_view first = argc > 1 ? argv[1] : "";
+        if (argc > 4 || (argc == 2 && first != "high")) {
+            throw std::runtime_error("usage: calibrate_ci_density [high | TYPE|faults CASE [3|4]]");
         }
+        if (argc == 2 || argc == 4) {
+            const std::string_view wanted = argc == 4 ? argv[3] : "";
+            if (argc == 4 && wanted != "3" && wanted != "4") {
+                throw std::runtime_error("an order is 3 or 4");
+            }
+            const std::vector<Index> orders =
+                argc == 2 ? std::vector<Index>{3, 4} : std::vector<Index>{wanted == "3" ? 3 : 4};
+            // Every fault and both decisions in a short time; the records have the rest.
+            constexpr std::string_view short_list[]{"fci-4", "fci-5", "cisd-7-open",
+                                                    "fci-6-labels"};
+            bool known = false;
+            for (const Item& item : high_items()) {
+                if (argc == 4 ? item.name == argv[2]
+                              : std::ranges::find(short_list, item.name) != std::end(short_list)) {
+                    known = true;
+                    run_high(item, argc == 4 ? first : "", orders);
+                }
+            }
+            if (!known) {
+                throw std::runtime_error("unknown case");
+            }
+            return 0;
+        }
+        const std::string_view type = argc == 3 ? argv[1] : "";
         if (argc == 1) {
             guard_checks<Binary32>();
             guard_checks<Binary64>();

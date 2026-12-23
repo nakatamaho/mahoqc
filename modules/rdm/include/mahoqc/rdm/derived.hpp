@@ -49,6 +49,12 @@ template <typename Scalar> struct PartialTrace {
 template <typename Scalar>
 PartialTrace<Scalar> partial_trace(const DensityMatrix<Scalar>& density, RemovedSpin removed);
 
+// The most bytes that partial_trace of a matrix of this order, 2 to 4, holds at
+// one time besides `values`: the factors and the lists of the canonical tuples
+// of one spin block. A size beyond the range of Index is an Error of kind
+// unsupported.
+Index partial_trace_work(Index orbitals, Index order);
+
 // The largest |partial trace - factor * lower| over all stored elements, where
 // `lower` was built on its own. Zero without elements; a value that is not
 // finite is returned as it is.
