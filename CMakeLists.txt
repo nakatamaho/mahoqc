@@ -107,6 +107,7 @@ add_subdirectory(modules/symmetry)
 add_subdirectory(modules/optimization)
 add_subdirectory(modules/frequencies)
 add_subdirectory(modules/scf_gradient)
+add_subdirectory(modules/rdm)
 add_subdirectory(modules/posthf)
 add_subdirectory(modules/ci)
 

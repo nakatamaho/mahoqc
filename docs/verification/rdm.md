@@ -1,7 +1,8 @@
 # Verification of the reduced density matrices
 
-Plan for M8, accepted by the owner on 2026-12-23; no
-implementation exists and no result below is claimed. It covers the [derivation](../derivations/rdm/rdm.md), the
+Plan for M8, accepted by the owner on 2026-12-23. Part A is implemented, reviewed
+and corrected; its results are in the [record](#record-part-a) and the
+[corrections](#record-part-a-fixes), and no other result is claimed. The plan covers the [derivation](../derivations/rdm/rdm.md), the
 [formulation](../formulation/rdm/rdm.md) and the
 [design parts A–F](../design/rdm.md#implementation-parts). Results will be recorded
 per part, separately for source fidelity, mathematical correctness and
@@ -22,7 +23,7 @@ reading of the remaining pages; the primary sources of T2' have not been seen.
 <a id="mathematical-checks"></a>
 ## Mathematical checks
 
-`tools/symbolic/verify_rdm.py` (part A) verifies the
+[`tools/symbolic/verify_rdm.py`](../../tools/symbolic/verify_rdm.py) (part A) verifies the
 [transformations](../derivations/rdm/rdm.md#transformations-and-checks)
 RDM-TR-001 to RDM-TR-007 in exact arithmetic. It names source and target
 equations and assumptions, and requires differences to vanish exactly; an
@@ -47,7 +48,7 @@ approximate check is labelled as one.
 <a id="independent-verifier"></a>
 ## Independent verifier
 
-`tools/reference/rdm-oracle.py` uses the Python standard library, and `mpmath` where
+[`tools/reference/rdm-oracle.py`](../../tools/reference/rdm-oracle.py) uses the Python standard library, and `mpmath` where
 non-rational numbers occur; no NumPy. It represents a determinant by a bit pattern,
 applies creation and annihilation operators **one at a time** as in
 [`NOT-EQ-011`](../formulation/notation.md#not-eq-011) and sums the overlaps. It uses no
@@ -233,6 +234,182 @@ first-order sensitivity [`RDM-EQ-023`](../formulation/rdm/rdm.md#rdm-eq-023).
 <a id="implementation-acceptance"></a>
 ## Implementation acceptance
 
-Every part runs the suites without `regression:*` once in each of the four build
-configurations, the repository checks and its mutations, and shows unchanged M7
-outputs. The whole suites run at closure. No part has been implemented.
+Every part runs its own tests, and the tests of any existing code it changes, once in
+each of the four build configurations, the repository checks and its mutations. A part
+that changes the code of existing programs shows unchanged M7 outputs. The whole suites
+run at closure.
+
+<a id="record-part-a"></a>
+## Implementation record, part A
+
+2026-12-23. The results of this section up to the
+[corrections](#record-part-a-fixes) are those of the code before its review. Module [`rdm`](../../modules/rdm), the
+independent verifier and the exact checks. Nothing here concerns matrices built from
+CI vectors: construction, tolerances and their calibration belong to later parts.
+
+**Mathematical correctness.** `verify_rdm.py` (CTest `symbolic-rdm`) finds every
+difference exactly zero.
+
+| Transformation | Universal: every coincidence pattern, 64 states of six modes | Finite evidence |
+| --- | --- | --- |
+| RDM-TR-001 | Antisymmetry of annihilators | String form at orders 1 to 4 for all electron counts of three orbitals and a truncated set; selection by spin and label; exchange of bra and ket |
+| RDM-TR-002 | | Traces and partial traces at orders 1 to 4 for all electron counts of three orbitals, including a zero factor; spin sums of a triplet; vanishing singlet–triplet spin sum; spin exchange |
+| RDM-TR-003 | Products of two one-electron operators (15 patterns); [`RDM-EQ-108`](../derivations/rdm/rdm.md#rdm-eq-108) (15 patterns) | Energy, both spin forms, one-body squares, squared Hamiltonian; the leakage terms for four spaces without and two with leakage |
+| RDM-TR-004 | [`RDM-EQ-112`](../derivations/rdm/rdm.md#rdm-eq-112) (15 patterns); the operator forms of T1 and T2 (203 patterns); the border | Full quadratic forms of P, Q, G, T1 and T2' with a nonzero border; exact inertia of all conditions; a doubled border is not positive |
+| RDM-TR-005 | | One determinant at orders 1 to 4, inactive orbitals, conjugation of natural orbitals |
+| RDM-TR-006 | | The bound for 24 vectors with known rational spectrum |
+| RDM-TR-007 | | Positions for $n\le5$, addresses for $n\le4$, orders 1 to 4 |
+
+**Implementation correctness.** The [fixture](../../modules/rdm/tests/data/rdm-fixture.txt)
+holds 16 states, ten real and six complex. Its elements, traces, energies and matrices
+are integers exact in binary32. Its `lowest` records are not: they are numerical
+eigenvalues from `mpmath` with 50 decimal working digits, written with at most 40
+significant digits, and as zero below $10^{-40}$ in magnitude. The header records seed,
+provenance and the command that regenerates it.
+CTest `rdm-oracle-fixture` recomputes it. `rdm-density` (`rdm-density-mpfr` for MPFR)
+requires **equality** for elements, traces, partial traces with their factors, spin
+sums, energies, both spin forms, transition matrices and the matrices of P, Q, G, T1
+and T2', in every enabled real type for the real states and in `std::complex<double>`
+for all states. T2 is compared with the leading part of T2'. Lowest eigenvalues and
+natural orbitals are compared within $64\,d\,\varepsilon\max(1,\lVert M\rVert_F)$ for
+dimension $d$, the form of the backward error of the eigensolver; this is a test
+allowance, not a tolerance of the program. This comparison is numerical and proves no
+positivity; the exact statement for the examples is the $LDL^{\dagger}$ inertia of
+`symbolic-rdm`. `rdm-packed` compares the index map with
+sorted tuples for $n\le5$ and all orders, and checks the refusal of sizes out of
+range. `rdm-module-boundaries` checks the dependencies on `core` and `linalg` in the
+target graph and in the includes.
+
+The [analytic cases](#analytic-cases) are covered by the states of the fixture and by
+direct checks, except that [`RDM-EQ-014`](../formulation/rdm/rdm.md#rdm-eq-014) is
+evaluated as a determinant at order 2 only; orders 3 and 4 of the determinants are
+compared with the verifier.
+
+**Mutations**, each on a scratch copy; numbers are those of the [plan](#mutations):
+
+| Mutation | Failing test |
+| --- | --- |
+| 2: factor $N_\alpha$; division by the factor | `rdm-density` |
+| 3: lower indices exchanged in the energy; factor one half omitted | `rdm-density` |
+| 5: packed triangle transposed (first seen by the complex instantiation) | `rdm-density` |
+| 5: block offset shifted by one; `element` with a wrong block offset | `rdm-packed`, `rdm-density`; `rdm-density` |
+| 7: every sign in Q (5), G (2), T1 (4) and T2 (6) | `rdm-density` |
+| 7: border of T2' negated, halved, dropped; its rows reversed | `rdm-density` |
+| 12: natural orbital coefficients not conjugated | `rdm-density` |
+| `element` without the row sign; without any sign | `rdm-density` |
+| Label product by OR; label of a created operator omitted | `rdm-density` |
+| Constant of the first spin form; one half of the second; norm replaced by one in T1 | `rdm-density` |
+
+In the first run two sign changes in Q survived. Both stood in terms with
+$\delta_{PS}$, which cannot occur for increasing pairs in the evaluated triangle; the
+unreachable code was removed. Mutations 1, 4, 6, 8 to 11 and 13 concern later parts.
+
+**Test runs**, 2026-12-23, on a shared host, `ctest -j2`, all on the code before the
+review; none of them is a run of the corrected code. The build logs of these runs contain no compiler warning. No test failed in them.
+
+| Build configuration | Tests run | Passed | Wall time |
+| --- | --- | ---: | ---: |
+| GCC, Debug, sanitizers | Whole suite without `regression:*` | 247 of 247 | 4629 s |
+| Clang, Release | Whole suite without `regression:*` | 247 of 247 | 700 s |
+| GCC, Debug, sanitizers, binary128, MPFR | `ctest -R rdm` | 6 of 6 | 7 s |
+| GCC, Release, binary128, MPFR | `ctest -R rdm` | 6 of 6 | 6 s |
+
+The two whole suites ran before the owner's rule of 2026-12-23 that a part runs only
+its own tests and the tests of existing code it changes. In the two configurations with
+MPFR the whole suites were started, stopped on purpose and count as nothing: the tests
+of the other modules were **not** run there with this part. Part A changes no existing
+code. Later parts and all fixes run their own tests only, as stated under
+[implementation acceptance](#implementation-acceptance); the whole suites run at
+milestone closure.
+
+Wall time of each test in seconds, in the order of the configurations above:
+
+| Test | GCC Debug | Clang Release | GCC Debug, MPFR | GCC Release, MPFR |
+| --- | ---: | ---: | ---: | ---: |
+| `rdm-packed` | 0.23 | 0.02 | 0.15 | 0.02 |
+| `rdm-density` | 1.46 | 0.06 | 1.80 | 0.39 |
+| `rdm-density-mpfr` | not built | not built | 4.95 | 0.59 |
+| `rdm-module-boundaries` | 0.06 | 0.10 | 0.04 | 0.08 |
+| `rdm-oracle-fixture` | 23.05 | 5.59 | 5.28 | 5.67 |
+| `symbolic-rdm` | 2.21 | 2.90 | 2.30 | 2.66 |
+
+The times depend on the load of the host. All are below the 30 s of the
+[run-time rule](README.md#test-run-time).
+
+<a id="record-part-a-fixes"></a>
+### Corrections after the review
+
+Criteria, fixed before the corrections were written:
+
+| Subject | Criterion | Test |
+| --- | --- | --- |
+| Finite check of [`RDM-EQ-017`](../formulation/rdm/rdm.md#rdm-eq-017) | Three orbitals, so that every term of Q occurs with a nonzero element; without the terms $\delta_{PS}\gamma^{R}_{Q}$ and $\delta_{QR}\gamma^{S}_{P}$ the full quadratic form differs | `symbolic-rdm` |
+| Partial-trace defect that is not finite | An infinity and a NaN are both returned, in the real and, for complex scalars, in the imaginary part | `rdm-density`, `rdm-density-mpfr` |
+| Moves of both containers | Construction, assignment over another matrix and to itself; the destination has the content, labels and element access of the source; the source has no orbitals, electrons, labels or elements, and refuses every orbital | `rdm-density`, `rdm-density-mpfr` |
+| `labels()` | Not available for a temporary, constant or not; available for a constant object | compile time, `rdm-density` |
+| Element access of the container | Every pair of canonical tuples for $n\le5$ and orders 1 to 4 finds the element whose address follows from sorted tuples, in both orders of row and column, and so does the checked position; elements between blocks are zero | `rdm-packed` |
+| Sizes, electron counts, exact traces | Refusal before any arithmetic with an invalid argument, seen by the sanitizer; zero for an exhausted spin even when the other coefficient does not fit; an error for a nonzero trace that does not fit | `rdm-packed`, `rdm-density` |
+
+**Before the corrections.** The review ran the existing `rdm` tests once in each of the
+four configurations; all passed. It found no wrong number, sign or conjugation. These
+runs are history, not evidence for the corrected code.
+
+**Finite checks of RDM-TR-004.** With three orbitals the matrices have the dimensions
+15 (P), 15 (Q), 36 (G), 20 (T1) and 96 (T2', of which 6 border rows), for each of the
+electron counts (1, 1), (2, 1), (1, 0) and (2, 2), with three random complex vectors
+each. The random numbers of the later checks change with this; all 35 checks pass
+and their printed names and counts are unchanged. With both terms $\delta_{PS}$ and
+$\delta_{QR}$ removed from the formula of Q, the checks of the full quadratic forms and
+of the inertia fail; the same fault passed with two orbitals.
+
+**Test runs** of the corrected code, 2026-12-23, GCC, Debug, sanitizers, binary128, MPFR,
+shared host, `ctest -j2`: the five tests below, all passed, none skipped, no sanitizer
+diagnostic and no compiler warning. The program for the fixture reproduces the committed
+file byte for byte.
+
+| Test | Wall time in s |
+| --- | ---: |
+| `rdm-packed` | 0.31 |
+| `rdm-density` | 1.08 |
+| `rdm-density-mpfr` | 2.52 |
+| `rdm-oracle-fixture` | 4.07 |
+| `symbolic-rdm` | 5.21 |
+
+**Final runs** of the corrected code, 2026-12-23, made by the orchestrating agent
+(Claude Code): `ctest -R rdm -j2` once in each build configuration. All tests passed,
+none was skipped, and the builds gave no compiler warning. Wall time in seconds:
+
+| Test | GCC Debug | Clang Release | GCC Debug, MPFR | GCC Release, MPFR |
+| --- | ---: | ---: | ---: | ---: |
+| `rdm-packed` | 0.33 | 0.02 | 0.31 | 0.02 |
+| `rdm-density` | 0.77 | 0.04 | 1.14 | 0.16 |
+| `rdm-density-mpfr` | not built | not built | 2.61 | 0.34 |
+| `rdm-module-boundaries` | 0.03 | 0.03 | 0.04 | 0.03 |
+| `rdm-oracle-fixture` | 4.02 | 4.14 | 3.96 | 4.35 |
+| `symbolic-rdm` | 5.30 | 5.22 | 5.24 | 5.00 |
+
+**Mutations of the corrections**, one fault at a time on scratch copies built with the
+sanitizers, after a clean baseline:
+
+| Mutation | Result |
+| --- | --- |
+| Defect returned only through the maximum | `rdm-density`, `rdm-density-mpfr` fail |
+| Move construction or assignment of a density matrix: source keeps orbitals or electrons; destination misses order, labels, offsets, tuple counts or (assignment) binomial table; assignment without the self check (14 faults) | `rdm-density`, `rdm-density-mpfr` fail |
+| Moves of a transition matrix: source keeps orbitals or electrons; assignment misses a block (5) | `rdm-density`, `rdm-density-mpfr` fail |
+| `labels()` available for a constant temporary; for every temporary (2) | The static assertion in `test_density.cpp` fails |
+| `element` alone: place of beta, factor of the beta position, row, offset of the last block at order 4 (4) | `rdm-packed` fails; the last fault passes `rdm-density` |
+| Sign of the one-particle term of T1 | `rdm-density`, `rdm-density-mpfr` fail |
+| Order checked after `order + 1` | `rdm-packed` fails by the sanitizer: signed overflow |
+| Number of orbitals not checked in `block_offset` | `rdm-packed` fails |
+| Electron counts not checked in `spin_squared_summed` | `rdm-density`, `rdm-density-mpfr` fail |
+| `exact_block_trace` without the early zero; without the check of negative counts (2) | `rdm-packed` fails |
+
+Two of the 34 faults survive, and neither changes the behavior seen through the public
+interface: the offsets of a moved-from density matrix not cleared, since `element` refuses
+every orbital first and `block` does not read them; and the transition assignment without
+its self check, since each member is safe under self-assignment.
+
+The checked sums of the condition blocks cannot be reached by a test of ordinary size. In
+scratch copies whose counters start at the largest `Index`, the block dimension, the
+border count and the local border count each give `unsupported`; with plain additions
+instead, the sanitizer reports a signed overflow in each.

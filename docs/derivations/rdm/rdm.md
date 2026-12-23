@@ -427,7 +427,7 @@ preceded by $1+2+\cdots+j=j(j+1)/2$ elements, which gives
 <a id="transformations-and-checks"></a>
 ## Transformations and checks
 
-| ID | Transformation | Planned exact check |
+| ID | Transformation | Exact check |
 | --- | --- | --- |
 | `RDM-TR-001` | [`RDM-EQ-101`](#rdm-eq-101) → [`RDM-EQ-004`](../../formulation/rdm/rdm.md#rdm-eq-004) | Operator action against the string form, all blocks, arbitrary determinant sets |
 | `RDM-TR-002` | [`RDM-EQ-103`](#rdm-eq-103) → [`RDM-EQ-006`](../../formulation/rdm/rdm.md#rdm-eq-006), [`RDM-EQ-007`](../../formulation/rdm/rdm.md#rdm-eq-007) | Exact traces and contractions |
@@ -437,4 +437,7 @@ preceded by $1+2+\cdots+j=j(j+1)/2$ elements, which gives
 | `RDM-TR-006` | [`RDM-EQ-117`](#rdm-eq-117) → [`RDM-EQ-023`](../../formulation/rdm/rdm.md#rdm-eq-023) | Small Hermitian matrices with known exact spectrum; squared inequalities in exact arithmetic |
 | `RDM-TR-007` | [`RDM-EQ-118`](#rdm-eq-118) → [`RDM-EQ-024`](../../formulation/rdm/rdm.md#rdm-eq-024) | Enumeration of all tuples and addresses for small $n$ |
 
-The checks belong to part A of the [design](../../design/rdm.md#implementation-parts).
+The checks are in [`verify_rdm.py`](../../../tools/symbolic/verify_rdm.py) (part A of the
+[design](../../design/rdm.md#implementation-parts)); the
+[record](../../verification/rdm.md#record-part-a) states which are universal and
+which are finite evidence.

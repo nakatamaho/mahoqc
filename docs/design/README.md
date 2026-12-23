@@ -40,4 +40,5 @@ mathematics in [`../formulation/`](../formulation/README.md).
   labels and the integral-file converter `mahoqc-fcidump` (M7, reviewed and
   judged, accepted by the owner on 2026-12-23).
 - [`rdm.md`](rdm.md): the `rdm` module, density matrices of CI roots and
-  `ci.density` in `mahoqc-ci` (M8, accepted by the owner on 2026-12-23).
+  `ci.density` in `mahoqc-ci` (M8, accepted by the owner on 2026-12-23; part A
+  implemented, reviewed and judged on 2026-12-23).

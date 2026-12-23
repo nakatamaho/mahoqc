@@ -1,7 +1,8 @@
 # Reduced density matrices
 
-Status: M8, accepted by the owner on 2026-12-23; not
-implemented. Mathematics is in the
+Status: M8, accepted by the owner on 2026-12-23. Part A is
+implemented, reviewed and corrected ([record](../verification/rdm.md#record-part-a)).
+The other parts are not implemented. Mathematics is in the
 [formulation](../formulation/rdm/rdm.md), scope and owner decisions in the
 [notes](../notes/rdm/m8-rdm-notes.md#scope), tests in the
 [verification plan](../verification/rdm.md). This document extends
@@ -18,7 +19,7 @@ is absent.
 | `mahoqc-ci` | `ci.density`, side-cars, report | adds `rdm` |
 
 `rdm` knows no strings, molecules or point groups. Orbital labels are the integer
-codes of [M7](ci.md#labels), combined by exclusive or. The module is created in part A.
+codes of [M7](ci.md#labels), combined by exclusive or. The module was created in part A.
 
 M10 and M11 will fill the same container from other wave functions. It holds
 Hermitian matrices with the stated spin structure only. A producer whose matrix is
@@ -70,6 +71,51 @@ rdm::TransitionMatrix<Scalar> transition_density(const CiSpace&, column,
   overlaps and transition traces are `Scalar`.
 - Everything is templated over the scalar. Real types are instantiated; see
   [complex scalars](#complex-scalars).
+
+<a id="clarified-part-a"></a>
+Clarified in implementation (M8 part A); the public headers are
+[`packed.hpp`](../../modules/rdm/include/mahoqc/rdm/packed.hpp),
+[`density.hpp`](../../modules/rdm/include/mahoqc/rdm/density.hpp),
+[`derived.hpp`](../../modules/rdm/include/mahoqc/rdm/derived.hpp) and
+[`conditions.hpp`](../../modules/rdm/include/mahoqc/rdm/conditions.hpp):
+
+- The factor of a partial trace can also be **negative**, where the lower block
+  has more indices of the removed spin than there are electrons. Both sides are
+  then zero, and the factor is reported as it is.
+- The formulation writes constant terms for a normalized state. The energy, both
+  forms of the spin and the condition matrices take $\langle\Psi|\Psi\rangle$ as an
+  argument that multiplies them; it is one for a normalized state.
+- Sizes and offsets are functions of `packed.hpp`, all checked against `Index`; a
+  size out of range is an error of kind `unsupported`. They cover the matrices of
+  this module; the [memory](#memory) plan itself belongs to the later parts.
+- The rows of a condition block are ordered by their spin orbitals, the first
+  index slowest; the border rows of T2' come last.
+- Natural orbitals do not read elements between different labels.
+
+Clarified after the review of part A:
+
+- **Ownership.** `DensityMatrix` and `TransitionMatrix` are moved, never copied, as
+  the owners of `linalg`. A move transfers everything, allocates nothing and does not
+  throw. The source is then a valid matrix with zero orbitals, zero electrons, no
+  labels and no elements; a density matrix keeps its order. Its blocks are empty, its
+  transition trace is zero, and `element` refuses every orbital. `labels()` is a view
+  like `block` and `values` and is not available for a temporary.
+- **Positions.** `tuple_position`, `canonical_position` and `packed_position` are for
+  the producers of parts B and C. A column of $X$ there belongs to one set $A$ disjoint
+  from $K_{\alpha}$ and one $B$. The producer ranks the orbitals of each spin with
+  `tuple_position`, combines the ranks with alpha fastest into the global column
+  (`canonical_position`), and scatters the upper triangle of each product tile to
+  `packed_position`. These functions check their arguments and sizes. `element`
+  evaluates the same formula from tables made by the constructor, which has
+  checked the sizes; a test compares both with an independent enumeration.
+- **Arguments.** An order or a negative count is refused before any arithmetic with it,
+  also where no block would be visited. `spin_squared_summed` requires each electron
+  count to lie between zero and the number of orbitals, as the constructors do.
+  `exact_block_trace` refuses negative counts and then returns zero for an exhausted
+  spin before it forms a binomial coefficient, so that the other spin cannot overflow.
+- **Condition blocks.** `condition_blocks` takes labels only and is not bounded by an
+  allocated matrix; its row counts are checked sums. There is no limit on the
+  number of orbitals.
 
 <a id="construction"></a>
 ## Construction
@@ -367,6 +413,14 @@ the construction, in `element`, in the natural orbitals and in the condition mat
 the packed file layout stores the upper triangle with the row as creation tuple,
 which is unambiguous for complex elements. The library tests instantiate the
 container and the inner-product kernel for `std::complex<double>`.
+
+Clarified in implementation (M8 part A): the tests instantiate the whole module
+for `std::complex<double>`; the inner-product kernel follows in part B. The
+eigensolver of `linalg` is real, so a Hermitian $A+\mathrm iB$ is diagonalized as
+the real symmetric matrix with blocks $A,-B,B,A$, whose spectrum is that of the
+Hermitian matrix with every eigenvalue twice. Its eigenvectors $(x,y)$, read as
+$x+\mathrm iy$, are reduced to an orthonormal basis by Gram–Schmidt. For real scalars,
+the only ones of the library, nothing is doubled.
 
 <a id="deferred"></a>
 ## Deferred
