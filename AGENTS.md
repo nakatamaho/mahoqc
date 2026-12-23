@@ -179,9 +179,10 @@ pi gpt-6.3-astra medium"). The orchestrating agent then runs it as follows.
   the same file scope and reruns the checks, or writes a fix brief for a
   separate implementer run; it states READY or NOT READY.
 - The orchestrating agent verifies the result itself before reporting it to
-  the owner: it reads the diff, runs the repository checks and the test
-  suites of every required configuration, and scans for private paths and
-  copied material. It commits only as the owner has asked (the owner's
+  the owner: it reads the diff, runs the repository checks and the tests
+  selected by the rules under "Regression suite" in every required
+  configuration, and scans for private paths and copied material. It commits
+  only as the owner has asked (the owner's
   standing arrangement for the current line), and every push needs the
   owner's explicit approval.
 
@@ -780,16 +781,23 @@ In particular:
 - a change that alters numbers MUST state its cause and size in the commit that
   regenerates the references.
 
-When the regression cases run (owner decision of 2026-12-21): the regression
-tests are heavy, so they are not run for every part of a milestone. For each
-part (the implementer's run, a fix run and the orchestrator's verification),
-every local build configuration runs the suite without them,
-`ctest -E '^regression:'`. The whole suite, regressions included, runs once
-per configuration at the end of each milestone, before the owner accepts it.
-GitHub CI still runs the regressions on every push. A part that changes
-existing program outputs on purpose, or must show that they did not change,
-compares them with the previous commit by a direct output comparison rather
-than through the regression suite.
+Which tests run when (owner decisions of 2026-12-21 and 2026-12-23): for each
+part of a milestone (the implementer's run, a fix run and the orchestrator's
+verification), every required local build configuration runs only the tests of
+that part. If the part changes existing code, the tests that cover the changed
+places run as well: the tests of the changed module, and of the modules and
+programs that use the changed interface or behaviour. The report names the
+selected tests, the changed existing files and the reason for the selection. A
+changed place without a test gets one. A change of shared build files, compiler
+options or dependencies that can affect every module counts as a change of all
+of them; registering a new module or test does not.
+
+The whole suite, regressions included, runs once per configuration at the end
+of each milestone, before the owner accepts it. GitHub CI still runs its suites
+and the regressions on every push to `main` and every pull request. A part that
+changes existing program outputs on purpose, or must show that they did not
+change, compares them with the previous commit by a direct output comparison
+rather than through the regression suite.
 
 ## Commits, hooks, CI, and failures
 
