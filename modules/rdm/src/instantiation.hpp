@@ -32,6 +32,8 @@
         const ConditionBlock&, const DensityMatrix<__VA_ARGS__>&,                                  \
         const DensityMatrix<__VA_ARGS__>&, const RealOf<__VA_ARGS__>&);                            \
     template std::optional<RealOf<__VA_ARGS__>> lowest_eigenvalue<__VA_ARGS__>(                    \
-        linalg::MatrixView<__VA_ARGS__>)
+        linalg::MatrixView<__VA_ARGS__>);                                                          \
+    template ThreeIndexEigenvalues<__VA_ARGS__> lowest_t2_eigenvalues<__VA_ARGS__>(                \
+        const ConditionBlock&, linalg::MatrixView<__VA_ARGS__>)
 
 #endif

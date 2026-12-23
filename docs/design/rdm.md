@@ -4,7 +4,8 @@ Status: M8, accepted by the owner on 2026-12-23. Part A is
 implemented, reviewed and corrected ([record](../verification/rdm.md#record-part-a)).
 Part B is implemented, reviewed and judged on 2026-12-23 ([record](../verification/rdm.md#record-part-b)).
 Part C is implemented, reviewed and judged on 2026-12-23 ([record](../verification/rdm.md#record-part-c)).
-The other parts are not implemented. Mathematics is in the
+Part D is implemented, reviewed and judged on 2026-12-24 ([record](../verification/rdm.md#record-part-d)).
+Parts E and F are not implemented. Mathematics is in the
 [formulation](../formulation/rdm/rdm.md), scope and owner decisions in the
 [notes](../notes/rdm/m8-rdm-notes.md#scope), tests in the
 [verification plan](../verification/rdm.md). This document extends
@@ -358,12 +359,20 @@ decisive up to $\sqrt D\,n=12000$ and condition blocks of dimension 1152. In bin
 energy and the spin are never decisive. The norm of a condition block may be replaced by
 a lower bound, the Frobenius norm divided by $\sqrt d$.
 
+Result for transitions and T1, T2 and T2' (M8 part D, [measurements](../verification/rdm.md#calibration-results-d)), with the same
+form of the limit. The transition trace is decisive above binary32 up to $\sqrt D\,n=12000$ and never in binary32. The three
+conditions are decisive in every type up to the same size, for blocks of dimension 1460 in binary32 and binary64, 744 in
+binary128 and 497 in MPFR; larger blocks were not measured. Clarified in implementation (M8 part D): `rdm_eigenvalue` therefore has two rules, one for
+$1-\gamma$, P, Q and G and one for T1, T2 and T2'. The bounds of the dimension differ and do not extend each other. All rules are final.
+
 Owner decisions of 2026-12-23, which change no limit:
 
 1. Binary32 never decides the energy and the spin. This is accepted: they are reported as
    `not_decisive` with a warning and exit status 0. A calibration per regime is not planned.
 2. The checks use the CI vector as it is given. Nothing is divided by its measured norm, so
    an error of the norm is part of the defect.
+3. At order 4 the regime `R4` stays not decisive in every type. The missing fault run of full CI
+   (12,6,6) ([deviation](../verification/rdm.md#calibration-gaps-c)) is not required; it may be added later.
 
 <a id="check-states"></a>
 ### Check states
@@ -452,13 +461,35 @@ the number of labels of the catalogue, the highest order and the type only:
 - **MPFR.** With MPFR 4.2.2 and limbs of 64 bits, the library used here, a significand was observed to be
   allocated with one word more than its limbs: 40 bytes at 256 bits instead of 32. The interface of MPFR
   does not promise this, so another version needs a new check. The charge counts that word. The planner of
-  M7 does not; it is unchanged.
+  M7 (`slot_bytes` in [`plan.hpp`](../../apps/ci/plan.hpp)) does not, so it charges each MPFR number one word too little.
+  Owner decision of 2026-12-23: it is corrected in part E, not before.
 - **Order of the checks.** `reduced_densities` checks the arguments, then every count and byte size against the range of `Index`
   (`unsupported`), and only then compares the charge with the limit (`invalid_input` at
   `ci.memory_mib`), before any density matrix is allocated. Planning and the message of the error
   use a little memory before that. A charge equal to the limit is accepted.
 - **Planner of M7.** Its functions belong to `mahoqc-ci` and count the charge of a run; the library
   cannot use them. Part E adds the state peak to them.
+
+<a id="memory-part-d"></a>
+Clarified in implementation (M8 part D). The remaining terms that depend on sizes only are functions in the same header and in
+[`memory.hpp`](../../modules/rdm/include/mahoqc/rdm/memory.hpp). The phases of a run, its order of steps and the staging buffers belong to part E.
+
+- **State peak.** `state_charge` adds the eigenvalue step to `density_charge`: the natural orbitals of the state, which stay,
+  and the largest of construction, partial trace, the workspace of the natural orbitals and the condition step.
+- **Condition step.** The largest block of the conditions requested: its rows, matrix, eigenvalues and the workspace that the
+  LAPACK routine asks for in its query. The dimensions follow from the number of orbitals of each label. T2 is read from T2', so
+  the leading part is copied before the solver destroys it; the copy is charged. Without border rows there is no copy.
+- **Pair peak.** `transition_charge`: the two full blocks, two chunks of $X$, one tile and the index maps. The writer buffers are
+  not in it.
+- **Retained columns.** `retained_columns` gives $H_l$ for every label and $H_{\mathrm{end}}$ from the determinants and returned roots.
+- **Limit.** `require_density_memory` accepts equality. The range of `Index` is checked before, for products and sums.
+  The bytes of a matrix are computed before its [workspace](linear-algebra.md#symmetric-eigen-workspace) is asked for, so a
+  size beyond the range is `unsupported` here and never the `internal_error` of that query.
+- **Not charged.** As in part C, the local scalars; and what the LAPACK library allocates itself beyond the workspace it is given.
+  MPLAPACK does so for its own temporaries. The charge is the payload of the arrays, not a ceiling of the heap. In MPFR a
+  step can exceed it by some kilobytes, which were observed to grow with the precision
+  ([measurements](../verification/rdm.md#mpfr-excess-d)). No allowance is charged for them, and a user of the charge must not
+  promise a strict bound of the heap.
 
 <a id="determinism"></a>
 ## Determinism
@@ -467,7 +498,9 @@ Fixed loop order, one owner for every output element, constants independent of t
 memory limit, one numerical context. Numerical members and side-car bytes are equal
 under every sufficient limit; the output echoes the limit itself. The
 [M7 sign rule](ci.md) fixes the vectors, hence also the signs of transition matrices,
-except where two coefficients tie. The sign of a transition matrix and the signs of
+except where two coefficients tie. Clarified in implementation (M8 part D): this needs the same linear
+algebra library, processor kernel and number of threads. The elements of binary32 and binary64 were observed to differ in the
+last bits between one and several threads of OpenBLAS, before part D as well. The sign of a transition matrix and the signs of
 orbitals have no physical meaning, and comparisons must not rely on them.
 
 <a id="complex-scalars"></a>

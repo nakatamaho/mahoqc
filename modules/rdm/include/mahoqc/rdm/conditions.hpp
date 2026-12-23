@@ -53,6 +53,17 @@ condition_matrix(const ConditionBlock& block, const DensityMatrix<Scalar>& one_p
 template <typename Scalar>
 std::optional<RealOf<Scalar>> lowest_eigenvalue(linalg::MatrixView<Scalar> matrix);
 
+// The lowest eigenvalues of T2 and of T2' from one matrix of `block`, a block of
+// t2_prime. T2 is the leading part without the border; it is copied, because the
+// eigenvalues of T2' overwrite `matrix`. Without a border the two are one matrix.
+template <typename Scalar> struct ThreeIndexEigenvalues {
+    std::optional<RealOf<Scalar>> t2; // no value for a block with border rows only
+    std::optional<RealOf<Scalar>> t2_prime;
+};
+template <typename Scalar>
+ThreeIndexEigenvalues<Scalar> lowest_t2_eigenvalues(const ConditionBlock& block,
+                                                    linalg::MatrixView<Scalar> matrix);
+
 } // namespace mahoqc::rdm
 
 #endif

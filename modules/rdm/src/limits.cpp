@@ -5,14 +5,16 @@
 
 #include <algorithm>
 #include <array>
+#include <limits>
 #include <type_traits>
 
 namespace mahoqc::rdm {
 
 namespace {
 
-// docs/verification/rdm.md, "Calibration of orders 1 and 2: results" and
-// "Calibration of orders 3 and 4: results". A size
+// docs/verification/rdm.md, "Calibration of orders 1 and 2: results",
+// "Calibration of orders 3 and 4: results" and "Calibration of transitions and
+// three-index conditions: results". A size
 // sqrt(determinants) * orbitals up to the bound belongs to the regime.
 constexpr std::array<Index, 4> regime_bounds{200, 600, 2600, 12000};
 constexpr std::size_t unmeasured = regime_bounds.size();
@@ -56,12 +58,33 @@ constexpr Calibration calibration_of(RoundingCheck check, Index order) {
         return order <= 2 ? Calibration{20, 0, 4, 4} : none;
     case RoundingCheck::eigenvalue:
         return order <= 2 ? Calibration{15, 3, 4, 4} : none;
+    case RoundingCheck::transition_trace:
+        return order == 1 ? Calibration{22, 0, 4, 4} : none;
+    case RoundingCheck::three_index_eigenvalue:
+        return order == 2 ? Calibration{15, 4, 4, 4} : none;
     }
     throw Error(ErrorKind::internal_error, "rdm: an unknown rounding check");
 }
 
-// The largest measured dimension of a condition block.
-constexpr Index largest_dimension = 1152;
+// The largest measured dimension of a condition block. T1, T2 and T2' were measured
+// apart from the other conditions and up to a dimension that depends on the type.
+template <RealScalar Real> constexpr Index largest_dimension(RoundingCheck check) {
+    if (check == RoundingCheck::eigenvalue) {
+        return 1152;
+    }
+    if (check != RoundingCheck::three_index_eigenvalue) {
+        return std::numeric_limits<Index>::max();
+    }
+    if constexpr (std::is_same_v<Real, Binary32> || std::is_same_v<Real, Binary64>) {
+        return 1460;
+    }
+#if defined(MAHOQC_ENABLE_BINARY128)
+    if constexpr (std::is_same_v<Real, Binary128>) {
+        return 744;
+    }
+#endif
+    return 497;
+}
 
 } // namespace
 
@@ -82,8 +105,7 @@ std::optional<Real> rounding_limit(RoundingCheck check, Index order, Index deter
     const std::size_t measured = std::is_same_v<Real, Binary32>   ? calibration.binary32
                                  : std::is_same_v<Real, Binary64> ? calibration.binary64
                                                                   : calibration.higher;
-    if (regime >= measured ||
-        (check == RoundingCheck::eigenvalue && dimension > largest_dimension)) {
+    if (regime >= measured || dimension > largest_dimension<Real>(check)) {
         return std::nullopt;
     }
     const Real size =
@@ -97,6 +119,7 @@ std::optional<Real> rounding_limit(RoundingCheck check, Index order, Index deter
         unit *= size;
         break;
     case RoundingCheck::contraction:
+    case RoundingCheck::transition_trace:
         unit *= size * count;
         break;
     case RoundingCheck::spin:
@@ -107,6 +130,7 @@ std::optional<Real> rounding_limit(RoundingCheck check, Index order, Index deter
         factor = scale;
         break;
     case RoundingCheck::eigenvalue:
+    case RoundingCheck::three_index_eigenvalue:
         unit *= math::from_integer<Real>(dimension) + size;
         factor = math::max(Real(1), scale);
         break;

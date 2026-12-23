@@ -15,6 +15,11 @@ using ConditionRow = std::array<Index, 3>;
 std::vector<ConditionRow> condition_rows(const ConditionBlock& block,
                                          std::span<const LabelCode> labels);
 
+// The result of condition_blocks from the number of orbitals of each label,
+// without a visit of the rows, whose number grows as the cube of the orbitals.
+std::vector<ConditionBlock> counted_condition_blocks(Condition condition,
+                                                     std::span<const LabelCode> labels);
+
 } // namespace mahoqc::rdm::detail
 
 #endif

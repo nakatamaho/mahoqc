@@ -1,7 +1,7 @@
 // M8 parts B and C: density matrices of CI vectors (docs/verification/rdm.md).
 // Usage: test_ci_density [mpfr | --dump]. The dump is checked by
 // tools/reference/rdm-oracle.py --ci.
-#include "cases.hpp"
+#include "density_cases.hpp"
 #include "density_kernel.hpp"
 #include "density_reference.hpp"
 
@@ -28,6 +28,10 @@ namespace {
 using namespace mahoqc;
 using namespace mahoqc::ci;
 using testing::Case;
+using testing::convert;
+using testing::density_cases;
+using testing::integers;
+using testing::Space;
 using Complex = std::complex<Binary64>;
 
 void require(bool ok, const std::string& message) {
@@ -44,73 +48,6 @@ template <typename Action> void refuses(ErrorKind kind, Action action, const cha
         return;
     }
     throw std::runtime_error(std::string("missing refusal: ") + what);
-}
-
-// The cases of M7 with every projection |M_S| <= S, and what the M7 list lacks:
-// one spin exhausted with a full other one, a filled space, fewer spin orbitals
-// than operators, a complete CISD space and one with a single missing level.
-std::vector<Case> cases() {
-    std::vector<Case> result;
-    auto base = testing::cases();
-    const auto a = OrbitalClass::active;
-    base.push_back({"fci-one-spin", testing::orbitals_of({a, a, a}, {0, 1, 2}, {0, 1, 2, 3}), 3, 0,
-                    Model::fci, 3, 3});
-    base.push_back(
-        {"fci-filled", testing::orbitals_of({a, a}, {0, 1}, {0, 1}), 2, 2, Model::fci, 0, 0});
-    base.push_back(
-        {"casci-pair", testing::orbitals_of({a, a}, {0, 1}, {0, 1}), 1, 1, Model::casci, 2, 1});
-    base.push_back(
-        {"fci-one-orbital", testing::orbitals_of({a}, {0}, {0}), 1, 1, Model::fci, 0, 0});
-    const auto c = OrbitalClass::closed, v = OrbitalClass::virtual_orbital;
-    base.push_back({"cisd-two-electrons", testing::orbitals_of({c, v, v}, {0, 1, 0}, {0, 1}), 1, 1,
-                    Model::cisd, 0, 0});
-    base.push_back({"cisd-four-electrons", testing::orbitals_of({c, c, v, v}, {0, 0, 0, 0}, {0}), 2,
-                    2, Model::cisd, 0, 0});
-    for (const Case& item : base) {
-        const Index n = std::ssize(item.orbitals.classes);
-        const Index electrons = item.alpha_electrons + item.beta_electrons;
-        for (Index m = item.twice_spin; m >= -item.twice_spin; m -= 2) {
-            Case next = item;
-            next.alpha_electrons = (electrons + m) / 2;
-            next.beta_electrons = (electrons - m) / 2;
-            if (next.alpha_electrons > n || next.beta_electrons > n || next.beta_electrons < 0 ||
-                next.alpha_electrons < 0) {
-                continue;
-            }
-            next.name += ":" + std::to_string(m);
-            result.push_back(next);
-        }
-    }
-    return result;
-}
-
-struct Space {
-    StringSpace alpha, beta;
-    CiSpace value;
-    explicit Space(const Case& item)
-        : alpha(item.orbitals, item.alpha_electrons), beta(item.orbitals, item.beta_electrons),
-          value(alpha, beta, item.model, item.twice_spin, item.target) {}
-    Space(const Space&) = delete;
-    Space& operator=(const Space&) = delete;
-};
-
-// Coefficients from -2, -1, 1 and 2 for both parts.
-std::vector<Index> integers(Index count, std::uint64_t seed) {
-    std::mt19937_64 engine(seed);
-    std::vector<Index> result;
-    for (Index i = 0; i < count; ++i) {
-        const auto bits = engine() >> 20;
-        result.push_back(((bits & 1) != 0 ? 1 : 2) * ((bits & 2) != 0 ? 1 : -1));
-    }
-    return result;
-}
-
-template <typename Scalar> linalg::Vector<Scalar> convert(const std::vector<Index>& values) {
-    linalg::Vector<Scalar> result(std::ssize(values));
-    for (Index i = 0; i < result.size(); ++i) {
-        result(i) = math::from_integer<Scalar>(values[static_cast<std::size_t>(i)]);
-    }
-    return result;
 }
 
 const ci::detail::DensityLimits small_limits[]{{1, 1}, {3, 2}, {2, 5}, {7, 1000}};
@@ -131,7 +68,7 @@ const std::vector<Index>& expected_block(const Case& item,
 
 template <RealScalar R> void exact_checks() {
     Index checked = 0;
-    for (const Case& item : cases()) {
+    for (const Case& item : density_cases()) {
         const Space space(item);
         const auto values = integers(space.value.dimension(), 7);
         const auto patterns = testing::determinants(space.value);
@@ -212,7 +149,7 @@ template <RealScalar R> void exact_checks() {
 // eigenstate of the spin exchange, so the equality is exact for integers.
 void exchange_checks() {
     Index checked = 0;
-    for (const Case& item : cases()) {
+    for (const Case& item : density_cases()) {
         if (item.alpha_electrons != item.beta_electrons) {
             continue;
         }
@@ -438,7 +375,7 @@ const SquareCase* square_case(const std::string& name) {
 // H' Psi outside the space is computed by rdm-oracle.py --ci.
 template <RealScalar R> void squared_checks() {
     std::size_t checked = 0;
-    for (const Case& item : cases()) {
+    for (const Case& item : density_cases()) {
         const SquareCase* const square = square_case(item.name);
         if (square == nullptr) {
             continue;
@@ -624,7 +561,7 @@ void size_checks() {
 // The roots of the M7 solver: every check passes or is not decisive.
 template <RealScalar R> void solved_states() {
     Index states = 0;
-    for (const Case& item : cases()) {
+    for (const Case& item : density_cases()) {
         const Space space(item);
         const Index available = count_states(space.value, item.twice_spin).spin_states;
         if (available == 0) {
@@ -980,7 +917,7 @@ void dump_density(Index n, Index order, Index states, const Value& element) {
 // For every case a real state through the library and a complex state through
 // the kernel, with several chunks and tiles.
 void dump() {
-    for (const Case& item : cases()) {
+    for (const Case& item : density_cases()) {
         const Space space(item);
         const Index n = space.alpha.orbital_count(), d = space.value.dimension();
         const auto patterns = testing::determinants(space.value);

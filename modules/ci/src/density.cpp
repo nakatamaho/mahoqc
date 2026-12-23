@@ -3,6 +3,7 @@
 #include "density_kernel.hpp"
 
 #include "mahoqc/rdm/derived.hpp"
+#include "mahoqc/rdm/limits.hpp"
 
 #include <algorithm>
 #include <string>
@@ -36,18 +37,6 @@ Index sum(Index first, Index second) {
     return result;
 }
 
-// The bytes of a scalar. MPFR allocates the limbs of its significand and one
-// word more, in which it keeps their number.
-template <RealScalar Scalar> Index scalar_bytes() {
-#if defined(MAHOQC_ENABLE_MPFR)
-    if constexpr (std::is_same_v<Scalar, MultiPrecision>) {
-        const Index limbs = 1 + (scalar_traits<Scalar>::precision() - 1) / GMP_NUMB_BITS;
-        return sum(sizeof(Scalar), product(limbs + 1, sizeof(mp_limb_t)));
-    }
-#endif
-    return sizeof(Scalar);
-}
-
 struct StringBytes {
     Index kept = 0;
     Index building = 0; // the peak of the constructor, `kept` included
@@ -75,8 +64,10 @@ StringBytes string_bytes(Index orbitals, Index electrons, Index labels, Index mo
     return bytes;
 }
 
-// One spin block of the construction, in the order of the kernel.
-Index step_bytes(Index orbitals, Index labels, Index order, const DensityStep& step, Index scalar) {
+// One spin block of the construction, in the order of the kernel. `payload` is
+// what it holds besides the strings.
+Index step_bytes(Index orbitals, Index labels, Index order, const DensityStep& step,
+                 Index payload) {
     // Groups differ in the label, the closed holes and the virtual electrons.
     const Index e = step.remaining.beta;
     const Index keys = rdm::triangle_length(e + 1);
@@ -89,10 +80,11 @@ Index step_bytes(Index orbitals, Index labels, Index order, const DensityStep& s
         peak = std::max(peak, sum(held, bytes.building));
         held = sum(held, bytes.kept);
     }
-    held = sum(held, sum(product(step.indices, sizeof(Index)),
-                         product(sum(step.chunk, step.tile), scalar)));
-    return std::max(peak, held);
+    return std::max(peak, sum(held, payload));
 }
+
+// The list of the steps, which grows element by element.
+constexpr Index step_list = 3 * (rdm::maximum_order + 1) * Index{sizeof(DensityStep)};
 
 } // namespace
 
@@ -146,15 +138,16 @@ DensityCharge density_charge(Index orbitals, rdm::Electrons electrons, Index lab
     require(max_order >= 1 && max_order <= rdm::maximum_order,
             "the order of a density matrix is invalid");
     require(labels >= 1, "a label catalogue is empty");
-    const Index scalar = scalar_bytes<Scalar>();
+    const Index scalar = rdm::scalar_bytes<Scalar>();
     DensityCharge charge;
     charge.matrices = product(max_order, sizeof(rdm::DensityMatrix<Scalar>));
     for (Index order = 1; order <= max_order; ++order) {
-        // The list of the steps grows element by element.
-        const Index list = 3 * (rdm::maximum_order + 1) * Index{sizeof(DensityStep)};
         for (const DensityStep& step : density_steps(orbitals, electrons, order)) {
-            charge.construction = std::max(
-                charge.construction, sum(list, step_bytes(orbitals, labels, order, step, scalar)));
+            const Index payload = sum(product(step.indices, sizeof(Index)),
+                                      product(sum(step.chunk, step.tile), scalar));
+            charge.construction =
+                std::max(charge.construction,
+                         sum(step_list, step_bytes(orbitals, labels, order, step, payload)));
         }
         const Index tables =
             product(orbitals, Index{sizeof(LabelCode)} + order * Index{sizeof(Index)});
@@ -185,12 +178,7 @@ std::vector<rdm::DensityMatrix<Scalar>> reduced_densities(const CiSpace& space,
     const DensityCharge charge =
         density_charge<Scalar>(alpha.orbital_count(), {alpha.electrons(), space.beta().electrons()},
                                static_cast<Index>(alpha.orbitals().label_order.size()), max_order);
-    if (charge.peak > available) {
-        throw Error(ErrorKind::invalid_input,
-                    "Density matrices need " + std::to_string(charge.peak) + " bytes with " +
-                        std::to_string(available) + " remaining",
-                    "ci.memory_mib");
-    }
+    require_density_memory(charge.peak, available);
     std::vector<rdm::DensityMatrix<Scalar>> densities;
     densities.reserve(static_cast<std::size_t>(max_order));
     for (Index order = 1; order <= max_order; ++order) {
@@ -199,12 +187,91 @@ std::vector<rdm::DensityMatrix<Scalar>> reduced_densities(const CiSpace& space,
     return densities;
 }
 
+template <RealScalar Scalar>
+rdm::TransitionMatrix<Scalar>
+transition_density(const CiSpace& bra_space, linalg::ConstVectorView<Scalar> bra,
+                   const CiSpace& ket_space, linalg::ConstVectorView<Scalar> ket) {
+    return detail::build_transition<Scalar>(bra_space, bra, ket_space, ket, {});
+}
+
+template <RealScalar Scalar>
+std::optional<Scalar> transition_trace_limit(const CiSpace& bra_space, const CiSpace& ket_space) {
+    detail::require_transition_spaces(bra_space, ket_space);
+    return rdm::rounding_limit<Scalar>(
+        rdm::RoundingCheck::transition_trace, 1,
+        std::max(bra_space.dimension(), ket_space.dimension()), bra_space.alpha().orbital_count(),
+        {bra_space.alpha().electrons(), bra_space.beta().electrons()});
+}
+
+template <RealScalar Scalar>
+StateCharge state_charge(const ActiveOrbitals& orbitals, rdm::Electrons electrons, Index max_order,
+                         bool three_index) {
+    require(orbitals.classes.size() == orbitals.labels.size(),
+            "the classes and the labels of the orbitals differ in number");
+    StateCharge charge;
+    charge.density = density_charge<Scalar>(std::ssize(orbitals.labels), electrons,
+                                            std::ssize(orbitals.label_order), max_order);
+    charge.eigenvalues = rdm::eigenvalue_charge<Scalar>(orbitals.labels, max_order, three_index);
+    charge.peak =
+        sum(sum(sum(charge.density.matrices, charge.density.spin_sums),
+                charge.eigenvalues.natural_orbitals),
+            std::max({charge.density.construction, charge.density.derived,
+                      charge.eigenvalues.natural_step, charge.eigenvalues.condition_step}));
+    return charge;
+}
+
+template <RealScalar Scalar>
+TransitionCharge transition_charge(Index orbitals, rdm::Electrons electrons, Index labels) {
+    require(labels >= 1, "a label catalogue is empty");
+    const Index scalar = rdm::scalar_bytes<Scalar>();
+    TransitionCharge charge;
+    for (const DensityStep& step : density_steps(orbitals, electrons, 1)) {
+        // A second chunk of X and, in `indices`, a second list of its columns.
+        const Index columns = product(orbitals, 3);
+        const Index payload = sum(product(sum(step.indices, columns), sizeof(Index)),
+                                  product(sum(product(step.chunk, 2), step.tile), scalar));
+        charge.construction = std::max(
+            charge.construction, sum(step_list, step_bytes(orbitals, labels, 1, step, payload)));
+    }
+    charge.matrices = sum(sizeof(rdm::TransitionMatrix<Scalar>),
+                          product(rdm::transition_length(orbitals), scalar));
+    charge.peak = sum(charge.matrices, charge.construction);
+    return charge;
+}
+
+template <RealScalar Scalar>
+std::vector<Index> retained_columns(std::span<const LabelColumns> labels) {
+    std::vector<Index> retained{0};
+    retained.reserve(labels.size() + 1);
+    for (const LabelColumns& label : labels) {
+        require(label.determinants >= 0 && label.roots >= 0, "a negative number of columns");
+        retained.push_back(sum(retained.back(), product(product(label.determinants, label.roots),
+                                                        rdm::scalar_bytes<Scalar>())));
+    }
+    return retained;
+}
+
+void require_density_memory(Index charge, Index available) {
+    if (charge > available) {
+        throw Error(ErrorKind::invalid_input,
+                    "Density matrices need " + std::to_string(charge) + " bytes with " +
+                        std::to_string(available) + " remaining",
+                    "ci.memory_mib");
+    }
+}
+
 #define MAHOQC_REDUCED_DENSITY(R)                                                                  \
     template rdm::DensityMatrix<R> reduced_density<R>(const CiSpace&, linalg::ConstVectorView<R>,  \
                                                       Index);                                      \
     template DensityCharge density_charge<R>(Index, rdm::Electrons, Index, Index);                 \
     template std::vector<rdm::DensityMatrix<R>> reduced_densities<R>(                              \
-        const CiSpace&, linalg::ConstVectorView<R>, Index, Index)
+        const CiSpace&, linalg::ConstVectorView<R>, Index, Index);                                 \
+    template rdm::TransitionMatrix<R> transition_density<R>(                                       \
+        const CiSpace&, linalg::ConstVectorView<R>, const CiSpace&, linalg::ConstVectorView<R>);   \
+    template std::optional<R> transition_trace_limit<R>(const CiSpace&, const CiSpace&);           \
+    template StateCharge state_charge<R>(const ActiveOrbitals&, rdm::Electrons, Index, bool);      \
+    template TransitionCharge transition_charge<R>(Index, rdm::Electrons, Index);                  \
+    template std::vector<Index> retained_columns<R>(std::span<const LabelColumns>)
 MAHOQC_REDUCED_DENSITY(std::type_identity_t<Binary32>);
 MAHOQC_REDUCED_DENSITY(std::type_identity_t<Binary64>);
 #if defined(MAHOQC_ENABLE_BINARY128)

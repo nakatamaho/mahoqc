@@ -6,9 +6,8 @@
 //   calibrate_ci_density high               the same for orders 3 and 4, small cases
 //   calibrate_ci_density TYPE|faults CASE   print the measurements of one case
 //   calibrate_ci_density TYPE|faults CASE ORDER     the same for order 3 or 4
-#include "density_reference.hpp"
+#include "calibration.hpp"
 
-#include "mahoqc/core/decimal.hpp"
 #include "mahoqc/core/numerical_context.hpp"
 #include "mahoqc/rdm/conditions.hpp"
 #include "mahoqc/rdm/derived.hpp"
@@ -24,29 +23,8 @@
 namespace {
 using namespace mahoqc;
 using namespace mahoqc::ci;
+using namespace mahoqc::ci::testing;
 using rdm::RoundingCheck;
-
-struct Item {
-    std::string name;
-    Index regime;
-    ActiveOrbitals orbitals;
-    Index alpha, beta;
-    Model model;
-};
-
-ActiveOrbitals orbitals(Index closed, Index open, Index rest, bool labels) {
-    ActiveOrbitals result;
-    const Index n = closed + open + rest;
-    for (Index p = 0; p < n; ++p) {
-        result.classes.push_back(closed + open == 0  ? OrbitalClass::active
-                                 : p < closed        ? OrbitalClass::closed
-                                 : p < closed + open ? OrbitalClass::open
-                                                     : OrbitalClass::virtual_orbital);
-        result.labels.push_back(labels ? static_cast<LabelCode>(p % 4) : 0);
-    }
-    result.label_order = labels ? std::vector<LabelCode>{0, 1, 2, 3} : std::vector<LabelCode>{0};
-    return result;
-}
 
 std::vector<Item> items() {
     return {{"fci-4", 1, orbitals(0, 0, 4, false), 2, 2, Model::fci},
@@ -80,15 +58,6 @@ constexpr std::array<RoundingCheck, check_count> kinds{
     RoundingCheck::energy,    RoundingCheck::eigenvalue,  RoundingCheck::eigenvalue,
     RoundingCheck::eigenvalue};
 
-// An observation that is not finite stops the calibration: a later maximum
-// could hide it, and a check without a limit would never report it.
-template <RealScalar R> const R& finite(const R& value, const std::string& what) {
-    if (!math::is_finite(value)) {
-        throw std::runtime_error(what + " is not finite");
-    }
-    return value;
-}
-
 template <RealScalar R> struct Defects {
     std::array<R, check_count> value{};
     std::array<Index, check_count> dimension{}; // of the largest condition block
@@ -99,62 +68,6 @@ template <RealScalar R> struct Defects {
         }
     }
 };
-
-// max(1, |M|_F / sqrt(d)) from the sum of the squared elements.
-template <RealScalar R> R condition_scale(const R& square, Index dimension) {
-    if (!(finite<R>(square, "a squared norm") >= R(0))) {
-        throw std::runtime_error("a squared norm is negative");
-    }
-    const R scale = math::sqrt(R(square / math::from_integer<R>(dimension)));
-    return math::max(R(1), finite<R>(scale, "the scale of a condition matrix"));
-}
-
-// max(0, -lowest) / scale.
-template <RealScalar R> R eigenvalue_defect(const std::optional<R>& lowest, const R& scale) {
-    if (!lowest) {
-        throw std::runtime_error("a condition matrix has no eigenvalue");
-    }
-    const R ratio = -finite<R>(*lowest, "a lowest eigenvalue") / scale;
-    return math::max(R(0), finite<R>(ratio, "a lowest eigenvalue divided by its scale"));
-}
-
-// The planned vector, normalized in the type under test.
-template <RealScalar R> linalg::Vector<R> planned_vector(const CiSpace& ci, bool decaying) {
-    const Index alpha = ci.alpha().electrons(), beta = ci.beta().electrons();
-    linalg::Vector<R> column(ci.dimension());
-    const Index n = ci.alpha().orbital_count();
-    testing::Dyadic number;
-    const auto patterns = testing::determinants(ci);
-    Index least = 2 * n, reference = 0;
-    for (Index i = 0; i < column.size(); ++i) {
-        column(i) = number.value<R>();
-        const auto pattern = patterns[static_cast<std::size_t>(i)];
-        const testing::Pattern low =
-            ((testing::Pattern{1} << alpha) - 1) | (((testing::Pattern{1} << beta) - 1) << n);
-        const Index level = std::popcount(pattern & ~low);
-        for (Index l = 0; decaying && l < level; ++l) {
-            column(i) /= R(8);
-        }
-        if (level < least) {
-            least = level;
-            reference = i;
-        }
-    }
-    if (decaying) {
-        column(reference) = R(1);
-    }
-    // Summed from small to large blocks of terms would hide nothing: the
-    // rounding of the norm belongs to a clean state.
-    R square(0);
-    for (Index i = 0; i < column.size(); ++i) {
-        square += column(i) * column(i);
-    }
-    const R norm = math::sqrt(square);
-    for (Index i = 0; i < column.size(); ++i) {
-        column(i) /= norm;
-    }
-    return column;
-}
 
 template <RealScalar R> struct Problem {
     const CiSpace& space;
@@ -178,18 +91,6 @@ template <RealScalar R> struct Problem {
 };
 
 enum class LaterFault { none, factor, factor_summed, exchanged, half, one_particle_sign, offset };
-
-template <RealScalar R> void shift(rdm::DensityMatrix<R>& density) {
-    for (Index k = 0; k <= density.order(); ++k) {
-        const auto block = density.block(k);
-        for (Index i = 0; i + 1 < block.size(); ++i) {
-            block(i) = block(i + 1);
-        }
-        if (block.size() > 0) {
-            block(block.size() - 1) = R(0);
-        }
-    }
-}
 
 template <RealScalar R>
 Defects<R> measure(const Problem<R>& problem, rdm::DensityMatrix<R>& one,
@@ -315,40 +216,6 @@ std::vector<Named> faults() {
             {"columns", {.half_columns = true}, none, missing},
             {"label", {.omitted_label = true}, none, missing},
             {"sign-one-particle", {}, one_particle_sign, {o, o, o, o, o, x, x}}};
-}
-
-template <RealScalar R>
-rdm::DensityMatrix<R> faulty(const CiSpace& space, const std::vector<testing::Pattern>& patterns,
-                             const std::vector<R>& values, Index order,
-                             const testing::Fault& fault) {
-    const auto& active = space.alpha().orbitals();
-    rdm::DensityMatrix<R> density(order, space.alpha().orbital_count(),
-                                  {space.alpha().electrons(), space.beta().electrons()},
-                                  active.labels);
-    for (Index k = 0; k <= order; ++k) {
-        const auto block = testing::reference_block<R>(patterns, values, active, order, k, fault);
-        for (Index i = 0; i < density.block(k).size(); ++i) {
-            density.block(k)(i) = block[static_cast<std::size_t>(i)];
-        }
-    }
-    return density;
-}
-
-struct Strings {
-    StringSpace alpha, beta;
-    CiSpace space;
-    explicit Strings(const Item& item)
-        : alpha(item.orbitals, item.alpha), beta(item.orbitals, item.beta),
-          space(alpha, beta, item.model, item.alpha - item.beta, 0) {}
-    Strings(const Strings&) = delete;
-    Strings& operator=(const Strings&) = delete;
-};
-
-template <RealScalar R> std::string short_text(const R& value) {
-    std::string text = format_decimal(value);
-    const auto exponent = text.find('e');
-    return text.substr(0, std::min<std::size_t>(exponent, 6)) +
-           (exponent == std::string::npos ? "" : text.substr(exponent));
 }
 
 template <RealScalar R> void clean(const Item& item, const char* type, bool print) {

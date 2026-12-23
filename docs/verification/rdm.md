@@ -3,7 +3,9 @@
 Plan for M8, accepted by the owner on 2026-12-23. Part A is implemented, reviewed
 and corrected; its results are in the [record](#record-part-a) and the
 [corrections](#record-part-a-fixes). Part B is implemented, reviewed
-and corrected ([record](#record-part-b), [corrections](#record-part-b-fixes), [calibration](#calibration-results-b)). No other result is claimed. The plan covers the [derivation](../derivations/rdm/rdm.md), the
+and corrected ([record](#record-part-b), [corrections](#record-part-b-fixes), [calibration](#calibration-results-b)). Part C is implemented, reviewed
+and corrected ([record](#record-part-c), [corrections](#record-part-c-fixes), [calibration](#calibration-results-c)). Part D is implemented, reviewed
+and corrected ([record](#record-part-d), [corrections](#record-part-d-fixes), [calibration](#calibration-results-d)). No result of parts E and F is claimed. The plan covers the [derivation](../derivations/rdm/rdm.md), the
 [formulation](../formulation/rdm/rdm.md) and the
 [design parts A–F](../design/rdm.md#implementation-parts). Results will be recorded
 per part, separately for source fidelity, mathematical correctness and
@@ -101,6 +103,29 @@ regenerates it.
 | Orbital rotation of integrals and vector in a full space | tests | Covariance; eigenvalues unchanged |
 | Labels on and off | tests | Selection rule [`RDM-EQ-005`](../formulation/rdm/rdm.md#rdm-eq-005) |
 | Transition matrix: exchange of states, trace against overlap, singlet–triplet spin sum, pairs across labels with unequal root counts | tests | [`RDM-EQ-003`](../formulation/rdm/rdm.md#rdm-eq-003), [`RDM-EQ-008`](../formulation/rdm/rdm.md#rdm-eq-008) |
+
+<a id="invariances-status"></a>
+Where each row is tested after part D. "Tests" in the table above are those here; everything that needs the
+executable belongs to part E.
+
+| Row | Test | Remaining |
+| --- | --- | --- |
+| Traces per spin block | `rdm-ci-density` and `-mpfr`: exact for integer states, solver states within the limits; `rdm-density` for the fixture | executable, part E |
+| Partial traces | the same | executable, part E |
+| Energy | `rdm-ci-density`, against the eigenvalue of the solver | executable, part E |
+| Two forms of the spin | `rdm-ci-density`, against M7 | executable, part E |
+| $\gamma$, $1-\gamma$, P, Q, G | `rdm-ci-density`: P, Q, G of solver states; `rdm-ci-states-oracle`: the same elementwise; `rdm-ci-calibration`: $1-\gamma$; $\gamma$ only through the occupations in `rdm-ci-states` | executable, part E |
+| T1, T2, T2' | `rdm-ci-states-oracle` elementwise and lowest eigenvalues; `rdm-ci-states` for the other types | option of the executable, part E |
+| $\langle\hat H'^2\rangle$ against $\lVert\hat H'\Psi\rVert^2$ | `rdm-ci-oracle` | none |
+| $\langle\hat H'^2\rangle$ against [`RDM-EQ-025`](../formulation/rdm/rdm.md#rdm-eq-025) | `rdm-ci-density` | none |
+| $\langle\hat A^{\dagger}\hat A\rangle$ against M7 | `rdm-ci-states`, `angular_momentum`: two p shells of an atom and two $\pi$ pairs of a line, model integrals | a molecule through the executable, part E |
+| Spin exchange at $\mathcal M_S=0$ | `rdm-ci-density`, orders 1 to 4 | none |
+| Orbital rotation | `rdm-ci-states`, `rotation`: orders 1 to 4, occupations, lowest eigenvalues of all conditions, energy | none |
+| Labels on and off | `rdm-ci-density`; the selection rule of transitions in `rdm-ci-states` | none |
+| Transition matrix | `rdm-ci-states`, `exact_transitions`, `opposite_parity`, `solved_pairs`; `rdm-ci-states-oracle` elementwise | the `transitions` array and files, part E |
+
+The end-to-end path of the [verifier](#independent-verifier) and the comparisons between runs also belong to part E, the
+regression cases and black-box comparisons to part F.
 
 Traces, contraction, energy and conditions of orders 1 and 2 cannot see every error in
 orders 3 and 4: an error with zero contraction passes them. Elementwise comparison
@@ -965,3 +990,310 @@ the checks of products stay.
 | Zeros of the matrices negated under the largest `Index`, every type | Fails: binary32 cube 1: the limit changes the elements |
 | The same in MPFR only | Fails: mpfr cube 1: the limit changes the elements |
 | Zeros negated in every type, `==` as comparison and its control removed | Passes: the former comparison does not see it |
+
+<a id="calibration-plan-d"></a>
+## Calibration of transitions and three-index conditions: plan
+
+Fixed before any measurement (M8 part D, 2026-12-23), as the
+[calibration rule](../design/rdm.md#thresholds) requires. Only the time of the eigenvalue solver
+for random matrices was measured before, to choose cases that can all be completed. The limits of
+the checks calibrated in parts B and C do not change.
+
+**Measured quantities.**
+
+| Check | Defect | Unit $u$ (starting scale) |
+| --- | --- | --- |
+| `rdm_transition_trace` | Larger of the two spins of the difference of the trace and $N_\sigma\langle\Psi\vert\Phi\rangle$, absolute | $\tau_{\mathrm t}\max(1,N)$ |
+| `rdm_eigenvalue` of T1, T2, T2' | $\max(0,-\lambda_{\min})/\max(1,\lVert M\rVert)$, for each of the three separately | $32e(d+\sqrt D\,n)$ |
+
+The overlap is a plain sum over the common determinants in the type under test. For a pair $D$ is
+the **larger** number of determinants. $\lVert M\rVert$ is the lower bound of
+[part B](#calibration-plan-b). Regimes are those of part B by $s=\sqrt D\,n$.
+
+**States.** `flat` and `decaying` are the vectors of part B. `orthogonal` is `flat` with its
+coefficients in reversed order, made orthogonal to `flat` by one projection in the type under test and then
+normalized. The conditions use `flat` and `decaying`. The pairs are (`flat`, `decaying`) and
+(`flat`, `orthogonal`), whose target is zero, and for two models a pair of `flat` in each space.
+Pairs across labels have structurally zero traces and calibrate nothing.
+
+**Cases of the transition trace**, in all four types: the full CI, CIS and CISD cases of
+[part B](#calibration-plan-b) with their regimes, and the pairs CIS with CISD over 7 orbitals
+with 3 closed (`R1`) and over 9 orbitals with 4 closed (`R2`). The first version of this plan had pairs of CISD with full CI.
+They cannot be formed, since the two models need different orbital classes; they were replaced
+after a trial of the program with `fci-4` and `fci-5` and before any planned run. The results state the
+[order of events](#timeline-d) more exactly.
+
+**Cases of T1, T2 and T2'.** The time of an eigenvalue problem grows with $d^3$, so the types have
+different cases. Labels are $p \bmod 4$ or, for `fci-12-eight`, $p \bmod 8$; $d$ is the largest dimension.
+
+| Regime | Case | $D$ | $d$ | binary32, binary64, faults | binary128 | MPFR(256) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `R1` | `fci-4`, (4,2,2) | 36 | 92 | yes | yes | yes |
+| `R1` | `fci-5`, (5,3,2) | 100 | 180 | yes | yes | yes |
+| `R1` | `fci-6-labels`, (6,3,3) | 104 | 80 | yes | yes | yes |
+| `R1` | `cis-7-labels`, 2 closed | 5 | 125 | yes | yes | yes |
+| `R1` | `cisd-7-labels`, 3 closed | 55 | 125 | yes | yes | yes |
+| `R1` | `fci-7`, (7,5,5) | 441 | 497 | yes | yes | yes |
+| `R2` | `fci-8-labels`, (8,4,4) | 1252 | 186 | yes | yes | yes |
+| `R2` | `fci-8`, (8,4,4) | 4900 | 744 | yes | yes | no |
+| `R2` | `cisd-14-labels`, 4 closed | 569 | 1008 | yes | no | no |
+| `R3` | `fci-10-labels`, (10,5,5) | 15912 | 366 | yes | yes | yes |
+| `R3` | `fci-10`, (10,5,5) | 63504 | 1460 | yes | no | no |
+| `R4` | `fci-12-eight`, (12,6,6) | 107120 | 326 | yes | yes | yes |
+| `R4` | `fci-12-labels`, (12,6,6) | 213744 | 633 | yes | no | no |
+
+**Block dimensions.** The new check has its own bound: the largest dimension measured **for the type**, over
+all regimes. A larger block is not decisive. If every run is completed this is 1460 in binary32 and
+binary64, 744 in binary128 and 497 in MPFR. The bound of 1152 for $1-\gamma$, P, Q and G stays; the
+two bounds do not extend each other.
+
+**Faults**, measured in binary64 for every case and every pair of the type under test. The
+determinant-wise builder of the test makes them; without a fault it must equal the library.
+
+| Fault | Transition trace | T1 | T2 | T2' |
+| --- | --- | --- | --- | --- |
+| 1: parity count of alpha, of beta | cannot be seen | yes | yes | yes |
+| 4: intermediate strings limited to two closed holes (CIS and CISD) | yes | | | |
+| 5: block offset shifted by one | yes | yes | yes | yes |
+| 6: second half of the rows, second half of the columns, one label omitted | yes | | | |
+| 7: sign of the one-particle terms | | yes | yes | yes |
+| 7: sign of the two-particle terms | | yes | yes | yes |
+| 7: constant term of T1 omitted | | yes | | |
+| 7: border of T2' doubled | | | | yes |
+| 7: border of T2' halved, dropped, or with the other sign | | | | cannot be seen |
+| 9: the bra taken for both states | yes | | | |
+| 9: bra and ket exchanged | cannot be seen | | | |
+| Spin blocks exchanged | yes, if $N_\alpha\ne N_\beta$ | | | |
+
+"Cannot be seen" is a statement to be confirmed by the measurement; such a fault does not count. A
+diagonal element has the parity twice, and an exchange of states transposes a real matrix. The other sign of the border is a unitary
+transformation. The halved and the dropped border are averages of T2' with that
+transform, hence still positive. Elementwise comparison with the verifier detects all of
+these. A defect below $10^{-9}$ is unseen, as before.
+
+**Decision.** As in parts B and C: visibility $10^{-9}$, headroom 8, margin 4; `not_decisive` unless
+$8c<f/4$. The limit is the smaller of $u$ and a cap, the largest power of two not above $f/4$ of all
+decisive regimes. A regime where $u$ or the cap is below $8c$ is `not_decisive` for that type. The transition
+trace has a cap of its own. T1, T2 and T2' share one decision and one cap, as $1-\gamma$, Q
+and G do, but share no cap with those. A type is decisive in a regime only if it was measured
+there. No limit is raised to make a case pass. A planned run that is stopped is a deviation.
+
+<a id="calibration-results-d"></a>
+## Calibration of transitions and three-index conditions: results
+
+Measured on 2026-12-23 and 24 with `calibrate_ci_states TYPE CASE` ([source](../../modules/ci/tests/calibrate_states.cpp))
+in the Release build with OpenBLAS and MPLAPACK, one process at a time, 2.0 hours in total. Every run of the
+[plan](#calibration-plan-d) was completed; there is no deviation. $c$ is the largest clean defect, $f$ the smallest visible defect of a
+relevant fault, as in the [results of part B](#calibration-results-b); **n.d.** is not decisive.
+
+| Check | Regime | $c$ binary32 | $c$ binary64 | $c$ binary128 | $c$ MPFR(256) | $f$ | Case, state and fault of $f$ |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| transition trace | `R1` | $6.0\cdot10^{-7}$ **n.d.** | $7.8\cdot10^{-16}$ | $1.3\cdot10^{-33}$ | $5.2\cdot10^{-77}$ | $3.5\cdot10^{-3}$ | `pair-fci-4`, orthogonal, rows |
+| transition trace | `R2` | $1.7\cdot10^{-6}$ **n.d.** | $1.1\cdot10^{-15}$ | $1.1\cdot10^{-33}$ | $2.2\cdot10^{-77}$ | $2.1\cdot10^{-5}$ | `pair-fci-8`, orthogonal, columns |
+| transition trace | `R3` | $3.8\cdot10^{-5}$ **n.d.** | $9.8\cdot10^{-15}$ | $1.3\cdot10^{-33}$ | $3.3\cdot10^{-76}$ | $4.6\cdot10^{-6}$ | `pair-fci-10`, orthogonal, columns |
+| transition trace | `R4` | $7.0\cdot10^{-4}$ **n.d.** | $8.8\cdot10^{-14}$ | $3.2\cdot10^{-32}$ | $8.2\cdot10^{-76}$ | $1.7\cdot10^{-6}$ | `pair-fci-12`, orthogonal, columns |
+| T1 | `R1` | $9.5\cdot10^{-7}$ | $3.8\cdot10^{-16}$ | $7.4\cdot10^{-34}$ | $7.6\cdot10^{-77}$ | $2.6\cdot10^{-3}$ | `fci-7`, flat, parity-alpha |
+| T1 | `R2` | 0 | 0 | 0 | 0 | $2.5\cdot10^{-1}$ | `fci-8-labels`, decaying, parity-alpha |
+| T1 | `R3` | 0 | 0 | 0 | 0 | $2.5\cdot10^{-1}$ | `fci-10-labels`, decaying, parity-alpha |
+| T1 | `R4` | 0 | 0 | 0 | 0 | $7.1\cdot10^{-2}$ | `fci-12-eight`, decaying, parity-beta |
+| T2 | `R1` | $9.7\cdot10^{-7}$ | $2.0\cdot10^{-15}$ | $1.9\cdot10^{-33}$ | $1.3\cdot10^{-76}$ | $2.5\cdot10^{-2}$ | `cis-7-labels`, decaying, parity-alpha |
+| T2 | `R2` | 0 | 0 | 0 | 0 | $3.8\cdot10^{-3}$ | `cisd-14-labels`, flat, parity-beta |
+| T2 | `R3` | 0 | 0 | 0 | 0 | $4.0\cdot10^{-1}$ | `fci-10-labels`, decaying, parity-alpha |
+| T2 | `R4` | 0 | 0 | 0 | 0 | $1.2\cdot10^{-1}$ | `fci-12-eight`, decaying, parity-beta |
+| T2' | `R1` | $1.3\cdot10^{-6}$ | $1.9\cdot10^{-15}$ | $2.5\cdot10^{-33}$ | $3.1\cdot10^{-76}$ | $2.8\cdot10^{-2}$ | `fci-5`, decaying, parity-beta |
+| T2' | `R2` | $2.5\cdot10^{-6}$ | $2.0\cdot10^{-15}$ | $4.1\cdot10^{-33}$ | $1.1\cdot10^{-76}$ | $2.1\cdot10^{-3}$ | `fci-8-labels`, flat, parity-alpha |
+| T2' | `R3` | $2.3\cdot10^{-6}$ | $2.5\cdot10^{-15}$ | $1.5\cdot10^{-33}$ | $1.1\cdot10^{-76}$ | $4.1\cdot10^{-4}$ | `fci-10-labels`, flat, parity-alpha |
+| T2' | `R4` | $1.9\cdot10^{-6}$ | $2.5\cdot10^{-15}$ | $2.3\cdot10^{-33}$ | $2.2\cdot10^{-76}$ | $1.5\cdot10^{-4}$ | `fci-12-eight`, flat, parity-beta |
+
+| Limit | Cap | Decisive in binary32 | binary64, binary128, MPFR | Largest block, binary32 and binary64 | binary128 | MPFR |
+| --- | --- | --- | --- | --- | --- | --- |
+| `rdm_transition_trace` | $2^{-22}$ | none | `R1` to `R4` | | | |
+| `rdm_eigenvalue` of T1, T2, T2' | $2^{-15}$ | `R1` to `R4` | `R1` to `R4` | 1460 | 744 | 497 |
+
+The limit is $\min(u,\mathrm{cap})$. No clean defect exceeds $0.0052\,u$. With this all rules of the rounding checks are final.
+
+<a id="timeline-d"></a>
+**Order of events.** The rule (visibility, headroom, margin, faults and decision) was written before any measurement. A trial of the program
+then used the case `fci-4`, the pair `pair-cisd-7-fci`, which cannot be formed, and the pair `pair-fci-5`; the "`fci-5`" of the plan
+means this pair, not the condition case. Only the pairs of CISD with full CI were then replaced, by those of CIS with
+CISD, and the planned series started after that.
+
+**Builders of the faults.** Without a fault, the determinant-wise builders were compared with the library element by element, with an
+absolute allowance of 1000 $e$ of binary64, about $2.22\cdot10^{-13}$. The two add the same products in different orders, so
+their elements are not bitwise equal. The states are normalized, and the allowance is far below the visibility of $10^{-9}$. This is a
+cross-check up to rounding, neither exact equality nor a proven bound. The exact comparison is that of integer states
+with the [verifier](#record-part-d).
+
+**Transition trace.** The smallest visible faults are those of the orthogonal pairs, whose target is zero: the omitted
+columns change the trace by $1.7\cdot10^{-6}$ only. This sets the cap. In binary32 the regimes `R2`, `R3` and `R4` are not
+separated. `R1` alone would be ($8c=4.8\cdot10^{-6}$ is below $f/4$), but $8c$ is above the common cap, so
+binary32 never decides this check. In the other types the cap is above $u$ for every space with a realistic number of
+electrons.
+
+**Conditions.** In binary32 $8c$ is at most $2.0\cdot10^{-5}$, below the cap of $3.1\cdot10^{-5}$. The cap has the value found for
+$1-\gamma$, Q and G, from other measurements. A $c$ of zero, as for T1 and T2 in `R2` to `R4`, means that no computed lowest
+eigenvalue was negative; the defect is one-sided, so it does not say that the eigenvalues are exact. T2' has positive defects in every regime,
+and the three conditions share one decision. The dimension bounds rest on the regimes together: the largest block of each
+type was measured in one regime only.
+
+**Unseen faults.** What the plan expected was confirmed: the trace does not see the parity or the exchange of the states, and
+the eigenvalues do not see a border that is halved, dropped or of the other sign; no such defect is above $6.7\cdot10^{-14}$. In addition:
+
+- T1 does not see the sign of the one-particle terms in any of the 26 states. T2, T2' and the elementwise comparison do.
+- T1 and T2 miss a parity in several `flat` states and an offset of the blocks in some states with labels.
+- The trace misses the omitted label in the orthogonal pairs of the cases without labels, where it removes everything and the target
+  is zero; the limited closed holes in both pairs of CIS with CISD and in CIS; and the offset or the exchanged spins in some orthogonal pairs.
+
+The elementwise comparison with the [verifier](#record-part-d) sees each of these where it changes an element.
+
+CTest `rdm-ci-calibration-states` repeats the eleven pairs of `R1` and `R2` in every enabled type, `fci-4`, `fci-6-labels` and
+`cisd-7-labels` in binary32 and binary64, the first two in binary128 and the first in MPFR, all with their faults. The others are run by hand; a change of the kernel or of the chunk and tile sizes repeats them.
+
+<a id="record-part-d"></a>
+## Implementation record, part D
+
+2026-12-23, implemented, reviewed and [corrected](#record-part-d-fixes). Transition matrices, the remaining sizes of the memory plan, natural
+orbitals, conditions and invariances of CI states, and the last calibration. There is no new mathematics.
+
+**Kernel.** The construction of orders 1 to 4 and that of a transition matrix share the strings, the index maps and the filling of
+one column. Their loops over products are separate, and that of orders 1 to 4 was not reordered. The elements
+before and after the change were written out in binary32, binary64, complex binary64, binary128 and MPFR(256) for all 69 spaces
+of part C, orders 1 to 4, with the default chunk and tile and four small ones, and for two larger spaces at orders 1 and 2
+(one of them not in MPFR). All 504 matrices of each type (502 in MPFR) with 1987287 elements (1910733) agree **bit for bit**. The two runs
+of a comparison need the same number of BLAS threads: binary32 and binary64 differ in the last bits between one
+and several threads, and did so before the change.
+
+| Test | Content |
+| --- | --- |
+| `rdm-ci-states-oracle` | [`rdm-oracle.py --states`](../../tools/reference/rdm-oracle.py) applies the operators one at a time in exact integers. All 502 transition matrices with 7063 nonzero elements are equal, bra conjugated, real through the library and complex through the kernel. So are P, Q, G, T1, T2 and T2' of 24 states (12 spaces, real and complex), with 2340 nonzero border elements |
+| the same, spectra | 3038 lowest eigenvalues against `mpmath` with 90 digits, allowance $16e\sqrt d\,\lVert M\rVert_F$. This is a choice for a backward stable solver, not a proven bound. Complex blocks of more than 40 rows are compared elementwise only |
+| `rdm-ci-states`, `rdm-ci-states-mpfr` | In every enabled type, integer states exactly: elements against the determinant-wise builder, traces against $N_\sigma$ times the overlap, exchange of the states, selection rule; pairs of one space, two labels, two models and two total spins |
+| the same | Chunk and tile boundaries with one row and one column, and with more than 1024 rows and 256 columns; refusal of spaces with other orbitals, labels, catalogue, classes or electrons |
+| the same | Roots of the M7 solver with unequal root counts per label and two total spins: trace, exchange, singlet–triplet spin sum; natural orbitals per label, decreasing, with sum $N$. For integer states of opposite parity the spin sum is exactly zero |
+| the same | The [analytic cases](#analytic-cases) that need a CI vector: occupations of a pair, CIS of one excitation, conjugation of $c=(1,\mathrm i)$ |
+| the same | [`RDM-EQ-012`](../formulation/rdm/rdm.md#rdm-eq-012) against the angular values of M7; rotation of a full space; see the [table](#invariances-status) |
+| the same | The [limits](#calibration-results-d) at, below and above every bound |
+| `rdm-ci-states-memory` | See [below](#memory-record-d) |
+| `rdm-ci-calibration-states` | See the [results](#calibration-results-d) |
+
+The evidence independent of MahoQC code is that of the oracle. The condition matrices of the other types are compared
+with those of binary64, which the oracle checks.
+
+<a id="memory-record-d"></a>
+**Memory.** `rdm-ci-states-memory` counts the bytes held, as in [part C](#memory-record-c). The pair peak, the natural
+orbitals, the natural and the condition step and the state peak never exceed their charge in binary32, binary64 and binary128. The retained columns agree
+to the byte. The charge of the natural step is above the need by up to the coefficients of the largest label, because the state peak adds
+the orbitals of all labels; its matrix is therefore tested by value, not by the bytes held. The pairs cover six shapes, two of them beyond one chunk or one tile; the states four small shapes, three in MPFR. In MPFR there are
+two allowances for temporary scalars, 256 bytes for the kernels and 2048 for the eigensolver of MPLAPACK (at most 1488
+measured above the charge of a step). They hold for the tested spaces at 256 bits only. A charge equal to the limit is accepted and
+one byte less refused. Tested sizes beyond `Index` include those where only a sum does not fit: matrices plus step, two labels of
+columns, T2' plus its copy.
+
+<a id="mutations-d"></a>
+### Mutations and runs, part D
+
+82 mutations of scratch copies, in the flags of the Release build with every type; the named test failed for 79.
+
+| Mutations | Number | Failing test |
+| --- | --- | --- |
+| Item 7: signs, constants and places of Q, G, T1 and T2; border of T2' of the other sign, halved, dropped, or its corner of the other sign | 21 | `rdm-ci-states-oracle` |
+| No conjugation of the bra, in the product shared with orders 1 to 4 | 1 | `rdm-ci-states` and `rdm-ci-states-oracle` |
+| Item 9: row and column exchanged, the space or label of one state used for both | 5 of 6 | `rdm-ci-states` |
+| Item 12: no conjugation of natural orbitals, increasing occupations; T2 solved from the whole T2' | 3 | `rdm-ci-states` |
+| Item 10: terms of the pair and state peaks, of the retained columns and of the eigenvalue step; limit one byte off in either direction | 17 of 18 | `rdm-ci-states-memory` |
+| Scale of a pair from the bra, the ket, the smaller space or the sum | 4 | `rdm-ci-states` |
+| New limits: cap, regimes, order, dimension bounds, unit and scale | 28 of 29 | `rdm-ci-states`, for the bound of MPFR `rdm-ci-states-mpfr`, for the bounds of the regimes `rdm-ci-density` |
+
+The three that pass change no result that can be reached:
+
+- The rows of the ket tested with the level rule of the bra: this rule only skips rows that are zero.
+- `entry + count_a * count_b` without checks in the product of two lists of counts. The planner cannot reach an overflow there. It
+  charges P first. Let $M$ be the largest count of mixed-spin pairs of one label. The pairs of equal orbitals all have the
+  code zero, so $M\ge n$, and no count of same-spin pairs is above $M$. A product with three orbitals has nonnegative terms and
+  at most $nM\le M^2$ rows per label, and the matrix of P with $M^2$ elements has already fitted in bytes. The checks stay in the code; for a
+  direct call of the internal counter this argument does not hold.
+- The bound of `R1` at 199 instead of 200: no rule treats `R1` and `R2` differently.
+
+The charge of the matrix in the natural step also passed at first, because the peak hides it. The step is now tested by value.
+
+**Runs.** The tests of `rdm`, of `ci/density.hpp` and of `symmetric_eigen` passed in the four configurations: 16 with Clang and in Debug
+with sanitizers, 19 in the Release and Debug builds with every type. The first run failed in two places. `linalg-symmetric_eigen` expected the
+wrong error kind for an order beyond the range (the [rule](../design/linear-algebra.md) is `internal_error`), and Clang refused a lambda in
+`test_states.cpp`. After the corrections the tests of this part and of `symmetric_eigen` were run again, all 16 with Clang.
+
+| Test | Release, every type | Debug with sanitizers, every type |
+| --- | --- | --- |
+| `rdm-ci-states` | 7 s | 82 s |
+| `rdm-ci-states-mpfr` | 16 s | 142 s |
+| `rdm-ci-states-memory` | 11 s | 54 s |
+| `rdm-ci-states-oracle` | 29 s | 53 s |
+| `rdm-ci-calibration-states` | 9 s | 32 s |
+
+**Existing programs.** `symmetric_eigen`, which they use, now shares its workspace query with a new function. The ten programs were built
+with Clang from the previous commit and from this tree and run on the 132 inputs of the regressions and samples, in binary64
+where another type was given except binary32 (one run each). Standard output and side-cars are equal to the byte, apart from the
+revision, start and wall time and the path of the basis data. In one run both refuse in the same way because its output directory did not exist. No
+reference value was compared.
+
+**Not covered.** No external program was compared. The plan and the phases of a whole run belong to part E.
+
+<a id="record-part-d-fixes"></a>
+### Corrections of part D after the review
+
+2026-12-24. The runs and mutations above are those before the review. The kernel, the limits, the plan, the tables and the measured values of
+the calibration are the same, and nothing was calibrated again. No charge that can be represented changed.
+
+| Correction | Content |
+| --- | --- |
+| Range of the workspace query | [`symmetric_eigen_workspace`](../design/linear-algebra.md#symmetric-eigen-workspace) checks the square of the order before the back end. For an order far beyond any matrix the judge had observed a wrapped size of 16 with status zero, although $3n$ fits. `linalg-symmetric_eigen` tests the first order whose square does not fit, 3037000500. The eigensolver is unchanged |
+| Order of the checks in the plan | The bytes of a matrix are computed before the query. `rdm-ci-states-memory` plans 1280 orbitals of one label: the matrix of T1 (dimension 1047756800) fits, the square of the dimension of T2' (3144910080) does not, and the error is `unsupported` |
+| Partial trace in the state peak | Eight orbitals of one label without electrons at order 4: the partial trace is the largest step, and the peak is compared by value. Eight instead of the six orbitals where this first happens leave room for another LAPACK workspace. Only sizes are computed |
+| Natural orbitals | For 30 and 10 orbitals the retained bytes and the step are compared by value, with the lists that grow and the one scalar of the query |
+| Step of a pair | One electron in 40 orbitals: the step equals that of one state plus a second chunk and a second list of columns. The growth of the charge from binary32 to the wider types shows that the scalars decide it, not the building of the strings |
+| State peak | Before, each inner measurement reset the peak, so the reported value was that of the last interval only. Now it covers the construction with the spin sums, the natural orbitals and every condition, above one starting point, with what is retained. Names and messages are made outside the measurement. Partial traces and staging are not run in this test and not measured |
+| Records | The limits of the MPFR allowances [below](#mpfr-excess-d), the meaning of a zero $c$, two upper bounds, the comparison of the builders, the order of events and the reason of one surviving mutation are stated more exactly above |
+
+<a id="mpfr-excess-d"></a>
+**Excess in MPFR.** Measured by the independent reviewer and checked by the judge, not repeated for the corrections. Peak bytes of
+`symmetric_eigen` alone above its workspace and the scalar of the query, with matrix and eigenvalues already allocated:
+
+| Order | 256 bits | 512 bits | 1024 bits |
+| --- | --- | --- | --- |
+| 2 | 2088 | 3784 | 7176 |
+| 3, 5, 10, 20, 40 and 80, each | 2288 | 4144 | 7856 |
+
+This agrees with a linear growth with the precision and shows no growth over the sampled orders. It is no bound for other orders or
+builds. The net excess of a whole step is smaller, because its charge has slack. With four orbitals, one alpha and four beta electrons and two
+alternating labels, the condition step was 688, 2544 and 6256 bytes above its charge at the three precisions, and the pair 272 bytes at 1024 bits.
+The allowances of `rdm-ci-states-memory`, 256 and 2048 bytes, are for its shapes at 256 bits only. Its largest net excess, measured again
+with the corrected test, is 1488 bytes, in the condition step of four orbitals. In the binary types no phase and no peak is above its charge.
+
+**Runs**, on a shared host under other load. Only the two changed tests; all passed at the first attempt:
+
+| Build | `rdm-ci-states-memory` | `linalg-symmetric_eigen`, both variants |
+| --- | --- | --- |
+| Release with binary128 and MPFR | 12.3 s | below 0.1 s |
+| Clang | 0.4 s | below 0.1 s |
+| Debug with sanitizers | 24.0 s | 0.3 s or less |
+| Debug with sanitizers, binary128 and MPFR | 81.3 s | 0.4 s or less |
+
+The other tests of `rdm` and of the eigensolver were not run again with the corrections.
+
+**Mutations** of scratch copies with the flags of the Release build with every type; the unchanged copies pass.
+
+| Mutation | Result |
+| --- | --- |
+| Square of the order not checked | `linalg-symmetric_eigen` fails: 3037000500 is not refused |
+| Workspace asked for before the bytes of the condition matrix | `rdm-ci-states-memory` fails: square of the dimension of T2', wrong kind of error |
+| Partial trace not in the state peak | The same test fails: state peak with the partial trace |
+| Scalar of the query not charged | Fails: charge of the natural step |
+| List of the steps of a pair not charged | Fails: charge of the step of a pair |
+| Orbital numbers charged once | Fails: charge of the natural orbitals |
+| Peak of an earlier interval lost, in the test itself | Fails: the peak of an earlier interval is lost |
+| The same without the check on fixed blocks | Fails: binary32 plain state 1: the peak misses an interval |
+| Row list of a condition not charged | **Passes** |
+
+The row list and the solver are not live together, so the charge takes the larger of the two. With the LAPACK libraries used here
+the solver decides in the tested shapes: the omission leaves every printed charge and measured size the same. Another workspace could make the list
+decide, so it stays in the charge. The order of the two statements for the natural orbitals is not tested: it would need more
+than three billion orbitals of one label.

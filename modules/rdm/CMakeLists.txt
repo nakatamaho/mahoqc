@@ -1,6 +1,7 @@
 # Packed reduced density matrices (M8 part A). See docs/design/rdm.md. The
 # module depends on core and linalg only.
-add_library(mahoqc_rdm src/packed.cpp src/conditions.cpp src/instances.cpp src/limits.cpp)
+add_library(mahoqc_rdm src/packed.cpp src/conditions.cpp src/instances.cpp src/limits.cpp
+            src/memory.cpp)
 add_library(mahoqc::rdm ALIAS mahoqc_rdm)
 target_include_directories(mahoqc_rdm PUBLIC include)
 target_link_libraries(mahoqc_rdm PUBLIC mahoqc::core mahoqc::linalg PRIVATE mahoqc_warnings)

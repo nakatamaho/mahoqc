@@ -240,9 +240,12 @@ void multiply(Transpose transpose_left, Transpose transpose_right,
               MatrixView<Real> result);
 
 void symmetric_eigen(MatrixView<Real> matrix, VectorView<Real> eigenvalues);
+
+template <RealScalar Real>
+Index symmetric_eigen_workspace(Index order);
 ```
 
-Rules common to both:
+Rules common to `multiply` and `symmetric_eigen`, which take views:
 
 - A violated precondition throws an error of kind `internal_error` before the
   back end is called.
@@ -276,6 +279,21 @@ checked to be finite; a NaN or an infinity throws `numerical_failure`, because
 a matrix with an infinite element gives NaN eigenvalues with status zero. When
 an error is thrown the contents of both arguments are not specified. Back end:
 `ssyev`, `dsyev`, or MPLAPACK `Rsyev`.
+
+<a id="symmetric-eigen-workspace"></a>
+`symmetric_eigen_workspace<Real>(order)` serves [memory plans](rdm.md#memory-part-d). It takes no view, so
+the rules above do not apply to it. It is instantiated for every enabled real type.
+
+- **Result.** The number of scalars in the workspace that `symmetric_eigen` allocates for a matrix of this order. The one
+  scalar that receives the answer of the query is not counted; a plan adds it. The result is zero for order zero, without a
+  back-end call. Otherwise it is the larger of the documented minimum $\max(1,3n-1)$ and the optimum reported by the
+  back end, which is accepted only as a finite, nonnegative size in the range that the scalar type can state.
+- **Errors.** `internal_error` for a negative order, for an order whose square is not representable in `Index`, and for an
+  invalid size or a negative status from the back end.
+- **Range.** A square matrix view has checked its span before `symmetric_eigen` queries the back end; here there is no
+  view, so $n\cdot n$ is checked first, before any allocation. A check of $3n$ is not enough: the back end forms its
+  optimum from a larger multiple of $n$ in its own integers and can return a wrapped size with status zero.
+- A caller that reports sizes beyond `Index` with another error kind checks them before the call.
 
 For [M4 geometry](symmetry.md), `thin_svd<Real>` takes a finite constant
 matrix view and returns owning left columns, descending nonnegative singular

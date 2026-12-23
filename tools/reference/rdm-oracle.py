@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent verifier of reduced density matrices, milestone M8 part A.
+"""Independent verifier of reduced density matrices, milestone M8.
 
 docs/verification/rdm.md, "Independent verifier". A determinant is a bit
 pattern of spin orbitals in the global order of DET-EQ-001 (orbital p with
@@ -33,11 +33,19 @@ Usage:
   rdm-oracle.py > modules/rdm/tests/data/rdm-fixture.txt   regenerate
   rdm-oracle.py --check FILE                               compare with FILE
   rdm-oracle.py --ci PROGRAM                               check test_ci_density
+  rdm-oracle.py --states PROGRAM                           check test_ci_states
 
 --ci runs PROGRAM --dump (M8 part B), takes the determinants and coefficients of
 every state from it and requires that its elements of orders 1 and 2 are exactly
 the nonzero ones computed here. It needs no mpmath. The determinants themselves
 are those of the spaces that ci-oracle.py --check-dump verifies.
+
+--states runs PROGRAM --dump (M8 part D) and requires that the transition matrices
+of its pairs of states and the condition matrices of its states are exactly those
+computed here. The lowest eigenvalues of each condition matrix, computed by the
+program in every type of its build, are compared with a 90-digit numerical
+reference within the allowance stated in check_conditions; those of complex
+matrices with more than 40 rows are not compared.
 
 Exit status 0, 1 for a difference, 77 if mpmath is needed and missing.
 
@@ -308,7 +316,8 @@ def row_operators(name, modes):
     return rows
 
 
-def write_conditions(out, n, labels, state):
+def condition_matrices(n, labels, state):
+    """(name, key, number of border rows, matrix) of every block, in order."""
     modes = range(2 * n)
     for name in ("p", "q", "g", "t1", "t2", "t2_prime"):
         blocks = {}
@@ -328,24 +337,40 @@ def write_conditions(out, n, labels, state):
                 for operators, border in rows
             ]
             size = len(rows)
-            border_rows = sum(border for _, border in rows)
-            out.append(f"condition {name} {words(key)} {size} {border_rows}")
             matrix = [[ZERO] * size for _ in range(size)]
             for i in range(size):
                 for j in range(i, size):
                     value = overlap(first[i], first[j]) + overlap(second[j], second[i])
                     matrix[i][j], matrix[j][i] = value, value.conj()
-                    # T2 is not written: it is the leading part of T2', which
-                    # follows; its lowest eigenvalue is written.
-                    if value and name != "t2":
-                        out.append(f"element {i} {j} {value}")
-            dense = mpmath.matrix(size, size)
-            for i, j in itertools.product(range(size), repeat=2):
-                dense[i, j] = mpmath.mpc(matrix[i][j].re, matrix[i][j].im)
-            lowest = min(mpmath.eighe(dense, eigvals_only=True))
-            if abs(lowest) < mpmath.mpf(10) ** -40:
-                lowest = mpmath.mpf(0)
-            out.append(f"lowest {mpmath.nstr(lowest, 40)}")
+            yield name, key, sum(border for _, border in rows), matrix
+
+
+def lowest_eigenvalue(matrix, real_only=False):
+    size = len(matrix)
+    dense = mpmath.matrix(size, size)
+    if real_only and all(value.im == 0 for row in matrix for value in row):
+        for i, j in itertools.product(range(size), repeat=2):
+            dense[i, j] = mpmath.mpf(matrix[i][j].re)
+        return min(mpmath.eigsy(dense, eigvals_only=True))
+    for i, j in itertools.product(range(size), repeat=2):
+        dense[i, j] = mpmath.mpc(matrix[i][j].re, matrix[i][j].im)
+    return min(mpmath.eighe(dense, eigvals_only=True))
+
+
+def write_conditions(out, n, labels, state):
+    for name, key, border_rows, matrix in condition_matrices(n, labels, state):
+        size = len(matrix)
+        out.append(f"condition {name} {words(key)} {size} {border_rows}")
+        for i in range(size):
+            for j in range(i, size):
+                # T2 is not written: it is the leading part of T2', which
+                # follows; its lowest eigenvalue is written.
+                if matrix[i][j] and name != "t2":
+                    out.append(f"element {i} {j} {matrix[i][j]}")
+        lowest = lowest_eigenvalue(matrix)
+        if abs(lowest) < mpmath.mpf(10) ** -40:
+            lowest = mpmath.mpf(0)
+        out.append(f"lowest {mpmath.nstr(lowest, 40)}")
 
 
 def write_state(out, rng, name, n, alpha, beta, labels, state, conditions=False, energy=True):
@@ -516,17 +541,128 @@ def check_ci(program):
     return 1 if failures else 0
 
 
+EPSILON_BITS = {"binary32": 23, "binary64": 52, "binary128": 112, "mpfr": 255}
+
+
+def check_pair(name, n, bra, ket, dumped):
+    out = []
+    write_transition(out, n, bra, ket)
+    expected = {}
+    for line in out:
+        kind, *fields = line.split()
+        if kind == "transition":
+            expected[int(fields[0]), int(fields[1])] = tuple(map(int, fields[2:]))
+    if expected != dumped:
+        print(f"{name}: transition matrix differs", file=sys.stderr)
+        return 1
+    return 0
+
+
+def check_conditions(name, n, labels, state, dumped):
+    """Matrices exactly; each lowest eigenvalue within 16 eps d^(1/2) ||M||_F.
+
+    That is an allowance for a backward stable eigensolver, not a proven bound.
+    Returns the failures, the nonzero border elements and the eigenvalues.
+    """
+    failures = borders = values = 0
+    computed = list(condition_matrices(n, labels, state))
+    if [(c[0], c[1], len(c[3]), c[2]) for c in computed] != [entry[0] for entry in dumped]:
+        print(f"{name}: condition blocks differ", file=sys.stderr)
+        return 1, 0, 0
+    for (condition, key, border_rows, matrix), (_, elements, lowest) in zip(computed, dumped):
+        size = len(matrix)
+        expected = {
+            (i, j): (matrix[i][j].re, matrix[i][j].im)
+            for i, j in itertools.product(range(size), repeat=2)
+            if matrix[i][j]
+        }
+        if expected != elements:
+            print(f"{name}: {condition} {key}: matrix differs", file=sys.stderr)
+            failures += 1
+        borders += sum(1 for i, j in expected if j < size - border_rows <= i)
+        if not lowest:
+            failures += 1
+            continue
+        if size > 40 and any(im for _, im in expected.values()):
+            continue  # The matrix is checked; its eigenvalue would take most of the time.
+        reference = lowest_eigenvalue(matrix, real_only=True)
+        norm = mpmath.sqrt(sum(re * re + im * im for re, im in expected.values()))
+        for kind, text in lowest:
+            allowed = 16 * mpmath.mpf(2) ** -EPSILON_BITS[kind] * mpmath.sqrt(size) * norm
+            values += 1
+            if not abs(mpmath.mpf(text) - reference) <= allowed:
+                print(
+                    f"{name}: {condition} {key}: lowest eigenvalue {text} of {kind}, "
+                    f"computed {mpmath.nstr(reference, 20)}",
+                    file=sys.stderr,
+                )
+                failures += 1
+    return failures, borders, values
+
+
+def check_states(program):
+    mpmath.mp.dps = 90
+    run = subprocess.run([program, "--dump"], capture_output=True, text=True, check=False)
+    lines = run.stdout.splitlines()
+    if run.returncode != 0 or not lines or lines[-1] != "end":
+        print(run.stderr or "incomplete dump", file=sys.stderr)
+        return 1
+    failures = pairs = states = nonzero = borders = values = 0
+    head, vectors, dumped = None, {}, None
+    for line in lines:
+        kind, *fields = line.split()
+        if kind in ("pair", "state", "end"):
+            if head and head[0] == "pair":
+                failures += check_pair(head[1], head[2], vectors["bra"], vectors["ket"], dumped)
+                pairs += 1
+                nonzero += len(dumped)
+            elif head:
+                failed, border, count = check_conditions(*head[1:], vectors["bra"], dumped)
+                failures, borders, values = failures + failed, borders + border, values + count
+                states += 1
+            if kind != "end":
+                head = [kind, fields[0], int(fields[1])]
+                if kind == "state":
+                    head.append(list(map(int, fields[2:])))
+                vectors, dumped = {"bra": {}, "ket": {}}, {} if kind == "pair" else []
+        elif kind in vectors:
+            pattern, re, im = map(int, fields)
+            vectors[kind][pattern] = Gaussian(re, im)
+        elif kind == "transition":
+            p, q, re, im = map(int, fields)
+            dumped[p, q] = (re, im)
+        elif kind == "condition":
+            alpha, beta, label, size, border = map(int, fields[1:])
+            dumped.append(((fields[0], (alpha, beta, label), size, border), {}, []))
+        elif kind == "element":
+            i, j, re, im = map(int, fields)
+            dumped[-1][1][i, j] = (re, im)
+        else:
+            dumped[-1][2].append((fields[0], fields[1]))
+    print(
+        f"{pairs} pairs with {nonzero} nonzero elements, {states} states with "
+        f"{borders} nonzero border elements and {values} lowest eigenvalues, "
+        f"{failures} failures"
+    )
+    if pairs < 400 or states < 24 or nonzero == 0 or borders == 0:
+        print("too few cases", file=sys.stderr)
+        return 1
+    return 1 if failures else 0
+
+
 def main():
     if len(sys.argv) == 3 and sys.argv[1] == "--ci":
         return check_ci(sys.argv[2])
     if mpmath is None:
         print("rdm-oracle.py: mpmath is not available", file=sys.stderr)
         return 77
+    if len(sys.argv) == 3 and sys.argv[1] == "--states":
+        return check_states(sys.argv[2])
     if len(sys.argv) == 1:
         sys.stdout.write(fixture())
         return 0
     if len(sys.argv) != 3 or sys.argv[1] != "--check":
-        print("usage: rdm-oracle.py [--check FILE | --ci PROGRAM]", file=sys.stderr)
+        print("usage: rdm-oracle.py [--check FILE | --ci PROGRAM | --states PROGRAM]", file=sys.stderr)
         return 1
     expected = fixture().splitlines()
     with open(sys.argv[2], encoding="utf-8") as stream:

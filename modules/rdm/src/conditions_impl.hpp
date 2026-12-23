@@ -199,6 +199,31 @@ std::optional<RealOf<Scalar>> lowest_eigenvalue(linalg::MatrixView<Scalar> matri
     }
 }
 
+template <typename Scalar>
+ThreeIndexEigenvalues<Scalar> lowest_t2_eigenvalues(const ConditionBlock& block,
+                                                    linalg::MatrixView<Scalar> matrix) {
+    detail::require(block.condition == Condition::t2_prime && matrix.rows() == block.dimension &&
+                        matrix.columns() == block.dimension && block.border >= 0 &&
+                        block.border <= block.dimension,
+                    "the eigenvalues of T2 need the matrix of a block of T2'");
+    ThreeIndexEigenvalues<Scalar> result;
+    if (block.border > 0) {
+        const Index inner = block.dimension - block.border;
+        linalg::Matrix<Scalar> leading(inner, inner);
+        for (Index j = 0; j < inner; ++j) {
+            for (Index i = 0; i < inner; ++i) {
+                leading(i, j) = matrix(i, j);
+            }
+        }
+        result.t2 = lowest_eigenvalue<Scalar>(leading.view());
+    }
+    result.t2_prime = lowest_eigenvalue<Scalar>(matrix);
+    if (block.border == 0) {
+        result.t2 = result.t2_prime;
+    }
+    return result;
+}
+
 } // namespace mahoqc::rdm
 
 #endif
