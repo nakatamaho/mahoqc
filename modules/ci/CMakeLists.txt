@@ -1,9 +1,10 @@
-# Determinant CI (M7 parts A-E). See docs/design/ci.md.
+# Determinant CI (M7 parts A-E), see docs/design/ci.md, and its density matrices
+# (M8 part B), see docs/design/rdm.md.
 add_library(mahoqc_ci src/strings.cpp src/space.cpp src/spin.cpp src/integrals.cpp
-            src/hamiltonian.cpp src/solver.cpp src/orbitals.cpp src/restriction.cpp)
+            src/hamiltonian.cpp src/solver.cpp src/orbitals.cpp src/restriction.cpp src/density.cpp)
 add_library(mahoqc::ci ALIAS mahoqc_ci)
 target_include_directories(mahoqc_ci PUBLIC include)
-target_link_libraries(mahoqc_ci PUBLIC mahoqc::core mahoqc::linalg mahoqc::scf mahoqc::symmetry PRIVATE mahoqc_warnings)
+target_link_libraries(mahoqc_ci PUBLIC mahoqc::core mahoqc::linalg mahoqc::scf mahoqc::symmetry mahoqc::rdm PRIVATE mahoqc_warnings)
 
 add_executable(test_ci_labels tests/test_labels.cpp)
 target_include_directories(test_ci_labels PRIVATE src)
@@ -34,6 +35,22 @@ target_link_libraries(test_ci_solver PRIVATE mahoqc::ci mahoqc_warnings)
 add_test(NAME ci-solver COMMAND test_ci_solver)
 set_tests_properties(ci-solver PROPERTIES LABELS "M7;ci")
 
+# Density matrices (M8 part B, docs/verification/rdm.md): exact elements, the
+# states of the solver and the calibration of the rounding checks.
+add_executable(test_ci_density tests/test_density.cpp)
+target_include_directories(test_ci_density PRIVATE src)
+target_link_libraries(test_ci_density PRIVATE mahoqc::ci mahoqc_warnings)
+add_test(NAME rdm-ci-density COMMAND test_ci_density)
+set_tests_properties(rdm-ci-density PROPERTIES LABELS "M8;ci;rdm")
+if(MAHOQC_ENABLE_MPFR)
+    add_test(NAME rdm-ci-density-mpfr COMMAND test_ci_density mpfr)
+    set_tests_properties(rdm-ci-density-mpfr PROPERTIES LABELS "M8;ci;rdm")
+endif()
+add_executable(calibrate_ci_density tests/calibrate_density.cpp)
+target_link_libraries(calibrate_ci_density PRIVATE mahoqc::ci mahoqc_warnings)
+add_test(NAME rdm-ci-calibration COMMAND calibrate_ci_density)
+set_tests_properties(rdm-ci-calibration PROPERTIES LABELS "M8;ci;rdm")
+
 # The independent determinant verifier checks the dump of the same cases
 # (docs/verification/ci.md, "Independent determinant verifier"). It uses the
 # Python standard library only.
@@ -56,6 +73,11 @@ if(Python3_Interpreter_FOUND)
              COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/reference/ci-oracle.py
                      --solver $<TARGET_FILE:test_ci_solver>)
     set_tests_properties(ci-oracle-solver PROPERTIES LABELS "M7;ci;oracle")
+
+    add_test(NAME rdm-ci-oracle
+             COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/reference/rdm-oracle.py
+                     --ci $<TARGET_FILE:test_ci_density>)
+    set_tests_properties(rdm-ci-oracle PROPERTIES LABELS "M8;ci;rdm;oracle")
 
     add_executable(test_ci_hamiltonian tests/test_hamiltonian.cpp)
     target_link_libraries(test_ci_hamiltonian PRIVATE mahoqc::ci mahoqc::posthf mahoqc_warnings)

@@ -2,7 +2,8 @@
 
 Plan for M8, accepted by the owner on 2026-12-23. Part A is implemented, reviewed
 and corrected; its results are in the [record](#record-part-a) and the
-[corrections](#record-part-a-fixes), and no other result is claimed. The plan covers the [derivation](../derivations/rdm/rdm.md), the
+[corrections](#record-part-a-fixes). Part B is implemented, reviewed
+and corrected ([record](#record-part-b), [corrections](#record-part-b-fixes), [calibration](#calibration-results-b)). No other result is claimed. The plan covers the [derivation](../derivations/rdm/rdm.md), the
 [formulation](../formulation/rdm/rdm.md) and the
 [design parts A–F](../design/rdm.md#implementation-parts). Results will be recorded
 per part, separately for source fidelity, mathematical correctness and
@@ -413,3 +414,281 @@ The checked sums of the condition blocks cannot be reached by a test of ordinary
 scratch copies whose counters start at the largest `Index`, the block dimension, the
 border count and the local border count each give `unsupported`; with plain additions
 instead, the sanitizer reports a signed overflow in each.
+
+<a id="calibration-plan-b"></a>
+## Calibration of orders 1 and 2: plan
+
+Fixed before any measurement (M8 part B, 2026-12-23), as the
+[calibration rule](../design/rdm.md#thresholds) requires.
+
+**Measured quantities.** The largest over all blocks of the matrices of one state:
+
+| Check | Defect | Unit $u$ (starting scale) |
+| --- | --- | --- |
+| `rdm_trace` | Relative error of a nonzero trace of order 1 or 2 | $\tau_{\mathrm t}$ |
+| `rdm_contraction` | Order 2 to 1, each removed spin and summed, absolute | $\tau_{\mathrm t}\max(1,N)$ |
+| `rdm_spin` | Each form of the spin against M7, absolute | $\tau_{\mathrm t}\max(1,N^2)$ |
+| `rdm_energy` | Against M7, divided by the absolute sum $A$ of the design | $\tau_{\mathrm t}$ |
+| `rdm_eigenvalue` | $\max(0,-\lambda_{\min})/\max(1,\lVert M\rVert)$ for $1-\gamma$, Q and G separately | $32e(d+\sqrt D\,n)$ |
+
+$\gamma$ and P are Gram matrices. They calibrate nothing and take the rule of the
+other conditions. $\lVert M\rVert$ is the Frobenius norm divided by $\sqrt d$, a lower
+bound of the spectral norm that needs no second eigenvalue problem.
+
+**Regimes.** With $s=\sqrt D\,n$: `R1` $s\le200$, `R2` $s\le600$, `R3` $s\le2600$, `R4`
+$s\le12000$. Larger $s$ is not measured and hence not decisive. For
+`rdm_eigenvalue` the block dimension must also not exceed the largest one measured
+for the type.
+
+**Vectors.** For any normalized vector the checks hold, so no solve is needed. Each
+case uses two reproducible vectors, normalized in the type under test: `flat`, all
+coefficients uniform in $[-1,1]$, and `decaying`, the same times $8^{-L}$ with $L$ the
+number of electrons outside the lowest orbitals, with one on the first determinant of
+least $L$. The Hamiltonian has reproducible random integrals with the symmetry of
+the case; the reference values are those of the M7 routines for this vector.
+
+**Cases.** Full CI with $(n,N_\alpha,N_\beta)$ = (4,2,2), (5,3,2), (7,5,5) in `R1`,
+(8,4,4) in `R2`, (10,5,5) in `R3`, (12,6,6) in `R4`; (6,3,3) and (8,4,4) with four labels;
+CIS and CISD with two and three closed orbitals of 7 and CISD with four closed of 24
+orbitals; ROHF CISD of 7 orbitals with one open one. Types binary32, binary64, binary128
+and MPFR(256). The clean defects of every type come from its own run.
+
+**Faults**, from the [mutation plan](#mutations), and the checks for which each is
+relevant. They are made by a separate determinant-wise builder of the test,
+which must equal the library without a fault:
+
+| Fault | Trace | Contraction | Spin | Energy | Eigenvalue |
+| --- | --- | --- | --- | --- | --- |
+| 1: parity count of alpha, of beta | | yes | yes | yes | yes |
+| 2: $N_\sigma$ or $N$ as factor | | yes | | | |
+| 3: lower indices exchanged; one half omitted | | | | yes | |
+| 4: intermediate strings limited to two closed holes (CISD) | yes | yes | yes | yes | |
+| 5: block offset shifted by one | yes | yes | yes | yes | yes |
+| 6: second half of the rows, second half of the columns, one label omitted | yes | yes | yes | yes | |
+| 7: sign of the one-particle terms of Q and G | | | | | yes |
+
+Fault 5 as a transposed triangle changes nothing for real matrices, and fault 8 does
+not give a number but a missing string; both are left to the exact tests.
+The defect of a fault does not depend on the precision, so it is measured in binary64. A fault
+whose defect is below $10^{-9}$ for one state is not visible to that check there; it is
+listed as unseen and does not count.
+
+**Decision.** For check, type and regime let $c$ be the largest clean defect and $f$ the
+smallest visible defect of a relevant fault, over the cases of the regime. The headroom is 8
+and the margin is 4. The check is decisive if $8c<f/4$, and `not_decisive` otherwise.
+The limit is the smaller of the unit $u$ and a constant per check, the cap, which is
+a power of two not above $f/4$ of all decisive regimes of the check. If $u$ or the cap is below $8c$,
+the regime is `not_decisive`; nothing is raised.
+
+<a id="calibration-results-b"></a>
+## Calibration of orders 1 and 2: results
+
+Measured on 2026-12-23 with `calibrate_ci_density TYPE CASE`
+([source](../../modules/ci/tests/calibrate_density.cpp)) in the Release build with
+OpenBLAS and MPLAPACK. Cases, faults, headroom, margin and decision are those of the
+[plan](#calibration-plan-b); none was changed afterwards. $c$ is the largest clean defect of
+the regime, $f$ the smallest visible defect of a relevant fault, with its case and the number
+of the fault. **n.d.** marks `not_decisive`.
+
+The cases have $4\le n\le24$ active orbitals and $4\le N\le12$ active electrons in total. This is
+the range sampled, not a condition for a limit: the regimes depend on $D\,n^2$ only, and the
+eigenvalue also on the block dimension.
+
+| Check | Regime | $c$ binary32 | $c$ binary64 | $c$ binary128 | $c$ MPFR(256) | $f$ | Case and fault of $f$ |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `rdm_trace` | `R1` | $1.3\cdot10^{-6}$ | $5.9\cdot10^{-16}$ | $3.9\cdot10^{-34}$ | $5.5\cdot10^{-77}$ | $5.5\cdot10^{-3}$ | `fci-6-labels`, 6, rows |
+| `rdm_trace` | `R2` | $2.9\cdot10^{-5}$ | $2.2\cdot10^{-15}$ | $3.9\cdot10^{-34}$ | $3.5\cdot10^{-77}$ | $9.3\cdot10^{-3}$ | `fci-8-labels`, 6, columns |
+| `rdm_trace` | `R3` | $2.3\cdot10^{-4}$ **n.d.** | $7.5\cdot10^{-14}$ | $1.8\cdot10^{-33}$ | $1.2\cdot10^{-76}$ | $3.7\cdot10^{-2}$ | `fci-10`, 6, columns |
+| `rdm_trace` | `R4` | $1.1\cdot10^{-3}$ **n.d.** | $1.3\cdot10^{-12}$ | $5.1\cdot10^{-34}$ | $5.5\cdot10^{-77}$ | $4.0\cdot10^{-2}$ | `fci-12`, 6, rows |
+| `rdm_contraction` | `R1` | $9.5\cdot10^{-7}$ | $1.8\cdot10^{-15}$ | $3.1\cdot10^{-33}$ | $2.8\cdot10^{-76}$ | $9.9\cdot10^{-3}$ | `fci-6-labels`, 6, rows |
+| `rdm_contraction` | `R2` | $1.9\cdot10^{-6}$ | $3.6\cdot10^{-15}$ | $2.3\cdot10^{-33}$ | $2.8\cdot10^{-76}$ | $2.0\cdot10^{-2}$ | `fci-8`, 6, rows |
+| `rdm_contraction` | `R3` | $5.2\cdot10^{-6}$ | $9.8\cdot10^{-15}$ | $6.2\cdot10^{-33}$ | $9.0\cdot10^{-76}$ | $1.8\cdot10^{-2}$ | `cisd-24`, 6, rows |
+| `rdm_contraction` | `R4` | $1.3\cdot10^{-5}$ | $1.2\cdot10^{-14}$ | $1.4\cdot10^{-32}$ | $1.2\cdot10^{-75}$ | $9.3\cdot10^{-3}$ | `fci-12`, 1, beta |
+| `rdm_spin` | `R1` | $1.7\cdot10^{-5}$ **n.d.** | $7.1\cdot10^{-15}$ | $5.8\cdot10^{-33}$ | $4.8\cdot10^{-76}$ | $3.0\cdot10^{-3}$ | `cis-7`, 1, alpha |
+| `rdm_spin` | `R2` | $2.3\cdot10^{-4}$ **n.d.** | $1.6\cdot10^{-14}$ | $1.7\cdot10^{-33}$ | $4.7\cdot10^{-76}$ | $3.9\cdot10^{-3}$ | `fci-8`, 1, alpha |
+| `rdm_spin` | `R3` | $3.4\cdot10^{-3}$ **n.d.** | $1.1\cdot10^{-12}$ | $1.8\cdot10^{-32}$ | $1.8\cdot10^{-75}$ | $2.0\cdot10^{-2}$ | `fci-10`, 1, alpha |
+| `rdm_spin` | `R4` | $2.7\cdot10^{-2}$ **n.d.** | $3.0\cdot10^{-11}$ | $8.1\cdot10^{-32}$ | $4.2\cdot10^{-75}$ | $1.1\cdot10^{-4}$ | `fci-12`, 1, alpha |
+| `rdm_energy` | `R1` | $6.1\cdot10^{-7}$ **n.d.** | $7.3\cdot10^{-16}$ | $1.2\cdot10^{-33}$ | $1.1\cdot10^{-76}$ | $7.3\cdot10^{-6}$ | `fci-7`, 1, beta |
+| `rdm_energy` | `R2` | $3.4\cdot10^{-6}$ **n.d.** | $1.8\cdot10^{-15}$ | $7.0\cdot10^{-34}$ | $1.9\cdot10^{-76}$ | $1.8\cdot10^{-5}$ | `fci-8`, 1, alpha |
+| `rdm_energy` | `R3` | $1.2\cdot10^{-5}$ **n.d.** | $9.4\cdot10^{-15}$ | $4.8\cdot10^{-33}$ | $9.3\cdot10^{-76}$ | $1.7\cdot10^{-5}$ | `cisd-24`, 1, alpha |
+| `rdm_energy` | `R4` | $4.7\cdot10^{-5}$ **n.d.** | $3.5\cdot10^{-13}$ | $2.1\cdot10^{-32}$ | $2.8\cdot10^{-75}$ | $1.0\cdot10^{-5}$ | `fci-12`, 1, alpha |
+| $1-\gamma$ | `R1` | 0 | 0 | 0 | 0 | $7.8\cdot10^{-3}$ | `fci-4`, 1, beta |
+| $1-\gamma$ | `R2` | 0 | 0 | 0 | 0 | $2.4\cdot10^{-2}$ | `fci-8`, 1, beta |
+| $1-\gamma$ | `R3` | 0 | 0 | 0 | 0 | $4.6\cdot10^{-2}$ | `fci-10`, 1, beta |
+| $1-\gamma$ | `R4` | 0 **n.d.** | 0 | 0 | 0 | $1.6\cdot10^{-2}$ | `fci-12`, 1, beta |
+| Q | `R1` | $5.2\cdot10^{-7}$ | $2.5\cdot10^{-16}$ | $9.2\cdot10^{-34}$ | $4.7\cdot10^{-77}$ | $6.9\cdot10^{-3}$ | `cis-7`, 1, alpha |
+| Q | `R2` | 0 | 0 | 0 | 0 | $3.9\cdot10^{-2}$ | `fci-8-labels`, 5 |
+| Q | `R3` | $1.8\cdot10^{-6}$ | 0 | 0 | 0 | $2.6\cdot10^{-1}$ | `cisd-24`, 1, alpha |
+| Q | `R4` | $5.9\cdot10^{-4}$ **n.d.** | 0 | 0 | 0 | $3.3\cdot10^{-1}$ | `fci-12`, 1, beta |
+| G | `R1` | $3.6\cdot10^{-7}$ | $7.7\cdot10^{-16}$ | $1.5\cdot10^{-33}$ | $1.5\cdot10^{-76}$ | $1.7\cdot10^{-2}$ | `fci-6-labels`, 1, beta |
+| G | `R2` | $6.8\cdot10^{-7}$ | $2.1\cdot10^{-16}$ | $3.7\cdot10^{-34}$ | $9.2\cdot10^{-78}$ | $1.9\cdot10^{-3}$ | `fci-8-labels`, 1, alpha |
+| G | `R3` | $4.2\cdot10^{-7}$ | $1.3\cdot10^{-15}$ | $1.5\cdot10^{-33}$ | $8.8\cdot10^{-77}$ | $8.4\cdot10^{-4}$ | `fci-10`, 1, beta |
+| G | `R4` | $7.9\cdot10^{-8}$ **n.d.** | 0 | $5.0\cdot10^{-34}$ | $2.9\cdot10^{-77}$ | $1.5\cdot10^{-4}$ | `fci-12`, 1, beta |
+
+The rule is in [`limits.hpp`](../../modules/rdm/include/mahoqc/rdm/limits.hpp). It takes the
+type, the sizes and, for energy and eigenvalue, a scale; never a defect.
+
+| Limit | Value | Cap | Decisive in binary32 | Other types |
+| --- | --- | --- | --- | --- |
+| `rdm_trace` | $\min(u,\mathrm{cap})$, relative | $2^{-10}$ | `R1`, `R2` | `R1` to `R4` |
+| `rdm_contraction` | $\min(u,\mathrm{cap})$ | $2^{-9}$ | `R1` to `R4` | `R1` to `R4` |
+| `rdm_spin` | $\min(u,\mathrm{cap})$ | $2^{-16}$ | none | `R1` to `R4` |
+| `rdm_energy` | $\min(u,\mathrm{cap})\,A$ | $2^{-20}$ | none | `R1` to `R4` |
+| `rdm_eigenvalue` | $\min(u,\mathrm{cap})\max(1,\lVert M\rVert)$, block dimension at most 1152 | $2^{-15}$ | `R1` to `R3` | `R1` to `R4` |
+
+- No clean defect exceeds $0.027\,u$, so $u$ never decides against a check; the headroom of
+  8 would need $c\le0.125\,u$. In binary64 and above the limit is always $u$.
+- **Why binary32 fails.** For the energy $8c$ exceeds $f/4$ in every regime, for the spin from
+  `R2` on. In `R1` the spin alone would separate ($8c=1.3\cdot10^{-4}$, $f/4=7.4\cdot10^{-4}$),
+  but the plan fixes one cap per check, and `R4` lowers it to $2^{-16}$. The trace in `R3` is lost
+  to the cap in the same way ($8c=1.8\cdot10^{-3}$, $f/4=9.2\cdot10^{-3}$, cap $2^{-10}$).
+  The trace in `R4` separates only without the rounding to a power of two: $8c=0.00892$ and
+  $f/4=0.01010$, but the largest power of two not above $f/4$ is $2^{-7}=0.00781$, so a cap of its
+  own would not help. For the eigenvalue in `R4`, whose three matrices share one decision,
+  $8c=4.7\cdot10^{-3}$ (Q) exceeds $f/4=3.7\cdot10^{-5}$ (G). A cap per regime would be
+  a new rule and needs a new plan before new measurements. These numbers were recomputed after
+  the review from the recorded output of the measurements; nothing was measured again.
+- **Energy reference.** The reference is the quadratic form $x^{\mathsf T}Hx$ of the M7 routine
+  for the same coefficients $x$, not divided by $x^{\mathsf T}x$; it is not the Ritz value of a
+  solved state. The terms with integrals scale with $x^{\mathsf T}x$ on both sides, but the
+  core energy has the factor $x^{\mathsf T}x$ in M7 and one in the energy from the matrices, so an
+  error of the norm does not cancel completely. The table gives no measured bound for the
+  difference from a Ritz value.
+- **Cause of the largest binary32 trace and spin defects.** The vectors are normalized in the
+  type under test by a plain sum over all coefficients. A scratch run whose norm is summed in
+  binary64 lowers the trace defect of `fci-10` from $2.3\cdot10^{-4}$ to $2.9\cdot10^{-7}$
+  and of `fci-12` from $1.1\cdot10^{-3}$ to $1.8\cdot10^{-6}$, and the spin defect of `fci-10`
+  from $3.4\cdot10^{-3}$ to $2.9\cdot10^{-5}$. These defects are thus mostly the norm of the
+  given vector, not the construction. The energy defect grows instead (`fci-10`: to
+  $6.5\cdot10^{-5}$), so the energy stays without a decision. The table and the limits use the
+  planned vectors.
+- **MPFR.** Measured at 256 bits, the least precision MahoQC accepts. A scratch run with 512
+  bits for `fci-7`, `cis-7` and `fci-8` gives the same ratios $c/u$ within a factor of a few and
+  none above 0.004, as expected because both scale with $e$. The rule is therefore used for every
+  MPFR precision.
+
+**Unseen faults**, defect below $10^{-9}$, out of the 24 states (12 cases, two vectors):
+
+| Fault | Check and unseen states | Seen by |
+| --- | --- | --- |
+| 1: parity | Contraction 2; $1-\gamma$ 17; Q 6 (alpha), 7 (beta) | Spin, energy, G in all states |
+| 4: model rule | Every check 16: all full CI cases, where the rule does nothing | Same checks for CIS and CISD |
+| 5: offset | $1-\gamma$ 10; Q 3 | Trace, contraction, spin, energy, G in all states |
+| 6: one label omitted | Contraction 20; both orders lose the same label | Trace, spin, energy in all states |
+| 7: sign in Q | Q **24** | No rounding check. The fault adds a positive matrix; the exact comparison `rdm-density` of part A finds it |
+
+CTest `rdm-ci-calibration` repeats `R1` and `R2` in every enabled type and all faults, and fails if
+a clean defect uses more than an eighth of its limit or a limit exceeds a quarter of a visible
+relevant defect. `R3` and `R4` take up to 46 minutes per case and type and are run by hand; a change of the
+kernel repeats them.
+
+<a id="record-part-b"></a>
+## Implementation record, part B
+
+2026-12-23, implemented, reviewed and [corrected](#record-part-b-fixes). Construction of the matrices of orders 1 and 2 from CI
+vectors, [`density.hpp`](../../modules/ci/include/mahoqc/ci/density.hpp). There is no new mathematics;
+the source fidelity and mathematical correctness are those of part A.
+
+**Implementation correctness.** The cases are the 25 of M7 (CIS, CISD, CASCI, full CI; RHF and
+ROHF class sectors; label groups) and three more (three alpha electrons in three orbitals, a
+filled space, one pair), each with every projection $\lvert\mathcal M_S\rvert\le\mathcal S$ that the
+space allows: 66 spaces. They include no electrons, one electron at order 2, odd counts, an exhausted
+spin and negative projections.
+
+| Test | Content |
+| --- | --- |
+| `rdm-ci-oracle` | [`rdm-oracle.py --ci`](../../tools/reference/rdm-oracle.py) recomputes, by operators acting one at a time, every element of orders 1 and 2 of 132 integer states: a real one through the library and a complex one through the kernel in `std::complex<double>` with chunks of 3 rows and tiles of 2 columns. All 15241 nonzero elements are equal, and no other is nonzero |
+| `rdm-ci-density`, `rdm-ci-density-mpfr` | In every enabled type: equality with a second, determinant-wise builder; equal elements for four other chunk and tile sizes; equality with the same state in the space without labels. In binary64: a space with more than one chunk of 1024 rows and more than one tile of 256 columns. Buffer counts, refused arguments and counts beyond `Index` |
+| the same | End to end: up to two roots of the M7 solver per space with random integrals. Traces, partial traces, energy against the Ritz value, both spin forms against M7, and P, Q and G within the limits above. In binary32 the energy and both spin forms are evaluated and only the absence of a limit is checked; their values are not verified there. The comparisons use conservative scales, $\lvert E_{\mathrm{core}}\rvert$ for the energy and 1 for the eigenvalues, not the full scales of the calibration |
+| `rdm-ci-calibration` | See the [results](#calibration-results-b) |
+
+**Mutations**, each on a scratch copy; numbers are those of the [plan](#mutations):
+
+| Mutation | Failing test |
+| --- | --- |
+| 1: parity of alpha; of beta | `rdm-ci-density`, `rdm-ci-oracle`, `rdm-ci-calibration` |
+| 2: undiminished factor | `rdm-ci-density`, `rdm-ci-calibration`, `rdm-density` |
+| 3: lower indices exchanged; one half omitted | `rdm-ci-density`, `rdm-ci-calibration`, `rdm-density` |
+| 4: intermediate strings limited to the closed holes of the model; highest level of the space one too low | `rdm-ci-density`, `rdm-ci-oracle`, `rdm-ci-calibration` |
+| 5: bra and ket of the packed triangle exchanged | `rdm-ci-oracle` (complex kernel) |
+| 5: block offset shifted by one | `rdm-ci-density`, `rdm-ci-oracle`, `rdm-ci-calibration`, `rdm-density`, `rdm-packed` |
+| 6: last row chunk; last tile | `rdm-ci-density`, `rdm-ci-oracle` |
+| 6: last label omitted | `rdm-ci-density`, `rdm-ci-oracle`, `rdm-ci-calibration` |
+| Rows of the wrong label group | `rdm-ci-density`, `rdm-ci-oracle` |
+| 7: a one-particle sign in Q; in G | `rdm-density`; also `rdm-ci-density`, `rdm-ci-calibration` for G |
+| 8: $K\cap A\ne\varnothing$ kept | `rdm-ci-density`, `rdm-ci-oracle`, `rdm-ci-calibration` |
+| Conjugation of the kernel dropped | `rdm-ci-oracle` |
+| Limits: cap of the eigenvalue $2^{-4}$; unit divided by 1024; spin or energy decisive in binary32 | `rdm-ci-density`, `rdm-ci-calibration` |
+| Limits: cap of the trace or the contraction halved; contraction not decisive in `R4` of binary32 | `rdm-ci-density` |
+
+**Runs before the review.** `ctest -R rdm` passed in the four build configurations of the project: 8 tests each
+in the Debug build with sanitizers and the Clang build, 10 each in the Debug and Release
+builds with binary128 and MPFR. In the last one `rdm-ci-density` took 4 s,
+`rdm-ci-density-mpfr` 10 s, `rdm-ci-calibration` 21 s and `rdm-ci-oracle` 0.3 s.
+
+<a id="record-part-b-fixes"></a>
+### Corrections of part B after the review
+
+Criteria, fixed on 2026-12-23 before the corrections were written. They are separate from the
+[calibration plan](#calibration-plan-b), of which no case, input, limit or decision changes.
+
+| Subject | Criterion | Test |
+| --- | --- | --- |
+| Arguments of `rounding_limit` | A scale that is infinite, NaN or negative and a spin population outside zero to the number of orbitals are errors of kind `internal_error`, also where no limit would be returned; no sum of populations is formed before that. Filled and exhausted spins, a scale of zero, the largest finite scale and very large unmeasured sizes stay valid | `rdm-ci-density`, `rdm-ci-density-mpfr`; the overflow case under the sanitizer |
+| Bounds of the regimes | With ten orbitals, one determinant below, at and above each bound: no change at 200, and a change of the outcome directly above 600, 2600 and 12000 for a check that depends on it. Block dimension 1152 has a limit, 1153 has none. A scale below one counts as one for eigenvalues only | `rdm-ci-density` |
+| Order of the random draws | The unchanged generator, compiled with the flags of the measured build, equals exactly one of the two orders in 853776 numerators, the number of coefficients of the largest case; the new source has that order in separate statements | `rdm-ci-density` against separately sequenced draws |
+| Transport to the verifier | A component is written only if it is finite, at most eight times the number of determinants in magnitude, and an integer. Each determinant adds one product of two coefficients with components of magnitude at most two, hence at most $2\cdot2+2\cdot2=8$ | `rdm-ci-oracle` |
+| Observations of the calibration | A defect, a divisor, a norm, a scale, an eigenvalue or a ratio that is not finite stops the program before any maximum. The arithmetic of finite observations is unchanged: equal output for small cases | `rdm-ci-calibration` |
+
+**Order of the draws.** The unchanged generator, compiled by GCC with the flags of the Release
+build, draws the magnitude before the sign: no difference in 853776 numerators, directly and
+through the values of each type. The opposite order differs in 853290. The old and the new
+source give the same 853776 numerators.
+
+**Unchanged results.** Before and after the corrections, in the Release build, the output of
+`calibrate_ci_density` is identical for `fci-4` and `cisd-7`, each with `faults` and in the four
+types, and so are the 17526 lines of `test_ci_density --dump`. The calibration was not repeated for
+`R3` and `R4`.
+
+**Runs.** Only the tests of the changed files. All passed; the times are those of the last run of each:
+
+| Build | Test | Time |
+| --- | --- | --- |
+| Debug with sanitizers | `rdm-ci-density` | 28.0 s |
+| Release with binary128 and MPFR | `rdm-ci-density` | 4.4 s |
+| the same | `rdm-ci-density-mpfr` | 11.5 s |
+| the same | `rdm-ci-calibration` | 24.0 s |
+| the same | `rdm-ci-oracle` | 0.3 s |
+
+**Mutations**, one at a time on scratch copies compiled with the Release flags; the unchanged copy
+passes `rdm-ci-density`, `rdm-ci-oracle` and `rdm-ci-calibration`:
+
+| Mutation | Failing test and message |
+| --- | --- |
+| Finite check of the scale removed; sign check removed | `rdm-ci-density`: missing refusal: scale |
+| Finite check only at orders 1 and 2 | `rdm-ci-density`: missing refusal: scale, order 3 |
+| Check of the alpha population removed; of the beta population | `rdm-ci-density`: missing refusal: electrons |
+| Bound 600 to 500; 2600 to 2500 | `rdm-ci-density`: decisive regimes |
+| Bound 600 to 700; bounds exclusive | `rdm-ci-density`: binary32 trace at 600 |
+| Bound 2600 to 4000 | `rdm-ci-density`: binary32 eigenvalue at 2600 |
+| Bound 12000 to 11000; to 20000 | `rdm-ci-density`: largest regime; beyond the largest regime |
+| Largest block dimension 1152 to 100000; exclusive | `rdm-ci-density`: largest dimension of a condition block |
+| Scale of the eigenvalue not raised to one | `rdm-ci-density`: a scale below one |
+| Random draws reversed | `rdm-ci-density`: order of the random draws |
+| 0.25 away from zero added to nonzero real parts; to imaginary parts | `rdm-ci-oracle`: a dumped component is not an integer |
+| Nonzero imaginary parts infinite | `rdm-ci-oracle`: a dumped component is not finite or out of range |
+| NaN as contraction defect before finite ones | `rdm-ci-calibration`: a defect of contraction is not finite |
+| NaN as lowest eigenvalue | `rdm-ci-calibration`: a lowest eigenvalue is not finite |
+| Finite guard of the calibration removed | `rdm-ci-calibration`: an observation that is not finite is not refused |
+
+As a control, the two NaN faults pass `rdm-ci-calibration` when the guards and their check are
+removed, and the added 0.25 passes `rdm-ci-oracle` when the integer and range checks are removed:
+the corrections are what finds them. With the sanitizer, a small program that calls `rounding_limit` reports a
+signed overflow when the population checks are removed, and when the populations are added before
+the return for an unmeasured size; it passes with the unchanged source. A changed bound of 200 has
+no visible effect, since `R1` and `R2` have the same rules, and was not tried.
+
+**Retries.** `tools/check-scalar-rules.py` first reported nine violations in `test_density.cpp`. They
+were removed without a change of the checks made, and the three tests of that program, the dump
+comparison and its mutations were repeated with the results above. The first run of the
+mutations was stopped by a time limit of the shell and continued in a second one.

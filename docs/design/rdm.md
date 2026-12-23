@@ -2,6 +2,7 @@
 
 Status: M8, accepted by the owner on 2026-12-23. Part A is
 implemented, reviewed and corrected ([record](../verification/rdm.md#record-part-a)).
+Part B is implemented, reviewed and judged on 2026-12-23 ([record](../verification/rdm.md#record-part-b)).
 The other parts are not implemented. Mathematics is in the
 [formulation](../formulation/rdm/rdm.md), scope and owner decisions in the
 [notes](../notes/rdm/m8-rdm-notes.md#scope), tests in the
@@ -159,6 +160,26 @@ save a further factor of 3 to 10, but turns the matrix product into scattered
 updates. Recursion over products of
 $\hat E_{pq}$ stores $n^{2k}$ arrays, needs lower-order corrections and passes
 through states outside a truncated space.
+
+<a id="clarified-part-b"></a>
+Clarified in implementation (M8 part B); the public header is
+[`density.hpp`](../../modules/ci/include/mahoqc/ci/density.hpp), the kernel
+[`density_kernel.hpp`](../../modules/ci/src/density_kernel.hpp):
+
+- The strings $K_{\beta}$ are grouped by class key and label. A chunk lies within one group.
+  Only groups of the label that the columns need are visited, and groups whose virtual
+  electrons, with those of $K_{\alpha}$, exceed the highest excitation level of the space are
+  skipped: adding electrons never lowers that number, so their rows are zero. The number of
+  closed holes of an intermediate string is **not** restricted.
+- The kernel takes any order; `reduced_density` accepts orders 1 and 2 until part C.
+- `linalg` has GEMM for real types only. For a complex type, which only the tests
+  instantiate, the kernel forms the products by a loop.
+- `density_steps` gives, per spin block, the scalars of a chunk and of a tile and the
+  integers of the index maps, as checked upper bounds without labels. The string tables
+  of a step are named there and counted by the plan of part C.
+- The limits of the checks are `rounding_limit` in
+  [`limits.hpp`](../../modules/rdm/include/mahoqc/rdm/limits.hpp), in `rdm` because they
+  depend on sizes only.
 
 ## Derived quantities
 
@@ -326,6 +347,12 @@ decisive there. Regimes that were not measured are not decisive. Orders 1 and 2 
 calibrated in part B, orders 3 and 4 in C, transitions and optional conditions in D;
 a change of the kernel repeats the earlier measurements. All rules are final before
 part E. The [verification plan](../verification/rdm.md#precision) records them.
+
+Result for orders 1 and 2 (M8 part B, [measurements](../verification/rdm.md#calibration-results-b)):
+the limit is the smaller of the starting scale and a cap per check. Above binary32 all checks are
+decisive up to $\sqrt D\,n=12000$ and condition blocks of dimension 1152. In binary32 the
+energy and the spin are never decisive. The norm of a condition block may be replaced by
+a lower bound, the Frobenius norm divided by $\sqrt d$.
 
 <a id="check-states"></a>
 ### Check states

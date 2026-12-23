@@ -32,8 +32,14 @@ stops if one is not below 2^24. A `lowest` value need not be an integer.
 Usage:
   rdm-oracle.py > modules/rdm/tests/data/rdm-fixture.txt   regenerate
   rdm-oracle.py --check FILE                               compare with FILE
+  rdm-oracle.py --ci PROGRAM                               check test_ci_density
 
-Exit status 0, 1 for a difference, 77 without mpmath.
+--ci runs PROGRAM --dump (M8 part B), takes the determinants and coefficients of
+every state from it and requires that its elements of orders 1 and 2 are exactly
+the nonzero ones computed here. It needs no mpmath. The determinants themselves
+are those of the spaces that ci-oracle.py --check-dump verifies.
+
+Exit status 0, 1 for a difference, 77 if mpmath is needed and missing.
 
 Fixture format: one record on a line, the first word being its kind; `#` starts
 a comment. Complex numbers are pairs of integers. Tuples are spin orbitals.
@@ -60,6 +66,7 @@ from __future__ import annotations
 
 import itertools
 import random
+import subprocess
 import sys
 
 try:
@@ -414,7 +421,62 @@ def fixture():
     return "\n".join(out) + "\n"
 
 
+def check_ci_state(name, n, state, dumped):
+    expected = {}
+    for k in (1, 2):
+        vectors = {t: removed(t, state) for t in itertools.combinations(range(2 * n), k)}
+        for upper, lower in itertools.combinations_with_replacement(vectors, 2):
+            value = overlap(vectors[upper], vectors[lower])
+            if value:
+                expected[upper, lower] = (value.re, value.im)
+    for key in expected.keys() | dumped.keys():
+        if expected.get(key) != dumped.get(key):
+            print(
+                f"{name}: element {key}: computed {expected.get(key)}, "
+                f"program {dumped.get(key)}",
+                file=sys.stderr,
+            )
+            return 1
+    return 0
+
+
+def check_ci(program):
+    run = subprocess.run([program, "--dump"], capture_output=True, text=True, check=False)
+    lines = run.stdout.splitlines()
+    if run.returncode != 0 or not lines or lines[-1] != "end":
+        print(run.stderr or "incomplete dump", file=sys.stderr)
+        return 1
+    states = elements = failures = 0
+    name, n, state, dumped = None, 0, {}, {}
+    for line in lines:
+        kind, *fields = line.split()
+        if kind in ("ci", "end"):
+            if name is not None:
+                failures += check_ci_state(name, n, state, dumped)
+                states += 1
+                elements += len(dumped)
+            if kind == "ci":
+                name, n, state, dumped = fields[0], int(fields[1]), {}, {}
+        elif kind == "coefficient":
+            pattern, re, im = map(int, fields)
+            state[pattern] = Gaussian(re, im)
+        else:
+            k, *values = map(int, fields)
+            key = tuple(values[:k]), tuple(values[k : 2 * k])
+            if key in dumped:
+                print(f"{name}: element {key} twice", file=sys.stderr)
+                return 1
+            dumped[key] = tuple(values[2 * k :])
+    if states < 100 or elements == 0:
+        print(f"only {states} states", file=sys.stderr)
+        return 1
+    print(f"{states} states, {elements} nonzero elements agree" if not failures else "FAILED")
+    return 1 if failures else 0
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--ci":
+        return check_ci(sys.argv[2])
     if mpmath is None:
         print("rdm-oracle.py: mpmath is not available", file=sys.stderr)
         return 77
@@ -422,7 +484,7 @@ def main():
         sys.stdout.write(fixture())
         return 0
     if len(sys.argv) != 3 or sys.argv[1] != "--check":
-        print("usage: rdm-oracle.py [--check FILE]", file=sys.stderr)
+        print("usage: rdm-oracle.py [--check FILE | --ci PROGRAM]", file=sys.stderr)
         return 1
     expected = fixture().splitlines()
     with open(sys.argv[2], encoding="utf-8") as stream:

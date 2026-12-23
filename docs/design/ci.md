@@ -32,6 +32,8 @@ this document does not redefine it. See the
   full CI) without the MP2 code. Registered in `architecture.md` in part A,
   which links only `core` and `linalg`; `scf`, `symmetry` and `posthf` join
   with the parts that use them (clarified in implementation (M7 part A)).
+  From M8 part B on it also depends on the public headers of `rdm`, for the
+  [construction of density matrices](rdm.md) from CI vectors.
 - `posthf` gains a small public header `mahoqc/posthf/transform.hpp` with
   `posthf::transform_active(problem, columns, memory_mib)`. It transforms the
   AO repulsion integrals of an `scf::ScfProblem` to the given orthonormal
