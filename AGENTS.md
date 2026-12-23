@@ -738,14 +738,18 @@ In particular:
 - a change that alters numbers MUST state its cause and size in the commit that
   regenerates the references.
 
-The regression tests (CTest names `regression:*`) are heavy. During a
-milestone, the local test runs of each implementation part, fix and
-verification exclude them in every build configuration with
-`ctest -E '^regression:'`. A part that touches existing programs still
-compares their outputs with the previous commit over the regression and sample
-inputs; that comparison is cheap and stays per part. The whole suites,
-regression tests included, run locally in every configuration once, at
-milestone closure. The CI still runs the regression tests on every push.
+A milestone is implemented in parts (part A, part B, ...). During a milestone,
+the local test runs of each part, its fixes and its verification are limited to
+
+- the tests of the part itself; and
+- if the part changes existing code, the tests of that code.
+
+They run in every build configuration, selected with `ctest -R <pattern>`. Do
+not run the other tests or any regression test (CTest names `regression:*`) per
+part. A part that changes the code of existing programs also compares their
+outputs with the previous commit over the regression and sample inputs. The
+whole suites, regression tests included, run locally in every configuration
+once, at milestone closure. The CI still runs its full jobs on every push.
 
 ## Delegating to external agents (Pi)
 
@@ -772,11 +776,12 @@ as follows.
   pushes, staging, stashes and every other Git state change. It requires this
   file, `SOURCE_INDEPENDENCE.md` and the documents of the current milestone,
   forbids reading another quantum chemistry program's source, and states the
-  verification to run (the build configurations, each test suite run once and
-  without the regression tests until milestone closure (see "Regression
-  suite"), the repository checks, mutation evidence for new tests, unchanged outputs of
-  existing programs) and the test-time and host-load rules. No brief, report or
-  repository file may contain a private path or a link to private material.
+  verification to run (the build configurations, the tests of the part and of
+  the existing code it changes, never whole suites before milestone closure (see
+  "Regression suite"), the repository checks, mutation evidence for new tests,
+  unchanged outputs of existing programs whose code changes) and the test-time
+  and host-load rules. No brief, report or repository file may contain a private
+  path or a link to private material.
 - **Roles.**
   - *Implementer:* works from the brief within the named files, leaves the work
     uncommitted and reports what was run, failures and retries, remaining
@@ -794,9 +799,9 @@ as follows.
     self-contained fix brief the judge writes; the checks are then rerun and
     the result is stated as READY / NOT READY.
 - **Verification and commits.** The orchestrating agent verifies the result
-  itself (reads the diff, runs the repository checks and the test suites of
-  every required build configuration, and scans for private paths) before
-  reporting it to the owner. It records the AI assistance in the provenance
+  itself (reads the diff, runs the repository checks and, in every required
+  build configuration, the tests named in "Regression suite", and scans for
+  private paths) before reporting it to the owner. It records the AI assistance in the provenance
   documents. It commits only when the owner's workflow or an explicit request
   allows it, and pushes to the public repository only with the owner's explicit
   approval.
