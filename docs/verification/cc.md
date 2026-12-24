@@ -1,6 +1,6 @@
 # Verification of CCSD and CCSD(T)
 
-Plan for M9, proposed, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; acceptance by the owner pending. Nothing is implemented and no result is recorded here. It covers
+Plan for M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Nothing is implemented and no result is recorded here. It covers
 the [derivation](../derivations/cc/cc.md), the [formulation](../formulation/cc/cc.md) and the
 [design parts A–G](../design/cc.md#implementation-parts). Results will be recorded per part, separately for source fidelity, mathematical
 correctness and implementation correctness, following the [verification rules](README.md).

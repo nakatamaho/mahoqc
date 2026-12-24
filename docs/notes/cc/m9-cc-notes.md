@@ -1,6 +1,6 @@
 # M9 working notes: CCSD and CCSD(T)
 
-Non-normative; proposed, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; acceptance by the owner pending. Documentation only.
+Non-normative; proposed, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Documentation only.
 Follow the [derivation](../../derivations/cc/cc.md),
 [formulation](../../formulation/cc/cc.md), [design](../../design/cc.md) and
 [verification plan](../../verification/cc.md).
@@ -232,7 +232,7 @@ Freezing a common core first gives other core spaces and thus other energies in 
 <a id="decisions"></a>
 ## Decisions on the open points
 
-Proposed with the documents; reasons are in the [design](../../design/cc.md) and the [derivation](../../derivations/cc/cc.md).
+Accepted with the documents; reasons are in the [design](../../design/cc.md) and the [derivation](../../derivations/cc/cc.md).
 
 | Point | Decision |
 | --- | --- |

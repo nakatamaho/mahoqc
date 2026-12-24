@@ -1,6 +1,6 @@
 # CCSD and CCSD(T): derivations
 
-M9, independent derivation, proposed, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; acceptance by the owner pending. See the
+M9, independent derivation, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. See the
 [working notes](../../notes/cc/m9-cc-notes.md), the
 [notation](../../formulation/notation.md#cc-notation), the
 [normative results](../../formulation/cc/cc.md), the [design](../../design/cc.md) and the

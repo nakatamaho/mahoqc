@@ -1,6 +1,6 @@
 # Coupled cluster: the `cc` module and `mahoqc-cc`
 
-M9, proposed, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; acceptance by the owner pending. Nothing is implemented. This document maps the
+M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Nothing is implemented. This document maps the
 [formulation](../formulation/cc/cc.md) to software; it defines no mathematics.
 See the [derivation](../derivations/cc/cc.md), the [notes](../notes/cc/m9-cc-notes.md) with the owner
 decisions, and the [verification plan](../verification/cc.md).

@@ -1,6 +1,6 @@
 # CCSD and CCSD(T)
 
-M9 normative specification, proposed, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; acceptance by the owner pending. See the
+M9 normative specification, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. See the
 [notation](../notation.md#cc-notation), the [derivation](../../derivations/cc/cc.md),
 the [design](../../design/cc.md), the [verification plan](../../verification/cc.md) and the
 [working notes](../../notes/cc/m9-cc-notes.md). Energies are in hartree.

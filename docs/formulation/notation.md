@@ -374,7 +374,7 @@ an Abelian label, as does $\Gamma(\mathbf P)$, the product of the labels of a tu
 <a id="cc-notation"></a>
 ## Coupled cluster
 
-M9 adds the following symbols (proposed, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; acceptance by the owner pending). They hold only in the CC documents. No equation is added here.
+M9 adds the following symbols (reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24). They hold only in the CC documents. No equation is added here.
 
 | Symbol | Meaning |
 | --- | --- |
@@ -577,7 +577,7 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 
 ## Revision history
 
-- 2026-12-24 (proposed): section [Coupled cluster](#cc-notation) for M9. No equation changes.
+- 2026-12-24: section [Coupled cluster](#cc-notation) for M9. No equation changes.
 
 - 2026-12-19 (settled in review, 2026-12-19): M7 symbols for active
   spaces, classes, strings, determinants, spin projection and the subspace
