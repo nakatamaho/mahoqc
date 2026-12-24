@@ -21,12 +21,24 @@ Their equation numbers are external, not MahoQC IDs.
 | [`GCM-EQ-106`](#gcm-eq-106) | Defect of the diagonal rule on mapped functions | [`GIN-EQ-005`](../../formulation/gausslet/mapped-integrals.md#gin-eq-005) |
 | [`GCM-EQ-107`](#gcm-eq-107) | Energy error of a kept space | [`GCM-EQ-004`](../../formulation/gausslet/mapped-integrals.md#gcm-eq-004) |
 | [`GCM-EQ-108`](#gcm-eq-108) | Scale of the cusp error | [`GCM-EQ-108`](#gcm-eq-108) |
+| [`GCM-EQ-109`](#gcm-eq-109) | Evaluation estimate of the reference coordinate | [`GCM-EQ-001`](../../formulation/gausslet/mapped-integrals.md#gcm-eq-001) |
 | [`GIN-EQ-101`](#gin-eq-101) | Derivative of a mapped function | [`GIN-EQ-002`](../../formulation/gausslet/mapped-integrals.md#gin-eq-002) |
 | [`GIN-EQ-102`](#gin-eq-102) | Second form of the kinetic energy | [`GIN-EQ-002`](../../formulation/gausslet/mapped-integrals.md#gin-eq-002) |
 | [`GIN-EQ-103`](#gin-eq-103) | Error of the equal-step sum | [`GIN-EQ-103`](#gin-eq-103) |
 | [`GIN-EQ-104`](#gin-eq-104) | Rates of the two rules for a Gaussian factor | [`GIN-EQ-003`](../../formulation/gausslet/mapped-integrals.md#gin-eq-003) |
 | [`GIN-EQ-105`](#gin-eq-105) | Pair factor as nested sums | [`GIN-EQ-004`](../../formulation/gausslet/mapped-integrals.md#gin-eq-004) |
 | [`GIN-EQ-106`](#gin-eq-106) | Pair factor for sharp Gaussians | [`GIN-EQ-004`](../../formulation/gausslet/mapped-integrals.md#gin-eq-004) |
+| [`GIN-EQ-107`](#gin-eq-107) | Stored gausslet as one sum of equal primitives | [`GIN-EQ-107`](#gin-eq-107) |
+| [`GIN-EQ-108`](#gin-eq-108) | Inner sums of rule V with the sums exchanged | [`GIN-EQ-004`](../../formulation/gausslet/mapped-integrals.md#gin-eq-004) |
+| [`GIN-EQ-109`](#gin-eq-109) | Primitives at one point from two exponentials | [`GIN-EQ-109`](#gin-eq-109) |
+| [`GIN-EQ-110`](#gin-eq-110) | Charge for dropped amplitudes and primitives | [`GIN-EQ-110`](#gin-eq-110) |
+| [`GIN-EQ-111`](#gin-eq-111) | Error of one element from the errors of its factors | [`GIN-EQ-111`](#gin-eq-111) |
+| [`GIN-EQ-112`](#gin-eq-112) | Effect of a wrong position on a function in rule V | [`GIN-EQ-112`](#gin-eq-112) |
+| [`GIN-EQ-113`](#gin-eq-113) | Proved local bounds of a stored gausslet and its slope | [`GIN-EQ-113`](#gin-eq-113) |
+| [`GIN-EQ-114`](#gin-eq-114) | Effect of wrong positions on the Gaussian in rule U | [`GIN-EQ-114`](#gin-eq-114) |
+| [`GIN-EQ-115`](#gin-eq-115) | Rounding of a sum in blocks | [`GIN-EQ-115`](#gin-eq-115) |
+| [`GIN-EQ-116`](#gin-eq-116) | Inner step difference before cancellation | [`GIN-EQ-116`](#gin-eq-116) |
+| [`GIN-EQ-117`](#gin-eq-117) | Omitted outer nodes | [`GIN-EQ-117`](#gin-eq-117) |
 | [`CGS-EQ-101`](#cgs-eq-101) | Integral representation | [`CGS-EQ-001`](../../formulation/gausslet/mapped-integrals.md#cgs-eq-001) |
 | [`CGS-EQ-102`](#cgs-eq-102) | Alias error, uniform in distance | [`CGS-EQ-002`](../../formulation/gausslet/mapped-integrals.md#cgs-eq-002) |
 | [`CGS-EQ-103`](#cgs-eq-103) | One merged term for all small nodes | [`CGS-EQ-002`](../../formulation/gausslet/mapped-integrals.md#cgs-eq-002) |
@@ -85,6 +97,32 @@ $$
 
 Neighboring sites thus differ in spacing by at most the factor $e^\gamma$. This
 is the meaning of the strength, and the only smoothness parameter below.
+
+<a id="gcm-as-003"></a>
+**GCM-AS-003.** Numerical evaluation of $u$. The type has $p$ significand bits and the unit roundoff $\epsilon=2^{-p}$. Basic
+operations and the square root round to nearest. $\operatorname{arsinh}$ of the type is wrong by at most $\lambda$ units in the last
+place, so a normal result by at most $2\lambda\epsilon$ in relative size. $\lambda$ is a working assumption about the library and not a guarantee. No
+intermediate result overflows, and the guards of the
+[design](../../design/gausslet-integrals.md#map-range) against underflow before the division by $\gamma$ hold.
+
+**GCM-TR-005** (G1 part D). *Roundings counted for each term.* Let $N$ be the number of centers, $t$ a target,
+$f$ the computed $u(x)-t$ and $b_A=|\operatorname{arsinh}((x-X_A)/c_A)|/\gamma$. The term $b_A$ passes the difference and the quotient
+(2 units, because the relative condition number of $\operatorname{arsinh}$ is at most one), the function ($2\lambda$), at most
+$N-1$ additions of the center sum, the division by $\gamma$, and the addition of $x/\ell$ and of $-u_0$ (3). The linear term passes one division and two additions, the offset one
+addition. The subtraction of $t$ rounds the result only. Magnified underflows cost at most $N(2\lambda+2)$ units, and one unit is
+kept for unmagnified ones. To first order the sum is therefore wrong by at most
+
+<a id="gcm-eq-109"></a>
+**Equation `GCM-EQ-109`**
+
+$$
+E(x)=\epsilon\left(1+2^{-10}\right)\left[1+N(2\lambda+2)+(N+4+2\lambda)\sum_Ab_A+3\left|\frac x\ell\right|+|u_0|+|f|\right],
+$$
+
+where $|f|$ is left out if no target is subtracted. For $N=0$ only the last four terms remain. The bracket counts first order only. With $m=\max(3,N+4+2\lambda)$ the paths through
+the evaluation and through the sum in the bracket have together at most $2m+N+10$ roundings. For $m,N\le1024$ and $p\ge24$ this number times $\epsilon$ is below $2\times10^{-4}$, so the factor $1+2^{-10}$ covers the
+higher orders and the evaluation of $E$. Outside these limits the older estimate $2(4N+5)\epsilon A(x)$ is used. For $N\ge1$, $\lambda\le3$ and without $|f|$ the new one is never larger, because $N+4+2\lambda$,
+$N(2\lambda+2)+1$ and 3 are all below $(8N+10)/(1+2^{-10})$. Both are conditional on [GCM-AS-003](#gcm-as-003).
 
 **GCM-TR-002.** *Analytic continuation of the inverse.* Fix a real point $x$ and
 set $q=\gamma\kappa(x)|y|$ for a complex shift $y$. By
@@ -369,6 +407,7 @@ dominant frequency holds, because doubling the frequency then more than doubles 
 exponent. It is a heuristic. A narrow Gaussian centered half a fine step from a
 node has $E=O$ by reflection and still a wrong fine sum.
 
+<a id="two-rules"></a>
 ### Two rules for a Gaussian factor
 
 Put $\sigma=\kappa(A)/\sqrt{2\zeta}$: the width of the Gaussian factor in units
@@ -403,7 +442,8 @@ $$
 \ln\mathrm{err}_{\rm V}\approx-\frac{(\pi/h_v)^2}{1+2\sigma^2s^{-2}}.
 $$
 
-For $J$, with one gausslet, replace $s^{-2}$ by $1/(2s^2)$ in both denominators. These
+For $J$, with one gausslet, replace $s^{-2}$ by $1/(2s^2)$ in both denominators. This explains the rate of $J$ only; the first
+steps of both levels of $P$ are those for $I$ ([design](../../design/gausslet-integrals.md#pair-factors)). These
 are model laws for the affine map, valid while the optimal height lies inside the
 strip; otherwise the exponent is $\alpha v_0^2-2\pi v_0/\eta$, linear in $1/\eta$. They are
 not bounds and leave out all factors in front. Rule U fails for $\sigma\to0$ and
@@ -472,6 +512,191 @@ exactly integrated stored functions their own overlap stands there. A very sharp
 Gaussian contributes to the interaction like a point contact. The first correction is $-T_{ik}/(2\zeta)$.
 Production uses [`GIN-EQ-105`](#gin-eq-105) at all $\zeta$ and this series only as
 an independent check.
+
+### Exchanged sums for the inner integral
+
+Written for G1 part D, before its code. The index $s$ marks the numbers of the stored line. A line of $n_s$ stages has the stride $L_s=3^{n_s}$. After all stages, the fine orthogonalization included, it is **one** finite sum of equal primitives with the
+composed amplitudes $c^s_m$, zero outside the stored range; the mask of the last stage alone is not enough. $\rho_s$ is the width of a primitive in units of its own spacing, $s=\rho_s/L_s$ its width in sites and $g(t)=e^{-t^2/(2\rho_s^2)}$:
+
+<a id="gin-eq-107"></a>
+**Equation `GIN-EQ-107`**
+
+$$
+G_j(u)=\mathcal A\sum_{m\in\mathbb Z}c^s_{m-L_sj}\,g(L_su-m),\qquad \mathcal A=\left(\pi s^2\right)^{-1/4}.
+$$
+
+$\mathcal A$ normalizes one primitive over $u$: $\int g(L_su-m)^2\,\mathrm{d}u=\sqrt\pi\,s$. Nothing may be fixed for $L_s=3$.
+
+**GIN-TR-003.** *Exchange.* Rule V for the center $x_p$ has the nodes $v_n=nh_v$ and $x_{pn}=x_p+v_n/\sqrt\zeta$. Insert
+[`GIN-EQ-107`](#gin-eq-107) into its finite sum for $J_k$ and exchange the two finite sums:
+
+<a id="gin-eq-108"></a>
+**Equation `GIN-EQ-108`**
+
+$$
+J_k(x_p)\approx\frac{h_v}{\sqrt\zeta}\sum_{|n|\le n_v}e^{-v_n^2}\sqrt{\kappa(x_{pn})}\,G_k(u(x_{pn}))
+=\mathcal A\sum_mc^s_{m-L_sk}S_{mp},\qquad
+S_{mp}=\frac{h_v}{\sqrt\zeta}\sum_{|n|\le n_v}e^{-v_n^2}\sqrt{\kappa(x_{pn})}\,g(L_su(x_{pn})-m).
+$$
+
+This is exact by the distributive law if both sides use the same nodes and weights and $m$ runs over all shifted ranges. It holds for the even nodes, the odd nodes and the midpoints separately. $S$ does not depend on
+$k$: one set of Gaussians serves all sites, and $J$ is one matrix product.
+
+*One point.* Let $y$ be the **computed** $L_su$, $m_0$ an integer nearest to $y$, $f=y-m_0$ and $a=1/(2\rho_s^2)$. For integers $i$
+
+<a id="gin-eq-109"></a>
+**Equation `GIN-EQ-109`**
+
+$$
+g(y-m_0-i)=e^{-af^2}\left(e^{2af}\right)^ie^{-ai^2}.
+$$
+
+The last factor comes from a table for $0\le i\le K$; the powers of $e^{2af}$ and of its reciprocal are built one by one. The difference between $y$ and the exact $L_su$ is a displacement and is charged as such in [`GIN-EQ-112`](#gin-eq-112).
+$m_0$ and $f$ are exact ([design](../../design/gausslet-integrals.md#pair-factors)), so $|f|\le\frac12$ holds without a tolerance.
+
+**GIN-TR-004.** *What is dropped.* Production keeps $|m|\le M$ of the amplitudes and $|i|\le K$ of the primitives at a point. A dropped amplitude contributes at most
+$\mathcal A|c^s_m|$. A primitive with $|i|=K+1+q$ has $|y-m|\ge K+\frac12+q$, and $(K+\frac12+q)^2\ge(K+\frac12)^2+2(K+1)q$ for integers $q\ge0$. With
+$\beta=e^{-a(K+1/2)^2}$ the error of every value $G_k$ is at most
+
+<a id="gin-eq-110"></a>
+**Equation `GIN-EQ-110`**
+
+$$
+\epsilon_{\rm drop}=\mathcal A\left[\sum_{|m|>M}|c^s_m|
++\min\left(\beta\sum_m|c^s_m|,\ \frac{2\beta\max_m|c^s_m|}{1-e^{-2a(K+1)}}\right)\right].
+$$
+
+Both ends of the dropped amplitudes are summed; the line is symmetric only within its stored errors.
+
+*Rounding of the primitives.* Let $A_a=2+2\operatorname{rad}(\rho_s)/(\epsilon\rho_s)$ be the relative error of $a$ in units of $\epsilon$, with the lower bound of $\rho_s$, and take $\lambda_{\rm e}$ from
+[GIN-AS-002](#gin-as-002). To first order $e^{-af^2}$ costs $(A_a+2)af^2+2\lambda_{\rm e}$, the ratio or its reciprocal $(A_a+1)2a|f|+2\lambda_{\rm e}+1$, the table $(A_a+1)ai^2+2\lambda_{\rm e}$. With $i$ ratios, $i$ products and two more, primitive $i$ costs at most
+$(A_a+2)a(|i|+\frac12)^2+(2\lambda_{\rm e}+2)|i|+4\lambda_{\rm e}+2$ units. This count times $e^{-a\max(|i|-1/2,0)^2}$ is summed over $|i|\le K$ and multiplied by $\epsilon\mathcal A\max_m|c^s_m|$. Such first-order
+counts are estimates, not bounds.
+
+<a id="gin-as-002"></a>
+**GIN-AS-002.** The exponential function of the type is wrong by at most $\lambda_{\rm e}$ units in the last place: 1 in binary64, 3 in binary128, $\frac12$ in MPFR. This is a working assumption, separate
+from that for $\operatorname{arsinh}$ in [GCM-AS-003](#gcm-as-003).
+
+### Error of one pair factor
+
+Write $X_{pi}=\eta G_i(u_p)/\sqrt{\kappa(x_p)}$, so that the element is $P_{ik}=\sum_pX_{pi}J_{kp}$. Hats denote computed numbers, and $e^X_{pi}$, $e^J_{kp}$ bound the errors of the two computed factors against the same discrete rule in exact
+arithmetic. From $XJ-\hat X\hat J=\hat X(J-\hat J)+(X-\hat X)\hat J+(X-\hat X)(J-\hat J)$:
+
+<a id="gin-eq-111"></a>
+**Equation `GIN-EQ-111`**
+
+$$
+|\delta P_{ik}|\le\sum_p\left[|\hat X_{pi}|\,e^J_{kp}+e^X_{pi}\left(|\hat J_{kp}|+e^J_{kp}\right)\right]+\text{rounding of the outer sum}.
+$$
+
+These are matrix products with nonnegative entries. One number for the whole matrix, or one for each outer node, multiplies the largest error at one place by the largest function at another; for LiH this alone exceeds the goal.
+Step errors and omitted nodes are separate, see below.
+
+*Products.* The same identity holds for each product of two computed factors $a$, $b$ with errors $e_a$, $e_b$: it is wrong by at most $|a|e_b+e_a(|b|+e_b)$, plus its own rounding unless the sum of products counts it.
+
+*Means.* The mean of two computed numbers $a$, $b$ is wrong by at most $\frac12(e_a+e_b)$ plus $\frac12\epsilon(|a|+|b|)$ for the addition. Halving is exact unless it underflows, which is charged separately.
+
+**GIN-TR-005.** *Displaced points.* Let a point $x$ be wrong by at most $\delta_x$, let $\kappa$ be the density at the computed point and $q=\gamma\kappa\delta_x$. An evaluation takes an upper bound of $\kappa$, its rounding included, in $q$ and in $\delta_u$. The first part of [`GCM-EQ-102`](#gcm-eq-102) says that $\kappa/\kappa(x+y)$ lies between
+$1-q$ and $1+q$ for $|y|\le\delta_x$. For $q\le\frac12$ both $\sqrt\kappa$ and $1/\sqrt\kappa$ therefore change by at most the fraction $B$ below, and $u$ by at most $\kappa\delta_x/(1-q)$. No derivative of $\kappa$ and no small-$q$ condition enters.
+
+In rule V the point $x_{pn}$ has $\delta_x=r_p+\delta_{\rm s}$, with the radius $r_p$ of the outer node and the rounding $\delta_{\rm s}$ of the shift and its addition. With $E$ of [`GCM-EQ-109`](#gcm-eq-109) and $\delta_{\rm y}=\epsilon|u|$ from the rounding of $L_su$,
+
+<a id="gin-eq-112"></a>
+**Equation `GIN-EQ-112`**
+
+$$
+\begin{aligned}
+B&=\frac1{\sqrt{1-q}}-1=\frac{q}{\sqrt{1-q}\left(1+\sqrt{1-q}\right)},\qquad
+\delta_u=E+\delta_{\rm y}+\frac{\kappa\delta_x}{1-q},\qquad H_k=g'_k\delta_u+\tfrac12C\delta_u^2,\\
+\left|\delta\left(\sqrt\kappa\,G_k\right)\right|&\le\sqrt\kappa\left[H_k+(g_k+H_k)B\right],
+\end{aligned}
+$$
+
+with $C\ge|G_k''|$ everywhere. The expansion is made at $y/L_s$, where $y$ is the computed $L_su$; $g_k\ge|G_k|$ and $g'_k\ge|G_k'|$ hold there. In cells of $1/16$ the cell is the one with the index
+$\lfloor16y/L_s\rfloor-16k$, with the exact quotient. Because $C$ is global, the motion of the point alone needs no adjacent cell. A rounded $u-k$ can give the wrong cell: for $u=-2^{-60}$ and $k=1$ binary64 rounds it
+to $-1$, thus to the cell $-16$ in place of $-17$.
+
+*Outer factor.* At a node of the reference table $u_p$ is given, and a wrong $x_p$ moves $\kappa$, not $G$. Thus $e^X_{pi}$ is $(1+B)\eta/\sqrt\kappa$ times the table error of $G_i(u_p)$, plus $|\hat X_{pi}|$ times $B$ and the roundings of
+$\kappa$, root, quotient and products, with $\delta_x=r_p$. The inner factors of rule U have the same $e^X$.
+
+**GIN-TR-006.** *Local bounds that are proved.* A largest value over samples is no bound. Divide the line into cells, with samples at distance $\tau$ inside each cell and at both ends. No point is farther than $\tau/2$ from
+a sample. The second derivative of a primitive is $s^{-2}(z^2-1)e^{-z^2/2}$ with $z=(u-m/L_s)/s$. For $|z|\ge z_0$ its magnitude is at most $s^{-2}H(z_0)$, where $H(z_0)=1$ for $z_0^2<3$ and
+$H(z_0)=(z_0^2-1)e^{-z_0^2/2}$ otherwise, because $z^2=3$ is the last extremum. With $z_m$ the smallest $|z|$ of primitive $m$ in the cell and **all** stored amplitudes,
+
+<a id="gin-eq-113"></a>
+**Equation `GIN-EQ-113`**
+
+$$
+C_{\rm cell}=\frac{\mathcal A}{s^2}\sum_m|c^s_m|H(z_m),\qquad
+g'_{\rm cell}=\max_{\rm samples}|G'|+\frac\tau2C_{\rm cell},\qquad
+g_{\rm cell}=\max_{\rm samples}|G|+\frac\tau2g'_{\rm cell}.
+$$
+
+The samples include all stored amplitudes and carry their evaluation error. $C=\mathcal As^{-2}\sum_m|c^s_m|$. The last cell ends where $|z|\ge1$ for every primitive. Beyond it $\mathcal A\sum_m|c^s_m|e^{-z^2/2}$ and $\mathcal As^{-1}\sum_m|c^s_m||z|e^{-z^2/2}$ decrease, so
+their values at this end bound $G$ and $G'$ on the rest of the line.
+
+**GIN-TR-007.** *Rule U, displaced Gaussian.* With $y=\sqrt\zeta(x_q-x_p)$ and $\delta_y=\sqrt\zeta(r_p+r_q)+3\epsilon|y|$, the last term for root, difference and product, the exponent changes by at most $\alpha=\delta_y(2|y|+\delta_y)$. Since
+$e^\alpha-1\le\alpha(1+\alpha)$ for $0\le\alpha\le1$,
+
+<a id="gin-eq-114"></a>
+**Equation `GIN-EQ-114`**
+
+$$
+\left|\delta e^{-y^2}\right|\le
+\begin{cases}
+e^{-y^2}\alpha(1+\alpha),&\alpha\le1,\\
+e^{-\max(|y|-\delta_y,0)^2},&\alpha>1 .
+\end{cases}
+$$
+
+At $y=0$ this is $\delta_y^2(1+\delta_y^2)$ and not zero. A block of skipped terms is charged with $e^{-\max(y_--\delta_y,0)^2}$ times $|\hat X_{qk}|+e^X_{qk}$. Here $y_-$ is a verified lower bound of all computed $|y|$ in the block, also if the search for its ends was rounded,
+and $\delta_y$ an upper bound of the uncertainty for the block. The function itself adds $y^2+1+2\lambda_{\rm e}$ units of roundoff.
+
+*Rounding.* The $m$ terms of a sum of products are cut into blocks of $b$. Each block sum starts from zero and is then added to the result. Every product passes at most $\nu$ roundings:
+
+<a id="gin-eq-115"></a>
+**Equation `GIN-EQ-115`**
+
+$$
+\left|\operatorname{fl}\sum_{j=1}^mx_jy_j-\sum_{j=1}^mx_jy_j\right|\le\frac{\nu\epsilon}{1-\nu\epsilon}\sum_{j=1}^m|x_jy_j|,\qquad
+\nu=\min(m,b)+\lceil m/b\rceil .
+$$
+
+This holds for $\nu\epsilon<1$ and any order inside a block, so also inside a matrix product, if products and sums are formed in the working precision and nothing leaves the range. Each stage is charged with its own absolute values: $S$ (one block, $m$ the number of nodes) and
+$C^{\mathsf T}S$ with $|C|^{\mathsf T}|S|$; the inner sum of rule U with $|X|^{\mathsf T}e^{-y^2}$; the outer sum with $|X|^{\mathsf T}|J|$. A single count on the last of these would miss the cancellation inside $J$.
+
+**GIN-TR-008.** *Steps.* Let $J^{\rm e}$ and $J^{\rm o}$ be the inner values from even and odd nodes. The matrix difference can be small because the inner errors cancel in the sum over $p$. Charge instead
+
+<a id="gin-eq-116"></a>
+**Equation `GIN-EQ-116`**
+
+$$
+D^{\rm in}_{ik}=\sum_p|X_{pi}|\,\frac{\left|J^{\rm e}_{kp}-J^{\rm o}_{kp}\right|}2\ \ge\ \left|\sum_pX_{pi}\frac{J^{\rm e}_{kp}-J^{\rm o}_{kp}}2\right|.
+$$
+
+The change by half the inner step and the difference of the two rules near the switch are formed in the same way. These remain estimates by the argument after [`GIN-EQ-103`](#gin-eq-103) and no proof of
+convergence. The **outer** step has no such form: its difference is that of the two matrices, with the same inner rule at each node.
+
+**GIN-TR-009.** *Omitted outer nodes.* The four sites beyond the halo on each side are added explicitly in absolute value; call this set of nodes $F$. Let $W$ bound the absolute outer weights of all nodes beyond $F$, on both sides together.
+The exact $J_k$ obeys two bounds: the Gaussian is at most one, and $\kappa$ and $G_k$ are at most their largest values. With $\kappa^{-1/2}\le\sqrt\ell$ and $\int g(L_su-m)\,\mathrm{d}u=\sqrt{2\pi}\,s$:
+
+<a id="gin-eq-117"></a>
+**Equation `GIN-EQ-117`**
+
+$$
+\left|\sum_{p\ \rm omitted}X_{pi}J_k(x_p)\right|\le\sum_{p\in F}|X_{pi}||J_k(x_p)|
++W\min\left(\sqrt{2\pi\ell}\,s\,\mathcal A\sum_m|c^s_m|,\ \sup\sqrt\kappa\,\sup|G|\sqrt{\frac\pi\zeta}\right).
+$$
+
+This is a bound for the exact $X$ and $J$. On $F$ the design puts $(|\hat X_{pi}|+e^X_{pi})(|\hat J_{kp}|+e^J_{kp}+o_{kp}+t_{kp})$ in their place. $o_{kp}$ is the inner omission at this $k$ and $p$, and $t_{kp}$ the largest of half the difference of
+even and odd inner nodes, the change by half the inner step and, where both rules are compared, their difference. As $t_{kp}$ enters, the result is an estimate and no bound.
+
+*The bounds $W$.* The absolute weights beyond a halo must contain **every** stored primitive and the whole half-line. For a function at site zero and a halo of $U$ sites the omitted nodes have $|u|>U$. Divide them into cells $k<|u|\le k+1$ with integers $k\ge U$: the right end belongs to the cell,
+so the last retained node at $|u|=U$ is not counted. Up to an integer end beyond all centers of the primitives, add for each cell the largest value of the absolute primitives on it. Beyond this end their sum $\mathcal A\sum_m|c^s_m|e^{-z^2/2}$ decreases, so
+the rest is at most its integral. Take for each $|m|$ the larger of the two reflected amplitudes. The sum of the cells and the integral, times $2\sqrt\ell$, bounds both sides.
+
+*Omitted inner nodes.* In rule U they carry at most $W_0e^{-z^2}$, with $W_0$ the bound of the same form beyond the halo and $z\ge0$ the distance, in units of $\zeta^{-1/2}$, from $x_p$ to the
+nearer end of the inner nodes, less $\delta_y$ there, and zero if $p$ lies outside. In rule V, with $v_\ast=n_vh_v\ge1$, the omitted sum is at most its integral, so that $J_k$ loses at most $\sup\sqrt\kappa\,\sup|G|\,e^{-v_\ast^2}/(v_\ast\sqrt\zeta)$ on both sides together.
 
 ## The Coulomb sum
 

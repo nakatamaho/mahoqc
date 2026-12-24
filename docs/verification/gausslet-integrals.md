@@ -1,7 +1,7 @@
 # Verification of G1: mapped basis, integrals and Coulomb sum
 
 Plan of 2026-12-24 (reviewed 2026-12-24). Parts A, B and C are measured, see their records
-([A](#part-a-record), [B](#part-b-record), [C](#part-c-record)); the rest has not been measured with production code.
+([A](#part-a-record), [B](#part-b-record), [C](#part-c-record)); the rest has not been measured with production code. For part D there is a [plan and a cost pilot](#part-d-plan) with prototypes.
 The ceilings below were proposed before any such measurement; once
 accepted, a change needs a stated cause and a review.
 [Notes](../notes/gausslet/g1-mapped-integrals-notes.md),
@@ -62,6 +62,7 @@ where its remainder is below that limit. Its leading term is the overlap of the 
 map and the request. An error there is invisible to it. The amplitudes were checked in
 [G0](gausslet.md), with common inputs of those checks that G1 does not remove. The map is guarded by the analytic problems below.
 
+<a id="ceilings"></a>
 ## Error budget and ceilings
 
 Shares of the pilot target, in mEh per closed-shell system (owner decision for the
@@ -243,7 +244,7 @@ sides, $\zeta$ from $10^{-6}$ to $10^{10}$, and centers on sites, at quarter and
 the kept range. The switch is also tested inside the inner integral of $P$.
 
 **Tails.** For $w$, $Q$ to $m=2$, $T$, $I$ and $P$ separately: enlarge the halo by four and by twelve sites, and the window of rule V
-by four and by twelve nodes. Both sums of $P$ are enlarged one at a time. The change must be within the production estimate.
+by four and by twelve nodes. Both sums of $P$ are enlarged one at a time. The change must be within the production estimate; for $P$ the [plan of part D](#part-d-plan) says how it is formed.
 
 **Invariants.** Translation and reflection of the whole geometry; scaling of all
 lengths; symmetry; positive semidefinite $T$, $I$ and $P$ up to the estimated error; charge: a
@@ -392,13 +393,15 @@ of changed existing code run; the whole suite runs at the end of G1.
   for $n=9$, 21, 43 and 76 in binary64 and for $n=5$ and 9 in binary128 and
   MPFR-256. Stop for review if the extrapolated time for LiH in binary64 is above 5 minutes on one
   thread, or the high-precision test above 30 minutes. A shared interpolation table with its own
-  error bound is a possible fallback, to be designed then. Accept: ceilings, asymmetry, series, tails and outer-region checks.
+  error bound is a possible fallback, to be designed then. Accept: ceilings, asymmetry, series, tails and outer-region checks. The pilot is done, no limit was reached, and the
+  [detailed plan](#part-d-plan) fixes the tests.
 - **E, closure.** Bank comparison for W432, W652 and W872 on the G1 rows of the
   [promotion table](#promotion), full suites, exit review. Closure of G1 promotes nothing.
 
 **Carried from G0.** A successful run on a second host and in CI is still missing for some G0 records; G1 states for each result where it ran. The
 amendments for the G numbers are due before the first G regression, sample or executable; G1 adds none of these.
 
+<a id="test-time"></a>
 ## Test time
 
 These are targets; the pilots must confirm them.
@@ -725,3 +728,136 @@ GCC Release with all types 26 of 26, at most 29 s for one test. No regression ru
 - *Refused by production, 3:* rule V with a constant density, a halo shorter by two sites, and even nodes in place of the odd ones. These do not show that the checker would find the wrong value.
 - *Survived, 3:* the curvature of $G_0$ in rule V, the displacement beyond the last cell, and a fourfold limit for $\gamma\Delta u$ without the limit for $\Delta u$. For lost positions the check of $\Delta u$ refuses before the first two are needed. With this check removed as well, the
   lack of the curvature lets the wrong value through and is found; the lack of the displacement beyond the last cell still has no visible effect, so that charge is **untested**. The last fault only moves a conservative limit.
+
+<a id="part-d-plan"></a>
+## Part D plan
+
+Fixed on 2026-12-25, AI assistance: Pi, Claude Opus 5.6, after the pilot and an independent AI-assisted check of it, before any production code of part D. It follows the
+[owner decisions](../design/gausslet-integrals.md#pair-decisions) P1 to P4. The [ceilings](#ceilings) for $P$ and its asymmetry stay as they are. Outcomes below are expectations fixed now; a different outcome is a result to be explained, not a reason to change the number.
+
+<a id="pair-pilot"></a>
+### Pilot record
+
+*Conditions.* 2026-12-25, private prototypes, no production code. W652, one stage, unit width, $\gamma_0=0.28$ (LiH 0.2712 after alignment), $B=\ell=10$. All 94 exponents of `coulomb_sum` for the tolerance $10^{-10}$, $R_{\max}=55$ and $\tau_{\max}=4\times10^4$, indexed from 0 to 93. He and Be lie at 0 with the core sizes 0.14 and 0.07 and the sites $-4..4$, $-10..10$ and $-21..21$;
+LiH has $X=(0, 3.015)$ bohr, core sizes $0.28/3$ and 0.28 before alignment and the sites of `sites(map, 10)`. $1/\eta=12$, $h_v=0.35$, goal $2^{-40}$; in high precision $1/\eta=14$,
+$h_v=0.282$, goal $2^{-80}$ and six exponents, every sixteenth. GCC with `-O3`, no option for the processor, one BLAS thread, low priority, cores 3 to 5 of a shared development host with a load of 1.2 to 2.6 from other work. Single runs. An earlier run at a load of 4 to 9 was up to 1.8 times slower and is not used.
+
+| Time in s | Set with step refinement | With a forced retry | Limit |
+| --- | --- | --- | --- |
+| binary64: He 9, He 21, Be 43, LiH 76 | 2.7, 3.8, 6.6, 15 | 9.7, 14, 23, 53 | 300 for LiH |
+| binary128: $n=5$, 9, basis included | 47, 54 | not run | 1800 |
+| MPFR-256: $n=5$, 9, basis included | 167, 190 | not run; about 660 for $n=9$ by scaling | 1800 |
+
+The times contain the products for the estimates in binary64, but not the comparison near the switch nor the enlargement; the MPFR-256 times contain no error products for rule U. The production code must be timed again. LiH used 29 MB.
+
+*Accuracy.* Against separate Gauss–Legendre panels in $x$ in binary128, which share only amplitudes, map and exponents: at most $7.4\times10^{-16}$ of the scale for He with $n=9$ (12 exponents, 180 elements) and $1.3\times10^{-15}$ for LiH (4 exponents, 60 elements). The change by refinement was at most
+$3.3\times10^{-15}$ and the asymmetry $8.0\times10^{-15}$ over all terms. Be and the high precisions had no independent value.
+
+*Rules near the switch.* At strengths 0.28 and 0.35 no single weighted difference of the two rules was above the pilot's threshold; the sum over the nodes was not tested there. At 0.7 they differed at 10 of 2198 nodes for He and 42 of 2248 for Be with the first steps, and always because of the rule that was not chosen. After one halving none was left there.
+
+<a id="pair-budget"></a>
+### Prototype error budget
+
+This is a **prototype budget, not a bound for the proposed implementation**. A second prototype evaluates the charges of the [design](../design/gausslet-integrals.md#pair-factors) in binary64 over all 94 exponents: the finite displacements, cells of $1/16$ with samples of all amplitudes, products executed in blocks of 128, the comparison of the rules, step
+differences before cancellation, the omitted outer nodes with computed magnitudes and their errors, and the inner omission as a separate maximum. It has **no** observed enlargement, no charge for hidden peaks (no pair of nodes in LiH should need one), a simplified preparation of $G_0$, and not the factor $1+2^{-30}$. Rules that the design gained after it are not in it either: the full weights beyond the halo, the exact choice of the cell, the cross terms and the rounding of the means.
+
+| Largest total for one exponent, goal $9.09\times10^{-13}$ | He 9 | He 21 | Be 43 | LiH 76 |
+| --- | --- | --- | --- | --- |
+| Map estimate [`GCM-EQ-109`](../derivations/gausslet/mapped-integrals.md#gcm-eq-109) | $1.6\times10^{-13}$ | $1.4\times10^{-13}$ | $2.0\times10^{-13}$ | $3.7\times10^{-13}$ |
+| In units of the goal | 0.17 | 0.15 | 0.22 | **0.40** |
+
+LiH line by line, at its worst exponent $\zeta=7.77$ (index 46) and its worst element, the zero-based array entry (74, 74), which is the last site but one; and the largest value of each line over all exponents and elements. The lines of the last column belong to different places and must not be added.
+
+| LiH, relative to the scale | Worst total | Largest of the line |
+| --- | --- | --- |
+| Position of the outer nodes | $1.5\times10^{-13}$ | $1.5\times10^{-13}$ |
+| Position of the inner nodes, rule U | $1.5\times10^{-13}$ | $1.5\times10^{-13}$ |
+| $u$ at shifted points, rule V | $3.2\times10^{-15}$ | $6.7\times10^{-14}$ |
+| Preparation and table of $G_0$ | $2.7\times10^{-15}$ | $8.2\times10^{-15}$ |
+| Functions and primitives | $4.9\times10^{-15}$ | $9.6\times10^{-15}$ |
+| Dropped amplitudes, primitives and Gaussians | $4\times10^{-18}$ | $2\times10^{-17}$ |
+| Rounding of the inner sums | $7.8\times10^{-15}$ | $2.9\times10^{-14}$ |
+| Rounding of the outer sum | $1.6\times10^{-14}$ | $2.2\times10^{-14}$ |
+| Element estimate | $3.4\times10^{-13}$ | $3.4\times10^{-13}$ |
+| Steps: larger of $D^2$, refinement and comparison of the rules | $1.1\times10^{-14}$ | $1.7\times10^{-14}$ |
+| Omitted: inner nodes, outer nodes and window, separate maxima | $1.8\times10^{-14}$ | $5.7\times10^{-14}$ |
+| **Total** | $3.7\times10^{-13}$ | $3.7\times10^{-13}$ |
+
+Half of the limit for the omitted part, $1.1\times10^{-13}$, is thus used at small $\zeta$; its larger share is the inner omission, $4.8\times10^{-14}$. With $\lambda=3$ in place of 1 in the map estimate the total at the worst exponent is $4.9\times10^{-13}$, 0.53 times the goal. With the older map estimate the first version of this prototype gave 1.2 times the goal, so that LiH would be
+refused although the largest measured error is several hundred times smaller. The final code must produce its own budget.
+
+*High precision.* At $n=5$ and the first steps, $D^2$ before cancellation is 11.5 times the goal $8.3\times10^{-25}$ at index 62 ($\zeta=5.5\times10^3$, the last exponent with both rules) and 225 times at index 63 (the first with rule V at all outer nodes); at $n=9$ it is 21 and 213 times. The change by half of $h_v$ is only
+$7\times10^{-30}$. With **only $h_v$ halved**, $D^2$ is at most $5.4\times10^{-28}$. These two exponents are therefore expected to use their one retry. The retry of the design halves $\eta$ as well. That, the outer refinement, the comparison of the rules and the complete budget in high precision are predictions and not measured.
+
+### Tests
+
+He 5 means the sites $-2..2$ of the He map above, and LiH 9 the sites $-4..4$ of the LiH map. Exponents are named by their index in the 94-term request.
+
+| Group | Content | Required |
+| --- | --- | --- |
+| Map and one-body, repeated | `ctest -R '^(symbolic-mapped-gausslet\|gausslet-map-(24\|53\|113\|256)\|gausslet-one-body-.*)$'` with the `long` groups; `^gausslet-coulomb-sum-` too if its checker changes. The probe output is compared directly with the version before | Positions, $\gamma$, $u_0$, sites, $t$, $e$ and status bit-identical, for both overloads of `sites`; one-body values identical where steps, halo and window are the same; every other changed decision listed; all refusals for range and ambiguity remain |
+| Map estimate, new | Forward values with $N=0$ to 5, with and without target, offsets to $10^6$; each term of the formula large on its own | Estimate at least the error; formula reproduced by the checker from its own sums |
+| Exchanged against uncut sum | Same nodes and weights, each $G_k$ evaluated without cuts, one and two stages, index 50 and 93. binary64: 60 outer nodes. binary128: one point for each phase ($f=0$, $\pm\frac12$, next to $\pm\frac12$, tail) | Difference within the charges for dropping and rounding, and at most $2^{-44}$ of the scale in binary64, $2^{-84}$ in binary128 |
+| Nearest integer | $y$ injected directly, the largest number below $\frac12$ included | For that number $m_0=0$ and $f=y$; $\lvert f\rvert\le\frac12$ and $y=m_0+f$ exactly, both in the checker |
+| Cuts made visible | $K$ and $M$ lowered until the change is $10^{-8}$ to $10^{-4}$, unsymmetric amplitudes, $f=\frac12$ | Change at most [`GIN-EQ-110`](../derivations/gausslet/mapped-integrals.md#gin-eq-110), and at least $10^{-3}$ of it. At a forced cut the sum of the dropped amplitudes on each side and $\beta$, each compared with an independent value |
+| Cell bounds | $G$, $G'$, $G''$ at 1000 random points and all cell ends; amplitudes made so that the slope is largest between two samples | Never above [`GIN-EQ-113`](../derivations/gausslet/mapped-integrals.md#gin-eq-113); the curvature term equals the checker's |
+| Displacements | Each line of the charges on its own: node, shifted point and $u$ moved by the full radius with $G$ fixed or $x$ fixed; at an ordinary point, at a **maximum of the density**, at $y=0$ and for a skipped Gaussian with $\delta_y>y_-$ | Change at most the charge for that line; at least 0.1 of it in one constructed case for each line |
+| Values against panels, binary64 | He 5 and LiH 9, indices 0, 37, 50, 62, 63, 93, all elements | Ceilings of $P$; estimate at least the error or the error below one eighth of the ceiling |
+| Series, binary64 | He 5 and LiH 9, index 93 | Ceilings, with the overlap of the stored functions; remainder of [`GIN-EQ-106`](../derivations/gausslet/mapped-integrals.md#gin-eq-106) below one eighth of the ceiling |
+| Outer region | Site $e=-4$ of LiH 9 with $\zeta=12.5\,\kappa(x_e)^2$, thus $\sigma\approx\frac15$ there | Panels; both rules in the record; rule at each node from the probe, compared with the checker's choice for the exponent **as rounded**; no exact tie is assumed |
+| Asymmetry | All cases, before the mean | At most the ceiling, the goal and twice the total; not zero for at least one exponent of LiH 9 |
+| Tails | Halo of the outer sum, halo of the inner sum and window enlarged by 12, one at a time; halo cut by hand. The checker adds only the **added terms**, in higher precision, on nested grids with the same choice of rules, steps and other cuts | Their sum and the checker's uncertainty within the charge for that tail. The difference of two rounded results is not compared with this charge |
+| Records | Accepted $\eta$ and $h_v$, window of the first step, halo, outer nodes without $F$ and checks, asymmetry, both differences | Checker's own numbers |
+| Retry | Injected records with goal $2^{-40}$ and all other charges zero: $D=2^{-19}$ then $2^{-21}$; $2^{-19}$ twice | One retry with both steps halved, accepted; refused without data |
+| Invariants | Reflection, translation, subset of sites, one exponent alone; lengths times two with $\zeta/4$, which gives $2P$; smallest eigenvalue; order of the same exponents | Equal within both estimates; eigenvalue at least $-n$ times scale and total; only the order exact |
+| Lost positions and peaks | The [requests](#tests-lost) for one function with $\zeta=2$ and 50 at $u_0=2^{60}$ and at 1024; $\gamma=1$, $c=10^{-5}$ with a forced unresolved interval of rule V | At $2^{60}$ refused or right within the estimate; at 1024 accepted at $2^{-20}$; the interval has a **nonzero charge**, whatever the end status |
+| Refusals | Each of the [design](../design/gausslet-integrals.md#pair-guards), next to an accepted neighbor; $\sqrt\zeta=2^{128}$ included | No array returned |
+
+**binary32** runs He 5 with the six indices, the exponents rounded, at the goal $2^{-12}$.
+
+**High precision** uses the smallest set that reaches each kind of term: He 5 at the goal $2^{-80}$ with the indices 0 (merged), 62 and 63 (both sides of the point from which rule V serves all outer nodes) and 93 (sharpest). Panels check 0, 63 and 93. For 93 they integrate over $\sqrt\zeta(x-x')$; their uncertainty must be below one eighth of the ceiling.
+The series is **not** used here. From $\chi_0(0)=5.70$ the squared norm $\lVert\chi_0^{(3)}\rVert^2$ is at least $1.2\times10^9$, while the ceiling allows $2.4\times10^5$ at index 93, so that its remainder bound cannot certify the value. In binary64 the limit is $2.7\times10^{17}$. We considered an extra term at $\zeta=10^{12}$ for the series, and left it out because panels are needed anyway.
+
+**Expected acceptance.** At the unchanged goal $2^{-40}$ in binary64 all 94 terms of He 9, He 21, Be 43 and LiH 76 are accepted **without a retry**, with totals at most 0.3, 0.3, 0.4 and 0.6 of the goal, asymmetry at most $2^{-44}$ and no pair of nodes that needs a charge for a hidden peak. In high precision 0 and 93 are accepted without a retry, 62 and 63 with one.
+
+**What is independent.** The checker's panels do not use the exchange, the cut or the cells. The uncut sum shares the nodes and the map with production. It therefore tests the exchange only and is no evidence for the quadrature.
+
+**Times.** Each default test about 30 s, each `long` test about 5 minutes when it runs alone. For part D this replaces the 30 minutes, and the four exponents of He 5 the six exponents, under [test time](#test-time). Default: binary64 with 5 and 9 sites, binary32, all tests of single formulas. `long`: every run of all 94 terms (He 9, He 21, Be 43, LiH 76), in binary64 and without sanitizers only; sanitizer runs of $P$;
+binary128 and MPFR-256, where each of the four exponents is its own test if together they take longer. Panels that take longer than ten seconds are stored as exact dyadics with their uncertainty and command. A test that exceeds its time by a factor of two is split, and no term is dropped silently.
+
+### Mutations
+
+One fault in each row, in order of risk: first those that leave a plausible value with a wrong estimate. Each must fail at the named check, and the check must pass without the fault; a refusal by production alone does not count.
+
+| | Mutation | Required failing check |
+| --- | --- | --- |
+| 1 | Inner step difference taken from the matrices | Constructed cancellation over the outer nodes |
+| 2 | Radius of the outer node left out in the inner integral | Displacements, outer node |
+| 3 | Radius of the inner node left out in rule U | Displacements, inner node |
+| 4 | Evaluation estimate of $u$ left out at shifted points | Displacements, $u$ |
+| 5 | $B$ replaced by the linear term with $\kappa'$ | Displacements, maximum of the density |
+| 6 | Displaced Gaussian linear only | Displacements, $y=0$ |
+| 7 | Distance of a skipped Gaussian not clamped at zero | Displacements, $\delta_y>y_-$ |
+| 8 | Slope from samples without the curvature term | Cell bounds, maximum between samples |
+| 9 | Map estimate without $2\lambda$ | Formula of the estimate |
+| 10 | New estimate used in the integer decisions | Bitwise comparison of $e$ and status |
+| 11 | Rounding of $C^{\mathsf T}S$ charged with $\lvert J\rvert$ | Constructed inner cancellation |
+| 12 | Amplitudes of the last mask in place of the composed ones | Exchanged against uncut sum, two stages |
+| 13 | Stride 3 fixed | The same |
+| 14 | One dropped side of the amplitudes not charged | Cuts made visible, sum of each side at the forced cut |
+| 15 | $\beta$ taken at $K+1$ | Cuts made visible, value of $\beta$ at the forced cut |
+| 16 | $m_0=\lfloor y+\frac12\rfloor$ | Nearest integer: $m_0=0$ and $f=y$ for the largest $y<\frac12$ |
+| 17 | $\sqrt\kappa$ taken at $x_p$ in place of $x_{pn}$ | Panels, index 50 |
+| 18 | Rule chosen from $\kappa$ at site 0 | Rule at each node, outer region |
+| 19 | Hidden peak between nodes of rule V not charged | Charge of the forced interval |
+| 20 | Comparison near the switch ignored | Injected inner values with one wrong rule |
+| 21 | Asymmetry measured after the mean | Asymmetry not zero for at least one exponent of LiH 9 |
+| 22 | Omitted outer nodes not charged | Tails, outer halo cut by hand |
+| 23 | Omitted inner nodes of rule U not charged | Tails, inner halo cut by hand, index 0 |
+| 24 | Odd nodes with single weight | Panels |
+| 25 | $P$ divided by the weights | Panels; series |
+| 26 | Limits of the range removed | Refusal of $\sqrt\zeta=2^{128}$ |
+| 27 | Retry halves $h_v$ only | Steps and counts of the retry |
+| 28 | Second miss returns data | Retry, refusal |
+
+**Accept part D** if all tests above pass in the required configurations, no required mutant survives, the budget of the final code for LiH is listed line by line like the one above, and the times are measured.

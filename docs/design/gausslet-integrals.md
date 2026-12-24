@@ -5,7 +5,8 @@ implemented in [`map.hpp`](../../modules/gausslet/include/mahoqc/gausslet/map.hp
 [`coulomb_sum.hpp`](../../modules/gausslet/include/mahoqc/gausslet/coulomb_sum.hpp) and part C in
 [`mapped.hpp`](../../modules/gausslet/include/mahoqc/gausslet/mapped.hpp) and
 [`one_body.hpp`](../../modules/gausslet/include/mahoqc/gausslet/one_body.hpp), see the records of [A](../verification/gausslet-integrals.md#part-a-record),
-[B](../verification/gausslet-integrals.md#part-b-record) and [C](../verification/gausslet-integrals.md#part-c-record); the pair factors are not implemented). [Notes](../notes/gausslet/g1-mapped-integrals-notes.md),
+[B](../verification/gausslet-integrals.md#part-b-record) and [C](../verification/gausslet-integrals.md#part-c-record); the pair factors are not implemented; their
+design of 2026-12-25 follows the [owner decisions](#pair-decisions) of that day). [Notes](../notes/gausslet/g1-mapped-integrals-notes.md),
 [formulation](../formulation/gausslet/mapped-integrals.md),
 [derivations](../derivations/gausslet/mapped-integrals.md),
 [verification](../verification/gausslet-integrals.md). It extends the
@@ -35,7 +36,7 @@ Names are proposals.
 | [`coulomb_sum.hpp`](../../modules/gausslet/include/mahoqc/gausslet/coulomb_sum.hpp) | `SumRequest<Real>` (tolerance per component, $R_{\max}$, least last node $\tau_{\max}$); `coulomb_sum<Work>(request)`; `GaussianSum<Real>` with exponents, weights, step, node range, computed $\varepsilon_a$, $\varepsilon_l$, $\tau_+$, and [two estimates](#sum-evaluation) of the rounding error | B |
 | [`mapped.hpp`](../../modules/gausslet/include/mahoqc/gausslet/mapped.hpp) | `Accuracy` (goal in bits, optional extra halo and window); `MappedBasis<Real, Work>`: immutable, owns a line at unit spacing, a map and a consecutive site range; sites, weights, tabulated nodes; `Quadrature<Work>` | C |
 | [`one_body.hpp`](../../modules/gausslet/include/mahoqc/gausslet/one_body.hpp) | `kinetic(basis)`, `position_power(basis, m)` for $m\le2$, `gaussian_factors(basis, exponents, centers)`, each returning `OneBody<Real, Work>` | C |
-| `pair.hpp` | `pair_factors(exponents)` | D |
+| `pair.hpp` | `pair_factors(basis, exponents)`, returning `PairFactors<Real, Work>` ([design](#pair-factors)) | D |
 
 - `Work` is the [preparation type](#accuracy-goals): binary64 for binary32, otherwise `Real` itself. Any other
   choice does not compile. `reference` returns $u$ with its evaluation estimate, `position` the rounded
@@ -69,6 +70,21 @@ roundoff of the type of the evaluation with $p$ significand bits, $N$ the number
 $A(x)$ is one plus the sum of the absolute terms of $u(x)$: $|x|/\ell$, each
 $|\operatorname{arsinh}|/\gamma$ and $|u_0|$. The **evaluation estimate** of a computed $u(x)$, also after subtraction of a target, is
 $2(4N+5)\epsilon_{\rm p}A(x)$, always in this form, also where the arithmetic happens to be exact.
+
+*Sharper estimate* (G1 part D, [owner decision](#pair-decisions) of 2026-12-25). The evaluation estimate becomes
+[`GCM-EQ-109`](../derivations/gausslet/mapped-integrals.md#gcm-eq-109), which counts the roundings of each term separately. The formula above stays in use for all
+[integer decisions](#integer-decisions), under the name *decision estimate*: in both overloads of `sites`, with the movement of the window, and in the alignment count. The terms of the new estimate are multiplied by $\epsilon_{\rm p}$ before they are added, so that the bracket cannot overflow. What changes and what does not, for normal cases inside the limits of the equation:
+
+| Quantity | Change |
+| --- | --- |
+| Estimate returned by `reference`, both radii of `position` | smaller; new formula with $\lvert f\rvert$ at a target |
+| Positions, rounded and unrounded | bit-identical: the stop $4\epsilon_{\rm p}A(x)$, the bracket and the steps do not use the estimate |
+| $\kappa_-$, with its factor $1-2(4N+5)\epsilon_{\rm p}$, and the enlargement of the radii | unchanged |
+| $t$, $e$ and status of alignment and site ranges, thus $\gamma$, $u_0$ and all sites | bit-identical |
+| Position and amplitude estimates of part C | smaller; values bit-identical where the steps, the halo and the window are the same. A request that was refused or halved only because of these estimates may now pass |
+
+The assumption on $\lambda$ is unchanged: 1 in binary64, 3 in binary128, $\frac12$ in `mpfr`. The older formula had room for more than 6 units with one center; the new one has none beyond $\lambda$. The assumption thus
+carries more weight, and the samples in the [record](../verification/gausslet-integrals.md#part-a-record) reach 0.50, 2.91 and 0.50 units.
 
 *Basis of the estimate* (clarified in implementation (G1 part A)). The inverse hyperbolic sine is that of
 [`core`](scalar-types.md). Nothing guarantees its accuracy except for `mpfr`, where it is correctly rounded. The estimate is therefore
@@ -215,8 +231,137 @@ midpoints, $\eta$ and $\eta/2$. Averages of them give the finer rules, so no nod
 **Pair factors.** [`GIN-EQ-105`](../derivations/gausslet/mapped-integrals.md#gin-eq-105): the
 outer sum by rule U, the inner by rule U or V according to the width **at each
 outer node**. The absolute outer weights times the estimated inner error are charged to the result.
-The asymmetry before symmetrization is recorded and must be within
-the estimate; a symmetric matrix alone proves nothing.
+The asymmetry before symmetrization is recorded and limited; a symmetric matrix alone proves nothing. The rest of the method is in the [next section](#pair-factors).
+
+<a id="pair-factors"></a>
+## Pair factors: method and estimate
+
+Design of 2026-12-25 for `pair.hpp`, after the [cost pilot](../verification/gausslet-integrals.md#pair-pilot). Not implemented.
+
+**Result.** `PairFactors<Real, Work>` holds the complete $n\times n$ matrices as one column-major array with the exponent as last index, in the order of the request. These are one-dimensional factors: LiH needs
+$94\cdot76^2$ numbers, 4.3 MB in binary64. They are **not** divided by the weights. The value is the mean of $P_{ik}$ and $P_{ki}$, rounded once to `Real`, and the upper triangle is copied, so symmetry is exact. The largest $|P_{ik}-P_{ki}|$ before the mean, divided by the scale, is the
+*asymmetry*.
+
+Each exponent has a record in `Work`: a `Quadrature`, and in addition the accepted $h_v$, the inner and the outer difference, the inner and the outer refinement, the comparison of the rules, the asymmetry, and the numbers of accepted outer nodes with rule U, with rule V and in the comparison.
+In the `Quadrature`, `step` is the accepted $\eta$ of both levels, `window` the count $n_v$ for the first $h_v$, `halo` that of the basis, and `nodes` the number of accepted main outer nodes, without $F$ and without the checks.
+The rule at each node is visible to the test probe only.
+
+**Rule V** uses the exchanged sums [`GIN-EQ-108`](../derivations/gausslet/mapped-integrals.md#gin-eq-108) with the composed amplitudes for any number of stages. For each outer node:
+
+1. Form the points $x_{pn}=x_p+v_n/\sqrt\zeta$; no inverse map is needed. Evaluate $u$ and $\kappa$ there once for all sites.
+2. Form $y=L_su$, then $\lfloor|y|\rfloor$ and the remainder $|y|-\lfloor|y|\rfloor$, both exact. If the remainder is above $\frac12$, add one to the integer and subtract one from the remainder, again exact. Restore the sign. This gives $m_0$ and $f$. Adding $\frac12$ first and then rounding down is wrong just below a half integer.
+3. Add the primitives $m_0-K$ to $m_0+K$ to the column $S_{\cdot p}$ by [`GIN-EQ-109`](../derivations/gausslet/mapped-integrals.md#gin-eq-109). Rows outside the stored range are skipped.
+4. After all nodes, one product with $\mathcal Ac^s_{m-L_sk}$ gives $J$ for all sites.
+
+With a goal of $b$ bits, $K$ is the smallest integer with $\beta\le2^{-(b+17)}$, and $M$ the smallest radius for which the absolute sum of the dropped amplitudes on both sides is at most $2^{-(b+17)}$; [`GIN-EQ-110`](../derivations/gausslet/mapped-integrals.md#gin-eq-110) is charged in every case.
+For W652, one stage, at $2^{-40}$ this gives $K=9$, thus 19 primitives. This count belongs to that line only. There is no interpolation table.
+
+**Rule U and the outer sum.** The Gaussian is evaluated between each outer node and the inner nodes with $|y|\le Y$, $Y^2=(b+20)\ln2$; the rest is charged. Inner nodes, outer nodes and their factors $X$ come from the table that the basis already has.
+
+**Blocks.** The contracted dimension of $C^{\mathsf T}S$, of the inner product of rule U and of the outer product is cut at 128. Each block product is formed from zero by `linalg` and then added. Handing the running sum to the next product does not give the count of
+[`GIN-EQ-115`](../derivations/gausslet/mapped-integrals.md#gin-eq-115).
+
+**Estimate for each element.** Next to $J$ the function builds **one** matrix $e^J$ with everything below, and forms [`GIN-EQ-111`](../derivations/gausslet/mapped-integrals.md#gin-eq-111) by further products. $\lambda_\kappa=N+12$ is the count of the density for $N$ centers.
+
+| Charge | Rule V | Rule U |
+| --- | --- | --- |
+| Outer position $r_p$ | in $\delta_x$ of [`GIN-EQ-112`](../derivations/gausslet/mapped-integrals.md#gin-eq-112) and in $e^X$ | in $\delta_y$ of [`GIN-EQ-114`](../derivations/gausslet/mapped-integrals.md#gin-eq-114) and in $e^X$ |
+| Inner position $r_q$ | none | in $\delta_y$ and in the inner $e^X$ |
+| $u(x_{pn})$, shift, local fraction | $E$, $\delta_{\rm s}=\epsilon_{\rm p}(\lvert x_{pn}\rvert+5\lvert v_n\rvert/\sqrt\zeta)$, $\delta_{\rm y}=\epsilon_{\rm p}\lvert u\rvert$ | none |
+| Preparation of $G_0$ | $\mathcal A^+(w_0+\sum_m r_m)+(r_{\mathcal A}+\epsilon_{\rm p}\mathcal A^+)\sum_m\lvert c^s_m\rvert$ with $w_0=$ `weighted[0]`, the storage radii $r_m$ of the amplitudes, the radius $r_{\mathcal A}$ and the upper value $\mathcal A^+$ of $\mathcal A$ | error bounds of the table, grid argument included |
+| Functions | $4v^2+2\lambda_{\rm e}+6+\lambda_\kappa$ units of an upper bound of $\lvert G_k\rvert$ that includes its error; primitives by the [count](../derivations/gausslet/mapped-integrals.md#gin-eq-110) | $y^2+1+2\lambda_{\rm e}$ units of the Gaussian, times $\lvert\hat X\rvert+e^X$; $\lambda_\kappa+4$ units in $e^X$ |
+| Dropped | [`GIN-EQ-110`](../derivations/gausslet/mapped-integrals.md#gin-eq-110) | Gaussians beyond $Y$ |
+| Rounding | $S$, and $C^{\mathsf T}S$ in blocks; means of even and odd nodes | inner product in blocks; the same means |
+
+Errors that belong to $v_n$ are weighted with $(h_v/\sqrt\zeta)e^{-v_n^2}\sqrt\kappa$ and added over $n$ without sign. The slope and size of $G_k$ come from the [proved cell bounds](../derivations/gausslet/mapped-integrals.md#gin-eq-113), made once for the basis: cells of $1/16$, samples at distance $1/128$, evaluated with all stored
+amplitudes and charged with their evaluation errors.
+
+- *Which cell.* The one with the index $\lfloor16y/L_s\rfloor-16k$, with the exact quotient of the computed $y$ by the stride. Find the floor by exact integer and remainder arithmetic, or take the largest bounds over all cells that are possible.
+- A rounded $u-k$ or $y/L_s$ alone does not decide. The motion of the point alone needs [no adjacent cell](../derivations/gausslet/mapped-integrals.md#gin-eq-112).
+
+*Rules for the charges.*
+
+- $\lambda_{\rm e}$ is the [assumption for `exp`](../derivations/gausslet/mapped-integrals.md#gin-as-002): 1, 3 and $\frac12$ units in the last place for binary64, binary128 and `mpfr`, separate from $\lambda$ of $\operatorname{arsinh}$. First-order counts are estimates.
+- A product of computed factors $a$, $b$ with errors $e_a$, $e_b$ is charged with $|a|e_b+e_a(|b|+e_b)$, plus its own rounding unless the count of the sum contains it.
+- Every mean averages the errors of its two operands and adds $\epsilon_{\rm p}$ times the mean of their absolute values for the addition. An inexact halving is charged separately. The means of even and odd inner nodes enter $e^J$; those of the outer nodes and the symmetrization enter the element estimate.
+- $\nu\epsilon_{\rm p}<1$ in [`GIN-EQ-115`](../derivations/gausslet/mapped-integrals.md#gin-eq-115) is required.
+
+*Arithmetic of the bounds.* Bounds are held in binary64 for every `Work`. These rules cover the arithmetic on the estimates, not the validity of first-order models.
+
+| Subject | Rule |
+| --- | --- |
+| Range of the request | $\sqrt\zeta$, all $\kappa$ and $\ell$ lie in $[2^{-127},2^{127}]$, otherwise refusal |
+| Before the conversion | Signed differences, arguments of exponentials, distances, denominators and scales are formed in `Work` |
+| Density | $B$ in its second form, without cancellation; $q=0$ without centers. $q$ and the displacement use an upper $\kappa$ that contains the error of the density. $q\le\frac12$ is tested before use |
+| Direction | Lower bounds for positive denominators, and for distances in decreasing bounds. $1-e^{-t}$ is formed with `expm1` |
+| Decisions | Guards, cuts and window are decided on conservative inputs. A later inflated total does not repair an earlier branch |
+| Inflation | One factor $1+2^{-30}$ before a comparison or a report, for normal nonnegative binary64 arithmetic |
+| Its condition | Fewer than $2^{22}$ equivalent binary64 roundings, so that their relative effect is below $2^{-30}$. Otherwise wider or directed arithmetic, or refusal |
+| How to count | With multiplicity, not depth: the larger count for a sum, the sum of the counts for a product, plus one for the operation. Conversions and the evaluation errors of the inputs count too |
+| Intermediates | All finite. Conversions to integers are exact, $i^2$ included |
+| Powers | Base, ratio, reciprocal, powers and table of [`GIN-EQ-109`](../derivations/gausslet/mapped-integrals.md#gin-eq-109) stay in the safe range. Otherwise the Gaussians are evaluated directly with their error charged, or the request is refused |
+| Underflow | Never dropped silently, in a value or in a bound: bound the lost amount at that operation and carry it through the later factors, or use wider arithmetic, or refuse. One absolute allowance may cover many losses if the sum of their carried bounds fits into it |
+
+For $p\le256$ the scale times $\epsilon_{\rm p}$ is at least $2^{-391}$, which leaves room for such an allowance. This must not be assumed for a higher precision. The conversion of the result to `Real` is separate, see below.
+
+**Element estimate.** It is the sum of [`GIN-EQ-111`](../derivations/gausslet/mapped-integrals.md#gin-eq-111), the means and the conversion to `Real`. All numbers are relative to the [scale](#error-control).
+
+- The conversion is charged **once**: zero if it is exact, otherwise at most half the larger of the two gaps between neighbors of `Real` at the result, also for subnormal results.
+- The largest element estimate counts. Its parts at that element are the fields of the record; they need to be formed for this element only:
+
+| Field | Charges |
+| --- | --- |
+| `position` | displacement of nodes, shifted points and $u$ |
+| `amplitude` | preparation and table, functions, dropped terms |
+| `rounding` | accumulation, means, conversion |
+
+- The cross term $e_ae_b$ of a product belongs to the field of $e_a$; in [`GIN-EQ-111`](../derivations/gausslet/mapped-integrals.md#gin-eq-111) $a$ is $X$.
+- The estimates before the symmetrization are kept for the check of the asymmetry.
+
+**Omitted terms.** `omitted` is the sum of three separate maxima: the inner omission of rule U together with the charges for hidden peaks; the outer nodes; the window of rule V. None of them is also in the element estimate. On the main grid the first and the third are carried through the outer sum with $|\hat X|+e^X$.
+
+- *Weights beyond a halo.* `weight_tail` leaves out small terms and ends at the last cell. For $P$ it is replaced by the [full bound](../derivations/gausslet/mapped-integrals.md#gin-eq-117): $W$ beyond $U+4$ sites for the outer sum, $W_0$ beyond $U$ sites for the inner one, each for both sides together.
+- *Outer nodes.* The charge is [`GIN-EQ-117`](../derivations/gausslet/mapped-integrals.md#gin-eq-117). On $F$ it uses $|\hat X|+e^X$ and the local absolute estimate of the inner value at each $k$ and $p$: magnitude, error, omissions, and the largest of half the parity difference, the half-step change and the comparison of the rules if it applies.
+- *Window.* $n_v$ is the smallest integer with $n_vh_v\ge1$ whose [charge](../derivations/gausslet/mapped-integrals.md#gin-eq-117), times $\max_i\sum_p(|\hat X_{pi}|+e^X_{pi})$ on the first grid, is at most $2^{-8}M_0/8$ times the goal. `Accuracy.more_nodes` is added to it before any test. All refinements keep the length in $v$. The charge is computed again on the accepted grid.
+
+**Observed enlargements.** `enlargement` is the largest of the changes that apply to the exponent, relative to its own scale, and zero if none applies. All are observed with the first steps and kept for a retry:
+
+| Enlarged alone | By | Exponents |
+| --- | --- | --- |
+| Halo of the outer sum | four sites on each side | the smallest one requested, with its duplicates |
+| Halo of the inner sum | four sites on each side | the same |
+| Window | four nodes of the first $h_v$ on each side | every one that uses rule V |
+
+**Acceptance.** The total is that of `Quadrature`. Accept if it is below the goal, the larger of `omitted` and `enlargement` is at most one eighth of the goal, $D^2\le10^{-3}$, and the asymmetry is at most the goal and at most twice the total. For this last test the total contains the largest element estimate before the symmetrization.
+
+**Steps.** The first steps are those that the basis already uses, on **both** levels. Above 48 bits these are the steps for two gausslets at the ends of the range of comparison, $\sigma=4/25$ for rule U and $\sigma=1/4$ for rule V. The checks are made for **every** exponent and not for a sample.
+
+- Inner step: the difference of even and odd nodes and the change by half the step, both by [`GIN-EQ-116`](../derivations/gausslet/mapped-integrals.md#gin-eq-116), thus before cancellation over the outer nodes. The outer rule is fixed.
+- Outer step: the same two numbers from the matrices, with the inner rule fixed at each node.
+- $D$ is the larger of the two differences, and the refinement the larger of the two changes. Neither replaces the other.
+- Both rules are compared at every accepted outer node with $4/25\le\sigma_p\le1/4$. The absolute difference times $|X|$ is added over these nodes and counts as a refinement. It does not replace the charge for hidden peaks.
+
+If an exponent is not accepted, $\eta$ on both levels and $h_v$ are halved once for it, with all checks; if it fails again, the function refuses. A failed check does not change the halo of the basis. This is the common retry of G1 without change. It does not refine only the rule that was **not** chosen until the two agree:
+both rules can carry the same alias, so that a refined unused rule would confirm a wrong value of the used one.
+
+<a id="pair-guards"></a>
+**Guards at shifted points.** $q\le\frac12$ in [`GIN-EQ-112`](../derivations/gausslet/mapped-integrals.md#gin-eq-112) is tested at every $x_{pn}$ with its own upper $\kappa$ and $\delta_x$, and at every node of the table; otherwise the exponent is refused. This finite bound replaces, for $P$ only, the linear charge and the limit $q^2\le\epsilon_{\rm p}$ of
+[part C](#finite-displacements): a large but allowed $q$ gives a large charge. The [resolution of the density](#resolution-of-the-density) holds as in part C: $\gamma\eta\le1$ for the basis; for neighbors of rule V $\Delta u\le\frac14$ and $\gamma\Delta u\le1$, with the errors of both $u$ added to $\Delta u$.
+For another pair the charge to $J_k$ is $\sqrt\ell\,e^{-v^2}\Delta u$ at the smaller $|v|$ plus half the absolute terms of both nodes, all with the largest $|G|$; the first part follows from
+$\int\sqrt\kappa\,\mathrm{d}x=\int\kappa^{-1/2}\,\mathrm{d}u$. It is made wherever rule V is **used**, also where the rules are compared. In LiH at the usual strength no pair needs one.
+
+**Refusals**, in addition to those [below](#errors-and-determinism): an exponent not accepted after one retry, naming the exponent, the element, both estimates and the goal; $q>\frac12$; $\nu\epsilon_{\rm p}\ge1$; a number outside the range above, or a condition of the arithmetic that is not met; an index that is not representable; a window or halo beyond the certified domain; an empty list or an exponent that is not positive and finite.
+A refusal returns no array, also if other exponents have passed.
+
+<a id="pair-decisions"></a>
+**Owner decisions of 2026-12-25.**
+
+| | Decided | Rejected alternative |
+| --- | --- | --- |
+| P1 | The sharper map estimate; the goal $2^{-40}$ stays | With the older estimate LiH is refused at $2^{-40}$. A wider goal for $P$, or evaluation of the map in higher precision, would be needed |
+| P2 | Exchanged sums; no interpolation table | Point by point the time limit is exceeded; a table would need its own error analysis |
+| P3 | Common retry and refusal unchanged | A retry of single nodes, with a rule for mixed steps and its own tests |
+| P4 | Tests in high precision, in both wide types: He with $n=5$, indices 0, 62, 63, 93 | Tests of all terms, within a new time limit |
 
 <a id="error-control"></a>
 ## Error control
@@ -231,6 +376,7 @@ An integral has several errors, and each needs its own control:
 | Inverse map | position radius times the derivative of the integrand at fixed $u$ |
 | Inner integral of $P$ | absolute outer weights times the inner error |
 | Interpolation, if ever used | its own bound and test |
+| Primitives and amplitudes dropped in $P$ | [`GIN-EQ-110`](../derivations/gausslet/mapped-integrals.md#gin-eq-110) times absolute weights |
 | Rounding of the sums | operation count times absolute term sums |
 
 The sum of the estimates must be below the goal. None of them covers another.
@@ -281,8 +427,12 @@ vanish (clarified in implementation (G1 part C)).
 | up to 48 | 12 | 0.35 |
 | above | the smallest even integer, or the largest step, whose exponent in [`GIN-EQ-104`](../derivations/gausslet/mapped-integrals.md#gin-eq-104) reaches $b+4$ bits | as left |
 
-For the inner integral of $P$ the coefficients for one gausslet apply. These laws only choose the
-starting point.
+These laws only choose the starting point. For $P$ the steps of the basis are used on **both** levels, including the ends of the comparison $\sigma=4/25$ for rule U and $\sigma=1/4$ for rule V above 48 bits.
+The law for one gausslet explains the rate of the inner integral only. The [section on pair factors](#pair-factors) replaces, for $P$, three rules given below:
+
+- *Sampling.* Every exponent is checked.
+- *Comparison.* Every unresolved interval of a used rule V is charged, also where both rules are compared.
+- *Halo.* Both levels use the halo of the basis, and a failed check of $P$ does not change it.
 
 Accumulate the sums $E$ over even and $O$ over odd nodes, **each with twice the weight** of the
 fine rule, so the result is $(E+O)/2$. Let $D$ be the largest $|E-O|/2$ divided by the scale.
@@ -309,7 +459,7 @@ switch, rule V off the nuclei needed the half step at the binary64 goal in sever
 
 *Comparison near the switch* (clarified in implementation (G1 part C)). A difference of the two rules does not tell which one is wrong. Off the nuclei the rule that was **not** chosen can miss the goal while the chosen one meets it; then the array
 is refused although its value is good. This occurs at strength 0.7 already ([record](../verification/gausslet-integrals.md#part-c-record)). The difference is neither ignored nor weighted by the $D^2$ of the other rule, because a rule can
-alias unnoticed. Part D must decide how it validates inner centers at arbitrary positions; centers on nuclei, as in G2 and G3, are no evidence for these.
+alias unnoticed. Part D meets inner centers at arbitrary positions. It keeps the refusal ([reason](#pair-factors)): at the strengths 0.28 and 0.35 the [pilot](../verification/gausslet-integrals.md#pair-pilot) found no node whose weighted difference was above its threshold.
 
 <a id="resolution-of-the-density"></a>
 *Resolution of the density* (clarified in implementation (G1 part C)). Even nodes, odd nodes and midpoints can all miss a peak of $\kappa$ that is much narrower than the step. All checks above then agree on a wrong value. Two
@@ -321,7 +471,7 @@ conditions are therefore tested before the sums are trusted.
 - *Rule V.* Its nodes are equally spaced in $x$, and a nucleus away from $A$ may lie between two of them. The integral of $\kappa$ from one node to the next is the difference $\Delta u$ of the reference coordinates, which contains
   every hidden peak. A pair of neighbors counts as resolved if $\Delta u\le\frac14$ and $\gamma\Delta u\le1$. In an affine map $\Delta u=\sqrt2\sigma h_v\le0.142$ at the switch. For every other pair, with $g$ the largest amplitude,
   $g^2e^{-v^2}\Delta u$ at the smaller $|v|$ bounds the integral between them; half the terms of the two nodes, with $g^2$ in place of $G_iG_j$, bound their share of the sum. The sum of these charges is added to the omitted part, with the step of
-  the accepted sum, so that half the step may resolve the pair. Where both rules are compared the charge is not needed: rule U sees the peak.
+  the accepted sum, so that half the step may resolve the pair. Where both rules are compared a one-body factor does not need the charge: rule U sees the peak. For $P$ it is always made.
 
 These conditions are numerical safeguards, not proofs of convergence. They refuse some integrals that are correct, for example with large $\gamma$ and large core sizes, or with rule V where the functions vanish at the hidden peak.
 
@@ -329,9 +479,9 @@ These conditions are numerical safeguards, not proofs of convergence. They refus
 absolute amplitudes times Gaussians, with the weights that the integrand needs: $\kappa^{-1/2}$ for
 $w$ and $J$, $|x|^m$ for $Q$, and both $G_0$ and $G_0'$ with their $\kappa$ factors for $T$. Outside the
 kept sites $\kappa^{-1/2}\le\sqrt\ell$, and $|x|$ grows by at most $\ell$ per site. $U$ is the smallest integer for
-which each of these estimates, **relative to its own scale**, is below one eighth of the goal. The outer and
-the inner sum of $P$ are treated separately. Then the arrays that are linear in the tail, $w$ and $P$ at the
-smallest exponent, are computed again with four more sites on each side. A change above
+which each of these estimates, **relative to its own scale**, is below one eighth of the goal. $P$ takes no part in
+this choice. Its outer and its inner sum use the same $U$, and their omitted nodes are charged separately at every exponent ([design](#pair-factors)). Then the arrays that are linear in the tail are computed again with four more sites on each side: $w$, and $P$ at the
+smallest exponent, there for one sum at a time. A change above
 one eighth of the goal is an error.
 
 *Selection* (clarified in implementation (G1 part C)). The estimates use the largest absolute amplitude sum on each cell between two integers. The largest elements are not known before the
@@ -348,7 +498,7 @@ These numbers are examples. No halo is written into the code.
 **Window of rule V.** Nodes are $nh_v$ with $|n|\le n_v$. The omitted part is estimated by the
 [tail of the Gaussian](../derivations/gausslet/mapped-integrals.md#gin-eq-104) times the largest amplitude over the
 omitted range, which for $\kappa G_iG_j$ may exceed the value at the center. $n_v$ is the smallest integer for which
-this is below one eighth of the goal. The sample terms are repeated with four more nodes on each side.
+this is below one eighth of the goal. The sample terms, for $P$ all that use rule V, are repeated with four more nodes on each side.
 The largest amplitude is taken over the whole line and not only over the omitted range, and $n_vh_v$ is at least one, so that the sum of the falling Gaussian is below its integral
 (clarified in implementation (G1 part C)).
 For a constant amplitude and $h_v=0.35$, 25 nodes lose a fraction
@@ -482,7 +632,7 @@ domain of the line; powers other than 0, 1 and 2; nonpositive or nonfinite expon
 tolerance, $R_{\max}$ or $\tau_{\max}$ of the sum that is not positive and finite; a tolerance below four times the unit
 roundoff of `Real`; an integer range of the sum without $q_-<q_+$ or too large; and any **actual** exponent or weight of the sum, those of the merged term and of the
 rounded-up last node included, that is not a positive normal number of `Real`; and the same for the reported bounds of the sum ([details](#sum-evaluation)). Numerical failures are errors, never warnings: inverse not
-converged, $\gamma\varrho\ge1$, $\gamma\eta>1$, a position [too uncertain](#finite-displacements) for the density, an evaluation of the map outside the range of the type, integer decision ambiguous, alignment refused, rule unresolved, goal missed after one retry, scale too small, raw overlap not equal to the identity
+converged, $\gamma\varrho\ge1$, $\gamma\eta>1$, a position [too uncertain](#finite-displacements) for the density, an evaluation of the map outside the range of the type, integer decision ambiguous, alignment refused, rule unresolved, goal missed after one retry, asymmetry of a pair factor above its limit, scale too small, raw overlap not equal to the identity
 within the goal. A zero or negative weight is reported, not refused; G2 must refuse to divide by a weight
 that is not safely away from zero.
 
@@ -513,6 +663,19 @@ estimate, which this design does not have. Each evaluation takes about 20 primit
 bound. This can dominate: one microsecond each would cost 150 to 360 s before any check. Refinement, enlargement and a possible retry with
 half the steps, which costs about four times as much for the products and evaluations of $P$, come in addition. The pilot of part C therefore times the evaluation at
 general points and the table (done: 11 microseconds in binary64, see the record), and that of part D the mixture of both rules, **before** the pair factors are written.
+
+*Measured* (pilot of part D, prototype with exchanged sums, one thread; [conditions](../verification/gausslet-integrals.md#pair-pilot)). The halo and window of the real rules are larger than in the example above.
+
+| 94 terms, binary64 | He, $n=9$ | He, $n=21$ | Be, $n=43$ | LiH, $n=76$ |
+| --- | --- | --- | --- | --- |
+| Halo per side; outer nodes | 41; 1081 | 40; 1201 | 39; 1441 | 39; 1837 |
+| Points of rule V | $1.9\times10^6$ | $2.1\times10^6$ | $2.6\times10^6$ | $3.1\times10^6$ |
+| Values of $G_0$ that point-by-point evaluation needs | $1.7\times10^7$ | $4.4\times10^7$ | $1.1\times10^8$ | $2.3\times10^8$ |
+| Their time at 11 µs, extrapolated | 3 min | 8 min | 21 min | 42 min |
+| Exchanged sums, with all step refinements | 2.7 s | 3.8 s | 6.6 s | 15 s |
+| The same and a forced retry of all terms | 9.7 s | 14 s | 23 s | 53 s |
+
+A refined set costs three times, a retry twelve times the grid work of the first set. With the error matrices, the comparison near the switch and the four sites beyond the halo a second prototype took 27 s for LiH, without a retry and without the observed enlargements. Rule U, not rule V, is then the largest part.
 In 256-bit arithmetic every operation is slower by a factor that must be measured. A goal near full 256-bit accuracy
 also multiplies nodes on both levels, halo and terms, and is not planned for these sizes.
 

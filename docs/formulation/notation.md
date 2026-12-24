@@ -368,7 +368,11 @@ factor. For the Coulomb sum $\tau$ is the node, $h$ the step in its logarithm, $
 integer label and $\omega$ the weight. $\eta$ and $h_v$ are quadrature steps
 and $\sigma$ is the width of a Gaussian factor in units of sites. $\mathbf i$
 is a triple of site labels and $\mathcal V$ the two-index interaction. $R$ is a
-distance of two nuclei, $\rho$ a density and $s$ a Gaussian width in $u$.
+distance of two nuclei, $\rho$ a density and $s$ a Gaussian width in $u$. The numbers of a
+stored G0 line keep an index $s$ here: $n_s$ stages, stride $L_s$, primitive width $\rho_s$ in units of its
+own spacing and composed amplitudes $c^s_m$. $\delta_x$ is the uncertainty of a point $x$, and $\epsilon$
+the unit roundoff. $\lambda$ and $\lambda_{\rm e}$ are the assumed errors of the inverse hyperbolic sine and of the
+exponential function in units of the last place.
 
 ## Summation convention
 

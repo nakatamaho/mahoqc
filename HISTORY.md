@@ -92,7 +92,11 @@ Documents in `b4f1b65`. `core` gained `asinh` for part A (owner decision of
 part A (coordinate map and sites) in `2e55675`. `core` gained `expm1` and `log1p`
 for part B (owner decision of the same day, same exception) in `f2f5873`; part B
 (Gaussian sum for the Coulomb kernel) in `e926aab`. Part C (mapped basis and
-one-body integrals) followed on 2026-12-25.
+one-body integrals) in `208c30b`. Owner decisions of 2026-12-25 for part D (pair
+factors), after a cost pilot: a sharper derived rounding estimate of the map
+with the goal and all integer decisions unchanged; exchanged sums and no
+interpolation table; the common retry and refusal stay; high precision tested
+on He with five sites and four exponents.
 
 ## Milestones
 
