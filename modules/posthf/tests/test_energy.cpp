@@ -2,6 +2,7 @@
 #include "mahoqc/core/numerical_context.hpp"
 #include <cstring>
 #include <iostream>
+#include <limits>
 #include <set>
 #include <stdexcept>
 
@@ -687,6 +688,72 @@ template <RealScalar R> void fragments(bool uhf) {
     }
 }
 
+// Every sufficient limit, byte by byte, gives the same bits although the batches
+// differ. The terms are not dyadic, so the order of a sum shows in the last bits.
+// K = 7 and one species: a first hole of AA needs 7^3 + 4 (7^2 + 3*7 + 3^2) = 659
+// numbers, the most of all tasks.
+template <RealScalar R> void limits(bool uhf) {
+    constexpr Index k = 7, holes = 4, rate = 659;
+    Model<R> m(k, holes, uhf ? 3 : 4, uhf);
+    for (Index p = 0; p < k; ++p)
+        m.level(p, R(p < 3 ? p - 9 : p == 3 ? (uhf ? 0 : -6) : p + 5) + R(1) / R(p + 3));
+    Index seed = 11;
+    for (Index i = 0; i < holes; ++i)
+        for (Index a = holes; a < k; ++a)
+            for (Index j = 0; j <= i; ++j)
+                for (Index b = holes; b < k; ++b) {
+                    seed = seed * 48271 % 2147483647;
+                    m.pair(i, a, j, b, R(seed % 101 - 50) / R(9973));
+                }
+    // By value; for the binary types as before the correction of 2026-12-24.
+    const long bits = scalar_traits<R>::precision();
+    const Index number = bits == 24    ? 4
+                         : bits == 53  ? 8
+                         : bits == 113 ? 16
+                         : bits == 256 ? 72
+                         : bits == 512 ? 104
+                                       : 0;
+    check(number > 0, "unknown precision");
+    const auto at = [&](Index limit, Index width) {
+        Payload payload{limit};
+        auto result = evaluate(m.ref(), 0, payload);
+        check(result.plan.batch_width == width &&
+                  result.plan.peak_payload_bytes == width * rate * number &&
+                  payload.peak == width * rate * number && payload.live == 0,
+              "plan at a limit");
+        return result;
+    };
+    const auto widest = at(std::numeric_limits<Index>::max(), holes);
+    const auto agrees = [&](const Mp2Result<R>& r) {
+        check(same(r.alpha_alpha, widest.alpha_alpha) && same(r.beta_beta, widest.beta_beta) &&
+                  same(r.opposite_spin, widest.opposite_spin) &&
+                  same(r.same_spin, widest.same_spin) && same(r.correlation, widest.correlation) &&
+                  same(r.total, widest.total),
+              "bits under a limit");
+    };
+    check(widest.alpha_alpha < 0 && widest.beta_beta < 0 && widest.opposite_spin < 0,
+          "nonzero components");
+    for (Index width = 1; width <= holes; ++width) {
+        agrees(at(width * rate * number, width));
+        if (width > 1)
+            agrees(at(width * rate * number - 1, width - 1));
+    }
+    // Four columns of numbers of 64 bytes, the size without the word, hold three.
+    if (bits == 256)
+        agrees(at(4 * rate * 64, 3));
+    Payload small{rate * number - 1};
+    try {
+        evaluate(m.ref(), 0, small);
+    } catch (const Error& e) {
+        check(e.kind() == invalid_input && e.location() == "mp2.memory_mib" && !small.peak &&
+                  e.what() == "MP2 transformation needs at least " + std::to_string(rate * number) +
+                                  " bytes",
+              e.what());
+        return;
+    }
+    throw std::runtime_error("missing refusal of the limit");
+}
+
 // Rounded sign model. See the exact rational envelope in mp2-test-values.py.
 template <RealScalar R> void envelope() {
     Model<R> m(3, 1, 1);
@@ -761,6 +828,8 @@ template <RealScalar R> void run() {
     envelope<R>();
     fragments<R>(false);
     fragments<R>(true);
+    limits<R>(false);
+    limits<R>(true);
     calibration<R>(false);
     calibration<R>(true);
     determinant<R>();

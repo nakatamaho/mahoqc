@@ -506,7 +506,8 @@ the number of labels of the catalogue, the highest order and the type only:
   allocated with one word more than its limbs: 40 bytes at 256 bits instead of 32. The interface of MPFR
   does not promise this, so another version needs a new check. The charge counts that word. The planner of
   M7 (`slot_bytes` in [`plan.hpp`](../../apps/ci/plan.hpp)) did not at the time of part C, so it charged each MPFR number one word too little.
-  Owner decision of 2026-12-23: corrected in part E, not before ([now](#memory-part-e)).
+  Owner decision of 2026-12-23: corrected in part E, not before ([now](#memory-part-e)). Since 2026-12-24 the size is defined
+  once, in `core` ([size of a stored number](scalar-types.md#stored-size)); `rdm::scalar_bytes` returns it.
 - **Order of the checks.** `reduced_densities` checks the arguments, then every count and byte size against the range of `Index`
   (`unsupported`), and only then compares the charge with the limit (`invalid_input` at
   `ci.memory_mib`), before any density matrix is allocated. Planning and the message of the error
@@ -549,7 +550,8 @@ Clarified in implementation (M8 part E). The plan of a run is
   characters. It is one more step of the state peak and of the pair peak.
 - **MPFR.** Owner decision of 2026-12-23: `slot_bytes` of M7 counted each MPFR number one word too little. Now `slot_bytes` is `rdm::scalar_bytes`,
   so the charge of the expanded integrals and the solver and that of the density matrices count it. The plan of
-  `posthf::transform_active`, compared with the same `ci.memory_mib`, has its own size and still leaves the word out. An MPFR run whose
+  `posthf::transform_active`, compared with the same `ci.memory_mib`, had its own size without the word in part E; corrected on
+  2026-12-24 (owner decision), it uses the [same size](scalar-types.md#stored-size). An MPFR run whose
   charge was at most one word per number below the limit can therefore be refused now, also without `ci.density`. The charge of the
   binary types is unchanged.
 - **Not charged.** As in parts C and D. The JSON records are not charged either. `ci.memory_mib` limits the charge, not the memory of the process.

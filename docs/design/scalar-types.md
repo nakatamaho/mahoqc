@@ -136,6 +136,30 @@ literature is converted before it is used in a threshold. Precision and epsilon 
 constants, because the precision of a multiple-precision type is set at run
 time.
 
+<a id="stored-size"></a>
+### Size of a stored number
+
+Added on 2026-12-24 (owner decision); reviewed and judged on 2026-12-24. The memory charges for arrays of real
+numbers in `posthf`, `rdm` and CI take the bytes of one number from `mahoqc::stored_bytes<Real>()`
+([`stored_bytes.hpp`](../../modules/core/include/mahoqc/core/stored_bytes.hpp)):
+
+- binary32, binary64, binary128: the object, 4, 8 and 16 bytes;
+- `mpfr`: the object, the whole limbs that hold `p` bits, and one word more, in which MPFR keeps the number
+  of limbs. In the builds measured here (object of 32 bytes, limbs and word of 8 bytes) this is 72 bytes at
+  256 bits, 80 at 300 and 168 at 1024.
+
+The [dense integrals of CI](../../modules/ci/src/integrals.cpp) also check, with the size of the object alone,
+that their array of objects can be represented. That check is not a charge; the program charges the same array
+with the size above.
+
+The word was observed with MPFR 4.2.2. The interface of MPFR does not promise it, and `mpfr_custom_get_size`
+does not count it; the test [`core-stored_bytes`](../../modules/core/tests/test_stored_bytes.cpp) measures the
+allocations and fails with a library that differs. The test does not guard a run: if a program is linked with an
+MPFR of another layout, the charge can be too large or too small, which affects the reported peaks, the batch widths
+and which runs are accepted. Repeat the test when a library is changed. The size is a function because the precision
+of `mpfr` is set at run time; for that type only, a call before the numerical context is established is an
+`internal_error`. The padding of the allocator is not counted. The planners multiply the size by their counts with their own range checks and messages.
+
 ## Rules for templated code
 
 1. **No fixed floating-point type.** `double`, `float`, and `long double` do not

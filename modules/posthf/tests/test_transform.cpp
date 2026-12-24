@@ -13,6 +13,7 @@
 #include <iostream>
 #include <limits>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 
 namespace {
@@ -49,6 +50,12 @@ template <RealScalar Real> bool same_bits(const Real& x, const Real& y) {
     return std::memcmp(&x, &y, sizeof(Real)) == 0;
 }
 
+#if defined(MAHOQC_ENABLE_MPFR)
+// The word in which MPFR keeps the number of limbs, in front of them.
+// core-stored_bytes measures it; mpfr_custom_get_size counts the limbs only.
+constexpr Index limb_count_word = sizeof(mp_size_t);
+#endif
+
 // Called after reading every expected element and checking the logical extent.
 template <RealScalar Real> Index reserved(const PairBlock<Real>& block) {
 #if defined(MAHOQC_SANITIZERS)
@@ -61,11 +68,32 @@ template <RealScalar Real> Index reserved(const PairBlock<Real>& block) {
         for (Index p = 0; p < block.size; ++p) {
             const long bits = mpfr_get_prec(block.values.get()[p].get_mpfr_t());
             require(bits == process_mpfr_precision_bits(), "wrong MPFR precision");
-            bytes += static_cast<Index>(mpfr_custom_get_size(bits));
+            bytes += static_cast<Index>(mpfr_custom_get_size(bits)) + limb_count_word;
         }
     }
 #endif
     return bytes;
+}
+
+// The expected bytes of a number, by value: the plans of the binary types are those
+// from before the correction of 2026-12-24. MPFR has limbs of 64 bits.
+template <RealScalar Real> Index number_bytes() {
+    switch (scalar_traits<Real>::precision()) {
+    case 24:
+        return 4;
+    case 53:
+        return 8;
+    case 113:
+        return 16;
+    case 256:
+        return 72; // 32 for the object, four limbs, one word
+    case 257:
+        return 80;
+    case 512:
+        return 104;
+    default:
+        throw std::runtime_error("unknown precision");
+    }
 }
 
 // MP2-EQ-002 and partial sums: fix untransformed AO slots, multiply
@@ -152,10 +180,12 @@ template <RealScalar Real> void rectangles(Index k, bool rounded = false, Axes r
     Index unit = sizeof(Real);
 #if defined(MAHOQC_ENABLE_MPFR)
     if constexpr (std::same_as<Real, MultiPrecision>) {
-        unit += static_cast<Index>(mpfr_custom_get_size(process_mpfr_precision_bits()));
+        unit += static_cast<Index>(mpfr_custom_get_size(process_mpfr_precision_bits())) +
+                limb_count_word;
     }
 #endif
     const Index minimum = unit * slots;
+    require(unit == number_bytes<Real>(), "bytes of a number");
     std::array<std::vector<Real>, 4> baseline;
     for (Index width = full; width > 0; --width) {
         Payload payload{width * minimum};
@@ -318,7 +348,61 @@ template <RealScalar Real> void reduction_order() {
     }
 }
 
+// The limit of the active transformation byte by byte, and its elements in every
+// batch width. With K = n = 5 the result has 120 numbers and one first column
+// needs (K + n)(K^2 + n^2) = 500.
+template <RealScalar Real> void active_limits() {
+    Model<Real> model(5);
+    for (Real& g : model.eri) {
+        g /= Real(7);
+    }
+    const auto c = model.alpha.block(0, 0, 5, 5);
+    const scf::ScfProblem<Real> problem{c, c, c, model.eri, {5, 5, 5, 5}, 1, 1, 0};
+    const Index unit = number_bytes<Real>();
+    const auto bytes = [&](Index width) -> Index { return (120 + 500 * width) * unit; };
+    const auto widest = active_integrals<Real>(problem, c, std::numeric_limits<Index>::max());
+    require(widest.peak_bytes == bytes(5) && widest.unique.size() == 120, "active full width");
+    const auto run_at = [&](Index limit, Index width) {
+        const auto result = active_integrals<Real>(problem, c, limit);
+        require(result.peak_bytes == bytes(width), "active width at a limit");
+        for (Index i = 0; i < 120; ++i) {
+            require(same_bits(result.unique(i), widest.unique(i)), "active batch bits");
+        }
+    };
+    for (Index width = 1; width <= 5; ++width) {
+        run_at(bytes(width), width);
+        if (width > 1) {
+            run_at(bytes(width) - 1, width - 1);
+        }
+    }
+    // One reservation, K^3 = 125 numbers, by itself.
+    const Transform<Real> transform(model.eri, c, c);
+    const std::vector<Index> one{0};
+    Payload exact{125 * unit}, short_by_one{125 * unit - 1};
+    transform.first(exact, one);
+    require(exact.peak == 125 * unit && exact.live == 0, "reservation at the limit");
+    bool refused = false;
+    try {
+        transform.first(short_by_one, one);
+    } catch (const Error& error) {
+        refused = error.kind() == ErrorKind::internal_error;
+    }
+    require(refused && short_by_one.peak == 0 && short_by_one.live == 0,
+            "reservation one byte above the limit");
+    try {
+        active_integrals<Real>(problem, c, bytes(1) - 1);
+    } catch (const Error& error) {
+        require(error.kind() == ErrorKind::invalid_input && error.location() == "ci.memory_mib" &&
+                    error.what() == "Active transformation needs at least " +
+                                        std::to_string(620 * unit) + " bytes",
+                "active refusal");
+        return;
+    }
+    throw std::runtime_error("missing active refusal");
+}
+
 template <RealScalar Real> void run() {
+    active_limits<Real>();
     rectangles<Real>(5);
     rectangles<Real>(6);
     rectangles<Real>(6, true);

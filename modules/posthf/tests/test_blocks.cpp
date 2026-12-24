@@ -367,7 +367,10 @@ void compare(const std::vector<R>& eri, const Model<R>& alpha, const Model<R>* b
     Index bytes = sizeof(R);
 #if defined(MAHOQC_ENABLE_MPFR)
     if constexpr (std::same_as<R, MultiPrecision>)
-        bytes += static_cast<Index>(mpfr_custom_get_size(scalar_traits<R>::precision()));
+        // The limbs and, in front of them, the word with their number, which
+        // core-stored_bytes measures.
+        bytes += static_cast<Index>(mpfr_custom_get_size(scalar_traits<R>::precision())) +
+                 Index{sizeof(mp_size_t)};
 #endif
     // Enumerate actual tuple prefixes for each possible width. Reconstruct
     // reservations from their extents, independent of the production plan.

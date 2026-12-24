@@ -9,6 +9,7 @@
 #include "mahoqc/posthf/transform.hpp"
 
 #include <algorithm>
+#include <array>
 #include <iostream>
 #include <limits>
 #include <sstream>
@@ -44,7 +45,10 @@ template <RealScalar Real> Index slot_bytes() {
     Index bytes = sizeof(Real);
 #if defined(MAHOQC_ENABLE_MPFR)
     if constexpr (std::same_as<Real, MultiPrecision>) {
-        bytes += static_cast<Index>(mpfr_custom_get_size(process_mpfr_precision_bits()));
+        // The limbs and, in front of them, the word with their number, which
+        // core-stored_bytes measures.
+        bytes += static_cast<Index>(mpfr_custom_get_size(process_mpfr_precision_bits())) +
+                 Index{sizeof(mp_size_t)};
     }
 #endif
     return bytes;
@@ -256,6 +260,25 @@ template <RealScalar Real> void check_compensation() {
     require(check(true) != ordinary, "indistinguishable RHF references");
 }
 
+// The bytes in use for check_budget with one and with eight MiB, by value; zero for
+// a refusal. The binary types have 15, 7, 3 and then all 16 columns in a batch, as
+// before the correction of 2026-12-24. MPFR at 256 bits has 6 of them in eight MiB,
+// where it had 7 without the word that holds the number of limbs.
+template <RealScalar Real> std::array<Index, 2> budget_peaks() {
+    switch (scalar_traits<Real>::precision()) {
+    case 24:
+        return {1020304, 1085840};
+    case 53:
+        return {992032, 2171680};
+    case 113:
+        return {935488, 4343360};
+    case 256:
+        return {0, 7748640};
+    default:
+        throw std::runtime_error("unknown precision");
+    }
+}
+
 // One MiB forces a clipped batch or refusal before any rectangle.
 template <RealScalar Real> void check_budget() {
     constexpr Index k = 16, count = 9316, width_one = 4 * k * k * k;
@@ -294,12 +317,16 @@ template <RealScalar Real> void check_budget() {
     };
     refuses(ErrorKind::invalid_input, [&] { run(0); });
     refuses(ErrorKind::invalid_input, [&] { run(std::numeric_limits<Index>::max()); });
+    const auto [one_mib, eight_mib] = budget_peaks<Real>();
+    require(run(8).peak_bytes == eight_mib, "peak in eight MiB");
     const Index width = ((1 << 20) / slot_bytes<Real>() - count) / width_one;
     if (!width) {
         refuses(ErrorKind::invalid_input, [&] { run(1); });
+        require(!one_mib, "refusal in one MiB");
         return;
     }
     const auto result = run(1);
+    require(result.peak_bytes == one_mib, "peak in one MiB");
     require(width < k && result.peak_bytes == (count + width * width_one) * slot_bytes<Real>(),
             "batched peak");
     require(result.unique.size() == count, "batched unique count");

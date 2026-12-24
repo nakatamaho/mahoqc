@@ -3,6 +3,7 @@
 #include "condition_rows.hpp"
 #include "sizes.hpp"
 
+#include "mahoqc/core/stored_bytes.hpp"
 #include "mahoqc/linalg/operations.hpp"
 #include "mahoqc/rdm/derived.hpp"
 
@@ -104,15 +105,7 @@ std::vector<ConditionBlock> detail::counted_condition_blocks(Condition condition
     return blocks;
 }
 
-template <RealScalar Scalar> Index scalar_bytes() {
-#if defined(MAHOQC_ENABLE_MPFR)
-    if constexpr (std::is_same_v<Scalar, MultiPrecision>) {
-        const Index limbs = 1 + (scalar_traits<Scalar>::precision() - 1) / GMP_NUMB_BITS;
-        return sum(sizeof(Scalar), product(limbs + 1, sizeof(mp_limb_t)));
-    }
-#endif
-    return sizeof(Scalar);
-}
+template <RealScalar Scalar> Index scalar_bytes() { return stored_bytes<Scalar>(); }
 
 template <RealScalar Scalar>
 EigenvalueCharge eigenvalue_charge(std::span<const LabelCode> labels, Index max_order,

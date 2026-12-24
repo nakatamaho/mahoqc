@@ -1,4 +1,5 @@
 #include "stream.hpp"
+#include "mahoqc/core/stored_bytes.hpp"
 #include <set>
 
 namespace mahoqc::posthf::detail {
@@ -67,7 +68,7 @@ struct Planner {
                 const Index tail = add(product(k, add(k, thirds)), leaves);
                 const Index slots =
                     add(product(k, product(k, k)), product(std::ssize(y.holes.at(j)), tail));
-                rate = std::max(rate, product(slots, slot_bytes<R>()));
+                rate = std::max(rate, product(slots, stored_bytes<R>()));
             }
             const Index width = std::ssize(x.holes.at(i));
             maximum_width = std::max(maximum_width, width);

@@ -12,8 +12,7 @@
 
 namespace mahoqc::rdm {
 
-// The bytes of one stored scalar. An MPFR number includes the limbs of its
-// significand and one word more, in which the library keeps their number.
+// The bytes of one stored scalar: mahoqc::stored_bytes of `core`.
 template <RealScalar Scalar> Index scalar_bytes();
 
 // The bytes of the natural orbitals and of the lowest eigenvalues of the

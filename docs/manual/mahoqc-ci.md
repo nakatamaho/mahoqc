@@ -369,9 +369,10 @@ and products, dense matrix or Davidson subspace, returned columns, energies
 and residuals, and angular work vectors. Dense work includes determinant-length
 energies, ranking indices, work and spin image. Angular resolution retains
 results but reuses the solver scratch allowance (clarified in implementation (M7 part F)). Equal spin spaces share tables. MPFR includes significands,
-each with one word more than its limbs, except in the plan of the integral transformation, which leaves that word out. Up to M7 it
-was missing everywhere, so an MPFR run that needed nearly all of `ci.memory_mib` can now be refused, with or without
-`ci.density`; raise the limit. Binary types are charged as before.
+each with one word more than its limbs. Up to M7 that word was missing, and in the plan of the integral transformation until
+2026-12-24, so an MPFR run that needed nearly all of `ci.memory_mib` can now be refused, with or without
+`ci.density`; raise the limit. A run that is not refused may transform the integrals in narrower batches or in the same ones;
+if it succeeds before and after the correction in the same numerical context, the computed integrals and energies are the same, bit for bit. Binary types are charged as before.
 With `ci.density` the limit also covers the matrices of one root with the work arrays, eigenvalue workspace and file
 buffer, and with `transitions` the vectors of all roots and the matrices of one pair. A size known before the HF calculation is refused before
 it, the rest before the first root is solved. A charge equal to the limit is accepted.

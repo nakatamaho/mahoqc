@@ -1,6 +1,7 @@
 #include "mahoqc/posthf/transform.hpp"
 
 #include "mahoqc/core/error.hpp"
+#include "mahoqc/core/stored_bytes.hpp"
 #include "transform.hpp"
 
 #include <limits>
@@ -20,8 +21,6 @@ Index triangle(Index n) {
 template <RealScalar Real>
 ActiveIntegrals<Real> transform_active(const scf::ScfProblem<Real>& problem,
                                        linalg::ConstMatrixView<Real> columns, Index memory_mib) {
-    using detail::add;
-    using detail::product;
     const Index k = problem.overlap.rows();
     const Index n = columns.columns();
     if (k <= 0 || columns.rows() != k || n > k ||
@@ -33,13 +32,20 @@ ActiveIntegrals<Real> transform_active(const scf::ScfProblem<Real>& problem,
         throw Error(ErrorKind::invalid_input, "Active transformation memory limit out of range",
                     "ci.memory_mib");
     }
-    const Index limit = memory_mib * unit;
-    const detail::Transform<Real> transform(problem.eri, columns, columns, detail::TransformUse::active);
+    return detail::active_integrals<Real>(problem, columns, memory_mib * unit);
+}
+
+template <RealScalar Real>
+ActiveIntegrals<Real> detail::active_integrals(const scf::ScfProblem<Real>& problem,
+                                               linalg::ConstMatrixView<Real> columns, Index limit) {
+    const Index k = problem.overlap.rows();
+    const Index n = columns.columns();
+    const Transform<Real> transform(problem.eri, columns, columns, TransformUse::active);
     if (!n) {
         return {};
     }
     const Index count = triangle(triangle(n));
-    const Index slot = detail::slot_bytes<Real>();
+    const Index slot = stored_bytes<Real>();
     const Index retained = product(count, slot);
     // MP2-EQ-109 at first-axis width one: K^3 + n K^2 + n^2 K + n^3.
     const Index minimum =
@@ -52,11 +58,11 @@ ActiveIntegrals<Real> transform_active(const scf::ScfProblem<Real>& problem,
     linalg::Vector<Real> unique(count);
     std::vector<Index> ids(static_cast<std::size_t>(n));
     std::iota(ids.begin(), ids.end(), Index{0});
-    detail::Payload payload{limit - retained};
+    Payload payload{limit - retained};
     Index position = 0;
     transform.rectangle(
         payload, {ids, ids, ids, ids},
-        [&](const auto&, const auto&, const auto&, const detail::PairBlock<Real>& block) {
+        [&](const auto&, const auto&, const auto&, const PairBlock<Real>& block) {
             const Index width = std::ssize(block.axes[0]);
             for (Index i = 0; i < width; ++i) {
                 const Index p = block.axes[0][static_cast<std::size_t>(i)];
@@ -77,6 +83,8 @@ ActiveIntegrals<Real> transform_active(const scf::ScfProblem<Real>& problem,
 }
 
 #define MAHOQC_ACTIVE(R)                                                                           \
+    template ActiveIntegrals<R> detail::active_integrals<R>(const scf::ScfProblem<R>&,             \
+                                                            linalg::ConstMatrixView<R>, Index);    \
     template ActiveIntegrals<R> transform_active<R>(const scf::ScfProblem<R>&,                     \
                                                     linalg::ConstMatrixView<R>, Index)
 MAHOQC_ACTIVE(std::type_identity_t<Binary32>);

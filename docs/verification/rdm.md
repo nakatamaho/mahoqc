@@ -897,7 +897,8 @@ of them up to order 3, for time.
 
 This test found that a multiple-precision number allocates one word more than its limbs, observed with MPFR 4.2.2
 and limbs of 64 bits: 40 bytes at 256 bits, not 32. MPFR does not promise this. `scalar_bytes` in the
-library was corrected.
+library was corrected. Since 2026-12-24 `scalar_bytes` returns the size of `core`, which has its
+[own test](mp2.md#stored-size).
 
 <a id="tile-times"></a>
 **Chunk and tile sizes.** One time comparison on a **shared host** under other load, Release build, one thread, seconds of one construction;
@@ -1343,7 +1344,8 @@ never decisive; their values are reported and not verified. `mahoqc-ci` does not
 with that input.
 
 **Correction of M7** (owner decision of 2026-12-23). The size of an MPFR number in `apps/ci/plan.hpp` lacked one word. It is now that of
-the module `rdm`. The plan of the integral transformation in `posthf`, under the same `ci.memory_mib`, still leaves the word out. An MPFR run
+the module `rdm`. The plan of the integral transformation in `posthf`, under the same `ci.memory_mib`, still left the word out at the time
+of part E; it was corrected on 2026-12-24 ([record](mp2.md#stored-size)). An MPFR run
 close to the limit that was accepted before can now be refused, also without `ci.density`; the [manual](../manual/mahoqc-ci.md#memory) says so. Binary types are unchanged.
 
 **Without `ci.density`.** The program before and after part E ran the seven inputs of `samples/M000007/` in binary64 and three of them
