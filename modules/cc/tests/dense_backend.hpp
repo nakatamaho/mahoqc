@@ -66,9 +66,15 @@ template <typename Scalar> class DenseBackend final : public ContractionBackend<
         for (Index mu = 0; mu < n; ++mu) {
             for (Index nu = 0; nu < n; ++nu) {
                 const Scalar first = conjugate<Scalar>(k1(mu, p)) * k2(nu, q);
+                if (first == Scalar(0)) { // most products with unit vectors
+                    continue;
+                }
                 for (Index la = 0; la < n; ++la) {
                     for (Index ka = 0; ka < n; ++ka) {
                         const Scalar second = conjugate<Scalar>(k3(la, r)) * k4(ka, s);
+                        if (second == Scalar(0)) {
+                            continue;
+                        }
                         const Scalar both = first * second;
                         total += both * w_(mu, nu, la, ka);
                     }

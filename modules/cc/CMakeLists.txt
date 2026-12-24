@@ -1,9 +1,13 @@
 # Coupled cluster (M9), see docs/design/cc.md. Part A: amplitudes, the contraction
-# interface and its AO backend, which need core and linalg only.
-add_library(mahoqc_cc src/ao_backend.cpp src/instances.cpp)
+# interface and its AO backend. Part B, first step: the spin-block residual and
+# the memory plan. Part B, second step: the solver, which uses the DIIS of scf, and
+# the RHF and UHF references, which use the measurements of posthf.
+add_library(mahoqc_cc src/ao_backend.cpp src/instances.cpp src/memory.cpp src/residual.cpp
+    src/scf_reference.cpp src/solver.cpp)
 add_library(mahoqc::cc ALIAS mahoqc_cc)
 target_include_directories(mahoqc_cc PUBLIC include)
-target_link_libraries(mahoqc_cc PUBLIC mahoqc::core mahoqc::linalg PRIVATE mahoqc_warnings)
+target_link_libraries(mahoqc_cc PUBLIC mahoqc::core mahoqc::linalg mahoqc::scf mahoqc::posthf
+    PRIVATE mahoqc_warnings)
 
 # The AO backend against direct sums, and the contract of the interface. scf is
 # linked by the test only, for the comparison with its Fock matrix.
@@ -29,6 +33,62 @@ target_link_libraries(test_cc_workspace PRIVATE mahoqc::cc mahoqc_warnings)
 add_test(NAME cc-workspace COMMAND test_cc_workspace)
 set_tests_properties(cc-workspace PROPERTIES LABELS "M9;cc")
 
+# The spin-block residual against the exact fixture and against the definition over
+# spin orbitals, with both backends.
+add_executable(test_cc_residual tests/test_residual.cpp)
+target_link_libraries(test_cc_residual PRIVATE mahoqc::cc mahoqc_warnings)
+set(cc_fixture ${CMAKE_CURRENT_SOURCE_DIR}/tests/data/cc-fixture.txt)
+add_test(NAME cc-residual COMMAND test_cc_residual ${cc_fixture} types)
+set_tests_properties(cc-residual PROPERTIES LABELS "M9;cc")
+if(MAHOQC_ENABLE_MPFR)
+    foreach(part fixture-1 fixture-2 models)
+        add_test(NAME cc-residual-mpfr-${part} COMMAND test_cc_residual ${cc_fixture} mpfr-${part})
+        set_tests_properties(cc-residual-mpfr-${part} PROPERTIES LABELS "M9;cc")
+    endforeach()
+endif()
+
+# The memory plan and what an evaluation holds. It replaces operator new and reads
+# the private header of the counter.
+add_executable(test_cc_memory tests/test_memory.cpp)
+target_link_libraries(test_cc_memory PRIVATE mahoqc::cc mahoqc_warnings)
+add_test(NAME cc-memory COMMAND test_cc_memory)
+set_tests_properties(cc-memory PROPERTIES LABELS "M9;cc")
+
+# The solver on models and on the two-electron cases of the fixture. It reads the
+# private header of the solver.
+add_executable(test_cc_solver tests/test_solver.cpp)
+target_link_libraries(test_cc_solver PRIVATE mahoqc::cc mahoqc_warnings)
+add_test(NAME cc-solver COMMAND test_cc_solver ${cc_fixture} types)
+set_tests_properties(cc-solver PROPERTIES LABELS "M9;cc")
+if(MAHOQC_ENABLE_MPFR)
+    add_test(NAME cc-solver-mpfr COMMAND test_cc_solver ${cc_fixture} mpfr)
+    set_tests_properties(cc-solver-mpfr PROPERTIES LABELS "M9;cc")
+endif()
+
+# SCF references and the solver on molecules, with the full CI of ci and the
+# published energies of water in binary64.
+add_executable(test_cc_molecules tests/test_molecules.cpp)
+target_link_libraries(test_cc_molecules PRIVATE mahoqc::cc mahoqc::ci mahoqc::posthf mahoqc::integrals
+    mahoqc_warnings)
+add_test(NAME cc-molecules COMMAND test_cc_molecules types)
+foreach(geometry R 2R)
+    add_test(NAME cc-water-${geometry} COMMAND test_cc_molecules water
+        ${CMAKE_BINARY_DIR}/${MAHOQC_BASIS_DATA_INSTALL_DIRECTORY} ${geometry})
+endforeach()
+set_tests_properties(cc-molecules cc-water-R cc-water-2R PROPERTIES LABELS "M9;cc")
+if(MAHOQC_ENABLE_MPFR)
+    add_test(NAME cc-molecules-mpfr COMMAND test_cc_molecules mpfr)
+    set_tests_properties(cc-molecules-mpfr PROPERTIES LABELS "M9;cc")
+endif()
+
+# Prints the attainable accuracy recorded in docs/verification/cc.md; not a test.
+add_executable(measure_cc_solver EXCLUDE_FROM_ALL tests/measure_solver.cpp)
+target_link_libraries(measure_cc_solver PRIVATE mahoqc::cc mahoqc::integrals mahoqc_warnings)
+
+# Prints the rounding errors recorded in docs/verification/cc.md; not a test.
+add_executable(measure_cc_residual EXCLUDE_FROM_ALL tests/measure_residual.cpp)
+target_link_libraries(measure_cc_residual PRIVATE mahoqc::cc mahoqc_warnings)
+
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
     get_target_property(cc_links mahoqc_cc LINK_LIBRARIES)
@@ -42,6 +102,11 @@ if(Python3_Interpreter_FOUND)
              COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/reference/cc-oracle.py
                      --check ${CMAKE_CURRENT_SOURCE_DIR}/tests/data/cc-fixture.txt)
     set_tests_properties(cc-oracle-fixture PROPERTIES LABELS "M9;cc;oracle" SKIP_RETURN_CODE 77)
+    # The converged H3 molecule against the definition, without mpmath.
+    add_test(NAME cc-oracle-h3
+             COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_converged_oracle.py
+                     $<TARGET_FILE:test_cc_molecules> ${CMAKE_SOURCE_DIR}/tools/reference/cc-oracle.py)
+    set_tests_properties(cc-oracle-h3 PROPERTIES LABELS "M9;cc;oracle")
     add_test(NAME symbolic-cc
              COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_cc.py
                      --only 1 2 3 4 5 6 7 9 10)

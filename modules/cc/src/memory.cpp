@@ -1,0 +1,98 @@
+#include "memory.hpp"
+
+#include <algorithm>
+#include <string>
+
+namespace mahoqc::cc::detail {
+
+namespace {
+
+// Pairs contracted together in the ladder, a constant of the design.
+constexpr Index ladder_batch = 32;
+
+template <typename... Factors> Index times(Index first, Factors... factors) {
+    ((first = product(first, factors)), ...);
+    return first;
+}
+template <typename... Terms> Index plus(Index first, Terms... terms) {
+    ((first = sum(first, terms)), ...);
+    return first;
+}
+// x (x - 1) / 2 of a number of objects; one factor is halved first.
+Index pairs(Index x) {
+    return x < 2 ? 0 : x % 2 == 0 ? times(x / 2, x - 1) : times(x, (x - 1) / 2);
+}
+
+Index largest_phase(Index n, Index pairs, Index ring) {
+    return std::max(
+        {times(2, n, n, n), times(2, std::min(ladder_batch, pairs), n, n), times(3, ring, ring)});
+}
+
+} // namespace
+
+Index CcsdPlan::bytes(Index element) const {
+    return product(plus(arrays, history, phase), element);
+}
+
+CcsdPlan plan_closed_shell(Index n, OrbitalCounts spatial, Index diis_size) {
+    const auto [o, v] = spatial;
+    const Index x = times(o, v), xx = times(x, x);
+    CcsdPlan plan{};
+    plan.arrays = plus(times(2, x), times(2, xx), // t and omega
+                       times(2, xx),              // (ai|bj), (kc|ld)
+                       times(2, xx),              // (kc|bj), (ki|bc)
+                       times(2, xx),              // ring intermediates
+                       times(o, o, o, v), times(o, o, o, o), times(10, n, n));
+    if (diis_size >= 2) {
+        plan.history = times(2, diis_size, plus(x, pairs(sum(x, 1))));
+    }
+    plan.phase = largest_phase(n, pairs(sum(o, 1)), x);
+    return plan;
+}
+
+CcsdPlan plan_spin_blocks(Index n, OrbitalCounts alpha, OrbitalCounts beta, Index diis_size) {
+    const std::array<Index, 2> o{alpha.occupied, beta.occupied}, v{alpha.virtuals, beta.virtuals};
+    const std::array<Index, 2> x{times(o[0], v[0]), times(o[1], v[1])};
+    const Index singles = sum(x[0], x[1]);
+    const Index doubles = plus(times(x[0], x[0]), times(x[1], x[1]), times(x[0], x[1]));
+    CcsdPlan plan{};
+    plan.arrays = plus(times(2, singles), times(2, doubles), // t and omega
+                       times(2, doubles),                    // (ai|bj), (kc|ld)
+                       times(singles, singles),              // (kc|bj)
+                       times(o[0], o[0], o[1], o[1]), times(20, n, n));
+    for (std::size_t s = 0; s < 2; ++s) {
+        const Index oo = times(o[s], o[s]);
+        // M, N and L; W of equal spins.
+        plan.arrays = plus(plan.arrays, times(x[s], x[s]), times(x[s], x[1 - s]),
+                           times(oo, v[1 - s], v[1 - s]), times(oo, oo));
+        for (std::size_t u = 0; u < 2; ++u) {
+            plan.arrays =
+                plus(plan.arrays, times(oo, v[u], v[u]), times(oo, x[u])); // (ki|bc), (ki|lc)
+        }
+    }
+    if (diis_size >= 2) {
+        const Index packed = plus(singles, times(pairs(o[0]), pairs(v[0])),
+                                  times(pairs(o[1]), pairs(v[1])), times(x[0], x[1]));
+        plan.history = times(2, diis_size, packed);
+    }
+    plan.phase = largest_phase(n, std::max({pairs(o[0]), pairs(o[1]), times(o[0], o[1])}),
+                               std::max({x[0], x[1], times(o[0], v[1]), times(o[1], v[0])}));
+    return plan;
+}
+
+Counter::Counter(Index plan, Index limit) : plan_(plan) {
+    if (plan > limit) {
+        throw Error(ErrorKind::invalid_input,
+                    "CCSD needs " + std::to_string(plan) + " bytes and the limit is " +
+                        std::to_string(limit),
+                    "cc.memory_mib");
+    }
+}
+
+Counter::Charge::Charge(Counter& counter, Index bytes) : counter_(&counter), bytes_(bytes) {
+    require(bytes >= 0 && bytes <= counter.plan_ - counter.live_, "cc: an array beyond the plan");
+    counter.live_ += bytes;
+    counter.peak_ = std::max(counter.peak_, counter.live_);
+}
+
+} // namespace mahoqc::cc::detail

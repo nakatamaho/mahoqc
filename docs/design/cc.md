@@ -1,6 +1,6 @@
 # Coupled cluster: the `cc` module and `mahoqc-cc`
 
-M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Part A is implemented, reviewed and judged (AI agents, 2026-12-24): the [neutral interfaces](#neutral-interfaces), the C++ module with [amplitudes](#amplitudes), [interface](#contraction-interface) and [AO backend](#ao-backend), and the [verifier and mathematical checks](../verification/cc.md#record-part-a-verifier). Parts B to G are not implemented. This document maps the
+M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Part A is implemented, reviewed and judged (AI agents, 2026-12-24): the [neutral interfaces](#neutral-interfaces), the C++ module with [amplitudes](#amplitudes), [interface](#contraction-interface) and [AO backend](#ao-backend), and the [verifier and mathematical checks](../verification/cc.md#record-part-a-verifier). Part B is implemented, reviewed and judged (AI agents, 2026-12-25; [corrections](../verification/cc.md#record-part-b-fixes)), in two steps: the residual and energy in [spin blocks](#residual) and the [memory plan](#memory) of CCSD ([record](../verification/cc.md#record-part-b-first-step)); the [solver](#solver) with its DIIS and the RHF and UHF [references](#reference) ([record](../verification/cc.md#record-part-b-second-step)). Parts C to G are not implemented. This document maps the
 [formulation](../formulation/cc/cc.md) to software; it defines no mathematics.
 See the [derivation](../derivations/cc/cc.md), the [notes](../notes/cc/m9-cc-notes.md) with the owner
 decisions, and the [verification plan](../verification/cc.md).
@@ -23,7 +23,7 @@ decisions, and the [verification plan](../verification/cc.md).
 <a id="modules"></a>
 ## Modules and dependencies
 
-`cc` is in [layer 4](architecture.md) and may depend on `core`, `linalg`, `scf`, `symmetry` and `posthf` through public headers; it links what it uses, in part A `core` and `linalg` (clarified in implementation (M9 part A)). It does not
+`cc` is in [layer 4](architecture.md) and may depend on `core`, `linalg`, `scf`, `symmetry` and `posthf` through public headers; it links what it uses, in part A `core` and `linalg` (clarified in implementation (M9 part A)), from part B also `scf`, for its data, `spin_fock` and the DIIS system, and `posthf`, for the measurements of a reference (clarified in implementation (M9 part B)). It does not
 depend on `ci` or `rdm`; the comparison with full CI is made by tests and by the regression harness. JSON, `io`, `system`, `basis`,
 `integrals` and the SCF driver belong to the application, as for M6.
 
@@ -142,6 +142,15 @@ zero, no iteration is made, and the solver members that would need one are null.
 **ROHF amplitudes.** For a fixed ROHF determinant and correlated space the CCSD equations are the spin-orbital ones of [Rittby and Bartlett (1988)](../references/bibliography.md#rittby-1988) (4)–(6), with the off-diagonal spin Fock terms, the occupied–virtual coupling included.
 Their spin projection (7), (8) acts after the amplitudes are found and leaves the energy, a projection on the reference, unchanged. No spin adaptation is imposed on the amplitudes.
 
+**Interface of the RHF and UHF reference** (clarified in implementation (M9 part B)). [`make_reference`](../../modules/cc/include/mahoqc/cc/scf_reference.hpp) takes the problem, the options and the result of an SCF run and returns the `ReferenceSpace` of both spins, $h$ over the AO functions, and every measured value with its limit. The backend is made from this $h$ and the AO tensor of the problem. RHF fills two equal spins from half of its density. All electrons are correlated until part D.
+
+- Order: energy change, orbital gradient, metric, gap, stationarity; within each check alpha before beta. The first two compare with the smaller of the requested and the default threshold and must be below it. An energy change is compared by its magnitude.
+  Both metrics are tested before the Fock matrices are built.
+- Before these checks the parts must fit together: also the overlap cutoff and the nuclear repulsion of options, problem and result, and the history, which has 2 to `max_iterations` rows numbered from one, a change in every row but the first, no negative residual, and the reported total energy in its last row. Problem, options and result must be those of one run; this is a precondition, and these checks do not prove it.
+- A failed check, or a number that is not finite, is `numerical_failure`; the message names the check, the spin, the value and the limit. It has no input location: the library knows no input path. ROHF is `unsupported` until part D. Data that do not fit together are `internal_error`.
+- $L$ and $L_{\mathrm s}$ are taken over both spins, also where a limit is applied to one spin.
+- The space carries $g$ (`gap_limit`), so that the solver tests the denominators with the same number as the reference.
+
 The stability of the reference is not checked, nor is spin purity. For UHF and ROHF the CCSD wave function is not a spin eigenfunction in general; the output says
 that $\langle\hat{\mathcal S}^2\rangle$ is that of the reference only.
 
@@ -227,8 +236,11 @@ A hole in any of the four places of a block is reached by the permutation symmet
 | Step per iteration | Multiply–adds, leading term |
 | --- | --- |
 | Ladder, closed shell / spin blocks | $\tfrac12n^4o(o+1)$ / $n^4\bigl[\tfrac12o_{\alpha}(o_{\alpha}-1)+\tfrac12o_{\beta}(o_{\beta}-1)+o_{\alpha}o_{\beta}\bigr]$ |
-| Blocks | $O(n^4o)$ |
+| Blocks | $O(n^4o)$; spin blocks, below |
 | Ring terms | $O(o^3v^3)$ |
+
+In spin blocks (clarified after the review of part B) one evaluation makes 9 + 12 = 21 requests of `block`. The backend transforms one hole at a time, so that for equal nonempty spaces the **first** quarter transformations alone cost $21on^4$ multiply–adds, against $(2o^2-o)n^4$ for the ladder; the later quarters come on top.
+For $o<11$ the first number alone is the larger one; how the times compare depends on the machine ([observation](../verification/cc.md#record-part-b-review)). Requests with the same first transformation could share it, and several holes could be transformed together. Neither is done: both keep more arrays, so the [memory plan](#memory) would have to be derived again first.
 
 | Triples, once | Multiply–adds, leading term |
 | --- | --- |
@@ -258,6 +270,14 @@ It does not bound an error that is amplified later: by a chain of products, by d
 - Outside the recoverable DIIS trials described below, nonfinite results are errors: blocks, residual, scales, energies, norms, steps, triples. So is a nonzero scale that cannot be represented after it is applied to a finite vector, and a zero or nonfinite denominator.
 
 The integrals keep the [M2 rule](integrals.md#range-of-the-scalar-type). No bound on the propagated error is claimed; it is measured by [comparison with higher precision](../verification/cc.md#precision).
+
+**Interface** (clarified in implementation (M9 part B)). [`residual`](../../modules/cc/include/mahoqc/cc/residual.hpp) takes a [`ReferenceSpace`](../../modules/cc/include/mahoqc/cc/reference.hpp), a backend and the amplitudes and returns $\Omega$ and the three parts of the energy. It keeps no state.
+
+- `ReferenceSpace` is plain data: for each spin the occupied and virtual active coefficients, $f$ and the energies over the active orbitals, occupied first, and the part $\sum_kC_{\nu k}C_{\mu k}^{\ast}$ of the density that belongs to the frozen orbitals; and the reference energy, nuclear repulsion included. It tests nothing; the tests of a reference belong to the step that makes it.
+- The equal-spin doubles must be antisymmetric in both pairs; this is not tested. Those of $\Omega$ are exactly antisymmetric: the elements $a<b$, $i<j$ are kept and copied to the others.
+- Different shapes, and closed-shell amplitudes, are `internal_error`. The singles of both spins and every dimension of the doubles are compared with the numbers of orbitals before an element is read, since a caller may have replaced a block; the number of elements is not enough. Numbers that are not finite, in the amplitudes, a block, an intermediate, $\Omega$ or the energy, are `numerical_failure`.
+- The parts of the energy have the scalar type of the amplitudes, since for complex orbitals they need not be real away from a solution.
+- The spin-orbital equations on a single list of orbitals, [`CC-EQ-008`](../formulation/cc/cc.md#cc-eq-008)–[`CC-EQ-010`](../formulation/cc/cc.md#cc-eq-010), exist only in the tests. An RHF reference run in spin blocks is not told that its spins are equal.
 
 <a id="solver"></a>
 ## Solver
@@ -293,6 +313,32 @@ residual can become exactly zero. If it is not met the run ends in `not_converge
 | `iteration`, `correlation_energy`, `residual` | number | number |
 | `energy_change` (signed) | null | number |
 | `diis_pairs`: pairs used for the amplitudes of this row, after rejections | 0 | 0 for a plain step |
+
+**Interface** (clarified in implementation (M9 part B)). [`solve`](../../modules/cc/include/mahoqc/cc/solver.hpp) takes a `ReferenceSpace`, a backend and the options and returns the amplitudes, the three parts of the correlation energy, the total energy and the history.
+
+- Options out of range (a threshold that is not finite and positive, fewer than two evaluations, `diis_size` outside 0 to 8, a negative memory limit) are `internal_error`: the application has checked its input before.
+- Order: options, denominators, reference energy; without an excitation the result with an empty history, whatever the memory limit; memory plan; iteration.
+- `not_converged` states the number of evaluations, the last energy change and the last residual. An internal overload also gives the rows, the planned bytes and the peak of the counter, for a failed run too. Tests use it.
+- The gap limit $g$ must be finite and not negative, and $2g$ finite if there is a double; otherwise `numerical_failure`. $g=0$ is allowed.
+- A number equal to its threshold has not passed. The thresholds have the type of the run.
+- For RHF and UHF the energies in the denominators are the eigenvalues of the SCF, which stand for $f_{pp}$ of [`CC-EQ-023`](../formulation/cc/cc.md#cc-eq-023). The two differ by rounding and by what the SCF left; each difference is at most the full defect $r$ that was [measured](#reference), and $g\ge4r$.
+  The residual uses the measured $f$, so this affects the path and not the equations that are solved. The denominators are tested once before the first evaluation and formed again from the energies in every step; they are not stored.
+- `diis_size` 0 and 1 are the same iteration, bit for bit. The history is allocated at once, before the first evaluation.
+- If a rejected extrapolate was partly written into $t$, the next attempt or the plain step overwrites all of it.
+
+<a id="amplitude-forms"></a>
+**Forms of the amplitudes** (clarified in implementation (M9 part B)). The [iteration and its DIIS](../../modules/cc/src/solver.hpp) are written once, for any form of the amplitudes, and know nothing else about them. A form supplies:
+
+| Member | Meaning |
+| --- | --- |
+| `size` | Number of unique amplitudes |
+| `for_each` | Visits the unique amplitudes in one fixed order, each with its number in the packed vector and its place in `Amplitudes` |
+| `for_each_denominator` | The same with the denominators of [`CC-EQ-023`](../formulation/cc/cc.md#cc-eq-023) |
+| `product` | Scalar product of [`CC-EQ-022`](../formulation/cc/cc.md#cc-eq-022) for two vectors given by position |
+| `complete` | Writes the dependent elements from the unique ones |
+
+Part B has the form of the spin blocks: all singles, $a<b$, $i<j$ for equal spins, all $\alpha\beta$ doubles, and the plain scalar product. Part C adds the closed-shell form, with the pairs $(ai)\ge(bj)$ and the second scalar product of [`CC-EQ-022`](../formulation/cc/cc.md#cc-eq-022), and its residual as the function that the iteration calls; the steps, stopping rules, history rows, scaling and rejections are not written again.
+The scalar product is a function of both vectors and not a weight per element, because that of the closed shell couples $\Omega_{ij}^{ab}$ with $\Omega_{ij}^{ba}$.
 
 A CCSD solution is not certified as the physically relevant one: the equations have several solutions, different histories may lead to different ones, and no check here detects a wrong one. The manual states this.
 
@@ -365,6 +411,22 @@ Everything else of CCSD, the history included, is released before the first allo
 
 **Rules.** Both plans are computed with checked index arithmetic after the reference step and before the first allocation, and both are compared with the limit. All charged arrays are allocated through one counter. The counter must never exceed the plan of its phase, which is an assertion in tests; an array that is not in the tables is a fault of the design.
 The limit accepts or refuses. It never changes a batch, an order of summation or a number.
+
+Clarified in implementation (M9 part B): plan and counter are private to the module. A plan above the limit is `invalid_input` at `cc.memory_mib` and states both numbers of bytes; a plan equal to the limit is accepted. An array beyond the plan is `internal_error`, raised before the array is allocated. The workspace of the ladder contains the projection of one pair, so it may exceed the row $2bn^2$ by at most $n^2$ elements; these are part of the $20n^2$, not an addition to them.
+Of $\mathcal W$ for equal spins only the elements with $i<j$ enter the unique elements of $\Omega$.
+
+**What the plan covers** (clarified after the review of part B; the tables are unchanged):
+
+| Data | Treatment |
+| --- | --- |
+| Active coefficients, $f$ and frozen density of both spins | Made before the plan, with the reference, and kept. Charged when the amplitude calculation starts |
+| $t$, $\Omega$, packed DIIS history | Charged; together with the reference the only charged arrays that live from one evaluation to the next |
+| Blocks and intermediates | Charged; made again in every evaluation |
+| Half densities, Fock build, defects and projections of the reference step | Released before the plan is made; not charged |
+| Orbital energies, at most $2K$ real numbers for $K$ AO functions; $h$ of the backend; AO tensor and other SCF data; history rows; internal workspace of BLAS and LAPACK | Not charged |
+
+The plan is thus no bound for the memory before it, for the workspace of an arbitrary backend or for the process. For the two backends of M9 the row $20n^2$ (here $n=K$) also holds for unequal and for empty spaces. With $m_s=o_s+v_s\le K$, the reference, $X$, $Y$ and the dressed Fock matrix of one spin have $3Km_s+2m_s^2+K^2\le6K^2$ elements, so both spins at most $12K^2$.
+The Fock phase adds at most $5K^2$ (two results, two densities, one workspace). The projection of a pair, at most $K^2$, belongs to another phase. Each reordered factor of the ring phase has at most $q^2$ elements. This is a statement for spin blocks; the closed shell is not implemented.
 
 | Estimate, binary64, $n_{\mathrm D}=8$, no frozen core | $n=24$, $o=5$ | $n=60$, $o=8$ | $n=100$, $o=10$ |
 | --- | ---: | ---: | ---: |

@@ -1,6 +1,6 @@
 # Verification of CCSD and CCSD(T)
 
-Plan for M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Part A (neutral interfaces, C++ module with its backends, verifier with its fixture, mathematical checks) is implemented, reviewed and judged; its results are in the [record](#record). It covers
+Plan for M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Part A (neutral interfaces, C++ module with its backends, verifier with its fixture, mathematical checks) is implemented, reviewed and judged; its results are in the [record](#record). Part B is implemented, reviewed and judged, in two steps: [residual and memory plan](#record-part-b-first-step), [solver and RHF and UHF references](#record-part-b-second-step), with [corrections](#record-part-b-fixes). It covers
 the [derivation](../derivations/cc/cc.md), the [formulation](../formulation/cc/cc.md) and the
 [design parts A–G](../design/cc.md#implementation-parts). Results will be recorded per part, separately for source fidelity, mathematical
 correctness and implementation correctness, following the [verification rules](README.md).
@@ -434,6 +434,276 @@ The first version of the check of the complex beta case accepted a real $f_{ia}$
 
 **After the corrections** (2026-12-24, run by Claude Code, not by the fixer): the tests of the part and those of the changed `posthf` and `scf` interfaces, once per tree, 19 of 19 (GCC Debug with sanitizers, and Clang Release, binary32 and binary64) and 27 of 27 (GCC Debug with sanitizers, and GCC Release, all types).
 The longest took 14.3 s; `symbolic-cc-order` took 10 to 12 s. The SCF symmetry tests and the comparison of the program outputs were not repeated, because no production code of `posthf` or `scf` changed after them. The reviewer's separate matrix program, run again on the regenerated fixture, gives every exact value of the four corrected cases and of the new one with difference zero.
+
+<a id="record-part-b-first-step"></a>
+### Part B, first step: residual in spin blocks, energy, memory plan (2026-12-25)
+
+Implemented by Pi, Claude Opus 5.6; **implemented, reviewed and judged** ([corrections](#record-part-b-fixes)). The numbers below are those before the corrections. Scope: [`residual`](../design/cc.md#residual) in spin blocks for given amplitudes and a given reference, and the [memory plan](../design/cc.md#memory) of CCSD, for the closed shell its formulas only. There is no solver, no SCF reference and no closed-shell residual. This record is evidence of implementation correctness; it says nothing about convergence or converged energies.
+
+| Test | Checks |
+| --- | --- |
+| [`cc-residual`](../../modules/cc/tests/test_residual.cpp), fixture | All 27 cases, 22 real and 5 complex, in the [embedding of the design](../design/cc.md#model-embedding): reference energy, $f$, correlation energy and every element of $\Omega_1$, $\Omega_2$; a record that is absent is zero. Closed shells run as spin blocks |
+| the same, models | [Ring witness](../derivations/cc/cc.md#cc-eq-118) by hand; arbitrary integer data against [direct sums](../../modules/cc/tests/spin_orbital.hpp) of [`CC-EQ-007`](../formulation/cc/cc.md#cc-eq-007)–[`CC-EQ-011`](../formulation/cc/cc.md#cc-eq-011) over spin orbitals, with unequal spins, frozen orbitals, no beta electron, no active alpha electron, no alpha virtual orbital, no virtual orbital, no electron, one electron; AO against dense backend with full tensors and nontrivial orbitals; exchange of the spins; rotation inside the active spaces; number of requests, at most two `particle` tags, and $X^{\dagger}Y=1$ in an orthonormal complex basis; refusals and nonfinite numbers; batches of 35 and 3 pairs, with an odd number in the last |
+| [`cc-memory`](../../modules/cc/tests/test_memory.cpp) | All CCSD numbers of the [table for unequal spins](../design/cc.md#memory), the bytes behind the estimates, and others by hand: equal, unequal and empty spins, `diis_size` 0, 1, 2 and 8, complex numbers; overflow of counts and of bytes; refusal one byte below the plan before an array is allocated; the peak of an evaluation equals what the schedule holds in its largest phase, for each of the three phases, and is within the plan |
+
+**Comparison.** Every comparison with the fixture, the direct sums and between the backends is an equality. That the arithmetic is exact is shown and not assumed: the sum of the absolute values of all terms bounds every partial sum, and with the number of fractional bits it gives the bits needed. The fixture needs 9 to 23 bits, so it is exact in every type, binary32 (24 bits) included.
+Only the two rotation models, real and complex, need more than 24 bits (30 and 32); they are not run in binary32 and `std::complex` of binary32, and the test prints this. In MPFR the rotation is left out for its time. The direct sums are formed in binary64 and its complex type, the bound in the shortest types; the other types compare the residual with the fixture and the two backends with each other.
+
+**Test runs**, only `cc-*`, two at a time on a shared host; all tests of the module; the times are those of the last run:
+
+| Build | Tests passed | `cc-residual` | MPFR, fixture and models | `cc-memory` |
+| --- | --- | ---: | ---: | ---: |
+| GCC Debug with sanitizers, binary32 and binary64 | 7 of 7 | 13.7 s | | 0.3 s |
+| Clang Release, binary32 and binary64 | 7 of 7 | 0.5 s | | 0.06 s |
+| GCC Debug with sanitizers, all types | 10 of 10 | 16.0 s | 27.1 s, 9.1 s | 1.1 s |
+| GCC Release, all types | 10 of 10 | 0.3 s | 1.4 s, 0.4 s | 0.1 s |
+
+The first version of the MPFR test took 83 s with sanitizers. It repeated checks that do not depend on the type and is now divided in two.
+
+**Rounding error** of one evaluation with data that are not integers, against the next wider type ([program](../../modules/cc/tests/measure_residual.cpp), GCC Release): largest absolute error of an element of $\Omega$ divided by the largest element, and error of the correlation energy divided by its value, both in units of $e$ of the type. Real numbers with the AO backend, complex numbers with the dense one. Nothing is judged by these numbers and no tolerance is derived from them.
+
+| $n$; $o_{\alpha}$, $o_{\beta}$ | binary32 | binary64 | binary128 |
+| --- | ---: | ---: | ---: |
+| 4; 2, 1 | 0.93; 2.4 | 1.0; 1.4 | 0.88; 1.5 |
+| 8; 3, 2 | 1.9; 0.34 | 1.7; 0.68 | 2.1; 0.88 |
+| 12; 5, 4 | 3.1; 23 | 2.1; 49 | 5.0; 8.1 |
+| 16; 5, 5 | 3.1; 1.8 | 4.0; 0.76 | 5.7; 2.2 |
+| 4; 2, 1, complex | 1.4; 5.8 | | |
+| 6; 3, 2, complex | 1.6; 0.73 | | |
+
+The large relative errors of the energy at $n=12$ occur where the energy, 0.032 hartree, is much smaller than at the neighbouring sizes; the absolute errors there are 8.8e-8, 3.4e-16 and 4.9e-35 hartree. `std::complex` of binary64 has no wider complex type in the module and is not measured. These are errors of one residual, not the attainable residual of an iteration.
+
+**Mutations** on a scratch copy (Clang Release, binary32 and binary64), one at a time, after a baseline that passes: 55, of which 54 are detected. Afterwards only types were written out in the code for the scalar-type rules and the MPFR test was divided; the mutations were not repeated, the tests above were.
+
+| Mutation | Failing test |
+| --- | --- |
+| Density transposed: exchange part of the AO backend; frozen part (2) | `cc-residual`, AO against dense; direct sums |
+| Density: not dressed; frozen part missing, counted twice, of alpha for both spins (4) | `cc-residual`, fixture |
+| Factor one half missing: each of the four parts of $\mathcal M$ and $\mathcal N$, $\mathcal L$, hole ladder, equal-spin energy (7) | `cc-residual`, fixture |
+| $\mathcal L$: other sign of the integral, of the amplitude part; left out (3). $\mathcal N$ with the other sign; $\mathcal M$ and $\mathcal N$ exchanged (2) | `cc-residual`, fixture |
+| Sum over one spin only: rings, Fock intermediates, singles (3) | `cc-residual`, fixture |
+| $Y$ for $X$ in the projections, first and second electron; $X$ and $Y$ exchanged in the dressing (3) | `cc-residual`, fixture |
+| Conjugation missing in $X$, in the Fock transformation, in the density; one too many in a Fock intermediate (4) | `cc-residual`, complex cases |
+| Signs: occupied Fock intermediate, exchange in $\tau$, coupling and hole term of the singles, hole term of the doubles (5) | `cc-residual`, fixture |
+| Fock matrix transposed: virtual block in the doubles; $f_{ai}$ for $f_{ia}$ in the energy (2) | `cc-residual`, fixture; the second by complex cases |
+| Strides with $o$ of the other spin: slabs, pairs of the ladder (2) | `cc-residual`; the second also `cc-memory` |
+| Ladder: holes of $\mathcal W$ exchanged; contributions of the pair $(j,i)$ or of beta to the singles missing (3) | `cc-residual`, fixture |
+| A ring permutation missing; exchange integral missing; elements not copied (3) | `cc-residual`, fixture |
+| Test of the amplitudes for finite numbers removed | `cc-residual` |
+| Plan: a ring intermediate left out, or with the wrong $v$; $q$ without mixed products; history for one pair; closed-shell pairs $i<j$ only (5) | `cc-memory` |
+| Counter: equality refused; one byte too much accepted; array beyond the plan accepted; complex element counted as real; release not counted (5) | `cc-memory`; first and last also `cc-residual` |
+| Not detected: $\mathcal W_{klji}=-\mathcal W_{klij}$ not updated by the ladder for equal spins (1) | none, no fault of the result: only $i<j$ enters |
+
+The first run did not detect the closed-shell pairs; a plan worked out by hand was added. It also left the complex element undetected because the tests were not compiled again after the change of a header; the mutation script was corrected.
+$f_{ai}$ for $f_{ia}$ in the energy is no fault for real orbitals. It stopped first at the test of nonfinite numbers in binary32; run without the real types it is detected by the energy of a complex fixture case.
+
+<a id="record-part-b-second-step"></a>
+### Part B, second step: solver, DIIS, RHF and UHF references (2026-12-25)
+
+Implemented by Pi, Claude Opus 5.6; **implemented, reviewed and judged** ([corrections](#record-part-b-fixes)). The numbers below are those before the corrections. Scope: the [solver](../design/cc.md#solver) for real orbitals with its DIIS, stopping rules and memory limit, and the RHF and UHF [reference](../design/cc.md#reference) from an SCF result. RHF runs as spin blocks with equal spins. There is no closed-shell residual, no ROHF, no frozen core and no executable. The defaults of the thresholds remain provisional.
+
+| Test | Checks |
+| --- | --- |
+| [`cc-solver`](../../modules/cc/tests/test_solver.cpp), stopping | Each of the two tests prevents convergence alone; two evaluations at least; convergence at exactly the last evaluation and `not_converged` one before; the returned amplitudes are those whose residual was measured; no excitation gives no row; exact convergence below every rounding level; stagnation in binary32 with the trace inspected |
+| the same, first step | Amplitudes and energy of evaluation 2 against [`CC-EQ-023`](../formulation/cc/cc.md#cc-eq-023); with $f_{ia}\ne0$ the energy differs from the second-order sum by the terms of the singles in [`CC-EQ-011`](../formulation/cc/cc.md#cc-eq-011) and by nothing else |
+| the same, DIIS | Histories made by hand: one pair, orthogonal and unequal steps, the oldest dropped at the limit, one and two rejections, fallback to the newest plain step, zero steps, a nonfinite extrapolate, the error of a pair after an extrapolation; a common factor $2^{\pm120}$ in binary32, $2^{\pm1000}$ in binary64, $2^{\pm16000}$ in binary128; `diis_size` 0, 1, 2 and 8 reach the same solution, 0 and 1 bit for bit |
+| the same, range and refusals | Norm of the smallest and of the largest number; a coupling $2^{-80}$ with the gap $2^{-41}$ in binary32 against binary64; nonfinite steps, vectors and norms; every denominator tested, with zero residual too; options out of range |
+| the same, memory | The peak of the counter within the plan and, where the ring phase is the largest, equal to what the schedule holds, $8n^2$ elements below the plan; a limit equal to the plan and one of 1 TiB give equal energies and amplitudes, bit for bit; one byte less is refused before the first evaluation |
+| the same, fixture | The solutions near $t=0$ of the four real cases with two active electrons, full CI roots computed by the [verifier](#independent-verifier). Put into the residual they leave at most $256e$; the solver reaches them from zero within 64 times the default residual threshold, and with thresholds of $512e$ the energy within $4096e$ (hartree). MPFR runs one case, without the tight thresholds |
+| [`cc-molecules`](../../modules/cc/tests/test_molecules.cpp) | Two electrons against full CI; UHF on a closed shell against RHF; evaluation 2 against M6; each limit of the reference by data that fail in it, for each spin alone, and the order of the failures |
+| `cc-water-R`, `cc-water-2R` | [Published energies](#published-values), all electrons, cc-pVDZ, RHF, default thresholds, binary64 |
+
+**Two electrons against full CI.** The root is the lowest of the dense solver of the `mahoqc-ci` library with $S=M_S$, for the orbitals and integrals of the same SCF run. CCSD minus full CI in hartree, thresholds $64e$:
+
+| System, method | Weight of the reference | binary32 | binary64 | binary128 |
+| --- | ---: | ---: | ---: | ---: |
+| H2, RHF | 0.98338 | 2.4e-7 | 8.9e-16 | 3.9e-34 |
+| HeH+, RHF | 0.99125 | 2.4e-7 | -4.4e-16 | 1.2e-33 |
+| H2 triplet, UHF | 0.99992 | -6.0e-8 | 1.1e-16 | -9.6e-35 |
+
+The integrals come from M2 and are common to both; the comparison tests the coupled-cluster equations and the handover from the SCF, not the integrals.
+
+**Water** in binary64 (Clang Release):
+
+| | CCSD, hartree | Published | Evaluations | Residual |
+| --- | ---: | ---: | ---: | ---: |
+| $R$ | -76.2381164518 | -76.238116 | 18 | 1.12e-11 |
+| $2R$ | -75.9296329197 | -75.929633 | 27 | 8.58e-12 |
+
+The limit is half a unit of the last printed digit plus $10^{-9}$ hartree, about 70 times the residual threshold.
+
+**Independent residual.** For H4 (RHF, four electrons) and H3 (UHF, two alpha and one beta electron) $h$ and the integrals over the SCF orbitals, the energies, the converged amplitudes and the residual of the binary64 run were given to [`cc-oracle.py`](../../tools/reference/cc-oracle.py) `--evaluate`, which shares no code with the module and works with exact fractions. Largest differences from the reported numbers, and the residual, in hartree:
+
+| | Reference energy | Total energy | $\Omega_1$ | $\Omega_2$ | Residual of the amplitudes, norm of the library |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| H4 | 2.3e-15 | 2.2e-15 | 2.8e-16 | 2.2e-16 | 1.39e-11 |
+| H3 | 2.8e-16 | 3.4e-16 | 4.5e-16 | 2.3e-16 | 1.37e-11 |
+
+This was run by hand with input printed by `test_cc_molecules dump`; the H3 run is a [registered test](#record-part-b-fixes) since the corrections, the H4 run is not.
+
+**UHF on a closed shell** (H4) minus RHF: 0 in binary32 and binary64, 5.6e-29 hartree in binary128, within what the SCF gradients leave.
+
+**Evaluation 2 against M6** for H4 (RHF) and H3 (UHF), for each spin component and the singles. The two agree exactly only for $f_{ia}=0$, equal energies, equal frozen core and no integral left out by M6. A converged SCF leaves a small $f_{ia}$, so the limit is $16e+16g^2$ with $g$ the threshold of the orbital gradient. The largest difference is 2.1e-17 hartree in binary64 and 6.5e-9 in binary32. The counterexample with $f_{ia}\ne0$ is the first-step test above.
+
+<a id="solver-attainable-accuracy"></a>
+**Attainable accuracy.** Thresholds far below the rounding level and a fixed number of evaluations ([program](../../modules/cc/tests/measure_solver.cpp), GCC Release, `diis_size` 8). A floor is the largest value in the last ten rows, not the smallest one that was reached. "Room" is the default threshold divided by the floor. The last three columns belong to the run with the default thresholds: the residual of its amplitudes evaluated in the next wider type, and its correlation energy against the solution converged there with much tighter thresholds. The wider run takes over $h$, the integrals and the coefficients and forms $f$ and the energies again; it is no SCF in the wider type. All in hartree.
+
+| Type | System; $n$; $o_{\alpha}$, $o_{\beta}$ | Residual floor | Room | Energy-change floor | Room | Evaluations | Residual, wider type | Energy error |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| binary32 | H2; 4; 1, 1 | 3.4e-7 | 151 | 3.2e-8 | 1500 | 6 | 9.0e-6 | -3.3e-7 |
+| | H2 triplet; 7; 2, 0 | 1.8e-7 | 292 | 4.4e-10 | 1.1e5 | 4 | 8.9e-6 | -1.6e-9 |
+| | H3; 5; 2, 1 | 3.7e-7 | 137 | 3.5e-8 | 1300 | 8 | 2.6e-5 | 3.8e-7 |
+| | H4; 6; 2, 2 | 4.3e-7 | 118 | 6.3e-8 | 730 | 8 | 1.6e-5 | -4.4e-7 |
+| | OH; 16; 5, 4 | 9.1e-6 | **5.6** | 9.7e-8 | 480 | 10 | 2.7e-5 | -9.6e-7 |
+| | H2O, small basis; 18; 5, 5 | 1.3e-5 | **4.0** | 1.0e-7 | 440 | 8 | 2.9e-5 | 8.5e-8 |
+| | H2O, cc-pVDZ; 24; 5, 5 | 1.8e-5 | **2.9** | 1.5e-7 | 310 | 9 | | |
+| binary64 | H2 | 5.7e-16 | 2.5e4 | 5.6e-17 | 8.6e4 | 12 | 5.4e-12 | -5.8e-15 |
+| | H2 triplet | 5.6e-16 | 2.6e4 | 6.5e-19 | 7.4e6 | 10 | 4.6e-12 | -8.2e-15 |
+| | H3 | 7.4e-16 | 2.0e4 | 7.6e-17 | 6.3e4 | 17 | 1.4e-11 | 6.3e-13 |
+| | H4 | 6.5e-16 | 2.2e4 | 6.9e-17 | 6.9e4 | 16 | 1.4e-11 | 4.2e-13 |
+| | OH | 1.7e-14 | 840 | 1.1e-16 | 4.3e4 | 21 | 1.1e-11 | -2.4e-13 |
+| | H2O, cc-pVDZ | 2.0e-14 | 720 | 3.6e-16 | 1.3e4 | 18 | | |
+| binary128 | H2 | 4.0e-34 | 1.0e9 | 6.0e-35 | 2.8e8 | 25 | 3.0e-26 | 4.1e-28 |
+| | H2 triplet | 8.0e-34 | 5.2e8 | 6.9e-36 | 2.5e9 | 21 | 7.0e-27 | 3.5e-29 |
+| | H3 | 6.7e-34 | 6.2e8 | 2.7e-35 | 6.3e8 | 35 | 1.5e-25 | 1.6e-26 |
+| | H4 | 6.7e-34 | 6.2e8 | 9.0e-35 | 1.9e8 | 37 | 3.9e-26 | -9.0e-28 |
+| MPFR(256) | H2 | 5.1e-77 | 4.2e19 | 5.1e-78 | 1.2e17 | 57 | | |
+| | H2 triplet | 1.2e-77 | 1.7e20 | 7.2e-80 | 8.7e18 | 51 | | |
+| | H3 | 5.8e-77 | 3.7e19 | 4.0e-78 | 1.5e17 | 84 | | |
+| | H4 | 6.4e-77 | 3.4e19 | 8.6e-78 | 7.2e16 | 85 | | |
+
+*Do the provisional defaults hold?* For binary64, binary128 and MPFR(256): yes, at every measured size, with room of at least 720 for the residual. For binary32: yes, at every measured size up to $n=24$ with ten electrons, but the room for the **residual** falls from 292 to 2.9.
+The drop comes with the oxygen systems; the measurement does not separate the size from the large energies of the core. A larger or heavier system in binary32 can therefore end in `not_converged` with the default. The energy change has room of at least 310 everywhere.
+In MPFR(256) the runs of H3 and H4 need 84 and 85 evaluations, near the default `max_iterations` of 100. No default was changed; both points are for the owner to decide before part G ([observations of the review](#record-part-b-review)). H2O in the small basis was not measured in binary64, and no oxygen system in binary128 and MPFR, for their time.
+
+**Mutations** on a scratch copy (Clang Release, binary32 and binary64), one at a time, after a baseline that passes: 56, of which 55 are detected.
+
+| Mutation | Failing test |
+| --- | --- |
+| Residual test dropped; energy test dropped; energy change with its sign (3) | `cc-solver`, stopping |
+| Stop at evaluation 1; a further step returned; limit one evaluation late; limit tested before convergence (4) | `cc-solver`, stopping; the first also `cc-molecules` |
+| Denominator: other sign, one gap for both electrons, halved, spin of the other electron (4) | `cc-solver`, first step and denominators; `cc-molecules` |
+| Norm: equal-spin pairs twice, alpha singles only, mixed pairs halved, no scaling; Gram matrix without scaling (5) | `cc-solver`, product, range, scaling |
+| The jump to the extrapolated vector as error; $t$ for $t+\delta t$ (2) | `cc-solver`, DIIS and convergence |
+| Newest pair dropped after a rejection; no retry; newest replaced at the limit; nonfinite extrapolate accepted; limits of the system changed; pairs not recorded; history for one pair; plain step not completed (8) | `cc-solver`, DIIS, memory, lengths |
+| Step not tested for finite numbers; corrected vector not tested; step by products that underflow (3) | `cc-solver`, refusals, range |
+| Denominator gate: absent, limit of singles for doubles, equality accepted (3) | `cc-solver`, denominators |
+| $\Omega$ or the reference not charged; total energy without the reference (3) | `cc-solver`, memory, stopping |
+| Reference: factor 4 of $r$, factor 8 of $d$, factor of the metric limit; $r$ of alpha only; gap of one spin for the other, both ways (6) | `cc-molecules`, limits |
+| Reference: gap, stationarity, metric, energy change, gradient not tested; stationarity of alpha for both; requested or default threshold ignored (8) | `cc-molecules`, limits |
+| Reference: beta orbitals or beta Fock matrix of alpha, RHF density not halved, $f$ set diagonal, $h$ without attraction, ROHF accepted (6) | `cc-molecules` |
+| Not detected: no separate branch for a history of zero vectors (1) | none, no fault of the result: the Gram matrix is then not finite, every system is rejected, and the newest pair is left all the same |
+
+The first run did not detect the default threshold ignored for the orbital gradient, and found the jump as error only by the slow convergence of water; a case was added for each. Mutations whose code was edited after the first run were run again.
+
+**Test runs**, only `cc-*`, two at a time on a shared host; the times are those of the last run:
+
+| Build | Tests passed | `cc-solver` | `cc-molecules` | `cc-water-R`, `-2R` | MPFR: solver, molecules |
+| --- | --- | ---: | ---: | ---: | ---: |
+| GCC Debug with sanitizers, binary32 and binary64 | 11 of 11 | 7.3 s | 1.3 s | 11.4 s, 13.2 s | |
+| Clang Release, binary32 and binary64 | 11 of 11 | 0.3 s | 0.04 s | 0.8 s, 1.1 s | |
+| GCC Debug with sanitizers, all types | 16 of 16 | 14.4 s | 4.1 s | 15.2 s, 18.0 s | 22.5 s, 24.5 s |
+| GCC Release, all types | 16 of 16 | 1.9 s | 1.2 s | 0.8 s, 1.2 s | 1.9 s, 3.0 s |
+
+The first version of the MPFR solver test took more than 200 s with sanitizers. It uses smaller models and one fixture case now, and the two water geometries are separate tests.
+
+Not covered: a run in which CCSD converges to another solution; no check detects that.
+
+<a id="record-part-b-fixes"></a>
+### Part B, corrections after the review (2026-12-25)
+
+**Criteria**, written before the corresponding changes:
+
+| Subject | Passes if |
+| --- | --- |
+| Shapes of the amplitudes | A block put in place of another, of another shape, is `internal_error` before an element is read or an array made, also with the right number of elements; an empty dimension is allowed |
+| SCF handover | Finite data that do not belong together (cutoff, nuclear repulsion, history) are `internal_error`; a nonfinite number of the SCF result is `numerical_failure`; both metrics are tested before the Fock matrix is built; the gap limit is finite also when no gap is compared |
+| Trace of a run | After a second run on the same object, of any outcome, it describes that run only |
+| Gap limit | Negative or nonfinite, or a doubles limit beyond the range, is `numerical_failure` with that diagnostic; zero is valid; singles alone need no doubles limit |
+| Stopping | With one of the two numbers equal to its threshold the run does not stop, with the threshold one representable step larger it does |
+| Sums of the energy | A known exact sum that a plain sum and a correction of the wrong sign both miss |
+| Nonfinite results | $\Omega$, a block, the reference energy, the total energy and the energy change are each refused with their own diagnostic |
+| Memory | The bytes requested from `operator new` during one call of `residual` stay within the plan and a small fixed allowance and are all returned; the counter in the Fock phase equals an independent count |
+| Independent residual | Reference and total energy and every element of $\Omega_1$, $\Omega_2$ of the converged H3 agree with the verifier within $64e$ hartree of binary64; both largest elements and the norm over the unique elements of the verifier are below the default threshold |
+| MPFR fixture | Two tests run each real case exactly once |
+
+No equation, plan number, default, threshold or fixture changes, and no result of valid data.
+
+Reviewers of both steps: Pi, Claude Opus 5.6; judge: Pi, GPT 6.3 Astra; corrections: Pi, Claude Opus 5.6. Implementers, reviewers and fixer are the same model, so that the review is separate in task and method, not in author. The corrections were not reviewed again.
+
+**Faults of the contract that were corrected.** Results of valid data were not affected; the input of the verifier for H3 that `test_cc_molecules dump` prints is the same byte for byte before and after.
+
+| Subject | Before | Now |
+| --- | --- | --- |
+| [`residual`](../../modules/cc/src/residual.cpp) | Only the stored numbers of orbitals were compared, so that a block of another shape put in place of one was read | Real shapes compared first |
+| [SCF handover](../../modules/cc/src/scf_reference.cpp) | The Fock build ran before the metric tests and could report `invalid_input` of the SCF; a total energy that is not a number was `internal_error`; cutoff, nuclear repulsion and most of the history were not compared | Order and kinds of the [design](../design/cc.md#reference) |
+| [Trace of the solver](../../modules/cc/src/solver.cpp), private | Kept rows and bytes of an earlier run | Cleared on entry |
+| [Gap limit](../../modules/cc/src/solver.hpp) | A negative or nonfinite limit was used | `numerical_failure` |
+
+**Tests added**
+
+| Test | Checks |
+| --- | --- |
+| [`cc-residual`](../../modules/cc/tests/test_residual.cpp) | Shapes; the compensated sum of the energy by eight terms $e/4$ after 1; overflow of $\Omega$ alone; a nonfinite result of each of the 21 block requests |
+| `cc-residual-mpfr-fixture-1`, `-2` | The 22 real fixture cases, 11 in each |
+| [`cc-memory`](../../modules/cc/tests/test_memory.cpp) | Bytes requested from `operator new` by the public `residual`: peak, what is kept with the result, and release; in the Fock phase the counter and the requested bytes separately against numbers by hand. The allowance of 128 bytes is for two function objects of the library, 80 bytes as measured; the smallest array of $n^2$ elements there has 1152 |
+| [`cc-solver`](../../modules/cc/tests/test_solver.cpp) | Each threshold equal to its number and one representable step above; second runs on one trace; gap limits; nonfinite reference energy, total energy and energy change |
+| [`cc-molecules`](../../modules/cc/tests/test_molecules.cpp) | More AO functions than orbitals in the metric limit; $L$ decided by a beta energy and $L_{\mathrm s}$ by a Fock diagonal; two elements of the occupied–virtual block that exceed the limit together only; a compensated and a plain Fock build that differ; handover data altered one at a time. These records are synthetic: they test the refusals, not the physics of an SCF |
+| [`cc-oracle-h3`](../../modules/cc/tests/check_converged_oracle.py) | The H3 comparison above. Differences in hartree: reference 2.8e-16, total energy 3.4e-16, $\Omega_1$ 4.5e-16, $\Omega_2$ 2.3e-16; allowed 1.42e-14. Largest elements 3.3e-12 and 4.8e-12, norm of the 37 unique elements 1.370e-11; allowed 1.455e-11 |
+
+**Mutations** on scratch copies, one at a time, after a baseline that passes (Clang, optimized, binary32 and binary64; the MPFR fixture with GCC Release). Of 41 changes of the library 39 are detected, by the check meant for them or by an earlier or later one with another message:
+
+| Mutation | Result |
+| --- | --- |
+| Shapes: singles not compared, or by the number of elements only; doubles by the number of elements only (3) | `cc-residual` |
+| Compensation lost; correction with the other sign; test of $\Omega$ or of the blocks for finite numbers removed (4) | `cc-residual` |
+| Fock workspace not charged; one more array of $n^2$ elements during the evaluation (2) | `cc-memory`, counter and requested bytes respectively |
+| Trace not cleared, or only after the options are accepted; test of the reference energy, total energy, energy change removed; each equality accepted; negative or nonfinite gap limit accepted; doubles limit not tested, or demanded for singles alone (11) | `cc-solver` |
+| Handover: cutoff, nuclear repulsion, length, numbering, missing change, sign of the residual, last total energy not compared; constants, history, density, $g$ not tested for finite numbers; error of the SCF passed on; metrics after the Fock build (13) | `cc-molecules` |
+| Metric limit by the number of orbitals; $L$ of alpha only; $L$ for $L_{\mathrm s}$; largest element for the norm; compensation always off, always on (6) | `cc-molecules` |
+| Not detected: a history of one row accepted by the length test (1) | No fault: one row either has a change, which the first must not have, or has none, which is refused later with the same error |
+| Not detected: $\Omega$ of the public `residual` not charged (1) | A real gap: the allocations do not change, and the peak alone cannot show it. The charge in the solver is tested by `cc-solver` |
+
+For the fixture, a wrong expected energy was put into each of the 22 real cases in turn: exactly one of the two tests fails each time, 11 and 11. For `cc-oracle-h3`, in copies of the data: the largest single or double amplitude changed by a relative $10^{-6}$ or $2^{-30}$, either energy by $2^{-40}$, or a reported element set to zero is refused, the smallest resulting difference being 1.1e-13, eight times the allowance.
+So is each energy, difference and largest element that is missing, given twice, or not a finite number, a shortened or empty output, and a norm above the threshold with every element below it. A single absent element of $\Omega$ below the largest is taken as zero if the number of records is changed to match; the difference reported by the verifier covers it.
+The tests for finite numbers of $\mathcal W$ and of the ring intermediates have no test of their own.
+
+**Test runs** after the corrections, only the changed tests, two at a time on a shared host; none failed or was skipped in the last run:
+
+| Build | Tests passed | Longest |
+| --- | --- | --- |
+| GCC Debug with sanitizers, binary32 and binary64 | 5 of 5 | `cc-residual` 10.9 s |
+| Clang Release, binary32 and binary64 | 5 of 5 | below 0.3 s |
+| GCC Debug with sanitizers, all types | 10 of 10 | `cc-molecules-mpfr` 19.2 s, `cc-solver-mpfr` 15.8 s; fixture parts 10.1 and 12.5 s |
+| GCC Release, all types, with `cc-module-boundaries` | 11 of 11 | 4.0 s for all |
+
+After that run and after the mutations only types were written out in `cc-memory` and `cc-molecules` for the scalar-type rules; these two and `cc-oracle-h3` were built and run again in all four builds and pass, the mutations were not repeated. The water energies were run again in GCC Release: both pass. Rounding errors, attainable accuracy and the other measurements above were not repeated, because the arithmetic for valid data did not change. No other quantum chemistry program's source code was read, run or consulted for the corrections; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+**All tests of the module after the corrections** (2026-12-25, run by Claude Code, not by the fixer), once per tree: 14 of 14 (GCC Debug with sanitizers, and Clang Release, binary32 and binary64) and 20 of 20 (GCC Debug with sanitizers, and GCC Release, all types). None was skipped; the longest took 19.2 s (`cc-molecules-mpfr` with sanitizers).
+
+<a id="record-part-b-review"></a>
+**Observations of the reviewers**, measured by them or by the judge where stated, not repeated by the fixer. They change no default and are no recommendation.
+
+- *Time of one evaluation* (first review): synthetic binary64 data, $n=60$, $o_{\alpha}=o_{\beta}=8$, one BLAS thread, shared host, mean of three evaluations 2.17 s, of which the blocks 1.91 s, the ladder 0.12 s and the Fock matrices 0.03 s (rounded). This is one case on one machine and no general ratio; the [operation counts](../design/cc.md#ao-backend) are in the design.
+- *Large relative energy error at $n=12$* in the first step (first review, recomputed by the judge): the correlation energy is about $-0.0317$ hartree, the sum of the absolute values of the weighted terms of [`CC-EQ-011`](../formulation/cc/cc.md#cc-eq-011) is 26.806 hartree, 844.6 times as much. For $n=4$, 8 and 16 the ratio is 6.9, 7.5 and 27.0. The energy there is sensitive to cancellation; this does not prove that cancellation causes the whole error.
+- *Residual in binary32* (second review): `diis_size` 8, thresholds far below the rounding level, largest norm of the last ten rows. These are not the smallest norms that can be reached, and a window may contain rows before convergence.
+
+| System | Orbitals | Evaluations | Largest of the last ten, hartree |
+| --- | ---: | ---: | ---: |
+| H6 chain | 18 | 40 | 1.16e-5 |
+| H2O, small basis | 18 | 40 | 1.08e-5 |
+| H2O dimer, cc-pVDZ | 48 | 25 | 3.11e-5 |
+| H2O trimer, cc-pVDZ | 72 | 18 | 8.64e-5; the smallest of rows 9 to 18 is 2.87e-5 |
+
+  The default run of the trimer converged in evaluation 10 with 4.7e-5 hartree, below the default threshold of 5.13e-5. At its amplitudes the residuals in binary32 and binary64 of the same data differ by a norm of 2.79e-5 (singles) and 3.32e-5 (doubles) hartree.
+  H6 has no heavy core, so the size matters also without one. The windows differ, and no law for the floor follows. Part G is to repeat this with equal windows.
+- *Evaluations in MPFR(256)* (second review, run again by the judge): linear H4 with equal spacings, default thresholds, and a limit of **400** evaluations to see where the runs converge.
+
+| Spacing, bohr | 1.8 | 2.4 | 3.0 | 3.6 |
+| --- | ---: | ---: | ---: | ---: |
+| Evaluations | 88 | 103 | 110 | 117 |
+
+  With the default `max_iterations` of 100 the last three would end in `not_converged`.
 
 ### Drafting evidence
 
