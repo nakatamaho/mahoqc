@@ -158,9 +158,20 @@ template <RealScalar Real> Real coupling(const Matrix<Real>& f, Index occupied) 
 
 } // namespace
 
+Formulation resolve(Formulation requested, scf::Method method) {
+    using enum Formulation;
+    const bool restricted = method == scf::Method::rhf;
+    if (requested == closed_shell && !restricted) {
+        throw Error(ErrorKind::invalid_input, "closed-shell CCSD needs an RHF reference",
+                    "cc.formulation");
+    }
+    return requested == automatic ? (restricted ? closed_shell : spin_orbital) : requested;
+}
+
 template <RealScalar Real>
 ScfReference<Real> make_reference(const scf::ScfProblem<Real>& p, const scf::ScfOptions<Real>& o,
-                                  const scf::ScfResult<Real>& r) {
+                                  const scf::ScfResult<Real>& r, Formulation formulation) {
+    const bool closed = resolve(formulation, o.method) == Formulation::closed_shell;
     if (o.method != scf::Method::rhf && o.method != scf::Method::uhf) {
         throw Error(ErrorKind::unsupported, "CCSD needs an RHF or UHF reference");
     }
@@ -237,7 +248,8 @@ ScfReference<Real> make_reference(const scf::ScfProblem<Real>& p, const scf::Scf
     }
 
     using enum linalg::Transpose;
-    for (std::size_t s = 0; s < 2; ++s) {
+    out.space.closed_shell = closed;
+    for (std::size_t s = 0; s < (closed ? 1u : 2u); ++s) {
         const auto& [c, energies, f, occupied] = spins[s];
         SpinSpace<Real>& spin = out.space.spins[s];
         spin.occupied = columns(c, 0, occupied);
@@ -253,6 +265,9 @@ ScfReference<Real> make_reference(const scf::ScfProblem<Real>& p, const scf::Scf
             scale = math::max(scale, Real(math::abs(spin.fock(q, q))));
         }
         checks.stationarity[s] = coupling(spin.fock, occupied);
+    }
+    if (closed) {
+        checks.stationarity[1] = checks.stationarity[0];
     }
     checks.stationarity_limit = rough * scale;
     for (std::size_t s = 0; s < 2; ++s) {
@@ -274,8 +289,9 @@ ScfReference<Real> make_reference(const scf::ScfProblem<Real>& p, const scf::Scf
 }
 
 #define MAHOQC_CC_REFERENCE(Real)                                                                  \
-    template ScfReference<Real> make_reference(                                                    \
-        const scf::ScfProblem<Real>&, const scf::ScfOptions<Real>&, const scf::ScfResult<Real>&);
+    template ScfReference<Real> make_reference(const scf::ScfProblem<Real>&,                       \
+                                               const scf::ScfOptions<Real>&,                       \
+                                               const scf::ScfResult<Real>&, Formulation);
 
 MAHOQC_CC_REFERENCE(std::type_identity_t<Binary32>)
 MAHOQC_CC_REFERENCE(std::type_identity_t<Binary64>)

@@ -12,6 +12,14 @@
 
 namespace mahoqc::cc {
 
+// The equations to solve, `cc.formulation` of the input.
+enum class Formulation { automatic, closed_shell, spin_orbital };
+
+// `automatic` becomes closed_shell for RHF and spin_orbital for UHF and ROHF.
+// closed_shell for UHF or ROHF is an Error of kind invalid_input at
+// cc.formulation.
+Formulation resolve(Formulation requested, scf::Method method);
+
 // Measured values and their limits, in hartree except for the metric. A pair is
 // alpha, beta; they are equal for RHF.
 template <RealScalar Real> struct ReferenceChecks {
@@ -27,11 +35,13 @@ template <RealScalar Real> struct ReferenceChecks {
 };
 
 template <RealScalar Real> struct ScfReference {
-    ReferenceSpace<Real> space; // both spins, also for RHF
+    ReferenceSpace<Real> space; // one set of orbitals if resolved to closed_shell, else both spins
     linalg::Matrix<Real> one_body;
     ReferenceChecks<Real> checks;
 };
 
+// The formulation is resolved first; the space has its form.
+//
 // `result` is that of a fresh scf::solve with this problem and these options.
 // AoBackend(reference.one_body, problem.eri) is the backend of the same data.
 //
@@ -42,7 +52,7 @@ template <RealScalar Real> struct ScfReference {
 template <RealScalar Real>
 ScfReference<Real> make_reference(const scf::ScfProblem<Real>& problem,
                                   const scf::ScfOptions<Real>& options,
-                                  const scf::ScfResult<Real>& result);
+                                  const scf::ScfResult<Real>& result, Formulation formulation);
 
 } // namespace mahoqc::cc
 

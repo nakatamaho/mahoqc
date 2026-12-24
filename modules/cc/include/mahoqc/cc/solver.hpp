@@ -7,6 +7,7 @@
 #include "mahoqc/core/scalar.hpp"
 #include "mahoqc/scf/scf.hpp"
 
+#include <concepts>
 #include <optional>
 #include <vector>
 
@@ -17,7 +18,15 @@ namespace mahoqc::cc {
 template <RealScalar Real> struct SolverOptions {
     Real residual = scf::default_options<Real>().orbital_gradient;
     Real energy_change = scf::default_options<Real>().energy_change;
-    Index max_iterations = 100;            // residual evaluations, at least 2
+    // Residual evaluations, at least 2. The scalar type decides, at every precision.
+    Index max_iterations = [] {
+#if defined(MAHOQC_ENABLE_MPFR)
+        if constexpr (std::same_as<Real, MultiPrecision>) {
+            return Index{300};
+        }
+#endif
+        return Index{100};
+    }();
     Index diis_size = 8;                   // 0 to 8; no extrapolation below 2
     Index memory_limit = Index{512} << 20; // bytes
 };
@@ -38,10 +47,12 @@ template <RealScalar Real> struct Solution {
     std::vector<SolverIteration<Real>> history; // empty without an excitation
 };
 
-// Spin blocks, from zero amplitudes. The backend holds the integrals of the
+// The equations of the form of `space`, from zero amplitudes, which have that form
+// in the result too. The backend holds the integrals of the
 // orbitals of `space`.
 //
-// Errors: options out of range, internal_error; a denominator that is not below
+// Errors: options out of range, or a closed-shell space whose second element is
+// not empty, internal_error; a denominator that is not below
 // -g for singles or -2g for doubles, g being space.gap_limit, numerical_failure;
 // a plan above the limit, invalid_input, before anything is allocated; no
 // convergence, not_converged; numbers that are not finite, numerical_failure.

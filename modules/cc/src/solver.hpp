@@ -48,6 +48,7 @@ template <typename Scalar> const Scalar& element(const Amplitudes<Scalar>& t, co
 template <RealScalar Real> class SpinBlocks {
   public:
     explicit SpinBlocks(const ReferenceSpace<Real>& space) : space_(&space) {
+        require(!space.closed_shell, "cc solver: a reference with both spins is needed");
         for (const auto& s : space.spins) {
             const auto [o, v] = s.counts();
             require(s.energies.size() == o + v, "cc solver: number of orbital energies");
@@ -122,6 +123,85 @@ template <RealScalar Real> class SpinBlocks {
 
     const ReferenceSpace<Real>* space_;
     Index size_ = 0;
+};
+
+// The form of CC-EQ-018: all singles and the doubles with (a, i) >= (b, j), both
+// pairs numbered a + v i. A double stands for itself and for its exchange
+// t(b, a, j, i).
+template <RealScalar Real> class ClosedShell {
+  public:
+    explicit ClosedShell(const ReferenceSpace<Real>& space)
+        : space_(&space), o_(space.spin(Spin::alpha).counts().occupied),
+          v_(space.spin(Spin::alpha).counts().virtuals), x_(o_ * v_) {
+        require(space.closed_shell, "cc solver: a closed-shell reference is needed");
+        require(space.spin(Spin::alpha).energies.size() == o_ + v_,
+                "cc solver: number of orbital energies");
+    }
+
+    Index size() const noexcept { return x_ + x_ * (x_ + 1) / 2; }
+
+    template <typename Action> void for_each(Action&& action) const {
+        for (Index p = 0; p < x_; ++p) {
+            action(single(p));
+        }
+        for (Index p = 0; p < x_; ++p) {
+            for (Index q = 0; q <= p; ++q) {
+                action(pair(p, q));
+            }
+        }
+    }
+    template <typename Action> void for_each_denominator(Action&& action) const {
+        for (Index p = 0; p < x_; ++p) {
+            action(single(p), Real(-gap(p)));
+        }
+        for (Index p = 0; p < x_; ++p) {
+            for (Index q = 0; q <= p; ++q) {
+                action(pair(p, q), Real(-Real(gap(p) + gap(q))));
+            }
+        }
+    }
+    // The last line of CC-EQ-022. The factors two are for both spins of a single,
+    // and for a double with its exchange.
+    template <typename X, typename Y> Real product(X&& x, Y&& y) const {
+        Real singles(0), doubles(0), diagonal(0);
+        for (Index p = 0; p < x_; ++p) {
+            singles += Real(x(single(p))) * Real(y(single(p)));
+        }
+        for (Index p = 0; p < x_; ++p) {
+            for (Index q = 0; q <= p; ++q) {
+                // The same holes with the particles exchanged.
+                const Index r = q % v_ + v_ * (p / v_), s = p % v_ + v_ * (q / v_);
+                const Position at = pair(p, q);
+                const Real other(y(r >= s ? pair(r, s) : pair(s, r)));
+                (p == q ? diagonal : doubles) += Real(x(at)) * Real(Real(2) * Real(y(at)) - other);
+            }
+        }
+        return Real(Real(2) * Real(singles + doubles) + diagonal);
+    }
+    void complete(Amplitudes<Real>& t) const {
+        Real* const d = t.doubles(Spin::alpha, Spin::beta).data();
+        for (Index p = 0; p < x_; ++p) {
+            for (Index q = 0; q < p; ++q) {
+                d[offset(q, p)] = d[offset(p, q)];
+            }
+        }
+    }
+
+  private:
+    Index offset(Index p, Index q) const {
+        return p % v_ + v_ * (q % v_ + v_ * (p / v_ + o_ * (q / v_)));
+    }
+    Position single(Index p) const { return {p, true, Spin::alpha, Spin::alpha, p}; }
+    Position pair(Index p, Index q) const {
+        return {x_ + p * (p + 1) / 2 + q, false, Spin::alpha, Spin::beta, offset(p, q)};
+    }
+    Real gap(Index p) const {
+        const auto& e = space_->spin(Spin::alpha).energies;
+        return Real(e(o_ + p % v_) - e(p / v_));
+    }
+
+    const ReferenceSpace<Real>* space_;
+    Index o_, v_, x_;
 };
 
 template <RealScalar Real> void finite(const Real& x, const char* what) {

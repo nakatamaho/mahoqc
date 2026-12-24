@@ -1,9 +1,10 @@
 # Coupled cluster (M9), see docs/design/cc.md. Part A: amplitudes, the contraction
 # interface and its AO backend. Part B, first step: the spin-block residual and
 # the memory plan. Part B, second step: the solver, which uses the DIIS of scf, and
-# the RHF and UHF references, which use the measurements of posthf.
-add_library(mahoqc_cc src/ao_backend.cpp src/instances.cpp src/memory.cpp src/residual.cpp
-    src/scf_reference.cpp src/solver.cpp)
+# the RHF and UHF references, which use the measurements of posthf. Part C: the
+# closed-shell residual in the same solver, and the T1 diagnostic.
+add_library(mahoqc_cc src/ao_backend.cpp src/closed_shell.cpp src/diagnostics.cpp src/instances.cpp
+    src/memory.cpp src/residual.cpp src/scf_reference.cpp src/solver.cpp)
 add_library(mahoqc::cc ALIAS mahoqc_cc)
 target_include_directories(mahoqc_cc PUBLIC include)
 target_link_libraries(mahoqc_cc PUBLIC mahoqc::core mahoqc::linalg mahoqc::scf mahoqc::posthf
@@ -65,6 +66,17 @@ if(MAHOQC_ENABLE_MPFR)
     set_tests_properties(cc-solver-mpfr PROPERTIES LABELS "M9;cc")
 endif()
 
+# The closed-shell residual against the fixture and the spin blocks, its form of the
+# solver, and the T1 diagnostic.
+add_executable(test_cc_closed_shell tests/test_closed_shell.cpp)
+target_link_libraries(test_cc_closed_shell PRIVATE mahoqc::cc mahoqc_warnings)
+add_test(NAME cc-closed-shell COMMAND test_cc_closed_shell ${cc_fixture} types)
+set_tests_properties(cc-closed-shell PROPERTIES LABELS "M9;cc")
+if(MAHOQC_ENABLE_MPFR)
+    add_test(NAME cc-closed-shell-mpfr COMMAND test_cc_closed_shell ${cc_fixture} mpfr)
+    set_tests_properties(cc-closed-shell-mpfr PROPERTIES LABELS "M9;cc")
+endif()
+
 # SCF references and the solver on molecules, with the full CI of ci and the
 # published energies of water in binary64.
 add_executable(test_cc_molecules tests/test_molecules.cpp)
@@ -88,6 +100,10 @@ target_link_libraries(measure_cc_solver PRIVATE mahoqc::cc mahoqc::integrals mah
 # Prints the rounding errors recorded in docs/verification/cc.md; not a test.
 add_executable(measure_cc_residual EXCLUDE_FROM_ALL tests/measure_residual.cpp)
 target_link_libraries(measure_cc_residual PRIVATE mahoqc::cc mahoqc_warnings)
+
+# Prints the times of one residual recorded in docs/verification/cc.md; not a test.
+add_executable(measure_cc_closed_shell EXCLUDE_FROM_ALL tests/measure_closed_shell.cpp)
+target_link_libraries(measure_cc_closed_shell PRIVATE mahoqc::cc mahoqc_warnings)
 
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)

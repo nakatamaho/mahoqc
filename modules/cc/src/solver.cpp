@@ -6,23 +6,21 @@
 
 namespace mahoqc::cc {
 
-template <RealScalar Real>
-Solution<Real> detail::solve(const ReferenceSpace<Real>& space,
-                             const ContractionBackend<Real>& backend,
-                             const SolverOptions<Real>& options, Trace<Real>& trace) {
-    trace = {}; // of this run only, also if it is refused
-    check_options(options);
-    const OrbitalCounts alpha = space.spin(Spin::alpha).counts(),
-                        beta = space.spin(Spin::beta).counts();
-    const SpinBlocks<Real> form(space);
+namespace detail {
+namespace {
+
+// The run for one form: its plan, and its amplitudes, all zero.
+template <RealScalar Real, typename Form, typename Plan, typename Make>
+Solution<Real> run(const ReferenceSpace<Real>& space, const ContractionBackend<Real>& backend,
+                   const SolverOptions<Real>& options, Trace<Real>& trace, const Form& form,
+                   Plan&& plan, Make&& make) {
     check_denominators(form, space.gap_limit);
     finite(space.reference_energy, "reference energy");
     if (form.size() == 0) {
         const Real zero(0);
-        return {Amplitudes<Real>(alpha, beta), {zero, zero, zero}, space.reference_energy, {}};
+        return {make(), {zero, zero, zero}, space.reference_energy, {}};
     }
-    trace.planned_bytes = plan_spin_blocks(backend.basis_size(), alpha, beta, options.diis_size)
-                              .bytes(element_bytes<Real>());
+    trace.planned_bytes = plan().bytes(element_bytes<Real>());
     Counter counter(trace.planned_bytes, options.memory_limit);
     struct Peak { // also after a failure
         const Counter& counter;
@@ -30,9 +28,9 @@ Solution<Real> detail::solve(const ReferenceSpace<Real>& space,
         ~Peak() { bytes = counter.peak(); }
     } const peak{counter, trace.peak_bytes};
     const Counter::Charge reference(counter, held_bytes(space));
-    Amplitudes<Real> t(alpha, beta);
+    Amplitudes<Real> t = make();
     const Counter::Charge held(counter, held_bytes(t));
-    Amplitudes<Real> omega(alpha, beta);
+    Amplitudes<Real> omega = make();
     const Counter::Charge made(counter, held_bytes(omega));
     const auto evaluated = [&](const Amplitudes<Real>& at, Amplitudes<Real>& result) {
         return evaluate(space, backend, at, result, counter);
@@ -42,6 +40,31 @@ Solution<Real> detail::solve(const ReferenceSpace<Real>& space,
     finite(total, "total energy");
     return {std::move(t), energy, total, trace.history};
 }
+
+} // namespace
+
+template <RealScalar Real>
+Solution<Real> solve(const ReferenceSpace<Real>& space, const ContractionBackend<Real>& backend,
+                     const SolverOptions<Real>& options, Trace<Real>& trace) {
+    trace = {}; // of this run only, also if it is refused
+    check_options(options);
+    check_one_set(space);
+    const Index n = backend.basis_size(), pairs = options.diis_size;
+    const OrbitalCounts alpha = space.spin(Spin::alpha).counts(),
+                        beta = space.spin(Spin::beta).counts();
+    if (space.closed_shell) {
+        return run(
+            space, backend, options, trace, ClosedShell<Real>(space),
+            [&] { return plan_closed_shell(n, alpha, pairs); },
+            [&] { return Amplitudes<Real>(alpha); });
+    }
+    return run(
+        space, backend, options, trace, SpinBlocks<Real>(space),
+        [&] { return plan_spin_blocks(n, alpha, beta, pairs); },
+        [&] { return Amplitudes<Real>(alpha, beta); });
+}
+
+} // namespace detail
 
 template <RealScalar Real>
 Solution<Real> solve(const ReferenceSpace<Real>& space, const ContractionBackend<Real>& backend,

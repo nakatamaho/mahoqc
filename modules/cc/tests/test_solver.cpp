@@ -268,12 +268,44 @@ template <RealScalar R> void options() {
 }
 
 // The defaults of docs/design/cc.md, to the printed digits.
-template <RealScalar R> void defaults(const char* residual, const char* change) {
+template <RealScalar R> void defaults(const char* residual, const char* change, Index evaluations) {
     const SolverOptions<R> o;
     check(near<R>(o.residual, parse_decimal<R>(residual), R(o.residual / R(200))) &&
               near<R>(o.energy_change, parse_decimal<R>(change), R(o.energy_change / R(200))),
           "default thresholds");
-    check(o.max_iterations == 100 && o.diis_size == 8 && o.memory_limit == 536870912, "defaults");
+    check(o.max_iterations == evaluations && o.diis_size == 8 && o.memory_limit == 536870912,
+          "defaults");
+}
+
+// More evaluations than 100 with the defaults, without DIIS. Two electrons, two
+// orbitals: k = (01|01) = 1/16 is the only coupling, the gap is
+// 1/4 + 2 (5/32) - 1/16 = 1/2 and the denominator -1. The residual of CC-EQ-118
+// is k + t/2 - k t^2, so that the solution near zero is t = 4 - sqrt 17, the energy
+// k t, and a step multiplies the error by 1/2 + 2 k t = 0.485 near it.
+template <RealScalar R> void many_evaluations() {
+    const R k = R(1) / R(16);
+    linalg::Matrix<R> h(2, 2);
+    h(1, 1) = R(1) / R(4);
+    linalg::Tensor4<R> w(2, 2, 2, 2);
+    w(0, 0, 1, 1) = w(1, 1, 0, 0) = R(5) / R(32);
+    w(0, 1, 0, 1) = w(1, 0, 0, 1) = w(0, 1, 1, 0) = w(1, 0, 1, 0) = k;
+    const Chain<R> c(std::move(h), std::move(w), 1, 1);
+    check(R(c.space.spins[0].energies(1) - c.space.spins[0].energies(0)) == R(1) / R(2),
+          "many evaluations: gap");
+    SolverOptions<R> o;
+    o.diis_size = 0;
+    const auto s = solve(c.space, c.backend, o);
+    const R t = R(4) - math::sqrt(R(17)), limit = R(4) * o.residual;
+    check(s.history.size() > 100 &&
+              near<R>(s.amplitudes.doubles(alpha, beta)(0, 0, 0, 0), t, limit) &&
+              near<R>(s.energy.total(), R(k * t), limit),
+          "many evaluations: solution");
+    std::cout << "many evaluations: " << s.history.size() << '\n';
+    o.max_iterations = 100; // a given number replaces the default
+    Trace<R> trace;
+    fails([&] { cc::detail::solve<R>(c.space, c.backend, o, trace); }, ErrorKind::not_converged,
+          "after 100 evaluations");
+    check(trace.history.size() == 100, "many evaluations: rows before the limit");
 }
 
 // Every denominator is checked, also where the residual is zero.
@@ -928,19 +960,20 @@ int main(int argc, char** argv) {
         if (std::string_view(argv[2]) == "types") {
             all<Binary32>(argv[1], 120);
             all<Binary64>(argv[1], 1000);
-            defaults<Binary32>("5.13e-5", "4.63e-5");
-            defaults<Binary64>("1.46e-11", "4.80e-12");
+            defaults<Binary32>("5.13e-5", "4.63e-5", 100);
+            defaults<Binary64>("1.46e-11", "4.80e-12", 100);
             near_singular<Binary32>();
             range<Binary32, Binary64>();
             stagnation();
 #if defined(MAHOQC_ENABLE_BINARY128)
             all<Binary128>(argv[1], 16000);
-            defaults<Binary128>("4.14e-25", "1.71e-26");
+            defaults<Binary128>("4.14e-25", "1.71e-26", 100);
 #endif
 #if defined(MAHOQC_ENABLE_MPFR)
         } else {
             all<MultiPrecision>(argv[1], 100000);
-            defaults<MultiPrecision>("2.14e-57", "6.22e-61");
+            defaults<MultiPrecision>("2.14e-57", "6.22e-61", 300);
+            many_evaluations<MultiPrecision>();
 #endif
         }
     } catch (const std::exception& e) {

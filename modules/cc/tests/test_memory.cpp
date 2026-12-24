@@ -411,6 +411,58 @@ void live(Index n, OrbitalCounts a, OrbitalCounts b, const std::string& largest)
         expect(most, plan.phase, "ring: the row of the plan");
     }
 }
+// The closed shell: the same two instants, by hand. All orbitals are active.
+template <RealScalar R> void closed_shell(Index n, Index o, const std::string& largest) {
+    const Index v = n - o, x = o * v, bytes = cc::detail::element_bytes<R>();
+    const linalg::Matrix<R> h(n, n);
+    const std::vector<R> eri(static_cast<std::size_t>(n * n * n * n));
+    const AoBackend<R> inner(h.view(), eri);
+    ReferenceSpace<R> space = empty_space<R>(n, {o, v}, {0, 0});
+    space.spins[1] = {};
+    space.closed_shell = true;
+    const CcsdPlan plan = plan_closed_shell(n, {o, v}, 0);
+    Counter c(plan.bytes(bytes), plan.bytes(bytes));
+    const FockPhase<R> backend(inner, c);
+    const Amplitudes<R> t(OrbitalCounts{o, v});
+    Amplitudes<R> omega(OrbitalCounts{o, v});
+    // One set of C, f and the frozen density.
+    const Index reference = 3 * n * n * bytes, amplitudes = 2 * (x + x * x) * bytes;
+    expect(cc::detail::held_bytes(space), reference, "closed shell: the reference once");
+    expect(cc::detail::held_bytes(t), amplitudes / 2, "closed shell: amplitudes");
+    const Index integrals = 4 * x * x + o * o * x + o * o * o * o, rings = 2 * x * x;
+    const Index most = largest == "ring" ? 2 * x * x
+                       : largest == "ladder"
+                           ? 2 * std::min(Index{32}, o * (o + 1) / 2) * n * n + n * n
+                           : n * n * (n + std::max(o, v)); // 2 n^3 in the plan
+    const Index peak = (3 * n * n + integrals + rings + most) * bytes;
+    {
+        const Counter::Charge held(c, reference + amplitudes);
+        const std::size_t before = requested;
+        most_requested = requested;
+        cc::detail::evaluate<R>(space, backend, t, omega, c);
+        const bool returned = requested == before;
+        const Index asked = static_cast<Index>(most_requested - before);
+        const Index in_fock = static_cast<Index>(backend.bytes - before);
+        check(returned, "closed shell: something is left");
+        // X, Y and f; the density, two results and the workspace.
+        const Index fock = (3 * n * n + integrals + rings + 4 * n * n) * bytes;
+        expect(backend.live, reference + amplitudes + fock, "closed shell: Fock phase");
+        expect(in_fock, fock, "closed shell: Fock phase, requested");
+        expect(c.peak(), reference + amplitudes + peak, "closed shell: peak, " + largest);
+        check(asked >= peak && asked <= peak + small_objects,
+              "closed shell: requested " + std::to_string(asked) + " bytes, planned " +
+                  std::to_string(peak));
+    }
+    expect(c.live(), 0, "closed shell: live at the end");
+    check(c.peak() <= plan.bytes(bytes), "closed shell: within the plan");
+    // The public call holds omega itself, within the same plan.
+    const std::size_t before = requested;
+    most_requested = requested;
+    const auto result = residual(space, inner, t);
+    const Index asked = static_cast<Index>(most_requested - before);
+    check(asked >= peak + amplitudes / 2 && asked <= peak + amplitudes / 2 + small_objects,
+          "closed shell: the public call");
+}
 } // namespace
 
 int main() {
@@ -426,6 +478,9 @@ int main() {
         live<Binary32>(20, {10, 10}, {10, 10}, "ring");
         live<Binary64>(12, {1, 11}, {4, 8}, "ring"); // q belongs to unlike spins
         live<Binary64>(12, {6, 6}, {0, 12}, "ring");
+        closed_shell<Binary64>(12, 1, "transformation");
+        closed_shell<Binary64>(12, 9, "ladder");
+        closed_shell<Binary32>(24, 12, "ring");
 #if defined(MAHOQC_ENABLE_MPFR)
         live<MultiPrecision>(12, {3, 9}, {0, 12}, "ring");
 #endif

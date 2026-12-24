@@ -1,6 +1,6 @@
 # Verification of CCSD and CCSD(T)
 
-Plan for M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Part A (neutral interfaces, C++ module with its backends, verifier with its fixture, mathematical checks) is implemented, reviewed and judged; its results are in the [record](#record). Part B is implemented, reviewed and judged, in two steps: [residual and memory plan](#record-part-b-first-step), [solver and RHF and UHF references](#record-part-b-second-step), with [corrections](#record-part-b-fixes). It covers
+Plan for M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Part A (neutral interfaces, C++ module with its backends, verifier with its fixture, mathematical checks) is implemented, reviewed and judged; its results are in the [record](#record). Part B is implemented, reviewed and judged, in two steps: [residual and memory plan](#record-part-b-first-step), [solver and RHF and UHF references](#record-part-b-second-step), with [corrections](#record-part-b-fixes). Part C, the closed shell and `t1_diagnostic`, is implemented, reviewed and judged ([record](#record-part-c), [corrections](#record-part-c-fixes)). It covers
 the [derivation](../derivations/cc/cc.md), the [formulation](../formulation/cc/cc.md) and the
 [design parts A–G](../design/cc.md#implementation-parts). Results will be recorded per part, separately for source fidelity, mathematical
 correctness and implementation correctness, following the [verification rules](README.md).
@@ -574,7 +574,7 @@ This was run by hand with input printed by `test_cc_molecules dump`; the H3 run 
 
 *Do the provisional defaults hold?* For binary64, binary128 and MPFR(256): yes, at every measured size, with room of at least 720 for the residual. For binary32: yes, at every measured size up to $n=24$ with ten electrons, but the room for the **residual** falls from 292 to 2.9.
 The drop comes with the oxygen systems; the measurement does not separate the size from the large energies of the core. A larger or heavier system in binary32 can therefore end in `not_converged` with the default. The energy change has room of at least 310 everywhere.
-In MPFR(256) the runs of H3 and H4 need 84 and 85 evaluations, near the default `max_iterations` of 100. No default was changed; both points are for the owner to decide before part G ([observations of the review](#record-part-b-review)). H2O in the small basis was not measured in binary64, and no oxygen system in binary128 and MPFR, for their time.
+In MPFR(256) the runs of H3 and H4 need 84 and 85 evaluations, near 100, the default `max_iterations` of that time. The owner has since [decided](#record-part-c-fixes): 300 for MPFR, while the binary32 residual threshold stays and is measured again in part G ([observations of the review](#record-part-b-review)). H2O in the small basis was not measured in binary64, and no oxygen system in binary128 and MPFR, for their time.
 
 **Mutations** on a scratch copy (Clang Release, binary32 and binary64), one at a time, after a baseline that passes: 56, of which 55 are detected.
 
@@ -703,7 +703,139 @@ After that run and after the mutations only types were written out in `cc-memory
 | --- | ---: | ---: | ---: | ---: |
 | Evaluations | 88 | 103 | 110 | 117 |
 
-  With the default `max_iterations` of 100 the last three would end in `not_converged`.
+  With 100, the default `max_iterations` of that time, the last three would end in `not_converged`. The default for MPFR is [now 300](#record-part-c-fixes).
+
+<a id="record-part-c"></a>
+### Part C: closed-shell residual, solver form, T1 diagnostic (2026-12-25)
+
+Implemented by Pi, Claude Opus 5.6; **implemented, reviewed and judged** ([corrections](#record-part-c-fixes)). The numbers, test runs and mutations below are those before the corrections. Scope: the [closed-shell residual](../design/cc.md#closed-shell-residual) for real types, its form of the [solver](../design/cc.md#amplitude-forms), the choice of the [formulation](../design/cc.md#formulations) and [`t1_diagnostic`](../design/cc.md#t1-diagnostic). No ROHF, frozen core as an option, triples or executable. No equation, limit or plan number changed; the default of `max_iterations` was changed with the corrections.
+The parts of the spin-block residual that both forms use were moved to a private header; the existing tests of parts A and B pass, `make_reference` only having a new argument.
+
+| Test | Checks |
+| --- | --- |
+| [`cc-closed-shell`](../../modules/cc/tests/test_closed_shell.cpp), residual | Every element and the three parts of the energy, **equal** to the four closed-shell cases of the fixture and to the spin blocks of the same amplitudes, on the test and on the AO backend; the two-electron ring witness [`CC-EQ-118`](../derivations/cc/cc.md#cc-eq-118), which is a closed shell; arbitrary amplitudes with $o<v$, $o>v$ and a frozen orbital, $o=1$, $v=1$, no electrons, no virtual orbitals; with 53 bits also 36 pairs, more than one batch of the ladder, and $o=3$, $v=6$. The number of requests |
+| the same, exactness | A bound for every partial sum, in bits, is compared with the precision of the type before two results are compared. A model that needs more than 24 bits would be left out in binary32, and printed; [none does](#record-part-c-fixes) |
+| the same, solver form | Scalar product [`CC-EQ-022`](../formulation/cc/cc.md#cc-eq-022), denominators, order and completion against the spin blocks, exactly, in five shapes; converged runs of both forms; peak of the counter, limit equal to the plan, one byte less |
+| the same, `t1_diagnostic` | $\lvert x\rvert/\sqrt2$; both forms; rotations; a second copy without interaction; the frozen orbital of a model; empty and zero results; squares outside the range |
+| [`cc-molecules`](../../modules/cc/tests/test_molecules.cpp), `cc-water-R`, `cc-water-2R` | Resolution of the formulation and its refusal; equal reference checks; both formulations from one RHF result; full CI; published water energies in both formulations |
+| [`cc-memory`](../../modules/cc/tests/test_memory.cpp) | Live counter and requested bytes of one evaluation against numbers by hand, with the transformation, the ladder and the ring phase as the largest |
+
+**Closed shell against spin blocks**, same RHF result. Largest absolute differences in units of $e$ of the type (hartree for energies and residual norms); the rows are those of the whole history; water in cc-pVDZ, the others in small uncontracted bases. The limits are $64e$, and $256e$ for cc-pVDZ:
+
+| System, type | Evaluations | Parts of the energy | Amplitudes | Residual norm, any row | Energy, any row | $\mathcal T_1$ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| H2, binary64 | 14 | 0.16 | 1.4 | 2.4 | 0.25 | 0.003714 |
+| HeH+, binary64 | 13 | 0.05 | 1.7 | 3.1 | 0.22 | 0.011140 |
+| H4, binary64 | 16 | 0.25 | 1.6 | 5.7 | 0.69 | 0.003709 |
+| H2O, small basis, binary64 | 18 | 0.31 | 11.5 | 22.3 | 1.1 | 0.007381 |
+| H2O, cc-pVDZ, $R$, binary64 | 18 | 3.1 | 12.2 | 17.8 | 3.8 | 0.005464 |
+| H2O, cc-pVDZ, $2R$, binary64 | 27 | 1.0 | 6.0 | 9.0 | 5.3 | 0.043759 |
+| H2O, small basis, binary32 | 8 | 0.50 | 23.3 | 16.1 | 0.88 | 0.007381 |
+| H4, binary128 | 37 | 0.13 | 1.8 | 4.5 | 1.0 | 0.003709 |
+
+The closed-shell energies of water are within $0.501\cdot10^{-6}$ hartree of the [published ones](#published-values). Closed shell minus full CI, thresholds $64e$, in hartree: H2 2.4e-7, 1.1e-15, 3.9e-34; HeH+ 2.4e-7, −4.4e-16, 1.2e-33 (binary32, binary64, binary128).
+
+**Do the histories agree?** In the runs of the table, yes, up to rounding: the scalar products are equal for equal vectors and the steps are the same function. With eight vectors this is an observation and **no guarantee** (corrected after the [review](#record-part-c-fixes)). When the vectors are nearly dependent, extrapolation amplifies the rounding of either form in single rows, and the comparison of the scaled, bordered system with $64e$ may accept in one run what it rejects in another.
+A chain model with $n=5$, $o=2$ in binary128 was compared with MPFR(256) of the same data. With `diis_size` 0 and 3 the two forms differ from each other by at most $0.3e$ in any row. With 8 vectors row 9 differs from MPFR by $-575e$ (closed shell) and $+545e$ (spin blocks), and later rows agree again.
+H2 in binary64 with 8 vectors was compared with a binary128 run that took over the binary64 input and the stopping rule. It differs by $-8.1\cdot10^{3}e$ and $-6.5\cdot10^{4}e$ in row 9 and by $2.1\cdot10^{6}e$ in row 10 in both forms, whose difference from each other is below $4e$ from there on; the number of evaluations is the same.
+The numbers of pairs of that comparison were not recorded. In another run, a new SCF of the reviewer with thresholds of $10^{-12}$, they agree in row 9, while binary64 uses 7 and binary128 8 pairs for row 10. Row 9 is thus amplification with equal numbers, and in the reviewer's run row 10 belongs to different histories. The number in a row is that of the step that led to it; it does not say which test rejected a system.
+What the tests now demand of the rows is in the [corrections](#record-part-c-fixes). Two-electron molecules use `diis_size` 3 and the chain 0, 3 and 8.
+
+**Memory.** For $n=6$, $o=v=3$ the peak of a run is the plan less $3n^2$ elements, for `diis_size` 0, 1 and 8. With all orbitals active the Fock phase holds the whole row $10n^2$. Of the $3x^2$ planned for the ring phase the closed shell uses $2x^2$; the plan is unchanged.
+
+**Time of one residual**, [`measure_cc_closed_shell`](../../modules/cc/tests/measure_closed_shell.cpp), synthetic binary64 data, $n=60$, $o=8$, GCC Release, one BLAS thread, shared host, three runs: closed shell 0.60 to 0.61 s, spin blocks 2.04 to 2.07 s. The largest difference of the two is 1.4e-11 for elements up to 1.1e4.
+The leading [operation counts](../design/cc.md#ao-backend) are $36n^4$ against $120n^4$ for the ladder and $48n^4$ against $168n^4$ for the first quarter transformations. A record of one case on one machine; nothing was optimized.
+
+**Test runs.** Tests of the module, once per tree, two at a time on a shared host; the two tests changed afterwards were run again, and the times are those of the last runs. No complete suite and no regression test was run.
+
+| Build | Tests passed | `cc-closed-shell` / MPFR | `cc-molecules` / MPFR |
+| --- | --- | ---: | ---: |
+| GCC Debug with sanitizers, binary32 and binary64 | 15 of 15 | 18.3 s | 5.6 s |
+| Clang Release, binary32 and binary64 | 15 of 15 | 0.2 s | 0.6 s |
+| GCC Debug with sanitizers, all types | 22 of 22 | 22.4 s / 21.0 s | 10.5 s / 27.7 s |
+| GCC Release, all types | 22 of 22 | 0.5 s / 1.1 s | 1.7 s / 2.9 s |
+
+In the first run with all types `cc-closed-shell` failed in binary128 and MPFR at the history row explained above; the test, not the library, was changed. Two tests were then shortened to stay near 30 seconds: one chain above 53 bits, and no H4 in MPFR.
+
+**Mutations** on a scratch copy (Clang Release, binary32 and binary64), one at a time; all 50 are detected:
+
+| Mutation | Failing test |
+| --- | --- |
+| $u_{kj}^{bc}$ for $u_{jk}^{bc}$, or $t$ for $u$, with $\mathcal D$; sign and factor $\tfrac12$ of both quadratic parts; factors of the ring terms; exchanged term of $\mathcal C$ missing; factor of the direct part of $\mathcal D$ (10) | `cc-closed-shell`, `cc-molecules` |
+| $Q_{ik}(k,a)$ missing, in either order of the pair; exchanged pair not used, or used for $i=j$ (4) | both |
+| Projection of $\mathcal W$ missing or transposed; three factors of $\mathcal F$ and of the singles; exchange with $(ki\vert lc)$; $X$, $Y$; transposed density (9) | both |
+| Frozen density missing; doubles with $i=j$ not symmetrized; $\Omega$ not tested for finiteness (3) | `cc-closed-shell` |
+| Parts of the energy (3) | both |
+| Array beyond the plan; reference charged twice; plan of the spin blocks; second spin also held (4) | `cc-closed-shell`; `cc-memory` for the first, `cc-molecules` for the last |
+| Scalar product: singles once, diagonal twice, exchange missing or doubled; completion reversed; denominators (6) | both |
+| `t1_diagnostic`: electron pairs counted; both spins counted; beta left out; a wrong average of the spins; given for UHF; null for zero; zero for null; not scaled back; squares outside the range (9) | `cc-closed-shell` |
+| `automatic` as spin orbitals; closed shell accepted for UHF (2) | `cc-molecules` |
+
+The check of finiteness survived first; a test in which only the product $\mathcal Ft$ overflows was added. The third fault of the [plan](#mutations), the electrons before freezing, cannot be written in the function, which receives active orbitals only; a wrong electron count is detected.
+
+Drafting followed the MahoQC documents only. No other quantum chemistry program's source code was read, run or consulted.
+
+<a id="record-part-c-fixes"></a>
+### Corrections of part C after the review (2026-12-25)
+
+Reviewer: Pi, Claude Opus 5.6; judge: Pi, GPT 6.3 Astra; corrections: Pi, Claude Opus 5.6. Implementer, reviewer and fixer are the same model, so that the review is separate in task and method, not in author. The corrections themselves have not been reviewed again. No equation, threshold, plan number, fixture value or DIIS rule changed, and no arithmetic of valid data; the measurements above were not repeated for that reason.
+
+**Default of `max_iterations`** (owner decision, 2026-12-25): 300 for MPFR at every precision, 100 for the other types; a given value replaces it ([design](../design/cc.md#solver)). The reason is the [reviewers' measurement](#record-part-b-review) of up to 117 evaluations. The thresholds and the options of the SCF are unchanged; the binary32 residual threshold is measured again in part G.
+The test `cc-solver-mpfr` has a run that needs the new default: two electrons in two orbitals, $k=(01\vert01)=1/16$, gap $1/2$, denominator $-1$, no DIIS. The residual is $k+t/2-kt^2$ ([`CC-EQ-118`](../derivations/cc/cc.md#cc-eq-118) with the gap), so that $t=4-\sqrt{17}$, the correlation energy is $kt$ and a step multiplies the error by 0.485.
+With the default thresholds and the default limit it converges in **186** evaluations in MPFR(256), and amplitude and energy agree with these values within four times the residual threshold. With a given limit of 100 and nothing else changed it ends in `not_converged` after 100. The test demands more than 100 evaluations, not 186. 300 is room for such cases and no guarantee at other precisions or for other systems.
+
+| Place | Before | Now |
+| --- | --- | --- |
+| [Closed-shell space](../../modules/cc/src/evaluate.hpp) | A second set of orbitals was charged, not used and not refused | `internal_error` in the residual, and in the solver after its options, also without an excitation |
+| [`t1_diagnostic`](../../modules/cc/src/diagnostics.cpp) | Shape of a replaced matrix of singles not compared | `internal_error` before an element is read and before the empty result without electrons |
+| Message for mixed forms in [`residual.cpp`](../../modules/cc/src/residual.cpp) | `spin blocks are needed` (part B) | `closed shell and spin blocks are mixed`, since part C; the kind is `internal_error` in both. The move of the shared parts did not change the arithmetic of the spin blocks |
+
+**Tests changed or added**
+
+| Test | Checks |
+| --- | --- |
+| [`cc-solver`](../../modules/cc/tests/test_solver.cpp) | Default of `max_iterations` of every type against a number written in the test; the run above |
+| [`cc-closed-shell`](../../modules/cc/tests/test_closed_shell.cpp), second set | Each matrix alone, the energies alone and a consistent copy; with an excitation, without electrons and without virtual orbitals; before a gap or memory error, after an error of the options |
+| the same, solver form | Scalar product of **packed** vectors, as in the DIIS, through the number of an amplitude: two integer vectors, and a double with its exchange, for which both holes and both particles differ, against the spin blocks |
+| the same, `t1_diagnostic` | Wrong shapes for the closed shell and for each spin, of equal and of other area, also without electrons, with an element that is no number |
+| [`cc-molecules`](../../modules/cc/tests/test_molecules.cpp) | Both formulations from a reference with $f_{ia}\ne0$, half of its limit: the stationarity of **both** spins is this number; every array of the second set is empty |
+| Rows, in `cc-closed-shell`, `cc-molecules`, `cc-water-R`, `cc-water-2R` | Each run by itself: numbering, a number of DIIS pairs that the earlier rows and `diis_size` allow, finite numbers, and a stop at the first row that meets both thresholds and nowhere else |
+| Rows of two forms | `diis_size` 0 and 3: length, pairs and every row within the limit. 8: only the first two rows, which contain no extrapolation, are compared; differences, lengths and the first row with other pairs are printed by `cc-molecules` |
+| Results of two forms | As before with every `diis_size`: amplitudes, parts of the energy, total energy, $\mathcal T_1$, full CI and published values, limits unchanged; the correlation energy is now compared itself |
+
+In all runs with eight vectors of the present tests the pairs and lengths still agree. The limits of the results, $64e$ and $256e$, are far below the default thresholds and hold because the two paths are nearly the same: in a scratch copy in which the closed shell kept seven of eight vectors, both runs converged and the results differed by more than these limits (the chain in MPFR, H4, water). A rejection in one form only could therefore still fail these tests, by the result and not by the number of pairs.
+
+*Exactness.* The rule that leaves a model out in binary32 applies to none of the present models; the two larger ones are run in binary64 only, by a separate condition.
+
+**Mutations** on a scratch copy (GCC, optimized, all types), one at a time, after a baseline that passes in all eight runs. All 34 faults are detected:
+
+| Mutation | Failing test |
+| --- | --- |
+| Default 100 for MPFR; 300 for the other types; a hidden limit of 100; a given 100 taken as the default (4) | `cc-solver-mpfr`; the second `cc-solver` |
+| Second set: not tested in the residual, or in the solver; tested after the return without an excitation, only with an excitation, or before the options; each of the five parts left out (10) | `cc-closed-shell`, also in MPFR |
+| Shape of the singles: not tested, by area, rows or columns only, for alpha only, not without electrons (6) | the same |
+| Stationarity of beta set to zero for a closed shell (1) | `cc-molecules`, also in MPFR |
+| Packed number of the exchanged double: pairs not ordered; that of the double itself; numbered in another order; its place in the block is right each time (3) | `cc-closed-shell`, packed vectors, also in MPFR |
+| Rows: 9 pairs; 6 pairs after 5 rows; a plain step as one pair; last row missing; row 2 wrong; other pairs with three vectors; stop by the energy alone (7) | `cc-closed-shell`, also in MPFR, and `cc-molecules` |
+| Results with eight vectors: correlation energy or an amplitude wrong by $2000e$, total energy by $2^{14}e$ (3) | `cc-closed-shell`, also in MPFR, `cc-molecules`, both water tests |
+| No fault, for comparison: the seven vectors above (1) | `cc-closed-shell-mpfr`, `cc-molecules` and both water tests by the results; `cc-closed-shell` by the memory peak |
+
+As intended, one pair less than the run had, still a possible number, in row 6 of runs with eight vectors is **not** refused by any test. In the first run of the first two packed mutations the script did not compile the test again, because of a relative include path, and other tests detected them; the script was corrected and all mutations of that header were run again. One mutation did not compile and was written differently.
+
+**Test runs** after the corrections, only the tests of the changed code, two at a time on a shared host; none failed or was skipped:
+
+| Build | Tests passed | Longest |
+| --- | --- | --- |
+| GCC Debug with sanitizers, binary32 and binary64 | 6 of 6 | `cc-water-2R` 21.2 s |
+| Clang Release, binary32 and binary64 | 6 of 6 | `cc-water-2R` 1.8 s |
+| GCC Debug with sanitizers, all types | 12 of 12 | `cc-molecules-mpfr` 24.2 s |
+| GCC Release, all types | 12 of 12 | `cc-molecules-mpfr` 2.8 s |
+
+Afterwards the new test of `cc-solver` was made a template for the scalar-type rules; `cc-solver` and `cc-solver-mpfr` (16.6 s with sanitizers) were built and run again in every build, and the four mutations of the default repeated, with the same results. `cc-memory` and `cc-oracle-h3` pass in every build.
+
+No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+**All tests of the module after the corrections of part C** (2026-12-25, run by Claude Code, not by the fixer), once per tree: 15 of 15 (GCC Debug with sanitizers, and Clang Release, binary32 and binary64) and 22 of 22 (GCC Debug with sanitizers, and GCC Release, all types). None was skipped; the longest took 23.9 s (`cc-molecules-mpfr` with sanitizers).
 
 ### Drafting evidence
 

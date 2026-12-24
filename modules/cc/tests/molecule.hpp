@@ -139,10 +139,11 @@ template <RealScalar Real> struct Molecular {
     ScfReference<Real> reference;
     AoBackend<Real> backend;
 
+    // Spin blocks unless another formulation is asked for.
     explicit Molecular(const Recipe& r) : Molecular(r, r.method) {}
     Molecular(const Recipe& r, scf::Method method, const basis::DataLocation* library = nullptr,
-              const std::string& name = {})
-        : Molecular(molecule_of(r), r, method, library, name) {}
+              const std::string& name = {}, Formulation formulation = Formulation::spin_orbital)
+        : Molecular(molecule_of(r), r, method, library, name, formulation) {}
     Molecular(const Molecular&) = delete;
     Molecular& operator=(const Molecular&) = delete;
 
@@ -150,7 +151,7 @@ template <RealScalar Real> struct Molecular {
 
   private:
     Molecular(const system::Molecule<Real>& molecule, const Recipe& r, scf::Method method,
-              const basis::DataLocation* library, const std::string& name)
+              const basis::DataLocation* library, const std::string& name, Formulation formulation)
         : data(integrals_of(molecule, r, library, name)),
           problem{data.one_electron.overlap,
                   data.one_electron.kinetic_energy,
@@ -161,7 +162,7 @@ template <RealScalar Real> struct Molecular {
                   r.n_beta,
                   system::nuclear_repulsion_energy(molecule)},
           options(options_of(method)), result(scf::solve(problem, options)),
-          reference(make_reference(problem, options, result)),
+          reference(make_reference(problem, options, result, formulation)),
           backend(reference.one_body.view(), problem.eri) {}
 
     Index k() const { return data.one_electron.overlap.rows(); }

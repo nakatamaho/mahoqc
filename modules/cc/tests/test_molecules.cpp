@@ -1,8 +1,10 @@
 // The references of SCF calculations and the solver on molecules. The full CI
 // roots come from mahoqc-ci's library, which shares no equation with cc.
 // See docs/verification/cc.md, "Part B, second step".
+#include "closed_model.hpp"
 #include "molecule.hpp"
 
+#include "mahoqc/cc/diagnostics.hpp"
 #include "mahoqc/ci/solver.hpp"
 #include "mahoqc/posthf/mp2.hpp"
 #include "mahoqc/posthf/transform.hpp"
@@ -108,6 +110,77 @@ template <RealScalar R> void unrestricted() {
               << format_decimal(R(b.total_energy - a.total_energy)) << '\n';
 }
 
+// One RHF reference, both formulations: the results, and the rows as
+// compare_histories says. The iterations are the same function of the same numbers,
+// but with eight vectors rounding may select another number of DIIS pairs.
+template <RealScalar R>
+void compare_formulations(const std::string& name, const ReferenceSpace<R>& both,
+                          const ReferenceSpace<R>& one, const AoBackend<R>& backend,
+                          const SolverOptions<R>& options, const R& limit) {
+    const auto a = solve(one, backend, options), b = solve(both, backend, options);
+    check(a.amplitudes.closed_shell() && !b.amplitudes.closed_shell(), name + ": forms");
+    const auto distance = [](const R& x, const R& y) -> R { return math::abs(R(x - y)); };
+    const Aligned<R> rows = compare_histories<R>(a, b, options, limit, name);
+    const R correlation = distance(a.energy.total(), b.energy.total());
+    const R parts = math::max(distance(a.energy.singles, b.energy.singles),
+                              math::max(distance(a.energy.same_spin, b.energy.same_spin),
+                                        distance(a.energy.opposite_spin, b.energy.opposite_spin)));
+    const R amplitudes = largest_difference(expanded(a.amplitudes), b.amplitudes);
+    const auto x = t1_diagnostic(a.amplitudes, scf::Method::rhf),
+               y = t1_diagnostic(b.amplitudes, scf::Method::rhf);
+    check(x && y, name + ": T1 diagnostic");
+    std::cout << scalar_traits<R>::name << ' ' << name << " closed shell - spin blocks, in e: "
+              << "total " << format_decimal(R((a.total_energy - b.total_energy) / eps<R>()))
+              << " parts " << format_decimal(R(parts / eps<R>())) << " amplitudes "
+              << format_decimal(R(amplitudes / eps<R>())) << " correlation "
+              << format_decimal(R(correlation / eps<R>())) << "; " << rows.rows
+              << " rows: residual " << format_decimal(R(rows.residual / eps<R>())) << " energy "
+              << format_decimal(R(rows.energy / eps<R>())) << " other DIIS pairs from row "
+              << rows.pairs_differ << " (0: none); T1 "
+              << format_decimal(R(distance(*x, *y) / eps<R>())) << "; T1 " << format_decimal(*x)
+              << " evaluations " << a.history.size() << " and " << b.history.size() << '\n';
+    const R size = math::max(R(1), R(math::abs(both.reference_energy)));
+    check(parts <= limit && amplitudes <= limit && correlation <= limit &&
+              distance(*x, *y) <= limit &&
+              distance(a.total_energy, b.total_energy) <= R(limit + R(4) * eps<R>() * size),
+          name + ": the formulations differ");
+}
+
+template <RealScalar R> void formulations() {
+    const bool quick = scalar_traits<R>::precision() <= 113;
+    for (const char* name : {"h2", "heh+", "h4", "h2o"}) {
+        const std::string_view all = name;
+        // For the time of the test; cc-closed-shell-mpfr has two and three holes.
+        if ((all == "h2o" && scalar_traits<R>::precision() > 53) || (all == "h4" && !quick)) {
+            continue;
+        }
+        const Molecular<R> m(recipe(name));
+        const auto one = make_reference(m.problem, m.options, m.result, Formulation::automatic);
+        check(one.space.closed_shell && one.space.spins[1].occupied.rows() == 0,
+              std::string(name) + ": automatic");
+        SolverOptions<R> o;
+        if (!quick) {
+            o.residual = o.energy_change = power_of_two<R>(-64);
+        }
+        // With eight vectors single rows of H2 were seen to differ by much more than
+        // the results, see docs/verification/cc.md, "Part C". With three the whole
+        // histories are compared.
+        const bool pair = all == "h2" || all == "heh+";
+        if (pair) {
+            o.diis_size = 3;
+        }
+        compare_formulations(name, m.space(), one.space, m.backend, o, R(R(64) * eps<R>()));
+        if (pair) {
+            const auto s = solve(one.space, m.backend, tight<R>(R(64)));
+            const R off = s.total_energy - full_ci(m).first;
+            check(math::abs(off) < R(256) * eps<R>(),
+                  std::string(name) + ": closed shell, full CI");
+            std::cout << scalar_traits<R>::name << ' ' << name << " closed shell - full CI "
+                      << format_decimal(off) << '\n';
+        }
+    }
+}
+
 // Evaluation 2 has the energy of M6, up to the products of f_ia, which are of
 // second order in the SCF gradient, and rounding.
 template <RealScalar R> void second_order() {
@@ -183,7 +256,9 @@ template <RealScalar R> struct Handmade {
     scf::ScfProblem<R> problem() const {
         return {overlap, h, zero, eri, {n, n, n, n}, electrons_a, electrons_b, nuclear};
     }
-    ScfReference<R> make() const { return make_reference<R>(problem(), options, result); }
+    ScfReference<R> make(Formulation formulation = Formulation::spin_orbital) const {
+        return make_reference<R>(problem(), options, result, formulation);
+    }
     // One level of both spins, in h and in the energies.
     void level(Index p, const R& x) {
         h(p, p) = x;
@@ -323,6 +398,66 @@ template <RealScalar R> void limits() {
     open.result.total = R(-3);
     open.result.coefficients(1, 1) = R(R(0) / R(0));
     refused(open, "nonfinite");
+}
+
+// CC-EQ-018 needs one set of orbitals; the table of docs/design/cc.md.
+template <RealScalar R> void resolution() {
+    using enum scf::Method;
+    using enum Formulation;
+    check(resolve(automatic, rhf) == closed_shell && resolve(closed_shell, rhf) == closed_shell &&
+              resolve(spin_orbital, rhf) == spin_orbital,
+          "formulation of RHF");
+    for (const auto method : {uhf, rohf}) {
+        check(resolve(automatic, method) == spin_orbital &&
+                  resolve(spin_orbital, method) == spin_orbital,
+              "formulation of open shells");
+        try {
+            resolve(closed_shell, method);
+        } catch (const Error& e) {
+            check(e.kind() == ErrorKind::invalid_input && e.location() == "cc.formulation",
+                  "formulation: kind or place");
+            continue;
+        }
+        check(false, "closed shell for an open-shell method");
+    }
+    // f_ia is half of its limit, so that the stationarity of both spins is measured.
+    Handmade<R> m(3, 1, 1, rhf);
+    const R coupling = R(8) * math::sqrt(eps<R>());
+    m.couple(0, 1, coupling);
+    const auto one = m.make(automatic), both = m.make();
+    for (const auto* r : {&one, &both}) {
+        check(r->checks.stationarity[0] == coupling && r->checks.stationarity[1] == coupling &&
+                  r->checks.stationarity_limit == R(2) * coupling,
+              "closed shell: stationarity of both spins");
+    }
+    check(one.space.closed_shell && !both.space.closed_shell &&
+              one.space.reference_energy == both.space.reference_energy &&
+              one.space.gap_limit == both.space.gap_limit && one.checks.gap == both.checks.gap &&
+              one.checks.defect == both.checks.defect && one.checks.metric == both.checks.metric &&
+              one.checks.stationarity == both.checks.stationarity &&
+              one.checks.stationarity_limit == both.checks.stationarity_limit,
+          "closed shell: the same checks");
+    const auto wanted = reduced(both.space);
+    check(equal<R>(one.space.spins[0].fock.view(), wanted.spins[0].fock.view()) &&
+              equal<R>(one.space.spins[0].virtuals.view(), wanted.spins[0].virtuals.view()) &&
+              equal<R>(one.space.spins[0].occupied.view(), wanted.spins[0].occupied.view()) &&
+              one.space.spins[0].fock(0, 1) == coupling,
+          "closed shell: orbitals");
+    const SpinSpace<R>& second = one.space.spins[1];
+    for (const Matrix<R>* x :
+         {&second.occupied, &second.virtuals, &second.fock, &second.frozen_density}) {
+        check(x->rows() == 0 && x->columns() == 0, "closed shell: one set of orbitals");
+    }
+    check(second.energies.size() == 0 && &one.space.spin(beta) == &one.space.spins[0] &&
+              &one.space.spin(alpha) == &one.space.spins[0] &&
+              &both.space.spin(beta) == &both.space.spins[1],
+          "closed shell: both spins name the first set");
+    // f_ia is refused as with two spins.
+    m.couple(0, 1, R(R(16) * math::sqrt(eps<R>()) * R(9) / R(8)));
+    fails([&] { m.make(automatic); }, ErrorKind::numerical_failure,
+          "alpha occupied-virtual Fock block");
+    m.options.method = uhf;
+    fails([&] { m.make(closed_shell); }, ErrorKind::invalid_input, "needs an RHF reference");
 }
 
 // Columns of the unit matrix.
@@ -511,6 +646,12 @@ template <RealScalar R> void water(const std::string& library, std::string_view 
                   << s.history.size() << " residual " << s.history.back().residual << '\n';
         check(math::abs(s.total_energy - published) <= parse_decimal<R>("0.501e-6"),
               "water: published energy");
+        const auto one = make_reference(m.problem, m.options, m.result, Formulation::automatic);
+        const auto closed = solve(one.space, m.backend, SolverOptions<R>{});
+        check(math::abs(closed.total_energy - published) <= parse_decimal<R>("0.501e-6"),
+              "water, closed shell: published energy");
+        compare_formulations<R>("water", m.space(), one.space, m.backend, SolverOptions<R>{},
+                                R(R(256) * eps<R>()));
     };
     if (geometry == "R") {
         energy("1.5152608290494988718", "1.0499011965171891144", "-76.238116");
@@ -636,6 +777,8 @@ template <RealScalar R> void all() {
     two_electrons<R>();
     unrestricted<R>();
     second_order<R>();
+    resolution<R>();
+    formulations<R>();
 }
 } // namespace
 

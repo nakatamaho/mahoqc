@@ -23,14 +23,21 @@ template <typename Scalar> struct Residual {
     CorrelationEnergy<Scalar> energy;
 };
 
-// Spin blocks, CC-EQ-004 to CC-EQ-006 and CC-EQ-011 to CC-EQ-017, for arbitrary
-// amplitudes whose equal-spin doubles are antisymmetric in both pairs of
-// indices; that is not tested. The equal-spin blocks of the result are exactly
-// antisymmetric. No state is kept.
+// The amplitudes and `space` have the same form, which selects the equations.
 //
-// Shapes that do not agree, and closed-shell amplitudes, are an Error of kind
-// internal_error. A number that is not finite, in the amplitudes or in any
-// result, is an Error of kind numerical_failure.
+// Spin blocks: CC-EQ-004 to CC-EQ-006 and CC-EQ-011 to CC-EQ-017, for arbitrary
+// amplitudes whose equal-spin doubles are antisymmetric in both pairs of
+// indices. The equal-spin blocks of the result are exactly antisymmetric.
+//
+// Closed shell, real types only: CC-EQ-004 to CC-EQ-006 and CC-EQ-018 to
+// CC-EQ-021, for arbitrary amplitudes with t(a, b, i, j) = t(b, a, j, i). The
+// result has this symmetry exactly.
+//
+// The symmetry of the amplitudes is not tested. No state is kept.
+//
+// Shapes or forms that do not agree, and a closed-shell space whose second element
+// is not empty, are an Error of kind internal_error. A number that is not finite, in the amplitudes
+// or in any result, is an Error of kind numerical_failure.
 //
 // Defined for the enabled real types and for std::complex of binary32 and
 // binary64.
