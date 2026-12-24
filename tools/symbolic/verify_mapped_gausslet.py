@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Verification of the mapped gausslets: coordinate map (G1 part A) and Coulomb
-sum (G1 part B).
+"""Verification of the mapped gausslets: coordinate map (G1 part A), Coulomb
+sum (G1 part B) and one-body integrals (G1 part C).
 
 Derivation: docs/derivations/gausslet/mapped-integrals.md. Later parts extend
 this program by their own equations.
@@ -8,6 +8,8 @@ this program by their own equations.
 Exact algebra (SymPy, every difference simplifies to zero), with these
 assumptions: x, X real; c, gamma, ell, rho positive; 0 <= q < 1/2; GCM-AS-001.
 For the sum: r, h, R_max, the nodes tau_- and tau_+, Z positive.
+For the integrals: GIN-AS-001; kappa positive and twice differentiable, G_i and G_j
+differentiable, otherwise arbitrary; eta, h_v, sigma, s, zeta, a positive.
 
 GCM-EQ-001  du/dx = kappa, and the two closed derivatives of one term of kappa
             that the design uses.
@@ -34,8 +36,17 @@ CGS-TR-003  CGS-EQ-104: the integral behind erfc and the sign of the slope.
             CGS-EQ-105: the geometric series; 2h <= exp(2h) - 1 by its series.
 CGS-TR-004  the attraction Z^2 and the self-repulsion 5Z/8 of one 1s density, from
             the radial forms that the numerical checker uses.
+GIN-EQ-101  derivative of sqrt(kappa) G(u(x)); two of them over kappa give the
+            integrand of GIN-EQ-002, which is the product B_i B_j / 2 of the design.
+GIN-TR-001  GIN-EQ-002 -> GIN-EQ-102: the integrands differ by a derivative in u.
+            The two derivatives in the position error of the design.
+GIN-EQ-103  the geometric series of the bound; the phases of the even and odd nodes.
+GIN-TR-002  GIN-EQ-104 for I: the smallest exponent, the growth of both rules for an
+            affine map, and the same law from the transform of a Gaussian.
+            Rule V: its substitution, and the bound of the omitted nodes.
 
-Numerical, not proof: GCM-EQ-101 to GCM-EQ-103 on random admissible maps with
+Numerical, not proof: GIN-EQ-103 and the even and odd sums for a Gaussian at six
+steps and shifts. GCM-EQ-101 to GCM-EQ-103 on random admissible maps with
 one to five centers (fixed seed) in 40 digits, GCM-EQ-103 for 0 <= q < 1/2 in
 complex directions by continuation of the inverse. CGS-TR-001: the Fourier
 transform of CGS-EQ-101 and the magnitude of the gamma function at five points.
@@ -192,6 +203,98 @@ def coulomb():
         zero(sp.integrate(sp.expand(4*sp.pi*r*f), (r, 0, sp.oo))-value, f'CGS-TR-004 1s {label}')
 
 
+def one_body():
+    x, w, t = sp.symbols('x w t', real=True)
+    s, sigma, eta, zeta, a, alpha, v = sp.symbols('s sigma eta zeta a alpha v', positive=True)
+    u, F, H = (sp.Function(name) for name in ('u', 'G_i', 'G_j'))
+    K = sp.Function('kappa', positive=True)
+    k, k1, k2 = K(x), K(x).diff(x), K(x).diff(x, 2)
+
+    def along(f):  # d/dx with du/dx = kappa
+        return f.diff(x).subs(u(x).diff(x), k)
+
+    def slope(f):
+        return f(w).diff(w).subs(w, u(x))
+
+    def mapped(f):
+        return k**sp.Rational(3, 2)*slope(f)+k1/(2*sp.sqrt(k))*f(u(x))
+    for f in (F, H):
+        zero((along(sp.sqrt(k)*f(u(x)))-mapped(f)).doit(), 'GIN-EQ-101')
+
+    def row(f):
+        return k*slope(f)+k1/(2*k)*f(u(x))
+    first = (k**2*slope(F)*slope(H)+k1/2*(slope(F)*H(u(x))+F(u(x))*slope(H))
+             + k1**2/(4*k**2)*F(u(x))*H(u(x)))/2
+    zero(sp.expand(mapped(F)*mapped(H)/k/2-first), 'GIN-EQ-101 -> GIN-EQ-002')
+    zero(sp.expand(row(F)*row(H)/2-first), 'design form of GIN-EQ-002')
+    second = (k**2*slope(F)*slope(H)
+              + (k1**2/(4*k**2)-k2/(2*k))*F(u(x))*H(u(x)))/2
+    boundary = along(k1/4*F(u(x))*H(u(x)))/k
+    zero(sp.expand((first-second-boundary).doit()), 'GIN-TR-001 total derivative')
+    c = k1/(2*k)
+    zero(k1-2*c*k, 'design, derivative of kappa in the position error')
+    zero(c.diff(x)-(k2/(2*k)-2*c**2), "design, derivative of kappa'/(2 kappa)")
+
+    # GIN-EQ-103: both signs of a frequency, and a geometric series.
+    n = sp.symbols('n', integer=True, positive=True)
+    ratio = sp.exp(-2*sp.pi*a/eta)
+    zero(ratio**n-sp.exp(-2*sp.pi*a*n/eta), 'GIN-EQ-103 one frequency')
+    zero(2*ratio/(1-ratio)-2/(sp.exp(2*sp.pi*a/eta)-1), 'GIN-EQ-103 sum')
+    # Step 2 eta: the frequencies pi n/eta, and the odd nodes shifted by eta.
+    even, odd = 1, sp.exp(sp.I*sp.pi*n)
+    zero((even+odd)/2-(1+(-1)**n)/2, 'even and odd nodes, mean')
+    zero((even-odd)/2-(1-(-1)**n)/2, 'even and odd nodes, half the difference')
+
+    # GIN-EQ-104
+    exponent = alpha*a**2-2*sp.pi*a/eta
+    best = sp.pi/(alpha*eta)
+    zero(exponent.diff(a).subs(a, best), 'GIN-TR-002 best height')
+    zero(exponent.subs(a, best)+(sp.pi/eta)**2/alpha, 'GIN-TR-002 smallest exponent')
+    # One gausslet exp(-u^2/(2 s^2)); at height a its magnitude grows by exp(a^2/(2 s^2)).
+    growth = sp.exp(-(t+sp.I*a)**2/(2*s**2))
+    zero(sp.expand(growth*sp.conjugate(growth), complex=True)
+         - sp.exp(-t**2/s**2+a**2/s**2), 'GIN-TR-002 growth of a Gaussian')
+    uniform = 1/s**2+1/(2*sigma**2)
+    local = 1+2*sigma**2/s**2
+    move = sp.sqrt(2)*sigma*v  # of u for a step v, kappa/sqrt(zeta) = sqrt(2) sigma
+    zero(move.subs(sigma, a/sp.sqrt(2*zeta))-a/sp.sqrt(zeta)*v, 'rule V, units of sigma')
+    zero(v**2+2*move**2/(2*s**2)-local*v**2, 'GIN-TR-002 exponent of rule V')
+    zero(local-2*sigma**2*uniform, 'GIN-TR-002 same integrand by both rules')
+    for beta, step, label in ((uniform, eta, 'U'), (local, eta, 'V')):
+        B, q = sp.symbols('B q', positive=True)
+        transform = sp.integrate(sp.exp(-B*t**2)*sp.cos(q*t), (t, -sp.oo, sp.oo))
+        zero(sp.simplify(transform/sp.sqrt(sp.pi/B))-sp.exp(-q**2/(4*B)), 'Gaussian transform')
+        law = (-q**2/(4*B)).subs({q: 2*sp.pi/step, B: beta}, simultaneous=True)
+        zero(law+(sp.pi/step)**2/beta, f'GIN-EQ-104 rule {label}')
+    # Rule V: x = A + v/sqrt(zeta), and its omitted nodes.
+    zero(sp.exp(-zeta*(v/sp.sqrt(zeta))**2)-sp.exp(-v**2), 'rule V, Gaussian')
+    zero((v/sp.sqrt(zeta)).diff(v)-1/sp.sqrt(zeta), 'rule V, factor')
+    tail = sp.exp(-v**2)/(2*v)
+    zero(-tail.diff(v)-sp.exp(-v**2)*(1+1/(2*v**2)), 'rule V, integral below exp(-v^2)/(2v)')
+    zero(sp.exp(-v**2).diff(v, 2)-(4*v**2-2)*sp.exp(-v**2), 'rule V, convex from 1/sqrt(2) on')
+    zero((v*sp.exp(-v**2/2)).diff(v)-(1-v**2)*sp.exp(-v**2/2), 'cells, y exp(-y^2/2) falls from 1')
+
+
+def one_body_numerical():
+    mp.dps = 40
+    beta = mpf(7)/10
+    exact = mp.sqrt(mp.pi/beta)
+
+    def rule(eta, shift):
+        return eta*mp.fsum(mp.exp(-beta*(p*eta+shift)**2) for p in range(-400, 401))
+    for eta in (mpf(1)/2, mpf(3)/4, mpf(1)):
+        for shift in (mpf(0), mpf('0.3')):
+            for a in (mpf(1), mpf(2), mpf(4)):
+                bound = 2*exact*mp.exp(beta*a**2)/mp.expm1(2*mp.pi*a/eta)
+                check(abs(rule(eta, shift)-exact) <= bound, 'GIN-EQ-103')
+            even, odd = rule(2*eta, shift), rule(2*eta, shift+eta)
+            check(abs((even+odd)/2-rule(eta, shift)) < mpf(10)**-35, 'even and odd, mean')
+            series = 2*exact*mp.fsum(mp.exp(-(mp.pi*n/eta)**2/(4*beta))*mp.cos(mp.pi*n*shift/eta)
+                                     for n in range(1, 60, 2))
+            check(abs((even-odd)/2-series) < mpf(10)**-35, 'even and odd, difference')
+    print('numerical, six Gaussian sums: GIN-EQ-103, even and odd nodes')
+
+
 def coulomb_numerical():
     mp.dps = 40
     for r, k in (('0.3', 1), ('1', '3.7'), ('2', -6), ('5', '0.2'), ('11', 9)):
@@ -260,5 +363,7 @@ def numerical():
 if __name__ == '__main__':
     exact()
     coulomb()
+    one_body()
     numerical()
     coulomb_numerical()
+    one_body_numerical()

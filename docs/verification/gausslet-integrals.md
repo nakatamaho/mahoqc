@@ -1,7 +1,7 @@
 # Verification of G1: mapped basis, integrals and Coulomb sum
 
-Plan of 2026-12-24 (reviewed 2026-12-24). Parts A and B are measured, see their records
-([A](#part-a-record), [B](#part-b-record)); the rest has not been measured with production code.
+Plan of 2026-12-24 (reviewed 2026-12-24). Parts A, B and C are measured, see their records
+([A](#part-a-record), [B](#part-b-record), [C](#part-c-record)); the rest has not been measured with production code.
 The ceilings below were proposed before any such measurement; once
 accepted, a change needs a stated cause and a review.
 [Notes](../notes/gausslet/g1-mapped-integrals-notes.md),
@@ -159,6 +159,7 @@ here. A case that misses one is a failure to be explained, not a reason to chang
 - in the same way the one-dimensional delta potential should converge about with the
   first power.
 
+<a id="tests"></a>
 ## Tests
 
 **Analytic, one dimension.** Smallest eigenvalue of $T$ plus a full potential
@@ -280,6 +281,17 @@ give submatrices.
 **Failure cases.** Each refusal of the [design](../design/gausslet-integrals.md#errors-and-determinism) has a test. Signed centers, offsets and site labels must be
 accepted. Vanishing odd moments and factors far outside the box are tested against the absolute floor of their scale. A goal that needs
 a second halving must raise the error and not return data.
+
+<a id="tests-lost"></a>
+**Lost positions and hidden peaks** (added in the correction of part C, fixed before its code). One representative for each kind; the values that must not be returned are those of the first version.
+
+| Request, binary64 | Required |
+| --- | --- |
+| No center, $\ell=1$, site 0 alone, $u_0=A=t$ (bohr); $\zeta=2$ (rule U) and $\zeta=50$ (rule V) as separate requests; $t=0$, 1024 at the goal $2^{-20}$, and $2^{60}$ | accepted at 0 and 1024 and equal within the estimates; at $2^{60}$ each one refused, or equal within the estimates |
+| One center at 0, $c=10^{-10}$, $\gamma=10^6$, $\ell=1$, $u_0=1/32$, site 0, goal $2^{-12}$ | basis refused before any sum; strengths 4 and 5 keep their halving and refusal |
+| $\gamma=1$, $c=10^{-5}$, $\ell=10$, site 0, $A=1$, $\sigma(A)=0.155$, rule V | refused at the goal $2^{-24}$, since the factor is about $1.16\times10^{-11}$ and the nodes see $3\times10^{-16}$; with $\gamma=0.7$ accepted at $2^{-32}$ (goals added when the test was written; at $2^{-40}$ the second is refused too) |
+
+An amplitude bound at a displaced argument beyond the last cell, and a Gaussian that is zero at the computed node only, are covered by these requests at $2^{60}$ and by the mutations.
 
 <a id="mutations"></a>
 ## Mutations
@@ -556,3 +568,160 @@ the one rounding of the storage.
   in the merged weight in MPFR-256 only. In the merged bound it survives in all three: $1-e^{-5h}$ loses few digits at the steps in use.
 - *Other survivors.* The redundant checks above and those of the reported node and $\varepsilon_a$; strict comparison of the merged bound; another order of its factors, equivalent since $b$ is moderate
   at the decision; the step without its safety margin, which fails only at large steps in binary64 and binary128 and never in MPFR-256. The margin covers the worst case of the count, which no test reaches.
+
+<a id="part-c-record"></a>
+## Part C record
+
+This record has two parts: the first version of 2026-12-24 and its [correction](#part-c-correction) of 2026-12-25, which describes the present code and the present tests. Statements about runs and mutations before
+the correction hold for the first version only.
+
+2026-12-24, AI assistance: Pi, Claude Opus 5.6. The [probe](../../modules/gausslet/tests/test_one_body.cpp) evaluates the
+[basis](../../modules/gausslet/include/mahoqc/gausslet/mapped.hpp) and the [integrals](../../modules/gausslet/include/mahoqc/gausslet/one_body.hpp); the
+[checker](../../tools/symbolic/integrate_gausslet.py) owns all expected values. It integrates in $x$ over Gauss–Legendre panels in fixed-point integers, takes the density from numerical
+derivatives of $u(x)$ and $T$ from the products of the derivatives. It shares the line data, the map and the request with production, nothing else.
+The [symbolic program](../../tools/symbolic/verify_mapped_gausslet.py) now covers [`GIN-EQ-101`](../derivations/gausslet/mapped-integrals.md#gin-eq-101),
+[`GIN-EQ-102`](../derivations/gausslet/mapped-integrals.md#gin-eq-102), the sums in [`GIN-EQ-103`](../derivations/gausslet/mapped-integrals.md#gin-eq-103),
+[`GIN-EQ-104`](../derivations/gausslet/mapped-integrals.md#gin-eq-104), the even and odd nodes and the coefficients of the position error. The bound
+[`GIN-EQ-103`](../derivations/gausslet/mapped-integrals.md#gin-eq-103) itself is checked numerically on six Gaussian sums; this is not a proof.
+
+**Evaluation pilot**, measured before the production code was written, with private code. W652, one stage, unit width, one thread, development host at low priority; one center with $c=0.07$, $\gamma=0.28$; the 94 exponents of the binary64 sum at the nucleus,
+34 of them by rule V. Checks and refinement are not included.
+
+| | binary64 | binary128 | MPFR-256 |
+| --- | --- | --- | --- |
+| $G_0$, two derivatives and bounds at one general point | 11 µs | 1.5 ms | 6.4 ms |
+| Largest bounds of value, first, second derivative | $1.5\times10^{-15}$, $3.7\times10^{-15}$, $1.0\times10^{-14}$ | $1.2\times10^{-33}$, $2.6\times10^{-33}$, $9.2\times10^{-33}$ | $1.4\times10^{-76}$, $3.3\times10^{-76}$, $1.0\times10^{-75}$ |
+| Steps per site, halo, nodes in $v$ | 12, 26, 33 | 12, 45, 47 | 12, 45, 47 |
+| Table of $G_0$ and $G_0'$ at $n=21$ | 1105 values, 18 kB | 1561, 50 kB | 1561, 100 kB |
+| One-body set, $n=9$ | 0.14 s | 21 s | 164 s |
+| $n=21$ | 0.30 s | 46 s | 435 s |
+| $n=43$ | 0.67 s | not run | not run |
+| $n=76$ | 1.32 s | not run | not run |
+
+General points dominate. At this speed the upper limit of $1.5\times10^8$ points for the pair factors in the [design](../design/gausslet-integrals.md#costs) would take about 1600 s in binary64, before any check.
+
+**Runs of the first version.** Scratch builds with GCC on the development host, at low priority on a shared host, three tests at a time. Release with MPFR: 66 of 66 tests. Debug with sanitizers, without MPFR and thus with
+[line data of the checker](../design/gausslet-integrals.md#without-mpfr): 54 of 54. This is the one-body integrals, the Coulomb sum, whose checker is the same file, and the symbolic program, `long` tests included. No ceiling was changed since the checker's
+first run. Both builds gave the same largest ratios to three digits, except where rounding dominates. Afterwards types were written out in place of deduced ones, for the scalar rules.
+The Release probe then had the same instructions as before, apart from addresses and names; the default tests and the sweeps were repeated in Release (31 of 31 with the sum, symbolic program and line data) and all 54 in the sanitizer build.
+Default tests took at most 27 s in Release and 41 s in the sanitizer build, both for the smallest case of binary128. The second time was measured beside other tests, not alone. In MPFR-256 only the decision is a default test. No run in the four ordinary configurations, no regression run and no CI run yet.
+
+Largest ratio to the limit, Release, first version. Errors include the uncertainty of the checker. This uncertainty must stay below one eighth of the ceiling; its ratio is to that eighth. The changes of the lower part are compared with the estimates of the two results. The
+MPFR-256 column has fewer cases.
+
+| Quantity | binary32 | binary64 | binary128 | MPFR-256 | Limit |
+| --- | --- | --- | --- | --- | --- |
+| $w$, error | 0.0079 | 0.0275 | 0.0044 | 0.0044 | 1 |
+| $w$, checker uncertainty | 0.062 | 0.217 | 0.035 | 0.035 | 1 |
+| Smallest weight ratio, error | $2.4\times10^{-5}$ | 0.00046 | $1.9\times10^{-6}$ | $1.9\times10^{-6}$ | 1 |
+| Raw overlap minus identity | $3.0\times10^{-13}$ | 0.00049 | $8.5\times10^{-12}$ | $6.8\times10^{-36}$ | 1 |
+| $Q$, $m=0$, error | $3.0\times10^{-5}$ | 0.0058 | 0.00088 | 0.00088 | 1 |
+| $Q$, $m=1$, error | 0.0058 | 0.0040 | 0.0047 | 0.0047 | 1 |
+| $Q$, $m=2$, error | 0.0078 | 0.0077 | 0.0044 | 0.0044 | 1 |
+| $Q$, checker uncertainty, all $m$ | 0.062 | 0.061 | 0.038 | 0.038 | 1 |
+| $T$, error | 0.0045 | 0.0344 | 0.0331 | 0.0331 | 1 |
+| $T$, checker uncertainty | 0.035 | 0.031 | 0.264 | 0.264 | 1 |
+| $I$ by rule U, error | 0.0066 | 0.0155 | 0.00091 | 0.00091 | 1 |
+| $I$ by rule V, error | 0.0066 | 0.0284 | $2.5\times10^{-5}$ | $2.5\times10^{-5}$ | 1 |
+| $I$, checker uncertainty | 0.053 | 0.220 | 0.0072 | 0.0072 | 1 |
+| $I$, terms of a sum, error | 0.00021 | 0.0237 | – | – | 1 |
+| $T$, direct form against [`GIN-EQ-102`](../derivations/gausslet/mapped-integrals.md#gin-eq-102), both by the checker | $2.0\times10^{-12}$ | 0.00055 | – | – | 1 |
+| Panels shifted, and 64 more bits | $6.7\times10^{-5}$ | 0.00015 | – | – | 1 |
+| Halo larger by 4 or 12 sites | $4.5\times10^{-11}$ | 0.0014 | 0.00013 | 0.00013 | 1 |
+| Window larger by 4 or 12 nodes | 0 | 0 | 0.026 | 0.026 | 1 |
+| Translation | $3.8\times10^{-5}$ | 0.0025 | 0.0024 | $5.3\times10^{-31}$ | 1 |
+| Reflection | $1.8\times10^{-11}$ | 0.0023 | 0.0026 | $4.2\times10^{-30}$ | 1 |
+| Scaling by a power of two | 0 | 0 | 0 | 0 | 1 |
+| Subset of the sites | $2.9\times10^{-12}$ | 0.0013 | $4.3\times10^{-5}$ | $4.3\times10^{-5}$ | 1 |
+| Negative eigenvalue of $T$ or $I$ | $4.0\times10^{-10}$ | $9.7\times10^{-11}$ | $1.2\times10^{-22}$ | 0 | 1 |
+| One amplitude moved by its stated error | 0.9994 | 0.977 | 1.0 | 1.0 | 1 |
+
+In most rows the measured error is the uncertainty of the checker, not of production; the production estimates, mostly its rounding count, are far larger than both. The last row is close to one by construction: only one
+amplitude moves and its Gaussian has one sign, so the bound of the weights and overlaps is almost attained.
+
+**Analytic problems**, binary64; binary128 gave the same digits in the first version. The correction repeated binary64 with the same digits.
+
+| Error, W652 | $\gamma=0.7$ | 0.5 | 0.35 | 0.25 |
+| --- | --- | --- | --- | --- |
+| Harmonic oscillator | $3.21\times10^{-3}$ | $7.13\times10^{-4}$ | $1.09\times10^{-4}$ | $1.52\times10^{-5}$ |
+| Soft Coulomb | $1.78\times10^{-4}$ | $3.27\times10^{-5}$ | $3.37\times10^{-6}$ | $3.17\times10^{-7}$ |
+| Delta | 0.0559 | 0.0306 | 0.0155 | 0.0081 |
+
+All agree with the [expected values](#tests) at $\gamma=0.5$ and 0.35 well within the factor of two. As stated there, these expectations were not blind. Every point of the sweeps, including margin, outer spacing, core size and position of the center,
+lies above the exact value and below the bound [`GCM-EQ-107`](../derivations/gausslet/mapped-integrals.md#gcm-eq-107), which is 1.001 to 1.17 times the error. A larger margin never raised the
+eigenvalue beyond the estimates. The delta problem converges about with the first power. Its error doubles when the center moves to the middle between two sites (0.0155, 0.0246, 0.0335 at 0, one quarter, one half).
+
+- *Maps.* All eight maps of the plan in binary32 and binary64, and two outside it with strengths 0.7 and 1.5. The wide types use one or two centers with three to five sites.
+- *Exponents* from $10^{-6}$ to $10^{10}$, the 94 terms of the binary64 sum for $Z=4$ (47 at the nucleus and the 47 others at a third of a site; the looser binary32 sum has fewer), the switch from both sides, centers on sites, at quarter and half sites, at half a quadrature step, at 3 bohr, and 500 bohr outside.
+- *Records.* First steps, halo, window, half step, order of the matrices and choice of the sampled exponents are compared with the checker's own. The omitted terms are summed by the checker on three maps and compared with the reported tail.
+  The position error is compared at 0 and 1000 bohr.
+- *Decision.* The acceptance is tested on given sums with known $D$, scale, refinement and estimates, on both sides of each condition.
+- *Refusals.* Each has a test, next to an accepted neighbor; the scale and the overflow not in MPFR-256, whose range is out of reach. Not reached by input: a halo or window that never suffices, since the estimates vanish; such refusals were removed.
+- *Refused as designed.* Factors with $\zeta=10^3$ at 1000 bohr miss the goal in binary64, because the positions are known to about $2^{-43}$ bohr only. With strength 1.5 a factor near the switch at 3 bohr misses it because its
+  tail reaches the peak of the density at the nucleus. This is not limited to steep maps: with $\gamma=0.7$, $c=0.1$, $\ell=10$, sites $-3$ to 3, $A=1$ and $\zeta=20.09$ the chosen rule U has converged ($D^2=5.2\times10^{-33}$), but rule V with the step
+  0.175 still differs by $8.5\times10^{-10}$, and the factor is refused at $2^{-40}$. See the [design](../design/gausslet-integrals.md#error-control). Strength 4 needs half the step for $T$ at $2^{-12}$ and is refused at $2^{-80}$.
+- *binary32* is the binary64 result rounded once. All ratios are therefore far below one and say little about binary32 arithmetic.
+
+**Defects found.** Two in production, both before the final runs: $T$ charged the position error to $G'$, which belongs to the exact $u$, and refused the shifted pair; the tail of $Q$ overflowed in $x^m$ where the amplitudes vanish, and refused a legal request.
+One in the test data without MPFR: amplitudes down to $2^{-300}$ made the halo and the rounding too large, so that two refusal tests failed in the sanitizer build. The checker had
+sites to 40 bits only and gave a false failure of the weight ratio at 1000 bohr. Several first choices of its test settings were also wrong and were replaced: goals or parameters at which the fault to be shown did not occur, or at which production rightly refused. No ceiling and no expected value of the plan was changed.
+
+**Mutations of the first version.** 126 changed copies of its headers were compiled and run, each against one group of the final checker; the unchanged headers passed.
+
+- *Killed at the named assertion, 101.* They cover the [list](#mutations) for the one-body integrals: lost $\sqrt\kappa$ and other powers of $\kappa$, lost Jacobian factors in both rules, every term of $T$, its sign and its half, weights by their
+  leading value or absolute value, a halo of ten sites or from the filter length, a window of 25 nodes, the switch inverted, moved or taken at zero, a center shifted by half a step, odd sums ignored, single weights, no refinement,
+  narrowing through binary32 and binary64, each part of the estimate, each part of the position error, the tails, both enlargements, the order of the matrices, and each refusal.
+- *Stopped by another check, 11.* Seven are refused by production before the comparison: $w$ with $\kappa$ (two types), rule V without $\kappa$ or $\zeta^{-1/2}$, the ten sites and the 25 nodes with tail and enlargement lost, and the old tail of $Q$. Three fail
+  in the same test of the decision, one line earlier than named. In the last, a lost density bound in the window, the enlargement exceeds the tail.
+- *Survived in the group chosen first, 14.* The same faults (comparison of the rules, sampling, first step, window, enlargements, position errors, order of the matrices) had no visible effect in that group. Each is caught in another one, mostly
+  that of the records, which was written for this reason. No fault survives all groups it was tried in.
+- *Checker alone.* With **all** checks of production removed as well, the panels reject the ten sites with an error in $w$ of 65000 times the ceiling, and the 25 nodes with 460 times the ceiling in a sharp factor.
+
+**Not tested.** More than 15 sites against panels; the wide types on more than two centers or more than five sites; other banks (part E). The checker shows errors on the tested maps; it does not prove the estimates for others.
+
+<a id="part-c-correction"></a>
+**Correction**, 2026-12-25, AI assistance: Pi, Claude Opus 5.6, after an AI-assisted review and judgement. The first version returned wrong values without a warning:
+
+- *Lost positions.* The two factors of the [table](#tests-lost) at $2^{60}$ gave 1 and 0.3178 in place of 0.8438 and 0.3040, with stated errors below $6\times10^{-13}$. All nodes had collapsed onto a point where the derivative vanishes.
+- *Hidden peaks, rule U.* With $c=10^{-10}$ and $\gamma=10^6$ the kinetic energy was 1.81, where the peak between two nodes contributes about $10^{12}$.
+- *Hidden peaks, rule V*, found while the guard was derived. With $\gamma=1$, $c=10^{-5}$ and a sharp factor at 1 bohr the value $3\times10^{-16}$ replaced $1.16\times10^{-11}$. This error, $1.35\times10^{-8}$ of the scale, exceeded the stated one
+  for goals $2^{-24}$ to $2^{-40}$. At $\gamma=1.5$ and the goal $2^{-16}$ an error of $5.7\times10^{-3}$ was accepted with an estimate of $7\times10^{-6}$.
+- The probe computed with a number of its input before checking it, which was a signed overflow for the smallest integer.
+
+The [finite displacements](../design/gausslet-integrals.md#finite-displacements) and the [resolution of the density](../design/gausslet-integrals.md#resolution-of-the-density) now cover these. All of these requests are refused.
+The guards are safeguards with the limits stated there, not proofs.
+
+*No effect on ordinary requests.* For He, Be, H$_2$, LiH and Li$_2$ maps with $c_A=\gamma/Z_A$, $\gamma=0.28$ and 0.35, $B=\ell=10$, no alignment of the second nucleus, all 94 exponents one by one at each nucleus and at three other positions, and $T$: no request was refused by the first version or
+by the corrected one at $2^{-40}$, and all values are identical. This comparison ran once, with private code.
+
+*Tests now registered.* binary64 covers the method. binary32 covers small cases, records, decisions, amplitudes and its own range; the wide types one factor of each rule on two sites, records, decisions, amplitudes, and as `long` one small case with the switch
+and $T$; binary128 also its range. Removed for these types: the repetition of the larger maps, invariants, tails and analytic problems. The rows for them in the table above therefore belong to the first version. The parameter sweeps
+run in builds without sanitizers only, and the walk over the whole certified domain was removed. Added: the number of nodes, step, halo and window of every accepted record against the
+checker's own numbers; one miss that halves the step for all exponents of one center and not of the other; the density bound itself; omitted nodes for cores of 0.03 and 0.7 bohr; malformed input.
+
+*Runs.* Scratch builds on the development host at low priority, `long` included, three tests at a time: Release with MPFR 46 of 46, Debug with sanitizers and without MPFR 35 of 35. The largest ratios to the limits equal those of the table where the
+same cases remain. New: 0.061 for the density bound; 0.0021 for the factors moved by 1024 bohr. The four ordinary configurations then
+passed the default tests of parts B and C and the symbolic program: GCC Debug with sanitizers 14 of 14, the same with all types 19 of 19, Clang Release 16 of 16,
+GCC Release with all types 26 of 26, at most 29 s for one test. No regression run and no CI run yet.
+
+| Time in s | Release, alone | Sanitizers, alone | Longest beside two other tests |
+| --- | --- | --- | --- |
+| binary32, each group | at most 3 | at most 5 | 13 |
+| binary64, default groups | at most 15 | at most 26 (sum of parts) | 49 |
+| binary64, refusals | 1.4 | 91 (`long`) | 79 |
+| binary64, larger maps, terms, repeated panels | 18 to 123 | not measured | 249 |
+| binary64, sweeps | 104, 129, 120 | not run | 178 |
+| binary128, smallest factors, default without sanitizers | 26 | 31 (`long`) | 59 |
+| binary128, records, amplitudes, range | 18, 23, 21 | 38, not measured, not measured | 64 |
+| binary128, one small case and $T$, `long` | 47, 63 | not measured | 101 |
+| MPFR-256, `long` groups | 62 to 133 | not run | 164 |
+
+*Mutations of the correction.* 30 changed copies of the headers and of the probe, each with one fault, ran against binary64 groups. Both unchanged controls passed.
+
+- *Stopped at the intended assertion, 22:* the finite displacement in rule U (absent, or linear only), the limit for the uncertain density, both guards for hidden peaks, overflow and narrowing in the probe, a density bound from the last core only, the number of nodes, a retry
+  of single exponents, cross term, sign and half of $T$, the switch, the order of the exponents, an ignored enlargement of the window, the tails of $T$ and of rule V, the charges for amplitudes, positions and rounding, and the floor of the scale.
+  The faults in the density bound and in the tail of rule V were first refused by production; the test of the bound was moved to sites far from the nuclei, and the second fault was made smaller.
+- *Stopped by another assertion, 2:* a wrong factor in rule U by the scaling, and an ignored comparison of the rules by the refusal that did not occur.
+- *Refused by production, 3:* rule V with a constant density, a halo shorter by two sites, and even nodes in place of the odd ones. These do not show that the checker would find the wrong value.
+- *Survived, 3:* the curvature of $G_0$ in rule V, the displacement beyond the last cell, and a fourfold limit for $\gamma\Delta u$ without the limit for $\Delta u$. For lost positions the check of $\Delta u$ refuses before the first two are needed. With this check removed as well, the
+  lack of the curvature lets the wrong value through and is found; the lack of the displacement beyond the last cell still has no visible effect, so that charge is **untested**. The last fault only moves a conservative limit.

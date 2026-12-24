@@ -1,9 +1,11 @@
 # G1 design: mapped basis, integrals and Coulomb sum in `gausslet`
 
 2026-12-24 (reviewed 2026-12-24; owner acceptance with G1; part A is
-implemented in [`map.hpp`](../../modules/gausslet/include/mahoqc/gausslet/map.hpp) and part B in
-[`coulomb_sum.hpp`](../../modules/gausslet/include/mahoqc/gausslet/coulomb_sum.hpp), see the records of [A](../verification/gausslet-integrals.md#part-a-record)
-and [B](../verification/gausslet-integrals.md#part-b-record); the rest is not implemented). [Notes](../notes/gausslet/g1-mapped-integrals-notes.md),
+implemented in [`map.hpp`](../../modules/gausslet/include/mahoqc/gausslet/map.hpp), part B in
+[`coulomb_sum.hpp`](../../modules/gausslet/include/mahoqc/gausslet/coulomb_sum.hpp) and part C in
+[`mapped.hpp`](../../modules/gausslet/include/mahoqc/gausslet/mapped.hpp) and
+[`one_body.hpp`](../../modules/gausslet/include/mahoqc/gausslet/one_body.hpp), see the records of [A](../verification/gausslet-integrals.md#part-a-record),
+[B](../verification/gausslet-integrals.md#part-b-record) and [C](../verification/gausslet-integrals.md#part-c-record); the pair factors are not implemented). [Notes](../notes/gausslet/g1-mapped-integrals-notes.md),
 [formulation](../formulation/gausslet/mapped-integrals.md),
 [derivations](../derivations/gausslet/mapped-integrals.md),
 [verification](../verification/gausslet-integrals.md). It extends the
@@ -31,8 +33,8 @@ Names are proposals.
 | --- | --- | --- |
 | [`map.hpp`](../../modules/gausslet/include/mahoqc/gausslet/map.hpp) | `MapSpec<Real>` (centers, core sizes, $\gamma$, $\ell$, $u_0$; without centers there is no $\gamma$); `CoordinateMap<Real, Work>` with `reference(x)`, `density(x)` (value and two derivatives), `position(u)` with an estimated error radius; `align(...)` for [`GCM-EQ-003`](../formulation/gausslet/mapped-integrals.md#gcm-eq-003); `sites(map, margin)` with centers and `sites(map, lower, upper)` without, for [`GCM-EQ-004`](../formulation/gausslet/mapped-integrals.md#gcm-eq-004) | A |
 | [`coulomb_sum.hpp`](../../modules/gausslet/include/mahoqc/gausslet/coulomb_sum.hpp) | `SumRequest<Real>` (tolerance per component, $R_{\max}$, least last node $\tau_{\max}$); `coulomb_sum<Work>(request)`; `GaussianSum<Real>` with exponents, weights, step, node range, computed $\varepsilon_a$, $\varepsilon_l$, $\tau_+$, and [two estimates](#sum-evaluation) of the rounding error | B |
-| `mapped.hpp` | `MappedBasis<Real>`: an immutable view of a line at unit spacing, a map and a consecutive site range; sites, weights, tabulated nodes | C |
-| `one_body.hpp` | `kinetic`, `position_power(m)` for $m\le2$, `gaussian_factors(exponents, center)` | C |
+| [`mapped.hpp`](../../modules/gausslet/include/mahoqc/gausslet/mapped.hpp) | `Accuracy` (goal in bits, optional extra halo and window); `MappedBasis<Real, Work>`: immutable, owns a line at unit spacing, a map and a consecutive site range; sites, weights, tabulated nodes; `Quadrature<Work>` | C |
+| [`one_body.hpp`](../../modules/gausslet/include/mahoqc/gausslet/one_body.hpp) | `kinetic(basis)`, `position_power(basis, m)` for $m\le2$, `gaussian_factors(basis, exponents, centers)`, each returning `OneBody<Real, Work>` | C |
 | `pair.hpp` | `pair_factors(exponents)` | D |
 
 - `Work` is the [preparation type](#accuracy-goals): binary64 for binary32, otherwise `Real` itself. Any other
@@ -42,9 +44,12 @@ Names are proposals.
 - Results are column-major arrays owned by the caller's value type. Factors for
   several exponents are one array with the exponent as last index. The merged
   term of the sum is its first term, so callers treat all terms alike.
-- Every integral result carries a `Quadrature<Real>` record: steps, node counts,
+- Every integral result carries a `Quadrature` record: steps, node counts,
   halo and window, the even/odd difference, the separate estimates of the
   [error table](#error-control), whether the step was halved, the largest entry and the scale.
+- *One-body results* (clarified in implementation (G1 part C)). The basis owns its line and the goal, so all integrals of one basis share both. Matrices are
+  stored complete, not as triangles: the upper triangle is computed and copied, so the symmetry is exact. There is one record for each matrix, in `Work`.
+  With several centers the exponent runs faster than the center. Each number is rounded once to `Real`; the rounding is in the estimate.
 - Weights are signed. `MappedBasis` reports them and the smallest ratio of a
   weight to its leading value. Pair factors are returned **without** division by
   the weights; G2 divides after its own check.
@@ -201,6 +206,12 @@ matrix product of `linalg`, with the weights applied to one factor. Rule V evalu
 $G_0$ at general points. The powers are $m=0$, 1, 2. Higher powers are refused in G1,
 because their tails, scales and overflow have not been analyzed.
 
+*Form of the sums* (clarified in implementation (G1 part C)). $T$ is half the sum of $B_iB_j$ with $B=\kappa G'+\kappa'G/(2\kappa)$, which is
+[`GIN-EQ-002`](../formulation/gausslet/mapped-integrals.md#gin-eq-002) unchanged and makes $T$ positive semidefinite up to rounding. In each matrix the errors of
+all elements are bounded together: with weights $w_p$, functions $f_i$ and their errors $e_i$ the Cauchy–Schwarz inequality gives at most $2\sqrt{SE}+E$, where $S$ and $E$ are the largest
+column sums of $|w|f^2$ and $|w|e^2$. A rule with step $\eta$, its half and its quarter are made of four sets of nodes, each a complete rule with step $2\eta$ or, for the
+midpoints, $\eta$ and $\eta/2$. Averages of them give the finer rules, so no node is evaluated twice; the fourth set is made only when a halved rule is checked.
+
 **Pair factors.** [`GIN-EQ-105`](../derivations/gausslet/mapped-integrals.md#gin-eq-105): the
 outer sum by rule U, the inner by rule U or V according to the width **at each
 outer node**. The absolute outer weights times the estimated inner error are charged to the result.
@@ -217,12 +228,32 @@ An integral has several errors, and each needs its own control:
 | Step on an infinite line | refinement, below |
 | Omitted nodes in $u$ (halo) and in $v$ (window) | absolute tail estimate and enlargement |
 | Finite and rounded amplitudes of the line; evaluation of $G_0$ | G0 bounds times absolute node weights |
-| Inverse map | position radius times the derivative of the integrand |
+| Inverse map | position radius times the derivative of the integrand at fixed $u$ |
 | Inner integral of $P$ | absolute outer weights times the inner error |
 | Interpolation, if ever used | its own bound and test |
 | Rounding of the sums | operation count times absolute term sums |
 
 The sum of the estimates must be below the goal. None of them covers another.
+
+*Position error* (clarified in implementation (G1 part C)). In rule U the node $u_p$ is exact up to its own rounding, and $G$ and $G'$ belong to it. Only the factors that are functions of
+$x$ change with the position: $\kappa^{-1/2}$, $x^m$, the Gaussian, and in $T$ the two coefficients $\kappa$ and $\kappa'/(2\kappa)$. A first version also charged $\kappa^2G''$ in $T$ and
+refused the shifted pair at $10^3$ bohr without reason. The rounding of the node itself is added to the radius for the functions of $x$ and to the table for $G$ and $G'$. In rule V the position is the given number and the evaluation
+estimate of $u(x)$ is charged to $G$. For $T$ and rule V these errors enter the squared function, so the record counts them in `amplitude`; `position` holds the errors of the other factor.
+
+<a id="finite-displacements"></a>
+*Finite displacements* (clarified in implementation (G1 part C)). A derivative at the computed point is no estimate if the point may be wrong by more than the length over which the function changes:
+all nodes can collapse onto a point where the derivative vanishes, and every refinement repeats this. The estimates therefore hold for a finite displacement, or the array is refused. All tests use local dimensionless
+numbers and never the size of a coordinate.
+
+- *Gaussian in rule U.* Let $y=\sqrt\zeta(x_p-A)$ and let $\delta$ be $\sqrt\zeta$ times the radius of the node. For $|s|\le\delta$ the exponent changes by at most $a=\delta(2|y|+\delta)$. The change of the factor
+  is thus at most $e^{-y^2}(e^a-1)$, and also at most its largest value $e^{-\max(|y|-\delta,0)^2}$ on the interval. The first form is used for $a\le1$, the second one otherwise, so that a computed factor of zero
+  does not hide a large one.
+- *Gausslet in rule V.* Let $\delta_u$ be the estimate of $u(x)$ plus $\kappa$ times the rounding of $x$ plus that of $u-j$. The charge is $|G_0'|\delta_u+\frac12C\delta_u^2$ with
+  $C=\max|G_0''|$ bounded by the absolute amplitudes, since $|(y^2-1)e^{-y^2/2}|\le1$. An argument beyond the last cell is replaced by zero. Its charge is the largest amplitude bound at all distances
+  from $|u-j|-\delta_u$ on, not only the remainder beyond the last cell.
+- *Density in both rules.* With $q=\gamma\kappa(x)\delta_x$ for a radius $\delta_x$ the bounds [`GCM-EQ-101`](../derivations/gausslet/mapped-integrals.md#gcm-eq-101), summed as a geometric series, leave a remainder of at most
+  $\kappa q^2/(1-q)$ after the linear term. The linear charge is used only if $q^2$ is at most one unit roundoff of `Work`; otherwise the position is refused as too uncertain. The neglected remainders are
+  then of the size of the rounding. Without centers $q=0$.
 
 **Scale.** Goals are relative to a scale set for each matrix, and for each exponent separately.
 Let $M$ be the largest computed element and $M_0$ the natural size below. The scale is
@@ -239,6 +270,8 @@ center lies far outside the kept sites, is thus tested absolutely and not divide
 
 If the scale times the goal is below the smallest normal number of the type, the array is refused.
 Elements that underflow below that product are accepted as zero.
+A number that is not finite is refused as well, in the sums, the scale and the tails. In the tail of $Q$ the amplitudes are multiplied first, because $x^m$ alone can overflow where they
+vanish (clarified in implementation (G1 part C)).
 
 **Steps.** Initial steps follow from the accuracy goal of $b$ bits:
 
@@ -267,6 +300,31 @@ If a check misses the goal, the step of the whole array is halved once. If it is
 function fails with an error that states the matrix, the exponent, both estimates and the goal. It never returns an
 unresolved array with a warning.
 
+*What is sampled* (clarified in implementation (G1 part C)). Weights, powers and $T$ are single arrays and are always computed with half the step too. For the Gaussian factors
+the sampled exponents are the widest, the sharpest, the two next to the switch, and every one with $\sigma$ between 4/25 and 1/4, where both rules are compared. This is done at **every** requested center, because
+the unfavorable one is not known in advance. The array that is halved consists of all exponents at one center. A matrix is accepted if $D^2\le10^{-3}$, the omitted part and the change by
+enlargement are each at most one eighth of the goal, and the total is below the goal. The total contains the larger of the omitted part and the enlargement, and the **larger** of $D^2$ and the refinement, not their sum.
+The enlargement is always observed with the first step, also when the array is halved. Just below the
+switch, rule V off the nuclei needed the half step at the binary64 goal in several test maps. That is a normal result of the check, not a failure.
+
+*Comparison near the switch* (clarified in implementation (G1 part C)). A difference of the two rules does not tell which one is wrong. Off the nuclei the rule that was **not** chosen can miss the goal while the chosen one meets it; then the array
+is refused although its value is good. This occurs at strength 0.7 already ([record](../verification/gausslet-integrals.md#part-c-record)). The difference is neither ignored nor weighted by the $D^2$ of the other rule, because a rule can
+alias unnoticed. Part D must decide how it validates inner centers at arbitrary positions; centers on nuclei, as in G2 and G3, are no evidence for these.
+
+<a id="resolution-of-the-density"></a>
+*Resolution of the density* (clarified in implementation (G1 part C)). Even nodes, odd nodes and midpoints can all miss a peak of $\kappa$ that is much narrower than the step. All checks above then agree on a wrong value. Two
+conditions are therefore tested before the sums are trusted.
+
+- *Rule U.* By [`GCM-EQ-102`](../derivations/gausslet/mapped-integrals.md#gcm-eq-102) $\ln\kappa$ changes by at most $\gamma\eta$ between neighboring nodes. A basis with $\gamma\eta>1$ for the first step is refused. A peak at a nucleus
+  has a width of about $1/\gamma$ in $u$, so nodes then lie on it. The reason for the limit is a model: for the peak $\operatorname{sech}^2(\gamma u)$ the leading relative error of the sum at $\gamma\eta=1$ is
+  $4\pi^2e^{-\pi^2}\approx2\times10^{-3}$ times the cosine of the phase of the nodes. $D$ varies with half this phase, so $D$ and the change by half the step cannot both vanish. The trial maps have $\gamma\eta\le0.09$.
+- *Rule V.* Its nodes are equally spaced in $x$, and a nucleus away from $A$ may lie between two of them. The integral of $\kappa$ from one node to the next is the difference $\Delta u$ of the reference coordinates, which contains
+  every hidden peak. A pair of neighbors counts as resolved if $\Delta u\le\frac14$ and $\gamma\Delta u\le1$. In an affine map $\Delta u=\sqrt2\sigma h_v\le0.142$ at the switch. For every other pair, with $g$ the largest amplitude,
+  $g^2e^{-v^2}\Delta u$ at the smaller $|v|$ bounds the integral between them; half the terms of the two nodes, with $g^2$ in place of $G_iG_j$, bound their share of the sum. The sum of these charges is added to the omitted part, with the step of
+  the accepted sum, so that half the step may resolve the pair. Where both rules are compared the charge is not needed: rule U sees the peak.
+
+These conditions are numerical safeguards, not proofs of convergence. They refuse some integrals that are correct, for example with large $\gamma$ and large core sizes, or with rule V where the functions vanish at the hidden peak.
+
 **Halo.** With $U$ extra sites on each side, the omitted nodes of rule U are bounded by sums of
 absolute amplitudes times Gaussians, with the weights that the integrand needs: $\kappa^{-1/2}$ for
 $w$ and $J$, $|x|^m$ for $Q$, and both $G_0$ and $G_0'$ with their $\kappa$ factors for $T$. Outside the
@@ -275,6 +333,11 @@ which each of these estimates, **relative to its own scale**, is below one eight
 the inner sum of $P$ are treated separately. Then the arrays that are linear in the tail, $w$ and $P$ at the
 smallest exponent, are computed again with four more sites on each side. A change above
 one eighth of the goal is an error.
+
+*Selection* (clarified in implementation (G1 part C)). The estimates use the largest absolute amplitude sum on each cell between two integers. The largest elements are not known before the
+quadrature. The selection uses half of $M_0$ for $w$ and the floor $2^{-8}M_0$ for the matrices, with 1/5 as the least $M_0$ of a factor by rule U. This can only
+make the halo larger; the accepted arrays are tested again with their own scale. The matrices are quadratic in the tail, so in part C only $w$ is enlarged. Density and $\kappa'$ in the tail of $T$ are bounded over the
+whole line by [`GCM-EQ-101`](../derivations/gausslet/mapped-integrals.md#gcm-eq-101).
 
 The squared norm beyond some distance is a measure of locality. It does not control these linear
 tails. In an independent binary64 probe for W652 (43 sites, twelve steps per site), ten extra sites left relative errors of
@@ -286,6 +349,8 @@ These numbers are examples. No halo is written into the code.
 [tail of the Gaussian](../derivations/gausslet/mapped-integrals.md#gin-eq-104) times the largest amplitude over the
 omitted range, which for $\kappa G_iG_j$ may exceed the value at the center. $n_v$ is the smallest integer for which
 this is below one eighth of the goal. The sample terms are repeated with four more nodes on each side.
+The largest amplitude is taken over the whole line and not only over the omitted range, and $n_vh_v$ is at least one, so that the sum of the falling Gaussian is below its integral
+(clarified in implementation (G1 part C)).
 For a constant amplitude and $h_v=0.35$, 25 nodes lose a fraction
 $4.2\times10^{-10}$, which misses the binary64 goal, and 33 nodes lose $1.7\times10^{-16}$. Again these are examples and not
 constants of the code.
@@ -399,6 +464,11 @@ build, but dyadic amplitudes alone are not enough for them. The caller must supp
 - the weighted norms of the preparation error;
 - a fine overlap table for the same width and precision;
 - the spacing with its error, the budgets, and a domain that covers sites, halo and enlargement.
+  The table of rule U needs the largest difference of two **kept** sites plus halo and enlargement; a shorter domain is refused with the basis. Rule V evaluates in addition every $|u(x)-j|$ below the last cell of the amplitudes, at the
+  nodes of its enlargement and of a comparison too; if the domain ends earlier, that factor is refused (clarified in implementation (G1 part C)).
+
+The amplitudes should be cut where the precision allows and the rest charged to the preparation error. Amplitudes kept down to $2^{-300}$ are correct, but made the binary64 line about eight times slower and the
+halo wider, and the added rounding missed the goal in one refusal test (clarified in implementation (G1 part C)).
 
 A missing or incompatible part is refused. G1 supplies such complete sets to its tests, with the command that made them. A
 production bundle with checksums and provenance comes with G4 (owner decision of 2026-12-24); the module itself reads no file.
@@ -412,7 +482,7 @@ domain of the line; powers other than 0, 1 and 2; nonpositive or nonfinite expon
 tolerance, $R_{\max}$ or $\tau_{\max}$ of the sum that is not positive and finite; a tolerance below four times the unit
 roundoff of `Real`; an integer range of the sum without $q_-<q_+$ or too large; and any **actual** exponent or weight of the sum, those of the merged term and of the
 rounded-up last node included, that is not a positive normal number of `Real`; and the same for the reported bounds of the sum ([details](#sum-evaluation)). Numerical failures are errors, never warnings: inverse not
-converged, $\gamma\varrho\ge1$, an evaluation of the map outside the range of the type, integer decision ambiguous, alignment refused, rule unresolved, goal missed after one retry, scale too small, raw overlap not equal to the identity
+converged, $\gamma\varrho\ge1$, $\gamma\eta>1$, a position [too uncertain](#finite-displacements) for the density, an evaluation of the map outside the range of the type, integer decision ambiguous, alignment refused, rule unresolved, goal missed after one retry, scale too small, raw overlap not equal to the identity
 within the goal. A zero or negative weight is reported, not refused; G2 must refuse to divide by a weight
 that is not safely away from zero.
 
@@ -420,9 +490,11 @@ There is no random state, cache or environment input. Loops over exponents may r
 parallel later since each writes its own slice. Fixed summation order is intended to make
 results repeat bit for bit for the same build, library and thread count.
 
+<a id="costs"></a>
 ## Costs
 
-All numbers in this section are operation counts or estimates, not measurements of this module.
+All numbers in this section are operation counts or estimates, not measurements of this module, except the
+[pilot of part C](../verification/gausslet-integrals.md#part-c-record).
 The example takes $1/\eta=12$, an **illustrative** halo $U=26$, 33 nodes in $v$ and $K=94$, with
 $N_u=12(n-1+2U)+1$ nodes. The real halo and window come from the rules above.
 
@@ -440,7 +512,7 @@ evaluated, the LiH axis would need $2.5\times10^8$; the discarded amplitudes wou
 estimate, which this design does not have. Each evaluation takes about 20 primitive Gaussians, plus the error
 bound. This can dominate: one microsecond each would cost 150 to 360 s before any check. Refinement, enlargement and a possible retry with
 half the steps, which costs about four times as much for the products and evaluations of $P$, come in addition. The pilot of part C therefore times the evaluation at
-general points and the table, and that of part D the mixture of both rules, **before** the pair factors are written.
+general points and the table (done: 11 microseconds in binary64, see the record), and that of part D the mixture of both rules, **before** the pair factors are written.
 In 256-bit arithmetic every operation is slower by a factor that must be measured. A goal near full 256-bit accuracy
 also multiplies nodes on both levels, halo and terms, and is not planned for these sizes.
 
