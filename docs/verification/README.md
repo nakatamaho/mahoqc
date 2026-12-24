@@ -67,6 +67,8 @@ Decision record: owner decision of 2026-12-09 on the test run time.
   closure run, because other work loaded the shared host. The exception covers
   that run only; every affected test and its measured time per configuration
   are in the [M7 closure run](ci.md#closure-run).
+  On 2026-12-24 the owner accepted the same for the
+  [M8 closure run](rdm.md#closure-timing), again for that run only.
 - **Reference data.** Reference data are representative cases, not exhaustive
   grids: every case type of a verification plan is present, with a sample of
   the combinations where there are many, about 1 MB per module.

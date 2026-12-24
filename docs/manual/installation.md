@@ -1,6 +1,6 @@
 # Installation
 
-Verified at M7
+Verified at M8
 
 This page tells you how to build the MahoQC executables, which scalar types a
 build provides, and how to run the tests. The authoritative statements are in

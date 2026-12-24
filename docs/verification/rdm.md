@@ -1591,7 +1591,7 @@ the implementer; the reviewer repeated it separately with the same output.
 <a id="closure-run"></a>
 ## Closure run, 2026-12-24
 
-By Claude Code, on the part F tree. The product code is that of `bf27b53`. Only this record and the status text of the roadmap changed afterwards.
+By Claude Code, on the part F tree. The product code is that of `bf27b53`. This record and the status text of the roadmap changed afterwards, and the [version text](#closure-ci).
 
 **Whole suites.** All default tests, with the regressions of M0 to M8, ran once in each configuration with `ctest -j2`, nice 19 and one BLAS thread,
 one configuration after another on the shared six-core host. No test failed, was skipped or was repeated, and the builds gave no compiler warning.
@@ -1634,13 +1634,24 @@ Substitutions and limits of this audit:
   revision was given by hand. The CI jobs with MPLAPACK build it with the script and read the manifest with the same command.
 - The builds used at most four processes.
 - The long tests were not run here, except `mp2-oracle-regeneration` and `mp2-oxygen-113`, which passed in a Release build with four types.
-  The others take about an hour and are left to the CI job `long`.
+  All 19 passed in the CI job `long`, below.
+
+<a id="closure-ci"></a>
+**CI of the part F commit `cf2ad69`.** The run of the push,
+[51529488710](https://github.com/nakatamaho/mahoqc/actions/runs/51529488710), succeeded in every job (Clang 437 of 437 tests, both
+four-type jobs 615 of 615). The job `long`, started by hand in the
+[run 51529502360](https://github.com/nakatamaho/mahoqc/actions/runs/51529502360), passed 19 of 19 in 2718 s of test time. It configures, builds and selects
+as the installation page prints for the long tests, in the build directory `build`, and through `tools/ci/run-ctest.sh`.
+
+**Version text.** After these runs `provenance.version` changed from the constant `0.0.0` to the commit date and the milestone
+([record](io.md#version-text)). Only its own tests were run for this change; no whole suite was repeated.
 
 <a id="closure-timing"></a>
 **Times above the target.** Other work used most of the processors; sampled one-minute loads were between 4.5 and 6.3. The table lists every test above the
 [roughly 30 s target](README.md#test-run-time) in at least one configuration, in CTest wall seconds; bold marks the values above 30 s and a dash a test
 not registered there. In Release only `rdm-ci-states-oracle` and, with Clang, `regression-tools-tests` are above it. No test was
-shortened, relabelled or dropped. The owner has not yet decided on these times.
+shortened, relabelled or dropped. On 2026-12-24 the owner accepted these 66 tests as an exception for this run only,
+because of the load.
 
 | Test | `pi-dev` | `pi-clang` | `pi-full` | `pi-full-release` |
 | --- | ---: | ---: | ---: | ---: |
@@ -1712,8 +1723,4 @@ shortened, relabelled or dropped. The owner has not yet decided on these times.
 | `scf-executable-binary64-53` | **31.26** | 2.99 | 19.62 | 0.92 |
 
 <a id="closure-open"></a>
-**Open for the closure of M8:**
-
-- the CI job `long` on the part F commit. It is the evidence for the last command of the installation page, which stays at "Verified at M7" until then;
-- the decision of the owner on the times above the target;
-- the acceptance by the owner.
+**Open for the closure of M8:** the acceptance by the owner.

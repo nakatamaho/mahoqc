@@ -79,8 +79,8 @@ from CI vectors and their calibration) is implemented, reviewed and judged on 20
 matrices, natural orbitals and conditions of CI states, and the last calibration) is implemented, reviewed, judged and corrected on 2026-12-24. Part E (`ci.density` in
 `mahoqc-ci`, its files, memory plan and manual) likewise on 2026-12-24. Part F (regression cases, samples, external
 comparison, manual and a second AI reading of the sources) is reviewed and judged on 2026-12-24. The
-[closure run](docs/verification/rdm.md#closure-run) passed on the same day. Open for the closure: the
-[remaining points](docs/verification/rdm.md#closure-open), with the acceptance by the owner.
+[closure run](docs/verification/rdm.md#closure-run) and the long checks passed on the same day. The
+acceptance by the owner is open.
 
 ## Exit criteria for every milestone
 
