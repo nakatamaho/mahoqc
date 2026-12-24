@@ -1,6 +1,6 @@
 # Coupled cluster: the `cc` module and `mahoqc-cc`
 
-M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Nothing is implemented. This document maps the
+M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Part A is implemented, reviewed and judged (AI agents, 2026-12-24): the [neutral interfaces](#neutral-interfaces), the C++ module with [amplitudes](#amplitudes), [interface](#contraction-interface) and [AO backend](#ao-backend), and the [verifier and mathematical checks](../verification/cc.md#record-part-a-verifier). Parts B to G are not implemented. This document maps the
 [formulation](../formulation/cc/cc.md) to software; it defines no mathematics.
 See the [derivation](../derivations/cc/cc.md), the [notes](../notes/cc/m9-cc-notes.md) with the owner
 decisions, and the [verification plan](../verification/cc.md).
@@ -15,7 +15,7 @@ decisions, and the [verification plan](../verification/cc.md).
 | Other integral representations later | Tagged coefficient matrices are arguments; no operation returns the AO tensor |
 | Residual separate from the solver | [Residual](#residual), [solver](#solver) |
 | Terms usable for a later Jacobian-vector product [`CC-EQ-024`](../formulation/cc/cc.md#cc-eq-024) | Every term is a product of blocks and at most two amplitude factors, with dressing as the only place where singles enter |
-| Independent determinant verifier | [`cc-oracle.py`](../verification/cc.md#independent-verifier), planned |
+| Independent determinant verifier | [`cc-oracle.py`](../verification/cc.md#record-part-a-verifier), implemented, reviewed and judged |
 | Complex orbitals not prevented | [Complex scalars](#complex-scalars) |
 | Memory limit only, no disk | [Memory](#memory) |
 | Portability | [Portability](#portability) |
@@ -23,7 +23,7 @@ decisions, and the [verification plan](../verification/cc.md).
 <a id="modules"></a>
 ## Modules and dependencies
 
-`cc` is in [layer 4](architecture.md) and depends on `core`, `linalg`, `scf`, `symmetry` and `posthf` through public headers. It does not
+`cc` is in [layer 4](architecture.md) and may depend on `core`, `linalg`, `scf`, `symmetry` and `posthf` through public headers; it links what it uses, in part A `core` and `linalg` (clarified in implementation (M9 part A)). It does not
 depend on `ci` or `rdm`; the comparison with full CI is made by tests and by the regression harness. JSON, `io`, `system`, `basis`,
 `integrals` and the SCF driver belong to the application, as for M6.
 
@@ -39,6 +39,35 @@ extraction and not a move: the public part computes and measures, and the caller
 Acceptance: MP2 and SCF results, messages and the order of errors do not change. The outputs of **every** program that links the changed modules are compared with the
 previous commit over the regression and sample inputs: `mahoqc-scf`, `mahoqc-mp2`, `mahoqc-ci`, `mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies`, and
 `mahoqc-symmetry` if its target graph changes. This comparison is made by running the programs, not by running the regression tests. The new ROHF logic has its own tests and is not added to the MP2 path.
+
+<a id="neutral-interfaces"></a>
+### Neutral interfaces (clarified in implementation (M9 part A))
+
+The three headers are public, compiled into `posthf` and `scf`, and instantiated for the enabled real types. No text, input path or limit of a method is in them.
+A numerical or structural failure of the data is a status, not an exception; only the allocation of memory and, for the extrapolation, a violated argument contract throw.
+
+[`reference.hpp`](../../modules/posthf/include/mahoqc/posthf/reference.hpp) measures one spin at a time, so that RHF, UHF and ROHF use the same functions. The caller supplies the orbitals and
+energies of the spin; for ROHF they are the semicanonical ones. There is no ROHF logic in the header.
+
+| Function | Returns | Left to the caller |
+| --- | --- | --- |
+| `achieved_convergence(history)` | Magnitude of the last energy change and the last residual; nothing if the last row has no energy change | Limits, strictness of the comparison |
+| `metric_defect(c, overlap)` | Frobenius norm of $C^T S C-I$ | $a_K$ |
+| `energy_defect(c, fock, energies)` | Frobenius norm of $C^T F C-\operatorname{diag}(\epsilon)$ for the **given** energies | Maximum over the spins, the gap limit $g$ |
+| `reference_gap(energies, occupied)` | Lowest virtual minus highest occupied energy; no gap if either class is empty | Comparison with $g$ |
+| `select_core(energies, occupied, count, labels)` | The `count` lowest occupied orbitals in ascending index order (equal energies: lower index first), the cut gap, and whether the cut splits a symmetry copy; no cut gap for a core of none or all | Comparison with $g$; which of the two findings is reported first |
+
+`ReferenceStatus` is `measured`, `inconsistent` (shapes or counts), `nonfinite_entry` or `nonfinite_result`; other fields have a meaning only for `measured`. Labels are optional and are read only at a cut.
+An unresolved cut is not a status, because the limit belongs to the caller: the function returns the gap, zero included.
+
+[`rank.hpp`](../../modules/posthf/include/mahoqc/posthf/rank.hpp) has the class `InvariantRanks`, which borrows the adaptation and the catalogue and returns a `RankDecision` for four species in any order.
+`RankStatus` is `resolved`, `inconsistent`, `unresolved` (no unique integer in the interval), `unresolved_precision` and `vacuous_allowance` (the character allowance), `product_range` or `sum_range` (integer overflow).
+Without symmetry every rank is one. Only `resolved` with rank zero permits an omission.
+
+[`extrapolation.hpp`](../../modules/scf/include/mahoqc/scf/extrapolation.hpp) has `extrapolate(gram, conditioning_limit, affine_limit)`. The caller scales its vectors and forms the Gram matrix; the function
+owns the division by the largest diagonal, the solve and the tests, and returns the coefficients or the reason of the rejection: `nonpositive_scale`, `nonfinite`, `eigensolver`, `ill_conditioned`, `affine_sum`, `backward_error`,
+tested in this order. The limits of the [M3 policy](scf.md#diis-proposed-numerical-test) are $64e$ and $8\sqrt e$. The order is one to eight; any other shape is `internal_error`. Pruning, the retry, the assembly of the
+extrapolated vector and its finiteness stay with the caller. A zero Gram matrix is a rejection; the caller recognizes zero vectors before it forms one.
 
 The per-spin core selection serves all three references; for ROHF `cc` passes it the [semicanonical](#reference) orbitals and energies. The rule of [M7](ci.md) for ROHF, a common core of closed orbitals, is not used here. The rectangular transformation of M6 is **not** reused: it takes one coefficient matrix per spin, evaluates scalar dots and
 prunes by species, while the dressed blocks need different matrices for creation and annihilation indices and are formed in every iteration.
@@ -116,6 +145,21 @@ Their spin projection (7), (8) acts after the amplitudes are found and leaves th
 The stability of the reference is not checked, nor is spin purity. For UHF and ROHF the CCSD wave function is not a spin eigenfunction in general; the output says
 that $\langle\hat{\mathcal S}^2\rangle$ is that of the reference only.
 
+<a id="amplitudes"></a>
+## Amplitudes
+
+Clarified in implementation (M9 part A). [`Amplitudes`](../../modules/cc/include/mahoqc/cc/amplitudes.hpp) holds either the blocks of
+[`CC-EQ-012`](../formulation/cc/cc.md#cc-eq-012) or the closed-shell set of [`CC-EQ-018`](../formulation/cc/cc.md#cc-eq-018). This is the one definition of the index order; the first index varies fastest.
+
+| Array | Element | Index order |
+| --- | --- | --- |
+| Singles of spin $\sigma$ | $t_i^{a,\sigma}$ | $(a,i)$ |
+| Doubles $\alpha\alpha$, $\beta\beta$, $\alpha\beta$ | $t_{ij}^{ab,\sigma\tau}$ | $(a,b,i,j)$, with $a,i$ of the first and $b,j$ of the second spin |
+
+- The matrix $(a,b)$ of a pair $ij$ is contiguous and is the `T` of `pair_ladder`. Every block is held in full. The block $\beta\alpha$ is not held; it follows from [`CC-EQ-012`](../formulation/cc/cc.md#cc-eq-012).
+- The closed-shell set has one matrix of singles and the $\alpha\beta$ block. It exists for real scalars only; with a complex scalar it does not compile. Asking for a block that is not held is an `internal_error`.
+- Indices count the active orbitals of their spin from zero. A class may be empty. Negative numbers, and numbers of elements beyond the range of `Index`, are an `internal_error` for both spins before anything is allocated. An object that was moved from can only be assigned to or destroyed.
+
 <a id="contraction-interface"></a>
 ## Contraction interface
 
@@ -140,6 +184,23 @@ with one one-body operator $h$ and one interaction and keeps them for its lifeti
 - `fock` must not be mapped to `scf::spin_fock`, whose contract is a symmetric density. For $t_1=0$ and real orbitals both agree, which is a test.
 - An implementation knows nothing of amplitudes other than the matrices `T` it is given. It states its workspace per call in advance, for the [plan](#memory).
 
+<a id="interface-contracts"></a>
+**Contracts of the C++ interface** (clarified in implementation (M9 part A)), [`contraction.hpp`](../../modules/cc/include/mahoqc/cc/contraction.hpp):
+
+| Operation | Result, first index fastest | Workspace of the AO backend, elements |
+| --- | --- | --- |
+| `fock` | Two $n\times n$ matrices $(\mu,\nu)$; the densities are passed as $(\nu,\mu)$ | $n^2$ |
+| `block` | $(p,q,r,s)$ in the order of `K1` to `K4` | at most $2n^3$ |
+| `pair_ladder` | $Q(p,q)$, $p$ of `L1`, $q$ of `L2`, as the four views $ab$, $ak$, $kb$, $kl$ | $2bn^2$, and $Q$ of one pair, at most $n^2$; here $b$ is the smaller of 32 and the number of pairs sent |
+| `hole_slice` | $(b,d,c)$; the hole is given as a `hole` coefficient matrix and the number of its column | at most $2n^3$ |
+
+- The bounds hold for at most $n$ columns in each class and at most $n$ for holes and particles together; the functions `fock_workspace`, `block_workspace`, `pair_ladder_workspace` and `hole_slice_workspace` give the exact number for any shape. They depend on shapes only. A backend allocates nothing else that grows with the problem.
+- The caller owns results and workspace. Results are overwritten and must not share memory with the workspace or the inputs; inputs may be the same object.
+- The checks of tags, AO dimension, sizes, range of the hole and workspace are made once in the base class, for every backend, before the backend is called. The base class also returns at once for an empty result. A violation is an `internal_error`. Results are not tested for overflow of the scalar type; the caller does that.
+- `pair_ladder` asks for `T` through a function of the pair number, once per pair and in ascending order, and calls the consumer once per pair in the same order. The matrices need not be contiguous with each other, so a triangular selection needs no copy.
+- In the CCSD terms $Y$ equals $C$ over virtual columns, thus `R1` and `R2` are not dressed, and `L1` and `L2` have $X=C$ over occupied columns.
+- The spins of an operation name the electrons. An interaction independent of spin ignores them.
+
 The signatures suffice for other representations without a stored tensor over virtual indices. For real AO functions:
 
 | Operation | Fitted factors, $(\mu\nu\vert\lambda\kappa)=\sum_QB^Q_{\mu\nu}B^Q_{\lambda\kappa}$ | Diagonal two-index interaction, $(\mu\nu\vert\lambda\kappa)=\delta_{\mu\nu}\delta_{\lambda\kappa}V_{\mu\lambda}$ |
@@ -154,10 +215,14 @@ This is an argument for the signatures and no design for those milestones.
 A second implementation in the tests evaluates each operation by direct sums over a small dense tensor. It runs the residual on models
 given by $h$ and $(pq|rs)$ only and counts requests. The library never forms the folded operator [`CC-EQ-025`](../formulation/cc/cc.md#cc-eq-025); a comparison that uses it needs one matrix per spin.
 
+<a id="ao-backend"></a>
 ### AO backend
 
 The tensor is the resident unpacked [M2 tensor](integrals.md#ordering), first index fastest. The ladder contracts, for each AO pair $(\lambda\kappa)$, the contiguous
 matrix $(\mu\nu|\cdot\cdot)$ with $A^{\nu\kappa}$ (the free indices $\mu,\lambda$ remain) for a batch of pairs $ij$. No reordered copy of the tensor is made. Blocks are transformed for one hole at a time, so an intermediate has at most $n^3$ elements.
+
+Clarified in implementation (M9 part A), [`ao_backend.cpp`](../../modules/cc/src/ao_backend.cpp). $A(\nu,ij,\kappa)$ and $B(\mu,ij,\lambda)$ are stored with the pair in the middle, so that one matrix product per $(\lambda\kappa)$ serves the whole batch; the intermediates of forming $A$ and of projecting $B$ use the other of the two arrays.
+A hole in any of the four places of a block is reached by the permutation symmetry of the real tensor, and of several `hole` indices the one with the fewest columns is taken one at a time. The tensor is referred to, not copied; its symmetry is a precondition and is not tested. The library is instantiated for the enabled real types; complex numbers are handled by the test backend only.
 
 | Step per iteration | Multiply–adds, leading term |
 | --- | --- |
@@ -322,6 +387,24 @@ The limit accepts or refuses. It never changes a batch, an order of summation or
 | $n=3$, $o_{\alpha}=3$, $o_{\beta}=2$ | 4232 | 256 | 0 |
 
 These are values of the formulas, not measurements. A smaller `diis_size` is the user's way to reduce memory. It changes the iterations; at convergence to the same solution the energies agree within the accuracy of the stopping rule, but another history may also fail or reach another solution.
+
+<a id="array-access"></a>
+### Access to the stored arrays
+
+Clarified in implementation (M9 part A), for parts B, C and E. The arrays of the tables suffice, and no number of the plan changes, if they are used as follows. These are rules for the schedule, not measurements.
+
+| Array | Rule |
+| --- | --- |
+| $(ki\vert lj)$, later $\mathcal W_{klij}$ | It stays in the order $k,i,l,j$ of `block`. For equal spins antisymmetrize it in $i,j$ in place **before** the ladder adds $Q$. For fixed $l,j$ the product of $t(ab,k)$ and $\mathcal W(k,i)$ goes directly into the residual |
+| $(ki\vert lc)$ | For fixed $l,c$ the doubles are read as the matrix $(a,k)$ in place, with leading dimension $v_sv_u$. The exchange counterpart of the closed shell uses the pair symmetry of the amplitudes and the stride of the other hole |
+| Mixed doubles read as $\beta\alpha$ | The element is the stored $\alpha\beta$ element $(c,a,l,k)$, where $a$ is not the fastest index. Read it by index, or reuse **one** reordered factor of the ring phase, at most $q^2$ elements, at a time when that phase does not need it. No permanent copy of the $\beta\alpha$ block, of $u$ or of $\mathcal W$ exists |
+| $(lj\vert ck)$ in the triples | Request it directly, or take the complex conjugate of $(jl\vert kc)$ of the undressed integrals. For complex orbitals an exchange of the indices of one pair alone is wrong |
+| Fock matrices | Both results of `fock` and its $n^2$ workspace are within the $10n^2$ and $20n^2$ elements, also for the closed shell. After a closed-shell call the storage of the beta result serves the half transformation. The densities and the workspace are released before later scratch arrays and $Q$ are allocated |
+
+<a id="model-embedding"></a>
+**Test design for part B** (clarified in implementation (M9 part A)). The cases of the [fixture](../verification/cc.md#record-part-a-verifier) have different numbers of orbitals, different $h$ and three independent blocks of integrals for the two spins, while the dense test backend has one $h$ and one tensor.
+No other backend is needed: take the direct sum of the alpha and the beta orbitals as the AO space. The coefficients of each spin are columns of the unit matrix, disjoint for the two spins; $h$ is block diagonal; the tensor has the blocks $\alpha\alpha$, $\alpha\beta$, $\beta\beta$ and, by exchange of the electrons, $\beta\alpha$, and every other element is zero.
+The density of each spin contains the columns of its own frozen orbitals.
 
 <a id="determinism"></a>
 ## Determinism

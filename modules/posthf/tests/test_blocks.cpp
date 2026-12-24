@@ -6,6 +6,7 @@
 #include <set>
 #include <stdexcept>
 #include <string_view>
+#include <type_traits>
 
 namespace {
 using namespace mahoqc;
@@ -32,6 +33,17 @@ void refuses(ErrorKind kind, F f, const char* reason = "", const char* location 
         return;
     }
     throw std::runtime_error(std::string("missing refusal: ") + reason);
+}
+// The whole text and no location, as the callers of MP2 received them before the
+// rank decision had a neutral status.
+template <class F> void says(ErrorKind kind, std::string_view text, F f) {
+    try {
+        f();
+    } catch (const Error& e) {
+        check(e.kind() == kind && e.what() == text && e.location().empty(), e.what());
+        return;
+    }
+    throw std::runtime_error("missing refusal: " + std::string(text));
 }
 template <RealScalar R> Matrix<R> eye(Index n) {
     Matrix<R> m(n, n);
@@ -84,6 +96,30 @@ template <RealScalar R> void ranks() {
     };
     check(shifted(R(64)) == 1, "expanded C1 trace");
     refuses(ErrorKind::numerical_failure, [&] { shifted(R(512)); }, "invariant rank");
+    says(ErrorKind::numerical_failure, "Unresolved MP2 invariant rank", [&] { shifted(R(512)); });
+    says(ErrorKind::internal_error, "Inconsistent MP2 symmetry mapping",
+         [&] { Ranks<R>(&a, nullptr); });
+    says(ErrorKind::internal_error, "Inconsistent MP2 symmetry mapping",
+         [&] { Ranks<R>(&a, &catalogue)({0, 0, 0, 1}); });
+    {
+        sym::Adaptation<R> large;
+        const sym::SpeciesSet<R> none;
+        large.blocks = {{"", 1, 1, 0, false, sym::AtomicSpecies{unlimited, -1}}};
+        says(ErrorKind::unsupported, "MP2 tensor size out of range",
+             [&] { Ranks<R>(&large, &none)({0, 0, 0, 0}); });
+        large.class_sizes = {unlimited, 1};
+        says(ErrorKind::unsupported, "MP2 payload sum out of range",
+             [&] { Ranks<R>(&large, &none); });
+    }
+    // q eps = 1 leaves no precision, q eps = 1/64 an allowance above 1/4. In the
+    // other types no Index is that large.
+    if constexpr (std::is_same_v<R, Binary32> || std::is_same_v<R, Binary64>) {
+        constexpr Index whole = std::is_same_v<R, Binary32> ? Index{1} << 23 : Index{1} << 52;
+        check(math::from_integer<R>(whole) * eps == 1, "the inverse of the precision");
+        says(ErrorKind::numerical_failure, "Unresolved MP2 precision", [] { allowance<R>(whole); });
+        says(ErrorKind::numerical_failure, "Vacuous MP2 allowance",
+             [] { allowance<R>(whole / 64); });
+    }
     // Corrupt one-class catalogue: (1/eps,0,1,1) encloses roughly
     // [-128,128]. The first admissible integer is zero absent the width gate.
     a.blocks.clear();

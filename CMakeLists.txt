@@ -115,6 +115,7 @@ add_subdirectory(modules/scf_gradient)
 add_subdirectory(modules/rdm)
 add_subdirectory(modules/posthf)
 add_subdirectory(modules/ci)
+add_subdirectory(modules/cc)
 
 # The basis-set data directory: a mirror of the source directory in the build
 # tree (cmake/MahoqcDataMirror.cmake), and installed after any earlier

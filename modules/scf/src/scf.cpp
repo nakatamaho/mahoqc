@@ -5,6 +5,7 @@
 #include "mahoqc/core/error.hpp"
 #include "mahoqc/core/index.hpp"
 #include "mahoqc/linalg/operations.hpp"
+#include "mahoqc/scf/extrapolation.hpp"
 
 #include "mahoqc/linalg/thin_svd.hpp"
 #include <map>
@@ -185,37 +186,11 @@ template <class R> Matrix<R> restart_coordinates(const Matrix<R>& c, Index occup
 
 namespace detail {
 
-template <class R> bool affine_ok(const Vector<R>& solution, const R& limit) {
-    R sum(0);
-    for (Index i = 0; i < solution.size() - 1; ++i) { sum += solution(i); }
-    return math::is_finite(sum) && math::abs(R(sum - R(1))) <= limit;
-}
-
-template <class R> bool backward_error_ok(const Matrix<R>& a, const Vector<R>& z, const R& limit) {
-    R z_norm(0), a_norm(0), residual(0);
-    const Index last = z.size() - 1;
-    for (Index i = 0; i <= last; ++i) {
-        if (!math::is_finite(z(i))) { return false; }
-        z_norm = std::max(z_norm, math::abs(z(i)));
-        R sum(0), row_norm(0);
-        for (Index j = 0; j <= last; ++j) {
-            sum += a(i, j) * z(j);
-            row_norm += math::abs(a(i, j));
-        }
-        const R delta = sum - R(i == last ? 1 : 0);
-        if (!math::is_finite(delta) || !math::is_finite(row_norm)) { return false; }
-        residual = std::max(residual, math::abs(delta));
-        a_norm = std::max(a_norm, row_norm);
-    }
-    const R denominator = a_norm * z_norm + R(1);
-    return math::is_finite(denominator) && residual / denominator <= limit;
-}
-
 namespace {
 
-// DII-EQ-002, with the design's two common rescalings and bordered checks.
-template <class R> std::optional<Matrix<R>> extrapolate(const std::deque<Pair<R>>& pairs,
-                                                        const R& epsilon, const R& affine_limit) {
+// DII-EQ-002: the common scaling of the errors, the Gram matrix and the trial Fock.
+template <class R> std::optional<Matrix<R>> extrapolate_fock(const std::deque<Pair<R>>& pairs,
+                                                             const R& epsilon, const R& affine_limit) {
     const auto count = static_cast<Index>(pairs.size());
     const Index rank = pairs.back().error.rows();
     const Index columns = pairs.back().error.columns();
@@ -228,8 +203,7 @@ template <class R> std::optional<Matrix<R>> extrapolate(const std::deque<Pair<R>
         }
     }
     if (scale == R(0)) { return std::nullopt; }
-    Matrix<R> a(count + 1, count + 1);
-    R largest(0);
+    Matrix<R> gram(count, count);
     for (Index m = 0; m < count; ++m) {
         for (Index n = 0; n <= m; ++n) {
             R value(0);
@@ -239,45 +213,16 @@ template <class R> std::optional<Matrix<R>> extrapolate(const std::deque<Pair<R>
                              (pairs[static_cast<std::size_t>(n)].error(i, j) / scale);
                 }
             }
-            a(m, n) = a(n, m) = value;
+            gram(m, n) = gram(n, m) = value;
         }
-        largest = std::max(largest, a(m, m));
-        a(m, count) = a(count, m) = R(1);
     }
-    if (!positive(largest) || !finite<R>(a)) { return std::nullopt; }
-    for (Index m = 0; m < count; ++m) {
-        for (Index n = 0; n < count; ++n) { a(m, n) /= largest; }
-    }
-    Matrix<R> u = a.clone();
-    Vector<R> eigenvalues;
-    try {
-        eigenvalues = eigen(u, "DIIS bordered solve");
-    } catch (const Error& error) {
-        if (error.kind() != ErrorKind::numerical_failure) { throw; }
-        return std::nullopt;
-    }
-    R smallest = math::abs(eigenvalues(0));
-    largest = smallest;
-    for (Index j = 1; j <= count; ++j) {
-        const R magnitude = math::abs(eigenvalues(j));
-        smallest = std::min(smallest, magnitude);
-        largest = std::max(largest, magnitude);
-    }
-    const R conditioning_limit = R(64) * epsilon;
-    if (!positive(largest) || smallest / largest <= conditioning_limit) { return std::nullopt; }
-    Vector<R> z(count + 1);
-    for (Index j = 0; j <= count; ++j) {
-        const R value = u(count, j) / eigenvalues(j);
-        for (Index i = 0; i <= count; ++i) { z(i) += u(i, j) * value; }
-    }
-    if (!affine_ok(z, affine_limit) || !backward_error_ok(a, z, conditioning_limit)) {
-        return std::nullopt;
-    }
+    const Extrapolation<R> solved = extrapolate<R>(gram, R(64) * epsilon, affine_limit);
+    if (solved.status != ExtrapolationStatus::accepted) { return std::nullopt; }
     Matrix<R> result(rank, columns);
     for (Index m = 0; m < count; ++m) {
         const auto& fock = pairs[static_cast<std::size_t>(m)].fock;
         for (Index j = 0; j < columns; ++j) {
-            for (Index i = j % rank; i < rank; ++i) { result(i, j) += z(m) * fock(i, j); }
+            for (Index i = j % rank; i < rank; ++i) { result(i, j) += solved.coefficients(m) * fock(i, j); }
         }
     }
     for (Index j = 0; j < columns; ++j) {
@@ -296,7 +241,7 @@ Matrix<R> trial_fock(std::deque<Pair<R>>& pairs, Pair<R> current, const R& epsil
     pairs.push_back(std::move(current));
     if (pairs.size() > 8) { pairs.pop_front(); ++row.diis_evicted; }
     while (pairs.size() > 1) {
-        if (auto trial = extrapolate(pairs, epsilon, metric_limit)) {
+        if (auto trial = extrapolate_fock(pairs, epsilon, metric_limit)) {
             row.diis_vectors = static_cast<Index>(pairs.size());
             return std::move(*trial);
         }
@@ -736,9 +681,7 @@ ScfResult<Real> solve(const ScfProblem<Real>& p, const ScfOptions<Real>& o,
 // Internal entry points are also linked by the DIIS unit tests.
 #define MAHOQC_INSTANTIATE_DIIS(Real)                                                         \
     template Matrix<Real> detail::trial_fock(std::deque<detail::Pair<Real>>&, detail::Pair<Real>, \
-                                             const Real&, const Real&, Iteration<Real>&);     \
-    template bool detail::affine_ok(const Vector<Real>&, const Real&);                        \
-    template bool detail::backward_error_ok(const Matrix<Real>&, const Vector<Real>&, const Real&)
+                                             const Real&, const Real&, Iteration<Real>&)
 MAHOQC_INSTANTIATE_DIIS(std::type_identity_t<Binary32>);
 MAHOQC_INSTANTIATE_DIIS(std::type_identity_t<Binary64>);
 #if defined(MAHOQC_ENABLE_BINARY128)

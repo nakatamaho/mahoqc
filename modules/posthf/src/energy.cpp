@@ -1,6 +1,5 @@
 #include "energy.hpp"
-#include "mahoqc/linalg/operations.hpp"
-#include <numeric>
+#include "mahoqc/posthf/reference.hpp"
 
 namespace mahoqc::posthf {
 namespace detail {
@@ -15,6 +14,14 @@ using linalg::Vector;
 template <RealScalar R> void finite(const R& x, const char* what) {
     if (!math::is_finite(x))
         failure(std::string("nonfinite ") + what);
+}
+
+// The MP2 texts for a status of a reference measurement.
+void measured(ReferenceStatus status, const char* entry, const char* result) {
+    mapping(status != ReferenceStatus::inconsistent);
+    if (status != ReferenceStatus::measured)
+        failure(std::string("nonfinite ") +
+                (status == ReferenceStatus::nonfinite_entry ? entry : result));
 }
 
 template <RealScalar R> void validate(const Mp2Reference<R>& ref, Mp2Result<R>& out) {
@@ -80,38 +87,10 @@ template <RealScalar R> void validate(const Mp2Reference<R>& ref, Mp2Result<R>& 
             failure(std::string("achieved ") + name + "=" + format_decimal(value) +
                     " must be below " + format_decimal(gate));
     };
-    achieved("energy change", math::abs(*last.energy_change), out.energy_change);
-    achieved("orbital gradient", last.max_residual, out.orbital_gradient);
-}
-
-// Frobenius defect in the retained MO frame. Scale before squaring so that
-// neither tiny diagnostics nor a large (finite) entry lose their range.
-template <RealScalar R>
-R defect(const Matrix<R>& c, linalg::ConstMatrixView<R> op, const Vector<R>* energies = nullptr) {
-    using enum linalg::Transpose;
-    const Index n = c.columns();
-    Matrix<R> temp(c.rows(), n), mo(n, n);
-    linalg::multiply(none, none, R(1), op, c, R(0), temp);
-    linalg::multiply(transpose, none, R(1), c, temp, R(0), mo);
-    R scale = 0;
-    for (Index j = 0; j < n; ++j) {
-        mo(j, j) -= energies ? (*energies)(j) : R(1);
-        for (Index i = 0; i < n; ++i) {
-            finite(mo(i, j), "MO defect");
-            scale = math::max(scale, math::abs(mo(i, j)));
-        }
-    }
-    if (scale == 0)
-        return R(0);
-    R sum = 0;
-    for (Index j = 0; j < n; ++j)
-        for (Index i = 0; i < n; ++i) {
-            const R x = mo(i, j) / scale;
-            sum += x * x;
-        }
-    const R norm = scale * math::sqrt(sum);
-    finite(norm, "defect norm");
-    return norm;
+    const auto reached = achieved_convergence<R>(s.history);
+    mapping(reached.has_value());
+    achieved("energy change", reached->energy_change, out.energy_change);
+    achieved("orbital gradient", reached->residual, out.orbital_gradient);
 }
 
 template <RealScalar R> void gates(const Mp2Reference<R>& ref, Mp2Result<R>& out) {
@@ -140,11 +119,16 @@ template <RealScalar R> void gates(const Mp2Reference<R>& ref, Mp2Result<R>& out
             finite(e(i), "orbital energy");
             scale = math::max(scale, math::abs(e(i)));
         }
-        const R metric = defect<R>(c, p.overlap);
+        const auto checked = [](const ReferenceDefect<R>& defect) -> R {
+            measured(defect.status, "MO defect", "defect norm");
+            return defect.value;
+        };
+        const R metric = checked(metric_defect<R>(c, p.overlap));
         if (metric > out.metric)
             failure(std::string(name) + " metric=" + format_decimal(metric) +
                     " gate=" + format_decimal(out.metric));
-        out.canonical_defect = math::max(out.canonical_defect, defect<R>(c, physical, &e));
+        out.canonical_defect =
+            math::max(out.canonical_defect, checked(energy_defect<R>(c, physical, e)));
     };
     spin(s.coefficients, f.alpha, s.orbital_energies, "alpha");
     if (u)
@@ -158,16 +142,10 @@ template <RealScalar R>
 void boundary(Mp2Selection<R>& sel, const Vector<R>& e, Index occ, const R& gate,
               const char* name) {
     sel.active_virtual = e.size() - occ;
-    if (!occ || !sel.active_virtual)
-        return;
-    R high = e(0), low = e(occ);
-    for (Index i = 1; i < occ; ++i)
-        high = std::max(high, e(i));
-    for (Index a = occ + 1; a < e.size(); ++a)
-        low = std::min(low, e(a));
-    sel.gap = low - high;
-    finite(*sel.gap, "reference gap");
-    if (*sel.gap <= gate)
+    const auto found = reference_gap<R>(e, occ);
+    measured(found.status, "orbital energy", "reference gap");
+    sel.gap = found.value;
+    if (sel.gap && *sel.gap <= gate)
         failure(std::string(name) + " reference gap=" + format_decimal(*sel.gap) + " must exceed " +
                 format_decimal(gate));
 }
@@ -176,35 +154,21 @@ template <RealScalar R>
 void freeze(Mp2Selection<R>& sel, const Vector<R>& e, Index occ, Index count, const R& gate,
             const char* name, const std::vector<scf::OrbitalLabel>& labels) {
     sel.active_occupied = occ - count;
-    if (!count)
-        return;
-    auto& ids = sel.frozen;
-    ids.resize(static_cast<std::size_t>(occ));
-    std::iota(ids.begin(), ids.end(), Index(0));
-    std::stable_sort(ids.begin(), ids.end(), [&](Index l, Index r) { return e(l) < e(r); });
-    const auto cut = static_cast<std::size_t>(count);
-    if (count < occ) {
-        sel.freeze_gap = e(ids[cut]) - e(ids[cut - 1]);
-        finite(*sel.freeze_gap, "freeze gap");
+    auto core = select_core<R>(e, occ, count, labels);
+    measured(core.status, "orbital energy", "freeze gap");
+    if (core.gap) {
         const std::string where = std::string(name) + " frozen boundary " + std::to_string(count);
-        if (!labels.empty()) {
-            mapping(std::ssize(labels) == e.size());
-            std::vector<bool> frozen(ids.size());
-            for (std::size_t i = 0; i < cut; ++i)
-                frozen[static_cast<std::size_t>(ids[i])] = true;
-            for (std::size_t i = 1; i < ids.size(); ++i)
-                if (labels[i].row && frozen[i] != frozen[i - 1])
-                    throw Error(ErrorKind::invalid_input, where + " splits a symmetry copy",
-                                "mp2.frozen_core");
-        }
-        if (*sel.freeze_gap <= gate)
+        if (core.splits_copy)
+            throw Error(ErrorKind::invalid_input, where + " splits a symmetry copy",
+                        "mp2.frozen_core");
+        if (*core.gap <= gate)
             throw Error(ErrorKind::invalid_input,
-                        where + " gap=" + format_decimal(*sel.freeze_gap) + " must exceed " +
+                        where + " gap=" + format_decimal(*core.gap) + " must exceed " +
                             format_decimal(gate),
                         "mp2.frozen_core");
     }
-    ids.resize(cut);
-    std::sort(ids.begin(), ids.end());
+    sel.freeze_gap = core.gap;
+    sel.frozen = std::move(core.frozen);
 }
 
 template <RealScalar R> struct Sum {

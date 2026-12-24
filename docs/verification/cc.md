@@ -1,6 +1,6 @@
 # Verification of CCSD and CCSD(T)
 
-Plan for M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Nothing is implemented and no result is recorded here. It covers
+Plan for M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Part A (neutral interfaces, C++ module with its backends, verifier with its fixture, mathematical checks) is implemented, reviewed and judged; its results are in the [record](#record). It covers
 the [derivation](../derivations/cc/cc.md), the [formulation](../formulation/cc/cc.md) and the
 [design parts A–G](../design/cc.md#implementation-parts). Results will be recorded per part, separately for source fidelity, mathematical
 correctness and implementation correctness, following the [verification rules](README.md).
@@ -17,14 +17,14 @@ This is evidence of source fidelity only. The complete spin blocks, the complex 
 <a id="mathematical-checks"></a>
 ## Mathematical checks
 
-`tools/symbolic/verify_cc.py` (part A) verifies the [transformations](../derivations/cc/cc.md#transformations-and-checks) CC-TR-001 to CC-TR-010 in exact arithmetic, except CC-TR-008, which is a high-precision numerical check and labelled so.
+[`tools/symbolic/verify_cc.py`](../../tools/symbolic/verify_cc.py) (part A) verifies the [transformations](../derivations/cc/cc.md#transformations-and-checks) CC-TR-001 to CC-TR-010 in exact arithmetic, except CC-TR-008, which is a high-precision numerical check and labelled so.
 It names source, target and assumptions and requires zero differences. The spin reductions [`CC-EQ-116`](../derivations/cc/cc.md#cc-eq-116), [`CC-EQ-117`](../derivations/cc/cc.md#cc-eq-117) and the nine choices [`CC-EQ-122`](../derivations/cc/cc.md#cc-eq-122) are compared entry by entry, with different numbers of orbitals for the two spins, so that a sum over the wrong set cannot pass. Coefficients are complex integers unless the statement is for real orbitals; $f$ is never diagonal by accident, and $f_{IA}\ne0$ except in the comparisons that need it.
 Identities in a finite number of orbitals are evidence for the sizes run. The residual is a polynomial in integrals and amplitudes, so that a comparison at random values rejects a wrong coefficient with near certainty but is not a proof.
 
 <a id="independent-verifier"></a>
 ## Independent verifier
 
-`tools/reference/cc-oracle.py` (part A) uses the Python standard library and `mpmath`. Determinants are bit patterns; operators act one at a time. For given $h$, $(pq|rs)$, occupations and amplitudes it evaluates
+[`tools/reference/cc-oracle.py`](../../tools/reference/cc-oracle.py) (part A) uses the Python standard library and `mpmath`. Determinants are bit patterns; operators act one at a time. For given $h$, $(pq|rs)$, occupations and amplitudes it evaluates
 
 - $e^{-\hat T}\hat He^{\hat T}|0\rangle$ by applying the operator series, and its projections [`CC-EQ-003`](../formulation/cc/cc.md#cc-eq-003);
 - $W$ as projections of $[\hat V,\hat T_2]$, $\hat T_3$ from it, and the three expectation values [`CC-EQ-112`](../derivations/cc/cc.md#cc-eq-112), with the linear equations [`CC-EQ-030`](../formulation/cc/cc.md#cc-eq-030) for a nondiagonal Fock matrix;
@@ -251,4 +251,190 @@ Every new test has mutation evidence. If existing code changes, the outputs of a
 <a id="record"></a>
 ## Record
 
-Empty until part A. The [scratch checks](../notes/cc/m9-cc-notes.md#scratch-checks) made while writing and revising the documents are drafting evidence and are not repeated here.
+<a id="record-part-a-first-step"></a>
+### Part A, first step: neutral interfaces (2026-12-24)
+
+Implemented by Pi, Claude Opus 5.6; [reviewed, judged and corrected](#record-part-a-fixes). Scope: the three [neutral interfaces](../design/cc.md#neutral-interfaces) taken out of `posthf` and `scf`. This step implements no coupled-cluster equation.
+
+**Tests of the interfaces**, with values worked out by hand, for every enabled real type and with MPFR at 256 and 512 bits:
+
+| Test | Checks |
+| --- | --- |
+| [`posthf-reference`](../../modules/posthf/tests/test_reference.cpp) | Last history row; defects with exact norms, also where squares leave the range; defect against given energies; gaps with empty classes, zero and negative values; core sets, cut gaps, no cut, an unresolved cut as a value, split copies, spins with different energies; every status |
+| [`posthf-rank`](../../modules/posthf/tests/test_rank.cpp) | [`MP2-EQ-008`](../formulation/mp2/mp2.md#mp2-eq-008) for C2v (all 35 multisets), C3v, a conjugate pair of C3, atoms and linear molecules in every order of the four species, ranks zero included; every status, the two of the allowance only in binary32 and binary64, whose group orders fit |
+| [`scf-extrapolation`](../../modules/scf/tests/test_extrapolation.cpp) | [`DII-EQ-002`](../formulation/scf/hartree-fock.md#dii-eq-002) for one, two and eight vectors; scaling by powers of two without any change; the zero Gram matrix; every rejection except a failure of the eigensolver, which was not provoked; order of the rules; shapes |
+
+**Test runs.** The three tests and the existing tests that reach the changed code (SCF, MP2, symmetry species and composition, SCF gradient, CI orbitals and replay), once per tree; no complete suite and no regression test was run:
+
+| Build | Tests passed |
+| --- | --- |
+| GCC Debug with sanitizers, binary32 and binary64 | 29 of 29 |
+| Clang Release, binary32 and binary64 | 29 of 29 |
+| GCC Debug with sanitizers, all types | 56 of 56 |
+| GCC Release, all types | 56 of 56 |
+
+**Unchanged outputs.** Commit `984bdcf` and the working tree, both GCC Release with binary128 and MPFR: 350 of 350 runs over the regression and sample inputs are identical in exit status, standard error, output document (without revision, version, times and data directory) and all 1069 files written.
+By program: `mahoqc-ci` 185, `mahoqc-scf` 102, `mahoqc-mp2` 42, `mahoqc-symmetry` 9, `mahoqc-frequencies` 4, `mahoqc-optimize` 4, `mahoqc-scf-gradient` 4. 299 runs succeed and 51 are refusals. Each input ran with its own type and the types that have a self-reference, from M6 on also with binary128 and MPFR.
+This shows that the extraction changed nothing for these inputs; it is not evidence that the values are right.
+
+**Mutations** on a scratch copy (GCC Release, binary32 and binary64); all 15 are detected:
+
+| Mutation | Failing test |
+| --- | --- |
+| Core gap, reference gap: value equal to the limit accepted (2) | `mp2-energy` |
+| Reference gap, core gap of beta taken from the alpha energies (2) | `mp2-energy` |
+| Last frozen and first active orbital exchanged, in the gap and in the set (2) | `posthf-reference`, `mp2-energy` |
+| Split copy not detected | `posthf-reference` |
+| Rank larger by one | `posthf-rank`, `mp2-blocks`, `mp2-energy` |
+| Gram matrix not scaled | `scf-extrapolation` |
+| Rule removed: scale; both finiteness tests; finiteness after the scaling; affine sum; residual (5) | `scf-extrapolation` |
+| Rule removed: conditioning | `scf-extrapolation`, `scf-typed` |
+
+<a id="record-part-a-module"></a>
+### Part A, module and backends (2026-12-24)
+
+Implemented by Pi, Claude Opus 5.6; [reviewed, judged and corrected](#record-part-a-fixes). Scope: the module `cc` with [amplitudes](../design/cc.md#amplitudes), the [contraction interface](../design/cc.md#contraction-interface), the [AO backend](../design/cc.md#ao-backend) and the dense backend of the tests. No residual, energy or solver is implemented. This record is evidence of implementation correctness for the contractions only.
+
+| Test | Checks |
+| --- | --- |
+| [`cc-contraction`](../../modules/cc/tests/test_contraction.cpp) | AO backend against [direct sums](../../modules/cc/tests/dense_backend.hpp), for every enabled real type: `fock` [`CC-EQ-006`](../formulation/cc/cc.md#cc-eq-006) with nonsymmetric densities, and equal to `scf::spin_fock` for symmetric ones; `block` for all sixteen tag patterns, five of them refused; `pair_ladder` [`CC-EQ-035`](../formulation/cc/cc.md#cc-eq-035) with 0, 2, 32 and 65 pairs, all four projections, one buffer; `hole_slice` for every hole. All in the four orders of the two spins, dressed by [`CC-EQ-004`](../formulation/cc/cc.md#cc-eq-004), with different numbers of orbitals and with empty classes. Pairs that are not sent, for the closed shell and equal spins; the singles of [`CC-EQ-123`](../derivations/cc/cc.md#cc-eq-123) from both mixed projections against slices; refusals for both backends; amplitudes. With MPFR also at 512 bits |
+| [`cc-dense-backend`](../../modules/cc/tests/test_dense_backend.cpp) | Dense backend, real and `std::complex` (binary32 and binary64), against integrals over spin orbitals from four one-index transformations: `fock` with nonsymmetric and with Hermitian densities, Hermiticity, $\sum_{\sigma}\mathrm{tr}\,\mathcal F^{\sigma}D^{\sigma}$ against the sums over orbitals, blocks, slices, ladder; number of requests. The complex Hermitian density tells the transposed exchange apart; the real symmetric one does not, as [stated](#mutations) |
+| [`cc-workspace`](../../modules/cc/tests/test_workspace.cpp) | Guard elements behind the stated workspace unchanged, no use of `operator new` during a call, stated sizes within the [memory table](../design/cc.md#memory) |
+| [`cc-module-boundaries`](../../modules/cc/tests/check_module_boundaries.py) | Linked and included modules agree and are permitted |
+
+**Comparison.** All data are small integers and all comparisons are exact; there is no tolerance. With orbital coefficients of at most 1, amplitudes of at most 2 (4 for equal spins) and tensor elements of at most 8, a bound on the partial sums is $2^{20}$, below the $2^{24}$ up to which binary32 holds every integer. The rounding of non-integer data is that of the matrix products and is not measured here. The tensors have the permutation symmetry of the contract only; the test looks for one other symmetry, $(\mu\nu\vert\lambda\kappa)=(\mu\lambda\vert\nu\kappa)$, and requires that it fails.
+
+**Test runs**, only the tests named here, once per tree after the last change of the code; times on a shared host:
+
+| Build | Tests passed | Longest test |
+| --- | --- | --- |
+| GCC Debug with sanitizers, binary32 and binary64 | 4 of 4 | 1.8 s |
+| Clang Release, binary32 and binary64 | 4 of 4 | 0.09 s |
+| GCC Debug with sanitizers, all types | 5 of 5 | 14.0 s |
+| GCC Release, all types | 5 of 5 | 0.5 s |
+
+**Mutations** on a scratch copy (GCC Release, binary32 and binary64); all 25 are detected:
+
+| Mutation | Failing test |
+| --- | --- |
+| Density transposed in the exchange part of `fock`: AO backend; dense backend (2) | `cc-contraction`; also `cc-dense-backend` |
+| Beta density missing in the Coulomb part | `cc-contraction` |
+| `block`: electrons exchanged; free indices exchanged without their strides; wrong partner of the hole (3) | `cc-contraction`, `cc-workspace` |
+| `pair_ladder`: `R1` and `R2` exchanged | `cc-contraction` |
+| Dense backend: `K1`, `K3` not conjugated (2) | `cc-dense-backend` |
+| $Y$ in place of $X$ in the projection, first and second electron (2) | `cc-contraction` |
+| Last pair of a batch left out; amplitudes of the first batch repeated; two projection buffers (3) | `cc-contraction` |
+| Hole column off by one | `cc-contraction`, `cc-dense-backend` |
+| Strides of `B` and `D` exchanged | `cc-contraction` |
+| Refusal removed: more than two particles in `block`; particle tag, hole tag in `pair_ladder`; hole tag in `hole_slice`; upper end of the range of the hole (5) | `cc-contraction` |
+| Stated workspace one element short: transformation; ladder (2) | `cc-contraction`, `cc-workspace` |
+| Holes of a pair exchanged in the amplitudes | `cc-contraction` |
+| A module linked and not used | `cc-module-boundaries` |
+
+<a id="record-part-a-verifier"></a>
+### Part A, verifier (2026-12-24)
+
+Implemented by Pi, Claude Opus 5.6; [reviewed, judged and corrected](#record-part-a-fixes). Scope: the [independent verifier](#independent-verifier) [`cc-oracle.py`](../../tools/reference/cc-oracle.py), its fixture [`cc-fixture.txt`](../../modules/cc/tests/data/cc-fixture.txt) and the program of the [mathematical checks](#mathematical-checks), [`verify_cc.py`](../../tools/symbolic/verify_cc.py). Neither program reads the other. This is evidence of mathematical correctness; no residual of the library exists yet, so nothing here concerns the implementation. No exact comparison contradicted an equation of the formulation or the derivation.
+
+**Fixture**: 27 cases, 22052 lines, 0.60 MB; the format is described in the header of `cc-oracle.py`. The exact values, input and results, are integers or dyadic fractions representable in binary32. Triples energies and full CI roots are not and are marked `numeric`, with 170 significant digits.
+The cases are the two-electron witness with unlike and with equal spins; three and four electrons with different holes; different numbers of orbitals and electrons of the spins; one electron, an empty beta spin, no virtual alpha orbital; multiples of 1/4; complex data; triples with $f_{ia}\ne0$; closed shells with 2, 3 occupied and 2, 3 virtual orbitals and an amplitude that is not symmetric in $a$, $b$, one of them with a frozen orbital; complex triples of three beta and of two beta electrons; different cores of the two spins, real and complex; two active electrons with the full CI root and its amplitudes.
+`--check` compares the text of the whole file and runs the checks below. `--evaluate` recomputes the cases of a file, for example the data of a run, in exact arithmetic. For the fixture the largest difference is zero for each exact kind (`reference`, `fock`, `energy`, `omega1`, `omega2`, `w`, `u`) and $2.4\cdot10^{-168}$ for the triples energies.
+`--evaluate` does not compare the records `numeric fci` and `numeric solution`; only `--check` covers them. A given kind of result is compared also if the recomputed table is empty, that is, zero everywhere; only a kind that was not computed is left out.
+
+**Facts that do not come from the verifier**, checked by it at every `--check`:
+
+| Fact | Result |
+| --- | --- |
+| One electron, two orbitals, $h_{11}=1$, $h_{12}=2$, $h_{22}=5$, $t_1^2=3$. By hand: $E=1+2\cdot3=7$, $\Omega=2+(5-1)\cdot3-2\cdot3^2=-4$ | Equal |
+| Two electrons, [`CC-EQ-118`](../derivations/cc/cc.md#cc-eq-118), one double $x$ and one integral $y$. By hand: $E=xy$, $\Omega=y^{\ast}-yx^2$. For $x=3$, $y=5$: $15$ and $5-45=-40$. For $x=1+2\mathrm i$, $y=3+\mathrm i$: $1+7\mathrm i$ and $16-10\mathrm i$ | Equal for spins $\alpha\beta$, $\alpha\alpha$, $\beta\beta$ |
+| The full CI matrix is Hermitian and its element of the reference is $E_{\mathrm{ref}}$; $f$ equals the matrix elements of $\hat H$ with one electron removed, added or moved | Exact, all 27 cases |
+| For two active electrons the amplitudes of a full CI vector solve the CCSD equations with the energy of the root | 41 roots; largest deviation $4.5\cdot10^{-214}$ at 220 digits |
+| [One triple](#one-triple) with complex numbers, by hand: $W$, $U$ and the three expectation values | Equal |
+| Three complex cases: the expectation values equal $\sum W^{\ast}t$ and $\sum U^{\ast}t$ over the unique triples, [`CC-EQ-112`](../derivations/cc/cc.md#cc-eq-112), with no further factor 1/36 | Exact |
+| The four closed-shell cases are closed shells: spaces, $h$, the three blocks of integrals, $f$ with $f_{ia}\ne0$, singles, doubles and both residuals agree for the two spins; the doubles have pair symmetry, and those of equal spins are $t_{ij}^{ab}-t_{ij}^{ba}$; $t_{ij}^{ab}\ne t_{ij}^{ba}$ occurs; no amplitude on a frozen orbital; $W$ and $U$ agree after exchange of all spins | Exact |
+| A vanishing pivot of the triples equations is refused, also with right side zero | Refused |
+| Two systems without interaction: energy, residuals, $W$ and each of the three parts of the triples energy are those of the parts; mixed elements are zero | Exact, at arbitrary amplitudes |
+| Rotation inside the occupied and the virtual orbitals of each spin: reference energy, CCSD energy and each part of the triples energy unchanged, with $f$ no longer diagonal | Exact |
+
+<a id="one-triple"></a>
+**One triple.** Holes $i,j$ of alpha and $k$ of beta, particles $a,b$ of alpha and $c$ of beta, diagonal energies $-1,-2,-3$ and $1,2,3$, thus the denominator $-12$. One double $t_{ij}^{ab}=1+\mathrm i$, one single $t_k^c=2-\mathrm i$, one alpha–beta integral $1+2\mathrm i$, one alpha–alpha integral $2+\mathrm i$ and $f_{ck}=2+\mathrm i$; only one product contributes to each quantity:
+
+- $W=(1+\mathrm i)(1+2\mathrm i)=-1+3\mathrm i$ and $t=W/(-12)$;
+- $U=(2-\mathrm i)(2+\mathrm i)+(1+\mathrm i)(2+\mathrm i)=5+(1+3\mathrm i)=6+3\mathrm i$, the $t_1$ part and the Fock part;
+- expectation values: connected $W^{\ast}t=-10/12=-5/6$; $t_1$ part $5t=5/12-(5/4)\mathrm i$; Fock part $(1-3\mathrm i)t=(8+6\mathrm i)/(-12)=-2/3-(1/2)\mathrm i$; the real part of the sum is $-13/12$.
+
+The numbers show a missing conjugation, a factor of $W$ or of one part, and a missing part of $U$.
+
+**Mathematical checks**, `verify_cc.py`, standard library only:
+
+| Transformations | Comparisons | Largest size |
+| --- | --- | --- |
+| CC-TR-001 to 007, 009, 010, and the excitation ranks and derivatives of CC-TR-008 | 282 exact, all differences zero; finite evidence. 20 controls that must differ, and do | 4 occupied and 4 virtual spin orbitals; spin blocks with 3, 2 occupied and 2, 3 virtual; closed shell with 3 and 3 |
+| CC-TR-008, order test, numerical | 16 by default, 16 more with `--long` | 8 spin orbitals, 3 electrons; 4 electrons with `--long` |
+
+Time 21 s of processor time and 24 s elapsed on a shared host, 27 s with `--long`.
+
+**Order test**, by the rules fixed [above](#order-test), which were not changed. All slopes are resolved with 45 digits, checked with 90. Slopes of the last pair, $m=11$, and the limits of $\varepsilon/\lambda^{4}$ or $\varepsilon/\lambda^{5}$ recorded with the models:
+
+| Model | CCSD | CCSD(T) | without the Fock term | without the $t_1$ term |
+| --- | --- | --- | --- | --- |
+| Three electrons, ROHF pattern | 4.000; $2.691\cdot10^{-4}$ | 5.000; $4.590\cdot10^{-6}$ | 4.000; $4.055\cdot10^{-5}$ | 4.000; $9.012\cdot10^{-5}$ |
+| Three electrons, $f_{IA}=0$ | 4.000; $3.998\cdot10^{-4}$ | 5.000; $1.909\cdot10^{-5}$ | 5.000; $1.909\cdot10^{-5}$ | 5.000; $2.352\cdot10^{-5}$ |
+| Four electrons, ROHF pattern | 4.000; $1.525\cdot10^{-4}$ | 5.000; $1.539\cdot10^{-5}$ | 4.001; $4.487\cdot10^{-6}$ | 4.001; $1.415\cdot10^{-5}$ |
+| Four electrons, $f_{IA}=0$ | 4.000; $1.711\cdot10^{-4}$ | 5.000; $1.261\cdot10^{-5}$ | 5.000; $1.261\cdot10^{-5}$ | 5.000; $2.248\cdot10^{-5}$ |
+
+The limits come from this program and only detect changes. Clarified in implementation (M9 part A): the orbital energy gaps of the two spins must differ. In the first four-electron model they were equal; reversal of all spins then changes the sign of $f_{IA}$ in the ROHF pattern, and the terms with $f_{IA}$ have no contribution of order 4, so that leaving them out is not seen. The levels were changed, and one seed was taken for both numbers of electrons: of 8001 to 8006 the one with the largest value of the smallest coefficient of the two ROHF patterns **together**; it need not be the best one for each pattern. This was done before the slopes of the final models were computed.
+The full CI root of this test is computed inside `verify_cc.py`, not by the verifier.
+
+**Mutations**, one fault at a time in scratch copies:
+
+| Program | Faults | Result |
+| --- | --- | --- |
+| `cc-oracle.py`, facts above only | Parity of annihilation, of creation; order of the particles, of the annihilators of the two-electron operator; particles of a double exchanged; term of order 2, 3 or 4 of the series left out; $e^{-\hat T}$ left out; $e^{\hat T}$ cut at level 3; exchange missing in $f$; sign and nondiagonal part of [`CC-EQ-030`](../formulation/cc/cc.md#cc-eq-030); $f_{IA}$ replaced by $f_{AI}$ (14) | All detected, also by the comparison with the fixture |
+| Fixture | One value of each of the 17 kinds of records changed; one record removed (18) | All detected |
+| `verify_cc.py` | One to six factors, spin sets, signs or terms in each of the ten transformations; for CC-TR-008 the Fock term, the $t_1$ term, both, the factor of the triples and the ring term of the residual (39) | All detected by the checks of the transformation concerned |
+
+One further change is no fault: leaving out $-\hat T_2\hat V$ in $[\hat V,\hat T_2]\lvert0\rangle$ does not change $W$, because $\hat V\lvert0\rangle$ contains only doubles.
+The first version of the facts did not see the term of order 4 and the nondiagonal part of [`CC-EQ-030`](../formulation/cc/cc.md#cc-eq-030), and saw the missing exchange in $f$ only by accident; only the fixture, which the verifier writes itself, showed them. Other data for the product model, the rotated orbitals and the check of $f$ were added for this reason.
+
+<a id="record-part-a-fixes"></a>
+### Part A, corrections after the review (2026-12-24)
+
+Reviewers: Pi, Claude Opus 5.6; judge: Pi, GPT 6.3 Astra; corrections: Pi, Claude Opus 5.6. Implementers, reviewers and fixer are the same model, so that the review is separate in task and method, not in author. No equation, limit, plan number or production result changed. The corrections were not reviewed again.
+
+**A wrong fixture.** The four closed-shell cases of the first fixture were not closed shells: the semicanonical model drew $f_{ia}$ for each spin, so that $h$, $f$, both residuals and $U$ of the two spins differed. The facts above did not test it, and the comparison with the file cannot, because the verifier writes it.
+The checks of the closed shell were added first; all four cases failed them. Then beta received the $h$ of alpha; amplitudes, integrals and the $h$ of alpha are the old ones. Of the 26 cases 22 are unchanged byte by byte, the four closed shells changed and `triples-complex-beta` is new.
+Outside the repository the corrected cases were compared with the working equations of `verify_cc.py`: [`CC-EQ-018`](../formulation/cc/cc.md#cc-eq-018)–[`CC-EQ-021`](../formulation/cc/cc.md#cc-eq-021), [`CC-EQ-033`](../formulation/cc/cc.md#cc-eq-033) and [`CC-EQ-034`](../formulation/cc/cc.md#cc-eq-034) for the four closed shells, and $W$, $U$ and the energies of the complex triples; all 102 comparisons are exact. The triples energy of the case with a frozen orbital is $-35386/19575$ hartree both ways. The two programs still do not read each other.
+
+**Other corrections**
+
+| Subject | Change | Test |
+| --- | --- | --- |
+| Verifier | Computed empty tables are compared; a zero pivot is refused for every right side | `cc-oracle-fixture` |
+| `Amplitudes` | Both spins are tested for negative and too large numbers before the first tensor. Before, an alpha block that no vector holds was requested first and gave `invalid_input` | `cc-contraction` |
+| `block`, `fock` | New tests: result one element too long; $h$ with a leading dimension above $n$ | `cc-contraction` |
+| Workspace | New tests with more columns than AO functions, in which each term of the maxima decides; stated sizes compared with written numbers | `cc-workspace` |
+| Rank texts of MP2 | Kind, whole text and empty location of the six refusals, compared with the text before the extraction; the two of the allowance in binary32 and binary64 | `mp2-blocks` |
+| `verify_cc.py` | A control has the name of what it measures; the comment on the seed is exact | `symbolic-cc` |
+| CTest | `cc-oracle-fixture`, `symbolic-cc`, `symbolic-cc-order`, and `symbolic-cc-long` with `MAHOQC_ENABLE_LONG_TESTS` | |
+
+**Test runs**, GCC Release, all types, two tests at a time on a shared host: 10 of 10 pass, none skipped: `mp2-blocks` and `cc-contraction`, each also with MPFR at 512 bits, `cc-workspace`, `cc-dense-backend`, `cc-module-boundaries`, `cc-oracle-fixture` (2.3 and 2.7 s in two runs), `symbolic-cc` (9.6 and 15.1 s) and `symbolic-cc-order` (15.0 and 23.5 s; the load of the host differed). `verify_cc.py --only 8 --long`, run directly: 42 of 42 checks, 35 s. GCC Release with binary32 and binary64 only, the baseline of the mutations: `mp2-blocks`, `cc-contraction` and `cc-workspace` pass. No other build configuration, complete suite or regression test was run for this record.
+
+**Mutations** on scratch copies, one at a time, after a baseline that passes. All 34 are detected:
+
+| Mutation | Failing check |
+| --- | --- |
+| Verifier (17): empty tables skipped, uncomputed ones compared; pivot test only for a nonzero right side, or removed; closed shell with its own beta $h$, a case missing, $f_{ia}$ left out; complex beta case with real $f_{ia}$, or none; $U$ or the expectation values without conjugation; $W$ and each of the three parts rescaled; each part of $U$ left out | Self-test of `cc-oracle.py`, without the fixture |
+| `Amplitudes` (3): beta not tested first; square not tested; empty class refused | `cc-contraction` |
+| Stated workspace (6): each of the four terms of the transformation, the terms of `R2` and of the projection in the ladder left out | `cc-workspace` |
+| Longer result of `block` accepted; $h$ read as contiguous (2) | `cc-contraction` |
+| MP2 texts (6): four exchanges of two texts, one changed text, a location added | `mp2-blocks` |
+
+The first version of the check of the complex beta case accepted a real $f_{ia}$; it was corrected and the 17 faults were run again. The first version of the workspace test did not compile without warnings in GCC Release with binary32 and binary64 only (a false report of the compiler about two backends in one program); it now uses its own direct sums.
+
+**After the corrections** (2026-12-24, run by Claude Code, not by the fixer): the tests of the part and those of the changed `posthf` and `scf` interfaces, once per tree, 19 of 19 (GCC Debug with sanitizers, and Clang Release, binary32 and binary64) and 27 of 27 (GCC Debug with sanitizers, and GCC Release, all types).
+The longest took 14.3 s; `symbolic-cc-order` took 10 to 12 s. The SCF symmetry tests and the comparison of the program outputs were not repeated, because no production code of `posthf` or `scf` changed after them. The reviewer's separate matrix program, run again on the regenerated fixture, gives every exact value of the four corrected cases and of the new one with difference zero.
+
+### Drafting evidence
+
+The [scratch checks](../notes/cc/m9-cc-notes.md#scratch-checks) made while writing and revising the documents are drafting evidence and are not repeated here.

@@ -123,6 +123,12 @@ both reference gaps before either cut, and both cuts before gathering.
 A split partner copy takes diagnostic precedence over a small separation
 at that same cut. Keep the measured gaps distinct from the common gate.
 
+The measurements and the core selection are public and neutral in
+[`reference.hpp`](../../modules/posthf/include/mahoqc/posthf/reference.hpp)
+since M9 (clarified in implementation (M9 part A); [contract](cc.md#neutral-interfaces)).
+The MP2 caller keeps the validation, limits, order, texts and paths stated
+here, and still accepts only RHF and UHF.
+
 Per-task compensated sums are indexed by first-hole ID, not by the
 current batch. Use the Kahan update (subtract the stored rounding error
 from the next term, add, then recover the rounding error from the increment)
@@ -203,7 +209,10 @@ outwards. Require upper width bound below one and exactly one integer in
 the **closed** interval intersected with zero through the checked product
 of dimensions. Reject ambiguity or inconsistency; prune only rank zero.
 This models empirical M4 trace accuracy, not a proof, general interval
-library or detector of arbitrary corruptions.
+library or detector of arbitrary corruptions. The decision is public in
+[`rank.hpp`](../../modules/posthf/include/mahoqc/posthf/rank.hpp) and returns
+a neutral status, which MP2 turns into its errors (clarified in implementation
+(M9 part A); [contract](cc.md#neutral-interfaces)).
 
 ## Fused transformation and energy schedule
 

@@ -203,6 +203,14 @@ oldest pair first. At iteration 2 or later, with at least two pairs:
   Focks, energies or residuals and a failed orbital eigensolve are
   `numerical_failure`, not reasons to prune DIIS history.
 
+The bordered system for a given Gram matrix is public in
+[`extrapolation.hpp`](../../modules/scf/include/mahoqc/scf/extrapolation.hpp)
+(clarified in implementation (M9 part A); [contract](cc.md#neutral-interfaces)).
+It owns the division by the largest diagonal, the solve and the spectrum,
+affine and residual checks. The SCF caller owns the common scaling of the
+errors, the Gram matrix, the limits, the trial Fock with its finiteness check
+and the pruning.
+
 <a id="input-document-proposed-field-choices"></a>
 <a id="input-document"></a>
 ## Input document

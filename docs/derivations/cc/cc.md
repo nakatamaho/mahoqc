@@ -555,6 +555,6 @@ dressed blocks with two occupied annihilation indices.
 | `CC-TR-009` | [`CC-EQ-113`](#cc-eq-113), [`CC-EQ-114`](#cc-eq-114) → [`CC-EQ-033`](../../formulation/cc/cc.md#cc-eq-033), [`CC-EQ-034`](../../formulation/cc/cc.md#cc-eq-034) | Closed shell against spin blocks with $f_{IA}\ne0$; ordered sum |
 | `CC-TR-010` | [`CC-EQ-035`](../../formulation/cc/cc.md#cc-eq-035), [`CC-EQ-123`](#cc-eq-123) | All four projections against direct sums over dressed integrals; reconstruction from a triangle of pairs, closed shell and equal spins |
 
-The program is `tools/symbolic/verify_cc.py`, planned for part A of the
-[design](../../design/cc.md#implementation-parts). Sums over a few orbitals with random exact numbers are finite evidence, not a proof for every size;
+The program is [`tools/symbolic/verify_cc.py`](../../../tools/symbolic/verify_cc.py), implemented in part A of the
+[design](../../design/cc.md#implementation-parts), reviewed and judged; results are in the [record](../../verification/cc.md#record-part-a-verifier). Sums over a few orbitals with random exact numbers are finite evidence, not a proof for every size;
 the derivation above is the general argument. The scratch checks already made are in the [notes](../../notes/cc/m9-cc-notes.md#scratch-checks).
