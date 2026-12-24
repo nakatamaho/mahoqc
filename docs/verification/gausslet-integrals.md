@@ -1,7 +1,8 @@
 # Verification of G1: mapped basis, integrals and Coulomb sum
 
-Plan of 2026-12-24 (reviewed 2026-12-24). Nothing has been measured with
-production code. The ceilings below are proposed before any such measurement; once
+Plan of 2026-12-24 (reviewed 2026-12-24). Part A is measured, see its
+[record](#part-a-record); the rest has not been measured with production code.
+The ceilings below were proposed before any such measurement; once
 accepted, a change needs a stated cause and a review.
 [Notes](../notes/gausslet/g1-mapped-integrals-notes.md),
 [derivations](../derivations/gausslet/mapped-integrals.md),
@@ -118,6 +119,11 @@ smaller. Accept if
 $\theta A$ is the evaluation error and accounts for cancellation at large offsets. $dK$ is the
 effect of representing the result at all; no algorithm can avoid it. For binary32 the conversion is in $dK$, so
 $\theta$ is that of the binary64 evaluation and the same error is not allowed twice.
+
+*Unrounded position* (clarified in implementation (G1 part A)). The same rule is applied to the unrounded position and its radius in the type of the evaluation, with $d$, $K$ and $L$ formed for
+that type. The rounded position must be exactly one rounding of the unrounded one, ties to even, with the gradual underflow of the IEEE types; no size of the value is exempt. Each
+radius must also reach the [stated form](../design/gausslet-integrals.md#stored-map) $E/[\kappa(1-\gamma E)]$ with $E$ the evaluation estimate alone, reduced by $2^8\epsilon_{\rm p}$ for
+roundings. This lower limit shows a lost estimate or a lost factor $1-\gamma\varrho$. Both radii remain tested estimates.
 
 *A correctly rounded result passes.* The root then lies between $x$ and a neighbor, not farther than half their distance, so
 $|x-x_{\rm t}|\le d$. The residual is the integral of $\kappa$ between $x_{\rm t}$ and $x$, thus at most $dK\le L$. This holds for every map, type and target
@@ -271,6 +277,7 @@ give submatrices.
 accepted. Vanishing odd moments and factors far outside the box are tested against the absolute floor of their scale. A goal that needs
 a second halving must raise the error and not return data.
 
+<a id="mutations"></a>
 ## Mutations
 
 | Mutation | Required failing check |
@@ -390,3 +397,82 @@ These are targets; the pilots must confirm them.
   when that takes less than ten seconds. Otherwise they are stored as exact dyadics with their uncertainty and the command that
   made them, produced independently of production.
 - A build without MPFR tests binary32 and binary64 on stored [complete line data](../design/gausslet-integrals.md#without-mpfr).
+
+<a id="part-a-record"></a>
+## Part A record
+
+2026-12-24, AI assistance: Pi, Claude Opus 5.6. The
+[probe](../../modules/gausslet/tests/test_map.cpp) evaluates the
+[map](../../modules/gausslet/include/mahoqc/gausslet/map.hpp); the
+[checker](../../tools/symbolic/map_gausslet.py) owns all expected values. It uses the standard library and `mpmath` and shares no
+helper with earlier checkers. The [symbolic program](../../tools/symbolic/verify_mapped_gausslet.py)
+covers the equations of the map only; the other items of the list above follow with their parts.
+
+Scratch builds with GCC on the development host, at low priority on a shared host. No ceiling was changed since the checker's first run. The default tests of the map and the
+tests of `core` were run with the final code. Release with MPFR: 17 of 17, none skipped, the map tests at most 8.4 s each. Debug with sanitizers, without MPFR: 16 of 16, none
+skipped, at most 16.4 s each. So no test is `long`. The four ordinary configurations then
+passed the core and part A tests (GCC Debug with sanitizers 15 of 15, the same with all types 17 of 17, Clang Release 15 of 15, GCC
+Release with all types 17 of 17; at most 34 s, for MPFR with sanitizers), and the whole tree was built in the two Release ones because the
+scalar requirements gained `asinh`. No regression run and no CI run yet. The table shows the Release run; the sanitizer run printed the same numbers.
+
+| Quantity, largest ratio | binary32 | binary64 | binary128 | MPFR-256 | Limit |
+| --- | --- | --- | --- | --- | --- |
+| Residual of the rounded [returned position](#returned-position) / $L$ | 1.0 (ties of subnormal results) | 0.680 | 0.00477 | $4.1\times10^{-46}$ | 1 |
+| Error of the rounded position / its radius | 1.0 (the same) | 0.596 | 0.602 | 0.595 | 1 |
+| Radius of the rounded position / $(8L/\kappa)$ | 0.250 | 0.408 | $9.9\times10^{-4}$ | $8.6\times10^{-47}$ | 1 |
+| Residual of the unrounded position / $L$ of the evaluation | 0.702 | 0.680 | 0.00477 | $4.1\times10^{-46}$ | 1 |
+| Error of the unrounded position / its radius | 0.593 | 0.596 | 0.602 | 0.595 | 1 |
+| Radius of the unrounded position / $(8L/\kappa)$ | 0.403 | 0.408 | $9.9\times10^{-4}$ | $8.6\times10^{-47}$ | 1 |
+| Error of $u$ / (ceiling times $A$) | $1.7\times10^{-10}$ | 0.107 | $2.9\times10^{-4}$ | $2.4\times10^{-47}$ | 1 |
+| Error of $\kappa$ / ceiling | $3.3\times10^{-10}$ | 0.183 | $3.0\times10^{-4}$ | $2.6\times10^{-47}$ | 1 |
+| Error of $\kappa'$ / ceiling | $5.0\times10^{-10}$ | 0.283 | $5.7\times10^{-4}$ | $8.2\times10^{-47}$ | 1 |
+| Error of $\kappa''$ / ceiling | $8.8\times10^{-10}$ | 0.534 | $9.5\times10^{-4}$ | $1.1\times10^{-46}$ | 1 |
+| The same three far from a center, largest | $2.2\times10^{-10}$ | 0.116 | $2.0\times10^{-4}$ | $3.1\times10^{-47}$ | 1 |
+| Error of $u$ / evaluation estimate | 0.0834 | 0.0712 | 0.0926 | 0.101 | 1 |
+| Error of $t$ / $e$ in decisions | 0.0708 | 0.0623 | 0.0743 | 0.0808 | 1 |
+| First center from site zero / (16 unit roundoffs times $A$) | 0.0193 | 0.0390 | 0.0336 | 0.0343 | 1 |
+| Second center from its site / (same) | 0.0530 | 0.0847 | 0.0946 | 0.0663 | 1 |
+
+- *Coverage.* Twelve map geometries: the eight of the table, one center with $c=0.14$, the unequal pair in reverse order, and offsets of
+  $\pm10^6$ with one center. Targets are all kept sites, 24 more on each side, twelfths of a site at the center and at both far ends, and points
+  at and next to nuclei. In addition 20 random maps with one to five centers, exact roots on bracket ends, a map with $\gamma=2^{-10}$, and offsets close to the limit of the radius with and
+  without a center.
+- *Criterion.* Every correctly rounded root was accepted and every moved one rejected, in all types.
+- *Two positions.* A map with $c=\gamma=\ell=1$ shows for binary32 that the rounded number, used in place of the unrounded one, fails both the residual and the radius. The rounding itself is
+  compared exactly, for binary32 also at ties and for subnormal results.
+- *Site counts* 37, 43, 66 and 76 as planned. The strength of the unequal pair agrees with 0.2712 to four digits, the core sizes are unchanged. The close pair is
+  refused by alignment and accepted without it.
+- *Ties.* Of 40 pairs whose strength was chosen for an integer count, 24 were ties in each type from binary64 on and none in binary32. There the
+  strength is rounded to binary32, which moves $t$ by more than $e$.
+- *Denominator.* $3e/(n-R/\ell)$ was placed within a factor of two on each side of $2^{-10}$; the larger is refused, the smaller accepted.
+- *Box ends* follow the table above in every type. A range of one site at $2^{63}-1$ is accepted from binary128 on, a count of $2^{63}$ refused.
+- *Distances* lie in $[0,\frac12]$, also for a center on an odd site above $2^{p-1}$.
+- *Far from a center*, at $|x-X|/c$ from $\frac78$ of $1/(2\epsilon_{\rm p})$ to 320 times that value, $\kappa$ and its derivatives are compared with their hyperbolic form.
+- *Range.* The [range rules](../design/gausslet-integrals.md#map-range) are tested at their limits. In all types but binary32: a strength at the limit and next below it, requested and as the
+  result of an alignment (the result in the IEEE types only); an infinite distance in the density with a finite neighbor. In MPFR-256: a difference of distinct numbers that vanishes, in the map, the density and the alignment. In
+  binary32: a subnormal strength that the conversion would change, and a representable one. An overflow of an unused derivative refuses the inverse map, as designed.
+- *Inverse hyperbolic sine.* On 60000 points each, $2^{-30}$ to $2^{31}$ in magnitude, the largest error against `mpmath` was 0.50 units in the last place in binary32 and binary64 and 2.91 in binary128;
+  on 10000 points in MPFR-256 it was 0.50 (private probe, glibc 2.43). In unit roundoffs relative to the value these are 0.99, 1.00, 4.13 and 0.99. These are samples of one library, not bounds. They agree with the
+  [assumptions](../design/gausslet-integrals.md#stored-map) of one and three units; the second has little room.
+- *Bounds.* On 60 random maps [`GCM-EQ-101`](../derivations/gausslet/mapped-integrals.md#gcm-eq-101) was reached to 0.955,
+  [`GCM-EQ-102`](../derivations/gausslet/mapped-integrals.md#gcm-eq-102) to 0.959 and
+  [`GCM-EQ-103`](../derivations/gausslet/mapped-integrals.md#gcm-eq-103) to 0.985 for the position and 0.963 for the spacing.
+
+**Mutations.** 124 changed copies of the final sources were compiled and run: 112 of the map, one of the probe and 11 of the inverse hyperbolic sine in `core`. 117 failed, each at an assertion about the changed quantity.
+They cover every row of the decision table, every refusal of the map, the inverse, the alignment and the site ranges, the range rules above, sign and coefficient of both derivatives, a lost second center, core sizes
+recomputed after alignment, sign and precision of the inverse hyperbolic sine, the limit of the denominator, and each part of both radii: residual, estimate, factor $1-\gamma\varrho$, displacement, upward rounding. All mutations of the [list](#mutations) that concern the map are among them.
+
+Seven survive, because no stated requirement depends on them:
+
+- Three change the choice of steps in the inverse map (Newton steps only, bisection only, Newton steps outside the bracket). The result obeys the same rule.
+- One stops only at a zero residual. The bracket then closes to neighbors.
+- Two drop corrections of a few unit roundoffs in the radius, the factor of $\kappa_-$ and the enlargement. The lower limit of the checker allows $2^8\epsilon_{\rm p}$.
+- One drops the test of the stored strength in the alignment. The map constructed right after it makes the same test with the same error.
+
+**Not reached.** For an accurate count above $2^{62}$ sites binary32 and binary64 stop earlier with an ambiguous decision, so the
+refusal of an overflowing count is tested in the wider types only. A density outside the range of the type cannot occur for binary32
+input, which is evaluated in binary64. The range examples of the design that lose a derivative are documented, not tested. The checker shows errors on the tested maps; it does not prove the
+estimates for others.
+
+**Defects of the checker found on the way.** The first bracket of the root was too coarse for binary32 and gave one false failure of the radius. The rounding was not compared below $2^{-100}$, only the rounded position had a radius,
+and the lower limit of the radius lacked the factor $1-\gamma\varrho$; the present checks replace these. No ceiling was changed.

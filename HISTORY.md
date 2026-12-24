@@ -87,6 +87,8 @@ explicit until the G3 closed-shell tests; separate absolute error shares of 0.4,
 0.4 and 0.2 mEh with frozen screens; large operators as one-dimensional factors,
 dense matrices only on request; complete line data from the caller without MPFR,
 a bundle with G4; high precision tested on small cases.
+Documents in `b4f1b65`. `core` gained `asinh` for part A (owner decision of
+2026-12-24, an exception to the rule of unchanged shared modules).
 
 ## Milestones
 

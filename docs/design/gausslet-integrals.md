@@ -1,7 +1,7 @@
 # G1 design: mapped basis, integrals and Coulomb sum in `gausslet`
 
-2026-12-24 (reviewed 2026-12-24; owner acceptance with G1; nothing is
-implemented). [Notes](../notes/gausslet/g1-mapped-integrals-notes.md),
+2026-12-24 (reviewed 2026-12-24; owner acceptance with G1; part A is
+implemented in [`map.hpp`](../../modules/gausslet/include/mahoqc/gausslet/map.hpp), the rest is not). [Notes](../notes/gausslet/g1-mapped-integrals-notes.md),
 [formulation](../formulation/gausslet/mapped-integrals.md),
 [derivations](../derivations/gausslet/mapped-integrals.md),
 [verification](../verification/gausslet-integrals.md). It extends the
@@ -27,12 +27,16 @@ Names are proposals.
 
 | Header | Content | Part |
 | --- | --- | --- |
-| `map.hpp` | `MapSpec<Real>` (centers, core sizes, $\gamma$, $\ell$, $u_0$; without centers there is no $\gamma$); `CoordinateMap<Real>` with `reference(x)`, `density(x)` (value and two derivatives), `position(u)` with an estimated error radius; `align(...)` for [`GCM-EQ-003`](../formulation/gausslet/mapped-integrals.md#gcm-eq-003); `sites(map, margin)` with centers and `sites(map, lower, upper)` without, for [`GCM-EQ-004`](../formulation/gausslet/mapped-integrals.md#gcm-eq-004) | A |
+| [`map.hpp`](../../modules/gausslet/include/mahoqc/gausslet/map.hpp) | `MapSpec<Real>` (centers, core sizes, $\gamma$, $\ell$, $u_0$; without centers there is no $\gamma$); `CoordinateMap<Real, Work>` with `reference(x)`, `density(x)` (value and two derivatives), `position(u)` with an estimated error radius; `align(...)` for [`GCM-EQ-003`](../formulation/gausslet/mapped-integrals.md#gcm-eq-003); `sites(map, margin)` with centers and `sites(map, lower, upper)` without, for [`GCM-EQ-004`](../formulation/gausslet/mapped-integrals.md#gcm-eq-004) | A |
 | `coulomb_sum.hpp` | `SumRequest<Real>` (tolerance per component, $R_{\max}$, least last node $\tau_{\max}$); `GaussianSum<Real>` with exponents, weights, step, node range, $\varepsilon_a$, $\varepsilon_l$, $\tau_+$ | B |
 | `mapped.hpp` | `MappedBasis<Real>`: an immutable view of a line at unit spacing, a map and a consecutive site range; sites, weights, tabulated nodes | C |
 | `one_body.hpp` | `kinetic`, `position_power(m)` for $m\le2$, `gaussian_factors(exponents, center)` | C |
 | `pair.hpp` | `pair_factors(exponents)` | D |
 
+- `Work` is the [preparation type](#accuracy-goals): binary64 for binary32, otherwise `Real` itself. Any other
+  choice does not compile. `reference` returns $u$ with its evaluation estimate, `position` the rounded
+  position, the unrounded position in `Work`, and a radius for each. `align<Work>(...)` returns the stored map, the
+  site of the second center, the decision with $t$ and $e$, and the distances (clarified in implementation (G1 part A)).
 - Results are column-major arrays owned by the caller's value type. Factors for
   several exponents are one array with the exponent as last index. The merged
   term of the sum is its first term, so callers treat all terms alike.
@@ -57,9 +61,43 @@ evaluated in the [preparation type](#accuracy-goals) binary64, for the other typ
 roundoff of the type of the evaluation with $p$ significand bits, $N$ the number of centers, and
 $A(x)$ is one plus the sum of the absolute terms of $u(x)$: $|x|/\ell$, each
 $|\operatorname{arsinh}|/\gamma$ and $|u_0|$. The **evaluation estimate** of a computed $u(x)$, also after subtraction of a target, is
-$2(4N+5)\epsilon_{\rm p}A(x)$. There are at most $4N+5$ operations; the factor two covers an inverse hyperbolic sine
-that is accurate to one unit in the last place. The estimate is always used in this form, also where
-the arithmetic happens to be exact.
+$2(4N+5)\epsilon_{\rm p}A(x)$, always in this form, also where the arithmetic happens to be exact.
+
+*Basis of the estimate* (clarified in implementation (G1 part A)). The inverse hyperbolic sine is that of
+[`core`](scalar-types.md). Nothing guarantees its accuracy except for `mpfr`, where it is correctly rounded. The estimate is therefore
+**conditional**: assume an error of at most $\lambda$ units in the last place. For a normal result that is a relative error of at most $2\lambda\epsilon_{\rm p}$.
+The working assumption is $\lambda=1$ in binary64 and $\lambda=3$ in binary128; correct rounding is $\lambda=\frac12$. To first order in $\epsilon_{\rm p}$, on the
+longest path to the result:
+
+| Contribution | Units of $\epsilon_{\rm p}$ |
+| --- | --- |
+| $x-X_A$ and division by $c_A$; the relative condition number of $\operatorname{arsinh}$ is at most one | 2 |
+| $\operatorname{arsinh}$ | $2\lambda$ |
+| sum over the centers | $N-1$ |
+| division by $\gamma$, addition of $x/\ell$, subtraction of $u_0$ | 3 |
+| Total | $N+4+2\lambda$ |
+
+This is at most $8N+10$ for $\lambda\le(7N+6)/2$, thus for up to 6.5 units with one center; at $\lambda=3$ it is $N+10$. Without centers three
+operations remain. The rounding errors of $A(x)$ itself are of second order. The subtraction of a target rounds the small
+residual only and adds one unit of the residual. The target counts as an exact number of the type of the evaluation. If the caller has rounded it before, that error
+is the caller's and is not in the estimate, however large the target is.
+
+<a id="map-range"></a>
+*Range* (clarified in implementation (G1 part A)). Let $\eta$ be the smallest positive number of the type of the evaluation. An operation whose
+result underflows is wrong by at most $\eta/2$. Before the division by $\gamma$ this error is harmful, because $1/\gamma$ magnifies it. The function therefore refuses
+$\gamma<\eta/(2\epsilon_{\rm p})$, for the requested strength, for the stored one, and before either is used. In the IEEE types the limit is the smallest
+normal number. `mpfr` has no subnormal numbers, and the limit is $2^{p-1}$ times the smallest number. A strength at or above the limit magnifies each such error to at
+most $\epsilon_{\rm p}$: one unit for the division by $c_A$, $2\lambda$ for a subnormal $\operatorname{arsinh}$, one for a sum in `mpfr`. These are at most $N(2\lambda+2)$ units, they
+belong to the one in $A(x)$, and the estimate covers them for $\lambda\le3$. An underflow in $x/\ell$ or after the division by $\gamma$ is not magnified. For
+binary32 the limit is that of binary64, so subnormal strengths of binary32 are allowed.
+
+A difference $x-X_A$ is exact where it is subnormal. In `mpfr` it can vanish or be rounded to $\eta$ although the numbers differ, and the division by $c_A$ can
+magnify that to any size. A difference of magnitude at most $\eta$ is refused unless it is exact; zero at a center is exact. An overflow anywhere is a
+numerical failure, never a zero contribution: this includes the distance $\rho$ in the density, which is tested before its reciprocal is formed. Nothing is rescaled.
+
+The relative accuracy of $\kappa'$ and $\kappa''$ holds only if no intermediate result underflows. For example binary64 with $x=c=2^{400}$, $\gamma=2^{-1000}$ and
+$X=0$ returns zero for $\kappa''\approx1.1\times10^{-61}$, because $\rho^{-3}$ underflows before the division by $\gamma$. Conversely an overflow of a derivative that the caller does not
+need is refused as well. The inverse map uses only $\kappa$ but the same function, so a first center with $c=2^{-400}$ is refused by it in binary64. No use in G1 comes near these sizes.
 
 **Map input.** Core sizes, $\gamma$ and $\ell$ are positive; centers, offset and
 site labels may have any sign. A builder sets $c_A=\gamma_0/Z_A$ outside this module.
@@ -70,7 +108,8 @@ transverse axes keep $\gamma_0$. Its details:
 - $u_0$ puts the first center on site zero. For one center, and for more than two, $\gamma=\gamma_0$.
 - For two centers $R=|X_2-X_1|$ is formed from the stored centers. The count $n$ follows from
   $t=R/\ell+\Lambda/\gamma_0$ and the [decision table](#integer-decisions) with the estimate
-  $e=26\epsilon_{\rm p}(1+t)$; then $\gamma=\Lambda/(n-R/\ell)$.
+  $e=26\epsilon_{\rm p}(1+t)$; then $\gamma=\Lambda/(n-R/\ell)$. The longest path to $t$ has the difference, the division by $c_A$, the inverse hyperbolic sine, and
+  one sum, one division and one sum: $5+2\lambda$ units, 11 at $\lambda=3$, and at most $2(2\lambda+1)=14$ units from underflow (clarified in implementation (G1 part A)).
 - After a tie the true $t$ can exceed $n$ by up to $2e$. Since $\gamma/\gamma_0=(t-R/\ell)/(n-R/\ell)$, $\gamma$ can then exceed
   $\gamma_0$ by up to $2e\gamma_0/(n-R/\ell)$. This is not $e$: it grows as the denominator shrinks. With the rounding of
   the division we allow $3e\gamma_0/(n-R/\ell)$ and one rounding to `Real`. The function refuses if the computed $n-R/\ell$ is not
@@ -78,13 +117,17 @@ transverse axes keep $\gamma_0$. Its details:
 - If the result is below $\frac34\gamma_0$ the function refuses. This happens when the nuclei
   are only a few sites apart, and the caller must choose another $\gamma_0$ (a proposed limit).
 - It returns the map with $\gamma$ and $u_0$ rounded to `Real`, the site $n$ or $-n$ of the second center, the status of the decision, and for every
-  other center the distance from its nearest site in units of sites.
+  other center the distance from its nearest site in units of sites. Unless there are exactly two centers the returned site is zero and has no meaning (clarified in implementation (G1 part A)).
+- The one rounding of $\gamma$ to `Real` must stay within the unit roundoff of `Real` relative to $\gamma$. A subnormal binary32 result can break this and move the second center off
+  its site; it is then refused before use. A subnormal strength that is representable passes (clarified in implementation (G1 part A)).
+- The distance is the smaller of the distances of the computed $u$ to its floor and to its ceiling, so it lies in $[0,\frac12]$ for every size of $u$ (clarified in implementation (G1 part A)).
 
 **Site range.** The lowest site is the ceiling of $u$ at the lower end, the highest the floor of
 $u$ at the upper end, both by the decision table with $t=u$ and $e$ the evaluation estimate. With centers the
 end $\min_AX_A-B$ or $\max_AX_A+B$ is itself rounded, so $\epsilon_{\rm p}\kappa|x|$ at that end is added to $e$. Without centers the caller gives the
 two ends, which are exact. A map with centers takes a margin and a map without centers takes two
-ends; the other combinations are refused. A range without a site is refused.
+ends; the other combinations are refused. A range without a site is refused, and so is a count of
+sites that the site type cannot hold. An end that overflows is a numerical failure.
 
 <a id="integer-decisions"></a>
 **Integer decisions.** A computed $t$ with estimate $e$ stands for the interval from $t-e$ to $t+e$. The
@@ -102,7 +145,9 @@ Without an integer in the interval the ceiling and floor of the true value are c
 $|t_{\rm true}-m|\le2e<\frac12$, so $m$ is the nearest integer. To keep the site then is a **convention**. It does not follow
 from the closed box of [`GCM-EQ-004`](../formulation/gausslet/mapped-integrals.md#gcm-eq-004), because the true value may
 lie just outside. The record states inside or tie for each decision, with $t$ and $e$. An ambiguous decision is not refined; the function fails
-and reports $t$ and $e$, and the caller may use a wider type. The refusals of alignment after this step (denominator, $\frac34\gamma_0$)
+and reports $t$ and $e$, and the caller may use a wider type. The interval is closed, so a distance equal to $e$ is a tie.
+A negative $e$ is refused like one that is not finite. The site type is symmetric: its smallest number is not used (clarified in implementation (G1 part A)).
+The refusals of alignment after this step (denominator, $\frac34\gamma_0$)
 and of an empty range are separate.
 
 **Inverse map.** Solve $u(x)=u$ by Newton steps within a bracket, with a bisection
@@ -113,12 +158,14 @@ zero without centers; its ends count as iterates. Stop when
 1. the smallest computed residual is at most $4\epsilon_{\rm p}A(x)$, or
 2. the ends of the bracket are neighbors in the type of the evaluation.
 
-Counting the roundings without range loss, the first case leaves a true residual of at most $(N+10)\epsilon_{\rm p}A(x)$, for up to five centers less than
-the $16\epsilon_{\rm p}A(x)$ that the [verification plan](../verification/gausslet-integrals.md#returned-position) allows in binary64. That is an estimate
-for the trial maps, and the verifier tests the true residual on its own. If an overflow or underflow in the evaluation makes the estimate
-invalid, the function rescales or reports a numerical failure. The second case is normal, not a failure. Between neighbors $u$ changes by the spacing of the numbers times $\kappa$, which at a
+The stopping residual is counted separately from the evaluation estimate (clarified in implementation (G1 part A)). The first case leaves a computed residual of
+at most $4\epsilon_{\rm p}A(x)$, and with the table above a true residual of at most $(N+8+2\lambda)\epsilon_{\rm p}A(x)$ to first order. The
+[verification plan](../verification/gausslet-integrals.md#returned-position) allows $16\epsilon_{\rm p}A(x)$ in binary64. The count stays within it for up to six centers at $\lambda=1$
+and for up to two at $\lambda=3$; beyond that it neither proves nor excludes that the limit is kept, and the trial maps are measured. In binary128 the limit is
+$2^{13}\epsilon_{\rm p}A(x)$, far above the count. The verifier tests the true residual on its own. The second case is normal, not a failure. Between neighbors $u$ changes by the spacing of the numbers times $\kappa$, which at a
 large $|x|$ can be far above the rounding error of $u$; adjacent positions can then straddle the root with neither residual small. After $4p+64$ steps without
-either case the function fails. The result is rounded **once** to `Real`. Later parts use the unrounded value for nodes.
+either case the function fails. The first bracket has the width $1/\kappa$ at its start and doubles. The doublings count as steps, so a root farther than
+about $2^{4p+64}$ such widths is refused, and a nearer one may be if too few steps are left (clarified in implementation (G1 part A)). The result is rounded **once** to `Real`.
 
 Let $\varrho$ be an upper bound of the
 **true** residual and $\kappa_-$ a lower bound of the density at the result, with
@@ -128,9 +175,14 @@ the position is then wrong by at most $\varrho/[\kappa_-(1-\gamma\varrho)]$.
 A computed residual, even a computed zero, is not $\varrho$. $\varrho$ must contain the errors of
 the inverse hyperbolic sine, of the sum with its cancellation at large $|u_0|$, and of the subtraction. G0
 encloses arithmetic and roots but not this function. We propose for $\varrho$ the computed absolute residual plus the
-evaluation estimate above, and for $\kappa_-$ the computed density times $1-2(4N+5)\epsilon_{\rm p}$. The displacement of the final
-conversion to `Real` is added to the radius, and the sum is rounded upward to `Real`. The radius thus belongs to the
-**returned** $x$, not to an internal one. It is a **computed estimate**, not an enclosure,
+evaluation estimate above, and for $\kappa_-$ the computed density times $1-2(4N+5)\epsilon_{\rm p}$. A position or
+radius outside the range of `Real` is a numerical failure.
+
+*Two positions, two radii* (clarified in implementation (G1 part A)). `position` returns the unrounded $x$ in the type of the evaluation with the radius
+$\varrho/[\kappa_-(1-\gamma\varrho)]$, and $x$ rounded to `Real` with that radius **plus** the displacement of the rounding, rounded upward to `Real`. Both are enlarged by a few roundings and
+one step to the next number, which also covers an underflow. A caller charges the radius of the number it uses: nodes of later parts use the
+unrounded position and its radius, stored or reported positions the other pair. For binary32 the two radii differ by many orders of magnitude; otherwise the positions are equal. A radius
+is a **computed estimate**, not an enclosure,
 and is called so in the interface. The checker tests it against higher precision. A certified radius
 would need an enclosure of the inverse hyperbolic sine and is not needed for the pilot.
 
@@ -311,7 +363,7 @@ domain of the line; powers other than 0, 1 and 2; nonpositive or nonfinite expon
 tolerance, $R_{\max}$ or $\tau_{\max}$ of the sum that is not positive and finite; a tolerance below four times the unit
 roundoff of `Real`; an integer range of the sum without $q_-<q_+$ or too large; and any **actual** exponent or weight of the sum, those of the merged term and of the
 rounded-up last node included, that is not a positive normal number of `Real`. Numerical failures are errors, never warnings: inverse not
-converged, $\gamma\varrho\ge1$, integer decision ambiguous, alignment refused, rule unresolved, goal missed after one retry, scale too small, raw overlap not equal to the identity
+converged, $\gamma\varrho\ge1$, an evaluation of the map outside the range of the type, integer decision ambiguous, alignment refused, rule unresolved, goal missed after one retry, scale too small, raw overlap not equal to the identity
 within the goal. A zero or negative weight is reported, not refused; G2 must refuse to divide by a weight
 that is not safely away from zero.
 

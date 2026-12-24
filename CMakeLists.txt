@@ -214,6 +214,14 @@ if(Python3_Interpreter_FOUND)
         add_test(NAME gausslet-circuit-long COMMAND Python3::Interpreter ${gausslet_verifier} --long)
         set_tests_properties(gausslet-circuit-long PROPERTIES LABELS long)
     endif()
+    foreach(bits ${gausslet_precisions})
+        add_test(NAME gausslet-map-${bits}
+                 COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/map_gausslet.py
+                         $<TARGET_FILE:test_gausslet_map> --precisions ${bits})
+    endforeach()
+    add_test(NAME symbolic-mapped-gausslet
+             COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_mapped_gausslet.py)
+    set_tests_properties(symbolic-mapped-gausslet PROPERTIES LABELS symbolic SKIP_RETURN_CODE 77)
     # Tests that far exceed the default time with sanitizers: there they are
     # long tests (owner decision 2026-12-23), otherwise default tests.
     function(add_gausslet_heavy_test name)
