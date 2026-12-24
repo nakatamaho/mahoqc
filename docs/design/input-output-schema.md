@@ -284,35 +284,36 @@ input file the output was computed from.
 
 ## Output document
 
-Historical version-1 envelope example (the current output version is 3):
+Envelope of an output document (`mahoqc-output` version 3):
 
 ```json
 {
-  "schema": { "name": "mahoqc-output", "version": 1 },
+  "schema": { "name": "mahoqc-output", "version": 3 },
   "status": "success",
   "provenance": {
     "program": "mahoqc-system",
-    "version": "0.1.0",
+    "version": "20261224-m008-dev",
     "source_revision": "…",
     "compiler": "…",
     "libraries": { "c_library": "…", "blas_lapack": "…" },
     "processor": "…",
     "scalar_type": { "name": "binary64", "precision_bits": 53, "rounding": "nearest_even" },
     "constants_set": "CODATA2022",
+    "data_files": [],
     "threads": { "linear_algebra": 1 }
   },
   "input": { },
   "thresholds": { },
   "results": { },
   "warnings": [],
-  "run": { "started": "…", "wall_time": { "value": 1.2e+00, "unit": "second" } }
+  "run": { "started": "…", "wall_time": { "value": 1.2e+00, "unit": "second" }, "data_directory": null }
 }
 ```
 
 | Section | Content |
 | --- | --- |
 | `status` | `success` or `error` |
-| `provenance` | Everything that determines the numbers: program, source revision, compiler, the libraries in use with their versions (C library, BLAS and LAPACK, and, when enabled, GMP, MPFR, MPC, gmpfrxx_mkII, MPLAPACK), processor model, scalar type with its numerical context, constants set, data files read (from version 2, M2 part C, below), thread counts |
+| `provenance` | Everything that determines the numbers: program, version, source revision, compiler, the libraries in use with their versions (C library, BLAS and LAPACK, and, when enabled, GMP, MPFR, MPC, gmpfrxx_mkII, MPLAPACK), processor model, scalar type with its numerical context, constants set, data files read (from version 2, M2 part C, below), thread counts |
 | `input` | The complete input after defaults are filled in and referenced files are read, so the output and its side-cars suffice to repeat the calculation with the recorded data and numerical context. Every input number is echoed with its decimal text and unit; the contents of a referenced XYZ file are echoed as an inline geometry. [SCF restart](scf.md#replay-from-the-new-output) echoes the descriptors of local, checksummed copies of the starting coefficient side-cars, not a reference to a prior run. |
 | `thresholds` | Every threshold in effect |
 | `results` | The results, as quantities; defined by each method module |
@@ -322,6 +323,7 @@ Historical version-1 envelope example (the current output version is 3):
 <a id="provenance"></a>
 ### Provenance
 
+- `version` is the [version text](#version-text) of the build.
 - `source_revision` is the Git commit of the source tree at build time, with
   `-modified` appended when the working tree had uncommitted changes (or its
   status could not be read), and `"unknown"` without Git or outside the top
@@ -394,6 +396,60 @@ The [runtime reproducibility limits](runtime-model.md#reproducibility) and
 [SCF branch limits](scf.md#reproducibility-and-deferred-work) still apply:
 this is not a promise of bitwise agreement across backends or of the same
 determinant at a cross-class degeneracy.
+
+<a id="version-text"></a>
+### Version text
+
+Decided by the owner on 2026-12-24. Builds of source revisions that predate this
+change write the constant `0.0.0`, whatever the date of the build or of the document.
+
+`provenance.version` is `YYYYMMDD-mNNN` or `YYYYMMDD-mNNN-dev`:
+
+- `YYYYMMDD` is the date, in UTC, of the commit the build was made from: the
+  committer date, not the author date and not the date of the build. It is the
+  commit of `source_revision`. When that commit or its date cannot be
+  determined, the date is the word `unknown` (`unknown-m008-dev`); without Git
+  or outside the top level of a Git work tree both members are therefore
+  unknown.
+- `mNNN` is the milestone of [`ROADMAP.md`](../../ROADMAP.md) in three digits.
+- `-dev` follows until the milestone is closed.
+
+The milestone and `-dev` are stated in one line of the top-level
+[`CMakeLists.txt`](../../CMakeLists.txt): `set(MAHOQC_MILESTONE mNNN-dev)` in
+development and `set(MAHOQC_MILESTONE mNNN)` once the milestone is closed. The date and the
+revision are determined together at build time by
+[`source_revision.cmake`](../../cmake/source_revision.cmake), so that they
+follow commits made after configuration, and do not depend on the time zone or
+locale of the host.
+
+The version text repeats neither the commit nor `-modified`: `source_revision`
+identifies the source. Two commits of one UTC day with the same milestone and the same
+development state have the same version text.
+A program must not interpret version texts as numbers or use them to decide
+whether a document can be read; the schema version does that. The regression harness does not
+compare the versions of two producers, and stored references keep the text of their producer.
+A migration of a document copies the member, and its structural check refuses a changed one;
+that check is of one document before and after migration, not of two producers.
+
+**Form shown to people.** Where a program shows its version to a person, it
+writes the version text and, in parentheses, the first seven digits of the
+commit, with `-modified` if `source_revision` has it, or `unknown`:
+
+```text
+20261224-m008-dev (cf2ad69)
+20261224-m008-dev (cf2ad69-modified)
+unknown-m008-dev (unknown)
+```
+
+No executable prints this form yet.
+
+**Tag.** The Git tag of a closed milestone is the version text of its closing
+commit, for example `20261231-m008`
+([closing a milestone](../../ROADMAP.md#closing-a-milestone)).
+
+The output schema stays at version 3: the member, its place and its type, a string, are
+unchanged, no document valid before is rejected or read differently, and
+no other member changes ([Schema identification](#schema-identification)).
 
 <a id="errors"></a>
 ### Errors

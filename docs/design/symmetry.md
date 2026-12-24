@@ -694,7 +694,7 @@ Complete illustrative standalone output for one He atom without a basis
 ```json
 {
   "schema":{"name":"mahoqc-output","version":3},"status":"success",
-  "provenance":{"program":"mahoqc-symmetry","version":"0.0.0","source_revision":"unknown",
+  "provenance":{"program":"mahoqc-symmetry","version":"unknown-m008-dev","source_revision":"unknown",
     "compiler":"example","libraries":{"c_library":"example","blas_lapack":"example"},
     "processor":"example","scalar_type":{"name":"binary64","precision_bits":53,"rounding":"nearest_even"},
     "constants_set":"CODATA2022","data_files":[],"threads":{"linear_algebra":1}},

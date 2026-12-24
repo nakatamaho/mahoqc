@@ -33,12 +33,17 @@ inline constexpr std::int64_t output_schema_version = 3;
 
 // The identity of this build of MahoQC.
 //
-//   version           the version of the CMake project
+//   version           YYYYMMDD-mNNN, the UTC committer date of the source commit and
+//                     the milestone, then "-dev" until the milestone is closed;
+//                     the date is "unknown" when it cannot be determined
+//                     (docs/design/input-output-schema.md, "Version text")
 //   source_revision   the Git commit the build was made from, followed by
 //                     "-modified" when the working tree differed from it, or
-//                     "unknown" when the build had no Git repository. It is
-//                     determined at build time, not at configure time.
+//                     "unknown" when the build had no Git repository
 //   compiler          the C++ compiler, for example "GNU 15.2.0"
+//
+// The version and the source revision are determined at build time, not at
+// configure time.
 std::string_view mahoqc_version() noexcept;
 std::string_view source_revision() noexcept;
 std::string_view compiler_description() noexcept;

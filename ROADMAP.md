@@ -104,6 +104,31 @@ comparison, manual and a second AI reading of the sources) is reviewed and judge
    manual records `Verified at M<n>` for this milestone after the whole manual
    has been re-read against the code.
 
+<a id="closing-a-milestone"></a>
+## Closing a milestone
+
+The top-level [`CMakeLists.txt`](CMakeLists.txt) states the milestone of the
+source tree in one line, `set(MAHOQC_MILESTONE mNNN-dev)`, from which the
+[version text](docs/design/input-output-schema.md#version-text) of every
+output is formed (owner decision of 2026-12-24).
+
+1. After the owner has accepted the milestone, its closing commit removes
+   `-dev` from that line and records the milestone as Done in the table above.
+2. That commit is tagged with its version text, the UTC committer date and the
+   milestone, for example `20261231-m008`. An amended or rebased commit can
+   have another date, so the tag is made last, from the output of a clean
+   build of the commit. Before tagging, `provenance.source_revision` must be
+   exactly the full closing commit, without `-modified`, and
+   `provenance.version` must be a date, not `unknown`, followed by the closed
+   milestone: the UTC committer date of that commit and `-mNNN` without
+   `-dev`. If either is unknown, modified or different, stop and do not tag.
+   Pushing the tag needs the approval of the owner, like every push.
+3. The first commit on the main line after the closing commit sets the line to
+   the number of the next milestone with `-dev`; it need not be a separate
+   commit. This only keeps the version text right: it does not start the
+   scientific work of that milestone, whose start follows the rules of this
+   document.
+
 ## Agreement with external programs for parametrized methods
 
 For PM6, PM7 and xTB the publications may leave details undetermined, and the

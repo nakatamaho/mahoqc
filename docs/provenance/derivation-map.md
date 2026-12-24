@@ -237,6 +237,14 @@ job budget follow the owner decisions of 2026-12-14. No equations changed.
 Only MahoQC and general software interfaces were used, not another quantum
 chemistry implementation or library.
 
+## Version text (2026-12-24)
+
+The [version text](../design/input-output-schema.md#version-text) of the outputs, its
+[script](../../cmake/source_revision.cmake), [tests](../../tests/test_source_revision.py) and
+[verification](../verification/io.md#version-text) follow the owner decision of 2026-12-24. AI-assisted: implementation, review and fixes by Pi, Claude Opus 5.6 (separate sessions),
+judgement by Pi, GPT-6.3 Astra, from that decision and general CMake and Git documentation. No equation or number changes. No other quantum chemistry program's source
+code was read, and no relevant prior exposure was identified in this work.
+
 ## Conventional MP2 (M6)
 
 | Topic | Source references | Notes | Derivation | Normative equations | Symbolic verification | Design | Implementation | Tests | Verification | Status |

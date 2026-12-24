@@ -23,15 +23,16 @@ set(mahoqc_io_hostile_environment
     "MAHOQC_TEST_HOSTILE_LOCALE=1"
 )
 
-# The project version as written in the top-level CMakeLists.txt, read from the
-# file text rather than from PROJECT_VERSION, so that the test of the
-# provenance compares two independent routes.
-file(STRINGS ${PROJECT_SOURCE_DIR}/CMakeLists.txt mahoqc_io_version_line
-     REGEX "^[ \t]*VERSION[ \t]+[0-9]+\\.[0-9]+\\.[0-9]+[ \t]*$" LIMIT_COUNT 1)
-string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" mahoqc_io_written_version "${mahoqc_io_version_line}")
-if(NOT mahoqc_io_written_version)
-    message(FATAL_ERROR "No project version found in ${PROJECT_SOURCE_DIR}/CMakeLists.txt")
+# The milestone as written in the top-level CMakeLists.txt, read from the file
+# text rather than from MAHOQC_MILESTONE, so that the test of the provenance
+# compares two independent routes. Exactly one line states it.
+file(STRINGS ${PROJECT_SOURCE_DIR}/CMakeLists.txt mahoqc_io_milestone_lines
+     REGEX "^[ \t]*set\\(MAHOQC_MILESTONE[ \t]")
+if(NOT mahoqc_io_milestone_lines MATCHES "^set\\(MAHOQC_MILESTONE (m[0-9][0-9][0-9](-dev)?)\\)$")
+    message(FATAL_ERROR "Expected one line set(MAHOQC_MILESTONE mNNN[-dev]) in "
+                        "${PROJECT_SOURCE_DIR}/CMakeLists.txt, found: '${mahoqc_io_milestone_lines}'")
 endif()
+set(mahoqc_io_written_milestone "${CMAKE_MATCH_1}")
 
 foreach(test_name IN ITEMS json sha256 xyz input output sidecar)
     add_executable(io_test_${test_name} test_${test_name}.cpp)
@@ -48,7 +49,7 @@ foreach(test_name IN ITEMS json sha256 xyz input output sidecar)
     )
 endforeach()
 target_compile_definitions(io_test_output PRIVATE
-    MAHOQC_TEST_WRITTEN_VERSION="${mahoqc_io_written_version}"
+    MAHOQC_TEST_WRITTEN_MILESTONE="${mahoqc_io_written_milestone}"
     MAHOQC_TEST_MPLAPACK_REVISION="${MAHOQC_MPLAPACK_REVISION}")
 
 # io_check_input reads one input document completely, as an executable does.

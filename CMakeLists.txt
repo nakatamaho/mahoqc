@@ -2,10 +2,15 @@ cmake_minimum_required(VERSION 3.25)
 
 project(
     MahoQC
-    VERSION 0.0.0
     DESCRIPTION "Equation-first, source-independent quantum chemistry program"
     LANGUAGES CXX
 )
+
+# The milestone of the source tree: mNNN-dev in development, mNNN once closed.
+# The version text is the UTC date of the commit followed by this text
+# (docs/design/input-output-schema.md, "Version text"). The closing commit of a
+# milestone changes this one line; it is stated nowhere else.
+set(MAHOQC_MILESTONE m008-dev)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -421,6 +426,15 @@ if(Python3_Interpreter_FOUND)
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_check_manual.py
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     )
+    # The version text and the source revision of the build, on scratch Git
+    # repositories; skipped without Git.
+    add_test(
+        NAME source-revision-tests
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_source_revision.py
+                ${CMAKE_COMMAND} ${CMAKE_SOURCE_DIR}/cmake/source_revision.cmake
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    set_tests_properties(source-revision-tests PROPERTIES LABELS "M0;io" SKIP_RETURN_CODE 77)
     add_test(
         NAME markdown-math-checker-tests
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_markdown_math.py

@@ -98,7 +98,7 @@ can retain angstrom. The constants set is CODATA 2022, named
 | Member | Content |
 | --- | --- |
 | `program` | Executable name, for example `mahoqc-scf` |
-| `version` | MahoQC version |
+| `version` | [Version text](../design/input-output-schema.md#version-text) `YYYYMMDD-mNNN`: the UTC date of the Git commit of the build (committer date, not the build date) and the milestone, followed by `-dev` until that milestone is closed, for example `20261224-m008-dev`. The date is `unknown` when it cannot be determined, as in a source archive (`unknown-m008-dev`). Builds of source revisions that predate this form write `0.0.0` |
 | `source_revision` | Git commit of the build (`unknown` for a source archive); `-modified` is appended for a working tree with uncommitted changes |
 | `compiler` | Compiler and version |
 | `libraries` | `c_library`, `blas_lapack` (library and configuration), plus `mplapack` with either extended type (`"<version> (revision <revision>)"`, revision from `MAHOQC_MPLAPACK_REVISION`); `gmp`, `mpfr`, `mpc`, `gmpfrxx_mkii` only in MPFR builds |

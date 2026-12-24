@@ -680,7 +680,9 @@ algorithm without explicit authorization. Clean, auditable milestone order is
 part of MahoQC's provenance model.
 
 [`ROADMAP.md`](ROADMAP.md) is the authority on milestone order, scope, and exit
-criteria.
+criteria. The closing commit of a milestone removes `-dev` from the line
+`set(MAHOQC_MILESTONE ...)` of the top-level `CMakeLists.txt` and is tagged with
+its version text ([closing a milestone](ROADMAP.md#closing-a-milestone)).
 
 ## Architecture decisions
 
