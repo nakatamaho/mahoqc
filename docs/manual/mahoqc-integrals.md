@@ -1,6 +1,6 @@
 # `mahoqc-integrals`
 
-Verified at M7
+Verified at M8
 
 `mahoqc-integrals` builds a Gaussian basis on a molecule and writes the
 overlap, kinetic-energy, nuclear-attraction and electron-repulsion integrals

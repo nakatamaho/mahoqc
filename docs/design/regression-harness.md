@@ -55,6 +55,63 @@ allows tiny signed singlet roundoff and excludes the other quadratic branch.
 Missing or invalid values fail. The ordinary typed expectation comparison
 against the archive still applies independently.
 
+<a id="density-checks"></a>
+**CI density checks** (M8). `density-precision` and `density-errors` are short family names as those of M7; no other short name
+is added. A case whose input or output has `ci.density` is also checked by
+[`density_checks.py`](../../tools/mahoqc_regression/density_checks.py). For every other case only the absence of
+the record is verified: no file path, scalar tag or density threshold of it is evaluated, and the packed layout is refused as before.
+A record that was requested but is missing, or that only one of the two documents has, fails.
+
+*Checks within one run.* They are applied to the new output and to the archive, each by itself. The first two groups need
+the document only and are also made when the echo of a run or of a stored reference is checked:
+
+- The required members, sizes and number forms of every root and pair, also of a degenerate root. A label of natural
+  occupations occurs once, and has as many occupations as active orbitals.
+- The [records](rdm.md#check-records): the expected checks and blocks, each once; `status`, `reason` and nulls as in
+  the tables there. A defect is not negative and, if `passed`, not above its limit; the lowest eigenvalue of a `passed` block is not below
+  minus its limit and has no upper bound. A structural or exact zero has the value 0 and the limit 0. A `passed` check of any other kind
+  without a positive limit fails. The summary of a condition has a null limit, the least value of its blocks and
+  the status that follows from theirs. A `not_decisive` check needs a warning about density checks that lists its name;
+  the wording and all other warnings are free.
+- Copies of one number agree exactly: `contraction_defects` with their checks, the absolute `energy_defect` with the
+  `energy` check, `lowest_eigenvalues` with the summaries. Differences of rounded decimal numbers are not recomputed.
+- Each applied limit is one record of the `rdm_*` arrays of `thresholds`, and each record is one applied limit: same family, root or pair,
+  block, for an eigenvalue the `check`, and the same number. Summaries, exact zeros, undecided checks and checks that do not apply have none.
+- Each file: checksum, size and packed length by its own description; its name, shape and layout by its order and the
+  number of orbitals. The traces of the elements: of every spin block of a packed file, of a spin-summed file against
+  $N$ or $N(N-1)$ with the axes of the [output](rdm.md#side-cars), and of each spin of a pair against zero.
+- Each pair file: every element that [`RDM-EQ-005`](../formulation/rdm/rdm.md#rdm-eq-005) forbids is exactly zero, with
+  the label codes of the active orbitals and of the two roots; the norm of each of the two spin matrices agrees with the reported norm of that spin.
+
+*Comparison with the archive of the scalar type.* No compared member depends on the sign of an orbital, a root or a pair:
+
+- exactly, with multiplicity and in any order of JSON members: orders, electron counts, `cluster_size`, exact traces, the labels of the natural
+  occupations, the checks with block, `status` and `reason`, the identities of the `contraction_defects`, the names, shapes and packing of
+  the files, the pairs, and in each of the six `rdm_*` arrays, empty ones included, every member of every record but `limit`;
+- with the tolerance $t$ below, unless the root is degenerate: natural occupations, lowest eigenvalues of every block, and the
+  Frobenius norms computed from the elements: one for each spin block of a packed file, one for a spin-summed file, one for each spin of a pair. A norm of
+  a packed block is over canonical tuples, the elements off the diagonal counting twice, and does not change under a unitary rotation of the orbitals of one spin.
+
+*Scales.* $t$ is the archived `ci_spin_squared` threshold. It follows the convergence of a root, the common source of these
+differences; it is not a limit of the calculation.
+
+| Quantity | Allowed difference |
+| --- | --- |
+| Trace of a state that is not zero, reported or from a file | $t$ times the exact integer |
+| Trace that is zero by the electron count | exactly zero |
+| Overlap and traces of a pair | $t$, absolute, against zero |
+| Occupations, lowest eigenvalues, norms | $t$, absolute |
+
+The norms themselves are compared, not their squares. For the exact squares $x,y\ge0$ the condition
+$\lvert\sqrt x-\sqrt y\rvert\le t$ is decided without a root or a conversion to floating point: it holds if and only if
+$x+y-t^2\le0$ or $(x+y-t^2)^2\le4xy$.
+
+*What is not compared.* A degenerate root has no full-group label or belongs to a cluster of more than one. Its
+occupations, eigenvalues and norms, and the norm of a pair with such a root, are not compared with the archive; its energy, spin,
+traces, discrete data and check states are. Rounding defects, limits, elements, signs and checksums of
+two runs are never compared. An archive preserves the whole output byte for byte, but it is a target only for the
+invariants listed here; agreement says nothing about every element of a file.
+
 <a id="milestone-directories"></a>
 ### Milestone directories
 

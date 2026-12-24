@@ -1,10 +1,11 @@
 # MahoQC user manual
 
-Verified at M7
+Verified at M8
 
 See the
-[worked examples](getting-started.md), [CI samples](../../samples/M000007/README.md)
-and [M7 verification record](../verification/ci.md#regression-cases).
+[worked examples](getting-started.md), the [CI](../../samples/M000007/README.md) and
+[density matrix](../../samples/M000008/README.md) samples, and the verification records of
+[M7](../verification/ci.md#regression-cases) and [M8](../verification/rdm.md#record-part-f).
 
 This manual is for people who run the MahoQC executables. It describes what
 each executable does, every input key, every output member, the side-car
@@ -20,7 +21,7 @@ design document differ, the design document is authoritative; please report
 the difference. The manual covers M0–M5 and [conventional MP2](mahoqc-mp2.md)
 through M6 part E, plus [CI](mahoqc-ci.md) and [FCIDUMP export](mahoqc-fcidump.md)
 through M7 part G and [CI density matrices](mahoqc-ci.md#reduced-density-matrices)
-of M8 part E. Milestone status is tracked in
+of M8 part F. Milestone status is tracked in
 [`ROADMAP.md`](../../ROADMAP.md), not inferred from manual coverage.
 
 <a id="how-to-read-it"></a>

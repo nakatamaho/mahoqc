@@ -1,0 +1,19 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-ci",
+  "speed": "fast",
+  "quantities": [],
+  "expected_errors": {
+    "binary64": {
+      "kind": "invalid_input",
+      "location": "ci.density.three_index",
+      "message_contains": [
+        "Needs max_order at least 2"
+      ],
+      "justification": "T1 and T2 need the matrix of order 2."
+    }
+  }
+}

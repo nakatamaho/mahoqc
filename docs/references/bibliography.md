@@ -421,6 +421,8 @@ the [verification record](../verification/ci.md#second-reading).
 - Container: Reviews of Modern Physics, 35 (3), 668–686, 1963
 - DOI: [`10.1103/RevModPhys.35.668`](https://doi.org/10.1103/RevModPhys.35.668) (verified with the Crossref record, 2026-12-23)
 - Copy consulted: see the [M8 source notes](../notes/rdm/m8-rdm-notes.md#sources-consulted) for the pages and equations read.
+  The range above is that of the catalogue; in the printed copy the article continues on p. 687, with a note added in proof before a
+  separate discussion begins.
 - Relevance to MahoQC: N-representability, natural orbitals and normalizations (M8).
 
 <a id="garrod-percus-1964"></a>

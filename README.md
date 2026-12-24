@@ -26,9 +26,10 @@ gradients, geometry optimization, frequencies), M6 (conventional
 see the [M7 examples](samples/M000007/README.md) and
 [verification record](docs/verification/ci.md). M8
 ([reduced density matrices](docs/design/rdm.md)) is in progress; its
-documents were accepted by the owner on 2026-12-23, and part A (the library module)
-is implemented, reviewed and judged on 2026-12-23, and so is part B (matrices of orders 1
-and 2 from CI vectors). The order of work is defined in
+documents were accepted by the owner on 2026-12-23, and parts A to E (matrices of orders 1 to 4,
+transition matrices, conditions and `ci.density` in `mahoqc-ci`) and part F (regressions, samples, external
+comparison) are implemented, reviewed and judged; the closure is open;
+see the [M8 examples](samples/M000008/README.md) and [verification record](docs/verification/rdm.md). The order of work is defined in
 [`ROADMAP.md`](ROADMAP.md), and [`HISTORY.md`](HISTORY.md) records when each
 milestone started and finished.
 

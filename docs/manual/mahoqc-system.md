@@ -1,6 +1,6 @@
 # `mahoqc-system`
 
-Verified at M7
+Verified at M8
 
 `mahoqc-system` reads a molecular system and writes its nuclear repulsion
 energy and its electron counts. It is the executable of the `system` module,

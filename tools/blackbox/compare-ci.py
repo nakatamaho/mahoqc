@@ -138,7 +138,7 @@ def matched_reference(bins, work, doc, out, inactive):
     difference = r['energy']['total']['value'] - mf.e_tot
     print('HF', mf.e_tot, 'difference', difference)
     require(abs(difference) <= ENERGY, 'HF energy')
-    return mf
+    return mf, coeff, overlap
 
 
 def energies(name, roots, external, key='energy', limit=ENERGY):
@@ -187,7 +187,7 @@ def compare(bins, work, name):
     require(prov['constants_set'] == 'CODATA2022' and prov['scalar_type']['name'] == 'binary64'
             and prov['threads']['linear_algebra'] == 1, 'numerical context')
     roots = checked_roots(out['results']['ci'], method, multiplicity, twice_ms)
-    mf = matched_reference(bins, work, doc, out, inactive)
+    mf, _, _ = matched_reference(bins, work, doc, out, inactive)
     if method == 'cis':
         solver = tdscf.TDA(mf)
         solver.singlet = multiplicity == 1

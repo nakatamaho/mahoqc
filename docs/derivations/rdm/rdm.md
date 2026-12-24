@@ -234,8 +234,8 @@ $$
 
 the expansion of the determinant in [`RDM-EQ-014`](../../formulation/rdm/rdm.md#rdm-eq-014).
 [Löwdin (1955)](../../references/bibliography.md#lowdin-1955), p. 1513, states the
-determinant form for a single determinant, and
-[Coleman (1963)](../../references/bibliography.md#coleman-1963) (9.8) the pair case with unit trace.
+determinant form for a single determinant, not for its projected sum, and
+[Coleman (1963)](../../references/bibliography.md#coleman-1963) p. 685 (9.8) the pair case with unit trace.
 
 An inactive spin orbital is occupied in every determinant. Let
 $\hat C^{\dagger}$ create all of them, an even number, so that it commutes with
@@ -372,17 +372,19 @@ conversion table.
   annihilators in $\hat W$, which changes the sign of every row and column
   alike. $\mathsf T^{(1)}$ agrees with their operator form (14).
 - [Garrod and Percus (1964)](../../references/bibliography.md#garrod-percus-1964)
-  (5.7), (5.11): their operator subtracts the product of one-particle
+  (5.7), (5.11): their centered operator subtracts the product of one-particle
   matrices; the form used here is the linear one of
   [Nakata et al. (2001)](../../references/bibliography.md#nakata-2001) (2.14),
-  (2.16), who call the older one equivalent.
-- [Erdahl (1978)](../../references/bibliography.md#erdahl-1978), pp. 716–717,
-  gives the class of cubic plus linear polynomials whose squares have degree
-  at most four. It contains the operators above; the explicit matrices are not
-  printed there.
+  (2.16). The two matrices differ. At fixed particle number the two conditions are
+  equivalent: Zhao et al. (2004), p. 2097, section II B, after (13).
+- [Erdahl (1978)](../../references/bibliography.md#erdahl-1978), pp. 715–717,
+  is a precedent, not the source: two restricted classes of real cubic plus linear polynomials, each with one of two
+  symmetry types of the cubic part, whose squares have degree at most four, and a diagonal three-index
+  example. The individual complex operators above, the explicit matrices and the border are not
+  printed there; they rest on this derivation.
 - $\mathsf T^{(2\prime)}$ is compared with
   [Nakata et al. (2008)](../../references/bibliography.md#nakata-2008), p. 164113-4, section II B,
-  who credit it to papers that were not opened here.
+  who credit it to other works (their refs. 28 and 29) that were not consulted here.
 
 ## Perturbation bound
 

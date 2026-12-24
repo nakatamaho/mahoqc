@@ -27,7 +27,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from . import exact
+from . import density_checks, exact
 from .documents import (CURRENT_VERSIONS, MILESTONE_DIRECTORY, SELF_REFERENCE, Comparison,
                         DocumentError, ExpectedError, ExternalQuantity, bibliography_anchors, case_name_problem,
                         check_molecule_provenance, check_schema, check_xyz, external_precision_problems,
@@ -552,6 +552,9 @@ def ci_echo(controls: dict, system: dict, output: dict) -> dict:
                     if orbital['class'] == 'open':
                         code ^= codes[orbital['label']]
                 defaults['species'], = [name for name, value in codes.items() if value == code]
+        if 'density' in controls:
+            defaults = defaults | controls
+            return defaults | {'density': density_checks.DEFAULTS | controls['density']}
         return defaults | controls
     except (AttributeError, KeyError, TypeError, ValueError):
         raise DocumentError(['Invalid CI controls or orbital labels']) from None
@@ -562,6 +565,7 @@ def extended_thresholds(program: str, echo: dict, supplied: dict, output: dict |
     keys = {"overlap_eigenvalue", "energy_change", "orbital_gradient"}
     geometry = {"symmetry_distance", "symmetry_arithmetic"}
     diagnostics = {"gradient_symmetry"}
+    limits = set()
     if program == "mahoqc-mp2":
         diagnostics = {"mp2_energy_change", "mp2_orbital_gradient", "mp2_resolution", "mp2_gap",
                        "mp2_denominator", "mp2_metric", "mp2_frame", "mp2_leakage", "mp2_character_factor"}
@@ -569,6 +573,7 @@ def extended_thresholds(program: str, echo: dict, supplied: dict, output: dict |
         keys.update(('ci_residual', 'ci_energy_change'))
         diagnostics = {'ci_spin_squared', 'ci_cluster', 'ci_resolution', 'ci_gap', 'ci_metric',
                        'ci_angular', 'ci_generator'}
+        limits = set(density_checks.RDM_LIMITS) if 'density' in echo['ci'] else set()
     elif program != "mahoqc-scf-gradient":
         diagnostics.add("energy_resolution")
     if program == "mahoqc-frequencies":
@@ -578,6 +583,16 @@ def extended_thresholds(program: str, echo: dict, supplied: dict, output: dict |
     if not isinstance(supplied, dict) or not supplied.keys() <= keys | {"symmetry_distance"}:
         raise DocumentError([f"{program} input has invalid threshold keys"])
     effective = output.get("thresholds") if isinstance(output, dict) else None
+    if limits and isinstance(effective, dict):
+        # Applied limits of the density checks: all positive, one record for each check.
+        for key in sorted(limits):
+            records = effective.get(key)
+            if not isinstance(records, list) or not all(isinstance(r, dict) for r in records):
+                raise DocumentError([f"Invalid effective {key}"])
+            for record in records:
+                positive_threshold("limit", record, scalar)
+        density_checks.check_record(output, scalar)
+        effective = {key: value for key, value in effective.items() if key not in limits}
     if not isinstance(effective, dict) or effective.keys() != keys | geometry | diagnostics:
         raise DocumentError([f"Invalid effective {program} threshold keys"])
     results = output.get("results")

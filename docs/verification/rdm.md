@@ -6,9 +6,10 @@ and corrected; its results are in the [record](#record-part-a) and the
 and corrected ([record](#record-part-b), [corrections](#record-part-b-fixes), [calibration](#calibration-results-b)). Part C is implemented, reviewed
 and corrected ([record](#record-part-c), [corrections](#record-part-c-fixes), [calibration](#calibration-results-c)). Part D is implemented, reviewed
 and corrected ([record](#record-part-d), [corrections](#record-part-d-fixes), [calibration](#calibration-results-d)). Part E is implemented, reviewed
-and corrected ([record](#record-part-e), [corrections](#record-part-e-fixes)). No result of part F is claimed. The plan covers the [derivation](../derivations/rdm/rdm.md), the
+and corrected ([record](#record-part-e), [corrections](#record-part-e-fixes)). Part F is reviewed, judged
+and corrected on 2026-12-24 ([record](#record-part-f), [corrections](#record-part-f-fixes)). M8 is in progress; what remains is [listed](#closure-open). The plan covers the [derivation](../derivations/rdm/rdm.md), the
 [formulation](../formulation/rdm/rdm.md) and the
-[design parts A–F](../design/rdm.md#implementation-parts). Results will be recorded
+[design parts A–F](../design/rdm.md#implementation-parts). Results are recorded
 per part, separately for source fidelity, mathematical correctness and
 implementation correctness, following the [verification rules](README.md).
 
@@ -21,8 +22,11 @@ in the [table](../notes/rdm/m8-rdm-notes.md#convention-conversion). No MahoQC eq
 is taken from a printed closed form.
 
 The review and the judgement of 2026-12-23 read part of the cited pages again
-([record](../provenance/derivation-map.md#reduced-density-matrices-m8)). Open for part F: a second
-reading of the remaining pages; the primary sources of T2' have not been seen.
+([record](../provenance/derivation-map.md#reduced-density-matrices-m8)). On 2026-12-24 a separate AI reader (Pi, GPT-6.3 Astra; not a
+human) compared rendered page images of the cited MEST sections and all seven papers with the M8 documents
+([scope](../notes/rdm/m8-rdm-notes.md#second-reading)). Qualifications of the source comparisons followed; no equation changed.
+Erdahl gives restricted classes of squares, not the matrices used here. The conditions on two particles are necessary; that they hold does not prove
+representability. The primary sources of T2' have not been seen.
 
 <a id="mathematical-checks"></a>
 ## Mathematical checks
@@ -125,10 +129,9 @@ Where each row is tested after part E. "Tests" in the table above are those here
 | Labels on and off | `rdm-ci-density`; the selection rule of transitions in `rdm-ci-states` | none |
 | Transition matrix | `rdm-ci-states`, `exact_transitions`, `opposite_parity`, `solved_pairs`; `rdm-ci-states-oracle` elementwise; `rdm-executable-oracle`: the `transitions` array and files; `rdm-executable-failures`: columns that are not orthogonal, a spin without electrons | none |
 
-The end-to-end path of the [verifier](#independent-verifier) is `rdm-executable-oracle`. Left for part F: the
-[regression cases](#regression-cases) and [samples](#samples), the [black-box comparisons](#external-rdm), the comparison of
-all regression and sample outputs without `ci.density`, the second reading of the sources, the whole suites and the
-exit review.
+The end-to-end path of the [verifier](#independent-verifier) is `rdm-executable-oracle`. The
+[regression cases](#regression-cases), [samples](#samples) and [black-box comparison](#external-rdm) are in the [record of part F](#record-part-f). Left
+for the closure: see the [list](#closure-open).
 
 Traces, contraction, energy and conditions of orders 1 and 2 cannot see every error in
 orders 3 and 4: an error with zero contraction passes them. Elementwise comparison
@@ -202,7 +205,7 @@ Run through the executable unless stated:
 <a id="regression-cases"></a>
 ## Regression cases
 
-`regressions/M000008/`, using existing geometries. References hold invariants
+[`regressions/M000008/`](../../regressions/M000008/README.md), using existing geometries; results in the [record](#record-part-f). References hold invariants
 that do not depend on orbital or root signs: natural occupations, lowest
 eigenvalues, Frobenius norms, energies, spins, and traces.
 
@@ -215,23 +218,33 @@ eigenvalues, Frobenius norms, energies, spins, and traces.
 | `density-fci-o2` | ROHF triplet reference, projections 1 and 0 |
 | `density-cisd-oh` | ROHF class-sector space, odd electron count |
 | `density-precision` | A small case for all scalar types; `not_decisive` where the calibration says so |
-| `density-errors` | Every error of the [table](../design/rdm.md#errors) |
+| `density-errors` | Every error of the [table](../design/rdm.md#errors) that an input alone can cause; the others are in the [executable tests](#record-part-e) |
 
-All M7 cases run unchanged. Degenerate roots are avoided or represented by energies
-and traces only. Regressions are change detectors, not verification evidence. Long
+The M7 cases are not changed. A degenerate root is avoided or represented by its energy, spin, traces, discrete data
+and check states; its occupations, eigenvalues and norms are not compared. The
+[harness](../design/regression-harness.md#density-checks) must also detect, with matching checksums where a file changes:
+
+- a removed, repeated or wrongly identified record of applied limits, also in a scalar type with empty arrays;
+- a removed or repeated `contraction_defects` record, a `passed` value outside its limit, a limit that is not the listed one,
+  a value or limit where null is required and the reverse, a repeated label, a `not_decisive` check without its warning;
+- a pair file with the elements of another pair, a shift of the norm from one spin to the other, a state file of opposite sign;
+- a norm just outside the tolerance, for norms of zero, below one and above one.
+
+It must accept another rounding defect with its copy, a lowest eigenvalue that is negative within its limit, the opposite sign of a pair, and
+different occupations of a degenerate root. Regressions are change detectors, not verification evidence. Long
 order-4 cases must respect the [run-time rule](README.md#test-run-time).
 
 <a id="samples"></a>
 ## Samples
 
-`samples/M000008/`: `density-fci-water` (default output), `density-casci-water`
-(excited root, transitions, files) and `density-cisd-water-order4`. The README explains
+[`samples/M000008/`](../../samples/M000008/README.md): `density-fci-water` (default output), `density-casci-water`
+(excited root, transitions, files) and `density-cisd-water-order4`. The README of `density-casci-water` explains
 one packed element and one spin-summed element by hand.
 
 <a id="external-rdm"></a>
 ## Black-box comparison with PySCF
 
-Offline tool, not part of CTest, following the
+Offline tool [`compare-rdm.py`](../../tools/blackbox/compare-rdm.py), not part of CTest, following the
 [M7 comparison](ci.md#external-ci) in system, basis, branch matching and limits.
 Only the published user documentation is used; the source, docstrings read from
 installed files, and internal tests are not opened.
@@ -240,25 +253,56 @@ Compared for full CI and CASCI water and full CI of the O2 triplet: natural
 occupations, the spin-summed 1- and 2-RDM and energies. Orbital subspaces are matched,
 not only signs, where a degenerate level allows a rotation. The lowest eigenvalues
 of Q and G need spin blocks, which spin-summed matrices do not supply in general;
-they are compared only if the documentation gives spin-resolved matrices or an
-independently justified reconstruction exists. Otherwise they are omitted and the
-limitation is stated.
-RHF CISD uses the ordinary determinant space and is included if the documentation
-offers its density matrices; ROHF CISD is not compared, as in M7.
+the documentation gives spin-resolved matrices for full CI and CASCI, so they are compared there and
+omitted for CISD.
+RHF CISD uses the ordinary determinant space and is included, spin-summed; ROHF CISD is not compared, as in M7.
 
-**To be confirmed before the comparison is written; nothing here is assumed:**
+<a id="external-rdm-documentation"></a>
+**The four points, answered from the published documentation only** (PySCF 2.15 pages, accessed 2026-12-24, before
+the tool was written). FCI API:
+[pyscf.fci](https://pyscf.org/pyscf_api_docs/pyscf.fci.html), `direct_spin1` and `rdm`; CISD API:
+[pyscf.ci](https://pyscf.org/pyscf_api_docs/pyscf.ci.html), `cisd`; user guide:
+[CI](https://pyscf.org/user/ci.html); active space: [pyscf.mcscf](https://pyscf.org/pyscf_api_docs/pyscf.mcscf.html).
+There is no separate page for `fci.rdm` or a user page for FCI (both addresses gave 404).
 
-- the index order and normalization of the external 1- and 2-RDM as documented;
-- whether spin-resolved matrices are documented, and in which spin order;
-- whether orders 3 and 4 are documented for users, and their operator order;
-- whether 1-particle transition matrices are documented, and which state is the bra.
+| Point | Answer |
+| --- | --- |
+| Orders 1 and 2, index order and normalization | Determined. `make_rdm1`, `make_rdm12`: `1pdm[p,q]` is $\langle q^{\dagger}p\rangle$ and `2pdm[p,q,r,s]` is $\langle p^{\dagger}r^{\dagger}sq\rangle$, summed over spins, without a factor; in MahoQC notation $\bar\gamma^{q}_{p}$ and $\bar\Gamma^{pr}_{qs}$. The CISD page defines the same operators, but its energy formula for `make_rdm2` lacks the factor one half that the FCI page has. The operator definition is used, and the external trace must be $N(N-1)$ |
+| Spin-resolved matrices | Determined. `make_rdm1s`: $\alpha\alpha$, $\beta\beta$. `make_rdm12s`: also $\alpha\alpha\alpha\alpha$, $\alpha\alpha\beta\beta$, $\beta\beta\beta\beta$ in the order `p,q,r,s`: the first pair is the first electron. Q and G are therefore compared. For CISD only spin-summed matrices are documented |
+| Orders 3 and 4 | Determined for spin-summed matrices. The user guide calls `fci.rdm.make_dm123` with the kernel `FCI3pdm_kern_sf` and `make_dm1234` with `FCI4pdm_kern_sf`, then `reorder_dm123` or `reorder_dm1234`; the result is `dm3[p,q,r,s,t,u]` $=\langle p^{\dagger}r^{\dagger}t^{\dagger}usq\rangle$ and the corresponding order 4. For the spin-resolved functions `make_rdm123s` and `make_rdm1234s` the pages do not define the matrices of orders 3 and 4; they are not used |
+| 1-particle transition matrices | Not determined. The first argument is the bra (`cibra`, `ciket`). The index order is contradictory: the API page gives $\langle q^{\dagger}p\rangle$ for `trans_rdm1`, the user guide `<0\| p^+ q \|1>` for the same function |
 
-If the documentation leaves an order open, the comparison is limited to quantities
-that do not depend on it, and a gap in orders 1 or 2 is reported to the owner
-([owner decision 3](../notes/rdm/m8-rdm-notes.md#open-questions)). The order is not to be
-inferred by trying permutations until the numbers agree. Limits are fixed and recorded here before the first run;
-they must account for the two independently converged orbital sets and for the
-first-order sensitivity [`RDM-EQ-023`](../formulation/rdm/rdm.md#rdm-eq-023).
+So the transition matrices are compared only through quantities that do not change when the matrix is transposed: the
+singular values, and the symmetric part up to the sign of the pair. Which index is the creation index stays without
+an external check; the [verifier](#independent-verifier) covers it. There is no gap in the state matrices of orders 1 or 2.
+
+<a id="external-rdm-limits"></a>
+**Limits fixed on 2026-12-24, before the first run. No relaxation on failure.** Systems: full CI of water, all
+electrons, orders 1 to 4; CASCI (4,4) of water, two roots, orders 1 to 4 and the pair; full CI of the O2 triplet
+at $\mathcal M_S=1$, orders 1 and 2; RHF CISD of water, orders 1 and 2. No core is frozen: the O2 regression freezes two
+orbitals, and the documentation does not say how frozen orbitals enter the CISD matrices.
+
+- Energies, HF, projectors, overlap and kinetic matrices: the [M7 limits](ci.md#external-ci) ($10^{-8}$ hartree,
+  $10^{-7}$, relative $10^{-10}$).
+- Alignment: $U=C_{\mathrm{MahoQC}}^{T}SC_{\mathrm{PySCF}}$ over the active orbitals transforms every external matrix. This
+  covers signs, order and any rotation of a degenerate level, because each compared space (full, or CISD with its
+  occupied space) is invariant under it. $\lvert U^{T}U-1\rvert\le10^{-7}$ elementwise.
+- Isolation $g$: the least distance of the root from the rest of the **complete external spectrum** of the determinant
+  space at this projection, all spins and labels. The space is diagonalized in full (`pspace_size` not smaller than
+  its dimension). A symmetry label can only increase $g$. For CISD, $g\ge E_2(\mathrm{FCI})-E_1(\mathrm{CISD})$ by the
+  separation theorem for a subspace. Without $g\ge0.01$ hartree (CISD: 0.1) there is no elementwise comparison and the
+  tool fails.
+- Unit $u=3\times10^{-7}$, from [`RDM-EQ-023`](../formulation/rdm/rdm.md#rdm-eq-023) at the least $g$: the MahoQC residual
+  limit $1.46\times10^{-11}$ gives $4.2\times10^{-9}$; two independently converged orbital sets (gradients near
+  $10^{-11}$, rotations near $2\times10^{-11}$, coupling to the Hamiltonian taken as 50 hartree) give a residual of
+  $10^{-9}$ hartree and $2.8\times10^{-7}$. The second number is a budget, not a theorem.
+- CISD: the external solver is iterative with an energy tolerance of $10^{-13}$ hartree. A vector error of
+  $\sqrt{10^{-13}/0.1}$ gives $2\times10^{-6}$; the unit is $u=3\times10^{-6}$.
+- An element of a spin block and a singular value or element of a transition matrix: $u$. An element of a spin-summed
+  matrix of order $k$ is a sum over $2^{k}$ spin assignments: $2^{k}u$. A natural occupation: $2u$. A lowest eigenvalue of
+  $\gamma$, $1-\gamma$: $u$; of P, Q or G: $2n_{\mathcal A}u$, because the pair and particle-hole operators of a unit
+  vector have a squared norm of at most $2n_{\mathcal A}$.
+- External traces: $N!/(N-k)!$ within the limit of the matrix times the number of diagonal elements.
 
 <a id="implementation-acceptance"></a>
 ## Implementation acceptance
@@ -1435,3 +1479,241 @@ optimization `-O1`, binary128 and MPFR. The unchanged copy passes both tests.
 `ci-precision-nehalem`, and the tests of the other programs that write files (SCF, integrals, symmetry, gradient, optimization, frequencies,
 MP2; none of them a regression). GCC Debug with sanitizers 67 of 67, Clang Release 67 of 67, GCC with binary128 and MPFR
 88 of 88 in Debug with sanitizers and 88 of 88 in Release. No compiler warning. `ci-precision-nehalem`, the regressions and part F remain.
+
+<a id="record-part-f"></a>
+## Implementation record, part F
+
+2026-12-24. Regression cases, samples, external comparison and the re-reading of the manual, with AI assistance (Pi, Claude Opus 5.6). No program
+code, formula, rounding limit or tolerance of the program changed, and no fault of a program was found. The work was interrupted once and
+continued from the same files.
+
+**Regressions.** 18 [cases](../../regressions/M000008/README.md) in the nine families of the [table](#regression-cases), all with existing
+geometries. `density-precision` runs in four scalar types, the others in binary64: 21 runs. The references come from a clean build of `bf27b53`;
+they are change detectors, not verification evidence. What is compared, and the tolerance, are in the
+[harness design](../design/regression-harness.md#density-checks).
+
+| Build | Regressions and check of their files | Longest case |
+| --- | --- | --- |
+| Release, binary128 and MPFR | 22 of 22 | `density-fci-water` 2.5 s |
+| Debug with sanitizers | 20 of 20 | `density-fci-water` 8.4 s |
+
+No case needs the label `long`. The three samples failed in the first run of each build, because CTest had not been told that they need the program
+`mahoqc-ci`; after the correction of [`CMakeLists.txt`](../../CMakeLists.txt) they and the check of the sample files passed in both (4 of 4). The two
+builds with Clang and with Debug, binary128 and MPFR were not used for this part.
+
+**The harness detects changes.** `test_density_checks` in [`test_regression_tools.py`](../../tests/test_regression_tools.py) alters copies of
+the archive of `density-casci-water`. Detected: a natural occupation, the lowest eigenvalue of a condition and of one
+block, a trace, an exact trace, the state of a check, a missing check, file or pair, the norm and trace of a pair, and one bit of a packed file, by its checksum and,
+with a matching new checksum, by its norm. Accepted, as intended: another rounding defect, and the opposite sign of a transition matrix. The whole
+test program passed (Release build, 18.8 s).
+
+<a id="external-rdm-results"></a>
+**External comparison.** One run of [`compare-rdm.py`](../../tools/blackbox/compare-rdm.py), PySCF 2.15.1 and NumPy 2.5.5, exit status 0. The
+[limits](#external-rdm-limits) were written before it and have not changed since. Largest differences:
+
+| Quantity | Water full CI | Water CASCI, two roots | O2 triplet full CI | Water CISD |
+| --- | ---: | ---: | ---: | ---: |
+| Isolation $g$, hartree | 0.396 | 0.400, 0.0426 | 0.229 | at least 0.395 |
+| Energy, hartree | $2.3\times10^{-13}$ | $3.8\times10^{-13}$ | $3.7\times10^{-13}$ | $2.0\times10^{-13}$ |
+| Spin-summed order 1 | $1.8\times10^{-13}$ | $1.9\times10^{-13}$ | $1.5\times10^{-13}$ | $1.9\times10^{-8}$ |
+| Spin-summed order 2 | $3.5\times10^{-13}$ | $3.9\times10^{-13}$ | $3.0\times10^{-13}$ | $4.3\times10^{-8}$ |
+| Spin-summed order 3 | $7.1\times10^{-13}$ | $4.0\times10^{-13}$ | not compared | not compared |
+| Spin-summed order 4 | $1.4\times10^{-12}$ | $4.0\times10^{-13}$ | not compared | not compared |
+| Spin blocks of orders 1 and 2 | $9.4\times10^{-14}$ | $1.0\times10^{-13}$ | $8.1\times10^{-14}$ | not documented |
+| Natural occupations | $1.2\times10^{-14}$ | $1.9\times10^{-13}$ | $1.0\times10^{-14}$ | $5.1\times10^{-9}$ |
+| Lowest eigenvalues of $\gamma$, $1-\gamma$, P, Q, G | $5.8\times10^{-15}$ | $7.3\times10^{-15}$ | $1.9\times10^{-14}$ | not compared |
+| Pair: symmetric part; singular values | | $6.8\times10^{-14}$; $2.3\times10^{-14}$ | | |
+
+The CISD differences are larger; they lie within the limit fixed for an iterative external solver ([clarification](#external-rdm-clarification)). The tool can fail: in scratch copies it returned status 1 for one changed external element of order 2, of a spin block and of order 4,
+and for an external matrix of half the normalization. The [M7 comparison](ci.md#external-ci), whose
+[tool](../../tools/blackbox/compare-ci.py) was edited for shared use, was run again and passed with its limits unchanged.
+
+**Not shown by the external comparison.** T1, T2 and T2'; the index that is the creation index of a transition matrix; ROHF CISD; frozen
+orbitals; spin-resolved matrices of orders 3 and 4; labels and projections below the maximum. The [verifier](#independent-verifier) and the
+module tests cover these.
+
+**Manual.** Every page was read again against the code. The examples of the manual and the inputs of all samples were run with the programs of
+`bf27b53`, and quoted messages were searched in the sources. Out of date were only the list of test labels and links that stopped at M7. The command that runs all
+regressions up to a milestone was not executed; it is part of the closure.
+
+<a id="record-part-f-fixes"></a>
+### Corrections, part F
+
+2026-12-24, after the review (Pi, Claude Opus 5.6) and the judgement (Pi, GPT-6.3 Astra), by Pi, Claude Opus 5.6. No wrong number was found, and no program,
+equation, limit, case or reference changed. The text above is the state before the review.
+
+**Harness.** The first version of the [density checks](../design/regression-harness.md#density-checks) compared the states of the checks, but accepted lost or wrong
+records. Each change below was made on a copy of an archive, given to the checks as the output of a run, with a new checksum where a file changed:
+
+| Change | First version | Corrected |
+| --- | --- | --- |
+| One applied limit of `rdm_spin` removed (binary64); one or all of `rdm_eigenvalue` removed, or one with a wrong label (binary64 and binary32) | accepted | detected |
+| One or all `contraction_defects` removed | accepted | detected |
+| A `passed` trace check with the value 1; the limit of that check alone $10^{9}$ | accepted | detected |
+| `density-fci-labels`: elements of the pair 0, 2 in the file of 0, 1 | accepted | detected |
+| A tenth of the squared norm of a pair moved from one spin to the other | accepted | detected |
+| Opposite sign of a packed state file | accepted | detected |
+| Unchanged archive; opposite sign of a pair | accepted | accepted |
+
+The norm tolerance is now applied to the norm itself: the first version compared squares, which near zero allowed far more than the
+documented $t$. The packed layout is read only for files of `ci.density`, and a case without it evaluates nothing of these checks; the
+[tests](../../tests/test_regression_tools.py) show both. These checks do not see every change of an element; the [verifier](#independent-verifier) compares elements.
+
+**Runs after the corrections.** Release with binary128 and MPFR: 21 of 21 regressions, 3 of 3 samples and `regression-tools-tests`. Debug with sanitizers: 19 of 19
+regressions, 3 of 3 samples and `regression-tools-tests`. No other suite was run.
+
+**Mutations of the external tool.** Its first four scratch mutations ended with status 2, because the scratch copy lacked the basis data: a failed setup, not a
+detection. After the setup was corrected each of the four gave status 1, as reported above.
+
+**Guard of the external tool.** [`compare-rdm.py`](../../tools/blackbox/compare-rdm.py) now stops if the number or order of the roots with matrices is not
+the expected one, if the external solver returns fewer levels than requested, or if two CASCI roots match one level. Solver settings, matching and limits
+are the same. The guarded version ran once on 2026-12-24 (by Claude Code) with the programs of a clean Release build of `bf27b53`: exit status 0, and every printed
+difference equal to that of the version before it. A scratch copy in which the list of roots with matrices is emptied stops with "root count" and status 1.
+
+<a id="external-rdm-clarification"></a>
+**What the external comparison rests on** (added 2026-12-24; the [limits](#external-rdm-limits) are unchanged). The table is the run of
+the implementer; the reviewer repeated it separately with the same output.
+
+- *Spectrum.* The limits speak of the complete spectrum. The tool asks for all 36 levels only for CASCI. For full CI it asks for the lowest 8, of 441
+  for water and 1200 for O2. That `pspace_size` equals the dimension is a setting and no evidence of what the solver does inside.
+  The matched full-CI roots are the lowest levels, so the next level is enough for their isolation. For CISD the second full-CI level minus the CISD energy
+  is a lower bound of the gap by interlacing.
+- *Isolation* in the table is the distance from the **MahoQC** energy to the second nearest external level. It differs from the spacing of the external levels by at most the energy
+  difference, which is negligible here.
+- *Orbitals.* The projectors of the occupied and inactive spaces and the overlap rotation of the active ones match subspaces; nothing is
+  fitted to the matrices. The CASCI has three inactive orbitals; the other comparisons have none.
+- *CISD.* The energy tolerance of the external solver entered the limit as a budget. It is not a proven bound of the vector error, nor a demonstrated cause of the
+  larger differences ($4.293\times10^{-8}$ at order 2, limit $1.2\times10^{-5}$); they are only consistent with it.
+- *Pair.* The tool calls `trans_rdm1s`, one matrix for each spin. The API page puts the creator on `q`, the user guide on `p`, for `trans_rdm1` and its sum
+  over spins. Compared are the symmetric parts, with one common sign for both spins, and the singular values of each spin. Which index is the creation
+  index has no external check.
+
+<a id="closure-run"></a>
+## Closure run, 2026-12-24
+
+By Claude Code, on the part F tree. The product code is that of `bf27b53`. Only this record and the status text of the roadmap changed afterwards.
+
+**Whole suites.** All default tests, with the regressions of M0 to M8, ran once in each configuration with `ctest -j2`, nice 19 and one BLAS thread,
+one configuration after another on the shared six-core host. No test failed, was skipped or was repeated, and the builds gave no compiler warning.
+
+| Configuration | Passed / total | Regressions | Suite wall time (s) |
+| --- | ---: | ---: | ---: |
+| GCC Debug with sanitizers, two types (`pi-dev`) | 437/437 | 170 | 2401.38 |
+| Clang Release, two types (`pi-clang`) | 437/437 | 170 | 358.38 |
+| GCC Debug with sanitizers, all types (`pi-full`) | 615/615 | 265 | 4499.43 |
+| GCC Release, all types (`pi-full-release`) | 615/615 | 265 | 475.35 |
+
+<a id="closure-comparison"></a>
+**Outputs without `ci.density`.** Clean GCC Release builds of `0d8fc70` (before M8) and `bf27b53` were compared on the inputs of all regression cases and
+samples of M1 to M7, in every type with a reference, and for M6 and M7 also in binary128 and MPFR: 361 runs. Compared were the exit status, the
+error stream, the side-car files and the output document apart from the revision, the times and the data path.
+
+- 346 runs are equal.
+- 12 MP2 runs in MPFR differ only in `peak_payload_bytes`, by the factor 9/8, and one refused MPFR run (`ci-errors-memory`) only in the bytes its message
+  names. Both are the intended effect of `bf27b53`, which counts the whole size of an MPFR number.
+- The first run of the comparison was wrong for two inputs: it did not create the output directory of two integral samples, and
+  it used the wrong program for `sym-rohf-oxygen-counts`. Repeated by hand with the directory and with `mahoqc-scf`, all three are equal.
+
+<a id="installation-audit"></a>
+**Installation page.** The commands of the [installation page](../manual/installation.md) ran from the checkout with these results:
+
+| Command | Result |
+| --- | --- |
+| Developer preset: configure, build | Passed, no warning; 437 tests listed |
+| Release build with four types: configure, build, `cmake --install` | Passed, no warning; the ten executables, basis-set and isotope data are at the documented paths |
+| Installed `mahoqc-frequencies` on the sample `freq-rhf-water-sto3g`, both data variables unset | Exit status 0; data found next to the installation; revision label `f1575f6` in the output |
+| `run-regression.py --case ci-precision --scalar-type binary32` | 1 of 1 passed |
+| `run-regression.py --milestone M8 --enabled-types binary64` | 118 of 118 passed |
+| Build with long tests: configure, build | Passed, no warning; 19 tests with the label `long` listed |
+| Label selections | `-L M3` lists 83 tests and `-L regression` 266 in the Release build |
+
+Substitutions and limits of this audit:
+
+- `ctest` without a selection, `-L M3` and `-L regression` were only listed in the new trees, because the same tests had just passed in the four suites above.
+- The MPLAPACK installation of this host was not made by `build-mplapack.sh` and has no build manifest, so the printed `sed` command found no file. The
+  revision was given by hand. The CI jobs with MPLAPACK build it with the script and read the manifest with the same command.
+- The builds used at most four processes.
+- The long tests were not run here, except `mp2-oracle-regeneration` and `mp2-oxygen-113`, which passed in a Release build with four types.
+  The others take about an hour and are left to the CI job `long`.
+
+<a id="closure-timing"></a>
+**Times above the target.** Other work used most of the processors; sampled one-minute loads were between 4.5 and 6.3. The table lists every test above the
+[roughly 30 s target](README.md#test-run-time) in at least one configuration, in CTest wall seconds; bold marks the values above 30 s and a dash a test
+not registered there. In Release only `rdm-ci-states-oracle` and, with Clang, `regression-tools-tests` are above it. No test was
+shortened, relabelled or dropped. The owner has not yet decided on these times.
+
+| Test | `pi-dev` | `pi-clang` | `pi-full` | `pi-full-release` |
+| --- | ---: | ---: | ---: | ---: |
+| `scf-symmetry-split-24` | **716.53** | 25.94 | **585.06** | 18.82 |
+| `scf-symmetry-split-53` | **675.58** | 28.07 | **562.24** | 18.82 |
+| `scf-symmetry-molecules-512` | – | – | **285.29** | 24.79 |
+| `rdm-ci-calibration` | **74.53** | 3.85 | **284.63** | 24.27 |
+| `regression:scf-rhf-water-ccpvdz:mpfr-256` | – | – | **281.40** | 21.18 |
+| `scf-symmetry-molecules-256` | – | – | **246.94** | 11.98 |
+| `scf_gradient-executable-references-mpfr-256` | – | – | **237.56** | 9.84 |
+| `rdm-ci-density-mpfr` | – | – | **212.64** | 14.20 |
+| `scf-symmetry-benzene-24` | **207.31** | 7.49 | **202.56** | 5.50 |
+| `scf-symmetry-benzene-53` | **203.96** | 9.33 | **206.47** | 7.05 |
+| `scf-symmetry-restart-512` | – | – | **199.95** | 7.64 |
+| `regression:sym-rhf-ethylene:mpfr-256` | – | – | **182.97** | 10.31 |
+| `rdm-ci-states` | **93.75** | 2.36 | **178.57** | 6.82 |
+| `rdm-ci-states-mpfr` | – | – | **164.05** | 18.77 |
+| `scf_gradient-executable-invariance-mpfr-256` | – | – | **160.27** | 5.93 |
+| `scf_gradient-typed-mpfr-256` | – | – | **158.56** | 9.00 |
+| `regression:sym-detect-icosahedron:mpfr-256` | – | – | **155.09** | 8.68 |
+| `scf_gradient-typed-mpfr-512` | – | – | **151.56** | 16.76 |
+| `rdm-ci-density` | **104.36** | 4.93 | **120.24** | 6.26 |
+| `regression:ci-fci-water-off:binary64` | **88.91** | 1.29 | **118.17** | 1.14 |
+| `optimize-executable-water-binary128-113` | – | – | **111.82** | 20.41 |
+| `scf-symmetry-restart-256` | – | – | **101.75** | 4.98 |
+| `rdm-ci-calibration-high` | **70.01** | 5.99 | **92.05** | 6.73 |
+| `rdm-ci-density-memory` | **42.14** | 2.64 | **90.94** | 15.45 |
+| `scf_gradient-executable-contract-mpfr-256` | – | – | **84.88** | 3.92 |
+| `symmetry-focused-256` | – | – | **75.75** | 6.00 |
+| `scf_gradient-executable-references-631g-binary128-113` | – | – | **72.13** | 11.25 |
+| `rdm-ci-states-memory` | 17.68 | 0.44 | **69.50** | 10.78 |
+| `optimize-executable-ammonia-binary64-53` | **67.74** | 3.09 | **68.25** | 2.18 |
+| `symmetry-focused-512` | – | – | **62.36** | 7.15 |
+| `scf_gradient-executable-references-631g-binary64-53` | **57.45** | 3.83 | **50.41** | 1.49 |
+| `optimize-executable-water-binary64-53` | **54.49** | 3.14 | **56.35** | 1.93 |
+| `rdm-ci-oracle` | **56.33** | 6.53 | **46.23** | 3.93 |
+| `optimize-executable-open-shell-binary128-113` | – | – | **55.06** | 10.35 |
+| `rdm-ci-states-oracle` | **35.65** | **49.92** | **54.77** | **33.01** |
+| `scf_gradient-executable-references-631g-binary32-24` | **53.19** | 2.20 | **44.45** | 1.51 |
+| `regression:ci-fci-o2-singlet:binary64` | **51.39** | 1.40 | **43.72** | 0.78 |
+| `regression:scf-rhf-water-631g:mpfr-256` | – | – | **50.42** | 3.00 |
+| `optimize-executable-contract-mpfr-256` | – | – | **50.40** | 2.24 |
+| `regression:ci-precision:mpfr-256` | – | – | **50.01** | 4.41 |
+| `rdm-ci-calibration-states` | 22.34 | 3.42 | **45.16** | 9.76 |
+| `frequencies-uhf-oh-sto3g` | **44.74** | 1.30 | **33.75** | 1.26 |
+| `optimize-executable-open-shell-binary64-53` | **44.63** | 2.11 | **30.67** | 1.10 |
+| `scf_gradient-executable-invariance-binary32-24` | **43.93** | 0.97 | 19.14 | 0.79 |
+| `optimize-executable-water-binary32-24` | **43.45** | 1.98 | 28.28 | 0.93 |
+| `frequencies-rhf-water-sto3g` | **43.28** | 4.11 | **37.56** | 1.35 |
+| `regression-tools-tests` | **42.85** | **35.46** | 25.98 | 22.27 |
+| `regression:freq-rhf-water-sto3g:binary64` | **42.22** | 2.83 | **40.18** | 1.40 |
+| `frequencies-contract-mpfr` | – | – | **40.13** | 1.97 |
+| `symmetry-species-poly-53` | **39.18** | 25.64 | **31.56** | 17.61 |
+| `optimize-executable-small-mpfr-256` | – | – | **38.69** | 1.72 |
+| `ci-oracle-hamiltonian` | 20.81 | 3.39 | **37.83** | 3.08 |
+| `integrals-derivatives` | 5.50 | 0.15 | **36.70** | 1.47 |
+| `regression:freq-uhf-oh-sto3g:binary64` | **36.13** | 0.97 | 21.81 | 0.71 |
+| `frequencies-boundaries` | **35.39** | 1.26 | 26.19 | 0.78 |
+| `scf-symmetry-restart-53` | **35.12** | 1.43 | 23.26 | 0.87 |
+| `rdm-executable-files` | 9.39 | 1.07 | **34.15** | 4.32 |
+| `symmetry-species-poly-24` | **33.81** | 21.70 | 28.67 | 16.27 |
+| `optimize-executable-ammonia-binary32-24` | **32.72** | 1.90 | **33.72** | 1.12 |
+| `symmetry-requests-24` | **32.45** | 0.93 | 22.34 | 0.76 |
+| `symmetry-species-axial-53` | **32.44** | 18.41 | 22.39 | 12.72 |
+| `scf_gradient-executable-invariance-binary64-53` | **32.05** | 0.91 | 21.44 | 0.82 |
+| `regression:sym-uhf-o2:mpfr-256` | – | – | **31.88** | 1.98 |
+| `symbolic-derivative-integrals` | **31.62** | 26.96 | 17.35 | 15.59 |
+| `scf-symmetry-oracle-512` | – | – | **31.45** | 2.39 |
+| `scf-executable-binary64-53` | **31.26** | 2.99 | 19.62 | 0.92 |
+
+<a id="closure-open"></a>
+**Open for the closure of M8:**
+
+- the CI job `long` on the part F commit. It is the evidence for the last command of the installation page, which stays at "Verified at M7" until then;
+- the decision of the owner on the times above the target;
+- the acceptance by the owner.

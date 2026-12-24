@@ -77,7 +77,10 @@ the verifiers) is implemented, reviewed and judged on 2026-12-23. Part B (orders
 from CI vectors and their calibration) is implemented, reviewed and judged on 2026-12-23. Part C (orders 3 and
 4, the memory charge and the calibration of these orders) is implemented, reviewed and judged on 2026-12-23. Part D (transition
 matrices, natural orbitals and conditions of CI states, and the last calibration) is implemented, reviewed, judged and corrected on 2026-12-24. Part E (`ci.density` in
-`mahoqc-ci`, its files, memory plan and manual) likewise on 2026-12-24.
+`mahoqc-ci`, its files, memory plan and manual) likewise on 2026-12-24. Part F (regression cases, samples, external
+comparison, manual and a second AI reading of the sources) is reviewed and judged on 2026-12-24. The
+[closure run](docs/verification/rdm.md#closure-run) passed on the same day. Open for the closure: the
+[remaining points](docs/verification/rdm.md#closure-open), with the acceptance by the owner.
 
 ## Exit criteria for every milestone
 

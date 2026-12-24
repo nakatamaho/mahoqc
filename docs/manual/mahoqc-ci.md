@@ -1,13 +1,14 @@
 # `mahoqc-ci`
 
-Verified at M7
+Verified at M8
 
 Run `mahoqc-ci input.json > result.json` or use `-` for stdin. Start with a
 [restricted SCF input](mahoqc-scf.md#input) and add `"ci":{"method":"fci"}`
 for a small full-CI calculation. **Read `results.ci.roots` for CI energies.**
 `results.energy.total`, densities and orbital files still describe HF.
-See the [worked inputs](../../samples/M000007/README.md) and the
-[regression cases](../../regressions/M000007/README.md).
+See the worked inputs for [CI](../../samples/M000007/README.md) and
+[density matrices](../../samples/M000008/README.md), and the regression cases of
+[M7](../../regressions/M000007/README.md) and [M8](../../regressions/M000008/README.md).
 
 <a id="input"></a>
 ## Input
@@ -181,9 +182,9 @@ even if the matrix is wrong.
 | `check` | Members of `block` | `value` |
 | --- | --- | --- |
 | `structural_zero` | `order`; null for a pair | Zero: the elements that must vanish were compared with zero |
-| `trace` | `order`, `k_alpha` | Difference from the exact trace, divided by it; the trace itself if the exact one is zero |
+| `trace` | `order`, `k_alpha` | Absolute difference from the exact trace, divided by the exact trace; the trace itself if the exact one is zero |
 | `contraction` | `order`, `removed_spin` | Largest absolute difference |
-| `spin` | `form` (`spin_blocks`, `spin_summed`) | Absolute difference from the spin of the root |
+| `spin` | `form` (`spin_blocks`, `spin_summed`) | Absolute difference of $\langle\hat S^2\rangle$ of the matrices from the value of the root |
 | `energy` | null | Absolute difference from the energy of the root |
 | `one_particle`, `one_hole`, `p`, `q`, `g`, `t1`, `t2`, `t2_prime` | `removed_alpha`, `removed_beta`, `label` | Lowest eigenvalue of the block. The counts are electrons removed by the operators of a row, negative if added. One more record with a null block has the lowest of all blocks |
 | `transition_trace` (pairs) | `spin` | Absolute difference from the electrons of the spin times `overlap`; the trace itself without electrons |
@@ -193,7 +194,7 @@ A null `block` is thus a summary only for the eight conditions; for `energy`, fo
 
 | `status` | Meaning |
 | --- | --- |
-| `passed` | The value is within `limit`. The record with a null `block` summarizes a condition over all blocks and has no limit of its own. For `structural_zero`, every element that must vanish by symmetry or electron count is exactly zero. |
+| `passed` | A difference is not above `limit`. The lowest eigenvalue of a block is not below minus `limit`; it has no upper bound. The record with a null `block` summarizes a condition over all blocks: it has their lowest value and a null `limit`. For `structural_zero`, every element that must vanish by symmetry or electron count is exactly zero. |
 | `not_decisive` | **The value was computed but not verified** (`reason` `rounding_not_separated`): in this scalar type and size, rounding cannot be told from an error, or the size was never measured. In **binary32** this always holds for `energy`, `spin` and `transition_trace` where they are applied; the exact zero of a spin without electrons is still checked. One warning names the checks; the exit status is 0 and the files are written. A higher precision may decide them, but not at every size. |
 | `not_applicable` | Not requested (`not_requested`) or without any block (`empty_spectrum`). |
 
@@ -294,7 +295,8 @@ the error of a root [RDM-EQ-023](../formulation/rdm/rdm.md#rdm-eq-023), packed i
 [Zhao et al. (2004)](../references/bibliography.md#zhao-2004), DOI `10.1063/1.1636721` (T1 and T2);
 [Nakata et al. (2001)](../references/bibliography.md#nakata-2001), DOI `10.1063/1.1360199` (P, Q and G);
 [Nakata et al. (2008)](../references/bibliography.md#nakata-2008), DOI `10.1063/1.2911696` (T2').
-See the [verification record](../verification/rdm.md#record-part-e).
+See the verification records of the [executable](../verification/rdm.md#record-part-e), and of the
+[regression cases and the external comparison](../verification/rdm.md#record-part-f).
 
 <a id="output"></a>
 ## Output

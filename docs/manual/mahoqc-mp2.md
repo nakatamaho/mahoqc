@@ -1,6 +1,6 @@
 # `mahoqc-mp2`
 
-Verified at M7
+Verified at M8
 
 Run a fresh closed-shell RHF or unrestricted UHF calculation and add the
 conventional second-order correlation energy. **Read `results.mp2.total`

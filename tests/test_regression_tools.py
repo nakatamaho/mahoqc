@@ -30,6 +30,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import types
 from fractions import Fraction
 from pathlib import Path
 
@@ -38,10 +39,10 @@ TOOLS = ROOT / "tools"
 FIXTURES = ROOT / "tests" / "fixtures" / "regression-tools"
 sys.path.insert(0, str(TOOLS))
 
-from mahoqc_regression import exact, jsontext  # noqa: E402
+from mahoqc_regression import ci_checks, density_checks, exact, jsontext  # noqa: E402
 from mahoqc_regression.compare import (ROUNDING_ERROR, compare_with_external_reference,  # noqa: E402
                                        compare_with_self_reference)
-from mahoqc_regression.documents import (CURRENT_VERSIONS, DocumentError, parse_comparison,  # noqa: E402
+from mahoqc_regression.documents import (CURRENT_VERSIONS, DocumentError, case_name_problem, parse_comparison,  # noqa: E402
                                          parse_external_reference)
 from mahoqc_regression.jsontext import JsonError, JsonNumber, dump_bytes, load_file, loads  # noqa: E402
 from mahoqc_regression import migration  # noqa: E402
@@ -233,6 +234,302 @@ def test_side_cars() -> None:
     description["file"] = "../m.bin"
     check("side car name with a directory rejected",
           raises(lambda: read_quantity(description, "r", directory, b64), QuantityError) is not None)
+
+
+class DensityRun:
+    """An archive of an M8 case as the output of a run. `verdict` changes a copy of
+    the document and passes it with the unchanged archive to `check_ci`, the call of
+    run-regression; the message, or None when it is accepted."""
+
+    def __init__(self, name: str, tag: str = "binary64") -> None:
+        self.case = Tree(ROOT / "regressions").load_case(name)
+        self.scalar = exact.parse_scalar_tag(tag)
+        self.archive = load_file(self.case.self_reference_path(tag))
+        self.files = self.case.self_reference_files(tag)
+
+    def changed(self, change) -> dict:
+        document = copy.deepcopy(self.archive)
+        change(document)
+        return document
+
+    def verdict(self, change, files: Path | None = None, saved: dict | None = None) -> str | None:
+        result = types.SimpleNamespace(document=self.changed(change), side_car_directory=files or self.files)
+        return raises(lambda: ci_checks.check_ci(self.case, result, saved or self.archive, None), DocumentError)
+
+    def echo_verdict(self, change) -> str | None:
+        return raises(lambda: expected_echo(self.case, self.scalar, output=self.changed(change)), DocumentError)
+
+
+def density_of(document: dict) -> dict:
+    return document["results"]["ci"]["density"]
+
+
+def density_record(document: dict, check: str, index: int = 0, root: int = 0) -> dict:
+    """A record of a check with a block, or the only one of `energy`."""
+    return [c for c in density_of(document)["roots"][root]["checks"]
+            if c["check"] == check and (check == "energy" or c["block"] is not None)][index]
+
+
+def shifted(node: dict | list, key: str | int, amount: float) -> None:
+    node[key] = number(repr(float(node[key].text) + amount))
+
+
+def expect_density(name: str, message: str | None, text: str | None) -> None:
+    """`text` of the message that is required, or None for acceptance."""
+    check(f"density: {name}", message is None if text is None else message is not None and text in message, str(message))
+
+
+def test_density_layout() -> None:
+    """The packed layout is read for density files only, with the length its packing implies."""
+    scalar = exact.ScalarType("binary64", 53)
+    # Order 1, two orbitals. Two blocks of the triangle (0,0), (0,1), (1,1):
+    # 1 + 2*4 + 9 = 18 and 16 + 2*0 + 25 = 41, traces 4 and 9.
+    directory = SCRATCH / "density"
+    directory.mkdir()
+    packed = side_car(directory, "p.bin", struct.pack("<6d", 1, 2, 3, 4, 0, 5), "binary64", [6], False)
+    packed |= {"unit": "dimensionless", "symmetry": "rdm_spin_blocks",
+               "packing": {"order": number("1"), "orbitals": number("2")}}
+
+    def read(node: dict, spin_blocks: bool = True):
+        return read_quantity(node, "r", directory, scalar, spin_blocks=spin_blocks)
+
+    values = density_checks.read_file(packed, (6,), (1, 2), directory, scalar, "p")
+    check("packed norms and traces by hand", density_checks.packed_blocks(values, 1, 2) == [(18, 4), (41, 9)])
+    for key, value, text in (("orbitals", "3", "implies [12]"), ("order", "2", "implies [12]"), ("order", "5", "1 to 4")):
+        bad = packed | {"packing": packed["packing"] | {key: number(value)}}
+        message = raises(lambda b=bad: read(b), QuantityError)
+        check(f"packing {key} {value} rejected", message is not None and text in message, str(message))
+    message = raises(lambda: read(packed | {"symmetry": "none"}), QuantityError)
+    check("packing without the packed layout rejected", message is not None and "packing" in message, str(message))
+    message = raises(lambda: read(packed | {"symmetry": "other"}), QuantityError)
+    check("unknown layout rejected", message is not None and "symmetry" in message, str(message))
+    # Any other reader: the packed layout is unknown, and `packing` has no meaning.
+    message = raises(lambda: read(packed, False), QuantityError)
+    check("packed layout rejected outside a density", message is not None and "symmetry" in message, str(message))
+    check("packing ignored outside a density",
+          raises(lambda: read(packed | {"symmetry": "none"}, False), QuantityError) is None)
+    # Stored results: admitted by the path.
+    for path, accepted in (("density", True), ("other", False)):
+        document = {"schema": {"name": "mahoqc-output", "version": number(str(CURRENT_VERSIONS["mahoqc-output"]))},
+                    "status": "success", "results": {"ci": {path: {"array": packed}}},
+                    "provenance": {"source_revision": "0" * 40, "constants_set": "CODATA2022",
+                                   "scalar_type": {"name": "binary64", "precision_bits": number("53")}}}
+        problems = self_reference_problems(document, "binary64", "saved", None, directory)
+        check(f"stored packed file under {path}", (not problems) == accepted and (accepted or "symmetry" in problems[0]),
+              str(problems))
+
+    # Norms: |sqrt(x) - sqrt(y)| <= t for exact squares.
+    t = Fraction(1, 1000)
+    for a in (Fraction(0), Fraction(1, 3), Fraction(1), Fraction(7)):
+        for b, accepted in ((a, True), (a + t, True), (a + t * Fraction(1000001, 1000000), False), (a + 1, False)):
+            check(f"norms {a} and {b}", density_checks.norms_agree(a * a, b * b, t) == accepted
+                  and density_checks.norms_agree(b * b, a * a, t) == accepted)
+
+    # Only two short names besides the general rule.
+    for name, valid in (("density-precision", True), ("density-errors", True), ("density-errors-type", True),
+                        ("density-other", False), ("density-water", False)):
+        check(f"case name {name}", (case_name_problem(name) is None) == valid)
+
+
+def test_density_absent() -> None:
+    """A CI case without `ci.density`: nothing of the density is evaluated."""
+    run = DensityRun("density-casci-water")
+
+    def strip(document: dict) -> None:
+        del document["input"]["ci"]["density"], document["results"]["ci"]["density"]
+        for key in density_checks.RDM_LIMITS:
+            del document["thresholds"][key]
+
+    def plain(document: dict) -> None:
+        strip(document)
+        del document["provenance"]  # no scalar tag is needed
+
+    saved = run.changed(plain)
+    run.case.self_reference_files = None  # and no path: a call would raise
+    expect_density("absent, nothing evaluated", run.verdict(plain, saved=saved), None)
+    text = "missing or was not requested"
+    expect_density("record in the output only", run.verdict(
+        lambda d: (plain(d), d["results"]["ci"].update(density={}))[0], saved=saved), text)
+    expect_density("record in the archive only", run.verdict(strip), text)
+    expect_density("requested in both, missing in both", run.verdict(
+        lambda d: d["results"]["ci"].pop("density"), saved=run.changed(lambda d: d["results"]["ci"].pop("density"))), text)
+    expect_density("requested, missing in the output", run.verdict(lambda d: d["results"]["ci"].pop("density")), text)
+
+
+def test_density_checks() -> None:
+    """The M8 checks (regression-harness.md, "Density checks") accept an archive
+    against itself and what is not an invariant, and detect each change."""
+    run, precision = DensityRun("density-casci-water"), DensityRun("density-precision", "binary32")
+    mpfr = DensityRun("density-precision", "mpfr-256")
+    for name, item in (("binary64", run), ("binary32", precision), ("mpfr-256", mpfr)):
+        expect_density(f"{name} archive agrees with itself", item.verdict(lambda d: None), None)
+        expect_density(f"{name} echo", item.echo_verdict(lambda d: None), None)
+    root = lambda d, r=0: density_of(d)["roots"][r]  # noqa: E731
+    pair = lambda d: density_of(d)["transitions"][0]  # noqa: E731
+    limits = lambda d, key: d["thresholds"][key]  # noqa: E731
+
+    def lower(d: dict, value: str) -> None:
+        """Another least eigenvalue of g, in its block, its summary and its copy."""
+        records = [c for c in root(d)["checks"] if c["check"] == "g"]
+        least = min((c for c in records if c["block"] is not None), key=lambda c: float(c["value"].text))
+        least["value"] = records[-1]["value"] = root(d)["lowest_eigenvalues"]["g"] = number(value)
+
+    def defect(d: dict, value: str) -> None:
+        root(d)["energy_defect"]["value"] = number(value)
+        density_record(d, "energy")["value"] = number(value.lstrip("-"))
+
+    def undecide(d: dict, warn: bool) -> None:
+        """The energy of both roots undecided, as another scalar type would report it."""
+        for r in (0, 1):
+            density_record(d, "energy", root=r).update(status="not_decisive", limit=None, reason="rounding_not_separated")
+        limits(d, "rdm_energy").clear()
+        if warn:
+            d["warnings"].append("Some density checks are open: spin, energy.")
+
+    changes = {
+        # Invariants of the archive.
+        "occupation": (lambda d: shifted(root(d)["natural_occupations"][0]["occupations"], 0, 1e-6), "natural occupation"),
+        "lowest eigenvalue": (lambda d: lower(d, "1e-6"), "least value"),
+        "eigenvalue of a block": (lambda d: shifted(density_record(d, "one_hole", 1), "value", 1e-6), "lowest eigenvalue"),
+        "trace": (lambda d: shifted(root(d)["traces"][2], "value", 1e-6), "trace, order 2"),
+        "exact trace": (lambda d: root(d)["traces"][2].update(exact=number("2")), "exact traces"),
+        "cluster size": (lambda d: root(d).update(cluster_size=number("2")), "cluster_size"),
+        "missing file": (lambda d: root(d)["side_cars"].popitem(), "files"),
+        "transition trace": (lambda d: shifted(pair(d)["trace"], "alpha", 1e-6), "alpha trace"),
+        "transition norm": (lambda d: shifted(pair(d)["frobenius_norm"], "beta", 1e-6), "beta norm"),
+        "missing pair": (lambda d: density_of(d)["transitions"].pop(), "pairs are missing"),
+        # Check records.
+        "missing check": (lambda d: root(d)["checks"].remove(density_record(d, "energy")), "energy"),
+        "repeated check": (lambda d: root(d)["checks"].append(density_record(d, "energy")), "repeated"),
+        "state without its reason": (lambda d: density_record(d, "trace").update(status="not_decisive"), "reason"),
+        "passed trace of value 1": (lambda d: density_record(d, "trace").update(value=number("1.0")), "outside its limit"),
+        "limit of one check only": (lambda d: density_record(d, "trace").update(limit=number("1e9")), "limits of the checks"),
+        "limit removed": (lambda d: density_record(d, "trace").update(limit=None), "number in the form"),
+        "limit zero": (lambda d: density_record(d, "trace").update(limit=number("0.0")), "not positive"),
+        "limit member absent": (lambda d: density_record(d, "trace").pop("limit"), "wrong members"),
+        "structural zero with a limit": (
+            lambda d: density_record(d, "structural_zero").update(limit=number("1e-9")), "exact zero"),
+        "structural zero not zero": (
+            lambda d: density_record(d, "structural_zero").update(value=number("1e-30")), "exact zero"),
+        "summary with a limit": (lambda d: next(c for c in root(d)["checks"] if c["check"] == "q" and c["block"] is None)
+                                 .update(limit=number("1e-9")), "has no limit"),
+        "check not requested with a value": (lambda d: root(d)["checks"][-1].update(value=number("0.0")), "not applicable"),
+        "negative defect": (lambda d: density_record(d, "contraction").update(value=number("-1e-16")), "negative defect"),
+        "eigenvalue below minus its limit": (lambda d: lower(d, "-1e-9"), "outside its limit"),
+        "undecided without a warning": (lambda d: undecide(d, False), "No warning lists"),
+        "undecided unlike the archive": (lambda d: undecide(d, True), "rdm_energy records"),
+        # Contraction defects.
+        "missing contraction defect": (lambda d: root(d)["contraction_defects"].pop(), "contraction_defects"),
+        "no contraction defects": (lambda d: root(d)["contraction_defects"].clear(), "contraction_defects"),
+        "repeated contraction defect": (
+            lambda d: root(d)["contraction_defects"].append(root(d)["contraction_defects"][0]), "repeated"),
+        "contraction defect unlike its check": (
+            lambda d: root(d)["contraction_defects"][0].update(value=number("1e-15")), "not that of its check"),
+        "energy defect unlike its check": (
+            lambda d: root(d)["energy_defect"].update(value=number("1e-12")), "not that of its check"),
+        # Members, sizes and forms.
+        "repeated occupation label": (
+            lambda d: root(d)["natural_occupations"].append(root(d)["natural_occupations"][0]), "repeated occupation"),
+        "missing occupation": (lambda d: root(d)["natural_occupations"][0]["occupations"].pop(), "sizes"),
+        "norm without a spin": (lambda d: pair(d)["frobenius_norm"].pop("beta"), "wrong members"),
+        "energy null": (lambda d: root(d).update(energy=None), "wrong members"),
+        "number as text": (lambda d: root(d)["traces"][0].update(value="2.0"), "in the form of"),
+    }
+    for name, (change, text) in changes.items():
+        expect_density(f"changed {name} detected", run.verdict(change), text)
+
+    # Applied limits: one removed, all removed, another identity with the same count. The echo rejects them too.
+    def other_identity(d: dict, key: str) -> None:
+        record = limits(d, key)[0]
+        record.update({"form": "spin_summed"} if key == "rdm_spin" else {"label": "R1.4"})
+
+    for key, item in (("rdm_spin", run), ("rdm_eigenvalue", run), ("rdm_eigenvalue", precision), ("rdm_trace", precision)):
+        cases = {"one missing": lambda d, k=key: limits(d, k).pop(), "none left": lambda d, k=key: limits(d, k).clear(),
+                 "repeated": lambda d, k=key: limits(d, k).append(limits(d, k)[0])}
+        if key != "rdm_trace":
+            cases["another identity"] = lambda d, k=key: other_identity(d, k)
+        for name, change in cases.items():
+            expect_density(f"{item.scalar.tag} {key}, {name}", item.verdict(change), key)
+            expect_density(f"{item.scalar.tag} {key}, {name}, echo", item.echo_verdict(change), key)
+    expect_density("a limit in a family that is empty", precision.verdict(
+        lambda d: limits(d, "rdm_energy").append({"root": number("0"), "limit": number("1e-3")})), "rdm_energy")
+    expect_density("binary32 warning removed", precision.verdict(lambda d: d["warnings"].pop(0)), "No warning lists")
+    expect_density("mpfr-256 trace", mpfr.verdict(
+        lambda d: root(d)["traces"][2].update(value="1.000001e+00")), "trace, order 2")
+
+    # Accepted: not an invariant, or legal.
+    expect_density("another rounding defect with its copy", run.verdict(lambda d: defect(d, "-1e-12")), None)
+    expect_density("a negative eigenvalue within its limit", run.verdict(lambda d: lower(d, "-9e-14")), None)
+    expect_density("order of JSON members", run.verdict(
+        lambda d: limits(d, "rdm_eigenvalue").__setitem__(0, dict(reversed(limits(d, "rdm_eigenvalue")[0].items())))), None)
+    expect_density("another warning", run.verdict(lambda d: d["warnings"].append("Unrelated")), None)
+
+    def limit_everywhere(d: dict) -> None:
+        for record in (density_record(d, "energy"), limits(d, "rdm_energy")[0]):
+            record["limit"] = number("8e-12")
+    expect_density("another rounding limit of a run", run.verdict(limit_everywhere), None)
+    expect_density("another undecided check, both runs", run.verdict(
+        lambda d: undecide(d, True), saved=run.changed(lambda d: undecide(d, True))), None)
+
+    # A degenerate root: values are excluded, the members and the traces are not.
+    degenerate = lambda d: d["results"]["ci"]["roots"][0].update(full_group_label=None)  # noqa: E731
+    saved = run.changed(degenerate)
+    for name, text in (("occupation", None), ("trace", "trace, order 2"), ("missing occupation", "sizes"),
+                       ("missing contraction defect", "contraction_defects")):
+        expect_density(f"degenerate root, {name}", run.verdict(
+            lambda d, c=changes[name][0]: (degenerate(d), c(d)), saved=saved), text)
+
+
+def test_density_files() -> None:
+    """Changed files, with the old checksum and with a new one."""
+    run, pairs = DensityRun("density-casci-water"), DensityRun("density-fci-labels")
+
+    def verdict(item: DensityRun, find, edit, digest: bool = True) -> str | None:
+        """The verdict with one file rewritten; `find` gives its description."""
+        directory = Path(tempfile.mkdtemp(dir=SCRATCH))
+        shutil.copytree(item.files, directory, dirs_exist_ok=True)
+        name = find(density_of(item.archive))["file"]
+        data = edit([value for value, in struct.iter_unpack("<d", (item.files / name).read_bytes())])
+        data = data if isinstance(data, bytes) else struct.pack(f"<{len(data)}d", *data)
+        (directory / name).write_bytes(data)
+        change = lambda d: find(density_of(d)).update(sha256=hashlib.sha256(data).hexdigest())  # noqa: E731
+        return item.verdict(change if digest else lambda d: None, directory)
+
+    def flip(values: list[float]) -> bytes:
+        largest = max(range(len(values)), key=lambda i: abs(values[i]))
+        data = bytearray(struct.pack(f"<{len(values)}d", *values))
+        data[8 * largest + 5] ^= 1  # a relative change of about 2^-12
+        return bytes(data)
+
+    def off_diagonal(values: list[float]) -> list[float]:
+        """The largest element off the diagonal of the block of two alpha indices, order 2: 12 diagonal
+        elements of the blocks before it are not touched, and no trace changes."""
+        start = 21 + 136
+        inside = [start + i + j * (j + 1) // 2 for j in range(6) for i in range(j)]
+        values[max(inside, key=lambda i: abs(values[i]))] += 1e-3
+        return values
+
+    packed = lambda d: d["roots"][0]["side_cars"]["ci_rdm2_root0"]  # noqa: E731
+    summed = lambda d: d["roots"][0]["side_cars"]["ci_rdm2_sum_root0"]  # noqa: E731
+    pair = lambda d: d["transitions"][0]["side_car"]  # noqa: E731
+    negative = lambda values: [-x for x in values]  # noqa: E731
+    expect_density("a changed byte, by the checksum", verdict(run, packed, flip, False), "SHA-256")
+    expect_density("a changed diagonal element, by the trace", verdict(run, packed, flip), "of the elements")
+    expect_density("a changed element, by the norm", verdict(run, packed, off_diagonal), "Frobenius norm 2")
+    expect_density("the opposite sign of a packed file", verdict(run, packed, negative), "of the elements")
+    expect_density("the opposite sign of a spin-summed file", verdict(run, summed, negative), "of the elements")
+    expect_density("the opposite sign of a pair", verdict(run, pair, negative), None)
+
+    # The elements of another pair: same shape, norms and traces, other labels.
+    other = [v for v, in struct.iter_unpack("<d", (pairs.files / density_of(pairs.archive)["transitions"][1]["side_car"]
+                                                   ["file"]).read_bytes())]
+    expect_density("the file of another pair", verdict(pairs, pair, lambda values: other), "RDM-EQ-005")
+
+    def shift(values: list[float]) -> list[float]:
+        """A tenth of the squared norm from alpha to beta: the sum of the squares is the same."""
+        half = len(values) // 2
+        return [x * 0.9 ** 0.5 for x in values[:half]] + [x * 1.1 ** 0.5 for x in values[half:]]
+    expect_density("a norm moved between the spins", verdict(pairs, pair, shift), "alpha norm of the elements")
 
 
 # ---------------------------------------------------------------------------
@@ -2848,7 +3145,8 @@ GROUPS = (test_json, test_exact, test_side_cars, test_comparison, test_oh_densit
           test_symmetry_regression, test_inline_rounding,
           test_io_interop, test_high_precision, test_exponent_bound, test_review_findings,
           test_integer_specification, test_integer_comparison, test_integer_tree,
-          test_expected_error_specification, test_expected_error_tree)
+          test_expected_error_specification, test_expected_error_tree, test_density_layout,
+          test_density_absent, test_density_checks, test_density_files)
 
 # Worker processes for the groups. Most of the run time is spent in the
 # subprocesses of the tools, so the groups run side by side; CTest reserves as

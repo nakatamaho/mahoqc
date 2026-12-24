@@ -8,9 +8,11 @@ import struct
 import subprocess
 from tempfile import TemporaryDirectory
 
+from .density_checks import check_density
 from .documents import DocumentError, first_difference, integer_value
-from .exact import NumberError, real_of_json
+from .exact import NumberError, parse_scalar_tag, real_of_json
 from .jsontext import load_file
+from .quantities import QuantityError
 
 
 def require(ok, message):
@@ -32,6 +34,11 @@ def discrete(ci):
                    [r['angular_momentum']['operator'], r['angular_momentum']['quantum_number']]]
                   for r in ci['roots']],
     }
+
+
+def scalar_tag(document):
+    scalar = document['provenance']['scalar_type']
+    return scalar['name'] if scalar['name'] != 'mpfr' else f"mpfr-{scalar['precision_bits'].text}"
 
 
 def spin_matches(target, q, x, limit):
@@ -98,6 +105,14 @@ def check_ci(case, result, reference, program):
                 limit = real_of_json(reference['thresholds']['ci_angular'])
                 require(abs(real_of_json(angular['value']) - real_of_json(old)) <= limit,
                         f'CI root {i}: angular expectation differs')
+        requested = any('density' in d['input']['ci'] for d in (result.document, reference))
+        for document in (result.document, reference):
+            require(('density' in document['results']['ci']) == requested,
+                    'The density record is missing or was not requested in one document')
+        if requested:
+            tag = scalar_tag(reference)
+            check_density(result.document, result.side_car_directory, reference, case.self_reference_files(tag),
+                          parse_scalar_tag(tag))
         if case.name == 'ci-fci-h2':
             check_h2(results, result.side_car_directory)
         elif case.name == 'ci-davidson':
@@ -107,5 +122,6 @@ def check_ci(case, result, reference, program):
                     real_of_json(reference['thresholds']['ci_energy_change']), 'Davidson differs from dense water')
         elif case.name == 'ci-fcidump':
             check_export(case, program)
-    except (OSError, KeyError, IndexError, TypeError, ValueError, NumberError, struct.error) as exc:
+    except (OSError, KeyError, IndexError, TypeError, ValueError, NumberError, QuantityError,
+            struct.error) as exc:
         raise DocumentError([f'Invalid CI regression data: {exc}']) from None

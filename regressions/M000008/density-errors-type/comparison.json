@@ -1,0 +1,19 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-ci",
+  "speed": "fast",
+  "quantities": [],
+  "expected_errors": {
+    "binary64": {
+      "kind": "invalid_input",
+      "location": "ci.density.transitions",
+      "message_contains": [
+        "Expected a boolean"
+      ],
+      "justification": "A number is not a boolean."
+    }
+  }
+}

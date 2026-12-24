@@ -34,8 +34,9 @@ SPEEDS = ("fast", "slow")
 # error names one of them (docs/design/regression-harness.md, "Expected errors").
 ERROR_KINDS = ("invalid_input", "unsupported", "not_converged", "numerical_failure", "io_failure",
                "internal_error")
-# The M7 verification table also names five families without a variant.
-CASE_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+){2,}|ci-(?:davidson|ohrohf|precision|errors|fcidump)")
+# The M7 and M8 verification tables also name families without a variant.
+CASE_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+){2,}|ci-(?:davidson|ohrohf|precision|errors|fcidump)"
+                       r"|density-(?:precision|errors)")
 # The short name of a milestone, as ROADMAP.md writes it (M0, M12), and the
 # name of its directory under regressions/ and samples/: M and the number
 # padded to six digits (M000000, M000012), so that `ls` lists the directories
@@ -866,7 +867,8 @@ def self_reference_problems(document: object, tag: str, where: str, comparison: 
     for path, node in side_car_descriptions(document.get("results"), "results", stored_results=True):
         if path not in checked:
             try:
-                check_stored_side_car(node, path, side_car_directory, expected)
+                check_stored_side_car(node, path, side_car_directory, expected,
+                                      spin_blocks=path.startswith("results.ci.density."))
             except QuantityError as error:
                 problems.append(f"{where}: {error}")
     return problems

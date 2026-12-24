@@ -1,0 +1,30 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {
+      "file": "../../molecules/water.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "basis": {
+    "name": "sto-3g"
+  },
+  "method": {
+    "name": "rhf"
+  },
+  "numerics": {
+    "scalar_type": "binary64"
+  },
+  "ci": {
+    "method": "casci",
+    "active_electrons": 2,
+    "active_orbitals": 1,
+    "multiplicity": 3,
+    "species": "all",
+    "density": {}
+  }
+}

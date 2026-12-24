@@ -1,6 +1,6 @@
 # `mahoqc-symmetry`
 
-Verified at M7
+Verified at M8
 
 `mahoqc-symmetry` detects the point group of a molecule, projects the
 geometry onto it, computes the species (irreducible representations) of the
