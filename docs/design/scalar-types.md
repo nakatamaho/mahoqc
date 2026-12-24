@@ -110,9 +110,18 @@ The result of an operator need not have the type `Real`; it must convert to
 | Group | Functions |
 | --- | --- |
 | Basic | `abs`, `sqrt`, `fma`, `floor`, `ceil`, `min`, `max` |
-| Exponential | `exp`, `log`, `integer_power` |
+| Exponential | `exp`, `log`, `asinh`, `integer_power` |
 | Trigonometric | `sin`, `cos`, `atan2` |
 | Special | `erf`, `erfc` |
+
+`asinh(x)` is the inverse hyperbolic sine of a real argument (owner decision of
+2026-12-24). It is defined on the whole real line and odd. It keeps the sign of a
+zero and of an infinity, and a NaN gives a NaN. Its result is finite for every
+finite argument. It is taken from the sources
+listed above, with their accuracy and no additional guarantee: correctly rounded
+for `mpfr`, and to the accuracy of the C library for the other types. A formula
+through `log` and `sqrt` would lose digits near zero and overflow for large
+arguments. The tests use arguments of both kinds.
 
 `integer_power(x, n)` is defined for every type by the same sequence of
 multiplications, left-to-right binary exponentiation, followed by one division

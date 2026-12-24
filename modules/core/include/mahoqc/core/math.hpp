@@ -39,6 +39,8 @@ MAHOQC_DETAIL_FORWARD_UNARY(ceil)
 // The exponential and the natural logarithm.
 MAHOQC_DETAIL_FORWARD_UNARY(exp)
 MAHOQC_DETAIL_FORWARD_UNARY(log)
+// The inverse hyperbolic sine, odd and defined for every real argument.
+MAHOQC_DETAIL_FORWARD_UNARY(asinh)
 // Sine and cosine of an angle in radians.
 MAHOQC_DETAIL_FORWARD_UNARY(sin)
 MAHOQC_DETAIL_FORWARD_UNARY(cos)

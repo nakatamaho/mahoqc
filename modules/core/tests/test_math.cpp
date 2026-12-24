@@ -106,6 +106,44 @@ template <RealScalar Real> void test_elementary_functions() {
     MAHOQC_CHECK(math::erfc(Real(30)) > zero || scalar_traits<Real>::precision() <= 53);
 }
 
+// The inverse hyperbolic sine at the ends of the range and at the special values.
+template <RealScalar Real> void test_inverse_hyperbolic_sine() {
+    const Real zero = Real(0);
+    const Real minus_one = Real(-1);
+    const Real pi = math::pi<Real>();
+
+    // The angle of (-1, y) is pi for y = +0 and -pi for y = -0.
+    const Real positive_zero = math::asinh(zero);
+    const Real negative_zero = math::asinh(Real(-zero));
+    MAHOQC_CHECK(positive_zero == zero);
+    MAHOQC_CHECK(negative_zero == zero);
+    MAHOQC_CHECK(agree(math::atan2(positive_zero, minus_one), pi, function_units));
+    MAHOQC_CHECK(agree(math::atan2(negative_zero, minus_one), Real(-pi), function_units));
+
+    // asinh(x) = x - x^3/6 + ..., so a tiny x is returned to within the units of
+    // the library. The smallest positive number is subnormal in the IEEE types;
+    // there one unit is the number itself, and the only candidate is x.
+    const Real normal = scalar_traits<Real>::smallest_normal();
+    const Real least = math::adjacent(zero, true);
+    MAHOQC_CHECK(agree(math::asinh(normal), normal, function_units));
+    MAHOQC_CHECK(agree(math::asinh(Real(-normal)), Real(-normal), function_units));
+    MAHOQC_CHECK(math::asinh(least) == least);
+    MAHOQC_CHECK(math::asinh(Real(-least)) == Real(-least));
+
+    // For the largest number the square overflows; ln x + ln 2 differs from the
+    // value by less than x^-2/4.
+    const Real largest = scalar_traits<Real>::largest();
+    const Real expected = math::log(largest) + math::log(Real(2));
+    MAHOQC_CHECK(agree(math::asinh(largest), expected, function_units));
+    MAHOQC_CHECK(agree(math::asinh(Real(-largest)), Real(-expected), function_units));
+
+    const Real infinite = largest * Real(2);
+    MAHOQC_CHECK(math::asinh(infinite) == infinite);
+    MAHOQC_CHECK(math::asinh(Real(-infinite)) == Real(-infinite));
+    const Real not_a_number = math::asinh(Real(infinite - infinite));
+    MAHOQC_CHECK(not_a_number != not_a_number);
+}
+
 template <RealScalar Real> void test_integer_power() {
     const Real one = Real(1);
     const Real third = one / Real(3);
@@ -194,6 +232,16 @@ template <RealScalar Real> void test_against_reference_values() {
         MAHOQC_CHECK(matches_reference(exact, math::erf(x), reference::erf[index]));
         MAHOQC_CHECK(matches_reference(exact, math::erfc(x), reference::erfc[index]));
     }
+    // The comparison is relative to the value, so a small result must keep all
+    // its digits. The function is odd, exactly in every type used here.
+    for (std::size_t index = 0; index < reference::asinh_arguments.size(); ++index) {
+        const Real scale =
+            math::integer_power(Real(2), Index{reference::asinh_arguments[index][1]});
+        const Real x = Real(reference::asinh_arguments[index][0]) * scale;
+        const Real negative = math::asinh(Real(-x));
+        MAHOQC_CHECK(matches_reference(exact, math::asinh(x), reference::asinh[index]));
+        MAHOQC_CHECK(matches_reference(exact, Real(-negative), reference::asinh[index]));
+    }
     // pi is rounded to nearest in every type.
     MAHOQC_CHECK(math::pi<Real>() == mahoqc::parse_decimal<Real>(reference::pi));
 }
@@ -271,6 +319,7 @@ int main() {
         mahoqc::test::for_each_real_type([]<typename Real>(std::type_identity<Real>) {
             test_exact_functions<Real>();
             test_elementary_functions<Real>();
+            test_inverse_hyperbolic_sine<Real>();
             test_integer_power<Real>();
             test_from_integer<Real>();
             test_against_reference_values<Real>();

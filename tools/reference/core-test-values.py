@@ -36,8 +36,16 @@ def decimal_of_fraction(value: Fraction) -> str:
     return f"{digits[0]}.{digits[1:]}e{exponent}"
 
 
+# Arguments of the inverse hyperbolic sine as (n, k), meaning n * 2**k. They are exact in every real
+# type. The small ones lose digits in a formula through the logarithm of a sum near one; the square
+# of the largest overflows in binary32.
+ASINH_ARGUMENTS = [(1, -100), (3, -60), (5, -30), (7, -14), (9, -7), (1, -1), (7, -2), (5, -1),
+                   (11, 3), (13, 20), (3, 60), (5, 100)]
+
+
 def reference_values() -> dict[str, list[str]]:
-    """Name -> values. Function values are at the arguments 1/2, 7/4, 5/2."""
+    """Name -> values. Function values are at the arguments 1/2, 7/4, 5/2, those of the inverse
+    hyperbolic sine at ASINH_ARGUMENTS."""
     mpmath.mp.prec = 400
     arguments = [mpmath.mpf(1) / 2, mpmath.mpf(7) / 4, mpmath.mpf(5) / 2]
     functions = {
@@ -54,6 +62,10 @@ def reference_values() -> dict[str, list[str]]:
         name: [mpmath.nstr(function(argument), DIGITS, strip_zeros=False) for argument in arguments]
         for name, function in functions.items()
     }
+    values["asinh"] = [
+        mpmath.nstr(mpmath.asinh(mpmath.ldexp(n, k)), DIGITS, strip_zeros=False)
+        for n, k in ASINH_ARGUMENTS
+    ]
     values["pi"] = [mpmath.nstr(mpmath.pi, DIGITS, strip_zeros=False)]
 
     bohr_radius = Fraction("5.29177210544e-11")
@@ -99,7 +111,13 @@ namespace mahoqc::test::reference {
 // denominator.
 inline constexpr std::array<std::array<int, 2>, 3> arguments{{{1, 2}, {7, 4}, {5, 2}}};
 
-"""
+// The arguments of asinh as n and k, meaning n * 2^k.
+inline constexpr std::array<std::array<int, 2>, @COUNT@> asinh_arguments{{
+@ARGUMENTS@}};
+
+""".replace("@COUNT@", str(len(ASINH_ARGUMENTS))).replace(
+    "@ARGUMENTS@", "".join(f"    {{{n}, {k}}},\n" for n, k in ASINH_ARGUMENTS)
+)
 
 
 def main() -> None:
