@@ -39,6 +39,7 @@ usable document (exit 1 and a diagnostic on stderr for a write error).
 [`mahoqc-ci`](mahoqc-ci.md#output) keeps the HF total and adds `results.ci`
 (including `roots` with spin and symmetry information), `ci_` thresholds
 and, on request, two unpacked hartree side-cars under `results.ci_integrals`.
+With `ci.density` it adds `results.ci.density`, `rdm_` thresholds and [density files](mahoqc-ci.md#density-files).
 
 [`mahoqc-mp2`](mahoqc-mp2.md#output) keeps `results.energy.total` at HF and
 adds `results.mp2.total` (hartree) and `mp2_` thresholds. Only the HF
@@ -194,7 +195,8 @@ A side-car array is replaced in the JSON by its description:
 | `precision_bits` | Only for `mpfr` |
 | `complex` | Whether each element is a real/imaginary pair |
 | `byte_order` | Only for binary files: always `little` |
-| `symmetry` | `none`: every element is stored (no packing is defined yet) |
+| `symmetry` | `none`: every element is stored. `rdm_spin_blocks`: the [packed density matrices](mahoqc-ci.md#density-files) of `mahoqc-ci` |
+| `packing` | Only for `rdm_spin_blocks`: `order` and `orbitals` |
 | `sha256` | SHA-256 of the bytes of the file ([FIPS 180-4](../references/bibliography.md#fips-180-4)) |
 
 The file holds the elements and nothing else, first index fastest: element
@@ -226,7 +228,10 @@ publishes the one-body file then the two-body file **before** any archived
 restart guess coefficients and HF arrays (clarified in implementation (M7 part F)).
 If the second write fails, the first may already have replaced an old file;
 if a later write fails, both and any completed guess or HF files may have
-been replaced. Otherwise a restart publishes the guess first. SCF matrices precede the
+been replaced. Otherwise a restart publishes the guess first. The [density files](mahoqc-ci.md#density-files) of
+`ci.density` come before all of these, with or without `ci.write_integrals`: when every root and pair has passed its checks, they
+are renamed root by root in increasing order of the matrix, packed before spin-summed, then pair by pair. A failure before the first rename
+leaves files of the same names as they were; after it, files already renamed stay, so the set can be mixed (M8 part E). SCF matrices precede the
 gradient's energy-weighted density or the optimizer's trajectory. Frequencies
 publishes the Hessian then the modes, without SCF result matrices. A missing
 stdin prefix can fail at the first side-car (`invalid_input`, `output.prefix`).

@@ -51,7 +51,10 @@ class AtomicFileWriter {
 
     void write(std::string_view bytes);
 
-    // Close, then rename or atomically create a new link without replacement.
+    // Close the temporary file before commit(). Nothing can be written after it.
+    void close();
+
+    // Close if still open, then rename or atomically create a new link without replacement.
     // The unlink operation is injectable for failed-link cleanup tests.
     void commit(bool exclusive = false,
                 const std::function<int(const char*)>& unlink_temporary = ::unlink);

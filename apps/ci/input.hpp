@@ -7,7 +7,44 @@ template <mahoqc::RealScalar R> struct Request {
     std::string method, species;
     Index spin{}, projection{}, leading{}, memory{};
     bool write{};
+    std::optional<DensityRequest> density;
 };
+
+// Reads `ci.density` and adds the defaults to `echo`.
+DensityRequest density_controls(JsonValue& echo) {
+    DensityRequest request;
+    require_kind(echo, JsonKind::object, "ci.density");
+    require_known_keys(echo, {"max_order", "write", "three_index", "transitions"}, "ci.density");
+    if (!echo.find("max_order"))
+        echo.add("max_order", JsonValue::integer(2));
+    request.max_order = read_integer(*echo.find("max_order"), "ci.density.max_order");
+    if (request.max_order < 1 || request.max_order > mahoqc::rdm::maximum_order)
+        throw_invalid_input("ci.density.max_order", "Expected 1 to 4");
+    if (!echo.find("write"))
+        echo.add("write", JsonValue::array());
+    const JsonValue& write = *echo.find("write");
+    require_kind(write, JsonKind::array, "ci.density.write");
+    for (std::size_t i = 0; i < write.elements().size(); ++i) {
+        const auto location = io::element_location("ci.density.write", i);
+        const Index order = read_integer(write.elements()[i], location);
+        if (order < 1 || order > request.max_order)
+            throw_invalid_input(location, "Expected an order in 1 to max_order");
+        if (request.writes(order))
+            throw_invalid_input(location, "Repeated order");
+        request.write.push_back(order);
+    }
+    std::sort(request.write.begin(), request.write.end());
+    const auto flag = [&](std::string_view key) -> bool {
+        if (!echo.find(key))
+            echo.add(key, JsonValue::boolean(false));
+        return io::read_boolean(*echo.find(key), io::member_location("ci.density", key));
+    };
+    request.three_index = flag("three_index");
+    if (request.three_index && request.max_order < 2)
+        throw_invalid_input("ci.density.three_index", "Needs max_order at least 2");
+    request.transitions = flag("transitions");
+    return request;
+}
 
 template <mahoqc::RealScalar R>
 Request<R> controls(const io::Input<R>& input, io::OutputParts& parts,
@@ -20,7 +57,7 @@ Request<R> controls(const io::Input<R>& input, io::OutputParts& parts,
     require_known_keys(echo,
                        {"method", "multiplicity", "twice_ms", "roots", "species", "frozen_core",
                         "active_orbitals", "active_electrons", "solver", "max_iterations",
-                        "memory_mib", "leading_determinants", "write_integrals"},
+                        "memory_mib", "leading_determinants", "write_integrals", "density"},
                        "ci");
     const auto integer = [&](std::string_view key, Index fallback, Index minimum) {
         const auto location = io::member_location("ci", key);
@@ -111,5 +148,18 @@ Request<R> controls(const io::Input<R>& input, io::OutputParts& parts,
     threshold("ci_energy_change", solver.energy_change);
     parts.input =
         with_member(parts.input, "numerics", with_member(numerics, "thresholds", thresholds));
+    if (const JsonValue* given = echo.find("density")) {
+        JsonValue density = *given;
+        request.density = density_controls(density);
+        parts.input = with_member(parts.input, "ci", with_member(echo, "density", density));
+        const Index alpha = (active + request.projection) / 2, beta = active - alpha;
+        const Index least = selection.active_orbitals.value_or(std::max(alpha, beta));
+        // Too few orbitals are an error of ci.roots after the reference.
+        const bool one_label =
+            request.species.empty() ? selection.model != ci::Model::cis : request.species != "all";
+        if (std::max(alpha, beta) <= least)
+            require_density_bound<R>(*request.density, least, {alpha, beta},
+                                     one_label && solver.roots > 1, request.memory * mib);
+    }
     return request;
 }

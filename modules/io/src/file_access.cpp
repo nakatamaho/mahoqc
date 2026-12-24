@@ -106,7 +106,7 @@ void AtomicFileWriter::fail(const std::string& message) {
 }
 
 void AtomicFileWriter::write(std::string_view bytes) {
-    if (finished_) {
+    if (finished_ || descriptor_ < 0) {
         throw Error(ErrorKind::internal_error, "io: a finished file was written to");
     }
     while (!bytes.empty()) {
@@ -122,10 +122,9 @@ void AtomicFileWriter::write(std::string_view bytes) {
     }
 }
 
-void AtomicFileWriter::commit(bool exclusive,
-                              const std::function<int(const char*)>& unlink_temporary) {
-    if (finished_) {
-        throw Error(ErrorKind::internal_error, "io: a finished file was committed");
+void AtomicFileWriter::close() {
+    if (descriptor_ < 0) {
+        return;
     }
     const int descriptor = descriptor_;
     descriptor_ = -1;
@@ -133,6 +132,14 @@ void AtomicFileWriter::commit(bool exclusive,
         const int code = errno;
         fail("Cannot write " + temporary_.string() + ": " + system_message(code));
     }
+}
+
+void AtomicFileWriter::commit(bool exclusive,
+                              const std::function<int(const char*)>& unlink_temporary) {
+    if (finished_) {
+        throw Error(ErrorKind::internal_error, "io: a finished file was committed");
+    }
+    close();
     if (exclusive) {
         if (::link(temporary_.c_str(), path_.c_str()) != 0) {
             const int code = errno;
@@ -143,7 +150,8 @@ void AtomicFileWriter::commit(bool exclusive,
             finished_ = true;
             std::string detail;
             if (cleanup_error != 0) {
-                detail = "; cannot remove " + temporary_.string() + ": " + system_message(cleanup_error);
+                detail =
+                    "; cannot remove " + temporary_.string() + ": " + system_message(cleanup_error);
             }
             if (code == EEXIST) {
                 throw Error(ErrorKind::invalid_input, "Target already exists" + detail, "file");

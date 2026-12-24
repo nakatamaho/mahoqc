@@ -828,6 +828,13 @@ $n_{\mathcal A}^4$; string and replacement tables including the image
 groups. Refuse above `ci.memory_mib`; no disk. Index arithmetic is checked
 in `Index`; a determinant count beyond its range is `unsupported`.
 
+Corrected in M8 part E (owner decision of 2026-12-23): the significand of an MPFR number includes the word in which
+MPFR keeps its number of limbs, which was missing. The charge of the program for the expanded integrals and the solver and that of the
+density matrices both use `rdm::scalar_bytes`. The plan of the integral transformation (`posthf::transform_active`), which is
+compared with the same `ci.memory_mib`, has its own size and still leaves the word out. An MPFR run that was accepted close to
+`ci.memory_mib` can be refused now, also without `ci.density`; the binary types are unchanged. The
+charge of `ci.density` is in the [M8 design](rdm.md#memory-part-e).
+
 ## Determinism
 
 One numerical context per run. All loops have a fixed order and every output

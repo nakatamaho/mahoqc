@@ -46,7 +46,7 @@ element is stored as its real part followed by its imaginary part.
 With `symmetry` equal to `none` every element of the array is stored. A packed
 layout is added to this document, with a name and an index formula, when a
 module first needs it. The only one is `rdm_spin_blocks` (M8, accepted by the owner
-on 2026-12-23, not implemented).
+on 2026-12-23; written since M8 part E).
 
 <a id="rdm-spin-blocks"></a>
 ### Layout `rdm_spin_blocks`
@@ -160,8 +160,10 @@ temporary file. On any failure the temporary file is removed. An existing file
 under the final name, from an earlier run, is replaced. This guarantee is
 per file, not per output document. A later failure does not roll back any
 completed rename; the resulting set may mix files from different runs. A module may
-delay the renames until its checks have passed, as planned for the
-[M8 density files](rdm.md#publication); once they start, the same rule applies.
+delay the renames until its checks have passed, as for the
+[M8 density files](rdm.md#publication); once they start, the same rule applies. Clarified in implementation (M8 part E):
+such a file is closed and its checksum is known before the delay, and its name counts as used until the
+file is published or discarded.
 
 Within one process run a side-car file is written at most once: a quantity is
 written at most once per output directory and prefix. A second write of the same
@@ -198,7 +200,7 @@ side-cars, and keep orbital energies inline, independent of the inline limit.
 The [restart archive](scf.md#replay-from-the-new-output) stores the verified
 starting coefficient bytes unchanged under the normal side-car naming rules.
 
-In [M8](rdm.md#side-cars) (planned), always write density matrices of CI roots as
+In [M8](rdm.md#side-cars), always write density matrices of CI roots as
 side-cars, independent of the inline limit, and keep natural occupations inline.
 
 The geometry is never moved to a side-car file: the output JSON identifies

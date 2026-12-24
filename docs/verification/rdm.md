@@ -5,7 +5,8 @@ and corrected; its results are in the [record](#record-part-a) and the
 [corrections](#record-part-a-fixes). Part B is implemented, reviewed
 and corrected ([record](#record-part-b), [corrections](#record-part-b-fixes), [calibration](#calibration-results-b)). Part C is implemented, reviewed
 and corrected ([record](#record-part-c), [corrections](#record-part-c-fixes), [calibration](#calibration-results-c)). Part D is implemented, reviewed
-and corrected ([record](#record-part-d), [corrections](#record-part-d-fixes), [calibration](#calibration-results-d)). No result of parts E and F is claimed. The plan covers the [derivation](../derivations/rdm/rdm.md), the
+and corrected ([record](#record-part-d), [corrections](#record-part-d-fixes), [calibration](#calibration-results-d)). Part E is implemented, reviewed
+and corrected ([record](#record-part-e), [corrections](#record-part-e-fixes)). No result of part F is claimed. The plan covers the [derivation](../derivations/rdm/rdm.md), the
 [formulation](../formulation/rdm/rdm.md) and the
 [design parts A–F](../design/rdm.md#implementation-parts). Results will be recorded
 per part, separately for source fidelity, mathematical correctness and
@@ -105,27 +106,29 @@ regenerates it.
 | Transition matrix: exchange of states, trace against overlap, singlet–triplet spin sum, pairs across labels with unequal root counts | tests | [`RDM-EQ-003`](../formulation/rdm/rdm.md#rdm-eq-003), [`RDM-EQ-008`](../formulation/rdm/rdm.md#rdm-eq-008) |
 
 <a id="invariances-status"></a>
-Where each row is tested after part D. "Tests" in the table above are those here; everything that needs the
-executable belongs to part E.
+Where each row is tested after part E. "Tests" in the table above are those here. The tests `rdm-executable-*` run
+`mahoqc-ci` ([record](#record-part-e), [corrections](#record-part-e-fixes)).
 
 | Row | Test | Remaining |
 | --- | --- | --- |
-| Traces per spin block | `rdm-ci-density` and `-mpfr`: exact for integer states, solver states within the limits; `rdm-density` for the fixture | executable, part E |
-| Partial traces | the same | executable, part E |
-| Energy | `rdm-ci-density`, against the eigenvalue of the solver | executable, part E |
-| Two forms of the spin | `rdm-ci-density`, against M7 | executable, part E |
-| $\gamma$, $1-\gamma$, P, Q, G | `rdm-ci-density`: P, Q, G of solver states; `rdm-ci-states-oracle`: the same elementwise; `rdm-ci-calibration`: $1-\gamma$; $\gamma$ only through the occupations in `rdm-ci-states` | executable, part E |
-| T1, T2, T2' | `rdm-ci-states-oracle` elementwise and lowest eigenvalues; `rdm-ci-states` for the other types | option of the executable, part E |
+| Traces per spin block | `rdm-ci-density` and `-mpfr`: exact for integer states, solver states within the limits; `rdm-density` for the fixture; `rdm-executable-files` from the files of orders 1 to 3 of H3 and 1, 2, 4 of LiH | none |
+| Partial traces | the same; from the files only between adjacent orders that were written (1–2–3 of H3, 1–2 of LiH) | none |
+| Energy | `rdm-ci-density`, against the eigenvalue of the solver; `rdm-executable-files`, from the files of the matrices and of the integrals | none |
+| Two forms of the spin | `rdm-ci-density`, against M7; the check `spin` of the executable | none |
+| $\gamma$, $1-\gamma$, P, Q, G | `rdm-ci-density`: P, Q, G of solver states; `rdm-ci-states-oracle`: the same elementwise; `rdm-ci-calibration`: $1-\gamma$; $\gamma$ only through the occupations in `rdm-ci-states`; `rdm-executable-oracle`: the lowest eigenvalue of every block of all five, with $\gamma$ and $1-\gamma$ from separate operators | none |
+| T1, T2, T2' | `rdm-ci-states-oracle` elementwise and lowest eigenvalues; `rdm-ci-states` for the other types; `rdm-executable-oracle`: lowest eigenvalue of every block with `three_index` | none |
 | $\langle\hat H'^2\rangle$ against $\lVert\hat H'\Psi\rVert^2$ | `rdm-ci-oracle` | none |
 | $\langle\hat H'^2\rangle$ against [`RDM-EQ-025`](../formulation/rdm/rdm.md#rdm-eq-025) | `rdm-ci-density` | none |
-| $\langle\hat A^{\dagger}\hat A\rangle$ against M7 | `rdm-ci-states`, `angular_momentum`: two p shells of an atom and two $\pi$ pairs of a line, model integrals | a molecule through the executable, part E |
+| $\langle\hat A^{\dagger}\hat A\rangle$ against M7 | `rdm-ci-states`, `angular_momentum`: two p shells of an atom and two $\pi$ pairs of a line, model integrals; `rdm-executable-molecules`: $\Lambda^2$ of LiH | none |
 | Spin exchange at $\mathcal M_S=0$ | `rdm-ci-density`, orders 1 to 4 | none |
 | Orbital rotation | `rdm-ci-states`, `rotation`: orders 1 to 4, occupations, lowest eigenvalues of all conditions, energy | none |
 | Labels on and off | `rdm-ci-density`; the selection rule of transitions in `rdm-ci-states` | none |
-| Transition matrix | `rdm-ci-states`, `exact_transitions`, `opposite_parity`, `solved_pairs`; `rdm-ci-states-oracle` elementwise | the `transitions` array and files, part E |
+| Transition matrix | `rdm-ci-states`, `exact_transitions`, `opposite_parity`, `solved_pairs`; `rdm-ci-states-oracle` elementwise; `rdm-executable-oracle`: the `transitions` array and files; `rdm-executable-failures`: columns that are not orthogonal, a spin without electrons | none |
 
-The end-to-end path of the [verifier](#independent-verifier) and the comparisons between runs also belong to part E, the
-regression cases and black-box comparisons to part F.
+The end-to-end path of the [verifier](#independent-verifier) is `rdm-executable-oracle`. Left for part F: the
+[regression cases](#regression-cases) and [samples](#samples), the [black-box comparisons](#external-rdm), the comparison of
+all regression and sample outputs without `ci.density`, the second reading of the sources, the whole suites and the
+exit review.
 
 Traces, contraction, energy and conditions of orders 1 and 2 cannot see every error in
 orders 3 and 4: an error with zero contraction passes them. Elementwise comparison
@@ -189,7 +192,7 @@ Run through the executable unless stated:
 | $\mathcal M_S<0$; $N=1$ at order 2; one spin exhausted; $k>N$; $k>2n_{\mathcal A}$ | Valid output; exact zeros; null only for empty spectra |
 | `"all"` labels with unequal root counts and transitions; $R=1$ | Pairs across labels; empty `transitions` array |
 | A later solve whose peak depends on columns of earlier labels | Refused one byte below the charge (planner test); MiB boundary in the executable |
-| Second root fails; last transition fails (injected, library or driver test) | Null results, no new final file, earlier files of the same names unchanged, no `.partial-*` left |
+| Second root fails; last transition fails (injected, library or driver test) | An error document without `results`, no new final file, earlier files of the same names unchanged, no `.partial-*` left |
 | A late rename fails (injected) | [Per-file rule](../design/rdm.md#publication): completed renames stay, pending files are removed |
 | Several invalid inputs at once | The first in the [order](../design/rdm.md#failure-order) |
 | binary32 case without separation | `not_decisive`, warning, exit status 0, all values and files present |
@@ -1297,3 +1300,136 @@ The row list and the solver are not live together, so the charge takes the large
 the solver decides in the tested shapes: the omission leaves every printed charge and measured size the same. Another workspace could make the list
 decide, so it stays in the charge. The order of the two statements for the natural orbitals is not tested: it would need more
 than three billion orbitals of one label.
+
+<a id="record-part-e"></a>
+## Implementation record, part E
+
+2026-12-24, as implemented; the review and what it changed are in the [corrections](#record-part-e-fixes). The input `ci.density` of [`mahoqc-ci`](../manual/mahoqc-ci.md#reduced-density-matrices), its
+output, side-car files and memory plan, following the [design](../design/rdm.md). There is no new mathematics, and no
+[limit](#calibration-results-d), kernel, chunk or tile changed.
+
+| Test | Content |
+| --- | --- |
+| `rdm-executable-contract` | Defaults, unknown keys, type and range of every member; kind, location and order of the errors; refusal before the SCF and after the reference |
+| `rdm-executable-files` | H3 with orders 1, 2, 3 and LiH with orders 1, 2, 4 in every enabled type. The [reader](../../apps/ci/tests/density_reader.py) uses the Python standard library and was written from the [format](../design/side-car-format.md), not from the writer. From the files, in exact rational arithmetic: traces, partial traces between adjacent orders that were written, spin sums and the energy with the files of the integrals. Of the occupations: their order, number, sum and sum of squares, not each eigenvalue. Two sufficient values of `memory_mib` give the same numbers and the same bytes |
+| `rdm-executable-edges` | No electron of one spin; one orbital; one root (`transitions` is empty); `max_order` 1; CIS and CISD from ROHF; two labels with two roots and one root; replay of the echoed input with the same numbers and bytes |
+| `rdm-executable-oracle` | See below |
+| `rdm-executable-molecules` | LiH: the value of [`RDM-EQ-012`](../formulation/rdm/rdm.md#rdm-eq-012) from the files of a run, for $\Lambda^2$, against the value that M7 reports |
+| `rdm-executable-failures` | See below |
+| `ci-plan`, `rdm-ci-plan-mpfr` | The [memory plan](../design/rdm.md#memory-part-e) by value, equality and one byte less, in every enabled type, with MPFR at 256 and 300 bits |
+| `io-sidecar` | Files written in pieces, moved, published, dropped; the bound of the buffer; `close()` |
+
+**Verifier, end to end.** `rdm-executable-oracle` reads the integrals, labels, energies and residuals that the program wrote for H3 (three orbitals,
+two alpha and one beta electron) in every enabled type. It uses neither CI coefficients nor spins of the output; a shift by the spin operator
+separates the doublets. [`ci-oracle.py`](../../tools/reference/ci-oracle.py) and
+[`rdm-oracle.py`](../../tools/reference/rdm-oracle.py) give the roots and matrices from the integrals. All elements of orders 1 to 4 (order 4 is zero with three electrons),
+the lowest eigenvalue of every block of $\gamma$, $1-\gamma$, P, Q, G, T1, T2 and T2' (the first two since the [corrections](#record-part-e-fixes)), and trace, norm, overlap and elements of every transition matrix agree.
+The allowance follows from an estimated error of the vector: residual and rounding of the matrix, divided by the gap. No difference of vectors is measured. The
+factor 32 of the rounding is a chosen allowance, not a constant of a theorem. In binary32 a cap on the estimate refuses a comparison without
+meaning; it is neither a limit of the energy nor the error allowed for an element. Both were changed while the test was written, the factor from 256
+to 32 and the cap from $2^{-10}$ to $2^{-8}$, so they are not an independent calibration. Thus this test does not bound the rounding of the
+matrices; the elementwise tests of parts B to D do. In H3 the spectra of T2 and T2' have the same lowest eigenvalue. One orbital
+with a pair separates them: 1 and 0, tested in `rdm-executable-edges`.
+
+**Failures.** `rdm-executable-failures` uses a separate test program that is not installed: `main.cpp` of `mahoqc-ci` with the
+calls `write`, `close` and `rename` wrapped by the linker. The released program holds no such code. The first, a middle and the last density file and the first file after
+them fail in turn, over a directory with files of an earlier run. A failed write or close leaves every earlier file as it was. A failed
+rename leaves the files renamed before it, each complete, and the others as they were. No temporary file stays. A decisive check
+that fails (trace, energy, spin, a nonfinite number, forced by altered solutions) gives `numerical_failure` and publishes nothing.
+
+**What is not shown.** A decisive check judges rounding, not the convergence of a root. The structural zero is tested with an
+altered matrix, because no solution of the solver can produce such an element. In binary32 the spin and energy checks are
+never decisive; their values are reported and not verified. `mahoqc-ci` does not read an FCIDUMP, so there is no test
+with that input.
+
+**Correction of M7** (owner decision of 2026-12-23). The size of an MPFR number in `apps/ci/plan.hpp` lacked one word. It is now that of
+the module `rdm`. The plan of the integral transformation in `posthf`, under the same `ci.memory_mib`, still leaves the word out. An MPFR run
+close to the limit that was accepted before can now be refused, also without `ci.density`; the [manual](../manual/mahoqc-ci.md#memory) says so. Binary types are unchanged.
+
+**Without `ci.density`.** The program before and after part E ran the seven inputs of `samples/M000007/` in binary64 and three of them
+(`ci-casci-water`, `ci-cis-water`, `ci-fcidump`) in MPFR(256). The JSON documents, the exit status and the bytes of the side-car files are
+equal, apart from revision, times and the path of the data directory. The regression inputs were not compared; that is done once, at
+the closure of the milestone.
+
+<a id="mutations-e"></a>
+### Mutations and runs, part E
+
+51 mutations of scratch copies, with the flags of the Release build with every type; 50 fail a test, the unchanged copy passes.
+
+| Mutations | Failing test |
+| --- | --- |
+| Limit not applied; equality refused; energy not checked; not decisive reported as passed, for a block and for a condition; nonfinite accepted; forbidden element not looked for | `rdm-executable-failures` |
+| No warning | `rdm-executable-files` |
+| Files published at once, per label, or before the pairs; wrong root in a file name | `rdm-executable-failures` |
+| Elements reversed; spin blocks reversed; triangle by rows; wrong order in a file; spin sum missing | `rdm-executable-files` |
+| Bra and ket exchanged; alpha and beta of a transition exchanged | `rdm-executable-oracle` |
+| `cluster_size` across labels, or without the lower neighbours | `rdm-executable-failures` |
+| T2 taken from T2' | `rdm-executable-edges` |
+| Each term of the memory plan omitted (but one, below); each phase not compared; limit one byte early or late; word of an MPFR number omitted | `ci-plan`, `rdm-ci-plan-mpfr` |
+| Location of a `write` element; order of the errors; no bound before the SCF; root count after the memory | `rdm-executable-contract` |
+
+The **surviving** mutation omits the tuple labels of the structural zero from the state peak. In all shapes tried (4 to 40 orbitals, 1 to 8 labels) another step
+is larger, so it changes no charge; the size itself is tested. Ten others survived at first: the terms were hidden by a
+larger one, T2 and T2' agreed in H3, `max_order` was not tested against `write`, and no test held a forbidden element. Tests were added for each.
+
+`ctest -R 'rdm|^ci-|^io-' -E nehalem`, one BLAS thread, on a shared host:
+
+| Build | Tests | Time | Longest `rdm-executable-*` |
+| --- | --- | --- | --- |
+| Release, binary128 and MPFR | 54 | 110 s | 7.5 s |
+| Clang | 49 | 37 s | 3.8 s |
+| Debug with sanitizers | 49 | 316 s | 22 s |
+| Debug with sanitizers, binary128 and MPFR | 54 | 1231 s | 34 s |
+
+All passed. The Clang build had first failed on a sign conversion in a test. `io-sidecar` first took 208 s in the last build, because the
+MPFR file of its new case was far longer than needed; it now takes 32 s. After the table was
+measured, tests were added and types were written out for the rules of [scalar types](../design/scalar-types.md), which changes no value.
+Then only the tests of `mahoqc-ci` (`rdm-executable-*`, `ci-executable-*`, `ci-plan`, `rdm-ci-plan-mpfr`) and, after its change, `io-sidecar`
+ran again in all four builds, and passed. The comparison without `ci.density` was repeated with the last program; the mutations were run before
+the types were written out.
+
+<a id="record-part-e-fixes"></a>
+### Corrections, part E
+
+2026-12-24. The review found no wrong number, file or exit status, but tests that twelve faults of the report passed. The checks
+below were written down before the tests. No limit, tolerance or program code changed.
+
+| Check | Fixed before its implementation |
+| --- | --- |
+| $\gamma$ and $1-\gamma$ | In `rdm-executable-oracle`, for each spin and each label with an active orbital: the overlaps of the images of the independent state under annihilators, and separately under creators. Exactly these keys, each once, with the signed net numbers of the row operator; the lowest eigenvalue of each block, their minimum, one summary record |
+| Arguments of the limits | In `rdm-executable-failures`: every call of `rounding_limit` and `transition_trace_limit` by the report is observed with its arguments and passed on unchanged. Kind, order, determinants, orbitals, populations, dimension and scale are compared with a list made from operators on the determinants of the test. The state has four alpha and three beta electrons, so that orders 3 and 4 have nonzero traces; the two labels have different numbers of determinants; one block of G has a scale above one |
+| Limits in the output | The same test: each record and each entry of `thresholds` has the decimal of the real function at those arguments; an undecided check and a structural zero have no entry |
+| Overlap and populations of a pair | Two normalized columns of one label with overlap 3/5 and unequal positive populations: overlap, both traces and both defects |
+| A spin without electrons | Exact zero, `passed`, limit 0 and no entry in `thresholds`, also in binary32, where the other spin is `not_decisive` |
+| Memory left for a solve | The allowance that reaches the solver of each label, in a run over several labels: with transitions it is smaller by the bytes of the columns of the labels before, counted by the test, otherwise equal |
+
+**What was wrong.** The [record](#record-part-e) had claimed values of $\gamma$ and $1-\gamma$ that no test compared, except one block of helium. The limits
+had been compared only between two places of the output. The statements about the memory of MPFR numbers, the source of the
+allowance of the verifier, the files read and the errors were inaccurate; they are corrected in place, in the design and in the manual.
+
+**What the tests do.** The arguments of the limits are observed by functions in the test program, which call the real ones; the
+program and its limits are unchanged. Small arguments give the same limit for several orders, therefore the arguments themselves are compared.
+The scales come from sums in another order and agree within 4096 epsilon times the larger of one and the scale, a chosen allowance; everything else is
+compared exactly. The observed traces and contractions include orders 3 and 4. The memory of a solve is observed in the same way at its call in
+`main.cpp`, for H3 with two labels in every enabled type. The condition blocks of the verifier are compared as a set: a missing, additional or
+repeated block fails. An element of $\gamma$ or $1-\gamma$ is allowed the error of an element of the files, a block of dimension $d$ thus $d$
+times that (Weyl).
+
+**Mutations.** The twelve faults that had survived, each alone in a scratch copy of `apps/`, compiled as the test program with
+optimization `-O1`, binary128 and MPFR. The unchanged copy passes both tests.
+
+| Mutation | Failing test |
+| --- | --- |
+| $\gamma$ and $1-\gamma$ of alpha only; alpha block also for beta; elements of $\gamma$ squared | `rdm-executable-oracle`, `rdm-executable-failures` |
+| Removed alpha and beta exchanged in the block names of $\gamma$ and $1-\gamma$ | `rdm-executable-oracle` |
+| Limits: every trace with order 1; every contraction with order 2; no scale of the energy; norm 1 for P, Q, G; rule of P, Q, G for T1, T2, T2' | `rdm-executable-failures` |
+| Alpha population for both transition traces; overlap within a label not measured | `rdm-executable-failures` |
+| Columns of earlier labels not subtracted from the memory of a solve | `rdm-executable-failures` |
+
+**Runs.** Release build with binary128 and MPFR, one BLAS thread, shared host: `rdm-executable-oracle` 5.4 s (mpmath 1.3.0, not skipped),
+`rdm-executable-failures` 0.9 s, `rdm-executable-edges` 0.4 s, all passed.
+
+**Final runs.** 2026-12-24, by the maintainer's assistant (Claude Code) on the final sources: the tests of `rdm`, `ci` and `io` without
+`ci-precision-nehalem`, and the tests of the other programs that write files (SCF, integrals, symmetry, gradient, optimization, frequencies,
+MP2; none of them a regression). GCC Debug with sanitizers 67 of 67, Clang Release 67 of 67, GCC with binary128 and MPFR
+88 of 88 in Debug with sanitizers and 88 of 88 in Release. No compiler warning. `ci-precision-nehalem`, the regressions and part F remain.

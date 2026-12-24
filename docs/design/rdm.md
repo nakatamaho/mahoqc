@@ -5,12 +5,13 @@ implemented, reviewed and corrected ([record](../verification/rdm.md#record-part
 Part B is implemented, reviewed and judged on 2026-12-23 ([record](../verification/rdm.md#record-part-b)).
 Part C is implemented, reviewed and judged on 2026-12-23 ([record](../verification/rdm.md#record-part-c)).
 Part D is implemented, reviewed and judged on 2026-12-24 ([record](../verification/rdm.md#record-part-d)).
-Parts E and F are not implemented. Mathematics is in the
+Part E is implemented, reviewed and judged on 2026-12-24 ([record](../verification/rdm.md#record-part-e), [corrections](../verification/rdm.md#record-part-e-fixes)).
+Part F is not implemented. Mathematics is in the
 [formulation](../formulation/rdm/rdm.md), scope and owner decisions in the
 [notes](../notes/rdm/m8-rdm-notes.md#scope), tests in the
 [verification plan](../verification/rdm.md). This document extends
-[`mahoqc-ci`](ci.md#executable-contract) and changes nothing when `ci.density`
-is absent.
+[`mahoqc-ci`](ci.md#executable-contract). Without `ci.density` the output does not change, with one
+exception for MPFR: a run close to `ci.memory_mib` can be refused ([memory](#memory-part-e)).
 
 <a id="modules-and-dependencies"></a>
 ## Modules and dependencies
@@ -222,6 +223,10 @@ the defaults.
       "density":{"max_order":3,"write":[1,2],"transitions":true}}
 ```
 
+Clarified in implementation (M8 part E): a refused element of `write` is located at the element,
+`ci.density.write[<i>]`; for a repeated order that is the second one. The echoed input contains all four
+members with their defaults, and no `density` when it was not given.
+
 ## Output
 
 `results.ci.density`, present only when requested. Roots are numbered from zero
@@ -251,6 +256,22 @@ an M7 cluster and never crosses labels. Above one, the matrices belong to one ve
 of a nearly degenerate set and depend on the choice of that vector
 ([`RDM-EQ-023`](../formulation/rdm/rdm.md#rdm-eq-023)). A value of one does **not** prove
 separation: omitted roots, other spins and partners in other labels are not seen.
+
+<a id="output-part-e"></a>
+Clarified in implementation (M8 part E). The members that the tables leave open:
+
+| Member | Form |
+| --- | --- |
+| `electrons` | `{"alpha", "beta"}` |
+| `natural_occupations[]` | `label`, `code`, `occupations` (decreasing); only labels with an active orbital |
+| `traces[]` | `order`, `k_alpha`, `value`, `exact`, the last an integer |
+| `contraction_defects[]` | `order` (the upper one), `removed_spin` (`alpha`, `beta` or `summed`), `value`; empty at `max_order` 1 |
+| `spin_squared`, `spin_squared_summed` | Quantity, `dimensionless`, as the member of the same name of a CI root |
+| `side_cars` | Object with the quantity as key, for example `ci_rdm1_root0`; empty without `write` |
+| `transitions[]` | `bra`, `ket`; `trace` and `frobenius_norm` as `{"alpha", "beta"}`; `overlap`; `checks`; `side_car` |
+
+`transitions: true` writes one file for each pair whatever `write` contains. The overlap of roots of different
+labels is an exact zero.
 
 <a id="side-cars"></a>
 ### Side-car files
@@ -283,7 +304,8 @@ through the library.
    spin-summed; then pairs; then the M7 integral, SCF and restart files as today.
 
 From the first rename on, only the existing per-file guarantee holds: completed
-renames are not rolled back, and pending temporary files are removed. Staging uses
+renames are not rolled back, and pending temporary files are removed. Clarified in implementation (M8 part E): the files of a
+root are staged together after all checks of that root, and the matrices of all its orders are released then. Staging uses
 disk for output only; no intermediate of the calculation is written.
 
 <a id="errors"></a>
@@ -296,13 +318,14 @@ In addition to the [M7 table](ci.md#executable-contract):
 | Unknown key, wrong type, order out of range, repeated or too high order in `write`, `three_index` with `max_order` 1 | `invalid_input` at the member of `ci.density` |
 | Too few roots for an explicit label, no root at all | `invalid_input` at `ci.roots`, as in M7 |
 | Representable payload above the limit | `invalid_input` at `ci.memory_mib` |
-| Count, offset, shape or byte size beyond `Index` | `unsupported`, null |
-| Decisive check outside its limit ([owner decision 1](../notes/rdm/m8-rdm-notes.md#open-questions)) | `numerical_failure`, null, naming root or pair, order or block, value and limit |
-| Nonfinite value, eigensolver failure, nonzero element where the structure requires an exact zero | `numerical_failure`, null |
+| Count, offset, shape or byte size beyond `Index` | `unsupported`, no location |
+| Decisive check outside its limit ([owner decision 1](../notes/rdm/m8-rdm-notes.md#open-questions)) | `numerical_failure`, no location; the message names root or pair, order or block, value and limit |
+| Nonfinite value, eigensolver failure, nonzero element where the structure requires an exact zero | `numerical_failure`, no location |
 | Impossible mapping, quantity written twice | `internal_error` |
 | Prefix, directory, write, close or rename | As in the [side-car rules](side-car-format.md#names-and-location) |
 
-Every error gives null results and exit status 1.
+Every error gives exit status 1 and an [error document](../manual/outputs.md#error-documents), which has no member `results`
+(clarified in implementation (M8 part E)).
 
 <a id="failure-order"></a>
 ### Order
@@ -380,10 +403,28 @@ Owner decisions of 2026-12-23, which change no limit:
 A record has `check`, its block (order and $k_{\alpha}$, or net spin and label),
 `status`, `value` (defect or minimum), `limit` and `reason`.
 
+<a id="check-records"></a>
+Clarified in implementation (M8 part E). The members are `check`, `block`, `status`, `value`, `limit`, `reason`:
+
+| `check` | `block` | `value` |
+| --- | --- | --- |
+| `structural_zero` | `order`; null for a transition | Always zero: every element forbidden by the label, [`RDM-EQ-005`](../formulation/rdm/rdm.md#rdm-eq-005), or by too few electrons of a spin, [`RDM-EQ-002`](../formulation/rdm/rdm.md#rdm-eq-002), was compared with zero. Where nothing is forbidden the record says nothing |
+| `trace` | `order`, `k_alpha` | Defect relative to the exact value. Where the exact value is zero, the trace itself, limit 0 |
+| `contraction` | `order` (the upper one), `removed_spin` | Largest absolute defect |
+| `spin` | `form`: `spin_blocks` or `spin_summed` | Absolute difference from the spin of the root |
+| `energy` | null | Absolute difference from the energy of the root |
+| `one_particle`, `one_hole`, `p`, `q`, `g`, `t1`, `t2`, `t2_prime` | `removed_alpha`, `removed_beta`, `label` | Lowest eigenvalue. The row operators are those of [`RDM-EQ-017`](../formulation/rdm/rdm.md#rdm-eq-017) and the following ones; `one_particle` removes one electron, `one_hole` adds one |
+| `transition_trace` | `spin` | Absolute difference from the electrons times the overlap. For a spin without electrons the trace itself, limit 0 |
+
+- `reason` is null for `passed`; `rounding_not_separated` also covers sizes that were not measured. For `not_applicable` it is
+  `not_requested` or `empty_spectrum`, and one record with a null block stands for the whole check.
+- The record of a whole condition has a null `limit`, because each block has its own.
+- A nonfinite value is refused before any comparison or maximum.
+
 | Situation | `status` | `limit` | Effect |
 | --- | --- | --- | --- |
 | Decisive, within the limit | `passed` | number | none |
-| Decisive, outside the limit | none: results are null | in the message | `numerical_failure` |
+| Decisive, outside the limit | none: the error document has no `results` | in the message | `numerical_failure` |
 | Clean and faulty defects not separated | `not_decisive`, reason `rounding_not_separated` | null | One warning lists the checks and suggests a higher precision; exit status 0, all values and files as usual |
 | Empty spectrum or not requested | `not_applicable` | null | none |
 | Zero required by the structure | `passed` by exact comparison | 0 | otherwise an error |
@@ -397,7 +438,10 @@ structural zero.
 
 The applied limits join `thresholds` as `rdm_trace`, `rdm_transition_trace`,
 `rdm_contraction`, `rdm_spin`, `rdm_energy` and `rdm_eigenvalue`, each with the
-root or pair and block it applies to. None is an input. Comparisons **between runs**
+root or pair and block it applies to. None is an input. Clarified in implementation (M8 part E): each
+is an array with one entry for each applied limit: `root`, or `bra` and `ket`, the members of the block, for
+`rdm_eigenvalue` also `check`, and `limit`. An empty array says that no rounding limit was applied; the limit 0 of a structural
+zero is not listed. Comparisons **between runs**
 follow other [rules](../verification/rdm.md#precision).
 
 <a id="memory"></a>
@@ -461,8 +505,8 @@ the number of labels of the catalogue, the highest order and the type only:
 - **MPFR.** With MPFR 4.2.2 and limbs of 64 bits, the library used here, a significand was observed to be
   allocated with one word more than its limbs: 40 bytes at 256 bits instead of 32. The interface of MPFR
   does not promise this, so another version needs a new check. The charge counts that word. The planner of
-  M7 (`slot_bytes` in [`plan.hpp`](../../apps/ci/plan.hpp)) does not, so it charges each MPFR number one word too little.
-  Owner decision of 2026-12-23: it is corrected in part E, not before.
+  M7 (`slot_bytes` in [`plan.hpp`](../../apps/ci/plan.hpp)) did not at the time of part C, so it charged each MPFR number one word too little.
+  Owner decision of 2026-12-23: corrected in part E, not before ([now](#memory-part-e)).
 - **Order of the checks.** `reduced_densities` checks the arguments, then every count and byte size against the range of `Index`
   (`unsupported`), and only then compares the charge with the limit (`invalid_input` at
   `ci.memory_mib`), before any density matrix is allocated. Planning and the message of the error
@@ -490,6 +534,25 @@ Clarified in implementation (M8 part D). The remaining terms that depend on size
   step can exceed it by some kilobytes, which were observed to grow with the precision
   ([measurements](../verification/rdm.md#mpfr-excess-d)). No allowance is charged for them, and a user of the charge must not
   promise a strict bound of the heap.
+
+<a id="memory-part-e"></a>
+Clarified in implementation (M8 part E). The plan of a run is
+[`density_plan.hpp`](../../apps/ci/density_plan.hpp). It computes every size of all labels before the first comparison.
+
+- **Before the SCF.** The lower bound is the integrals, $n^4+n^2$ scalars, plus the larger of the state peak without eigenvalues, for
+  one label, and the pair peak if transitions are requested and more than one root of one label is certain. For CASCI $n$ is `active_orbitals`. The other models know only that $n$ is at least
+  the larger population, which is used instead. The bound is refused at `ci.memory_mib`.
+- **Densities of a label.** The columns with their energies, residuals and spins, and the index maps of its space. The
+  retained columns count with the index maps of their spaces.
+- **Structural zeros.** The labels of the tuples of one spin block are one more step of the state peak that is not live with the others.
+- **Writer.** One buffer of at most 1 MiB and one element, reserved at once. For MPFR an element is bounded by its decimal digits and 24
+  characters. It is one more step of the state peak and of the pair peak.
+- **MPFR.** Owner decision of 2026-12-23: `slot_bytes` of M7 counted each MPFR number one word too little. Now `slot_bytes` is `rdm::scalar_bytes`,
+  so the charge of the expanded integrals and the solver and that of the density matrices count it. The plan of
+  `posthf::transform_active`, compared with the same `ci.memory_mib`, has its own size and still leaves the word out. An MPFR run whose
+  charge was at most one word per number below the limit can therefore be refused now, also without `ci.density`. The charge of the
+  binary types is unchanged.
+- **Not charged.** As in parts C and D. The JSON records are not charged either. `ci.memory_mib` limits the charge, not the memory of the process.
 
 <a id="determinism"></a>
 ## Determinism

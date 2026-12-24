@@ -76,7 +76,8 @@ in the [design](docs/design/rdm.md#implementation-parts). Part A (module `rdm` a
 the verifiers) is implemented, reviewed and judged on 2026-12-23. Part B (orders 1 and 2
 from CI vectors and their calibration) is implemented, reviewed and judged on 2026-12-23. Part C (orders 3 and
 4, the memory charge and the calibration of these orders) is implemented, reviewed and judged on 2026-12-23. Part D (transition
-matrices, natural orbitals and conditions of CI states, and the last calibration) is implemented, reviewed, judged and corrected on 2026-12-24.
+matrices, natural orbitals and conditions of CI states, and the last calibration) is implemented, reviewed, judged and corrected on 2026-12-24. Part E (`ci.density` in
+`mahoqc-ci`, its files, memory plan and manual) likewise on 2026-12-24.
 
 ## Exit criteria for every milestone
 

@@ -14,22 +14,24 @@ Index sum(Index a, Index b) {
     return result;
 }
 
-template <mahoqc::RealScalar R> Index slot_bytes() {
-#if defined(MAHOQC_ENABLE_MPFR)
-    if constexpr (std::same_as<R, mahoqc::MultiPrecision>) {
-        const Index limbs = 1 + (mahoqc::scalar_traits<R>::precision() - 1) / GMP_NUMB_BITS;
-        return sum(sizeof(R), product(limbs, sizeof(mp_limb_t)));
-    }
-#endif
-    return sizeof(R);
-}
+// One definition of the size of a scalar for the solver and the densities.
+template <mahoqc::RealScalar R> Index slot_bytes() { return mahoqc::rdm::scalar_bytes<R>(); }
 
 // Copy the remaining allowance at phase boundaries so that buffers which
 // have gone out of scope are not charged again in a later phase or label.
 struct Budget {
     Index remaining;
+    // With a peak nothing is refused but a size beyond Index: the copies raise the
+    // peak together, each counting from its own `used`.
+    Index* peak = nullptr;
+    Index used = 0;
     void charge(Index count, Index bytes) {
         const Index cost = product(count, bytes);
+        if (peak) {
+            used = sum(used, cost);
+            *peak = std::max(*peak, used);
+            return;
+        }
         if (cost > remaining)
             throw_invalid_input("ci.memory_mib", "CI payload needs " + std::to_string(cost) +
                                                      " bytes with " + std::to_string(remaining) +

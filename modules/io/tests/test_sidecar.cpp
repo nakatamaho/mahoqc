@@ -505,6 +505,89 @@ template <RealScalar Real> void test_written_once() {
     static_cast<void>(mahoqc::io::side_car_array<Real>(first, shape, "hartree", "fock", failing));
 }
 
+// stage_side_car: the bytes of side_car_array, a final name only at publish(), the
+// members `packing` and `symmetry`, and the bound of the buffer.
+template <RealScalar Real> void test_staged_files() {
+    using Complex = typename scalar_traits<Real>::complex_type;
+    mahoqc::test::TemporaryDirectory directory;
+    const std::filesystem::path& path = directory.path();
+    const mahoqc::io::OutputOptions output = options_in(path);
+    // Longer than two blocks of the writer in every type. A number in text has at least
+    // as many characters as the digits of 1/3 at 256 bits.
+    constexpr Index two_blocks = 2 * Index{mahoqc::io::detail::write_block_size};
+    Index count = two_blocks / 77 + 1000;
+    if constexpr (mahoqc::io::stored_in_binary_file<Real>()) {
+        count = two_blocks / mahoqc::io::binary_element_size<Real>() + 1;
+    }
+    std::vector<Real> values;
+    for (Index i = 0; i < count; ++i) {
+        values.push_back(Real(Real(i - 7) / Real(3)));
+    }
+    const std::vector<Index> shape{count};
+    const JsonValue whole =
+        mahoqc::io::side_car_array<Real>(values, shape, "dimensionless", "whole", output);
+    const std::span<const Real> all(values);
+    const std::vector<std::span<const Real>> pieces{all.first(3), all.subspan(3, 0),
+                                                    all.subspan(3)};
+    const std::string extension = mahoqc::io::stored_in_binary_file<Real>() ? ".bin" : ".txt";
+    MAHOQC_CHECK(std::filesystem::file_size(path / ("water.whole" + extension)) > two_blocks);
+    const std::filesystem::path file = path / ("water.pieces" + extension);
+    write_bytes(file, "earlier");
+    const auto files = [&path] {
+        return std::distance(std::filesystem::directory_iterator(path),
+                             std::filesystem::directory_iterator());
+    };
+    {
+        auto staged =
+            mahoqc::io::stage_side_car<Real>(pieces, shape, "dimensionless", "pieces", output);
+        MAHOQC_CHECK(read_bytes(file) == "earlier" && files() == 3);
+        // The final name appears when a moved file is published.
+        auto moved = std::move(staged);
+        moved.publish();
+        MAHOQC_CHECK(files() == 2);
+        MAHOQC_CHECK(read_bytes(file) == read_bytes(path / ("water.whole" + extension)));
+        MAHOQC_CHECK(moved.description().find("sha256")->string_value() ==
+                     whole.find("sha256")->string_value());
+        MAHOQC_CHECK(moved.description().find("symmetry")->string_value() == "none");
+        MAHOQC_CHECK(moved.description().find("packing") == nullptr);
+    }
+    // Without publish() nothing is left; the name counts as used all the same.
+    {
+        const auto dropped = mahoqc::io::stage_side_car<Real>(
+            pieces, shape, "dimensionless", "dropped", output, mahoqc::io::SpinBlockPacking{2, 5});
+        const JsonValue& packing = *dropped.description().find("packing");
+        MAHOQC_CHECK(dropped.description().find("symmetry")->string_value() == "rdm_spin_blocks");
+        MAHOQC_CHECK(packing.find("order")->number_text() == "2" &&
+                     packing.find("orbitals")->number_text() == "5");
+        MAHOQC_CHECK(files() == 3);
+    }
+    MAHOQC_CHECK(files() == 2);
+    MAHOQC_CHECK_THROWS(
+        mahoqc::io::stage_side_car<Real>(pieces, shape, "dimensionless", "pieces", output),
+        ErrorKind::internal_error);
+    MAHOQC_CHECK_THROWS(mahoqc::io::stage_side_car<Real>(pieces, std::vector<Index>{count - 1},
+                                                         "dimensionless", "shape", output),
+                        ErrorKind::internal_error);
+    values.back() = Real(scalar_traits<Real>::largest() * 2);
+    MAHOQC_CHECK_THROWS(
+        mahoqc::io::stage_side_car<Real>(pieces, shape, "dimensionless", "infinite", output),
+        ErrorKind::numerical_failure);
+    MAHOQC_CHECK(files() == 2 && read_bytes(file) != "earlier");
+
+    // The bound: every element of the longest text, and at most one block and an element.
+    const Index one = mahoqc::io::side_car_buffer_bytes<Real>(1) - 1;
+    for (const Real& value : {Real(-scalar_traits<Real>::largest()),
+                              Real(-scalar_traits<Real>::smallest_normal() / Real(3))}) {
+        std::string text;
+        mahoqc::io::detail::append_element(text, value);
+        MAHOQC_CHECK(static_cast<Index>(text.size()) <= one);
+    }
+    MAHOQC_CHECK(mahoqc::io::side_car_buffer_bytes<Real>(0) == 1);
+    MAHOQC_CHECK(mahoqc::io::side_car_buffer_bytes<Real>(100) == 100 * one + 1);
+    MAHOQC_CHECK(mahoqc::io::side_car_buffer_bytes<Real>(Index{1} << 60) == (1 << 20) + one);
+    MAHOQC_CHECK(mahoqc::io::side_car_buffer_bytes<Complex>(100) == 200 * one + 1);
+}
+
 // The temporary file of a side-car file: created new, never through an
 // existing name or symbolic link, and distinct for two writers of one final
 // name.
@@ -612,6 +695,19 @@ void test_temporary_files() {
     }
     std::filesystem::remove(target); // Final directory count also checks for leaked temporaries.
 
+    // close() is the first half of commit(): nothing can be written after it, and the
+    // final name still appears only at commit().
+    {
+        AtomicFileWriter writer(path / "closed.bin");
+        writer.write("complete");
+        writer.close();
+        MAHOQC_CHECK_THROWS(writer.write("more"), ErrorKind::internal_error);
+        MAHOQC_CHECK(!std::filesystem::exists(path / "closed.bin"));
+        writer.commit();
+        MAHOQC_CHECK(read_bytes(path / "closed.bin") == "complete");
+    }
+    std::filesystem::remove(path / "closed.bin");
+
     // A writer destroyed before commit removes its temporary file; a failed
     // rename (onto a directory) removes it too.
     std::filesystem::path abandoned;
@@ -643,6 +739,7 @@ int main() {
             test_errors<Real>();
             test_untrusted_shape<Real>();
             test_written_once<Real>();
+            test_staged_files<Real>();
         });
         test_temporary_files();
     });

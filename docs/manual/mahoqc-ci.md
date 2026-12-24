@@ -30,6 +30,11 @@ including at most 58 atoms in binary32. No other calculation accepts this sectio
 | `ci.memory_mib` | Integer, 1024, range 1–8796093022207 MiB. See [memory](#memory). |
 | `ci.leading_determinants` | Nonnegative integer, 5. Return at most this many per root; zero disables the list. |
 | `ci.write_integrals` | Boolean, false. Write both [active arrays](#output) for [FCIDUMP](mahoqc-fcidump.md). |
+| `ci.density` | Object, absent by default. Compute [reduced density matrices](#reduced-density-matrices) of every returned root; `{}` selects the defaults below. |
+| `ci.density.max_order` | Integer 1 to 4, default 2. All orders up to it are computed. |
+| `ci.density.write` | Array of distinct orders from 1 to `max_order`, default empty. Orders to write to [files](#density-files). |
+| `ci.density.three_index` | Boolean, false. Report the conditions T1, T2 and T2'; needs `max_order` at least 2. |
+| `ci.density.transitions` | Boolean, false. One-particle transition matrices of all pairs of returned roots, one file for each pair whatever `write` contains. |
 | `numerics.thresholds.ci_residual`, `numerics.thresholds.ci_energy_change` | Finite reals in hartree, at least working epsilon $e$. Defaults $8e^{3/4}$ for final residual norms and $16e^{4/5}$ for Davidson Ritz changes. No `numerics.thresholds.ci` object. |
 
 ### Reference and replay
@@ -114,6 +119,183 @@ from [CI-EQ-117](../derivations/ci/ci.md#ci-eq-117).
 for comparison [Maurice and Head-Gordon (1995)](../references/bibliography.md#maurice-head-gordon-1995), DOI `10.1002/qua.560560840`.
 See the [verification record](../verification/ci.md).
 
+<a id="reduced-density-matrices"></a>
+## Reduced density matrices
+
+### Details
+
+`ci.density` computes the reduced density matrices of every returned root, checks
+them and reports quantities derived from them. Files are written only on request.
+An empty object computes orders 1 and 2 and writes no density file; the files of
+`ci.write_integrals` and of the SCF options do not depend on it. Without the object
+nothing in the output changes; only the [memory limit](#memory) of MPFR runs is stricter than in M7.
+
+```json
+"ci":{"method":"fci","density":{"write":[1,2]}}
+```
+
+**What the elements mean.** $\Gamma^{PQ}_{RS}=\langle a_P^{\dagger}a_Q^{\dagger}a_Sa_R\rangle$: the
+upper, first indices are the creators. There is no factor $1/k!$, so the trace of a
+spin block counts ordered electron tuples divided by the permutations of equal spins
+($N_\alpha$ and $N_\beta$ at order 1; $\binom{N_\alpha}{2}$, $N_\alpha N_\beta$, $\binom{N_\beta}{2}$
+at order 2). The matrices belong to the CI vector as it is; they are not divided by
+its norm. Orbitals are numbered as in `results.ci.orbitals.active`, from zero.
+
+**Active orbitals only.** Inactive (frozen) orbitals are not in the matrices. For the
+order 1 add an occupation of one for each inactive orbital and spin; for the order 2 use
+the products in [RDM-EQ-015](../formulation/rdm/rdm.md#rdm-eq-015). `energy` includes the
+inactive orbitals and the nuclei through `core_energy`.
+
+**Output**, in `results.ci.density`:
+
+| Member | Interpretation |
+| --- | --- |
+| `max_order`, `electrons` | Orders computed; active electrons `alpha`, `beta`. |
+| `roots[].root` | Position in `results.ci.roots`, from zero. |
+| `roots[].cluster_size` | Number of returned roots of the same label whose energies are linked by gaps of at most the `cluster` width of the solver. Above one, the matrices belong to one arbitrary vector of a nearly degenerate set. **One does not prove separation**: roots that were not requested, other spins and other labels are not seen. |
+| `roots[].natural_occupations` | For each `label` (with `code`) that has active orbitals, the eigenvalues `occupations` of the spin-summed order 1, decreasing ([RDM-EQ-016](../formulation/rdm/rdm.md#rdm-eq-016)). |
+| `roots[].traces` | `order`, `k_alpha` (alpha indices of the spin block), `value` and the `exact` integer ([RDM-EQ-006](../formulation/rdm/rdm.md#rdm-eq-006)). |
+| `roots[].contraction_defects` | Largest difference between the partial trace of `order` and the matrix below it, for the `removed_spin` `alpha`, `beta` or `summed` ([RDM-EQ-007](../formulation/rdm/rdm.md#rdm-eq-007)). |
+| `roots[].energy`, `energy_defect` | Energy from orders 1 and 2 ([RDM-EQ-010](../formulation/rdm/rdm.md#rdm-eq-010)) and its difference from the energy of the root, hartree. |
+| `roots[].spin_squared`, `spin_squared_summed` | Total spin from the spin blocks and from the spin-summed matrix ([RDM-EQ-011](../formulation/rdm/rdm.md#rdm-eq-011)). |
+| `roots[].lowest_eigenvalues` | Smallest eigenvalue over all blocks of `one_particle` ($\gamma$), `one_hole` ($1-\gamma$), `p`, `q`, `g` and, with `three_index`, `t1`, `t2`, `t2_prime` ([RDM-EQ-017](../formulation/rdm/rdm.md#rdm-eq-017)–[RDM-EQ-022](../formulation/rdm/rdm.md#rdm-eq-022)). Small negative values are rounding and are not set to zero; null where no block exists. |
+| `roots[].checks` | One record for each check and block, [below](#density-checks). |
+| `roots[].side_cars` | Descriptions of the files, by quantity name. |
+| `transitions[]` | With `transitions`: `bra` < `ket` (root numbers), `trace` and `frobenius_norm` for `alpha` and `beta`, `overlap`, `checks`, and the description `side_car` of $\langle\mathrm{bra}\vert a_p^{\dagger}a_q\vert\mathrm{ket}\rangle$. All pairs, also of different labels; empty for one root. The common sign of a matrix has no meaning. |
+
+At `max_order` 1 `energy`, `energy_defect`, both spins and `p`, `q`, `g` are null. `t1`, `t2` and `t2_prime` are
+members only with `three_index`, which needs order 2. A condition that was computed is null if it has no block; its
+record in `checks` tells the two cases apart (`not_requested`, `empty_spectrum`).
+
+**What the conditions say.** $\gamma$, $1-\gamma$, P, Q, G, T1, T2 and T2' are positive
+semidefinite for every state of electrons. They are **necessary and not sufficient**: a matrix that
+passes need not come from a state. Here the state is known, so they test the arithmetic
+and the assembly of the matrices. P is the weakest evidence, because the program builds
+the order 2 as a product of a matrix with its adjoint, which is positive
+even if the matrix is wrong.
+
+<a id="density-checks"></a>
+**Checks.** Each record has `check`, `block`, `status`, `value`, `limit` and `reason`. Values are dimensionless but for
+`energy`, in hartree:
+
+| `check` | Members of `block` | `value` |
+| --- | --- | --- |
+| `structural_zero` | `order`; null for a pair | Zero: the elements that must vanish were compared with zero |
+| `trace` | `order`, `k_alpha` | Difference from the exact trace, divided by it; the trace itself if the exact one is zero |
+| `contraction` | `order`, `removed_spin` | Largest absolute difference |
+| `spin` | `form` (`spin_blocks`, `spin_summed`) | Absolute difference from the spin of the root |
+| `energy` | null | Absolute difference from the energy of the root |
+| `one_particle`, `one_hole`, `p`, `q`, `g`, `t1`, `t2`, `t2_prime` | `removed_alpha`, `removed_beta`, `label` | Lowest eigenvalue of the block. The counts are electrons removed by the operators of a row, negative if added. One more record with a null block has the lowest of all blocks |
+| `transition_trace` (pairs) | `spin` | Absolute difference from the electrons of the spin times `overlap`; the trace itself without electrons |
+
+A null `block` is thus a summary only for the eight conditions; for `energy`, for `structural_zero` of a pair and for
+`not_applicable` it means that there is no block to name.
+
+| `status` | Meaning |
+| --- | --- |
+| `passed` | The value is within `limit`. The record with a null `block` summarizes a condition over all blocks and has no limit of its own. For `structural_zero`, every element that must vanish by symmetry or electron count is exactly zero. |
+| `not_decisive` | **The value was computed but not verified** (`reason` `rounding_not_separated`): in this scalar type and size, rounding cannot be told from an error, or the size was never measured. In **binary32** this always holds for `energy`, `spin` and `transition_trace` where they are applied; the exact zero of a spin without electrons is still checked. One warning names the checks; the exit status is 0 and the files are written. A higher precision may decide them, but not at every size. |
+| `not_applicable` | Not requested (`not_requested`) or without any block (`empty_spectrum`). |
+
+A decisive check outside its limit is an error, so no `failed` state exists. A value that must be exactly zero (`structural_zero`, a
+trace without enough electrons) has the limit 0 in every scalar type and is an error if it is not zero. The other limits are calibrated and are not input. Those
+applied are listed in `thresholds` as `rdm_trace`, `rdm_transition_trace`, `rdm_contraction`,
+`rdm_spin`, `rdm_energy` and `rdm_eigenvalue`, arrays with `root` or `bra` and `ket`, the members of the block and the `limit`; entries of
+`rdm_eigenvalue` also have the name `check`. Limits of exact zeros are not listed, so an empty array means only that no rounding limit was
+applied. The checks judge rounding, not the convergence of the root; for that see its `residual`.
+
+<a id="density-files"></a>
+**Files.** Always [side-cars](outputs.md), dimensionless; `r` and `t` are root numbers:
+
+| Quantity | Shape | Content |
+| --- | --- | --- |
+| `ci_rdm<k>_root<r>`, for each `k` in `write` | `[L]` | All spin blocks of order `k`, packed |
+| `ci_rdm1_sum_root<r>`, with order 1 | `[n, n]` | $\bar\gamma^{p}_{q}$ at `[p, q]` |
+| `ci_rdm2_sum_root<r>`, with order 2 | `[n, n, n, n]` | $\bar\Gamma^{pq}_{rs}$ at `[p, q, r, s]` ([RDM-EQ-008](../formulation/rdm/rdm.md#rdm-eq-008)) |
+| `ci_trdm1_root<r>_root<t>`, for each pair | `[n, n, 2]` | Transition matrix at `[p, q, spin]`, alpha first |
+
+The spin-summed order 2 pairs the first upper with the first lower index, so the energy is
+$E_{\mathrm{core}}+\sum F_{pq}\bar\gamma^{p}_{q}+\frac12\sum(pq\vert rs)\bar\Gamma^{pr}_{qs}$ with the
+arrays of `write_integrals`.
+
+**Reading a packed file.** Its `symmetry` is `rdm_spin_blocks` and `packing` gives `order` and
+`orbitals`; the [format](../design/side-car-format.md#rdm-spin-blocks) defines the order. Blocks follow for
+0, 1, ..., `k` alpha indices. A tuple of increasing alpha orbitals $a$ and beta orbitals $b$ has the number
+$i=\mathrm{pos}(a)+\binom nm\,\mathrm{pos}(b)$ with $\mathrm{pos}(t)=\sum_j\binom{t_j}{j}$, and the element with
+creation tuple $i\le$ annihilation tuple $j$ has the number $i+j(j+1)/2$ in its block. This Python 3 function reads
+one element of a binary64 file:
+
+```python
+import struct
+from math import comb
+
+def element(name, n, k, upper, lower):
+    """upper, lower: (alpha orbitals, beta orbitals), each increasing."""
+    pos = lambda t: sum(comb(p, j + 1) for j, p in enumerate(t))
+    size = lambda m: comb(n, m) * comb(n, k - m)
+    m = len(upper[0])
+    if m != len(lower[0]):
+        return 0.0
+    i, j = sorted(pos(a) + comb(n, m) * pos(b) for a, b in (upper, lower))
+    start = sum(size(h) * (size(h) + 1) // 2 for h in range(m))
+    with open(name, "rb") as file:
+        file.seek(8 * (start + i + j * (j + 1) // 2))
+        return struct.unpack("<d", file.read(8))[0]
+```
+
+**Worked element.** H₂ at 1.4 bohr, STO-3G, full CI, binary64, `"write":[1,2]`, `output.prefix` `h2`: $n=2$ and
+the root has the coefficients 0.9936272967032086 (`20`) and −0.11271555015291355 (`02`). The order 2 has
+blocks of 1, 4 and 1 tuples, hence $1+10+1=12$ numbers. The element that creates the pair in orbital 0 and
+annihilates it in orbital 1 is `element("h2.ci_rdm2_root0.bin", 2, 2, ((0,), (0,)), ((1,), (1,)))`:
+tuples 0 and 3 of the middle block, number $1+0+3\cdot4/2=7$ of the file. The value is
+−0.11199724739485442, the product of the two coefficients. In the spin-summed file `[0, 0, 1, 1]` is
+−0.22399449478970884, from the two spin orders. The natural occupations are 1.9745904095074522
+and 0.025409590492547943.
+
+**Publication.** All files are first written under temporary names; final names appear only after every root and
+pair has passed. A failure before that leaves no file and keeps earlier files of the same names. Renaming is safe **for each
+file, not for the set**: if a rename fails, the earlier ones stay. Order: roots by number and order, packed before
+spin-summed, then pairs, then integral and HF files. Use a file only with an output document of `status` `success` and
+check its `sha256`.
+
+<a id="density-cost"></a>
+**Cost.** The length `L` of a packed file grows as $n^{2k}$. In binary64:
+
+| Active orbitals | Order 1 | Order 2 | Order 3 | Order 4 |
+| --- | --- | --- | --- | --- |
+| 4 | 20 | 178 | 620 | 940 |
+| 6 | 42 | 906 | 8 610 | 40 185 (0.31 MiB) |
+| 8 | 72 | 2 892 | 53 592 (0.41 MiB) | 513 842 (3.9 MiB) |
+| 10 | 110 | 7 120 | 217 470 (1.7 MiB) | 3 536 835 (27 MiB) |
+| 12 | 156 | 14 862 | 676 676 (5.2 MiB) | 16 707 306 (127 MiB) |
+
+One observation, not a benchmark: water in 6-31G at one geometry, CASCI with 8 electrons in 10 orbitals (11 148 determinants of the
+label), one root in binary64 with one thread on a shared host, took 2.0 s without densities, 2.0 s with the defaults or with
+`max_order` 3, 2.6 s with `max_order` 4, and 2.8 s with `three_index`. Binary128 and MPFR are much slower.
+
+### Derivation
+
+Definition [NOT-EQ-011](../formulation/notation.md#not-eq-011), construction
+[RDM-EQ-004](../formulation/rdm/rdm.md#rdm-eq-004), selection rules
+[RDM-EQ-002](../formulation/rdm/rdm.md#rdm-eq-002) and [RDM-EQ-005](../formulation/rdm/rdm.md#rdm-eq-005), traces and
+contractions [RDM-EQ-006](../formulation/rdm/rdm.md#rdm-eq-006) and [RDM-EQ-007](../formulation/rdm/rdm.md#rdm-eq-007), spin
+sums [RDM-EQ-008](../formulation/rdm/rdm.md#rdm-eq-008), energy and spin [RDM-EQ-010](../formulation/rdm/rdm.md#rdm-eq-010) and
+[RDM-EQ-011](../formulation/rdm/rdm.md#rdm-eq-011), natural occupations [RDM-EQ-016](../formulation/rdm/rdm.md#rdm-eq-016),
+conditions [RDM-EQ-017](../formulation/rdm/rdm.md#rdm-eq-017)–[RDM-EQ-022](../formulation/rdm/rdm.md#rdm-eq-022), sensitivity to
+the error of a root [RDM-EQ-023](../formulation/rdm/rdm.md#rdm-eq-023), packed index
+[RDM-EQ-024](../formulation/rdm/rdm.md#rdm-eq-024); [derivation](../derivations/rdm/rdm.md) and [design](../design/rdm.md).
+
+### Basis
+
+[Helgaker, Jørgensen and Olsen (2000)](../references/bibliography.md#helgaker-jorgensen-olsen-mest), DOI `10.1002/9781119019572`;
+[Coleman (1963)](../references/bibliography.md#coleman-1963), DOI `10.1103/RevModPhys.35.668`;
+[Garrod and Percus (1964)](../references/bibliography.md#garrod-percus-1964), DOI `10.1063/1.1704098` (Q and G);
+[Erdahl (1978)](../references/bibliography.md#erdahl-1978), DOI `10.1002/qua.560130603`, and
+[Zhao et al. (2004)](../references/bibliography.md#zhao-2004), DOI `10.1063/1.1636721` (T1 and T2);
+[Nakata et al. (2001)](../references/bibliography.md#nakata-2001), DOI `10.1063/1.1360199` (P, Q and G);
+[Nakata et al. (2008)](../references/bibliography.md#nakata-2008), DOI `10.1063/1.2911696` (T2').
+See the [verification record](../verification/rdm.md#record-part-e).
+
 <a id="output"></a>
 ## Output
 
@@ -143,7 +325,7 @@ Only with `write_integrals` does `results.ci_integrals` appear: `one_body`
 (inactive Fock, square) and `two_body` (chemist order, rank four), all axes
 active, first index fastest, unpacked in hartree. These are always
 [side-cars](outputs.md) with quantity names `ci_one_body` and `ci_two_body`.
-No CI vectors or correlated densities are written.
+No CI vectors are written. Correlated densities are in [`results.ci.density`](#reduced-density-matrices), only on request.
 
 ### Reading labels
 
@@ -186,7 +368,13 @@ arrays, strings, replacement tables including angular images, solver vectors
 and products, dense matrix or Davidson subspace, returned columns, energies
 and residuals, and angular work vectors. Dense work includes determinant-length
 energies, ranking indices, work and spin image. Angular resolution retains
-results but reuses the solver scratch allowance (clarified in implementation (M7 part F)). Equal spin spaces share tables. MPFR includes significands.
+results but reuses the solver scratch allowance (clarified in implementation (M7 part F)). Equal spin spaces share tables. MPFR includes significands,
+each with one word more than its limbs, except in the plan of the integral transformation, which leaves that word out. Up to M7 it
+was missing everywhere, so an MPFR run that needed nearly all of `ci.memory_mib` can now be refused, with or without
+`ci.density`; raise the limit. Binary types are charged as before.
+With `ci.density` the limit also covers the matrices of one root with the work arrays, eigenvalue workspace and file
+buffer, and with `transitions` the vectors of all roots and the matrices of one pair. A size known before the HF calculation is refused before
+it, the rest before the first root is solved. A charge equal to the limit is accepted.
 It is not an RSS limit: HF/AO storage, orbital preparation, metadata, small
 work arrays, cluster and backend scratch, allocator overhead and JSON are
 not bounded. No disk fallback. Reduce the active space or use Davidson if
@@ -196,8 +384,9 @@ the dense matrix is the limiting allocation.
 ## Warnings and errors
 
 [SCF warnings and errors](mahoqc-scf.md) apply. No extra warning for a null
-label or a short `all` block. Exit 0 on success, 1 on error, no partial
-`results`. Bad keys, types, parity, projections, cuts, labels, root requests
+label or a short `all` block. One extra warning lists the density checks that are [`not_decisive`](#density-checks). Exit 0 on success, 1 on error, no partial
+`results`. A refused element of `ci.density.write` is located
+at its position, for example `ci.density.write[1]`. Bad keys, types, parity, projections, cuts, labels, root requests
 or excess payload are `invalid_input` at the relevant key. Split or unresolved
 cuts point to `ci.frozen_core`, `ci.active_electrons` or `ci.active_orbitals`.
 UHF and unavailable or complex types are `unsupported` at `method.name` or
@@ -205,7 +394,8 @@ UHF and unavailable or complex types are `unsupported` at `method.name` or
 location. Iteration exhaustion is `not_converged`. Loose HF convergence can
 still fail the stricter reference check. Reference, adaptation, generator,
 spin, energy residual, stagnation, angular character inconsistency or arithmetic
-failures are `numerical_failure`; impossible mappings are `internal_error`.
+failures are `numerical_failure`, as is a decisive [density check](#density-checks) outside its limit; its message names
+the root or pair, the check, the block, the value and the limit. Impossible mappings are `internal_error`.
 Recognized complex names are `complex`, `complex64`, `complex128`,
 `complex_binary32`, `complex_binary64`, `complex_binary128` and `complex_mpfr`;
 unknown names are `invalid_input` at `numerics.scalar_type`. A CI contraction

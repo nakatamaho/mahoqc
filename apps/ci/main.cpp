@@ -1,6 +1,10 @@
 // M7: a fresh restricted reference, then one spin-selected solve per blocking label.
+#include "mahoqc/ci/density.hpp"
 #include "mahoqc/ci/solver.hpp"
 #include "mahoqc/posthf/transform.hpp"
+#include "mahoqc/rdm/conditions.hpp"
+#include "mahoqc/rdm/derived.hpp"
+#include "mahoqc/rdm/limits.hpp"
 
 #include <array>
 #include <string_view>
@@ -16,9 +20,21 @@ constexpr std::string_view restart_source_description = "mahoqc-scf";
 namespace {
 namespace ci = mahoqc::ci;
 constexpr Index mib = 1 << 20;
-#include "input.hpp"
+// clang-format off: each file uses the ones before it.
 #include "plan.hpp"
+#include "density_request.hpp"
+#include "density_plan.hpp"
+#include "input.hpp"
 #include "report.hpp"
+#include "density_report.hpp"
+// clang-format on
+
+// A selected label with its determinants.
+struct LabelSpace {
+    ci::CiSpace space;
+    ci::SpaceCounts counts;
+    Index roots;
+};
 
 template <mahoqc::RealScalar R>
 JsonValue run_blocks(const ScfContext<R>& ctx, const Request<R>& request,
@@ -46,15 +62,47 @@ JsonValue run_blocks(const ScfContext<R>& ctx, const Request<R>& request,
     std::vector<ci::BlockCoverage<R>> coverage(part.catalogue.size());
     R cluster(0), spin_tolerance(0);
     const bool all = request.species == "all";
-    for (const auto& label : part.catalogue) {
-        if (!all && label.name != request.species)
-            continue;
-        const ci::CiSpace space(alpha, beta, part.model, request.spin, label.code);
+    const auto selected = [&](const auto& label) { return all || label.name == request.species; };
+    const auto admit = [&](ci::LabelCode code) {
+        ci::CiSpace space(alpha, beta, part.model, request.spin, code);
         const auto counts = ci::count_states(space, request.spin);
-        auto options = request.solver;
-        if (!all && counts.spin_states < options.roots)
+        if (!all && counts.spin_states < request.solver.roots)
             throw_invalid_input("ci.roots", "Too few states of the requested spin in this block");
-        options.roots = std::min(options.roots, counts.spin_states);
+        return LabelSpace{std::move(space), counts,
+                          std::min(request.solver.roots, counts.spin_states)};
+    };
+    // With densities every size of the run is known and accepted before the first solve.
+    std::vector<LabelSpace> planned;
+    std::optional<DensityReport<R>> densities;
+    if (request.density) {
+        for (const auto& label : part.catalogue)
+            if (selected(label))
+                planned.push_back(admit(label.code));
+        std::vector<PlannedLabel> labels;
+        for (const auto& item : planned)
+            labels.push_back({&item.space, item.roots, item.counts.spin_states});
+        if (std::none_of(planned.begin(), planned.end(), [](const auto& p) { return p.roots; }))
+            throw_invalid_input("ci.roots", "No states of the requested spin");
+        const Index limit = request.memory * mib;
+        densities.emplace(*request.density, part, ham, ctx.output,
+                          plan_densities<R>(*request.density, orbit, {na, nb}, labels,
+                                            request.solver, part.angular, limit - budget.remaining,
+                                            limit),
+                          limit);
+    }
+    std::size_t position = 0;
+    for (const auto& label : part.catalogue) {
+        if (!selected(label))
+            continue;
+        std::optional<LabelSpace> own;
+        if (!densities)
+            own.emplace(admit(label.code));
+        const LabelSpace& current = own ? *own : planned[position];
+        const ci::CiSpace& space = current.space;
+        const auto& counts = current.counts;
+        auto options = request.solver;
+        options.roots = current.roots;
+        const std::size_t number = position++;
         auto block = JsonValue::object();
         block.add("label", JsonValue::string(label.name));
         block.add("determinants", JsonValue::integer(counts.determinants));
@@ -68,7 +116,10 @@ JsonValue run_blocks(const ScfContext<R>& ctx, const Request<R>& request,
             coverage[label.code].exhausted = true;
             continue;
         }
-        const auto result = solve(space, ham, options, counts.spin_states, part.angular, budget);
+        auto solving = budget;
+        if (densities)
+            solving.charge(densities->plan().retained[number], 1);
+        auto result = solve(space, ham, options, counts.spin_states, part.angular, solving);
         coverage[label.code] = result.coverage;
         cluster = std::max(cluster, result.cluster_tolerance);
         spin_tolerance = result.spin_tolerance;
@@ -77,6 +128,8 @@ JsonValue run_blocks(const ScfContext<R>& ctx, const Request<R>& request,
             roots.push_back(root_record(space, part, result, k, ctx.result.total, request.leading));
             summaries.push_back({label.code, result.roots.values(k), result.roots.residuals(k)});
         }
+        if (densities)
+            densities->add_label(number, space, std::move(result));
     }
     if (roots.empty())
         throw_invalid_input("ci.roots", "No states of the requested spin");
@@ -110,6 +163,8 @@ JsonValue run_blocks(const ScfContext<R>& ctx, const Request<R>& request,
     auto& array = record.add("roots", JsonValue::array());
     for (auto& item : roots)
         array.append(std::move(item));
+    if (densities)
+        record.add("density", densities->finish(ctx.parts));
     return record;
 }
 

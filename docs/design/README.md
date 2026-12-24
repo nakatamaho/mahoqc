@@ -42,4 +42,4 @@ mathematics in [`../formulation/`](../formulation/README.md).
 - [`rdm.md`](rdm.md): the `rdm` module, density matrices of CI roots and
   `ci.density` in `mahoqc-ci` (M8, accepted by the owner on 2026-12-23; part A
   implemented, reviewed and judged on 2026-12-23; parts B and C
-  likewise; part D implemented, reviewed and judged on 2026-12-24).
+  likewise; parts D and E implemented, reviewed and judged on 2026-12-24).

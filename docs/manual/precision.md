@@ -88,7 +88,8 @@ transformation memory needed per column.
 
 For [CI](mahoqc-ci.md#output), precision sets the default residual and
 energy tolerances and affects orbital cuts, spin and angular acceptance and
-the automatic dense limit. The [FCIDUMP writer](mahoqc-fcidump.md) uses
+the automatic dense limit. In binary32 some
+[density checks](mahoqc-ci.md#density-checks) decide nothing and are reported as such. The [FCIDUMP writer](mahoqc-fcidump.md) uses
 the source precision without rounding to binary64.
 
 For a [gradient](mahoqc-scf-gradient.md#limits-per-scalar-type), the SCF
