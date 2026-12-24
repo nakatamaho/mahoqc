@@ -20,16 +20,14 @@ The repository was restarted from a blank slate on 2026-12-07. Milestones M0
 (foundations), M1 (system definition), M2 (Gaussian basis and integrals), M3
 (Hartree-Fock), M4 (point-group symmetry), M5 (Hartree-Fock
 gradients, geometry optimization, frequencies), M6 (conventional
-[MP2 transformation and energy](docs/design/mp2.md)) and M7
-([configuration interaction](docs/design/ci.md)) are done. [CI](docs/manual/mahoqc-ci.md) and
+[MP2 transformation and energy](docs/design/mp2.md)), M7
+([configuration interaction](docs/design/ci.md)) and M8
+([reduced density matrices](docs/design/rdm.md)) are done. [CI](docs/manual/mahoqc-ci.md) and
 [FCIDUMP export](docs/manual/mahoqc-fcidump.md) are implemented;
 see the [M7 examples](samples/M000007/README.md) and
-[verification record](docs/verification/ci.md). M8
-([reduced density matrices](docs/design/rdm.md)) is in progress; its
-documents were accepted by the owner on 2026-12-23, and parts A to E (matrices of orders 1 to 4,
-transition matrices, conditions and `ci.density` in `mahoqc-ci`) and part F (regressions, samples, external
-comparison) are implemented, reviewed and judged; the closure is open;
-see the [M8 examples](samples/M000008/README.md) and [verification record](docs/verification/rdm.md). The order of work is defined in
+[verification record](docs/verification/ci.md). `mahoqc-ci` also gives
+density matrices of orders 1 to 4, transition matrices and N-representability
+conditions (`ci.density`); see the [M8 examples](samples/M000008/README.md) and [verification record](docs/verification/rdm.md). The order of work is defined in
 [`ROADMAP.md`](ROADMAP.md), and [`HISTORY.md`](HISTORY.md) records when each
 milestone started and finished.
 

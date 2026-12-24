@@ -7,7 +7,7 @@ Part C is implemented, reviewed and judged on 2026-12-23 ([record](../verificati
 Part D is implemented, reviewed and judged on 2026-12-24 ([record](../verification/rdm.md#record-part-d)).
 Part E is implemented, reviewed and judged on 2026-12-24 ([record](../verification/rdm.md#record-part-e), [corrections](../verification/rdm.md#record-part-e-fixes)).
 Part F (regressions, samples, external comparison, second reading of the sources) is reviewed and judged on 2026-12-24 ([record](../verification/rdm.md#record-part-f),
-[corrections](../verification/rdm.md#record-part-f-fixes)). M8 is not closed.
+[corrections](../verification/rdm.md#record-part-f-fixes)). M8 was accepted by the owner and closed on 2026-12-24.
 Mathematics is in the
 [formulation](../formulation/rdm/rdm.md), scope and owner decisions in the
 [notes](../notes/rdm/m8-rdm-notes.md#scope), tests in the

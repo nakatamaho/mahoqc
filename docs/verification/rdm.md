@@ -7,7 +7,7 @@ and corrected ([record](#record-part-b), [corrections](#record-part-b-fixes), [c
 and corrected ([record](#record-part-c), [corrections](#record-part-c-fixes), [calibration](#calibration-results-c)). Part D is implemented, reviewed
 and corrected ([record](#record-part-d), [corrections](#record-part-d-fixes), [calibration](#calibration-results-d)). Part E is implemented, reviewed
 and corrected ([record](#record-part-e), [corrections](#record-part-e-fixes)). Part F is reviewed, judged
-and corrected on 2026-12-24 ([record](#record-part-f), [corrections](#record-part-f-fixes)). M8 is in progress; what remains is [listed](#closure-open). The plan covers the [derivation](../derivations/rdm/rdm.md), the
+and corrected on 2026-12-24 ([record](#record-part-f), [corrections](#record-part-f-fixes)). M8 was accepted by the owner and closed on 2026-12-24 ([closure run](#closure-run)). The plan covers the [derivation](../derivations/rdm/rdm.md), the
 [formulation](../formulation/rdm/rdm.md) and the
 [design parts A–F](../design/rdm.md#implementation-parts). Results are recorded
 per part, separately for source fidelity, mathematical correctness and
@@ -1723,4 +1723,5 @@ because of the load.
 | `scf-executable-binary64-53` | **31.26** | 2.99 | 19.62 | 0.92 |
 
 <a id="closure-open"></a>
-**Open for the closure of M8:** the acceptance by the owner.
+**Acceptance.** The owner accepted M8 on 2026-12-24, after this evidence. Nothing is open for M8. The second reading of the sources was made by an AI;
+no human reading is claimed. Orders 3 and 4 have no external comparison.

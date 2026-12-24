@@ -14,7 +14,7 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M5 | Hartree-Fock gradients, geometry optimization, frequencies | Derivative integrals, analytic Hartree-Fock gradients (RHF, UHF, ROHF), geometry optimization, harmonic frequencies from finite differences of analytic gradients | Done |
 | M6 | MP2 | Integral transformation and second-order perturbation energy | Done |
 | M7 | Configuration interaction | Determinant-based CI: CIS (excited states), CISD, CASCI, and full CI | Done |
-| M8 | Reduced density matrices | 1- to 4-particle reduced density matrices from CI wave functions, with checks of contraction, symmetry, N-representability conditions, and the energy recomputed from them | In progress |
+| M8 | Reduced density matrices | 1- to 4-particle reduced density matrices from CI wave functions, with checks of contraction, symmetry, N-representability conditions, and the energy recomputed from them | Done |
 | M9 | CCSD and CCSD(T) | Coupled-cluster singles and doubles on a Hartree-Fock reference, verified against full CI, and the perturbative triples correction (T) | Not started |
 | M10 | MP2 gradients | Analytic MP2 gradients (relaxed densities and the response equations they need), with geometry optimization and frequencies through the M5 machinery; MP2 reduced density matrices | Not started |
 | M11 | CCSD and CCSD(T) gradients | Analytic CCSD and CCSD(T) gradients (Lambda equations, the triples contributions, and relaxed densities), with geometry optimization and frequencies through the M5 machinery; CCSD and CCSD(T) reduced density matrices | Not started |
@@ -70,17 +70,13 @@ The owner accepted M7 on 2026-12-23. Its evidence, including the
 is in the verification record. The owner decisions are in the
 [M7 notes](docs/notes/ci/m7-ci-notes.md#scope).
 
-M8 started on 2026-12-23 with its documents. The owner decisions are in the
-[M8 notes](docs/notes/rdm/m8-rdm-notes.md#scope), the parts and their acceptance
-in the [design](docs/design/rdm.md#implementation-parts). Part A (module `rdm` and
-the verifiers) is implemented, reviewed and judged on 2026-12-23. Part B (orders 1 and 2
-from CI vectors and their calibration) is implemented, reviewed and judged on 2026-12-23. Part C (orders 3 and
-4, the memory charge and the calibration of these orders) is implemented, reviewed and judged on 2026-12-23. Part D (transition
-matrices, natural orbitals and conditions of CI states, and the last calibration) is implemented, reviewed, judged and corrected on 2026-12-24. Part E (`ci.density` in
-`mahoqc-ci`, its files, memory plan and manual) likewise on 2026-12-24. Part F (regression cases, samples, external
-comparison, manual and a second AI reading of the sources) is reviewed and judged on 2026-12-24. The
-[closure run](docs/verification/rdm.md#closure-run) and the long checks passed on the same day. The
-acceptance by the owner is open.
+The owner accepted M8 on 2026-12-24. Its evidence, including the
+[regression cases and samples](docs/verification/rdm.md#record-part-f), the
+[external comparison](docs/verification/rdm.md#external-rdm-results), the
+[closure run](docs/verification/rdm.md#closure-run) and the
+[AI second reading](docs/verification/rdm.md#source-fidelity) of the sources,
+is in the verification record. The owner decisions are in the
+[M8 notes](docs/notes/rdm/m8-rdm-notes.md#scope).
 
 ## Exit criteria for every milestone
 
