@@ -1,7 +1,9 @@
 # G1 design: mapped basis, integrals and Coulomb sum in `gausslet`
 
 2026-12-24 (reviewed 2026-12-24; owner acceptance with G1; part A is
-implemented in [`map.hpp`](../../modules/gausslet/include/mahoqc/gausslet/map.hpp), the rest is not). [Notes](../notes/gausslet/g1-mapped-integrals-notes.md),
+implemented in [`map.hpp`](../../modules/gausslet/include/mahoqc/gausslet/map.hpp) and part B in
+[`coulomb_sum.hpp`](../../modules/gausslet/include/mahoqc/gausslet/coulomb_sum.hpp), see the records of [A](../verification/gausslet-integrals.md#part-a-record)
+and [B](../verification/gausslet-integrals.md#part-b-record); the rest is not implemented). [Notes](../notes/gausslet/g1-mapped-integrals-notes.md),
 [formulation](../formulation/gausslet/mapped-integrals.md),
 [derivations](../derivations/gausslet/mapped-integrals.md),
 [verification](../verification/gausslet-integrals.md). It extends the
@@ -28,7 +30,7 @@ Names are proposals.
 | Header | Content | Part |
 | --- | --- | --- |
 | [`map.hpp`](../../modules/gausslet/include/mahoqc/gausslet/map.hpp) | `MapSpec<Real>` (centers, core sizes, $\gamma$, $\ell$, $u_0$; without centers there is no $\gamma$); `CoordinateMap<Real, Work>` with `reference(x)`, `density(x)` (value and two derivatives), `position(u)` with an estimated error radius; `align(...)` for [`GCM-EQ-003`](../formulation/gausslet/mapped-integrals.md#gcm-eq-003); `sites(map, margin)` with centers and `sites(map, lower, upper)` without, for [`GCM-EQ-004`](../formulation/gausslet/mapped-integrals.md#gcm-eq-004) | A |
-| `coulomb_sum.hpp` | `SumRequest<Real>` (tolerance per component, $R_{\max}$, least last node $\tau_{\max}$); `GaussianSum<Real>` with exponents, weights, step, node range, $\varepsilon_a$, $\varepsilon_l$, $\tau_+$ | B |
+| [`coulomb_sum.hpp`](../../modules/gausslet/include/mahoqc/gausslet/coulomb_sum.hpp) | `SumRequest<Real>` (tolerance per component, $R_{\max}$, least last node $\tau_{\max}$); `coulomb_sum<Work>(request)`; `GaussianSum<Real>` with exponents, weights, step, node range, computed $\varepsilon_a$, $\varepsilon_l$, $\tau_+$, and [two estimates](#sum-evaluation) of the rounding error | B |
 | `mapped.hpp` | `MappedBasis<Real>`: an immutable view of a line at unit spacing, a map and a consecutive site range; sites, weights, tabulated nodes | C |
 | `one_body.hpp` | `kinetic`, `position_power(m)` for $m\le2$, `gaussian_factors(exponents, center)` | C |
 | `pair.hpp` | `pair_factors(exponents)` | D |
@@ -298,10 +300,57 @@ therefore at least the requested minimum $\tau_{\max}$. A rounded logarithm can 
 checked against the conditions on the nodes and components, corrected by one where a condition fails, and refused if that does not settle it.
 $q_-<q_+$ is required. The reported
 values are recomputed from the integers and steps used, by
-[`CGS-EQ-002`](../formulation/gausslet/mapped-integrals.md#cgs-eq-002). They are the bounds of the ideal sum; the
-evaluation error in `Real` is reported apart. $h$ and the nodes are
-evaluated directly from $q$, never by repeated multiplication. $e^h-1$ uses the
-accurate library function. Terms are ordered by increasing exponent.
+[`CGS-EQ-002`](../formulation/gausslet/mapped-integrals.md#cgs-eq-002). They are computed values of the bounds of the ideal sum, [rounded](#sum-evaluation); the
+evaluation error is reported apart. $h$ and the nodes are
+evaluated directly from $q$, never by repeated multiplication. Terms are ordered by increasing exponent.
+
+<a id="sum-evaluation"></a>
+The following points were clarified in implementation (G1 part B). $\epsilon_{\rm p}$ is the unit roundoff of `Work`, $\epsilon$ that of `Real`. The counts are
+to first order and assume $\lambda\le3$ units in the last place, that is $6\epsilon_{\rm p}$, for `exp`, `expm1` and `log1p`, as [above](#stored-map). They are estimates
+under this assumption, not proved bounds.
+
+- *Step.* $h=\pi^2/(2\ln(1+2\sqrt2/\varepsilon))$ with `log1p`. Its evaluation costs at most $13\epsilon_{\rm p}$. It is lowered by $64\epsilon_{\rm p}$ and
+  rounded **down** to `Real`. The sum is the one of exactly this stored step: nodes, weights and bounds are formed from it in `Work` and rounded once.
+- *Nodes.* With $x$ the rounded product $qh$, `exp(x)` alone would have the error $|x|\epsilon_{\rm p}$ of its argument. The difference $qh-x$ is exact with `fma`, and
+  $e^{qh}$ is formed as $e^x(1+(qh-x))$. This costs $8\epsilon_{\rm p}$ for every $q$. Exponents $\tau_q^2$ are formed in the same way from $2q$.
+- *Differences.* $e^h-1$ in the merged weight and the alias bound use `expm1`. The merged exponent
+  needs no difference: $(e^h-1)/(e^{3h}-1)=1/(e^{2h}+e^h+1)$.
+- *Merged bound.* With $b=R_{\max}e^{(q-1)h}$ the bound at $R_{\max}$ is $sb^5$, $s=h/(\sqrt\pi\,(1-e^{-5h}))$. This is the
+  [stated bound](../derivations/gausslet/mapped-integrals.md#cgs-eq-103) with $e^{5h}$ taken out of both parts of the quotient. $s$ is at least $1/(5\sqrt\pi)$, so no factor is large or small
+  unless the result is. The rounded argument $5h$ costs at most $5h/(e^{5h}-1)\le1$ unit here, but would cost $5h$ units in $e^{5h}-1$. The products are formed as $((bs)b^2)b^2$: they
+  only grow or only fall, so they leave the range only if the result does, and then on the right side of $\varepsilon$.
+- *Integers.* $q_-$ is the last integer whose computed merged bound is at most $\varepsilon$, and $q_+$ the first whose computed node is at least $\tau_{\max}$.
+  The first guess takes the logarithms of $\varepsilon$, $s$ and $R_{\max}$ one by one, since their quotient may overflow. Equality is accepted. A request within the rounding of a boundary may therefore get
+  either neighbor: the exact value may exceed $\varepsilon$, or miss $\tau_{\max}$, by the errors in the table. The computed ones never do.
+- *Number of terms.* More than $2^{20}$ terms, the merged one included, are refused.
+- *Range.* The smallest normal number of `Work` is refused as well. `mpfr` has no gradual underflow and rounds every result down to half of
+  that number up to it, so such a value can be wrong by a factor of two and still look normal. A step with $e^{2h}$ outside the range of `Work` is refused
+  before the integers: the exponents of three terms span at least $e^{4h}$, more than the range has. A node $e^{(q_--1)h}$ out of range could mislead the decision, but its square is
+  at least the merged exponent and below the next one, so that such a sum is refused too.
+- *Refused although the terms fit.* The two reported bounds and $\tau_+$ must be positive normal numbers as well. At large tolerances the step is so large that
+  the merged bound can be far below $\varepsilon$: in binary32 the request $(\varepsilon,R_{\max},\tau_{\max})=(14.7,1.135,21.76)$ is refused only for this reason, and $(14.7,65536,21)$ is accepted.
+- *Extreme requests.* If a neighbor of the wanted node leaves the range of `Work`, the integers may not settle, or the range $q_-<q_+$ may be empty. The error then names that
+  reason and not the range of the type, and its kind differs accordingly. It is a refusal in every case.
+
+| Quantity | Error of the evaluation in `Work`, units $\epsilon_{\rm p}$ | Count |
+| --- | --- | --- |
+| Node, regular exponent | 8 | function 6, correction 1, product 1 |
+| Regular weight $2h\tau_q/\sqrt\pi$ | 12 | $\sqrt\pi$ 1.5, quotient 1, node 8, product 1 |
+| Merged exponent | 24 | first exponent 8; $e^{2h}+e^h+1$ 15, of which 12 from $e^h$; quotient 1 |
+| Merged weight | 19 | as regular 11.5, `expm1` 6, quotient 1 |
+| $\varepsilon_a$ | $4y+12$, $y=\pi^2/(2h)$ | argument $4(y+1)$, `expm1` 6, $\sqrt8$ and quotient 2 |
+| $\varepsilon_l$ | 61 | $b^5$ 45, products 5, $s$ 10.5 |
+| $\tau_+$ | 8 | node |
+
+Storage in `Real` adds one $\epsilon$ to each. $\varepsilon_a$, $\varepsilon_l$ and $\tau_+$ are therefore **computed values** of the bounds and of the last node, rounded to nearest, and may lie below the exact ones by these
+amounts. The exact ones belong to the stored step and integers.
+
+- *Two estimates.* Both are relative to $1/r$. An error of $\zeta$ enters with $\zeta r^2e^{-\zeta r^2}\le(2/e)e^{-\zeta r^2/2}$,
+  whose weighted sum is at most $(2\sqrt2/e)(1+\varepsilon_a)$. With the largest counts, $24(2\sqrt2/e)+19<44$, the stored terms have the error `rounding`
+  $=(1+\varepsilon_a)(44\epsilon_{\rm p}+3\epsilon)$ at every distance. This one applies to integrals and energies with the stored terms; the arithmetic of the integrals is not in it.
+- `evaluation` adds $(K+9)\epsilon(1+\varepsilon_a)$ for summing $K$ terms $\omega e^{-(\zeta r)r}$ one after the other in `Real`: argument $2\cdot1.05$, function 6, and at most $K$ for products and sums.
+  It is not to be charged to integrals. $\zeta r$ is formed first. It overflows only when the term vanishes, and underflows only for $r<1$, when $\zeta r^2$ is negligible; $r^2$ could overflow for a term that counts.
+  The estimate leaves out the underflow of single terms, at most $K$ times $r$ times the smallest number. For every accepted sum this is negligible up to $10R_{\max}$.
 
 <a id="accuracy-goals"></a>
 ## Accuracy goals and precisions
@@ -362,7 +411,7 @@ centers; no center and no explicit box; empty or overflowing site ranges; sites,
 domain of the line; powers other than 0, 1 and 2; nonpositive or nonfinite exponents; a
 tolerance, $R_{\max}$ or $\tau_{\max}$ of the sum that is not positive and finite; a tolerance below four times the unit
 roundoff of `Real`; an integer range of the sum without $q_-<q_+$ or too large; and any **actual** exponent or weight of the sum, those of the merged term and of the
-rounded-up last node included, that is not a positive normal number of `Real`. Numerical failures are errors, never warnings: inverse not
+rounded-up last node included, that is not a positive normal number of `Real`; and the same for the reported bounds of the sum ([details](#sum-evaluation)). Numerical failures are errors, never warnings: inverse not
 converged, $\gamma\varrho\ge1$, an evaluation of the map outside the range of the type, integer decision ambiguous, alignment refused, rule unresolved, goal missed after one retry, scale too small, raw overlap not equal to the identity
 within the goal. A zero or negative weight is reported, not refused; G2 must refuse to divide by a weight
 that is not safely away from zero.

@@ -1,7 +1,7 @@
 # Verification of G1: mapped basis, integrals and Coulomb sum
 
-Plan of 2026-12-24 (reviewed 2026-12-24). Part A is measured, see its
-[record](#part-a-record); the rest has not been measured with production code.
+Plan of 2026-12-24 (reviewed 2026-12-24). Parts A and B are measured, see their records
+([A](#part-a-record), [B](#part-b-record)); the rest has not been measured with production code.
 The ceilings below were proposed before any such measurement; once
 accepted, a change needs a stated cause and a review.
 [Notes](../notes/gausslet/g1-mapped-integrals-notes.md),
@@ -255,12 +255,16 @@ give submatrices.
 - Both signs of
   [`CGS-EQ-002`](../formulation/gausslet/mapped-integrals.md#cgs-eq-002) at 400 logarithmic
   distances from $1/(\sqrt2\tau_+)$ to $R_{\max}$, with the three errors listed apart.
+- The **signed alias error** of the stored sum at 16 phases from $R_{\max}/1000$ on, against the first two harmonics of
+  [CGS-TR-001](../derivations/gausslet/mapped-integrals.md#cgs-eq-102); this detects nodes moved by a part of a step (clarified in implementation (G1 part B)).
 - The **alias error alone**: in high precision, extend the ideal sum on both sides until the omitted parts are far below the alias
-  bound. Sample 64 equally spaced phases of $\ln r$ over one period $h$. The largest relative error must be at most the bound and
+  bound. Sample 64 equally spaced phases of $\ln r$ over one period $h$. The largest relative error must be at most the requested tolerance (clarified in implementation (G1 part B)) and the bound, and
   at least 0.99 of the leading alias amplitude computed from [`CGS-EQ-102`](../derivations/gausslet/mapped-integrals.md#cgs-eq-102).
   The finite, rounded sum need not reach any fraction of its bound.
 - The integers $q_\pm$, the counts of the [design table](../design/gausslet-integrals.md#accuracy-goals), and $K=94$ for
   $R_{\max}=55$, $\tau_{\max}=4\times10^4$ and $10^{-10}$ per component; the last node at least $\tau_{\max}$ and below $e^h\tau_{\max}$.
+- The omitted large nodes also against $\pi/\tau_{\max}^2$ with the **requested** $\tau_{\max}$, so that a consistent loss of the last node fails; steps of many units with both signs of
+  $q$; a distance at which $r^2$ overflows although the sum counts (clarified in implementation (G1 part B)).
 - Beyond $R_{\max}$ to $10R_{\max}$ compare with [`CGS-EQ-103`](../derivations/gausslet/mapped-integrals.md#cgs-eq-103).
 - The integral [`CGS-EQ-105`](../derivations/gausslet/mapped-integrals.md#cgs-eq-105) of the large nodes, and the
   energy bounds [`CGS-EQ-106`](../derivations/gausslet/mapped-integrals.md#cgs-eq-106) for a
@@ -476,3 +480,79 @@ estimates for others.
 
 **Defects of the checker found on the way.** The first bracket of the root was too coarse for binary32 and gave one false failure of the radius. The rounding was not compared below $2^{-100}$, only the rounded position had a radius,
 and the lower limit of the radius lacked the factor $1-\gamma\varrho$; the present checks replace these. No ceiling was changed.
+
+<a id="part-b-record"></a>
+## Part B record
+
+2026-12-24, AI assistance: Pi, Claude Opus 5.6. The
+[probe](../../modules/gausslet/tests/test_coulomb_sum.cpp) evaluates the
+[sum](../../modules/gausslet/include/mahoqc/gausslet/coulomb_sum.hpp); the
+[checker](../../tools/symbolic/integrate_gausslet.py) owns all expected values. It uses the standard library and `mpmath` and shares no
+helper with other checkers. It finds the step by bisection of the bound and the integers by search over exact nodes, where production uses closed forms
+and logarithms. The [symbolic program](../../tools/symbolic/verify_mapped_gausslet.py) now also covers the exact steps of
+[`CGS-EQ-101`](../derivations/gausslet/mapped-integrals.md#cgs-eq-101) to
+[`CGS-EQ-105`](../derivations/gausslet/mapped-integrals.md#cgs-eq-105) and the two 1s energies. The Fourier transform and the gamma function
+of CGS-TR-001 are checked numerically at five points; this is not a proof.
+
+Scratch builds with GCC on the development host, at low priority on a shared host. No ceiling was changed since the checker's first run; the rounding limits are the
+[re-derived counts](../design/gausslet-integrals.md#sum-evaluation), all below those used first. Release with MPFR: the four precisions took 18, 23, 36 and 41 s with
+three tests at a time. Debug with sanitizers, without MPFR: 17, 23 and 29 s. MPFR-256 with sanitizers took 62 s alone; it is therefore a `long` test there and a
+default test otherwise. The four ordinary configurations then passed the core, map and sum tests and the symbolic program: GCC Debug with
+sanitizers 17 of 17, the same with all types 20 of 20, Clang Release 17 of 17, GCC Release with all types 21 of 21. On the loaded host the sum tests took up to 47 s
+wall. The whole tree was built in the two Release ones because the scalar requirements gained `expm1` and `log1p`. No regression run and no CI run yet. The table shows the Release run; the sanitizer runs printed the same ratios.
+
+| Quantity, largest ratio to its limit | binary32 | binary64 | binary128 | MPFR-256 |
+| --- | --- | --- | --- | --- |
+| Direct evaluation beyond the bounds of [`CGS-EQ-002`](../formulation/gausslet/mapped-integrals.md#cgs-eq-002) / ceiling | 0.0091 | 0.0060 | $3.9\times10^{-10}$ | $9.9\times10^{-53}$ |
+| Direct evaluation minus ideal sum / ceiling | 0.014 | 0.011 | $9.9\times10^{-10}$ | $1.1\times10^{-52}$ |
+| The same / its estimate | 0.121 | 0.057 | 0.049 | 0.050 |
+| Stored terms minus ideal sum / estimate | 0.320 | 0.062 | 0.026 | 0.037 |
+| Ideal sum above $1/r$ / $\varepsilon_a$ | 0.99998 | 1.0 | 1.0 | 1.0 |
+| Ideal sum below $1/r$ / the three bounds | 1.0 | 1.0 | 1.0 | 1.0 |
+| Isolated alias error / $\varepsilon_a$ | 0.9999 | 0.99993 | 0.99993 | 0.99993 |
+| Signed alias error of the stored sum / limit | 0.061 | 0.0073 | 0.437 | 0.443 |
+| Merged term against [`CGS-EQ-103`](../derivations/gausslet/mapped-integrals.md#cgs-eq-103), to $10R_{\max}$ | 0.424 | 0.437 | 0.443 | 0.443 |
+| Omitted large nodes against [`CGS-EQ-105`](../derivations/gausslet/mapped-integrals.md#cgs-eq-105) | 0.704 | 0.809 | 0.918 | 0.918 |
+| The same against the requested $\pi/\tau_{\max}^2$ | 0.659 | 0.782 | 0.894 | 0.894 |
+| 1s attraction against [`CGS-EQ-106`](../derivations/gausslet/mapped-integrals.md#cgs-eq-106) | 0.046 | 0.808 | 0.918 | 0.918 |
+| 1s Hartree energy against the same | 0.0061 | 0.805 | 0.918 | 0.918 |
+| Regular exponents, weights / rounding limit | 0.927, 0.968 | 0.277, 0.252 | 0.265, 0.280 | 0.277, 0.294 |
+| Merged exponent, weight / rounding limit | 0.900, 0.893 | 0.102, 0.166 | 0.157, 0.124 | 0.152, 0.142 |
+| Reported $\varepsilon_a$, $\varepsilon_l$ / rounding limit | 0.700, 0.946 | 0.268, 0.170 | 0.286, 0.164 | 0.338, 0.166 |
+| Reported $\tau_+$ / rounding limit | 0.886 | 0.167 | 0.173 | 0.226 |
+
+The values printed as 1.0 are below one; the comparison is made in high precision. These bounds are nearly attained, as the derivation predicts. In binary32 the limit is essentially
+the one rounding of the storage.
+
+- *Counts.* All ten counts and five steps of the [design table](../design/gausslet-integrals.md#accuracy-goals) are reproduced by the checker, and by
+  production where the type is tested at that tolerance. The pilot request gives $q$ from $-40$ to 52 and $K=94$.
+- *Requests.* The goals of each type at three pairs of $R_{\max}$ and $\tau_{\max}$; four unit roundoffs and the next number above; tolerance one; two far scales; twelve random
+  requests. The ceiling is not applied at tolerance one and above, where the sum itself is wrong by the size of the kernel.
+- *Large steps.* Random requests with tolerances from 1 to 300 and $R_{\max}$ over the range of the type, with $q$ of both signs; accepted or refused as the exact terms and merged
+  bound demand. In MPFR they reach $10^{\pm2465}$ only. Two binary64 requests are fixed. $(79.5,2\times10^{61},2)$ has the nodes 0 and 1 and $\varepsilon_l=76.857$; an earlier version
+  overflowed in between and chose $-1$. The other, near $(28.7,2.2\times10^{136},4.2\times10^{-94})$, lost digits in the argument $5h$.
+- *Integers.* Requests at the rounded node or threshold of $R_{\max}$, at the next number of the type on both sides, and beyond the rounding on both sides. In binary32 and binary64 this covers
+  every $q$ from $-13$ to 40 (last) and from $-40$ to 20 (first), in the wide types every third and zero. At the last node 1, exact in every type, the
+  result is known also for equality. Three tolerances put the threshold next to a power of two, where the two neighbors have different distances. Equality of the computed **merged bound** with the tolerance
+  did not occur in a test, so its acceptance is by design only. The correction by one and its refusal are tested on integers alone.
+- *Refusals.* Each has a test, with acceptance next to its limit. Only the merged term, or only the last node, leaves the range in separate cases. In binary32 a request
+  is refused for the reported merged bound alone, while the checker shows that all terms fit. Legal arguments at the ends of the type are refused with
+  each of the [three reasons](../design/gausslet-integrals.md#sum-evaluation). Too many terms can be reached by a
+  request in MPFR-256 only; the limit itself is tested on integers in every type.
+- *Redundant range checks.* Exponents grow with $q$, so checking both ends before the allocation covers all of them, and the check of each stored exponent repeats it. The
+  weights cannot leave the range alone. With its exponent $\zeta$ a regular weight is $2h\sqrt{\zeta/\pi}$, the merged one this times $\sqrt{e^{2h}+e^h+1}/(e^h-1)$, a factor between 1 and $3+3/h$.
+  $\sqrt\zeta$ takes up half of the range of exponents of the type; $h$ is above 0.02 for every accepted tolerance and, by the check of $e^{2h}$, below 6000 in the IEEE types and $4\times10^8$ in `mpfr`,
+  which cannot use up the other half. The check of $e^{2h}$ itself repeats later ones in all tests. They are kept as defense.
+- *Defects found.* In MPFR-256 the first version accepted a merged exponent that underflow had rounded up to the smallest number, wrong by 44 %; the
+  [range rule](../design/gausslet-integrals.md#sum-evaluation) was corrected. A review found the two cases under *Large steps*, a probe that squared $r$ and lost a sum that counts,
+  and an estimate check too coarse for the wide types.
+
+**Mutations.** Changed copies of the final header were compiled and run against the final checker; the unchanged header passed. Only a failure at the named assertion counts.
+
+- *Killed, 93.* The rows of the [list](#mutations) for the sum, each at its own assertion with the earlier ones left out: merged term zero, or with the first node's exponent, at $R_{\max}$; step 5 % larger at the
+  isolated alias error; last index, node and terms all one lower at the requested integral (ratio 1.178) and at the last node. Further: one term less or more at each end, factors of
+  step, weights, exponents and bounds, changed counts, missing bounds and estimates, half a step, narrowing of terms and of both estimates, each refusal and integer decision, and the two former forms of the merged bound.
+- *Plain differences.* $e^x-1$ and $\ln(1+x)$ in place of the two functions, with nothing else changed. In $\varepsilon_a$ this fails in the three types tried. In the step it fails in binary128 only,
+  in the merged weight in MPFR-256 only. In the merged bound it survives in all three: $1-e^{-5h}$ loses few digits at the steps in use.
+- *Other survivors.* The redundant checks above and those of the reported node and $\varepsilon_a$; strict comparison of the merged bound; another order of its factors, equivalent since $b$ is moderate
+  at the decision; the step without its safety margin, which fails only at large steps in binary64 and binary128 and never in MPFR-256. The margin covers the worst case of the count, which no test reaches.

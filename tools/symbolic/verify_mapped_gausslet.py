@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Verification of the coordinate map of the mapped gausslets, G1 part A.
+"""Verification of the mapped gausslets: coordinate map (G1 part A) and Coulomb
+sum (G1 part B).
 
 Derivation: docs/derivations/gausslet/mapped-integrals.md. Later parts extend
 this program by their own equations.
 
 Exact algebra (SymPy, every difference simplifies to zero), with these
 assumptions: x, X real; c, gamma, ell, rho positive; 0 <= q < 1/2; GCM-AS-001.
+For the sum: r, h, R_max, the nodes tau_- and tau_+, Z positive.
 
 GCM-EQ-001  du/dx = kappa, and the two closed derivatives of one term of kappa
             that the design uses.
@@ -21,10 +23,22 @@ GCM-TR-002  GCM-EQ-103: phi' is the inverse of the separated right side,
             phi(0) = 0, phi(1/2) = 1 - ln 2, phi increases on [0, 1/2); the
             first zero of dx/du for one center without outer spacing.
 GCM-EQ-003  u(X_2) - u(X_1) = n for the lowered strength, both orders.
+CGS-EQ-101  the Gaussian integral and the substitution tau = exp(y).
+CGS-TR-001  CGS-EQ-101 -> CGS-EQ-102: cosh t - exp(t)/2 = exp(-t)/2, the
+            geometric series, and the step as the inverse of the bound.
+CGS-TR-002  CGS-EQ-103: the moments n = 0, 1, 2 of the omitted small nodes, the
+            merged weight and exponent of CGS-EQ-001, the design form of its
+            ratio, and the bound as half of r^4 times the second moment; the
+            design form of the bound and the constant 2/e of its estimate.
+CGS-TR-003  CGS-EQ-104: the integral behind erfc and the sign of the slope.
+            CGS-EQ-105: the geometric series; 2h <= exp(2h) - 1 by its series.
+CGS-TR-004  the attraction Z^2 and the self-repulsion 5Z/8 of one 1s density, from
+            the radial forms that the numerical checker uses.
 
 Numerical, not proof: GCM-EQ-101 to GCM-EQ-103 on random admissible maps with
 one to five centers (fixed seed) in 40 digits, GCM-EQ-103 for 0 <= q < 1/2 in
-complex directions by continuation of the inverse.
+complex directions by continuation of the inverse. CGS-TR-001: the Fourier
+transform of CGS-EQ-101 and the magnitude of the gamma function at five points.
 """
 import random
 import sys
@@ -99,6 +113,98 @@ def exact():
         zero(step-sign*n, f'GCM-EQ-003 second center on site {"n" if sign == 1 else "-n"}')
 
 
+def coulomb():
+    r, h, t, low, high, Z, x = sp.symbols('r h t tau_m tau_p Z x', positive=True)
+    y, z = sp.symbols('y z', real=True)
+    k, n = sp.symbols('k n', integer=True, positive=True)
+    scale = 2/sp.sqrt(sp.pi)
+
+    # CGS-EQ-101
+    gauss = scale*sp.exp(-r**2*t**2)
+    zero(sp.integrate(gauss, (t, 0, sp.oo))-1/r, 'CGS-EQ-101 Gaussian integral')
+    zero(gauss.subs(t, sp.exp(y))*sp.exp(y)-scale*sp.exp(y-r**2*sp.exp(2*y)),
+         'CGS-EQ-101 substitution')
+
+    # A geometric series of ratio x < 1, by its telescoping partial sums.
+    partial = x*(1-x**n)/(1-x)
+    zero(partial.subs(n, 1)-x, 'geometric series, first partial sum')
+    zero(partial.subs(n, n+1)-partial-x**(n+1), 'geometric series, induction step')
+    series = x/(1-x)  # the limit, since x^n vanishes
+
+    # CGS-EQ-102, with x = exp(-pi^2/(2h))
+    zero((sp.cosh(z)-sp.exp(z)/2-sp.exp(-z)/2).rewrite(sp.exp), 'CGS-TR-001 lower bound of cosh')
+    zero(2/sp.sqrt(sp.exp(z)/2)-2*sp.sqrt(2)*sp.exp(-z/2), 'CGS-TR-001 one alias term')
+    alias = 2*sp.sqrt(2)/(sp.exp(sp.pi**2/(2*h))-1)
+    zero(2*sp.sqrt(2)*series.subs(x, sp.exp(-sp.pi**2/(2*h)))-alias, 'CGS-EQ-102 alias bound')
+    step = sp.pi**2/(2*sp.log(1+2*sp.sqrt(2)/t))
+    zero(alias.subs(h, step)-t, 'CGS-EQ-102 step for a wanted bound')
+
+    # CGS-EQ-103. Nodes low*exp(-k h), k >= 1, with weights scale*h*node.
+    def moment(order):
+        power = 2*order+1
+        return scale*h*low**power*series.subs(x, sp.exp(-power*h))
+    for order in (0, 1, 2):
+        node = low*sp.exp(-k*h)
+        zero(scale*h*node*node**(2*order)-scale*h*low**(2*order+1)*sp.exp(-(2*order+1)*h)**k,
+             f'CGS-TR-002 term of moment {order}')
+        zero(moment(order)-scale*h*low**(2*order+1)/(sp.exp((2*order+1)*h)-1),
+             f'CGS-TR-002 moment {order}')
+    zero(moment(0)-scale*h*low/(sp.exp(h)-1), 'CGS-EQ-001 merged weight')
+    ratio = low**2*(sp.exp(h)-1)/(sp.exp(3*h)-1)
+    zero(moment(1)/moment(0)-ratio, 'CGS-EQ-001 merged exponent')
+    zero(ratio-low**2/(sp.exp(2*h)+sp.exp(h)+1), 'design form of the merged exponent')
+    zero(r**4/2*moment(2)-h*r**4/sp.sqrt(sp.pi)*low**5/(sp.exp(5*h)-1), 'CGS-EQ-103 bound')
+    # The form that the design evaluates, b = R_max times the node before.
+    zero(h/(sp.sqrt(sp.pi)*(1-sp.exp(-5*h)))*(r*low*sp.exp(-h))**5
+         - h*(r*low)**5/(sp.sqrt(sp.pi)*(sp.exp(5*h)-1)), 'design form of CGS-EQ-103')
+    # Its error estimate: z exp(-z/2) has its only maximum 2/e at z = 2, and the
+    # sum with half exponents is the sum at the distance r/sqrt(2).
+    share = x*sp.exp(-x/2)
+    zero(sp.diff(share, x)-(1-x/2)*sp.exp(-x/2), 'design estimate, slope')
+    zero(share.subs(x, 2)-2/sp.E, 'design estimate, maximum')
+    zero(gauss.subs(r, r/sp.sqrt(2))-scale*sp.exp(-r**2*t**2/2), 'design estimate, half exponent')
+
+    # CGS-EQ-104 and CGS-EQ-105
+    zero(r*sp.integrate(gauss, (t, high, sp.oo))-sp.erfc(r*high).rewrite(sp.erf),
+         'CGS-EQ-104 integral')
+    integrand = sp.exp(y-r**2*sp.exp(2*y))
+    zero(sp.diff(integrand, y)-integrand*(1-2*r**2*sp.exp(2*y)), 'CGS-TR-003 slope')
+    zero(sp.integrate(4*sp.pi*r**2*sp.exp(-t*r**2), (r, 0, sp.oo))-(sp.pi/t)**sp.Rational(3, 2),
+         'CGS-EQ-105 one Gaussian')
+    node = high*sp.exp(k*h)
+    zero(scale*h*node*(sp.pi/node**2)**sp.Rational(3, 2)
+         - 2*sp.pi*h/high**2*sp.exp(-2*h)**k, 'CGS-EQ-105 term')
+    zero(2*sp.pi*h/high**2*series.subs(x, sp.exp(-2*h))
+         - 2*sp.pi*h/(high**2*(sp.exp(2*h)-1)), 'CGS-EQ-105 closed form')
+    zero(sp.integrate(sp.exp(z)-1, (z, 0, 2*h))-(sp.exp(2*h)-1-2*h), 'CGS-EQ-105 2h <= exp(2h)-1')
+
+    # CGS-TR-004, density a^3 exp(-a r)/(8 pi) with a = 2Z; its autocorrelation
+    # a^3 exp(-a d)(1 + a d + a^2 d^2/3)/(64 pi) has the Fourier transform squared.
+    a = 2*Z
+
+    def transform(radial):
+        return sp.integrate(sp.expand(4*sp.pi*r*radial*sp.sin(x*r)/x), (r, 0, sp.oo))
+    density = a**3*sp.exp(-a*r)/(8*sp.pi)
+    pairs = a**3*sp.exp(-a*r)*(1+a*r+a**2*r**2/3)/(64*sp.pi)
+    zero(transform(density)**2-transform(pairs), 'CGS-TR-004 autocorrelation')
+    for f, value, label in ((Z*density, Z**2, 'attraction'),
+                            (pairs, 5*Z/8, 'self-repulsion')):
+        zero(sp.integrate(sp.expand(4*sp.pi*r*f), (r, 0, sp.oo))-value, f'CGS-TR-004 1s {label}')
+
+
+def coulomb_numerical():
+    mp.dps = 40
+    for r, k in (('0.3', 1), ('1', '3.7'), ('2', -6), ('5', '0.2'), ('11', 9)):
+        r, k = mpf(r), mpf(k)
+        # y - ln(1/r) from -100, where exp(y) is below 1e-43, to 5.
+        value = mp.quad(lambda y: mp.exp(y-r*r*mp.exp(2*y)-1j*k*y),
+                        [y-mp.log(r) for y in mp.linspace(-100, 5, 106)])*2/mp.sqrt(mp.pi)
+        gamma = mp.gamma(mpc(0.5, -k/2))
+        check(abs(value-r**mpc(-1, k)*gamma/mp.sqrt(mp.pi)) < mpf(10)**-30, 'CGS-TR-001 transform')
+        check(abs(abs(gamma)**2-mp.pi/mp.cosh(mp.pi*k/2)) < mpf(10)**-35, 'CGS-TR-001 gamma')
+    print('numerical, five points: CGS-TR-001 Fourier transform and gamma function')
+
+
 def numerical():
     mp.dps = 40
     source = random.Random(SEED)
@@ -153,4 +259,6 @@ def numerical():
 
 if __name__ == '__main__':
     exact()
+    coulomb()
     numerical()
+    coulomb_numerical()

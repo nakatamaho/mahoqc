@@ -88,7 +88,9 @@ explicit until the G3 closed-shell tests; separate absolute error shares of 0.4,
 dense matrices only on request; complete line data from the caller without MPFR,
 a bundle with G4; high precision tested on small cases.
 Documents in `b4f1b65`. `core` gained `asinh` for part A (owner decision of
-2026-12-24, an exception to the rule of unchanged shared modules).
+2026-12-24, an exception to the rule of unchanged shared modules) in `833b95e`;
+part A (coordinate map and sites) in `2e55675`. `core` gained `expm1` and `log1p`
+for part B (owner decision of the same day, same exception).
 
 ## Milestones
 
