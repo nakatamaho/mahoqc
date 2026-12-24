@@ -1,0 +1,457 @@
+# Coupled cluster: the `cc` module and `mahoqc-cc`
+
+M9, proposed, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; acceptance by the owner pending. Nothing is implemented. This document maps the
+[formulation](../formulation/cc/cc.md) to software; it defines no mathematics.
+See the [derivation](../derivations/cc/cc.md), the [notes](../notes/cc/m9-cc-notes.md) with the owner
+decisions, and the [verification plan](../verification/cc.md).
+
+<a id="requirements"></a>
+## Owner requirements and where they are met
+
+| Requirement | Met by |
+| --- | --- |
+| RHF, UHF, ROHF; two formulations | [Formulations](#formulations) |
+| No integrals with three or four virtual indices in the CCSD path | [Interface](#contraction-interface); the test backend counts requests |
+| Other integral representations later | Tagged coefficient matrices are arguments; no operation returns the AO tensor |
+| Residual separate from the solver | [Residual](#residual), [solver](#solver) |
+| Terms usable for a later Jacobian-vector product [`CC-EQ-024`](../formulation/cc/cc.md#cc-eq-024) | Every term is a product of blocks and at most two amplitude factors, with dressing as the only place where singles enter |
+| Independent determinant verifier | [`cc-oracle.py`](../verification/cc.md#independent-verifier), planned |
+| Complex orbitals not prevented | [Complex scalars](#complex-scalars) |
+| Memory limit only, no disk | [Memory](#memory) |
+| Portability | [Portability](#portability) |
+
+<a id="modules"></a>
+## Modules and dependencies
+
+`cc` is in [layer 4](architecture.md) and depends on `core`, `linalg`, `scf`, `symmetry` and `posthf` through public headers. It does not
+depend on `ci` or `rdm`; the comparison with full CI is made by tests and by the regression harness. JSON, `io`, `system`, `basis`,
+`integrals` and the SCF driver belong to the application, as for M6.
+
+Three pieces of existing private code are needed again. They contain refusals, messages and input paths of MP2 or private types of the SCF, so publishing them is an
+extraction and not a move: the public part computes and measures, and the caller supplies limits, paths and texts.
+
+| Piece | Today | Becomes |
+| --- | --- | --- |
+| Reference measurements and per-spin core selection of [M6](mp2.md#gates) | private in `posthf` | `mahoqc/posthf/reference.hpp`: achieved convergence, metric defect, defect against given energies, gaps, cut and split copy as values; MP2 keeps its order, wording and error paths in its own caller |
+| Rank decision [`MP2-EQ-008`](../formulation/mp2/mp2.md#mp2-eq-008) | private in `posthf` | `mahoqc/posthf/rank.hpp`, returning a rank or a neutral status that the caller turns into its message |
+| Bordered DIIS system for a **given** Gram matrix ([M3 policy](scf.md#diis-proposed-numerical-test)) | private in `scf` | `mahoqc/scf/extrapolation.hpp`: divides by the largest diagonal, solves, applies the rejection rules, returns coefficients or a rejection |
+
+Acceptance: MP2 and SCF results, messages and the order of errors do not change. The outputs of **every** program that links the changed modules are compared with the
+previous commit over the regression and sample inputs: `mahoqc-scf`, `mahoqc-mp2`, `mahoqc-ci`, `mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies`, and
+`mahoqc-symmetry` if its target graph changes. This comparison is made by running the programs, not by running the regression tests. The new ROHF logic has its own tests and is not added to the MP2 path.
+
+The per-spin core selection serves all three references; for ROHF `cc` passes it the [semicanonical](#reference) orbitals and energies. The rule of [M7](ci.md) for ROHF, a common core of closed orbitals, is not used here. The rectangular transformation of M6 is **not** reused: it takes one coefficient matrix per spin, evaluates scalar dots and
+prunes by species, while the dressed blocks need different matrices for creation and annihilation indices and are formed in every iteration.
+
+Public types, all templated over the scalar:
+
+| Type or function | Content |
+| --- | --- |
+| `ReferenceSpace<Scalar>` | Per spin: active occupied and virtual coefficients, $f^{\sigma}$ over them, $\epsilon^{\sigma}$, species codes; frozen density per spin; energies; measurements of the checks |
+| `Amplitudes<Scalar>` | Singles per spin; doubles $\alpha\alpha$, $\beta\beta$, $\alpha\beta$, or one closed-shell set |
+| `ContractionBackend<Scalar>` | The [interface](#contraction-interface) |
+| `residual(space, backend, amplitudes)` | Residual and correlation energy; no state, no knowledge of the solver |
+| `solve(space, backend, options)` | Converged amplitudes, energies and history; after `not_converged` only an internal trace for tests |
+| `triples(space, backend, amplitudes)` | $E_{(\mathrm T)}$ and its components |
+
+<a id="formulations"></a>
+## Formulations
+
+| `method.name` | `auto` | `closed_shell` | `spin_orbital` |
+| --- | --- | --- | --- |
+| `rhf` | closed shell | [`CC-EQ-018`](../formulation/cc/cc.md#cc-eq-018)–[`CC-EQ-021`](../formulation/cc/cc.md#cc-eq-021), [`CC-EQ-033`](../formulation/cc/cc.md#cc-eq-033)–[`CC-EQ-034`](../formulation/cc/cc.md#cc-eq-034) | [`CC-EQ-013`](../formulation/cc/cc.md#cc-eq-013)–[`CC-EQ-017`](../formulation/cc/cc.md#cc-eq-017), [`CC-EQ-031`](../formulation/cc/cc.md#cc-eq-031)–[`CC-EQ-032`](../formulation/cc/cc.md#cc-eq-032) with equal orbitals for both spins |
+| `uhf`, `rohf` | spin orbitals | `invalid_input` | same |
+
+"Spin orbitals" always means spin blocks; [`CC-EQ-008`](../formulation/cc/cc.md#cc-eq-008)–[`CC-EQ-010`](../formulation/cc/cc.md#cc-eq-010) over a single list of spin orbitals is a definition for tests and is not in the
+library. For RHF with `spin_orbital` the equality of the two spins is **not** imposed: all blocks are computed, which makes the run a test
+of the closed-shell form. The same-spin blocks are held as full arrays; antisymmetry is kept by construction, by evaluating the unique
+elements and copying.
+
+<a id="reference"></a>
+## Reference
+
+Run [M3/M4](scf.md) afresh in the working type, with the [M6 reference policy](mp2.md#gates): achieved convergence within the smaller of the
+requested and default thresholds, metric defect at most $a_K$ (the M4 allowance, as in M6). A restart file supplies a
+guess only. A broken spatial symmetry needs a compatible group or `symmetry.enabled: false`.
+
+**Two stages of limits.** Every limit uses only quantities known when it is applied. With $e=2^{1-p}$ and all energies in hartree:
+
+| Stage | Scale | Measured defect $r$ | Limit |
+| --- | --- | --- | --- |
+| Stationarity, in the SCF orbitals | $L_{\mathrm s}=\max(1,\max_{p\sigma}\vert f^{\sigma}_{pp}\vert)$ over all orbitals and both spins; for RHF and UHF not less than $L$ | norms of the blocks in step 2 | $d_{\mathrm s}=8\sqrt eL_{\mathrm s}$ |
+| Spectrum: gaps, cut and denominators | RHF and UHF: $L=\max(1,\max\vert\epsilon^{\mathrm{SCF}}\vert)$, as M6. ROHF: $L=\max(L_{\mathrm s},\max\vert\epsilon^{\sigma}\vert)$ with the energies of step 3 | Frobenius norm of the deviation of $f^{\sigma}$ from the diagonal matrix of these energies. RHF and UHF: the **full** matrix, maximum over spins, as M6. ROHF: after step 3, the full occupied and the full virtual block, maximum over blocks and spins; never the occupied–virtual block | $d=8\sqrt eL$, $g=\max(d,4r)$ |
+
+The physical spin Fock matrices of ROHF have large off-diagonal elements in the SCF orbitals by nature. This says nothing about the semicanonical energies, so $r$ is measured after the step only. The energies of the Roothaan operator
+[`ROH-EQ-002`](../formulation/scf/hartree-fock.md#roh-eq-002) order nothing in `cc` and enter no limit.
+
+1. **Operators.** Form both spin Fock matrices with `scf::spin_fock` and the `compensated` flag of the SCF run. For RHF and UHF
+   the M6 checks follow: measure $r$, also when nothing is frozen; every spin with both classes has a gap above $g$.
+2. **Stationarity**, in the SCF orbitals, over all of them. The Frobenius norm of each block that must vanish is at most $d_{\mathrm s}$: $f^{\sigma}_{ia}$ for RHF and UHF; for ROHF separately
+   $f^{\beta}_{\mathrm{co}}$, $f^{\alpha}_{\mathrm{ov}}$ and $f^{\alpha}_{\mathrm{cv}}+f^{\beta}_{\mathrm{cv}}$ [`CC-EQ-026`](../formulation/cc/cc.md#cc-eq-026). The SCF has driven them below a tighter threshold; the check
+   detects a wrong handover or class assignment. The blocks are not set to zero: the equations take $f_{ia}$ as measured, for every reference. The three conditions are not imposed again after step 3, where the classes are mixed.
+3. **Semicanonical step** (ROHF only) [`CC-EQ-027`](../formulation/cc/cc.md#cc-eq-027), per spin, separately in the **full** occupied and in the **full** virtual space. With symmetry off diagonalize the whole block. With symmetry on form for each species
+   one matrix **over all its equivalent copies** in that space, diagonalize it, and apply the same copy rotation to every partner row, with the M4 conventions (one matrix for an ordinary species, one coupled Hermitian problem for a conjugate pair).
+   Equivalent copies are coupled in general: a rotation inside each copy only would leave $f^{\sigma}$ nondiagonal. Copies of the closed and the open class mix for alpha, copies of the open and the virtual class for beta. No rotation crosses the occupied and the virtual space. Then test, whatever the gaps are:
+   for each spin $\sigma$ require the metric defect of all its new orbitals to be at most $a_K$. Let $r_{\sigma}$ be the larger of its occupied and virtual block defects of the spectrum row, and $B_{\sigma}$ the block diagonal matrix of those two Fock blocks. Require $r_{\sigma}\le a_K\max(1,\lVert B_{\sigma}\rVert_F)$ in hartree; use $r=\max_{\sigma}r_{\sigma}$ for the common gate. A failed reduction is an error; raising $g$ would not make the triples denominators valid.
+   The factor is provisional; part D measures it.
+   The new orbitals are numbered from zero for each spin: whole occupied copies in ascending energy, ties in species order, then the virtual copies likewise.
+4. **Gaps of ROHF.** The M6 check of step 1 with the semicanonical energies: for each spin with occupied and virtual orbitals the lowest virtual minus the highest occupied energy must exceed $g$. This
+   is not implied by a stable solution, and a failure is reported as such. No level shift, no removal of small denominators.
+5. **Freezing**, the M6 rule for each spin: the `cc.frozen_core` lowest occupied orbitals, by SCF energy for RHF and UHF and by $\epsilon^{\sigma}$ for ROHF. The same number for both spins; the spatial orbitals agree for RHF and may differ for UHF and ROHF. Range: zero to the smaller spin population.
+   Only whole copies of a species, judged for each spin with its own copies. The first retained minus the last frozen energy of the spin must exceed $g$. Zero, or all occupied orbitals of a spin, is no cut there: nothing is compared and `freeze_gap` is null.
+   A split copy is reported before a small separation. The virtual space, the energies and the diagonal form of the active blocks do not change, so no second diagonalization and no second gap test is needed.
+
+**Why this order.** Programs differ in whether the core of an ROHF reference is frozen before or after the semicanonical step, and the energies differ. MahoQC takes the definition of the published method ([Watts, Gauss and Bartlett (1993)](../references/bibliography.md#watts-1993), Section V, p. 8726), which also gives one rule for UHF and ROHF (owner decision of 2026-12-24).
+All-electron energies do not depend on it. [M7](ci.md) freezes common closed orbitals of an ROHF reference, so that frozen-core ROHF energies of `mahoqc-cc` and `mahoqc-ci` belong to different active spaces.
+
+**Denominators.** A denominator $\Delta$ is computed as the negative sum of positive particle–hole gaps. It must be below $-g$ for singles, $-2g$ for doubles and $-3g$ for triples. This follows from the gap tests and is tested as an
+invariant for every excitation, with nonzero numerator or not.
+
+An empty block has defect zero. For ROHF reduce and test every nonempty block and check the full metric even when the other block is empty. Only the gap comparison is skipped for a spin missing either class; its `gap` is null. Freezing all occupied orbitals of a spin preserves its pre-freeze `gap` and leaves no active holes of that spin. If no single and no double excitation exists, the correlation energy is exactly
+zero, no iteration is made, and the solver members that would need one are null. If no triple exists, $E_{(\mathrm T)}$ is exactly zero and the triples plan is zero bytes.
+
+**ROHF amplitudes.** For a fixed ROHF determinant and correlated space the CCSD equations are the spin-orbital ones of [Rittby and Bartlett (1988)](../references/bibliography.md#rittby-1988) (4)–(6), with the off-diagonal spin Fock terms, the occupied–virtual coupling included.
+Their spin projection (7), (8) acts after the amplitudes are found and leaves the energy, a projection on the reference, unchanged. No spin adaptation is imposed on the amplitudes.
+
+The stability of the reference is not checked, nor is spin purity. For UHF and ROHF the CCSD wave function is not a spin eigenfunction in general; the output says
+that $\langle\hat{\mathcal S}^2\rangle$ is that of the reference only.
+
+<a id="contraction-interface"></a>
+## Contraction interface
+
+The residual and the triples ask for contractions with given coefficient matrices and never for a full integral tensor. Small blocks of the requested orbitals, with at most two virtual-like indices, are results of the interface; they are not a stored representation of the interaction.
+
+A **tagged coefficient** is a matrix with AO rows and a tag for its free index: `hole` or `particle`. The tag names the index class of the columns, whatever was mixed into them: $X$ and $Y$ over virtual columns are `particle`, although $X$ contains occupied orbitals. The backend is constructed
+with one one-body operator $h$ and one interaction and keeps them for its lifetime. All coefficients refer to the same AO basis.
+
+| Operation | Result | Used for |
+| --- | --- | --- |
+| `fock(D_alpha, D_beta)` | AO matrices $\mathcal F^{\sigma}$ [`CC-EQ-006`](../formulation/cc/cc.md#cc-eq-006), for **nonsymmetric** densities with $D_{\nu\mu}$ in the index order of that equation. $D^{\sigma}$ contains the frozen orbitals of spin $\sigma$ and $h$ does not contain them, so that they are counted once and one $h$ serves two different cores | dressed one-body part |
+| `block(sigma, tau, K1, K2, K3, K4)` | $\sum K^{\ast}_{1,\mu p}K_{2,\nu q}K^{\ast}_{3,\lambda r}K_{4,\kappa s}(\mu\nu\vert\lambda\kappa)$, `K1`, `K2` of spin $\sigma$, `K3`, `K4` of spin $\tau$ | dressed and undressed blocks with at least two `hole` tags |
+| `pair_ladder(sigma, tau, T, R1, R2, L1, L2, consumer)` | for each pair of a batch, one at a time to the consumer, $\sum_{cd}(pc\vert qd)T^{cd}$ [`CC-EQ-035`](../formulation/cc/cc.md#cc-eq-035); `R1`, `L1` of spin $\sigma$, `R2`, `L2` of spin $\tau$, `L1` and `L2` conjugated | ladder terms |
+| `hole_slice(sigma, tau, B, D, C, k)` | $(bd\vert ck)^{\sigma\tau}$ for all columns of three `particle` coefficients: `B` (conjugated) and `D` of spin $\sigma$, `C` (conjugated) of spin $\tau$, and **one** `hole` column `k` of spin $\tau$. The coefficients may be the same object | [`CC-EQ-031`](../formulation/cc/cc.md#cc-eq-031), [`CC-EQ-033`](../formulation/cc/cc.md#cc-eq-033) |
+
+- For `pair_ladder`, `R1` and `R2` are particle views of the virtual columns of $C$; each of `L1` and `L2` is a pair of separately tagged hole and particle views of $X$ for its spin. The call takes a result consumer. After forming the batch of $A,B$, project one pair at a time and pass its four views of $Q_{ij}(p,q)$ ([`CC-EQ-035`](../formulation/cc/cc.md#cc-eq-035)) to the consumer, valid only until it returns.
+  Accumulate directly into the singles and doubles residuals and the occupied intermediate, initializing these destinations before the ladder; never retain a batch of projected pairs.
+- **Triangular pairs.** For the closed shell only pairs $i\ge j$ are sent; the others follow from $Q_{ji}(p,q)=Q_{ij}(q,p)$. The singles need $\sum_{kcd}(ac|kd)^{\sim}u_{ik}^{cd}=\sum_k[2Q_{ik}(a,k)-Q_{ik}(k,a)]$
+  ([`CC-EQ-123`](../derivations/cc/cc.md#cc-eq-123)), thus **both** mixed projections of a pair, and a sent pair with $i\ne j$ contributes to the singles of $i$ and of $j$. For equal spins only $i<j$ is sent and $Q_{ji}(p,q)=-Q_{ij}(p,q)=Q_{ij}(q,p)$; $\alpha\beta$ pairs are all sent, and their $(a,l)$ and $(k,b)$ projections go to the alpha and the beta singles.
+- `block` refuses a request with more than two `particle` tags with `internal_error`, so the promise about storage is enforced by the interface and not by convention. The singles need no exception, because their integral with three virtual indices comes from
+  the ladder; the triples have their own operation, which holds one hole at a time.
+- `fock` must not be mapped to `scf::spin_fock`, whose contract is a symmetric density. For $t_1=0$ and real orbitals both agree, which is a test.
+- An implementation knows nothing of amplitudes other than the matrices `T` it is given. It states its workspace per call in advance, for the [plan](#memory).
+
+The signatures suffice for other representations without a stored tensor over virtual indices. For real AO functions:
+
+| Operation | Fitted factors, $(\mu\nu\vert\lambda\kappa)=\sum_QB^Q_{\mu\nu}B^Q_{\lambda\kappa}$ | Diagonal two-index interaction, $(\mu\nu\vert\lambda\kappa)=\delta_{\mu\nu}\delta_{\lambda\kappa}V_{\mu\lambda}$ |
+| --- | --- | --- |
+| `fock` | Coulomb: trace of $B^Q$ with $D$, then the sum over $Q$; exchange: $\sum_QB^QD^{\sigma}B^Q$ with $D$ not symmetrized | Coulomb: $V$ times the diagonal of $D$; exchange: $V_{\mu\nu}D^{\sigma}_{\mu\nu}$, element by element |
+| `block` | transform both factors, sum over $Q$ | $\sum_{\mu\lambda}K^{\ast}_{1,\mu p}K_{2,\mu q}V_{\mu\lambda}K^{\ast}_{3,\lambda r}K_{4,\lambda s}$ |
+| `pair_ladder` | $\sum_QB^QA(B^Q)^T$, then the projections | $V_{\mu\lambda}A^{\mu\lambda}$, element by element, then the projections |
+| `hole_slice` | factors for $bd$ and for $c$ with one column $k$ | as `block`, with one column $k$ |
+
+This is an argument for the signatures and no design for those milestones.
+
+A second implementation in the tests evaluates each operation by direct sums over a small dense tensor. It runs the residual on models
+given by $h$ and $(pq|rs)$ only and counts requests. The library never forms the folded operator [`CC-EQ-025`](../formulation/cc/cc.md#cc-eq-025); a comparison that uses it needs one matrix per spin.
+
+### AO backend
+
+The tensor is the resident unpacked [M2 tensor](integrals.md#ordering), first index fastest. The ladder contracts, for each AO pair $(\lambda\kappa)$, the contiguous
+matrix $(\mu\nu|\cdot\cdot)$ with $A^{\nu\kappa}$ (the free indices $\mu,\lambda$ remain) for a batch of pairs $ij$. No reordered copy of the tensor is made. Blocks are transformed for one hole at a time, so an intermediate has at most $n^3$ elements.
+
+| Step per iteration | Multiply–adds, leading term |
+| --- | --- |
+| Ladder, closed shell / spin blocks | $\tfrac12n^4o(o+1)$ / $n^4\bigl[\tfrac12o_{\alpha}(o_{\alpha}-1)+\tfrac12o_{\beta}(o_{\beta}-1)+o_{\alpha}o_{\beta}\bigr]$ |
+| Blocks | $O(n^4o)$ |
+| Ring terms | $O(o^3v^3)$ |
+
+| Triples, once | Multiply–adds, leading term |
+| --- | --- |
+| Slices, closed shell | $n^4N_{\mathrm s}$, $N_{\mathrm s}=(o-1)+\binom o2+\binom{o+1}3$, thus $O(n^4o^3)$ |
+| Contractions, closed shell | $6(v^4+ov^3)N_{\mathrm t}$, $N_{\mathrm t}=\binom{o+2}3-o$ hole triples, thus $O(o^3v^4+o^4v^3)$ |
+
+$n$ is the number of AO functions. The ladder costs a factor $(n/v)^4$ more than with stored integrals; this is the price for not storing them. With one slot per hole the slice of an outer hole is kept while the inner ones change:
+in the loop $i\ge j\ge k$ the slice of $i$ is made once per $i$, that of $j$ once per pair with $j<i$, that of $k$ once per triple with $k<j$. The inner slice is therefore repeated for every outer pair.
+For spin blocks, per spin $\sigma$: equal spins $(o_{\sigma}-2)+\binom{o_{\sigma}-1}2+\binom{o_{\sigma}}3$ slices of size $v_{\sigma}^3$; mixed, with the loop order $i<j$ and then $k$, two slices for each of $o_{\sigma}-1$ holes $i$ and of $\binom{o_{\sigma}}2$ pairs and one for each of
+$\binom{o_{\sigma}}2o_{\bar\sigma}$ triples. Counts of spins without triples are zero. A slot for all holes would remove the repetition and need $ov^3$ elements; M9 does not have it.
+
+<a id="residual"></a>
+## Residual
+
+Order of evaluation: $X$, $Y$ and densities; $\tilde f$; blocks; ladder contributions to initialized destinations; completion of intermediates [`CC-EQ-014`](../formulation/cc/cc.md#cc-eq-014) or [`CC-EQ-021`](../formulation/cc/cc.md#cc-eq-021); doubles; singles; energy [`CC-EQ-011`](../formulation/cc/cc.md#cc-eq-011).
+The energy uses undressed quantities and is returned in its parts $E_{\mathrm S}$, $E_{\mathrm{SS}}$ and $E_{\mathrm{OS}}$. The closed-shell form evaluates [`CC-EQ-018`](../formulation/cc/cc.md#cc-eq-018) with the same split.
+
+**Range of the scalar type.** M6 refuses every nonzero product that underflows. This rule is not used for amplitudes: amplitudes that tend to zero are normal, and matrix products do not expose
+single products. Under the arithmetic of the [runtime model](runtime-model.md) one lost product changes a sum by at most the smallest normal number $t_{\min}$, so a **single** sum of $m$ products of representable factors has an absolute error of at most $m\,t_{\min}$ from this cause. This is a local statement.
+It does not bound an error that is amplified later: by a chain of products, by division through a small gap, in a square, or in the DIIS equations. There the arithmetic is arranged so that nothing of consequence is lost:
+
+- Norms and the Gram matrix are formed from entries divided by their largest absolute value, without forming its reciprocal. A nonzero vector never has norm zero.
+- For each hole triple accumulate the total and each reported component separately in fixed order with compensation. Use the actual two factors of each contraction (including the closed-shell permutation combination). A zero factor contributes zero without scaling.
+  For nonzero factors separate mantissas and binary exponents before multiplication and division, carrying the combined exponent through accumulation, or refuse with `numerical_failure` if an intermediate range loss cannot be excluded. Do not multiply two scale factors first.
+  Underflow of a final hole-triple contribution alone is accepted, with absolute loss below $t_{\min}$ hartree for that sum. This is not a bound on propagated rounding error.
+- The parts of the correlation energy are compensated sums of products in a fixed order.
+- Outside the recoverable DIIS trials described below, nonfinite results are errors: blocks, residual, scales, energies, norms, steps, triples. So is a nonzero scale that cannot be represented after it is applied to a finite vector, and a zero or nonfinite denominator.
+
+The integrals keep the [M2 rule](integrals.md#range-of-the-scalar-type). No bound on the propagated error is claimed; it is measured by [comparison with higher precision](../verification/cc.md#precision).
+
+<a id="solver"></a>
+## Solver
+
+The solver sees a vector of unique amplitudes, the denominators and the scalar product of [`CC-EQ-022`](../formulation/cc/cc.md#cc-eq-022). It is real in M9; the residual and the triples are tested with complex numbers without it.
+
+1. $t^{(1)}=0$.
+2. Evaluation $m$: residual $\Omega(t^{(m)})$ and correlation energy $E(t^{(m)})$; both must be finite. Append a history row.
+3. **Convergence.** For $m\ge2$ stop if $\lVert\Omega(t^{(m)})\rVert<\tau_r$ **and** $|E(t^{(m)})-E(t^{(m-1)})|<\tau_E$. The returned amplitudes are $t^{(m)}$, those whose residual was measured, not a further step.
+4. If $m$ equals `max_iterations`, return `not_converged`. No energy, no triples.
+5. Step [`CC-EQ-023`](../formulation/cc/cc.md#cc-eq-023), written into the storage of $\Omega$. A nonfinite step is `numerical_failure`; it is not a DIIS rejection. Check both the step and the corrected plain vector for finiteness before storing or extrapolating.
+6. If `diis_size` is at least 2, store the packed pair $(t+\delta t,\delta t)$, dropping the oldest at the limit, and extrapolate. Otherwise $t^{(m+1)}=t^{(m)}+\delta t$.
+
+**DIIS.** As in [Scuseria, Lee and Schaefer (1986)](../references/bibliography.md#scuseria-1986), Section 2, one vector holds singles and doubles, and the change made by an ordinary iteration is its error; the jump to an extrapolated vector is never an error vector.
+Each corrected vector is paired with its own step. The metric, the start, the handling of the history and the stopping tests are MahoQC choices.
+The history is at most eight pairs, the order for which the [M3 policy](scf.md#diis-proposed-numerical-test) states its limits. The caller owns the scaling of the vectors: it divides all active $\delta t$ by their common largest absolute value and forms the Gram matrix.
+If all are zero, only the newest pair is kept and the plain step is taken. The shared solver owns the scaling of the Gram matrix by its largest diagonal and the tests of the spectrum, the affine sum and the backward error. On a rejection, or if the extrapolated vector is not finite, the caller
+drops the oldest pair, rescales the rest and tries again; with one pair left it takes the plain step. An invalid argument of the eigensolver is `internal_error`. A numerical DIIS rejection is not a run failure.
+
+| Key or quantity | Default | binary32 | binary64 | binary128 | MPFR(256) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `numerics.thresholds.cc_residual`, $\tau_r$, hartree | $8e^{3/4}$ | 5.13e-5 | 1.46e-11 | 4.14e-25 | 2.14e-57 |
+| `numerics.thresholds.cc_energy_change`, $\tau_E$, hartree | $16e^{4/5}$ | 4.63e-5 | 4.80e-12 | 1.71e-26 | 6.22e-61 |
+
+Both must be finite and strictly positive in the working type. These are the M7 rules as **provisional** starting values. Part B measures the attainable residual per type and size, part G records it before the manual states them.
+
+**A stopping rule is not an accuracy.** The energy has an error of first order in the residual, with a factor that depends on the inverse Jacobian ([`CC-EQ-115`](../derivations/cc/cc.md#cc-eq-115)). An example in binary32: one double with denominator $-1$, equal diagonal energies and coupling $5\cdot10^{-5}$ hartree. The residual stays near
+$5\cdot10^{-5}$ and the energy changes by $2.5\cdot10^{-9}$ in evaluation 2: both tests pass, far from the solution $t=-1$. Neither test nor their combination certifies the energy of a nearly singular system. In the other direction, a threshold below the rounding level may or may not be met, since a
+residual can become exactly zero. If it is not met the run ends in `not_converged`: the library test can inspect the internal trace for stagnation; the executable returns only the error with the last residual and energy change. There is no separate stagnation test.
+
+| History member | First evaluation | Later |
+| --- | --- | --- |
+| `iteration`, `correlation_energy`, `residual` | number | number |
+| `energy_change` (signed) | null | number |
+| `diis_pairs`: pairs used for the amplitudes of this row, after rejections | 0 | 0 for a plain step |
+
+A CCSD solution is not certified as the physically relevant one: the equations have several solutions, different histories may lead to different ones, and no check here detects a wrong one. The manual states this.
+
+<a id="triples"></a>
+## Triples
+
+Runs only after convergence, for `cc.model` `ccsd(t)`. Undressed integrals, energies of the reference step.
+
+- Closed shell: loop $i\ge j\ge k$, skip $i=j=k$, weights of [`CC-EQ-034`](../formulation/cc/cc.md#cc-eq-034). Spin blocks: $i<j<k$ for equal spins; $i<j$ and all $k$ of the other spin, with the weights [`CC-EQ-032`](../formulation/cc/cc.md#cc-eq-032) multiplied by the number of omitted permutations.
+- For one triple of holes form $w$ or $W$ for all virtual indices by matrix products, then $z$ or $U$, then the sum. Slices held together: three of $v^3$ for the closed shell and for equal spins; **five** for a mixed
+  block, with $s$ the repeated and $u$ the other spin: $(bd|ci)^{ss}$ and $(bd|cj)^{ss}$ of size $v_s^3$, $(cd|bi)^{us}$ and $(cd|bj)^{us}$ of size $v_sv_u^2$, and $(bd|ck)^{su}$ of size $v_s^2v_u$. A slice is a function of its hole and spins alone.
+- Each denominator must be below $-3g$ ([above](#reference)).
+- Per hole triple one compensated sum for the total and one for each reported part, in fixed index order and with the [range rule](#residual); triples are added with compensation in loop order. Reported parts: the connected part ($W^{\ast}W$), the singles part ($t_1V$ in $U$) and the Fock part ($fT_2$ in $U$), so that a user can see the size of the ROHF term.
+- The sign of $E_{(\mathrm T)}$ is not checked. A value below full CI is possible and is not an error.
+
+<a id="symmetry"></a>
+## Point groups
+
+Orbitals and labels come from the symmetric SCF as in M6. Amplitudes are stored without blocks and symmetry saves no work in M9.
+It is used as a check: with the final working group, the Frobenius norms of all singles between different species and of all doubles whose four species have rank zero ([`MP2-EQ-008`](../formulation/mp2/mp2.md#mp2-eq-008)) are computed at convergence, reported, and limited by
+$8\sqrt e\max(1,\lVert t\rVert)$. Reason: forbidden integrals are rounding errors of order $eL$ and denominators exceed $8\sqrt eL$ in magnitude. This makes a small value plausible for a clean run; it is no bound for the iterated amplitudes, so the limit is provisional and calibrated in part G. Exceeding it is `numerical_failure`. Forbidden amplitudes are
+**not** set to zero, since that would hide the fault. With symmetry off the member is null. Labels of semicanonical orbitals are those of the species in which they were diagonalized. The frozen copies of the two spins may belong to different species. The rank test does not cover forbidden combinations of partners inside an allowed quartet of
+degenerate species; the comparison with symmetry off does.
+
+<a id="memory"></a>
+## Memory
+
+`cc.memory_mib` limits the additional payload of the amplitude calculation: every array named below, matrices included. Not charged: the AO tensor and the other SCF data, containers of a few numbers (Gram matrix, history rows), and internal workspace of BLAS and LAPACK. The size of an element is that
+[defined in `core`](scalar-types.md#stored-size), twice as many bytes for a complex number. The limit in the library is a number of bytes; the executable multiplies `memory_mib` by $2^{20}$.
+
+**Schedule.** One schedule, the same for every limit. $x=ov$, or $x_{\sigma}=o_{\sigma}v_{\sigma}$; $S=x_{\alpha}^2+x_{\beta}^2+x_{\alpha}x_{\beta}$; $q=\max(x_{\alpha},x_{\beta},o_{\alpha}v_{\beta},o_{\beta}v_{\alpha})$; $n$ AO functions (an upper bound for the number of orbitals); $n_{\mathrm D}$ is `diis_size`;
+$b$ the batch, the smaller of 32 and the largest number of pairs in one spin block.
+
+| CCSD array, live for the whole iteration | Closed shell | Spin blocks |
+| --- | --- | --- |
+| Singles of $t$ and $\Omega$ | $2x$ | $2(x_{\alpha}+x_{\beta})$ |
+| Doubles of $t$ and $\Omega$, full | $2x^2$ | $2S$ |
+| Blocks $(ai\vert bj)$ and $(kc\vert ld)$ | $2x^2$ | $2S$ |
+| Block $(kc\vert bj)$ | $x^2$ | $(x_{\alpha}+x_{\beta})^2$ |
+| Block $(ki\vert bc)$ | $x^2$ | $\sum_{s,u}o_s^2v_u^2$, all four ordered pairs |
+| Ring intermediates | $2x^2$ | $\sum_s(x_s^2+x_sx_{\bar s}+o_s^2v_{\bar s}^2)$ |
+| $(ki\vert lc)$ | $o^3v$ | $\sum_{s,u}o_s^2x_u$ |
+| $\mathcal W_{klij}$ with $(ki\vert lj)$ in place | $o^4$ | $o_{\alpha}^4+o_{\beta}^4+o_{\alpha}^2o_{\beta}^2$ |
+| Coefficients, densities, Fock matrices, projection of one pair | $10n^2$ | $20n^2$ |
+| DIIS history, only for $n_{\mathrm D}\ge2$; $n_{\mathrm D}$ packed pairs of vectors | $2n_{\mathrm D}[x+\tfrac12x(x+1)]$ | $2n_{\mathrm D}[x_{\alpha}+x_{\beta}+\sum_s\tbinom{o_s}2\tbinom{v_s}2+x_{\alpha}x_{\beta}]$ |
+
+| Phase, one at a time, released at its end | Closed shell | Spin blocks |
+| --- | --- | --- |
+| Transformation of one hole | $2n^3$ | $2n^3$ |
+| Ladder batch, $A$ and $B$ | $2bn^2$ | $2bn^2$ |
+| Ring products, two reordered factors and the product | $3x^2$ | $3q^2$ |
+
+The CCSD plan is the sum of the first table plus the largest phase. For equal spin dimensions the live $o^2v^2$ rows excluding history and phase buffers add up to $26x^2$; this belongs to this schedule and is no lower bound for others. Consequences that an implementation must keep:
+
+- The listed integral blocks remain beside the ring intermediates, except that the occupied block is converted to $\mathcal W$ in place; exchange counterparts, and the pair combinations $u$ and $\tau$, are read by index or formed in the reordered factors, never as another array.
+- The denominators are formed from the energies. The step overwrites $\Omega$. The history receives packed copies directly, and the extrapolated vector is written into $t$. No further packed vector exists.
+- The spaces of the two spins are treated one block after the other, so one phase buffer suffices.
+- Frozen orbitals are columns of the coefficient matrix of their spin, and the frozen density of each spin is among the $20n^2$. Two different cores, as for UHF, need no further array. The semicanonical step precedes the plan; its matrices, a few $n^2$, belong to the reference and are released before the first charged allocation.
+
+| Triples array | Closed shell | Spin blocks |
+| --- | --- | --- |
+| $t$, singles and doubles, kept from CCSD | $x+x^2$ | $x_{\alpha}+x_{\beta}+S$ |
+| $(ia\vert jb)$ | $x^2$ | $S$ |
+| $(ki\vert lc)$ | $o^3v$ | $\sum_{s,u}o_s^2x_u$ |
+| Slices, two numerators, one buffer | $6v^3$ | the largest of $6v_s^3$ (equal spins) and $2v_s^3+2v_sv_u^2+3v_s^2v_u+\max(v_s^3,v_sv_u^2,v_s^2v_u)$ (mixed), over the blocks that have a triple |
+| Transformation of one hole | $2n^3$ | $2n^3$ |
+| Matrices | $10n^2$ | $20n^2$ |
+
+Everything else of CCSD, the history included, is released before the first allocation of the triples. The triples plan is the sum of its table and is zero without a triple; it includes $t$ once. A term of an empty space is zero.
+
+**Rules.** Both plans are computed with checked index arithmetic after the reference step and before the first allocation, and both are compared with the limit. All charged arrays are allocated through one counter. The counter must never exceed the plan of its phase, which is an assertion in tests; an array that is not in the tables is a fault of the design.
+The limit accepts or refuses. It never changes a batch, an order of summation or a number.
+
+| Estimate, binary64, $n_{\mathrm D}=8$, no frozen core | $n=24$, $o=5$ | $n=60$, $o=8$ | $n=100$, $o=10$ |
+| --- | ---: | ---: | ---: |
+| CCSD closed shell, MiB | 1.40 | 25.68 | 119.12 |
+| of which history | 0.57 | 10.64 | 49.60 |
+| Triples closed shell, MiB | 0.73 | 12.85 | 62.45 |
+| CCSD spin blocks, equal spins, MiB | 3.73 | 70.05 | 326.84 |
+| of which history | 1.54 | 30.29 | 143.10 |
+| Triples spin blocks, MiB | 1.20 | 21.17 | 101.12 |
+| AO tensor (exists already), MiB | 2.53 | 98.88 | 762.94 |
+| Ladder per iteration, closed shell / spin blocks, multiply–adds | 5.0e6 / 1.5e7 | 4.7e8 / 1.6e9 | 5.5e9 / 1.9e10 |
+| Triples closed shell, slices, multiply–adds | 1.1e7 | 1.5e9 | 2.2e10 |
+| Triples closed shell, contractions, multiply–adds | 3.0e7 | 5.7e9 | 9.2e10 |
+
+| Unequal spins, binary64, bytes | CCSD | of which history | Triples |
+| --- | ---: | ---: | ---: |
+| $n=60$, $o_{\alpha}=9$, $o_{\beta}=7$ | 74583296 | 31482496 | 22416528 |
+| $n=24$, $o_{\alpha}=5$, $o_{\beta}=4$ | 3365224 | 1360000 | 1230464 |
+| $n=24$, $o_{\alpha}=2$, $o_{\beta}=0$ | 496064 | 35200 | 0 |
+| $n=3$, $o_{\alpha}=3$, $o_{\beta}=2$ | 4232 | 256 | 0 |
+
+These are values of the formulas, not measurements. A smaller `diis_size` is the user's way to reduce memory. It changes the iterations; at convergence to the same solution the energies agree within the accuracy of the stopping rule, but another history may also fail or reach another solution.
+
+<a id="determinism"></a>
+## Determinism
+
+One numerical context per run. The number of pairs per ladder batch (32), one hole per transformation and one hole triple per triples step are constants and do not depend on the memory limit or on the backend's
+thread count. Bit-identical results are promised only under the conditions of the [runtime model](runtime-model.md#reproducibility). Phases and rotations inside degenerate levels change amplitudes; regressions compare
+energies, norms and diagnostics that are invariant.
+
+<a id="executable-contract"></a>
+## Executable contract
+
+`mahoqc-cc` follows the [common invocation](runtime-model.md), JSON on standard output, additive input v2 and output v3, the
+[SCF inputs](scf.md#input-document) and an optional top-level `cc` object registered in the IO allowlist for this executable only. Unknown keys are rejected. An absent object means all defaults.
+
+| Member of `cc` | Type, range and default |
+| --- | --- |
+| `model` | `ccsd` or `ccsd(t)`; default `ccsd` |
+| `formulation` | `auto`, `closed_shell`, `spin_orbital`; default `auto` |
+| `frozen_core` | Integer from zero to the smaller spin population; default 0 |
+| `max_iterations` | Integer at least 2, counting residual evaluations; default 100 |
+| `diis_size` | Integer from 0 to 8; default 8; 0 and 1 switch extrapolation off |
+| `memory_mib` | Positive integer, MiB; default 512 |
+
+The two thresholds are in `numerics.thresholds`, positive finite decimals as for the other programs.
+
+```json
+{
+  "schema":{"name":"mahoqc-input","version":2},
+  "system":{"geometry":{"file":"water.xyz"},"charge":0,"multiplicity":1},
+  "basis":{"name":"cc-pvdz"},"method":{"name":"rhf"},
+  "numerics":{"scalar_type":"binary64"},
+  "cc":{"model":"ccsd(t)","frozen_core":1}
+}
+```
+
+The Hartree–Fock results and side-cars stay as in M3 and M4, with `energy.total` at the Hartree–Fock level. `results.cc` is added; energies are quantities with unit hartree.
+
+| Member | Contents |
+| --- | --- |
+| `model`, `formulation` | As run; never `auto` |
+| `reference_energy` | The M3 total energy |
+| `ccsd` | `correlation`, `total`, and the parts `singles`, `same_spin`, `opposite_spin` [`CC-EQ-011`](../formulation/cc/cc.md#cc-eq-011) |
+| `triples` | Null for `ccsd`; otherwise `correction`, its parts `connected`, `singles`, `fock`, and `total` [`CC-EQ-029`](../formulation/cc/cc.md#cc-eq-029) |
+| `solver` | `iterations`, `residual`, `energy_change` (null without an iteration), `history` with the [members above](#solver), empty without an iteration |
+| `amplitudes` | `singles_norm`, `doubles_norm`: the two parts of [`CC-EQ-022`](../formulation/cc/cc.md#cc-eq-022); `t1_diagnostic`: [below](#t1-diagnostic); `largest_singles`, `largest_doubles`: at most five each, with spins, orbital numbers and value. Numbers are the original ones for RHF and UHF and the [semicanonical ones](#reference) of the spin for ROHF |
+| `alpha`, `beta` | `frozen` (orbital numbers as above; the two lists refer to different orbitals for UHF and ROHF), `active_occupied`, `active_virtual`, `gap` (before freezing, null without occupied or virtual orbitals), `freeze_gap` (null without a cut) |
+| `reference_checks` | `spectrum`: `defect` $r$, `scale` $L$, `resolution` $d$ and `gate` $g$; `stationarity`: `scale`, `limit` and the measured norm of every tested block; `metric_defect` before and after the semicanonical step; `fock_coupling` (norm of $f^{\sigma}_{ia}$ over all occupied orbitals per spin, large for ROHF by nature) |
+| `semicanonical` | Null except for ROHF: energies of all occupied orbitals, frozen ones included, and of the virtual orbitals per spin; `reduction_defect` and `reduction_limit` of step 3 per spin |
+| `symmetry` | Null when off; otherwise `forbidden_singles`, `forbidden_doubles` |
+| `memory` | `planned_bytes` for CCSD and for the triples (null for `ccsd`, zero without a triple), `limit_bytes` |
+
+Top-level thresholds gain `cc_residual`, `cc_energy_change`, `cc_metric` and `cc_forbidden`; the limits that depend on the reference are in `reference_checks`. The largest singles and doubles are single amplitudes in the reported orbitals, not diagnostics that are invariant under rotations.
+No amplitude file and no restart of the amplitudes in M9.
+
+<a id="t1-diagnostic"></a>
+**`t1_diagnostic`** is the dimensionless real number [`CC-EQ-036`](../formulation/cc/cc.md#cc-eq-036). It is given for an RHF reference with at least one correlated electron, for either formulation and both models, from the converged CCSD singles; the triples do not enter.
+It is null for UHF, for ROHF and without correlated electrons, and zero if there are correlated electrons but no virtual orbital. What decides is `method.name`, not a comparison of the spin blocks. With `spin_orbital` the second form of the equation is used.
+No value of it causes a warning or an error. `singles_norm` stays unnormalized and counts both spins; it is not this diagnostic.
+
+<a id="failure-order"></a>
+### Failure order
+
+Keys, types and combinations that need no orbitals, including the range of `cc.frozen_core`, come before the SCF. After it: achieved convergence, metric, then steps 1 to 5 of the [reference](#reference) in their order, denominators, both memory plans, iteration, forbidden amplitudes, triples.
+The first failure is reported. The gap before freezing thus precedes the cut for all references, as in [M6](mp2.md#failure-order), whose own order for MP2 is not touched. Stationarity precedes the cut for all references, and for ROHF also the semicanonical step.
+Within each step check alpha before beta; the ROHF stationarity condition on the sum of both spins comes last. At a given cut a split copy precedes a small separation.
+
+| Condition | Kind and location |
+| --- | --- |
+| Unknown key, bad type or value | `invalid_input` at the path |
+| `closed_shell` with `uhf` or `rohf` | `invalid_input` at `cc.formulation` |
+| Unavailable or complex scalar | `unsupported` at `numerics.scalar_type` |
+| Count out of range (before the SCF), split copy, unresolved cut | `invalid_input` at `cc.frozen_core` |
+| Plan above the limit | `invalid_input` at `cc.memory_mib`, with the bytes needed by CCSD and by the triples |
+| Index beyond the representable range | `unsupported`, null |
+| SCF or CCSD iterations exhausted | `not_converged`, null, with the last residual and energy change |
+| Achieved SCF convergence, metric, stationarity, semicanonical reduction, gap, denominator, forbidden amplitudes, nonfinite or range-losing arithmetic as defined [above](#residual) | `numerical_failure`, null, naming check, spin, value and limit |
+| Impossible internal mapping, forbidden request to the backend | `internal_error` |
+
+Rejected DIIS systems are not errors. The triples plan is checked before the first CCSD iteration, so that a run does not fail for memory after converging. Exit status 0 on success, 1 on error; no partial results.
+
+<a id="version-option"></a>
+### `--version`
+
+Every executable accepts `--version` as its only argument and prints one line,
+`<program> <version text> (<revision>)`, for example `mahoqc-cc 20261224-m009-dev (0123abc-modified)`, then exits with 0 without reading an input. The [version text](input-output-schema.md#version-text) is that of `provenance.version`; the revision is the first seven digits of the commit with `-modified` where `source_revision` has it.
+Without a known commit or date the line is `mahoqc-cc unknown-m009-dev (unknown)`. The code is one function in `apps/common`.
+
+This is the only output that is not JSON. The owner allowed this narrow exception on 2026-12-24; part F writes it into [`AGENTS.md`](../../AGENTS.md), the runtime model, the schema document and the manual in the same commit as the code.
+
+<a id="complex-scalars"></a>
+## Complex scalars
+
+The library is templated and the spin-block equations hold for complex orbitals; every conjugation in the formulation is written out. Tests run the residual and the triples with complex numbers on the test backend; solver and DIIS are real in M9. The closed-shell form is
+real only, a choice of scope, since [`CC-EQ-022`](../formulation/cc/cc.md#cc-eq-022) and the triples are written with squares and symmetries of real numbers, and a complex scalar with it is refused at compile time. The executable accepts the real types, as M3 to M8 do. Two-component orbitals would need the spin-orbital form over a single list; the interface does not assume spatial orbitals common to both spins, but the spin blocks
+assume $\mathcal M_S$ conservation, so that case is a different residual with the same solver and backend.
+
+<a id="portability"></a>
+## Portability
+
+No system calls beyond those already in `core` and `io`. Sizes and counts are `Index`, never `long`. Functions of binary128 only through `core`. No dependence on the case or separator of paths in tests. Allocation failures are reported by the existing runtime rules.
+
+<a id="deferred"></a>
+## Deferred
+
+| Subject | Where |
+| --- | --- |
+| Lambda equations, density matrices, gradients, amplitude files | M11 |
+| Density fitting, other backends | their milestones |
+| Symmetry-blocked amplitudes; semicanonical MP2 for ROHF | not planned |
+| A $\mathcal T_1$ diagnostic for UHF and ROHF references | not planned ([reason](../notes/cc/m9-cc-notes.md#t1-notes)) |
+| Iterative triples and beyond | M19 |
+| EOM-CC with [`CC-EQ-024`](../formulation/cc/cc.md#cc-eq-024) | M20 |
+
+<a id="implementation-parts"></a>
+## Implementation parts and acceptance
+
+| Part | Content | Acceptance before proceeding |
+| --- | --- | --- |
+| A | Module `cc`, amplitudes, interface, AO and test backends; neutral pieces of `posthf` and `scf` extracted; the verifier and `verify_cc.py` | Each operation of the AO backend equals direct sums for all types and both spin orders, with dressed, complex (test backend) and nonsymmetric inputs; `block` refuses more than two `particle` tags; `hole_slice` accepts three and one hole column; the ladder streams a batch larger than one through a single projection buffer; triangular reconstruction; outputs, messages and error order of the [programs named above](#modules) identical to the previous commit; `verify_cc.py` passes `CC-TR-001` to `CC-TR-010` |
+| B | Residual in spin blocks, solver, memory plan, RHF and UHF references | Every residual component equals the verifier for arbitrary amplitudes, real and complex; the ring witness of two electrons; two-electron systems equal the full CI root concerned; DIIS rejection and fallback; attainable residuals measured per type, binary32 included; counter within the plan; failure paths |
+| C | Closed-shell residual | Equals part B on RHF references component by component and as a converged energy; `t1_diagnostic` equal in both formulations; water values of MEST |
+| D | ROHF reference, semicanonical step, frozen core for all references, symmetry check | The three stationarity conditions and a nonstationary determinant refused by each; semicanonical step over the full spaces, then the cut per spin, judged by the semicanonical energies and their defect; coupled copies and a degenerate species; metric and reduction tests per spin, also with one empty class; two different cores against the verifier, order of the steps, empty spins; symmetry on and off agree; published [CCSD energies of CH2](../verification/cc.md#published-ch2) with frozen core, ROHF included |
+| E | Triples, both forms | Numerators and energy equal the verifier with $f_{ia}\ne0$; all nine choices per term; the order test with its controls; additivity; published [CCSD(T) energies of CH2](../verification/cc.md#published-ch2) with frozen core, ROHF included; counter within the plan, five mixed slices included |
+| F | `mahoqc-cc`, manual; `--version` for all executables, with the exception in `AGENTS.md` | Schema, echo, nulls, replay, errors in order, memory refusal at the MiB boundary, manual with links; outputs of the other programs unchanged |
+| G | Regressions, samples, PySCF comparison, calibration, closure | The [exit criteria](../../ROADMAP.md), all suites once in every configuration; the recorded [source comparisons](../notes/cc/m9-cc-notes.md#paper-comparison) reviewed against the final text |
+
+Each part follows the test rules of [`AGENTS.md`](../../AGENTS.md): in every build configuration only its own tests and those of the code it changes, selected by name, each default test within about 30 seconds; mutation evidence for every new test; for changed existing code the comparison of program outputs with the previous commit over the regression and sample inputs. Regression tests and whole suites run at closure only. Mutation evidence is named in the [plan](../verification/cc.md#mutations).
+
+<a id="manual-requirements"></a>
+## Manual requirements
+
+Besides the general [rules](../../AGENTS.md#docsmanual) the manual page states: which orbitals and which terms define ROHF-CCSD(T) here; that for ROHF the orbitals are made semicanonical in the full spaces first and the core is then frozen for each spin, so that the two cores may differ; that programs differ in this point, and that MahoQC uses the definition of the published method ([Watts, Gauss and Bartlett (1993)](../references/bibliography.md#watts-1993)) and one rule for UHF and ROHF; that a frozen-core ROHF energy is therefore not comparable with one of `mahoqc-ci`, which freezes common closed orbitals; that the energies are not variational and can lie below full CI; that (T) is unreliable where one determinant does not dominate; that spin is not projected; that the iteration starts from zero amplitudes and that the solution found is not certified; that convergence is a stopping rule and what the energy change does not show; what
+`singles_norm` is not; how `t1_diagnostic` is normalized, when it is null, and that 0.02 in the study of [Lee and Taylor (1989)](../references/bibliography.md#lee-taylor-1989) was an empirical warning level and not a test; the memory estimate; and the error of first order in the residual.

@@ -33,6 +33,7 @@ threads, and error reporting are specified in
 | 3 | `dft` | Grids and exchange-correlation functionals |
 | 4 | `posthf` | Correlated wave-function methods |
 | 4 | [`ci`](ci.md) | Determinant configuration interaction: strings, determinant spaces, spin, Hamiltonian action and roots (M7, owner decision on the review of 2026-12-19) |
+| 4 | [`cc`](cc.md) | CCSD and CCSD(T) for RHF, UHF and ROHF references behind a contraction interface (M9, planned; created in part A) |
 | 4 | `periodic` | Periodic boundary conditions |
 | 4 | `relativistic` | Relativistic Hamiltonians |
 
@@ -65,7 +66,7 @@ Gram–Schmidt) use plain arrays and keep this so (judge decision of
 `core`, `linalg`, and `system`, and not on each other (owner decision of
 2026-12-13); in layer 3, `scf_gradient` depends on `core`, `linalg`,
 `system`, `basis`, `integrals`, `symmetry`, `scf`, `optimization`, and
-`frequencies`, for whose provider interfaces it supplies adapters ([`gradients.md`](gradients.md#modules)); in layer 4, `ci` depends on `core`, `linalg`, `scf`, `symmetry` and `posthf` ([`ci.md`](ci.md)), of which M7 part A links only `core` and `linalg`. In M8 `rdm` in layer 2 depends only on `core` and `linalg` (part A), and `ci` depends on `rdm` (part B), never the reverse ([`rdm.md`](rdm.md#modules-and-dependencies)). The rule is enforced by the CMake target graph: a module links only
+`frequencies`, for whose provider interfaces it supplies adapters ([`gradients.md`](gradients.md#modules)); in layer 4, `ci` depends on `core`, `linalg`, `scf`, `symmetry` and `posthf` ([`ci.md`](ci.md)), of which M7 part A links only `core` and `linalg`. In M8 `rdm` in layer 2 depends only on `core` and `linalg` (part A), and `ci` depends on `rdm` (part B), never the reverse ([`rdm.md`](rdm.md#modules-and-dependencies)). In M9 (planned) `cc` in layer 4 depends on `core`, `linalg`, `scf`, `symmetry` and `posthf`, and not on `ci` or `rdm` ([`cc.md`](cc.md#modules)). The rule is enforced by the CMake target graph: a module links only
 the targets it is allowed to use, and its public headers include only those
 modules' public headers.
 

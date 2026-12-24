@@ -38,3 +38,5 @@ stay at this level.
 - [`rdm/rdm.md`](rdm/rdm.md): 1- to 4-particle reduced density matrices of CI
   wave functions, contractions, expectation values and N-representability
   conditions (M8, accepted by the owner on 2026-12-23).
+- [`cc/cc.md`](cc/cc.md): CCSD in spin orbitals, spin blocks and closed-shell form, and
+  the triples correction for RHF, UHF and ROHF references (M9, proposed, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; acceptance by the owner pending).

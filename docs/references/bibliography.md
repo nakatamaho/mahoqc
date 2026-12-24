@@ -30,7 +30,7 @@ authoritative bibliographic records.
 - Container: Wiley, 2000
 - ISBN: `9780471967552` (verified)
 - DOI: [`10.1002/9781119019572`](https://doi.org/10.1002/9781119019572) (verified electronic edition)
-- Copy consulted: the paperback reprint of November 2012, PB ISBN `9781118531471`, as printed on the copyright page of that copy (verified against the copyright page, 2026-12-09). Chapters 6 and 9, cited by section, equation, and table numbers in the documents of milestone M2, were read from this printing; the numbers cited are those of this printing. The [M3 source notes](../notes/scf/m3-scf-notes.md#sources-consulted) record the Chapter 10 sections consulted for determinant variation, density normalization, SCF and DIIS. The [M5 source notes](../notes/gradients/m5-gradients-notes.md#sources-consulted) record Sections 4.2.6–4.2.7, 9.2.2, 9.3.1–9.3.2, 9.4.2 and 9.9.1 consulted for nuclear derivatives and forces. The [M8 source notes](../notes/rdm/m8-rdm-notes.md#sources-consulted) record Sections 1.7 and 2.7 consulted for density matrices.
+- Copy consulted: the paperback reprint of November 2012, PB ISBN `9781118531471`, as printed on the copyright page of that copy (verified against the copyright page, 2026-12-09). Chapters 6 and 9, cited by section, equation, and table numbers in the documents of milestone M2, were read from this printing; the numbers cited are those of this printing. The [M3 source notes](../notes/scf/m3-scf-notes.md#sources-consulted) record the Chapter 10 sections consulted for determinant variation, density normalization, SCF and DIIS. The [M5 source notes](../notes/gradients/m5-gradients-notes.md#sources-consulted) record Sections 4.2.6–4.2.7, 9.2.2, 9.3.1–9.3.2, 9.4.2 and 9.9.1 consulted for nuclear derivatives and forces. The [M8 source notes](../notes/rdm/m8-rdm-notes.md#sources-consulted) record Sections 1.7 and 2.7 consulted for density matrices. The [M9 source notes](../notes/cc/m9-cc-notes.md#sources-consulted) record the pages of Chapters 5, 13 and 14 consulted for coupled-cluster theory.
 - Relevance to MahoQC: Gaussian basis functions and molecular integral notation.
 
 <a id="boys-1950"></a>
@@ -474,6 +474,129 @@ the [verification record](../verification/ci.md#second-reading).
 - DOI: [`10.1063/1.2911696`](https://doi.org/10.1063/1.2911696) (verified with the Crossref record, 2026-12-23)
 - Copy consulted: see the [M8 source notes](../notes/rdm/m8-rdm-notes.md#sources-consulted) for the pages and equations read.
 - Relevance to MahoQC: The T2' condition (M8).
+
+<a id="coupled-cluster-sources"></a>
+## Coupled cluster: sources consulted
+
+<a id="purvis-bartlett-1982"></a>
+### Purvis and Bartlett (1982)
+
+- Authors: George D. Purvis III; Rodney J. Bartlett
+- Title: A full coupled-cluster singles and doubles model: The inclusion of disconnected triples
+- Container: The Journal of Chemical Physics, 76 (4), 1910–1918, 1982
+- DOI: [`10.1063/1.443164`](https://doi.org/10.1063/1.443164) (verified with the Crossref record, 2026-12-24)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-24; see the [M9 source notes](../notes/cc/m9-cc-notes.md#papers) for the pages read.
+- Relevance to MahoQC: General spin-orbital CCSD: projected equations, energy and the diagonal step, (3)–(19) and Tables I–III; compared with the independent dressed form (M9).
+
+<a id="raghavachari-1989"></a>
+### Raghavachari et al. (1989)
+
+- Authors: Krishnan Raghavachari; Gary W. Trucks; John A. Pople; Martin Head-Gordon
+- Title: A fifth-order perturbation comparison of electron correlation theories
+- Container: Chemical Physics Letters, 157 (6), 479–483, 1989
+- DOI: [`10.1016/S0009-2614(89)87395-6`](https://doi.org/10.1016/S0009-2614%2889%2987395-6) (verified with the Crossref record, 2026-12-24)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-24; see the [M9 source notes](../notes/cc/m9-cc-notes.md#papers) for the pages read.
+- Relevance to MahoQC: CCSD(T) for a canonical Hartree–Fock reference: (14), the factor of the singles and the fifth-order content of Table 1; for comparison (M9).
+
+<a id="watts-1993"></a>
+### Watts, Gauss and Bartlett (1993)
+
+- Authors: John D. Watts; Jürgen Gauss; Rodney J. Bartlett
+- Title: Coupled-cluster methods with noniterative triple excitations for restricted open-shell Hartree–Fock and other general single determinant reference functions. Energies and analytical gradients
+- Container: The Journal of Chemical Physics, 98 (11), 8718–8733, 1993
+- DOI: [`10.1063/1.464480`](https://doi.org/10.1063/1.464480) (verified with the Crossref record, 2026-12-24)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-24; see the [M9 source notes](../notes/cc/m9-cc-notes.md#papers) for the pages read.
+- Relevance to MahoQC: CCSD(T) for general determinants, Sections II–III.B, ROHF conditions (55), semicanonical orbitals (63); for comparison. Section V: the order of semicanonical step and freezing adopted for ROHF. CCSD and CCSD(T) energies of CH2, Table I, as published references (M9).
+
+<a id="koch-1996"></a>
+### Koch et al. (1996)
+
+- Authors: Henrik Koch; Alfredo Sánchez de Merás; Trygve Helgaker; Ove Christiansen
+- Title: The integral-direct coupled cluster singles and doubles model
+- Container: The Journal of Chemical Physics, 104 (11), 4157–4165, 1996
+- DOI: [`10.1063/1.471227`](https://doi.org/10.1063/1.471227) (verified with the Crossref record, 2026-12-24)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-24; see the [M9 source notes](../notes/cc/m9-cc-notes.md#papers) for the pages read.
+- Relevance to MahoQC: Closed-shell CCSD with integrals transformed by the singles, (9)–(32), and AO contractions, (35)–(45); for comparison (M9).
+
+<a id="stanton-1991"></a>
+### Stanton et al. (1991)
+
+- Authors: John F. Stanton; Jürgen Gauss; John D. Watts; Rodney J. Bartlett
+- Title: A direct product decomposition approach for symmetry exploitation in many-body methods. I. Energy calculations
+- Container: The Journal of Chemical Physics, 94 (6), 4334–4345, 1991
+- DOI: [`10.1063/1.460620`](https://doi.org/10.1063/1.460620) (verified with the Crossref record, 2026-12-24)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-24; see the [M9 source notes](../notes/cc/m9-cc-notes.md#papers) for the pages read.
+- Relevance to MahoQC: Factored spin-orbital CCSD equations, (1)–(13); for comparison (M9). The symmetry decomposition is background only.
+
+<a id="scuseria-1988"></a>
+### Scuseria, Janssen and Schaefer (1988)
+
+- Authors: Gustavo E. Scuseria; Curtis L. Janssen; Henry F. Schaefer III
+- Title: An efficient reformulation of the closed-shell coupled cluster single and double excitation (CCSD) equations
+- Container: The Journal of Chemical Physics, 89 (12), 7382–7387, 1988
+- DOI: [`10.1063/1.455269`](https://doi.org/10.1063/1.455269) (verified with the Crossref record, 2026-12-24)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-24; see the [M9 source notes](../notes/cc/m9-cc-notes.md#papers) for the pages read.
+- Relevance to MahoQC: Closed-shell CCSD in spatial orbitals, (4)–(6), (18)–(26) and Tables I–II; for comparison (M9).
+
+<a id="rittby-1988"></a>
+### Rittby and Bartlett (1988)
+
+- Authors: Magnus Rittby; Rodney J. Bartlett
+- Title: An open-shell spin-restricted coupled cluster method: application to ionization potentials in nitrogen
+- Container: The Journal of Physical Chemistry, 92 (11), 3033–3036, 1988
+- DOI: [`10.1021/j100322a004`](https://doi.org/10.1021/j100322a004) (verified with the Crossref record, 2026-12-24)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-24; see the [M9 source notes](../notes/cc/m9-cc-notes.md#papers) for the pages read.
+- Relevance to MahoQC: CCSD with spin-orbital amplitudes on an ROHF determinant, (4)–(8): the ROHF-CCSD method of M9 for a fixed determinant and correlated space.
+
+<a id="scuseria-1986"></a>
+### Scuseria, Lee and Schaefer (1986)
+
+- Authors: Gustavo E. Scuseria; Timothy J. Lee; Henry F. Schaefer III
+- Title: Accelerating the convergence of the coupled-cluster approach. The use of the DIIS method (subtitle as printed; not in the Crossref record)
+- Container: Chemical Physics Letters, 130 (3), 236–239, 1986
+- DOI: [`10.1016/0009-2614(86)80461-4`](https://doi.org/10.1016/0009-2614%2886%2980461-4) (verified with the Crossref record, 2026-12-24)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-24; see the [M9 source notes](../notes/cc/m9-cc-notes.md#papers) for the pages read.
+- Relevance to MahoQC: DIIS for CCSD with one vector of singles and doubles, Section 2 (M9).
+
+<a id="rendell-1991"></a>
+### Rendell, Lee and Komornicki (1991)
+
+- Authors: Alistair P. Rendell; Timothy J. Lee; Andrew Komornicki
+- Title: A parallel vectorized implementation of triple excitations in CCSD(T): application to the binding energies of the AlH3, AlH2F, AlHF2 and AlF3 dimers
+- Container: Chemical Physics Letters, 178 (5–6), 462–470, 1991
+- DOI: [`10.1016/0009-2614(91)87003-T`](https://doi.org/10.1016/0009-2614%2891%2987003-T) (verified with the Crossref record, 2026-12-24)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-24; see the [M9 source notes](../notes/cc/m9-cc-notes.md#papers) for the pages read.
+- Relevance to MahoQC: Closed-shell triples energy for canonical RHF, (3)–(10) and (13)–(18), as published equations; for comparison (M9).
+
+<a id="lee-taylor-1989"></a>
+### Lee and Taylor (1989)
+
+- Authors: Timothy J. Lee; Peter R. Taylor
+- Title: A diagnostic for determining the quality of single-reference electron correlation methods
+- Container: International Journal of Quantum Chemistry, 36 (S23), 199–207, 1989 (year as printed; the Crossref record gives the online date 2009)
+- DOI: [`10.1002/qua.560360824`](https://doi.org/10.1002/qua.560360824) (verified with the Crossref record, 2026-12-24)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-24; see the [M9 source notes](../notes/cc/m9-cc-notes.md#papers) for the pages read.
+- Relevance to MahoQC: Definition (1) and empirical use of the $T_1$ diagnostic of closed-shell CCSD (M9).
+
+<a id="jayatilaka-1993"></a>
+### Jayatilaka and Lee (1993)
+
+- Authors: Dylan Jayatilaka; Timothy J. Lee
+- Title: Open-shell coupled-cluster theory
+- Container: The Journal of Chemical Physics, 98 (12), 9734–9747, 1993
+- DOI: [`10.1063/1.464352`](https://doi.org/10.1063/1.464352) (verified with the Crossref record, 2026-12-24)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-24; see the [M9 source notes](../notes/cc/m9-cc-notes.md#papers) for the pages read.
+- Relevance to MahoQC: Open-shell diagnostic (50), (51) of a different open-shell theory; read to delimit the diagnostic of M9, not used.
+
+<a id="bauschlicher-taylor-1986"></a>
+### Bauschlicher and Taylor (1986)
+
+- Authors: Charles W. Bauschlicher, Jr.; Peter R. Taylor
+- Title: A full CI treatment of the ${}^1A_1$–${}^3B_1$ separation in methylene
+- Container: The Journal of Chemical Physics, 85 (11), 6510–6512, 1986
+- DOI: [`10.1063/1.451431`](https://doi.org/10.1063/1.451431) (verified with the Crossref record, 2026-12-24)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-24; see the [M9 source notes](../notes/cc/m9-cc-notes.md#papers) for the pages read.
+- Relevance to MahoQC: Basis, geometries, SCF and full CI energies of CH2, Tables I–II, for the published comparison of M9.
 
 <a id="basis-set-publications"></a>
 ## Original publications of the imported basis sets

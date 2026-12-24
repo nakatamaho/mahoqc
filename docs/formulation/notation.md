@@ -371,6 +371,47 @@ $\mathbf Q$, $\mathbf P$ are tuples and $Q$, $P$ spin orbitals. $\Gamma$ carries
 upper and lower indices, or a bar or bracketed states; without any it remains
 an Abelian label, as does $\Gamma(\mathbf P)$, the product of the labels of a tuple.
 
+<a id="cc-notation"></a>
+## Coupled cluster
+
+M9 adds the following symbols (proposed, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; acceptance by the owner pending). They hold only in the CC documents. No equation is added here.
+
+| Symbol | Meaning |
+| --- | --- |
+| $I,J,K,L$; $A,B,C,D$; $P,Q,R,S$ | Occupied, virtual and general spin orbitals in the spin-orbital sections |
+| $M,N$ | Frozen occupied spin orbitals in frozen-core sums |
+| $i,j,k,l$; $a,b,c,d$ | Occupied and virtual spatial orbitals; superscripts $\sigma,\tau$ give the spins, $\bar\sigma$ the opposite spin |
+| $\hat T,\hat T_1,\hat T_2,\hat T_3$ | Cluster operator and its parts |
+| $t_I^A$, $t_{IJ}^{AB}$, $t_{IJK}^{ABC}$ | Amplitudes; unlabelled spatial singles and doubles denote closed-shell singles and opposite-spin doubles unless spins are assigned locally |
+| $\Omega_I^A$, $\Omega_{IJ}^{AB}$ | Residuals for arbitrary amplitudes |
+| $\chi'_P$, $\chi''_P$; $X$, $Y$ | Dressed orbitals of creation and annihilation indices; their coefficient matrices |
+| $\tilde h$, $\tilde f$, $\langle PQ\Vert RS\rangle^{\sim}$, $(pq\vert rs)^{\sim}$ | Quantities dressed by the singles |
+| $D^{\sigma}$ | Nonsymmetric density of the dressed Fock matrix |
+| $P(pq)$, $P(p/qr)$ | Signed sums over exchanges of indices, with the identity |
+| $\mathcal F,\mathcal W,\mathcal M,\mathcal N,\mathcal L$; $\mathcal C,\mathcal D$ | Intermediates in spin orbitals and spin blocks; closed-shell ring intermediates |
+| $\tau_{IJ}^{AB}$, $\tau_{ij}^{ab}$ | Doubles plus products of singles, antisymmetrized with spin orbitals, not antisymmetrized for the closed shell. A spin superscript $\tau$, or $\tau_r$, $\tau_E$ in the design, is something else |
+| $u$, $\bar L$ | Closed-shell combinations of amplitudes and integrals |
+| $\Lambda_{ij}^{ab}$; $\bar\Lambda_{\mu}$ | One summand before simultaneous pair symmetrization of the Fock and ring terms; multipliers of the CCSD equations |
+| $\hat F_0$, $\hat V$, $\hat F_{\mathrm{ov}}$, $\hat F_{\mathrm{vo}}$, $\hat H_1$ | Diagonal Fock part; normal-ordered two-body operator alone; lowering and raising parts of $f$; whole perturbation, $\hat V$ plus the off-diagonal Fock parts |
+| $\mathcal F_{\mu\nu}$ | With AO indices the Fock matrix of the nonsymmetric density; with orbital indices the intermediate above |
+| $h^{\mathrm{fc}}$, $E_{\mathrm{fc}}$ | One-body operator, in general different for the two spins, and constant with the frozen core folded in |
+| $n_{\mathrm{fc}}$ | Number of frozen spatial orbitals, the same for both spins |
+| $\mathsf J$ | Jacobian of the residual |
+| $\Delta$ | Occupied minus virtual orbital energies of an excitation; negative for a valid reference |
+| $\mathcal T_1$; $N_{\mathrm{corr}}$ | Diagnostic from the closed-shell singles, not the operator $\hat T_1$; number of correlated electrons |
+| $\mathcal P$; $g_{ijk}$ | Sum over the six simultaneous permutations of three pairs; weight of an ordered hole triple |
+| $A_{ij}^{\nu\kappa}$, $B_{ij}^{\mu\lambda}$, $Q_{ij}(p,q)$ | Back-transformed pair, its contraction with the AO integrals, and the projected ladder |
+| $p_{HP}$, $h_{HP}$, $u_{HP}$; $\mathsf A$, $\mathsf s$, $\mathsf c$ | Terms of the triples numerators for one choice of hole and particle; permutation sums in the spin sum |
+| $\epsilon_P$ | Diagonal element $f_{PP}$, for the triples in semicanonical orbitals |
+| $W,U$; $w,z,r$ | Triples numerators in spin orbitals; closed shell |
+| $E_{\mathrm S},E_{\mathrm{SS}},E_{\mathrm{OS}}$, $E_{(\mathrm T)}$ | Parts of the CCSD correlation energy; triples energy |
+
+In CC operator equations $\mu,\nu$ may label unique excitations in residual, multiplier and Jacobian expressions; they remain AO indices in coefficient and
+AO contractions. Outside AO contractions $\lambda$ is the strength of the perturbation. In the design $K$ in $a_K$ is the inherited M4 dimension and $L$ the spectrum scale.
+As orbital indices $A,B,C,D$ are not nuclei and $K,L$ are not dimensions; $R$ and $S$ are general spin orbitals,
+unlike the virtual ones of the [M6 symbols](#mp2-notation), and $X$ is not the orthogonalizer. The operator $P(\cdot)$ always
+has its arguments. $\Omega$ with amplitude indices is a residual. $\mathcal D$ is not the determinant space of M7 and M8.
+
 ## Summation convention
 
 MahoQC documentation MUST NOT assume Einstein summation by default. Sums SHOULD be written explicitly, for example
@@ -535,6 +576,8 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 | Hermite Coulomb integral | $\mathcal R^{(n)}_{tuv}$ | $R_{tuv}$ ([Helgaker, Jørgensen, and Olsen (2000)](../references/bibliography.md#helgaker-jorgensen-olsen-mest), Eq. (9.9.9)); MahoQC uses $R$ for positions and distances |
 
 ## Revision history
+
+- 2026-12-24 (proposed): section [Coupled cluster](#cc-notation) for M9. No equation changes.
 
 - 2026-12-19 (settled in review, 2026-12-19): M7 symbols for active
   spaces, classes, strings, determinants, spin projection and the subspace
