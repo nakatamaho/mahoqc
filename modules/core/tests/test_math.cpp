@@ -3,6 +3,7 @@
 #include "mahoqc/core/decimal.hpp"
 #include "reference_values.hpp"
 
+#include <array>
 #include <cstddef>
 #include <string_view>
 
@@ -144,6 +145,78 @@ template <RealScalar Real> void test_inverse_hyperbolic_sine() {
     MAHOQC_CHECK(not_a_number != not_a_number);
 }
 
+// exp(x) - 1 and ln(1 + x) at zero, at the ends of the range and at the special
+// values. The values near zero and near -1 are among the references as well.
+template <RealScalar Real> void test_shifted_exponential_and_logarithm() {
+    const Real zero = Real(0);
+    const Real one = Real(1);
+    const Real minus_one = Real(-1);
+    const Real pi = math::pi<Real>();
+    const Real epsilon = scalar_traits<Real>::epsilon();
+    const Real normal = scalar_traits<Real>::smallest_normal();
+    const Real least = math::adjacent(zero, true);
+    const Real largest = scalar_traits<Real>::largest();
+    const Real infinite = largest * Real(2);
+    const Real not_a_number = infinite - infinite;
+
+    const auto near_zero = [&](auto function) {
+        // The angle of (-1, y) is pi for y = +0 and -pi for y = -0.
+        const Real positive_zero = function(zero);
+        const Real negative_zero = function(Real(-zero));
+        MAHOQC_CHECK(positive_zero == zero);
+        MAHOQC_CHECK(negative_zero == zero);
+        MAHOQC_CHECK(agree(math::atan2(positive_zero, minus_one), pi, function_units));
+        MAHOQC_CHECK(agree(math::atan2(negative_zero, minus_one), Real(-pi), function_units));
+        // Both functions are x + O(x^2). The smallest positive number is
+        // subnormal in the IEEE types; the only candidate there is x itself.
+        MAHOQC_CHECK(agree(function(normal), normal, function_units));
+        MAHOQC_CHECK(agree(function(Real(-normal)), Real(-normal), function_units));
+        MAHOQC_CHECK(function(least) == least);
+        MAHOQC_CHECK(function(Real(-least)) == Real(-least));
+        // 1 + x rounds this x to epsilon in every type, while the short dyadic
+        // references are exact there in the wide types. The result differs from
+        // x by x^2/2, less than one unit.
+        const Real lossy = epsilon * Real(4) / Real(3);
+        MAHOQC_CHECK(agree(function(lossy), lossy, function_units));
+        MAHOQC_CHECK(agree(function(Real(-lossy)), Real(-lossy), function_units));
+        const Real nan_result = function(not_a_number);
+        MAHOQC_CHECK(nan_result != nan_result);
+    };
+    near_zero([](const Real& x) { return math::expm1(x); });
+    near_zero([](const Real& x) { return math::log1p(x); });
+
+    // One below the logarithm of the largest number the exponential is finite
+    // and the 1 is far below its roundoff; one above, it overflows.
+    const Real top = math::log(largest);
+    const Real below = top - one;
+    MAHOQC_CHECK(math::is_finite(math::expm1(below)));
+    MAHOQC_CHECK(agree(math::expm1(below), math::exp(below), function_units));
+    MAHOQC_CHECK(math::expm1(Real(top + one)) == infinite);
+    MAHOQC_CHECK(math::expm1(largest) == infinite);
+    MAHOQC_CHECK(math::expm1(infinite) == infinite);
+    // exp(-2p) is far below half a unit of 1 for the precision p.
+    const Real saturated =
+        math::expm1(math::from_integer<Real>(-2 * scalar_traits<Real>::precision()));
+    MAHOQC_CHECK(agree(saturated, minus_one, function_units));
+    MAHOQC_CHECK(saturated >= minus_one);
+    MAHOQC_CHECK(math::expm1(Real(-largest)) == minus_one);
+    MAHOQC_CHECK(math::expm1(Real(-infinite)) == minus_one);
+
+    // The neighbors of -1 are -1 + epsilon/2 and -1 - epsilon.
+    const Real inside = math::adjacent(minus_one, true);
+    MAHOQC_CHECK(Real(one + inside) == Real(epsilon / Real(2)));
+    MAHOQC_CHECK(agree(math::log1p(inside), math::log(Real(epsilon / Real(2))), function_units));
+    MAHOQC_CHECK(math::log1p(minus_one) == Real(-infinite));
+    for (const Real& outside :
+         {math::adjacent(minus_one, false), Real(-2), Real(-largest), Real(-infinite)}) {
+        const Real undefined = math::log1p(outside);
+        MAHOQC_CHECK(undefined != undefined);
+    }
+    // ln(1 + x) - ln x is below 1/x.
+    MAHOQC_CHECK(agree(math::log1p(largest), top, function_units));
+    MAHOQC_CHECK(math::log1p(infinite) == infinite);
+}
+
 template <RealScalar Real> void test_integer_power() {
     const Real one = Real(1);
     const Real third = one / Real(3);
@@ -242,6 +315,19 @@ template <RealScalar Real> void test_against_reference_values() {
         MAHOQC_CHECK(matches_reference(exact, math::asinh(x), reference::asinh[index]));
         MAHOQC_CHECK(matches_reference(exact, Real(-negative), reference::asinh[index]));
     }
+    // At a tiny argument the reference is tiny as well and the bound is a
+    // multiple of it, so neither a zero nor a lost digit passes.
+    const auto exact_argument = [](const std::array<int, 2>& pair) -> Real {
+        return Real(pair[0]) * math::integer_power(Real(2), Index{pair[1]});
+    };
+    for (std::size_t index = 0; index < reference::expm1_arguments.size(); ++index) {
+        const Real x = exact_argument(reference::expm1_arguments[index]);
+        MAHOQC_CHECK(matches_reference(exact, math::expm1(x), reference::expm1[index]));
+    }
+    for (std::size_t index = 0; index < reference::log1p_arguments.size(); ++index) {
+        const Real x = exact_argument(reference::log1p_arguments[index]);
+        MAHOQC_CHECK(matches_reference(exact, math::log1p(x), reference::log1p[index]));
+    }
     // pi is rounded to nearest in every type.
     MAHOQC_CHECK(math::pi<Real>() == mahoqc::parse_decimal<Real>(reference::pi));
 }
@@ -320,6 +406,7 @@ int main() {
             test_exact_functions<Real>();
             test_elementary_functions<Real>();
             test_inverse_hyperbolic_sine<Real>();
+            test_shifted_exponential_and_logarithm<Real>();
             test_integer_power<Real>();
             test_from_integer<Real>();
             test_against_reference_values<Real>();

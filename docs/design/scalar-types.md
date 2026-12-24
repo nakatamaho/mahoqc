@@ -110,7 +110,7 @@ The result of an operator need not have the type `Real`; it must convert to
 | Group | Functions |
 | --- | --- |
 | Basic | `abs`, `sqrt`, `fma`, `floor`, `ceil`, `min`, `max` |
-| Exponential | `exp`, `log`, `asinh`, `integer_power` |
+| Exponential | `exp`, `expm1`, `log`, `log1p`, `asinh`, `integer_power` |
 | Trigonometric | `sin`, `cos`, `atan2` |
 | Special | `erf`, `erfc` |
 
@@ -122,6 +122,17 @@ listed above, with their accuracy and no additional guarantee: correctly rounded
 for `mpfr`, and to the accuracy of the C library for the other types. A formula
 through `log` and `sqrt` would lose digits near zero and overflow for large
 arguments. The tests use arguments of both kinds.
+
+`expm1(x)` is $e^x-1$ and `log1p(x)` is $\ln(1+x)$, each for a real argument and
+evaluated as one function (owner decision of 2026-12-24). They come from the same
+sources with the same accuracy and no additional guarantee. `expm1` is defined on
+the whole real line. For large negative arguments it approaches $-1$, which is
+also its value at minus infinity. Above the logarithm of the largest number it
+overflows to infinity. `log1p` is defined for $x\ge-1$. It is minus infinity at
+$-1$, a NaN below $-1$, and infinity at infinity. Both keep the sign of a zero,
+and a NaN gives a NaN. The plain differences `exp(x) - 1` and `log(1 + x)` lose
+digits near zero: for $|x|$ below the roundoff nothing is left. The tests compare
+relative to the value, so such a loss fails.
 
 `integer_power(x, n)` is defined for every type by the same sequence of
 multiplications, left-to-right binary exponentiation, followed by one division

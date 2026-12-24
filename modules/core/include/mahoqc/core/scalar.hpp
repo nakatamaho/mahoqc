@@ -77,7 +77,9 @@ concept RealScalar =
         { math::min(x, x) } -> std::convertible_to<Real>;
         { math::max(x, x) } -> std::convertible_to<Real>;
         { math::exp(x) } -> std::convertible_to<Real>;
+        { math::expm1(x) } -> std::convertible_to<Real>;
         { math::log(x) } -> std::convertible_to<Real>;
+        { math::log1p(x) } -> std::convertible_to<Real>;
         { math::asinh(x) } -> std::convertible_to<Real>;
         { math::integer_power(x, Index{2}) } -> std::convertible_to<Real>;
         { math::sin(x) } -> std::convertible_to<Real>;
