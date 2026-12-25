@@ -1,5 +1,6 @@
 // The ROHF reference in semicanonical orbitals, the frozen core of all references and
 // the amplitudes forbidden by symmetry. See docs/verification/cc.md, "Part D".
+#include "../src/triples.hpp"
 #include "handmade.hpp"
 #include "molecule.hpp"
 
@@ -15,6 +16,7 @@ namespace {
 using namespace mahoqc;
 using namespace mahoqc::cc;
 using namespace mahoqc::cc::test;
+using cc::detail::triples;
 using enum scf::Method;
 
 template <typename R> R eps() { return scalar_traits<R>::epsilon(); }
@@ -458,6 +460,18 @@ void same(const std::string& name, const Solution<R>& a, const Solution<R>& b, c
               near<R>(a.energy.singles, b.energy.singles, limit),
           name + ": energies differ");
 }
+// The triples of two solutions of the same molecule.
+template <RealScalar R>
+void same_triples(const std::string& name, const TriplesCorrection<R>& a,
+                  const TriplesCorrection<R>& b, const R& limit) {
+    std::cout << scalar_traits<R>::name << ' ' << name << ": triples " << brief<R>(a.correction)
+              << " Fock part " << brief<R>(a.fock) << " difference "
+              << format_decimal(R(b.correction - a.correction)) << '\n';
+    check(near<R>(a.correction, b.correction, limit) && near<R>(a.connected, b.connected, limit) &&
+              near<R>(a.singles, b.singles, limit) && near<R>(a.fock, b.fock, limit) &&
+              near<R>(a.total_energy, b.total_energy, limit),
+          name + ": triples differ");
+}
 template <RealScalar R>
 void same_levels(const std::string& name, const ScfReference<R>& a, const ScfReference<R>& b,
                  const R& limit) {
@@ -561,7 +575,10 @@ template <RealScalar R> void rotated_classes(const std::string& molecule) {
         const auto& first = frozen == 0 ? before : core;
         same_levels<R>(name, first, after, R(R(4096) * eps<R>()));
         const auto s = run(m, first);
-        same<R>(name, s, run(m, after), first_order<R>());
+        const auto t = run(m, after);
+        same<R>(name, s, t, first_order<R>());
+        same_triples<R>(name, triples(first.space, m.backend, s, tight<R>()),
+                        triples(after.space, m.backend, t, tight<R>()), first_order<R>());
         correlation[static_cast<std::size_t>(frozen)] = s.energy.total();
     }
     check(math::abs(R(correlation[0] - correlation[1])) > R(1) / R(100000),
@@ -806,18 +823,18 @@ void with_group(const char* recipe_name, scf::Method method, const std::string& 
         const std::string all = name + ", core " + std::to_string(frozen);
         const auto x = off.make(form, frozen), y = on.make(form, frozen);
         same_levels<R>(all, x, y, first_order<R>());
-        const auto s = run(off, x);
-        auto t = run(on, y);
-        same<R>(all + ", symmetry", s, t, first_order<R>());
-        check(!check_forbidden(s.amplitudes, x, off.group()), all + ": no group");
-        const auto f = check_forbidden(t.amplitudes, y, on.group());
-        check(f.has_value(), all + ": forbidden amplitudes");
-        forbidden_quality<R>(all, *f);
+        const auto s = solve_with_triples(x, off.group(), off.backend, tight<R>());
+        auto t = solve_with_triples(y, on.group(), on.backend, tight<R>());
+        same<R>(all + ", symmetry", s.ccsd, t.ccsd, first_order<R>());
+        same_triples<R>(all + ", symmetry", s.triples, t.triples, first_order<R>());
+        check(!s.forbidden, all + ": no group");
+        check(t.forbidden.has_value(), all + ": forbidden amplitudes");
+        forbidden_quality<R>(all, *t.forbidden);
         if (method == rohf) {
             step_quality(all, y);
         }
         if (group == "C3" && frozen == 0) {
-            conjugate_pair(all, on, y, t.amplitudes);
+            conjugate_pair(all, on, y, t.ccsd.amplitudes);
         }
     }
 }
@@ -840,6 +857,62 @@ template <RealScalar R> void symmetry_on_and_off() {
         with_group<R>("ch3", rohf, "D3h");
         with_group<R>("lih6", rohf, "C3");
     }
+}
+
+// Another backend that counts what the triples ask for.
+template <RealScalar R> class Counting final : public ContractionBackend<R> {
+  public:
+    using View = linalg::ConstMatrixView<R>;
+    using Shapes = typename ContractionBackend<R>::Shapes;
+    explicit Counting(const ContractionBackend<R>& inner)
+        : ContractionBackend<R>(inner.basis_size()), inner_(inner) {}
+    mutable Index blocks = 0, slices = 0;
+
+  private:
+    Index fock_elements() const override { return inner_.fock_workspace(); }
+    void form_fock(View a, View b, linalg::MatrixView<R> fa, linalg::MatrixView<R> fb,
+                   std::span<R> work) const override {
+        inner_.fock(a, b, fa, fb, work);
+    }
+    Index block_elements(const Shapes& k) const override { return inner_.block_workspace(k); }
+    void form_block(Spin s, Spin u, const std::array<Coefficient<R>, 4>& k, std::span<R> result,
+                    std::span<R> work) const override {
+        ++blocks;
+        inner_.block(s, u, k[0], k[1], k[2], k[3], result, work);
+    }
+    Index ladder_elements(const LadderShape& s) const override {
+        return inner_.pair_ladder_workspace(s);
+    }
+    void stream_ladder(const LadderRequest<R>& request,
+                       const std::function<void(const PairProjection<R>&)>& consumer,
+                       std::span<R> work) const override {
+        inner_.pair_ladder(request, consumer, work);
+    }
+    Index slice_elements(Index b, Index d, Index c) const override {
+        return inner_.hole_slice_workspace(b, d, c);
+    }
+    void form_slice(Spin s, Spin u, View b, View d, View c, View k, std::span<R> result,
+                    std::span<R> work) const override {
+        using enum IndexClass;
+        ++slices;
+        inner_.hole_slice(s, u, {b, particle}, {d, particle}, {c, particle}, {k, hole}, 0, result,
+                          work);
+    }
+    const ContractionBackend<R>& inner_;
+};
+
+// CCSD(T) of a reference whose amplitudes break the symmetry of its labels: CCSD is
+// solved, and the triples are not begun, though there are some.
+template <RealScalar R>
+void refused_before_the_triples(const Molecular<R>& m, const ScfReference<R>& r) {
+    const Counting<R> backend(m.backend);
+    fails([&] { solve_with_triples(r, m.group(), backend, SolverOptions<R>{}); },
+          ErrorKind::numerical_failure, "CCSD norm of the forbidden ");
+    check(backend.blocks > 0 && backend.slices == 0,
+          "forbidden amplitudes: " + std::to_string(backend.slices) + " slices after " +
+              std::to_string(backend.blocks) + " blocks");
+    check(cc::detail::triples_plan(r.space, m.backend.basis_size()) > 0,
+          "forbidden amplitudes: there is no triple");
 }
 
 // Amplitudes that do not have the symmetry of the labels.
@@ -993,6 +1066,7 @@ template <RealScalar R> void forbidden_refusals() {
               "fh: a rotation inside the virtual space");
         fails([&] { check_forbidden(broken.amplitudes, r, m.group()); },
               ErrorKind::numerical_failure, "CCSD norm of the forbidden ");
+        refused_before_the_triples(m, r);
         fails([&] { check_forbidden(s.amplitudes, r, {&m.symmetric->adapted, nullptr}); },
               ErrorKind::internal_error, "inconsistent");
     }
@@ -1009,6 +1083,7 @@ template <RealScalar R> void forbidden_refusals() {
                 labels.end());
     fails([&] { check_forbidden(s.amplitudes, r, open.group()); }, ErrorKind::numerical_failure,
           "CCSD norm of the forbidden ");
+    refused_before_the_triples(open, r);
 }
 
 // CH2, Watts, Gauss and Bartlett (1993), table I, with the data of Bauschlicher and
@@ -1016,7 +1091,7 @@ template <RealScalar R> void forbidden_refusals() {
 // bauschlicher-taylor-1986): carbon 1s frozen, to half a unit of the last digit. The
 // energies of the singlet are printed with the integer part -38; see
 // docs/verification/cc.md, "Published CH2".
-template <RealScalar R> void methylene() {
+template <RealScalar R> void methylene(bool singlet_only) {
     const auto molecule = [](const char* x, const char* z, const char* d, Index a, Index b) {
         Recipe r{
             "ch2",
@@ -1052,30 +1127,41 @@ template <RealScalar R> void methylene() {
                  singlet = molecule("1.644403", "1.32213", "0.51", 4, 4);
     const R half = parse_decimal<R>("0.501e-6");
     const auto published = [&](const Recipe& r, scf::Method method, const char* scf,
-                               const char* printed) {
-        const R ccsd = parse_decimal<R>(printed);
+                               const char* printed, const char* printed_triples) {
+        const R ccsd = parse_decimal<R>(printed), corrected = parse_decimal<R>(printed_triples);
         const Molecular<R> m(r, Setup{method, 1});
         check(m.space().spins[0].fock.rows() == 25, "ch2: 26 functions");
-        const auto s = solve(m.space(), m.backend, SolverOptions<R>{});
+        const auto [s, forbidden, e, memory] =
+            solve_with_triples(m.reference, m.group(), m.backend, SolverOptions<R>{});
         std::cout << std::setprecision(12) << "ch2 SCF " << m.result.total << " CCSD "
                   << s.total_energy << " published " << ccsd << " difference "
                   << s.total_energy - ccsd << " evaluations " << s.history.size() << '\n';
         check(scf == nullptr || math::abs(m.result.total - parse_decimal<R>(scf)) <= half,
               "ch2: published SCF");
         check(math::abs(s.total_energy - ccsd) <= half, "ch2: published CCSD");
+        std::cout << "ch2 CCSD(T) " << e.total_energy << " published " << corrected
+                  << " difference " << e.total_energy - corrected << " singles " << e.singles
+                  << " Fock " << e.fock << '\n';
+        check(math::abs(e.total_energy - corrected) <= half, "ch2: published CCSD(T)");
         if (method == rohf) {
             step_quality("ch2", m.reference);
+            check(math::abs(e.fock) > R(8) * half, "ch2: the Fock term counts");
         }
         if (method == rhf) {
             const auto one = m.make(Formulation::closed_shell, 1);
-            const auto closed = solve(one.space, m.backend, SolverOptions<R>{});
-            check(math::abs(closed.total_energy - ccsd) <= half,
+            const auto closed = solve_with_triples(one, m.group(), m.backend, SolverOptions<R>{});
+            check(math::abs(closed.ccsd.total_energy - ccsd) <= half,
                   "ch2: published CCSD, closed shell");
+            check(math::abs(closed.triples.total_energy - corrected) <= half,
+                  "ch2: published CCSD(T), closed shell");
         }
     };
-    published(triplet, uhf, nullptr, "-39.044170");
-    published(triplet, rohf, "-38.927947", "-39.044087");
-    published(singlet, rhf, "-38.886297", "-39.023639");
+    if (singlet_only) {
+        published(singlet, rhf, "-38.886297", "-39.023639", "-39.026310");
+    } else {
+        published(triplet, uhf, nullptr, "-39.044170", "-39.045900");
+        published(triplet, rohf, "-38.927947", "-39.044087", "-39.045856");
+    }
 }
 
 template <RealScalar R> void models() {
@@ -1088,7 +1174,6 @@ template <RealScalar R> void molecules() {
     rotated_classes<R>("beh");
     rotated_classes<R>("lih-triplet");
     special_cases<R>();
-    symmetry_on_and_off<R>();
     if (scalar_traits<R>::precision() <= 53) {
         forbidden_refusals<R>();
     }
@@ -1106,25 +1191,32 @@ int main(int argc, char** argv) {
         if (mode == "types") {
             all<Binary32>();
             all<Binary64>();
+        } else if (mode == "symmetry") {
+            symmetry_on_and_off<Binary32>();
+            symmetry_on_and_off<Binary64>();
 #if defined(MAHOQC_ENABLE_BINARY128)
         } else if (mode == "binary128") {
             all<Binary128>();
+            symmetry_on_and_off<Binary128>();
 #endif
 #if defined(MAHOQC_ENABLE_MPFR)
-        } else if (mode == "mpfr") { // in three parts, for the time of each
+        } else if (mode == "mpfr") { // in four parts, for the time of each
             special_cases<MultiPrecision>();
         } else if (mode == "mpfr-symmetry") {
             symmetry_on_and_off<MultiPrecision>();
         } else if (mode == "mpfr-classes") {
             models<MultiPrecision>();
             rotated_classes<MultiPrecision>("beh");
+        } else if (mode == "mpfr-classes-lih") {
             rotated_classes<MultiPrecision>("lih-triplet");
 #endif
         } else if (mode == "ch2") {
-            methylene<Binary64>();
+            methylene<Binary64>(false);
+        } else if (mode == "ch2-singlet") {
+            methylene<Binary64>(true);
         } else {
-            check(false,
-                  "usage: test_cc_reference types|binary128|mpfr|mpfr-symmetry|mpfr-classes|ch2");
+            check(false, "usage: test_cc_reference types|symmetry|binary128|mpfr|mpfr-symmetry|"
+                         "mpfr-classes|mpfr-classes-lih|ch2|ch2-singlet");
         }
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';

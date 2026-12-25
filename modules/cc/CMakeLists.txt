@@ -3,9 +3,11 @@
 # the memory plan. Part B, second step: the solver, which uses the DIIS of scf, and
 # the RHF and UHF references, which use the measurements of posthf. Part C: the
 # closed-shell residual in the same solver, and the T1 diagnostic. Part D: the ROHF
-# reference, the frozen core and the amplitudes forbidden by symmetry.
+# reference, the frozen core and the amplitudes forbidden by symmetry. Part E: the
+# triples correction in both forms, and CCSD(T) in one call.
 add_library(mahoqc_cc src/ao_backend.cpp src/closed_shell.cpp src/diagnostics.cpp src/forbidden.cpp src/instances.cpp
-    src/memory.cpp src/residual.cpp src/scf_reference.cpp src/solver.cpp)
+    src/memory.cpp src/residual.cpp src/scf_reference.cpp src/solver.cpp
+    src/triples.cpp)
 add_library(mahoqc::cc ALIAS mahoqc_cc)
 target_include_directories(mahoqc_cc PUBLIC include)
 target_link_libraries(mahoqc_cc PUBLIC mahoqc::core mahoqc::linalg mahoqc::scf mahoqc::posthf
@@ -78,8 +80,20 @@ if(MAHOQC_ENABLE_MPFR)
     set_tests_properties(cc-closed-shell-mpfr PROPERTIES LABELS "M9;cc")
 endif()
 
+# The triples in both forms against the fixture, the definition and each other, and
+# the public call against its steps. It reads their private header.
+add_executable(test_cc_triples tests/test_triples.cpp)
+target_link_libraries(test_cc_triples PRIVATE mahoqc::cc mahoqc_warnings)
+add_test(NAME cc-triples COMMAND test_cc_triples ${cc_fixture} types)
+set_tests_properties(cc-triples PROPERTIES LABELS "M9;cc")
+if(MAHOQC_ENABLE_MPFR)
+    add_test(NAME cc-triples-mpfr COMMAND test_cc_triples ${cc_fixture} mpfr)
+    set_tests_properties(cc-triples-mpfr PROPERTIES LABELS "M9;cc")
+endif()
+
 # SCF references and the solver on molecules, with the full CI of ci and the
-# published energies of water in binary64.
+# published energies of water in binary64. water-triples has the comparison of both forms
+# of water, CCSD and triples, with tight thresholds.
 add_executable(test_cc_molecules tests/test_molecules.cpp)
 target_link_libraries(test_cc_molecules PRIVATE mahoqc::cc mahoqc::ci mahoqc::posthf mahoqc::integrals
     mahoqc_warnings)
@@ -87,8 +101,10 @@ add_test(NAME cc-molecules COMMAND test_cc_molecules types)
 foreach(geometry R 2R)
     add_test(NAME cc-water-${geometry} COMMAND test_cc_molecules water
         ${CMAKE_BINARY_DIR}/${MAHOQC_BASIS_DATA_INSTALL_DIRECTORY} ${geometry})
+    add_test(NAME cc-water-triples-${geometry} COMMAND test_cc_molecules water-triples
+        ${CMAKE_BINARY_DIR}/${MAHOQC_BASIS_DATA_INSTALL_DIRECTORY} ${geometry})
 endforeach()
-set_tests_properties(cc-molecules cc-water-R cc-water-2R PROPERTIES LABELS "M9;cc")
+set_tests_properties(cc-molecules cc-water-R cc-water-2R cc-water-triples-R cc-water-triples-2R PROPERTIES LABELS "M9;cc")
 if(MAHOQC_ENABLE_MPFR)
     add_test(NAME cc-molecules-mpfr COMMAND test_cc_molecules mpfr)
     set_tests_properties(cc-molecules-mpfr PROPERTIES LABELS "M9;cc")
@@ -100,8 +116,10 @@ add_executable(test_cc_reference tests/test_reference.cpp)
 target_link_libraries(test_cc_reference PRIVATE mahoqc::cc mahoqc::ci mahoqc::posthf mahoqc::integrals
     mahoqc::symmetry mahoqc_warnings)
 add_test(NAME cc-reference COMMAND test_cc_reference types)
+add_test(NAME cc-reference-symmetry COMMAND test_cc_reference symmetry)
 add_test(NAME cc-ch2 COMMAND test_cc_reference ch2)
-set_tests_properties(cc-reference cc-ch2 PROPERTIES LABELS "M9;cc")
+add_test(NAME cc-ch2-singlet COMMAND test_cc_reference ch2-singlet)
+set_tests_properties(cc-reference cc-reference-symmetry cc-ch2 cc-ch2-singlet PROPERTIES LABELS "M9;cc")
 if(MAHOQC_ENABLE_BINARY128)
     add_test(NAME cc-reference-binary128 COMMAND test_cc_reference binary128)
     set_tests_properties(cc-reference-binary128 PROPERTIES LABELS "M9;cc")
@@ -110,7 +128,9 @@ if(MAHOQC_ENABLE_MPFR)
     add_test(NAME cc-reference-mpfr COMMAND test_cc_reference mpfr)
     add_test(NAME cc-reference-mpfr-symmetry COMMAND test_cc_reference mpfr-symmetry)
     add_test(NAME cc-reference-mpfr-classes COMMAND test_cc_reference mpfr-classes)
+    add_test(NAME cc-reference-mpfr-classes-lih COMMAND test_cc_reference mpfr-classes-lih)
     set_tests_properties(cc-reference-mpfr cc-reference-mpfr-symmetry cc-reference-mpfr-classes
+        cc-reference-mpfr-classes-lih
         PROPERTIES LABELS "M9;cc")
 endif()
 
@@ -125,6 +145,10 @@ target_link_libraries(measure_cc_residual PRIVATE mahoqc::cc mahoqc_warnings)
 # Prints the times of one residual recorded in docs/verification/cc.md; not a test.
 add_executable(measure_cc_closed_shell EXCLUDE_FROM_ALL tests/measure_closed_shell.cpp)
 target_link_libraries(measure_cc_closed_shell PRIVATE mahoqc::cc mahoqc_warnings)
+
+# Prints the times of the triples recorded in docs/verification/cc.md; not a test.
+add_executable(measure_cc_triples EXCLUDE_FROM_ALL tests/measure_triples.cpp)
+target_link_libraries(measure_cc_triples PRIVATE mahoqc::cc mahoqc_warnings)
 
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
@@ -150,6 +174,12 @@ if(Python3_Interpreter_FOUND)
                      $<TARGET_FILE:test_cc_molecules> ${CMAKE_SOURCE_DIR}/tools/reference/cc-oracle.py
                      beh-uhf beh lih-triplet)
     set_tests_properties(cc-oracle-core PROPERTIES LABELS "M9;cc;oracle" SKIP_RETURN_CODE 77)
+    # The triples of a converged ROHF solution with a frozen core for each spin.
+    add_test(NAME cc-oracle-triples
+             COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_converged_oracle.py
+                     --triples $<TARGET_FILE:test_cc_molecules>
+                     ${CMAKE_SOURCE_DIR}/tools/reference/cc-oracle.py beh)
+    set_tests_properties(cc-oracle-triples PROPERTIES LABELS "M9;cc;oracle" SKIP_RETURN_CODE 77)
     add_test(NAME symbolic-cc
              COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_cc.py
                      --only 1 2 3 4 5 6 7 9 10)

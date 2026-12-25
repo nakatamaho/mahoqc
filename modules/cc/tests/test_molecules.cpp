@@ -1,6 +1,7 @@
 // The references of SCF calculations and the solver on molecules. The full CI
 // roots come from mahoqc-ci's library, which shares no equation with cc.
 // See docs/verification/cc.md, "Part B, second step".
+#include "../src/triples.hpp"
 #include "closed_model.hpp"
 #include "handmade.hpp"
 #include "molecule.hpp"
@@ -18,6 +19,7 @@ namespace {
 using namespace mahoqc;
 using namespace mahoqc::cc;
 using namespace mahoqc::cc::test;
+using cc::detail::triples;
 using linalg::Matrix;
 
 template <typename R> R eps() { return scalar_traits<R>::epsilon(); }
@@ -114,12 +116,14 @@ template <RealScalar R> void unrestricted() {
 // One RHF reference, both formulations: the results, and the rows as
 // compare_histories says. The iterations are the same function of the same numbers,
 // but with eight vectors rounding may select another number of DIIS pairs. Their
-// thresholds are therefore below the limit of the results.
+// thresholds are therefore below the limit of the results. Returns the solutions of the
+// closed shell and of the spin blocks.
 template <RealScalar R>
-void compare_formulations(const std::string& name, const ReferenceSpace<R>& both,
-                          const ReferenceSpace<R>& one, const AoBackend<R>& backend,
-                          const SolverOptions<R>& options, const R& limit) {
-    const auto a = solve(one, backend, options), b = solve(both, backend, options);
+std::pair<Solution<R>, Solution<R>>
+compare_formulations(const std::string& name, const ReferenceSpace<R>& both,
+                     const ReferenceSpace<R>& one, const AoBackend<R>& backend,
+                     const SolverOptions<R>& options, const R& limit) {
+    auto a = solve(one, backend, options), b = solve(both, backend, options);
     check(a.amplitudes.closed_shell() && !b.amplitudes.closed_shell(), name + ": forms");
     const auto distance = [](const R& x, const R& y) -> R { return math::abs(R(x - y)); };
     const Aligned<R> rows = compare_histories<R>(a, b, options, limit, name);
@@ -131,9 +135,10 @@ void compare_formulations(const std::string& name, const ReferenceSpace<R>& both
     const auto x = t1_diagnostic(a.amplitudes, scf::Method::rhf),
                y = t1_diagnostic(b.amplitudes, scf::Method::rhf);
     check(x && y, name + ": T1 diagnostic");
-    std::cout << scalar_traits<R>::name << ' ' << name << " closed shell - spin blocks, in e: "
-              << "total " << format_decimal(R((a.total_energy - b.total_energy) / eps<R>()))
-              << " parts " << format_decimal(R(parts / eps<R>())) << " amplitudes "
+    std::cout << scalar_traits<R>::name << ' ' << name
+              << " closed shell - spin blocks, in e: " << "total "
+              << format_decimal(R((a.total_energy - b.total_energy) / eps<R>())) << " parts "
+              << format_decimal(R(parts / eps<R>())) << " amplitudes "
               << format_decimal(R(amplitudes / eps<R>())) << " correlation "
               << format_decimal(R(correlation / eps<R>())) << "; " << rows.rows
               << " rows: residual " << format_decimal(R(rows.residual / eps<R>())) << " energy "
@@ -146,6 +151,7 @@ void compare_formulations(const std::string& name, const ReferenceSpace<R>& both
               distance(*x, *y) <= limit &&
               distance(a.total_energy, b.total_energy) <= R(limit + R(4) * eps<R>() * size),
           name + ": the formulations differ");
+    return {std::move(a), std::move(b)};
 }
 
 template <RealScalar R> void formulations() {
@@ -590,14 +596,47 @@ template <RealScalar R> void water(const std::string& library, std::string_view 
         const auto closed = solve(one.space, m.backend, SolverOptions<R>{});
         check(math::abs(closed.total_energy - published) <= parse_decimal<R>("0.501e-6"),
               "water, closed shell: published energy");
-        compare_formulations<R>("water", m.space(), one.space, m.backend, tight<R>(R(128)),
-                                R(R(256) * eps<R>()));
     };
     if (geometry == "R") {
         energy("1.5152608290494988718", "1.0499011965171891144", "-76.238116");
     } else {
         energy("3.0305216580989977437", "2.0998023930343782289", "-75.929633");
     }
+}
+
+// Both forms of water from one RHF result with amplitudes that converge to rounding: the
+// CCSD solutions, and their triples. The full CI energies of MEST, p. 673, are context: CCSD(T) is
+// above at R and, as expected of it, below at 2R. No digits are compared.
+template <RealScalar R> void water_triples(const std::string& library, std::string_view geometry) {
+    basis::DataLocation location;
+    location.environment_value = library;
+    const bool far = geometry != "R";
+    const Recipe r = far ? water_recipe("3.0305216580989977437", "2.0998023930343782289")
+                         : water_recipe("1.5152608290494988718", "1.0499011965171891144");
+    const Molecular<R> m(
+        r, Setup{r.method, 0, false, Formulation::spin_orbital, &location, "cc-pVDZ"});
+    const auto one =
+        make_reference(m.problem, m.options, m.result, Formulation::automatic, 0, m.group());
+    const SolverOptions<R> o = tight<R>(R(128));
+    const auto [closed, blocks] =
+        compare_formulations<R>("water", m.space(), one.space, m.backend, o, R(R(256) * eps<R>()));
+    const auto a = triples(one.space, m.backend, closed, o),
+               b = triples(m.space(), m.backend, blocks, o);
+    const R root = parse_decimal<R>(far ? "-75.951665" : "-76.241860");
+    std::cout << "water " << geometry << std::setprecision(12) << " CCSD(T) " << a.total_energy
+              << " full CI " << root << " triples " << a.correction << " singles " << a.singles
+              << " Fock " << a.fock << "; closed shell - spin blocks, in e:";
+    using E = TriplesCorrection<R>;
+    for (const auto part : {&E::correction, &E::connected, &E::singles, &E::fock}) {
+        const R off = a.*part - b.*part;
+        std::cout << ' ' << std::setprecision(3) << off / eps<R>();
+        check(math::abs(off) <= R(256) * eps<R>(), "water: the triples of the forms differ");
+    }
+    std::cout << '\n';
+    check(math::abs(a.total_energy - b.total_energy) <= R(512) * eps<R>() * R(76),
+          "water: the total energies of the forms differ");
+    check((a.total_energy < root) == far && math::abs(a.total_energy - root) < R(1) / R(100),
+          "water: CCSD(T) and full CI");
 }
 
 // A case for cc-oracle.py --evaluate: the integrals over the SCF orbitals, the
@@ -732,6 +771,11 @@ template <RealScalar R> void dump(const std::string& name) {
     vector("t1", "t2", s.amplitudes);
     line("reference", m.space().reference_energy);
     line("energy", s.total_energy);
+    const auto e = triples(m.space(), m.backend, s, options);
+    line("numeric", "triples", "doubles", e.connected);
+    line("numeric", "triples", "singles", e.singles);
+    line("numeric", "triples", "fock", e.fock);
+    line("numeric", "triples", "total", e.correction);
     vector("omega1", "omega2", last.omega);
     std::cout << "end " << name << ' ' << count << '\n';
     std::cerr << name << ": residual " << s.history.back().residual << '\n';
@@ -765,10 +809,13 @@ int main(int argc, char** argv) {
 #endif
         } else if (mode == "water" && argc == 4) {
             water<Binary64>(argv[2], argv[3]);
+        } else if (mode == "water-triples" && argc == 4) {
+            water_triples<Binary64>(argv[2], argv[3]);
         } else if (mode == "dump" && argc == 3) {
             dump<Binary64>(argv[2]);
         } else {
-            check(false, "usage: test_cc_molecules types|mpfr|water DATA R|2R|dump NAME");
+            check(false, "usage: test_cc_molecules types|mpfr|water DATA R|2R|water-triples DATA "
+                         "R|2R|dump NAME");
         }
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';

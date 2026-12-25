@@ -68,6 +68,45 @@ template <typename Scalar> class SpinOrbitals {
     }
 
     Index size() const { return n_; }
+    // CC-EQ-028 for the undressed integrals, which are those of an object without
+    // singles; t_I^A comes from `singles`. Orbitals are numbers of the list, frozen
+    // ones included, whose doubles are zero.
+    struct Numerator {
+        Scalar connected{}, singles{}, fock{};
+    };
+    Numerator numerator(const SpinOrbitals& singles, const std::array<Index, 3>& holes,
+                        const std::array<Index, 3>& particles) const {
+        Numerator r;
+        for (std::size_t p = 0; p < 3; ++p) {
+            for (std::size_t q = 0; q < 3; ++q) {
+                std::array<Index, 3> h = holes, e = particles; // exchanges of the first with p, q
+                std::swap(h[0], h[p]);
+                std::swap(e[0], e[q]);
+                const auto [i, j, k] = h;
+                const auto [a, b, c] = e;
+                const Scalar sign((p == 0) == (q == 0) ? 1 : -1);
+                for (Index d = 0; d < n_ - o_; ++d) {
+                    r.connected += sign * t2_(a, d, j, k) * g_(o_ + b, o_ + c, o_ + d, i);
+                }
+                for (Index l = 0; l < o_; ++l) {
+                    r.connected -= sign * t2_(b, c, i, l) * g_(l, o_ + a, j, k);
+                }
+                r.singles += sign * singles.t1_(a, i) * g_(o_ + b, o_ + c, j, k);
+                r.fock += sign * f_(o_ + a, i) * t2_(b, c, j, k);
+            }
+        }
+        return r;
+    }
+    // The place of an orbital of a spin in the list, holes and particles from zero.
+    Index place(std::size_t spin, bool occupied, Index number) const {
+        for (Index p = 0; p < n_; ++p) {
+            if (list_[at(p)].spin == spin && list_[at(p)].number == number) {
+                return occupied ? p : p - o_;
+            }
+        }
+        check(false, "no such orbital");
+        return 0;
+    }
     Scalar energy() const { // CC-EQ-007 without the nuclear repulsion
         const Scalar half = fraction(2), quarter = fraction(4);
         Scalar one(0), two(0), pairs(0);

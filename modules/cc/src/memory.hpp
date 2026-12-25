@@ -33,6 +33,10 @@ struct CcsdPlan {
 CcsdPlan plan_spin_blocks(Index n, OrbitalCounts alpha, OrbitalCounts beta, Index diis_size);
 CcsdPlan plan_closed_shell(Index n, OrbitalCounts spatial, Index diis_size);
 
+// Numbers of elements of the triples, which follow CCSD; zero without a triple.
+Index plan_triples_spin_blocks(Index n, OrbitalCounts alpha, OrbitalCounts beta);
+Index plan_triples_closed_shell(Index n, OrbitalCounts spatial);
+
 // The bytes of all live arrays. Every charged array is made through it.
 class Counter {
   public:

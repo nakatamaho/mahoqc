@@ -1,6 +1,6 @@
 # Coupled cluster: the `cc` module and `mahoqc-cc`
 
-M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Part A is implemented, reviewed and judged (AI agents, 2026-12-24): the [neutral interfaces](#neutral-interfaces), the C++ module with [amplitudes](#amplitudes), [interface](#contraction-interface) and [AO backend](#ao-backend), and the [verifier and mathematical checks](../verification/cc.md#record-part-a-verifier). Part B is implemented, reviewed and judged (AI agents, 2026-12-25; [corrections](../verification/cc.md#record-part-b-fixes)), in two steps: the residual and energy in [spin blocks](#residual) and the [memory plan](#memory) of CCSD ([record](../verification/cc.md#record-part-b-first-step)); the [solver](#solver) with its DIIS and the RHF and UHF [references](#reference) ([record](../verification/cc.md#record-part-b-second-step)). Part C, the [closed-shell residual](#closed-shell-residual), its form of the solver and [`t1_diagnostic`](#t1-diagnostic), is implemented, reviewed and judged (AI agents, 2026-12-25; [record](../verification/cc.md#record-part-c), [corrections](../verification/cc.md#record-part-c-fixes)). Part D, the ROHF [reference](#reference), the frozen core of all references and the [symmetry check](#symmetry), is implemented, reviewed and judged (AI agents, 2026-12-25; [record](../verification/cc.md#record-part-d), [corrections](../verification/cc.md#record-part-d-fixes)). Parts E to G are not implemented. This document maps the
+M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Part A is implemented, reviewed and judged (AI agents, 2026-12-24): the [neutral interfaces](#neutral-interfaces), the C++ module with [amplitudes](#amplitudes), [interface](#contraction-interface) and [AO backend](#ao-backend), and the [verifier and mathematical checks](../verification/cc.md#record-part-a-verifier). Part B is implemented, reviewed and judged (AI agents, 2026-12-25; [corrections](../verification/cc.md#record-part-b-fixes)), in two steps: the residual and energy in [spin blocks](#residual) and the [memory plan](#memory) of CCSD ([record](../verification/cc.md#record-part-b-first-step)); the [solver](#solver) with its DIIS and the RHF and UHF [references](#reference) ([record](../verification/cc.md#record-part-b-second-step)). Part C, the [closed-shell residual](#closed-shell-residual), its form of the solver and [`t1_diagnostic`](#t1-diagnostic), is implemented, reviewed and judged (AI agents, 2026-12-25; [record](../verification/cc.md#record-part-c), [corrections](../verification/cc.md#record-part-c-fixes)). Part D, the ROHF [reference](#reference), the frozen core of all references and the [symmetry check](#symmetry), is implemented, reviewed and judged (AI agents, 2026-12-25; [record](../verification/cc.md#record-part-d), [corrections](../verification/cc.md#record-part-d-fixes)). Part E, the [triples](#triples) in both forms with their memory plan, is implemented, reviewed and judged (AI agents, 2026-12-25; [record](../verification/cc.md#record-part-e), [corrections](../verification/cc.md#record-part-e-fixes)). Parts F and G are not implemented. This document maps the
 [formulation](../formulation/cc/cc.md) to software; it defines no mathematics.
 See the [derivation](../derivations/cc/cc.md), the [notes](../notes/cc/m9-cc-notes.md) with the owner
 decisions, and the [verification plan](../verification/cc.md).
@@ -81,7 +81,7 @@ Public types, all templated over the scalar:
 | `ContractionBackend<Scalar>` | The [interface](#contraction-interface) |
 | `residual(space, backend, amplitudes)` | Residual and correlation energy; no state, no knowledge of the solver |
 | `solve(space, backend, options)` | Converged amplitudes, energies and history; after `not_converged` only an internal trace for tests |
-| `triples(space, backend, amplitudes)` | $E_{(\mathrm T)}$ and its components |
+| `solve_with_triples(reference, group, backend, options)` | CCSD(T) in one call: all refusals that need no amplitudes, the iteration, `check_forbidden`, then $E_{(\mathrm T)}$ and its components ([interface](#triples-interface)); clarified in implementation (M9 part E) |
 
 <a id="formulations"></a>
 ## Formulations
@@ -264,6 +264,7 @@ $n$ is the number of AO functions. The ladder costs a factor $(n/v)^4$ more than
 in the loop $i\ge j\ge k$ the slice of $i$ is made once per $i$, that of $j$ once per pair with $j<i$, that of $k$ once per triple with $k<j$. The inner slice is therefore repeated for every outer pair.
 For spin blocks, per spin $\sigma$: equal spins $(o_{\sigma}-2)+\binom{o_{\sigma}-1}2+\binom{o_{\sigma}}3$ slices of size $v_{\sigma}^3$; mixed, with the loop order $i<j$ and then $k$, two slices for each of $o_{\sigma}-1$ holes $i$ and of $\binom{o_{\sigma}}2$ pairs and one for each of
 $\binom{o_{\sigma}}2o_{\bar\sigma}$ triples. Counts of spins without triples are zero. A slot for all holes would remove the repetition and need $ov^3$ elements; M9 does not have it.
+Contractions in spin blocks (clarified in implementation (M9 part E)): $3(v_s^4+o_sv_s^3)$ for a hole triple of equal spins, and $3v_s^3v_u+2v_s^2v_u^2+(3o_s+2o_u)v_s^2v_u$ for a mixed one, which is $5(v^4+ov^3)$ for equal spaces. A slice that is still held for the same hole is not made again, so the numbers of slices are upper bounds.
 
 <a id="residual"></a>
 ## Residual
@@ -379,6 +380,29 @@ Runs only after convergence, for `cc.model` `ccsd(t)`. Undressed integrals, ener
 - Per hole triple one compensated sum for the total and one for each reported part, in fixed index order and with the [range rule](#residual); triples are added with compensation in loop order. Reported parts: the connected part ($W^{\ast}W$), the singles part ($t_1V$ in $U$) and the Fock part ($fT_2$ in $U$), so that a user can see the size of the ROHF term.
 - The sign of $E_{(\mathrm T)}$ is not checked. A value below full CI is possible and is not an error.
 
+<a id="triples-interface"></a>
+**Interface** (clarified in implementation (M9 part E)). CCSD(T) is one public call, `solve_with_triples(reference, group, backend, options)` in [`triples.hpp`](../../modules/cc/include/mahoqc/cc/triples.hpp). It takes no solution from outside: amplitudes that belong to orbitals of another phase would give a wrong correction that no test of energies or shapes notices. No argument has a default. It makes these steps in this order and ends with the first failure:
+
+| Step | Contract |
+| --- | --- |
+| `check_triples` | Before the iteration and any request to the backend: options and shapes (`internal_error`); denominators of singles, doubles and triples, reference energy (`numerical_failure`); both plans against `memory_limit` (`invalid_input` at `cc.memory_mib`, with both numbers of bytes; a plan equal to the limit is accepted). Makes no charged array |
+| [`solve`](#solver) | CCSD in the form of the reference |
+| [`check_forbidden`](#symmetry) | Before any work for the triples |
+| `triples` | Options and shapes; a solution that is not one of this space (`internal_error`); a last evaluation that does not meet the thresholds of the options (`not_converged`, with its residual and, if there is one, its energy change); denominators and plans again; numbers that are not finite |
+
+The result holds the CCSD solution, the norms of the forbidden amplitudes (empty without symmetry), the correction with its parts `connected`, `singles` and `fock`, the total energy with the reference, the planned and the peak bytes, and both plans.
+Two preconditions are not tested: the backend holds the integrals of this reference, and the group is that given to `make_reference`.
+
+- `check_triples` and `triples` are private to the module. Tests call them; a program cannot leave one out or exchange them.
+- `solve` compares only the CCSD plan with the limit, and knows no symmetry.
+- What shows that a solution belongs to the space: its shapes, the energy of its last row, and its total energy, which contains the reference energy. They are tested before the convergence. An empty history is accepted only without an excitation; with one it is `not_converged`.
+- The denominator of **every** triple that the energy sums is tested, with nonzero numerator or not, before an array is made. Test and energy use one traversal of the particles; a particle that occurs twice in one spin is no triple and refuses nothing. The message names holes and particles, counted from one among the active orbitals of their spin. The gap limit must be finite and not negative, and $3g$ finite if there is a triple.
+- The particles are restricted like the holes, $a<b<c$ for equal spins and $a<b$ with all $c$ for mixed ones, so that the weights of [`CC-EQ-032`](../formulation/cc/cc.md#cc-eq-032) cancel. In the closed shell all particles are summed and tested, equal ones included, and the factor $\tfrac13g_{ijk}$ is 2 for three different holes and 1 otherwise.
+- The numerators of equal and of mixed spins are formed for all particles and are antisymmetric by construction. The integrals $(lj\vert ck)$ are the complex conjugates of the stored $(jl\vert kc)$ ([access](#array-access)).
+- Without a possible triple the backend is asked for nothing, the plan and the peak are zero, and correction and parts are exactly zero, whatever the limit.
+- The range rule: each factor and the denominator are written as $mB^k$ with a power of two $B$ and $1/h\le\lvert m\rvert\le h$, $B=h^2$, and the sum carries its own exponent. No division by a maximum is made. The correction of the compensated sum follows the exponent.
+- The private overload for given amplitudes, which need not solve anything, exists also for the complex types and shows the numerators to an observer. Tests use it.
+
 <a id="symmetry"></a>
 ## Point groups
 
@@ -388,7 +412,7 @@ $8\sqrt e\max(1,\lVert t\rVert)$. Reason: forbidden integrals are rounding error
 **not** set to zero, since that would hide the fault. With symmetry off the member is null. Labels of semicanonical orbitals are those of the species in which they were diagonalized. The frozen copies of the two spins may belong to different species. The rank test does not cover forbidden combinations of partners inside an allowed quartet of
 degenerate species; the comparison with symmetry off does.
 
-Clarified in implementation (M9 part D): the check is the function [`check_forbidden`](../../modules/cc/include/mahoqc/cc/forbidden.hpp) of its own, which a program calls after `solve` and before the triples; the solver knows no symmetry. It works in both formulations with the weights of [`CC-EQ-022`](../formulation/cc/cc.md#cc-eq-022), so that the norms of a closed shell are those of its spin blocks. $\lVert t\rVert$ is the norm of all amplitudes, and the limit applies to each of the two norms; singles are tested first.
+Clarified in implementation (M9 part D): the check is the function [`check_forbidden`](../../modules/cc/include/mahoqc/cc/forbidden.hpp) of its own; the solver knows no symmetry. For `ccsd` the program calls it after `solve`; for `ccsd(t)` [`solve_with_triples`](#triples-interface) does so before the triples (clarified in implementation (M9 part E)). It works in both formulations with the weights of [`CC-EQ-022`](../formulation/cc/cc.md#cc-eq-022), so that the norms of a closed shell are those of its spin blocks. $\lVert t\rVert$ is the norm of all amplitudes, and the limit applies to each of the two norms; singles are tested first.
 Before anything else, also with symmetry off, it requires that amplitudes and reference have the same form and, for both spins, the same numbers of active orbitals, and that both members of the group are given or neither. Without a group the labels of both spins must be empty: a reference with labels and a forgotten group is `internal_error`, not a null result. With symmetry off the amplitudes are not read. That the group is that of the reference is a precondition.
 The rank is decided once for each quartet of species that occurs. A range of products or sums that the rank decision cannot represent is `unsupported`, as in M6; a rank that is not resolved is `numerical_failure`.
 

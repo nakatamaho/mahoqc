@@ -80,6 +80,48 @@ CcsdPlan plan_spin_blocks(Index n, OrbitalCounts alpha, OrbitalCounts beta, Inde
     return plan;
 }
 
+Index plan_triples_closed_shell(Index n, OrbitalCounts spatial) {
+    const auto [o, v] = spatial;
+    if (o < 2 || v < 2) {
+        return 0;
+    }
+    const Index x = times(o, v), xx = times(x, x);
+    return plus(x, xx,             // t
+                xx,                // (ia|jb)
+                times(o, o, o, v), // (ki|lc)
+                times(6, v, v, v), // slices, numerators and buffer
+                times(2, n, n, n), times(10, n, n));
+}
+
+Index plan_triples_spin_blocks(Index n, OrbitalCounts alpha, OrbitalCounts beta) {
+    const std::array<Index, 2> o{alpha.occupied, beta.occupied}, v{alpha.virtuals, beta.virtuals};
+    Index largest = 0; // slices, numerators and buffer of one block
+    for (std::size_t s = 0; s < 2; ++s) {
+        const std::size_t u = 1 - s;
+        const Index cube = times(v[s], v[s], v[s]), one = times(v[s], v[s], v[u]),
+                    two = times(v[s], v[u], v[u]);
+        if (o[s] >= 3 && v[s] >= 3) {
+            largest = std::max(largest, times(6, cube));
+        }
+        if (o[s] >= 2 && v[s] >= 2 && o[u] >= 1 && v[u] >= 1) {
+            largest = std::max(largest, plus(times(2, cube), times(2, two), times(3, one),
+                                             std::max({cube, two, one})));
+        }
+    }
+    if (largest == 0) {
+        return 0;
+    }
+    const std::array<Index, 2> x{times(o[0], v[0]), times(o[1], v[1])};
+    const Index doubles = plus(times(x[0], x[0]), times(x[1], x[1]), times(x[0], x[1]));
+    Index all = plus(x[0], x[1], doubles, // t
+                     doubles,             // (ia|jb)
+                     largest, times(2, n, n, n), times(20, n, n));
+    for (std::size_t s = 0; s < 2; ++s) {
+        all = plus(all, times(o[s], o[s], sum(x[0], x[1]))); // (ki|lc)
+    }
+    return all;
+}
+
 Counter::Counter(Index plan, Index limit) : plan_(plan) {
     if (plan > limit) {
         throw Error(ErrorKind::invalid_input,

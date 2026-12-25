@@ -1,6 +1,6 @@
 # Verification of CCSD and CCSD(T)
 
-Plan for M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Part A (neutral interfaces, C++ module with its backends, verifier with its fixture, mathematical checks) is implemented, reviewed and judged; its results are in the [record](#record). Part B is implemented, reviewed and judged, in two steps: [residual and memory plan](#record-part-b-first-step), [solver and RHF and UHF references](#record-part-b-second-step), with [corrections](#record-part-b-fixes). Part C, the closed shell and `t1_diagnostic`, is implemented, reviewed and judged ([record](#record-part-c), [corrections](#record-part-c-fixes)). Part D, the ROHF reference, the frozen core and the symmetry check, is implemented, reviewed and judged ([record](#record-part-d), [corrections](#record-part-d-fixes)). It covers
+Plan for M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Part A (neutral interfaces, C++ module with its backends, verifier with its fixture, mathematical checks) is implemented, reviewed and judged; its results are in the [record](#record). Part B is implemented, reviewed and judged, in two steps: [residual and memory plan](#record-part-b-first-step), [solver and RHF and UHF references](#record-part-b-second-step), with [corrections](#record-part-b-fixes). Part C, the closed shell and `t1_diagnostic`, is implemented, reviewed and judged ([record](#record-part-c), [corrections](#record-part-c-fixes)). Part D, the ROHF reference, the frozen core and the symmetry check, is implemented, reviewed and judged ([record](#record-part-d), [corrections](#record-part-d-fixes)). Part E, the triples, is implemented, reviewed and judged ([record](#record-part-e), [corrections](#record-part-e-fixes)). It covers
 the [derivation](../derivations/cc/cc.md), the [formulation](../formulation/cc/cc.md) and the
 [design parts A–G](../design/cc.md#implementation-parts). Results will be recorded per part, separately for source fidelity, mathematical
 correctness and implementation correctness, following the [verification rules](README.md).
@@ -1050,6 +1050,189 @@ Beta found the mutation of both spins before as well: its virtual space holds a 
 For one kernel the two Clang builds print the same numbers in `cc-reference`. The energies of CH2 are off the published ones by at most 2.8e-7 hartree, limit 5.01e-7. The forbidden singles and doubles of LiH6, now from the turned orbitals, are at most 4.1e-6 and 9.5e-8 (binary32) and 8.4e-15 and 1.4e-16 (binary64), limits 2.8e-3 and 1.2e-7; the table of measurements above holds the values before this correction. No test was run with sanitizers, no other test and no regression test.
 
 *Other assertions of part D.* Those of `cc-reference`, `cc-molecules`, `scf-typed` and `cc-oracle-core` were read for signs, order and orientation; none other had to change. One depends on rounding by its nature: the metric after the semicanonical step must be refused for at least one of 64 rotations that start at the limit. It was refused for 25 to 41 of them, for each spin, type and kernel. The rotations inside the classes of BeH and of triplet LiH, which have s functions only and no degenerate orbitals, change every column by at least 0.22 for every choice of the orbital signs, and the test demands 0.01.
+
+<a id="record-part-e"></a>
+### Part E: triples correction (2026-12-25)
+
+Implemented by Pi, Claude Opus 5.6; since then reviewed and judged. The tests, numbers, runs and mutations of this section were made **before** the [corrections](#record-part-e-fixes), which say what changed; the two values corrected in the table of the models are marked there. Scope: $E_{(\mathrm T)}$ in [spin blocks and for the closed shell](../design/cc.md#triples), its memory plan and its [interface](../design/cc.md#triples-interface). No executable. No equation, limit, plan number, default or fixture value changed; residual, solver, reference and backends are untouched. What the documents left open is marked "clarified in implementation (M9 part E)" in the design.
+This is evidence of implementation correctness. The orders of the correction are a property of the equations, shown by the [order test](#order-test) of the verifier and not repeated here; the C++ energies are connected with it by the comparison with the same verifier.
+
+| Test | Checks |
+| --- | --- |
+| [`cc-triples`](../../modules/cc/tests/test_triples.cpp), fixture | Every $W$ and $U$ of the 14 real and 5 complex cases with triples, **equal**, with $f_{ia}\ne0$; total and three parts against the records of the verifier. Cases with $f$ not diagonal are compared through [`CC-EQ-030`](../formulation/cc/cc.md#cc-eq-030), solved for the C++ numerators; 7 real and 3 complex cases have diagonal $f$ and negative denominators and are also compared directly |
+| the same, definition | $W$, $t_1V$ and $fT_2$ separately, equal to direct sums of [`CC-EQ-028`](../formulation/cc/cc.md#cc-eq-028) over spin orbitals, all nine choices per term, real and complex, with unequal numbers of holes and particles of the two spins, frozen orbitals and an empty beta spin; AO against dense backend; antisymmetry of the elements that are not independent |
+| the same, forms | Numerators of the spin blocks as combinations of $w$ and $z$, equal; energy and each part, $o=2$ (only $i=j>k$ and $i>j=k$) to 4; numbers of hole triples and slices |
+| the same, invariances | Two systems without interaction: total and each part. Rotation inside a degenerate level: unchanged; of two different levels: [`CC-EQ-030`](../formulation/cc/cc.md#cc-eq-030) unchanged, the diagonal denominators wrong |
+| the same, sums | Large, small and cancelling factors, another exponent, disjoint maxima of $W$ and $W+U$, numerators whose square is below the range; compensation inside a hole triple and over hole triples, with terms of half a unit |
+| the same, contract | Every refusal of the [interface](../design/cc.md#triples-interface) and their order: a solution not converged in the residual or the energy, without rows, of another reference or shape; denominator equal to $-3g$ with the name of the triple; both limits at the plan and one byte below; amplitudes, block, slice and $f$ not finite; nothing asked of the backend without a triple |
+| [`cc-memory`](../../modules/cc/tests/test_memory.cpp) | All plan numbers of the [design](../design/cc.md#memory) and others by hand, exchanged spins, overflow; peak of the counter and bytes requested from `operator new` against numbers by hand, with the closed shell, equal spins and five mixed slices as the largest; refusal one byte below the plan before an array is made; what CCSD leaves behind; two cases in which the triples need more than CCSD |
+| [`cc-water-triples-R`, `-2R`](../../modules/cc/tests/test_molecules.cpp) | Water, cc-pVDZ, both forms from one RHF result; position relative to full CI |
+| [`cc-ch2`, `cc-ch2-singlet`](../../modules/cc/tests/test_reference.cpp) | The [published CCSD(T) energies of CH2](#published-ch2) |
+| [`cc-reference`, `cc-reference-symmetry`](../../modules/cc/tests/test_reference.cpp) | Rotations of the ROHF orbitals inside their three classes; symmetry on and off, coupled copies and a conjugate pair included; now also for the triples |
+| [`cc-oracle-triples`](../../modules/cc/tests/check_converged_oracle.py) | Converged BeH by ROHF with one frozen orbital, not the same for both spins, against the verifier (`--evaluate`) |
+
+**CH2**, binary64, carbon 1s frozen. The limit is $0.501\cdot10^{-6}$ hartree, as for CCSD:
+
+| State, reference | CCSD(T) | Minus published | $t_1$ part | Fock part |
+| --- | ---: | ---: | ---: | ---: |
+| ${}^3B_1$, UHF | -39.0459004971 | -4.97e-7 | 2.3e-5 | 7.8e-16 |
+| ${}^3B_1$, ROHF | -39.0458560768 | -7.7e-8 | 8.2e-6 | -6.1e-6 |
+| ${}^1A_1$, RHF, spin blocks | -39.0263098720 | 1.3e-7 | 1.6e-5 | -1.6e-15 |
+
+The closed shell passes the same comparison. The UHF value lies close to the rounding boundary of the printed number and is just inside the limit. With the core frozen before the semicanonical step the ROHF value is -39.0458806288, that is $-39.045881$ as [stated above](#published-ch2); without the Fock term it is -39.0458499412, and with the Roothaan energies -39.0461395870. All three fail.
+
+**Water**, cc-pVDZ, all electrons, thresholds far below the default. Differences of the two forms in units of $e$ (hartree); the limit is $256e$. No digits are compared with the book, which has a figure only:
+
+| | $R$ | $2R$ |
+| --- | ---: | ---: |
+| CCSD(T) | -76.2412018000 | -75.9554852184 |
+| Minus full CI ([published](#published-values)) | 6.6e-4 | -3.8e-3 |
+| $E_{(\mathrm T)}$ | -3.0853e-3 | -2.58523e-2 |
+| $t_1$ part | 8.79e-5 | 1.79e-3 |
+| Closed shell minus spin blocks: total, connected, $t_1$ part | 0.01, 0.01, 0.001 | 0.41, 0.48, 0.08 |
+
+At $2R$ the energy is below full CI, as expected.
+
+**Verifier.** BeH, ROHF: $E_{(\mathrm T)}=-5.914\cdot10^{-6}$ hartree with a Fock part of $-4.95\cdot10^{-7}$; total and three parts differ by at most 1.9e-20, allowed 2.1e-13. Each part must exceed 1000 times the allowance, so that a missing one is noticed. In this system there is no triple of equal spins; those are covered by the fixture and CH2.
+
+**Models: measured against the limits.** Largest deviation of the total or a part, in units of $e$ times the sum of the sizes of the terms. The limits, 16 and for the elimination 64, count roundings and were the same for all types:
+
+| Comparison | Limit | binary32 | binary64 | binary128 | MPFR(256) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fixture, energy, real / complex | 16 | 0.79 / 0.57 | 0.91 / 0.29 | 0.79 | 0.79 |
+| Fixture through [`CC-EQ-030`](../formulation/cc/cc.md#cc-eq-030), real / complex | 64 | 17.8 / 0.54 | 9.4 / 0.93 | 9.4 | 17.8 |
+| Closed shell and spin blocks | 16 | 0.79 | 1.2 | 0.79 | 0.42 (†) |
+| Two systems | 16 | 0.42 | 0 | 0 (†) | |
+| Rotations | 16 | | 1.5 | 1.5 | 0.76 |
+| Different levels, diagonal denominators: must be large | | | 2.4e12 | 2.7e30 | 3.0e73 |
+
+(†) After the [corrections](#record-part-e-fixes), with the cases stated there. The value of two systems in binary128 was 0.42 with five holes of each spin.
+
+The smallest deviation caused by a wrong energy formula in the mutations below was 1.1e5 units, in binary32.
+
+**Molecules**, two runs of the same state. The limit is that of [part D](#record-part-d), 8.2e-4, 2.3e-10, 6.6e-24 and 1.3e-38 hartree. In binary32 it is larger than every correction here, so that binary32 shows nothing; the other types carry the evidence:
+
+| Largest difference of $E_{(\mathrm T)}$, hartree | binary32 | binary64 | binary128 | MPFR(256) |
+| --- | ---: | ---: | ---: | ---: |
+| Symmetry on and off | 1.2e-8 | 3.3e-15 (N, larger basis) | 3.5e-36 | no triple |
+| Rotated classes, BeH and LiH triplet | 3.6e-11 | 8.3e-20 | 8.6e-38 | 9.4e-81 |
+
+**Time and memory**, [`measure_cc_triples`](../../modules/cc/tests/measure_triples.cpp), synthetic binary64 data, one BLAS thread, AMD Ryzen Threadripper 3970X, GCC 15.2 Release, three runs each; the last row Clang 21.1. Processor time in seconds:
+
+| $n$, $o$ | Closed shell | of which slices, made alone | Spin blocks | Peak bytes, closed shell and spin blocks | Planned |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 24, 5 | 0.019 | 0.0048 | 0.070 to 0.071 | 706120, 1176248 | 760656, 1263040 |
+| 60, 8 | 1.91 to 1.94 | 0.80 to 0.81 | 9.4 to 9.6 | 13049728, 21565952 | 13478400, 22196224 |
+| 60, 8, Clang | 1.74 to 1.78 | 0.79 to 0.80 | 9.0 to 9.1 | the same | the same |
+
+The code makes per hole triple of the closed shell six products of $v^4$ and six of $ov^3$ multiply–adds, as in the [design](../design/cc.md#ao-backend). By the counts there the spin blocks with $n=60$, $o=8$ need 6.3 times as many slices and 3.8 times as many multiply–adds in the contractions as the closed shell. Applied to the two measured parts, 0.81 s and 1.12 s, this gives 9.4 s, which is what was measured.
+Both forms give the same energy in all printed digits. A record of two cases on one machine; nothing was optimized.
+
+**Test runs**, all tests of the module once per tree, twelve at a time, elapsed times. Afterwards `cc-reference-mpfr-classes`, 35.7 s with sanitizers, was divided into two tests of 23.4 s and 11.2 s; all variants of `cc-reference` were built and run again in every tree and passed. None failed or was skipped. No complete suite and no regression test was run.
+
+| Build | Tests passed | `cc-triples` / MPFR | `cc-water-triples-2R` | `cc-ch2`, `-singlet` | `cc-memory` |
+| --- | --- | ---: | ---: | ---: | ---: |
+| GCC Debug with sanitizers, binary32 and binary64 | 24 of 24 | 16.2 s | 24.6 s | 20.1 s, 9.9 s | 1.1 s |
+| Clang Release, binary32 and binary64 | 24 of 24 | 0.1 s | 1.1 s | 0.7 s, 0.5 s | 0.1 s |
+| GCC Debug with sanitizers, all types | 36 of 36 | 21.5 s / 13.2 s | 24.3 s | 19.4 s, 9.7 s | 2.3 s |
+| GCC Release, all types | 36 of 36 | 0.8 s / 0.6 s | 1.2 s | 0.8 s, 0.5 s | 0.1 s |
+
+No other test took more than 28.1 s. Water, the symmetry comparison and the singlet of CH2 are tests of their own for the time.
+
+**Mutations** on scratch copies (Clang Release, binary32 and binary64), one at a time; all 127 are detected:
+
+| Mutation | Failing test |
+| --- | --- |
+| Closed shell: each term of $z$; index of $f$; weights of $i=j>k$ and $i>j=k$; coefficients of $r$; slices, holes and particles exchanged; hole and particle term missing or reversed (20) | `cc-triples` |
+| Equal spins: signs of hole and particle permutations; slice of another hole; conjugation, one pair exchanged, exchange integral; $t_1$ and Fock term missing; conjugate $f$ (15) | `cc-triples` |
+| Mixed block, $W$: each term and each entry of $P(ij)$ and $P(ab)$ missing or reversed; slice of the other hole; conjugation; one pair exchanged; a term that spin selection forbids (30) | `cc-triples` |
+| Mixed block, $U$: each of the ten terms; exchange; conjugation; $f$ of the wrong spin or conjugate (14) | `cc-triples` |
+| Slice kept for another hole, or of the wrong spin; frozen orbital in the sums (3) | `cc-triples` |
+| Denominators and energy: gap of the wrong spin, sign, particles; conjugate product, imaginary part, parts exchanged, $U$ missing, particles counted twice; a block left out (10) | `cc-triples` |
+| Sums: plain products; division by the maxima; exponent not followed; correction left at the old exponent; no compensation inside a hole triple, or over them (6) | `cc-triples` |
+| Contract: refusals left out or at another limit; amplitudes tested before the plan; plan of CCSD or of the triples not compared (12) | `cc-triples`, `cc-memory` |
+| Charges and rows of the plan (14) | `cc-memory` |
+| Core frozen before the step; Roothaan energies; Fock term missing (3) | `cc-ch2` |
+
+In the first run four survived: compensation, a nonfinite slice, amplitudes tested before the plan, and the plan of the triples not compared before the iteration. None was equivalent; tests were added for all four. Three did not compile and were written differently.
+Most of the others were run before these tests were added and before some types were written out in the code for the scalar-type rules, and were not repeated.
+The molecular tests were tried with faults of their own: the weight of $i=j>k$, the coefficient 4 of $r$ and a missing $t_1$ term of the closed shell fail `cc-ch2-singlet` and both water tests; a missing $(bd\vert ck)$ term fails these, `cc-ch2` and `cc-oracle-triples`; an orbital energy of the second run changed by 0.25 hartree fails `cc-reference` and `cc-reference-symmetry`.
+A missing Fock term of **equal** spins is not seen by any molecular test, only by `cc-triples`.
+
+No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+<a id="record-part-e-fixes"></a>
+### Part E: corrections after review and judgement (2026-12-25)
+
+Reviewer: Pi, GPT 6.3 Astra; judge and corrections: Pi, Claude Opus 5.6. Implementer, judge and fixer are the same model; only the review is by another one. The corrections themselves have not been reviewed again. No equation, sum, plan number, limit, default or fixture value changed.
+
+One fault gave a wrong energy without an error: the separate public step for the triples accepted converged amplitudes of the same molecule whose orbital had since changed its sign. The other faults concern the order of refusals, one refusal of valid data, and gaps in the tests.
+
+| Place | Before | Now |
+| --- | --- | --- |
+| [`solve_with_triples`](../../modules/cc/include/mahoqc/cc/triples.hpp) | Four public steps that a program had to call in order; nothing enforced it | [One public call](../design/cc.md#triples-interface) in that order, which accepts no solution; its steps `check_triples` and `triples` are private |
+| [`triples`](../../modules/cc/src/triples.cpp), order | `not_converged` before the tests of the energies | What identifies the solution first (`internal_error`), then `not_converged`, now with the last residual and energy change |
+| the same, denominators | Tested for all particles, also $a=b$ in one spin, which is no triple | Test and energy use one traversal; the closed shell keeps all particles, since its sum has them. The order of the sum is the same |
+
+**Tests changed or added**
+
+| Test | Checks |
+| --- | --- |
+| [`cc-triples`](../../modules/cc/tests/test_triples.cpp), public call | Equal, bit for bit, to the separate steps: amplitudes, history, energies, parts, bytes; both plans; every real type |
+| the same, limit | 24 functions, two electrons of each spin, no history, limit at the CCSD plan, both forms: `invalid_input` at `cc.memory_mib`, and the dense backend has seen no request of any kind |
+| the same, phase | The sign of one alpha particle changed in $C$ and $f$: the public call gives the old correction and parts. Control: the private step with the old amplitudes gives another number, see below |
+| the same, contract | Both faults in one solution; the whole text of `not_converged` with and without an energy change and without a row; the name of a real triple at equality; for equal spins a level so high that only three times this particle exceeds the range: accepted; a real triple that exceeds it: refused; the closed shell, where three times one particle is a term: refused |
+| the same, MPFR | Closed shell against spin blocks with $o=2$, $v=2$ and 3 |
+| the same, sizes | At most three active holes per spin in binary128 and MPFR: compensation with three holes or particles in place of five, for all types; in binary128 two systems with 2, 1 and 1, 2 holes, and three holes with a core in place of four. Binary32 and binary64 keep the larger cases |
+| [`cc-memory`](../../modules/cc/tests/test_memory.cpp) | At every refusal of the triples also the bytes requested, not only the number of requests |
+| [`cc-reference`](../../modules/cc/tests/test_reference.cpp) | HF in both forms with orbitals that break the symmetry of the labels, and NH with wrong labels of beta, through the public call: `numerical_failure` for the forbidden amplitudes after requests for blocks and before any for a slice |
+| `cc-reference-symmetry`, `cc-ch2`, `cc-ch2-singlet` | The same checks as before, through the public call; symmetry and frozen core together |
+| [`cc-water-triples-R`, `-2R`](../../modules/cc/tests/test_molecules.cpp) | Now also the comparison of the formulations with tight thresholds, which was in `cc-water-R` and `-2R`; the triples use its solutions, so that these are computed once. No assertion was dropped |
+
+The refusals of `cc-reference` through the public call solve CCSD once more, because the call returns no solution when it refuses and the test keeps its check of the energy.
+
+**Measurements**
+
+| Quantity | Value | Limit |
+| --- | ---: | ---: |
+| Closed shell and spin blocks, MPFR(256), units of $e$ times the sum of the sizes | 0.42 | 16 |
+| The same in binary128, with the smaller case | 0.79 | 16 |
+| Two systems, binary128, smaller case | 0 | 16 |
+| Phase, public call against the old correction, every type, the same units | 0 | 16 |
+| Phase, old amplitudes: 3.32e-8 in place of 2.17e-7 hartree | 85 % off | more than 50 % |
+| Bytes requested at a refusal: evaluation; one run; triples above CCSD | 131 to 133; 215; 242 to 244 | 512 |
+
+The numbers of bytes are the same in all four builds. The arrays by which the mutations below were noticed have 42144 and 84480 bytes.
+The energies of CH2 and of water, the differences of the forms and all maxima of unchanged cases are those of the tables [above](#record-part-e), in all printed digits.
+
+**Mutations** on scratch copies (GCC Release, all types), one at a time, after a clean copy that passes; all 45 are detected. The 22 of the groups "Denominators and energy" and "Contract" above were repeated because loops, order and calls changed; the others were not and remain evidence for unchanged code.
+
+| Mutation | Failing test |
+| --- | --- |
+| Public call: `check_triples` left out, or after `solve` (2) | `cc-triples` |
+| `check_forbidden` left out, after the triples, or with an empty group (3) | `cc-reference`; the first and the last also `cc-reference-symmetry` |
+| `not_converged` before the tests of the energies; residual, or energy change, missing in the message (3) | `cc-triples` |
+| Denominators tested for all particles of equal, or of mixed spins; last particle left out, or left out in the closed shell alone (4) | `cc-triples` |
+| $a\le b$ in the common traversal (1) | `cc-triples`, by the name of the triple. In the energy alone it would change nothing, because the numerators with $a=b$ are zero |
+| Array of the size of the triples plan before the refusal, in `check_triples` and in the evaluation (2) | `cc-memory` |
+| No compensation inside a hole triple, or over them (2) | `cc-triples` |
+| Weight of $i=j>k$; Fock term of the closed shell (2) | `cc-triples-mpfr` alone |
+| Water, triples of one form: $t_1$ part off by 1e-12 hartree; one $t_1$ term missing; $(bd\vert ck)$ missing (3) | `cc-water-triples-R`, `-2R` |
+| Denominators and energy, repeated (10) | `cc-triples` |
+| Contract, repeated (12) | `cc-triples`; three of them also `cc-memory` |
+
+In the first run one survived, the last particle left out in the closed shell alone; the case of the closed shell in the test of the range was added for it.
+
+**Test runs**, the tests of the triples, the memory, the molecules, water, the references, CH2, the converged verifier cases and the module boundaries, once per tree with the final code, sixteen at a time, elapsed times. None failed or was skipped. No complete suite and no regression test was run.
+
+| Build | Tests passed | `cc-triples` / MPFR | `cc-water-2R` | `cc-water-triples-2R` | `cc-ch2`, `-singlet` | `cc-memory` | Longest |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| GCC Debug with sanitizers, binary32 and binary64 | 15 of 15 | 16.5 s | 16.4 s | 23.7 s | 19.4 s, 9.8 s | 1.0 s | 23.7 s |
+| Clang Release, binary32 and binary64 | 15 of 15 | 0.1 s | 0.8 s | 1.1 s | 0.7 s, 0.5 s | 0.1 s | 1.1 s |
+| GCC Debug with sanitizers, all types | 22 of 22 | 17.9 s / 16.6 s | 16.7 s | 23.8 s | 19.3 s, 9.9 s | 2.3 s | `cc-molecules-mpfr`, 27.9 s |
+| GCC Release, all types | 22 of 22 | 0.5 s / 0.9 s | 0.9 s | 1.1 s | 0.8 s, 0.5 s | 0.1 s | `cc-reference-binary128`, 7.0 s |
+
+No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
 
 ### Drafting evidence
 

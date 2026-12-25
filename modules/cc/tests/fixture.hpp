@@ -34,6 +34,12 @@ struct Case {
     // Spins (0 alpha, 1 beta) and orbitals; elements that are absent are zero.
     using Elements = std::map<std::vector<Index>, Number>;
     Elements h, eri, t1, t2, fock, omega1, omega2;
+    // Numerators of the triples, i < j < k and a < b < c of one spin or i < j and
+    // a < b of the first spin: the spins of (i, j, k), then the six orbitals.
+    Elements w, u;
+    // Decimal numbers of <T2|V|T3>, <T1|V|T3>, <T2|F_ov|T3> and of the real part of
+    // their sum: `doubles`, `singles`, `fock`, `total`; one part or two.
+    std::map<std::string, std::vector<std::string>> triples;
 };
 
 inline Real64 number(const std::string& word) {
@@ -122,9 +128,20 @@ inline std::vector<Case> read_fixture(const std::string& path) {
             elements(c.omega1, 1, 2);
         } else if (kind == "omega2") {
             elements(c.omega2, 2, 4);
-        } else { // w, u and numeric belong to the triples
-            check(kind == "seed" || kind == "provenance" || kind == "note" || kind == "w" ||
-                      kind == "u" || kind == "numeric",
+        } else if (kind == "w" || kind == "u") {
+            const std::size_t labels = w.size() - 7 - parts;
+            check(labels == 1 || labels == 2, "fixture: length of " + line);
+            std::vector<Index> key{spin(1), spin(1), spin(labels)};
+            for (std::size_t i = labels + 1; i <= labels + 6; ++i) {
+                key.push_back(std::stoll(w[i]));
+            }
+            check((kind == "w" ? c.w : c.u).emplace(key, value(labels + 7)).second,
+                  "fixture: twice: " + line);
+        } else if (kind == "numeric" && w.size() > 3 && w[1] == "triples") {
+            check(c.triples.emplace(w[2], std::vector(w.begin() + 3, w.end())).second,
+                  "fixture: twice: " + line);
+        } else {
+            check(kind == "seed" || kind == "provenance" || kind == "note" || kind == "numeric",
                   "fixture: unknown record " + kind);
         }
     }

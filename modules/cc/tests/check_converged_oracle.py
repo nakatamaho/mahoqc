@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Converged CCSD solutions of small molecules against the verifier.
 
-Usage: check_converged_oracle.py TEST_CC_MOLECULES CC_ORACLE CASE [CASE ...]
+Usage: check_converged_oracle.py [--triples] TEST_CC_MOLECULES CC_ORACLE CASE [CASE ...]
 
 The cases are recipes of molecule.hpp: `h3` by UHF; `beh-uhf` and `beh` (ROHF) with
 one frozen orbital, which is not the same for both spins; `lih-triplet` (ROHF) with
@@ -22,7 +22,11 @@ shares no code with it. It only reports, so the numbers are judged here:
 - the cores of the two spins differ, where the case has a core;
 - with two active electrons the energy is a root of the full CI matrix that the
   verifier makes of the same data, within 4 times its allowance. This needs mpmath;
-  without it the case ends with status 77.
+  without it the case ends with status 77;
+- with --triples the correction and its three parts agree within the same allowance
+  with CC-EQ-030, which the verifier solves for the same data, Fock elements left by
+  rounding included. Each part must exceed 1000 times the allowance, so that none of
+  them can be missing.
 
 Exit status: 0, 77 for a missing mpmath, or 1 with a message.
 """
@@ -37,6 +41,7 @@ EPSILON = 2.0**-52
 AGREEMENT = 64 * EPSILON
 THRESHOLD = 8 * EPSILON**0.75
 KINDS = {"reference", "energy", "omega1", "omega2"}
+PARTS = {"doubles", "singles", "fock", "total"}
 
 
 class Wrong(Exception):
@@ -74,14 +79,14 @@ def excitation(kind, words):
     return (kind, *words[:spins], *orbitals)
 
 
-def judge(text, case):
+def judge(text, case, triples=False):
     """The summary of the results, or Wrong."""
     lines = [line.split() for line in text.splitlines()]
     if not lines or lines[0] != ["case", case, "real"]:
         raise Wrong("the first record is not that of the case")
     if lines[-1] != ["end", case, str(len(lines) - 1)]:
         raise Wrong("the last record is not the end of the case")
-    values, differences, largest, omega = {}, {}, {}, {}
+    values, differences, largest, omega, parts = {}, {}, {}, {}, {}
     for kind, *words in lines[1:-1]:
         if kind in ("reference", "energy") and len(words) == 1:
             add(values, kind, number(words[0]))
@@ -89,17 +94,26 @@ def judge(text, case):
             add(differences if kind == "difference" else largest, words[0], number(words[1]))
         elif kind in ("omega1", "omega2") and words:
             add(omega, excitation(kind, words[:-1]), number(words[-1]))
+        elif triples and kind == "numeric" and len(words) == 3 and words[0] == "triples":
+            add(parts, words[1], number(words[2]))
+        elif triples and kind in ("w", "u"):
+            number(words[-1])
         elif kind == "fock" and len(words) == 4:
             number(words[-1])
         else:
             raise Wrong(f"unexpected record {kind} {' '.join(words)}")
     if set(values) != {"reference", "energy"}:
         raise Wrong("an energy is missing")
-    if set(differences) != KINDS:
+    if set(differences) != (KINDS | {"numeric"} if triples else KINDS):
         raise Wrong(f"differences of {sorted(differences)}")
     if set(largest) != {"omega1", "omega2"}:
         raise Wrong(f"largest elements of {sorted(largest)}")
     allowed = AGREEMENT * max(1.0, abs(values["reference"]))
+    if triples and set(parts) != PARTS:
+        raise Wrong(f"parts of the triples: {sorted(parts)}")
+    for kind, value in parts.items():
+        if not abs(value) > 1000 * allowed:
+            raise Wrong(f"triples {kind} {value:.3g} is too small to be compared")
     for kind, value in differences.items():
         if not 0 <= value <= allowed:
             raise Wrong(f"{kind} differs by {value:.3g}, allowed {allowed:.3g}")
@@ -114,7 +128,9 @@ def judge(text, case):
         raise Wrong(f"residual {norm:.3g}, allowed {THRESHOLD:.3g}")
     worst = max(differences.values())
     return (f"{case}: {len(omega)} elements, residual {norm:.6g} below {THRESHOLD:.4g}, "
-            f"largest difference {worst:.3g} of {allowed:.3g}")
+            f"largest difference {worst:.3g} of {allowed:.3g}"
+            + (f", triples {parts['total']:.6g} with Fock part {parts['fock']:.6g}, "
+               f"difference {differences['numeric']:.3g}" if triples else ""))
 
 
 def run(command, given=None):
@@ -163,16 +179,20 @@ def check_root(dump, verifier, case):
 
 
 def main():
-    if len(sys.argv) < 4:
+    arguments = sys.argv[1:]
+    triples = arguments[:1] == ["--triples"]
+    if len(arguments) < 3 + triples:
         print(__doc__, file=sys.stderr)
         return 1
-    program, verifier, *cases = sys.argv[1:]
+    program, verifier, *cases = arguments[triples:]
     status = 0
     try:
         for case in cases:
             dump = run([program, "dump", case])
-            command = [sys.executable, verifier, "--evaluate", "-", "--skip-triples"]
-            print(judge(run(command, dump), case))
+            command = [sys.executable, verifier, "--evaluate", "-"]
+            if not triples:
+                command.append("--skip-triples")
+            print(judge(run(command, dump), case, triples))
             electrons, core = check_core(dump, case)
             if core and electrons == 2:
                 root = check_root(dump, verifier, case)

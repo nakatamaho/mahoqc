@@ -1,7 +1,8 @@
 // The memory plan, the counter, and what an evaluation really holds. This program
 // replaces operator new and delete. See docs/design/cc.md, "Memory".
 #include "../src/evaluate.hpp"
-#include "problem.hpp"
+#include "../src/triples.hpp"
+#include "solver_model.hpp"
 
 #include "mahoqc/cc/ao_backend.hpp"
 
@@ -69,7 +70,23 @@ using namespace mahoqc;
 using namespace mahoqc::cc;
 using namespace mahoqc::cc::test;
 using cc::detail::CcsdPlan, cc::detail::Counter, cc::detail::plan_closed_shell,
-    cc::detail::plan_spin_blocks;
+    cc::detail::plan_spin_blocks, cc::detail::plan_triples_closed_shell,
+    cc::detail::plan_triples_spin_blocks, cc::detail::check_triples, cc::detail::triples;
+
+// What a refusal may ask for beyond what is held: its messages and the function objects
+// of the test, but no array.
+constexpr Index refusal_bytes = 512;
+Index largest_refusal = 0; // seen
+// The bytes that action(), which is refused, asks for at most at one time.
+template <typename Action> void small_refusal(const std::string& what, Action&& action) {
+    const std::size_t before = requested;
+    most_requested = requested;
+    action();
+    const Index asked = static_cast<Index>(most_requested - before);
+    largest_refusal = std::max(largest_refusal, asked);
+    check(asked <= refusal_bytes,
+          what + ": refused after asking for " + std::to_string(asked) + " bytes");
+}
 
 void expect(Index found, Index wanted, const std::string& what) {
     check(found == wanted,
@@ -130,6 +147,44 @@ void plans() {
 #if defined(MAHOQC_ENABLE_MPFR)
     check(cc::detail::element_bytes<MultiPrecision>() > 256 / 8, "stored size of mpfr");
 #endif
+}
+
+// The triples: the numbers of docs/design/cc.md and others made by hand from the rows.
+void triples_plans() {
+    struct Row {
+        Index n;
+        OrbitalCounts alpha, beta;
+        Index bytes;
+    };
+    for (const Row& r :
+         {Row{24, {5, 19}, {5, 19}, 1263040}, Row{60, {8, 52}, {8, 52}, 22196224},
+          Row{100, {10, 90}, {10, 90}, 106030400}, Row{60, {9, 51}, {7, 53}, 22416528},
+          Row{24, {5, 19}, {4, 20}, 1230464}, Row{24, {3, 21}, {0, 24}, 826416},
+          Row{12, {4, 6}, {2, 9}, 113400}, Row{24, {2, 22}, {0, 24}, 0}, Row{3, {3, 0}, {2, 1}, 0},
+          Row{9, {1, 8}, {1, 8}, 0}, Row{9, {8, 1}, {8, 1}, 0}}) {
+        const std::string what = "triples plan " + std::to_string(r.n) + ' ' +
+                                 std::to_string(r.alpha.occupied) + ' ' +
+                                 std::to_string(r.beta.occupied);
+        expect(8 * plan_triples_spin_blocks(r.n, r.alpha, r.beta), r.bytes, what);
+        expect(8 * plan_triples_spin_blocks(r.n, r.beta, r.alpha), r.bytes, what + " exchanged");
+    }
+    for (const auto& [n, o, bytes] : {std::array<Index, 3>{24, 5, 760656},
+                                      {60, 8, 13478400},
+                                      {100, 10, 65479200},
+                                      {24, 1, 0},
+                                      {24, 23, 0}}) {
+        expect(8 * plan_triples_closed_shell(n, {o, n - o}), bytes,
+               "closed-shell triples plan " + std::to_string(n));
+    }
+    // o, v = 2, 3 and 1, 2 with n = 6: x = 6, 2 and S = 52; one block, mixed, with the
+    // slices 2 * 27 and 2 * 12, the third one, two numerators and the largest buffer.
+    expect(plan_triples_spin_blocks(6, {2, 3}, {1, 2}),
+           8 + 2 * 52 + (4 + 1) * 8 + (54 + 24 + 54 + 27) + 432 + 720, "small triples plan");
+    for (const Index o : {Index{60000}, Index{4000000000}, std::numeric_limits<Index>::max()}) {
+        refuses([&] { plan_triples_spin_blocks(1, {o, o}, {0, 0}); }, "");
+        refuses([&] { plan_triples_spin_blocks(1, {2, 2}, {o, o}); }, "");
+        refuses([&] { plan_triples_closed_shell(1, {o, o}); }, "");
+    }
 }
 
 // Sizes beyond Index are refused, at each place where one can arise.
@@ -463,12 +518,186 @@ template <RealScalar R> void closed_shell(Index n, Index o, const std::string& l
     check(asked >= peak + amplitudes / 2 && asked <= peak + amplitudes / 2 + small_objects,
           "closed shell: the public call");
 }
+
+// The triples of a reference of zeros with levels -1 and 1: the arrays by hand, the
+// counter, what operator new was asked for, and the limit at the plan and below it.
+template <RealScalar R>
+void live_triples(Index n, OrbitalCounts a, OrbitalCounts b, bool closed, const std::string& what) {
+    const Index bytes = cc::detail::element_bytes<R>();
+    const linalg::Matrix<R> h(n, n);
+    const std::vector<R> eri(static_cast<std::size_t>(n * n * n * n));
+    const AoBackend<R> backend(h.view(), eri);
+    auto space = empty_space<R>(n, a, closed ? OrbitalCounts{0, 0} : b);
+    if (closed) {
+        space.spins[1] = {};
+        space.closed_shell = true;
+    }
+    for (auto& c : space.spins) {
+        const auto [o, v] = c.counts();
+        c.energies = linalg::Vector<R>(o + v);
+        for (Index p = 0; p < o + v; ++p) {
+            c.energies(p) = R(p < o ? -1 : 1);
+        }
+    }
+    const Amplitudes<R> t = closed ? Amplitudes<R>(a) : Amplitudes<R>(a, b);
+    const Index plan = cc::detail::triples_plan(space, n);
+    // Held to the end: the reference, t, the blocks and one workspace.
+    const Index x = a.occupied * a.virtuals, y = b.occupied * b.virtuals;
+    const auto own = [n](OrbitalCounts c) -> Index {
+        const Index m = c.occupied + c.virtuals;
+        return n * m + m * m + n * n;
+    };
+    const auto cubic = [](OrbitalCounts c) -> Index { return c.occupied * c.occupied; };
+    const Index held =
+        closed ? own(a) + x + x * x : own(a) + own(b) + x + y + x * x + y * y + x * y;
+    Index made =
+        closed ? x * x + cubic(a) * x : x * x + y * y + x * y + (cubic(a) + cubic(b)) * (x + y);
+    Index work = 0, largest = 0;
+    using Shapes = typename ContractionBackend<R>::Shapes;
+    const auto last =
+        closed ? std::vector{std::pair{a, a}}
+               : std::vector{std::pair{a, a}, std::pair{a, b}, std::pair{b, a}, std::pair{b, b}};
+    for (const auto& [c, d] : last) {
+        work = std::max({work,
+                         backend.block_workspace(Shapes{{{c.occupied, hole},
+                                                         {c.virtuals, particle},
+                                                         {d.occupied, hole},
+                                                         {d.virtuals, particle}}}),
+                         backend.block_workspace(Shapes{{{c.occupied, hole},
+                                                         {c.occupied, hole},
+                                                         {d.occupied, hole},
+                                                         {d.virtuals, particle}}}),
+                         // No slice is made for a block without a triple.
+                         c.occupied * d.occupied == 0
+                             ? Index{0}
+                             : backend.hole_slice_workspace(c.virtuals, c.virtuals, d.virtuals)});
+    }
+    const Index longest = std::max(a.occupied, b.occupied) * std::max(a.virtuals, b.virtuals);
+    if (closed) {
+        largest = 6 * a.virtuals * a.virtuals * a.virtuals + x;
+    }
+    for (std::size_t k = 0; !closed && k < 4; ++k) {
+        const auto [c, d] = last[k];
+        const Index v = c.virtuals, w = d.virtuals;
+        if (k == 0 || k == 3) {
+            if (c.occupied > 2 && v > 2) {
+                largest = std::max(largest, 6 * v * v * v + c.occupied * v);
+            }
+        } else if (c.occupied > 1 && v > 1 && d.occupied > 0 && w > 0) { // five slices
+            largest = std::max(largest,
+                               2 * v * v * v + 2 * v * w * w + v * v * w + 3 * v * v * w + longest);
+        }
+    }
+    made += work + largest;
+    {
+        const std::size_t before = requested;
+        most_requested = requested;
+        const auto r = cc::detail::evaluate_triples<R>(space, backend, t, plan, {});
+        const bool returned = requested == before;
+        const Index asked = static_cast<Index>(most_requested - before);
+        check(returned, what + ": something is left");
+        expect(r.peak_bytes, (held + made) * bytes, what + ": peak");
+        check(r.peak_bytes <= plan, what + ": beyond the plan");
+        if (scalar_traits<R>::precision() <= 53) {
+            check(asked >= made * bytes && asked <= made * bytes + small_objects,
+                  what + ": requested " + std::to_string(asked) + " bytes, planned " +
+                      std::to_string(made * bytes));
+        }
+    }
+    const std::size_t before = allocations;
+    std::size_t refused = 0;
+    small_refusal(what, [&] {
+        try {
+            cc::detail::evaluate_triples<R>(space, backend, t, plan - 1, {});
+        } catch (const Error& e) {
+            refused = allocations - before;
+            check(e.kind() == ErrorKind::invalid_input && e.location() == "cc.memory_mib",
+                  what + ": refusal");
+        }
+    });
+    check(refused > 0 && refused < 16, what + ": refused after allocating");
+}
+
+// One run: what is left of CCSD when the triples start, the order of the refusal and
+// the numbers at the limit.
+void run_with_triples() {
+    using R = Real64;
+    Chain<R> c(8, 3, 2, false);
+    SolverOptions<R> o{};
+    o.residual = o.energy_change = parse_decimal<R>("1e-9");
+    o.max_iterations = 60;
+    const auto need = check_triples(c.space, c.backend, o);
+    expect(need.ccsd_bytes, plan_spin_blocks(8, {3, 5}, {2, 6}, 8).bytes(8), "run: CCSD");
+    expect(need.triples_bytes, 8 * plan_triples_spin_blocks(8, {3, 5}, {2, 6}), "run: triples");
+    check(need.ccsd_bytes > need.triples_bytes, "run: CCSD needs more here");
+    std::size_t before = requested;
+    const auto s = solve(c.space, c.backend, o);
+    const Index kept = static_cast<Index>(requested - before);
+    const Index amplitudes = cc::detail::held_bytes(s.amplitudes);
+    const Index rows = static_cast<Index>(s.history.capacity() * sizeof(SolverIteration<R>));
+    check(kept <= amplitudes + rows + small_objects, "run: CCSD left more than the amplitudes");
+    const auto r = triples(c.space, c.backend, s, o);
+    check(r.peak_bytes <= r.planned_bytes, "run: peak");
+    o.memory_limit = need.ccsd_bytes;
+    check(triples(c.space, c.backend, s, o).correction == r.correction, "run: another number");
+    o.memory_limit = need.ccsd_bytes - 1;
+    before = allocations;
+    std::size_t made = 0;
+    small_refusal("run", [&] {
+        try {
+            check_triples(c.space, c.backend, o);
+        } catch (const Error& e) {
+            made = allocations - before;
+            const std::string_view message = e.what();
+            check(e.kind() == ErrorKind::invalid_input && e.location() == "cc.memory_mib" &&
+                      message.find(std::to_string(need.ccsd_bytes)) != std::string_view::npos &&
+                      message.find(std::to_string(need.triples_bytes)) != std::string_view::npos,
+                  "run: refusal");
+        }
+    });
+    check(made > 0 && made < 24, "run: refused after allocating");
+}
+
+// Few electrons and many particles: the triples need more than CCSD without a history.
+// They are refused before the iteration, not after it.
+void triples_need_more(bool closed) {
+    using R = Real64;
+    const Index n = 24;
+    const linalg::Matrix<R> h(n, n);
+    const std::vector<R> eri(static_cast<std::size_t>(n * n * n * n));
+    const AoBackend<R> backend(h.view(), eri);
+    auto space = empty_space<R>(n, {2, 22}, closed ? OrbitalCounts{0, 0} : OrbitalCounts{2, 22});
+    if (closed) {
+        space.spins[1] = {};
+        space.closed_shell = true;
+    }
+    for (auto& c : space.spins) {
+        const auto [o, v] = c.counts();
+        c.energies = linalg::Vector<R>(o + v);
+        for (Index p = 0; p < o + v; ++p) {
+            c.energies(p) = R(p < o ? -1 : 1);
+        }
+    }
+    SolverOptions<R> o{};
+    o.diis_size = 0;
+    const auto need = check_triples(space, backend, o);
+    check(need.triples_bytes > need.ccsd_bytes && need.ccsd_bytes > 0, "the triples need more");
+    o.memory_limit = need.triples_bytes;
+    check(check_triples(space, backend, o).triples_bytes == need.triples_bytes,
+          "the triples need more: at the limit");
+    o.memory_limit = need.triples_bytes - 1;
+    small_refusal("the triples need more", [&] {
+        fails([&] { check_triples(space, backend, o); }, ErrorKind::invalid_input,
+              std::to_string(need.triples_bytes));
+    });
+}
 } // namespace
 
 int main() {
     try {
         establish_numerical_context({.mpfr_precision_bits = 256});
         plans();
+        triples_plans();
         overflow();
         counter();
         operators();
@@ -481,9 +710,20 @@ int main() {
         closed_shell<Binary64>(12, 1, "transformation");
         closed_shell<Binary64>(12, 9, "ladder");
         closed_shell<Binary32>(24, 12, "ring");
+        live_triples<Binary64>(12, {4, 8}, {4, 8}, true, "triples, closed shell");
+        live_triples<Binary32>(12, {3, 9}, {2, 10}, false, "triples, spin blocks");
+        live_triples<Binary64>(12, {2, 10}, {1, 11}, false, "triples, one mixed block");
+        live_triples<Binary64>(12, {2, 4}, {3, 9}, false, "triples, equal beta");
+        live_triples<Binary64>(12, {4, 8}, {0, 12}, false, "triples, no beta electron");
+        run_with_triples();
+        triples_need_more(true);
+        triples_need_more(false);
 #if defined(MAHOQC_ENABLE_MPFR)
+        live_triples<MultiPrecision>(8, {3, 5}, {2, 6}, false, "triples, mpfr");
         live<MultiPrecision>(12, {3, 9}, {0, 12}, "ring");
 #endif
+        std::cout << "refusals: at most " << largest_refusal << " of " << refusal_bytes
+                  << " bytes\n";
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';
         return 1;
