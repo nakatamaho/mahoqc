@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <iomanip>
+#include <limits>
 
 namespace {
 using namespace mahoqc;
@@ -1086,6 +1087,134 @@ template <RealScalar R> void forbidden_refusals() {
     refused_before_the_triples(open, r);
 }
 
+// An adaptation with 4095 species of a line, frequencies 0 to 4094 in this order, of
+// which the orbitals use 0, 2047 and 4094: s, p and d. Four of them have an invariant
+// if a sum of the frequencies with signs is zero. 4095^4 bytes exceed an address space
+// of 47 bits, so that memory for every quartet of species cannot be had.
+template <RealScalar R> void many_species() {
+    constexpr std::size_t s = 0, p = 2047, d = 4094;
+    using Labels = std::vector<std::size_t>;
+    symmetry::SpeciesSet<R> catalogue;
+    symmetry::Adaptation<R> adapted;
+    for (Index k = 0; k <= Index(d); ++k) {
+        adapted.blocks.push_back(
+            {"", k == 0 ? 1 : 2, 0, 0, false,
+             symmetry::AxialSpecies{k, {}, k == 0 ? std::optional<int>(1) : std::nullopt}});
+    }
+    const WorkingGroup<R> group{&adapted, &catalogue};
+    const auto label = [](ScfReference<R>& r, const Labels& a, const Labels& b) {
+        for (const auto& [spin, species] : {std::pair{0U, &a}, std::pair{1U, &b}}) {
+            r.orbitals[spin].labels.clear();
+            for (const std::size_t x : *species) {
+                r.orbitals[spin].labels.push_back({x, 0, 0});
+            }
+        }
+    };
+    const auto amplitudes = [](const ScfReference<R>& r) {
+        return r.space.closed_shell
+                   ? Amplitudes<R>(r.space.spins[0].counts())
+                   : Amplitudes<R>(r.space.spins[0].counts(), r.space.spins[1].counts());
+    };
+    const R e = eps<R>();
+    const auto expect = [&](const Amplitudes<R>& t, const ScfReference<R>& r, int singles,
+                            int doubles, const R& all, const std::string& what) {
+        const auto f = check_forbidden(t, r, group).value();
+        check(near<R>(f.singles, R(R(singles) * e), R(R(64) * e * e)) &&
+                  near<R>(f.doubles, R(R(doubles) * e), R(R(64) * e * e)),
+              what + ": forbidden singles and doubles in e: " + brief(R(f.singles / e)) + ", " +
+                  brief(R(f.doubles / e)));
+        check(near<R>(f.limit, R(rough<R>() * all), R(R(16) * e * rough<R>())), what + ": limit");
+    };
+    // Forbidden amplitudes are multiples of e. The allowed ones are 1, far above the
+    // limit, so that one that is taken for forbidden is refused.
+    {
+        const Handmade<R> m(8, 3, 2, uhf);
+        auto r = m.make();
+        label(r, {s, p, p, p, p, d, d, s}, {d, d, s, p, p, s, p, p});
+        auto t = amplitudes(r);
+        const auto equal = [&](Spin u, Index i, Index j, Index a, Index b, const R& x) {
+            const auto ij = t.pair(u, u, i, j), ji = t.pair(u, u, j, i);
+            ij(a, b) = ji(b, a) = x;
+            ij(b, a) = ji(a, b) = R(-x);
+        };
+        t.singles(alpha)(0, 0) = R(3) * e;           // s to p
+        t.singles(beta)(1, 0) = R(4) * e;            // d to p
+        t.singles(alpha)(1, 2) = R(1);               // p to p
+        equal(alpha, 0, 1, 2, 4, e);                 // s p, d s
+        equal(alpha, 1, 2, 0, 4, R(2) * e);          // p p, p s
+        equal(alpha, 0, 1, 1, 2, R(1));              // s p, p d
+        equal(beta, 0, 1, 0, 1, R(4) * e);           // d d, s p
+        equal(beta, 0, 1, 1, 2, R(1));               // d d, p p
+        t.pair(alpha, beta, 0, 0)(4, 1) = R(10) * e; // s d, s p
+        t.pair(alpha, beta, 0, 0)(2, 0) = R(1);      // s d, d s
+        expect(t, r, 5, 11, R(2), "many species, spin blocks");
+    }
+    {
+        const Handmade<R> m(8, 3, 3, rhf);
+        auto r = m.make(Formulation::closed_shell);
+        const Labels labels{s, p, p, p, p, d, d, s};
+        label(r, labels, labels);
+        auto t = amplitudes(r);
+        // With its exchange, and without that of the particles alone: weight 4.
+        const auto put = [&](Index i, Index j, Index a, Index b, const R& x) {
+            t.pair(alpha, beta, i, j)(a, b) = t.pair(alpha, beta, j, i)(b, a) = x;
+        };
+        t.singles(alpha)(0, 0) = t.singles(alpha)(1, 0) = R(3) * e; // s to p; weight 2
+        t.singles(alpha)(2, 1) = t.singles(alpha)(3, 2) = R(4) * e; // p to d
+        put(0, 1, 2, 4, e);                                         // s p, d s
+        put(1, 2, 0, 4, R(2) * e);                                  // p p, p s
+        put(0, 2, 4, 3, R(4) * e);                                  // s p, s d
+        put(1, 2, 2, 1, R(10) * e);                                 // p p, d p
+        put(0, 1, 1, 2, R(1));                                      // s p, p d
+        expect(t, r, 10, 22, R(2), "many species, closed shell");
+    }
+    // Every status, that of the arguments also where no double asks for a rank.
+    const auto refused = [&](const ScfReference<R>& r, ErrorKind kind, const char* message) {
+        fails([&] { check_forbidden(amplitudes(r), r, group); }, kind, message);
+    };
+    auto pair = Handmade<R>(2, 1, 1, rhf).make(Formulation::closed_shell);
+    label(pair, {d, d}, {d, d});
+    check_forbidden(amplitudes(pair), pair, group);
+    adapted.blocks[d].dimension = 1;
+    refused(pair, ErrorKind::internal_error, "inconsistent");
+    adapted.blocks[d].dimension = 2;
+    // A sum: that of the frequencies.
+    adapted.blocks[d].descriptor =
+        symmetry::AxialSpecies{std::numeric_limits<Index>::max(), {}, {}};
+    refused(pair, ErrorKind::unsupported, "CCSD invariant rank out of range");
+    // A product: 2 l + 1 of an atom.
+    adapted.blocks[d].descriptor = symmetry::AtomicSpecies{std::numeric_limits<Index>::max(), -1};
+    refused(pair, ErrorKind::unsupported, "CCSD invariant rank out of range");
+
+    auto single = Handmade<R>(2, 1, 0, uhf).make();
+    label(single, {s, s}, {s, s});
+    check_forbidden(amplitudes(single), single, group);
+    catalogue.species.push_back({"", 1, {}}); // a line has no catalogue
+    refused(single, ErrorKind::internal_error, "inconsistent");
+    adapted.class_sizes = {std::numeric_limits<Index>::max(), 1};
+    refused(single, ErrorKind::unsupported, "CCSD invariant rank out of range");
+
+    // One species of a finite group, whose character is infinite.
+    adapted.class_sizes = {1};
+    adapted.blocks = {{"", 1, 1, 0, false, symmetry::FiniteSpecies{0}}};
+    catalogue.species = {{"", 1, {{"", 1, {{R(1)}}, {}}}}};
+    label(pair, {s, s}, {s, s});
+    check_forbidden(amplitudes(pair), pair, group);
+    // The order of the group times e is 1, so that no precision is left, and 2^-6, so
+    // that the allowance is about 1/2, not below 1/4. In the wider types no Index is
+    // large enough.
+    if (scalar_traits<R>::precision() < std::numeric_limits<Index>::digits) {
+        for (const int bits : {1, 7}) {
+            adapted.class_sizes = {Index(1) << (scalar_traits<R>::precision() - bits)};
+            refused(pair, ErrorKind::numerical_failure, "CCSD invariant rank is not resolved");
+        }
+        adapted.class_sizes = {1};
+    }
+    catalogue.species[0].members[0].characters[0].real =
+        math::adjacent(scalar_traits<R>::largest(), true);
+    refused(pair, ErrorKind::numerical_failure, "CCSD invariant rank is not resolved");
+}
+
 // CH2, Watts, Gauss and Bartlett (1993), table I, with the data of Bauschlicher and
 // Taylor (1986), tables I and II (bibliography.md, watts-1993 and
 // bauschlicher-taylor-1986): carbon 1s frozen, to half a unit of the last digit. The
@@ -1210,13 +1339,22 @@ int main(int argc, char** argv) {
         } else if (mode == "mpfr-classes-lih") {
             rotated_classes<MultiPrecision>("lih-triplet");
 #endif
+        } else if (mode == "species") {
+            many_species<Binary32>();
+            many_species<Binary64>();
+#if defined(MAHOQC_ENABLE_BINARY128)
+            many_species<Binary128>();
+#endif
+#if defined(MAHOQC_ENABLE_MPFR)
+            many_species<MultiPrecision>();
+#endif
         } else if (mode == "ch2") {
             methylene<Binary64>(false);
         } else if (mode == "ch2-singlet") {
             methylene<Binary64>(true);
         } else {
             check(false, "usage: test_cc_reference types|symmetry|binary128|mpfr|mpfr-symmetry|"
-                         "mpfr-classes|mpfr-classes-lih|ch2|ch2-singlet");
+                         "mpfr-classes|mpfr-classes-lih|species|ch2|ch2-singlet");
         }
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';

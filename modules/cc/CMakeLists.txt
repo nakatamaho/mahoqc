@@ -111,15 +111,18 @@ if(MAHOQC_ENABLE_MPFR)
 endif()
 
 # The ROHF reference, the frozen core and the forbidden amplitudes, on synthetic SCF
-# records and on molecules; and the published energies of CH2.
+# records and on molecules, also with thousands of species; and the published energies
+# of CH2.
 add_executable(test_cc_reference tests/test_reference.cpp)
 target_link_libraries(test_cc_reference PRIVATE mahoqc::cc mahoqc::ci mahoqc::posthf mahoqc::integrals
     mahoqc::symmetry mahoqc_warnings)
 add_test(NAME cc-reference COMMAND test_cc_reference types)
 add_test(NAME cc-reference-symmetry COMMAND test_cc_reference symmetry)
+add_test(NAME cc-forbidden-species COMMAND test_cc_reference species)
 add_test(NAME cc-ch2 COMMAND test_cc_reference ch2)
 add_test(NAME cc-ch2-singlet COMMAND test_cc_reference ch2-singlet)
-set_tests_properties(cc-reference cc-reference-symmetry cc-ch2 cc-ch2-singlet PROPERTIES LABELS "M9;cc")
+set_tests_properties(cc-reference cc-reference-symmetry cc-forbidden-species cc-ch2 cc-ch2-singlet
+    PROPERTIES LABELS "M9;cc")
 if(MAHOQC_ENABLE_BINARY128)
     add_test(NAME cc-reference-binary128 COMMAND test_cc_reference binary128)
     set_tests_properties(cc-reference-binary128 PROPERTIES LABELS "M9;cc")

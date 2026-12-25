@@ -14,27 +14,20 @@ using posthf::RankStatus;
 
 void fits(bool ok) { detail::require(ok, "cc forbidden amplitudes: inconsistent data"); }
 
-// Whether four species have rank zero; each quartet is decided once.
+// Whether four species have rank zero. The ranks are kept by posthf, one for each
+// multiset of species that occurs.
 template <RealScalar Real> class ZeroRank {
   public:
-    explicit ZeroRank(const WorkingGroup<Real>& group)
-        : ranks_(group.adapted, group.catalogue), species_(group.adapted->blocks.size()),
-          known_(species_ * species_ * species_ * species_, unknown) {
+    explicit ZeroRank(const WorkingGroup<Real>& group) : ranks_(group.adapted, group.catalogue) {
         resolved(ranks_.status());
     }
     bool operator()(const posthf::Quartet& q) {
-        char& answer = known_[q[0] + species_ * (q[1] + species_ * (q[2] + species_ * q[3]))];
-        if (answer == unknown) {
-            const auto decision = ranks_(q);
-            resolved(decision.status);
-            answer = decision.rank == 0 ? zero : nonzero;
-        }
-        return answer == zero;
+        const auto decision = ranks_(q);
+        resolved(decision.status);
+        return decision.rank == 0;
     }
 
   private:
-    static constexpr char unknown = 0, zero = 1, nonzero = 2;
-
     static void resolved(RankStatus status) {
         fits(status != RankStatus::inconsistent);
         if (status == RankStatus::product_range || status == RankStatus::sum_range) {
@@ -46,8 +39,6 @@ template <RealScalar Real> class ZeroRank {
     }
 
     posthf::InvariantRanks<Real> ranks_;
-    std::size_t species_;
-    std::vector<char> known_;
 };
 
 template <RealScalar Real, typename Form>

@@ -1,6 +1,6 @@
 # Verification of CCSD and CCSD(T)
 
-Plan for M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Part A (neutral interfaces, C++ module with its backends, verifier with its fixture, mathematical checks) is implemented, reviewed and judged; its results are in the [record](#record). Part B is implemented, reviewed and judged, in two steps: [residual and memory plan](#record-part-b-first-step), [solver and RHF and UHF references](#record-part-b-second-step), with [corrections](#record-part-b-fixes). Part C, the closed shell and `t1_diagnostic`, is implemented, reviewed and judged ([record](#record-part-c), [corrections](#record-part-c-fixes)). Part D, the ROHF reference, the frozen core and the symmetry check, is implemented, reviewed and judged ([record](#record-part-d), [corrections](#record-part-d-fixes)). Part E, the triples, is implemented, reviewed and judged ([record](#record-part-e), [corrections](#record-part-e-fixes)). Part F, `mahoqc-cc` and `--version`, is implemented, reviewed and judged ([record](#record-part-f), [corrections](#record-part-f-fixes)). Part G, regressions, samples, the external comparison and the calibrations, is implemented, reviewed and judged ([record](#record-part-g), [corrections](#record-part-g-fixes)). It covers
+Plan for M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Part A (neutral interfaces, C++ module with its backends, verifier with its fixture, mathematical checks) is implemented, reviewed and judged; its results are in the [record](#record). Part B is implemented, reviewed and judged, in two steps: [residual and memory plan](#record-part-b-first-step), [solver and RHF and UHF references](#record-part-b-second-step), with [corrections](#record-part-b-fixes). Part C, the closed shell and `t1_diagnostic`, is implemented, reviewed and judged ([record](#record-part-c), [corrections](#record-part-c-fixes)). Part D, the ROHF reference, the frozen core and the symmetry check, is implemented, reviewed and judged ([record](#record-part-d), [corrections](#record-part-d-fixes)). Part E, the triples, is implemented, reviewed and judged ([record](#record-part-e), [corrections](#record-part-e-fixes)). Part F, `mahoqc-cc` and `--version`, is implemented, reviewed and judged ([record](#record-part-f), [corrections](#record-part-f-fixes)). Part G, regressions, samples, the external comparison and the calibrations, is implemented, reviewed and judged ([record](#record-part-g), [corrections](#record-part-g-fixes)). The [correction of the rank cache](#rank-cache) after part G is implemented, reviewed and judged. It covers
 the [derivation](../derivations/cc/cc.md), the [formulation](../formulation/cc/cc.md) and the
 [design parts A–G](../design/cc.md#implementation-parts). Results are recorded per part, separately for source fidelity, mathematical
 correctness and implementation correctness, following the [verification rules](README.md).
@@ -1557,17 +1557,75 @@ The program counted every error of `check_forbidden` as a refusal and did not lo
 **Recommendation:** keep the limit. No clean run comes near it, and in the wider types it finds sines of $64\sqrt e$ to $512\sqrt e$. In binary32 it is a coarse check: a fault below some hundredths passes. A limit of $2^{12}e\max(1,\lVert t\rVert)$ would still be 36 times the largest clean value in binary32 and 117 times in binary64. By linear response it would find sines smaller by 5.7 and $10^5$; this gain is an **estimate and was not measured**. It is an alternative and no necessity.
 
 <a id="rank-cache"></a>
-**Size of the rank cache** of [`check_forbidden`](../../modules/cc/src/forbidden.cpp): one byte for each of $s^4$ quartets of the $s$ species of the adaptation; for a finite group these are all species, also those without a copy. An atom has at most 7 ($\ell\le6$), a linear molecule 7, with inversion 14, a cubic or icosahedral group at most 10. $D_{nh}$ has $n+3$ species for odd and $n+6$ for even $n$, and no other axial group has more.
-The number of species does **not** follow from the number of functions, since inline shells may leave atoms without functions. Measured: He with 6 functions at the centre of a ring of $n$ bare H nuclei, charge $n$, RHF, all arrays of the plan 6920 bytes. All runs succeed:
+**Size of the rank cache** of [`check_forbidden`](../../modules/cc/src/forbidden.cpp). *What was wrong.* Until part G the check kept one byte for each of the $s^4$ ordered quartets of the $s$ species of the adaptation; for a finite group these are all species, also those without a copy. An atom has at most 7 ($\ell\le6$), a linear molecule 7, with inversion 14, a cubic or icosahedral group at most 10. $D_{nh}$ has $n+3$ species for odd and $n+6$ for even $n$, and no other axial group has more.
+The number of species does **not** follow from the number of functions, since inline shells may leave atoms without functions. The memory was not in the plan and could exceed `cc.memory_mib` by far; with too little memory the run ended in `internal_error` after a complete CCSD. The product $s^4$ was not checked; it exceeds 64 bits only from $s=65536$, which was not reached, and no wrong number was seen.
 
-| $n$ | Species | Peak memory, `mahoqc-cc` | `mahoqc-scf` alone |
-| ---: | ---: | ---: | ---: |
-| 80 | 86 | 76 MiB | 36 MiB |
-| 160 | 166 | 775 MiB | 86 MiB |
-| 320 | 326 | 10.9 GiB | 282 MiB |
+*Correction* (owner decision, 2026-12-26). **Implemented, reviewed and judged** (2026-12-26). Implementer, judge and fixer: Pi, Claude Opus 5.6, the same model; reviewer: Pi, GPT 6.3 Astra. The [corrections after the review](#rank-cache-fixes) themselves have not been reviewed again. The cache is gone, and the check asks [`posthf::InvariantRanks`](../../modules/posthf/src/rank.cpp) for every unique double. That class keeps each resolved rank in an ordered map under the sorted quartet, so that there is one entry for each combination of species that occurs, never more than unique doubles. An entry takes 72 bytes with the GNU library, without the overhead of the allocator. Its products and sums are checked and reported as a status.
+The status of the arguments and that of every decision are tested as before. Interface, norms, limit, messages and kinds of errors are unchanged. The map is not in the memory plan either; with $k$ species among the active orbitals it has at most $\binom{k+3}{4}$ entries, 715 for ten species.
 
-The cache is not in the memory plan. For such artificial inputs it can exceed `cc.memory_mib` by far, and with too little memory the run ends in `internal_error`. The product $s^4$ exceeds 64 bits only from $s=65536$, which was not reached; no wrong number was seen. Ordinary molecules have some tens of species at most.
-**Open**, for the owner: remove the cache, since the rank decision of `posthf` keeps its own answers by sorted quartet. This is a change of the product.
+*Test.* `cc-forbidden-species` runs [`test_cc_reference`](../../modules/cc/tests/test_reference.cpp) in all scalar types of the build: an adaptation of a line with 4095 species, of which the orbitals use three, with frequencies 0, 2047 and 4094. Spin blocks and the closed shell have forbidden singles and doubles that are small multiples of $e$, with norms $5e$ and $11e$, and $10e$ and $22e$, and allowed amplitudes equal to one. All seven statuses of the rank decision are tested too, that of the arguments with a reference that has no doubles. The two on precision and allowance are tested only in binary32 and binary64, since no group order that fits an `Index` reaches them in the wider types.
+The test takes 0.01 s and 12 MiB in GCC Release. With the old code and 8 GB of address space it ends in `std::bad_alloc`; $4095^4$ bytes exceed the 47 bits of an address space, so that the old code cannot get this memory on any such computer.
+
+*Memory and time of a run.* He with 6 functions at the centre of a ring of $n$ bare H nuclei, charge $n$, RHF, CCSD, all arrays of the plan 6920 bytes; GCC Release, one thread, one run each, one after the other on a shared computer, so that differences between the times mean little. All runs succeed, with equal results before and after:
+
+| $n$ | Species | Peak memory before | after | `mahoqc-scf` alone | Time before | after | `mahoqc-scf` alone |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 80 | 86 | 76 MiB | 36 MiB | 36 MiB | 1.2 s | 1.2 s | 1.2 s |
+| 160 | 166 | 774 MiB | 88 MiB | 85 MiB | 10.2 s | 9.8 s | 12.5 s |
+| 320 | 326 | 10915 MiB | 285 MiB | 281 MiB | 143 s | 126 s | 108 s |
+
+*Time of the check*, RHF, binary64, GCC Release, one thread; cc-pVDZ where no other basis is named. Median of nine calls after a first one, against the mean time of one CCSD iteration in the same run (after the change). The rings are of H at 0.95 Å, one run each on a shared computer, measured by the judge:
+
+| Molecule, working group | Functions, occupied | Form | Before | After | One iteration | After, in % of one iteration |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| Benzene, $D_{6h}$ | 114, 21 | Closed shell | 0.264 s | 0.457 s | 14.7 s | 3.1 |
+| Seven Ne in a line, $D_{\infty h}$ | 98, 35 | Closed shell | 0.322 s | 0.485 s | 15.2 s | 3.2 |
+| CO2, $D_{2h}$ after descent | 42, 11 | Closed shell | 7.6 ms | 12.7 ms | 0.135 s | 9.4 |
+| the same | 42, 11 | Spin orbitals | 9.5 ms | 22.2 ms | 0.449 s | 4.9 |
+| Water, $C_{2v}$ | 24, 5 | Closed shell | 0.56 ms | 0.84 ms | 4.9 ms | 17 |
+| 18 H, cc-pVDZ, $D_{18h}$ | 90, 9 | Closed shell | 0.054 s | 0.093 s | 2.12 s | 4.4 |
+| 50 H, STO-3G, $D_{50h}$ | 50, 25 | Closed shell | 0.159 s | 0.191 s | 0.711 s | 27 |
+| 74 H, STO-3G, $D_{74h}$ | 74, 37 | Closed shell | 1.01 s | 1.14 s | 5.47 s | 21 |
+| 98 H, STO-3G, $D_{98h}$ | 98, 49 | Closed shell | not measured | 4.42 s | 24.5 s | 18 |
+
+The row of benzene is the serial repeat of the reviewer. The first measurement after the change had overlapped with another run of the implementer and was replaced; it had given 0.445 s and 3.0%.
+The check costs about 3% of one iteration for benzene and the line of Ne, and up to 27% in rings with many species and classes. There most of the time is that of the rank decisions themselves, one for each combination of species over all classes, which the old code made too; a table would save only the difference between before and after. For 98 H the check takes 4.4 s of a run of 590 s. It runs once in a calculation, not once in an iteration, so no table was added. For small molecules the share is larger, but the time is some milliseconds.
+
+*Unchanged outputs.* `mahoqc-cc` of `1d56cd8` and the corrected one, GCC Release with all types, one thread: the 34 runs of the M9 cases, 30 more of the same inputs in binary32 and the four samples agree in exit status, standard error, all 169 side-car files and the output with its number types, apart from `run`, `version` and `source_revision`. 57 of the 68 runs succeed, the others end in the same error before and after; four of these are the inputs of `mahoqc-ci`, which `mahoqc-cc` refuses.
+
+*Mutations* on scratch copies, GCC Release (those of the correction: Clang Release) with binary32 and binary64, one at a time, after and before a clean copy that passes, against `cc-forbidden-species`, `cc-reference` and `cc-reference-symmetry`:
+
+| Mutation of `forbidden.cpp` | Detected by |
+| --- | --- |
+| Old cache restored; status of a decision not tested; status of the arguments not tested; `inconsistent` not tested; range not told from unresolved, both kinds and each of product and sum alone; `unresolved`, `unresolved_precision` and `vacuous_allowance` accepted, each alone (10) | `cc-forbidden-species` only |
+| `rank == 0` inverted; either particle read among the occupied orbitals; the first hole read among the virtual ones; the second particle counted from the occupied number of the other spin where that index is valid (5) | All three |
+| The second hole, or the second particle, with the species of the other spin (2) | `cc-forbidden-species`; the particle also `cc-reference-symmetry` |
+| Two species of the quartet exchanged, an occupied with a virtual one | None: the rank does not depend on the order, and the class sorts the quartet. The mutant is equivalent |
+
+In a first run the second hole with the species of the other spin survived; one amplitude of the new test was replaced, and all mutations were run again. The correction ran the two halves of the range, the three accepted statuses and the fifth of the second row; the others were not repeated by it.
+That fifth mutant was first made without the restriction to valid indices. It then reads beyond the list of species, so that its failure is no evidence, and it was replaced. The judge repeated the other mutants on holes and particles with checked indexing: same detections, no index out of range.
+
+<a id="rank-cache-fixes"></a>
+*Corrections after review and judgement.* They found three statuses without a test (`product_range`, `unresolved_precision`, `vacuous_allowance`), a measurement that overlapped with another run, an invalid mutant and a sentence on the time that was too general. The test and this record were corrected; no production code changed after the review.
+Reviewer and judge confirmed the equivalence of the old and the new check by reading. The reviewer also repeated the comparison of the outputs of all 68 runs, without a difference; the judge did not repeat it.
+
+*Test runs of the implementation*, once per tree after its last change, four trees side by side with four tests at a time each: `ctest -R '^cc-forbidden-species$|^cc-reference|^cc-triples|^cc-ch2|^cc-executable-'`. None failed or was skipped; no complete suite and no regression test was run.
+
+| Build | Tests passed | `cc-forbidden-species` | Longest |
+| --- | --- | ---: | --- |
+| GCC Debug with sanitizers, binary32 and binary64 | 27 of 27 | 0.12 s | `cc-executable-water-2R-closed_shell`, 24.8 s |
+| Clang Release, binary32 and binary64 | 27 of 27 | 0.01 s | `cc-executable-memory-below`, 1.1 s |
+| GCC Debug with sanitizers, all types | 40 of 40 | 0.26 s | `cc-executable-schema`, 27.8 s |
+| GCC Release, all types | 40 of 40 | 0.01 s | `cc-reference-binary128`, 7.3 s |
+
+*Test runs of the correction*, in the same way: `ctest -R '^(cc-forbidden-species|cc-reference.*|cc-ch2.*)$'`, the tests of the program whose source changed. None failed or was skipped; no complete suite and no regression test was run.
+
+| Build | Tests passed | `cc-forbidden-species` | Longest |
+| --- | --- | ---: | --- |
+| GCC Debug with sanitizers, binary32 and binary64 | 5 of 5 | 0.11 s | `cc-reference-symmetry`, 25.2 s |
+| Clang Release, binary32 and binary64 | 5 of 5 | 0.01 s | `cc-reference-symmetry`, 0.9 s |
+| GCC Debug with sanitizers, all types | 10 of 10 | 0.29 s | `cc-reference-mpfr-classes`, 25.0 s |
+| GCC Release, all types | 10 of 10 | 0.01 s | `cc-reference-binary128`, 7.3 s |
 
 **Manual.** Every page was read against the code, and all commands and examples but the ones listed below were run with the programs of the GCC Release build: the shell and Python blocks as printed, the numbers and messages quoted in the text by programs that compare them, about 500 comparisons. No number or message was wrong. Changed were status sentences, links to samples and cases, the milestone in the command for the regressions, one sentence on selectors of the core guess, and the notes on binary32 in the pages of [`mahoqc-cc`](../manual/mahoqc-cc.md) and [precision](../manual/precision.md).
 Not executed: `ctest` without `-N` on whole trees or labels, the long tests, and the command that runs the regressions of all milestones; these run at closure, and only then does exit criterion 8 of [`ROADMAP.md`](../../ROADMAP.md) hold. The host table of the page on precision, measured on another computer, was checked for iterations and energies, not for times.
@@ -1578,7 +1636,7 @@ No other quantum chemistry program's source code was read, run beyond the docume
 ### Part G: corrections after review and judgement (2026-12-25)
 
 Reviewer: Pi, GPT 6.3 Astra; judge and corrections: Pi, Claude Opus 5.6. Implementer, judge and fixer are the same model; only the review is by another one. The corrections themselves have not been reviewed again. Review and judgement found no wrong energy, input, archive or external value.
-They found gaps in the checks and two wrong statements of this record, on the size of the [rank cache](#rank-cache) and on the [metric test](#reference-metric), both corrected above. No code of the library or of a program changed, and no equation, limit, default, threshold, plan number, case input, self reference or external value.
+They found gaps in the checks and two wrong statements of this record, on the size of the [rank cache](#rank-cache) and on the [metric test](#reference-metric), both corrected above; the code of the first was changed [later](#rank-cache). No code of the library or of a program changed, and no equation, limit, default, threshold, plan number, case input, self reference or external value.
 
 | [Checks](../design/regression-harness.md#cc-checks) | Added |
 | --- | --- |
