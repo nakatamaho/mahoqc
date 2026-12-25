@@ -3,6 +3,8 @@
 #include "mahoqc/io/output.hpp"
 #include "mahoqc/io/sidecar.hpp"
 
+#include "../common/version.hpp"
+
 #include <chrono>
 #include <filesystem>
 #include <iostream>
@@ -221,6 +223,8 @@ JsonValue run(std::string_view argument, io::OutputParts& parts) {
 } // namespace
 
 int main(int argc, char** argv) {
+    if (const std::optional<int> status = mahoqc::app::answer_version(argc, argv, program))
+        return *status;
     io::OutputParts parts;
     parts.run.started = std::chrono::system_clock::now();
     const auto start = std::chrono::steady_clock::now();

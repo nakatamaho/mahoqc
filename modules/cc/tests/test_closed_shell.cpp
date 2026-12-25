@@ -531,6 +531,101 @@ template <RealScalar R> void frozen() {
           "frozen electrons");
 }
 
+// The norms and the largest amplitudes, by hand, with numbers of the whole spin.
+template <RealScalar R> void summary() {
+    using enum Spin;
+    const auto reference = [](const std::array<OrbitalCounts, 2>& counts, bool closed) {
+        ScfReference<R> r{};
+        r.space.closed_shell = closed;
+        for (std::size_t s = 0; s < 2; ++s) {
+            const auto [o, v] = counts[s];
+            if (s == 0 || !closed) {
+                r.space.spins[s].occupied = linalg::Matrix<R>(1, o);
+                r.space.spins[s].virtuals = linalg::Matrix<R>(1, v);
+                r.space.spins[s].energies = linalg::Vector<R>(o + v);
+            }
+            for (Index p = 0; p < o + v; ++p) { // one frozen orbital, which is not the first
+                r.orbitals[s].active.push_back(p == 0 ? 0 : p + 1);
+            }
+        }
+        return r;
+    };
+    const auto one = reference({{{2, 2}, {2, 2}}}, true);
+    Amplitudes<R> t(OrbitalCounts{2, 2});
+    t.singles(alpha)(1, 0) = R(2);
+    t.singles(alpha)(0, 1) = R(-4);
+    const auto set = [&](Index a, Index b, Index i, Index j, const R& x) {
+        t.doubles(alpha, beta)(a, b, i, j) = t.doubles(alpha, beta)(b, a, j, i) = x;
+    };
+    set(0, 0, 0, 0, R(-3));
+    set(0, 1, 0, 1, R(5));
+    set(1, 0, 0, 1, R(1));
+    const auto close = [](const R& x, const R& square) -> bool {
+        return near<R>(x, math::sqrt(square), R(R(8) * eps<R>() * x));
+    };
+    // Singles 2 (4 + 16). Doubles of alpha-beta 9 + 2 (25 + 1), of each equal spin
+    // (5 - 1)^2.
+    const auto a = summarize(t, one, 2);
+    check(close(a.singles_norm, R(40)) && close(a.doubles_norm, R(93)), "summary: norms");
+    check(a.singles.size() == 2 && a.singles[0].value == R(-4) && a.singles[0].spin == alpha &&
+              a.singles[0].occupied == 2 && a.singles[0].virtuals == 3 &&
+              a.singles[1].occupied == 0 && a.singles[1].virtuals == 4,
+          "summary: singles");
+    // The pair (a, i) = (1, 1) of the second orbitals comes first: it is the larger number.
+    const auto& d = a.doubles;
+    check(d.size() == 2 && d[0].value == R(5) && d[0].spins == std::array{alpha, beta} &&
+              d[0].occupied == std::array<Index, 2>{2, 0} &&
+              d[0].virtuals == std::array<Index, 2>{4, 3} && d[1].value == R(-3) &&
+              d[1].occupied == std::array<Index, 2>{0, 0} &&
+              d[1].virtuals == std::array<Index, 2>{3, 3},
+          "summary: doubles");
+    check(summarize(t, one, 9).doubles.size() == 3 && summarize(t, one, 0).singles.empty(),
+          "summary: no zero amplitude, no more than asked for");
+
+    const auto both = reference({{{2, 2}, {2, 2}}}, false);
+    const auto b = summarize(expanded(t), both, 3);
+    check(close(b.singles_norm, R(40)) && close(b.doubles_norm, R(93)), "summary: norms, blocks");
+    // Equal magnitudes in the order of the solver: alpha first.
+    check(b.singles[0].spin == alpha && b.singles[1].spin == beta && b.singles[1].value == R(-4) &&
+              b.singles[2].spin == alpha,
+          "summary: singles, blocks");
+    // Alpha-beta has 5 at (a, b, i, j) = (1, 0, 1, 0), which comes first, and at (0, 1, 0, 1).
+    // Each equal spin has 5 - 1 at (0, 1, 0, 1), alpha first. Then the -3 of (0, 0, 0, 0).
+    // Orbitals: 0 and 2 occupied, 3 and 4 virtual.
+    const auto doubles = summarize(expanded(t), both, 5).doubles;
+    const std::vector<DoublesAmplitude<R>> by_hand{{{alpha, beta}, {2, 0}, {4, 3}, R(5)},
+                                                   {{alpha, beta}, {0, 2}, {3, 4}, R(5)},
+                                                   {{alpha, alpha}, {0, 2}, {3, 4}, R(4)},
+                                                   {{beta, beta}, {0, 2}, {3, 4}, R(4)},
+                                                   {{alpha, beta}, {0, 0}, {3, 3}, R(-3)}};
+    check(std::ranges::equal(doubles, by_hand,
+                             [](const auto& x, const auto& y) {
+                                 return x.spins == y.spins && x.occupied == y.occupied &&
+                                        x.virtuals == y.virtuals && x.value == y.value;
+                             }),
+          "summary: doubles, blocks");
+    // Unequal spins, also in the frozen orbital: the second of alpha, the first of beta.
+    auto shapes = reference({{{2, 1}, {1, 3}}}, false);
+    shapes.orbitals[1].active = {1, 2, 3, 4};
+    Amplitudes<R> u({2, 1}, {1, 3});
+    u.singles(beta)(2, 0) = R(1);
+    u.doubles(alpha, beta)(0, 2, 1, 0) = R(-1);
+    const auto c = summarize(u, shapes, 5);
+    check(c.singles.size() == 1 && c.singles[0].spin == beta && c.singles[0].occupied == 1 &&
+              c.singles[0].virtuals == 4 && c.doubles.size() == 1 &&
+              c.doubles[0].occupied == std::array<Index, 2>{2, 1} &&
+              c.doubles[0].virtuals == std::array<Index, 2>{3, 4},
+          "summary: unequal spins");
+
+    refuses([&] { summarize(t, both, 5); }, "cc diagnostics: another form");
+    refuses([&] { summarize(t, one, -1); }, "cc diagnostics: another form");
+    refuses([&] { summarize(u, both, 5); }, "cc diagnostics: another number of orbitals");
+    u.singles(beta) = linalg::Matrix<R>(1, 3);
+    refuses([&] { summarize(u, shapes, 5); }, "cc diagnostics: shape of the amplitudes");
+    t.doubles(alpha, beta)(0, 0, 0, 0) = R(R(0) / R(0));
+    fails([&] { summarize(t, one, 5); }, ErrorKind::numerical_failure, "nonfinite amplitude");
+}
+
 template <RealScalar R> void run(const std::vector<Case>& cases) {
     fixture<R>(cases);
     witness<R>();
@@ -553,6 +648,7 @@ template <RealScalar R> void run(const std::vector<Case>& cases) {
     memory<R>();
     nothing_to_do<R>();
     diagnostic<R>();
+    summary<R>();
     frozen<R>();
 }
 } // namespace

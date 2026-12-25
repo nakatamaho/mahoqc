@@ -38,7 +38,7 @@ Solution<Real> run(const ReferenceSpace<Real>& space, const ContractionBackend<R
     const auto energy = iterate(form, evaluated, options, t, omega, counter, trace.history);
     const Real total = space.reference_energy + energy.total();
     finite(total, "total energy");
-    return {std::move(t), energy, total, trace.history};
+    return {std::move(t), energy, total, trace.history, trace.planned_bytes};
 }
 
 } // namespace

@@ -14,6 +14,8 @@ follows [`scalar-types.md`](scalar-types.md), and units follow
 - Each executable reads one JSON document and writes one JSON document to
   standard output. Diagnostics go to standard error. The command line is
   specified in [`runtime-model.md`](runtime-model.md#executables).
+  `--version` given alone is the [only output that is not JSON](runtime-model.md#version-option)
+  (owner decision, 2026-12-24).
 - Large arrays are written to binary side-car files that the output describes.
 - A geometry is given inline or as a reference to an XYZ file. Coordinates
   without a stated unit are in angstrom.
@@ -163,6 +165,7 @@ the overlap matrix, has the unit name `dimensionless`
 | `basis` | Basis set selection, where the method uses one | [`integrals.md`](integrals.md#input-document) ("Input document") and [`basis.md`](basis.md) (M2) |
 | `ci` | Required for `mahoqc-ci` only in v2; v3 retains HF and adds `results.ci`, optional `results.ci_integrals` and CI thresholds | [CI contract](ci.md#executable-contract) |
 | `mp2` | Optional `frozen_core` and `memory_mib` integers for `mahoqc-mp2` only; additive in v2, with HF plus `results.mp2` and MP2 thresholds in v3 | [MP2 contract](mp2.md#executable-contract-owner) |
+| `cc` | Optional object for `mahoqc-cc` only; additive in v2, with HF plus `results.cc` and CC thresholds in v3 | [Coupled-cluster contract](cc.md#executable-contract) |
 | `optimization`, `frequencies` | Optional objects accepted only by their respective drivers | [Gradient applications](gradients.md#input-documents) |
 | `numerics` | Scalar type, precision for `mpfr`, thread count, thresholds | This document and [`scalar-types.md`](scalar-types.md) |
 | `output` | Where side-car files are written and when | This document and [`side-car-format.md`](side-car-format.md) |
@@ -441,7 +444,8 @@ commit, with `-modified` if `source_revision` has it, or `unknown`:
 unknown-m008-dev (unknown)
 ```
 
-No executable prints this form yet.
+Every executable prints this form after its name for the option
+[`--version`](runtime-model.md#version-option) (M9 part F).
 
 **Tag.** The Git tag of a closed milestone is the version text of its closing
 commit, for example `20261231-m008`

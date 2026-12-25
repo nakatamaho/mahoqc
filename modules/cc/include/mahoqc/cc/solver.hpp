@@ -45,6 +45,7 @@ template <RealScalar Real> struct Solution {
     CorrelationEnergy<Real> energy;
     Real total_energy;
     std::vector<SolverIteration<Real>> history; // empty without an excitation
+    Index planned_bytes = 0;                    // of CCSD; zero without an excitation
 };
 
 // The equations of the form of `space`, from zero amplitudes, which have that form

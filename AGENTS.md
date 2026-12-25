@@ -710,9 +710,11 @@ The following decisions are binding. Their detailed form is specified in
   implemented in MahoQC. No functional library is used.
 - Each module has an executable that reads JSON and writes JSON. Large arrays
   are written to binary side-car files described by the JSON output. Standard
-  output carries JSON only. The schema is defined by MahoQC and is the
-  authoritative format. QCSchema and FCIDUMP are supported through converters
-  outside the modules, written from their specifications.
+  output carries JSON only, with one exception (owner decision, 2026-12-24):
+  `--version` given alone is the only output that is not JSON. The schema is
+  defined by MahoQC and is the authoritative format. QCSchema and FCIDUMP are
+  supported through converters outside the modules, written from their
+  specifications.
 
 ## Regression suite
 

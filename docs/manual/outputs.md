@@ -3,7 +3,8 @@
 Verified at M8
 
 With working standard output every executable writes one JSON document, the `mahoqc-output` document,
-version 3, to standard output, and large arrays to side-car files. This page
+version 3, to standard output, and large arrays to side-car files. The one line of
+[`--version`](input-document.md#version) is the only output that is not JSON. This page
 describes the parts that all executables share. The members of `results` are
 described on the page of each executable. The normative definitions are
 [`docs/design/input-output-schema.md`](../design/input-output-schema.md) (output
@@ -45,6 +46,10 @@ With `ci.density` it adds `results.ci.density`, `rdm_` thresholds and [density f
 adds `results.mp2.total` (hartree) and `mp2_` thresholds. Only the HF
 matrices and any archived guess copies are side-cars. Replay `input`, not
 the MP2 output as a restart file.
+
+[`mahoqc-cc`](mahoqc-cc.md#output) keeps `results.energy.total` at HF and adds
+`results.cc` with `ccsd.total` and, for CCSD(T), `triples.total` (hartree), and `cc_`
+thresholds. It writes no file with amplitudes; the side-cars are those of HF.
 
 In the SCF family `input.numerics.thresholds.symmetry_distance` records an
 optional override only. Top-level `thresholds.symmetry_distance` and
@@ -136,7 +141,7 @@ A reported failure on usable stdout produces a valid output document, with `stat
 | --- | --- |
 | `invalid_input` | The input document or a file it refers to violates the schema, or the request is inconsistent |
 | `unsupported` | The request is valid but this build cannot serve it (a scalar type not built, $\ell > 6$, effective core potentials, Slater functions) |
-| `not_converged` | An iteration reached its limit (SCF or Davidson iteration cap, or optimization evaluation cap) |
+| `not_converged` | An iteration reached its limit (SCF, Davidson or CCSD iteration cap, or optimization evaluation cap) |
 | `numerical_failure` | An arithmetic check failed (some input range guards instead give `invalid_input`), a matrix that must be positive definite is not, or an eigensolver failed |
 | `io_failure` | A file could not be read or written |
 | `internal_error` | A defect in MahoQC, including "out of memory" |
@@ -146,6 +151,10 @@ brackets (`system.geometry.atoms[1].position[2]`); `(document)` for the whole
 document; `line L, column C` for a JSON syntax error; `null` when no input item
 is responsible. An error inside an XYZ file is located at
 `system.geometry.file` with file, line and column for lexical or coordinate errors; coincident atoms can be identified by a pair of lines instead.
+
+If the output cannot be written and the system reports this to the program, the exit
+status is 1, with a message on standard error. If the reader of a pipe has gone, the
+system may end the program by a signal, without a message.
 
 Early errors can leave `input`, `thresholds`, `provenance.scalar_type` and
 `provenance.threads.linear_algebra` null. Later errors can retain partial

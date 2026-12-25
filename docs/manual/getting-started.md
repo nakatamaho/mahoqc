@@ -29,7 +29,9 @@ export PATH="$PWD/build/dev/bin:$PATH"
 ```
 
 The basis-set data is found automatically next to the executables
-([Installation](installation.md#basis-set-data)).
+([Installation](installation.md#basis-set-data)). To see which version you have, run
+any of them with `--version` and nothing else, for example `mahoqc-scf --version`
+([form of the line](input-document.md#version)).
 
 <a id="2-copy-the-sample"></a>
 ## 2. Copy the sample
@@ -235,6 +237,15 @@ jq '.results | [.energy.total.value, .mp2.correlation.value, .mp2.total.value]' 
 
 See the [frozen-core sample](../../samples/M000006/mp2-water-frozen/README.md)
 for a different active space at the same geometry.
+
+[`mahoqc-cc`](mahoqc-cc.md) takes the same input for coupled cluster. Without a `cc`
+object it computes CCSD with all electrons; here with the triples correction:
+
+```bash
+jq '.output.prefix = "water-cc" | .cc = {model:"ccsd(t)"}' sym.json > cc-input.json
+mahoqc-cc cc-input.json > cc-result.json
+jq '.results.cc | [.reference_energy.value, .ccsd.total.value, .triples.total.value]' cc-result.json
+```
 
 For normal modes, copy the [optimized water sample](../../samples/M000005/freq-rhf-water-sto3g/README.md)
 into its own directory and run there:

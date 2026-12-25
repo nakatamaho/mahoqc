@@ -17,6 +17,7 @@ modules `core`, `linalg`, and `io` are libraries only.
 ```text
 mahoqc-<module> <input.json>
 mahoqc-<module> -
+mahoqc-<module> --version
 ```
 
 - The argument is the path of the input document. `-` reads the input document
@@ -27,6 +28,26 @@ mahoqc-<module> -
 - The input directory is the directory of the input file, or the current
   directory when the input arrives on standard input. A relative path inside the
   input document is relative to the input directory.
+
+<a id="version-option"></a>
+**The option `--version` (M9 part F).** `--version` given alone is the only output
+that is not JSON (owner decision, 2026-12-24). Every executable, converters included,
+then prints one line,
+
+```text
+<program> <version text> (<revision>)
+```
+
+in the [form shown to people](input-output-schema.md#version-text), and exits with
+status 0; if the write returns an error, with 1 and a message on standard error. If
+the reader of a pipe has gone, the signal SIGPIPE may end the program without a
+message, as it may for the output document (clarified in implementation (M9 part F)).
+The option reads no input and no data, and needs no directory. With another argument
+beside it the call is a wrong number of arguments, reported by an error document as before, and
+no other option exists. An input file of this name is given as `./--version`. The code
+is one function, [`version.hpp`](../../apps/common/version.hpp), which every main
+program calls first; a [test](../../apps/common/tests/test_version.py) fails for an
+executable without it.
 
 The scalar type is chosen at run time from `numerics.scalar_type`. The executable
 contains one instantiation of the calculation for each scalar type that was

@@ -833,6 +833,13 @@ The published energies of CH2 are those already in the verification plan. No equ
 2026-12-25, corrections of part E: a separate AI agent (Pi, GPT 6.3 Astra) reviewed the part, another (Pi, Claude Opus 5.6) judged the findings, and a fixer (Pi, Claude Opus 5.6) entered the corrections ([record](../verification/cc.md#record-part-e-fixes)). Implementer, judge and fixer are the same model. The corrections themselves have not been reviewed again.
 They make CCSD(T) [one public call](../design/cc.md#triples-interface) in the accepted order of failures, restrict the test of the denominators to the triples that are summed, and add tests. No equation, sum, plan number, limit, default or fixture value changed and no new literature was used. No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
 
+<a id="cc-part-f"></a>
+2026-12-25, part F: Pi, Claude Opus 5.6 wrote the executable [`mahoqc-cc`](../../apps/cc/main.cpp) from the accepted [contract](../design/cc.md#executable-contract), its [manual page](../manual/mahoqc-cc.md), the summary of the amplitudes with the two parts of [`CC-EQ-022`](../formulation/cc/cc.md#cc-eq-022) in [`diagnostics.cpp`](../../modules/cc/src/diagnostics.cpp), and [`--version`](../design/runtime-model.md#version-option) for every executable, with their tests ([record](../verification/cc.md#record-part-f)).
+The SCF driver, the reader and the writer of the documents are those of the earlier milestones. The narrow exception from JSON-only output is an owner decision of 2026-12-24. No equation, limit, plan number, threshold or default changed and no new literature was used. No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+2026-12-25, corrections of part F: a separate AI agent (Pi, GPT 6.3 Astra) reviewed the part, another (Pi, Claude Opus 5.6) judged the findings, and a fixer (Pi, Claude Opus 5.6) entered the corrections ([record](../verification/cc.md#record-part-f-fixes)). Implementer, judge and fixer are the same model. The corrections themselves have not been reviewed again.
+They make the tests stricter and correct the documents. No production code changed except one comment; no equation, limit, plan number, threshold or default changed and no new literature was used. No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
 ## Black-box validation
 
 M4 part D (2026-12-13 JST): [regressions](../../regressions/M000004/README.md),

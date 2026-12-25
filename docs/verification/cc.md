@@ -1,6 +1,6 @@
 # Verification of CCSD and CCSD(T)
 
-Plan for M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Part A (neutral interfaces, C++ module with its backends, verifier with its fixture, mathematical checks) is implemented, reviewed and judged; its results are in the [record](#record). Part B is implemented, reviewed and judged, in two steps: [residual and memory plan](#record-part-b-first-step), [solver and RHF and UHF references](#record-part-b-second-step), with [corrections](#record-part-b-fixes). Part C, the closed shell and `t1_diagnostic`, is implemented, reviewed and judged ([record](#record-part-c), [corrections](#record-part-c-fixes)). Part D, the ROHF reference, the frozen core and the symmetry check, is implemented, reviewed and judged ([record](#record-part-d), [corrections](#record-part-d-fixes)). Part E, the triples, is implemented, reviewed and judged ([record](#record-part-e), [corrections](#record-part-e-fixes)). It covers
+Plan for M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Part A (neutral interfaces, C++ module with its backends, verifier with its fixture, mathematical checks) is implemented, reviewed and judged; its results are in the [record](#record). Part B is implemented, reviewed and judged, in two steps: [residual and memory plan](#record-part-b-first-step), [solver and RHF and UHF references](#record-part-b-second-step), with [corrections](#record-part-b-fixes). Part C, the closed shell and `t1_diagnostic`, is implemented, reviewed and judged ([record](#record-part-c), [corrections](#record-part-c-fixes)). Part D, the ROHF reference, the frozen core and the symmetry check, is implemented, reviewed and judged ([record](#record-part-d), [corrections](#record-part-d-fixes)). Part E, the triples, is implemented, reviewed and judged ([record](#record-part-e), [corrections](#record-part-e-fixes)). Part F, `mahoqc-cc` and `--version`, is implemented, reviewed and judged ([record](#record-part-f), [corrections](#record-part-f-fixes)). It covers
 the [derivation](../derivations/cc/cc.md), the [formulation](../formulation/cc/cc.md) and the
 [design parts A–G](../design/cc.md#implementation-parts). Results will be recorded per part, separately for source fidelity, mathematical
 correctness and implementation correctness, following the [verification rules](README.md).
@@ -1231,6 +1231,128 @@ In the first run one survived, the last particle left out in the closed shell al
 | Clang Release, binary32 and binary64 | 15 of 15 | 0.1 s | 0.8 s | 1.1 s | 0.7 s, 0.5 s | 0.1 s | 1.1 s |
 | GCC Debug with sanitizers, all types | 22 of 22 | 17.9 s / 16.6 s | 16.7 s | 23.8 s | 19.3 s, 9.9 s | 2.3 s | `cc-molecules-mpfr`, 27.9 s |
 | GCC Release, all types | 22 of 22 | 0.5 s / 0.9 s | 0.9 s | 1.1 s | 0.8 s, 0.5 s | 0.1 s | `cc-reference-binary128`, 7.0 s |
+
+No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+<a id="record-part-f"></a>
+### Part F: `mahoqc-cc`, manual, `--version` (2026-12-25)
+
+Implemented by Pi, Claude Opus 5.6; implemented, reviewed and judged, with [corrections](#record-part-f-fixes). Statements that were too broad are corrected here. Scope: the [executable](../design/cc.md#executable-contract) with its [manual page](../manual/mahoqc-cc.md), the option [`--version`](../design/runtime-model.md#version-option) of every executable with the exception in [`AGENTS.md`](../../AGENTS.md), and in the module the [summary of the amplitudes](../design/cc.md#output-details) and the bytes of the CCSD plan as a member of the solution. Not in scope: regression cases, samples, the external comparison and the calibration (part G).
+No equation, limit, plan number, threshold, default or fixture value changed. What the documents left open is marked "clarified in implementation (M9 part F)". This is evidence of implementation correctness: the energies are those of the library, tested in parts B to E.
+
+| Test | Checks |
+| --- | --- |
+| [`cc-executable-schema`](../../apps/cc/tests/test_cc.py) | Absent `cc`, `{}` and the written defaults give the same document; the SCF part equal to `mahoqc-scf`; every key with wrong types and at and beyond the ends of its range, the upper end of `max_iterations` only since the [corrections](#record-part-f-fixes); unknown keys and thresholds; thresholds that are not positive or not representable; complex and unavailable types; `cc` refused by the ten other executables; convergence in the last allowed evaluation; missing output directory; full standard output |
+| `cc-executable-results-*`, with [`test_cc_output`](../../apps/cc/tests/test_output.cpp) | Every leaf of `results.cc` and the four CC thresholds, and no other leaf, against a new calculation by the library from the echoed input: the same text of every number except `singles_norm`, `doubles_norm` and `t1_diagnostic`, which agree with loops over the arrays within 64 units; JSON types, empty objects and additional thresholds only since the [corrections](#record-part-f-fixes). The expected values do not use the encoder of the program, and the largest amplitudes come from such loops too. RHF in both forms, UHF, ROHF with two different cores, both models; no symmetry, no beta electron, no virtual orbital, no correlated electron, so that each member that may be null is seen null and not null. All four types |
+| in all of these | `planned_bytes` in binary32 and binary64 against the [tables](../design/cc.md#memory), written again in the test; sums of the energies; echo with defaults; `auto` nowhere |
+| `cc-executable-ch2-*`, `-water-*` | [Published energies](#published-values) of CH2 (UHF, ROHF, RHF in both forms, `frozen_core` 1) and water, `ccsd` and `ccsd(t)` |
+| `cc-executable-symmetry` | LiH, BeH by ROHF, OH by UHF and ROHF, one frozen orbital, both models: symmetry on and off, and $C_1$ on request. OH descends from $C_{\infty v}$ to $C_{2v}$ during the SCF, so that only the final group fits the labels |
+| `cc-executable-memory-*` | Be with 28 functions, no history, spin blocks: CCSD needs 1047808 bytes, 768 below one MiB, and is accepted with `memory_mib` 1; the triples need 1738816 and are refused with both numbers, with `max_iterations` 2, which would otherwise end in `not_converged`; the closed shell likewise. With 33 functions 1049336 bytes, 760 above one MiB, are refused with 1 and accepted with 2 |
+| `cc-executable-order`, `-exhausted` | Inputs with two faults, below; the message of `not_converged` with the numbers of the last row, every type |
+| `cc-executable-replay-*`, `-hostile` | A restart; the echo run again gives the same document except `run`; checksums and names of all files, none for the amplitudes; no CC output as a restart file; decimal comma and hostile MPFR environment, and the same without them |
+| [`cc-closed-shell`](../../modules/cc/tests/test_closed_shell.cpp) | `summarize` with numbers by hand, unequal spins, ties, a frozen orbital, refusals |
+| [`io-input`](../../modules/io/tests/test_input.cpp) | `cc` for its owner only; the complex types for `ci`, `cc` and others |
+| [`executables-version`](../../apps/common/tests/test_version.py) | Each of the eleven executables: the line from `provenance.version` and `source_revision` of its own error document, exit status 0; a named pipe called `--version`, an open standard input, an unreadable and a removed directory, a wrong `MAHOQC_BASIS_DATA_DIR`: nothing is read; with an argument beside it the usage error of before; a failed write. The form with a known, modified and unknown commit. The list of executables equals that of the build files |
+
+**Order of failures.** Pairs produced by an input, not every pair of the [order](../design/cc.md#failure-order): an unknown top-level key, an unknown threshold, the scalar type and `method.name` each before a value in `cc`; since the [corrections](#record-part-f-fixes) the scalar type before a `cc` that is no object, this before `method`, and `cc.model` before `symmetry.occupations`; unknown key before a value; values in their order; `memory_mib` before the thresholds; thresholds before `closed_shell`; `closed_shell` before the range of the core; this range before the SCF limit and before an unreadable restart; SCF not converged before the reference; loose SCF convergence before a negative gap; negative gap before a split core;
+split core before a small separation, and both before the memory; memory before CCSD not converged. The negative gap is that of an atom with four pairs in 1s and 2p by fixed occupations.
+Not produced by an input: failures of the metric, the stationarity, the semicanonical step, the denominators and the forbidden amplitudes; the [library tests](#record-part-d) have them.
+
+**Published energies**, binary64, from the output of the executable, in hartree. The limit is $0.501\cdot10^{-6}$; both forms of RHF print the same ten decimals:
+
+| Case | CCSD | Minus published | CCSD(T) | Minus published |
+| --- | ---: | ---: | ---: | ---: |
+| CH2 ${}^3B_1$, UHF | -39.0441702480 | -2.5e-7 | -39.0459004971 | -5.0e-7 |
+| CH2 ${}^3B_1$, ROHF | -39.0440871172 | -1.2e-7 | -39.0458560768 | -7.7e-8 |
+| CH2 ${}^1A_1$, RHF | -39.0236392776 | -2.8e-7 | -39.0263098720 | 1.3e-7 |
+| Water, $R$ | -76.2381164518 | -4.5e-7 | -76.2412018000 | |
+| Water, $2R$ | -75.9296329197 | 8.0e-8 | -75.9554852184 | |
+
+The CCSD(T) values are those of [part E](#record-part-e) in all digits printed there. `t1_diagnostic` is 0.00546 at $R$, 0.0438 at $2R$ and 0.00901 for CH2.
+
+**Mutations** on scratch copies (GCC Release, all types), one at a time, after a clean copy that passes; 100 of 101 are detected, and one changed nothing:
+
+| Mutation | Failing test (`cc-executable-` left out) |
+| --- | --- |
+| Defaults: model, core, `diis_size`, `memory_mib`, residual threshold; both thresholds exchanged; 300 evaluations for all types (7) | `schema` or `results-*` |
+| MPFR: default of 100 evaluations, or 300 only at 256 bits (2) | `results-mpfr-*` |
+| Given option not used: core not passed, formulation, `max_iterations`, `diis_size`, triples (5) | `results-*` or `schema` |
+| Group not passed to the reference, to `solve_with_triples`, to `check_forbidden`; the group before the descent; `check_forbidden` left out for `ccsd` (5) | `symmetry` |
+| MiB as $10^6$ bytes; limit not passed; bounds of `memory_mib`; plan of CCSD zero; plan of the triples replaced by that of CCSD, or by the peak (7) | `memory-*`, `results-*`; the bounds `schema`, `order` |
+| Null member filled, or filled member null: triples and their plan, diagnostic, energies, semicanonical members, symmetry, `cc_forbidden`, residual without an iteration (12) | `results-*` |
+| Energies of the wrong level: `energy.total` at the CCSD level, reference, both totals; parts and norms exchanged (7) | `results-*` |
+| Alpha and beta exchanged, or one used for both: records, counts, amplitudes, gaps, checks, semicanonical energies; semicanonical numbers for UHF (13) | `results-*` |
+| Orbital numbers from one, of the active or of the virtual orbitals only; lists of largest amplitudes; history without its first row; unit (8) | `results-*` |
+| Echo with `auto`, without defaults or thresholds, given text rewritten; model; warning missing or for RHF (7) | `schema`, `replay-*`, `results-*` |
+| Refusal left out, or with another kind, location or order; triples compared with the limit after CCSD; `cc` accepted elsewhere; CC output as a restart file (15) | `order`, `schema`, `memory-below`, `replay-*` |
+| `--version` reading its input or standard input, accepted with other arguments, exit status, form, failed write; missing in the SCF programs or in the converter; a new executable that is not registered, or without the option (12) | `executables-version` |
+
+The one not detected left out the special case of the word `unknown`, which has seven letters like the shortened commit. The case was removed from the code, and the two mutations of the changed lines were repeated. A first run of the mutations was stopped and made again, because its list of targets missed `mahoqc-mp2` and the clean copy failed.
+
+**Existing programs.** HEAD before this part was built from its archive (GCC Release, all types) and every one of the ten executables was run with it and with the new build, one thread, over all 153 inputs of the regression cases and samples as given; the program of a case also in every scalar type with a stored reference; for the successes of the program of an input, and of `mahoqc-scf`, also the replay of the echoed input, SCF restarts into six programs and the conversion of saved CI integrals; and wrong calls. Exit status, standard error, the whole JSON except `run`, `version` and `source_revision`, and the names and bytes of all files were compared.
+The comparison was made twice. The first one read a number and a string with the same characters as equal and wrote some real numbers of the replayed inputs as strings, so that a change of the JSON type would not have been seen. The judge repeated it completely, with the types kept and with literal replays:
+2355 runs, 1224 with status 0 and 1131 with status 1, 3652 files, no difference.
+
+**Test runs** with the final code: the tests of `cc`, of `io` and of every executable, `executables-version` and the rules for scalar types and compiler options, once per tree, sixteen at a time, elapsed times. None failed or was skipped. No complete suite and no regression test was run.
+
+| Build | Tests passed | of these `cc-executable-*` | Longest of them | `schema` | `ch2-rohf` | `executables-version` |
+| --- | --- | ---: | --- | ---: | ---: | ---: |
+| GCC Debug with sanitizers, binary32 and binary64 | 155 of 155 | 20 | `water-2R-closed_shell`, 24.0 s | 21.6 s | 18.8 s | 8.1 s |
+| Clang Release, binary32 and binary64 | 155 of 155 | 20 | `memory-below`, 1.0 s | 1.0 s | 0.8 s | 0.7 s |
+| GCC Debug with sanitizers, all types | 235 of 235 | 27 | `order`, 34.4 s | 27.0 s | 19.4 s | 11.9 s |
+| GCC Release, all types | 235 of 235 | 27 | `results-mpfr-rohf-ccsd`, 2.6 s | 1.1 s | 0.8 s | 0.8 s |
+
+In these runs `order` contained what is now `exhausted`. It took 34.4 s with sanitizers and all types and was divided without a change of its assertions; both parts were then run in every tree and passed, 15.7 s and 16.0 s with sanitizers and all types.
+With sanitizers one calculation of water or CH2 takes 10 to 19 s, most of it for the integrals; therefore they are separate tests. Tests of earlier milestones that take longer than 30 s are unchanged.
+
+**The program built without Git** prints `mahoqc-cc unknown-m009-dev (unknown)`; `executables-version` passes there as well.
+
+No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+<a id="record-part-f-fixes"></a>
+### Part F: corrections after review and judgement (2026-12-25)
+
+Reviewer: Pi, GPT 6.3 Astra; judge and corrections: Pi, Claude Opus 5.6. Implementer, judge and fixer are the same model; only the review is by another one. The corrections themselves have not been reviewed again. Review and judgement found no wrong number and no wrong orbital.
+No production code changed, except one comment in [`diagnostics.hpp`](../../modules/cc/include/mahoqc/cc/diagnostics.hpp): `summarize` needs the orbitals of `reference` in their order, which it cannot test when the numbers of orbitals agree, and what the selection costs. No equation, limit, plan number, default, accepted decision or signal behaviour changed.
+
+| Test | Added |
+| --- | --- |
+| [`test_cc_output`](../../apps/cc/tests/test_output.cpp), used by `schema`, `symmetry` and `results-*` | Every leaf with its JSON type: real numbers are numbers in binary32 and binary64 and strings in binary128 and MPFR, counts are numbers, null is not `"null"`. An empty object is a leaf. The names of the top-level `thresholds` are exactly the five of `mahoqc-scf` and the four of CC, with symmetry on and off and for an atom |
+| [`cc-executable-schema`](../../apps/cc/tests/test_cc.py) | `max_iterations` 9223372036854775807 accepted and echoed; one more, and the token `1e2`, refused. `input.cc` as given after an error |
+| `cc-executable-order` | `cc` that is null together with a complex type, and with a `method` that is no object; a wrong `cc.model` together with an unknown species in `symmetry.occupations`, and the latter alone |
+| `cc-executable-results-*`, all types | Two triplets by UHF with exactly one double: H2 in 6-31G, two alpha electrons; C with four s functions, all alpha orbitals occupied, two beta electrons. Spins, numbers, magnitude equal to `doubles_norm`, triples correction zero. Before, no double of equal spins was in a list |
+| [`cc-closed-shell`](../../modules/cc/tests/test_closed_shell.cpp) | Five doubles of spin blocks by hand: two of alpha–beta, then alpha–alpha before beta–beta of the same number, then alpha–beta. In the case with unequal spins the two spins now freeze different orbitals |
+
+**Documents.** The [manual page](../manual/mahoqc-cc.md): `spectrum.defect` of ROHF, units, order of errors, echo, no file with all amplitudes, spin, what is tested on the reference. A [failed output](../manual/outputs.md#error-documents) gives status 1 if the write returns an error; if the reader of a pipe has gone, the program may end by a signal without a message. The [design](../design/cc.md#output-details): the echo after an error, and the [place](../design/cc.md#failure-order) of `symmetry.occupations`.
+
+**Mutations** on scratch copies (Clang Release, binary32 and binary64), one at a time, after a clean copy that passes, each against all 21 `cc-executable-*` tests of this build; all 16 are detected. The first seven had survived in the review. The 101 mutations above were not repeated.
+
+| Mutation | Failing test (`cc-executable-` left out) |
+| --- | --- |
+| First number of a pair as a string; `cc_metric` as a string; an additional threshold (3) | `schema`, `symmetry`, `results-*` |
+| `max_iterations` above 1000 refused (1) | `schema` |
+| Doubles of equal spins left out of the list; second spin always beta (2) | `results-*` |
+| First spin always alpha (1) | `results-*`, by the triplet of C alone |
+| An additional empty object in `results.cc`, or inside `solver` (2) | `results-*`, `schema` and others; the one in `solver` only by `test_cc_output` |
+| `"null"` for `freeze_gap`; `singles_norm` as a string (2) | `schema`, `results-*` and others |
+| Echo completed before the range of the core is tested (1) | `schema` |
+| Wrong `cc.model` accepted (1) | `schema`; `order`, at the pair with the occupations |
+| Sections that are not objects tested before the scalar type (1) | `order` |
+| `summarize`: equal magnitudes in reverse order (1) | `cc-closed-shell`, `symmetry`, `results-*` |
+| `summarize`: numbers of the first spin for the second (1) | `cc-closed-shell` alone, by the case with unequal spins |
+
+For the wide types outputs in binary128 and MPFR were changed by hand: an energy as a number, a norm as a number, `symmetry_arithmetic` missing. `test_cc_output` refuses all six.
+
+**Test runs**, `cc-executable-*` and `cc-closed-shell*`, once per tree with the final code, sixteen at a time, elapsed times. None failed or was skipped. No complete suite and no regression test was run.
+
+| Build | Tests passed | `schema` | `order` | `results-*` | Longest |
+| --- | --- | ---: | ---: | ---: | --- |
+| GCC Debug with sanitizers, binary32 and binary64 | 22 of 22 | 22.3 s | 16.4 s | 5.3 s, 6.4 s | `cc-closed-shell`, 24.2 s |
+| Clang Release, binary32 and binary64 | 22 of 22 | 1.0 s | 0.4 s | 0.3 s, 0.3 s | `memory-below`, 1.0 s |
+| GCC Debug with sanitizers, all types | 30 of 30 | 27.3 s | 17.4 s | 6.3 s to 22.1 s | `cc-closed-shell-mpfr`, 28.0 s |
+| GCC Release, all types | 30 of 30 | 1.0 s | 0.4 s | 0.3 s to 2.5 s | `results-mpfr-rohf`, 2.5 s |
+
+No source of another program changed, so that the [comparison of the existing programs](#record-part-f) was not repeated after the corrections.
 
 No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
 

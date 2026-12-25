@@ -10,7 +10,9 @@ solution. [`mahoqc-mp2`](mahoqc-mp2.md) uses the final SCF working group
 for both spins and requires whole, resolved frozen spaces. It does not
 lower the group further. [`mahoqc-ci`](mahoqc-ci.md#output) uses a
 commuting sign subgroup for blocking and reports labels of the final
-SCF group where they can be assigned. See the
+SCF group where they can be assigned. [`mahoqc-cc`](mahoqc-cc.md#details) takes orbitals and labels of the
+final SCF group and checks that the amplitudes it forbids vanish; a frozen
+core must consist of whole levels. See the
 [O2 example](../../samples/M000007/ci-fci-o2-singlet/README.md) for how
 whole-level occupations preserve the linear group.
 [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#symmetry-behaviour)
@@ -90,7 +92,7 @@ detection applies these guards:
 
 **Without `point_group`**, these errors stop `mahoqc-symmetry` or an enabled
 SCF-family run with `Detected group: undetermined; `. With `symmetry.enabled: false`,
-SCF, MP2, CI, gradient, optimization and frequencies instead warn
+SCF, MP2, CI, CC, gradient, optimization and frequencies instead warn
 `Symmetry detection failed: <reason>` on detection or projection failure
 and continue on the original sites. Off mode forbids other symmetry controls,
 including `point_group`. All modes still reject coincident input atoms and
@@ -180,7 +182,7 @@ symmetric species is `R1.4` (last in signature order). To find the labels and
 capacities of a system, run [`mahoqc-symmetry`](mahoqc-symmetry.md) with the
 same geometry, basis, scalar settings and compatible `point_group` and
 `subgroup` requests. Copy only compatible thresholds (`symmetry_distance`
-and, with a basis, `overlap_eigenvalue`), not SCF, MP2, CI, optimization or step
+and, with a basis, `overlap_eigenvalue`), not SCF, MP2, CI, CC, optimization or step
 options, `method`, `enabled` or `occupations`. Read `species` (finite
 characters or continuous rule) and `blocks` (with `copies`). Regenerate occupations whenever
 any of these change: a stale label may still be valid and silently mean

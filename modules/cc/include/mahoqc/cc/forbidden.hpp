@@ -19,8 +19,8 @@ template <RealScalar Real> struct ForbiddenAmplitudes {
 };
 
 // Empty without symmetry. `group` is that given to make_reference(), which is a
-// precondition, and the amplitudes have the form and the orbitals of `reference`. A
-// program calls this after solve() and before the triples.
+// precondition, and the amplitudes have the form and the orbitals of `reference`. For
+// CCSD a program calls this after solve(); solve_with_triples() does so itself.
 //
 // Errors: data that do not fit together, internal_error, also without symmetry: the
 // form, the numbers of active orbitals of both spins, half a group, a reference with

@@ -18,6 +18,7 @@ and units from [`docs/design/units-and-constants.md`](../design/units-and-consta
 ```text
 mahoqc-<module> <input.json>
 mahoqc-<module> -
+mahoqc-<module> --version
 ```
 
 `-` reads the input from standard input. The output document goes to standard
@@ -32,6 +33,21 @@ directory for standard input. Relative paths in the input (`system.geometry.file
 `output.directory`, `method.guess.file` in the SCF family) are resolved against
 it. XYZ and restart files also accept absolute paths; the output directory
 does not.
+
+<a id="version"></a>
+**`--version`**, given alone, prints one line and exits with status 0. It reads no input.
+It is the only output that is not JSON:
+
+```text
+mahoqc-cc 20261224-m009-dev (0123abc-modified)
+```
+
+These are the program, the [version text](outputs.md#provenance) of
+`provenance.version`, and in parentheses the first seven digits of the Git commit, with
+`-modified` if the source had uncommitted changes. A program built without Git prints
+`unknown` for the date and the commit: `mahoqc-cc unknown-m009-dev (unknown)`. With any
+other argument beside it the usage error above is reported. A file of this name can be
+read as `./--version`. For a line that cannot be written see [failed output](outputs.md#error-documents).
 
 <a id="json-rules"></a>
 ## JSON rules
@@ -63,6 +79,7 @@ does not.
 | `frequencies` | object | no | Per-atom mass overrides; accepted only by [`mahoqc-frequencies`](mahoqc-frequencies.md#input), as is `numerics.thresholds.finite_difference_step` |
 | `ci` | object | only for CI | Required `method` and [CI controls](mahoqc-ci.md#input); rejected by other calculations |
 | `mp2` | object | no | `frozen_core` (default 0) and `memory_mib` (default 512); only [`mahoqc-mp2`](mahoqc-mp2.md#input) accepts it |
+| `cc` | object | no | `model`, `formulation`, `frozen_core`, `max_iterations`, `diis_size` and `memory_mib`, all with defaults; only [`mahoqc-cc`](mahoqc-cc.md#input) accepts it, as it does `numerics.thresholds.cc_residual` and `cc_energy_change` |
 | `optimization` | object | no | Optimizer settings, accepted only by [`mahoqc-optimize`](mahoqc-optimize.md#input); every other executable refuses it as an unknown key |
 | `numerics` | object | yes | Scalar type and numerical settings ([below](#numerics)) |
 | `output` | object | no | Side-car location and inline limit ([below](#output)) |
@@ -80,6 +97,7 @@ or refuses:
 | [`mahoqc-frequencies`](mahoqc-frequencies.md) | **required** | **required** | read for the reference only (enabled by default) |
 | [`mahoqc-ci`](mahoqc-ci.md) | **required**, RHF or ROHF | **required** | read (enabled by default), CI blocks by the largest commuting sign subgroup of the final group |
 | [`mahoqc-mp2`](mahoqc-mp2.md) | **required**, RHF or UHF | **required** | read (enabled by default), same final group for SCF and MP2 |
+| [`mahoqc-cc`](mahoqc-cc.md) | **required**, RHF, UHF or ROHF | **required** | read (enabled by default); the final group checks the amplitudes |
 | [`mahoqc-optimize`](mahoqc-optimize.md) | **required** | **required** | read (enabled by default), as for `mahoqc-scf`; the working group is kept for the whole optimization |
 
 "Passed through" means that the section must be an object, is not

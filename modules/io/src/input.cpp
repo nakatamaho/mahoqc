@@ -64,8 +64,24 @@ JsonValue read_schema(const JsonValue& document) {
     return echo;
 }
 
+// The name in messages of a method that refuses the complex scalar types by name as
+// unsupported (docs/design/ci.md and docs/design/cc.md); empty for other programs, for
+// which these names are unknown.
+std::string_view real_only_method(std::initializer_list<std::string_view> sections) {
+    for (const std::string_view section : sections) {
+        if (section == "ci") {
+            return "CI";
+        }
+        if (section == "cc") {
+            return "Coupled cluster";
+        }
+    }
+    return {};
+}
+
 Numerics read_numerics(const JsonValue& document, JsonValue& echo,
-                       std::initializer_list<std::string_view> threshold_names, bool ci) {
+                       std::initializer_list<std::string_view> threshold_names,
+                       std::string_view real_only) {
     const std::string location = member_location(root, "numerics");
     const JsonValue& numerics = require_member(document, "numerics", root);
     require_known_keys(numerics, {"scalar_type", "precision_bits", "threads", "thresholds"},
@@ -78,11 +94,13 @@ Numerics read_numerics(const JsonValue& document, JsonValue& echo,
     // "Numerics").
     result.scalar_type =
         read_string(require_member(numerics, "scalar_type", location), type_location);
-    if (ci && (result.scalar_type == "complex" || result.scalar_type == "complex_binary32" ||
-               result.scalar_type == "complex_binary64" || result.scalar_type == "complex_binary128" ||
-               result.scalar_type == "complex_mpfr" ||
-               result.scalar_type == "complex64" || result.scalar_type == "complex128")) {
-        throw Error(ErrorKind::unsupported, "CI requires real orbitals", type_location);
+    if (!real_only.empty() &&
+        (result.scalar_type == "complex" || result.scalar_type == "complex_binary32" ||
+         result.scalar_type == "complex_binary64" || result.scalar_type == "complex_binary128" ||
+         result.scalar_type == "complex_mpfr" || result.scalar_type == "complex64" ||
+         result.scalar_type == "complex128")) {
+        throw Error(ErrorKind::unsupported, std::string(real_only) + " requires real orbitals",
+                    type_location);
     }
     if (!is_scalar_type_name(result.scalar_type)) {
         throw_invalid_input(type_location,
@@ -229,9 +247,10 @@ OutputOptions read_output(const JsonValue& document, const InputSource& source, 
 // The optional top-level sections that one executable may own and accept
 // (docs/design/gradients.md, "The executables": `optimization` for
 // mahoqc-optimize, `frequencies` for mahoqc-frequencies; docs/design/mp2.md
-// for mahoqc-mp2; `ci` for mahoqc-ci). Every other
+// for mahoqc-mp2; `ci` for mahoqc-ci; `cc` for mahoqc-cc). Every other
 // executable refuses them as unknown keys.
-constexpr std::array<std::string_view, 4> owned_section_names{"optimization", "frequencies", "mp2", "ci"};
+constexpr std::array<std::string_view, 5> owned_section_names{"optimization", "frequencies", "mp2",
+                                                              "ci", "cc"};
 
 void check_document(const JsonValue& document, std::initializer_list<std::string_view> sections) {
     require_kind(document, JsonKind::object, std::string(document_location));
@@ -390,8 +409,8 @@ RunSettings read_settings(const JsonValue& document, const InputSource& source,
     check_document(document, sections);
     RunSettings settings;
     schema_echo = read_schema(document);
-    settings.numerics = read_numerics(document, numerics_echo, threshold_names,
-                                     std::find(sections.begin(), sections.end(), "ci") != sections.end());
+    settings.numerics =
+        read_numerics(document, numerics_echo, threshold_names, real_only_method(sections));
     settings.output = read_output(document, source, output_echo);
     require_kind(require_member(document, "system", root), JsonKind::object,
                  member_location(root, "system"));
