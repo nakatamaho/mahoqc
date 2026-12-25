@@ -1,6 +1,6 @@
 # Verification of CCSD and CCSD(T)
 
-Plan for M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Part A (neutral interfaces, C++ module with its backends, verifier with its fixture, mathematical checks) is implemented, reviewed and judged; its results are in the [record](#record). Part B is implemented, reviewed and judged, in two steps: [residual and memory plan](#record-part-b-first-step), [solver and RHF and UHF references](#record-part-b-second-step), with [corrections](#record-part-b-fixes). Part C, the closed shell and `t1_diagnostic`, is implemented, reviewed and judged ([record](#record-part-c), [corrections](#record-part-c-fixes)). It covers
+Plan for M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Part A (neutral interfaces, C++ module with its backends, verifier with its fixture, mathematical checks) is implemented, reviewed and judged; its results are in the [record](#record). Part B is implemented, reviewed and judged, in two steps: [residual and memory plan](#record-part-b-first-step), [solver and RHF and UHF references](#record-part-b-second-step), with [corrections](#record-part-b-fixes). Part C, the closed shell and `t1_diagnostic`, is implemented, reviewed and judged ([record](#record-part-c), [corrections](#record-part-c-fixes)). Part D, the ROHF reference, the frozen core and the symmetry check, is implemented, reviewed and judged ([record](#record-part-d), [corrections](#record-part-d-fixes)). It covers
 the [derivation](../derivations/cc/cc.md), the [formulation](../formulation/cc/cc.md) and the
 [design parts A–G](../design/cc.md#implementation-parts). Results will be recorded per part, separately for source fidelity, mathematical
 correctness and implementation correctness, following the [verification rules](README.md).
@@ -77,7 +77,7 @@ model with $f_{ia}=0$ exactly, or takes the doubles alone from a converged RHF o
 | `t1_diagnostic` [`CC-EQ-036`](../formulation/cc/cc.md#cc-eq-036): both RHF formulations and both models; independent rotations inside each space; a noninteracting copy added in the product model; frozen electrons | Equal values; unchanged; unchanged; not counted in $N_{\mathrm{corr}}$ |
 | `t1_diagnostic` in special cases: one spatial amplitude $x$ and two correlated electrons; no virtual orbital; no correlated electron; UHF and ROHF | $\lvert x\rvert/\sqrt2$, while `singles_norm` is $\sqrt2\lvert x\rvert$; zero; null; null |
 | Spin exchange: alpha and beta interchanged in the test backend | Blocks $\mathcal L$, $\mathcal N$ |
-| Symmetry on and off | Labels, partners; forbidden amplitudes |
+| Symmetry on and off, a conjugate pair of species with coupled copies included | Labels, partners; the flag of the pair; forbidden amplitudes |
 | Library limit at the planned bytes and far above | Bit-identical energies; refusal one byte below |
 | `memory_mib` at the planned bytes rounded up to whole MiB, and one MiB less | Accepted; refused, if at least 1 MiB remains to be given |
 | `diis_size` 0, 1, 2 and 8, on systems where all converge to one solution | Extrapolation; the energies agree within the [tolerance](#precision). Iteration counts may differ |
@@ -803,7 +803,7 @@ With the default thresholds and the default limit it converges in **186** evalua
 | Rows of two forms | `diis_size` 0 and 3: length, pairs and every row within the limit. 8: only the first two rows, which contain no extrapolation, are compared; differences, lengths and the first row with other pairs are printed by `cc-molecules` |
 | Results of two forms | As before with every `diis_size`: amplitudes, parts of the energy, total energy, $\mathcal T_1$, full CI and published values, limits unchanged; the correlation energy is now compared itself |
 
-In all runs with eight vectors of the present tests the pairs and lengths still agree. The limits of the results, $64e$ and $256e$, are far below the default thresholds and hold because the two paths are nearly the same: in a scratch copy in which the closed shell kept seven of eight vectors, both runs converged and the results differed by more than these limits (the chain in MPFR, H4, water). A rejection in one form only could therefore still fail these tests, by the result and not by the number of pairs.
+In all runs with eight vectors of the present tests the pairs and lengths still agree. The limits of the results, $64e$ and $256e$, are far below the default thresholds and hold because the two paths are nearly the same: in a scratch copy in which the closed shell kept seven of eight vectors, both runs converged and the results differed by more than these limits (the chain in MPFR, H4, water). A rejection in one form only could therefore still fail these tests, by the result and not by the number of pairs. Part D [removed this dependence](#part-d-diis) with tighter thresholds.
 
 *Exactness.* The rule that leaves a model out in binary32 applies to none of the present models; the two larger ones are run in binary64 only, by a separate condition.
 
@@ -836,6 +836,183 @@ Afterwards the new test of `cc-solver` was made a template for the scalar-type r
 No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
 
 **All tests of the module after the corrections of part C** (2026-12-25, run by Claude Code, not by the fixer), once per tree: 15 of 15 (GCC Debug with sanitizers, and Clang Release, binary32 and binary64) and 22 of 22 (GCC Debug with sanitizers, and GCC Release, all types). None was skipped; the longest took 23.9 s (`cc-molecules-mpfr` with sanitizers).
+
+<a id="record-part-d"></a>
+### Part D: ROHF reference, frozen core, symmetry check (2026-12-25)
+
+Implemented by Pi, Claude Opus 5.6; **implemented, reviewed and judged**, with [corrections](#record-part-d-fixes). The tables of this section were made before the corrections. Scope: the ROHF [reference](../design/cc.md#reference) with the semicanonical step, the frozen core of RHF, UHF and ROHF, the values of the reference that the program of part F will write, and the [amplitudes forbidden by symmetry](../design/cc.md#symmetry). No triples, no executable. No equation, limit, default or fixture value changed; residual, solver and backends are untouched. What the documents left open is marked "clarified in implementation (M9 part D)" in the [design](../design/cc.md#reference-part-d).
+
+| Test | Checks |
+| --- | --- |
+| [`cc-reference`](../../modules/cc/tests/test_reference.cpp), synthetic SCF records | Each condition of [`CC-EQ-026`](../formulation/cc/cc.md#cc-eq-026) alone, below and above its limit, opposite $f_{\mathrm{cv}}$ of the two spins accepted, and the order of the three; semicanonical energies of one spin by hand, in either space, two coupled copies included; reduction and metric after the step for each spin, the limit of the spin itself, one class empty in either spin; $L_{\mathrm s}$ and $L$; gap, separation at the cut and split copy for each spin alone, and their order; range of `frozen_core`; Roothaan energies without effect |
+| the same, molecules | Energies and orbital energies independent of rotations inside the closed and the virtual class, all electrons and frozen core; one electron; alpha without virtual orbitals; one determinant from ROHF and from UHF; two active electrons over a core against full CI, in both formulations; all occupied orbitals frozen; symmetry on and off; forbidden singles and doubles just below and above the limit, for a closed shell and for spin blocks |
+| `cc-ch2` | The [published CCSD energies of CH2](#published-ch2) |
+| [`cc-oracle-core`](../../modules/cc/tests/check_converged_oracle.py) | Converged BeH by UHF and by ROHF and triplet LiH, each with a frozen core, against [the verifier](#independent-verifier) |
+| [`cc-residual`](../../modules/cc/tests/test_residual.cpp), since part B | The fixture cases `two-cores` and `two-cores-complex` by the frozen densities of both spins, exactly |
+| [`scf-typed`, `scf-mpfr-512`](../../modules/scf/tests/test_scf.cpp) | `scf::canonicalize`: species of one and two rows, a conjugate pair, numbering, labels, refused arguments |
+
+Groups of the comparison symmetry on and off: linear LiH and HF (RHF, both formulations), BeH (ROHF) and NH (ROHF and UHF); the N atom (UHF, and ROHF in a larger basis); CH3 in $D_{3h}$ (ROHF). HF, NH, CH3 and the larger N atom are run in binary32 and binary64 only, and MPFR has LiH and its triplet, for the time of the tests.
+
+**CH2**, binary64, carbon 1s frozen, 26 Cartesian functions. The limit is half a unit of the last printed digit plus $10^{-9}$ hartree:
+
+| State, reference | SCF | CCSD | CCSD minus published |
+| --- | ---: | ---: | ---: |
+| ${}^3B_1$, UHF | -38.9330453057 | -39.0441702480 | -2.5e-7 |
+| ${}^3B_1$, ROHF | -38.9279470367 | -39.0440871172 | -1.2e-7 |
+| ${}^1A_1$, RHF, both formulations | -38.8862971548 | -39.0236392776 | -2.8e-7 |
+
+With the core frozen before the semicanonical step the ROHF value is -39.0441112151, that is $-39.044111$ as [stated above](#published-ch2), and the test fails.
+
+**Verifier**, binary64. The input contains the orbitals and the numbers of frozen orbitals of both spins; the two cores of BeH differ, which the script tests. Differences and allowances in hartree; every residual is below its threshold of 1.46e-11:
+
+| Case | Largest difference of reference energy, correlation energy and $\Omega$ | Allowed |
+| --- | ---: | ---: |
+| BeH, UHF | 1.8e-15 | 2.1e-13 |
+| BeH, ROHF | 5.3e-15 | 2.1e-13 |
+| LiH triplet, ROHF, two active electrons | 1.3e-15 | 1.1e-13 |
+| the same, lowest root over 10 determinants | 1.9e-16 | 4.3e-13 |
+
+LiH with frozen core, RHF, minus full CI of the `ci` library with the same core: 9.5e-7 (binary32), -9.8e-15 (binary64), -3.9e-33 (binary128) and -3.0e-27 (MPFR), in the last case above the rounding because the thresholds allow it.
+
+<a id="part-d-measurements"></a>
+**Measured against the limits.** Largest ratios over all molecules of the tests, 26 functions at most:
+
+| Type | $r_{\sigma}$ and its limit $a_K\max(1,\lVert B_{\sigma}\rVert_F)$ | Ratio | Metric after the step and $a_K$ | Ratio |
+| --- | --- | ---: | --- | ---: |
+| binary32 | 1.32e-6, 4.43e-5 (H2+) | 0.030 | 3.30e-6, 2.28e-5 (BeH) | 0.15 |
+| binary64 | 1.47e-15, 8.26e-14 (H2+) | 0.018 | 6.58e-14, 1.84e-13 (CH2) | 0.36 |
+| binary128 | 9.34e-33, 4.53e-31 (BeH) | 0.021 | 2.48e-33, 2.46e-32 (H2+) | 0.10 |
+| MPFR(256) | 1.65e-76, 6.42e-75 (H2+) | 0.026 | 3.16e-76, 3.31e-75 (LiH triplet) | 0.10 |
+
+The factor of the reduction limit stays as designed. The metric of CH2 is that of its SCF orbitals; the step leaves it nearly unchanged, so a test after the step can fail by rounding if the SCF orbitals are just within the limit. $\lVert f_{ia}\rVert$ is up to 5.2e-2 hartree in these cases.
+
+| Type | Largest forbidden singles | Largest forbidden doubles | Limit | Case |
+| --- | ---: | ---: | ---: | --- |
+| binary32 | 5.5e-7 | 1.2e-7 | 2.8e-3 | CH3 |
+| binary64 | 1.6e-15 | 1.5e-16 | 1.2e-7 | CH3 |
+| binary128 | 1.2e-67 | 6.4e-68 | 1.1e-16 | LiH |
+| MPFR(256) | 5.0e-154 | 2.3e-154 | 3.3e-38 | LiH |
+
+The limit lies far above all of them. These values of clean runs do not say how small a fault the limit finds; [one experiment](#part-d-forbidden-angle) of the reviewer does so for one case. The limit is not fitted here and remains for part G. In LiH the forbidden numbers are products of rounding errors, hence their size below $e$; in BeH and N they are exactly zero.
+
+**Symmetry on and off, and equal determinants.** Limit $16$ times the larger of the residual threshold and the orbital gradient limit of the SCF: 8.2e-4, 2.3e-10, 6.6e-24 and 1.3e-38 hartree. Largest differences of the correlation energy: 2.4e-7 in binary32 (HF) and 3.9e-15 in binary64 (N, larger basis); between ROHF and UHF of N 6.4e-8, 2.3e-15 and 1.2e-33 (binary128). The limit of binary32 is weak; the same comparisons in the longer types carry the evidence.
+
+<a id="part-d-diis"></a>
+**Comparison of the formulations, corrected.** The tests of part C compared two forms within $64e$ or $256e$ although the default thresholds stop far above, so that both had to take the same path. They now converge below the comparison limit when eight vectors are used: thresholds of $8e$ for the chain, $16e$ for H4, $128e$ for the other molecules and for water. No limit was changed.
+In scratch copies in which one form alone kept seven, and then four, of eight vectors, all of them pass. For water at $2R$ the largest difference of an amplitude is then $45e$ and $78e$, at $R$ $13e$ and $10e$, within $256e$; the total energies are equal. With thresholds of $256e$ H4 in binary32 differs by $89e$ and fails its limit of $64e$, with $16e$ by $9.8e$.
+
+**Unchanged programs.** `scf::canonicalize` is a new public function around the private one that `solve` calls; the path of `solve` is unchanged. Commit `5a252a3` and the working tree, GCC Release with all types: 123 runs over the regression and sample inputs in their own scalar types agree in exit status, standard error, side-car files and output, apart from revision, times and data paths.
+
+**Test runs**: all tests of the module and the four of `scf` with changed code, once per tree, two at a time. None failed or was skipped. No complete suite and no regression test was run.
+
+| Build | Tests passed | `cc-reference` | `cc-ch2` | `cc-reference-binary128` | `cc-reference-mpfr`, `-symmetry`, `-classes` |
+| --- | --- | ---: | ---: | ---: | ---: |
+| GCC Debug with sanitizers, binary32 and binary64 | 18 of 18 | 40.0 s | 42.3 s | | |
+| Clang Release, binary32 and binary64 | 18 of 18 | 2.0 s | 2.1 s | | |
+| GCC Debug with sanitizers, all types | 31 of 31 | 30.4 s | 32.3 s | 14.3 s | 15.7 s, 21.0 s, 30.3 s |
+| GCC Release, all types | 31 of 31 | 1.8 s | 2.6 s | 10.8 s | 1.4 s, 2.6 s, 4.2 s |
+
+These are elapsed times on a host loaded by other work (load 8 to 14 on 6 cores). Separate runs of the two trees with sanitizers needed at most 30 s of processor time for any of these tests. The longest test was the unchanged `cc-water-2R`, 59.7 s in the first tree, 26 s in a quieter run.
+An earlier complete run under a load of 14 to 17 also passed; only types of declarations and the form of the constants of CH2 were changed after it, for the scalar-type rules.
+
+**Mutations** on a scratch copy of the library (GCC Release), one at a time; all 46 are detected:
+
+| Mutation | Failing test |
+| --- | --- |
+| Core frozen before the step; no step; density of the alpha core for beta; core missing in the density, or twice (5) | `cc-reference`, `cc-ch2`, `cc-oracle-core` |
+| Roothaan energies; energy altered after the step; defect measured before the step, or with the occupied–virtual block (4) | the same |
+| Condition of $f_{\mathrm{ov}}$, of $f_{\mathrm{co}}$ or the sum missing; stationarity measured after the step (4) | `cc-reference` |
+| Sum of alpha alone; sum demanded of each spin (2) | `cc-reference`, `cc-ch2`, `cc-oracle-core` |
+| Reduction not tested with an empty virtual, or an empty occupied class, or for alpha only; limit of alpha, or the larger limit, for both; metric after the step not tested, or for alpha only (7) | `cc-reference` |
+| $L_{\mathrm s}$ from alpha; $L$ without the new energies (2) | `cc-reference` |
+| $g$ without the defect; gap of alpha only (2) | `cc-molecules`; the second also `cc-reference` |
+| At the cut: separation, or split copy, of one spin only; separation before split copy; beta first; range to the alpha population, or negative (8) | `cc-reference` |
+| Labels of the SCF kept; step without symmetry; rotation inside each copy only (3) | `cc-reference`; the last also `scf-typed` |
+| Occupied and virtual space mixed (1) | all, with `scf-typed` |
+| Partner rows rotated differently (1) | `scf-typed` |
+| Forbidden singles, or doubles, not limited; species of alpha for beta; every quartet allowed, or every one forbidden; limit without $\lVert t\rVert$; doubles tested first (7) | `cc-reference` |
+
+In a first run ten of them survived: the reduction with an empty occupied class, the larger limit, $L_{\mathrm s}$ and $L$, the order of the spins at the cut, and five of the forbidden amplitudes. Tests for them were added, and all mutations were run again. A core taken by the order of the SCF columns changes nothing for the canonical orbitals of RHF and UHF and was left out.
+
+No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+<a id="record-part-d-fixes"></a>
+### Part D: corrections after review and judgement (2026-12-25)
+
+Reviewer: Pi, Claude Opus 5.6; judge: Pi, GPT 6.3 Astra; corrections: Pi, Claude Opus 5.6. Implementer, reviewer and fixer are the same model, so that the review is separate in task and method, not in author. The corrections themselves have not been reviewed again. No equation, limit, default or fixture value changed, and no result of valid data; no wrong energy was found.
+
+The test runs, the 46 mutations, CH2, the verifier, the comparison of the formulations and the unchanged programs [above](#record-part-d) are evidence for the code **before** these corrections and were not repeated for all builds.
+
+| Place | Before | Now |
+| --- | --- | --- |
+| [`make_reference`](../../modules/cc/include/mahoqc/cc/scf_reference.hpp) | `frozen_core` and group could be left out | Both must be given. Compile probe: with both given it compiles; without the group, without both, or without the number the compiler finds no matching function |
+| [`check_forbidden`](../../modules/cc/src/forbidden.cpp) | Null without a group, before any other test | Form, both members of the group and the numbers of both spins first; labels without a group are `internal_error` |
+| [`scf::canonicalize`](../../modules/scf/src/scf.cpp) | Two copies with the same number, or numbers and multiplicities that do not fit, were accepted | [`whole_copies`](../design/scf.md) refuses them; `make_reference` applies the same test to RHF, UHF and both boundaries of ROHF |
+| the same | Some numerical failures did not name the stage | Every one does; kind and text are kept, and `solve` is unchanged |
+
+**Tests changed or added**
+
+| Test | Checks |
+| --- | --- |
+| [`scf-typed`, `scf-mpfr-512`](../../modules/scf/tests/test_scf.cpp) | Both rows of the second copy named as the first; copy numbers and declared multiplicities that are negative, too large or do not fit; rows, widths and a copy across the boundary; a species without a copy and permuted numbers accepted; the stage with its spin in the message for an operator that is no number |
+| [`cc-reference`](../../modules/cc/tests/test_reference.cpp), labels | Wrong rows, numbers and boundaries for RHF, UHF and ROHF, where every species exists |
+| the same, arguments of `check_forbidden` | Each number of each spin, the form, half a group, labels of one or both spins without a group; with symmetry off null, amplitudes not read |
+| the same, closed–virtual block | Coupling of the **lowest** orbital, cancelling between the spins: the same $\lVert f_{ia}\rVert$ of both spins with 0 and with 1 frozen |
+| the same, cut | A separation of $2d$ with $d<2d<4r$, while the other gaps are far larger than $g$: refused at the cut, by $g$ and not by $d$ |
+| the same, HF | One forbidden double of equal spins with its antisymmetric partners, for alpha and for beta alone: norm $\lvert x\rvert$, accepted at half the limit and refused at 1.5 times it. It is forbidden by the angular momenta along the axis, three zeros and one of magnitude one |
+| the same, LiH6 in $C_3$ | A conjugate pair of species, see below |
+| the same, N | The occupied space of ROHF and UHF for each spin, by $CC^{\mathsf T}$ over the common AO functions, before the energies are compared |
+| the same, triplet LiH | Rotations inside all three classes, two open orbitals of different energy included, without symmetry; the classes are tested by the densities of the SCF; semicanonical energies and CCSD energy with 0 and 1 frozen, as for BeH |
+
+**Conjugate pair.** Li on the axis and two unlike triangles of H, turned against each other by a general angle, ROHF with four alpha electrons and one beta electron; a model, not a stable molecule, binary32 and binary64. The working group is $C_3$ without descent, with one species A and one pair of three copies. Two virtual copies are coupled by $f^{\alpha}$ with a skew part (2.2e-3 hartree in binary64; it depends on the arbitrary orientation of the copies), which only the flag of the pair takes into account.
+Symmetry on and off agree with 0 and 1 frozen in the semicanonical energies and in the correlation energy, which differs by at most 4.5e-8 (binary32) and 9.7e-17 (binary64) hartree, limits 8.2e-4 and 2.3e-10. An amplitude of A A A E counts as forbidden and one of A A E E does not, as the averages of the characters over the group, 0 and 2, demand.
+
+**Measurements of the new cases**, apart from the tables above:
+
+| Type | Largest $r_{\sigma}$ and limit | Largest metric and $a_K$ | Forbidden singles, doubles and limit (LiH6) | Occupied spaces of N, largest element and limit |
+| --- | --- | --- | --- | --- |
+| binary32 | 2.1e-6, 1.9e-4 (LiH triplet) | 1.7e-6, 2.3e-5 (LiH triplet) | 1.4e-6, 4.6e-8, 2.8e-3 | 6.3e-5, 8.2e-4 |
+| binary64 | 4.1e-15, 3.5e-13 (LiH triplet) | 4.4e-15, 4.3e-14 (LiH triplet) | 7.8e-15, 1.4e-16, 1.2e-7 | 3.2e-12, 2.3e-10 |
+| binary128 | 3.4e-33, 3.0e-31 (LiH triplet) | 3.7e-33, 3.7e-32 (LiH triplet) | | 2.3e-32, 6.6e-24 |
+| MPFR(256) | 2.4e-76, 2.7e-74 (LiH triplet) | 3.4e-76, 3.3e-75 (LiH triplet) | | |
+
+The forbidden singles of LiH6 are larger than those of CH3 above, still far below the limit. The limit of N is the first-order limit of the energies, $16$ times the larger of the residual threshold and the orbital gradient limit.
+
+<a id="part-d-forbidden-angle"></a>
+**Which fault the limit for forbidden amplitudes finds**, one experiment of the reviewer on the code before the corrections, not repeated here. HF, RHF, closed-shell form, one frozen orbital; the lowest virtual orbital is mixed with the first virtual one of another species, the CCSD equations are solved again, and the angle grows in steps of $\sqrt{10}$:
+
+| Type | Largest angle accepted, singles and doubles | Smallest angle refused | Limit |
+| --- | --- | ---: | ---: |
+| binary32 | 9.5e-3; 1.3e-4, 1.4e-3 | 3.0e-2 | 2.8e-3 |
+| binary64 | 3.0e-7; 4.1e-9, 4.5e-8 | 9.5e-7 | 1.2e-7 |
+
+Angles in radians. This is one fault in one molecule, neither a general threshold of detection nor a calibration of the limit; its width remains for part G.
+
+**Runs of the fixer**, GCC Release with all types, and binary32 and binary64 with sanitizers, two tests at a time: 13 of 13 and 7 of 7 tests passed, namely those of `cc-reference`, `cc-ch2`, `cc-molecules` and `cc-water` in all their variants, `scf-typed`, `scf-mpfr-512` and the module boundaries. After a last change of comments the tests with changed sources were built again and passed again, 9 of 9 and 3 of 3.
+`cc-reference` needs 33 s of processor time with sanitizers on the loaded host (30 s user, 4 s system) and about 2 s in the optimized build; elapsed times there were up to ten times longer and say nothing about the tests. No complete suite and no regression test was run.
+
+**Mutations** on scratch copies (GCC, `-O1`, all types), one at a time, after clean copies that pass; all 29 are detected by the test named:
+
+| Mutation | Failing test |
+| --- | --- |
+| Labels: repeated copy, range of the number, multiplicity, row, copy of a row, width of a pair, boundary not tested; stage not added (8) | `scf-typed` |
+| `make_reference`: labels not tested; only the species tested; alpha boundary for beta; closed boundary of ROHF missing (4) | `cc-reference` |
+| Pair flag passed as `false` (1) | `cc-reference`, LiH6: the reduction fails |
+| Cut compared with $d$ (1) | `cc-reference` |
+| Frozen rows left out of $\lVert f_{ia}\rVert$ (1) | `cc-reference` |
+| `check_forbidden`: numbers, virtual numbers, or numbers of beta not tested; form; half a group; labels; labels of beta (7) | `cc-reference` |
+| Alpha–alpha, or beta–beta doubles skipped (2) | `cc-reference`, HF |
+| Every quartet with a pair allowed, or every one forbidden (2) | `cc-reference`, LiH6 |
+| In the test: an occupied and a virtual orbital of UHF mixed for N; rotation across closed–open, and across open–virtual (3) | `cc-reference` |
+
+In a first run the row of a copy survived, because its test was refused by the copy number as well; a case with a wrong row alone was added. The last three show that the assertions on the spaces are sensitive; they are faults of the input, not of the library.
+
+No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+**After the corrections of part D** (2026-12-25, run by Claude Code, not by the fixer): the tests of the module and those of the changed `scf` code, once per tree: 20 of 20 (GCC Debug with sanitizers, and Clang Release, binary32 and binary64) and 33 of 33 (GCC Debug with sanitizers, and GCC Release, all types). None was skipped. In GCC Release the longest took 33.1 s (`symbolic-cc-order`) and 27.8 s (`cc-reference-binary128`) elapsed on the loaded host.
+With sanitizers and all types some elapsed times were far longer, up to 1743 s (`cc-water-R`), because other work held the processors. One of them, `cc-residual` with 1271 s, was run once more alone to see this: 28 s elapsed, 17 s of processor time.
+
+**`mahoqc-scf` before and after part D**, with the corrections: 140 runs of the inputs of M3 and M4 in binary32, binary64, binary128, MPFR(256) and MPFR(320), GCC Release. Exit code, messages, output files and JSON are equal, apart from `/run/started`, the time of the run, and the fields left out of the comparison: source revision, timings, provenance and data directory. In 33 of the 140 runs both programs end with exit code 1, with the same output.
 
 ### Drafting evidence
 

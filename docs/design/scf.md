@@ -58,6 +58,23 @@ given spin densities by the same contraction as `solve`, and
 `scf::Orthogonalization` reports the dropped overlap eigenvectors beside the
 retained ones.
 
+M9 part D adds `scf::canonicalize`, also without new mathematics: the final
+in-class step of `solve` for a given symmetric operator, with its species
+blocks, conjugate pairs, numbering and labels. The coupled-cluster module makes
+the [semicanonical step](cc.md#reference-part-d) with it.
+
+Its labels must form whole copies: consecutive rows from zero, inside one of the
+two classes, and for every species each copy number from zero to `copies` minus
+one exactly once. Species without a copy, interleaved species and any order of
+the copy numbers are allowed. `whole_copies` is this test, also for callers that
+have labels but need no rotation; it allocates by the number of labels, never by
+a declared multiplicity. Of a `SpeciesBlock` the step uses `dimension`, `copies`
+and `paired`. `offset` refers to the retained basis of the SCF and is not read;
+none of them says where the orbitals of a species are in the order of energies,
+which only the labels do. That the copies are equivalent and their partners
+oriented alike is a precondition. A numerical failure names the `stage` given by
+the caller; messages of `solve` are unchanged.
+
 <a id="eigenproblems-and-overlap"></a>
 ## Eigenproblems and overlap
 

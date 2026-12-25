@@ -2,6 +2,7 @@
 // roots come from mahoqc-ci's library, which shares no equation with cc.
 // See docs/verification/cc.md, "Part B, second step".
 #include "closed_model.hpp"
+#include "handmade.hpp"
 #include "molecule.hpp"
 
 #include "mahoqc/cc/diagnostics.hpp"
@@ -86,7 +87,7 @@ template <RealScalar R> void two_electrons() {
 // The same closed-shell solution from two methods; the orbitals may differ by a
 // sign.
 template <RealScalar R> void unrestricted() {
-    const Molecular<R> rhf(recipe("h4")), uhf(recipe("h4"), scf::Method::uhf);
+    const Molecular<R> rhf(recipe("h4")), uhf(recipe("h4"), Setup{scf::Method::uhf});
     // Beyond binary128 the runs stop earlier, for their time.
     const bool quick = scalar_traits<R>::precision() <= 113;
     const R stop = quick ? R(256) * eps<R>() : power_of_two<R>(-64);
@@ -112,7 +113,8 @@ template <RealScalar R> void unrestricted() {
 
 // One RHF reference, both formulations: the results, and the rows as
 // compare_histories says. The iterations are the same function of the same numbers,
-// but with eight vectors rounding may select another number of DIIS pairs.
+// but with eight vectors rounding may select another number of DIIS pairs. Their
+// thresholds are therefore below the limit of the results.
 template <RealScalar R>
 void compare_formulations(const std::string& name, const ReferenceSpace<R>& both,
                           const ReferenceSpace<R>& one, const AoBackend<R>& backend,
@@ -155,7 +157,8 @@ template <RealScalar R> void formulations() {
             continue;
         }
         const Molecular<R> m(recipe(name));
-        const auto one = make_reference(m.problem, m.options, m.result, Formulation::automatic);
+        const auto one =
+            make_reference(m.problem, m.options, m.result, Formulation::automatic, 0, m.group());
         check(one.space.closed_shell && one.space.spins[1].occupied.rows() == 0,
               std::string(name) + ": automatic");
         SolverOptions<R> o;
@@ -168,6 +171,8 @@ template <RealScalar R> void formulations() {
         const bool pair = all == "h2" || all == "heh+";
         if (pair) {
             o.diis_size = 3;
+        } else { // so tight that the results do not depend on the path
+            o = tight<R>(R(all == "h4" ? 16 : 128));
         }
         compare_formulations(name, m.space(), one.space, m.backend, o, R(R(64) * eps<R>()));
         if (pair) {
@@ -202,73 +207,6 @@ template <RealScalar R> void second_order() {
                   << format_decimal(s.energy.singles) << '\n';
     }
 }
-
-// Copies of the inputs of make_reference that may be altered. Two AO functions
-// that are the orbitals, one electron pair or one electron of each spin.
-template <RealScalar R> struct Handmade {
-    Index n;
-    Matrix<R> overlap, h, zero, unit;
-    std::vector<R> eri;
-    scf::ScfOptions<R> options = scf::default_options<R>();
-    scf::ScfResult<R> result;
-    Index electrons_a, electrons_b;
-    R nuclear = R(0);
-
-    Handmade(Index size, Index a, Index b, scf::Method method)
-        : n(size), overlap(n, n), h(n, n), zero(n, n), unit(n, n),
-          eri(static_cast<std::size_t>(n * n * n * n)), electrons_a(a), electrons_b(b) {
-        options.method = method;
-        for (Index p = 0; p < n; ++p) {
-            overlap(p, p) = unit(p, p) = R(1);
-            h(p, p) = R(static_cast<int>(p));
-        }
-        const auto density = [&](Index o) {
-            Matrix<R> d(n, n);
-            for (Index i = 0; i < o; ++i) {
-                d(i, i) = R(1);
-            }
-            return d;
-        };
-        result.coefficients = unit.clone();
-        result.orbital_energies = levels();
-        result.density = density(a);
-        for (Index i = 0; i < b; ++i) {
-            result.density(i, i) += R(1);
-        }
-        result.n_alpha = a;
-        result.n_beta = b;
-        result.total = R(-3);
-        result.cutoff = options.overlap_eigenvalue;
-        result.nuclear_repulsion = nuclear;
-        result.history = {{1, R(-2), {}, R(1)}, {2, R(-3), R(0), R(0)}};
-        if (method == scf::Method::uhf) {
-            result.unrestricted = typename scf::ScfResult<R>::Unrestricted{
-                density(a), density(b), unit.clone(), levels(), R(0)};
-        }
-    }
-    linalg::Vector<R> levels() const {
-        linalg::Vector<R> e(n);
-        for (Index p = 0; p < n; ++p) {
-            e(p) = h(p, p);
-        }
-        return e;
-    }
-    scf::ScfProblem<R> problem() const {
-        return {overlap, h, zero, eri, {n, n, n, n}, electrons_a, electrons_b, nuclear};
-    }
-    ScfReference<R> make(Formulation formulation = Formulation::spin_orbital) const {
-        return make_reference<R>(problem(), options, result, formulation);
-    }
-    // One level of both spins, in h and in the energies.
-    void level(Index p, const R& x) {
-        h(p, p) = x;
-        result.orbital_energies(p) = x;
-        if (result.unrestricted) {
-            result.unrestricted->orbital_energies_beta(p) = x;
-        }
-    }
-    void couple(Index p, Index q, const R& x) { h(p, q) = h(q, p) = x; }
-};
 
 template <RealScalar R> void limits() {
     using enum scf::Method;
@@ -383,10 +321,10 @@ template <RealScalar R> void limits() {
                   .history.empty(),
               "empty classes: no iteration");
     }
-    // ROHF, and data that do not fit together.
+    // Data that do not fit together.
     Handmade<R> open(3, 1, 1, rhf);
     open.options.method = rohf;
-    refused(open, "RHF or UHF", ErrorKind::unsupported);
+    refused(open, "inconsistent SCF data", ErrorKind::internal_error);
     open.options.method = uhf;
     refused(open, "inconsistent SCF data", ErrorKind::internal_error);
     open.options.method = rhf;
@@ -639,18 +577,20 @@ template <RealScalar R> void water(const std::string& library, std::string_view 
     const auto energy = [&](const char* x, const char* y, const char* printed) {
         const R published = parse_decimal<R>(printed);
         const Recipe r = water_recipe(x, y);
-        const Molecular<R> m(r, r.method, &location, "cc-pVDZ");
+        const Molecular<R> m(
+            r, Setup{r.method, 0, false, Formulation::spin_orbital, &location, "cc-pVDZ"});
         const auto s = run(m, SolverOptions<R>{});
         std::cout << std::setprecision(12) << "water " << x << ' ' << s.total_energy
                   << " published " << std::setprecision(8) << published << " evaluations "
                   << s.history.size() << " residual " << s.history.back().residual << '\n';
         check(math::abs(s.total_energy - published) <= parse_decimal<R>("0.501e-6"),
               "water: published energy");
-        const auto one = make_reference(m.problem, m.options, m.result, Formulation::automatic);
+        const auto one =
+            make_reference(m.problem, m.options, m.result, Formulation::automatic, 0, m.group());
         const auto closed = solve(one.space, m.backend, SolverOptions<R>{});
         check(math::abs(closed.total_energy - published) <= parse_decimal<R>("0.501e-6"),
               "water, closed shell: published energy");
-        compare_formulations<R>("water", m.space(), one.space, m.backend, SolverOptions<R>{},
+        compare_formulations<R>("water", m.space(), one.space, m.backend, tight<R>(R(128)),
                                 R(R(256) * eps<R>()));
     };
     if (geometry == "R") {
@@ -664,12 +604,39 @@ template <RealScalar R> void water(const std::string& library, std::string_view 
 // converged amplitudes and what the program makes of them.
 template <RealScalar R> void dump(const std::string& name) {
     const Molecular<R> m(recipe(name));
-    const auto s = run(m, SolverOptions<R>{});
+    SolverOptions<R> options; // tight for the comparison with a root of full CI
+    if (m.frozen_core > 0) {
+        options = tight<R>(R(256));
+    }
+    const auto s = run(m, options);
     const auto last = residual(m.space(), m.backend, s.amplitudes);
-    const Index n = m.space().spins[0].fock.rows();
-    const auto& u = m.result.unrestricted;
-    const std::array<const Matrix<R>*, 2> c{&m.result.coefficients,
-                                            u ? &u->coefficients_beta : &m.result.coefficients};
+    const Index n = m.result.coefficients.columns(), core = m.frozen_core;
+    // The final orbitals of each spin, the frozen one first. It is read off its
+    // density, which has rank one: a column divided by the root of the diagonal.
+    check(core <= 1, "dump: at most one frozen orbital");
+    std::array<Matrix<R>, 2> orbitals;
+    for (std::size_t x = 0; x < 2; ++x) {
+        const auto& spin = m.space().spins[x];
+        const Index k = spin.occupied.rows(), o = spin.occupied.columns();
+        orbitals[x] = Matrix<R>(k, n);
+        if (core == 1) {
+            const Matrix<R>& d = spin.frozen_density;
+            Index large = 0;
+            for (Index mu = 1; mu < k; ++mu) {
+                large = d(mu, mu) > d(large, large) ? mu : large;
+            }
+            for (Index mu = 0; mu < k; ++mu) {
+                orbitals[x](mu, 0) = d(mu, large) / math::sqrt(d(large, large));
+            }
+        }
+        for (Index p = core; p < n; ++p) {
+            for (Index mu = 0; mu < k; ++mu) {
+                orbitals[x](mu, p) =
+                    p < core + o ? spin.occupied(mu, p - core) : spin.virtuals(mu, p - core - o);
+            }
+        }
+    }
+    const std::array<const Matrix<R>*, 2> c{&orbitals[0], &orbitals[1]};
     const std::array<const char*, 2> names{"alpha", "beta"};
     Index count = 0;
     const auto line = [&](const auto&... words) {
@@ -681,7 +648,7 @@ template <RealScalar R> void dump(const std::string& name) {
     const std::array<Index, 2> occupied{m.problem.n_alpha, m.problem.n_beta};
     line("case", name, "real");
     for (std::size_t x = 0; x < 2; ++x) {
-        line("space", names[x], n, occupied[x], 0);
+        line("space", names[x], n, occupied[x], core);
     }
     line("nuclear", m.problem.nuclear_repulsion);
     for (std::size_t x = 0; x < 2; ++x) {
@@ -752,12 +719,12 @@ template <RealScalar R> void dump(const std::string& name) {
                 const Index vx = n - occupied[x], vy = n - occupied[y];
                 const R value = cc::detail::element(t, p);
                 if (single) {
-                    line(one, names[x], p.offset / vx, occupied[x] + p.offset % vx, value);
+                    line(one, names[x], core + p.offset / vx, occupied[x] + p.offset % vx, value);
                 } else {
                     const Index a = p.offset % vx, b = p.offset / vx % vy,
-                                i = p.offset / (vx * vy) % occupied[x],
-                                j = p.offset / (vx * vy) / occupied[x];
-                    line(two, names[x], names[y], i, j, occupied[x] + a, occupied[y] + b, value);
+                                ij = p.offset / (vx * vy), ox = occupied[x] - core;
+                    line(two, names[x], names[y], core + ij % ox, core + ij / ox, occupied[x] + a,
+                         occupied[y] + b, value);
                 }
             });
         }

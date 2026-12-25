@@ -313,7 +313,9 @@ template <RealScalar R> void converged() {
         for (const Index size : {Index{8}, Index{3}, Index{0}}) {
             SolverOptions<R> options;
             options.diis_size = size;
-            if (!quick) {
+            if (size == 8) { // below the limit: the results do not depend on the path
+                options.residual = options.energy_change = R(8) * eps<R>();
+            } else if (!quick) {
                 options.residual = options.energy_change = power_of_two<R>(-60);
             }
             const auto a = solve(space, chain.backend, options),

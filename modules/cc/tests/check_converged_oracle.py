@@ -1,24 +1,34 @@
 #!/usr/bin/env python3
-"""The converged CCSD solution of the UHF H3 molecule against the verifier.
+"""Converged CCSD solutions of small molecules against the verifier.
 
-Usage: check_converged_oracle.py TEST_CC_MOLECULES CC_ORACLE
+Usage: check_converged_oracle.py TEST_CC_MOLECULES CC_ORACLE CASE [CASE ...]
 
-The first program writes its integrals over the SCF orbitals, its converged
+The cases are recipes of molecule.hpp: `h3` by UHF; `beh-uhf` and `beh` (ROHF) with
+one frozen orbital, which is not the same for both spins; `lih-triplet` (ROHF) with
+two active electrons of equal spin over such a core.
+
+The first program writes its integrals over its final orbitals, its converged
 amplitudes, its energies and its residual in binary64. The second one evaluates
 CC-EQ-001, CC-EQ-008, CC-EQ-009 and CC-EQ-011 for these data with exact arithmetic and
 shares no code with it. It only reports, so the numbers are judged here:
 
 - the reference energy, the total energy and every element of Omega_1 and Omega_2
-  agree within 64 e hartree, e = 2^-52. This is an allowance for the rounding of
-  one evaluation in binary64;
+  agree within 64 e max(1, |E_ref|) hartree, e = 2^-52. This is an allowance for the
+  rounding of one evaluation in binary64;
 - the largest elements and the norm of CC-EQ-022 of the residual of the verifier
   are below the default threshold 8 e^(3/4) of the solver. The records name every
   excitation once, so that their squares are summed without a factor. A record
-  that is not there is zero; the largest elements are compared with the records.
+  that is not there is zero; the largest elements are compared with the records;
+- the cores of the two spins differ, where the case has a core;
+- with two active electrons the energy is a root of the full CI matrix that the
+  verifier makes of the same data, within 4 times its allowance. This needs mpmath;
+  without it the case ends with status 77.
 
-Exit status: 0, or 1 with a message.
+Exit status: 0, 77 for a missing mpmath, or 1 with a message.
 """
 
+import importlib.util
+import io
 import math
 import subprocess
 import sys
@@ -26,7 +36,6 @@ import sys
 EPSILON = 2.0**-52
 AGREEMENT = 64 * EPSILON
 THRESHOLD = 8 * EPSILON**0.75
-CASE = "h3"
 KINDS = {"reference", "energy", "omega1", "omega2"}
 
 
@@ -65,12 +74,12 @@ def excitation(kind, words):
     return (kind, *words[:spins], *orbitals)
 
 
-def judge(text):
+def judge(text, case):
     """The summary of the results, or Wrong."""
     lines = [line.split() for line in text.splitlines()]
-    if not lines or lines[0] != ["case", CASE, "real"]:
+    if not lines or lines[0] != ["case", case, "real"]:
         raise Wrong("the first record is not that of the case")
-    if lines[-1] != ["end", CASE, str(len(lines) - 1)]:
+    if lines[-1] != ["end", case, str(len(lines) - 1)]:
         raise Wrong("the last record is not the end of the case")
     values, differences, largest, omega = {}, {}, {}, {}
     for kind, *words in lines[1:-1]:
@@ -90,9 +99,10 @@ def judge(text):
         raise Wrong(f"differences of {sorted(differences)}")
     if set(largest) != {"omega1", "omega2"}:
         raise Wrong(f"largest elements of {sorted(largest)}")
+    allowed = AGREEMENT * max(1.0, abs(values["reference"]))
     for kind, value in differences.items():
-        if not 0 <= value <= AGREEMENT:
-            raise Wrong(f"{kind} differs by {value:.3g}, allowed {AGREEMENT:.3g}")
+        if not 0 <= value <= allowed:
+            raise Wrong(f"{kind} differs by {value:.3g}, allowed {allowed:.3g}")
     for kind, value in largest.items():
         found = max((abs(x) for key, x in omega.items() if key[0] == kind), default=0.0)
         if abs(found - value) > 1e-12 * value:
@@ -103,8 +113,8 @@ def judge(text):
     if not norm < THRESHOLD:
         raise Wrong(f"residual {norm:.3g}, allowed {THRESHOLD:.3g}")
     worst = max(differences.values())
-    return (f"{CASE}: {len(omega)} elements, residual {norm:.6g} below {THRESHOLD:.4g}, "
-            f"largest difference {worst:.3g} of {AGREEMENT:.3g}")
+    return (f"{case}: {len(omega)} elements, residual {norm:.6g} below {THRESHOLD:.4g}, "
+            f"largest difference {worst:.3g} of {allowed:.3g}")
 
 
 def run(command, given=None):
@@ -114,18 +124,64 @@ def run(command, given=None):
     return done.stdout
 
 
+def check_core(dump, case):
+    """The one-electron integrals of the frozen orbitals tell two cores apart."""
+    space, h = {}, {}
+    for line in dump.splitlines():
+        kind, *words = line.split()
+        if kind == "space":
+            space[words[0]] = list(map(int, words[1:]))
+        elif kind == "h":
+            h[words[0], *map(int, words[1:3])] = float.fromhex(words[3])
+    frozen = {s[2] for s in space.values()}
+    if len(frozen) != 1:
+        raise Wrong("the spins freeze different numbers of orbitals")
+    if frozen == {1}:
+        off = abs(h["alpha", 0, 0] - h["beta", 0, 0])
+        if not off > 1e-8:
+            raise Wrong(f"{case}: the cores of the two spins do not differ")
+    return sum(occupied - core for _, occupied, core in space.values()), frozen == {1}
+
+
+def check_root(dump, verifier, case):
+    """The energy of two active electrons over a core, as a root of full CI."""
+    specification = importlib.util.spec_from_file_location("cc_oracle", verifier)
+    oracle = importlib.util.module_from_spec(specification)
+    specification.loader.exec_module(oracle)
+    model, given = next(oracle.read_cases(io.StringIO(dump)))
+    if oracle.mpmath is None:
+        return None
+    oracle.mpmath.mp.dps = 40
+    model.prepare()
+    roots, _ = oracle.roots(model)
+    energy = oracle.to_mp(given["energy"][()])
+    allowed = 4 * AGREEMENT * max(1.0, abs(float(energy)))
+    off = float(min((root - energy for root in roots), key=abs))
+    if abs(off) > allowed:
+        raise Wrong(f"{case}: full CI root differs by {off:.3g}, allowed {allowed:.3g}")
+    return f"{case}: root of {len(roots)} determinants, difference {off:.3g} of {allowed:.3g}"
+
+
 def main():
-    if len(sys.argv) != 3:
+    if len(sys.argv) < 4:
         print(__doc__, file=sys.stderr)
         return 1
-    program, verifier = sys.argv[1:]
+    program, verifier, *cases = sys.argv[1:]
+    status = 0
     try:
-        dump = run([program, "dump", CASE])
-        print(judge(run([sys.executable, verifier, "--evaluate", "-", "--skip-triples"], dump)))
+        for case in cases:
+            dump = run([program, "dump", case])
+            command = [sys.executable, verifier, "--evaluate", "-", "--skip-triples"]
+            print(judge(run(command, dump), case))
+            electrons, core = check_core(dump, case)
+            if core and electrons == 2:
+                root = check_root(dump, verifier, case)
+                print(root or f"{case}: no mpmath, the root was not compared")
+                status = 0 if root else 77
     except Wrong as error:
         print(f"check_converged_oracle.py: {error}", file=sys.stderr)
         return 1
-    return 0
+    return status
 
 
 if __name__ == "__main__":

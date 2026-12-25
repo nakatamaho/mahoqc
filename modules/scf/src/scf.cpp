@@ -14,6 +14,7 @@
 #include <deque>
 #include <limits>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -678,6 +679,78 @@ ScfResult<Real> solve(const ScfProblem<Real>& p, const ScfOptions<Real>& o,
     return detail::solve_with_trial_eigen<Real>(p, o, guess, nullptr);
 }
 
+bool whole_copies(std::span<const SpeciesBlock> blocks, std::span<const OrbitalLabel> labels,
+                  std::span<const Index> boundaries) {
+    const Index n = std::ssize(labels);
+    std::vector<std::pair<std::size_t, Index>> copies;
+    std::vector<Index> count(blocks.size());
+    for (Index j = 0; j < n;) {
+        const auto [species, copy, row] = labels[static_cast<std::size_t>(j)];
+        if (species >= blocks.size() || row != 0) { return false; }
+        const SpeciesBlock& block = blocks[species];
+        const Index d = block.dimension;
+        if (d < 1 || d > n - j || (block.paired && d != 2) || copy < 0 || copy >= block.copies) {
+            return false;
+        }
+        for (Index r = 1; r < d; ++r) {
+            const OrbitalLabel& next = labels[static_cast<std::size_t>(j + r)];
+            if (next.species != species || next.copy != copy || next.row != r) { return false; }
+        }
+        for (const Index b : boundaries) {
+            if (j < b && b < j + d) { return false; }
+        }
+        copies.emplace_back(species, copy);
+        ++count[species];
+        j += d;
+    }
+    // Distinct numbers below the multiplicity, and as many as it: each occurs once.
+    std::sort(copies.begin(), copies.end());
+    if (std::adjacent_find(copies.begin(), copies.end()) != copies.end()) { return false; }
+    for (std::size_t t = 0; t < blocks.size(); ++t) {
+        if (count[t] != blocks[t].copies) { return false; }
+    }
+    return true;
+}
+
+template <RealScalar Real>
+ClassRotation<Real> canonicalize(std::span<const SpeciesBlock> blocks, const Matrix<Real>& op,
+                                 Index occupied, std::vector<OrbitalLabel> labels,
+                                 const std::string& stage) {
+    const Index n = op.rows();
+    const auto fits = [&stage](bool ok) {
+        if (!ok) {
+            throw Error(ErrorKind::internal_error,
+                        "SCF " + stage + ": inconsistent orbital labels");
+        }
+    };
+    fits(op.columns() == n && occupied >= 0 && occupied <= n && labels.empty() == blocks.empty());
+    const bool symmetric = !labels.empty();
+    Blocking<Real> blocking;
+    blocking.blocks.assign(blocks.begin(), blocks.end());
+    if (!symmetric) { // one species of dimension one
+        blocking.blocks.push_back({1, n, 0, false});
+        for (Index j = 0; j < n; ++j) { labels.push_back({0, j, 0}); }
+    }
+    fits(std::ssize(labels) == n &&
+         whole_copies(blocking.blocks, labels, std::array<Index, 1>{occupied}));
+    ClassRotation<Real> result;
+    result.energies = Vector<Real>(n);
+    if (n == 0) { return result; }
+    Matrix<Real> unit(n, n);
+    for (Index j = 0; j < n; ++j) { unit(j, j) = Real(1); }
+    try {
+        result.rotation = canonical<Real>(blocking, unit, op, occupied, occupied, result.energies,
+                                          labels, stage);
+    } catch (const Error& error) { // some routines shared with solve() know no stage
+        std::string_view detail(error.what());
+        if (detail.find(stage) != std::string_view::npos) { throw; }
+        if (detail.starts_with("SCF ")) { detail.remove_prefix(4); }
+        throw Error(error.kind(), "SCF " + stage + ": " + std::string(detail), error.location());
+    }
+    if (symmetric) { result.labels = std::move(labels); }
+    return result;
+}
+
 // Internal entry points are also linked by the DIIS unit tests.
 #define MAHOQC_INSTANTIATE_DIIS(Real)                                                         \
     template Matrix<Real> detail::trial_fock(std::deque<detail::Pair<Real>>&, detail::Pair<Real>, \
@@ -709,6 +782,9 @@ MAHOQC_INSTANTIATE_TRIAL_EIGEN(std::type_identity_t<MultiPrecision>);
 template Orthogonalization<Binary32> reduce_overlap<Binary32>(
     ConstMatrixView<Binary32>, const std::type_identity_t<Binary32>&, Index, std::optional<Index>);
 template ScfOptions<Binary32> default_options<Binary32>();
+template ClassRotation<Binary32> canonicalize<Binary32>(
+    std::span<const SpeciesBlock>, const Matrix<Binary32>&, Index,
+    std::vector<OrbitalLabel>, const std::string&);
 template SpinFock<Binary32> spin_fock<Binary32>(const ScfProblem<Binary32>&, Method, ConstMatrixView<Binary32>,
     ConstMatrixView<Binary32>, bool);
 template ScfResult<Binary32> solve(const ScfProblem<Binary32>&, const ScfOptions<Binary32>&,
@@ -716,6 +792,9 @@ template ScfResult<Binary32> solve(const ScfProblem<Binary32>&, const ScfOptions
 template Orthogonalization<Binary64> reduce_overlap<Binary64>(
     ConstMatrixView<Binary64>, const std::type_identity_t<Binary64>&, Index, std::optional<Index>);
 template ScfOptions<Binary64> default_options<Binary64>();
+template ClassRotation<Binary64> canonicalize<Binary64>(
+    std::span<const SpeciesBlock>, const Matrix<Binary64>&, Index,
+    std::vector<OrbitalLabel>, const std::string&);
 template SpinFock<Binary64> spin_fock<Binary64>(const ScfProblem<Binary64>&, Method, ConstMatrixView<Binary64>,
     ConstMatrixView<Binary64>, bool);
 template ScfResult<Binary64> solve(const ScfProblem<Binary64>&, const ScfOptions<Binary64>&,
@@ -724,6 +803,9 @@ template ScfResult<Binary64> solve(const ScfProblem<Binary64>&, const ScfOptions
 template Orthogonalization<Binary128> reduce_overlap<Binary128>(
     ConstMatrixView<Binary128>, const std::type_identity_t<Binary128>&, Index, std::optional<Index>);
 template ScfOptions<Binary128> default_options<Binary128>();
+template ClassRotation<Binary128> canonicalize<Binary128>(
+    std::span<const SpeciesBlock>, const Matrix<Binary128>&, Index,
+    std::vector<OrbitalLabel>, const std::string&);
 template SpinFock<Binary128> spin_fock<Binary128>(const ScfProblem<Binary128>&, Method, ConstMatrixView<Binary128>,
     ConstMatrixView<Binary128>, bool);
 template ScfResult<Binary128> solve(const ScfProblem<Binary128>&, const ScfOptions<Binary128>&,
@@ -733,6 +815,9 @@ template ScfResult<Binary128> solve(const ScfProblem<Binary128>&, const ScfOptio
 template Orthogonalization<MultiPrecision> reduce_overlap<MultiPrecision>(
     ConstMatrixView<MultiPrecision>, const std::type_identity_t<MultiPrecision>&, Index, std::optional<Index>);
 template ScfOptions<MultiPrecision> default_options<MultiPrecision>();
+template ClassRotation<MultiPrecision> canonicalize<MultiPrecision>(
+    std::span<const SpeciesBlock>, const Matrix<MultiPrecision>&, Index,
+    std::vector<OrbitalLabel>, const std::string&);
 template SpinFock<MultiPrecision> spin_fock<MultiPrecision>(const ScfProblem<MultiPrecision>&, Method, ConstMatrixView<MultiPrecision>,
     ConstMatrixView<MultiPrecision>, bool);
 template ScfResult<MultiPrecision> solve(const ScfProblem<MultiPrecision>&,

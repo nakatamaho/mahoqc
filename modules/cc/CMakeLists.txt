@@ -2,13 +2,14 @@
 # interface and its AO backend. Part B, first step: the spin-block residual and
 # the memory plan. Part B, second step: the solver, which uses the DIIS of scf, and
 # the RHF and UHF references, which use the measurements of posthf. Part C: the
-# closed-shell residual in the same solver, and the T1 diagnostic.
-add_library(mahoqc_cc src/ao_backend.cpp src/closed_shell.cpp src/diagnostics.cpp src/instances.cpp
+# closed-shell residual in the same solver, and the T1 diagnostic. Part D: the ROHF
+# reference, the frozen core and the amplitudes forbidden by symmetry.
+add_library(mahoqc_cc src/ao_backend.cpp src/closed_shell.cpp src/diagnostics.cpp src/forbidden.cpp src/instances.cpp
     src/memory.cpp src/residual.cpp src/scf_reference.cpp src/solver.cpp)
 add_library(mahoqc::cc ALIAS mahoqc_cc)
 target_include_directories(mahoqc_cc PUBLIC include)
 target_link_libraries(mahoqc_cc PUBLIC mahoqc::core mahoqc::linalg mahoqc::scf mahoqc::posthf
-    PRIVATE mahoqc_warnings)
+    mahoqc::symmetry PRIVATE mahoqc_warnings)
 
 # The AO backend against direct sums, and the contract of the interface. scf is
 # linked by the test only, for the comparison with its Fock matrix.
@@ -93,6 +94,26 @@ if(MAHOQC_ENABLE_MPFR)
     set_tests_properties(cc-molecules-mpfr PROPERTIES LABELS "M9;cc")
 endif()
 
+# The ROHF reference, the frozen core and the forbidden amplitudes, on synthetic SCF
+# records and on molecules; and the published energies of CH2.
+add_executable(test_cc_reference tests/test_reference.cpp)
+target_link_libraries(test_cc_reference PRIVATE mahoqc::cc mahoqc::ci mahoqc::posthf mahoqc::integrals
+    mahoqc::symmetry mahoqc_warnings)
+add_test(NAME cc-reference COMMAND test_cc_reference types)
+add_test(NAME cc-ch2 COMMAND test_cc_reference ch2)
+set_tests_properties(cc-reference cc-ch2 PROPERTIES LABELS "M9;cc")
+if(MAHOQC_ENABLE_BINARY128)
+    add_test(NAME cc-reference-binary128 COMMAND test_cc_reference binary128)
+    set_tests_properties(cc-reference-binary128 PROPERTIES LABELS "M9;cc")
+endif()
+if(MAHOQC_ENABLE_MPFR)
+    add_test(NAME cc-reference-mpfr COMMAND test_cc_reference mpfr)
+    add_test(NAME cc-reference-mpfr-symmetry COMMAND test_cc_reference mpfr-symmetry)
+    add_test(NAME cc-reference-mpfr-classes COMMAND test_cc_reference mpfr-classes)
+    set_tests_properties(cc-reference-mpfr cc-reference-mpfr-symmetry cc-reference-mpfr-classes
+        PROPERTIES LABELS "M9;cc")
+endif()
+
 # Prints the attainable accuracy recorded in docs/verification/cc.md; not a test.
 add_executable(measure_cc_solver EXCLUDE_FROM_ALL tests/measure_solver.cpp)
 target_link_libraries(measure_cc_solver PRIVATE mahoqc::cc mahoqc::integrals mahoqc_warnings)
@@ -121,8 +142,14 @@ if(Python3_Interpreter_FOUND)
     # The converged H3 molecule against the definition, without mpmath.
     add_test(NAME cc-oracle-h3
              COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_converged_oracle.py
-                     $<TARGET_FILE:test_cc_molecules> ${CMAKE_SOURCE_DIR}/tools/reference/cc-oracle.py)
+                     $<TARGET_FILE:test_cc_molecules> ${CMAKE_SOURCE_DIR}/tools/reference/cc-oracle.py h3)
     set_tests_properties(cc-oracle-h3 PROPERTIES LABELS "M9;cc;oracle")
+    # Frozen cores that differ between the spins, UHF and ROHF. 77: no mpmath.
+    add_test(NAME cc-oracle-core
+             COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_converged_oracle.py
+                     $<TARGET_FILE:test_cc_molecules> ${CMAKE_SOURCE_DIR}/tools/reference/cc-oracle.py
+                     beh-uhf beh lih-triplet)
+    set_tests_properties(cc-oracle-core PROPERTIES LABELS "M9;cc;oracle" SKIP_RETURN_CODE 77)
     add_test(NAME symbolic-cc
              COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_cc.py
                      --only 1 2 3 4 5 6 7 9 10)

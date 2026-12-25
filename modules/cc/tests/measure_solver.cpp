@@ -53,7 +53,8 @@ template <typename Real> std::string shown(const Real& x) {
 template <typename Low, typename High>
 void measure(const Recipe& r, const basis::DataLocation* library = nullptr) {
     const std::string& name = r.name;
-    const Molecular<Low> m(r, r.method, library, "cc-pVDZ");
+    const Molecular<Low> m(
+        r, Setup{r.method, r.frozen_core, false, Formulation::spin_orbital, library, "cc-pVDZ"});
     const Low e = scalar_traits<Low>::epsilon();
     const Index n = m.space().spins[0].fock.rows();
     std::cout << "| " << scalar_traits<Low>::name << " | " << name << ", " << n << ", "
