@@ -37,7 +37,9 @@ struct CcExtension {
 
     template <mahoqc::RealScalar Real>
     std::function<void(JsonValue&)> operator()(const ScfContext<Real>& ctx,
-                                               const Request<Real>& request) const {
+                                               const Request<Real>& read) const {
+        Request<Real> request = read;
+        complete_residual(ctx.input, ctx.result.coefficients.columns(), request.solver, ctx.parts);
         // The group and the labels after any descent of the SCF.
         const Spatial<Real>& spatial = ctx.spatial;
         const cc::WorkingGroup<Real> group{spatial.enabled ? &spatial.adapted : nullptr,

@@ -1,6 +1,6 @@
 # Verification of CCSD and CCSD(T)
 
-Plan for M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Part A (neutral interfaces, C++ module with its backends, verifier with its fixture, mathematical checks) is implemented, reviewed and judged; its results are in the [record](#record). Part B is implemented, reviewed and judged, in two steps: [residual and memory plan](#record-part-b-first-step), [solver and RHF and UHF references](#record-part-b-second-step), with [corrections](#record-part-b-fixes). Part C, the closed shell and `t1_diagnostic`, is implemented, reviewed and judged ([record](#record-part-c), [corrections](#record-part-c-fixes)). Part D, the ROHF reference, the frozen core and the symmetry check, is implemented, reviewed and judged ([record](#record-part-d), [corrections](#record-part-d-fixes)). Part E, the triples, is implemented, reviewed and judged ([record](#record-part-e), [corrections](#record-part-e-fixes)). Part F, `mahoqc-cc` and `--version`, is implemented, reviewed and judged ([record](#record-part-f), [corrections](#record-part-f-fixes)). Part G, regressions, samples, the external comparison and the calibrations, is implemented, reviewed and judged ([record](#record-part-g), [corrections](#record-part-g-fixes)). The [correction of the rank cache](#rank-cache) after part G is implemented, reviewed and judged. It covers
+Plan for M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Part A (neutral interfaces, C++ module with its backends, verifier with its fixture, mathematical checks) is implemented, reviewed and judged; its results are in the [record](#record). Part B is implemented, reviewed and judged, in two steps: [residual and memory plan](#record-part-b-first-step), [solver and RHF and UHF references](#record-part-b-second-step), with [corrections](#record-part-b-fixes). Part C, the closed shell and `t1_diagnostic`, is implemented, reviewed and judged ([record](#record-part-c), [corrections](#record-part-c-fixes)). Part D, the ROHF reference, the frozen core and the symmetry check, is implemented, reviewed and judged ([record](#record-part-d), [corrections](#record-part-d-fixes)). Part E, the triples, is implemented, reviewed and judged ([record](#record-part-e), [corrections](#record-part-e-fixes)). Part F, `mahoqc-cc` and `--version`, is implemented, reviewed and judged ([record](#record-part-f), [corrections](#record-part-f-fixes)). Part G, regressions, samples, the external comparison and the calibrations, is implemented, reviewed and judged ([record](#record-part-g), [corrections](#record-part-g-fixes)). The [correction of the rank cache](#rank-cache) after part G is implemented, reviewed and judged. The [default of `cc_residual`](#residual-default) of 2026-12-26 is implemented, reviewed and judged, with [corrections](#residual-default-fixes). This document covers
 the [derivation](../derivations/cc/cc.md), the [formulation](../formulation/cc/cc.md) and the
 [design parts A–G](../design/cc.md#implementation-parts). Results are recorded per part, separately for source fidelity, mathematical
 correctness and implementation correctness, following the [verification rules](README.md).
@@ -573,6 +573,7 @@ This was run by hand with input printed by `test_cc_molecules dump`; the H3 run 
 
 <a id="solver-attainable-accuracy"></a>
 **Attainable accuracy.** Thresholds far below the rounding level and a fixed number of evaluations ([program](../../modules/cc/tests/measure_solver.cpp), GCC Release, `diis_size` 8). A floor is the largest value in the last ten rows, not the smallest one that was reached. "Room" is the default threshold divided by the floor. The last three columns belong to the run with the default thresholds: the residual of its amplitudes evaluated in the next wider type, and its correlation energy against the solution converged there with much tighter thresholds. The wider run takes over $h$, the integrals and the coefficients and forms $f$ and the energies again; it is no SCF in the wider type. All in hartree.
+"Room" and the default run refer to the first term $8e^{3/4}$ alone, which was the default then; since 2026-12-26 the default has a [second term](#residual-default).
 
 | Type | System; $n$; $o_{\alpha}$, $o_{\beta}$ | Residual floor | Room | Energy-change floor | Room | Evaluations | Residual, wider type | Energy error |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -1510,7 +1511,7 @@ Largest projector distance $1.1\cdot10^{-11}$, limit $10^{-7}$. The documented m
 All 29 converge, ethylene after 8 evaluations, three water molecules after 8 in place of 11, and the correlation energies differ from binary64 by at most 7.3e-6 hartree (O2) in place of 3.3e-6. Left out were the three systems with frozen orbitals, 4 and 6 H2O in 6-31G, 4 H2O in cc-pVDZ, and 10 and 14 H2. The reviewer ran these eight with `mahoqc-cc`: all converge, and the largest difference from binary64 is 6.5e-6 hartree.
 
 The factor 32 is empirical: the next power of two above the largest observed value, 20.4, with $e$ and $n$ as plain numbers and the result in hartree. It is no law, no bound of the rounding error and no guarantee of accuracy, least of all for larger, diffuse or nearly singular systems.
-**Recommendation:** this threshold. $32\,e\,n$ is the larger term from $n=14$ in binary32. The only regression case in binary32, Li with 9 functions, lies below, so that the change would need **no** new reference for it. It is a change of a default and needs a decision of the owner; the default is unchanged here.
+**Recommendation:** this threshold. $32\,e\,n$ is the larger term from $n=14$ in binary32. The only regression case in binary32, Li with 9 functions, lies below, so that the change would need **no** new reference for it. It is a change of a default and needs a decision of the owner; the default is unchanged here. (The owner accepted it on 2026-12-26: [implementation](#residual-default).)
 
 <a id="reference-metric"></a>
 **Metric test of the reference.** The orbitals of the SCF must be orthonormal within $a_K=32Ke/(1-Ke)$, $K$ the number of functions, `cc_metric` in the output. Ordinary molecules fail this test, and **not in binary32 only**. Runs of `mahoqc-cc` in binary64, stopped after the reference by a memory limit of 1 MiB, or complete where less suffices:
@@ -1663,7 +1664,7 @@ All 28 archives of `mahoqc-cc` satisfy the new rules.
 | `fock_coupling`, each spin | Four times the SCF gradient threshold; the factor is a judgement | 2.1e-4 | 4.4e-6 |
 
 The kinetic and nuclear energies are not in the archive; they were computed from its density and the integrals of `mahoqc-integrals` in binary128, and their sum agrees with the archived one-electron energy to 2e-15 hartree.
-**Not tested in binary32:** the singles part of CCSD (8.9e-7 hartree) and the singles and Fock parts of the triples (1.9e-9 and 1.8e-9), if they are lost in all sums at once. O2 in 6-31G would show the last two, $-1.6\cdot10^{-4}$ and $-2.8\cdot10^{-4}$ hartree with differences from binary64 below 1e-7. The same code is tested in binary64.
+**Not tested in binary32:** the singles part of CCSD (8.9e-7 hartree) and the singles and Fock parts of the triples (1.9e-9 and 1.8e-9), if they are lost in all sums at once. O2 in 6-31G shows all three ([budgets](#o2-binary32)): $-9.0\cdot10^{-3}$, $-1.6\cdot10^{-4}$ and $-2.8\cdot10^{-4}$ hartree with differences from binary64 below 2e-7. The same code is tested in binary64.
 For the other cases and types 16 times the threshold is a **calibrated change detector**, not a bound derived from [`CC-EQ-115`](../derivations/cc/cc.md#cc-eq-115). In binary64, $2.4\cdot10^{-10}$ hartree, it is below every part of every case that does not vanish at convergence; the smallest is the Fock part of the triples of Li, $1.75\cdot10^{-9}$. Parts that do vanish are at most $2.7\cdot10^{-13}$.
 
 **External comparison.** [`compare-cc.py`](../../tools/blackbox/compare-cc.py) has guards: a table of the seven systems with method, multiplicity and frozen orbitals, compared with the inputs; seven different names; two settings, the second tighter in both numbers; five finite energies on each side; status 2 unless seven systems are complete. Settings, limits and calculation did not change.
@@ -1696,6 +1697,139 @@ Four mutants of `io_check_input` (one threshold not read, two; `--ci` with the n
 **Manual.** The advice on errors in [`mahoqc-cc`](../manual/mahoqc-cc.md#warnings-errors-and-exit-status) now separates the stages; its statements were checked with 29 runs, among them acetylene and butadiyne with symmetry on, off and in C1.
 
 No other quantum chemistry program's source code was read, run beyond the documented interface, or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+<a id="residual-default"></a>
+### Default of `cc_residual` (2026-12-26)
+
+The owner accepted the [recommendation of part G](#binary32-residual) on 2026-12-26: the default is $\max(8e^{3/4},32\,e\,n)$ hartree, $n$ the number of retained spatial orbitals ([design](../design/cc.md#default-cc-residual)). **Implemented, reviewed and judged** (2026-12-26). Implementer, judge and fixer: Pi, Claude Opus 5.6, the same model; reviewer: Pi, GPT 6.3 Astra. The [corrections after the review](#residual-default-fixes) themselves have not been reviewed again.
+No equation, other threshold, limit, plan number or existing reference changed.
+
+**Tests.** `cc-solver` and `cc-solver-mpfr` compare [`default_residual`](../../modules/cc/include/mahoqc/cc/solver.hpp) with both terms on each side of the crossover: $n=13$ and 14 in binary32, 2047 and 2049 in binary64 (the terms are equal at 2048 in exact arithmetic), $2^{26}\mp1$ in binary128, $2^{61}$ and $2^{62}$ in MPFR(256).
+The first term is computed with `exp` and `log`, as in the SCF. In binary64 on this computer it came out larger than the exact value by $9\cdot2^{-52}$ (relative), so that the program may use the first term at 2048. This rounding is kept, so that the default of the wider types stays the same number as before.
+`cc-executable-threshold-values` and, for the fifth and sixth row, `cc-executable-threshold-iteration` run `mahoqc-cc`:
+
+| Property | Test |
+| --- | --- |
+| Value, binary32 | Be with 13, 14 and 17 functions; 14 with one frozen orbital, and in spin blocks |
+| Reduced overlap | 15 functions of which 14 are retained, and 14 of which 13 are: the retained number counts |
+| Other types | Unchanged with 14 functions, in every type of the build |
+| Given threshold | Larger and smaller than the default; the echo keeps its text |
+| The iteration uses it | Be with 29 functions and without extrapolation, where each residual is about half of the one before: the run stops at a residual between $8e^{3/4}$ and $32\,e\,n$, with a given threshold between $32\,e\,n$ and that number. The same in spin blocks with the default, and in the closed shell with a given $7\cdot10^{-5}$, below the default of $1.11\cdot10^{-4}$, where it stops below the given number |
+| Energy change | Its threshold has no term in $n$, given or not |
+| Errors | SCF not converged: `cc_residual` is absent from echo and `thresholds` unless given, `cc_energy_change` present. CCSD not converged: both present; the echo, run again, gives the same error and thresholds. `cc.frozen_core` out of range: the default is absent from both; given thresholds are both in `thresholds` and neither is in the echo |
+
+Every run through the function `success` of the [test](../../apps/cc/tests/test_cc.py) is now also compared with both formulas, and must end at the first row that meets both thresholds. Successful runs that a test starts in another way are not.
+
+**Measured again**, binary32 with the default thresholds, RHF, cc-pVDZ unless noted, `mahoqc-cc` of GCC Release with one thread, OpenBLAS kernels Haswell, Zen, Sandybridge and Nehalem. H6 and four H2O are the models of [part G](#binary32-residual), C2H4 is that of the regression molecules. Differences are binary32 minus binary64 (kernel Zen), in hartree; the largest magnitude over the kernels.
+
+| System | $n$ | Default | Symmetry | Evaluations | Before | Last residual | CCSD correlation | Hartree–Fock |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| C2H4 | 48 | 1.83e-4 | off | 8 on all four | 16 to 61 | 1.0e-4 to 1.3e-4 | 4.0e-6 | 1.5e-4 |
+| | | | on | 8 on all four | | 1.0e-4 to 1.1e-4 | 4.8e-6 | 7.9e-5 |
+| H6 chain | 30 | 1.14e-4 | off | 9 or 10 on three | 12 | 9.5e-5 to 9.6e-5 | 4.5e-6 | 3.9e-6 |
+| | | | on | 9 on all four | | 9.6e-5 to 1.0e-4 | 4.8e-6 | 3.5e-6 |
+| 4 H2O | 96 | 3.66e-4 | off | 8 on two | 14 | 1.9e-4 | 6.5e-6 | 1.3e-4 |
+| 4 H2O, 6-31G | 52 | 1.98e-4 | off and on | 8 on all four | | 1.5e-4 | 4.0e-6 | 4.9e-4 |
+
+"Before" is the number of part G with $8e^{3/4}$ and symmetry off. Every CCSD that started converged. Seven settings did not reach it, for reasons outside this change: H6 with symmetry off and Sandybridge is refused by the [metric test](#reference-metric), 1.22e-4 against 1.14e-4; for four H2O in cc-pVDZ the SCF does not converge with Sandybridge and Nehalem, and with symmetry, whose axes are others, integrals leave the range of binary32 on every kernel. The tetrahedron in 6-31G was added for that reason; part G had another arrangement in that set.
+
+**A limit of the rule.** Part G measured ordinary basis sets. Be in uncontracted even-tempered functions, exponents $\alpha_0\beta^k$, was measured in the same way (last 20 of 25 rows after convergence, symmetry off), kernels Zen and Nehalem; the larger number is given:
+
+| Functions | $\alpha_0$, $\beta$ | $n$ | Smallest overlap eigenvalue | Largest residual | divided by $en$ | Room with the new default |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 8s3p | 0.03, 2.3 | 17 | 1.8e-3 | 8.4e-5 | **41** | **0.77** |
+| 8s2p2d | 0.03, 2.3 | 24 | 1.8e-3 | 9.2e-5 | **32** | **0.99** |
+| 8s2p | 0.05, 2.6 | 14 | 5.1e-3 | 3.4e-5 | 21 | 1.55 |
+| 8s3p | 0.05, 2.6 | 17 | 5.1e-3 | 4.4e-5 | 22 | 1.47 |
+| 8s2p2d | 0.05, 2.6 | 24 | 5.1e-3 | 4.6e-5 | 16 | 2.00 |
+| 6s2p2d1f | 0.06, 3 | 29 | 1.8e-2 | 9.9e-6 | 2.9 | 11 |
+
+So the largest value of part G, $20.4\,e\,n$, is not the largest there is, and a diffuse, nearly dependent set can rest above the new default as it does above the old one. All these runs converged in at most 9 evaluations, because single rows lie lower (medians 4.3e-5 to 6.0e-5 in the first two sets). This is what the [design](../design/cc.md#default-cc-residual) means by no guarantee; the factor 32 was not changed after this measurement.
+
+**Before and after.** `mahoqc-cc` of `fb79bca` and with this change, GCC Release with all types, one thread, over all inputs of the M9 cases and samples: 35 inputs in binary64 and in binary32 and five runs in the wider types, 75 runs, 64 of them successful. Compared were exit status, standard error, 191 side-car files and the output with its number types and the order of its members, apart from `run`, `version` and `source_revision`.
+54 runs agree. 19 differ, all in binary32 with $n$ of 18, 24 or 26:
+
+| Inputs | $n$ | Difference |
+| --- | ---: | --- |
+| `cc-o2-rohf-core`; `cc-water-r-core-blocks`, samples `cc-water-rhf` and `cc-water-frozen` | 18; 24 | The threshold and its echo only |
+| `cc-n2-rhf-core` | 18 | One evaluation less, and other last digits of CCSD and (T) with it |
+| `cc-water-r-ccsd`, `-triples`, `-blocks`, `-core`, `-memory`; `cc-water-2r-ccsd`, `-triples`, `-blocks`, `-core`, `-core-blocks` | 24 | The same |
+| `cc-ch2-triplet-uhf`, `-rohf`, `cc-ch2-singlet-rhf`, `-blocks` | 26 | The same |
+
+The Hartree–Fock results and all files are equal. The CCSD correlation energies now differ from binary64 by at most 2.4e-6 hartree, before by at most 3.4e-6; (T) by at most 1.5e-6, before 1.4e-6.
+The other two are `cc-nh2-uhf-closed` in both types, an error before the SCF: its `thresholds` no longer have `cc_residual`, since the number of orbitals is not known, as the [design](../design/cc.md#output-details) states. No existing reference changes.
+
+<a id="o2-binary32"></a>
+**Budgets for O2 in binary32.** `cc-o2-rohf-core` has 18 orbitals, so that its default, 6.87e-5 hartree, is the second term. For a self reference in binary32 its observables have budgets, estimated as for [Li](#li-binary32) from [`CC-EQ-115`](../derivations/cc/cc.md#cc-eq-115) and the archive, here that of binary64. They were written down before this case was run in binary32 in this work, and not changed afterwards.
+Known before from part G was only that the singles and Fock parts of the triples differ from binary64 by less than 1e-7. They are estimates and no bounds. $\tau_r=6.87\cdot10^{-5}$ and the SCF gradient threshold $g=5.13\cdot10^{-5}$ hartree; smallest gap $0.672$ (beta), smallest denominator of the doubles $-1.345$ hartree (beta–beta). Errors: singles $\tau_r/0.672=1.02\cdot10^{-4}$, doubles $\tau_r/1.345=5.1\cdot10^{-5}$, orbitals $\theta=g/0.672=7.6\cdot10^{-5}$. Relative to the norms of the amplitudes, 0.0756 and 0.2896, these are $r_1=1.35\cdot10^{-3}$ and $r_2=1.76\cdot10^{-4}$.
+
+| Observable | Estimate | Tolerance | Smallest effect it must show | Measured |
+| --- | --- | ---: | --- | ---: |
+| Total energies, four | $Ke$ times the magnitudes of kinetic, nuclear, repulsion and nuclear repulsion energy, $149.5+410.7+83.6+28.1=671.8$ hartree: 1.44e-3 | 1.5e-3 | (T), 6.7e-3 | 7.9e-5 |
+| CCSD correlation energy, equal and unlike spins | First residual, 0.905, times the error of the doubles, plus $2\theta$ times 0.250 for the orbitals: 8.4e-5 | 9e-5 | singles part, 9.0e-3; exchanged spins, 0.099 | 2.7e-6 |
+| CCSD, singles part | Norm of $f_{ia}$, 0.138, times the error of the singles, plus $2\theta$ times the part: 1.55e-5 | 1.6e-5 | the part, 9.0e-3 | 1.3e-7 |
+| (T) correction; connected part | $(2r_2+2\theta)$ times 6.3e-3: 3.2e-6 for the part; the sum of the three estimates, 3.7e-6, for the correction | 4e-6 | lost singles part, 1.6e-4 | 1.0e-7 |
+| (T), singles part | $(r_1+r_2+2\theta)$ times 1.6e-4: 2.7e-7 | 3e-7 | the part, 1.6e-4 | 6.8e-8 |
+| (T), Fock part | $(2r_2+2\theta+g/0.138)$ times 2.8e-4: 2.45e-7 | 2.5e-7 | the share of equal spins, 7.6e-5 | 4.5e-8 |
+| `singles_norm` | Error of the singles plus $\theta$: 1.78e-4 | 1.8e-4 | | 2.5e-6 |
+| `doubles_norm` | Error of the doubles plus $4\theta$ times the norm: 1.39e-4 | 1.4e-4 | | 1.5e-6 |
+| `fock_coupling`, each spin | $4g$; the factor is a judgement | 2.1e-4 | the coupling, 9.8e-2 | 5.0e-6 |
+
+The kinetic and nuclear energies come from the archived density and the integrals of `mahoqc-integrals`; their sum agrees with the archived one-electron energy to 6e-14 hartree. "Measured" is the largest difference from the binary64 archive over the four builds below with the kernel Zen and GCC Release with the other three, seven runs made afterwards; every run takes 9 evaluations and ends at 2.3e-5 to 3.5e-5 hartree.
+The case and its reference follow in a commit of their own, since a reference names the commit of the program that made it. In the binary32 output the general tolerance of the [CC checks](../design/regression-harness.md#cc-checks) would be 1.1e-3 hartree, more than the singles and Fock parts of the triples.
+
+*Lost parts*, in programs built from scratch copies of the library (Clang Release), each run against a preliminary reference in binary32:
+
+| Change of the library | Budgets that fail in binary32 |
+| --- | --- |
+| Singles part of the CCSD energy lost | CCSD singles, correlation, total; CCSD(T) total |
+| Parts of equal and unlike spins exchanged | Both parts |
+| Triples lost | Correction, its three parts, CCSD(T) total |
+| Singles part of the triples lost | That part, correction |
+| Fock part of the triples lost; that of equal spins alone (2) | Fock part, correction |
+
+An unchanged copy passes. In binary64 the same changes fail too.
+
+**Mutations** of the default on scratch copies, Clang Release with binary32 and binary64, one at a time, after a clean copy that passes, each against the 24 tests `cc-solver` and `cc-executable-*`. The first 16, in the rows up to the last one, are those of the implementation, run with its tests; the two of the last row were added in the correction and run with the final tests. All 18 are detected. `values` and `iteration` stand for `cc-executable-threshold-values` and `-iteration`:
+
+| Mutation | Detected by |
+| --- | --- |
+| 32 replaced by 16; $e$ of binary32 for every type (2) | `cc-solver`, `values`, `iteration`; the second also most others |
+| $n$ replaced by the number of functions, or by the retained orbitals without the frozen ones (2) | `values` |
+| Maximum replaced by minimum or sum (2) | `cc-solver`, `values`, `iteration` and most others |
+| Default used in spite of a given threshold; the same in the solver only, with a correct output (2) | `iteration`, `schema`; the first also `values`, `replay-*` and `hostile` |
+| Old value in the echo or in `thresholds` (2); in the solver alone (1) | `values`, `iteration`; `iteration` only |
+| Term added to the threshold of the energy change: in the solver alone; in the options (2) | `iteration`; the second also `values`, `cc-solver` and others |
+| First term shown before $n$ is known; default not added to the echo; added only after the calculation (3) | `values`; the first two also `iteration` and others |
+| Given threshold used only where it is larger than the default; default of the solver not completed for spin blocks (2) | `iteration` only |
+
+The two of the last row survived the tests of the implementation. In earlier runs of the implementation two of the first 16 survived too: a given threshold ignored by the solver only, and the term on the energy change in the solver alone. Further runs with 29 functions and the test of the first row that meets both thresholds were added, and all were run again; the second still survived, and is detected since a given threshold of the energy change is run beside the default of the residual.
+
+*Test runs of the implementation*, before the correction, once per tree, four trees side by side with four tests at a time each: `ctest -R '^(cc-solver.*|cc-executable-.*)$'`. None failed or was skipped; no complete suite and no other regression was run. The last column is `cc-o2-rohf-core` with the preliminary reference, in binary32 and binary64, by `run-regression` with the programs of the tree; all eight runs pass.
+
+| Build | Tests passed | `cc-executable-threshold-values`, `-iteration` | Longest | O2, binary32 and binary64 |
+| --- | --- | ---: | --- | ---: |
+| GCC Debug with sanitizers, binary32 and binary64 | 24 of 24 | 7.8 s, 14.8 s | `cc-executable-water-2R-closed_shell`, 25.8 s | 6.0 s, 7.0 s |
+| Clang Release, binary32 and binary64 | 24 of 24 | 0.4 s, 0.6 s | `cc-executable-memory-below`, 1.4 s | 0.4 s, 0.5 s |
+| GCC Debug with sanitizers, all types | 32 of 32 | 13.1 s, 14.8 s | `cc-executable-schema`, 30.5 s | 5.9 s, 7.2 s |
+| GCC Release, all types | 32 of 32 | 0.8 s, 0.6 s | `cc-executable-replay-mpfr`, 3.3 s | 0.4 s, 0.5 s |
+
+The harness tests `test_cc_run` with the preliminary reference refuse each lost part of the table above and one simultaneous shift of all 16 quantities, each beyond its budget: 1.1 to 1.4 times, and 2.7 times for the unlike spins, because the sums must still hold. With any one of the 16 budgets widened to 1.1e-3 or more they fail.
+
+<a id="residual-default-fixes"></a>
+**Corrections after the review** (2026-12-26). Review and judgement found no error in the program. They found two mutants that survived the tests, the last row of the table of mutations; a wrong statement on what an early error leaves out of the echo; and wording: equal terms at $n=2048$, a law of growth that was not measured, the default to which part B refers, and what the tests compare. Two runs and one check of an error were added to the tests, and comments and documents were corrected. No production code changed after the review.
+The reviewer repeated ethylene in binary32 on two kernels with symmetry on and off: 8 evaluations each, correlation energies within 4.5e-6 hartree of binary64. The judge ran the whole sequence for the reference with a scratch commit: it works, and the result equals the preliminary reference apart from the revision.
+
+*Test runs of the correction*, once per tree with the final tests, with the same selection, trees and arrangement as above. None failed or was skipped:
+
+| Build | Tests passed | `cc-executable-threshold-values`, `-iteration` | Longest | O2, binary32 and binary64 |
+| --- | --- | ---: | --- | ---: |
+| GCC Debug with sanitizers, binary32 and binary64 | 24 of 24 | 8.2 s, 23.2 s | `cc-executable-water-2R-closed_shell`, 24.8 s | 5.7 s, 7.2 s |
+| Clang Release, binary32 and binary64 | 24 of 24 | 0.4 s, 0.9 s | `cc-executable-memory-below`, 1.1 s | 0.4 s, 0.5 s |
+| GCC Debug with sanitizers, all types | 32 of 32 | 13.7 s, 23.3 s | `cc-executable-schema`, 28.5 s | 5.7 s, 7.0 s |
+| GCC Release, all types | 32 of 32 | 0.8 s, 0.8 s | `cc-executable-results-mpfr-rohf`, 2.8 s | 0.4 s, 0.5 s |
+
+In implementation, review, judgement and correction no other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
 
 ### Drafting evidence
 

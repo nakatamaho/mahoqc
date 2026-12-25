@@ -15,7 +15,7 @@ if(Python3_Interpreter_FOUND)
     if(MAHOQC_ENABLE_BINARY128)
         list(APPEND cc_types binary128)
     endif()
-    set(cc_modes schema symmetry memory:below memory:above order exhausted hostile
+    set(cc_modes schema threshold:values threshold:iteration symmetry memory:below memory:above order exhausted hostile
         ch2:uhf ch2:rohf ch2:rhf-closed_shell ch2:rhf-spin_orbital)
     # One calculation with sanitizers takes 10 to 17 s.
     foreach(distance R 2R)

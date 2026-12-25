@@ -4,6 +4,7 @@
 // The CCSD iteration. See docs/design/cc.md, "Solver".
 
 #include "mahoqc/cc/residual.hpp"
+#include "mahoqc/core/math.hpp"
 #include "mahoqc/core/scalar.hpp"
 #include "mahoqc/scf/scf.hpp"
 
@@ -13,10 +14,21 @@
 
 namespace mahoqc::cc {
 
-// The thresholds are in hartree. Their defaults are provisional; they are those
-// of the SCF, 8 e^(3/4) and 16 e^(4/5).
+// The default threshold of the residual in hartree, max(8 e^(3/4), 32 e n), for n
+// retained spatial orbitals, frozen ones included. The first term is that of the SCF,
+// the second an empirical allowance for rounding: docs/design/cc.md, "Default of
+// cc_residual".
+template <RealScalar Real> Real default_residual(Index retained_orbitals) {
+    return math::max(scf::default_options<Real>().orbital_gradient,
+                     Real(Real(32) * scalar_traits<Real>::epsilon() *
+                          math::from_integer<Real>(retained_orbitals)));
+}
+
+// The thresholds are in hartree. The solver does not see the frozen orbitals and so
+// cannot know n: the initial value of `residual` is the first term alone, and a caller
+// with a molecule sets default_residual(n) or a given number.
 template <RealScalar Real> struct SolverOptions {
-    Real residual = scf::default_options<Real>().orbital_gradient;
+    Real residual = default_residual<Real>(0);
     Real energy_change = scf::default_options<Real>().energy_change;
     // Residual evaluations, at least 2. The scalar type decides, at every precision.
     Index max_iterations = [] {

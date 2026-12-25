@@ -95,9 +95,9 @@ def clean_environment():
             if not key.startswith(('MPFRXX_', 'MPCXX_', 'GMPXX_', 'MAHOQC_TEST_HOSTILE_LOCALE', 'LC_ALL'))}
 
 
-def invoke(folder, doc, program=CC, *, failure=None, echo=None, clean=False):
+def invoke(folder, doc, program=CC, *, failure=None, echo=None, clean=False, whole=False):
     """The output text of a success, or the message of the stated failure (kind, location),
-    whose document echoes `cc` as in `echo` if that is given."""
+    whose document echoes `cc` as in `echo` if that is given; with `whole` that document."""
     folder.mkdir(parents=True, exist_ok=True)
     before = {p: p.read_bytes() for p in folder.iterdir() if p.is_file()}
     text = doc if isinstance(doc, str) else json.dumps(doc)
@@ -114,7 +114,7 @@ def invoke(folder, doc, program=CC, *, failure=None, echo=None, clean=False):
         assert 'results' not in out, 'partial results'
         assert echo is None or json.dumps(out['input']['cc']) == json.dumps(echo), out['input']['cc']
         assert {p: p.read_bytes() for p in folder.iterdir() if p.is_file()} == before, 'files after an error'
-        return error['message']
+        return out if whole else error['message']
     assert process.returncode == 0 and out['status'] == 'success', (doc, out.get('error'))
     assert 'error' not in out
     return process.stdout
@@ -174,6 +174,30 @@ def defaults(scalar):
             'max_iterations': 300 if scalar == 'mpfr' else 100, 'diis_size': 8, 'memory_mib': 512}
 
 
+def spacing(scalar, precision=256):
+    return 2.0**-{'binary32': 23, 'binary64': 52, 'binary128': 112, 'mpfr': precision - 1}[scalar]
+
+
+def default_residual(scalar, orbitals, precision=256):
+    """docs/design/cc.md, "Default of cc_residual"; `orbitals` are the retained ones."""
+    e = spacing(scalar, precision)
+    return max(8 * e**0.75, 32 * e * orbitals)
+
+
+def check_thresholds(out, given):
+    """The two thresholds and their echo against the formulas, or against given tokens."""
+    kind = out['provenance']['scalar_type']
+    scalar, precision = kind['name'], kind['precision_bits']
+    n = out['results']['orthogonalization']['retained_count']
+    e = spacing(scalar, precision)
+    wanted = {'cc_residual': default_residual(scalar, n, precision), 'cc_energy_change': 16 * e**0.8}
+    used, echo = out['thresholds'], out['input']['numerics']['thresholds']
+    for key, number in wanted.items():
+        number = float(given.get(key, number))
+        assert abs(float(used[key]) / number - 1) < max(8 * e, 1e-12), (key, used[key], number)
+        assert json.dumps(echo[key]) == json.dumps(given.get(key, used[key])), (key, echo[key])
+
+
 def success(folder, doc, *, compare=True):
     """Runs the input; checks the echo, all members against the library, the sums that a
     reader can check, and the memory plan. Returns the output as Python numbers."""
@@ -224,12 +248,16 @@ def success(folder, doc, *, compare=True):
         assert planned['ccsd'] == wanted[0], (planned, wanted)
         assert not triples or planned['triples'] == wanted[1], (planned, wanted)
     assert m['memory']['limit_bytes'] == expected['memory_mib'] * MIB
+    check_thresholds(out, doc['numerics'].get('thresholds', {}))
     s = m['solver']
     assert s['iterations'] == len(s['history'])
     limits = {k: float(out['thresholds'][k]) for k in ('cc_residual', 'cc_energy_change')}
     if s['history']:
         assert value(s['residual']) < limits['cc_residual']
         assert abs(value(s['energy_change'])) < limits['cc_energy_change']
+        for row in s['history'][1:-1]:  # it stops at the first row that meets both
+            assert (value(row['residual']) >= limits['cc_residual']
+                    or abs(value(row['energy_change'])) >= limits['cc_energy_change']), row
         assert s['history'][-1]['residual'] == s['residual'] and s['history'][0]['energy_change'] is None
     else:
         assert s['residual'] is None and s['energy_change'] is None and value(ccsd['correlation']) == 0
@@ -523,6 +551,107 @@ def memory(root, case):
     assert ccsd < MIB < triples and f'CCSD needs {ccsd} bytes, the triples need {triples} and' in message, message
 
 
+def iteration(root, first, unit):
+    """The iteration uses the threshold: with 29 functions it stops at a residual between
+    8 e^(3/4) and 32 e n. Without extrapolation each is about half of the one before."""
+    basis = shells(*[(0, 0, repr(0.06 * 3**k)) for k in range(6)], (0, 1, '0.06'), (0, 1, '0.18'), (0, 2, '0.1'),
+                   (0, 2, '0.4'), (0, 3, '0.2')) | {'functions': 'spherical'}
+    slow = document([('Be', '0', '0', '0')], basis, scalar='binary32', cc={'diis_size': 0})
+    slow['numerics']['thresholds'] = {'cc_energy_change': 1}
+    out = success(root / 'slow', slow, compare=False)
+    assert abs(out['thresholds']['cc_residual'] / (29 * unit) - 1) < 1e-6
+    assert first < value(out['results']['cc']['solver']['residual']) < 29 * unit, out['results']['cc']['solver']
+    # So does a given one, and the threshold of the energy change has no term in n.
+    slow['numerics']['thresholds']['cc_residual'] = '1e-3'
+    out = success(root / 'slow', slow, compare=False)
+    assert 29 * unit < value(out['results']['cc']['solver']['residual']) < 1e-3
+    slow['numerics']['thresholds'] = {'cc_residual': 1}
+    out = success(root / 'slow', slow, compare=False)
+    changes = [abs(value(row['energy_change'])) for row in out['results']['cc']['solver']['history'][1:]]
+    limit = 16 * 2.0**-18.4
+    assert changes[-1] < limit < changes[-2] < 29 * unit, changes
+    slow['numerics']['thresholds'] = {'cc_energy_change': '1e-6'}  # beside the default of the residual
+    success(root / 'slow', slow, compare=False)
+    # A given threshold below the default is used too, and so is the default in spin blocks.
+    slow['numerics']['thresholds'] = {'cc_energy_change': 1, 'cc_residual': '7e-5'}
+    out = success(root / 'slow', slow, compare=False)
+    assert value(out['results']['cc']['solver']['residual']) < 7e-5 < 29 * unit, out['results']['cc']['solver']
+    slow['numerics']['thresholds'] = {'cc_energy_change': 1}
+    slow['cc']['formulation'] = 'spin_orbital'
+    out = success(root / 'slow', slow, compare=False)
+    assert first < value(out['results']['cc']['solver']['residual']) < 29 * unit, out['results']['cc']['solver']
+
+
+def threshold(root, case):
+    """The default of cc_residual, which depends on the number of retained orbitals, and
+    what an output has of it before that number is known; and its use."""
+    def run(name, doc):
+        return success(root / name, doc)['thresholds']['cc_residual']
+    first, unit = default_residual('binary32', 0), 2.0**-18  # 32 e
+
+    def same(found, number):  # printed with the digits of binary32
+        return abs(found / number - 1) < 1e-6
+
+    def be(s_count, p_count, **sections):  # well separated exponents, for binary32
+        return document([('Be', '0', '0', '0')], even_tempered(s_count, p_count, 0.05, 2.6), scalar='binary32',
+                        **sections)
+    if case == 'iteration':
+        iteration(root, first, unit)
+        return
+    # Both sides of the crossover, 13 and 14 functions, and more.
+    assert 13 * unit < first < 14 * unit
+    large = be(8, 2)
+    assert same(run('13', be(7, 2)), first)
+    assert same(run('14', large), 14 * unit)
+    # Frozen orbitals count: 13 are correlated.
+    assert same(run('core', large | {'cc': {'frozen_core': 1, 'model': 'ccsd(t)'}}), 14 * unit)
+    assert same(run('blocks', large | {'cc': {'formulation': 'spin_orbital'}}), 14 * unit)
+    assert same(run('17', be(8, 3)), 17 * unit)
+    # Functions that the reduction of the overlap drops do not count.
+    for doc, retained in ((be(6, 3), 14), (be(8, 2), 13)):
+        doc['numerics']['thresholds'] = {'overlap_eigenvalue': '1e-2'}
+        out = success(root / 'reduced', doc, compare=False)
+        sizes = out['results']['orthogonalization']
+        assert (sizes['ao_count'], sizes['retained_count']) == (retained + 1, retained), sizes
+        assert same(out['thresholds']['cc_residual'], 14 * unit if retained == 14 else first)
+    # The other types keep the first term at 14 functions.
+    for scalar in TYPES[1:]:
+        doc = document([('H', '0', '0', '0')], even_tempered(8, 2), 'rohf', multiplicity=2, scalar=scalar)
+        found = float(success(root / 'type', doc, compare=False)['thresholds']['cc_residual'])
+        assert abs(found / (8 * spacing(scalar)**0.75) - 1) < 1e-12, (scalar, found)
+    # A given threshold replaces the default whether it is larger or smaller, as it is written.
+    for given in ('6.0e-5', 1e-4, 4e-5):
+        doc = copy.deepcopy(large)
+        doc['numerics']['thresholds'] = {'cc_residual': given}
+        out = success(root / 'given', doc, compare=False)
+        assert out['input']['numerics']['thresholds']['cc_residual'] == given
+        assert same(out['thresholds']['cc_residual'], float(given))
+
+    def failed(doc, kind, location):
+        out = invoke(root / 'failure', doc, failure=(kind, location), whole=True)
+        return out['thresholds'], out['input']['numerics']['thresholds'], out['input']
+    # An error before the end of the SCF: no default, but a given number; cc_energy_change always.
+    capped = copy.deepcopy(large)
+    capped['method']['max_iterations'] = 2
+    for given in ({}, {'cc_residual': '6.0e-5'}):
+        capped['numerics']['thresholds'] = given
+        used, echo, _ = failed(capped, 'not_converged', None)
+        assert ('cc_residual' in used) == ('cc_residual' in echo) == bool(given)
+        assert echo.get('cc_residual') == given.get('cc_residual')
+        assert 'cc_energy_change' in used and 'cc_energy_change' in echo
+    # Later errors have it, and the echo of an error gives the same run.
+    used, echo, again = failed(large | {'cc': {'max_iterations': 2}}, 'not_converged', None)
+    assert used['cc_residual'] == echo['cc_residual'] and same(used['cc_residual'], 14 * unit)
+    assert failed(again, 'not_converged', None)[:2] == (used, echo)
+    used, echo, _ = failed(large | {'cc': {'frozen_core': 3}}, 'invalid_input', 'cc.frozen_core')
+    assert 'cc_residual' not in used and 'cc_residual' not in echo
+    # That error comes before the echo is complete: given thresholds are in `thresholds` only.
+    given = {'cc_residual': '6.0e-5', 'cc_energy_change': '1e-5'}
+    early = large | {'cc': {'frozen_core': 3}, 'numerics': large['numerics'] | {'thresholds': given}}
+    used, echo, _ = failed(early, 'invalid_input', 'cc.frozen_core')
+    assert all(same(used[key], float(number)) and key not in echo for key, number in given.items()), (used, echo)
+
+
 def order(root):
     """Two faults in one input: the first of the documented order is reported."""
     def refuse(doc, kind, location, text=''):
@@ -709,7 +838,7 @@ def published(root, doc, scf, ccsd, corrected, formulation, *models, **controls)
     return total
 
 
-MODES = {'schema': schema, 'results': results, 'symmetry': symmetry, 'memory': memory, 'order': order,
+MODES = {'threshold': threshold, 'schema': schema, 'results': results, 'symmetry': symmetry, 'memory': memory, 'order': order,
          'exhausted': exhausted, 'replay': replay, 'hostile': hostile, 'ch2': ch2, 'water': water}
 
 

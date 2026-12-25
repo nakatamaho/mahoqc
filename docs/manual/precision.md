@@ -89,8 +89,11 @@ transformation memory needed per column.
 For [coupled cluster](mahoqc-cc.md#input), precision sets the default thresholds of the
 residual and the energy change, the default of `cc.max_iterations` (300 for `mpfr`, 100
 otherwise) and the smallest accepted gap. Both thresholds are
-[stopping rules](mahoqc-cc.md#details), not error bounds. In `binary32` the default for the residual lies
-close to what the arithmetic can reach, see [there](mahoqc-cc.md#limits-per-scalar-type).
+[stopping rules](mahoqc-cc.md#details), not error bounds. The default for the residual is
+$\max(8e^{3/4},32\,e\,n)$ hartree with $n$ retained orbitals. In `binary32` the term in $n$ is the larger one from $n=14$
+on. It allows for the rounding that was observed, which follows no simple law in $n$, and the default lies close to
+what the arithmetic can reach, see [there](mahoqc-cc.md#limits-per-scalar-type). In the wider types the default is
+$8e^{3/4}$ for every $n$ that can be calculated in practice.
 
 For [CI](mahoqc-ci.md#output), precision sets the default residual and
 energy tolerances and affects orbital cuts, spin and angular acceptance and

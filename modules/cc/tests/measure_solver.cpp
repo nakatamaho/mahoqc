@@ -2,6 +2,10 @@
 // a default run against the same data solved in the next wider type. It prints
 // numbers for docs/verification/cc.md and judges nothing; it is not a test.
 //
+// "Room" and the default run use SolverOptions{}, whose residual threshold is the first
+// term 8 e^(3/4) alone, as when part B was recorded. The default of mahoqc-cc also has
+// the term 32 e n: docs/design/cc.md, "Default of cc_residual".
+//
 // Usage: measure_cc_solver binary32|binary64|binary128|mpfr [BASIS_DATA]
 // With the directory of the basis sets also water in cc-pVDZ, its floors only.
 #include "molecule.hpp"

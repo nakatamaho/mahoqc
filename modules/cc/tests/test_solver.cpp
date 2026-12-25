@@ -277,6 +277,21 @@ template <RealScalar R> void defaults(const char* residual, const char* change, 
           "defaults");
 }
 
+// max(8 e^(3/4), 32 e n): `below` is the last n with the first term, which does not depend
+// on n; above it the second, which is exact, e being a power of two.
+template <RealScalar R> void residual_default(Index below, Index above) {
+    const R first = scf::default_options<R>().orbital_gradient;
+    for (const Index n : {Index{0}, Index{1}, below}) {
+        check(default_residual<R>(n) == first, "default residual: first term");
+    }
+    for (const Index n : {above, above + 1, above + 100}) {
+        const R second = R(power_of_two<R>(6 - static_cast<int>(scalar_traits<R>::precision())) *
+                           R(math::from_integer<R>(n)));
+        check(default_residual<R>(n) == second && second > first, "default residual: second term");
+    }
+    check(SolverOptions<R>{}.residual == first, "default residual: options without a molecule");
+}
+
 // More evaluations than 100 with the defaults, without DIIS. Two electrons, two
 // orbitals: k = (01|01) = 1/16 is the only coupling, the gap is
 // 1/4 + 2 (5/32) - 1/16 = 1/2 and the denominator -1. The residual of CC-EQ-118
@@ -962,17 +977,21 @@ int main(int argc, char** argv) {
             all<Binary64>(argv[1], 1000);
             defaults<Binary32>("5.13e-5", "4.63e-5", 100);
             defaults<Binary64>("1.46e-11", "4.80e-12", 100);
+            residual_default<Binary32>(13, 14);
+            residual_default<Binary64>(2047, 2049); // equal at 2048 in exact arithmetic
             near_singular<Binary32>();
             range<Binary32, Binary64>();
             stagnation();
 #if defined(MAHOQC_ENABLE_BINARY128)
             all<Binary128>(argv[1], 16000);
             defaults<Binary128>("4.14e-25", "1.71e-26", 100);
+            residual_default<Binary128>((Index{1} << 26) - 1, (Index{1} << 26) + 1);
 #endif
 #if defined(MAHOQC_ENABLE_MPFR)
         } else {
             all<MultiPrecision>(argv[1], 100000);
             defaults<MultiPrecision>("2.14e-57", "6.22e-61", 300);
+            residual_default<MultiPrecision>(Index{1} << 61, Index{1} << 62);
             many_evaluations<MultiPrecision>();
 #endif
         }

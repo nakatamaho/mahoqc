@@ -12,7 +12,8 @@ std::string_view formulation_name(cc::Formulation formulation) {
     return formulation == cc::Formulation::closed_shell ? "closed_shell" : "spin_orbital";
 }
 
-// Reads `cc` and its two thresholds and puts them with their defaults into the echo.
+// Reads `cc` and its two thresholds and puts them with their defaults into the echo, except
+// the default of cc_residual, which complete_residual adds after the SCF.
 // Values first, then the combinations with the method and the numbers of electrons.
 template <mahoqc::RealScalar Real>
 Request<Real> controls(const io::Input<Real>& input, mahoqc::scf::Method method,
@@ -68,14 +69,16 @@ Request<Real> controls(const io::Input<Real>& input, mahoqc::scf::Method method,
 
     auto numerics = member(parts.input, "numerics");
     auto thresholds = member(numerics, "thresholds");
-    const auto threshold = [&](const char* key, Real& value) {
+    const auto threshold = [&](const char* key, Real& value, bool known) {
         value = io::read_threshold(input.settings.numerics, key, value);
-        parts.thresholds.add(key, io::scalar_value(value));
         const JsonValue* given = input.settings.numerics.thresholds.find(key);
-        thresholds.add(key, given ? *given : io::scalar_value(value));
+        if (given || known) {
+            parts.thresholds.add(key, io::scalar_value(value));
+            thresholds.add(key, given ? *given : io::scalar_value(value));
+        }
     };
-    threshold("cc_residual", solver.residual);
-    threshold("cc_energy_change", solver.energy_change);
+    threshold("cc_residual", solver.residual, false);
+    threshold("cc_energy_change", solver.energy_change, true);
 
     request.formulation = cc::resolve(request.formulation, method);
     cc::check_frozen_core(request.frozen_core, counts.alpha, counts.beta);
@@ -96,4 +99,30 @@ Request<Real> controls(const io::Input<Real>& input, mahoqc::scf::Method method,
     parts.input =
         with_member(parts.input, "numerics", with_member(numerics, "thresholds", thresholds));
     return request;
+}
+
+// The default of cc_residual, which depends on the number of retained orbitals, in the
+// options, in `thresholds` and in the echo, before cc_energy_change. A given one stays.
+template <mahoqc::RealScalar Real>
+void complete_residual(const io::Input<Real>& input, Index retained_orbitals,
+                       cc::SolverOptions<Real>& solver, io::OutputParts& parts) {
+    if (input.settings.numerics.thresholds.find("cc_residual")) {
+        return;
+    }
+    solver.residual = cc::default_residual<Real>(retained_orbitals);
+    const auto completed = [&](const JsonValue& thresholds) -> JsonValue {
+        auto result = JsonValue::object();
+        for (const auto& field : thresholds.members()) {
+            if (field.key == "cc_energy_change") {
+                result.add("cc_residual", io::scalar_value(solver.residual));
+            }
+            result.add(field.key, field.value);
+        }
+        return result;
+    };
+    parts.thresholds = completed(parts.thresholds);
+    const JsonValue& numerics = member(parts.input, "numerics");
+    parts.input =
+        with_member(parts.input, "numerics",
+                    with_member(numerics, "thresholds", completed(member(numerics, "thresholds"))));
 }

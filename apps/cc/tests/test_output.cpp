@@ -5,7 +5,8 @@
 // those of the program on the same machine, so that every number must have the same JSON
 // type and the same text. Only singles_norm, doubles_norm and t1_diagnostic, which the
 // loops sum in another way, are compared within 64 units. The names of all top-level
-// thresholds are compared too. See docs/verification/cc.md, "Part F".
+// thresholds are compared too. The input must not have set a threshold of cc: the echo does
+// not tell a given number from a default. See docs/verification/cc.md, "Part F".
 //
 // Usage: test_cc_output OUTPUT.json DATA_DIRECTORY
 #include "../../../modules/cc/tests/molecule.hpp"
@@ -251,6 +252,7 @@ template <RealScalar R> void compare(const JsonValue& output, const char* data) 
                       closed ? cc::Formulation::closed_shell : cc::Formulation::spin_orbital,
                       named ? &library : nullptr, named ? words(basis_input, "name") : ""});
     cc::SolverOptions<R> options;
+    options.residual = cc::default_residual<R>(m.result.coefficients.columns());
     options.max_iterations = integer(controls, "max_iterations");
     options.diis_size = integer(controls, "diis_size");
     options.memory_limit = integer(controls, "memory_mib") * 1048576;
