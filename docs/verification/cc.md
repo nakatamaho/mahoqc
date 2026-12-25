@@ -1,8 +1,8 @@
 # Verification of CCSD and CCSD(T)
 
-Plan for M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Part A (neutral interfaces, C++ module with its backends, verifier with its fixture, mathematical checks) is implemented, reviewed and judged; its results are in the [record](#record). Part B is implemented, reviewed and judged, in two steps: [residual and memory plan](#record-part-b-first-step), [solver and RHF and UHF references](#record-part-b-second-step), with [corrections](#record-part-b-fixes). Part C, the closed shell and `t1_diagnostic`, is implemented, reviewed and judged ([record](#record-part-c), [corrections](#record-part-c-fixes)). Part D, the ROHF reference, the frozen core and the symmetry check, is implemented, reviewed and judged ([record](#record-part-d), [corrections](#record-part-d-fixes)). Part E, the triples, is implemented, reviewed and judged ([record](#record-part-e), [corrections](#record-part-e-fixes)). Part F, `mahoqc-cc` and `--version`, is implemented, reviewed and judged ([record](#record-part-f), [corrections](#record-part-f-fixes)). It covers
+Plan for M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Part A (neutral interfaces, C++ module with its backends, verifier with its fixture, mathematical checks) is implemented, reviewed and judged; its results are in the [record](#record). Part B is implemented, reviewed and judged, in two steps: [residual and memory plan](#record-part-b-first-step), [solver and RHF and UHF references](#record-part-b-second-step), with [corrections](#record-part-b-fixes). Part C, the closed shell and `t1_diagnostic`, is implemented, reviewed and judged ([record](#record-part-c), [corrections](#record-part-c-fixes)). Part D, the ROHF reference, the frozen core and the symmetry check, is implemented, reviewed and judged ([record](#record-part-d), [corrections](#record-part-d-fixes)). Part E, the triples, is implemented, reviewed and judged ([record](#record-part-e), [corrections](#record-part-e-fixes)). Part F, `mahoqc-cc` and `--version`, is implemented, reviewed and judged ([record](#record-part-f), [corrections](#record-part-f-fixes)). Part G, regressions, samples, the external comparison and the calibrations, is implemented, reviewed and judged ([record](#record-part-g), [corrections](#record-part-g-fixes)). It covers
 the [derivation](../derivations/cc/cc.md), the [formulation](../formulation/cc/cc.md) and the
-[design parts A–G](../design/cc.md#implementation-parts). Results will be recorded per part, separately for source fidelity, mathematical
+[design parts A–G](../design/cc.md#implementation-parts). Results are recorded per part, separately for source fidelity, mathematical
 correctness and implementation correctness, following the [verification rules](README.md).
 
 <a id="source-fidelity"></a>
@@ -163,7 +163,7 @@ Test zero factors, cancellation of the total with nonzero components, and disjoi
 
 **Memory.** Planned bytes against hand-computed values of the [design](../design/cc.md#memory), for equal, unequal and empty spins, `diis_size` 0, 1 and 8, and for complex numbers; the live counter within the plan of each phase; no allocation before a refusal; CCSD arrays released before the triples; checked overflow of the counts. The number of slices and of forbidden requests is counted on the test backend.
 
-**Forbidden amplitudes.** Clean values per type and a perturbed orbital that breaks the symmetry (part G).
+**Forbidden amplitudes.** Clean values per type and a perturbed orbital that breaks the symmetry ([part G](#forbidden-calibration)).
 
 <a id="published-values"></a>
 ## Published values
@@ -202,26 +202,52 @@ For water at $2R$ CCSD(T) is expected **below** full CI; the regression case kee
 <a id="regressions"></a>
 ## Regression cases and samples
 
-`regressions/M000009/`, names to be fixed in part G: water (both distances, both models, both formulations, frozen core); [CH2](#published-ch2) in both states; an open-shell
-radical by UHF and by ROHF with $f_{ia}\ne0$, all electrons and frozen core; a triplet by ROHF; a two-electron system against the full CI value of `mahoqc-ci`; a linear molecule and an atom, for degenerate species; one with an empty beta spin; one in binary128 and one in MPFR of small size;
-failure cases for `not_converged`, a split core, a closed-shell request with UHF, and a memory limit. Self references record commit, type and constants. `samples/M000009/` holds one input per reference and one with frozen core, without values. The cases of M0 to M8 must pass unchanged.
+[`regressions/M000009/`](../../regressions/M000009/README.md) holds the planned cases ([results](#record-part-g)); names without the prefix `cc-`:
+
+| Planned | Cases |
+| --- | --- |
+| Water, both distances, both models, both formulations, frozen core | `water-r-*`, `water-2r-*`, five each |
+| [CH2](#published-ch2) in both states | `ch2-triplet-uhf`, `ch2-triplet-rohf`, `ch2-singlet-rhf`, `ch2-singlet-blocks` |
+| A radical by UHF and by ROHF with $f_{ia}\ne0$, all electrons and frozen core | `nh2-uhf-*`, `nh2-rohf-*` |
+| A triplet by ROHF | `ch2-triplet-rohf`, `o2-rohf-core` |
+| Two electrons against full CI; an empty beta spin | `h2-rhf-fci`, `h2-uhf-triplet`, with `ci-h2-singlet-fci` and `ci-h2-triplet-fci` of `mahoqc-ci` |
+| A linear molecule; an atom | `n2-rhf-core`, `o2-rohf-core`; `n-rohf-core`, `li-rohf-binary128` |
+| A larger ROHF case with the Fock term of (T) for equal spins, added after the review of part E | `o2-rohf-core` |
+| binary128; MPFR | `li-rohf-binary128`; `lih-rhf-mpfr` |
+| `not_converged`; split core; closed shell with UHF; memory limit | `water-rhf-exhausted`; `methane-split-core`; `nh2-uhf-closed`; `water-r-memory` |
+
+Self references record commit, type and constants. [`samples/M000009/`](../../samples/M000009/README.md) holds one input per reference and one with frozen core, without values. The cases of M0 to M8 must pass unchanged at closure.
 
 <a id="external-cc"></a>
 ## Black-box comparison with PySCF
 
 Only the documented user interface is used; its source is not read, and a discrepancy is resolved from the formulation. Basis data are passed explicitly, as in the earlier milestones.
+The section up to the results was written on 2026-12-25 **before the first run**; systems, settings and limits were not changed afterwards.
 
-| Quantity | Plan |
+**What the documentation says.** PySCF 2.15.1; pages read on 2026-12-25: the guides to [coupled cluster](https://pyscf.org/user/cc.html), [MP2](https://pyscf.org/user/mp.html) and [SCF](https://pyscf.org/user/scf.html), the [quickstart](https://pyscf.org/quickstart.html), the [list of features](https://pyscf.org/features.html), the API pages of [`pyscf.cc`](https://pyscf.org/pyscf_api_docs/pyscf.cc.html) and [`pyscf.mp`](https://pyscf.org/pyscf_api_docs/pyscf.mp.html), and the paper [arXiv:2002.12531](https://arxiv.org/abs/2002.12531). No source link was followed.
+
+| Question | Answer of the documentation |
 | --- | --- |
-| RHF and UHF CCSD, with and without frozen core | Required: correlation energies. Core orbitals of UHF frozen per spin |
-| RHF and UHF CCSD(T) | Required |
-| ROHF-CCSD | Energy, **all electrons only**, if the documentation states that ROHF orbitals with spin-orbital amplitudes are used |
-| ROHF-CCSD(T) | Energy, **all electrons only**. **Unconfirmed:** the documentation must first say which orbitals and which terms with $f_{ia}$ enter. A numerical agreement or disagreement without this proves nothing about the definition |
+| Convergence | `conv_tol`, "converge threshold", default 1e-7, and `conv_tol_normt`, threshold "for norm(t1,t2)", default stated as 1e-5 in the text and as 1e-6 for `UCCSD`; `max_cycle`, default 50; `converged` after the run. Whether the norm is that of the amplitudes, of their change or of a residual is **not said**. Two settings are therefore run, and the change between them is limited |
+| Frozen orbitals of UHF | An integer freezes "the inner-most orbitals", a list gives numbers from zero. Two different lists for the spins are documented for a UHF reference in density-fitted MP2 only. `UCCSD.get_frozen_mask()` returns the masks "for the unrestricted reference orbitals", false for a frozen orbital. The integer is used, and the masks must show the lowest orbital of each spin |
+| ROHF in CCSD | **Not documented.** The coupled-cluster pages name restricted, unrestricted and general references and never ROHF; the quickstart says that CCSD and CCSD(T) can be done for closed and open shells |
+| ROHF in (T) | **Not documented:** neither the orbitals nor the Fock terms. Semicanonical orbitals are mentioned for ROHF-MP2 only |
+
+ROHF is therefore **not compared**, and nothing is concluded from numbers. This is a gap of the comparison, reported to the owner; the evidence for ROHF is that of the [published CH2 energies](#published-ch2) and the verifier.
+
+| Quantity | Comparison |
+| --- | --- |
+| RHF and UHF: Hartree–Fock energy, CCSD correlation and total energy, (T) correction, CCSD(T) energy, with and without frozen core | Compared |
+| ROHF-CCSD and ROHF-CCSD(T) | Not compared, see above |
 | Residuals, amplitudes | Not compared; phases and layout are not part of the user interface |
 
-ROHF is compared with all electrons because the frozen-core convention of the validator for ROHF is not documented; the frozen core of ROHF is checked by the [published CH2 energies](#published-ch2) and the verifier instead.
+**Systems and settings of [`compare-cc.py`](../../tools/blackbox/compare-cc.py).** Seven inputs of the [regression cases](../../regressions/M000009/README.md): water in cc-pVDZ at $R$ and $2R$, each with all electrons and one frozen pair; N2 in 6-31G with two frozen pairs; NH2 in 6-31G by UHF with all electrons and with one frozen orbital of each spin.
+Water at $2R$ is a case with large amplitudes, N2 has degenerate orbitals, NH2 has triples of equal and of mixed spins.
 
-The version, the documentation pages read and their date are recorded. Unconfirmed at present: the convergence settings (they must be at least as tight as ours), and the treatment of ROHF references as a whole. A gap is reported to the owner and not closed by reading source code.
+- *Same problem.* As in [M7](ci.md#external-ci): the projected positions of MahoQC in bohr, its basis data, the signed AO map calibrated for s, p and d, external symmetry off, overlap and kinetic matrices equal to 1e-10 of their largest element, full rank.
+- *Same determinant.* The external SCF starts from the density of MahoQC, so it is no independent search. `conv_tol` 1e-13 and `conv_tol_grad` 1e-11, at least as tight as the 1.46e-11 of MahoQC; each occupied projector, and each frozen one, within 1e-7 in the overlap metric.
+- *CCSD.* `RCCSD` or `UCCSD` with (`conv_tol`, `conv_tol_normt`) = (1e-11, 1e-9) and then (1e-13, 1e-11), 200 cycles; both must report convergence. The second pair is below the MahoQC thresholds of 4.8e-12 and 1.46e-11 hartree as numbers; since the meaning of the norm is open, all energies must change by at most 1e-9 hartree between the two.
+- *Limit.* 1e-8 hartree for each of the five energies, as in [M6](mp2.md#external-mp2) and M7: more than 100 times the sum of all stopping thresholds, and far below any effect of interest: the smallest frozen-core effect on the correlation energy of these systems is about 1e-3 hartree. An empirical budget and no bound.
 
 <a id="run-time"></a>
 ## Run time
@@ -574,7 +600,7 @@ This was run by hand with input printed by `test_cc_molecules dump`; the H3 run 
 
 *Do the provisional defaults hold?* For binary64, binary128 and MPFR(256): yes, at every measured size, with room of at least 720 for the residual. For binary32: yes, at every measured size up to $n=24$ with ten electrons, but the room for the **residual** falls from 292 to 2.9.
 The drop comes with the oxygen systems; the measurement does not separate the size from the large energies of the core. A larger or heavier system in binary32 can therefore end in `not_converged` with the default. The energy change has room of at least 310 everywhere.
-In MPFR(256) the runs of H3 and H4 need 84 and 85 evaluations, near 100, the default `max_iterations` of that time. The owner has since [decided](#record-part-c-fixes): 300 for MPFR, while the binary32 residual threshold stays and is measured again in part G ([observations of the review](#record-part-b-review)). H2O in the small basis was not measured in binary64, and no oxygen system in binary128 and MPFR, for their time.
+In MPFR(256) the runs of H3 and H4 need 84 and 85 evaluations, near 100, the default `max_iterations` of that time. The owner has since [decided](#record-part-c-fixes): 300 for MPFR, while the binary32 residual threshold stayed until it was [measured again in part G](#binary32-residual) ([observations of the review](#record-part-b-review)). H2O in the small basis was not measured in binary64, and no oxygen system in binary128 and MPFR, for their time.
 
 **Mutations** on a scratch copy (Clang Release, binary32 and binary64), one at a time, after a baseline that passes: 56, of which 55 are detected.
 
@@ -696,7 +722,7 @@ After that run and after the mutations only types were written out in `cc-memory
 | H2O trimer, cc-pVDZ | 72 | 18 | 8.64e-5; the smallest of rows 9 to 18 is 2.87e-5 |
 
   The default run of the trimer converged in evaluation 10 with 4.7e-5 hartree, below the default threshold of 5.13e-5. At its amplitudes the residuals in binary32 and binary64 of the same data differ by a norm of 2.79e-5 (singles) and 3.32e-5 (doubles) hartree.
-  H6 has no heavy core, so the size matters also without one. The windows differ, and no law for the floor follows. Part G is to repeat this with equal windows.
+  H6 has no heavy core, so the size matters also without one. The windows differ, and no law for the floor follows. Part G [repeated this with equal windows](#binary32-residual).
 - *Evaluations in MPFR(256)* (second review, run again by the judge): linear H4 with equal spacings, default thresholds, and a limit of **400** evaluations to see where the runs converge.
 
 | Spacing, bohr | 1.8 | 2.4 | 3.0 | 3.6 |
@@ -1355,6 +1381,263 @@ For the wide types outputs in binary128 and MPFR were changed by hand: an energy
 No source of another program changed, so that the [comparison of the existing programs](#record-part-f) was not repeated after the corrections.
 
 No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+<a id="record-part-g"></a>
+### Part G: regressions, samples, PySCF, calibrations, manual (2026-12-25)
+
+Implemented by Pi, Claude Opus 5.6; reviewed and judged, with [corrections](#record-part-g-fixes) that are entered in this text. The milestone is not closed: whole suites and the regressions of M0 to M8 run at closure, and the [source comparisons](#source-fidelity) are read once more there.
+No code of the library or of a program changed, and no equation, limit, plan number, threshold or default. Outside the tests only [`io_check_input`](../../modules/io/tests/check_input.cpp), a test tool, has a new option `--cc`. No fault of a program was found.
+
+**Regression cases**: 31 [cases](../../regressions/M000009/README.md), 34 runs with the scalar types. The self references come from a clean build of `2304e03`; the [plan](#regressions) says what each case is for. What is compared is in the [harness design](../design/regression-harness.md#cc-checks).
+
+- *Published values*, in binary64: CCSD of water at $R$ and $2R$ and CCSD and CCSD(T) of CH2, with the Hartree–Fock energies of its ROHF and RHF references, are external references. The largest differences are those of [part F](#record-part-f), at most $5.0\cdot10^{-7}$ hartree, within half a unit of the last printed digit and $10^{-9}$ hartree.
+- *Two electrons.* H2 in cc-pVDZ, singlet by RHF and triplet by UHF, minus full CI of `mahoqc-ci`: $-1.5\cdot10^{-14}$ and $6.4\cdot10^{-15}$ hartree, within the limit $2.4\cdot10^{-10}$, with triples exactly zero.
+- *The Fock term of (T) for equal spins.* [Part E](#record-part-e) found that no molecular test sees it. In a scratch copy of the library without this term the correction changes by $7.6\cdot10^{-5}$ hartree for O2 (ROHF, 6-31G, two frozen pairs), $5.6\cdot10^{-6}$ for N, $4.1\cdot10^{-7}$ for CH2 and $2.6\cdot10^{-7}$ for NH2, and by less than $10^{-15}$ for UHF and RHF. The tolerance is $2.4\cdot10^{-10}$; `cc-o2-rohf-core` run with that copy fails.
+  O2 in cc-pVDZ gives $6.4\cdot10^{-5}$ but took 44 s with sanitizers; 6-31G takes 6 s.
+- *CCSD(T) and full CI* of water: above at $R$, below at $2R$, as expected.
+
+| Build | Runs passed | Longest, elapsed, sixteen at a time |
+| --- | --- | --- |
+| GCC Release, all types | 34 of 34 | `cc-water-2r-blocks`, 0.9 s |
+| Clang Release, binary32 and binary64 | 32 of 32 | `cc-water-2r-blocks`, 0.9 s |
+| GCC Debug with sanitizers, binary32 and binary64 | 32 of 32 | `cc-water-2r-blocks`, 18.7 s |
+| GCC Debug with sanitizers, all types | 34 of 34 | `cc-water-2r-blocks`, 18.6 s |
+
+In the first run `cc-lih-rhf-mpfr` and `cc-li-rohf-binary128` failed in binary64: the planned bytes were listed in `comparison.json` and were compared with those of the wider type, whose numbers are larger. They are compared in the CC checks, for the same type only. One at a time in GCC Release every test takes below 1 s, so that every case is `fast`.
+
+**The harness detects changes.** `test_cc_checks` and `test_cc_run` of [`test_regression_tools.py`](../../tests/test_regression_tools.py) accept every archive and refuse about a hundred changes, each by its own message. In scratch copies each condition of `cc_checks.py` was removed in turn, 93 in all, and 23 further changes were made there, in the echo and in the calls;
+all but one were detected by these two tests. This says something about the conditions that existed. The review found conditions that were **missing**, on amplitude records, number forms, signs, limits, small sums and files; they are [added](#record-part-g-fixes). With the program itself behind a filter that changes its output, each of the following failed at the case meant for it:
+
+| Change | Case |
+| --- | --- |
+| CCSD energies by $10^{-9}$ hartree, consistently | `cc-nh2-uhf-core` |
+| `cc_residual` in the output, or in output and echo | `cc-water-r-triples` |
+| `singles_norm` by $10^{-9}$ | `cc-nh2-rohf-all` |
+| `fock_coupling` by $10^{-9}$ hartree; `gate` | `cc-ch2-triplet-rohf`; `cc-n-rohf-core` |
+| Echo of `cc`: `diis_size`; `auto` | `cc-water-r-core`; `cc-water-2r-blocks` |
+| Exit status 1 with a success; 0 with `not_converged` | `cc-water-2r-ccsd`; `cc-water-rhf-exhausted` |
+| Bytes, location or kind of an error | `cc-water-r-memory`, `cc-methane-split-core`, `cc-nh2-uhf-closed` |
+| One published value by one or two units of its last digit | `cc-water-2r-triples`, `cc-ch2-triplet-rohf`, `cc-ch2-singlet-rhf` |
+
+**Samples**: four [inputs](../../samples/M000009/README.md), RHF, frozen core, UHF and ROHF. All commands of the samples of every milestone were run as printed.
+
+**`cc-oracle-core` without mpmath** was reported as skipped although its comparisons had been made. The full CI root, which alone needs mpmath, is now `cc-oracle-core-root`; with mpmath hidden it is skipped, and `cc-oracle-core` and `cc-oracle-triples` pass, which need none.
+
+`cc-water-rhf-exhausted` tests kind, location, the words of the message and an exit status other than 0. The two numbers, the whole message and the status 1 are tested by [`cc-executable-exhausted`](../../apps/cc/tests/test_cc.py), for every scalar type of the build.
+
+<a id="external-cc-results"></a>
+**PySCF.** First run of [`compare-cc.py`](../../tools/blackbox/compare-cc.py) against the clean build of `2304e03`, PySCF 2.15.1, NumPy 2.5.5, exit status 0, 12 s. [Systems, settings and limits](#external-cc) were written before it and not changed. MahoQC minus PySCF, and the largest change of an energy between the two settings, in hartree; the limits are $10^{-8}$ and $10^{-9}$:
+
+| System | Hartree–Fock | CCSD correlation | CCSD | (T) | CCSD(T) | Between settings |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Water, $R$ | 7.1e-14 | -3.3e-14 | 4.3e-14 | 3.0e-14 | 7.1e-14 | 4.2e-11 |
+| Water, $R$, frozen core | 7.1e-14 | -4.5e-14 | 1.4e-14 | 2.9e-14 | 4.3e-14 | 4.1e-11 |
+| Water, $2R$ | -2.3e-13 | 4.4e-13 | 2.3e-13 | 3.0e-13 | 5.4e-13 | 2.4e-10 |
+| Water, $2R$, frozen core | -2.3e-13 | 7.2e-13 | 5.0e-13 | 4.0e-13 | 9.0e-13 | 2.3e-10 |
+| N2, frozen core | 5.7e-13 | 8.1e-13 | 1.4e-12 | 7.0e-15 | 1.4e-12 | 5.9e-11 |
+| NH2, UHF | 1.1e-13 | 1.3e-14 | 1.2e-13 | -5.7e-14 | 6.4e-14 | 2.5e-11 |
+| NH2, UHF, frozen core | 1.1e-13 | 1.1e-14 | 1.2e-13 | -5.1e-14 | 7.1e-14 | 2.5e-11 |
+
+Largest projector distance $1.1\cdot10^{-11}$, limit $10^{-7}$. The documented masks show the lowest orbitals of each spin as frozen. Two controls ended with status 1: the correction changed by $2\cdot10^{-8}$ hartree fails all seven systems, all-electron energies in place of frozen-core ones the four systems with a core. A [second run](#record-part-g-fixes) after a change of the guards printed the same numbers. **ROHF is not compared**, for the [reason above](#external-cc).
+
+<a id="binary32-residual"></a>
+**Residual threshold of binary32.** The owner kept the default $8e^{3/4}=5.13\cdot10^{-5}$ hartree until this measurement. Scratch program with the solver and the test molecules of the module, GCC Release, OpenBLAS kernel Zen with one thread, `diis_size` 8, no symmetry, closed shell for RHF and spin blocks otherwise. For every system the same window: the default run ends at evaluation $m$; a second run with thresholds of $e^3$ goes to $m+25$, and the last 20 rows, $m+6$ to $m+25$, count.
+"Room" is the default threshold divided by the **largest** residual of the window. The last two columns are binary32 with the default minus a separate binary64 run with its defaults, SCF and integrals included. $n$ is the number of basis functions, all retained; $L$ the largest orbital energy; residuals and energies in hartree. "Residual, window" is the range of the 20 single rows; the room and all statements on the floor use its upper end.
+
+*Geometries*, in bohr; C2H4 and NH3 are those of [`regressions/molecules`](../../regressions/README.md), the others models:
+
+| System | Construction |
+| --- | --- |
+| H2O | O at the origin, H at (±1.43, 0, 1.11) |
+| 2 H2O; 2, 4 and 6 H2O in 6-31G | Copies of equal orientation, copy $k=0,1,\ldots$ moved by $5.7k$ along $y$ and, for odd $k$, by 0.7 along $x$ |
+| 3 H2O | Copies of equal orientation on an equilateral triangle in the $xy$ plane, edge 5.7 |
+| 4 H2O in cc-pVDZ | Copies of equal orientation on a regular tetrahedron, edge **6.0**, one face in the $xy$ plane |
+| $k$ H2 | Bond 1.4 along $z$; copies moved by $4.5k$ along $y$ and, for odd $k$, by 0.5 along $x$ |
+| H4 and H6 chains | On $z$, distances 2.0 and 1.6 in turn, beginning with 2.0 |
+| CH4, SiH4; 2 CH4 | H at $s\,(a,b,ab)$ with $a,b=\pm1$, $s=1.19$ and 1.62; second CH4 moved by 7.5 along $y$ |
+| Diatomic molecules | N2 2.08, HF 1.73, HCl 2.41, LiH 3.0, OH 1.83, O2 2.28, CO 2.13, Ne–Ne 5.5 |
+| H2S; NH2 | H at (±1.82, 0, 1.75); at (±1.51, 0, 1.2) |
+| CH3 | Planar, H at (2.04, 0, 0) and (−1.02, ±1.7667, 0) |
+
+| System | Basis | $n$ | $o_{\alpha}$, $o_{\beta}$ | $L$ | Evaluations | Residual, window | Room | Correlation energy | Hartree–Fock energy |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| H2O | 6-31G | 13 | 5, 5 | 20.6 | 8 | 3.5e-6 to 9.2e-6 | 5.61 | -2.5e-7 | 8.9e-6 |
+| N2 | 6-31G | 18 | 7, 7 | 15.7 | 8 | 8.6e-6 to 3.1e-5 | 1.65 | 2.5e-6 | 1.5e-5 |
+| 2 H2O | 6-31G | 26 | 10, 10 | 20.6 | 9 | 4.9e-6 to 7.9e-6 | 6.52 | 1.2e-6 | -1.3e-5 |
+| 4 H2O | 6-31G | 52 | 20, 20 | 20.6 | 9 | 6.2e-6 to 9.5e-6 | 5.39 | -1.6e-8 | 1.4e-4 |
+| 6 H2O | 6-31G | 78 | 30, 30 | 20.6 | 10 | 1.1e-5 to 1.5e-5 | 3.44 | -4.5e-7 | -7.4e-5 |
+| H2 | cc-pVDZ | 10 | 1, 1 | 3.6 | 6 | 1.6e-6 to 6.0e-6 | 8.55 | -3.5e-8 | -8.2e-7 |
+| Ne | cc-pVDZ | 14 | 5, 5 | 32.8 | 6 | 3.2e-6 to 7.8e-6 | 6.58 | 1.3e-6 | -4.0e-5 |
+| Ar | cc-pVDZ | 18 | 9, 9 | 118.6 | 7 | 3.8e-6 to 1.0e-5 | 4.92 | 5.8e-8 | -6.1e-5 |
+| HF | cc-pVDZ | 19 | 5, 5 | 26.3 | 8 | 6.4e-6 to 1.4e-5 | 3.79 | 2.4e-7 | -4.6e-6 |
+| LiH | cc-pVDZ | 19 | 2, 2 | 2.5 | 9 | 1.6e-6 to 5.6e-6 | 9.23 | -1.1e-7 | -7.5e-6 |
+| OH, UHF | cc-pVDZ | 19 | 5, 4 | 20.6 | 9 | 6.7e-6 to 1.3e-5 | 3.91 | -1.2e-6 | 1.5e-5 |
+| H4 chain | cc-pVDZ | 20 | 2, 2 | 4.3 | 9 | 6.7e-6 to 1.1e-5 | 4.79 | -1.1e-6 | 6.9e-7 |
+| HCl | cc-pVDZ | 23 | 9, 9 | 104.8 | 8 | 8.8e-6 to 1.6e-5 | 3.13 | -1.6e-6 | -8.8e-4 |
+| HCl, 5 frozen | cc-pVDZ | 23 | 4, 4 | 104.8 | 7 | 6.2e-6 to 1.8e-5 | 2.89 | -9.5e-7 | -8.8e-4 |
+| H2O | cc-pVDZ | 24 | 5, 5 | 20.6 | 8 | 1.2e-5 to 2.3e-5 | 2.24 | 3.3e-6 | 3.2e-5 |
+| H2O, 1 frozen | cc-pVDZ | 24 | 4, 4 | 20.6 | 8 | 9.8e-6 to 2.3e-5 | 2.22 | 1.6e-6 | 3.2e-5 |
+| NH2, ROHF | cc-pVDZ | 24 | 5, 4 | 15.6 | 10 | 1.2e-5 to 1.7e-5 | 3.02 | 9.4e-7 | -3.1e-5 |
+| CO | cc-pVDZ | 28 | 7, 7 | 20.7 | 9 | 1.3e-5 to 2.6e-5 | 1.99 | 5.9e-7 | 5.2e-5 |
+| H2S | cc-pVDZ | 28 | 9, 9 | 92.0 | 9 | 1.7e-5 to 2.9e-5 | 1.77 | -9.3e-7 | -1.4e-4 |
+| N2 | cc-pVDZ | 28 | 7, 7 | 15.7 | 9 | 1.9e-5 to 4.2e-5 | 1.22 | 6.3e-7 | 9.7e-7 |
+| 2 Ne | cc-pVDZ | 28 | 10, 10 | 32.8 | 7 | 5.6e-6 to 1.7e-5 | 3.11 | 1.1e-6 | -3.8e-5 |
+| O2, UHF | cc-pVDZ | 28 | 9, 7 | 20.8 | 9 | 1.2e-5 to 2.0e-5 | 2.54 | 3.9e-7 | -1.7e-5 |
+| CH3, ROHF | cc-pVDZ | 29 | 5, 4 | 11.2 | 9 | 1.5e-5 to 2.3e-5 | 2.22 | -1.2e-7 | -9.5e-5 |
+| NH3 | cc-pVDZ | 29 | 5, 5 | 15.5 | 10 | 1.7e-5 to 3.1e-5 | 1.64 | -2.4e-7 | 9.3e-6 |
+| 3 H2 | cc-pVDZ | 30 | 3, 3 | 3.7 | 7 | 7.3e-6 to 1.0e-5 | 5.12 | 7.1e-7 | 6.6e-6 |
+| H6 chain | cc-pVDZ | 30 | 3, 3 | 5.0 | 12 | 3.6e-5 to 7.3e-5 | 0.70 | -4.2e-7 | 2.5e-6 |
+| CH4 | cc-pVDZ | 34 | 5, 5 | 11.2 | 8 | 2.4e-5 to 3.7e-5 | 1.40 | 1.0e-6 | 3.2e-4 |
+| SiH4 | cc-pVDZ | 38 | 9, 9 | 68.8 | 8 | 1.9e-5 to 2.8e-5 | 1.86 | 6.2e-7 | 1.3e-3 |
+| C2H4 | cc-pVDZ | 48 | 8, 8 | 11.2 | 16 | 4.8e-5 to 6.3e-5 | 0.82 | 6.2e-7 | 9.5e-5 |
+| 2 H2O | cc-pVDZ | 48 | 10, 10 | 20.5 | 10 | 1.8e-5 to 2.6e-5 | 1.95 | 9.6e-7 | 1.2e-4 |
+| 6 H2 | cc-pVDZ | 60 | 6, 6 | 3.7 | 7 | 1.3e-5 to 1.5e-5 | 3.31 | 9.4e-7 | -1.6e-5 |
+| 2 CH4 | cc-pVDZ | 68 | 10, 10 | 11.2 | 10 | 3.7e-5 to 4.3e-5 | 1.18 | 5.3e-7 | -1.1e-4 |
+| 3 H2O | cc-pVDZ | 72 | 15, 15 | 20.6 | 11 | 3.1e-5 to 4.0e-5 | 1.28 | 2.3e-6 | -4.3e-4 |
+| 3 H2O, 3 frozen | cc-pVDZ | 72 | 12, 12 | 20.6 | 10 | 2.8e-5 to 4.2e-5 | 1.23 | 1.1e-6 | -4.3e-4 |
+| 4 H2O | cc-pVDZ | 96 | 20, 20 | 20.6 | 14 | 4.3e-5 to 7.1e-5 | 0.73 | 4.9e-6 | -1.3e-4 |
+| 10 H2 | cc-pVDZ | 100 | 10, 10 | 3.7 | 7 | 2.3e-5 to 2.6e-5 | 1.99 | 1.3e-6 | 2.6e-6 |
+| 14 H2 | cc-pVDZ | 140 | 14, 14 | 3.7 | 8 | 2.7e-5 to 3.4e-5 | 1.50 | 2.2e-6 | 1.8e-4 |
+
+- *The default does not hold.* The smallest room is **0.70** (H6 chain); for the chain, four water molecules (0.73) and ethylene (0.82) the largest residual of the window is above the threshold, for ethylene even its median, 5.5e-5. All 37 runs converged, but these three by a lucky row: ethylene, a molecule of 48 functions, needs 16 evaluations with the OpenBLAS kernels Zen and Haswell, 22 with Sandybridge and 61 with Nehalem, and ends at 4.9e-5 to 5.1e-5.
+  The limit of 100 evaluations can thus be reached by ordinary molecules. In [part B](#solver-attainable-accuracy) the largest system had 24 functions, which gave the room 2.9.
+- *What the floor depends on.* The floor is here the **largest** residual of a window. Not the heavy atom: Ar, HCl and H2S lie among the light ones. In one series of equal molecules it grows more slowly than $n$ (1, 2, 3, 4 water molecules: 2.3, 2.6, 4.0 and 7.1 times 1e-5; 3, 6, 10, 14 H2: 1.0, 1.5, 2.6 and 3.4), and it differs by a factor of seven between systems of equal $n$ (3 H2 and the H6 chain). The largest value divided by $en$ is between 1.5 and 20.4. No law follows; $en$ is an envelope.
+- *The energy change* has room of at least 41 everywhere.
+- *Accuracy.* The correlation energies differ from binary64 by at most 4.9e-6 hartree, the Hartree–Fock energies by up to 1.3e-3: the arithmetic of the SCF in binary32 decides the total energy, not the residual threshold.
+- *Not measured:* 24 further inputs were refused in binary32 before the CCSD: 13 because integrals leave the range (clusters in a line, 2 HCl, 2 Ar, P2, Cl2, Zn), six because the SCF did not converge (benzene, three and four CH4, Kr, a chain of 12 H), and five by the tests of the reference (gap: HBr with and without core; [metric](#reference-metric): acetylene with C at ±1.136 and H at ±3.14 bohr, and chains of 8 and 10 H with the distances 1.6 and 2.0 bohr in turn).
+
+*Trial.* With $\max(8e^{3/4},32\,e\,n)$ in place of the default, $n$ the number of retained orbitals, the smallest room over the 37 systems, computed from the windows above, becomes 1.57 (H6 chain; next N2 in 6-31G with 2.2). 29 systems were run with $32\,e\,n$ **itself**. For H2 and for water in 6-31G, below 14 functions, this is smaller than the default; it changed nothing there.
+All 29 converge, ethylene after 8 evaluations, three water molecules after 8 in place of 11, and the correlation energies differ from binary64 by at most 7.3e-6 hartree (O2) in place of 3.3e-6. Left out were the three systems with frozen orbitals, 4 and 6 H2O in 6-31G, 4 H2O in cc-pVDZ, and 10 and 14 H2. The reviewer ran these eight with `mahoqc-cc`: all converge, and the largest difference from binary64 is 6.5e-6 hartree.
+
+The factor 32 is empirical: the next power of two above the largest observed value, 20.4, with $e$ and $n$ as plain numbers and the result in hartree. It is no law, no bound of the rounding error and no guarantee of accuracy, least of all for larger, diffuse or nearly singular systems.
+**Recommendation:** this threshold. $32\,e\,n$ is the larger term from $n=14$ in binary32. The only regression case in binary32, Li with 9 functions, lies below, so that the change would need **no** new reference for it. It is a change of a default and needs a decision of the owner; the default is unchanged here.
+
+<a id="reference-metric"></a>
+**Metric test of the reference.** The orbitals of the SCF must be orthonormal within $a_K=32Ke/(1-Ke)$, $K$ the number of functions, `cc_metric` in the output. Ordinary molecules fail this test, and **not in binary32 only**. Runs of `mahoqc-cc` in binary64, stopped after the reference by a memory limit of 1 MiB, or complete where less suffices:
+
+| Molecule, cc-pVDZ | Symmetry off | Default symmetry |
+| --- | --- | --- |
+| Water, ammonia, methane, N2, HF, LiH, HCN, CO2, formaldehyde, methanol, ethane, ethylene, butadiene | accepted | accepted |
+| Acetylene, propyne, benzene, chains of 8 and 10 H | **refused**, 1.6 to 3.2 times the limit | accepted |
+| Butadiyne, also in 6-31G | **refused**, 19 times (6-31G: 41) | **refused by the SCF itself**, 2.3 times (1.3) |
+
+- *Also refused by the SCF with symmetry:* acetylene in 6-31G in binary128, 1.54e-31 against 1.36e-31, and the chain of 10 H in binary32. A wider type alone therefore need not help, since the limit shrinks with it. `mahoqc-mp2` and `mahoqc-ci` have the same limit and refuse with the same numbers. With symmetry off `mahoqc-scf` has a wider limit and accepts them.
+- *Two causes.* The SCF without symmetry makes its orthonormal vectors once and does not correct them; with symmetry it does, since M4. And the limit does not contain the condition number of the overlap matrix, 5.6e3 for acetylene, 3.1e4 for 10 H and 7.2e4 for butadiyne in cc-pVDZ. Recomputed in extended precision, vectors corrected once have the defects 5.1e-14 (acetylene) and 1.1e-13 (10 H), within the limits 2.7e-13 and 3.6e-13, but 1.1e-12 for butadiyne, above 4.7e-13.
+- *Consequence.* The measured defects are real, the refusals are safe, and no energy that was accepted is affected. Butadiyne cannot be run in MP2, CI or CC in binary64 with these bases. **Open:** a correction of the vectors with symmetry off and a limit with the right scale, one separate step over M4, M6, M7 and M9.
+- *Geometries* that are not in [`regressions/molecules`](../../regressions/README.md), in angstrom, linear ones on $z$:
+  - acetylene: C ±0.6013, H ±1.6644; butadiyne: C ±0.69 and ±1.90, H ±2.96; HCN: H −1.0655, C 0, N 1.1532; CO2: C 0, O ±1.16; chains of H: distances 2.0 and 1.6 **bohr** in turn, beginning with 2.0;
+  - formaldehyde: C at the origin, O (0, 0, 1.2050), H (±0.9429, 0, −0.5876);
+  - ethane: C (0, 0, ±0.7680), H at height ±1.1573 and 1.0192 from the axis, staggered;
+  - methanol: C (−0.0503, 0.6685, 0), O (−0.0503, −0.7585, 0), H (−1.0807, 1.0417, 0), (0.4650, 1.0417, ±0.8924), (0.8544, −1.0417, 0);
+  - propyne: C at $z$ = 0, 1.206 and −1.459, H (0, 0, 2.268), (1.0214, 0, −1.8323), (−0.5107, ±0.88456, −1.8323);
+  - butadiene, each with its image under inversion: C (0.6100, 0.3990, 0), (1.8470, −0.1130, 0), H (0.4470, 1.4760, 0), (2.7270, 0.5220, 0), (2.0140, −1.1870, 0).
+
+<a id="forbidden-calibration"></a>
+**Limit for forbidden amplitudes**, $8\sqrt e\max(1,\lVert t\rVert)$. Clean values: 25 cases of the regressions and ethylene (binary32 only) by the program, the wider types for the smaller ones, and ten test molecules of the module, RHF in both forms, among them $D_{3h}$, a conjugate pair in $C_3$, linear molecules and an atom.
+
+| Type | Runs of the cases | Largest singles | Largest doubles | Limit | Limit divided by the largest |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| binary32 | 26 | 1.4e-5 (C2H4) | 5.4e-6 (C2H4) | 2.8e-3 | 2.0e2 |
+| binary64 | 25 | 7.8e-15 (LiH6) | 2.9e-15 (N2) | 1.2e-7 | 1.5e7 |
+| binary128 | 11 | 1.8e-32 (N2) | 2.9e-33 (N2) | 1.1e-16 | 6.2e15 |
+| MPFR(256) | 5 | 1.8e-76 (H2) | 1.9e-77 (H2) | 3.3e-38 | 1.8e38 |
+
+*Smallest fault that is found.* The lowest orbital of the virtual or of the occupied space is mixed with the first one of another species, in all arrays of the reference, for ROHF in alpha alone, and the equations are solved again. The **sine** of the angle is doubled until the check refuses. Brackets: largest accepted and smallest refused sine.
+
+| Molecule, space | binary32 | binary64 | binary128 |
+| --- | ---: | ---: | ---: |
+| LiH, virtual | 8.8e-2, 1.8e-1 | 3.8e-6, 7.6e-6 | 3.6e-15, 7.1e-15 |
+| HF, virtual | 1.1e-2, 2.2e-2 | 4.8e-7, 9.5e-7 | 4.4e-16, 8.9e-16 |
+| HF, occupied | 2.2e-2, 4.4e-2 | 9.5e-7, 1.9e-6 | 8.9e-16, 1.8e-15 |
+| H2O, virtual and occupied | 1.1e-2, 2.2e-2 | 4.8e-7, 9.5e-7 | |
+| NH (ROHF), virtual and occupied | 2.2e-2, 4.4e-2 | 9.5e-7, 1.9e-6 | 8.9e-16, 1.8e-15 |
+| CH3 (ROHF), virtual and occupied | 2.2e-2, 4.4e-2 | 9.5e-7, 1.9e-6 | |
+
+The program counted every error of `check_forbidden` as a refusal and did not look at its message. Such a rotation leaves the CCSD energy unchanged ($5\cdot10^{-16}$ hartree in binary64), so that the check finds wrong labels or orbitals, not a wrong energy.
+**Recommendation:** keep the limit. No clean run comes near it, and in the wider types it finds sines of $64\sqrt e$ to $512\sqrt e$. In binary32 it is a coarse check: a fault below some hundredths passes. A limit of $2^{12}e\max(1,\lVert t\rVert)$ would still be 36 times the largest clean value in binary32 and 117 times in binary64. By linear response it would find sines smaller by 5.7 and $10^5$; this gain is an **estimate and was not measured**. It is an alternative and no necessity.
+
+<a id="rank-cache"></a>
+**Size of the rank cache** of [`check_forbidden`](../../modules/cc/src/forbidden.cpp): one byte for each of $s^4$ quartets of the $s$ species of the adaptation; for a finite group these are all species, also those without a copy. An atom has at most 7 ($\ell\le6$), a linear molecule 7, with inversion 14, a cubic or icosahedral group at most 10. $D_{nh}$ has $n+3$ species for odd and $n+6$ for even $n$, and no other axial group has more.
+The number of species does **not** follow from the number of functions, since inline shells may leave atoms without functions. Measured: He with 6 functions at the centre of a ring of $n$ bare H nuclei, charge $n$, RHF, all arrays of the plan 6920 bytes. All runs succeed:
+
+| $n$ | Species | Peak memory, `mahoqc-cc` | `mahoqc-scf` alone |
+| ---: | ---: | ---: | ---: |
+| 80 | 86 | 76 MiB | 36 MiB |
+| 160 | 166 | 775 MiB | 86 MiB |
+| 320 | 326 | 10.9 GiB | 282 MiB |
+
+The cache is not in the memory plan. For such artificial inputs it can exceed `cc.memory_mib` by far, and with too little memory the run ends in `internal_error`. The product $s^4$ exceeds 64 bits only from $s=65536$, which was not reached; no wrong number was seen. Ordinary molecules have some tens of species at most.
+**Open**, for the owner: remove the cache, since the rank decision of `posthf` keeps its own answers by sorted quartet. This is a change of the product.
+
+**Manual.** Every page was read against the code, and all commands and examples but the ones listed below were run with the programs of the GCC Release build: the shell and Python blocks as printed, the numbers and messages quoted in the text by programs that compare them, about 500 comparisons. No number or message was wrong. Changed were status sentences, links to samples and cases, the milestone in the command for the regressions, one sentence on selectors of the core guess, and the notes on binary32 in the pages of [`mahoqc-cc`](../manual/mahoqc-cc.md) and [precision](../manual/precision.md).
+Not executed: `ctest` without `-N` on whole trees or labels, the long tests, and the command that runs the regressions of all milestones; these run at closure, and only then does exit criterion 8 of [`ROADMAP.md`](../../ROADMAP.md) hold. The host table of the page on precision, measured on another computer, was checked for iterations and energies, not for times.
+
+No other quantum chemistry program's source code was read, run beyond the documented interface, or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+<a id="record-part-g-fixes"></a>
+### Part G: corrections after review and judgement (2026-12-25)
+
+Reviewer: Pi, GPT 6.3 Astra; judge and corrections: Pi, Claude Opus 5.6. Implementer, judge and fixer are the same model; only the review is by another one. The corrections themselves have not been reviewed again. Review and judgement found no wrong energy, input, archive or external value.
+They found gaps in the checks and two wrong statements of this record, on the size of the [rank cache](#rank-cache) and on the [metric test](#reference-metric), both corrected above. No code of the library or of a program changed, and no equation, limit, default, threshold, plan number, case input, self reference or external value.
+
+| [Checks](../design/regression-harness.md#cc-checks) | Added |
+| --- | --- |
+| Amplitude records | Exact members; possible spins; occupied numbers that are active, virtual numbers that exist; increasing pairs for equal spins |
+| Number forms | Every real number of `results.cc` and the CC thresholds: a number in binary32 and binary64, a string in the wider types. Exact members of the levels in `semicanonical` |
+| Signs and limits | Every residual of the history is not negative, tested by itself; every limit is positive; `reduction_limit` follows from the levels |
+| Sums | The allowance $16e$ is multiplied by the largest term, not by at least one hartree. In binary32 the old scale, 1.9e-6 hartree, was larger than all triples of Li. All archives agree within $0.85e$ |
+| Files | Coefficients and densities of the reference of each run: presence, shape, type, size and checksum |
+| [`quantities.py`](../../tools/mahoqc_regression/quantities.py) | `singles_norm` and `doubles_norm`, plain numbers in the output, can be named in `comparison.json`; no other path without a unit can |
+| [`io_check_input --cc`](../../modules/io/tests/check_input.cpp) | Accepts and reads `cc_residual` and `cc_energy_change`; five tests `io-check-input-cc-threshold-*` |
+
+All 28 archives of `mahoqc-cc` satisfy the new rules.
+
+<a id="li-binary32"></a>
+**Li in binary32.** The general tolerance, 16 times the residual threshold, is 8.3e-4 hartree in binary32 and exceeds the whole correlation energy of Li. The case now has one budget for each observable. They are first-order estimates from [`CC-EQ-115`](../derivations/cc/cc.md#cc-eq-115) and the binary128 archive, made before the binary32 results were looked at; they are no bounds. The last column was measured afterwards: the largest difference from binary64 over four builds and four OpenBLAS kernels, seven runs.
+
+| Observable | Estimate | Tolerance | Measured |
+| --- | --- | ---: | ---: |
+| Total energies, four | Rounding, $Ke$ times the magnitudes of kinetic, nuclear and repulsion energy, $7.45+17.18+2.30=26.93$ hartree: 2.9e-5 | 3e-5 | 2.5e-6 |
+| CCSD correlation energy and its three parts | First residual, 0.0337, times the error of the doubles, $5.13\cdot10^{-5}/2.73=1.9\cdot10^{-5}$, plus 1.4e-7 for the orbitals: 8e-7 | 1e-6 | 1.5e-8 |
+| (T) correction and its three parts | Bilinear in the amplitudes, twice their relative error, plus orbitals: 2.6e-9 | 4e-9 | 6.8e-10 |
+| `singles_norm` | Residual and SCF gradient thresholds, each over the smallest gap, 0.233: 4.4e-4 | 4.5e-4 | 4.1e-5 |
+| `doubles_norm` | 1.9e-5 as above, plus 9e-6 for the orbitals | 3e-5 | 4e-8 |
+| `fock_coupling`, each spin | Four times the SCF gradient threshold; the factor is a judgement | 2.1e-4 | 4.4e-6 |
+
+The kinetic and nuclear energies are not in the archive; they were computed from its density and the integrals of `mahoqc-integrals` in binary128, and their sum agrees with the archived one-electron energy to 2e-15 hartree.
+**Not tested in binary32:** the singles part of CCSD (8.9e-7 hartree) and the singles and Fock parts of the triples (1.9e-9 and 1.8e-9), if they are lost in all sums at once. O2 in 6-31G would show the last two, $-1.6\cdot10^{-4}$ and $-2.8\cdot10^{-4}$ hartree with differences from binary64 below 1e-7. The same code is tested in binary64.
+For the other cases and types 16 times the threshold is a **calibrated change detector**, not a bound derived from [`CC-EQ-115`](../derivations/cc/cc.md#cc-eq-115). In binary64, $2.4\cdot10^{-10}$ hartree, it is below every part of every case that does not vanish at convergence; the smallest is the Fock part of the triples of Li, $1.75\cdot10^{-9}$. Parts that do vanish are at most $2.7\cdot10^{-13}$.
+
+**External comparison.** [`compare-cc.py`](../../tools/blackbox/compare-cc.py) has guards: a table of the seven systems with method, multiplicity and frozen orbitals, compared with the inputs; seven different names; two settings, the second tighter in both numbers; five finite energies on each side; status 2 unless seven systems are complete. Settings, limits and calculation did not change.
+On scratch copies the guards refuse an empty list, a duplicate, an input without its frozen core, one setting, a second setting that is not tighter, a value that is not finite on either side, and a system that is not counted. One of these scratch copies was unchanged and passed.
+Then the tool was run once more, a **second recorded run after a change of the guards**, with the same clean programs of `2304e03`; time and checksum of the tool (SHA-256 `e918a1fa…b8c5`) were saved before it. Exit status 0, 12 s, seven of seven systems, every printed number equal to the first run.
+
+**Mutations** on scratch copies without links, one at a time, after a clean copy that passes, against `test_cc_checks` and `test_cc_run`: all 163 are detected. 113 remove one condition or one test of members of `cc_checks.py` each, old and new. The other 50:
+
+| Mutation | Number |
+| --- | ---: |
+| `max(1, ...)` put back into the scale of the sums; the factor 16 raised | 2 |
+| Threshold comparison with the archive: $2^{-20}$ widened to $2^{-10}$ (survived in the review), and narrowed to $2^{-22}$ | 2 |
+| Residual: sign tested in row 2 only, or in all other rows. The removal of the test, which survived in the review, is among the 113 | 2 |
+| Parts of the conditions on amplitude records | 12 |
+| Number forms; zero admitted as a limit; `reduction_limit` with a wide or without an allowance, or from other levels | 11 |
+| Files not checked, without the type, or `spatial` for UHF; the two norms not readable | 5 |
+| Each of the 16 tolerances of Li in binary32 set back to 8.3e-4 | 16 |
+
+Four mutants of `io_check_input` (one threshold not read, two; `--ci` with the names of CC; `--cc` with one of CI) each fail the test meant for them. The 16 changes that had passed in the review or the judgement, and four similar ones, were given to `run-regression` as the output of a program: all fail now, and five unchanged archives pass.
+
+**Test runs** with the final state, once per tree, four trees side by side with four tests at a time each, elapsed times. The tests: the 31 cases of M9, `regression-tools-tests`, the checks of regression files, samples, manual and repository policy, `io-check-input-*` and the samples of M9. None failed or was skipped. No complete suite and no regression test of an earlier milestone was run.
+
+| Build | Tests passed | Of these runs of cases | Longest |
+| --- | --- | ---: | --- |
+| GCC Debug with sanitizers, binary32 and binary64 | 54 of 54 | 32 | `cc-water-2r-blocks`, 19.0 s |
+| Clang Release, binary32 and binary64 | 54 of 54 | 32 | `regression-tools-tests`, 17.2 s |
+| GCC Debug with sanitizers, all types | 56 of 56 | 34 | `cc-water-2r-blocks`, 18.8 s |
+| GCC Release, all types | 56 of 56 | 34 | `regression-tools-tests`, 17.1 s |
+
+**Manual.** The advice on errors in [`mahoqc-cc`](../manual/mahoqc-cc.md#warnings-errors-and-exit-status) now separates the stages; its statements were checked with 29 runs, among them acetylene and butadiyne with symmetry on, off and in C1.
+
+No other quantum chemistry program's source code was read, run beyond the documented interface, or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
 
 ### Drafting evidence
 

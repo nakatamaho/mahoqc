@@ -23,10 +23,10 @@
 # target io_check_input exists. The optional argument SAMPLES_DIR replaces
 # samples/ of the project. SYMMETRY_CAPABLE lists samples for consumers
 # that accept a distance override even without a symmetry section.
-# MP2_CAPABLE and CI_CAPABLE enable their respective executable sections.
+# MP2_CAPABLE, CI_CAPABLE and CC_CAPABLE enable their respective executable sections.
 
 function(mahoqc_add_sample_tests)
-    cmake_parse_arguments(PARSE_ARGV 0 arg "" "SAMPLES_DIR" "SYMMETRY_CAPABLE;MP2_CAPABLE;CI_CAPABLE")
+    cmake_parse_arguments(PARSE_ARGV 0 arg "" "SAMPLES_DIR" "SYMMETRY_CAPABLE;MP2_CAPABLE;CI_CAPABLE;CC_CAPABLE")
     set(samples_dir ${PROJECT_SOURCE_DIR}/samples)
     if(arg_SAMPLES_DIR)
         set(samples_dir ${arg_SAMPLES_DIR})
@@ -77,7 +77,9 @@ function(mahoqc_add_sample_tests)
         math(EXPR milestone_number "1${milestone_digits} - 1000000")
         set(test_name sample:${sample_name})
         set(reader_options "")
-        if(sample_name IN_LIST arg_CI_CAPABLE)
+        if(sample_name IN_LIST arg_CC_CAPABLE)
+            set(reader_options --cc)
+        elseif(sample_name IN_LIST arg_CI_CAPABLE)
             set(reader_options --ci)
         elseif(sample_name IN_LIST arg_MP2_CAPABLE)
             set(reader_options --mp2)

@@ -1,0 +1,21 @@
+{
+  "schema": {
+    "name": "mahoqc-external-reference",
+    "version": 1
+  },
+  "sources": [
+    {
+      "kind": "literature",
+      "reference": "helgaker-jorgensen-olsen-mest",
+      "location": "p. 673",
+      "quantities": [
+        {
+          "path": "results.cc.ccsd.total",
+          "value": "-75.929633",
+          "unit": "hartree",
+          "digits_reported": 8
+        }
+      ]
+    }
+  ]
+}

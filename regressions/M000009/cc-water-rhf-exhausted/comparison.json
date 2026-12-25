@@ -1,0 +1,21 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-cc",
+  "speed": "fast",
+  "quantities": [],
+  "expected_errors": {
+    "binary64": {
+      "kind": "not_converged",
+      "location": null,
+      "message_contains": [
+        "CCSD did not converge after 5 evaluations",
+        "energy change",
+        "residual"
+      ],
+      "justification": "cc.max_iterations is far below what the default thresholds need. This case tests kind, location, these words and an exit status other than 0; the whole message, its two numbers and the status 1 are tested by cc-executable-exhausted."
+    }
+  }
+}

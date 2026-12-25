@@ -6,7 +6,7 @@
 // each sample (cmake/MahoqcSamples.cmake); see
 // docs/design/regression-harness.md, "Samples".
 //
-// Usage: io_check_input [--symmetry|--mp2|--ci] <input.json>
+// Usage: io_check_input [--symmetry|--mp2|--ci|--cc] <input.json>
 //
 // Exit status: 0 when the input is valid; 1 when it is not or cannot be read,
 // with the error kind, its location in the document, and the message on
@@ -35,13 +35,20 @@ constexpr int skipped_exit_status = 77;
 // Registration identifies the consumer, not the optional symmetry section.
 using Thresholds = std::initializer_list<std::string_view>;
 constexpr Thresholds symmetry_thresholds{"symmetry_distance"};
+constexpr Thresholds cc_thresholds{"symmetry_distance", "cc_residual", "cc_energy_change"};
 constexpr Thresholds mp2_sections{"mp2"};
 constexpr Thresholds ci_sections{"ci"};
+constexpr Thresholds cc_sections{"cc"};
 
 template <mahoqc::RealScalar Real>
-void read_completely(const mahoqc::io::InputDocument& document, Thresholds thresholds, Thresholds sections) {
-    const auto input = mahoqc::io::read_input<Real>(document.json, document.source, thresholds, sections);
-    static_cast<void>(mahoqc::io::read_threshold(input.settings.numerics, "symmetry_distance", Real(1)));
+void read_completely(const mahoqc::io::InputDocument& document, Thresholds thresholds,
+                     Thresholds sections) {
+    const auto input =
+        mahoqc::io::read_input<Real>(document.json, document.source, thresholds, sections);
+    // A name that the mode does not admit has been refused above.
+    for (const std::string_view name : cc_thresholds) {
+        static_cast<void>(mahoqc::io::read_threshold(input.settings.numerics, name, Real(1)));
+    }
 }
 
 void check(std::string_view argument, Thresholds thresholds, Thresholds sections) {
@@ -74,15 +81,21 @@ void check(std::string_view argument, Thresholds thresholds, Thresholds sections
 int main(int argc, char** argv) {
     const bool mp2 = argc > 1 && std::string_view(argv[1]) == "--mp2";
     const bool ci = argc > 1 && std::string_view(argv[1]) == "--ci";
-    const bool symmetry = ci || mp2 || (argc > 1 && std::string_view(argv[1]) == "--symmetry");
+    const bool cc = argc > 1 && std::string_view(argv[1]) == "--cc";
+    const bool symmetry =
+        cc || ci || mp2 || (argc > 1 && std::string_view(argv[1]) == "--symmetry");
     if (argc != (symmetry ? 3 : 2)) {
-        std::cerr << "usage: io_check_input [--symmetry|--mp2|--ci] <input.json>\n";
+        std::cerr << "usage: io_check_input [--symmetry|--mp2|--ci|--cc] <input.json>\n";
         return usage_exit_status;
     }
     const std::string_view argument = argv[argc - 1];
     try {
-        const auto sections = ci ? ci_sections : mp2 ? mp2_sections : Thresholds{};
-        check(argument, symmetry ? symmetry_thresholds : Thresholds{}, sections);
+        const auto sections = cc    ? cc_sections
+                              : ci  ? ci_sections
+                              : mp2 ? mp2_sections
+                                    : Thresholds{};
+        const auto thresholds = cc ? cc_thresholds : symmetry ? symmetry_thresholds : Thresholds{};
+        check(argument, thresholds, sections);
     } catch (const mahoqc::Error& error) {
         std::cout << argument << ": " << mahoqc::to_string(error.kind());
         if (!error.location().empty()) {
@@ -90,7 +103,7 @@ int main(int argc, char** argv) {
         }
         std::cout << ": " << error.what() << "\n";
         return error.kind() == mahoqc::ErrorKind::unsupported ? skipped_exit_status
-                                                               : invalid_exit_status;
+                                                              : invalid_exit_status;
     } catch (const std::exception& error) {
         std::cout << argument << ": " << error.what() << "\n";
         return invalid_exit_status;

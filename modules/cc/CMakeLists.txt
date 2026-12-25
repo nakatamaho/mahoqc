@@ -168,18 +168,24 @@ if(Python3_Interpreter_FOUND)
              COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_converged_oracle.py
                      $<TARGET_FILE:test_cc_molecules> ${CMAKE_SOURCE_DIR}/tools/reference/cc-oracle.py h3)
     set_tests_properties(cc-oracle-h3 PROPERTIES LABELS "M9;cc;oracle")
-    # Frozen cores that differ between the spins, UHF and ROHF. 77: no mpmath.
+    # Frozen cores that differ between the spins, UHF and ROHF, without mpmath.
     add_test(NAME cc-oracle-core
              COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_converged_oracle.py
                      $<TARGET_FILE:test_cc_molecules> ${CMAKE_SOURCE_DIR}/tools/reference/cc-oracle.py
                      beh-uhf beh lih-triplet)
-    set_tests_properties(cc-oracle-core PROPERTIES LABELS "M9;cc;oracle" SKIP_RETURN_CODE 77)
+    set_tests_properties(cc-oracle-core PROPERTIES LABELS "M9;cc;oracle")
+    # Its two active electrons against full CI. 77: no mpmath.
+    add_test(NAME cc-oracle-core-root
+             COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_converged_oracle.py
+                     --root $<TARGET_FILE:test_cc_molecules>
+                     ${CMAKE_SOURCE_DIR}/tools/reference/cc-oracle.py lih-triplet)
+    set_tests_properties(cc-oracle-core-root PROPERTIES LABELS "M9;cc;oracle" SKIP_RETURN_CODE 77)
     # The triples of a converged ROHF solution with a frozen core for each spin.
     add_test(NAME cc-oracle-triples
              COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_converged_oracle.py
                      --triples $<TARGET_FILE:test_cc_molecules>
                      ${CMAKE_SOURCE_DIR}/tools/reference/cc-oracle.py beh)
-    set_tests_properties(cc-oracle-triples PROPERTIES LABELS "M9;cc;oracle" SKIP_RETURN_CODE 77)
+    set_tests_properties(cc-oracle-triples PROPERTIES LABELS "M9;cc;oracle")
     add_test(NAME symbolic-cc
              COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_cc.py
                      --only 1 2 3 4 5 6 7 9 10)

@@ -33,7 +33,7 @@ threads, and error reporting are specified in
 | 3 | `dft` | Grids and exchange-correlation functionals |
 | 4 | `posthf` | Correlated wave-function methods |
 | 4 | [`ci`](ci.md) | Determinant configuration interaction: strings, determinant spaces, spin, Hamiltonian action and roots (M7, owner decision on the review of 2026-12-19) |
-| 4 | [`cc`](cc.md) | CCSD and CCSD(T) for RHF, UHF and ROHF references behind a contraction interface (M9; parts A to E, the module, and part F, `mahoqc-cc`, implemented, reviewed and judged) |
+| 4 | [`cc`](cc.md) | CCSD and CCSD(T) for RHF, UHF and ROHF references behind a contraction interface (M9; parts A to E, the module, part F, `mahoqc-cc`, and part G, regressions, samples and comparisons, implemented, reviewed and judged) |
 | 4 | `periodic` | Periodic boundary conditions |
 | 4 | `relativistic` | Relativistic Hamiltonians |
 

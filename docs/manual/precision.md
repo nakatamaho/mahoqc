@@ -1,6 +1,6 @@
 # Precision
 
-Verified at M8
+Verified at M9
 
 Every MahoQC calculation is written once for a generic real type and runs in
 the scalar type chosen by `numerics.scalar_type`. This page states what each
@@ -89,7 +89,8 @@ transformation memory needed per column.
 For [coupled cluster](mahoqc-cc.md#input), precision sets the default thresholds of the
 residual and the energy change, the default of `cc.max_iterations` (300 for `mpfr`, 100
 otherwise) and the smallest accepted gap. Both thresholds are
-[stopping rules](mahoqc-cc.md#details), not error bounds.
+[stopping rules](mahoqc-cc.md#details), not error bounds. In `binary32` the default for the residual lies
+close to what the arithmetic can reach, see [there](mahoqc-cc.md#limits-per-scalar-type).
 
 For [CI](mahoqc-ci.md#output), precision sets the default residual and
 energy tolerances and affects orbital cuts, spin and angular acceptance and
@@ -119,6 +120,7 @@ stationarity warning also tightens with precision.
 | An input number outside the range of the type, or a nonzero number that rounds to zero | any (in practice `binary32`) | `invalid_input` at the number |
 | Two positions equal in the working type | any | `invalid_input` |
 | Integral intermediates outside the range of the type (heavy-atom basis sets in `binary32`, extreme exponents in `binary64`) | mainly `binary32` | `numerical_failure` at `basis.name` or `basis.shells[i]`, `... leave the range of <type> at <quantity>; use a wider type` |
+| Orbitals not orthonormal within the limit of MP2, CI and CC, mostly with symmetry off and a nearly dependent basis ([what to do](mahoqc-cc.md#warnings-errors-and-exit-status)) | all; a wider type alone need not help | `numerical_failure` at null, `... metric ...` or, from the SCF with symmetry, `Retained orthogonality failure` or `Invalid retained metric` |
 | Angular momentum above 6 | all | `unsupported` |
 | A side-car or restart of another type or precision | all | `invalid_input`: side-cars are never converted |
 

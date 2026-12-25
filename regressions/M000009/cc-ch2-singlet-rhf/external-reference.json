@@ -1,0 +1,40 @@
+{
+  "schema": {
+    "name": "mahoqc-external-reference",
+    "version": 1
+  },
+  "sources": [
+    {
+      "kind": "literature",
+      "reference": "watts-1993",
+      "location": "table I, p. 8727; printed with the integer part -38 and read with -39, as the full CI energy of the first paper and the printed separations of the states require, docs/verification/cc.md, \"Published values\"",
+      "quantities": [
+        {
+          "path": "results.cc.ccsd.total",
+          "value": "-39.023639",
+          "unit": "hartree",
+          "digits_reported": 8
+        },
+        {
+          "path": "results.cc.triples.total",
+          "value": "-39.026310",
+          "unit": "hartree",
+          "digits_reported": 8
+        }
+      ]
+    },
+    {
+      "kind": "literature",
+      "reference": "bauschlicher-taylor-1986",
+      "location": "table II",
+      "quantities": [
+        {
+          "path": "results.energy.total",
+          "value": "-38.886297",
+          "unit": "hartree",
+          "digits_reported": 8
+        }
+      ]
+    }
+  ]
+}

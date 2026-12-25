@@ -1,0 +1,9 @@
+{
+  "schema": {
+    "name": "mahoqc-molecule-provenance",
+    "version": 1
+  },
+  "kind": "constructed",
+  "description": "Nitrogen at the origin and two hydrogen atoms in the xz plane at x = +-0.798 and z = 0.635 angstrom, that is, N-H of about 1.02 angstrom and H-N-H of about 103 degrees; a test geometry.",
+  "reference": null
+}

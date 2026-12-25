@@ -1,0 +1,254 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-cc",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.energy.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10,
+          "binary32": 3e-05,
+          "binary128": "6.7e-24"
+        }
+      },
+      "justification": "binary32: rounding of the sums, K e times the magnitudes of kinetic, nuclear and repulsion energy, 9 * 1.19e-7 * 26.9 hartree = 2.9e-5. First-order estimate from CC-EQ-115 and the binary128 archive; a budget and no bound, made without the binary32 run. Other types: 16 times the default residual threshold, a calibrated change detector."
+    },
+    {
+      "path": "results.cc.reference_energy",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10,
+          "binary32": 3e-05,
+          "binary128": "6.7e-24"
+        }
+      },
+      "justification": "binary32: rounding of the sums, K e times the magnitudes of kinetic, nuclear and repulsion energy, 9 * 1.19e-7 * 26.9 hartree = 2.9e-5. First-order estimate from CC-EQ-115 and the binary128 archive; a budget and no bound, made without the binary32 run. Other types: 16 times the default residual threshold, a calibrated change detector."
+    },
+    {
+      "path": "results.cc.ccsd.correlation",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10,
+          "binary32": 1e-06,
+          "binary128": "6.7e-24"
+        }
+      },
+      "justification": "binary32: norm of the first residual, 0.0337 hartree, times the error of the doubles, threshold over smallest denominator, 5.13e-5/2.73 = 1.9e-5, plus 1.4e-7 for the orbitals: 8e-7 hartree. First-order estimate from CC-EQ-115 and the binary128 archive; a budget and no bound, made without the binary32 run. Other types: 16 times the default residual threshold, a calibrated change detector."
+    },
+    {
+      "path": "results.cc.ccsd.singles",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10,
+          "binary32": 1e-06,
+          "binary128": "6.7e-24"
+        }
+      },
+      "justification": "binary32: norm of the first residual, 0.0337 hartree, times the error of the doubles, threshold over smallest denominator, 5.13e-5/2.73 = 1.9e-5, plus 1.4e-7 for the orbitals: 8e-7 hartree. First-order estimate from CC-EQ-115 and the binary128 archive; a budget and no bound, made without the binary32 run. Other types: 16 times the default residual threshold, a calibrated change detector."
+    },
+    {
+      "path": "results.cc.ccsd.same_spin",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10,
+          "binary32": 1e-06,
+          "binary128": "6.7e-24"
+        }
+      },
+      "justification": "binary32: norm of the first residual, 0.0337 hartree, times the error of the doubles, threshold over smallest denominator, 5.13e-5/2.73 = 1.9e-5, plus 1.4e-7 for the orbitals: 8e-7 hartree. First-order estimate from CC-EQ-115 and the binary128 archive; a budget and no bound, made without the binary32 run. Other types: 16 times the default residual threshold, a calibrated change detector."
+    },
+    {
+      "path": "results.cc.ccsd.opposite_spin",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10,
+          "binary32": 1e-06,
+          "binary128": "6.7e-24"
+        }
+      },
+      "justification": "binary32: norm of the first residual, 0.0337 hartree, times the error of the doubles, threshold over smallest denominator, 5.13e-5/2.73 = 1.9e-5, plus 1.4e-7 for the orbitals: 8e-7 hartree. First-order estimate from CC-EQ-115 and the binary128 archive; a budget and no bound, made without the binary32 run. Other types: 16 times the default residual threshold, a calibrated change detector."
+    },
+    {
+      "path": "results.cc.ccsd.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10,
+          "binary32": 3e-05,
+          "binary128": "6.7e-24"
+        }
+      },
+      "justification": "binary32: rounding of the sums, K e times the magnitudes of kinetic, nuclear and repulsion energy, 9 * 1.19e-7 * 26.9 hartree = 2.9e-5. First-order estimate from CC-EQ-115 and the binary128 archive; a budget and no bound, made without the binary32 run. Other types: 16 times the default residual threshold, a calibrated change detector."
+    },
+    {
+      "path": "results.cc.triples.correction",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10,
+          "binary32": 4e-09,
+          "binary128": "6.7e-24"
+        }
+      },
+      "justification": "binary32: the term is bilinear in the amplitudes, so twice their relative error, plus the orbitals: 2.6e-9 hartree. First-order estimate from CC-EQ-115 and the binary128 archive; a budget and no bound, made without the binary32 run. Other types: 16 times the default residual threshold, a calibrated change detector."
+    },
+    {
+      "path": "results.cc.triples.connected",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10,
+          "binary32": 4e-09,
+          "binary128": "6.7e-24"
+        }
+      },
+      "justification": "binary32: the term is bilinear in the amplitudes, so twice their relative error, plus the orbitals: 2.6e-9 hartree. First-order estimate from CC-EQ-115 and the binary128 archive; a budget and no bound, made without the binary32 run. Other types: 16 times the default residual threshold, a calibrated change detector."
+    },
+    {
+      "path": "results.cc.triples.singles",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10,
+          "binary32": 4e-09,
+          "binary128": "6.7e-24"
+        }
+      },
+      "justification": "binary32: the term is bilinear in the amplitudes, so twice their relative error, plus the orbitals: 2.6e-9 hartree. First-order estimate from CC-EQ-115 and the binary128 archive; a budget and no bound, made without the binary32 run. Other types: 16 times the default residual threshold, a calibrated change detector."
+    },
+    {
+      "path": "results.cc.triples.fock",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10,
+          "binary32": 4e-09,
+          "binary128": "6.7e-24"
+        }
+      },
+      "justification": "binary32: the term is bilinear in the amplitudes, so twice their relative error, plus the orbitals: 2.6e-9 hartree. First-order estimate from CC-EQ-115 and the binary128 archive; a budget and no bound, made without the binary32 run. Other types: 16 times the default residual threshold, a calibrated change detector."
+    },
+    {
+      "path": "results.cc.triples.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10,
+          "binary32": 3e-05,
+          "binary128": "6.7e-24"
+        }
+      },
+      "justification": "binary32: rounding of the sums, K e times the magnitudes of kinetic, nuclear and repulsion energy, 9 * 1.19e-7 * 26.9 hartree = 2.9e-5. First-order estimate from CC-EQ-115 and the binary128 archive; a budget and no bound, made without the binary32 run. Other types: 16 times the default residual threshold, a calibrated change detector."
+    },
+    {
+      "path": "results.cc.amplitudes.singles_norm",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary64": 2.4e-10,
+          "binary32": 0.00045,
+          "binary128": "6.7e-24"
+        }
+      },
+      "justification": "binary32: residual threshold and SCF gradient threshold, each over the smallest gap, 0.233 hartree: 4.4e-4. First-order estimate from CC-EQ-115 and the binary128 archive; a budget and no bound, made without the binary32 run. Other types: 16 times the default residual threshold, a calibrated change detector."
+    },
+    {
+      "path": "results.cc.amplitudes.doubles_norm",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary64": 2.4e-10,
+          "binary32": 3e-05,
+          "binary128": "6.7e-24"
+        }
+      },
+      "justification": "binary32: threshold over smallest denominator, 5.13e-5/2.73 = 1.9e-5, plus 9e-6 for the orbitals: 2.8e-5. First-order estimate from CC-EQ-115 and the binary128 archive; a budget and no bound, made without the binary32 run. Other types: 16 times the default residual threshold, a calibrated change detector."
+    },
+    {
+      "path": "results.cc.reference_checks.fock_coupling.alpha",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10,
+          "binary32": 0.00021,
+          "binary128": "6.7e-24"
+        }
+      },
+      "justification": "binary32: four times the threshold of the SCF gradient, 5.13e-5 hartree; the factor is a judgement. First-order estimate from CC-EQ-115 and the binary128 archive; a budget and no bound, made without the binary32 run. Other types: 16 times the default residual threshold, a calibrated change detector."
+    },
+    {
+      "path": "results.cc.reference_checks.fock_coupling.beta",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10,
+          "binary32": 0.00021,
+          "binary128": "6.7e-24"
+        }
+      },
+      "justification": "binary32: four times the threshold of the SCF gradient, 5.13e-5 hartree; the factor is a judgement. First-order estimate from CC-EQ-115 and the binary128 archive; a budget and no bound, made without the binary32 run. Other types: 16 times the default residual threshold, a calibrated change detector."
+    },
+    {
+      "path": "results.cc.alpha.active_occupied",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The active spaces are fixed by the input and the retained functions."
+    },
+    {
+      "path": "results.cc.alpha.active_virtual",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The active spaces are fixed by the input and the retained functions."
+    },
+    {
+      "path": "results.cc.beta.active_occupied",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The active spaces are fixed by the input and the retained functions."
+    },
+    {
+      "path": "results.cc.beta.active_virtual",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact",
+        "binary128": "exact"
+      },
+      "justification": "The active spaces are fixed by the input and the retained functions."
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # `mahoqc-scf`
 
-Verified at M8
+Verified at M9
 
 `mahoqc-scf` solves the Hartree–Fock equations for a molecule in a Gaussian
 basis: restricted closed-shell (RHF), unrestricted (UHF) and restricted
@@ -104,7 +104,8 @@ uses the same with symmetry off):
 
 Omit `method.guess` for core. A present object requires `kind`: `{}` fails
 at `method.guess.kind`. Core forbids `file` and `record`; restart requires
-exactly one (`invalid_input` at `method.guess` for both or neither).
+exactly one (`invalid_input` at `method.guess` for both or neither; with core
+a selector is an unknown key at its own path).
 
 `{"kind": "core"}` starts from the eigenvectors of the core Hamiltonian in the
 retained orthogonal basis. Unblocked UHF shares these eigenvectors between

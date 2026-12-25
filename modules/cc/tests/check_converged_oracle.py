@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Converged CCSD solutions of small molecules against the verifier.
 
-Usage: check_converged_oracle.py [--triples] TEST_CC_MOLECULES CC_ORACLE CASE [CASE ...]
+Usage: check_converged_oracle.py [--triples|--root] TEST_CC_MOLECULES CC_ORACLE CASE [CASE ...]
 
 The cases are recipes of molecule.hpp: `h3` by UHF; `beh-uhf` and `beh` (ROHF) with
 one frozen orbital, which is not the same for both spins; `lih-triplet` (ROHF) with
@@ -20,15 +20,16 @@ shares no code with it. It only reports, so the numbers are judged here:
   excitation once, so that their squares are summed without a factor. A record
   that is not there is zero; the largest elements are compared with the records;
 - the cores of the two spins differ, where the case has a core;
-- with two active electrons the energy is a root of the full CI matrix that the
-  verifier makes of the same data, within 4 times its allowance. This needs mpmath;
-  without it the case ends with status 77;
+- with --root, for two active electrons over a core, only this: the energy is a root of
+  the full CI matrix that the verifier makes of the same data, within 4 times its
+  allowance. Only this mode needs mpmath. It is a test of its own, so
+  that a missing mpmath skips it alone and not the comparisons that were made;
 - with --triples the correction and its three parts agree within the same allowance
   with CC-EQ-030, which the verifier solves for the same data, Fock elements left by
   rounding included. Each part must exceed 1000 times the allowance, so that none of
   them can be missing.
 
-Exit status: 0, 77 for a missing mpmath, or 1 with a message.
+Exit status: 0, 77 with --root for a missing mpmath, or 1 with a message.
 """
 
 import importlib.util
@@ -180,28 +181,32 @@ def check_root(dump, verifier, case):
 
 def main():
     arguments = sys.argv[1:]
-    triples = arguments[:1] == ["--triples"]
-    if len(arguments) < 3 + triples:
+    triples, root = (arguments[:1] == [mode] for mode in ("--triples", "--root"))
+    if len(arguments) < 3 + triples + root:
         print(__doc__, file=sys.stderr)
         return 1
-    program, verifier, *cases = arguments[triples:]
-    status = 0
+    program, verifier, *cases = arguments[triples + root:]
     try:
         for case in cases:
             dump = run([program, "dump", case])
+            electrons, core = check_core(dump, case)
+            if root:
+                if not core or electrons != 2:
+                    raise Wrong(f"{case}: {electrons} active electrons, core: {core}")
+                found = check_root(dump, verifier, case)
+                if found is None:
+                    print(f"{case}: no mpmath, the root was not compared")
+                    return 77
+                print(found)
+                continue
             command = [sys.executable, verifier, "--evaluate", "-"]
             if not triples:
                 command.append("--skip-triples")
             print(judge(run(command, dump), case, triples))
-            electrons, core = check_core(dump, case)
-            if core and electrons == 2:
-                root = check_root(dump, verifier, case)
-                print(root or f"{case}: no mpmath, the root was not compared")
-                status = 0 if root else 77
     except Wrong as error:
         print(f"check_converged_oracle.py: {error}", file=sys.stderr)
         return 1
-    return status
+    return 0
 
 
 if __name__ == "__main__":

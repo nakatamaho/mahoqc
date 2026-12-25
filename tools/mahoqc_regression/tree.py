@@ -27,7 +27,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from . import density_checks, exact
+from . import cc_checks, density_checks, exact
 from .documents import (CURRENT_VERSIONS, MILESTONE_DIRECTORY, SELF_REFERENCE, Comparison,
                         DocumentError, ExpectedError, ExternalQuantity, bibliography_anchors, case_name_problem,
                         check_molecule_provenance, check_schema, check_xyz, external_precision_problems,
@@ -530,7 +530,8 @@ def check_geometry_limits(effective: dict, supplied: dict, scalar: exact.ScalarT
         raise DocumentError([f"Effective symmetry_distance differs from the override in {scalar.tag}"])
 
 
-EXTENDED_SCF_PROGRAMS = ("mahoqc-scf-gradient", "mahoqc-optimize", "mahoqc-frequencies", "mahoqc-mp2", "mahoqc-ci")
+EXTENDED_SCF_PROGRAMS = ("mahoqc-scf-gradient", "mahoqc-optimize", "mahoqc-frequencies", "mahoqc-mp2", "mahoqc-ci",
+                         "mahoqc-cc")
 
 
 def ci_echo(controls: dict, system: dict, output: dict) -> dict:
@@ -574,6 +575,9 @@ def extended_thresholds(program: str, echo: dict, supplied: dict, output: dict |
         diagnostics = {'ci_spin_squared', 'ci_cluster', 'ci_resolution', 'ci_gap', 'ci_metric',
                        'ci_angular', 'ci_generator'}
         limits = set(density_checks.RDM_LIMITS) if 'density' in echo['ci'] else set()
+    elif program == "mahoqc-cc":
+        keys.update(("cc_residual", "cc_energy_change"))
+        diagnostics = {"cc_metric", "cc_forbidden"}
     elif program != "mahoqc-scf-gradient":
         diagnostics.add("energy_resolution")
     if program == "mahoqc-frequencies":
@@ -619,6 +623,8 @@ def extended_thresholds(program: str, echo: dict, supplied: dict, output: dict |
     inactive = set()
     if program == 'mahoqc-ci' and symmetry.get('working_group') not in ('O(3)', 'Cinfv', 'Dinfh'):
         inactive.update(('ci_angular', 'ci_generator'))
+    if program == "mahoqc-cc" and not enabled:
+        inactive.add("cc_forbidden")
     if program == "mahoqc-mp2":
         mp2 = results.get("mp2")
         blocks = mp2.get("blocks") if isinstance(mp2, dict) else None
@@ -645,6 +651,8 @@ def extended_thresholds(program: str, echo: dict, supplied: dict, output: dict |
         value = positive_threshold(key, effective, scalar)
         if key in supplied and value != positive_threshold(key, supplied, scalar):
             raise DocumentError([f"Effective {key} differs from the override in {scalar.tag}"])
+    if program == "mahoqc-cc":
+        cc_checks.check_record(output, scalar)
     return {key: effective[key] for key in keys} | supplied
 
 
@@ -706,6 +714,8 @@ def expected_echo(case: Case, scalar_type: exact.ScalarType, input_stem: str = "
             echo["mp2"] = {"frozen_core": JsonNumber("0"), "memory_mib": JsonNumber("512")} | controls
         elif program == 'mahoqc-ci':
             echo['ci'] = ci_echo(document.get('ci'), system, output)
+        elif program == "mahoqc-cc":
+            echo["cc"] = cc_checks.cc_echo(document.get("cc", {}), document["method"].get("name"), scalar_type)
         elif program == "mahoqc-frequencies":
             echo["frequencies"] = {"masses": []} | document.get("frequencies", {})
         elif program == "mahoqc-optimize":

@@ -1,0 +1,9 @@
+{
+  "schema": {
+    "name": "mahoqc-molecule-provenance",
+    "version": 1
+  },
+  "kind": "literature",
+  "description": "Water with an O-H distance of 1.84345 bohr and an H-O-H angle of 110.565 degrees, the geometry of the published energies (R = 1.84345 bohr). Oxygen at the origin, hydrogen at x = +-1.84345 sin(55.2825 degrees), y = 1.84345 cos(55.2825 degrees), converted from bohr to angstrom with the CODATA 2022 Bohr radius 0.529177210544 angstrom and rounded to 20 decimal places.",
+  "reference": "helgaker-jorgensen-olsen-mest"
+}

@@ -859,7 +859,7 @@ def self_reference_problems(document: object, tag: str, where: str, comparison: 
                     read_integer(node, quantity.path)
                 else:
                     read_quantity(node, quantity.path, side_car_directory, expected)
-                    if ("file" in node and "value" not in node and "values" not in node
+                    if (isinstance(node, dict) and "file" in node and "value" not in node and "values" not in node
                             and quantity.path != "results.final_geometry"):
                         checked.add(quantity.path)
             except QuantityError as error:

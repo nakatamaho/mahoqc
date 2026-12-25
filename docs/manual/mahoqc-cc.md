@@ -28,7 +28,9 @@ jq '.results | [.energy.total.value, .cc.ccsd.total.value, .cc.triples.total.val
 ```
 
 This prints about −76.026765, −76.238021 and −76.241059 hartree. Leave `cc` out for CCSD with all electrons.
-For an open shell choose `uhf` or `rohf` and the multiplicity; nothing else changes.
+For an open shell choose `uhf` or `rohf` and the multiplicity; nothing else changes. Four [samples](../../samples/M000009/README.md)
+can be copied and run: [RHF](../../samples/M000009/cc-water-rhf/README.md), [frozen core](../../samples/M000009/cc-water-frozen/README.md),
+[UHF](../../samples/M000009/cc-nh2-uhf/README.md) and [ROHF](../../samples/M000009/cc-nh2-rohf/README.md).
 [`mahoqc-cc --version`](input-document.md#version) prints the version.
 
 <a id="input"></a>
@@ -154,9 +156,33 @@ The first failure is reported, in this order:
 A number that is not finite is a `numerical_failure` where it arises, a symmetry count beyond the range of integers `unsupported`, both with null location; `internal_error` is a defect of the program or lack of memory. The messages of `numerical_failure`
 name the check and, where they apply, the spin, the value and the limit. The memory of the triples is tested before the first CCSD iteration, so that a run does not fail for it after converging.
 
-What to do: `not_converged` — look at the two numbers; raise `cc.max_iterations` if they are close to the thresholds or were still falling, loosen the thresholds if the residual stays at the level of rounding, and suspect the reference if they do not fall.
-`cc.memory_mib` — raise the limit, lower `cc.diis_size`, or freeze the core. A small `gap` or a broken symmetry of the solution — choose another reference or subgroup.
+What to do, by the stage that the message names:
+
+- *`SCF did not converge`* (`not_converged`). Raise `method.max_iterations`, or try another starting guess or a wider scalar type. The keys and thresholds of CC do not help.
+- *`CCSD reference: ... metric defect`* (`numerical_failure`): the SCF orbitals are not orthonormal enough. This happens with **symmetry off** for ordinary molecules, for example acetylene and benzene in cc-pVDZ in `binary64` ([list](../verification/cc.md#reference-metric)). Leave symmetry on, which is the default. If the solution needs a smaller group, give [`symmetry.subgroup`](symmetry.md#subgroup-selection), for example `"C1"`, in place of `symmetry.enabled` false.
+  A wider type alone need not help, since the limit shrinks with it; a much smaller or less diffuse basis can.
+- *`Retained orthogonality failure`* and *`Invalid retained metric`* (`numerical_failure`) come from the SCF with symmetry. Some nearly dependent bases are refused in both ways, for example butadiyne in 6-31G and cc-pVDZ in `binary64`; then only another basis helps.
+- *`CCSD did not converge`* (`not_converged`). Look at the two numbers; raise `cc.max_iterations` if they are close to the thresholds or were still falling, loosen the thresholds if the residual stays at the level of rounding, and suspect the reference if they do not fall.
+- *`cc.memory_mib`*: raise the limit, lower `cc.diis_size`, or freeze the core.
+- *A small `gap`, or a solution that breaks the symmetry:* choose another reference or subgroup.
+
 The output directory is tested last, after the whole calculation: make it before a long run.
+
+<a id="limits-per-scalar-type"></a>
+## Limits per scalar type
+
+| Scalar type | Default residual threshold against what the iteration reached in [tests](../verification/cc.md#binary32-residual) |
+| --- | --- |
+| `binary32` | **Close to the limit of the arithmetic.** In 37 small systems of up to 140 basis functions the largest residual, once the iteration had come to rest, was between 1/9 of the threshold and 1.4 times it. Ethylene in cc-pVDZ needs between 16 and 61 iterations, depending on the processor, and larger molecules can end in `not_converged` although the energy no longer changes. Then give `cc_residual` a larger value: from $n=14$ retained orbitals on, for example $32\,e\,n$ ($3.8\cdot10^{-6}n$ hartree); for fewer this is smaller than the default. In the tests the correlation energies then differed from `binary64` by less than $10^{-5}$ hartree, while the Hartree–Fock energies of `binary32` are off by up to $1.3\cdot10^{-3}$. The value is an experience and no guarantee. Use `binary64` for results |
+| `binary64`, `binary128`, `mpfr` | At least [700 times](../verification/cc.md#solver-attainable-accuracy) above it; `binary64` is the production type |
+
+The norms in `symmetry` stay below `cc_forbidden` by a factor of 200 in `binary32` and of $10^7$ in `binary64` in all tests. A refusal points to a broken symmetry, to wrong labels or to a strong amplification of rounding. In `binary32` the check is [coarse](../verification/cc.md#forbidden-calibration).
+
+<a id="examples"></a>
+## Examples
+
+The [samples](../../samples/M000009/README.md) are inputs without values. The [regression cases](../../regressions/M000009/README.md) have reference results, among them the published energies of water (`cc-water-r-triples`, `cc-water-2r-triples`) and of CH2 (`cc-ch2-triplet-uhf`, `cc-ch2-triplet-rohf`, `cc-ch2-singlet-rhf`).
+RHF and UHF energies were [compared with another program](../verification/cc.md#external-cc-results); ROHF energies were not, since its documentation does not say how it treats such a reference.
 
 <a id="ccsd"></a>
 ## CCSD and CCSD(T)
@@ -187,7 +213,7 @@ Programs differ in this order, and the energies with it. MahoQC uses the definit
 In the study of [Lee and Taylor (1989)](../references/bibliography.md#lee-taylor-1989) values above 0.02 indicated that a single-determinant treatment deserves suspicion; this is an empirical level and not a test, and the program never warns because of it.
 `singles_norm` is another number: it is not divided by anything and counts both spins.
 
-**Symmetry.** The orbitals and labels come from the symmetric SCF, with its [final group](symmetry.md) after any automatic descent. It saves no work in the amplitude calculation; it is a check, `results.cc.symmetry`. A solution that breaks the symmetry needs a smaller group or `symmetry.enabled` false.
+**Symmetry.** The orbitals and labels come from the symmetric SCF, with its [final group](symmetry.md) after any automatic descent. It saves no work in the amplitude calculation; it is a check, `results.cc.symmetry`. A solution that breaks the symmetry needs a [smaller group](symmetry.md#subgroup-selection), down to C1; `symmetry.enabled` false also works, but [some molecules are then refused](#warnings-errors-and-exit-status).
 
 **Limits of the program.** Energies only: no density matrices, gradients, properties or excited states. All electron-repulsion integrals over the basis functions are kept in memory, about $8n^4$ bytes for $n$ functions in binary64. Real scalar types only.
 

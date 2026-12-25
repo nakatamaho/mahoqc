@@ -112,6 +112,35 @@ traces, discrete data and check states are. Rounding defects, limits, elements, 
 two runs are never compared. An archive preserves the whole output byte for byte, but it is a target only for the
 invariants listed here; agreement says nothing about every element of a file.
 
+<a id="cc-checks"></a>
+**CC checks** (M9). Every case of `mahoqc-cc` is also checked by [`cc_checks.py`](../../tools/mahoqc_regression/cc_checks.py). The echo of `cc` has all six
+members with their defaults and the formulation that ran, never `auto`; the thresholds have the five names of the SCF, `cc_residual`, `cc_energy_change`, `cc_metric` and `cc_forbidden`, the last null with symmetry off.
+
+*Checks within one output*, made for the new output and for the archive, also when an echo or a stored file is checked. $e$ is the spacing at one of the type:
+
+- The members of every object, and null exactly where the [output](cc.md#executable-contract) says so.
+- Number forms: every real number of `results.cc` and the four CC thresholds is a JSON number in binary32 and binary64 and a string in binary128 and MPFR; counts and orbital numbers are JSON integers.
+- Energies: the parts add up to the correlation energy and to the triples correction, and the totals contain the reference energy, within $16e$ times the largest magnitude among the terms and the sum. A fixed scale of one hartree would hide small terms in binary32. `reference_energy` is `energy.total`.
+- The iteration: rows numbered from one, no negative residual in any row, energy changes that are those of the energies within the same allowance, possible numbers of DIIS pairs, both thresholds met in the last row and in no earlier one, and the last row repeated in `solver` and `ccsd`.
+- The norms: `t1_diagnostic` is `singles_norm` divided by $\sqrt{2N_{\mathrm{corr}}}$ ([`CC-EQ-036`](../formulation/cc/cc.md#cc-eq-036)); the largest amplitudes are ordered and not above their norm; the forbidden norms are not above `cc_forbidden`, which follows from the norms.
+- The records of the largest amplitudes: exact members; spins `alpha` or `beta`, for a double alpha–alpha, alpha–beta or beta–beta, and in the closed-shell form alpha singles and alpha–beta doubles only; occupied numbers below the electrons of the spin and not frozen, virtual numbers from there to below `retained_count`; for equal spins both pairs increasing.
+- The reference: every limit is positive and follows from its scale, and every measured defect is within its limit; `reduction_limit` is `cc_metric` times $\max(1,s)$, $s$ the root of the sum of the squares of all `semicanonical` energies of the spin, within `cc_metric` times ($\sqrt2$ times `reduction_defect` plus $64es$), since the program takes the norm of both Fock blocks after the step, the levels plus the defect; every gap is above the gate; for ROHF the gaps and the defect are those of `semicanonical`; the numbers of orbitals follow from the electrons, the retained functions and `frozen_core`.
+- The memory: the limit is `memory_mib`, and the plans do not exceed it.
+
+*Files of the run.* The coefficients of the reference (`spatial` for RHF and ROHF, `alpha` and `beta` for UHF) and its densities are read: presence, shape, scalar type, size and checksum. The numbers of the coefficients are not compared, because their phases are free.
+
+*Comparison with the archive of the scalar type.* Exactly: model, formulation, frozen orbitals, numbers of active orbitals, planned bytes, and the groups, selection and occupations of the SCF. The three thresholds that do not depend on the amplitudes agree within a relative $2^{-20}$, so that a changed default is noticed.
+Norms, the diagnostic, scales, gaps, `fock_coupling` and semicanonical energies agree within 16 times the larger of the archived `cc_residual` and `orbital_gradient`.
+
+*Tolerances of `comparison.json`.* The same 16 times the threshold is a **calibrated change detector**, not a bound derived from [`CC-EQ-115`](../derivations/cc/cc.md#cc-eq-115). In binary64, $2.4\cdot10^{-10}$ hartree, it is below every part of every case that does not vanish at convergence; the smallest is $1.75\cdot10^{-9}$ hartree, the Fock part of the triples of Li. In binary32 it would exceed all correlation of Li, the only case of this type.
+That case has first-order [budgets](../verification/cc.md#li-binary32) for each observable instead, also for the two norms and `fock_coupling`: 3e-5 hartree for total energies, 1e-6 for the CCSD correlation energy and its parts, 4e-9 for the triples and their parts, 4.5e-4 and 3e-5 for `singles_norm` and `doubles_norm`, 2.1e-4 hartree for `fock_coupling`.
+`singles_norm` and `doubles_norm` are plain numbers in the output; a comparison specification may name these two paths, and only these, without a unit in the document. They count as dimensionless.
+
+*Comparison with other numbers.* Named cases are compared with the archive of the other formulation or model, with [full CI](../../regressions/M000009/README.md) for two electrons, whose triples must be exactly zero, and with the published full CI energy of water for the side on which CCSD(T) lies.
+Published values of `external-reference.json` are compared in binary64 within half a unit of the last printed digit and $10^{-9}$ hartree ([verification](../verification/cc.md#published-values)). The [external comparison](#external-reference) itself needs a tolerance not below half a unit, so its bound is twice as wide; for this reason the quantities with a published value have the tolerance $5\cdot10^{-7}$ hartree, and the reference and correlation energies beside them carry the narrow one.
+
+*What is not compared:* single amplitudes, the coefficients, the number of iterations, the rows of the history and rounding defects of two runs. *Not tested in binary32:* the singles part of CCSD and the singles and Fock parts of the triples of Li, if they are lost in all sums at once; they are smaller than the budgets.
+
 <a id="milestone-directories"></a>
 ### Milestone directories
 
@@ -538,6 +567,7 @@ lists and checks the element names in order against each document's own
 `input.system.geometry.atoms` and across the two documents. This is not
 validation of the full case echo or of unselected files.
 
+<a id="external-reference"></a>
 ### External reference
 
 ```json
@@ -789,7 +819,9 @@ for SCF and standalone symmetry samples. This permits a positive finite
 `symmetry_distance` even with implicit controls. `MP2_CAPABLE` selects
 `--mp2` for MP2 samples: the same override plus the owned `mp2` object in
 both reader passes. `CI_CAPABLE` similarly selects `--ci` and the `ci`
-object. Member checks belong to `mahoqc-mp2` and `mahoqc-ci` respectively.
+object, and `CC_CAPABLE` `--cc` and the `cc` object (M9), with `cc_residual`
+and `cc_energy_change` in addition, both of which must be positive. Other member checks belong to `mahoqc-mp2`, `mahoqc-ci` and `mahoqc-cc` respectively;
+the thresholds of MP2 and CI are not known to this reader.
 The converter example validates its calculation input here; its README
 supplies the separate export request. Other modes of the sample reader do
 not accept that override, regardless of the input sections.
@@ -797,7 +829,7 @@ not accept that override, regardless of the input sections.
 `io_check_input` exits with 0 for a valid input, 1 for an invalid one or one
 that cannot be read, with the error kind, location, and message, and 2 for a
 usage error. Its own tests (`io-check-input-valid`, `io-check-input-rejects`,
-`io-check-input-usage`, `io-check-input-usage-two-inputs`) check the exit status
+`io-check-input-usage`, `io-check-input-usage-two-inputs`, `io-check-input-cc-threshold-*`) check the exit status
 and the output together, because the tests of the samples rely on the exit
 status.
 

@@ -1,6 +1,6 @@
 # `mahoqc-mp2`
 
-Verified at M8
+Verified at M9
 
 Run a fresh closed-shell RHF or unrestricted UHF calculation and add the
 conventional second-order correlation energy. **Read `results.mp2.total`
@@ -137,6 +137,8 @@ at `mp2.memory_mib`. Both are `invalid_input`.
 An unrepresentable tensor extent is `unsupported`. Insufficient achieved
 convergence, metric or symmetry failures in MP2, inverted or unresolved
 reference gaps, denominator or arithmetic failures are `numerical_failure`.
+The metric test (`MP2 alpha metric`) refuses some ordinary molecules with symmetry off, and some nearly
+dependent bases fail in both ways, as in [`mahoqc-cc`](mahoqc-cc.md#warnings-errors-and-exit-status), which says what to do.
 Unexpected allocation or internal mapping failures are `internal_error`.
 These errors and nonconvergence have null location. Calculation failures
 publish no results or success files. A late `io_failure` at `output.directory`

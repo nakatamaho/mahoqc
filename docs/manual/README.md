@@ -1,11 +1,11 @@
 # MahoQC user manual
 
-Verified at M8
+Verified at M9
 
 See the
-[worked examples](getting-started.md), the [CI](../../samples/M000007/README.md) and
-[density matrix](../../samples/M000008/README.md) samples, and the verification records of
-[M7](../verification/ci.md#regression-cases) and [M8](../verification/rdm.md#record-part-f).
+[worked examples](getting-started.md), the [CI](../../samples/M000007/README.md),
+[density matrix](../../samples/M000008/README.md) and [coupled-cluster](../../samples/M000009/README.md) samples, and the verification records of
+[M7](../verification/ci.md#regression-cases), [M8](../verification/rdm.md#record-part-f) and [M9](../verification/cc.md#record-part-g).
 
 This manual is for people who run the MahoQC executables. It describes what
 each executable does, every input key, every output member, the side-car
@@ -21,8 +21,7 @@ design document differ, the design document is authoritative; please report
 the difference. The manual covers M0–M5 and [conventional MP2](mahoqc-mp2.md)
 through M6 part E, plus [CI](mahoqc-ci.md) and [FCIDUMP export](mahoqc-fcidump.md)
 through M7 part G and [CI density matrices](mahoqc-ci.md#reduced-density-matrices)
-of M8 part F, and [coupled cluster](mahoqc-cc.md) of M9 part F, whose samples and regression
-cases are still to come. Milestone status is tracked in
+of M8 part F, and [coupled cluster](mahoqc-cc.md) through M9 part G. Milestone status is tracked in
 [`ROADMAP.md`](../../ROADMAP.md), not inferred from manual coverage.
 
 <a id="how-to-read-it"></a>
@@ -61,7 +60,7 @@ verification record).
 | [mahoqc-ci.md](mahoqc-ci.md) | `mahoqc-ci`: spin-selected CIS, CISD, CASCI and full CI (M7 part F), reduced density matrices (M8 part E) |
 | [mahoqc-fcidump.md](mahoqc-fcidump.md) | `mahoqc-fcidump`: export a CI Hamiltonian (M7 part F) |
 | [mahoqc-mp2.md](mahoqc-mp2.md) | `mahoqc-mp2`: unscaled RHF or UHF MP2 energy with optional frozen core ([M6 samples](../../samples/M000006/README.md)) |
-| [mahoqc-cc.md](mahoqc-cc.md) | `mahoqc-cc`: CCSD and CCSD(T) energies for RHF, UHF and ROHF references with optional frozen core (M9 part F) |
+| [mahoqc-cc.md](mahoqc-cc.md) | `mahoqc-cc`: CCSD and CCSD(T) energies for RHF, UHF and ROHF references with optional frozen core (M9 part F; [samples](../../samples/M000009/README.md)) |
 | [mahoqc-frequencies.md](mahoqc-frequencies.md) | `mahoqc-frequencies`: harmonic analysis of finite differences of Hartree–Fock gradients, with isotope overrides (M5 part D) |
 | [mahoqc-optimize.md](mahoqc-optimize.md) | `mahoqc-optimize`: geometry optimization by trust-region BFGS in Cartesian coordinates with analytic Hartree–Fock gradients, with or without symmetry (M5 part C) |
 

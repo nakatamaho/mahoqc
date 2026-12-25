@@ -1,6 +1,6 @@
 # The input document
 
-Verified at M8
+Verified at M9
 
 Each calculation reads one `mahoqc-input` JSON document, version 2.
 The [FCIDUMP converter](mahoqc-fcidump.md#input) instead reads a request

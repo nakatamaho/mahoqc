@@ -41,7 +41,9 @@ concurrency:
 # the M5 binary64 and M6 binary64 regression cases and M6 samples, and the
 # M7 regressions, samples and part A typed, verifier and symbolic tests (ci-spaces, ci-oracle-spaces,
 # symbolic-ci), the solver test (ci-solver) and the binary32 case on a second
-# OpenBLAS kernel (ci-precision-nehalem), and the M8 regressions and samples.
+# OpenBLAS kernel (ci-precision-nehalem), the M8 regressions and samples, and the
+# M9 regressions, samples and tests of cc, those that a missing mpmath or locale
+# would skip (cc-oracle-fixture, cc-oracle-core-root, cc-executable-hostile) included.
 # SymPy is installed for the symbolic verification, which is skipped,
 # and so fails the job, without it. Every configure step names the interpreter of the apt
 # packages, /usr/bin/python3, so that another python3 first on PATH, without
@@ -191,6 +193,67 @@ jobs:
             --require regression:density-fci-water:binary64
             --require regression:density-precision:binary32
             --require regression:density-precision:binary64
+            --require regression:cc-ch2-singlet-blocks:binary64
+            --require regression:cc-ch2-singlet-rhf:binary64
+            --require regression:cc-ch2-triplet-rohf:binary64
+            --require regression:cc-ch2-triplet-uhf:binary64
+            --require regression:cc-h2-rhf-fci:binary64
+            --require regression:cc-h2-uhf-triplet:binary64
+            --require regression:cc-li-rohf-binary128:binary64
+            --require regression:cc-lih-rhf-mpfr:binary64
+            --require regression:cc-methane-split-core:binary64
+            --require regression:cc-n-rohf-core:binary64
+            --require regression:cc-n2-rhf-core:binary64
+            --require regression:cc-nh2-rohf-all:binary64
+            --require regression:cc-nh2-rohf-core:binary64
+            --require regression:cc-nh2-uhf-all:binary64
+            --require regression:cc-nh2-uhf-closed:binary64
+            --require regression:cc-nh2-uhf-core:binary64
+            --require regression:cc-o2-rohf-core:binary64
+            --require regression:cc-water-2r-blocks:binary64
+            --require regression:cc-water-2r-ccsd:binary64
+            --require regression:cc-water-2r-core:binary64
+            --require regression:cc-water-2r-core-blocks:binary64
+            --require regression:cc-water-2r-triples:binary64
+            --require regression:cc-water-r-blocks:binary64
+            --require regression:cc-water-r-ccsd:binary64
+            --require regression:cc-water-r-core:binary64
+            --require regression:cc-water-r-core-blocks:binary64
+            --require regression:cc-water-r-memory:binary64
+            --require regression:cc-water-r-triples:binary64
+            --require regression:cc-water-rhf-exhausted:binary64
+            --require regression:ci-h2-singlet-fci:binary64
+            --require regression:ci-h2-triplet-fci:binary64
+            --require regression:cc-li-rohf-binary128:binary32
+            --require sample:cc-water-rhf
+            --require sample:cc-water-frozen
+            --require sample:cc-nh2-uhf
+            --require sample:cc-nh2-rohf
+            --require cc-contraction
+            --require cc-residual
+            --require cc-closed-shell
+            --require cc-solver
+            --require cc-memory
+            --require cc-molecules
+            --require cc-reference
+            --require cc-ch2
+            --require cc-ch2-singlet
+            --require cc-triples
+            --require cc-water-R
+            --require cc-water-2R
+            --require cc-water-triples-R
+            --require cc-water-triples-2R
+            --require cc-oracle-fixture
+            --require cc-oracle-h3
+            --require cc-oracle-core
+            --require cc-oracle-core-root
+            --require cc-oracle-triples
+            --require cc-executable-schema
+            --require cc-executable-hostile
+            --require cc-executable-order
+            --require executables-version
+            --require symbolic-cc
+            --require symbolic-cc-order
             --require sample:ci-casci-water
             --require sample:ci-cis-water
             --require sample:ci-cisd-water
@@ -468,6 +531,13 @@ jobs:
           --require regression:density-precision:binary128
           --require regression:density-precision:mpfr-256
           --require ci-spaces-mpfr
+          --require regression:cc-li-rohf-binary128:binary128
+          --require regression:cc-lih-rhf-mpfr:mpfr-256
+          --require cc-solver-mpfr
+          --require cc-triples-mpfr
+          --require cc-executable-results-binary128
+          --require cc-executable-results-mpfr-closed
+          --require cc-executable-results-mpfr-rohf
           $M3_REQUIRED_TESTS
           build
         env:
@@ -542,7 +612,7 @@ jobs:
   # oracles are Python programs; the Boys function on the full grid and the
   # whole binary32 adequacy series run test programs of MahoQC, which are built
   # (binary32 and binary64, the default configuration). The extended symbolic
-  # verification of M7 (symbolic-ci-long) is required as well.
+  # verification of M7 and M9 (symbolic-ci-long, symbolic-cc-long) is required as well.
   long:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     runs-on: ubuntu-26.04
@@ -568,4 +638,5 @@ jobs:
           --require integrals-boys-full-grid
           --require system-binary32_adequacy-full-series
           --require symbolic-ci-long
+          --require symbolic-cc-long
           build -L long

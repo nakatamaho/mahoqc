@@ -13,6 +13,9 @@ docs/design/side-car-format.md:
                     layout "rdm_spin_blocks" with "packing":
                     { "order": k, "orbitals": n }
 
+The members PLAIN_NUMBERS of `results.cc.amplitudes` are numbers without an
+object and are read as dimensionless scalars.
+
 Every element is returned as an exact Fraction, or a pair of Fractions for a
 complex element.
 """
@@ -46,6 +49,10 @@ def _int64_value(value: JsonNumber) -> int | None:
 
 PLAIN_FILE_NAME = re.compile(r"[A-Za-z0-9_\-][A-Za-z0-9_.\-]*")
 SHA256_HEX = re.compile(r"[0-9a-f]{64}")
+
+# Dimensionless results that the output schema of mahoqc-cc gives as plain numbers
+# and that a comparison specification may name. Anywhere else a unit is required.
+PLAIN_NUMBERS = ("results.cc.amplitudes.singles_norm", "results.cc.amplitudes.doubles_norm")
 
 Element = Union[Fraction, Tuple[Fraction, Fraction]]
 
@@ -154,12 +161,14 @@ def read_quantity(node: object, path: str, side_car_directory: Path | None,
 
 def _read_quantity(node: object, path: str, side_car_directory: Path | None,
                    scalar_type: exact.ScalarType | None, spin_blocks: bool) -> Quantity:
+    binary = scalar_type.name if scalar_type is not None and scalar_type.is_binary else None
+    if path in PLAIN_NUMBERS and not isinstance(node, dict):
+        return Quantity("dimensionless", None, False, [_element(node, False, path, binary)])
     if not isinstance(node, dict) or "unit" not in node:
         raise QuantityError(f"{path}: not a quantity (an object with a unit)")
     unit = node["unit"]
     if not isinstance(unit, str):
         raise QuantityError(f"{path}.unit: the unit is a string")
-    binary = scalar_type.name if scalar_type is not None and scalar_type.is_binary else None
     if path == "results.final_geometry":
         # Comparison checks identities against both echoes before measuring.
         atoms = node.get("atoms")

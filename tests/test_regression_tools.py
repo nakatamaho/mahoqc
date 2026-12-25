@@ -39,7 +39,7 @@ TOOLS = ROOT / "tools"
 FIXTURES = ROOT / "tests" / "fixtures" / "regression-tools"
 sys.path.insert(0, str(TOOLS))
 
-from mahoqc_regression import ci_checks, density_checks, exact, jsontext  # noqa: E402
+from mahoqc_regression import cc_checks, ci_checks, density_checks, exact, jsontext  # noqa: E402
 from mahoqc_regression.compare import (ROUNDING_ERROR, compare_with_external_reference,  # noqa: E402
                                        compare_with_self_reference)
 from mahoqc_regression.documents import (CURRENT_VERSIONS, DocumentError, case_name_problem, parse_comparison,  # noqa: E402
@@ -47,7 +47,7 @@ from mahoqc_regression.documents import (CURRENT_VERSIONS, DocumentError, case_n
 from mahoqc_regression.jsontext import JsonError, JsonNumber, dump_bytes, load_file, loads  # noqa: E402
 from mahoqc_regression import migration  # noqa: E402
 from mahoqc_regression.migration import Migration, MigrationError, plan, write  # noqa: E402
-from mahoqc_regression.documents import first_difference, self_reference_problems  # noqa: E402
+from mahoqc_regression.documents import first_difference, integer_value, self_reference_problems  # noqa: E402
 from mahoqc_regression.quantities import QuantityError, output_side_car_directory, read_quantity  # noqa: E402
 from mahoqc_regression.tree import (Case, Tree, check_output, expected_echo, input_for_scalar_type,  # noqa: E402
                                     run_case, scratch_directory)
@@ -530,6 +530,548 @@ def test_density_files() -> None:
         half = len(values) // 2
         return [x * 0.9 ** 0.5 for x in values[:half]] + [x * 1.1 ** 0.5 for x in values[half:]]
     expect_density("a norm moved between the spins", verdict(pairs, pair, shift), "alpha norm of the elements")
+
+
+class CcRun(DensityRun):
+    """An archive of an M9 case as the output of a run, checked as run-regression does."""
+
+    def verdict(self, change, files: Path | None = None, saved: dict | None = None) -> str | None:
+        result = types.SimpleNamespace(document=self.changed(change), side_car_directory=files or self.files)
+        return raises(lambda: cc_checks.check_cc(self.case, result, saved or self.archive), DocumentError)
+
+
+def test_cc_checks() -> None:
+    """The M9 checks (regression-harness.md, "CC checks") accept every archive against
+    itself and detect each change. Every change is made in the archive, so that nothing
+    but the named member is wrong."""
+    names = [name for name, milestone in Tree(ROOT / "regressions").case_milestones().items()
+             if milestone == "M9" and name.startswith("cc-")]
+    runs = {}
+    for name in names:
+        case = Tree(ROOT / "regressions").load_case(name)
+        for tag in case.comparison.success_tags:
+            run = runs[name if tag == "binary64" else tag] = CcRun(name, tag)
+            for what, message in (("checks", run.verdict(lambda d: None)), ("echo", run.echo_verdict(lambda d: None))):
+                check(f"cc: archive {name} {tag}, {what}", message is None, str(message))
+    rhf, uhf, rohf = runs["cc-water-r-triples"], runs["cc-nh2-uhf-core"], runs["cc-nh2-rohf-core"]
+    ccsd, stretched, mpfr = runs["cc-water-r-ccsd"], runs["cc-water-2r-triples"], runs["mpfr-256"]
+    triplet, h2, ch2 = runs["cc-h2-uhf-triplet"], runs["cc-h2-rhf-fci"], runs["cc-ch2-triplet-rohf"]
+    single, quadruple = runs["binary32"], runs["binary128"]  # Li
+
+    def cc(d: dict) -> dict:
+        return d["results"]["cc"]
+
+    def at(path: str):
+        """A function giving the object and the key of a path below results.cc."""
+        def find(d: dict) -> tuple:
+            node, *keys = cc(d), *(int(k) if k.lstrip("-").isdigit() else k for k in path.split("."))
+            for key in keys[:-1]:
+                node = node[key]
+            return node, keys[-1]
+        return find
+
+    def put(path: str, value):
+        def change(d: dict) -> None:
+            node, key = at(path)(d)
+            node[key] = value
+        return change
+
+    def shift(path: str, amount: float):
+        """Adds to a number, or to the value of a quantity."""
+        def change(d: dict) -> None:
+            node, key = at(path)(d)
+            if isinstance(node[key], dict):
+                node, key = node[key], "value"
+            shifted(node, key, amount)
+        return change
+
+    def scale(path: str, factor: float):
+        def change(d: dict) -> None:
+            node, key = at(path)(d)
+            if isinstance(node[key], dict):
+                node, key = node[key], "value"
+            node[key] = number(repr(float(node[key].text) * factor))
+        return change
+
+    def threshold(key: str, factor: float):
+        def change(d: dict) -> None:
+            d["thresholds"][key] = number(repr(float(d["thresholds"][key].text) * factor))
+        return change
+
+    def every(*changes):
+        def change(d: dict) -> None:
+            for one in changes:
+                one(d)
+        return change
+
+    def last_row(d: dict) -> None:
+        cc(d)["solver"]["history"].pop()
+
+    def stalled(d: dict) -> None:
+        """The last row but one meets both thresholds, so that the run should have ended there."""
+        rows = cc(d)["solver"]["history"]
+        rows[-2] |= {"correlation_energy": rows[-3]["correlation_energy"], "residual": rows[-1]["residual"],
+                     "energy_change": {"value": number("0.0"), "unit": "hartree"}}
+
+    def stationary_scale(d: dict, given: float | None = None) -> None:
+        """Another scale with the limit 8 sqrt(e) times it."""
+        node = cc(d)["reference_checks"]["stationarity"]
+        shifted(node["scale"], "value", 1e-9 if given is None else given - float(node["scale"]["value"].text))
+        node["limit"]["value"] = number(repr(float(node["scale"]["value"].text) * 2.0 ** -23))
+
+    def spectrum_scale(d: dict) -> None:
+        cc(d)["reference_checks"]["spectrum"] |= {
+            "scale": {"value": number("0.5"), "unit": "hartree"},
+            **{key: {"value": number(repr(2.0 ** -24)), "unit": "hartree"} for key in ("resolution", "gate")}}
+
+    def unsafe_resolution(d: dict) -> None:
+        """The other sign, with the gate that then follows from the defect alone."""
+        node = cc(d)["reference_checks"]["spectrum"]
+        node["resolution"]["value"] = number("-" + node["resolution"]["value"].text)
+        node["gate"]["value"] = number(repr(4 * float(node["defect"]["value"].text)))
+
+    def two_levels(d: dict) -> None:
+        """Two levels moved so that the norm of all, and with it reduction_limit, stays."""
+        values = cc(d)["semicanonical"]["beta"]["virtual_energies"]["values"]
+        ratio = float(values[-1].text) / float(values[-2].text)
+        shifted(values, -1, 1e-9)
+        shifted(values, -2, -1e-9 * ratio)
+
+    def quoted(*path):
+        """The number at the end of the path as a string, or a string as a number."""
+        def change(d: dict) -> None:
+            node = d
+            for key in path[:-1]:
+                node = node[key]
+            old = node[path[-1]]
+            node[path[-1]] = old.text if isinstance(old, JsonNumber) else number(old)
+        return change
+
+    def double(spins: str, occupied: tuple, virtual: tuple):
+        """The largest double with other spins and orbitals."""
+        def change(d: dict) -> None:
+            cc(d)["amplitudes"]["largest_doubles"][0] |= {
+                "spins": [{"a": "alpha", "b": "beta"}[s] for s in spins],
+                "occupied": [number(str(k)) for k in occupied], "virtual": [number(str(k)) for k in virtual]}
+        return change
+
+    zero, zero_count, hartree = number("0.0"), number("0"), {"value": number("0.5"), "unit": "hartree"}
+    history = "solver.history."
+    no_energy = [put(f"ccsd.{key}.value", zero) for key in ("correlation", "singles", "same_spin", "opposite_spin")]
+    no_energy += [lambda d: at("ccsd.total")(d)[0].update(total=cc(d)["reference_energy"]),
+                  lambda d: put("triples.total.value", number(repr(float(cc(d)["reference_energy"]["value"].text) + float(
+                      cc(d)["triples"]["correction"]["value"].text))))(d)]
+    # One member more in every object.
+    for path in ("", "ccsd", "triples", "solver", "solver.history.2", "amplitudes", "alpha", "beta", "reference_checks",
+                 "reference_checks.spectrum", "reference_checks.stationarity", "reference_checks.stationarity.blocks",
+                 "reference_checks.metric_defect", "reference_checks.metric_defect.scf",
+                 "reference_checks.metric_defect.semicanonical", "reference_checks.fock_coupling", "semicanonical",
+                 "semicanonical.alpha", "semicanonical.beta.occupied_energies", "semicanonical.alpha.virtual_energies", "symmetry",
+                 "memory", "memory.planned_bytes", "ccsd.total"):
+        message = rohf.verdict(put(f"{path}.other" if path else "other", zero))
+        check(f"cc: one more member of {path or 'results.cc'}", message is not None and "has wrong members" in message,
+              str(message))
+
+    changes = [
+        # The record of one run.
+        ("model", rhf, put("model", "ccsd"), "differ from the echo"),
+        ("formulation", rhf, put("formulation", "spin_orbital"), "differ from the echo"),
+        ("a member of results.cc", rhf, lambda d: cc(d).pop("memory"), "results.cc has wrong members"),
+        ("the unit of an energy", rhf, put("ccsd.total", {"value": number("-76.2"), "unit": "ev"}), "in hartree"),
+        ("reference energy", rhf, shift("reference_energy", 1e-6), "reference_energy is not energy.total"),
+        ("a part of CCSD", rhf, shift("ccsd.same_spin", 1e-12), "the parts of CCSD"),
+        ("the CCSD total", rhf, shift("ccsd.total", 1e-11), "the CCSD total"),
+        ("triples null", rhf, put("triples", None), "triples are null"),
+        ("triples for CCSD", ccsd, put("triples", {}), "triples are null"),
+        ("a part of the triples", rhf, shift("triples.fock", 1e-12), "the parts of the triples"),
+        ("the CCSD(T) total", rhf, shift("triples.total", 1e-11), "the CCSD(T) total"),
+        ("plan of the triples null", rhf, put("memory.planned_bytes.triples", None), "the plan of the triples"),
+        ("memory limit", rhf, put("memory.limit_bytes", number(str(2 ** 30))), "the memory limit"),
+        ("plan above the limit", rhf, put("memory.planned_bytes.ccsd", number(str(2 ** 40))), "the memory limit"),
+        ("plan negative", rhf, put("memory.planned_bytes.ccsd", number("-8")), "is not a count"),
+        ("plan not a count", rhf, put("memory.planned_bytes.ccsd", number("1.5")), "is not a count"),
+        ("warning about the spin", rohf, lambda d: d["warnings"].clear(), "the warning about the spin"),
+        ("cc_forbidden null", rhf, lambda d: d["thresholds"].update(cc_forbidden=None), "cc_forbidden is null"),
+        # The iteration.
+        ("iterations", rhf, put("solver.iterations", number("3")), "number of iterations"),
+        ("number of a row", rhf, put(history + "3.iteration", number("9")), "not numbered from one"),
+        ("one DIIS pair", rhf, put(history + "4.diis_pairs", number("1")), "DIIS pairs"),
+        ("DIIS pairs above the rows", rhf, put(history + "3.diis_pairs", number("4")), "DIIS pairs"),
+        ("DIIS pairs above the limit", rhf, put(history + "-1.diis_pairs", number("9")), "DIIS pairs"),
+        ("energy change in row 1", rhf, put(history + "0.energy_change", hartree), "the first row"),
+        ("an energy change", rhf, shift(history + "5.energy_change", 1e-9), "energy change of row 6"),
+        ("residual above its threshold", rhf, every(put(history + "-1.residual", hartree), put("solver.residual", hartree)),
+         "against the two thresholds"),
+        ("converged too late", rhf, stalled, "against the two thresholds"),
+        ("a row left out", rhf, every(last_row, lambda d: cc(d)["solver"].update(
+            iterations=number(str(len(cc(d)["solver"]["history"]))))), "against the two thresholds"),
+        ("sign of the residual in row 2", rhf, put(history + "1.residual.value", number("-1.0")), "row 2 has a negative residual"),
+        ("sign of the residual in row 2 of Li", single, put(history + "1.residual.value", number("-1.0")),
+         "row 2 has a negative residual"),
+        ("sign of the last residual", ccsd, every(put(history + "-1.residual.value", number("-1.0e-12")),
+                                                  put("solver.residual.value", number("-1.0e-12"))), "has a negative residual"),
+        ("residual of the last row", rhf, scale("solver.residual", 0.5), "solver.residual is not that"),
+        ("energy change of the last row", rhf, scale("solver.energy_change", 0.5), "solver.energy_change is not that"),
+        ("energy of the history", rhf, every(shift("ccsd.correlation", 1e-10), shift("ccsd.total", 1e-10),
+                                             shift("ccsd.singles", 1e-10), shift("triples.total", 1e-10)),
+         "the last energy of the history"),
+        ("empty history", rhf, every(put("solver.history", []), put("solver.iterations", number("0"))), "an empty history"),
+        ("empty history with a residual", rhf, every(put("solver.history", []), put("solver.iterations", number("0")),
+                                                     put("solver.energy_change", None), *no_energy), "an empty history"),
+        ("empty history with an energy change", rhf, every(put("solver.history", []), put("solver.iterations", number("0")),
+                                                           put("solver.residual", None), *no_energy), "an empty history"),
+        ("empty history with an energy", rhf, every(put("solver.history", []), put("solver.iterations", number("0")),
+                                                    put("solver.residual", None), put("solver.energy_change", None)),
+         "an empty history"),
+        # The amplitudes.
+        ("negative norm", rhf, put("amplitudes.singles_norm", number("-0.1")), "a negative norm"),
+        ("t1_diagnostic", rhf, scale("amplitudes.t1_diagnostic", 1.0001), "t1_diagnostic is not that"),
+        ("t1_diagnostic for UHF", uhf, put("amplitudes.t1_diagnostic", zero), "must be null"),
+        ("negative t1_diagnostic", rhf, scale("amplitudes.t1_diagnostic", -1), "t1_diagnostic is not that"),
+        ("an amplitude above the norm", rhf, put("amplitudes.largest_doubles.0.value", number("0.9")), "do not fit the norm"),
+        ("an amplitude that is zero", rhf, put("amplitudes.largest_doubles.-1.value", zero), "do not fit the norm"),
+        ("an amplitude null", rhf, put("amplitudes.largest_doubles.-1.value", None), "is not a number"),
+        ("order of the amplitudes", rhf, lambda d: cc(d)["amplitudes"]["largest_doubles"].reverse(), "do not fit the norm"),
+        ("six amplitudes", rhf, lambda d: cc(d)["amplitudes"]["largest_doubles"].append(
+            cc(d)["amplitudes"]["largest_doubles"][-1]), "do not fit the norm"),
+        ("no amplitudes", rhf, lambda d: cc(d)["amplitudes"]["largest_singles"].clear(), "do not fit the norm"),
+        ("forbidden amplitudes", rhf, put("symmetry.forbidden_doubles", number("1e-6")), "above cc_forbidden"),
+        ("limit of the forbidden amplitudes", rhf, threshold("cc_forbidden", 1.001), "cc_forbidden is not that"),
+        ("single without occupied", rhf, lambda d: cc(d)["amplitudes"]["largest_singles"][0].pop("occupied"),
+         "largest_singles has wrong members"),
+        ("one more member of a single", rhf, put("amplitudes.largest_singles.0.other", zero), "largest_singles has wrong members"),
+        ("one more member of a double", rhf, put("amplitudes.largest_doubles.0.other", zero), "largest_doubles has wrong members"),
+        ("a single among the doubles", rhf, lambda d: cc(d)["amplitudes"]["largest_doubles"].__setitem__(
+            0, cc(d)["amplitudes"]["largest_singles"][0]), "largest_doubles has wrong members"),
+        ("beta single in closed shell", rhf, put("amplitudes.largest_singles.0.spin", "beta"), "largest_singles: the spins"),
+        ("unknown spin", uhf, put("amplitudes.largest_singles.0.spin", "up"), "largest_singles: the spins"),
+        ("beta-alpha double", uhf, double("ba", (2, 2), (6, 6)), "largest_doubles: the spins"),
+        ("alpha-alpha double in closed shell", rhf, double("aa", (1, 2), (6, 7)), "largest_doubles: the spins"),
+        ("three spins", uhf, put("amplitudes.largest_doubles.0.spins", ["alpha"] * 3), "not two of each"),
+        ("one occupied orbital in a double", uhf, put("amplitudes.largest_doubles.0.occupied", [number("2")]), "not two of each"),
+        ("one virtual orbital in a double", uhf, put("amplitudes.largest_doubles.0.virtual", number("6")), "not two of each"),
+        ("virtual orbitals above the retained ones", rhf, double("ab", (2, 2), (99, 99)), "99 is not a virtual orbital"),
+        ("first number after the virtual orbitals", rohf, double("ab", (2, 2), (6, 13)), "13 is not a virtual orbital"),
+        ("occupied orbital as virtual", rohf, double("ab", (2, 2), (4, 6)), "4 is not a virtual orbital"),
+        ("virtual orbital as occupied, of beta only", rohf, double("ab", (4, 4), (6, 6)), "4 is not an active occupied orbital"),
+        ("frozen orbital in a single", rohf, put("amplitudes.largest_singles.0.occupied", zero_count),
+         "0 is not an active occupied orbital"),
+        ("order of the occupied pair", uhf, double("aa", (2, 1), (6, 7)), "equal spins is not increasing"),
+        ("order of the virtual pair", uhf, double("bb", (1, 2), (7, 7)), "equal spins is not increasing"),
+        ("orbital number as a string", rhf, put("amplitudes.largest_singles.0.virtual", "6"), "is not a count"),
+        # Number forms.
+        ("norm as a string", rhf, quoted("results", "cc", "amplitudes", "doubles_norm"), "doubles_norm has not the number form"),
+        ("amplitude as a string", rhf, quoted("results", "cc", "amplitudes", "largest_doubles", 0, "value"),
+         "largest_doubles has not the number form"),
+        ("energy as a string", rhf, quoted("results", "cc", "ccsd", "same_spin", "value"), "same_spin has not the number form"),
+        ("threshold as a string", rhf, quoted("thresholds", "cc_metric"), "cc_metric has not the number form"),
+        ("level as a string", rohf, quoted("results", "cc", "semicanonical", "beta", "virtual_energies", "values", 0),
+         "has not the number form"),
+        ("energy as a string in binary32", single, quoted("results", "cc", "triples", "fock", "value"),
+         "fock has not the number form"),
+        ("energy as a number in binary128", quadruple, quoted("results", "cc", "triples", "fock", "value"),
+         "fock has not the number form"),
+        ("norm as a number in mpfr", mpfr, quoted("results", "cc", "amplitudes", "singles_norm"), "has not the number form"),
+        # Each limit is positive.
+        *((f"{key} zero", rhf, lambda d, k=key: d["thresholds"].update({k: zero}), f"{key} is not positive")
+          for key in ("cc_residual", "cc_energy_change", "cc_metric", "cc_forbidden")),
+        ("resolution zero", rohf, every(put("reference_checks.spectrum.resolution.value", zero),
+                                        put("reference_checks.spectrum.gate.value", number(repr(4 * float(
+                                            cc(rohf.archive)["reference_checks"]["spectrum"]["defect"]["value"].text))))),
+         "the resolution is not positive"),
+        ("sign of the resolution", rhf, unsafe_resolution, "the resolution is not positive"),
+        ("stationarity limit zero", rohf, put("reference_checks.stationarity.limit.value", zero),
+         "the stationarity limit is not positive"),
+        ("sign of the stationarity limit", rohf, scale("reference_checks.stationarity.limit", -1),
+         "the stationarity limit is not positive"),
+        ("reduction_limit zero", rohf, put("semicanonical.beta.reduction_limit.value", zero),
+         "the reduction_limit of beta is not positive"),
+        ("reduction_limit of 1 hartree", rohf, put("semicanonical.alpha.reduction_limit.value", number("1.0")),
+         "the reduction_limit of alpha is not that of its levels"),
+        ("reduction_limit", rohf, scale("semicanonical.beta.reduction_limit", 1.001),
+         "the reduction_limit of beta is not that of its levels"),
+        ("smaller reduction_limit", rohf, scale("semicanonical.beta.reduction_limit", 0.999),
+         "the reduction_limit of beta is not that of its levels"),
+        # Sums smaller than the spacing at one hartree.
+        ("sign of the connected triples of Li", single, scale("triples.connected", -1), "the parts of the triples"),
+        # The reference.
+        ("negative defect", rhf, scale("reference_checks.spectrum.defect", -1), "the gate is not"),
+        ("scale below one", rhf, spectrum_scale, "the gate is not"),
+        ("stationarity scale below one", rhf, lambda d: stationary_scale(d, 0.5), "the stationarity limit is not"),
+        ("gate", rhf, scale("reference_checks.spectrum.gate", 2), "the gate is not"),
+        ("resolution and gate", rhf, every(scale("reference_checks.spectrum.resolution", 2),
+                                           scale("reference_checks.spectrum.gate", 2)), "the resolution is not"),
+        ("stationarity limit", rhf, scale("reference_checks.stationarity.limit", 2), "the stationarity limit is not"),
+        ("stationarity", rohf, put("reference_checks.stationarity.blocks.beta_closed_open", hartree), "above the stationarity"),
+        ("blocks of another method", uhf, lambda d: at("reference_checks.stationarity.blocks")(d)[0].update(
+            blocks=cc(rohf.archive)["reference_checks"]["stationarity"]["blocks"]), "stationarity.blocks has wrong"),
+        ("metric", rhf, put("reference_checks.metric_defect.scf.beta", number("1e-3")), "the scf metric is above"),
+        ("semicanonical metric", rohf, put("reference_checks.metric_defect.semicanonical.alpha", number("1e-3")),
+         "the semicanonical metric is above"),
+        ("semicanonical metric missing", rhf, lambda d: cc(d)["reference_checks"]["metric_defect"].pop("semicanonical"),
+         "metric_defect has wrong members"),
+        ("semicanonical metric for UHF", uhf, put("reference_checks.metric_defect.semicanonical", {}), "metric without ROHF"),
+        ("negative fock_coupling", rhf, put("reference_checks.fock_coupling.beta.value", number("-1e-12")),
+         "a negative fock_coupling"),
+        ("semicanonical for UHF", uhf, put("semicanonical", {}), "orbitals without ROHF"),
+        ("frozen orbitals", rhf, put("alpha.frozen", [zero]), "the frozen orbitals"),
+        ("frozen orbitals above the occupied ones", rohf, put("beta.frozen", [number("4")]), "the frozen orbitals"),
+        ("one more frozen orbital", rohf, put("beta.frozen", [number("0"), number("1")]), "the frozen orbitals"),
+        ("active occupied orbitals", uhf, put("alpha.active_occupied", number("5")), "the active orbitals"),
+        ("active orbitals", rhf, put("beta.active_virtual", number("18")), "the active orbitals"),
+        ("gap null", rhf, put("alpha.gap", None), "alpha gap is null"),
+        ("freeze_gap without a core", rhf, put("beta.freeze_gap", hartree), "beta freeze_gap is null"),
+        ("gap below the gate", rhf, put("beta.gap", {"value": number("1e-7"), "unit": "hartree"}), "not above the gate"),
+        ("a level above the scale", rohf, put("semicanonical.alpha.occupied_energies.values.0", number("-99.0")),
+         "above the scale"),
+        ("number of levels", rohf, lambda d: cc(d)["semicanonical"]["beta"]["virtual_energies"]["values"].pop(),
+         "semicanonical energies"),
+        ("shape of the levels", rohf, put("semicanonical.beta.virtual_energies.shape", [number("3")]),
+         "semicanonical energies"),
+        ("unit of the levels", rohf, put("semicanonical.beta.virtual_energies.unit", "ev"), "semicanonical energies"),
+        ("gap unlike the levels", rohf, shift("beta.gap", 1e-9), "the gap of beta"),
+        ("reduction", rohf, put("semicanonical.beta.reduction_defect.value", number("1e-3")), "the reduction of beta"),
+        ("defect unlike the reduction", rohf, put("reference_checks.spectrum.defect.value", number("1e-16")),
+         "not the larger reduction defect"),
+        # Against the archive. The record of the run stays consistent.
+        ("frozen orbital of another number", rohf, put("alpha.frozen", [number("1")]), "discrete results differ at orbitals"),
+        ("plan", rhf, put("memory.planned_bytes.ccsd", number("8")), "discrete results differ at cc.memory"),
+        ("detected group", rhf, lambda d: d["results"]["symmetry"].update(detected_group="Cs"), "at symmetry.detected_group"),
+        ("doubles norm", rohf, shift("amplitudes.doubles_norm", 1e-9), "doubles_norm differs"),
+        ("singles norm", rohf, shift("amplitudes.singles_norm", 1e-9), "singles_norm differs"),
+        ("fock_coupling", rohf, shift("reference_checks.fock_coupling.alpha", 1e-9), "alpha fock_coupling differs"),
+        ("scale", rhf, stationary_scale, "stationarity.scale differs"),
+        ("freeze_gap", rohf, shift("alpha.freeze_gap", 1e-9), "alpha freeze_gap differs"),
+        ("two levels", rohf, two_levels, "beta virtual_energies"),
+    ]
+    for name, run, change, text in changes:
+        message = run.verdict(change)
+        check(f"cc: changed {name} detected", message is not None and text in message, str(message))
+    message = mpfr.verdict(put("ccsd.same_spin.value", "1.0e-01"))
+    check("cc: a part of CCSD in mpfr", message is not None and "the parts of CCSD" in message, str(message))
+
+    # A new default passes every check of one run; the archive tells.
+    def residual_limit(d: dict) -> None:
+        threshold("cc_residual", 1.01)(d)
+        d["input"]["numerics"]["thresholds"]["cc_residual"] = d["thresholds"]["cc_residual"]
+    message = rhf.verdict(residual_limit)
+    check("cc: residual threshold against the archive", message is not None and "threshold cc_residual" in message, str(message))
+    # The boundary is a relative 2^-20.
+    for key in ("cc_residual", "cc_energy_change", "cc_metric"):
+        for power, text in ((-21, None), (-19, f"threshold {key}")):
+            for sign in (1, -1):
+                message = rhf.verdict(threshold(key, 1 + sign * 2.0 ** power))
+                check(f"cc: {key} changed by {sign} * 2^{power}", message is None if text is None else
+                      message is not None and text in message, str(message))
+    del_diagnostic = lambda d: (put("amplitudes.t1_diagnostic", None)(d),  # noqa: E731
+                                put("amplitudes.singles_norm", zero)(d))
+    message = raises(lambda: cc_checks.check_cc(rhf.case, types.SimpleNamespace(
+        document=rhf.changed(lambda d: None), side_car_directory=rhf.files),
+                                                rhf.changed(del_diagnostic)), DocumentError)
+    check("cc: a null in the archive", message is not None and "must be null" not in message, str(message))
+
+    # Energies against other archives and published values: the run and its archive
+    # carry the same change, so that only the third number can tell.
+    def moved(amount: float, correction: float = 0.0):
+        """All energies of CCSD, and the correction, moved consistently."""
+        def change(d: dict) -> None:
+            for path in ("ccsd.singles", "ccsd.correlation", "ccsd.total", "triples.total"):
+                shift(path, amount)(d)
+            for path in ("triples.connected", "triples.correction", "triples.total"):
+                shift(path, correction)(d)
+            total = float(cc(d)["ccsd"]["correlation"]["value"].text)
+            rows = cc(d)["solver"]["history"]
+            for row in rows[-2:]:
+                shifted(row["correlation_energy"], "value", amount)
+            shifted(rows[-2]["energy_change"], "value", amount)
+            check("cc: moved energy", abs(float(rows[-1]["correlation_energy"]["value"].text) - total) < 1e-12)
+        return change
+
+    for name, run, change, text in (
+            ("two formulations", runs["cc-water-r-blocks"], moved(1e-9), "differs from cc-water-r-triples"),
+            ("spins of two formulations", runs["cc-water-r-blocks"],
+             every(shift("ccsd.same_spin", 1e-9), shift("ccsd.opposite_spin", -1e-9)), "ccsd.same_spin differs from"),
+            ("triples of two formulations", runs["cc-water-r-blocks"], moved(0, 1e-9), "triples.correction differs from"),
+            ("full CI, singlet", h2, moved(1e-9), "not full CI"),
+            ("full CI, triplet", triplet, moved(1e-9), "not full CI"),
+            ("triples of two electrons", h2, moved(0, 1e-30), "triples of two electrons"),
+            ("published CCSD", ch2, moved(-1e-6), "is not the published -39.044087"),
+            ("published CCSD(T)", ch2, moved(0, 6e-7), "is not the published -39.045856"),
+            ("side of full CI", stretched, moved(0, 5e-3), "other side of full CI")):
+        message = run.verdict(change, saved=run.changed(change))
+        check(f"cc: {name}", message is not None and text in message, str(message))
+
+    # The Hartree-Fock side-cars of the run.
+    same = lambda d: None  # noqa: E731
+    for label, run, name in (("rhf", rhf, "spatial"), ("uhf", uhf, "beta"), ("rohf", rohf, "spatial")):
+        file = f"input.coefficients_{name}.bin"
+        for what in ("missing", "one byte"):
+            directory = SCRATCH / f"{label}-{what.replace(' ', '-')}"
+            shutil.copytree(run.files, directory)
+            check(f"cc: files of {label}", run.verdict(same, files=directory) is None)
+            if what == "missing":
+                (directory / file).unlink()
+            else:
+                data = bytearray((directory / file).read_bytes())
+                data[100] ^= 1
+                (directory / file).write_bytes(data)
+            message = run.verdict(same, files=directory)
+            check(f"cc: coefficient file of {label}, {what}", message is not None and f"orbitals.{name}.coefficients" in message
+                  and ("missing" if what == "missing" else "SHA-256") in message, str(message))
+    directory = SCRATCH / "complex"
+    shutil.copytree(rhf.files, directory)
+    data = (directory / "input.coefficients_spatial.bin").read_bytes()
+    twice = side_car(directory, "twice.bin", data * 2, "binary64", [24, 24], True) | {"unit": "dimensionless"}
+
+    def orbitals(d: dict) -> dict:
+        return d["results"]["orbitals"]
+    for name, run, change, text in (
+            ("no orbitals", rhf, lambda d: d["results"].pop("orbitals"), "KeyError('orbitals')"),
+            ("no coefficients", rhf, lambda d: orbitals(d)["spatial"].pop("coefficients"), "KeyError('coefficients')"),
+            ("orbitals of beta left out", uhf, lambda d: orbitals(d).pop("beta"), "results.orbitals has wrong members"),
+            ("orbitals of another method", rhf, lambda d: orbitals(d).update(alpha=orbitals(d)["spatial"]),
+             "results.orbitals has wrong members"),
+            ("density of alpha left out", rohf, lambda d: d["results"]["densities"].pop("alpha"),
+             "results.densities has wrong members"),
+            ("densities of spins for RHF", rhf, lambda d: d["results"]["densities"].update(
+                alpha=d["results"]["densities"]["total"]), "results.densities has wrong members"),
+            ("shape of the coefficients", rhf, lambda d: orbitals(d)["spatial"]["coefficients"].update(
+                shape=[number("12"), number("48")]), "orbitals.spatial.coefficients has another form"),
+            ("unit of a density", rhf, lambda d: d["results"]["densities"]["total"].update(unit="hartree"),
+             "densities.total has another form"),
+            ("complex coefficients", rhf, lambda d: orbitals(d)["spatial"].update(coefficients=twice),
+             "orbitals.spatial.coefficients has another form"),
+            ("type of the coefficients", rhf, lambda d: orbitals(d)["spatial"]["coefficients"].update(
+                element_type="binary32", shape=[number("24"), number("48")]), "the file holds binary32")):
+        message = run.verdict(change, files=directory if run is rhf else None)
+        check(f"cc: {name}", message is not None and text in message, str(message))
+
+    # The echo of `cc`, and the thresholds.
+    def echo(key: str, value):
+        return lambda d: d["input"]["cc"].update({key: value})
+    text = "input"
+    for key, value in (("model", "ccsd"), ("formulation", "auto"), ("frozen_core", number("1")),
+                       ("max_iterations", number("300")), ("diis_size", number("7")), ("memory_mib", number("511"))):
+        document = rhf.changed(echo(key, value))
+        difference = first_difference(document["input"], expected_echo(rhf.case, rhf.scalar, output=rhf.archive))
+        check(f"cc: echo of {key}", difference == f"cc.{key}", str(difference))
+    check("cc: default of max_iterations in mpfr", integer_value(expected_echo(
+        mpfr.case, mpfr.scalar, output=mpfr.archive)["cc"]["max_iterations"]) == 300)
+    for name, change, text in (
+            ("threshold missing", lambda d: d["thresholds"].pop("cc_metric"), "threshold keys"),
+            ("threshold not positive", lambda d: d["thresholds"].update(cc_residual=zero), "must be finite and positive"),
+            ("record of the run", put("model", "ccsd"), "differ from the echo")):
+        message = rhf.echo_verdict(change)
+        check(f"cc: {name}, echo", message is not None and text in message, str(message))
+    changed = rhf.changed(threshold("cc_residual", 2))
+    difference = first_difference(changed["input"], expected_echo(rhf.case, rhf.scalar, output=changed))
+    check("cc: residual threshold unlike the echo", difference == "numerics.thresholds.cc_residual", str(difference))
+    check("cc: unknown control", raises(lambda: cc_checks.cc_echo({"core": 1}, "rhf", rhf.scalar), DocumentError) is not None)
+
+    # The archive of an RHF run with symmetry off has nulls.
+    off = rhf.changed(lambda d: None)
+    off["input"]["symmetry"]["enabled"] = False
+    off["thresholds"]["cc_forbidden"] = None
+    message = raises(lambda: cc_checks.check_record(off, rhf.scalar), DocumentError)
+    check("cc: forbidden amplitudes with symmetry off", message is not None and "without symmetry" in message, str(message))
+    cc(off)["symmetry"] = None
+    check("cc: symmetry off", raises(lambda: cc_checks.check_record(off, rhf.scalar), DocumentError) is None)
+    off["results"]["symmetry"] |= {"enabled": False, "selection": "off"}
+    case = Tree(ROOT / "regressions").load_case("cc-water-r-triples")
+    case.input["symmetry"] = {"enabled": False}
+    message = raises(lambda: expected_echo(case, rhf.scalar, output=off), DocumentError)
+    check("cc: echo with symmetry off", message is None, str(message))
+
+
+def test_cc_run() -> None:
+    """run-regression with a program that prints a stored document: the exit status,
+    `not_converged` as an expected error, and the comparisons in one report."""
+    tree = ROOT / "regressions"
+    exhausted, water = "cc-water-rhf-exhausted", "cc-water-r-ccsd"
+    archive = load_file(tree / "M000009" / water / "self-reference.binary64.json")
+    error = {key: copy.deepcopy(archive[key]) for key in ("schema", "input", "provenance")}
+    error |= {"status": "error", "warnings": [], "error": {
+        "kind": "not_converged", "location": None,
+        "message": "Detected group: C2v; CCSD did not converge after 5 evaluations: energy change -4.5e-04 hartree, "
+                   "residual 1.6e-03 hartree"}}
+
+    def report(name: str, document: dict, status: int, tag: str = "binary64") -> tuple[int, str]:
+        """The program writes the side-cars of the archive beside its input."""
+        (SCRATCH / "output.json").write_bytes(dump_bytes(document))
+        program, files = SCRATCH / "program", tree / "M000009" / name / f"self-reference.{tag}"
+        program.write_text(f"#!{sys.executable}\nimport shutil, sys\n"
+                           f"if {files.is_dir()}:\n    shutil.copytree({str(files)!r}, '.', dirs_exist_ok=True)\n"
+                           f"sys.stdout.write(open({str(SCRATCH / 'output.json')!r}).read())\nsys.exit({status})\n")
+        program.chmod(0o755)
+        code, stdout, stderr = tool("run-regression", "--regression-dir", str(tree), "--case", name, "--scalar-type",
+                                    tag, "--program", str(program), "--work-dir", str(SCRATCH / "work"))
+        return code, stdout + stderr
+
+    def edited(change, source: dict = archive) -> dict:
+        document = copy.deepcopy(source)
+        change(document)
+        return document
+
+    results = lambda d: d["results"]["cc"]  # noqa: E731
+    for label, name, document, status, text in (
+            ("archive", water, archive, 0, None),
+            ("exit status 1", water, archive, 1, "does not agree"),
+            ("norm", water, edited(lambda d: shifted(results(d)["amplitudes"], "doubles_norm", 1e-6)), 0, "FAIL  CC:"),
+            ("echo", water, edited(lambda d: d["input"]["cc"].update(max_iterations=number("300"))), 0,
+             "echo differs at input.cc.max_iterations"),
+            ("record", water, edited(lambda d: results(d).pop("memory")), 0, "results.cc has wrong members"),
+            ("symmetry", water, edited(lambda d: d["results"]["symmetry"].update(working_group="Cs")), 0,
+             "symmetry.working_group"),
+            ("not_converged", exhausted, error, 1, None),
+            ("not_converged with status 0", exhausted, error, 0, "does not agree"),
+            ("success in place of the error", exhausted, archive, 0, "unexpected success"),
+            ("message without the residual", exhausted, error | {"error": error["error"] | {
+                "message": "CCSD did not converge after 5 evaluations: energy change 0"}}, 1, "residual")):
+        code, shown = report(name, document, status)
+        check(f"cc run: {label}", (code == 0) == (text is None) and (text is None or text in shown), shown[-1500:])
+
+    # Li in binary32: the tolerance of each quantity, by faults that keep every sum.
+    lithium = "cc-li-rohf-binary128"
+    source = load_file(tree / "M000009" / lithium / "self-reference.binary32.json")
+
+    def exchanged(d: dict) -> None:
+        part = results(d)["ccsd"]
+        part["same_spin"], part["opposite_spin"] = part["opposite_spin"], part["same_spin"]
+
+    def no_triples(d: dict) -> None:
+        part = results(d)["triples"]
+        for key in ("correction", "connected", "singles", "fock"):
+            part[key]["value"] = number("0.0")
+        part["total"] = copy.deepcopy(results(d)["ccsd"]["total"])
+
+    def every_quantity(d: dict) -> None:
+        """Each compared number moved by more than its tolerance and less than 16 times the threshold."""
+        parts = results(d)
+        for node, amount in ((d["results"]["energy"]["total"], 6e-5), (parts["reference_energy"], 6e-5),
+                             *((parts["ccsd"][key], 3e-6) for key in ("singles", "same_spin", "opposite_spin")),
+                             (parts["ccsd"]["correlation"], 9e-6), (parts["ccsd"]["total"], 6.9e-5),
+                             *((parts["triples"][key], 1e-8) for key in ("connected", "singles", "fock")),
+                             (parts["triples"]["correction"], 3e-8), (parts["triples"]["total"], 6.9e-5),
+                             *((row["correlation_energy"], 9e-6) for row in parts["solver"]["history"][1:]),
+                             (parts["solver"]["history"][1]["energy_change"], 9e-6),
+                             *((parts["reference_checks"]["fock_coupling"][s], 4.2e-4) for s in ("alpha", "beta"))):
+            shifted(node, "value", amount)
+        shifted(parts["amplitudes"], "singles_norm", 8e-4)
+        shifted(parts["amplitudes"], "doubles_norm", 6e-5)
+
+    compared = [q["path"] for q in load_file(tree / "M000009" / lithium / "comparison.json")["quantities"] if "tolerance" in q]
+    check("cc run: Li, 16 quantities with a tolerance", len(compared) == 16, str(compared))
+    for label, change, paths in (
+            ("archive", lambda d: None, ()),
+            ("spin parts exchanged", exchanged, ("results.cc.ccsd.same_spin", "results.cc.ccsd.opposite_spin")),
+            ("no triples", no_triples, ("results.cc.triples.correction", "results.cc.triples.connected")),
+            ("singles_norm", lambda d: shifted(results(d)["amplitudes"], "singles_norm", 8e-4),
+             ("results.cc.amplitudes.singles_norm",)),
+            ("every quantity", every_quantity, compared)):
+        code, shown = report(lithium, edited(change, source), 0, "binary32")
+        failed = [line.split()[1].rstrip(":") for line in shown.splitlines() if line.startswith("FAIL")]
+        check(f"cc run: Li in binary32, {label}", (code == 0) == (not paths) and sorted(failed) == sorted(paths),
+              f"{sorted(failed)}\n{shown[-3000:]}")
 
 
 # ---------------------------------------------------------------------------
@@ -3146,7 +3688,7 @@ GROUPS = (test_json, test_exact, test_side_cars, test_comparison, test_oh_densit
           test_io_interop, test_high_precision, test_exponent_bound, test_review_findings,
           test_integer_specification, test_integer_comparison, test_integer_tree,
           test_expected_error_specification, test_expected_error_tree, test_density_layout,
-          test_density_absent, test_density_checks, test_density_files)
+          test_density_absent, test_density_checks, test_density_files, test_cc_checks, test_cc_run)
 
 # Worker processes for the groups. Most of the run time is spent in the
 # subprocesses of the tools, so the groups run side by side; CTest reserves as

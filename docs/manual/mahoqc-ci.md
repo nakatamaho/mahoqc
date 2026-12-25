@@ -1,6 +1,6 @@
 # `mahoqc-ci`
 
-Verified at M8
+Verified at M9
 
 Run `mahoqc-ci input.json > result.json` or use `-` for stdin. Start with a
 [restricted SCF input](mahoqc-scf.md#input) and add `"ci":{"method":"fci"}`
@@ -399,6 +399,8 @@ still fail the stricter reference check. Reference, adaptation, generator,
 spin, energy residual, stagnation, angular character inconsistency or arithmetic
 failures are `numerical_failure`, as is a decisive [density check](#density-checks) outside its limit; its message names
 the root or pair, the check, the block, the value and the limit. Impossible mappings are `internal_error`.
+A `metric defect` is refused for some ordinary molecules with symmetry off, and some nearly dependent bases
+fail in both ways, as in [`mahoqc-cc`](mahoqc-cc.md#warnings-errors-and-exit-status), which says what to do.
 Recognized complex names are `complex`, `complex64`, `complex128`,
 `complex_binary32`, `complex_binary64`, `complex_binary128` and `complex_mpfr`;
 unknown names are `invalid_input` at `numerics.scalar_type`. A CI contraction

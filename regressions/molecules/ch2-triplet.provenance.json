@@ -1,0 +1,9 @@
+{
+  "schema": {
+    "name": "mahoqc-molecule-provenance",
+    "version": 1
+  },
+  "kind": "literature",
+  "description": "CH2 in its 3B1 state: carbon at the origin, hydrogen at x = +-1.871093 and z = 0.82525 bohr as given in table I of the reference, converted from bohr to angstrom with the CODATA 2022 Bohr radius 0.529177210544 angstrom and rounded to 20 decimal places.",
+  "reference": "bauschlicher-taylor-1986"
+}
