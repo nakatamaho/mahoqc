@@ -681,27 +681,29 @@ void forbidden_quality(const std::string& name, const ForbiddenAmplitudes<R>& f)
               << brief<R>(f.limit) << '\n';
 }
 
-// Species whose partners are complex conjugates. C3 with characters 1 for A and
-// 2 cos(2 pi k / 3) for the pair E: the average over the group is 0 for A A A E and 2
-// for A A E E.
-template <RealScalar R>
-void conjugate_pair(const std::string& name, const Molecular<R>& m, const ScfReference<R>& r,
-                    Amplitudes<R>& t) {
+// The one species of C3 whose partners are complex conjugates.
+template <RealScalar R> std::size_t pair_species(const std::string& name, const Molecular<R>& m) {
     const auto& blocks = m.symmetric->adapted.blocks;
     check(!m.symmetric->descended && blocks.size() == 2, name + ": the group is not final");
     const std::size_t e = blocks[0].paired ? 0 : 1;
     check(blocks[e].paired && blocks[e].dimension == 2 && blocks[e].copies == 3 &&
               !blocks[1 - e].paired && blocks[1 - e].dimension == 1,
           name + ": species");
-    // Two virtual copies that alpha couples with a skew part, which only the flag of
-    // the pair takes into account: f between row 0 of one and row 1 of the other.
-    const auto& open = m.result.restricted_open.value();
-    const auto fock = scf::spin_fock<R>(m.problem, rohf, open.density_alpha, open.density_beta,
-                                        bool(m.options.prepare));
-    using enum linalg::Transpose;
-    const auto& c = m.result.coefficients;
-    const Matrix<R> fc = product<R>(fock.alpha, none, c, none);
-    const Matrix<R> f = product<R>(c, transpose, fc, none);
+    return e;
+}
+
+// Between two copies of such a pair f is x on the rows (0, 0) and (1, 1), y on (0, 1)
+// and -y on (1, 0). A rotation of the two rows of one copy commutes with the group and
+// turns x + iy, whose phase the SCF leaves arbitrary; |x + iy| is not. This turns the
+// second of the two virtual copies so that x = 0. Without the flag of the pair only x
+// is seen, so that a reference made from these orbitals then keeps the whole coupling
+// and is refused, whatever the SCF returned. The orbitals of ROHF are common to both
+// spins, and their labels and energies are unchanged. Between virtual orbitals the
+// operator of ROH-EQ-002 is (3 f_alpha - f_beta) / 2, as B = f_beta - f_alpha, and
+// diagonal: beta has three times the coupling of alpha and needs the same turn.
+template <RealScalar R> void turn_pair(const std::string& name, Molecular<R>& m) {
+    const std::size_t e = pair_species(name, m);
+    Matrix<R>& c = m.result.coefficients;
     std::vector<Index> copies;
     for (Index p = m.problem.n_alpha; p < c.columns(); ++p) {
         const auto& label = m.result.labels[0][static_cast<std::size_t>(p)];
@@ -710,11 +712,50 @@ void conjugate_pair(const std::string& name, const Molecular<R>& m, const ScfRef
         }
     }
     check(copies.size() == 2, name + ": two virtual copies of the pair");
-    const R real = f(copies[0], copies[1]), skew = f(copies[0], copies[1] + 1);
+    const auto& open = m.result.restricted_open.value();
+    const auto fock = scf::spin_fock<R>(m.problem, rohf, open.density_alpha, open.density_beta,
+                                        bool(m.options.prepare));
+    const auto coupling = [&](const Matrix<R>& f, Index row, Index column) {
+        R sum(0);
+        for (Index nu = 0; nu < c.rows(); ++nu) {
+            for (Index mu = 0; mu < c.rows(); ++mu) {
+                sum += c(mu, copies[0] + row) * f(mu, nu) * c(nu, copies[1] + column);
+            }
+        }
+        return sum;
+    };
+    const R x = coupling(fock.alpha, 0, 0), y = coupling(fock.alpha, 0, 1),
+            size = math::sqrt(R(x * x + y * y));
     std::cout << scalar_traits<R>::name << ' ' << name << ": coupling of two copies, real "
-              << brief<R>(real) << " skew " << brief<R>(skew) << '\n';
-    check(math::abs(skew) > R(1) / R(1000), name + ": the copies are not coupled as a pair");
+              << brief<R>(x) << " skew " << brief<R>(y) << " modulus " << brief<R>(size) << '\n';
+    check(size > R(1) / R(1000), name + ": the copies are not coupled");
+    for (Index mu = 0; mu < c.rows(); ++mu) {
+        const R p = c(mu, copies[1]), q = c(mu, copies[1] + 1);
+        c(mu, copies[1]) = (y * p - x * q) / size;
+        c(mu, copies[1] + 1) = (x * p + y * q) / size;
+    }
+    // The rounding of these sums, far below the coupling in binary32 as well.
+    R off(0);
+    for (const auto& [f, factor] : {std::pair{&fock.alpha, 1}, {&fock.beta, 3}}) {
+        for (const Index row : {0, 1}) {
+            for (const Index column : {0, 1}) {
+                const R wanted =
+                    row == column ? R(0) : R(static_cast<int>(factor * (column - row))) * size;
+                off = math::max(off, R(math::abs(R(coupling(*f, row, column) - wanted))));
+            }
+        }
+    }
+    std::cout << scalar_traits<R>::name << ' ' << name << ": after the turn off by "
+              << brief<R>(off) << " limit " << brief<R>(R(R(256) * eps<R>())) << '\n';
+    check(off <= R(256) * eps<R>(), name + ": the copies are not coupled as a pair");
+}
 
+// Characters 1 for A and 2 cos(2 pi k / 3) for the pair E: the average over the group is
+// 0 for A A A E and 2 for A A E E.
+template <RealScalar R>
+void conjugate_pair(const std::string& name, const Molecular<R>& m, const ScfReference<R>& r,
+                    Amplitudes<R>& t) {
+    const std::size_t e = pair_species(name, m);
     // The first active orbital of a species.
     const auto find = [&](std::size_t s, std::size_t species, Index from) {
         const auto& x = r.orbitals[s];
@@ -750,10 +791,14 @@ template <RealScalar R>
 void with_group(const char* recipe_name, scf::Method method, const std::string& group,
                 Formulation form = Formulation::spin_orbital) {
     const Recipe& r = recipe(recipe_name);
-    const Molecular<R> off(r, Setup{method, 0}), on(r, Setup{method, 0, true});
+    const Molecular<R> off(r, Setup{method, 0});
+    Molecular<R> on(r, Setup{method, 0, true});
     const std::string name = std::string(recipe_name) + (method == uhf ? ", UHF" : "");
     check(on.symmetric->group.name == group,
           name + ": group " + on.symmetric->group.name + ", expected " + group);
+    if (group == "C3") {
+        turn_pair(name, on); // before the references that are tested
+    }
     for (const Index frozen : {0, 1}) {
         if (frozen == 0 && scalar_traits<R>::precision() > 113) {
             continue; // for the time of the test

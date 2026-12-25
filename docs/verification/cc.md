@@ -964,8 +964,8 @@ The test runs, the 46 mutations, CH2, the verifier, the comparison of the formul
 | the same, N | The occupied space of ROHF and UHF for each spin, by $CC^{\mathsf T}$ over the common AO functions, before the energies are compared |
 | the same, triplet LiH | Rotations inside all three classes, two open orbitals of different energy included, without symmetry; the classes are tested by the densities of the SCF; semicanonical energies and CCSD energy with 0 and 1 frozen, as for BeH |
 
-**Conjugate pair.** Li on the axis and two unlike triangles of H, turned against each other by a general angle, ROHF with four alpha electrons and one beta electron; a model, not a stable molecule, binary32 and binary64. The working group is $C_3$ without descent, with one species A and one pair of three copies. Two virtual copies are coupled by $f^{\alpha}$ with a skew part (2.2e-3 hartree in binary64; it depends on the arbitrary orientation of the copies), which only the flag of the pair takes into account.
-Symmetry on and off agree with 0 and 1 frozen in the semicanonical energies and in the correlation energy, which differs by at most 4.5e-8 (binary32) and 9.7e-17 (binary64) hartree, limits 8.2e-4 and 2.3e-10. An amplitude of A A A E counts as forbidden and one of A A E E does not, as the averages of the characters over the group, 0 and 2, demand.
+**Conjugate pair.** Li on the axis and two unlike triangles of H, turned against each other by a general angle, ROHF with four alpha electrons and one beta electron; a model, not a stable molecule, binary32 and binary64. The working group is $C_3$ without descent, with one species A and one pair of three copies. Two virtual copies are coupled by $f^{\alpha}$, as a complex number of modulus 5.94e-3 hartree and of arbitrary phase. The test turns one copy so that the coupling is skew only, which only the flag of the pair takes into account; see the [correction after the CI](#part-d-ci-correction).
+Symmetry on and off agree with 0 and 1 frozen in the semicanonical energies and in the correlation energy, which differs by at most 1.1e-7 (binary32) and 1.1e-16 (binary64) hartree over the four BLAS kernels named there, limits 8.2e-4 and 2.3e-10 (Clang, after that correction). An amplitude of A A A E counts as forbidden and one of A A E E does not, as the averages of the characters over the group, 0 and 2, demand.
 
 **Measurements of the new cases**, apart from the tables above:
 
@@ -997,7 +997,7 @@ Angles in radians. This is one fault in one molecule, neither a general threshol
 | --- | --- |
 | Labels: repeated copy, range of the number, multiplicity, row, copy of a row, width of a pair, boundary not tested; stage not added (8) | `scf-typed` |
 | `make_reference`: labels not tested; only the species tested; alpha boundary for beta; closed boundary of ROHF missing (4) | `cc-reference` |
-| Pair flag passed as `false` (1) | `cc-reference`, LiH6: the reduction fails |
+| Pair flag passed as `false` (1) | `cc-reference`, LiH6: the reduction fails; for one spin alone see the [correction after the CI](#part-d-ci-correction) |
 | Cut compared with $d$ (1) | `cc-reference` |
 | Frozen rows left out of $\lVert f_{ia}\rVert$ (1) | `cc-reference` |
 | `check_forbidden`: numbers, virtual numbers, or numbers of beta not tested; form; half a group; labels; labels of beta (7) | `cc-reference` |
@@ -1013,6 +1013,43 @@ No other quantum chemistry program's source code was read, run or consulted; not
 With sanitizers and all types some elapsed times were far longer, up to 1743 s (`cc-water-R`), because other work held the processors. One of them, `cc-residual` with 1271 s, was run once more alone to see this: 28 s elapsed, 17 s of processor time.
 
 **`mahoqc-scf` before and after part D**, with the corrections: 140 runs of the inputs of M3 and M4 in binary32, binary64, binary128, MPFR(256) and MPFR(320), GCC Release. Exit code, messages, output files and JSON are equal, apart from `/run/started`, the time of the run, and the fields left out of the comparison: source revision, timings, provenance and data directory. In 33 of the 140 runs both programs end with exit code 1, with the same output.
+
+<a id="part-d-ci-correction"></a>
+**Correction after the CI** (2026-12-25, Pi, Claude Opus 5.6). The commit of part D failed in the CI job `clang` (Clang without a build type, binary32 and binary64): 458 of 459 tests passed, `cc-reference` did not. In binary32 the coupling of the two virtual copies of LiH6 had the real part 5.86e-3 and the skew part -9.74e-4 hartree, and the test demanded a skew part above 1e-3.
+
+*Cause.* A fault of the test, not of the library. The eigenvectors of a conjugate pair are fixed only up to a rotation of the two rows of each copy, so that the coupling $x+iy$ of two copies has an arbitrary phase. The kernel of OpenBLAS changes it, the modulus stays. The last row is from the log of the CI job, the others are from the runs below; Clang with and without `-O3` gives the same values.
+
+| Kernel | $x$, $y$ in binary32 | $x$, $y$ in binary64 | Modulus |
+| --- | --- | --- | --- |
+| Zen (the default of the host used), Haswell | -1.31e-3, 5.80e-3 | 5.54e-3, 2.15e-3 | 5.94e-3 |
+| Sandybridge | 1.09e-3, 5.84e-3 | 5.64e-3, -1.87e-3 | 5.94e-3 |
+| Nehalem | -4.63e-3, 3.72e-3 | -1.08e-3, -5.84e-3 | 5.94e-3 |
+| CI, kernel not recorded | 5.86e-3, -9.74e-4 | not reached | 5.94e-3 |
+
+*Correction.* The test demands that the modulus is above 1e-3 and then turns the rows of the second copy so that $x=0$. This rotation commutes with the group, keeps labels, energies and densities, and acts on both spins, whose ROHF orbitals are common. After it all four elements of the coupling are tested, for alpha and for beta, against $0$ and $\pm\lvert x+iy\rvert$ with the limit $256\,e$; they are off by at most 1.1e-6 (binary32) and 1.9e-15 (binary64). For beta the coupling is three times as large, because the operator of [`ROH-EQ-002`](../formulation/scf/hartree-fock.md#roh-eq-002), diagonal between virtual orbitals, is $(3f^{\alpha}-f^{\beta})/2$ there.
+The references of LiH6 are made from these orbitals. Without the flag the reduction then leaves a defect of $2\lvert x+iy\rvert$ = 1.19e-2 for alpha and at least three times that for beta, against limits of at most 2.5e-4, whatever orientation the SCF returned. No library code, limit or fixture value changed.
+
+*Mutation* on scratch copies, LiH6 alone, both types. The SCF orbitals were turned to the phases 0, -9.4 (that of the CI), 45, 90 and 180 degrees before the first reference; at 0 and 180 degrees the coupling has no skew part. "Before" is the old test without its assertion on the skew part. Clang without a build type, kernel Zen; both types give the same verdicts.
+
+| Library | Before | Now |
+| --- | --- | --- |
+| Correct | Passes at all five | Passes at all five |
+| Flag `false` for alpha alone | **Passes at 0 and 180 degrees**, fails at the other three | Fails at all five; at 0 and 180 degrees only by the turn, defect 1.19e-2 |
+| Flag `false` for beta alone, and for both spins | Fails at all five | Fails at all five |
+
+Beta found the mutation of both spins before as well: its virtual space holds a third copy, which alpha occupies, and the phases of three couplings cannot all be removed by turning copies. A scan of both relative phases with the couplings of either type gives about 2.8e-3 as the smallest possible defect. The loss at an unlucky orientation was that of the alpha step.
+
+*Runs*, in the Ubuntu 26.04 environment of the CI (Clang 21.1.8, GCC 15.2.0, OpenBLAS 0.3.32 with 64-bit integers, one thread) on an AMD Ryzen Threadripper 3970X. The kernels were chosen with `OPENBLAS_CORETYPE`, and OpenBLAS itself reported each as in use (`OPENBLAS_VERBOSE=2`); without a choice it takes Zen. SkylakeX was not run.
+
+| Build | Tests | Kernels | Result |
+| --- | --- | --- | --- |
+| Clang without a build type, as the CI job; binary32 and binary64 | `cc-reference`, `cc-ch2` | default, Haswell, Zen, Sandybridge, Nehalem | 10 of 10 pass |
+| Clang Release (`-O3`), the same types | the same | the same five | 10 of 10 pass |
+| GCC Release, all types | `cc-reference` and `cc-ch2` in all their variants | default | 6 of 6 pass |
+
+For one kernel the two Clang builds print the same numbers in `cc-reference`. The energies of CH2 are off the published ones by at most 2.8e-7 hartree, limit 5.01e-7. The forbidden singles and doubles of LiH6, now from the turned orbitals, are at most 4.1e-6 and 9.5e-8 (binary32) and 8.4e-15 and 1.4e-16 (binary64), limits 2.8e-3 and 1.2e-7; the table of measurements above holds the values before this correction. No test was run with sanitizers, no other test and no regression test.
+
+*Other assertions of part D.* Those of `cc-reference`, `cc-molecules`, `scf-typed` and `cc-oracle-core` were read for signs, order and orientation; none other had to change. One depends on rounding by its nature: the metric after the semicanonical step must be refused for at least one of 64 rotations that start at the limit. It was refused for 25 to 41 of them, for each spin, type and kernel. The rotations inside the classes of BeH and of triplet LiH, which have s functions only and no degenerate orbitals, change every column by at least 0.22 for every choice of the orbital signs, and the test demands 0.01.
 
 ### Drafting evidence
 
