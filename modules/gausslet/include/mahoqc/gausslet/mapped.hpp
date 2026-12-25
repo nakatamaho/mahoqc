@@ -351,8 +351,9 @@ class MappedBasis {
 
     // For the integrals of this module -------------------------------------
 
-    // Largest density over the kept sites, and a bound over the whole line.
+    // Largest and least density at the kept sites, and a bound over the whole line.
     const Work& site_density() const { return site_density_; }
+    const Work& least_density() const { return least_density_; }
     const Work& density_bound() const { return density_bound_; }
     const detail::Cells<Work>& cells() const { return cells_; }
     Work strength() const {

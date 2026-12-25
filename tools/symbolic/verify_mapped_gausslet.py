@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Verification of the mapped gausslets: coordinate map (G1 part A), Coulomb
-sum (G1 part B) and one-body integrals (G1 part C).
+sum (G1 part B), one-body integrals (G1 part C) and pair factors (G1 part D).
 
-Derivation: docs/derivations/gausslet/mapped-integrals.md. Later parts extend
-this program by their own equations.
+Derivation: docs/derivations/gausslet/mapped-integrals.md.
 
 Exact algebra (SymPy, every difference simplifies to zero), with these
 assumptions: x, X real; c, gamma, ell, rho positive; 0 <= q < 1/2; GCM-AS-001.
@@ -11,6 +10,8 @@ For the sum: r, h, R_max, the nodes tau_- and tau_+, Z positive.
 For the integrals: GIN-AS-001; kappa positive and twice differentiable, G_i and G_j
 differentiable, otherwise arbitrary; eta, h_v, sigma, s, zeta, a positive.
 For the map estimate: 1 <= N <= 1024 and 0 <= lambda <= 3.
+For the pair factors: rho_s, s, ell, gamma, kappa, delta positive, 0 < q < 1,
+0 < alpha <= 1, y, f real, K and i nonnegative integers.
 
 GCM-EQ-001  du/dx = kappa, and the two closed derivatives of one term of kappa
             that the design uses.
@@ -47,6 +48,16 @@ GIN-TR-002  GIN-EQ-104 for I: the smallest exponent, the growth of both rules fo
             Rule V: its substitution, and the bound of the omitted nodes.
 GCM-TR-005  GCM-EQ-109 is not above the older estimate: each coefficient of a term,
             with the factor 1+2^-10, against 8N+10 for N <= 1024.
+GIN-EQ-106  the coefficients of the expansion of the Gaussian in Fourier space.
+GIN-EQ-107  the norm of one primitive, and its integral in GIN-EQ-117.
+GIN-TR-003  GIN-EQ-108 for finite sums with undetermined values.
+GIN-EQ-109  the product of the two exponentials and the table.
+GIN-TR-004  GIN-EQ-110: the lower bound of the squares and the geometric series.
+GIN-EQ-111  the identity behind the three terms.
+GIN-TR-005  GIN-EQ-112: both forms of B, that B is the largest of the four possible
+            changes, and the integral that bounds the change of u.
+GIN-TR-006  GIN-EQ-113: the extrema of the second derivative of a primitive.
+GIN-TR-007  GIN-EQ-114: the change of the exponent, and exp(a)-1 <= a(1+a) by its series.
 
 Numerical, not proof: GIN-EQ-103 and the even and odd sums for a Gaussian at six
 steps and shifts. GCM-EQ-101 to GCM-EQ-103 on random admissible maps with
@@ -291,6 +302,56 @@ def map_estimate():
         print(f'exact: GCM-TR-005 {label}, positive at the corners')
 
 
+def pair_factors():
+    y, f, t = sp.symbols('y f t', real=True)
+    rho, s, zeta, g, k, delta, q, a = sp.symbols('rho s zeta gamma kappa delta q a', positive=True)
+    K, i, m, j = sp.symbols('K i m j', integer=True, nonnegative=True)
+
+    x = sp.symbols('x', nonnegative=True)
+    series = sp.series(sp.exp(-x), x, 0, 4).removeO().subs(x, t**2/(4*zeta))
+    zero(series-(1-t**2/(4*zeta)+t**4/(32*zeta**2)-t**6/(384*zeta**3)), 'GIN-EQ-106 coefficients')
+    heat = sp.integrate(sp.exp(-zeta*y**2)*sp.cos(t*y), (y, -sp.oo, sp.oo))
+    zero(sp.simplify(heat/sp.sqrt(sp.pi/zeta))-sp.exp(-t**2/(4*zeta)), 'GIN-EQ-106 transform')
+
+    primitive = sp.exp(-y**2/(2*s**2))  # g(L u - m) around its center, s = rho/L
+    zero(sp.integrate(primitive**2, (y, -sp.oo, sp.oo))-sp.sqrt(sp.pi)*s, 'GIN-EQ-107 norm')
+    zero(sp.integrate(primitive, (y, -sp.oo, sp.oo))-sp.sqrt(2*sp.pi)*s, 'GIN-EQ-117 integral')
+    zero(sp.integrate(sp.exp(-zeta*y**2), (y, -sp.oo, sp.oo))-sp.sqrt(sp.pi/zeta), 'GIN-EQ-117 Gaussian')
+
+    # Three points and amplitudes c_{m-3k} for two sites, on all shifted ranges.
+    c, G, w = sp.IndexedBase('c'), sp.IndexedBase('G'), sp.IndexedBase('w')
+    for site in (0, 1):
+        direct = sum(w[p]*sum(c[r]*G[p, r+3*site] for r in range(-2, 3)) for p in range(3))
+        sums = {r: sum(w[p]*G[p, r] for p in range(3)) for r in range(-2, 6)}
+        swapped = sum(c[r-3*site]*sums[r] for r in sums if abs(r-3*site) <= 2)
+        zero(sp.expand(direct-swapped), f'GIN-TR-003 site {site}')
+    zero(sp.expand(-a*(f-i)**2-(-a*f**2+2*a*f*i-a*i**2)), 'GIN-EQ-109 exponent')
+    half = sp.Rational(1, 2)
+    zero(sp.expand((K+half+j)**2-(K+half)**2-2*(K+1)*j-j*(j-1)), 'GIN-TR-004 squares, rest j(j-1)')
+    zero(sp.summation(q**m, (m, 0, sp.oo)).args[0][0]-1/(1-q), 'GIN-TR-004 geometric series')
+
+    X, J, dX, dJ = sp.symbols('X J dX dJ')
+    zero(sp.expand((X+dX)*(J+dJ)-X*J-(X*dJ+dX*J+dX*dJ)), 'GIN-EQ-111 identity')
+
+    # GIN-TR-005 with r = sqrt(1-q) and p = sqrt(1+q): B = 1/r-1 is the largest change.
+    r = sp.sqrt(1-q)
+    B = 1/r-1
+    zero(B-q/(r*(1+r)), 'GIN-EQ-112 second form of B')
+    zero(B-(1-r)-(1-r)**2/r, 'GIN-TR-005 increase above decrease, 1/r')
+    zero(1-(1-q)*(1+q)-q**2, 'GIN-TR-005 sqrt(1+q) <= 1/sqrt(1-q)')
+    grown = sp.integrate(k/(1-g*k*t), (t, 0, delta), conds='none')
+    zero(sp.simplify(sp.diff(grown, delta)-k/(1-g*k*delta)), 'GIN-TR-005 integral of the density')
+    zero(sp.series(q/(1-q)+sp.log(1-q), q, 0, 8).removeO() -
+         sum(q**p*(1-sp.Rational(1, p)) for p in range(1, 8)), 'GIN-TR-005 -ln(1-q) <= q/(1-q)')
+
+    bend = (y**2-1)*sp.exp(-y**2/2)
+    zero(bend.diff(y)-y*(3-y**2)*sp.exp(-y**2/2), 'GIN-TR-006 extrema at 0 and z^2 = 3')
+    zero((sp.exp(-y**2/2)).diff(y)+y*sp.exp(-y**2/2), 'GIN-TR-006 slope')
+    zero(sp.expand((a+delta)**2-a**2-delta*(2*a+delta)), 'GIN-TR-007 exponent')
+    p = sp.symbols('p', integer=True, nonnegative=True)
+    zero(sp.summation(1/sp.factorial(p+2), (p, 0, sp.oo))-(sp.E-2), 'GIN-TR-007 e - 2 below one')
+
+
 def one_body_numerical():
     mp.dps = 40
     beta = mpf(7)/10
@@ -381,6 +442,7 @@ if __name__ == '__main__':
     coulomb()
     one_body()
     map_estimate()
+    pair_factors()
     numerical()
     coulomb_numerical()
     one_body_numerical()

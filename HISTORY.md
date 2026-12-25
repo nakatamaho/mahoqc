@@ -96,7 +96,13 @@ one-body integrals) in `208c30b`. Owner decisions of 2026-12-25 for part D (pair
 factors), after a cost pilot: a sharper derived rounding estimate of the map
 with the goal and all integer decisions unchanged; exchanged sums and no
 interpolation table; the common retry and refusal stay; high precision tested
-on He with five sites and four exponents.
+on He with five sites and four exponents; these documents in `e73dddc`. The
+sharper estimate and part D (pair factors) were implemented on 2026-12-25, in a
+second implementation because a first one was lost before it was committed, and
+corrected after review on 2026-12-26, with the owner decisions of that day on the
+review (halo without the pair factors, sanitizer tests kept, certificate refusal,
+field convention deferred to G2, hidden peaks only for the chosen rule, goals of
+849 bits refused).
 
 ## Milestones
 

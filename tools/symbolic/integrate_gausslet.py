@@ -1944,13 +1944,13 @@ GROUPS = ('one', 'tiny', 'small', 'energy', 'pair', 'shifted', 'three', 'uniform
 SWEEPS = ('oscillator', 'soft', 'delta')
 
 
-def prepare(p, target, isolators, line_probe):
-    """Line data W652, one stage, unit width, by the public path of G0. Without
+def prepare(p, target, isolators, line_probe, banks):
+    """Line data of unit width, one stage for each bank, by the public path of G0. Without
     its MPFR program the reference of the G0 checker supplies the complete set."""
     import isolate_gausslet
     import measure_gausslet
     records = isolate_gausslet.pinned(Path(isolators))
-    line = measure_gausslet.Prepared(line_probe, ['W652'], records, (1, 1), 2, max(p, 53))
+    line = measure_gausslet.Prepared(line_probe, banks, records, (1, 1), 2, max(p, 53))
     if not line_probe:
         # The amplitudes of the reference go down to 2^-300. As in the preparation by
         # MPFR, keep those that the precision needs, and state the error of the rest.
@@ -1977,6 +1977,7 @@ def main():
     parser.add_argument('--groups', nargs='+', choices=GROUPS, default=[])
     parser.add_argument('--sweep', choices=SWEEPS)
     parser.add_argument('--prepare', metavar='FILE', help='write the line data')
+    parser.add_argument('--banks', nargs='+', default=['W652'], help='of the prepared line')
     parser.add_argument('--isolators')
     parser.add_argument('--line-probe')
     args = parser.parse_args()
@@ -1984,7 +1985,7 @@ def main():
         WORST.clear()
         mp.prec = max(p+90, 240)
         if args.prepare:
-            prepare(p, args.prepare, args.isolators, args.line_probe)
+            prepare(p, args.prepare, args.isolators, args.line_probe, args.banks)
             continue
         if args.line:
             print(f'precision {p}: one-body integrals')

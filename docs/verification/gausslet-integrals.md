@@ -1,7 +1,7 @@
 # Verification of G1: mapped basis, integrals and Coulomb sum
 
-Plan of 2026-12-24 (reviewed 2026-12-24). Parts A, B and C are measured, see their records
-([A](#part-a-record), [B](#part-b-record), [C](#part-c-record)); the rest has not been measured with production code. For part D there is a [plan and a cost pilot](#part-d-plan) with prototypes.
+Plan of 2026-12-24 (reviewed 2026-12-24). Parts A to D are measured, see their records
+([A](#part-a-record), [B](#part-b-record), [C](#part-c-record), [D](#part-d-record)); the rest has not been measured with production code. Part D also has a [plan and a cost pilot](#part-d-plan) with prototypes.
 The ceilings below were proposed before any such measurement; once
 accepted, a change needs a stated cause and a review.
 [Notes](../notes/gausslet/g1-mapped-integrals-notes.md),
@@ -35,9 +35,9 @@ The two-leg expansion behind the
 
 ## Independent checker
 
-Two programs with `mpmath` read the exact dyadic inputs and outputs of C++ probes:
-`tools/symbolic/map_gausslet.py` for the map (part A) and `tools/symbolic/integrate_gausslet.py`
-for the sum (part B) and the integrals (from part C on). They must differ from production in derivation, not only in
+Three programs with `mpmath` read the exact dyadic inputs and outputs of C++ probes:
+`tools/symbolic/map_gausslet.py` for the map (part A), `tools/symbolic/integrate_gausslet.py`
+for the sum (part B) and the one-body integrals (part C), and `tools/symbolic/pair_gausslet.py` for the pair factors (part D). They must differ from production in derivation, not only in
 precision:
 
 | Quantity | Production | Checker |
@@ -48,7 +48,7 @@ precision:
 | Smooth integrals | equal steps in $u$ | Gauss–Legendre panels in $x$, breakpoints at sites, nuclei and midpoints between sites |
 | $T$ | [`GIN-EQ-002`](../formulation/gausslet/mapped-integrals.md#gin-eq-002) | $\frac12\int\chi_i'\chi_j'\,\mathrm{d}x$ directly, and [`GIN-EQ-102`](../derivations/gausslet/mapped-integrals.md#gin-eq-102) |
 | Sharp Gaussian factor | rule V | the same panels, refined at the center |
-| $P$ | nested sums | sharp: the series [`GIN-EQ-106`](../derivations/gausslet/mapped-integrals.md#gin-eq-106) with its remainder; otherwise two-dimensional panels in $x+x'$ and $x-x'$ |
+| $P$ | nested sums | sharp: the series [`GIN-EQ-106`](../derivations/gausslet/mapped-integrals.md#gin-eq-106) with its remainder; otherwise two-dimensional panels, in $x$ and $x'$ or, where the Gaussian is narrow, in $x$ and $\sqrt\zeta(x'-x)$ |
 | Coulomb sum | closed form in `Real` | exact nodes in high precision, comparison with $1/r$ |
 
 **Checker uncertainty.** The checker extends its range until the absolute amplitudes outside are
@@ -680,7 +680,8 @@ sites to 40 bits only and gave a false failure of the weight ratio at 1000 bohr.
   that of the records, which was written for this reason. No fault survives all groups it was tried in.
 - *Checker alone.* With **all** checks of production removed as well, the panels reject the ten sites with an error in $w$ of 65000 times the ceiling, and the 25 nodes with 460 times the ceiling in a sharp factor.
 
-**Not tested.** More than 15 sites against panels; the wide types on more than two centers or more than five sites; other banks (part E). The checker shows errors on the tested maps; it does not prove the estimates for others.
+**Not tested.** Banks other than W652 against panels; more than nine sites against panels (the 94 terms of the larger sets are checked by their records only); rule V beyond a shortened certificate for more than one domain; the outer steps, the rounding of rule V by its form, the exchange at many nodes and the tails in the wide types, where only formulas, values and records run;
+the refusals for underflow, for too many terms and for the search of the window by a complete request; the argument for the number and size of the underflows, which is a count in the design and no measurement.
 
 <a id="part-c-correction"></a>
 **Correction**, 2026-12-25, AI assistance: Pi, Claude Opus 5.6, after an AI-assisted review and judgement. The first version returned wrong values without a warning:
@@ -791,7 +792,7 @@ $7\times10^{-30}$. With **only $h_v$ halved**, $D^2$ is at most $5.4\times10^{-2
 
 ### Tests
 
-He 5 means the sites $-2..2$ of the He map above, and LiH 9 the sites $-4..4$ of the LiH map. Exponents are named by their index in the 94-term request.
+He 5 means the sites $-2..2$ of the He map above, and LiH 9 the sites $-4..4$ of the LiH map, the latter with `Accuracy.more_sites = 1` (stated on 2026-12-25 with the implementation; [reason](#pair-small-sets)). Exponents are named by their index in the 94-term request.
 
 | Group | Content | Required |
 | --- | --- | --- |
@@ -825,6 +826,7 @@ The series is **not** used here. From $\chi_0(0)=5.70$ the squared norm $\lVert\
 **Times.** Each default test about 30 s, each `long` test about 5 minutes when it runs alone. For part D this replaces the 30 minutes, and the four exponents of He 5 the six exponents, under [test time](#test-time). Default: binary64 with 5 and 9 sites, binary32, all tests of single formulas. `long`: every run of all 94 terms (He 9, He 21, Be 43, LiH 76), in binary64 and without sanitizers only; sanitizer runs of $P$;
 binary128 and MPFR-256, where each of the four exponents is its own test if together they take longer. Panels that take longer than ten seconds are stored as exact dyadics with their uncertainty and command. A test that exceeds its time by a factor of two is split, and no term is dropped silently.
 
+<a id="pair-mutations"></a>
 ### Mutations
 
 One fault in each row, in order of risk: first those that leave a plausible value with a wrong estimate. Each must fail at the named check, and the check must pass without the fault; a refusal by production alone does not count.
@@ -859,5 +861,229 @@ One fault in each row, in order of risk: first those that leave a plausible valu
 | 26 | Limits of the range removed | Refusal of $\sqrt\zeta=2^{128}$ |
 | 27 | Retry halves $h_v$ only | Steps and counts of the retry |
 | 28 | Second miss returns data | Retry, refusal |
+| 29 | Cross term of the inner sum of rule U left out: error of the inner factor by its position times the Gaussian | Displacements, factor of an inner node, alone and carried to $P$ |
+| 30 | Error of the outer factor by its position left out in $P$ | Displacements, outer factor carried to $P$ |
+| 27b | Retry halves $\eta$ only, in the sums | Inner values of rule V on the halved grid |
+| 31 | Outer alternation reported as zero | Outer steps from the printed factors and inner values |
+| 32 | Outer refinement reported as zero | The same |
+| 33 | Half of the asymmetry reported | The same |
+| 34 | Total before the symmetrization formed with the estimates after it | The same |
+| 35 | Dropped amplitudes compared with their limit without the factor $1+2^{-30}$ | Injected amplitudes next to the limit |
+| 36 | The same for $q\le\frac12$ | Injected $q$ next to the limit |
+| 37 | The same for $\Delta u$ and $\gamma\Delta u$ | Injected interval next to the limits |
+| 38 | The same for the charge of the window | Injected charge next to the limit |
+| 39 | Inner omission from the end that is nearer before the radii are subtracted | Injected distances with two different radii |
+
+Rows 29 and 30 were added on 2026-12-25 with the implementation. In LiH each of these two lines is only about 2 % of the position charge at the worst element, and all tests of values, records, totals and invariants pass without them.
+
+Rows 27b and 31 to 39 were added on 2026-12-26 after a review of the implementation. It had found that no test formed the steps of the outer sum, the asymmetry and the total before the symmetrization on its own, that decisions were made without the factor of the design, and that the faults first used for the rows 11, 12 and 27 were weaker than the rows. No expectation, ceiling or tolerance of the plan was changed.
 
 **Accept part D** if all tests above pass in the required configurations, no required mutant survives, the budget of the final code for LiH is listed line by line like the one above, and the times are measured.
+
+<a id="part-d-record"></a>
+## Part D record
+
+2026-12-25, corrected on 2026-12-26, AI assistance: Pi, Claude Opus 5.6. This is the second implementation; a first one of the same day was lost before it was committed, and none of its code, tests or numbers is used here. The [probe](../../modules/gausslet/tests/test_pair.cpp) prints numbers and records of
+[`pair.hpp`](../../modules/gausslet/include/mahoqc/gausslet/pair.hpp) and [`primitives.hpp`](../../modules/gausslet/include/mahoqc/gausslet/primitives.hpp); the
+[checker](../../tools/symbolic/pair_gausslet.py) owns all expected values. The [symbolic program](../../tools/symbolic/verify_mapped_gausslet.py) now covers the exact steps of
+[`GCM-EQ-109`](../derivations/gausslet/mapped-integrals.md#gcm-eq-109) against the older estimate and of
+[`GIN-EQ-106`](../derivations/gausslet/mapped-integrals.md#gin-eq-106) to [`GIN-EQ-114`](../derivations/gausslet/mapped-integrals.md#gin-eq-114), and the two integrals in
+[`GIN-EQ-117`](../derivations/gausslet/mapped-integrals.md#gin-eq-117). The counts of roundings, [`GIN-EQ-115`](../derivations/gausslet/mapped-integrals.md#gin-eq-115) and
+[`GIN-EQ-116`](../derivations/gausslet/mapped-integrals.md#gin-eq-116) are not symbolic checks. No ceiling and no expected outcome of the plan was changed.
+
+<a id="pair-correction"></a>
+**Correction after a review.** An AI-assisted review of the first version found no wrong matrix value, but gaps in the guards and in the evidence. The numbers of this record are those of the corrected version, unless a line says otherwise.
+
+| Gap | What covers it now |
+| --- | --- |
+| Limits were compared with bounds that lacked the factor $1+2^{-30}$; a distance less its displacement could be too large by a rounding; the inner omission used the radius of the wrong end | Decisions and distances of the [design](../design/gausslet-integrals.md#pair-implementation), each tested with injected numbers on both sides of its limit, in binary64, binary128 and MPFR-256 |
+| The searches for $K$ and for the window did not end for goals far beyond the types | Refusal by name: 792 bits accepted and 793 refused at $\rho_s=1$; 793 accepted and 848, 849 and 4095 refused at $\rho_s=16$; 993 refused. Every such call has a time limit of 60 s |
+| No test formed the steps of the outer sum, the asymmetry and the total before the symmetrization | [Outer steps](#pair-outer-steps) |
+| Mutants 11, 12 and 27 were weaker than their rows | Real mutants, the rounding of rule V by its form, and inner values on the halved grid |
+| Cell bounds in every ninth cell; exchange at 20 nodes against all charges; tails only at a halo cut by hand | Every cell and every end; 60 nodes for each exponent against `amplitude` and `rounding` alone; the ordinary halo |
+
+*Before and after.* Both programs were run side by side on all 94 terms of the four systems, on He 5 and LiH 9 at the six indices in binary64, on He 5 in binary32, and on He 5 at the four indices in binary128. All matrices, steps, halos, windows, node counts and retries are bit-identical. The estimates differ by at most $1.2\times10^{-14}$ of their value. One refusal has another message of the same kind: a function
+at $2^{50}$ bohr or farther with rule V is now refused as too uncertain, because its points may be wrong by more than one site, and not only at the end.
+
+**Map estimate.** The probes of the map and of the one-body integrals were run beside those built from `e73dddc`, with every command that their checkers send.
+
+- *Map*, 2730 to 2744 rows in each of the four types: positions, $\gamma$, $u_0$, sites, $t$, $e$, status and all other refusals are bit-identical. Only the estimate of `reference` and the radii differ. One decision changed in each type: with one center and the offset $2^{p-2}$ the radius is now bounded
+  ($\gamma\varrho<1$) and the position is returned. The test of this refusal now uses the offset $2^p$.
+- *One-body integrals*, all groups of tests in the four types: every value, step, halo, window and node count is bit-identical, and only `amplitude`, `position` and the totals are smaller. No request changed between accepted and refused.
+- *Estimate against the error.* The largest ratio of the error of $u$ to its estimate is 0.51, 0.51, 0.48 and 0.63 in the four types, where the older estimate gave at most 0.10; position errors reach 0.95 of the radius. The formula is reproduced by the checker from its own sums, for zero to five
+  centers, with each term once above three quarters of the total. The term $\lvert f\rvert$ is a rounding of the residual that the radius contains anyway; no test can show its loss.
+
+**Values.** Largest ratio to the limit. An error includes the uncertainty of the checker.
+
+| Quantity | binary32 | binary64 | binary128 | MPFR-256 | Limit |
+| --- | --- | --- | --- | --- | --- |
+| $P$ against panels, error | 0.00095 | 0.0039 | $8.9\times10^{-4}$ | $8.9\times10^{-4}$ | 1 |
+| $P$, uncertainty of the checker, to one eighth of the ceiling | 0.0076 | 0.0076 | 0.0071 | 0.0071 | 1 |
+| $P$ at index 93 against [`GIN-EQ-106`](../derivations/gausslet/mapped-integrals.md#gin-eq-106) | – | 0.0027 | – | – | 1 |
+| Largest total of these cases, to the goal | 0.111 | 0.203 | 0.081 | 0.081 | 1 |
+| Asymmetry, to the ceiling | $4.9\times10^{-7}$ | 0.0034 | $6.4\times10^{-10}$ | $1.5\times10^{-13}$ | 1 |
+| Exchanged against uncut sum, to the charges for functions and rounding alone; one stage, two stages | – | 0.027, 0.031 | – | – | 1 |
+| The same, to $2^{-44}$ of the scale | – | 0.0075, 0.0050 | – | – | 1 |
+| One point for each phase, to charges and $2^{-44}$ or $2^{-84}$ | – | 0.085 | $4.8\times10^{-5}$ | $1.9\times10^{-7}$ | 1 |
+| Forced cut, to [`GIN-EQ-110`](../derivations/gausslet/mapped-integrals.md#gin-eq-110) | – | 0.26 | 0.26 | 0.26 | 1 |
+| Weights beyond 1 to 24 sites, to their bound | – | 0.21 | 0.21 | 0.21 | 1 |
+| Nodes beyond a halo cut at 12 sites: outer, inner | – | $4.1\times10^{-5}$, $3.1\times10^{-5}$ | – | – | 1 |
+| Twelve sites beyond the ordinary halo of 41, with the uncertainty of the checker: outer, inner | – | 0.0011, $1.9\times10^{-4}$ | – | – | 1 |
+| Position of every node of the four sets of nodes for three maps, to its radius | – | 0.46 | – | – | 1 |
+| Inner values on the halved grid by rule V, to their estimate | – | 0.041 | – | – | 1 |
+| Twelve nodes beyond the window | – | 0.058 | – | – | 1 |
+| Translation, reflection, lengths times two | – | 0.0078, 0.0027, 0.0013 | – | – | 1 |
+| Negative eigenvalue | – | $5.5\times10^{-4}$ | – | – | 1 |
+
+The binary64 values are those of He 5 and LiH 9 at the six indices and of the exponent with the switch at the site $-4$, all elements. The estimates are 47 to 340 times larger than the distances; the largest distance from the panels is $3.1\times10^{-15}$ of the scale.
+Panels were computed with three orders of Gauss–Legendre rules on half sites, and in $\sqrt\zeta(x'-x)$ where $\sigma<\frac14$. On 27 cores they took 16 s for binary32, 340 s for binary64 and 360 and 350 s for the wide types, and are stored with exact dyadics, uncertainty, request and exponent
+in [`pair_panels.json`](../../modules/gausslet/tests/pair_panels.json). The command is `pair_gausslet.py PROBE --precisions P --line FILE --binary64 FILE --stored FILE --panels --jobs N`. The test refuses a stored panel whose request differs from the one that is sent.
+
+In the comparison with the uncut sum the checker evaluates $u$ exactly, so the rounding of $u$ in production is part of the difference, and it still fits. `amplitude` contains the preparation of the line as well, which this comparison does not test. The nodes of rule V at index 50 all lie beyond the sites, where the functions are small; index 93 tests the values among them.
+
+<a id="pair-outer-steps"></a>
+**Outer steps.** The checker multiplies the printed factors of the outer sum with the printed inner values, on the first and on the halved grid, and forms both differences, the asymmetry before the mean, the largest element estimate before the symmetrization by [`GIN-EQ-111`](../derivations/gausslet/mapped-integrals.md#gin-eq-111), the mean, and the decision.
+Its tolerance is the count of [`GIN-EQ-115`](../derivations/gausslet/mapped-integrals.md#gin-eq-115) for the outer sums, about $10^{-14}$ of the scale, plus $2^{-20}$ of the number. In ordinary cases the differences are themselves at this level and cannot be told from zero. Three attempts with the goal $2^{-4}$, the sites $-1..1$, the core size 0.02 and $\ell=10$ make them visible; they need not be accepted.
+
+| Largest of the three attempts, to the scale | First steps | Half of all steps |
+| --- | --- | --- |
+| Outer alternation | $1.3\times10^{-3}$ | $1.2\times10^{-4}$ |
+| Outer refinement | $1.8\times10^{-3}$ | $9.3\times10^{-5}$ |
+| Asymmetry | $2.5\times10^{-3}$ | $1.3\times10^{-4}$ |
+
+The strengths and exponents are 3 with 100, 2 with 3, and 3 with 3000. A second test makes the same checks for He 5 at the goals $2^{-12}$ and $2^{-40}$, LiH 9 and the map of strength 0.7, with both outcomes of the decision. In all of these the largest estimate is on the diagonal, so that the mean does not change it; one attempt with a declared radius of the outer nodes separates the two.
+On the halved grid the inner values of both rules are compared with sums of the checker with half of $h_v$ and with the three sets of nodes for half of $\eta$. For rule U the largest ratio to the estimate is 1.0, rounded and below one: at some far node every Gaussian is left out and the whole value is the charge.
+
+*Rounding of rule V.* The field `rounding` equals the checker's value from uncut absolute amplitudes, $\lvert C\rvert^{\mathsf T}\lvert S\rvert$ with the counts of both stages and the mean, within the dropped terms and $2^{-20}$. Among the sites $\lvert J\rvert$ is there down to 0.001 of the absolute sum.
+
+**Displacements.** Largest ratio of the true change to the charge of its line. The displacement is made by the checker; the radius is declared to production for this position alone, all others zero.
+
+| Line | Change / charge |
+| --- | --- |
+| Factor $1/\sqrt\kappa$ at the largest density, $q=0.45$ | above 0.1 |
+| Factor of the inner nodes of rule U, in $J$ | 0.28 |
+| The same, carried to one element of $P$ | 0.20 |
+| Factor of the outer nodes, carried to one element of $P$ | 0.20 |
+| Inner node in the Gaussian of rule U | 1.0 (rounded, below one) |
+| Outer node in the Gaussian of rule U | 0.72 |
+| Outer node in rule V | 0.84 |
+| Evaluation of $u$ at shifted points | 0.77 |
+| Rounding of the shifted point, nucleus at 1000 bohr | 0.90 |
+
+The factors are isolated with $\zeta=2^{-60}$, where the Gaussian does not notice the move. Both sums and their factors use the same table in production, so each line needs its own declared radius.
+
+**All terms of the sum**, binary64, goal $2^{-40}$, no retry in any of the 376 matrices, no hidden peak.
+
+| | He 9 | He 21 | Be 43 | LiH 76 |
+| --- | --- | --- | --- | --- |
+| Largest total, to the goal; plan | 0.174; at most 0.3 | 0.149; 0.3 | 0.219; 0.4 | 0.411; 0.6 |
+| Prototype | 0.17 | 0.15 | 0.22 | 0.40 |
+| At the index, element | 0, (8, 8) | 0, (20, 20) | 43, (0, 0) | 46, (74, 74) |
+| Largest asymmetry, to $2^{-44}$ | 0.022 | 0.016 | 0.057 | 0.141 |
+| Largest omitted part, to one eighth of the goal | 0.73 | 0.56 | 0.38 | 0.50 |
+| Halo per side; outer nodes | 41; 1081 | 40; 1201 | 39; 1441 | 39; 1837 |
+| Time in s, Release, one thread, test with its checker | 12.3 | 14.8 | 20.9 | 36.2 |
+
+**LiH budget of the final code**, measured again after the correction with the same digits, in the form of the [prototype budget](#pair-budget), relative to the scale. The lines were separated with a scratch copy in which all charges but one are zero. The first column is the worst exponent, $\zeta=7.77$ (index 46), and its worst element, the zero-based entry (74, 74); the second the largest value of the line over all exponents and
+elements, which belong to different places and must not be added.
+
+| LiH 76 | Worst total | Largest of the line |
+| --- | --- | --- |
+| Position of the outer nodes | $1.54\times10^{-13}$ | $1.54\times10^{-13}$ |
+| Position of the inner nodes, rule U | $1.50\times10^{-13}$ | $1.51\times10^{-13}$ |
+| $u$ at shifted points, rule V, and rounding of $y$, rule U | $3.5\times10^{-15}$ | $6.7\times10^{-14}$ |
+| Preparation and table of $G_0$ | $2.7\times10^{-15}$ | $8.2\times10^{-15}$ |
+| Functions and primitives | $4.9\times10^{-15}$ | $9.7\times10^{-15}$ |
+| Dropped amplitudes, primitives and Gaussians | $1.1\times10^{-18}$ | $1.1\times10^{-17}$ |
+| Rounding of the inner sums | $1.57\times10^{-14}$ | $2.88\times10^{-14}$ |
+| Rounding of the outer sum, the means and the symmetrization | $1.51\times10^{-14}$ | $2.10\times10^{-14}$ |
+| Element estimate | $3.46\times10^{-13}$ | $3.46\times10^{-13}$ |
+| Steps: larger of $D^2$, refinement and comparison of the rules | $1.09\times10^{-14}$ | $1.71\times10^{-14}$ |
+| Omitted: inner nodes, outer nodes and window, separate maxima | $1.64\times10^{-14}$ | $5.64\times10^{-14}$ |
+| Enlargement, observed (not added) | $1.1\times10^{-20}$ | $3.3\times10^{-18}$ |
+| **Total** | $3.74\times10^{-13}$ | $3.74\times10^{-13}$ |
+
+The eight lines add up to the element estimate; cross terms are below its last digit. The conversion is exact in binary64. The total agrees with the prototype within 2 %. The larger rounding of the inner sums at the worst element is the full count of
+[`GIN-EQ-115`](../derivations/gausslet/mapped-integrals.md#gin-eq-115) with the means, which the prototype did not have.
+
+**High precision.** He 5 at the goal $2^{-80}$, both wide types with the same digits:
+
+| Index | Total, to the goal | Steps | Nodes by rule U, V, both |
+| --- | --- | --- | --- |
+| 0 | 0.081 | first | 2241, 0, 0 |
+| 62 | 0.0020 | one retry | 131, 4350, 199 |
+| 63 | 0.0020 | one retry | 0, 4481, 137 |
+| 93 | 0.0085 | first | 0, 2241, 0 |
+
+These are the predicted outcomes. Index 62 has no panel; its record, steps and acceptance are tested.
+
+<a id="pair-small-sets"></a>
+**Small sets of sites.** LiH 9 is refused at the index 0 with the halo of the basis, 41 sites: the omitted part is $1.23\times10^{-13}$, above one eighth of the goal, $1.14\times10^{-13}$, although the total is 0.22 of the goal. The halo is chosen without $P$ (decision P3). With `Accuracy.more_sites = 1` all terms tested are accepted;
+the tests of LiH 9 state this, and the refusal without it is a test of its own.
+
+- *Records.* Nodes, steps, halo, window, nodes by rule and the three inner differences before cancellation are recomputed from the request, the nodes and the single changes, also for a map of strength 0.7 at $\zeta=300$ that needs its one retry in binary64. `largest` is compared like every other number in `Work`.
+- *Outer region.* With $\zeta=12.5\,\kappa(x_{-4})^2$ in LiH 9, 97 outer nodes use rule U and 1008 rule V. The rule of every node, those beyond the halo included, agrees with the checker's.
+- *Lost positions.* One function at $2^{60}$ is refused for both rules; at 1024 bohr and the goal $2^{-20}$ it is accepted and agrees with the origin.
+- *Hidden peaks.* With $\gamma=1$, $c=10^{-5}$ each charge of a single node equals the checker's formula. One charged node has rule V chosen and both rules compared ($x=0.880$); nodes with rule U chosen have no charge, also where the compared rule V does not resolve the peak ($x=0.646$ and 0.755). This is the reading of
+  [decision P9](../design/gausslet-integrals.md#pair-decisions-1226).
+- *Refusals.* Each has a test next to an accepted neighbor. The allowance for underflow, the sum of its losses, the limit $2^{20}$ for the terms and the search of the window are tested as decisions of production with injected numbers, not by a complete request. For a point of rule V beyond the certificate, the accepted neighbor is the full domain.
+
+**Mutations.** All rows of the [table](#pair-mutations) were applied to scratch copies of the final headers, binary64, with the final checker. The unchanged control passed in every group that was used. Each mutant failed at the named check.
+
+| | Failing check | | Failing check |
+| --- | --- | --- | --- |
+| 1 | records, inner alternation before cancellation | 20 | injected values with one wrong rule |
+| 2 | displacements, outer node in the Gaussian; in rule V (two mutants) | 21 | asymmetry before the mean |
+| 3 | displacements, inner node in the Gaussian | 22 | nodes beyond a cut halo, outer |
+| 4 | displacements, evaluation of $u$ | 23 | nodes beyond a cut halo, inner |
+| 5 | displaced factor at the largest density | 24 | panels (refusals of the goal switched off) |
+| 6 | displaced Gaussian at $y=0$ | 25 | panels; series (two runs) |
+| 7 | Gaussian with $\delta_y>y_-$ | 26 | refusal of $\sqrt\zeta=2^{128}$ |
+| 8 | cell bounds, slope between two samples | 27 | outer alternation after a retry; with the outer sum alone the same, with rule U alone the inner values on the halved grid |
+| 9 | form of the estimate | 27b | inner values of rule V on the halved grid |
+| 10 | stated form of $e$ in the site range | 28 | second miss |
+| 11 | rounding of rule V by its form | 29, 30 | displacements, factor of an inner node; outer factor in $P$ |
+| 12, 13 | exchanged against uncut sum, two stages | 31, 32 | outer steps, alternation; refinement |
+| 14 | forced cut, sum of the dropped amplitudes | 33 | outer steps, asymmetry |
+| 15 | forced cut, $K$ and $\beta$ | 34 | outer steps, estimate before the symmetrization |
+| 16 | nearest integer, largest $y<\frac12$ | 35 | dropped amplitudes next to the limit |
+| 17 | panels, index 50 (refusals of the goal switched off) | 36 | $q$ next to one half |
+| 18 | rule at a single node, outer region | 37, 38 | interval; window next to the limit |
+| 19 | charge of a hidden peak | 39 | distance from both ends |
+
+- *Row 11* replaces the charge at its call by the same counts times $\lvert C^{\mathsf T}S\rvert$. *Row 12* uses the amplitudes of the one-stage line of the bank that is applied last. In *row 27* the halved grid is made of the nodes of the first step, with half of their factors, in the sums themselves, while steps and counts are reported as in production; row 27b does the same for $h_v$.
+- The faults first used for these rows were *proxies* and stay as such: the sign of $S$ dropped inside the function of the charge, every third composed amplitude, and only the reported step and node count of a retry. They fail as well.
+- *Which check alone sees them.* The groups of panels and records as they were before the correction were run against 1, 11, 27, 27b and 31 to 34. The panels miss all eight. The records see 1 and 27, both by the inner alternation, and miss the other six.
+- With 29 and 30 all other groups of tests that were tried with the first version (panels, outer region, records, asymmetry, invariants) passed, so that only the constructed displacements see them.
+- Two more faults were tried: distances without the correction for rounding, and the search for $K$ without its two refusals. Both fail in the tests of formulas.
+
+**Runs.** Development host with other load, private image with Ubuntu 26.04, OpenBLAS with one thread, low priority, 16 tests at a time. The names are those of the map, one-body, pair and sum tests and the symbolic program. The regression suite and the whole suite were not run, and there is no CI run yet.
+
+| Build | Tests passed | Longest |
+| --- | --- | --- |
+| GCC Release, all types, with `long` | 81 of 81 | 157 s (`gausslet-pair-256-term-63`) |
+| GCC Debug with sanitizers, all types, with `long`, without the tests of the map, the one-body integrals and the sum in MPFR-256 | 66 of 66 | 2499 s (`gausslet-pair-256-term-63`) |
+| Clang Release, binary32 and binary64 | 35 of 35 | 30 s (`gausslet-pair-53-series`) |
+| GCC Debug, binary32 and binary64 | 35 of 35 | 54 s (`gausslet-pair-53-ordinary-steps`) |
+
+These are the runs of the corrected version. *From the run before the correction* come the sanitizer results of `gausslet-map-256`, `gausslet-coulomb-sum-256` and the `gausslet-one-body-256` tests: they passed then, as part of 71 of 71, and were not repeated, because no code that they run has changed. The correction touches only the two headers of the pair factors, their probe and checker, and the registration of their tests.
+
+| Time of the new tests in s | Release | Sanitizers |
+| --- | --- | --- |
+| binary64: formulas | 10 | 17 |
+| exchanged sums, two stages, displacements | 3, 3, 6 | 30, 18, 93 |
+| values, records, invariants, lost positions, refusals | 4, 9, 5, 3, 6 | 117, 155, 176, 90, 191 |
+| outer steps: constructed cases, ordinary cases | 11, 19 | 157, 239 |
+| series, tails at a cut halo, tails at the ordinary halo (mostly the checker) | 31, 30, 25 | 46, 67, 49 |
+| binary32: values, refusals | 0.4, 2 | 7, 32 |
+| binary128: formulas; indices 0, 62, 63, 93 | 23; 23, 31, 32, 10 | 44; 80, 99, 99, 35 |
+| MPFR-256: formulas; indices 0, 62, 63, 93 | 131; 106, 156, 157, 59 | 618; 1416, 2482, 2499, 947 |
+
+With sanitizers every test of $P$ except the formulas in binary64 is a `long` test. In Release all stay within the planned times. In the Debug build without sanitizers the steps of the outer sum took 89 s as one test and were split into the constructed and the ordinary cases; the longer one takes 54 s there. MPFR-256 with sanitizers exceeds the plan: one exponent takes 16 to 42 minutes there, like the one-body tests of part C in the same build (12 to 39 minutes). One exponent cannot be split further, and none was dropped.
+All tests ran once per build with the final headers, probe and checker. An earlier complete run of the three builds without sanitizers, before a stated return type in the probe and the split of that test, had passed as well.
+
+**Defects found on the way**, all in the first version of the checker or the probe and none in the sums or charges of production:
+the panels in $\sqrt\zeta(x'-x)$ skipped a tiny interval between a nucleus and the numerically located site on it, which their own uncertainty showed in the wide types ($3\times10^{-17}$ in place of $10^{-25}$; all panels were computed again, and the tests of the values repeated); a check of the outer tail accepted a negative charge; a check of the asymmetry of the stored array hid the panels in mutant 25; the probe began a row before a refusal. The correction above changed production itself, but no value. In the wide types the tests need the binary64 line too, because the terms of the sum
+are always those of binary64.
+
+**Not tested.** Banks other than W652 against panels; more than nine sites against panels (the 94 terms of the larger sets are checked by their records only); rule V beyond a shortened certificate for more than one domain.

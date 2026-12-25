@@ -2,11 +2,13 @@
 
 2026-12-24 (reviewed 2026-12-24; owner acceptance with G1; part A is
 implemented in [`map.hpp`](../../modules/gausslet/include/mahoqc/gausslet/map.hpp), part B in
-[`coulomb_sum.hpp`](../../modules/gausslet/include/mahoqc/gausslet/coulomb_sum.hpp) and part C in
+[`coulomb_sum.hpp`](../../modules/gausslet/include/mahoqc/gausslet/coulomb_sum.hpp), part C in
 [`mapped.hpp`](../../modules/gausslet/include/mahoqc/gausslet/mapped.hpp) and
-[`one_body.hpp`](../../modules/gausslet/include/mahoqc/gausslet/one_body.hpp), see the records of [A](../verification/gausslet-integrals.md#part-a-record),
-[B](../verification/gausslet-integrals.md#part-b-record) and [C](../verification/gausslet-integrals.md#part-c-record); the pair factors are not implemented; their
-design of 2026-12-25 follows the [owner decisions](#pair-decisions) of that day). [Notes](../notes/gausslet/g1-mapped-integrals-notes.md),
+[`one_body.hpp`](../../modules/gausslet/include/mahoqc/gausslet/one_body.hpp) and part D in
+[`primitives.hpp`](../../modules/gausslet/include/mahoqc/gausslet/primitives.hpp) and
+[`pair.hpp`](../../modules/gausslet/include/mahoqc/gausslet/pair.hpp), see the records of [A](../verification/gausslet-integrals.md#part-a-record),
+[B](../verification/gausslet-integrals.md#part-b-record), [C](../verification/gausslet-integrals.md#part-c-record) and [D](../verification/gausslet-integrals.md#part-d-record); the
+design of the pair factors of 2026-12-25 follows the [owner decisions](#pair-decisions) of that day). [Notes](../notes/gausslet/g1-mapped-integrals-notes.md),
 [formulation](../formulation/gausslet/mapped-integrals.md),
 [derivations](../derivations/gausslet/mapped-integrals.md),
 [verification](../verification/gausslet-integrals.md). It extends the
@@ -36,10 +38,11 @@ Names are proposals.
 | [`coulomb_sum.hpp`](../../modules/gausslet/include/mahoqc/gausslet/coulomb_sum.hpp) | `SumRequest<Real>` (tolerance per component, $R_{\max}$, least last node $\tau_{\max}$); `coulomb_sum<Work>(request)`; `GaussianSum<Real>` with exponents, weights, step, node range, computed $\varepsilon_a$, $\varepsilon_l$, $\tau_+$, and [two estimates](#sum-evaluation) of the rounding error | B |
 | [`mapped.hpp`](../../modules/gausslet/include/mahoqc/gausslet/mapped.hpp) | `Accuracy` (goal in bits, optional extra halo and window); `MappedBasis<Real, Work>`: immutable, owns a line at unit spacing, a map and a consecutive site range; sites, weights, tabulated nodes; `Quadrature<Work>` | C |
 | [`one_body.hpp`](../../modules/gausslet/include/mahoqc/gausslet/one_body.hpp) | `kinetic(basis)`, `position_power(basis, m)` for $m\le2$, `gaussian_factors(basis, exponents, centers)`, each returning `OneBody<Real, Work>` | C |
-| `pair.hpp` | `pair_factors(basis, exponents)`, returning `PairFactors<Real, Work>` ([design](#pair-factors)) | D |
+| [`pair.hpp`](../../modules/gausslet/include/mahoqc/gausslet/pair.hpp) | `pair_factors(basis, exponents)`, returning `PairFactors<Real, Work>` ([design](#pair-factors)) | D |
+| [`primitives.hpp`](../../modules/gausslet/include/mahoqc/gausslet/primitives.hpp) | Internal to `pair.hpp`: the stored line as one sum of equal primitives, its cuts, its local bounds and its weights beyond a halo | D |
 
 - `Work` is the [preparation type](#accuracy-goals): binary64 for binary32, otherwise `Real` itself. Any other
-  choice does not compile. `reference` returns $u$ with its evaluation estimate, `position` the rounded
+  choice does not compile. `reference` returns $u$ with its evaluation estimate and the coarser decision estimate (G1 part D), `position` the rounded
   position, the unrounded position in `Work`, and a radius for each. `align<Work>(...)` returns the stored map, the
   site of the second center, the decision with $t$ and $e$, and the distances (clarified in implementation (G1 part A)).
 - Results are column-major arrays owned by the caller's value type. Factors for
@@ -47,7 +50,7 @@ Names are proposals.
   term of the sum is its first term, so callers treat all terms alike.
 - Every integral result carries a `Quadrature` record: steps, node counts,
   halo and window, the even/odd difference, the separate estimates of the
-  [error table](#error-control), whether the step was halved, the largest entry and the scale.
+  [error table](#error-control), whether the step was halved, the largest entry before the conversion to `Real` and the scale. All its numbers are in `Work`.
 - *One-body results* (clarified in implementation (G1 part C)). The basis owns its line and the goal, so all integrals of one basis share both. Matrices are
   stored complete, not as triangles: the upper triangle is computed and copied, so the symmetry is exact. There is one record for each matrix, in `Work`.
   With several centers the exponent runs faster than the center. Each number is rounded once to `Real`; the rounding is in the estimate.
@@ -236,7 +239,8 @@ The asymmetry before symmetrization is recorded and limited; a symmetric matrix 
 <a id="pair-factors"></a>
 ## Pair factors: method and estimate
 
-Design of 2026-12-25 for `pair.hpp`, after the [cost pilot](../verification/gausslet-integrals.md#pair-pilot). Not implemented.
+Design of 2026-12-25 for [`pair.hpp`](../../modules/gausslet/include/mahoqc/gausslet/pair.hpp), after the [cost pilot](../verification/gausslet-integrals.md#pair-pilot). What the implementation
+decided where this text was silent is listed [below](#pair-implementation).
 
 **Result.** `PairFactors<Real, Work>` holds the complete $n\times n$ matrices as one column-major array with the exponent as last index, in the order of the request. These are one-dimensional factors: LiH needs
 $94\cdot76^2$ numbers, 4.3 MB in binary64. They are **not** divided by the weights. The value is the mean of $P_{ik}$ and $P_{ki}$, rounded once to `Real`, and the upper triangle is copied, so symmetry is exact. The largest $|P_{ik}-P_{ki}|$ before the mean, divided by the scale, is the
@@ -353,6 +357,41 @@ $\int\sqrt\kappa\,\mathrm{d}x=\int\kappa^{-1/2}\,\mathrm{d}u$. It is made wherev
 **Refusals**, in addition to those [below](#errors-and-determinism): an exponent not accepted after one retry, naming the exponent, the element, both estimates and the goal; $q>\frac12$; $\nu\epsilon_{\rm p}\ge1$; a number outside the range above, or a condition of the arithmetic that is not met; an index that is not representable; a window or halo beyond the certified domain; an empty list or an exponent that is not positive and finite.
 A refusal returns no array, also if other exponents have passed.
 
+<a id="pair-implementation"></a>
+**Clarified in implementation (G1 part D).**
+
+- *Record.* `PairRecord` contains the `Quadrature` as `sum` and, besides the fields named above, the total before the symmetrization, the number of intervals of rule V that were charged as hidden peaks, and the element with the largest estimate.
+  All numbers are in `Work`. This includes `largest` and `scale`: they are formed before the conversion to `Real`, so for binary32 `largest` is not the largest stored element but agrees with it up to one rounding. A check gives them no
+  wider allowance than any other number in `Work`.
+- *Window.* $n_v$ is chosen for every exponent, with the outer weights of all nodes of the first grid. The record gives it only if at least one accepted outer node evaluates rule V, for its value or for the comparison, and zero otherwise.
+- *Fields.* `position`, `amplitude` and `rounding` come from the functions that form the total, called again for the one element with one source selected. There is no second formula for them. The cross term $e_ae_b$ of a product is in the field of $e_a$, as in the rule above.
+  The rounding of the scaled distance in rule U, $3\epsilon_{\rm p}\lvert y\rvert$, and the errors of the shift and of $u$ in rule V are displacements and belong there too.
+- *Cut of rule U.* The inner nodes are taken in the blocks of the product. A block that lies beyond $Y$ as a whole is charged once with its verified distance. In all other blocks each single Gaussian beyond $Y$ is set to zero and charged alone.
+- *Comparison.* The other rule is evaluated with the accepted steps. We read "used" in the [guard for hidden peaks](#pair-guards) as in **Steps** above: the rule that was chosen for the node. A hidden peak is therefore charged where rule V gives the value, also if both rules are compared there, and not where rule V is only the comparison for rule U.
+  The reason: the charge is an omission of the accepted value. Where rule U is chosen its nodes see the peak, since $\gamma\eta\le1$, and a wrong value of rule V enters the comparison in full. This reading is [decision P9](#pair-decisions-1226). The other one, a charge at every compared node, was measured with all 94 terms in binary64: ten exponents of He 9, eight of He 21 and 13 of Be 43 get a charge, none of LiH 76;
+  Be 43 needs its retry at the indices 55 and 56. The largest totals do not change.
+- *Enlargements.* The two halos and the window are observed one at a time, and the largest change counts. It is kept as an absolute number and divided by the scale of the accepted attempt.
+- *Decisions.* A bound is multiplied by $1+2^{-30}$ where it is compared with a limit: the dropped amplitudes for $M$, $\beta$ for $K$, $a(K+1)^2$, $q$, $\Delta u$ and $\gamma\Delta u$, the charge of the window, $\nu\epsilon_{\rm p}$ and the allowance for underflow. The factor belongs to the comparison and is not carried into the charge;
+  each number of the record gets its own single factor before it is reported. Production may thus keep one amplitude more than the exact limit needs, never one less.
+- *Distances.* A distance $y$ less its displacement $\delta$ is formed as $\max(y(1-2^{-48})-\delta(1+2^{-48}),0)$. This covers the conversion of both numbers to binary64 and the roundings of $\delta$, which are fewer than 16 for each term. For the inner omission both ends of the inner nodes are corrected, each with its own radius, and the smaller result counts; it is zero if the node lies beyond one end.
+- *Underflow.* One allowance of $2^{-800}$ for each element stands for all underflows, in the element estimate and in the omitted part. The request is refused if it is above $2^{-60}$ of the goal times the scale. Why it is enough:
+  - *Number.* Let $t$ be the number of terms defined under the next point. An outer node, an inner node and a row of $S$ make at most $t^3/27$ triples. The powers of one primitive lose an amount at each step. For the smaller neighbor each is carried by at most $e^{-ai^2}$, for the larger one by at most $e^{-ai(i-1)}$, because $\lvert f\rvert\le\frac12$. After $i$ steps this makes at most
+    $ie^{-ai(i-1)}$ losses of full size, which is below 700 for $\rho_s\le1024$, the largest width that a line can have. With both neighbors and the fewer than 64 other operations of a triple in values, charges and means there are fewer than $27\cdot64$ losses.
+  - *Size.* Each loses less than $2^{-1022}$, also if subnormal numbers were replaced by zero. A sum that has a normal term of ordinary size loses only a relative amount far below a rounding. This holds for $\delta_u\ge\epsilon_{\rm p}$, for the cell bounds, and for $\epsilon_{\rm drop}$ with the errors of preparation and primitives.
+  - *Factor.* What is left to multiply a lost amount is a factor of the outer sum, at most $F_1=\max(1,16\sqrt\ell\,g)$, and a factor of the inner sum, at most $F_1$ in rule U and $16\sup\sqrt\kappa\,g/\sqrt\zeta$ in rule V. Here $g=1+\mathcal A\sum_m\lvert c^s_m\rvert(1+s+1/s)^2$ is above $\lvert G\rvert$, $\lvert G'\rvert$, $\lvert G''\rvert$ and $\int\lvert G\rvert$; steps are below one, and 16 covers the errors of the factors.
+    The last needs $\delta_u\le1$, so a point of rule V that may be wrong by more than one site is refused.
+  - *Sum.* The function tests $64t^3F\le2^{222}$ for every exponent, with $F$ the product of $F_1$ and the larger factor of the inner sum, and refuses the exponent otherwise. The sum of the losses is then below $2^{-1022}\cdot2^{222}=2^{-800}$. For LiH 76 the left side is below $2^{90}$.
+- *Number of roundings.* $t$ is the sum of: four times the step count times the sites with both halos and $F$, which are the outer and the inner nodes after a retry; the rows of $S$; the stored amplitudes and the cells of one site in the bounds; and all points of rule V on one node after a retry. The request is refused for $t\ge2^{20}$. All but the points of rule V are tested before the composed amplitudes are allocated, factor by factor, so that no product of integers can overflow.
+  The deepest bound is the outer sum over the inner sum over the amplitudes. Counted with multiplicity it has one addition for each term, together fewer than $t$. A path contains at most four exponentials or complementary error functions, of $v^2$, of $y^2$, of a primitive and of a cell. Each argument is at most 700 and has fewer than ten roundings, which the exponential enlarges to fewer than $700\cdot2\cdot10+1<2^{14}$.
+  The rounding of the primitives is a sum over $2K+1<2^{17}$ neighbors, since $a(K+1)^2\le600$ and $\rho_s\le1024$. Products, conversions, means, sources and the factor before the report add fewer than $2^{10}$. The sum is below $2^{20}+2^{17}+2^{16}+2^{10}<2^{21}$ and thus below the $2^{22}$ of the condition on the inflation. The samples of the cells are not in it: their own error is added to them.
+- *Primitives.* A line is refused if $a(K+1)^2>600$, because the powers of [`GIN-EQ-109`](../derivations/gausslet/mapped-integrals.md#gin-eq-109) could then leave the safe range. For the goal $2^{-40}$ this concerns $\rho_s$ below about $1/35$. The search for $K$ tests this at every step and therefore ends. A goal of $b\ge849$ bits is refused before the search:
+  $a(K+\frac12)^2\ge(b+17)\ln2$ and $a(K+1)^2\le600$ exclude each other for $(b+17)\ln2>600$. Close below, the width decides: with $\rho_s=1$ the goal of 792 bits is accepted and 793 refused, with $\rho_s=16$ also 793 is accepted. The limit follows from bounds in binary64 and is far above every planned goal.
+- *Search of the window.* It is refused by name for $v^2>600$, where the exponential of the charge is close to the end of its range, so that it ends for every input.
+- *Certificate.* Rule V does not call the evaluator of the line, and its amplitudes are complete. It is still refused if a point lies farther from a site than the certified domain and nearer than the end of the cells, as in the one-body factors.
+- *Declared roles.* The internal class accepts for each of the two sums a shorter halo and one radius for all positions. Only the tests use this, to make single charges visible. `pair_factors` does not.
+- *Small sets of sites.* The halo of the basis is chosen without $P$ ([decision P3](#pair-decisions)). For nine sites of LiH at the smallest exponent of the Coulomb sum, and for three sites around one nucleus at still smaller ones, the omission is then slightly above one eighth of the goal,
+  and the exponent is refused. `Accuracy.more_sites = 1` is enough in both cases. With 9, 21, 43 and 76 sites of the He, Be and LiH maps no enlargement was needed.
+
 <a id="pair-decisions"></a>
 **Owner decisions of 2026-12-25.**
 
@@ -362,6 +401,18 @@ A refusal returns no array, also if other exponents have passed.
 | P2 | Exchanged sums; no interpolation table | Point by point the time limit is exceeded; a table would need its own error analysis |
 | P3 | Common retry and refusal unchanged | A retry of single nodes, with a rule for mixed steps and its own tests |
 | P4 | Tests in high precision, in both wide types: He with $n=5$, indices 0, 62, 63, 93 | Tests of all terms, within a new time limit |
+
+<a id="pair-decisions-1226"></a>
+**Owner decisions of 2026-12-26**, after the review of part D, each as recommended by the review record.
+
+| | Decided | Rejected alternative |
+| --- | --- | --- |
+| P5 | The halo of the basis stays chosen without $P$; where a small set of sites needs more, the caller sets `Accuracy.more_sites` | A halo chosen with $P$, which enlarges every basis for the pair factors |
+| P6 | The four MPFR-256 tests of the pair factors with sanitizers stay and run for every change of the pair factors | Keeping only index 62, or none |
+| P7 | A point of rule V beyond the certified domain is refused, as in the one-body factors | Accepting it, since rule V does not call the evaluator of the line |
+| P8 | The cross term of a product stays in the field of its first factor; one convention for all fields is decided with G2 | A new convention now |
+| P9 | A hidden peak is charged where rule V gives the value, not where it is only the comparison for rule U | A charge at every compared node |
+| P10 | Goals of 849 bits and more are refused for $P$ by name | A wider range of the bounds |
 
 <a id="error-control"></a>
 ## Error control
@@ -676,6 +727,7 @@ general points and the table (done: 11 microseconds in binary64, see the record)
 | The same and a forced retry of all terms | 9.7 s | 14 s | 23 s | 53 s |
 
 A refined set costs three times, a retry twelve times the grid work of the first set. With the error matrices, the comparison near the switch and the four sites beyond the halo a second prototype took 27 s for LiH, without a retry and without the observed enlargements. Rule U, not rule V, is then the largest part.
+The production code with all of this needs 36 s for LiH, 21 s for Be and 12 and 15 s for He with 9 and 21 sites, the start of the test and its checker included ([record](../verification/gausslet-integrals.md#part-d-record)).
 In 256-bit arithmetic every operation is slower by a factor that must be measured. A goal near full 256-bit accuracy
 also multiplies nodes on both levels, halo and terms, and is not planned for these sizes.
 
