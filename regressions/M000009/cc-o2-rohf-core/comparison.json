@@ -12,10 +12,11 @@
         "kind": "convergence",
         "unit": "hartree",
         "absolute": {
-          "binary64": 2.4e-10
+          "binary64": 2.4e-10,
+          "binary32": 0.0015
         }
       },
-      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+      "justification": "binary32: rounding of the sums, K e times the magnitudes of kinetic, nuclear, repulsion and nuclear repulsion energy, 18 * 1.19e-7 * 672 hartree = 1.44e-3. First-order estimate from CC-EQ-115 and the binary64 archive; a budget and no bound, made before a binary32 run of this case. binary64: 16 times the default residual threshold, a calibrated change detector."
     },
     {
       "path": "results.cc.reference_energy",
@@ -23,10 +24,11 @@
         "kind": "convergence",
         "unit": "hartree",
         "absolute": {
-          "binary64": 2.4e-10
+          "binary64": 2.4e-10,
+          "binary32": 0.0015
         }
       },
-      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+      "justification": "binary32: rounding of the sums, K e times the magnitudes of kinetic, nuclear, repulsion and nuclear repulsion energy, 18 * 1.19e-7 * 672 hartree = 1.44e-3. First-order estimate from CC-EQ-115 and the binary64 archive; a budget and no bound, made before a binary32 run of this case. binary64: 16 times the default residual threshold, a calibrated change detector."
     },
     {
       "path": "results.cc.ccsd.correlation",
@@ -34,10 +36,11 @@
         "kind": "convergence",
         "unit": "hartree",
         "absolute": {
-          "binary64": 2.4e-10
+          "binary64": 2.4e-10,
+          "binary32": 9e-05
         }
       },
-      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+      "justification": "binary32: norm of the first residual, 0.905 hartree, times the error of the doubles, threshold over smallest denominator, 6.87e-5/1.345 = 5.1e-5, plus 3.8e-5 for the orbitals: 8.4e-5 hartree. First-order estimate from CC-EQ-115 and the binary64 archive; a budget and no bound, made before a binary32 run of this case. binary64: 16 times the default residual threshold, a calibrated change detector."
     },
     {
       "path": "results.cc.ccsd.singles",
@@ -45,10 +48,11 @@
         "kind": "convergence",
         "unit": "hartree",
         "absolute": {
-          "binary64": 2.4e-10
+          "binary64": 2.4e-10,
+          "binary32": 1.6e-05
         }
       },
-      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+      "justification": "binary32: norm of the occupied-virtual Fock elements, 0.138 hartree, times the error of the singles, threshold over smallest gap, 6.87e-5/0.672 = 1.02e-4, plus 1.4e-6 for the orbitals: 1.55e-5 hartree. First-order estimate from CC-EQ-115 and the binary64 archive; a budget and no bound, made before a binary32 run of this case. binary64: 16 times the default residual threshold, a calibrated change detector."
     },
     {
       "path": "results.cc.ccsd.same_spin",
@@ -56,10 +60,11 @@
         "kind": "convergence",
         "unit": "hartree",
         "absolute": {
-          "binary64": 2.4e-10
+          "binary64": 2.4e-10,
+          "binary32": 9e-05
         }
       },
-      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+      "justification": "binary32: norm of the first residual, 0.905 hartree, times the error of the doubles, threshold over smallest denominator, 6.87e-5/1.345 = 5.1e-5, plus 3.8e-5 for the orbitals: 8.4e-5 hartree. First-order estimate from CC-EQ-115 and the binary64 archive; a budget and no bound, made before a binary32 run of this case. binary64: 16 times the default residual threshold, a calibrated change detector."
     },
     {
       "path": "results.cc.ccsd.opposite_spin",
@@ -67,10 +72,11 @@
         "kind": "convergence",
         "unit": "hartree",
         "absolute": {
-          "binary64": 2.4e-10
+          "binary64": 2.4e-10,
+          "binary32": 9e-05
         }
       },
-      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+      "justification": "binary32: norm of the first residual, 0.905 hartree, times the error of the doubles, threshold over smallest denominator, 6.87e-5/1.345 = 5.1e-5, plus 3.8e-5 for the orbitals: 8.4e-5 hartree. First-order estimate from CC-EQ-115 and the binary64 archive; a budget and no bound, made before a binary32 run of this case. binary64: 16 times the default residual threshold, a calibrated change detector."
     },
     {
       "path": "results.cc.ccsd.total",
@@ -78,10 +84,11 @@
         "kind": "convergence",
         "unit": "hartree",
         "absolute": {
-          "binary64": 2.4e-10
+          "binary64": 2.4e-10,
+          "binary32": 0.0015
         }
       },
-      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+      "justification": "binary32: rounding of the sums, K e times the magnitudes of kinetic, nuclear, repulsion and nuclear repulsion energy, 18 * 1.19e-7 * 672 hartree = 1.44e-3. First-order estimate from CC-EQ-115 and the binary64 archive; a budget and no bound, made before a binary32 run of this case. binary64: 16 times the default residual threshold, a calibrated change detector."
     },
     {
       "path": "results.cc.triples.correction",
@@ -89,10 +96,11 @@
         "kind": "convergence",
         "unit": "hartree",
         "absolute": {
-          "binary64": 2.4e-10
+          "binary64": 2.4e-10,
+          "binary32": 4e-06
         }
       },
-      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+      "justification": "binary32: the sum of the estimates of its three parts, 3.7e-6 hartree. First-order estimate from CC-EQ-115 and the binary64 archive; a budget and no bound, made before a binary32 run of this case. binary64: 16 times the default residual threshold, a calibrated change detector."
     },
     {
       "path": "results.cc.triples.connected",
@@ -100,10 +108,11 @@
         "kind": "convergence",
         "unit": "hartree",
         "absolute": {
-          "binary64": 2.4e-10
+          "binary64": 2.4e-10,
+          "binary32": 4e-06
         }
       },
-      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+      "justification": "binary32: bilinear in the doubles, twice their relative error, 1.76e-4, plus the orbitals, 1.53e-4, times 6.3e-3 hartree: 3.2e-6 hartree. First-order estimate from CC-EQ-115 and the binary64 archive; a budget and no bound, made before a binary32 run of this case. binary64: 16 times the default residual threshold, a calibrated change detector."
     },
     {
       "path": "results.cc.triples.singles",
@@ -111,10 +120,11 @@
         "kind": "convergence",
         "unit": "hartree",
         "absolute": {
-          "binary64": 2.4e-10
+          "binary64": 2.4e-10,
+          "binary32": 3e-07
         }
       },
-      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+      "justification": "binary32: the relative errors of singles, 1.35e-3, and doubles, 1.76e-4, plus the orbitals, 1.53e-4, times 1.6e-4 hartree: 2.7e-7 hartree. First-order estimate from CC-EQ-115 and the binary64 archive; a budget and no bound, made before a binary32 run of this case. binary64: 16 times the default residual threshold, a calibrated change detector."
     },
     {
       "path": "results.cc.triples.fock",
@@ -122,10 +132,11 @@
         "kind": "convergence",
         "unit": "hartree",
         "absolute": {
-          "binary64": 2.4e-10
+          "binary64": 2.4e-10,
+          "binary32": 2.5e-07
         }
       },
-      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+      "justification": "binary32: twice the relative error of the doubles, 1.76e-4, plus the orbitals, 1.53e-4, plus the SCF gradient threshold over the Fock elements, 3.7e-4, times 2.8e-4 hartree: 2.45e-7 hartree. First-order estimate from CC-EQ-115 and the binary64 archive; a budget and no bound, made before a binary32 run of this case. binary64: 16 times the default residual threshold, a calibrated change detector."
     },
     {
       "path": "results.cc.triples.total",
@@ -133,36 +144,89 @@
         "kind": "convergence",
         "unit": "hartree",
         "absolute": {
-          "binary64": 2.4e-10
+          "binary64": 2.4e-10,
+          "binary32": 0.0015
         }
       },
-      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+      "justification": "binary32: rounding of the sums, K e times the magnitudes of kinetic, nuclear, repulsion and nuclear repulsion energy, 18 * 1.19e-7 * 672 hartree = 1.44e-3. First-order estimate from CC-EQ-115 and the binary64 archive; a budget and no bound, made before a binary32 run of this case. binary64: 16 times the default residual threshold, a calibrated change detector."
+    },
+    {
+      "path": "results.cc.amplitudes.singles_norm",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary64": 2.4e-10,
+          "binary32": 0.00018
+        }
+      },
+      "justification": "binary32: residual threshold and SCF gradient threshold, each over the smallest gap, 0.672 hartree: 1.02e-4 + 7.6e-5 = 1.78e-4. First-order estimate from CC-EQ-115 and the binary64 archive; a budget and no bound, made before a binary32 run of this case. binary64: 16 times the default residual threshold, a calibrated change detector."
+    },
+    {
+      "path": "results.cc.amplitudes.doubles_norm",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary64": 2.4e-10,
+          "binary32": 0.00014
+        }
+      },
+      "justification": "binary32: threshold over smallest denominator, 5.1e-5, plus 8.8e-5 for the orbitals: 1.39e-4. First-order estimate from CC-EQ-115 and the binary64 archive; a budget and no bound, made before a binary32 run of this case. binary64: 16 times the default residual threshold, a calibrated change detector."
+    },
+    {
+      "path": "results.cc.reference_checks.fock_coupling.alpha",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10,
+          "binary32": 0.00021
+        }
+      },
+      "justification": "binary32: four times the threshold of the SCF gradient, 5.13e-5 hartree; the factor is a judgement. First-order estimate from CC-EQ-115 and the binary64 archive; a budget and no bound, made before a binary32 run of this case. binary64: 16 times the default residual threshold, a calibrated change detector."
+    },
+    {
+      "path": "results.cc.reference_checks.fock_coupling.beta",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10,
+          "binary32": 0.00021
+        }
+      },
+      "justification": "binary32: four times the threshold of the SCF gradient, 5.13e-5 hartree; the factor is a judgement. First-order estimate from CC-EQ-115 and the binary64 archive; a budget and no bound, made before a binary32 run of this case. binary64: 16 times the default residual threshold, a calibrated change detector."
     },
     {
       "path": "results.cc.alpha.active_occupied",
       "integer": {
-        "binary64": "exact"
+        "binary64": "exact",
+        "binary32": "exact"
       },
       "justification": "The active spaces are fixed by the input and the retained functions."
     },
     {
       "path": "results.cc.alpha.active_virtual",
       "integer": {
-        "binary64": "exact"
+        "binary64": "exact",
+        "binary32": "exact"
       },
       "justification": "The active spaces are fixed by the input and the retained functions."
     },
     {
       "path": "results.cc.beta.active_occupied",
       "integer": {
-        "binary64": "exact"
+        "binary64": "exact",
+        "binary32": "exact"
       },
       "justification": "The active spaces are fixed by the input and the retained functions."
     },
     {
       "path": "results.cc.beta.active_virtual",
       "integer": {
-        "binary64": "exact"
+        "binary64": "exact",
+        "binary32": "exact"
       },
       "justification": "The active spaces are fixed by the input and the retained functions."
     }

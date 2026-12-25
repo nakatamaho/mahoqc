@@ -1073,6 +1073,59 @@ def test_cc_run() -> None:
         check(f"cc run: Li in binary32, {label}", (code == 0) == (not paths) and sorted(failed) == sorted(paths),
               f"{sorted(failed)}\n{shown[-3000:]}")
 
+    # O2 in binary32: a part that is lost in every sum at once, and each quantity moved by
+    # about 1.2 times its budget.
+    oxygen = "cc-o2-rohf-core"
+    source = load_file(tree / "M000009" / oxygen / "self-reference.binary32.json")
+    part = lambda group, key: float(source["results"]["cc"][group][key]["value"].text)  # noqa: E731
+
+    def singles(amount: float, d: dict) -> None:
+        parts, rows = results(d), results(d)["solver"]["history"]
+        for node in (*(parts["ccsd"][key] for key in ("singles", "correlation", "total")), parts["triples"]["total"],
+                     *(row["correlation_energy"] for row in rows[1:]), rows[1]["energy_change"]):
+            shifted(node, "value", amount)
+
+    def triples(key: str, amount: float, d: dict) -> None:
+        for name in (key, "correction", "total"):
+            shifted(results(d)["triples"][name], "value", amount)
+
+    def budgets(d: dict) -> None:
+        parts, rows = results(d), results(d)["solver"]["history"]
+        spins = parts["reference_checks"]["fock_coupling"]
+        for node, amount in ((d["results"]["energy"]["total"], 1.8e-3), (parts["reference_energy"], 1.8e-3),
+                             (parts["ccsd"]["singles"], 1.9e-5), (parts["ccsd"]["same_spin"], 1.1e-4),
+                             (parts["ccsd"]["opposite_spin"], -2.4e-4), (parts["ccsd"]["correlation"], -1.11e-4),
+                             (parts["ccsd"]["total"], 1.689e-3), (parts["triples"]["connected"], 4.8e-6),
+                             (parts["triples"]["singles"], 3.6e-7), (parts["triples"]["fock"], 3e-7),
+                             (parts["triples"]["correction"], 5.46e-6), (parts["triples"]["total"], 1.69446e-3),
+                             *((row["correlation_energy"], -1.11e-4) for row in rows[1:]),
+                             (rows[1]["energy_change"], -1.11e-4), *((spins[s], 2.5e-4) for s in ("alpha", "beta"))):
+            shifted(node, "value", amount)
+        shifted(parts["amplitudes"], "singles_norm", 2.2e-4)
+        shifted(parts["amplitudes"], "doubles_norm", 1.7e-4)
+
+    ccsd, connected = "results.cc.ccsd.", "results.cc.triples."
+    compared = [q["path"] for q in load_file(tree / "M000009" / oxygen / "comparison.json")["quantities"] if "tolerance" in q]
+    check("cc run: O2, 16 quantities with a tolerance", len(compared) == 16, str(compared))
+    for label, change, paths in (
+            ("archive", lambda d: None, ()),
+            ("no singles part", lambda d: singles(-part("ccsd", "singles"), d),
+             (ccsd + "singles", ccsd + "correlation", ccsd + "total", connected + "total")),
+            ("spin parts exchanged", exchanged, (ccsd + "same_spin", ccsd + "opposite_spin")),
+            ("no triples", no_triples, [connected + key for key in results(source)["triples"]]),
+            ("no singles part of the triples", lambda d: triples("singles", -part("triples", "singles"), d),
+             (connected + "singles", connected + "correction")),
+            ("no Fock part of the triples", lambda d: triples("fock", -part("triples", "fock"), d),
+             (connected + "fock", connected + "correction")),
+            # docs/verification/cc.md, "Part G": the share of equal spins.
+            ("no Fock part of equal spins", lambda d: triples("fock", 7.6e-5, d),
+             (connected + "fock", connected + "correction")),
+            ("every quantity", budgets, compared)):
+        code, shown = report(oxygen, edited(change, source), 0, "binary32")
+        failed = [line.split()[1].rstrip(":") for line in shown.splitlines() if line.startswith("FAIL")]
+        check(f"cc run: O2 in binary32, {label}", (code == 0) == (not paths) and sorted(failed) == sorted(paths),
+              f"{sorted(failed)}\n{shown[-3000:]}")
+
 
 # ---------------------------------------------------------------------------
 # Comparison

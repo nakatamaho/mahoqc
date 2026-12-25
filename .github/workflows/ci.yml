@@ -225,6 +225,7 @@ jobs:
             --require regression:ci-h2-singlet-fci:binary64
             --require regression:ci-h2-triplet-fci:binary64
             --require regression:cc-li-rohf-binary128:binary32
+            --require regression:cc-o2-rohf-core:binary32
             --require sample:cc-water-rhf
             --require sample:cc-water-frozen
             --require sample:cc-nh2-uhf
