@@ -10,6 +10,7 @@ assumptions: x, X real; c, gamma, ell, rho positive; 0 <= q < 1/2; GCM-AS-001.
 For the sum: r, h, R_max, the nodes tau_- and tau_+, Z positive.
 For the integrals: GIN-AS-001; kappa positive and twice differentiable, G_i and G_j
 differentiable, otherwise arbitrary; eta, h_v, sigma, s, zeta, a positive.
+For the map estimate: 1 <= N <= 1024 and 0 <= lambda <= 3.
 
 GCM-EQ-001  du/dx = kappa, and the two closed derivatives of one term of kappa
             that the design uses.
@@ -44,6 +45,8 @@ GIN-EQ-103  the geometric series of the bound; the phases of the even and odd no
 GIN-TR-002  GIN-EQ-104 for I: the smallest exponent, the growth of both rules for an
             affine map, and the same law from the transform of a Gaussian.
             Rule V: its substitution, and the bound of the omitted nodes.
+GCM-TR-005  GCM-EQ-109 is not above the older estimate: each coefficient of a term,
+            with the factor 1+2^-10, against 8N+10 for N <= 1024.
 
 Numerical, not proof: GIN-EQ-103 and the even and odd sums for a Gaussian at six
 steps and shifts. GCM-EQ-101 to GCM-EQ-103 on random admissible maps with
@@ -275,6 +278,19 @@ def one_body():
     zero((v*sp.exp(-v**2/2)).diff(v)-(1-v**2)*sp.exp(-v**2/2), 'cells, y exp(-y^2/2) falls from 1')
 
 
+def map_estimate():
+    # GCM-EQ-109 against 2(4N+5). The differences are linear in N and in lambda, so their
+    # least values over 1 <= N <= 1024 and 0 <= lambda <= 3 are at the corners.
+    N, lam, factor = *sp.symbols('N lambda', nonnegative=True), 1+sp.Rational(1, 1024)
+    for label, units in (('centers', N+4+2*lam), ('constant', 1+N*(2*lam+2)), ('linear', sp.Integer(3))):
+        rest = sp.expand(8*N+10-factor*units)
+        zero(sp.diff(rest, N, 2), f'GCM-TR-005 {label}, linear in N')
+        zero(sp.diff(rest, lam, 2), f'GCM-TR-005 {label}, linear in lambda')
+        check(all(rest.subs({N: a, lam: b}) > 0 for a in (1, 1024) for b in (0, 3)),
+              f'GCM-TR-005 {label}')
+        print(f'exact: GCM-TR-005 {label}, positive at the corners')
+
+
 def one_body_numerical():
     mp.dps = 40
     beta = mpf(7)/10
@@ -364,6 +380,7 @@ if __name__ == '__main__':
     exact()
     coulomb()
     one_body()
+    map_estimate()
     numerical()
     coulomb_numerical()
     one_body_numerical()

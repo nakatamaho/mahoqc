@@ -28,6 +28,7 @@ LEAST = {24: -149, 53: -1074, 113: -16494}  # smallest subnormal exponents
 NORMAL = {53: -1022, 113: -16382}  # smallest normal exponents
 SEED = 20261224
 HALO = 24
+LAMBDA = {53: mpf(1), 113: mpf(3), 256: mpf(1)/2}  # GCM-AS-003, units in the last place
 WORST = {}
 
 
@@ -150,6 +151,7 @@ class Checker:
         self.probe, self.p, self.work = probe, p, 53 if p == 24 else p
         self.eps = mpf(2)**-self.work  # unit roundoff of the evaluation
         self.theta = mpf(2)**-THETA[p]
+        self.leading = set()  # terms of the estimate that were large on their own
 
     def real(self, text):
         return rounded(F(text), self.p)
@@ -198,15 +200,28 @@ class Checker:
         worst('decision error / e', defect/big(e))
         return placement
 
-    def estimate(self, model, x):
+    def coarse(self, model, x):
+        """The estimate of the integer decisions."""
         return 2*(4*len(model.X)+5)*self.eps*model.size(x)
+
+    def estimate(self, model, x, rest=0):
+        """GCM-EQ-109 from its definition; `rest` is |u(x)-t| at a target."""
+        n, l = len(model.X), LAMBDA[self.work]
+        roundings = {'constant': 1+n*(2*l+2), 'linear': 3*abs(x/model.l), 'offset': abs(model.u0),
+                     'centers': (n+4+2*l)*mp.fsum(abs(mp.asinh((x-X)/c))/model.g
+                                                  for X, c in zip(model.X, model.c))}
+        total = mp.fsum(roundings.values())+rest
+        for name, part in roundings.items():
+            if part > total*mpf(3)/4:
+                self.leading.add(name)
+        return self.eps*(1+mpf(2)**-10)*total
 
     def sites(self, model, words, lower, upper, label):
         first, last = int(words[0]), int(words[1])
         found = []
         for x, part in ((lower, words[2:7]), (upper, words[7:12])):
             x = big(x)
-            e = self.estimate(model, x)
+            e = self.coarse(model, x)
             if model.X:
                 e += self.eps*model.extreme(x, 0, True)*abs(x)
             found.append(self.decision(part, model.u(x), e, label))
@@ -303,24 +318,34 @@ class Checker:
             # Far below the smallest contribution of the evaluation to the radius.
             goal = self.eps/2**12*model.size(x)/model.extreme(x, 0, True)
             low, high = model.root(t, x, max(self.limits(model, x, self.p)[0], goal), goal)
-            moved = abs(x-big(inner))
-            self.accept(model, t, x, big(radius), self.p, low, high, moved, f'{name}:', '')
-            self.accept(model, t, big(inner), big(inner_radius), self.work, low, high, 0,
+            self.accept(model, t, x, big(radius), self.p, low, high, big(inner),
+                        f'{name}:', '')
+            self.accept(model, t, big(inner), big(inner_radius), self.work, low, high, big(inner),
                         f'{name}: unrounded', 'unrounded ')
             self.sharp(model, t, low, high, name)
 
-    def accept(self, model, t, x, radius, p, low, high, moved, name, kind):
-        """Residual, error and radius of a number of the type with p bits."""
+    def accept(self, model, t, x, radius, p, low, high, inner, name, kind):
+        """Residual, error and radius of a number of the type with p bits, one rounding of `inner`."""
         limit = self.limits(model, x, p)[1]
         density = model.extreme(x, 0, True)
         error, residual = max(abs(x-low), abs(x-high)), abs(model.u(x)-t)
         check(residual <= limit, f'{name} residual')
         check(error <= radius, f'{name} radius below the error')
-        # GCM-EQ-102 with the evaluation estimate alone, less an allowance for roundings.
-        least = (1-self.eps*2**8)*self.estimate(model, x)
+        # GCM-EQ-102 with the evaluation estimate and the residual, from which the computed one
+        # differs by that estimate at most; less, or plus, an allowance for roundings.
+        moved, before = abs(x-inner), abs(model.u(inner)-t)
+        slack, most = self.eps*2**8, self.estimate(model, inner, before)
+        density = model.extreme(inner, 0, True)
+        least = (1-slack)*most
         growth = model.g*least if model.X else 0
-        check(growth < 1 and radius >= moved+(1-self.eps*2**8)*least/(density*(1-growth)),
+        check(growth < 1 and radius >= moved+(1-slack)*least/(density*(1-growth)),
               f'{name} stated form of the radius')
+        most = (1+slack)*(before+2*most)
+        growth = model.g*most if model.X else 0
+        spacing = 2*big(ulp(rational(radius), p))
+        check(growth >= 1 or radius <= (1+slack)*(moved+most/(density*(1-growth)))+spacing,
+              f'{name} radius above its form')
+        density = model.extreme(x, 0, True)
         check(radius <= 8*limit/density, f'{name} radius uselessly large')
         worst(f'{kind}position residual / L', residual/limit)
         worst(f'{kind}position error / radius', error/radius)
@@ -353,6 +378,23 @@ class Checker:
         self.forward(model, points, 'weak')
         targets = [rounded(rational(model.u(big(x))), self.work) for x in points]
         self.positions(model, targets, 'weak')
+
+    def terms(self):
+        """Every term of GCM-EQ-109 on its own, for no to five centers, with and without a target."""
+        cases = [([F(1, 4)*k for k in range(n)], F(1), F(10), F(0)) for n in range(6)]
+        cases += [([F(0)], F(1, 4), F(10), F(s*10**6)) for s in (-1, 1)]  # offset
+        cases += [([], None, power(-7), F(0)), ([F(0)], F(1), power(-7), F(0))]  # linear
+        cases += [([F(k) for k in range(n)], power(-10), F(10), F(0)) for n in (1, 5)]  # centers
+        for centers, strength, spacing, offset in cases:
+            model = Map(centers, [power(-3)]*len(centers), strength, spacing, offset)
+            points = [F(0), F(1, 3), F(-17, 7), F(40), F(-300)]
+            points = [rounded(x, self.work) for x in points]
+            label = f'terms, {len(centers)} centers'
+            self.forward(model, points, label)
+            targets = [rounded(rational(model.u(big(x))), self.work) for x in points]
+            self.positions(model, targets, label)
+        check(self.leading == {'constant', 'linear', 'offset', 'centers'},
+              f'leading terms of the estimate: {self.leading}')
 
     # Alignment -----------------------------------------------------------------
 
@@ -690,7 +732,7 @@ class Checker:
         self.good([empty, ['position', power(100 if self.p == 24 else steps-8)]])
         # Without centers the growth is zero, however large the residual may be.
         self.positions(Map([], [], None, F(1), power(self.work-3)), [F(0)], 'offset without centers')
-        for k, accept in ((2, False), (5, True), (8, True)):
+        for k, accept in ((0, False), (3, True), (8, True)):
             model = Map([F(0)], [self.real('0.07')], self.real('0.28'), F(10), power(self.work-k))
             if accept:
                 self.positions(model, [F(0)], 'offset near the limit')
@@ -739,6 +781,7 @@ def main():
         checker = Checker(args.probe, p)
         checker.sequences()
         checker.table()
+        checker.terms()
         checker.refusals()
         checker.alignment_limits()
         checker.bracket()

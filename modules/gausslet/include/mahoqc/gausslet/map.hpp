@@ -59,10 +59,19 @@ template <RealScalar Real> Real unit() { return scalar_traits<Real>::epsilon() /
 // Smallest positive number: twice the largest loss of an underflow.
 template <RealScalar Real> Real least() { return math::adjacent(Real(0), true); }
 
-// Factor of the evaluation estimate, 8N + 10 units. The design counts what it
-// covers under an assumed accuracy of the library.
+// Factor of the decision estimate, 8N + 10 units of the absolute terms. Integer
+// decisions keep it; the design counts what it covers.
 template <RealScalar Real> Real operations(Index centers) {
     return math::from_integer<Real>(2 * add(triple(centers), add(centers, 5)));
+}
+
+// Twice the assumed error of asinh in units in the last place, GCM-AS-003: 1 in
+// binary64, 3 in binary128, 1/2 in mpfr.
+template <RealScalar Work> Index inverse_sine_units() {
+    static_assert(scalar_traits<Work>::name != "binary32", "Prepared in binary64");
+    return scalar_traits<Work>::name == "binary64"    ? 2
+           : scalar_traits<Work>::name == "binary128" ? 6
+                                                      : 1;
 }
 
 // sqrt(1 + y^2) for y >= 0; from 1/epsilon on it is y after rounding.
@@ -147,10 +156,10 @@ template <RealScalar Real, RealScalar Work>
     requires Preparation<Work, Real>
 class CoordinateMap {
   public:
-    // u(x) and the evaluation estimate, conditional on the accuracy of the
-    // library function that the design assumes.
+    // u(x), the evaluation estimate GCM-EQ-109 and the coarser estimate that
+    // integer decisions keep. Both are conditional on GCM-AS-003.
     struct Reference {
-        Work value, estimate;
+        Work value, estimate, decision;
     };
     // Density and its first two derivatives in x.
     struct Density {
@@ -180,7 +189,7 @@ class CoordinateMap {
 
     Reference reference(const Work& x) const {
         const Forward f = forward(x, Work(0));
-        return {f.value, estimate(f)};
+        return {f.value, estimate(f, Work(0)), decision_estimate(f)};
     }
 
     Density density(const Work& x) const {
@@ -243,7 +252,7 @@ class CoordinateMap {
             }
         }
         // GCM-EQ-102 with estimates of the true residual and of the density.
-        const Work residual = math::abs(least.value) + estimate(least);
+        const Work rest = math::abs(least.value), residual = rest + estimate(least, rest);
         const Work growth = centers_.empty() ? Work(0) : Work(strength_ * residual);
         detail::require(growth < 1, ErrorKind::numerical_failure, "Position radius unbounded");
         const Work density_low = density(best).value * Work(1 - operations_ * detail::unit<Work>());
@@ -258,9 +267,10 @@ class CoordinateMap {
     }
 
   private:
-    // u(x) - target and A(x), one plus the absolute terms of u(x).
+    // u(x) - target, A(x) as one plus the absolute terms of u(x), and of these
+    // the sum over the centers and the linear one.
     struct Forward {
-        Work value, size;
+        Work value, size, arcs, outer;
     };
 
     static void admit(const Work& x) {
@@ -277,11 +287,30 @@ class CoordinateMap {
         }
         const Work outer = x / spacing_;
         const Work value = Work(outer + sum / strength_) - offset_ - target;
-        size = 1 + math::abs(outer) + size / strength_ + math::abs(offset_);
-        return {detail::finite(value), detail::finite(size)};
+        const Work arcs = size / strength_;
+        size = 1 + math::abs(outer) + arcs + math::abs(offset_);
+        return {detail::finite(value), detail::finite(size), arcs, math::abs(outer)};
     }
 
-    Work estimate(const Forward& f) const { return operations_ * detail::unit<Work>() * f.size; }
+    Work decision_estimate(const Forward& f) const {
+        return operations_ * detail::unit<Work>() * f.size;
+    }
+
+    // GCM-EQ-109. `rest` is the computed |u(x) - target|, zero without a target.
+    // Each term is multiplied by the roundoff first, so that no sum overflows.
+    Work estimate(const Forward& f, const Work& rest) const {
+        const Index n = detail::size(centers_.size()), sine = detail::inverse_sine_units<Work>();
+        const Index limit = 1024;
+        if (n > limit || n + 4 + sine > limit)
+            return decision_estimate(f);
+        const Work unit = detail::unit<Work>();
+        const auto units = [&unit](Index count, const Work& x) -> Work {
+            return Work(math::from_integer<Work>(count) * unit) * x;
+        };
+        const Work sum = units(1 + n * (sine + 2), Work(1)) + units(n + 4 + sine, f.arcs) +
+                         units(3, f.outer) + unit * math::abs(offset_) + unit * rest;
+        return sum * Work(1 + Work(1) / 1024);
+    }
 
     MapSpec<Real> spec_;
     std::vector<Work> centers_, cores_;
@@ -317,7 +346,7 @@ SiteRange<Work> sites(const CoordinateMap<Real, Work>& map, const Real& margin) 
         detail::finite(x);
         const auto u = map.reference(x);
         const Work moved = detail::unit<Work>() * map.density(x).value * math::abs(x);
-        return decide(u.value, Work(u.estimate + moved));
+        return decide(u.value, Work(u.decision + moved));
     };
     const Work width = math::convert<Work>(margin);
     return detail::range(end(Work(math::convert<Work>(*least) - width)),
@@ -333,7 +362,7 @@ SiteRange<Work> sites(const CoordinateMap<Real, Work>& map, const Real& lower, c
                     ErrorKind::invalid_input, "Invalid box");
     const auto end = [&map](const Real& x) -> Decision<Work> {
         const auto u = map.reference(math::convert<Work>(x));
-        return decide(u.value, u.estimate);
+        return decide(u.value, u.decision);
     };
     return detail::range(end(lower), end(upper));
 }

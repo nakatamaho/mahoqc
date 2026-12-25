@@ -121,7 +121,7 @@ $$
 
 where $|f|$ is left out if no target is subtracted. For $N=0$ only the last four terms remain. The bracket counts first order only. With $m=\max(3,N+4+2\lambda)$ the paths through
 the evaluation and through the sum in the bracket have together at most $2m+N+10$ roundings. For $m,N\le1024$ and $p\ge24$ this number times $\epsilon$ is below $2\times10^{-4}$, so the factor $1+2^{-10}$ covers the
-higher orders and the evaluation of $E$. Outside these limits the older estimate $2(4N+5)\epsilon A(x)$ is used. For $N\ge1$, $\lambda\le3$ and without $|f|$ the new one is never larger, because $N+4+2\lambda$,
+higher orders and the evaluation of $E$. Outside these limits the older estimate $2(4N+5)\epsilon A(x)$ is used. Within them, for $N\ge1$, $\lambda\le3$ and without $|f|$, the new one is never larger, because $N+4+2\lambda$,
 $N(2\lambda+2)+1$ and 3 are all below $(8N+10)/(1+2^{-10})$. Both are conditional on [GCM-AS-003](#gcm-as-003).
 
 **GCM-TR-002.** *Analytic continuation of the inverse.* Fix a real point $x$ and
