@@ -38,6 +38,8 @@ stay at this level.
   energy-weighted density for RHF and UHF (M10, part B, proposed).
 - [`gradients/rohf-response.md`](gradients/rohf-response.md): the same for ROHF, with one set of
   common rotations (M10, part B2, proposed).
+- [`gradients/correlated-gradients.md`](gradients/correlated-gradients.md): gradient of a correlated
+  energy over basis functions (M10, part C, proposed).
 - [`linalg/minimum-residuals.md`](linalg/minimum-residuals.md): solver for symmetric linear systems
   (M10, part B, proposed).
 - [`ci/ci.md`](ci/ci.md): determinant configuration interaction (CIS, CISD,

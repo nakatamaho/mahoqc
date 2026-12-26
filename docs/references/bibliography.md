@@ -708,6 +708,16 @@ The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison) is
 - Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 152–154.
 - Relevance to MahoQC: rotations inside the occupied and the virtual space need no response; closed-shell gradient, (1)–(21).
 
+<a id="rice-amos-1985"></a>
+### Rice and Amos (1985)
+
+- Authors: Julia E. Rice; Roger D. Amos (initials in the Crossref record)
+- Title: On the efficient evaluation of analytic energy gradients
+- Container: Chemical Physics Letters, 122 (6), 585–590, 1985
+- DOI: [`10.1016/0009-2614(85)87275-4`](https://doi.org/10.1016/0009-2614%2885%2987275-4) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-27)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-27; pages read: 585 (title), 586–588.
+- Relevance to MahoQC: densities are carried to basis functions before the contraction with derivative integrals, (1)–(11).
+
 <a id="rice-1986"></a>
 ### Rice et al. (1986)
 
@@ -785,8 +795,8 @@ The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison) is
 - Title: A direct MP2 gradient method
 - Container: Chemical Physics Letters, 166 (3), 275–280, 1990
 - DOI: [`10.1016/0009-2614(90)80029-d`](https://doi.org/10.1016/0009-2614%2890%2980029-d) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
-- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 276, 277.
-- Relevance to MahoQC: compact MP2 gradient, (1)–(17).
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 276, 277, again on 2026-12-27.
+- Relevance to MahoQC: compact MP2 gradient, (1)–(17); separable and nonseparable weights, (5)–(7).
 
 <a id="gauss-1991"></a>
 ### Gauss et al. (1991)

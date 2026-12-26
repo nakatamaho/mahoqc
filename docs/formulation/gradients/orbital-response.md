@@ -139,7 +139,7 @@ $$
 \end{aligned}
 $$
 
-It contains no derivative of an orbital or of an amplitude. This form states what $D$ and $\Omega$ are for. The contraction with derivative integrals over AOs is **not** defined here; it follows with the documents of part C. For an operator that depends on $x$ through $h$ alone, the relaxed density gives $\mathrm{d}E/\mathrm{d}x=\sum(n_P\delta_{PQ}+D_{PQ})h^{x}_{PQ}$.
+It contains no derivative of an orbital or of an amplitude. This form states what $D$ and $\Omega$ are for. The contraction with derivative integrals over AOs is defined [apart](correlated-gradients.md) (part C). For an operator that depends on $x$ through $h$ alone, the relaxed density gives $\mathrm{d}E/\mathrm{d}x=\sum(n_P\delta_{PQ}+D_{PQ})h^{x}_{PQ}$.
 
 **Closed shell:** $P=2C_{\mathrm{occ}}C_{\mathrm{occ}}^{T}$, $\mathcal X_{\mathrm c}$ with one set of orbitals,
 
@@ -184,4 +184,4 @@ A computed matrix of this kind shows at most an eigenvalue **near** zero and may
 <a id="rohf-later"></a>
 ## Not here
 
-**ROHF.** The conditions of an ROHF determinant are others, both spins share one set of rotations, and $f_{ia}\ne0$ remains at convergence. [`RSP-EQ-003`](#rsp-eq-003) to [`RSP-EQ-006`](#rsp-eq-006), [`RSP-EQ-010`](#rsp-eq-010), [`RSP-EQ-011`](#rsp-eq-011) and the table of blocks under [`RSP-EQ-007`](#rsp-eq-007) are **not valid** for it. Its equations are those of [part B2](rohf-response.md); [`RSP-EQ-001`](#rsp-eq-001), [`RSP-EQ-002`](#rsp-eq-002) and [`RSP-EQ-007`](#rsp-eq-007) to [`RSP-EQ-009`](#rsp-eq-009) hold with the density defined there. **Contraction** over AOs follows with part C, density matrices of order two with part D.
+**ROHF.** The conditions of an ROHF determinant are others, both spins share one set of rotations, and $f_{ia}\ne0$ remains at convergence. [`RSP-EQ-003`](#rsp-eq-003) to [`RSP-EQ-006`](#rsp-eq-006), [`RSP-EQ-010`](#rsp-eq-010), [`RSP-EQ-011`](#rsp-eq-011) and the table of blocks under [`RSP-EQ-007`](#rsp-eq-007) are **not valid** for it. Its equations are those of [part B2](rohf-response.md); [`RSP-EQ-001`](#rsp-eq-001), [`RSP-EQ-002`](#rsp-eq-002) and [`RSP-EQ-007`](#rsp-eq-007) to [`RSP-EQ-009`](#rsp-eq-009) hold with the density defined there. **Contraction** over AOs: [part C](correlated-gradients.md). Density matrices of order two follow with part D.

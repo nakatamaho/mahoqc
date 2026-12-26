@@ -1,9 +1,9 @@
 # MP2 gradients: reference, densities and response
 
 M10. Proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; **nothing here is implemented**, acceptance by the owner open. The [scope](../notes/mp2/m10-mp2-gradients-notes.md#scope) and the
-[parts](../../ROADMAP.md#m10-parts) are fixed by the owner decisions of 2026-12-26. This document holds the designs of part A, of [part B](#response) for RHF and UHF and, added on 2026-12-27 and reviewed and corrected in the same way, of [part B2](#rohf-response) for ROHF. Mathematics: [densities](../formulation/mp2/mp2-densities.md), [response](../formulation/gradients/orbital-response.md) and [that of ROHF](../formulation/gradients/rohf-response.md), [energy](../formulation/mp2/mp2.md). Acceptance: [plan](../verification/mp2-gradients.md).
+[parts](../../ROADMAP.md#m10-parts) are fixed by the owner decisions of 2026-12-26. This document holds the designs of part A, of [part B](#response) for RHF and UHF and, added on 2026-12-27 and reviewed and corrected in the same way, of [part B2](#rohf-response) for ROHF and of [part C](#contraction), the gradient. Mathematics: [densities](../formulation/mp2/mp2-densities.md), [response](../formulation/gradients/orbital-response.md) and [that of ROHF](../formulation/gradients/rohf-response.md), [gradient](../formulation/gradients/correlated-gradients.md), [energy](../formulation/mp2/mp2.md). Acceptance: [plan](../verification/mp2-gradients.md).
 
-Parts A, B and B2 are library code. From part A on `mp2`, and with it the existing programs, uses the [common reference](#spin-reference). From the end of part A0 until part D no executable asks for MP2 densities or an MP2 response, no input key or output member is new, and **every output of every existing program stays bit-identical**.
+Parts A, B, B2 and C are library code. From part A on `mp2`, and with it the existing programs, uses the [common reference](#spin-reference). From the end of part A0 until part D no executable asks for MP2 densities or an MP2 response, no input key or output member is new, and **every output of every existing program stays bit-identical**.
 
 <a id="modules"></a>
 ## Modules
@@ -13,8 +13,8 @@ Parts A, B and B2 are library code. From part A on `mp2`, and with it the existi
 | `posthf` (extended) | [Common reference](#spin-reference); amplitudes, $D^{(0)}$, $\Theta$; memory plan | A |
 | `linalg` (extended) | [Linear solver for symmetric systems](linear-algebra.md#symmetric-solver) | B |
 | `scf` (extended) | Two-electron part of the Fock matrices alone | B |
-| `response_gradient` (new, layer 4; name provisional) | Independent of the method: from $D^{(0)}$ and $\Theta$ to the relaxed density, the energy-weighted density and later the gradient | B, B2 for ROHF, later C |
-| `scf_gradient` (extended) | Contraction of given densities with the derivative integrals; evaluator with a method | C, E |
+| `response_gradient` (new, layer 4; name provisional) | Independent of the method: from $D^{(0)}$ and $\Theta$ to the relaxed density, the energy-weighted density and the matrix of the dropped modes, the weights of the gradient | B, B2 for ROHF |
+| `scf_gradient` (extended) | [Contraction](#contraction) of given weights with the derivative integrals; evaluator with a method | C, E |
 | `rdm` (unchanged container) | Filled with MP2 matrices | D |
 
 `response_gradient` must not know MP2: it takes views and names no type of `posthf`, `cc`, `ci` or `rdm`. The parts meet in the executables, where a function of `apps/common` calls `posthf` and passes its result on. That `cc` depends on `posthf` already is no reason to put the common part there.
@@ -96,8 +96,9 @@ Owner-visible meaning later, in part D: `mp2.memory_mib` limits **each phase** o
 | --- | --- | --- |
 | Energy | The M6 plan, unchanged and with the same limit, so that batch width and byte count are those of `mahoqc-mp2` | exists |
 | Densities | $t$, reserved in full at the start if it is kept, and the rank-three arrays above for the larger spin $\tau$ | A |
-| Response | $t$ only: always below the phase before | B |
-| Later phases | Contraction and density matrices of order two; planned with their documents | C, D |
+| Response | $t$ only: always below the phase before | B, B2 |
+| Contraction | $t$ and the arrays for one first shell, [below](#contraction-memory) | C |
+| Later phases | Density matrices of order two; planned with their documents | D |
 
 - *Densities phase*, elements: $T+\max_{\tau}\bigl[\max\bigl(K^3+V_{\tau}K^2,\ V_{\tau}K^2+\max_{\sigma}V_{\tau}(V_{\sigma}K+O_{\sigma}K+O_{\sigma}V_{\sigma})\bigr)\bigr]$ with $T=(OV)^2$ for a closed shell and $x_{\alpha}^2+x_{\beta}^2+x_{\alpha}x_{\beta}$, $x_{\sigma}=O_{\sigma}V_{\sigma}$, otherwise; $T=0$ if the amplitudes are not kept. A spin $\tau$ without active holes or virtual orbitals is not run; a maximum over nothing is zero.
 - *Order two.* If a density matrix of order two will be requested, ROHF needs $t$ over all occupied orbitals, since the rotation to the common orbitals mixes frozen and active ones. The plan takes this as an option now; the reserved size then uses $n_{\sigma}$ in place of $O_{\sigma}$ in $T$ alone. Elements with a frozen hole are set to zero. The two sizes are independent: a spin whose occupied orbitals are all frozen needs no working array, but keeps a block of zeros.
@@ -137,7 +138,7 @@ Mathematics: [orbital response](../formulation/gradients/orbital-response.md). A
 <a id="response-interfaces"></a>
 ### Interfaces of `response_gradient`
 
-The module depends on `core`, `linalg`, `scf` and `symmetry` in part B, later also on `integrals`, `basis`, `system` and `scf_gradient` for the contraction, and on none of `posthf`, `cc`, `ci`, `rdm`, `optimization`, `frequencies`. It takes **borrowed views**, which the caller fills from [`SpinReference`](#spin-reference) and [`Mp2Densities`](#densities); their owners stay alive during the call.
+The module depends on `core`, `linalg`, `scf` and `symmetry`, and on none of `scf_gradient`, `posthf`, `cc`, `ci`, `rdm`, `optimization`, `frequencies`. It takes **borrowed views**, which the caller fills from [`SpinReference`](#spin-reference) and [`Mp2Densities`](#densities); their owners stay alive during the call.
 
 | View | Content |
 | --- | --- |
@@ -150,8 +151,8 @@ The module depends on `core`, `linalg`, `scf` and `symmetry` in part B, later al
 | `RelaxedDensities<Real>` | Content |
 | --- | --- |
 | `relaxed` | $D$ for each set, in $C^{\sigma}$ |
-| `relaxed_ao`, `energy_weighted` | $D^{\sigma}$ over AOs; $\Omega$, [`RSP-EQ-007`](../formulation/gradients/orbital-response.md#rsp-eq-007), [`RSP-EQ-010`](../formulation/gradients/orbital-response.md#rsp-eq-010) |
-| `truncation_matrix` | $\mathcal M$ of [`RSP-EQ-008`](../formulation/gradients/orbital-response.md#rsp-eq-008), only if a mode was dropped |
+| `relaxed_ao`, `energy_weighted` | $D^{\sigma}$ over AOs; $\Omega$, [`RSP-EQ-007`](../formulation/gradients/orbital-response.md#rsp-eq-007), [`RSP-EQ-010`](../formulation/gradients/orbital-response.md#rsp-eq-010). For [part C](#contraction) its correlation part $\Omega_{\mathrm c}$ is returned as a member of its own, formed directly and not as a difference |
+| `truncation_matrix` | $\mathcal M$ of [`RSP-EQ-008`](../formulation/gradients/orbital-response.md#rsp-eq-008), only if a mode was dropped; $\mathcal M_{\mathrm c}$ apart as well |
 | `energy_correction` | $2\sum zf$, [`RSP-EQ-011`](../formulation/gradients/orbital-response.md#rsp-eq-011) |
 | `response` | Iterations, residual checks, recomputed residual $s_z$, largest multiplier, the two observations |
 | `measured` | $r_{\mathrm F}$; largest $f^{\sigma}-\epsilon^{\sigma}$ inside the spaces; largest element of $\mathcal X-\mathcal X^{T}$ and of its difference from [`RSP-EQ-111`](../derivations/gradients/orbital-response.md#rsp-eq-111); largest elements between inequivalent species of $D$ and $\Omega$ |
@@ -265,11 +266,120 @@ The warning on negative curvature is more likely than for UHF: symmetric ROHF so
 <a id="choices-b2"></a>
 **Choices without a literature source:** the projection [`RSP-EQ-015`](../formulation/gradients/rohf-response.md#rsp-eq-015), the preconditioner, the order of the unknowns, that a closed shell keeps these equations. The scheme "response in the common orbitals, integrals over AOs" follows from the equations and the Fock build of part B. [Lauderdale et al.](../references/bibliography.md#lauderdale-1992), p. 6611, and [Watts et al.](../references/bibliography.md#watts-1993), p. 8725, describe procedures that change between both sets of orbitals in each step; they were read and are not used.
 
+<a id="contraction"></a>
+## Contraction and gradient (part C)
+
+Mathematics: [gradient over basis functions](../formulation/gradients/correlated-gradients.md). Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; not implemented. RHF and UHF come first; ROHF is accepted only after part B2. No program calls this part before part D.
+
+<a id="contraction-interfaces"></a>
+### Who does what
+
+| Module | Task |
+| --- | --- |
+| `scf_gradient` | One loop over derivative integrals for the reference and, if weights are given, for the correlation. It knows no amplitude, response or method of correlation |
+| `response_gradient` | $D^{\sigma}$, $\Omega_{\mathrm c}$, $\mathcal M_{\mathrm c}$ over AOs from the equations of parts B and B2. `RelaxedDensities` holds the two correlation parts as members of their own, formed before the reference part is added and not as differences |
+| `posthf` | $\Gamma^{\mathrm{ns}}$ for one pair of shells from the kept amplitudes |
+| `apps/common` | One function that runs energy, densities, response and contraction for a converged determinant, adapts the types and holds the memory plan. The same function serves the first and every later geometry in part E |
+
+`posthf` knows no basis set: it is given the first function and the size of each shell as plain numbers. `scf_gradient` does not know `posthf`; it defines the interface of the stream, and `apps/common` connects the two.
+
+| `scf_gradient::CorrelationWeights<Real>`, borrowed | Content |
+| --- | --- |
+| `density_alpha`, `density_beta` | $D^{\alpha}$, $D^{\beta}$ over AOs. RHF hands over one matrix, half of the sum, twice, as M5 does with $P$ |
+| `energy_weighted` | $\Omega_{\mathrm c}$ |
+| `truncation` | $\mathcal M_{\mathrm c}$, required if a mode is dropped and refused otherwise |
+| `reduction` | The `scf::Orthogonalization<Real>` that the response used, made once for this point with the cutoff of the SCF. **The same object**, not a second reduction |
+| `response_residual` | $s_z$ of the response, recomputed there, in hartree; finite and not negative, zero without unknowns. It enters the gate of the torque only |
+| `pairs` | The stream, or none if no amplitude exists: `begin(M)`, then `fill(N, block)` for $\mathrm N=0,\dots,\mathrm M$. `block` has the functions of $\mathrm M$, of $\mathrm N$ and twice all functions of the shells up to $\mathrm M$, first index fastest |
+
+`correlated_gradient(GradientProblem const&, CorrelationWeights const&)` returns `CorrelatedGradient<Real>`:
+
+| Member | Content |
+| --- | --- |
+| `reference` | The `Gradient` of M5 with its five terms, its own diagnostics and its own warnings |
+| `one_electron`, `two_electron_separable`, `two_electron_nonseparable`, `overlap`, `truncation` | Correlation parts of [`RSP-EQ-026`](../formulation/gradients/correlated-gradients.md#rsp-eq-026), $3\times N_{\mathrm{nuc}}$ |
+| `total` | Sum of the ten terms, those of M5 in their order first, then the five above in this order |
+| `diagnostics`, `warnings` | Those of `total`, with the members of M5. Nothing is added to or taken from those of `reference` |
+
+**The Hartree–Fock limit.** `hf_gradient` keeps its interface. Both functions run the same loop; its reference part does the same operations in the same order as today, with accumulators of its own: the same grouping of every expression, the same averages, the same order of loops and diagnostics. The correlation parts have other accumulators, so that they cannot change a bit of the reference. The loop takes the overlap reduction as an argument. `hf_gradient` makes it as today; `correlated_gradient` passes the one that it is given on, after the tests of M5 on rank and gap. Both make the same one from the same matrix and cutoff. Therefore
+
+- every output of the M5 programs stays bit-identical, and `reference` of a correlated run is bit for bit the result of `hf_gradient` for the same SCF, diagnostics and warnings included. An error that `hf_gradient` would report is reported here too;
+- weights that are zero, with or without a stream, give correlation parts that are exactly zero and `total` equal to `reference.total` as numbers.
+
+The matrices $F^{\sigma}$ of the reference part are those that M5 builds, always with compensated sums. $\mathcal X_{\mathrm c}$ uses the matrices of the [common reference](#spin-reference). Both are the same matrix up to rounding.
+
+<a id="contraction-schedule"></a>
+### Schedule
+
+1. Retained count and gap gate of M5 on the overlap reduction that was handed over, before any derivative integral. No second reduction is made.
+2. Nuclear term. One-electron and overlap terms over pairs of shells, both parts with one evaluation of the integrals. The matrices $S^{(A\iota)}$ are assembled if a mode is dropped.
+3. For each first shell $\mathrm M$ in the order of M5: `begin(M)` forms $B^{\tau}_{\mu\nu,jb}$ of [`RSP-EQ-024`](../formulation/gradients/correlated-gradients.md#rsp-eq-024) for $\mu\in\mathrm M$ and all $\nu$ of the shells up to $\mathrm M$. The pairs $\sigma\tau$ and for each the two assignments of $\mu,\nu$ follow **one after the other**: each has its array with one transformed index in the same scratch and is added into $B$ before the next begins. For each $\mathrm N\le\mathrm M$: `fill` forms $\Gamma^{\mathrm{ns}}$ for all $\lambda,\kappa$ of the shells up to $\mathrm M$; then the canonical quartets $(\mathrm{MNKL})$ in the order of M5, each block of derivative integrals evaluated once and contracted with the reference weight, $\Gamma^{\mathrm{sep}}_{\mathrm c}$ and $\Gamma^{\mathrm{ns}}$.
+4. Terms of dropped modes: $\mathbf u_{j'}^{T}\mathcal M_{\mathrm c}\mathbf u_j/(s_j-s_{j'})$ against $\mathbf u_{j'}^{T}S^{(A\iota)}\mathbf u_j$. The reference part has the factor 2 outside as in M5, the correlation part has none.
+5. Sums, finiteness, diagnostics.
+
+| Step of the stream | Products, for each $\sigma\tau$ |
+| --- | --- |
+| $\sum_iC_{\mu i}t_{ij}^{ab}$, $\sum_aC_{\mu a}t_{ij}^{ab}$, all $\mu$ | $2KO_{\sigma}V_{\sigma}O_{\tau}V_{\tau}$ |
+| Second index $\nu$, both assignments | at most $K^2(O_{\sigma}+V_{\sigma})O_{\tau}V_{\tau}$ |
+| $\lambda,\kappa$ for each pair $\mu\nu$ | at most $K^2(KO_{\tau}V_{\tau}+K^2V_{\tau})$, once for each $\tau$ |
+
+All steps are of fifth order in the size of the molecule. The products are formed by `linalg::multiply`; the opposite-spin block is stored once, with $\alpha$ first, and is read with exchanged pairs for $\beta\alpha$. Frozen elements of a padded block are skipped. For a closed shell $\tilde t$ is formed slice by slice over $(i,a)$ and never as a whole. The step to $\lambda,\kappa$ works for one pair $\mu\nu$ at a time with matrices. The symmetric form in $\lambda,\kappa$ is made by averaging the two triangles of the finished matrix. Accumulators are in `Real`, not compensated, as in M5.
+The separable weight is formed from matrices inside the loop, by [`RSP-EQ-021`](../formulation/gradients/correlated-gradients.md#rsp-eq-021). No weight is screened.
+
+[Frisch et al.](../references/bibliography.md#frisch-1990), p. 277, list steps of a program with a stored and a direct variant on a page that was read for its equations. This schedule was not taken from them. It follows from the loop of M5, which visits a first shell on the outside, and from the kept amplitudes of part A.
+
+<a id="contraction-memory"></a>
+### Memory of the contraction phase
+
+$s_{\mathrm M}$ is the size of a shell and $k_{\mathrm M}$ the number of functions in the shells up to $\mathrm M$. In elements, with $x_{\sigma}=O_{\sigma}V_{\sigma}$ and $T$ of the [densities phase](#memory):
+
+$T+\max_{\mathrm M}\bigl[s_{\mathrm M}k_{\mathrm M}\sum_{\tau}x_{\tau}+\max\bigl(s_{\mathrm M}\max_{\sigma\tau}\max(V_{\sigma},O_{\sigma})\,x_{\tau},\ s_{\mathrm M}\max_{\mathrm N\le\mathrm M}s_{\mathrm N}\,k_{\mathrm M}^2\bigr)\bigr]$
+
+- The first term in the brackets is $B$ for both spins, the second the array with one transformed index, which is released before the third, the buffer of a pair of shells. For a closed shell there is one $x$.
+- *Active spins.* $x_{\sigma}$ is zero for a spin without active holes or without virtual orbitals, and the second term runs only over pairs $\sigma\tau$ with $x_{\sigma}x_{\tau}\ne0$ that have doubles. A block of zeros that is kept for part D counts in $T$ and makes no spin active.
+- *No stream.* Without any double the brackets are **zero**, the buffer included, and the phase counts $T$ alone. This is not the case "no correlation": with ROHF the singles still give $D$, $\Omega_{\mathrm c}$ and $\mathcal M_{\mathrm c}$.
+- Counted and not counted, the rules on limits, and the conversion are those of the [plan](#memory). Blocks of derivative integrals and matrices are not counted. A limit accepts or refuses and changes no number: there are no batches.
+- The plan of all phases is made before the first allocation of the first one. The error names the phase with the largest minimum and this number of bytes.
+- $t$ is released at the end of this phase unless part D needs it.
+
+| Example, binary64, MiB, largest shell of 5 functions | $K=24$, $O=5$ | $K=60$, $O=8$ | $K=100$, $O=10$ |
+| --- | ---: | ---: | ---: |
+| Besides $t$, closed shell | 0.20 | 1.8 | 6.5 |
+| Besides $t$, two spins of this size | 0.28 | 2.7 | 10.0 |
+| Densities phase besides $t$, for comparison | 0.19 | 3.1 | 14.5 |
+
+Values of the formula for $V=K-O$ and a last shell of 5 functions, not measurements.
+
+<a id="contraction-errors"></a>
+### Errors, warnings, diagnostics
+
+| Condition, in this order after those of the response | Kind and location |
+| --- | --- |
+| Shapes, a stream without its shells, $\mathcal M_{\mathrm c}$ missing or superfluous, no reduction, a retained count that differs from the SCF, a negative or nonfinite `response_residual` | `internal_error` |
+| Gap between retained and dropped modes | `numerical_failure`, as M5 |
+| Range of a derivative integral | As M5, with its location |
+| A term, a weight or the total not finite | `numerical_failure`, null: "The MP2 *name* term of the gradient is not finite" |
+| Covariance defect above its gate with symmetry on | `numerical_failure`, as M5 |
+
+The memory limit is tested before all of these, at the start. No partial result.
+
+- *Net force and torque* of `total`, with the texts of M5. The scale $g_{\mathrm{scale}}$ is the largest component of the ten terms. The gate of the force is that of M5 with this scale. That of the torque is M5's with $16(r+s_z)$ in place of $16r$, where $r$ is the residual of the last SCF row, zero for an empty history as in M5, and $s_z$ is `response_residual`. [`RSP-EQ-125`](../derivations/gradients/correlated-gradients.md#rsp-eq-125) shows that the torque is linear in the conditions and in the residual of the response. It does **not** give the factor 16, whose true size depends on orbitals and multipliers, nor is $r$ the largest condition. The factor is a provisional policy for a warning and is [calibrated](../verification/mp2-gradients.md#calibration-c). The gate decides nothing else.
+- The *covariance* gate is that of M5 with the new scale, also provisional: the multipliers carry rounding errors that are amplified by the inverse of the response matrix, which M5 does not have.
+- *Truncated space.* The warning of M5 is given if any component of the reference or of the correlation part is nonzero.
+- Not a check: agreement of $g$ with differences of energies. The net force is no check of the densities ([sum rules](../formulation/gradients/correlated-gradients.md#sum-rules)), and the text of the manual must say so.
+
+<a id="gradient-energy-pair"></a>
+### Energy that belongs to the gradient
+
+The function of `apps/common` returns $E_{\mathrm{raw}}$, $E_{\mathrm{rc}}$ and $g$ together. The optimizer and the gates of the frequencies in part E pair the gradient with $E_{\mathrm{rc}}$. The verification plan also differentiates $E_{\mathrm{raw}}$ on its own at tight convergence; in part C it tests both slopes separately. No correction is added to $g$: what is missing in it contains the change of the orbitals along the path ([`RSP-EQ-124`](../derivations/gradients/correlated-gradients.md#rsp-eq-124)). The [scale of the noise](#gradient-noise) describes the error of $g$ and is calibrated in this part.
+
+<a id="choices-c"></a>
+**Choices without a literature source:** the stream for one first shell, its block and the interfaces; separate accumulators; order of the sums; gates. That the density is carried to basis functions and not the derivative integrals to orbitals is common to the [papers](../notes/mp2/m10-mp2-gradients-notes.md#contraction-comparison).
+
 <a id="later-parts"></a>
 ## What later parts add
 
 | Part | On this basis | Not decided here |
 | --- | --- | --- |
-| C | $D$, $\Omega$, $\mathcal M$ and the amplitudes are contracted with derivative integrals; further phases of the memory plan | The form of the two-particle weights and the interface of `scf_gradient` |
 | D | Input keys, output members, density matrices of order two | All names and limits of outputs |
 | E | $E_{\mathrm{rc}}$ and $\varepsilon_g$ in the optimizer and the Hessian; exchange of frozen orbitals | The interface of the evaluator |

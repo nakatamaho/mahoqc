@@ -232,6 +232,21 @@ In these papers $I,J,M$ are closed, $1,2$ open and $A,B,E$ virtual common orbita
 
 Seen by reading: Gauss et al., (8), the superscript of one $A$ is $\beta\beta\alpha\beta$, in (35) of Lauderdale et al. $\beta\beta\alpha\alpha$; with this reading the equations agree as printed. The text under (3) of Gauss et al. names (2) where (3) is meant. In (65) of Watts et al. the lines for $a,b$ carry $\epsilon_i-\epsilon_j$ and an integral with $i,j$, and terms with $f_{ie}$ are missing that vanish only for $f_{ia}=0$; this concerns the triples of M11 and was not tested.
 
+<a id="contraction-comparison"></a>
+## Contraction with derivative integrals (part C)
+
+Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third. Pages read on page images that day: [Rice and Amos (1985)](../../references/bibliography.md#rice-amos-1985), 586–588, (1)–(24), and again [Frisch, Head-Gordon and Pople (1990)](../../references/bibliography.md#frisch-1990), 276, 277, (1)–(17).
+
+| Paper | MahoQC | Result |
+| --- | --- | --- |
+| Rice and Amos, text after (5), (10), (11) | [`RSP-EQ-020`](../../formulation/gradients/correlated-gradients.md#rsp-eq-020) | Same principle: the density is carried to basis functions, not the derivative integrals to orbitals. (11) is the form for MP2; its quantities are not defined there, so that no factor can be compared |
+| Frisch et al., (4) | [`RSP-EQ-020`](../../formulation/gradients/correlated-gradients.md#rsp-eq-020) | Same, with the opposite sign of the energy-weighted density; no frozen orbital, no dropped mode |
+| Frisch et al., (5), (6) | [`RSP-EQ-121`](../../derivations/gradients/correlated-gradients.md#rsp-eq-121) | Same for spin orbitals: $\tfrac12P+D$ times $P$, the exchange with $\lambda,\kappa$ named the other way |
+| Frisch et al., (7) and the text below it | [`RSP-EQ-121`](../../derivations/gradients/correlated-gradients.md#rsp-eq-121), [`RSP-EQ-122`](../../derivations/gradients/correlated-gradients.md#rsp-eq-122) | Same before the average, which the text mentions |
+| Frisch et al., p. 277, lists of steps | none | Structure of programs; not used |
+
+The weights in spin blocks and for a closed shell, [`RSP-EQ-024`](../../formulation/gradients/correlated-gradients.md#rsp-eq-024), the correlation part of the dropped modes, [`RSP-EQ-124`](../../derivations/gradients/correlated-gradients.md#rsp-eq-124) and [`RSP-EQ-125`](../../derivations/gradients/correlated-gradients.md#rsp-eq-125) come from no source read.
+
 <a id="gradient-drafting"></a>
 ## Numbers seen while preparing the response
 

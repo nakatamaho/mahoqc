@@ -548,6 +548,14 @@ RSP-EQ-016	active	docs/formulation/gradients/rohf-response.md	rsp-eq-016
 RSP-EQ-017	active	docs/formulation/gradients/rohf-response.md	rsp-eq-017
 RSP-EQ-018	active	docs/formulation/gradients/rohf-response.md	rsp-eq-018
 RSP-EQ-019	active	docs/formulation/gradients/rohf-response.md	rsp-eq-019
+RSP-EQ-020	active	docs/formulation/gradients/correlated-gradients.md	rsp-eq-020
+RSP-EQ-021	active	docs/formulation/gradients/correlated-gradients.md	rsp-eq-021
+RSP-EQ-022	active	docs/formulation/gradients/correlated-gradients.md	rsp-eq-022
+RSP-EQ-023	active	docs/formulation/gradients/correlated-gradients.md	rsp-eq-023
+RSP-EQ-024	active	docs/formulation/gradients/correlated-gradients.md	rsp-eq-024
+RSP-EQ-025	active	docs/formulation/gradients/correlated-gradients.md	rsp-eq-025
+RSP-EQ-026	active	docs/formulation/gradients/correlated-gradients.md	rsp-eq-026
+RSP-EQ-027	active	docs/formulation/gradients/correlated-gradients.md	rsp-eq-027
 RSP-EQ-101	active	docs/derivations/gradients/orbital-response.md	rsp-eq-101
 RSP-EQ-102	active	docs/derivations/gradients/orbital-response.md	rsp-eq-102
 RSP-EQ-103	active	docs/derivations/gradients/orbital-response.md	rsp-eq-103
@@ -568,6 +576,11 @@ RSP-EQ-117	active	docs/derivations/gradients/rohf-response.md	rsp-eq-117
 RSP-EQ-118	active	docs/derivations/gradients/rohf-response.md	rsp-eq-118
 RSP-EQ-119	active	docs/derivations/gradients/rohf-response.md	rsp-eq-119
 RSP-EQ-120	active	docs/derivations/gradients/rohf-response.md	rsp-eq-120
+RSP-EQ-121	active	docs/derivations/gradients/correlated-gradients.md	rsp-eq-121
+RSP-EQ-122	active	docs/derivations/gradients/correlated-gradients.md	rsp-eq-122
+RSP-EQ-123	active	docs/derivations/gradients/correlated-gradients.md	rsp-eq-123
+RSP-EQ-124	active	docs/derivations/gradients/correlated-gradients.md	rsp-eq-124
+RSP-EQ-125	active	docs/derivations/gradients/correlated-gradients.md	rsp-eq-125
 MNR-EQ-001	active	docs/formulation/linalg/minimum-residuals.md	mnr-eq-001
 MNR-EQ-002	active	docs/formulation/linalg/minimum-residuals.md	mnr-eq-002
 MNR-EQ-003	active	docs/formulation/linalg/minimum-residuals.md	mnr-eq-003

@@ -482,6 +482,19 @@ Part B2 adds the following, for the [response of an ROHF determinant](gradients/
 | $Z^{\sigma}$ | Symmetric matrix of spin $\sigma$ made from the one vector $\mathbf z$ |
 | $\kappa$, $\omega^{\sigma}$ | Rotation of the common orbitals; change of the semicanonical orbitals of one spin alone, with orbital indices |
 
+<a id="m10-contraction-notation"></a>
+Part C adds the following, for the [gradient over basis functions](gradients/correlated-gradients.md).
+
+| Symbol | Meaning |
+| --- | --- |
+| $\Gamma^{\mathrm{sep}}$, $\Gamma^{\mathrm{ns}}$, $\Gamma^0$ | Two-electron weights with four AO indices; products of one-particle densities, amplitudes, and both before the average over permutations. Not the two-particle density matrix of a state, which has other factors and spin indices |
+| $\Omega_{\mathrm c}$, $\mathcal M_{\mathrm c}$, $\Gamma^{\mathrm{sep}}_{\mathrm c}$ | Correlation parts |
+| $B^{\tau}_{\mu\nu,jb}$ | Amplitudes with the first pair carried to AOs. Neither the adapted frame nor $B$ of ROHF |
+| $\mathrm M,\mathrm N,\mathrm K,\mathrm L$ | Shells, upright; $m_{\mathrm{MNKL}}$ the number of images of a quartet. $[\cdot]$ around a statement is one or zero |
+| $\mathcal G$, $\pi$ | The eight permutations of the indices of a real repulsion integral, one of them |
+| $K_{pq}$, $\mathcal A_{pq}$ | $\tfrac12(H-H^{T})$ with $H=C^{T}SC'$ along a family; $\mathcal X-\mathcal X^{T}$ of the generalized matrix, without the factor one half. $K$ without indices in sizes is the number of functions |
+| $\mathsf a$ | Matrix by which the functions change in a rotation of the nuclei |
+
 Not used for M10: $\Lambda$ and $W$, which have three meanings each already.
 
 <a id="metric-notation"></a>
@@ -669,6 +682,8 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 | Hermite Coulomb integral | $\mathcal R^{(n)}_{tuv}$ | $R_{tuv}$ ([Helgaker, Jørgensen, and Olsen (2000)](../references/bibliography.md#helgaker-jorgensen-olsen-mest), Eq. (9.9.9)); MahoQC uses $R$ for positions and distances |
 
 ## Revision history
+
+- 2026-12-27 (proposed): symbols of the gradient over basis functions, M10, part C. No equation changes.
 
 - 2026-12-27 (proposed): symbols of the ROHF response, M10, part B2. $r_{\mathrm F}$ gets its meaning for ROHF. No equation changes.
 

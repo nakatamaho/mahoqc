@@ -320,6 +320,13 @@ if(Python3_Interpreter_FOUND)
             COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_rohf_response.py ${part})
         set_tests_properties(symbolic-rohf-${part} PROPERTIES LABELS "M10;response_gradient;symbolic")
     endforeach()
+    # Gradient over basis functions (M10 part C, RSP-TR-018 to 023): the weights and their sums; families of
+    # determinants, torque and forces.
+    foreach(part weights families)
+        add_test(NAME symbolic-correlated-${part}
+            COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_correlated_gradient.py ${part})
+        set_tests_properties(symbolic-correlated-${part} PROPERTIES LABELS "M10;response_gradient;scf_gradient;symbolic")
+    endforeach()
     # Linear solver by minimum residuals (M10 part B, MNR-TR-001 to 006).
     add_test(NAME symbolic-minimum-residuals
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_minimum_residuals.py)
