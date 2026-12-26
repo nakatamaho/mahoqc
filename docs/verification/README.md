@@ -43,7 +43,7 @@ subset of it there (the integral tests compare every 10th group,
 | [`system.md`](system.md) | Plan (M1): element table, electron counts, nuclear repulsion energy, binary32 adequacy, regression cases |
 | [`basis.md`](basis.md) | Plan (M2): solid harmonics, normalization, orders, basis-set data |
 | [`integrals.md`](integrals.md) | Plan (M2): independent oracles, Boys function references, invariants, precision per scalar type, black-box comparison, regression cases and samples |
-| [`scf.md`](scf.md) | Plan (M3): Hartree–Fock oracles, occupations, DIIS, restart replay, precision calibration and regressions |
+| [`scf.md`](scf.md) | Plan (M3): Hartree–Fock oracles, occupations, DIIS, restart replay, precision calibration and regressions; the metric step between M9 and M10 (2026-12-26) with its [closure run](scf.md#metric-closure) |
 | [`symmetry.md`](symmetry.md) | Plan (M4): group certificates, projected geometry, AO actions, constrained SCF and black-box comparison |
 | [`gradients.md`](gradients.md) | M5 plan and records A–E: derivative-integral and gradient oracles, optimization and frequency checks, binary32 measurement, regressions, samples and bounded black-box comparisons |
 | [`mp2.md`](mp2.md) | M6: direct AO and determinant oracles, symmetry blocks, spin energies, regressions and external comparison |
@@ -72,6 +72,9 @@ Decision record: owner decision of 2026-12-09 on the test run time.
   [M8 closure run](rdm.md#closure-timing), again for that run only.
   The [M9 closure run](cc.md#closure-timing) also has tests above the target;
   on 2026-12-26 the owner accepted them as an exception for that run only.
+  On 2026-12-27 the owner accepted the same for the
+  [closure run of the metric step](scf.md#metric-closure) after M9, again for
+  that run only.
 - **Reference data.** Reference data are representative cases, not exhaustive
   grids: every case type of a verification plan is present, with a sample of
   the combinations where there are many, about 1 MB per module.

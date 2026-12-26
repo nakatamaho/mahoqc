@@ -374,16 +374,16 @@ first evaluation with `Evaluation 1 (initial point): `.
 
 Observed with the water input above in binary64: `"optimization":
 {"max_iterations": 2}` gives `not_converged`, `Detected group: C2v; Geometry
-optimization did not converge in 2 evaluations: max_force=5.7984367498531954e-02
-rms_force=2.5671211530956705e-02 max_displacement=2.967369671348333e-02
-rms_displacement=1.2835605765478353e-02`; `"max_force": "1e-12"` gives
+optimization did not converge in 2 evaluations: max_force=5.7984367498711276e-02
+rms_force=2.5671211531032363e-02 max_displacement=2.9673696713574265e-02
+rms_displacement=1.2835605765516182e-02`; `"max_force": "1e-12"` gives
 `invalid_input` at `numerics.thresholds.max_force`, `Detected group: C2v; The
 force threshold is below the orbital-gradient threshold
 1.455191522836688e-11`; `"max_iterations": 2` in `method` gives `Detected
 group: C2v; Evaluation 1 (initial point): SCF did not converge after 2
 iterations: ...`; `"optimization": {"max_iterations": 1}` gives `Detected
 group: C2v; Geometry optimization did not converge in 1 evaluation:
-max_force=5.7984367498531954e-02 ...`; `"optimization": []` gives
+max_force=5.7984367498711276e-02 ...`; `"optimization": []` gives
 `invalid_input` at `optimization`, `Expected an object, found an array`. A
 single atom (Li, UHF, symmetry enabled, group O(3)) converges at row 1 with
 the only warning `Constrained SCF excludes spatially broken branches;
@@ -433,14 +433,14 @@ symmetry enabled (the default):
 
 ```text
 row  energy (hartree)     max_force   trust_radius  ratio    accepted
-1    -74.9633191228515    5.80e-02    0.3                    true
-2    -74.96154583386573   6.51e-02    0.0385        -0.299   false
-3    -74.96538477547183   2.46e-02    0.0770         0.958   true
+1    -74.96331912285153   5.80e-02    0.3                    true
+2    -74.96154583386566   6.51e-02    0.0385        -0.299   false
+3    -74.96538477547176   2.46e-02    0.0770         0.958   true
 ...
-9    -74.96590121729888   9.95e-09    0.0770                  true
-final_geometry   O ( 6.1e-17, 0, -0.0605635302178642 )
-                 H (  1.4325648182200101, 0, 1.1409286113625867 )
-                 H ( -1.4325648182200104, 0, 1.1409286113625872 )
+9    -74.96590121729886   9.95e-09    0.0770                  true
+final_geometry   O ( 6.1e-17, 0, -0.06056353021787231 )
+                 H (  1.4325648182200021, 0, 1.1409286113625907 )
+                 H ( -1.4325648182200021, 0, 1.1409286113625912 )
 symmetry.kept_group  C2v
 warnings  Symmetric optimization: the result is a stationary point within
           the symmetric subspace; check its minimum character with frequencies
@@ -456,8 +456,8 @@ below the step-start resolution (about $6.0\times10^{-13}$ hartree, similar
 to the final reported value), so `ratio` is null and
 the step is accepted on the gradient. The O–H distance is 1.8697 bohr
 (0.9894 Å) and the angle 100.0°. The same input in binary32 stops after 4
-evaluations at $E=-74.96588$ hartree, in binary128 after 13 at
-$-74.9659012172988257225794540906709512$, in `mpfr` after 18.
+evaluations at $E=-74.96589$ hartree, in binary128 after 13 at
+$-74.9659012172988257225794540906709143$, in `mpfr` after 18.
 With `symmetry.enabled` false the binary64 energy agrees within $10^{-13}$
 hartree and there are no warnings.
 

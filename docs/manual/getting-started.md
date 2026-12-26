@@ -5,7 +5,7 @@ Verified at M9
 This page runs a restricted Hartree–Fock calculation on water in the STO-3G
 basis, reads the result, enables point-group symmetry, and restarts from the
 result. The numbers shown are from the Release runs in steps 2–7. They are illustrations, not reference
-values: the regression suite holds the references.
+values: the last digits depend on the processor and the BLAS library, and the regression suite holds the references.
 
 <a id="1-build"></a>
 ## 1. Build
@@ -96,7 +96,7 @@ input.density_total.bin
 
 ```json
 "total": {
-  "value": -7.496331912285146e+01,
+  "value": -7.49633191228515e+01,
   "unit": "hartree"
 }
 ```
@@ -111,7 +111,7 @@ jq '.results.symmetry.detected_group' result.json
 
 The occupations are `[2,2,2,2,2,0,0]`: five doubly occupied orbitals out of
 seven. The iteration history shows nine evaluations; the largest residual
-entry falls from 0.98 to $9.3 \times 10^{-13}$ hartree, below the binary64
+entry falls from 0.98 to $1.2 \times 10^{-12}$ hartree, below the binary64
 default of $1.46 \times 10^{-11}$, and the last energy change, $4 \times 10^{-14}$
 hartree, is below $4.8 \times 10^{-12}$. The detected group is `C2v`, reported
 even though symmetry is off.
@@ -148,7 +148,7 @@ The run uses the symmetrized geometry, solves one block per species of
 $C_{2v}$ and reports the occupied species: `R1.4` (the totally symmetric
 species) three times per spin, `R1.2` and `R1.3` once. The orbital `labels`
 give the species, copy and row of every column. The total energy agrees with
-the unconstrained run to the last digits (`-7.49633191228515e+01`), and the
+the unconstrained run to the last digits (`-7.496331912285153e+01`), and the
 output carries the warning that a constrained run excludes symmetry-broken
 solutions. How to read and fix species counts is explained on the
 [Symmetry](symmetry.md) page.
@@ -201,7 +201,7 @@ mahoqc-symmetry sym-only.json > symmetry.json
 nuclear gradient in hartree per bohr, direction fastest, and the side-car
 `gradient.density_energy_weighted.bin`. Use a new prefix here and for the
 optimization so neither overwrites the original SCF side-cars. The $z$ component on
-oxygen is `5.798436749870556e-02`
+oxygen is `5.7984367498597866e-02`
 ([`mahoqc-scf-gradient`](mahoqc-scf-gradient.md)):
 
 ```bash

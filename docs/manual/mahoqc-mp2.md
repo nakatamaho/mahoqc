@@ -117,6 +117,7 @@ Top-level `thresholds` adds these working-type values to the SCF thresholds:
   [nearly dependent basis](mahoqc-scf.md#nearly-dependent-bases). Frame and leakage are null off; character factor is null without
   a finite-group mask evaluation.
 
+<a id="warnings-errors-and-exit-status"></a>
 ## Warnings, errors and exit status
 
 Exit 0 on success, 1 on [error](outputs.md#error-documents). The
@@ -140,6 +141,9 @@ convergence, metric or symmetry failures in MP2, inverted or unresolved
 reference gaps, denominator or arithmetic failures are `numerical_failure`.
 `MP2 alpha metric` or `beta metric`: the orbitals miss the limit `mp2_metric` of a
 [nearly dependent basis](mahoqc-scf.md#nearly-dependent-bases), where the remedies are. `the overlap spectrum gives no metric limit in this scalar type`: the same, beyond any test.
+With symmetry on, each followed by `defect=... gate=...`: `MP2 occupied projector`, `frozen projector`, `active projector`, `virtual projector`: the space is not invariant
+under the group; this limit also grows with the condition number, but is not in `thresholds`. `MP2 slice reconstruction`: the orbitals are not recovered within `mp2_leakage`.
+`MP2 off-species leakage`: parts outside the species exceed `mp2_frame`, which does not grow.
 Unexpected allocation or internal mapping failures are `internal_error`.
 These errors and nonconvergence have null location. Calculation failures
 publish no results or success files. A late `io_failure` at `output.directory`

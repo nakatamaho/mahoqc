@@ -60,7 +60,7 @@ single atom or when detection is unavailable.
 ### Numbers and quantities
 
 A physical quantity is an object with its unit, for example
-`{"value": -7.496331912285146e+01, "unit": "hartree"}`. An array quantity has
+`{"value": -7.49633191228515e+01, "unit": "hartree"}`. An array quantity has
 `unit`, `shape` and `values`, the elements in a flat list with the **first
 index varying fastest** (column-major). A complex array also has
 `"complex": true` and each element is a `[real, imaginary]` pair. Counts,

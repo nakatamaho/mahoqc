@@ -92,14 +92,14 @@ verification record. The first owner decisions are in the
 <a id="metric-step"></a>
 **Metric step between M9 and M10** (owner decisions of 2026-12-26). Molecules with nearly dependent bases
 were [refused](docs/verification/cc.md#reference-metric) because of rounding. This step corrects the orthonormal
-vectors and the limits of the tests in the programs of M3, M4, M6, M7 and M9. It is not a milestone and has no version of its own.
+vectors and the limits of the tests in the programs of M3, M4, M6, M7 and M9; those of M5 and M8 use them. It is not a milestone and has no version of its own.
 The source tree carries `m010-dev` from its first commit, as [closing a milestone](#closing-a-milestone)
 prescribes; this does not start M10, which begins after the step.
 
 1. Sources, notes, derivation, formulation, design and verification plan. Done on 2026-12-26.
 2. The code of all modules concerned, with tests, manual pages and records. Done on 2026-12-26 ([results](docs/verification/scf.md#metric-results)).
 3. Regression cases with references from the committed programs. Done on 2026-12-26 ([record](docs/verification/scf.md#metric-cases)).
-4. The complete suites in every configuration, [butadiyne](docs/verification/scf.md#metric-cases) once in Release and once with sanitizers outside the suite, the manual read again, and acceptance by the owner.
+4. The complete suites in every configuration, [butadiyne](docs/verification/scf.md#metric-butadiyne) once in Release and once with sanitizers outside the suite, and the manual read again: run on 2026-12-26 ([closure run](docs/verification/scf.md#metric-closure)). Accepted by the owner on 2026-12-27, with an exception for its tests above the target time for that run only.
 
 The [plan and the acceptance list](docs/verification/scf.md#metric-step) are in the verification record.
 

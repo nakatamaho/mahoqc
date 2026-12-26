@@ -245,13 +245,13 @@ def element(name, n, k, upper, lower):
 ```
 
 **Worked element.** H₂ at 1.4 bohr, STO-3G, full CI, binary64, `"write":[1,2]`, `output.prefix` `h2`: $n=2$ and
-the root has the coefficients 0.9936272967032086 (`20`) and −0.11271555015291355 (`02`). The order 2 has
+the root has the coefficients 0.9936272967032086 (`20`) and −0.11271555015291357 (`02`). The order 2 has
 blocks of 1, 4 and 1 tuples, hence $1+10+1=12$ numbers. The element that creates the pair in orbital 0 and
 annihilates it in orbital 1 is `element("h2.ci_rdm2_root0.bin", 2, 2, ((0,), (0,)), ((1,), (1,)))`:
 tuples 0 and 3 of the middle block, number $1+0+3\cdot4/2=7$ of the file. The value is
-−0.11199724739485442, the product of the two coefficients. In the spin-summed file `[0, 0, 1, 1]` is
-−0.22399449478970884, from the two spin orders. The natural occupations are 1.9745904095074522
-and 0.025409590492547943.
+−0.11199724739485444, the product of the two coefficients. In the spin-summed file `[0, 0, 1, 1]` is
+−0.22399449478970887, from the two spin orders. The natural occupations are 1.9745904095074522
+and 0.02540959049254795.
 
 **Publication.** All files are first written under temporary names; final names appear only after every root and
 pair has passed. A failure before that leaves no file and keeps earlier files of the same names. Renaming is safe **for each
@@ -400,7 +400,7 @@ spin, energy residual, stagnation, angular character inconsistency or arithmetic
 failures are `numerical_failure`, as is a decisive [density check](#density-checks) outside its limit; its message names
 the root or pair, the check, the block, the value and the limit. Impossible mappings are `internal_error`.
 `metric defect`: the orbitals miss the limit `ci_metric` of a [nearly dependent basis](mahoqc-scf.md#nearly-dependent-bases), where the
-remedies are. `the overlap spectrum gives no metric limit in this scalar type`: the same, beyond any test.
+remedies are. `the overlap spectrum gives no metric limit in this scalar type`: the same, beyond any test. `nonfinite MO defect`: the defect is not a finite number.
 Recognized complex names are `complex`, `complex64`, `complex128`,
 `complex_binary32`, `complex_binary64`, `complex_binary128` and `complex_mpfr`;
 unknown names are `invalid_input` at `numerics.scalar_type`. A CI contraction

@@ -238,7 +238,8 @@ Overlap and Fock matrix are invariant under the group only to rounding, and the
 Tests of this kind therefore allow $e\,c$ if that is more than their usual limit
 ([`SYM-EQ-111`](../derivations/symmetry/point-groups.md#sym-eq-111) to [`SYM-EQ-114`](../derivations/symmetry/point-groups.md#sym-eq-114),
 [table](../design/symmetry.md#metric-step)). Ranks, labels and occupations keep their limits.
-A failure is a `numerical_failure` with defect and limit in the message; the remedies are [here](mahoqc-scf.md#nearly-dependent-bases).
+A failure is a `numerical_failure`, in most cases with defect and limit in the message. Exceptions: `occupied spin projector violates symmetry` has neither;
+[starting orbitals](mahoqc-scf.md#restart-archive) that fail and a cutoff that cannot be verified are `invalid_input`. All messages and the remedies are [here](mahoqc-scf.md#nearly-dependent-bases), those of the fifth test, of `mahoqc-mp2`, [there](mahoqc-mp2.md#warnings-errors-and-exit-status).
 
 <a id="basis"></a>
 ## Basis
