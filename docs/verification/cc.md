@@ -1897,12 +1897,14 @@ Substitutions and limits of this audit:
 - Clang was not part of this audit, as the page does not print a build with it.
 
 <a id="closure-ci"></a>
-**CI of the pushed commit, and the long job.** *Open: to be filled in after the push. Nothing is claimed here yet.*
+**CI of the pushed commit `f1746ee`, and the long job.** No test failed or was skipped. `f1746ee` differs from the commit of the [closure suites](#closure-run), `8e8f55d`, by documents and by the time limit of the CI job `full` only.
 
 | Run | Commit | Result |
 | --- | --- | --- |
-| CI of the push, all jobs | *open* | *open* |
-| Job `long`, 20 tests | *open* | *open* |
+| CI of the push, all jobs, [51875086631](https://github.com/nakatamaho/mahoqc/actions/runs/51875086631) | `f1746ee` | Success. `checks` and `clang` 533 of 533 tests each, `full` and `full-release` 736 of 736 each; `full` took 1 h 39 min |
+| Job `long`, 20 tests, started by hand, [51875095191](https://github.com/nakatamaho/mahoqc/actions/runs/51875095191) | `f1746ee` | Success, 20 of 20 in 2761 s of test time |
+
+The run before it, [51861380617](https://github.com/nakatamaho/mahoqc/actions/runs/51861380617) of `fb79bca`, did not succeed: its job `full` was cancelled at the limit of two hours, with 679 of 733 tests passed and none failed. The tests took about 1.5 times as long as in the run before, all by about the same factor, so a slow runner is the probable cause. The limit is three hours since `f1746ee`. That run was not repeated; the later one contains its commit.
 
 <a id="closure-timing"></a>
 **Times above the target.** The table lists every test above the [roughly 30 s target](README.md#test-run-time) in at least one configuration, 47 tests, in CTest wall seconds; bold marks the values above 30 s and a dash a test not registered there. In `pi-dev` 19 are above it, in `pi-full` all 47, in the two Release builds none.
@@ -1971,11 +1973,11 @@ The [criteria](../../ROADMAP.md) of the roadmap, with the evidence and what it d
 | 3. Design documents | [`cc.md`](../design/cc.md), accepted by the owner on 2026-12-24 | Clarifications made in implementation and later owner decisions were added after that date and are marked there |
 | 4. Implementation follows the formulation, every scalar type | [Coverage of the equations](#coverage), comparison with the [verifier](#record-part-a-verifier) in the records of the parts; builds with binary32, binary64, binary128 and MPFR by GCC, and binary32 and binary64 by Clang, [above](#closure-run) | Complex numbers in tests of the test backend and of the residual and the triples in spin blocks only; solver, closed-shell form and executable are [real](../design/cc.md#complex-scalars) |
 | 5. Verification recorded | This document: independent [verifier](#independent-verifier), exact cases, [published energies](#published-values), [PySCF](#external-cc-results), mutations | ROHF is not compared with an external program, which the owner accepted on 2026-12-26; its evidence is the published CH2 energies and the verifier. Implementation, verifier and corrections are by the same AI model; for parts A to D the reviewer was this model too, in a separate task, and only the judge another one. The corrections after the reviews were not reviewed again |
-| 6. Regressions of M0 to M9 | [Whole suites](#closure-run) in four configurations | CI of the pushed commit and the long job [open](#closure-ci) |
+| 6. Regressions of M0 to M9 | [Whole suites](#closure-run) in four configurations | [CI of the pushed commit and the long job](#closure-ci) succeeded |
 | 7. Provenance | [Derivation map](../provenance/derivation-map.md#coupled-cluster-m9) | The report of the judge on the [rank cache](#rank-cache) names no external source, but has no explicit statement on source independence |
-| 8. Manual | [`mahoqc-cc`](../manual/mahoqc-cc.md); every page read against the code in [part G](#record-part-g) and its commands run there, with the exceptions named there; of these the [installation audit](#installation-audit) ran the regression command and listed the others, and the default tests ran in the [closure suites](#closure-run); the manual check passes | The long tests are [open](#closure-ci). The later change of the [default of `cc_residual`](#residual-default) updated the two pages that it concerns; the whole manual was not read again after it, and there is no record that all its commands were run again. The owner accepted this on 2026-12-26 |
+| 8. Manual | [`mahoqc-cc`](../manual/mahoqc-cc.md); every page read against the code in [part G](#record-part-g) and its commands run there, with the exceptions named there; of these the [installation audit](#installation-audit) ran the regression command and listed the others, and the default tests ran in the [closure suites](#closure-run); the manual check passes | The long tests passed in the [CI](#closure-ci). The later change of the [default of `cc_residual`](#residual-default) updated the two pages that it concerns; the whole manual was not read again after it, and there is no record that all its commands were run again. The owner accepted this on 2026-12-26 |
 
 Not part of M9: the [limit of the metric test](#reference-metric) with symmetry off, which refuses some ordinary molecules, is a separate step after M9 (owner decision, 2026-12-26).
 
 <a id="closure-open"></a>
-**Acceptance.** M9 is implemented, reviewed and judged; its acceptance by the owner is open. Open besides it are the CI of the pushed commit and the long job.
+**Acceptance.** M9 is implemented, reviewed and judged; its acceptance by the owner is open. Nothing else is.
