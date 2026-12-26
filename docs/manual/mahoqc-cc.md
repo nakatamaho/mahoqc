@@ -121,7 +121,7 @@ is inline. Energies, the residual, gaps, Fock elements and their limits are quan
 | `spectrum` | In hartree. `defect`: for RHF and UHF how far the whole Fock matrix is from the diagonal matrix of the orbital energies; for ROHF the same for the occupied and the virtual block after the semicanonical step, the largest of both blocks and spins, without the occupied–virtual block, which is `fock_coupling`. `scale`, `resolution` and `gate`: every gap must exceed `gate` |
 | `stationarity` | In hartree. `scale`, `limit`, and `blocks`: norms of the Fock blocks that vanish at an SCF solution, `alpha_occupied_virtual` and `beta_occupied_virtual` for RHF and UHF; `alpha_open_virtual`, `beta_closed_open` and `sum_closed_virtual` for ROHF |
 | `metric_defect` | Dimensionless, `alpha` and `beta`: `scf` for the SCF orbitals, `semicanonical` after that step (null except for ROHF) |
-| `fock_coupling` | `alpha`, `beta`: norm of the occupied–virtual Fock block of each spin in hartree. For RHF and UHF zero up to the convergence of the SCF and rounding; for ROHF large by nature and not limited |
+| `fock_coupling` | `alpha`, `beta`: norm of the occupied–virtual Fock block of each spin in hartree. For RHF and UHF zero up to the convergence of the SCF and rounding; for ROHF it can be large and has no limit |
 
 Top-level `thresholds` adds `cc_residual` and `cc_energy_change` (hartree), `cc_metric` (limit of `metric_defect`) and `cc_forbidden` (limit of both norms in `symmetry`, null when off).
 
@@ -181,7 +181,7 @@ The norms in `symmetry` stay below `cc_forbidden` by a factor of 200 in `binary3
 <a id="examples"></a>
 ## Examples
 
-The [samples](../../samples/M000009/README.md) are inputs without values. The [regression cases](../../regressions/M000009/README.md) have reference results, among them the published energies of water (`cc-water-r-triples`, `cc-water-2r-triples`) and of CH2 (`cc-ch2-triplet-uhf`, `cc-ch2-triplet-rohf`, `cc-ch2-singlet-rhf`).
+The [samples](../../samples/M000009/README.md) are inputs without values. The [regression cases](../../regressions/M000009/README.md) have reference results, among them the published CCSD energies of water (in `cc-water-r-triples` and `cc-water-2r-triples` too, whose (T) energies are not published values) and the published CCSD and CCSD(T) energies of CH2 (`cc-ch2-triplet-uhf`, `cc-ch2-triplet-rohf`, `cc-ch2-singlet-rhf`).
 RHF and UHF energies were [compared with another program](../verification/cc.md#external-cc-results); ROHF energies were not, since its documentation does not say how it treats such a reference.
 
 <a id="ccsd"></a>
@@ -200,17 +200,17 @@ with a factor that can be large for a nearly singular system; a small energy cha
 **Reference.** The SCF is always run again in the working type, and its result is tested before it is used. Its stability is not tested. What is tested is the energy change and the gradient that the SCF reached, not the limits that were requested. For UHF and ROHF no spin projection is made, and **the coupled-cluster wave function is in general not a spin eigenfunction**;
 `results.spin_squared` describes the reference determinant only.
 
-**ROHF.** The amplitudes are those of spin orbitals on the ROHF determinant, and the occupied–virtual Fock elements, which are not zero, are kept in CCSD and in (T). (T) needs orbital energies: therefore the orbitals of each spin are first made *semicanonical*,
+**ROHF.** The amplitudes are those of spin orbitals on the ROHF determinant, and the occupied–virtual Fock elements, which are in general not zero, are kept in CCSD and in (T). (T) needs orbital energies: therefore the orbitals of each spin are first made *semicanonical*,
 that is, rotated within all occupied and within all virtual orbitals of the spin until the Fock matrix of this spin is diagonal in each. CCSD with all electrons does not depend on this step.
 
 <a id="frozen-core"></a>
 **Frozen core.** For ROHF the semicanonical step comes first, over the full spaces; **then** the lowest `cc.frozen_core` orbitals **of each spin** are frozen, by the energies in `semicanonical`. The two cores are therefore in general different orbitals, in ROHF as in UHF.
-Programs differ in this order, and the energies with it. MahoQC uses the definition of the published method ([Watts, Gauss and Bartlett (1993)](../references/bibliography.md#watts-1993)) and one rule for UHF and ROHF. A frozen-core ROHF energy is not comparable with one of
+Programs differ in this order, and the energies with it. MahoQC follows the order reported for ROHF by [Watts, Gauss and Bartlett (1993)](../references/bibliography.md#watts-1993) and applies it to both UHF and ROHF. A frozen-core ROHF energy is not comparable with one of
 [`mahoqc-ci`](mahoqc-ci.md), which freezes common closed orbitals of the ROHF solution. Energies with all electrons do not depend on any of this. The virtual orbitals are never frozen.
 
 <a id="t1"></a>
 **`t1_diagnostic`** is the norm of the closed-shell singles divided by the square root of the number of correlated electrons. It is given for RHF, in both formulations, and is null for UHF, for ROHF and without correlated electrons. It comes from CCSD, also for `ccsd(t)`.
-In the study of [Lee and Taylor (1989)](../references/bibliography.md#lee-taylor-1989) values above 0.02 indicated that a single-determinant treatment deserves suspicion; this is an empirical level and not a test, and the program never warns because of it.
+In the study of [Lee and Taylor (1989)](../references/bibliography.md#lee-taylor-1989), which correlated only valence electrons and asked for high accuracy, values above 0.02 indicated that a single-determinant treatment deserves suspicion; this is an empirical level and not a test, and the program never warns because of it.
 `singles_norm` is another number: it is not divided by anything and counts both spins.
 
 **Symmetry.** The orbitals and labels come from the symmetric SCF, with its [final group](symmetry.md) after any automatic descent. It saves no work in the amplitude calculation; it is a check, `results.cc.symmetry`. A solution that breaks the symmetry needs a [smaller group](symmetry.md#subgroup-selection), down to C1; `symmetry.enabled` false also works, but [some molecules are then refused](#warnings-errors-and-exit-status).

@@ -1,6 +1,6 @@
 # Verification of CCSD and CCSD(T)
 
-Plan for M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. Part A (neutral interfaces, C++ module with its backends, verifier with its fixture, mathematical checks) is implemented, reviewed and judged; its results are in the [record](#record). Part B is implemented, reviewed and judged, in two steps: [residual and memory plan](#record-part-b-first-step), [solver and RHF and UHF references](#record-part-b-second-step), with [corrections](#record-part-b-fixes). Part C, the closed shell and `t1_diagnostic`, is implemented, reviewed and judged ([record](#record-part-c), [corrections](#record-part-c-fixes)). Part D, the ROHF reference, the frozen core and the symmetry check, is implemented, reviewed and judged ([record](#record-part-d), [corrections](#record-part-d-fixes)). Part E, the triples, is implemented, reviewed and judged ([record](#record-part-e), [corrections](#record-part-e-fixes)). Part F, `mahoqc-cc` and `--version`, is implemented, reviewed and judged ([record](#record-part-f), [corrections](#record-part-f-fixes)). Part G, regressions, samples, the external comparison and the calibrations, is implemented, reviewed and judged ([record](#record-part-g), [corrections](#record-part-g-fixes)). The [correction of the rank cache](#rank-cache) after part G is implemented, reviewed and judged. The [default of `cc_residual`](#residual-default) of 2026-12-26 is implemented, reviewed and judged, with [corrections](#residual-default-fixes). This document covers
+Plan for M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24. M9 is implemented, reviewed and judged; its acceptance by the owner is open: see the [closure run](#closure-run) and the [exit criteria](#exit-criteria). Part A (neutral interfaces, C++ module with its backends, verifier with its fixture, mathematical checks) is implemented, reviewed and judged; its results are in the [record](#record). Part B is implemented, reviewed and judged, in two steps: [residual and memory plan](#record-part-b-first-step), [solver and RHF and UHF references](#record-part-b-second-step), with [corrections](#record-part-b-fixes). Part C, the closed shell and `t1_diagnostic`, is implemented, reviewed and judged ([record](#record-part-c), [corrections](#record-part-c-fixes)). Part D, the ROHF reference, the frozen core and the symmetry check, is implemented, reviewed and judged ([record](#record-part-d), [corrections](#record-part-d-fixes)). Part E, the triples, is implemented, reviewed and judged ([record](#record-part-e), [corrections](#record-part-e-fixes)). Part F, `mahoqc-cc` and `--version`, is implemented, reviewed and judged ([record](#record-part-f), [corrections](#record-part-f-fixes)). Part G, regressions, samples, the external comparison and the calibrations, is implemented, reviewed and judged ([record](#record-part-g), [corrections](#record-part-g-fixes)). The [correction of the rank cache](#rank-cache) after part G is implemented, reviewed and judged. The [default of `cc_residual`](#residual-default) of 2026-12-26 is implemented, reviewed and judged, with [corrections](#residual-default-fixes). This document covers
 the [derivation](../derivations/cc/cc.md), the [formulation](../formulation/cc/cc.md) and the
 [design parts A–G](../design/cc.md#implementation-parts). Results are recorded per part, separately for source fidelity, mathematical
 correctness and implementation correctness, following the [verification rules](README.md).
@@ -12,7 +12,16 @@ Pages, equations and the conversion of symbols are in the notes: [MEST](../notes
 A second AI-assisted reading (Pi, GPT 6.3 Astra, 2026-12-24) compared selected sections of MEST and the four journal articles with the independently derived equations on page images. It covers the spin-orbital equations by classes of contractions, the closed-shell equations,
 the solver step, the ROHF conditions, the semicanonical orbitals and the triples with the Fock term. It found no coefficient to change and recorded two differences of printed component expansions, the dual form of [`CC-EQ-030`](../formulation/cc/cc.md#cc-eq-030) and a different frozen-core convention for ROHF in the documents of that time. The owner has since decided for the published order, semicanonical step first; the convention now agrees with p. 8726 of Watts, Gauss and Bartlett.
 A further reading by the same AI reader on the same day compared the factored spin-orbital and spatial CCSD equations, the ROHF projection argument, the coupled DIIS vector, the canonical closed-shell triples sum and the closed-shell diagnostic with six more papers ([list](../notes/cc/m9-cc-notes.md#papers)). It found no equation to change.
-This is evidence of source fidelity only. The complete spin blocks, the complex forms, the folded operator with two different cores and the ladder with four projections have no source and rest on the mathematical checks. The normalization of the $\mathcal T_1$ diagnostic [`CC-EQ-036`](../formulation/cc/cc.md#cc-eq-036) contains two [conventions of our own](../notes/cc/m9-cc-notes.md#t1-notes); tests check the declared normalization, not its history.
+This is evidence of source fidelity only. The complete spin blocks, the complex forms, the folded operator with two different cores and the ladder with four projections are not taken from these sources and rest on the mathematical checks. The normalization of the $\mathcal T_1$ diagnostic [`CC-EQ-036`](../formulation/cc/cc.md#cc-eq-036) contains two [conventions of our own](../notes/cc/m9-cc-notes.md#t1-notes); tests check the declared normalization, not its history.
+
+**Reading at closure** (2026-12-26, tree `8e8f55d`). An AI reader (Pi, GPT 6.3 Astra), not a human reader, compared rendered page images of MEST and of all twelve papers with the final documents and with the cases that use published values.
+It is the same model as in the two readings above. It sampled the earlier equation comparisons, and checked the order of semicanonical step and freezing for ROHF, the Fock term of the triples, the conventions of the diagnostic, all basis data, geometries and published energies of CH2, the published CCSD energies of water, and the names, titles, years and pages in the bibliography.
+
+- It found no reason to change an equation or a reference value. The two printed component differences recorded in the [notes](../notes/cc/m9-cc-notes.md#paper-comparison), Watts, Gauss and Bartlett (25) and Koch et al. (23), were confirmed. The documented [correction](#published-ch2) of the integer part of the printed CH2 singlet totals remains necessary, and the (T) energies of water are not published digits.
+- It asked for changes of citations and of the scope of statements only: the printed title of Rittby and Bartlett and the printed series of Lee and Taylor, the page of three equations of MEST, the unit of the geometries, to which numbers the correction of the singlet applies, what p. 8726 of Watts, Gauss and Bartlett supports, and what the diagnostic can show. They were entered by another AI agent (Pi, Claude Opus 5.6), which compared them with the text of the repository and did not open the pages.
+- *Not checked by it:* every page and every intermediate contraction again; reference lists; the DOIs that the copies do not print, those of five papers and of the electronic edition of MEST; the documentation of PySCF cited [below](#external-cc) and the record of that comparison; who proposed a method first. It ran no calculation and assessed no code.
+
+No human has compared the sources with the documents. The stopping rule, its defaults and the budgets of the regression cases are choices of MahoQC and are not taken from a source.
 
 <a id="mathematical-checks"></a>
 ## Mathematical checks
@@ -169,7 +178,7 @@ Test zero factors, cancellation of the total with nonzero components, and disjoi
 ## Published values
 
 Water, cc-pVDZ, all electrons, $R=1.84345\,a_0$ and $2R$, 110.565° ([MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest), pp. 168, 189 and 673). The
-geometry is entered in atomic units.
+source gives the distances in bohr; the regression cases read the same geometry from XYZ files in angstrom, converted with the CODATA 2022 value of the bohr.
 
 | Hartree | $R$ | $2R$ | Use |
 | --- | ---: | ---: | --- |
@@ -180,7 +189,7 @@ geometry is entered in atomic units.
 Both CCSD values are stated on p. 673 and follow independently by adding the entries of tables 5.5 and 5.11. Figure 14.10 is only qualitative here.
 
 <a id="published-ch2"></a>
-**CH2, carbon 1s frozen.** Direct references, ROHF included, of parts D (CCSD), E (CCSD(T)) and G (regression), with `frozen_core` 1. [Bauschlicher and Taylor (1986)](../references/bibliography.md#bauschlicher-taylor-1986), table I, give the basis (26 Cartesian functions; the exponent of the carbon d function differs between the states) and the geometries in atomic units, and table II the SCF and full CI energies.
+**CH2, carbon 1s frozen.** Direct references, ROHF included, of parts D (CCSD), E (CCSD(T)) and G (regression), with `frozen_core` 1. [Bauschlicher and Taylor (1986)](../references/bibliography.md#bauschlicher-taylor-1986), table I, give the basis (26 Cartesian functions; the exponent of the carbon d function differs between the states) and the geometries in bohr (the regression cases use the same coordinates converted to angstrom), and table II the SCF and full CI energies.
 [Watts, Gauss and Bartlett (1993)](../references/bibliography.md#watts-1993), table I, p. 8727, give the coupled-cluster energies for the same data. The basis is entered as inline shells with `functions: cartesian`.
 
 | Hartree | SCF | CCSD | CCSD(T) | Full CI (context) |
@@ -190,8 +199,8 @@ Both CCSD values are stated on p. 673 and follow independently by adding the ent
 | ${}^1A_1$, RHF | -38.886297 | -39.023639 | -39.026310 | -39.027183 |
 
 - *Integer part of the singlet.* Table I of the second paper prints the singlet energies, its full CI value included, with the integer part $-38$. The first paper gives $-39.027183$ for the same full CI energy, and the energy separations of the two states printed in the second paper also require $-39$. The values are read with $-39$.
-- *ROHF.* The published energies use semicanonical orbitals over all occupied orbitals, from which the core was then taken (p. 8726). This is the [order of MahoQC](../design/cc.md#reference), so the comparison is direct. Freezing first gives $-39.044111$ and $-39.045881$, about $2.5\cdot10^{-5}$ hartree lower, which this comparison must reject ([mutation](#mutations)).
-- *Full CI* uses the core orbital of the first paper and is no target for coupled cluster.
+- *ROHF.* The published energies use semicanonical orbitals over all occupied orbitals, from which the core was then taken (p. 8726). This is the [order of MahoQC](../design/cc.md#reference), so the comparison is direct. Freezing first gives, in our own calculation and not in the paper, $-39.044111$ and $-39.045881$, about $2.5\cdot10^{-5}$ hartree lower, which this comparison must reject ([mutation](#mutations)).
+- *Full CI* is context only and no target for coupled cluster. Watts, Gauss and Bartlett (p. 8726) state that the frozen orbitals of their ROHF calculations differ from those of the full CI calculations of the first paper.
 - The comparison is to half a unit of the last printed digit plus the [tolerance](#precision). An earlier [scratch calculation](../notes/cc/m9-cc-notes.md#scratch-checks) reproduced the values; it is not verification evidence for the code.
 
 **Other published numbers.** [Scuseria, Lee and Schaefer (1986)](../references/bibliography.md#scuseria-1986) give closed-shell CCSD correlation energies of H2 and BH at stated distances; they can be used once their scaled double-zeta basis has been identified exactly. [Scuseria, Janssen and Schaefer (1988)](../references/bibliography.md#scuseria-1988) give timings for water, no energies.
@@ -216,7 +225,7 @@ For water at $2R$ CCSD(T) is expected **below** full CI; the regression case kee
 | binary128; MPFR | `li-rohf-binary128`; `lih-rhf-mpfr` |
 | `not_converged`; split core; closed shell with UHF; memory limit | `water-rhf-exhausted`; `methane-split-core`; `nh2-uhf-closed`; `water-r-memory` |
 
-Self references record commit, type and constants. [`samples/M000009/`](../../samples/M000009/README.md) holds one input per reference and one with frozen core, without values. The cases of M0 to M8 must pass unchanged at closure.
+Self references record commit, type and constants. [`samples/M000009/`](../../samples/M000009/README.md) holds one input per reference and one with frozen core, without values. The cases of M0 to M8 must pass unchanged at closure; they [did](#closure-run).
 
 <a id="external-cc"></a>
 ## Black-box comparison with PySCF
@@ -233,7 +242,7 @@ The section up to the results was written on 2026-12-25 **before the first run**
 | ROHF in CCSD | **Not documented.** The coupled-cluster pages name restricted, unrestricted and general references and never ROHF; the quickstart says that CCSD and CCSD(T) can be done for closed and open shells |
 | ROHF in (T) | **Not documented:** neither the orbitals nor the Fock terms. Semicanonical orbitals are mentioned for ROHF-MP2 only |
 
-ROHF is therefore **not compared**, and nothing is concluded from numbers. This is a gap of the comparison, reported to the owner; the evidence for ROHF is that of the [published CH2 energies](#published-ch2) and the verifier.
+ROHF is therefore **not compared**, and nothing is concluded from numbers. This is a gap of the comparison, reported to the owner, who accepted it on 2026-12-26; the evidence for ROHF is that of the [published CH2 energies](#published-ch2) and the verifier.
 
 | Quantity | Comparison |
 | --- | --- |
@@ -1386,10 +1395,10 @@ No other quantum chemistry program's source code was read, run or consulted; not
 <a id="record-part-g"></a>
 ### Part G: regressions, samples, PySCF, calibrations, manual (2026-12-25)
 
-Implemented by Pi, Claude Opus 5.6; reviewed and judged, with [corrections](#record-part-g-fixes) that are entered in this text. The milestone is not closed: whole suites and the regressions of M0 to M8 run at closure, and the [source comparisons](#source-fidelity) are read once more there.
+Implemented by Pi, Claude Opus 5.6; reviewed and judged, with [corrections](#record-part-g-fixes) that are entered in this text. Whole suites and the regressions of M0 to M8 were left to the [closure run](#closure-run), and a last reading of the [source comparisons](#source-fidelity) as well; both were made on 2026-12-26.
 No code of the library or of a program changed, and no equation, limit, plan number, threshold or default. Outside the tests only [`io_check_input`](../../modules/io/tests/check_input.cpp), a test tool, has a new option `--cc`. No fault of a program was found.
 
-**Regression cases**: 31 [cases](../../regressions/M000009/README.md), 34 runs with the scalar types. The self references come from a clean build of `2304e03`; the [plan](#regressions) says what each case is for. What is compared is in the [harness design](../design/regression-harness.md#cc-checks).
+**Regression cases**: at part G 31 [cases](../../regressions/M000009/README.md), 34 runs with the scalar types, with self references from a clean build of `2304e03`; the later [O2 reference in binary32](#o2-binary32) makes 35 runs; the [plan](#regressions) says what each case is for. What is compared is in the [harness design](../design/regression-harness.md#cc-checks).
 
 - *Published values*, in binary64: CCSD of water at $R$ and $2R$ and CCSD and CCSD(T) of CH2, with the Hartree–Fock energies of its ROHF and RHF references, are external references. The largest differences are those of [part F](#record-part-f), at most $5.0\cdot10^{-7}$ hartree, within half a unit of the last printed digit and $10^{-9}$ hartree.
 - *Two electrons.* H2 in cc-pVDZ, singlet by RHF and triplet by UHF, minus full CI of `mahoqc-ci`: $-1.5\cdot10^{-14}$ and $6.4\cdot10^{-15}$ hartree, within the limit $2.4\cdot10^{-10}$, with triples exactly zero.
@@ -1511,7 +1520,7 @@ Largest projector distance $1.1\cdot10^{-11}$, limit $10^{-7}$. The documented m
 All 29 converge, ethylene after 8 evaluations, three water molecules after 8 in place of 11, and the correlation energies differ from binary64 by at most 7.3e-6 hartree (O2) in place of 3.3e-6. Left out were the three systems with frozen orbitals, 4 and 6 H2O in 6-31G, 4 H2O in cc-pVDZ, and 10 and 14 H2. The reviewer ran these eight with `mahoqc-cc`: all converge, and the largest difference from binary64 is 6.5e-6 hartree.
 
 The factor 32 is empirical: the next power of two above the largest observed value, 20.4, with $e$ and $n$ as plain numbers and the result in hartree. It is no law, no bound of the rounding error and no guarantee of accuracy, least of all for larger, diffuse or nearly singular systems.
-**Recommendation:** this threshold. $32\,e\,n$ is the larger term from $n=14$ in binary32. The only regression case in binary32, Li with 9 functions, lies below, so that the change would need **no** new reference for it. It is a change of a default and needs a decision of the owner; the default is unchanged here. (The owner accepted it on 2026-12-26: [implementation](#residual-default).)
+**Recommendation:** this threshold. $32\,e\,n$ is the larger term from $n=14$ in binary32. The only M9 regression case in binary32 at that time, Li with 9 functions, lies below, so that the change would need **no** new reference for it. It is a change of a default and needs a decision of the owner; the default is unchanged here. (The owner accepted it on 2026-12-26: [implementation](#residual-default).)
 
 <a id="reference-metric"></a>
 **Metric test of the reference.** The orbitals of the SCF must be orthonormal within $a_K=32Ke/(1-Ke)$, $K$ the number of functions, `cc_metric` in the output. Ordinary molecules fail this test, and **not in binary32 only**. Runs of `mahoqc-cc` in binary64, stopped after the reference by a memory limit of 1 MiB, or complete where less suffices:
@@ -1524,7 +1533,7 @@ The factor 32 is empirical: the next power of two above the largest observed val
 
 - *Also refused by the SCF with symmetry:* acetylene in 6-31G in binary128, 1.54e-31 against 1.36e-31, and the chain of 10 H in binary32. A wider type alone therefore need not help, since the limit shrinks with it. `mahoqc-mp2` and `mahoqc-ci` have the same limit and refuse with the same numbers. With symmetry off `mahoqc-scf` has a wider limit and accepts them.
 - *Two causes.* The SCF without symmetry makes its orthonormal vectors once and does not correct them; with symmetry it does, since M4. And the limit does not contain the condition number of the overlap matrix, 5.6e3 for acetylene, 3.1e4 for 10 H and 7.2e4 for butadiyne in cc-pVDZ. Recomputed in extended precision, vectors corrected once have the defects 5.1e-14 (acetylene) and 1.1e-13 (10 H), within the limits 2.7e-13 and 3.6e-13, but 1.1e-12 for butadiyne, above 4.7e-13.
-- *Consequence.* The measured defects are real, the refusals are safe, and no energy that was accepted is affected. Butadiyne cannot be run in MP2, CI or CC in binary64 with these bases. **Open:** a correction of the vectors with symmetry off and a limit with the right scale, one separate step over M4, M6, M7 and M9.
+- *Consequence.* The measured defects are real, the refusals are safe, and no energy that was accepted is affected. Butadiyne cannot be run in MP2, CI or CC in binary64 with these bases. **Open:** a correction of the vectors with symmetry off and a limit with the right scale, one separate step over M4, M6, M7 and M9, which follows after M9 (owner decision, 2026-12-26).
 - *Geometries* that are not in [`regressions/molecules`](../../regressions/README.md), in angstrom, linear ones on $z$:
   - acetylene: C ±0.6013, H ±1.6644; butadiyne: C ±0.69 and ±1.90, H ±2.96; HCN: H −1.0655, C 0, N 1.1532; CO2: C 0, O ±1.16; chains of H: distances 2.0 and 1.6 **bohr** in turn, beginning with 2.0;
   - formaldehyde: C at the origin, O (0, 0, 1.2050), H (±0.9429, 0, −0.5876);
@@ -1629,7 +1638,7 @@ Reviewer and judge confirmed the equivalence of the old and the new check by rea
 | GCC Release, all types | 10 of 10 | 0.01 s | `cc-reference-binary128`, 7.3 s |
 
 **Manual.** Every page was read against the code, and all commands and examples but the ones listed below were run with the programs of the GCC Release build: the shell and Python blocks as printed, the numbers and messages quoted in the text by programs that compare them, about 500 comparisons. No number or message was wrong. Changed were status sentences, links to samples and cases, the milestone in the command for the regressions, one sentence on selectors of the core guess, and the notes on binary32 in the pages of [`mahoqc-cc`](../manual/mahoqc-cc.md) and [precision](../manual/precision.md).
-Not executed: `ctest` without `-N` on whole trees or labels, the long tests, and the command that runs the regressions of all milestones; these run at closure, and only then does exit criterion 8 of [`ROADMAP.md`](../../ROADMAP.md) hold. The host table of the page on precision, measured on another computer, was checked for iterations and energies, not for times.
+Not executed: `ctest` without `-N` on whole trees or labels, the long tests, and the command that runs the regressions of all milestones; these were left to the closure ([results](#installation-audit), [exit criteria](#exit-criteria)). The host table of the page on precision, measured on another computer, was checked for iterations and energies, not for times.
 
 No other quantum chemistry program's source code was read, run beyond the documented interface, or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
 
@@ -1776,7 +1785,7 @@ Known before from part G was only that the singles and Fock parts of the triples
 | `fock_coupling`, each spin | $4g$; the factor is a judgement | 2.1e-4 | the coupling, 9.8e-2 | 5.0e-6 |
 
 The kinetic and nuclear energies come from the archived density and the integrals of `mahoqc-integrals`; their sum agrees with the archived one-electron energy to 6e-14 hartree. "Measured" is the largest difference from the binary64 archive over the four builds below with the kernel Zen and GCC Release with the other three, seven runs made afterwards; every run takes 9 evaluations and ends at 2.3e-5 to 3.5e-5 hartree.
-The case and its reference follow in a commit of their own, since a reference names the commit of the program that made it. In the binary32 output the general tolerance of the [CC checks](../design/regression-harness.md#cc-checks) would be 1.1e-3 hartree, more than the singles and Fock parts of the triples.
+Commit `8e8f55d` added the binary32 run of this existing case and its self reference, made by the program of `1a88191`; it is a commit of its own, since a reference names the commit of the program that made it. In the binary32 output the general tolerance of the [CC checks](../design/regression-harness.md#cc-checks) would be 1.1e-3 hartree, more than the singles and Fock parts of the triples.
 
 *Lost parts*, in programs built from scratch copies of the library (Clang Release), each run against a preliminary reference in binary32:
 
@@ -1834,3 +1843,139 @@ In implementation, review, judgement and correction no other quantum chemistry p
 ### Drafting evidence
 
 The [scratch checks](../notes/cc/m9-cc-notes.md#scratch-checks) made while writing and revising the documents are drafting evidence and are not repeated here.
+
+<a id="closure-run"></a>
+## Closure run, 2026-12-26
+
+The whole suites were run by Claude Code on `8e8f55d` with a clean tree; the tables were made from their logs by a script. The [installation page](#installation-audit) was run by Pi, Claude Opus 5.6, which also wrote this record. After `8e8f55d` only documents changed.
+This record and the status texts were reviewed by a separate AI agent (Pi, GPT 6.3 Astra); another (Pi, Claude Opus 5.6) judged the findings and entered the corrections. Implementer, judge and fixer are the same model. The corrections have not been reviewed again. Review and judgement are of the documents and are not the acceptance of M9.
+
+**Whole suites.** All default tests, with the regressions of M0 to M9, ran once in each configuration, in the Ubuntu 26.04 environment of the CI (GCC 15.2, Clang 21.1, OpenBLAS with 64-bit integers) on a shared host with 64 cores: the four trees side by side, `ctest -j4` each, nice 19, one BLAS thread.
+No test failed, was skipped or was repeated.
+
+| Configuration | Passed / total | Regressions | Of these M9 | Suite wall time (s) |
+| --- | ---: | ---: | ---: | ---: |
+| GCC Debug with sanitizers, two types (`pi-dev`) | 533/533 | 203 | 33 | 1072.71 |
+| Clang Release, two types (`pi-clang`) | 533/533 | 203 | 33 | 129.62 |
+| GCC Debug with sanitizers, all types (`pi-full`) | 736/736 | 300 | 35 | 2187.02 |
+| GCC Release, all types (`pi-full-release`) | 736/736 | 300 | 35 | 259.49 |
+
+These are 150 cases, 31 of them of M9, in the scalar types of the build. The build logs have no compiler warning, but these builds were incremental: only the file with the revision was compiled, and the libraries and programs were linked again. Complete builds without a warning are those of the [installation page](#installation-audit), with GCC; warnings are errors in every build.
+
+<a id="closure-comparison"></a>
+**Outputs of the programs of earlier milestones.** They were not compared again at closure. Three commits of M9 changed code that earlier programs use, outside their tests, and each has a comparison with the commit before it, GCC Release with all types:
+
+| Commit | Changed | Comparison |
+| --- | --- | --- |
+| `10922fe`, [part A](#record-part-a-first-step) | `posthf`, `scf`: neutral interfaces | 350 of 350 runs of seven programs over the regression and sample inputs equal, with 1069 files |
+| `81fa351`, [part D](#record-part-d) | `scf`: `canonicalize`, structure of labels | 123 runs over the regression and sample inputs equal, before the corrections of the review; with them [140 runs](#record-part-d-fixes) of `mahoqc-scf` on the inputs of M3 and M4 equal |
+| `2304e03`, [part F](#record-part-f) | `io`, SCF driver, `--version` | 2355 runs of the ten programs equal, with 3652 files, in the comparison repeated by the judge |
+
+"Equal" leaves out the fields named in each record, such as times, revision and version. These are three steps and not one comparison of the state before M9 with the final one. The other commits of M9 changed no code of an earlier module or program.
+
+<a id="installation-audit"></a>
+**Installation page and commands left open by [part G](#record-part-g).** The commands of the [installation page](../manual/installation.md) ran in a new clone of `8e8f55d`, in the same environment, with these results:
+
+| Command | Result |
+| --- | --- |
+| Developer preset: configure, build | Passed, no warning; 533 tests listed |
+| Release build with four types: revision from the build manifest, configure, build, `cmake --install` | Passed, no warning; revision `f1575f6` read by the printed `sed` command; the eleven executables, basis-set and isotope data are at the documented paths |
+| Installed `mahoqc-frequencies` on the sample `freq-rhf-water-sto3g`, both data variables unset | Exit status 0; data found next to the installation; revision label `f1575f6` in the output |
+| Installed `mahoqc-cc` on the sample `cc-water-frozen` | Exit status 0 |
+| Installed programs, `--version` of all eleven | Each printed its name and `20261225-m009-dev (8e8f55d)`; the exit statuses were not logged here |
+| `run-regression.py --case cc-li-rohf-binary128 --scalar-type binary32` | 1 of 1 passed |
+| `run-regression.py --milestone M9 --enabled-types binary64` | 149 of 149 passed: all cases of M0 to M9 that list binary64 |
+| Build with long tests: configure, build | Passed, no warning; 20 tests with the label `long` listed |
+| Label selections in the Release build | `-L M3` lists 83 tests, `-L regression` 301, that is the 300 runs and the check of their files |
+
+Substitutions and limits of this audit:
+
+- `ctest` without a selection, `-L M3` and `-L regression` were only listed in the new trees, because the same tests had just passed in the four suites above.
+- The MPLAPACK installation existed already; `build-mplapack.sh` was not run again.
+- The number of compilers was limited to six for the developer and the long build by `CMAKE_BUILD_PARALLEL_LEVEL`; the Release build used the printed `-j4`.
+- The long tests were not run here; they run in the CI job `long`, below.
+- Clang was not part of this audit, as the page does not print a build with it.
+
+<a id="closure-ci"></a>
+**CI of the pushed commit, and the long job.** *Open: to be filled in after the push. Nothing is claimed here yet.*
+
+| Run | Commit | Result |
+| --- | --- | --- |
+| CI of the push, all jobs | *open* | *open* |
+| Job `long`, 20 tests | *open* | *open* |
+
+<a id="closure-timing"></a>
+**Times above the target.** The table lists every test above the [roughly 30 s target](README.md#test-run-time) in at least one configuration, 47 tests, in CTest wall seconds; bold marks the values above 30 s and a dash a test not registered there. In `pi-dev` 19 are above it, in `pi-full` all 47, in the two Release builds none.
+All belong to earlier milestones and were already in the [table of M8](rdm.md#closure-timing); the longest test of the module `cc` took 28.75 s (`cc-molecules-mpfr`, `pi-full`). The suites themselves took longer than the target of about 2 min, in Clang Release by 10 s. No test was shortened, relabelled or dropped.
+The owner has a standing exception for `regression:scf-rhf-water-ccpvdz:mpfr-256` only; those for M7 and M8 held for their closure runs. On 2026-12-26 the owner accepted these 47 tests as an exception for this run only.
+
+| Test | `pi-dev` | `pi-clang` | `pi-full` | `pi-full-release` |
+| --- | ---: | ---: | ---: | ---: |
+| `scf-symmetry-split-24` | **482.94** | 12.02 | **483.69** | 13.87 |
+| `scf-symmetry-split-53` | **463.56** | 13.92 | **463.58** | 17.17 |
+| `scf-symmetry-molecules-512` | – | – | **299.26** | 23.11 |
+| `regression:scf-rhf-water-ccpvdz:mpfr-256` | – | – | **288.58** | 19.07 |
+| `rdm-ci-calibration` | **74.40** | 1.98 | **223.60** | 22.50 |
+| `scf-symmetry-molecules-256` | – | – | **193.14** | 13.25 |
+| `scf-symmetry-benzene-53` | **182.05** | 5.76 | **173.58** | 6.68 |
+| `scf_gradient-executable-references-mpfr-256` | – | – | **181.45** | 9.43 |
+| `scf-symmetry-benzene-24` | **166.95** | 4.55 | **159.58** | 6.13 |
+| `rdm-ci-density-mpfr` | – | – | **155.64** | 14.02 |
+| `rdm-ci-states-mpfr` | – | – | **152.76** | 16.72 |
+| `regression:sym-rhf-ethylene:mpfr-256` | – | – | **150.97** | 10.73 |
+| `scf_gradient-typed-mpfr-512` | – | – | **143.30** | 14.57 |
+| `rdm-ci-density` | **88.13** | 2.60 | **122.02** | 6.02 |
+| `scf_gradient-executable-invariance-mpfr-256` | – | – | **113.18** | 6.95 |
+| `scf-symmetry-restart-512` | – | – | **105.36** | 8.27 |
+| `rdm-ci-states` | **73.52** | 1.26 | **104.90** | 7.96 |
+| `regression:sym-detect-icosahedron:mpfr-256` | – | – | **97.26** | 8.23 |
+| `scf_gradient-typed-mpfr-256` | – | – | **95.50** | 8.38 |
+| `optimize-executable-water-binary128-113` | – | – | **90.99** | 17.85 |
+| `regression:ci-fci-water-off:binary64` | **85.46** | 1.09 | **85.52** | 1.13 |
+| `scf-symmetry-restart-256` | – | – | **83.04** | 6.18 |
+| `rdm-ci-density-memory` | **39.46** | 1.48 | **80.19** | 14.33 |
+| `rdm-ci-calibration-high` | **61.58** | 4.52 | **79.12** | 5.98 |
+| `scf_gradient-executable-contract-mpfr-256` | – | – | **76.87** | 4.86 |
+| `rdm-ci-states-memory` | 20.85 | 0.28 | **64.75** | 11.84 |
+| `symmetry-focused-512` | – | – | **64.30** | 6.37 |
+| `symmetry-focused-256` | – | – | **59.36** | 7.25 |
+| `optimize-executable-ammonia-binary64-53` | **58.95** | 1.79 | **57.92** | 1.97 |
+| `scf_gradient-executable-references-631g-binary128-113` | – | – | **56.34** | 10.49 |
+| `rdm-ci-states-oracle` | 27.14 | 24.73 | **55.66** | 29.91 |
+| `optimize-executable-water-binary64-53` | **49.35** | 1.43 | **48.15** | 1.66 |
+| `optimize-executable-open-shell-binary128-113` | – | – | **46.42** | 8.61 |
+| `rdm-ci-oracle` | **44.39** | 3.37 | **44.48** | 3.91 |
+| `scf_gradient-executable-references-631g-binary64-53` | **42.38** | 1.18 | **42.18** | 1.47 |
+| `regression:scf-rhf-water-631g:mpfr-256` | – | – | **42.15** | 2.95 |
+| `scf_gradient-executable-references-631g-binary32-24` | **39.95** | 1.46 | **40.39** | 1.42 |
+| `regression:ci-fci-o2-singlet:binary64` | **38.99** | 0.68 | **39.58** | 0.62 |
+| `optimize-executable-contract-mpfr-256` | – | – | **39.28** | 2.39 |
+| `regression:ci-precision:mpfr-256` | – | – | **38.38** | 3.22 |
+| `regression:freq-rhf-water-sto3g:binary64` | **37.42** | 1.09 | **35.87** | 1.27 |
+| `frequencies-rhf-water-sto3g` | **36.29** | 1.35 | **36.65** | 1.42 |
+| `rdm-ci-calibration-states` | 12.71 | 1.76 | **35.41** | 8.66 |
+| `frequencies-uhf-oh-sto3g` | **34.89** | 1.36 | **34.27** | 1.14 |
+| `optimize-executable-small-mpfr-256` | – | – | **33.81** | 1.82 |
+| `frequencies-contract-mpfr` | – | – | **33.67** | 1.96 |
+| `rdm-executable-files` | 6.06 | 0.83 | **31.35** | 5.17 |
+
+<a id="exit-criteria"></a>
+### Exit criteria
+
+The [criteria](../../ROADMAP.md) of the roadmap, with the evidence and what it does not cover:
+
+| Criterion | Evidence | Limited or open |
+| --- | --- | --- |
+| 1. References identified, metadata verified | MEST and twelve papers in the [bibliography](../references/bibliography.md); [readings](#source-fidelity) on page images | Read by AI only, no human reader |
+| 2. Derivation, formulation, registered IDs | [Derivation](../derivations/cc/cc.md), [formulation](../formulation/cc/cc.md); the equation-ID check passes; [coverage](#coverage) | |
+| 3. Design documents | [`cc.md`](../design/cc.md), accepted by the owner on 2026-12-24 | Clarifications made in implementation and later owner decisions were added after that date and are marked there |
+| 4. Implementation follows the formulation, every scalar type | [Coverage of the equations](#coverage), comparison with the [verifier](#record-part-a-verifier) in the records of the parts; builds with binary32, binary64, binary128 and MPFR by GCC, and binary32 and binary64 by Clang, [above](#closure-run) | Complex numbers in tests of the test backend and of the residual and the triples in spin blocks only; solver, closed-shell form and executable are [real](../design/cc.md#complex-scalars) |
+| 5. Verification recorded | This document: independent [verifier](#independent-verifier), exact cases, [published energies](#published-values), [PySCF](#external-cc-results), mutations | ROHF is not compared with an external program, which the owner accepted on 2026-12-26; its evidence is the published CH2 energies and the verifier. Implementation, verifier and corrections are by the same AI model; for parts A to D the reviewer was this model too, in a separate task, and only the judge another one. The corrections after the reviews were not reviewed again |
+| 6. Regressions of M0 to M9 | [Whole suites](#closure-run) in four configurations | CI of the pushed commit and the long job [open](#closure-ci) |
+| 7. Provenance | [Derivation map](../provenance/derivation-map.md#coupled-cluster-m9) | The report of the judge on the [rank cache](#rank-cache) names no external source, but has no explicit statement on source independence |
+| 8. Manual | [`mahoqc-cc`](../manual/mahoqc-cc.md); every page read against the code in [part G](#record-part-g) and its commands run there, with the exceptions named there; of these the [installation audit](#installation-audit) ran the regression command and listed the others, and the default tests ran in the [closure suites](#closure-run); the manual check passes | The long tests are [open](#closure-ci). The later change of the [default of `cc_residual`](#residual-default) updated the two pages that it concerns; the whole manual was not read again after it, and there is no record that all its commands were run again. The owner accepted this on 2026-12-26 |
+
+Not part of M9: the [limit of the metric test](#reference-metric) with symmetry off, which refuses some ordinary molecules, is a separate step after M9 (owner decision, 2026-12-26).
+
+<a id="closure-open"></a>
+**Acceptance.** M9 is implemented, reviewed and judged; its acceptance by the owner is open. Open besides it are the CI of the pushed commit and the long job.

@@ -39,4 +39,4 @@ stay at this level.
   wave functions, contractions, expectation values and N-representability
   conditions (M8, accepted by the owner on 2026-12-23).
 - [`cc/cc.md`](cc/cc.md): CCSD in spin orbitals, spin blocks and closed-shell form, and
-  the triples correction for RHF, UHF and ROHF references (M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24).
+  the triples correction for RHF, UHF and ROHF references (M9; formulation reviewed, judged, revised and rechecked by AI agents and accepted by the owner on 2026-12-24).

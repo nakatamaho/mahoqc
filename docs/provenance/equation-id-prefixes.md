@@ -47,7 +47,7 @@ label equations of the owner decision on full-group labels use `CI`.
 `RDM` receives its first equations with M8 (accepted by the owner on 2026-12-23); see the
 [M8 notes](../notes/rdm/m8-rdm-notes.md).
 
-`CC` is introduced for M9 (accepted 2026-12-24); see the
+`CC` was introduced with the documents of M9, accepted on 2026-12-24; see the
 [M9 notes](../notes/cc/m9-cc-notes.md).
 
 The five SCF prefixes are introduced by the M3 documentation (proposed).

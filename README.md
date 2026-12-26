@@ -28,7 +28,7 @@ see the [M7 examples](samples/M000007/README.md) and
 [verification record](docs/verification/ci.md). `mahoqc-ci` also gives
 density matrices of orders 1 to 4, transition matrices and N-representability
 conditions (`ci.density`); see the [M8 examples](samples/M000008/README.md) and [verification record](docs/verification/rdm.md). M9
-([CCSD and CCSD(T)](docs/design/cc.md)) is in progress: the module and [`mahoqc-cc`](docs/manual/mahoqc-cc.md) for RHF, UHF and ROHF references exist, with [examples](samples/M000009/README.md), regression cases and a [verification record](docs/verification/cc.md); the closure of the milestone is open.
+([CCSD and CCSD(T)](docs/design/cc.md)) is implemented, reviewed and judged; its acceptance by the owner is open. The module and [`mahoqc-cc`](docs/manual/mahoqc-cc.md) for RHF, UHF and ROHF references exist, with [examples](samples/M000009/README.md), regression cases and a [verification record](docs/verification/cc.md) with the [closure run](docs/verification/cc.md#closure-run).
 Every executable prints its version with `--version`. The order of work is defined in
 [`ROADMAP.md`](ROADMAP.md), and [`HISTORY.md`](HISTORY.md) records when each
 milestone started and finished.

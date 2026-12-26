@@ -39,9 +39,11 @@ milestone numbers of that decision shifted by one when point-group symmetry
 became M4; the table above gives the current numbers); the PM6 corrections are PM6-DH2 and PM6-D3H4, PM7 follows them,
 and the xTB methods are GFN2-xTB and g-xTB. Variational optimization of
 reduced density matrices (semidefinite programming) is not in the roadmap.
-EOM-CC follows the ground-state coupled-cluster methods as M19.
+EOM-CC follows the ground-state coupled-cluster methods as M19 (now M20).
 Gradients are kept apart from the energies of each method: the gradients of
-the semi-empirical methods form M15, and the DFT gradients M17.
+the semi-empirical methods form M15 (now M16), and the DFT gradients M17 (now M18).
+The numbers M15, M17 and M19 here are those of that decision, before the
+insertion of M4 described next; the numbers in parentheses are those of the table.
 
 Owner decision of 2026-12-12: point-group symmetry was inserted as M4, before
 the Hartree-Fock gradients; the milestones numbered M4 to M21 in the paragraph
@@ -78,9 +80,16 @@ The owner accepted M8 on 2026-12-24. Its evidence, including the
 is in the verification record. The owner decisions are in the
 [M8 notes](docs/notes/rdm/m8-rdm-notes.md#scope).
 
-M9 started on 2026-12-24 with its documents. The owner decisions are in the
-[M9 notes](docs/notes/cc/m9-cc-notes.md#scope), the parts and their acceptance
-in the [design](docs/design/cc.md#implementation-parts).
+M9 started on 2026-12-24 with its documents. The first owner decisions are in the
+[M9 notes](docs/notes/cc/m9-cc-notes.md#scope), the later ones in
+[`HISTORY.md`](HISTORY.md), and the parts with their acceptance criteria in the
+[design](docs/design/cc.md#implementation-parts). Parts A to G and two
+later changes are implemented, reviewed and judged. The evidence, including the
+[regression cases, samples and external comparison](docs/verification/cc.md#record-part-g),
+the [closure run](docs/verification/cc.md#closure-run), the
+[exit criteria](docs/verification/cc.md#exit-criteria) with what is limited or open, and the
+[AI readings](docs/verification/cc.md#source-fidelity) of the sources, is in the
+verification record. The acceptance by the owner is open.
 
 ## Exit criteria for every milestone
 

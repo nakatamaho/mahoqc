@@ -17,8 +17,8 @@ noted a case is CCSD(T) in binary64 with one thread; CCSD is part of the same ou
 
 [Self references](../../docs/design/regression-harness.md#self-reference) from clean `2304e03`, CODATA2022, are change detectors only; the binary32 one of `cc-o2-rohf-core` is from the later commit that it names.
 The [external references](../../docs/design/regression-harness.md#external-reference) are the
-[published values](../../docs/verification/cc.md#published-values); the singlet energies of CH2 are printed with the integer part $-38$ and
-[read with $-39$](../../docs/verification/cc.md#published-ch2). Besides the listed quantities the harness applies the
+[published values](../../docs/verification/cc.md#published-values); the singlet energies in Table I of Watts, Gauss and Bartlett are printed with the integer part $-38$ and
+[read with $-39$](../../docs/verification/cc.md#published-ch2); the Hartree–Fock energy of the singlet, from Bauschlicher and Taylor, is used as printed. Besides the listed quantities the harness applies the
 [CC checks](../../docs/design/regression-harness.md#cc-checks): the record of each run by itself, invariants against the archive, the two
 formulations against each other, full CI, and the bound of the verification record for published values.
 Amplitudes, the number of iterations and the rows of the history are not compared.

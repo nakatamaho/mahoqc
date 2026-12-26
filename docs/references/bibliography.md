@@ -542,7 +542,7 @@ the [verification record](../verification/ci.md#second-reading).
 ### Rittby and Bartlett (1988)
 
 - Authors: Magnus Rittby; Rodney J. Bartlett
-- Title: An open-shell spin-restricted coupled cluster method: application to ionization potentials in nitrogen
+- Title: An open-shell spin-restricted coupled cluster method: application to ionization potentials in N₂ (as printed on p. 3033; an earlier version of this entry had "nitrogen")
 - Container: The Journal of Physical Chemistry, 92 (11), 3033–3036, 1988
 - DOI: [`10.1021/j100322a004`](https://doi.org/10.1021/j100322a004) (verified with the Crossref record, 2026-12-24)
 - Copy consulted: journal PDF supplied by the owner, page images, 2026-12-24; see the [M9 source notes](../notes/cc/m9-cc-notes.md#papers) for the pages read.
@@ -573,7 +573,7 @@ the [verification record](../verification/ci.md#second-reading).
 
 - Authors: Timothy J. Lee; Peter R. Taylor
 - Title: A diagnostic for determining the quality of single-reference electron correlation methods
-- Container: International Journal of Quantum Chemistry, 36 (S23), 199–207, 1989 (year as printed; the Crossref record gives the online date 2009)
+- Container: International Journal of Quantum Chemistry, 36 (S23), 199–207, 1989 (the page itself prints the series Quantum Chemistry Symposium 23, not the volume 36; year as printed; the Crossref record gives the online date 2009)
 - DOI: [`10.1002/qua.560360824`](https://doi.org/10.1002/qua.560360824) (verified with the Crossref record, 2026-12-24)
 - Copy consulted: journal PDF supplied by the owner, page images, 2026-12-24; see the [M9 source notes](../notes/cc/m9-cc-notes.md#papers) for the pages read.
 - Relevance to MahoQC: Definition (1) and empirical use of the $T_1$ diagnostic of closed-shell CCSD (M9).

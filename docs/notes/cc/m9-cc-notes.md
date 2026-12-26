@@ -59,8 +59,8 @@ equation numbers belong to the source.
   (13.2.36)–(13.2.42): cluster operator, projected equations, equivalence of the linked and
   unlinked forms, amplitude equations of degree at most four.
 - Section 13.3, from p. 665: separability of the energy.
-- Section 13.4, pp. 672–673, (13.4.5)–(13.4.13) and table 13.2: quasi-Newton step
-  and DIIS, converged CCSD energies of water.
+- Section 13.4, pp. 672–673, (13.4.8)–(13.4.13) and table 13.2: quasi-Newton step
+  and DIIS, converged CCSD energies of water. (13.4.5)–(13.4.7) are printed on p. 671, which is among the pages of the second reading below.
 - Section 13.7, pp. 687–698, (13.7.20)–(13.7.40), (13.7.46)–(13.7.60), (13.7.69)–(13.7.109):
   dressing by the singles, projection basis, closed-shell singles and
   doubles, the ladder from AO integrals.
@@ -226,7 +226,7 @@ They print neither the block conditions [`CC-EQ-026`](../../formulation/cc/cc.md
 | Watts, Gauss and Bartlett, Section V, p. 8726 | Semicanonical orbitals from the **full** occupied space; the core is taken from them |
 | MahoQC | The same: the step over the full occupied and the full virtual space of each spin, then the lowest orbitals of each spin are frozen (owner decision) |
 
-Programs differ in this point. The reasons for the order are the definition used in the published method and one rule for UHF and ROHF. The paper adds that ROHF orbitals are arbitrary inside their classes and that this step defines the core precisely.
+Programs differ in this point. The reasons for the order are that the authors report it for their own ROHF calculations and that MahoQC wants one rule for UHF and ROHF; the paper does not require it. The paper adds that ROHF orbitals are arbitrary inside their classes and that this step defines the core precisely.
 Freezing a common core first gives other core spaces and thus other energies in general. Without a frozen core there is no difference.
 
 <a id="decisions"></a>
@@ -307,14 +307,14 @@ What these checks taught:
   fault; the executable must not treat it as an error.
 
 <a id="open-questions"></a>
-## Open questions for the owner
+## Questions at the drafting stage
 
-None is open. They were settled on 2026-12-24 by the owner, by the judgement or by the reading of the papers.
+All four were settled on 2026-12-24 by the owner, by the judgement or by the reading of the papers. What is open at the closure of M9 is in the [verification record](../../verification/cc.md#closure-open).
 
 1. **$\mathcal T_1$ diagnostic.** Adopted by the owner after the reading of Lee and Taylor: reported for RHF references only ([conventions](#t1-notes)).
 2. **`--version` and standard output.** The text of `--version` is not JSON, while the project rule is that standard output carries JSON only.
-   Settled by the owner: a narrow exception for this one option, which runs no calculation. It enters `AGENTS.md` in part F together with the runtime model, the schema
-   document and the manual. Until then the rule stands.
+   Settled by the owner: a narrow exception for this one option, which runs no calculation. Part F entered it in `AGENTS.md`, the runtime model, the schema
+   document and the manual.
 3. **ROHF (T).** Settled by the reading: Watts, Gauss and Bartlett, Sections II–III.B, support all three terms of [`CC-EQ-029`](../../formulation/cc/cc.md#cc-eq-029) and the semicanonical prescription for a fixed space.
    The differences in components are in the [comparison](#paper-comparison). The order of the semicanonical step and the freezing is settled by the owner decision above.
 4. **Default memory limit.** 512 MiB as in MP2. Keep. It limits the additional payload and is no promise of a system size; examples are in the [design](../../design/cc.md#memory).

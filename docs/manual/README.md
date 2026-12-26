@@ -21,7 +21,7 @@ design document differ, the design document is authoritative; please report
 the difference. The manual covers M0–M5 and [conventional MP2](mahoqc-mp2.md)
 through M6 part E, plus [CI](mahoqc-ci.md) and [FCIDUMP export](mahoqc-fcidump.md)
 through M7 part G and [CI density matrices](mahoqc-ci.md#reduced-density-matrices)
-of M8 part F, and [coupled cluster](mahoqc-cc.md) through M9 part G. Milestone status is tracked in
+of M8 part F, and [coupled cluster](mahoqc-cc.md) through M9 part G and the later change of the [default of `cc_residual`](mahoqc-cc.md#input). Milestone status is tracked in
 [`ROADMAP.md`](../../ROADMAP.md), not inferred from manual coverage.
 
 <a id="how-to-read-it"></a>

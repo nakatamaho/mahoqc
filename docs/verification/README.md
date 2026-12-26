@@ -49,7 +49,7 @@ subset of it there (the integral tests compare every 10th group,
 | [`mp2.md`](mp2.md) | M6: direct AO and determinant oracles, symmetry blocks, spin energies, regressions and external comparison |
 | [`ci.md`](ci.md) | Configuration interaction (M7): symbolic checks, independent determinant verifier, analytic cases, invariances, spin and angular-momentum checks, regressions, integral-file round trip and PySCF comparison |
 | [`rdm.md`](rdm.md) | Plan (M8, accepted by the owner on 2026-12-23) and results of parts A, B and C (all reviewed and judged on 2026-12-23) and D, E and F (reviewed and judged on 2026-12-24; M8 closed on 2026-12-24), with the calibration of all rounding checks: independent operator verifier, analytic cases, invariances, conditions, mutations, regressions and bounded PySCF comparison |
-| [`cc.md`](cc.md) | Plan (M9, reviewed, judged, revised and rechecked on 2026-12-24 by AI agents; accepted by the owner on 2026-12-24): independent determinant verifier, exact cases, invariances, order test of the triples, mutations, published water and CH2 energies, regressions and bounded PySCF comparison; records of parts A to G |
+| [`cc.md`](cc.md) | Plan (M9, accepted by the owner on 2026-12-24) and results; M9 implemented, reviewed and judged, acceptance by the owner open: independent determinant verifier, exact cases, invariances, order test of the triples, mutations, published water and CH2 energies, regressions and bounded PySCF comparison; records of parts A to G, closure run and exit criteria |
 
 <a id="test-run-time"></a>
 ## Test run time
@@ -70,6 +70,8 @@ Decision record: owner decision of 2026-12-09 on the test run time.
   are in the [M7 closure run](ci.md#closure-run).
   On 2026-12-24 the owner accepted the same for the
   [M8 closure run](rdm.md#closure-timing), again for that run only.
+  The [M9 closure run](cc.md#closure-timing) also has tests above the target;
+  on 2026-12-26 the owner accepted them as an exception for that run only.
 - **Reference data.** Reference data are representative cases, not exhaustive
   grids: every case type of a verification plan is present, with a sample of
   the combinations where there are many, about 1 MB per module.
