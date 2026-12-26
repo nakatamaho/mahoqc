@@ -1985,3 +1985,4 @@ For the [change](../design/ci.md#metric-step), written before the code ([results
 - *Stored inputs:* labels, spins, counts and groups are identical; printed leading determinants of equal weight can change places.
 
 The rest is in the [record of the step](scf.md#metric-results).
+The regression case `ci-fci-h4-drop` compares the lowest root only; three [excited roots](scf.md#metric-higher-roots) miss the budget between binary64 and binary128.

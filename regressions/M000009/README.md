@@ -13,9 +13,10 @@ noted a case is CCSD(T) in binary64 with one thread; CCSD is part of the same ou
 | `cc-h2-rhf-fci`, `cc-h2-uhf-triplet` | Two electrons in cc-pVDZ, the triplet without a beta electron, against the full CI cases `ci-h2-singlet-fci` and `ci-h2-triplet-fci` of `mahoqc-ci` |
 | `cc-li-rohf-binary128` | Li in 6-31G, also binary32 and binary128 |
 | `cc-lih-rhf-mpfr` | LiH in STO-3G, also MPFR-256 |
+| `cc-acetylene-off` | Acetylene in 6-31G without symmetry, two frozen pairs; [metric step](../../docs/verification/scf.md#metric-cases) between M9 and M10. The program of M9 [refuses](../../docs/verification/cc.md#reference-metric) it with most OpenBLAS kernels |
 | `cc-water-rhf-exhausted`, `cc-methane-split-core`, `cc-nh2-uhf-closed`, `cc-water-r-memory` | Expected errors only: `not_converged`, a core that splits a degenerate level, the closed-shell equations for UHF, a memory limit below the plan |
 
-[Self references](../../docs/design/regression-harness.md#self-reference) from clean `2304e03`, CODATA2022, are change detectors only; the binary32 one of `cc-o2-rohf-core` is from the later commit that it names.
+[Self references](../../docs/design/regression-harness.md#self-reference) from clean `2304e03`, CODATA2022, are change detectors only; those of `cc-o2-rohf-core` in binary32 and of `cc-acetylene-off` are from the later commits that they name.
 The [external references](../../docs/design/regression-harness.md#external-reference) are the
 [published values](../../docs/verification/cc.md#published-values); the singlet energies in Table I of Watts, Gauss and Bartlett are printed with the integer part $-38$ and
 [read with $-39$](../../docs/verification/cc.md#published-ch2); the Hartree–Fock energy of the singlet, from Bauschlicher and Taylor, is used as printed. Besides the listed quantities the harness applies the

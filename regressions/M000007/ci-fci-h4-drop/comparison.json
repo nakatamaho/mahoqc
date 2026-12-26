@@ -1,0 +1,107 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-ci",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.ci.reference_energy",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1.05e-11
+        }
+      },
+      "justification": "Budget B_S = 2 W tau_X + 256 e |E| + 2 tau_E of docs/verification/scf.md#metric-budgets, fixed before the code: 1.054e-11 hartree, never rounded up. Reference and run have the same type, so that the budget between types is not added."
+    },
+    {
+      "path": "results.ci.core_energy",
+      "tolerance": {
+        "kind": "floating_point",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10
+        }
+      },
+      "justification": "Without inactive orbitals the nuclear repulsion alone, which does not depend on the frame; the tolerance of the other cases."
+    },
+    {
+      "path": "results.ci.roots[0].energy",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10
+        }
+      },
+      "justification": "The tolerance of the other cases of the milestone, stricter than the budget B_I = 2.43e-10 hartree."
+    },
+    {
+      "path": "results.ci.roots[0].relative_energy",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10
+        }
+      },
+      "justification": "The tolerance of the other cases of the milestone, stricter than the budget B_I = 2.43e-10 hartree."
+    },
+    {
+      "path": "results.ci.roots[0].spin_squared",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary64": 1.2e-07
+        }
+      },
+      "justification": "Spin acceptance, eight square roots of the working spacing at one, rounded up."
+    },
+    {
+      "path": "results.ci.multiplicity",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The electron counts, the spin and the spaces are discrete."
+    },
+    {
+      "path": "results.ci.twice_ms",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The electron counts, the spin and the spaces are discrete."
+    },
+    {
+      "path": "results.ci.orbitals.active_electrons",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The electron counts, the spin and the spaces are discrete."
+    },
+    {
+      "path": "results.ci.orbitals.secondary",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The electron counts, the spin and the spaces are discrete."
+    },
+    {
+      "path": "results.orthogonalization.retained_count",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The electron counts, the spin and the spaces are discrete."
+    },
+    {
+      "path": "results.orthogonalization.dropped_count",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The electron counts, the spin and the spaces are discrete."
+    }
+  ]
+}

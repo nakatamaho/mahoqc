@@ -131,17 +131,23 @@ members with their defaults and the formulation that ran, never `auto`; the thre
 **Metric step.** Since 2026-12-26 `cc_metric` can exceed $a_K=32Ke/(1-Ke)$, but
 [`reduction_limit`](cc.md#metric-step) does not follow it. The check computes $a_K$ itself from `ao_count`, uses it
 for `reduction_limit`, and requires `cc_metric` not to be below it (within a relative $2^{-16}$; smaller changes are left to the comparison with the archive). It does not
-recompute `cc_metric` from the printed spectrum. Planned cases (part 3 of the step, not yet in the tree), each in the directory of the first milestone that needs it:
+recompute `cc_metric` from the printed spectrum. The cases of the step, each in the directory of the first milestone that needs it:
 
 | Case | Program, directory | Types | Purpose |
 | --- | --- | --- | --- |
-| Butadiyne 6-31G, symmetry on | `mahoqc-mp2`, `M000006` | binary64 | Large condition number of an ordinary molecule |
-| Four H, cutoff $10^{-5}$, symmetry on; the same off | `mahoqc-mp2`, `M000006` | binary64, binary128 | A dropped mode |
-| Four H, default cutoff, symmetry on | `mahoqc-mp2`, `M000006` | MPFR(256) | All limits far above $a_K$ |
-| Four H, cutoff $10^{-5}$, full CI, symmetry on | `mahoqc-ci`, `M000007` | binary64 | Levels with the accurate product |
-| Acetylene 6-31G, symmetry off, CCSD(T) | `mahoqc-cc`, `M000009` | binary64 | The refusal that was [found](../verification/cc.md#reference-metric) |
+| `mp2-rhf-h6-chain`: six H in cc-pVDZ, symmetry on | `mahoqc-mp2`, `M000006` | binary64 | Large condition number with an ordinary contracted basis; $\sigma$ and $\pi$ species, whose forbidden blocks need the wider limit |
+| `mp2-rhf-h4-drop`: four H, cutoff $10^{-5}$, symmetry on; `mp2-rhf-h4-drop-off`: the same off | `mahoqc-mp2`, `M000006` | binary64, binary128 | A dropped mode |
+| `mp2-rhf-h4-full`: four H, default cutoff, symmetry on | `mahoqc-mp2`, `M000006` | binary64, MPFR(256) | All limits far above $a_K$ |
+| `ci-fci-h4-drop`: four H, cutoff $10^{-5}$, full CI, symmetry on | `mahoqc-ci`, `M000007` | binary64 | Levels with the accurate product |
+| `cc-acetylene-off`: acetylene 6-31G, symmetry off, CCSD(T) | `mahoqc-cc`, `M000009` | binary64 | The refusal that was [found](../verification/cc.md#reference-metric) |
 
-The four H atoms are those of the [open item](symmetry.md#deferred-open-items). Their references are made from the committed programs. Their tolerances are the [budgets](../verification/scf.md#metric-budgets) chosen before the code.
+The four H atoms are those of the [closed item](symmetry.md#deferred-open-items), with exponent 0.05 bohr⁻² and a dropped mode. Two things differ from the plan of 2026-12-26:
+
+- *Six H in place of butadiyne.* Butadiyne in 6-31G takes 78 s with sanitizers, above the [30 s](../verification/README.md#test-run-time) of a test; six H take 10 s. No neutral closed-shell molecule with usual distances was found that M9 refuses with symmetry on and that stays within this time; HC3N in 6-31G, the smallest one found, takes 74 s. The chain is a model system.
+  It is the sharper case: M9 misses its limit by a factor of 15 to 35 on four kernels, for butadiyne by 1.3, and the chain finds a lost invariance limit. Butadiyne stays in the [record](../verification/scf.md#metric-cases) and is run once at the closure of the step, outside the suite.
+- *Exponent 0.3 at full rank.* A case with quantities must succeed in binary64 ([rules](#expected-errors)). With exponent 0.05 the SCF does not converge there; with 0.3 it does. Nine runs in place of eight.
+
+Their tolerances are the [budgets](../verification/scf.md#metric-cases) for equal types chosen before the code, never rounded up, or the tolerance of the neighbouring cases where that is stricter. Quantities without a budget have the tolerance of the neighbours. `comparison.json` names the reason for every quantity.
 
 *Files of the run.* The coefficients of the reference (`spatial` for RHF and ROHF, `alpha` and `beta` for UHF) and its densities are read: presence, shape, scalar type, size and checksum. The numbers of the coefficients are not compared, because their phases are free.
 

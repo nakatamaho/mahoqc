@@ -1,0 +1,9 @@
+{
+  "schema": {
+    "name": "mahoqc-molecule-provenance",
+    "version": 1
+  },
+  "kind": "constructed",
+  "description": "Linear, on the z axis: C at +/-0.6013 and H at +/-1.6644 angstrom (C-C 1.2026, C-H 1.0631 angstrom).",
+  "reference": null
+}

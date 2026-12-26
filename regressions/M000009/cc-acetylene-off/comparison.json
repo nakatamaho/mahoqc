@@ -1,0 +1,188 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-cc",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.energy.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.39e-11
+        }
+      },
+      "justification": "Budget B_S = 2 W tau_X + 256 e |E| + 2 tau_E of docs/verification/scf.md#metric-budgets, fixed before the code: 2.395e-11 hartree, never rounded up; stricter than the 2.4e-10 of the other cases."
+    },
+    {
+      "path": "results.cc.reference_energy",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.39e-11
+        }
+      },
+      "justification": "Budget B_S = 2 W tau_X + 256 e |E| + 2 tau_E of docs/verification/scf.md#metric-budgets, fixed before the code: 2.395e-11 hartree, never rounded up; stricter than the 2.4e-10 of the other cases."
+    },
+    {
+      "path": "results.cc.ccsd.correlation",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.33e-10
+        }
+      },
+      "justification": "Budget B_c = 16 max(tau_g, tau_r) + 8 tau_X |E_c| of docs/verification/scf.md#metric-budgets, fixed before the code: 2.330e-10 hartree, never rounded up; the other cases have 2.4e-10."
+    },
+    {
+      "path": "results.cc.ccsd.singles",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.33e-10
+        }
+      },
+      "justification": "Budget B_c = 16 max(tau_g, tau_r) + 8 tau_X |E_c| of docs/verification/scf.md#metric-budgets, fixed before the code: 2.330e-10 hartree, never rounded up; the other cases have 2.4e-10."
+    },
+    {
+      "path": "results.cc.ccsd.same_spin",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.33e-10
+        }
+      },
+      "justification": "Budget B_c = 16 max(tau_g, tau_r) + 8 tau_X |E_c| of docs/verification/scf.md#metric-budgets, fixed before the code: 2.330e-10 hartree, never rounded up; the other cases have 2.4e-10."
+    },
+    {
+      "path": "results.cc.ccsd.opposite_spin",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.33e-10
+        }
+      },
+      "justification": "Budget B_c = 16 max(tau_g, tau_r) + 8 tau_X |E_c| of docs/verification/scf.md#metric-budgets, fixed before the code: 2.330e-10 hartree, never rounded up; the other cases have 2.4e-10."
+    },
+    {
+      "path": "results.cc.triples.correction",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.33e-10
+        }
+      },
+      "justification": "Budget B_c = 16 max(tau_g, tau_r) + 8 tau_X |E_c| of docs/verification/scf.md#metric-budgets, fixed before the code: 2.330e-10 hartree, never rounded up; the other cases have 2.4e-10."
+    },
+    {
+      "path": "results.cc.triples.connected",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.33e-10
+        }
+      },
+      "justification": "Budget B_c = 16 max(tau_g, tau_r) + 8 tau_X |E_c| of docs/verification/scf.md#metric-budgets, fixed before the code: 2.330e-10 hartree, never rounded up; the other cases have 2.4e-10."
+    },
+    {
+      "path": "results.cc.triples.singles",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.33e-10
+        }
+      },
+      "justification": "Budget B_c = 16 max(tau_g, tau_r) + 8 tau_X |E_c| of docs/verification/scf.md#metric-budgets, fixed before the code: 2.330e-10 hartree, never rounded up; the other cases have 2.4e-10."
+    },
+    {
+      "path": "results.cc.triples.fock",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.33e-10
+        }
+      },
+      "justification": "Budget B_c = 16 max(tau_g, tau_r) + 8 tau_X |E_c| of docs/verification/scf.md#metric-budgets, fixed before the code: 2.330e-10 hartree, never rounded up; the other cases have 2.4e-10."
+    },
+    {
+      "path": "results.cc.ccsd.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10
+        }
+      },
+      "justification": "The tolerance of the other cases of the milestone, stricter than the budget B_S + B_c = 2.57e-10 hartree."
+    },
+    {
+      "path": "results.cc.triples.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10
+        }
+      },
+      "justification": "The tolerance of the other cases of the milestone, stricter than the budget B_S + B_c = 2.57e-10 hartree."
+    },
+    {
+      "path": "results.densities.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary64": 2.4e-10
+        }
+      },
+      "justification": "The tolerance of the other cases: 16 times the threshold of the SCF gradient, a calibrated change detector. The plan has no budget for densities. The total density of a closed shell does not depend on a choice within degenerate orbitals."
+    },
+    {
+      "path": "results.orthogonalization.retained_count",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The electron counts, the spin and the spaces are discrete."
+    },
+    {
+      "path": "results.cc.alpha.active_occupied",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The electron counts, the spin and the spaces are discrete."
+    },
+    {
+      "path": "results.cc.alpha.active_virtual",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The electron counts, the spin and the spaces are discrete."
+    },
+    {
+      "path": "results.cc.beta.active_occupied",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The electron counts, the spin and the spaces are discrete."
+    },
+    {
+      "path": "results.cc.beta.active_virtual",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The electron counts, the spin and the spaces are discrete."
+    }
+  ]
+}

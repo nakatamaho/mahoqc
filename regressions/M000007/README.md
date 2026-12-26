@@ -22,9 +22,10 @@ and binary64 unless noted. See the [CI manual](../../docs/manual/mahoqc-ci.md).
 | `ci-precision` | Rotated water, also binary32, binary128 and MPFR-256 |
 | `ci-errors` | UHF, `-roots`, `-projection`, `-memory` and `-split`: expected errors only |
 | `ci-fcidump` | Water CASCI calculation and exact export of the archived Hamiltonian |
+| `ci-fci-h4-drop` | Lowest singlet of four H atoms with one diffuse $s$ function each and one dropped mode; [metric step](../../docs/verification/scf.md#metric-cases) between M9 and M10. The programs of M9 refuse it |
 
 [Self references](../../docs/design/regression-harness.md#self-reference)
-from clean `a1a1459`, CODATA2022, are change detectors only. The ordinary
+from clean `a1a1459`, for `ci-fci-h4-drop` from clean `da785da`, CODATA2022, are change detectors only. The ordinary
 harness compares absolute HF, core, total and relative energies, spin
 expectations and integer counts. [Additional checks](../../tools/mahoqc_regression/ci_checks.py)
 compare the space, orbital class counts, block dimensions, groups, solver

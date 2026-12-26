@@ -1455,4 +1455,4 @@ For the [change](../design/mp2.md#metric-step), written before the code ([result
 - The refusals of lost products of [part B](#part-b-results) are unchanged.
 
 Largest defects in real runs, in units of the limit in use: metric 0.51 (butadiyne cc-pVDZ, binary32), projectors 0.016, reconstruction 0.042, off-species entries 0.25. In units of the previous limits the four H atoms at full rank reach 16.5, 4.0 and 4.7 in MPFR(256).
-The off-species entries never exceed a quarter of their unchanged limit, because of the accurate $SC$. Energies, budgets, restart, times and mutations are in the [record of the step](scf.md#metric-results).
+The off-species entries never exceed a quarter of their unchanged limit, because of the accurate $SC$. Energies, budgets, restart, times and mutations are in the [record of the step](scf.md#metric-results), with the four [regression cases](scf.md#metric-cases) and a comparison of butadiyne with [PySCF](scf.md#metric-external).

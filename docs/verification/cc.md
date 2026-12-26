@@ -2008,3 +2008,4 @@ The table of refused molecules there stays as the record of the programs of M9.
 - *Binary32:* butadiyne passes the metric. With symmetry on, singlet and triplet, CCSD then does not converge; with symmetry off already the SCF does not.
 
 The rest is in the [record of the step](scf.md#metric-results).
+The regression case `cc-acetylene-off` and a comparison of acetylene with PySCF are [there](scf.md#metric-cases), too.

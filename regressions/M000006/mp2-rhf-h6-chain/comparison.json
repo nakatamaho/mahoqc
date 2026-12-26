@@ -1,0 +1,157 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-mp2",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.energy.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.02e-11
+        }
+      },
+      "justification": "Budget B_S = 2 W tau_X + 256 e |E| + 2 tau_E of docs/verification/scf.md#metric-budgets, fixed before the code: 2.028e-11 hartree, never rounded up; stricter than the 1e-10 of the other cases."
+    },
+    {
+      "path": "results.mp2.alpha_alpha",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10
+        }
+      },
+      "justification": "The tolerance of the other cases of the milestone, stricter than the budget B_c = 2.34e-10 hartree."
+    },
+    {
+      "path": "results.mp2.beta_beta",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10
+        }
+      },
+      "justification": "The tolerance of the other cases of the milestone, stricter than the budget B_c = 2.34e-10 hartree."
+    },
+    {
+      "path": "results.mp2.same_spin",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10
+        }
+      },
+      "justification": "The tolerance of the other cases of the milestone, stricter than the budget B_c = 2.34e-10 hartree."
+    },
+    {
+      "path": "results.mp2.opposite_spin",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10
+        }
+      },
+      "justification": "The tolerance of the other cases of the milestone, stricter than the budget B_c = 2.34e-10 hartree."
+    },
+    {
+      "path": "results.mp2.correlation",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10
+        }
+      },
+      "justification": "The tolerance of the other cases of the milestone, stricter than the budget B_c = 2.34e-10 hartree."
+    },
+    {
+      "path": "results.mp2.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10
+        }
+      },
+      "justification": "The tolerance of the other cases of the milestone, stricter than the budget B_c = 2.34e-10 hartree."
+    },
+    {
+      "path": "results.orthogonalization.retained_count",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The rank, the active counts and the block plan are discrete."
+    },
+    {
+      "path": "results.mp2.alpha.active_occupied",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The rank, the active counts and the block plan are discrete."
+    },
+    {
+      "path": "results.mp2.alpha.active_virtual",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The rank, the active counts and the block plan are discrete."
+    },
+    {
+      "path": "results.mp2.beta.active_occupied",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The rank, the active counts and the block plan are discrete."
+    },
+    {
+      "path": "results.mp2.beta.active_virtual",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The rank, the active counts and the block plan are discrete."
+    },
+    {
+      "path": "results.mp2.blocks.candidates",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The rank, the active counts and the block plan are discrete."
+    },
+    {
+      "path": "results.mp2.blocks.forbidden",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The rank, the active counts and the block plan are discrete."
+    },
+    {
+      "path": "results.mp2.blocks.transformed",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The rank, the active counts and the block plan are discrete."
+    },
+    {
+      "path": "results.mp2.blocks.batch_width",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The rank, the active counts and the block plan are discrete."
+    },
+    {
+      "path": "results.mp2.blocks.peak_payload_bytes",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The rank, the active counts and the block plan are discrete."
+    }
+  ]
+}

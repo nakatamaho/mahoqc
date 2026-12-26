@@ -417,8 +417,8 @@ therefore corrected once, or twice if needed, with a product that carries its ro
 span, the retained number and `overlap_eigenvalues` do not depend on this. Then they must be orthonormal within
 $\tau=\max(32Ke/(1-Ke),\ 8e\,c^{1/2})$ (Frobenius norm of the defect), with $K$ the number of functions, $e$ the spacing at one of the type and $c$ the ratio of the largest to the
 smallest retained overlap eigenvalue. With symmetry on, five tests of the symmetry in these vectors allow $e\,c$ where that is more than their usual limit.
-Both are rules for refusing, not error bounds: a run that passes can still have lost digits, because the rounding of the integrals is magnified by up to $c$ as well, and
-a correct one can be refused. The messages, `numerical_failure` except the last:
+Both are rules for refusing, not error bounds: a run that passes can still have lost digits, because the rounding of the integrals is magnified as well, by about $c$ and for some excited CI roots [by more](../verification/scf.md#metric-higher-roots), and
+a correct one can be refused. The [regression cases](../verification/scf.md#metric-cases) of the step are examples. The messages, `numerical_failure` except the last:
 
 | Message contains | Meaning |
 | --- | --- |
@@ -433,6 +433,8 @@ a correct one can be refused. The messages, `numerical_failure` except the last:
 What can help: a larger `overlap_eigenvalue`, for example $10^{-6}$ to $10^{-4}$, or a less diffuse basis. A larger value acts only if it exceeds some
 `overlap_eigenvalues`: `retained_count` must then be smaller. The calculation has another basis after that. Compare occupations and energies for two or three values,
 since the SCF can also end in another solution or not converge, and no direction of the change is guaranteed, least of all for correlation energies.
+Excited states, and all states that occupy an orbital with a large part of a weak mode (a small retained overlap eigenvalue), lose the most digits. No message says so: in [one example](../verification/scf.md#metric-higher-roots) with
+$c=1.2\cdot10^4$ the lowest CI root in `binary64` is wrong by 7e-11 hartree and excited roots by up to 1.3e-9. Compare such results with a wider scalar type; agreement of symmetry on and off does not show the loss.
 A wider scalar type lowers $e\,c$ and the loss of digits, but defect and limit shrink together, so that a test can fail there as well.
 `symmetry.enabled` false avoids the symmetry tests, but not the loss of digits. This is the way for small symmetric systems
 with several very diffuse functions, whose symmetry tests can fail although nothing is wrong.

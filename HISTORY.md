@@ -57,4 +57,5 @@ Owner decisions of 2026-12-26: a correction of the orthonormal vectors with an a
 product and an empirical limit that contains the condition number of the overlap; a wider limit for five symmetry tests.
 Part 1, the documents and the symbolic program, was written on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third.
 Part 2, the code of `linalg`, `scf`, `symmetry`, `scf_gradient`, `posthf`, `ci`, `cc` and the applications with tests, manual pages and [records](docs/verification/scf.md#metric-results), was written the same day by an AI agent, reviewed by a second and corrected after a judgement by a third.
-Energies move by rounding only, up to 1.2e-13 hartree in binary64, no stored reference changed, and the molecules that were refused run in binary64. Parts 3 and 4, the regression cases and the complete suites, are open.
+Energies move by rounding only, up to 1.2e-13 hartree in binary64, no stored reference changed, and the molecules that were refused run in binary64.
+Part 3, six [regression cases](docs/verification/scf.md#metric-cases) with references from `da785da`, was written the same day by an AI agent, reviewed by a second and corrected after a judgement by a third. Part 4, the complete suites, is open.
