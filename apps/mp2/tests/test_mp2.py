@@ -1,4 +1,4 @@
-"""M6 D: check publication, replay and failure order, not the energy algorithm."""
+"""M6 D and M10 A0: check publication, replay and failure order, not the energy algorithm."""
 import hashlib
 import json
 import locale
@@ -16,10 +16,17 @@ from mahoqc_regression import exact, jsontext, tree
 
 MP2 = Path(sys.argv[1])
 SCF = MP2.with_name('mahoqc-scf')
+CC = MP2.with_name('mahoqc-cc')
 MODE = sys.argv[2]
 WIDE = {name: flag.upper() in ('ON', 'TRUE', '1')
         for name, flag in zip(('binary128', 'mpfr'), sys.argv[3:])}
 DEFAULT = {'frozen_core': 0, 'memory_mib': 512}
+MEMBERS = ['alpha_alpha', 'beta_beta', 'same_spin', 'opposite_spin', 'correlation', 'total', 'alpha', 'beta',
+           'canonical_defect', 'blocks']
+ROHF_MEMBERS = MEMBERS[:4] + ['singles', 'alpha_singles', 'beta_singles'] + MEMBERS[4:9] + [
+    'reference_checks', 'semicanonical', 'blocks']
+ROHF_WARNINGS = ['spin_squared is that of the reference determinant; the first-order wave function is in general '
+                 'not a spin eigenfunction', 'stability of the ROHF solution was not tested']
 
 
 def molecule(elements=('H', 'H'), spin=1, method='rhf', scalar='binary64'):
@@ -72,8 +79,9 @@ def success(folder, doc):
     out = json.loads(output)
     assert out['input']['mp2'] == DEFAULT | doc.get('mp2', {})
     m = out['results']['mp2']
-    assert set(m) == {'alpha_alpha', 'beta_beta', 'same_spin', 'opposite_spin', 'correlation',
-                      'total', 'canonical_defect', 'alpha', 'beta', 'blocks'}
+    rohf = doc['method']['name'] == 'rohf'
+    assert list(m) == (ROHF_MEMBERS if rohf else MEMBERS)
+    assert [w for w in out['warnings'] if w in ROHF_WARNINGS] == (ROHF_WARNINGS if rohf else [])
     for spin in ('alpha', 'beta'):
         assert set(m[spin]) == {'frozen', 'active_occupied', 'active_virtual', 'gap', 'freeze_gap'}
     assert set(m['blocks']) == {'candidates', 'forbidden', 'transformed', 'batch_width', 'peak_payload_bytes'}
@@ -184,7 +192,8 @@ def contract(root):
         if app == 'symmetry':
             del doc['method']
         refuse(doc, 'mp2', program=MP2.with_name('mahoqc-' + app))
-    refuse(h2 | {'method': {'name': 'rohf', 'bad': 1}}, 'method.name', 'unsupported')
+    refuse(h2 | {'method': {'name': 'rohf', 'bad': 1}}, 'method.bad')
+    refuse(molecule(['H'] * 3, 2), 'system.multiplicity')
     refuse(h2 | {'method': {'name': 'mp2'}}, 'method.name')
     refuse(h2 | {'mp2': []}, 'mp2')
     for key in ('scale', 'same_spin_scale', 'opposite_spin_scale', 'frozen_virtual'):
@@ -216,6 +225,111 @@ def contract(root):
     assert 'alpha frozen boundary 3 splits' in message
 
 
+def value(node):
+    assert node['unit'] == 'hartree'
+    return float(node['value'])
+
+
+def budgets(run):
+    """B_S + B_c and B_c of docs/verification/mp2.md, "Budgets", in binary64."""
+    r, t = run['results'], run['thresholds']
+    e, m = sys.float_info.epsilon, r['mp2']
+    w = sum(sum(x * x for x in m['semicanonical'][s]['occupied_energies']['values'])**0.5 for s in ('alpha', 'beta'))
+    scf = 2 * w * t['mp2_metric'] + 256 * e * abs(value(r['energy']['total'])) + 2 * t['energy_change']
+    part = 16 * t['orbital_gradient'] + 8 * t['mp2_metric'] * abs(value(m['correlation']))
+    return scf + part, part
+
+
+def rohf(root):
+    """The ROHF output: members, sums, warnings, and the reference that mahoqc-cc prints."""
+    nh2 = molecule(['N', 'H', 'H'], 2, 'rohf')
+    for atom, position in zip(nh2['system']['geometry']['atoms'], [[0, 0, 0], [1.508, 0, 1.2], [-1.508, 0, 1.2]]):
+        atom['position'] = position
+    for core in (0, 1):
+        out = success(root / 'nh2', nh2 | {'mp2': {'frozen_core': core}})
+        m, t = out['results']['mp2'], out['thresholds']
+        e = {k: value(m[k]) for k in ROHF_MEMBERS[:9]}
+        assert all(x < 0 for x in e.values())
+        assert e['singles'] == e['alpha_singles'] + e['beta_singles']
+        assert e['same_spin'] == e['alpha_alpha'] + e['beta_beta']
+        assert e['correlation'] == e['same_spin'] + e['opposite_spin'] + e['singles']
+        assert e['total'] == value(out['results']['energy']['total']) + e['correlation']
+        assert t['mp2_denominator'] == 2 * t['mp2_gap'] and t['mp2_gap'] == t['mp2_resolution']
+        for spin, occupied in (('alpha', 5), ('beta', 4)):
+            assert m[spin]['frozen'] == list(range(core)) and m[spin]['active_occupied'] == occupied - core
+            assert m[spin]['active_virtual'] == 7 - occupied and (m[spin]['freeze_gap'] is None) == (core == 0)
+        # The reference of mahoqc-cc: the same text for every number.
+        other = json.loads(invoke(root / 'cc', nh2 | {'cc': {'frozen_core': core}}, CC))
+        for key in ('reference_checks', 'semicanonical', 'alpha', 'beta'):
+            assert list(m[key]) == list(other['results']['cc'][key]) and m[key] == other['results']['cc'][key], key
+        assert t['mp2_metric'] == other['thresholds']['cc_metric']
+        assert m['reference_checks']['spectrum']['gate']['value'] == t['mp2_gap']
+        # The SCF results are those of mahoqc-scf; its warnings stay beside the two new ones.
+        scf = json.loads(invoke(root / 'scf', nh2, SCF))
+        assert {k: v for k, v in out['results'].items() if k != 'mp2'} == scf['results']
+        assert sorted(out['warnings']) == sorted(ROHF_WARNINGS + scf['warnings']) and scf['warnings']
+        # Symmetry off and C1, at the projected geometry.
+        geometry = out['results']['symmetry']['symmetrized_geometry']
+        same = nh2 | {'system': nh2['system'] | {'geometry': geometry}, 'mp2': {'frozen_core': core}}
+        total, part = budgets(out)
+        for controls in ({'enabled': False}, {'subgroup': 'C1'}):
+            run = success(root / 'low', same | {'symmetry': controls})
+            blocks(run, (1, 0, 1))
+            low = run['results']['mp2']
+            assert abs(value(low['total']) - e['total']) <= total, (controls, value(low['total']) - e['total'])
+            assert all(abs(value(low[k]) - e[k]) <= part for k in ROHF_MEMBERS[:8]), controls
+            for name in ('mp2_frame', 'mp2_leakage'):
+                assert (run['thresholds'][name] is None) == ('enabled' in controls)
+
+    # One electron in a minimal basis: nothing is left. With more functions the singles are of
+    # the size of the squared residual, although there are no doubles.
+    atom = molecule(['H'], 2, 'rohf')
+    out = success(root / 'h', atom)
+    blocks(out, (0, 0, 0))
+    m = out['results']['mp2']
+    assert all(value(m[k]) == 0 for k in ROHF_MEMBERS[:8]) and value(m['total']) == value(out['results']['energy']['total'])
+    assert m['alpha']['gap'] is m['beta']['gap'] is m['alpha']['freeze_gap'] is None
+    assert m['semicanonical']['beta']['occupied_energies']['shape'] == [0]
+    out = success(root / 'h-large', atom | {'basis': {'name': '6-31g'}})
+    blocks(out, (0, 0, 0))
+    m = out['results']['mp2']
+    residual = value(m['reference_checks']['stationarity']['blocks']['alpha_open_virtual'])
+    assert m['same_spin']['value'] == m['opposite_spin']['value'] == m['beta_singles']['value'] == 0
+    assert 0 <= -value(m['singles']) <= 1.001 * residual**2 / value(m['alpha']['gap'])
+    # Two electrons, one shell, given as ROHF: the doubles of RHF, singles within MP2-EQ-120.
+    h2 = molecule(['H', 'H'], 1, 'rohf')
+    h2['basis'] = {'name': '6-31g'}
+    out = success(root / 'h2', h2)
+    m, closed = out['results']['mp2'], success(root / 'rhf', h2 | {'method': {'name': 'rhf'}})['results']['mp2']
+    total, part = budgets(out)
+    assert all(abs(value(m[k]) - value(closed[k])) <= part for k in MEMBERS[:4])
+    assert abs(value(m['total']) - value(closed['total'])) <= total
+    for spin in ('alpha', 'beta'):
+        norm = value(m['reference_checks']['fock_coupling'][spin])
+        assert 0 <= -value(m[spin + '_singles']) <= (1 + 256 * sys.float_info.epsilon) * norm**2 / value(m[spin]['gap'])
+
+    def refuse(doc, location, kind='invalid_input', program=MP2):
+        return invoke(root / 'failure', doc, program, failure=(kind, location))
+
+    refuse(nh2 | {'mp2': {'frozen_core': 5}}, 'mp2.frozen_core')
+    refuse(nh2 | {'mp2': {}}, 'mp2', program=CC)
+    # Three equal levels in both spins.
+    message = refuse(molecule(['Ne'], 1, 'rohf') | {'mp2': {'frozen_core': 3}}, 'mp2.frozen_core')
+    assert 'alpha frozen boundary 3 splits' in message
+    loose = dict(nh2['numerics'], thresholds={'energy_change': '0.1', 'orbital_gradient': '0.1'})
+    assert 'MP2 achieved' in refuse(nh2 | {'numerics': loose}, None, 'numerical_failure')
+    refuse(nh2 | {'method': {'name': 'rohf', 'max_iterations': 2}}, None, 'not_converged')
+
+    for scalar in ['binary32'] + [key for key, enabled in WIDE.items() if enabled]:
+        # Without symmetry: with it the transformation loses a tiny product in binary32 for some
+        # BLAS kernels, and refuses that for every method.
+        out = success(root / scalar, molecule(['Be', 'H'], 2, 'rohf', scalar) | {'symmetry': {'enabled': False}})
+        m = out['results']['mp2']
+        number = str if scalar in WIDE else float
+        assert type(m['singles']['value']) is number and float(m['singles']['value']) < 0
+        assert type(m['semicanonical']['beta']['virtual_energies']['values'][0]) is number
+
+
 def replay(root, scalar, method):
     doc = molecule(method=method, scalar=scalar)
     source, archive = root / 'source', root / 'archive'
@@ -223,17 +337,17 @@ def replay(root, scalar, method):
     (source / 'start.json').write_text(first)
     guess = {'kind': 'restart', 'file': '../source/start.json'}
     doc['method']['guess'] = guess
-    bad = doc | {'method': {'name': 'rhf' if method == 'uhf' else 'uhf', 'guess': guess}}
+    bad = doc | {'method': {'name': 'uhf' if method == 'rhf' else 'rhf', 'guess': guess}}
     invoke(archive, bad, failure=('invalid_input', 'method.guess.file'))
     output = invoke(archive, doc)
     out = jsontext.loads(output)
     record = out['input']['method']['guess']
     assert set(record) == {'kind', 'record'} and record['kind'] == 'restart'
     r = out['results']
-    assert ('spin_squared' in r) == (method == 'uhf')
+    assert ('spin_squared' in r) == (method != 'rhf')
     assert len(r['iterations']) >= 2 and r['iterations'][0]['energy_change'] is None
     assert out['input']['mp2'] == jsontext.loads(json.dumps(DEFAULT))
-    assert r['mp2']['opposite_spin'] == r['mp2']['correlation']
+    assert method == 'rohf' or r['mp2']['opposite_spin'] == r['mp2']['correlation']
     assert float(json.loads(output)['results']['mp2']['correlation']['value']) < 0
     assert r['mp2']['total'] != r['energy']['total']
     files = []
@@ -244,7 +358,7 @@ def replay(root, scalar, method):
         assert (archive / copy['file']).read_bytes() == (source / start['file']).read_bytes()
         files.extend([copy, r['orbitals'][name]['coefficients']])
     files.extend(r['densities'].values())
-    assert len(files) == (7 if method == 'uhf' else 3)
+    assert len(files) == {'rhf': 3, 'uhf': 7, 'rohf': 5}[method]
     assert {p.name for p in archive.iterdir()} == {f['file'] for f in files}
     for f in files:
         assert hashlib.sha256((archive / f['file']).read_bytes()).hexdigest() == f['sha256']
@@ -274,7 +388,11 @@ if MODE == 'hostile':
 if MODE == 'contract':
     with tempfile.TemporaryDirectory() as tmp:
         contract(Path(tmp))
+elif MODE == 'rohf':
+    with tempfile.TemporaryDirectory() as tmp:
+        rohf(Path(tmp))
 else:
     for kind in ['binary64', 'binary32'] + [key for key, enabled in WIDE.items() if enabled]:
-        with tempfile.TemporaryDirectory() as tmp:
-            replay(Path(tmp), kind, 'uhf' if kind in ('binary64', 'mpfr') else 'rhf')
+        for method in ('uhf' if kind in ('binary64', 'mpfr') else 'rhf', 'rohf'):
+            with tempfile.TemporaryDirectory() as tmp:
+                replay(Path(tmp), kind, method)

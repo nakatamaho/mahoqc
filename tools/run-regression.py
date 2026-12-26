@@ -62,6 +62,7 @@ from mahoqc_regression.compare import (compare_with_expected_error, compare_with
 from mahoqc_regression.documents import DocumentError, case_name_problem, milestone_number, printable  # noqa: E402
 from mahoqc_regression.jsontext import JsonError, load_file  # noqa: E402
 from mahoqc_regression.cc_checks import check_cc  # noqa: E402
+from mahoqc_regression.mp2_checks import check_mp2  # noqa: E402
 from mahoqc_regression.ci_checks import check_ci  # noqa: E402
 from mahoqc_regression.symmetry_checks import check_symmetry  # noqa: E402
 from mahoqc_regression.tree import (EXTENDED_SCF_PROGRAMS, FAST_CASE_SECONDS, Tree, case_external_problems,  # noqa: E402
@@ -155,6 +156,12 @@ def run_one(tree: Tree, name: str, tag: str, milestone: str, options: argparse.N
     if case.comparison.program == "mahoqc-cc":
         try:
             check_cc(case, result, reference)
+        except DocumentError as error:
+            print(printable(f"FAIL  {error}"))
+            passed = False
+    if case.comparison.program == "mahoqc-mp2":
+        try:
+            check_mp2(case, result, reference)
         except DocumentError as error:
             print(printable(f"FAIL  {error}"))
             passed = False

@@ -137,6 +137,26 @@ if(MAHOQC_ENABLE_MPFR)
         PROPERTIES LABELS "M9;cc")
 endif()
 
+# The ROHF second-order energy of posthf beside the reference and the solver of this
+# module (M10 part A0), and the published energy of NH2.
+add_executable(test_rohf_mp2 tests/test_rohf_mp2.cpp)
+target_link_libraries(test_rohf_mp2 PRIVATE mahoqc::cc mahoqc::posthf mahoqc::integrals
+    mahoqc::symmetry mahoqc_warnings)
+set(rohf_mp2_modes binary32 binary64)
+if(MAHOQC_ENABLE_BINARY128)
+    list(APPEND rohf_mp2_modes binary128)
+endif()
+if(MAHOQC_ENABLE_MPFR)
+    list(APPEND rohf_mp2_modes mpfr)
+endif()
+foreach(mode IN LISTS rohf_mp2_modes)
+    add_test(NAME cc-rohf-mp2-${mode} COMMAND test_rohf_mp2 ${mode})
+    set_tests_properties(cc-rohf-mp2-${mode} PROPERTIES LABELS "M10;cc")
+endforeach()
+add_test(NAME cc-rohf-mp2-published COMMAND test_rohf_mp2 published
+    ${CMAKE_BINARY_DIR}/${MAHOQC_BASIS_DATA_INSTALL_DIRECTORY})
+set_tests_properties(cc-rohf-mp2-published PROPERTIES LABELS "M10;cc")
+
 # Prints the attainable accuracy recorded in docs/verification/cc.md; not a test.
 add_executable(measure_cc_solver EXCLUDE_FROM_ALL tests/measure_solver.cpp)
 target_link_libraries(measure_cc_solver PRIVATE mahoqc::cc mahoqc::integrals mahoqc_warnings)

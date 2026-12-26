@@ -4,7 +4,7 @@ M6, 2026-12-19. [Part A](#part-a-results), [part B](#part-b-results),
 [part C](#part-c-results), [part D](#part-d-results) and [part E](#part-e)
 results are recorded below. The owner accepted M6 on 2026-12-19. The size of
 an MPFR number was [corrected](#stored-size) on 2026-12-24; that change was
-reviewed and judged on 2026-12-24. The [plan for ROHF](#rohf-plan) (M10, part A0) is proposed. The
+reviewed and judged on 2026-12-24. The [plan for ROHF](#rohf-plan) (M10, part A0) is proposed; [step 1](#rohf-step-1-results) and [step 2](#rohf-step-2-results) have results. The
 [three policy choices](../notes/mp2/m6-mp2-notes.md#proposals) were approved by the owner on 2026-12-17.
 Use the [derivation](../derivations/mp2/mp2.md), [specification](../formulation/mp2/mp2.md)
 and [parts A–E](../design/mp2.md). Record results and failures separately
@@ -1461,7 +1461,7 @@ The off-species entries never exceed a quarter of their unchanged limit, because
 ## ROHF energy (M10, part A0): plan (2026-12-26)
 
 Proposed by an AI agent before any production code of this part, reviewed by a second and corrected after a judgement by a third; acceptance by the owner is open. For the [design](../design/mp2.md#rohf-branch) in two steps and [`MP2-EQ-009`](../formulation/mp2/mp2.md#mp2-eq-009)–[`MP2-EQ-014`](../formulation/mp2/mp2.md#mp2-eq-014).
-All budgets below are fixed now. A result above its budget is a failure to be explained; no budget is widened afterwards. What exists today is the [symbolic program](#rohf-symbolic) and [step 1](#rohf-step-1-results); everything else is planned.
+All budgets below are fixed now. A result above its budget is a failure to be explained; no budget is widened afterwards. When it was written only the [symbolic program](#rohf-symbolic) existed. Results: [step 1](#rohf-step-1-results), [step 2](#rohf-step-2-results).
 
 ### Three questions
 
@@ -1498,7 +1498,7 @@ Not shown: sizes beyond these models, orbitals of a real molecule, rounding, com
 
 ### Step 2: independent references
 
-1. **Rational fixture.** `tools/reference/rohf-mp2-test-values.py` (planned) writes $h$, integrals, orbitals and the five components as fractions, from the determinant equation in the common orbitals and not from the division formulas or from transformations like those of the program. Cases:
+1. **Rational fixture.** [`rohf-mp2-test-values.py`](../../tools/reference/rohf-mp2-test-values.py) writes $h$, integrals, orbitals and the five components as fractions, from the determinant equation in the common orbitals and not from the division formulas or from transformations like those of the program. Cases:
    (3,2) with zero and one frozen orbital, unequal cores; one with **two** open orbitals that interact; (2,1) with one frozen, where only alpha singles exist; no beta electron; no alpha virtual orbital; a conjugate pair with $x\ne0$, $y\ne0$; two systems side by side; a closed shell with $f_{ia}=0$, and one with $\lVert f_{ia}\rVert_{\mathrm F}=d_{\mathrm s}/4$ for one spin.
    The closed shell passes this check at $\lVert f_{ia}\rVert_{\mathrm F}=d_{\mathrm s}/2$ and is refused above it, because the tested sum of both spins is $2f_{ia}$. For the open shell in turn $f^{\beta}_{\mathrm{co}}$, $f^{\alpha}_{\mathrm{ov}}$ and the sum of the closed–virtual blocks are given the norm $d_{\mathrm s}/4$, and the singles of each spin are compared. Because the step mixes the classes, such a block enters the singles linearly. The fixture is used only if setting the block to zero changes the exact singles by at least ten times the budget below; this is checked in fractions.
    The C++ test gives them to `mp2` as a hand-made SCF record with unit overlap, also in orbitals rotated inside the classes. All four types, and MPFR with 512 bits.
@@ -1506,6 +1506,7 @@ Not shown: sizes beyond these models, orbitals of a real molecule, rounding, com
    For NH2 at the first [published geometry](#rohf-published) $\lvert X\rvert$ must exceed the budget by a factor of $10^3$; in general $X$ may be zero. The reference values and cores of `mahoqc-mp2` and `mahoqc-cc` are equal bit for bit. Since both use one reference, this comparison does not test the reference itself.
 3. **Published energies** and **PySCF**, below.
 
+<a id="rohf-budgets"></a>
 ### Budgets
 
 $e$, $\tau_X$, $\tau_g$, $W$, $B_{\mathrm S}$, $B_{\mathrm c}$ are those of the [metric step](scf.md#metric-budgets); $E_x$ is one of the five components, $\gamma$ the smallest semicanonical gap among those that exist (occupied–virtual of each spin with both, cut of each spin with a cut), $L$ the spectrum scale, $M$ the larger of $L$ and the largest absolute value of an AO integral. A component is a sum of terms $w\,x^2/\Delta$ with $x$ a coupling $f_{ia}$, an integral or a difference of two; $w=1$ for the singles, for opposite spins and for equal spins with $i<j$, $a<b$, and $w=\tfrac14$ if all orders are summed. $A_x=\sum w(\lvert x\rvert+64KeM)M/\lvert\Delta\rvert$ over the same terms: an error of the size $eM$ in each $x$, also where $x$ cancels.
@@ -1687,9 +1688,226 @@ In the table "records" is the program above and "runs" the comparison of the 38 
 | $f_{ia}$ of alpha, or of beta, reported for both spins; block of one spin for the other; reduction used as its own scale; stage without the spin (5) | `cc-reference` |
 | Stage of the caller ignored | `posthf-open-shell`, `cc-reference` |
 
-Not shown: that the orbitals are right for a molecule beyond the existing tests of `cc`, whose results did not change, and equal bits on another computer or with another kernel. `mahoqc-mp2` still refuses ROHF.
+Not shown: that the orbitals are right for a molecule beyond the existing tests of `cc`, whose results did not change, and equal bits on another computer or with another kernel. At the end of step 1 `mahoqc-mp2` still refused ROHF.
 
 <a id="rohf-step-1-review"></a>
 **Review and judgement** (2026-12-27, two further AI agents; no human). The implementer made the comparison of the outputs, the first record program and the first 46 mutations. The reviewer repeated all 129 pairs of runs with a build of its own, also without a difference, and the 84 tests with sanitizers, and found no error in the program.
 Six faults of its own survived the tests, and the record of the errors claimed more than had been printed. The judge corrected the record program and ran it again, added the missing tests and ran the tests and mutations given above. The three programs built after these corrections are the same files, byte for byte, as those compared.
 The review also showed that `cc` does not notice a scale of the reduction limit that is NaN. This is as in M9 and was not changed; the [design](../design/mp2.md#reduction-scale) states it and the rule for step 2.
+
+<a id="rohf-step-2-results"></a>
+## ROHF energy, step 2: results (2026-12-27)
+
+`posthf::mp2` and `mahoqc-mp2` accept ROHF ([design](../design/mp2.md#rohf-energy), [plan](#rohf-plan)). Made by an AI agent, [reviewed and judged](#rohf-step-2-review) by two others. All budgets are those of the [plan](#rohf-budgets).
+One of its rows is **missed** for three systems with very small energies ([below](#rohf-step-2-first-step)); every other one is met. What follows from the miss is a [decision of the owner](#rohf-step-2-second-gate), which is open.
+
+**Outputs of earlier inputs.** The programs of `b3bfd98` and the new ones, both GCC Release with all types, same computer and kernel (Zen), one thread: the same 129 runs of `mahoqc-cc`, `mahoqc-mp2` and `mahoqc-ci` as in [step 1](#rohf-step-1-results), **no difference** in JSON, files, exit status and standard error.
+This includes `mahoqc-cc`, whose `reference_checks` and `semicanonical` are now written by the function that both programs share.
+
+<a id="rohf-step-2-fixture"></a>
+### Exact reference values
+
+[`rohf-mp2-test-values.py`](../../tools/reference/rohf-mp2-test-values.py) solves the first-order equation between determinants in fractions and writes the [fixture](../../modules/posthf/tests/data/rohf-mp2-fixture.txt): 38 cases, 18 of them for every type and four for each of five precisions. CTest `mp2-rohf-reference` computes the file again and compares its text.
+The models and the operators on determinants are those of the [symbolic program](#rohf-symbolic), which it imports. The sums of [`MP2-EQ-013`](../formulation/mp2/mp2.md#mp2-eq-013) are formed as well, for the budget, and agree exactly.
+
+- *Orbitals of the equation:* the common ones without a frozen core. With a core these couple frozen and active orbitals; then each spin has its own core and beside it orbitals turned at random, over which $f$ is not diagonal.
+- *Blocks that ought to vanish*, given the norm $d_{\mathrm s}/4$ for each precision: a small model with levels $-1$, $0$, $1$, so that such a block is seen in the singles of binary32. Setting it to zero changes them by at least 10.2 budgets there, and more in the wider types; the generator requires ten.
+
+[`test_rohf.cpp`](../../modules/posthf/tests/test_rohf.cpp) gives these cases to `mp2` as hand-made records. Largest deviation of a component in parts of its budget:
+
+| Comparison | binary32 | binary64 | binary128 | MPFR(256) | MPFR(512) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fixture | 0.0071 | 0.0051 | 0.0028 | 0.0051 | 0.0037 |
+| Orbitals rotated inside the classes | 0.0071 | 0.0051 | 0.0051 | 0.0034 | 0.0037 |
+| Two systems against their sum | 0.0003 | 0.0002 | 0.0003 | 0.0003 | 0.0006 |
+| Symmetry mask against dense sums and fixture, conjugate pair | 0.0002 | 0.0007 | 0.0012 | 0.0002 | 0.0002 |
+| ROHF against UHF, one determinant that solves both | 0.0015 | 0.0008 | 0.0011 | 0.0009 | 0.0015 |
+
+Closed shell with turned orbitals, MPFR(256): the ratios of the singles are 4 and those of the change of the doubles 2, to 38 digits.
+
+Also in this test: every limit of the reference between two neighbouring numbers, with a condition number of $2^{16}$ where $\tau_X$ and $a_K$ must differ; the order of the checks, by one record with all faults that are removed one after the other, and metric with reduction failing together; a scale of the reduction that is infinite and one that is NaN, for each spin;
+the inverted gap, the cut and the split copy of one spin alone; the plan of UHF, every limit from the least width on and one byte less, with equal bits for every width; a denominator of the singles at $-g$ and beside it, $f_{ia}$ at both ends of the range, between inequivalent species one of the size $e/2$, whose exact energy must appear, and a tiny one whose square is lost, a compensated sum; empty classes; the labels of the new orbitals; an orbital put out of its species.
+
+<a id="rohf-step-2-cc"></a>
+### Coupled cluster and molecules
+
+[`test_rohf_mp2.cpp`](../../modules/cc/tests/test_rohf_mp2.cpp) runs `mp2` beside `cc` on the same SCF result.
+
+- *Reference.* All measured values, limits, levels, gaps and cores are equal **bit for bit**, for the molecules below and for 6600 hand-made records with up to three faults (3000 each in binary32 and binary64, 300 each in binary128 and MPFR). Of the refused records every one is refused by both programs at the same check with the same numbers, for 12 kinds of refusal; this shows the order.
+  Four further kinds, the metric after the step and the cut of beta, are in the first test. 22 records pass these checks and are then refused by the slices, which `cc` does not have.
+- *Numbers near the largest one of the type.* 2200 further records (1000, 1000, 100, 100) with up to five faults of 3/4, 5/8 and 1/2 of that number, its square root and 1/4: again the same check in both programs, now also for elements, norms and limits that are not finite. The only exception is the planned one, a [scale that is NaN](../design/mp2.md#reduction-scale), in 17 records.
+  Three records made by hand give the rare cases for certain. The review found with the first of them that `mp2` compared the norm of one stationarity block before it looked at the elements of the next; the judge found with the second that it judged the core before the elements of $f_{ia}$. Both now have the order of `cc`. No energy was affected, since both orders refuse.
+- *Programs.* They were compared in the same way on the eight inputs with a result that are planned for the regressions, in every type: equal text.
+- <a id="rohf-step-2-first-step"></a>*First step of CCSD against [`MP2-EQ-119`](../derivations/mp2/mp2.md#mp2-eq-119).* For NH2 $X=-3.07\cdot10^{-5}$ hartree, $6\cdot10^{9}$ times the budget; the two sides differ by 0.02 of the budget. BeH, CH3, LiH6 and triplet LiH with all electrons, with and without symmetry and a core: at most 0.12.
+  **Missed** for:
+
+| System | $\lvert E^{(2)}\rvert$, hartree | Deviation in parts of the budget |
+| --- | ---: | --- |
+| Triplet LiH, one frozen orbital of each spin | $7.5\cdot10^{-6}$ | binary32 1.4, binary64 0.5 to 1.1, depending on symmetry and BLAS kernel; binary128 at most 0.77, MPFR 0.48 |
+| Triplet HeH in a minimal basis; H2+ | below $10^{-13}$ in binary32, $10^{-22}$ in binary64: the squared SCF residual | $10^3$ and more |
+
+  The cause: this budget counts spacings of the energies, but both programs form $f_{ia}$ and the integrals with an error of about one spacing of the largest integral. Where all couplings are small this is more; the budgets of the other rows contain it through $A_x$. The difference is $3\cdot10^{-10}$ hartree in binary32 and below $5\cdot10^{-19}$ in binary64.
+  The budget was not changed, and these results stay **missed**. The test judges every other system by it, and triplet LiH with a frozen core as well in binary128 and MPFR, where it is met. For the rest it prints whether the budget is met.
+
+- *Two convergences.* Symmetry on and off (BeH, NH, N, CH3, triplet LiH, and LiH6 in $C_3$), two starts, ROHF against UHF for a nitrogen atom whose occupied spaces were compared first, closed shells as ROHF against RHF, binary64 against binary128. Largest difference and budget, hartree:
+
+| Type | Total | Budget | One component | Budget |
+| --- | ---: | ---: | ---: | ---: |
+| binary32 | $1.9\cdot10^{-5}$ | $5.1\cdot10^{-3}$ | $1.6\cdot10^{-6}$ | $8.2\cdot10^{-4}$ |
+| binary64 | $7.5\cdot10^{-14}$ | $2.4\cdot10^{-10}$ | $5.5\cdot10^{-14}$ | $2.3\cdot10^{-10}$ |
+| binary128 | $7.8\cdot10^{-28}$ | $6.7\cdot10^{-24}$ | $1.1\cdot10^{-27}$ | $6.6\cdot10^{-24}$ |
+| MPFR(256) | $2.8\cdot10^{-76}$ | $3.4\cdot10^{-56}$ | $4.5\cdot10^{-78}$ | $3.4\cdot10^{-56}$ |
+| binary64 against binary128 | $1.7\cdot10^{-14}$ | $2.5\cdot10^{-10}$ | $4.2\cdot10^{-14}$ | $2.4\cdot10^{-10}$ |
+
+- *LiH6 in $C_3$*, a model with one closed copy of the conjugate pair: of the singles, $9.2\cdot10^{-5}$ hartree, 4 to 56 % lie between different rows, depending on the BLAS kernel, which fixes the free phase of a copy. On and off agree.
+- *Closed shells:* the singles of water and LiH are at most 0.9 of the bound [`MP2-EQ-120`](../derivations/mp2/mp2.md#mp2-eq-120).
+- The executable test compares NH2 with symmetry on, off and in $C_1$ within the same budgets.
+
+<a id="rohf-step-2-second-gate"></a>
+#### Second gate for the missed systems (proposed, decision of the owner open)
+
+In the first version nothing judged the missed systems, so that a deviation of any size would have passed. The test now refuses them above
+
+$$256e\,(\lvert E_{\mathrm S}\rvert+\lvert E_{\mathrm{SS}}\rvert+\lvert E_{\mathrm{OS}}\rvert+\lvert X\rvert)+64KeA_x,$$
+
+the planned budget and beside it the first row of the [table](#rohf-budgets) without its factor $L/\gamma$, since both sides use the same orbitals. This does not replace the planned budget and does not turn a miss into a result that is met.
+
+*Derivation.* $K$ functions, $M$ as in the plan, one operation has the relative error $e/2$, two programs.
+
+- An integral goes through four sums over $K$ terms: at most $4KeM$ times the sum of the products of the absolute coefficients. An element $f_{ia}$ goes through $2K^2$ products of densities and integrals and two sums over $K$ terms: at most $(2K^2+2K)eM$ times a sum of the same kind.
+- An error $\delta$ in $x$ changes $x^2/\Delta$ by at most $(2\lvert x\rvert\delta+\delta^2)/\lvert\Delta\rvert$. With $\delta=32KeM$ and all terms added this is at most $64KeA_x$. So $A_x$ is the quantity that is looked for, with the factor that the plan already has; no new number was chosen.
+- *What this is not:* a bound. By the count an integral of these systems can be wrong by $6KeM$, well below $32KeM$, but $f_{ia}$ by 33 to $78KeM$, up to 2.4 times more. That all errors have one sign is not seen in these runs. The rounding of $X$ itself is left out: the largest amplitude of the singles is $1.2\cdot10^{-5}$.
+- *Order of the work:* the judge had read the measured differences in the report before the derivation. Form and factors are those of the plan, written before any measurement.
+
+| System | Type | Largest difference, hartree | Planned budget | Second gate | Smallest shift found: of the energy, of one $f_{ia}$, hartree; relative, of the integrals |
+| --- | --- | ---: | ---: | ---: | --- |
+| Triplet LiH, one frozen | binary32 | $3.2\cdot10^{-10}$ | missed, 1.4 | $1.2\cdot10^{-6}$ | $1.9\cdot10^{-6}$; $9.8\cdot10^{-4}$; 0.12 |
+| | binary64 | $4.7\cdot10^{-19}$ | missed, 1.1 | $1.2\cdot10^{-15}$ | $1.8\cdot10^{-15}$; $4.7\cdot10^{-10}$; $1.2\cdot10^{-10}$ |
+| Triplet HeH | binary32 | $9.4\cdot10^{-15}$ | missed, $7\cdot10^{3}$ | $2.7\cdot10^{-10}$ | $4.7\cdot10^{-10}$; $3.1\cdot10^{-5}$; no doubles |
+| | binary64 | $8.6\cdot10^{-28}$ | missed, $7\cdot10^{8}$ | $1.5\cdot10^{-25}$ | $2.1\cdot10^{-25}$; $2.8\cdot10^{-14}$; no doubles |
+| | binary128 | $2.2\cdot10^{-65}$ | missed, $7\cdot10^{27}$ | $7.3\cdot10^{-63}$ | $9.7\cdot10^{-63}$; $2.5\cdot10^{-32}$; no doubles |
+| H2+ | binary32 | $7.1\cdot10^{-15}$ | missed, $1\cdot10^{4}$ | $9.1\cdot10^{-9}$ | $1.5\cdot10^{-8}$; $1.2\cdot10^{-4}$; no doubles |
+| | binary64 | $2.4\cdot10^{-32}$ | missed, $8\cdot10^{12}$ | $3.2\cdot10^{-26}$ | $5.2\cdot10^{-26}$; $2.3\cdot10^{-13}$; no doubles |
+| | binary128 | $3.7\cdot10^{-69}$ | missed, $8\cdot10^{29}$ | $2.4\cdot10^{-62}$ | $3.9\cdot10^{-62}$; $2.0\cdot10^{-31}$; no doubles |
+
+Differences: the largest one with symmetry on and off, GCC and Clang Release (binary128 GCC only) and the kernels Haswell, Zen, Sandybridge and Nehalem. The second gate is met everywhere with at most 0.006 of it.
+Last column: faults put into a copy of `mp2`, sizes in powers of two, symmetry off, Zen; every larger one up to 4 is found as well. **The gate is wide in binary32:** for LiH it finds only a fault of a quarter of the energy, $7.5\cdot10^{-6}$ hartree. In binary64 the same source is judged to $10^{-15}$ hartree, and LiH in binary128 and MPFR by the planned budget.
+
+<a id="rohf-step-2-published"></a>
+### Published energies
+
+binary64, default thresholds, [settings of the plan](#rohf-published). Hartree.
+
+| System | Print | `mahoqc-mp2` | Difference | Result |
+| --- | ---: | ---: | ---: | --- |
+| NH2, $E_{\mathrm{HF}}$ | -55.530177 | -55.530176827 | $1.7\cdot10^{-7}$ | Met (limit $5.01\cdot10^{-7}$) |
+| NH2, $E^{(2)}$, core frozen | -0.087095 | -0.087095096669 | $1.0\cdot10^{-7}$ | Met |
+| Li3, total | -22.333167 | -22.333167050 | $5.0\cdot10^{-8}$ | Met |
+| NH2, 1.5 times the length, $E^{(2)}$ | -0.122238 | -0.122237257176 | $7.4\cdot10^{-7}$ | Recorded, open discrepancy |
+| NH2, twice the length, $E^{(2)}$ | -0.176024 | -0.176021778398 | $2.2\cdot10^{-6}$ | Recorded, open discrepancy |
+
+- The three correlation energies of NH2 agree with those of the reviewer of the [preparation](../notes/mp2/m10-mp2-gradients-notes.md#drafting-checks) in all printed digits.
+- *Controls*, with programs changed for this purpose: the core taken before the semicanonical step gives $-0.087092149128$ and is refused. The step inside the three classes gives $-0.087210681677$, the **ROMP2** energy that the same table prints as $-0.087211$, and is refused as RMP2. The energy of the first CCSD step is $-0.087125763$.
+- CTest `cc-rohf-mp2-published` tests both values of NH2.
+- **Li3 is in no test yet.** `mahoqc-mp2` takes 2 to 4 s in Release, but 68 s with sanitizers on a computer with little load and 106 s with much, above the [30 s](README.md#test-run-time) of a test. The integrals alone take 58 of 106 s, so that no test of this system and basis can be fast there.
+  Two forms are prepared, and the owner decides: the regression case as an exception to the time rule, or the same energy as a [long check](README.md#test-run-time), which the ordinary suite does not contain (4 s in Release, 125 s with sanitizers under load).
+
+<a id="rohf-step-2-external"></a>
+### PySCF
+
+PySCF 2.15.1, NumPy 2.5.5, [validator](../../tools/blackbox/compare-rohf-mp2.py), 2026-12-27. Read were the total energy of the ROHF determinant, that of its second-order energy and the convergence flag of the SCF; nothing else. Basis data, coordinates and start density are those of MahoQC; overlap and kinetic matrices were matched first, for Cartesian d functions after a factor for their norm.
+
+| System | ROHF total | Second-order total, all electrons | Frozen | Largest difference | Change on tightening |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| NH2 ${}^2B_1$, 6-31G | -55.530176827071 | -55.618345673574 | -55.617271923740 (1) | $1.8\cdot10^{-13}$ | 0 |
+| CH2 ${}^3B_1$, 6-31G*, Cartesian d | -38.916073299787 | -39.006714046139 | -39.002613502165 (1) | $7.1\cdot10^{-14}$ | $3.6\cdot10^{-14}$ |
+| O2 triplet, 6-31G | -149.528026691409 | -149.798206827971 | -149.796208597354 (2) | $1.7\cdot10^{-13}$ | $1.1\cdot10^{-13}$ |
+| OH doublet, 6-31G | -75.361708375747 | -75.452272817600 | -75.451308735942 (1) | $1.3\cdot10^{-13}$ | $4.3\cdot10^{-14}$ |
+
+The limits are $10^{-8}$ and $10^{-9}$ hartree. All four passed at the first run. How the other program chooses its core is not known here; these numbers show that the total energies agree.
+
+<a id="rohf-step-2-binary32"></a>
+### Range rule of the transformation in binary32
+
+With symmetry on, Li and N in 6-31G are refused in binary32 with the BLAS kernels Zen and Haswell: "MP2 contraction range failure at slot 2 …". With Sandybridge and Nehalem Li is accepted; N is refused there too, with "MP2 X^T SC range failure …" and "MP2 fusion range failure …" (the first version of this record said that both are accepted; the judge ran both atoms with ROHF and UHF on the four kernels).
+The rule is that of [M6](../design/mp2.md#gates): a nonzero product that is lost to underflow in the transformation of the orbitals or of the integrals is refused. In binary64 none of these runs is refused. The [manual](../manual/mahoqc-mp2.md#warnings-errors-and-exit-status) says what a user sees and can do.
+**UHF is refused in the same way**, by the program of `b3bfd98` as well; OH in UHF too. It is not a property of ROHF. The factors are coefficients that are zero by symmetry up to rounding. The planned regression case of Li therefore has symmetry off, with which all four kernels and both compilers pass; N passes in the same way. Whether the rule should allow such products is a question about M6 and was not touched.
+
+<a id="rohf-step-2-cases"></a>
+### Regression cases and samples
+
+[`samples/M000010/`](../../samples/M000010/README.md) has NH2 with all electrons and with a frozen core. The cases of `regressions/M000010/` need references from committed programs and follow after the code. Their specifications were tried in a scratch tree with references of the uncommitted program: every comparison passes, for Li also between binary64, binary128 and MPFR(256), and the published values of NH2 within the rule of M9.
+Three cases differ from the [plan](#rohf-plan):
+
+- `mp2-rohf-li` has symmetry off, for the reason [above](#rohf-step-2-binary32).
+- `mp2-rohf-memory` runs with numbers of 40960 bits only. The smallest limit is one MiB, which a binary64 plan reaches with 50 functions; such a run takes about 45 s with sanitizers, this one 6 s.
+- `mp2-rohf-li3` takes 68 s with sanitizers and is left out; its energy is [above](#rohf-step-2-published). Whether it becomes an exception to the time rule is open.
+
+The longest other one takes 6 s with sanitizers.
+
+### Mutations
+
+75 faults, one at a time in scratch copies, GCC Release with all types; 67 in the library and 8 in the program. Run were `mp2-rohf-*` with binary types and MPFR(256), `cc-rohf-mp2-*` with binary32, binary64 and the published energies, `mp2-energy` and the executable tests. A clean copy passes. **74 are found.**
+Not found: a record with more beta than alpha electrons is let through by the validation, since the next function refuses it with the same error.
+
+A test stops at its first failure. The table therefore names the **assertion that failed first**, and not everything that the test would notice. "Exact" is the comparison with the [exact values](#rohf-step-2-fixture), "reference" the comparison of every measured value with `cc`, "first step" that with [`MP2-EQ-119`](../derivations/mp2/mp2.md#mp2-eq-119).
+
+| Fault of the [plan](#rohf-mutations) | Test of exact values | Test beside `cc`, binary64 | Test of the published NH2 |
+| --- | --- | --- | --- |
+| Singles missing, wrong sign, doubled in the parts; beta missing; alpha twice; $f_{ia}$ zero | Exact | First step | First step |
+| Singles added twice; left out of `correlation` | Order of the sums | First step | First step |
+| Singles left out of `total` | Order of the sums | Passes | Passes |
+| Only between equal rows of a species | Mask against dense sums, conjugate pair | LiH6 in $C_3$, symmetry on and off | Passes |
+| Energies of the Roothaan operator | Refused, no gap | Core | Core |
+| Diagonal of $f^{\sigma}$ over the SCF orbitals | Exact | Levels | Reference |
+| Step inside the three classes only | Exact | Reference | Reference |
+| Core before the step | Exact, unequal cores | Reference | Reference |
+| Core of alpha for both spins | Exact, two open orbitals | Reference | Reference |
+| Frozen $i$ kept in the singles | Exact, unequal cores | Norm of $f_{ia}$ with frozen holes | First step |
+| One of the three stationarity blocks zero | Exact, each block by its own case | Reference (`fock_coupling`) | Reference |
+| Energy of the first CC step | Exact | First step | First step |
+| Closed shell handed to RHF | Refused, gap; the exact values are not reached | Refused by `mp2` only | Passes, no closed shell |
+
+| Fault of the plan | First failure |
+| --- | --- |
+| $a_K$ for $\tau_X$ after the step; $\tau_X$ for $a_K$ in the reduction | `mp2-rohf-limits`, the limits with a condition number of $2^{16}$; records beside `cc` |
+| Labels of the SCF orbitals | `mp2-rohf-limits`, split copy of one spin; in the molecules the slices, "off-species leakage" |
+| Range rule of the doubles for the singles | `mp2-rohf-limits`, a square that is lost |
+
+**What the published energy shows.** In the table it is never the number that fails first, because the test compares the reference and the first step before it. Two faults were therefore also put into the function that `mp2` and `cc` share, with the defect of the reduction reported as zero, so that both programs agree and the published number decides:
+
+| Fault, NH2 with a frozen core | $E^{(2)}$, hartree | Published $-0.087095$, limit $5.01\cdot10^{-7}$ |
+| --- | ---: | --- |
+| None | $-0.087095096669$ | Met |
+| Step inside the three classes | $-0.087210681677$ | Refused, `nh2: published second order`; it is the printed ROMP2 energy |
+| Core before the step | $-0.087092149128$ | Refused, `nh2: published second order` |
+| Core of alpha for both spins | $-0.087094601509$ | **Within the limit**; only the exact values, the reference and the first step show this fault |
+
+*Own faults:* the reduction judged before the metric; a NaN or an infinite scale let through, or named with the wrong spin; stationarity not tested, its limit exclusive, its sum first, or before the metric; $L$ without the levels or without the diagonal of $f$; $r$ of one spin or of the occupied–virtual block; the gap of beta not tested or first; labels, orbitals, levels or Fock matrix of alpha for beta;
+one set of slices; the denominators of the singles with twice the limit, with equality allowed, or with twice the difference; $f^2$ formed first; the sum not compensated, or in another order; singles in `same_spin`; the coupling over active orbitals only; the Fock matrices not compensated; densities not tested; no limit from the spectrum;
+in the program: parts of the singles, counts or metric defects exchanged, order of the members, one warning missing, warnings for every method or with symmetry only, ROHF refused.
+*After the review:* elements of the stationarity blocks not tested before the norms, or only those of the first block, or norms tested together with elements; elements of $f_{ia}$ not tested before the core, or after both cores; its norm not tested (records near the largest number); no singles between inequivalent species, small $f_{ia}$ set to zero (`mp2-rohf-limits`, the coupling of the size $e/2$; both passed the first version of the tests).
+
+In the first round of the implementer five faults passed: metric with reduction failing in one spin, and an uncompensated sum, had no test, which was added; two faults in a header had not reached the test, which was corrected in the script; the fifth, a test of the new levels for NaN, could never act, because the step refuses such numbers itself, and was taken out of the code.
+The first version of this table named tests that had failed for another reason than the one given, and its fault "core of alpha for both spins" acted without symmetry only, so that the published case never ran it. The [review](#rohf-step-2-review) found this.
+
+### Runs
+
+Tests of the part and of the changed code, selected by name: `mp2-*`, `posthf-*`, `cc-rohf-mp2-*`, `cc-reference*`, `cc-ch2*`, `cc-oracle-*`, `cc-molecules*`, the executable tests of `mahoqc-mp2`, `mahoqc-cc`, `mahoqc-ci` and its densities, module boundaries, the regression tools and the repository checks. Four trees side by side on a shared computer with other load; no compiler warning, nothing failed or skipped, no whole suite and no CTest `regression:*`.
+
+| Build | Tests passed | `mp2-rohf-*`, longest | `cc-rohf-mp2-*`, longest | `mp2-executable-rohf` |
+| --- | --- | ---: | ---: | ---: |
+| GCC Debug with sanitizers, binary32 and binary64 | 85 of 85 | 5.1 s | 41 s | 17 s |
+| Clang Release, binary32 and binary64 | 85 of 85 | 4.9 s | 0.7 s | 0.8 s |
+| GCC Debug with sanitizers, all types | 112 of 112 | 10 s | 48 s, MPFR(256) | 33 s |
+| GCC Release, all types | 112 of 112 | 5.3 s | 2.6 s | 1.2 s |
+
+These are the runs of the judge after the corrections, with a load of 40 to 60 from this and other work; `cc-rohf-mp2-binary32` and `-binary64` need about 21 s of processor time each with sanitizers. Then only the number of the records near the largest number was reduced to a third, and the new tests, the executable tests of MP2 and the repository checks were run again: all pass, `cc-rohf-mp2-*` in at most 40 s with sanitizers under this load (MPFR(256); the others 34 s).
+The new tests, `mp2-energy`, the executable tests of MP2, `cc-reference` and `posthf-open-shell` also pass with the OpenBLAS kernels Haswell, Zen, Sandybridge and Nehalem, in the GCC and in the Clang Release build. Older tests exceed 30 s with sanitizers under this load, the longest `cc-reference-mpfr-classes` with 81 s.
+
+**Not shown.** Stability or spin purity of any solution; energies of larger molecules against independent values; equal bits on another computer or with another kernel. The components are not compared with another program, only with exact values and with coupled cluster.
+
+<a id="rohf-step-2-review"></a>
+**Review and judgement** (2026-12-27, two further AI agents; no human). The reviewer built the step on its own, ran 89 tests with sanitizers, calculated one system by hand in fractions from its integrals, repeated the PySCF comparison and the published energies, and found no wrong energy. It rejected the step for five reasons: the missed budget was not judged by anything, one refusal came in another order than in `cc`, two faults of the singles between species survived, the mutation table named wrong reasons, and one status text was old.
+The judge corrected the order and a second difference of the same kind, added the tests, the [second gate](#rohf-step-2-second-gate) and the corrected table, and corrected the statement on the [kernels](#rohf-step-2-binary32).
+With the final program the 129 pairs of runs, the published energies and the comparison with PySCF were made again: no difference, all energies as in the tables above. The faults that concern the changed test were run again after its last change.

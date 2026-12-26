@@ -96,7 +96,7 @@ or refuses:
 | [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md) | **required** | **required** | read (enabled by default), as for `mahoqc-scf` |
 | [`mahoqc-frequencies`](mahoqc-frequencies.md) | **required** | **required** | read for the reference only (enabled by default) |
 | [`mahoqc-ci`](mahoqc-ci.md) | **required**, RHF or ROHF | **required** | read (enabled by default), CI blocks by the largest commuting sign subgroup of the final group |
-| [`mahoqc-mp2`](mahoqc-mp2.md) | **required**, RHF or UHF | **required** | read (enabled by default), same final group for SCF and MP2 |
+| [`mahoqc-mp2`](mahoqc-mp2.md) | **required**, RHF, UHF or ROHF | **required** | read (enabled by default), same final group for SCF and MP2 |
 | [`mahoqc-cc`](mahoqc-cc.md) | **required**, RHF, UHF or ROHF | **required** | read (enabled by default); the final group checks the amplitudes |
 | [`mahoqc-optimize`](mahoqc-optimize.md) | **required** | **required** | read (enabled by default), as for `mahoqc-scf`; the working group is kept for the whole optimization |
 

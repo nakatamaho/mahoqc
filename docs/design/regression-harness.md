@@ -584,6 +584,17 @@ run compare symmetry use, detected and working groups, selection, geometry
 choice, occupations and both frozen ID lists exactly. Compare block counts,
 batch width and payload as integer entries in the case specification.
 
+<a id="mp2-checks"></a>
+**MP2 checks** (M10, part A0). [`mp2_checks.py`](../../tools/mahoqc_regression/mp2_checks.py) checks every output of `mahoqc-mp2`, new or stored, also when only its echo is checked.
+
+- *RHF and UHF:* `results.mp2` has none of the [ROHF members](mp2.md#rohf-contract), and neither ROHF warning is present.
+- *ROHF, within one output:* the exact members and both warnings, each once. `same_spin`, `singles`, `correlation` and `total` are the sums of their parts within $16e$ times the largest magnitude among the terms and the sum. No component is positive.
+  The singles of a spin are at most $(1+256e)$ times the square of its `fock_coupling` divided by its `gap` ([`MP2-EQ-120`](../derivations/mp2/mp2.md#mp2-eq-120) with all occupied orbitals and the gap before freezing: weaker than the bound over the active ones, and valid), and zero without a gap or an active occupied orbital.
+  `reference_checks`, `semicanonical`, `alpha` and `beta` pass the checks of the reference of the [CC checks](#cc-checks), by the same function. `canonical_defect`, `mp2_resolution` and `mp2_gap` repeat the values of `spectrum`, and `mp2_denominator` is twice `mp2_gap` or null.
+- *ROHF against the archive of the scalar type:* scales, gaps, `fock_coupling` and semicanonical energies within 16 times the archived `orbital_gradient`; the coefficients and densities of the run as for CC; published values in binary64 within half a unit of the last printed digit and $10^{-9}$ hartree.
+
+The checks are tested with the stored reference of a case of `mahoqc-cc`, whose ROHF record has the same form, and made-up energies.
+
 Direct `compare-output` has no case input to expand. When `results.final_geometry`
 is selected for a self comparison, the comparator requires nonempty atom
 lists and checks the element names in order against each document's own

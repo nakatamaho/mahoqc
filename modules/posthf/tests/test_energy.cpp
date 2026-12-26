@@ -482,8 +482,9 @@ template <RealScalar R> void gates() {
     }
     m.options.energy_change = m.options.orbital_gradient = R(1) / R(10);
     m.run();
+    // ROHF is accepted since M10 (test_rohf.cpp), but not with the record of another method.
     m.options.method = scf::Method::rohf;
-    reject([&] { m.run(); }, "RHF or UHF", unsupported);
+    reject([&] { m.run(); }, "Inconsistent", internal_error);
 }
 
 template <RealScalar R> void range() {

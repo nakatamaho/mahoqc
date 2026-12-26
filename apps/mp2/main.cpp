@@ -14,6 +14,8 @@ constexpr std::string_view restart_source_description = "mahoqc-scf";
 #include "../common/scf_driver.hpp"
 
 namespace {
+#include "../common/reference_checks.hpp"
+
 using mahoqc::posthf::Mp2Options;
 
 template <mahoqc::RealScalar Real>
@@ -28,18 +30,47 @@ JsonValue selection(const mahoqc::posthf::Mp2Selection<Real>& spin) {
     return result;
 }
 
+// The measured reference of ROHF, before `blocks`.
 template <mahoqc::RealScalar Real>
-JsonValue encode(const mahoqc::posthf::Mp2Result<Real>& m, JsonValue& thresholds) {
+void add_reference(JsonValue& result, const mahoqc::posthf::Mp2Result<Real>& m,
+                   const std::array<Index, 2>& occupied) {
+    const auto& open = m.open_shell.value();
+    add_reference_checks<Real>(result, {.defect = m.canonical_defect,
+                                        .scale = open.scale,
+                                        .resolution = m.resolution,
+                                        .gate = m.gap,
+                                        .stationarity_scale = open.stationarity_scale,
+                                        .stationarity_limit = open.stationarity_limit,
+                                        .stationarity = open.stationarity,
+                                        .stationarity_sum = open.stationarity_sum,
+                                        .metric = open.metric,
+                                        .fock_coupling = open.fock_coupling,
+                                        .semicanonical = {{open.semicanonical_metric,
+                                                           open.reduction,
+                                                           open.reduction_limit,
+                                                           {&open.energies[0], &open.energies[1]},
+                                                           occupied}}});
+}
+
+template <mahoqc::RealScalar Real>
+JsonValue encode(const mahoqc::posthf::Mp2Result<Real>& m, const std::array<Index, 2>& occupied,
+                 JsonValue& thresholds) {
     auto result = JsonValue::object();
     result.add("alpha_alpha", hartree(m.alpha_alpha));
     result.add("beta_beta", hartree(m.beta_beta));
     result.add("same_spin", hartree(m.same_spin));
     result.add("opposite_spin", hartree(m.opposite_spin));
+    if (m.open_shell) {
+        result.add("singles", hartree(m.open_shell->singles));
+        result.add("alpha_singles", hartree(m.open_shell->spin_singles[0]));
+        result.add("beta_singles", hartree(m.open_shell->spin_singles[1]));
+    }
     result.add("correlation", hartree(m.correlation));
     result.add("total", hartree(m.total));
     result.add("alpha", selection(m.alpha));
     result.add("beta", selection(m.beta));
     result.add("canonical_defect", hartree(m.canonical_defect));
+    if (m.open_shell) { add_reference(result, m, occupied); }
     auto& blocks = result.add("blocks", JsonValue::object());
     blocks.add("candidates", JsonValue::integer(m.candidates));
     blocks.add("forbidden", JsonValue::integer(m.forbidden));
@@ -64,12 +95,6 @@ JsonValue encode(const mahoqc::posthf::Mp2Result<Real>& m, JsonValue& thresholds
 
 struct Mp2Extension {
     static constexpr std::initializer_list<std::string_view> sections{"mp2"};
-
-    void check_method(std::string_view name) const {
-        if (name == "rohf") {
-            throw Error(ErrorKind::unsupported, "MP2 requires RHF or UHF", "method.name");
-        }
-    }
 
     template <mahoqc::RealScalar Real>
     Mp2Options before_scf(const io::Input<Real>& input, const mahoqc::scf::ScfOptions<Real>&,
@@ -102,7 +127,13 @@ struct Mp2Extension {
         const mahoqc::posthf::Mp2Reference<Real> reference{ctx.problem, ctx.result, ctx.options,
             sp.enabled ? &sp.adapted : nullptr, sp.enabled ? &sp.catalogue : nullptr};
         // Complete calculation and encoding before the driver publishes even the guess copies.
-        auto record = encode(mahoqc::posthf::mp2(reference, options), ctx.parts.thresholds);
+        auto record = encode(mahoqc::posthf::mp2(reference, options),
+                             {ctx.result.n_alpha, ctx.result.n_beta}, ctx.parts.thresholds);
+        if (ctx.options.method == mahoqc::scf::Method::rohf) {
+            ctx.parts.warnings.push_back("spin_squared is that of the reference determinant; the first-order "
+                                         "wave function is in general not a spin eigenfunction");
+            ctx.parts.warnings.push_back("stability of the ROHF solution was not tested");
+        }
         return [record = std::move(record)](JsonValue& results) mutable { results.add("mp2", std::move(record)); };
     }
 };

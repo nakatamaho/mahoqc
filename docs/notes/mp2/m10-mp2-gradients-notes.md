@@ -11,7 +11,7 @@ See the [derivation](../../derivations/mp2/mp2.md#rohf), the [formulation](../..
 1. **Density matrices** of MP2 are energy derivatives: order 1 unrelaxed and relaxed, order 2 on request.
 2. **Energy along a path.** Optimization and frequencies compare the energy corrected for the finite SCF residual. The reported MP2 energy stays that of
    `mahoqc-mp2`; the correction is printed beside it.
-3. **ROHF is part of M10.** MahoQC has no ROHF second-order energy, so the energy is defined, derived and verified first. This replaces the decision of M6 to defer it and the entry "not planned" of M9.
+3. **ROHF is part of M10.** MahoQC had no ROHF second-order energy at that date, so the energy is defined, derived and verified first. This replaces the decision of M6 to defer it and the entry "not planned" of M9.
 4. **Stability** of the SCF solution is not promised. The output says that it was not tested. In part A0 this is a warning of `mahoqc-mp2` for ROHF; the later programs give it for every reference.
 5. **An exchange of frozen and active orbitals** along a path is an error, in the optimizer and in the frequencies.
 6. **Symmetry.** The new steps of M10 are not blocked by symmetry species.
@@ -71,7 +71,7 @@ Their lower-case labels are spin orbitals, our $I,J,A,B$; $D$ in the papers of L
 That Lauderdale et al. and Knowles et al. define one energy, for the same determinant, Hamiltonian and frozen spaces, is a statement of [algebra](../../derivations/mp2/mp2.md#mp2-eq-117), not of the papers alone.
 The first paper of Lauderdale et al. mentions a choice with diagonal Fock elements only; what it gives depends on the orbitals inside the classes.
 
-*Names.* RMP2 of these authors is not closed-shell MP2, which other texts abbreviate alike, and ROMP2 is used in the literature for more than one energy. The program says `rohf`; the manual will give the names with their papers.
+*Names.* RMP2 of these authors is not closed-shell MP2, which other texts abbreviate alike, and ROMP2 is used in the literature for more than one energy. The program says `rohf`; the [manual](../../manual/mahoqc-mp2.md#rohf-second-order-energy) gives the names with their papers.
 
 <a id="metric-consequences"></a>
 ## Consequences of the metric step for M10

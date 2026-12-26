@@ -61,7 +61,7 @@ energies of the spin; for ROHF they are the semicanonical ones. There is no ROHF
 An unresolved cut is not a status, because the limit belongs to the caller: the function returns the gap, zero included.
 
 <a id="open-shell-header"></a>
-[`open_shell.hpp`](../../modules/posthf/include/mahoqc/posthf/open_shell.hpp) (M10 part A0, step 1, 2026-12-27) has the arithmetic of the ROHF reference, which was private in `cc` until then: $C^TFC$, the three blocks of [`CC-EQ-026`](../formulation/cc/cc.md#cc-eq-026), the semicanonical step of one spin with its measurements, and the norm of $f_{ia}$, which RHF and UHF use as well. The contract is in the [design of MP2](mp2.md#open-shell-reference). `cc` keeps limits, order, texts and `cc.frozen_core`; no result and no message changed.
+[`open_shell.hpp`](../../modules/posthf/include/mahoqc/posthf/open_shell.hpp) (M10 part A0, step 1, 2026-12-27) has the arithmetic of the ROHF reference, which was private in `cc` until then: $C^TFC$, the three blocks of [`CC-EQ-026`](../formulation/cc/cc.md#cc-eq-026), the semicanonical step of one spin with its measurements, and the norm of $f_{ia}$, which RHF and UHF use as well. The contract is in the [design of MP2](mp2.md#open-shell-reference). `cc` keeps limits, order, texts and `cc.frozen_core`; no result and no message changed. [`posthf::mp2`](mp2.md#rohf-energy) calls the same functions with limits and texts of its own (step 2); a test compares the measured values and the order of both.
 
 [`rank.hpp`](../../modules/posthf/include/mahoqc/posthf/rank.hpp) has the class `InvariantRanks`, which borrows the adaptation and the catalogue and returns a `RankDecision` for four species in any order.
 `RankStatus` is `resolved`, `inconsistent`, `unresolved` (no unique integer in the interval), `unresolved_precision` and `vacuous_allowance` (the character allowance), `product_range` or `sum_range` (integer overflow).
@@ -72,7 +72,7 @@ owns the division by the largest diagonal, the solve and the tests, and returns 
 tested in this order. The limits of the [M3 policy](scf.md#diis-proposed-numerical-test) are $64e$ and $8\sqrt e$. The order is one to eight; any other shape is `internal_error`. Pruning, the retry, the assembly of the
 extrapolated vector and its finiteness stay with the caller. A zero Gram matrix is a rejection; the caller recognizes zero vectors before it forms one.
 
-The per-spin core selection serves all three references; for ROHF `cc` passes it the [semicanonical](#reference) orbitals and energies. The rule of [M7](ci.md) for ROHF, a common core of closed orbitals, is not used here. The rectangular transformation of M6 is **not** reused: it takes one coefficient matrix per spin, evaluates scalar dots and
+The per-spin core selection serves all three references; for ROHF `cc` and, since M10, [MP2](mp2.md#rohf-energy) pass it the [semicanonical](#reference) orbitals and energies. The rule of [M7](ci.md) for ROHF, a common core of closed orbitals, is not used here. The rectangular transformation of M6 is **not** reused: it takes one coefficient matrix per spin, evaluates scalar dots and
 prunes by species, while the dressed blocks need different matrices for creation and annihilation indices and are formed in every iteration.
 
 Public types, all templated over the scalar:
@@ -668,7 +668,7 @@ No system calls beyond those already in `core` and `io`. Sizes and counts are `I
 | Lambda equations, density matrices, gradients, amplitude files | M11 |
 | Density fitting, other backends | their milestones |
 | Symmetry-blocked amplitudes | not planned |
-| Semicanonical MP2 for ROHF | [M10, part A0](mp2.md#rohf-branch), planned; it moves the open-shell part of the [reference](#reference) to `posthf` without a change of any output |
+| Semicanonical MP2 for ROHF | [M10, part A0](mp2.md#rohf-branch), implemented on 2026-12-27, acceptance by the owner open; the open-shell part of the [reference](#reference) moved to `posthf` without a change of any output |
 | A $\mathcal T_1$ diagnostic for UHF and ROHF references | not planned ([reason](../notes/cc/m9-cc-notes.md#t1-notes)) |
 | Iterative triples and beyond | M19 |
 | EOM-CC with [`CC-EQ-024`](../formulation/cc/cc.md#cc-eq-024) | M20 |

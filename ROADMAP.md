@@ -105,12 +105,12 @@ The [plan and the acceptance list](docs/verification/scf.md#metric-step) are in 
 
 <a id="m10-parts"></a>
 **M10**, started on 2026-12-27 with the documents and the symbolic program of part A0. The owner decisions of 2026-12-26 are in the
-[M10 notes](docs/notes/mp2/m10-mp2-gradients-notes.md#scope). Except for these and step 1 of part A0, which is implemented, everything in this table is planned.
+[M10 notes](docs/notes/mp2/m10-mp2-gradients-notes.md#scope). Except for these and part A0, which is implemented, everything in this table is planned.
 Each part brings its own documents before its code, and is reviewed, judged and accepted alone.
 
 | Part | Content | Needs |
 | --- | --- | --- |
-| A0 | Second-order energy of an ROHF determinant: [documents](docs/design/mp2.md#rohf-branch) and [symbolic program](docs/verification/mp2.md#rohf-symbolic) (proposed on 2026-12-26, reviewed and judged); step 1, the open-shell reference moves from `cc` to `posthf` without a change of any output ([implemented](docs/verification/mp2.md#rohf-step-1-results) on 2026-12-27, reviewed and judged); step 2, `rohf` in `mahoqc-mp2` with manual, schema, regression inputs and provenance | M9, metric step |
+| A0 | Second-order energy of an ROHF determinant: [documents](docs/design/mp2.md#rohf-branch) and [symbolic program](docs/verification/mp2.md#rohf-symbolic) (proposed on 2026-12-26, reviewed and judged); step 1, the open-shell reference moves from `cc` to `posthf` without a change of any output ([implemented](docs/verification/mp2.md#rohf-step-1-results) on 2026-12-27, reviewed and judged); step 2, `rohf` in `mahoqc-mp2` with manual, schema, regression inputs and provenance ([implemented](docs/verification/mp2.md#rohf-step-2-results) on 2026-12-27, reviewed and judged; one missed budget awaits a decision of the owner) | M9, metric step |
 | A | [Documents](docs/design/mp2-gradients.md) of the [unrelaxed densities](docs/formulation/mp2/mp2-densities.md) for all three references with a [symbolic program](docs/verification/mp2-gradients.md#symbolic-a) (proposed on 2026-12-26, reviewed and judged); independent verifier with a fixture; common reference, amplitudes, densities | A0 |
 | B | [Documents](docs/design/mp2-gradients.md#response) with [symbolic programs](docs/verification/mp2-gradients.md#symbolic-b) (proposed on 2026-12-26, reviewed and judged); [linear solver](docs/formulation/linalg/minimum-residuals.md) for the [response equation](docs/formulation/gradients/orbital-response.md), frozen–active multipliers, relaxed and energy-weighted density for RHF and UHF | Interface of A |
 | B2 | [Documents](docs/design/mp2-gradients.md#rohf-response) with a [symbolic program](docs/verification/mp2-gradients.md#symbolic-b2) (proposed on 2026-12-27, reviewed and judged); the same for ROHF: one [response equation](docs/formulation/gradients/rohf-response.md) in the common orbitals | A0, B |

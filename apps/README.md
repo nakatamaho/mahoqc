@@ -46,7 +46,7 @@ cmake --install build/dev --prefix <prefix>
 | [`mahoqc-symmetry`](symmetry/main.cpp) | `symmetry` | M4 A–B | [`symmetry.md`](../docs/design/symmetry.md) (geometry, species and optional AO adaptation) | [`mahoqc-symmetry.md`](../docs/manual/mahoqc-symmetry.md) |
 | [`mahoqc-scf-gradient`](scf_gradient/main.cpp) | `scf_gradient` | M5 B | [`gradients.md`](../docs/design/gradients.md#executables) (the M3 SCF followed by the analytic RHF, UHF or ROHF gradient) | [`mahoqc-scf-gradient.md`](../docs/manual/mahoqc-scf-gradient.md) |
 | [`mahoqc-frequencies`](frequencies/main.cpp) | `frequencies` | M5 D | [Hessian and harmonic analysis](../docs/design/gradients.md#hessian-and-frequencies) | [Manual](../docs/manual/mahoqc-frequencies.md) |
-| [`mahoqc-mp2`](mp2/main.cpp) | `posthf` | M6 D | [Conventional MP2](../docs/design/mp2.md) | [Manual](../docs/manual/mahoqc-mp2.md) |
+| [`mahoqc-mp2`](mp2/main.cpp) | `posthf` | M6 D, M10 A0 | [Conventional MP2](../docs/design/mp2.md) | [Manual](../docs/manual/mahoqc-mp2.md) |
 | [`mahoqc-ci`](ci/main.cpp) | `ci` | M7 F | [Configuration interaction](../docs/design/ci.md) | [Manual](../docs/manual/mahoqc-ci.md) |
 | [`mahoqc-cc`](cc/main.cpp) | `cc` | M9 F | [Coupled cluster](../docs/design/cc.md#executable-contract) | [Manual](../docs/manual/mahoqc-cc.md) |
 | [`mahoqc-fcidump`](fcidump/main.cpp) | Converter | M7 F | [Integral export](../docs/design/ci.md#integral-file-converter) | [Manual](../docs/manual/mahoqc-fcidump.md) |

@@ -39,7 +39,7 @@ TOOLS = ROOT / "tools"
 FIXTURES = ROOT / "tests" / "fixtures" / "regression-tools"
 sys.path.insert(0, str(TOOLS))
 
-from mahoqc_regression import cc_checks, ci_checks, density_checks, exact, jsontext  # noqa: E402
+from mahoqc_regression import cc_checks, ci_checks, density_checks, exact, jsontext, mp2_checks  # noqa: E402
 from mahoqc_regression.compare import (ROUNDING_ERROR, compare_with_external_reference,  # noqa: E402
                                        compare_with_self_reference)
 from mahoqc_regression.documents import (CURRENT_VERSIONS, DocumentError, case_name_problem, parse_comparison,  # noqa: E402
@@ -857,7 +857,7 @@ def test_cc_checks() -> None:
             ("alone", wide, None),
             ("with the reduction limit", every(wide, scale(beta + "limit", 8)), "the reduction_limit of beta is not that"),
             ("a defect between both limits", every(wide, put(beta + "defect", between)), "the reduction of beta"),
-            ("below 32 K e", threshold("cc_metric", 0.5), "cc_metric is below")):
+            ("below 32 K e", threshold("cc_metric", 0.5), "the metric limit is below")):
         message = rohf.verdict(change, saved=rohf.changed(change))
         check(f"cc: wider cc_metric {what}", message is None if text is None else
               message is not None and text in message, str(message))
@@ -995,6 +995,140 @@ def test_cc_checks() -> None:
     case.input["symmetry"] = {"enabled": False}
     message = raises(lambda: expected_echo(case, rhf.scalar, output=off), DocumentError)
     check("cc: echo with symmetry off", message is None, str(message))
+
+
+def rohf_mp2(archive: dict, scalar) -> dict:
+    """The archive of `mahoqc-cc` for an ROHF reference as an output of `mahoqc-mp2`: the reference
+    is the same record in both; the energies are made up and consistent."""
+    form = (lambda x: number(repr(x))) if scalar.name in ("binary32", "binary64") else repr
+    d = copy.deepcopy(archive)
+    cc, thresholds = d["results"].pop("cc"), d["thresholds"]
+    core = d["input"].pop("cc")["frozen_core"]
+    d["input"]["mp2"] = {"frozen_core": core, "memory_mib": number("512")}
+    d["warnings"] = list(mp2_checks.WARNINGS)
+    spectrum = cc["reference_checks"]["spectrum"]
+    parts = {"alpha_alpha": -0.25, "beta_beta": -0.125, "same_spin": -0.375, "opposite_spin": -0.5,
+             "singles": -2.0 ** -40, "alpha_singles": -2.0 ** -41, "beta_singles": -2.0 ** -41,
+             "correlation": -0.875 - 2.0 ** -40}
+    parts["total"] = float(exact.real_of_json(d["results"]["energy"]["total"]["value"])) + parts["correlation"]
+    d["results"]["mp2"] = {k: {"value": form(x), "unit": "hartree"} for k, x in parts.items()} | {
+        k: cc[k] for k in ("alpha", "beta", "reference_checks", "semicanonical")} | {
+        "canonical_defect": copy.deepcopy(spectrum["defect"]),
+        "blocks": {k: number("1") for k in ("candidates", "forbidden", "transformed", "batch_width", "peak_payload_bytes")}}
+    gate = spectrum["gate"]["value"]
+    for key in [k for k in thresholds if k.startswith("cc_")]:
+        if key != "cc_metric":
+            del thresholds[key]
+    thresholds |= {"mp2_metric": thresholds.pop("cc_metric"), "mp2_gap": gate,
+                   "mp2_resolution": spectrum["resolution"]["value"],
+                   "mp2_denominator": form(2 * float(exact.real_of_json(gate)))}
+    return d
+
+
+def test_mp2_checks() -> None:
+    """The checks of ROHF results of `mahoqc-mp2` (regression-harness.md, "MP2 checks")."""
+    tree = Tree(ROOT / "regressions")
+    case = tree.load_case("cc-nh2-rohf-core")
+    scalar = exact.parse_scalar_tag("binary64")
+    archive = rohf_mp2(load_file(case.self_reference_path("binary64")), scalar)
+    lithium = tree.load_case("cc-li-rohf-binary128")
+    single = exact.parse_scalar_tag("binary32")
+    message = raises(lambda: mp2_checks.check_record(
+        rohf_mp2(load_file(lithium.self_reference_path("binary32")), single), single), DocumentError)
+    check("mp2: binary32 record", message is None, str(message))
+
+    def mp2(d: dict) -> dict:
+        return d["results"]["mp2"]
+
+    def verdict(change, saved=lambda d: None, files: Path | None = None) -> str | None:
+        document, reference = copy.deepcopy(archive), copy.deepcopy(archive)
+        change(document)
+        saved(reference)
+        result = types.SimpleNamespace(document=document, side_car_directory=files or case.self_reference_files("binary64"))
+        run = types.SimpleNamespace(external=None)
+        return raises(lambda: mp2_checks.check_mp2(run, result, reference), DocumentError)
+
+    def put(key: str, x: float):
+        return lambda d: mp2(d)[key].update(value=number(repr(x)))
+
+    def add(amount: float, *keys: str):
+        def change(d: dict) -> None:
+            for key in keys:
+                shifted(mp2(d)[key], "value", amount)
+        return change
+
+    def every(*changes):
+        def change(d: dict) -> None:
+            for one in changes:
+                one(d)
+        return change
+
+    message = verdict(lambda d: None)
+    check("mp2: record against itself", message is None, str(message))
+    coupling = float(mp2(archive)["reference_checks"]["fock_coupling"]["beta"]["value"].text)
+    bound = coupling ** 2 / float(mp2(archive)["beta"]["gap"]["value"].text)
+    hartree_fock = float(archive["results"]["energy"]["total"]["value"].text)
+
+    def singles(alpha: float, beta: float):
+        """Other singles, with the sums that follow."""
+        both = alpha + beta
+        return every(put("alpha_singles", alpha), put("beta_singles", beta), put("singles", both),
+                     put("correlation", -0.875 + both), put("total", hartree_fock + (-0.875 + both)))
+    for name, change, text in (
+            ("singles missing in the correlation energy", every(put("correlation", -0.875 + 1e-9), put("singles", -1e-9)),
+             "the parts of"),
+            ("correlation without singles", every(put("alpha_singles", -1e-9), put("singles", -1e-9 - 2.0 ** -41)),
+             "the parts of the correlation energy"),
+            ("total without the correlation", lambda d: mp2(d).update(total=d["results"]["energy"]["total"]),
+             "the total energy"),
+            ("total without singles", add(1e-9, "total"), "the total energy"),
+            ("same_spin", add(1e-9, "same_spin"), "the parts of same_spin"),
+            ("singles of one spin", add(-1e-9, "alpha_singles"), "the parts of the singles"),
+            ("a positive part", every(put("beta_beta", 0.125), put("same_spin", -0.125), put("correlation", -0.625 - 2.0 ** -40),
+                                      add(0.25, "total")), "beta_beta is positive"),
+            ("positive singles", singles(2.0 ** -41, -2.0 ** -41), "alpha_singles is positive"),
+            ("singles at the bound", singles(-2.0 ** -41, -0.999 * bound), None),
+            ("singles above the bound", singles(-2.0 ** -41, -1.001 * bound), "the singles of beta are above the bound"),
+            ("singles left out", lambda d: mp2(d).pop("singles"), "results.mp2 has wrong members"),
+            ("no semicanonical orbitals", lambda d: mp2(d).pop("semicanonical"), "results.mp2 has wrong members"),
+            ("a warning left out", lambda d: d["warnings"].pop(), "the warning"),
+            ("a warning twice", lambda d: d["warnings"].append(d["warnings"][0]), "the warning"),
+            ("canonical defect", put("canonical_defect", 1e-9), "defect of the spectrum has two values"),
+            ("gap limit", lambda d: d["thresholds"].update(mp2_gap=number("1e-5")), "gate of the spectrum has two values"),
+            ("resolution", lambda d: d["thresholds"].update(mp2_resolution=number("1e-5")), "resolution of the spectrum"),
+            ("denominator", lambda d: d["thresholds"].update(mp2_denominator=d["thresholds"]["mp2_gap"]), "is not twice"),
+            ("denominator null", lambda d: d["thresholds"].update(mp2_denominator=None), None),
+            ("metric limit", lambda d: d["thresholds"].update(mp2_metric=number("1e-16")), "MP2: the"),
+            ("a number as a string", lambda d: mp2(d)["singles"].update(value="0.0"), "the number form"),
+            ("a check of the reference", lambda d: mp2(d)["reference_checks"].pop("spectrum"), "MP2: reference_checks has wrong"),
+            ("a frozen orbital more", lambda d: mp2(d)["beta"].update(frozen=[number("0"), number("1")]), "the frozen orbitals")):
+        message = verdict(change)
+        check(f"mp2: {name}", message is None if text is None else message is not None and text in message, str(message))
+    # No single without an active occupied orbital.
+    message = verdict(lambda d: mp2(d)["alpha"].update(active_occupied=number("0")))
+    check("mp2: active orbitals", message is not None and "the active orbitals of alpha" in message, str(message))
+    # Against the archive.
+    level = lambda d: shifted(mp2(d)["reference_checks"]["fock_coupling"]["alpha"], "value", 1e-9)  # noqa: E731
+    message = verdict(level)
+    check("mp2: coupling of the archive", message is not None and "alpha fock_coupling differs" in message, str(message))
+    check("mp2: the same change in both", verdict(level, level) is None)
+    message = verdict(lambda d: None, files=SCRATCH)
+    check("mp2: files of the run", message is not None and "missing" in message, str(message))
+    # RHF and UHF have neither the members nor the warnings.
+    closed = tree.load_case("mp2-rhf-water-core")
+    plain = load_file(closed.self_reference_path("binary64"))
+    check("mp2: RHF archive", raises(lambda: mp2_checks.check_record(plain, scalar), DocumentError) is None)
+    for name, change, text in (
+            ("singles of RHF", lambda d: mp2(d).update(singles=mp2(d)["total"]), "wrong members"),
+            ("reference of RHF", lambda d: mp2(d).update(reference_checks=None), "wrong members"),
+            ("warning of RHF", lambda d: d["warnings"].append(mp2_checks.WARNINGS[1]), "the warning")):
+        other = copy.deepcopy(plain)
+        change(other)
+        message = raises(lambda: mp2_checks.check_record(other, scalar), DocumentError)
+        check(f"mp2: {name}", message is not None and text in message, str(message))
+        # The echo of a stored or new output runs the same checks.
+        message = raises(lambda: expected_echo(closed, scalar, output=other), DocumentError)
+        check(f"mp2: {name}, echo", message is not None and text in message, str(message))
 
 
 def test_cc_run() -> None:
@@ -3755,7 +3889,8 @@ GROUPS = (test_json, test_exact, test_side_cars, test_comparison, test_oh_densit
           test_io_interop, test_high_precision, test_exponent_bound, test_review_findings,
           test_integer_specification, test_integer_comparison, test_integer_tree,
           test_expected_error_specification, test_expected_error_tree, test_density_layout,
-          test_density_absent, test_density_checks, test_density_files, test_cc_checks, test_cc_run)
+          test_density_absent, test_density_checks, test_density_files, test_cc_checks, test_cc_run,
+          test_mp2_checks)
 
 # Worker processes for the groups. Most of the run time is spent in the
 # subprocesses of the tools, so the groups run side by side; CTest reserves as
