@@ -412,6 +412,29 @@ As orbital indices $A,B,C,D$ are not nuclei and $K,L$ are not dimensions; $R$ an
 unlike the virtual ones of the [M6 symbols](#mp2-notation), and $X$ is not the orthogonalizer. The operator $P(\cdot)$ always
 has its arguments. $\Omega$ with amplitude indices is a residual. $\mathcal D$ is not the determinant space of M7 and M8.
 
+<a id="m10-notation"></a>
+## Second-order energy of an ROHF determinant (proposed)
+
+M10, part A0, adds the following to the [M6 symbols](#mp2-notation). They hold in the ROHF sections of the MP2 documents. No equation is added here.
+
+| Symbol | Meaning |
+| --- | --- |
+| $I,J,K,L$; $A,B,C,D$; $P,Q,R,S$ | Occupied, virtual and **general** spin orbitals, as in [coupled cluster](#cc-notation); $M$ a frozen one. The older M6 sections use $P,Q$ for holes and $R,S$ for particles |
+| $f_{PQ}$, $f^{\sigma}_{pq}$ | Physical Fock matrix in spin orbitals; spatial matrix of spin $\sigma$ |
+| $\{\cdots\}$ | Normal order with respect to the reference determinant |
+| $\hat H_0$, $\hat W$ | Here with $E_{\mathrm{HF}}$ in $\hat H_0$ and $E_{\mathrm{nuc}}$ in $\hat H$, so that $E^{(1)}=0$ |
+| $t_I^A$, $t_{IJ}^{AB}$ | First-order amplitudes, with signs and normalization of the cluster amplitudes. $t^{(1)}$ names both |
+| $E_{\mathrm S}$, $E_{\mathrm S}^{\sigma}$ | Singles energy and its part of one spin. In coupled cluster $E_{\mathrm S}$ is the same contraction with CCSD amplitudes |
+| $\mathcal Y[\Phi]$ | Second-order functional; $\Phi$ is a function of singles and doubles there, not a configuration |
+| $\hat D_1$, $\hat D_2$ | Costs of substitutions for two zeroth-order operators, not density matrices |
+| $\hat Q$ | Projection on the singles and doubles with active holes and given $N_{\alpha}$, $N_{\beta}$ |
+| $X$ | Products of singles in the correlation energy of the first CCSD step, a number; not the orthogonalizer |
+| $x$, $y$ | The two real numbers of a block between two copies of a conjugate pair |
+| $V$, $U$ | Rotations inside the occupied and the virtual spaces; $U^{\sigma}$ in the design is the whole rotation of a spin, with both blocks |
+| $g_{\sigma}$ | Gap of spin $\sigma$; $g$ without index is the gap limit of the design |
+
+The symbols of the MP2 gradient are settled with its documents. Letters with several meanings already, to be decided there: $\Omega$ (energy-weighted density, CC residual), $D$ and $D^{\sigma}$, $W$, $\Lambda$, $\Theta$.
+
 <a id="metric-notation"></a>
 ## Rounding errors in the overlap metric
 
@@ -597,6 +620,8 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 | Hermite Coulomb integral | $\mathcal R^{(n)}_{tuv}$ | $R_{tuv}$ ([Helgaker, Jørgensen, and Olsen (2000)](../references/bibliography.md#helgaker-jorgensen-olsen-mest), Eq. (9.9.9)); MahoQC uses $R$ for positions and distances |
 
 ## Revision history
+
+- 2026-12-26 (proposed): section [Second-order energy of an ROHF determinant](#m10-notation) for M10, part A0. No equation changes.
 
 - 2026-12-26: section [Rounding errors in the overlap metric](#metric-notation) for the step between M9 and M10. No equation changes.
 

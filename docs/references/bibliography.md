@@ -598,6 +598,61 @@ the [verification record](../verification/ci.md#second-reading).
 - Copy consulted: journal PDF supplied by the owner, page images, 2026-12-24; see the [M9 source notes](../notes/cc/m9-cc-notes.md#papers) for the pages read.
 - Relevance to MahoQC: Basis, geometries, SCF and full CI energies of CH2, Tables I–II, for the published comparison of M9.
 
+<a id="m10-references"></a>
+## ROHF second-order energy (M10, part A0)
+
+The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#rohf-comparison) is in the notes. The papers on MP2 gradients follow with the documents of part A.
+
+<a id="lauderdale-1991"></a>
+### Lauderdale et al. (1991)
+
+- Authors: Walter J. Lauderdale; John F. Stanton; Jürgen Gauss; John D. Watts; Rodney J. Bartlett
+- Title: Many-body perturbation theory with a restricted open-shell Hartree–Fock reference
+- Container: Chemical Physics Letters, 187 (1–2), 21–28, 1991
+- DOI: [`10.1016/0009-2614(91)90478-r`](https://doi.org/10.1016/0009-2614%2891%2990478-r) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 21–23.
+- Relevance to MahoQC: definition of the ROHF second-order energy, (7) and (8).
+
+<a id="lauderdale-1992"></a>
+### Lauderdale et al. (1992)
+
+- Authors: Walter J. Lauderdale; John F. Stanton; Jürgen Gauss; John D. Watts; Rodney J. Bartlett
+- Title: Restricted open-shell Hartree–Fock-based many-body perturbation theory: Theory and application of energy and gradient calculations
+- Container: The Journal of Chemical Physics, 97 (9), 6606–6620, 1992
+- DOI: [`10.1063/1.463664`](https://doi.org/10.1063/1.463664) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 6606–6610, 6616, 6617.
+- Relevance to MahoQC: the same with components, (14), (15), (20), (21); published energy of Li3, table XII.
+
+<a id="knowles-1991"></a>
+### Knowles et al. (1991)
+
+- Authors: Peter J. Knowles; Jamie S. Andrews; Roger D. Amos; Nicholas C. Handy; John A. Pople
+- Title: Restricted Møller–Plesset theory for open-shell molecules
+- Container: Chemical Physics Letters, 186 (2–3), 130–136, 1991
+- DOI: [`10.1016/s0009-2614(91)85118-g`](https://doi.org/10.1016/s0009-2614%2891%2985118-g) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 130–135.
+- Relevance to MahoQC: semicanonical spin orbitals and RMP2, (6)–(16); published energies of NH2, tables 1–3.
+
+<a id="amos-1991"></a>
+### Amos et al. (1991)
+
+- Authors: Roger D. Amos; Jamie S. Andrews; Nicholas C. Handy; Peter J. Knowles
+- Title: Open-shell Møller–Plesset perturbation theory
+- Container: Chemical Physics Letters, 185 (3–4), 256–264, 1991
+- DOI: [`10.1016/s0009-2614(91)85057-4`](https://doi.org/10.1016/s0009-2614%2891%2985057-4) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 259, 260, 263.
+- Relevance to MahoQC: ROMP2, another zeroth-order operator; for the distinction only.
+
+<a id="gauss-1992"></a>
+### Gauss, Stanton and Bartlett (1992)
+
+- Authors: Jürgen Gauss; John F. Stanton; Rodney J. Bartlett
+- Title: Analytic ROHF–MBPT(2) second derivatives (Crossref; the article prints the abbreviations in full)
+- Container: The Journal of Chemical Physics, 97 (10), 7825–7828, 1992
+- DOI: [`10.1063/1.463452`](https://doi.org/10.1063/1.463452) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 7825.
+- Relevance to MahoQC: the second-order equations in any orbitals of the spaces, (1)–(3).
+
 <a id="basis-set-publications"></a>
 ## Original publications of the imported basis sets
 

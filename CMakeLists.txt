@@ -300,6 +300,10 @@ if(Python3_Interpreter_FOUND)
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_mp2.py)
     set_tests_properties(symbolic-mp2-transform PROPERTIES LABELS "M6;posthf;symbolic"
                          SKIP_RETURN_CODE 77)
+    # Second-order energy of an ROHF determinant (M10 part A0, MP2-TR-005 to 012).
+    add_test(NAME symbolic-rohf-mp2
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_rohf_mp2.py)
+    set_tests_properties(symbolic-rohf-mp2 PROPERTIES LABELS "M10;posthf;symbolic")
     # The exact verification of the M7 derivation except the angular-momentum
     # transformations (docs/verification/ci.md, "Mathematical checks"); the
     # long variant extends the exhaustive multiplet counts to ten open shells.

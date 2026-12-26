@@ -16,7 +16,7 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M7 | Configuration interaction | Determinant-based CI: CIS (excited states), CISD, CASCI, and full CI | Done |
 | M8 | Reduced density matrices | 1- to 4-particle reduced density matrices from CI wave functions, with checks of contraction, symmetry, N-representability conditions, and the energy recomputed from them | Done |
 | M9 | CCSD and CCSD(T) | Coupled-cluster singles and doubles on a Hartree-Fock reference, verified against full CI, and the perturbative triples correction (T) | Done |
-| M10 | MP2 gradients | Analytic MP2 gradients (relaxed densities and the response equations they need), with geometry optimization and frequencies through the M5 machinery; MP2 reduced density matrices | Not started |
+| M10 | MP2 gradients | Analytic MP2 gradients (relaxed densities and the response equations they need), with geometry optimization and frequencies through the M5 machinery; MP2 reduced density matrices. RHF, UHF and ROHF references; for ROHF first the second-order energy itself | In progress |
 | M11 | CCSD and CCSD(T) gradients | Analytic CCSD and CCSD(T) gradients (Lambda equations, the triples contributions, and relaxed densities), with geometry optimization and frequencies through the M5 machinery; CCSD and CCSD(T) reduced density matrices | Not started |
 | M12 | PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, energies | Not started |
 | M13 | PM6 corrections | Dispersion and hydrogen-bond corrections to PM6: PM6-DH2 and PM6-D3H4 | Not started |
@@ -103,6 +103,23 @@ prescribes; this does not start M10, which begins after the step.
 
 The [plan and the acceptance list](docs/verification/scf.md#metric-step) are in the verification record.
 
+<a id="m10-parts"></a>
+**M10**, started on 2026-12-27 with the documents and the symbolic program of part A0. The owner decisions of 2026-12-26 are in the
+[M10 notes](docs/notes/mp2/m10-mp2-gradients-notes.md#scope). Apart from those everything in this table is planned; no production code exists.
+Each part brings its own documents before its code, and is reviewed, judged and accepted alone.
+
+| Part | Content | Needs |
+| --- | --- | --- |
+| A0 | Second-order energy of an ROHF determinant: [documents](docs/design/mp2.md#rohf-branch) and [symbolic program](docs/verification/mp2.md#rohf-symbolic) (proposed on 2026-12-26, reviewed and judged); step 1, the open-shell reference moves from `cc` to `posthf` without a change of any output; step 2, `rohf` in `mahoqc-mp2` with manual, schema, regression inputs and provenance | M9, metric step |
+| A | Documents of the gradient for all three references; independent verifier with a fixture; unrelaxed MP2 densities and the amplitude intermediates | A0 |
+| B | Linear solver for the response equation, frozen–active multipliers, relaxed and energy-weighted density for RHF and UHF | Interface of A |
+| B2 | The same for ROHF: one response equation in the common orbitals | A0, B |
+| C | Contraction of one- and two-particle densities with the derivative integrals; gradients of RHF and UHF, then ROHF | A, B; for ROHF B2 |
+| D | MP2 density matrices of orders 1 and 2 in the output; `mahoqc-mp2-gradient` | C |
+| E | `method.correlation: "mp2"` in `mahoqc-optimize` and `mahoqc-frequencies` | D |
+| F | Regression cases and samples, comparisons with PySCF by total energies, second reading of the sources, whole suites once, whole manual, [exit criteria](#exit-criteria) | All |
+
+<a id="exit-criteria"></a>
 ## Exit criteria for every milestone
 
 1. Permitted references are identified and their metadata verified in

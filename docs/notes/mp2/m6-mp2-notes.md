@@ -12,7 +12,8 @@ electrons by default, explicit frozen core, separate unscaled same-spin
 and opposite-spin energies. Block both transformation and summation in
 the working M4 group, including multidimensional species. Neither labels
 on a dense sum nor mandatory reduction to one-dimensional species suffices.
-ROHF does not select a unique perturbation partition; defer ROHF-MP2.
+ROHF does not select a unique perturbation partition; defer ROHF-MP2
+(decided later, for M10: [notes](m10-mp2-gradients-notes.md#scope)).
 No SCS or SOS variants. The [roadmap](../../../ROADMAP.md) leaves gradients,
 densities and natural orbitals to M10. No fitting, Laplace transform,
 local domains or alternatives to canonical orbitals.

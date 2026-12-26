@@ -36,7 +36,10 @@ equation numbers. The prefix meanings are centrally defined here.
 | `CC` | Coupled cluster: CCSD energy and residuals, dressing, spin blocks, closed shell, triples correction, reference orbitals for them (M9) |
 
 `MP2` is introduced for M6 (2026-12-17, proposed); see the
-[M6 notes](../notes/mp2/m6-mp2-notes.md).
+[M6 notes](../notes/mp2/m6-mp2-notes.md). The second-order energy of an ROHF
+determinant (M10, part A0, proposed on 2026-12-26) keeps this prefix; see the
+[M10 notes](../notes/mp2/m10-mp2-gradients-notes.md). Prefixes for gradients and
+response are introduced with their documents.
 
 `CI`, `DET`, `SPN` and `DAV` are introduced for M7 (2026-12-19; settled in
 review, 2026-12-19); see the [M7 notes](../notes/ci/m7-ci-notes.md). `DAV`

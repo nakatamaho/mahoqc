@@ -887,6 +887,36 @@ PySCF was run as a black box through the interface that the [earlier records](..
 The same day Pi, GPT 6.3 Astra reviewed the texts and ran the changed examples again; Pi, Claude Opus 5.6, the model of the implementer, judged the findings and entered the corrections, which have not been reviewed again. None of this is a review or acceptance by a human.
 No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
 
+<a id="mp2-gradients-m10"></a>
+## MP2 gradients (M10)
+
+| Topic | Source references | Notes | Derivation | Normative equations | Symbolic verification | Design | Implementation | Tests | Verification | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ROHF second-order energy (part A0) | [Lauderdale et al. (1991)](../references/bibliography.md#lauderdale-1991) (3)–(8), [(1992)](../references/bibliography.md#lauderdale-1992) (14)–(31), [Knowles et al.](../references/bibliography.md#knowles-1991) (6)–(16), [Gauss, Stanton and Bartlett](../references/bibliography.md#gauss-1992) (1)–(3); [Amos et al.](../references/bibliography.md#amos-1991) (26)–(35) for the distinction; independent derivation | [M10](../notes/mp2/m10-mp2-gradients-notes.md) | [`MP2-EQ-113`](../derivations/mp2/mp2.md#mp2-eq-113)–[`MP2-EQ-121`](../derivations/mp2/mp2.md#mp2-eq-121) | [`MP2-EQ-009`](../formulation/mp2/mp2.md#mp2-eq-009)–[`MP2-EQ-014`](../formulation/mp2/mp2.md#mp2-eq-014) | [MP2-TR-005 to MP2-TR-012](../../tools/symbolic/verify_rohf_mp2.py) | [ROHF branch](../design/mp2.md#rohf-branch) | Planned | Planned | [Plan](../verification/mp2.md#rohf-plan) | Proposed 2026-12-26; reviewed and judged by AI agents; acceptance by the owner open |
+
+2026-12-26, documents of part A0: Pi, Claude Opus 5.6 wrote the documents and the symbolic program from the owner decisions, the pages listed in the [notes](../notes/mp2/m10-mp2-gradients-notes.md#rohf-sources), earlier AI-assisted working material whose statements were checked again, and the existing equations of M3, M6 and M9.
+The papers were read before the derivation was written; it starts from the normal-ordered Hamiltonian and was compared with them afterwards. No sentence, table, listing or pseudocode was copied.
+The same day Pi, GPT 6.3 Astra reviewed the documents. It derived the energy from page images of the papers before it read the draft, compared every equation, and computed NH2 with a program of its own. Pi, Claude Opus 5.6, the model of the drafter, judged the findings in another session and entered the corrections, among them the symmetry of the singles for a conjugate pair of species, the difference between total and correlation energy in [`MP2-EQ-119`](../derivations/mp2/mp2.md#mp2-eq-119), the projection on the active space,
+and further checks in the symbolic program. Pi, GPT 6.3 Astra checked the changes against the first draft, including the new symbolic checks, on 2026-12-26; the wording it proposed was entered by Claude Code. No human has read the sources or the derivation. Nothing is implemented.
+
+<a id="m10-page-disclosure"></a>
+**Disclosure: a page generated from another program.** On 2026-12-26 the AI drafter read the [API page of the MP2 module of PySCF](https://pyscf.org/pyscf_api_docs/pyscf.mp.html). The address is given for the record only; the page is not to be opened again for MahoQC.
+
+- *What it is.* It is generated from comments in the program and describes, besides the interface, internal functions. The records of [M6](../verification/mp2.md#external-mp2) and [M9](../verification/cc.md#external-cc) name the same page as read.
+- *What was seen.* For ROHF, short descriptions of two topics: which blocks are diagonalized, and the expression of the singles. No source link was followed and no source code was seen.
+- *When.* After the first version of the symbolic program, with the energy equations and their checks, had been written and run; before the texts were written.
+- *Affected texts.* The ROHF parts of [notes](../notes/mp2/m10-mp2-gradients-notes.md), [derivation](../derivations/mp2/mp2.md#rohf), [formulation](../formulation/mp2/mp2.md#rohf), [design](../design/mp2.md#rohf-branch) and [verification plan](../verification/mp2.md#rohf-plan).
+- *What was used, according to the drafter.* Names of results and the reference to the paper, for the comparison with PySCF only. The names are no longer in the documents, since only total energies will be compared.
+- *Owner decision, 2026-12-26.* The draft may be used if the event is recorded here and an AI that has not seen the page checks equations and design against the papers.
+- *Check.* Done the same day by the reviewer named above, who has not seen the page. Independence of derivation and design: **passed**. Both topics follow from the cited papers, with blocks, signs and factors, and no choice was found that needs another program as its source. The check cannot confirm the statements about time and use; they rest on the report of the drafter.
+- *Rule from now on.* Only documentation of the user interface of other programs is read, no page that describes internal functions.
+
+<a id="m10-traceback-disclosure"></a>
+**Disclosure: source lines in an error message.** The same day a failed call of PySCF 2.15.1 for an ROHF object printed three source lines in a Python traceback. They pass arguments on and contain no formula. They were seen by the second reader of the preparation of the gradients (Pi, GPT 6.3 Astra, another session than the review above), by the judge of that preparation (Pi, Claude Opus 5.6) and by the orchestrating agent (Claude Code), not by the drafter, the reviewer or the judge of these documents.
+Nothing was used. The owner decided the same day that the work goes on with this record. Traceback lines are suppressed since then in every script that calls the program.
+
+Apart from these two events no source code or generated documentation of internals of another quantum chemistry program was read for this part, and nothing was copied or translated. PySCF was otherwise run as a black box.
+
 ## Black-box validation
 
 M4 part D (2026-12-13 JST): [regressions](../../regressions/M000004/README.md),
