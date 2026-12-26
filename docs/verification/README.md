@@ -52,6 +52,7 @@ subset of it there (the integral tests compare every 10th group,
 | [`cc.md`](cc.md) | Plan (M9, accepted by the owner on 2026-12-24) and results; M9 closed on 2026-12-26: independent determinant verifier, exact cases, invariances, order test of the triples, mutations, published water and CH2 energies, regressions and bounded PySCF comparison; records of parts A to G, closure run and exit criteria |
 | [`gausslet.md`](gausslet.md) | Done (G0): independent filter, refinement, orthogonality, localization and sampling checks |
 | [`gausslet-integrals.md`](gausslet-integrals.md) | Plan and records A–E (G1): map, integrals and Coulomb sum; independent panels, analytic one-dimensional problems, promotion thresholds, bank comparison, exit criteria |
+| [`gausslet-product.md`](gausslet-product.md) | Plan (G2): elements against panels and $1/r$, hydrogenic and two-center energies, error of the diagonal rule by complete integrals, promotion rows, mutations, parts |
 
 <a id="test-run-time"></a>
 ## Test run time

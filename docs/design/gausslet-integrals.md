@@ -410,7 +410,7 @@ A refusal returns no array, also if other exponents have passed.
 | P5 | The halo of the basis stays chosen without $P$; where a small set of sites needs more, the caller sets `Accuracy.more_sites` | A halo chosen with $P$, which enlarges every basis for the pair factors |
 | P6 | The four MPFR-256 tests of the pair factors with sanitizers stay and run for every change of the pair factors | Keeping only index 62, or none |
 | P7 | A point of rule V beyond the certified domain is refused, as in the one-body factors | Accepting it, since rule V does not call the evaluator of the line |
-| P8 | The cross term of a product stays in the field of its first factor; one convention for all fields is decided with G2 | A new convention now |
+| P8 | The cross term of a product stays in the field of its first factor; one convention for all fields is decided with G2. *Decided on 2026-12-26:* it stays with the earlier factor, see the [G2 design](gausslet-product.md#cross-terms) | A new convention now |
 | P9 | A hidden peak is charged where rule V gives the value, not where it is only the comparison for rule U | A charge at every compared node |
 | P10 | Goals of 849 bits and more are refused for $P$ by name | A wider range of the bounds |
 

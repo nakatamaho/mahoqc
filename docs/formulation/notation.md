@@ -450,6 +450,17 @@ own spacing and composed amplitudes $c^s_m$. $\delta_x$ is the uncertainty of a 
 the unit roundoff. $\lambda$ and $\lambda_{\rm e}$ are the assumed errors of the inverse hyperbolic sine and of the
 exponential function in units of the last place.
 
+<a id="product-gausslet-notation"></a>
+## Product basis of gausslets (G2)
+
+In addition to the notation of G1, $\nu=x,y,z$ labels an axis here and not a basis function, and $x$ is again a Cartesian coordinate.
+$\mathbf i,\mathbf j,\mathbf k$ are triples of site positions counted from zero, $n_\nu$ the number of sites of an axis, $j^\nu_0$ its first site label and
+$N=n_xn_yn_z$; $\mu(\mathbf i)$ is the position in a vector. $a,b,c,d$ on coefficients $c_{\mathbf ia}$ label occupied orbitals, $n_o$ of them. $S^\nu$ is the overlap matrix of one
+axis and $\mathcal S$ that of the products, while $S(r)$ with an argument stays the Gaussian sum. $M$ is the undivided interaction, $W$ the diagonal matrix of
+the weights, $q$ a vector of charges and $y=q/w$; the integer $q$ of the sum appears only as an index and $K$ is the number of its terms. $\mathbf m$ and $\mathbf a$ are triples of
+labels of primitives and of their products, $m_{\rm c}$ is the cut of the amplitudes. $t_a$ bounds the norm of what it omits in orbital $a$, $\Lambda_{ab}$ the absolute integral of the discarded density and $\Phi_{ab}$ the potential of $|f_af_b|$; $\tilde S^\nu$ and $E^\nu$ are the overlaps of the kept and of the omitted amplitudes. $\delta_{\mathcal S}$ bounds the defect of the metric, while $\delta$ stays the spacing at a nucleus. $\varepsilon_+=\varepsilon_a+\varepsilon_{\rm r}$ is the upper relative error of the stored sum. $\beta$ bounds the error of the one-electron form, and $\eta$, $\eta_{\rm d}$ are distances from a global minimum. A hat marks a computed array, except in $\hat g$ and $\hat P$, which belong to products of primitives.
+$\Delta E_{\rm d}$ is the error of the diagonal rule at fixed orbitals.
+
 ## Summation convention
 
 MahoQC documentation MUST NOT assume Einstein summation by default. Sums SHOULD be written explicitly, for example
@@ -615,6 +626,7 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 
 ## Revision history
 
+- 2026-12-26: section [Product basis of gausslets](#product-gausslet-notation) for G2. No equation changes.
 - 2026-12-24: section [Coupled cluster](#cc-notation) for M9. No equation changes.
 - 2026-12-21 (reviewed 2026-12-24, accepted 2026-12-24): local
   lattice and filter notation for G0 on the gausslet line. No equation changes.

@@ -44,3 +44,5 @@ stay at this level.
   gausslets and continuous defects (G0).
 - [`gausslet/mapped-integrals.md`](gausslet/mapped-integrals.md): coordinate map,
   mapped basis, one-dimensional integrals and Coulomb sum (G1).
+- [`gausslet/product-basis.md`](gausslet/product-basis.md): product basis, one-body matrix and
+  two-index interaction in factored form (G2).

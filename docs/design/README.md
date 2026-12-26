@@ -49,3 +49,5 @@ mathematics in [`../formulation/`](../formulation/README.md).
   angle solver and precision contract (G0).
 - [`gausslet-integrals.md`](gausslet-integrals.md): map, integrals, pair factors and
   Coulomb sum in the same module (G1).
+- [`gausslet-product.md`](gausslet-product.md): product basis, factored operators and content of
+  the matrix export in a new module `gausslet_product` (G2, not implemented yet).

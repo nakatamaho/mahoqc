@@ -860,6 +860,23 @@ This is evidence of source fidelity only, not a rerun of calculations and not a 
 
 2026-12-26, closure: the whole suites were run by Claude Code; Pi, Claude Opus 5.6 ran the commands of the installation page and wrote the [closure record](../verification/cc.md#closure-run) and the status texts. A separate AI agent (Pi, GPT 6.3 Astra) reviewed the record and these texts, and another (Pi, Claude Opus 5.6) judged the findings and entered the corrections. Implementer, judge and fixer are the same model; the corrections have not been reviewed again. Only documents changed. No equation, code, test, reference value, default or limit changed and no other new literature was used. No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
 
+## Gausslet line (G2)
+
+| Topic | Literature | Notes | Derivation | Formulation | Symbolic checks | Design | Implementation | Tests | Verification | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Product basis, one-body matrix, propagation of errors | results of G1; own bounds | [G2](../notes/gausslet/g2-product-basis-notes.md) | [`GPB-EQ-101`](../derivations/gausslet/product-basis.md#gpb-eq-101)–[`GPB-EQ-105`](../derivations/gausslet/product-basis.md#gpb-eq-105), [`GPB-EQ-114`](../derivations/gausslet/product-basis.md#gpb-eq-114), [`GPB-EQ-111`](../derivations/gausslet/product-basis.md#gpb-eq-111), [`GPB-EQ-112`](../derivations/gausslet/product-basis.md#gpb-eq-112) | [`GPB-EQ-001`](../formulation/gausslet/product-basis.md#gpb-eq-001)–[`GPB-EQ-005`](../formulation/gausslet/product-basis.md#gpb-eq-005), [`GPB-EQ-008`](../formulation/gausslet/product-basis.md#gpb-eq-008) | [Exact steps](../../tools/symbolic/verify_product_gausslet.py) | [G2](../design/gausslet-product.md) | none | none | [Plan](../verification/gausslet-product.md) | documents accepted, not implemented |
+| Two-index interaction, error of the diagonal rule | [White (2017)](../references/bibliography.md#white-2017) (23), (24); [White (2026)](../references/bibliography.md#white-2026) (4)–(6); own error analysis and reference | [G2](../notes/gausslet/g2-product-basis-notes.md) | [`GPB-EQ-106`](../derivations/gausslet/product-basis.md#gpb-eq-106)–[`GPB-EQ-110`](../derivations/gausslet/product-basis.md#gpb-eq-110), [`GPB-EQ-113`](../derivations/gausslet/product-basis.md#gpb-eq-113) | [`GPB-EQ-006`](../formulation/gausslet/product-basis.md#gpb-eq-006), [`GPB-EQ-007`](../formulation/gausslet/product-basis.md#gpb-eq-007), [`GPB-EQ-009`](../formulation/gausslet/product-basis.md#gpb-eq-009), [`GPB-EQ-010`](../formulation/gausslet/product-basis.md#gpb-eq-010) | the same | [G2](../design/gausslet-product.md) | none | none | [Plan](../verification/gausslet-product.md#diagonal-share) | documents accepted, not implemented |
+
+2026-12-26, G2 documents, first draft, AI assistance: Pi, Claude Opus 5.6. Notes, derivations, formulation, design, verification plan and the
+symbolic program were drafted from the documents and public headers of G1, the cited places of two papers, and mathematics. A private prototype
+with the G1 headers gave planning numbers; they are labeled as such and are not verification evidence. No production code.
+A separate AI agent (Pi, GPT 6.3 Astra) reviewed the documents and rejected the first draft. Another run (Pi, Claude Opus 5.6, the model of the drafter) judged the findings, derived the disputed
+bounds again, ran a second private pilot and entered the corrections. GPT 6.3 Astra checked them and rejected three points: the first-order allowance of the cuts, the incomplete uncertainty of the reference, and the rounding of the stored sum. Claude Opus 5.6 judged this
+second list, replaced [`GPB-EQ-113`](../derivations/gausslet/product-basis.md#gpb-eq-113) by an allowance for cuts of any size, tested it with a third private program and entered the corrections.
+No QC implementation consulted, copied, translated or requested from AI; no known relevant prior exposure or external QC comparison.
+GPT 6.3 Astra then confirmed the changed equations and rejected three rules of the plan and the design: the count of charge roundings, a tolerance taken from the spread of the runs, and underflow in products of weights. The orchestrating agent (Claude Opus 5.6) corrected them;
+a last check by GPT 6.3 Astra accepted the documents with one minor change, which is made. The owner accepted them on 2026-12-26.
+
 ## Gausslet line (G1)
 
 | Topic | Literature | Notes | Derivation | Formulation | Symbolic checks | Design | Implementation | Tests | Verification | Status |

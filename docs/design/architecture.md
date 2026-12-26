@@ -19,6 +19,7 @@ threads, and error reporting are specified in
 | 0 | `linalg` | Dense matrix and tensor containers, BLAS/LAPACK dispatch |
 | 0 | `io` | JSON input and output, binary side-car files, schema versions |
 | 1 | `system` | Elements, geometry, charge and multiplicity, nuclear repulsion, rigid-motion (translation and rotation) vectors (M5, owner decision of 2026-12-13) and their orthonormalization (M5, judge decision of 2026-12-13) |
+| 1 | [`gausslet`](gausslet-integrals.md) | One-dimensional gausslets: line, coordinate map, mapped basis, its integrals and the Gaussian sum for the Coulomb kernel (G0, G1) |
 | 1 | `basis` | Slater-type and Gaussian-type basis functions |
 | 2 | `integrals` | One- and two-electron integrals |
 | 2 | [`symmetry`](symmetry.md) | Molecular point groups, geometry projection, representations and adapted AOs |
@@ -26,6 +27,7 @@ threads, and error reporting are specified in
 | 2 | [`optimization`](gradients.md#modules) | Method-independent Cartesian trust-region BFGS geometry optimization behind its own energy-and-gradient provider interface (M5, owner decision of 2026-12-13) |
 | 2 | [`frequencies`](gradients.md#modules) | Method-independent finite-difference Hessian of gradients, mass weighting, projection and harmonic analysis behind its own gradient provider interface, which also returns the energy (M5, owner decision of 2026-12-13; energy required by judge decision of 2026-12-13) |
 | 2 | [`rdm`](rdm.md) | Packed reduced density matrices of orders 1 to 4, contraction, expectation values and N-representability conditions, independent of the method that produces them (M8 part A, reviewed and judged on 2026-12-23) |
+| 2 | [`gausslet_product`](gausslet-product.md) | Product basis of mapped gausslets, factored one-body operator and two-index interaction (G2, owner decision of 2026-12-26; not implemented yet) |
 | 3 | [`scf_gradient`](gradients.md) | Hartree–Fock nuclear gradients and the Hartree–Fock adapters to the provider interfaces of `optimization` and `frequencies` (M5) |
 | 3 | `nddo` | NDDO semi-empirical Hamiltonians |
 | 3 | `dispersion` | Dispersion and related empirical corrections |
@@ -66,7 +68,7 @@ Gram–Schmidt) use plain arrays and keep this so (judge decision of
 `core`, `linalg`, and `system`, and not on each other (owner decision of
 2026-12-13); in layer 3, `scf_gradient` depends on `core`, `linalg`,
 `system`, `basis`, `integrals`, `symmetry`, `scf`, `optimization`, and
-`frequencies`, for whose provider interfaces it supplies adapters ([`gradients.md`](gradients.md#modules)); in layer 4, `ci` depends on `core`, `linalg`, `scf`, `symmetry` and `posthf` ([`ci.md`](ci.md)), of which M7 part A links only `core` and `linalg`. In M8 `rdm` in layer 2 depends only on `core` and `linalg` (part A), and `ci` depends on `rdm` (part B), never the reverse ([`rdm.md`](rdm.md#modules-and-dependencies)). In M9 `cc` in layer 4 may depend on `core`, `linalg`, `scf`, `symmetry` and `posthf`, of which part A links only `core` and `linalg` and part B also `scf` and `posthf`, and not on `ci` or `rdm` ([`cc.md`](cc.md#modules)). The rule is enforced by the CMake target graph: a module links only
+`frequencies`, for whose provider interfaces it supplies adapters ([`gradients.md`](gradients.md#modules)); in layer 4, `ci` depends on `core`, `linalg`, `scf`, `symmetry` and `posthf` ([`ci.md`](ci.md)), of which M7 part A links only `core` and `linalg`. In M8 `rdm` in layer 2 depends only on `core` and `linalg` (part A), and `ci` depends on `rdm` (part B), never the reverse ([`rdm.md`](rdm.md#modules-and-dependencies)). In M9 `cc` in layer 4 may depend on `core`, `linalg`, `scf`, `symmetry` and `posthf`, of which part A links only `core` and `linalg` and part B also `scf` and `posthf`, and not on `ci` or `rdm` ([`cc.md`](cc.md#modules)). `gausslet` in layer 1 depends on `core` and `linalg`; `gausslet_product` in layer 2 on `core`, `linalg`, `system` and `gausslet` ([`gausslet-product.md`](gausslet-product.md#module-and-layering)). The rule is enforced by the CMake target graph: a module links only
 the targets it is allowed to use, and its public headers include only those
 modules' public headers.
 

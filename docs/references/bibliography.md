@@ -30,7 +30,7 @@ Steven R. White, *The Journal of Chemical Physics* **147**, 244102 (2017).
 DOI [10.1063/1.5007066](https://doi.org/10.1063/1.5007066), checked against
 p. 244102-1. G0: Gaussian translates, wavelet labels, orthogonalization
 and the motivation for integral diagonal approximations, Secs. III–VI,
-Eqs. (3)–(25).
+Eqs. (3)–(25). G2: the diagonal rule, Eqs. (23), (24).
 
 <a id="evenbly-white-2018"></a>
 ### Evenbly and White — Representation and design of wavelets using unitary circuits
@@ -75,7 +75,8 @@ DOI [10.1063/5.0360287](https://doi.org/10.1063/5.0360287), checked against
 Crossref and the title sheet. Drafted from arXiv:2609.01459v1; the published version
 was read for G1 on 2026-12-26, and the numbers are its own. G1:
 error of the diagonal rule, pp. 234101-2 to 3 and Table IV; screening by a reference
-density, Eqs. (1)–(3), a later option.
+density, Eqs. (1)–(3), a later option. G2: self-interaction and
+diagonal interaction, Eqs. (4)–(6), and the errors of Table I.
 
 <a id="beylkin-monzon-2005"></a>
 ### Beylkin and Monzón — On approximation of functions by exponential sums

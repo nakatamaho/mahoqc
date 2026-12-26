@@ -113,6 +113,14 @@ the same day: exit criteria 6 and 8 are treated as for G0, the other `long` test
 with sanitizers in G1, and CI runs through a pull request before the acceptance. This
 [run](docs/verification/gausslet-integrals.md#ci-run) succeeded on the same day. G1 accepted
 by the owner on 2026-12-26 at commit `5d5e702`.
+G2 started on 2026-12-26 with
+[documents on the product basis](docs/notes/gausslet/g2-product-basis-notes.md), reviewed
+in four rounds and accepted by the owner the same day with
+[nine decisions](docs/notes/gausslet/g2-product-basis-notes.md#owner-decisions): module
+`gausslet_product` in layer 2, refusal of small weights, one rule for cross terms, shared
+centers for close projections, energies for one and two nuclei only, the shifted inverse
+of the kinetic energy in the library, unchanged test limits, exit criteria 6 and 8 as for
+G0 and G1, and the rule for quoting small errors of the diagonal rule.
 
 ## Milestones
 
