@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <iomanip>
 #include <limits>
+#include <tuple>
 
 namespace {
 using namespace mahoqc;
@@ -85,6 +86,14 @@ template <RealScalar R> void stationarity() {
         check(found == R(limit * R(7) / R(8)) && r.checks.stationarity_limit == limit &&
                   r.checks.stationarity_scale == R(4),
               "stationarity: measured");
+        // f_ia of each spin alone: 2 is virtual for beta and occupied for alpha, so that a
+        // coupling to it is inside a class of one spin and between those of the other.
+        const std::array<R, 2> left{c.q == 2 ? R(0) : R(x * R(7) / R(8)),
+                                    c.p == 2 ? R(0) : R(x * R(7) / R(8))};
+        for (std::size_t s = 0; s < 2; ++s) {
+            check(near<R>(r.checks.fock_coupling[s], left[s], R(R(32) * eps<R>())),
+                  "the coupling f_ia of each spin");
+        }
         m.couple(c.p, c.q, R(x * R(9) / R(8)));
         refused(m, c.name);
         // Before the step, the gap and the cut, all of which are bad here.
@@ -175,6 +184,47 @@ template <RealScalar R> void step() {
             }
         }
         check(found > 0, spin + "metric after the step: never refused");
+        // Two faults at once. Orbitals 0 to 2 are copies of one species and turn as before; 3
+        // and 4 are coupled, but of two species, so that the reduction fails for every k.
+        // The metric is judged before the reduction of its spin, alpha before beta.
+        std::array<Index, 2> named{};
+        for (int k = 1; k <= 64; ++k) {
+            const auto faults = [&](std::optional<std::size_t> unreduced) -> std::string {
+                Handmade<R> m(5, 3, 2, rohf);
+                m.result.coefficients(0, 0) = R(1) + R(80) * eps<R>();
+                couple(m, s, 0, 1, 2, R(R(k) / R(128)));
+                if (unreduced) {
+                    couple(m, *unreduced, 3, 4, 2, R(1) / R(4));
+                }
+                m.label({1, 1, 1, 1, 1});
+                m.adapted.blocks.resize(3);
+                m.adapted.blocks[0].copies = 3;
+                m.result.labels[0] = {{0, 0, 0}, {0, 1, 0}, {0, 2, 0}, {1, 0, 0}, {2, 0, 0}};
+                try {
+                    m.make();
+                } catch (const Error& e) {
+                    return e.what();
+                }
+                return {};
+            };
+            const auto names = [](const std::string& text, const std::string& part) {
+                return text.find(part) != std::string::npos;
+            };
+            const std::string metric = spin + "metric defect after the semicanonical step";
+            const std::string reduction = " semicanonical reduction defect";
+            const std::string alone = faults(std::nullopt), own = faults(s), other = faults(1 - s);
+            const bool bad = names(alone, metric);
+            check(bad ? own == alone : names(own, spin + reduction.substr(1)),
+                  "metric before the reduction of its spin");
+            if (s == 0) {
+                check(bad ? other == alone : names(other, "beta" + reduction),
+                      "metric of alpha before beta");
+            } else {
+                check(names(other, "alpha" + reduction), "reduction of alpha before beta");
+            }
+            ++named[bad ? 1 : 0];
+        }
+        check(named[0] > 0 && named[1] > 0, spin + "two faults: one of the two orders is not met");
     }
     // The limit is that of the spin itself. (3 2|2 3) = 64 lowers f_33 of alpha only
     // and h lifts it back, so that beta alone has a large block.
@@ -214,6 +264,18 @@ template <RealScalar R> void step() {
         check(!m.make().checks.gap[1], "beta without electrons");
         m.label({1, 1, 1, 1});
         refused(m, "beta semicanonical reduction defect");
+    }
+    // One electron in one orbital.
+    {
+        Handmade<R> m(1, 1, 0, rohf);
+        m.level(0, R(-7));
+        const auto r = m.make();
+        check(r.orbitals[0].energies(0) == R(-7) && r.orbitals[1].energies(0) == R(-7) &&
+                  r.space.spins[0].fock(0, 0) == R(-7) && r.space.spins[1].fock(0, 0) == R(-7) &&
+                  r.space.spins[0].counts().occupied == 1 &&
+                  r.space.spins[1].counts().virtuals == 1 && !r.checks.gap[0] && !r.checks.gap[1] &&
+                  r.checks.scale == R(7),
+              "one orbital");
     }
     // Alpha has no virtual orbital and no gap, but its block is reduced and tested,
     // and the core is chosen from the result: (1 3|3 2) couples two open orbitals.
@@ -295,6 +357,41 @@ template <RealScalar R> void step() {
               "metric of the weak orbital after the step");
         check(mahoqc::test::written_defect<R>(m.overlap, m.result.coefficients, 0) > R(5) / R(2) * limit,
               "the written product shows no loss: the test is empty");
+    }
+    // Virtual orbitals (3 +- 4) / sqrt(2), with every element of F over 3 and 4 near the
+    // largest number for one spin and zero for the other: C^T F C of that spin overflows.
+    for (const std::size_t s : {0U, 1U}) {
+        Handmade<R> m(5, 3, 2, rohf);
+        const R half = math::sqrt(R(R(1) / R(2)));
+        const R large = scalar_traits<R>::largest() / R(8) * R(6);
+        for (const auto& [p, q] : {std::pair<Index, Index>{3, 3}, {3, 4}, {4, 4}}) {
+            m.h(p, q) = m.h(q, p) = R(0);
+            m.exchange(p, q, 2, s == 0 ? R(-large) : large);
+            if (s == 1) {
+                m.couple(p, q, large);
+            }
+        }
+        m.result.coefficients(3, 3) = m.result.coefficients(4, 3) = half;
+        m.result.coefficients(3, 4) = half;
+        m.result.coefficients(4, 4) = -half;
+        refused(m, s == 0 ? "nonfinite alpha Fock matrix" : "nonfinite beta Fock matrix");
+    }
+    // Virtual orbitals (12 -5) / 13 and (5 12) / 13 with F = (120 119; 119 -120) t: the diagonal
+    // elements vanish and 169 t between them is too large, which only the step itself notices.
+    for (const std::size_t s : {0U, 1U}) {
+        Handmade<R> m(5, 3, 2, rohf);
+        const R t = scalar_traits<R>::largest() / R(160);
+        for (const auto& [p, q, factor] :
+             {std::tuple<Index, Index, int>{3, 3, 120}, {3, 4, 119}, {4, 4, -120}}) {
+            const R x = R(factor) * t;
+            m.couple(p, q, s == 0 ? R(0) : x);
+            m.exchange(p, q, 2, s == 0 ? R(-x) : x);
+        }
+        auto& c = m.result.coefficients;
+        c(3, 3) = c(4, 4) = R(12) / R(13);
+        c(3, 4) = R(5) / R(13);
+        c(4, 3) = -c(3, 4);
+        refused(m, s == 0 ? "alpha semicanonical step" : "beta semicanonical step");
     }
     // Conditions and limits do not use the energies of the Roothaan operator.
     Handmade<R> m(5, 3, 2, rohf);

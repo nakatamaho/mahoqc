@@ -12,7 +12,8 @@
 // docs/design/cc.md, "Neutral interfaces".
 namespace mahoqc::posthf {
 
-// Fields beside the status have a meaning only for `measured`.
+// Fields beside the status have a meaning only for `measured`; open_shell.hpp names its
+// exceptions.
 enum class ReferenceStatus {
     measured,
     inconsistent,     // shapes or counts

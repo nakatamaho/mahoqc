@@ -47,7 +47,7 @@ The three headers are public, compiled into `posthf` and `scf`, and instantiated
 A numerical or structural failure of the data is a status, not an exception; only the allocation of memory and, for the extrapolation, a violated argument contract throw.
 
 [`reference.hpp`](../../modules/posthf/include/mahoqc/posthf/reference.hpp) measures one spin at a time, so that RHF, UHF and ROHF use the same functions. The caller supplies the orbitals and
-energies of the spin; for ROHF they are the semicanonical ones. There is no ROHF logic in the header.
+energies of the spin; for ROHF they are the semicanonical ones. There is no ROHF logic in the header; since M10 it has a neighbour, [below](#open-shell-header).
 
 | Function | Returns | Left to the caller |
 | --- | --- | --- |
@@ -59,6 +59,9 @@ energies of the spin; for ROHF they are the semicanonical ones. There is no ROHF
 
 `ReferenceStatus` is `measured`, `inconsistent` (shapes or counts), `nonfinite_entry` or `nonfinite_result`; other fields have a meaning only for `measured`. Labels are optional and are read only at a cut.
 An unresolved cut is not a status, because the limit belongs to the caller: the function returns the gap, zero included.
+
+<a id="open-shell-header"></a>
+[`open_shell.hpp`](../../modules/posthf/include/mahoqc/posthf/open_shell.hpp) (M10 part A0, step 1, 2026-12-27) has the arithmetic of the ROHF reference, which was private in `cc` until then: $C^TFC$, the three blocks of [`CC-EQ-026`](../formulation/cc/cc.md#cc-eq-026), the semicanonical step of one spin with its measurements, and the norm of $f_{ia}$, which RHF and UHF use as well. The contract is in the [design of MP2](mp2.md#open-shell-reference). `cc` keeps limits, order, texts and `cc.frozen_core`; no result and no message changed.
 
 [`rank.hpp`](../../modules/posthf/include/mahoqc/posthf/rank.hpp) has the class `InvariantRanks`, which borrows the adaptation and the catalogue and returns a `RankDecision` for four species in any order.
 `RankStatus` is `resolved`, `inconsistent`, `unresolved` (no unique integer in the interval), `unresolved_precision` and `vacuous_allowance` (the character allowance), `product_range` or `sum_range` (integer overflow).
@@ -166,7 +169,7 @@ Metric, defect and gap are measured for both logical spins in every formulation.
 
 - *Order for ROHF:* energy change, orbital gradient, metric of the SCF orbitals; the three blocks of step 2, the one of alpha first and the sum of both spins last; then for alpha and after it for beta the metric and the reduction of step 3; then the gaps of step 4. $L$ and $g$ need the energies of both spins, so no gap is tested before both reductions.
 - *Frozen core.* `check_frozen_core` tests the range from the numbers of electrons alone, for use before the SCF; `make_reference` calls it as well. A split copy and a cut that is not separated are `invalid_input` at `cc.frozen_core`, as in [M6](mp2.md#gates). Alpha is judged completely, copy and separation, before beta. $f_{ia}$ and the stationarity are measured over **all** occupied orbitals.
-- *Semicanonical step.* [`scf::canonicalize`](../../modules/scf/include/mahoqc/scf/scf.hpp) makes the final in-class step of the SCF available: the same function, so that species, conjugate pairs, numbering and labels follow M4. It tests the structure of the labels, not that copies are equivalent. The metric and reduction tests here show that the new orbitals are orthonormal and that $f$ is diagonal in each class; they do not prove that copies are equivalent, that partners are oriented alike or that a label is physically right. That the labels are those of the same SCF run is a precondition.
+- *Semicanonical step.* Since M10 [`posthf::semicanonical_spin`](#open-shell-header) makes the step and measures it; the tests stay here. In it [`scf::canonicalize`](../../modules/scf/include/mahoqc/scf/scf.hpp) makes the final in-class step of the SCF available: the same function, so that species, conjugate pairs, numbering and labels follow M4. It tests the structure of the labels, not that copies are equivalent. The metric and reduction tests here show that the new orbitals are orthonormal and that $f$ is diagonal in each class; they do not prove that copies are equivalent, that partners are oriented alike or that a label is physically right. That the labels are those of the same SCF run is a precondition.
 - *Orbitals.* The result holds for each spin, in every formulation, the energies and labels of all orbitals and the numbers of the frozen and of the active ones. Numbers count from zero.
 - *Labels* must name species of the group and whole copies: rows consecutive from zero, inside one class, each copy number from zero to `copies` minus one exactly once over all retained orbitals of the spin. Copies of different species may interleave and copy numbers may come in any order. For ROHF the classes are those of the SCF, closed, open and virtual, with **both** boundaries. RHF and UHF are tested alike, although no step follows. Without symmetry the labels are empty. Anything else is `internal_error`.
 

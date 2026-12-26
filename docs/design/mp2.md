@@ -8,8 +8,8 @@ For calibration and its limits see the [part C results](../verification/mp2.md#p
 and [review checks](../verification/mp2.md#c-review-results).
 Part A implements the rectangular kernel; part B adds the final-group stream.
 Part C consumes that stream in the library. Part D exposes the library through
-[mahoqc-mp2](../../apps/mp2/main.cpp). ROHF is planned for M10, part A0:
-[ROHF branch](#rohf-branch).
+[mahoqc-mp2](../../apps/mp2/main.cpp). ROHF comes with M10, part A0, whose
+first step is implemented: [ROHF branch](#rohf-branch).
 
 ## Module and lifetime
 
@@ -443,12 +443,12 @@ partition; [M10](#rohf-branch) adds one.
 Gradients, densities and natural orbitals belong to M10.
 
 <a id="rohf-branch"></a>
-## ROHF branch (M10, part A0; planned)
+## ROHF branch (M10, part A0; step 1 implemented)
 
-Proposed on 2026-12-26, reviewed and judged by AI agents, acceptance by the owner open, **not implemented**: today `mahoqc-mp2` refuses ROHF with `unsupported`. Mathematics: [`MP2-EQ-009`](../formulation/mp2/mp2.md#mp2-eq-009)–[`MP2-EQ-014`](../formulation/mp2/mp2.md#mp2-eq-014).
+Proposed on 2026-12-26, reviewed and judged by AI agents, acceptance by the owner open. [Step 1](#open-shell-reference) is implemented (2026-12-27, [results](../verification/mp2.md#rohf-step-1-results)); **step 2 is not**: today `mahoqc-mp2` refuses ROHF with `unsupported`. Mathematics: [`MP2-EQ-009`](../formulation/mp2/mp2.md#mp2-eq-009)–[`MP2-EQ-014`](../formulation/mp2/mp2.md#mp2-eq-014).
 Scope and sources: [M10 notes](../notes/mp2/m10-mp2-gradients-notes.md#scope). Acceptance: [plan](../verification/mp2.md#rohf-plan). RHF and UHF keep every rule, number and message of the sections above.
 
-**Idea.** The doubles of ROHF are those of UHF with other orbitals and energies. The orbitals, checks and core are those that [`cc::make_reference`](cc.md#reference) already makes for ROHF. New are the singles, one sum over a matrix, and the output. The code is therefore made in two steps, each reviewed and committed alone:
+**Idea.** The doubles of ROHF are those of UHF with other orbitals and energies. The orbitals, checks and core are those that [`cc::make_reference`](cc.md#reference) already made for ROHF before this part. New are the singles, one sum over a matrix, and the output. The code is therefore made in two steps, each reviewed and committed alone:
 
 | Step | Content | Visible change |
 | --- | --- | --- |
@@ -460,14 +460,14 @@ The direction is given by the dependency rule: `cc` depends on `posthf`. A secon
 <a id="open-shell-reference"></a>
 ### Step 1: open-shell reference in `posthf`
 
-New header `mahoqc/posthf/open_shell.hpp`, neutral like [`reference.hpp`](cc.md#neutral-interfaces): values and a `ReferenceStatus`, no limits, texts, input paths or CC types. It works on one spin at a time, so that a caller can test between two calls.
+Implemented on 2026-12-27. The header [`open_shell.hpp`](../../modules/posthf/include/mahoqc/posthf/open_shell.hpp) is neutral like [`reference.hpp`](cc.md#neutral-interfaces): values and a `ReferenceStatus`, no limits, texts, input paths or CC types. The step works on one spin at a time, so that a caller can test between two calls. The provisional names of the plan were kept.
 
-| Function (names provisional) | Returns | Left to the caller |
+| Function | Returns | Left to the caller |
 | --- | --- | --- |
-| `over_orbitals(F, C)` | $C^TFC$ | |
-| `open_shell_blocks(f_alpha, f_beta, n_alpha, n_beta)` | Frobenius norms of the three blocks [`CC-EQ-026`](../formulation/cc/cc.md#cc-eq-026) and the largest diagonal element | $d_{\mathrm s}$, the comparison and its order |
+| `over_orbitals(F, C)` | $C^TFC$, for every reference | |
+| `open_shell_blocks(f_alpha, f_beta, n_alpha, n_beta)` | `OpenShellBlocks`: Frobenius norms of the three blocks [`CC-EQ-026`](../formulation/cc/cc.md#cc-eq-026) and, for each spin, the largest magnitude of a diagonal element | $d_{\mathrm s}$, the comparison and its order |
 | `semicanonical_spin(C, F, f, S, blocks, labels, occupied, stage)` | `SemicanonicalSpin` below, from [`scf::canonicalize`](../../modules/scf/include/mahoqc/scf/scf.hpp) over the **full** occupied and the full virtual space | $\tau_X$, the reduction limit, both comparisons, metric first |
-| `occupied_virtual_norm(f, occupied)` | Frobenius norm of $f_{ia}$ over all occupied orbitals | Reporting |
+| `occupied_virtual_norm(f, occupied)` | Frobenius norm of $f_{ia}$ over all occupied orbitals, for every reference | Limit, if there is one; reporting |
 
 | Member of `SemicanonicalSpin<Real>` | Content |
 | --- | --- |
@@ -482,6 +482,17 @@ New header `mahoqc/posthf/open_shell.hpp`, neutral like [`reference.hpp`](cc.md#
 - `cc` keeps its order, texts, `cc.frozen_core` location and types, and builds its active columns, active Fock matrix and frozen density from the object. The arithmetic moves unchanged: same operations in the same order, norms scaled as now. A failure inside the helper is a status that `cc` turns into its present message.
 - The core comes from the existing `select_core`, called with the semicanonical energies and labels.
 
+Clarified in implementation (M10 part A0, step 1):
+
+- *Status of each value.* Every norm except the [scale](#reduction-scale) `block_norm` is a `ReferenceDefect` with its own status, since the caller judges them in its own order: `metric` can be refused before `reduction` is looked at, and a block of alpha before one of beta. The diagonal elements are given for each spin, because the message about one that is not finite names the spin.
+- *Norm of a block that is not finite* although its elements are: `nonfinite_result`, and `value` holds it, unlike in `metric`, which comes from `metric_defect`. `cc` compares it with the limit in the usual order.
+- *Failures inside `scf::canonicalize`* (labels, eigensolver, an operator that is not finite) remain its own errors and pass through; their text names the `stage` of the caller. All others are a status. Matrices whose shapes do not fit give `inconsistent`; for `over_orbitals` this is an `internal_error` of the matrix product.
+- *Elements read.* A block is read as $f_{ia}$, never as $f_{ai}$, and the sum of a norm runs over $i$ inside $a$. This fixes the last digit.
+- <a id="reduction-scale"></a>*Scale of the reduction limit.* `block_norm` is a plain number without a status. It is set only if `reduction` is `measured` or `nonfinite_result`; otherwise shapes or elements failed, and it means nothing. **It can be infinite or NaN although `reduction` is measured**, and the reverse. Example: levels of 3/4 of the largest number of the type are diagonal, so that the reduction is zero; with one of them in each class the combined norm is infinite, with two in one class the norm of that class is infinite and the combination NaN.
+  The caller therefore tests the scale itself before it forms a limit, since $\max(1,\mathrm{NaN})$ is 1 in the code.
+- *What `cc` does with it*, since M9 and unchanged by step 1: an infinite scale gives an infinite limit, which is refused as "nonfinite limit of the … semicanonical reduction defect". A **NaN is not noticed**: the limit becomes $a_K$, and the reference is accepted if its defect is within that. This limit is never larger than one with a finite scale, so that no defect passes that should not, but the printed limit is then not the one defined above. It needs levels near the largest number of the type. [Step 2](#rohf-energy) refuses both.
+- `cc` moves coefficients, Fock matrix, energies and labels out of the object into its own types and still drops the rotation. The largest diagonal element of RHF and UHF is found in `cc`, as before.
+
 <a id="rohf-energy"></a>
 ### Step 2: energy
 
@@ -492,14 +503,14 @@ Order after the common validation of the borrowed data; within a step alpha come
 1. Achieved energy change and orbital gradient, as M6.
 2. Metric defect of the SCF orbitals at most $\tau_X$.
 3. Physical spin Fock matrices with the compensated sums of the SCF run; the three stationarity blocks at most $d_{\mathrm s}$.
-4. Semicanonical step of each spin; metric at most $\tau_X$, then the reduction.
+4. Semicanonical step of each spin; metric at most $\tau_X$, then the reduction. The defect must be finite, then the [scale](#reduction-scale) `block_norm`, which is tested itself and before the limit is formed: infinite **or NaN** is `numerical_failure` "nonfinite limit of the … semicanonical reduction defect" with the spin.
 5. $L$, $d$, $g$ from the [ROHF row of the M9 table](cc.md#reference), with $r$ the largest reduction defect and never the occupied–virtual block; the gap of each spin above $g$.
 6. Core of each spin: whole copies, then a cut above $g$. Errors at `mp2.frozen_core`.
 7. [Slices](#public-m4-handover) of both spins from $C^{\sigma}$ and the new labels, with all M6 tests of projectors, off-species entries and reconstruction in their present limits.
 8. Memory plan, stream and doubles by the **UHF path**: `aa`, `bb` and `ab` with two sets of slices and $\epsilon^{\sigma}$; mask, gates and summation order unchanged.
 9. Singles, sums, total.
 
-Steps 1 to 6 are those of `mahoqc-cc` in its order. The same input must give the same measured values and cores in both programs, bit for bit.
+Steps 1 to 6 are those of `mahoqc-cc` in its order, with one planned exception: `cc` accepts a scale that is NaN. An input that both accept must give the same measured values and cores in both programs, bit for bit.
 
 **Singles.** For each spin one compensated sum over active $i$ ascending and, inside, $a$ ascending, of $f_{ia}\,(f_{ia}/\Delta)$ with $\Delta=-(\epsilon_a-\epsilon_i)$. $\Delta$ must be below $-g$; this follows from step 5 and is tested as an invariant for every pair.
 

@@ -1461,7 +1461,7 @@ The off-species entries never exceed a quarter of their unchanged limit, because
 ## ROHF energy (M10, part A0): plan (2026-12-26)
 
 Proposed by an AI agent before any production code of this part, reviewed by a second and corrected after a judgement by a third; acceptance by the owner is open. For the [design](../design/mp2.md#rohf-branch) in two steps and [`MP2-EQ-009`](../formulation/mp2/mp2.md#mp2-eq-009)–[`MP2-EQ-014`](../formulation/mp2/mp2.md#mp2-eq-014).
-All budgets below are fixed now. A result above its budget is a failure to be explained; no budget is widened afterwards. What exists today is the [symbolic program](#rohf-symbolic); everything else is planned.
+All budgets below are fixed now. A result above its budget is a failure to be explained; no budget is widened afterwards. What exists today is the [symbolic program](#rohf-symbolic) and [step 1](#rohf-step-1-results); everything else is planned.
 
 ### Three questions
 
@@ -1486,6 +1486,7 @@ Result of 2026-12-26 (Python 3.12, and 3.14 in the environment of the CI, about 
 Two faults had passed the first version, a wrong sign of the ladder term of $\hat{\mathcal S}^2$ and missing doubles in rotated orbitals; the review found this, and checks for both were added.
 Not shown: sizes beyond these models, orbitals of a real molecule, rounding, complex orbitals.
 
+<a id="rohf-step-1"></a>
 ### Step 1: extraction of the reference
 
 | Check | Requirement |
@@ -1534,7 +1535,7 @@ In binary32 $B_{\mathrm c}$ is about $10^{-3}$ hartree and shows only a wrong br
 - *UHF equivalence:* one determinant that solves both, with the same occupied spaces for each spin; the spaces are compared first. Limits in the table above.
 - *Core:* different cores of the spins; a cut through a degenerate level, a split copy in **one** spin; all beta orbitals frozen; the control with the core taken before the semicanonical step, which must be refused by the published energy of NH2.
 - *Symmetry:* coupled copies, a degenerate species; mask against dense. A conjugate pair whose $f_{ia}$ between **different rows** is not zero (the test asserts this), in the fixture and in a molecule in $C_3$: symmetry on equals symmetry off. A semicanonical orbital put out of its species by hand is refused by the slices.
-- *Gates:* each test of the reference at its limit and one number beyond it, order of two faults, inverted gap in one spin, denominators of singles just above $-g$, $f_{ia}$ near both ends of the range, a tiny $f_{ia}$ between **inequivalent** species in binary32 that must **not** be refused, nonfinite $f_{ia}$.
+- *Gates:* each test of the reference at its limit and one number beyond it, order of two faults, a [scale of the reduction](../design/mp2.md#reduction-scale) that is infinite and one that is NaN, both refused, inverted gap in one spin, denominators of singles just above $-g$, $f_{ia}$ near both ends of the range, a tiny $f_{ia}$ between **inequivalent** species in binary32 that must **not** be refused, nonfinite $f_{ia}$.
 - *Memory:* the plan equals that of UHF for equal basis size, type and precision, slices, species, mask, core and limit; exact limit accepted, one byte less refused, both in the library test since the input counts whole MiB; same bits for every accepted width.
 - *Program:* new members and their order, both warnings with symmetry on, off and in $C_1$, no new warning for RHF and UHF, nulls, echo, replay of an ROHF restart, all four types, hostile environment; `mp2` stays refused by the other programs.
 - *Unchanged:* every input of `regressions/` and `samples/` against the commit before step 2, bit for bit as in step 1; today none of them asks `mahoqc-mp2` for ROHF.
@@ -1616,3 +1617,79 @@ GCC Debug with sanitizers and GCC Release with all types; GCC Debug with sanitiz
 | Acceptance by the owner | Open |
 
 Step 1 is accepted when its comparison is empty; step 2 when every row above is met or its failure is explained and decided, with manual, schema, harness and provenance in the same commit. ROHF gradients need A0.
+
+<a id="rohf-step-1-results"></a>
+## ROHF energy, step 1: results (2026-12-27)
+
+The open-shell reference is now in [`open_shell.hpp`](../../modules/posthf/include/mahoqc/posthf/open_shell.hpp) and `cc` calls it ([design](../design/mp2.md#open-shell-reference), [plan](#rohf-step-1)). The implementer, a reviewer and a judge, all AI agents, ran the checks below; [who ran what](#rohf-step-1-review) is said at the end.
+
+**Outputs.** The programs of `7fd0632` and the new ones, both GCC Release with all types, on the same computer and kernel (Zen), one thread: 129 runs, **no difference**.
+
+| Program | Runs | Of these other types than binary64 |
+| --- | ---: | --- |
+| `mahoqc-cc` | 38 | binary32 2, binary128 1, MPFR(256) 1 |
+| `mahoqc-mp2` | 21 | binary128 2, MPFR(256) 1 |
+| `mahoqc-ci` | 70 | binary32 2, binary128 2, MPFR(256) 2 |
+
+- These are all inputs of `regressions/` and `samples/` for the three programs, each in its own type and in every type with a stored reference. 110 runs end with a result and 19 with the error that the case expects.
+- Compared: every line of the JSON as text, every written file byte for byte, exit status, standard error. Left out: version, revision, start and wall time.
+
+**Errors and numbers of a reference.** A program outside the repository calls `make_reference` with the [synthetic records](../../modules/cc/tests/handmade.hpp) of the tests, built once with the library of `7fd0632` and once with the new one, GCC Release. It prints, for a refusal, kind, location and text; for a result, every member of `ScfReference`: all checks with their limits, energies, labels, cores, matrices and one-electron integrals.
+Numbers are printed so that they read back to the same value, and NaN, $+\infty$ and $-\infty$ would be told apart; no result contained one. 55216 records in the four types, 37519 results and 17697 refusals; the printed records are **equal**.
+
+| Records | Content |
+| --- | --- |
+| Named, 5216 | Every combination of the three stationarity blocks, also with reduction, gap and split copy at once; metric after the step and reduction for alpha and for beta; gap, split copy and cut of each spin; pairs: metric with reduction of the same, the other and both spins or with the gap, reduction with reduction of the other spin, gap or cut, gap with cut, both gaps, both splits, both cuts, split of alpha with cut of beta and the reverse; elements, norms and a scale that are not finite; an overflow inside the step |
+| Random, 50000 | Two to seven orbitals and all three references with up to four faults, from the size of rounding to that of the levels |
+
+That a named record really has its faults is asserted for each fault without the other: 2928 assertions, equal in both builds. The metric after the step alone is refused in 25 to 41 of 64 rotations, depending on the type.
+A first version of this program left out some members, wrote every number that is not finite alike, and named three kinds of record after faults that they did not have. It was corrected after the review and run again against both libraries; the numbers above are those of the corrected version.
+
+**Tests.** New: [`posthf-open-shell`](../../modules/posthf/tests/test_open_shell.cpp), and with 512 bits `posthf-open-shell-512`. Its matrices are made from chosen energies, couplings and rational rotations, over basis functions that are not orthogonal, so that every expected number is known without the module:
+
+- the blocks of [`CC-EQ-026`](../formulation/cc/cc.md#cc-eq-026) with everything that must not be read set to NaN; the ends of the range; classes without orbitals;
+- the step with rotation, energies, coefficients, Fock matrix and both norms; one orbital; two coupled copies of a species with every species, copy and row of the new labels; a conjugate pair whose $f_{ia}$ between **different rows** is not zero before and after the step;
+- each status of each value alone, and that one does not hide the other; the scale of the reduction limit that is not finite beside an exact reduction, and the reverse.
+
+[`cc-reference`](../../modules/cc/tests/test_reference.cpp) gained checks: metric and reduction failing together, for each spin and across the spins; a Fock matrix that is not finite for one spin only; an overflow inside the step, named with its spin; $f_{ia}$ that differs between the spins; one orbital. No test was removed or weakened.
+
+*Runs.* Tests of the part and of the changed code, selected by name as in the [plan](#rohf-step-1): `cc-reference*`, `cc-ch2*`, `cc-oracle-core*`, `cc-molecules*`, `mp2-*`, `posthf-*`, the executable tests of the three programs, the module boundaries. Four trees side by side on a shared computer, three tests at a time in each; no warning of a compiler, no failed or skipped test, no whole suite and no CTest `regression:*`. The selection contains `ci-precision-nehalem`, which runs the regression tool on one case of `mahoqc-ci`.
+
+| Build | Tests passed | `posthf-open-shell` | `cc-reference` | Longest |
+| --- | --- | ---: | ---: | --- |
+| GCC Debug with sanitizers, binary32 and binary64 | 60 of 60 | 0.07 s | 7.8 s | `cc-executable-water-2R-closed_shell`, 24 s |
+| Clang Release, binary32 and binary64 | 60 of 60 | 0.01 s | 0.3 s | `rdm-executable-oracle`, 2.6 s |
+| GCC Debug with sanitizers, all types | 84 of 84 | 0.28 s; 512 bits 0.25 s | 7.8 s | `cc-reference-mpfr-classes`, 32 s |
+| GCC Release, all types | 84 of 84 | 0.02 s; 512 bits 0.02 s | 0.3 s | `cc-reference-binary128`, 7.2 s |
+
+These are the runs after the corrections of the review. The longest tests are not new; their times depend on the load of the computer. `posthf-open-shell` and `cc-reference` also pass with the OpenBLAS kernels Haswell, Zen, Sandybridge and Nehalem, in the GCC and in the Clang Release build.
+
+**Mutations.** 61 faults, one at a time in scratch copies, GCC Release with all types: 46 before the review, and 15 after it, 10 of them from the review. **All 61 are found by a test of the repository** in its final form: the new test, `cc-reference`, `cc-reference-symmetry` or `cc-ch2`. A clean copy passes, before and after the others.
+In the table "records" is the program above and "runs" the comparison of the 38 runs of `mahoqc-cc`, which was made for the first 46 only.
+
+| Fault | Found by |
+| --- | --- |
+| Norms summed in another order | `posthf-open-shell`, 21 of 38 runs, records |
+| Reduction judged before metric | `cc-reference`, records; no run |
+| Sum of $f_{\mathrm{cv}}$ judged first; nonfinite diagonal of beta not judged; reduction limited by $\tau_X$ (3) | `cc-reference` |
+| Occupied and virtual exchanged in the step, in the reduction or in $f_{ia}$; closed and open exchanged; defect of one class only (6) | `posthf-open-shell`, runs |
+| Labels of the SCF kept or lost; labels, energies or $F$ of alpha used for beta (5) | `cc-reference`, runs |
+| $f_{ia}$, a class, or one of the three blocks set to zero; blocks of the wrong spin; wrong sign or spin in the sum (9) | `posthf-open-shell`, `cc-reference`, runs |
+| $f_{ia}$ between different rows set to zero | `posthf-open-shell` only |
+| Rotation transposed in the coefficients | `posthf-open-shell`, `cc-reference`, runs |
+| Stored rotation transposed or missing; $F$ transposed; number of occupied orbitals missing (4) | `posthf-open-shell` only: `cc` uses none of these, or $F$ is symmetric |
+| $f$ over the SCF orbitals kept; metric of the SCF orbitals, or with the written product; energies from the diagonal of $f$ (4) | `posthf-open-shell` or `cc-reference`, runs |
+| Norm of both blocks incomplete or missing; no scaling; diagonal without magnitude, or of alpha alone (5) | `posthf-open-shell` or `cc-reference`, runs |
+| Status or value of a norm that is not finite; nonfinite elements, shapes and numbers not tested (6) | `posthf-open-shell` |
+| *After the review:* step left early, or $f$ set to zero, for a single orbital (2) | `posthf-open-shell`, `cc-reference` |
+| Copy numbers exchanged, or counted anew in each class; rows exchanged; labels of a conjugate pair dropped (4) | `posthf-open-shell` |
+| Scale missing beside a reduction that is not finite; nonfinite scale replaced by one; defects of the classes added (3) | `posthf-open-shell` |
+| $f_{ia}$ of alpha, or of beta, reported for both spins; block of one spin for the other; reduction used as its own scale; stage without the spin (5) | `cc-reference` |
+| Stage of the caller ignored | `posthf-open-shell`, `cc-reference` |
+
+Not shown: that the orbitals are right for a molecule beyond the existing tests of `cc`, whose results did not change, and equal bits on another computer or with another kernel. `mahoqc-mp2` still refuses ROHF.
+
+<a id="rohf-step-1-review"></a>
+**Review and judgement** (2026-12-27, two further AI agents; no human). The implementer made the comparison of the outputs, the first record program and the first 46 mutations. The reviewer repeated all 129 pairs of runs with a build of its own, also without a difference, and the 84 tests with sanitizers, and found no error in the program.
+Six faults of its own survived the tests, and the record of the errors claimed more than had been printed. The judge corrected the record program and ran it again, added the missing tests and ran the tests and mutations given above. The three programs built after these corrections are the same files, byte for byte, as those compared.
+The review also showed that `cc` does not notice a scale of the reduction limit that is NaN. This is as in M9 and was not changed; the [design](../design/mp2.md#reduction-scale) states it and the rule for step 2.

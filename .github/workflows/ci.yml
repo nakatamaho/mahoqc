@@ -243,6 +243,7 @@ jobs:
             --require cc-memory
             --require cc-molecules
             --require cc-reference
+            --require posthf-open-shell
             --require cc-ch2
             --require cc-ch2-singlet
             --require cc-triples
@@ -557,6 +558,7 @@ jobs:
           --require regression:cc-li-rohf-binary128:binary128
           --require regression:cc-lih-rhf-mpfr:mpfr-256
           --require cc-solver-mpfr
+          --require posthf-open-shell-512
           --require cc-triples-mpfr
           --require cc-executable-results-binary128
           --require cc-executable-results-mpfr-closed
