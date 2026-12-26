@@ -1,6 +1,7 @@
 # G2 design: product basis and Hamiltonian in `gausslet_product`
 
-2026-12-26, accepted by the owner the same day ([owner decisions](../notes/gausslet/g2-product-basis-notes.md#owner-decisions)); nothing of it is implemented yet. [Notes](../notes/gausslet/g2-product-basis-notes.md),
+2026-12-26, accepted by the owner the same day ([owner decisions](../notes/gausslet/g2-product-basis-notes.md#owner-decisions)). Part A is implemented in the
+module [`gausslet_product`](../../modules/gausslet_product), see the [record](../verification/gausslet-product.md#part-a-record) and what the [implementation decided](#implementation-a); parts B to D are not. [Notes](../notes/gausslet/g2-product-basis-notes.md),
 [formulation](../formulation/gausslet/product-basis.md),
 [derivations](../derivations/gausslet/product-basis.md),
 [verification](../verification/gausslet-product.md). It uses the [G1 module](gausslet-integrals.md) through its public headers.
@@ -24,15 +25,15 @@ G2 needs no change of a G1 header.
 
 ## Interfaces
 
-All in `mahoqc::gausslet_product`. The implementation may still adjust names; `Work` is the [preparation type](gausslet-integrals.md#accuracy-goals) of G1.
+All in `mahoqc::gausslet_product`. The names of parts B to D may still change; `Work` is the [preparation type](gausslet-integrals.md#accuracy-goals) of G1.
 
 | Header | Content | Part |
 | --- | --- | --- |
-| `plan.hpp` | `ProductRequest<Real>`; `plan(molecule, request)` returning `ProductPlan<Real, Work>` with three axes, the Gaussian sum and all sizes, without any integral | A |
-| `factors.hpp` | `ProductFactors<Real, Work>`: immutable, owns the factors, weights and records of three axes; `prepare_one_body(plan, line)` (A), `add_interaction(factors)` (B) | A, B |
-| `operators.hpp` | `OneBody`, `KineticInverse` (A), `Interaction` (B): views on the factors with `apply(in, out, workspace)` | A, B |
-| `errors.hpp` | [`GPB-EQ-103`](../derivations/gausslet/product-basis.md#gpb-eq-103), [`GPB-EQ-114`](../derivations/gausslet/product-basis.md#gpb-eq-114), [`GPB-EQ-107`](../derivations/gausslet/product-basis.md#gpb-eq-107) and [`GPB-EQ-111`](../derivations/gausslet/product-basis.md#gpb-eq-111), each source apart, for vectors of the caller | A, B |
-| `dense.hpp` | $h$, $V$ and $\mathcal V$ as `linalg::Matrix` on request | A, B |
+| [`plan.hpp`](../../modules/gausslet_product/include/mahoqc/gausslet_product/plan.hpp) | `ProductRequest<Real>`; `plan<Work>(molecule, request)` returning `ProductPlan<Real, Work>` with three axes, the Gaussian sum and all sizes, without any integral | A |
+| [`factors.hpp`](../../modules/gausslet_product/include/mahoqc/gausslet_product/factors.hpp) | `ProductFactors<Real, Work>`: immutable, owns the factors, weights and records of three axes; `prepare_one_body(plan, line)` (A), `add_interaction(factors)` (B) | A, B |
+| [`operators.hpp`](../../modules/gausslet_product/include/mahoqc/gausslet_product/operators.hpp) | `Workspace<Real>`; `OneBody`, `KineticInverse` (A), `Interaction` (B): views on the factors with `apply(in, out, workspace)`, for the inverse with the shift as first argument | A, B |
+| [`errors.hpp`](../../modules/gausslet_product/include/mahoqc/gausslet_product/errors.hpp) | [`GPB-EQ-103`](../derivations/gausslet/product-basis.md#gpb-eq-103), [`GPB-EQ-114`](../derivations/gausslet/product-basis.md#gpb-eq-114), [`GPB-EQ-107`](../derivations/gausslet/product-basis.md#gpb-eq-107) and [`GPB-EQ-111`](../derivations/gausslet/product-basis.md#gpb-eq-111), each source apart, for vectors of the caller | A, B |
+| [`dense.hpp`](../../modules/gausslet_product/include/mahoqc/gausslet_product/dense.hpp) | $h$ (A), $V$ and $\mathcal V$ (B) as `linalg::Matrix` on request | A, B |
 | `hamiltonian.hpp` | `HamiltonianData<Real, Work>`, the [content of the export](#export) | D |
 
 **Request.** $\gamma_0$, a factor $f_{\rm c}$ with $c_A=f_{\rm c}\gamma_0/Z_A$, $\ell$, the box as a margin $B$ or as an explicit site range for each axis (small sets, tests), the accuracy of the integrals, the request of the Gaussian sum, and for each axis `both` or `first` ([alignment](#centers)). Nothing has a default. The line is a separate
@@ -42,7 +43,7 @@ argument, so bank, width and stages stay explicit. The factors keep a copy of it
 refuse a plan before any cost arises.
 
 **Vectors and order.** A vector is a contiguous `linalg` view of length $N$ with the order [`GPB-EQ-001`](../formulation/gausslet/product-basis.md#gpb-eq-001): $x$ runs fastest. The site label of position $i$ is $j^\nu_0+i$. $T$, $I$ and $P$ are complete symmetric
-column-major matrices. G1 stores several centers one after the other, with the exponent running faster than the center. The builder calls it for one projection at a time, so here the exponent is the last index of every array. The merged term of the sum is the first. Input and output may not overlap. Matrices are real; a complex vector is applied as two real ones.
+column-major matrices. G1 stores several centers one after the other, with the exponent running faster than the center. The builder calls it for one projection at a time, so here the exponent is the last index of every array. The merged term of the sum is the first. Input, output and workspace may not overlap. Matrices are real; a complex vector is applied as two real ones.
 
 <a id="centers"></a>
 ## Centers, core sizes, alignment
@@ -72,7 +73,7 @@ A linear molecule should lie along a coordinate axis. The module does not rotate
 For each term, in the order of increasing exponent, $x$, then $y$ in slices of constant $i_z$, then $z$; every stage is a product of `linalg`. The third stage adds to the result with the weight as factor. The kinetic terms follow the attraction, each as **one** stage and not
 as a product with identities. `KineticInverse` has two such passes with the eigenvectors of the three $T$.
 
-- *Workspace.* Two vectors of length $N$, given by the caller through a type that is made for one plan. The module allocates nothing in an action; the back end and the numbers of multiple precision may.
+- *Workspace.* Two vectors of length $N$, given by the caller through a type that is made for one plan and does not show them. The module allocates nothing in an action; the back end and the numbers of multiple precision may.
 - *Threads.* The module is serial. The back end may use threads, by the [run-time model](runtime-model.md#threads). With one thread results repeat bit for bit. A parallel loop over terms would need one more vector for each block and a fixed order of the partial sums; it is not needed at the measured cost and not part of G2.
 - <a id="rounding"></a>*Rounding.* [`GPB-EQ-111`](../derivations/gausslet/product-basis.md#gpb-eq-111) with the count of the complete action in place of $\nu_{\rm a}$. For $h$, with the stored factors of single nuclei as given arrays, it is $2(n_x+n_y)+(KN_{\rm g}+1)n_z+N_{\rm nuc}+2$: the terms of all $N_{\rm g}$ groups, the kinetic part, and the
   charge and sum in a group of at most $N_{\rm nuc}$ nuclei. For $\mathcal V$ it is $n_x+n_y+Kn_z+8$: on each side two products for the weight and one division. The positive sum is computed on request by the same code with absolute factors. Absolute values are taken **before** groups are formed, and kinetic and attraction parts are added as positive numbers.
@@ -103,9 +104,30 @@ The order in G2 is: the weights $w$, then $x$, $y$, $z$. The term of the weights
 
 All of them inherit the word *estimate* from the records of G1. The error of the diagonal rule is not among them, because it is a property of the model and is [measured](../verification/gausslet-product.md#diagonal-share).
 
-**Refusals.** Before allocation: a request that is not positive and finite; `both` with more than two centers; a count or product of sizes that is not representable; a dense matrix above the limit; $R_{\max}$ too small; a shift $\tau_0$ that is not positive and finite, or for which a computed denominator of [`GPB-EQ-008`](../formulation/gausslet/product-basis.md#gpb-eq-008) is not positive.
+**Refusals.** Before allocation: a request that is not positive and finite; `both` with more than two centers; a count or product of sizes that is not representable; a dense matrix above the limit; $R_{\max}$ too small; a shift $\tau_0$ that is not positive and finite, or for which a computed denominator of [`GPB-EQ-008`](../formulation/gausslet/product-basis.md#gpb-eq-008) is not positive and finite.
 After the integrals of an axis: [`GPB-EQ-007`](../formulation/gausslet/product-basis.md#gpb-eq-007) not met, with axis, site, weight and ratio in the message; or a product of weights outside the normal [range](#rounding). This refuses `add_interaction` only.
-For `rounding`: $\nu\epsilon\ge\frac12$. In an action: wrong length, overlap of input and output, a result that is not finite. Refusals of G1 and of `system` pass through unchanged, except that the axis is named.
+For `rounding`: $\nu\epsilon\ge\frac12$. In an action: wrong length, overlap of any two of input, output and workspace, a result that is not finite. For given arrays: a wrong number of arrays; a matrix element, site or weight that is not finite; an error of a site or a part of an error record that is negative or not finite. For an accessor: an axis, nucleus, term or group that does not exist. Refusals of G1 and of `system` pass through unchanged, except that the axis is named.
+
+<a id="implementation-a"></a>
+## Clarified in implementation (G2 part A)
+
+- *Module.* Templates only, so the library is an interface target without a source file.
+- *Plan.* `ProductPlan` is immutable: it has read access to charges, positions, three `AxisPlan`, the sum, the shared sets, the groups and `ProductSizes`, and only `plan()` makes one. Sets, groups and sizes follow from the nuclei and the axes in the one internal function that forms the object, so they cannot become stale, and the later steps rely on them without another check. A move of a plan or of the factors is a copy, and neither can be assigned, so that none is left incomplete, not even when an allocation fails. A holder replaces the whole object, for example with `std::optional::emplace`. Plan and factors exist only for the pairs of types that G1 prepares. The kind of alignment is `OnSites::both` or `OnSites::first`, the box a `std::variant` of the margin and three ranges of labels.
+  Projections are compared as numbers, so that $-0$ equals $0$.
+- *Sizes.* `factor_bytes` counts $T$, $I$ and the measured overlap of the distinct axes, `grouped_bytes` the added arrays of groups with more than one nucleus, `operations` the attraction and the kinetic part. A plan is refused if any of the sizes is not representable, also the bytes of a dense matrix that nobody has asked for. This is the conservative reading of "a count or product of sizes".
+- *Range of the sum.* The box is spanned by the computed positions of the first and the last site, each moved outward by its radius, and by all nuclei; the diagonal is rounded up. The test comes after the sizes.
+- *Refusals of other modules.* The axis stands in front of the message, for example "Axis y: Alignment lowers the strength below three quarters". For axes that share one set it is the first of them. A molecule without a nucleus is refused by `system` before the plan.
+- *One nucleus in a group.* No array is added; the charge multiplies the weight of the term. This is the one product that the [count](#rounding) has for it.
+- *Construction from given arrays.* `ProductFactors` has a public constructor that takes a plan, a line and the arrays by constant reference, copies them, checks the copies and forms the groups. So no reference that the caller keeps reaches the factors or the line. The transfer without a copy is private and only for arrays that `prepare_one_body` or the positive sum has just made; `prepare_one_body` copies the line as well.
+  The checks cover the number and sizes of the arrays, the values of all matrices, sites and weights, and the errors of the sites and of all records, that of the weights included. The sign and the size of the weights are the condition of `add_interaction`. Not checked: the symmetry of the matrices, the contents of the line, and that both belong to the maps.
+- *Access.* All accessors are constant. The matrices of a temporary object of factors are refused at compile time, as for `linalg::Matrix`; other references follow the lifetime of their object, and the factors must outlive a `OneBody`. A workspace that was moved from is empty and refused.
+- *Shifted inverse.* The object diagonalizes the three $T$ once, and the shift is an argument of each action, because an eigensolver changes it with its energy. The refusals of the shift are therefore made in the action. The shift is taken by value, because it may be an element of the output. The object cannot be copied or moved.
+- *Kinetic part.* `OneBody::kinetic` applies $T$ alone. [`GPB-EQ-114`](../derivations/gausslet/product-basis.md#gpb-eq-114) needs $c\cdot\hat Tc$.
+- *Fields.* `one_body_errors` returns `kinetic`, `metric` and `attraction`; `form` combines them for a unit vector by [`GPB-EQ-114`](../derivations/gausslet/product-basis.md#gpb-eq-114). $\delta^\nu_{\mathcal S}$ is the largest row sum of $\lvert\hat S^\nu-1\rvert$ plus $n_\nu$ times the estimate of an element. Each result is multiplied by $1+2^{-20}$ for the roundings of its own evaluation in `Work`; this is enough for fewer than $2^{30}$ summands, and more are refused.
+  A product of two positive numbers that falls below the normal range of `Work` is replaced by the smallest normal number, also in the conversion of a record. So underflow never makes a field smaller than its formula.
+  The numbers of `sum` are those of the `GaussianSum` in the plan and are not copied.
+- *Overlap.* The two vectors of `Workspace` are private. Every action and `one_body_rounding` compare input and output with both and refuse a common element before anything is written. A reason of a refusal is copied only if it is needed, so an action in binary32 or binary64 allocates nothing.
+- *Rounding.* `one_body_rounding` returns the bound of every element in `Work`. It copies the factors with absolute elements and allocates; it is no part of an action. The factor $\nu\epsilon/(1-2\nu\epsilon)$ is a function of its own, because no basis of a test reaches its refusal.
 
 <a id="export"></a>
 ## Content of the export
@@ -140,4 +162,4 @@ The factors are the distinct $I$ and $P$ that are exported; for two nuclei the a
 | Be | 43, 43, 43 | 79507 | 0.64 MB | 2.8 MB | – | $9.7\times10^8$ | 0.06 s, 0.06 s |
 | LiH, 3.015 bohr | 41, 41, 76 | 127756 | 1.0 MB | 15.7 MB | 4.4 MB | $1.9\times10^9$ | 0.10 s, 0.10 s |
 
-The times are planning data from a [prototype](../notes/gausslet/g2-product-basis-notes.md#prototype) on a loaded host. Preparation is dominated by the pair factors, 16 to 40 s for each distinct axis. Dense $h$ and $\mathcal V$ need $8N^2$ bytes each: 4.3 MB for $9^3$ functions, 20 to 131 GB for the systems above.
+The times are planning data from a [prototype](../notes/gausslet/g2-product-basis-notes.md#prototype) on a loaded host. The module needs the same times for $h$ ([part A record](../verification/gausslet-product.md#part-a-record)). Preparation is dominated by the pair factors, 16 to 40 s for each distinct axis. Dense $h$ and $\mathcal V$ need $8N^2$ bytes each: 4.3 MB for $9^3$ functions, 20 to 131 GB for the systems above.

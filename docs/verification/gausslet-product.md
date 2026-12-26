@@ -1,15 +1,15 @@
 # Verification of G2: product basis and Hamiltonian
 
-Plan of 2026-12-26, accepted by the owner the same day ([owner decisions](../notes/gausslet/g2-product-basis-notes.md#owner-decisions)). Nothing is implemented or verified. All numbers marked *prototype* or *pilot* come from private programs
+Plan of 2026-12-26, accepted by the owner the same day ([owner decisions](../notes/gausslet/g2-product-basis-notes.md#owner-decisions)). Part A is implemented and verified, see its [record](#part-a-record); parts B to D are not. In the plan all numbers marked *prototype* or *pilot* come from private programs
 ([prototype](../notes/gausslet/g2-product-basis-notes.md#prototype), [pilot](../notes/gausslet/g2-product-basis-notes.md#pilot)) and are planning data.
 [Formulation](../formulation/gausslet/product-basis.md), [derivations](../derivations/gausslet/product-basis.md),
 [design](../design/gausslet-product.md). The one-dimensional factors are covered by the [G1 record](gausslet-integrals.md).
 
 ## Correctness questions
 
-**Source fidelity.** The only source statements used are the diagonal rule, read for [G1](gausslet-integrals.md#second-reading), and the self-interaction term of [White (2026)](../references/bibliography.md#white-2026), Eq. (6). A second reader checks the latter.
+**Source fidelity.** The only source statements used are the diagonal rule, read for [G1](gausslet-integrals.md#second-reading), and the self-interaction term of [White (2026)](../references/bibliography.md#white-2026), Eq. (6). A second AI reader (Claude Opus 5.6, 2026-12-26) compared p. 234101-3 with the documents: Eq. (6) agrees with the [self-interaction term](../design/gausslet-product.md#export) after normal ordering, Eq. (5) with [`GPB-EQ-006`](../formulation/gausslet/product-basis.md#gpb-eq-006), and Eq. (4) keeps the one-body matrices complete.
 
-**Mathematics.** The [symbolic program](../../tools/symbolic/verify_product_gausslet.py) checks the exact steps. Its header lists them and names what it does not prove. It is written, but registered with CTest only in part A.
+**Mathematics.** The [symbolic program](../../tools/symbolic/verify_product_gausslet.py) checks the exact steps. Its header lists them and names what it does not prove. It is registered with CTest since part A.
 
 **Implementation.** By the independent oracles, invariances and mutations below.
 
@@ -30,7 +30,7 @@ Plan of 2026-12-26, accepted by the owner the same day ([owner decisions](../not
 The second quadrature and the small sets below cover the shared idea, the map and the contraction.
 
 <a id="quotients"></a>
-The solver of the tests is a small subspace iteration with [`GPB-EQ-008`](../formulation/gausslet/product-basis.md#gpb-eq-008) as preconditioner. It stops at a residual norm $\|\hat Hc-Ec\|\le10^{-7}(\sum_AZ_A)^2$ hartree. Every energy $E$ is a **quotient** $c\cdot\hat Hc/c\cdot c$ of a computed vector, with the inner products in binary128.
+The solver of the tests is a small subspace iteration with [`GPB-EQ-008`](../formulation/gausslet/product-basis.md#gpb-eq-008) as preconditioner. It stops at a residual norm $\|\hat Hc-Ec\|\le10^{-7}(\sum_AZ_A)^2$ hartree. Every energy $E$ is a **quotient** $c\cdot\hat Hc/c\cdot c$ of a computed vector, with the inner products in binary128 (part A: in exact [integer arithmetic](#a-method) by the checker).
 Its uncertainty is $u_E=\beta(c)$ of [`GPB-EQ-114`](../derivations/gausslet/product-basis.md#gpb-eq-114) for the normalized vector, plus the rounding of the action by [`GPB-EQ-111`](../derivations/gausslet/product-basis.md#gpb-eq-111). Two kinds of limits follow:
 
 - *Single energies.* [`GPB-EQ-105`](../derivations/gausslet/product-basis.md#gpb-eq-105) holds for every vector, and the lowest root is not above $E$. These limits need no convergence.
@@ -177,7 +177,7 @@ and the test must be able to see a wrong rule: with the weights of one axis repl
 | Absolute values of the weights in **both** conditions of [`GPB-EQ-007`](../formulation/gausslet/product-basis.md#gpb-eq-007) | injected negative weight of regular magnitude |
 | Interaction diagonalized by the rule also for $V$ | $Z=1$: elements |
 | Later factors without their errors in [`GPB-EQ-101`](../derivations/gausslet/product-basis.md#gpb-eq-101) | injected factors with large errors |
-| Norm 1 in place of the trace | `attraction` bound above its ceiling |
+| Norm 1 in place of the trace | field `attraction` recomputed by the checker ([corrected in part A](#a-findings): the ceiling does not see it) |
 | Exchange error with the sign of the Coulomb error | one orbital, where the parts must combine to one half |
 | Factor $e^{-\lvert\mathbf m-\mathbf m'\rvert^2/(4\rho_s^2)}$ missing | charge of the pair density |
 | Loss counted on one leg only in [`GPB-EQ-113`](../derivations/gausslet/product-basis.md#gpb-eq-113) | small set with one density cut and the other complete, both ways |
@@ -205,3 +205,206 @@ Each part is implemented, reviewed, recorded and committed alone. Only its own t
 - **D, export content and closure.** `HamiltonianData`, a rebuild of all operators from it alone, bitwise equal; rows of the promotion table for the candidate and W432; whole suites; exit review. It promotes nothing.
 
 Exit criteria 6 and 8 of the ROADMAP: G2 adds no executable, input key or output. They are treated as for G0 and G1 (owner decision of 2026-12-26).
+
+<a id="part-a-record"></a>
+## Part A record
+
+2026-12-26, AI assistance: Pi, Claude Opus 5.6. The [probe](../../modules/gausslet_product/tests/test_product.cpp) prints numbers of production only; the [checker](../../tools/symbolic/product_gausslet.py) and the [program for two centers](../../tools/symbolic/solve_two_centers.py) own all expected values.
+Reviewed the same day by Pi, GPT 6.3 Astra; judged and [corrected](#a-review) by Pi, Claude Opus 5.6. A [second check](#a-recheck) and its corrections followed. The times of the pilot are those of the first version and were not measured again. The bounds and energies below are also from it; the comparisons named under the two reviews found no difference in the outputs they cover.
+No header of G1 and no limit of the plan was changed. The limits that part A adds itself are named [below](#a-method).
+
+**Cost pilot**, before the tests were written; one thread, host with other load. The stop limits were 1 s for one application and 1 minute for the preparation of LiH.
+
+| Case | $N$ | Terms | Preparation of $S$, $T$, $I$ and weights, s | One application of $h$ |
+| --- | --- | --- | --- | --- |
+| He, binary64 | 50653 | 95 | 0.54 | 0.031 s |
+| H2, 1.4 bohr | 71874 | 95 | 2.4 | 0.048 s |
+| Be | 79507 | 95 | 0.56 | 0.056 s |
+| LiH, 3.015 bohr | 127756 | 95 | 2.7 | 0.094 s |
+| $3\times4\times5$, two nuclei, binary32; binary64 | 60 | 54; 95 | 0.10; 0.31 | 0.07 ms; 0.11 ms |
+| the same, binary128; MPFR-256, goal $2^{-80}$ | 60 | 95 | 86; 627 | 2.4 ms; 7.6 ms |
+
+<a id="a-method"></a>
+**Method, where the plan left it open.**
+
+- *Panels.* The checker takes the amplitudes, the map and the numerical differentiation of the density from the G1 checker and has its own panels: half a site long, divided at the centers, two Gauss–Legendre rules of 11 and 14 points (22 and 26 in the wide types), and own panels around the center of a sharp Gaussian. The uncertainty is four times the difference of the two rules plus the omitted range. The three axes run in three processes.
+- *$1/r$.* 20 elements for each of two sets, 10 of them diagonal: the asymmetric set at the nuclei, and $2\times3\times4$ functions far from one nucleus with $Z=2$, where the merged term counts. The panels in $\ln\tau$ end at $2^{20}$ and $2^{17}$; the rest is bounded by $\pi/\tau^2$ times the supremum. In
+  [`GPB-EQ-104`](../derivations/gausslet/product-basis.md#gpb-eq-104) the suprema and the integrals beyond $R_{\max}$ are bounded cell by cell; for the absolute integral the second form, the product of the two norms, is enough. The uncertainty must be at most a quarter of the limit.
+- *Quotients.* The probe prints $c$, $\hat hc$, $\hat Tc$ and the bound of the rounding, and the checker forms the inner products with integers. This takes the place of binary128, which Clang and the smaller builds do not have. The common unit of the integers is the last bit of all printed numbers, so the conversion loses nothing. The residual is checked again from the printed vectors with the limit of the plan.
+  The bound $b$ of the rounding is checked from below in every element: [`GPB-EQ-111`](../derivations/gausslet/product-basis.md#gpb-eq-111) gives $b\ge\frac{\nu\epsilon}{1+2\nu\epsilon}(\lvert\hat Tc\rvert+\lvert\hat hc-\hat Tc\rvert)$ for the computed images.
+- *Hydrogen in binary32* ($\gamma=0.5$, sum with $10^{-6}$) has the residual limit $10^{-4}$ hartree, since $10^{-7}$ is below the rounding of the action.
+- *Translation by 1024 bohr* uses the goal $2^{-30}$, in binary32 $2^{-4}$, because positions there are known to about $2^{-43}$ bohr only ([G1](gausslet-integrals.md#part-c-record)). The small translation uses the full goal.
+- *Kinetic action alone*: own limit of $1.01(n_x+n_y+n_z+2)\epsilon$ times the sum of absolute terms.
+- *Axes of H2+*: compared at $\gamma=0.35$. The energy at 0.28 is that along $z$.
+- *Underflow*: vectors of subnormal numbers in binary32 and binary64, for which the relative bound alone is too small.
+
+**Results.** Largest ratios of an error to its limit; the limit is 1. *Forms* are the sums over both vectors of the symmetry test.
+
+| Quantity | binary32 | binary64 | binary128 | MPFR-256 |
+| --- | --- | --- | --- | --- |
+| Elements, stored sum, $3\times4\times5$ | 0.041 | 0.0048; 95 terms 0.0043 | 0.040 | 0.043 |
+| Largest tolerance / ($2^{-30}$ of the largest element) | – | $1.8\times10^{-4}$ | – | – |
+| Uncertainty of the panels / estimate of production | $2.1\times10^{-10}$ | $1.4\times10^{-4}$; three centers 0.009 | $5.1\times10^{-8}$ | $2.7\times10^{-4}$ |
+| Elements, merged centers; three centers | – | 0.0038; 0.0034 | – | – |
+| Elements, $1/r$, near; far | – | 0.0034; $5.2\times10^{-6}$ | – | – |
+| Action, rounding / bound | 0.026 | 0.037 | 0.059 | 0.058 |
+| Forms $u\cdot hv=v\cdot hu$ | 0.0041 | 0.0020 | 0.0072 | 0.0018 |
+| Shifted inverse | $5.9\times10^{-8}$ | $6.6\times10^{-8}$ | $1.2\times10^{-7}$ | $1.1\times10^{-7}$ |
+| Invariances; translation by 1024 bohr | 0.048; 0.27 | 0.0085; 0.12 | – | – |
+
+In the far set the merged term is 106 times the limit, so its loss is visible there and nowhere else (0.35 at the nuclei). The bounds of the rounding are at least 17 times larger than the errors, as worst-case counts are.
+
+**One-electron energies**, binary64, settings of the [plan](#one-electron), 95 terms. *Above the floor* is the distance from the right side of [`GPB-EQ-105`](../derivations/gausslet/product-basis.md#gpb-eq-105).
+
+| Case | $N$ | $E$, hartree | Error, mEh | Above the floor, mEh | $u_E$, hartree | of it rounding | Field `attraction`, hartree | $\delta_{\mathcal S}$ | Applications |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| $Z=1$, $\gamma=0.35$ | 15625 | −0.4999692356 | 0.0308 | 0.0308 | $1.6\times10^{-9}$ | $1.1\times10^{-10}$ | $2.3\times10^{-10}$ | $1.0\times10^{-11}$ | 9 |
+| $Z=1$, 0.28 | 35937 | −0.4999921070 | 0.0079 | 0.0079 | $5.4\times10^{-9}$ | $3.0\times10^{-10}$ | $5.1\times10^{-10}$ | $1.5\times10^{-11}$ | 9 |
+| $Z=2$, 0.35 | 24389 | −1.9998671424 | 0.1329 | 0.1329 | $7.8\times10^{-9}$ | $5.0\times10^{-10}$ | $1.1\times10^{-9}$ | $1.2\times10^{-11}$ | 10 |
+| $Z=2$, 0.28 | 50653 | −1.9999667515 | 0.0332 | 0.0333 | $2.5\times10^{-8}$ | $1.3\times10^{-9}$ | $2.3\times10^{-9}$ | $1.7\times10^{-11}$ | 10 |
+| $Z=4$, 0.35 | 35937 | −7.9994450731 | 0.5549 | 0.5550 | $3.6\times10^{-8}$ | $2.2\times10^{-9}$ | $5.2\times10^{-9}$ | $1.5\times10^{-11}$ | 10 |
+| $Z=4$, 0.28 | 79507 | −7.9998630144 | 0.1370 | 0.1371 | $1.2\times10^{-7}$ | $6.1\times10^{-9}$ | $1.2\times10^{-8}$ | $2.1\times10^{-11}$ | 10 |
+| $Z=1,1$, $R=2$, 0.35, along $x$, $y$, $z$ | 32500 | −1.1025964099 | 0.0378 | 0.0378 | $3.8\times10^{-9}$ | $3.3\times10^{-10}$ | $7.8\times10^{-10}$ | $1.6\times10^{-11}$ | 11 |
+| $Z=1,1$, $R=2$, 0.28 | 72963 | −1.1026245195 | 0.0097 | 0.0097 | $1.1\times10^{-8}$ | $8.3\times10^{-10}$ | $1.7\times10^{-9}$ | $2.3\times10^{-11}$ | 11 |
+| $Z=1,1$, $R=1.4$, 0.28 | 71874 | −1.2842560979 | 0.0131 | 0.0132 | $1.2\times10^{-8}$ | $9.6\times10^{-10}$ | $1.7\times10^{-9}$ | $2.3\times10^{-11}$ | 10 |
+| $Z=3,1$, $R=3.015$, 0.28 | 127756 | −4.8319638448 | 0.0679 | 0.0680 | $1.0\times10^{-7}$ | $6.3\times10^{-9}$ | $1.1\times10^{-8}$ | $2.9\times10^{-11}$ | 13 |
+
+- *Cusp coefficient* at $Z=4$, $\gamma=0.28$ with $u_E$ and $\delta_{\mathcal S}\lvert E\rvert$: 0.01789, limit 0.020. The change by a finer sum, which the [row of the promotion table](#one-electron) adds, is **not** contained; the complete row belongs to part D.
+- *Ratio of the errors* at 0.35 and 0.28: 3.89 to 3.90, 3.99 to 4.00 and 4.05 for $Z=1$, 2 and 4, limits 3 and 5.
+- *Upper limits for two nuclei:* 0.17, 0.22 and 0.51 of the limit for $R=2$, 1.4 and LiH at 0.28.
+- *Axes:* the three energies agree within $5\times10^{-9}$ of their uncertainty.
+- *Convergence:* the second vector, from another start and with a residual a hundred times smaller, changes no energy by more than $4\times10^{-15}$ hartree.
+- *Size of the estimates:* `attraction` is at most $1.2\times10^{-8}$ hartree for the four pilot systems, limit $10^{-6}$.
+- *binary32:* hydrogen at $\gamma=0.5$, $N=4913$: −0.4997317178 against −0.4997316073 in binary64. The estimate of binary32 is 0.0073 hartree, nearly all of it the bound of the rounding. The result is far better than this bound, but nothing proves it, so binary32 supports no energy at 1 mEh.
+
+**Two centers.** The program reproduces $-Z^2/2$ for one nucleus with an empty second focus to 25 digits, and the exchange of the nuclei and the scaling of all lengths. The energies are −1.10263421449494646 ($Z=1,1$, $R=2$), −1.28426924234249966 ($R=1.4$) and −4.83203175981642273 ($Z=3,1$, $R=3.015$) with uncertainties below $10^{-14}$ hartree. The planning value for $R=1.4$ in the notes agrees within $10^{-16}$. The signs of the pivots around each eigenvalue and the final difference of the two separation constants are numerical checks, not proofs.
+
+<a id="a-findings"></a>
+**Finding: the ceiling does not see the norm 1.** The plan expected that `attraction` exceeds its ceiling if the traces in [`GPB-EQ-102`](../derivations/gausslet/product-basis.md#gpb-eq-102) are replaced by the norm 1. It does not: the field grows from $1.16\times10^{-8}$ to $1.79\times10^{-8}$ hartree for Be and from $1.12\times10^{-8}$ to $1.96\times10^{-8}$ for LiH. The errors of the sharp factors fall with the scale of G1, and
+that alone compensates the weights $\omega_q$. The mutation is caught by the checker, which forms the field again from the records and traces and compares within $2^{-18}$. The row of the table is corrected; the ceiling stays as it was. The trace is worth less than two, and the bound remains valid with or without it.
+
+<a id="a-review"></a>
+**Review and corrections.** The review found four major faults of the interface and of one estimate. None of them changed the compared outputs of the pilot. Each was reproduced first; the tests named here stay registered.
+
+| Fault | Correction | Test |
+| --- | --- | --- |
+| A vector inside the workspace gave a wrong action without an error | the buffers are private, and an overlap with either is refused | group `refusals`, 14 cases: both buffers, input and output, action, kinetic part, inverse, and the bound of the rounding |
+| The shift of the inverse was read again after the output was written; an infinite largest denominator gave zero | shift by value; the largest denominator must be finite | `refusals` |
+| The field `attraction` could underflow to zero for a positive formula | a positive product below the normal range counts as the smallest normal number, in all fields and in the conversion of a record | group `lost`, all types |
+| A plan could be changed after its checks | plans are immutable; values and records of given arrays are checked | `refusals`, and assertions at compile time in the probe |
+
+Smaller corrections: an action in binary32 or binary64 allocates nothing (counted in the probe, except with sanitizers); the checker tests the bound of the rounding of the energies from below, converts without loss, and applies the planned limit to the residual; two cases with a factor of the core sizes other than one; the wording on the cusp coefficient and on the pivots.
+*Unchanged results:* the reviewed and the corrected probe were run on the same input with the reviewed checker. All 300 MB of output in binary32 and binary64, with all elements, actions, bounds, fields, vectors and images of the energies, agree in every byte, without an exception (Clang). So do four energies, the elements and actions with GCC, and four groups in binary128. MPFR was not compared, and times are not part of the comparison.
+
+<a id="a-recheck"></a>
+**Second check and corrections**, the same day: checked by Pi, GPT 6.3 Astra, judged and corrected by Pi, Claude Opus 5.6. Two major faults remained in the interface. Both were reproduced, and each test fails on the code before the correction.
+
+| Fault | Correction | Test |
+| --- | --- | --- |
+| An assignment of a plan that ran out of memory left 14 exponents with 6 weights | a plan cannot be assigned, like the factors | assertions at compile time in the probe |
+| A reference to the arrays, kept by the caller of the public constructor, changed the factors after their checks | the constructor and `prepare_one_body` copy what they are given, the line included; the transfer without a copy is private | `refusals`: values, records, a site, a weight and three numbers of the line are overwritten through kept references; action, fields and line stay the same |
+
+Smaller corrections: values and errors of the sites and weights are checked as well; term and nucleus are checked before the first access; no matrix view of a temporary object; statements of this record on the comparison and on the runs.
+*Unchanged results:* with GCC Release in binary64 the elements, the actions, all one-electron energies, merged and three centers and the grouped geometries, 291 MB from the probes before and after, agree in every byte.
+
+**Mutations.** 59 faults, each on its own scratch copy of the code after the first corrections, built with Clang; every one failed at a named check, and the same checks pass without it.
+
+| Fault | Failed check, error / limit |
+| --- | --- |
+| $z$ fastest before $y$ in the action | action, $2\times10^{13}$ |
+| the same in the dense builder | elements, $2\times10^{11}$ |
+| $T^z$ missing in the dense builder; $T^x$ doubled in the action | elements, $2\times10^{12}$; action, $2\times10^{13}$, and the ratio of errors for $Z=1$ |
+| Sign of the attraction, dense; action | elements; action |
+| Charge of the last nucleus used for all | elements; action |
+| Merged position in the integrals; in the plan | elements of the merged set, $4\times10^6$; centers |
+| $c_A$ in place of $c_B$ in the merging test | centers |
+| Groups by one projection only | action of the bent molecule |
+| Merged term of the sum omitted | elements against $1/r$, far set, 56 |
+| Later factors without errors | declared errors, field `attraction` |
+| Norm 1 in place of the trace | field `attraction`, recomputed ([finding](#a-findings)) |
+| Absolute values after grouping | groups that cancel |
+| Shift omitted | shifted inverse, $5\times10^3$ |
+| Repulsion on the diagonal of $h$ | elements |
+| Attraction diagonal, dense; action | elements; action, and the ratio of errors for $Z=1$ |
+| *Not in the plan:* range of the sum not tested; dense limit off by one byte; limit $\frac12$ of the count accepted; overlapping vectors; results that are not finite | refusals |
+| $1+\delta_{\mathcal S}$ left out; product of the defects left out | declared errors, fields `form` and `metric` |
+| $N_{\rm g}$ or $N_{\rm nuc}$ left out of the count | count of the roundings |
+| Factors shared by axes with other projections; other sites | centers; declared errors |
+| No allowance for underflow | underflow |
+| Largest core first; `both` ignored; tie of the groups decided the other way | centers |
+| *After the review:* no test of the workspace, only of its first buffer, or none in the bound of the rounding | refusals |
+| Shift by reference; largest denominator not tested; text of a refusal always copied | refusals |
+| Products below the range kept, everywhere or in one of the three terms, the record, its square or `form` | products below the range, group `lost` |
+| Sizes of a plan writable; plan constructible from its parts; types that do not belong together | compilation of the probe |
+| Plan emptied by a move; one set of factors or one record missing; NaN or a negative error accepted; $2^{30}$ summands accepted | refusals |
+| Factor of the core sizes left out | centers |
+| Bound of the rounding zero, or a tenth, for more than 1000 functions | energies |
+
+After the second check, 24 faults on scratch copies of the code with its corrections, all caught: the ten of the table above whose code or check changed (second charge, absolute values after grouping, sizes writable, plan from its parts, plan emptied by a move, number of sets, number of records, finite values, valid records, types), and 14 new ones:
+
+| Fault | Failed check |
+| --- | --- |
+| Plan assignable; view of a temporary, for each of three accessors | compilation of the probe |
+| Arrays adopted in place of copied; line adopted by the constructor, or by `prepare_one_body` | refusals |
+| Term not checked, or one too many accepted; nucleus of a charge not checked | refusals |
+| Site, error of a site, weight, or record of the weights not checked | refusals |
+
+The rows of the table of the plan on weights, $\mathcal V$, pair densities and charges belong to parts B and C.
+
+**Failures on the way.** No failure of production against an oracle occurred. Three checks of the checker itself had to be corrected before they passed, without a change of a limit of production: the steps of the numerical derivatives and the omitted range were too coarse for the wide types, and the omitted range for sites far from a nucleus. The first form of the test for groups that cancel contained the kinetic energy, which hid the fault; a mutation showed it.
+
+**Runs.** Development host with other load, private image with Ubuntu 26.04, low priority, 16 tests at a time. Selection: `symbolic-product-gausslet` and all `gausslet-product-*`, with the tests that prepare their line data. Final code after the second check, in every build. Release and sanitizers ran at the same time, as did other jobs of the host.
+
+| Build | Tests passed | Wall time, s |
+| --- | --- | --- |
+| GCC Release, all types, `long` | 49 of 49 | 363 |
+| GCC Debug with sanitizers, all types, `long` | 46 of 46 | 1160 |
+| Clang Release, binary32 and binary64 | 30 of 30 | 27 |
+| GCC Debug, binary32 and binary64 | 27 of 27 | 36 |
+
+None was skipped. Every test that took more than 10 s in at least one build, in s; `long` tests in bold, a dash where the test is not registered:
+
+| Test | GCC Release | Sanitizers | Clang Release | GCC Debug |
+| --- | --- | --- | --- | --- |
+| `gausslet-product-256-refusals` | **92** | **1110** | – | – |
+| `gausslet-product-256-atom` | **49** | **654** | – | – |
+| `gausslet-product-256-elements` | **345** | – | – | – |
+| `gausslet-product-256-actions` | **324** | – | – | – |
+| `gausslet-product-256-injected` | **20** | **263** | – | – |
+| `gausslet-product-53-energy-lih` | 12 | **243** | 9.7 | – |
+| `gausslet-product-53-energy-h2` | 6.7 | **207** | 6.5 | – |
+| `gausslet-product-53-energy-h2-2` | 7.0 | **207** | 6.8 | – |
+| `gausslet-product-53-energy-axes` | 5.4 | **166** | 5.3 | 22 |
+| `gausslet-product-256-lost` | **161** | – | – | – |
+| `gausslet-product-256-centers` | 10 | **144** | – | – |
+| `gausslet-product-113-elements` | **70** | **114** | – | – |
+| `gausslet-product-53-energy-4` | 5.5 | **112** | 6.4 | 17 |
+| `gausslet-product-113-actions` | **53** | **101** | – | – |
+| `gausslet-product-53-energy-2` | 3.7 | **98** | 3.9 | 14 |
+| `gausslet-product-53-near` | **66** | **97** | – | – |
+| `gausslet-product-53-energy-1` | 2.9 | **81** | 2.9 | 12 |
+| `gausslet-product-53-invariances` | 1.5 | **76** | 2.0 | 9.6 |
+| `gausslet-product-53-full` | **36** | **53** | – | – |
+| `gausslet-product-53-distant` | **39** | **45** | – | – |
+| `gausslet-product-53-translations` | 0.9 | **43** | 1.1 | 4.3 |
+| `gausslet-product-24-invariances` | 0.9 | **26** | 1.1 | 3.6 |
+| `gausslet-product-53-three` | 9.7 | **25** | 7.9 | 10 |
+| `gausslet-product-53-linear` | 0.8 | **24** | 0.9 | 3.6 |
+| `gausslet-product-53-groups` | 0.9 | **23** | 0.8 | 4.2 |
+| `gausslet-product-24-hydrogen` | 0.6 | 22 | 0.7 | 3.2 |
+| `gausslet-product-53-actions` | 0.7 | 21 | 0.8 | 3.0 |
+| `gausslet-product-53-merged` | 17 | **20** | 12 | 13 |
+| `gausslet-product-113-refusals` | **8.6** | **18** | – | – |
+| `gausslet-product-53-elements` | 8.6 | 16 | 7.1 | 9.1 |
+| `gausslet-one-body-line-53` | 1.5 | 2.6 | 14 | 14 |
+| `gausslet-product-113-atom` | 6.7 | **13** | – | – |
+| `gausslet-product-24-translations` | 0.5 | **12** | 0.5 | 1.8 |
+| `gausslet-product-24-groups` | 0.6 | **11** | 0.6 | 1.8 |
+| `gausslet-product-24-elements` | 7.4 | 11 | 6.9 | 7.6 |
+| `gausslet-one-body-line-256` | 2.7 | 10 | – | – |
+
+*MPFR with sanitizers.* The elements and the action on $3\times4\times5$ functions run in Release only. An earlier run with sanitizers was stopped after about 13 minutes, before they ended; from the time of one atom (13 times that of Release) more than an hour is expected for each, above the limit of 30 minutes. One atom and the declared errors on one function per axis cover MPFR with sanitizers, and the same two tests run with sanitizers in binary128. The products below the range (`lost`) were stopped by hand after about 20 minutes with MPFR and sanitizers, without a result, and are no longer registered there; exact numbers with exponents near $2^{30}$ are slow. This was no timeout. In that earlier run 46 of 47 started tests had passed, the last one after 1008 s, and there is no summary of CTest. `lost` runs in Release for MPFR and with sanitizers in the other types. The owner accepted Release only for these three MPFR tests (elements, action, `lost`) on 2026-12-26.
+
+*Kinds.* With sanitizers the energies, the invariances, the grouped geometries, merged and three centers and most high-precision tests are `long`. The energies of LiH and H2 are also `long` in Debug builds without sanitizers, where H2 took 27 s alone and 35 s next to other tests before; so they are not registered in a Debug build without the option for `long` tests. The complete sum of 95 terms and both comparisons with $1/r$ are `long` everywhere.
+
+*Not covered by part A:* the interaction, the rows of the promotion table for the margin and $\ell$, other banks, energies for nuclei off the sites. The factors were prepared with the line W652 only. CI has not run this part.

@@ -67,7 +67,7 @@ $$
 $$
 
 The first entries hold for exact integrals of orthonormal functions. For stored functions multiply them by $1+\|S-1\|$. If the trace is taken from the computed matrix, add $ne$; for the norm of the computed matrix add $ne$ once more. The traces matter: they fall with $\zeta$ for a sharp factor, and stay finite for a broad one.
-Without them the large weights $\omega_q$ of the sharp terms would make the next bound useless.
+Without them the next bound can lose sharpness, because the sharp terms have large weights $\omega_q$. For the [pilot systems of G2](../../verification/gausslet-product.md#a-findings) this is a factor below two.
 
 With $m^\nu_{Aq}$ and $\epsilon^\nu_{Aq}$ the two bounds for $\hat I^\nu(\zeta_q,R^\nu_A)$, summed over all terms:
 

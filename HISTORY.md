@@ -121,6 +121,9 @@ in four rounds and accepted by the owner the same day with
 centers for close projections, energies for one and two nuclei only, the shifted inverse
 of the kinetic energy in the library, unchanged test limits, exit criteria 6 and 8 as for
 G0 and G1, and the rule for quoting small errors of the diagonal rule.
+G2 part A (plan and one-body operator, module `gausslet_product`) was implemented on
+2026-12-26 ([record](docs/verification/gausslet-product.md#part-a-record)). The same day the owner
+decided that its three heaviest MPFR tests run in Release only.
 
 ## Milestones
 
