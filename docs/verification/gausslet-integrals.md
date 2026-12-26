@@ -1200,7 +1200,7 @@ the [two-leg expansion](../derivations/gausslet/mapped-integrals.md#both-legs), 
 <a id="exit-criteria"></a>
 ### Exit criteria of G1
 
-The numbers are those of the [ROADMAP](../../ROADMAP.md). The exit review of 2026-12-26 (Pi, GPT 6.3 astra) accepted part E with minor changes, which are made, and found G1 not ready because of two items: the second reading, and the decision of the owner on criteria 6 and 8. Both have been settled since. G1 is not marked as done; the owner decides.
+The numbers are those of the [ROADMAP](../../ROADMAP.md). The exit review of 2026-12-26 (Pi, GPT 6.3 astra) accepted part E with minor changes, which are made, and found G1 not ready because of two items: the second reading, and the decision of the owner on criteria 6 and 8. Both have been settled since. The owner accepted G1 on 2026-12-26.
 
 | Criterion | State | Evidence or gap |
 | --- | --- | --- |
@@ -1213,7 +1213,19 @@ The numbers are those of the [ROADMAP](../../ROADMAP.md). The exit review of 202
 | 7. Provenance | met | [Derivation map](../provenance/derivation-map.md) |
 | 8. Manual | does not apply | G1 adds no executable, input key, output, warning or error of a program. The criterion does not apply for this reason, as for G0 (owner decision of 2026-12-26) |
 
-*Also open:* no CI run and no run on a second host for any part of G1. CI starts for pushes to `main` and for pull requests, not for this branch. By owner decision of 2026-12-26 a pull request is opened for a CI run before the acceptance. The amendments for the G numbers are still due before the first G regression, sample or executable.
+*Also open:* the tests labelled `long` have run on the development host only. The amendments for the G numbers are still due before the first G regression, sample or executable.
+
+<a id="ci-run"></a>
+**CI run of 2026-12-26.** CI starts for pushes to `main` and for pull requests, not for this branch. By owner decision a draft pull request was opened for it before the acceptance. Run 51900220855 tested commit `5d5e702`, which contains G1 and the main line up to M9, on hosted runners with Ubuntu 26.04. Every job that ran succeeded:
+
+| Job | Tests passed | of these named `gausslet-*` | Time of the tests (s) |
+| --- | ---: | ---: | ---: |
+| `checks` (binary32 and binary64) | 594 of 594 | 60 | 1918 |
+| `clang` (binary32 and binary64) | 594 of 594 | 60 | 1133 |
+| `full` (all scalar types, sanitizers) | 797 of 797 | 60 | 7763 |
+| `full-release` (all scalar types) | 841 of 841 | 104 | 1155 |
+
+The slowest `gausslet-*` test of `full` took 36 s. The whole job took 138 min of its limit of 180 min. The job `long` does not run for pull requests and was skipped, so no `long` test of G1 has a second host. 44 of the `gausslet-*` tests of `full-release` are not among those of `full`; for the pair factors `full` ran 2 tests and `full-release` 18. The other checks of the pair factors with sanitizers are those of the [development host](#part-e-runs).
 
 <a id="handoff-g2"></a>
 *Carried to G2:*

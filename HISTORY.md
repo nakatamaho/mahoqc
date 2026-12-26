@@ -110,8 +110,9 @@ sanitizers. Exit review of G1 on 2026-12-26: part E accepted with minor changes.
 [second reading](docs/verification/gausslet-integrals.md#second-reading) of the
 sources followed, with corrected citations and no changed equation. Owner decisions of
 the same day: exit criteria 6 and 8 are treated as for G0, the other `long` tests need no run
-with sanitizers in G1, and CI runs through a pull request before the acceptance. G1 awaits
-this run and the owner's acceptance.
+with sanitizers in G1, and CI runs through a pull request before the acceptance. This
+[run](docs/verification/gausslet-integrals.md#ci-run) succeeded on the same day. G1 accepted
+by the owner on 2026-12-26 at commit `5d5e702`.
 
 ## Milestones
 

@@ -1,6 +1,6 @@
 # Mapped gausslets, one-dimensional integrals and the Coulomb sum
 
-G1 specification, 2026-12-24 (reviewed 2026-12-24; owner acceptance with G1).
+G1 specification, 2026-12-24 (reviewed 2026-12-24; accepted by the owner with G1 on 2026-12-26).
 It continues the [uniform line](gausslet.md) of G0. See
 [notation](../notation.md#mapped-gausslet-notation),
 [notes and sources](../../notes/gausslet/g1-mapped-integrals-notes.md),

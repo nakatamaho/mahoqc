@@ -1,6 +1,6 @@
 # G1 design: mapped basis, integrals and Coulomb sum in `gausslet`
 
-2026-12-24 (reviewed 2026-12-24; owner acceptance with G1; part A is
+2026-12-24 (reviewed 2026-12-24; accepted by the owner with G1 on 2026-12-26; part A is
 implemented in [`map.hpp`](../../modules/gausslet/include/mahoqc/gausslet/map.hpp), part B in
 [`coulomb_sum.hpp`](../../modules/gausslet/include/mahoqc/gausslet/coulomb_sum.hpp), part C in
 [`mapped.hpp`](../../modules/gausslet/include/mahoqc/gausslet/mapped.hpp) and
