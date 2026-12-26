@@ -1,0 +1,9 @@
+{
+  "schema": {
+    "name": "mahoqc-molecule-provenance",
+    "version": 1
+  },
+  "kind": "literature",
+  "description": "NH2 with an N-H distance of 1.013 angstrom and an H-N-H angle of 103.2 degrees, the equilibrium geometry of the published energies of table 1. Nitrogen at the origin, hydrogen at x = +-1.013 sin(51.6 degrees), z = 1.013 cos(51.6 degrees), rounded to 18 digits.",
+  "reference": "knowles-1991"
+}

@@ -1836,7 +1836,8 @@ The rule is that of [M6](../design/mp2.md#gates): a nonzero product that is lost
 <a id="rohf-step-2-cases"></a>
 ### Regression cases and samples
 
-[`samples/M000010/`](../../samples/M000010/README.md) has NH2 with all electrons and with a frozen core. The cases of `regressions/M000010/` need references from committed programs and follow after the code. Their specifications were tried in a scratch tree with references of the uncommitted program: every comparison passes, for Li also between binary64, binary128 and MPFR(256), and the published values of NH2 within the rule of M9.
+[`samples/M000010/`](../../samples/M000010/README.md) has NH2 with all electrons and with a frozen core. The nine [cases](../../regressions/M000010/README.md) have references from the programs of the commit `1d95260`, GCC Release. Their specifications were first tried with the regression tool in a scratch tree, with references of the uncommitted program: every comparison passes, for Li also between binary64, binary128 and MPFR(256), and the published values of NH2 within the rule of M9.
+The programs were then run directly on the committed inputs, Clang Release for binary32 and binary64 and GCC Release for the other types: five energies of each result equal those of the references, and both expected errors have the stated kind, location and text. The regression tests of the suite run in the CI and at closure.
 Three cases differ from the [plan](#rohf-plan):
 
 - `mp2-rohf-li` has symmetry off, for the reason [above](#rohf-step-2-binary32).

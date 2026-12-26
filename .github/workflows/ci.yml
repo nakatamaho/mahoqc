@@ -146,6 +146,15 @@ jobs:
             --require sample:mp2-methane-blocks
             --require sample:mp2-nh2-rohf
             --require sample:mp2-nh2-rohf-frozen
+            --require regression:mp2-rohf-nh2-all:binary64
+            --require regression:mp2-rohf-nh2-core:binary64
+            --require regression:mp2-rohf-o2-core:binary64
+            --require regression:mp2-rohf-n-core:binary64
+            --require regression:mp2-rohf-h2-triplet:binary64
+            --require regression:mp2-rohf-li:binary32
+            --require regression:mp2-rohf-li:binary64
+            --require regression:mp2-rohf-water:binary64
+            --require regression:mp2-rohf-split-core:binary64
             --require regression:ci-casci-water:binary64
             --require regression:ci-cis-ammonia:binary64
             --require regression:ci-cis-h2:binary64
@@ -574,6 +583,9 @@ jobs:
           --require mp2-rohf-limits-512
           --require cc-rohf-mp2-binary128
           --require cc-rohf-mp2-mpfr
+          --require regression:mp2-rohf-li:binary128
+          --require regression:mp2-rohf-li:mpfr-256
+          --require regression:mp2-rohf-memory:mpfr-40960
           --require cc-triples-mpfr
           --require cc-executable-results-binary128
           --require cc-executable-results-mpfr-closed
