@@ -912,3 +912,396 @@ owner approved retaining `regression:scf-rhf-water-ccpvdz:mpfr-256` in the
 default suite as an exception to the approximate 30 s
 [default-suite target](README.md#test-run-time), preserving four-type CI
 coverage. The case remains labelled `slow` (17.8 s Release CPU time).
+
+<a id="metric-step"></a>
+## Metric step: plan and acceptance list (2026-12-26)
+
+Plan for the step between M9 and M10, written before the code. The code exists since 2026-12-26: [results](#metric-results). The records of M3 above stay unchanged: they
+describe the programs as they were. This section holds what
+concerns the whole step; the parts of the modules are in
+[`linalg`](linalg.md#metric-step), [`symmetry`](symmetry.md#metric-step),
+[MP2](mp2.md#metric-step), [CI](ci.md#metric-step) and [CC](cc.md#metric-step).
+[Design](../design/linear-algebra.md#metric-orthonormality).
+
+### Three questions
+
+1. **Source fidelity.** An AI reader compared the derivation with four sources
+   ([notes](../notes/scf/m3-scf-notes.md#metric-comparison)); no human has. One misprint was found, without effect.
+2. **Mathematical correctness.** All statements are proved in the text. `symbolic-metric`
+   ([`verify_metric.py`](../../tools/symbolic/verify_metric.py)) repeats part of this:
+
+   | Equations | What the program does |
+   | --- | --- |
+   | [`SCF-EQ-006`](../formulation/scf/hartree-fock.md#scf-eq-006), [`SCF-EQ-105`](../derivations/scf/hartree-fock.md#scf-eq-105) | Proves them for any order |
+   | [`SCF-EQ-103`](../derivations/scf/hartree-fock.md#scf-eq-103), [`SCF-EQ-104`](../derivations/scf/hartree-fock.md#scf-eq-104), [`SCF-EQ-107`](../derivations/scf/hartree-fock.md#scf-eq-107), first form of [`SCF-EQ-108`](../derivations/scf/hartree-fock.md#scf-eq-108), [`SYM-EQ-111`](../derivations/symmetry/point-groups.md#sym-eq-111), [`SYM-EQ-113`](../derivations/symmetry/point-groups.md#sym-eq-113) | Proves them for the small orders it names |
+   | Identity of [`SYM-EQ-114`](../derivations/symmetry/point-groups.md#sym-eq-114) | Checks one representation and one frame, with a general action |
+   | [`SCF-EQ-106`](../derivations/scf/hartree-fock.md#scf-eq-106), [`SCF-EQ-109`](../derivations/scf/hartree-fock.md#scf-eq-109) to [`SCF-EQ-111`](../derivations/scf/hartree-fock.md#scf-eq-111), [`SCF-EQ-113`](../derivations/scf/hartree-fock.md#scf-eq-113) | Checks the bounds on examples in rational arithmetic |
+   | [`SCF-EQ-112`](../derivations/scf/hartree-fock.md#scf-eq-112), [`SYM-EQ-112`](../derivations/symmetry/point-groups.md#sym-eq-112), inequality of [`SYM-EQ-114`](../derivations/symmetry/point-groups.md#sym-eq-114) | Nothing |
+3. **Implementation correctness.** Planned below. The oracle of a rounding error is
+   integer or rational arithmetic on the stored numbers, not a wider run of the same code.
+
+### What is empirical
+
+The factors 8 and 1 of the two limits have no proof. A trial program measured
+corrected defects of at most 0.27 of $\tau_X$ for 17 molecules in up to four types. The repeated measurement will state
+the largest ratio for each test. The beryllium atom of the [symmetry design](../design/symmetry.md#metric-step) is refused although nothing is wrong,
+and correct vectors of the kind of the 256 constructed pairs of the
+[derivation](../derivations/scf/hartree-fock.md#metric-verification) can be. This is recorded, not repaired by a wider limit.
+
+<a id="metric-budgets"></a>
+### Comparisons and their budgets
+
+Chosen on 2026-12-26, before the code. A difference above its budget is a failure to be explained; the budget is not widened after it.
+
+**What is compared.** Two runs with the same stored coordinates (with symmetry off those of the projected geometry), basis, rank $K_{\mathrm r}$, electrons, frozen
+orbitals and thresholds, on the same SCF branch: for each spin the occupied projectors differ by at most $10^{-3}$ in the overlap
+metric, the margin of the [comparison between types](#cross-type-comparison). On different branches the energies are not compared; the run is repeated from matched orbitals.
+Rank, electron counts, frozen and active counts and exit status agree exactly.
+
+**Symbols.** $E$ is the total and $E_{\mathrm c}$ the correlation energy; $\tau_E$, $\tau_g$ the thresholds `energy_change` and `orbital_gradient` of the runs; $\tau_r$ the residual
+threshold of CCSD or CI, zero for MP2; $W=2(\sum_i\epsilon_i^2)^{1/2}$ for a closed shell, energies in hartree. The new molecules are all closed shells.
+
+| Comparison | Budget in hartree | Kind and reason |
+| --- | --- | --- |
+| SCF energy; symmetry on, off, subgroup | $B_{\mathrm S}=2W\tau_X+256e\lvert E\rvert+2\tau_E$ | Metric: [`SCF-EQ-108`](../derivations/scf/hartree-fock.md#scf-eq-108) with an accepted defect in each run. Rounding of the sums: the empirical 256 spacings of [M3](#precision-per-type-proposed). Convergence: one threshold for each run |
+| MP2, CCSD and triples energies; the same | $B_{\mathrm c}=16\max(\tau_g,\tau_r)+8\tau_X\lvert E_{\mathrm c}\rvert$ | Convergence: the empirical factor of [M9](cc.md#part-d-measurements), since correlation energies are of first order in the residual. Metric: four orbitals for each integral, two runs; estimate without small denominators |
+| Total energies with correlation | $B_{\mathrm S}+B_{\mathrm c}$ | Sum |
+| Full CI roots of four H; symmetry on, off | $B_{\mathrm I}=16\tau_r+B_{\mathrm S}$ | Independent of rotations of the orbitals, so convergence enters by the residual only; empirical |
+| Four H, binary64 against binary128 | $32Ke\operatorname{cond}_{\mathrm r}\max(1,W)$ with the $e$ of binary64, plus the budget of the row above for binary64 | Rounded integrals, magnified by the frame ([`SCF-EQ-107`](../derivations/scf/hartree-fock.md#scf-eq-107)); the factor 32 is that of the arithmetic gates, empirical |
+| Stored regression inputs, previous against new program | The tolerance of `comparison.json` of the case, unchanged | Existing rule |
+| Samples, previous against new | $B_{\mathrm S}$, $B_{\mathrm c}$, $B_{\mathrm I}$, with the measured defect of the previous orbitals for $\tau_X$ if it is larger; open shells with the sum over spins of $(\sum_i(f^{\sigma}_{ii})^2)^{1/2}$ for $W$ | As above; the previous program does not correct $X$ with symmetry off |
+
+Examples in binary64: $B_{\mathrm S}$ is about $5\cdot10^{-11}$ for butadiyne in 6-31G (estimated from the carbon cores), $B_{\mathrm c}$ about $2.3\cdot10^{-10}$. In binary32 the budgets are weak and
+the wider types carry the evidence. The budgets find a wrong branch, a wrong space or a lost block. Small faults are the task of the planted ones below.
+
+**Degenerate states and labels.** Roots are compared as sorted lists. Roots closer than twice the budget form a cluster, which is compared whole; a cluster cut by the
+number of requested roots is left out, or more roots are requested. Labels with symmetry off belong to $C_1$ and are **not** compared with those of the full group: they are tested on their
+own, by partner counts and by restriction to the subgroup of the run. Orbital energies, densities, natural occupations and leading coefficients are judged only where a regression case has a tolerance for them,
+densities only for isolated roots; elsewhere the difference is reported.
+
+<a id="metric-fixtures"></a>
+### Fixtures with a known answer
+
+All numbers are fixed in the test. Defects of vectors and faults are computed in rational arithmetic from the stored numbers and lie at least one part in thirty-two away from the limits they separate.
+
+- **Weak orbital.** $S$ with unit diagonal and off-diagonal element $1-d$, $d=3\cdot2^{-17}$; column $(a,-a)$, $a$ the rounded $(2d)^{-1/2}$. Its exact defect is below $10^{-3}\tau_X$ in all four types.
+  The ordinary product, written as a loop in index order with every operation rounded, measures 4.8, 4.8, 7.5 and 2.8 times $\tau_X$ in binary32, binary64, binary128 and MPFR(256)
+  (computed in rational arithmetic on 2026-12-26). The test must accept the column, and this loop in place of the accurate product must be refused.
+- **No demand on the BLAS.** What an ordinary library product does for a given molecule depends on its order of operations. It is reported for each platform and is no test.
+- **Limits by hand.** $K=4$, $n=3$, spectrum $2^{-30},\tfrac1{64},1,\tfrac74$: $\operatorname{cond}_{\mathrm r}=112$, so that $a_n<e\operatorname{cond}_{\mathrm r}<a_K=\tau_X$, about $96e$, $112e$ and $128e$. A forbidden
+  block of $104e$ relative to the operator is accepted and one of $120e$ refused. With $\tfrac1{32}$ for $\tfrac1{64}$ the value $56e$ is below $a_n$: $80e$ is accepted and $104e$ refused.
+  For the commutators, whose present limit is $a_{2n}$: $K=8$, $n=3$, retained $\tfrac1{128},1,\tfrac{13}8$, the others $2^{-30}$, $\operatorname{cond}_{\mathrm r}=208$; $200e$ is accepted and $232e$ refused, between $a_6$, about $192e$, and $a_8$, about $256e$.
+- **The same through `adapt`.** Four H atoms on a line, distances 0.5, 0.4 and 0.6 bohr, one $s$ function of exponent 0.52 bohr⁻² each, cutoff 0.005: one mode is dropped and $\operatorname{cond}_{\mathrm r}\approx112$.
+  `Adaptation::invariance` equals $e\operatorname{cond}_{\mathrm r}$ of the returned spectrum bit for bit and is below $a_K$.
+
+**Handover.** One mutation for each path sets the value to zero, another to $\max(\tau_X,e\operatorname{cond}_{\mathrm r})$; each must be found by a test of that path.
+
+| Path | Code | Found by |
+| --- | --- | --- |
+| First adaptation of an SCF, all applications | `Spatial::adapt` in [`scf_symmetry.hpp`](../../apps/common/scf_symmetry.hpp) | `Blocking::invariance` equals `Adaptation::invariance`, fixture above |
+| Descent to a subgroup | Second call of the same function | The same after a forced descent |
+| Gradient and optimization | [`optimization_provider.cpp`](../../modules/scf_gradient/src/optimization_provider.cpp) | The same at a second geometry |
+| MP2 | `projector` in [`slices.cpp`](../../modules/posthf/src/slices.cpp), which reads the adaptation | The two commutator faults |
+
+### Planned tests of `scf`
+
+- The returned $X$ equals, bit for bit, a separately corrected frame. Nothing is
+  assumed about how much an eigensolver loses.
+- The fixtures above. A planted defect on both sides of $\tau_X$; a forbidden block and a wrong operation on both
+  sides of the invariance limit; zero, negative, infinite, NaN and 1/4 as `invariance`.
+- Restart: a copy that leaves its species by more than the present limit, but less than the wider ones, is refused.
+- Spectrum and cutoff that do not fit give no limit. Spectrum, rank, retained and dropped vectors are
+  bit-identical to the previous program.
+
+### Planned measurements
+
+- All inputs of `regressions/` and `samples/`, previous against new program, every type, with the [budgets](#metric-budgets); cause and size of each change.
+- The refused molecules of the [CC record](cc.md#reference-metric) with symmetry on, off and in a
+  subgroup. Displaced geometries of acetylene.
+- In binary32 with symmetry off the number of iterations of a single input can change in both directions. Report the
+  distribution over equivalent inputs; change no convergence limit.
+- Faults of growing size in $S$, $F$, an action and a coefficient: first size refused, and
+  change of the energy before that ([symmetry](symmetry.md#metric-step)).
+- Old restart files are read, and the limit $8\sqrt e$ of the guess is unchanged. Restart of the four H atoms at full rank in MPFR(256).
+
+<a id="metric-configurations"></a>
+### Configurations
+
+GCC Debug with sanitizers and binary32 and binary64; the same with all four types; GCC Release with all four types; Clang Release with binary32 and binary64. Each runs the tests of
+`linalg`, `scf`, `symmetry`, `scf_gradient`, `optimization`, `frequencies`, `posthf`, `ci`, `cc`, of the executables built on them, and `regression-tools-tests` for the harness. Energy comparisons and measurements run in GCC Release.
+
+### Acceptance before the code
+
+| Item | State |
+| --- | --- |
+| Required notation is defined | Yes: [metric notation](../formulation/notation.md#metric-notation) |
+| Permitted references are identified | [Higham](../references/bibliography.md#higham-2002), [Ogita, Rump and Oishi](../references/bibliography.md#ogita-rump-oishi-2005), [Parlett](../references/bibliography.md#parlett-1998), [Björck and Bowie](../references/bibliography.md#bjorck-bowie-1971) |
+| Working notes exist | [Notes](../notes/scf/m3-scf-notes.md#metric-step) |
+| Nontrivial derivation exists | [Frame](../derivations/scf/hartree-fock.md#rounding-errors-of-the-retained-frame), [actions](../derivations/symmetry/point-groups.md#actions-in-a-stored-frame) |
+| Normative formulation exists | [`SCF-EQ-006`](../formulation/scf/hartree-fock.md#scf-eq-006); [`SCF-EQ-002`](../formulation/scf/hartree-fock.md#scf-eq-002) and [`SYM-EQ-009`](../formulation/symmetry/point-groups.md#sym-eq-009) keep their meaning |
+| Equations have stable IDs | Yes, in the [registry](../provenance/equation-id-registry.tsv) |
+| Algorithmic choice is documented | [Design](../design/linear-algebra.md#metric-orthonormality) |
+| Assumptions are explicit | [`SCF-AS-001`](../derivations/scf/hartree-fock.md#scf-as-001) to [`SCF-AS-005`](../derivations/scf/hartree-fock.md#scf-as-005), [`SYM-AS-001`](../derivations/symmetry/point-groups.md#sym-as-001) |
+| Verification strategy is defined | This section with its [budgets](#metric-budgets) and [fixtures](#metric-fixtures), and those of the modules |
+| Independent oracle is identified | Exact arithmetic on stored numbers; symmetry off against on; binary64 against wider types |
+| Provenance is recorded | [Derivation map](../provenance/derivation-map.md#metric-step) |
+| Review of the documents | By an AI agent, 2026-12-26; findings judged and applied by another. No human review |
+
+### Acceptance of the step
+
+Tests of the changed modules in every [configuration](#metric-configurations); mutations of the product, the correction, both limits, the handover and each widened test
+found, or named as not found with the reason; manual pages and records in the commits of the code; the
+[planned cases](../design/regression-harness.md#metric-step) with references from committed programs; stored
+references kept if every comparison passes; the complete suites once at the end; acceptance by the owner.
+
+<a id="metric-results"></a>
+## Metric step: results (2026-12-26)
+
+Record of part 2, the code, and of part 3, the [regression cases](#metric-cases). "Previous" are the programs of M9, "new" those of this step, both GCC 15.2 Release with all types, OpenBLAS 0.3.32 (ILP64) on a Zen processor,
+MPLAPACK `f1575f6`. Limits and budgets are those of the [plan](#metric-step); none was changed after a measurement. The modules record their own part:
+[`linalg`](linalg.md#metric-results), [`symmetry`](symmetry.md#metric-results), [MP2](mp2.md#metric-results), [CI](ci.md#metric-results), [CC](cc.md#metric-results).
+
+### Tests
+
+| Test | Shows |
+| --- | --- |
+| [`test_metric.cpp`](../../modules/linalg/tests/test_metric.cpp) | Product, correction, norm and both limits |
+| [`weak_orbital.hpp`](../../modules/linalg/tests/weak_orbital.hpp) | The weak orbital and the written loop, one fixture for all modules |
+| [`test_scf.cpp`](../../modules/scf/tests/test_scf.cpp) | $X$ is bit for bit the separately corrected frame; spectrum, retained and dropped vectors are those of the eigensolver; the correction stage alone, [`corrected_frame.hpp`](../../modules/scf/src/corrected_frame.hpp): a frame that needs the second step, one that two steps cannot repair; final test on both sides of $\tau_X$; forbidden block and commutator of 80 to 232 $e$ on both sides of each limit; invalid limits; a restart copy outside its species by 96 $e$ accepted and by 512 $e$ refused although the invariance limit is 1024 $e$; the coordinates of a weak restart orbital |
+| [`test_species.cpp`](../../modules/symmetry/tests/test_species.cpp) | The [symmetry record](symmetry.md#metric-results) |
+| [`test_scf_symmetry.cpp`](../../apps/common/tests/test_scf_symmetry.cpp) | Handover in the driver of all applications, first adaptation and after a forced descent |
+| [`test_optimization_provider.cpp`](../../modules/scf_gradient/tests/test_optimization_provider.cpp) | Handover of gradient and optimization at two geometries, through [`blocked_frame.hpp`](../../modules/scf_gradient/src/blocked_frame.hpp), which the provider uses |
+
+In MPFR(512), which the plan did not list, the written loop measures 2.9 times $\tau_X$ for the weak orbital.
+
+Tests of the changed code and of the executables built on it, and `regression-tools-tests` (no whole suite, no regression test):
+
+| Configuration | Tests passed |
+| --- | ---: |
+| Clang 21 Release, binary32 and binary64 | 170 of 170 |
+| GCC Release, all types | 260 of 260 |
+| GCC Debug with sanitizers, binary32 and binary64 | 170 of 170 |
+| GCC Debug with sanitizers, all types | 260 of 260 |
+
+No warning (warnings are errors). No new or extended module test takes more than 9 s with sanitizers under load. After the review its corrections were entered and all these tests repeated; the outputs of all programs, side-car files included, stayed bit for bit the same.
+
+### Previous against new programs
+
+All inputs of `regressions/` and `samples/`, each in its own type and in every type with a stored reference: 317 pairs, compared member by member. No change of status: 290 succeed and 27 end in the intended error, before and after.
+With the tolerances of `comparison.json`, all 252 pairs of successful regression runs and all 262 comparisons of a new output with a stored reference pass, so that **no reference is regenerated**.
+
+| Largest change, hartree | binary32 | binary64 | binary128 | MPFR(256) |
+| --- | ---: | ---: | ---: | ---: |
+| SCF total energy | 6.0e-5 | 1.2e-13 | 1.2e-31 | 5.5e-75 |
+| One- or two-electron energy alone | 9.6e-5 | 2.2e-12 | 6.8e-26 | 5.8e-57 |
+| Orbital energies | 2.1e-4 | 4.5e-13 | 1.6e-26 | 1.3e-57 |
+| MP2 correlation | – | 7.3e-15 | – | – |
+| CCSD correlation; triples | 3.0e-8; 5.8e-8 | 8.3e-16; 2.3e-16 | 1.3e-36; 9.3e-39 | 3.7e-70; 1.6e-70 |
+| CI roots | 2.6e-5 | 2.3e-13 | 2.5e-32 | 4.1e-66 |
+| Gradient (hartree/bohr); wavenumbers (cm⁻¹) | – | 1.8e-13; 2.5e-8 | – | – |
+| Natural occupations (no unit) | 8.6e-7 | 6.6e-14 | 1.5e-32 | 1.4e-65 |
+
+- *Cause:* the orthonormal vectors are corrected with symmetry off, and with an accurate product with symmetry on. The one- and two-electron energies change more than the total, in which these changes cancel. The largest changes in the wide types occur at the **same** number of iterations: ammonia in binary128 (6.8e-26, 12 iterations before and after) and ROHF OH in MPFR (1.4e-59, 12 and 12). The rounding of the starting frame gives another numerical path to a point within the convergence threshold. Only for ammonia in MPFR (5.8e-57) does the run also stop one iteration earlier. The causes were not separated further.
+- *Discrete changes:* the number of SCF iterations in three runs (binary32 10 to 9 and 10 to 7, MPFR 16 to 15); among printed leading determinants and amplitudes the order or choice of members of equal size. Ranks, counts, labels, species, groups and warnings are equal.
+- `mp2_metric`, `mp2_frame`, `mp2_leakage`, `ci_metric` and `cc_metric` are identical in all 13, 55 and 33 records; thresholds made from computed energies move with them by rounding.
+- *Branch:* the occupied projectors of all 199 pairs with densities, by the [distance of the plan](#metric-budgets), differ by less than 1e-3, except in 11 pairs of OH in STO-3G without symmetry: 0.56 to 1.2. There the direction of the open $\pi$ orbital is arbitrary. After one rotation about the axis, common to both spins as in the [comparison between types](#cross-type-comparison), at most 2.9e-6 (binary32) and 2.8e-14 (binary64) are left.
+- *Samples:* at most 0.0052 of $B_{\mathrm S}$, $3.2\cdot10^{-5}$ of $B_{\mathrm c}$ and $9\cdot10^{-4}$ of $B_{\mathrm I}$.
+
+<a id="metric-measured"></a>
+### The two limits, measured again
+
+Instrumented copies of the new programs wrote the defect of every test: 17 molecules or bases (water, acetylene, propyne, benzene, butadiyne and chains of 8 and 10 H in 6-31G and cc-pVDZ, butadiyne with two dropped modes, two four-H systems), symmetry on, off, in a subgroup and in $C_1$,
+MP2, CI and CC, up to four types, and a beryllium atom with three uncontracted bases; 308 runs. The largest metric defects in units of $\tau_X$:
+
+| Vectors | binary32 | binary64 | binary128 | MPFR(256) |
+| --- | ---: | ---: | ---: | ---: |
+| $X$ after the correction | 0.057 | 0.050 | 0.052 | 0.068 |
+| Orbitals, symmetry off | 0.12 | 0.21 | 0.13 | 0.10 |
+| Orbitals, symmetry on | **0.51** | 0.35 | 0.18 | 0.34 |
+
+- **The 0.27 of the trial is not confirmed for symmetry on.** The defect there comes from the retained transform, not from $X$: a defect of $U$ up to $a_n/2$ is left as it is by [design](../design/symmetry.md#metric-step), and butadiyne in cc-pVDZ has 0.49 $a_n$ in binary32. The margin of $\tau_X$ is then two, not four. No correct orbital was refused.
+- *Beryllium.* With the 82 functions of the design the first Fock matrix has a forbidden block of $1.66e\operatorname{cond}_{\mathrm r}$ in binary64 and 1.11 in binary128, and is refused, as expected; ratios 1.8 and 2.3 are accepted.
+- **New: symmetric chains of four H.** With distances 0.5, 0.4 and 0.5 bohr and one $s$ function of exponent 0.05 to 0.3 each ($\operatorname{cond}_{\mathrm r}=5.7\cdot10^4$ to $1.3\cdot10^7$) the group is $D_{\infty h}$ with two species, and the first Fock matrix
+  or a later trial operator (exponent 0.3 in binary128: the second) has forbidden blocks of 1.1 to 930 times the limit. These runs are refused; the previous programs refused all of them too. The chain with 0.5, 0.4 and 0.6 bohr has one species and no such test. A large density contributes: its elements grow with the condition number (up to 5.8e5 at exponent 0.05), and
+  it magnifies the rounding errors of the integrals and of the sums in $F$, which are then larger than $e\lVert F\rVert$, the size that the [derivation](../derivations/symmetry/point-groups.md#sym-eq-113) assumes. The review recomputed the first $F$ of a binary64 run with 80 digits from the stored integrals.
+  At exponent 0.3 the defect of 3.6e-11 falls to 6.8e-15, so that the sums make it. At 0.05 it falls only from 1.9e-6 to 1.7e-6, and to 8.5e-12 if the integrals are made symmetric as well, so that their rounding makes most of it. The parts of the transformation and of the DIIS trial were not separated. With exponent 0.52 (condition number $1.1\cdot10^4$) and with exponent 0.1 and a dropped mode the chain runs, at 0.21 to 0.85 of the limit.
+  With exponent 0.05 and cutoff $10^{-5}$ the test of the cut refuses it in binary128 and MPFR, although the cut is closed; the message names a split and rounding as possible causes. Symmetry off runs in the wide types.
+
+### Refused molecules, agreement and budgets
+
+All molecules that the [M9 table](cc.md#reference-metric) names run in binary64 with MP2, symmetry on, off, in a subgroup and in $C_1$; acetylene, butadiyne and the chains also with CCSD(T). Energies against those of the full group at the same projected coordinates; the largest difference in units of its budget:
+
+| Quantity | binary32 | binary64 | binary128 | MPFR(256) |
+| --- | --- | --- | --- | --- |
+| SCF total | 7.6e-5 of 7.8e-3 (ratio 0.0097) | **4.8e-12 of 1.1e-11** (four H, ratio 0.45) | 4.5e-30 of 3.4e-26 | 7.1e-67 of 1.2e-60 |
+| MP2 correlation | 3.2e-6 of 9.5e-4 | 1.3e-12 of 2.3e-10 | 7.0e-31 of 6.6e-24 | 4.9e-68 of 3.4e-56 |
+| CCSD correlation | 1.6e-6 of 1.5e-3 | 4.2e-12 of 2.3e-10 | 2.4e-30 of 6.6e-24 | 7.3e-71 of 3.4e-56 |
+| Triples | 2.4e-7 of 1.4e-3 | 3.1e-14 of 2.3e-10 | 2.8e-35 of 6.6e-24 | 0 |
+| Full CI or CIS roots | 3.8e-5 of 8.6e-3 | 1.9e-12 of 2.4e-10 | 7.6e-31 of 6.6e-24 | 3.5e-67 of 3.4e-56 |
+
+- *Four H, binary64 against binary128:* at most 1.3e-11 (SCF), 1.6e-11 (CCSD) and 1.2e-11 (roots) of a budget above 5.4e-10. Rank, counts and exit status agree in all pairs.
+- **Branches.** The distance is that of the plan: for each spin the Frobenius norm of $S^{1/2}(P-P')S^{1/2}$, with the densities of the outputs ($P$ is half the total density in RHF) and $S$ computed by `mahoqc-integrals` in binary64.
+  All 146 closed-shell pairs are inside the margin of 1e-3 and are compared: 22 in binary32 (largest distance 8.9e-5, acetylene cc-pVDZ), 61 in binary64 (3.2e-11), 35 in binary128 (3.6e-26) and 28 in MPFR(256) (1e-58).
+  The four H atoms in binary64 and binary128 differ by at most 7.6e-11. A distance from overlaps of orbitals by a formula for exactly orthonormal ones would not do in binary32: it turns a metric defect of $10^{-6}$ into $10^{-3}$, the margin itself.
+- *Triplets* are outside the plan, whose new molecules are closed shells. Four of the eight pairs (chains of 8 and 10 H) are inside the margin, and the SCF and CCSD energies agree to 1.0e-5 and 7e-7 hartree in binary32 and to 1.4e-14 and 8e-16 in binary64. Acetylene differs by 0.23 to 1.41 in three types,
+  with SCF energies equal to 5.5e-5, 9e-14 and 9e-33 hartree in binary32, binary64 and binary128, as different components of a degenerate state would.
+- **Triplet of butadiyne: two solutions.** ROHF, 6-31G, binary64. With symmetry on the SCF finds a partial multiplet, descends to $D_{2h}$ and converges to −152.258267029432 hartree (residual 6.7e-12); with symmetry off it converges to −152.291431002474 (1.1e-11). Off is **0.033164 hartree lower**, and
+  the projectors differ by 0.20 (alpha) and 1.46 (beta). These are different solutions, not rounding and not only another direction; whether either is a minimum was not tested. The energies are not compared with a budget. The previous program gives the same energy off, to 1e-13 hartree, so that this solution
+  is older than the step. On, it refuses the frame (defect 3.6e-13, limit 2.8e-13), so that it is not known which solution it would have found. In binary32 the run with symmetry on ends in CCSD and the run off in the SCF, both without convergence.
+- *Still not running:* in **binary32** most molecules of the list end in "did not converge" or in a range failure of the integrals or of the MP2 transformation, after the metric has passed. Four H at full rank does not converge in binary32, binary64 and binary128, on or off; in MPFR(256) it runs.
+  The triplet of the four H atoms is refused by the reduction limit of [CC](cc.md#metric-results).
+- *Displaced acetylene,* symmetry off, 24 displacements of the frequencies in each of 6-31G and cc-pVDZ, binary64: the previous program refuses 36 of 48, the new one none. Against $C_1$ the energies agree to 3.2e-13 hartree and the projectors to 3.8e-11, for the 32 that run there. (With symmetry on the detection fails for the other 16, before and after.)
+
+### Restart
+
+| Source, reader | Result |
+| --- | --- |
+| Previous, new | Every file that the previous program could write is read; energies as from the start, within 2.9e-12 hartree in binary64 |
+| New, new | All accepted. Four H at full rank in **MPFR(256)**, symmetry on and off, with the unchanged limit of the species: 2 iterations, difference below 1e-66 hartree |
+| New, previous | Read; the previous program then refuses the molecules that it refused before |
+
+Eight systems, symmetry on and off, up to four types. The commutators of the restart orbitals of the four H atoms reach 6 times their own limit $a_{2n}\sqrt r$ and need the wider one. That chain has one species, so that its species test is trivial; in the symmetric chains above, which have two, the species test reaches at most 0.14 of its unchanged limit and all six runs pass.
+
+<a id="metric-iterations"></a>
+### Iterations in binary32, symmetry off
+
+32 equivalent inputs per molecule: four OpenBLAS kernels (Zen, Haswell, Sandy Bridge, Nehalem), four translations, two orders of the atoms. The noise of the uncompensated Fock sums decides when a run falls below the threshold.
+
+| Molecule | Previous: median, mean, largest | New: median, mean, largest | Inputs with fewer, equal, more iterations |
+| --- | --- | --- | --- |
+| Water cc-pVDZ | 9, 9.8, 14 | 9, 9.7, 14 | 9, 14, 9 |
+| Acetylene 6-31G | 9.5, 10.0, 14 | 11, 11.4, 18 | 11, 1, 20 |
+| Acetylene cc-pVDZ | 27, 34.0, 92 | 27.5, 40.6, 116 | 14, 1, 17 |
+| 8 H cc-pVDZ | 10, 11.0, 18 | 11.5, 12.2, 22 | 11, 2, 19 |
+| 10 H cc-pVDZ | 42, 46.0, 152 | 23, 32.8, 114 | 21, 0, 11 |
+| Propyne 6-31G, 200 for "did not converge" | 118.5, 132.3; 14 fail | 131.5, 125.0; 14 fail | 12, 11, 9 |
+
+Together 78 inputs need fewer iterations, 29 the same and 85 more. Single inputs change in both directions, and with a low `max_iterations` some succeed only before or only now. No convergence limit was changed.
+
+<a id="metric-times"></a>
+### Times
+
+`mahoqc-mp2`, symmetry on, binary64, one thread, run alone, previous and new in turn:
+
+| Molecule | Previous | New | SCF iterations, both |
+| --- | --- | --- | ---: |
+| Propyne cc-pVDZ, 62 functions | 10.9, 10.9, 11.1 s | 11.0, 10.8, 11.1 s | 19 |
+| Benzene cc-pVDZ, 114 functions | 153.8, 157.6 s | 153.7, 156.1 s | 16 |
+
+No difference beyond the scatter. In binary32 with symmetry off the time follows the [number of iterations](#metric-iterations).
+
+<a id="metric-mutations"></a>
+### Mutations
+
+116 changes of the code, one at a time on a scratch copy (Release, all types), after a clean run: product and correction 16, limits 19, SCF 17, handover 9, MP2 14, CI 6, CC 2, adaptation 33. Each ran the module tests of `linalg`, `scf`, `symmetry`, `scf_gradient`, `posthf`, MP2, CI and CC and the handover test.
+
+- **All 116 are found by module tests.** A written loop in place of the accurate product is found in each of its uses: correction, final SCF test, restart, adaptation, MP2 metric, MP2 slices, CI metric, CI levels. So is `linalg::multiply` in the three uses tried, with this OpenBLAS.
+- **Handover:** zero and $\max(\tau_X,e\operatorname{cond}_{\mathrm r})$ are found for all four paths of the [plan](#metric-fixtures): `scf-symmetry-handover` for the first adaptation and the descent, `scf_gradient-optimization-provider`, `mp2-blocks`.
+- *Found only after tests were added:* `mp2_metric` and `mp2_leakage` with $a_K$; the test of generators in $X$ with $a_K$ or left out, once the test over AOs comes before it (two nearly dependent $p$ shells); and the five below.
+- **Five are found only by tests of a private stage** with a frame or transform given to it: the target $\tau_X$ in place of $\tau_X/2$ and the missing test of the corrected defect in `reduce_overlap`; in `adapt` the missing tests of the returned transform and of $U^TU$, and the former before the last correction.
+  No molecule is known that reaches these tests. They are defensive, and their tests show that they stand at the right place, not that they are needed.
+
+<a id="metric-cases"></a>
+### Regression cases (part 3)
+
+Six [cases](../design/regression-harness.md#metric-step), nine runs, made after the code. References from a clean clone of `da785da`, GCC 15.2 Release with all types. No existing case, tolerance or reference changed.
+
+**Tolerances**, in hartree. $B_{\mathrm S}$, $B_{\mathrm c}$ and $B_{\mathrm I}$ are the [budgets](#metric-budgets) of the plan, evaluated for each case and never rounded up. "Neighbour" is the tolerance of the other cases of the directory; the stricter of the two is used.
+
+| Case, type | $\operatorname{cond}_{\mathrm r}$ | $B_{\mathrm S}$ | SCF energy | $B_{\mathrm c}$, for CI $B_{\mathrm I}$ | Correlation parts, totals, root | Neighbour |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Six H, binary64 | 1.06e6 | 2.028e-11 | 2.02e-11 | 2.34e-10 | 1e-10 | 1e-10 |
+| Four H, dropped mode, MP2, binary64 | 1.18e4 | 1.054e-11 | 1.05e-11 | 2.33e-10 | 1e-10 | 1e-10 |
+| The same, binary128 | 1.18e4 | 3.410e-26 | 3.41e-26 | 6.62e-24 | 3e-24 | None in M6; `ci-precision` 3e-24 |
+| Four H, full rank, binary64 | 4.18e4 | 1.169e-11 | 1.16e-11 | 2.33e-10 | 1e-10 | 1e-10 |
+| The same, MPFR(256) | 4.18e4 | 1.244e-60 | 1.24e-60 | 3.43e-56 | 1.5e-56 | None in M6; `ci-precision` 1.5e-56 |
+| Four H, full CI, binary64 | 1.18e4 | 1.054e-11 | 1.05e-11 | 2.43e-10 | 1e-10 | 1e-10 |
+| Acetylene, CCSD(T), binary64 | 3.30e3 | 2.395e-11 | 2.39e-11 | 2.330e-10 | 2.33e-10; totals 2.4e-10 | 2.4e-10 |
+
+- *Totals of acetylene:* the budget is $B_{\mathrm S}+B_{\mathrm c}$, 2.57e-10; the neighbour is stricter.
+- *The budget between types is not used.* The first version added $32Ke\operatorname{cond}_{\mathrm r}\max(1,W)$, 5.4e-10 and 3.2e-9, for the four H atoms in binary64. The plan has it only for binary64 against binary128, and a case compares equal types. The review found this; the addition was removed before the cases were committed.
+- *Between types,* stored binary64 minus the wider reference: at most 2.2e-11 (SCF), 1.5e-11 (MP2) and 2.7e-11 (total), within that budget. The harness measures this and does not judge it.
+- *Other quantities.* Total density of acetylene 2.4e-10 and $\langle\hat S^2\rangle$ 1.2e-7, as in the neighbours; the plan has no budget for them. Nuclear repulsion in the CI case 1e-10. Empty spin sectors exactly zero. Rank, dropped modes, counts, spin and block plan exactly.
+- *Not compared:* coefficients, single orbitals and amplitudes, which depend on phases or on a choice within a degenerate space; planned bytes in cases with two types, since they depend on the type.
+
+**Symmetry on and off**, by the [procedure of the plan](#metric-budgets): the run off reads the projected geometry of the run on, in bohr. Programs of `da785da`, GCC Release. Rank and dropped modes agree in all pairs. The distance is that of the occupied projectors in the overlap metric, margin 1e-3.
+This is a statement of this record; the harness compares each run only with its own reference.
+
+| System | Distance | SCF, on minus off | Budget | Correlation or root, on minus off | Budget |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Six H, binary64 | 2.0e-12 | -1.1e-13 | 2.0e-11 | -4.7e-13 (MP2) | 2.3e-10 |
+| Four H, dropped mode, binary64 | 1.3e-11 | 5.1e-12 | 1.1e-11 | 1.1e-12 (MP2); -7.9e-12 (full CI) | 2.3e-10; 2.4e-10 |
+| The same, binary128 | 3.6e-29 | 4.7e-30 | 3.4e-26 | 1.5e-30 (MP2) | 6.6e-24 |
+| Four H, full rank, binary64 | 2.9e-12 | 7.5e-13 | 1.2e-11 | 2.1e-12 (MP2) | 2.3e-10 |
+| The same, MPFR(256) | 6.3e-72 | -1.0e-73 | 1.2e-60 | -1.0e-73 (MP2) | 3.4e-56 |
+| Acetylene, binary64 | 1.7e-12 | -1.4e-14, one spacing | 2.4e-11 | -1.7e-16 (CCSD); -8.3e-17 (triples) | 2.3e-10 |
+
+**Kernels.** All nine runs pass with the 12 OpenBLAS kernels that this processor can run (Zen, Haswell, Sandy Bridge, Nehalem, Prescott, Core2, Penryn, Dunnington, Atom, Nano, Barcelona, Bobcat), in GCC Release and in GCC Debug with sanitizers, both with all types; the six in binary64 also in Clang Release and in GCC Debug with sanitizers without the wide types.
+Largest changes in hartree: SCF 7.3e-12 of 1.05e-11, four H with a dropped mode, symmetry off, Core2; relative energy of the CI root 1.4e-11 of 1e-10; six H 3.6e-13; acetylene 1.4e-13. The wide types do not change, since they do not use OpenBLAS.
+The SCF tolerance of the four H atoms is thus only 1.4 times the largest change. If another processor exceeds it, the plan asks for an explanation, not for a wider tolerance. SkylakeX and Cooper Lake could not be tested: the processor has no AVX-512, and the programs stop without output.
+
+**The cases detect.** With the programs of M9 every run is refused with `numerical_failure` on all 12 kernels, except acetylene, which succeeds with Sandy Bridge and Atom. Changes of the present code on a scratch copy, kernels Zen, Nehalem and Sandy Bridge, with the tolerances above; an unchanged copy passes.
+"Ordinary product" is `linalg::multiply`, which calls OpenBLAS in binary64, so that hits on single kernels depend on its order of operations. The table is what was seen, not a complete list of what the cases can find:
+
+| Change | Runs that fail |
+| --- | --- |
+| Correction lost | All nine; acetylene with Zen only |
+| Correction with an ordinary product | Six H; four H at full rank in MPFR(256), and in binary64 on two kernels; full CI of four H on one |
+| Invariance limit not handed to the SCF, or not handed on by the adaptation | Six H |
+| Ordinary product in the CI levels | Full CI of four H |
+| Ordinary product in the MP2 metric | Six H; four H at full rank in MPFR(256), and in binary64 on two kernels; four H with a dropped mode, symmetry off, on one |
+| Ordinary product in the MP2 slices | Six H; four H at full rank in binary64 on two kernels |
+| Metric limit without the condition number | Six H or four H at full rank, on one kernel each |
+| Dropped mode kept | All five runs with a dropped mode |
+
+Two further changes are found by no case, only by the [module tests](#metric-mutations): an ordinary product in the CI metric, and the adaptation without the wider limit for its own tests.
+With a distance of 1.3 bohr, tried first, six H found the lost invariance limit on one kernel of two. At 1 bohr the forbidden blocks, measured with the instrumented programs of part 2, are 26 to 54 times the limit without the condition number, and at most 0.05 of the one in use.
+
+**Times**, alone, elapsed; the largest of three:
+
+| Run | GCC Release, all types | Clang Release | Sanitizers | Sanitizers, all types |
+| --- | ---: | ---: | ---: | ---: |
+| Six H | 0.34 s | 0.32 s | 9.8 s | 9.9 s |
+| Acetylene | 0.41 s | 0.39 s | 8.6 s | 8.6 s |
+| Four H, each run | at most 0.16 s | 0.10 s | 0.21 s | at most 0.73 s |
+| Butadiyne 6-31G, program alone, once, no case | 2.3 s | 1.9 s | 78 s | 79 s |
+
+Processor AMD Ryzen Threadripper 3970X, load 6 from other work. The CPU time of a test in GCC Release is below 0.5 s, so that all six cases are [`fast`](../design/regression-harness.md#measuring-the-speed). They add about 20 s of work to a run with sanitizers.
+
+**Butadiyne** in 6-31G, which the plan named, is not a case because of its time. It is to be run once at the closure of the step (part 4), outside the suite: `mahoqc-mp2` with symmetry on, in GCC Release and in GCC Debug with sanitizers. The chain of six H is a model system. It does not have what butadiyne adds, an ordinary molecule with inner shells and valence in one frame that M9 refused with symmetry on.
+The review reproduced RHF and MP2 of the chain with PySCF within 1.3e-11 hartree.
+
+<a id="metric-higher-roots"></a>
+**Found: excited roots of the four H atoms miss the budget between types.** The [budget](#metric-budgets) for binary64 against binary128 is 7.8e-10 hartree. Six singlet roots, symmetry on, binary64 minus binary128, in $10^{-12}$ hartree:
+
+| Root | 1 | 2 | 3 | 4 | 5 | 6 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Programs of `da785da` | -73 | -135 | **-1276** | -320 | **-1215** | **-1027** |
+| Independent program, binary64 repulsion integrals of MahoQC, else exact | -69 | -131 | -1254 | -312 | -1193 | -1007 |
+| The same, binary64 overlap and one-electron integrals only | -0.2 | -0.7 | -1.2 | -0.6 | -1.2 | -1.1 |
+| The same, all integrals from binary128, rounded once to binary64 | 4 | 8 | 76 | 19 | 73 | 62 |
+
+- **Missed:** roots 3, 5 and 6. The budget is not widened, and these roots are not compared by a case, which holds the lowest one only. (Part 2 measured 1.2e-11 for that root with the coordinates given in bohr, which are rounded otherwise.)
+- *Independent program.* Written by the review outside the repository, run again by the judge: integrals over $s$ functions with 55 digits, transformation in this precision, then its own SCF and full CI. The binary128 roots of MahoQC agree with it within 2e-15 hartree.
+- *Cause.* The ordinary rounding of the AO repulsion integrals in binary64, at most 2.7e-16 each, magnified by the weak mode. An orbital with a large part of this mode enters $(33|33)$ four times; each factor can grow as the inverse square root of the smallest retained eigenvalue, so that the error can grow with the square of the condition number. The budget is linear.
+  $(33|33)$ is wrong by 1.0e-9, and root 3 is 95 % the determinant with two electrons in this orbital.
+- *Not a fault of the step.* The AO integrals of the programs of M9 are identical. M9 itself refuses this calculation, so that its roots cannot be compared. The limits of the step test the metric and the symmetry, not this loss.
+- Symmetry on and off agree within 8.9e-11 for all six roots, since both use the same integrals. This agreement therefore says nothing about the loss.
+
+<a id="metric-external"></a>
+**External comparison**, 2026-12-26, PySCF 2.15.1 and NumPy 2.5.5 as a black box, 6-31G, one thread, programs of `da785da`. Functions, settings, guards and limits are those of [`compare-mp2.py`](../../tools/blackbox/compare-mp2.py) ([record](mp2.md#external-mp2)) and [`compare-cc.py`](../../tools/blackbox/compare-cc.py) ([record](cc.md#external-cc)).
+A driver outside the repository called them with two other systems; for MP2 it also replaced the name of the expected basis file, which the tool fixes to STO-3G. Both tools need the projected geometry, so that acetylene ran with symmetry on. MahoQC minus PySCF in hartree, limit $10^{-8}$ for each energy:
+
+| System | Hartree–Fock | Correlation | Total | Further | Projector, limit 1e-7 | Between settings, limit 1e-9 |
+| --- | ---: | ---: | ---: | --- | ---: | ---: |
+| Butadiyne, MP2 | 5.4e-13 | -5.0e-13 | 2.8e-14 | same spin 2.5e-14, opposite spin -5.3e-13 | 2.0e-11 | 5.4e-12 |
+| Acetylene, two frozen pairs | -5.7e-14 | 5.4e-13 (CCSD) | 4.8e-13 (CCSD) | (T) 5.3e-14, CCSD(T) 5.4e-13 | 4.2e-12 | 6.6e-11 |
+
+First and only run. No package source was opened, and no stored reference comes from it.
+
+### What is not shown
+
+- The limits stay empirical. No molecule above 114 functions, no strongly diffuse basis and no finite group with a condition number above $10^5$, except as a subgroup of a linear molecule, was run.
+- Kernels other than Zen were used only for the iterations in binary32 and for the [regression cases](#metric-cases).
+- The [fault experiment](symmetry.md#metric-results) changes single directions; it is no bound.
+- The budget between types does not hold for three [excited roots](#metric-higher-roots) of the four H atoms. That the lowest root keeps it is a measurement for this system, not a general statement about ground states.

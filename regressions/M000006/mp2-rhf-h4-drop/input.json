@@ -1,0 +1,67 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {
+      "file": "../../molecules/h4-chain.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "basis": {
+    "functions": "spherical",
+    "shells": [
+      {
+        "atom": 0,
+        "angular_momentum": 0,
+        "exponents": [
+          "0.05"
+        ],
+        "coefficients": [
+          "1"
+        ]
+      },
+      {
+        "atom": 1,
+        "angular_momentum": 0,
+        "exponents": [
+          "0.05"
+        ],
+        "coefficients": [
+          "1"
+        ]
+      },
+      {
+        "atom": 2,
+        "angular_momentum": 0,
+        "exponents": [
+          "0.05"
+        ],
+        "coefficients": [
+          "1"
+        ]
+      },
+      {
+        "atom": 3,
+        "angular_momentum": 0,
+        "exponents": [
+          "0.05"
+        ],
+        "coefficients": [
+          "1"
+        ]
+      }
+    ]
+  },
+  "method": {
+    "name": "rhf"
+  },
+  "numerics": {
+    "scalar_type": "binary64",
+    "thresholds": {
+      "overlap_eigenvalue": 1e-05
+    }
+  }
+}

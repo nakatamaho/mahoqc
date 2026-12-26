@@ -1,0 +1,32 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {
+      "file": "../../molecules/acetylene.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "basis": {
+    "name": "6-31g"
+  },
+  "method": {
+    "name": "rhf"
+  },
+  "numerics": {
+    "scalar_type": "binary64"
+  },
+  "cc": {
+    "model": "ccsd(t)",
+    "frozen_core": 2
+  },
+  "symmetry": {
+    "enabled": false
+  },
+  "output": {
+    "inline_limit": 0
+  }
+}

@@ -1,5 +1,6 @@
 #include "slices.hpp"
 #include "mahoqc/core/decimal.hpp"
+#include "mahoqc/linalg/metric.hpp"
 #include "mahoqc/linalg/operations.hpp"
 #include <set>
 
@@ -49,7 +50,8 @@ void projector(const symmetry::Adaptation<R>& a, const Matrix<R>& y, Columns ids
         ++col;
     }
     const auto p = multiply(selected, selected, false, true);
-    const R limit = allowance<R>(product(2, n)) * math::sqrt(math::from_integer<R>(count));
+    const R limit = math::max(allowance<R>(product(2, n)), a.invariance) *
+                    math::sqrt(math::from_integer<R>(count));
     for (const auto& [action, scale] : a.checks) {
         mapping(scale >= 1 && action.rows() == n && action.columns() == n);
         const auto ap = multiply(action, p), pa = multiply(p, action);
@@ -65,7 +67,8 @@ void projector(const symmetry::Adaptation<R>& a, const Matrix<R>& y, Columns ids
 
 // SYM-EQ-009, including positive modes below the SCF cutoff.
 template <RealScalar R>
-void reconstruction(linalg::ConstMatrixView<R> s, const Matrix<R>& c, const Matrix<R>& fused) {
+void reconstruction(linalg::ConstMatrixView<R> s, const Matrix<R>& c, const Matrix<R>& fused,
+                    const R& metric) {
     const Index k = c.rows(), n = c.columns();
     Matrix<R> root(k, k), delta(k, n);
     for (Index j = 0; j < k; ++j)
@@ -87,7 +90,7 @@ void reconstruction(linalg::ConstMatrixView<R> s, const Matrix<R>& c, const Matr
         for (Index i = 0; i < k; ++i)
             squared += residual(i, p) * residual(i, p);
     check<R>("slice reconstruction", squared,
-             allowance<R>(k) * math::sqrt(math::from_integer<R>(n)));
+             math::max(allowance<R>(k), metric) * math::sqrt(math::from_integer<R>(n)));
 }
 } // namespace
 
@@ -126,6 +129,8 @@ SpinSlices<R> slices(linalg::ConstMatrixView<R> overlap, const Matrix<R>& c, Ind
     mapping(std::ssize(labels) == n && !a.checks.empty() && a.frame.rows() == k &&
             a.frame.columns() == n && a.retained.rows() == n && a.retained.columns() == n &&
             a.coefficients.rows() == k && a.coefficients.columns() == n);
+    for (const R* x : {&a.metric, &a.invariance})
+        mapping(math::is_finite(*x) && *x >= 0 && *x < R(1) / R(4));
     Index offset = 0;
     for (const auto& b : a.blocks) {
         mapping(b.offset == offset && b.dimension > 0 && b.copies >= 0 &&
@@ -156,10 +161,14 @@ SpinSlices<R> slices(linalg::ConstMatrixView<R> overlap, const Matrix<R>& c, Ind
         for (Index i = 0; i < k; ++i)
             for (Index u = 0; u < k; ++u)
                 accumulate(sc(i, p), overlap(i, u), c(u, p), "SC", i, p, u);
+    }
+    // The sums above only guard the range. A weak orbital has a small S C that an ordinary
+    // product loses (SCF-EQ-104).
+    sc = linalg::multiply_accurate<R>(overlap, c);
+    for (Index p = 0; p < n; ++p)
         for (Index i = 0; i < n; ++i)
             for (Index u = 0; u < k; ++u)
                 accumulate(y(i, p), a.frame(u, i), sc(u, p), "X^T SC", i, p, u);
-    }
     projector(a, y, all, "occupied projector");
     projector(a, y, frozen, "frozen projector");
     projector(a, y, active, "active projector");
@@ -186,7 +195,7 @@ SpinSlices<R> slices(linalg::ConstMatrixView<R> overlap, const Matrix<R>& c, Ind
             for (Index i = 0; i < k; ++i)
                 accumulate(out.coefficients(i, p), a.coefficients(i, u), l(u, p), "fusion", i, p, u);
     }
-    reconstruction(overlap, c, out.coefficients);
+    reconstruction(overlap, c, out.coefficients, a.metric);
     return out;
 }
 template <RealScalar R>

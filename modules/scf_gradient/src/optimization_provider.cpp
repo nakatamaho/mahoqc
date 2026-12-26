@@ -4,6 +4,8 @@
 // and "Clarified in implementation, M5 part C".
 #include "mahoqc/scf_gradient/optimization_provider.hpp"
 
+#include "blocked_frame.hpp"
+
 #include "mahoqc/core/decimal.hpp"
 #include "mahoqc/core/error.hpp"
 #include "mahoqc/core/math.hpp"
@@ -303,23 +305,10 @@ optimization::Evaluation<Real> HartreeFockEvaluator<Real>::evaluate(const Matrix
 
     // The symmetry policy at the new geometry: the fixed working group.
     scf::ScfOptions<Real> options = settings_.options;
-    struct Blocked {
-        symmetry::Adaptation<Real> adapted;
-        scf::Blocking<Real> view;
-    };
-    Blocked blocked;
+    detail::BlockedFrame<Real> blocked;
     if (settings_.working != nullptr) {
         options.prepare = [&](Matrix<Real>& x) -> const scf::Blocking<Real>& {
-            blocked.adapted = symmetry::adapt(*settings_.working, *settings_.catalogue, basis, matrices.overlap, x,
-                                              symmetry::FrameMode::refine);
-            x = blocked.adapted.frame.clone();
-            blocked.view.transform = &blocked.adapted.retained;
-            blocked.view.blocks.clear();
-            blocked.view.actions.clear();
-            for (const auto& b : blocked.adapted.blocks) {
-                blocked.view.blocks.push_back({b.dimension, b.copies, b.offset, b.paired});
-            }
-            for (const auto& [action, scale] : blocked.adapted.checks) { blocked.view.actions.emplace_back(action.view(), scale); }
+            blocked.adapt(*settings_.working, *settings_.catalogue, basis, matrices.overlap, x);
             blocked.view.fixed = settings_.occupations;
             blocked.view.descend = [](scf::PartialFill) {
                 numerical("The SCF at this geometry requests a symmetry descent; the working group is fixed for the "

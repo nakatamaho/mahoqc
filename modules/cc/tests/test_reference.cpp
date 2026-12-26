@@ -9,6 +9,8 @@
 #include "mahoqc/linalg/operations.hpp"
 #include "mahoqc/posthf/transform.hpp"
 
+#include "../../linalg/tests/weak_orbital.hpp"
+
 #include <algorithm>
 #include <iomanip>
 #include <limits>
@@ -234,6 +236,65 @@ template <RealScalar R> void step() {
               "two different cores");
         m.label({1, 1, 1, 1});
         refused(m, "alpha semicanonical reduction defect", 1);
+    }
+    // An ill-conditioned overlap widens the limit of the metric, 8 e sqrt(2^16) here, and
+    // not that of the reduction, whose operator is over orthonormal orbitals.
+    {
+        Handmade<R> m(5, 3, 2, rohf);
+        const auto plain = m.make();
+        m.result.overlap_eigenvalues(0) = power_of_two<R>(-16);
+        const auto clean = m.make();
+        const auto& limit = clean.checks.semicanonical->reduction_limit;
+        check(clean.checks.metric_limit == R(2048) * eps<R>() &&
+                  clean.checks.metric_limit > R(8) * plain.checks.metric_limit &&
+                  limit == plain.checks.semicanonical->reduction_limit,
+              "limits with an ill-conditioned overlap");
+        couple(m, 0, 0, 1, 2, R(R(3) / R(2) * limit[0]));
+        m.label({1, 1, 1, 1, 1});
+        check(R(R(3) / R(2) * limit[0]) < clean.checks.metric_limit, "between the two limits");
+        refused(m, "alpha semicanonical reduction defect");
+        // Eigenvalues that cannot be those of the result give no limit.
+        for (const R& bad : {R(-1), R(0), R(m.result.cutoff / R(2)), R(2),
+                             R(scalar_traits<R>::largest() * R(2))}) {
+            m.result.overlap_eigenvalues(0) = bad;
+            refused(m, "the overlap spectrum gives no metric limit");
+        }
+    }
+    // The weak orbital, occupied, before and after the step. h = -S w w^T S has the elements
+    // -+d/2; it gives the energies -1 and 0.
+    const mahoqc::test::WeakOrbital<R> weak;
+    for (const auto method : {rhf, uhf, rohf}) {
+        Handmade<R> m(2, 1, method == rohf ? 0 : 1, method);
+        m.overlap = weak.overlap.clone();
+        m.result.coefficients = weak.vectors.clone();
+        m.h(0, 0) = m.h(1, 1) = -weak.d / R(2);
+        m.h(0, 1) = m.h(1, 0) = weak.d / R(2);
+        const auto energies = [] {
+            linalg::Vector<R> x(2);
+            x(0) = R(-1);
+            return x;
+        };
+        m.result.orbital_energies = energies();
+        m.result.overlap_eigenvalues = linalg::Vector<R>(2);
+        for (Index i = 0; i < 2; ++i) {
+            m.result.overlap_eigenvalues(i) = weak.spectrum(i);
+        }
+        if (method == uhf) {
+            m.result.unrestricted->coefficients_beta = weak.vectors.clone();
+            m.result.unrestricted->orbital_energies_beta = energies();
+        }
+        const auto r = m.make();
+        const R limit = r.checks.metric_limit;
+        // SCF-EQ-113 allows the accurate product 0.19 of the limit.
+        check(limit > R(2360) * eps<R>() && r.checks.metric[0] <= limit / R(5) &&
+                  r.checks.metric[1] <= limit / R(5),
+              "metric of the weak orbital");
+        check(r.checks.semicanonical.has_value() == (method == rohf) &&
+                  (method != rohf || (r.checks.semicanonical->metric[0] <= limit / R(5) &&
+                                      r.checks.semicanonical->metric[1] <= limit / R(5))),
+              "metric of the weak orbital after the step");
+        check(mahoqc::test::written_defect<R>(m.overlap, m.result.coefficients, 0) > R(5) / R(2) * limit,
+              "the written product shows no loss: the test is empty");
     }
     // Conditions and limits do not use the energies of the Roothaan operator.
     Handmade<R> m(5, 3, 2, rohf);

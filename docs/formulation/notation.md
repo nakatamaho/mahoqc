@@ -461,6 +461,27 @@ the weights, $q$ a vector of charges and $y=q/w$; the integer $q$ of the sum app
 labels of primitives and of their products, $m_{\rm c}$ is the cut of the amplitudes. $t_a$ bounds the norm of what it omits in orbital $a$, $\Lambda_{ab}$ the absolute integral of the discarded density and $\Phi_{ab}$ the potential of $|f_af_b|$; $\tilde S^\nu$ and $E^\nu$ are the overlaps of the kept and of the omitted amplitudes. $\delta_{\mathcal S}$ bounds the defect of the metric, while $\delta$ stays the spacing at a nucleus. $\varepsilon_+=\varepsilon_a+\varepsilon_{\rm r}$ is the upper relative error of the stored sum. $\beta$ bounds the error of the one-electron form, and $\eta$, $\eta_{\rm d}$ are distances from a global minimum. A hat marks a computed array, except in $\hat g$ and $\hat P$, which belong to products of primitives.
 $\Delta E_{\rm d}$ is the error of the diagonal rule at fixed orbitals.
 
+<a id="metric-notation"></a>
+## Rounding errors in the overlap metric
+
+These symbols serve the [metric step](../derivations/scf/hartree-fock.md#rounding-errors-of-the-retained-frame) after M9. No equation is added here.
+
+| Symbol | Meaning |
+| --- | --- |
+| $e$, $\varepsilon_p$ | Spacing at one $2^{1-p}$ and unit roundoff $e/2=2^{-p}$ of a $p$-bit type, as in M4 |
+| $\varepsilon_{[m]}$ | Accumulated relative error of $m$ roundings, $m\varepsilon_p/(1-m\varepsilon_p)$ for $m\varepsilon_p<1$ |
+| $\mathrm{fl}(\cdot)$; $\bar M$, $\bar s$ | Value computed in the working type; computed matrix or number |
+| $\lvert M\rvert$; $\lvert M\rvert\le\lvert N\rvert$ | Matrix of the magnitudes of the entries; inequality for every entry |
+| $\lVert\cdot\rVert_2$, $\lVert\cdot\rVert_{\mathrm F}$ | Spectral and Frobenius norm |
+| $s_{\min}$, $s_{\max}$; $\bar s_{\min}$, $\bar s_{\max}$ | Smallest and largest **retained** overlap eigenvalue; the computed ones |
+| $\operatorname{cond}_{\mathrm r}$ | Condition number $s_{\max}/s_{\min}$ of the retained overlap; in programs from the computed eigenvalues |
+| $\Delta_C$ | Metric defect $C^TSC-I$ of a matrix $C$ of AO columns, $X$ included |
+| $\Delta_V$ | Defect $V^TV-I$ of a matrix $V$ in orthonormal coordinates |
+| $a_q$, $\tau_X$ | Limits of the design, not mathematical bounds: [arithmetic gate](../design/symmetry.md#arithmetic-gates) and [limit of the metric defect](../design/linear-algebra.md#metric-orthonormality) |
+
+The subscript of a defect names a matrix; $\Delta$ without one or with orbital indices keeps its other meanings. The condition number is not
+written $\kappa$, an AO index, and the accumulated error not $\gamma$, a density matrix. $u,v$ label retained modes here, as in the SCF.
+
 ## Summation convention
 
 MahoQC documentation MUST NOT assume Einstein summation by default. Sums SHOULD be written explicitly, for example
@@ -627,6 +648,7 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 ## Revision history
 
 - 2026-12-26: section [Product basis of gausslets](#product-gausslet-notation) for G2. No equation changes.
+- 2026-12-26: section [Rounding errors in the overlap metric](#metric-notation) for the step between M9 and M10. No equation changes.
 - 2026-12-24: section [Coupled cluster](#cc-notation) for M9. No equation changes.
 - 2026-12-21 (reviewed 2026-12-24, accepted 2026-12-24): local
   lattice and filter notation for G0 on the gausslet line. No equation changes.

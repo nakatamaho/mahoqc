@@ -159,9 +159,10 @@ name the check and, where they apply, the spin, the value and the limit. The mem
 What to do, by the stage that the message names:
 
 - *`SCF did not converge`* (`not_converged`). Raise `method.max_iterations`, or try another starting guess or a wider scalar type. The keys and thresholds of CC do not help.
-- *`CCSD reference: ... metric defect`* (`numerical_failure`): the SCF orbitals are not orthonormal enough. This happens with **symmetry off** for ordinary molecules, for example acetylene and benzene in cc-pVDZ in `binary64` ([list](../verification/cc.md#reference-metric)). Leave symmetry on, which is the default. If the solution needs a smaller group, give [`symmetry.subgroup`](symmetry.md#subgroup-selection), for example `"C1"`, in place of `symmetry.enabled` false.
-  A wider type alone need not help, since the limit shrinks with it; a much smaller or less diffuse basis can.
-- *`Retained orthogonality failure`* and *`Invalid retained metric`* (`numerical_failure`) come from the SCF with symmetry. Some nearly dependent bases are refused in both ways, for example butadiyne in 6-31G and cc-pVDZ in `binary64`; then only another basis helps.
+- *`CCSD reference: ... metric defect`* (`numerical_failure`): the SCF orbitals are not orthonormal within `cc_metric`. The limit grows with the condition number of a [nearly dependent basis](mahoqc-scf.md#nearly-dependent-bases), where the remedies are.
+  Until 2026-12-26 ordinary molecules such as acetylene and benzene in cc-pVDZ were refused with symmetry off, and butadiyne always ([record](../verification/cc.md#reference-metric)); they now run in `binary64`. `the overlap spectrum gives no metric limit in this scalar type`: the same, beyond any test.
+- *`semicanonical reduction defect`* (`numerical_failure`, ROHF): this limit does not grow with the condition number, so that an open shell in an extremely dependent basis can be refused here.
+- *Symmetry tests of the SCF*, for example `Retained orthogonality failure` (`numerical_failure`): [the same remedies](mahoqc-scf.md#nearly-dependent-bases).
 - *`CCSD did not converge`* (`not_converged`). Look at the two numbers; raise `cc.max_iterations` if they are close to the thresholds or were still falling, loosen the thresholds if the residual stays at the level of rounding ([below](#limits-per-scalar-type)), and suspect the reference if they do not fall.
 - *`cc.memory_mib`*: raise the limit, lower `cc.diis_size`, or freeze the core.
 - *A small `gap`, or a solution that breaks the symmetry:* choose another reference or subgroup.
@@ -213,7 +214,7 @@ Programs differ in this order, and the energies with it. MahoQC follows the orde
 In the study of [Lee and Taylor (1989)](../references/bibliography.md#lee-taylor-1989), which correlated only valence electrons and asked for high accuracy, values above 0.02 indicated that a single-determinant treatment deserves suspicion; this is an empirical level and not a test, and the program never warns because of it.
 `singles_norm` is another number: it is not divided by anything and counts both spins.
 
-**Symmetry.** The orbitals and labels come from the symmetric SCF, with its [final group](symmetry.md) after any automatic descent. It saves no work in the amplitude calculation; it is a check, `results.cc.symmetry`. A solution that breaks the symmetry needs a [smaller group](symmetry.md#subgroup-selection), down to C1; `symmetry.enabled` false also works, but [some molecules are then refused](#warnings-errors-and-exit-status).
+**Symmetry.** The orbitals and labels come from the symmetric SCF, with its [final group](symmetry.md) after any automatic descent. It saves no work in the amplitude calculation; it is a check, `results.cc.symmetry`. A solution that breaks the symmetry needs a [smaller group](symmetry.md#subgroup-selection), down to C1; `symmetry.enabled` false also works.
 
 **Limits of the program.** Energies only: no density matrices, gradients, properties or excited states. All electron-repulsion integrals over the basis functions are kept in memory, about $8n^4$ bytes for $n$ functions in binary64. Real scalar types only.
 

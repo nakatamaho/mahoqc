@@ -1,0 +1,9 @@
+{
+  "schema": {
+    "name": "mahoqc-molecule-provenance",
+    "version": 1
+  },
+  "kind": "constructed",
+  "description": "Model system for nearly dependent bases: four H atoms on the z axis at z=0, 0.5, 0.9 and 1.5 bohr, so that no inversion or reflection exchanges them. Multiply by 0.529177210544 angstrom per bohr. Coordinates in angstrom rounded to 12 decimal places.",
+  "reference": null
+}

@@ -230,6 +230,16 @@ rest of the run, warns `Partial multiplet: symmetry descent to <group>`, sets
 `to_group`, `stage`, `step`, `spin`, `species`, `remaining`, `reason`,
 `source_catalogue`). The regression case `sym-rohf-oh-auto` shows it.
 
+<a id="nearly-dependent-bases"></a>
+## Nearly dependent bases
+
+Overlap and Fock matrix are invariant under the group only to rounding, and the
+[orthonormal vectors](mahoqc-scf.md#nearly-dependent-bases) magnify this by the condition number $c$ of the retained overlap.
+Tests of this kind therefore allow $e\,c$ if that is more than their usual limit
+([`SYM-EQ-111`](../derivations/symmetry/point-groups.md#sym-eq-111) to [`SYM-EQ-114`](../derivations/symmetry/point-groups.md#sym-eq-114),
+[table](../design/symmetry.md#metric-step)). Ranks, labels and occupations keep their limits.
+A failure is a `numerical_failure` with defect and limit in the message; the remedies are [here](mahoqc-scf.md#nearly-dependent-bases).
+
 <a id="basis"></a>
 ## Basis
 

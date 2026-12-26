@@ -6,6 +6,8 @@
 #include "mahoqc/integrals/integrals.hpp"
 #include "mahoqc/posthf/transform.hpp"
 
+#include "../../linalg/tests/weak_orbital.hpp"
+
 #include <algorithm>
 #include <iostream>
 #include <numeric>
@@ -45,8 +47,8 @@ template <RealScalar R> struct SymmetryRun {
     void enable(scf::ScfOptions<R>& options) {
         options.prepare = [this](auto& x) -> const scf::Blocking<R>& {
             adapted = symmetry::adapt(group, symmetry::decompose(group), basis, overlap, x);
-            x = adapted.frame.clone();
             view.transform = &adapted.retained;
+            view.invariance = adapted.invariance;
             for (const auto& b : adapted.blocks)
                 view.blocks.push_back({b.dimension, b.copies, b.offset, b.paired});
             for (const auto& [a, scale] : adapted.checks)
@@ -287,6 +289,63 @@ template <RealScalar R> void open_exchange() {
           "Roothaan class energies");
     check(part.canonical_defect <= bound && math::abs<R>(e(0) + 4 + x / 2) > bound,
           "Roothaan exchange correction, not spin mean");
+}
+
+// Two s functions of a homonuclear pair with the overlap of the weak orbital. The metric test
+// and the levels need the accurate S C (SCF-EQ-104); only the metric gets the limit with the
+// condition number.
+template <RealScalar R> void weak_orbital() {
+    const R e = scalar_traits<R>::epsilon();
+    const test::WeakOrbital<R> weak;
+    io::SystemInput<R> input;
+    input.geometry.atoms = {{"H", {0, 0, -1}}, {"H", {0, 0, 1}}};
+    const auto molecule = system::make_molecule(input);
+    basis::BasisInput shells;
+    shells.functions = basis::FunctionKind::spherical;
+    for (Index i = 0; i < 2; ++i)
+        shells.shells.push_back({i, 0, {"1"}, {"1"}, "basis"});
+    basis::DataUse use;
+    const auto basis = basis::make_basis_set(molecule, shells, {}, use);
+    // h acts on the even function only.
+    Matrix<R> h(2, 2), v(2, 2);
+    for (Index i = 0; i < 4; ++i)
+        h.data()[i] = -1;
+    const std::vector<R> eri(16);
+    const scf::ScfProblem<R> p{weak.overlap, h, v, eri, {2, 2, 2, 2}, 1, 1, 0};
+    auto options = scf::default_options<R>();
+    SymmetryRun<R> run{symmetry::detect(molecule), {}, {}, basis, weak.overlap};
+    run.enable(options);
+    auto state = scf::solve(p, options);
+    const auto sym = run.reference();
+    const R limit = scf::metric_limit<R>(state).value(), gate = R(128) * e; // a_4
+    // The fixture itself in place of the computed columns, the even one first.
+    for (Index i = 0; i < 2; ++i) {
+        state.coefficients(i, 0) = weak.vectors(i, 1);
+        state.coefficients(i, 1) = weak.vectors(i, 0);
+    }
+    const auto part = partition_orbitals(p, options, state, {Model::fci}, &sym);
+    check(part.metric == limit && limit > R(2360) * e && part.levels.size() == 2,
+          "limit of the weak orbital");
+    // The level of a written product is the square of its coordinate, one plus twice its loss.
+    check(test::written_defect<R>(weak.overlap, state.coefficients, 1) > R(5) / R(2) * limit,
+          "the written product shows no loss: the test is empty");
+    // A rotation of the two orbitals by the sine t keeps the metric and leaves t^2 of the other
+    // species in both levels: 112 e is accepted, 144 e and 1024 e are refused.
+    const auto turned = [&](int spacings) {
+        const R t = math::sqrt(R(R(spacings) * e)), u = math::sqrt(R(R(1) - t * t));
+        for (Index i = 0; i < 2; ++i) {
+            state.coefficients(i, 0) = u * weak.vectors(i, 1) + t * weak.vectors(i, 0);
+            state.coefficients(i, 1) = u * weak.vectors(i, 0) - t * weak.vectors(i, 1);
+        }
+        (void)partition_orbitals(p, options, state, {Model::fci}, &sym);
+    };
+    check(gate < R(144) * e && R(1024) * e < limit, "between the two limits");
+    turned(112);
+    for (const int spacings : {144, 1024})
+        reject([&] { turned(spacings); }, ErrorKind::numerical_failure, "", "projector eigenvalue");
+    // A spectrum that does not fit the cutoff.
+    state.overlap_eigenvalues(0) = options.overlap_eigenvalue / 2;
+    reject([&] { turned(0); }, ErrorKind::numerical_failure, "", "no metric limit");
 }
 
 // A Cinfv model in an orthonormal s, px, py, pz, s basis on two sites.
@@ -694,6 +753,7 @@ template <RealScalar R> void gates() {
 template <RealScalar R> void run() {
     std::cout << "bits=" << scalar_traits<R>::precision() << std::flush;
     open_exchange<R>();
+    weak_orbital<R>();
     gates<R>();
     triangle<R>();
     linear<R>();

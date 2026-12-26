@@ -360,6 +360,7 @@ first evaluation with `Evaluation 1 (initial point): `.
 | Empty shells on neutral He RHF, before reduction | `invalid_input` | `null` | `Invalid RHF problem or options` |
 | Insufficient initial rank of a nonempty basis, including zero | `invalid_input` | `basis` | `Retained overlap rank <r>; required count <n>` |
 | Retained rank changed at a later evaluation, including zero or nonzero below occupancy, before carrying or solving | `numerical_failure` | `null` | `The retained overlap rank changed from <r> (<d> dropped) at the first evaluation to <r'> (<d'> dropped); the energy surface is discontinuous there (GRD-AS-002)` |
+| [Nearly dependent basis](mahoqc-scf.md#nearly-dependent-bases) at any evaluation: atoms that come closer can cause it | `numerical_failure` | `null` | As for `mahoqc-scf`, with the evaluation prefix after the first |
 | Carried orbitals lose rank at a new geometry | `numerical_failure` | `null` | `The carried occupied orbitals lose rank at the new geometry (smallest metric eigenvalue <v>)` |
 | SCF descent requested at a later geometry (symmetry enabled) | `numerical_failure` | `null` | `The SCF at this geometry requests a symmetry descent; the working group is fixed for the optimization` |
 | Nuclear gradient term or accumulator overflow despite finite energy | `invalid_input` | `system.geometry` | `The nuclear repulsion gradient exceeds the range of <type>` |

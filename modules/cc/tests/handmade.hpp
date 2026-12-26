@@ -42,6 +42,10 @@ template <RealScalar R> struct Handmade {
         };
         result.coefficients = unit.clone();
         result.orbital_energies = levels();
+        result.overlap_eigenvalues = linalg::Vector<R>(n);
+        for (Index p = 0; p < n; ++p) {
+            result.overlap_eigenvalues(p) = R(1);
+        }
         result.density = density(a);
         for (Index i = 0; i < b; ++i) {
             result.density(i, i) += R(1);

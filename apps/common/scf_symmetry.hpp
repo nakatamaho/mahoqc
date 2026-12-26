@@ -246,10 +246,10 @@ template <mahoqc::RealScalar R> struct Spatial {
                 selection = "requested";
         }
     }
-    void adapt(const Matrix& x, sym::FrameMode mode) {
+    void adapt(const Matrix& x) {
         catalogue = sym::decompose(working);
         try {
-            adapted = sym::adapt(working, catalogue, *basis, *overlap, x, mode);
+            adapted = sym::adapt(working, catalogue, *basis, *overlap, x);
         } catch (const Error& e) {
             if (e.kind() != ErrorKind::invalid_input)
                 throw;
@@ -260,6 +260,7 @@ template <mahoqc::RealScalar R> struct Spatial {
                         e.location());
         }
         view.transform = &adapted.retained;
+        view.invariance = adapted.invariance;
         view.blocks.clear();
         view.actions.clear();
         for (const auto& b : adapted.blocks)
@@ -271,8 +272,7 @@ template <mahoqc::RealScalar R> struct Spatial {
                                     Matrix& x) {
         basis = &set;
         overlap = &s;
-        adapt(x, sym::FrameMode::refine);
-        x = adapted.frame.clone();
+        adapt(x);
         if (const J* list = controls.find("occupations")) {
             view.fixed = allocation(*list, adapted.blocks, counts, options.method);
             controls = with_member(controls, "occupations",
@@ -302,7 +302,7 @@ template <mahoqc::RealScalar R> struct Spatial {
         source.add("species", signatures());
         selection = "partial_aufbau";
         working = std::move(next);
-        adapt(adapted.frame, sym::FrameMode::fixed);
+        adapt(adapted.frame);
     }
     J report(const scf::Labels& labels) const {
         auto out = geometry;

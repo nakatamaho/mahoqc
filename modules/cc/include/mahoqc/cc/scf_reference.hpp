@@ -39,7 +39,7 @@ template <RealScalar Real> struct ReferenceChecks {
     Real energy_change, energy_change_limit;       // must be below
     Real orbital_gradient, orbital_gradient_limit; // must be below
     std::array<Real, 2> metric;                    // of the SCF orbitals; at most
-    Real metric_limit;                             // a_K
+    Real metric_limit;                             // scf::metric_limit
     // Norms of the blocks that vanish at an SCF solution, in the SCF orbitals; at
     // most the limit. RHF and UHF: f_ia of each spin. ROHF, CC-EQ-026: f_ov of
     // alpha, f_co of beta, and the sum of both f_cv.

@@ -136,6 +136,10 @@ jobs:
             --require regression:mp2-rhf-methane:binary64
             --require regression:mp2-uhf-h:binary64
             --require regression:mp2-rhf-water-bad-core:binary64
+            --require regression:mp2-rhf-h6-chain:binary64
+            --require regression:mp2-rhf-h4-drop:binary64
+            --require regression:mp2-rhf-h4-drop-off:binary64
+            --require regression:mp2-rhf-h4-full:binary64
             --require sample:mp2-water-all
             --require sample:mp2-water-frozen
             --require sample:mp2-oh-uhf
@@ -156,6 +160,7 @@ jobs:
             --require regression:ci-fci-carbon:binary64
             --require regression:ci-fci-carbon-singlet:binary64
             --require regression:ci-fci-h2:binary64
+            --require regression:ci-fci-h4-drop:binary64
             --require regression:ci-fci-nitrogen:binary64
             --require regression:ci-fci-o2:binary64
             --require regression:ci-fci-o2-singlet:binary64
@@ -193,6 +198,7 @@ jobs:
             --require regression:density-fci-water:binary64
             --require regression:density-precision:binary32
             --require regression:density-precision:binary64
+            --require regression:cc-acetylene-off:binary64
             --require regression:cc-ch2-singlet-blocks:binary64
             --require regression:cc-ch2-singlet-rhf:binary64
             --require regression:cc-ch2-triplet-rohf:binary64
@@ -528,6 +534,9 @@ jobs:
           --require regression:scf-uhf-li-sto3g:mpfr-256
           --require regression:scf-uhf-oh-sto3g:binary128
           --require regression:scf-uhf-oh-sto3g:mpfr-256
+          --require regression:mp2-rhf-h4-drop:binary128
+          --require regression:mp2-rhf-h4-drop-off:binary128
+          --require regression:mp2-rhf-h4-full:mpfr-256
           --require regression:ci-precision:binary128
           --require regression:ci-precision:mpfr-256
           --require regression:density-precision:binary128

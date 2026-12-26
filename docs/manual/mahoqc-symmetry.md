@@ -118,8 +118,9 @@ until realization returns. See [retry and combined errors](symmetry.md#requested
 | No `point_group`: conflicting geometry fits | `invalid_input` | `system.geometry` | for example `Nonclosed site matches ...` |
 | `basis.functions` is `both` | `invalid_input` | `basis.functions` | `Expected a single function kind` |
 | Empty `basis.shells` | `invalid_input` | `basis` | `Invalid overlap reduction dimensions or cutoff` |
-| Retained space not closed under the group | `invalid_input` | `basis` | with the cutoff and rank |
+| Retained space not closed under the group, or [rounding](mahoqc-scf.md#nearly-dependent-bases) makes this uncertain | `invalid_input` | `basis` | `Cannot verify that the overlap cutoff respects the symmetry ...`, with the cutoff and rank |
 | Unrecovered arithmetic loss, algebra or eigensolve failure | `numerical_failure` | `null` | |
+| [Nearly dependent basis](mahoqc-scf.md#nearly-dependent-bases) | `numerical_failure` | `null` | for example `Retained orthogonality failure ...` |
 | Missing or unwritable output directory even inline, or side-car [create/write/rename failure](outputs.md#side-car-files) | `io_failure` | `output.directory` | See [common errors](input-document.md#errors-common-to-all-executables) |
 | Basis-set and side-car errors | | | As for [`mahoqc-integrals`](mahoqc-integrals.md#warnings-errors-and-exit-status) |
 
@@ -180,7 +181,7 @@ Classes and characters are computed by class multiplication on the operation
 list; representation matrices by projection of the regular action. With a
 basis, shells are mapped by the group operations, the retained orbital basis
 is projected onto each species and row, and the blocks are orthonormalized in
-the overlap metric. Continuous groups use analytic rules
+the overlap metric. The orthonormal vectors are [corrected](mahoqc-scf.md#nearly-dependent-bases) as in `mahoqc-scf`. Continuous groups use analytic rules
 (`axial_frequency`, `harmonic_degree`) instead of finite lists.
 
 ### Derivation
@@ -196,10 +197,12 @@ the overlap metric. Continuous groups use analytic rules
   adapted basis [`SYM-EQ-011`](../formulation/symmetry/point-groups.md#sym-eq-011);
   derived in [`SYM-EQ-103`](../derivations/symmetry/point-groups.md#sym-eq-103)
   to [`SYM-EQ-110`](../derivations/symmetry/point-groups.md#sym-eq-110).
-- Overlap reduction shared with SCF: [`SCF-EQ-002`](../formulation/scf/hartree-fock.md#scf-eq-002);
+- Overlap reduction shared with SCF: [`SCF-EQ-002`](../formulation/scf/hartree-fock.md#scf-eq-002),
+  [`SCF-EQ-006`](../formulation/scf/hartree-fock.md#scf-eq-006); rounding errors of the actions
+  [`SYM-EQ-111`](../derivations/symmetry/point-groups.md#sym-eq-111) to [`SYM-EQ-114`](../derivations/symmetry/point-groups.md#sym-eq-114);
   overlap integrals [`OVL-EQ-001`](../formulation/integrals/molecular-integrals.md#ovl-eq-001).
 - Design: [`docs/design/symmetry.md`](../design/symmetry.md#clarified-in-implementation-m4-part-b)
-  (part B).
+  (part B) and its [limits for nearly dependent bases](../design/symmetry.md#metric-step).
 - Symbolic verification: [`tools/symbolic/verify_symmetry.py`](../../tools/symbolic/verify_symmetry.py)
   (CTest `symmetry-symbolic`).
 

@@ -67,7 +67,8 @@ void check_shapes(const scf::ScfProblem<Real>& p, const scf::ScfOptions<Real>& o
     };
     const Index pairs = detail::product(k, k);
     fits(k > 0 && n > 0 && n <= k && square(p.overlap) && square(p.kinetic) &&
-         square(p.attraction) && p.eri_shape == std::array<Index, 4>{k, k, k, k} &&
+         square(p.attraction) && r.overlap_eigenvalues.size() == k &&
+         p.eri_shape == std::array<Index, 4>{k, k, k, k} &&
          std::ssize(p.eri) == detail::product(pairs, pairs));
     fits(p.n_alpha == r.n_alpha && p.n_beta == r.n_beta && std::min(p.n_alpha, p.n_beta) >= 0 &&
          std::max(p.n_alpha, p.n_beta) <= n &&
@@ -132,14 +133,20 @@ scf::SpinFock<Real> fock_of(const scf::ScfProblem<Real>& p, const scf::ScfOption
     }
 }
 
-// 32 K e / (1 - K e), the allowance of M4 for K functions.
-template <RealScalar Real> Real metric_allowance(Index k) {
-    const Real x = math::from_integer<Real>(k) * scalar_traits<Real>::epsilon();
-    const Real value = Real(32) * x / (Real(1) - x);
-    if (!(x < Real(1)) || !(value < Real(1) / Real(4))) {
-        failure("too many functions for the metric check in this scalar type");
+template <RealScalar Real> Real metric_allowance(const scf::ScfResult<Real>& r) {
+    const auto limit = scf::metric_limit<Real>(r);
+    if (!limit) {
+        failure("the overlap spectrum gives no metric limit in this scalar type");
     }
-    return value;
+    return *limit;
+}
+
+// 32 K e / (1 - K e), the allowance of M4 for K functions. metric_allowance has shown
+// that it is below 1/4. The reduction of f is measured over orthonormal orbitals, where
+// the condition number of the overlap has no place.
+template <RealScalar Real> Real reduction_allowance(Index k) {
+    const Real x = math::from_integer<Real>(k) * scalar_traits<Real>::epsilon();
+    return Real(32) * x / (Real(1) - x);
 }
 
 // The Frobenius norm of element(p, q) for p and q in two ranges, without loss of
@@ -276,7 +283,8 @@ void semicanonical_step(std::size_t s, const Matrix<Real>& scf_orbitals, const M
     const Real large = math::max(Real(1), math::max(x, y));
     const Real both =
         large * math::sqrt(Real((x / large) * (x / large) + (y / large) * (y / large)));
-    after.reduction_limit[s] = checks.metric_limit * math::max(Real(1), both);
+    after.reduction_limit[s] =
+        reduction_allowance<Real>(scf_orbitals.rows()) * math::max(Real(1), both);
     demand(checks.defect[s] <= after.reduction_limit[s], name + "semicanonical reduction defect",
            checks.defect[s], "at most", after.reduction_limit[s]);
 }
@@ -388,7 +396,7 @@ ScfReference<Real> make_reference(const scf::ScfProblem<Real>& p, const scf::Scf
     const std::array<const Matrix<Real>*, 2> scf_orbitals{&r.coefficients, u ? &u->coefficients_beta
                                                                              : &r.coefficients};
     const std::array<Index, 2> occupied{p.n_alpha, p.n_beta};
-    checks.metric_limit = metric_allowance<Real>(k);
+    checks.metric_limit = metric_allowance<Real>(r);
     for (std::size_t s = 0; s < 2; ++s) {
         const std::string name = std::string(spin_names[s]) + "metric defect";
         const posthf::ReferenceDefect<Real> metric =

@@ -74,5 +74,9 @@ are compared exactly, with no tolerance. Provenance fields are ignored.
 | Format only (names, structure, unit labels) | Migrated by the migration tool in the same commit | Migrated by the tool; every number must be bit-identical |
 | Numbers change (constants, algorithm, defaults) | Updated if needed | Regenerated; the commit states the cause and the size of the change |
 
+One exception to "Regenerated": if a change moves the numbers only by rounding and
+every comparison passes with the stored self references, these are kept; the
+commit still states the cause and the size. An external reference never follows a change.
+
 Every input and reference file carries the schema version. The checks reject a
 file whose version is not the current one, so a missed migration fails loudly.

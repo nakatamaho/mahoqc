@@ -1431,3 +1431,28 @@ The late reservation first survived; the check of a single reservation was added
 | Debug with sanitizers, binary128 and MPFR | 34, all passed | 120 s |
 
 **What is not shown.** The word was measured with one version of MPFR. The charge is the payload of the arrays, not the memory of the process.
+
+<a id="metric-step"></a>
+## Metric step: plan (2026-12-26)
+
+For the [change](../design/mp2.md#metric-step), written before the code ([results](#metric-results)).
+
+- [Weak orbital](scf.md#metric-fixtures): the metric test and the slices accept it, and refuse it with the ordinary loop.
+- Reconstruction and projectors: a fault of known size on both sides of the new limits. The limit of the off-species
+  entries is unchanged: a fault just above it is refused also for an ill-conditioned spectrum.
+- The test of lost products in the slices still refuses the cases of [part B](#part-b-results).
+- Which value of the invariance limit opens which test, with the commutator [fixture](scf.md#metric-fixtures); invalid values are refused.
+- Butadiyne and four H atoms with symmetry on, off and in a subgroup; all stored inputs, previous against new. [Budgets](scf.md#metric-budgets).
+- Mutations: ordinary product in the metric and in the slices, each limit wider or narrower, the invariance limit not handed over.
+
+<a id="metric-results"></a>
+## Metric step: results (2026-12-26)
+
+- [`test_reference.cpp`](../../modules/posthf/tests/test_reference.cpp): `metric_defect` measures the weak orbital within a fifth of $\tau_X$; the written loop would refuse it.
+- [`test_blocks.cpp`](../../modules/posthf/tests/test_blocks.cpp), `metric_limits`: a reconstruction fault of 15/16 of the limit is accepted and one of 17/16 refused; commutators of 200 $e$ and 232 $e$ on both sides of $e\operatorname{cond}_{\mathrm r}=208e$,
+  and 180 $e$ and 200 $e$ on both sides of $a_6$ without it; an off-species entry of 4096 $e$ is refused whatever both limits are; the weak orbital passes the slices, a written loop would miss the reconstruction limit; invalid limits are `internal_error`.
+- [`test_energy.cpp`](../../modules/posthf/tests/test_energy.cpp): `mp2_metric` with the condition number, accepted at the limit and refused at the next number; the same for projectors, off-species entries and `mp2_leakage` through the whole calculation, with both limits from one spectrum of condition number $2^{16}$ that SCF result and adaptation share; a spectrum that does not fit the cutoff.
+- The refusals of lost products of [part B](#part-b-results) are unchanged.
+
+Largest defects in real runs, in units of the limit in use: metric 0.51 (butadiyne cc-pVDZ, binary32), projectors 0.016, reconstruction 0.042, off-species entries 0.25. In units of the previous limits the four H atoms at full rank reach 16.5, 4.0 and 4.7 in MPFR(256).
+The off-species entries never exceed a quarter of their unchanged limit, because of the accurate $SC$. Energies, budgets, restart, times and mutations are in the [record of the step](scf.md#metric-results), with the four [regression cases](scf.md#metric-cases) and a comparison of butadiyne with [PySCF](scf.md#metric-external).

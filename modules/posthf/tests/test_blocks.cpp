@@ -1,5 +1,9 @@
 #include "mahoqc/core/numerical_context.hpp"
+#include "mahoqc/linalg/metric.hpp"
 #include "stream.hpp"
+
+#include "../../linalg/tests/weak_orbital.hpp"
+
 #include <iostream>
 #include <limits>
 #include <numeric>
@@ -212,6 +216,117 @@ template <RealScalar R> void frames() {
     std::swap(c(0, 0), c(2, 0));
     std::swap(c(0, 1), c(2, 1));
     refuses(ErrorKind::numerical_failure, gather);
+}
+
+// Which limit opens which test: Adaptation::metric only the reconstruction,
+// Adaptation::invariance only the commutators with the actions, none the off-species entries.
+// To tell them apart, the first part sets the two limits on their own; no spectrum gives such
+// pairs. The commutators and the weak orbital use the limits of one spectrum.
+template <RealScalar R> void metric_limits() {
+    const R e = scalar_traits<R>::epsilon();
+    const R x = R(4096) * e; // 32 times the gate for four functions
+    sym::Adaptation<R> a;
+    Matrix<R> s, c;
+    Labels labels;
+    // An orthonormal frame of the last n functions with one copy per block; the first orbital is
+    // occupied.
+    const auto model = [&](Index k, Index n) {
+        s = eye<R>(k);
+        c = Matrix<R>(k, n);
+        for (Index i = 0; i < n; ++i)
+            c(k - n + i, i) = 1;
+        a = {};
+        a.frame = c.clone();
+        a.retained = eye<R>(n);
+        a.coefficients = c.clone();
+        labels.clear();
+        for (Index i = 0; i < n; ++i) {
+            a.blocks.push_back({"", 1, 1, i, false, sym::FiniteSpecies{static_cast<std::size_t>(i)}});
+            labels.push_back({static_cast<std::size_t>(i), 0, 0});
+        }
+    };
+    const auto act = [&](Matrix<R> action) {
+        a.checks.clear();
+        a.checks.emplace_back(std::move(action), 1);
+    };
+    const auto gather = [&] { return slices<R>(s, c, 1, {}, &a, labels); };
+    const auto with = [&](const R& metric, const R& invariance) {
+        a.metric = metric;
+        a.invariance = invariance;
+    };
+    const auto refused = [&](const char* reason) {
+        refuses(ErrorKind::numerical_failure, gather, reason);
+    };
+    model(4, 4);
+    act(eye<R>(4));
+    (void)gather();
+    // One retained vector contains x of another species: the projectors, which use the frame and
+    // the actions, do not see it, and the entry keeps its gate.
+    a.retained(2, 0) = x;
+    refused("off-species leakage");
+    with(R(R(4) * x), R(R(4) * x));
+    refused("off-species leakage");
+    // The adapted coefficients differ by x from frame and retained transform. The limit is
+    // twice the metric limit for four orbitals.
+    a.retained = eye<R>(4);
+    a.coefficients(0, 0) = R(1) + x;
+    with(R(0), R(R(4) * x));
+    refused("slice reconstruction");
+    with(R(x * R(15) / R(32)), R(0));
+    refused("slice reconstruction");
+    with(R(x * R(17) / R(32)), R(0));
+    (void)gather();
+    a.coefficients(0, 0) = 1;
+    const R infinite = scalar_traits<R>::largest() * R(2);
+    for (const R& bad : {R(-x), R(R(1) / R(4)), infinite, R(infinite - infinite)}) {
+        with(bad, R(0));
+        refuses(ErrorKind::internal_error, gather);
+        with(R(0), bad);
+        refuses(ErrorKind::internal_error, gather);
+    }
+    // K = 8, n = 3, condition 208, and an action with an element of `spacings` e between the
+    // occupied orbital and another, which is the commutator. 208 e lies between a_6 and a_8.
+    const auto commutator = [&](const R& metric, const R& invariance, int spacings) {
+        model(8, 3);
+        auto action = eye<R>(3);
+        action(1, 1) = -1;
+        action(1, 0) = R(spacings) * e;
+        act(std::move(action));
+        with(metric, invariance);
+    };
+    linalg::Vector<R> spectrum(8);
+    for (Index i = 0; i < 5; ++i)
+        spectrum(i) = R(1) / R(1073741824);
+    spectrum(5) = R(1) / R(128);
+    spectrum(6) = 1;
+    spectrum(7) = R(13) / R(8);
+    const R metric = linalg::metric_limit<R>(spectrum, 3).value();
+    const R invariance = linalg::invariance_limit<R>(spectrum, 3).value();
+    check(invariance == R(208) * e && metric > R(255) * e, "limits of the fixture");
+    commutator(metric, invariance, 200);
+    (void)gather();
+    commutator(metric, invariance, 232);
+    refused("occupied projector");
+    commutator(metric, R(0), 200);
+    refused("occupied projector");
+    commutator(metric, R(0), 180);
+    (void)gather();
+    // The weak orbital: a written loop for S C misses the reconstruction limit, 2^(1/2) times
+    // that of the metric.
+    const test::WeakOrbital<R> weak;
+    model(2, 2);
+    auto action = eye<R>(2);
+    action(0, 0) = -1;
+    act(std::move(action));
+    s = weak.overlap.clone();
+    c = weak.vectors.clone();
+    a.frame = c.clone();
+    a.coefficients = c.clone();
+    const R limit = linalg::metric_limit<R>(weak.spectrum, 2).value();
+    with(limit, linalg::invariance_limit<R>(weak.spectrum, 2).value());
+    (void)gather();
+    check(test::written_defect<R>(s, c, 0) > R(3) / R(2) * limit * math::sqrt(R(2)),
+          "the written product shows no loss: the test is empty");
 }
 
 template <RealScalar R> void frozen_copies() {
@@ -753,6 +868,7 @@ template <RealScalar R> void exercise(Case model) {
 template <RealScalar R> void run() {
     ranks<R>();
     frames<R>();
+    metric_limits<R>();
     frozen_copies<R>();
     for (auto model :
          {Case::signs, Case::cycle, Case::triangle, Case::methane, Case::line, Case::hf, Case::atom})

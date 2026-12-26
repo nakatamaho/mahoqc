@@ -68,13 +68,17 @@ template <RealScalar R> struct Blocking {
     std::vector<std::pair<linalg::ConstMatrixView<R>, Index>> actions;
     std::optional<Allocation> fixed;
     std::function<void(PartialFill)> descend;
+    // Adaptation::invariance: forbidden blocks and commutators of projectors with actions take
+    // the larger of their own limit and this one. Zero leaves their own limits.
+    R invariance{};
 };
 
 template <RealScalar Real> struct ScfOptions {
     Method method;
     Real overlap_eigenvalue, energy_change, orbital_gradient;
     Index max_iterations;
-    // Called once after rank validation. May refine X within its span.
+    // Called once after rank validation, with the corrected X (SCF-EQ-006). May change X within
+    // its span.
     std::function<const Blocking<Real>&(linalg::Matrix<Real>&)> prepare{};
 };
 
@@ -117,6 +121,10 @@ template <RealScalar Real> struct ScfResult {
     Labels labels{};
     bool ambiguous_filling = false;
 };
+
+// linalg::metric_limit for the orbitals of a result, from its own overlap spectrum. Empty, too, if
+// the retained eigenvalues are not exactly those that reach the cutoff.
+template <RealScalar Real> std::optional<Real> metric_limit(const ScfResult<Real>& result);
 
 // The physical spin Fock matrices F^alpha and F^beta of given spin densities
 // (UHF-EQ-001; RHF-EQ-001 for method rhf, where both equal F of the total

@@ -420,6 +420,7 @@ template <RealScalar R> void scales() {
     { // Four functions, two orbitals: 32 K e with K = 4 is 128e, with 2 it is 64e.
         Handmade<R> m(4, 1, 1, rhf);
         m.result.coefficients = units<R>(4, {0, 1});
+        m.result.overlap_eigenvalues(0) = m.result.overlap_eigenvalues(1) = R(0); // dropped
         m.result.orbital_energies = linalg::Vector<R>(2);
         m.result.orbital_energies(1) = R(1);
         m.result.coefficients(0, 0) = R(1) + R(48) * eps<R>();
@@ -435,6 +436,7 @@ template <RealScalar R> void scales() {
         m.h(2, 2) = R(64);
         typename scf::ScfResult<R>::Unrestricted& u = *m.result.unrestricted;
         m.result.coefficients = units<R>(3, {0, 1});
+        m.result.overlap_eigenvalues(0) = R(0); // dropped
         u.coefficients_beta = units<R>(3, {0, 2});
         m.result.orbital_energies = linalg::Vector<R>(2);
         u.orbital_energies_beta = linalg::Vector<R>(2);

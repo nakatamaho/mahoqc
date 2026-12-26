@@ -124,8 +124,30 @@ members with their defaults and the formulation that ran, never `auto`; the thre
 - The iteration: rows numbered from one, no negative residual in any row, energy changes that are those of the energies within the same allowance, possible numbers of DIIS pairs, both thresholds met in the last row and in no earlier one, and the last row repeated in `solver` and `ccsd`.
 - The norms: `t1_diagnostic` is `singles_norm` divided by $\sqrt{2N_{\mathrm{corr}}}$ ([`CC-EQ-036`](../formulation/cc/cc.md#cc-eq-036)); the largest amplitudes are ordered and not above their norm; the forbidden norms are not above `cc_forbidden`, which follows from the norms.
 - The records of the largest amplitudes: exact members; spins `alpha` or `beta`, for a double alpha–alpha, alpha–beta or beta–beta, and in the closed-shell form alpha singles and alpha–beta doubles only; occupied numbers below the electrons of the spin and not frozen, virtual numbers from there to below `retained_count`; for equal spins both pairs increasing.
-- The reference: every limit is positive and follows from its scale, and every measured defect is within its limit; `reduction_limit` is `cc_metric` times $\max(1,s)$, $s$ the root of the sum of the squares of all `semicanonical` energies of the spin, within `cc_metric` times ($\sqrt2$ times `reduction_defect` plus $64es$), since the program takes the norm of both Fock blocks after the step, the levels plus the defect; every gap is above the gate; for ROHF the gaps and the defect are those of `semicanonical`; the numbers of orbitals follow from the electrons, the retained functions and `frozen_core`.
+- The reference: every limit is positive and follows from its scale, and every measured defect is within its limit; `reduction_limit` is $a_K$ ([below](#metric-step)) times $\max(1,s)$, $s$ the root of the sum of the squares of all `semicanonical` energies of the spin, within $a_K$ times ($\sqrt2$ times `reduction_defect` plus $64es$), since the program takes the norm of both Fock blocks after the step, the levels plus the defect; every gap is above the gate; for ROHF the gaps and the defect are those of `semicanonical`; the numbers of orbitals follow from the electrons, the retained functions and `frozen_core`.
 - The memory: the limit is `memory_mib`, and the plans do not exceed it.
+
+<a id="metric-step"></a>
+**Metric step.** Since 2026-12-26 `cc_metric` can exceed $a_K=32Ke/(1-Ke)$, but
+[`reduction_limit`](cc.md#metric-step) does not follow it. The check computes $a_K$ itself from `ao_count`, uses it
+for `reduction_limit`, and requires `cc_metric` not to be below it (within a relative $2^{-16}$; smaller changes are left to the comparison with the archive). It does not
+recompute `cc_metric` from the printed spectrum. The cases of the step, each in the directory of the first milestone that needs it:
+
+| Case | Program, directory | Types | Purpose |
+| --- | --- | --- | --- |
+| `mp2-rhf-h6-chain`: six H in cc-pVDZ, symmetry on | `mahoqc-mp2`, `M000006` | binary64 | Large condition number with an ordinary contracted basis; $\sigma$ and $\pi$ species, whose forbidden blocks need the wider limit |
+| `mp2-rhf-h4-drop`: four H, cutoff $10^{-5}$, symmetry on; `mp2-rhf-h4-drop-off`: the same off | `mahoqc-mp2`, `M000006` | binary64, binary128 | A dropped mode |
+| `mp2-rhf-h4-full`: four H, default cutoff, symmetry on | `mahoqc-mp2`, `M000006` | binary64, MPFR(256) | All limits far above $a_K$ |
+| `ci-fci-h4-drop`: four H, cutoff $10^{-5}$, full CI, symmetry on | `mahoqc-ci`, `M000007` | binary64 | Levels with the accurate product |
+| `cc-acetylene-off`: acetylene 6-31G, symmetry off, CCSD(T) | `mahoqc-cc`, `M000009` | binary64 | The refusal that was [found](../verification/cc.md#reference-metric) |
+
+The four H atoms are those of the [closed item](symmetry.md#deferred-open-items), with exponent 0.05 bohr⁻² and a dropped mode. Two things differ from the plan of 2026-12-26:
+
+- *Six H in place of butadiyne.* Butadiyne in 6-31G takes 78 s with sanitizers, above the [30 s](../verification/README.md#test-run-time) of a test; six H take 10 s. No neutral closed-shell molecule with usual distances was found that M9 refuses with symmetry on and that stays within this time; HC3N in 6-31G, the smallest one found, takes 74 s. The chain is a model system.
+  It is the sharper case: M9 misses its limit by a factor of 15 to 35 on four kernels, for butadiyne by 1.3, and the chain finds a lost invariance limit. Butadiyne stays in the [record](../verification/scf.md#metric-cases) and is run once at the closure of the step, outside the suite.
+- *Exponent 0.3 at full rank.* A case with quantities must succeed in binary64 ([rules](#expected-errors)). With exponent 0.05 the SCF does not converge there; with 0.3 it does. Nine runs in place of eight.
+
+Their tolerances are the [budgets](../verification/scf.md#metric-cases) for equal types chosen before the code, never rounded up, or the tolerance of the neighbouring cases where that is stricter. Quantities without a budget have the tolerance of the neighbours. `comparison.json` names the reason for every quantity.
 
 *Files of the run.* The coefficients of the reference (`spatial` for RHF and ROHF, `alpha` and `beta` for UHF) and its densities are read: presence, shape, scalar type, size and checksum. The numbers of the coefficients are not compared, because their phases are free.
 

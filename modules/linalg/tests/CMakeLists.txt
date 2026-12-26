@@ -27,7 +27,7 @@ set(mahoqc_linalg_hostile_environment
     "OPENBLAS_NUM_THREADS=8"
 )
 
-foreach(test_name IN ITEMS containers multiply symmetric_eigen backend_control)
+foreach(test_name IN ITEMS containers multiply symmetric_eigen metric backend_control)
     add_executable(linalg_test_${test_name} test_${test_name}.cpp)
     target_link_libraries(linalg_test_${test_name} PRIVATE mahoqc::linalg mahoqc_warnings Threads::Threads)
     add_test(NAME linalg-${test_name} COMMAND linalg_test_${test_name})

@@ -268,6 +268,7 @@ observed and specified errors that differ or are new:
 | No `basis` | `invalid_input` | `basis` | `mahoqc-scf-gradient requires basis` |
 | Unknown threshold name, including `gradient_symmetry`, `max_force` | `invalid_input` | `numerics.thresholds.<name>` | `Unknown key "<name>"` (no prefix: the molecule is not yet validated) |
 | Restart source not a successful version-3 output of either program | `invalid_input` | `method.guess.file` | `Restart source is not a successful version-3 mahoqc-scf or mahoqc-scf-gradient document` |
+| [Nearly dependent basis](mahoqc-scf.md#nearly-dependent-bases) | `numerical_failure` | `null` | As for `mahoqc-scf` |
 | Iteration cap reached | `not_converged` | `null` | `SCF did not converge after <n> iterations: energy change <dE> hartree, residual <r> hartree` |
 | Retained/dropped overlap gap below `overlap_gap_gate` (gap failure) | `numerical_failure` | `null` | `The gap <gap> between the retained and the dropped overlap eigenvalues is below its gate <gate>; the retained space is not resolved in <type> (GRD-AS-002)` |
 | Symmetry enabled and `symmetry_defect` above `gradient_symmetry` | `numerical_failure` | `null` | `The gradient symmetry defect <d> hartree/bohr exceeds the gate <g> of the group <group> (GRD-EQ-007)` |

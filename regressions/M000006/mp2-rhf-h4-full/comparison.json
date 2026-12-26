@@ -1,0 +1,174 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-mp2",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.energy.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1.16e-11,
+          "mpfr-256": "1.24e-60"
+        }
+      },
+      "justification": "Budget B_S = 2 W tau_X + 256 e |E| + 2 tau_E of docs/verification/scf.md#metric-budgets, fixed before the code: 1.169e-11 and 1.244e-60 hartree, never rounded up. Reference and run have the same type, so that the budget between types is not added."
+    },
+    {
+      "path": "results.mp2.alpha_alpha",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10,
+          "mpfr-256": "1.5e-56"
+        }
+      },
+      "justification": "The tolerance of the other cases of the milestone, stricter than the budget B_c = 2.33e-10 and 3.43e-56 hartree. The MPFR value is that of ci-precision, since M6 has no other case of this type."
+    },
+    {
+      "path": "results.mp2.beta_beta",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10,
+          "mpfr-256": "1.5e-56"
+        }
+      },
+      "justification": "The tolerance of the other cases of the milestone, stricter than the budget B_c = 2.33e-10 and 3.43e-56 hartree. The MPFR value is that of ci-precision, since M6 has no other case of this type."
+    },
+    {
+      "path": "results.mp2.same_spin",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10,
+          "mpfr-256": "1.5e-56"
+        }
+      },
+      "justification": "The tolerance of the other cases of the milestone, stricter than the budget B_c = 2.33e-10 and 3.43e-56 hartree. The MPFR value is that of ci-precision, since M6 has no other case of this type."
+    },
+    {
+      "path": "results.mp2.opposite_spin",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10,
+          "mpfr-256": "1.5e-56"
+        }
+      },
+      "justification": "The tolerance of the other cases of the milestone, stricter than the budget B_c = 2.33e-10 and 3.43e-56 hartree. The MPFR value is that of ci-precision, since M6 has no other case of this type."
+    },
+    {
+      "path": "results.mp2.correlation",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10,
+          "mpfr-256": "1.5e-56"
+        }
+      },
+      "justification": "The tolerance of the other cases of the milestone, stricter than the budget B_c = 2.33e-10 and 3.43e-56 hartree. The MPFR value is that of ci-precision, since M6 has no other case of this type."
+    },
+    {
+      "path": "results.mp2.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-10,
+          "mpfr-256": "1.5e-56"
+        }
+      },
+      "justification": "The tolerance of the other cases of the milestone, stricter than the budget B_c = 2.33e-10 and 3.43e-56 hartree. The MPFR value is that of ci-precision, since M6 has no other case of this type."
+    },
+    {
+      "path": "results.orthogonalization.retained_count",
+      "integer": {
+        "binary64": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The rank, the active counts and the block plan are discrete."
+    },
+    {
+      "path": "results.orthogonalization.dropped_count",
+      "integer": {
+        "binary64": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The rank, the active counts and the block plan are discrete."
+    },
+    {
+      "path": "results.mp2.alpha.active_occupied",
+      "integer": {
+        "binary64": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The rank, the active counts and the block plan are discrete."
+    },
+    {
+      "path": "results.mp2.alpha.active_virtual",
+      "integer": {
+        "binary64": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The rank, the active counts and the block plan are discrete."
+    },
+    {
+      "path": "results.mp2.beta.active_occupied",
+      "integer": {
+        "binary64": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The rank, the active counts and the block plan are discrete."
+    },
+    {
+      "path": "results.mp2.beta.active_virtual",
+      "integer": {
+        "binary64": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The rank, the active counts and the block plan are discrete."
+    },
+    {
+      "path": "results.mp2.blocks.candidates",
+      "integer": {
+        "binary64": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The rank, the active counts and the block plan are discrete."
+    },
+    {
+      "path": "results.mp2.blocks.forbidden",
+      "integer": {
+        "binary64": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The rank, the active counts and the block plan are discrete."
+    },
+    {
+      "path": "results.mp2.blocks.transformed",
+      "integer": {
+        "binary64": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The rank, the active counts and the block plan are discrete."
+    },
+    {
+      "path": "results.mp2.blocks.batch_width",
+      "integer": {
+        "binary64": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The rank, the active counts and the block plan are discrete."
+    }
+  ]
+}

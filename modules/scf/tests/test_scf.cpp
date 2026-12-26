@@ -1,3 +1,4 @@
+#include "corrected_frame.hpp"
 #include "diis.hpp"
 #include "solve_detail.hpp"
 
@@ -5,13 +6,20 @@
 #include "mahoqc/core/error.hpp"
 #include "mahoqc/core/numerical_context.hpp"
 #include "mahoqc/linalg/backend_control.hpp"
+#include "mahoqc/linalg/metric.hpp"
 #include "mahoqc/linalg/operations.hpp"
 
+#include "../../linalg/tests/weak_orbital.hpp"
+
 #include <array>
+#include <functional>
 #include <iostream>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 #include <type_traits>
+#include <utility>
+#include <vector>
 
 namespace {
 using namespace mahoqc;
@@ -20,7 +28,7 @@ using linalg::Matrix;
 using linalg::Vector;
 namespace diis_detail = mahoqc::scf::detail;
 
-void check(bool condition, const char* message) {
+void check(bool condition, const std::string& message) {
     if (!condition) { throw std::runtime_error(message); }
 }
 
@@ -798,7 +806,349 @@ template <class Real> void class_rotation() {
           "class rotation: nothing");
 }
 
+template <class Real> std::string name_of() {
+    return std::string(scalar_traits<Real>::name) + '-' + std::to_string(scalar_traits<Real>::precision());
+}
+
+// SCF-EQ-006 and the metric limit. Eight Gaussian functions in a line overlap by
+// exp(-(i - j)^2 / 8), condition number 7.5e4. How much the eigensolver loses is up to it, so
+// that the test compares with the correction applied to its vectors, not with their defect.
+template <class Real> void corrected_vectors() {
+    const Index k = 8;
+    Matrix<Real> s(k, k), kinetic(k, k), none(k, k);
+    for (Index j = 0; j < k; ++j) {
+        kinetic(j, j) = Real(static_cast<int>(j)) / Real(8);
+        for (Index i = 0; i < k; ++i) {
+            const Real d = Real(static_cast<int>(i - j));
+            s(i, j) = math::exp(Real(-d * d / Real(8)));
+        }
+    }
+    const auto defect = [&](const Matrix<Real>& c) -> Real {
+        const auto image = linalg::multiply_accurate<Real>(s, c);
+        return linalg::gram_defect<Real>(c, image).value();
+    };
+    const auto options = default_options<Real>();
+    const auto reduced = reduce_overlap<Real>(s.view(), options.overlap_eigenvalue);
+    const auto limit = linalg::metric_limit<Real>(reduced.spectrum, k);
+    check(reduced.x.columns() == k && limit.has_value(), "All modes are retained");
+    // Spectrum, retained and dropped vectors are those of the eigensolver, untouched.
+    auto vectors = s.clone();
+    Vector<Real> values(k);
+    linalg::symmetric_eigen(vectors.view(), values.view());
+    const Orthogonalization<Real> cut = reduce_overlap<Real>(s.view(), Real((values(1) + values(2)) / Real(2)));
+    check(cut.retained.columns() == k - 2 && cut.dropped.columns() == 2, "Two dropped modes");
+    for (Index j = 0; j < k; ++j) {
+        check(reduced.spectrum(j) == values(j) && cut.spectrum(j) == values(j), "Spectrum");
+        for (Index i = 0; i < k; ++i) {
+            check(reduced.retained(i, j) == vectors(i, j) &&
+                      (j < 2 ? cut.dropped(i, j) : cut.retained(i, j - 2)) == vectors(i, j),
+                  "Eigenvectors");
+        }
+    }
+    auto plain = reduced.retained.clone();
+    for (Index j = 0; j < k; ++j) {
+        const Real root = math::sqrt(reduced.spectrum(j));
+        for (Index i = 0; i < k; ++i) { plain(i, j) /= root; }
+    }
+    const Real before = defect(plain), after = defect(reduced.x);
+    const linalg::MetricFrame<Real> frame =
+        linalg::orthonormalize<Real>(s, std::move(plain), Real(*limit / Real(2)));
+    for (Index j = 0; j < k; ++j) {
+        for (Index i = 0; i < k; ++i) {
+            check(frame.vectors(i, j) == reduced.x(i, j), "The vectors are not the corrected ones");
+        }
+    }
+    check(after <= *limit && after <= before, "Corrected vectors");
+    const std::vector<Real> eri(static_cast<std::size_t>(k * k * k * k));
+    const ScfProblem<Real> problem{s, kinetic, none, eri, {k, k, k, k}, 2, 2, Real(0)};
+    auto result = solve(problem, options);
+    const Real final_defect = defect(result.coefficients);
+    std::cout << name_of<Real>() << " metric over limit: plain " << format_decimal(Real(before / *limit))
+              << ", corrected " << format_decimal(Real(after / *limit)) << ", orbitals "
+              << format_decimal(Real(final_defect / *limit)) << '\n';
+    check(final_defect <= *limit, "Final orbitals");
+
+    // The limit of a result: its retained eigenvalues are those that reach its cutoff.
+    check(metric_limit<Real>(result) == limit, "Limit of a result");
+    const Real cutoff = result.cutoff;
+    result.cutoff = (result.overlap_eigenvalues(0) + result.overlap_eigenvalues(1)) / Real(2);
+    check(!metric_limit<Real>(result), "A retained eigenvalue below the cutoff");
+    result.cutoff = cutoff;
+    Matrix<Real> fewer(k, k - 1);
+    result.coefficients = std::move(fewer);
+    check(!metric_limit<Real>(result), "A dropped eigenvalue above the cutoff");
+    result.cutoff = (result.overlap_eigenvalues(0) + result.overlap_eigenvalues(1)) / Real(2);
+    check(metric_limit<Real>(result).has_value(), "One dropped mode in the limit");
+    result.overlap_eigenvalues(0) = -scalar_traits<Real>::largest() * Real(2);
+    check(!metric_limit<Real>(result), "An eigenvalue that is not finite");
+}
+
+template <class F> void numerical_loss(F&& function, std::string_view text) {
+    try {
+        function();
+    } catch (const Error& error) {
+        check(error.kind() == ErrorKind::numerical_failure &&
+                  std::string_view(error.what()).find(text) != std::string_view::npos,
+              error.what());
+        return;
+    }
+    check(false, "Missing refusal: " + std::string(text));
+}
+
+// The correction stage of reduce_overlap with frames that no eigensolver is known to return.
+// For S = 1 and x = 1 + 3 e^(1/2) the first step leaves a defect of 27 e, between half the limit
+// and the limit 32 e / (1 - e): only a second step meets the target. Two steps cannot repair
+// x = 3/2; they leave a defect of 0.43, and the stage refuses.
+template <class Real> void correction_stage() {
+    const Real e = scalar_traits<Real>::epsilon();
+    Vector<Real> spectrum(1);
+    spectrum(0) = Real(1);
+    const Real limit = linalg::metric_limit<Real>(spectrum, 1).value();
+    Matrix<Real> one(1, 1), x(1, 1);
+    one(0, 0) = Real(1);
+    x(0, 0) = Real(1) + Real(3) * math::sqrt(e);
+    const auto first = linalg::orthonormalize<Real>(one, x.clone(), limit);
+    check(first.defect > limit / Real(2) && first.defect <= limit, "The first step leaves enough: the test is empty");
+    const Matrix<Real> corrected = diis_detail::corrected_frame<Real>(one, std::move(x), limit);
+    const auto image = linalg::multiply_accurate<Real>(one, corrected);
+    check(linalg::gram_defect<Real>(corrected, image).value() <= limit / Real(2), "Second step of the correction");
+    Matrix<Real> far(1, 1);
+    far(0, 0) = Real(3) / Real(2);
+    numerical_loss([&] { (void)diis_detail::corrected_frame<Real>(one, std::move(far), limit); },
+                   "metric loss after the correction");
+}
+
+// A closed-shell problem without interaction whose frame X is replaced by a given one.
+template <class Real> struct Framed {
+    Matrix<Real> s, h, none, x, transform;
+    std::vector<Matrix<Real>> actions;
+    std::vector<Real> eri;
+    ScfOptions<Real> options = default_options<Real>();
+    Blocking<Real> view;
+
+    Framed(Index k, Index n, std::vector<SpeciesBlock> blocks)
+        : s(k, k), h(k, k), none(k, k), x(k, n), transform(n, n),
+          eri(static_cast<std::size_t>(k * k * k * k)) {
+        for (Index i = 0; i < n; ++i) { transform(i, i) = Real(1); }
+        actions.push_back(transform.clone());
+        view.blocks = std::move(blocks);
+        view.transform = &transform;
+    }
+    ScfResult<Real> run(const std::function<ScfGuess<Real>()>& guess = nullptr) {
+        const Index k = s.rows();
+        view.actions.clear();
+        for (const auto& action : actions) { view.actions.emplace_back(action.view(), 1); }
+        options.prepare = [this](Matrix<Real>& frame) -> const Blocking<Real>& {
+            check(frame.rows() == x.rows() && frame.columns() == x.columns(), "Rank of the frame");
+            frame = x.clone();
+            return view;
+        };
+        return solve<Real>({s, h, none, eri, {k, k, k, k}, 1, 1, Real(0)}, options, guess);
+    }
+};
+
+// The final test of the orbitals with symmetry: the weak orbital with the swap of the two
+// functions. X is the fixture, and the blocks have one copy each, so that the orbitals are X.
+template <class Real> void final_metric() {
+    const mahoqc::test::WeakOrbital<Real> weak;
+    Framed<Real> model(2, 2, {{1, 1, 0, false}, {1, 1, 1, false}});
+    model.s = weak.overlap.clone();
+    for (Index i = 0; i < 4; ++i) { model.h.data()[i] = Real(-1); } // acts on the even function only
+    model.actions[0](0, 0) = Real(-1);
+    model.view.invariance = linalg::invariance_limit<Real>(weak.spectrum, 2).value();
+    model.x = weak.vectors.clone();
+    const auto result = model.run();
+    const Real limit = metric_limit<Real>(result).value();
+    // Ascending energies: the even function first.
+    for (Index i = 0; i < 2; ++i) {
+        check(math::abs(result.coefficients(i, 1)) == weak.vectors(0, 0), "The orbitals are the frame");
+    }
+    check(mahoqc::test::written_defect<Real>(weak.overlap, result.coefficients, 1) >
+              Real(Real(5) / Real(2) * limit),
+          "The written product shows no loss: the test is empty");
+    // X longer by a factor 1 + t has the defect 2 t (1 + t / 2) sqrt(2). The defect is 7/8 and 9/8
+    // of the limit, far above the rounding of 0.19 of it at most.
+    for (const int eighths : {7, 9}) {
+        const Real t = Real(eighths) / Real(16) * limit / math::sqrt(Real(2));
+        for (Index i = 0; i < 4; ++i) { model.x.data()[i] = weak.vectors.data()[i] * (Real(1) + t); }
+        if (eighths == 7) {
+            (void)model.run();
+        } else {
+            numerical_loss([&] { (void)model.run(); }, "lifted orbital metric loss");
+        }
+    }
+    // The limit of the metric itself reaches 1/4: S = diag(1, 512 e^2) is exact in every solver.
+    const Real e = scalar_traits<Real>::epsilon();
+    Matrix<Real> steep(2, 2);
+    steep(0, 0) = Real(1);
+    steep(1, 1) = Real(512) * e * e;
+    numerical_loss([&] { (void)reduce_overlap<Real>(steep.view(), Real(e * e)); },
+                   "too ill-conditioned for a metric test");
+    steep(1, 1) = Real(2048) * e * e;
+    check(reduce_overlap<Real>(steep.view(), Real(e * e)).x.columns() == 2, "Metric limit below 1/4");
+}
+
+// The invariance limit against the gates a_n and a_2n, with the spectra of docs/verification/scf.md.
+// All matrices are diagonal in X except for one planted element of `spacings` e.
+template <class Real> void invariance_limits() {
+    const Real e = scalar_traits<Real>::epsilon();
+    // Accepted, or refused with a text.
+    const auto expect = [](auto&& model, bool accepted, std::string_view text) {
+        if (accepted) {
+            (void)model.run();
+        } else {
+            numerical_loss([&] { (void)model.run(); }, text);
+        }
+    };
+    // K = 4, n = 3, condition 7/4 over 1/64 or 1/32, one mode dropped. The operator is
+    // [-1, y, 0; y, 1, 0; 0, 0, 0] in X, y between two species.
+    const auto forbidden = [&](int weak, bool handed_over, int spacings, bool accepted) {
+        Framed<Real> model(4, 3, {{1, 1, 0, false}, {1, 1, 1, false}, {1, 1, 2, false}});
+        Vector<Real> spectrum(4);
+        spectrum(0) = Real(1) / Real(1073741824);
+        spectrum(1) = Real(1) / Real(weak);
+        spectrum(2) = Real(1);
+        spectrum(3) = Real(7) / Real(4);
+        for (Index i = 0; i < 4; ++i) { model.s(i, i) = spectrum(i); }
+        model.options.overlap_eigenvalue = Real(1) / Real(1024);
+        for (Index i = 0; i < 3; ++i) { model.x(i + 1, i) = Real(1) / math::sqrt(spectrum(i + 1)); }
+        const Real length = model.x(1, 0);
+        model.h(1, 1) = -spectrum(1);
+        model.h(2, 2) = Real(1);
+        model.h(1, 2) = model.h(2, 1) = Real(spacings) * e / length;
+        if (handed_over) { model.view.invariance = linalg::invariance_limit<Real>(spectrum, 3).value(); }
+        expect(model, accepted, "forbidden symmetry blocks");
+    };
+    forbidden(64, true, 104, true); // e condition = 112 e
+    forbidden(64, true, 120, false);
+    forbidden(32, true, 80, true); // 56 e, below a_3 = 96 e
+    forbidden(32, true, 104, false);
+    forbidden(64, false, 80, true); // a_3 alone
+    forbidden(64, false, 104, false);
+    // K = 8, n = 3, condition 208. An action with the element y between the occupied orbital and
+    // another: the commutator with the projector is y.
+    const auto commutator = [&](bool handed_over, int spacings, bool accepted) {
+        Framed<Real> model(8, 3, {{1, 1, 0, false}, {1, 1, 1, false}, {1, 1, 2, false}});
+        Vector<Real> spectrum(8);
+        for (Index i = 0; i < 5; ++i) { spectrum(i) = Real(1) / Real(1073741824); }
+        spectrum(5) = Real(1) / Real(128);
+        spectrum(6) = Real(1);
+        spectrum(7) = Real(13) / Real(8);
+        for (Index i = 0; i < 8; ++i) { model.s(i, i) = spectrum(i); }
+        model.options.overlap_eigenvalue = Real(1) / Real(1024);
+        for (Index i = 0; i < 3; ++i) { model.x(i + 5, i) = Real(1) / math::sqrt(spectrum(i + 5)); }
+        model.h(5, 5) = -spectrum(5);
+        model.h(6, 6) = Real(1);
+        model.actions[0](1, 1) = Real(-1);
+        model.actions[0](1, 0) = Real(spacings) * e;
+        if (handed_over) { model.view.invariance = linalg::invariance_limit<Real>(spectrum, 3).value(); }
+        expect(model, accepted, "occupied spin projector violates symmetry");
+    };
+    commutator(true, 200, true);
+    commutator(true, 232, false);
+    commutator(false, 180, true); // a_6 = 192 e
+    commutator(false, 200, false);
+    // A limit that is none is refused.
+    Framed<Real> model(2, 2, {{1, 1, 0, false}, {1, 1, 1, false}});
+    model.s = model.transform.clone();
+    model.x = model.transform.clone();
+    model.h(0, 0) = Real(-1);
+    const Real infinite = scalar_traits<Real>::largest() * Real(2);
+    for (const Real& bad : {Real(-e), Real(Real(1) / Real(4)), infinite, Real(infinite - infinite)}) {
+        model.view.invariance = bad;
+        rejects([&] { (void)model.run(); }, ErrorKind::invalid_input, "");
+    }
+    for (const Real& good : {Real(0), Real(Real(1) / Real(8))}) {
+        model.view.invariance = good;
+        (void)model.run();
+    }
+    // The retained transform keeps its gate a_2 = 64 e: its metric is one.
+    model.transform(0, 0) = Real(1) + Real(28) * e;
+    (void)model.run();
+    model.transform(0, 0) = Real(1) + Real(40) * e;
+    rejects([&] { (void)model.run(); }, ErrorKind::invalid_input, "");
+}
+
+// Starting orbitals. That a copy lies in its species keeps the gate a_2n, whatever the
+// invariance limit; the coordinates of weak orbitals need the accurate S C.
+template <class Real> void restart_species() {
+    const Real e = scalar_traits<Real>::epsilon();
+    const std::array<OrbitalLabel, 1> first{{{0, 0, 0}}};
+    const auto start = [&](Matrix<Real> c) {
+        ScfGuess<Real> guess{std::move(c)};
+        guess.labels[0].assign(first.begin(), first.end());
+        return guess;
+    };
+    {
+        // The only action is the identity, so that no commutator sees the fault of 96 or 512 e.
+        // a_4 = 128 e.
+        Framed<Real> model(2, 2, {{1, 1, 0, false}, {1, 1, 1, false}});
+        model.s = model.transform.clone();
+        model.x = model.transform.clone();
+        model.h(0, 0) = Real(-1);
+        model.view.invariance = Real(1024) * e;
+        const auto run = [&](int spacings) {
+            (void)model.run([&] {
+                Matrix<Real> c(2, 1);
+                c(0, 0) = Real(1);
+                c(1, 0) = Real(spacings) * e;
+                return start(std::move(c));
+            });
+        };
+        run(96);
+        rejects([&] { run(512); }, ErrorKind::invalid_input, "method.guess");
+        // The commutator of the same start with an action takes the wider limit: 512 e again,
+        // planted in the action.
+        model.actions[0](1, 1) = Real(-1);
+        model.actions[0](1, 0) = Real(512) * e;
+        run(0);
+        model.actions[0](1, 0) = Real(2048) * e;
+        rejects([&] { run(0); }, ErrorKind::invalid_input, "method.guess");
+    }
+    // Two weak pairs with the overlap of the fixture. The start is (20 p + 21 q) / 29 of their odd
+    // vectors p and q, the other species holds (-21 p + 20 q) / 29. The coordinate of the start
+    // there is zero to rounding; the gate a_8 is 256 e. With S C as a written loop it is 3914,
+    // 9786, 5871, 5871 and 9786 e in binary32, binary64, binary128, MPFR(256) and MPFR(512).
+    const mahoqc::test::WeakOrbital<Real> weak;
+    const Real cosine = Real(20) / Real(29), sine = Real(21) / Real(29);
+    {
+        Framed<Real> model(4, 4, {{1, 1, 0, false}, {1, 3, 1, false}});
+        const Real a = weak.vectors(0, 0), b = weak.vectors(0, 1);
+        for (Index i = 0; i < 4; ++i) {
+            const Index pair = i / 2;
+            const Real sign(i % 2 == 0 ? 1 : -1);
+            model.s(i, i) = Real(1);
+            model.s(i, pair * 2 + 1 - i % 2) = weak.overlap(0, 1);
+            model.x(i, 0) = sign * (a * (pair == 0 ? cosine : sine));
+            model.x(i, 1) = sign * (a * (pair == 0 ? Real(-sine) : cosine));
+            model.x(i, 2 + pair) = b;
+        }
+        for (Index i = 0; i < 4; ++i) {
+            for (Index j = 0; j < 4; ++j) {
+                model.h(i, j) = -(weak.d * model.x(i, 0)) * (weak.d * model.x(j, 0)); // -S x x^T S
+            }
+        }
+        for (Index i = 1; i < 4; ++i) { model.actions[0](i, i) = Real(-1); }
+        model.view.invariance = linalg::invariance_limit<Real>(weak.spectrum, 2).value();
+        Matrix<Real> c(4, 1), transposed_x(4, 4);
+        for (Index i = 0; i < 4; ++i) {
+            c(i, 0) = model.x(i, 0);
+            for (Index j = 0; j < 4; ++j) { transposed_x(j, i) = model.x(i, j); }
+        }
+        (void)model.run([&] { return start(c.clone()); });
+        const auto image = mahoqc::test::written_product<Real>(model.s, c);
+        const auto plain = mahoqc::test::written_product<Real>(transposed_x, image);
+        check(math::abs(plain(1, 0)) > Real(Real(3000) * e),
+              "The written product shows no loss: the test is empty");
+    }
+}
+
 template <class Real> void run() {
+    corrected_vectors<Real>();
+    correction_stage<Real>();
+    final_metric<Real>();
+    invariance_limits<Real>();
+    restart_species<Real>();
     class_rotation<Real>();
     symmetry_models<Real>();
     orthogonalization_and_energy<Real>();

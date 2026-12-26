@@ -123,7 +123,7 @@ stationarity warning also tightens with precision.
 | An input number outside the range of the type, or a nonzero number that rounds to zero | any (in practice `binary32`) | `invalid_input` at the number |
 | Two positions equal in the working type | any | `invalid_input` |
 | Integral intermediates outside the range of the type (heavy-atom basis sets in `binary32`, extreme exponents in `binary64`) | mainly `binary32` | `numerical_failure` at `basis.name` or `basis.shells[i]`, `... leave the range of <type> at <quantity>; use a wider type` |
-| Orbitals not orthonormal within the limit of MP2, CI and CC, mostly with symmetry off and a nearly dependent basis ([what to do](mahoqc-cc.md#warnings-errors-and-exit-status)) | all; a wider type alone need not help | `numerical_failure` at null, `... metric ...` or, from the SCF with symmetry, `Retained orthogonality failure` or `Invalid retained metric` |
+| A [nearly dependent basis](mahoqc-scf.md#nearly-dependent-bases) in which orthonormality or symmetry cannot be kept or tested | all, mostly `binary32`; for a larger condition number than $1/(4e)$ always with symmetry on | `numerical_failure` at null, `... metric ...`, `... too ill-conditioned ...` or a symmetry test |
 | Angular momentum above 6 | all | `unsupported` |
 | A side-car or restart of another type or precision | all | `invalid_input`: side-cars are never converted |
 

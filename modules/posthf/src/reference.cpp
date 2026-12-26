@@ -1,5 +1,6 @@
 #include "mahoqc/posthf/reference.hpp"
 
+#include "mahoqc/linalg/metric.hpp"
 #include "mahoqc/linalg/operations.hpp"
 
 #include <algorithm>
@@ -21,15 +22,20 @@ template <RealScalar R> bool all_finite(linalg::ConstVectorView<R> values) {
 // neither tiny diagnostics nor a large (finite) entry lose their range.
 template <RealScalar R, class Target>
 ReferenceDefect<R> defect(linalg::ConstMatrixView<R> c, linalg::ConstMatrixView<R> op,
-                          Target target) {
+                          Target target, bool accurate) {
     using enum linalg::Transpose;
     const Index n = c.columns();
     if (op.rows() != c.rows() || op.columns() != c.rows())
         return {inconsistent, {}};
     if (n == 0)
         return {};
-    linalg::Matrix<R> temp(c.rows(), n), mo(n, n);
-    linalg::multiply(none, none, R(1), op, c, R(0), temp);
+    linalg::Matrix<R> temp, mo(n, n);
+    if (accurate) {
+        temp = linalg::multiply_accurate<R>(op, c);
+    } else {
+        temp = linalg::Matrix<R>(c.rows(), n);
+        linalg::multiply(none, none, R(1), op, c, R(0), temp);
+    }
     linalg::multiply(transpose, none, R(1), c, temp, R(0), mo);
     R scale = 0;
     for (Index j = 0; j < n; ++j) {
@@ -67,7 +73,7 @@ achieved_convergence(std::span<const scf::Iteration<R>> history) {
 template <RealScalar R>
 ReferenceDefect<R> metric_defect(linalg::ConstMatrixView<R> coefficients,
                                  linalg::ConstMatrixView<R> overlap) {
-    return defect<R>(coefficients, overlap, [](Index) -> R { return R(1); });
+    return defect<R>(coefficients, overlap, [](Index) -> R { return R(1); }, true);
 }
 
 template <RealScalar R>
@@ -76,7 +82,7 @@ ReferenceDefect<R> energy_defect(linalg::ConstMatrixView<R> coefficients,
                                  linalg::ConstVectorView<R> energies) {
     if (energies.size() != coefficients.columns())
         return {inconsistent, {}};
-    return defect<R>(coefficients, fock, [&](Index j) -> R { return energies(j); });
+    return defect<R>(coefficients, fock, [&](Index j) -> R { return energies(j); }, false);
 }
 
 template <RealScalar R>

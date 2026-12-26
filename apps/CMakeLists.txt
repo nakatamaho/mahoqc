@@ -43,4 +43,12 @@ if(Python3_Interpreter_FOUND)
         ${CMAKE_CURRENT_SOURCE_DIR} ${mahoqc_executable_files})
     set_tests_properties(executables-version PROPERTIES LABELS "M9;apps")
 endif()
+# The symmetry of the SCF driver shared by the executables (common/scf_symmetry.hpp).
+add_executable(test_scf_symmetry common/tests/test_scf_symmetry.cpp)
+target_compile_definitions(test_scf_symmetry PRIVATE MAHOQC_RELATIVE_DATA_PATH="${MAHOQC_RELATIVE_DATA_PATH}")
+target_link_libraries(test_scf_symmetry PRIVATE
+    mahoqc::scf mahoqc::symmetry mahoqc::integrals mahoqc::basis mahoqc::system mahoqc::io
+    mahoqc::linalg mahoqc::core mahoqc_warnings)
+add_test(NAME scf-symmetry-handover COMMAND test_scf_symmetry)
+set_tests_properties(scf-symmetry-handover PROPERTIES LABELS "M4;scf;symmetry;apps")
 mahoqc_isolate_directory_tests()
