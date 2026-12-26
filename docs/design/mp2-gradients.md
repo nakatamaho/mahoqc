@@ -1,7 +1,7 @@
-# MP2 gradients: reference, densities and response
+# MP2 gradients: reference, densities, response and program
 
 M10. Proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; **nothing here is implemented**, acceptance by the owner open. The [scope](../notes/mp2/m10-mp2-gradients-notes.md#scope) and the
-[parts](../../ROADMAP.md#m10-parts) are fixed by the owner decisions of 2026-12-26. This document holds the designs of part A, of [part B](#response) for RHF and UHF and, added on 2026-12-27 and reviewed and corrected in the same way, of [part B2](#rohf-response) for ROHF and of [part C](#contraction), the gradient. Mathematics: [densities](../formulation/mp2/mp2-densities.md), [response](../formulation/gradients/orbital-response.md) and [that of ROHF](../formulation/gradients/rohf-response.md), [gradient](../formulation/gradients/correlated-gradients.md), [energy](../formulation/mp2/mp2.md). Acceptance: [plan](../verification/mp2-gradients.md).
+[parts](../../ROADMAP.md#m10-parts) are fixed by the owner decisions of 2026-12-26. This document holds the designs of part A, of [part B](#response) for RHF and UHF and, added on 2026-12-27 and reviewed and corrected in the same way, of [part B2](#rohf-response) for ROHF, of [part C](#contraction), the gradient, and of [part D](#density-matrices), the density matrices with the program [`mahoqc-mp2-gradient`](#mp2-gradient-program). Mathematics: [densities](../formulation/mp2/mp2-densities.md), [response](../formulation/gradients/orbital-response.md) and [that of ROHF](../formulation/gradients/rohf-response.md), [gradient](../formulation/gradients/correlated-gradients.md), [density matrices](../formulation/mp2/mp2-density-matrices.md), [energy](../formulation/mp2/mp2.md). Acceptance: [plan](../verification/mp2-gradients.md).
 
 Parts A, B, B2 and C are library code. From part A on `mp2`, and with it the existing programs, uses the [common reference](#spin-reference). From the end of part A0 until part D no executable asks for MP2 densities or an MP2 response, no input key or output member is new, and **every output of every existing program stays bit-identical**.
 
@@ -15,7 +15,7 @@ Parts A, B, B2 and C are library code. From part A on `mp2`, and with it the exi
 | `scf` (extended) | Two-electron part of the Fock matrices alone | B |
 | `response_gradient` (new, layer 4; name provisional) | Independent of the method: from $D^{(0)}$ and $\Theta$ to the relaxed density, the energy-weighted density and the matrix of the dropped modes, the weights of the gradient | B, B2 for ROHF |
 | `scf_gradient` (extended) | [Contraction](#contraction) of given weights with the derivative integrals; evaluator with a method | C, E |
-| `rdm` (unchanged container) | Filled with MP2 matrices | D |
+| `rdm` (unchanged container) | [Filled](#density-matrices) with MP2 matrices by `posthf` | D |
 
 `response_gradient` must not know MP2: it takes views and names no type of `posthf`, `cc`, `ci` or `rdm`. The parts meet in the executables, where a function of `apps/common` calls `posthf` and passes its result on. That `cc` depends on `posthf` already is no reason to put the common part there.
 
@@ -98,7 +98,7 @@ Owner-visible meaning later, in part D: `mp2.memory_mib` limits **each phase** o
 | Densities | $t$, reserved in full at the start if it is kept, and the rank-three arrays above for the larger spin $\tau$ | A |
 | Response | $t$ only: always below the phase before | B, B2 |
 | Contraction | $t$ and the arrays for one first shell, [below](#contraction-memory) | C |
-| Later phases | Density matrices of order two; planned with their documents | D |
+| Order two | The packed matrix with $t$, then with the arrays of the energy check, [below](#density-memory) | D |
 
 - *Densities phase*, elements: $T+\max_{\tau}\bigl[\max\bigl(K^3+V_{\tau}K^2,\ V_{\tau}K^2+\max_{\sigma}V_{\tau}(V_{\sigma}K+O_{\sigma}K+O_{\sigma}V_{\sigma})\bigr)\bigr]$ with $T=(OV)^2$ for a closed shell and $x_{\alpha}^2+x_{\beta}^2+x_{\alpha}x_{\beta}$, $x_{\sigma}=O_{\sigma}V_{\sigma}$, otherwise; $T=0$ if the amplitudes are not kept. A spin $\tau$ without active holes or virtual orbitals is not run; a maximum over nothing is zero.
 - *Order two.* If a density matrix of order two will be requested, ROHF needs $t$ over all occupied orbitals, since the rotation to the common orbitals mixes frozen and active ones. The plan takes this as an option now; the reserved size then uses $n_{\sigma}$ in place of $O_{\sigma}$ in $T$ alone. Elements with a frozen hole are set to zero. The two sizes are independent: a spin whose occupied orbitals are all frozen needs no working array, but keeps a block of zeros.
@@ -376,10 +376,251 @@ The function of `apps/common` returns $E_{\mathrm{raw}}$, $E_{\mathrm{rc}}$ and 
 <a id="choices-c"></a>
 **Choices without a literature source:** the stream for one first shell, its block and the interfaces; separate accumulators; order of the sums; gates. That the density is carried to basis functions and not the derivative integrals to orbitals is common to the [papers](../notes/mp2/m10-mp2-gradients-notes.md#contraction-comparison).
 
+<a id="density-matrices"></a>
+## Density matrices (part D)
+
+Mathematics: [density matrices](../formulation/mp2/mp2-density-matrices.md). Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; not implemented. The definition as energy derivatives and the orders are [owner decisions](../notes/mp2/m10-mp2-gradients-notes.md#scope).
+
+`posthf::Mp2DensityMatrices<Real>` is made from the [common reference](#spin-reference), the kept amplitudes and, as plain matrices, $D^{(0)\sigma}$ and $D^{\sigma}$ in $C^{\sigma}$. `posthf` then depends on `rdm`; it still knows no type of `response_gradient`. The functions, names provisional:
+
+| Function | Task |
+| --- | --- |
+| `density_one(reference, D)` | $\gamma^{\sigma}$ in the [frame of the output](#density-frame), [`MPG-EQ-011`](../formulation/mp2/mp2-density-matrices.md#mpg-eq-011), as `rdm::DensityMatrix` of order 1 |
+| `rotate_amplitudes(reference, t)`, `rotate_density(reference, D)` | ROHF: [`MPG-EQ-017`](../formulation/mp2/mp2-density-matrices.md#mpg-eq-017), $t$ in place |
+| `density_two(reference, D0, t)` | $\Gamma_0$, [`MPG-EQ-016`](../formulation/mp2/mp2-density-matrices.md#mpg-eq-016), as `rdm::DensityMatrix` of order 2 |
+| `relax(density, n, D0, D)` | [`MPG-EQ-018`](../formulation/mp2/mp2-density-matrices.md#mpg-eq-018) in place: every stored element is visited once and gets its increment |
+| `occupations(reference, D)` | [`MPG-EQ-019`](../formulation/mp2/mp2-density-matrices.md#mpg-eq-019): for each spin over orbitals; for the sum in the frame $X$ of the SCF with $X^{T}SC^{\sigma}$ from the accurate product of the [metric step](linear-algebra.md#metric-orthonormality) |
+| `check_one`, `check_two` | Measured values and limits, [below](#density-checks) |
+
+For ROHF `density_two`, `relax` and `check_two` get the matrices $D^{(0)}$ and $D$ **turned** to the common orbitals together with the turned $t$, never those in $C^{\sigma}$. `check_one` works in $C^{\sigma}$, where the levels $\epsilon^{\sigma}$ belong.
+
+**The container of M8.** `rdm::DensityMatrix` is used as it is: Hermitian, upper triangle, spin blocks of [`RDM-EQ-024`](../formulation/rdm/rdm.md#rdm-eq-024), all labels zero, because the new steps are not blocked. $n$ is the number of retained orbitals and `electrons` the **whole** populations. What differs from a [state of M8](rdm.md):
+
+| Statement of M8 | Here |
+| --- | --- |
+| Matrices of active orbitals | All retained orbitals and all electrons |
+| One set of orbitals for both spins | For UHF orbital $p$ is another function in each spin; the $\alpha\beta$ block has its first index in the alpha and its second in the beta set |
+| $k_{\sigma}>N_{\sigma}$ gives zero | [Not so](../formulation/mp2/mp2-density-matrices.md#mpg-eq-016). Every block is filled; none is set to zero for this reason |
+| Contraction [`RDM-EQ-007`](../formulation/rdm/rdm.md#rdm-eq-007) | [`MPG-EQ-015`](../formulation/mp2/mp2-density-matrices.md#mpg-eq-015). `rdm::partial_trace` gives the left side; `contraction_defect`, whose right side is that of a state, is not called |
+| `rdm::energy` | Not called: it takes one set of spatial orbitals and folded integrals |
+| Conditions P, Q, G and the other checks of a state | Not evaluated |
+
+The classes and their texts in `rdm` do not change except for the comment that names a state.
+
+**Filling.** For each block and each stored element the terms of [`MPG-EQ-016`](../formulation/mp2/mp2-density-matrices.md#mpg-eq-016) in the order written; amplitudes last. RHF: $t^{\alpha\alpha}$ from the bare block by one difference, $\beta\beta$ filled equal to $\alpha\alpha$. RHF and UHF use the active block of $t$, elements with a frozen index are not read.
+For ROHF $t$ was [reserved](#memory) over all occupied orbitals. It is turned one index after the other, each with the block of $U^{\sigma}$ of its spin and class: a fiber, all values of one index with the others fixed, is computed into one vector and written back. After one of two equal indices is turned the block is not antisymmetric for the moment; that is why it is stored in full. The vector is not counted, as no vector is.
+
+<a id="density-frame"></a>
+**Frame.** All matrices over orbitals refer to the orbitals **that the same run writes**: `coefficients_spatial` for RHF and ROHF, `coefficients_alpha` and `coefficients_beta` for UHF. For ROHF they are therefore turned from the semicanonical to the common orbitals, and no file refers to orbitals that the output does not contain. $\gamma^{\sigma}_{\mathrm{AO}}=C\gamma^{\sigma}C^{T}$ with the coefficients of the file. In this frame a frozen orbital of ROHF is in general no single column.
+
+<a id="density-checks"></a>
+### Checks
+
+Order one is checked in every run, order two if it is made. $K$, $K_{\mathrm r}$, $e$, $\operatorname{cond}_{\mathrm r}$, $\tau_X$ as in the parts before; $\theta_0=\max(64K,\operatorname{cond}_{\mathrm r})\,e\,M$, $L$, $\gamma_{\min}$ (the smallest gap that exists) and $M$ as in the [budgets](../verification/mp2-gradients.md#budgets-a), formed from the orbitals of the run, $A_x$ with $\theta_0$ in place of $64KeM$. Sums with magnitudes are taken over the same terms as the sum that is tested. The densities phase adds $\sum_xA_x$ and, over all doubles and singles, $\sum w\,t^2$ and $\sum w/\Delta^2$ to what it returns, in the loop that exists. The last two are kept as a scale and a sum of scaled squares, so that no square leaves the range while the root is representable.
+For RHF the matrices of order one are summed over the spins and a check of them has the spin `summed`. Order two is always by spin: for RHF $\gamma^{\sigma}$ and $D^{\sigma}$ are **half** of the summed matrices, and `partial_trace` is run for a removed index of the same and of the other spin, since [`MPG-EQ-015`](../formulation/mp2/mp2-density-matrices.md#mpg-eq-015) has two right sides.
+
+*Rule of every check.* The value is a magnitude: the absolute defect or the largest absolute element. Before the comparison every operand that enters, the value and the limit must be finite, and the limit not negative. The check fails exactly if the value is **greater** than the limit; equality passes. A NaN, an overflow or a failed eigensolver is `numerical_failure` in the same place of the order.
+
+| `check` | Value | Limit |
+| --- | --- | --- |
+| `trace` | $\lvert\sum_{\mu\nu}D^{\sigma}_{\mu\nu}S_{\mu\nu}\rvert$ for each spin and both $D$ | $64Ke\sum_{\mu\nu}(\lvert C^{\sigma}\rvert\lvert D^{\sigma}\rvert\lvert C^{\sigma}\rvert^{T})_{\mu\nu}\lvert S_{\mu\nu}\rvert+\tau_X\lVert D^{\sigma}\rVert_{\mathrm F}$ |
+| `theta_trace` | $\lvert\sum_i\Theta_{ii}-4E_{\mathrm D}\rvert$ and $\lvert\sum_a\Theta_{aa}-4E_{\mathrm D}\rvert$, summed over the spins, with the doubles energy of `mp2` | $4\cdot64Ke\tfrac L{\gamma_{\min}}\sum_xA_x$ |
+| `energy_one`, in $C^{\sigma}$ | $\lvert\sum D^{(0)}_{PQ}f_{PQ}-(E_{\mathrm S}-E_{\mathrm D})\rvert$; relaxed: $\lvert\sum D_{PQ}f_{PQ}-(E_{\mathrm S}-E_{\mathrm D})-E_{\mathrm c}\rvert$ with the correction $E_{\mathrm c}=E_{\mathrm{rc}}-E_{\mathrm{raw}}$ as the response **forms it directly**, not as a difference of two rounded totals | $64Ke\bigl(\tfrac L{\gamma_{\min}}\sum_xA_x+\sum\lvert D_{PQ}\rvert\lvert f_{PQ}\rvert\bigr)+\sum\lvert D_{PQ}\rvert\lvert f_{PQ}-\epsilon_P\delta_{PQ}\rvert$, the last sum inside the spaces |
+| `energy_two` | Magnitude of [`MPG-EQ-014`](../formulation/mp2/mp2-density-matrices.md#mpg-eq-014) minus $E_{\mathrm{raw}}$ for the unrelaxed pair, minus $E_{\mathrm{rc}}$ for the relaxed one | The limit above plus $64Ke\bigl(E_{\mathrm{nuc}}+\sum\lvert h\rvert\lvert\gamma\rvert+\tfrac14\sum\lvert\langle PQ\Vert RS\rangle\rvert\lvert\Gamma\rvert\bigr)+\tfrac12\theta_0\sum\lvert\Gamma\rvert$ |
+| `partial_trace` | Largest element of the difference of both sides of [`MPG-EQ-015`](../formulation/mp2/mp2-density-matrices.md#mpg-eq-015), for each spin of the kept and of the removed index | $64Ke\max_{PQ}\bigl(\sum_R\lvert\Gamma^{PR}_{QR}\rvert+N_{\tau}\lvert\gamma^P_Q\rvert+\lvert D_{PQ}\rvert\bigr)$ plus the limit of `trace` for $\tau$ |
+| `occupations` | Magnitude of the sum of the natural occupations minus $N_{\sigma}$, or $N$ | $64Ke\sum\lvert\nu\rvert+\tau_X\lVert\gamma\rVert_{\mathrm F}$ plus the limits of `trace` |
+| `species` | With symmetry on: largest absolute element of $D^{(0)\sigma}$ in $C^{\sigma}$ between inequivalent species | Inside a space $8\theta_0\bigl(\sum w\,t^2\bigr)^{1/2}\bigl(\sum w/\Delta^2\bigr)^{1/2}$; between the spaces (ROHF) $\max(64K,\operatorname{cond}_{\mathrm r})\,e\,L/\gamma_{\min}$ |
+
+- A value above its limit is `numerical_failure`. All but `species` are identities, so that a failure is a fault of the program or of the arithmetic and never a property of the molecule. The factors are the empirical ones of the parts before, no bounds.
+- *Empty cases.* Without any gap there is no unknown and no amplitude; $D$ and $\Theta$ are then exactly zero, and so are the values of the first three checks. Every term of a limit with $1/\gamma_{\min}$, $1/\Delta$ or a sum over amplitudes is then defined as zero, and nothing is divided. `energy_two` keeps the terms of the determinant in its limit and is run. With symmetry on, `species` within the spaces is run, and between the spaces for ROHF whenever the space of the singles is not empty, with or without doubles. Without symmetry both are left out. A limit of exactly zero is legal and asks for a value of exactly zero. A ratio of value and limit is recorded for a positive limit only.
+- The relation [`MPG-EQ-005`](../formulation/mp2/mp2-densities.md#mpg-eq-005), whose scale would cost as much as the densities, stays a test of the library.
+- *Two targets.* The relaxed pair is compared with $E_{\mathrm{rc}}$. Comparing it with $E_{\mathrm{raw}}$ can refuse correct matrices at a finite SCF residual.
+- *`species`.* With exact amplitudes a forbidden element is zero, for degenerate species only after the sum over the rows. What remains comes from errors of amplitudes, taken as $4\theta_0/\lvert\Delta\rvert$, one $\theta_0$ for each orbital index, in one of two factors; the inequality of Cauchy and Schwarz gives the form. The elements of $D$ and $\Omega$ between species are [measured](#response-interfaces) and reported **without** a limit: rounding in the right-hand side is multiplied by the inverse of the response matrix, which is large if a null vector of another species exists, as for an axial molecule, and the solution is then not unique anyway. The covariance gate tests only the part of the total force that is not covariant. It can certify neither the densities nor the accuracy of the forces: an error with the symmetry of the molecule passes it.
+- *Weak limits.* In binary32 the limits of the energies can exceed what a fault would cause. The factor 64 is a proposal to be calibrated and no evidence that a fault is found. Value and limit are printed side by side, and the manual says that a passed check proves little there.
+- Occupations outside the range of a state are **reported only**; in the relaxed matrix a frozen core can give one above one ([why](../formulation/mp2/mp2-density-matrices.md#mpg-eq-020)).
+
+**Energy check of order two.** $\tfrac12\sum(pr|qs)\Gamma^{p\sigma,q\tau}_{r\sigma,s\tau}$ over all retained orbitals of the frame, for one $s$ at a time and the spin pairs $\alpha\alpha$, $\beta\beta$, twice $\alpha\beta$. The integrals follow from the AO tensor by three more quarters; nothing from the energy or the densities phase is used again. The products are of fifth order.
+
+<a id="density-memory"></a>
+### Memory of order two
+
+$\mathsf L_2=\tfrac12\sum_{m=0}^{2}T_m(T_m+1)$ with $T_0=T_2=\binom{K_{\mathrm r}}2$, $T_1=K_{\mathrm r}^2$. $T$ is the reserved size of $t$; the steps in order:
+
+| Step | Payload in elements |
+| --- | --- |
+| Turn $t$ (ROHF) | $T$ |
+| Fill the unrelaxed matrix; then $t$ is released | $\mathsf L_2+T$ |
+| Checks of the unrelaxed matrix, then its file is staged | $\mathsf L_2+K^3+K_{\mathrm r}K^2$ |
+| Update in place; checks of the relaxed matrix, then its file is staged | The same |
+
+One packed object exists, never two, and the path is the same whichever file is asked for. $K^3+K_{\mathrm r}K^2$ holds the first two quarters for one $s$; the later pairs of arrays, $K_{\mathrm r}K^2+K_{\mathrm r}^2K$ and $K_{\mathrm r}^2K+K_{\mathrm r}^3$, are not larger. Everything of the contraction except $t$ is released before the first step.
+
+| Example, binary64, MiB, no dropped mode | $K=24$, $O=5$ | $K=60$, $O=8$ | $K=100$, $O=10$ |
+| --- | ---: | ---: | ---: |
+| $\mathsf L_2$ | 1.9 | 73.4 | 568.5 |
+| Largest step, closed shell | 2.1 | 76.7 | 583.7 |
+| Largest step, two spins of this size | 2.1 | 77.3 | 587.0 |
+
+Values of the formulas, not measurements. The last column exceeds the default limit of 512 MiB and is refused with the number it needs.
+
+<a id="mp2-gradient-program"></a>
+## `mahoqc-mp2-gradient` (part D)
+
+Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; not implemented. New executable by owner decision. It runs the SCF driver of M3 and M4 and then **one** function of `apps/common`, `mp2_gradient_run`, which depends on nothing of the driver but a converged determinant, so that it can be called again at another geometry: common reference and energy, densities, response, contraction, and on request matrices of order two. JSON only on standard output, [`--version`](runtime-model.md#version-option) as everywhere.
+
+### Input
+
+`mahoqc-input` version 2; the additions are of the kind that needs [no new version](input-output-schema.md#schema-identification). An unknown key is an error at its place.
+
+| Key | Type, default | Allowed, conflicts |
+| --- | --- | --- |
+| `system`, `basis`, `symmetry`, `numerics.scalar_type`, `numerics.precision_bits`, `numerics.threads`, `output` | As for [`mahoqc-scf`](scf.md#input-document) | One function kind. The four real types |
+| `method.name` | String, required | `rhf`, `uhf`, `rohf` |
+| `method.max_iterations`, `method.guess` | As for `mahoqc-scf` | A restart is a success document of `mahoqc-scf` or `mahoqc-scf-gradient` at the same geometry, as for `mahoqc-optimize`; outputs of `mahoqc-mp2` and of this program are none |
+| `mp2` | Object, optional | As for [`mahoqc-mp2`](mp2.md#executable-contract-owner) |
+| `mp2.frozen_core` | Integer, 0 | 0 to the smaller spin population; orbitals of **each** spin |
+| `mp2.memory_mib` | Integer, 512 | Positive, bytes representable. Limits [each phase](#memory) apart |
+| `mp2_gradient` | Object, optional | Only here; for every other program of today an unknown key |
+| `mp2_gradient.max_iterations` | Integer, 100 | At least 1. Steps of the response solver over all cycles |
+| `mp2_gradient.density` | Object, optional | |
+| `mp2_gradient.density.max_order` | Integer, 1 | 1 or 2. With 2 both matrices of order two are made and checked, also if none is written |
+| `mp2_gradient.density.write` | Array of strings, empty | Distinct names of the [files](#mp2-gradient-files). A name of order two needs `max_order` 2; the error is at the element, `mp2_gradient.density.write[<i>]`, for a repeated name at the later one |
+| `numerics.thresholds` | The three SCF keys and `symmetry_distance` as for `mahoqc-scf` | Requested values above their defaults do **not** loosen the tests of the reference, as for `mahoqc-mp2` |
+| `numerics.thresholds.mp2_response` | Decimal, $8e^{3/4}$ hartree (provisional) | Positive, finite. The value in effect is the smaller of request and default. A program without an MP2 gradient refuses the name |
+
+```json
+{
+  "schema": {"name": "mahoqc-input", "version": 2},
+  "system": {"geometry": {"file": "water.xyz"}, "charge": 0, "multiplicity": 1},
+  "basis": {"name": "sto-3g"},
+  "method": {"name": "rhf"},
+  "mp2": {"frozen_core": 1},
+  "mp2_gradient": {"density": {"max_order": 2, "write": ["relaxed_mo", "two_particle_relaxed"]}},
+  "numerics": {"scalar_type": "binary64"}
+}
+```
+
+### Output
+
+`mahoqc-output` version 3. `results` holds, in this order:
+
+| Member | Content, unit |
+| --- | --- |
+| Members of `mahoqc-scf` | Unchanged, for the reference determinant; `energy`, `densities` and `spin_squared` are **its** values |
+| `mp2` | The member of `mahoqc-mp2`, ROHF form included, bit for bit for the same SCF solution and `mp2` object. `total` is $E_{\mathrm{raw}}$ |
+| `geometry` | As `mahoqc-scf-gradient` |
+| `gradient` | $[3,N_{\mathrm{nuc}}]$, `hartree_per_bohr`, always inline: total of $E_{\mathrm{HF}}+E^{(2)}$ |
+| `gradient_terms` | `hartree_fock` with the five terms of M5, bit for bit `gradient_terms` of `mahoqc-scf-gradient`, and their sum `total`, bit for bit its `gradient`; `correlation` with `one_electron`, `two_electron_separable`, `two_electron_nonseparable`, `overlap`, `truncation` |
+| `gradient_diagnostics` | Members of M5, of the total |
+| `mp2_gradient` | Below |
+
+| Member of `mp2_gradient` | Content, unit |
+| --- | --- |
+| `energy_correction` | $E_{\mathrm{rc}}-E_{\mathrm{raw}}$, hartree, formed directly from multipliers and conditions |
+| `corrected_energy` | $E_{\mathrm{raw}}$ plus this number, hartree. It belongs to the gradient ([why](#gradient-energy-pair)); it is no new definition of the MP2 energy |
+| `condition_residual` | $r_{\mathrm F}$, hartree |
+| `response` | `unknowns`, `iterations`, `residual_checks` (integers); `residual` ($s_z$, recomputed, hartree); `max_multiplier` (`dimensionless`); `negative_curvature_observed`, `near_singular_observed` (Boolean); `stability`, always the string `"not_tested"` |
+| `density` | Below |
+| `memory` | `phases`: for `energy`, `densities`, `contraction`, `order_two` in this order `minimum_bytes` and `planned_bytes`, a phase that is not run with zeros; `peak_payload_bytes`, the largest planned number |
+
+`false` for an observation means that nothing was seen and says nothing about the matrix; no member claims that the solution is unique, the determinant a minimum or the branch differentiable.
+
+| Member of `mp2_gradient.density` | Content |
+| --- | --- |
+| `max_order` | As requested |
+| `frame` | `alpha`, `beta`: the name of the coefficient quantity of the spin in this output, `coefficients_spatial` for both with RHF and ROHF; `orbitals`, the number of retained orbitals. The side-car descriptions do not name the orbitals; this member does |
+| `natural_occupations` | `unrelaxed`, `relaxed`, each with `spin_summed` and, for UHF and ROHF, `alpha`, `beta`; decreasing, `dimensionless`, inline |
+| `species_defect` | With symmetry on `unrelaxed`, `relaxed` (`dimensionless`) and `energy_weighted` (hartree): largest absolute elements of $D^{(0)}$, $D$ and $\Omega$ between inequivalent species; null when off |
+| `order_two` | Null at `max_order` 1; otherwise for `unrelaxed` and `relaxed` the energy from the matrices and its target, hartree, and the whole trace |
+| `checks` | One record for each comparison, [below](#density-check-records). All have passed, otherwise there is no `results` |
+| `side_cars` | Object with the names of `write` as keys, empty without them |
+
+<a id="density-check-records"></a>
+*Record of a check:* `check`, `matrix` (`unrelaxed`, `relaxed`, `theta`), `spin`, `removed_spin`, `part`, `value`, `limit`. A member that does not apply is null. The records stand in the order in which the [checks run](#mp2-gradient-errors), in each check in the order of this table.
+
+| `check` | `spin` | `removed_spin` | `part` | Unit of value and limit |
+| --- | --- | --- | --- | --- |
+| `species` | `summed` (RHF) or `alpha`, `beta` | null | `within`, then `between` | `dimensionless` |
+| `trace` | the same | null | null | `dimensionless` |
+| `theta_trace` | null | null | `occupied`, then `virtual` | `hartree` |
+| `energy_one`, `energy_two` | null | null | null | `hartree` |
+| `occupations` | `summed`, for UHF and ROHF then `alpha`, `beta` | null | null | `dimensionless` |
+| `partial_trace` | `alpha`, `beta` | for each `alpha`, `beta`; for RHF `spin` is `alpha` only | null | `dimensionless` |
+
+`thresholds`: those of `mahoqc-mp2` in their order, then `gradient_symmetry` as in M5, `mp2_response` (value in effect, hartree), `mp2_response_resolution` ($\tau_{\mathrm S}/m_0$, `dimensionless`), and `mp2_density`, an array with the limits of `checks` in the same order, each with the first five members of its record and `limit` in its unit.
+
+<a id="mp2-gradient-files"></a>
+**Side-car files,** only on request, always as files whatever `output.inline_limit` says. The names of the quantities follow the [side-car rules](side-car-format.md#names-and-location).
+
+| Name in `write` | Quantity | Shape, layout | Unit |
+| --- | --- | --- | --- |
+| `unrelaxed_mo`, `relaxed_mo` | `mp2_rdm1_unrelaxed`, `mp2_rdm1_relaxed` | $[L]$, [`rdm_spin_blocks`](side-car-format.md#rdm-spin-blocks) of order 1: beta block, then alpha | `dimensionless` |
+| `relaxed_ao` | `density_mp2_relaxed_total`; for UHF and ROHF also `density_mp2_relaxed_alpha`, `density_mp2_relaxed_beta` | $[K,K]$ | `dimensionless` |
+| `energy_weighted_ao` | `density_mp2_energy_weighted`, the whole $\Omega$ | $[K,K]$ | hartree |
+| `two_particle_unrelaxed`, `two_particle_relaxed` | `mp2_rdm2_unrelaxed`, `mp2_rdm2_relaxed` | $[\mathsf L_2]$, `rdm_spin_blocks` of order 2 | `dimensionless` |
+
+All contain the determinant part. An entry of `side_cars` is a description, for `relaxed_ao` an object with `total` and, for UHF and ROHF, `alpha` and `beta`.
+
+**Publication** is that of [M8](rdm.md#publication): each file is staged under a temporary name when its checks have passed; no final name is touched before every check of the run has passed and every density file is staged; then the renames follow in the order of the table, order one first.
+All this happens **inside** the calculation, before the extension returns the function that adds its members to the results. The driver writes the copies of the guess and the files of the SCF after this return and before it calls that function; staging or renaming there would come too late to protect them. A failure before the first rename leaves every final name as it was and no temporary file. From the first rename on only the guarantee for each single file holds: if a later rename fails, files renamed before it stay, the temporary ones are removed, and the run is an error.
+
+<a id="mp2-gradient-replay"></a>
+**Echo and replay.** `input` holds the defaults filled in: both integers of `mp2`, the whole `mp2_gradient` object with `density`, and `mp2_response` in `numerics.thresholds` as given or, if not given, as its default. Running the echoed input with its archived guess in the same numerical context gives the same `results`, files included. The common reader learns the section `mp2_gradient` and the harness its [echo and replay](../../tools/mahoqc_regression/tree.py); the output is no restart source.
+
+### Warnings
+
+| Text | When |
+| --- | --- |
+| Those of the SCF, of `mahoqc-mp2` for ROHF and of the gradient of M5 (net force, torque, dropped modes) | As there; the last for the total |
+| "stability of the RHF solution was not tested", with `UHF`, `ROHF` likewise | Always. For ROHF it is the warning that `mahoqc-mp2` gives, once |
+| The two texts on [negative curvature and a nearly singular response](#response-outcomes) | If observed. The second one also stands for every relaxed matrix and its occupations; the unrelaxed ones do not contain $\mathbf z$ |
+
+Occupations outside $[0,1]$ or $[0,2]$ give no warning.
+
+<a id="mp2-gradient-errors"></a>
+### Order of checks and errors
+
+Every error gives exit status 1, an error document without `results`, and no new file under a final name, with the reservation above. Success gives 0.
+
+| Step | Condition | Kind and location |
+| --- | --- | --- |
+| 1 | Envelope, where `mp2` and `mp2_gradient` that are no objects are found with the kinds of the other sections; then system, `method` with its keys and the syntax of `guess`, the values of the SCF thresholds, symmetry, basis, integrals | As `mahoqc-scf`; `invalid_input` at `mp2` or `mp2_gradient` |
+| 2 | `mp2`: unknown key, `frozen_core`, `memory_mib` | `invalid_input` at the key |
+| 3 | `mp2_gradient`: unknown keys; `max_iterations`; `density` with its unknown keys; `max_order`; `write` in the order of the array | `invalid_input` at the key or element |
+| 4 | Value of `mp2_response` | `invalid_input` at `numerics.thresholds.mp2_response` |
+| 5 | Reading of the guess record, SCF | As `mahoqc-scf`; `not_converged`, null |
+| 6 | Reference, core, slices, mask | As [M6](mp2.md#failure-order) or [ROHF](mp2.md#rohf-contract) |
+| 7 | Any size of any phase not representable; then the largest **minimum** of all phases above the limit | `unsupported`, null; `invalid_input` at `mp2.memory_mib` with phase and least number of bytes |
+| 8 | Arithmetic of the energy; of the densities | As M6; as [part A](#errors-a) |
+| 9 | Checks of the unrelaxed densities: `species`, `trace`, `theta_trace`, `energy_one` | `numerical_failure`, null: "MP2 density check", name, matrix, spin, removed spin and part where they apply, value and limit where they exist |
+| 10 | Response | [Its table](#response-outcomes) |
+| 11 | Checks of $D$: `trace`, `energy_one`; `occupations` of both | As step 9 |
+| 12 | Contraction | [Its table](#contraction-errors) |
+| 13 | Order two, one after the other: checks of the unrelaxed matrix, `partial_trace` before `energy_two`; staging of its file if requested; update; the same checks of the relaxed matrix; staging of its file if requested. A failed staging of the first file therefore comes before a defect of the relaxed matrix | As step 9; staging as step 14 |
+| 14 | Staging of the other files in the order of the table; publication | A file without a name, for input from standard input without a prefix: `invalid_input` at `output.prefix`. A failed write or rename: `io_failure` at `output.directory` |
+
+Step 7 is the first use of the limit: the plan of **all** phases is made after the core is known and before the first array that it counts; the AO tensor of the driver exists by then. The energy plan of M6 inside it keeps its batches, so `results.mp2.blocks` is that of `mahoqc-mp2`; a run that `mahoqc-mp2` accepts can be refused here. The minimum is refused exactly one byte below; `memory_mib` counts whole MiB. No accepted limit changes a digit of energies, gradient, densities or files; `batch_width`, `peak_payload_bytes` and `memory` depend on it.
+
+<a id="mp2-gradient-manual"></a>
+### What the manual page must state
+
+Written with the code; no page is changed by this document. Besides every key, member, file, warning and error above, with links to the equations:
+
+1. The energy that is differentiated for each reference, and that `mp2.total` is the number of `mahoqc-mp2` while `corrected_energy` is what goes with the gradient; the sizes to expect, first and second order in the SCF residual, without a promise of an error.
+2. The definition of both pairs of matrices as energy derivatives; all retained orbitals and electrons; index order and normalization with one worked element; the frame, and that a frozen ROHF orbital is no column of it.
+3. What they are not: not the matrices of a wave function; the word relaxed with orbital response, in contrast to texts that use it for amplitude multipliers; partial traces and the block for one beta electron; occupations above one, which a frozen core can cause in the relaxed matrix, as no sign of an error.
+4. How to read a packed file, how to form $\gamma_{\mathrm{AO}}$ and spin densities from the files.
+5. That stability is not tested, what the two observations mean and that their absence means nothing; that a small residual of the response proves neither accurate forces nor a unique density; how to check a doubtful case by tighter thresholds.
+6. That a loose threshold does not loosen a test, and what `memory_mib` counts and does not count.
+7. That the net force is no check of the densities; that binary32 limits prove little; that the covariance gate tests one part of the total force only.
+8. `spin_squared` is that of the reference.
+
+<a id="choices-d"></a>
+**Choices without a literature source:** the particular matrix of order two among those with the same forces, fixed by [general operators](../formulation/mp2/mp2-density-matrices.md#mpg-eq-013); the frame; names, layout and order of members and files; the checks and their limits; the order of the steps. The limits are to be calibrated, never widened to let a run pass.
+
 <a id="later-parts"></a>
 ## What later parts add
 
 | Part | On this basis | Not decided here |
 | --- | --- | --- |
-| D | Input keys, output members, density matrices of order two | All names and limits of outputs |
 | E | $E_{\mathrm{rc}}$ and $\varepsilon_g$ in the optimizer and the Hessian; exchange of frozen orbitals | The interface of the evaluator |

@@ -495,7 +495,21 @@ Part C adds the following, for the [gradient over basis functions](gradients/cor
 | $K_{pq}$, $\mathcal A_{pq}$ | $\tfrac12(H-H^{T})$ with $H=C^{T}SC'$ along a family; $\mathcal X-\mathcal X^{T}$ of the generalized matrix, without the factor one half. $K$ without indices in sizes is the number of functions |
 | $\mathsf a$ | Matrix by which the functions change in a rotation of the nuclei |
 
-Not used for M10: $\Lambda$ and $W$, which have three meanings each already.
+<a id="m10-density-matrix-notation"></a>
+Part D adds the following, for the [density matrices](mp2/mp2-density-matrices.md).
+
+| Symbol | Meaning |
+| --- | --- |
+| $\gamma^{P}_{Q}[D]$, $\Gamma^{PQ}_{RS}[D,t]$ | Matrices of order one and two that are **derivatives of the energy**, with the index conventions of [`NOT-EQ-009`](#not-eq-009) and [`NOT-EQ-010`](#not-eq-010). Not matrices of a state. With index zero, $\gamma_0$, $\Gamma_0$: unrelaxed |
+| $\hat V$, $\hat W$; $V_{PQ}$, $W_{PQRS}$ | Added one- and two-electron operators and their numbers, the latter always with four indices. Not the part $\hat W$ of $\hat H$ in the [energy](#m10-notation) |
+| $v_{PQRS}$ | Two-electron numbers of a general Hamiltonian, antisymmetric in each pair |
+| $\mathcal E[D,t]$ | Energy as a linear function of $h$ and $v$ |
+| $s_{PQ}$, $\theta_{\tau}$ | $1-n_P-n_Q$; trace of $D$ over one spin |
+| $\Delta_{PQ}$ | $D-D^{(0)}$, with two orbital indices; with four it stays a denominator |
+| $\nu$, $\mathbf v$, $\mathbf w$ | Natural occupation; its vectors |
+| $\mathsf L_2$ | Number of stored elements of order two, in the design |
+
+Not used for M10: $\Lambda$ and $W$ as names of matrices, which have three meanings each already.
 
 <a id="metric-notation"></a>
 ## Rounding errors in the overlap metric
@@ -682,6 +696,8 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 | Hermite Coulomb integral | $\mathcal R^{(n)}_{tuv}$ | $R_{tuv}$ ([Helgaker, Jørgensen, and Olsen (2000)](../references/bibliography.md#helgaker-jorgensen-olsen-mest), Eq. (9.9.9)); MahoQC uses $R$ for positions and distances |
 
 ## Revision history
+
+- 2026-12-27 (proposed): symbols of the MP2 density matrices, M10, part D. No equation changes.
 
 - 2026-12-27 (proposed): symbols of the gradient over basis functions, M10, part C. No equation changes.
 

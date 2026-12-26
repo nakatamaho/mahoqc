@@ -31,7 +31,7 @@ threads, and error reporting are specified in
 | 3 | `dispersion` | Dispersion and related empirical corrections |
 | 3 | `xtb` | Extended tight-binding Hamiltonians |
 | 3 | `dft` | Grids and exchange-correlation functionals |
-| 4 | `posthf` | Correlated wave-function methods |
+| 4 | `posthf` | Correlated wave-function methods; with M10, part D (proposed), also the [density matrices](mp2-gradients.md#density-matrices) of the second-order energy, for which it will depend on `rdm` |
 | 4 | [`ci`](ci.md) | Determinant configuration interaction: strings, determinant spaces, spin, Hamiltonian action and roots (M7, owner decision on the review of 2026-12-19) |
 | 4 | [`cc`](cc.md) | CCSD and CCSD(T) for RHF, UHF and ROHF references behind a contraction interface (M9; parts A to E, the module, part F, `mahoqc-cc`, and part G, regressions, samples and comparisons, implemented, reviewed and judged; closed on 2026-12-26) |
 | 4 | [`response_gradient`](mp2-gradients.md#response) (planned, name provisional) | Orbital response, relaxed and energy-weighted density of a correlation energy, independent of the method; the weights that [`scf_gradient`](mp2-gradients.md#contraction) contracts (M10, parts B and B2, proposed; not created) |

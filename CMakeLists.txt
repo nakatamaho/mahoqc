@@ -308,6 +308,10 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME symbolic-mp2-densities
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_mp2_densities.py)
     set_tests_properties(symbolic-mp2-densities PROPERTIES LABELS "M10;posthf;symbolic")
+    # Density matrices of orders one and two as derivatives of the energy (M10 part D, MPG-TR-009 to 016).
+    add_test(NAME symbolic-mp2-density-matrices
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_mp2_density_matrices.py)
+    set_tests_properties(symbolic-mp2-density-matrices PROPERTIES LABELS "M10;posthf;symbolic")
     # Orbital response and energy-weighted density (M10 part B, RSP-TR-001 to 008).
     add_test(NAME symbolic-orbital-response
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_orbital_response.py)

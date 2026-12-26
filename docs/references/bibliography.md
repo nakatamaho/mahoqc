@@ -715,7 +715,7 @@ The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison) is
 - Title: On the efficient evaluation of analytic energy gradients
 - Container: Chemical Physics Letters, 122 (6), 585–590, 1985
 - DOI: [`10.1016/0009-2614(85)87275-4`](https://doi.org/10.1016/0009-2614%2885%2987275-4) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-27)
-- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-27; pages read: 585 (title), 586–588.
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-27; pages read: 585 (title), 586–588; 586, 587 again for part D of M10.
 - Relevance to MahoQC: densities are carried to basis functions before the contraction with derivative integrals, (1)–(11).
 
 <a id="rice-1986"></a>
@@ -735,7 +735,7 @@ The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison) is
 - Title: Theory and application of MBPT(3) gradients: The density approach
 - Container: Chemical Physics Letters, 141 (1–2), 61–70, 1987
 - DOI: [`10.1016/0009-2614(87)80093-3`](https://doi.org/10.1016/0009-2614%2887%2980093-3) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
-- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 62, 63, 66.
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 62, 63, 66; 62 again on 2026-12-27.
 - Relevance to MahoQC: density with orbital response in second order, (1)–(7), (11).
 
 <a id="simandiras-1987"></a>
@@ -755,8 +755,8 @@ The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison) is
 - Title: Theory and implementation of the MBPT density matrix. An application to one-electron properties
 - Container: Chemical Physics Letters, 147 (4), 359–366, 1988
 - DOI: [`10.1016/0009-2614(88)80249-5`](https://doi.org/10.1016/0009-2614%2888%2980249-5) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
-- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 361, 362.
-- Relevance to MahoQC: response density for one-electron properties, (6)–(11).
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 361, 362; 360, 361 on 2026-12-27.
+- Relevance to MahoQC: response density for one-electron properties, (6)–(11); density matrix as energy derivative against average value, p. 360.
 
 <a id="jorgensen-helgaker-1988"></a>
 ### Jørgensen and Helgaker (1988)

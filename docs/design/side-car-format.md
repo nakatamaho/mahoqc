@@ -78,6 +78,12 @@ the alpha indices before the beta ones. The definition of the element is
 symmetry or electron count are stored as zeros. With no tuple at all `shape` is
 `[0]` and the file is empty. A reader checks `L` against `packing`.
 
+Planned for M10, part D (proposed on 2026-12-27, not implemented): the same layout, with the same index formula, for the
+[energy-derivative matrices](mp2-gradients.md#mp2-gradient-files) of the second-order energy. They are real symmetric but not the
+matrices of a state. A block with more indices of a spin than electrons of that spin can then be nonzero, so that a reader must not
+skip it, and for UHF orbital `p` stands for another function in each spin. The description of the file does
+not name the orbitals; `results.mp2_gradient.density.frame` does.
+
 ## Binary files
 
 Scalar types `binary32`, `binary64`, and `binary128` are stored in binary files

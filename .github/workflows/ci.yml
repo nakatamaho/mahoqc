@@ -263,6 +263,7 @@ jobs:
             --require symbolic-cc-order
             --require symbolic-rohf-mp2
             --require symbolic-mp2-densities
+            --require symbolic-mp2-density-matrices
             --require symbolic-orbital-response
             --require symbolic-rohf-response
             --require symbolic-rohf-residual

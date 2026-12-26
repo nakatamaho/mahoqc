@@ -247,6 +247,27 @@ Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a j
 
 The weights in spin blocks and for a closed shell, [`RSP-EQ-024`](../../formulation/gradients/correlated-gradients.md#rsp-eq-024), the correlation part of the dropped modes, [`RSP-EQ-124`](../../derivations/gradients/correlated-gradients.md#rsp-eq-124) and [`RSP-EQ-125`](../../derivations/gradients/correlated-gradients.md#rsp-eq-125) come from no source read.
 
+<a id="density-matrix-comparison"></a>
+## Density matrices (part D)
+
+Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third. Pages looked at again on page images that day, before the [derivation](../../derivations/mp2/mp2-density-matrices.md) was written: [Trucks et al. (1988)](../../references/bibliography.md#trucks-1988), 360, 361, (5)–(8); [Helgaker, Jørgensen and Olsen (2000)](../../references/bibliography.md#helgaker-jorgensen-olsen-mest), 676, 677, (13.5.10)–(13.5.19); [Salter et al. (1987)](../../references/bibliography.md#salter-1987), 62, (1)–(4); [Rice and Amos (1985)](../../references/bibliography.md#rice-amos-1985), 586, 587, (1)–(11); [Frisch, Head-Gordon and Pople (1990)](../../references/bibliography.md#frisch-1990), 276, (4)–(9). Earlier working notes on the subject existed.
+
+| Paper | MahoQC | Result |
+| --- | --- | --- |
+| Trucks et al., p. 360 and (6)–(8) | [`MPG-EQ-011`](../../formulation/mp2/mp2-density-matrices.md#mpg-eq-011), [`MPG-EQ-013`](../../formulation/mp2/mp2-density-matrices.md#mpg-eq-013), relaxed | Same choice, the derivative and not an average value: determinant part plus correction. Their response density contains the relaxation of the orbitals |
+| Trucks et al., (5) | none | Average value through second order with singles of second order. Another matrix, not computed |
+| Textbook, (13.5.14)–(13.5.16) | none | The numbers that multiply $h$ and the integrals in the ordinary energy, with the determinant on the left; not symmetric and another object |
+| Textbook, (13.5.17)–(13.5.19) | [`MPG-EQ-013`](../../formulation/mp2/mp2-density-matrices.md#mpg-eq-013) | Same idea: the numbers that multiply $h$ and the integrals in a Lagrangian. There for coupled cluster, without orbitals that follow, two-electron part with the factor $\tfrac12$ and the index order of the chemist's integrals |
+| Frisch et al., (5)–(7) | [`MPG-EQ-012`](../../formulation/mp2/mp2-density-matrices.md#mpg-eq-012) | Weights over basis functions. Where both are defined, for doubles without a frozen core, summed over the spins and averaged over the eight permutations, the same as half of our matrix, [`MPG-EQ-111`](../../derivations/mp2/mp2-density-matrices.md#mpg-eq-111). They do not give single elements over orbitals |
+| Rice and Amos, (1)–(4), (11) | the same | Principle only |
+| Salter et al., (1)–(4) | none | Background: derivative of the energy with the response of the orbitals. No matrix of order two compared |
+
+*Not found in a source read:* the matrix of order two over spin orbitals with frozen orbitals and singles, its partial traces, the statement that general two-electron operators fix it, the lower bound for a natural occupation above one with a frozen core. They follow from the equations of the parts before and are checked exactly.
+
+*After the review.* Elements whose derivative is zero are measured like the others and are no convention; for a closed shell the operators that fix the matrices are named, since operators without spin would not do; the bound on an occupation is stated without a general order. The equations did not change.
+
+*Decisions of the drafter.* The frame of the output is that of the published orbitals. Occupations are given for both densities and all orbitals, without a verdict on their range. No conditions on matrices of a state are evaluated. Natural orbitals themselves are not written; they follow from the files.
+
 <a id="gradient-drafting"></a>
 ## Numbers seen while preparing the response
 

@@ -165,6 +165,7 @@ the overlap matrix, has the unit name `dimensionless`
 | `basis` | Basis set selection, where the method uses one | [`integrals.md`](integrals.md#input-document) ("Input document") and [`basis.md`](basis.md) (M2) |
 | `ci` | Required for `mahoqc-ci` only in v2; v3 retains HF and adds `results.ci`, optional `results.ci_integrals` and CI thresholds | [CI contract](ci.md#executable-contract) |
 | `mp2` | Optional `frozen_core` and `memory_mib` integers for `mahoqc-mp2` only; additive in v2, with HF plus `results.mp2` and MP2 thresholds in v3 | [MP2 contract](mp2.md#executable-contract-owner) |
+| `mp2_gradient` | Planned (M10, part D, proposed): optional object with `max_iterations` and `density`, for `mahoqc-mp2-gradient` only, together with `mp2` and the threshold name `mp2_response`; additive in v2, with `results.mp2`, the gradient members and `results.mp2_gradient` in v3. Not accepted by any program today | [MP2 gradient contract](mp2-gradients.md#mp2-gradient-program) |
 | `cc` | Optional object for `mahoqc-cc` only; additive in v2, with HF plus `results.cc` and CC thresholds in v3 | [Coupled-cluster contract](cc.md#executable-contract) |
 | `optimization`, `frequencies` | Optional objects accepted only by their respective drivers | [Gradient applications](gradients.md#input-documents) |
 | `numerics` | Scalar type, precision for `mpfr`, thread count, thresholds | This document and [`scalar-types.md`](scalar-types.md) |

@@ -34,6 +34,8 @@ stay at this level.
   second-order energy of an ROHF determinant (M10, part A0, proposed).
 - [`mp2/mp2-densities.md`](mp2/mp2-densities.md): densities of the second-order energy without
   orbital response (M10, part A, proposed).
+- [`mp2/mp2-density-matrices.md`](mp2/mp2-density-matrices.md): density matrices of orders one and two
+  as derivatives of the second-order energy, natural occupations (M10, part D, proposed).
 - [`gradients/orbital-response.md`](gradients/orbital-response.md): response equation, relaxed and
   energy-weighted density for RHF and UHF (M10, part B, proposed).
 - [`gradients/rohf-response.md`](gradients/rohf-response.md): the same for ROHF, with one set of

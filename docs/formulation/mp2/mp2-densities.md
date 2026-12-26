@@ -158,4 +158,4 @@ $$
 $$
 
 Here $E^{(2)}$ is the value of [`MPG-EQ-001`](#mpg-eq-001) made stationary in the active amplitudes, with the frozen set kept and not chosen again; for RHF and UHF, whose functional contains no singles, $V_{IA}$ does not contribute. $D^{(0)}$ is therefore called **unrelaxed**. The derivative along a path on which the orbitals follow the operator is another quantity
-and needs the response of the orbitals. Neither is an expectation value with a wave function, and the bounds and contraction rules of [density matrices of a state](../rdm/rdm.md) are not claimed for them.
+and needs the response of the orbitals. Neither is an expectation value with a wave function, and the bounds and contraction rules of [density matrices of a state](../rdm/rdm.md) are not claimed for them. The matrices of order one and two are defined in [part D](mp2-density-matrices.md).

@@ -1,6 +1,6 @@
 # MP2 gradients: verification
 
-M10. Plan, proposed on 2026-12-26 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. This document holds parts A and [B](#part-b) of the [milestone](../../ROADMAP.md#m10-parts) and, added on 2026-12-27 and reviewed and corrected in the same way, parts [B2](#part-b2) and [C](#part-c). The energy of ROHF has its [own plan](mp2.md#rohf-plan).
+M10. Plan, proposed on 2026-12-26 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. This document holds parts A and [B](#part-b) of the [milestone](../../ROADMAP.md#m10-parts) and, added on 2026-12-27 and reviewed and corrected in the same way, parts [B2](#part-b2), [C](#part-c) and [D](#part-d). The energy of ROHF has its [own plan](mp2.md#rohf-plan).
 For the [design](../design/mp2-gradients.md) and the [densities](../formulation/mp2/mp2-densities.md).
 
 **Budgets are fixed now.** A result above its budget is a failure to be explained; no budget is widened afterwards. Values that can only be found with the code are listed as [open calibrations](#calibration-a) and decide no acceptance until they are set.
@@ -70,8 +70,9 @@ For a matrix that is summed over the spins the scales of both spins are added. A
 A matrix without contributions is exactly zero on both sides. In binary32 the budgets are weak; the wider types carry the evidence.
 
 <a id="calibration-a"></a>
-**Open calibrations.** (1) Molecules in two scalar types: differences of $D^{(0)}$ and $\Theta$ are of first order in the SCF residuals; they are measured and recorded, and no limit is stated for them now. (2) The largest element between inequivalent species as a multiple of $e\operatorname{cond}_{\mathrm r}$: measured here, limit set in part D. (3) The factor 64 is empirical. If a correct program exceeds a budget, the cause is shown first and the owner decides.
+**Open calibrations.** (1) Molecules in two scalar types: differences of $D^{(0)}$ and $\Theta$ are of first order in the SCF residuals; they are measured and recorded, and no limit is stated for them now. (2) The largest element between inequivalent species as a multiple of $e\operatorname{cond}_{\mathrm r}$: measured here, limit set in [part D](#budgets-d). (3) The factor 64 is empirical. If a correct program exceeds a budget, the cause is shown first and the owner decides.
 
+<a id="tests-a"></a>
 ## Tests of part A
 
 Three kinds of input are kept apart. (a) Converged solutions go through `make_spin_reference`; the frozen count is one number for both spins, the frozen columns may differ. (b) Hand-made references, with unequal **numbers** of frozen orbitals or a large residual, go to the density function directly; the checks of the builder would refuse them. (c) Errors of the count, the memory limit, slices and denominators are tested through `mp2`.
@@ -478,3 +479,114 @@ Recorded for each run: requested and effective limits, $r$ of the last SCF row, 
 | Acceptance by the owner | Open |
 
 Part C is accepted for a reference when every row is met or its failure is explained and decided, the calibrations are recorded and the outputs of all programs are unchanged. The acceptance of ROHF forces needs the black-box comparison in addition.
+
+<a id="part-d"></a>
+## Part D: density matrices and `mahoqc-mp2-gradient`
+
+Plan, proposed on 2026-12-27 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third. For the [formulation](../formulation/mp2/mp2-density-matrices.md) and the designs of the [matrices](../design/mp2-gradients.md#density-matrices) and the [program](../design/mp2-gradients.md#mp2-gradient-program). Symbols, propagation, precision of the fixture and all rules of the parts before hold.
+
+*Source fidelity.* Two readings by AI agents on page images, the drafter ([notes](../notes/mp2/m10-mp2-gradients-notes.md#density-matrix-comparison)) and a reviewer with a derivation of its own. No human reading. No paper read prints the matrix of order two over orbitals in this form, its partial traces, the frozen core in it, or the occupation above one; these rest on the derivation and the checks below.
+
+<a id="symbolic-d"></a>
+### Mathematical checks of part D
+
+[`verify_mp2_density_matrices.py`](../../tools/symbolic/verify_mp2_density_matrices.py), CTest `symbolic-mp2-density-matrices`: `MPG-TR-009` to `MPG-TR-016` in exact rational arithmetic, standard library only. Result of 2026-12-27: all 276 lines pass, 200 of kind `finite` and 76 of kind `control`; about 12 s (Python 3.12, and 3.14 in the environment of the CI).
+
+- *Models.* Stationary: RHF (2,2) in four orbitals with one frozen orbital and one dropped mode; UHF (3,2) in five with unequal cores and (2,1) in four with a frozen alpha orbital and a dropped mode; ROHF (3,2) in five and (4,2) in five with two open orbitals, both with one frozen orbital of each spin, the last with a dropped mode. With a residual: RHF, UHF with a dropped mode, ROHF with two open orbitals. UHF with one and without beta electrons.
+- *Reference.* Operators applied to determinants. The unrelaxed matrices are compared element by element, for one model of each reference with operators that have one independent element, those included whose derivative is zero. For the relaxed ones the rotation of the orbitals is solved for each random operator from the conditions of determinant and core. For RHF these operators do not change when both spins are interchanged, with numbers of their own for equal and unequal spins.
+- *The bound on an occupation* is tested with its exact value, a number $p+q\mu_{+}$ whose sign is found by squaring, and in three planes where it is an equality.
+- *What it shares with the formulas:* the integrals and orbitals of the models, the conditions, and the first-order function, whose stationarity is a check of [part A](#symbolic-a). It contains no multiplier and no matrix of order two.
+- *Mutations.* 56 changed copies, each with one change in a factor, sign, spin, index or term, in the equations, in the reference or in what both use. All end with status 1, and each of the eight transformations fails in at least one of them. The first version did not notice $S$ in place of $\gamma S$ and a bound with a thousandth of the excess, and left out the elements whose derivative is zero; the review found this.
+- *Not shown:* larger models, three open orbitals, a singular response matrix, rounding, the layout of files.
+
+### Independent verifier, part D (planned)
+
+`tools/reference/mp2-gradient-oracle.py` is extended before the C++ code and writes `modules/posthf/tests/data/mp2-density-matrices.json`. It forms the matrices by **another** path than the program: a list of spin orbitals in rotated orbitals, amplitudes from the linear equations, $\Gamma$ from [`MPG-EQ-109`](../derivations/mp2/mp2-density-matrices.md#mpg-eq-109) by antisymmetrizing full tensors, then turned to the frame of the output. With the program it shares the definition; that is tested by the exact program above and by the derivatives below, which use neither.
+
+1. The exact and high-precision models of parts A, B and B2, all three references, with unequal cores, dropped modes, one and no beta electron, three open orbitals, everything frozen, no virtual orbital, a residual. Written: both $\gamma$ in the frame of the output, all elements of both $\Gamma$ for up to six orbitals, energies, partial traces, natural occupations with 200 digits.
+2. A packed file of each layout for one model, written by the verifier from the text of the [side-car format](../design/side-car-format.md#rdm-spin-blocks), without `rdm`.
+
+<a id="budgets-d"></a>
+### Budgets of part D
+
+| Comparison | Budget | Kind and reason |
+| --- | --- | --- |
+| Every element of $\gamma_0$, $\gamma$ in the orbitals of the fixture | Propagated $\delta D^{(0)}$ of part A, $\delta D$ of part B or B2, plus $e(\lvert n\rvert+\lvert D\rvert)$ for the sum; for ROHF through [`MPG-EQ-017`](../formulation/mp2/mp2-density-matrices.md#mpg-eq-017) by the product rule of [part B](#budgets-b) with $\delta U=e\lvert U\rvert$ | Rounding and response residual. $U$ is an **input** of the fixture, rounded once. A degenerate block diagonalized anew has another frame and is compared over AOs only |
+| Every stored element of $\Gamma_0$, $\Gamma$ | $\delta$ of its terms in $D$ and $t$, with $\delta t=64Ke(L/\gamma)b_0$ of [part A](#budgets-a), plus $8e$ times the sum of the magnitudes of the terms. RHF, $\alpha\alpha$: $\delta t_{ij}^{ab}+\delta t_{ij}^{ba}$. ROHF: $\delta t$ is zero for the frozen padding **before** the turn and goes through the four turns one after the other, each a sum of $n$ products with $\delta U$ by the same product rule | Rounding |
+| Relaxed matrix by the update against a direct filling with the same $D$, $t$ | $16e$ times the sum of the magnitudes of all terms of both ways, the old element included and with $\lvert D\rvert+\lvert D^{(0)}\rvert$ in place of $\lvert D-D^{(0)}\rvert$ | Rounding, also where the difference cancels |
+| Each [check of the run](../design/mp2-gradients.md#density-checks) on the fixture and on molecules | Its own limit; the ratio value/limit is recorded if the limit is positive | Rounding. Identities at every residual, compared with data of the same run and not with the fixture |
+| Energies of both pairs on determinants with a planted residual, against the exact $E_{\mathrm{raw}}$ and $E_{\mathrm{rc}}$ of the fixture | Limit of `energy_two`; for the relaxed pair plus $2\,\delta z\sum_j\lvert g_j\rvert$, where $j$ runs over the unknowns of the response: $g_j=f_{ai}$ for RHF (once), $f^{\sigma}_{ai}$ for UHF and $g_{rp}$ of [`RSP-EQ-012`](../formulation/gradients/rohf-response.md#rsp-eq-012) for ROHF, the absolute value taken **after** the sum over the spins for virtual–closed pairs | In binary128 and MPFR(512) the two targets differ by at least $10^3$ times the budget in this case; the verifier checks this. In the narrower types only the identity is tested. The hand-made determinant is of [kind (b)](#tests-a) and does not go through the gate of the SCF |
+| Natural occupations, sorted, against the verifier | Largest row sum of the propagated $\lvert\delta\gamma\rvert$, plus $64Ke\lVert\gamma\rVert_{\infty}$; for the sum over the spins the row sums of both spins, each in its own orbitals, are **added**, plus $64Ke$ and $2\tau_X$ times $\lVert\gamma^{\alpha}\rVert_{\infty}+\lVert\gamma^{\beta}\rVert_{\infty}$ | An eigenvalue of a symmetric matrix moves by at most the spectral norm of the change, which an orthogonal frame leaves unchanged and which adds over the spins |
+| $\gamma_{\mathrm{AO}}$ from the files `relaxed_mo` and coefficients against the files of `relaxed_ao`: total, and for UHF and ROHF alpha and beta, each for itself | $64Ke\,\lvert C\rvert\lvert\gamma\rvert\lvert C\rvert^{T}$, element by element, summed over the spins for the total | Rounding |
+| The file `energy_weighted_ao` against $\Omega$ of the library function for the same run; $\Omega$ of this function over AOs, whole and with its correlation part apart, against the fixture | Equal bits; the budgets of [part B](#budgets-b) and [B2](#budgets-b2) | No file holds $\Omega$ over orbitals, so that the files cannot be compared with each other |
+| Energy [`MPG-EQ-014`](../formulation/mp2/mp2-density-matrices.md#mpg-eq-014) from density and coefficient files with overlap, kinetic energy, attraction and repulsion of `mahoqc-integrals`, both pairs | Limit of `energy_two` | A reader that shares no code with the writer. The input of `mahoqc-integrals` is the geometry **printed** by the run, which is the projected one with symmetry, in the same scalar type, basis and function kind, so that the order of the functions is that of the files. The nuclear energy and the target, $E_{\mathrm{raw}}$ or $E_{\mathrm{rc}}$, are those of the output. The level defects are in the limit and not in the target |
+| Derivative with respect to a one- and to a two-electron operator, below: $\delta(\eta/2)$ against its target | $2\lvert\delta(\eta)-\delta(\eta/2)\rvert+10^{-100}$ hartree | Truncation, by its own estimate |
+| `results.mp2` against `mahoqc-mp2`; the five terms of `gradient_terms.hartree_fock` against `gradient_terms`, and its `total` against `gradient`, of `mahoqc-scf-gradient`; `gradient` against the library function of part C | Equal bits | One code |
+| Any accepted memory limit | Equal bits of `results` except `blocks.batch_width`, `blocks.peak_payload_bytes`, `memory`; equal files | No batches outside the energy phase |
+| `species` with symmetry on, molecules in four types | Its limit; the ratio value/limit is recorded for a positive limit only, at zero the exact comparison and no ratio | Fixes the limit that [part A](#calibration-a) left open |
+
+A comparison of a **relaxed** quantity with the fixture needs a response matrix without a zero mode. The algebraic rows, the update, the checks of the run and the files, hold for any multipliers.
+
+**Two-electron operator.** The decisive test of $\Gamma$ through the production code. In the library the AO repulsion tensor is replaced by $(\mu\nu|\lambda\kappa)+\eta\,Q_{\mu\nu}Q_{\lambda\kappa}$, and the SCF is converged at every $\eta$. The matrix is fixed **over AOs**: with the numbers $\mu,\nu$ of the functions from zero, $Q_{\mu\nu}=\tfrac18\bigl([(\mu+1)(\nu+1)\bmod7]-3\bigr)$, symmetric and exact in every type.
+
+- *Differences.* $\delta(\eta)$ is the formula of the [energy differences](#energy-differences-c) in $\eta$ in place of the coordinate, $\eta=2^{-40}$ and $2^{-41}$, with $E_{\mathrm{raw}}$ alone; MPFR with 512 bits, symmetry off and the thresholds given there. Its noise condition, with $\eta$ in place of $h$, and the records of retained, frozen and occupied spaces at every point hold here too.
+- *Targets,* with the relaxed matrices of **one** solution at $\eta=0$: $\tfrac12\sum_{\sigma\tau}\sum Q^{\sigma}_{pr}Q^{\tau}_{qs}\Gamma^{p\sigma,q\tau}_{r\sigma,s\tau}$ for the two-electron operator and, in a second run with $h+\eta Q$, $\sum_{\sigma}\sum_{pr}Q^{\sigma}_{pr}\gamma^{\sigma}_{pr}$. $Q^{\sigma}=C^{\sigma T}QC^{\sigma}$ is formed for each spin with its orbitals of the output; for UHF the two differ.
+- *Cases:* water with a core (RHF); NH2 with a core (UHF and ROHF); the cation of the four hydrogens of part C with a dropped mode (UHF), and with ROHF and one frozen orbital, where the correlation consists of singles alone.
+- *Controls.* The unrelaxed matrices must miss each target by more than $10^3$ times the budget, for the case with singles alone too. A case in which they do not, or whose noise or spaces miss their conditions, has **no result** and is replaced by a case with another geometry, recorded; the limit is not changed.
+
+What it does not show: the part of $\Gamma$ that [real integrals do not see](../derivations/mp2/mp2-density-matrices.md#mpg-eq-111). That part is tested by the fixture alone.
+
+<a id="tests-d"></a>
+### Tests of the program
+
+- *Keys.* Each key of the [table](../design/mp2-gradients.md#mp2-gradient-program) absent, at its default, at each allowed value, with a wrong type, out of range, unknown, repeated in `write`; each conflict; location and text. `mp2_gradient` and `mp2_response` refused by every other program with the message of today for an unknown key.
+- *Output.* Order and presence of all members for the three references, symmetry on and off, `max_order` 1 and 2, no unknowns, everything frozen, one nucleus; units; nulls. Schema check of the harness. Occupations: length, order.
+- *Echo and replay.* The echoed input run again with its archived guess: equal bits of `results` and files, for each reference, with a file restart, a given `mp2_response` in decimal text, defaults left out.
+- *Files.* Each name alone and all together; read by a program in Python that uses the format document only. The same program reads the packed files that the **verifier** wrote, and the writer of the library is given the matrices of that model: both files must have equal elements at equal places. In addition checksum and length; two columns of $C$ exchanged as control where this changes the energy; ROHF with a frozen orbital that is a mixture; a stdin run without prefix.
+- *Publication.* A write that fails at each file in turn, by a directory without permission and by an injected failure in the test build; a check that fails after the first file of order two has been staged: no final name touched, files of guess and SCF included, no temporary file left, files of an earlier run unchanged. Apart from these an injected failure of the second and of a later **rename**: an error, no temporary file left, and for each final name either the complete old or the complete new file.
+- *Order of errors.* Two faults at once for each pair of neighbouring steps of the [table](../design/mp2-gradients.md#mp2-gradient-errors) that an input or the library can produce, and in addition: `mp2_gradient` that is no object with a wrong `mp2.frozen_core`; a file that cannot be staged for the unrelaxed matrix with a planted defect of the relaxed one; input from standard input without a prefix. Exit status, no `results`.
+- *Checks of a matrix.* For each check, matrix, spin and part a planted defect of **each sign** above the limit, a value equal to the limit, which passes, a NaN and an infinity in an operand, an infinite limit, a failed eigensolver for `occupations`. A limit of zero with a value of zero and with one that is not. No gap at all; ROHF with singles alone; no amplitude.
+- *Response.* Warnings and members for each of the two observations, for both and for none, from planted observations; a molecule on which one is seen is recorded with its input and is not required to show it in another environment, since a null direction need not be visited. A singular matrix whose equation can be solved, at a stationary determinant, with two solutions that differ by a null vector: the relaxed matrices differ, the energies and traces agree within their budgets, and the components of the force agree for those directions only for which the verifier shows that $\mathbf g_x$ is orthogonal to the null space of $\mathbf A$. At least one such direction is included. Neither relaxed matrix is compared with a unique fixture. `stability` in every run. `max_iterations` 1 gives `not_converged` for a molecule whose run with the default limit has just taken more than one step; an empty set of unknowns and an equation that is solved in one step succeed. A requested `mp2_response` above the default changes only the echo.
+- *Memory.* In the library: minimum of each phase accepted, one byte less refused, for each phase that can be the largest one, among them order two for RHF, UHF, ROHF with a turned $t$, empty spins; the counting allocator finds the planned bytes; an extent that cannot be represented. In the program: the least sufficient whole number of MiB and the one below it.
+- *Loose input.* SCF thresholds above the defaults: accepted if the iteration went below them anyway, otherwise refused at step 6; no gate is loosened for a test.
+- *Types and environment.* Four types; hostile locale and terminal; `--version`; one thread.
+- *Unchanged.* All other programs over every input of `regressions/` and `samples/` against the commit before, bit for bit, as in part A. `mahoqc-ci` with `ci.density` is among them, because `rdm` gets a new user.
+- *Outside evidence.* The [comparison of ROHF forces](#rohf-forces-external) and that of the RHF and UHF gradients, fixed in part C, are run with this program. Density matrices are **not** compared with another program: the definitions would have to be known.
+
+<a id="calibration-d"></a>
+**Open calibrations of part D,** recorded with all numbers: (1) ratios of value and limit of every check with a positive limit (at zero the exact comparison is recorded and no ratio; extrema are taken over defined ratios only) over the molecules of [part A](#budgets-a) and [part C](#energy-differences-c) in four types, and the smallest ratio that a planted fault of each kind of the table below gives. A limit may be made smaller afterwards; if a correct run exceeds one, the cause is shown first and the owner decides. (2) Largest elements between species of $D$ and $\Omega$, without a limit. (3) Largest and smallest occupations met, for the manual. (4) Time and share of order two.
+
+### Mutations of the code, part D
+
+| Fault | Found by |
+| --- | --- |
+| $t$ entered in one of its two places; $2t$ in one; sign of one exchange term; exchange term in the $\alpha\beta$ block | Fixture; `energy_two` |
+| Product of two $D$ or of two singles added | Fixture, every element. A trace can miss it: a product of elements between the spaces need not contribute |
+| A part $a_{pr}b_{qs}$ with antisymmetric $a$, $b$ added to the $\alpha\beta$ block, [`MPG-EQ-111`](../derivations/mp2/mp2-density-matrices.md#mpg-eq-111) | Fixture alone. Energies, traces and the operators above do **not** see it; the test shows this too |
+| $D\cdot f$ left out of `energy_one` or a sign that makes a defect negative; comparison without the magnitude; NaN taken as passed | Checks of a matrix |
+| Bare amplitudes for $\alpha\alpha$ of a closed shell; spin-summed $D$ in place of half of it | Fixture; `energy_two` |
+| Block with $k_{\sigma}>N_{\sigma}$ left zero | Fixture with one beta electron; `partial_trace` |
+| Frozen orbitals left out of $n$ | Fixture; `energy_two`; `partial_trace`; `occupations` |
+| $U^{\sigma}$ and its transpose exchanged; one index of $t$ not turned; $t$ turned within the active block only | Fixture of ROHF; `energy_two` |
+| Unrelaxed matrix written as relaxed; update applied twice, or with $D$ in place of $D-D^{(0)}$ | Fixture; `energy_two` at a residual; two-electron operator |
+| Relaxed energy compared with $E_{\mathrm{raw}}$ | Determinant with a planted residual, which must pass |
+| Right side of [`RDM-EQ-007`](../formulation/rdm/rdm.md#rdm-eq-007) used | Every correlated case fails |
+| Occupations of the sum from matrices in orbitals of different spins; from $\gamma S$ over all functions | Fixture with UHF; with a dropped mode |
+| Densities written in the semicanonical frame | Files against each other |
+| $\Omega$ carried to AOs with $C$ in place of $C^{\sigma}$; its correlation part written alone | Fixture of part B2; equal bits with the library |
+| File published before the last check, or in the function that adds the results; staged file left after a failure | Publication tests |
+| Correction left out of `corrected_energy`, or added to `mp2.total` | Fixture; bit comparison with `mahoqc-mp2` |
+| Requested threshold used where it is looser than the default | Loose input |
+| Second packed object; energy check with $t$ still alive; phase left out of the plan | Counting allocator |
+
+| Item before the code of part D | State |
+| --- | --- |
+| Notation, references | [Symbols](../formulation/notation.md#m10-density-matrix-notation), [bibliography](../references/bibliography.md#m10-gradient-references) |
+| Notes, derivation, formulation, IDs | [Notes](../notes/mp2/m10-mp2-gradients-notes.md#density-matrix-comparison), [derivation](../derivations/mp2/mp2-density-matrices.md), [formulation](../formulation/mp2/mp2-density-matrices.md), [registry](../provenance/equation-id-registry.tsv) |
+| Assumptions | [MPG-AS-001](../derivations/mp2/mp2-densities.md#mpg-as-001), [RSP-AS-001 to 007](../derivations/gradients/rohf-response.md#assumptions) |
+| Verification strategy, independent oracle | This part; the verifier is planned |
+| Manual | [Contents fixed](../design/mp2-gradients.md#mp2-gradient-manual); the page is written with the code |
+| Review of the documents | By an AI agent, 2026-12-27; findings judged and entered by another. No human review |
+| Acceptance by the owner | Open |
+
+Part D is accepted when every row is met or its failure is explained and decided, the calibrations are recorded, the page of the manual is complete, all other programs are unchanged and the outside comparisons have been run. Regression cases and samples follow with part F.
