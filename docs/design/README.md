@@ -44,4 +44,4 @@ mathematics in [`../formulation/`](../formulation/README.md).
   implemented, reviewed and judged on 2026-12-23; parts B and C
   likewise; parts D, E and F implemented, reviewed and judged on 2026-12-24; closed on 2026-12-24).
 - [`cc.md`](cc.md): the `cc` module, its contraction interface, solver and triples, and
-  `mahoqc-cc` (M9; documents accepted by the owner on 2026-12-24; implemented, reviewed and judged, parts A to G and two later changes; acceptance of the milestone by the owner open).
+  `mahoqc-cc` (M9; documents accepted by the owner on 2026-12-24; implemented, reviewed and judged, parts A to G and two later changes; closed on 2026-12-26).

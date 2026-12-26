@@ -10,7 +10,7 @@ project(
 # The version text is the UTC date of the commit followed by this text
 # (docs/design/input-output-schema.md, "Version text"). The closing commit of a
 # milestone changes this one line; it is stated nowhere else.
-set(MAHOQC_MILESTONE m009-dev)
+set(MAHOQC_MILESTONE m009)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

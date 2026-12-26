@@ -21,14 +21,15 @@ The repository was restarted from a blank slate on 2026-12-07. Milestones M0
 (Hartree-Fock), M4 (point-group symmetry), M5 (Hartree-Fock
 gradients, geometry optimization, frequencies), M6 (conventional
 [MP2 transformation and energy](docs/design/mp2.md)), M7
-([configuration interaction](docs/design/ci.md)) and M8
-([reduced density matrices](docs/design/rdm.md)) are done. [CI](docs/manual/mahoqc-ci.md) and
+([configuration interaction](docs/design/ci.md)), M8
+([reduced density matrices](docs/design/rdm.md)) and M9
+([CCSD and CCSD(T)](docs/design/cc.md)) are done. [CI](docs/manual/mahoqc-ci.md) and
 [FCIDUMP export](docs/manual/mahoqc-fcidump.md) are implemented;
 see the [M7 examples](samples/M000007/README.md) and
 [verification record](docs/verification/ci.md). `mahoqc-ci` also gives
 density matrices of orders 1 to 4, transition matrices and N-representability
-conditions (`ci.density`); see the [M8 examples](samples/M000008/README.md) and [verification record](docs/verification/rdm.md). M9
-([CCSD and CCSD(T)](docs/design/cc.md)) is implemented, reviewed and judged; its acceptance by the owner is open. The module and [`mahoqc-cc`](docs/manual/mahoqc-cc.md) for RHF, UHF and ROHF references exist, with [examples](samples/M000009/README.md), regression cases and a [verification record](docs/verification/cc.md) with the [closure run](docs/verification/cc.md#closure-run).
+conditions (`ci.density`); see the [M8 examples](samples/M000008/README.md) and [verification record](docs/verification/rdm.md). [`mahoqc-cc`](docs/manual/mahoqc-cc.md)
+gives CCSD and CCSD(T) energies for RHF, UHF and ROHF references; see the [M9 examples](samples/M000009/README.md) and [verification record](docs/verification/cc.md).
 Every executable prints its version with `--version`. The order of work is defined in
 [`ROADMAP.md`](ROADMAP.md), and [`HISTORY.md`](HISTORY.md) records when each
 milestone started and finished.

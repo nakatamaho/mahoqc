@@ -15,7 +15,7 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M6 | MP2 | Integral transformation and second-order perturbation energy | Done |
 | M7 | Configuration interaction | Determinant-based CI: CIS (excited states), CISD, CASCI, and full CI | Done |
 | M8 | Reduced density matrices | 1- to 4-particle reduced density matrices from CI wave functions, with checks of contraction, symmetry, N-representability conditions, and the energy recomputed from them | Done |
-| M9 | CCSD and CCSD(T) | Coupled-cluster singles and doubles on a Hartree-Fock reference, verified against full CI, and the perturbative triples correction (T) | In progress |
+| M9 | CCSD and CCSD(T) | Coupled-cluster singles and doubles on a Hartree-Fock reference, verified against full CI, and the perturbative triples correction (T) | Done |
 | M10 | MP2 gradients | Analytic MP2 gradients (relaxed densities and the response equations they need), with geometry optimization and frequencies through the M5 machinery; MP2 reduced density matrices | Not started |
 | M11 | CCSD and CCSD(T) gradients | Analytic CCSD and CCSD(T) gradients (Lambda equations, the triples contributions, and relaxed densities), with geometry optimization and frequencies through the M5 machinery; CCSD and CCSD(T) reduced density matrices | Not started |
 | M12 | PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, energies | Not started |
@@ -80,16 +80,14 @@ The owner accepted M8 on 2026-12-24. Its evidence, including the
 is in the verification record. The owner decisions are in the
 [M8 notes](docs/notes/rdm/m8-rdm-notes.md#scope).
 
-M9 started on 2026-12-24 with its documents. The first owner decisions are in the
-[M9 notes](docs/notes/cc/m9-cc-notes.md#scope), the later ones in
-[`HISTORY.md`](HISTORY.md), and the parts with their acceptance criteria in the
-[design](docs/design/cc.md#implementation-parts). Parts A to G and two
-later changes are implemented, reviewed and judged. The evidence, including the
+The owner accepted M9 on 2026-12-26. Its evidence, including the
 [regression cases, samples and external comparison](docs/verification/cc.md#record-part-g),
 the [closure run](docs/verification/cc.md#closure-run), the
-[exit criteria](docs/verification/cc.md#exit-criteria) with what is limited or open, and the
+[exit criteria](docs/verification/cc.md#exit-criteria) with what is limited, and the
 [AI readings](docs/verification/cc.md#source-fidelity) of the sources, is in the
-verification record. The acceptance by the owner is open.
+verification record. The first owner decisions are in the
+[M9 notes](docs/notes/cc/m9-cc-notes.md#scope), the later ones in
+[`HISTORY.md`](HISTORY.md).
 
 ## Exit criteria for every milestone
 
