@@ -370,7 +370,8 @@ jobs:
     needs: mplapack
     if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
-    timeout-minutes: 120
+    # The suite takes 80 to 115 minutes, and half as long again on a slow runner.
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
