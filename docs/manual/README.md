@@ -1,9 +1,11 @@
 # MahoQC user manual
 
-Verified at M6
+Verified at M9
 
 See the
-[worked examples](getting-started.md) and [M6 verification record](../verification/mp2.md#part-e).
+[worked examples](getting-started.md), the [CI](../../samples/M000007/README.md),
+[density matrix](../../samples/M000008/README.md) and [coupled-cluster](../../samples/M000009/README.md) samples, and the verification records of
+[M7](../verification/ci.md#regression-cases), [M8](../verification/rdm.md#record-part-f) and [M9](../verification/cc.md#record-part-g).
 
 This manual is for people who run the MahoQC executables. It describes what
 each executable does, every input key, every output member, the side-car
@@ -17,7 +19,9 @@ The manual describes; it does not define. The mathematics is defined in
 [`docs/verification/`](../verification/README.md). Where this manual and a
 design document differ, the design document is authoritative; please report
 the difference. The manual covers M0–M5 and [conventional MP2](mahoqc-mp2.md)
-through M6 part E. Milestone status is tracked in
+through M6 part E, plus [CI](mahoqc-ci.md) and [FCIDUMP export](mahoqc-fcidump.md)
+through M7 part G and [CI density matrices](mahoqc-ci.md#reduced-density-matrices)
+of M8 part F, and [coupled cluster](mahoqc-cc.md) through M9 part G and the later change of the [default of `cc_residual`](mahoqc-cc.md#input). Milestone status is tracked in
 [`ROADMAP.md`](../../ROADMAP.md), not inferred from manual coverage.
 
 <a id="how-to-read-it"></a>
@@ -53,7 +57,10 @@ verification record).
 | [mahoqc-scf.md](mahoqc-scf.md) | `mahoqc-scf`: RHF, UHF, ROHF with DIIS, restart and symmetry (M3, M4) |
 | [mahoqc-symmetry.md](mahoqc-symmetry.md) | `mahoqc-symmetry`: point groups, species, adapted basis (M4) |
 | [mahoqc-scf-gradient.md](mahoqc-scf-gradient.md) | `mahoqc-scf-gradient`: the SCF of `mahoqc-scf` followed by the analytic RHF, UHF or ROHF nuclear gradient (M5 part B) |
+| [mahoqc-ci.md](mahoqc-ci.md) | `mahoqc-ci`: spin-selected CIS, CISD, CASCI and full CI (M7 part F), reduced density matrices (M8 part E) |
+| [mahoqc-fcidump.md](mahoqc-fcidump.md) | `mahoqc-fcidump`: export a CI Hamiltonian (M7 part F) |
 | [mahoqc-mp2.md](mahoqc-mp2.md) | `mahoqc-mp2`: unscaled RHF or UHF MP2 energy with optional frozen core ([M6 samples](../../samples/M000006/README.md)) |
+| [mahoqc-cc.md](mahoqc-cc.md) | `mahoqc-cc`: CCSD and CCSD(T) energies for RHF, UHF and ROHF references with optional frozen core (M9 part F; [samples](../../samples/M000009/README.md)) |
 | [mahoqc-frequencies.md](mahoqc-frequencies.md) | `mahoqc-frequencies`: harmonic analysis of finite differences of Hartree–Fock gradients, with isotope overrides (M5 part D) |
 | [mahoqc-optimize.md](mahoqc-optimize.md) | `mahoqc-optimize`: geometry optimization by trust-region BFGS in Cartesian coordinates with analytic Hartree–Fock gradients, with or without symmetry (M5 part C) |
 
@@ -82,7 +89,11 @@ verification record).
 | Gradient sum rules and point-group covariance | M5 B | [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#sum-rules-and-symmetry-covariance) | [`GRD-EQ-006`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-006), [`GRD-EQ-007`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-007) | [Helgaker et al. 2000](../references/bibliography.md#helgaker-jorgensen-olsen-mest) | [`gradients.md`](../verification/gradients.md#part-b-implementation-record) |
 | Finite-difference Hessian and harmonic modes | M5 D | [`mahoqc-frequencies`](mahoqc-frequencies.md) | [`FRQ-EQ-001`](../formulation/gradients/harmonic-frequencies.md#frq-eq-001)–[`FRQ-EQ-005`](../formulation/gradients/harmonic-frequencies.md#frq-eq-005) | [Pulay 1969](../references/bibliography.md#pulay-1969), [Wang et al. 2021](../references/bibliography.md#wang-2021), [Meija et al. 2016](../references/bibliography.md#meija-2016) | [Part D](../verification/gradients.md#part-d-implementation-record) |
 | Geometry optimization: trust-region BFGS, convergence on forces and displacements | M5 C | [`mahoqc-optimize`](mahoqc-optimize.md#trust-region-bfgs-optimization) | [`OPT-EQ-003`](../formulation/gradients/geometry-optimization.md#opt-eq-003)–[`OPT-EQ-006`](../formulation/gradients/geometry-optimization.md#opt-eq-006), [`gradients.md`](../design/gradients.md#optimizer) | [Fletcher 1970](../references/bibliography.md#fletcher-1970), [Schlegel 1982](../references/bibliography.md#schlegel-1982), [Pulay 1969](../references/bibliography.md#pulay-1969) | [`gradients.md`](../verification/gradients.md#part-c-implementation-record) |
+| CI and integral export | M7 F | [CI](mahoqc-ci.md), [FCIDUMP](mahoqc-fcidump.md) | [CI-EQ-004](../formulation/ci/ci.md#ci-eq-004), [CI-EQ-007](../formulation/ci/ci.md#ci-eq-007) | [Knowles and Handy 1989](../references/bibliography.md#knowles-1989) | [CI](../verification/ci.md) |
+| Reduced density matrices of CI roots | M8 E | [`mahoqc-ci`](mahoqc-ci.md#reduced-density-matrices) | [`NOT-EQ-011`](../formulation/notation.md#not-eq-011), [`RDM-EQ-004`](../formulation/rdm/rdm.md#rdm-eq-004)–[`RDM-EQ-022`](../formulation/rdm/rdm.md#rdm-eq-022), [`rdm.md`](../design/rdm.md) | [Coleman 1963](../references/bibliography.md#coleman-1963), [Garrod and Percus 1964](../references/bibliography.md#garrod-percus-1964), [Zhao et al. 2004](../references/bibliography.md#zhao-2004) | [`rdm.md`](../verification/rdm.md#record-part-e) |
 | Conventional MP2 | M6 D | [`mahoqc-mp2`](mahoqc-mp2.md#conventional-mp2) | [`MP2-EQ-007`](../formulation/mp2/mp2.md#mp2-eq-007) | [Pople et al. 1976](../references/bibliography.md#pople-binkley-seeger-1976) | [MP2](../verification/mp2.md) |
+| CCSD and CCSD(T) | M9 F | [`mahoqc-cc`](mahoqc-cc.md#ccsd) | [`CC-EQ-003`](../formulation/cc/cc.md#cc-eq-003)–[`CC-EQ-036`](../formulation/cc/cc.md#cc-eq-036), [`cc.md`](../design/cc.md) | [Purvis and Bartlett 1982](../references/bibliography.md#purvis-bartlett-1982), [Raghavachari et al. 1989](../references/bibliography.md#raghavachari-1989), [Watts et al. 1993](../references/bibliography.md#watts-1993) | [`cc.md`](../verification/cc.md) |
+| Version of a program, `--version` | M9 F | all ([Input](input-document.md#version)) | [`runtime-model.md`](../design/runtime-model.md#version-option) (no equation) | none (engineering feature) | [`cc.md`](../verification/cc.md#record-part-f) |
 | Search subspace without rigid motions; symmetry-constrained optimization | M5 C | [`mahoqc-optimize`](mahoqc-optimize.md#search-subspace-rigid-motions-and-symmetry) | [`OPT-EQ-001`](../formulation/gradients/geometry-optimization.md#opt-eq-001), [`OPT-EQ-002`](../formulation/gradients/geometry-optimization.md#opt-eq-002), [`gradients.md`](../design/gradients.md#rigid-motion-vectors) | [Pulay 1969](../references/bibliography.md#pulay-1969), [Helgaker et al. 2000](../references/bibliography.md#helgaker-jorgensen-olsen-mest) | [`gradients.md`](../verification/gradients.md#part-c-implementation-record) |
 
 <a id="library-level-features"></a>

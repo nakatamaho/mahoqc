@@ -2,7 +2,9 @@
 
 M6, 2026-12-19. [Part A](#part-a-results), [part B](#part-b-results),
 [part C](#part-c-results), [part D](#part-d-results) and [part E](#part-e)
-results are recorded below. The owner accepted M6 on 2026-12-19. The
+results are recorded below. The owner accepted M6 on 2026-12-19. The size of
+an MPFR number was [corrected](#stored-size) on 2026-12-24; that change was
+reviewed and judged on 2026-12-24. The
 [three policy choices](../notes/mp2/m6-mp2-notes.md#proposals) were approved by the owner on 2026-12-17.
 Use the [derivation](../derivations/mp2/mp2.md), [specification](../formulation/mp2/mp2.md)
 and [parts A–E](../design/mp2.md). Record results and failures separately
@@ -354,6 +356,10 @@ and 157 respectively.
 | MPFR 256 | 13248 | 20736 | 12736 | 10368 | 10048 |
 | MPFR 257 | 14904 | 23328 | 14328 | 11664 | 11304 |
 | MPFR 512 | 19872 | 31104 | 19104 | 15552 | 15072 |
+
+**Correction of 2026-12-24.** The MPFR rows above and the test described next left out one word per number.
+The rows are now 14904, 23328, 14328, 11664 and 11304 (256 bits), 16560, 25920, 15920, 12960 and 12560 (257) and
+21528, 33696, 20696, 16848 and 16328 (512); see the [record](#stored-size).
 
 In all builds the test reconstructs logical payload, checking each MPFR
 precision against the process and using `mpfr_custom_get_size` per element.
@@ -1316,3 +1322,112 @@ distance and maximum absolute tightening change over the five energies:
 | UHF Li (2/1) | −2.664535e-15 | −7.047314e-19 | −2.664535e-15 | 0 | −7.047314e-19 | 5.28e-16 | 2.93e-18 |
 | UHF OH (5/4) | +2.842171e-14 | +1.392081e-13 | +1.563194e-13 | 0 | +1.392081e-13 | 1.38e-11 | 9.74e-13 |
 | UHF O2 (9/7) | +3.410605e-13 | +1.748601e-15 | +3.410605e-13 | −4.718448e-16 | +2.220446e-15 | 1.17e-13 | 2.84e-14 |
+
+<a id="stored-size"></a>
+## Size of an MPFR number (2026-12-24)
+
+Owner decision of 2026-12-24; reviewed and judged on 2026-12-24. The planner and the
+reservations of `posthf` counted the object and the limbs of an MPFR number,
+but not the word in which MPFR keeps the number of limbs
+([observation](rdm.md#record-part-c)). They now use the
+[size defined in `core`](../design/scalar-types.md#stored-size), as the module
+`rdm` does. No equation, energy formula, message text, error kind or location
+changed.
+
+**Effect.** On the measured build the planned bytes of one MPFR number grow
+from 64 to 72 at 256 bits and from 96 to 104 at 512. The batches may keep their
+width or become narrower, or the run may be refused. This holds for
+`mp2.memory_mib` and for the transformation of `mahoqc-ci` under
+`ci.memory_mib`. At 256 bits a nonzero MP2 peak rises by one eighth at fixed
+width; a narrower batch can lower it.
+
+| Property | Test and oracle |
+| --- | --- |
+| Size of a number | [`core-stored_bytes`](../../modules/core/tests/test_stored_bytes.cpp), at 256, 300 and 1024 bits: the bytes GMP and MPFR request for seven numbers, seen by replaced allocation functions; binary types 4, 8 and 16 bytes |
+| Rectangle, reservations | [`mp2-transform`](../../modules/posthf/tests/test_transform.cpp), at 256, 257 and 512 bits: limbs from `mpfr_custom_get_size` and one `mp_size_t`, and the bytes of a number by value |
+| Limit of `transform_active` | The same test, K = n = 5: at each width 1 to 5 the exact limit gives that width and one byte less the next smaller one; one byte less than width one is refused with its minimum, 620 numbers. The byte limit is reached through a private entry below the conversion from MiB |
+| Limit of MP2 | [`mp2-energy`](../../modules/posthf/tests/test_energy.cpp), K = 7, RHF and UHF, 256 and 512 bits: the same for widths 1 to 4 with 659 numbers per column |
+| Smaller batch because of the word | `mp2-energy`: four columns of 64-byte numbers now hold three. [`ci-oracle-hamiltonian`](../../modules/ci/tests/test_hamiltonian.cpp): six columns in 8 MiB, seven before |
+| Binary types unchanged | The bytes, peaks and widths of these tests are written as values that also follow from the old size |
+
+**Do narrower batches change results?** The computed integrals and energies are
+the same, bit for bit, if both runs succeed in the same numerical context. The
+plan (`batch_width`, `peak_payload_bytes`) and range refusals can differ.
+
+- An element of a [quarter transformation](../../modules/posthf/src/transform.cpp)
+  is one sum over the atomic orbitals in ascending order. The first index of a
+  batch only selects which elements are formed together.
+- `transform_active` copies elements and adds nothing.
+- The [energy](../../modules/posthf/src/energy.cpp) has one compensated sum per
+  first hole and task. For a fixed first hole the species, second hole and
+  particles come in the same order in every batch, and the sums of the holes
+  are merged in a fixed order after the last batch.
+
+The two limit tests compare every bit of the elements and energies at all widths
+with those of the largest one, using terms that are not dyadic. A refusal can
+depend on the width: a batch decides which element out of range is met first,
+and a wider one can form same-spin elements that no energy term needs.
+
+**Previous program.** The previous executables report the revision `00bb042-modified`; the corrected build is uncommitted work over
+`6c50538`. The previous executables are not claimed to come from a clean checkout. No regression input was compared.
+
+*Comparisons of the implementer.* Both programs ran `mp2-water-all`, `mp2-oh-uhf` and `ci-casci-water` of the
+[samples](../../samples/README.md) in binary32, binary64, binary128 and MPFR(256): twelve comparisons with the default memory limits, in which only
+the scalar type of the sample was varied.
+
+- Exit status: equal in all twelve.
+- Parsed JSON, without source revision, wall times and data directory: equal, except the peaks below. All reported MP2 widths are unchanged.
+- Side-car files: equal.
+- `peak_payload_bytes` of MP2 in MPFR: 102720 became 115560 and 66240 became 74520, a factor of 72/64.
+- `ci-casci-water` in binary32: refused by both with the documented contraction range failure, so there are no results to compare.
+
+*Comparisons of the reviewer* (Pi, Claude Opus 5.6), with the memory limits below: RHF water, 6-31G, MPFR(256), inputs derived from
+`mp2-water-all` and `ci-casci-water`. MP2 ran with `symmetry.enabled` false:
+
+| `mp2.memory_mib` | Program | `batch_width` | `peak_payload_bytes` |
+| ---: | --- | ---: | ---: |
+| 1 | previous | 4 | 993792 |
+| 1 | corrected | 3 | 838512 |
+| 8 | corrected | 5 | 1397520 |
+
+`results.mp2` without `blocks` is equal in the three runs. The previous program was not run at 8 MiB.
+
+CASCI(4,7) with `write_integrals` true ran in both programs with `ci.memory_mib` 2 and 8. `results.ci` and the side-car files
+`ci_one_body` and `ci_two_body` are equal in the four runs. The program does not report the width of this transformation. The widths
+**calculated, not observed**, from 13 AOs, 7 active orbitals, 406 retained numbers and 4360 numbers per column are:
+
+| `ci.memory_mib` | Previous | Corrected |
+| ---: | ---: | ---: |
+| 2 | 7 | 6 |
+| 8 | 7 | 7 |
+
+**Mutations.** One fault at a time in a scratch copy, Release build with all types. The tests named are among those that failed;
+without a fault all passed.
+
+| Fault | Failing tests |
+| --- | --- |
+| Definition: word missing, one limb too many, binary types with a word | `core-stored_bytes`, `mp2-blocks`, `mp2-transform`, `mp2-energy`, `ci-oracle-hamiltonian`, `ci-plan` |
+| Definition: number of limbs rounded down | `core-stored_bytes-300`, `mp2-transform-257`, `rdm-ci-plan-mpfr` |
+| Word missing in `rdm::scalar_bytes` only | `rdm-ci-density-memory`, `ci-plan`, `rdm-ci-plan-mpfr` |
+| Word missing in `plan_rectangle` only, in `transform_active` only, or in its result array only | `mp2-transform`, `ci-oracle-hamiltonian` |
+| Word missing in `quarter` only | `mp2-blocks`, `mp2-transform`, `mp2-energy`, `ci-oracle-hamiltonian` |
+| Word missing in the planner of `stream` only | `mp2-blocks`, `mp2-energy` |
+| Refusal or width one byte early or late: `transform_active`, `plan_rectangle` | `mp2-transform` |
+| Refusal or width one byte early or late: planner of `stream` | `mp2-energy` |
+| Reservation refused one byte early or late | `mp2-transform` |
+| Energy summed per batch and then over batches | `mp2-energy` |
+
+The late reservation first survived; the check of a single reservation was added for it.
+
+**Runs** (2026-12-24, final sources, `ctest -j2`, one BLAS thread, shared host): `core-*`, `mp2-blocks*`, `mp2-transform*`,
+`mp2-energy*`, `mp2-executable-replay` and `-hostile`, `ci-oracle-hamiltonian`, `ci-plan`, `rdm-ci-plan-mpfr`, `rdm-packed`,
+`rdm-density*`, `rdm-module-boundaries`, `rdm-ci-density-memory` and `rdm-ci-states-memory`. No complete suite and no regression was run.
+
+| Build | Tests | Time |
+| --- | --- | --- |
+| Release, binary128 and MPFR | 34, all passed | 15 s |
+| Clang | 26, all passed | 2 s |
+| Debug with sanitizers | 26, all passed | 36 s |
+| Debug with sanitizers, binary128 and MPFR | 34, all passed | 120 s |
+
+**What is not shown.** The word was measured with one version of MPFR. The charge is the payload of the arrays, not the memory of the process.

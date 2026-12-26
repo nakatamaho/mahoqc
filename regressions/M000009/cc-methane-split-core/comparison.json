@@ -1,0 +1,19 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-cc",
+  "speed": "fast",
+  "quantities": [],
+  "expected_errors": {
+    "binary64": {
+      "kind": "invalid_input",
+      "location": "cc.frozen_core",
+      "message_contains": [
+        "alpha frozen core of 3 splits a symmetry copy"
+      ],
+      "justification": "Three frozen orbitals cut the threefold t2 level; only whole symmetry copies are frozen."
+    }
+  }
+}

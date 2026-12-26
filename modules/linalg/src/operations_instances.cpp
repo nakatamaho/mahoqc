@@ -1,6 +1,6 @@
 // The operations declared in operations.hpp, one non-template function per
 // enabled real type, each calling the template in operations_impl.hpp. This
-// file names the real types and contains no other code.
+// file names the real types; it also defines symmetric_eigen_workspace.
 
 #include "operations_impl.hpp"
 
@@ -50,6 +50,29 @@ void multiply(Transpose transpose_left, Transpose transpose_right, const MultiPr
 void symmetric_eigen(MatrixView<MultiPrecision> matrix, VectorView<MultiPrecision> eigenvalues) {
     detail::symmetric_eigen_validated(matrix, eigenvalues);
 }
+#endif
+
+template <RealScalar Real> Index symmetric_eigen_workspace(Index order) {
+    if (order < 0) {
+        detail::fail("linalg: symmetric_eigen_workspace: the order is negative");
+    }
+    if (order == 0) {
+        return 0;
+    }
+    // The back end computes its optimum without a check of the range. A matrix
+    // view has passed this check; a bare order has not.
+    static_cast<void>(detail::checked_product(order, order));
+    Vector<Real> unused(1);
+    return detail::eigen_workspace_size(order, unused.data(), order, unused.data());
+}
+
+template Index symmetric_eigen_workspace<Binary32>(Index);
+template Index symmetric_eigen_workspace<Binary64>(Index);
+#if defined(MAHOQC_ENABLE_BINARY128)
+template Index symmetric_eigen_workspace<Binary128>(Index);
+#endif
+#if defined(MAHOQC_ENABLE_MPFR)
+template Index symmetric_eigen_workspace<MultiPrecision>(Index);
 #endif
 
 } // namespace mahoqc::linalg

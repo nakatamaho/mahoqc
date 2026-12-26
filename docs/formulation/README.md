@@ -34,7 +34,12 @@ stay at this level.
 - [`ci/ci.md`](ci/ci.md): determinant configuration interaction (CIS, CISD,
   CASCI, full CI) on RHF and ROHF orbitals, spin selection, Abelian blocking,
   angular-momentum labels and integral-file records (M7, reviewed and
-  judged; awaiting owner approval).
+  judged, accepted by the owner on 2026-12-23).
+- [`rdm/rdm.md`](rdm/rdm.md): 1- to 4-particle reduced density matrices of CI
+  wave functions, contractions, expectation values and N-representability
+  conditions (M8, accepted by the owner on 2026-12-23).
+- [`cc/cc.md`](cc/cc.md): CCSD in spin orbitals, spin blocks and closed-shell form, and
+  the triples correction for RHF, UHF and ROHF references (M9; formulation reviewed, judged, revised and rechecked by AI agents and accepted by the owner on 2026-12-24).
 - [`gausslet/gausslet.md`](gausslet/gausslet.md): ternary filters, uniform
   gausslets and continuous defects (G0).
 - [`gausslet/mapped-integrals.md`](gausslet/mapped-integrals.md): coordinate map,

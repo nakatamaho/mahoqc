@@ -1,6 +1,6 @@
 # Precision
 
-Verified at M6
+Verified at M9
 
 Every MahoQC calculation is written once for a generic real type and runs in
 the scalar type chosen by `numerics.scalar_type`. This page states what each
@@ -86,6 +86,21 @@ reported separation gate `mp2_gap`. A gap that is unresolved at one precision
 can be resolved at another. Increasing precision can also increase the
 transformation memory needed per column.
 
+For [coupled cluster](mahoqc-cc.md#input), precision sets the default thresholds of the
+residual and the energy change, the default of `cc.max_iterations` (300 for `mpfr`, 100
+otherwise) and the smallest accepted gap. Both thresholds are
+[stopping rules](mahoqc-cc.md#details), not error bounds. The default for the residual is
+$\max(8e^{3/4},32\,e\,n)$ hartree with $n$ retained orbitals. In `binary32` the term in $n$ is the larger one from $n=14$
+on. It allows for the rounding that was observed, which follows no simple law in $n$, and the default lies close to
+what the arithmetic can reach, see [there](mahoqc-cc.md#limits-per-scalar-type). In the wider types the default is
+$8e^{3/4}$ for every $n$ that can be calculated in practice.
+
+For [CI](mahoqc-ci.md#output), precision sets the default residual and
+energy tolerances and affects orbital cuts, spin and angular acceptance and
+the automatic dense limit. In binary32 some
+[density checks](mahoqc-ci.md#density-checks) decide nothing and are reported as such. The [FCIDUMP writer](mahoqc-fcidump.md) uses
+the source precision without rounding to binary64.
+
 For a [gradient](mahoqc-scf-gradient.md#limits-per-scalar-type), the SCF
 residual affects the derivative even if the energy appears stable. For an
 [optimization](mahoqc-optimize.md#limits-per-scalar-type), check both the
@@ -104,10 +119,11 @@ stationarity warning also tightens with precision.
 | --- | --- | --- |
 | A type not built into the executable | any | `unsupported` at `numerics.scalar_type` |
 | `precision_bits` below 256, above 65536, or given for another type | `mpfr`, other | `invalid_input` at `numerics.precision_bits` |
-| More than 58 atoms in a nuclear repulsion energy calculation (`mahoqc-system`, SCF, MP2, SCF-gradient, optimization or frequencies; not integrals or standalone symmetry) | `binary32` | `invalid_input` at `system.geometry` |
+| More than 58 atoms in a nuclear repulsion energy calculation (`mahoqc-system`, SCF, MP2, CI, CC, SCF-gradient, optimization or frequencies; not integrals or standalone symmetry) | `binary32` | `invalid_input` at `system.geometry` |
 | An input number outside the range of the type, or a nonzero number that rounds to zero | any (in practice `binary32`) | `invalid_input` at the number |
 | Two positions equal in the working type | any | `invalid_input` |
 | Integral intermediates outside the range of the type (heavy-atom basis sets in `binary32`, extreme exponents in `binary64`) | mainly `binary32` | `numerical_failure` at `basis.name` or `basis.shells[i]`, `... leave the range of <type> at <quantity>; use a wider type` |
+| Orbitals not orthonormal within the limit of MP2, CI and CC, mostly with symmetry off and a nearly dependent basis ([what to do](mahoqc-cc.md#warnings-errors-and-exit-status)) | all; a wider type alone need not help | `numerical_failure` at null, `... metric ...` or, from the SCF with symmetry, `Retained orthogonality failure` or `Invalid retained metric` |
 | Angular momentum above 6 | all | `unsupported` |
 | A side-car or restart of another type or precision | all | `invalid_input`: side-cars are never converted |
 

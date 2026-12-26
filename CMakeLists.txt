@@ -2,10 +2,15 @@ cmake_minimum_required(VERSION 3.25)
 
 project(
     MahoQC
-    VERSION 0.0.0
     DESCRIPTION "Equation-first, source-independent quantum chemistry program"
     LANGUAGES CXX
 )
+
+# The milestone of the source tree: mNNN-dev in development, mNNN once closed.
+# The version text is the UTC date of the commit followed by this text
+# (docs/design/input-output-schema.md, "Version text"). The closing commit of a
+# milestone changes this one line; it is stated nowhere else.
+set(MAHOQC_MILESTONE m009)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -108,8 +113,10 @@ add_subdirectory(modules/symmetry)
 add_subdirectory(modules/optimization)
 add_subdirectory(modules/frequencies)
 add_subdirectory(modules/scf_gradient)
+add_subdirectory(modules/rdm)
 add_subdirectory(modules/posthf)
 add_subdirectory(modules/ci)
+add_subdirectory(modules/cc)
 
 # The basis-set data directory: a mirror of the source directory in the build
 # tree (cmake/MahoqcDataMirror.cmake), and installed after any earlier
@@ -139,7 +146,11 @@ mahoqc_add_sample_tests(SYMMETRY_CAPABLE
     scf-rhf-water-restart scf-rhf-water-sto3g scf-rohf-li-sto3g scf-uhf-oh-sto3g
     sym-detect-methane sym-rhf-ammonia sym-rohf-oxygen-counts sym-uhf-oh-off
     freq-rhf-water-sto3g freq-uhf-oh-sto3g
-    MP2_CAPABLE mp2-water-all mp2-water-frozen mp2-oh-uhf mp2-methane-blocks)
+    MP2_CAPABLE mp2-water-all mp2-water-frozen mp2-oh-uhf mp2-methane-blocks
+    CI_CAPABLE ci-cisd-water ci-cis-water ci-casci-water ci-fci-water ci-ohrohf-cisd
+        ci-fci-o2-singlet ci-fcidump
+        density-fci-water density-casci-water density-cisd-water-order4
+    CC_CAPABLE cc-water-rhf cc-water-frozen cc-nh2-uhf cc-nh2-rohf)
 
 # The check of the install directories in script mode, without configuring
 # the project (cmake/MahoqcInstallDirs.cmake; docs/verification/basis.md,
@@ -780,6 +791,15 @@ if(Python3_Interpreter_FOUND)
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_check_manual.py
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     )
+    # The version text and the source revision of the build, on scratch Git
+    # repositories; skipped without Git.
+    add_test(
+        NAME source-revision-tests
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_source_revision.py
+                ${CMAKE_COMMAND} ${CMAKE_SOURCE_DIR}/cmake/source_revision.cmake
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    set_tests_properties(source-revision-tests PROPERTIES LABELS "M0;io" SKIP_RETURN_CODE 77)
     add_test(
         NAME markdown-math-checker-tests
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_markdown_math.py

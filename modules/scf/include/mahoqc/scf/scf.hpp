@@ -9,6 +9,7 @@
 #include <functional>
 #include <optional>
 #include <span>
+#include <string>
 #include <vector>
 
 namespace mahoqc::scf {
@@ -133,6 +134,40 @@ template <RealScalar Real>
 SpinFock<Real> spin_fock(const ScfProblem<Real>& problem, Method method,
                          linalg::ConstMatrixView<Real> alpha_density,
                          linalg::ConstMatrixView<Real> beta_density, bool compensated);
+
+// Whether `labels` are whole copies of the species in `blocks`: the rows of a copy
+// are consecutive from zero, no copy crosses one of `boundaries`, which are numbers
+// of preceding orbitals, and each copy number of each species occurs exactly once.
+// Species may interleave, copy numbers may come in any order, a species may have no
+// copy. Without symmetry both are empty. The storage used is of the size of the
+// arguments, whatever multiplicities are declared; offsets are not read.
+bool whole_copies(std::span<const SpeciesBlock> blocks, std::span<const OrbitalLabel> labels,
+                  std::span<const Index> boundaries);
+
+// The final in-class step of solve() for any symmetric operator over n orthonormal
+// orbitals, with two classes: the first `occupied` orbitals and the others. Each
+// species has one matrix over all its copies in a class, whose rotation is that of
+// every row; the two rows of a conjugate pair form one Hermitian problem
+// (SYM-EQ-011, SYM-EQ-012, SYM-EQ-110). Within a class the new orbitals are whole
+// copies by ascending energy, ties in species order.
+//
+// `labels` are whole_copies() of `blocks` with the boundary `occupied`; without
+// symmetry both are empty and a class is one matrix. Of a block the step uses the
+// dimension, the number of copies and `paired`; only the labels say where the
+// orbitals of a species are. The labels returned belong to the new orbitals.
+// Precondition, not tested: copies are equivalent and their partners oriented alike.
+// Whether the result is diagonal is for the caller to test. Errors: arguments that
+// do not fit together, internal_error; a failed eigensolution or a number that is
+// not finite, numerical_failure. Every message names `stage`.
+template <RealScalar Real> struct ClassRotation {
+    linalg::Matrix<Real> rotation; // new orbitals = old orbitals * rotation
+    linalg::Vector<Real> energies;
+    std::vector<OrbitalLabel> labels;
+};
+template <RealScalar Real>
+ClassRotation<Real> canonicalize(std::span<const SpeciesBlock> blocks,
+                                 const linalg::Matrix<Real>& op, Index occupied,
+                                 std::vector<OrbitalLabel> labels, const std::string& stage);
 
 // A guess provider, if supplied, runs only after successful overlap reduction.
 // It can perform deferred restart validation without making the solver depend on I/O.

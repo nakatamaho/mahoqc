@@ -569,6 +569,32 @@ void test_run_settings() {
                            ErrorKind::invalid_input, "optimization");
     MAHOQC_CHECK_THROWS(mahoqc::io::read_run_settings(parse_json(with_section), source, {}, {"method"}),
                         ErrorKind::internal_error);
+
+    // `cc` (docs/design/cc.md, "Executable contract") by the same rule. Its owner, as that
+    // of `ci`, refuses the complex types by name as unsupported; elsewhere they are unknown.
+    std::string with_cc = with_type(valid_document, "binary64");
+    with_cc.replace(with_cc.find("\"numerics\""), 10, "\"cc\": {\"x\": 1}, \"numerics\"");
+    MAHOQC_CHECK_THROWS_AT(mahoqc::io::read_run_settings(parse_json(with_cc), source, {}, {"ci"}),
+                           ErrorKind::invalid_input, "cc");
+    MAHOQC_CHECK(mahoqc::io::read_run_settings(parse_json(with_cc), source, {}, {"cc"})
+                     .numerics.scalar_type == "binary64");
+    for (const std::string_view type : {"complex", "complex64", "complex128", "complex_binary32",
+                                        "complex_binary64", "complex_binary128", "complex_mpfr"}) {
+        const auto document = parse_json(with_type(valid_document, type));
+        for (const auto& [section, message] :
+             {std::pair<std::string_view, std::string_view>{"ci", "CI requires real orbitals"},
+              {"cc", "Coupled cluster requires real orbitals"}}) {
+            try {
+                mahoqc::io::read_run_settings(document, source, {}, {section});
+                MAHOQC_CHECK(false);
+            } catch (const mahoqc::Error& error) {
+                MAHOQC_CHECK(error.kind() == ErrorKind::unsupported &&
+                             error.location() == "numerics.scalar_type" && error.what() == message);
+            }
+        }
+        MAHOQC_CHECK_THROWS_AT(mahoqc::io::read_run_settings(document, source, {}, {"mp2"}),
+                               ErrorKind::invalid_input, "numerics.scalar_type");
+    }
 }
 
 // The run settings of the valid binary64 document with `output` set to the

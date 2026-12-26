@@ -102,6 +102,13 @@ std::vector<Index> read_shape(const JsonValue& value, const std::string& locatio
     return shape;
 }
 
+Index buffer_bytes(Index count, Index element) {
+    // A full block is written as soon as it is reached, so it exceeds the size of a
+    // block by less than one element.
+    const Index largest = static_cast<Index>(write_block_size) - 1 + element;
+    return (count > largest / element ? largest : count * element) + 1;
+}
+
 JsonValue shape_value(std::span<const Index> shape) {
     JsonValue result = JsonValue::array();
     for (const Index dimension : shape) {
@@ -172,14 +179,30 @@ SideCarWriter::SideCarWriter(const std::filesystem::path& path)
     : state_(std::make_unique<State>(path)) {}
 
 SideCarWriter::~SideCarWriter() = default;
+SideCarWriter::SideCarWriter(SideCarWriter&&) noexcept = default;
 
 void SideCarWriter::write(std::string_view bytes) {
     state_->hash.update(bytes);
     state_->file.write(bytes);
 }
 
-std::string SideCarWriter::commit() {
+std::string SideCarWriter::stage() {
+    state_->file.close();
+    return to_hex(state_->hash.finish());
+}
+
+void SideCarWriter::publish() {
     state_->file.commit();
+    state_->claim.keep();
+}
+
+std::string SideCarWriter::commit() {
+    publish();
+    return to_hex(state_->hash.finish());
+}
+
+std::string SideCarWriter::commit_exclusive() {
+    state_->file.commit(true);
     state_->claim.keep();
     return to_hex(state_->hash.finish());
 }

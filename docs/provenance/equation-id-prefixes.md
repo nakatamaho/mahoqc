@@ -33,6 +33,7 @@ equation numbers. The prefix meanings are centrally defined here.
 | `DET` | Determinants and spin strings: phases, matrix elements, Hamiltonian action, diagonal, Abelian blocking (M7) |
 | `SPN` | Many-electron spin in a determinant basis: spin operators, spin completeness, multiplet counts, spin projector (M7) |
 | `DAV` | Subspace (Davidson-type) eigensolver: Ritz pairs, residual bounds, preconditioned correction, spin-averaged diagonal (M7) |
+| `CC` | Coupled cluster: CCSD energy and residuals, dressing, spin blocks, closed shell, triples correction, reference orbitals for them (M9) |
 | `TWV` | Ternary wavelet circuits, filters and discrete moments (G0) |
 | `GLT` | Uniform one-dimensional gausslets, orthogonalization, refinement and continuous moments, with the error bounds of their measurements (G0) |
 | `GCM` | Gausslet coordinate map, mapped basis, finite domain and their defects (G1, proposed) |
@@ -47,6 +48,12 @@ review, 2026-12-19); see the [M7 notes](../notes/ci/m7-ci-notes.md). `DAV`
 covers the eigensolver mathematics only; the solver itself is general
 numerical infrastructure. The rotation-generator and angular-momentum
 label equations of the owner decision on full-group labels use `CI`.
+
+`RDM` receives its first equations with M8 (accepted by the owner on 2026-12-23); see the
+[M8 notes](../notes/rdm/m8-rdm-notes.md).
+
+`CC` was introduced with the documents of M9, accepted on 2026-12-24; see the
+[M9 notes](../notes/cc/m9-cc-notes.md).
 
 The five SCF prefixes are introduced by the M3 documentation (proposed).
 

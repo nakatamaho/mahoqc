@@ -9,7 +9,12 @@ docs/design/side-car-format.md:
   side-car array  { "unit": u, "shape": [...], "file": f, "element_type": t,
                     "precision_bits": p (mpfr only), "complex": c,
                     "byte_order": "little" (binary only), "symmetry": "none",
-                    "sha256": h }
+                    "sha256": h }; the files of `ci.density` may have the
+                    layout "rdm_spin_blocks" with "packing":
+                    { "order": k, "orbitals": n }
+
+The members PLAIN_NUMBERS of `results.cc.amplitudes` are numbers without an
+object and are read as dimensionless scalars.
 
 Every element is returned as an exact Fraction, or a pair of Fractions for a
 complex element.
@@ -18,6 +23,7 @@ complex element.
 from __future__ import annotations
 
 import hashlib
+import math
 import re
 from fractions import Fraction
 from pathlib import Path
@@ -43,6 +49,10 @@ def _int64_value(value: JsonNumber) -> int | None:
 
 PLAIN_FILE_NAME = re.compile(r"[A-Za-z0-9_\-][A-Za-z0-9_.\-]*")
 SHA256_HEX = re.compile(r"[0-9a-f]{64}")
+
+# Dimensionless results that the output schema of mahoqc-cc gives as plain numbers
+# and that a comparison specification may name. Anywhere else a unit is required.
+PLAIN_NUMBERS = ("results.cc.amplitudes.singles_norm", "results.cc.amplitudes.doubles_norm")
 
 Element = Union[Fraction, Tuple[Fraction, Fraction]]
 
@@ -130,15 +140,16 @@ def _count(shape: tuple[int, ...]) -> int:
 
 
 def read_quantity(node: object, path: str, side_car_directory: Path | None,
-                  scalar_type: exact.ScalarType | None = None) -> Quantity:
+                  scalar_type: exact.ScalarType | None = None, *, spin_blocks: bool = False) -> Quantity:
     """The quantity at `path`. Raises QuantityError, and only QuantityError.
 
     When `scalar_type` is given, a side-car file must hold elements of that
     type and precision (side-car-format.md, "Reading"), and an inline value of
-    a binary type is rounded to that type.
+    a binary type is rounded to that type. `spin_blocks` admits the packed
+    layout, for the files of `ci.density` only.
     """
     try:
-        return _read_quantity(node, path, side_car_directory, scalar_type)
+        return _read_quantity(node, path, side_car_directory, scalar_type, spin_blocks)
     except QuantityError:
         raise
     except (ValueError, ArithmeticError, MemoryError, RecursionError) as error:
@@ -149,13 +160,15 @@ def read_quantity(node: object, path: str, side_car_directory: Path | None,
 
 
 def _read_quantity(node: object, path: str, side_car_directory: Path | None,
-                   scalar_type: exact.ScalarType | None) -> Quantity:
+                   scalar_type: exact.ScalarType | None, spin_blocks: bool) -> Quantity:
+    binary = scalar_type.name if scalar_type is not None and scalar_type.is_binary else None
+    if path in PLAIN_NUMBERS and not isinstance(node, dict):
+        return Quantity("dimensionless", None, False, [_element(node, False, path, binary)])
     if not isinstance(node, dict) or "unit" not in node:
         raise QuantityError(f"{path}: not a quantity (an object with a unit)")
     unit = node["unit"]
     if not isinstance(unit, str):
         raise QuantityError(f"{path}.unit: the unit is a string")
-    binary = scalar_type.name if scalar_type is not None and scalar_type.is_binary else None
     if path == "results.final_geometry":
         # Comparison checks identities against both echoes before measuring.
         atoms = node.get("atoms")
@@ -193,7 +206,8 @@ def _read_quantity(node: object, path: str, side_car_directory: Path | None,
         if side_car_directory is None:
             raise QuantityError(f"{path}: a side-car file is described, but no side-car directory is known")
         return Quantity(unit, shape, complex_flag,
-                        read_side_car(node, path, shape, side_car_directory, scalar_type))
+                        read_side_car(node, path, shape, side_car_directory, scalar_type,
+                                      spin_blocks=spin_blocks))
     raise QuantityError(f"{path}: an array quantity has values or a file")
 
 
@@ -234,8 +248,24 @@ def read_integer(node: object, path: str) -> int:
     raise QuantityError(f"{path}: {found}, not an integer; an integer result is a JSON integer")
 
 
+def _check_spin_blocks(node: dict, path: str, shape: tuple[int, ...]) -> None:
+    """The length implied by `packing` (side-car-format.md, "Layout rdm_spin_blocks")."""
+    packing = node.get("packing")
+    if not isinstance(packing, dict) or packing.keys() != {"order", "orbitals"}:
+        raise QuantityError(f"{path}.packing: an object with the members order and orbitals is required")
+    order = _integer(packing["order"], f"{path}.packing.order")
+    orbitals = _integer(packing["orbitals"], f"{path}.packing.orbitals")
+    if not 1 <= order <= 4 or orbitals < 0:
+        raise QuantityError(f"{path}.packing: the order is 1 to 4 and the number of orbitals not negative")
+    rows = [math.comb(orbitals, m) * math.comb(orbitals, order - m) for m in range(order + 1)]
+    length = sum(r * (r + 1) // 2 for r in rows)
+    if shape != (length,):
+        raise QuantityError(f"{path}.shape: {list(shape)}, but the packing implies [{length}]")
+
+
 def read_side_car(node: dict, path: str, shape: tuple[int, ...], directory: Path,
-                  scalar_type: exact.ScalarType | None = None, *, decode: bool = True) -> list[Element]:
+                  scalar_type: exact.ScalarType | None = None, *, decode: bool = True,
+                  spin_blocks: bool = False) -> list[Element]:
     """Check file integrity; return elements only for numerical reads."""
     for member in ("file", "element_type", "complex", "symmetry", "sha256"):
         if member not in node:
@@ -247,8 +277,13 @@ def read_side_car(node: dict, path: str, shape: tuple[int, ...], directory: Path
     is_complex = node["complex"]
     if not isinstance(is_complex, bool):
         raise QuantityError(f"{path}.complex: a boolean is required")
-    if node["symmetry"] != "none":
-        raise QuantityError(f'{path}.symmetry: only "none" is defined')
+    if spin_blocks and node["symmetry"] == "rdm_spin_blocks":
+        _check_spin_blocks(node, path, shape)
+    elif node["symmetry"] != "none":
+        raise QuantityError(f'{path}.symmetry: only "none" is defined' +
+                            (' besides "rdm_spin_blocks"' if spin_blocks else ''))
+    elif spin_blocks and "packing" in node:
+        raise QuantityError(f'{path}.packing: given only for the layout "rdm_spin_blocks"')
     if scalar_type is not None and element_type != scalar_type.name:
         raise QuantityError(f"{path}.element_type: the file holds {element_type} elements; "
                             f"the document was computed in {scalar_type.name}")
@@ -352,12 +387,14 @@ def side_car_descriptions(node: object, path: str = "", *, stored_results: bool 
     return found
 
 
-def check_stored_side_car(node: dict, path: str, directory: Path | None, scalar: exact.ScalarType) -> None:
+def check_stored_side_car(node: dict, path: str, directory: Path | None, scalar: exact.ScalarType, *,
+                          spin_blocks: bool = False) -> None:
     if directory is None:
         raise QuantityError(f"{path}: no side-car directory is known")
     if "value" in node or "values" in node or not isinstance(node.get("unit"), str):
         raise QuantityError(f"{path}: expected a side-car array with a unit and no inline values")
-    read_side_car(node, path, _shape(node.get("shape"), f"{path}.shape"), directory, scalar, decode=False)
+    read_side_car(node, path, _shape(node.get("shape"), f"{path}.shape"), directory, scalar, decode=False,
+                  spin_blocks=spin_blocks)
 
 
 def output_side_car_directory(document: object, document_path: Path) -> Path | None:

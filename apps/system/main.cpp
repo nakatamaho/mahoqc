@@ -5,6 +5,7 @@
 //
 // Usage: mahoqc-system <input.json>
 //        mahoqc-system -
+//        mahoqc-system --version
 //
 // The output document is written to standard output; the exit status is 0
 // when its status is "success" and 1 otherwise. Any failure, including a
@@ -21,6 +22,8 @@
 #include "mahoqc/io/values.hpp"
 #include "mahoqc/linalg/backend_control.hpp"
 #include "mahoqc/system/molecule.hpp"
+
+#include "../common/version.hpp"
 
 #include <chrono>
 #include <cstdint>
@@ -140,6 +143,9 @@ mahoqc::io::JsonValue run(std::string_view argument, mahoqc::io::OutputParts& pa
 } // namespace
 
 int main(int argc, char** argv) {
+    if (const std::optional<int> status = mahoqc::app::answer_version(argc, argv, program_name)) {
+        return *status;
+    }
     const std::chrono::system_clock::time_point started = std::chrono::system_clock::now();
     const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
 

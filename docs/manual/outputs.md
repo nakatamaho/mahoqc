@@ -1,9 +1,10 @@
 # Outputs
 
-Verified at M6
+Verified at M9
 
 With working standard output every executable writes one JSON document, the `mahoqc-output` document,
-version 3, to standard output, and large arrays to side-car files. This page
+version 3, to standard output, and large arrays to side-car files. The one line of
+[`--version`](input-document.md#version) is the only output that is not JSON. This page
 describes the parts that all executables share. The members of `results` are
 described on the page of each executable. The normative definitions are
 [`docs/design/input-output-schema.md`](../design/input-output-schema.md) (output
@@ -36,10 +37,19 @@ and numerical context, with **one** backend thread
 can include varying temporary names. A failed stdout write can leave no
 usable document (exit 1 and a diagnostic on stderr for a write error).
 
+[`mahoqc-ci`](mahoqc-ci.md#output) keeps the HF total and adds `results.ci`
+(including `roots` with spin and symmetry information), `ci_` thresholds
+and, on request, two unpacked hartree side-cars under `results.ci_integrals`.
+With `ci.density` it adds `results.ci.density`, `rdm_` thresholds and [density files](mahoqc-ci.md#density-files).
+
 [`mahoqc-mp2`](mahoqc-mp2.md#output) keeps `results.energy.total` at HF and
 adds `results.mp2.total` (hartree) and `mp2_` thresholds. Only the HF
 matrices and any archived guess copies are side-cars. Replay `input`, not
 the MP2 output as a restart file.
+
+[`mahoqc-cc`](mahoqc-cc.md#output) keeps `results.energy.total` at HF and adds
+`results.cc` with `ccsd.total` and, for CCSD(T), `triples.total` (hartree), and `cc_`
+thresholds. It writes no file with amplitudes; the side-cars are those of HF.
 
 In the SCF family `input.numerics.thresholds.symmetry_distance` records an
 optional override only. Top-level `thresholds.symmetry_distance` and
@@ -93,7 +103,7 @@ can retain angstrom. The constants set is CODATA 2022, named
 | Member | Content |
 | --- | --- |
 | `program` | Executable name, for example `mahoqc-scf` |
-| `version` | MahoQC version |
+| `version` | [Version text](../design/input-output-schema.md#version-text) `YYYYMMDD-mNNN`: the UTC date of the Git commit of the build (committer date, not the build date) and the milestone, followed by `-dev` until that milestone is closed, for example `20261225-m009-dev`. The date is `unknown` when it cannot be determined, as in a source archive (`unknown-m009-dev`). Builds of source revisions that predate this form write `0.0.0` |
 | `source_revision` | Git commit of the build (`unknown` for a source archive); `-modified` is appended for a working tree with uncommitted changes |
 | `compiler` | Compiler and version |
 | `libraries` | `c_library`, `blas_lapack` (library and configuration), plus `mplapack` with either extended type (`"<version> (revision <revision>)"`, revision from `MAHOQC_MPLAPACK_REVISION`); `gmp`, `mpfr`, `mpc`, `gmpfrxx_mkii` only in MPFR builds |
@@ -101,7 +111,7 @@ can retain angstrom. The constants set is CODATA 2022, named
 | `scalar_type` | `name`, `precision_bits`, `rounding` (`nearest_even`), and for `mpfr` also `exponent_minimum` and `exponent_maximum`; `null` when the failure precedes the choice of type |
 | `constants_set` | `CODATA2022` |
 | `data_files` | The external data files read and verified, in the order read: for a basis set `kind` (`basis_set`), `name`, `file`, `sha256`, `bse_name`, `bse_version`; for isotope masses `kind` (`isotope_masses`), `name`, `file`, `sha256`. `[]` when none was read |
-| `threads` | `linear_algebra`: the thread count of the back end of the scalar type (that of BLAS and LAPACK for `binary32` and `binary64`, 1 for MPLAPACK) |
+| `threads` | `linear_algebra`: the thread count of the back end of the scalar type (that of BLAS and LAPACK for `binary32` and `binary64`, 1 for MPLAPACK); null when unknown or when the converter has no binary32/64 backend |
 
 A string that cannot be determined is `"unknown"`; a number that cannot be
 determined is `null`.
@@ -131,7 +141,7 @@ A reported failure on usable stdout produces a valid output document, with `stat
 | --- | --- |
 | `invalid_input` | The input document or a file it refers to violates the schema, or the request is inconsistent |
 | `unsupported` | The request is valid but this build cannot serve it (a scalar type not built, $\ell > 6$, effective core potentials, Slater functions) |
-| `not_converged` | An iteration reached its limit (SCF iteration cap or optimization evaluation cap) |
+| `not_converged` | An iteration reached its limit (SCF, Davidson or CCSD iteration cap, or optimization evaluation cap) |
 | `numerical_failure` | An arithmetic check failed (some input range guards instead give `invalid_input`), a matrix that must be positive definite is not, or an eigensolver failed |
 | `io_failure` | A file could not be read or written |
 | `internal_error` | A defect in MahoQC, including "out of memory" |
@@ -141,6 +151,10 @@ brackets (`system.geometry.atoms[1].position[2]`); `(document)` for the whole
 document; `line L, column C` for a JSON syntax error; `null` when no input item
 is responsible. An error inside an XYZ file is located at
 `system.geometry.file` with file, line and column for lexical or coordinate errors; coincident atoms can be identified by a pair of lines instead.
+
+If the output cannot be written and the system reports this to the program, the exit
+status is 1, with a message on standard error. If the reader of a pipe has gone, the
+system may end the program by a signal, without a message.
 
 Early errors can leave `input`, `thresholds`, `provenance.scalar_type` and
 `provenance.threads.linear_algebra` null. Later errors can retain partial
@@ -190,7 +204,8 @@ A side-car array is replaced in the JSON by its description:
 | `precision_bits` | Only for `mpfr` |
 | `complex` | Whether each element is a real/imaginary pair |
 | `byte_order` | Only for binary files: always `little` |
-| `symmetry` | `none`: every element is stored (no packing is defined yet) |
+| `symmetry` | `none`: every element is stored. `rdm_spin_blocks`: the [packed density matrices](mahoqc-ci.md#density-files) of `mahoqc-ci` |
+| `packing` | Only for `rdm_spin_blocks`: `order` and `orbitals` |
 | `sha256` | SHA-256 of the bytes of the file ([FIPS 180-4](../references/bibliography.md#fips-180-4)) |
 
 The file holds the elements and nothing else, first index fastest: element
@@ -217,8 +232,15 @@ binary128; a `binary128` file needs a reader for the IEEE encoding.
 A side-car is written under a temporary name and renamed when complete, so an
 interrupted run leaves no truncated file under the final name. This protects
 **one file**, not a set. Validation and calculation failures publish no new
-success files, including restart archives. When restarting, publication
-begins with the archived guess coefficients. SCF matrices precede the
+success files, including restart archives. With `ci.write_integrals`, CI
+publishes the one-body file then the two-body file **before** any archived
+restart guess coefficients and HF arrays (clarified in implementation (M7 part F)).
+If the second write fails, the first may already have replaced an old file;
+if a later write fails, both and any completed guess or HF files may have
+been replaced. Otherwise a restart publishes the guess first. The [density files](mahoqc-ci.md#density-files) of
+`ci.density` come before all of these, with or without `ci.write_integrals`: when every root and pair has passed its checks, they
+are renamed root by root in increasing order of the matrix, packed before spin-summed, then pair by pair. A failure before the first rename
+leaves files of the same names as they were; after it, files already renamed stay, so the set can be mixed (M8 part E). SCF matrices precede the
 gradient's energy-weighted density or the optimizer's trajectory. Frequencies
 publishes the Hessian then the modes, without SCF result matrices. A missing
 stdin prefix can fail at the first side-car (`invalid_input`, `output.prefix`).
@@ -238,6 +260,7 @@ trajectory is a separate array of geometries in a side-car
 <a id="converters"></a>
 ## Converters
 
-QCSchema and FCIDUMP ([Knowles and Handy 1989](../references/bibliography.md#knowles-1989))
-are planned as converters outside the executables; none exists at this
-revision.
+[`mahoqc-fcidump`](mahoqc-fcidump.md) writes a text file from a saved CI
+run with integral side-cars. Its JSON echoes the conversion request, not a
+calculation input, and gives the digest, counts and label map in
+`results.fcidump`. QCSchema conversion is not available.

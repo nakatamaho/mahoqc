@@ -13,3 +13,5 @@
 /tests/fixtures/basis-data/valid/index.json !text
 /tests/fixtures/basis-data/valid/*.provenance.json !text
 /tests/fixtures/basis-data/valid/BSE-LICENSE.txt -text
+# This converter regression compares every byte, including line endings.
+/regressions/M000007/ci-fcidump/self-reference.binary64/FCIDUMP -text

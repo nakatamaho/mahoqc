@@ -7,6 +7,7 @@
 //
 // Usage: mahoqc-integrals <input.json>
 //        mahoqc-integrals -
+//        mahoqc-integrals --version
 //
 // The output document is written to standard output; arrays above the inline
 // limit are written to side-car files in the output directory. A named basis
@@ -37,6 +38,8 @@
 #include "mahoqc/io/values.hpp"
 #include "mahoqc/linalg/backend_control.hpp"
 #include "mahoqc/system/molecule.hpp"
+
+#include "../common/version.hpp"
 
 #include <array>
 #include <chrono>
@@ -386,6 +389,9 @@ mahoqc::io::JsonValue run(std::string_view argument, mahoqc::io::OutputParts& pa
 } // namespace
 
 int main(int argc, char** argv) {
+    if (const std::optional<int> status = mahoqc::app::answer_version(argc, argv, program_name)) {
+        return *status;
+    }
     const std::chrono::system_clock::time_point started = std::chrono::system_clock::now();
     const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
 

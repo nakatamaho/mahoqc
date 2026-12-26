@@ -4,6 +4,7 @@
 #include "mahoqc/core/scalar.hpp"
 #include "mahoqc/linalg/matrix.hpp"
 #include "mahoqc/posthf/mp2.hpp"
+#include "mahoqc/posthf/transform.hpp"
 
 #include <algorithm>
 #include <array>
@@ -20,7 +21,6 @@ using Axes = std::array<Columns, 4>;
 Index memory_bytes(Index mib);
 Index product(Index a, Index b);
 Index add(Index a, Index b);
-template <RealScalar Real> Index slot_bytes();
 
 // Shared by all live prefixes. The owner must outlive the blocks.
 struct Payload {
@@ -47,10 +47,12 @@ template <RealScalar Real> struct PairBlock {
 
 // Inputs, column lists and the transform (which owns the AO identity list)
 // must stay alive and unchanged through the last use of their blocks.
+enum class TransformUse { mp2, active };
+
 template <RealScalar Real> class Transform {
   public:
     Transform(std::span<const Real> eri, linalg::ConstMatrixView<Real> sigma,
-              linalg::ConstMatrixView<Real> tau);
+              linalg::ConstMatrixView<Real> tau, TransformUse use = TransformUse::mp2);
 
     PairBlock<Real> first(Payload& payload, Columns holes) const;
 
@@ -90,8 +92,15 @@ template <RealScalar Real> class Transform {
 
     std::span<const Real> eri_;
     linalg::ConstMatrixView<Real> sigma_, tau_;
+    TransformUse use_;
     std::vector<Index> ao_;
 };
+
+// transform_active with its limit in bytes, after its checks of the dimensions
+// and of the range of the limit.
+template <RealScalar Real>
+ActiveIntegrals<Real> active_integrals(const scf::ScfProblem<Real>& problem,
+                                       linalg::ConstMatrixView<Real> columns, Index limit);
 
 } // namespace mahoqc::posthf::detail
 

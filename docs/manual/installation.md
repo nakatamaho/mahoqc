@@ -1,6 +1,6 @@
 # Installation
 
-Verified at M6
+Verified at M9
 
 This page tells you how to build the MahoQC executables, which scalar types a
 build provides, and how to run the tests. The authoritative statements are in
@@ -102,7 +102,7 @@ build contains:
 
 | Path | Content |
 | --- | --- |
-| `<build>/bin/mahoqc-system`, `mahoqc-integrals`, `mahoqc-scf`, `mahoqc-symmetry`, `mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies`, `mahoqc-mp2` | The executables |
+| `<build>/bin/mahoqc-system`, `mahoqc-integrals`, `mahoqc-scf`, `mahoqc-symmetry`, `mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies`, `mahoqc-mp2`, `mahoqc-ci`, `mahoqc-cc`, `mahoqc-fcidump` | The executables; each prints its version with [`--version`](input-document.md#version) |
 | `<build>/share/mahoqc/isotopes/` | Neutral-atom isotope data, provenance and AME2020 CC BY 3.0 notice |
 | `<build>/share/mahoqc/basis/bse/` | The basis-set data directory, a mirror of `modules/basis/data/bse/` |
 
@@ -168,14 +168,15 @@ ctest --test-dir build/release -L regression  # the regression suite
 
 | Label | Selects |
 | --- | --- |
-| `M0` … `M6` | The tests of one milestone (module tests, symbolic verification, regression cases, samples) |
-| `core`, `linalg`, `io`, `system`, `basis`, `integrals`, `scf`, `symmetry`, `scf_gradient`, `optimization`, `frequencies`, `posthf` | The tests of one module (`optimization` also labels the tests of `mahoqc-optimize`) |
+| `M0` … `M9` | The tests of one milestone (module tests, symbolic verification, regression cases, samples) |
+| `core`, `linalg`, `io`, `system`, `basis`, `integrals`, `scf`, `symmetry`, `scf_gradient`, `optimization`, `frequencies`, `posthf`, `ci`, `rdm`, `cc` | The tests of one module (`optimization` also labels the tests of `mahoqc-optimize`) |
+| `apps` | The test of `--version` for every executable |
 | `symbolic` | The symbolic verification of the derivations ([`tools/symbolic/`](../../tools/symbolic/verify_system.py)) |
 | `regression` | The regression cases (`regression:<case>:<scalar tag>`) and the check of their files |
 | `fast`, `slow` | The speed class of a regression case: `slow` runs longer than 10 s of CPU time in a Release build |
 | `expected-error` | Regression cases whose specification is an error document |
 | `samples` | The validation of every sample input (`sample:<sample>`) and the check of the samples directory |
-| `oracle` | Ordinary M4 symmetry oracle tests as well as long integral oracle self-checks |
+| `oracle` | Ordinary M4 symmetry, M7 CI, M8 density matrix and M9 coupled-cluster oracle tests as well as long integral oracle self-checks |
 | `long` | Checks that take minutes to hours; registered only with `-DMAHOQC_ENABLE_LONG_TESTS=ON` |
 
 A regression case is registered once per scalar type that the build enables
@@ -194,14 +195,15 @@ run directly, without CTest. `--enabled-types` restricts the scalar types;
 executable directory:
 
 ```bash
-python3 tools/run-regression.py --milestone M6 --enabled-types binary64 --bin-dir build/release/bin
-python3 tools/run-regression.py --case scf-rhf-water-sto3g --scalar-type binary32 --bin-dir build/release/bin
+python3 tools/run-regression.py --milestone M9 --enabled-types binary64 --bin-dir build/release/bin
+python3 tools/run-regression.py --case cc-li-rohf-binary128 --scalar-type binary32 --bin-dir build/release/bin
 ```
 
-The first command includes the [M6 MP2 cases](../../regressions/M000006/README.md)
+The first command includes the [M9 coupled-cluster cases](../../regressions/M000009/README.md)
 and all earlier milestones that list binary64. The
-[external comparison](../verification/mp2.md#external-mp2)
-is separate. No external chemistry package is needed to build, run or test MahoQC.
+external comparisons ([CI](../verification/ci.md#external-ci),
+[density matrices](../verification/rdm.md#external-rdm),
+[coupled cluster](../verification/cc.md#external-cc)) are separate. No external chemistry package is needed to build, run or test MahoQC.
 
 The rules of the regression suite are in
 [`regressions/README.md`](../../regressions/README.md) and

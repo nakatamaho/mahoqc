@@ -1,6 +1,7 @@
 #include "transform.hpp"
 
 #include "mahoqc/core/error.hpp"
+#include "mahoqc/core/stored_bytes.hpp"
 
 #include <algorithm>
 #include <limits>
@@ -29,26 +30,6 @@ Index add(Index a, Index b) {
     return a + b;
 }
 
-template <RealScalar Real> Index slot_bytes() {
-#if defined(MAHOQC_ENABLE_MPFR)
-    if constexpr (std::same_as<Real, MultiPrecision>) {
-        const Index bits = scalar_traits<Real>::precision();
-        const Index limbs = 1 + (bits - 1) / GMP_NUMB_BITS;
-        return add(sizeof(Real), product(limbs, sizeof(mp_limb_t)));
-    }
-#endif
-    return sizeof(Real);
-}
-
-template Index slot_bytes<Binary32>();
-template Index slot_bytes<Binary64>();
-#if defined(MAHOQC_ENABLE_BINARY128)
-template Index slot_bytes<Binary128>();
-#endif
-#if defined(MAHOQC_ENABLE_MPFR)
-template Index slot_bytes<MultiPrecision>();
-#endif
-
 Index memory_bytes(Index mib) {
     constexpr Index unit = 1 << 20;
     if (mib <= 0 || mib > maximum / unit) {
@@ -59,8 +40,8 @@ Index memory_bytes(Index mib) {
 
 template <RealScalar Real>
 Transform<Real>::Transform(std::span<const Real> eri, linalg::ConstMatrixView<Real> sigma,
-                           linalg::ConstMatrixView<Real> tau)
-    : eri_(eri), sigma_(sigma), tau_(tau) {
+                           linalg::ConstMatrixView<Real> tau, TransformUse use)
+    : eri_(eri), sigma_(sigma), tau_(tau), use_(use) {
     const Index k = sigma.rows();
     const Index pairs = product(k, k);
     if (product(pairs, pairs) != std::ssize(eri) || tau.rows() != k) {
@@ -83,7 +64,7 @@ Mp2BatchPlan Transform<Real>::plan_rectangle(Axes ids, Index limit) const {
     const Index b = std::ssize(ids[3]);
     const Index first_two = product(product(k, k), add(k, j));
     const Index last_two = product(product(j, a), add(k, b));
-    const Index minimum = product(add(first_two, last_two), slot_bytes<Real>());
+    const Index minimum = product(add(first_two, last_two), stored_bytes<Real>());
     if (limit < minimum) {
         throw Error(ErrorKind::invalid_input,
                     "MP2 transformation needs at least " + std::to_string(minimum) + " bytes",
@@ -129,7 +110,7 @@ PairBlock<Real> Transform<Real>::quarter(Payload& payload, std::span<const Real>
     const Index outer = std::ssize(input) / slab;
     const Index width = std::ssize(columns);
     const Index size = product(product(inner, width), outer);
-    const Index bytes = product(size, slot_bytes<Real>());
+    const Index bytes = product(size, stored_bytes<Real>());
     const Index live = add(payload.live, bytes);
     if (live > payload.limit) {
         throw Error(ErrorKind::internal_error, "MP2 reservation exceeds plan");
@@ -153,7 +134,8 @@ PairBlock<Real> Transform<Real>::quarter(Payload& payload, std::span<const Real>
                     sum += term;
                     if (!math::is_finite(sum) || (term == 0 && value != 0 && factor != 0)) {
                         throw Error(ErrorKind::numerical_failure,
-                                    "MP2 contraction range failure at slot " +
+                                    std::string(use_ == TransformUse::active ? "CI" : "MP2") +
+                                        " contraction range failure at slot " +
                                         std::to_string(slot + 1) + ", column " +
                                         std::to_string(id) + ", AO " + std::to_string(ao));
                     }

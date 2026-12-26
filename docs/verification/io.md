@@ -79,9 +79,9 @@ from the design documents: the accepted and rejected texts, the decoded strings
 (UTF-8 of escaped and surrogate-pair characters), the line and column of each
 syntax error, the location of each schema error, the bytes of written
 documents, and the exact decimal of the wall time from a nanosecond count. The
-`version` of the provenance is compared with the version read from the text of
-the top-level `CMakeLists.txt` at configure time, not with `PROJECT_VERSION`,
-which produced it; the `mplapack` entry is compared with the cache variable
+`version` of the provenance must be a date or `unknown`, followed by the milestone read from the text of
+the top-level `CMakeLists.txt` at configure time, not from `MAHOQC_MILESTONE`,
+which produced it (the date itself is covered by [Version text](#version-text)); the `mplapack` entry is compared with the cache variable
 `MAHOQC_MPLAPACK_REVISION`. The provenance test supplies its own description
 and thread count of the BLAS and LAPACK library, since `io` takes them from the
 executable and does not link `linalg`. The
@@ -185,6 +185,53 @@ other clients or partial error echoes. The [executable test](../../apps/integral
 compares omitted and explicit `both` for named and inline bases, including
 input tokens, results and file bytes, and checks single kinds and a failed
 publication separately.
+
+<a id="version-text"></a>
+## Version text
+
+The [version text](../design/input-output-schema.md#version-text) and the source revision are written by
+[`source_revision.cmake`](../../cmake/source_revision.cmake). The test `source-revision-tests`
+([`test_source_revision.py`](../../tests/test_source_revision.py)) runs that script on scratch Git
+repositories with stated commit dates and compares with dates worked out by hand. Every result must be the same with
+the host in UTC, nine hours east and eight hours west, each with another requested locale. The locales need not be
+installed: the C library may then use the C locale, so a run does not show that three different locales were active.
+
+| Property | Tests |
+| --- | --- |
+| UTC date, where the committer zones +0900 and -0800 have another local date, and both sides of midnight UTC | `test_committer_zone_east`, `test_committer_zone_west`, `test_around_midnight_utc` |
+| Committer date, not author date or build date | `test_committer_not_author_date`, `test_environment_epoch_is_not_used` |
+| `-modified` only in the revision | `test_modified_tree` |
+| Milestone in development and closed; other texts refused | `test_closed_milestone`, `test_invalid_milestone` |
+| `unknown` without Git, without a repository or commit, and inside another repository | `test_no_git`, `test_not_a_repository`, `test_repository_without_commit`, `test_inside_another_repository` |
+| HEAD cannot be read, or Git answers with anything but 40 or 64 lowercase hexadecimal digits: date and revision `unknown`. Both valid widths are accepted; the answers are controlled, so no SHA-256 repository is needed | `test_git_failures`, `test_full_object_name` |
+| Only the date fails (no output, a failure after output, or output that is not a time of this commit): date `unknown`, revision kept | `test_git_failures` |
+| Only the status fails: date kept, revision with `-modified` | `test_git_failures` |
+| Date of the source commit itself when Git replaces it (`git replace`) by a commit with the same tree and another date | `test_replaced_commit` |
+| A new commit is followed; an unchanged state does not rewrite the file | `test_follows_commits_and_rewrites_only_changes` |
+
+Mutations of the script on scratch copies, each failing the named tests:
+
+| Mutation | Failing tests (examples) |
+| --- | --- |
+| Date in the zone of the host | `test_committer_zone_east`, `test_committer_zone_west`, `test_around_midnight_utc` |
+| Date in the zone of the committer | `test_committer_zone_east`, `test_committer_zone_west` |
+| Author date | `test_committer_not_author_date` |
+| `-dev` lost | `test_no_git`, `test_modified_tree` and others |
+| Build date | `test_committer_not_author_date`, `test_modified_tree` and others |
+| Empty date when Git fails | `test_git_failures`, `test_no_git` and others |
+| Exit status of the date command ignored | `test_git_failures` |
+| Replaced commits followed for the date | `test_replaced_commit` |
+| Object name of any length accepted; 64 digits refused | `test_full_object_name` (each) |
+| Any enclosing repository accepted | `test_inside_another_repository` |
+| File always rewritten | `test_follows_commits_and_rewrites_only_changes` |
+
+The regression harness never interprets `provenance.version`. Its checks of references and outputs, `tools/run-regression.py`,
+`tools/compare-output.py` and `tools/update-reference.py` read other members of the provenance only; every quantity compared by a
+`comparison.json` lies under `results`; the migrations copy the member, and the structural check of the M4 migration refuses a change of it. A stored reference and a
+copy of it with a version text of the new form compare as equal. The stored self references keep `0.0.0`, the text of their producer.
+
+Implemented with AI assistance (Pi, Claude Opus 5.6) on 2026-12-24 from the owner decision of that day and the CMake and Git
+documentation. No quantum chemistry program's source code was read.
 
 ## Not covered
 

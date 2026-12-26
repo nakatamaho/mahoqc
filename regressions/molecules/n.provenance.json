@@ -1,0 +1,9 @@
+{
+  "schema": {
+    "name": "mahoqc-molecule-provenance",
+    "version": 1
+  },
+  "kind": "constructed",
+  "description": "Nitrogen atom at the origin in angstrom.",
+  "reference": null
+}

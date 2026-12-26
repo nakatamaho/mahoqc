@@ -23,15 +23,16 @@ set(mahoqc_io_hostile_environment
     "MAHOQC_TEST_HOSTILE_LOCALE=1"
 )
 
-# The project version as written in the top-level CMakeLists.txt, read from the
-# file text rather than from PROJECT_VERSION, so that the test of the
-# provenance compares two independent routes.
-file(STRINGS ${PROJECT_SOURCE_DIR}/CMakeLists.txt mahoqc_io_version_line
-     REGEX "^[ \t]*VERSION[ \t]+[0-9]+\\.[0-9]+\\.[0-9]+[ \t]*$" LIMIT_COUNT 1)
-string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" mahoqc_io_written_version "${mahoqc_io_version_line}")
-if(NOT mahoqc_io_written_version)
-    message(FATAL_ERROR "No project version found in ${PROJECT_SOURCE_DIR}/CMakeLists.txt")
+# The milestone as written in the top-level CMakeLists.txt, read from the file
+# text rather than from MAHOQC_MILESTONE, so that the test of the provenance
+# compares two independent routes. Exactly one line states it.
+file(STRINGS ${PROJECT_SOURCE_DIR}/CMakeLists.txt mahoqc_io_milestone_lines
+     REGEX "^[ \t]*set\\(MAHOQC_MILESTONE[ \t]")
+if(NOT mahoqc_io_milestone_lines MATCHES "^set\\(MAHOQC_MILESTONE (m[0-9][0-9][0-9](-dev)?)\\)$")
+    message(FATAL_ERROR "Expected one line set(MAHOQC_MILESTONE mNNN[-dev]) in "
+                        "${PROJECT_SOURCE_DIR}/CMakeLists.txt, found: '${mahoqc_io_milestone_lines}'")
 endif()
+set(mahoqc_io_written_milestone "${CMAKE_MATCH_1}")
 
 foreach(test_name IN ITEMS json sha256 xyz input output sidecar)
     add_executable(io_test_${test_name} test_${test_name}.cpp)
@@ -48,7 +49,7 @@ foreach(test_name IN ITEMS json sha256 xyz input output sidecar)
     )
 endforeach()
 target_compile_definitions(io_test_output PRIVATE
-    MAHOQC_TEST_WRITTEN_VERSION="${mahoqc_io_written_version}"
+    MAHOQC_TEST_WRITTEN_MILESTONE="${mahoqc_io_written_milestone}"
     MAHOQC_TEST_MPLAPACK_REVISION="${MAHOQC_MPLAPACK_REVISION}")
 
 # io_check_input reads one input document completely, as an executable does.
@@ -57,7 +58,9 @@ target_compile_definitions(io_test_output PRIVATE
 # the exit status and the output together (expect_exit_and_output.cmake): a
 # valid sample of the fixture samples directory gives 0 and "valid"; an input
 # whose multiplicity is 0 gives 1, with its error kind and location; a call
-# without an input, or with two, is a usage error, 2.
+# without an input, or with two, is a usage error, 2. --cc admits the two
+# thresholds of mahoqc-cc and refuses zero; neither --cc nor --ci admits a
+# threshold of the other.
 add_executable(io_check_input check_input.cpp)
 target_link_libraries(io_check_input PRIVATE mahoqc::io mahoqc_warnings)
 set(mahoqc_io_expect_script ${CMAKE_CURRENT_SOURCE_DIR}/expect_exit_and_output.cmake)
@@ -79,7 +82,7 @@ add_test(NAME io-check-input-usage
          COMMAND ${CMAKE_COMMAND}
                  -DPROGRAM=$<TARGET_FILE:io_check_input>
                  -DEXPECTED_EXIT=2
-                 "-DEXPECTED_OUTPUT=^usage: io_check_input \\[--symmetry[|]--mp2\\] <input\\.json>\n$"
+                 "-DEXPECTED_OUTPUT=^usage: io_check_input \\[--symmetry[|]--mp2[|]--ci[|]--cc\\] <input\\.json>\n$"
                  -P ${mahoqc_io_expect_script})
 add_test(NAME io-check-input-usage-two-inputs
          COMMAND ${CMAKE_COMMAND}
@@ -87,9 +90,31 @@ add_test(NAME io-check-input-usage-two-inputs
                  -DARGUMENT_1=first.json
                  -DARGUMENT_2=second.json
                  -DEXPECTED_EXIT=2
-                 "-DEXPECTED_OUTPUT=^usage: io_check_input \\[--symmetry[|]--mp2\\] <input\\.json>\n$"
+                 "-DEXPECTED_OUTPUT=^usage: io_check_input \\[--symmetry[|]--mp2[|]--ci[|]--cc\\] <input\\.json>\n$"
                  -P ${mahoqc_io_expect_script})
 set_tests_properties(io-check-input-valid io-check-input-rejects io-check-input-usage
                      io-check-input-usage-two-inputs PROPERTIES LABELS "M0;io")
+foreach(entry IN ITEMS
+        "accepted|--cc|cc-thresholds|0|json: valid"
+        "zero-residual|--cc|cc-residual-zero|1|json: invalid_input at numerics\\.thresholds\\.cc_residual: "
+        "zero-energy-change|--cc|cc-energy-change-zero|1|json: invalid_input at numerics\\.thresholds\\.cc_energy_change: "
+        "for-ci|--ci|cc-thresholds|1|json: invalid_input at numerics\\.thresholds\\.cc_residual: "
+        "of-ci|--cc|ci-residual|1|json: invalid_input at numerics\\.thresholds\\.ci_residual: ")
+    string(REPLACE "|" ";" entry "${entry}")
+    list(GET entry 0 name)
+    list(GET entry 1 mode)
+    list(GET entry 2 file)
+    list(GET entry 3 status)
+    list(GET entry 4 output)
+    add_test(NAME io-check-input-cc-threshold-${name}
+             COMMAND ${CMAKE_COMMAND}
+                     -DPROGRAM=$<TARGET_FILE:io_check_input>
+                     -DARGUMENT_1=${mode}
+                     -DARGUMENT_2=${PROJECT_SOURCE_DIR}/tests/fixtures/io-check-input/${file}.json
+                     -DEXPECTED_EXIT=${status}
+                     "-DEXPECTED_OUTPUT=${output}"
+                     -P ${mahoqc_io_expect_script})
+    set_tests_properties(io-check-input-cc-threshold-${name} PROPERTIES LABELS "M9;io")
+endforeach()
 
 mahoqc_isolate_directory_tests()

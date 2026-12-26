@@ -43,6 +43,7 @@
 
 #include <concepts>
 #include <initializer_list>
+#include <limits>
 #include <type_traits>
 
 namespace {
@@ -339,6 +340,24 @@ template <RealScalar Real> void test_thin_svd() {
     }
 }
 
+// The size for memory plans: at least the documented minimum of syev, 3n - 1.
+template <RealScalar Real> void test_workspace_size() {
+    using mahoqc::linalg::symmetric_eigen_workspace;
+    MAHOQC_CHECK(symmetric_eigen_workspace<Real>(0) == 0);
+    for (const Index order : {1, 2, 3, 40, 1000}) {
+        MAHOQC_CHECK(symmetric_eigen_workspace<Real>(order) >= 3 * order - 1);
+    }
+    MAHOQC_CHECK_THROWS(symmetric_eigen_workspace<Real>(-1), ErrorKind::internal_error);
+    MAHOQC_CHECK_THROWS(symmetric_eigen_workspace<Real>(std::numeric_limits<Index>::max()),
+                        ErrorKind::internal_error);
+    // The first order whose square is beyond Index; three times it is not.
+    constexpr Index first = 3037000500;
+    constexpr Index largest = std::numeric_limits<Index>::max();
+    static_assert((first - 1) <= largest / (first - 1) && first > largest / first &&
+                  first <= largest / 3);
+    MAHOQC_CHECK_THROWS(symmetric_eigen_workspace<Real>(first), ErrorKind::internal_error);
+}
+
 template <RealScalar Real> void test_argument_checks() {
     Matrix<Real> not_square(2, 3);
     Vector<Real> two(2);
@@ -374,6 +393,7 @@ int main() {
             test_working_precision<Real>();
             test_zero_order<Real>();
             test_not_finite<Real>();
+            test_workspace_size<Real>();
             test_argument_checks<Real>();
         });
     });

@@ -1,6 +1,6 @@
 # `mahoqc-mp2`
 
-Verified at M6
+Verified at M9
 
 Run a fresh closed-shell RHF or unrestricted UHF calculation and add the
 conventional second-order correlation energy. **Read `results.mp2.total`
@@ -46,7 +46,7 @@ two optional controls. No other executable accepts `mp2`.
 | --- | --- | --- |
 | `mp2` | object, optional | Omit or use `{}` for both defaults. No scale factors, frozen virtuals, element lists or per-species settings. |
 | `mp2.frozen_core` | integer, 0 | Zero through the smaller spin population inclusive. Freeze this many lowest occupied columns **per spin**. UHF spatial cores may differ. |
-| `mp2.memory_mib` | integer, 512 | 1 through 8796093022207 MiB. Limits concurrent additional four-index buffers, including MPFR significands. Excludes resident AO integrals, SCF storage, matrices, metadata, allocator overhead and backend scratch. Not a process memory limit. No disk spill. |
+| `mp2.memory_mib` | integer, 512 | 1 through 8796093022207 MiB. Limits concurrent additional four-index buffers, including MPFR significands, each with one word more than its limbs. That word was missing until 2026-12-24: an MPFR run may now keep its `batch_width`, use a smaller one, or be refused close to the limit (raise the limit). At 256 bits on the measured build a nonzero `peak_payload_bytes` is larger by one eighth for the same width; a smaller width can make it lower than before. If the runs before and after the correction both succeed in the same numerical context, their energies are the same, bit for bit. Binary types are charged as before. Excludes resident AO integrals, SCF storage, matrices, metadata, allocator overhead and backend scratch. Not a process memory limit. No disk spill. |
 | `schema.name`, `schema.version` | string, integer, required | `mahoqc-input`, `2` |
 | `system.geometry` (`unit`, `atoms` with `element` and `position`, or `file`) | object, required | [Inline atoms or XYZ file](input-document.md#geometry); angstrom unless inline bohr specified |
 | `system.charge`, `system.multiplicity` | integers, required | [Valid spin populations](mahoqc-system.md); RHF requires multiplicity 1 |
@@ -137,6 +137,8 @@ at `mp2.memory_mib`. Both are `invalid_input`.
 An unrepresentable tensor extent is `unsupported`. Insufficient achieved
 convergence, metric or symmetry failures in MP2, inverted or unresolved
 reference gaps, denominator or arithmetic failures are `numerical_failure`.
+The metric test (`MP2 alpha metric`) refuses some ordinary molecules with symmetry off, and some nearly
+dependent bases fail in both ways, as in [`mahoqc-cc`](mahoqc-cc.md#warnings-errors-and-exit-status), which says what to do.
 Unexpected allocation or internal mapping failures are `internal_error`.
 These errors and nonconvergence have null location. Calculation failures
 publish no results or success files. A late `io_failure` at `output.directory`

@@ -1,0 +1,39 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-ci",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.ci.roots[0].energy",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10
+        }
+      },
+      "justification": "Calibrated change detector, not a bound: 16 times the default threshold of the SCF gradient, 1.46e-11 hartree, rounded up. The energies carry what the stopping rules leave: the energy change and the gradient of the SCF, and the residual of the CI root."
+    },
+    {
+      "path": "results.ci.reference_energy",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10
+        }
+      },
+      "justification": "Calibrated change detector, not a bound: 16 times the default threshold of the SCF gradient, 1.46e-11 hartree, rounded up. The energies carry what the stopping rules leave: the energy change and the gradient of the SCF, and the residual of the CI root."
+    },
+    {
+      "path": "results.ci.multiplicity",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The active spaces are fixed by the input and the retained functions."
+    }
+  ]
+}

@@ -13,9 +13,9 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M4 | Point-group symmetry | Detection of the molecular point group (all point groups, including the linear and cubic groups) and symmetrization of the geometry; symmetry-adapted AO basis for all point groups, including degenerate irreducible representations; Hartree-Fock (RHF, UHF, ROHF) in the symmetry-adapted basis with irreducible-representation labels of the orbitals and occupations per irreducible representation | Done |
 | M5 | Hartree-Fock gradients, geometry optimization, frequencies | Derivative integrals, analytic Hartree-Fock gradients (RHF, UHF, ROHF), geometry optimization, harmonic frequencies from finite differences of analytic gradients | Done |
 | M6 | MP2 | Integral transformation and second-order perturbation energy | Done |
-| M7 | Configuration interaction | Determinant-based CI: CIS (excited states), CISD, CASCI, and full CI | In progress |
-| M8 | Reduced density matrices | 1- to 4-particle reduced density matrices from CI wave functions, with checks of contraction, symmetry, N-representability conditions, and the energy recomputed from them | Not started |
-| M9 | CCSD and CCSD(T) | Coupled-cluster singles and doubles on a Hartree-Fock reference, verified against full CI, and the perturbative triples correction (T) | Not started |
+| M7 | Configuration interaction | Determinant-based CI: CIS (excited states), CISD, CASCI, and full CI | Done |
+| M8 | Reduced density matrices | 1- to 4-particle reduced density matrices from CI wave functions, with checks of contraction, symmetry, N-representability conditions, and the energy recomputed from them | Done |
+| M9 | CCSD and CCSD(T) | Coupled-cluster singles and doubles on a Hartree-Fock reference, verified against full CI, and the perturbative triples correction (T) | Done |
 | M10 | MP2 gradients | Analytic MP2 gradients (relaxed densities and the response equations they need), with geometry optimization and frequencies through the M5 machinery; MP2 reduced density matrices | Not started |
 | M11 | CCSD and CCSD(T) gradients | Analytic CCSD and CCSD(T) gradients (Lambda equations, the triples contributions, and relaxed densities), with geometry optimization and frequencies through the M5 machinery; CCSD and CCSD(T) reduced density matrices | Not started |
 | M12 | PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, energies | Not started |
@@ -39,9 +39,11 @@ milestone numbers of that decision shifted by one when point-group symmetry
 became M4; the table above gives the current numbers); the PM6 corrections are PM6-DH2 and PM6-D3H4, PM7 follows them,
 and the xTB methods are GFN2-xTB and g-xTB. Variational optimization of
 reduced density matrices (semidefinite programming) is not in the roadmap.
-EOM-CC follows the ground-state coupled-cluster methods as M19.
+EOM-CC follows the ground-state coupled-cluster methods as M19 (now M20).
 Gradients are kept apart from the energies of each method: the gradients of
-the semi-empirical methods form M15, and the DFT gradients M17.
+the semi-empirical methods form M15 (now M16), and the DFT gradients M17 (now M18).
+The numbers M15, M17 and M19 here are those of that decision, before the
+insertion of M4 described next; the numbers in parentheses are those of the table.
 
 Owner decision of 2026-12-12: point-group symmetry was inserted as M4, before
 the Hartree-Fock gradients; the milestones numbered M4 to M21 in the paragraph
@@ -61,10 +63,31 @@ The owner accepted M6 on 2026-12-19. Its evidence, including the
 and the [AI second reading](docs/verification/mp2.md#source-fidelity)
 of Møller and Plesset (1934), is in the verification record.
 
-M7 started on 2026-12-19 with the owner decisions recorded in the
-[M7 notes](docs/notes/ci/m7-ci-notes.md#scope), and the owner decisions on
-the review of the same day are recorded there as well; its documents were
-reviewed and judged on 2026-12-19 and await owner approval.
+The owner accepted M7 on 2026-12-23. Its evidence, including the
+[regression cases](docs/verification/ci.md#regression-cases), the
+[external comparison](docs/verification/ci.md#external-ci), the
+[closure run](docs/verification/ci.md#closure-run), the
+[fix after it](docs/verification/ci.md#dense-backend-fix) and the
+[AI second readings](docs/verification/ci.md#source-fidelity) of the sources,
+is in the verification record. The owner decisions are in the
+[M7 notes](docs/notes/ci/m7-ci-notes.md#scope).
+
+The owner accepted M8 on 2026-12-24. Its evidence, including the
+[regression cases and samples](docs/verification/rdm.md#record-part-f), the
+[external comparison](docs/verification/rdm.md#external-rdm-results), the
+[closure run](docs/verification/rdm.md#closure-run) and the
+[AI second reading](docs/verification/rdm.md#source-fidelity) of the sources,
+is in the verification record. The owner decisions are in the
+[M8 notes](docs/notes/rdm/m8-rdm-notes.md#scope).
+
+The owner accepted M9 on 2026-12-26. Its evidence, including the
+[regression cases, samples and external comparison](docs/verification/cc.md#record-part-g),
+the [closure run](docs/verification/cc.md#closure-run), the
+[exit criteria](docs/verification/cc.md#exit-criteria) with what is limited, and the
+[AI readings](docs/verification/cc.md#source-fidelity) of the sources, is in the
+verification record. The first owner decisions are in the
+[M9 notes](docs/notes/cc/m9-cc-notes.md#scope), the later ones in
+[`HISTORY.md`](HISTORY.md).
 
 <a id="gausslet-line"></a>
 ## Gausslet line
@@ -115,6 +138,31 @@ too, and criteria 6 and 8 are treated as for G0 (owner decision of 2026-12-26).
    required by [`AGENTS.md`](AGENTS.md#docsmanual), and every page of the
    manual records `Verified at M<n>` for this milestone after the whole manual
    has been re-read against the code.
+
+<a id="closing-a-milestone"></a>
+## Closing a milestone
+
+The top-level [`CMakeLists.txt`](CMakeLists.txt) states the milestone of the
+source tree in one line, `set(MAHOQC_MILESTONE mNNN-dev)`, from which the
+[version text](docs/design/input-output-schema.md#version-text) of every
+output is formed (owner decision of 2026-12-24).
+
+1. After the owner has accepted the milestone, its closing commit removes
+   `-dev` from that line and records the milestone as Done in the table above.
+2. That commit is tagged with its version text, the UTC committer date and the
+   milestone, for example `20261231-m008`. An amended or rebased commit can
+   have another date, so the tag is made last, from the output of a clean
+   build of the commit. Before tagging, `provenance.source_revision` must be
+   exactly the full closing commit, without `-modified`, and
+   `provenance.version` must be a date, not `unknown`, followed by the closed
+   milestone: the UTC committer date of that commit and `-mNNN` without
+   `-dev`. If either is unknown, modified or different, stop and do not tag.
+   Pushing the tag needs the approval of the owner, like every push.
+3. The first commit on the main line after the closing commit sets the line to
+   the number of the next milestone with `-dev`; it need not be a separate
+   commit. This only keeps the version text right: it does not start the
+   scientific work of that milestone, whose start follows the rules of this
+   document.
 
 ## Agreement with external programs for parametrized methods
 

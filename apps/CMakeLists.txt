@@ -15,6 +15,7 @@ function(mahoqc_add_executable_target target)
         MAHOQC_RELATIVE_DATA_PATH="${MAHOQC_RELATIVE_DATA_PATH}")
     add_dependencies(${target} mahoqc_basis_data)
     install(TARGETS ${target} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    set_property(GLOBAL APPEND PROPERTY MAHOQC_EXECUTABLES ${target})
 endfunction()
 
 add_subdirectory(system)
@@ -25,3 +26,21 @@ add_subdirectory(scf_gradient)
 add_subdirectory(optimize)
 add_subdirectory(frequencies)
 add_subdirectory(mp2)
+add_subdirectory(ci)
+add_subdirectory(cc)
+add_subdirectory(fcidump)
+
+# `--version` of every executable registered above; the test compares this list with the
+# add_executable calls of the directories.
+add_executable(test_version_line common/tests/version_line.cpp)
+target_link_libraries(test_version_line PRIVATE mahoqc::io mahoqc_warnings)
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    get_property(mahoqc_executables GLOBAL PROPERTY MAHOQC_EXECUTABLES)
+    list(TRANSFORM mahoqc_executables REPLACE "(.+)" "$<TARGET_FILE:\\1>" OUTPUT_VARIABLE mahoqc_executable_files)
+    add_test(NAME executables-version COMMAND Python3::Interpreter
+        ${CMAKE_CURRENT_SOURCE_DIR}/common/tests/test_version.py $<TARGET_FILE:test_version_line>
+        ${CMAKE_CURRENT_SOURCE_DIR} ${mahoqc_executable_files})
+    set_tests_properties(executables-version PROPERTIES LABELS "M9;apps")
+endif()
+mahoqc_isolate_directory_tests()

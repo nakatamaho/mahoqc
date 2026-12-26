@@ -53,6 +53,26 @@ bool is_revision(std::string_view text) {
     return true;
 }
 
+// The form YYYYMMDD of a date, or "unknown" (input-output-schema.md, "Version
+// text"). That the date is the one of the commit is tested on scratch
+// repositories by tests/test_source_revision.py.
+bool is_version_date(std::string_view text) {
+    if (text == "unknown") {
+        return true;
+    }
+    if (text.size() != 8) {
+        return false;
+    }
+    for (const char character : text) {
+        if (character < '0' || character > '9') {
+            return false;
+        }
+    }
+    const std::string_view month = text.substr(4, 2);
+    const std::string_view day = text.substr(6, 2);
+    return month >= "01" && month <= "12" && day >= "01" && day <= "31";
+}
+
 // What an executable would supply from linalg; io takes it as given.
 const mahoqc::io::LinearAlgebraBackEnd test_back_end{.description = "Test BLAS 1.0 (ILP64)",
                                                      .threads = 3};
@@ -68,11 +88,20 @@ template <RealScalar Real> void test_provenance() {
     // data_files is [] in the record; the document writes OutputParts::data_files.
     MAHOQC_CHECK(*provenance.find("data_files") == JsonValue::array());
     MAHOQC_CHECK(provenance.find("program")->string_value() == "mahoqc-test");
-    // The version as read from the text of the top-level CMakeLists.txt at
-    // configure time (modules/io/tests/CMakeLists.txt), not from
-    // PROJECT_VERSION, which produced the value under test.
-    MAHOQC_CHECK(provenance.find("version")->string_value() == MAHOQC_TEST_WRITTEN_VERSION);
-    MAHOQC_CHECK(is_revision(provenance.find("source_revision")->string_value()));
+    // The version is a date, "-", and the milestone as read from the text of
+    // the top-level CMakeLists.txt at configure time
+    // (modules/io/tests/CMakeLists.txt), not from MAHOQC_MILESTONE, which
+    // produced the value under test. A date needs a known commit.
+    const std::string version = provenance.find("version")->string_value();
+    const std::string revision = provenance.find("source_revision")->string_value();
+    const std::size_t separator = version.find('-');
+    MAHOQC_CHECK(separator != std::string::npos);
+    const std::string date = version.substr(0, separator);
+    MAHOQC_CHECK(is_version_date(date));
+    MAHOQC_CHECK(version == date + "-" + MAHOQC_TEST_WRITTEN_MILESTONE);
+    MAHOQC_CHECK(version == mahoqc::io::mahoqc_version());
+    MAHOQC_CHECK(is_revision(revision));
+    MAHOQC_CHECK(date == "unknown" || revision != "unknown");
     MAHOQC_CHECK(is_string(provenance.find("compiler")));
     MAHOQC_CHECK(is_string(provenance.find("processor")));
     MAHOQC_CHECK(provenance.find("constants_set")->string_value() == "CODATA2022");
@@ -92,9 +121,10 @@ template <RealScalar Real> void test_provenance() {
     // The version of the package followed by the revision of the cache
     // variable MAHOQC_MPLAPACK_REVISION.
     const std::string mplapack = libraries.find("mplapack")->string_value();
-    const std::string revision = std::string(" (revision ") + MAHOQC_TEST_MPLAPACK_REVISION + ")";
-    MAHOQC_CHECK(mplapack.size() > revision.size() &&
-                 mplapack.substr(mplapack.size() - revision.size()) == revision);
+    const std::string mplapack_revision =
+        std::string(" (revision ") + MAHOQC_TEST_MPLAPACK_REVISION + ")";
+    MAHOQC_CHECK(mplapack.size() > mplapack_revision.size() &&
+                 mplapack.substr(mplapack.size() - mplapack_revision.size()) == mplapack_revision);
 #else
     MAHOQC_CHECK(libraries.find("mplapack") == nullptr);
 #endif

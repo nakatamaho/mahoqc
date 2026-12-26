@@ -6,8 +6,7 @@
 # its thread count in the provenance record are supplied by the executable,
 # which links linalg.
 
-# The identity of the build, fixed at configure time.
-set(MAHOQC_IO_VERSION "${PROJECT_VERSION}")
+# The part of the identity of the build that is fixed at configure time.
 set(MAHOQC_IO_COMPILER "${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
 set(MAHOQC_IO_MPLAPACK_VERSION "unknown")
 # MAHOQC_MPLAPACK_REVISION is a cache variable of the top-level CMakeLists.txt.
@@ -20,15 +19,17 @@ endif()
 configure_file(src/build_identity.hpp.in
                ${CMAKE_CURRENT_BINARY_DIR}/generated/build_identity.hpp @ONLY)
 
-# The source revision is determined at build time, so that it follows commits
-# made after configuration. The script rewrites the file only when its content
+# The version text and the source revision are determined at build time, so that
+# they follow commits made after configuration. MAHOQC_MILESTONE is set in the
+# top-level CMakeLists.txt. The script rewrites the file only when its content
 # changes.
 set(mahoqc_io_revision_source ${CMAKE_CURRENT_BINARY_DIR}/generated/source_revision.cpp)
 add_custom_target(mahoqc_io_source_revision
-    COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${PROJECT_SOURCE_DIR} -DOUTPUT=${mahoqc_io_revision_source}
+    COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${PROJECT_SOURCE_DIR} -DMILESTONE=${MAHOQC_MILESTONE}
+            -DOUTPUT=${mahoqc_io_revision_source}
             -P ${PROJECT_SOURCE_DIR}/cmake/source_revision.cmake
     BYPRODUCTS ${mahoqc_io_revision_source}
-    COMMENT "Recording the source revision"
+    COMMENT "Recording the version and the source revision"
     VERBATIM
 )
 

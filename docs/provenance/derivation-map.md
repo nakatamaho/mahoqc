@@ -237,6 +237,14 @@ job budget follow the owner decisions of 2026-12-14. No equations changed.
 Only MahoQC and general software interfaces were used, not another quantum
 chemistry implementation or library.
 
+## Version text (2026-12-24)
+
+The [version text](../design/input-output-schema.md#version-text) of the outputs, its
+[script](../../cmake/source_revision.cmake), [tests](../../tests/test_source_revision.py) and
+[verification](../verification/io.md#version-text) follow the owner decision of 2026-12-24. AI-assisted: implementation, review and fixes by Pi, Claude Opus 5.6 (separate sessions),
+judgement by Pi, GPT-6.3 Astra, from that decision and general CMake and Git documentation. No equation or number changes. No other quantum chemistry program's source
+code was read, and no relevant prior exposure was identified in this work.
+
 ## Conventional MP2 (M6)
 
 | Topic | Source references | Notes | Derivation | Normative equations | Symbolic verification | Design | Implementation | Tests | Verification | Status |
@@ -321,12 +329,12 @@ approval or a change to the equations.
 | Topic | Source references | Notes | Derivation | Normative equations | Symbolic verification | Design | Implementation | Tests | Verification | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Determinants, strings, phases and matrix elements | [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) (1.2.1)–(1.2.29), (1.4.2)–(1.4.42), (11.6.1)–(11.6.3), (11.7.1)–(11.7.2), (11.8.7)–(11.8.32); [Loos](../references/bibliography.md#loos-2026) (1.204)–(1.231); for comparison (AI second reading, 2026-12-19): [Slater (1929)](../references/bibliography.md#slater-1929) pp. 1305–1307, 1310; [Condon (1930)](../references/bibliography.md#condon-1930) pp. 1129–1131; [Knowles and Handy (1984)](../references/bibliography.md#knowles-handy-1984) pp. 316–318; [Olsen et al. (1988)](../references/bibliography.md#olsen-1988) (6), (9a)–(9c), (27)–(29) | [M7](../notes/ci/m7-ci-notes.md) | [`DET-EQ-101`](../derivations/ci/ci.md#det-eq-101)–[`DET-EQ-106`](../derivations/ci/ci.md#det-eq-106) | [`DET-EQ-001`](../formulation/ci/ci.md#det-eq-001)–[`DET-EQ-004`](../formulation/ci/ci.md#det-eq-004), [`CI-EQ-003`](../formulation/ci/ci.md#ci-eq-003) | [DET-TR-001 to DET-TR-003](../../tools/symbolic/verify_ci.py) | [Data types and action](../design/ci.md#hamiltonian-action), [part A clarifications](../design/ci.md#clarified-in-implementation-m7-part-a) | Part A: [strings, ranks and replacement tables](../../modules/ci/src/strings.cpp) ([header](../../modules/ci/include/mahoqc/ci/strings.hpp)) | [typed checks](../../modules/ci/tests/test_spaces.cpp), [verifier](../../tools/reference/ci-oracle.py) | [Part A results](../verification/ci.md#part-a-results), [plan](../verification/ci.md) | Part A (strings, ranks, replacement phases) implemented and verified 2026-12-19; [matrix elements and action](#ci-part-b) implemented in part B |
-| Spin operators, spin completeness, counts, projector and joint cluster resolution | [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) (2.2.28)–(2.2.38), (2.4.1)–(2.4.40), (11.8.59)–(11.8.65); for comparison (AI second reading, 2026-12-19): [Löwdin (1955)](../references/bibliography.md#lowdin-1955) (3)–(7); [Olsen et al. (1988)](../references/bibliography.md#olsen-1988) (10)–(13); [Roos (1972)](../references/bibliography.md#roos-1972) (4) | [M7](../notes/ci/m7-ci-notes.md) | [`SPN-EQ-101`](../derivations/ci/ci.md#spn-eq-101)–[`SPN-EQ-106`](../derivations/ci/ci.md#spn-eq-106), [`CI-EQ-111`](../derivations/ci/ci.md#ci-eq-111) | [`SPN-EQ-001`](../formulation/ci/ci.md#spn-eq-001)–[`SPN-EQ-004`](../formulation/ci/ci.md#spn-eq-004), [`CI-EQ-006`](../formulation/ci/ci.md#ci-eq-006) | [SPN-TR-001 to SPN-TR-003, CI-TR-006](../../tools/symbolic/verify_ci.py) | [Eigensolvers](../design/ci.md#eigensolvers), [part A clarifications](../design/ci.md#clarified-in-implementation-m7-part-a) | Part A: [counts](../../modules/ci/src/space.cpp), [spin operator and projector](../../modules/ci/src/spin.cpp) ([header](../../modules/ci/include/mahoqc/ci/spin.hpp)) | [typed checks](../../modules/ci/tests/test_spaces.cpp), [verifier](../../tools/reference/ci-oracle.py) | [Part A results](../verification/ci.md#part-a-results), [plan](../verification/ci.md) | Part A (counts, $\hat{\mathcal S}^2$, projector, spin expectation) implemented and verified 2026-12-19; cluster resolution in part C |
-| Inactive folding, class sectors and the CIS, CISD, CASCI and full-CI models | [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) (10.2.15)–(10.2.22), (10.8.25)–(10.8.29), section 11.1.3, (11.2.1)–(11.3.21), (12.5.12), (12.5.16); [Roothaan (1960)](../references/bibliography.md#roothaan-1960) (4)–(5), (16), (21); [Loos](../references/bibliography.md#loos-2026) (1.233)–(1.236); [Knowles and Handy (1989)](../references/bibliography.md#knowles-1989) p. 81; for comparison (AI second reading, 2026-12-19): [Roos et al. (1980)](../references/bibliography.md#roos-taylor-siegbahn-1980) pp. 158–161, (21a); [Olsen et al. (1988)](../references/bibliography.md#olsen-1988) RAS, pp. 2185, 2189; [Foresman et al. (1992)](../references/bibliography.md#foresman-1992) (2.13)–(2.14); [Maurice and Head-Gordon (1995)](../references/bibliography.md#maurice-head-gordon-1995) pp. 363–364, (4), (11), whose ROHF CIS is smaller than the class-sector space and is not its source; [Roos (1972)](../references/bibliography.md#roos-1972) (24) | [M7](../notes/ci/m7-ci-notes.md) | [`CI-EQ-101`](../derivations/ci/ci.md#ci-eq-101)–[`CI-EQ-107`](../derivations/ci/ci.md#ci-eq-107), [`CI-EQ-109`](../derivations/ci/ci.md#ci-eq-109), [`CI-EQ-110`](../derivations/ci/ci.md#ci-eq-110) | [`CI-EQ-001`](../formulation/ci/ci.md#ci-eq-001), [`CI-EQ-002`](../formulation/ci/ci.md#ci-eq-002), [`CI-EQ-004`](../formulation/ci/ci.md#ci-eq-004) (ROHF CIS rule of the owner decision on the review), [`CI-EQ-005`](../formulation/ci/ci.md#ci-eq-005) | [CI-TR-001 to CI-TR-005](../../tools/symbolic/verify_ci.py) | [Orbital selection](../design/ci.md#orbital-selection), [part A clarifications](../design/ci.md#clarified-in-implementation-m7-part-a) | Part A: [class keys](../../modules/ci/src/strings.cpp), [sector blocks](../../modules/ci/src/space.cpp) ([header](../../modules/ci/include/mahoqc/ci/space.hpp)) | [typed checks](../../modules/ci/tests/test_spaces.cpp), [verifier](../../tools/reference/ci-oracle.py) | [Part A results](../verification/ci.md#part-a-results), [plan](../verification/ci.md) | Part A (sector spaces of the four models, ROHF content of CI-EQ-110, RHF reduction) implemented and verified 2026-12-19; [inactive folding](#ci-part-b) implemented in part B |
-| Abelian blocking from the M4 working group | [M4 subgroup rule](../design/symmetry.md#selecting-a-subgroup) and independent derivation | [M7](../notes/ci/m7-ci-notes.md) | [`DET-EQ-107`](../derivations/ci/ci.md#det-eq-107) | [`DET-EQ-005`](../formulation/ci/ci.md#det-eq-005) | [DET-TR-003, DET-EQ-107 sub-check](../../tools/symbolic/verify_ci.py) (label of a determinant from its occupied codes; elements between different labels vanish exactly when integrals of a nonsymmetric label product are zero); label selection of the spaces checked by the [verifier](../../tools/reference/ci-oracle.py) | [Labels](../design/ci.md#labels), [part A clarifications](../design/ci.md#clarified-in-implementation-m7-part-a) | Part A: label codes of [strings and blocks](../../modules/ci/src/space.cpp) | [typed checks](../../modules/ci/tests/test_spaces.cpp), [verifier](../../tools/reference/ci-oracle.py) | [Part A results](../verification/ci.md#part-a-results), [plan](../verification/ci.md) | Part A (blocks by label code and catalogue order) implemented 2026-12-19; re-adaptation from M4 in part D |
-| Full-group labels: rotation generators and angular momentum ($\Lambda^2$, $\mathcal L^2$), restriction rule | Independent derivation from the M4 shell actions [`SYM-EQ-006`](../formulation/symmetry/point-groups.md#sym-eq-006), [`SYM-EQ-008`](../formulation/symmetry/point-groups.md#sym-eq-008), [`SYM-EQ-009`](../formulation/symmetry/point-groups.md#sym-eq-009) and general properties of the rotation group; no quantum-chemistry source | [M7](../notes/ci/m7-ci-notes.md#owner-decisions-on-the-review) | [`CI-EQ-112`](../derivations/ci/ci.md#ci-eq-112)–[`CI-EQ-119`](../derivations/ci/ci.md#ci-eq-119), [`CI-EQ-111`](../derivations/ci/ci.md#ci-eq-111) | [`CI-EQ-008`](../formulation/ci/ci.md#ci-eq-008)–[`CI-EQ-013`](../formulation/ci/ci.md#ci-eq-013) | CI-TR-007 to CI-TR-010 (planned) | [Generators](../design/ci.md#generators), [Labels](../design/ci.md#labels) | — | — | [Plan](../verification/ci.md#angular-momentum-checks) | Reviewed and judged 2026-12-19 (documents only) |
-| Subspace eigensolver, preconditioner and convergence | [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) (11.4.1)–(11.5.26); [Knowles and Handy (1989)](../references/bibliography.md#knowles-1989) (23)–(26); for comparison (AI second reading, 2026-12-19): [Davidson (1975)](../references/bibliography.md#davidson-1975) pp. 90–91; [Knowles and Handy (1984)](../references/bibliography.md#knowles-handy-1984) (8)–(10), an approximate average | [M7](../notes/ci/m7-ci-notes.md) | [`DAV-EQ-101`](../derivations/ci/ci.md#dav-eq-101)–[`DAV-EQ-103`](../derivations/ci/ci.md#dav-eq-103) | [`DAV-EQ-001`](../formulation/ci/ci.md#dav-eq-001)–[`DAV-EQ-003`](../formulation/ci/ci.md#dav-eq-003) | [DAV-TR-001](../../tools/symbolic/verify_ci.py) | [Thresholds](../design/ci.md#thresholds) | [Spin-averaged diagonal](../../modules/ci/src/hamiltonian.cpp) | [Typed checks](../../modules/ci/tests/test_hamiltonian.cpp) | [Part B](../verification/ci.md#part-b-results) | Diagonal only; solver in part C |
-| Integral-file (FCIDUMP) converter | [Knowles and Handy (1989)](../references/bibliography.md#knowles-1989) pp. 80–81 | [M7](../notes/ci/m7-ci-notes.md) | [`CI-EQ-108`](../derivations/ci/ci.md#ci-eq-108) | [`CI-EQ-007`](../formulation/ci/ci.md#ci-eq-007) | Round trip (planned) | [Converter](../design/ci.md#integral-file-converter) | — | — | [Plan](../verification/ci.md) | Reviewed and judged 2026-12-19 (documents only) |
+| Spin operators, spin completeness, counts, projector and joint cluster resolution | [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) (2.2.28)–(2.2.38), (2.4.1)–(2.4.40), (11.8.59)–(11.8.65); for comparison (AI second reading, 2026-12-19): [Löwdin (1955)](../references/bibliography.md#lowdin-1955) (3)–(7); [Olsen et al. (1988)](../references/bibliography.md#olsen-1988) (10)–(13); [Roos (1972)](../references/bibliography.md#roos-1972) (4) | [M7](../notes/ci/m7-ci-notes.md) | [`SPN-EQ-101`](../derivations/ci/ci.md#spn-eq-101)–[`SPN-EQ-106`](../derivations/ci/ci.md#spn-eq-106), [`CI-EQ-111`](../derivations/ci/ci.md#ci-eq-111) | [`SPN-EQ-001`](../formulation/ci/ci.md#spn-eq-001)–[`SPN-EQ-004`](../formulation/ci/ci.md#spn-eq-004), [`CI-EQ-006`](../formulation/ci/ci.md#ci-eq-006) | [SPN-TR-001 to SPN-TR-003, CI-TR-006](../../tools/symbolic/verify_ci.py) | [Eigensolvers](../design/ci.md#eigensolvers), [part A clarifications](../design/ci.md#clarified-in-implementation-m7-part-a) | Part A: [counts](../../modules/ci/src/space.cpp), [spin operator and projector](../../modules/ci/src/spin.cpp) ([header](../../modules/ci/include/mahoqc/ci/spin.hpp)) | [typed checks](../../modules/ci/tests/test_spaces.cpp), [verifier](../../tools/reference/ci-oracle.py) | [Part A results](../verification/ci.md#part-a-results), [plan](../verification/ci.md) | Part A (counts, $\hat{\mathcal S}^2$, projector, spin expectation) implemented and verified 2026-12-19; [cluster resolution in part C](#ci-part-c) |
+| Inactive folding, class sectors and the CIS, CISD, CASCI and full-CI models | [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) (10.2.15)–(10.2.22), (10.8.25)–(10.8.29), section 11.1.3, (11.2.1)–(11.3.21), (12.5.12), (12.5.16); [Roothaan (1960)](../references/bibliography.md#roothaan-1960) (4)–(5), (16), (21); [Loos](../references/bibliography.md#loos-2026) (1.233)–(1.236); [Knowles and Handy (1989)](../references/bibliography.md#knowles-1989) p. 81 (core Fock example, not scalar decomposition); for comparison (AI second reading, 2026-12-19): [Roos et al. (1980)](../references/bibliography.md#roos-taylor-siegbahn-1980) pp. 158–161, (21a); [Olsen et al. (1988)](../references/bibliography.md#olsen-1988) RAS, pp. 2185, 2189; [Foresman et al. (1992)](../references/bibliography.md#foresman-1992) (2.13)–(2.14); [Maurice and Head-Gordon (1995)](../references/bibliography.md#maurice-head-gordon-1995) pp. 363–364, (4), (11), whose ROHF CIS is smaller than the class-sector space and is not its source; [Roos (1972)](../references/bibliography.md#roos-1972) (24) | [M7](../notes/ci/m7-ci-notes.md) | [`CI-EQ-101`](../derivations/ci/ci.md#ci-eq-101)–[`CI-EQ-107`](../derivations/ci/ci.md#ci-eq-107), [`CI-EQ-109`](../derivations/ci/ci.md#ci-eq-109), [`CI-EQ-110`](../derivations/ci/ci.md#ci-eq-110) | [`CI-EQ-001`](../formulation/ci/ci.md#ci-eq-001), [`CI-EQ-002`](../formulation/ci/ci.md#ci-eq-002), [`CI-EQ-004`](../formulation/ci/ci.md#ci-eq-004) (ROHF CIS rule of the owner decision on the review), [`CI-EQ-005`](../formulation/ci/ci.md#ci-eq-005) | [CI-TR-001 to CI-TR-005](../../tools/symbolic/verify_ci.py) | [Orbital selection](../design/ci.md#orbital-selection), [part A clarifications](../design/ci.md#clarified-in-implementation-m7-part-a) | Part A: [class keys](../../modules/ci/src/strings.cpp), [sector blocks](../../modules/ci/src/space.cpp) ([header](../../modules/ci/include/mahoqc/ci/space.hpp)) | [typed checks](../../modules/ci/tests/test_spaces.cpp), [verifier](../../tools/reference/ci-oracle.py) | [Part A results](../verification/ci.md#part-a-results), [plan](../verification/ci.md) | Part A (sector spaces of the four models, ROHF content of CI-EQ-110, RHF reduction) implemented and verified 2026-12-19; [inactive folding](#ci-part-b) implemented in part B |
+| Abelian blocking from the M4 working group | [M4 subgroup rule](../design/symmetry.md#selecting-a-subgroup) and independent derivation | [M7](../notes/ci/m7-ci-notes.md) | [`DET-EQ-107`](../derivations/ci/ci.md#det-eq-107) | [`DET-EQ-005`](../formulation/ci/ci.md#det-eq-005) | [DET-TR-003, DET-EQ-107 sub-check](../../tools/symbolic/verify_ci.py) (label of a determinant from its occupied codes; elements between different labels vanish exactly when integrals of a nonsymmetric label product are zero); label selection of the spaces checked by the [verifier](../../tools/reference/ci-oracle.py) | [Labels](../design/ci.md#labels), [part A clarifications](../design/ci.md#clarified-in-implementation-m7-part-a) | Part A: label codes of [strings and blocks](../../modules/ci/src/space.cpp) | [typed checks](../../modules/ci/tests/test_spaces.cpp), [verifier](../../tools/reference/ci-oracle.py) | [Part A results](../verification/ci.md#part-a-results), [plan](../verification/ci.md) | Part A (blocks by label code and catalogue order) implemented 2026-12-19; [re-adaptation from M4 in part D](#ci-part-d) |
+| Full-group labels: rotation generators and angular momentum ($\Lambda^2$, $\mathcal L^2$), restriction rule | Independent derivation from the M4 shell actions [`SYM-EQ-006`](../formulation/symmetry/point-groups.md#sym-eq-006), [`SYM-EQ-008`](../formulation/symmetry/point-groups.md#sym-eq-008), [`SYM-EQ-009`](../formulation/symmetry/point-groups.md#sym-eq-009) and general properties of the rotation group; no quantum-chemistry source | [M7](../notes/ci/m7-ci-notes.md#owner-decisions-on-the-review) | [`CI-EQ-112`](../derivations/ci/ci.md#ci-eq-112)–[`CI-EQ-119`](../derivations/ci/ci.md#ci-eq-119), [`CI-EQ-111`](../derivations/ci/ci.md#ci-eq-111) | [`CI-EQ-008`](../formulation/ci/ci.md#ci-eq-008)–[`CI-EQ-013`](../formulation/ci/ci.md#ci-eq-013) | [CI-TR-007 to CI-TR-010](../../tools/symbolic/verify_ci_angular.py) | [Generators](../design/ci.md#generators), [Labels](../design/ci.md#ci-part-e) | [Part E](#ci-part-e) | [Typed tests](../../modules/ci/tests/test_labels.cpp), [verifier](../../tools/reference/ci-oracle.py) | [Measurements](../verification/ci.md#part-e-results) | Implemented in part E |
+| Subspace eigensolver, preconditioner and convergence | [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) (11.4.1)–(11.5.26); [Knowles and Handy (1989)](../references/bibliography.md#knowles-1989) (23)–(26) at maximal projection; for comparison (AI second reading, 2026-12-19): [Davidson (1975)](../references/bibliography.md#davidson-1975) pp. 90–91; [Knowles and Handy (1984)](../references/bibliography.md#knowles-handy-1984) (8)–(10), an approximate average | [M7](../notes/ci/m7-ci-notes.md) | [`DAV-EQ-101`](../derivations/ci/ci.md#dav-eq-101)–[`DAV-EQ-103`](../derivations/ci/ci.md#dav-eq-103) | [`DAV-EQ-001`](../formulation/ci/ci.md#dav-eq-001)–[`DAV-EQ-003`](../formulation/ci/ci.md#dav-eq-003) | [DAV-TR-001](../../tools/symbolic/verify_ci.py) | [Thresholds](../design/ci.md#thresholds) | [Spin-averaged diagonal](../../modules/ci/src/hamiltonian.cpp) | [Typed checks](../../modules/ci/tests/test_hamiltonian.cpp) | [Part B](../verification/ci.md#part-b-results) | Diagonal in B; [solver in part C](#ci-part-c) |
+| Integral-file (FCIDUMP) converter | [Knowles and Handy (1989)](../references/bibliography.md#knowles-1989) pp. 80–81 | [M7](../notes/ci/m7-ci-notes.md) | [`CI-EQ-108`](../derivations/ci/ci.md#ci-eq-108) | [`CI-EQ-007`](../formulation/ci/ci.md#ci-eq-007) | [Independent readback](../../apps/ci/tests/roundtrip.py) | [Converter](../design/ci.md#integral-file-converter) | [Writer](../../apps/fcidump/main.cpp) | [CLI tests](../../apps/ci/tests/test_ci.py) | [Part F](../verification/ci.md#part-f-results) | Writer only, 2026-12-22 |
 
 2026-12-19: AI-assisted documentation only (Pi, Claude Opus 5.5), from the
 owner decisions of 2026-12-19, the design constraint of 2026-12-17, the
@@ -391,6 +399,466 @@ or relevant prior source exposure identified in this work.
   [review fixes](../verification/ci.md#part-b-review-results)
   extend only the typed checks and evidence for batched extraction, dense
   access and inactive Fock wiring (same assistance and source basis).
+
+<a id="ci-part-c"></a>
+### M7 part C: CI eigensolvers (2026-12-20)
+
+AI assistance: Pi, GPT 6.3 astra. Implemented from the MahoQC documents
+and the M7 source and symbolic records above, with no new literature
+reading or equation. No other QC implementation, library or output was
+consulted, copied or translated; no relevant prior source exposure was
+identified in this work.
+
+- [Block Davidson](../../modules/linalg/src/davidson.cpp) and its
+  [operator interface](../../modules/linalg/include/mahoqc/linalg/davidson.hpp):
+  [`DAV-EQ-101`](../derivations/ci/ci.md#dav-eq-101) and
+  [`DAV-EQ-102`](../derivations/ci/ci.md#dav-eq-102) to
+  [`DAV-EQ-001`](../formulation/ci/ci.md#dav-eq-001) and
+  [`DAV-EQ-002`](../formulation/ci/ci.md#dav-eq-002). The
+  [adapter](../../modules/ci/src/solver.cpp) supplies the B diagonal,
+  [shifted action](../../modules/ci/src/hamiltonian.cpp) and A projector.
+- [One-label solves](../../modules/ci/include/mahoqc/ci/solver.hpp) and
+  [joint resolution](../../modules/ci/src/cluster.hpp):
+  [`CI-EQ-111`](../derivations/ci/ci.md#ci-eq-111),
+  [`CI-EQ-005`](../formulation/ci/ci.md#ci-eq-005),
+  [`CI-EQ-006`](../formulation/ci/ci.md#ci-eq-006) and
+  [`SPN-EQ-004`](../formulation/ci/ci.md#spn-eq-004). See the
+  [design](../design/ci.md#eigensolvers), [typed tests](../../modules/ci/tests/test_solver.cpp),
+  [exact bracket verifier](../../tools/reference/ci-oracle.py) and
+  [measurements](../verification/ci.md#part-c-results).
+- Part C review fix (AI assistance: Pi, GPT 6.3 astra): enforce the
+  [final residual contract](../design/ci.md#eigensolvers) in the adapter;
+  exercise [automatic dispatch](../../modules/ci/src/dispatch.hpp), iteration
+  controls, direct energy comparisons and the CISD block mapping of
+  [`SPN-EQ-106`](../derivations/ci/ci.md#spn-eq-106) in the same typed tests.
+  See the [review evidence](../verification/ci.md#part-c-review). Same
+  sources and equations; no external validation.
+
+<a id="ci-part-d"></a>
+### M7 part D: reference and orbitals (2026-12-21)
+
+AI assistance: Pi, GPT 6.3 astra. Based on the M7 source and symbolic
+records above and MahoQC's M3, M4 and M6 documents and interfaces. No new
+literature reading, mathematical result or external validation. No other
+quantum chemistry program's source, library or output was used, copied or
+translated; no relevant prior source exposure was identified in this work.
+
+- [Reference checks](../../modules/ci/src/reference.hpp): the [M6 gates](../design/mp2.md#gates)
+  with [`ROH-EQ-002`](../formulation/scf/hartree-fock.md#roh-eq-002) for ROHF.
+- [Partition](../../modules/ci/src/orbitals.cpp) and [public interface](../../modules/ci/include/mahoqc/ci/orbitals.hpp):
+  [`CI-EQ-001`](../formulation/ci/ci.md#ci-eq-001),
+  [`CI-EQ-101`](../derivations/ci/ci.md#ci-eq-101),
+  [`CI-EQ-004`](../formulation/ci/ci.md#ci-eq-004) and
+  [`DET-EQ-005`](../formulation/ci/ci.md#det-eq-005) via the
+  [M4 sign subgroup](../../modules/symmetry/include/mahoqc/symmetry/geometry.hpp)
+  and [adapted frame](../../modules/symmetry/include/mahoqc/symmetry/species.hpp).
+  See [design](../design/ci.md#ci-part-d), [tests](../../modules/ci/tests/test_orbitals.cpp)
+  and [measurements](../verification/ci.md#part-d-results).
+
+<a id="ci-part-e"></a>
+### M7 part E: full-group labels (2026-12-21)
+
+AI assistance: Pi, GPT 6.3 astra. The M7 angular row above and the M4
+rotation action are the source basis. No new literature reading, external
+QC code, library or output, copying, translation or relevant prior source
+exposure identified in this work.
+
+- [M4 derivative](../../modules/symmetry/src/adapt.cpp) and [active projection](../../modules/ci/src/generators.hpp):
+  [`CI-EQ-113`](../derivations/ci/ci.md#ci-eq-113) to
+  [`CI-EQ-008`](../formulation/ci/ci.md#ci-eq-008) and
+  [`CI-EQ-009`](../formulation/ci/ci.md#ci-eq-009), tested also via the
+  [reference partition](../../modules/ci/tests/test_orbitals.cpp).
+- [One-body action](../../modules/ci/src/hamiltonian.cpp), [images and recovery](../../modules/ci/src/angular.hpp),
+  [cluster adapter](../../modules/ci/src/solver.cpp) and [finite restriction](../../modules/ci/src/restriction.cpp):
+  [`CI-EQ-010`](../formulation/ci/ci.md#ci-eq-010) through
+  [`CI-EQ-013`](../formulation/ci/ci.md#ci-eq-013) and the
+  [restriction rule](../formulation/ci/ci.md#full-group-labels). See the
+  [design clarification](../design/ci.md#ci-part-e) and [verification](../verification/ci.md#part-e-results).
+
+Part E follow-up (2026-12-22), AI assistance: Pi, GPT 6.3 astra.
+Owner decisions E-04 and E-05 clarify [label applicability](../formulation/ci/ci.md#full-group-labels)
+using [skew adjoints](../derivations/ci/ci.md#ci-eq-115), the
+[observable spectrum](../derivations/ci/ci.md#ci-eq-117) and coverage of
+[spin counts](../formulation/ci/ci.md#ci-eq-005). See the [block interface](../../modules/ci/include/mahoqc/ci/solver.hpp),
+[typed controls](../../modules/ci/tests/test_labels.cpp), [partition models](../../modules/ci/tests/test_orbitals.cpp)
+and [follow-up measurements](../verification/ci.md#part-e-follow-up).
+Same source basis and disclosure as above; no new external material or
+relevant prior exposure identified.
+
+### M7 part F: executables (2026-12-22)
+
+AI assistance: Pi, GPT 6.3 astra. From the M7 sources, formulation and
+checks above and the [executable design](../design/ci.md#ci-part-f), with
+no new literature reading or external comparison. No competing QC source
+consulted, copied or translated; no relevant prior source exposure identified.
+
+- The [driver](../../apps/ci/main.cpp) uses [CI controls](../../apps/ci/input.hpp),
+  [common SCF preparation](../../apps/common/scf_calculate.hpp), the part D
+  partition and part B transform. Its [budget](../../apps/ci/plan.hpp) uses
+  [replacement counts](../../modules/ci/src/strings.cpp) for the part A
+  tables before the part C solve. [Output](../../apps/ci/report.hpp) keeps
+  the part E angular gate and per-code restriction evidence. See the
+  [CI manual](../manual/mahoqc-ci.md).
+- [Export](../../apps/fcidump/main.cpp) uses the CI side-cars and
+  [integral-file convention](../manual/mahoqc-fcidump.md). The
+  [test-only reader](../../apps/ci/tests/roundtrip.py) uses the independent
+  [determinant oracle](../../tools/reference/ci-oracle.py). See the
+  [part F measurements](../verification/ci.md#part-f-results).
+
+Part F review fixes (Pi, GPT 6.3 astra): the [planner boundary test](../../apps/ci/tests/test_plan.cpp)
+checks simultaneous storage against the existing [solver](../../modules/ci/src/solver.cpp).
+The [checked writer](../../modules/io/src/sidecar.cpp) adds [exclusive publication](../../modules/io/src/file_access.cpp)
+with a [competing writer check](../../modules/io/tests/test_sidecar.cpp).
+The [active transform](../../modules/posthf/src/active.cpp) distinguishes its
+[range errors](../../modules/posthf/tests/test_transform.cpp) from MP2.
+[CLI checks](../../apps/ci/tests/test_ci.py) cover the [scalar gate](../../modules/io/src/input.cpp),
+root data and exports. See the [review evidence](../verification/ci.md#part-f-review).
+Same MahoQC sources and independence declaration as above; no new mathematics.
+
+<a id="ci-part-g"></a>
+### M7 part G: regression and exit checks (2026-12-22)
+
+AI assistance: Pi, GPT 6.3 astra. Based on the M7 sources and equations
+above, [part G scope](../design/ci.md#implementation-parts) and existing
+MahoQC [regression design](../design/regression-harness.md). No new
+mathematics or literature reading. No competing QC source consulted,
+copied or translated; no relevant prior source exposure identified.
+The external observations below did not supply implementation choices,
+reference files or tolerances.
+
+- [Regression inputs and cases](../../regressions/M000007/README.md),
+  [CI echo](../../tools/mahoqc_regression/tree.py), [case runner](../../tools/run-regression.py)
+  and [CI checks](../../tools/mahoqc_regression/ci_checks.py) exercise the
+  part F executables and [CI-EQ-106](../derivations/ci/ci.md#ci-eq-106).
+  Self references and converter bytes: clean `a1a14591c8803fe703fe6b01d5c27bb8af7ca38c`,
+  CODATA2022, one thread. See [measurements and negative controls](../verification/ci.md#regression-cases).
+- [Samples](../../samples/M000007/README.md), [sample reader](../../modules/io/tests/check_input.cpp),
+  [CI registration](../../.github/workflows/ci.yml) and [manual](../manual/README.md)
+  cover the new user interfaces. The [external comparison](../verification/ci.md#external-ci)
+  is independent of CTest.
+
+**Independent source check, 2026-12-22.** Separate from the ten-paper review,
+an AI second reader (Pi, OpenAI GPT-6.3 Astra) checked page images of MEST
+and Knowles and Handy (1989). See [source fidelity](../verification/ci.md#source-fidelity)
+and [interface facts](../notes/ci/m7-ci-notes.md#interface-reading). The owner
+[authorized](../../SOURCE_INDEPENDENCE.md#interface-specifications-maintained-as-source)
+only the printed pp. 80–81 interface facts, not implementation study. These include the
+program listing on p. 81, read for format facts only; no code was copied, and the
+writer predates this reading. The follow-up confirmed the namelist, pair and
+field order, record tags, omissions and EOF: **ACCEPT**, no discrepancy with
+[`CI-EQ-007`](../formulation/ci/ci.md#ci-eq-007) or the writer. Scalar last
+and retention of allowed zeros are local. This is not the PySCF readback.
+A human reading remains open.
+
+MEST pp. 622–623 support the inactive matrix and energy respectively.
+The nuclear addition follows [`CI-EQ-002`](../formulation/ci/ci.md#ci-eq-002),
+not the core Fock example. MEST's spin-summed stationarity is specialized
+to high spin in [`CI-EQ-104`](../derivations/ci/ci.md#ci-eq-104); its CID
+result extends to the reference-connected CISD branch by fragment number
+and parity in [`CI-EQ-107`](../derivations/ci/ci.md#ci-eq-107). The exchange
+average and `MS2` agree with Knowles and Handy at maximal projection;
+general projection, omission of the empty pair term in
+[`DAV-EQ-103`](../derivations/ci/ci.md#dav-eq-103) and writing twice the
+projection are local choices.
+
+**Review and fix.** Pi (OpenAI GPT-6.3 Astra) reviewed, judged and repaired
+the verification tools and prose using MahoQC documents and the supplied
+readings, without new source inspection. No relevant prior exposure
+identified; no competing implementation used, copied or translated.
+The [review record](../verification/ci.md#part-g-fix) separates the
+[`SPN-EQ-004`](../formulation/ci/ci.md#spn-eq-004) regression checks,
+request-driven [offline comparator](../../tools/blackbox/compare-ci.py)
+and timing observations. No product, equation or archive changes.
+
+<a id="ci-dense-shift"></a>
+### M7: dense solves independent of the BLAS kernel (2026-12-22)
+
+AI assistance: Pi, Claude Opus 5.6. From a failure of MahoQC's own GitHub CI,
+measurements of MahoQC executables and the sources recorded for part C. No
+new literature, no other quantum chemistry program consulted, no code copied
+or translated, no relevant prior source exposure identified. No equation or
+identifier changes: a constant shift leaves eigenvectors and residuals
+unchanged, and the returned value is the one-vector case of
+[`DAV-EQ-001`](../formulation/ci/ci.md#dav-eq-001).
+
+- [Dense solver](../../modules/ci/src/solver.cpp) and its
+  [design](../design/ci.md#dense-shift).
+- [Typed test](../../modules/ci/tests/test_solver.cpp) (`common_offset`: analytic
+  open-chain and ring spectra, with an unshifted negative control) and the
+  [second-kernel run](../../apps/ci/CMakeLists.txt) `ci-precision-nehalem`, both
+  required in the [CI](../../.github/workflows/ci.yml).
+- [Cause, measurements and mutations](../verification/ci.md#dense-backend-fix).
+
+<a id="reduced-density-matrices-m8"></a>
+## Reduced density matrices (M8)
+
+| Topic | Source references | Notes | Derivation | Normative equations | Symbolic verification | Design | Implementation | Tests | Verification | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Construction, selection rules, traces, contractions, spin sums | [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) (1.7.4)–(1.7.6), (2.7.8)–(2.7.13); independent derivation of the string form | [M8](../notes/rdm/m8-rdm-notes.md) | [`RDM-EQ-101`](../derivations/rdm/rdm.md#rdm-eq-101)–[`RDM-EQ-104`](../derivations/rdm/rdm.md#rdm-eq-104) | [`RDM-EQ-001`](../formulation/rdm/rdm.md#rdm-eq-001)–[`RDM-EQ-009`](../formulation/rdm/rdm.md#rdm-eq-009) | RDM-TR-001, RDM-TR-002, [`verify_rdm.py`](../../tools/symbolic/verify_rdm.py) | [Construction](../design/rdm.md#construction) | Part A: [`density.hpp`](../../modules/rdm/include/mahoqc/rdm/density.hpp), [`derived.hpp`](../../modules/rdm/include/mahoqc/rdm/derived.hpp). Part B: [`ci/density.hpp`](../../modules/ci/include/mahoqc/ci/density.hpp), [`density_kernel.hpp`](../../modules/ci/src/density_kernel.hpp), orders 1 and 2. Part C: orders 3 and 4 and the memory charge, same files. Part D: transition matrices, same files | [`rdm` tests](../../modules/rdm/tests/test_density.cpp) and [`ci` tests](../../modules/ci/tests/test_density.cpp) against [`rdm-oracle.py`](../../tools/reference/rdm-oracle.py) | [Record A](../verification/rdm.md#record-part-a), [record B](../verification/rdm.md#record-part-b), [record C](../verification/rdm.md#record-part-c), [record D](../verification/rdm.md#record-part-d), [record E](../verification/rdm.md#record-part-e), [record F](../verification/rdm.md#record-part-f), [plan](../verification/rdm.md#independent-verifier) | Documents accepted by the owner 2026-12-23; part A implemented, reviewed and corrected; part B implemented, reviewed and corrected; part C implemented, reviewed and corrected; part D implemented, reviewed and corrected; part E (executable) reviewed and judged on 2026-12-24; part F (regressions, samples, external comparison, second source reading) reviewed and judged on 2026-12-24; M8 not closed |
+| Energy, spin, one-body squares, squared Hamiltonian | Independent derivation; [Zhao et al.](../references/bibliography.md#zhao-2004) (3), (21) for comparison | [M8](../notes/rdm/m8-rdm-notes.md) | [`RDM-EQ-105`](../derivations/rdm/rdm.md#rdm-eq-105)–[`RDM-EQ-109`](../derivations/rdm/rdm.md#rdm-eq-109) | [`RDM-EQ-010`](../formulation/rdm/rdm.md#rdm-eq-010)–[`RDM-EQ-013`](../formulation/rdm/rdm.md#rdm-eq-013), [`RDM-EQ-025`](../formulation/rdm/rdm.md#rdm-eq-025) | RDM-TR-003, [`verify_rdm.py`](../../tools/symbolic/verify_rdm.py) | [Tolerances](../design/rdm.md#thresholds) | Part A: [`derived.hpp`](../../modules/rdm/include/mahoqc/rdm/derived.hpp), energy and spin. Part C: squared Hamiltonian in the tests. Part D: one-body squares in the tests | [`test_density.cpp`](../../modules/rdm/tests/test_density.cpp) against [`rdm-oracle.py`](../../tools/reference/rdm-oracle.py) | [Record](../verification/rdm.md#record-part-a), [record C](../verification/rdm.md#record-part-c), [record D](../verification/rdm.md#record-part-d), [record E](../verification/rdm.md#record-part-e), [record F](../verification/rdm.md#record-part-f), [plan](../verification/rdm.md#invariances) | Documents accepted by the owner 2026-12-23; part A implemented, reviewed and corrected; part C implemented, reviewed and corrected; part D implemented, reviewed and corrected; part E (executable) reviewed and judged on 2026-12-24; part F (regressions, samples, external comparison, second source reading) reviewed and judged on 2026-12-24; M8 not closed |
+| One determinant, inactive orbitals, natural orbitals | [Löwdin (1955)](../references/bibliography.md#lowdin-1955) p. 1513; [Coleman (1963)](../references/bibliography.md#coleman-1963) p. 670 (names, normalization), p. 685 Thm. 9.3 (ensemble, one-body) and (9.8) (one determinant) | [M8](../notes/rdm/m8-rdm-notes.md) | [`RDM-EQ-110`](../derivations/rdm/rdm.md#rdm-eq-110)–[`RDM-EQ-111`](../derivations/rdm/rdm.md#rdm-eq-111) | [`RDM-EQ-014`](../formulation/rdm/rdm.md#rdm-eq-014)–[`RDM-EQ-016`](../formulation/rdm/rdm.md#rdm-eq-016) | RDM-TR-005, [`verify_rdm.py`](../../tools/symbolic/verify_rdm.py) | [Output](../design/rdm.md) | Part A: [`derived.hpp`](../../modules/rdm/include/mahoqc/rdm/derived.hpp), natural orbitals | [`test_density.cpp`](../../modules/rdm/tests/test_density.cpp); part D: [`ci` tests](../../modules/ci/tests/test_states.cpp) of CI states | [Record](../verification/rdm.md#record-part-a), [record D](../verification/rdm.md#record-part-d), [record E](../verification/rdm.md#record-part-e), [record F](../verification/rdm.md#record-part-f), [plan](../verification/rdm.md#analytic-cases) | Documents accepted by the owner 2026-12-23; part A implemented, reviewed and corrected; part D implemented, reviewed and corrected; part E (executable) reviewed and judged on 2026-12-24; part F (regressions, samples, external comparison, second source reading) reviewed and judged on 2026-12-24; M8 not closed |
+| N-representability conditions | Independent derivation, compared with [Garrod and Percus (1964)](../references/bibliography.md#garrod-percus-1964) (5.7)–(5.15); [Erdahl (1978)](../references/bibliography.md#erdahl-1978) pp. 715–717 (restricted precedent, no explicit matrices); [Nakata et al. (2001)](../references/bibliography.md#nakata-2001) (2.13)–(2.16); [Zhao et al. (2004)](../references/bibliography.md#zhao-2004) (8)–(17); [Nakata et al. (2008)](../references/bibliography.md#nakata-2008) pp. 164113-3, 164113-4 | [M8](../notes/rdm/m8-rdm-notes.md) | [`RDM-EQ-112`](../derivations/rdm/rdm.md#rdm-eq-112)–[`RDM-EQ-116`](../derivations/rdm/rdm.md#rdm-eq-116) | [`RDM-EQ-017`](../formulation/rdm/rdm.md#rdm-eq-017)–[`RDM-EQ-022`](../formulation/rdm/rdm.md#rdm-eq-022) | RDM-TR-004, [`verify_rdm.py`](../../tools/symbolic/verify_rdm.py) | [Input](../design/rdm.md#input) | Part A: [`conditions.hpp`](../../modules/rdm/include/mahoqc/rdm/conditions.hpp). Part D: T2 and T2' from one matrix, same file | [`test_density.cpp`](../../modules/rdm/tests/test_density.cpp); part D: [`ci` tests](../../modules/ci/tests/test_states.cpp) of CI states, both against [`rdm-oracle.py`](../../tools/reference/rdm-oracle.py) | [Record](../verification/rdm.md#record-part-a), [record D](../verification/rdm.md#record-part-d), [record E](../verification/rdm.md#record-part-e), [record F](../verification/rdm.md#record-part-f), [plan](../verification/rdm.md#mathematical-checks) | Documents accepted by the owner 2026-12-23; part A implemented, reviewed and corrected; part D implemented, reviewed and corrected; part E (executable) reviewed and judged on 2026-12-24; part F (regressions, samples, external comparison, second source reading) reviewed and judged on 2026-12-24; M8 not closed |
+| Sensitivity and packed index | Independent derivation | [M8](../notes/rdm/m8-rdm-notes.md) | [`RDM-EQ-117`](../derivations/rdm/rdm.md#rdm-eq-117)–[`RDM-EQ-118`](../derivations/rdm/rdm.md#rdm-eq-118) | [`RDM-EQ-023`](../formulation/rdm/rdm.md#rdm-eq-023)–[`RDM-EQ-024`](../formulation/rdm/rdm.md#rdm-eq-024) | RDM-TR-006, RDM-TR-007, [`verify_rdm.py`](../../tools/symbolic/verify_rdm.py) | [Side-cars](../design/rdm.md#side-cars) | Part A: [`packed.hpp`](../../modules/rdm/include/mahoqc/rdm/packed.hpp), packed index | [`test_packed.cpp`](../../modules/rdm/tests/test_packed.cpp) | [Record](../verification/rdm.md#record-part-a), [record E](../verification/rdm.md#record-part-e), [record F](../verification/rdm.md#record-part-f), [plan](../verification/rdm.md#precision) | Documents accepted by the owner 2026-12-23; part A implemented, reviewed and corrected; part E (files) reviewed and judged on 2026-12-24; part F (regressions, samples, external comparison, second source reading) reviewed and judged on 2026-12-24; M8 not closed |
+
+2026-12-23: AI-assisted documentation only (Pi, Claude Opus 5.6), from the owner
+decisions of 2026-12-23, the readings listed in the
+[M8 notes](../notes/rdm/m8-rdm-notes.md#sources-consulted) and the existing MahoQC
+equations. No other quantum chemistry program's source code was read, run or
+consulted; nothing was copied or translated; no relevant prior source exposure was
+identified in this work. The conditions were derived first and then compared with the
+printed ones.
+
+2026-12-23: review by a separate session (Pi, Claude Opus 5.6) with its own exact
+checks, judgement by Pi, GPT-6.3 Astra, and corrections by Pi, Claude Opus 5.6. The
+judge read page images of Nakata et al. (2001) p. 8283, (2008) pp. 164113-2 to
+164113-4, Zhao et al. (2004) pp. 2097–2098 and Coleman (1963) p. 685. This is not a
+second reading of all M8 sources; the remaining source checks belong to part F. No
+source code of another quantum chemistry program was read. The [scratch checks](../notes/rdm/m8-rdm-notes.md#scratch-checks)
+lie outside the repository and are not verification evidence.
+
+2026-12-23: part A, the module [`rdm`](../../modules/rdm), the verifier
+[`rdm-oracle.py`](../../tools/reference/rdm-oracle.py) with its fixture and the exact
+checks [`verify_rdm.py`](../../tools/symbolic/verify_rdm.py), implemented with AI
+assistance (Pi, Claude Opus 5.6) from the accepted formulation and design. The
+measurements are in the [record](../verification/rdm.md#record-part-a). No other
+quantum chemistry program's source code was read, run or consulted; nothing was
+copied or translated; no relevant prior source exposure was identified in this work.
+
+The implementation of part A then went through three separate AI-assisted steps, which
+are not the documentation review above:
+
+- 2026-12-23, review of the code, tests and verifier: Pi, Claude Opus 5.6, read-only.
+  No wrong number, sign or conjugation was found; five minor findings.
+- 2026-12-23, judgement of the findings, with further ones of its own: Pi, GPT-6.3 Astra.
+- 2026-12-23, corrections: Pi, Claude Opus 5.6, recorded with their tests and mutations
+  under [corrections](../verification/rdm.md#record-part-a-fixes). No equation,
+  accepted decision, tolerance or fixture value changed.
+
+The corrections were made from the MahoQC documents and the judgement only. No other
+quantum chemistry program's source code was read, run or consulted for them; nothing
+was copied or translated; no relevant prior source exposure was identified.
+
+2026-12-23: part B, the [construction](../../modules/ci/include/mahoqc/ci/density.hpp) of orders 1
+and 2 from CI vectors ([`RDM-EQ-004`](../formulation/rdm/rdm.md#rdm-eq-004)) and the
+[limits](../../modules/rdm/include/mahoqc/rdm/limits.hpp) of the rounding checks, implemented with AI
+assistance (Pi, Claude Opus 5.6) from the accepted formulation and design.
+The [calibration plan](../verification/rdm.md#calibration-plan-b) was written before the
+[measurements](../verification/rdm.md#calibration-results-b). No other quantum chemistry program's
+source code was read, run or consulted; nothing was copied or translated; no relevant prior source
+exposure was identified in this work.
+
+Part B was reviewed with AI assistance:
+
+- 2026-12-23, review: Pi, Claude Opus 5.6; judgement of the findings: Pi, GPT 6.3 Astra.
+- 2026-12-23, corrections: Pi, Claude Opus 5.6, recorded with their tests and mutations
+  under [corrections](../verification/rdm.md#record-part-b-fixes). No equation, accepted
+  decision, limit, calibration case or measured value changed.
+
+The corrections were made from the MahoQC documents and the judgement only. No other
+quantum chemistry program's source code was read, run or consulted for them; nothing
+was copied or translated; no relevant prior source exposure was identified.
+
+2026-12-23: part C, the [construction](../../modules/ci/include/mahoqc/ci/density.hpp) of orders 3
+and 4 with the unchanged kernel, the memory charge, the tests of
+[`RDM-EQ-013`](../formulation/rdm/rdm.md#rdm-eq-013) and
+[`RDM-EQ-025`](../formulation/rdm/rdm.md#rdm-eq-025) and the calibration of these orders, implemented
+with AI assistance (Pi, Claude Opus 5.6) from the accepted formulation and design. The
+[calibration plan](../verification/rdm.md#calibration-plan-c) was written before the
+[measurements](../verification/rdm.md#calibration-results-c). No other quantum chemistry program's source
+code was read, run or consulted; nothing was copied or translated; no relevant prior source
+exposure was identified in this work.
+
+Part C was reviewed with AI assistance:
+
+- 2026-12-23, review: Pi, Claude Opus 5.6; judgement of the findings: Pi, GPT 6.3 Astra.
+- 2026-12-23, corrections: Pi, Claude Opus 5.6, recorded with their tests and mutations
+  under [corrections](../verification/rdm.md#record-part-c-fixes). No library code, equation,
+  accepted decision, limit or measured value of the calibration changed.
+
+The corrections were made from the MahoQC documents and the judgement only. No other
+quantum chemistry program's source code was read, run or consulted for them; nothing
+was copied or translated; no relevant prior source exposure was identified.
+
+2026-12-23: part D, the [transition matrices](../../modules/ci/include/mahoqc/ci/density.hpp)
+([`RDM-EQ-003`](../formulation/rdm/rdm.md#rdm-eq-003), [`RDM-EQ-004`](../formulation/rdm/rdm.md#rdm-eq-004)), the
+[sizes](../../modules/rdm/include/mahoqc/rdm/memory.hpp) of the eigenvalue step, the tests of natural orbitals, conditions and
+invariances of CI states and the last calibration, implemented with AI assistance (Pi, Claude Opus 5.6) from the
+accepted formulation and design. The [calibration plan](../verification/rdm.md#calibration-plan-d) was written before the
+[measurements](../verification/rdm.md#calibration-results-d). There is no new mathematics. No other quantum chemistry program's
+source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this
+work.
+
+Part D was reviewed with AI assistance:
+
+- 2026-12-24, review: Pi, Claude Opus 5.6; judgement of the findings: Pi, GPT 6.3 Astra.
+- 2026-12-24, corrections: Pi, Claude Opus 5.6, recorded with their tests and mutations
+  under [corrections](../verification/rdm.md#record-part-d-fixes). The workspace query of
+  [`linalg`](../design/linear-algebra.md#symmetric-eigen-workspace) checks its range first. No equation, accepted
+  decision, limit or measured value of the calibration changed.
+
+The corrections were made from the MahoQC documents and the judgement only. No other
+quantum chemistry program's source code was read, run or consulted for them; nothing
+was copied or translated; no relevant prior source exposure was identified.
+
+2026-12-24: part E, the input `ci.density` of [`mahoqc-ci`](../../apps/ci/density_report.hpp) with its output, files, checks and
+[memory plan](../../apps/ci/density_plan.hpp), the staged [side-car files](../../modules/io/include/mahoqc/io/sidecar.hpp), the independent
+[reader](../../apps/ci/tests/density_reader.py) and the [manual](../manual/mahoqc-ci.md), implemented with AI assistance (Pi, Claude Opus 5.6)
+from the accepted formulation and design. The size of an MPFR number in the memory plan of M7 is corrected (owner decision of
+2026-12-23). There is no new mathematics. The [record](../verification/rdm.md#record-part-e) lists the tests. No other
+quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source
+exposure was identified in this work.
+
+2026-12-24: corrections to part E after a review (Pi, Claude Opus 5.6) and a judgement (Pi, GPT 6.3 Astra), made with AI
+assistance (Pi, Claude Opus 5.6). They change [tests](../../apps/ci/tests/test_density.cpp) and documents, not the program, a
+formula or a limit: independent values for every condition block, the arguments of the limits, the traces of a pair, the memory left
+to a solver, and statements about memory, files, checks and errors ([corrections](../verification/rdm.md#record-part-e-fixes)). No other
+quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source
+exposure was identified in this work.
+
+2026-12-24, after part E: the [size of a stored number](../design/scalar-types.md#stored-size) is defined once in
+[`core`](../../modules/core/include/mahoqc/core/stored_bytes.hpp) and used by `rdm` and by the plans of `posthf` (M6 and the
+integral transformation of M7), which left out one word of each MPFR number (owner decision of 2026-12-24). Reviewed and
+judged on 2026-12-24. AI assistance: implementation, review and documentation fixes by Pi, Claude Opus 5.6; judgement by Pi,
+GPT 6.3 Astra. The sources are the MahoQC documents, the documented interface of MPFR and measured allocations. The owner
+specified the accounting rule first, but the code was edited before the design update was written, contrary to the required
+sequence. There is no new mathematics. The [record](../verification/mp2.md#stored-size) lists the tests and mutations. No other
+quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source
+exposure was identified in this work.
+
+2026-12-24: part F, the [regression cases](../../regressions/M000008/README.md) with their
+[checks](../../tools/mahoqc_regression/density_checks.py), the [samples](../../samples/M000008/README.md), the
+[external comparison](../../tools/blackbox/compare-rdm.py) and the re-reading of the manual, with AI assistance (Pi, Claude Opus 5.6)
+from the accepted formulation, design and verification plan. The conventions of PySCF were taken from its published web documentation
+only, listed with the date of access in the [plan](../verification/rdm.md#external-rdm-documentation); its source code, installed files and internal tests were not
+read. No external number is a reference of a regression. There is no new mathematics and no change of a program. The [record](../verification/rdm.md#record-part-f)
+lists results and what they do not show. The second reading of the sources is separate work and not part of this entry. No quantum
+chemistry program's source code was read; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+2026-12-24: second reading of the M8 sources by a separate AI reader (Pi, GPT-6.3 Astra; not a human) on rendered page images of the
+cited MEST sections and all seven papers, the pages read by the earlier judge included
+([scope and result](../notes/rdm/m8-rdm-notes.md#second-reading)). This is evidence of source fidelity, not of the implementation. The
+conditions on two particles are necessary; that they hold does not prove representability. The attribution of T2' stays secondary.
+
+2026-12-24: review of part F (Pi, Claude Opus 5.6), judgement (Pi, GPT-6.3 Astra) and corrections (Pi, Claude Opus 5.6). They change the
+[harness checks](../design/regression-harness.md#density-checks) and their tests, a guard of the offline tool, and documents
+([corrections](../verification/rdm.md#record-part-f-fixes)); no program, equation, limit or reference. No other quantum
+chemistry program's source code was read, run or consulted for the corrections; nothing was copied or translated; no relevant prior source
+exposure was identified in this work.
+
+<a id="coupled-cluster-m9"></a>
+## Coupled cluster (M9)
+
+| Topic | Source references | Notes | Derivation | Normative equations | Symbolic verification | Design | Implementation | Tests | Verification | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Projected equations, dressing, spin orbitals | [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) (13.2.5)–(13.2.42), (13.7.20)–(13.7.40); [Purvis and Bartlett](../references/bibliography.md#purvis-bartlett-1982) (3)–(15), Tables I–III, [Stanton et al.](../references/bibliography.md#stanton-1991) (1)–(13) and, for ROHF, [Rittby and Bartlett](../references/bibliography.md#rittby-1988) (4)–(8), for comparison; independent derivation of the spin-orbital equations | [M9](../notes/cc/m9-cc-notes.md) | [`CC-EQ-101`](../derivations/cc/cc.md#cc-eq-101)–[`CC-EQ-105`](../derivations/cc/cc.md#cc-eq-105), [`CC-EQ-118`](../derivations/cc/cc.md#cc-eq-118) | [`CC-EQ-001`](../formulation/cc/cc.md#cc-eq-001)–[`CC-EQ-011`](../formulation/cc/cc.md#cc-eq-011) | CC-TR-001, CC-TR-002, [`verify_cc.py`](../../tools/symbolic/verify_cc.py) | [Residual](../design/cc.md#residual) | [`residual.cpp`](../../modules/cc/src/residual.cpp), in spin blocks | [`test_residual.cpp`](../../modules/cc/tests/test_residual.cpp), [`spin_orbital.hpp`](../../modules/cc/tests/spin_orbital.hpp) | [Plan](../verification/cc.md#independent-verifier), [record](../verification/cc.md#record-part-b-first-step) | Residual implemented, reviewed and judged (part B, first step). Equations: Accepted by the owner on 2026-12-24; reviewed, judged, revised and rechecked 2026-12-24 by AI |
+| Spin blocks | Independent derivation | [M9](../notes/cc/m9-cc-notes.md) | [`CC-EQ-106`](../derivations/cc/cc.md#cc-eq-106), [`CC-EQ-116`](../derivations/cc/cc.md#cc-eq-116), [`CC-EQ-117`](../derivations/cc/cc.md#cc-eq-117) | [`CC-EQ-012`](../formulation/cc/cc.md#cc-eq-012)–[`CC-EQ-017`](../formulation/cc/cc.md#cc-eq-017) | CC-TR-003, [`verify_cc.py`](../../tools/symbolic/verify_cc.py) | [Formulations](../design/cc.md#formulations) | [`residual.cpp`](../../modules/cc/src/residual.cpp) | [`test_residual.cpp`](../../modules/cc/tests/test_residual.cpp) | [Plan](../verification/cc.md#independent-verifier), [record](../verification/cc.md#record-part-b-first-step) | Implemented, reviewed and judged (part B, first step). Equations: Accepted by the owner on 2026-12-24; reviewed, judged, revised and rechecked 2026-12-24 by AI |
+| Closed-shell equations | [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) (13.7.18) for the stationary RHF energy and (13.7.80)–(13.7.105) for the residuals and [Koch et al.](../references/bibliography.md#koch-1996) (9)–(32) and [Scuseria, Janssen and Schaefer](../references/bibliography.md#scuseria-1988) (4)–(6), (18)–(26), Tables I–II, for comparison | [M9](../notes/cc/m9-cc-notes.md) | [`CC-EQ-106`](../derivations/cc/cc.md#cc-eq-106), [`CC-EQ-107`](../derivations/cc/cc.md#cc-eq-107) | [`CC-EQ-018`](../formulation/cc/cc.md#cc-eq-018)–[`CC-EQ-021`](../formulation/cc/cc.md#cc-eq-021) | CC-TR-004, [`verify_cc.py`](../../tools/symbolic/verify_cc.py) | [Formulations](../design/cc.md#formulations) | [`closed_shell.cpp`](../../modules/cc/src/closed_shell.cpp) | [`test_closed_shell.cpp`](../../modules/cc/tests/test_closed_shell.cpp) | [Plan](../verification/cc.md#invariances), [record](../verification/cc.md#record-part-c) | Implemented (part C), reviewed and judged. Equations: Accepted by the owner on 2026-12-24; reviewed, judged, revised and rechecked 2026-12-24 by AI |
+| Norm, step, derivative, energy error | [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) (13.4.4)–(13.4.13); [Purvis and Bartlett](../references/bibliography.md#purvis-bartlett-1982) (17)–(19) and [Scuseria, Lee and Schaefer](../references/bibliography.md#scuseria-1986) Section 2 for comparison; independent derivation of the norm and the error | [M9](../notes/cc/m9-cc-notes.md) | [`CC-EQ-115`](../derivations/cc/cc.md#cc-eq-115) | [`CC-EQ-022`](../formulation/cc/cc.md#cc-eq-022)–[`CC-EQ-024`](../formulation/cc/cc.md#cc-eq-024) | CC-TR-002, [`verify_cc.py`](../../tools/symbolic/verify_cc.py) | [Solver](../design/cc.md#solver) | [`solver.hpp`](../../modules/cc/src/solver.hpp), norm and step in spin blocks; the derivative is not evaluated in M9 | [`test_solver.cpp`](../../modules/cc/tests/test_solver.cpp), [`test_molecules.cpp`](../../modules/cc/tests/test_molecules.cpp) | [Plan](../verification/cc.md#precision), [record](../verification/cc.md#record-part-b-second-step) | Solver implemented, reviewed and judged (part B, second step). Equations: Accepted by the owner on 2026-12-24; reviewed, judged, revised and rechecked 2026-12-24 by AI |
+| Frozen core, ROHF reference, semicanonical orbitals | Independent derivation; [Watts, Gauss and Bartlett](../references/bibliography.md#watts-1993) Section II, (55), (63) for comparison, Section V (p. 8726) for the order of semicanonical step and freezing with ROHF | [M9](../notes/cc/m9-cc-notes.md) | [`CC-EQ-108`](../derivations/cc/cc.md#cc-eq-108), [`CC-EQ-109`](../derivations/cc/cc.md#cc-eq-109), [`CC-EQ-119`](../derivations/cc/cc.md#cc-eq-119) | [`CC-EQ-025`](../formulation/cc/cc.md#cc-eq-025)–[`CC-EQ-027`](../formulation/cc/cc.md#cc-eq-027) | CC-TR-005, CC-TR-006, [`verify_cc.py`](../../tools/symbolic/verify_cc.py) | [Reference](../design/cc.md#reference) | [`scf_reference.cpp`](../../modules/cc/src/scf_reference.cpp), [`forbidden.cpp`](../../modules/cc/src/forbidden.cpp), [`scf.cpp`](../../modules/scf/src/scf.cpp) (`canonicalize`) | [`test_reference.cpp`](../../modules/cc/tests/test_reference.cpp), [`check_converged_oracle.py`](../../modules/cc/tests/check_converged_oracle.py), [`test_scf.cpp`](../../modules/scf/tests/test_scf.cpp) | [Plan](../verification/cc.md#invariances), [record](../verification/cc.md#record-part-d) | Mathematics and design accepted by the owner on 2026-12-24; reviewed, judged, revised and rechecked 2026-12-24 by AI; part D implemented, reviewed and judged |
+| Triples correction | [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) (14.6.49)–(14.6.64) for the closed shell without the Fock term, (14.4.65)–(14.4.71) and (14.6.6)–(14.6.9) for the orders with a Brillouin reference; [Raghavachari et al.](../references/bibliography.md#raghavachari-1989) (14), Table 1, and [Watts, Gauss and Bartlett](../references/bibliography.md#watts-1993) (16)–(29) and, for canonical RHF, [Rendell, Lee and Komornicki](../references/bibliography.md#rendell-1991) (3)–(18) for comparison; independent derivation | [M9](../notes/cc/m9-cc-notes.md) | [`CC-EQ-110`](../derivations/cc/cc.md#cc-eq-110)–[`CC-EQ-114`](../derivations/cc/cc.md#cc-eq-114), [`CC-EQ-120`](../derivations/cc/cc.md#cc-eq-120)–[`CC-EQ-122`](../derivations/cc/cc.md#cc-eq-122) | [`CC-EQ-028`](../formulation/cc/cc.md#cc-eq-028)–[`CC-EQ-034`](../formulation/cc/cc.md#cc-eq-034) | CC-TR-007 to CC-TR-009, [`verify_cc.py`](../../tools/symbolic/verify_cc.py) | [Triples](../design/cc.md#triples) | [`triples.cpp`](../../modules/cc/src/triples.cpp), [`triples.hpp`](../../modules/cc/src/triples.hpp) (range of the sums), [`memory.cpp`](../../modules/cc/src/memory.cpp) (plan) | [`test_triples.cpp`](../../modules/cc/tests/test_triples.cpp), [`triples_model.hpp`](../../modules/cc/tests/triples_model.hpp) ([`CC-EQ-030`](../formulation/cc/cc.md#cc-eq-030)), [`test_memory.cpp`](../../modules/cc/tests/test_memory.cpp), [`test_molecules.cpp`](../../modules/cc/tests/test_molecules.cpp), [`test_reference.cpp`](../../modules/cc/tests/test_reference.cpp), [`check_converged_oracle.py`](../../modules/cc/tests/check_converged_oracle.py) | [Plan](../verification/cc.md#order-test), [record](../verification/cc.md#record-part-e) | Implemented (part E), reviewed and judged. Equations: Accepted by the owner on 2026-12-24; reviewed, judged, revised and rechecked 2026-12-24 by AI |
+| Closed-shell singles diagnostic | [Lee and Taylor](../references/bibliography.md#lee-taylor-1989) (1); counting of amplitudes and electrons by MahoQC; [Jayatilaka and Lee](../references/bibliography.md#jayatilaka-1993) (50), (51) read, not used | [M9](../notes/cc/m9-cc-notes.md#t1-notes) | Definition | [`CC-EQ-036`](../formulation/cc/cc.md#cc-eq-036) | None | [Output](../design/cc.md#t1-diagnostic) | [`diagnostics.cpp`](../../modules/cc/src/diagnostics.cpp) | [`test_closed_shell.cpp`](../../modules/cc/tests/test_closed_shell.cpp) | [Plan](../verification/cc.md#invariances), [record](../verification/cc.md#record-part-c) | Implemented (part C), reviewed and judged. Equations: Accepted by the owner on 2026-12-24; reviewed, judged, revised and rechecked 2026-12-24 by AI |
+| Ladder from AO integrals | [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) (13.7.106)–(13.7.109) and [Koch et al.](../references/bibliography.md#koch-1996) (35)–(43) for the virtual pairs | [M9](../notes/cc/m9-cc-notes.md) | [Ladder](../derivations/cc/cc.md#ladder-derivation), [`CC-EQ-123`](../derivations/cc/cc.md#cc-eq-123) | [`CC-EQ-035`](../formulation/cc/cc.md#cc-eq-035) | CC-TR-010, [`verify_cc.py`](../../tools/symbolic/verify_cc.py) | [Interface](../design/cc.md#contraction-interface) | [`ao_backend.cpp`](../../modules/cc/src/ao_backend.cpp), contraction; [`residual.cpp`](../../modules/cc/src/residual.cpp), its use in spin blocks | [`test_contraction.cpp`](../../modules/cc/tests/test_contraction.cpp), [`test_dense_backend.cpp`](../../modules/cc/tests/test_dense_backend.cpp), [`test_residual.cpp`](../../modules/cc/tests/test_residual.cpp) | [Plan](../verification/cc.md#coverage), [record](../verification/cc.md#record-part-a-module), [record](../verification/cc.md#record-part-b-first-step) | Contraction and its use in the residual implemented, reviewed and judged. Equations accepted by the owner on 2026-12-24; reviewed, judged, revised and rechecked 2026-12-24 by AI |
+| Neutral interfaces: reference measurements and core selection, rank decision, bordered DIIS system | None new; extraction of the M3 and M6 code | None | Existing | [`MP2-EQ-008`](../formulation/mp2/mp2.md#mp2-eq-008), [`DII-EQ-002`](../formulation/scf/hartree-fock.md#dii-eq-002) | None new | [Neutral interfaces](../design/cc.md#neutral-interfaces) | [`reference.cpp`](../../modules/posthf/src/reference.cpp), [`rank.cpp`](../../modules/posthf/src/rank.cpp), [`extrapolation.cpp`](../../modules/scf/src/extrapolation.cpp) | [`test_reference.cpp`](../../modules/posthf/tests/test_reference.cpp), [`test_rank.cpp`](../../modules/posthf/tests/test_rank.cpp), [`test_extrapolation.cpp`](../../modules/scf/tests/test_extrapolation.cpp) | [Record](../verification/cc.md#record-part-a-first-step) | Implemented, reviewed and judged |
+| Amplitudes, contraction interface and backends | None new | None | Existing | [`CC-EQ-006`](../formulation/cc/cc.md#cc-eq-006), [`CC-EQ-012`](../formulation/cc/cc.md#cc-eq-012), [`CC-EQ-035`](../formulation/cc/cc.md#cc-eq-035) | None new | [Amplitudes](../design/cc.md#amplitudes), [interface](../design/cc.md#contraction-interface), [AO backend](../design/cc.md#ao-backend) | [`amplitudes.hpp`](../../modules/cc/include/mahoqc/cc/amplitudes.hpp), [`contraction.hpp`](../../modules/cc/include/mahoqc/cc/contraction.hpp), [`ao_backend.cpp`](../../modules/cc/src/ao_backend.cpp) | [`test_contraction.cpp`](../../modules/cc/tests/test_contraction.cpp), [`test_dense_backend.cpp`](../../modules/cc/tests/test_dense_backend.cpp), [`test_workspace.cpp`](../../modules/cc/tests/test_workspace.cpp) | [Record](../verification/cc.md#record-part-a-module) | Implemented, reviewed and judged |
+| Regression cases, samples, external comparison | [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) p. 673, [Watts, Gauss and Bartlett](../references/bibliography.md#watts-1993) Table I, [Bauschlicher and Taylor](../references/bibliography.md#bauschlicher-taylor-1986) Tables I–II (values) | [M9](../notes/cc/m9-cc-notes.md) | None new | [`CC-EQ-011`](../formulation/cc/cc.md#cc-eq-011), [`CC-EQ-022`](../formulation/cc/cc.md#cc-eq-022), [`CC-EQ-029`](../formulation/cc/cc.md#cc-eq-029), [`CC-EQ-036`](../formulation/cc/cc.md#cc-eq-036) | None new | [CC checks](../design/regression-harness.md#cc-checks) | [`cc_checks.py`](../../tools/mahoqc_regression/cc_checks.py), [`compare-cc.py`](../../tools/blackbox/compare-cc.py) | [Cases](../../regressions/M000009/README.md), [`test_regression_tools.py`](../../tests/test_regression_tools.py) | [Record](../verification/cc.md#record-part-g) | Implemented (part G), reviewed and judged; [corrections](../verification/cc.md#record-part-g-fixes) |
+
+2026-12-24: AI-assisted documentation only (Pi, Claude Opus 5.6), from the owner decisions of 2026-12-17 and 2026-12-24, the readings
+listed in the [M9 notes](../notes/cc/m9-cc-notes.md#sources-consulted), an earlier AI-assisted working draft whose statements were checked again, and the existing MahoQC
+equations. The four original papers were not available at that time. No other quantum chemistry program's source code was read, run or
+consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work. The
+[scratch checks](../notes/cc/m9-cc-notes.md#scratch-checks) lie outside the repository and are not verification evidence.
+
+2026-12-24, same day: the documents were reviewed by a separate AI agent (Pi, Claude Opus 5.6) and the findings judged by another (Pi, GPT 6.3 Astra); the verdict was
+acceptance with changes, not ready for part A as written. The changes were made by a fixer (Pi, Claude Opus 5.6), who derived [`CC-EQ-116`](../derivations/cc/cc.md#cc-eq-116) to [`CC-EQ-123`](../derivations/cc/cc.md#cc-eq-123),
+read the pages of MEST marked so in the [notes](../notes/cc/m9-cc-notes.md#sources-consulted) and ran separate scratch checks. At that time the revision had not been rechecked; nothing is implemented, and the
+owner has not accepted the documents. No other quantum chemistry program's source code was read, run or consulted in the revision.
+
+2026-12-24, second source reading: after the owner had supplied the four papers, a separate AI reader (Pi, GPT 6.3 Astra; not a human) compared them and selected sections of MEST with the
+documents on page images ([scope](../notes/cc/m9-cc-notes.md#sources-consulted), [result](../notes/cc/m9-cc-notes.md#paper-comparison)). The comparison records the component differences, the dual forms of
+the solve in orbitals that are not semicanonical, and the frozen-core convention. A fixer (Pi, Claude Opus 5.6) opened the pages concerned, checked the two printed differences in exact arithmetic
+outside the repository and entered the comparison. No equation, coefficient or ID changed. This is evidence of source fidelity only; mathematical and implementation checks remain separate. The program listing in Purvis and Bartlett was
+not read, and no other quantum chemistry program's source code was read, run or consulted.
+
+2026-12-24, further papers: the owner supplied eight more. The same AI reader (Pi, GPT 6.3 Astra) compared six of them with the documents on page images: [Stanton et al.](../references/bibliography.md#stanton-1991), [Scuseria, Janssen and Schaefer](../references/bibliography.md#scuseria-1988), [Rittby and Bartlett](../references/bibliography.md#rittby-1988),
+[Scuseria, Lee and Schaefer](../references/bibliography.md#scuseria-1986), [Rendell, Lee and Komornicki](../references/bibliography.md#rendell-1991) and [Lee and Taylor](../references/bibliography.md#lee-taylor-1989) ([result](../notes/cc/m9-cc-notes.md#paper-comparison)). No existing equation changed. A fixer (Pi, Claude Opus 5.6) opened the pages listed in the [notes](../notes/cc/m9-cc-notes.md#papers), those of
+[Jayatilaka and Lee](../references/bibliography.md#jayatilaka-1993) and [Bauschlicher and Taylor](../references/bibliography.md#bauschlicher-taylor-1986) included, added [`CC-EQ-036`](../formulation/cc/cc.md#cc-eq-036) and entered the [published CH2 energies](../verification/cc.md#published-ch2). Another AI agent (Claude) had reproduced these energies in a scratch calculation outside the repository.
+No program listing was read, and no other quantum chemistry program's source code was read, run or consulted.
+
+2026-12-24, core of ROHF: the owner decided that the semicanonical step precedes the freezing and that the core is taken for each spin, as [Watts, Gauss and Bartlett](../references/bibliography.md#watts-1993) (p. 8726) report for their own ROHF calculations and as M6 does for UHF. The paper gives no general rule and compares no programs; the choice of the lowest orbitals by number and the tests of gap and symmetry are MahoQC's. A fixer (Pi, Claude Opus 5.6) changed the text around [`CC-EQ-025`](../formulation/cc/cc.md#cc-eq-025) and [`CC-EQ-027`](../formulation/cc/cc.md#cc-eq-027), the derivation,
+the [design](../design/cc.md#reference) and the [plan](../verification/cc.md#mutations), and checked the folded equations with two different cores in exact arithmetic [outside the repository](../notes/cc/m9-cc-notes.md#scratch-checks). No displayed equation and no ID changed. No other quantum chemistry program's source code was read, run or consulted.
+
+2026-12-24, recheck: the AI judge (Pi, GPT 6.3 Astra) checked the revised documents; it found no wrong coefficient and asked for corrections. A fixer (Pi, Claude Opus 5.6) entered them. In displayed equations the two spin sums of [`CC-EQ-016`](../formulation/cc/cc.md#cc-eq-016) are
+now separate and [`CC-EQ-120`](../derivations/cc/cc.md#cc-eq-120) shows its factor $\lambda$; no ID changed. The frozen-core constants were checked in exact arithmetic [outside the repository](../notes/cc/m9-cc-notes.md#scratch-checks). The corrections themselves have not been rechecked. No other quantum chemistry program's source code was read, run or consulted.
+
+2026-12-24, part A, first step: Pi, Claude Opus 5.6 extracted the [neutral interfaces](../design/cc.md#neutral-interfaces) from the existing MahoQC code of M3 and M6, wrote their tests and compared the program outputs with the previous commit
+([record](../verification/cc.md#record-part-a-first-step)). Reviewed and judged [later](#cc-part-a-fixes). No equation, limit or reference value changed and no new literature was used. No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+2026-12-24, part A, module and backends: Pi, Claude Opus 5.6 wrote the module `cc` with [amplitudes](../design/cc.md#amplitudes), [interface](../design/cc.md#contraction-interface) and AO backend, and the dense backend and tests, from the accepted formulation and design
+([record](../verification/cc.md#record-part-a-module)). Reviewed and judged [later](#cc-part-a-fixes). No equation changed and no new literature was used. No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+2026-12-24, part A, verifier: Pi, Claude Opus 5.6 wrote [`cc-oracle.py`](../../tools/reference/cc-oracle.py) from the definitions [`CC-EQ-001`](../formulation/cc/cc.md#cc-eq-001)–[`CC-EQ-003`](../formulation/cc/cc.md#cc-eq-003), [`CC-EQ-030`](../formulation/cc/cc.md#cc-eq-030) and [`CC-EQ-112`](../derivations/cc/cc.md#cc-eq-112), the fixture [`cc-fixture.txt`](../../modules/cc/tests/data/cc-fixture.txt) and [`verify_cc.py`](../../tools/symbolic/verify_cc.py) from the formulation and the derivation. The same model wrote the revised documents, the C++ module and both programs, so the independence is one of method and not of author. Results are in the [record](../verification/cc.md#record-part-a-verifier). Reviewed and judged [later](#cc-part-a-fixes). No other quantum chemistry program's source code was read, run or consulted.
+
+<a id="cc-part-a-fixes"></a>
+2026-12-24, part A, review and corrections: reviewers Pi, Claude Opus 5.6; judge Pi, GPT 6.3 Astra; corrections Pi, Claude Opus 5.6 ([record](../verification/cc.md#record-part-a-fixes)). The corrected closed-shell cases, the new complex case and the [triple worked out by hand](../verification/cc.md#one-triple) follow from
+[`CC-EQ-030`](../formulation/cc/cc.md#cc-eq-030) and [`CC-EQ-112`](../derivations/cc/cc.md#cc-eq-112); the expected texts of the rank decision are those of the MahoQC code before the extraction. No equation, limit or production result changed and no new literature was used. Implementers, reviewers and fixer are the same model; only the judge is another one.
+The corrections were not reviewed again. No other quantum chemistry program's source code was read, run or consulted for the corrections; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+2026-12-25, part B, first step: Pi, Claude Opus 5.6 wrote the [residual and energy in spin blocks](../design/cc.md#residual) and the [memory plan](../design/cc.md#memory) from the accepted formulation and design, with their tests ([record](../verification/cc.md#record-part-b-first-step)). Reviewed and judged [later](#cc-part-b-fixes). No equation, plan number or fixture value changed and no new literature was used. The same model wrote the verifier, so the independence is one of method and not of author.
+No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+2026-12-25, part B, second step: Pi, Claude Opus 5.6 wrote the [solver](../design/cc.md#solver) with its DIIS and the RHF and UHF [references](../design/cc.md#reference) from the accepted formulation and design, with their tests and measurements ([record](../verification/cc.md#record-part-b-second-step)). Reviewed and judged [later](#cc-part-b-fixes). No equation, limit, default or fixture value changed and no new literature was used. The published water energies are those already recorded in the verification plan.
+The full CI roots come from the `ci` library and from the verifier, both written with AI assistance. No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+<a id="cc-part-b-fixes"></a>
+2026-12-25, part B, review and corrections: reviewers Pi, Claude Opus 5.6; judge Pi, GPT 6.3 Astra; corrections Pi, Claude Opus 5.6 ([record](../verification/cc.md#record-part-b-fixes)). Corrected were checks of shapes, of the SCF handover and of the gap limit, their order, and the trace of the solver, all from the accepted [design](../design/cc.md#reference); added were tests, among them the [comparison of the converged H3](../../modules/cc/tests/check_converged_oracle.py) with the verifier.
+No equation, limit, default, plan number, fixture value or result of valid data changed and no new literature was used. Implementers, reviewers and fixer are the same model; only the judge is another one. The corrections were not reviewed again. No other quantum chemistry program's source code was read, run or consulted for the corrections; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+2026-12-25, part C: Pi, Claude Opus 5.6 wrote the [closed-shell residual](../design/cc.md#closed-shell-residual) ([`CC-EQ-018`](../formulation/cc/cc.md#cc-eq-018)–[`CC-EQ-021`](../formulation/cc/cc.md#cc-eq-021)), its form of the solver ([`CC-EQ-022`](../formulation/cc/cc.md#cc-eq-022)) and [`t1_diagnostic`](../design/cc.md#t1-diagnostic) ([`CC-EQ-036`](../formulation/cc/cc.md#cc-eq-036)) from the accepted formulation and design, with their tests ([record](../verification/cc.md#record-part-c)). Reviewed and judged [later](#cc-part-c-fixes). No equation, limit, plan number or fixture value changed and no new literature was used.
+The same model wrote the verifier and the spin blocks used for comparison, so the independence is one of method and not of author. No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+<a id="cc-part-c-fixes"></a>
+2026-12-25, corrections of part C: a separate AI agent (Pi, Claude Opus 5.6) reviewed the part, another (Pi, GPT 6.3 Astra) judged the findings, and a fixer (Pi, Claude Opus 5.6) entered the corrections ([record](../verification/cc.md#record-part-c-fixes)). Implementer, reviewer and fixer are the same model. The corrections themselves have not been reviewed again.
+The owner decided on the same day that the default of `max_iterations` is 300 for MPFR and 100 for the other types; the [design](../design/cc.md#solver) was changed before the [code](../../modules/cc/include/mahoqc/cc/solver.hpp). No equation, threshold, plan number or fixture value changed and no new literature was used. No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+2026-12-25, part D: Pi, Claude Opus 5.6 wrote the ROHF [reference](../design/cc.md#reference) with the semicanonical step ([`CC-EQ-026`](../formulation/cc/cc.md#cc-eq-026), [`CC-EQ-027`](../formulation/cc/cc.md#cc-eq-027)), the frozen core ([`CC-EQ-006`](../formulation/cc/cc.md#cc-eq-006), [`CC-EQ-025`](../formulation/cc/cc.md#cc-eq-025)) and the [check of forbidden amplitudes](../design/cc.md#symmetry) from the accepted formulation and design, with their tests ([record](../verification/cc.md#record-part-d)). Reviewed and judged [later](#cc-part-d-fixes).
+The basis and geometries of CH2 in the test were typed from table I of [Bauschlicher and Taylor (1986)](../references/bibliography.md#bauschlicher-taylor-1986) and compared with the page image; the published energies are those already in the verification plan. No equation, limit, default or fixture value changed and no other literature was used. The same model wrote the verifier and the module, so the independence is one of method and not of author.
+No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+<a id="cc-part-d-fixes"></a>
+2026-12-25, corrections of part D: a separate AI agent (Pi, Claude Opus 5.6) reviewed the part, another (Pi, GPT 6.3 Astra) judged the findings, and a fixer (Pi, Claude Opus 5.6) entered the corrections ([record](../verification/cc.md#record-part-d-fixes)). Implementer, reviewer and fixer are the same model. The corrections themselves have not been reviewed again.
+They make arguments of the [reference](../design/cc.md#reference-part-d) explicit, test the structure of [labels](../design/scf.md) and the arguments of the [check of forbidden amplitudes](../design/cc.md#symmetry), and add tests. The C3 model of the tests was made up for its symmetry and is not taken from a source. No equation, limit, default or fixture value changed and no new literature was used. No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+2026-12-25, part E: Pi, Claude Opus 5.6 wrote the [triples correction](../design/cc.md#triples) in spin blocks ([`CC-EQ-028`](../formulation/cc/cc.md#cc-eq-028), [`CC-EQ-031`](../formulation/cc/cc.md#cc-eq-031), [`CC-EQ-032`](../formulation/cc/cc.md#cc-eq-032)) and for the closed shell ([`CC-EQ-033`](../formulation/cc/cc.md#cc-eq-033), [`CC-EQ-034`](../formulation/cc/cc.md#cc-eq-034)) with its memory plan, from the accepted formulation and design, with their tests and measurements ([record](../verification/cc.md#record-part-e)).
+The published energies of CH2 are those already in the verification plan. No equation, limit, plan number, default or fixture value changed and no new literature was used. The same model wrote the verifier, the module and the tests, so the independence is one of method and not of author. No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+2026-12-25, corrections of part E: a separate AI agent (Pi, GPT 6.3 Astra) reviewed the part, another (Pi, Claude Opus 5.6) judged the findings, and a fixer (Pi, Claude Opus 5.6) entered the corrections ([record](../verification/cc.md#record-part-e-fixes)). Implementer, judge and fixer are the same model. The corrections themselves have not been reviewed again.
+They make CCSD(T) [one public call](../design/cc.md#triples-interface) in the accepted order of failures, restrict the test of the denominators to the triples that are summed, and add tests. No equation, sum, plan number, limit, default or fixture value changed and no new literature was used. No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+<a id="cc-part-f"></a>
+2026-12-25, part F: Pi, Claude Opus 5.6 wrote the executable [`mahoqc-cc`](../../apps/cc/main.cpp) from the accepted [contract](../design/cc.md#executable-contract), its [manual page](../manual/mahoqc-cc.md), the summary of the amplitudes with the two parts of [`CC-EQ-022`](../formulation/cc/cc.md#cc-eq-022) in [`diagnostics.cpp`](../../modules/cc/src/diagnostics.cpp), and [`--version`](../design/runtime-model.md#version-option) for every executable, with their tests ([record](../verification/cc.md#record-part-f)).
+The SCF driver, the reader and the writer of the documents are those of the earlier milestones. The narrow exception from JSON-only output is an owner decision of 2026-12-24. No equation, limit, plan number, threshold or default changed and no new literature was used. No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+2026-12-25, corrections of part F: a separate AI agent (Pi, GPT 6.3 Astra) reviewed the part, another (Pi, Claude Opus 5.6) judged the findings, and a fixer (Pi, Claude Opus 5.6) entered the corrections ([record](../verification/cc.md#record-part-f-fixes)). Implementer, judge and fixer are the same model. The corrections themselves have not been reviewed again.
+They make the tests stricter and correct the documents. No production code changed except one comment; no equation, limit, plan number, threshold or default changed and no new literature was used. No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+<a id="cc-part-g"></a>
+2026-12-25, part G: Pi, Claude Opus 5.6 wrote the [regression cases](../../regressions/M000009/README.md) with their [checks](../../tools/mahoqc_regression/cc_checks.py), the [samples](../../samples/M000009/README.md) and the [external comparison](../../tools/blackbox/compare-cc.py), made the [calibrations](../verification/cc.md#binary32-residual) and read the manual again ([record](../verification/cc.md#record-part-g)).
+The self references come from the committed programs of `2304e03`; the external references are the published values of [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest), [Watts, Gauss and Bartlett](../references/bibliography.md#watts-1993) and [Bauschlicher and Taylor](../references/bibliography.md#bauschlicher-taylor-1986) already recorded in the [plan](../verification/cc.md#published-values). The checks rest on [`CC-EQ-011`](../formulation/cc/cc.md#cc-eq-011), [`CC-EQ-022`](../formulation/cc/cc.md#cc-eq-022), [`CC-EQ-029`](../formulation/cc/cc.md#cc-eq-029) and [`CC-EQ-036`](../formulation/cc/cc.md#cc-eq-036) and the accepted design.
+No equation, limit, plan number, threshold or default changed and no new literature was used. Of PySCF only the published documentation was read and the documented interface called. No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+2026-12-25, corrections of part G: a separate AI agent (Pi, GPT 6.3 Astra) reviewed the part, another (Pi, Claude Opus 5.6) judged the findings, and a fixer (Pi, Claude Opus 5.6) entered the corrections ([record](../verification/cc.md#record-part-g-fixes)). Implementer, judge and fixer are the same model. The corrections themselves have not been reviewed again.
+They make the checks and the guards of the external comparison stricter, give Li in binary32 one tolerance for each observable, estimated from [`CC-EQ-115`](../derivations/cc/cc.md#cc-eq-115), and correct the documents. No production code, equation, limit, plan number, threshold, default, self reference or external value changed and no new literature was used. No other quantum chemistry program's source code was read, run beyond the documented interface, or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+2026-12-26, after part G: Pi, Claude Opus 5.6 removed the cache of ranks from the [check of forbidden amplitudes](../design/cc.md#symmetry), whose size grew with the fourth power of the number of species, and added a test ([record](../verification/cc.md#rank-cache)). A separate AI agent (Pi, GPT 6.3 Astra) reviewed the change, another (Pi, Claude Opus 5.6) judged the findings, and a fixer (Pi, Claude Opus 5.6) entered the corrections, so that it is implemented, reviewed and judged. Implementer, judge and fixer are the same model. The corrections concern only the test and the record; they have not been reviewed again. The check now asks the rank decision of [`MP2-EQ-008`](../formulation/mp2/mp2.md#mp2-eq-008) in `posthf` directly.
+No equation, limit, plan number, threshold, default, message or reference changed and no new literature was used. In implementation, review and correction no other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work. The report of the judge names no such source, but makes no explicit statement on it.
+
+2026-12-26, default of `cc_residual`: Pi, Claude Opus 5.6 implemented the [owner's decision](../design/cc.md#default-cc-residual), $\max(8e^{3/4},32\,e\,n)$ hartree with $n$ retained spatial orbitals, in [`default_residual`](../../modules/cc/include/mahoqc/cc/solver.hpp) and [`mahoqc-cc`](../../apps/cc/input.hpp), with tests, measurements and the budgets of a regression case in binary32 ([record](../verification/cc.md#residual-default)). A separate AI agent (Pi, GPT 6.3 Astra) reviewed the change, another (Pi, Claude Opus 5.6) judged the findings, and a fixer (Pi, Claude Opus 5.6) entered the [corrections](../verification/cc.md#residual-default-fixes), so that it is implemented, reviewed and judged. Implementer, judge and fixer are the same model. The corrections concern only tests, comments and text; they have not been reviewed again.
+The factor 32 rests on MahoQC's own [measurements](../verification/cc.md#binary32-residual), not on a source or another program; the budgets are estimated from [`CC-EQ-115`](../derivations/cc/cc.md#cc-eq-115). Results of successful calculations change in binary32 with 14 or more orbitals only. In every type an error before the end of the SCF now leaves out the default of `cc_residual`. No equation, limit, plan number, other threshold or existing reference changed and no new literature was used. In implementation, review, judgement and correction no other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+2026-12-26, source reading at closure: an AI reader (Pi, GPT 6.3 Astra), not a human reader, compared page images of [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) and the twelve papers of M9 with the documents and the literature cases of `8e8f55d` ([result and limits](../verification/cc.md#source-fidelity)). It sampled the earlier equation comparisons and found no reason to change an equation or a reference value; the stopping rule and the budgets of the regression cases are choices of MahoQC. It asked for changes of citations and of the scope of statements, which Pi, Claude Opus 5.6 entered without opening the pages.
+This is evidence of source fidelity only, not a rerun of calculations and not a human review. The reader looked at selected constants in tests of MahoQC, but did not assess the implementation, and searched no network. No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+2026-12-26, closure: the whole suites were run by Claude Code; Pi, Claude Opus 5.6 ran the commands of the installation page and wrote the [closure record](../verification/cc.md#closure-run) and the status texts. A separate AI agent (Pi, GPT 6.3 Astra) reviewed the record and these texts, and another (Pi, Claude Opus 5.6) judged the findings and entered the corrections. Implementer, judge and fixer are the same model; the corrections have not been reviewed again. Only documents changed. No equation, code, test, reference value, default or limit changed and no other new literature was used. No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
 
 ## Gausslet line (G1)
 
@@ -631,6 +1099,9 @@ read.
 
 | Topic | External program | Inputs | Tool | Record | Result |
 | --- | --- | --- | --- | --- | --- |
+| M9 CCSD and CCSD(T) | PySCF 2.15.1 | [RHF water at two distances and N2, UHF NH2](../../regressions/M000009/README.md), all electrons and frozen core; cc-pVDZ and 6-31G, binary64, projected bohr | [Offline tool](../../tools/blackbox/compare-cc.py) | [Part G results](../verification/cc.md#external-cc-results) | Seven systems, five energies each, within fixed limits; ROHF not compared, because its treatment is not documented |
+| M8 density matrices of CI roots | PySCF 2.15.1 | RHF water (full CI, CASCI, CISD), ROHF O2 triplet; spherical STO-3G, binary64, projected bohr | [Offline tool](../../tools/blackbox/compare-rdm.py) | [Part F results](../verification/rdm.md#external-rdm-results) | Orders 1 and 2, orders 3 and 4 of water full CI and CASCI, occupations and lowest eigenvalues within fixed limits; transition matrices only through quantities unchanged by transposition; no T1, T2, T2' and no ROHF CISD |
+| M7 CI and FCIDUMP | PySCF 2.15.1 | RHF water, ROHF N and O2; spherical STO-3G, binary64, projected bohr | [Offline tool](../../tools/blackbox/compare-ci.py) | [Part G measurements](../verification/ci.md#external-ci) | Full CI, RHF CISD, both RHF CIS spectra, CASCI and full CI from the exported file within fixed limits; no ROHF CIS/CISD comparison |
 | M6 conventional MP2 | PySCF 2.15.1 | [RHF H2 and water (both freezes), UHF Li, OH and O2](../../regressions/M000006/README.md), spherical STO-3G, binary64 | [Offline tool](../../tools/blackbox/compare-mp2.py) | [Part E measurements](../verification/mp2.md#external-mp2) | Six matched HF, correlation, total, SS and OS comparisons within limits; individual AA and BB not compared externally |
 | M5 gradients, stationarity, Hessians and projected spectra | PySCF 2.15.1 | Water RHF, OH UHF and ROHF, spherical STO-3G, binary64 | [Offline tool](../../tools/blackbox/compare-gradients.py) | [Measurements and tightening](../verification/gradients.md#black-box-comparison-plan) | Final D8 limits met; preliminary ROHF difference miss recorded; optimized energies not compared |
 | Point groups, restricted labels, occupied spaces, energies and UHF spin (M4) | PySCF 2.15.1 | [Enabled M4 successes](../../regressions/M000004/README.md), projected bohr, binary64 | [Offline comparison](../../tools/blackbox/compare-symmetry.py) | [External evidence](../verification/symmetry.md#part-d-external-evidence) | Two standalone AO checks and 22 matched SCF comparisons; four different core starts recorded separately |

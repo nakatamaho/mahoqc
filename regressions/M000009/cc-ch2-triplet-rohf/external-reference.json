@@ -1,0 +1,40 @@
+{
+  "schema": {
+    "name": "mahoqc-external-reference",
+    "version": 1
+  },
+  "sources": [
+    {
+      "kind": "literature",
+      "reference": "watts-1993",
+      "location": "table I, p. 8727",
+      "quantities": [
+        {
+          "path": "results.cc.ccsd.total",
+          "value": "-39.044087",
+          "unit": "hartree",
+          "digits_reported": 8
+        },
+        {
+          "path": "results.cc.triples.total",
+          "value": "-39.045856",
+          "unit": "hartree",
+          "digits_reported": 8
+        }
+      ]
+    },
+    {
+      "kind": "literature",
+      "reference": "bauschlicher-taylor-1986",
+      "location": "table II",
+      "quantities": [
+        {
+          "path": "results.energy.total",
+          "value": "-38.927947",
+          "unit": "hartree",
+          "digits_reported": 8
+        }
+      ]
+    }
+  ]
+}

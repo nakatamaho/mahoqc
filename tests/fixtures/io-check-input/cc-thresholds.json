@@ -1,0 +1,12 @@
+{
+  "schema": { "name": "mahoqc-input", "version": 2 },
+  "system": {
+    "geometry": { "unit": "bohr", "atoms": [{ "element": "He", "position": [0, 0, 0] }] },
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "numerics": {
+    "scalar_type": "binary64",
+    "thresholds": { "cc_residual": 1e-9, "cc_energy_change": 1e-10 }
+  }
+}

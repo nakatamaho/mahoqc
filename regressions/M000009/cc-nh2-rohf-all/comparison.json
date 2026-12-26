@@ -1,0 +1,203 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-cc",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.energy.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10
+        }
+      },
+      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+    },
+    {
+      "path": "results.cc.reference_energy",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10
+        }
+      },
+      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+    },
+    {
+      "path": "results.cc.ccsd.correlation",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10
+        }
+      },
+      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+    },
+    {
+      "path": "results.cc.ccsd.singles",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10
+        }
+      },
+      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+    },
+    {
+      "path": "results.cc.ccsd.same_spin",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10
+        }
+      },
+      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+    },
+    {
+      "path": "results.cc.ccsd.opposite_spin",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10
+        }
+      },
+      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+    },
+    {
+      "path": "results.cc.ccsd.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10
+        }
+      },
+      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+    },
+    {
+      "path": "results.cc.triples.correction",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10
+        }
+      },
+      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+    },
+    {
+      "path": "results.cc.triples.connected",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10
+        }
+      },
+      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+    },
+    {
+      "path": "results.cc.triples.singles",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10
+        }
+      },
+      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+    },
+    {
+      "path": "results.cc.triples.fock",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10
+        }
+      },
+      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+    },
+    {
+      "path": "results.cc.triples.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10
+        }
+      },
+      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+    },
+    {
+      "path": "results.densities.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary64": 2.4e-10
+        }
+      },
+      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+    },
+    {
+      "path": "results.densities.alpha",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary64": 2.4e-10
+        }
+      },
+      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+    },
+    {
+      "path": "results.densities.beta",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary64": 2.4e-10
+        }
+      },
+      "justification": "Calibrated change detector, not a bound derived from CC-EQ-115: 16 times the default residual threshold, which equals that of the SCF gradient, rounded up. The error left by these stopping rules is of first order, with a factor that is not derived."
+    },
+    {
+      "path": "results.cc.alpha.active_occupied",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The active spaces are fixed by the input and the retained functions."
+    },
+    {
+      "path": "results.cc.alpha.active_virtual",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The active spaces are fixed by the input and the retained functions."
+    },
+    {
+      "path": "results.cc.beta.active_occupied",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The active spaces are fixed by the input and the retained functions."
+    },
+    {
+      "path": "results.cc.beta.active_virtual",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "The active spaces are fixed by the input and the retained functions."
+    }
+  ]
+}

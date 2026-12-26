@@ -1,0 +1,19 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-ci",
+  "speed": "fast",
+  "quantities": [],
+  "expected_errors": {
+    "binary64": {
+      "kind": "invalid_input",
+      "location": "ci.density.max_order",
+      "message_contains": [
+        "Expected 1 to 4"
+      ],
+      "justification": "Orders above four are not implemented."
+    }
+  }
+}

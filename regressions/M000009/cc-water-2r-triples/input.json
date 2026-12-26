@@ -1,0 +1,25 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {
+      "file": "../../molecules/water-mest-2r.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "basis": {
+    "name": "cc-pvdz"
+  },
+  "method": {
+    "name": "rhf"
+  },
+  "numerics": {
+    "scalar_type": "binary64"
+  },
+  "cc": {
+    "model": "ccsd(t)"
+  }
+}

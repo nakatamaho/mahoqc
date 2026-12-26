@@ -92,7 +92,9 @@ belong to the sources.
     determinants are total-spin eigenfunctions; (2.4.38) in general they are
     not (page image checked). Used for [`SPN-EQ-101`](../../derivations/ci/ci.md#spn-eq-101).
   - Chapter 10, pp. 441–442, (10.2.15)–(10.2.22): Brillouin theorem and the
-    generalized form for open shells. Pages 482–484, (10.8.25)–(10.8.29):
+    generalized spin-summed stationarity for open shells. The high-spin
+    specialization here allows the two closed–virtual couplings to cancel
+    without either vanishing. Pages 482–484, (10.8.25)–(10.8.29):
     inactive and active Fock matrices. Used for [`CI-EQ-101`](../../derivations/ci/ci.md#ci-eq-101)
     and [`CI-EQ-104`](../../derivations/ci/ci.md#ci-eq-104).
   - Chapter 11, pp. 523–531, (11.1.1)–(11.1.8), (11.2.1)–(11.2.27): CI model,
@@ -113,9 +115,11 @@ belong to the sources.
     [`SPN-EQ-106`](../../derivations/ci/ci.md#spn-eq-106). Pages 573–574:
     symmetry-broken CI. Rechecked on 2026-12-19 for the review: (11.3.13) is
     the CID energy of the noninteracting system, compared with the CISD
-    result of [`CI-EQ-107`](../../derivations/ci/ci.md#ci-eq-107).
-  - Chapter 12, p. 623 (page image checked on 2026-12-19): the inactive
-    Fock matrix (12.5.12) and the inactive energy (12.5.16), compared with
+    result of [`CI-EQ-107`](../../derivations/ci/ci.md#ci-eq-107) only on the
+    reference-connected branch isolated by fragment number and local parity.
+  - Chapter 12: the image check on 2026-12-19 covered p. 623. The independent
+    2026-12-22 reading locates the inactive Fock matrix (12.5.12) on printed
+    p. 622 and the inactive energy (12.5.16) on p. 623, compared with
     [`CI-EQ-101`](../../derivations/ci/ci.md#ci-eq-101).
 - [Loos (2026)](../../references/bibliography.md#loos-2026), pp. 36–41,
   (1.204)–(1.236): determinant rules for one- and two-electron operators,
@@ -132,19 +136,41 @@ belong to the sources.
   (1)–(16): full CI problem, determinant set with projection equal to the
   spin quantum number, string addressing. Page 79, (23)–(26): averaged
   exchange so that diagonal corrections keep spin, compared with
-  [`DAV-EQ-103`](../../derivations/ci/ci.md#dav-eq-103) after rearrangement.
+  [`DAV-EQ-103`](../../derivations/ci/ci.md#dav-eq-103) at maximal projection.
   Pages 80–81: namelist group `FCI` with `NORB`, `NELEC`, `MS2` (twice the
-  spin quantum number), `ISYM`, `ORBSYM` and program options; integral
-  records of a value and four indices, two-electron $(IJ|KL)$ when the
-  third index is nonzero, one-electron when only the first two are nonzero,
-  the core energy when all are zero; only unique nonzero integrals need be
-  given; the example header uses `$` delimiters and the namelist syntax is
-  stated to depend on the implementation; an uncorrelated orbital enters
-  through a core Fock operator and the core energy.
+  spin quantum number), `ISYM`, `ORBSYM` and program options. The example
+  uses `$` delimiters; syntax is implementation dependent. It replaces
+  one-body integrals with a core Fock operator. The scalar is documented
+  separately, not its decomposition or inclusion of nuclear repulsion;
+  see [`CI-EQ-101`](../../derivations/ci/ci.md#ci-eq-101) and
+  [`CI-EQ-002`](../../formulation/ci/ci.md#ci-eq-002) for MahoQC's choices.
   Only the record semantics of pp. 80–81 were taken. The program structure
   and the read loop printed on pp. 79–81 were not used; the converter and
   the Hamiltonian action are written from [`CI-EQ-007`](../../formulation/ci/ci.md#ci-eq-007)
   and the MahoQC derivation.
+
+<a id="interface-reading"></a>
+**Independent page-image reading, 2026-12-22.** Pi (OpenAI GPT-6.3 Astra),
+an AI second reader, checked MEST and Knowles and Handy (1989). The owner's
+[authorization](../../../SOURCE_INDEPENDENCE.md#interface-specifications-maintained-as-source)
+covered only printed interface facts on pp. 80–81 §3.3 of the latter. The
+description on p. 81 includes a printed program listing, which this reader read
+under that authorization for format facts only; no code was copied or
+translated. The MahoQC writer (`a1a1459`) predates this reading. The follow-up
+resolved the initial reservation about record layout: **ACCEPT**, no
+format discrepancy. After the `FCI` namelist each value precedes integers
+$I,J,K,L$. Nonzero $K$ (third integer) denotes a two-electron integral
+with chemists' pairs $IJ$ and $KL$. Otherwise $I$ (first integer)
+distinguishes one-body records (two orbital numbers then two zeros) from
+core energy (four zeros; `CORE` is also available in the namelist). EOF
+ends the data, not the scalar. Permutation duplicates and zeros may be
+omitted. [`CI-EQ-007`](../../formulation/ci/ci.md#ci-eq-007) and the
+[writer](../../../apps/fcidump/main.cpp) agree. The representatives,
+traversal, scalar last and omission only by symmetry among unique values
+(retaining allowed zeros) are local choices. So is `MS2` equal to
+$2\mathcal M_S$ rather than $2\mathcal S$ away from maximal projection.
+This was a static interface check, not an implementation reference or a
+[PySCF interoperability test](../../verification/ci.md#external-ci).
 
 Comparison remarks. MEST orders determinants with alpha before beta and
 uses chemists' integrals in (11.7.2), as MahoQC does; the MahoQC derivation
@@ -260,9 +286,14 @@ with SymPy in a scratch script; drafting evidence only, the
   determinant CIS for ROHF is not closed under $\hat{\mathcal S}^2$ and its
   roots would have nonintegral $\langle\hat{\mathcal S}^2\rangle$. A tolerance on
   $\langle\hat{\mathcal S}^2\rangle$ would then discard physical states rather
-  than select them. The documents use class sectors
-  ([`CI-EQ-102`](../../derivations/ci/ci.md#ci-eq-102)), which are spin complete
-  and invariant under the rotations that leave an ROHF solution unchanged.
+  than select them. A sector fixing six spin-resolved counts is invariant
+  under class rotations ([`CI-EQ-102`](../../derivations/ci/ci.md#ci-eq-102)),
+  but exchanging opposite spins across classes at zero projection can
+  change the sector. The level filters in [`CI-EQ-004`](../../formulation/ci/ci.md#ci-eq-004)
+  use summed class populations and retain whole configurations at fixed
+  projection and label. These unions are spin complete. Class rotations
+  preserve the unblocked space; within a block require symmetry-compatible
+  rotations. CIS excludes level zero only for reference spin.
   With every space spin complete, selection by spin is exact and the
   tolerance only detects numerical error.
 - Spin targeting. With $\mathcal M_S=\mathcal S$ (the default) only
@@ -270,7 +301,9 @@ with SymPy in a scratch script; drafting evidence only, the
   no deflation of lower spins, and the ordered projector is a product of
   contractions ([`SPN-EQ-105`](../../derivations/ci/ci.md#spn-eq-105)).
 - The configuration-averaged diagonal makes the preconditioner commute with
-  $\hat{\mathcal S}^2$; Knowles and Handy (1989) give the same average.
+  $\hat{\mathcal S}^2$; Knowles and Handy (1989) agree at $\mathcal M_S=\mathcal S$.
+  General fixed projection and omission of the open-pair term for $k<2$
+  are local to [`DAV-EQ-103`](../../derivations/ci/ci.md#dav-eq-103).
 
 <a id="proposals"></a>
 ## Design choices beyond the owner decisions

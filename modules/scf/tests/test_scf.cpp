@@ -655,7 +655,151 @@ template <class Real> void spin_fock_and_dropped() {
     check(reduce_overlap<Real>(s.view(), Real(1) / Real(4)).dropped.columns() == 0, "No dropped mode at full rank");
 }
 
+// The in-class step for a given operator (used by the semicanonical orbitals of
+// M9): f' = U^T f U is diagonal inside both classes, its diagonal is the energies,
+// and nothing is mixed between the classes or between species.
+template <class Real> void class_rotation() {
+    using Labels = std::vector<OrbitalLabel>;
+    const Real limit = Real(256) * scalar_traits<Real>::epsilon(); // n = 7, |f| near 10
+    const auto rotated = [](const Matrix<Real>& f, const Matrix<Real>& u) {
+        const Index n = f.rows();
+        Matrix<Real> right(n, n), out(n, n);
+        using enum linalg::Transpose;
+        linalg::multiply(none, none, Real(1), f, u, Real(0), right);
+        linalg::multiply(transpose, none, Real(1), u, right, Real(0), out);
+        return out;
+    };
+    const auto diagonal = [&](const Matrix<Real>& f, const ClassRotation<Real>& c, Index occupied) {
+        const auto g = rotated(f, c.rotation);
+        for (Index q = 0; q < f.rows(); ++q) {
+            for (Index p = 0; p < f.rows(); ++p) {
+                if ((p < occupied) == (q < occupied)) {
+                    close(g(p, q), p == q ? c.energies(p) : Real(0), limit);
+                } else {
+                    check(c.rotation(p, q) == Real(0), "classes are mixed");
+                }
+            }
+        }
+    };
+    // Without labels: two classes, ascending energies in each.
+    {
+        Matrix<Real> f(5, 5);
+        for (Index p = 0; p < 5; ++p) {
+            for (Index q = 0; q < 5; ++q) {
+                f(p, q) = Real(1) / Real(static_cast<int>(p + q + 1));
+            }
+            f(p, p) += Real(static_cast<int>((p * 3) % 5));
+        }
+        const auto c = canonicalize<Real>({}, f, 2, {}, "step");
+        diagonal(f, c, 2);
+        check(c.labels.empty() && c.energies(0) < c.energies(1) && c.energies(2) < c.energies(3) &&
+                  c.energies(3) < c.energies(4),
+              "class rotation: order");
+    }
+    // Species 0 of dimension one and species 1 of dimension two, two coupled copies
+    // of the second in the occupied class: one rotation for both rows.
+    {
+        const std::vector<SpeciesBlock> blocks{{1, 2, 0, false}, {2, 2, 2, false}};
+        const Labels labels{{1, 0, 0}, {1, 0, 1}, {0, 0, 0}, {1, 1, 0}, {1, 1, 1}, {0, 1, 0}};
+        Matrix<Real> f(6, 6);
+        for (Index p = 0; p < 6; ++p) {
+            f(p, p) =
+                Real(static_cast<int>(std::array{3, 3, 2, 1, 1, 9}[static_cast<std::size_t>(p)]));
+        }
+        f(0, 3) = f(3, 0) = f(1, 4) = f(4, 1) = Real(2);
+        const auto c = canonicalize<Real>(blocks, f, 5, labels, "step");
+        diagonal(f, c, 5);
+        // Eigenvalues 2 -+ sqrt(5) around the level 2 of species 0.
+        const std::array<std::size_t, 6> species{1, 1, 0, 1, 1, 0};
+        for (std::size_t j = 0; j < 6; ++j) {
+            check(c.labels[j].species == species[j], "class rotation: labels");
+        }
+        close(c.energies(0), Real(2) - math::sqrt(Real(5)), limit);
+        check(c.energies(0) == c.energies(1) && c.rotation(0, 0) == c.rotation(1, 1) &&
+                  c.rotation(3, 0) == c.rotation(4, 1) && c.rotation(0, 1) == Real(0) &&
+                  c.rotation(3, 0) != Real(0) && c.labels[1].row == 1 &&
+                  c.labels[3].copy != c.labels[0].copy,
+              "class rotation: partners");
+        rejects([&] { canonicalize<Real>(blocks, f, 4, labels, "step"); },
+                ErrorKind::internal_error, "");
+        rejects([&] { canonicalize<Real>({}, f, 5, labels, "step"); }, ErrorKind::internal_error,
+                "");
+        auto wrong = labels;
+        wrong[1].copy = 1;
+        rejects([&] { canonicalize<Real>(blocks, f, 5, wrong, "step"); }, ErrorKind::internal_error,
+                "");
+        wrong = labels;
+        wrong[5].species = 2;
+        rejects([&] { canonicalize<Real>(blocks, f, 5, wrong, "step"); }, ErrorKind::internal_error,
+                "");
+        // Each fault alone; consecutive rows of one species are not enough.
+        const auto bad = [&](const std::vector<SpeciesBlock>& b, const Labels& l) {
+            rejects([&] { canonicalize<Real>(b, f, 5, l, "step"); }, ErrorKind::internal_error, "");
+        };
+        const auto with = [&](std::size_t first, std::size_t last, Index copy) {
+            auto l = labels;
+            for (std::size_t j = first; j <= last; ++j) { l[j].copy = copy; }
+            return l;
+        };
+        bad(blocks, with(3, 4, 0)); // both rows: the second copy is the first again
+        bad(blocks, with(5, 5, 0)); // the same across the classes
+        bad(blocks, with(3, 4, -1));
+        bad(blocks, with(3, 4, 2));
+        wrong = labels;
+        std::swap(wrong[0], wrong[1]);
+        bad(blocks, wrong);
+        wrong = labels;
+        wrong[1].row = 0;
+        bad(blocks, wrong);
+        // Declared multiplicities and dimensions that are not those of the labels.
+        const Index huge = std::numeric_limits<Index>::max();
+        for (const Index copies : {Index(-1), Index(1), Index(3), huge}) {
+            bad({{1, 2, 0, false}, {2, copies, 2, false}}, labels);
+        }
+        bad({{1, 2, 0, false}, {2, 2, 2, false}, {1, 1, 6, false}}, labels);
+        for (const Index dimension : {Index(0), Index(1), Index(3), huge}) {
+            bad({{1, 2, 0, false}, {dimension, 2, 2, false}}, labels);
+        }
+        bad({{1, 2, 0, true}, {2, 2, 2, false}}, labels);
+        // Allowed: a species without a copy, copy numbers in any order.
+        auto permuted = labels;
+        for (const std::size_t j : {0U, 1U, 3U, 4U}) { permuted[j].copy = 1 - labels[j].copy; }
+        std::swap(permuted[2].copy, permuted[5].copy);
+        const auto same = canonicalize<Real>(
+            std::vector<SpeciesBlock>{{1, 2, 0, false}, {2, 2, 2, false}, {3, 0, 6, false}}, f, 5,
+            permuted, "step");
+        diagonal(f, same, 5);
+        close(same.energies(0), c.energies(0), limit);
+        // Every failure names the stage, also where shared routines do not know it.
+        f(0, 0) = f(1, 1) = Real(Real(0) / Real(0));
+        try {
+            canonicalize<Real>(blocks, f, 5, labels, "alpha step");
+            check(false, "class rotation: nonfinite operator accepted");
+        } catch (const Error& error) {
+            check(error.kind() == ErrorKind::numerical_failure &&
+                      std::string_view(error.what()) ==
+                          "SCF alpha step: nonfinite symmetry operator",
+                  error.what());
+        }
+    }
+    // SYM-EQ-110: a conjugate pair whose coupling is skew only.
+    {
+        const std::vector<SpeciesBlock> blocks{{2, 2, 0, true}};
+        const Labels labels{{0, 0, 0}, {0, 0, 1}, {0, 1, 0}, {0, 1, 1}};
+        Matrix<Real> f(4, 4);
+        f(0, 3) = f(3, 0) = Real(-1);
+        f(1, 2) = f(2, 1) = Real(1);
+        const auto c = canonicalize<Real>(blocks, f, 4, labels, "step");
+        diagonal(f, c, 4);
+        close(c.energies(0), Real(-1), limit);
+        close(c.energies(3), Real(1), limit);
+    }
+    check(canonicalize<Real>({}, Matrix<Real>(0, 0), 0, {}, "step").energies.size() == 0,
+          "class rotation: nothing");
+}
+
 template <class Real> void run() {
+    class_rotation<Real>();
     symmetry_models<Real>();
     orthogonalization_and_energy<Real>();
     final_class_diagonalization<Real>();

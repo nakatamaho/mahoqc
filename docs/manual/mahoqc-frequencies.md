@@ -1,6 +1,6 @@
 # `mahoqc-frequencies`
 
-Verified at M6
+Verified at M9
 
 See [M5 regressions](../../regressions/M000005/README.md) and the
 [external Hessian and wavenumber comparison](../verification/gradients.md#black-box-comparison-plan).

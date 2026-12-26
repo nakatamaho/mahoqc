@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent determinant verifier of milestone M7 (parts A and B).
+"""Independent determinant verifier of milestone M7 (parts A–C).
 
 docs/verification/ci.md, "Independent determinant verifier". The verifier
 works on determinants as bit patterns of spin orbitals in the global order of
@@ -38,7 +38,10 @@ Part A checks, against the dump written by `test_ci_spaces --dump`
 Part B supplies the typed tester with exact synthetic AO data and full-space
 operator matrices, without using DET-EQ-103, DET-EQ-105 or inactive folding.
 
+Part C brackets spin-resolved eigenvalues by exact characteristic polynomials.
+
 Usage:
+  ci-oracle.py --solver PATH_TO_test_ci_solver
   ci-oracle.py --hamiltonian PATH_TO_test_ci_hamiltonian PATH_TO_test_ci_spaces
   ci-oracle.py --check-dump PATH_TO_test_ci_spaces
   ci-oracle.py --check-dump-file DUMP.json
@@ -669,13 +672,184 @@ def check_hamiltonian(executable, cases):
           f"{sum(len(production_determinants(c))**2 for c in cases)} elements per type")
 
 
+# --- Part C: exact simple-root brackets ------------------------------------
+
+def spectrum(h, basis):
+    """Newton identities in rational kernel coordinates, then sign brackets."""
+    def multiply(a, b):
+        return [[sum(x * y for x, y in zip(row, col)) for col in zip(*b)] for row in a]
+
+    columns = list(zip(*basis))
+    image = multiply(h, columns)
+    a = multiply(inverse(multiply(basis, columns)), multiply(basis, image))
+    require(multiply(columns, a) == image, 'non-invariant spin kernel')
+    degree = len(a)
+    power, traces, coefficients = a, [], [Fraction(1)]
+    for k in range(1, degree + 1):
+        traces.append(sum(power[i][i] for i in range(degree)))
+        coefficients.append(-sum(c * t for c, t in zip(coefficients, reversed(traces))) / k)
+        power = multiply(power, a)
+
+    def sign(x):
+        value = coefficients[0]
+        for c in coefficients[1:]:
+            value = value * x + c
+        require(value != 0, 'root at a bracket endpoint')
+        return value > 0
+
+    bound = int(max(sum(map(abs, row)) for row in h)) + 1
+    roots = []
+    left = Fraction(-bound)
+    positive = sign(left)
+    for i in range(-64 * bound + 1, 64 * bound + 1):
+        right = Fraction(i, 64)
+        if sign(right) != positive:
+            lo, hi = left, right
+            for _ in range(300):
+                mid = (lo + hi) / 2
+                if sign(mid) == positive:
+                    lo = mid
+                else:
+                    hi = mid
+            roots.append((lo + hi) / 2)
+            positive = not positive
+        left = right
+    require(len(roots) == degree, 'not all simple roots bracketed')
+    return roots
+
+
+def check_solver(executable):
+    n = 4
+    _, h, g, _, _ = model_integrals([0] * n, Random(7200), False)
+    core = Fraction(-5, 4)
+    pairs = [(i, j) for i in range(n) for j in range(i + 1)]
+    data = [core, *h.values(), *(g[p + q] for k, p in enumerate(pairs) for q in pairs[:k+1])]
+    for singles in (False, True):
+        for spin in (0, 1):
+            dets = [d for d in all_determinants(n, 1, 1)
+                    if not singles or configuration(d, n)[0] == 1]
+            matrix = dense_hamiltonian(dets, n, core, h, g)
+            shifted = spin_matrix(dets, n, 'solver')
+            for i, row in enumerate(shifted):
+                row[i] -= 4 * spin * (spin + 1)
+            roots = spectrum(matrix, kernel(shifted))
+            data.extend([max(sum(map(abs, row)) for row in matrix), *roots])
+            print(f'ci-oracle: singles={singles}, spin={spin}: {len(roots)} disjoint brackets')
+    # Exact decimal expansion for dyadic inputs and bracket midpoints.
+    def decimal(x):
+        bits = x.denominator.bit_length() - 1
+        require(x.denominator == 2**bits, 'non-dyadic reference')
+        return f'{x.numerator * 5**bits}e-{bits}'
+
+    run = subprocess.run([executable, '--oracle'], input=' '.join(map(decimal, data)),
+                         text=True, check=False)
+    require(run.returncode == 0, f'solver tester exited {run.returncode}')
+
+
+def one_body(dets, n, matrix):
+    """CI-EQ-010 via DET-EQ-101 on full bit patterns, both spins."""
+    index = {d: i for i, d in enumerate(dets)}
+    out = [[0 for _ in dets] for _ in dets]
+    for j, d in enumerate(dets):
+        for p, q, spin in product(range(n), range(n), (0, n)):
+            result = act(d, [(True, spin+p), (False, spin+q)])
+            if result:
+                out[index[result[0]]][j] += result[1]*matrix[p][q]
+    return out
+
+
+def multiply(a, b):
+    return [[sum(x*y for x, y in zip(row, col)) for col in zip(*b)] for row in a]
+
+
+def angular_model(n, na, matrices, dets):
+    # Isotropic tensor with a=2, b=1. Check the full joint kernels, not
+    # just separate lists of spin and angular eigenvalues.
+    g = {(p, q, r, t): Fraction(2*(p == q and r == t) + (p == r and q == t)
+                                 + (p == t and q == r))
+         for p, q, r, t in product(range(n), repeat=4)}
+    h = dense_hamiltonian(dets, n, 0, {}, g)
+    spin = spin_matrix(dets, n, 'angular')
+    square = [[0 for _ in dets] for _ in dets]
+    for a in matrices:
+        require(all(a[i][j] == -a[j][i] for i, j in product(range(len(dets)), repeat=2)),
+                'generator adjoint')
+        for op in (h, spin):
+            require(multiply(a, op) == multiply(op, a), 'generator commutator')
+        for row, values in zip(square, multiply(a, a)):
+            for j, value in enumerate(values):
+                row[j] -= value
+    if n == 2:
+        expected = [(1, 8, 0, 1), (3, 0, 4, 2), (5, 0, 0, 1)]
+    elif na == 1:
+        expected = [(1, 8, 2, 3), (3, 0, 6, 5), (6, 0, 0, 1)]
+    else:
+        expected = [(3, 15, 0, 1), (6, 3, 6, 5), (8, 3, 2, 3)]
+    for energy, s4, value, count in expected:
+        rows = [[x - (target if i == j else 0) for j, x in enumerate(row)]
+                for op, target in ((h, energy), (spin, s4), (square, value))
+                for i, row in enumerate(op)]
+        require(len(dets)-rank(rows) == count, f'joint kernel {energy}, {s4}, {value}')
+    print(f'ci-oracle: n={n}, alpha={na}, (energy,4S^2,v,count)={expected}', flush=True)
+
+
+def check_angular(executable):
+    rng = Random(7300)
+    data = []
+    # Infinitesimal rotation of x,y,z and of the real d functions
+    # (x^2-y^2,2xy,xz,yz,2z^2-x^2-y^2) about z. Codes are coordinate flips.
+    for labels, na, nb, planes in [([1, 2], 1, 1, [(0, 1, 1)]),
+                                    ([1, 2, 4], 1, 1, [(1, 2, 1), (2, 0, 1), (0, 1, 1)]),
+                                    ([1, 2, 4], 2, 1, [(1, 2, 1), (2, 0, 1), (0, 1, 1)]),
+                                    ([0, 3, 5, 6, 0], 1, 0, [(0, 1, 2), (2, 3, 1)]),
+                                    ([0, 1, 2, 1, 3], 2, 2, [])]:
+        n = len(labels)
+        dets = list(all_determinants(n, na, nb))
+        matrices = []
+        for i, j, scale in planes:
+            a = [[0]*n for _ in range(n)]
+            a[j][i], a[i][j] = scale, -scale
+            if n == 5 and matrices:
+                a = [[x+y for x, y in zip(r, s)] for r, s in zip(a, matrices.pop())]
+            matrices.append(a)
+        if not planes:
+            a = [[rng.randrange(-5, 6) for _ in labels] for _ in labels]
+            matrices = [[[x-y for x, y in zip(r, s)] for r, s in zip(a, zip(*a))], a]
+        actions = [one_body(dets, n, a) for a in matrices]
+        if n < 4:
+            angular_model(n, na, actions, dets)
+        for a, action in zip(matrices, actions):
+            for code in sorted({label(d, labels) for d in dets}):
+                x = [rng.randrange(-7, 8) if label(d, labels) == code else 0 for d in dets]
+                y = [sum(c*z for c, z in zip(row, x)) for row in action]
+                data.extend([n, na, nb, code, *labels, *(v for row in a for v in row), len(dets)])
+                for d, c, z in zip(dets, x, y):
+                    data.extend([d, c, z])
+                data.append(sum(z*z for z in y))
+    run = subprocess.run([executable, '--oracle'], input=' '.join(map(str, data+[0])),
+                         text=True, check=False)
+    require(run.returncode == 0, f'angular tester exited {run.returncode}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument('--check-dump', metavar='EXECUTABLE')
     group.add_argument('--check-dump-file', metavar='JSON')
     group.add_argument('--hamiltonian', nargs=2, metavar=('TESTER', 'SPACES'))
+    group.add_argument('--solver', metavar='TESTER')
+    group.add_argument('--angular', metavar='TESTER')
     arguments = parser.parse_args()
+    if arguments.solver or arguments.angular:
+        try:
+            if arguments.angular:
+                check_angular(arguments.angular)
+            else:
+                check_solver(arguments.solver)
+        except Failure as failure:
+            print(f'ci-oracle: FAILED: {failure}', file=sys.stderr)
+            return 1
+        return 0
     if arguments.check_dump or arguments.hamiltonian:
         spaces = arguments.check_dump or arguments.hamiltonian[1]
         run = subprocess.run([spaces, '--dump'], capture_output=True, text=True, check=False)

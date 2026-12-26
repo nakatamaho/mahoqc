@@ -1,0 +1,19 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-ci",
+  "speed": "fast",
+  "quantities": [],
+  "expected_errors": {
+    "binary64": {
+      "kind": "invalid_input",
+      "location": "ci.density.write[1]",
+      "message_contains": [
+        "Expected an order in 1 to max_order"
+      ],
+      "justification": "Order 3 is not computed at the default maximum order 2."
+    }
+  }
+}

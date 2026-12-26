@@ -29,9 +29,11 @@
 #include <cstring>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace mahoqc::io {
@@ -78,6 +80,14 @@ std::vector<Index> read_shape(const JsonValue& value, const std::string& locatio
 
 JsonValue shape_value(std::span<const Index> shape);
 
+// Elements are encoded and written in blocks of this many bytes, so that a file is
+// never held in memory as a whole.
+inline constexpr std::size_t write_block_size = std::size_t{1} << 20;
+
+// The bytes of a buffer for `count` elements of at most `element` bytes each, with
+// the terminator of a string.
+Index buffer_bytes(Index count, Index element);
+
 // Whether `text` is 64 lower-case hexadecimal digits.
 bool is_sha256_hex(std::string_view text) noexcept;
 
@@ -104,12 +114,19 @@ class SideCarWriter {
   public:
     explicit SideCarWriter(const std::filesystem::path& path);
     ~SideCarWriter();
+    SideCarWriter(SideCarWriter&& other) noexcept;
     SideCarWriter(const SideCarWriter&) = delete;
     SideCarWriter& operator=(const SideCarWriter&) = delete;
 
     void write(std::string_view bytes);
-    // Renames the file to its final name and returns its SHA-256 in hex.
+    // Publish and return SHA-256 in hex. Exclusive creation refuses any
+    // existing directory entry with invalid_input at file.
     std::string commit();
+    std::string commit_exclusive();
+    // The two steps of commit(): close the complete temporary file and return its
+    // SHA-256; later give it its final name. Without publish() the file is removed.
+    std::string stage();
+    void publish();
 
   private:
     struct State;
@@ -267,7 +284,43 @@ void check_values(std::span<const Scalar> values, std::span<const Index> shape) 
     }
 }
 
+// Encodes `values` at the end of `block` and writes every full block.
+template <SupportedScalar Scalar>
+void write_elements(SideCarWriter& writer, std::string& block, std::span<const Scalar> values) {
+    for (const Scalar& value : values) {
+        append_element(block, value);
+        if (block.size() >= write_block_size) {
+            writer.write(block);
+            block.clear();
+        }
+    }
+}
+
+// The members of a description before `symmetry`.
+template <SupportedScalar Scalar>
+JsonValue file_description(std::span<const Index> shape, std::string_view unit,
+                           const std::filesystem::path& path) {
+    using Real = typename scalar_traits<Scalar>::real_type;
+    constexpr bool binary = stored_in_binary_file<Real>();
+    JsonValue result = JsonValue::object();
+    result.add("unit", JsonValue::string(unit));
+    result.add("shape", shape_value(shape));
+    result.add("file", JsonValue::string(path.filename().string()));
+    result.add("element_type", JsonValue::string(scalar_traits<Real>::name));
+    if constexpr (!binary) {
+        result.add("precision_bits", JsonValue::integer(scalar_traits<Real>::precision()));
+    }
+    result.add("complex", JsonValue::boolean(scalar_traits<Scalar>::is_complex));
+    if constexpr (binary) {
+        result.add("byte_order", JsonValue::string("little"));
+    }
+    return result;
+}
+
 } // namespace detail
+
+// Converters also stream a checksummed file through a temporary name.
+using CheckedFileWriter = detail::SideCarWriter;
 
 // An array quantity written inline:
 //
@@ -318,35 +371,88 @@ JsonValue side_car_array(std::span<const Scalar> values, std::span<const Index> 
         detail::side_car_path(output, quantity, binary ? "bin" : "txt");
 
     detail::SideCarWriter writer(path);
-    // Elements are encoded in blocks, so that the file is never held in memory
-    // as a whole.
-    constexpr std::size_t block_size = std::size_t{1} << 20;
     std::string block;
-    for (const Scalar& value : values) {
-        detail::append_element(block, value);
-        if (block.size() >= block_size) {
-            writer.write(block);
-            block.clear();
-        }
-    }
+    detail::write_elements<Scalar>(writer, block, values);
     writer.write(block);
     const std::string checksum = writer.commit();
 
-    JsonValue result = JsonValue::object();
-    result.add("unit", JsonValue::string(unit));
-    result.add("shape", detail::shape_value(shape));
-    result.add("file", JsonValue::string(path.filename().string()));
-    result.add("element_type", JsonValue::string(scalar_traits<Real>::name));
-    if constexpr (!binary) {
-        result.add("precision_bits", JsonValue::integer(scalar_traits<Real>::precision()));
-    }
-    result.add("complex", JsonValue::boolean(scalar_traits<Scalar>::is_complex));
-    if constexpr (binary) {
-        result.add("byte_order", JsonValue::string("little"));
-    }
+    JsonValue result = detail::file_description<Scalar>(shape, unit, path);
     result.add("symmetry", JsonValue::string("none"));
     result.add("sha256", JsonValue::string(checksum));
     return result;
+}
+
+// The layout `rdm_spin_blocks` of side-car-format.md.
+struct SpinBlockPacking {
+    Index order = 0;
+    Index orbitals = 0;
+};
+
+// A side-car file that is complete, closed and described, but still has its
+// temporary name. publish() gives it the final one; without it the file is removed
+// and an existing file of the final name stays as it is.
+class StagedSideCar {
+  public:
+    StagedSideCar(detail::SideCarWriter writer, JsonValue description)
+        : writer_(std::move(writer)), description_(std::move(description)) {}
+    const JsonValue& description() const& noexcept { return description_; }
+    void publish() { writer_.publish(); }
+
+  private:
+    detail::SideCarWriter writer_;
+    JsonValue description_;
+};
+
+// The most bytes that stage_side_car holds for an array of `count` elements.
+template <SupportedScalar Scalar> Index side_car_buffer_bytes(Index count) {
+    using Real = typename scalar_traits<Scalar>::real_type;
+    Index element = 0;
+    if constexpr (stored_in_binary_file<Real>()) {
+        element = static_cast<Index>(binary_element_size<Real>());
+    } else {
+        // Digits, two signs, the point, the `e`, an exponent of at most 19 digits
+        // and the character after the number.
+        element =
+            static_cast<Index>(mpfr_get_str_ndigits(10, scalar_traits<Real>::precision())) + 24;
+    }
+    return detail::buffer_bytes(count, scalar_traits<Scalar>::is_complex ? 2 * element : element);
+}
+
+// As side_car_array, but stops before the final name. The elements are those of
+// `pieces`, one after another. With `packing` the description names the layout
+// `rdm_spin_blocks`; that the shape fits it is the responsibility of the caller.
+template <SupportedScalar Scalar>
+StagedSideCar stage_side_car(std::span<const std::span<const Scalar>> pieces,
+                             std::span<const Index> shape, std::string_view unit,
+                             std::string_view quantity, const OutputOptions& output,
+                             const std::optional<SpinBlockPacking>& packing = {}) {
+    using Real = typename scalar_traits<Scalar>::real_type;
+    Index count = 0;
+    for (const auto& piece : pieces) {
+        count += static_cast<Index>(piece.size());
+    }
+    if (detail::element_count_of_shape(shape) != count) {
+        throw Error(ErrorKind::internal_error, "io: a staged array does not fit its shape");
+    }
+    const std::filesystem::path path =
+        detail::side_car_path(output, quantity, stored_in_binary_file<Real>() ? "bin" : "txt");
+    detail::SideCarWriter writer(path);
+    std::string block;
+    block.reserve(static_cast<std::size_t>(side_car_buffer_bytes<Scalar>(count) - 1));
+    for (const auto& piece : pieces) {
+        detail::write_elements<Scalar>(writer, block, piece);
+    }
+    writer.write(block);
+    const std::string checksum = writer.stage();
+    JsonValue description = detail::file_description<Scalar>(shape, unit, path);
+    description.add("symmetry", JsonValue::string(packing ? "rdm_spin_blocks" : "none"));
+    if (packing) {
+        JsonValue& member = description.add("packing", JsonValue::object());
+        member.add("order", JsonValue::integer(packing->order));
+        member.add("orbitals", JsonValue::integer(packing->orbitals));
+    }
+    description.add("sha256", JsonValue::string(checksum));
+    return StagedSideCar(std::move(writer), std::move(description));
 }
 
 // An array quantity inline when it has at most `output.inline_limit` elements,
@@ -366,8 +472,8 @@ JsonValue array_quantity(std::span<const Scalar> values, std::span<const Index> 
 // writer; the descriptor's format fields still describe the unchanged bytes.
 inline JsonValue archive_side_car(const JsonValue& descriptor, std::string_view bytes,
                                   std::string_view quantity, const OutputOptions& output) {
-    const auto path = detail::side_car_path(output, quantity,
-                                           descriptor.find("byte_order") ? "bin" : "txt");
+    const auto path =
+        detail::side_car_path(output, quantity, descriptor.find("byte_order") ? "bin" : "txt");
     detail::SideCarWriter writer(path);
     writer.write(bytes);
     const auto checksum = writer.commit();
@@ -398,8 +504,9 @@ inline JsonValue archive_side_car(const JsonValue& descriptor, std::string_view 
 // when the file cannot be read.
 template <SupportedScalar Scalar>
 ArrayData<Scalar> read_array_with_bytes(const JsonValue& description, const std::string& location,
-                                       const std::filesystem::path& directory,
-                                       std::string_view expected_unit, std::string* verified_bytes) {
+                                        const std::filesystem::path& directory,
+                                        std::string_view expected_unit,
+                                        std::string* verified_bytes) {
     using Real = typename scalar_traits<Scalar>::real_type;
     constexpr bool is_complex = scalar_traits<Scalar>::is_complex;
     constexpr bool binary = stored_in_binary_file<Real>();
@@ -532,14 +639,16 @@ ArrayData<Scalar> read_array_with_bytes(const JsonValue& description, const std:
     std::string bytes =
         detail::read_side_car_file(directory, name, expected_size, checksum, file_location);
     result.values = detail::decode_elements<Scalar>(bytes, count, file_location);
-    if (verified_bytes != nullptr) { *verified_bytes = std::move(bytes); }
+    if (verified_bytes != nullptr) {
+        *verified_bytes = std::move(bytes);
+    }
     return result;
 }
 
 template <SupportedScalar Scalar>
 ArrayData<Scalar> read_array(const JsonValue& description, const std::string& location,
-                            const std::filesystem::path& directory,
-                            std::string_view expected_unit) {
+                             const std::filesystem::path& directory,
+                             std::string_view expected_unit) {
     return read_array_with_bytes<Scalar>(description, location, directory, expected_unit, nullptr);
 }
 

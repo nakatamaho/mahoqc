@@ -38,7 +38,13 @@ mathematics in [`../formulation/`](../formulation/README.md).
   `posthf` and `mahoqc-mp2` (M6).
 - [`ci.md`](ci.md): determinant CI, the `ci` module, `mahoqc-ci`, full-group
   labels and the integral-file converter `mahoqc-fcidump` (M7, reviewed and
-  judged; awaiting owner approval).
+  judged, accepted by the owner on 2026-12-23).
+- [`rdm.md`](rdm.md): the `rdm` module, density matrices of CI roots and
+  `ci.density` in `mahoqc-ci` (M8, accepted by the owner on 2026-12-23; part A
+  implemented, reviewed and judged on 2026-12-23; parts B and C
+  likewise; parts D, E and F implemented, reviewed and judged on 2026-12-24; closed on 2026-12-24).
+- [`cc.md`](cc.md): the `cc` module, its contraction interface, solver and triples, and
+  `mahoqc-cc` (M9; documents accepted by the owner on 2026-12-24; implemented, reviewed and judged, parts A to G and two later changes; closed on 2026-12-26).
 - [`gausslet.md`](gausslet.md): uniform one-dimensional basis library,
   angle solver and precision contract (G0).
 - [`gausslet-integrals.md`](gausslet-integrals.md): map, integrals, pair factors and

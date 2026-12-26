@@ -127,6 +127,19 @@ void multiply_validated(Transpose transpose_left, Transpose transpose_right, con
                   result.data(), result.leading_dimension());
 }
 
+// The documented minimum workspace is max(1, 3n - 1); the larger of the minimum
+// and the reported optimum is used. A query reads and writes only `query`, which
+// Vector creates with the precision of the process.
+template <typename Real>
+Index eigen_workspace_size(Index order, Real* matrix, Index leading_dimension, Real* eigenvalues) {
+    const Index minimum_size = std::max(Index{1}, checked_product(3, order) - 1);
+    Vector<Real> query(1);
+    check_status(
+        backend::syev('V', 'L', order, matrix, leading_dimension, eigenvalues, query.data(), -1),
+        "syev workspace query");
+    return std::max(minimum_size, backend::workspace_size_to_index(query(0)));
+}
+
 template <typename Real>
 void symmetric_eigen_validated(MatrixView<Real> matrix, VectorView<Real> eigenvalues) {
     const Index order = matrix.rows();
@@ -159,15 +172,8 @@ void symmetric_eigen_validated(MatrixView<Real> matrix, VectorView<Real> eigenva
         fail("linalg: symmetric_eigen: the matrix and the eigenvalues share memory");
     }
 
-    // Workspace query. The documented minimum size is max(1, 3n - 1); the
-    // larger of the minimum and the reported optimum is allocated. Vector
-    // creates its elements with the precision of the process.
-    Vector<Real> query(1);
-    check_status(backend::syev('V', 'L', order, matrix.data(), matrix.leading_dimension(),
-                               eigenvalues.data(), query.data(), -1),
-                 "syev workspace query");
-    const Index minimum_size = std::max(Index{1}, checked_product(3, order) - 1);
-    const Index workspace_size = std::max(minimum_size, backend::workspace_size_to_index(query(0)));
+    const Index workspace_size =
+        eigen_workspace_size(order, matrix.data(), matrix.leading_dimension(), eigenvalues.data());
     Vector<Real> workspace(workspace_size);
 
     check_status(backend::syev('V', 'L', order, matrix.data(), matrix.leading_dimension(),

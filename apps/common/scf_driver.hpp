@@ -51,6 +51,8 @@
 
 #include <unistd.h>
 
+#include "version.hpp"
+
 #if !defined(MAHOQC_RELATIVE_DATA_PATH)
 #error "MAHOQC_RELATIVE_DATA_PATH must be defined by the build (cmake/MahoqcInstallDirs.cmake)"
 #endif
@@ -137,6 +139,9 @@ mahoqc::io::JsonValue run(std::string_view argument, mahoqc::io::OutputParts& pa
 // The main program of an executable built on the SCF: the JSON document on
 // standard output, the exit status, and the error document of any failure.
 template <class Extension> int scf_driver_main(int argc, char** argv, const Extension& extension) {
+    if (const std::optional<int> status = mahoqc::app::answer_version(argc, argv, program_name)) {
+        return *status;
+    }
     const std::chrono::system_clock::time_point started = std::chrono::system_clock::now();
     const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
 

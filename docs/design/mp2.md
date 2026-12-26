@@ -123,6 +123,12 @@ both reference gaps before either cut, and both cuts before gathering.
 A split partner copy takes diagnostic precedence over a small separation
 at that same cut. Keep the measured gaps distinct from the common gate.
 
+The measurements and the core selection are public and neutral in
+[`reference.hpp`](../../modules/posthf/include/mahoqc/posthf/reference.hpp)
+since M9 (clarified in implementation (M9 part A); [contract](cc.md#neutral-interfaces)).
+The MP2 caller keeps the validation, limits, order, texts and paths stated
+here, and still accepts only RHF and UHF.
+
 Per-task compensated sums are indexed by first-hole ID, not by the
 current batch. Use the Kahan update (subtract the stored rounding error
 from the next term, add, then recover the rounding error from the increment)
@@ -203,7 +209,10 @@ outwards. Require upper width bound below one and exactly one integer in
 the **closed** interval intersected with zero through the checked product
 of dimensions. Reject ambiguity or inconsistency; prune only rank zero.
 This models empirical M4 trace accuracy, not a proof, general interval
-library or detector of arbitrary corruptions.
+library or detector of arbitrary corruptions. The decision is public in
+[`rank.hpp`](../../modules/posthf/include/mahoqc/posthf/rank.hpp) and returns
+a neutral status, which MP2 turns into its errors (clarified in implementation
+(M9 part A); [contract](cc.md#neutral-interfaces)).
 
 ## Fused transformation and energy schedule
 
@@ -240,6 +249,9 @@ backend, Abelian shortcut or dense OVOV post-filter.
    order per task, never batch subtotals. Combine SS, then OS, then HF.
    Require identical energy bits across widths in the [same one-thread context](runtime-model.md#reproducibility),
    without repeating prefixes. No cross-mode or cross-library bit promise.
+   A range refusal can depend on the width: a batch decides which failing
+   element is met first, and a wider one can form same-spin elements that
+   no energy term needs.
 
 Count each visited edge once: $K$ products per output entry. At each depth
 unpruned species and first-hole batches partition the corresponding dense
@@ -276,7 +288,11 @@ original spin-local column and four ordered ID lists. Unchanged AO slots
 have identity lists. Each quarter returns a separately owned exact-size
 array; a shared live-byte counter follows allocation and destruction, not
 visits to the final leaf. For MPFR count whole significand limbs at process
-precision, not the allocator header. On this path each live count scales
+precision and the word in which MPFR keeps their number, the
+[size defined in `core`](scalar-types.md#stored-size), but not the header of
+the allocator. This was corrected on 2026-12-24 (owner decision; reviewed
+and judged on 2026-12-24): the word had been taken for an allocator header and left out.
+Binary types are unchanged. On this path each live count scales
 linearly with the clipped first width, so integer division by the width-one
 peak suffices. The individual quarter operations remain available to part B
 for shared prefixes; a single-path plan is not a multi-leaf plan.

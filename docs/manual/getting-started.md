@@ -1,6 +1,6 @@
 # Getting started: RHF water from start to end
 
-Verified at M6
+Verified at M9
 
 This page runs a restricted Hartree–Fock calculation on water in the STO-3G
 basis, reads the result, enables point-group symmetry, and restarts from the
@@ -29,7 +29,9 @@ export PATH="$PWD/build/dev/bin:$PATH"
 ```
 
 The basis-set data is found automatically next to the executables
-([Installation](installation.md#basis-set-data)).
+([Installation](installation.md#basis-set-data)). To see which version you have, run
+any of them with `--version` and nothing else, for example `mahoqc-scf --version`
+([form of the line](input-document.md#version)).
 
 <a id="2-copy-the-sample"></a>
 ## 2. Copy the sample
@@ -236,6 +238,15 @@ jq '.results | [.energy.total.value, .mp2.correlation.value, .mp2.total.value]' 
 See the [frozen-core sample](../../samples/M000006/mp2-water-frozen/README.md)
 for a different active space at the same geometry.
 
+[`mahoqc-cc`](mahoqc-cc.md) takes the same input for coupled cluster. Without a `cc`
+object it computes CCSD with all electrons; here with the triples correction:
+
+```bash
+jq '.output.prefix = "water-cc" | .cc = {model:"ccsd(t)"}' sym.json > cc-input.json
+mahoqc-cc cc-input.json > cc-result.json
+jq '.results.cc | [.reference_energy.value, .ccsd.total.value, .triples.total.value]' cc-result.json
+```
+
 For normal modes, copy the [optimized water sample](../../samples/M000005/freq-rhf-water-sto3g/README.md)
 into its own directory and run there:
 
@@ -251,6 +262,13 @@ Keep the `hessian` and `normal_modes` files. See
 <a id="next-steps"></a>
 ## Next steps
 
+- For correlation beyond HF, try [water full CI](../../samples/M000007/ci-fci-water/README.md)
+  or [water CASCI and FCIDUMP export](../../samples/M000007/ci-fcidump/README.md).
+  Read `results.ci.roots` for CI energies, not `results.energy.total`.
+- For coupled cluster, try [water](../../samples/M000009/cc-water-rhf/README.md), with a [frozen core](../../samples/M000009/cc-water-frozen/README.md),
+  and the radical NH2 by [UHF](../../samples/M000009/cc-nh2-uhf/README.md) and [ROHF](../../samples/M000009/cc-nh2-rohf/README.md).
+- For density matrices of CI roots, try [water full CI](../../samples/M000008/density-fci-water/README.md);
+  the [CASCI example](../../samples/M000008/density-casci-water/README.md) reads single elements from the files.
 - Other methods: the UHF and ROHF samples in
   [`samples/M000003/`](../../samples/M000003/README.md).
 - Higher precision: set `"scalar_type": "binary128"` or `"mpfr"` in a full

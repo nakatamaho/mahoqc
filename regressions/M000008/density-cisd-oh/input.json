@@ -1,0 +1,33 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {
+      "file": "../../molecules/oh.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 2
+  },
+  "basis": {
+    "name": "sto-3g"
+  },
+  "method": {
+    "name": "rohf"
+  },
+  "numerics": {
+    "scalar_type": "binary64"
+  },
+  "ci": {
+    "method": "cisd",
+    "twice_ms": 1,
+    "density": {
+      "max_order": 3,
+      "write": [
+        1,
+        3
+      ]
+    }
+  }
+}

@@ -143,49 +143,6 @@ appears suspiciously similar to identifiable external source code MUST NOT be
 merged. Return to the MahoQC formulation and independently rewrite the affected
 work.
 
-### Delegating work to external agents (`pi`)
-
-The owner may ask for work to be delegated to the `pi` agent and names the
-model and effort for each role (for example "implementer, reviewer and judge:
-pi gpt-6.3-astra medium"). The orchestrating agent then runs it as follows.
-
-- Model: `--model openai/gpt-6.3-astra --thinking medium` (or what the owner
-  names). Use the `openai` provider, not `openai-codex`, which often stalls
-  without output.
-- Progress: always run with `--mode json` and redirect the event stream to a
-  file outside the tracked tree (an ignored or private scratch directory).
-  Messages and tool calls are written as they happen, so a stalled run is
-  noticed early; `pi -p` without `--mode json` prints nothing until it ends.
-- Run in the background with a time limit (`timeout <seconds> pi -p ...`, or
-  a watchdog wrapper that also restarts a run with no activity), at
-  `nice -n 19` on a shared host, one heavy job (build or whole test suite) at
-  a time. Stop only the processes you started.
-- Every run starts from a written brief. The brief names the files and
-  directories the run may create or edit, the scratch and report locations,
-  the documents to obey (this file, `SOURCE_INDEPENDENCE.md`, the milestone
-  documents) and the checks to run, and forbids commits, pushes and every
-  other state-changing Git command. Briefs, event logs and reports are
-  private records: no private path or private record goes into a tracked
-  file.
-- Implementer: implements the brief within its file scope, runs the
-  prescribed checks once per build configuration, and writes a report of what
-  was run, failures and retries, remaining issues and owner questions.
-- Reviewer: read-only (`--exclude-tools edit,write`; it may write only its
-  findings file and scratch). Findings carry a severity (blocker, major,
-  minor, nit), `file:line`, evidence and a proposed change, and the review
-  ends with a verdict: ACCEPT, ACCEPT WITH MINOR CHANGES or REJECT.
-- Judge: decides APPLY, DEFER or REJECT for every finding, with a reason, and
-  lists owner questions separately. It either applies the APPLY items within
-  the same file scope and reruns the checks, or writes a fix brief for a
-  separate implementer run; it states READY or NOT READY.
-- The orchestrating agent verifies the result itself before reporting it to
-  the owner: it reads the diff, runs the repository checks and the tests
-  selected by the rules under "Regression suite" in every required
-  configuration, and scans for private paths and copied material. It commits
-  only as the owner has asked (the owner's
-  standing arrangement for the current line), and every push needs the
-  owner's explicit approval.
-
 ### Default rule
 
 When in doubt, do not guess, do not consult another quantum chemistry
@@ -723,7 +680,9 @@ algorithm without explicit authorization. Clean, auditable milestone order is
 part of MahoQC's provenance model.
 
 [`ROADMAP.md`](ROADMAP.md) is the authority on milestone order, scope, and exit
-criteria.
+criteria. The closing commit of a milestone removes `-dev` from the line
+`set(MAHOQC_MILESTONE ...)` of the top-level `CMakeLists.txt` and is tagged with
+its version text ([closing a milestone](ROADMAP.md#closing-a-milestone)).
 
 ## Architecture decisions
 
@@ -751,9 +710,11 @@ The following decisions are binding. Their detailed form is specified in
   implemented in MahoQC. No functional library is used.
 - Each module has an executable that reads JSON and writes JSON. Large arrays
   are written to binary side-car files described by the JSON output. Standard
-  output carries JSON only. The schema is defined by MahoQC and is the
-  authoritative format. QCSchema and FCIDUMP are supported through converters
-  outside the modules, written from their specifications.
+  output carries JSON only, with one exception (owner decision, 2026-12-24):
+  `--version` given alone is the only output that is not JSON. The schema is
+  defined by MahoQC and is the authoritative format. QCSchema and FCIDUMP are
+  supported through converters outside the modules, written from their
+  specifications.
 
 ## Regression suite
 
@@ -781,23 +742,73 @@ In particular:
 - a change that alters numbers MUST state its cause and size in the commit that
   regenerates the references.
 
-Which tests run when (owner decisions of 2026-12-21 and 2026-12-23): for each
-part of a milestone (the implementer's run, a fix run and the orchestrator's
-verification), every required local build configuration runs only the tests of
-that part. If the part changes existing code, the tests that cover the changed
-places run as well: the tests of the changed module, and of the modules and
-programs that use the changed interface or behaviour. The report names the
-selected tests, the changed existing files and the reason for the selection. A
-changed place without a test gets one. A change of shared build files, compiler
-options or dependencies that can affect every module counts as a change of all
-of them; registering a new module or test does not.
+A milestone is implemented in parts (part A, part B, ...). During a milestone,
+the local test runs of each part, its fixes and its verification are limited to
 
-The whole suite, regressions included, runs once per configuration at the end
-of each milestone, before the owner accepts it. GitHub CI still runs its suites
-and the regressions on every push to `main` and every pull request. A part that
-changes existing program outputs on purpose, or must show that they did not
-change, compares them with the previous commit by a direct output comparison
-rather than through the regression suite.
+- the tests of the part itself; and
+- if the part changes existing code, the tests of that code.
+
+They run in every build configuration, selected with `ctest -R <pattern>`. Do
+not run the other tests or any regression test (CTest names `regression:*`) per
+part. A part that changes the code of existing programs also compares their
+outputs with the previous commit over the regression and sample inputs. The
+whole suites, regression tests included, run locally in every configuration
+once, at milestone closure. The CI still runs its full jobs on every push.
+
+## Delegating to external agents (Pi)
+
+The owner may ask for work to be delegated to the Pi coding agent, naming the
+model and effort for each role (for example "implementer, reviewer and judge:
+Pi gpt-6.3-astra medium"). The agent that orchestrates the delegation runs it
+as follows.
+
+- **Model.** Use the model and thinking level the owner named, for example
+  `--model openai/gpt-6.3-astra --thinking medium`. For OpenAI models use the
+  `openai` provider, not `openai-codex`, which often stalls without output.
+- **Progress.** Run with `--mode json` and redirect the output to a file in a
+  scratch directory outside the repository (for example `<scratch>/pi/<role>.jsonl`).
+  The events (messages, tool calls) are written as they happen, so a stalled run
+  is noticed early; `pi -p` without `--mode json` prints nothing until the end.
+- **Background and limits.** Run in the background with a wall-clock limit (for
+  example `timeout 3600 pi -p ...`), under `nice -n 19` on a shared host, and
+  stop only the processes you started. A run that shows no activity for a long
+  time may be restarted; the restarted run is told that partial work may be in
+  the working tree.
+- **Briefs.** Every brief is self-contained and written in English. It names the
+  repository state (commit and uncommitted work), the files the agent may create
+  or edit, its scratch directory and its report file. It forbids commits,
+  pushes, staging, stashes and every other Git state change. It requires this
+  file, `SOURCE_INDEPENDENCE.md` and the documents of the current milestone,
+  forbids reading another quantum chemistry program's source, and states the
+  verification to run (the build configurations, the tests of the part and of
+  the existing code it changes, never whole suites before milestone closure (see
+  "Regression suite"), the repository checks, mutation evidence for new tests,
+  unchanged outputs of existing programs whose code changes) and the test-time
+  and host-load rules. No brief, report or repository file may contain a private
+  path or a link to private material.
+- **Roles.**
+  - *Implementer:* works from the brief within the named files, leaves the work
+    uncommitted and reports what was run, failures and retries, remaining
+    issues and any decision the owner must make.
+  - *Reviewer:* read-only (`--exclude-tools edit,write`; it may write only its
+    findings file and scratch files). It reports findings with a severity
+    (blocker / major / minor / nit), a `file:line` location, evidence and a
+    proposed change, appending as it goes, and ends with a verdict (ACCEPT /
+    ACCEPT WITH MINOR CHANGES / REJECT). It may run focused tests and its own
+    mutations on scratch copies, never a whole suite or a rebuild of shared
+    build trees.
+  - *Judge:* decides APPLY / DEFER / REJECT for each finding with a one-line
+    reason and lists every question for the owner separately. The APPLY items
+    are made within the same file scope, by the judge or by a fix run from a
+    self-contained fix brief the judge writes; the checks are then rerun and
+    the result is stated as READY / NOT READY.
+- **Verification and commits.** The orchestrating agent verifies the result
+  itself (reads the diff, runs the repository checks and, in every required
+  build configuration, the tests named in "Regression suite", and scans for
+  private paths) before reporting it to the owner. It records the AI assistance in the provenance
+  documents. It commits only when the owner's workflow or an explicit request
+  allows it, and pushes to the public repository only with the owner's explicit
+  approval.
 
 ## Commits, hooks, CI, and failures
 

@@ -23,6 +23,10 @@ template <RealScalar Scalar> class DenseTwoElectron final : public TwoElectronSo
     // Copy one value per orbit, in CI-EQ-108 compound pair order.
     DenseTwoElectron(Index n, linalg::ConstVectorView<Scalar> unique);
     Index dimension() const noexcept override { return n_; }
+    // Unpacked, first index fastest, for the integral side-car only.
+    std::span<const Scalar> values() const {
+        return {values_.data(), static_cast<std::size_t>(values_.size())};
+    }
     IntegralSymmetry symmetry() const noexcept override { return IntegralSymmetry::real_eightfold; }
     Scalar value(Index p, Index q, Index r, Index s) const override;
     void pair_slice(Index p, Index q, linalg::MatrixView<Scalar> out) const override;
@@ -46,6 +50,14 @@ ActiveHamiltonian<Scalar> inactive_fock(const scf::ScfProblem<Scalar>& problem,
                                         linalg::ConstMatrixView<Scalar> inactive,
                                         linalg::ConstMatrixView<Scalar> active,
                                         const TwoElectronSource<Scalar>& source, bool compensated);
+
+// CI-EQ-010 for an arbitrary one-body matrix. Both spaces must borrow
+// the same strings and use the same model and spin. Tables cover the union
+// of their groups; input and output coefficient views must not overlap.
+template <RealScalar Scalar>
+void apply_one_body(const CiSpace& from, const CiSpace& to, const Replacements& replacements,
+                    linalg::ConstMatrixView<Scalar> matrix, linalg::ConstVectorView<Scalar> c,
+                    linalg::VectorView<Scalar> y);
 
 // DET-EQ-003. The coefficient views must not overlap.
 template <RealScalar Scalar>

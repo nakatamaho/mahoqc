@@ -1,0 +1,183 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {
+      "file": "../../molecules/ch2-singlet.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "basis": {
+    "shells": [
+      {
+        "atom": 0,
+        "angular_momentum": 0,
+        "exponents": [
+          "4232.61",
+          "634.882",
+          "146.097",
+          "42.4974",
+          "14.1892",
+          "1.9666"
+        ],
+        "coefficients": [
+          "0.002029",
+          "0.015535",
+          "0.075411",
+          "0.257121",
+          "0.596555",
+          "0.242517"
+        ]
+      },
+      {
+        "atom": 0,
+        "angular_momentum": 0,
+        "exponents": [
+          "5.1477"
+        ],
+        "coefficients": [
+          "1"
+        ]
+      },
+      {
+        "atom": 0,
+        "angular_momentum": 0,
+        "exponents": [
+          "0.4962"
+        ],
+        "coefficients": [
+          "1"
+        ]
+      },
+      {
+        "atom": 0,
+        "angular_momentum": 0,
+        "exponents": [
+          "0.1533"
+        ],
+        "coefficients": [
+          "1"
+        ]
+      },
+      {
+        "atom": 0,
+        "angular_momentum": 1,
+        "exponents": [
+          "18.1557",
+          "3.9864",
+          "1.1429",
+          "0.3594"
+        ],
+        "coefficients": [
+          "0.018534",
+          "0.115442",
+          "0.386206",
+          "0.640089"
+        ]
+      },
+      {
+        "atom": 0,
+        "angular_momentum": 1,
+        "exponents": [
+          "0.1146"
+        ],
+        "coefficients": [
+          "1"
+        ]
+      },
+      {
+        "atom": 0,
+        "angular_momentum": 2,
+        "exponents": [
+          "0.51"
+        ],
+        "coefficients": [
+          "1"
+        ]
+      },
+      {
+        "atom": 1,
+        "angular_momentum": 0,
+        "exponents": [
+          "19.2406",
+          "2.8992",
+          "0.6534"
+        ],
+        "coefficients": [
+          "0.032828",
+          "0.231208",
+          "0.817238"
+        ]
+      },
+      {
+        "atom": 1,
+        "angular_momentum": 0,
+        "exponents": [
+          "0.1776"
+        ],
+        "coefficients": [
+          "1"
+        ]
+      },
+      {
+        "atom": 1,
+        "angular_momentum": 1,
+        "exponents": [
+          "1.0"
+        ],
+        "coefficients": [
+          "1"
+        ]
+      },
+      {
+        "atom": 2,
+        "angular_momentum": 0,
+        "exponents": [
+          "19.2406",
+          "2.8992",
+          "0.6534"
+        ],
+        "coefficients": [
+          "0.032828",
+          "0.231208",
+          "0.817238"
+        ]
+      },
+      {
+        "atom": 2,
+        "angular_momentum": 0,
+        "exponents": [
+          "0.1776"
+        ],
+        "coefficients": [
+          "1"
+        ]
+      },
+      {
+        "atom": 2,
+        "angular_momentum": 1,
+        "exponents": [
+          "1.0"
+        ],
+        "coefficients": [
+          "1"
+        ]
+      }
+    ],
+    "functions": "cartesian"
+  },
+  "method": {
+    "name": "rhf"
+  },
+  "numerics": {
+    "scalar_type": "binary64"
+  },
+  "cc": {
+    "model": "ccsd(t)",
+    "frozen_core": 1,
+    "formulation": "spin_orbital"
+  }
+}

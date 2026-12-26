@@ -1,0 +1,19 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-ci",
+  "speed": "fast",
+  "quantities": [],
+  "expected_errors": {
+    "binary64": {
+      "kind": "unsupported",
+      "location": "method.name",
+      "message_contains": [
+        "RHF or ROHF"
+      ],
+      "justification": "UHF does not supply a common restricted orbital set."
+    }
+  }
+}

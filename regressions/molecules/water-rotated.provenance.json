@@ -1,0 +1,9 @@
+{
+  "schema": {
+    "name": "mahoqc-molecule-provenance",
+    "version": 1
+  },
+  "kind": "constructed",
+  "description": "From water.xyz: rotate actively about y then z, each time with cosine 3/5 and sine 4/5. Exact decimal coordinates in angstrom.",
+  "reference": null
+}

@@ -1,7 +1,7 @@
 # Determinant configuration interaction
 
-M7 normative specification, reviewed and judged on 2026-12-19; awaiting
-owner approval. See [notation](../notation.md#ci-notation), the
+M7 normative specification, reviewed and judged on 2026-12-19;
+accepted by the owner on 2026-12-23. See [notation](../notation.md#ci-notation), the
 [derivation](../../derivations/ci/ci.md), the [design](../../design/ci.md),
 the [verification plan](../../verification/ci.md) and the
 [working notes](../../notes/ci/m7-ci-notes.md). All energies are in hartree.
@@ -280,8 +280,12 @@ $$
 $$
 
 Each set is restricted to the requested $N^{\mathcal A}_{\sigma}$ and target
-label; every set is a union of sectors, hence spin complete and invariant
-under rotations within each class ([`CI-EQ-102`](../../derivations/ci/ci.md#ci-eq-102)).
+label. The level filters use spin-summed class populations, so the selected
+unions retain whole configurations at fixed projection and label. This
+ensures spin completeness, unlike fixation of six spin-resolved class counts
+alone. Class rotations preserve the unblocked space; for an individual block
+restrict them to symmetry-compatible rotations
+([`CI-EQ-102`](../../derivations/ci/ci.md#ci-eq-102)).
 CASCI and full CI differ only in their orbital partition.
 
 The CIS model is defined as the span of the sectors with $L\le1$ with the
@@ -470,8 +474,9 @@ null.
 2. **Restriction rule.** For every other $\mathcal G\ne\mathcal H$, and only
    when all labels are solved, roots of all labels and one spin are grouped
    into clusters by the cluster tolerance; a cluster is labelled by a species
-   of $\mathcal G$ when exactly one species restricts to its multiset of
-   Abelian labels and no sum of two or more species does. With
+   of $\mathcal G$ only with coverage as defined below, when exactly one
+   species restricts to its multiset of Abelian labels and no sum of two
+   or more species does. With
    $\mathcal G=\mathcal H$ the Abelian label is the full-group label. The
    rule labels nondegenerate states and some pairs, but its reach is small:
    E and T species of cubic groups give null (for example T1g and T2g of Oh
@@ -479,6 +484,17 @@ null.
    as A1g+A2g), and so do most degenerate patterns of the continuous groups
    when the angular route does not apply (Πg and Φg of D∞h both restrict to
    B2g+B3g, Δg to the multiset of Σg+ plus Σg−).
+
+**Finite coverage, clarified in implementation (M7 part E)** (owner decision
+2026-12-22, E-05). Symmetry off and $\mathcal G=\mathcal H$ use direct
+mapping. Otherwise, for finite parents, let $w$ be the common cluster width
+and $E$ the highest returned energy in an adjacent-gap cluster. For every
+label of this spin, including labels absent from the cluster, require all
+states returned (including known zero count) or a bound $B$ with $B-E>w$.
+Use the first omitted energy of this spin for dense and the highest returned
+energy for Davidson, all at the same restored origin. An omitted state at
+$E+w$ could still join the cluster. Missing or insufficient evidence leaves
+that entire cluster null; assess lower clusters separately.
 
 <a id="angular-momentum-route"></a>
 ### Angular-momentum route
@@ -575,7 +591,18 @@ $$
 n_{\Gamma}(\mathcal L)=\tfrac14\left(2\mathcal L+1+(-1)^{\mathcal L}(4\delta_{\Gamma}-1)\right)>0 .
 $$
 
-- If the first condition fails the label is null and $v$ is reported. The
+**Eigenvector applicability, clarified in implementation (M7 part E)**
+(owner decision 2026-12-22, E-04). An expectation can be an admissible
+value even for a mixture. By [`CI-EQ-010`](#ci-eq-010) the squared observable
+is $\hat O=\sum_{k\in\mathcal K}\hat A_k^T\hat A_k$ on the real source block.
+For each final unit vector $x$, including returned singletons and the results
+of [`CI-EQ-013`](#ci-eq-013), require $\rho=\|\hat Ox-vx\|_2\le\tau_{\mathrm{ang}}$
+in that whole block, using [`CI-EQ-011`](#ci-eq-011), not the nearest integer
+spectrum value. Failure retains $v$ with null number and name, before any
+symmetry consistency test; it is not a solver failure.
+
+- If the first condition of [`CI-EQ-012`](#ci-eq-012) fails the label is
+  null and $v$ is reported. The
   tolerance $\tau_{\mathrm{ang}}$ is a [design threshold](../../design/ci.md#thresholds),
   derived like $\tau_{\mathcal S^2}$ and calibrated in part E.
 - If $v$ is accepted but the second (linear) or third (atom) condition
@@ -603,9 +630,10 @@ $$
 $X'_{\nu}$ holds the columns whose eigenvalue $g$ is assigned to the
 admissible value $\nu$; the resolved roots are $X'_{\nu}W_{\nu}$ with energies
 $\tilde E_{\nu}$, exact for an invariant cluster subspace by the same argument
-as for spin ([`CI-EQ-111`](../../derivations/ci/ci.md#ci-eq-111)). If the last
-computed root of a block belongs to a cluster, the cluster may be incomplete
-and its members get null labels. The two components of a Π or Δ state lie
+as for spin ([`CI-EQ-111`](../../derivations/ci/ci.md#ci-eq-111)). A final
+nonsingleton cluster at a truncation of the spin spectrum is left unrotated
+with null labels. A returned singleton is tested directly,
+not presumed to be isolated. The two components of a Π or Δ state lie
 in different blocks of $\mathcal H$ with equal energies and equal $v$.
 
 ## Integral file

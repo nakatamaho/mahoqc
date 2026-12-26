@@ -1,0 +1,27 @@
+{
+  "schema": {
+    "name": "mahoqc-external-reference",
+    "version": 1
+  },
+  "sources": [
+    {
+      "kind": "literature",
+      "reference": "watts-1993",
+      "location": "table I, p. 8727",
+      "quantities": [
+        {
+          "path": "results.cc.ccsd.total",
+          "value": "-39.044170",
+          "unit": "hartree",
+          "digits_reported": 8
+        },
+        {
+          "path": "results.cc.triples.total",
+          "value": "-39.045900",
+          "unit": "hartree",
+          "digits_reported": 8
+        }
+      ]
+    }
+  ]
+}

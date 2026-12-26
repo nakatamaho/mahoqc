@@ -1,20 +1,26 @@
 # Configuration interaction: the `ci` module, `mahoqc-ci` and the integral-file converter
 
-Status: reviewed and judged on 2026-12-19 for milestone M7; awaiting owner
-approval. Part A (strings, blocks, replacement tables, spin operators and
+Status: accepted and normative for milestone M7 (reviewed and judged on
+2026-12-19, accepted by the owner on 2026-12-23). Part A (strings, blocks,
+replacement tables, spin operators and
 projector) is implemented, with the
 [clarifications of part A](#clarified-in-implementation-m7-part-a). Part B
-implements the [Hamiltonian](#hamiltonian-action); parts C–G are not implemented. The
+implements the [Hamiltonian](#hamiltonian-action); part C adds the
+[eigensolvers](#eigensolvers). Part D adds the [orbital partition](#ci-part-d).
+Part E adds [full-group labels](#ci-part-e). Part F adds [both executables](#ci-part-f).
+Part G adds [regressions](../verification/ci.md#regression-cases),
+[samples](../../samples/M000007/README.md) and the
+[external comparison](../verification/ci.md#external-ci). The
 [owner decisions of 2026-12-19](../notes/ci/m7-ci-notes.md#scope), the
 [owner decisions on the review](../notes/ci/m7-ci-notes.md#owner-decisions-on-the-review)
 of the same day and the design constraint of 2026-12-17 are binding. The
 other choices here were settled in review on 2026-12-19 and are listed in
 the [notes](../notes/ci/m7-ci-notes.md#decisions-on-the-open-questions);
-numerical defaults that are still to be measured are marked "calibrated in
-part C" or "calibrated in part E". The mathematics is in the
+see the [part C calibration](../verification/ci.md#part-c-results) for solver
+defaults. See also the [angular checks](../verification/ci.md#angular-momentum-checks). The mathematics is in the
 [formulation](../formulation/ci/ci.md) and the [derivation](../derivations/ci/ci.md);
-this document does not redefine it. Evidence is planned in the
-[verification plan](../verification/ci.md).
+this document does not redefine it. See the
+[verification record](../verification/ci.md) for evidence.
 
 ## Modules and dependencies
 
@@ -26,6 +32,8 @@ this document does not redefine it. Evidence is planned in the
   full CI) without the MP2 code. Registered in `architecture.md` in part A,
   which links only `core` and `linalg`; `scf`, `symmetry` and `posthf` join
   with the parts that use them (clarified in implementation (M7 part A)).
+  From M8 part B on it also depends on the public headers of `rdm`, for the
+  [construction of density matrices](rdm.md) from CI vectors.
 - `posthf` gains a small public header `mahoqc/posthf/transform.hpp` with
   `posthf::transform_active(problem, columns, memory_mib)`. It transforms the
   AO repulsion integrals of an `scf::ScfProblem` to the given orthonormal
@@ -74,8 +82,9 @@ shares none of these components.
 
 ## Data types and API
 
-All quantum-chemistry types are templated over `Scalar`, with energies,
-thresholds and $\langle\hat{\mathcal S}^2\rangle$ in `RealOf<Scalar>`. M7
+Quantum-chemistry types are templated over the working scalar. Energies,
+thresholds and $\langle\hat{\mathcal S}^2\rangle$ are real; see the
+[real-only eigensolver carrier](#complex-scalars). M7
 instantiates the real scalar types of the [scalar policy](scalar-types.md)
 only (binary32, binary64, enabled binary128, MPFR). No bare floating-point
 literal appears in templated code; indices are the signed `Index` of
@@ -131,9 +140,10 @@ literal appears in templated code; indices are the signed `Index` of
   group, in group order (class key, then label catalogue order). This fixes
   the coefficient order of every vector. Image spaces are `CiSpace` objects
   of the same model and spin for the image labels.
-- `ci::Problem<Scalar>` bundles the partition, Hamiltonian, model, spin,
-  projection and target label; `ci::solve(problem, options)` returns an owning
-  `ci::Result<Scalar>` with roots, diagnostics and vectors. Lower calls are
+- Clarified in implementation (M7 part F): the driver holds the partition
+  and Hamiltonian and builds a `CiSpace` per target. `ci::solve_block`
+  returns an owning `ci::BlockResult<Scalar>` with roots, diagnostics and
+  vectors; no duplicate `Problem`/`Result` wrapper. Lower calls are
   public for M8 and tests: `apply_hamiltonian(space, replacements, ham, c, y)`,
   `apply_spin_squared(space, replacements, c, y)`,
   `project_spin(space, replacements, twice_spin, c)` (see
@@ -284,7 +294,9 @@ the target label.
   check symmetry to the metric allowance, diagonalize all of it, form
   clusters and apply the joint resolution of
   [`CI-EQ-006`](../formulation/ci/ci.md#ci-eq-006) to every cluster, keep the
-  lowest roots of the requested spin.
+  lowest roots of the requested spin. All of it runs on
+  $\hat H_{\mathcal A}-E_{\mathrm{shift}}$ with the shift defined for Davidson
+  below (since the [backend fix](#dense-shift)).
 - **Davidson** (`davidson`, or `auto` above the dense limit): the subspace
   method of [`DAV-EQ-001`](../formulation/ci/ci.md#dav-eq-001) and
   [`DAV-EQ-002`](../formulation/ci/ci.md#dav-eq-002), run on
@@ -318,6 +330,85 @@ the target label.
 - The Davidson routine lives in `linalg` and only sees callbacks; it does
   not know that a projector is a spin projector.
 
+### Solver details (clarified in implementation (M7 part C))
+
+- [`solve_block(space, replacements, ham, options)`](../../modules/ci/include/mahoqc/ci/solver.hpp)
+  takes one explicit label
+  and the spin of the space. The driver will handle `all` and precharge
+  storage in F. `SolverOptions` takes the M3 default gradient and energy
+  thresholds as the residual and change defaults. Explicit values must
+  be finite and at least one working spacing at one in hartree; smaller
+  tolerances are refused, not silently raised. The [generic real solver](../../modules/linalg/include/mahoqc/linalg/davidson.hpp)
+  accepts a shifted action, diagonal
+  view, optional projector and streamed candidate vectors. Subtract the
+  shift from the core **before** multiplying and accumulating, not from a
+  rounded product. Test energy changes before restoring the offset; retain
+  the shifted Ritz value for the fresh residual too.
+- A projected zero cannot be normalized. Screen the projection against
+  the original norm as well as screening twice-orthogonalized vectors
+  against their projected norm. Orthogonalize against the entire basis,
+  including converged directions; append surviving corrections in root
+  order up to capacity. At capacity solve once before restarting, reuse
+  product storage for retained vectors and rebuild their images. Cap
+  storage by the projected dimension. If all residuals pass but a previous
+  value is absent or the change test fails, repeat Rayleigh–Ritz without
+  expansion to confirm stationarity. Stagnation concerns a nonempty set
+  of failed residuals with no surviving correction. As with any restricted
+  start, residual convergence cannot certify absence of a lower root in
+  an invariant subspace unseen by the guesses.
+- Dense symmetry uses the [M4 gate](symmetry.md#arithmetic-gates) at block
+  dimension times the larger of one and the largest absolute matrix entry,
+  on the largest absolute skew difference. Cluster by consecutive gaps
+  (inclusive) over the whole sorted block before spin selection, using the
+  largest fresh residual and absolute energy there. A singleton already
+  spans its spin and energy group; check its spin too. Sort again after
+  resolution. Count all Hamiltonian calls including fresh checks. Dense
+  solves have no Davidson iterations; their shift is described
+  [below](#dense-shift). Both paths require a fresh
+  Euclidean residual at most $\tau_r$ for every normalized root returned.
+  For dense solves this test follows joint resolution, energy ordering and
+  spin selection; neither the preliminary cluster scale nor unrequested
+  roots are tested against this limit. Only Davidson tests energy changes.
+- In addition to returned columns and small projected eigenproblems, the
+  iterative path uses the basis, images and at most four simultaneous
+  working vectors including the diagonal and projector scratch. Rank
+  indices are needed only during initialization, before allocating images.
+  Dense rotations operate row by row on the overwritten Hamiltonian;
+  projected workspace scales with cluster width, not the number of clusters.
+
+<a id="dense-shift"></a>
+### Shift and returned values of dense solves (2026-12-22)
+
+The residual limit is absolute, but diagonalizing and checking the matrix
+with its constant part leaves roundoff proportional to the total energy.
+In binary32 water full CI this reached the limit on some BLAS kernels
+([measurements](../verification/ci.md#dense-backend-fix)). Hence:
+
+- Subtract the lowest spin-averaged diagonal element of the block, as in
+  Davidson, in every Hamiltonian application: assembly, the residuals for
+  the cluster scale, cluster resolution, the final check and the angular
+  resolution. Eigenvectors, residuals and gaps are mathematically unchanged.
+- For each returned normalized vector take the Rayleigh quotient of the image
+  that is computed for its final residual, the one-vector case of
+  [`DAV-EQ-001`](../formulation/ci/ci.md#dav-eq-001). It minimizes the residual
+  for that vector and removes the value error of the eigensolver, which
+  scales with the width of the whole spectrum. Then sort again: quotients of
+  degenerate roots can exchange by roundoff.
+  The reported residual therefore does not show the roundoff of the image
+  along the vector itself; the verification record bounds it in binary64.
+  Roots rotated afterwards by the angular resolution take the eigenvalues of
+  their projected cluster matrix instead and a residual from a new image, which
+  does include that roundoff.
+- Restore the shift last, in the returned energies and the first omitted
+  energy, and report it in `solver[].shift`.
+- The symmetry check and the cluster width keep the scales of the unshifted
+  operator (shift restored on the diagonal and in the energies). No limit
+  changed.
+
+There is no additional Hamiltonian application. The diagonal vector is
+released before the matrix is allocated, so the memory charge is unchanged.
+A mid-spectrum shift was rejected: it leaves the lowest roots far from zero.
+
 <a id="thresholds"></a>
 ## Thresholds
 
@@ -326,10 +417,10 @@ evaluated in the working type in the same way:
 
 | Key or quantity | Meaning | Default |
 | --- | --- | --- |
-| `numerics.thresholds.ci_residual` | Largest residual norm $\tau_r$ of a converged root, hartree | $8e^{3/4}$ |
-| `numerics.thresholds.ci_energy_change` | Largest Ritz value change $\tau_E$ in the last iteration, hartree | $16e^{4/5}$ |
+| `numerics.thresholds.ci_residual` | Largest final residual norm $\tau_r$ on either path, hartree | $8e^{3/4}$ |
+| `numerics.thresholds.ci_energy_change` | Largest Ritz value change $\tau_E$ in the last Davidson iteration, hartree | $16e^{4/5}$ |
 | $\tau_{\mathcal S^2}$ (not an input) | Spin acceptance of [`SPN-EQ-004`](../formulation/ci/ci.md#spn-eq-004) | $8\sqrt e$ |
-| $\tau_{\mathrm{ang}}$ (not an input) | Acceptance of [`CI-EQ-012`](../formulation/ci/ci.md#ci-eq-012) | $8\sqrt e\max(1,\omega)$, $\omega=\max_{\mathrm l}a_{\mathrm l}^2$ (linear) or $\max_{\mathrm l}\ell_{\mathrm l}(\ell_{\mathrm l}+1)$ (atom) over the active levels |
+| $\tau_{\mathrm{ang}}$ (not an input) | Absolute angular eigenvector residual and acceptance of [`CI-EQ-012`](../formulation/ci/ci.md#ci-eq-012) | $8\sqrt e\max(1,\omega)$, $\omega=\max_{\mathrm l}a_{\mathrm l}^2$ (linear) or $\max_{\mathrm l}\ell_{\mathrm l}(\ell_{\mathrm l}+1)$ (atom) over the active levels |
 | $\delta_{\mathrm c}$ (not an input) | Cluster tolerance for [`CI-EQ-006`](../formulation/ci/ci.md#ci-eq-006) and [`CI-EQ-013`](../formulation/ci/ci.md#ci-eq-013) | $\max(8\sqrt e L_E,4\max_k\lVert r_k\rVert)$, $L_E=\max(1\ \mathrm{hartree},\max_k\lvert\theta_k\rvert)$ |
 | $\eta_k$ (not an input) | Preconditioner guard | $\sqrt e\max(1,\lvert\theta_k\rvert)$ |
 | Generator checks (not an input) | Allowance for the last three relations of [`CI-EQ-009`](../formulation/ci/ci.md#ci-eq-009) | M4 [arithmetic gate](symmetry.md#arithmetic-gates) $a_q$ with $q$ the retained AO dimension, times the generator scale $\max(1,\omega)$ |
@@ -354,21 +445,30 @@ the squared generator norm, hence the factor $\omega$. If
 $\tau_{\mathrm{ang}}\ge1/4$ the nearest value would not be safely unique and
 the labels of the run are null, with the values reported.
 
-The cluster tolerance stays of order $\sqrt e$ on purpose. With joint
-resolution a cluster that is too large costs nothing, while a tolerance of
-order $e\|H\|$ would leave roots of different spin with gaps between about
+Angular residual, clarified in implementation (M7 part E) (owner decision
+2026-12-22, E-04): on a unit vector the residual norm has the same squared
+angular units as the expectation. Use the route tolerance directly and
+inclusively, not its square or an energy tolerance. The second-order value
+estimate does not bound this residual; calibrate it separately.
+
+The cluster tolerance stays of order $\sqrt e$ on purpose. Joint resolution
+preserves exact splittings in an invariant subspace, but larger clusters
+require more work and workspace (clarified in implementation (M7 part C)).
+A tolerance of order $e\|H\|$ would leave roots of different spin with gaps between about
 $e\|H\|$ and $e^{3/4}\|H\|$ unclustered; the dense eigensolver mixes such
 roots enough to fail the spin acceptance
 ([`CI-EQ-111`](../derivations/ci/ci.md#ci-eq-111)).
 
-The dense limit is per type because the dense path costs one Hamiltonian
-application per column plus about $\tfrac43n^3$ operations of the
-eigensolver, which is fast in hardware types and slow in software types.
-All these values are calibrated in part C ($\tau_{\mathrm{ang}}$ and the
-generator allowance in part E); a change is recorded with its measurements,
-never made to hide a failure. The memory default `ci.memory_mib` = 1024 and
-the iteration cap 100 were settled in review on 2026-12-19, subject to the
-same calibration.
+The dense limit is per type because the eigensolver has cubic cost and
+software arithmetic is expensive. Clarified in implementation (M7 part C):
+count one Hamiltonian application per column to assemble the matrix, one
+per eigenvector for the cluster residual scale, one per member of each
+nonsingleton cluster to resolve energy, and one per returned vector for
+the final residual. The [measurements](../verification/ci.md#part-c-results)
+retain the reviewed limits and the default 100 iterations; these are not
+performance or convergence guarantees. The angular tolerance and generator
+allowance are calibrated in part E and the 1024 MiB budget is enforced by
+the driver in F.
 
 ## Reference policy (as in M6)
 
@@ -435,6 +535,36 @@ positive. The multiplicities must add up to the level width. The orbital
 energy and class are those of the level. Symmetry off gives the identity
 group and no rotation.
 
+<a id="ci-part-d"></a>
+### Reference interface (clarified in implementation (M7 part D))
+
+- [`partition_orbitals`](../../modules/ci/include/mahoqc/ci/orbitals.hpp)
+  borrows a fresh successful solve as in M6. The caller supplies the same
+  problem, options, result and (only with blocking) final group, adaptation,
+  basis and overlap. Do not call the preparation callback again. For ROHF
+  compare the reported energies with the **single** Roothaan operator of
+  [`ROH-EQ-002`](../formulation/scf/hartree-fock.md#roh-eq-002), not with
+  either physical spin Fock separately. In the common MO frame use the
+  difference of beta and alpha Focks for the open exchange and the diagonal
+  half occupations for the weights. As in M6 the defect affects cuts only.
+- Test a gap strictly inside the closed or virtual class, never between
+  classes. Selecting none or all of a class makes no cut in it. Diagnose a
+  split copy before an unresolved gap. The inactive CASCI cut belongs to
+  `ci.active_electrons`, the virtual cut to `ci.active_orbitals`.
+- Keep zero-based input slots for each level. After rotation these identify
+  the **source level and slot**, not necessarily an unchanged orbital.
+  Keep the level rotation in source-row by output-column order, with the
+  largest absolute component of each rotation column positive (first wins
+  ties). The partition owns the gathered inactive and active matrices for
+  [part B](#hamiltonian-action). Build `ActiveOrbitals` by active column
+  and $\mathcal H$ catalogue ordinal, not level traversal, label encounter
+  or code order. Use the final M4 frame in fixed mode. For a continuous
+  parent, generator indices refer to its M4 finite frame-sign list (the
+  full $\mathcal H$); there is no indexed list of all continuous operations.
+  Use the continuous parent's axes for those signs: classifying the
+  finite D2h subgroup in isolation can permute its equivalent twofold axes.
+  With symmetry disabled only the identity name and catalogue are needed.
+
 <a id="generators"></a>
 ### Rotation generators
 
@@ -481,14 +611,16 @@ No integral is computed for the generators.
   space of label $\Gamma_{\mathrm t}\otimes\Gamma(R_k)$ and form $v$ of
   [`CI-EQ-011`](../formulation/ci/ci.md#ci-eq-011); resolve clusters of one
   block and one spin by [`CI-EQ-013`](../formulation/ci/ci.md#ci-eq-013) (the
-  same routine as the spin resolution); recover and check the integer by
-  [`CI-EQ-012`](../formulation/ci/ci.md#ci-eq-012). A cluster cut by the last
-  computed root of a block gives null labels to its members. The route
+  same routine as the spin resolution); require the full angular residual
+  gate before assigning and checking the integer by
+  [`CI-EQ-012`](../formulation/ci/ci.md#ci-eq-012). A cut nonsingleton
+  cluster gives null labels to its members. The route
   needs no `"all"`.
 - **Restriction rule** for every other $\mathcal G\ne\mathcal H$, only with
   `"all"`: roots of all labels and the same spin are grouped into clusters
-  by $\delta_{\mathrm c}$; a cluster gets the label of a $\mathcal G$ species
-  when exactly one species restricts to its multiset of Abelian labels and
+  by $\delta_{\mathrm c}$; a cluster with coverage from every block gets the
+  label of a $\mathcal G$ species when exactly one species restricts to its
+  multiset of Abelian labels and
   no sum of two or more species does; otherwise null. With one requested
   label the full-group label is null unless $\mathcal G=\mathcal H$. Its reach
   is stated plainly in the [formulation](../formulation/ci/ci.md#full-group-labels):
@@ -510,12 +642,64 @@ No integral is computed for the generators.
 - Character evaluation of CI vectors under non-Abelian operations of
   finite groups is not part of M7.
 
+<a id="ci-part-e"></a>
+### Label interfaces (clarified in implementation (M7 part E))
+
+- The partition owns an optional `AngularRoute`. Use the final M4 group,
+  never the detected precursor. `symmetry::rotation_derivative` exposes
+  M4's differentiated shell action with identity shell map; the direction
+  is a column of the continuous parent's frame in input coordinates. The
+  generator checks use Frobenius norms per source level (symmetric part,
+  off-level rows, and squared action minus its target on the level), with
+  the retained rank before orbital cuts. The empty active set has scale
+  one and zero defect. Derive coordinate codes from the M4 sign masks on
+  the ordered generators, not the reclassified finite subgroup axes.
+- `apply_one_body` requires the same two string spaces, model and spin,
+  disjoint vectors and tables covering the **union** of source and image
+  groups. As for the Hamiltonian, gather by adjoint replacements on the
+  output string (no transpose assumption about the input matrix). For
+  the cluster Gram matrix apply the skew generator back from its image
+  with a minus sign. This uses one image and a source work vector rather
+  than an image per root. Measure final values directly by squared norms.
+- Pass the route to `solve_block` for angular resolution. Use its block
+  cluster width and the returned spin-selected columns. If fewer roots than
+  the spin dimension were returned, leave a final nonsingleton cluster
+  unrotated and unlabelled. Test returned singletons directly without a
+  lookahead root. For joint resolution regroup by the nearest admissible
+  value, restore energy order and signs and recheck spin and Hamiltonian
+  residual after rotation. Test angular acceptance on the final vectors.
+- Angular gate, clarified in implementation (M7 part E) (owner decision
+  2026-12-22, E-04): on both paths, for each final column accumulate the
+  negative reverse actions from the XOR images into one source vector.
+  Use one temporary image and one reverse work vector. Subtract $vx$ once
+  after summing axes and test the full norm, not a cluster projection or
+  a difference of moments. Failure preserves the value without number or
+  name; the separate renewed Hamiltonian residual remains mandatory.
+- For finite groups `restriction_labels` takes summaries for one spin in
+  caller order. Cluster across labels using the returned energies and
+  residuals. Restrict the **entire** parent catalogue (including absent
+  orbital species and both conjugate members) on products of the recorded
+  generators. Test decompositions with repetitions, not just uniqueness
+  among single species.
+- Coverage, clarified in implementation (M7 part E) (owner decision
+  2026-12-22, E-05): off and equal groups map directly. Otherwise `all`
+  is necessary but not sufficient. Supply all returned roots plus one
+  `BlockCoverage` per XOR code, not catalogue ordinal, for this spin.
+  Explicitly mark counted zero-state blocks exhausted. Forward `solve_block`
+  evidence unchanged: exhausted if all spin roots returned, otherwise the
+  first omitted matching-spin energy from dense ranking or the last returned
+  Davidson energy. No extra solve. Use restored energies throughout. Missing
+  or default entries are unknown. At each cluster maximum $E$, require every
+  code exhausted or its bound minus $E$ strictly greater than the global
+  restriction width, even for codes absent from this cluster. Otherwise
+  leave just that cluster null.
+
 <a id="executable-contract"></a>
 ## Executable contract
 
 `mahoqc-ci` follows the [common invocation](runtime-model.md), JSON on
 stdout, additive input v2 and output v3, the [SCF inputs](scf.md#input-document)
-and an optional top-level `ci` object registered in the IO allowlist for
+and a required top-level `ci` object registered in the IO allowlist for
 this executable only. Unknown keys are rejected.
 
 | Member of `ci` | Type, range and default |
@@ -561,7 +745,7 @@ The output keeps the HF results and side-cars of M3/M4 and adds
 `angular_momentum` is null when the route does not apply. When it applies,
 `value` is always reported, and `quantum_number` and `full_group_label` are
 null when the acceptance of [`CI-EQ-012`](../formulation/ci/ci.md#ci-eq-012)
-fails or the root's cluster is cut.
+fails, the angular eigenvector gate fails or a nonsingleton cluster is cut.
 
 The optional side-car `ci_integrals` follows the
 [side-car rules](side-car-format.md): $F^{\mathcal I}$ as
@@ -583,6 +767,7 @@ M6-style `ci_resolution`, `ci_gap`, `ci_metric`.
 | Explicit label with fewer spin-$\mathcal S$ states than roots, or `"all"` with no label having a spin-$\mathcal S$ state | `invalid_input` at `ci.roots` |
 | Payload above the memory limit | `invalid_input` at `ci.memory_mib` |
 | Count or index beyond the representable range | `unsupported`, null |
+| Final dense or Davidson residual above the limit (clarified in implementation (M7 part C)) | `numerical_failure`, null, naming the check and measured norm; dense also reports the limit |
 | SCF or Davidson iteration exhaustion | `not_converged`, null |
 | Reference check, re-adaptation, symmetry, generator check, stagnation, spin acceptance, angular-momentum label consistency or arithmetic failure | `numerical_failure`, null, naming the check and its measurement |
 | Impossible internal mapping | `internal_error` |
@@ -593,16 +778,70 @@ are checked before the SCF; cuts, labels and dimensions after it. A label
 whose spin-$\mathcal S$ count is below `ci.roots` under `"all"` is not an
 error; the count returned is reported in `blocks`.
 
+<a id="ci-part-f"></a>
+### Executable details (clarified in implementation (M7 part F))
+
+- The [CI manual](../manual/mahoqc-ci.md#warnings-and-errors) lists the
+  recognized complex names; unknown names are invalid. Active contraction
+  range failures identify CI, slot, column and AO, not MP2. A nonzero product
+  that rounds to zero is refused in every scalar type, also where the term
+  would be negligible, as for LiH at 3.0 bohr in binary32 (owner decision of
+  2026-12-24): that one lost term does not matter in an example is not an
+  error bound. A wider scalar type is the way out.
+- Require `ci.method` (no implicit model). Resolve the species default after
+  partitioning. Replay the expanded `input`, including both CI threshold
+  controls and the M3 guess archive, not the result file as a restart.
+  As in M6 only `mahoqc-scf` is a file guess. The driver uses the public
+  partition and `solve_block` interfaces directly, summarizing and releasing
+  columns per label rather than retaining a second all-block result type.
+- `blocks`, `solver` and `roots` are arrays in catalogue order, with roots
+  energy ordered within label. Empty requested blocks have counts only.
+  Report each local cluster width in `solver`, their maximum in `ci_cluster`.
+  `results.ci_integrals` holds two descriptors `one_body`, `two_body`;
+  `results.ci` supplies the core, active counts and labels. See the
+  [field dictionary](../manual/mahoqc-ci.md#output).
+- The converter takes a dedicated JSON object `source` (output path),
+  `file` (target path), and optional `species` (one returned blocking label;
+  required if more than one label returned roots). Resolve both paths at
+  the converter input, the echoed output directory at the source document.
+  Infer type and precision from that run. No system or second set of
+  numerics. Publish the closed temporary by atomic hard link, never by
+  replacement. A collision (even a dangling link) is `invalid_input` at
+  `file`; other publication failures are `io_failure`. See the [converter contract](../manual/mahoqc-fcidump.md).
+- Transform first with the full MiB allowance; charge unique plus dense at
+  expansion, then release unique. Charge strings before enumeration including
+  construction temporaries. Per covered string with `e` electrons and `v`
+  vacancies reserve `e*v` off-diagonal singles and `choose(e,2)*choose(v+2,2)`
+  pairs (only pair replacements include the removed slots). Include both
+  offset arrays, coverage,
+  construction scratch, and the union of image groups; share equal spin
+  spaces and tables. Add the concurrent solver charge including returned
+  columns, root values and residuals, ranking indices and Davidson projected
+  matrix. Dense storage includes the matrix and three determinant-length
+  vectors (energies, work and spin image). Keep the returned arrays live
+  for angular resolution but do not sum the two phases' scratch. See the [memory scope](../manual/mahoqc-ci.md#memory).
+
 ## Memory and size
 
 Before allocation, charge the CI payload in bytes of the working type
 (MPFR: object plus significand): Davidson vectors and their products,
 $2m_{\max}$ arrays of the block dimension plus four work arrays; the dense
-matrix on the dense path; the image vectors of the generators (one per axis
-in the largest image block, reused root by root); the two-electron array
+matrix on the dense path; the image workspace of the generators (one largest
+image and two source vectors reused across axes and roots, as in part E); the two-electron array
 $n_{\mathcal A}^4$; string and replacement tables including the image
 groups. Refuse above `ci.memory_mib`; no disk. Index arithmetic is checked
 in `Index`; a determinant count beyond its range is `unsupported`.
+
+Corrected in M8 part E (owner decision of 2026-12-23): the significand of an MPFR number includes the word in which
+MPFR keeps its number of limbs, which was missing. The charge of the program for the expanded integrals and the solver and that of the
+density matrices both use `rdm::scalar_bytes`. The plan of the integral transformation (`posthf::transform_active`), which is
+compared with the same `ci.memory_mib`, had its own size without the word until it was corrected on 2026-12-24 (owner decision;
+reviewed and judged on 2026-12-24). All of them now use the [size defined in `core`](scalar-types.md#stored-size). With the larger
+charge the batches of the first index in the transformation may keep their width or become narrower, or the run may be refused. If
+the runs before and after the correction both succeed in the same numerical context, their integrals are the same, bit for bit; this
+says nothing about plans or about which range failure is reported. An MPFR run that was accepted close to
+`ci.memory_mib` can be refused now, also without `ci.density`; the binary types are unchanged. The
+charge of `ci.density` is in the [M8 design](rdm.md#memory-part-e).
 
 ## Determinism
 
@@ -645,17 +884,24 @@ pp. 80–81. Decisions settled in review on 2026-12-19:
 
 Then two-electron records in increasing compound pair order of $\mathcal U$,
 one-electron records with $p\ge q$, and the core-energy record last, one
-record per line as value followed by four integers. Values are decimal with
+record per line as value followed by four integers. EOF ends the data.
+The four-zero record carries energy, not a terminator; putting it last is
+a writer choice. Values are decimal with
 enough significant digits to round-trip the working type (17 for binary64).
 The output JSON lists the file, its SHA-256, record counts and the
 code-to-label map. No reader is part of M7 (owner decision); tests use an
 independent reader. An FCIDUMP is written only from a CI run (owner decision
 on the review, 2026-12-19; see [out of scope](#out-of-scope)).
 
+<a id="complex-scalars"></a>
 ## Complex scalars
 
-Not instantiated in M7 because M3 orbitals are real. The templates keep
-`Scalar` separate from `RealOf<Scalar>`, the integral interface carries a
+Not instantiated in M7 because M3 orbitals are real. The real-symmetric
+`Eigenpairs<Real>` in `BlockResult` uses the same real type for columns,
+energies and residual norms (clarified in implementation (M7 part C)).
+A future Hermitian carrier needs `Scalar` columns but `RealOf<Scalar>`
+energies and norms; removing the real constraint alone would not suffice.
+The integral interface carries a
 symmetry tag instead of assuming eightfold equalities, the formulation is
 written with conjugation where it matters, and the eigenvector sign rule
 would become a phase rule. The converter writes real values only.
@@ -679,7 +925,7 @@ disk storage, integral-file reading, complex scalars and reduced density
 matrices (M8).
 
 Notes for M8: vectors and the string layout are taken from the library API
-(`ci::Result`, `StringSpace`, `CiSpace`); a vector side-car is added in M8
+(`ci::BlockResult`, `StringSpace`, `CiSpace`); a vector side-car is added in M8
 only if M8 needs a file. The replacement tables of M7 hold single and
 same-spin pair replacements; 3- and 4-RDMs on truncated spaces need higher
 same-spin replacements, which `StringSpace` supports because it enumerates

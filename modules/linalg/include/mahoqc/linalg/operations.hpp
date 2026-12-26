@@ -9,7 +9,7 @@
 // included by a MahoQC header. An owning container converts implicitly to the
 // view parameters.
 //
-// Common rules:
+// Common rules of the operations on views:
 //   - Every argument is validated before the back end is called. A violated
 //     precondition throws an Error of kind internal_error.
 //   - When a dimension is zero, the operation returns without calling the back
@@ -26,6 +26,7 @@
 //     dimension, so it covers empty arguments as well.
 
 #include "mahoqc/core/real_types.hpp"
+#include "mahoqc/core/scalar.hpp"
 #include "mahoqc/linalg/matrix.hpp"
 #include "mahoqc/linalg/vector.hpp"
 
@@ -94,6 +95,18 @@ void symmetric_eigen(MatrixView<Binary128> matrix, VectorView<Binary128> eigenva
 #if defined(MAHOQC_ENABLE_MPFR)
 void symmetric_eigen(MatrixView<MultiPrecision> matrix, VectorView<MultiPrecision> eigenvalues);
 #endif
+
+// The number of scalars in the workspace that symmetric_eigen allocates for a
+// matrix of this order, for memory plans. The one scalar that receives the
+// answer of the workspace query is not counted. Zero for order zero, without a
+// back-end call; otherwise the larger of the documented minimum, max(1, 3n - 1),
+// and the validated optimum of the back end.
+//
+// There is no view whose span was checked, so the square of the order is checked
+// here before the back end is called. A negative order, a square beyond the range
+// of Index and an invalid size from the back end are Errors of kind
+// internal_error. Defined for every enabled real type.
+template <RealScalar Real> Index symmetric_eigen_workspace(Index order);
 
 } // namespace mahoqc::linalg
 

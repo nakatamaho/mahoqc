@@ -1,0 +1,9 @@
+{
+  "schema": {
+    "name": "mahoqc-molecule-provenance",
+    "version": 1
+  },
+  "kind": "constructed",
+  "description": "Lithium at the origin and hydrogen on the z axis at 1.6 angstrom; a test geometry.",
+  "reference": null
+}

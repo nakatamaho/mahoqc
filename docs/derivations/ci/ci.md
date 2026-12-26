@@ -1,7 +1,7 @@
 # Determinant configuration interaction: derivations
 
-M7, independent derivation, reviewed and judged on 2026-12-19; awaiting
-owner approval.
+M7, independent derivation, reviewed and judged on 2026-12-19;
+accepted by the owner on 2026-12-23.
 See the [working notes](../../notes/ci/m7-ci-notes.md), the
 [notation](../../formulation/notation.md#ci-notation), the
 [normative results](../../formulation/ci/ci.md), the [design](../../design/ci.md)
@@ -113,7 +113,8 @@ Matrix elements follow from [`DET-EQ-101`](#det-eq-101) in the spin-orbital
 form $\hat H_{\mathrm{el}}=\sum h_{PQ}a_P^{\dagger}a_Q+\tfrac14\sum\langle PQ\Vert RS\rangle a_P^{\dagger}a_Q^{\dagger}a_Sa_R$.
 Take $P,Q$ occupied and distinct, $R,S$ unoccupied and distinct, and $T$
 running over the occupied spin orbitals of $\Theta$. Projecting
-$a_R^{\dagger}a_P\hat H_{\mathrm{el}}|\Theta\rangle$ onto $\Theta$, the one-body
+$a_P^{\dagger}a_R\hat H_{\mathrm{el}}|\Theta\rangle$ onto $\Theta$ (the adjoint
+of the excitation acts to the left of the Hamiltonian), the one-body
 term contributes only with the pair $(R,P)$; the two-body term needs one
 created and one destroyed common spin orbital, and its four index orders
 cancel the quarter. For a double replacement only the four orders of
@@ -429,10 +430,11 @@ over active indices with $h$ replaced by $F^{\mathcal I}$ plus the constant
 $E_{\mathcal I}$. Adding the nuclear repulsion gives $E_{\mathrm{core}}$.
 These are the inactive Fock matrix of
 [MEST](../../references/bibliography.md#helgaker-jorgensen-olsen-mest) (10.8.28),
-repeated as (12.5.12) on p. 623, and the inactive energy of MEST (12.5.16)
-on the same page, and [Knowles and Handy (1989)](../../references/bibliography.md#knowles-1989),
-p. 81, describe an uncorrelated core entering only through a core Fock
-operator and a core energy. A frozen core in CIS, CISD or full CI is
+repeated as (12.5.12) on p. 622, and the inactive energy of MEST (12.5.16)
+on p. 623. [Knowles and Handy (1989)](../../references/bibliography.md#knowles-1989),
+p. 81, illustrate core Fock replacement and document a scalar separately.
+Its decomposition and nuclear contribution here come from
+[`CI-EQ-101`](#ci-eq-101) and [`CI-EQ-002`](../../formulation/ci/ci.md#ci-eq-002). A frozen core in CIS, CISD or full CI is
 exactly such an inactive set. [Roos et al. (1980)](../../references/bibliography.md#roos-taylor-siegbahn-1980),
 p. 163, (21a), give the same inactive Fock matrix, and pp. 158 and 160
 define the complete active space: inactive orbitals doubly occupied in
@@ -477,11 +479,16 @@ one operator whatever orbital basis expresses it, and its restriction to an
 invariant subspace does not depend on the determinants chosen to span that
 subspace; CI energies in a union of sectors are therefore unchanged by class
 rotations. The same argument covers rotations within the inactive and within
-the active orbitals for CASCI and full CI. Sectors are also spin
-complete because $\hat{\mathcal S}_{\pm}$ commute with
-$\hat N_X\equiv\hat N_X^{\alpha}+\hat N_X^{\beta}$ and preserve the configuration.
-A space that is a union of sectors selected through $\hat N_X$ and
-$\hat N^{\sigma}$ has both properties. By contrast a count of doubly
+the active orbitals for CASCI and full CI. This argument concerns the
+unblocked space; within a label block take symmetry-compatible rotations.
+
+A single sector need not be spin complete. At $\mathcal M_S=0$, exchange
+opposite spins on two singly occupied orbitals in different classes. This
+changes the spin-resolved class counts but not the configuration or its
+label. The unions selected by $\hat N_X\equiv\hat N_X^{\alpha}+\hat N_X^{\beta}$
+and global $\hat N^{\sigma}$ retain every such assignment. They are spin
+complete: $\hat{\mathcal S}^2$ acts within each configuration at fixed
+projection. By contrast a count of doubly
 occupied open orbitals, $\sum_{p\in\mathcal A_{\mathrm o}}n_{p\alpha}n_{p\beta}$,
 is spin complete but is not invariant under rotations among open orbitals;
 the [drafting checks](../../notes/ci/m7-ci-notes.md#checks-made-while-drafting)
@@ -516,8 +523,9 @@ section 11.1.3, applied with the reference classes, and of
 [Olsen et al. (1988)](../../references/bibliography.md#olsen-1988), pp. 2185
 and 2189, with their subspaces I, II and III taken as the closed, open and
 virtual classes (a minimum of $2|\mathcal A_{\mathrm c}|-k$ electrons in I and a
-maximum of $k$ in III). The CIS set $L=1$ of [`CI-EQ-004`](../../formulation/ci/ci.md#ci-eq-004)
-excludes the sector $L=0$ and is therefore not such a space.
+maximum of $k$ in III). In [`CI-EQ-004`](../../formulation/ci/ci.md#ci-eq-004) only
+reference-spin CIS excludes $L=0$ and thus differs from this capped space;
+other CIS targets admit both levels zero and one ([`CI-EQ-109`](#ci-eq-109)).
 
 **Sector without excitation.** Let $k=|\mathcal A_{\mathrm o}|$, so that
 $\mathcal S_{\mathrm{ref}}=k/2$ for a high-spin ROHF reference and $k=0$ for
@@ -643,10 +651,11 @@ $$
 For RHF the first condition is $F_{ia}=0$, so the reference has no coupling
 to any single replacement (Brillouin's theorem, [Loos (2026)](../../references/bibliography.md#loos-2026)
 (1.233)–(1.236)). For ROHF only the sum of the two closed-to-virtual
-couplings vanishes; individual single determinants still couple to the
-reference. This is the generalized Brillouin theorem of
+couplings must vanish; individual singles can couple to the reference.
+[`CI-EQ-104`](#ci-eq-104) specializes the spin-summed stationarity of
 [MEST](../../references/bibliography.md#helgaker-jorgensen-olsen-mest)
-(10.2.19)–(10.2.22). It explains why an ROHF singles space must be defined
+(10.2.19)–(10.2.22) to high spin: reverse transfers are blocked, and only
+beta survives for closed-to-open and alpha for open-to-virtual. It explains why an ROHF singles space must be defined
 explicitly; see [CIS](../../formulation/ci/ci.md#ci-eq-004).
 [Maurice and Head-Gordon (1995)](../../references/bibliography.md#maurice-head-gordon-1995),
 p. 364, state the same three conditions for converged ROHF orbitals in
@@ -719,11 +728,13 @@ definition. [MEST](../../references/bibliography.md#helgaker-jorgensen-olsen-mes
 Take $m$ copies of the two-orbital system with every integral that mixes
 two copies set to zero, and $2\delta=H_{22}-H_{11}$ from
 [`CI-EQ-106`](#ci-eq-106). In the closed-shell CISD space of the combined
-system, singles on one copy have local ungerade symmetry and couple neither
-to the reference nor to local doubles; products of singles on two copies
-and charge transfers couple only through mixed integrals; local doubles on
-different copies differ by four spin orbitals. Only the reference and the
-symmetric sum of the $m$ local doubles remain, with coupling $\sqrt m\,K_{gu}$:
+system, consider only the reference-connected branch. Each fragment's
+particle number is conserved, excluding charge transfers, and its local
+parity is conserved, excluding singles and products of singles on distinct
+copies. Local doubles on different copies differ by four spin orbitals
+and do not couple directly. They have identical diagonals and identical
+couplings to the reference, so only their normalized symmetric sum couples
+to it, with matrix element $\sqrt m\,K_{gu}$:
 
 <a id="ci-eq-107"></a>
 **Equation `CI-EQ-107`**
@@ -733,15 +744,19 @@ E^{\mathrm{CISD}}_{\mathrm{corr}}(m)=\delta-\sqrt{\delta^2+mK_{gu}^2},\qquad
 E^{\mathrm{FCI}}_{\mathrm{corr}}(m)=m\left(\delta-\sqrt{\delta^2+K_{gu}^2}\right).
 $$
 
-Full CI is additive because its space for the combined system is the
-antisymmetrized product of the fragment spaces; CISD is additive only for
-$m=1$. Full CI and CASCI with an active space that is the direct sum of
-fragment active spaces are size consistent; CISD total energies are not.
+The antisymmetrized product of separated neutral fragment eigenstates
+belongs to combined full CI. The Hamiltonian is a sum of fragment
+operators, so this state has additive energy. It need not span the whole
+fixed-total space, which can include other fragment charges and projections.
+The product argument also applies to compatible CASCI partitions with a
+direct sum of fragment active spaces. For $m>1$ and $K_{gu}\ne0$ the CISD
+lowering in [`CI-EQ-107`](#ci-eq-107) is not additive: rationalizing the
+square root gives a lowering per copy of
+$K_{gu}^2/(\sqrt{\delta^2+mK_{gu}^2}+\delta)$, strictly decreasing with $m$.
 [MEST](../../references/bibliography.md#helgaker-jorgensen-olsen-mest)
-(11.3.13)–(11.3.15) gives the same expressions; there (11.3.13) is the CID
-energy of the combined system, which coincides with CISD here because the
-singles decouple by the local inversion symmetry of each copy, as stated
-above.
+(11.3.13) is the CID result and (11.3.15) the additive full-CI result.
+The parity and fragment-number argument above extends the former to this
+CISD branch only.
 
 CIS is not covered by [`CI-EQ-107`](#ci-eq-107): its roots are excited states,
 not the ground state. [Foresman et al. (1992)](../../references/bibliography.md#foresman-1992),
@@ -844,8 +859,9 @@ absent. Only that last term depends on the spin assignment, so
 $\bar H_{\Phi}$ is the exact average of the diagonal over $\mathcal F_{\Phi}(\mathcal M)$.
 Rearranged, this is the averaged exchange of
 [Knowles and Handy (1989)](../../references/bibliography.md#knowles-1989),
-p. 79, (25)–(26), with their spin quantum number read as the projection; the
-argument above does not use their form. [Knowles and Handy (1984)](../../references/bibliography.md#knowles-handy-1984),
+p. 79, (25)–(26), at their maximal projection $\mathcal M_S=\mathcal S$,
+where $a-b=2\mathcal S$. General fixed projection and omission of the
+open-pair term for $k<2$ are local to [`DAV-EQ-103`](#dav-eq-103). [Knowles and Handy (1984)](../../references/bibliography.md#knowles-handy-1984),
 p. 317, (8)–(10), state the same requirement (one diagonal value for all
 determinants with the same singly occupied orbitals) but replace the
 spin-dependent exchange integrals by the largest exchange integral, an

@@ -30,6 +30,117 @@ regressions/
 A case is named `<method>-<molecule>-<variant>`, in lower case with hyphens. Its
 `input.json` refers to the geometry by relative path,
 `../../molecules/<name>.xyz`, and never copies it.
+The [M7 case table](../verification/ci.md#regression-cases) also fixes five
+short family names: `ci-davidson`, `ci-ohrohf`, `ci-precision`, `ci-errors`
+and `ci-fcidump`. Each is a case; additional runs have suffixes, not extra
+inputs within the same directory. The runner expands CI defaults including
+the product of open-orbital labels, checks effective CI thresholds, and
+compares [discrete state data and angular expectations](../../tools/mahoqc_regression/ci_checks.py)
+in addition to the specified numerical quantities. The `ci-fcidump` case
+runs `mahoqc-ci` and tests the sibling converter on fixed archived arrays;
+its [additional byte reference](../../regressions/M000007/README.md) shares
+the provenance and side-car directory of the CI self reference.
+
+<a id="ci-spin-check"></a>
+**CI spin check.** Compare `multiplicity` and `twice_ms` exactly with the
+archive. The assigned `spin` is a real inverse, not a label
+([`SPN-EQ-004`](../formulation/ci/ci.md#spn-eq-004)). For every root take
+$T$ as half the archived multiplicity minus one half, $q$ as the reported
+dimensionless `spin_squared.value`, $x$ as `spin` and $t$ as the archived
+`thresholds.ci_spin_squared`. In exact rational arithmetic on the decimal
+tokens or strings, require $1+4q\ge0$, $2x\ge-1$ and all pairwise distances
+among $q$, $T(T+1)$ and $x(x+1)$ at most $t$. The last two differ by
+$(x-T)(x+T+1)$ up to sign. This tests the assignment in squared-spin units,
+allows tiny signed singlet roundoff and excludes the other quadratic branch.
+Missing or invalid values fail. The ordinary typed expectation comparison
+against the archive still applies independently.
+
+<a id="density-checks"></a>
+**CI density checks** (M8). `density-precision` and `density-errors` are short family names as those of M7; no other short name
+is added. A case whose input or output has `ci.density` is also checked by
+[`density_checks.py`](../../tools/mahoqc_regression/density_checks.py). For every other case only the absence of
+the record is verified: no file path, scalar tag or density threshold of it is evaluated, and the packed layout is refused as before.
+A record that was requested but is missing, or that only one of the two documents has, fails.
+
+*Checks within one run.* They are applied to the new output and to the archive, each by itself. The first two groups need
+the document only and are also made when the echo of a run or of a stored reference is checked:
+
+- The required members, sizes and number forms of every root and pair, also of a degenerate root. A label of natural
+  occupations occurs once, and has as many occupations as active orbitals.
+- The [records](rdm.md#check-records): the expected checks and blocks, each once; `status`, `reason` and nulls as in
+  the tables there. A defect is not negative and, if `passed`, not above its limit; the lowest eigenvalue of a `passed` block is not below
+  minus its limit and has no upper bound. A structural or exact zero has the value 0 and the limit 0. A `passed` check of any other kind
+  without a positive limit fails. The summary of a condition has a null limit, the least value of its blocks and
+  the status that follows from theirs. A `not_decisive` check needs a warning about density checks that lists its name;
+  the wording and all other warnings are free.
+- Copies of one number agree exactly: `contraction_defects` with their checks, the absolute `energy_defect` with the
+  `energy` check, `lowest_eigenvalues` with the summaries. Differences of rounded decimal numbers are not recomputed.
+- Each applied limit is one record of the `rdm_*` arrays of `thresholds`, and each record is one applied limit: same family, root or pair,
+  block, for an eigenvalue the `check`, and the same number. Summaries, exact zeros, undecided checks and checks that do not apply have none.
+- Each file: checksum, size and packed length by its own description; its name, shape and layout by its order and the
+  number of orbitals. The traces of the elements: of every spin block of a packed file, of a spin-summed file against
+  $N$ or $N(N-1)$ with the axes of the [output](rdm.md#side-cars), and of each spin of a pair against zero.
+- Each pair file: every element that [`RDM-EQ-005`](../formulation/rdm/rdm.md#rdm-eq-005) forbids is exactly zero, with
+  the label codes of the active orbitals and of the two roots; the norm of each of the two spin matrices agrees with the reported norm of that spin.
+
+*Comparison with the archive of the scalar type.* No compared member depends on the sign of an orbital, a root or a pair:
+
+- exactly, with multiplicity and in any order of JSON members: orders, electron counts, `cluster_size`, exact traces, the labels of the natural
+  occupations, the checks with block, `status` and `reason`, the identities of the `contraction_defects`, the names, shapes and packing of
+  the files, the pairs, and in each of the six `rdm_*` arrays, empty ones included, every member of every record but `limit`;
+- with the tolerance $t$ below, unless the root is degenerate: natural occupations, lowest eigenvalues of every block, and the
+  Frobenius norms computed from the elements: one for each spin block of a packed file, one for a spin-summed file, one for each spin of a pair. A norm of
+  a packed block is over canonical tuples, the elements off the diagonal counting twice, and does not change under a unitary rotation of the orbitals of one spin.
+
+*Scales.* $t$ is the archived `ci_spin_squared` threshold. It follows the convergence of a root, the common source of these
+differences; it is not a limit of the calculation.
+
+| Quantity | Allowed difference |
+| --- | --- |
+| Trace of a state that is not zero, reported or from a file | $t$ times the exact integer |
+| Trace that is zero by the electron count | exactly zero |
+| Overlap and traces of a pair | $t$, absolute, against zero |
+| Occupations, lowest eigenvalues, norms | $t$, absolute |
+
+The norms themselves are compared, not their squares. For the exact squares $x,y\ge0$ the condition
+$\lvert\sqrt x-\sqrt y\rvert\le t$ is decided without a root or a conversion to floating point: it holds if and only if
+$x+y-t^2\le0$ or $(x+y-t^2)^2\le4xy$.
+
+*What is not compared.* A degenerate root has no full-group label or belongs to a cluster of more than one. Its
+occupations, eigenvalues and norms, and the norm of a pair with such a root, are not compared with the archive; its energy, spin,
+traces, discrete data and check states are. Rounding defects, limits, elements, signs and checksums of
+two runs are never compared. An archive preserves the whole output byte for byte, but it is a target only for the
+invariants listed here; agreement says nothing about every element of a file.
+
+<a id="cc-checks"></a>
+**CC checks** (M9). Every case of `mahoqc-cc` is also checked by [`cc_checks.py`](../../tools/mahoqc_regression/cc_checks.py). The echo of `cc` has all six
+members with their defaults and the formulation that ran, never `auto`; the thresholds have the five names of the SCF, `cc_residual`, `cc_energy_change`, `cc_metric` and `cc_forbidden`, the last null with symmetry off.
+
+*Checks within one output*, made for the new output and for the archive, also when an echo or a stored file is checked. $e$ is the spacing at one of the type:
+
+- The members of every object, and null exactly where the [output](cc.md#executable-contract) says so.
+- Number forms: every real number of `results.cc` and the four CC thresholds is a JSON number in binary32 and binary64 and a string in binary128 and MPFR; counts and orbital numbers are JSON integers.
+- Energies: the parts add up to the correlation energy and to the triples correction, and the totals contain the reference energy, within $16e$ times the largest magnitude among the terms and the sum. A fixed scale of one hartree would hide small terms in binary32. `reference_energy` is `energy.total`.
+- The iteration: rows numbered from one, no negative residual in any row, energy changes that are those of the energies within the same allowance, possible numbers of DIIS pairs, both thresholds met in the last row and in no earlier one, and the last row repeated in `solver` and `ccsd`.
+- The norms: `t1_diagnostic` is `singles_norm` divided by $\sqrt{2N_{\mathrm{corr}}}$ ([`CC-EQ-036`](../formulation/cc/cc.md#cc-eq-036)); the largest amplitudes are ordered and not above their norm; the forbidden norms are not above `cc_forbidden`, which follows from the norms.
+- The records of the largest amplitudes: exact members; spins `alpha` or `beta`, for a double alpha–alpha, alpha–beta or beta–beta, and in the closed-shell form alpha singles and alpha–beta doubles only; occupied numbers below the electrons of the spin and not frozen, virtual numbers from there to below `retained_count`; for equal spins both pairs increasing.
+- The reference: every limit is positive and follows from its scale, and every measured defect is within its limit; `reduction_limit` is `cc_metric` times $\max(1,s)$, $s$ the root of the sum of the squares of all `semicanonical` energies of the spin, within `cc_metric` times ($\sqrt2$ times `reduction_defect` plus $64es$), since the program takes the norm of both Fock blocks after the step, the levels plus the defect; every gap is above the gate; for ROHF the gaps and the defect are those of `semicanonical`; the numbers of orbitals follow from the electrons, the retained functions and `frozen_core`.
+- The memory: the limit is `memory_mib`, and the plans do not exceed it.
+
+*Files of the run.* The coefficients of the reference (`spatial` for RHF and ROHF, `alpha` and `beta` for UHF) and its densities are read: presence, shape, scalar type, size and checksum. The numbers of the coefficients are not compared, because their phases are free.
+
+*Comparison with the archive of the scalar type.* Exactly: model, formulation, frozen orbitals, numbers of active orbitals, planned bytes, and the groups, selection and occupations of the SCF. The three thresholds that do not depend on the amplitudes agree within a relative $2^{-20}$, so that a changed default is noticed.
+Norms, the diagnostic, scales, gaps, `fock_coupling` and semicanonical energies agree within 16 times the larger of the archived `cc_residual` and `orbital_gradient`.
+
+*Tolerances of `comparison.json`.* The same 16 times the threshold is a **calibrated change detector**, not a bound derived from [`CC-EQ-115`](../derivations/cc/cc.md#cc-eq-115). In binary64, $2.4\cdot10^{-10}$ hartree, it is below every part of every case that does not vanish at convergence; the smallest is $1.75\cdot10^{-9}$ hartree, the Fock part of the triples of Li. In binary32 it would exceed all correlation of Li and the singles and Fock parts of the triples of O2, the two cases of this type.
+They have first-order budgets for each observable instead, also for the two norms and `fock_coupling`. [Li](../verification/cc.md#li-binary32): 3e-5 hartree for total energies, 1e-6 for the CCSD correlation energy and its parts, 4e-9 for the triples and their parts, 4.5e-4 and 3e-5 for `singles_norm` and `doubles_norm`, 2.1e-4 hartree for `fock_coupling`.
+[O2](../verification/cc.md#o2-binary32): 1.5e-3 hartree for total energies, 9e-5 for the CCSD correlation energy and its two parts by spin, 1.6e-5 for its singles part, 4e-6 for the triples and their connected part, 3e-7 and 2.5e-7 for their singles and Fock parts, 1.8e-4 and 1.4e-4 for `singles_norm` and `doubles_norm`, 2.1e-4 hartree for `fock_coupling`.
+`singles_norm` and `doubles_norm` are plain numbers in the output; a comparison specification may name these two paths, and only these, without a unit in the document. They count as dimensionless.
+
+*Comparison with other numbers.* Named cases are compared with the archive of the other formulation or model, with [full CI](../../regressions/M000009/README.md) for two electrons, whose triples must be exactly zero, and with the published full CI energy of water for the side on which CCSD(T) lies.
+Published values of `external-reference.json` are compared in binary64 within half a unit of the last printed digit and $10^{-9}$ hartree ([verification](../verification/cc.md#published-values)). The [external comparison](#external-reference) itself needs a tolerance not below half a unit, so its bound is twice as wide; for this reason the quantities with a published value have the tolerance $5\cdot10^{-7}$ hartree, and the reference and correlation energies beside them carry the narrow one.
+
+*What is not compared:* single amplitudes, the coefficients, the number of iterations, the rows of the history and rounding defects of two runs. *Not tested in binary32:* the singles part of CCSD and the singles and Fock parts of the triples of Li, if they are lost in all sums at once; they are smaller than the budgets. The same parts of O2 are above theirs.
 
 <a id="milestone-directories"></a>
 ### Milestone directories
@@ -457,6 +568,7 @@ lists and checks the element names in order against each document's own
 `input.system.geometry.atoms` and across the two documents. This is not
 validation of the full case echo or of unselected files.
 
+<a id="external-reference"></a>
 ### External reference
 
 ```json
@@ -707,13 +819,18 @@ The registration list `SYMMETRY_CAPABLE` selects `io_check_input --symmetry`
 for SCF and standalone symmetry samples. This permits a positive finite
 `symmetry_distance` even with implicit controls. `MP2_CAPABLE` selects
 `--mp2` for MP2 samples: the same override plus the owned `mp2` object in
-both reader passes. Its member checks belong to `mahoqc-mp2`. Other consumers do not
-accept that override, regardless of the input sections.
+both reader passes. `CI_CAPABLE` similarly selects `--ci` and the `ci`
+object, and `CC_CAPABLE` `--cc` and the `cc` object (M9), with `cc_residual`
+and `cc_energy_change` in addition, both of which must be positive. Other member checks belong to `mahoqc-mp2`, `mahoqc-ci` and `mahoqc-cc` respectively;
+the thresholds of MP2 and CI are not known to this reader.
+The converter example validates its calculation input here; its README
+supplies the separate export request. Other modes of the sample reader do
+not accept that override, regardless of the input sections.
 
 `io_check_input` exits with 0 for a valid input, 1 for an invalid one or one
 that cannot be read, with the error kind, location, and message, and 2 for a
 usage error. Its own tests (`io-check-input-valid`, `io-check-input-rejects`,
-`io-check-input-usage`, `io-check-input-usage-two-inputs`) check the exit status
+`io-check-input-usage`, `io-check-input-usage-two-inputs`, `io-check-input-cc-threshold-*`) check the exit status
 and the output together, because the tests of the samples rely on the exit
 status.
 

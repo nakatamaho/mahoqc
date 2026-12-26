@@ -1,0 +1,19 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-ci",
+  "speed": "fast",
+  "quantities": [],
+  "expected_errors": {
+    "binary64": {
+      "kind": "invalid_input",
+      "location": "ci.memory_mib",
+      "message_contains": [
+        "CI payload needs"
+      ],
+      "justification": "The unblocked dense matrix alone needs more than one MiB."
+    }
+  }
+}

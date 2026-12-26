@@ -14,11 +14,13 @@ follows [`scalar-types.md`](scalar-types.md), and units follow
 - Each executable reads one JSON document and writes one JSON document to
   standard output. Diagnostics go to standard error. The command line is
   specified in [`runtime-model.md`](runtime-model.md#executables).
+  `--version` given alone is the [only output that is not JSON](runtime-model.md#version-option)
+  (owner decision, 2026-12-24).
 - Large arrays are written to binary side-car files that the output describes.
 - A geometry is given inline or as a reference to an XYZ file. Coordinates
   without a stated unit are in angstrom.
 - Output quantities are in atomic units and state their unit.
-- Every document carries a schema version, and every output carries a
+- Every calculation input and every output carries a schema version, and every output carries a
   provenance record.
 
 <a id="json-profile"></a>
@@ -51,7 +53,8 @@ follows [`scalar-types.md`](scalar-types.md), and units follow
 <a id="schema-identification"></a>
 ## Schema identification
 
-Every document begins with its schema record. The current versions are
+Calculation inputs and outputs begin with their schema record; see the
+[converter request exception](#converters). The current versions are
 `mahoqc-input` 2 and `mahoqc-output` 3. The [M4 migration](symmetry.md#coordinated-migration)
 also upgrades embedded echoes and archived guesses. Only the current versions
 are accepted, including for SCF file restart.
@@ -160,7 +163,9 @@ the overlap matrix, has the unit name `dimensionless`
 | `method` | Method name and its options | The design document of each method module |
 | `symmetry` | Optional object; SCF defaults to enabled. Standalone accepts geometry and subgroup requests. Other programs pass it through. | [Symmetry](symmetry.md#input-and-catalogue-discovery) |
 | `basis` | Basis set selection, where the method uses one | [`integrals.md`](integrals.md#input-document) ("Input document") and [`basis.md`](basis.md) (M2) |
+| `ci` | Required for `mahoqc-ci` only in v2; v3 retains HF and adds `results.ci`, optional `results.ci_integrals` and CI thresholds | [CI contract](ci.md#executable-contract) |
 | `mp2` | Optional `frozen_core` and `memory_mib` integers for `mahoqc-mp2` only; additive in v2, with HF plus `results.mp2` and MP2 thresholds in v3 | [MP2 contract](mp2.md#executable-contract-owner) |
+| `cc` | Optional object for `mahoqc-cc` only; additive in v2, with HF plus `results.cc` and CC thresholds in v3 | [Coupled-cluster contract](cc.md#executable-contract) |
 | `optimization`, `frequencies` | Optional objects accepted only by their respective drivers | [Gradient applications](gradients.md#input-documents) |
 | `numerics` | Scalar type, precision for `mpfr`, thread count, thresholds | This document and [`scalar-types.md`](scalar-types.md) |
 | `output` | Where side-car files are written and when | This document and [`side-car-format.md`](side-car-format.md) |
@@ -282,35 +287,36 @@ input file the output was computed from.
 
 ## Output document
 
-Historical version-1 envelope example (the current output version is 3):
+Envelope of an output document (`mahoqc-output` version 3):
 
 ```json
 {
-  "schema": { "name": "mahoqc-output", "version": 1 },
+  "schema": { "name": "mahoqc-output", "version": 3 },
   "status": "success",
   "provenance": {
     "program": "mahoqc-system",
-    "version": "0.1.0",
+    "version": "20261224-m008-dev",
     "source_revision": "…",
     "compiler": "…",
     "libraries": { "c_library": "…", "blas_lapack": "…" },
     "processor": "…",
     "scalar_type": { "name": "binary64", "precision_bits": 53, "rounding": "nearest_even" },
     "constants_set": "CODATA2022",
+    "data_files": [],
     "threads": { "linear_algebra": 1 }
   },
   "input": { },
   "thresholds": { },
   "results": { },
   "warnings": [],
-  "run": { "started": "…", "wall_time": { "value": 1.2e+00, "unit": "second" } }
+  "run": { "started": "…", "wall_time": { "value": 1.2e+00, "unit": "second" }, "data_directory": null }
 }
 ```
 
 | Section | Content |
 | --- | --- |
 | `status` | `success` or `error` |
-| `provenance` | Everything that determines the numbers: program, source revision, compiler, the libraries in use with their versions (C library, BLAS and LAPACK, and, when enabled, GMP, MPFR, MPC, gmpfrxx_mkII, MPLAPACK), processor model, scalar type with its numerical context, constants set, data files read (from version 2, M2 part C, below), thread counts |
+| `provenance` | Everything that determines the numbers: program, version, source revision, compiler, the libraries in use with their versions (C library, BLAS and LAPACK, and, when enabled, GMP, MPFR, MPC, gmpfrxx_mkII, MPLAPACK), processor model, scalar type with its numerical context, constants set, data files read (from version 2, M2 part C, below), thread counts |
 | `input` | The complete input after defaults are filled in and referenced files are read, so the output and its side-cars suffice to repeat the calculation with the recorded data and numerical context. Every input number is echoed with its decimal text and unit; the contents of a referenced XYZ file are echoed as an inline geometry. [SCF restart](scf.md#replay-from-the-new-output) echoes the descriptors of local, checksummed copies of the starting coefficient side-cars, not a reference to a prior run. |
 | `thresholds` | Every threshold in effect |
 | `results` | The results, as quantities; defined by each method module |
@@ -320,6 +326,7 @@ Historical version-1 envelope example (the current output version is 3):
 <a id="provenance"></a>
 ### Provenance
 
+- `version` is the [version text](#version-text) of the build.
 - `source_revision` is the Git commit of the source tree at build time, with
   `-modified` appended when the working tree had uncommitted changes (or its
   status could not be read), and `"unknown"` without Git or outside the top
@@ -393,6 +400,61 @@ The [runtime reproducibility limits](runtime-model.md#reproducibility) and
 this is not a promise of bitwise agreement across backends or of the same
 determinant at a cross-class degeneracy.
 
+<a id="version-text"></a>
+### Version text
+
+Decided by the owner on 2026-12-24. Builds of source revisions that predate this
+change write the constant `0.0.0`, whatever the date of the build or of the document.
+
+`provenance.version` is `YYYYMMDD-mNNN` or `YYYYMMDD-mNNN-dev`:
+
+- `YYYYMMDD` is the date, in UTC, of the commit the build was made from: the
+  committer date, not the author date and not the date of the build. It is the
+  commit of `source_revision`. When that commit or its date cannot be
+  determined, the date is the word `unknown` (`unknown-m008-dev`); without Git
+  or outside the top level of a Git work tree both members are therefore
+  unknown.
+- `mNNN` is the milestone of [`ROADMAP.md`](../../ROADMAP.md) in three digits.
+- `-dev` follows until the milestone is closed.
+
+The milestone and `-dev` are stated in one line of the top-level
+[`CMakeLists.txt`](../../CMakeLists.txt): `set(MAHOQC_MILESTONE mNNN-dev)` in
+development and `set(MAHOQC_MILESTONE mNNN)` once the milestone is closed. The date and the
+revision are determined together at build time by
+[`source_revision.cmake`](../../cmake/source_revision.cmake), so that they
+follow commits made after configuration, and do not depend on the time zone or
+locale of the host.
+
+The version text repeats neither the commit nor `-modified`: `source_revision`
+identifies the source. Two commits of one UTC day with the same milestone and the same
+development state have the same version text.
+A program must not interpret version texts as numbers or use them to decide
+whether a document can be read; the schema version does that. The regression harness does not
+compare the versions of two producers, and stored references keep the text of their producer.
+A migration of a document copies the member, and its structural check refuses a changed one;
+that check is of one document before and after migration, not of two producers.
+
+**Form shown to people.** Where a program shows its version to a person, it
+writes the version text and, in parentheses, the first seven digits of the
+commit, with `-modified` if `source_revision` has it, or `unknown`:
+
+```text
+20261224-m008-dev (cf2ad69)
+20261224-m008-dev (cf2ad69-modified)
+unknown-m008-dev (unknown)
+```
+
+Every executable prints this form after its name for the option
+[`--version`](runtime-model.md#version-option) (M9 part F).
+
+**Tag.** The Git tag of a closed milestone is the version text of its closing
+commit, for example `20261231-m008`
+([closing a milestone](../../ROADMAP.md#closing-a-milestone)).
+
+The output schema stays at version 3: the member, its place and its type, a string, are
+unchanged, no document valid before is rejected or read differently, and
+no other member changes ([Schema identification](#schema-identification)).
+
 <a id="errors"></a>
 ### Errors
 
@@ -424,11 +486,16 @@ replaced by U+FFFD, the replacement character, so that the error document is
 valid JSON. Control characters quoted from the input are shown as escapes such
 as `\r` and `\x1B`.
 
+<a id="converters"></a>
 ## Converters
 
-Converters for QCSchema and for the integral file format of
-[Knowles and Handy (1989)](../references/bibliography.md#knowles-1989) are
-separate tools that read and write the documents defined here. When the QCSchema
+The [FCIDUMP converter](ci.md#ci-part-f) accepts an **unversioned** request
+with `source`, `file` and optional `species`, not a v2 calculation input
+(clarified in implementation (M7 part F)). It reads a successful v3 CI
+archive and emits v3 output echoing that request, with empty `thresholds`
+and `results.fcidump` on success. Neither schema version changes.
+
+When the QCSchema
 converter is written, the mapping between the two schemas is recorded in its own
 design document, together with the version of the QCSchema definition that was
 consulted.

@@ -5,9 +5,6 @@
 
 namespace mahoqc::io::build_identity {
 
-// The version of the CMake project.
-inline constexpr const char* version = "@MAHOQC_IO_VERSION@";
-
 // The C++ compiler: its CMake identifier and version.
 inline constexpr const char* compiler = "@MAHOQC_IO_COMPILER@";
 
