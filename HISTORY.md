@@ -102,7 +102,16 @@ second implementation because a first one was lost before it was committed, and
 corrected after review on 2026-12-26, with the owner decisions of that day on the
 review (halo without the pair factors, sanitizer tests kept, certificate refusal,
 field convention deferred to G2, hidden peaks only for the chosen rule, goals of
-849 bits refused).
+849 bits refused). Part E (closure) on 2026-12-26: W432, W652 and W872 compared on
+the G1 rows of the promotion table, where W872 fails the locality screen as
+expected; no default chosen. Owner decision of the same day: the `long` grids of G0
+run in Release only, now and in later milestones, without a separate limit for
+sanitizers. Exit review of G1 on 2026-12-26: part E accepted with minor changes. The
+[second reading](docs/verification/gausslet-integrals.md#second-reading) of the
+sources followed, with corrected citations and no changed equation. Owner decisions of
+the same day: exit criteria 6 and 8 are treated as for G0, the other `long` tests need no run
+with sanitizers in G1, and CI runs through a pull request before the acceptance. G1 awaits
+this run and the owner's acceptance.
 
 ## Milestones
 

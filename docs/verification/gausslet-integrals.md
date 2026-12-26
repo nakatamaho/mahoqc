@@ -1,7 +1,7 @@
 # Verification of G1: mapped basis, integrals and Coulomb sum
 
-Plan of 2026-12-24 (reviewed 2026-12-24). Parts A to D are measured, see their records
-([A](#part-a-record), [B](#part-b-record), [C](#part-c-record), [D](#part-d-record)); the rest has not been measured with production code. Part D also has a [plan and a cost pilot](#part-d-plan) with prototypes.
+Plan of 2026-12-24 (reviewed 2026-12-24). Parts A to E are measured, see their records
+([A](#part-a-record), [B](#part-b-record), [C](#part-c-record), [D](#part-d-record), [E](#part-e-record)); the rows of the [promotion table](#promotion) for G2 and G3 are not. Part D also has a [plan and a cost pilot](#part-d-plan) with prototypes, part E a [plan](#part-e-plan) and the [exit criteria](#exit-criteria).
 The ceilings below were proposed before any such measurement; once
 accepted, a change needs a stated cause and a review.
 [Notes](../notes/gausslet/g1-mapped-integrals-notes.md),
@@ -10,12 +10,32 @@ accepted, a change needs a stated cause and a review.
 [design](../design/gausslet-integrals.md). The uniform line is covered by the
 [G0 record](gausslet.md).
 
+<a id="correctness-questions"></a>
 ## Correctness questions
 
 **Source fidelity.** A second reader compares the map, the Jacobian factor and the
 diagonal rule with the [sources in the notes](../notes/gausslet/g1-mapped-integrals-notes.md#sources-read).
-Three of them were read only as preprints; the published versions should be
-compared when available.
+Three of them were drafted from preprints; the second reader opened the published versions.
+
+<a id="second-reading"></a>
+**Second reading, 2026-12-26.** By an AI reader (Pi, GPT 6.3 astra) that did not draft the documents and is another
+model than the drafter and implementer, but the same model as the reviewer of parts D and E; not human sign-off. It opened
+the published versions of the six papers on which the map, the Jacobian factor, the diagonal rule and the Coulomb sum rest, at the cited places and not from cover to cover:
+White (2017), White and Stoudenmire (2019), Qiu and White (2021), White and Lindsey (2023), White (2026), and Beylkin and Monzón (2010).
+The two papers of 2005 that serve only for comparison were not read again.
+The orchestrator checked the cited numbers and the corrected statements in the papers.
+
+The reading found no error in an equation of G1. It corrected what our documents said about the papers:
+
+- the numbers of White and Lindsey are now those of the published version; the floor of the density is in the text after their Eq. (A1), and
+  their Coulomb sum has equal steps in another variable than ours;
+- their alternative evaluation of integrals ends with an orthonormal basis; our notes had said that its metric is not exact;
+- Qiu and White adjust the cores of a molecule, which G1 does not;
+- Eqs. (1)–(3) of White (2026) describe the screening, not the error of the diagonal rule;
+- Beylkin and Monzón already have the form for Gaussians and the matching of moments for small exponents. Our claim is now limited to our own bounds and the merger of all small nodes.
+
+Eq. (2) of Qiu and White prints $f(x_j)/w_j$ for the integral of $\chi_jf$ with $w_j=\int\chi_j$. For $f=1$ this would give $1/w_j$ in place of $w_j$, so we take it
+for a misprint. [`GCM-EQ-105`](../derivations/gausslet/mapped-integrals.md#gcm-eq-105) has the factor $w_j$, as has Eq. (16) of White (2017).
 
 **Mathematics.** A new program `tools/symbolic/verify_mapped_gausslet.py` (part A,
 extended in later parts) checks with exact algebra:
@@ -411,6 +431,7 @@ These are targets; the pilots must confirm them.
   configuration, measured per configuration.
 - Label `long`: bank sweeps, parameter sweeps, the full checker grid, the sanitizer runs of $P$, and high-precision $P$; at most 30
   minutes and 2 GiB each. Slower grids are split into separate tests.
+- The `long` grids of G0 run in Release only, now and in later milestones, and get no separate limit for sanitizers (owner decision of 2026-12-26).
 - Local runs use at most three threads in total, including those of BLAS and OpenMP and of all jobs at the same time.
 - The checker's reference values for default tests are regenerated in the test
   when that takes less than ten seconds. Otherwise they are stored as exact dyadics with their uncertainty and the command that
@@ -1087,3 +1108,144 @@ the panels in $\sqrt\zeta(x'-x)$ skipped a tiny interval between a nucleus and t
 are always those of binary64.
 
 **Not tested.** Banks other than W652 against panels; more than nine sites against panels (the 94 terms of the larger sets are checked by their records only); rule V beyond a shortened certificate for more than one domain.
+
+<a id="part-e-plan"></a>
+## Part E plan
+
+2026-12-26, AI assistance: Pi, Claude Opus 5.6. Written before any measurement of part E. It covers the three rows of the [promotion table](#promotion) that belong to G1, for W432, W652 and W872 with one stage and unit width,
+in binary64. No default is chosen, and passing these screens says nothing about energies: the rows of G2 and G3 stay open for every bank.
+
+The numbers in "Expected" are those of the probes in the [notes](../notes/gausslet/g1-mapped-integrals-notes.md#drafting-checks), where there are any, so this comparison is not blind. An outcome that differs is reported and explained; neither a limit nor an expectation is changed for it.
+
+| Row | What is measured | With which tool | Expected |
+| --- | --- | --- | --- |
+| Locality, at most $10^{-10}$ | Squared norm of $G_0$ at $\lvert u\rvert\ge8$. By [`GCM-EQ-002`](../formulation/gausslet/mapped-integrals.md#gcm-eq-002) it is the same for each mapped function, with 8 counted in sites, and does not depend on the map | Two ways. The masses of the [G0 checker](../../tools/symbolic/measure_gausslet.py), by quadrature of its own reference line; it was used up to the radius for $2^{-20}$ so far. And the sum over all pairs of the **delivered** amplitudes, with the complementary error function, in high precision | W432 $2.6\times10^{-12}$, passes; W652 $1.6\times10^{-12}$, passes; W872 $3.4\times10^{-7}$, **fails**. Each within a factor of two |
+| Weights, at least 0.9 | `weight_ratio()` of the mapped basis, the smallest over all kept sites, for the six maps below | [Production](../../modules/gausslet/include/mahoqc/gausslet/mapped.hpp), against the panels of the [checker of part C](../../tools/symbolic/integrate_gausslet.py) for all sites of the map | All three pass on every map. The notes give no number. W872 may need a larger halo or be refused; a refusal is recorded as **unresolved**, not as passed |
+| Terms, at most 100 | Number of terms for $R_{\max}=55$, $\tau_{\max}=4\times10^4$ and $10^{-10}$ per component | [Production](../../modules/gausslet/include/mahoqc/gausslet/coulomb_sum.hpp), against the checker's own step and search for the last nodes | 94, passes. The sum contains no bank, so the row is the same for all three |
+
+*Maps.* The candidate setting $\gamma_0=0.28$, $c_A=\gamma_0/Z_A$, $\ell=B=10$ bohr for the systems of the notes. The product basis has one map for each axis, so the axes across a molecule count as well. Such an axis has one center with the smallest core size, [as formulated](../formulation/gausslet/mapped-integrals.md#gcm-eq-001).
+
+| Map | Centers | Core sizes | Kept sites |
+| --- | --- | --- | --- |
+| He | 0 | 0.14 | 37 |
+| Be | 0 | 0.07 | 43 |
+| H$_2$ along | 0 and 1.4 | 0.28 each | 66 |
+| H$_2$ across | 0 | 0.28 | 33 |
+| LiH along | 0 and 3.015 | 0.28/3 and 0.28 | 76 |
+| LiH across | 0 | 0.28/3 | 41 |
+
+Along a molecule the strength is that of the alignment, [`GCM-EQ-003`](../formulation/gausslet/mapped-integrals.md#gcm-eq-003).
+
+*Correction of the plan during the first run.* The first text of this plan put both nuclei at zero for an axis across a molecule. The formulation demands that such centers are merged. The check of the planned number of sites stopped these maps before any
+integral, with 63 and 71 sites in place of 33 and 41. The two rows were then corrected; the other results of that run were already known. No limit, expected outcome or number of sites was changed.
+
+*Agreement of the two values.* Locality: the two ways may differ by $10^{-6}$ of the limit $10^{-10}$ plus $10^{-9}$ of the value. Weights: production and checker may differ by $2^{-39}(1+\lvert r\rvert)$ with $r$ the ratio, the uncertainty of the checker included, as in part C. The screen itself is decided on the value with its uncertainty added to the unfavorable side.
+
+*Tests.* The new checker is `tools/symbolic/compare_gausslet.py`; there is no new production code. The tests `gausslet-closure-*` run once for each bank and fail if a value does not agree or if an outcome is not the expected one, the failure of W872 included. They are `long` where they need more than about 30 s.
+
+*Not part of G1.* The cusp coefficient, the margin and outer spacing, the number of functions and the three shares belong to G2 and G3.
+
+<a id="part-e-record"></a>
+## Part E record
+
+2026-12-26, AI assistance: Pi, Claude Opus 5.6. The [checker](../../tools/symbolic/compare_gausslet.py) compares the banks. It uses the [probe](../../modules/gausslet/tests/test_one_body.cpp) and the panels of part C and the reference line of G0. No production code was changed or added,
+and no default is chosen.
+
+**Bank comparison**, binary64, one stage, unit width. All outcomes are the planned ones.
+
+| Row, limit | W432 | W652 | W872 | Planned |
+| --- | --- | --- | --- | --- |
+| Squared norm beyond 8 sites, at most $10^{-10}$ | $2.559\times10^{-12}$, passed | $1.627\times10^{-12}$, passed | $3.451\times10^{-7}$, **failed** | $2.6\times10^{-12}$, $1.6\times10^{-12}$, $3.4\times10^{-7}$ (failure) |
+| Smallest weight ratio of the six maps, at least 0.9 | $1-1.7\times10^{-7}$, passed | $1-2\times10^{-8}$, passed | $1-7\times10^{-8}$, passed | all pass, no number |
+| Terms of the pilot request, at most 100 | 94, passed | 94, passed | 94, passed | 94 |
+| **All three rows of G1** | passed | passed | **failed** | as planned |
+
+W872 exceeds the locality limit by a factor of 3451. W432 and W652 use 2.6 % and 1.6 % of it. Passing says nothing about the rows of G2 and G3. For W432 the notes report an error of hydrogen that falls more slowly than for W652; that is not measured here.
+
+- *Locality.* The two ways agree to $2\times10^{-56}$ with the line data of the builds with MPFR and to $4\times10^{-44}$ with those of the checker. These data carry more digits than binary64; the later rounding of the amplitudes to binary64 is not in this number. The sum leaves out pairs of primitives with an overlap below $2^{-320}$; this changes a mass by less than $10^{-93}$. Beyond 4 sites the masses are $1.73\times10^{-9}$, $3.32\times10^{-7}$ and $1.26\times10^{-3}$, those of the
+  [G0 record](gausslet.md#part-d-record).
+- *Weights.* For all 18 pairs of map and bank the smallest ratio of production agrees with the smallest ratio of the panels within $9\times10^{-14}$, the uncertainty of the checker included; the limit is $3.6\times10^{-12}$. The panels cover all kept sites of each map, up to 76, but the comparison is that of the smallest ratio, not one for each site. The largest ratios are values of the panels only; they are above one by $4\times10^{-7}$ for W432, by less than $5\times10^{-8}$ for W652 and by $1\times10^{-7}$ for W872. No basis was refused, W872 included.
+- *Terms.* The checker's own search gives the nodes $-40$ to 52, with the merged term 94 terms, and production has the same number. That production uses these nodes is checked for the same request by the [checker of part B](../../tools/symbolic/integrate_gausslet.py), in the tests of the sum.
+
+| Smallest ratio, as $1-r$ in $10^{-8}$; kept sites; halo | W432 | W652 | W872 |
+| --- | --- | --- | --- |
+| He, 37 sites | 17 | 2 | 7 |
+| Be, 43 sites | 17 | 2 | 7 |
+| H$_2$ along, 66 sites | 10 | 1 | 2 |
+| H$_2$ across, 33 sites | 17 | 2 | 7 |
+| LiH along, 76 sites | 15 | 1 | 4 |
+| LiH across, 41 sites | 17 | 2 | 7 |
+| Halo per side, all maps | 40 | 39 | 47 |
+
+**Where and how long.** Development host, private image with Ubuntu 26.04, low priority, up to 16 tests at a time. The owner allowed up to 32 cores for this line, which replaces the three threads under [test time](#test-time) for these local runs.
+
+| Tests, time in s | GCC Release, all types | GCC Debug, sanitizers, all types | Clang Release | GCC Debug |
+| --- | --- | --- | --- | --- |
+| `gausslet-closure-line-W432`, `-W872` | 1.4, 1.4 | 2.3, 2.7 | 14, 14 | 14, 13 |
+| `gausslet-closure-locality-*`, each bank | 15 | 15 | 15 | 15 |
+| `gausslet-closure-weights-*`, each bank, `long` | 58 to 65 | 77 to 86 | not registered | not registered |
+| `gausslet-closure-terms` | 0.1 | 0.2 | 0.1 | 0.1 |
+
+These are times of a run of the closure tests alone. In the [runs for the exit](#part-e-runs), among other tests, the tests of the weights took 61 to 235 s in Release and 82 to 91 s with sanitizers.
+
+The printed values are the same in all four builds, apart from the difference of the two masses named above.
+
+**Negative controls.** Seven faults were declared to the final checker in a scratch run; each failed at the intended check. The line of W432 under the name of W652: the two masses differ. W872 planned as passed: not the planned outcome. Seven sites in place of eight: not within a factor of two. Two nuclei at the same place without merging: number of sites.
+Panels of W432 against the basis of W652: weight ratio. A weight limit of one: weight screen. 93 planned terms: number of terms.
+
+**Exact checks added.** The [symbolic program](../../tools/symbolic/verify_mapped_gausslet.py) lacked three items of the [plan](#correctness-questions) that no part had taken up. It now covers the cancellation in [`GCM-EQ-106`](../derivations/gausslet/mapped-integrals.md#gcm-eq-106), with zero for a constant potential and for a constant partner;
+the [two-leg expansion](../derivations/gausslet/mapped-integrals.md#both-legs), for densities with two components and any kernel; and the integral of [`GCM-EQ-108`](../derivations/gausslet/mapped-integrals.md#gcm-eq-108). Four changed copies, one fault each, failed at the intended line. The program takes 11 s.
+[`GCM-EQ-104`](../derivations/gausslet/mapped-integrals.md#gcm-eq-104) has no exact check, and [`GCM-EQ-107`](../derivations/gausslet/mapped-integrals.md#gcm-eq-107) is tested only numerically, in the [sweeps of part C](#part-c-record).
+
+<a id="exit-criteria"></a>
+### Exit criteria of G1
+
+The numbers are those of the [ROADMAP](../../ROADMAP.md). The exit review of 2026-12-26 (Pi, GPT 6.3 astra) accepted part E with minor changes, which are made, and found G1 not ready because of two items: the second reading, and the decision of the owner on criteria 6 and 8. Both have been settled since. G1 is not marked as done; the owner decides.
+
+| Criterion | State | Evidence or gap |
+| --- | --- | --- |
+| 1. References | met | The [sources of the notes](../notes/gausslet/g1-mapped-integrals-notes.md#sources-read) are in the [bibliography](../references/bibliography.md) with checked identifiers. The published versions of the three papers first read as preprints have been [compared](#second-reading) |
+| 2. Derivations and formulation | met | [Derivations](../derivations/gausslet/mapped-integrals.md), [formulation](../formulation/gausslet/mapped-integrals.md); all identifiers `GCM`, `GIN` and `CGS` registered |
+| 3. Design | met | [G1 design](../design/gausslet-integrals.md) |
+| 4. Implementation for every scalar type | met | binary32, binary64, binary128 and MPFR-256 with GCC, binary32 and binary64 with Clang; see the [runs](#part-e-runs) |
+| 5. Verification evidence | met | Records of [A](#part-a-record), [B](#part-b-record), [C](#part-c-record), [D](#part-d-record) and E; [second reading](#second-reading) of the sources, made after the exit review |
+| 6. Regressions | earlier milestones: met; own cases: do not apply | The regressions of the earlier milestones pass, see the [runs](#part-e-runs). G1 is a library without executable and has no case of its own. The [decision on the G numbers](../notes/gausslet/g0-gausslet-notes.md#g-numbers) puts registered checks in place of cases. It names G0; by owner decision of 2026-12-26 it holds for G1 too |
+| 7. Provenance | met | [Derivation map](../provenance/derivation-map.md) |
+| 8. Manual | does not apply | G1 adds no executable, input key, output, warning or error of a program. The criterion does not apply for this reason, as for G0 (owner decision of 2026-12-26) |
+
+*Also open:* no CI run and no run on a second host for any part of G1. CI starts for pushes to `main` and for pull requests, not for this branch. By owner decision of 2026-12-26 a pull request is opened for a CI run before the acceptance. The amendments for the G numbers are still due before the first G regression, sample or executable.
+
+<a id="handoff-g2"></a>
+*Carried to G2:*
+
+- the rows of the [promotion table](#promotion) for G2 and G3; no bank is a default;
+- the diagonal rule [`GIN-EQ-005`](../formulation/gausslet/mapped-integrals.md#gin-eq-005), which is formulated but not implemented, and its error with [both legs](../derivations/gausslet/mapped-integrals.md#both-legs);
+- the refusal to divide by a weight that is not safely away from zero; G1 only [reports](../design/gausslet-integrals.md#errors-and-determinism) such a weight;
+- one convention for the error field that receives the cross term of a product, [decision P8](../design/gausslet-integrals.md#pair-decisions-1226).
+
+<a id="part-e-runs"></a>
+### Runs for the exit
+
+Development host with other load, the image and the priority of the bank comparison, 16 tests at a time. Each run came after the last change of code before the exit review. The corrections after the review changed comments and printed text of the two programs of part E, and no computation. The tests that run these programs were then repeated, `symbolic-mapped-gausslet` and `gausslet-closure-*` with the test that prepares a line for them: 8 of 8 passed in each of the first two builds of the table and 11 of 11 in each of the two others.
+
+| Build | Selection | Passed | Wall time in s |
+| --- | --- | --- | --- |
+| Clang Release, binary32 and binary64 | whole suite | 401 of 401 | 63 |
+| GCC Debug, binary32 and binary64 | whole suite | 401 of 401 | 140 |
+| GCC Release, all types | whole suite with `long` | 944 of 944 | 3967 |
+| GCC Debug with sanitizers, all types | tests without `long` | 569 of 569 | 568 |
+| the same | 73 `long` tests, see below, and the 6 tests that prepare their line data | 79 of 79 | 2713 |
+
+The regressions of the lower milestones are part of every whole suite and of the 569 tests. In the runs of the table no test failed or was skipped. The longest test took 1344 s in Release (`scf-symmetry-benzene-512`) and 2699 s with sanitizers (`gausslet-pair-256-term-63`).
+
+*Selection with sanitizers.* The 73 `long` tests are the union of two sets, which share 23 tests:
+
+- the 44 tests that carry the label only in the build with sanitizers;
+- the 52 `long` tests of G1, among them the four exponents of $P$ in MPFR-256. The other 31 of the 83 tests of G1 are in the 569. The tests of G1 are `symbolic-mapped-gausslet` and those named `gausslet-map-*`, `gausslet-coulomb-sum-*`, `gausslet-one-body-*`, `gausslet-pair-*` and `gausslet-closure-*`.
+
+The other 295 `long` tests ran in Release only:
+
+- 249 of G0. By owner decision of 2026-12-26 the `long` grids of G0 run in Release only, now and in later milestones, and get no separate limit for sanitizers. They ran so at the [exit of G0](gausslet.md#g0-closure) too. The 21 tests of G0 that are `long` only with sanitizers are not among them: they are part of the 44 above and ran with sanitizers.
+- 46 of other modules. By owner decision of 2026-12-26 Release is enough for them in G1. G1 changed no code of these modules; of the modules they use it changed only `core`, by `asinh`, `expm1` and `log1p`. Their tests without the label `long` ran with sanitizers.
+
+An earlier attempt to run every `long` test with sanitizers was stopped before its end, after ten grids of G0 had reached their limit of 1800 s. It is not one of the runs of the table, and none of its results is used.

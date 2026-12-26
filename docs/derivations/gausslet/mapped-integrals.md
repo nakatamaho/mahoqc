@@ -56,9 +56,10 @@ integrals need a finite $\ell$: without it $x$ grows exponentially with $u$ and
 high powers need not be integrable.
 
 The single-center form with a logarithmic map and a constant floor of the
-density is that of White and Lindsey ([preprint](../../references/bibliography.md#white-lindsey-2023),
-Eq. (13)); a sum over atoms is described by Qiu and White
-([preprint](../../references/bibliography.md#qiu-white-2021), near Eq. (3)).
+density is that of White and Lindsey ([2023](../../references/bibliography.md#white-lindsey-2023),
+Eq. (A1) and the text after it); a sum over atoms is described by Qiu and White
+([2021](../../references/bibliography.md#qiu-white-2021), after Eq. (3)), who also adjust the cores of
+a molecule. Here the cores are given and stay fixed.
 Differentiating $\operatorname{arsinh}$ gives
 [`GCM-EQ-001`](../../formulation/gausslet/mapped-integrals.md#gcm-eq-001).
 Since $\kappa\ge1/\ell$, $u$ increases strictly and is unbounded on both sides.
@@ -205,7 +206,7 @@ $b=\kappa^{-1/2}$.
 
 *Weights.* Let $\bar w$ be the weight of
 [`GLT-EQ-004`](../../formulation/gausslet/gausslet.md#glt-eq-004) at unit spacing
-and $E_j(F)=\int G_jF\,\mathrm{d}u-\bar wF(j)$ the uniform sampling defect.
+and $E_j(F)=\int G_jF\,\mathrm{d}u-\bar wF(j)$ the uniform sampling defect, which is linear in $F$.
 Cauchy's estimate on the disk of [`GCM-EQ-103`](#gcm-eq-103) bounds every
 derivative of $b$. With $b_j=b(j)$ and any $0<q<1/2$:
 
@@ -243,7 +244,8 @@ each product keeps only the diagonal term.
 **GCM-TR-003.** With $f_j=f(x_j)$, $\varphi_j=\varphi(x_j)$ and
 $E_0=E_j(b)$, $E_1=E_j(bf\varphi)$, $E_2=E_j(bf)$, $E_3=E_j(b\varphi)$,
 the second identity of [`GCM-EQ-105`](#gcm-eq-105) gives the three integrals.
-All point products cancel:
+Let $w_j\ne0$, as [`GIN-EQ-005`](../../formulation/gausslet/mapped-integrals.md#gin-eq-005) requires; the
+sign of $w_j$ does not matter. All point products cancel:
 
 <a id="gcm-eq-106"></a>
 **Equation `GCM-EQ-106`**
@@ -714,10 +716,11 @@ $$
 Equal steps $h$ in $y$ give the nodes and weights of
 [`CGS-EQ-001`](../../formulation/gausslet/mapped-integrals.md#cgs-eq-001). This is
 the substitution Beylkin and Monzón use for power functions
-([2010](../../references/bibliography.md#beylkin-monzon-2010), Theorems 3 and 5).
-Their Theorem 3, Eq. (16), already gives a relative error of the infinite sum that is
-uniform for all $r>0$. Ours are the specialization to $1/r$ with an explicit
-constant, the single merged term for the small nodes and its error at every
+([2010](../../references/bibliography.md#beylkin-monzon-2010), Theorems 3 and 5), with their argument equal to $r^2$, their power
+to $\frac12$ and their step to $2h$. Their Theorem 3, Eq. (16), already bounds the relative error of the infinite sum
+uniformly for all $r>0$, their Theorem 6 states the finite form for Gaussians and powers of $1/r$, and their Sec. 3 replaces
+a finite number of terms with small exponents by fewer ones with the same moments. Derived here are
+the bound from the exact modulus of the gamma function, the closed moments of all small nodes in a single merged term, and the bound of its error at every
 distance.
 
 **CGS-TR-001.** *Alias error.* The Fourier transform of the complete integrand,

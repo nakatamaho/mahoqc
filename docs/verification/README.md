@@ -49,7 +49,7 @@ subset of it there (the integral tests compare every 10th group,
 | [`mp2.md`](mp2.md) | M6: direct AO and determinant oracles, symmetry blocks, spin energies, regressions and external comparison |
 | [`ci.md`](ci.md) | Plan (M7): symbolic checks, independent determinant verifier, analytic cases, invariances, spin and angular-momentum checks, regressions, integral-file round trip and PySCF plan |
 | [`gausslet.md`](gausslet.md) | Done (G0): independent filter, refinement, orthogonality, localization and sampling checks |
-| [`gausslet-integrals.md`](gausslet-integrals.md) | Plan (G1): map, integrals and Coulomb sum; independent panels, analytic one-dimensional problems, promotion thresholds |
+| [`gausslet-integrals.md`](gausslet-integrals.md) | Plan and records A–E (G1): map, integrals and Coulomb sum; independent panels, analytic one-dimensional problems, promotion thresholds, bank comparison, exit criteria |
 
 <a id="test-run-time"></a>
 ## Test run time

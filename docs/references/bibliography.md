@@ -53,28 +53,29 @@ and three-dimensional products.
 
 Yiheng Qiu and Steven R. White, *The Journal of Chemical Physics* **155**,
 184107 (2021). DOI [10.1063/5.0068887](https://doi.org/10.1063/5.0068887), checked against
-Crossref. Read only
-as arXiv:2103.02734v1; equation numbers are those of the preprint. G1:
-logarithmic map, near Eq. (3).
+Crossref and the title sheet. Drafted from arXiv:2103.02734v1; the published version
+was read for G1 on 2026-12-26, and the numbers are its own. G1:
+logarithmic map, p. 184107-3, Eq. (3) and the text after it.
 
 <a id="white-lindsey-2023"></a>
 ### White and Lindsey — Nested gausslet basis sets
 
 Steven R. White and Michael J. Lindsey, *The Journal of Chemical Physics* **159**,
 234112 (2023). DOI [10.1063/5.0180092](https://doi.org/10.1063/5.0180092), checked against
-Crossref. Read only
-as arXiv:2309.10704v1; equation numbers are those of the preprint. G1: map,
-Eqs. (13), (14); Gaussian sum, Eqs. (15)–(17); Sec. V, an evaluation of
-integrals that is not used; pp. 8–11, sizes of nested bases, comparison only.
+Crossref and the title sheet. Drafted from arXiv:2309.10704v1; the published version
+was read for G1 on 2026-12-26, and the numbers are its own. G1: map,
+Eq. (A1) and the text after it; Gaussian sum, Eqs. (B1)–(B3); Sec. V, an evaluation of
+integrals that is not used; pp. 234112-7 to 10, sizes of nested bases, comparison only.
 
 <a id="white-2026"></a>
 ### White — Reference-density Hartree screening for gausslet Hamiltonians
 
 Steven R. White, *The Journal of Chemical Physics* **165**, 234101 (2026).
 DOI [10.1063/5.0360287](https://doi.org/10.1063/5.0360287), checked against
-Crossref. Read only as
-arXiv:2609.01459v1; equation numbers are those of the preprint. G1:
-error of the diagonal rule, Eqs. (1)–(3), a later option.
+Crossref and the title sheet. Drafted from arXiv:2609.01459v1; the published version
+was read for G1 on 2026-12-26, and the numbers are its own. G1:
+error of the diagonal rule, pp. 234101-2 to 3 and Table IV; screening by a reference
+density, Eqs. (1)–(3), a later option.
 
 <a id="beylkin-monzon-2005"></a>
 ### Beylkin and Monzón — On approximation of functions by exponential sums
@@ -98,8 +99,8 @@ G1: comparison with best sums, Eq. (1.1).
 Gregory Beylkin and Lucas Monzón, *Applied and Computational Harmonic Analysis*
 **28**, 131–149 (2010). DOI [10.1016/j.acha.2009.08.011](https://doi.org/10.1016/j.acha.2009.08.011),
 checked against p. 131. Gausslet line notes: radial Gaussian sums and
-integrated error near the singularity, Sec. 4; G1: equal-step sums, Theorems 3
-and 5, Lemma 4.
+integrated error near the singularity, Sec. 4; G1: equal-step sums, Theorems 3,
+5 and 6, Lemma 4; terms with small exponents, Sec. 3.
 
 <a id="helgaker-jorgensen-olsen-mest"></a>
 ### Helgaker, Jørgensen, and Olsen — Molecular Electronic-Structure Theory

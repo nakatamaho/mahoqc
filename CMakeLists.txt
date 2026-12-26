@@ -380,6 +380,42 @@ if(Python3_Interpreter_FOUND)
             add_gausslet_pair_test(long 53 ${system} --system ${system})
         endforeach()
     endif()
+    # Closure of G1: three banks on the rows of the promotion table that belong to
+    # it, in binary64. The planned failure of W872 is an expected outcome.
+    set(gausslet_compare ${CMAKE_SOURCE_DIR}/tools/symbolic/compare_gausslet.py)
+    foreach(bank W432 W652 W872)
+        set(line ${CMAKE_BINARY_DIR}/gausslet-line-53.txt)
+        set(fixture gausslet_line_53)
+        if(NOT bank STREQUAL W652) # the line of the integral tests
+            set(line ${CMAKE_BINARY_DIR}/gausslet-line-53-${bank}.txt)
+            set(fixture gausslet_line_${bank})
+            set(arguments --precisions 53 --prepare ${line} --banks ${bank}
+                --isolators ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/isolators.json)
+            if(MAHOQC_ENABLE_MPFR)
+                list(APPEND arguments --line-probe $<TARGET_FILE:test_gausslet_line>)
+            endif()
+            add_test(NAME gausslet-closure-line-${bank}
+                     COMMAND Python3::Interpreter ${gausslet_integrals} ${arguments})
+            set_tests_properties(gausslet-closure-line-${bank} PROPERTIES FIXTURES_SETUP ${fixture})
+        endif()
+        set(arguments ${gausslet_compare} --bank ${bank} --line ${line})
+        add_test(NAME gausslet-closure-locality-${bank} COMMAND Python3::Interpreter ${arguments}
+                 --locality --isolators ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/isolators.json)
+        set_tests_properties(gausslet-closure-locality-${bank} PROPERTIES
+                             FIXTURES_REQUIRED ${fixture})
+        if(MAHOQC_ENABLE_LONG_TESTS)
+            add_test(NAME gausslet-closure-weights-${bank} COMMAND Python3::Interpreter ${arguments}
+                     --probe $<TARGET_FILE:test_gausslet_one_body>
+                     --weights he be h2-along h2-across lih-along lih-across)
+            set_tests_properties(gausslet-closure-weights-${bank} PROPERTIES
+                                 FIXTURES_REQUIRED ${fixture} LABELS long TIMEOUT 3600)
+        endif()
+        if(bank STREQUAL W652) # the sum does not depend on the bank
+            add_test(NAME gausslet-closure-terms COMMAND Python3::Interpreter ${arguments}
+                     --probe $<TARGET_FILE:test_gausslet_one_body> --terms)
+            set_tests_properties(gausslet-closure-terms PROPERTIES FIXTURES_REQUIRED ${fixture})
+        endif()
+    endforeach()
     add_test(NAME symbolic-mapped-gausslet
              COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_mapped_gausslet.py)
     set_tests_properties(symbolic-mapped-gausslet PROPERTIES LABELS symbolic SKIP_RETURN_CODE 77)

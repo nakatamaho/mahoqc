@@ -91,7 +91,8 @@ The amendments for the G numbers are due before their first use in a later G
 milestone. The exit review of G0 is dated 2026-12-24.
 The owner accepted G0 on 2026-12-24.
 G1 started the same day with its [documents](docs/notes/gausslet/g1-mapped-integrals-notes.md)
-and [plan of parts](docs/verification/gausslet-integrals.md#parts).
+and [plan of parts](docs/verification/gausslet-integrals.md#parts). It is library-only
+too, and criteria 6 and 8 are treated as for G0 (owner decision of 2026-12-26).
 
 ## Exit criteria for every milestone
 

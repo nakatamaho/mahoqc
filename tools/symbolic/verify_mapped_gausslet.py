@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verification of the mapped gausslets: coordinate map (G1 part A), Coulomb
-sum (G1 part B), one-body integrals (G1 part C) and pair factors (G1 part D).
+sum (G1 part B), one-body integrals (G1 part C), pair factors (G1 part D) and the
+diagonal rule with the cusp scale (G1 part E).
 
 Derivation: docs/derivations/gausslet/mapped-integrals.md.
 
@@ -12,6 +13,9 @@ differentiable, otherwise arbitrary; eta, h_v, sigma, s, zeta, a positive.
 For the map estimate: 1 <= N <= 1024 and 0 <= lambda <= 3.
 For the pair factors: rho_s, s, ell, gamma, kappa, delta positive, 0 < q < 1,
 0 < alpha <= 1, y, f real, K and i nonnegative integers.
+For the diagonal rule: w_j nonzero, E_j linear, one bilinear kernel in every term of
+the two-leg expansion. For the cusp: Z and delta positive. Its sharp spherical cutoff and
+the density 64 pi Z^5/k^8, for pi/delta far above Z, are a model and are not proved here.
 
 GCM-EQ-001  du/dx = kappa, and the two closed derivatives of one term of kappa
             that the design uses.
@@ -27,6 +31,11 @@ GCM-TR-002  GCM-EQ-103: phi' is the inverse of the separated right side,
             phi(0) = 0, phi(1/2) = 1 - ln 2, phi increases on [0, 1/2); the
             first zero of dx/du for one center without outer spacing.
 GCM-EQ-003  u(X_2) - u(X_1) = n for the lowered strength, both orders.
+GCM-TR-003  GCM-EQ-105 -> GCM-EQ-106: the point products cancel; the first line is E_j
+            of b (f-f_j)(phi-phi_j); a constant potential or partner gives zero.
+            The two-leg expansion after it, for densities with two components
+            and the same undetermined kernel in every term, about both pairs of densities.
+GCM-EQ-108  the integral of the model density over the momenta above pi/delta.
 CGS-EQ-101  the Gaussian integral and the substitution tau = exp(y).
 CGS-TR-001  CGS-EQ-101 -> CGS-EQ-102: cosh t - exp(t)/2 = exp(-t)/2, the
             geometric series, and the step as the inverse of the bound.
@@ -352,6 +361,42 @@ def pair_factors():
     zero(sp.summation(1/sp.factorial(p+2), (p, 0, sp.oo))-(sp.E-2), 'GIN-TR-007 e - 2 below one')
 
 
+def diagonal_rule():
+    """One leg with sampling defects, both legs as a bilinear form, and the cusp scale."""
+    area, b, f, potential = sp.symbols('wbar b_j f_j phi_j')
+    e0, e1, e2, e3 = sp.symbols('E0:4')
+    weight = area*b+e0
+    both, left, right = area*b*f*potential+e1, area*b*f+e2, area*b*potential+e3
+    zero(left-(weight*f+e2-f*e0), 'GCM-EQ-105 integral with one smooth partner')
+    line = e1-f*e3-potential*e2+f*potential*e0
+    result = line-(e2-f*e0)*(e3-potential*e0)/weight
+    zero(both-left*right/weight-result, 'GCM-EQ-106 point products cancel')
+    # A linear functional is determined by its values on b, b f phi, b f and b phi.
+    g, h = sp.symbols('f phi')
+    product = sp.Poly(sp.expand((g-f)*(h-potential)), g, h)
+    values = {(0, 0): e0, (1, 1): e1, (1, 0): e2, (0, 1): e3}
+    zero(sum(c*values[m] for m, c in product.terms())-line,
+         'GCM-EQ-106 first line as one sampling defect')
+    zero(result.subs({e1: potential*e2, e3: potential*e0}, simultaneous=True),
+         'GCM-EQ-106 constant potential, the charge')
+    zero(result.subs({e1: f*e3, e2: f*e0}, simultaneous=True), 'GCM-EQ-106 constant partner')
+
+    kernel = sp.Matrix(2, 2, sp.symbols('K:4'))
+    p, q, p1, q1 = (sp.Matrix(sp.symbols(f'{name}:2')) for name in ('p', 'q', 'r', 's'))
+
+    def pair(a, c):
+        return (a.T*kernel*c)[0]
+    change = pair(p, q)-pair(p1, q1)
+    zero(sp.expand(change-pair(p-p1, q)-pair(p1, q-q1)), 'both legs, two terms')
+    zero(sp.expand(change-pair(p-p1, q)-pair(p, q-q1)+pair(p-p1, q-q1)),
+         'both legs, about the unreplaced densities')
+
+    k, charge, spacing = sp.symbols('k Z delta', positive=True)
+    energy = sp.integrate(4*sp.pi*k**2*k**2/2*64*sp.pi*charge**5/k**8,
+                          (k, sp.pi/spacing, sp.oo))/(2*sp.pi)**3
+    zero(energy-16*charge**2*(charge*spacing)**3/(3*sp.pi**4), 'GCM-EQ-108 cusp scale')
+
+
 def one_body_numerical():
     mp.dps = 40
     beta = mpf(7)/10
@@ -443,6 +488,7 @@ if __name__ == '__main__':
     one_body()
     map_estimate()
     pair_factors()
+    diagonal_rule()
     numerical()
     coulomb_numerical()
     one_body_numerical()

@@ -27,16 +27,18 @@ three-dimensional array, no energy, no executable, input key or file format.
 <a id="sources-read"></a>
 ## Sources read
 
-Opened by the AI drafter for G1. This is not human sign-off.
+Opened by the AI drafter for G1. This is not human sign-off. Three papers were read as arXiv v1. An
+AI [second reader](../../verification/gausslet-integrals.md#second-reading) opened the published versions on
+2026-12-26; the pages and equation numbers below are those of the published versions.
 
 | Source | Version | Used for |
 | --- | --- | --- |
-| [White (2017)](../../references/bibliography.md#white-2017) | published | p. 244102-8, Eq. (16) (sampling: a point value times a weight), Eq. (20) (diagonal form of a one-body potential), Eq. (24) (diagonal form of the interaction) |
+| [White (2017)](../../references/bibliography.md#white-2017) | published | p. 244102-8, Eqs. (16), (17) (sampling: a point value times a weight), Eq. (20) (diagonal form of a one-body potential, motivation only), Eqs. (23), (24) (diagonal form of the interaction) |
 | [White and Stoudenmire (2019)](../../references/bibliography.md#white-stoudenmire-2019) | published | p. 081110-2, mapped function with the square root of the Jacobian; use of products |
-| [Qiu and White (2021)](../../references/bibliography.md#qiu-white-2021) | arXiv v1 only | p. 2, Eq. (3), logarithmic map; sum over atoms |
-| [White and Lindsey (2023)](../../references/bibliography.md#white-lindsey-2023) | arXiv v1 only | p. 13, Eqs. (13), (14), map with a floor; Eqs. (15)–(17), equal-step Gaussian sum; Sec. V (p. 6), alternative evaluation of integrals; pp. 8–11 with Fig. 7, sizes and errors of nested bases (comparison only) |
-| [White (2026)](../../references/bibliography.md#white-2026) | arXiv v1 only | pp. 2–3, Eqs. (1)–(3), error of the diagonal rule for heavier atoms and its reduction by a reference density |
-| [Beylkin and Monzón (2010)](../../references/bibliography.md#beylkin-monzon-2010) | published | Theorem 3 (p. 134) with Eq. (16), relative error uniform in the distance; Lemma 4 and Theorem 5 (p. 135): equal-step sums for power functions |
+| [Qiu and White (2021)](../../references/bibliography.md#qiu-white-2021) | arXiv v1; published by the second reader | p. 184107-3, Eq. (3) and the text after it, logarithmic map; sum over atoms with adjusted cores |
+| [White and Lindsey (2023)](../../references/bibliography.md#white-lindsey-2023) | arXiv v1; published by the second reader | p. 234112-11, Eq. (A1) and the text after it, map with a floor; p. 234112-12, Eqs. (B1)–(B3), Gaussian sum with equal steps in the variable of a sinh map; Sec. V (pp. 234112-6 to 7), alternative evaluation of integrals; pp. 234112-7 to 10 with Figs. 7, 9 and 10, sizes and errors of nested bases (comparison only) |
+| [White (2026)](../../references/bibliography.md#white-2026) | arXiv v1; published by the second reader | pp. 234101-2 to 3, text on the error of the diagonal rule for heavier atoms; Eqs. (1)–(3), screening by a reference density; Eq. (5), the unscreened rule; p. 234101-9, Table IV, measured reduction |
+| [Beylkin and Monzón (2010)](../../references/bibliography.md#beylkin-monzon-2010) | published | Theorem 3 (p. 134) with Eq. (16), bound of the relative error of the infinite sum, uniform in the distance; p. 135: Lemma 4, upper bound of a truncated sum, Theorem 5, finite sums on a finite range, Theorem 6, the same for Gaussians; Sec. 3 (pp. 138–139), fewer terms with small exponents by matched moments |
 | [Beylkin and Monzón (2005)](../../references/bibliography.md#beylkin-monzon-2005) | published | near-optimal exponential sums, Theorem 9 (p. 40, comparison only) |
 | [Braess and Hackbusch (2005)](../../references/bibliography.md#braess-hackbusch-2005) | published | p. 685, (1.1): best sums for $1/x$; the rate for the infinite range is a conjecture there, p. 693 (comparison only) |
 
@@ -69,7 +71,9 @@ its cost, the choice should be examined again; nothing is decided about it here.
 
 **Core size (proposed).** $c_A=\gamma_0/Z_A$ with the **requested** strength $\gamma_0$, so that the spacing at the nucleus is
 about $\gamma_0^2/Z_A$ and one number controls the resolution. The cores stay fixed when the strength along a molecular
-axis is lowered to put two nuclei on sites. For helium,
+axis is lowered to put two nuclei on sites. Qiu and White instead adjust the cores of a molecule for each atom and direction, so that
+the spacing at a nucleus stays as prescribed although the maps overlap. We do not: the terms of the other nuclei only make
+the spacing smaller than $\gamma c_A$. For helium,
 at $\gamma=0.35$, a core 0.7 times as large changed the energy by $-0.07$ mEh
 with two more sites per axis, and one 1.5 times as large by $+0.24$ mEh with
 four fewer.
@@ -87,18 +91,21 @@ integrands, and equal steps in the scaled variable of the Gaussian where that is
 sharper than about one fifth of a site. The first converges faster than any power of the step; the
 second does so too, but its guaranteed strip can be small for centers away from the nuclei. Finite halos and windows are
 separate errors.
-Not chosen: Gauss–Legendre panels (more parameters; we kept them for the checker); analytic integration after fitting mapped functions by Gaussians, as
-in Sec. V of White and Lindsey (it changes the functions, so the metric is no
-longer exact and a second error must be controlled).
+Not chosen: Gauss–Legendre panels (more parameters; we kept them for the checker); analytic integration as
+in Sec. V of White and Lindsey. They replace each distorted Gaussian by an undistorted one, which loses orthonormality, and then
+orthogonalize and diagonalize the coordinate again. The final basis is orthonormal, but it is another basis than the
+mapped functions, and it needs this additional step.
 
 **Coulomb sum (proposed).** Equal steps in the logarithm of the node. It has closed-form nodes and weights
 and explicit bounds. It uses more terms than a best sum for the same finite range; we did not measure
 how many. Not chosen: the
 best sums studied by Braess and Hackbusch, which must be computed numerically for each number of terms and
 range; reduction in the manner of Beylkin and Monzón (2005), a possible later saving.
-A relative error that is uniform in the distance is **not** new: it is Theorem 3, Eq. (16), of Beylkin and Monzón
-(2010). Our part is the specialization to $1/r$ with an explicit constant, and one merged Gaussian for all
-small nodes with its error at every distance.
+White and Lindsey use equal steps too, but in the variable of a sinh map of the node.
+A bound of the relative error of the infinite sum that is uniform in the distance is **not** new: it is Theorem 3, Eq. (16), of Beylkin and Monzón
+(2010). Neither are the form for Gaussians, which contains $1/r$ (Theorem 6), and the matching of moments for terms with small
+exponents (Sec. 3, for a finite number of terms). Our part is the bound from the exact modulus of the gamma function at
+$\frac12+\mathrm it$, the closed moments of **all** small nodes in one merged Gaussian, and the bound of its error at every distance.
 
 **What is certified and what is estimated (proposed).** G0 certified every
 number of the uniform line. An energy at 1 mEh does not need this for G1.
