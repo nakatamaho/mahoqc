@@ -112,7 +112,7 @@ Each part brings its own documents before its code, and is reviewed, judged and 
 | --- | --- | --- |
 | A0 | Second-order energy of an ROHF determinant: [documents](docs/design/mp2.md#rohf-branch) and [symbolic program](docs/verification/mp2.md#rohf-symbolic) (proposed on 2026-12-26, reviewed and judged); step 1, the open-shell reference moves from `cc` to `posthf` without a change of any output; step 2, `rohf` in `mahoqc-mp2` with manual, schema, regression inputs and provenance | M9, metric step |
 | A | [Documents](docs/design/mp2-gradients.md) of the [unrelaxed densities](docs/formulation/mp2/mp2-densities.md) for all three references with a [symbolic program](docs/verification/mp2-gradients.md#symbolic-a) (proposed on 2026-12-26, reviewed and judged); independent verifier with a fixture; common reference, amplitudes, densities | A0 |
-| B | Linear solver for the response equation, frozen–active multipliers, relaxed and energy-weighted density for RHF and UHF | Interface of A |
+| B | [Documents](docs/design/mp2-gradients.md#response) with [symbolic programs](docs/verification/mp2-gradients.md#symbolic-b) (proposed on 2026-12-26, reviewed and judged); [linear solver](docs/formulation/linalg/minimum-residuals.md) for the [response equation](docs/formulation/gradients/orbital-response.md), frozen–active multipliers, relaxed and energy-weighted density for RHF and UHF | Interface of A |
 | B2 | The same for ROHF: one response equation in the common orbitals | A0, B |
 | C | Contraction of one- and two-particle densities with the derivative integrals; gradients of RHF and UHF, then ROHF | A, B; for ROHF B2 |
 | D | MP2 density matrices of orders 1 and 2 in the output; `mahoqc-mp2-gradient` | C |

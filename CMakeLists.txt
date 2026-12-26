@@ -308,6 +308,14 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME symbolic-mp2-densities
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_mp2_densities.py)
     set_tests_properties(symbolic-mp2-densities PROPERTIES LABELS "M10;posthf;symbolic")
+    # Orbital response and energy-weighted density (M10 part B, RSP-TR-001 to 008).
+    add_test(NAME symbolic-orbital-response
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_orbital_response.py)
+    set_tests_properties(symbolic-orbital-response PROPERTIES LABELS "M10;response_gradient;symbolic")
+    # Linear solver by minimum residuals (M10 part B, MNR-TR-001 to 006).
+    add_test(NAME symbolic-minimum-residuals
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_minimum_residuals.py)
+    set_tests_properties(symbolic-minimum-residuals PROPERTIES LABELS "M10;linalg;symbolic")
     # The exact verification of the M7 derivation except the angular-momentum
     # transformations (docs/verification/ci.md, "Mathematical checks"); the
     # long variant extends the exhaustive multiplet counts to ten open shells.

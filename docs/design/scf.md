@@ -137,7 +137,8 @@ retained condition number can reach the order of $s_{\max}/(64e)$.
 These defaults are heuristics. A small rotation about a stationary determinant
 has a second-order energy cost, unlike its first-order gradient response.
 This motivates different exponents but does not bound solution error by the
-energy change between iterations. The exponents below one and the prefactors
+energy change between iterations. The reason holds for the Hartree–Fock energy only: a correlation energy
+on these orbitals changes in first order with the residual ([`RSP-EQ-109`](../derivations/gradients/orbital-response.md#rsp-eq-109)). The exponents below one and the prefactors
 leave room for rounding in sums and matrix products. [Part A](../verification/scf.md#scf-05-calibration)
 calibrated six RHF cases and checked cutoff behavior. [Part B](../verification/scf.md#part-b-default-calibration)
 and [Part C](../verification/scf.md#part-c-default-calibration) checked transfer

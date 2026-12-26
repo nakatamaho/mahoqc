@@ -34,6 +34,10 @@ stay at this level.
   second-order energy of an ROHF determinant (M10, part A0, proposed).
 - [`mp2/mp2-densities.md`](mp2/mp2-densities.md): densities of the second-order energy without
   orbital response (M10, part A, proposed).
+- [`gradients/orbital-response.md`](gradients/orbital-response.md): response equation, relaxed and
+  energy-weighted density for RHF and UHF (M10, part B, proposed).
+- [`linalg/minimum-residuals.md`](linalg/minimum-residuals.md): solver for symmetric linear systems
+  (M10, part B, proposed).
 - [`ci/ci.md`](ci/ci.md): determinant configuration interaction (CIS, CISD,
   CASCI, full CI) on RHF and ROHF orbitals, spin selection, Abelian blocking,
   angular-momentum labels and integral-file records (M7, reviewed and

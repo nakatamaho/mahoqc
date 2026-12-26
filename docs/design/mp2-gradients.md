@@ -1,7 +1,7 @@
 # MP2 gradients: reference, densities and response
 
 M10. Proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; **nothing here is implemented**, acceptance by the owner open. The [scope](../notes/mp2/m10-mp2-gradients-notes.md#scope) and the
-[parts](../../ROADMAP.md#m10-parts) are fixed by the owner decisions of 2026-12-26. This document holds the design of part A. Mathematics: [densities](../formulation/mp2/mp2-densities.md), [energy](../formulation/mp2/mp2.md). Acceptance: [plan](../verification/mp2-gradients.md).
+[parts](../../ROADMAP.md#m10-parts) are fixed by the owner decisions of 2026-12-26. This document holds the designs of part A and of [part B](#response) for RHF and UHF. Mathematics: [densities](../formulation/mp2/mp2-densities.md), [response](../formulation/gradients/orbital-response.md), [energy](../formulation/mp2/mp2.md). Acceptance: [plan](../verification/mp2-gradients.md).
 
 Parts A and B are library code. From part A on `mp2`, and with it the existing programs, uses the [common reference](#spin-reference). From the end of part A0 until part D no executable asks for MP2 densities or an MP2 response, no input key or output member is new, and **every output of every existing program stays bit-identical**.
 
@@ -11,7 +11,8 @@ Parts A and B are library code. From part A on `mp2`, and with it the existing p
 | Module | M10 content | Part |
 | --- | --- | --- |
 | `posthf` (extended) | [Common reference](#spin-reference); amplitudes, $D^{(0)}$, $\Theta$; memory plan | A |
-| `linalg` (extended) | Linear solver for symmetric systems | B |
+| `linalg` (extended) | [Linear solver for symmetric systems](linear-algebra.md#symmetric-solver) | B |
+| `scf` (extended) | Two-electron part of the Fock matrices alone | B |
 | `response_gradient` (new, layer 4; name provisional) | Independent of the method: from $D^{(0)}$ and $\Theta$ to the relaxed density, the energy-weighted density and later the gradient | B, later B2 and C |
 | `scf_gradient` (extended) | Contraction of given densities with the derivative integrals; evaluator with a method | C, E |
 | `rdm` (unchanged container) | Filled with MP2 matrices | D |
@@ -127,3 +128,100 @@ No warning is new. The [warnings for ROHF](mp2.md#rohf-contract) stay with the e
 
 <a id="choices-a"></a>
 **Choices without a literature source:** names and members of the types, storage of $t$, the schedule and its order of sums, the exemption from the range rule, the phases of the memory plan. They follow from the rules of M6 and M9 or from the equations and are to be tested as such.
+
+<a id="response"></a>
+## Response (part B, RHF and UHF)
+
+Mathematics: [orbital response](../formulation/gradients/orbital-response.md). Added on 2026-12-26, reviewed by a second and corrected after a judgement by a third; not implemented. ROHF follows with part B2 and is refused by this part with `internal_error`; no program can reach that.
+
+<a id="response-interfaces"></a>
+### Interfaces of `response_gradient`
+
+The module depends on `core`, `linalg`, `scf` and `symmetry` in part B, later also on `integrals`, `basis`, `system` and `scf_gradient` for the contraction, and on none of `posthf`, `cc`, `ci`, `rdm`, `optimization`, `frequencies`. It takes **borrowed views**, which the caller fills from [`SpinReference`](#spin-reference) and [`Mp2Densities`](#densities); their owners stay alive during the call.
+
+| View | Content |
+| --- | --- |
+| `ResponseOrbitals<Real>` | The method, `rhf` or `uhf`, given explicitly; one set of orbitals or two must fit to it. Per spin $C^{\sigma}$, $\epsilon^{\sigma}$, $f^{\sigma}$ and, over AOs, the saved $P^{\sigma}$ and $F^{\sigma}$ of the [common reference](#spin-reference); column numbers of the frozen and the active orbitals; number of occupied orbitals; labels. The gap gate that the reference applied, and the limit $\tau_{\mathrm S}$ of the orbital gradient that it applied. Places for the common orbitals, their class counts and the rotation $U^{\sigma}$ exist for part B2 and are empty here |
+| `CorrelationDensities<Real>` | $D^{(0)}$ in $C^{\sigma}$, $\Theta$ with an AO row, and whether they are summed over the spins (RHF, one set) or given for each spin (UHF). A set of the other form is `internal_error` |
+| `scf::ScfProblem<Real>` | AO integrals of the SCF, for the Fock builds |
+| `scf::Orthogonalization<Real>`, group data | Retained frame and dropped modes, adaptation; made **once** for a point and handed on, so that the dropped modes, species and metric limit are the same everywhere |
+| `ResponseOptions<Real>` | Threshold, iteration limit, compensated sums or not in the Fock builds: as in the SCF of the run, that is compensated with symmetry |
+
+| `RelaxedDensities<Real>` | Content |
+| --- | --- |
+| `relaxed` | $D$ for each set, in $C^{\sigma}$ |
+| `relaxed_ao`, `energy_weighted` | $D^{\sigma}$ over AOs; $\Omega$, [`RSP-EQ-007`](../formulation/gradients/orbital-response.md#rsp-eq-007), [`RSP-EQ-010`](../formulation/gradients/orbital-response.md#rsp-eq-010) |
+| `truncation_matrix` | $\mathcal M$ of [`RSP-EQ-008`](../formulation/gradients/orbital-response.md#rsp-eq-008), only if a mode was dropped |
+| `energy_correction` | $2\sum zf$, [`RSP-EQ-011`](../formulation/gradients/orbital-response.md#rsp-eq-011) |
+| `response` | Iterations, residual checks, recomputed residual $s_z$, largest multiplier, the two observations |
+| `measured` | $r_{\mathrm F}$; largest $f^{\sigma}-\epsilon^{\sigma}$ inside the spaces; largest element of $\mathcal X-\mathcal X^{T}$ and of its difference from [`RSP-EQ-111`](../derivations/gradients/orbital-response.md#rsp-eq-111); largest elements between inequivalent species of $D$ and $\Omega$ |
+
+*Why $F^{\sigma}$ over AOs.* [`RSP-EQ-002`](../formulation/gradients/orbital-response.md#rsp-eq-002) and [`RSP-EQ-008`](../formulation/gradients/orbital-response.md#rsp-eq-008) need $F^{\sigma}C^{\sigma}$ with its part outside the retained space. Two matrices $F^{\sigma}$ that differ only in the coupling of retained and dropped modes have the same $f^{\sigma}$ but can give different $\mathcal M$.
+The matrix is the one that the checks of the reference have built already from the densities that the SCF saved. These were formed before the last rotation inside the classes and may differ from $C_{\mathrm{occ}}C_{\mathrm{occ}}^{T}$ by rounding. No further Fock build is needed.
+
+A later evaluation at another geometry is given problem, basis, SCF result, **adaptation and catalogue** by reference. The adaptation is a local object of the evaluator that must not move, so the call must finish before it ends.
+
+### Steps
+
+1. Frozen–active multipliers, [`RSP-EQ-003`](../formulation/gradients/orbital-response.md#rsp-eq-003). $\epsilon_i-\epsilon_m$ is at least the gap at the cut, which the reference has already tested; the test is repeated with the same gate on $\epsilon_i-\epsilon_m$ itself, not on the divisor, which is twice as large.
+2. $G[D']$ by one Fock build, then $\mathbf y$. All occupied orbitals, frozen ones included.
+3. Solution by the [symmetric solver](linear-algebra.md#symmetric-solver) from zero. RHF: one spin-summed vector and [`RSP-EQ-006`](../formulation/gradients/orbital-response.md#rsp-eq-006); UHF: one vector with alpha first, then beta, $i$ outer, $a$ fastest.
+4. $D$, $G[D]$ by one more build, $\mathcal X$ with its AO row, $\Omega$, $\mathcal M$, the correction.
+
+**Fock build.** `scf` gets a public function for the two-electron part alone, for any symmetric pair of densities. $h+G-h$ from the existing one would lose digits for small densities, as the vectors of the iteration are. It uses the same private contraction, with the choice of compensated sums as an argument; `spin_fock` is unchanged, bit for bit.
+
+**Symmetry.** No blocking (owner decision). Matrices over AOs have no species. For the measurement they are taken to the orbitals: $C^{T}SD^{\mathrm{AO}}SC$ and $C^{T}S\Omega SC$, both being of the form $C(\cdots)C^{T}$; $C^{T}\Omega C$ would be wrong. The products with $S$ are the accurate ones of the [metric step](linear-algebra.md#metric-orthonormality).
+
+<a id="response-solver"></a>
+### Solver settings
+
+- *Preconditioner.* $M$ is diagonal: $\max(|\epsilon_a-\epsilon_i|,m_0)$ with $m_0=0.1$ hartree, provisional, calibrated in this part. It changes the number of steps and which solution is returned for a singular matrix, not the accuracy that is asked for.
+- *Threshold.* `mp2_response`, default $8e^{3/4}$ hartree like the orbital gradient, provisional until the calibration. $\tau_{\mathrm R}$ is the **smaller** of the requested value and the default, $\tau_{\mathrm S}$ likewise for the orbital gradient. A looser input does not loosen a test: the run passes if the iteration went below $\tau_{\mathrm R}$ anyway, and ends in an error if not.
+- *Iteration limit.* 100, provisional, an option of the library here and an input key in part D.
+- *Resolution of the observations.* $\tau_{\mathrm S}/m_0$. This is a **policy** and not the accuracy of $\mathbf A$. At fixed $M$ an error $E$ of $\mathbf A$ moves an eigenvalue of the preconditioned matrix by at most $\lVert E\rVert_2/m_0$; that $\lVert E\rVert_2\le\tau_{\mathrm S}$ does not follow, since $\tau_{\mathrm S}$ limits the largest element of a commutator in another frame, and $M$ changes with the orbitals.
+  The resolution can keep a small negative Ritz value, caused by rounding at the zero of an axial symmetry, from being reported as negative curvature. A genuine small negative curvature may be reported as `near_singular`, if it is seen and sufficiently resolved by the test of the Ritz residual. Neither observation is guaranteed.
+
+<a id="response-outcomes"></a>
+### Outcomes, errors and warnings
+
+| Outcome of the solver | Result of the run |
+| --- | --- |
+| `solved` | Goes on. $s_z\le\tau_{\mathrm R}$ |
+| `not_converged` | Error `not_converged`, null, with iterations, $s_z$ and $\tau_{\mathrm R}$ |
+| `no_progress` | `numerical_failure`, null: "the response solver did not reach the threshold", with $s_z$, $\tau_{\mathrm R}$, $\max\lvert z\rvert$ |
+| `invalid_arithmetic` | `numerical_failure`, null: "invalid arithmetic in the response solver". The cause may be a number that is not finite, a preconditioner that is not positive, or an eigensolver that failed |
+
+| Observation, with `solved` only | Reaction |
+| --- | --- |
+| `negative_curvature` | Warning (owner decision): "Negative curvature was observed in the response equation: the Hartree-Fock solution appears not to be a minimum." The run goes on |
+| `near_singular` | Warning: "The response appears nearly singular. Relaxed density matrices and natural occupations may be nonunique or inaccurate. A small residual does not establish the accuracy of the forces." The run goes on |
+| Neither | No warning, and **no** statement. The programs of part D say `"stability": "not_tested"` in every case |
+
+Both can be set. The texts are fixed and contain no numbers, so that repeated ones can be merged along a path. Whether the relaxed density is unique is not reported, because the program cannot know it; unrelaxed densities do not contain $\mathbf z$ and get no warning.
+
+Order of errors in this part: (1) shapes or a wrong form, `internal_error`; (2) data that are not finite, options and gates included, `numerical_failure`; (3) gap between retained and dropped modes below the [gate of M5](gradients.md#gradient), `numerical_failure`; (4) $\epsilon_i-\epsilon_m$ not above the gate of the reference, `internal_error`, since the reference has tested it; (5) the solver, table above; (6) any returned quantity not finite, `numerical_failure`: $D$ in orbitals and over AOs, $\mathcal X$, $\Omega$, $\mathcal M$, the energy correction and the measured values. A sum of products can overflow although all factors are finite. No partial result. Empty sets of rotations give no unknowns, zero iterations and no error.
+
+**What a run may claim.** The residual of the equation, recomputed. Not: an error of $\mathbf z$ or of the forces, uniqueness, regularity of $\mathbf A$, a minimum of the SCF energy, or that the branch has a derivative. The derivative at a saddle point is a correct derivative of that branch if $\mathbf A$ is regular and the residuals are small.
+
+<a id="gradient-noise"></a>
+### Scale of the noise
+
+Later parts need a scale for the error of the derivative. Its form, with constants that are calibrated in part C, when derivatives exist: $\varepsilon_g=c_{\mathrm S}\tau_{\mathrm S}+c_{\mathrm R}\tau_{\mathrm R}$ in hartree/bohr, $c_{\mathrm S}=c_{\mathrm R}=1/\mathrm{bohr}$ at first. It is a scale for gates, **not a bound**: a residual vector $\boldsymbol\sigma$ of the response equation changes the derivative along $x$ by $-2\,\mathbf g_x^{T}\mathbf A^{-1}\boldsymbol\sigma$, and the SCF residual enters with further inverses.
+The constants come from ordinary molecules. Nearly singular cases are reported apart and are not fitted, since a constant that covers them would make the gates of the optimizer and of the Hessian useless.
+
+### Memory and cost
+
+The response phase holds $t$ if it is kept, and matrices. Matrices and the vectors of the solver are not counted, as in M6. One step costs one Fock build of order $K^4$ from the resident tensor and matrix products.
+
+<a id="choices-b"></a>
+**Choices without a literature source:** the module boundary and the views, $m_0$, the resolution, thresholds, texts and their order, the convention for $\Omega$ at a residual. The last one is chosen for two exact properties stated in the [formulation](../formulation/gradients/orbital-response.md#rsp-eq-007).
+
+<a id="later-parts"></a>
+## What later parts add
+
+| Part | On this basis | Not decided here |
+| --- | --- | --- |
+| B2 | A third operator behind the same solver, with the places for common orbitals above | Equations and design of the ROHF response |
+| C | $D$, $\Omega$, $\mathcal M$ and the amplitudes are contracted with derivative integrals; further phases of the memory plan | The form of the two-particle weights and the interface of `scf_gradient` |
+| D | Input keys, output members, density matrices of order two | All names and limits of outputs |
+| E | $E_{\mathrm{rc}}$ and $\varepsilon_g$ in the optimizer and the Hessian; exchange of frozen orbitals | The interface of the evaluator |

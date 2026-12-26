@@ -34,6 +34,7 @@ threads, and error reporting are specified in
 | 4 | `posthf` | Correlated wave-function methods |
 | 4 | [`ci`](ci.md) | Determinant configuration interaction: strings, determinant spaces, spin, Hamiltonian action and roots (M7, owner decision on the review of 2026-12-19) |
 | 4 | [`cc`](cc.md) | CCSD and CCSD(T) for RHF, UHF and ROHF references behind a contraction interface (M9; parts A to E, the module, part F, `mahoqc-cc`, and part G, regressions, samples and comparisons, implemented, reviewed and judged; closed on 2026-12-26) |
+| 4 | [`response_gradient`](mp2-gradients.md#response) (planned, name provisional) | Orbital response, relaxed and energy-weighted density and later the gradient of a correlation energy, independent of the method (M10, part B, proposed; not created) |
 | 4 | `periodic` | Periodic boundary conditions |
 | 4 | `relativistic` | Relativistic Hamiltonians |
 

@@ -658,6 +658,26 @@ The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#rohf-comparison) is in 
 
 The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison) is in the notes, in order of year.
 
+<a id="gerratt-mills-1968"></a>
+### Gerratt and Mills (1968)
+
+- Authors: J. Gerratt; I. M. Mills
+- Title: Force Constants and Dipole-Moment Derivatives of Molecules from Perturbed Hartree–Fock Calculations. I
+- Container: The Journal of Chemical Physics, 49 (4), 1719–1729, 1968
+- DOI: [`10.1063/1.1670299`](https://doi.org/10.1063/1.1670299) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 1725, 1726.
+- Relevance to MahoQC: perturbed Hartree–Fock equations with moving basis functions, (31)–(49).
+
+<a id="paige-saunders-1975"></a>
+### Paige and Saunders (1975)
+
+- Authors: C. C. Paige; M. A. Saunders
+- Title: Solution of Sparse Indefinite Systems of Linear Equations
+- Container: SIAM Journal on Numerical Analysis, 12 (4), 617–629, 1975
+- DOI: [`10.1137/0712047`](https://doi.org/10.1137/0712047) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 618–626, 628.
+- Relevance to MahoQC: minimum residuals from the Lanczos recursion, for the linear solver.
+
 <a id="pople-1979"></a>
 ### Pople et al. (1979)
 
@@ -668,6 +688,16 @@ The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison) is
 - Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 230, 232–235.
 - Relevance to MahoQC: first gradient of the MP2 energy, spin orbitals, (24)–(27), (36)–(64).
 
+<a id="handy-schaefer-1984"></a>
+### Handy and Schaefer (1984)
+
+- Authors: Nicholas C. Handy; Henry F. Schaefer III
+- Title: On the evaluation of analytic energy derivatives for correlated wave functions
+- Container: The Journal of Chemical Physics, 81 (11), 5031–5033, 1984
+- DOI: [`10.1063/1.447489`](https://doi.org/10.1063/1.447489) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 5031–5033.
+- Relevance to MahoQC: one linear equation in place of one for each coordinate, (1)–(10), (22)–(24).
+
 <a id="handy-1985"></a>
 ### Handy et al. (1985)
 
@@ -677,6 +707,16 @@ The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison) is
 - DOI: [`10.1016/0009-2614(85)87031-7`](https://doi.org/10.1016/0009-2614%2885%2987031-7) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
 - Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 152–154.
 - Relevance to MahoQC: rotations inside the occupied and the virtual space need no response; closed-shell gradient, (1)–(21).
+
+<a id="rice-1986"></a>
+### Rice et al. (1986)
+
+- Authors: Julia E. Rice; Roger D. Amos; Nicholas C. Handy; Timothy J. Lee; Henry F. Schaefer III
+- Title: The analytic configuration interaction gradient method: Application to the cyclic and open isomers of the S3 molecule
+- Container: The Journal of Chemical Physics, 85 (2), 963–968, 1986
+- DOI: [`10.1063/1.451253`](https://doi.org/10.1063/1.451253) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 964, 965.
+- Relevance to MahoQC: frozen orbitals in energy derivatives, (2.4)–(2.28).
 
 <a id="salter-1987"></a>
 ### Salter et al. (1987)
@@ -717,6 +757,26 @@ The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison) is
 - DOI: [`10.1063/1.455152`](https://doi.org/10.1063/1.455152) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
 - Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 1564, 1565.
 - Relevance to MahoQC: Lagrangian of the MP2 energy with all canonical conditions, (54)–(74).
+
+<a id="helgaker-jorgensen-1989"></a>
+### Helgaker and Jørgensen (1989)
+
+- Authors: Trygve Helgaker; Poul Jørgensen
+- Title: Configuration-interaction energy derivatives in a fully variational formulation
+- Container: Theoretica Chimica Acta, 75 (2), 111–127, 1989
+- DOI: [`10.1007/bf00527713`](https://doi.org/10.1007/bf00527713) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 114–117.
+- Relevance to MahoQC: Lagrangian with multipliers for orbital conditions, (12)–(34); order of the error of its value, p. 115.
+
+<a id="koch-1990"></a>
+### Koch et al. (1990)
+
+- Authors: Henrik Koch; Hans Jørgen Aa. Jensen; Poul Jørgensen; Trygve Helgaker; Gustavo E. Scuseria; Henry F. Schaefer III
+- Title: Coupled cluster energy derivatives. Analytic Hessian for the closed-shell coupled cluster singles and doubles wave function: Theory and applications
+- Container: The Journal of Chemical Physics, 92 (8), 4924–4940, 1990
+- DOI: [`10.1063/1.457710`](https://doi.org/10.1063/1.457710) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 4926.
+- Relevance to MahoQC: frozen–active Fock block as a condition with multipliers, (24)–(28).
 
 <a id="frisch-1990"></a>
 ### Frisch, Head-Gordon and Pople (1990)

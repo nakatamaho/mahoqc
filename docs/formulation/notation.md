@@ -452,6 +452,25 @@ M10, part A, adds the following to the [table above](#m10-notation). They hold i
 | $\kappa_{RP}$, $U_{RP}$, $R$ | Antisymmetric and arbitrary first-order changes of orbitals; an orthogonal change of orbitals. With orbital indices $\kappa$ is no AO index |
 | $\eta$, $\hat V$ | Strength of an added one-electron operator, and this operator |
 
+<a id="m10-response-notation"></a>
+Part B adds the following, for the [orbital response](gradients/orbital-response.md). The symbols of the [linear solver](linalg/minimum-residuals.md) are local to its documents.
+
+| Symbol | Meaning |
+| --- | --- |
+| $D$, $D^{\sigma}$ | Relaxed correction: $D^{(0)}$ with the frozen–active and the virtual–occupied multipliers. $D'$ is without the latter |
+| $\mathcal X$, $\mathcal X_{\mathrm c}$ | Derivative of the energy functional with respect to the coefficients; without the term of the reference. With an AO row or orbital rows. Not the orthogonalizer $X$ |
+| $\Omega$ | Energy-weighted AO density of [M5](#nuclear-derivatives-optimization-and-frequencies-proposed), **extended** by the correlation part; equal to it without correlation. Decision: one symbol for both. A residual of coupled cluster always has amplitude indices |
+| $G^{\sigma}[D]$, $\bar G[D]$ | Two-electron part of a Fock matrix for a density correction, by spin and for the closed shell. Always with its argument |
+| $\mathbf A$, $\mathbf y$, $\mathbf z$, $\mathbf l$, $\mathbf g_x$ | Response matrix, right-hand side, solution, a null vector, derivative of the conditions; bold. Not the group action $A_g$ or the generator $A_k$ |
+| $Z$ | Symmetric matrix with $\mathbf z$ in its off-diagonal blocks |
+| $\mathcal M$ | $\sum_{\sigma}\mathcal X^{\sigma}C^{\sigma T}$ over AOs. Not the multiplicity, which is a number |
+| $\mathcal L$ | Lagrangian; the atomic quantum number of the same letter occurs in CI only |
+| $r_{\mathrm F}$, $s_z$ | Largest $\lvert f_{ai}\rvert$ of a determinant; largest element of $\mathbf y-\mathbf A\mathbf z$ |
+| $E_{\mathrm{raw}}$, $E_{\mathrm{rc}}$ | Energy of the given determinant; the same corrected for its SCF residual. $E_{\mathrm{corr}}$ stays the correlation energy |
+| $\tau_{\mathrm S}$, $\tau_{\mathrm R}$, $m_0$, $\varepsilon_g$ | Limits and scales of the design |
+
+Not used for M10: $\Lambda$ and $W$, which have three meanings each already.
+
 <a id="metric-notation"></a>
 ## Rounding errors in the overlap metric
 
@@ -638,7 +657,7 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 
 ## Revision history
 
-- 2026-12-26 (proposed): section [MP2 densities and gradients](#m10-gradient-notation) for M10, part A. No equation changes.
+- 2026-12-26 (proposed): section [MP2 densities and gradients](#m10-gradient-notation) for M10, part A, and symbols of the response, part B. $\Omega$ of M5 is extended by a correlation part; its meaning without correlation and all equations stay.
 
 - 2026-12-26 (proposed): section [Second-order energy of an ROHF determinant](#m10-notation) for M10, part A0. No equation changes.
 

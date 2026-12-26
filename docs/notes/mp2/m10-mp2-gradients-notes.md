@@ -106,18 +106,24 @@ The reviewer repeated the three energies of NH2 with a program of its own from t
 ## Sources read for the gradient
 
 Read by the AI drafter of these documents on 2026-12-26 on page images, every page named here and no other. Printed page numbers, equation numbers of the source. Working notes from an earlier AI session on the same papers existed; every equation cited below was read again on the page. The papers **had** been read before the
-[derivation](../../derivations/mp2/mp2-densities.md) was written. It starts from the functional of part A0 and takes no step from them.
+derivations of the [densities](../../derivations/mp2/mp2-densities.md), the [response](../../derivations/gradients/orbital-response.md) and the [solver](../../derivations/linalg/minimum-residuals.md) were written. The first starts from the functional of part A0. The second uses the idea of the Lagrangian and of one equation for its multipliers, and works out its steps itself.
 
 | Source | Pages, equations | For |
 | --- | --- | --- |
+| [Gerratt and Mills (1968)](../../references/bibliography.md#gerratt-mills-1968) | 1725, 1726, (31)–(49) | Perturbed Hartree–Fock equations with moving basis functions |
+| [Paige and Saunders (1975)](../../references/bibliography.md#paige-saunders-1975) | 618–626, 628 | Minimum residuals from the Lanczos recursion |
 | [Pople et al. (1979)](../../references/bibliography.md#pople-1979) | 230, 232–235, (24)–(27), (36)–(64) | First MP2 gradient, spin orbitals, one response equation for each coordinate |
+| [Handy and Schaefer (1984)](../../references/bibliography.md#handy-schaefer-1984) | 5031–5033, (1)–(10), (22)–(24) | One linear equation in place of one for each coordinate |
 | [Handy et al. (1985)](../../references/bibliography.md#handy-1985) | 152–154, (1)–(21) | Rotations inside the spaces need no response; closed shell |
+| [Rice et al. (1986)](../../references/bibliography.md#rice-1986) | 964, 965, (2.4)–(2.28) | Frozen orbitals: extra rotations fixed by the canonical condition |
 | [Salter et al. (1987)](../../references/bibliography.md#salter-1987) | 62, 63, 66, (1)–(7), (11) | The density identified; its blocks |
 | [Simandiras, Amos and Handy (1987)](../../references/bibliography.md#simandiras-1987) | 10, 11, (1)–(15) | Closed shell; two definitions of a property |
 | [Trucks et al. (1988)](../../references/bibliography.md#trucks-1988) | 361, 362, (6)–(11) | Response density for one-electron properties |
 | [Jørgensen and Helgaker (1988)](../../references/bibliography.md#jorgensen-helgaker-1988) | 1564, 1565, (54)–(74) | Lagrangian with all canonical conditions |
+| [Helgaker and Jørgensen (1989)](../../references/bibliography.md#helgaker-jorgensen-1989) | 114–117, (12)–(34) | Lagrangian with one multiplier for each orbital condition; error of its value |
+| [Koch et al. (1990)](../../references/bibliography.md#koch-1990) | 4926, (17)–(30) | Frozen–active Fock block as a condition |
 | [Frisch, Head-Gordon and Pople (1990)](../../references/bibliography.md#frisch-1990) | 276, 277, (1)–(17) | Compact form with separable and nonseparable parts |
-| [Helgaker, Jørgensen and Olsen (2000)](../../references/bibliography.md#helgaker-jorgensen-olsen-mest) | 676, 677, (13.5.10)–(13.5.19) | Lagrangian density matrices; use of the word relaxed |
+| [Helgaker, Jørgensen and Olsen (2000)](../../references/bibliography.md#helgaker-jorgensen-olsen-mest) | 123–126, (4.2.75)–(4.2.87); 487, 488, (10.8.53)–(10.8.56); 676, 677, (13.5.10)–(13.5.19) | Nonvariational energies; closed-shell Hessian; Lagrangian density matrices and the use of the word relaxed |
 
 <a id="gradient-comparison"></a>
 ## Comparison of the gradient equations
@@ -139,14 +145,64 @@ In these papers $i,j$ and $a,b$ are spin orbitals unless a closed shell is state
 The transpose of a block has no effect after contraction with the symmetric $S^x$. It has one in [`MPG-EQ-005`](../../formulation/mp2/mp2-densities.md#mpg-eq-005).
 | Salter et al., p. 63; Trucks et al., (6), (7), (10) | [`MPG-EQ-010`](../../formulation/mp2/mp2-densities.md#mpg-eq-010) | Their density contains the response of the orbitals. Ours without it is only its first part |
 
+### Response, energy-weighted density and residuals
+
+| Paper | MahoQC | Result |
+| --- | --- | --- |
+| Textbook, (4.2.84)–(4.2.87); Helgaker and Jørgensen, (16)–(20), (29), (34) | [`RSP-EQ-101`](../../derivations/gradients/orbital-response.md#rsp-eq-101), [`RSP-EQ-106`](../../derivations/gradients/orbital-response.md#rsp-eq-106) | The method: multipliers for the conditions, total derivative equal to the partial one |
+| Textbook, p. 125; Helgaker and Jørgensen, p. 115 | [`RSP-EQ-109`](../../derivations/gradients/orbital-response.md#rsp-eq-109) | Source of the idea: the value of the Lagrangian has a quadratic error in the orbitals, the plain energy a linear one. The application to an unfinished SCF, [`RSP-EQ-011`](../../formulation/gradients/orbital-response.md#rsp-eq-011), is ours |
+| Handy and Schaefer, (1)–(3), (7)–(9), (22)–(24) | [`RSP-EQ-004`](../../formulation/gradients/orbital-response.md#rsp-eq-004) | Same principle, stated there for MP2 without its right-hand side |
+| Gerratt and Mills, (40b), (41), (47)–(49); Handy et al., (3)–(5) | [`RSP-EQ-006`](../../formulation/gradients/orbital-response.md#rsp-eq-006) | Matrix for the change of the orbitals, closed shell; ours is the same symmetric matrix |
+| Textbook, (10.8.56) | [`RSP-EQ-006`](../../formulation/gradients/orbital-response.md#rsp-eq-006) | Four times our matrix |
+| Pople et al., (50); Frisch et al., (10); Salter et al., p. 62 | [`RSP-EQ-005`](../../formulation/gradients/orbital-response.md#rsp-eq-005) | Same integrals. In Frisch et al. $(ij\Vert ab)-(ib\Vert ja)$ is our $\langle AB\Vert IJ\rangle+\langle AJ\Vert IB\rangle$ for real orbitals |
+| Salter et al., (4), (11), $X_{ai}$ | [`RSP-EQ-004`](../../formulation/gradients/orbital-response.md#rsp-eq-004) | Same with the sign of $X_{ai}$ reversed, after one missing index is filled in, below |
+| Frisch et al., (12)–(14) | [`RSP-EQ-007`](../../formulation/gradients/orbital-response.md#rsp-eq-007), table | Same as the correlation part without frozen orbitals, with the opposite sign, which belongs to their (4), and $ai$ for our $ia$ |
+| Handy et al., p. 154, last paragraph of Section 2; Rice et al., (2.20), (2.22) and the text after (2.28) | [`RSP-EQ-003`](../../formulation/gradients/orbital-response.md#rsp-eq-003) | With frozen orbitals the rotations between frozen and active ones must be kept. Eliminating them, as the text of Rice et al. proposes, is what the closed form does |
+| Koch et al., (24)–(28) | [`RSP-EQ-101`](../../derivations/gradients/orbital-response.md#rsp-eq-101) | Same condition with its own multipliers |
+| Jørgensen and Helgaker, (74) | [`RSP-EQ-104`](../../derivations/gradients/orbital-response.md#rsp-eq-104) | Same closed form, there for every pair inside a space |
+| Pople et al., (62) with (50), (51), (61) | [`RSP-EQ-009`](../../formulation/gradients/orbital-response.md#rsp-eq-009) | Same derivative of the correlation energy alone, all electrons active and no dropped mode, sums without restriction; written with the change of the orbitals |
+
+No source read gives the term of dropped overlap modes with correlation, [`RSP-EQ-008`](../../formulation/gradients/orbital-response.md#rsp-eq-008), the convention [`RSP-EQ-007`](../../formulation/gradients/orbital-response.md#rsp-eq-007) at a residual, or the spin blocks. These rest on the derivation and its exact checks alone.
+
+<a id="solver-comparison"></a>
+### Solver
+
+Paige and Saunders write $T_k=\bar L_kQ_k$ with lower triangular factors; ours is the transposed form. The report with program listings that the paper cites was not looked at.
+
+| Subject | In the paper | MahoQC |
+| --- | --- | --- |
+| Recursion | (3.1)–(3.3), pp. 619, 620 | [`MNR-EQ-001`](../../formulation/linalg/minimum-residuals.md#mnr-eq-001) with $M=1$: same |
+| Rotations | (5.5), (5.6), pp. 621, 622 | [`MNR-EQ-002`](../../formulation/linalg/minimum-residuals.md#mnr-eq-002): same |
+| Solution of least residual | (2.7), p. 619; (6.1)–(6.9), pp. 624, 625 | [`MNR-EQ-003`](../../formulation/linalg/minimum-residuals.md#mnr-eq-003): $d_k$ is their $m_k$, $\phi_{k-1}c_k$ their $\tau_k$ |
+| Norm of the residual | (7.4), p. 626 | $\phi_k$ |
+| Residual vector as a recursion | Not as such; follows from (7.4) with (5.9) | [`MNR-EQ-004`](../../formulation/linalg/minimum-residuals.md#mnr-eq-004) |
+| Preconditioner | None; a weight matrix in (2.2) as a tool of the theory | [`MNR-EQ-101`](../../derivations/linalg/minimum-residuals.md#mnr-eq-101), ours |
+| $\beta_{k+1}=0$ | p. 620: end. P. 623: for a solvable system the last matrix is regular | Same |
+| $\beta_{k+1}=0$ with a singular $T_k$ | Not treated; (6.6) assumes a regular factor. The paper says that the method can be used for inconsistent equations (pp. 618, 625) | The step is left out, ours |
+| Smallest norm | p. 619 | [`MNR-EQ-106`](../../derivations/linalg/minimum-residuals.md#mnr-eq-106), with $M$ |
+| Accuracy | p. 625: loses some accuracy for very ill-conditioned systems. P. 626, item 4: there the estimated residual left the true one and stopped the iteration too early | Reason for the recomputed residual in the [design](../../design/linear-algebra.md#symmetric-solver) |
+
 *Words.* "Relaxed" means here: with the response of the orbitals, as in Salter et al. In the textbook (p. 677) the word stands for the multipliers of the amplitudes, without orbital response. The average value with a wave function through second order (Simandiras et al., (12)) is a third quantity: its singles of second order have no place in the energy. The manual must name which one is printed.
 
 <a id="gradient-misprints"></a>
 ### Printed equations that do not agree
 
-These are statements about the print, not about the results of the authors. Each is conditional: the printed equation was put into a complete gradient of the same paper and compared, at 40 digits on random models, with differences of the energy. The programs are outside the repository; they were run again for these notes.
+These are statements about the print, not about the results of the authors. Each is conditional: the printed equation was put into a complete gradient, that of the same paper unless another host is named, and compared, at 40 digits on random models, with differences of the energy. The programs are outside the repository; they were run again for these notes.
 
 | Equation | In the print | What makes it agree |
 | --- | --- | --- |
 | Handy et al., (11); (17) follows from it | The two terms with $V$ of (12) once | Twice. As printed the error is $1.7\cdot10^{-3}$, doubled $2\cdot10^{-32}$ |
-| Simandiras et al., (3) | $V$ once | Twice, together with a change of sign in (2) that concerns the response |
+| Simandiras et al., (2) and (3) | In (2) both terms with amplitudes have one sign; $V$ of (3) once | Opposite signs, and $V$ twice. As printed $5.5\cdot10^{-3}$, both changed $7\cdot10^{-34}$; each change alone does not suffice. The definition of $b^x$ in (4) is not printed; $b^x=-(h^x+\cdots)$ was taken. With it the element $Y_{ai}$ of (8), printed with $+Z_{ai}$, is $-Z_{ai}$; this was used in all four trials, that called "as printed" included |
+| Frisch et al., (11) | Plus signs on both terms with a density | Minus on both, with (10) unchanged: $1.0\cdot10^{-3}$, then $3\cdot10^{-33}$ |
+| Trucks et al., (11b) | The integral with three virtual orbitals inside the bracket with $-\tfrac12$ | $+\tfrac12$ for this term, as in Salter et al., (11). The printed term has a free index and one index too many, and its denominator cannot be used; the index set and the denominator of Salter et al. were put in first. Host: the gradient (2)–(6) of Salter et al., error $9\cdot10^{-4}$, then $3\cdot10^{-33}$. In the one-electron property alone $1.2\cdot10^{-2}$, then $5\cdot10^{-33}$ |
+
+Seen by reading: Salter et al., (11), last term, $\langle ij\Vert b\rangle$ lacks an index; with $\langle ij\Vert cb\rangle$ the equation agrees, which was computed as above. Trucks et al., p. 361, the denominator of $A$ is printed $\epsilon_a-\epsilon_b$, in Salter et al., p. 62, $\epsilon_a-\epsilon_i$, which is needed. Rice et al., (2.9), the indices of $\partial E/\partial U$ and $U^a$ do not match (2.5).
+
+<a id="gradient-drafting"></a>
+## Numbers seen while preparing the response
+
+From programs outside the repository, no verification evidence. The first item was run again for these notes, the others not. They are the reason for parts of the [design](../../design/mp2-gradients.md#response).
+
+- *Residual and gradient.* On random models the raw MP2 energy, the corrected energy and the derivative had errors of the orders 1, 2 and 1 in the SCF residual. The factors differed between models by more than ten.
+- *Near an instability.* For H2 in a minimal basis with UHF, just above the distance where UHF leaves RHF, the error of the derivative over the SCF residual grew from about 1 to above $10^5$ hartree/bohr per hartree while the smallest eigenvalue of the response matrix fell from 0.4 to $8\cdot10^{-5}$, faster than its inverse. No constant covers this.
+- *Exact null vector.* For OH in 6-31G at 1.85 bohr the smallest eigenvalue was zero within $10^{-12}$ hartree and the right-hand side had no component on it. Adding the null vector to the solution changed the forces by less than $5\cdot10^{-12}$ hartree/bohr for a unit vector and the relaxed density by about one. With a gate for rounding alone the computed zero was reported as negative curvature in one calculation and not at all in another.
