@@ -1066,8 +1066,8 @@ Matched starts isolate the branch effect; they do not demonstrate uniqueness.
 <a id="metric-step"></a>
 ## Metric step: plan (2026-12-26)
 
-For the [planned limits](../design/symmetry.md#metric-step); not implemented yet. The records above describe
-the present program. Equations:
+For the [limits](../design/symmetry.md#metric-step), written before the code ([results](#metric-results)). The records above describe
+the programs of M4 to M9. Equations:
 [`SYM-EQ-111`](../derivations/symmetry/point-groups.md#sym-eq-111) to
 [`SYM-EQ-114`](../derivations/symmetry/point-groups.md#sym-eq-114).
 
@@ -1085,3 +1085,67 @@ the present program. Equations:
   the first size refused and the largest change of the energy among accepted runs. These are single directions, not a bound.
 - **Agreement.** Energies with symmetry on, off and in a subgroup, for each molecule and type, within the [budgets](scf.md#metric-budgets).
 - The beryllium atom of the design stays refused, and the record says so.
+
+<a id="metric-results"></a>
+## Metric step: results (2026-12-26)
+
+**Tests** in [`test_species.cpp`](../../modules/symmetry/tests/test_species.cpp), every enabled type, with planted faults of known size:
+
+| Test of the program | Fault | Result |
+| --- | --- | --- |
+| Orthogonality in $X$ | $S$ invariant only to $40e$ and $52e$, magnified 22.6 times, against $e\operatorname{cond}_{\mathrm r}=1023e$ | Accepted and refused |
+| Generator in $X$ | Two nearly dependent $p$ shells, $S$ invariant only to $2e$ and $4e$: defects of $724e$ and $1448e$ against $e\operatorname{cond}_{\mathrm r}=1023e$ | Accepted and refused |
+| AO metric, AO generator | $128e$ and $512e$ in one element of $S$, far below $e\operatorname{cond}_{\mathrm r}=2^{14}e$ | Refused: present limits |
+| Order of the two tests | $192e$ and $2^{16}e$: the test over AOs and the one in $X$ both fail | Named: the AO metric, the AO generator |
+| Multiplicity | A vector too long by $920e$: metric ($1024e$) and actions accept it | Refused: budget of $512e$ |
+| Phases | Two components that differ by $2^{13}e$ | Told apart: no wider tie |
+| Leakage with a dropped mode | $256e$ of the dropped vector, below $\tau_X$ | Refused, `invalid_input` |
+| Leakage without a metric fault | One of two equivalent functions, $S=1$ | Refused, `invalid_input`; the message names a split and rounding |
+| Partner transfer; species closure | Two species turned into each other by 7/16 and 9/16 of the limit, without and with an invariance limit | Accepted and refused, finite and linear group |
+| Retained transform | $S$ invariant only to $4e$ | Corrected to its gate; the SCF keeps $a_n$ ([record](scf.md#metric-results)) |
+| Last stage alone, `complete` | A column too long by $e^{1/2}$ | Corrected first, then accepted; uncorrected it fails the closure test |
+| The same | Two species mixed by a rotation of cosine 3/5; a column too long by one half; a frame off by $128e$ | Refused as species, as $U^TU$ (finite group), as metric of $XU$ |
+| Limits handed on | Four H atoms, one mode dropped, condition 112 | `metric` and `invariance` are those of the returned spectrum, bit for bit |
+
+**Every test measured** in the 308 runs of the [step](scf.md#metric-measured), largest defect. "Before" is the limit of M9:
+
+| Test | In units of the limit before | Runs above it | In units of the limit in use |
+| --- | ---: | ---: | ---: |
+| Orthogonality in $X$ | 24 (four H, MPFR), 3.6 (butadiyne) | 18 | 0.11 |
+| Generators of an atom | 12 (Be, 82 functions) | 2 | 0.016 |
+| Partner transfer | 6.5 (four H, MPFR) | 7 | 0.007 |
+| Forbidden blocks, molecules | 7.2 (butadiyne) | 20 | 0.22 |
+| Forbidden blocks, Be with 82 functions | $1.1\cdot10^4$ | 4 | **1.66, refused** |
+| Projectors, SCF and MP2 | 4.0 (four H, MPFR) | 8 and 3 | 0.016 |
+| Metric of $X$; of the adapted coefficients | 13; 9.4 (four H, MPFR) | 12; 12 | 0.07; 0.49 |
+| Leakage at full rank | 7.9 (four H, MPFR) | 12 | 0.041 |
+| *Unchanged:* leakage with dropped modes | 0.30 | 0 | the same |
+| *Unchanged:* AO metric | 0.007 | 0 | the same |
+| *Unchanged:* $U^TU$ before its correction | 1.8 (butadiyne cc-pVDZ), 24 (Be) | 8 | corrected |
+| *Unchanged:* $U^TU$ as returned | 0.49 | 0 | the same |
+| New: species closure | 0.43 | – | 0.01 |
+
+This table does not include the [symmetric chains of four H](scf.md#metric-measured), which exceed the limits of the forbidden blocks and, in two runs, of the leakage with a dropped mode, and are refused.
+
+<a id="metric-faults"></a>
+**Faults.** One fault at a time in a scratch copy, growing by powers of two, MP2 in 6-31G, group $D_{2h}$. "Present" is the same program with the invariance limit set to zero. First size refused, and in brackets the largest change of the MP2 total energy in hartree among the accepted runs, which includes the noise of the SCF:
+
+| Fault | Acetylene, binary64, present | Acetylene, binary64, new | Butadiyne, binary64, new | Acetylene, binary32, present → new |
+| --- | --- | --- | --- | --- |
+| One operation turned (radian) | $2^{-47}$ (0) | $2^{-45}$ (0) | $2^{-44}$ (2.8e-13) | $2^{-18}$ (3.0e-5) → $2^{-16}$ (4.0e-5) |
+| Added to one diagonal element of $S$ | $2^{-43}$ (1.4e-12) | $2^{-40}$ (1.0e-11) | $2^{-38}$ (4.1e-11) | $2^{-15}$ (3.8e-4) both |
+| The same in $F$, not in the energy | $2^{-38}$ (8.5e-14) | $2^{-36}$ (1.1e-13) | $2^{-33}$ (5.1e-13) | $2^{-11}$ (3.0e-5) both |
+| The same in the kinetic energy | $2^{-38}$ (3.8e-12) | $2^{-36}$ (1.5e-11) | $2^{-33}$ (1.2e-10) | $2^{-11}$ (4.9e-4) both |
+| Relative, in the lowest orbital after the SCF | $2^{-43}$ (0) | $2^{-43}$ (0) | $2^{-42}$ (0) | $2^{-14}$ (0) both |
+| One atom displaced (angstrom) | $2^{-32}$ (1.2e-11) | $2^{-32}$ (1.2e-11) | $2^{-31}$ (1.7e-11) | $2^{-10}$ (8.0e-5) both |
+| One off-species element in the MP2 slices | $2^{-41}$ (0) | $2^{-41}$ (0) | $2^{-40}$ (0) | $2^{-12}$ (0) both |
+| Two orbital labels exchanged | refused | refused | refused | refused |
+
+- The wider limits let faults of an action, $S$, $F$ and $T$ pass that are 4 to 8 times larger than before; for acetylene the energy then changes by at most 1.5e-11 hartree, for butadiyne by 1.2e-10.
+- In binary32 the faults in $S$, $F$ and $T$ are found because the SCF does not converge. The displaced atom is found by the detection of the group.
+- *Correction left out:* butadiyne and four H are refused, symmetry on and off, acetylene with symmetry off. Acetylene with symmetry on (change 4.3e-14) and propyne off (1.3e-13) are accepted: their uncorrected defect is within the limit.
+- With **symmetry off** nothing compares $S$ and $F$ with a group: faults up to $2^{-29}$ in one element of $S$ or $F$ are accepted (changes 4.2e-8 and 1.1e-12). That was so before.
+
+These are single directions, not a bound.
+
+**Not shown.** No molecule is known in which the tests of the returned transform find a fault that the tests before them miss. That they stand after the last correction is shown only with [transforms given to the last stage](scf.md#metric-mutations).

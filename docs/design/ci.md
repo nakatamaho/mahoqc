@@ -477,19 +477,19 @@ real type; `uhf` is `unsupported` (owner decision). A compatible M3 restart
 may serve as the initial guess only. Before CI apply the
 [M6 reference checks](mp2.md#gates): the last history row's absolute energy
 change and maximum residual strictly below the smaller of the requested
-threshold and the M3 default; the metric defect $\|C^TSC-I\|_F\le a_K$;
+threshold and the M3 default; the metric defect $\|C^TSC-I\|_F\le\tau_X$ ([below](#metric-step));
 the canonical defect $r$ and the resolution $d$ and gate $g$ of M6, used here
 only at orbital cuts. CI has no energy denominators, so no reference gap is
 required except at a cut. Broken spatial symmetry requires a compatible
 group or `symmetry.enabled: false`, as in M6.
 
 <a id="metric-step"></a>
-**Metric step (planned on 2026-12-26, not yet implemented).** The metric defect is measured
+**Metric step (implemented on 2026-12-26).** The metric defect is measured
 with the accurate product and limited by $\tau_X$ of
 [linear algebra](linear-algebra.md#metric-orthonormality) in place of $a_K$; `ci_metric` reports the limit in use. The levels
 of the [re-adaptation](#abelian-re-adaptation) use the accurate $SC$; levels and generators keep
-their present limits. A spectrum without a limit is refused as in [MP2](mp2.md#metric-step).
-The final M4 frame is then used without `FrameMode`.
+their limits. A spectrum without a limit is refused as in [MP2](mp2.md#metric-step).
+The re-adaptation uses the final M4 frame unchanged.
 
 The inactive Fock matrix and inactive energy of
 [`CI-EQ-002`](../formulation/ci/ci.md#ci-eq-002) come from the existing public
@@ -567,7 +567,7 @@ group and no rotation.
   ties). The partition owns the gathered inactive and active matrices for
   [part B](#hamiltonian-action). Build `ActiveOrbitals` by active column
   and $\mathcal H$ catalogue ordinal, not level traversal, label encounter
-  or code order. Use the final M4 frame in fixed mode. For a continuous
+  or code order. Use the final M4 frame unchanged. For a continuous
   parent, generator indices refer to its M4 finite frame-sign list (the
   full $\mathcal H$); there is no indexed list of all continuous operations.
   Use the continuous parent's axes for those signs: classifying the

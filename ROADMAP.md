@@ -91,13 +91,13 @@ verification record. The first owner decisions are in the
 
 <a id="metric-step"></a>
 **Metric step between M9 and M10** (owner decisions of 2026-12-26). Molecules with nearly dependent bases
-are [refused](docs/verification/cc.md#reference-metric) because of rounding. This step corrects the orthonormal
+were [refused](docs/verification/cc.md#reference-metric) because of rounding. This step corrects the orthonormal
 vectors and the limits of the tests in the programs of M3, M4, M6, M7 and M9. It is not a milestone and has no version of its own.
 The source tree carries `m010-dev` from its first commit, as [closing a milestone](#closing-a-milestone)
 prescribes; this does not start M10, which begins after the step.
 
-1. Sources, notes, derivation, formulation, design and verification plan.
-2. The code of all modules concerned, with tests, manual pages and records.
+1. Sources, notes, derivation, formulation, design and verification plan. Done on 2026-12-26.
+2. The code of all modules concerned, with tests, manual pages and records. Done on 2026-12-26 ([results](docs/verification/scf.md#metric-results)).
 3. Regression cases with references from the committed programs.
 4. The complete suites in every configuration, the manual read again, and acceptance by the owner.
 

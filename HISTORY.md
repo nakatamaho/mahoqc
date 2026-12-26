@@ -55,5 +55,6 @@ M3, M4, M6, M7 and M9 and not a milestone: it has no row in the table and no tag
 carry `m010-dev`, the label of all commits from the closure of M9 until M10 closes; M10 has not started.
 Owner decisions of 2026-12-26: a correction of the orthonormal vectors with an accurate
 product and an empirical limit that contains the condition number of the overlap; a wider limit for five symmetry tests.
-Part 1, the documents and the symbolic program, was written on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third. No production
-algorithm has changed yet.
+Part 1, the documents and the symbolic program, was written on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third.
+Part 2, the code of `linalg`, `scf`, `symmetry`, `scf_gradient`, `posthf`, `ci`, `cc` and the applications with tests, manual pages and [records](docs/verification/scf.md#metric-results), was written the same day by an AI agent, reviewed by a second and corrected after a judgement by a third.
+Energies move by rounding only, up to 1.2e-13 hartree in binary64, no stored reference changed, and the molecules that were refused run in binary64. Parts 3 and 4, the regression cases and the complete suites, are open.

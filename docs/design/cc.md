@@ -52,7 +52,7 @@ energies of the spin; for ROHF they are the semicanonical ones. There is no ROHF
 | Function | Returns | Left to the caller |
 | --- | --- | --- |
 | `achieved_convergence(history)` | Magnitude of the last energy change and the last residual; nothing if the last row has no energy change | Limits, strictness of the comparison |
-| `metric_defect(c, overlap)` | Frobenius norm of $C^T S C-I$ | $a_K$ |
+| `metric_defect(c, overlap)` | Frobenius norm of $C^T S C-I$, with the accurate product | $\tau_X$ of the [metric step](#metric-step) |
 | `energy_defect(c, fock, energies)` | Frobenius norm of $C^T F C-\operatorname{diag}(\epsilon)$ for the **given** energies | Maximum over the spins, the gap limit $g$ |
 | `reference_gap(energies, occupied)` | Lowest virtual minus highest occupied energy; no gap if either class is empty | Comparison with $g$ |
 | `select_core(energies, occupied, count, labels)` | The `count` lowest occupied orbitals in ascending index order (equal energies: lower index first), the cut gap, and whether the cut splits a symmetry copy; no cut gap for a core of none or all | Comparison with $g$; which of the two findings is reported first |
@@ -103,7 +103,7 @@ In the closed-shell form the space holds **one** set of coefficients, one $f$ an
 ## Reference
 
 Run [M3/M4](scf.md) afresh in the working type, with the [M6 reference policy](mp2.md#gates): achieved convergence within the smaller of the
-requested and default thresholds, metric defect at most $a_K$ (the M4 allowance, as in M6). This limit does not contain the condition number of the overlap matrix, and the SCF without symmetry does not correct its orthonormal vectors, so that ordinary molecules with nearly dependent bases are refused ([measurement](../verification/cc.md#reference-metric)); the limit and the correction were decided by the owner on 2026-12-26 and are planned as the [metric step](#metric-step) after M9. A restart file supplies a
+requested and default thresholds, metric defect at most $\tau_X$ of the [metric step](#metric-step), as in M6. M9 closed with the limit $a_K$, which refused ordinary molecules with nearly dependent bases ([measurement](../verification/cc.md#reference-metric)). A restart file supplies a
 guess only. A broken spatial symmetry needs a compatible group or `symmetry.enabled: false`.
 
 **Two stages of limits.** Every limit uses only quantities known when it is applied. With $e=2^{1-p}$ and all energies in hartree:
@@ -117,7 +117,7 @@ The physical spin Fock matrices of ROHF can have large off-diagonal elements in 
 [`ROH-EQ-002`](../formulation/scf/hartree-fock.md#roh-eq-002) order nothing in `cc` and enter no limit.
 
 <a id="metric-step"></a>
-**Metric step (planned on 2026-12-26, not yet implemented).** The metric defects before and after the semicanonical step are measured with the accurate product and limited by
+**Metric step (implemented on 2026-12-26).** The metric defects before and after the semicanonical step are measured with the accurate product and limited by
 $\tau_X$ of [linear algebra](linear-algebra.md#metric-orthonormality) in place of $a_K$; `cc_metric` reports the limit in use. The reduction of the Fock blocks in step 3 is a different test, in
 orthonormal coordinates. Its limit stays $a_K\max(1,\lVert B_{\sigma}\rVert_F)$ and must not follow $\tau_X$. A spectrum without a limit is refused as in [MP2](mp2.md#metric-step).
 
@@ -129,7 +129,7 @@ orthonormal coordinates. Its limit stays $a_K\max(1,\lVert B_{\sigma}\rVert_F)$ 
 3. **Semicanonical step** (ROHF only) [`CC-EQ-027`](../formulation/cc/cc.md#cc-eq-027), per spin, separately in the **full** occupied and in the **full** virtual space. With symmetry off diagonalize the whole block. With symmetry on form for each species
    one matrix **over all its equivalent copies** in that space, diagonalize it, and apply the same copy rotation to every partner row, with the M4 conventions (one matrix for an ordinary species, one coupled Hermitian problem for a conjugate pair).
    Equivalent copies are coupled in general: a rotation inside each copy only would leave $f^{\sigma}$ nondiagonal. Copies of the closed and the open class mix for alpha, copies of the open and the virtual class for beta. No rotation crosses the occupied and the virtual space. Then test, whatever the gaps are:
-   for each spin $\sigma$ require the metric defect of all its new orbitals to be at most $a_K$. Let $r_{\sigma}$ be the larger of its occupied and virtual block defects of the spectrum row, and $B_{\sigma}$ the block diagonal matrix of those two Fock blocks. Require $r_{\sigma}\le a_K\max(1,\lVert B_{\sigma}\rVert_F)$ in hartree; use $r=\max_{\sigma}r_{\sigma}$ for the common gate. A failed reduction is an error; raising $g$ would not make the triples denominators valid.
+   for each spin $\sigma$ require the metric defect of all its new orbitals to be at most $\tau_X$. Let $r_{\sigma}$ be the larger of its occupied and virtual block defects of the spectrum row, and $B_{\sigma}$ the block diagonal matrix of those two Fock blocks. Require $r_{\sigma}\le a_K\max(1,\lVert B_{\sigma}\rVert_F)$ in hartree; use $r=\max_{\sigma}r_{\sigma}$ for the common gate. A failed reduction is an error; raising $g$ would not make the triples denominators valid.
    The factor is provisional; part D [measured](../verification/cc.md#part-d-measurements) at most 0.03 of the limit in every type, and keeps it.
    The new orbitals are numbered from zero for each spin: whole occupied copies in ascending energy, ties in species order, then the virtual copies likewise.
 4. **Gaps of ROHF.** The M6 check of step 1 with the semicanonical energies: for each spin with occupied and virtual orbitals the lowest virtual minus the highest occupied energy must exceed $g$. This

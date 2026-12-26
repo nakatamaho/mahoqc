@@ -1,9 +1,11 @@
+#include "corrected_frame.hpp"
 #include "diis.hpp"
 #include "solve_detail.hpp"
 
 #include "mahoqc/core/decimal.hpp"
 #include "mahoqc/core/error.hpp"
 #include "mahoqc/core/index.hpp"
+#include "mahoqc/linalg/metric.hpp"
 #include "mahoqc/linalg/operations.hpp"
 #include "mahoqc/scf/extrapolation.hpp"
 
@@ -144,9 +146,28 @@ Orthogonalization<R> reduce_overlap(ConstMatrixView<R> s, const R& cutoff, Index
     for (Index j = 0; j < start; ++j) {
         for (Index i = 0; i < k; ++i) { dropped(i, j) = u(i, j); }
     }
-    const auto sx = product<R>(s, x);
-    if (!metric_ok<R>(x, sx, metric_limit)) { numerical("overlap reduction: metric loss"); }
+    {
+        const auto sx = product<R>(s, x);
+        if (!metric_ok<R>(x, sx, metric_limit)) { numerical("overlap reduction: metric loss"); }
+    }
+    // SCF-EQ-006: spectrum, rank and retained space stay as they are.
+    const auto limit = linalg::metric_limit<R>(values, rank);
+    if (!limit) {
+        numerical("overlap reduction: the retained overlap is too ill-conditioned for a metric test "
+                  "in this scalar type");
+    }
+    x = detail::corrected_frame<R>(s, std::move(x), *limit);
     return {std::move(x), std::move(retained), std::move(values), std::move(dropped)};
+}
+
+template <RealScalar R> std::optional<R> metric_limit(const ScfResult<R>& r) {
+    const Index k = r.coefficients.rows(), n = r.coefficients.columns();
+    const auto& values = r.overlap_eigenvalues;
+    if (n < 1 || n > k || values.size() != k || !positive(r.cutoff) || !(values(k - n) >= r.cutoff) ||
+        (n < k && !(values(k - n - 1) < r.cutoff))) {
+        return std::nullopt;
+    }
+    return linalg::metric_limit<R>(values, n);
 }
 
 namespace {
@@ -158,7 +179,8 @@ template <class R> Matrix<R> restart_coordinates(const Matrix<R>& c, Index occup
     if (c.rows() != s.rows() || c.columns() != occupied || !finite<R>(c)) {
         invalid("Invalid starting occupied orbitals", "method.guess");
     }
-    const auto sc = product<R>(s, c);
+    // SCF-EQ-104: an ordinary product would lose the coordinates of weak orbitals.
+    const auto sc = linalg::multiply_accurate<R>(s, c);
     if (!metric_ok<R>(c, sc, limit)) {
         invalid("Starting occupied orbitals fail the overlap metric check", "method.guess");
     }
@@ -600,8 +622,9 @@ ScfResult<Real> detail::solve_with_trial_eigen(const ScfProblem<Real>& p, const 
                     }
                     coefficients[s] = product<Real>(x, rotated);
                     if (symmetry) {
-                        const auto sc = product<Real>(p.overlap, coefficients[s]);
-                        if (!isometric<Real>(coefficients[s], sc, k))
+                        const auto sc = linalg::multiply_accurate<Real>(p.overlap, coefficients[s]);
+                        const auto limit = linalg::metric_limit<Real>(ortho.spectrum, rank);
+                        if (!limit || !isometric<Real>(coefficients[s], sc, *limit))
                             numerical(stage + ": lifted orbital metric loss");
                     }
                     if (!finite<Real>(coefficients[s])) { numerical(stage + ": nonfinite final coefficients"); }
@@ -782,6 +805,7 @@ MAHOQC_INSTANTIATE_TRIAL_EIGEN(std::type_identity_t<MultiPrecision>);
 template Orthogonalization<Binary32> reduce_overlap<Binary32>(
     ConstMatrixView<Binary32>, const std::type_identity_t<Binary32>&, Index, std::optional<Index>);
 template ScfOptions<Binary32> default_options<Binary32>();
+template std::optional<Binary32> metric_limit<Binary32>(const ScfResult<Binary32>&);
 template ClassRotation<Binary32> canonicalize<Binary32>(
     std::span<const SpeciesBlock>, const Matrix<Binary32>&, Index,
     std::vector<OrbitalLabel>, const std::string&);
@@ -792,6 +816,7 @@ template ScfResult<Binary32> solve(const ScfProblem<Binary32>&, const ScfOptions
 template Orthogonalization<Binary64> reduce_overlap<Binary64>(
     ConstMatrixView<Binary64>, const std::type_identity_t<Binary64>&, Index, std::optional<Index>);
 template ScfOptions<Binary64> default_options<Binary64>();
+template std::optional<Binary64> metric_limit<Binary64>(const ScfResult<Binary64>&);
 template ClassRotation<Binary64> canonicalize<Binary64>(
     std::span<const SpeciesBlock>, const Matrix<Binary64>&, Index,
     std::vector<OrbitalLabel>, const std::string&);
@@ -803,6 +828,7 @@ template ScfResult<Binary64> solve(const ScfProblem<Binary64>&, const ScfOptions
 template Orthogonalization<Binary128> reduce_overlap<Binary128>(
     ConstMatrixView<Binary128>, const std::type_identity_t<Binary128>&, Index, std::optional<Index>);
 template ScfOptions<Binary128> default_options<Binary128>();
+template std::optional<Binary128> metric_limit<Binary128>(const ScfResult<Binary128>&);
 template ClassRotation<Binary128> canonicalize<Binary128>(
     std::span<const SpeciesBlock>, const Matrix<Binary128>&, Index,
     std::vector<OrbitalLabel>, const std::string&);
@@ -815,6 +841,7 @@ template ScfResult<Binary128> solve(const ScfProblem<Binary128>&, const ScfOptio
 template Orthogonalization<MultiPrecision> reduce_overlap<MultiPrecision>(
     ConstMatrixView<MultiPrecision>, const std::type_identity_t<MultiPrecision>&, Index, std::optional<Index>);
 template ScfOptions<MultiPrecision> default_options<MultiPrecision>();
+template std::optional<MultiPrecision> metric_limit<MultiPrecision>(const ScfResult<MultiPrecision>&);
 template ClassRotation<MultiPrecision> canonicalize<MultiPrecision>(
     std::span<const SpeciesBlock>, const Matrix<MultiPrecision>&, Index,
     std::vector<OrbitalLabel>, const std::string&);

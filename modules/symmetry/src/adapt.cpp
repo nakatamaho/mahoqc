@@ -1,4 +1,5 @@
-#include "shells.hpp"
+#include "certificate.hpp"
+#include "mahoqc/linalg/metric.hpp"
 
 namespace mahoqc::symmetry {
 namespace detail {
@@ -49,77 +50,65 @@ template <RealScalar R> struct Builder {
     const Matrix<R>& s;
     Matrix<R> x;
     Index k, rank, offset = 0;
-    R tol;
+    // tol is the arithmetic gate of AO data and of every decision on ranks, pivots and phases.
+    // The limits of the metric and of a missing invariance apply only to defects in the frame X.
+    R tol, metric, wide;
     Matrix<R> sx, root;
     Adaptation<R> out;
-    std::string diagnostic(const R& defect, const R& bound) const {
-        return " rank=" + std::to_string(rank) + " defect=" + format_decimal(defect) +
-               " gate=" + format_decimal(bound);
-    }
     void check(const char* message, const R& defect, const R& bound) const {
-        if (!(defect <= bound))
-            require(false, message + diagnostic(defect, bound));
+        within(message, rank, defect, bound);
     }
-    Builder(const BasisSet<R>& b, const Matrix<R>& overlap, const Matrix<R>& transform,
-            FrameMode mode)
+    Builder(const BasisSet<R>& b, const Matrix<R>& overlap, const Matrix<R>& transform)
         : basis(b), s(overlap), x(transform.clone()), k(s.rows()), rank(x.columns()),
-          tol(gate<R>(k)), sx(mm(s, x)), root(s.clone()) {
+          tol(gate<R>(k)), sx(linalg::multiply_accurate<R>(s, x)), root(s.clone()) {
         out.retained = Matrix<R>(rank, rank);
         Vector<R> values = diagonalize(root, R(tol * frob(s)), true);
         require(values(0) >= -R(64) * scalar_traits<R>::epsilon() * math::max(R(1), values(k - 1)),
                 "Indefinite AO metric");
+        const auto limit = linalg::metric_limit<R>(values, rank);
+        const auto invariance = linalg::invariance_limit<R>(values, rank);
+        require(limit && invariance,
+                "The retained overlap is too ill-conditioned for the symmetry tests in this "
+                "scalar type");
+        out.metric = metric = *limit;
+        out.invariance = *invariance;
+        wide = math::max(tol, out.invariance);
         for (Index j = 0; j < k; ++j) {
             R weight = math::sqrt(math::max(R(0), values(j)));
             for (Index i = 0; i < k; ++i)
                 root(i, j) *= weight;
         }
-        // SYM-EQ-009: correct only within the retained span. Even an
-        // initially passing Gram defect can double in A_g^T A_g - I.
-        auto id = eye<R>(rank);
-        auto error = difference(mm(x, sx, true), id);
-        R defect = frob(error);
-        if (mode == FrameMode::refine) {
-            for (int step = 0; step < 2; ++step) {
-                auto correction = id.clone();
-                accumulate(correction, error, -R(1) / R(2));
-                auto next = mm(x, correction), snext = mm(s, next);
-                auto residual = difference(mm(next, snext, true), id);
-                R updated = frob(residual);
-                if (step && updated >= defect)
-                    break;
-                x = std::move(next);
-                sx = std::move(snext);
-                error = std::move(residual);
-                defect = updated;
-                if (R(2) * defect <= tol)
-                    break;
-            }
-        }
-        check("Invalid retained metric", defect, tol);
+        check("Invalid retained metric", frob(difference(mm(x, sx, true), eye<R>(rank))), metric);
     }
     enum class Test { operation, generator, unit };
     Matrix<R> compress(const Matrix<R>& t, Test test = Test::operation, Index scale = 1) {
         auto tx = mm(t, x), a = mm(sx, tx, true);
-        R bound = number<R>(scale) * tol;
         R leakage = frob(mm(root, difference(std::move(tx), mm(x, a)), true));
         out.leakage = math::max(out.leakage, leakage);
-        R limit = bound * math::sqrt(number<R>(rank));
+        // SYM-EQ-111: at full rank the leakage holds the defect of X, not the missing invariance.
+        // With dropped modes it decides on the cut and keeps its gate.
+        R limit = number<R>(scale) * (rank == k ? metric : tol) * math::sqrt(number<R>(rank));
         if (leakage > limit) {
             if (rank == k)
                 throw Error(ErrorKind::numerical_failure,
-                            "Full-rank action lost numerical closure" + diagnostic(leakage, limit));
+                            "Full-rank action lost numerical closure" + diagnostic(rank, leakage, limit));
+            // The leakage cannot tell a cut through equivalent functions from rounding errors.
             throw Error(ErrorKind::invalid_input,
-                        "Nonclosed overlap cutoff; leakage" + diagnostic(leakage, limit), "basis");
+                        "Cannot verify that the overlap cutoff respects the symmetry (it may split "
+                        "equivalent functions, or rounding errors may be too large); leakage" +
+                            diagnostic(rank, leakage, limit),
+                        "basis");
         }
         if (test == Test::operation) {
             check("AO metric is not invariant", frob(difference(mm(t, mm(s, t), true), s)),
                   tol * frob(s));
             check("Retained orthogonality failure", frob(difference(mm(a, a, true), eye<R>(rank))),
-                  tol);
+                  wide);
         }
         if (test == Test::generator) {
-            check("Retained generator metric failure", skew_norm(a, 1), bound);
-            check("AO generator metric failure", skew_norm(mm(s, t), 1), bound * frob(s));
+            check("AO generator metric failure", skew_norm(mm(s, t), 1),
+                  number<R>(scale) * tol * frob(s));
+            check("Retained generator metric failure", skew_norm(a, 1), number<R>(scale) * wide);
         }
         return a;
     }
@@ -206,26 +195,7 @@ template <RealScalar R> struct Builder {
                 }
                 append(species.label, rows, true);
             }
-            // Certify the common copy frame, not just its span.
-            auto& block = out.blocks.back();
-            block.descriptor = FiniteSpecies{out.blocks.size() - 1};
-            Index width = block.dimension * copies;
-            if (!width)
-                continue;
-            auto v = columns(out.retained, block.offset, width);
-            for (Index h = 0; h < order; ++h) {
-                auto residual = mm(actions[slot(h)], v);
-                for (Index j = 0; j < block.dimension; ++j)
-                    for (Index i = 0; i < block.dimension; ++i) {
-                        Entry<R> z = model.matrices[slot(pair ? h : h * d * d + j * d + i)];
-                        R coeff = pair && i != j ? (i ? z.imag : R(-z.imag)) : z.real;
-                        for (Index c = 0; c < copies; ++c)
-                            for (Index u = 0; u < rank; ++u)
-                                residual(u, j * copies + c) -= coeff * v(u, i * copies + c);
-                    }
-                check("Partner transfer failure", frob(residual),
-                      allowance * math::sqrt(number<R>(width)));
-            }
+            out.blocks.back().descriptor = FiniteSpecies{out.blocks.size() - 1};
         }
         for (auto& a : actions) out.checks.emplace_back(std::move(a), 1);
     }
@@ -404,7 +374,7 @@ template <RealScalar R> struct Builder {
 template <RealScalar R>
 Adaptation<R> adapt(const PointGroup<R>& group, const SpeciesSet<R>& catalogue,
                     const basis::BasisSet<R>& basis, const linalg::Matrix<R>& s,
-                    const linalg::Matrix<R>& x, FrameMode mode) {
+                    const linalg::Matrix<R>& x) {
     using namespace detail;
     if (basis.requested() == FunctionKind::both)
         throw Error(ErrorKind::invalid_input, "Expected one function kind", "basis.functions");
@@ -412,7 +382,7 @@ Adaptation<R> adapt(const PointGroup<R>& group, const SpeciesSet<R>& catalogue,
                 x.rows() == s.rows() && x.columns() > 0 && x.columns() <= x.rows(),
             "Invalid adaptation dimensions");
     check_catalogue(group, catalogue);
-    Builder<R> b(basis, s, x, mode);
+    Builder<R> b(basis, s, x);
     if (group.continuous)
         b.continuous(group);
     else
@@ -420,12 +390,7 @@ Adaptation<R> adapt(const PointGroup<R>& group, const SpeciesSet<R>& catalogue,
     require(b.offset == b.rank, "Incomplete adapted space");
     auto& out = b.out;
     out.frame = std::move(b.x);
-    out.coefficients = mm(out.frame, out.retained);
-    out.metric_defect =
-        frob(difference(mm(out.coefficients, mm(s, out.coefficients), true), eye<R>(b.rank)));
-    b.check("Adapted metric failure", out.metric_defect, b.tol);
-    b.check("Adapted retained metric failure",
-            frob(difference(mm(out.retained, out.retained, true), eye<R>(b.rank))), b.tol);
+    complete(out, group, catalogue, s);
     return std::move(out);
 }
 
@@ -445,7 +410,7 @@ linalg::Matrix<R> rotation_derivative(const basis::BasisSet<R>& basis, const Sit
     template linalg::Matrix<R> rotation_derivative(const basis::BasisSet<R>&, const Site<R>&);     \
     template Adaptation<R> adapt(const PointGroup<R>&, const SpeciesSet<R>&,                       \
                                  const basis::BasisSet<R>&, const linalg::Matrix<R>&,              \
-                                 const linalg::Matrix<R>&, FrameMode)
+                                 const linalg::Matrix<R>&)
 INSTANTIATE(std::type_identity_t<Binary32>);
 INSTANTIATE(std::type_identity_t<Binary64>);
 #ifdef MAHOQC_ENABLE_BINARY128

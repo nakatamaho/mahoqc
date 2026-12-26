@@ -124,13 +124,14 @@ members with their defaults and the formulation that ran, never `auto`; the thre
 - The iteration: rows numbered from one, no negative residual in any row, energy changes that are those of the energies within the same allowance, possible numbers of DIIS pairs, both thresholds met in the last row and in no earlier one, and the last row repeated in `solver` and `ccsd`.
 - The norms: `t1_diagnostic` is `singles_norm` divided by $\sqrt{2N_{\mathrm{corr}}}$ ([`CC-EQ-036`](../formulation/cc/cc.md#cc-eq-036)); the largest amplitudes are ordered and not above their norm; the forbidden norms are not above `cc_forbidden`, which follows from the norms.
 - The records of the largest amplitudes: exact members; spins `alpha` or `beta`, for a double alpha–alpha, alpha–beta or beta–beta, and in the closed-shell form alpha singles and alpha–beta doubles only; occupied numbers below the electrons of the spin and not frozen, virtual numbers from there to below `retained_count`; for equal spins both pairs increasing.
-- The reference: every limit is positive and follows from its scale, and every measured defect is within its limit; `reduction_limit` is `cc_metric` times $\max(1,s)$, $s$ the root of the sum of the squares of all `semicanonical` energies of the spin, within `cc_metric` times ($\sqrt2$ times `reduction_defect` plus $64es$), since the program takes the norm of both Fock blocks after the step, the levels plus the defect; every gap is above the gate; for ROHF the gaps and the defect are those of `semicanonical`; the numbers of orbitals follow from the electrons, the retained functions and `frozen_core`.
+- The reference: every limit is positive and follows from its scale, and every measured defect is within its limit; `reduction_limit` is $a_K$ ([below](#metric-step)) times $\max(1,s)$, $s$ the root of the sum of the squares of all `semicanonical` energies of the spin, within $a_K$ times ($\sqrt2$ times `reduction_defect` plus $64es$), since the program takes the norm of both Fock blocks after the step, the levels plus the defect; every gap is above the gate; for ROHF the gaps and the defect are those of `semicanonical`; the numbers of orbitals follow from the electrons, the retained functions and `frozen_core`.
 - The memory: the limit is `memory_mib`, and the plans do not exceed it.
 
 <a id="metric-step"></a>
-**Metric step** (planned on 2026-12-26, not yet implemented). `cc_metric` can then exceed $a_K$, but
-[`reduction_limit`](cc.md#metric-step) does not follow it. The check will compute $a_K=32Ke/(1-Ke)$ itself from the number of
-functions $K$ and use it in place of `cc_metric`. Planned cases, each in the directory of the first milestone that needs it:
+**Metric step.** Since 2026-12-26 `cc_metric` can exceed $a_K=32Ke/(1-Ke)$, but
+[`reduction_limit`](cc.md#metric-step) does not follow it. The check computes $a_K$ itself from `ao_count`, uses it
+for `reduction_limit`, and requires `cc_metric` not to be below it (within a relative $2^{-16}$; smaller changes are left to the comparison with the archive). It does not
+recompute `cc_metric` from the printed spectrum. Planned cases (part 3 of the step, not yet in the tree), each in the directory of the first milestone that needs it:
 
 | Case | Program, directory | Types | Purpose |
 | --- | --- | --- | --- |

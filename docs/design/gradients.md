@@ -507,9 +507,10 @@ formula. Each has a test, named in the
   This is a limitation of M4 for ill-conditioned retained spaces, not of the
   gradient; it is recorded as an open item in the
   [symmetry design](symmetry.md#deferred-open-items). The calibrated geometry
-  works with symmetry enabled and disabled. The [metric step](symmetry.md#metric-step),
-  decided on 2026-12-26 and not yet implemented, is the planned remedy. The
-  adapters then hand on `Adaptation::invariance` and drop `FrameMode`. The term of the
+  works with symmetry enabled and disabled. The [metric step](symmetry.md#metric-step)
+  of 2026-12-26 is the remedy: with the cutoff $10^{-5}$ the geometry of the plan now runs in binary64 and binary128. The
+  adapters hand on `Adaptation::invariance`, that of the optimization in
+  [`blocked_frame.hpp`](../../modules/scf_gradient/src/blocked_frame.hpp). The term of the
   dropped modes uses the spectrum and the eigenvectors, which the step does not change;
   no equation or threshold of the gradient changes.
 - **B13 Shared SCF driver (fix round of the part B review).** The M3/M4
@@ -983,7 +984,7 @@ none changes a formula. Each has a test, named in the
   $C^{T}SC$ has its smallest eigenvalue at or below $64e\max(1,\lambda_{\max})$
   is `numerical_failure`. With symmetry the occupied labels of evaluation
   `start` are carried, the fixed working group is adapted again at the new
-  geometry (refined frame), fixed occupations are applied again, and a
+  geometry, fixed occupations are applied again, and a
   descent requested at a later geometry is `numerical_failure` (the group is
   fixed for the run). The covariance check of the working group is enforced
   at every evaluation; with symmetry disabled no defect is computed (rows

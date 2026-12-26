@@ -1523,7 +1523,7 @@ The factor 32 is empirical: the next power of two above the largest observed val
 **Recommendation:** this threshold. $32\,e\,n$ is the larger term from $n=14$ in binary32. The only M9 regression case in binary32 at that time, Li with 9 functions, lies below, so that the change would need **no** new reference for it. It is a change of a default and needs a decision of the owner; the default is unchanged here. (The owner accepted it on 2026-12-26: [implementation](#residual-default).)
 
 <a id="reference-metric"></a>
-**Metric test of the reference.** The orbitals of the SCF must be orthonormal within $a_K=32Ke/(1-Ke)$, $K$ the number of functions, `cc_metric` in the output. Ordinary molecules fail this test, and **not in binary32 only**. Runs of `mahoqc-cc` in binary64, stopped after the reference by a memory limit of 1 MiB, or complete where less suffices:
+**Metric test of the reference** (programs of M9; closed on 2026-12-26 by the [metric step](#metric-results)). The orbitals of the SCF must be orthonormal within $a_K=32Ke/(1-Ke)$, $K$ the number of functions, `cc_metric` in the output. Ordinary molecules fail this test, and **not in binary32 only**. Runs of `mahoqc-cc` in binary64, stopped after the reference by a memory limit of 1 MiB, or complete where less suffices:
 
 | Molecule, cc-pVDZ | Symmetry off | Default symmetry |
 | --- | --- | --- |
@@ -1533,7 +1533,7 @@ The factor 32 is empirical: the next power of two above the largest observed val
 
 - *Also refused by the SCF with symmetry:* acetylene in 6-31G in binary128, 1.54e-31 against 1.36e-31, and the chain of 10 H in binary32. A wider type alone therefore need not help, since the limit shrinks with it. `mahoqc-mp2` and `mahoqc-ci` have the same limit and refuse with the same numbers. With symmetry off `mahoqc-scf` has a wider limit and accepts them.
 - *Two causes.* The SCF without symmetry makes its orthonormal vectors once and does not correct them; with symmetry it does, since M4. And the limit does not contain the condition number of the overlap matrix, 5.6e3 for acetylene, 3.1e4 for 10 H and 7.2e4 for butadiyne in cc-pVDZ. Recomputed in extended precision, vectors corrected once have the defects 5.1e-14 (acetylene) and 1.1e-13 (10 H), within the limits 2.7e-13 and 3.6e-13, but 1.1e-12 for butadiyne, above 4.7e-13.
-- *Consequence.* The measured defects are real, the refusals are safe, and no energy that was accepted is affected. Butadiyne cannot be run in MP2, CI or CC in binary64 with these bases. **Open:** a correction of the vectors with symmetry off and a limit with the right scale, one separate step over M4, M6, M7 and M9, which follows after M9 (owner decision, 2026-12-26). Both were decided on the same day; see the [plan](#metric-step).
+- *Consequence.* The measured defects are real, the refusals are safe, and no energy that was accepted is affected. Butadiyne cannot be run in MP2, CI or CC in binary64 with these bases. The question left open here, a correction of the vectors with symmetry off and a limit with the right scale, was decided by the owner on 2026-12-26 and is **closed** by the [metric step](#metric-results): all molecules of this table now run in binary64, with symmetry on and off.
 - *Geometries* that are not in [`regressions/molecules`](../../regressions/README.md), in angstrom, linear ones on $z$:
   - acetylene: C ±0.6013, H ±1.6644; butadiyne: C ±0.69 and ±1.90, H ±2.96; HCN: H −1.0655, C 0, N 1.1532; CO2: C 0, O ±1.16; chains of H: distances 2.0 and 1.6 **bohr** in turn, beginning with 2.0;
   - formaldehyde: C at the origin, O (0, 0, 1.2050), H (±0.9429, 0, −0.5876);
@@ -1985,8 +1985,8 @@ Not part of M9: the [limit of the metric test](#reference-metric) with symmetry 
 <a id="metric-step"></a>
 ## Metric step: plan (2026-12-26)
 
-For the [planned change](../design/cc.md#metric-step), which answers the open question of the [metric test](#reference-metric).
-Not implemented yet; the table of refused molecules there stays as the record of the programs of M9.
+For the [change](../design/cc.md#metric-step), which answers the open question of the [metric test](#reference-metric), written before the code ([results](#metric-results)).
+The table of refused molecules there stays as the record of the programs of M9.
 
 - [Weak orbital](scf.md#metric-fixtures), for RHF, UHF and ROHF, before and after the semicanonical step.
 - **Two limits, kept apart:** for an ill-conditioned spectrum a fault of the Fock reduction between
@@ -1994,3 +1994,17 @@ Not implemented yet; the table of refused molecules there stays as the record of
   [regression harness](../design/regression-harness.md#metric-step).
 - The refused molecules of the table with symmetry on and off, and displaced acetylene: accepted, energies with symmetry on and off within the [budgets](scf.md#metric-budgets).
 - Energies of all stored inputs, previous against new program, within the tolerance of the case; the five named metric and frame limits in the output of ordinary molecules unchanged.
+
+<a id="metric-results"></a>
+## Metric step: results (2026-12-26)
+
+- [`test_reference.cpp`](../../modules/cc/tests/test_reference.cpp), `step`: the weak orbital for RHF, UHF and ROHF, before and, for ROHF, after the semicanonical step, measured within a fifth of $\tau_X$. For a condition number of $2^{16}$ the metric limit grows sixteenfold
+  against four functions and the reduction limit does not change by one bit; a fault of the reduction between both is refused. Spectra that do not fit give no limit.
+- *Harness:* [`cc_checks.py`](../../tools/mahoqc_regression/cc_checks.py) computes $a_K$ itself. [`test_regression_tools.py`](../../tests/test_regression_tools.py) multiplies `cc_metric` by eight in the output and in the archive: accepted alone, refused with a `reduction_limit` that follows it or a defect between both limits. A `cc_metric` below $a_K$ is refused, too.
+- *The molecules of the [table](#reference-metric)* that were refused run in binary64 with MP2, symmetry on and off. Acetylene and butadiyne in 6-31G and the chains (10 H in 6-31G, 8 H in cc-pVDZ) run with CCSD(T), too; on, off and in $D_{2h}$ the CCSD energies agree to 4.2e-12 hartree (largest for four H) and the triples to 3.1e-14.
+- *Largest metric defects:* 0.21 of $\tau_X$ before and 0.20 after the semicanonical step.
+- **ROHF limit of the reduction.** The triplet of the four H atoms is refused in binary64 (symmetry off), binary128 and MPFR(256), with 1.6 to 5.9 times $a_K$. By decision this limit was not widened. With symmetry on in binary64 the SCF of the **four H atoms** does not converge. Of the other triplets that were run, butadiyne in binary32 comes nearest, 0.69 of the limit.
+- **Triplet of butadiyne** in binary64: symmetry on and off end in [two different SCF solutions](scf.md#metric-results), 0.033164 hartree apart, off lower; their CCSD energies are not compared.
+- *Binary32:* butadiyne passes the metric. With symmetry on, singlet and triplet, CCSD then does not converge; with symmetry off already the SCF does not.
+
+The rest is in the [record of the step](scf.md#metric-results).

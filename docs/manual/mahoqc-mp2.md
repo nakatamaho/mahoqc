@@ -113,7 +113,8 @@ Top-level `thresholds` adds these working-type values to the SCF thresholds:
   hartree. The last is null if no denominator was evaluated.
 - `mp2_metric`, `mp2_frame`, `mp2_leakage`, `mp2_character_factor`:
   dimensionless orthonormality, off-species, reconstruction and character
-  bounds. Frame and leakage are null off; character factor is null without
+  bounds. The first and the third grow with the condition number of a
+  [nearly dependent basis](mahoqc-scf.md#nearly-dependent-bases). Frame and leakage are null off; character factor is null without
   a finite-group mask evaluation.
 
 ## Warnings, errors and exit status
@@ -137,8 +138,8 @@ at `mp2.memory_mib`. Both are `invalid_input`.
 An unrepresentable tensor extent is `unsupported`. Insufficient achieved
 convergence, metric or symmetry failures in MP2, inverted or unresolved
 reference gaps, denominator or arithmetic failures are `numerical_failure`.
-The metric test (`MP2 alpha metric`) refuses some ordinary molecules with symmetry off, and some nearly
-dependent bases fail in both ways, as in [`mahoqc-cc`](mahoqc-cc.md#warnings-errors-and-exit-status), which says what to do.
+`MP2 alpha metric` or `beta metric`: the orbitals miss the limit `mp2_metric` of a
+[nearly dependent basis](mahoqc-scf.md#nearly-dependent-bases), where the remedies are. `the overlap spectrum gives no metric limit in this scalar type`: the same, beyond any test.
 Unexpected allocation or internal mapping failures are `internal_error`.
 These errors and nonconvergence have null location. Calculation failures
 publish no results or success files. A late `io_failure` at `output.directory`

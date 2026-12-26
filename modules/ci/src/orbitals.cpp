@@ -204,11 +204,9 @@ void readapt(const ReferenceSymmetry<R>& sym, const Matrix<R>& c, OrbitalPartiti
     out.blocking = symmetry::aufbau_subgroup(sym.group);
     const auto set = symmetry::decompose(out.blocking);
     catalogue(sym.group, set, out);
-    const auto h = symmetry::adapt(out.blocking, set, sym.basis, sym.overlap, sym.adapted.frame,
-                                   symmetry::FrameMode::fixed);
+    const auto h = symmetry::adapt(out.blocking, set, sym.basis, sym.overlap, sym.adapted.frame);
     consistent(h.blocks.size() == out.catalogue.size());
-    Matrix<R> sc(c.rows(), c.columns());
-    linalg::multiply(none, none, R(1), sym.overlap, c, R(0), sc);
+    const Matrix<R> sc = linalg::multiply_accurate<R>(sym.overlap, c);
     const R gate = detail::allowance<R>(2 * c.columns());
     for (auto& level : out.levels)
         restrict_level(level, h, out.catalogue, sc, gate);

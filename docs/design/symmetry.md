@@ -479,8 +479,9 @@ every row. No radial cutoff. Require total retained rank and metric identity.
   better corrected metric. Recheck all B gates; report rank, defect and
   gate on numerical metric failure. `Adaptation::frame` is the resulting X;
   `coefficients` equals `frame` times `retained`. C must use that frame for
-  every transform, history and restart check. On descent pass it unchanged
-  with `FrameMode::fixed`, not through refinement again. Off bypasses B.
+  every transform, history and restart check. On descent pass it unchanged.
+  Off bypasses B. **Changed on 2026-12-26** ([metric step](#metric-step)): M3 itself corrects
+  the columns, with an accurate product and also with symmetry off, and B no longer changes X.
 - Check species and member label uniqueness separately, member extents and
   scalar pair conjugacy (the same order budget as catalogue pairing).
   This catches accidental damage, not arbitrary mismatched inputs; do not
@@ -792,7 +793,7 @@ invalid input controls remain errors. Otherwise use `invalid_input` at the
 offending key for invalid options, incompatible basis, counts or restart;
 at `symmetry.subgroup` for unavailable embedding, `system.geometry` for
 conflicting fits (state operations, residuals and resolution), `basis` for
-nonclosed cutoff (state cutoff and rank). Arithmetic loss, failed algebra or
+a cutoff whose closure cannot be verified (state cutoff and rank). Arithmetic loss, failed algebra or
 eigensolve: `numerical_failure` with null location. Never silently switch off.
 
 ### Clarified in implementation, M4 part C
@@ -807,7 +808,7 @@ eigensolve: `numerical_failure` with null location. Never silently switch off.
 - Providers must supply a certified B decomposition in the fixed refined
   frame, including on replacement. Check the retained transform's Gram
   defect in Frobenius norm at the B unit gate (q retained rank) before use,
-  and the final lifted $C^T S C-I$ at the B AO gate for each orbital set.
+  and the final lifted $C^T S C-I$ at the limit $\tau_X$ of the [metric step](#metric-step) for each orbital set.
 - Descent can select a different orientation or SCF branch than an unblocked
   core solve. Compare on/off only on the same branch, using the same starting
   occupied spaces at the same geometry, not merely the same electron counts.
@@ -852,10 +853,10 @@ eigensolve: `numerical_failure` with null location. Never silently switch off.
   without an echo do not gain one.
 
 <a id="metric-step"></a>
-### Metric step (planned)
+### Metric step
 
-**Planned on 2026-12-26, not yet implemented**; parts A to C above describe the
-present program. Here $\tau_X$ and $\operatorname{cond}_{\mathrm r}$ are those of
+Implemented on 2026-12-26, between M9 and M10. Where parts A to C above state another limit for a test
+named here, this section applies. "Present limit" is the limit those parts give. Here $\tau_X$ and $\operatorname{cond}_{\mathrm r}$ are those of
 [linear algebra](linear-algebra.md#metric-orthonormality), and $a_q$ is the
 [arithmetic gate](#arithmetic-gates). $S$ and $F$ are stored with rounding errors and are
 invariant only to these. The frame magnifies that by the condition number
@@ -869,7 +870,7 @@ $\max(a_q,e\operatorname{cond}_{\mathrm r})$ times the factor, which stays.
 | Test, code | Defect and norm | $q$ | Factor | Reason |
 | --- | --- | --- | --- | --- |
 | Orthogonality in $X$, `Builder::compress` in [`adapt.cpp`](../../modules/symmetry/src/adapt.cpp) | $A_g^TA_g-I$; for a generator $A+A^T$; Frobenius | $K$ | 1; scale | [`SYM-EQ-111`](../derivations/symmetry/point-groups.md#sym-eq-111) |
-| Partner transfer, `Builder::finite` in the same file | Action on the columns of a species minus its matrix; Frobenius | $\max(K,\lvert\mathcal G\rvert)$ | Root of the number of columns | [`SYM-EQ-114`](../derivations/symmetry/point-groups.md#sym-eq-114) |
+| Partner transfer, `certify` in [`certificate.hpp`](../../modules/symmetry/src/certificate.hpp) | Action on the columns of a species minus its matrix; Frobenius | $\max(K,\lvert\mathcal G\rvert)$ | Root of the number of columns | [`SYM-EQ-114`](../derivations/symmetry/point-groups.md#sym-eq-114) |
 | Forbidden blocks, `checked_operator` in [`blocked.hpp`](../../modules/scf/src/blocked.hpp); every Fock matrix and the core operator of a restart | Forbidden part and row differences; spectral | $n$ | Spectral norm of the operator | [`SYM-EQ-113`](../derivations/symmetry/point-groups.md#sym-eq-113) |
 | Projectors of the SCF, also of a restart, `check_projector` in the same file | $[A,P]$; Frobenius | $2n$ | $\sqrt r$ times scale, $r$ the number of columns | [`SYM-EQ-114`](../derivations/symmetry/point-groups.md#sym-eq-114) |
 | Projectors of [MP2](mp2.md#metric-step), `projector` in [`slices.cpp`](../../modules/posthf/src/slices.cpp) | $[A,P]$; Frobenius | $2n$ | The same | The same |
@@ -894,34 +895,39 @@ retained transform $U$ below. Ranks and choices never use a wider limit.
 - **Order in `adapt`.** Limits from the spectrum; metric of $X$; leakage, AO metric and orthogonality of each action; ranks and rows; correction of $U$; then the
   tests of what is returned: species, $U^TU$, and the metric of $XU$. For a finite group the species test is the partner transfer, moved behind the correction. For linear molecules and
   atoms it is **new**: every action leaves the columns of a species in their span, Frobenius norm at most $\max(a_K,e\operatorname{cond}_{\mathrm r})$ times scale and the root of the number of columns, else
-  `numerical_failure` "Species closure failure".
-- **Empirical.** Neither limit is a bound. In the trial a beryllium atom with 82 uncontracted functions
+  `numerical_failure` "Species closure failure". The AO test comes before the test in $X$ for operations and generators alike, so that
+  a fault of $S$ or of the action is named first. The correction of $U$ and the tests after it are one private function, `complete` in
+  [`certificate.hpp`](../../modules/symmetry/src/certificate.hpp), so that a test can give it transforms that the steps before do not return.
+- **Empirical.** Neither limit is a bound. A beryllium atom with 82 uncontracted functions
   (12s8p5d3f, exponents $0.003\cdot1.55^k$ bohr⁻², $k=0,1,\ldots$ in each shell type,
   $\operatorname{cond}_{\mathrm r}=1.8\cdot10^7$) had a forbidden block of
   $1.7e\operatorname{cond}_{\mathrm r}$. It stays refused, and this is accepted.
 - **Price.** A wider limit accepts larger faults of $S$, $F$ or an action. The
-  [verification](../verification/symmetry.md#metric-step) measures how much larger.
+  [verification](../verification/symmetry.md#metric-faults) measures how much larger.
+- **Correct runs that are refused.** Besides that atom these are symmetric chains of four H atoms with one very diffuse function each and condition numbers above $5\cdot10^4$
+  ([measurement](../verification/scf.md#metric-measured)): the first Fock matrix or a later trial operator has forbidden blocks above the limit. The large density there magnifies the rounding errors of the integrals and of the sums in $F$; the record says what was separated and what was not.
+  Such an operator is refused, not projected. With a dropped mode the leakage can refuse them, too. It cannot tell a cut through equivalent functions from rounding, and its message names both. Neither limit was changed after this measurement.
 
 Deferred: symmetry-unique integrals, screening, tracking, stability analysis,
 ensembles, complex MOs, spin-orbit symmetry, gradients and cross-context
 restart. Part D follows the [verification plan](../verification/symmetry.md).
 
 <a id="deferred-open-items"></a>
-Open items (for the owner; M4 behaviour unchanged):
+Closed item (it was open from M5 to the metric step):
 
 - **Retained-metric gate and the conditioning of the retained space**
   (found in M5 part B, [gradients design B12](gradients.md#part-b-clarifications)).
   The retained and adapted metric gates of the SCF adaptation
-  ("Invalid retained metric", "Adapted retained metric failure") do not
+  ("Invalid retained metric", "Adapted retained metric failure") did not
   scale with the conditioning of the retained overlap space. For four
   collinear H atoms with spacings 0.5, 0.4 and 0.6 bohr and one $s$ function
   of exponent 0.05 each (smallest retained overlap eigenvalue
   $3.3\times10^{-4}$ with the cutoff $10^{-5}$), a default run with symmetry
-  enabled fails with `numerical_failure` "Invalid retained metric" in
+  enabled failed with `numerical_failure` "Invalid retained metric" in
   binary64 (defect $4.8\times10^{-14}$ against the gate
   $2.8\times10^{-14}$) and binary128, and at full rank as well. A user's default run of an ill-conditioned basis therefore
-  fails in M4. A gate that includes the condition number of the retained
+  failed in M4 to M9. A gate that includes the condition number of the retained
   metric, or a documented error message pointing to the overlap cutoff, is
-  a possible remedy. **Decided by the owner on 2026-12-26:** the limits and the correction of the
-  [metric step](#metric-step). The item closes when that step is implemented
-  and verified; until then the behaviour described here remains.
+  a possible remedy. **Decided by the owner and implemented on 2026-12-26:** the limits and the correction of the
+  [metric step](#metric-step). This run now succeeds in binary64, binary128 and MPFR(256) with the cutoff $10^{-5}$, and at full rank in MPFR(256);
+  at full rank the SCF does not converge in the narrower types ([results](../verification/scf.md#metric-results)). **Closed.**

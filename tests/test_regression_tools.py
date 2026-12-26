@@ -847,6 +847,20 @@ def test_cc_checks() -> None:
     for name, run, change, text in changes:
         message = run.verdict(change)
         check(f"cc: changed {name} detected", message is not None and text in message, str(message))
+    # An ill-conditioned overlap widens cc_metric, not the limit of the reduction. Both records are
+    # changed alike, so that only the checks of one run can object.
+    wide = threshold("cc_metric", 8)
+    beta = "semicanonical.beta.reduction_"
+    limit = float(cc(rohf.archive)["semicanonical"]["beta"]["reduction_limit"]["value"].text)
+    between = {"value": number(repr(4 * limit)), "unit": "hartree"}
+    for what, change, text in (
+            ("alone", wide, None),
+            ("with the reduction limit", every(wide, scale(beta + "limit", 8)), "the reduction_limit of beta is not that"),
+            ("a defect between both limits", every(wide, put(beta + "defect", between)), "the reduction of beta"),
+            ("below 32 K e", threshold("cc_metric", 0.5), "cc_metric is below")):
+        message = rohf.verdict(change, saved=rohf.changed(change))
+        check(f"cc: wider cc_metric {what}", message is None if text is None else
+              message is not None and text in message, str(message))
     message = mpfr.verdict(put("ccsd.same_spin.value", "1.0e-01"))
     check("cc: a part of CCSD in mpfr", message is not None and "the parts of CCSD" in message, str(message))
 

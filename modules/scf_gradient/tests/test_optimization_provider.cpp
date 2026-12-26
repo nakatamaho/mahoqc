@@ -25,6 +25,8 @@
 
 #include "mahoqc/scf_gradient/optimization_provider.hpp"
 
+#include "../src/blocked_frame.hpp"
+
 #include "mahoqc/basis/basis_input.hpp"
 #include "mahoqc/core/decimal.hpp"
 #include "mahoqc/core/error.hpp"
@@ -334,11 +336,39 @@ template <class R> void test_evaluator() {
     }
 }
 
+// The handover to the SCF at a first and a second geometry: the fixture of
+// docs/verification/scf.md, four H atoms on a line with one dropped mode, where the invariance
+// limit lies between the gates of three and of four functions.
+template <class R> void test_handover() {
+    const R e = scalar_traits<R>::epsilon();
+    std::vector<ShellText> shells;
+    for (std::int64_t i = 0; i < 4; ++i) { shells.push_back({i, 0, {"0.52"}, {"1"}}); }
+    grad::detail::BlockedFrame<R> blocked;
+    std::vector<R> limits;
+    for (const int last : {150, 151}) {
+        const system::Molecule<R> m = molecule<R>({"H", "H", "H", "H"},
+                                   {{R(0), R(0), R(0)}, {R(0), R(0), R(1) / R(2)}, {R(0), R(0), R(9) / R(10)},
+                                    {R(0), R(0), R(last) / R(100)}}, 1);
+        const auto set = basis::detail::make_basis_set(m, basis_input(shells), nullptr);
+        const auto s = integrals::overlap(m, set);
+        const scf::Orthogonalization<R> reduced = scf::reduce_overlap<R>(s.view(), R(R(1) / R(200)));
+        const auto group = symmetry::detect(m);
+        blocked.adapt(group, symmetry::decompose(group), set, s, reduced.x);
+        const R expected = e * (reduced.spectrum(3) / reduced.spectrum(1));
+        check(reduced.x.columns() == 3 && blocked.view.invariance == expected &&
+                  blocked.adapted.invariance == expected && expected > R(R(100) * e) && expected < R(R(120) * e),
+              "the invariance limit handed to the SCF");
+        limits.push_back(expected);
+    }
+    check(limits[0] != limits[1], "two geometries with different limits");
+}
+
 template <class R> void run(std::string_view name) {
     type_name = std::string(name);
     test_carry_and_branch<R>();
     test_constraint<R>();
     test_evaluator<R>();
+    test_handover<R>();
 }
 
 } // namespace

@@ -161,6 +161,8 @@ squared vector norm. Scale and near-linearity can change the rank.
 `Nonfinite rigid-motion vector` or `Unresolved rigid-motion rank` (not 3 for
 one atom or below 5 for multiple atoms) gives `numerical_failure`, null.
 
+- A [nearly dependent basis](mahoqc-scf.md#nearly-dependent-bases) at the reference or a displaced
+  geometry: `numerical_failure`, null, as for `mahoqc-scf`.
 - Insufficient initial overlap rank for a nonempty basis (including zero): `invalid_input` at
   `basis`, `Retained overlap rank <r>; required count <n>`. A displaced
   change, including zero or nonzero below occupancy, is `numerical_failure`

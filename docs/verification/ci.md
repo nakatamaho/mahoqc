@@ -1964,7 +1964,7 @@ degenerate vectors or equal magnitudes.
 <a id="metric-step"></a>
 ## Metric step: plan (2026-12-26)
 
-For the [planned change](../design/ci.md#metric-step); not implemented yet.
+For the [change](../design/ci.md#metric-step), written before the code ([results](#metric-results)).
 
 - [Weak orbital](scf.md#metric-fixtures), and a spectrum that does not fit the cutoff.
 - Levels: with a hand-made level and a planted fault between the present limit $a_{2K_{\mathrm r}}$ and
@@ -1973,3 +1973,15 @@ For the [planned change](../design/ci.md#metric-step); not implemented yet.
 - Four H atoms with a dropped mode, full CI, symmetry on and off: the sorted roots agree within the [budget](scf.md#metric-budgets), clusters as defined there.
   Labels are not compared, since the run without symmetry has $C_1$. They are known by hand: only $s$ functions on a line, so every orbital and every root is totally symmetric, $\Sigma^+$.
 - All stored inputs, previous against new program: discrete results equal, labels of each cluster equal as a multiset, energies and densities within the tolerance of the case.
+
+<a id="metric-results"></a>
+## Metric step: results (2026-12-26)
+
+- [`test_orbitals.cpp`](../../modules/ci/tests/test_orbitals.cpp), `weak_orbital`: two $s$ functions of a homonuclear pair with the overlap of the weak orbital. The metric test and the levels accept the fixture; a written loop would miss both limits.
+  Two orbitals turned into each other keep the metric; with $112e$ of the other species in each level they are accepted, with $144e$ and $1024e$ refused, although $\tau_X=2365e$: the levels did not get the wider limit. A spectrum that does not fit the cutoff is refused.
+- *Four H atoms with a dropped mode, full CI:* binary64, binary128 and MPFR(256), symmetry on and off; the sorted roots agree to 1.9e-12, 7.6e-31 and below 1e-66 hartree, at most 0.008 of the [budget](scf.md#metric-budgets). At full rank they run in MPFR(256).
+- *CIS of acetylene and a CASCI of butadiyne,* 6-31G, binary64, symmetry on and off: within the budgets. For acetylene only the three lowest roots of the run without symmetry can be compared.
+- *Levels in real runs:* at most 0.37 of their unchanged limit. The metric: at most 0.11 of $\tau_X$.
+- *Stored inputs:* labels, spins, counts and groups are identical; printed leading determinants of equal weight can change places.
+
+The rest is in the [record of the step](scf.md#metric-results).

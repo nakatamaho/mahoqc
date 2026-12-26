@@ -132,8 +132,7 @@ debug builds, are compiled only where they apply.
 <a id="metric-step"></a>
 ## Metric step: plan (2026-12-26)
 
-For the [planned functions](../design/linear-algebra.md#metric-orthonormality); nothing here is implemented
-yet. With them `linalg` implements MahoQC equations for the first time:
+For the [functions](../design/linear-algebra.md#metric-orthonormality), written before the code ([results](#metric-results)). With them `linalg` implements MahoQC equations for the first time:
 [`SCF-EQ-006`](../formulation/scf/hartree-fock.md#scf-eq-006) and
 [`SCF-EQ-104`](../derivations/scf/hartree-fock.md#scf-eq-104).
 
@@ -150,3 +149,20 @@ yet. With them `linalg` implements MahoQC equations for the first time:
   and $2^{23}+2$ ones, 32 MiB). A dropped zero or negative value is allowed.
 - **Mutations:** product error dropped, sum error dropped, second sum not added, ordinary loop in the step or in the test, $Ke\ge1$ not tested first,
   factor and sign of the step, second step always or never, worse step kept, each term and factor of the limits.
+
+<a id="metric-results"></a>
+## Metric step: results (2026-12-26)
+
+[`test_metric.cpp`](../../modules/linalg/tests/test_metric.cpp), CTest `linalg-metric` and `linalg-metric-hostile-environment`, every enabled type; below 1 s in Release and 7 s with sanitizers under load.
+
+| Planned | Result |
+| --- | --- |
+| Accurate product | Exact results for the error of a product, of a sum in both orders of size, and zero for the five terms of [`SCF-EQ-110`](../derivations/scf/hartree-fock.md#scf-eq-110); blocks of larger matrices, empty shapes |
+| Weak orbital | Measured defect below $444e$, the bound of [`SCF-EQ-113`](../derivations/scf/hartree-fock.md#scf-eq-113) for this frame, with the limit $2365e$. The written loop measures more than 2.5 times the limit |
+| Number of steps | $S=1$, $x=1+2^{-6}$: the exact result of one step, whatever the target above it; a second step below it |
+| Correction | A mixed frame that is off by $e^{1/4}$ needs both steps and ends below $2e\operatorname{cond}_{\mathrm r}^{1/2}$; the update is formed first and subtracted once, bit for bit |
+| Worse step, tie | 198 normalizations $1/\sqrt n$: steps that make the result worse and steps that change it without gain both occur in every type; the input is kept |
+| Norm | Squares out of range; an element, and a norm of finite elements, that are not finite |
+| Limits | Both sides of every change; $K$ with and the condition number without the dropped values; exactly 1/4 refused; malformed spectra give none; binary32 spectra of $2^{23}$ and $2^{23}+2$ ones |
+
+[Mutations](scf.md#metric-mutations) of the product, the correction, the norm and the limits are all found here.

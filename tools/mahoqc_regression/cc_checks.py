@@ -198,7 +198,13 @@ def check_reference(cc, results, method, frozen_core, metric_limit, rough, scala
     members(checks['fock_coupling'], SPINS, 'fock_coupling')
     require(all(energy(checks['fock_coupling'][s], 'fock_coupling', scalar) >= 0 for s in SPINS), 'a negative fock_coupling')
 
-    rank = integer_value(results['orthogonalization']['retained_count'])
+    functions, rank = (integer_value(results['orthogonalization'][k]) for k in ('ao_count', 'retained_count'))
+    # a_K = 32 K e / (1 - K e), with rough = 64 e. cc_metric is not below it and exceeds it for a large
+    # condition number of the overlap; the reduction limit keeps a_K.
+    unit = functions * rough / 64
+    allowance = 32 * unit / (1 - unit)
+    # The margin leaves small changes to the comparison with the archive.
+    require(metric_limit * 65536 >= allowance * 65535, 'cc_metric is below 32 K e / (1 - K e)')
     semicanonical = cc['semicanonical']
     if method == 'rohf':
         members(semicanonical, SPINS, 'semicanonical')
@@ -229,7 +235,7 @@ def check_reference(cc, results, method, frozen_core, metric_limit, rough, scala
             require(0 <= defects[-1] <= allowed, f'the reduction of {s}')
             # The code takes the norm of both Fock blocks after the step: the levels plus the defect.
             norm = root(sum(x**2 for x in levels[0] + levels[1]), scalar)
-            require(abs(allowed - metric_limit * max(1, norm)) <= metric_limit * (root(2, scalar) * defects[-1] + rough * norm),
+            require(abs(allowed - allowance * max(1, norm)) <= allowance * (root(2, scalar) * defects[-1] + rough * norm),
                     f'the reduction_limit of {s} is not that of its levels')
     require(not defects or max(defects) == defect, 'the defect is not the larger reduction defect')
 

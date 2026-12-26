@@ -4,6 +4,7 @@
 #include "mahoqc/ci/orbitals.hpp"
 #include "mahoqc/core/decimal.hpp"
 #include "mahoqc/core/error.hpp"
+#include "mahoqc/linalg/metric.hpp"
 #include "mahoqc/linalg/operations.hpp"
 
 #include <algorithm>
@@ -160,8 +161,16 @@ void check_reference(const scf::ScfProblem<R>& p, const scf::ScfOptions<R>& o,
              std::min(o.energy_change, defaults.energy_change));
     achieved("orbital gradient", last.max_residual,
              std::min(o.orbital_gradient, defaults.orbital_gradient));
-    out.metric = allowance<R>(k);
-    const R metric = defect(project(s.coefficients, p.overlap));
+    const auto limit = scf::metric_limit<R>(s);
+    if (!limit)
+        throw Error(ErrorKind::numerical_failure,
+                    "ci: the overlap spectrum gives no metric limit in this scalar type");
+    out.metric = *limit;
+    const auto image = linalg::multiply_accurate<R>(p.overlap, s.coefficients);
+    const auto found = linalg::gram_defect<R>(s.coefficients, image);
+    if (!found)
+        throw Error(ErrorKind::numerical_failure, "ci: nonfinite MO defect");
+    const R metric = *found;
     if (metric > out.metric)
         throw Error(ErrorKind::numerical_failure, "ci: metric defect=" + format_decimal(metric) +
                                                       " exceeds " + format_decimal(out.metric));

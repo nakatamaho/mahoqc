@@ -76,7 +76,7 @@ An inadequate success fails numerically without another solve; keep M3
 Rebuild physical Focks with public `scf::spin_fock`, compensated exactly
 when SCF used blocking, passing half the total density twice for RHF or
 actual UHF spin densities. For each spin require the Frobenius norm of
-$C^T S C-I$ at most $a_K$ even off. Use [M4 allowances](symmetry.md#arithmetic-gates)
+$C^T S C-I$ at most $\tau_X$ of the [metric step](#metric-step) even off. Use [M4 allowances](symmetry.md#arithmetic-gates)
 $a_q=32qe/(1-qe)$ with $e=2^{1-p}$ for $p$ bits; reject $qe\ge1$ or
 $a_q\ge1/4$. Let $r$ be the maximum over spins of the Frobenius norm of
 $C^T F C-\operatorname{diag}(\epsilon)$ using that spin's physical Fock.
@@ -138,10 +138,9 @@ see only completed contributions and contracted edges; no tuples or rank-four
 arrays are retained for diagnostics.
 
 <a id="metric-step"></a>
-### Metric step (planned)
+### Metric step
 
-**Planned on 2026-12-26, not yet implemented**; the text above and below describes the
-present program. Limits and functions are those of
+Implemented on 2026-12-26, between M9 and M10; it replaced $a_K$ in two tests. Limits and functions are those of
 [linear algebra](linear-algebra.md#metric-orthonormality).
 
 - The metric defect of the orbitals is measured with the accurate product
@@ -149,9 +148,9 @@ present program. Limits and functions are those of
 - The slices use the accurate $SC$. An ordinary one can lose up to the order
   $e\operatorname{cond}_{\mathrm r}$ and then refuse correct orbitals
   ([`SCF-EQ-113`](../derivations/scf/hartree-fock.md#scf-eq-113)). The ordinary sums still run before it, only to find lost products and values out of range.
-- Reconstruction of the slices: $\tau_X\sqrt{K_{\mathrm r}}$ in place of $a_K\sqrt{K_{\mathrm r}}$, reported as `mp2_leakage`.
+- Reconstruction of the slices: $\tau_X\sqrt{K_{\mathrm r}}$ in place of $a_K\sqrt{K_{\mathrm r}}$, reported as `mp2_leakage`. This $\tau_X$ is that of the adaptation. The caller must hand over the adaptation of the same overlap as the SCF result, so that it is also the one of `mp2_metric`; this is not tested. Zero in a hand-made adaptation leaves $a_K$.
 - Projectors: the larger of $a_{2K_{\mathrm r}}$ and
-  $e\operatorname{cond}_{\mathrm r}$, times the present factors.
+  $e\operatorname{cond}_{\mathrm r}$, times the same factors as before.
 - Unchanged: the limit of the off-species entries, the test for lost products in
   every running sum, all energy gates, and the order of the checks.
 - A spectrum without a limit is `numerical_failure` "the overlap spectrum gives no metric limit in this scalar type".
@@ -187,7 +186,7 @@ these equivalents, never private includes:
    $L$ by $a_{\max(K,2K_{\mathrm r})}$. Form actual species slices $B_t L_t$
    with only matching rows of $L$. Reassemble in original column order and
    compare against $C$ in [S norm](../formulation/symmetry/point-groups.md#sym-eq-009),
-   at most $a_K\sqrt{K_{\mathrm r}}$ using overlap square-root weights for
+   at most $\tau_X\sqrt{K_{\mathrm r}}$ ([metric step](#metric-step)) using overlap square-root weights for
    **all** positive modes, even dropped ones. Fail on excessive leakage.
    Off, use $C$ directly.
 
@@ -383,7 +382,7 @@ Keep detailed edge and energy counters private.
 
 Preserve M3/M4 `thresholds`. Add `mp2_energy_change`, `mp2_orbital_gradient`
 (effective minima), `mp2_resolution`, `mp2_gap` ($d,g$), `mp2_denominator`
-($2g$), all hartree; dimensionless `mp2_metric` ($a_K$), `mp2_frame`
+($2g$), all hartree; dimensionless `mp2_metric` ($\tau_X$), `mp2_frame`
 (off-species bound), `mp2_leakage` (S-norm bound), `mp2_character_factor`
 (trace radius per dimension). Use null for inapplicable checks, including
 no evaluated denominators, frame/leakage off and no finite mask evaluation.

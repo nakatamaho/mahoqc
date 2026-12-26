@@ -232,7 +232,8 @@ the commands.
    (`invalid_input`, null location) precedes reduction. Neutral singlet He
    with UHF or ROHF likewise names `UHF` or `ROHF` in that message. For nonempty inputs,
    [positive contraction norms](mahoqc-integrals.md#the-basis-section) are
-   required. Overlap reduction: a materially negative eigenvalue or metric loss is a
+   required. Overlap reduction: a materially negative eigenvalue, or vectors that are not
+   orthonormal [before or after their correction](#nearly-dependent-bases), is a
    `numerical_failure`; zero retained rank or $N_{\alpha}$ above the rank is
    `invalid_input` at `basis`.
 7. Symmetry adaptation and fixed occupations; restart checks.
@@ -342,7 +343,8 @@ Observed and specified errors besides those of
 | No `basis` | `invalid_input` | `basis` | `mahoqc-scf requires basis` |
 | `functions: both` | `invalid_input` | `basis.functions` | `SCF requires a single function kind` |
 | Nonempty basis with zero retained rank or $N_{\alpha}$ above the rank | `invalid_input` | `basis` | with rank and required count |
-| Materially negative overlap eigenvalue, metric loss, overlap eigensolver breakdown | `numerical_failure` | `null` | |
+| Materially negative overlap eigenvalue, overlap eigensolver breakdown | `numerical_failure` | `null` | |
+| [Nearly dependent basis](#nearly-dependent-bases): the orthonormal vectors or a symmetry test miss their limit | `numerical_failure` | `null` | see there |
 | Restart source or coefficient copy unreadable | `io_failure` | `method.guess.file` or `method.guess.record` | `Not a readable regular file: <path>` |
 | Restart incompatible (method, spins, scalar context, basis, atoms, symmetry) or corrupt (checksum, shape, occupations, metric) | `invalid_input` | `method.guess.file` or `method.guess.record` | for example `Restart method, spin counts or scalar context do not match` |
 | Restart [copy, row or subspace checks](#restart-archive) fail | `invalid_input` | `method.guess.file` or `method.guess.record` | `Invalid occupied symmetry labels` or `Starting orbitals violate species or projector invariance` |
@@ -409,10 +411,39 @@ evaluates the guess; from iteration 2 the run stops when both the absolute
 energy change and the largest residual entry are below their thresholds. The
 residual is the commutator of Fock and density in the orthogonal basis.
 
+<a id="nearly-dependent-bases"></a>
+**Nearly dependent bases.** Small eigenvalues of the overlap matrix magnify rounding errors. The orthonormal vectors are
+therefore corrected once, or twice if needed, with a product that carries its rounding errors along, with symmetry on and off. The
+span, the retained number and `overlap_eigenvalues` do not depend on this. Then they must be orthonormal within
+$\tau=\max(32Ke/(1-Ke),\ 8e\,c^{1/2})$ (Frobenius norm of the defect), with $K$ the number of functions, $e$ the spacing at one of the type and $c$ the ratio of the largest to the
+smallest retained overlap eigenvalue. With symmetry on, five tests of the symmetry in these vectors allow $e\,c$ where that is more than their usual limit.
+Both are rules for refusing, not error bounds: a run that passes can still have lost digits, because the rounding of the integrals is magnified by up to $c$ as well, and
+a correct one can be refused. The messages, `numerical_failure` except the last:
+
+| Message contains | Meaning |
+| --- | --- |
+| `overlap reduction: metric loss`, without further text | An element of the defect exceeds $8e^{1/2}$ **before** the correction |
+| `overlap reduction: metric loss after the correction` | The corrected vectors miss $\tau$; with defect and limit |
+| `overlap reduction: the retained overlap is too ill-conditioned for a metric test in this scalar type` | $\tau$ would be 1/4 or more |
+| `The retained overlap is too ill-conditioned for the symmetry tests in this scalar type` | $e\,c$ would be 1/4 or more; symmetry on |
+| `Retained orthogonality failure`, `forbidden symmetry blocks`, `Partner transfer failure`, `Species closure failure`, `occupied spin projector violates symmetry` | A symmetry test misses its limit; with defect and limit, except the last |
+| `lifted orbital metric loss` | The final orbitals miss $\tau$; symmetry on |
+| `Cannot verify that the overlap cutoff respects the symmetry` (`invalid_input` at `basis`) | `overlap_eigenvalue` separates functions that the group connects, or rounding errors are too large to tell, mostly if $c$ is large; symmetry on |
+
+What can help: a larger `overlap_eigenvalue`, for example $10^{-6}$ to $10^{-4}$, or a less diffuse basis. A larger value acts only if it exceeds some
+`overlap_eigenvalues`: `retained_count` must then be smaller. The calculation has another basis after that. Compare occupations and energies for two or three values,
+since the SCF can also end in another solution or not converge, and no direction of the change is guaranteed, least of all for correlation energies.
+A wider scalar type lowers $e\,c$ and the loss of digits, but defect and limit shrink together, so that a test can fail there as well.
+`symmetry.enabled` false avoids the symmetry tests, but not the loss of digits. This is the way for small symmetric systems
+with several very diffuse functions, whose symmetry tests can fail although nothing is wrong.
+
 ### Derivation
 
 - Core Hamiltonian and Coulomb/exchange contractions [`SCF-EQ-001`](../formulation/scf/hartree-fock.md#scf-eq-001),
-  canonical orthogonalization [`SCF-EQ-002`](../formulation/scf/hartree-fock.md#scf-eq-002),
+  canonical orthogonalization [`SCF-EQ-002`](../formulation/scf/hartree-fock.md#scf-eq-002) and
+  the correction of its stored vectors [`SCF-EQ-006`](../formulation/scf/hartree-fock.md#scf-eq-006), with the product
+  [`SCF-EQ-104`](../derivations/scf/hartree-fock.md#scf-eq-104) and the
+  [analysis of the rounding errors](../derivations/scf/hartree-fock.md#rounding-errors-of-the-retained-frame),
   densities [`SCF-EQ-003`](../formulation/scf/hartree-fock.md#scf-eq-003),
   residual [`SCF-EQ-004`](../formulation/scf/hartree-fock.md#scf-eq-004),
   convergence criterion [`SCF-EQ-005`](../formulation/scf/hartree-fock.md#scf-eq-005).
@@ -427,9 +458,9 @@ residual is the commutator of Fock and density in the orthogonal basis.
   derived in [`UHF-EQ-101`](../derivations/scf/hartree-fock.md#uhf-eq-101) and
   [`UHF-EQ-102`](../derivations/scf/hartree-fock.md#uhf-eq-102).
 - Design: [`docs/design/scf.md`](../design/scf.md) (eigenproblems and overlap,
-  thresholds, iteration, input, restart, output, errors).
+  thresholds, iteration, input, restart, output, errors); [limits of the metric](../design/linear-algebra.md#metric-orthonormality).
 - Symbolic verification: [`verify_rhf.py`](../../tools/symbolic/verify_rhf.py),
-  [`verify_uhf.py`](../../tools/symbolic/verify_uhf.py).
+  [`verify_uhf.py`](../../tools/symbolic/verify_uhf.py), [`verify_metric.py`](../../tools/symbolic/verify_metric.py).
 
 ### Basis
 
@@ -445,6 +476,12 @@ residual is the commutator of Fock and density in the orthogonal basis.
 - T. Helgaker, P. Jørgensen and J. Olsen (2000), Chapter 10, and P.-F. Loos
   (2026) ([bibliography](../references/bibliography.md#helgaker-jorgensen-olsen-mest),
   [bibliography](../references/bibliography.md#loos-2026)).
+- For nearly dependent bases: N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd edition (2002)
+  ([bibliography](../references/bibliography.md#higham-2002)); T. Ogita, S. M. Rump and S. Oishi (2005)
+  ([bibliography](../references/bibliography.md#ogita-rump-oishi-2005)); B. N. Parlett (1998)
+  ([bibliography](../references/bibliography.md#parlett-1998)); Å. Björck and C. Bowie (1971)
+  ([bibliography](../references/bibliography.md#bjorck-bowie-1971)). The limits are rules of MahoQC;
+  [verification](../verification/scf.md#metric-results).
 - Verification record: [`docs/verification/scf.md`](../verification/scf.md)
   (paired and unrestricted determinant oracles, calibration of the defaults,
   cross-type comparison, black-box comparison with PySCF 2.15.1).

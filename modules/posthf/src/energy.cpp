@@ -110,7 +110,10 @@ template <RealScalar R> void gates(const Mp2Reference<R>& ref, Mp2Result<R>& out
     }
     const auto f = scf::spin_fock<R>(p, ref.options.method, u ? u->density_alpha : half,
                                      u ? u->density_beta : half, ref.adapted != nullptr);
-    out.metric = allowance<R>(k);
+    const auto limit = scf::metric_limit<R>(s);
+    if (!limit)
+        failure("reference: the overlap spectrum gives no metric limit in this scalar type");
+    out.metric = *limit;
     R scale = 1;
     auto spin = [&](const Matrix<R>& c, const Matrix<R>& physical, const Vector<R>& e,
                     const char* name) {
@@ -205,7 +208,10 @@ Mp2Result<R> evaluate(const Mp2Reference<R>& ref, Index frozen, Payload& payload
         out.beta = out.alpha;
     if (adapted) {
         out.frame = allowance<R>(std::max(p.overlap.rows(), product(2, ea.size())));
-        out.leakage = out.metric * math::sqrt(math::from_integer<R>(ea.size()));
+        // The caller hands over the adaptation of this same overlap, whose metric limit is that
+        // of out.metric; zero, for hand-made adaptations, leaves the arithmetic limit.
+        out.leakage = math::max(allowance<R>(p.overlap.rows()), adapted->metric) *
+                      math::sqrt(math::from_integer<R>(ea.size()));
     }
     auto gather = [&](const Matrix<R>& c, Index occ, const Mp2Selection<R>& sel, std::size_t spin) {
         try {

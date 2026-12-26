@@ -107,6 +107,7 @@ set(mahoqc_linalg_sources
     src/backend_blas.cpp
     src/backend_control.cpp
     src/davidson.cpp
+    src/metric.cpp
     src/operations.cpp
     src/operations_instances.cpp
     src/thin_svd.cpp

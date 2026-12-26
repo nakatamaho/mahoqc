@@ -302,11 +302,12 @@ template <RealScalar Real> struct Symmetric {
     scf::Blocking<Real> view;
     bool descended = false;
 
-    void adapt(const basis::BasisSet<Real>& set, const Matrix<Real>& overlap, const Matrix<Real>& x,
-               symmetry::FrameMode mode) {
+    void adapt(const basis::BasisSet<Real>& set, const Matrix<Real>& overlap,
+               const Matrix<Real>& x) {
         catalogue = symmetry::decompose(group);
-        adapted = symmetry::adapt(group, catalogue, set, overlap, x, mode);
+        adapted = symmetry::adapt(group, catalogue, set, overlap, x);
         view.transform = &adapted.retained;
+        view.invariance = adapted.invariance;
         view.blocks.clear();
         view.actions.clear();
         for (const auto& b : adapted.blocks) {
@@ -318,13 +319,12 @@ template <RealScalar Real> struct Symmetric {
     }
     const scf::Blocking<Real>& prepare(const basis::BasisSet<Real>& set,
                                        const Matrix<Real>& overlap, Matrix<Real>& x) {
-        adapt(set, overlap, x, symmetry::FrameMode::refine);
-        x = adapted.frame.clone();
+        adapt(set, overlap, x);
         view.descend = [this, &set, &overlap](scf::PartialFill) {
             group = symmetry::aufbau_subgroup(group);
             descended = true;
             const Matrix<Real> frame = adapted.frame.clone();
-            adapt(set, overlap, frame, symmetry::FrameMode::fixed);
+            adapt(set, overlap, frame);
         };
         return view;
     }

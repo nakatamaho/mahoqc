@@ -54,17 +54,20 @@ template <RealScalar R> struct Adaptation {
     // independent projector checks in the fixed frame, with generator scales.
     std::vector<std::pair<linalg::Matrix<R>, Index>> checks;
     R leakage = 0, metric_defect = 0;
+    // linalg::metric_limit for vectors and linalg::invariance_limit for actions and operators
+    // in this frame, from the spectrum of the overlap. Tests take the larger of their own limit
+    // and these. Zero, the value of hand-made data, leaves their own limits.
+    R metric = 0, invariance = 0;
 };
 // SYM-EQ-006, CI-EQ-113: derivative for a unit axis in input coordinates.
 // The caller guarantees that the rotation fixes every shell centre.
 template <RealScalar R>
 linalg::Matrix<R> rotation_derivative(const basis::BasisSet<R>& basis, const Site<R>& axis);
 
-enum class FrameMode { refine, fixed };
 // Supply decompose(group) unchanged, with the same unmodified certified group.
-// Start with M3's X; reuse the returned frame in fixed mode for subgroup descent.
+// X is M3's, orthonormal within linalg::metric_limit, and becomes `frame` unchanged.
 template <RealScalar R>
 Adaptation<R> adapt(const PointGroup<R>& group, const SpeciesSet<R>& species,
                     const basis::BasisSet<R>& basis, const linalg::Matrix<R>& overlap,
-                    const linalg::Matrix<R>& x, FrameMode mode = FrameMode::refine);
+                    const linalg::Matrix<R>& x);
 } // namespace mahoqc::symmetry

@@ -2,7 +2,10 @@
 // "Neutral interfaces"). The expected values are short exact numbers worked
 // out by hand from the definitions, not output of the module.
 #include "mahoqc/core/numerical_context.hpp"
+#include "mahoqc/linalg/metric.hpp"
 #include "mahoqc/posthf/reference.hpp"
+
+#include "../../linalg/tests/weak_orbital.hpp"
 
 #include <initializer_list>
 #include <iostream>
@@ -107,6 +110,17 @@ template <RealScalar R> void defects() {
     check(none.status == measured && none.value == R(0), "no orbitals");
 }
 
+// SCF-EQ-104: metric_defect accepts the weak orbital, which a written product refuses.
+template <RealScalar R> void weak_orbital() {
+    const test::WeakOrbital<R> weak;
+    const R limit = linalg::metric_limit<R>(weak.spectrum, 2).value();
+    const ReferenceDefect<R> found = metric<R>(weak.vectors, weak.overlap);
+    // SCF-EQ-113 allows 0.19 of the limit.
+    check(found.status == measured && found.value <= limit / R(5), "weak orbital");
+    check(test::written_defect<R>(weak.overlap, weak.vectors, 0) > R(5) / R(2) * limit,
+          "the written product shows no loss: the test is empty");
+}
+
 template <RealScalar R> void gaps() {
     const Vector<R> e = vec<R>({R(-3), R(1) / R(2), R(-1), R(4), R(2), R(3)});
     const ReferenceGap<R> gap = gap_of<R>(e, 3);
@@ -185,6 +199,7 @@ template <RealScalar R> void copies() {
 template <RealScalar R> void run() {
     convergence<R>();
     defects<R>();
+    weak_orbital<R>();
     gaps<R>();
     cores<R>();
     copies<R>();

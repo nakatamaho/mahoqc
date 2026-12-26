@@ -138,5 +138,5 @@ condition number. They are rules of MahoQC.
 
 A trial program, not part of the repository, preceded these documents and supplied the
 measurements that the empirical factors rest on. It is no source of an
-equation. The measurements will be repeated with the final programs
-([plan](../../verification/scf.md#metric-step)).
+equation. The measurements were repeated with the programs of the step
+([results](../../verification/scf.md#metric-measured)).

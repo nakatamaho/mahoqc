@@ -1,5 +1,6 @@
 #include "energy.hpp"
 #include "mahoqc/core/numerical_context.hpp"
+#include "mahoqc/linalg/metric.hpp"
 #include <cstring>
 #include <iostream>
 #include <limits>
@@ -457,6 +458,18 @@ template <RealScalar R> void gates() {
             m.run();
         else
             reject([&] { m.run(); }, "metric");
+        // An ill-conditioned overlap: 8 e (2^16)^(1/2), sixteen times the gate for four functions.
+        m.state.overlap_eigenvalues(0) = R(1) / R(65536);
+        const R wide = R(2048) * scalar_traits<R>::epsilon();
+        m.s(0, 1) = m.s(1, 0) = m.s(2, 3) = m.s(3, 2) = around(wide, side) / R(2);
+        if (side <= 0)
+            check(m.run().metric == wide, "metric limit with the condition number");
+        else
+            reject([&] { m.run(); }, "metric");
+        // No retained eigenvalue lies below the cutoff.
+        m.state.overlap_eigenvalues(0) = m.state.cutoff / R(2);
+        reject([&] { m.run(); }, "no metric limit");
+        m.state.overlap_eigenvalues(0) = 1;
         m.s(0, 1) = m.s(1, 0) = m.s(2, 3) = m.s(3, 2) = 0;
         auto term = [&]() -> R {
             return contribution<R>(around(g, side), around(g, side), R(2) * g, R(0), nullptr,
@@ -817,6 +830,21 @@ template <RealScalar R> void frame_gates() {
     probe(a.checks.front().first(1, 0), allowance<R>(4), "occupied projector");
     probe(a.retained(0, 1), *clean.frame, "off-species leakage");
     probe(a.coefficients(1, 0), *clean.leakage, "slice reconstruction");
+    // An ill-conditioned overlap, condition number 2^16: the SCF and the adaptation have the same
+    // spectrum, as the caller must ensure, and both limits are those of this spectrum. The output
+    // names the limits in use.
+    const R e = scalar_traits<R>::epsilon();
+    m.state.overlap_eigenvalues(0) = R(1) / R(65536);
+    a.metric = linalg::metric_limit<R>(m.state.overlap_eigenvalues, 2).value();
+    a.invariance = linalg::invariance_limit<R>(m.state.overlap_eigenvalues, 2).value();
+    check(a.metric == R(2048) * e && a.invariance == R(65536) * e, "limits of the fixture");
+    const auto wide = mp2(ref);
+    check(wide.metric == a.metric && *wide.leakage == a.metric * math::sqrt(R(2)) &&
+              *wide.frame == *clean.frame,
+          "limits of an ill-conditioned overlap in the output");
+    probe(a.checks.front().first(1, 0), a.invariance, "occupied projector");
+    probe(a.retained(0, 1), *clean.frame, "off-species leakage");
+    probe(a.coefficients(1, 0), *wide.leakage, "slice reconstruction");
 }
 
 template <RealScalar R> void run() {

@@ -16,17 +16,11 @@ template <class R> R spectral(const Matrix<R>& a) {
     return norm;
 }
 
-// B's unit-scale Frobenius gate, with metric_image = S C (or C in X).
+// The Frobenius test of C^T S C - 1, with metric_image = S C (or C in X).
 template <class R>
-bool isometric(ConstMatrixView<R> c, ConstMatrixView<R> metric_image, Index q) {
-    const auto gram = product<R>(c, metric_image, transposed);
-    R sum(0);
-    for (Index j = 0; j < gram.columns(); ++j)
-        for (Index i = 0; i < gram.rows(); ++i) {
-            const R d = gram(i, j) - R(i == j ? 1 : 0);
-            sum += d * d;
-        }
-    return math::is_finite(sum) && math::sqrt(sum) <= allowance<R>(q);
+bool isometric(ConstMatrixView<R> c, ConstMatrixView<R> metric_image, const R& limit) {
+    const auto defect = linalg::gram_defect<R>(c, metric_image);
+    return defect && *defect <= limit;
 }
 
 template <class R>
@@ -35,7 +29,9 @@ void validate_blocks(const Blocking<R>& b, Index n, Method method,
     if (!b.transform || b.transform->rows() != n || b.transform->columns() != n ||
         !finite<R>(*b.transform) || (b.fixed && b.fixed->size() != b.blocks.size()))
         invalid("Invalid symmetry transform or allocation");
-    if (!isometric<R>(*b.transform, *b.transform, n))
+    if (!math::is_finite(b.invariance) || b.invariance < R(0) || !(b.invariance < R(1) / R(4)))
+        invalid("Invalid limit for the invariance under symmetry");
+    if (!isometric<R>(*b.transform, *b.transform, allowance<R>(n)))
         invalid("Non-isometric retained symmetry transform");
     for (const auto& [a, scale] : b.actions)
         if (a.rows() != n || a.columns() != n || scale < 1 || !finite<R>(a))
@@ -80,7 +76,8 @@ Matrix<R> checked_operator(const Blocking<R>& b, const Matrix<R>& h, const R& sc
                     }
                 }
     }
-    const R error = spectral(defect), limit = allowance<R>(h.rows()) * scale;
+    const R error = spectral(defect);
+    const R limit = math::max(allowance<R>(h.rows()), b.invariance) * scale;
     if (error > limit)
         numerical(stage + ": forbidden symmetry blocks, defect=" + format_decimal(error) +
                   " gate=" + format_decimal(limit));
@@ -93,15 +90,18 @@ void check_projector(const Blocking<R>& b, ConstMatrixView<R> cols, const Specie
     const Index n = cols.rows(), r = cols.columns();
     if (!r)
         return;
-    const R limit = allowance<R>(2 * n) * math::sqrt(math::from_integer<R>(r));
-    const auto check = [&](const Matrix<R>& a, const auto& expected, Index scale) {
+    // That a copy lies in its species is no commutator and keeps the gate; the actions are
+    // orthogonal only to the invariance limit (SYM-EQ-114).
+    const R gate = allowance<R>(2 * n), root = math::sqrt(math::from_integer<R>(r));
+    const R contained = gate * root, commuting = math::max(gate, b.invariance) * root;
+    const auto check = [&](const Matrix<R>& a, const auto& expected, const R& limit) {
         R sum = 0;
         for (Index j = 0; j < a.columns(); ++j)
             for (Index i = 0; i < n; ++i) {
                 R delta = a(i, j) - expected(i, j);
                 sum += delta * delta;
             }
-        if (!math::is_finite(sum) || math::sqrt(sum) > limit * math::from_integer<R>(scale)) {
+        if (!math::is_finite(sum) || math::sqrt(sum) > limit) {
             if (restart)
                 invalid("Starting orbitals violate species or projector invariance",
                         "method.guess");
@@ -112,11 +112,11 @@ void check_projector(const Blocking<R>& b, ConstMatrixView<R> cols, const Specie
         ConstMatrixView<R> v =
             b.transform->block(0, species->offset, n, species->dimension * species->copies);
         const auto projected = product<R>(v, cols, transposed);
-        check(product<R>(v, projected), cols, 1);
+        check(product<R>(v, projected), cols, contained);
     }
     auto p = product<R>(cols, cols, normal, transposed);
     for (const auto& [a, scale] : b.actions)
-        check(product<R>(a, p), product<R>(p, a), scale);
+        check(product<R>(a, p), product<R>(p, a), commuting * math::from_integer<R>(scale));
 }
 
 // Rows of a source copy may be rotated or permuted. Only the range is
