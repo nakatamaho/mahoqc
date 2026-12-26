@@ -58,12 +58,14 @@ template <RealScalar Real, RealScalar Work> struct AxisPlan {
 };
 
 struct ProductSizes {
-    Index functions;       // N
-    Index factor_bytes;    // S, T and I of the distinct axes
-    Index grouped_bytes;   // sums over the nuclei of a group
-    Index workspace_bytes; // of one application
-    Index dense_bytes;     // of one matrix
-    Index operations;      // multiply-adds of one application of h
+    Index functions;              // N
+    Index factor_bytes;           // S, T and I of the distinct axes
+    Index grouped_bytes;          // sums over the nuclei of a group
+    Index workspace_bytes;        // of one application
+    Index dense_bytes;            // of one matrix
+    Index operations;             // multiply-adds of one application of h
+    Index pair_bytes;             // P of the distinct axes
+    Index interaction_operations; // multiply-adds of one application of the interaction
 };
 
 namespace detail {
@@ -127,6 +129,16 @@ inline void require(bool good, ErrorKind kind, const char* reason) {
 }
 
 template <RealScalar Real> bool positive(const Real& x) { return math::is_finite(x) && x > 0; }
+
+// Whether a positive product or quotient is normal and correctly rounded. `scaled` is the
+// same operation with four times the first operand. Only the smallest normal number is in
+// doubt: without gradual underflow (mpfr) everything above half of it is rounded up to it.
+template <RealScalar Real> bool is_normal(const Real& x, const Real& scaled) {
+    const Real least = scalar_traits<Real>::smallest_normal();
+    if (x == least)
+        return Real(least / 2) > 0 || scaled == 4 * least;
+    return math::is_finite(x) && x > least;
+}
 
 inline const char* axis_name(std::size_t axis) {
     return axis == 0 ? "Axis x: " : axis == 1 ? "Axis y: " : "Axis z: ";
@@ -277,7 +289,7 @@ struct Planner {
         s.functions = product({nx, ny, nz});
         s.dense_bytes = product({s.functions, s.functions, bytes});
         s.workspace_bytes = product({2, s.functions, bytes});
-        s.factor_bytes = 0;
+        s.factor_bytes = s.pair_bytes = 0;
         for (std::size_t i = 0; i < 3; ++i) {
             const auto& axis = axes[i];
             if (std::find(plan.sets_.begin(), plan.sets_.begin() + i, plan.sets_[i]) !=
@@ -287,6 +299,7 @@ struct Planner {
                 sum(product({terms, gausslet::detail::size(axis.projections.size())}), 2);
             s.factor_bytes =
                 sum(s.factor_bytes, product({matrices, axis.size(), axis.size(), bytes}));
+            s.pair_bytes = sum(s.pair_bytes, product({terms, axis.size(), axis.size(), bytes}));
         }
         s.grouped_bytes = 0;
         const Index n = axes[plan.charged_axis_].size();
@@ -296,6 +309,7 @@ struct Planner {
         const Index products =
             sum(product({terms, gausslet::detail::size(plan.groups_.size())}), 1);
         s.operations = product({products, s.functions, sum(sum(nx, ny), nz)});
+        s.interaction_operations = product({terms, s.functions, sum(sum(nx, ny), nz)});
         return plan;
     }
 };
@@ -330,8 +344,12 @@ ProductPlan<Real, Work> plan(const system::Molecule<Real>& molecule,
         parts.charges.push_back(nucleus.atomic_number);
         parts.positions.push_back(nucleus.position);
         const Real charge = math::from_integer<Real>(nucleus.atomic_number);
-        cores.push_back(Real(request.core * request.strength) / charge);
-        require(detail::positive(cores.back()), kind, "Core size outside the range of the type");
+        const Real size = request.core * request.strength;
+        cores.push_back(size / charge);
+        // Below the normal range the product could have lost a part of its value.
+        require(detail::is_normal(size, Real(4 * request.core * request.strength)) &&
+                    detail::is_normal(cores.back(), Real(4 * size / charge)),
+                kind, "Core size outside the range of the type");
     }
     Work square(0);
     for (std::size_t i = 0; i < 3; ++i) {

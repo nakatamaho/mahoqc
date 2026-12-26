@@ -1188,6 +1188,32 @@ class Product:
 
     # Refusals -----------------------------------------------------------------
 
+    def cores(self):
+        """Core sizes next to the smallest normal number. Below it the product with the strength
+        or the quotient by the charge loses bits, and mpfr rounds up to it. That number itself
+        is accepted; then the next refusal is that of three centers."""
+        low, mpfr = one.NORMAL[self.p], self.p == 256
+        # Few cases for mpfr, because the probe needs seconds for each such number.
+        half = low if mpfr else low//2
+        cases = [(1, mpf(1), True), (1, 1-mpf(2)**-6, False), (2, mpf(3)/2, False)]
+        if not mpfr:
+            cases += [(1, mpf(5)/8, False), (2, mpf(2), True), (1, mpf(2)**(2-self.p), False)]
+
+        def ask(charges, x, core, strength, sites, **more):
+            return Request(self.p, [(z, (v, '0', '0')) for z, v in zip(charges, x)], bits=10,
+                           core=core, strength=strength, sites=sites, **more).words()
+        rows = self.run([ask([z]*3, ('0', '1', '-1'), mpf(2)**half, size*mpf(2)**(low-half),
+                             ((-1, 1),)*3, alignment=('both',)*3) for z, size, _ in cases])
+        for (z, size, good), row in zip(cases, rows):
+            reason = 'More than two centers' if good else 'Core size outside'
+            check(row[:2] == ['error', 'invalid_input'] and reason in ' '.join(row),
+                  f'core size {mp.nstr(size, 5)}/{z}: not {reason}: {" ".join(row)[:300]}')
+        if self.p == 24:  # a complete plan, far from such a nucleus
+            row, = self.good([ask([1], ['0'], mpf(2)**low, '1', ((200, 200),)*3, spacing='0.0005',
+                                  more=(40, 0))])
+            check(Plan(row).axes[0].cores == [mpf(2)**low], 'smallest normal core changed')
+        print('  core sizes: both sides of the smallest normal number')
+
     def refusals(self):
         bad, no, failed = 'invalid_input', 'unsupported', 'numerical_failure'
 
@@ -1216,8 +1242,6 @@ class Product:
                     more['sites'] = None
                 refuse([ask(**more)], bad, reason)
         refuse([ask(nuclei=[(1, ('0', '0', '0'))]*2)], bad, 'same position')
-        tiny = one.NORMAL[self.p]-(self.p-2 if self.p < 256 else 0)
-        refuse([ask(core=mpf(2)**tiny, strength=mpf(2)**-20)], bad, 'Core size outside')
         refuse([ask(sites=((-1, 1), (1, 0), (0, 0)))], bad, 'No site in the range')
         # Three centers cannot all be on sites; merged ones count once.
         three = [(1, ('0', '0', v)) for v in ('0', '1', '-1')]
@@ -1556,7 +1580,7 @@ def along(job):
 
 GROUPS = ('elements', 'full', 'atom', 'actions', 'linear', 'groups', 'underflow', 'injected',
           'lost', 'invariances', 'translations', 'centers', 'merged', 'three', 'near', 'distant',
-          'refusals', 'hydrogen', 'energy_1', 'energy_2', 'energy_4', 'energy_h2_2',
+          'cores', 'refusals', 'hydrogen', 'energy_1', 'energy_2', 'energy_4', 'energy_h2_2',
           'energy_h2', 'energy_lih', 'energy_axes')
 
 

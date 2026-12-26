@@ -124,6 +124,10 @@ G0 and G1, and the rule for quoting small errors of the diagonal rule.
 G2 part A (plan and one-body operator, module `gausslet_product`) was implemented on
 2026-12-26 ([record](docs/verification/gausslet-product.md#part-a-record)). The same day the owner
 decided that its three heaviest MPFR tests run in Release only.
+G2 part B (two-index diagonal interaction) followed on 2026-12-27
+([record](docs/verification/gausslet-product.md#part-b-record)), with owner decisions of the day
+before on its tests: an internal entry for given sums, panels in binary64 arithmetic as oracle,
+and no sanitizer runs for the complete sums and for MPFR beyond given factors.
 
 ## Milestones
 

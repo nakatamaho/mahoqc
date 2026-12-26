@@ -10,9 +10,9 @@
 #include <optional>
 #include <type_traits>
 
-// Probe of the product basis and its one-body operator. It reads a complete line,
+// Probe of the product basis, its one-body operator and its interaction. It reads a complete line,
 // then commands with exact dyadics, and writes numbers of production only.
-// tools/symbolic/product_gausslet.py owns every expected value.
+// tools/symbolic/product_gausslet.py and interact_gausslet.py own every expected value.
 
 namespace {
 using namespace mahoqc;
@@ -99,7 +99,8 @@ static_assert(std::is_same_v<decltype(std::declval<Plan64&>().sizes()), const Pr
 // A failed assignment could leave a plan with vectors of different lengths.
 static_assert(!std::is_copy_assignable_v<Plan64> && !std::is_move_assignable_v<Plan64> &&
               !std::is_copy_assignable_v<Factors64> && !std::is_move_assignable_v<Factors64> &&
-              !std::is_constructible_v<OneBody<Binary64, Binary64>, const Factors64>);
+              !std::is_constructible_v<OneBody<Binary64, Binary64>, const Factors64> &&
+              !std::is_constructible_v<Interaction<Binary64, Binary64>, const Factors64>);
 static_assert(Planned<Binary32, Binary64> && Prepared<Binary32, Binary64> &&
               !Planned<Binary64, Binary32> && !Prepared<Binary64, Binary32> &&
               !Prepared<Binary32, Binary32>);
@@ -108,7 +109,8 @@ static_assert(!std::is_move_constructible_v<KineticInverse<Binary64, Binary64>>)
 template <class Factors>
 concept Viewed = requires(Factors&& x) { std::forward<Factors>(x).kinetic(0); } ||
                  requires(Factors&& x) { std::forward<Factors>(x).gaussian(0, 0, 0); } ||
-                 requires(Factors&& x) { std::forward<Factors>(x).attraction(0, 0); };
+                 requires(Factors&& x) { std::forward<Factors>(x).attraction(0, 0); } ||
+                 requires(Factors&& x) { std::forward<Factors>(x).pair(0, 0); };
 static_assert(Viewed<const Factors64&> && !Viewed<Factors64> && !Viewed<const Factors64>);
 
 template <RealScalar Real, RealScalar Work> class Probe {
@@ -196,9 +198,21 @@ template <RealScalar Real, RealScalar Work> class Probe {
     }
 
     using Sets = std::vector<AxisFactors<Real, Work>>;
-    void replace_factors(Sets all) {
-        factors_ =
-            std::make_unique<const ProductFactors<Real, Work>>(plan(), line_, std::move(all));
+    using Pairs = std::vector<gausslet::PairFactors<Real, Work>>;
+    Pairs pairs() const {
+        Pairs result;
+        for (std::size_t i = 0; i < 3 && factors().has_interaction(); ++i)
+            if (plan().sets()[i] == static_cast<Index>(result.size()))
+                result.push_back(factors().pairs(i));
+        return result;
+    }
+    void replace_factors(const Sets& all, const Pairs& other) {
+        factors_ = std::make_unique<const ProductFactors<Real, Work>>(plan(), line_, all, other);
+    }
+    void replace_factors(const Sets& all) {
+        if (factors().has_interaction())
+            return replace_factors(all, pairs());
+        factors_ = std::make_unique<const ProductFactors<Real, Work>>(plan(), line_, all);
     }
 
     static gausslet::OneBody<Real, Work>& array(Sets& all, const std::string& kind,
@@ -241,10 +255,75 @@ template <RealScalar Real, RealScalar Work> class Probe {
         replace_factors(std::move(all));
     }
 
+    // The same for the pair factor of one term, and for the weights of one set.
+    void inject_pair() {
+        const auto set = static_cast<std::size_t>(count());
+        const auto term = static_cast<std::size_t>(count());
+        const std::vector<Real> values = numbers<Real>();
+        const Work error = number<Work>();
+        Pairs all = pairs();
+        auto& x = all.at(set);
+        const std::size_t size = static_cast<std::size_t>(x.size * x.size);
+        if (values.size() != size || term >= x.records.size())
+            throw std::runtime_error("Injected matrix of the wrong size");
+        std::copy(values.begin(), values.end(),
+                  x.values.begin() + static_cast<std::ptrdiff_t>(term * size));
+        x.records[term] = {};
+        x.records[term].sum.scale = Work(1);
+        x.records[term].sum.rounding = error;
+        replace_factors(sets(), all);
+    }
+    void inject_weights() {
+        const auto set = static_cast<std::size_t>(count());
+        const std::vector<Real> values = numbers<Real>();
+        const Work error = number<Work>();
+        Sets all = sets();
+        all.at(set).weights = values;
+        all.at(set).weight_record = {};
+        all.at(set).weight_record.scale = Work(1);
+        all.at(set).weight_record.rounding = error;
+        replace_factors(all);
+    }
+
+    // The plan with a sum that no request gives, by the internal entry. The numbers that
+    // describe the error of a sum are zero, because it stands for itself.
+    void give_sum() {
+        auto p = parts();
+        p.sum = {};
+        p.sum.exponents = numbers<Real>();
+        p.sum.weights = numbers<Real>();
+        if (p.sum.exponents.empty() || p.sum.exponents.size() != p.sum.weights.size())
+            throw std::runtime_error("Sum without a weight for each exponent");
+        factors_.reset();
+        plan_.emplace(gausslet_product::detail::Planner::complete(std::move(p)));
+    }
+
+    void put_interaction() const {
+        const auto& s = plan().sizes();
+        const Pairs all = pairs();
+        const Sets one = sets();
+        std::cout << ' ' << s.pair_bytes << ' ' << s.interaction_operations << ' ' << all.size();
+        for (std::size_t k = 0; k < all.size(); ++k) {
+            put(one[k].weights);
+            put(one[k].weight_record);
+            std::cout << ' ' << all[k].size << ' ' << all[k].exponents;
+            for (const auto& record : all[k].records)
+                put(record.sum);
+            for (const Real& v : all[k].values)
+                put(v);
+        }
+    }
+
     // Lowest root of h by a small subspace, preconditioned by GPB-EQ-008.
-    void solve() {
-        const std::string start = word();
-        const Real tolerance = number<Real>();
+    // `locked` holds lower roots that are kept out, `even` the axes on which the vector
+    // is made even.
+    struct Root {
+        Vector c, hc;
+        Real energy;
+        Index steps;
+    };
+    Root lowest(const std::string& start, const Real& tolerance, const linalg::Matrix<Real>& locked,
+                Index roots, const std::array<bool, 3>& even) const {
         const auto& p = plan();
         const Index n = p.sizes().functions, limit = 24;
         const OneBody<Real, Work> h(factors());
@@ -252,6 +331,11 @@ template <RealScalar Real, RealScalar Work> class Probe {
         Workspace<Real> workspace(p);
         linalg::Matrix<Real> basis(n, limit), image(n, limit);
         Vector r(n), next(n), c(n), hc(n);
+        const auto confine = [&](Vector& x) {
+            mirror(x, even);
+            if (roots > 0)
+                orthogonalize(locked, roots, x);
+        };
         const auto site = [&](Index i) -> std::array<Index, 3> {
             const Index nx = p.axes()[0].size(), ny = p.axes()[1].size();
             return {i % nx, i / nx % ny, i / nx / ny};
@@ -284,6 +368,7 @@ template <RealScalar Real, RealScalar Work> class Probe {
             }
         }
         inverse.apply(Real(1), r, next, workspace);
+        confine(next);
         Real energy(0), residual(0);
         Index size = 0, steps = 0;
         for (;; ++steps) {
@@ -307,6 +392,14 @@ template <RealScalar Real, RealScalar Work> class Probe {
             combine(image, size, small, hc);
             for (Index i = 0; i < n; ++i)
                 r(i) = hc(i) - energy * c(i);
+            for (Index k = 0; k < roots; ++k) { // what a lower root takes, by its own error
+                const linalg::ConstVectorView<Real> x(locked.data() + k * n, n, 1);
+                Real part(0);
+                for (Index i = 0; i < n; ++i)
+                    part += x(i) * r(i);
+                for (Index i = 0; i < n; ++i)
+                    r(i) -= part * x(i);
+            }
             residual = math::sqrt(dot(r, r));
             if (residual <= tolerance)
                 break;
@@ -318,19 +411,73 @@ template <RealScalar Real, RealScalar Work> class Probe {
                 size = 1;
             }
             inverse.apply(math::max(Real(-energy), Real(Real(1) / 8)), r, next, workspace);
+            confine(next);
         }
         const Real norm = math::sqrt(dot(c, c));
         for (Index i = 0; i < n; ++i)
             c(i) /= norm;
         h.apply(c, hc, workspace);
-        h.kinetic(c, r, workspace);
-        std::cout << "solve " << steps + 1;
+        return {std::move(c), std::move(hc), energy, steps + 1};
+    }
+
+    void mirror(Vector& x, const std::array<bool, 3>& even) const {
+        const Index nx = plan().axes()[0].size(), ny = plan().axes()[1].size();
+        for (std::size_t axis = 0; axis < 3; ++axis)
+            for (Index i = 0; even[axis] && i < x.size(); ++i) {
+                std::array<Index, 3> s{i % nx, i / nx % ny, i / nx / ny};
+                s[axis] = plan().axes()[axis].size() - 1 - s[axis];
+                const Index j = s[0] + nx * (s[1] + ny * s[2]);
+                if (i < j)
+                    x(i) = x(j) = Real(x(i) + x(j)) / 2;
+            }
+    }
+
+    void solve() {
+        const std::string start = word();
+        const Real tolerance = number<Real>();
+        const auto [c, hc, energy, steps] =
+            lowest(start, tolerance, linalg::Matrix<Real>(1, 1), 0, {false, false, false});
+        Workspace<Real> workspace(plan());
+        Vector r(c.size());
+        OneBody<Real, Work>(factors()).kinetic(c, r, workspace);
+        std::cout << "solve " << steps;
         put(std::as_const(c).view());
         put(std::as_const(hc).view());
         put(std::as_const(r).view());
         const linalg::Vector<Work> rounding =
             one_body_rounding(factors(), std::as_const(c).view(), workspace);
         put(rounding.view());
+    }
+
+    // Charges of the lowest roots of h that are even on the given axes, each with two
+    // electrons, and what belongs to them.
+    void density() {
+        const Index roots = count(1, 4);
+        std::array<bool, 3> even;
+        for (bool& x : even)
+            x = count(0, 1) == 1;
+        const Real tolerance = number<Real>();
+        const Index n = plan().sizes().functions;
+        linalg::Matrix<Real> locked(n, roots);
+        Vector charges(n), image(n);
+        std::cout << "density";
+        for (Index k = 0; k < roots; ++k) {
+            const Root root = lowest(k == 0 ? "sites" : "smooth", tolerance, locked, k, even);
+            put(root.energy);
+            for (Index i = 0; i < n; ++i) {
+                locked(i, k) = root.c(i);
+                charges(i) += 2 * root.c(i) * root.c(i);
+            }
+        }
+        Workspace<Real> workspace(plan());
+        Interaction<Real, Work>(factors()).apply(charges, image, workspace);
+        put(std::as_const(charges).view());
+        put(std::as_const(image).view());
+        const auto e = interaction_errors(factors(), std::as_const(charges).view(),
+                                          std::as_const(charges).view());
+        put(e.weights);
+        put(e.interaction);
+        put(one_body_errors(factors()).attraction);
     }
 
     static Real dot(const Vector& a, const Vector& b) {
@@ -385,6 +532,10 @@ template <RealScalar Real, RealScalar Work> class Probe {
             KineticInverse<Real, Work>(factors()).apply(Real(1), in, out, workspace);
         else if (action == "rounding")
             one_body_rounding(factors(), in, workspace);
+        else if (action == "interaction")
+            Interaction<Real, Work>(factors()).apply(in, out, workspace);
+        else if (action == "interactionrounding")
+            interaction_rounding(factors(), in, workspace);
         else
             throw std::runtime_error("Unknown action " + action);
     }
@@ -412,6 +563,52 @@ template <RealScalar Real, RealScalar Work> class Probe {
         const Index kinetic = run([&] { h.kinetic(in, out, workspace); });
         const Index inverted = run([&] { inverse.apply(shift, in, out, workspace); });
         std::cout << "allocations " << apply << ' ' << kinetic << ' ' << inverted;
+        if (factors().has_interaction()) {
+            const Interaction<Real, Work> v(factors());
+            std::cout << ' ' << run([&] { v.apply(in, out, workspace); });
+        }
+    }
+
+    // Adding the interaction leaves the first object as it is, also after a refusal, and
+    // the second one does not need it. References of the caller reach neither.
+    void added() const {
+        const Vector in = read_vector();
+        Vector out(in.size());
+        Workspace<Real> workspace(plan());
+        auto first = std::make_unique<const ProductFactors<Real, Work>>(factors());
+        const OneBody<Real, Work> h(*first);
+        const auto show = [&](const auto& action) {
+            action.apply(in, out, workspace);
+            put(std::as_const(out).view());
+        };
+        std::cout << "added";
+        show(h);
+        const ProductFactors<Real, Work> second = add_interaction(*first);
+        show(h);
+        std::cout << ' ' << first->has_interaction() << ' ' << second.has_interaction();
+        const Interaction<Real, Work> v(second);
+        show(v);
+        first.reset();
+        show(OneBody<Real, Work>(second));
+        show(v);
+        // From given arrays the basis has to be made again.
+        const ProductFactors<Real, Work> given(plan(), line_, sets());
+        const ProductFactors<Real, Work> third = add_interaction(given);
+        show(Interaction<Real, Work>(third));
+        Pairs all;
+        for (std::size_t i = 0; i < 3; ++i)
+            if (plan().sets()[i] == static_cast<Index>(all.size()))
+                all.push_back(second.pairs(i));
+        const ProductFactors<Real, Work> fourth(plan(), line_, sets(), all);
+        for (auto& x : all) {
+            for (Real& value : x.values)
+                value = Real(7);
+            for (auto& record : x.records)
+                record.sum.rounding = Work(7);
+        }
+        show(Interaction<Real, Work>(fourth));
+        put(fourth.pair_record(0, 0).sum);
+        put(second.pair_record(0, 0).sum);
     }
 
     // The caller keeps references to all it gives away, and writes through them. The
@@ -501,6 +698,55 @@ template <RealScalar Real, RealScalar Work> class Probe {
             else
                 all.back().sites.pop_back();
             replace_factors(std::move(all));
+        } else if (kind.starts_with("pairs-")) {
+            Pairs all = pairs();
+            if (all.empty())
+                throw Error(ErrorKind::invalid_input, "Probe without pair factors");
+            auto& x = all.back();
+            if (kind == "pairs-none")
+                all.clear();
+            else if (kind == "pairs-set")
+                all.pop_back();
+            else if (kind == "pairs-more")
+                all.push_back(gausslet::PairFactors<Real, Work>(all.back()));
+            else if (kind == "pairs-record")
+                x.records.pop_back();
+            else if (kind == "pairs-value")
+                x.values.pop_back();
+            else if (kind == "pairs-size")
+                ++x.size;
+            else if (kind == "pairs-terms")
+                --x.exponents;
+            else if (kind == "pairs-nan")
+                x.values.back() = -math::log(Real(0));
+            else if (kind == "pairs-error")
+                x.records.back().sum.omitted = Work(-1);
+            else if (kind.starts_with("pairs-part-")) {
+                auto& r = x.records.back();
+                const std::array<Work*, 7> parts{&r.inner_alternation,
+                                                 &r.outer_alternation,
+                                                 &r.inner_refinement,
+                                                 &r.outer_refinement,
+                                                 &r.comparison,
+                                                 &r.asymmetry,
+                                                 &r.before};
+                const auto k = static_cast<std::size_t>(std::stoi(kind.substr(11)));
+                *parts.at(k / 2) = k % 2 == 0 ? Work(-1) : Work(-math::log(Work(0)));
+            } else
+                throw std::runtime_error("Unknown misuse " + kind);
+            replace_factors(sets(), all);
+        } else if (kind.starts_with("v-")) {
+            const Interaction<Real, Work> v(factors());
+            if (kind == "v-same")
+                v.apply(good, linalg::VectorView<Real>(in.data(), n, 1), workspace);
+            else if (kind == "v-overlap")
+                v.apply(good, linalg::VectorView<Real>(in.data() + 1, n, 1), workspace);
+            else if (kind == "v-long")
+                v.apply(in, result, workspace);
+            else if (kind == "v-errors")
+                interaction_errors<Real, Work>(factors(), good, in);
+            else
+                throw std::runtime_error("Unknown misuse " + kind);
         } else if (kind == "site" || kind == "site-error" || kind == "weight" ||
                    kind == "weight-error") {
             Sets all = sets();
@@ -526,7 +772,7 @@ template <RealScalar Real, RealScalar Work> class Probe {
     }
 
     // Wall times in microseconds, for the record only.
-    void pilot() {
+    void pilot(bool interaction) {
         using Clock = std::chrono::steady_clock;
         const auto time = [](const auto& work) -> Index {
             const Clock::time_point start = Clock::now();
@@ -535,6 +781,9 @@ template <RealScalar Real, RealScalar Work> class Probe {
                 .count();
         };
         const Index preparation = time([&] { prepare(); });
+        std::optional<const ProductFactors<Real, Work>> pairs;
+        const Index addition =
+            interaction ? time([&] { pairs.emplace(add_interaction(factors())); }) : 0;
         Workspace<Real> workspace(plan());
         Vector in(plan().sizes().functions), out(plan().sizes().functions);
         for (Index i = 0; i < in.size(); ++i)
@@ -544,6 +793,11 @@ template <RealScalar Real, RealScalar Work> class Probe {
         const Index action = time([&] { h.apply(in, out, workspace); });
         std::cout << "pilot " << plan().sizes().functions << ' ' << plan().terms() << ' '
                   << preparation << ' ' << action;
+        if (interaction) {
+            const Interaction<Real, Work> v(*pairs);
+            v.apply(in, out, workspace);
+            std::cout << ' ' << addition << ' ' << time([&] { v.apply(in, out, workspace); });
+        }
     }
 
     void prepare() {
@@ -624,6 +878,88 @@ template <RealScalar Real, RealScalar Work> class Probe {
         } else if (name == "declare") {
             declare();
             std::cout << name;
+        } else if (name == "sum") {
+            give_sum();
+            std::cout << name;
+            put_plan();
+        } else if (name == "interact" || name == "interact-only") {
+            factors_.reset(new const ProductFactors<Real, Work>(add_interaction(factors())));
+            std::cout << name;
+            if (name == "interact")
+                put_interaction();
+        } else if (name == "interaction-summary") { // what the fields need, for large sets
+            std::cout << name;
+            const Pairs all = pairs();
+            const Sets one = sets();
+            std::cout << ' ' << all.size();
+            for (std::size_t k = 0; k < all.size(); ++k) {
+                put(one[k].weights);
+                put(one[k].weight_record);
+                put_array(one[k].overlap);
+                for (Index q = 0; q < all[k].exponents; ++q) {
+                    put(all[k].records[static_cast<std::size_t>(q)].sum);
+                    for (Index i = 0; i < all[k].size; ++i)
+                        put(all[k](i, i, q));
+                }
+            }
+        } else if (name == "blank-pairs") { // for injected values, without any integral
+            const Sets one = sets();
+            Pairs all;
+            for (const auto& set : one) {
+                const Index n = set.overlap.size, terms = plan().terms();
+                all.push_back(
+                    {n, terms, std::vector<Real>(static_cast<std::size_t>(terms * n * n)),
+                     std::vector<gausslet::PairRecord<Work>>(static_cast<std::size_t>(terms))});
+            }
+            replace_factors(one, all);
+            std::cout << name;
+        } else if (name == "inject-pair") {
+            inject_pair();
+            std::cout << name;
+        } else if (name == "inject-weights") {
+            inject_weights();
+            std::cout << name;
+        } else if (name == "check-weights") {
+            const Index first = count();
+            const std::vector<Real> weights = numbers<Real>();
+            const std::vector<Work> ratios = numbers<Work>();
+            gausslet_product::detail::check_weights(weights, ratios, number<Work>(), first);
+            std::cout << name;
+        } else if (name == "check-products") {
+            std::array<std::vector<Real>, 3> w;
+            for (auto& x : w)
+                x = numbers<Real>();
+            gausslet_product::detail::check_weight_products<Real>({&w[0], &w[1], &w[2]});
+            std::cout << name;
+        } else if (name == "pair") {
+            const auto axis = static_cast<std::size_t>(count());
+            const Real value = factors().pair(axis, count())(0, 0);
+            std::cout << name;
+            put(value);
+        } else if (name == "added") {
+            added();
+        } else if (name == "density") {
+            density();
+        } else if (name == "interaction") {
+            const Vector in = read_vector();
+            Vector out(in.size());
+            Workspace<Real> workspace(plan());
+            Interaction<Real, Work>(factors()).apply(in, out, workspace);
+            std::cout << name;
+            put(std::as_const(out).view());
+        } else if (name == "interaction-rounding") {
+            const Vector in = read_vector();
+            Workspace<Real> workspace(plan());
+            const linalg::Vector<Work> bound =
+                interaction_rounding(factors(), in.view(), workspace);
+            std::cout << name << ' ' << interaction_roundings(plan());
+            put(bound.view());
+        } else if (name == "interaction-errors") {
+            const Vector in = read_vector(), other = read_vector();
+            const auto e = interaction_errors(factors(), in.view(), other.view());
+            std::cout << name;
+            put(e.weights);
+            put(e.interaction);
         } else if (name == "allocations") {
             count_allocations();
         } else if (name == "kept") {
@@ -664,9 +1000,12 @@ template <RealScalar Real, RealScalar Work> class Probe {
             std::cout << name;
             for (const Work& x : {e.kinetic, e.metric, e.attraction, e.form(form)})
                 put(x);
-        } else if (name == "matrix") {
+        } else if (name == "matrix" || name == "attraction-matrix" ||
+                   name == "interaction-matrix") {
             const Index limit = count();
-            const auto h = one_body_matrix(factors(), limit);
+            const auto h = name == "matrix"              ? one_body_matrix(factors(), limit)
+                           : name == "attraction-matrix" ? attraction_matrix(factors(), limit)
+                                                         : interaction_matrix(factors(), limit);
             std::cout << name << ' ' << h.rows();
             for (Index j = 0; j < h.columns(); ++j)
                 for (Index i = 0; i < h.rows(); ++i)
@@ -698,8 +1037,8 @@ template <RealScalar Real, RealScalar Work> class Probe {
             solve();
         } else if (name == "misuse") {
             misuse(word());
-        } else if (name == "pilot") {
-            pilot();
+        } else if (name == "pilot" || name == "interaction-pilot") {
+            pilot(name != "pilot");
         } else {
             throw std::runtime_error("Unknown probe command " + name);
         }

@@ -8,8 +8,8 @@
 #include <utility>
 #include <vector>
 
-// Actions of the one-body operators, axis by axis, docs/design/gausslet-product.md,
-// "Actions". A vector has the order GPB-EQ-001: x runs fastest.
+// Actions of the one-body operators and of the interaction, axis by axis,
+// docs/design/gausslet-product.md, "Actions". A vector has the order GPB-EQ-001: x runs fastest.
 
 namespace mahoqc::gausslet_product {
 
@@ -47,9 +47,9 @@ struct Scratch {
     }
 };
 
-template <RealScalar Real> struct Shape {
+struct Shape {
     Index x, y, z;
-    template <RealScalar Work>
+    template <RealScalar Real, RealScalar Work>
     explicit Shape(const ProductPlan<Real, Work>& plan)
         : x(plan.axes()[0].size()), y(plan.axes()[1].size()), z(plan.axes()[2].size()) {}
     Index size() const { return x * y * z; }
@@ -79,18 +79,18 @@ template <RealScalar Real> void check_result(linalg::VectorView<Real> out) {
         require(math::is_finite(out(i)), ErrorKind::numerical_failure, "Result is not finite");
 }
 
-// out = weight (A x B x C) in + keep out, GPB-EQ-005, or with the transposes.
+// out = weight (A x B x C) in + keep out, GPB-EQ-005, or with the transposes. The buffer
+// u is written from `in` alone, then v from u alone, so v may be `in`.
 template <RealScalar Real>
-void contract(linalg::Transpose transposed, const Shape<Real>& n,
+void contract(linalg::Transpose transposed, const Shape& n,
               const std::array<linalg::ConstMatrixView<Real>, 3>& factors, const Real& weight,
-              const Real* in, const Real& keep, Real* out, Workspace<Real>& workspace) {
+              const Real* in, const Real& keep, Real* out, Real* u, Real* v) {
     using linalg::Transpose;
     using Input = linalg::ConstMatrixView<Real>;
     using Output = linalg::MatrixView<Real>;
     // A factor on the right acts by its rows.
     const Transpose right = transposed == Transpose::none ? Transpose::transpose : Transpose::none;
     const Index slice = n.x * n.y;
-    Real *u = Scratch::first(workspace), *v = Scratch::second(workspace);
     linalg::multiply(transposed, Transpose::none, Real(1), factors[0],
                      Input(in, n.x, n.y * n.z, n.x), Real(0), Output(u, n.x, n.y * n.z, n.x));
     for (Index k = 0; k < n.z; ++k)
@@ -100,13 +100,33 @@ void contract(linalg::Transpose transposed, const Shape<Real>& n,
                      Output(out, slice, n.z, slice));
 }
 
+template <RealScalar Real>
+void contract(linalg::Transpose transposed, const Shape& n,
+              const std::array<linalg::ConstMatrixView<Real>, 3>& factors, const Real& weight,
+              const Real* in, const Real& keep, Real* out, Workspace<Real>& workspace) {
+    contract(transposed, n, factors, weight, in, keep, out, Scratch::first(workspace),
+             Scratch::second(workspace));
+}
+
+// out = in / w, in the order (w_y w_z) w_x of check_weight_products. Both may be equal.
+template <RealScalar Real>
+void divide_by_weights(const AxisWeights<Real>& weights, const Real* in, Real* out) {
+    const std::vector<Real>&x = *weights[0], &y = *weights[1], &z = *weights[2];
+    for (const Real& c : z)
+        for (const Real& b : y) {
+            const Real yz = b * c;
+            for (const Real& a : x)
+                *out++ = *in++ / Real(yz * a);
+        }
+}
+
 // out += (T_x + T_y + T_z) in, one product for each axis.
 template <RealScalar Real, RealScalar Work>
 void add_kinetic(const ProductFactors<Real, Work>& factors, const Real* in, Real* out) {
     using linalg::Transpose;
     using Input = linalg::ConstMatrixView<Real>;
     using Output = linalg::MatrixView<Real>;
-    const Shape<Real> n(factors.plan());
+    const Shape n(factors.plan());
     const Index slice = n.x * n.y;
     linalg::multiply(Transpose::none, Transpose::none, Real(1), factors.kinetic(0),
                      Input(in, n.x, n.y * n.z, n.x), Real(1), Output(out, n.x, n.y * n.z, n.x));
@@ -126,16 +146,47 @@ void apply_one_body(const ProductFactors<Real, Work>& factors, const Real& sign,
                     Workspace<Real>& workspace) {
     const auto& plan = factors.plan();
     check_vectors(plan.sizes().functions, in, out, workspace);
-    const Shape<Real> n(plan);
+    const Shape n(plan);
     for (Index i = 0; i < out.size(); ++i)
         out(i) = Real(0);
     for (Index q = 0; q < plan.terms(); ++q)
         for (std::size_t g = 0; g < plan.groups().size(); ++g) {
-            const AttractionTerm<Real> term = factors.attraction(q, g);
+            const ProductTerm<Real> term = factors.attraction(q, g);
             contract(linalg::Transpose::none, n, term.factors, Real(sign * term.weight), in.data(),
                      Real(1), out.data(), workspace);
         }
     add_kinetic(factors, in.data(), out.data());
+    check_result(out);
+}
+
+template <RealScalar Real, RealScalar Work>
+AxisWeights<Real> weights(const ProductFactors<Real, Work>& factors) {
+    return {&factors.axis(0).weights, &factors.axis(1).weights, &factors.axis(2).weights};
+}
+
+// GPB-EQ-006. The divided charges stand in the second buffer, which every term
+// overwrites. Dividing again takes about a tenth of the time and saves a third buffer.
+template <RealScalar Real, RealScalar Work>
+void apply_interaction(const ProductFactors<Real, Work>& factors, linalg::ConstVectorView<Real> in,
+                       linalg::VectorView<Real> out, Workspace<Real>& workspace) {
+    const auto& plan = factors.plan();
+    const Index size = plan.sizes().functions;
+    check_vectors(size, in, out, workspace);
+    const Shape n(plan);
+    const AxisWeights<Real> w = weights(factors);
+    Real* divided = Scratch::second(workspace);
+    for (Index i = 0; i < size; ++i)
+        out(i) = Real(0);
+    for (Index q = 0; q < plan.terms(); ++q) {
+        divide_by_weights(w, in.data(), divided);
+        if (q == 0)
+            check_result(linalg::VectorView<Real>(divided, size, 1));
+        contract(linalg::Transpose::none, n,
+                 {factors.pair(0, q), factors.pair(1, q), factors.pair(2, q)},
+                 plan.sum().weights[static_cast<std::size_t>(q)], divided, Real(1), out.data(),
+                 workspace);
+    }
+    divide_by_weights<Real>(w, out.data(), out.data());
     check_result(out);
 }
 
@@ -161,6 +212,25 @@ template <RealScalar Real, RealScalar Work> class OneBody {
             out(i) = Real(0);
         detail::add_kinetic(*factors_, in.data(), out.data());
         detail::check_result(out);
+    }
+
+  private:
+    const ProductFactors<Real, Work>* factors_;
+};
+
+// The interaction of GPB-EQ-006 on a vector of charges. A view: the factors must live
+// longer.
+template <RealScalar Real, RealScalar Work> class Interaction {
+  public:
+    explicit Interaction(const ProductFactors<Real, Work>& factors) : factors_(&factors) {
+        detail::require(factors.has_interaction(), ErrorKind::invalid_input,
+                        "Factors have no interaction");
+    }
+    explicit Interaction(const ProductFactors<Real, Work>&&) = delete;
+
+    void apply(linalg::ConstVectorView<Real> in, linalg::VectorView<Real> out,
+               Workspace<Real>& workspace) const {
+        detail::apply_interaction(*factors_, in, out, workspace);
     }
 
   private:
@@ -226,7 +296,7 @@ template <RealScalar Real, RealScalar Work> class KineticInverse {
         return values_[static_cast<std::size_t>(sets_[i])];
     }
 
-    detail::Shape<Real> shape_;
+    detail::Shape shape_;
     std::array<Index, 3> sets_;
     std::vector<linalg::Matrix<Real>> vectors_; // of the distinct axes
     std::vector<linalg::Vector<Real>> values_;
