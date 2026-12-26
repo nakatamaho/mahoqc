@@ -45,3 +45,9 @@ mathematics in [`../formulation/`](../formulation/README.md).
   likewise; parts D, E and F implemented, reviewed and judged on 2026-12-24; closed on 2026-12-24).
 - [`cc.md`](cc.md): the `cc` module, its contraction interface, solver and triples, and
   `mahoqc-cc` (M9; documents accepted by the owner on 2026-12-24; implemented, reviewed and judged, parts A to G and two later changes; closed on 2026-12-26).
+- [`gausslet.md`](gausslet.md): uniform one-dimensional basis library,
+  angle solver and precision contract (G0).
+- [`gausslet-integrals.md`](gausslet-integrals.md): map, integrals, pair factors and
+  Coulomb sum in the same module (G1).
+- [`gausslet-product.md`](gausslet-product.md): product basis, factored operators and content of
+  the matrix export in a new module `gausslet_product` (G2, not implemented yet).

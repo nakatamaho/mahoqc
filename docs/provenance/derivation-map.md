@@ -860,6 +860,231 @@ This is evidence of source fidelity only, not a rerun of calculations and not a 
 
 2026-12-26, closure: the whole suites were run by Claude Code; Pi, Claude Opus 5.6 ran the commands of the installation page and wrote the [closure record](../verification/cc.md#closure-run) and the status texts. A separate AI agent (Pi, GPT 6.3 Astra) reviewed the record and these texts, and another (Pi, Claude Opus 5.6) judged the findings and entered the corrections. Implementer, judge and fixer are the same model; the corrections have not been reviewed again. Only documents changed. No equation, code, test, reference value, default or limit changed and no other new literature was used. No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
 
+## Gausslet line (G2)
+
+| Topic | Literature | Notes | Derivation | Formulation | Symbolic checks | Design | Implementation | Tests | Verification | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Product basis, one-body matrix, propagation of errors | results of G1; own bounds | [G2](../notes/gausslet/g2-product-basis-notes.md) | [`GPB-EQ-101`](../derivations/gausslet/product-basis.md#gpb-eq-101)–[`GPB-EQ-105`](../derivations/gausslet/product-basis.md#gpb-eq-105), [`GPB-EQ-114`](../derivations/gausslet/product-basis.md#gpb-eq-114), [`GPB-EQ-111`](../derivations/gausslet/product-basis.md#gpb-eq-111), [`GPB-EQ-112`](../derivations/gausslet/product-basis.md#gpb-eq-112) | [`GPB-EQ-001`](../formulation/gausslet/product-basis.md#gpb-eq-001)–[`GPB-EQ-005`](../formulation/gausslet/product-basis.md#gpb-eq-005), [`GPB-EQ-008`](../formulation/gausslet/product-basis.md#gpb-eq-008) | [Exact steps](../../tools/symbolic/verify_product_gausslet.py) | [G2](../design/gausslet-product.md) | none | none | [Plan](../verification/gausslet-product.md) | documents accepted, not implemented |
+| Two-index interaction, error of the diagonal rule | [White (2017)](../references/bibliography.md#white-2017) (23), (24); [White (2026)](../references/bibliography.md#white-2026) (4)–(6); own error analysis and reference | [G2](../notes/gausslet/g2-product-basis-notes.md) | [`GPB-EQ-106`](../derivations/gausslet/product-basis.md#gpb-eq-106)–[`GPB-EQ-110`](../derivations/gausslet/product-basis.md#gpb-eq-110), [`GPB-EQ-113`](../derivations/gausslet/product-basis.md#gpb-eq-113) | [`GPB-EQ-006`](../formulation/gausslet/product-basis.md#gpb-eq-006), [`GPB-EQ-007`](../formulation/gausslet/product-basis.md#gpb-eq-007), [`GPB-EQ-009`](../formulation/gausslet/product-basis.md#gpb-eq-009), [`GPB-EQ-010`](../formulation/gausslet/product-basis.md#gpb-eq-010) | the same | [G2](../design/gausslet-product.md) | none | none | [Plan](../verification/gausslet-product.md#diagonal-share) | documents accepted, not implemented |
+
+2026-12-26, G2 documents, first draft, AI assistance: Pi, Claude Opus 5.6. Notes, derivations, formulation, design, verification plan and the
+symbolic program were drafted from the documents and public headers of G1, the cited places of two papers, and mathematics. A private prototype
+with the G1 headers gave planning numbers; they are labeled as such and are not verification evidence. No production code.
+A separate AI agent (Pi, GPT 6.3 Astra) reviewed the documents and rejected the first draft. Another run (Pi, Claude Opus 5.6, the model of the drafter) judged the findings, derived the disputed
+bounds again, ran a second private pilot and entered the corrections. GPT 6.3 Astra checked them and rejected three points: the first-order allowance of the cuts, the incomplete uncertainty of the reference, and the rounding of the stored sum. Claude Opus 5.6 judged this
+second list, replaced [`GPB-EQ-113`](../derivations/gausslet/product-basis.md#gpb-eq-113) by an allowance for cuts of any size, tested it with a third private program and entered the corrections.
+No QC implementation consulted, copied, translated or requested from AI; no known relevant prior exposure or external QC comparison.
+GPT 6.3 Astra then confirmed the changed equations and rejected three rules of the plan and the design: the count of charge roundings, a tolerance taken from the spread of the runs, and underflow in products of weights. The orchestrating agent (Claude Opus 5.6) corrected them;
+a last check by GPT 6.3 Astra accepted the documents with one minor change, which is made. The owner accepted them on 2026-12-26.
+
+## Gausslet line (G1)
+
+| Topic | Literature | Notes | Derivation | Formulation | Symbolic checks | Design | Implementation | Tests | Verification | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Coordinate map, mapped basis, finite domain | [White and Stoudenmire (2019)](../references/bibliography.md#white-stoudenmire-2019); [Qiu and White (2021)](../references/bibliography.md#qiu-white-2021), after (3); [White and Lindsey (2023)](../references/bibliography.md#white-lindsey-2023), (A1) and the text after it; own bounds | [G1](../notes/gausslet/g1-mapped-integrals-notes.md) | [`GCM-EQ-101`](../derivations/gausslet/mapped-integrals.md#gcm-eq-101)–[`GCM-EQ-109`](../derivations/gausslet/mapped-integrals.md#gcm-eq-109) | [`GCM-EQ-001`](../formulation/gausslet/mapped-integrals.md#gcm-eq-001)–[`GCM-EQ-004`](../formulation/gausslet/mapped-integrals.md#gcm-eq-004) | [Map, one-leg identity, cusp scale](../../tools/symbolic/verify_mapped_gausslet.py); [`GCM-EQ-104`](../derivations/gausslet/mapped-integrals.md#gcm-eq-104) and [`GCM-EQ-107`](../derivations/gausslet/mapped-integrals.md#gcm-eq-107) without exact check | [G1](../design/gausslet-integrals.md) | [`map.hpp`](../../modules/gausslet/include/mahoqc/gausslet/map.hpp), [`mapped.hpp`](../../modules/gausslet/include/mahoqc/gausslet/mapped.hpp) | [map probe](../../modules/gausslet/tests/test_map.cpp), [map checker](../../tools/symbolic/map_gausslet.py), [basis probe](../../modules/gausslet/tests/test_one_body.cpp), [basis checker](../../tools/symbolic/integrate_gausslet.py) | [Part A record](../verification/gausslet-integrals.md#part-a-record), [Part C record](../verification/gausslet-integrals.md#part-c-record) | Implemented in one dimension |
+| One-dimensional integrals, diagonal rule | [White (2017)](../references/bibliography.md#white-2017) p. 244102-8, (16), (17) sampling, (20) one-body, (23), (24) interaction; own quadrature analysis | [G1](../notes/gausslet/g1-mapped-integrals-notes.md) | [`GIN-EQ-101`](../derivations/gausslet/mapped-integrals.md#gin-eq-101)–[`GIN-EQ-117`](../derivations/gausslet/mapped-integrals.md#gin-eq-117) | [`GIN-EQ-001`](../formulation/gausslet/mapped-integrals.md#gin-eq-001)–[`GIN-EQ-005`](../formulation/gausslet/mapped-integrals.md#gin-eq-005) | [One-body part, pair factors, identities of the diagonal rule](../../tools/symbolic/verify_mapped_gausslet.py) | [G1](../design/gausslet-integrals.md#error-control) | [`mapped.hpp`](../../modules/gausslet/include/mahoqc/gausslet/mapped.hpp), [`one_body.hpp`](../../modules/gausslet/include/mahoqc/gausslet/one_body.hpp), [`primitives.hpp`](../../modules/gausslet/include/mahoqc/gausslet/primitives.hpp), [`pair.hpp`](../../modules/gausslet/include/mahoqc/gausslet/pair.hpp) | one-body [probe](../../modules/gausslet/tests/test_one_body.cpp) and [checker](../../tools/symbolic/integrate_gausslet.py), pair [probe](../../modules/gausslet/tests/test_pair.cpp), [checker](../../tools/symbolic/pair_gausslet.py) and [stored panels](../../modules/gausslet/tests/pair_panels.json) | [Part C record](../verification/gausslet-integrals.md#part-c-record), [Part D record](../verification/gausslet-integrals.md#part-d-record) | One-body integrals and pair factors implemented; diagonal rule proposed |
+| Gaussian sum for the Coulomb kernel | [Beylkin and Monzón (2010)](../references/bibliography.md#beylkin-monzon-2010) Theorems 3 with (16), 5 and 6, Lemma 4, Sec. 3; [White and Lindsey (2023)](../references/bibliography.md#white-lindsey-2023), (B1)–(B3), other variable; own bounds of the alias error and of the merged term | [G1](../notes/gausslet/g1-mapped-integrals-notes.md) | [`CGS-EQ-101`](../derivations/gausslet/mapped-integrals.md#cgs-eq-101)–[`CGS-EQ-106`](../derivations/gausslet/mapped-integrals.md#cgs-eq-106) | [`CGS-EQ-001`](../formulation/gausslet/mapped-integrals.md#cgs-eq-001)–[`CGS-EQ-002`](../formulation/gausslet/mapped-integrals.md#cgs-eq-002) | [Sum](../../tools/symbolic/verify_mapped_gausslet.py) | [G1](../design/gausslet-integrals.md#sum-evaluation) | [`coulomb_sum.hpp`](../../modules/gausslet/include/mahoqc/gausslet/coulomb_sum.hpp) | [probe](../../modules/gausslet/tests/test_coulomb_sum.cpp), [checker](../../tools/symbolic/integrate_gausslet.py) | [Part B record](../verification/gausslet-integrals.md#part-b-record) | Implemented |
+
+2026-12-26, closure of G1 (part E), AI assistance: Pi, Claude Opus 5.6. The [bank comparison](../../tools/symbolic/compare_gausslet.py) measures
+W432, W652 and W872 on the G1 rows of the [promotion table](../verification/gausslet-integrals.md#promotion) with existing production code, the panels of part C and the
+reference line of G0, after a [plan](../verification/gausslet-integrals.md#part-e-plan) with expected outcomes; see the
+[record](../verification/gausslet-integrals.md#part-e-record) and the [exit criteria](../verification/gausslet-integrals.md#exit-criteria). The symbolic program gained exact checks of
+[`GCM-EQ-106`](../derivations/gausslet/mapped-integrals.md#gcm-eq-106), [`GCM-EQ-108`](../derivations/gausslet/mapped-integrals.md#gcm-eq-108) and the two-leg expansion.
+An AI-assisted exit review (Pi, GPT 6.3 astra) and a judgement of it (Pi, Claude Opus 5.6) followed on the same day. The corrections (Pi, Claude Opus 5.6) state assumptions
+and the scope of the comparisons more exactly; no computation, limit or result changed.
+An AI [second reading](../verification/gausslet-integrals.md#second-reading) (Pi, GPT 6.3 astra) compared the documents with the published papers. The citations and the
+statements on what the papers contain were corrected after it (Claude Code, Claude Opus 5.6); no equation changed.
+No new equation, source or production code, and no default. Developed from permitted MahoQC documents and code. No QC implementation
+consulted, copied, translated or requested from AI; no known relevant prior exposure or external QC comparison.
+
+2026-12-25, implementation of G1 D, AI assistance: Pi, Claude Opus 5.6. The estimate of the map follows
+[`GCM-EQ-109`](../derivations/gausslet/mapped-integrals.md#gcm-eq-109). The pair factors follow
+[`GIN-EQ-004`](../formulation/gausslet/mapped-integrals.md#gin-eq-004) by the nested sums
+[`GIN-EQ-105`](../derivations/gausslet/mapped-integrals.md#gin-eq-105), with the exchanged sums and charges
+[`GIN-EQ-107`](../derivations/gausslet/mapped-integrals.md#gin-eq-107) to
+[`GIN-EQ-117`](../derivations/gausslet/mapped-integrals.md#gin-eq-117). No new equation was introduced; the
+[design](../design/gausslet-integrals.md#pair-implementation) states what the implementation decided. A first
+implementation of the same day was lost before it was committed. This one was written again from the committed documents;
+of the first one only a short written account was known: two faults that its tests had missed, the halo of small sets of sites, and
+two remarks on the record and the probe. An AI-assisted review followed on the same day and the correction of what it found, by Pi, Claude Opus 5.6, on 2026-12-26: decisions
+on upper values, the ends of two searches and stronger checks, without a new equation. Developed from permitted MahoQC documents and code. No QC implementation
+consulted, copied, translated or requested from AI; no known relevant prior exposure or external QC comparison.
+
+2026-12-25, documents for G1 D, before the implementation, AI assistance: Pi, Claude Opus 5.6; the cost
+pilot was checked by a second AI-assisted reading. The exchanged sums, their charges and the error of a pair
+factor are [`GIN-EQ-107`](../derivations/gausslet/mapped-integrals.md#gin-eq-107) to
+[`GIN-EQ-117`](../derivations/gausslet/mapped-integrals.md#gin-eq-117), the roundings of the map for each term
+[`GCM-EQ-109`](../derivations/gausslet/mapped-integrals.md#gcm-eq-109). They are own derivations from
+[`GIN-EQ-105`](../derivations/gausslet/mapped-integrals.md#gin-eq-105), the stored line of G0 and
+[`GCM-EQ-102`](../derivations/gausslet/mapped-integrals.md#gcm-eq-102); no new source. See the
+[design](../design/gausslet-integrals.md#pair-factors) and the
+[plan with the pilot](../verification/gausslet-integrals.md#part-d-plan). No new normative equation, no
+external comparison; no QC implementation consulted. An AI-assisted review (Pi, GPT 6.3 astra) asked for
+changes; the corrections of the finite displacements, the arithmetic of the bounds, the prototype budget
+and the test plan followed on the same day (Pi, Claude Opus 5.6). A second reading by the same reviewer led to
+the final rules for steps, arithmetic of the bounds, tails and tests (Pi, Claude Opus 5.6).
+
+2026-12-25, correction of G1 C, AI assistance: Pi, Claude Opus 5.6; review and judgement also
+AI-assisted. Estimates for finite displacements, a limit for the variation of the density between
+nodes and a charge for peaks hidden from rule V follow from
+[`GCM-EQ-101`](../derivations/gausslet/mapped-integrals.md#gcm-eq-101) and
+[`GCM-EQ-102`](../derivations/gausslet/mapped-integrals.md#gcm-eq-102); see the
+[design](../design/gausslet-integrals.md#finite-displacements) and the
+[record](../verification/gausslet-integrals.md#part-c-correction). No new normative equation, source
+or external comparison; no QC implementation consulted.
+
+2026-12-24, G1 C, AI assistance: Pi, Claude Opus 5.6. Weights, position powers, kinetic energy and
+Gaussian factors follow [`GCM-EQ-002`](../formulation/gausslet/mapped-integrals.md#gcm-eq-002) and
+[`GIN-EQ-001`](../formulation/gausslet/mapped-integrals.md#gin-eq-001) to
+[`GIN-EQ-003`](../formulation/gausslet/mapped-integrals.md#gin-eq-003), with first steps from
+[`GIN-EQ-104`](../derivations/gausslet/mapped-integrals.md#gin-eq-104) and the tail of the kinetic energy from
+[`GCM-EQ-101`](../derivations/gausslet/mapped-integrals.md#gcm-eq-101). No new equation was
+introduced; the [design](../design/gausslet-integrals.md#error-control) states the numerical conventions
+and error estimates. Developed from permitted MahoQC documents and code. No QC
+implementation consulted, copied, translated or requested from AI; no known relevant prior
+exposure or external QC comparison.
+
+2026-12-24, G1 B, AI assistance: Pi, Claude Opus 5.6. The Gaussian sum follows
+[`CGS-EQ-001`](../formulation/gausslet/mapped-integrals.md#cgs-eq-001) and
+[`CGS-EQ-002`](../formulation/gausslet/mapped-integrals.md#cgs-eq-002) with the step of
+[`CGS-EQ-102`](../derivations/gausslet/mapped-integrals.md#cgs-eq-102). No new equation was
+introduced; the [design](../design/gausslet-integrals.md#sum-evaluation) states the numerical conventions
+and the rounding estimate. A review of the same day led to a range-safe form of the merged bound, `expm1` and `log1p` of the
+[core module](../design/scalar-types.md) and new counts; the equations are unchanged. Developed from permitted MahoQC documents and code. No QC
+implementation consulted, copied, translated or requested from AI; no known relevant prior
+exposure or external QC comparison.
+
+2026-12-24, G1 A, AI assistance: Pi, Claude Opus 5.6. The map, its inverse, the
+alignment and the site range follow [`GCM-EQ-001`](../formulation/gausslet/mapped-integrals.md#gcm-eq-001),
+[`GCM-EQ-003`](../formulation/gausslet/mapped-integrals.md#gcm-eq-003),
+[`GCM-EQ-004`](../formulation/gausslet/mapped-integrals.md#gcm-eq-004) and the bound
+[`GCM-EQ-102`](../derivations/gausslet/mapped-integrals.md#gcm-eq-102). No new equation was
+introduced; the [design](../design/gausslet-integrals.md#stored-map) states the numerical conventions.
+Developed from permitted MahoQC documents and code. No QC implementation
+consulted, copied, translated or requested from AI; no known relevant prior
+exposure or external QC comparison.
+
+2026-12-24, G1 documents, AI assistance: Pi, Claude Opus 5.6. Notes, derivations,
+formulation, design and verification plan were drafted from the sources above and from
+mathematics; no program source was consulted and no coefficient was copied. Private
+numerical probes fixed the parameters. Their results in the notes are not verification
+evidence. An AI review (Pi, Claude Opus 5.6) and an independent AI judgement (Pi,
+GPT-6.3 Astra) followed on the same day. The corrections were made by Pi, Claude Opus 5.6,
+from that judgement, the listed sources and mathematics. An AI recheck (Pi, GPT-6.3 Astra)
+gave eight findings, corrected by Pi, Claude Opus 5.6, after its own calculation of each.
+There is no implementation. A second AI recheck (same reader) found no blocker or major
+point; its three minor points were applied by the orchestrating agent. Owner acceptance comes with G1.
+
+## Gausslet line (G0)
+
+| Topic | Literature | Notes | Derivation | Formulation | Symbolic checks | Design | Implementation | Tests | Verification | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ternary bank and angle classes | [Evenbly and White (2018)](../references/bibliography.md#evenbly-white-2018) (1), Fig. 5, (38)–(48); [White (2017)](../references/bibliography.md#white-2017) Sec. IV | [G0](../notes/gausslet/g0-gausslet-notes.md) | [`TWV-EQ-101`](../derivations/gausslet/gausslet.md#twv-eq-101)–[`TWV-EQ-105`](../derivations/gausslet/gausslet.md#twv-eq-105) | [`TWV-EQ-001`](../formulation/gausslet/gausslet.md#twv-eq-001)–[`TWV-EQ-004`](../formulation/gausslet/gausslet.md#twv-eq-004) | [Exact rings and depth two](../../tools/symbolic/verify_gausslet.py); [discrete checks](../../tools/symbolic/refine_gausslet.py) | [Circuit](../design/gausslet.md), [solver](../design/gausslet.md#solver) | [A](../../modules/gausslet/include/mahoqc/gausslet/circuit.hpp), [instantiations](../../modules/gausslet/src/circuit.cpp), [v1 replay](../../modules/gausslet/src/discovery.cpp) | [Finite maps and column probe](../../modules/gausslet/tests/test_circuit.cpp), [replay probe](../../modules/gausslet/tests/test_discovery.cpp), [isolation](../../tools/symbolic/isolate_gausslet.py) | [A, B0, B](../verification/gausslet.md#parts) | Eight v1 banks; W1092 extended, unresolved |
+| Fine Gram inverse, finite refinement, sampling | [White (2017)](../references/bibliography.md#white-2017) (8)–(25); independent full-grid error analysis | [G0](../notes/gausslet/g0-gausslet-notes.md) | [`GLT-EQ-101`](../derivations/gausslet/gausslet.md#glt-eq-101)–[`GLT-EQ-109`](../derivations/gausslet/gausslet.md#glt-eq-109) | [`GLT-EQ-001`](../formulation/gausslet/gausslet.md#glt-eq-001)–[`GLT-EQ-005`](../formulation/gausslet/gausslet.md#glt-eq-005) | [Independent numerical oracle](../../tools/symbolic/orthogonalize_gausslet.py), not symbolic; [evaluator and measurement checker](../../tools/symbolic/measure_gausslet.py), also numerical | [Line](../design/gausslet.md) | [Preparation](../../modules/gausslet/src/cascade.cpp), [certificate](../../modules/gausslet/src/certificate.hpp), [Gram row](../../modules/gausslet/include/mahoqc/gausslet/gram.hpp), [transfer](../../modules/gausslet/include/mahoqc/gausslet/transfer.hpp), [evaluator](../../modules/gausslet/include/mahoqc/gausslet/line.hpp), [polynomial records](../../modules/gausslet/include/mahoqc/gausslet/measure.hpp), [fit](../../modules/gausslet/include/mahoqc/gausslet/fit.hpp), [smooth functions](../../modules/gausslet/include/mahoqc/gausslet/smooth.hpp), [locality](../../modules/gausslet/include/mahoqc/gausslet/locality.hpp) | [Line probe](../../modules/gausslet/tests/test_line.cpp), [measurement probe](../../modules/gausslet/tests/test_measure.cpp) | [C](../verification/gausslet.md#part-c-record), [D](../verification/gausslet.md#part-d-record) | C and D implemented and reviewed; accepted 2026-12-24 |
+
+2026-12-24, G0 accepted by the owner at commit `5acb924`, after the exit review
+below.
+
+2026-12-24, G0 exit review and its documentation fixes, AI assistance: Pi,
+Claude Opus 5.6. The [second reading](../verification/gausslet.md#second-reading)
+of the two papers is recorded. Two error bounds that existed only as code
+comments and design text now have derivations:
+[`GLT-EQ-108`](../derivations/gausslet/gausslet.md#glt-eq-108) for
+[`fit.hpp`](../../modules/gausslet/include/mahoqc/gausslet/fit.hpp) and
+[`GLT-EQ-109`](../derivations/gausslet/gausslet.md#glt-eq-109) for
+[`locality.hpp`](../../modules/gausslet/include/mahoqc/gausslet/locality.hpp).
+They were written after the code and compared with it term by term; no charge
+was missing for inputs that satisfy
+[GLT-AS-002](../derivations/gausslet/gausslet.md#glt-as-002) and the rank
+conditions. The product identity below
+[`GLT-EQ-106`](../derivations/gausslet/gausslet.md#glt-eq-106) became
+[`GLT-EQ-107`](../derivations/gausslet/gausslet.md#glt-eq-107), used by
+[`smooth.hpp`](../../modules/gausslet/include/mahoqc/gausslet/smooth.hpp).
+The derivations are MahoQC's own, from elementary analysis; no published error
+estimate or implementation was consulted for them. A second check, by Pi with
+GPT-6.3 Astra, found that the code did not verify those conditions for factors
+supplied by the caller. They are now checked, together with other unchecked
+arguments of the part C and D headers; see
+[preconditions](../verification/gausslet.md#exit-preconditions). Otherwise only
+comments changed in code. No QC implementation consulted, copied, translated or requested from
+AI; no known relevant prior exposure or external QC comparison.
+
+2026-12-23, G0 D, AI assistance: Pi, Claude Opus 5.6. The evaluator evaluates
+[`GLT-EQ-003`](../formulation/gausslet/gausslet.md#glt-eq-003) and its two
+derivatives on the certified part C line; signed integrals and moments follow
+[`GLT-EQ-004`](../formulation/gausslet/gausslet.md#glt-eq-004) and
+[`GLT-EQ-104`](../derivations/gausslet/gausslet.md#glt-eq-104), the sampled
+sum [`GLT-EQ-005`](../formulation/gausslet/gausslet.md#glt-eq-005), the comb
+[`GLT-EQ-105`](../derivations/gausslet/gausslet.md#glt-eq-105). Overlaps use
+the part C table and its [error model](../verification/gausslet.md#gram-error-model)
+without a second formula. No new equation was introduced; the
+[design](../design/gausslet.md) states the charges and the numerical methods
+(Taylor sums, truncated least squares, Clenshaw–Curtis quadrature). The checker shares no
+code with production but reuses named helpers of the earlier verifiers. See
+the [D record](../verification/gausslet.md#part-d-record). Developed from
+permitted MahoQC documents and code. No published parameters or QC
+implementation consulted, copied, translated or requested from AI; no known
+relevant prior exposure or external QC comparison.
+
+2026-12-22 and 2026-12-23, G0 C, AI assistance: implementation and fixes Pi,
+Claude Opus 5.6; review judgement Pi, GPT 6.3 astra. The
+[line interface](../../modules/gausslet/include/mahoqc/gausslet/cascade.hpp)
+and its implementation follow [`GLT-EQ-002`](../formulation/gausslet/gausslet.md#glt-eq-002),
+[`GLT-EQ-003`](../formulation/gausslet/gausslet.md#glt-eq-003) and
+[`GLT-EQ-101`](../derivations/gausslet/gausslet.md#glt-eq-101)–[`GLT-EQ-103`](../derivations/gausslet/gausslet.md#glt-eq-103)
+and the C design; the destination row follows the
+[error model](../verification/gausslet.md#gram-error-model), written before
+its code. Inputs are the certified part B banks from the unchanged
+B0 dyadics. See the [C record](../verification/gausslet.md#part-c-record)
+for measurements and limits. Developed from permitted MahoQC documents and
+code. No published parameters or QC implementation consulted, copied,
+translated or requested from AI; no known relevant prior exposure or
+external QC comparison.
+
+2026-12-22, G0 B, AI assistance: Pi, GPT 6.3 astra. The
+[refinement interface](../../modules/gausslet/include/mahoqc/gausslet/refinement.hpp),
+[guarded solver](../../modules/gausslet/src/discovery.cpp),
+[iteration policy](../../modules/gausslet/src/refinement_control.hpp),
+[moment sums](../../modules/gausslet/include/mahoqc/gausslet/moment.hpp),
+[private native check](../../modules/gausslet/tests/native.hpp),
+[probe](../../modules/gausslet/tests/test_bank.cpp) and independent integer
+interval checks follow the linked ternary equations and B design. Inputs
+are the unchanged B0 dyadics only. See the [B record](../verification/gausslet.md#part-b-record)
+for v1 exhaustion reproduction, discrete exactness and limitations. Developed
+from permitted MahoQC documents and code. No published parameters or QC
+implementation consulted, copied, translated or requested from AI; no
+known relevant prior exposure or external QC comparison.
+
+2026-12-21, G0 B0, AI assistance: Pi, GPT 6.3 astra. The
+[replay interface](../../modules/gausslet/include/mahoqc/gausslet/discovery.hpp),
+[records](../../modules/gausslet/tests/isolators.json) and polynomial
+checker were developed from the linked MahoQC equations, v1 design and
+verification plan. Review fixes (Pi, GPT 6.3 astra) added exact dyadic
+frame, step and trial audits and pinned both evidence vectors without
+changing the search or the stored records. The dyadics are new outputs of deterministic MPFR
+searches, never seeds. No published parameters, external QC implementation,
+comparison or source-derived test data used, copied, translated or requested;
+no known relevant prior exposure. See the [B0 record](../verification/gausslet.md#part-b0-record).
+
+2026-12-21, G0 A, AI assistance: Pi, GPT 6.3 astra. The circuit, finite
+maps and verification were developed from the linked MahoQC documents and
+independent integer arithmetic, not published parameters. No other QC
+implementation consulted, copied, translated or requested from AI; no known
+relevant prior exposure. No external program comparison. See the
+[part A record](../verification/gausslet.md#part-a-record).
+
+2026-12-21, G0 documents and review revisions only; AI assistance: Pi, GPT 6.3 astra.
+The [strip estimate](../derivations/gausslet/gausslet.md#glt-eq-102) and
+[transfer budgets](../design/gausslet.md#precision) are proposed, not measured.
+Bounded [branch isolation](../verification/gausslet.md#isolation) and the
+continuous cost pilot were pending at that date. Record decisions, oracle evidence,
+measurements and failures here as each gate is reviewed.
+Permitted published mathematics and MahoQC documents only. No external QC
+source consulted, copied or translated; no relevant prior source exposure
+known for this work. No imported numerical tables, implementation, scientific
+test results or external program comparisons. Scientific and owner review
+pending. Later-line readings are identified in the [notes](../notes/gausslet/g0-gausslet-notes.md).
+
 ## Black-box validation
 
 M4 part D (2026-12-13 JST): [regressions](../../regressions/M000004/README.md),

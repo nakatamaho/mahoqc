@@ -89,6 +89,38 @@ verification record. The first owner decisions are in the
 [M9 notes](docs/notes/cc/m9-cc-notes.md#scope), the later ones in
 [`HISTORY.md`](HISTORY.md).
 
+<a id="gausslet-line"></a>
+## Gausslet line
+
+Owner decision, 2026-12-21: separate sequence on `gausslet` from M7 part B,
+not a renumbering or dependency of the M milestones. The main line has host
+priority. See [scope and open questions](docs/notes/gausslet/g0-gausslet-notes.md)
+and [G0 gates](docs/verification/gausslet.md#parts).
+
+| ID | Milestone | Scope | Status |
+| --- | --- | --- | --- |
+| G0 | Uniform gausslet | Documents first; regenerate ternary filters, refine and orthogonalize a one-dimensional Gaussian grid, verify properties | Done |
+| G1 | Resolution and integrals | Coordinate map, identity overlap, kinetic, position and Gaussian factors, precision-controlled Gaussian sum for the Coulomb kernel | Done |
+| G2 | Product basis | One then several centers, full one-body matrix, two-index integral diagonal interaction with measured error, nuclear repulsion from `system`, matrix export | In progress |
+| G3 | Gausslet RHF | Identity metric, Coulomb and exchange from two-index interaction; compare He, H2, LiH and Be with Gaussian HF and published limits; neutral H as a one-electron and occupied-spin J−K control, not paired RHF (owner decision 2026-12-21) | Not started |
+| G4 | Executable and interchange | Manual and export of one-body and interaction matrices, nuclear repulsion and orbitals for later coupled cluster after M9 | Not started |
+| G5 | Optional extensions | Hybrid gausslet/Gaussian or nested basis | Not started |
+
+G0 is library-only. By the
+[owner decision of 2026-12-21](docs/notes/gausslet/g0-gausslet-notes.md#g-numbers)
+its registered scientific checks take the place of exit criterion 6 below.
+Criterion 8 does not apply, because G0 adds no executable, input key or output.
+The amendments for the G numbers are due before their first use in a later G
+milestone. The exit review of G0 is dated 2026-12-24.
+The owner accepted G0 on 2026-12-24.
+G1 started the same day with its [documents](docs/notes/gausslet/g1-mapped-integrals-notes.md)
+and [plan of parts](docs/verification/gausslet-integrals.md#parts). It is library-only
+too, and criteria 6 and 8 are treated as for G0 (owner decision of 2026-12-26).
+The owner accepted G1 on 2026-12-26.
+G2 started the same day with its [documents](docs/notes/gausslet/g2-product-basis-notes.md)
+and [plan of parts](docs/verification/gausslet-product.md#parts), which the owner accepted.
+It is library-only as well, and criteria 6 and 8 are treated as for G0 and G1.
+
 ## Exit criteria for every milestone
 
 1. Permitted references are identified and their metadata verified in

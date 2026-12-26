@@ -412,6 +412,55 @@ As orbital indices $A,B,C,D$ are not nuclei and $K,L$ are not dimensions; $R$ an
 unlike the virtual ones of the [M6 symbols](#mp2-notation), and $X$ is not the orthogonalizer. The operator $P(\cdot)$ always
 has its arguments. $\Omega$ with amplitude indices is a residual. $\mathcal D$ is not the determinant space of M7 and M8.
 
+<a id="gausslet-notation"></a>
+## One-dimensional gausslets (G0)
+
+In this topic alone, without electrons, spin coordinates, MOs or CI roots,
+$N$ counts ternary layers and $\theta_k$ is the rotation angle of layer $k$
+in radians. $c,b^{+},b^{-}$ are the site scaling and two edge wavelet
+sequences. $L,H$ count consecutive ordinary and alternating moment orders,
+respectively (ordinary zeros are imposed on the wavelets); $p$ in numerical discussions
+is significand precision, not moment order. $j,k,n$ are signed lattice or
+summation indices, not orbital labels. $t$ is a Cartesian coordinate in
+bohr, $a$ the final spacing, $d$ the fine spacing and $\rho$ the Gaussian
+width in units of $d$. $G_j(t)$ is a normalized gausslet, not a primitive
+or a Fock contribution; $w_j$ is its signed integral. The dimensionless
+Fourier variable $z$ is not a Cartesian component. Matrix elements over
+physical sites keep Greek basis indices in electronic applications.
+
+<a id="mapped-gausslet-notation"></a>
+## Mapped gausslets and the Coulomb sum (G1)
+
+In this topic $x$ is a Cartesian coordinate in bohr, not a space-spin
+coordinate, and $u$ the dimensionless reference coordinate in which the sites
+are the integers. $\kappa=\mathrm{d}u/\mathrm{d}x$ is the density of sites, not
+a basis index; primes on $\kappa$ are derivatives with respect to $x$. $\gamma$ is
+the strength of the map, $c_A$ the core size at the nucleus coordinate $X_A$, $\ell$ the
+outer spacing, $u_0$ the offset and $B$ the box margin. $\chi_j(x)$ is a mapped
+gausslet, not a spin orbital, $x_j$ its site and $w_j$ its signed integral; $G_j(u)$
+is the uniform gausslet at unit spacing with integral $\bar w$. $\delta$ without
+indices is the spacing at a nucleus. $\zeta$ is the exponent of a Gaussian
+factor. For the Coulomb sum $\tau$ is the node, $h$ the step in its logarithm, $q$ the
+integer label and $\omega$ the weight. $\eta$ and $h_v$ are quadrature steps
+and $\sigma$ is the width of a Gaussian factor in units of sites. $\mathbf i$
+is a triple of site labels and $\mathcal V$ the two-index interaction. $R$ is a
+distance of two nuclei, $\rho$ a density and $s$ a Gaussian width in $u$. The numbers of a
+stored G0 line keep an index $s$ here: $n_s$ stages, stride $L_s$, primitive width $\rho_s$ in units of its
+own spacing and composed amplitudes $c^s_m$. $\delta_x$ is the uncertainty of a point $x$, and $\epsilon$
+the unit roundoff. $\lambda$ and $\lambda_{\rm e}$ are the assumed errors of the inverse hyperbolic sine and of the
+exponential function in units of the last place.
+
+<a id="product-gausslet-notation"></a>
+## Product basis of gausslets (G2)
+
+In addition to the notation of G1, $\nu=x,y,z$ labels an axis here and not a basis function, and $x$ is again a Cartesian coordinate.
+$\mathbf i,\mathbf j,\mathbf k$ are triples of site positions counted from zero, $n_\nu$ the number of sites of an axis, $j^\nu_0$ its first site label and
+$N=n_xn_yn_z$; $\mu(\mathbf i)$ is the position in a vector. $a,b,c,d$ on coefficients $c_{\mathbf ia}$ label occupied orbitals, $n_o$ of them. $S^\nu$ is the overlap matrix of one
+axis and $\mathcal S$ that of the products, while $S(r)$ with an argument stays the Gaussian sum. $M$ is the undivided interaction, $W$ the diagonal matrix of
+the weights, $q$ a vector of charges and $y=q/w$; the integer $q$ of the sum appears only as an index and $K$ is the number of its terms. $\mathbf m$ and $\mathbf a$ are triples of
+labels of primitives and of their products, $m_{\rm c}$ is the cut of the amplitudes. $t_a$ bounds the norm of what it omits in orbital $a$, $\Lambda_{ab}$ the absolute integral of the discarded density and $\Phi_{ab}$ the potential of $|f_af_b|$; $\tilde S^\nu$ and $E^\nu$ are the overlaps of the kept and of the omitted amplitudes. $\delta_{\mathcal S}$ bounds the defect of the metric, while $\delta$ stays the spacing at a nucleus. $\varepsilon_+=\varepsilon_a+\varepsilon_{\rm r}$ is the upper relative error of the stored sum. $\beta$ bounds the error of the one-electron form, and $\eta$, $\eta_{\rm d}$ are distances from a global minimum. A hat marks a computed array, except in $\hat g$ and $\hat P$, which belong to products of primitives.
+$\Delta E_{\rm d}$ is the error of the diagonal rule at fixed orbitals.
+
 ## Summation convention
 
 MahoQC documentation MUST NOT assume Einstein summation by default. Sums SHOULD be written explicitly, for example
@@ -577,8 +626,10 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 
 ## Revision history
 
+- 2026-12-26: section [Product basis of gausslets](#product-gausslet-notation) for G2. No equation changes.
 - 2026-12-24: section [Coupled cluster](#cc-notation) for M9. No equation changes.
-
+- 2026-12-21 (reviewed 2026-12-24, accepted 2026-12-24): local
+  lattice and filter notation for G0 on the gausslet line. No equation changes.
 - 2026-12-19 (settled in review, 2026-12-19): M7 symbols for active
   spaces, classes, strings, determinants, spin projection and the subspace
   eigensolver; the same day, for the owner decision on full-group labels,
