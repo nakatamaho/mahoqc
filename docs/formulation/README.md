@@ -32,6 +32,8 @@ stay at this level.
 - [`mp2/mp2.md`](mp2/mp2.md): conventional integral transformation,
   symmetry selection and spin-resolved RHF and UHF MP2 energy (M6);
   second-order energy of an ROHF determinant (M10, part A0, proposed).
+- [`mp2/mp2-densities.md`](mp2/mp2-densities.md): densities of the second-order energy without
+  orbital response (M10, part A, proposed).
 - [`ci/ci.md`](ci/ci.md): determinant configuration interaction (CIS, CISD,
   CASCI, full CI) on RHF and ROHF orbitals, spin selection, Abelian blocking,
   angular-momentum labels and integral-file records (M7, reviewed and

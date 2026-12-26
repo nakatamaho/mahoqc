@@ -477,7 +477,7 @@ New header `mahoqc/posthf/open_shell.hpp`, neutral like [`reference.hpp`](cc.md#
 | `occupied` | Number of occupied orbitals |
 | `metric`, `reduction`, `block_norm` | Defect $C^{\sigma T}SC^{\sigma}-I$ with the accurate product, defect of the two diagonal blocks, norm $\lVert B_{\sigma}\rVert_F$ of the reduction limit |
 
-- The object owns its matrices and refers to nothing of the SCF result. It keeps the rotation and the single frozen orbitals, which `cc` drops today and which the ROHF gradient needs. RHF and UHF are not given this type in A0; whether one type serves all three references is decided with the documents of part A.
+- The object owns its matrices and refers to nothing of the SCF result. It keeps the rotation and the single frozen orbitals, which `cc` drops today and which the ROHF gradient needs. RHF and UHF are not given this type in A0; part A proposes [one type for all three references](mp2-gradients.md#spin-reference).
 - Limits after the [metric step](#metric-step): `scf::metric_limit(result)` for both metric tests; $a_K\max(1,\lVert B_{\sigma}\rVert_F)$ for the reduction, with $a_K$ and not $\tau_X$.
 - `cc` keeps its order, texts, `cc.frozen_core` location and types, and builds its active columns, active Fock matrix and frozen density from the object. The arithmetic moves unchanged: same operations in the same order, norms scaled as now. A failure inside the helper is a status that `cc` turns into its present message.
 - The core comes from the existing `select_core`, called with the semicanonical energies and labels.

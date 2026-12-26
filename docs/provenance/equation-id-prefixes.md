@@ -33,13 +33,15 @@ equation numbers. The prefix meanings are centrally defined here.
 | `DET` | Determinants and spin strings: phases, matrix elements, Hamiltonian action, diagonal, Abelian blocking (M7) |
 | `SPN` | Many-electron spin in a determinant basis: spin operators, spin completeness, multiplet counts, spin projector (M7) |
 | `DAV` | Subspace (Davidson-type) eigensolver: Ritz pairs, residual bounds, preconditioned correction, spin-averaged diagonal (M7) |
+| `MPG` | Densities of the second-order Møller–Plesset energy and what its derivatives take from the amplitudes (M10, proposed) |
 | `CC` | Coupled cluster: CCSD energy and residuals, dressing, spin blocks, closed shell, triples correction, reference orbitals for them (M9) |
 
 `MP2` is introduced for M6 (2026-12-17, proposed); see the
 [M6 notes](../notes/mp2/m6-mp2-notes.md). The second-order energy of an ROHF
 determinant (M10, part A0, proposed on 2026-12-26) keeps this prefix; see the
-[M10 notes](../notes/mp2/m10-mp2-gradients-notes.md). Prefixes for gradients and
-response are introduced with their documents.
+[M10 notes](../notes/mp2/m10-mp2-gradients-notes.md). `MPG` is introduced for
+the gradient with the documents of part A (2026-12-26, proposed). A prefix for the response of the
+orbitals is introduced with its documents.
 
 `CI`, `DET`, `SPN` and `DAV` are introduced for M7 (2026-12-19; settled in
 review, 2026-12-19); see the [M7 notes](../notes/ci/m7-ci-notes.md). `DAV`

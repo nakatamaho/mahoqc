@@ -262,6 +262,7 @@ jobs:
             --require symbolic-cc
             --require symbolic-cc-order
             --require symbolic-rohf-mp2
+            --require symbolic-mp2-densities
             --require sample:ci-casci-water
             --require sample:ci-cis-water
             --require sample:ci-cisd-water

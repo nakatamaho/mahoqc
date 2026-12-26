@@ -36,6 +36,8 @@ mathematics in [`../formulation/`](../formulation/README.md).
   `mahoqc-frequencies` (M5 parts A–D).
 - [`mp2.md`](mp2.md): symmetry-blocked transformation and MP2 energy,
   `posthf` and `mahoqc-mp2` (M6); its ROHF branch (M10, part A0, planned).
+- [`mp2-gradients.md`](mp2-gradients.md): common reference, amplitudes, densities and memory plan for
+  MP2 gradients (M10, part A, planned).
 - [`ci.md`](ci.md): determinant CI, the `ci` module, `mahoqc-ci`, full-group
   labels and the integral-file converter `mahoqc-fcidump` (M7, reviewed and
   judged, accepted by the owner on 2026-12-23).

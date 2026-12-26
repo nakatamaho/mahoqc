@@ -1,7 +1,7 @@
 # M10 working notes: MP2 gradients, and the ROHF second-order energy
 
 Non-normative; proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; acceptance by the owner pending. No production code exists. These notes hold the scope of the milestone and the
-sources of part A0, the second-order energy of an ROHF determinant. The notes on gradients, response and density matrices come with the documents of part A.
+sources of part A0, the second-order energy of an ROHF determinant, and from [here](#gradient-sources) on those of the gradient. The gradient sections began with parts A and B in another AI session on 2026-12-26; later additions carry their own dates. All were reviewed and corrected in the same way.
 See the [derivation](../../derivations/mp2/mp2.md#rohf), the [formulation](../../formulation/mp2/mp2.md#rohf), the
 [design](../../design/mp2.md#rohf-branch), the [verification plan](../../verification/mp2.md#rohf-plan) and the [parts](../../../ROADMAP.md#m10-parts).
 
@@ -101,3 +101,52 @@ Outside the repository, no verification evidence:
 - PySCF 2.15.1, called as a black box, gave the ROHF second-order energies of NH2 at the three distances within $1.1\cdot10^{-10}$ hartree, with all electrons and with a frozen core. That it computes the energy defined here rests on such numbers only.
 
 The reviewer repeated the three energies of NH2 with a program of its own from the integrals of `mahoqc-ci`: $-0.0870950966691$, $-0.122237257176$ and $-0.176021778398$ hartree. With the core frozen before the semicanonical step it obtained $-0.0870921491280$ for the first.
+
+<a id="gradient-sources"></a>
+## Sources read for the gradient
+
+Read by the AI drafter of these documents on 2026-12-26 on page images, every page named here and no other. Printed page numbers, equation numbers of the source. Working notes from an earlier AI session on the same papers existed; every equation cited below was read again on the page. The papers **had** been read before the
+[derivation](../../derivations/mp2/mp2-densities.md) was written. It starts from the functional of part A0 and takes no step from them.
+
+| Source | Pages, equations | For |
+| --- | --- | --- |
+| [Pople et al. (1979)](../../references/bibliography.md#pople-1979) | 230, 232–235, (24)–(27), (36)–(64) | First MP2 gradient, spin orbitals, one response equation for each coordinate |
+| [Handy et al. (1985)](../../references/bibliography.md#handy-1985) | 152–154, (1)–(21) | Rotations inside the spaces need no response; closed shell |
+| [Salter et al. (1987)](../../references/bibliography.md#salter-1987) | 62, 63, 66, (1)–(7), (11) | The density identified; its blocks |
+| [Simandiras, Amos and Handy (1987)](../../references/bibliography.md#simandiras-1987) | 10, 11, (1)–(15) | Closed shell; two definitions of a property |
+| [Trucks et al. (1988)](../../references/bibliography.md#trucks-1988) | 361, 362, (6)–(11) | Response density for one-electron properties |
+| [Jørgensen and Helgaker (1988)](../../references/bibliography.md#jorgensen-helgaker-1988) | 1564, 1565, (54)–(74) | Lagrangian with all canonical conditions |
+| [Frisch, Head-Gordon and Pople (1990)](../../references/bibliography.md#frisch-1990) | 276, 277, (1)–(17) | Compact form with separable and nonseparable parts |
+| [Helgaker, Jørgensen and Olsen (2000)](../../references/bibliography.md#helgaker-jorgensen-olsen-mest) | 676, 677, (13.5.10)–(13.5.19) | Lagrangian density matrices; use of the word relaxed |
+
+<a id="gradient-comparison"></a>
+## Comparison of the gradient equations
+
+In these papers $i,j$ and $a,b$ are spin orbitals unless a closed shell is stated.
+
+### Densities
+
+| Paper | MahoQC | Result |
+| --- | --- | --- |
+| Frisch et al., (3), (8), (9); Trucks et al., (11a) | [`MPG-EQ-002`](../../formulation/mp2/mp2-densities.md#mpg-eq-002) without singles | Same |
+| Salter et al., (11), $D_{ij}$, $D_{ab}$ | the same | Same, written with integrals and denominators |
+| Salter et al., (11), $I_{ij}$, $I_{ab}$, $I_{ai}$ | [`MPG-EQ-003`](../../formulation/mp2/mp2-densities.md#mpg-eq-003) | $I_{ij}=-\tfrac12\Theta_{ji}$, $I_{ab}=-\tfrac12\Theta_{ba}$, $I_{ai}=-\tfrac12\Theta_{ia}$. The denominators carry $i,k$ and $a,c$, so that the free index of the amplitude, our column, is their first one |
+| Frisch et al., first terms of (12)–(14) | the same | $-\tfrac12\Theta_{ij}$, $-\tfrac12\Theta_{ab}$, $-\tfrac12\Theta_{ia}$ before symmetrization: the amplitudes carry $j$ in (12) and $b$ in (13), so that the first two blocks are the transposes of those of Salter et al. The sign belongs to their energy-weighted density, which is opposite to that of MahoQC |
+| Handy et al., (12), (13); Simandiras et al., (3) | [`MPG-EQ-009`](../../formulation/mp2/mp2-densities.md#mpg-eq-009) | $t$ there is our $-\tilde t$, with positive denominators. $D^{(0)}_{bc}=2V_{bc}$ and $D^{(0)}_{jk}=-2V_{jk}$ |
+| Handy et al., p. 153, after (8) | [`MPG-EQ-104`](../../derivations/mp2/mp2-densities.md#mpg-eq-104) | Same reason: the energy does not depend on these rotations, if nothing is frozen |
+| Jørgensen and Helgaker, (61), (62), (71)–(74) | [`MPG-EQ-002`](../../formulation/mp2/mp2-densities.md#mpg-eq-002), [`MPG-EQ-005`](../../formulation/mp2/mp2-densities.md#mpg-eq-005) | Their energy is written with orbital energies, so that all canonical conditions need multipliers. For a closed shell and $D^{(0)}$ summed over the spins, $2\zeta_{pp}=D^{(0)}_{pp}$; for two different levels of one space, virtual in (73) and occupied in (74), $\zeta_{pq}=D^{(0)}_{pq}$ with one multiplier for the pair. The latter are a difference of a generalized matrix over a difference of levels; by [`MPG-EQ-005`](../../formulation/mp2/mp2-densities.md#mpg-eq-005) this quotient is $D^{(0)}_{ij}$, whose own sum contains no such divisor and stays defined at equal levels, where the quotient is not |
+
+The transpose of a block has no effect after contraction with the symmetric $S^x$. It has one in [`MPG-EQ-005`](../../formulation/mp2/mp2-densities.md#mpg-eq-005).
+| Salter et al., p. 63; Trucks et al., (6), (7), (10) | [`MPG-EQ-010`](../../formulation/mp2/mp2-densities.md#mpg-eq-010) | Their density contains the response of the orbitals. Ours without it is only its first part |
+
+*Words.* "Relaxed" means here: with the response of the orbitals, as in Salter et al. In the textbook (p. 677) the word stands for the multipliers of the amplitudes, without orbital response. The average value with a wave function through second order (Simandiras et al., (12)) is a third quantity: its singles of second order have no place in the energy. The manual must name which one is printed.
+
+<a id="gradient-misprints"></a>
+### Printed equations that do not agree
+
+These are statements about the print, not about the results of the authors. Each is conditional: the printed equation was put into a complete gradient of the same paper and compared, at 40 digits on random models, with differences of the energy. The programs are outside the repository; they were run again for these notes.
+
+| Equation | In the print | What makes it agree |
+| --- | --- | --- |
+| Handy et al., (11); (17) follows from it | The two terms with $V$ of (12) once | Twice. As printed the error is $1.7\cdot10^{-3}$, doubled $2\cdot10^{-32}$ |
+| Simandiras et al., (3) | $V$ once | Twice, together with a change of sign in (2) that concerns the response |

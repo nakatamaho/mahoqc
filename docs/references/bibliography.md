@@ -30,7 +30,7 @@ authoritative bibliographic records.
 - Container: Wiley, 2000
 - ISBN: `9780471967552` (verified)
 - DOI: [`10.1002/9781119019572`](https://doi.org/10.1002/9781119019572) (verified electronic edition)
-- Copy consulted: the paperback reprint of November 2012, PB ISBN `9781118531471`, as printed on the copyright page of that copy (verified against the copyright page, 2026-12-09). Chapters 6 and 9, cited by section, equation, and table numbers in the documents of milestone M2, were read from this printing; the numbers cited are those of this printing. The [M3 source notes](../notes/scf/m3-scf-notes.md#sources-consulted) record the Chapter 10 sections consulted for determinant variation, density normalization, SCF and DIIS. The [M5 source notes](../notes/gradients/m5-gradients-notes.md#sources-consulted) record Sections 4.2.6–4.2.7, 9.2.2, 9.3.1–9.3.2, 9.4.2 and 9.9.1 consulted for nuclear derivatives and forces. The [M8 source notes](../notes/rdm/m8-rdm-notes.md#sources-consulted) record Sections 1.7 and 2.7 consulted for density matrices. The [M9 source notes](../notes/cc/m9-cc-notes.md#sources-consulted) record the pages of Chapters 5, 13 and 14 consulted for coupled-cluster theory.
+- Copy consulted: the paperback reprint of November 2012, PB ISBN `9781118531471`, as printed on the copyright page of that copy (verified against the copyright page, 2026-12-09). Chapters 6 and 9, cited by section, equation, and table numbers in the documents of milestone M2, were read from this printing; the numbers cited are those of this printing. The [M3 source notes](../notes/scf/m3-scf-notes.md#sources-consulted) record the Chapter 10 sections consulted for determinant variation, density normalization, SCF and DIIS. The [M5 source notes](../notes/gradients/m5-gradients-notes.md#sources-consulted) record Sections 4.2.6–4.2.7, 9.2.2, 9.3.1–9.3.2, 9.4.2 and 9.9.1 consulted for nuclear derivatives and forces. The [M8 source notes](../notes/rdm/m8-rdm-notes.md#sources-consulted) record Sections 1.7 and 2.7 consulted for density matrices. The [M9 source notes](../notes/cc/m9-cc-notes.md#sources-consulted) record the pages of Chapters 5, 13 and 14 consulted for coupled-cluster theory. The [M10 source notes](../notes/mp2/m10-mp2-gradients-notes.md#gradient-sources) record the pages consulted for energy derivatives.
 - Relevance to MahoQC: Gaussian basis functions and molecular integral notation.
 
 <a id="boys-1950"></a>
@@ -601,7 +601,7 @@ the [verification record](../verification/ci.md#second-reading).
 <a id="m10-references"></a>
 ## ROHF second-order energy (M10, part A0)
 
-The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#rohf-comparison) is in the notes. The papers on MP2 gradients follow with the documents of part A.
+The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#rohf-comparison) is in the notes. The papers on gradients are [below](#m10-gradient-references).
 
 <a id="lauderdale-1991"></a>
 ### Lauderdale et al. (1991)
@@ -652,6 +652,81 @@ The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#rohf-comparison) is in 
 - DOI: [`10.1063/1.463452`](https://doi.org/10.1063/1.463452) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
 - Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 7825.
 - Relevance to MahoQC: the second-order equations in any orbitals of the spaces, (1)–(3).
+
+<a id="m10-gradient-references"></a>
+## MP2 gradients (M10)
+
+The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison) is in the notes, in order of year.
+
+<a id="pople-1979"></a>
+### Pople et al. (1979)
+
+- Authors: J. A. Pople; R. Krishnan; H. B. Schlegel; J. S. Binkley
+- Title: Derivative studies in Hartree–Fock and Møller–Plesset theories
+- Container: International Journal of Quantum Chemistry: Quantum Chemistry Symposium 13, 225–241, 1979 (as printed)
+- DOI: [`10.1002/qua.560160825`](https://doi.org/10.1002/qua.560160825) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26; the record files the symposium as volume 16, issue S13, with the date of the online edition)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 230, 232–235.
+- Relevance to MahoQC: first gradient of the MP2 energy, spin orbitals, (24)–(27), (36)–(64).
+
+<a id="handy-1985"></a>
+### Handy et al. (1985)
+
+- Authors: N. C. Handy; R. D. Amos; J. F. Gaw; J. E. Rice; E. D. Simandiras
+- Title: The elimination of singularities in derivative calculations
+- Container: Chemical Physics Letters, 120 (2), 151–158, 1985
+- DOI: [`10.1016/0009-2614(85)87031-7`](https://doi.org/10.1016/0009-2614%2885%2987031-7) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 152–154.
+- Relevance to MahoQC: rotations inside the occupied and the virtual space need no response; closed-shell gradient, (1)–(21).
+
+<a id="salter-1987"></a>
+### Salter et al. (1987)
+
+- Authors: E. A. Salter; Gary W. Trucks; George Fitzgerald; Rodney J. Bartlett
+- Title: Theory and application of MBPT(3) gradients: The density approach
+- Container: Chemical Physics Letters, 141 (1–2), 61–70, 1987
+- DOI: [`10.1016/0009-2614(87)80093-3`](https://doi.org/10.1016/0009-2614%2887%2980093-3) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 62, 63, 66.
+- Relevance to MahoQC: density with orbital response in second order, (1)–(7), (11).
+
+<a id="simandiras-1987"></a>
+### Simandiras, Amos and Handy (1987)
+
+- Authors: E. D. Simandiras; R. D. Amos; N. C. Handy
+- Title: The analytic evaluation of second-order Møller–Plesset (MP2) dipole moment derivatives
+- Container: Chemical Physics, 114 (1), 9–20, 1987
+- DOI: [`10.1016/0301-0104(87)80015-0`](https://doi.org/10.1016/0301-0104%2887%2980015-0) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 10, 11.
+- Relevance to MahoQC: closed-shell gradient, (1)–(10); derivative and average value of a property, (11)–(15).
+
+<a id="trucks-1988"></a>
+### Trucks et al. (1988)
+
+- Authors: Gary W. Trucks; E. A. Salter; Carlos Sosa; Rodney J. Bartlett
+- Title: Theory and implementation of the MBPT density matrix. An application to one-electron properties
+- Container: Chemical Physics Letters, 147 (4), 359–366, 1988
+- DOI: [`10.1016/0009-2614(88)80249-5`](https://doi.org/10.1016/0009-2614%2888%2980249-5) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 361, 362.
+- Relevance to MahoQC: response density for one-electron properties, (6)–(11).
+
+<a id="jorgensen-helgaker-1988"></a>
+### Jørgensen and Helgaker (1988)
+
+- Authors: Poul Jørgensen; Trygve Helgaker
+- Title: Møller–Plesset energy derivatives
+- Container: The Journal of Chemical Physics, 89 (3), 1560–1570, 1988
+- DOI: [`10.1063/1.455152`](https://doi.org/10.1063/1.455152) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 1564, 1565.
+- Relevance to MahoQC: Lagrangian of the MP2 energy with all canonical conditions, (54)–(74).
+
+<a id="frisch-1990"></a>
+### Frisch, Head-Gordon and Pople (1990)
+
+- Authors: Michael J. Frisch; Martin Head-Gordon; John A. Pople
+- Title: A direct MP2 gradient method
+- Container: Chemical Physics Letters, 166 (3), 275–280, 1990
+- DOI: [`10.1016/0009-2614(90)80029-d`](https://doi.org/10.1016/0009-2614%2890%2980029-d) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 276, 277.
+- Relevance to MahoQC: compact MP2 gradient, (1)–(17).
 
 <a id="basis-set-publications"></a>
 ## Original publications of the imported basis sets

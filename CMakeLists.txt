@@ -304,6 +304,10 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME symbolic-rohf-mp2
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_rohf_mp2.py)
     set_tests_properties(symbolic-rohf-mp2 PROPERTIES LABELS "M10;posthf;symbolic")
+    # Unrelaxed densities of the second-order energy (M10 part A, MPG-TR-001 to 008).
+    add_test(NAME symbolic-mp2-densities
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_mp2_densities.py)
+    set_tests_properties(symbolic-mp2-densities PROPERTIES LABELS "M10;posthf;symbolic")
     # The exact verification of the M7 derivation except the angular-momentum
     # transformations (docs/verification/ci.md, "Mathematical checks"); the
     # long variant extends the exhaustive multiplet counts to ten open shells.

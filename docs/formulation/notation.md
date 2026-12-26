@@ -433,7 +433,24 @@ M10, part A0, adds the following to the [M6 symbols](#mp2-notation). They hold i
 | $V$, $U$ | Rotations inside the occupied and the virtual spaces; $U^{\sigma}$ in the design is the whole rotation of a spin, with both blocks |
 | $g_{\sigma}$ | Gap of spin $\sigma$; $g$ without index is the gap limit of the design |
 
-The symbols of the MP2 gradient are settled with its documents. Letters with several meanings already, to be decided there: $\Omega$ (energy-weighted density, CC residual), $D$ and $D^{\sigma}$, $W$, $\Lambda$, $\Theta$.
+The symbols of the gradient are [below](#m10-gradient-notation).
+
+<a id="m10-gradient-notation"></a>
+## MP2 densities and gradients (proposed)
+
+M10, part A, adds the following to the [table above](#m10-notation). They hold in the documents on [MP2 densities](mp2/mp2-densities.md) and in what builds on them. No equation is added here.
+
+| Symbol | Meaning |
+| --- | --- |
+| $M,N$ | Frozen occupied spin orbitals; $I,J,K,L$ are active in amplitudes |
+| $n_P$ | Occupation of $P$ in the determinant, 0 or 1 |
+| $D^{(0)}$, $D^{(0)\sigma}$ | Correction of the one-particle density matrix by the amplitudes, without response of the orbitals. Symmetric; the occupations $n_P$ are not contained. Not the density of a commutator in the SCF, nor the nonsymmetric $D^{\sigma}$ of coupled cluster |
+| $\Theta_{RP}$, $\Theta_{\mu P}$ | Amplitudes contracted with integrals, one index free. Always with two orbital or AO indices, first the free one; a determinant $\Theta$ of CI has none |
+| $\mathcal J[t]$ | Second-order functional written with $D^{(0)}$; the same function as $\mathcal Y[\Phi]$. Not the Coulomb map $\mathcal J[A]$ of the SCF, whose argument is a density |
+| $w_{\sigma\tau}$ | $\tfrac12$ for equal spins, 1 for opposite ones |
+| $\tilde t_{ij}^{ab}$ | $2t_{ij}^{ab}-t_{ij}^{ba}$, closed shell |
+| $\kappa_{RP}$, $U_{RP}$, $R$ | Antisymmetric and arbitrary first-order changes of orbitals; an orthogonal change of orbitals. With orbital indices $\kappa$ is no AO index |
+| $\eta$, $\hat V$ | Strength of an added one-electron operator, and this operator |
 
 <a id="metric-notation"></a>
 ## Rounding errors in the overlap metric
@@ -620,6 +637,8 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 | Hermite Coulomb integral | $\mathcal R^{(n)}_{tuv}$ | $R_{tuv}$ ([Helgaker, Jørgensen, and Olsen (2000)](../references/bibliography.md#helgaker-jorgensen-olsen-mest), Eq. (9.9.9)); MahoQC uses $R$ for positions and distances |
 
 ## Revision history
+
+- 2026-12-26 (proposed): section [MP2 densities and gradients](#m10-gradient-notation) for M10, part A. No equation changes.
 
 - 2026-12-26 (proposed): section [Second-order energy of an ROHF determinant](#m10-notation) for M10, part A0. No equation changes.
 
