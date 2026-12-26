@@ -505,8 +505,8 @@ the [verification record](../verification/ci.md#second-reading).
 - Title: Coupled-cluster methods with noniterative triple excitations for restricted open-shell Hartree–Fock and other general single determinant reference functions. Energies and analytical gradients
 - Container: The Journal of Chemical Physics, 98 (11), 8718–8733, 1993
 - DOI: [`10.1063/1.464480`](https://doi.org/10.1063/1.464480) (verified with the Crossref record, 2026-12-24)
-- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-24; see the [M9 source notes](../notes/cc/m9-cc-notes.md#papers) for the pages read.
-- Relevance to MahoQC: CCSD(T) for general determinants, Sections II–III.B, ROHF conditions (55), semicanonical orbitals (63); for comparison. Section V: the order of semicanonical step and freezing adopted for ROHF. CCSD and CCSD(T) energies of CH2, Table I, as published references (M9).
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-24; see the [M9 source notes](../notes/cc/m9-cc-notes.md#papers) for the pages read; 8724–8726 again on 2026-12-27 for M10.
+- Relevance to MahoQC: CCSD(T) for general determinants, Sections II–III.B, ROHF conditions (55), semicanonical orbitals (63); for comparison. Section V: the order of semicanonical step and freezing adopted for ROHF. CCSD and CCSD(T) energies of CH2, Table I, as published references (M9). Response equation for ROHF, (51)–(70), for comparison (M10).
 
 <a id="koch-1996"></a>
 ### Koch et al. (1996)
@@ -620,8 +620,8 @@ The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#rohf-comparison) is in 
 - Title: Restricted open-shell Hartree–Fock-based many-body perturbation theory: Theory and application of energy and gradient calculations
 - Container: The Journal of Chemical Physics, 97 (9), 6606–6620, 1992
 - DOI: [`10.1063/1.463664`](https://doi.org/10.1063/1.463664) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
-- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 6606–6610, 6616, 6617.
-- Relevance to MahoQC: the same with components, (14), (15), (20), (21); published energy of Li3, table XII.
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 6606–6610, 6616, 6617; for the gradient 6610–6612 on 2026-12-27.
+- Relevance to MahoQC: the same with components, (14), (15), (20), (21); published energy of Li3, table XII; response equation of the gradient, (35)–(44).
 
 <a id="knowles-1991"></a>
 ### Knowles et al. (1991)
@@ -656,7 +656,7 @@ The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#rohf-comparison) is in 
 <a id="m10-gradient-references"></a>
 ## MP2 gradients (M10)
 
-The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison) is in the notes, in order of year.
+The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison) is in the notes, in order of year; that of the ROHF gradient is [apart](../notes/mp2/m10-mp2-gradients-notes.md#rohf-gradient-comparison).
 
 <a id="gerratt-mills-1968"></a>
 ### Gerratt and Mills (1968)
@@ -787,6 +787,16 @@ The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison) is
 - DOI: [`10.1016/0009-2614(90)80029-d`](https://doi.org/10.1016/0009-2614%2890%2980029-d) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
 - Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 276, 277.
 - Relevance to MahoQC: compact MP2 gradient, (1)–(17).
+
+<a id="gauss-1991"></a>
+### Gauss et al. (1991)
+
+- Authors: Jürgen Gauss; Walter J. Lauderdale; John F. Stanton; John D. Watts; Rodney J. Bartlett
+- Title: Analytic energy gradients for open-shell coupled-cluster singles and doubles (CCSD) calculations using restricted open-shell Hartree–Fock (ROHF) reference functions
+- Container: Chemical Physics Letters, 182 (3–4), 207–215, 1991
+- DOI: [`10.1016/0009-2614(91)80203-a`](https://doi.org/10.1016/0009-2614%2891%2980203-a) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-27)
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-27; pages read: 207 (title), 209–211.
+- Relevance to MahoQC: response equation and energy-weighted density for an ROHF determinant, (1)–(17).
 
 <a id="basis-set-publications"></a>
 ## Original publications of the imported basis sets

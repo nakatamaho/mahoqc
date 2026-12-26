@@ -1,6 +1,6 @@
 # MP2 gradients: verification
 
-M10. Plan, proposed on 2026-12-26 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. This document holds parts A and [B](#part-b) of the [milestone](../../ROADMAP.md#m10-parts). The energy of ROHF has its [own plan](mp2.md#rohf-plan).
+M10. Plan, proposed on 2026-12-26 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. This document holds parts A and [B](#part-b) of the [milestone](../../ROADMAP.md#m10-parts) and, added on 2026-12-27 and reviewed and corrected in the same way, part [B2](#part-b2). The energy of ROHF has its [own plan](mp2.md#rohf-plan).
 For the [design](../design/mp2-gradients.md) and the [densities](../formulation/mp2/mp2-densities.md).
 
 **Budgets are fixed now.** A result above its budget is a failure to be explained; no budget is widened afterwards. Values that can only be found with the code are listed as [open calibrations](#calibration-a) and decide no acceptance until they are set.
@@ -186,7 +186,7 @@ If no gap enters $\gamma$, no spin has both an occupied and a virtual orbital, a
 
 ### Tests of the response
 
-- *Fixture* in four types and MPFR with 512 bits: the RHF and UHF cases of part A, dropped modes, unequal and empty spins, all electrons frozen. Unequal **numbers** of frozen orbitals come from hand-made views only, since the energy has one count; different frozen columns of equal number are a case of their own. ROHF is a test of the refusal.
+- *Fixture* in four types and MPFR with 512 bits: the RHF and UHF cases of part A, dropped modes, unequal and empty spins, all electrons frozen. Unequal **numbers** of frozen orbitals come from hand-made views only, since the energy has one count; different frozen columns of equal number are a case of their own. A case of part A whose frozen levels are not the lowest of their spin is refused here. ROHF is a test of the refusal.
 - *Interface.* The two inputs that differ only in $F$ over AOs give equal $D$, $\Omega$ and different $\mathcal M$. A threshold of the SCF below its default reaches the resolution. A cut with $\epsilon_i-\epsilon_m$ between half the gate and the gate is refused. RHF data with the method `uhf` and the reverse are refused.
 - *Finite results.* Finite factors whose sum overflows, in the energy correction, $\mathcal M$ and $D$ over AOs.
 - *Molecules:* water and distorted ammonia (RHF, with core), OH and O2 (UHF), NH2 (UHF). Dense $\mathbf A$ from explicit integrals, its eigenvalues and the solution by elimination in binary128 against the program in binary32 and binary64: a numerical cross-check. For the wider types the fixture is the reference.
@@ -234,3 +234,101 @@ elements between inequivalent species. The constants $c_{\mathrm S},c_{\mathrm R
 | Acceptance by the owner | Open |
 
 Part B is accepted when every row is met or its failure is explained and decided, the calibrations are recorded, and the outputs of all programs are unchanged. It does not need the ROHF response.
+
+<a id="part-b2"></a>
+## Part B2: orbital response (ROHF)
+
+Plan, proposed on 2026-12-27 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third. For the [formulation](../formulation/gradients/rohf-response.md) and the [design](../design/mp2-gradients.md#rohf-response). Symbols, propagation rules, precision of the fixture and all rules of parts A and B hold.
+
+*Source fidelity.* Two readings by AI agents on page images, the drafter ([notes](../notes/mp2/m10-mp2-gradients-notes.md#rohf-gradient-comparison)) and a reviewer who derived the equations first and then compared. No human reading. No paper read gives a frozen core for the gradient of ROHF, the projected matrix, the corrected energy or the finite residual; these rest on the derivation and the checks below.
+
+<a id="symbolic-b2"></a>
+### Mathematical checks of part B2
+
+[`verify_rohf_response.py`](../../tools/symbolic/verify_rohf_response.py), four CTests because of the run time: `symbolic-rohf-response` (`RSP-TR-010`, `011`, `015`), `symbolic-rohf-residual` (`RSP-TR-009`, `012`, `014`, `016`, `017`), `symbolic-rohf-derivative` and `symbolic-rohf-derivative-six` (`RSP-TR-013` with up to five and with six orbitals). Exact rational arithmetic, standard library only. Result of 2026-12-27: all 318 lines of a run of the whole program pass, 223 of kind `finite`, 91 of kind `control` and 4 of kind `order`; at most about 30 s for each test.
+
+- *Models.* Eleven determinants over nonorthogonal functions: (3,1) in five orbitals with two open ones, all active, with one frozen orbital of each spin, and with an alpha core alone; (4,2) in six with two open ones, with one frozen orbital of each spin, with the two lowest of alpha and the lowest of beta, and with cores of two and one orbital that are not the lowest; (3,2) in five with one frozen orbital of each spin and one dropped mode; (4,2) in five with one virtual orbital and two dropped modes; (2,0) without closed and (4,2) without virtual orbitals; (2,1) with one frozen orbital of each spin, where only singles exist.
+  A frozen alpha orbital is a mixture of closed and open common orbitals, an active one too. Further points violate all three conditions at once; four of them serve the symmetry of the matrix, two with two classes only.
+- *Case outside the assumptions.* The core that is not the lowest violates [RSP-AS-003](../derivations/gradients/orbital-response.md#rsp-as-003); two of its differences $\epsilon_i-\epsilon_m$ are negative. It tests the algebra with divisors that are only nonzero. The function of the library must refuse it.
+- *Reference.* One response calculation for the coordinate, with one rotation for both spins, and exact derivatives of polynomials. No multiplier.
+- *Controls inside the program:* 17 factors, each set to zero, doubled and with the opposite sign; the UHF form of the energy correction; one spin alone. *Order:* four ratios of exact differences at residuals of $2^{-20}$ and $2^{-21}$ of the coupling show first and second order; they are no identities.
+- *Mutations.* 47 changed copies, each with one change in a factor, sign, spin, space, transposition or matrix of the equations or of the reference. 46 end with status 1, and each of the nine transformations fails in at least one of them. One passes because it is no fault: it takes the arbitrary rotations inside the classes out of the reference, on which nothing depends. A copy with another symmetric choice for the closed–virtual block of [`RSP-EQ-015`](../formulation/gradients/rohf-response.md#rsp-eq-015) had passed the first version; a check of what the projection takes off was added.
+- *Not shown:* larger models, three open orbitals, degenerate levels at a cut, rounding, the size of the second-order errors of the corrected energy.
+
+### Independent verifier, part B2 (planned)
+
+`tools/reference/mp2-gradient-oracle.py` is extended before the C++ code, by its own path: a list of spin orbitals, singles and doubles from the linear equations [`MP2-EQ-010`](../formulation/mp2/mp2.md#mp2-eq-010) in **rotated** orbitals. The multipliers are found without [`RSP-EQ-013`](../formulation/gradients/rohf-response.md#rsp-eq-013) to [`RSP-EQ-017`](../formulation/gradients/rohf-response.md#rsp-eq-017), at a residual too:
+
+- *Core.* From the condition that the correlation functional with the core terms, $\mathcal J+2\sum D_{mi}f_{mi}$, has no slope along a rotation of the semicanonical orbitals of one spin alone; linear system with unit perturbations.
+- *Right-hand side.* $y_{rp}$ is minus half the slope of the same functional along the common rotation of $r$ and $p$, which turns the semicanonical orbitals of both spins along; amplitudes and core multipliers fixed. The Hartree–Fock energy is **not** included.
+- *Matrix.* Among all pairs of symmetric matrices with $\mathbf g=0$ the one closest to $\check f^{\sigma}$ in the sum of the squares of all elements in the common orbitals, by elimination with constraints. The differences are added to the Hartree–Fock functional as fixed one-electron operators, zero at a stationary determinant. $\mathbf A$ is **half** the matrix of its second derivatives for common rotations $Ce^{\kappa}$, from the expansion of the densities in $\kappa$.
+- $\mathbf z$ by elimination. All that is written uses the physical $F^{\sigma}$ again.
+
+At a residual the symmetry of the generalized matrix is no condition for $\mathbf z$: on the pairs it gives other multipliers, and inside the classes it cannot be fulfilled in general. The verifier checks [`RSP-EQ-118`](../derivations/gradients/rohf-response.md#rsp-eq-118) there and the symmetry at stationary determinants only.
+
+1. Exact and high-precision models as in part B, with the cases of the exact program that fulfil the assumptions, three open orbitals, a degenerate active level, occupied spaces in general position with respect to the AOs, dropped modes, indefinite $\mathbf A$. Written: $C$, $U^{\sigma}$, $C^{\sigma}$, $P^{\sigma}$, $F^{\sigma}$, $\mathbf g$, $\mathbf A$, $\mathbf y$, $\mathbf z$, $D^{\sigma}$, $\Omega$, $\mathcal M$, $E_{\mathrm{rc}}-E_{\mathrm{raw}}$, the number of negative eigenvalues of $\mathbf A$, $N_A$.
+2. $\mathbf A$ against **half** the second differences of the functional, the fixed operators included, in the coordinates $\kappa$ of $Ce^{\kappa}$, 40 digits, step $10^{-10}$, formula of second order: agreement within $10^{-17}$ hartree in absolute value. Without the operators this is the ROHF energy, and at stationary determinants only.
+3. The derivative against differences of energies with orbitals optimized again: rule of part B, stationary determinants only.
+4. Determinants with a residual in every condition that exists: three, or one for $n_{\mathrm o}=0$.
+
+The file is `modules/response_gradient/tests/data/rohf-response.json`.
+
+<a id="budgets-b2"></a>
+### Budgets of part B2
+
+$\gamma$ and $L$ are taken from the semicanonical levels of both spins. $\delta U=e\lvert U\rvert$ for matrices of the fixture. All else as in [part B](#budgets-b).
+
+| Comparison | Budget | Kind and reason |
+| --- | --- | --- |
+| $D^{\sigma}_{mi}$, $\mathbf y$, $\hat f^{\sigma}$, $\mathbf g$ | Propagated through [`RSP-EQ-012`](../formulation/gradients/rohf-response.md#rsp-eq-012) to [`RSP-EQ-015`](../formulation/gradients/rohf-response.md#rsp-eq-015); direct scale of the divisor as in part B | Rounding |
+| Product $\mathbf A\mathbf v$ against the elements [`RSP-EQ-017`](../formulation/gradients/rohf-response.md#rsp-eq-017), random $\mathbf v$ | Propagated | Rounding |
+| $\mathbf u^{T}(\mathbf A\mathbf v)-\mathbf v^{T}(\mathbf A\mathbf u)$, random vectors, determinants with a residual of order $10^{-2}$ | Sum of the propagated errors of both products, weighted with $\lvert\mathbf u\rvert$ and $\lvert\mathbf v\rvert$. The two scalar products are summed by the test with guard digits | Rounding. Without the projection it has the value [`RSP-EQ-117`](../derivations/gradients/rohf-response.md#rsp-eq-117), which is tested too |
+| $\mathbf z$ against elimination; $s_z$ against $\sigma$ | Rows of part B | |
+| $D^{\sigma}$, $\Omega$, $\mathcal M$, $E_{\mathrm{rc}}-E_{\mathrm{raw}}$ in AOs | Propagated from $\delta z$ | Rounding and residual |
+| Antisymmetric part of $\sum_{\sigma}\check{\mathcal X}^{\sigma}$ against the **commutator** of [`RSP-EQ-118`](../derivations/gradients/rohf-response.md#rsp-eq-118) alone, with the numbers of the run, models and molecules | Propagated at the data of the run with its multiplier held fixed, plus $2\sigma$ on the pairs | The value contains the SCF residual. The residual of the response equation is left out of the value and is the allowance $2\sigma$; a comparison with the whole equation would have no such allowance |
+| Antisymmetric part (matrix minus transpose) of $\Theta^{\sigma}+2f^{\sigma}D'^{\sigma}$ inside the occupied and inside the virtual space, frozen–active pairs included, against $2[\delta^{\sigma},D'^{\sigma}]$ there with the numbers of the run. Here $\delta^{\sigma}$ equals $f^{\sigma}-\epsilon^{\sigma}$ inside each space and is zero **between** the spaces before multiplication, as below [`RSP-EQ-118`](../derivations/gradients/rohf-response.md#rsp-eq-118) | Propagated through $\Theta+2fD'$ and its transpose by the rules of part B from $\delta\Theta$, $\delta f$ and the $\delta D'$ of the first row; the errors of the two elements are added | Rounding, at every residual, of **first** order in $e$ also where $\Theta$ is zero and singles alone act |
+| Closed shell given as ROHF against RHF, determinant stationary in the precision of the fixture: $D$ over AOs in the sum, $\Omega$, $\mathcal M$ | Sum of the budgets of both | |
+| All electrons frozen or no correlation part, any residual: $\Omega$ against that of `hf_gradient` | Row of part B | |
+| Order of the energies: (4,2) in six orbitals with one frozen orbital of each spin, MPFR(256), common orbitals turned by $\exp(-\theta\kappa)$, $\theta=2^{-60},2^{-61},2^{-62}$ | For each halving $E_{\mathrm{raw}}-E$ in the ratio $2\pm0.01$, $E_{\mathrm{rc}}-E$ in the ratio $4\pm0.01$ | [`RSP-EQ-119`](../derivations/gradients/rohf-response.md#rsp-eq-119); $\kappa$ chosen before, on nonzero coefficients of both |
+| Closed shell turned in the same way, the element of $D$ over AOs that is largest at the first $\theta$: ROHF minus RHF; ROHF minus the same with the singles taken out of $D^{(0)}$ | Ratios $2\pm0.01$ and $4\pm0.01$ | [`RSP-EQ-120`](../derivations/gradients/rohf-response.md#rsp-eq-120) and the text below it |
+
+### Tests of the ROHF response
+
+- *Fixture* in four types and MPFR with 512 bits, every case, among them unequal cores of the lowest orbitals. For cores whose columns are not the first, levels, columns, rotations and index lists of such a case are permuted together inside the occupied space; the result over AOs is the same within the sum of both budgets. Views with a wrong class count, a missing rotation, summed densities: refused. A hand-made view with a frozen level above an active one: `internal_error`; the gate is not loosened for it.
+- *Molecules*, dense $\mathbf A$ from the elements and its eigenvalues in binary128 against the program in binary32 and binary64: NH2 and CH2 ($^3B_1$) at bent geometries without symmetry, O2 with two open orbitals, the nitrogen atom with three open orbitals, each with and without a core; water given as ROHF.
+- *Preconditioner.* The routine alone, on small blocks: its action against $\sum_k\mathbf w_k\mathbf w_k^{T}/\max(\lvert\lambda_k\rvert,m_0)$ with the levels $\lambda_k$ and vectors $\mathbf w_k$ of the matrix $1\otimes h_{\mathrm u}-h_{\mathrm l}\otimes1$, formed and diagonalized as a whole. Operators of two kinds of pairs that do not commute in the class they share, levels on both sides of $m_0$, equal levels, levels in the wrong order, a turned basis. Budget: the propagated rounding of the action. Symmetry and positive sign of $M^{-1}$ are tested as well, but neither they nor the solution show wrong vectors, since every positive $M$ leads to the same solution. In the response, for **regular** systems only: the same $\mathbf z$ for two values of $m_0$ and, turned back, for turned orbitals inside the classes of $C$, each within the row for $\mathbf z$. For a singular matrix the solution may depend on $M$.
+- *Singular case.* OH ($^2\Pi$) with a bond of 1.85 bohr, 6-31G: null vector found in the space of **all** pairs and compared with the part of the turn of all orbitals about the axis that lies in this space; its weights in the pairs vc, vo and oc are recorded. A large part in oc is expected, but no kind of pair is excluded, since the closed and the open $\pi$ orbital have different radial parts. All tests of the [singular case](#solver-tests) of part B with the conditions $\mathbf g$; one derivative for all solutions is required under the conditions of the [formulation](../formulation/gradients/orbital-response.md#singular-response) alone. The same for CH ($^2\Pi$) with one $\pi$ electron, where only the pairs vo take part, because no other $\pi$ orbital is occupied.
+- *Indefinite case, three separate tests on Li3*, 6-31G* with Cartesian d functions, geometry of [Lauderdale et al.](../references/bibliography.md#lauderdale-1992): (1) symmetric determinant, dense eigenvalues with their signs, solution against elimination; (2) the same matrix with a multiple $10^{-4}$ of the lowest eigenvector added to $\mathbf y$: solved, and the flag for negative curvature is recorded; (3) one nucleus displaced by 0.01 bohr out of the symmetry, SCF from the orbitals of (1): convergence, overlap of the occupied spaces and the eigenvalues found are **recorded**. No outcome of (3) is a condition.
+- *Symmetry on and off:* as in part B, with O2 and NH2; a conjugate pair of species with singles between different rows, in the model of the [ROHF energy](mp2.md#rohf-symbolic).
+- *Limits of the type,* finite factors with a sum that overflows, texts and order of errors, both warnings: as in part B.
+- *Unchanged:* the outputs of part B for RHF and UHF bit for bit, and all programs.
+
+<a id="calibration-b2"></a>
+**Open calibrations of part B2**, recorded with all numbers: $m_0$ for the three kinds of pairs, steps for 0.01, 0.03, 0.1, 0.3 and 1 hartree on the molecules above; the residual that each type reaches; the resolution $\tau_{\mathrm S}/m_0$ with OH (zero), CH (zero) and Li3 (known negative); $r_{\mathrm F}$ against the residual of the SCF, whose definitions differ. One value of $m_0$ for all methods is kept unless a case needs more than twice the steps of its best value.
+
+### Mutations of the code, part B2
+
+| Fault | Found by |
+| --- | --- |
+| The term with $f_{ma}$ missing in $D_{mi}$, or without its factor 2; core of alpha used for beta | Fixture; antisymmetric part inside the spaces |
+| Commutator missing in $\mathbf y$; formed with $D^{(0)}$ in place of $D'$; with $\epsilon$ in place of $f$ | Fixture |
+| Commutator in the product summed over the spins of the pair only; two-electron part summed over both spins for every pair | Product against elements |
+| $U^{\sigma}$ and its transpose exchanged, in $\mathbf y$ or in $D$ | Fixture |
+| $Z$ replaces the singles in $D_{ai}$; singles counted twice | Fixture |
+| Physical $f$ in the matrix; projection with the plus sign; projected $f$ used in $\mathbf y$, $\Omega$ or the correction | Bilinear test; determinants with a residual |
+| $2\sum D_{ai}f_{ai}$ as the correction; a pair vc counted for one spin | Order of the energies; fixture |
+| $\Omega$ from the table of blocks of UHF | Fixture |
+| One set of vectors for both kinds of pairs of a class; signed differences in $M$; the identity in place of $M^{-1}$ | Action of the preconditioner on small blocks |
+| Projection taken for the average with the transpose; gate on $\epsilon_i-\epsilon_m$ left out or compared in magnitude | Determinants with a residual; refused view |
+| Closed shell handed to RHF | Closed shell at a residual |
+
+| Item before the code of part B2 | State |
+| --- | --- |
+| Notation, references | [Symbols](../formulation/notation.md#m10-rohf-response-notation), [bibliography](../references/bibliography.md#m10-gradient-references) |
+| Notes, derivation, formulation, IDs | [Notes](../notes/mp2/m10-mp2-gradients-notes.md#rohf-gradient-comparison), [derivation](../derivations/gradients/rohf-response.md), [formulation](../formulation/gradients/rohf-response.md), [registry](../provenance/equation-id-registry.tsv) |
+| Assumptions | [RSP-AS-005 to 007](../derivations/gradients/rohf-response.md#assumptions) |
+| Verification strategy, independent oracle | This part; the verifier is planned |
+| Review of the documents | By an AI agent, 2026-12-27; findings judged and entered by another. No human review |
+| Acceptance by the owner | Open |
+
+Part B2 is accepted when every row is met or its failure is explained and decided, the calibrations are recorded, and all outputs are unchanged. Gradients of ROHF are part C.

@@ -184,4 +184,4 @@ A computed matrix of this kind shows at most an eigenvalue **near** zero and may
 <a id="rohf-later"></a>
 ## Not here
 
-**ROHF.** The conditions of an ROHF determinant are others, both spins share one set of rotations, and $f_{ia}\ne0$ remains at convergence. [`RSP-EQ-003`](#rsp-eq-003) to [`RSP-EQ-011`](#rsp-eq-011) are **not valid** for it. Its equations follow with part B2. **Contraction** over AOs follows with part C, density matrices of order two with part D.
+**ROHF.** The conditions of an ROHF determinant are others, both spins share one set of rotations, and $f_{ia}\ne0$ remains at convergence. [`RSP-EQ-003`](#rsp-eq-003) to [`RSP-EQ-006`](#rsp-eq-006), [`RSP-EQ-010`](#rsp-eq-010), [`RSP-EQ-011`](#rsp-eq-011) and the table of blocks under [`RSP-EQ-007`](#rsp-eq-007) are **not valid** for it. Its equations are those of [part B2](rohf-response.md); [`RSP-EQ-001`](#rsp-eq-001), [`RSP-EQ-002`](#rsp-eq-002) and [`RSP-EQ-007`](#rsp-eq-007) to [`RSP-EQ-009`](#rsp-eq-009) hold with the density defined there. **Contraction** over AOs follows with part C, density matrices of order two with part D.

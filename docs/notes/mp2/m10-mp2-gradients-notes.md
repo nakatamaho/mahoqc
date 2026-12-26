@@ -198,6 +198,40 @@ These are statements about the print, not about the results of the authors. Each
 
 Seen by reading: Salter et al., (11), last term, $\langle ij\Vert b\rangle$ lacks an index; with $\langle ij\Vert cb\rangle$ the equation agrees, which was computed as above. Trucks et al., p. 361, the denominator of $A$ is printed $\epsilon_a-\epsilon_b$, in Salter et al., p. 62, $\epsilon_a-\epsilon_i$, which is needed. Rice et al., (2.9), the indices of $\partial E/\partial U$ and $U^a$ do not match (2.5).
 
+<a id="rohf-gradient-comparison"></a>
+## ROHF gradient (part B2)
+
+Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third. The pages were read again on page images that day, before the [derivation](../../derivations/gradients/rohf-response.md) was written; earlier working notes on them existed. Besides the pages of the table, p. 207 of Gauss et al. was read for the title and p. 6612 of Lauderdale et al. as continuation, without use of an equation. The derivation starts from the Lagrangian of part B.
+
+| Source | Pages, equations | For |
+| --- | --- | --- |
+| [Gauss et al. (1991)](../../references/bibliography.md#gauss-1991) | 209–211, (1)–(17) | Gradient of CCSD with an ROHF determinant; second order as its lowest case |
+| [Lauderdale et al. (1992)](../../references/bibliography.md#lauderdale-1992) | 6610, 6611, (31), (35)–(44) | Response equation for ROHF-MBPT(2); two sets of orbitals |
+| [Watts, Gauss and Bartlett (1993)](../../references/bibliography.md#watts-1993) | 8724–8726, (51)–(70) | The same with semicanonical orbitals and multipliers inside the spaces |
+
+In these papers $I,J,M$ are closed, $1,2$ open and $A,B,E$ virtual common orbitals, lower-case labels are spin orbitals.
+
+| Paper | MahoQC | Result |
+| --- | --- | --- |
+| Gauss et al., (3)–(5), lowest order with $\lambda=t$ | [`MPG-EQ-002`](../../formulation/mp2/mp2-densities.md#mpg-eq-002) | Same. Products of singles and doubles are of higher order |
+| Watts et al., (55) | [`RSP-EQ-012`](../../formulation/gradients/rohf-response.md#rsp-eq-012) | Same three conditions |
+| Gauss et al., (7), (14) | [`RSP-EQ-014`](../../formulation/gradients/rohf-response.md#rsp-eq-014) | Same. $I'$ is $-\tfrac12\mathcal X$ of a spin without the response part and without the reference |
+| Gauss et al., (8)–(13); Lauderdale et al., (35)–(40); Watts et al., (57)–(62) | [`RSP-EQ-016`](../../formulation/gradients/rohf-response.md#rsp-eq-016), [`RSP-EQ-017`](../../formulation/gradients/rohf-response.md#rsp-eq-017) | Same matrix for a stationary determinant. The term $\delta_{QR}f^{\beta}_{PS}$ of (13), (40), (62) is our last line for a closed–open with an open–virtual pair; one spin label of (8) is misprinted, below |
+| Gauss et al., (1), (15)–(17) | [`RSP-EQ-007`](../../formulation/gradients/orbital-response.md#rsp-eq-007), [`RSP-EQ-009`](../../formulation/gradients/orbital-response.md#rsp-eq-009) | Same derivative, opposite sign of the energy-weighted density. In (15) the term with $f_{ei}D_{ej}$ stands for open $j$ only: for two closed orbitals the parts of both spins cancel |
+| Lauderdale et al., text after (40), (44) | [Design](../../design/mp2-gradients.md#rohf-response) | Same observation: the classes exist in the common orbitals only. Their procedure is not used |
+| Watts et al., (64), (66), first line | [`RSP-EQ-013`](../../formulation/gradients/rohf-response.md#rsp-eq-013) | There for all pairs inside a space, as needed for triples; frozen orbitals are named as similar (p. 8725). Its form for a frozen–active pair with singles is ours |
+
+**No source read** gives the gradient of ROHF with a frozen core, the term of dropped modes, the projection [`RSP-EQ-015`](../../formulation/gradients/rohf-response.md#rsp-eq-015), the corrected energy [`RSP-EQ-019`](../../formulation/gradients/rohf-response.md#rsp-eq-019), or anything on a finite residual. These rest on the derivation and its exact checks alone.
+
+*Printed equations that do not agree*, conditional as [above](#gradient-misprints), tested outside the repository at 40 digits and run again for these notes:
+
+| Equation | In the print | What makes it agree |
+| --- | --- | --- |
+| Watts et al., (70), $I_{ij}$ | No term with $f_{ie}D_{ej}$ | $-2\sum_ef_{ie}D_{ej}$ with the response part of $D$, as in (15) of Gauss et al. As printed the gradients of two models are wrong by $3.7\cdot10^{-6}$ and $7.4\cdot10^{-6}$, then by $2\cdot10^{-33}$. Tested with the second-order densities, not with triples |
+| Watts et al., (68) with (60), (61) | Half of $\sum D_{mn}A_{mnai}$, the Fock part of $A$ included | The Fock part once. Without effect if $f_{ia}=0$. The multipliers of [`RSP-EQ-013`](../../formulation/gradients/rohf-response.md#rsp-eq-013) were put in: element of the right-hand side wrong by $4.8\cdot10^{-5}$, then by $10^{-44}$ |
+
+Seen by reading: Gauss et al., (8), the superscript of one $A$ is $\beta\beta\alpha\beta$, in (35) of Lauderdale et al. $\beta\beta\alpha\alpha$; with this reading the equations agree as printed. The text under (3) of Gauss et al. names (2) where (3) is meant. In (65) of Watts et al. the lines for $a,b$ carry $\epsilon_i-\epsilon_j$ and an integral with $i,j$, and terms with $f_{ie}$ are missing that vanish only for $f_{ia}=0$; this concerns the triples of M11 and was not tested.
+
 <a id="gradient-drafting"></a>
 ## Numbers seen while preparing the response
 
@@ -206,3 +240,4 @@ From programs outside the repository, no verification evidence. The first item w
 - *Residual and gradient.* On random models the raw MP2 energy, the corrected energy and the derivative had errors of the orders 1, 2 and 1 in the SCF residual. The factors differed between models by more than ten.
 - *Near an instability.* For H2 in a minimal basis with UHF, just above the distance where UHF leaves RHF, the error of the derivative over the SCF residual grew from about 1 to above $10^5$ hartree/bohr per hartree while the smallest eigenvalue of the response matrix fell from 0.4 to $8\cdot10^{-5}$, faster than its inverse. No constant covers this.
 - *Exact null vector.* For OH in 6-31G at 1.85 bohr the smallest eigenvalue was zero within $10^{-12}$ hartree and the right-hand side had no component on it. Adding the null vector to the solution changed the forces by less than $5\cdot10^{-12}$ hartree/bohr for a unit vector and the relaxed density by about one. With a gate for rounding alone the computed zero was reported as negative curvature in one calculation and not at all in another.
+- *ROHF response, from the same preparation, not run again except for the last sentence.* For Li3 in 6-31G* (Cartesian d functions) at the published symmetric geometry the three lowest eigenvalues of the response matrix were $-0.0140$, $0.0163$ and $0.0295$ hartree, for O2 in 6-31G two eigenvalues were $-0.0148$: solutions that are not minima. For OH in 6-31G at 1.85 bohr the lowest was zero within $10^{-12}$. On random models with a residual the factors were 0.0001 to 0.006 for the raw energy over $r_{\mathrm F}$, 0.2 to 1.2 for the corrected energy over $r_{\mathrm F}^2$ and 0.08 to 0.28 for the derivative over $r_{\mathrm F}$.

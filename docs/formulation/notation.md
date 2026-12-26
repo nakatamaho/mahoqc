@@ -469,6 +469,19 @@ Part B adds the following, for the [orbital response](gradients/orbital-response
 | $E_{\mathrm{raw}}$, $E_{\mathrm{rc}}$ | Energy of the given determinant; the same corrected for its SCF residual. $E_{\mathrm{corr}}$ stays the correlation energy |
 | $\tau_{\mathrm S}$, $\tau_{\mathrm R}$, $m_0$, $\varepsilon_g$ | Limits and scales of the design |
 
+<a id="m10-rohf-response-notation"></a>
+Part B2 adds the following, for the [response of an ROHF determinant](gradients/rohf-response.md).
+
+| Symbol | Meaning |
+| --- | --- |
+| $C$; $C^{\sigma}=CU^{\sigma}$ | Common orbitals in the classes c, o, v; semicanonical orbitals of a spin |
+| $\check f^{\sigma}$, $\check G^{\sigma}$, $\check{\mathcal X}^{\sigma}$ | Matrices in the common orbitals. Without the check they are in the orbitals of their spin |
+| $(r,p)$, $(s,q)$; $\varsigma(rp)$ | Pairs of common orbitals, the first one in the later class; the spins for which $p$ is occupied and $r$ virtual |
+| $g_{rp}$, $\mathbf g$ | The conditions of the determinant. $r_{\mathrm F}$ is their largest magnitude for ROHF, and $\mathbf g_x$ is their derivative. Not the nuclear gradient $\mathbf g_A$ |
+| $\hat f^{\sigma}$ | Common-orbital Fock matrix with the conditions fulfilled, used in $\mathbf A$ only. No operator |
+| $Z^{\sigma}$ | Symmetric matrix of spin $\sigma$ made from the one vector $\mathbf z$ |
+| $\kappa$, $\omega^{\sigma}$ | Rotation of the common orbitals; change of the semicanonical orbitals of one spin alone, with orbital indices |
+
 Not used for M10: $\Lambda$ and $W$, which have three meanings each already.
 
 <a id="metric-notation"></a>
@@ -656,6 +669,8 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 | Hermite Coulomb integral | $\mathcal R^{(n)}_{tuv}$ | $R_{tuv}$ ([Helgaker, Jørgensen, and Olsen (2000)](../references/bibliography.md#helgaker-jorgensen-olsen-mest), Eq. (9.9.9)); MahoQC uses $R$ for positions and distances |
 
 ## Revision history
+
+- 2026-12-27 (proposed): symbols of the ROHF response, M10, part B2. $r_{\mathrm F}$ gets its meaning for ROHF. No equation changes.
 
 - 2026-12-26 (proposed): section [MP2 densities and gradients](#m10-gradient-notation) for M10, part A, and symbols of the response, part B. $\Omega$ of M5 is extended by a correlation part; its meaning without correlation and all equations stay.
 

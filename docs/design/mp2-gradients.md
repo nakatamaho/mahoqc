@@ -1,9 +1,9 @@
 # MP2 gradients: reference, densities and response
 
 M10. Proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; **nothing here is implemented**, acceptance by the owner open. The [scope](../notes/mp2/m10-mp2-gradients-notes.md#scope) and the
-[parts](../../ROADMAP.md#m10-parts) are fixed by the owner decisions of 2026-12-26. This document holds the designs of part A and of [part B](#response) for RHF and UHF. Mathematics: [densities](../formulation/mp2/mp2-densities.md), [response](../formulation/gradients/orbital-response.md), [energy](../formulation/mp2/mp2.md). Acceptance: [plan](../verification/mp2-gradients.md).
+[parts](../../ROADMAP.md#m10-parts) are fixed by the owner decisions of 2026-12-26. This document holds the designs of part A, of [part B](#response) for RHF and UHF and, added on 2026-12-27 and reviewed and corrected in the same way, of [part B2](#rohf-response) for ROHF. Mathematics: [densities](../formulation/mp2/mp2-densities.md), [response](../formulation/gradients/orbital-response.md) and [that of ROHF](../formulation/gradients/rohf-response.md), [energy](../formulation/mp2/mp2.md). Acceptance: [plan](../verification/mp2-gradients.md).
 
-Parts A and B are library code. From part A on `mp2`, and with it the existing programs, uses the [common reference](#spin-reference). From the end of part A0 until part D no executable asks for MP2 densities or an MP2 response, no input key or output member is new, and **every output of every existing program stays bit-identical**.
+Parts A, B and B2 are library code. From part A on `mp2`, and with it the existing programs, uses the [common reference](#spin-reference). From the end of part A0 until part D no executable asks for MP2 densities or an MP2 response, no input key or output member is new, and **every output of every existing program stays bit-identical**.
 
 <a id="modules"></a>
 ## Modules
@@ -13,7 +13,7 @@ Parts A and B are library code. From part A on `mp2`, and with it the existing p
 | `posthf` (extended) | [Common reference](#spin-reference); amplitudes, $D^{(0)}$, $\Theta$; memory plan | A |
 | `linalg` (extended) | [Linear solver for symmetric systems](linear-algebra.md#symmetric-solver) | B |
 | `scf` (extended) | Two-electron part of the Fock matrices alone | B |
-| `response_gradient` (new, layer 4; name provisional) | Independent of the method: from $D^{(0)}$ and $\Theta$ to the relaxed density, the energy-weighted density and later the gradient | B, later B2 and C |
+| `response_gradient` (new, layer 4; name provisional) | Independent of the method: from $D^{(0)}$ and $\Theta$ to the relaxed density, the energy-weighted density and later the gradient | B, B2 for ROHF, later C |
 | `scf_gradient` (extended) | Contraction of given densities with the derivative integrals; evaluator with a method | C, E |
 | `rdm` (unchanged container) | Filled with MP2 matrices | D |
 
@@ -132,7 +132,7 @@ No warning is new. The [warnings for ROHF](mp2.md#rohf-contract) stay with the e
 <a id="response"></a>
 ## Response (part B, RHF and UHF)
 
-Mathematics: [orbital response](../formulation/gradients/orbital-response.md). Added on 2026-12-26, reviewed by a second and corrected after a judgement by a third; not implemented. ROHF follows with part B2 and is refused by this part with `internal_error`; no program can reach that.
+Mathematics: [orbital response](../formulation/gradients/orbital-response.md). Added on 2026-12-26, reviewed by a second and corrected after a judgement by a third; not implemented. ROHF is added by [part B2](#rohf-response); until then it is refused with `internal_error`, which no program can reach.
 
 <a id="response-interfaces"></a>
 ### Interfaces of `response_gradient`
@@ -216,12 +216,60 @@ The response phase holds $t$ if it is kept, and matrices. Matrices and the vecto
 <a id="choices-b"></a>
 **Choices without a literature source:** the module boundary and the views, $m_0$, the resolution, thresholds, texts and their order, the convention for $\Omega$ at a residual. The last one is chosen for two exact properties stated in the [formulation](../formulation/gradients/orbital-response.md#rsp-eq-007).
 
+<a id="rohf-response"></a>
+## Response of ROHF (part B2)
+
+Mathematics: [response of an ROHF determinant](../formulation/gradients/rohf-response.md). Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; not implemented. Everything of [part B](#response) holds that is not replaced here: modules, solver, thresholds, outcomes, warnings and their texts, memory. No program calls this part before part D.
+
+**Interface.** The same function and views. For `rohf` the places that part B leaves empty are filled:
+
+| Member of `ResponseOrbitals` | Content for ROHF |
+| --- | --- |
+| Common orbitals, class counts, labels | $C$ of the SCF, $n_{\mathrm c},n_{\mathrm o},n_{\mathrm v}$, species of its columns. $n_{\mathrm o}=0$ is allowed and is **not** handed to RHF |
+| Per spin | $U^{\sigma}$, $C^{\sigma}$, $\epsilon^{\sigma}$, $f^{\sigma}$, $P^{\sigma}$, $F^{\sigma}$ over AOs, frozen and active columns of $C^{\sigma}$, as in the [common reference](#spin-reference) |
+
+The densities are given for each spin. The occupied–virtual block of $D^{(0)}$ brings the singles, so that no amplitude is handed over. The result has the members of `RelaxedDensities`, $D^{\sigma}$ in $C^{\sigma}$. $\Omega$ and $\mathcal M$ are sums over the spins, as before.
+
+**Steps.**
+
+1. $D^{\sigma}_{mi}$, [`RSP-EQ-013`](../formulation/gradients/rohf-response.md#rsp-eq-013), for each spin with its own core and the gap gate of part B.
+2. $G[D']$ by one Fock build, $y^{\sigma}$, then $\mathbf y$ in the common orbitals, [`RSP-EQ-014`](../formulation/gradients/rohf-response.md#rsp-eq-014).
+3. $\check f^{\sigma}=C^{T}F^{\sigma}C$ directly from the AO matrices, not from $U^{\sigma}f^{\sigma}U^{\sigma T}$; from it the conditions $\mathbf g$ and $\hat f^{\sigma}$. The zeros of $\hat f$ are exact, and its closed–virtual blocks are one number with two signs.
+4. Solution from zero by the [symmetric solver](linear-algebra.md#symmetric-solver). One vector: the pairs vc, then vo, then oc; in each the lower class is the outer index and the upper class the fastest.
+5. $D^{\sigma}$, [`RSP-EQ-018`](../formulation/gradients/rohf-response.md#rsp-eq-018); $G[D]$ by one more build; $\mathcal X^{\sigma}$ with its AO row, $\Omega$, $\mathcal M$; the correction $2\sum zg$.
+
+**Product**, [`RSP-EQ-016`](../formulation/gradients/rohf-response.md#rsp-eq-016): $Z^{\alpha}$ and $Z^{\beta}$ are formed in the common orbitals and carried to AOs with $C$; one build of the two-electron part gives both $G^{\sigma}$; back with $C$; the two commutators with $\hat f^{\sigma}$ are matrix products. Semicanonical orbitals do not occur, and no list of orbital integrals is made. The cost is that of a UHF step.
+
+<a id="rohf-preconditioner"></a>
+**Preconditioner.** Differences of levels exist here for each **kind of pair** apart. Its operator is the one that acts in the commutator:
+
+| Pairs | Operator $h$ |
+| --- | --- |
+| vc | $\hat f^{\alpha}+\hat f^{\beta}$ |
+| vo | $\hat f^{\alpha}$ |
+| oc | $\hat f^{\beta}$ |
+
+$h$ is diagonalized once inside the upper and once inside the lower class of the pair, with levels $e_j,e_k$ and vectors $V_{\mathrm u},V_{\mathrm l}$. For the block $R$ of a remainder $M^{-1}$ returns $V_{\mathrm u}\,[(V_{\mathrm u}^{T}RV_{\mathrm l})_{jk}/\max(|e_j-e_k|,m_0)]\,V_{\mathrm l}^{T}$.
+A class that belongs to two kinds has two sets of vectors, because the two operators need not commute. $M$ is symmetric, positive and fixed during a solution. $m_0$ is that of part B until the calibration.
+The differences $e_j-e_k$ are positive under [RSP-AS-005](../derivations/gradients/rohf-response.md#rsp-as-005), which the reference has tested: a class lies inside the occupied or the virtual space of each spin in $h$, the levels of a block of a symmetric matrix lie between the extreme levels of the whole, and $\hat f$ differs from $\check f$ in no block inside a class. For vo they are at least the gap of alpha, for oc that of beta, for vc the sum of both. They can be small, and the floor limits the inverse. The magnitude keeps $M$ positive for levels in the wrong order too, which only a test hands to this routine.
+
+**Scale.** The equation is the sum over the spins of a rotation. For a closed shell given as ROHF the matrix is twice that of RHF in the same orbitals. The right-hand side is the same and the solution half at a stationary determinant; at a residual both differ from this in first order. $\tau_{\mathrm R}$, $\tau_{\mathrm S}$ and the resolution keep their values; the residual is measured in this equation.
+
+**Measured values.** $r_{\mathrm F}=\max|g_{rp}|$, not the largest $f_{ia}$; the largest element of $\sum_{\sigma}(\check{\mathcal X}^{\sigma}-\check{\mathcal X}^{\sigma T})$ and of its difference from [`RSP-EQ-118`](../derivations/gradients/rohf-response.md#rsp-eq-118); for each spin the largest antisymmetric element of $\Theta+2fD'$ inside the occupied and inside the virtual space.
+Elements between inequivalent species as in part B, with the labels of the common orbitals and $C^{T}SD^{\mathrm{AO}}SC$.
+
+**Errors**, in the places of the order of part B: (1) class counts that do not fit to the occupied numbers of the spins or to $C$, a missing $U^{\sigma}$, or densities summed over the spins: `internal_error`; (4) the gate of each spin, alpha first. No new text for a user. Empty classes and empty sets of rotations are legal; without unknowns $\mathbf z$ is empty.
+
+The warning on negative curvature is more likely than for UHF: symmetric ROHF solutions of some radicals are known to be saddle points ([numbers](../notes/mp2/m10-mp2-gradients-notes.md#gradient-drafting)). The derivative is then that of this branch. Whether an SCF at a displaced geometry stays on the branch is a matter of part E.
+
+<a id="choices-b2"></a>
+**Choices without a literature source:** the projection [`RSP-EQ-015`](../formulation/gradients/rohf-response.md#rsp-eq-015), the preconditioner, the order of the unknowns, that a closed shell keeps these equations. The scheme "response in the common orbitals, integrals over AOs" follows from the equations and the Fock build of part B. [Lauderdale et al.](../references/bibliography.md#lauderdale-1992), p. 6611, and [Watts et al.](../references/bibliography.md#watts-1993), p. 8725, describe procedures that change between both sets of orbitals in each step; they were read and are not used.
+
 <a id="later-parts"></a>
 ## What later parts add
 
 | Part | On this basis | Not decided here |
 | --- | --- | --- |
-| B2 | A third operator behind the same solver, with the places for common orbitals above | Equations and design of the ROHF response |
 | C | $D$, $\Omega$, $\mathcal M$ and the amplitudes are contracted with derivative integrals; further phases of the memory plan | The form of the two-particle weights and the interface of `scf_gradient` |
 | D | Input keys, output members, density matrices of order two | All names and limits of outputs |
 | E | $E_{\mathrm{rc}}$ and $\varepsilon_g$ in the optimizer and the Hessian; exchange of frozen orbitals | The interface of the evaluator |

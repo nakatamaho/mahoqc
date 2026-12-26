@@ -312,6 +312,14 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME symbolic-orbital-response
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_orbital_response.py)
     set_tests_properties(symbolic-orbital-response PROPERTIES LABELS "M10;response_gradient;symbolic")
+    # Orbital response of an ROHF determinant (M10 part B2, RSP-TR-009 to 017).
+    # Four tests, because of the run time: the equations at a stationary determinant, those at a residual and for a
+    # closed shell, and the derivative for a coordinate (RSP-TR-013) with up to five and with six orbitals.
+    foreach(part response residual derivative derivative-six)
+        add_test(NAME symbolic-rohf-${part}
+            COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_rohf_response.py ${part})
+        set_tests_properties(symbolic-rohf-${part} PROPERTIES LABELS "M10;response_gradient;symbolic")
+    endforeach()
     # Linear solver by minimum residuals (M10 part B, MNR-TR-001 to 006).
     add_test(NAME symbolic-minimum-residuals
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_minimum_residuals.py)

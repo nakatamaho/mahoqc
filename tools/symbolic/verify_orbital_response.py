@@ -631,9 +631,11 @@ def antisymmetric_part(label, x):
     check(f"TR-007 {label}, at a residual: it is zero inside the occupied and the virtual space", inside != 0, "control")
 
 
-def axial(seed):
+def axial(seed, coupled=False):
     """Orbitals sigma (closed), x (alpha only), y and sigma' (empty) with h and integrals that are invariant under every
-    rotation about the axis and under its mirrors, at x = 0 and in their derivatives. x and y are equivalent."""
+    rotation about the axis and under its mirrors, at x = 0 and in their derivatives. x and y are equivalent.
+    `coupled`, for verify_rohf_response.py: sigma and sigma' are coupled with opposite signs for the two spins, stationary
+    for ROHF and not for UHF."""
     numbers = random.Random(seed)
     sigma, pi, value = (0, 3), (1, 2), lambda: F(numbers.randint(1, 6), 8)
 
@@ -649,8 +651,8 @@ def axial(seed):
         for one, two in itertools.combinations_with_replacement(pairs, 2):
             put(*one, *two, value())
         for p, q in pairs:
-            # The exchange (sigma pi|pi sigma') is left out: it alone couples sigma and sigma' in one spin only.
-            y, w = value(), value() / 4 if p == q else F(0)
+            # The exchange (sigma pi|pi sigma') is left out for UHF: it alone couples sigma and sigma' in one spin only.
+            y, w = value(), value() / 4 if p == q or coupled else F(0)
             for m in pi:
                 put(p, q, m, m, y)
                 put(p, m, q, m, w)
@@ -673,7 +675,7 @@ def axial(seed):
     x.h0 = zeros(4, 4)
     for q, level in ((0, F(-9)), (1, F(-2)), (3, F(6))):
         x.h0[q][q] = level - field[ALPHA][q][q]
-    x.h0[2][2], x.h0[0][3] = x.h0[1][1], -field[ALPHA][0][3]
+    x.h0[2][2], x.h0[0][3] = x.h0[1][1], -(field[ALPHA][0][3] + field[BETA][0][3]) / 2
     x.h0[3][0] = x.h0[0][3]
     fock = [combine((1, x.h0), (1, w)) for w in field]
     x.e = [[f[q][q] for q in range(4)] for f in fock]
