@@ -1533,7 +1533,7 @@ The factor 32 is empirical: the next power of two above the largest observed val
 
 - *Also refused by the SCF with symmetry:* acetylene in 6-31G in binary128, 1.54e-31 against 1.36e-31, and the chain of 10 H in binary32. A wider type alone therefore need not help, since the limit shrinks with it. `mahoqc-mp2` and `mahoqc-ci` have the same limit and refuse with the same numbers. With symmetry off `mahoqc-scf` has a wider limit and accepts them.
 - *Two causes.* The SCF without symmetry makes its orthonormal vectors once and does not correct them; with symmetry it does, since M4. And the limit does not contain the condition number of the overlap matrix, 5.6e3 for acetylene, 3.1e4 for 10 H and 7.2e4 for butadiyne in cc-pVDZ. Recomputed in extended precision, vectors corrected once have the defects 5.1e-14 (acetylene) and 1.1e-13 (10 H), within the limits 2.7e-13 and 3.6e-13, but 1.1e-12 for butadiyne, above 4.7e-13.
-- *Consequence.* The measured defects are real, the refusals are safe, and no energy that was accepted is affected. Butadiyne cannot be run in MP2, CI or CC in binary64 with these bases. **Open:** a correction of the vectors with symmetry off and a limit with the right scale, one separate step over M4, M6, M7 and M9, which follows after M9 (owner decision, 2026-12-26).
+- *Consequence.* The measured defects are real, the refusals are safe, and no energy that was accepted is affected. Butadiyne cannot be run in MP2, CI or CC in binary64 with these bases. **Open:** a correction of the vectors with symmetry off and a limit with the right scale, one separate step over M4, M6, M7 and M9, which follows after M9 (owner decision, 2026-12-26). Both were decided on the same day; see the [plan](#metric-step).
 - *Geometries* that are not in [`regressions/molecules`](../../regressions/README.md), in angstrom, linear ones on $z$:
   - acetylene: C ±0.6013, H ±1.6644; butadiyne: C ±0.69 and ±1.90, H ±2.96; HCN: H −1.0655, C 0, N 1.1532; CO2: C 0, O ±1.16; chains of H: distances 2.0 and 1.6 **bohr** in turn, beginning with 2.0;
   - formaldehyde: C at the origin, O (0, 0, 1.2050), H (±0.9429, 0, −0.5876);
@@ -1981,3 +1981,16 @@ Not part of M9: the [limit of the metric test](#reference-metric) with symmetry 
 
 <a id="closure-open"></a>
 **Acceptance.** The owner accepted M9 on 2026-12-26, after this evidence. Nothing is open for M9; what is limited is in the table above.
+
+<a id="metric-step"></a>
+## Metric step: plan (2026-12-26)
+
+For the [planned change](../design/cc.md#metric-step), which answers the open question of the [metric test](#reference-metric).
+Not implemented yet; the table of refused molecules there stays as the record of the programs of M9.
+
+- [Weak orbital](scf.md#metric-fixtures), for RHF, UHF and ROHF, before and after the semicanonical step.
+- **Two limits, kept apart:** for an ill-conditioned spectrum a fault of the Fock reduction between
+  $a_K\max(1,\lVert B_{\sigma}\rVert_F)$ and $\tau_X\max(1,\lVert B_{\sigma}\rVert_F)$ is refused, in the library and by the independent check of the
+  [regression harness](../design/regression-harness.md#metric-step).
+- The refused molecules of the table with symmetry on and off, and displaced acetylene: accepted, energies with symmetry on and off within the [budgets](scf.md#metric-budgets).
+- Energies of all stored inputs, previous against new program, within the tolerance of the case; the five named metric and frame limits in the output of ordinary molecules unchanged.

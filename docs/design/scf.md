@@ -142,6 +142,36 @@ calibrated six RHF cases and checked cutoff behavior. [Part B](../verification/s
 and [Part C](../verification/scf.md#part-c-default-calibration) checked transfer
 to UHF and ROHF without relaxing the defaults.
 
+<a id="metric-step"></a>
+### Metric step (planned)
+
+**Planned on 2026-12-26, not yet implemented**; the text above describes the
+present program. [Derivation](../derivations/scf/hartree-fock.md#rounding-errors-of-the-retained-frame),
+[functions and limits](linear-algebra.md#metric-orthonormality),
+[verification](../verification/scf.md#metric-step).
+
+- `reduce_overlap` keeps its spectrum, cutoff, rank and its first test, every entry of
+  $X^TSX-I$ at most $8\sqrt e$. Then it corrects $X$ with `orthonormalize`, target $\tau_X/2$, with symmetry
+  on **and** off, and requires a defect of at most $\tau_X$ in the Frobenius norm. The retained and
+  dropped eigenvectors are returned as before. The step keeps the span, storing its result only to rounding.
+- [`SCF-EQ-002`](../formulation/scf/hartree-fock.md#scf-eq-002) stays the definition of $X$.
+- With symmetry on, the final test of $C^TSC-I$ uses the accurate product and $\tau_X$.
+- `Blocking` gets the member `invariance`, the value $e\operatorname{cond}_{\mathrm r}$ of the
+  [adaptation](symmetry.md#metric-step). Zero is the default and means the present limits; a value that is negative, not finite
+  or 1/4 or more is refused. The tests of forbidden blocks and of the commutators of projectors take the
+  larger of their present limit and this one ([table](symmetry.md#metric-step)).
+- **Restart.** The coordinates $X^TSC$ of the starting orbitals are formed with the accurate $SC$. The test that a copy lies in its declared species is not a
+  commutator and keeps its limit $a_{2K_{\mathrm r}}\sqrt r$, though both are in one function today.
+- `metric_limit(ScfResult)` gives $\tau_X$ from the spectrum of a result. It returns none if the retained eigenvalues are not
+  exactly those that reach the cutoff.
+- Unchanged: thresholds of convergence, the limit $8\sqrt e$ for the metric and the
+  span of a starting guess, and the ban on repairing a guess.
+
+New `numerical_failure` messages, with defect and limit where they exist: "overlap reduction: metric loss after
+the correction"; "overlap reduction: the retained overlap is too ill-conditioned
+for a metric test in this scalar type" if $\tau_X\ge1/4$; and with symmetry on "The retained overlap is too
+ill-conditioned for the symmetry tests in this scalar type" if $e\operatorname{cond}_{\mathrm r}\ge1/4$.
+
 <a id="iteration-and-final-orbitals"></a>
 ## Iteration and final orbitals
 

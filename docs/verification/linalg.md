@@ -128,3 +128,25 @@ debug builds, are compiled only where they apply.
   eigenvalues other than the diagonal case.
 - The thread-count check outside Linux.
 - Libraries other than OpenBLAS.
+
+<a id="metric-step"></a>
+## Metric step: plan (2026-12-26)
+
+For the [planned functions](../design/linear-algebra.md#metric-orthonormality); nothing here is implemented
+yet. With them `linalg` implements MahoQC equations for the first time:
+[`SCF-EQ-006`](../formulation/scf/hartree-fock.md#scf-eq-006) and
+[`SCF-EQ-104`](../derivations/scf/hartree-fock.md#scf-eq-104).
+
+- **Oracle.** Expected sums and defects are worked out by hand or in exact rational arithmetic from the stored numbers.
+- **Accurate product:** the [weak orbital](scf.md#metric-fixtures); sums that a loop in index order loses completely; both orders of size in one addition; the five terms of
+  [`SCF-EQ-110`](../derivations/scf/hartree-fock.md#scf-eq-110), which give zero and show that the
+  result is not correctly rounded; rectangular shapes, leading dimensions, empty dimensions.
+- **Correction:** a frame that needs one step and one that needs two; a step at the level of rounding that would
+  make the result worse, and a tie: the input is kept; a defect that is not finite.
+- **Norm:** entries whose squares leave the range.
+- **Limits:** both sides of the change from $a_K$ to $8e\operatorname{cond}_{\mathrm r}^{1/2}$; $n<K$, $n=K$ and one function; repeated eigenvalues, all equal included.
+  No limit for an empty spectrum, $n=0$, $n<0$ and $n>K$; for a retained zero or negative value; for descending, NaN and
+  infinite ones in retained and dropped places; for a limit of exactly 1/4; and for $Ke\ge1$, where the formula of $a_K$ would give a negative number (binary32, spectra of $2^{23}$
+  and $2^{23}+2$ ones, 32 MiB). A dropped zero or negative value is allowed.
+- **Mutations:** product error dropped, sum error dropped, second sum not added, ordinary loop in the step or in the test, $Ke\ge1$ not tested first,
+  factor and sign of the step, second step always or never, worse step kept, each term and factor of the limits.

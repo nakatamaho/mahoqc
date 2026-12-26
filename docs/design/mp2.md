@@ -137,6 +137,25 @@ is added at the end. [Private observation hooks](../../modules/posthf/src/energy
 see only completed contributions and contracted edges; no tuples or rank-four
 arrays are retained for diagnostics.
 
+<a id="metric-step"></a>
+### Metric step (planned)
+
+**Planned on 2026-12-26, not yet implemented**; the text above and below describes the
+present program. Limits and functions are those of
+[linear algebra](linear-algebra.md#metric-orthonormality).
+
+- The metric defect of the orbitals is measured with the accurate product
+  and limited by $\tau_X$ in place of $a_K$. `mp2_metric` reports the limit in use.
+- The slices use the accurate $SC$. An ordinary one can lose up to the order
+  $e\operatorname{cond}_{\mathrm r}$ and then refuse correct orbitals
+  ([`SCF-EQ-113`](../derivations/scf/hartree-fock.md#scf-eq-113)). The ordinary sums still run before it, only to find lost products and values out of range.
+- Reconstruction of the slices: $\tau_X\sqrt{K_{\mathrm r}}$ in place of $a_K\sqrt{K_{\mathrm r}}$, reported as `mp2_leakage`.
+- Projectors: the larger of $a_{2K_{\mathrm r}}$ and
+  $e\operatorname{cond}_{\mathrm r}$, times the present factors.
+- Unchanged: the limit of the off-species entries, the test for lost products in
+  every running sum, all energy gates, and the order of the checks.
+- A spectrum without a limit is `numerical_failure` "the overlap spectrum gives no metric limit in this scalar type".
+
 ## Public M4 handover
 
 Extend the [symmetry public interface](../../modules/symmetry/include/mahoqc/symmetry/species.hpp)

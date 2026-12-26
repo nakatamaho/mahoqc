@@ -10,7 +10,7 @@ project(
 # The version text is the UTC date of the commit followed by this text
 # (docs/design/input-output-schema.md, "Version text"). The closing commit of a
 # milestone changes this one line; it is stated nowhere else.
-set(MAHOQC_MILESTONE m009)
+set(MAHOQC_MILESTONE m010-dev)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -267,6 +267,12 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME symbolic-rohf
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_rohf.py)
     set_tests_properties(symbolic-rohf PROPERTIES LABELS "M3;scf;symbolic" SKIP_RETURN_CODE 77)
+    # The metric step after M9: rounding errors of the retained frame and of
+    # the actions in it (SCF-TR-001 to 006, SYM-TR-001 to 003).
+    add_test(NAME symbolic-metric
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_metric.py)
+    set_tests_properties(symbolic-metric PROPERTIES LABELS "M3;M4;scf;symmetry;symbolic"
+                         SKIP_RETURN_CODE 77)
     # The symbolic verification of the derivative integrals of milestone M5
     # part A (docs/verification/gradients.md, "Mathematical correctness").
     add_test(NAME symbolic-derivative-integrals

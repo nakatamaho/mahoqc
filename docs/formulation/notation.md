@@ -412,6 +412,27 @@ As orbital indices $A,B,C,D$ are not nuclei and $K,L$ are not dimensions; $R$ an
 unlike the virtual ones of the [M6 symbols](#mp2-notation), and $X$ is not the orthogonalizer. The operator $P(\cdot)$ always
 has its arguments. $\Omega$ with amplitude indices is a residual. $\mathcal D$ is not the determinant space of M7 and M8.
 
+<a id="metric-notation"></a>
+## Rounding errors in the overlap metric
+
+These symbols serve the [metric step](../derivations/scf/hartree-fock.md#rounding-errors-of-the-retained-frame) after M9. No equation is added here.
+
+| Symbol | Meaning |
+| --- | --- |
+| $e$, $\varepsilon_p$ | Spacing at one $2^{1-p}$ and unit roundoff $e/2=2^{-p}$ of a $p$-bit type, as in M4 |
+| $\varepsilon_{[m]}$ | Accumulated relative error of $m$ roundings, $m\varepsilon_p/(1-m\varepsilon_p)$ for $m\varepsilon_p<1$ |
+| $\mathrm{fl}(\cdot)$; $\bar M$, $\bar s$ | Value computed in the working type; computed matrix or number |
+| $\lvert M\rvert$; $\lvert M\rvert\le\lvert N\rvert$ | Matrix of the magnitudes of the entries; inequality for every entry |
+| $\lVert\cdot\rVert_2$, $\lVert\cdot\rVert_{\mathrm F}$ | Spectral and Frobenius norm |
+| $s_{\min}$, $s_{\max}$; $\bar s_{\min}$, $\bar s_{\max}$ | Smallest and largest **retained** overlap eigenvalue; the computed ones |
+| $\operatorname{cond}_{\mathrm r}$ | Condition number $s_{\max}/s_{\min}$ of the retained overlap; in programs from the computed eigenvalues |
+| $\Delta_C$ | Metric defect $C^TSC-I$ of a matrix $C$ of AO columns, $X$ included |
+| $\Delta_V$ | Defect $V^TV-I$ of a matrix $V$ in orthonormal coordinates |
+| $a_q$, $\tau_X$ | Limits of the design, not mathematical bounds: [arithmetic gate](../design/symmetry.md#arithmetic-gates) and [limit of the metric defect](../design/linear-algebra.md#metric-orthonormality) |
+
+The subscript of a defect names a matrix; $\Delta$ without one or with orbital indices keeps its other meanings. The condition number is not
+written $\kappa$, an AO index, and the accumulated error not $\gamma$, a density matrix. $u,v$ label retained modes here, as in the SCF.
+
 ## Summation convention
 
 MahoQC documentation MUST NOT assume Einstein summation by default. Sums SHOULD be written explicitly, for example
@@ -576,6 +597,8 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 | Hermite Coulomb integral | $\mathcal R^{(n)}_{tuv}$ | $R_{tuv}$ ([Helgaker, Jørgensen, and Olsen (2000)](../references/bibliography.md#helgaker-jorgensen-olsen-mest), Eq. (9.9.9)); MahoQC uses $R$ for positions and distances |
 
 ## Revision history
+
+- 2026-12-26: section [Rounding errors in the overlap metric](#metric-notation) for the step between M9 and M10. No equation changes.
 
 - 2026-12-24: section [Coupled cluster](#cc-notation) for M9. No equation changes.
 

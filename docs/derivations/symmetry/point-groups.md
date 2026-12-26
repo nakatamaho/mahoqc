@@ -21,6 +21,10 @@ intermediate identities have their own anchors.
 | [`SYM-EQ-108`](#sym-eq-108) | Continuous frequency selection | [`SYM-EQ-108`](#sym-eq-108) |
 | [`SYM-EQ-109`](#sym-eq-109) | Two-electron covariance by contraction | [`SYM-EQ-109`](#sym-eq-109) |
 | [`SYM-EQ-110`](#sym-eq-110) | Real commutant of paired characters | [`SYM-EQ-110`](#sym-eq-110) |
+| [`SYM-EQ-111`](#sym-eq-111) | Orthogonality defect of an action in a stored frame | [`SYM-EQ-111`](#sym-eq-111) |
+| [`SYM-EQ-112`](#sym-eq-112) | Magnification of a missing invariance of the overlap | [`SYM-EQ-112`](#sym-eq-112) |
+| [`SYM-EQ-113`](#sym-eq-113) | The same for an operator | [`SYM-EQ-113`](#sym-eq-113) |
+| [`SYM-EQ-114`](#sym-eq-114) | Commutator of an invariant projector with a stored action | [`SYM-EQ-114`](#sym-eq-114) |
 
 ## A. Operations and projection
 
@@ -545,3 +549,120 @@ is symmetric, and preserves every other one's sign spaces. Simultaneous
 diagonalization leaves only real one-dimensional irreducibles. In three
 dimensions the diagonal signs form D2h; choosing descent rather than
 rejecting aufbau is owner policy, not a consequence of covariance. See the [checks](../../verification/symmetry.md).
+
+<a id="actions-in-a-stored-frame"></a>
+## Actions in a stored frame
+
+[`SYM-EQ-009`](../../formulation/symmetry/point-groups.md#sym-eq-009) holds for
+exact invariance and an exact frame. Stored matrices satisfy both only nearly.
+This section gives the exact replacement, with the
+[metric notation](../../formulation/notation.md#metric-notation).
+
+- <a id="sym-as-001"></a>**`SYM-AS-001` (stored data).** $S$ and an operator $O$
+  are the stored symmetric matrices, $T_g$ and $X$ any stored real matrices.
+  $A_g$ and the products below are exact products of these; the errors of
+  computing them come on top ([`SCF-EQ-109`](../scf/hartree-fock.md#scf-eq-109),
+  [`SCF-EQ-110`](../scf/hartree-fock.md#scf-eq-110)).
+
+Let $A_g=X^TST_gX$ and $L_g=T_gX-XA_g$, and let
+$N_g=T_g^TST_g-S$ be the missing invariance of the stored overlap. Expand
+$L_g^TSL_g$ and use $X^TST_gX=A_g$ twice:
+
+<a id="sym-eq-111"></a>
+**Equation `SYM-EQ-111`**
+
+$$
+A_g^TA_g-I=X^TN_gX+\Delta_X+A_g^T\Delta_XA_g-L_g^TSL_g.
+$$
+
+It holds also with dropped modes, and becomes the statement of
+[`SYM-EQ-009`](../../formulation/symmetry/point-groups.md#sym-eq-009) for $N_g=0$, $\Delta_X=0$ and
+$L_g=0$. At full rank $\Delta_X=0$ alone gives $XX^TS=I$ and so $L_g=0$, for **any** $S$: the
+leakage does not see the missing invariance. The first term does. For columns
+in the exact retained span
+
+<a id="sym-eq-112"></a>
+**Equation `SYM-EQ-112`**
+
+$$
+\|X^TN_gX\|_{\mathrm F}\le\|X\|_2^2\|N_g\|_{\mathrm F}
+\le(1+\|\Delta_X\|_2)\frac{\|N_g\|_{\mathrm F}}{s_{\min}}.
+$$
+
+This bounds **one term** of [`SYM-EQ-111`](#sym-eq-111), the contribution of the missing invariance. If rounding of the
+integrals and of the stored $T_g$ leaves $\|N_g\|_{\mathrm F}$ of order $es_{\max}$, this contribution is of order
+$e\operatorname{cond}_{\mathrm r}$, and no correction of $X$ removes it. The factor in this order depends on the basis and the group and is not bounded here.
+The whole defect also contains $\Delta_X$, $A_g^T\Delta_XA_g$ and the leakage, which need tests of their own. Example: for
+$S=I$ in two dimensions, $X$ the first unit vector and $T_g$ the exchange of the two, $N_g=0$ and $\Delta_X=0$, but $A_g=0$ and the defect is $-1$.
+
+*Operators.* For the Fock or another operator put $f=X^TOX$ and
+$N_g^{O}=T_g^TOT_g-O$. Insert $XA_g=T_gX-L_g$ into $A_g^TfA_g$:
+
+<a id="sym-eq-113"></a>
+**Equation `SYM-EQ-113`**
+
+$$
+A_g^TfA_g-f=X^TN_g^{O}X-L_g^TOT_gX-X^TT_g^TOL_g+L_g^TOL_g.
+$$
+
+Without leakage only the first term remains, bounded as in
+[`SYM-EQ-112`](#sym-eq-112) under the same condition. At full rank with an exact frame $O=SXfX^TS$, hence
+$\|O\|_2\le s_{\max}\|f\|_2$: an error of $O$ of order $e\|O\|_2$ appears in the
+frame relative to $f$ with the same order $e\operatorname{cond}_{\mathrm r}$. If the $A_g$ are the exact
+matrices of a representation, the average of $A_g^TfA_g$ over the group has no
+block between inequivalent species. A forbidden block of $f$ is then the
+corresponding block of $f-A_g^TfA_g$, averaged, and not larger than the largest of them.
+
+*Projectors.* Let $U$ be the retained transform, square and orthogonal, and $D(g)$ the exact
+real representation matrices in the order of its species, rows and copies. Write
+$A_g=UD(g)U^T+B_g$. A projector $\Pi=U\pi U^T$ onto whole copies has
+$D(g)\pi=\pi D(g)$. Then $UD(g)U^T$ commutes with $\Pi$ because $U^TU=I$, therefore
+
+<a id="sym-eq-114"></a>
+**Equation `SYM-EQ-114`**
+
+$$
+[A_g,\Pi]=[B_g,\Pi],\qquad \|[A_g,\Pi]\|_{\mathrm F}\le2\|B_g\|_2\|\Pi\|_{\mathrm F}.
+$$
+
+The projector is exactly invariant, but the stored action is not exactly a
+representation: $\|A_g^TA_g-I\|_2\le2\|B_g\|_2+\|B_g\|_2^2$, so
+$B_g$ has at least about half the size of the defect in
+[`SYM-EQ-111`](#sym-eq-111). The same $B_g$ enters when partner rows are made
+from the first row with the stored actions. For the generators of a
+continuous group the products above change, but the argument is the same: the
+error of the stored overlap enters as $X^T(\cdot)X$.
+
+These statements explain the scale of the limits in the
+[design](../../design/symmetry.md#metric-step). They do not prove those limits.
+[`verify_metric.py`](../../../tools/symbolic/verify_metric.py) (CTest `symbolic-metric`)
+proves the first two identities for general matrices of small order. For the third it checks one representation and one frame
+with a general $A_g$; the proof for all of them is the line above it.
+
+```text
+SYM-TR-001
+
+From: definitions of A_g, L_g, N_g and the defect of X
+To: SYM-EQ-111
+Assumptions: SYM-AS-001; three functions, two columns
+Verification: tools/symbolic/verify_metric.py (exact)
+```
+
+```text
+SYM-TR-002
+
+From: SYM-EQ-111 definitions, symmetric O
+To: SYM-EQ-113
+Assumptions: SYM-AS-001; three functions, two columns
+Verification: tools/symbolic/verify_metric.py (exact)
+```
+
+```text
+SYM-TR-003
+
+From: D(g) pi = pi D(g)
+To: SYM-EQ-114 (the identity)
+Assumptions: orthogonal U; proved in the text
+Verification: tools/symbolic/verify_metric.py (exact, for one rational U, one rational
+rotation D repeated on two copies, any symmetric matrix over the copies, general A_g)
+```

@@ -15,6 +15,17 @@ that do not themselves specify implementation have local canonical anchors.
 | [`RHF-EQ-102`](#rhf-eq-102) | Constrained first variation of the RHF energy | [`RHF-EQ-102`](#rhf-eq-102) |
 | [`UHF-EQ-101`](#uhf-eq-101) | Independent constrained first variations | [`UHF-EQ-101`](#uhf-eq-101) |
 | [`SCF-EQ-102`](#scf-eq-102) | Energy derivative paired with a commutator | [`SCF-EQ-102`](#scf-eq-102) |
+| [`SCF-EQ-103`](#scf-eq-103) | Defect of the frame formed from computed eigenvectors | [`SCF-EQ-103`](#scf-eq-103) |
+| [`SCF-EQ-111`](#scf-eq-111) | Norm of that defect | [`SCF-EQ-111`](#scf-eq-111) |
+| [`SCF-EQ-112`](#scf-eq-112) | Residual of a backward stable eigensolver | [`SCF-EQ-112`](#scf-eq-112) |
+| [`SCF-EQ-109`](#scf-eq-109) | Ordinary sums and matrix products in rounded arithmetic | [`SCF-EQ-109`](#scf-eq-109) |
+| [`SCF-EQ-104`](#scf-eq-104) | Sum with carried rounding errors, exact identity | [`SCF-EQ-104`](#scf-eq-104) |
+| [`SCF-EQ-110`](#scf-eq-110) | Error of the sum with carried rounding errors | [`SCF-EQ-110`](#scf-eq-110) |
+| [`SCF-EQ-113`](#scf-eq-113) | Error of the measured defect | [`SCF-EQ-113`](#scf-eq-113) |
+| [`SCF-EQ-105`](#scf-eq-105) | Correction step with an inexact defect | [`SCF-EQ-105`](#scf-eq-105) |
+| [`SCF-EQ-106`](#scf-eq-106) | Errors of storing the step and of a lift | [`SCF-EQ-106`](#scf-eq-106) |
+| [`SCF-EQ-107`](#scf-eq-107) | Change of the Gram matrix by errors of the coefficients or the overlap | [`SCF-EQ-107`](#scf-eq-107) |
+| [`SCF-EQ-108`](#scf-eq-108) | Response of a determinant energy to a metric defect | [`SCF-EQ-108`](#scf-eq-108) |
 | [`ROH-EQ-101`](#roh-eq-101) | Shared rotation component of the derivative | [`ROH-EQ-101`](#roh-eq-101) |
 | [`ROH-EQ-102`](#roh-eq-102) | Half-closed-shell exchange coupling translation | [`ROH-EQ-102`](#roh-eq-102) |
 | [`UHF-EQ-102`](#uhf-eq-102) | Spin-raising norm as a sum over beta holes | [`UHF-EQ-102`](#uhf-eq-102) |
@@ -166,6 +177,348 @@ are scalars. But $DS$ and $SD$ both have diagonal entries $1,0$ in the
 full overlap eigenbasis. Thus $FDS-SDF$ has off-diagonal entries $-1,1$.
 The dropped direction is coupled to the occupied orbital, but is not an
 allowed variation.
+
+<a id="rounding-errors-of-the-retained-frame"></a>
+## Rounding errors of the retained frame
+
+This section explains why a stored frame $X$ misses $X^TSX=I$, what the step
+[`SCF-EQ-006`](../../formulation/scf/hartree-fock.md#scf-eq-006) can repair, and
+what remains. It proves bounds with their dimension factors. It does not give
+the limits at which a program refuses a frame: those are empirical and
+belong to the [design](../../design/linear-algebra.md#metric-orthonormality).
+The [notes](../../notes/scf/m3-scf-notes.md#metric-step) compare the results
+with the sources.
+
+**Symbols** are those of the [metric notation](../../formulation/notation.md#metric-notation):
+spacing $e$ and unit roundoff $\varepsilon_p=e/2$, computed values, norms, $|M|$, defects $\Delta$ with a subscript,
+$s_{\min}$, $s_{\max}$, $\operatorname{cond}_{\mathrm r}$ and $\varepsilon_{[m]}$. The indices $u,v$ label retained modes, and $\nu$
+counts the terms of a sum.
+
+**Assumptions**
+
+- <a id="scf-as-001"></a>**`SCF-AS-001` (rounding).** Binary arithmetic with
+  $p$ bits. Every addition, subtraction, product, quotient, square root and fused
+  multiply-add returns the exact result rounded to nearest, ties to even. The compiler neither reorders nor contracts operations.
+  Every $m$ below satisfies $m\varepsilon_p<1$.
+- <a id="scf-as-002"></a>**`SCF-AS-002` (range).** No overflow and no loss by underflow: every
+  rounded result, quotients included, has a relative error of at most $\varepsilon_p$, and the
+  rounding error of every product and sum below is a number of the type. Gradual underflow alone does
+  not ensure this: half of the smallest positive number rounds to zero.
+- <a id="scf-as-003"></a>**`SCF-AS-003` (metric).** $S$ is the stored matrix,
+  symmetric and positive semidefinite; the retained eigenvalues are positive.
+  Errors of the integrals in $S$ are not errors of the frame and enter only
+  through [`SCF-EQ-107`](#scf-eq-107).
+- <a id="scf-as-004"></a>**`SCF-AS-004` (eigensolver).** The eigensolver is
+  backward stable: its result is close to the exact eigensystem of a matrix
+  close to $S$, in the sense of [`SCF-EQ-112`](#scf-eq-112). The size of the
+  two errors is of order $\varepsilon_p$ with a factor that depends on $K$ and is **not known**.
+- <a id="scf-as-005"></a>**`SCF-AS-005` (regime of the orders).** Statements with the words "of order" or "to first order"
+  compare types of growing precision at fixed dimensions and a fixed spectrum. They need errors small against one,
+  computed $\bar s_{\min}$ and $\bar s_{\max}$ close to the exact ones, and columns in the exact retained
+  span. The equations and the bounds do not need this unless they say so.
+
+### Origin of the defect
+
+Let $\bar U$ hold the computed eigenvectors of the retained modes and
+$\Sigma=\operatorname{diag}(\bar s_{\mathrm r})$ the computed eigenvalues. Define
+the residual $R_U=S\bar U-\bar U\Sigma$ and $\Delta_U=\bar U^T\bar U-I$. Insert
+$S\bar U=\bar U\Sigma+R_U$ into the Gram matrix of $X_0=\bar U\Sigma^{-1/2}$:
+
+<a id="scf-eq-103"></a>
+**Equation `SCF-EQ-103`**
+
+$$
+X_0^TSX_0-I=\Sigma^{-1/2}\left(\Delta_U\Sigma+\bar U^TR_U\right)\Sigma^{-1/2}.
+$$
+
+This is exact for any $\bar U$ and any positive $\Sigma$. In the first term the
+entry $uv$ of $\Delta_U$ is multiplied by $(\bar s_v/\bar s_u)^{1/2}$, in the
+second that of $\bar U^TR_U$ by $(\bar s_u\bar s_v)^{-1/2}$. Hence
+
+<a id="scf-eq-111"></a>
+**Equation `SCF-EQ-111`**
+
+$$
+\|\Delta_{X_0}\|_{\mathrm F}\le\left(\frac{\bar s_{\max}}{\bar s_{\min}}\right)^{1/2}\|\Delta_U\|_{\mathrm F}
++\frac{\|\bar U\|_2\|R_U\|_{\mathrm F}}{\bar s_{\min}}.
+$$
+
+For a backward stable solver write $\bar U=Q+Z_U$, where the columns of $Q$ are
+exactly orthonormal and $(S+M)Q=Q\Sigma$ with a symmetric $M$. Then
+
+<a id="scf-eq-112"></a>
+**Equation `SCF-EQ-112`**
+
+$$
+R_U=-MQ+SZ_U-Z_U\Sigma,\qquad
+\|R_U\|_{\mathrm F}\le\|M\|_{\mathrm F}+(\|S\|_2+\|\Sigma\|_2)\|Z_U\|_{\mathrm F},\qquad
+\|\Delta_U\|_{\mathrm F}\le2\|Z_U\|_{\mathrm F}+\|Z_U\|_{\mathrm F}^2.
+$$
+
+With $\|Z_U\|_{\mathrm F}$ of order $\varepsilon_p$ and $\|M\|_{\mathrm F}$ of
+order $\varepsilon_ps_{\max}$ the residual gives, under [`SCF-AS-005`](#scf-as-005), a defect of order
+$\varepsilon_p\operatorname{cond}_{\mathrm r}$, the lost orthogonality one of
+order $\varepsilon_p\operatorname{cond}_{\mathrm r}^{1/2}$ only, both times the
+unknown factor of [`SCF-AS-004`](#scf-as-004). The bound need not be reached.
+Backward stability does **not** ensure the regime near a very small retained eigenvalue: for $S=\operatorname{diag}(1,\varepsilon_p)$
+with exact eigenvectors and the computed second eigenvalue $\varepsilon_p^2$, an error below $\varepsilon_p$, the
+defect is $1/\varepsilon_p-1$. Such a frame is refused.
+Taking the root and dividing changes each entry of $X_0$ by at most a relative
+$2\varepsilon_p/(1-2\varepsilon_p)$; [`SCF-EQ-107`](#scf-eq-107) gives the effect.
+
+### Products and sums
+
+A product of $m$ factors, each between $1-\varepsilon_p$ and $1+\varepsilon_p$, differs from
+one by at most $(1+\varepsilon_p)^m-1$. Bernoulli's inequality for $(1-\varepsilon_p)^m$ and
+$1+\varepsilon_p\le(1-\varepsilon_p)^{-1}$ bound this by $\varepsilon_{[m]}$ below. In a sum of
+$m$ products no term passes more than $m$ roundings, in any order of addition.
+So for an ordinary product of matrices with contracted length $m$
+
+<a id="scf-eq-109"></a>
+**Equation `SCF-EQ-109`**
+
+$$
+\varepsilon_{[m]}=\frac{m\varepsilon_p}{1-m\varepsilon_p},\qquad
+|\mathrm{fl}(AB)-AB|\le\varepsilon_{[m]}|A||B|.
+$$
+
+The bound is relative to $|A||B|$, not to $AB$. The columns $x_v$ of a frame with a small
+$s_v$ are long, but $Sx_v$ is short: the sum cancels, and the error does not.
+
+Now carry the errors along. For the sum of the terms $a_{\nu}x_{\nu}$, $\nu=1,\ldots,m$,
+let $p_{\nu}=\mathrm{fl}(a_{\nu}x_{\nu})$, $c_0=0$ and $c_{\nu}=\mathrm{fl}(c_{\nu-1}+p_{\nu})$ be the
+rounded products and partial sums, with the errors
+$r_{\nu}=a_{\nu}x_{\nu}-p_{\nu}$ and $q_{\nu}=c_{\nu-1}+p_{\nu}-c_{\nu}$. Adding these definitions, the
+partial sums cancel in pairs:
+
+<a id="scf-eq-104"></a>
+**Equation `SCF-EQ-104`**
+
+$$
+\sum_{\nu=1}^ma_{\nu}x_{\nu}=c_m+\sum_{\nu=1}^m(q_{\nu}+r_{\nu}).
+$$
+
+By [`SCF-AS-001`](#scf-as-001) and [`SCF-AS-002`](#scf-as-002) every $r_{\nu}$ and
+$q_{\nu}$ is itself a number of the type and can be computed without error. The
+accurate product adds $\mathrm{fl}(q_{\nu}+r_{\nu})$ in a second sum of the same
+precision, in the order of $\nu$, and adds the result $\bar c$ to $c_m$ at the end.
+
+*Error.* Put $y=\sum_{\nu}a_{\nu}x_{\nu}$, $z=\sum_{\nu}|a_{\nu}x_{\nu}|$ and
+$g_m=(1+\varepsilon_p)^m-1$. The rounded products have magnitudes that add up to at
+most $(1+\varepsilon_p)z$. The first addition is exact, and
+the exact sum in addition $\nu\ge2$ is at most $(1+\varepsilon_p)^{\nu-2}(1+\varepsilon_p)z$ in magnitude, so
+the $q_{\nu}$ add up to at most
+$((1+\varepsilon_p)^{m-1}-1)(1+\varepsilon_p)z$ and the $r_{\nu}$ to at most
+$\varepsilon_pz$; together at most $g_mz$. The second sum has at most $m$
+roundings per term and misses its exact value by at most $g_m^2z$. The last
+addition is one rounding of $c_m+\bar c$. For $t=m\varepsilon_p<1$ one has
+$g_m\le\mathrm e^t-1\le t/(1-t/2)$, the last because $j!\ge2^{j-1}$ in the exponential series, and $(1+\varepsilon_p)^{1/2}\le1+t/2$, therefore
+$(1+\varepsilon_p)^{1/2}g_m\le t/(1-t)=\varepsilon_{[m]}$, and
+
+<a id="scf-eq-110"></a>
+**Equation `SCF-EQ-110`**
+
+$$
+|\mathrm{fl}(c_m+\bar c)-y|\le\varepsilon_p|y|+(1+\varepsilon_p)g_m^2z\le\varepsilon_p|y|+\varepsilon_{[m]}^2z.
+$$
+
+The first term is the rounding of the result, the second is quadratic in $\varepsilon_p$. The result is **not** the exact sum
+rounded once: the second sum is rounded too. For the terms
+$1,\varepsilon_p,\varepsilon_p^2,-1,-\varepsilon_p$ it returns zero instead
+of $\varepsilon_p^2$ (with ties to even, as assumed).
+
+### Measured defect
+
+Let $\bar Y$ be the accurate product $SX$ and form $X^T\bar Y$ by an ordinary
+product. The two errors, with
+$\varepsilon_{[K]}+\varepsilon_p+\varepsilon_{[K]}\varepsilon_p\le\varepsilon_{[K+1]}$, give
+
+<a id="scf-eq-113"></a>
+**Equation `SCF-EQ-113`**
+
+$$
+|\mathrm{fl}(X^T\bar Y)-X^TSX|\le\varepsilon_{[K+1]}|X|^T|SX|+(1+\varepsilon_{[K]})\varepsilon_{[K]}^2|X|^T|S||X|.
+$$
+
+Subtracting one is exact for a diagonal element between $1/2$ and $2$. With an
+ordinary first product the factor $\varepsilon_{[K]}^2$ becomes
+$\varepsilon_{[K]}$. That is the whole difference, and it decides:
+
+- For exact columns $x_v$ of [`SCF-EQ-002`](../../formulation/scf/hartree-fock.md#scf-eq-002),
+  $\|x_v\|_2=s_v^{-1/2}$ and $\|Sx_v\|_2=s_v^{1/2}$. The entry $uv$ of $|X|^T|SX|$ is at most
+  $(s_v/s_u)^{1/2}$ and its Frobenius norm at most
+  $(\sum_vs_v\sum_us_u^{-1})^{1/2}\le K_{\mathrm r}\operatorname{cond}_{\mathrm r}^{1/2}$.
+- The entry of $|X|^T|S||X|$ is at most $\||S|\|_2(s_us_v)^{-1/2}$ and the
+  Frobenius norm at most
+  $\||S|\|_2\sum_us_u^{-1}\le K^{1/2}K_{\mathrm r}\operatorname{cond}_{\mathrm r}$.
+- For another orthonormal frame of the same space $\|X\|_{\mathrm F}^2$ and $\|SX\|_{\mathrm F}^2$
+  are the same sums, and the norms keep their bounds; single entries need not.
+- A stored frame close to such a frame changes these numbers only in higher order. For any other stored $X$
+  only [`SCF-EQ-113`](#scf-eq-113) itself holds, and the test may refuse it.
+
+So, under [`SCF-AS-005`](#scf-as-005), the ordinary product measures a defect only to the order
+$\varepsilon_p\operatorname{cond}_{\mathrm r}$, as large as the defect that
+[`SCF-EQ-111`](#scf-eq-111) allows. The accurate product measures it to the order
+$\varepsilon_p\operatorname{cond}_{\mathrm r}^{1/2}$, as long as
+$\varepsilon_{[K]}(K\operatorname{cond}_{\mathrm r})^{1/2}$ is small. The ordinary **second**
+product is therefore good enough, but not free of the condition number.
+
+### One step in rounded arithmetic
+
+Let the measured defect be $\Delta_X+Z$, where $Z$ need not be symmetric. Put
+$W=\tfrac12\Delta_X-\tfrac12\Delta_X^2$. Since
+$(I+\Delta_X)(I-\tfrac12\Delta_X)=I+W$, expansion of the
+Gram matrix of $X'=X(I-\tfrac12(\Delta_X+Z))$ gives exactly
+
+<a id="scf-eq-105"></a>
+**Equation `SCF-EQ-105`**
+
+$$
+\Delta_{X'}=-\tfrac34\Delta_X^2+\tfrac14\Delta_X^3-\tfrac12(Z+Z^T)
+-\tfrac12(Z^TW+WZ)+\tfrac14Z^T(I+\Delta_X)Z.
+$$
+
+For $Z=0$ this is [`SCF-EQ-006`](../../formulation/scf/hartree-fock.md#scf-eq-006).
+To first order the symmetric part of the measuring error is what remains; a
+second step replaces it by a new one of the same size. Repeating the step
+with an ordinary product is therefore no remedy. The part from $\Delta_X$ alone is not removed by a second step but
+falls from order $\|\Delta_X\|^2$ to order $\|\Delta_X\|^4$. It is negligible once it is small against the measuring error,
+which needs a small defect to begin with.
+
+The step must also be stored. Form $\bar B=\mathrm{fl}(X\bar\Delta)$ with the measured
+$\bar\Delta$ first and then $\bar X'=\mathrm{fl}(X-\tfrac12\bar B)$; halving is
+exact. Later a lift $\bar C=\mathrm{fl}(XV)$ gives orbitals from eigenvectors $V$
+in the frame. Then
+
+<a id="scf-eq-106"></a>
+**Equation `SCF-EQ-106`**
+
+$$
+|\bar X'-X(I-\tfrac12\bar\Delta)|\le\varepsilon_p|X(I-\tfrac12\bar\Delta)|
++\tfrac12(1+\varepsilon_p)\varepsilon_{[K_{\mathrm r}]}|X||\bar\Delta|,\qquad
+|\bar C-XV|\le\varepsilon_{[K_{\mathrm r}]}|X||V|.
+$$
+
+The exact product $XV$ has the defect $V^T\Delta_XV+\Delta_V$. For the effect
+of errors, add $Z_C$ to $C$ or $Z_S$ to $S$:
+
+<a id="scf-eq-107"></a>
+**Equation `SCF-EQ-107`**
+
+$$
+\Delta_{C+Z_C}=\Delta_C+C^TSZ_C+Z_C^TSC+Z_C^TSZ_C,\qquad
+C^T(S+Z_S)C-I=\Delta_C+C^TZ_SC.
+$$
+
+With $t=\|S^{1/2}Z_C\|_{\mathrm F}\le\|S\|_2^{1/2}\|Z_C\|_{\mathrm F}$ the first change is at most
+$2t(1+\|\Delta_C\|_2)^{1/2}+t^2$ in the Frobenius norm. (If rounding makes a dropped eigenvalue slightly negative,
+this holds for $C$ in the exact retained span with $t=\|S\|_2^{1/2}\|Z_C\|_{\mathrm F}$.) For columns in that span
+$\|C\|_2^2$ is at most $(1+\|\Delta_C\|_2)/s_{\min}$, and the second change at most this times
+$\|Z_S\|_{\mathrm F}$: rounded integrals change the true metric by the order
+$\varepsilon_p\operatorname{cond}_{\mathrm r}$. No correction of $X$ removes that error of the input.
+An error $Z_C$ need not show in the defect at all: if $C^TSZ_C$ is
+antisymmetric, the first order vanishes, as for a rotation among the orbitals. A component of $C$ along an
+eigenvector of $S$ with eigenvalue zero never shows, however large: a small defect does not prove that the columns
+lie in the retained span.
+
+**What remains** of errors made after $S$ was stored. Assume [`SCF-AS-005`](#scf-as-005) and a corrected
+frame. The step keeps the span exactly; storing its rounded entries does not, but the added components are of the size
+$\varepsilon_p$ relative to the entries. The storage term is, to first order, at most
+$2\varepsilon_p(s_{\max}\sum_us_u^{-1})^{1/2}$. Here $s_{\max}\sum_us_u^{-1}$ lies between
+$\operatorname{cond}_{\mathrm r}$ and $K_{\mathrm r}\operatorname{cond}_{\mathrm r}$: it grows with the
+**number** of small eigenvalues. The lift gives the same with
+$\varepsilon_{[K_{\mathrm r}]}\|V\|_{\mathrm F}$ in place of $\varepsilon_p$, and adds $\Delta_V$.
+All these bounds after an accurate step are of the order
+$\varepsilon_p\operatorname{cond}_{\mathrm r}^{1/2}$ with factors that depend on
+the dimensions. They are upper bounds, not a floor: if $S$ is diagonal with powers of
+four, the stored frame can be exact. They also do not prove any limit with a fixed
+factor: for 256 equal pairs of functions with overlap $1-2^{-25}$ the storage bound
+is $16e(\operatorname{cond}_{\mathrm r}+1)^{1/2}$, and the
+[symbolic program](#metric-verification) gives orthonormal vectors whose rounding
+to binary64 alone leaves a defect of $9.4e\operatorname{cond}_{\mathrm r}^{1/2}$.
+
+### Response of the energy
+
+Compare orbitals $C$ with the orthonormal frame $C_0=C(I+\Delta_C)^{-1/2}$ of the
+same space; to first order $C=C_0(I+\tfrac12\Delta_C)$. Take the
+closed-shell energy [`RHF-EQ-001`](../../formulation/scf/hartree-fock.md#rhf-eq-001)
+with $P=2C_{\mathrm c}C_{\mathrm c}^T$ from the unnormalized columns, and let $F$ be the Fock matrix of $C_0$.
+From $\delta E=\operatorname{Tr}(F\delta P)$
+
+<a id="scf-eq-108"></a>
+**Equation `SCF-EQ-108`**
+
+$$
+\delta E=2\sum_i\sum_p(\Delta_C)_{pi}(C_0^TFC_0)_{pi}=2\sum_i\epsilon_i(\Delta_C)_{ii},
+$$
+
+the last form for canonical $C_0$. So $|\delta E|\le2(\sum_i\epsilon_i^2)^{1/2}\|\Delta_C\|_{\mathrm F}$ with the defect of the
+occupied columns; low orbitals have the larger weights. The formula holds wherever the energy is evaluated from such
+columns as they are, an SCF energy from the density $P$ included. It does not bound the error of correlated energies,
+where small denominators and the response of amplitudes come in.
+
+<a id="metric-verification"></a>
+### Verification of these transformations
+
+[`verify_metric.py`](../../../tools/symbolic/verify_metric.py) (CTest
+`symbolic-metric`) proves the identities as identities of polynomials, for the orders named below. The
+inequalities are proved above by hand. The program checks [`SCF-EQ-106`](#scf-eq-106), [`SCF-EQ-109`](#scf-eq-109) to
+[`SCF-EQ-111`](#scf-eq-111) and [`SCF-EQ-113`](#scf-eq-113) on examples in rational arithmetic, with roots enclosed between two
+rational numbers; the lift in [`SCF-EQ-106`](#scf-eq-106) is covered as an ordinary product. [`SCF-EQ-112`](#scf-eq-112) is proved in the text only.
+
+```text
+SCF-TR-001
+
+From: SCF-EQ-002, SCF-EQ-107
+To: SCF-EQ-006
+Assumptions: symmetric defect of any order
+Verification: tools/symbolic/verify_metric.py (exact)
+```
+
+```text
+SCF-TR-002
+
+From: SCF-EQ-006
+To: SCF-EQ-105
+Assumptions: symmetric defect and general measuring error of any order
+Verification: tools/symbolic/verify_metric.py (exact, letters that do not commute)
+```
+
+```text
+SCF-TR-003
+
+From: S U = U Sigma + R_U
+To: SCF-EQ-103
+Assumptions: symmetric S, positive Sigma; three functions, two columns
+Verification: tools/symbolic/verify_metric.py (exact)
+```
+
+```text
+SCF-TR-004
+
+From: definitions of the rounded products, partial sums and their errors
+To: SCF-EQ-104
+Assumptions: five terms; any number by induction, because the sum telescopes
+Verification: tools/symbolic/verify_metric.py (exact)
+```
+
+```text
+SCF-TR-005
+
+From: definition of the metric defect
+To: SCF-EQ-107 and the defect of a lift
+Assumptions: symmetric S; three functions, two columns
+Verification: tools/symbolic/verify_metric.py (exact)
+```
+
+```text
+SCF-TR-006
+
+From: RHF-EQ-001
+To: SCF-EQ-108, first form; the canonical form follows by hand
+Assumptions: real integrals with their permutations; three orbitals, two occupied
+Verification: tools/symbolic/verify_metric.py (exact)
+```
 
 <a id="rohf-high-spin-determinant-and-the-single-coupling-operator"></a>
 ## ROHF: high-spin determinant and the single coupling operator

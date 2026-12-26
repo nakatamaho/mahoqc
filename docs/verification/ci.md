@@ -1960,3 +1960,16 @@ shift where dense archives hold zero; the harness does not compare it. The
 other changes are roundoff in the residual, relative energy, spin, angular
 value and cluster width, and `leading` entries, which are not unique for
 degenerate vectors or equal magnitudes.
+
+<a id="metric-step"></a>
+## Metric step: plan (2026-12-26)
+
+For the [planned change](../design/ci.md#metric-step); not implemented yet.
+
+- [Weak orbital](scf.md#metric-fixtures), and a spectrum that does not fit the cutoff.
+- Levels: with a hand-made level and a planted fault between the present limit $a_{2K_{\mathrm r}}$ and
+  $\tau_X$ the run is refused. This shows that the levels did not get the wider limit.
+- An ordinary loop for $SC$ in the levels is refused for a weak orbital.
+- Four H atoms with a dropped mode, full CI, symmetry on and off: the sorted roots agree within the [budget](scf.md#metric-budgets), clusters as defined there.
+  Labels are not compared, since the run without symmetry has $C_1$. They are known by hand: only $s$ functions on a line, so every orbital and every root is totally symmetric, $\Sigma^+$.
+- All stored inputs, previous against new program: discrete results equal, labels of each cluster equal as a multiset, energies and densities within the tolerance of the case.

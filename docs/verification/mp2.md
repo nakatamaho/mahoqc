@@ -1431,3 +1431,16 @@ The late reservation first survived; the check of a single reservation was added
 | Debug with sanitizers, binary128 and MPFR | 34, all passed | 120 s |
 
 **What is not shown.** The word was measured with one version of MPFR. The charge is the payload of the arrays, not the memory of the process.
+
+<a id="metric-step"></a>
+## Metric step: plan (2026-12-26)
+
+For the [planned change](../design/mp2.md#metric-step); not implemented yet.
+
+- [Weak orbital](scf.md#metric-fixtures): the metric test and the slices accept it, and refuse it with the ordinary loop.
+- Reconstruction and projectors: a fault of known size on both sides of the new limits. The limit of the off-species
+  entries is unchanged: a fault just above it is refused also for an ill-conditioned spectrum.
+- The test of lost products in the slices still refuses the cases of [part B](#part-b-results).
+- Which value of the invariance limit opens which test, with the commutator [fixture](scf.md#metric-fixtures); invalid values are refused.
+- Butadiyne and four H atoms with symmetry on, off and in a subgroup; all stored inputs, previous against new. [Budgets](scf.md#metric-budgets).
+- Mutations: ordinary product in the metric and in the slices, each limit wider or narrower, the invariance limit not handed over.

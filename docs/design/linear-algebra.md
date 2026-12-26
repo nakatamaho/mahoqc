@@ -302,6 +302,57 @@ input dimension. Use `sgesvd`, `dgesvd` or `Rgesvd` with both jobs S on a
 private copy; check status and finiteness. Verify rectangular cases by
 reconstruction, orthogonality and known spectra, including deficient rank.
 
+<a id="metric-orthonormality"></a>
+## Orthonormality in a metric (planned)
+
+**Planned on 2026-12-26, not yet implemented.** This section specifies the code of the
+[metric step](../../ROADMAP.md#metric-step). Until then the modules use their
+present products and limits, as their own documents state. The equations are in
+the [SCF derivation](../derivations/scf/hartree-fock.md#rounding-errors-of-the-retained-frame), the symbols in the
+[notation](../formulation/notation.md#metric-notation). The header will be
+`mahoqc/linalg/metric.hpp`, for every enabled real type.
+
+| Function | Contract |
+| --- | --- |
+| `multiply_accurate(A, B)` | $AB$ with the rounding errors of all products and sums carried in a second sum ([`SCF-EQ-104`](../derivations/scf/hartree-fock.md#scf-eq-104), [`SCF-EQ-110`](../derivations/scf/hartree-fock.md#scf-eq-110)). Not a correctly rounded product. The error of a product $p=\mathrm{fl}(ax)$ is $\mathrm{fl}(ax-p)$ with one rounding, from `math::fma`; that of a sum $c=\mathrm{fl}(b+p)$ is $\mathrm{fl}(\mathrm{fl}(b-\mathrm{fl}(c-d))+\mathrm{fl}(p-d))$ with $d=\mathrm{fl}(c-b)$, whichever of $b$ and $p$ is larger ([sources](../notes/scf/m3-scf-notes.md#metric-comparison), checked by `symbolic-metric`). Contraction stays switched off for all other code. It does not look for lost products: the [slices of MP2](mp2.md#metric-step) keep their own range test |
+| `gram_defect(X, SX)` | Frobenius norm of $X^T(SX)-I$, scaled before squaring, from an ordinary product. Empty if an element or the norm is not finite |
+| `orthonormalize(S, X, target)` | One step [`SCF-EQ-006`](../formulation/scf/hartree-fock.md#scf-eq-006), and a second only if the defect exceeds `target`. Each defect is measured with the accurate $SX$. The update is formed as a product and then subtracted once ([`SCF-EQ-106`](../derivations/scf/hartree-fock.md#scf-eq-106)). A step that does not reduce the defect is dropped, also at a tie. A defect that is not finite is `numerical_failure`. Returns the vectors, $SX$ and the defect |
+| `metric_limit(eigenvalues, n)` | $\tau_X$ below, from **all** eigenvalues of $S$ in ascending order, equal ones allowed; $K$ is their number, the $n$ largest are the retained ones |
+| `invariance_limit(eigenvalues, n)` | $e\operatorname{cond}_{\mathrm r}$ alone, for tests that take the larger of their present limit and this one |
+
+**Order of the checks** in both limits: $1\le n\le K$, which also excludes an empty spectrum; every eigenvalue finite;
+ascending order; the $n$ retained ones positive (a dropped one may be zero or negative, `reduce_overlap` has its own test for that); $Ke<1$, **before** $a_K$ is
+evaluated, whose denominator would otherwise be zero or negative; the limit below 1/4. If one fails, there is **no limit** and
+the caller refuses. Bad data never give a wider limit. The present refusal of $qe\ge1$ or $a_q\ge1/4$ stays in every test with its own $q$ and comes before the larger value is taken.
+
+**Limits.** With $a_K=32Ke/(1-Ke)$, the [present limit](symmetry.md#arithmetic-gates),
+the limit of the metric defect is
+$\tau_X=\max(a_K,8e\operatorname{cond}_{\mathrm r}^{1/2})$ (owner decision, 2026-12-26).
+It equals $a_K$ as long as $\operatorname{cond}_{\mathrm r}^{1/2}\le4K/(1-Ke)$. Where it is larger,
+$\operatorname{cond}_{\mathrm r}>64$ (for $K\ge2$), and then $e\operatorname{cond}_{\mathrm r}$ is larger still.
+
+These limits are **empirical rules for refusing, not bounds of the rounding error**:
+
+- The derivation gives the scale $e\operatorname{cond}_{\mathrm r}^{1/2}$ for corrected vectors and
+  $e\operatorname{cond}_{\mathrm r}$ for a missing invariance. The factors 8 and 1 come
+  from measurements of a trial program on 17 molecules and one atom, which the
+  [verification](../verification/scf.md#metric-step) will repeat.
+- The proved bounds contain $\sum_us_{\max}/s_u$ and other dimension factors and can be larger than the limit. Correct
+  vectors can therefore be refused. Example: 256 equal pairs of functions with overlap
+  $1-2^{-25}$. For one exactly orthonormal frame, [rounding its entries once](../derivations/scf/hartree-fock.md#metric-verification)
+  to binary64 gives 1.17 times the limit. This is a statement about that frame. A program may choose another basis of the equal eigenvalues, and corrects it.
+- A larger factor is not the remedy: it would also accept vectors whose correction
+  was lost. The refusal is visible, and a larger `overlap_eigenvalue`
+  avoids it. A wider type need not help, since defect and limit scale alike, but it can: the ratio depends on the single roundings
+  and is 0.24 for the same frame in 113 bits and 0.26 in 256 bits.
+- A small defect does not prove that orbitals are right ([`SCF-EQ-107`](../derivations/scf/hartree-fock.md#scf-eq-107)).
+
+The norms, products and limits are one
+implementation; each module keeps its own order of checks and its messages.
+
+**Cost.** One measurement is of order $K^2n+Kn^2$. A step holds two frames,
+two images and two $n\times n$ matrices at once. No optimization before a measured need.
+
 <a id="back-end-threads-and-identity"></a>
 ## Back-end threads and identity
 

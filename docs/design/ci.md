@@ -483,6 +483,14 @@ only at orbital cuts. CI has no energy denominators, so no reference gap is
 required except at a cut. Broken spatial symmetry requires a compatible
 group or `symmetry.enabled: false`, as in M6.
 
+<a id="metric-step"></a>
+**Metric step (planned on 2026-12-26, not yet implemented).** The metric defect is measured
+with the accurate product and limited by $\tau_X$ of
+[linear algebra](linear-algebra.md#metric-orthonormality) in place of $a_K$; `ci_metric` reports the limit in use. The levels
+of the [re-adaptation](#abelian-re-adaptation) use the accurate $SC$; levels and generators keep
+their present limits. A spectrum without a limit is refused as in [MP2](mp2.md#metric-step).
+The final M4 frame is then used without `FrameMode`.
+
 The inactive Fock matrix and inactive energy of
 [`CI-EQ-002`](../formulation/ci/ci.md#ci-eq-002) come from the existing public
 call `scf::spin_fock(problem, scf::Method::rhf, P_I, P_I, compensated)` of
@@ -517,6 +525,7 @@ is skipped.
   be enough virtual orbitals, and both cuts are whole levels with resolved
   gaps. Explicit orbital or per-label lists are deferred.
 
+<a id="abelian-re-adaptation"></a>
 ### Abelian re-adaptation
 
 The blocking group is $\mathcal H$ = `symmetry::aufbau_subgroup(G)`

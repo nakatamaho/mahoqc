@@ -828,3 +828,44 @@ records ([`modules/basis/data/bse/README.md`](../../modules/basis/data/bse/READM
 - DOI: [`10.1007/s00214-010-0764-0`](https://doi.org/10.1007/s00214-010-0764-0) (verified with the Crossref record, 2026-12-10)
 - Verification: authors, title, journal, volume, issue, pages, year, and DOI taken from the Crossref record of the DOI on 2026-12-10, and compared with the reference entry of the Basis Set Exchange (title, year, volume, first page) by `tools/import-basis-set.py`. The article itself was not read.
 - Relevance to MahoQC: an original publication of imported basis-set data, cited by the Basis Set Exchange for `cc-pvdz` (key `prascher2011a`) ([`modules/basis/data/bse/`](../../modules/basis/data/bse/README.md)).
+
+<a id="higham-2002"></a>
+### Higham — Accuracy and Stability of Numerical Algorithms
+
+- Author: Nicholas J. Higham
+- Edition: second edition
+- Container: Society for Industrial and Applied Mathematics, Philadelphia, 2002
+- ISBN: `0-89871-521-0` (as printed in the copy consulted)
+- DOI: [`10.1137/1.9780898718027`](https://doi.org/10.1137/1.9780898718027) (checked against the DOI registry by an AI agent, 2026-12-26)
+- Verification: author, title, edition, publisher, year and ISBN read on the title and copyright pages of the copy. The pages read are in the [notes](../notes/scf/m3-scf-notes.md#metric-sources).
+- Relevance to MahoQC: model of rounding, errors of sums and matrix products for the metric step.
+
+<a id="ogita-rump-oishi-2005"></a>
+### Ogita, Rump, and Oishi — Accurate Sum and Dot Product
+
+- Authors: Takeshi Ogita; Siegfried M. Rump; Shin'ichi Oishi
+- Title: Accurate Sum and Dot Product
+- Container: SIAM Journal on Scientific Computing, 26 (6), 1955–1988, 2005
+- DOI: [`10.1137/030601818`](https://doi.org/10.1137/030601818) (checked against the DOI registry by an AI agent, 2026-12-26)
+- Copy consulted: the authors' version with its own page numbers 1–34, which states the journal, volume, issue, pages and year above. Sections and equation numbers are cited, and pages only with this remark.
+- Relevance to MahoQC: error of a dot product whose rounding errors are carried along.
+
+<a id="parlett-1998"></a>
+### Parlett — The Symmetric Eigenvalue Problem
+
+- Author: Beresford N. Parlett
+- Container: Classics in Applied Mathematics 20, Society for Industrial and Applied Mathematics, Philadelphia, 1998; corrected republication of the edition of Prentice-Hall, 1980
+- ISBN: `0-89871-402-8` (paperback, as printed in the copy consulted)
+- DOI: [`10.1137/1.9781611971163`](https://doi.org/10.1137/1.9781611971163) (checked against the DOI registry by an AI agent, 2026-12-26)
+- Verification: author, title, series, publisher, year and ISBN read on the title and copyright pages of the copy.
+- Relevance to MahoQC: backward stability of symmetric eigensolvers, residuals, reduction with a nearly singular metric.
+
+<a id="bjorck-bowie-1971"></a>
+### Björck and Bowie — An Iterative Algorithm for Computing the Best Estimate of an Orthogonal Matrix
+
+- Authors: Å. Björck; C. Bowie
+- Title: An Iterative Algorithm for Computing the Best Estimate of an Orthogonal Matrix
+- Container: SIAM Journal on Numerical Analysis, 8 (2), 358–364, 1971
+- DOI: [`10.1137/0708036`](https://doi.org/10.1137/0708036) (checked against the DOI registry by an AI agent, 2026-12-26)
+- Verification: authors, title, journal, volume, issue, month and pages read on the article.
+- Relevance to MahoQC: the correction step of a nearly orthonormal frame. The last coefficient on p. 360 has a misprinted sign; see the [notes](../notes/scf/m3-scf-notes.md#metric-comparison).

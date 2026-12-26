@@ -127,6 +127,21 @@ members with their defaults and the formulation that ran, never `auto`; the thre
 - The reference: every limit is positive and follows from its scale, and every measured defect is within its limit; `reduction_limit` is `cc_metric` times $\max(1,s)$, $s$ the root of the sum of the squares of all `semicanonical` energies of the spin, within `cc_metric` times ($\sqrt2$ times `reduction_defect` plus $64es$), since the program takes the norm of both Fock blocks after the step, the levels plus the defect; every gap is above the gate; for ROHF the gaps and the defect are those of `semicanonical`; the numbers of orbitals follow from the electrons, the retained functions and `frozen_core`.
 - The memory: the limit is `memory_mib`, and the plans do not exceed it.
 
+<a id="metric-step"></a>
+**Metric step** (planned on 2026-12-26, not yet implemented). `cc_metric` can then exceed $a_K$, but
+[`reduction_limit`](cc.md#metric-step) does not follow it. The check will compute $a_K=32Ke/(1-Ke)$ itself from the number of
+functions $K$ and use it in place of `cc_metric`. Planned cases, each in the directory of the first milestone that needs it:
+
+| Case | Program, directory | Types | Purpose |
+| --- | --- | --- | --- |
+| Butadiyne 6-31G, symmetry on | `mahoqc-mp2`, `M000006` | binary64 | Large condition number of an ordinary molecule |
+| Four H, cutoff $10^{-5}$, symmetry on; the same off | `mahoqc-mp2`, `M000006` | binary64, binary128 | A dropped mode |
+| Four H, default cutoff, symmetry on | `mahoqc-mp2`, `M000006` | MPFR(256) | All limits far above $a_K$ |
+| Four H, cutoff $10^{-5}$, full CI, symmetry on | `mahoqc-ci`, `M000007` | binary64 | Levels with the accurate product |
+| Acetylene 6-31G, symmetry off, CCSD(T) | `mahoqc-cc`, `M000009` | binary64 | The refusal that was [found](../verification/cc.md#reference-metric) |
+
+The four H atoms are those of the [open item](symmetry.md#deferred-open-items). Their references are made from the committed programs. Their tolerances are the [budgets](../verification/scf.md#metric-budgets) chosen before the code.
+
 *Files of the run.* The coefficients of the reference (`spatial` for RHF and ROHF, `alpha` and `beta` for UHF) and its densities are read: presence, shape, scalar type, size and checksum. The numbers of the coefficients are not compared, because their phases are free.
 
 *Comparison with the archive of the scalar type.* Exactly: model, formulation, frozen orbitals, numbers of active orbitals, planned bytes, and the groups, selection and occupations of the SCF. The three thresholds that do not depend on the amplitudes agree within a relative $2^{-20}$, so that a changed default is noticed.

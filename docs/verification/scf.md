@@ -912,3 +912,144 @@ owner approved retaining `regression:scf-rhf-water-ccpvdz:mpfr-256` in the
 default suite as an exception to the approximate 30 s
 [default-suite target](README.md#test-run-time), preserving four-type CI
 coverage. The case remains labelled `slow` (17.8 s Release CPU time).
+
+<a id="metric-step"></a>
+## Metric step: plan and acceptance list (2026-12-26)
+
+Plan for the step between M9 and M10. The records of M3 above stay unchanged: they
+describe the programs as they were. This section holds what
+concerns the whole step; the parts of the modules are in
+[`linalg`](linalg.md#metric-step), [`symmetry`](symmetry.md#metric-step),
+[MP2](mp2.md#metric-step), [CI](ci.md#metric-step) and [CC](cc.md#metric-step).
+[Design](../design/linear-algebra.md#metric-orthonormality).
+
+### Three questions
+
+1. **Source fidelity.** An AI reader compared the derivation with four sources
+   ([notes](../notes/scf/m3-scf-notes.md#metric-comparison)); no human has. One misprint was found, without effect.
+2. **Mathematical correctness.** All statements are proved in the text. `symbolic-metric`
+   ([`verify_metric.py`](../../tools/symbolic/verify_metric.py)) repeats part of this:
+
+   | Equations | What the program does |
+   | --- | --- |
+   | [`SCF-EQ-006`](../formulation/scf/hartree-fock.md#scf-eq-006), [`SCF-EQ-105`](../derivations/scf/hartree-fock.md#scf-eq-105) | Proves them for any order |
+   | [`SCF-EQ-103`](../derivations/scf/hartree-fock.md#scf-eq-103), [`SCF-EQ-104`](../derivations/scf/hartree-fock.md#scf-eq-104), [`SCF-EQ-107`](../derivations/scf/hartree-fock.md#scf-eq-107), first form of [`SCF-EQ-108`](../derivations/scf/hartree-fock.md#scf-eq-108), [`SYM-EQ-111`](../derivations/symmetry/point-groups.md#sym-eq-111), [`SYM-EQ-113`](../derivations/symmetry/point-groups.md#sym-eq-113) | Proves them for the small orders it names |
+   | Identity of [`SYM-EQ-114`](../derivations/symmetry/point-groups.md#sym-eq-114) | Checks one representation and one frame, with a general action |
+   | [`SCF-EQ-106`](../derivations/scf/hartree-fock.md#scf-eq-106), [`SCF-EQ-109`](../derivations/scf/hartree-fock.md#scf-eq-109) to [`SCF-EQ-111`](../derivations/scf/hartree-fock.md#scf-eq-111), [`SCF-EQ-113`](../derivations/scf/hartree-fock.md#scf-eq-113) | Checks the bounds on examples in rational arithmetic |
+   | [`SCF-EQ-112`](../derivations/scf/hartree-fock.md#scf-eq-112), [`SYM-EQ-112`](../derivations/symmetry/point-groups.md#sym-eq-112), inequality of [`SYM-EQ-114`](../derivations/symmetry/point-groups.md#sym-eq-114) | Nothing |
+3. **Implementation correctness.** Planned below. The oracle of a rounding error is
+   integer or rational arithmetic on the stored numbers, not a wider run of the same code.
+
+### What is empirical
+
+The factors 8 and 1 of the two limits have no proof. A trial program measured
+corrected defects of at most 0.27 of $\tau_X$ for 17 molecules in up to four types. The repeated measurement will state
+the largest ratio for each test. The beryllium atom of the [symmetry design](../design/symmetry.md#metric-step) is refused although nothing is wrong,
+and correct vectors of the kind of the 256 constructed pairs of the
+[derivation](../derivations/scf/hartree-fock.md#metric-verification) can be. This is recorded, not repaired by a wider limit.
+
+<a id="metric-budgets"></a>
+### Comparisons and their budgets
+
+Chosen on 2026-12-26, before the code. A difference above its budget is a failure to be explained; the budget is not widened after it.
+
+**What is compared.** Two runs with the same stored coordinates (with symmetry off those of the projected geometry), basis, rank $K_{\mathrm r}$, electrons, frozen
+orbitals and thresholds, on the same SCF branch: for each spin the occupied projectors differ by at most $10^{-3}$ in the overlap
+metric, the margin of the [comparison between types](#cross-type-comparison). On different branches the energies are not compared; the run is repeated from matched orbitals.
+Rank, electron counts, frozen and active counts and exit status agree exactly.
+
+**Symbols.** $E$ is the total and $E_{\mathrm c}$ the correlation energy; $\tau_E$, $\tau_g$ the thresholds `energy_change` and `orbital_gradient` of the runs; $\tau_r$ the residual
+threshold of CCSD or CI, zero for MP2; $W=2(\sum_i\epsilon_i^2)^{1/2}$ for a closed shell, energies in hartree. The new molecules are all closed shells.
+
+| Comparison | Budget in hartree | Kind and reason |
+| --- | --- | --- |
+| SCF energy; symmetry on, off, subgroup | $B_{\mathrm S}=2W\tau_X+256e\lvert E\rvert+2\tau_E$ | Metric: [`SCF-EQ-108`](../derivations/scf/hartree-fock.md#scf-eq-108) with an accepted defect in each run. Rounding of the sums: the empirical 256 spacings of [M3](#precision-per-type-proposed). Convergence: one threshold for each run |
+| MP2, CCSD and triples energies; the same | $B_{\mathrm c}=16\max(\tau_g,\tau_r)+8\tau_X\lvert E_{\mathrm c}\rvert$ | Convergence: the empirical factor of [M9](cc.md#part-d-measurements), since correlation energies are of first order in the residual. Metric: four orbitals for each integral, two runs; estimate without small denominators |
+| Total energies with correlation | $B_{\mathrm S}+B_{\mathrm c}$ | Sum |
+| Full CI roots of four H; symmetry on, off | $B_{\mathrm I}=16\tau_r+B_{\mathrm S}$ | Independent of rotations of the orbitals, so convergence enters by the residual only; empirical |
+| Four H, binary64 against binary128 | $32Ke\operatorname{cond}_{\mathrm r}\max(1,W)$ with the $e$ of binary64, plus the budget of the row above for binary64 | Rounded integrals, magnified by the frame ([`SCF-EQ-107`](../derivations/scf/hartree-fock.md#scf-eq-107)); the factor 32 is that of the arithmetic gates, empirical |
+| Stored regression inputs, previous against new program | The tolerance of `comparison.json` of the case, unchanged | Existing rule |
+| Samples, previous against new | $B_{\mathrm S}$, $B_{\mathrm c}$, $B_{\mathrm I}$, with the measured defect of the previous orbitals for $\tau_X$ if it is larger; open shells with the sum over spins of $(\sum_i(f^{\sigma}_{ii})^2)^{1/2}$ for $W$ | As above; the previous program does not correct $X$ with symmetry off |
+
+Examples in binary64: $B_{\mathrm S}$ is about $5\cdot10^{-11}$ for butadiyne in 6-31G (estimated from the carbon cores), $B_{\mathrm c}$ about $2.3\cdot10^{-10}$. In binary32 the budgets are weak and
+the wider types carry the evidence. The budgets find a wrong branch, a wrong space or a lost block. Small faults are the task of the planted ones below.
+
+**Degenerate states and labels.** Roots are compared as sorted lists. Roots closer than twice the budget form a cluster, which is compared whole; a cluster cut by the
+number of requested roots is left out, or more roots are requested. Labels with symmetry off belong to $C_1$ and are **not** compared with those of the full group: they are tested on their
+own, by partner counts and by restriction to the subgroup of the run. Orbital energies, densities, natural occupations and leading coefficients are judged only where a regression case has a tolerance for them,
+densities only for isolated roots; elsewhere the difference is reported.
+
+<a id="metric-fixtures"></a>
+### Fixtures with a known answer
+
+All numbers are fixed in the test. Defects of vectors and faults are computed in rational arithmetic from the stored numbers and lie at least one part in thirty-two away from the limits they separate.
+
+- **Weak orbital.** $S$ with unit diagonal and off-diagonal element $1-d$, $d=3\cdot2^{-17}$; column $(a,-a)$, $a$ the rounded $(2d)^{-1/2}$. Its exact defect is below $10^{-3}\tau_X$ in all four types.
+  The ordinary product, written as a loop in index order with every operation rounded, measures 4.8, 4.8, 7.5 and 2.8 times $\tau_X$ in binary32, binary64, binary128 and MPFR(256)
+  (computed in rational arithmetic on 2026-12-26). The test must accept the column, and this loop in place of the accurate product must be refused.
+- **No demand on the BLAS.** What an ordinary library product does for a given molecule depends on its order of operations. It is reported for each platform and is no test.
+- **Limits by hand.** $K=4$, $n=3$, spectrum $2^{-30},\tfrac1{64},1,\tfrac74$: $\operatorname{cond}_{\mathrm r}=112$, so that $a_n<e\operatorname{cond}_{\mathrm r}<a_K=\tau_X$, about $96e$, $112e$ and $128e$. A forbidden
+  block of $104e$ relative to the operator is accepted and one of $120e$ refused. With $\tfrac1{32}$ for $\tfrac1{64}$ the value $56e$ is below $a_n$: $80e$ is accepted and $104e$ refused.
+  For the commutators, whose present limit is $a_{2n}$: $K=8$, $n=3$, retained $\tfrac1{128},1,\tfrac{13}8$, the others $2^{-30}$, $\operatorname{cond}_{\mathrm r}=208$; $200e$ is accepted and $232e$ refused, between $a_6$, about $192e$, and $a_8$, about $256e$.
+- **The same through `adapt`.** Four H atoms on a line, distances 0.5, 0.4 and 0.6 bohr, one $s$ function of exponent 0.52 bohr⁻² each, cutoff 0.005: one mode is dropped and $\operatorname{cond}_{\mathrm r}\approx112$.
+  `Adaptation::invariance` equals $e\operatorname{cond}_{\mathrm r}$ of the returned spectrum bit for bit and is below $a_K$.
+
+**Handover.** One mutation for each path sets the value to zero, another to $\max(\tau_X,e\operatorname{cond}_{\mathrm r})$; each must be found by a test of that path.
+
+| Path | Code | Found by |
+| --- | --- | --- |
+| First adaptation of an SCF, all applications | `Spatial::adapt` in [`scf_symmetry.hpp`](../../apps/common/scf_symmetry.hpp) | `Blocking::invariance` equals `Adaptation::invariance`, fixture above |
+| Descent to a subgroup | Second call of the same function | The same after a forced descent |
+| Gradient and optimization | [`optimization_provider.cpp`](../../modules/scf_gradient/src/optimization_provider.cpp) | The same at a second geometry |
+| MP2 | `projector` in [`slices.cpp`](../../modules/posthf/src/slices.cpp), which reads the adaptation | The two commutator faults |
+
+### Planned tests of `scf`
+
+- The returned $X$ equals, bit for bit, a separately corrected frame. Nothing is
+  assumed about how much an eigensolver loses.
+- The fixtures above. A planted defect on both sides of $\tau_X$; a forbidden block and a wrong operation on both
+  sides of the invariance limit; zero, negative, infinite, NaN and 1/4 as `invariance`.
+- Restart: a copy that leaves its species by more than the present limit, but less than the wider ones, is refused.
+- Spectrum and cutoff that do not fit give no limit. Spectrum, rank, retained and dropped vectors are
+  bit-identical to the previous program.
+
+### Planned measurements
+
+- All inputs of `regressions/` and `samples/`, previous against new program, every type, with the [budgets](#metric-budgets); cause and size of each change.
+- The refused molecules of the [CC record](cc.md#reference-metric) with symmetry on, off and in a
+  subgroup. Displaced geometries of acetylene.
+- In binary32 with symmetry off the number of iterations of a single input can change in both directions. Report the
+  distribution over equivalent inputs; change no convergence limit.
+- Faults of growing size in $S$, $F$, an action and a coefficient: first size refused, and
+  change of the energy before that ([symmetry](symmetry.md#metric-step)).
+- Old restart files are read, and the limit $8\sqrt e$ of the guess is unchanged. Restart of the four H atoms at full rank in MPFR(256).
+
+<a id="metric-configurations"></a>
+### Configurations
+
+GCC Debug with sanitizers and binary32 and binary64; the same with all four types; GCC Release with all four types; Clang Release with binary32 and binary64. Each runs the tests of
+`linalg`, `scf`, `symmetry`, `scf_gradient`, `optimization`, `frequencies`, `posthf`, `ci`, `cc`, of the executables built on them, and `regression-tools-tests` for the harness. Energy comparisons and measurements run in GCC Release.
+
+### Acceptance before the code
+
+| Item | State |
+| --- | --- |
+| Required notation is defined | Yes: [metric notation](../formulation/notation.md#metric-notation) |
+| Permitted references are identified | [Higham](../references/bibliography.md#higham-2002), [Ogita, Rump and Oishi](../references/bibliography.md#ogita-rump-oishi-2005), [Parlett](../references/bibliography.md#parlett-1998), [Björck and Bowie](../references/bibliography.md#bjorck-bowie-1971) |
+| Working notes exist | [Notes](../notes/scf/m3-scf-notes.md#metric-step) |
+| Nontrivial derivation exists | [Frame](../derivations/scf/hartree-fock.md#rounding-errors-of-the-retained-frame), [actions](../derivations/symmetry/point-groups.md#actions-in-a-stored-frame) |
+| Normative formulation exists | [`SCF-EQ-006`](../formulation/scf/hartree-fock.md#scf-eq-006); [`SCF-EQ-002`](../formulation/scf/hartree-fock.md#scf-eq-002) and [`SYM-EQ-009`](../formulation/symmetry/point-groups.md#sym-eq-009) keep their meaning |
+| Equations have stable IDs | Yes, in the [registry](../provenance/equation-id-registry.tsv) |
+| Algorithmic choice is documented | [Design](../design/linear-algebra.md#metric-orthonormality) |
+| Assumptions are explicit | [`SCF-AS-001`](../derivations/scf/hartree-fock.md#scf-as-001) to [`SCF-AS-005`](../derivations/scf/hartree-fock.md#scf-as-005), [`SYM-AS-001`](../derivations/symmetry/point-groups.md#sym-as-001) |
+| Verification strategy is defined | This section with its [budgets](#metric-budgets) and [fixtures](#metric-fixtures), and those of the modules |
+| Independent oracle is identified | Exact arithmetic on stored numbers; symmetry off against on; binary64 against wider types |
+| Provenance is recorded | [Derivation map](../provenance/derivation-map.md#metric-step) |
+| Review of the documents | By an AI agent, 2026-12-26; findings judged and applied by another. No human review |
+
+### Acceptance of the step
+
+Tests of the changed modules in every [configuration](#metric-configurations); mutations of the product, the correction, both limits, the handover and each widened test
+found, or named as not found with the reason; manual pages and records in the commits of the code; the
+[planned cases](../design/regression-harness.md#metric-step) with references from committed programs; stored
+references kept if every comparison passes; the complete suites once at the end; acceptance by the owner.

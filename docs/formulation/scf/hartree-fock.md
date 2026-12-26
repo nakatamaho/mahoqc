@@ -28,6 +28,7 @@ energy. See the [derivation](../../derivations/scf/hartree-fock.md),
 | [`DII-EQ-001`](#dii-eq-001) | Affine residual minimization | [`DII-EQ-001`](#dii-eq-001) |
 | [`DII-EQ-002`](#dii-eq-002) | Bordered equations and extrapolation | [`DII-EQ-002`](#dii-eq-002) |
 | [`SCF-EQ-005`](#scf-eq-005) | Joint convergence criterion | [`SCF-EQ-005`](#scf-eq-005) |
+| [`SCF-EQ-006`](#scf-eq-006) | Correction step of a nearly orthonormal frame | [`SCF-EQ-006`](#scf-eq-006) |
 
 ## Shared definitions
 
@@ -87,6 +88,30 @@ $$
 With full rank this vanishes exactly when the AO commutator vanishes. With
 rank reduction only the projected equation is required. In its associated MO
 basis the error entry is $(n_q-n_p)(C^TFC)_{pq}$.
+
+<a id="correction-of-a-stored-frame"></a>
+### Correction of a stored frame
+
+[`SCF-EQ-002`](#scf-eq-002) is the exact definition of $X$. Stored columns
+satisfy $X^TSX=I$ only nearly. Let $\Delta_X$ be the defect of any real
+$K\times K_{\mathrm r}$ matrix $X$. One correction step gives $X'$ with
+
+<a id="scf-eq-006"></a>
+**Equation `SCF-EQ-006`**
+
+$$
+\Delta_X=X^TSX-I,\qquad X'=X\left(I-\tfrac12\Delta_X\right),\qquad
+\Delta_{X'}=(X')^TSX'-I=-\tfrac34\Delta_X^2+\tfrac14\Delta_X^3.
+$$
+
+This is exact for symmetric $S$. $X'$ spans the same space as $X$ whenever
+$I-\tfrac12\Delta_X$ is invertible, for which $\|\Delta_X\|_2<2$ suffices.
+For $\|\Delta_X\|_2<1$ the step reduces a nonzero defect. After finitely many steps $X'$ is in general still an
+**approximation** of an orthonormal frame, with the defect stated above. The Hartree–Fock equations keep their form
+only under a change from one exactly orthonormal frame of the retained space to another, by an orthogonal matrix on the right;
+[`SCF-EQ-002`](#scf-eq-002) chooses one of these frames. Rounding
+errors are treated in the [derivation](../../derivations/scf/hartree-fock.md#rounding-errors-of-the-retained-frame);
+the limits for refusing a frame belong to the [design](../../design/linear-algebra.md#metric-orthonormality).
 
 ## RHF
 

@@ -860,6 +860,18 @@ This is evidence of source fidelity only, not a rerun of calculations and not a 
 
 2026-12-26, closure: the whole suites were run by Claude Code; Pi, Claude Opus 5.6 ran the commands of the installation page and wrote the [closure record](../verification/cc.md#closure-run) and the status texts. A separate AI agent (Pi, GPT 6.3 Astra) reviewed the record and these texts, and another (Pi, Claude Opus 5.6) judged the findings and entered the corrections. Implementer, judge and fixer are the same model; the corrections have not been reviewed again. Only documents changed. No equation, code, test, reference value, default or limit changed and no other new literature was used. No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
 
+<a id="metric-step"></a>
+## Metric step (between M9 and M10)
+
+| Topic | Source references | Notes | Derivation | Normative equations | Symbolic verification | Design | Implementation | Tests | Verification | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Rounding errors, correction and limits of the retained frame; actions in it | [Higham (2002)](../references/bibliography.md#higham-2002), [Ogita, Rump and Oishi (2005)](../references/bibliography.md#ogita-rump-oishi-2005), [Parlett (1998)](../references/bibliography.md#parlett-1998), [Björck and Bowie (1971)](../references/bibliography.md#bjorck-bowie-1971) (comparison); the limits are choices of MahoQC | [Notes](../notes/scf/m3-scf-notes.md#metric-step), [symbols](../formulation/notation.md#metric-notation) | [`SCF-EQ-103`](../derivations/scf/hartree-fock.md#scf-eq-103)–[`SCF-EQ-113`](../derivations/scf/hartree-fock.md#scf-eq-113), [`SYM-EQ-111`](../derivations/symmetry/point-groups.md#sym-eq-111)–[`SYM-EQ-114`](../derivations/symmetry/point-groups.md#sym-eq-114) | [`SCF-EQ-006`](../formulation/scf/hartree-fock.md#scf-eq-006) | [`verify_metric.py`](../../tools/symbolic/verify_metric.py) | [Functions and limits](../design/linear-algebra.md#metric-orthonormality), [SCF](../design/scf.md#metric-step), [symmetry](../design/symmetry.md#metric-step), [MP2](../design/mp2.md#metric-step), [CI](../design/ci.md#metric-step), [CC](../design/cc.md#metric-step) | Not started | Planned | [Plan](../verification/scf.md#metric-step) | Documents reviewed and judged by AI agents; code not started |
+
+2026-12-26, part 1: Pi, Claude Opus 5.6 read the sections of the four sources named in the [notes](../notes/scf/m3-scf-notes.md#metric-sources), wrote notes, derivation, formulation, design and verification plan, and the symbolic program.
+This is a reading by an AI, not by a human. Only the mathematics of the sources was used; no listing, pseudocode, table or sentence was copied. The two limits are owner decisions of 2026-12-26 and rest on measurements of a trial program by AI agents that is not part of the repository; it preceded these documents, is no source of an equation, is no evidence of verification, and does not replace the code and the records of the next part.
+The same day Pi, GPT 6.3 Astra reviewed the documents, read the cited pages independently and repeated the algebra; Pi, Claude Opus 5.6, the model of the implementer, judged the findings and entered the corrections, which have not been reviewed again.
+No production code changed. No other quantum chemistry program's source code was read, run or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
 ## Black-box validation
 
 M4 part D (2026-12-13 JST): [regressions](../../regressions/M000004/README.md),

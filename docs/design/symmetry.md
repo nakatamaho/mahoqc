@@ -851,6 +851,57 @@ eigensolve: `numerical_failure` with null location. Never silently switch off.
   error fields, descending only into object guesses and records. Error outputs
   without an echo do not gain one.
 
+<a id="metric-step"></a>
+### Metric step (planned)
+
+**Planned on 2026-12-26, not yet implemented**; parts A to C above describe the
+present program. Here $\tau_X$ and $\operatorname{cond}_{\mathrm r}$ are those of
+[linear algebra](linear-algebra.md#metric-orthonormality), and $a_q$ is the
+[arithmetic gate](#arithmetic-gates). $S$ and $F$ are stored with rounding errors and are
+invariant only to these. The frame magnifies that by the condition number
+([`SYM-EQ-111`](../derivations/symmetry/point-groups.md#sym-eq-111) to
+[`SYM-EQ-114`](../derivations/symmetry/point-groups.md#sym-eq-114)), and no correction of $X$ removes it.
+
+**The five tests with the larger of present limit and $e\operatorname{cond}_{\mathrm r}$** (owner decision, 2026-12-26). $n=K_{\mathrm r}$, $|\mathcal G|$ is the
+order of the group, "scale" the [generator scale](#arithmetic-gates), one for operations. The new limit is
+$\max(a_q,e\operatorname{cond}_{\mathrm r})$ times the factor, which stays.
+
+| Test, code | Defect and norm | $q$ | Factor | Reason |
+| --- | --- | --- | --- | --- |
+| Orthogonality in $X$, `Builder::compress` in [`adapt.cpp`](../../modules/symmetry/src/adapt.cpp) | $A_g^TA_g-I$; for a generator $A+A^T$; Frobenius | $K$ | 1; scale | [`SYM-EQ-111`](../derivations/symmetry/point-groups.md#sym-eq-111) |
+| Partner transfer, `Builder::finite` in the same file | Action on the columns of a species minus its matrix; Frobenius | $\max(K,\lvert\mathcal G\rvert)$ | Root of the number of columns | [`SYM-EQ-114`](../derivations/symmetry/point-groups.md#sym-eq-114) |
+| Forbidden blocks, `checked_operator` in [`blocked.hpp`](../../modules/scf/src/blocked.hpp); every Fock matrix and the core operator of a restart | Forbidden part and row differences; spectral | $n$ | Spectral norm of the operator | [`SYM-EQ-113`](../derivations/symmetry/point-groups.md#sym-eq-113) |
+| Projectors of the SCF, also of a restart, `check_projector` in the same file | $[A,P]$; Frobenius | $2n$ | $\sqrt r$ times scale, $r$ the number of columns | [`SYM-EQ-114`](../derivations/symmetry/point-groups.md#sym-eq-114) |
+| Projectors of [MP2](mp2.md#metric-step), `projector` in [`slices.cpp`](../../modules/posthf/src/slices.cpp) | $[A,P]$; Frobenius | $2n$ | The same | The same |
+
+**The three uses of $\tau_X$** in place of $a_K$, all with the accurate product:
+
+| Use, code | Defect and norm | Factor |
+| --- | --- | --- |
+| Metric of $X$ and of the adapted coefficients in `adapt`; of the final orbitals in [`scf.cpp`](../../modules/scf/src/scf.cpp), MP2, CI and CC | $C^TSC-I$; Frobenius | 1 |
+| Leakage **with all modes retained**, `Builder::compress`: operations, generators and the Fourier units of linear molecules | $TX-XA$; $S$ norm | $\sqrt n$ times scale |
+| Reconstruction of the [MP2 slices](mp2.md#metric-step), `reconstruction` in `slices.cpp` | $S$ norm | $\sqrt n$ |
+
+**Unchanged:** the tests of metric and generators over AOs, multiplicities, ranks,
+pivots, ties and phases, leakage with dropped modes, the containment of a restart copy in its [species](scf.md#metric-step), and the two tests of the
+retained transform $U$ below. Ranks and choices never use a wider limit.
+
+- **Interface.** `adapt` no longer corrects $X$ and loses its argument `FrameMode`. It
+  requires a frame corrected by `reduce_overlap`; a rough one is refused. `Adaptation::frame` is that $X$
+  unchanged, so descent keeps it. `Adaptation::metric` holds $\tau_X$ and `Adaptation::invariance` holds $e\operatorname{cond}_{\mathrm r}$.
+- **Retained transform.** $U$ is orthonormal in the unit metric. `adapt` requires $\lVert U^TU-I\rVert_{\mathrm F}\le a_K$ and `validate_blocks` of the SCF the
+  limit $a_n$, which is stricter with dropped modes; both tests stay. If the defect exceeds $a_n/2$, `adapt` first corrects $U$ with `orthonormalize`, $S=I$ and target $a_n/2$.
+- **Order in `adapt`.** Limits from the spectrum; metric of $X$; leakage, AO metric and orthogonality of each action; ranks and rows; correction of $U$; then the
+  tests of what is returned: species, $U^TU$, and the metric of $XU$. For a finite group the species test is the partner transfer, moved behind the correction. For linear molecules and
+  atoms it is **new**: every action leaves the columns of a species in their span, Frobenius norm at most $\max(a_K,e\operatorname{cond}_{\mathrm r})$ times scale and the root of the number of columns, else
+  `numerical_failure` "Species closure failure".
+- **Empirical.** Neither limit is a bound. In the trial a beryllium atom with 82 uncontracted functions
+  (12s8p5d3f, exponents $0.003\cdot1.55^k$ bohr⁻², $k=0,1,\ldots$ in each shell type,
+  $\operatorname{cond}_{\mathrm r}=1.8\cdot10^7$) had a forbidden block of
+  $1.7e\operatorname{cond}_{\mathrm r}$. It stays refused, and this is accepted.
+- **Price.** A wider limit accepts larger faults of $S$, $F$ or an action. The
+  [verification](../verification/symmetry.md#metric-step) measures how much larger.
+
 Deferred: symmetry-unique integrals, screening, tracking, stability analysis,
 ensembles, complex MOs, spin-orbit symmetry, gradients and cross-context
 restart. Part D follows the [verification plan](../verification/symmetry.md).
@@ -871,4 +922,6 @@ Open items (for the owner; M4 behaviour unchanged):
   $2.8\times10^{-14}$) and binary128, and at full rank as well. A user's default run of an ill-conditioned basis therefore
   fails in M4. A gate that includes the condition number of the retained
   metric, or a documented error message pointing to the overlap cutoff, is
-  a possible remedy; neither is decided.
+  a possible remedy. **Decided by the owner on 2026-12-26:** the limits and the correction of the
+  [metric step](#metric-step). The item closes when that step is implemented
+  and verified; until then the behaviour described here remains.

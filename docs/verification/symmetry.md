@@ -1062,3 +1062,26 @@ MahoQC core run. In B the single alpha p line was x (off) or y (on)
 instead of z, explaining equal energies but orthogonal projectors. These
 are different determinants, not evidence to revise a solver or tolerance.
 Matched starts isolate the branch effect; they do not demonstrate uniqueness.
+
+<a id="metric-step"></a>
+## Metric step: plan (2026-12-26)
+
+For the [planned limits](../design/symmetry.md#metric-step); not implemented yet. The records above describe
+the present program. Equations:
+[`SYM-EQ-111`](../derivations/symmetry/point-groups.md#sym-eq-111) to
+[`SYM-EQ-114`](../derivations/symmetry/point-groups.md#sym-eq-114).
+
+- **Every test measured.** Largest defect of each test in units of its present and its planned limit, over the molecules
+  of the [CC record](cc.md#reference-metric), linear and finite groups, atoms, and the subgroups. This is a report;
+  which tests get a wider limit is decided and does not follow from it.
+- **Only the named tests are wider.** For AO metric, AO generator, multiplicity, pivots, phases, leakage with a dropped mode, species of a restart copy and the
+  retained transform, at $a_K$ and at $a_n$: a planted fault between the present limit and the planned ones is still refused.
+- **The wider ones** accept a missing invariance of $S$ and of $F$ of known size below the limit and refuse it above, with the [fixtures](scf.md#metric-fixtures) for a dropped mode and for $e\operatorname{cond}_{\mathrm r}$ below the present limit.
+- **Leakage stays separate.** An action that leaves a retained space of low rank is refused by the leakage test, with an exact metric and an invariant $S$.
+- **Returned transform.** Two species turned into each other are found, for finite and continuous groups. That `adapt` makes
+  this test after its last correction may have no input that shows it; if so, the record says that.
+- **Faults.** One fault at a time, growing by powers of two: an operation turned by an angle, one element of $S$, of $F$ and of the
+  kinetic energy, a displaced atom, exchanged labels, a lost correction. Report for the present and the planned limits
+  the first size refused and the largest change of the energy among accepted runs. These are single directions, not a bound.
+- **Agreement.** Energies with symmetry on, off and in a subgroup, for each molecule and type, within the [budgets](scf.md#metric-budgets).
+- The beryllium atom of the design stays refused, and the record says so.

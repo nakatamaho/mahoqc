@@ -103,7 +103,7 @@ In the closed-shell form the space holds **one** set of coefficients, one $f$ an
 ## Reference
 
 Run [M3/M4](scf.md) afresh in the working type, with the [M6 reference policy](mp2.md#gates): achieved convergence within the smaller of the
-requested and default thresholds, metric defect at most $a_K$ (the M4 allowance, as in M6). This limit does not contain the condition number of the overlap matrix, and the SCF without symmetry does not correct its orthonormal vectors, so that ordinary molecules with nearly dependent bases are refused ([measurement](../verification/cc.md#reference-metric)); the limit and the correction are an **open question** for a separate step over M4, M6, M7 and M9, which follows after M9 (owner decision, 2026-12-26). A restart file supplies a
+requested and default thresholds, metric defect at most $a_K$ (the M4 allowance, as in M6). This limit does not contain the condition number of the overlap matrix, and the SCF without symmetry does not correct its orthonormal vectors, so that ordinary molecules with nearly dependent bases are refused ([measurement](../verification/cc.md#reference-metric)); the limit and the correction were decided by the owner on 2026-12-26 and are planned as the [metric step](#metric-step) after M9. A restart file supplies a
 guess only. A broken spatial symmetry needs a compatible group or `symmetry.enabled: false`.
 
 **Two stages of limits.** Every limit uses only quantities known when it is applied. With $e=2^{1-p}$ and all energies in hartree:
@@ -115,6 +115,11 @@ guess only. A broken spatial symmetry needs a compatible group or `symmetry.enab
 
 The physical spin Fock matrices of ROHF can have large off-diagonal elements in the SCF orbitals, also at the exact solution. This says nothing about the semicanonical energies, so $r$ is measured after the step only. The energies of the Roothaan operator
 [`ROH-EQ-002`](../formulation/scf/hartree-fock.md#roh-eq-002) order nothing in `cc` and enter no limit.
+
+<a id="metric-step"></a>
+**Metric step (planned on 2026-12-26, not yet implemented).** The metric defects before and after the semicanonical step are measured with the accurate product and limited by
+$\tau_X$ of [linear algebra](linear-algebra.md#metric-orthonormality) in place of $a_K$; `cc_metric` reports the limit in use. The reduction of the Fock blocks in step 3 is a different test, in
+orthonormal coordinates. Its limit stays $a_K\max(1,\lVert B_{\sigma}\rVert_F)$ and must not follow $\tau_X$. A spectrum without a limit is refused as in [MP2](mp2.md#metric-step).
 
 1. **Operators.** Form both spin Fock matrices with `scf::spin_fock` and the `compensated` flag of the SCF run. For RHF and UHF
    the M6 checks follow: measure $r$, also when nothing is frozen; every spin with both classes has a gap above $g$.
