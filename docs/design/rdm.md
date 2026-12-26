@@ -32,7 +32,7 @@ Hermitian matrices with the stated spin structure only. A producer whose matrix 
 not Hermitian justifies and makes a Hermitian one or uses another representation;
 no triangle is dropped silently. Checks are separate calls that return measurements.
 What a failure means is the policy of the caller, because a response density need
-not satisfy them.
+not satisfy them. The first such producer is planned: [M10, part D](mp2-gradients.md#density-matrices).
 
 <a id="data-types"></a>
 ## Data types and API

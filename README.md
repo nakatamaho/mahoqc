@@ -30,6 +30,7 @@ see the [M7 examples](samples/M000007/README.md) and
 density matrices of orders 1 to 4, transition matrices and N-representability
 conditions (`ci.density`); see the [M8 examples](samples/M000008/README.md) and [verification record](docs/verification/rdm.md). [`mahoqc-cc`](docs/manual/mahoqc-cc.md)
 gives CCSD and CCSD(T) energies for RHF, UHF and ROHF references; see the [M9 examples](samples/M000009/README.md) and [verification record](docs/verification/cc.md).
+M10 ([MP2 gradients](ROADMAP.md#m10-parts)) is in progress; only proposed documents and symbolic programs of its first parts exist.
 Every executable prints its version with `--version`. The order of work is defined in
 [`ROADMAP.md`](ROADMAP.md), and [`HISTORY.md`](HISTORY.md) records when each
 milestone started and finished.

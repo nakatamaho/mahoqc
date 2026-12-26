@@ -40,6 +40,10 @@ $$
 $\mathsf H$ is in hartree per bohr squared; $a_{\mathsf H}$ is a reported
 diagnostic of the difference error.
 
+M10, part E (proposed on 2026-12-27, not implemented), applies the same equation to the second-order energy: $\mathsf g$ is then
+[`RSP-EQ-020`](correlated-gradients.md#rsp-eq-020), and the energies of the branch checks are those named in
+[energies and gradients along a path](correlated-paths.md). The equation and its ID do not change.
+
 ## Mass weighting
 
 With $m_A$ the mass assigned to nucleus $A$ (by default the neutral-atom

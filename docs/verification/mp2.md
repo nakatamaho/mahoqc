@@ -4,7 +4,7 @@ M6, 2026-12-19. [Part A](#part-a-results), [part B](#part-b-results),
 [part C](#part-c-results), [part D](#part-d-results) and [part E](#part-e)
 results are recorded below. The owner accepted M6 on 2026-12-19. The size of
 an MPFR number was [corrected](#stored-size) on 2026-12-24; that change was
-reviewed and judged on 2026-12-24. The
+reviewed and judged on 2026-12-24. The [plan for ROHF](#rohf-plan) (M10, part A0) is proposed. The
 [three policy choices](../notes/mp2/m6-mp2-notes.md#proposals) were approved by the owner on 2026-12-17.
 Use the [derivation](../derivations/mp2/mp2.md), [specification](../formulation/mp2/mp2.md)
 and [parts A–E](../design/mp2.md). Record results and failures separately
@@ -1456,3 +1456,163 @@ For the [change](../design/mp2.md#metric-step), written before the code ([result
 
 Largest defects in real runs, in units of the limit in use: metric 0.51 (butadiyne cc-pVDZ, binary32), projectors 0.016, reconstruction 0.042, off-species entries 0.25. In units of the previous limits the four H atoms at full rank reach 16.5, 4.0 and 4.7 in MPFR(256).
 The off-species entries never exceed a quarter of their unchanged limit, because of the accurate $SC$. Energies, budgets, restart, times and mutations are in the [record of the step](scf.md#metric-results), with the four [regression cases](scf.md#metric-cases) and a comparison of butadiyne with [PySCF](scf.md#metric-external).
+
+<a id="rohf-plan"></a>
+## ROHF energy (M10, part A0): plan (2026-12-26)
+
+Proposed by an AI agent before any production code of this part, reviewed by a second and corrected after a judgement by a third; acceptance by the owner is open. For the [design](../design/mp2.md#rohf-branch) in two steps and [`MP2-EQ-009`](../formulation/mp2/mp2.md#mp2-eq-009)–[`MP2-EQ-014`](../formulation/mp2/mp2.md#mp2-eq-014).
+All budgets below are fixed now. A result above its budget is a failure to be explained; no budget is widened afterwards. What exists today is the [symbolic program](#rohf-symbolic); everything else is planned.
+
+### Three questions
+
+1. **Source fidelity.** Two readings by AI agents, 2026-12-26: the drafter ([notes](../notes/mp2/m10-mp2-gradients-notes.md#rohf-comparison)), and a second reader who derived the energy from page images of the papers before reading the draft and then compared every equation. The second reader saw among others pages 21–23 and 6606–6610 of Lauderdale et al., 130–135 of Knowles et al. and 259, 260 and 263 of Amos et al. and found no wrong page or equation number. No human reading.
+2. **Mathematical correctness.** The [derivation](../derivations/mp2/mp2.md#rohf) and its exact checks.
+3. **Implementation correctness.** Rational reference values, comparison with the CC reference and solver, invariances, published energies and total energies of one external program, below.
+
+<a id="rohf-symbolic"></a>
+### Mathematical checks
+
+[`verify_rohf_mp2.py`](../../tools/symbolic/verify_rohf_mp2.py), CTest `symbolic-rohf-mp2`: `MP2-TR-005` to `MP2-TR-012` in exact rational arithmetic, standard library only. A line marked `control` is a comparison that must not hold. The reference is second quantization on determinants; it contains no amplitude or energy formula. It shares with the formulas the integrals of the model, the change of the orbitals and the choice of $\hat H_0$, so that it does not test these three.
+
+The models have one spatial $h$ and one set of integrals for both spins, fulfil [`CC-EQ-026`](../formulation/cc/cc.md#cc-eq-026) exactly and have semicanonical orbitals with rational coefficients.
+
+Result of 2026-12-26 (Python 3.12, and 3.14 in the environment of the CI, about 10 s): all 223 lines pass, 187 of kind `finite` and 36 of kind `control`. The models:
+
+- (3,2) and (2,1) in five orbitals and (4,2) in six, the last with **two** open orbitals, each with zero and one frozen orbital for each spin. In (2,1) with one frozen no double exists and the energy is that of the alpha singles alone.
+- (3,2) in five orbitals with a quarter turn as symmetry. Its closed and its virtual pair belong to one conjugate pair of species, coupled with $x=\tfrac18$, $y=\tfrac38$ hartree. The pairs of different rows give nine tenths of the singles.
+- Two closed shells, one of them also with turned orbitals, and two separate open-shell systems with seven orbitals together.
+
+*Mutations of the program:* 42 changed copies, each with one fault in a sign, factor, index, energy, exchange term, core, block of $\hat H_0$, bound, row, fermion sign or model condition. All end with status 1; each of the eight transformations fails in at least one of them.
+Two faults had passed the first version, a wrong sign of the ladder term of $\hat{\mathcal S}^2$ and missing doubles in rotated orbitals; the review found this, and checks for both were added.
+Not shown: sizes beyond these models, orbitals of a real molecule, rounding, complex orbitals.
+
+### Step 1: extraction of the reference
+
+| Check | Requirement |
+| --- | --- |
+| Programs | All executables; those that link changed code are `mahoqc-cc`, `mahoqc-mp2` and `mahoqc-ci`. Inputs: every one of `regressions/` and `samples/`, each in its own type and in every type with a stored reference |
+| Comparison with the commit before the step | JSON including number spelling, side-car files, exit status and standard error bit for bit; excluded are revision, version, start and wall time and run-specific paths. Same machine, library and kernel, one thread |
+| Errors | Inputs or library calls that fail at **each** of: the three stationarity blocks, metric and reduction of each spin after the step, gap of each spin, split copy, cut; two faults at once in the order of `cc`. Same message and location |
+| Tests | `cc-reference*`, `cc-ch2*`, `cc-oracle-core*`, `cc-molecules*`, `mp2-*`, `posthf-*`, the executable tests of the three programs, module boundaries. New direct tests of the header: values against hand-made matrices, all statuses, empty classes, coupled copies, a conjugate pair with a coupling between different rows that must survive the step |
+
+### Step 2: independent references
+
+1. **Rational fixture.** `tools/reference/rohf-mp2-test-values.py` (planned) writes $h$, integrals, orbitals and the five components as fractions, from the determinant equation in the common orbitals and not from the division formulas or from transformations like those of the program. Cases:
+   (3,2) with zero and one frozen orbital, unequal cores; one with **two** open orbitals that interact; (2,1) with one frozen, where only alpha singles exist; no beta electron; no alpha virtual orbital; a conjugate pair with $x\ne0$, $y\ne0$; two systems side by side; a closed shell with $f_{ia}=0$, and one with $\lVert f_{ia}\rVert_{\mathrm F}=d_{\mathrm s}/4$ for one spin.
+   The closed shell passes this check at $\lVert f_{ia}\rVert_{\mathrm F}=d_{\mathrm s}/2$ and is refused above it, because the tested sum of both spins is $2f_{ia}$. For the open shell in turn $f^{\beta}_{\mathrm{co}}$, $f^{\alpha}_{\mathrm{ov}}$ and the sum of the closed–virtual blocks are given the norm $d_{\mathrm s}/4$, and the singles of each spin are compared. Because the step mixes the classes, such a block enters the singles linearly. The fixture is used only if setting the block to zero changes the exact singles by at least ten times the budget below; this is checked in fractions.
+   The C++ test gives them to `mp2` as a hand-made SCF record with unit overlap, also in orbitals rotated inside the classes. All four types, and MPFR with 512 bits.
+2. **Coupled cluster.** On molecules the test forms the sum $X$ of [`MP2-EQ-119`](../derivations/mp2/mp2.md#mp2-eq-119) from the semicanonical integrals and compares $E^{(2)}+X$ with `correlation_energy` in the second row of the [solver history](../design/cc.md#solver), which does not contain the reference energy.
+   For NH2 at the first [published geometry](#rohf-published) $\lvert X\rvert$ must exceed the budget by a factor of $10^3$; in general $X$ may be zero. The reference values and cores of `mahoqc-mp2` and `mahoqc-cc` are equal bit for bit. Since both use one reference, this comparison does not test the reference itself.
+3. **Published energies** and **PySCF**, below.
+
+### Budgets
+
+$e$, $\tau_X$, $\tau_g$, $W$, $B_{\mathrm S}$, $B_{\mathrm c}$ are those of the [metric step](scf.md#metric-budgets); $E_x$ is one of the five components, $\gamma$ the smallest semicanonical gap among those that exist (occupied–virtual of each spin with both, cut of each spin with a cut), $L$ the spectrum scale, $M$ the larger of $L$ and the largest absolute value of an AO integral. A component is a sum of terms $w\,x^2/\Delta$ with $x$ a coupling $f_{ia}$, an integral or a difference of two; $w=1$ for the singles, for opposite spins and for equal spins with $i<j$, $a<b$, and $w=\tfrac14$ if all orders are summed. $A_x=\sum w(\lvert x\rvert+64KeM)M/\lvert\Delta\rvert$ over the same terms: an error of the size $eM$ in each $x$, also where $x$ cancels.
+
+A component without terms is exactly zero on both sides, and no $\gamma$ is needed. Only sums that do not depend on the orbitals inside a degenerate level are compared, never single terms or eigenvectors: no factor bounds the turn inside such a level.
+
+| Comparison | Budget in hartree | Kind and reason |
+| --- | --- | --- |
+| Rational fixture against the program, each component | $64Ke(L/\gamma)A_x$ | Rounding. Twice the factor of the arithmetic gate $a_K$; $L/\gamma$ for the turn of the spaces by a rounded $f$. Empirical, no bound |
+| First CC step against [`MP2-EQ-119`](../derivations/mp2/mp2.md#mp2-eq-119), same orbitals | $256e\,(\lvert E_{\mathrm S}\rvert+\lvert E_{\mathrm{SS}}\rvert+\lvert E_{\mathrm{OS}}\rvert+\lvert X\rvert)$, $X$ the added sum | Rounding, the 256 spacings of M3; no convergence error, since both use one SCF result |
+| Rotations of the ROHF orbitals inside the closed, open and virtual class; mask against dense sums; ROHF against UHF with one hand-made determinant that solves both. Each component | $64Ke(L/\gamma)A_x$ | As the first row; no equal bits, since the order of the sums differs |
+| ROHF against UHF on a molecule, after their occupied spaces agree | Total $B_{\mathrm S}+B_{\mathrm c}$, components $B_{\mathrm c}$ | Two convergences |
+| Symmetry on, off, subgroup; two starts | Total $B_{\mathrm S}+B_{\mathrm c}$, components $B_{\mathrm c}$, with $E^{(2)}$ for $E_{\mathrm c}$ and $W$ over spins | Convergence and metric, as in the metric step |
+| binary64 against binary128 | The row above plus $32Ke\operatorname{cond}_{\mathrm r}\max(1,W)$ with the $e$ of binary64 | As there |
+| Closed shell as `rohf` against `rhf`, both converged | Doubles $B_{\mathrm c}$; singles, for each spin with a gap, $0\le-E_{\mathrm S}^{\sigma}\le(1+256e)\lVert f_{ia}^{\sigma}\rVert_{\mathrm F}^2/g_{\sigma}$ from the reported values | [`MP2-EQ-120`](../derivations/mp2/mp2.md#mp2-eq-120) |
+| Closed-shell model, MPFR(256), its stationary orbitals turned by $\exp(-\theta\kappa)$ with a fixed $\kappa$ between the occupied and the virtual space, $\theta=2^{-132},2^{-133},2^{-134}$; densities and Fock matrices formed again | For each halving of $\theta$: ratio of the singles $4\pm0.01$, ratio of the **change** of the doubles from their value at $\theta=0$ $2\pm0.01$ | Orders of the [derivation](../derivations/mp2/mp2.md#mp2-eq-120). $\kappa$ is chosen before, on a nonzero first-order coefficient of the doubles alone; every residual is checked to lie below the refusal. Changing $f_{ia}$ alone would leave the doubles as they are |
+| Two systems, high-spin coupled, exact product model | As the first row for each component | Additivity |
+| Published energies | Half a unit of the last printed digit plus $10^{-9}$, from unrounded output | Rule of M9 |
+| PySCF, each **total** energy | $10^{-8}$; change on tightening below $10^{-9}$ | [M6 limits](#external-mp2) |
+
+In binary32 $B_{\mathrm c}$ is about $10^{-3}$ hartree and shows only a wrong branch or a lost block; the fixture and the CC comparison carry the evidence there.
+
+<a id="rohf-cases"></a>
+### Cases, limits and failures
+
+- *Exact:* one electron, one alpha orbital, and no active hole give zero doubles. Hydrogen in a minimal basis gives exactly zero, having no virtual alpha orbital and no beta hole; in a larger basis its singles are of the size of the squared residual only. Zeros are expected where they follow from the case, not for every closed or open shell.
+- *UHF equivalence:* one determinant that solves both, with the same occupied spaces for each spin; the spaces are compared first. Limits in the table above.
+- *Core:* different cores of the spins; a cut through a degenerate level, a split copy in **one** spin; all beta orbitals frozen; the control with the core taken before the semicanonical step, which must be refused by the published energy of NH2.
+- *Symmetry:* coupled copies, a degenerate species; mask against dense. A conjugate pair whose $f_{ia}$ between **different rows** is not zero (the test asserts this), in the fixture and in a molecule in $C_3$: symmetry on equals symmetry off. A semicanonical orbital put out of its species by hand is refused by the slices.
+- *Gates:* each test of the reference at its limit and one number beyond it, order of two faults, inverted gap in one spin, denominators of singles just above $-g$, $f_{ia}$ near both ends of the range, a tiny $f_{ia}$ between **inequivalent** species in binary32 that must **not** be refused, nonfinite $f_{ia}$.
+- *Memory:* the plan equals that of UHF for equal basis size, type and precision, slices, species, mask, core and limit; exact limit accepted, one byte less refused, both in the library test since the input counts whole MiB; same bits for every accepted width.
+- *Program:* new members and their order, both warnings with symmetry on, off and in $C_1$, no new warning for RHF and UHF, nulls, echo, replay of an ROHF restart, all four types, hostile environment; `mp2` stays refused by the other programs.
+- *Unchanged:* every input of `regressions/` and `samples/` against the commit before step 2, bit for bit as in step 1; today none of them asks `mahoqc-mp2` for ROHF.
+
+<a id="rohf-published"></a>
+### Published energies
+
+| System | Source | Print | [Drafting value](../notes/mp2/m10-mp2-gradients-notes.md#drafting-checks) | Use |
+| --- | --- | ---: | ---: | --- |
+| NH2 ${}^2B_1$, 6-31G, 1.013 Å, 103.2°, core frozen: $E_{\mathrm{HF}}$ | [Knowles et al.](../references/bibliography.md#knowles-1991), table 1 | -55.530177 | -55.5301768 | Required |
+| the same: $E^{(2)}$ | Knowles et al., table 1 | -0.087095 | -0.0870951 | Required |
+| Li3 ${}^2B_2$, 6-31G*, Cartesian d, 2.856 Å, 74.30°, all electrons: total | [Lauderdale et al. (1992)](../references/bibliography.md#lauderdale-1992), table XII | -22.333167 | -22.3331671 | Required |
+| NH2 at 1.5 times the length: $E^{(2)}$ | Knowles et al., table 2 | -0.122238 | -0.1222373 | Recorded: differs by $7.4\cdot10^{-7}$ |
+| NH2 at twice the length: $E^{(2)}$ | Knowles et al., table 3 | -0.176024 | -0.1760218 | Recorded: differs by $2.2\cdot10^{-6}$ |
+
+- *Settings of these runs*, binary64, default thresholds. NH2: N at the origin, H at $(\pm R\sin51.6°,0,R\cos51.6°)$ with $R$ of 1.013, 1.5195 and 2.026 Å; three orbitals of $a_1$ and the one odd in $x$ doubly occupied, the one odd in $y$ singly.
+  Li3: two sides of 2.856 Å with 74.30° between them; alpha three orbitals of $a_1$ and two odd in the plane, beta three and one. Table XII prints the optimized geometry and the total energy; Cartesian d functions, all electrons and these occupations are settings of this test.
+- The last two are **open discrepancies**. The printed Hartree–Fock energies agree there. The cause is not known, no wider limit is made for them, and they are no regression references.
+- The core matters: freezing before the semicanonical step changes the first energy of NH2 by about $3\cdot10^{-6}$ hartree, six times the rounding of the print. The ROMP2 energy of the same table is $-0.087211$. Both must be refused.
+- *State.* NH2 needs given occupations; automatic filling was seen to end in the ${}^2A_1$ state. The state is checked by the Hartree–Fock energy. For Li3 the symmetric solution is wanted, which is no minimum of the ROHF energy.
+- CN in STO-3G of the same papers is **not** used: the ROHF iteration of MahoQC was seen not to converge there.
+
+<a id="rohf-external"></a>
+### PySCF
+
+Black box, version 2.15.1. **Total energies only**: those of the ROHF determinant and of `mp.MP2(mf).kernel()` for it. Components, amplitudes, frozen orbitals and other data of the object are neither read nor compared. The components are accepted on the determinants of the fixture and on [`MP2-EQ-119`](../derivations/mp2/mp2.md#mp2-eq-119).
+Same projected coordinates in bohr, same basis data and the density of MahoQC as start, as in the [M6 comparison](#external-mp2). The branch is judged by the Hartree–Fock total energy, within the same limit. Every script starts with `sys.tracebacklimit = 0`, so that an error shows no source line.
+Only the user guide and what is written here may be used for the calls. Pages generated from the program are not opened, also not to explain a difference ([rule and reason](../provenance/derivation-map.md#mp2-gradients-m10)). A difference is followed on the side of MahoQC and in the literature.
+
+| System | Basis | Geometry, occupations | Frozen |
+| --- | --- | --- | ---: |
+| NH2 ${}^2B_1$ | 6-31G | [Published](#rohf-published) equilibrium geometry and occupations | 0, 1 |
+| CH2 ${}^3B_1$ | 6-31G*, Cartesian d | [`ch2-triplet.xyz`](../../regressions/molecules/ch2-triplet.xyz); automatic | 0, 1 |
+| O2 triplet | 6-31G | [`o2.xyz`](../../regressions/molecules/o2.xyz); those of [`cc-o2-rohf-core`](../../regressions/M000009/cc-o2-rohf-core/input.json) | 0, 2 |
+| OH doublet | 6-31G | [`oh.xyz`](../../regressions/molecules/oh.xyz); one component of $\pi$ singly occupied. Its direction is free and does not change a total energy | 0, 1 |
+
+How the external program chooses an integer core for each spin of an ROHF object is unknown here; for NH2 the energies with a core agreed in the [preparation](../notes/mp2/m10-mp2-gradients-notes.md#drafting-checks). The runs without a core decide the definition of the energy; those with a core test the order of step and freezing only through the total. The earlier statement on ROHF in the [M9 plan](cc.md#external-cc) concerns coupled cluster and stays.
+
+<a id="rohf-mutations"></a>
+### Mutations
+
+Each fault is put into a copy of the code with fixed input and must be found by the named test.
+
+| Fault | Found by |
+| --- | --- |
+| Singles missing; twice; sign; beta missing; alpha used twice | Fixture |
+| Singles only between equal rows of a species | Fixture and molecule with a conjugate pair |
+| $\epsilon$ of the Roothaan operator, or diagonal elements of $f^{\sigma}$ in the SCF orbitals, in place of semicanonical energies | Fixture; NH2 |
+| Step inside the three classes only | Fixture; published NH2 ($-0.087211$) |
+| Core before the step; core of alpha for both spins; frozen $i$ kept in the singles | Fixture with unequal cores; published NH2 |
+| Occupied–virtual block, or one of the three stationarity blocks, set to zero before the singles | Fixture with $f_{ia}\ne0$; each stationarity block with its own perturbed fixture. A stationary fixture cannot show the latter |
+| Energy of the first CC step reported | [`MP2-EQ-119`](../derivations/mp2/mp2.md#mp2-eq-119) test |
+| $a_K$ for $\tau_X$ after the step; $\tau_X$ for $a_K$ in the reduction | Gate tests with a condition number between the limits |
+| Labels of the SCF orbitals kept for the new ones | Slices with coupled copies |
+| Closed shell handed to RHF | Closed-shell fixture with $f_{ia}\ne0$; order test of the turned orbitals |
+| Range rule of the doubles used for the singles | Tiny $f_{ia}$ between inequivalent species |
+| Singles left out of `correlation` or of `total` | Program test and harness |
+| In step 1: norms summed in another order; reduction tested before metric | Bit comparison; double fault |
+
+### Regressions and samples
+
+Planned for `regressions/M000010/`, self references from the committed program: `mp2-rohf-nh2-all`, `mp2-rohf-nh2-core` (published), `mp2-rohf-li3` (published), `mp2-rohf-o2-core` (occupations given), `mp2-rohf-n-core` (atom), `mp2-rohf-h2-triplet` (no beta electron), `mp2-rohf-li` in binary32, binary64, binary128 and MPFR(256), `mp2-rohf-water` (closed shell, against `mp2-rhf` of the same input), `mp2-rohf-split-core` and `mp2-rohf-memory` (expected errors).
+`samples/M000010/`: NH2 with all electrons and with a frozen core. As tests of the suite they run at closure only. Before, part A0 runs the programs directly on these inputs and compares the outputs; this is not the regression run.
+
+### Configurations and acceptance
+
+GCC Debug with sanitizers and GCC Release with all types; GCC Debug with sanitizers and Clang Release with binary32 and binary64: tests of the part and of the changed code, selected by name, each default test within the [time rule](README.md#test-run-time). No whole suite and no test of the regression suite before closure.
+
+| Item before the code | State |
+| --- | --- |
+| Notation | [Symbols](../formulation/notation.md#m10-notation) |
+| References, metadata | [Bibliography](../references/bibliography.md#m10-references) |
+| Notes, derivation, formulation, IDs | [Notes](../notes/mp2/m10-mp2-gradients-notes.md), [derivation](../derivations/mp2/mp2.md#rohf), [formulation](../formulation/mp2/mp2.md#rohf), [registry](../provenance/equation-id-registry.tsv) |
+| Algorithm, assumptions | [Design](../design/mp2.md#rohf-branch); [MP2-AS-003, MP2-AS-004](../derivations/mp2/mp2.md#rohf) |
+| Verification strategy, independent oracle | This section; determinants in rational arithmetic |
+| Provenance | [Derivation map](../provenance/derivation-map.md#mp2-gradients-m10) |
+| Review of the documents | By an AI agent, 2026-12-26; findings judged and applied by another. No human review |
+| Source independence | [Disclosure](../provenance/derivation-map.md#mp2-gradients-m10) of a page that had been read, with the owner decision and the independent check |
+| Acceptance by the owner | Open |
+
+Step 1 is accepted when its comparison is empty; step 2 when every row above is met or its failure is explained and decided, with manual, schema, harness and provenance in the same commit. ROHF gradients need A0.

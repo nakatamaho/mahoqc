@@ -365,7 +365,7 @@ For an odd electron count a singlet already fails the parity rule of
 | All | Real orbitals only; full $K^4$ ERI tensor in memory; no level shift, damping, fractional occupation, stability analysis or second-order SCF. A converged result is a stationary point, not a certified minimum. At a degeneracy across occupation classes the selected determinant may depend on the eigensolver |
 | `binary32` | Converges to the default thresholds above (about $5 \times 10^{-5}$ hartree); total energies agree with binary64 to better than $5 \times 10^{-7}$ relative (up to $4 \times 10^{-5}$ hartree) on the M3 regression cases ([cross-type comparison](../verification/scf.md#cross-type-comparison)) |
 | `binary64` | The production type |
-| `binary128`, `mpfr` | Tight defaults need more iterations: RHF water/cc-pVDZ took 10, 17, 33 and 70 iterations in `binary32`, `binary64`, `binary128` and `mpfr` (256 bits) ([Precision](precision.md#cost)) |
+| `binary128`, `mpfr` | Tight defaults need more iterations: RHF water/cc-pVDZ took 9, 17, 33 and 70 iterations in `binary32`, `binary64`, `binary128` and `mpfr` (256 bits) ([Precision](precision.md#cost)) |
 
 <a id="examples"></a>
 ## Examples
@@ -384,11 +384,11 @@ Samples, under [`samples/M000003/`](../../samples/M000003/README.md) and
 | [`sym-uhf-oh-off`](../../samples/M000004/sym-uhf-oh-off/README.md) | UHF with symmetry disabled |
 
 Results of these samples in a binary64 Release build at this revision:
-water RHF/STO-3G $-74.96331912285146$ hartree in 9 iterations (symmetry off;
-$C_{2v}$ detected); OH UHF/STO-3G $-74.3635066885939$ hartree,
+water RHF/STO-3G $-74.9633191228515$ hartree in 9 iterations (symmetry off;
+$C_{2v}$ detected); OH UHF/STO-3G $-74.36350668859399$ hartree,
 $\langle S^2 \rangle = 0.7534543$; Li ROHF/STO-3G $-7.315526005555428$ hartree,
-$\langle S^2 \rangle = 0.75$; ammonia RHF $-55.454191378872196$ hartree in
-$C_{3v}$; O2 ROHF $-147.63214176942031$ hartree in $D_{\infty h}$. These are
+$\langle S^2 \rangle = 0.75$; ammonia RHF $-55.45419137887224$ hartree in
+$C_{3v}$; O2 ROHF $-147.63214176942043$ hartree in $D_{\infty h}$. These are
 illustrations, not reference values.
 
 Regression cases: [`regressions/M000003/`](../../regressions/M000003/README.md)
@@ -416,7 +416,7 @@ residual is the commutator of Fock and density in the orthogonal basis.
 therefore corrected once, or twice if needed, with a product that carries its rounding errors along, with symmetry on and off. The
 span, the retained number and `overlap_eigenvalues` do not depend on this. Then they must be orthonormal within
 $\tau=\max(32Ke/(1-Ke),\ 8e\,c^{1/2})$ (Frobenius norm of the defect), with $K$ the number of functions, $e$ the spacing at one of the type and $c$ the ratio of the largest to the
-smallest retained overlap eigenvalue. With symmetry on, five tests of the symmetry in these vectors allow $e\,c$ where that is more than their usual limit.
+smallest retained overlap eigenvalue. With symmetry on, four tests of the symmetry in these vectors, and a fifth in `mahoqc-mp2`, allow $e\,c$ where that is more than their usual limit.
 Both are rules for refusing, not error bounds: a run that passes can still have lost digits, because the rounding of the integrals is magnified as well, by about $c$ and for some excited CI roots [by more](../verification/scf.md#metric-higher-roots), and
 a correct one can be refused. The [regression cases](../verification/scf.md#metric-cases) of the step are examples. The messages, `numerical_failure` except the last:
 
@@ -426,7 +426,11 @@ a correct one can be refused. The [regression cases](../verification/scf.md#metr
 | `overlap reduction: metric loss after the correction` | The corrected vectors miss $\tau$; with defect and limit |
 | `overlap reduction: the retained overlap is too ill-conditioned for a metric test in this scalar type` | $\tau$ would be 1/4 or more |
 | `The retained overlap is too ill-conditioned for the symmetry tests in this scalar type` | $e\,c$ would be 1/4 or more; symmetry on |
-| `Retained orthogonality failure`, `forbidden symmetry blocks`, `Partner transfer failure`, `Species closure failure`, `occupied spin projector violates symmetry` | A symmetry test misses its limit; with defect and limit, except the last |
+| `Retained orthogonality failure`, `Retained generator metric failure`, `forbidden symmetry blocks`, `Partner transfer failure`, `Species closure failure`, `occupied spin projector violates symmetry` | A symmetry test misses its limit; with defect and limit, except the last |
+| `Invalid retained metric`, `Adapted metric failure`, `Adapted retained metric failure` | The vectors, the adapted orbitals or the transform between them are not orthonormal within their limit; with defect and limit; symmetry on |
+| `Full-rank action lost numerical closure` | With no function dropped, the transformed vectors cannot be reconstructed within a limit that contains $\tau$. This is loss of digits, not a split by the cutoff; with defect and limit; symmetry on |
+| `AO metric is not invariant`, `AO generator metric failure` | The overlap matrix itself is not invariant within its limit; with defect and limit; symmetry on |
+| `linalg: orthonormalize: nonfinite Gram matrix` | The defect of the vectors is not a finite number |
 | `lifted orbital metric loss` | The final orbitals miss $\tau$; symmetry on |
 | `Cannot verify that the overlap cutoff respects the symmetry` (`invalid_input` at `basis`) | `overlap_eigenvalue` separates functions that the group connects, or rounding errors are too large to tell, mostly if $c$ is large; symmetry on |
 

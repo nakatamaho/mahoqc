@@ -261,6 +261,18 @@ jobs:
             --require executables-version
             --require symbolic-cc
             --require symbolic-cc-order
+            --require symbolic-rohf-mp2
+            --require symbolic-mp2-densities
+            --require symbolic-mp2-density-matrices
+            --require symbolic-orbital-response
+            --require symbolic-rohf-response
+            --require symbolic-rohf-residual
+            --require symbolic-rohf-derivative
+            --require symbolic-rohf-derivative-six
+            --require symbolic-correlated-weights
+            --require symbolic-correlated-families
+            --require symbolic-correlated-paths
+            --require symbolic-minimum-residuals
             --require sample:ci-casci-water
             --require sample:ci-cis-water
             --require sample:ci-cisd-water

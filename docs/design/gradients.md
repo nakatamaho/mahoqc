@@ -54,7 +54,8 @@ modified Gram–Schmidt on plain arrays, so that `system` keeps its
 dependencies `core` and `io` and does not depend on `linalg`
 ([below](#rigid-motion-vectors)).
 Later gradient milestones (M10, M11, M16, M18) supply their own adapters
-and reuse both modules unchanged. Owner (D1, 2026-12-13): the
+and reuse both modules unchanged (`optimization` and `frequencies`; the evaluator in `scf_gradient` is
+extended for M10, [part C](mp2-gradients.md#contraction) and [part E](mp2-gradients.md#paths)). Owner (D1, 2026-12-13): the
 derivative-integral kernels are part of the public interface of
 `integrals`, because the M2 Hermite machinery is private to that module and
 a module may use another only through its public headers. The other
@@ -1033,6 +1034,8 @@ none changes a formula. Each has a test, named in the
   to 16 were about 2.1 (C2H4 binary32) and 2.8 (NH2 binary64). The earlier
   normalization by $e\max(1,\lvert E\rvert)$ gave ratios up to about 26.1.
   These observations are not bounds.
+  For MP2 (M10, part E, proposed) the provider returns the energy corrected for the SCF residual and an $S$ with
+  [more terms](mp2-gradients.md#path-evaluator); the formula and the factor stay, and the resolution covers rounding only.
 - <a id="c19"></a> **C19 Soft modes.** Judge decision 2026-12-15, option A,
   supersedes owner option D of 2026-12-14. Keep the four tests, including at
   row 1, without a step-span warning, count or gate. The experimental warning

@@ -8,7 +8,8 @@ For calibration and its limits see the [part C results](../verification/mp2.md#p
 and [review checks](../verification/mp2.md#c-review-results).
 Part A implements the rectangular kernel; part B adds the final-group stream.
 Part C consumes that stream in the library. Part D exposes the library through
-[mahoqc-mp2](../../apps/mp2/main.cpp).
+[mahoqc-mp2](../../apps/mp2/main.cpp). ROHF is planned for M10, part A0:
+[ROHF branch](#rohf-branch).
 
 ## Module and lifetime
 
@@ -155,6 +156,7 @@ Implemented on 2026-12-26, between M9 and M10; it replaced $a_K$ in two tests. L
   every running sum, all energy gates, and the order of the checks.
 - A spectrum without a limit is `numerical_failure` "the overlap spectrum gives no metric limit in this scalar type".
 
+<a id="public-m4-handover"></a>
 ## Public M4 handover
 
 Extend the [symmetry public interface](../../modules/symmetry/include/mahoqc/symmetry/species.hpp)
@@ -436,5 +438,120 @@ and update the manual with each user-visible change.
 | D. Application | Schema, errors, replay, side-cars, hostile subset, executable manual and coverage. |
 | E. Exit | Cumulative M0–M6, samples, independent and bounded external comparisons, source and provenance review and whole-manual rerun against [exit criteria](../../ROADMAP.md). |
 
-No ROHF partition, scaling, fitted, local, Laplace or noncanonical route.
+No scaling, fitted, local, Laplace or noncanonical route. M6 has no ROHF
+partition; [M10](#rohf-branch) adds one.
 Gradients, densities and natural orbitals belong to M10.
+
+<a id="rohf-branch"></a>
+## ROHF branch (M10, part A0; planned)
+
+Proposed on 2026-12-26, reviewed and judged by AI agents, acceptance by the owner open, **not implemented**: today `mahoqc-mp2` refuses ROHF with `unsupported`. Mathematics: [`MP2-EQ-009`](../formulation/mp2/mp2.md#mp2-eq-009)–[`MP2-EQ-014`](../formulation/mp2/mp2.md#mp2-eq-014).
+Scope and sources: [M10 notes](../notes/mp2/m10-mp2-gradients-notes.md#scope). Acceptance: [plan](../verification/mp2.md#rohf-plan). RHF and UHF keep every rule, number and message of the sections above.
+
+**Idea.** The doubles of ROHF are those of UHF with other orbitals and energies. The orbitals, checks and core are those that [`cc::make_reference`](cc.md#reference) already makes for ROHF. New are the singles, one sum over a matrix, and the output. The code is therefore made in two steps, each reviewed and committed alone:
+
+| Step | Content | Visible change |
+| --- | --- | --- |
+| 1 | The ROHF part of the reference moves from `cc` down to `posthf`; `cc` calls it | None: every output of every program stays bit-identical, errors and their order included |
+| 2 | `posthf::mp2` and `mahoqc-mp2` accept ROHF | ROHF runs; outputs of all inputs accepted before stay bit-identical |
+
+The direction is given by the dependency rule: `cc` depends on `posthf`. A second copy in `posthf` would let the references of MP2 and CC drift apart. No module, no dependency and no input key is new.
+
+<a id="open-shell-reference"></a>
+### Step 1: open-shell reference in `posthf`
+
+New header `mahoqc/posthf/open_shell.hpp`, neutral like [`reference.hpp`](cc.md#neutral-interfaces): values and a `ReferenceStatus`, no limits, texts, input paths or CC types. It works on one spin at a time, so that a caller can test between two calls.
+
+| Function (names provisional) | Returns | Left to the caller |
+| --- | --- | --- |
+| `over_orbitals(F, C)` | $C^TFC$ | |
+| `open_shell_blocks(f_alpha, f_beta, n_alpha, n_beta)` | Frobenius norms of the three blocks [`CC-EQ-026`](../formulation/cc/cc.md#cc-eq-026) and the largest diagonal element | $d_{\mathrm s}$, the comparison and its order |
+| `semicanonical_spin(C, F, f, S, blocks, labels, occupied, stage)` | `SemicanonicalSpin` below, from [`scf::canonicalize`](../../modules/scf/include/mahoqc/scf/scf.hpp) over the **full** occupied and the full virtual space | $\tau_X$, the reduction limit, both comparisons, metric first |
+| `occupied_virtual_norm(f, occupied)` | Frobenius norm of $f_{ia}$ over all occupied orbitals | Reporting |
+
+| Member of `SemicanonicalSpin<Real>` | Content |
+| --- | --- |
+| `rotation` | $U^{\sigma}$, all retained orbitals, $C^{\sigma}=CU^{\sigma}$ |
+| `coefficients`, `energies`, `labels` | $C^{\sigma}$, $\epsilon^{\sigma}$ and labels of **all** retained orbitals, occupied first, numbered from zero for the spin |
+| `fock` | Physical $f^{\sigma}$ in $C^{\sigma}$, all blocks as computed, nothing set to zero |
+| `occupied` | Number of occupied orbitals |
+| `metric`, `reduction`, `block_norm` | Defect $C^{\sigma T}SC^{\sigma}-I$ with the accurate product, defect of the two diagonal blocks, norm $\lVert B_{\sigma}\rVert_F$ of the reduction limit |
+
+- The object owns its matrices and refers to nothing of the SCF result. It keeps the rotation and the single frozen orbitals, which `cc` drops today and which the ROHF gradient needs. RHF and UHF are not given this type in A0; part A proposes [one type for all three references](mp2-gradients.md#spin-reference).
+- Limits after the [metric step](#metric-step): `scf::metric_limit(result)` for both metric tests; $a_K\max(1,\lVert B_{\sigma}\rVert_F)$ for the reduction, with $a_K$ and not $\tau_X$.
+- `cc` keeps its order, texts, `cc.frozen_core` location and types, and builds its active columns, active Fock matrix and frozen density from the object. The arithmetic moves unchanged: same operations in the same order, norms scaled as now. A failure inside the helper is a status that `cc` turns into its present message.
+- The core comes from the existing `select_core`, called with the semicanonical energies and labels.
+
+<a id="rohf-energy"></a>
+### Step 2: energy
+
+`Mp2Reference` and `Mp2Options` stay as they are. `mp2` accepts `scf::Method::rohf`, also with $N_{\alpha}=N_{\beta}$, which is **not** handed to RHF. `Mp2Result` gets one optional member with the singles and the measured values of the reference, empty for RHF and UHF.
+
+Order after the common validation of the borrowed data; within a step alpha comes before beta:
+
+1. Achieved energy change and orbital gradient, as M6.
+2. Metric defect of the SCF orbitals at most $\tau_X$.
+3. Physical spin Fock matrices with the compensated sums of the SCF run; the three stationarity blocks at most $d_{\mathrm s}$.
+4. Semicanonical step of each spin; metric at most $\tau_X$, then the reduction.
+5. $L$, $d$, $g$ from the [ROHF row of the M9 table](cc.md#reference), with $r$ the largest reduction defect and never the occupied–virtual block; the gap of each spin above $g$.
+6. Core of each spin: whole copies, then a cut above $g$. Errors at `mp2.frozen_core`.
+7. [Slices](#public-m4-handover) of both spins from $C^{\sigma}$ and the new labels, with all M6 tests of projectors, off-species entries and reconstruction in their present limits.
+8. Memory plan, stream and doubles by the **UHF path**: `aa`, `bb` and `ab` with two sets of slices and $\epsilon^{\sigma}$; mask, gates and summation order unchanged.
+9. Singles, sums, total.
+
+Steps 1 to 6 are those of `mahoqc-cc` in its order. The same input must give the same measured values and cores in both programs, bit for bit.
+
+**Singles.** For each spin one compensated sum over active $i$ ascending and, inside, $a$ ascending, of $f_{ia}\,(f_{ia}/\Delta)$ with $\Delta=-(\epsilon_a-\epsilon_i)$. $\Delta$ must be below $-g$; this follows from step 5 and is tested as an invariant for every pair.
+
+- *No mask.* Every active pair is used, also with symmetry. In particular no selection by equal rows: for a conjugate pair of species [elements between different rows are allowed](../formulation/mp2/mp2.md#rohf-symmetry) and can carry the whole contribution.
+  Between inequivalent species $f_{ia}$ is a rounding error, expected of order $eL$ in a well-conditioned frame and up to the order $e\operatorname{cond}_{\mathrm r}L$ in a nearly dependent one (an estimate, not a tested limit), and enters squared.
+  The [slices](#public-m4-handover) find orbitals that left their species. They say nothing about a coupling in the Fock matrix; that is covered by the comparison of runs with symmetry on and off, which has a [budget](../verification/mp2.md#rohf-plan).
+- *Range.* The M6 rule that refuses a nonzero product lost to underflow is **not** used here. $f_{ia}$ contains rounding errors and SCF residuals of any size, so that a tiny one is normal. As in [M9](cc.md#residual) a lost product changes the sum by at most the smallest normal number for each pair. A result that is not finite is `numerical_failure` "MP2 singles" with the spin and pair.
+- *Order of sums.* $E_{\mathrm S}=E_{\mathrm S}^{\alpha}+E_{\mathrm S}^{\beta}$; the correlation is $(E_{\mathrm{SS}}+E_{\mathrm{OS}})+E_{\mathrm S}$; then the total.
+- *Empty sets.* Without an active hole or a virtual orbital the singles of the spin are exactly zero. Singles can be nonzero where no double exists, so that the shortcut "no double, zero energy" of M6 holds for the doubles only.
+
+**Memory.** `mp2.memory_mib` keeps its meaning, additional rank-four payload. The doubles go through the planner of UHF. Its minimum, batch width and byte count are those of a UHF run with the same number of basis functions, scalar type and precision, slices, species of the orbitals, mask, core and limit; equal numbers of orbitals alone are not enough. ROHF saves nothing, since the orbitals of the spins differ.
+Singles and reference are matrices: at most $U^{\sigma}$, $C^{\sigma}$, $F^{\sigma}$, $f^{\sigma}$ and two temporaries for each spin, about $12K^2$ numbers if all are kept to the end. This is a count of these matrices and not a measured peak: the work arrays of the eigensolver, the accurate product, the conversion of input and the data of the symmetry are not in it. None of this is charged, like the matrices of M6, and the manual says so. The transformation of all three integral sets from a single one, which [Knowles et al.](../references/bibliography.md#knowles-1991) point out, is not used.
+
+**Scalar types.** The four real types, one source, no demotion. All constants follow from $e$, $K$ and measured values as above.
+
+**Cost.** Two spins of the UHF transformation; the singles take $O(n^2)$ after matrix products of $O(K^3)$.
+
+<a id="rohf-contract"></a>
+### Input, output and errors of `mahoqc-mp2` for ROHF
+
+`method.name` accepts `rohf`. All other keys, defaults and ranges stay; `mp2.frozen_core` counts orbitals of **each** spin among its own semicanonical ones. Restart files are those that `mahoqc-scf` accepts for ROHF. Schema versions stay: the change is additive.
+
+| Member of `results.mp2` | For ROHF |
+| --- | --- |
+| `alpha_alpha`, `beta_beta`, `same_spin`, `opposite_spin` | Doubles only, as UHF |
+| `singles`, `alpha_singles`, `beta_singles` | New, after `opposite_spin`, hartree: $E_{\mathrm S}$ and its two parts. **Absent** for RHF and UHF, whose outputs do not change |
+| `correlation`, `total` | Singles included |
+| `alpha`, `beta` | As UHF. `frozen` numbers semicanonical orbitals of the spin, **not** columns of the coefficient file; `gap`, `freeze_gap` from semicanonical energies |
+| `canonical_defect` | $r$, the largest reduction defect |
+| `reference_checks`, `semicanonical` | New, last before `blocks`; the members of [`mahoqc-cc`](cc.md#executable-contract), written by one function in `apps/common` that both programs call. Absent for RHF and UHF |
+| `blocks` | Counts for the doubles, as UHF |
+
+Thresholds: `mp2_resolution`, `mp2_gap`, `mp2_metric` and the others keep names and meaning. `mp2_denominator` is that of the doubles and null without one; the singles are tested against `mp2_gap`.
+
+Two warnings, for `rohf` only and always, with symmetry on or off: "spin_squared is that of the reference determinant; the first-order wave function is in general not a spin eigenfunction", and "stability of the ROHF solution was not tested". The second carries out the [owner decision](../notes/mp2/m10-mp2-gradients-notes.md#scope) on stability for this first program of M10. The warning of the [SCF](scf.md) with a constrained symmetry stays beside it. RHF and UHF outputs of `mahoqc-mp2` do not change; the programs of the later parts say the same for every reference. The densities, orbitals and `energy` of the output stay those of the ROHF reference.
+
+| Condition, in this order after the SCF | Kind and location |
+| --- | --- |
+| SCF accuracy, metric, stationarity, metric or reduction after the step, gap | `numerical_failure`, null; the check, spin, value and limit. Prefix `MP2` in place of `CCSD reference` |
+| Core splits a copy, then cut not separated | `invalid_input` at `mp2.frozen_core` |
+| Projector, leakage, rank; memory; arithmetic of the doubles, then of the singles | As M6 |
+
+Before the SCF nothing changes, except that `rohf` is no longer refused. An open shell with `rhf` and the like fail as in `mahoqc-scf`. No partial results.
+
+**Regression harness.** The checks of a stored run gain for ROHF: sum of the parts, sign of every component, singles within [`MP2-EQ-120`](../derivations/mp2/mp2.md#mp2-eq-120) computed from `fock_coupling` and `gap` (all occupied orbitals and the gap before freezing: a weaker bound than that over active ones, and valid), and the existing checks of `reference_checks` and `semicanonical`.
+
+**Changed with the code of step 2:** the refusal tests in [`test_mp2.py`](../../apps/mp2/tests/test_mp2.py) and [`test_energy.cpp`](../../modules/posthf/tests/test_energy.cpp), the [manual page](../manual/mahoqc-mp2.md), the [schema document](input-output-schema.md), the echo and replay tool, the reference policy and failure table above, and the texts of `cc.md` on the neutral interfaces.
+
+**The manual must state:** which orbitals and terms define the energy, with both names in the literature and that ROMP2 of Amos and others is another number; the order of semicanonical step and core, and that the core is that of `mahoqc-cc` and not of `mahoqc-ci`; that singles can be nonzero without doubles; that a closed shell given as `rohf` keeps singles of the size of the squared SCF residual; that occupations should be given where automatic filling ends in another state;
+that the first CCSD iteration generally gives a different correlation energy, though the two agree when $X=0$; that neither stability nor spin purity is certified; an open gap and a converged run do not show stability.
+
+**Choices made here.** The names and the cut of the functions, the evaluation order of the singles, the exemption from the range rule, the missing mask, the names and places of the new output members, the texts and the factor and cases of the tests are engineering decisions of this design. They follow from the rules of M6 and M9 or from the equations and have no literature source; they are to be tested as such.
+
+<a id="rohf-deferred"></a>
+**Not in A0:** amplitudes kept for later use, densities, gradients, new modules, a common reference type for all methods, other partitions, spin projection. Later parts are listed in the [roadmap](../../ROADMAP.md#m10-parts).

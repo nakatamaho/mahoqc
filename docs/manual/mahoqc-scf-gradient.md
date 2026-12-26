@@ -235,9 +235,9 @@ imposed.
   A nonfinite defect still fails.
 
 For RHF water/STO-3G in binary64 (the input above), the working group is
-$C_{2v}$ and the defect $2.8 \times 10^{-15}$ hartree/bohr against the gate
+$C_{2v}$ and the defect $2.3 \times 10^{-15}$ hartree/bohr against the gate
 $3.5 \times 10^{-13}$; with `"enabled": false` the defect with respect to the
-detected $C_{2v}$ is $8.7 \times 10^{-16}$.
+detected $C_{2v}$ is $4.7 \times 10^{-15}$.
 
 <a id="warnings-errors-and-exit-status"></a>
 ## Warnings, errors and exit status
@@ -324,24 +324,24 @@ RHF water/STO-3G with the input of the [Input](#input) section, binary64,
 symmetry enabled (the default):
 
 ```text
-energy.total   -74.9633191228515 hartree, 9 iterations, working group C2v
-gradient       O ( -1.4e-15,  7.0e-33,  0.057984367498530 )
-               H ( -0.021069167068218, -1.8e-32, -0.028992183749268 )
-               H (  0.021069167068217,  1.1e-32, -0.028992183749268 )
-thresholds.gradient_symmetry   3.486450000826815e-13
+energy.total   -74.96331912285153 hartree, 9 iterations, working group C2v
+gradient       O ( -4.3e-16, -2.8e-32,  0.057984367498707 )
+               H ( -0.021069167068263,  9.3e-33, -0.028992183749360 )
+               H (  0.021069167068261,  1.8e-32, -0.028992183749359 )
+thresholds.gradient_symmetry   3.486450000826022e-13
 warnings       Constrained SCF excludes spatially broken branches; stability was not tested
 side-cars      input.coefficients_spatial.bin, input.density_total.bin,
                input.density_energy_weighted.bin
 ```
 
 The same input in the other types gives the oxygen $z$ component
-0.057985395 (binary32), 0.0579843674987107126614775202685868 (binary128) and
+0.05798337 (binary32), 0.0579843674987107126614775202683879 (binary128) and
 0.05798436749871071266147752026036... (`mpfr`); with `"enabled": false` in
-binary64, 0.05798436749870556 at the input geometry.
+binary64, 0.057984367498597866 at the input geometry.
 
 UHF and ROHF OH/STO-3G (O at the origin, H at 0.97 Å on $z$, doublet):
-$z$ component of the oxygen gradient 0.055660241582881 (UHF) and
-0.054875378236630 (ROHF) hartree/bohr; the run descends from $C_{\infty v}$
+$z$ component of the oxygen gradient 0.055660241582882 (UHF) and
+0.054875378236628 (ROHF) hartree/bohr; the run descends from $C_{\infty v}$
 to $C_{2v}$ with the warnings `Constrained SCF excludes spatially broken branches; stability was not tested`,
 `Partial multiplet: symmetry descent to C2v`
 and `Alternative whole-copy occupations at an energy tie`.

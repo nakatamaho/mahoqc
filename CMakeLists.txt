@@ -795,6 +795,45 @@ if(Python3_Interpreter_FOUND)
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_mp2.py)
     set_tests_properties(symbolic-mp2-transform PROPERTIES LABELS "M6;posthf;symbolic"
                          SKIP_RETURN_CODE 77)
+    # Second-order energy of an ROHF determinant (M10 part A0, MP2-TR-005 to 012).
+    add_test(NAME symbolic-rohf-mp2
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_rohf_mp2.py)
+    set_tests_properties(symbolic-rohf-mp2 PROPERTIES LABELS "M10;posthf;symbolic")
+    # Unrelaxed densities of the second-order energy (M10 part A, MPG-TR-001 to 008).
+    add_test(NAME symbolic-mp2-densities
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_mp2_densities.py)
+    set_tests_properties(symbolic-mp2-densities PROPERTIES LABELS "M10;posthf;symbolic")
+    # Density matrices of orders one and two as derivatives of the energy (M10 part D, MPG-TR-009 to 016).
+    add_test(NAME symbolic-mp2-density-matrices
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_mp2_density_matrices.py)
+    set_tests_properties(symbolic-mp2-density-matrices PROPERTIES LABELS "M10;posthf;symbolic")
+    # Orbital response and energy-weighted density (M10 part B, RSP-TR-001 to 008).
+    add_test(NAME symbolic-orbital-response
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_orbital_response.py)
+    set_tests_properties(symbolic-orbital-response PROPERTIES LABELS "M10;response_gradient;symbolic")
+    # Orbital response of an ROHF determinant (M10 part B2, RSP-TR-009 to 017).
+    # Four tests, because of the run time: the equations at a stationary determinant, those at a residual and for a
+    # closed shell, and the derivative for a coordinate (RSP-TR-013) with up to five and with six orbitals.
+    foreach(part response residual derivative derivative-six)
+        add_test(NAME symbolic-rohf-${part}
+            COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_rohf_response.py ${part})
+        set_tests_properties(symbolic-rohf-${part} PROPERTIES LABELS "M10;response_gradient;symbolic")
+    endforeach()
+    # Gradient over basis functions (M10 part C, RSP-TR-018 to 023): the weights and their sums; families of
+    # determinants, torque and forces.
+    foreach(part weights families)
+        add_test(NAME symbolic-correlated-${part}
+            COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_correlated_gradient.py ${part})
+        set_tests_properties(symbolic-correlated-${part} PROPERTIES LABELS "M10;response_gradient;scf_gradient;symbolic")
+    endforeach()
+    # Correlated energies along a path of geometries (M10 part E, PTH-TR-001 to 005).
+    add_test(NAME symbolic-correlated-paths
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_correlated_paths.py)
+    set_tests_properties(symbolic-correlated-paths PROPERTIES LABELS "M10;scf_gradient;symbolic")
+    # Linear solver by minimum residuals (M10 part B, MNR-TR-001 to 006).
+    add_test(NAME symbolic-minimum-residuals
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_minimum_residuals.py)
+    set_tests_properties(symbolic-minimum-residuals PROPERTIES LABELS "M10;linalg;symbolic")
     # The exact verification of the M7 derivation except the angular-momentum
     # transformations (docs/verification/ci.md, "Mathematical checks"); the
     # long variant extends the exhaustive multiplet counts to ten open shells.

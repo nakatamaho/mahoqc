@@ -4,7 +4,8 @@ The implementation records cover [part A](#implementation-record) (RHF and
 DIIS), [part B](#implementation-record-part-b) (UHF), and
 [part C](#implementation-record-part-c) (ROHF), and
 [part D](#implementation-record-part-d) (regressions, samples and external
-cross-check). Keep results of the three verification layers
+cross-check). The step between M9 and M10 is at the end: [plan](#metric-step),
+[results](#metric-results) and [closure run](#metric-closure). Keep results of the three verification layers
 separate, as in [M2](integrals.md). Parts A–C must each verify their formulation
 and implementation before D freezes reference values.
 
@@ -1047,6 +1048,7 @@ GCC Debug with sanitizers and binary32 and binary64; the same with all four type
 | Provenance is recorded | [Derivation map](../provenance/derivation-map.md#metric-step) |
 | Review of the documents | By an AI agent, 2026-12-26; findings judged and applied by another. No human review |
 
+<a id="metric-acceptance"></a>
 ### Acceptance of the step
 
 Tests of the changed modules in every [configuration](#metric-configurations); mutations of the product, the correction, both limits, the handover and each widened test
@@ -1057,10 +1059,11 @@ references kept if every comparison passes; the complete suites once at the end;
 <a id="metric-results"></a>
 ## Metric step: results (2026-12-26)
 
-Record of part 2, the code, and of part 3, the [regression cases](#metric-cases). "Previous" are the programs of M9, "new" those of this step, both GCC 15.2 Release with all types, OpenBLAS 0.3.32 (ILP64) on a Zen processor,
+Record of part 2, the code, and of part 3, the [regression cases](#metric-cases); part 4 is the [closure run](#metric-closure). "Previous" are the programs of M9, "new" those of this step, both GCC 15.2 Release with all types, OpenBLAS 0.3.32 (ILP64) on a Zen processor,
 MPLAPACK `f1575f6`. Limits and budgets are those of the [plan](#metric-step); none was changed after a measurement. The modules record their own part:
 [`linalg`](linalg.md#metric-results), [`symmetry`](symmetry.md#metric-results), [MP2](mp2.md#metric-results), [CI](ci.md#metric-results), [CC](cc.md#metric-results).
 
+<a id="metric-tests"></a>
 ### Tests
 
 | Test | Shows |
@@ -1085,9 +1088,10 @@ Tests of the changed code and of the executables built on it, and `regression-to
 
 No warning (warnings are errors). No new or extended module test takes more than 9 s with sanitizers under load. After the review its corrections were entered and all these tests repeated; the outputs of all programs, side-car files included, stayed bit for bit the same.
 
+<a id="metric-previous"></a>
 ### Previous against new programs
 
-All inputs of `regressions/` and `samples/`, each in its own type and in every type with a stored reference: 317 pairs, compared member by member. No change of status: 290 succeed and 27 end in the intended error, before and after.
+All inputs that `regressions/` and `samples/` held before part 3, each in its own type and in every type with a stored reference: 317 pairs, compared member by member. No change of status: 290 succeed and 27 end in the intended error, before and after.
 With the tolerances of `comparison.json`, all 252 pairs of successful regression runs and all 262 comparisons of a new output with a stored reference pass, so that **no reference is regenerated**.
 
 | Largest change, hartree | binary32 | binary64 | binary128 | MPFR(256) |
@@ -1238,7 +1242,7 @@ This is a statement of this record; the harness compares each run only with its 
 
 **Kernels.** All nine runs pass with the 12 OpenBLAS kernels that this processor can run (Zen, Haswell, Sandy Bridge, Nehalem, Prescott, Core2, Penryn, Dunnington, Atom, Nano, Barcelona, Bobcat), in GCC Release and in GCC Debug with sanitizers, both with all types; the six in binary64 also in Clang Release and in GCC Debug with sanitizers without the wide types.
 Largest changes in hartree: SCF 7.3e-12 of 1.05e-11, four H with a dropped mode, symmetry off, Core2; relative energy of the CI root 1.4e-11 of 1e-10; six H 3.6e-13; acetylene 1.4e-13. The wide types do not change, since they do not use OpenBLAS.
-The SCF tolerance of the four H atoms is thus only 1.4 times the largest change. If another processor exceeds it, the plan asks for an explanation, not for a wider tolerance. SkylakeX and Cooper Lake could not be tested: the processor has no AVX-512, and the programs stop without output.
+The SCF tolerance of the four H atoms is thus only 1.4 times the largest change. If another processor exceeds it, the plan asks for an explanation, not for a wider tolerance. SkylakeX and Cooper Lake could not be tested: the processor has no AVX-512. The binary64 programs stop there with an illegal instruction and without output; the three wide runs pass, but do not use OpenBLAS and so say nothing about these kernels.
 
 **The cases detect.** With the programs of M9 every run is refused with `numerical_failure` on all 12 kernels, except acetylene, which succeeds with Sandy Bridge and Atom. Changes of the present code on a scratch copy, kernels Zen, Nehalem and Sandy Bridge, with the tolerances above; an unchanged copy passes.
 "Ordinary product" is `linalg::multiply`, which calls OpenBLAS in binary64, so that hits on single kernels depend on its order of operations. The table is what was seen, not a complete list of what the cases can find:
@@ -1254,7 +1258,7 @@ The SCF tolerance of the four H atoms is thus only 1.4 times the largest change.
 | Metric limit without the condition number | Six H or four H at full rank, on one kernel each |
 | Dropped mode kept | All five runs with a dropped mode |
 
-Two further changes are found by no case, only by the [module tests](#metric-mutations): an ordinary product in the CI metric, and the adaptation without the wider limit for its own tests.
+Two further changes are found by no case, only by the [module tests](#metric-mutations): an ordinary product in the CI metric, and the adaptation without the wider limit for its own tests. The product in the MP2 metric is that of CC, too; acetylene passes with the ordinary one, so that no case finds this change in CC.
 With a distance of 1.3 bohr, tried first, six H found the lost invariance limit on one kernel of two. At 1 bohr the forbidden blocks, measured with the instrumented programs of part 2, are 26 to 54 times the limit without the condition number, and at most 0.05 of the one in use.
 
 **Times**, alone, elapsed; the largest of three:
@@ -1268,7 +1272,7 @@ With a distance of 1.3 bohr, tried first, six H found the lost invariance limit 
 
 Processor AMD Ryzen Threadripper 3970X, load 6 from other work. The CPU time of a test in GCC Release is below 0.5 s, so that all six cases are [`fast`](../design/regression-harness.md#measuring-the-speed). They add about 20 s of work to a run with sanitizers.
 
-**Butadiyne** in 6-31G, which the plan named, is not a case because of its time. It is to be run once at the closure of the step (part 4), outside the suite: `mahoqc-mp2` with symmetry on, in GCC Release and in GCC Debug with sanitizers. The chain of six H is a model system. It does not have what butadiyne adds, an ordinary molecule with inner shells and valence in one frame that M9 refused with symmetry on.
+**Butadiyne** in 6-31G, which the plan named, is not a case because of its time. The owner accepted six H in its place on 2026-12-26. It was run once [at the closure of the step](#metric-butadiyne), outside the suite: `mahoqc-mp2` with symmetry on, in GCC Release and in GCC Debug with sanitizers. The chain of six H is a model system. It does not have what butadiyne adds, an ordinary molecule with inner shells and valence in one frame that M9 refused with symmetry on.
 The review reproduced RHF and MP2 of the chain with PySCF within 1.3e-11 hartree.
 
 <a id="metric-higher-roots"></a>
@@ -1305,3 +1309,105 @@ First and only run. No package source was opened, and no stored reference comes 
 - Kernels other than Zen were used only for the iterations in binary32 and for the [regression cases](#metric-cases).
 - The [fault experiment](symmetry.md#metric-results) changes single directions; it is no bound.
 - The budget between types does not hold for three [excited roots](#metric-higher-roots) of the four H atoms. That the lowest root keeps it is a measurement for this system, not a general statement about ground states.
+
+<a id="metric-closure"></a>
+## Metric step: closure run, 2026-12-26
+
+Part 4. The complete suites and the long tests were run by Claude Code, the rest by Pi, Claude Opus 5.6, which also wrote this record; all on commit `444a368`, the state after part 3. After `444a368` only documents changed.
+Review of this part: Pi, GPT 6.3 Astra reviewed the texts, ran the changed examples and butadiyne again and checked every row of the test logs; Pi, Claude Opus 5.6, the model of the implementer, judged the findings, entered the corrections and completed this record from the logs. These last corrections have not been reviewed again.
+Review and judgement are of the documents and are not the acceptance of the step.
+
+**Complete suites**, regressions of M0 to M9 and of this step included, one BLAS thread, in the Ubuntu 26.04 environment of the CI (GCC 15.2, Clang 21.1, OpenBLAS with 64-bit integers):
+
+| Configuration | Passed / total | Regressions | `ctest` | Suite wall time (s) |
+| --- | ---: | ---: | --- | ---: |
+| GCC Debug with sanitizers, two types (`pi-dev`) | 543/543 | 209 | `-j3` | 1473.87 |
+| Clang Release, two types (`pi-clang`) | 543/543 | 209 | `-j2` | 242.93 |
+| GCC Debug with sanitizers, all types (`pi-full`) | 749/749 | 309 | `-j7` | 1357.93 |
+| GCC Release, all types (`pi-full-release`) | 749/749 | 309 | `-j2` | 558.97 |
+
+No test failed or was skipped. The suites ran side by side with other work on a shared host with 64 cores. The regressions are 156 cases, six of them new, in the scalar types of each build. The builds were incremental and gave no compiler warning; a complete one is that of the [installation page](#metric-installation).
+
+**Tests above the [roughly 30 s target](README.md#test-run-time):** 59 in `pi-full`, 24 of them also in `pi-dev`, none in the two Release builds. All four suites took longer than the target of about 2 min. On 2026-12-27 the owner accepted them as an exception for this run only. No test was shortened, relabelled or dropped.
+
+- *47 are those of the [table of M9](cc.md#closure-timing)*, all of them. In `pi-full` they took 0.93 to 1.34 times the time given there, median 1.15; the longest is `scf-symmetry-split-53` with 492 s (`pi-dev`: 501 s). In `pi-dev` 20 of them are above 30 s, in M9 19; the additional one is `rdm-ci-states-oracle` with 34.4 s.
+- *12 were below 30 s in M9.* They are in the table below, CTest wall seconds, bold above 30 s; a dash marks a test not registered there. The last column is a second run of only these 12 in `pi-full`, four at a time, with the other work of this step confined; all passed, all below 30 s, but by at most 2.5 s.
+  A first repetition, 30.1 to 35.2 s, ran while the host was overloaded and is no evidence of their speed. The load is thus the probable cause; it was not separated from the changes of the step.
+
+| Test | `pi-dev` | `pi-full` | `pi-full`, second run |
+| --- | ---: | ---: | ---: |
+| `cc-closed-shell-mpfr` | – | **35.57** | 28.71 |
+| `cc-executable-schema` | 29.26 | **35.51** | 29.80 |
+| `integrals-derivatives` | 4.42 | **34.71** | 29.30 |
+| `optimize-executable-ammonia-binary32-24` | **35.99** | **34.51** | 29.77 |
+| `cc-molecules-mpfr` | – | **34.28** | 28.94 |
+| `symmetry-species-poly-53` | **34.84** | **33.45** | 29.61 |
+| `regression:sym-rhf-methane:mpfr-256` | – | **33.29** | 29.06 |
+| `scf_gradient-executable-invariance-binary128-113` | – | **32.89** | 29.53 |
+| `optimize-executable-open-shell-binary64-53` | **30.62** | **32.57** | 29.14 |
+| `ci-oracle-hamiltonian` | 9.82 | **32.05** | 29.61 |
+| `regression:sym-uhf-o2:mpfr-256` | – | **31.74** | 27.52 |
+| `symmetry-species-poly-24` | **42.64** | **31.55** | 29.42 |
+
+**Long tests:** job `long` of the CI, started by hand, run [51943082746](https://github.com/nakatamaho/mahoqc/actions/runs/51943082746) of `444a368`: success, 20 of 20 in 2758 s of test time, none skipped.
+
+**CI of the pushed commit:** run [51943072039](https://github.com/nakatamaho/mahoqc/actions/runs/51943072039) of `444a368`, success, no test skipped: 543 of 543 in `clang` and in `checks` (GCC Debug with sanitizers, two types), 749 of 749 in `full-release` and in `full` (GCC Debug with sanitizers, all types).
+The job `full` took 134 minutes, 77 in the run before; the tests common to both took about 1.8 times as long, the new ones 18 s together. The six new cases pass. The log does not name the processor.
+Its processors may have AVX-512, whose OpenBLAS kernels are untested here ([kernels](#metric-cases)).
+
+<a id="metric-butadiyne"></a>
+**Butadiyne** in 6-31G, `mahoqc-mp2`, RHF, symmetry on, binary64, once in each build, outside the suite:
+
+| Build | Exit status | Hartree–Fock | MP2 correlation | Total | SCF iterations | Elapsed, shared host |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| GCC Release, all types | 0 | -152.4473195075713 | -0.3624072187714661 | -152.80972672634277 | 19 | 3.9 s |
+| GCC Debug with sanitizers, all types | 0 | -152.4473195075713 | -0.3624072187714661 | -152.80972672634277 | 19 | 90 s |
+
+- Both outputs are equal bit for bit, apart from the [`run`](../manual/outputs.md#run-record) record; so is the density file. The sanitizers report nothing.
+- *Against the record:* the two energies are, digit for digit, those of the run with symmetry on in the [comparison of part 2](#metric-results). Minus those of [PySCF](#metric-external), -152.44731950757185 and -0.36240721877096393, they differ by 5.4e-13 and -5.0e-13 hartree, the numbers recorded there.
+- The group is $D_{\infty h}$, and the only warning is that of a constrained SCF.
+
+<a id="metric-manual"></a>
+**Manual.** All 18 pages were read against the code. Commands and examples were run with a Release build of a clean clone of `444a368` with all types: the shell and Python blocks, the examples, the quoted messages, limits and thresholds, by about 500 comparisons, and the commands of all 38 samples, which succeed. The printed digits of the numbers were compared one by one, 82 comparisons.
+
+- *Wrong after part 2, corrected:* the last printed digits of water, OH, ammonia, O2, of the gradient and optimization examples and of one CI example, by at most 2e-13 in binary64; in binary32 water in cc-pVDZ (4e-5 hartree, 9 iterations in place of 10) and the oxygen gradient of water (2.0e-6 hartree/bohr). The cause is part 2: the programs of M9 give all old digits on the same computer. The new digits were compared again, without a difference.
+- *Incomplete, completed:* seven messages of the symmetry stage in the [table for nearly dependent bases](../manual/mahoqc-scf.md#nearly-dependent-bases), and that one of the five wider tests is in `mahoqc-mp2`; the label `apps`, which has a second test; the row for this step in the [table of features](../manual/README.md#features). After the review: the messages of the projector, reconstruction and leakage tests of [`mahoqc-mp2`](../manual/mahoqc-mp2.md#warnings-errors-and-exit-status), those for nonfinite defects, and the [exceptions](../manual/symmetry.md#nearly-dependent-bases) without defect and limit.
+- *Checked anew:* the statement on binary32 for the M3 cases (largest differences observed about 2.6e-5 hartree and 3.5e-7 relative), ethylene in binary32 (8 CCSD iterations), and the [excited roots](#metric-higher-roots), equal to the table there.
+- *Seen in runs of four H atoms:* the messages for the loss before the correction, forbidden blocks and a cut that cannot be verified. The other messages of the table were compared with the code only.
+- *Not repeated:* CPU times and memory in the page on [precision](../manual/precision.md#cost), measured on another computer in M5, and the measurements that the page of [`mahoqc-cc`](../manual/mahoqc-cc.md#limits-per-scalar-type) quotes from the record of M9.
+- *"Verified at M9" stays.* The [rule](../../AGENTS.md#docsmanual) lets each page name the *milestone* at which it was last verified. This step is none, and M10 has not started, so that "M10" would be false. That the pages were read again is said here and in the [index of the manual](../manual/README.md).
+
+<a id="metric-installation"></a>
+**Installation page.** Its commands ran in another new clone of `444a368`, with four compilers at a time, without a warning:
+
+| Command | Result |
+| --- | --- |
+| Developer preset: configure, build | Passed; 543 tests listed |
+| Release build with four types: revision from the build manifest, configure, build, `cmake --install` | Passed; revision `f1575f6`; 749 tests listed; executables, basis-set and isotope data at the documented paths |
+| Installed `mahoqc-frequencies` on `freq-rhf-water-sto3g` and `mahoqc-cc` on `cc-water-frozen`, data variables unset | Exit status 0 |
+| `--version` of the eleven installed programs | `20261226-m010-dev (444a368)`, exit status 0 |
+| `run-regression.py --case cc-li-rohf-binary128 --scalar-type binary32` | 1 of 1 passed |
+| `run-regression.py --milestone M9 --enabled-types binary64` | 155 of 155 passed: the 149 of the closure of M9 and the six new cases |
+| Build with long tests: configure, build | Passed; 20 tests with the label `long` listed |
+| Label selections in the Release build | `-L M3` lists 84 tests, `-L regression` 310, that is 309 runs and the check of their files |
+
+`ctest` itself was only listed here, since the suites above run the same tests. The MPLAPACK installation existed already; `build-mplapack.sh` was not run again. Clang is not part of the page.
+
+### Acceptance list
+
+The [list of the plan](#metric-acceptance), with the evidence:
+
+| Item | Evidence | Limited or open |
+| --- | --- | --- |
+| Tests of the changed modules in every configuration | [Part 2](#metric-tests), and the complete suites above | |
+| Mutations found or named | [116 in module tests](#metric-mutations), [11 against the cases](#metric-cases) | Five are found only by tests of a private stage |
+| Manual and records in the commits of the code | `da785da`, `444a368` | The digits and messages above were corrected only at the closure |
+| Planned cases with references from committed programs | [Six cases, nine runs](#metric-cases) from `da785da` | Six H atoms in place of butadiyne, accepted by the owner on 2026-12-26 |
+| Stored references kept if every comparison passes | [262 of 262](#metric-previous) | |
+| Complete suites once at the end | Above | 59 tests above the target time; accepted for this run only |
+| Acceptance by the owner | Accepted on 2026-12-27 | |
+
+Nothing is open for this step.
+Known and not repaired: the budget between types is missed by [three excited roots](#metric-higher-roots); correct runs of very ill-conditioned systems [can be refused](#metric-measured). Documents and code were written, reviewed and judged by AI agents only. No human has read the sources or the derivation.
+
+No other quantum chemistry program's source code was read, run beyond the documented interface, or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.

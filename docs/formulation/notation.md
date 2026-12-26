@@ -412,6 +412,117 @@ As orbital indices $A,B,C,D$ are not nuclei and $K,L$ are not dimensions; $R$ an
 unlike the virtual ones of the [M6 symbols](#mp2-notation), and $X$ is not the orthogonalizer. The operator $P(\cdot)$ always
 has its arguments. $\Omega$ with amplitude indices is a residual. $\mathcal D$ is not the determinant space of M7 and M8.
 
+<a id="m10-notation"></a>
+## Second-order energy of an ROHF determinant (proposed)
+
+M10, part A0, adds the following to the [M6 symbols](#mp2-notation). They hold in the ROHF sections of the MP2 documents. No equation is added here.
+
+| Symbol | Meaning |
+| --- | --- |
+| $I,J,K,L$; $A,B,C,D$; $P,Q,R,S$ | Occupied, virtual and **general** spin orbitals, as in [coupled cluster](#cc-notation); $M$ a frozen one. The older M6 sections use $P,Q$ for holes and $R,S$ for particles |
+| $f_{PQ}$, $f^{\sigma}_{pq}$ | Physical Fock matrix in spin orbitals; spatial matrix of spin $\sigma$ |
+| $\{\cdots\}$ | Normal order with respect to the reference determinant |
+| $\hat H_0$, $\hat W$ | Here with $E_{\mathrm{HF}}$ in $\hat H_0$ and $E_{\mathrm{nuc}}$ in $\hat H$, so that $E^{(1)}=0$ |
+| $t_I^A$, $t_{IJ}^{AB}$ | First-order amplitudes, with signs and normalization of the cluster amplitudes. $t^{(1)}$ names both |
+| $E_{\mathrm S}$, $E_{\mathrm S}^{\sigma}$ | Singles energy and its part of one spin. In coupled cluster $E_{\mathrm S}$ is the same contraction with CCSD amplitudes |
+| $\mathcal Y[\Phi]$ | Second-order functional; $\Phi$ is a function of singles and doubles there, not a configuration |
+| $\hat D_1$, $\hat D_2$ | Costs of substitutions for two zeroth-order operators, not density matrices |
+| $\hat Q$ | Projection on the singles and doubles with active holes and given $N_{\alpha}$, $N_{\beta}$ |
+| $X$ | Products of singles in the correlation energy of the first CCSD step, a number; not the orthogonalizer |
+| $x$, $y$ | The two real numbers of a block between two copies of a conjugate pair |
+| $V$, $U$ | Rotations inside the occupied and the virtual spaces; $U^{\sigma}$ in the design is the whole rotation of a spin, with both blocks |
+| $g_{\sigma}$ | Gap of spin $\sigma$; $g$ without index is the gap limit of the design |
+
+The symbols of the gradient are [below](#m10-gradient-notation).
+
+<a id="m10-gradient-notation"></a>
+## MP2 densities and gradients (proposed)
+
+M10, part A, adds the following to the [table above](#m10-notation). They hold in the documents on [MP2 densities](mp2/mp2-densities.md) and in what builds on them. No equation is added here.
+
+| Symbol | Meaning |
+| --- | --- |
+| $M,N$ | Frozen occupied spin orbitals; $I,J,K,L$ are active in amplitudes |
+| $n_P$ | Occupation of $P$ in the determinant, 0 or 1 |
+| $D^{(0)}$, $D^{(0)\sigma}$ | Correction of the one-particle density matrix by the amplitudes, without response of the orbitals. Symmetric; the occupations $n_P$ are not contained. Not the density of a commutator in the SCF, nor the nonsymmetric $D^{\sigma}$ of coupled cluster |
+| $\Theta_{RP}$, $\Theta_{\mu P}$ | Amplitudes contracted with integrals, one index free. Always with two orbital or AO indices, first the free one; a determinant $\Theta$ of CI has none |
+| $\mathcal J[t]$ | Second-order functional written with $D^{(0)}$; the same function as $\mathcal Y[\Phi]$. Not the Coulomb map $\mathcal J[A]$ of the SCF, whose argument is a density |
+| $w_{\sigma\tau}$ | $\tfrac12$ for equal spins, 1 for opposite ones |
+| $\tilde t_{ij}^{ab}$ | $2t_{ij}^{ab}-t_{ij}^{ba}$, closed shell |
+| $\kappa_{RP}$, $U_{RP}$, $R$ | Antisymmetric and arbitrary first-order changes of orbitals; an orthogonal change of orbitals. With orbital indices $\kappa$ is no AO index |
+| $\eta$, $\hat V$ | Strength of an added one-electron operator, and this operator |
+
+<a id="m10-response-notation"></a>
+Part B adds the following, for the [orbital response](gradients/orbital-response.md). The symbols of the [linear solver](linalg/minimum-residuals.md) are local to its documents.
+
+| Symbol | Meaning |
+| --- | --- |
+| $D$, $D^{\sigma}$ | Relaxed correction: $D^{(0)}$ with the frozen–active and the virtual–occupied multipliers. $D'$ is without the latter |
+| $\mathcal X$, $\mathcal X_{\mathrm c}$ | Derivative of the energy functional with respect to the coefficients; without the term of the reference. With an AO row or orbital rows. Not the orthogonalizer $X$ |
+| $\Omega$ | Energy-weighted AO density of [M5](#nuclear-derivatives-optimization-and-frequencies-proposed), **extended** by the correlation part; equal to it without correlation. Decision: one symbol for both. A residual of coupled cluster always has amplitude indices |
+| $G^{\sigma}[D]$, $\bar G[D]$ | Two-electron part of a Fock matrix for a density correction, by spin and for the closed shell. Always with its argument |
+| $\mathbf A$, $\mathbf y$, $\mathbf z$, $\mathbf l$, $\mathbf g_x$ | Response matrix, right-hand side, solution, a null vector, derivative of the conditions; bold. Not the group action $A_g$ or the generator $A_k$ |
+| $Z$ | Symmetric matrix with $\mathbf z$ in its off-diagonal blocks |
+| $\mathcal M$ | $\sum_{\sigma}\mathcal X^{\sigma}C^{\sigma T}$ over AOs. Not the multiplicity, which is a number |
+| $\mathcal L$ | Lagrangian; the atomic quantum number of the same letter occurs in CI only |
+| $r_{\mathrm F}$, $s_z$ | Largest $\lvert f_{ai}\rvert$ of a determinant; largest element of $\mathbf y-\mathbf A\mathbf z$ |
+| $E_{\mathrm{raw}}$, $E_{\mathrm{rc}}$ | Energy of the given determinant; the same corrected for its SCF residual. $E_{\mathrm{corr}}$ stays the correlation energy |
+| $\tau_{\mathrm S}$, $\tau_{\mathrm R}$, $m_0$, $\varepsilon_g$ | Limits and scales of the design |
+
+<a id="m10-rohf-response-notation"></a>
+Part B2 adds the following, for the [response of an ROHF determinant](gradients/rohf-response.md).
+
+| Symbol | Meaning |
+| --- | --- |
+| $C$; $C^{\sigma}=CU^{\sigma}$ | Common orbitals in the classes c, o, v; semicanonical orbitals of a spin |
+| $\check f^{\sigma}$, $\check G^{\sigma}$, $\check{\mathcal X}^{\sigma}$ | Matrices in the common orbitals. Without the check they are in the orbitals of their spin |
+| $(r,p)$, $(s,q)$; $\varsigma(rp)$ | Pairs of common orbitals, the first one in the later class; the spins for which $p$ is occupied and $r$ virtual |
+| $g_{rp}$, $\mathbf g$ | The conditions of the determinant. $r_{\mathrm F}$ is their largest magnitude for ROHF, and $\mathbf g_x$ is their derivative. Not the nuclear gradient $\mathbf g_A$ |
+| $\hat f^{\sigma}$ | Common-orbital Fock matrix with the conditions fulfilled, used in $\mathbf A$ only. No operator |
+| $Z^{\sigma}$ | Symmetric matrix of spin $\sigma$ made from the one vector $\mathbf z$ |
+| $\kappa$, $\omega^{\sigma}$ | Rotation of the common orbitals; change of the semicanonical orbitals of one spin alone, with orbital indices |
+
+<a id="m10-contraction-notation"></a>
+Part C adds the following, for the [gradient over basis functions](gradients/correlated-gradients.md).
+
+| Symbol | Meaning |
+| --- | --- |
+| $\Gamma^{\mathrm{sep}}$, $\Gamma^{\mathrm{ns}}$, $\Gamma^0$ | Two-electron weights with four AO indices; products of one-particle densities, amplitudes, and both before the average over permutations. Not the two-particle density matrix of a state, which has other factors and spin indices |
+| $\Omega_{\mathrm c}$, $\mathcal M_{\mathrm c}$, $\Gamma^{\mathrm{sep}}_{\mathrm c}$ | Correlation parts |
+| $B^{\tau}_{\mu\nu,jb}$ | Amplitudes with the first pair carried to AOs. Neither the adapted frame nor $B$ of ROHF |
+| $\mathrm M,\mathrm N,\mathrm K,\mathrm L$ | Shells, upright; $m_{\mathrm{MNKL}}$ the number of images of a quartet. $[\cdot]$ around a statement is one or zero |
+| $\mathcal G$, $\pi$ | The eight permutations of the indices of a real repulsion integral, one of them |
+| $K_{pq}$, $\mathcal A_{pq}$ | $\tfrac12(H-H^{T})$ with $H=C^{T}SC'$ along a family; $\mathcal X-\mathcal X^{T}$ of the generalized matrix, without the factor one half. $K$ without indices in sizes is the number of functions |
+| $\mathsf a$ | Matrix by which the functions change in a rotation of the nuclei |
+
+<a id="m10-density-matrix-notation"></a>
+Part D adds the following, for the [density matrices](mp2/mp2-density-matrices.md).
+
+| Symbol | Meaning |
+| --- | --- |
+| $\gamma^{P}_{Q}[D]$, $\Gamma^{PQ}_{RS}[D,t]$ | Matrices of order one and two that are **derivatives of the energy**, with the index conventions of [`NOT-EQ-009`](#not-eq-009) and [`NOT-EQ-010`](#not-eq-010). Not matrices of a state. With index zero, $\gamma_0$, $\Gamma_0$: unrelaxed |
+| $\hat V$, $\hat W$; $V_{PQ}$, $W_{PQRS}$ | Added one- and two-electron operators and their numbers, the latter always with four indices. Not the part $\hat W$ of $\hat H$ in the [energy](#m10-notation) |
+| $v_{PQRS}$ | Two-electron numbers of a general Hamiltonian, antisymmetric in each pair |
+| $\mathcal E[D,t]$ | Energy as a linear function of $h$ and $v$ |
+| $s_{PQ}$, $\theta_{\tau}$ | $1-n_P-n_Q$; trace of $D$ over one spin |
+| $\Delta_{PQ}$ | $D-D^{(0)}$, with two orbital indices; with four it stays a denominator |
+| $\nu$, $\mathbf v$, $\mathbf w$ | Natural occupation; its vectors |
+| $\mathsf L_2$ | Number of stored elements of order two, in the design |
+
+<a id="m10-path-notation"></a>
+Part E adds the following, for [paths of geometries](gradients/correlated-paths.md).
+
+| Symbol | Meaning |
+| --- | --- |
+| $F_0$, $A_0$; $\tilde F$, $\tilde A$; $F$, $A$ | Frozen and active occupied orbitals of one spin as columns over AOs: at the old geometry, carried to the new one, found there. Here $F$ is no Fock matrix and $A$ no nucleus |
+| $\Pi_S$ | $XX^{T}S$, as in M5 |
+| $\mu$, $c$ | Mixing of the two sets; smallest overlap of the whole occupied spaces (`continuity` of M5). $\mu$ without an index is no AO index |
+| $a_0,a_{\pm}$; $b_0,b_{\pm}$; $\varepsilon_a$, $\varepsilon_b$ | Errors of energies and of gradient components at three points; their bounds |
+| $R_1$, $R_2$, $\hat t$ | Residuals of the slope and the curvature check of M5; the difference of gradients in the slope gate |
+| $\hat\rho$ | Computed ratio of the optimizer |
+
+Not used for M10: $\Lambda$ and $W$ as names of matrices, which have three meanings each already.
+
 <a id="gausslet-notation"></a>
 ## One-dimensional gausslets (G0)
 
@@ -647,7 +758,20 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 
 ## Revision history
 
+- 2026-12-27 (proposed): symbols of correlated paths, M10, part E. No equation changes.
+
+- 2026-12-27 (proposed): symbols of the MP2 density matrices, M10, part D. No equation changes.
+
+- 2026-12-27 (proposed): symbols of the gradient over basis functions, M10, part C. No equation changes.
+
+- 2026-12-27 (proposed): symbols of the ROHF response, M10, part B2. $r_{\mathrm F}$ gets its meaning for ROHF. No equation changes.
+
+- 2026-12-26 (proposed): section [MP2 densities and gradients](#m10-gradient-notation) for M10, part A, and symbols of the response, part B. $\Omega$ of M5 is extended by a correlation part; its meaning without correlation and all equations stay.
+
+- 2026-12-26 (proposed): section [Second-order energy of an ROHF determinant](#m10-notation) for M10, part A0. No equation changes.
+
 - 2026-12-26: section [Product basis of gausslets](#product-gausslet-notation) for G2. No equation changes.
+
 - 2026-12-26: section [Rounding errors in the overlap metric](#metric-notation) for the step between M9 and M10. No equation changes.
 - 2026-12-24: section [Coupled cluster](#cc-notation) for M9. No equation changes.
 - 2026-12-21 (reviewed 2026-12-24, accepted 2026-12-24): local

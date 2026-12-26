@@ -16,7 +16,7 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M7 | Configuration interaction | Determinant-based CI: CIS (excited states), CISD, CASCI, and full CI | Done |
 | M8 | Reduced density matrices | 1- to 4-particle reduced density matrices from CI wave functions, with checks of contraction, symmetry, N-representability conditions, and the energy recomputed from them | Done |
 | M9 | CCSD and CCSD(T) | Coupled-cluster singles and doubles on a Hartree-Fock reference, verified against full CI, and the perturbative triples correction (T) | Done |
-| M10 | MP2 gradients | Analytic MP2 gradients (relaxed densities and the response equations they need), with geometry optimization and frequencies through the M5 machinery; MP2 reduced density matrices | Not started |
+| M10 | MP2 gradients | Analytic MP2 gradients (relaxed densities and the response equations they need), with geometry optimization and frequencies through the M5 machinery; MP2 reduced density matrices. RHF, UHF and ROHF references; for ROHF first the second-order energy itself | In progress |
 | M11 | CCSD and CCSD(T) gradients | Analytic CCSD and CCSD(T) gradients (Lambda equations, the triples contributions, and relaxed densities), with geometry optimization and frequencies through the M5 machinery; CCSD and CCSD(T) reduced density matrices | Not started |
 | M12 | PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, energies | Not started |
 | M13 | PM6 corrections | Dispersion and hydrogen-bond corrections to PM6: PM6-DH2 and PM6-D3H4 | Not started |
@@ -92,16 +92,32 @@ verification record. The first owner decisions are in the
 <a id="metric-step"></a>
 **Metric step between M9 and M10** (owner decisions of 2026-12-26). Molecules with nearly dependent bases
 were [refused](docs/verification/cc.md#reference-metric) because of rounding. This step corrects the orthonormal
-vectors and the limits of the tests in the programs of M3, M4, M6, M7 and M9. It is not a milestone and has no version of its own.
+vectors and the limits of the tests in the programs of M3, M4, M6, M7 and M9; those of M5 and M8 use them. It is not a milestone and has no version of its own.
 The source tree carries `m010-dev` from its first commit, as [closing a milestone](#closing-a-milestone)
 prescribes; this does not start M10, which begins after the step.
 
 1. Sources, notes, derivation, formulation, design and verification plan. Done on 2026-12-26.
 2. The code of all modules concerned, with tests, manual pages and records. Done on 2026-12-26 ([results](docs/verification/scf.md#metric-results)).
 3. Regression cases with references from the committed programs. Done on 2026-12-26 ([record](docs/verification/scf.md#metric-cases)).
-4. The complete suites in every configuration, [butadiyne](docs/verification/scf.md#metric-cases) once in Release and once with sanitizers outside the suite, the manual read again, and acceptance by the owner.
+4. The complete suites in every configuration, [butadiyne](docs/verification/scf.md#metric-butadiyne) once in Release and once with sanitizers outside the suite, and the manual read again: run on 2026-12-26 ([closure run](docs/verification/scf.md#metric-closure)). Accepted by the owner on 2026-12-27, with an exception for its tests above the target time for that run only.
 
 The [plan and the acceptance list](docs/verification/scf.md#metric-step) are in the verification record.
+
+<a id="m10-parts"></a>
+**M10**, started on 2026-12-27 with the documents and the symbolic program of part A0. The owner decisions of 2026-12-26 are in the
+[M10 notes](docs/notes/mp2/m10-mp2-gradients-notes.md#scope). Apart from those everything in this table is planned; no production code exists.
+Each part brings its own documents before its code, and is reviewed, judged and accepted alone.
+
+| Part | Content | Needs |
+| --- | --- | --- |
+| A0 | Second-order energy of an ROHF determinant: [documents](docs/design/mp2.md#rohf-branch) and [symbolic program](docs/verification/mp2.md#rohf-symbolic) (proposed on 2026-12-26, reviewed and judged); step 1, the open-shell reference moves from `cc` to `posthf` without a change of any output; step 2, `rohf` in `mahoqc-mp2` with manual, schema, regression inputs and provenance | M9, metric step |
+| A | [Documents](docs/design/mp2-gradients.md) of the [unrelaxed densities](docs/formulation/mp2/mp2-densities.md) for all three references with a [symbolic program](docs/verification/mp2-gradients.md#symbolic-a) (proposed on 2026-12-26, reviewed and judged); independent verifier with a fixture; common reference, amplitudes, densities | A0 |
+| B | [Documents](docs/design/mp2-gradients.md#response) with [symbolic programs](docs/verification/mp2-gradients.md#symbolic-b) (proposed on 2026-12-26, reviewed and judged); [linear solver](docs/formulation/linalg/minimum-residuals.md) for the [response equation](docs/formulation/gradients/orbital-response.md), frozen–active multipliers, relaxed and energy-weighted density for RHF and UHF | Interface of A |
+| B2 | [Documents](docs/design/mp2-gradients.md#rohf-response) with a [symbolic program](docs/verification/mp2-gradients.md#symbolic-b2) (proposed on 2026-12-27, reviewed and judged); the same for ROHF: one [response equation](docs/formulation/gradients/rohf-response.md) in the common orbitals | A0, B |
+| C | [Documents](docs/design/mp2-gradients.md#contraction) with a [symbolic program](docs/verification/mp2-gradients.md#symbolic-c) (proposed on 2026-12-27, reviewed and judged); [contraction](docs/formulation/gradients/correlated-gradients.md) of one- and two-particle densities with the derivative integrals; gradients of RHF and UHF, then ROHF | A, B; for ROHF B2 |
+| D | [Documents](docs/design/mp2-gradients.md#density-matrices) with a [symbolic program](docs/verification/mp2-gradients.md#symbolic-d) (proposed on 2026-12-27, reviewed and judged); [MP2 density matrices](docs/formulation/mp2/mp2-density-matrices.md) of orders 1 and 2 as derivatives of the energy; new executable [`mahoqc-mp2-gradient`](docs/design/mp2-gradients.md#mp2-gradient-program) with its manual page | C |
+| E | [Documents](docs/design/mp2-gradients.md#paths) with a [symbolic program](docs/verification/mp2-gradients.md#symbolic-e) (proposed on 2026-12-27, reviewed and judged); `method.correlation: "mp2"` in `mahoqc-optimize` and `mahoqc-frequencies`: evaluator with a method, [corrected energies, exchange of frozen orbitals and noise](docs/formulation/gradients/correlated-paths.md), manual pages | D |
+| F | Regression cases and samples, comparisons with PySCF by total energies, second reading of the sources, whole suites once, whole manual, [exit criteria](#exit-criteria) | All |
 
 <a id="gausslet-line"></a>
 ## Gausslet line
@@ -135,6 +151,7 @@ G2 started the same day with its [documents](docs/notes/gausslet/g2-product-basi
 and [plan of parts](docs/verification/gausslet-product.md#parts), which the owner accepted.
 It is library-only as well, and criteria 6 and 8 are treated as for G0 and G1.
 
+<a id="exit-criteria"></a>
 ## Exit criteria for every milestone
 
 1. Permitted references are identified and their metadata verified in
