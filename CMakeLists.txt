@@ -331,6 +331,10 @@ if(Python3_Interpreter_FOUND)
             COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_correlated_gradient.py ${part})
         set_tests_properties(symbolic-correlated-${part} PROPERTIES LABELS "M10;response_gradient;scf_gradient;symbolic")
     endforeach()
+    # Correlated energies along a path of geometries (M10 part E, PTH-TR-001 to 005).
+    add_test(NAME symbolic-correlated-paths
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_correlated_paths.py)
+    set_tests_properties(symbolic-correlated-paths PROPERTIES LABELS "M10;scf_gradient;symbolic")
     # Linear solver by minimum residuals (M10 part B, MNR-TR-001 to 006).
     add_test(NAME symbolic-minimum-residuals
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_minimum_residuals.py)

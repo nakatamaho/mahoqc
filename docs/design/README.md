@@ -37,8 +37,8 @@ mathematics in [`../formulation/`](../formulation/README.md).
 - [`mp2.md`](mp2.md): symmetry-blocked transformation and MP2 energy,
   `posthf` and `mahoqc-mp2` (M6); its ROHF branch (M10, part A0, planned).
 - [`mp2-gradients.md`](mp2-gradients.md): common reference, amplitudes, densities, memory plan,
-  orbital response, contraction and density matrices for MP2 gradients, and `mahoqc-mp2-gradient`
-  (M10, parts A to D, planned).
+  orbital response, contraction and density matrices for MP2 gradients, `mahoqc-mp2-gradient`, and MP2 in
+  `mahoqc-optimize` and `mahoqc-frequencies` (M10, parts A to E, planned).
 - [`ci.md`](ci.md): determinant CI, the `ci` module, `mahoqc-ci`, full-group
   labels and the integral-file converter `mahoqc-fcidump` (M7, reviewed and
   judged, accepted by the owner on 2026-12-23).

@@ -271,6 +271,7 @@ jobs:
             --require symbolic-rohf-derivative-six
             --require symbolic-correlated-weights
             --require symbolic-correlated-families
+            --require symbolic-correlated-paths
             --require symbolic-minimum-residuals
             --require sample:ci-casci-water
             --require sample:ci-cis-water

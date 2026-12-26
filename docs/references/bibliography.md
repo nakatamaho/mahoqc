@@ -775,7 +775,7 @@ The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison) is
 - Title: Configuration-interaction energy derivatives in a fully variational formulation
 - Container: Theoretica Chimica Acta, 75 (2), 111–127, 1989
 - DOI: [`10.1007/bf00527713`](https://doi.org/10.1007/bf00527713) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
-- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 114–117.
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 114–117, 115 again on 2026-12-27.
 - Relevance to MahoQC: Lagrangian with multipliers for orbital conditions, (12)–(34); order of the error of its value, p. 115.
 
 <a id="koch-1990"></a>

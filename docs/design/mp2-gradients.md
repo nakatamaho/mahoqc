@@ -1,7 +1,7 @@
 # MP2 gradients: reference, densities, response and program
 
 M10. Proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; **nothing here is implemented**, acceptance by the owner open. The [scope](../notes/mp2/m10-mp2-gradients-notes.md#scope) and the
-[parts](../../ROADMAP.md#m10-parts) are fixed by the owner decisions of 2026-12-26. This document holds the designs of part A, of [part B](#response) for RHF and UHF and, added on 2026-12-27 and reviewed and corrected in the same way, of [part B2](#rohf-response) for ROHF, of [part C](#contraction), the gradient, and of [part D](#density-matrices), the density matrices with the program [`mahoqc-mp2-gradient`](#mp2-gradient-program). Mathematics: [densities](../formulation/mp2/mp2-densities.md), [response](../formulation/gradients/orbital-response.md) and [that of ROHF](../formulation/gradients/rohf-response.md), [gradient](../formulation/gradients/correlated-gradients.md), [density matrices](../formulation/mp2/mp2-density-matrices.md), [energy](../formulation/mp2/mp2.md). Acceptance: [plan](../verification/mp2-gradients.md).
+[parts](../../ROADMAP.md#m10-parts) are fixed by the owner decisions of 2026-12-26. This document holds the designs of part A, of [part B](#response) for RHF and UHF and, added on 2026-12-27 and reviewed and corrected in the same way, of [part B2](#rohf-response) for ROHF, of [part C](#contraction), the gradient, of [part D](#density-matrices), the density matrices with the program [`mahoqc-mp2-gradient`](#mp2-gradient-program), and of [part E](#paths), optimization and frequencies. Mathematics: [densities](../formulation/mp2/mp2-densities.md), [response](../formulation/gradients/orbital-response.md) and [that of ROHF](../formulation/gradients/rohf-response.md), [gradient](../formulation/gradients/correlated-gradients.md), [density matrices](../formulation/mp2/mp2-density-matrices.md), [paths](../formulation/gradients/correlated-paths.md), [energy](../formulation/mp2/mp2.md). Acceptance: [plan](../verification/mp2-gradients.md).
 
 Parts A, B, B2 and C are library code. From part A on `mp2`, and with it the existing programs, uses the [common reference](#spin-reference). From the end of part A0 until part D no executable asks for MP2 densities or an MP2 response, no input key or output member is new, and **every output of every existing program stays bit-identical**.
 
@@ -618,9 +618,152 @@ Written with the code; no page is changed by this document. Besides every key, m
 <a id="choices-d"></a>
 **Choices without a literature source:** the particular matrix of order two among those with the same forces, fixed by [general operators](../formulation/mp2/mp2-density-matrices.md#mpg-eq-013); the frame; names, layout and order of members and files; the checks and their limits; the order of the steps. The limits are to be calibrated, never widened to let a run pass.
 
-<a id="later-parts"></a>
-## What later parts add
+<a id="paths"></a>
+## Optimization and frequencies (part E)
 
-| Part | On this basis | Not decided here |
+Mathematics: [energies, gradients and frozen sets along a path](../formulation/gradients/correlated-paths.md). Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; not implemented. `optimization` and `frequencies` do **not change**. What changes is the evaluator in `scf_gradient`, which today knows Hartree–Fock only, `apps/common` and both executables. Without `method.correlation` every output stays bit-identical.
+
+<a id="path-evaluator"></a>
+### Evaluator with a method
+
+Today the first point is computed by the executable and handed to `HartreeFockEvaluator` as `FirstEvaluation`; later points run integrals, SCF and gradient inside `evaluate`. A method that were added after the later SCF alone would leave the first point at the Hartree–Fock level. Therefore **one** function serves both:
+
+| `scf_gradient::MethodPoint<Real>`, borrowed, given to the function | Content |
+| --- | --- |
+| `number`, `start` | Number of the evaluation, from 1, and of the one it starts from, none at point 1. The number alone would not tell an accepted predecessor from a refused one |
+| `problem`, `options` | `GradientProblem` of this geometry with its AO integrals, SCF result and group; SCF thresholds |
+| `reduction` | The overlap reduction of the point, made once |
+| `adaptation`, `catalogue` | Those of the SCF at this geometry, or null without symmetry. The adaptation is a local object of the evaluator that must not move: the function returns before it ends |
+| `carried` | For each spin the pair $\tilde F$, $\tilde A$ of [`PTH-EQ-001`](../formulation/gradients/correlated-paths.md#pth-eq-001) from the start evaluation; none at point 1 and for a spin without both kinds of orbitals |
+
+| `MethodEvaluation<Real>`, returned | Content |
+| --- | --- |
+| `energy` | $E_{\mathrm{rc}}$ |
+| `energy_scale` | $S=\lvert E_1\rvert+\lvert E_2\rvert+E_{\mathrm{nuc}}+\lvert E_{\mathrm{SS}}\rvert+\lvert E_{\mathrm{OS}}\rvert+\lvert E_{\mathrm S}\rvert+\sum\lvert2zg\rvert$, the magnitudes from which the energy is accumulated |
+| `gradient`, `symmetry_defect`, `warnings` | Of the total |
+| `sets` | For each spin the new frozen and active occupied orbitals over AOs; ROHF: semicanonical ones |
+
+`EvaluatorSettings` gets the function (absent today and for Hartree–Fock) and an optional `gradient_noise`. The evaluator keeps `sets` with the orbitals it keeps already, under the number of the evaluation and with the same rule of release: the start of the latest call and the latest evaluation. If a trial is refused, the next start is the accepted point again and with it **its** sets.
+`scf_gradient` knows of the sets only that they divide the occupied space; it knows no type of `posthf`. The function itself is in `apps/common`: it calls [`mp2_gradient_run`](#mp2-gradient-program) of part D with order one and adapts the types. The executable calls it for point 1 and hands its result over as `FirstEvaluation`, which gets the member `sets`; `evaluate` calls it for all later points. Without a function the present code runs, unchanged line for line.
+For this adapter `RelaxedDensities` also returns the sum of the absolute values of the single terms of `energy_correction`, accumulated when the correction is formed: $\sum\lvert2z_{ai}f_{ai}\rvert$ for RHF with its spin-summed multiplier, the sum over both spins for UHF, and $\sum\lvert2z_{rp}g_{rp}\rvert$ in the common orbitals for ROHF. It is zero without unknowns. `mp2_gradient_run` passes this internal number on for $S$; it is no new output member.
+
+**Order at a later point:**
+
+1. Molecule, basis, integrals, overlap reduction; retained rank as today.
+2. Guess carried as today. For each spin with frozen and active orbitals both sets carried in **one** call `carry_orbitals(..., closed = 0)`. Loss of rank is the error of today, before the SCF.
+3. SCF.
+4. In the function: checks of the reference and the new cut as in [part D](#mp2-gradient-errors), steps 6 and 7; then the mixing [`PTH-EQ-002`](../formulation/gradients/correlated-paths.md#pth-eq-002) for each spin, **before** any amplitude; then the steps 8 to 12.
+5. `continuity` of the whole occupied spaces as today, returned to `optimization` or `frequencies`.
+
+`scf_gradient::core_mixing(F, A, S, carried)` returns the measure, from the eigenvalues of $M^{T}M$ as `smallest_overlap` does; it resolves $\mu$ to about $e^{1/2}$ near zero, far finer than its limit. The test itself is a comparison of numbers in one place: above $1/\sqrt2$ is an exchange, equality is none. For a molecule at the mathematical limit rounding can decide.
+
+<a id="path-events"></a>
+### Three events
+
+| Event | Measure | Optimizer | Frequencies |
+| --- | --- | --- | --- |
+| The whole occupied space changed | `continuity` $c<1/\sqrt2$ | Warning, as today | Error, as today |
+| Frozen and active orbitals were exchanged | $\mu>1/\sqrt2$ for any spin | **Error** | **Error** |
+| SCF, reference, response or density check failed | Their own errors | Error | Error |
+
+The second row is an owner decision. The error is `numerical_failure`, null location: "Frozen and active orbitals of spin *alpha* were exchanged (overlap *v* above 1/sqrt(2))", with the prefix of the evaluation. Equality passes. If the first two events happen together the exchange is reported, since it is found first. The largest value over the spins is not the text: the message names the first spin above the limit, alpha before beta. Without a cut in a spin, no orbital frozen or all of them, there is no such measure and no such error.
+The frozen set is chosen by energy at **each** geometry; its columns need not be the first ones with symmetry and the sets of the spins may differ. The checks find large changes between a point and its start. They do not find a drift over many steps or every change of the branch, and a value above the limit is no proof of anything but itself.
+
+<a id="path-noise"></a>
+### Noise and resolution
+
+- $\varepsilon_g=c_{\mathrm S}\tau_{\mathrm S}+c_{\mathrm R}\tau_{\mathrm R}$, the [scale of part B](#gradient-noise) with the constants of part C, takes the place of $\tau_{\mathrm S}$ in **four** places, for MP2 alone: `make_optimization_provider` and `make_frequencies_provider`, which hand over `orbital_gradient` today; in `apps/optimize` the floor to which a default force threshold is raised and the refusal of a requested one below it. Its echo shows the raised value. A forgotten place is not found by the run itself in general: with $\tau_{\mathrm S}$ left in `make_optimization_provider` and the floors raised, the consistency test of `optimization` only gets easier, and that module does not use the number again; the opposite mistake stops it with an internal inconsistency; in `make_frequencies_provider` the gates get the wrong scale. Each place is therefore [tested for itself](../verification/mp2-gradients.md#gate-tests).
+- $\varepsilon_E=16e\max(1,S)$ keeps its form and its factor, with the $S$ above. It covers rounding. By [`PTH-EQ-005`](../formulation/gradients/correlated-paths.md#pth-eq-005) the gates of `frequencies` pass, to the orders retained there, if the errors of the energies do not exceed $2\varepsilon_E$, those of the gradients $2\varepsilon_g$ and $\lvert E''''\rvert$ not $3K_4$. This is sufficient and not necessary; the first condition is the reason why $E_{\mathrm{rc}}$ and not $E_{\mathrm{raw}}$ is compared. The conditions on the errors [are to be tested](../verification/mp2-gradients.md#budgets-e) for ordinary molecules at the default thresholds. They are not promised near a singular response matrix, where a gate can refuse a correct run.
+- No gate, factor or threshold of M5 is changed. The finite-difference step stays; its balance rests on a gradient noise of the order $e^{3/4}$, which holds for $\varepsilon_g$ too.
+
+<a id="path-states"></a>
+### Start states and symmetry
+
+Orbitals start as in M5; the response equation starts from zero at every point, so that a point does not depend on the multipliers of another. Optimization: the working group and its action are fixed, the MP2 reference takes the adaptation of each geometry, and a descent at a later geometry is an error, as today. Frequencies: displaced points run **without** symmetry, reference included as the input says; the energy of the reference then leaves out integrals that vanish by symmetry and those of the displaced points do not, a difference of rounding.
+
+**Memory.** The [contract](#memory) holds for each evaluation. No amplitude, integral over orbitals or weight of rank three or four survives one; the AO integrals of the reference point belong to the driver, live as long as today and are not counted, as before.
+In `mahoqc-frequencies` step 7 of the [order of part D](#mp2-gradient-errors) at the reference forms two plans, after rank, shells and the core are known and **before any amplitude**: its own, and the minimum for the same counts without symmetry, which is what the displaced points need. The own plan is tested first. Either refusal is `invalid_input` at `mp2.memory_mib` with the prefix "Evaluation 1 (reference): ", phase and least number of bytes; the second one adds "for the displaced points, which run without symmetry". If the reference runs without symmetry both are the same.
+
+<a id="path-records"></a>
+### Diagnostics of every point
+
+The evaluator releases records, and the adapter of `frequencies` copies a fixed list of members. An object of `apps/common` therefore keeps a few numbers for **every** evaluation under its number: SCF total, $E_{\mathrm{raw}}$, $E_{\mathrm{rc}}-E_{\mathrm{raw}}$, $r_{\mathrm F}$, steps, residual checks and residual of the response, largest multiplier, both observations, $\mu$ of each spin or none.
+There is **one** such object for a run. The executable, the function at point 1 and every copy of the function that a provider holds share its ownership; a copy of the function does not copy the store.
+
+The complete record of part D, order one, is kept for the start of the latest call and the latest evaluation, by `number` and `start` of the call and with the rule of the evaluator, so that the final point of an optimization can be printed. The final record, its thresholds, its warnings of the gradient and its energy resolution are those of the final **accepted** evaluation, which can be evaluation 1, and for frequencies those of the reference, not of a displaced point.
+What may grow with the number of evaluations are these numbers, the rows and the trajectory. The number of matrices kept does not.
+
+### Input
+
+| Key, in `mahoqc-optimize` and `mahoqc-frequencies` | Type, default | Allowed, conflicts |
 | --- | --- | --- |
-| E | $E_{\mathrm{rc}}$ and $\varepsilon_g$ in the optimizer and the Hessian; exchange of frozen orbitals | The interface of the evaluator |
+| `method.correlation` | String, `"none"` | `"none"`, `"mp2"`; with `rhf`, `uhf` and `rohf`. Every other program refuses the key as unknown |
+| `mp2` | Object as in [part D](#mp2-gradient-program) | Only with `"mp2"`; otherwise an unknown key, with the message of today |
+| `mp2_gradient.max_iterations` | As in part D | Only with `"mp2"` |
+| `mp2_gradient.density` | | Refused, `invalid_input` at this key: matrices belong to one geometry, and `mahoqc-mp2-gradient` gives them at the final one |
+| `numerics.thresholds.mp2_response` | As in part D | Only with `"mp2"` |
+
+`max_force` and `rms_force` must be at least $\varepsilon_g$; the message of the refusal names the gradient noise and its value. Schema versions stay, all additions are optional. Restart sources are those of M5; an output of these programs is none.
+
+*Echo.* `correlation` stands in the echo only if it was given. With `"mp2"` the echo holds both integers of `mp2`, `mp2_gradient` with `max_iterations` **alone** and `mp2_response`, defaults filled in as in part D. `density` is never inserted, because the same program would refuse its own echo. Without correlation none of these members appears. The method section of the echo is written anew by the driver and has to keep the key.
+
+*Which keys are allowed* depends on a value of the document here. The list of sections and that of the threshold names are used **twice**, when the settings are read and when the input is read, and both reads come before `method.name` is looked at. The driver therefore gets, for these two executables only, a function that finds `method.correlation` in the document and returns both lists. It decides nothing else: only an object `method` with the string `"mp2"` at `correlation` selects the longer lists, everything else the lists of today. The value is checked later, in its place of the [order](#path-errors).
+Every input without the key gives then the error of today, with text and location: `mp2` and `mp2_response` are unknown keys and no wrong types. All other executables keep fixed lists. The harness learns [both programs](../../tools/mahoqc_regression/tree.py): the sets of keys, the defaults, the additional thresholds, nulls, the raised floors of the forces.
+
+```json
+{
+  "schema": {"name": "mahoqc-input", "version": 2},
+  "system": {"geometry": {"file": "water.xyz"}, "charge": 0, "multiplicity": 1},
+  "basis": {"name": "sto-3g"},
+  "method": {"name": "rhf", "correlation": "mp2"},
+  "mp2": {"frozen_core": 1},
+  "optimization": {"max_iterations": 50},
+  "numerics": {"scalar_type": "binary64"}
+}
+```
+
+### Output with `"mp2"`
+
+Every member of M5 stays in its place. Added are:
+
+| Program, member | Content |
+| --- | --- |
+| Optimize, `iterations[]` | `energy` and `energy_change` are those of $E_{\mathrm{rc}}$. New last member `mp2`: `scf_total`, `total` ($E_{\mathrm{raw}}$), `energy_correction`, `response_iterations`, `response_residual`, `negative_curvature_observed`, `near_singular_observed`, `frozen_active_mixing` with `alpha`, `beta` (equal for RHF), null in row 1 and for a spin without a cut. Energies and the correction in hartree, the residual in hartree, the mixing `dimensionless` |
+| Optimize, `final_energy` | The members of M5, energies of the determinant; then `mp2_total` ($E_{\mathrm{raw}}$, the number of `mahoqc-mp2`) and `mp2_corrected` ($E_{\mathrm{rc}}$, that of the last accepted row) |
+| Optimize, `final_gradient` | Of the total |
+| Optimize, before `final_scf` | `final_mp2`: the member `mp2` of part D. `final_mp2_gradient`: its member `mp2_gradient`, order one, with `gradient_terms` as an additional last member. `density.frame` names quantities of `final_scf` |
+| Frequencies, `reference` | `energy` with the same two additions, `gradient` of the total, then `mp2` and `mp2_gradient` as for the final point. `density.frame` is null: this program writes no coefficients |
+| Frequencies, `displacements` | New last member `mp2`: `total_response_iterations`, `max_response_residual`, `max_multiplier`, `max_energy_correction` (magnitude), `max_condition_residual`, `max_frozen_active_mixing`, `negative_curvature_points`, `near_singular_points` (counts), all without evaluation 1. Residuals and energies in hartree, multiplier and mixing `dimensionless`. `max_frozen_active_mixing` is the largest value over points **and** the spins that have a cut, null if no spin has one |
+| `thresholds` | Those of part D after the SCF keys, hartree or `dimensionless` as there; `gradient_noise` ($\varepsilon_g$, hartree/bohr); `energy_resolution` as today with the new $S$. All are those of the final accepted point or of the reference |
+
+`scf_iterations` stays the number of SCF iterations. The trajectory, Hessian and spectrum have the form of M5.
+
+**Warnings** are collected from all evaluations, equal texts once, in order of first appearance. The sentence on stability has no numbers and appears once. The texts of M5 on net force, torque and dropped modes contain numbers and stay as they are, so that different values give different warnings.
+The two texts on the [observations](#response-outcomes) speak of one determinant. Collected over displaced points and refused trials they would say too much about the final one. On a path they are replaced by:
+
+- "Negative curvature was observed in the response equation at one or more evaluations. Inspect the flags of the final or reference point separately; optimization lists the flags by row and frequencies counts the observations at displaced points. Stability was not tested."
+- "The response appears nearly singular at one or more evaluations. Relaxed density matrices and natural occupations may be nonunique or inaccurate there. A small residual does not establish the accuracy of the forces."
+
+The run goes on, by owner decision. Even the flag of the final point is an observation and no test of stability.
+
+<a id="path-errors"></a>
+### Errors
+
+| Condition, in this order | Kind and location |
+| --- | --- |
+| `mp2`, `mp2_gradient` that are no objects, with `"mp2"` only; `method.correlation` not one of its values; with `"mp2"` the keys of `mp2`, `mp2_gradient`, `mp2_response` in the order of part D; then the sections of M5 | `invalid_input` at the key |
+| `max_force`, `rms_force` below $\varepsilon_g$ | `invalid_input` at the key |
+| Point 1: an SCF that has not converged, by the existing hook, and errors of the one call of the function with MP2, its reference, planning and gradient included. Other errors of the driver and of the guess keep their present treatment | As part D, prefix "Evaluation 1 (initial point): " or "(reference)"; the location is kept, for example `mp2.frozen_core`. Today the driver sets it for an SCF that has not converged, and the extension for the gradient. The extension sets it in the same way around the one call of the function with MP2, and nowhere else, so that no error of the input gets it and none gets it twice |
+| At a later point: integrals, rank, SCF as today; steps 6 and 7 of part D; exchange; steps 8 to 12 of part D | As part D with the prefix of M5, for example "Evaluation 6 (coordinate 2 +h): ". A core that cannot be separated at a later geometry keeps `mp2.frozen_core`, because another count can help |
+| Branch checks, trust radius, iteration limit, analysis | As M5 |
+
+Exit status 1 and no partial result. A run that ends because of an exchange names the point and the spin. What the user can do belongs to the manual: another number of frozen orbitals, another start.
+
+<a id="paths-manual"></a>
+### What the manual pages must state
+
+Both pages change with the code. Besides the keys, members, messages and links to the equations: that `iterations[].energy` and `mp2_corrected` are the energies that are compared, while `mp2_total` is the number of `mahoqc-mp2`, and that both differ by the printed correction; that `final_energy.total` stays the energy of the determinant; what an exchange of frozen orbitals is and why it stops the run; that a slow drift and many changes of the branch are not found; that with ROHF a displaced point can fall to a solution of lower symmetry;
+that the warning on negative curvature can come from a displaced point or a refused trial, that only the flag of the reference or final point speaks of that determinant, and that neither is a test of stability; that near a singular response matrix a gate can refuse a correct run and a passed gate proves nothing; the cost, $6N_{\mathrm{nuc}}+1$ MP2 gradients.
+
+<a id="choices-e"></a>
+**Choices without a literature source:** the measure of the exchange and its limit, the interface of the function, the place of the records, names of members and texts, the form of $S$, starting the response from zero, refusing `density`, the texts of the two warnings on a path.

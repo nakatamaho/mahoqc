@@ -35,6 +35,7 @@ equation numbers. The prefix meanings are centrally defined here.
 | `DAV` | Subspace (Davidson-type) eigensolver: Ritz pairs, residual bounds, preconditioned correction, spin-averaged diagonal (M7) |
 | `MPG` | Densities and density matrices of the second-order Møller–Plesset energy and what its derivatives take from the amplitudes (M10, proposed) |
 | `RSP` | Response of the orbitals to a correlation energy: multipliers, relaxed density, energy-weighted density, their contraction with derivative integrals; independent of the method (M10, proposed) |
+| `PTH` | Correlated energies and gradients of separate calculations along a path of geometries: exchange of frozen and active orbitals, errors that the tests of M5 cover (M10, proposed) |
 | `MNR` | Linear solver for symmetric systems by minimum residuals; general numerical mathematics, like `DAV` (M10, proposed) |
 | `CC` | Coupled cluster: CCSD energy and residuals, dressing, spin blocks, closed shell, triples correction, reference orbitals for them (M9) |
 
@@ -43,7 +44,8 @@ equation numbers. The prefix meanings are centrally defined here.
 determinant (M10, part A0, proposed on 2026-12-26) keeps this prefix; see the
 [M10 notes](../notes/mp2/m10-mp2-gradients-notes.md). `MPG` is introduced for
 the gradient with the documents of part A (2026-12-26, proposed). `RSP` and `MNR` follow with the
-documents of part B (2026-12-26, proposed); the solver has a prefix of its own, as the eigensolver of M7 has.
+documents of part B (2026-12-26, proposed); the solver has a prefix of its own, as the eigensolver of M7 has. `PTH` follows with the documents of part E
+(2026-12-27, proposed); `OPT` and `FRQ` keep their equations and meanings.
 
 `CI`, `DET`, `SPN` and `DAV` are introduced for M7 (2026-12-19; settled in
 review, 2026-12-19); see the [M7 notes](../notes/ci/m7-ci-notes.md). `DAV`

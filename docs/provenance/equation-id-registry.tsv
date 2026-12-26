@@ -597,6 +597,17 @@ RSP-EQ-122	active	docs/derivations/gradients/correlated-gradients.md	rsp-eq-122
 RSP-EQ-123	active	docs/derivations/gradients/correlated-gradients.md	rsp-eq-123
 RSP-EQ-124	active	docs/derivations/gradients/correlated-gradients.md	rsp-eq-124
 RSP-EQ-125	active	docs/derivations/gradients/correlated-gradients.md	rsp-eq-125
+PTH-EQ-001	active	docs/formulation/gradients/correlated-paths.md	pth-eq-001
+PTH-EQ-002	active	docs/formulation/gradients/correlated-paths.md	pth-eq-002
+PTH-EQ-003	active	docs/formulation/gradients/correlated-paths.md	pth-eq-003
+PTH-EQ-004	active	docs/formulation/gradients/correlated-paths.md	pth-eq-004
+PTH-EQ-005	active	docs/formulation/gradients/correlated-paths.md	pth-eq-005
+PTH-EQ-006	active	docs/formulation/gradients/correlated-paths.md	pth-eq-006
+PTH-EQ-101	active	docs/derivations/gradients/correlated-paths.md	pth-eq-101
+PTH-EQ-102	active	docs/derivations/gradients/correlated-paths.md	pth-eq-102
+PTH-EQ-103	active	docs/derivations/gradients/correlated-paths.md	pth-eq-103
+PTH-EQ-104	active	docs/derivations/gradients/correlated-paths.md	pth-eq-104
+PTH-EQ-105	active	docs/derivations/gradients/correlated-paths.md	pth-eq-105
 MNR-EQ-001	active	docs/formulation/linalg/minimum-residuals.md	mnr-eq-001
 MNR-EQ-002	active	docs/formulation/linalg/minimum-residuals.md	mnr-eq-002
 MNR-EQ-003	active	docs/formulation/linalg/minimum-residuals.md	mnr-eq-003

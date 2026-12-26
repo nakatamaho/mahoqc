@@ -268,6 +268,15 @@ Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a j
 
 *Decisions of the drafter.* The frame of the output is that of the published orbitals. Occupations are given for both densities and all orbitals, without a verdict on their range. No conditions on matrices of a state are evaluated. Natural orbitals themselves are not written; they follow from the files.
 
+<a id="path-notes"></a>
+## Optimization and frequencies (part E)
+
+Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third. No paper was read for this part except again p. 115 of [Helgaker and Jørgensen (1989)](../../references/bibliography.md#helgaker-jorgensen-1989), which states that the Lagrangian has a quadratic and the plain energy a linear error in the orbitals. The [derivation](../../derivations/gradients/correlated-paths.md) starts from the checks of M5. An earlier AI session had proposed the measure of the exchange and the scale of the noise; the conditions on errors are new here.
+
+- *Measure of an exchange.* The smaller one of the two overlaps of a set with itself, frozen with frozen and active with active, was considered first. It also reacts to the loss of an active orbital to the virtual space, through the active set, while the overlap of the frozen set stays one; the owner decision does not speak of this loss. The norm of the cross blocks reacts to the exchange alone.
+- *Why corrected energies.* The gates of M5 leave room for energy errors of twice the resolution, [`PTH-EQ-005`](../../formulation/gradients/correlated-paths.md#pth-eq-005). These conditions are sufficient at the orders retained and not necessary. A first-order effect of the SCF residual can be larger than that, and is not in the calibration of M5.
+- *Not decided here:* what a user should do at an exchange, beyond the advice in the manual; stronger tracking of the state along a path. Both are outside the scope of M10.
+
 <a id="gradient-drafting"></a>
 ## Numbers seen while preparing the response
 

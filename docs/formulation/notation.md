@@ -509,6 +509,18 @@ Part D adds the following, for the [density matrices](mp2/mp2-density-matrices.m
 | $\nu$, $\mathbf v$, $\mathbf w$ | Natural occupation; its vectors |
 | $\mathsf L_2$ | Number of stored elements of order two, in the design |
 
+<a id="m10-path-notation"></a>
+Part E adds the following, for [paths of geometries](gradients/correlated-paths.md).
+
+| Symbol | Meaning |
+| --- | --- |
+| $F_0$, $A_0$; $\tilde F$, $\tilde A$; $F$, $A$ | Frozen and active occupied orbitals of one spin as columns over AOs: at the old geometry, carried to the new one, found there. Here $F$ is no Fock matrix and $A$ no nucleus |
+| $\Pi_S$ | $XX^{T}S$, as in M5 |
+| $\mu$, $c$ | Mixing of the two sets; smallest overlap of the whole occupied spaces (`continuity` of M5). $\mu$ without an index is no AO index |
+| $a_0,a_{\pm}$; $b_0,b_{\pm}$; $\varepsilon_a$, $\varepsilon_b$ | Errors of energies and of gradient components at three points; their bounds |
+| $R_1$, $R_2$, $\hat t$ | Residuals of the slope and the curvature check of M5; the difference of gradients in the slope gate |
+| $\hat\rho$ | Computed ratio of the optimizer |
+
 Not used for M10: $\Lambda$ and $W$ as names of matrices, which have three meanings each already.
 
 <a id="metric-notation"></a>
@@ -696,6 +708,8 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 | Hermite Coulomb integral | $\mathcal R^{(n)}_{tuv}$ | $R_{tuv}$ ([Helgaker, Jørgensen, and Olsen (2000)](../references/bibliography.md#helgaker-jorgensen-olsen-mest), Eq. (9.9.9)); MahoQC uses $R$ for positions and distances |
 
 ## Revision history
+
+- 2026-12-27 (proposed): symbols of correlated paths, M10, part E. No equation changes.
 
 - 2026-12-27 (proposed): symbols of the MP2 density matrices, M10, part D. No equation changes.
 
