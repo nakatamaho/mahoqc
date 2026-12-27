@@ -16,12 +16,13 @@ Matrix<R> multiply(const Matrix<R>& a, const Matrix<R>& b, bool left = false, bo
     return out;
 }
 
-// A finite dot can hide a lost product. Check only coefficient-producing dots.
+// The dots that produce coefficients, with the place of a value that is not finite. A product
+// lost to underflow counts as zero.
 template <RealScalar R>
 void accumulate(R& sum, const R& x, const R& y, const char* stage, Index i, Index p, Index u) {
     const R term = x * y;
     sum += term;
-    if (!math::is_finite(term) || !math::is_finite(sum) || (term == 0 && x != 0 && y != 0))
+    if (!math::is_finite(term) || !math::is_finite(sum))
         throw Error(ErrorKind::numerical_failure,
                     std::string("MP2 ") + stage + " range failure at row " + std::to_string(i) +
                         ", MO column " + std::to_string(p) + ", contracted index " + std::to_string(u));
@@ -162,8 +163,8 @@ SpinSlices<R> slices(linalg::ConstMatrixView<R> overlap, const Matrix<R>& c, Ind
             for (Index u = 0; u < k; ++u)
                 accumulate(sc(i, p), overlap(i, u), c(u, p), "SC", i, p, u);
     }
-    // The sums above only guard the range. A weak orbital has a small S C that an ordinary
-    // product loses (SCF-EQ-104).
+    // The sums above only find values that are not finite. A weak orbital has a small S C that
+    // an ordinary product loses (SCF-EQ-104).
     sc = linalg::multiply_accurate<R>(overlap, c);
     for (Index p = 0; p < n; ++p)
         for (Index i = 0; i < n; ++i)

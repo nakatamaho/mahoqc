@@ -35,7 +35,6 @@ def molecule(atoms, scalar='binary64', method='rhf', multiplicity=1, charge=0, *
 
 H2 = [('H', [0, 0, 0]), ('H', [0, 0, 1.4])]
 H3 = [('H', [0, 0, 0]), ('H', [0, 0, 1.7]), ('H', [0, 0, 3.4])]
-# At 3.0 bohr a binary32 product of the integral transformation underflows, which M7 refuses.
 LIH = [('Li', [0, 0, 0]), ('H', [0, 0, 3.2])]
 WATER = [('O', [0, 0, 0]), ('H', [0, 1.43, 1.11]), ('H', [0, -1.43, 1.11])]
 

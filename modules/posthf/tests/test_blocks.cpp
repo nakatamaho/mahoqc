@@ -360,8 +360,8 @@ template <RealScalar R> void frozen_copies() {
     refuses(ErrorKind::numerical_failure, [&] { freeze({0, 1}); }, "frozen projector");
 }
 
-// Synthetic within-gate probes, not SCF solutions. Under nearest-even,
-// two half-minimum products can disappear despite a finite final dot.
+// Synthetic within-gate probes, not SCF solutions. Under nearest-even two half-minimum
+// products can disappear despite a finite final dot: they count as zero.
 template <RealScalar R> void coefficient_range() {
     const R t = math::integer_power(R(1) / R(2), Index(75));
     const R tiny = math::adjacent(R(0), true);
@@ -374,6 +374,20 @@ template <RealScalar R> void coefficient_range() {
     a.checks.emplace_back(eye<R>(4), 1);
     Labels labels{{0, 0, 0}, {0, 1, 0}, {0, 2, 0}, {0, 3, 0}};
     auto gather = [&] { return slices<R>(s, c, 2, {}, &a, labels); };
+    // The unit matrix with other elements: the exact result with every lost product zero.
+    struct Entry {
+        Index i, p;
+        R value;
+    };
+    const auto gives = [&](std::vector<Entry> entries, const char* what) {
+        auto expected = eye<R>(4);
+        for (const Entry& e : entries)
+            expected(e.i, e.p) = e.value;
+        const auto found = gather();
+        for (Index p = 0; p < 4; ++p)
+            for (Index i = 0; i < 4; ++i)
+                check(found.coefficients(i, p) == expected(i, p), what);
+    };
     for (Index r : {1, 2}) {
         a.frame(0, r) = t;
         a.frame(r, 0) = -t;
@@ -385,31 +399,30 @@ template <RealScalar R> void coefficient_range() {
         c(3, r) = -t;
     }
     c(0, 3) = tiny;
-    refuses(ErrorKind::numerical_failure, gather,
-            "X^T SC range failure at row 0, MO column 0, contracted index 1");
+    // The first loss is in (X^T SC)(0,0), others in every column. C comes back as it was.
+    gives({{1, 0, -t}, {2, 0, -t}, {0, 1, t}, {0, 2, t}, {3, 1, -t}, {3, 2, -t}, {0, 3, tiny},
+           {1, 3, t}, {2, 3, t}},
+          "lost products of X^T SC");
     // X^T C now preserves both tiny factors in column 3 without multiplying them.
     c = eye<R>(4);
     for (Index r : {1, 2}) {
         a.frame(r, 0) = a.coefficients(r, 0) = 0;
         c(r, 3) = t;
     }
-    // L(r,0) is also t: original column order encounters that loss first.
-    refuses(ErrorKind::numerical_failure, gather,
-            "fusion range failure at row 0, MO column 0, contracted index 1");
-    // Cancel L(r,0) exactly to expose the two half-minima in (0,3).
+    // L(r,0) is also t: products are lost in the columns 0 and 3.
+    gives({{0, 1, t}, {0, 2, t}, {1, 0, t}, {2, 0, t}, {1, 3, t}, {2, 3, t}},
+          "lost products of the fusion");
+    // Cancel L(r,0) exactly: only the two half-minima in (0,3) are left.
     c(1, 0) = c(2, 0) = -t;
-    refuses(ErrorKind::numerical_failure, gather,
-            "fusion range failure at row 0, MO column 3, contracted index 1");
+    gives({{0, 1, t}, {0, 2, t}, {1, 3, t}, {2, 3, t}}, "lost products of the fusion in (0,3)");
     c(1, 0) = c(2, 0) = 0;
     a.frame = eye<R>(4);
     a.coefficients = eye<R>(4);
     s(0, 1) = s(1, 0) = t;
-    refuses(ErrorKind::numerical_failure, gather,
-            "SC range failure at row 0, MO column 3, contracted index 1");
+    gives({{0, 1, t}, {1, 0, t}, {1, 3, t}, {2, 3, t}}, "lost product of SC in (0,3)");
     s = eye<R>(4);
     a.retained(1, 0) = a.coefficients(1, 0) = t;
-    refuses(ErrorKind::numerical_failure, gather,
-            "U^T Y range failure at row 0, MO column 3, contracted index 1");
+    gives({{0, 1, t}, {1, 0, t}, {1, 3, t}, {2, 3, t}}, "lost product of U^T Y in (0,3)");
     a.retained = eye<R>(4);
     a.coefficients = eye<R>(4);
     c(0, 3) = tiny;
@@ -417,15 +430,44 @@ template <RealScalar R> void coefficient_range() {
     s(0, 1) = s(1, 0) = math::integer_power(R(1) / R(2), Index(20));
     c(0, 3) = -s(0, 1) * t;
     check(gather().coefficients(0, 3) == 0, "exact cancellation");
-    s = eye<R>(4);
-    s(0, 0) = scalar_traits<R>::largest();
-    c(0, 0) = 2;
-    refuses(ErrorKind::numerical_failure, gather,
-            "SC range failure at row 0, MO column 0, contracted index 0");
-    c(0, 0) = c(1, 0) = 1;
-    s(0, 1) = s(0, 0);
-    refuses(ErrorKind::numerical_failure, gather,
-            "SC range failure at row 0, MO column 0, contracted index 1");
+}
+
+// Each of the four dots of the slices, in every type: a lost product counts as zero, a product
+// or a sum that is not finite is refused with its place.
+template <RealScalar R> void coefficient_dots() {
+    const R o(0), one(1), t = scalar_traits<R>::smallest_normal();
+    const R top = scalar_traits<R>::largest(), infinity = top * R(2);
+    check(t > o && t * t == o && !math::is_finite(infinity), "planted values");
+    for (int dot = 0; dot < 4; ++dot) {
+        // The product `left` times C(1,0) = `right` is formed in this dot only, for element
+        // (0,0) and the index 1. `first` times one is the product before it.
+        const auto element = [&](const R& first, const R& left, const R& right) -> R {
+            auto s = eye<R>(2), c = eye<R>(2);
+            sym::Adaptation<R> a;
+            a.frame = eye<R>(2);
+            a.retained = eye<R>(2);
+            a.coefficients = eye<R>(2);
+            a.blocks = {{"", 1, 2, 0, false, sym::FiniteSpecies{0}}};
+            a.checks.emplace_back(eye<R>(2), 1);
+            c(1, 0) = right;
+            Matrix<R>& m = dot == 0 ? s : dot == 1 ? a.frame : dot == 2 ? a.retained : a.coefficients;
+            const bool row = dot == 0 || dot == 3; // the others enter transposed
+            m(0, 0) = first;
+            (row ? m(0, 1) : m(1, 0)) = left;
+            return slices<R>(s, c, 1, {}, &a, Labels{{0, 0, 0}, {0, 1, 0}}).coefficients(0, 0);
+        };
+        check(element(one, t, t) == one && element(one, -t, t) == one, "a lost product");
+        constexpr const char* stages[]{"SC", "X^T SC", "U^T Y", "fusion"};
+        const std::string text = std::string("MP2 ") + stages[dot] +
+                                 " range failure at row 0, MO column 0, contracted index 1";
+        for (const auto& [first, left, right] :
+             {std::array<R, 3>{one, top, R(2)},
+              {top, top, one},
+              {one, infinity, one},
+              {one, infinity, o},
+              {one, R(infinity - infinity), one}})
+            says(ErrorKind::numerical_failure, text, [&] { element(first, left, right); });
+    }
 }
 
 // MP2-EQ-002: a single dense, unlabelled path with the original C. The
@@ -866,6 +908,7 @@ template <RealScalar R> void exercise(Case model) {
 }
 
 template <RealScalar R> void run() {
+    coefficient_dots<R>();
     ranks<R>();
     frames<R>();
     metric_limits<R>();

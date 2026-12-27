@@ -70,11 +70,8 @@ linalg::Matrix<R> canonical_fock(const scf::ScfProblem<R>& p, const scf::ScfResu
     if (!s.restricted_open) {
         auto half = s.density.clone();
         for (Index j = 0; j < half.columns(); ++j)
-            for (Index i = 0; i < half.rows(); ++i) {
+            for (Index i = 0; i < half.rows(); ++i)
                 half(i, j) /= R(2);
-                if (half(i, j) == 0 && s.density(i, j) != 0)
-                    throw Error(ErrorKind::numerical_failure, "ci: RHF density range loss");
-            }
         const auto f = scf::spin_fock<R>(p, scf::Method::rhf, half, half, compensated);
         return project<R>(c, f.alpha);
     }

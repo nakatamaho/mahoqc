@@ -4,7 +4,7 @@ M6, 2026-12-19. [Part A](#part-a-results), [part B](#part-b-results),
 [part C](#part-c-results), [part D](#part-d-results) and [part E](#part-e)
 results are recorded below. The owner accepted M6 on 2026-12-19. The size of
 an MPFR number was [corrected](#stored-size) on 2026-12-24; that change was
-reviewed and judged on 2026-12-24. The [plan for ROHF](#rohf-plan) (M10, part A0) is proposed; [step 1](#rohf-step-1-results) and [step 2](#rohf-step-2-results) have results. The
+reviewed and judged on 2026-12-24. The [range rule](#m6-range) changed on 2026-12-27. The [plan for ROHF](#rohf-plan) (M10, part A0) is proposed; [step 1](#rohf-step-1-results) and [step 2](#rohf-step-2-results) have results. The
 [three policy choices](../notes/mp2/m6-mp2-notes.md#proposals) were approved by the owner on 2026-12-17.
 Use the [derivation](../derivations/mp2/mp2.md), [specification](../formulation/mp2/mp2.md)
 and [parts A–E](../design/mp2.md). Record results and failures separately
@@ -384,6 +384,8 @@ below full selected width two, and overflow of the AO extent or MiB
 conversion was refused. Lost products and overflow raised numerical errors
 and released the buffers. The path uses no spill storage.
 
+*Lost products* above and in the results of [part B](#part-b-review-results) are refused by the rule of that time; since 2026-12-27 they [count as zero](#m6-range).
+
 A separate order test isolated each of the four AO dots with unit factors
 and selectors on the other axes. At precision $p$ the terms were
 $2^{p+1},-2^{p+1},1,0,0$. Each visit returned one as required; reversing
@@ -537,6 +539,8 @@ new source reading, external comparison or energy verification is claimed.
 
 <a id="part-b-review-results"></a>
 ### Part B review results
+
+*Old rule:* since 2026-12-27 a lost product [counts as zero](#m6-range); the refusals of lost products in this section are those of the rule before.
 
 The [coefficient dots](../../modules/posthf/src/slices.cpp) now check each
 product and running sum. The [binary32 probes](../../modules/posthf/tests/test_blocks.cpp)
@@ -1379,7 +1383,7 @@ the scalar type of the sample was varied.
 - Parsed JSON, without source revision, wall times and data directory: equal, except the peaks below. All reported MP2 widths are unchanged.
 - Side-car files: equal.
 - `peak_payload_bytes` of MP2 in MPFR: 102720 became 115560 and 66240 became 74520, a factor of 72/64.
-- `ci-casci-water` in binary32: refused by both with the documented contraction range failure, so there are no results to compare.
+- `ci-casci-water` in binary32: refused by both with the documented contraction range failure, so there are no results to compare (rule before [2026-12-27](#m6-range)).
 
 *Comparisons of the reviewer* (Pi, Claude Opus 5.6), with the memory limits below: RHF water, 6-31G, MPFR(256), inputs derived from
 `mp2-water-all` and `ci-casci-water`. MP2 ran with `symmetry.enabled` false:
@@ -1440,7 +1444,7 @@ For the [change](../design/mp2.md#metric-step), written before the code ([result
 - [Weak orbital](scf.md#metric-fixtures): the metric test and the slices accept it, and refuse it with the ordinary loop.
 - Reconstruction and projectors: a fault of known size on both sides of the new limits. The limit of the off-species
   entries is unchanged: a fault just above it is refused also for an ill-conditioned spectrum.
-- The test of lost products in the slices still refuses the cases of [part B](#part-b-results).
+- The test of lost products in the slices still refuses the cases of [part B](#part-b-results) (rule before [2026-12-27](#m6-range)).
 - Which value of the invariance limit opens which test, with the commutator [fixture](scf.md#metric-fixtures); invalid values are refused.
 - Butadiyne and four H atoms with symmetry on, off and in a subgroup; all stored inputs, previous against new. [Budgets](scf.md#metric-budgets).
 - Mutations: ordinary product in the metric and in the slices, each limit wider or narrower, the invariance limit not handed over.
@@ -1452,7 +1456,7 @@ For the [change](../design/mp2.md#metric-step), written before the code ([result
 - [`test_blocks.cpp`](../../modules/posthf/tests/test_blocks.cpp), `metric_limits`: a reconstruction fault of 15/16 of the limit is accepted and one of 17/16 refused; commutators of 200 $e$ and 232 $e$ on both sides of $e\operatorname{cond}_{\mathrm r}=208e$,
   and 180 $e$ and 200 $e$ on both sides of $a_6$ without it; an off-species entry of 4096 $e$ is refused whatever both limits are; the weak orbital passes the slices, a written loop would miss the reconstruction limit; invalid limits are `internal_error`.
 - [`test_energy.cpp`](../../modules/posthf/tests/test_energy.cpp): `mp2_metric` with the condition number, accepted at the limit and refused at the next number; the same for projectors, off-species entries and `mp2_leakage` through the whole calculation, with both limits from one spectrum of condition number $2^{16}$ that SCF result and adaptation share; a spectrum that does not fit the cutoff.
-- The refusals of lost products of [part B](#part-b-results) are unchanged.
+- The refusals of lost products of [part B](#part-b-results) are unchanged (rule before [2026-12-27](#m6-range)).
 
 Largest defects in real runs, in units of the limit in use: metric 0.51 (butadiyne cc-pVDZ, binary32), projectors 0.016, reconstruction 0.042, off-species entries 0.25. In units of the previous limits the four H atoms at full rank reach 16.5, 4.0 and 4.7 in MPFR(256).
 The off-species entries never exceed a quarter of their unchanged limit, because of the accurate $SC$. Energies, budgets, restart, times and mutations are in the [record of the step](scf.md#metric-results), with the four [regression cases](scf.md#metric-cases) and a comparison of butadiyne with [PySCF](scf.md#metric-external).
@@ -1829,9 +1833,11 @@ The limits are $10^{-8}$ and $10^{-9}$ hartree. All four passed at the first run
 <a id="rohf-step-2-binary32"></a>
 ### Range rule of the transformation in binary32
 
+**Results of the rule before 2026-12-27.** Now these runs are [accepted](#m6-range).
+
 With symmetry on, Li and N in 6-31G are refused in binary32 with the BLAS kernels Zen and Haswell: "MP2 contraction range failure at slot 2 …". With Sandybridge and Nehalem Li is accepted; N is refused there too, with "MP2 X^T SC range failure …" and "MP2 fusion range failure …" (the first version of this record said that both are accepted; the judge ran both atoms with ROHF and UHF on the four kernels).
 The rule is that of [M6](../design/mp2.md#gates): a nonzero product that is lost to underflow in the transformation of the orbitals or of the integrals is refused. In binary64 none of these runs is refused. The [manual](../manual/mahoqc-mp2.md#warnings-errors-and-exit-status) says what a user sees and can do.
-**UHF is refused in the same way**, by the program of `b3bfd98` as well; OH in UHF too. It is not a property of ROHF. The factors are coefficients that are zero by symmetry up to rounding. The planned regression case of Li therefore has symmetry off, with which all four kernels and both compilers pass; N passes in the same way. Whether the rule should allow such products is a question about M6 and was not touched.
+**UHF is refused in the same way**, by the program of `b3bfd98` as well; OH in UHF too. It is not a property of ROHF. The factors are coefficients that are zero by symmetry up to rounding. The planned regression case of Li therefore has symmetry off, with which all four kernels and both compilers pass; N passes in the same way. Whether the rule should allow such products is a question about M6 and was not touched; the owner has [answered it](#m6-range) since.
 
 <a id="rohf-step-2-cases"></a>
 ### Regression cases and samples
@@ -1923,3 +1929,102 @@ By the owner decision of 2026-12-27 `mahoqc-cc` refuses a [scale of the reductio
 - *Other inputs:* the 129 runs of [step 1](#rohf-step-1-results) with the programs of `1d95260` and the new ones, GCC Release with all types, same computer and kernel (Zen): **no difference** in JSON apart from version, revision, start and wall time, in files, exit status and standard error, 390 binary files compared. The old `mahoqc-mp2` calls itself modified, because it was linked again while the regression cases of M10 were being added; `ccccaac` differs from `1d95260` in no source file of a program. The same for 14 runs of the inputs of M10 in `regressions/` and `samples/`.
 - *Tests by name:* `cc-reference*`, `cc-ch2*`, `cc-rohf-mp2-*`, `cc-executable-*`, `mp2-rohf-*`, `mp2-executable-*`, `posthf-*`, the module boundaries and the version, two at a time in four trees side by side: 45 of 45 in GCC Debug with sanitizers and in Clang Release (binary32 and binary64), 66 of 66 in GCC Debug with sanitizers and in GCC Release with all types. The changed tests also pass with the kernels Haswell, Zen, Sandybridge and Nehalem in both Release builds. No whole suite and no CTest `regression:*`.
 - *Mutations:* in `cc` the test of the scale removed; put behind the comparison with the limit; put before the test that the defect is finite; a scale that is not finite replaced by one; a NaN accepted for beta only; in `mp2` the test removed or put behind the comparison. All seven are found, a clean copy passes. The second needs a defect above $a_K$ beside a NaN: three coupled levels, whose rounding is far above it. The third is found by the records of `cc-rohf-mp2-*` only.
+
+<a id="m6-range"></a>
+## Range rule of M6: lost products count as zero (2026-12-27)
+
+By owner decision of 2026-12-27 a nonzero product that underflows to zero no longer stops a calculation ([rule and bounds](../design/mp2.md#lost-products)). Made by an AI agent (Pi, Claude Opus 5.6), then reviewed and judged by two other runs of AI agents ([below](#m6-range-judge)); no human has checked it. The results of the sections before this one that name a refused lost product are those of the old rule.
+
+*Occasion.* The CI run of `857cf22` failed in `mp2-densities-oh-binary32` with symmetry on, "MP2 contraction range failure at slot 2, column 5, AO 4". Whether such a product underflows depends on the BLAS kernel.
+
+**Places.** Every test for a lost value in `posthf`, `ci`, `cc` and the applications:
+
+| Place | Now |
+| --- | --- |
+| [`transform.cpp`](../../modules/posthf/src/transform.cpp), products of the four quarters, for MP2 and CI | Counts as zero |
+| [`slices.cpp`](../../modules/posthf/src/slices.cpp), products of $SC$, $X^T(SC)$, $U^TY$ and the fusion | Counts as zero |
+| [`energy.hpp`](../../modules/posthf/src/energy.hpp), square and quotient of a double | Counts as zero |
+| [`spin_reference.cpp`](../../modules/posthf/src/spin_reference.cpp) and [`reference.hpp`](../../modules/ci/src/reference.hpp) of `ci`, half of the RHF density | Counts as zero; "RHF density range loss" is gone from both. `cc` never had it |
+| Singles, densities of M10, residual of `cc` | Counted as zero before |
+| Norms scaled by their largest element; the sum of the [triples](../design/cc.md#residual) with a separate exponent | Kept: they refuse nothing, and what they lose is negligible beside the largest term |
+
+The ordinary loop for $SC$ no longer looks for lost products, but stays: only it names the place of a value that is not finite before the accurate product is formed.
+
+**Tests.** The values are planted, not results of rounding, so that no kernel decides:
+
+- [`mp2-transform`](../../modules/posthf/tests/test_transform.cpp): in each quarter lost products beside others, alone and negative, with exact results; two factors, a sum, an infinite factor and a NaN with the whole text of the refusal; the integrals of CI likewise, once with nothing but lost products beside one element.
+- [`mp2-blocks`](../../modules/posthf/tests/test_blocks.cpp): the five probes of [part B](#part-b-review-results), now with the exact slices; each of the four sums in every type with a lost product, overflow of a product and of a sum, infinity, zero times infinity and NaN.
+- [`mp2-energy`](../../modules/posthf/tests/test_energy.cpp): lost square and quotient; a calculation in which one double is ordinary and others are lost has the same energy as without them; half of the smallest number in the density, also in [`ci-orbitals`](../../modules/ci/tests/test_orbitals.cpp); an infinite density and a NaN refused in both.
+- `mp2-executable-contract` and `ci-executable-contract`: HeH+ at 16 and 20 bohr, whose couplings are truly tiny. The old programs refuse them with all eleven kernels. OH, Li and N in 6-31G with UHF and ROHF, and LiH at 3.0 bohr, against binary64.
+
+**Molecules in binary32 with symmetry.** 6-31G, all electrons, OH at 1.8 bohr; kernels Prescott, Core2, Penryn, Dunnington, Atom, Barcelona, Bobcat, Nehalem, Sandybridge, Haswell and Zen, all that OpenBLAS offers and the computer can run. GCC and Clang Release give the same maxima. Hartree:
+
+| System | Refused by the old rule | $E^{(2)}$ against binary64 | $E^{(2)}$ against symmetry off | Total against binary64 | Total against symmetry off |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| OH, UHF | 1 of 11 | 6.8e-7 | 7.2e-7 | 4.0e-5 | 3.0e-5 |
+| OH, ROHF | 5 of 11 | 4.4e-7 | 9.0e-8 | 1.9e-5 | 3.0e-5 |
+| Li, UHF | 2 of 11 | 3.6e-9 | 1.1e-9 | 3.9e-6 | 2.6e-6 |
+| Li, ROHF | 2 of 11 | 2.0e-8 | 8.2e-10 | 4.0e-6 | 1.6e-6 |
+| N, UHF | 11 of 11 | 1.2e-7 | 7.1e-8 | 2.5e-5 | 3.5e-5 |
+| N, ROHF | 11 of 11 | 1.1e-7 | 7.7e-8 | 1.5e-5 | 1.5e-5 |
+
+These are rounding errors of the whole calculation; where the old rule accepted a run, its result is unchanged. The largest absolute difference in total energy, OH with UHF and Prescott, belongs to such a run. $Ke\lvert E\rvert$ is 9.9e-5 for OH.
+
+*Limits set after the results.* `mp2-executable-contract` compares these molecules with binary64. Its first limits, written before any of these differences was known, were 1e-6 hartree for the components and 3e-5 for the total.
+
+- Total: 3e-5 failed for a run that the change does not touch (4.0e-5). It was then replaced by the SCF threshold of the energy change, $16e^{4/5}=4.6\cdot10^{-5}$, plus $Ke\lvert E\rvert$. No constant was fitted, but the form was chosen with the results known. $\lvert E\rvert$ stands for the sum of magnitudes, which is larger, so that this is an allowance and no error bound. The first term alone covers all differences of the table.
+- Components: 1e-6 held in every run. It was nevertheless widened to 3e-6, about four times the largest difference found, as a margin for other kernels. This limit is fitted.
+- The limits of `ci-executable-contract`, 2e-5 for LiH and HeH+ against binary64 and 1e-6 for HeH+ against the SCF energy, were written before the results and not changed.
+
+These limits find a gross fault. The evidence that a loss counts as zero are the exact values of the module tests.
+
+**What is really lost.** Measured with counters in a scratch copy, in the 66 runs of the table: at most 21 products in the transformation and 11 in the slices, the largest $7.0\cdot10^{-46}$, which is the bound $\lambda$; no square of an energy. Up to 939 products of one run were subnormal, with errors of the same size, and the old rule accepted them.
+A second copy gave every lost product the smallest subnormal number with its sign, at least as much as it had lost. The printed energies of these 66 runs and of 88 CI runs of water are the same.
+
+**A tiny true value.** HeH+ in STO-3G, RHF, kernel Zen, correlation energy in hartree:
+
+| Distance, bohr | binary32, old | binary32, new | binary64 |
+| ---: | ---: | ---: | ---: |
+| 9 | -8.6e-17 | -8.6e-17 | -1.7e-16 |
+| 14 | -2.7e-41 | -2.7e-41 | -1.3e-36 |
+| 15 | refused, square | 0 | -4.8e-42 |
+| 20 | refused, slices or transformation | 0 | -4.5e-80 |
+
+The errors are far below any limit in hartree. Relative digits of such an energy were lost long before the first product, and the old rule did not notice it.
+
+**Other inputs, old and new programs**, GCC Release with all types; compared are exit status, standard error, the text of the output without version, revision and times, and all files:
+
+- All regression and sample inputs of `mahoqc-mp2`, `mahoqc-ci` and `mahoqc-cc` in all stored types: 144 pairs, no difference, 438 binary files. None of the stored cases expects a range failure of this kind.
+- The same 127 inputs changed to binary32. A run is either equal or was refused with a range failure before:
+
+| Kernel | Equal | Refused before, accepted now | Refused before, now refused by a later check |
+| --- | ---: | ---: | ---: |
+| Zen | 118 | 9 | 0 |
+| Prescott | 102 | 23 | 2 |
+| Nehalem | 102 | 23 | 2 |
+| Core2 | 102 | 22 | 3 |
+
+The accepted ones are axis-aligned water in `mahoqc-ci`, N and the atom of `mp2-rohf-memory` in `mahoqc-mp2`. Two of the later refusals are the errors that these cases are made for. The third is `ci-davidson` with Core2, "fresh Davidson residual 5.132434e-05" with a limit of $8e^{3/4}=5.132424\cdot10^{-5}$, exceeded by $1.0\cdot10^{-10}$ hartree; the residual is the same with the replaced products above, thus rounding.
+Over the eleven kernels the energies of the accepted inputs differ from binary64 by at most 3.7e-5 hartree.
+
+**Runs and mutations.**
+
+- *Tests by name*, all of `posthf`, `ci` and `cc` except `mp2-densities-reference`, whose program was being changed by other work, and the policy, link, manual and scalar-rule checks, two at a time in four trees side by side: 128 of 128 in GCC Debug with sanitizers and in Clang Release (binary32 and binary64), 181 of 181 in GCC Debug with sanitizers and in GCC Release with all types. No whole suite and no CTest `regression:*`. The new parts of `mp2-executable-contract` and `ci-executable-contract` take the longest: the tests need up to 28 s and about 21 s with sanitizers, the second measured alone.
+- *Kernels:* 18 tests of the changed code and of the molecules in binary32 with each of the eleven kernels, in GCC and Clang Release: all pass, except one run of `cc-rohf-mp2-binary32`. Its cause is older than this change: the hand-made record of the tests leaves two energies of the SCF result without a value, and a random one is NaN now and then. The program of `e2e0680` fails in 6 of 1200 runs, with the record initialized in 0 of 1200. Corrected in a commit of its own.
+- *Mutations*, one at a time in a scratch copy, GCC Release with all types: the old rule put back for CI, for MP2, in each quarter, in each sum of the slices, for the square, the quotient and both half densities; an infinite value or a NaN accepted at each of these places, half densities excepted, and in the denominator; a lost product replaced by the smallest number. 42 of 43 are found, a clean copy passes. The other one, a quotient that is NaN, cannot occur: a finite square is divided by a finite denominator that is not zero.
+
+<a id="m6-range-judge"></a>
+### Review and judgement
+
+Two further runs of AI agents: a review that changed nothing (Pi, GPT 6.3 Astra) and a judgement that decided and corrected (Pi, Claude Opus 5.6, the model of the author). The library code stayed as it was. Corrected were a limit quoted wrongly above, the conditions of the [bounds](../design/mp2.md#lost-products), the record of the limits set after the results, and three tests that let a fault pass:
+
+- `ci-orbitals`: with no interaction any half of the density gave the same Fock matrix. Now one integral makes a half that is not zero visible.
+- `mp2-transform`: every active integral was 3, beside which $e/2$ in place of a lost product disappears. Now lost products also stand alone.
+- `mp2-energy` and `ci-orbitals`: no RHF density that is not finite was tested.
+
+*Mutations* in a scratch copy, GCC Release with all types, each with the tests before and after: the smallest number not halved, and the old rule for the half, in both modules; $e/2$ or the smallest number for a lost product of the CI transformation, and the old rule there; the check of the density removed, or open for infinity or for NaN only, in both modules. All 13 are found now, 4 of them before; a clean copy passes with both.
+
+*Runs.* The tests by name of the list above in the same four trees: 128 of 128 twice and 181 of 181 twice, where the policy check first failed on a link to this section, not yet written, and passed afterwards. The changed tests, those of the molecules in binary32 and those that use the hand-made record of `cc`, with each of the eleven kernels: 23 of 23 in Clang Release, 29 of 29 in GCC Release.
+The largest differences of the components and of the total against binary64 were measured again with all kernels and both compilers and agree with the table. `mp2-densities-reference`, left out before, passes in the four trees with the program of `73d5fce`.
+
+*The hand-made record.* Built by Clang with `-ftrivial-auto-var-init=pattern`, which fills variables without a value with NaN, `cc-rohf-mp2-binary32` and `cc-rohf-mp2-binary64` fail every time with "MP2 nonfinite reference scalar"; with the record initialized they pass. 120 tests that run test programs of the modules and applications found no second case in this build, also with heap memory filled in the same way.

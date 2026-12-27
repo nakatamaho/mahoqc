@@ -106,10 +106,10 @@ shift-sensitive. Neither defect nor gap bounds SCF root error.
 - For every included double, even with zero numerator, compute the negative
   sum of the two positive particle–hole gaps. Check strictly below $-2g$:
   an arithmetic invariant, not another tunable threshold. Never shift,
-  reverse sign or screen. Reject nonfinite or range-losing arithmetic
-  throughout, including nonzero products lost to underflow, a nonzero
-  integral or difference squaring to zero or a nonzero numerator dividing
-  to zero. Distinguish exact cancellation from range loss.
+  reverse sign or screen. Reject nonfinite arithmetic throughout. A nonzero
+  product, square or quotient that underflows to zero counts as zero
+  ([rule and bounds](#lost-products); owner decision of 2026-12-27, before
+  which it was refused).
 
 ### Borrowed state and reduction (clarified in implementation (M6 part C))
 
@@ -148,12 +148,12 @@ Implemented on 2026-12-26, between M9 and M10; it replaced $a_K$ in two tests. L
   and limited by $\tau_X$ in place of $a_K$. `mp2_metric` reports the limit in use.
 - The slices use the accurate $SC$. An ordinary one can lose up to the order
   $e\operatorname{cond}_{\mathrm r}$ and then refuse correct orbitals
-  ([`SCF-EQ-113`](../derivations/scf/hartree-fock.md#scf-eq-113)). The ordinary sums still run before it, only to find lost products and values out of range.
+  ([`SCF-EQ-113`](../derivations/scf/hartree-fock.md#scf-eq-113)). The ordinary sums still run before it, only to find values that are not finite and to name their place.
 - Reconstruction of the slices: $\tau_X\sqrt{K_{\mathrm r}}$ in place of $a_K\sqrt{K_{\mathrm r}}$, reported as `mp2_leakage`. This $\tau_X$ is that of the adaptation. The caller must hand over the adaptation of the same overlap as the SCF result, so that it is also the one of `mp2_metric`; this is not tested. Zero in a hand-made adaptation leaves $a_K$.
 - Projectors: the larger of $a_{2K_{\mathrm r}}$ and
   $e\operatorname{cond}_{\mathrm r}$, times the same factors as before.
-- Unchanged: the limit of the off-species entries, the test for lost products in
-  every running sum, all energy gates, and the order of the checks.
+- Unchanged: the limit of the off-species entries, the test for values that are not
+  finite in every running sum, all energy gates, and the order of the checks.
 - A spectrum without a limit is `numerical_failure` "the overlap spectrum gives no metric limit in this scalar type".
 
 <a id="public-m4-handover"></a>
@@ -196,14 +196,61 @@ these equivalents, never private includes:
 
 Check every product and running sum forming $SC$, $Y=X^T(SC)$, $L=U^T Y$
 and the matching-species $B_t L_t$ slices, in ascending contracted order.
-A finite final dot or small reconstruction defect cannot rule out a lost
-product. Refuse nonfinite arithmetic or a zero product of nonzero factors
-with the stage, output row, original MO column and contracted index. Allow
-true zeros, cancellation and nonzero subnormals. Diagnostic-only projector,
-leakage and reconstruction norms retain their finite and gate checks;
-tiny residual squares are not transformed coefficients. No per-product
-instrumentation of diagnostic BLAS or eigensolvers is required. The AO
-quarters and subsequent energy arithmetic retain their own range checks.
+Refuse one that is not finite with the stage, output row, original MO column
+and contracted index. Allow true zeros, cancellation, subnormals and
+[products lost to underflow](#lost-products). Diagnostic-only projector,
+leakage and reconstruction norms retain their finite and gate checks. No
+per-product instrumentation of diagnostic BLAS or eigensolvers is required.
+The AO quarters and subsequent energy arithmetic retain their own checks for
+values that are not finite.
+
+<a id="lost-products"></a>
+### Products lost to underflow
+
+Owner decision of 2026-12-27. Until then a nonzero product that became zero was refused. Now it **counts as zero**, as in [M9](cc.md#residual) and in the singles and densities of M10.
+The rule holds in the four quarters of the transformation, also when CI calls it, in the sums of the slices, for the square and the quotient of each double, and for half of the RHF density, which MP2 and CI form for their [reference checks](#gates). Values that are not finite are refused as before.
+
+*Why the old rule was wrong.* Coefficients that vanish by symmetry are rounding errors of any size. Whether the product of two of them underflows depends on the BLAS kernel, so that a correct input was accepted on one processor and refused on another. The test also did not measure accuracy:
+a product that is just large enough to stay a subnormal number has an absolute error of the same size as a lost one, and was always accepted.
+
+*One operation.* Let $t_{\min}$ be the smallest normal number and $\lambda$ the largest error of a rounded operation whose exact result is smaller than $t_{\min}$, lost or not. Rounding to nearest gives $\lambda\le\tfrac12t_{\min}$, and in the binary types, which have subnormal numbers ([no flush to zero](scalar-types.md)), $\lambda=\tfrac12e\,t_{\min}$:
+
+| Scalar | $t_{\min}$ | $\lambda$ |
+| --- | ---: | ---: |
+| binary32 | 1.2e-38 | 7.0e-46 |
+| binary64 | 2.2e-308 | 2.5e-324 |
+| binary128 | 3.4e-4932 | 3.2e-4966 |
+
+In MPFR $t_{\min}$ is far below these. The bounds that follow are absolute, to first order, and leave out the rounding of the lost amounts themselves. They are bounds on this one cause and not on the whole rounding error. They count every product as lost.
+
+*What the bounds are relative to.* Normalized AOs and orbitals with $C^TSC=1$, energies in hartree. Let $s$ be the smaller of 1 and the smallest retained eigenvalue of $S$; $s\ge64e$ with the [default cutoff](scf.md#thresholds). Then every column of $C$, $X$ and $B$ and every row of $B$ has a Euclidean norm of at most $s^{-1/2}$, thus a sum of magnitudes of at most $c=(K/s)^{1/2}$.
+Let $G$ be the largest magnitude of an AO integral, in hartree.
+
+| Sum | Loss of one element, at most |
+| --- | --- |
+| $SC$ | $K\lambda$. The accurate product, which gives the numbers, has two such errors per product: $2K\lambda$ |
+| $Y=X^T(SC)$ | $K\lambda(1+2c)$ |
+| $L=U^TY$ | $K\lambda+K^{1/2}$ times the line above |
+| Slices $B_tL_t$ | $\delta_C=K\lambda+c$ times the line above, together at most $5K^{5/2}\lambda/s$ |
+| Four quarters | $K\lambda(1+c+c^2+c^3)$ from their own products, and $4K\delta_Cc^3G$ from the slices: together $\delta_g$ for each $(ia\vert jb)$ |
+| Square and quotient of one double | $\lambda/(2g)+\lambda$, from $\lvert\Delta\rvert>2g\ge16\sqrt e$ hartree |
+
+The denominator cannot magnify the loss further, because the [gate](#gates) has a floor: $g\ge8\sqrt e\,L_E$ and $L_E\ge1$ hartree. Let $x$ bound the magnitude of the coupling of every double, $(ia\vert jb)$ for opposite spins and $(ia\vert jb)-(ib\vert ja)$ for equal spins. Therefore the energy of $N$ doubles changes by at most
+$N\left((4x\delta_g+4\delta_g^2+\lambda)/(16\sqrt e)+\lambda\right)$, in hartree.
+
+*Size.* The worst case above is binary32 with the smallest eigenvalue that the default cutoff keeps. For $K=100$, $c=3.6\cdot10^3$, $G=x=1$ hartree and half of the orbitals occupied, $N=9.3\cdot10^6$, it gives $\delta_g\le10^{-21}$ hartree and a change of the energy of at most $10^{-11}$ hartree, while the last digit of a binary32 energy of one hartree is $10^{-7}$. Without small eigenvalues, $s=1$, the change is below $10^{-24}$ hartree.
+The two operations of the energy alone contribute less than $2\cdot10^{-36}$ hartree.
+These numbers hold for the stated scales and no longer for every input: the bound grows with $K$, $G$, $x$ and $1/s$, and a smaller `overlap_eigenvalue` allows a smaller $s$. With $K=300$ and the other scales as above it is $5\cdot10^{-8}$ hartree. A larger bound is not an observed loss; the [measured one](../verification/mp2.md#m6-range) did not change a printed digit.
+
+- *CI.* The active integrals have the error $\delta_g$ without the part of the slices. With $n$ active orbitals the Hamiltonian changes by an operator of norm at most $2n^4\delta_g$ (four spin combinations, the factor one half, products of creation and annihilation operators of norm at most one), and no eigenvalue changes by more than this norm, counted in ascending order. Within an unresolved cluster of states the single vectors, and with them the densities of single states, are not fixed by this.
+- *Half density.* An error of $\lambda$ in each element changes an element of the Fock matrix by at most $3K^2G\lambda$. The matrix serves the [reference checks](#gates) and the densities of M10; no energy is formed from it.
+- *Checks.* On these scales a loss changes a projector or an off-species entry only by amounts far below $e$. The denominators come from the orbital energies and do not change; the half density can change the measured defect, and with it the gate, by the amount above. As with any rounding error, a value that lies on its limit can fall on either side, and the bounds hold for a fixed choice of species, orbitals and roots.
+
+*Rounding error or true value.* The program cannot tell a tiny true product from the rounding error of a zero, and need not: both are below the bounds, in hartree. **The bounds are absolute, not relative.** Whoever calculates a quantity that is itself of this size gets a number with few or no correct digits, or exactly zero, without a message.
+This is not new: HeH+ in STO-3G at a distance of 14 bohr has a true correlation energy of $-1.3\cdot10^{-36}$ hartree; binary32 gave and gives $-2.7\cdot10^{-41}$, wrong in every digit although no product was lost. From 15 bohr on the old rule refused it, now the result is zero. A wider type extends the range; it does not promise correct digits of such a number.
+The [record](../verification/mp2.md#m6-range) has the measurements.
+
+*Integrals.* The rule of the [integrals](integrals.md#range-of-the-scalar-type) is another one and stays: there a lost factor can be multiplied by a large one later.
 
 ## Full-group mask
 
@@ -517,7 +564,7 @@ Steps 1 to 6 are those of `mahoqc-cc` in its order, elements and scales that are
 - *No mask.* Every active pair is used, also with symmetry. In particular no selection by equal rows: for a conjugate pair of species [elements between different rows are allowed](../formulation/mp2/mp2.md#rohf-symmetry) and can carry the whole contribution.
   Between inequivalent species $f_{ia}$ is a rounding error, expected of order $eL$ in a well-conditioned frame and up to the order $e\operatorname{cond}_{\mathrm r}L$ in a nearly dependent one (an estimate, not a tested limit), and enters squared.
   The [slices](#public-m4-handover) find orbitals that left their species. They say nothing about a coupling in the Fock matrix; that is covered by the comparison of runs with symmetry on and off, which has a [budget](../verification/mp2.md#rohf-plan).
-- *Range.* The M6 rule that refuses a nonzero product lost to underflow is **not** used here. $f_{ia}$ contains rounding errors and SCF residuals of any size, so that a tiny one is normal. As in [M9](cc.md#residual) a lost product changes the sum by at most the smallest normal number for each pair. A result that is not finite is `numerical_failure` "MP2 singles" with the spin and pair.
+- *Range.* A lost product counts as zero, since 2026-12-27 [as in the doubles](#lost-products). $f_{ia}$ contains rounding errors and SCF residuals of any size, so that a tiny one is normal. As in [M9](cc.md#residual) a lost product changes the sum by at most the smallest normal number for each pair. A result that is not finite is `numerical_failure` "MP2 singles" with the spin and pair.
 - *Order of sums.* $E_{\mathrm S}=E_{\mathrm S}^{\alpha}+E_{\mathrm S}^{\beta}$; the correlation is $(E_{\mathrm{SS}}+E_{\mathrm{OS}})+E_{\mathrm S}$; then the total.
 - *Empty sets.* Without an active hole or a virtual orbital the singles of the spin are exactly zero. Singles can be nonzero where no double exists, so that the shortcut "no double, zero energy" of M6 holds for the doubles only.
 
@@ -575,7 +622,7 @@ Before the SCF nothing changed, except that `rohf` is no longer refused. An open
 **The manual states** ([page](../manual/mahoqc-mp2.md#rohf-second-order-energy)): which orbitals and terms define the energy, with both names in the literature and that ROMP2 of Amos and others is another number; the order of semicanonical step and core, and that the core is that of `mahoqc-cc` and not of `mahoqc-ci`; that singles can be nonzero without doubles; that a closed shell given as `rohf` keeps singles of the size of the squared SCF residual; that occupations should be given where automatic filling ends in another state;
 that the first CCSD iteration generally gives a different correlation energy, though the two agree when $X=0$; that neither stability nor spin purity is certified; an open gap and a converged run do not show stability.
 
-**Choices made here.** The names and the cut of the functions, the evaluation order of the singles, the exemption from the range rule, the missing mask, the names and places of the new output members, the texts and the factor and cases of the tests are engineering decisions of this design. They follow from the rules of M6 and M9 or from the equations and have no literature source; they are to be tested as such.
+**Choices made here.** The names and the cut of the functions, the evaluation order of the singles, the acceptance of lost products, the missing mask, the names and places of the new output members, the texts and the factor and cases of the tests are engineering decisions of this design. They follow from the rules of M6 and M9 or from the equations and have no literature source; they are to be tested as such.
 
 <a id="rohf-deferred"></a>
 **Not in A0:** amplitudes kept for later use, densities, gradients, new modules, a common reference type for all methods, other partitions, spin projection. Later parts are listed in the [roadmap](../../ROADMAP.md#m10-parts).

@@ -401,7 +401,118 @@ template <RealScalar Real> void active_limits() {
     throw std::runtime_error("missing active refusal");
 }
 
+// One contracted AO index at a time: the element is the sum of factors(m) values(m) formed in
+// quarter `slot`, and the other three quarters multiply by one.
+template <RealScalar Real> struct OneDot {
+    Model<Real> model{5};
+    std::array<Index, 1> hole{0}, particle{1};
+    std::size_t slot;
+
+    OneDot(std::size_t which, const std::array<Real, 5>& factors, const std::array<Real, 5>& values)
+        : slot(which) {
+        Index stride = 1;
+        for (std::size_t axis = 0; axis < 4; ++axis) {
+            auto& spin = axis < 2 ? model.alpha : model.beta;
+            for (Index m = 0; m < 5; ++m) {
+                spin(m, static_cast<Index>(axis % 2)) =
+                    axis == slot ? factors[static_cast<std::size_t>(m)] : Real(m == 0 ? 1 : 0);
+            }
+            stride *= axis < slot ? 5 : 1;
+        }
+        std::ranges::fill(model.eri, Real(0));
+        for (Index m = 0; m < 5; ++m) {
+            model.eri[static_cast<std::size_t>(m * stride)] = values[static_cast<std::size_t>(m)];
+        }
+    }
+    Real operator()() const {
+        Payload payload{memory_bytes(1)};
+        Real result(0);
+        const auto transform = model.transform();
+        try {
+            transform.rectangle(payload, {hole, particle, hole, particle},
+                                [&](const auto&, const auto&, const auto&, const auto& four) {
+                                    result = four.values[0];
+                                });
+        } catch (const Error&) {
+            require(payload.live == 0, "exception leaked reservation");
+            throw;
+        }
+        return result;
+    }
+};
+
+template <typename Action> void says(const std::string& text, Action action) {
+    try {
+        action();
+    } catch (const Error& e) {
+        if (e.kind() != ErrorKind::numerical_failure || e.what() != text || !e.location().empty()) {
+            throw std::runtime_error("expected \"" + text + "\", found \"" + e.what() + '"');
+        }
+        return;
+    }
+    throw std::runtime_error("missing refusal: " + text);
+}
+
+// A nonzero product that becomes zero counts as zero, in each quarter and for CI. Values that
+// are not finite are refused with their place.
+template <RealScalar Real> void range() {
+    const Real o(0), one(1), t = scalar_traits<Real>::smallest_normal();
+    const Real top = scalar_traits<Real>::largest(), infinity = top * Real(2),
+               nan = infinity - infinity;
+    require(t > o && t * t == o && !math::is_finite(infinity) && nan != nan, "planted values");
+    for (std::size_t slot = 0; slot < 4; ++slot) {
+        const auto dot = [&](std::array<Real, 5> f, std::array<Real, 5> v) -> Real {
+            return OneDot<Real>(slot, f, v)();
+        };
+        require(dot({one, t, t, Real(2), o}, {Real(3), t, -t, Real(4), one}) == Real(11),
+                "lost products beside others");
+        require(same_bits(dot({t, t, o, o, o}, {t, -t, o, o, o}), o), "only lost products");
+        require(same_bits(dot({t, t, o, o, o}, {-t, o, o, o, o}), o), "one lost negative product");
+        const std::string text = "MP2 contraction range failure at slot " +
+                                 std::to_string(slot + 1) + ", column " + std::to_string(slot % 2) +
+                                 ", AO ";
+        says(text + "1", [&] { dot({one, Real(2), o, o, o}, {one, top, o, o, o}); });
+        says(text + "2", [&] { dot({t, one, one, o, o}, {t, top, top, o, o}); });
+        says(text + "1", [&] { dot({one, infinity, o, o, o}, {one, one, o, o, o}); });
+        says(text + "1", [&] { dot({one, infinity, o, o, o}, {one, o, o, o, o}); });
+        says(text + "3", [&] { dot({one, one, one, nan, o}, {one, one, one, one, o}); });
+    }
+    // The integrals of CI: (00|00) loses its first product, every element is exact.
+    Model<Real> model(5);
+    std::ranges::fill(model.eri, o);
+    linalg::Matrix<Real> c(5, 2);
+    c(0, 0) = model.eri[0] = t;
+    c(1, 0) = c(1, 1) = one;
+    model.eri[1 + 5 * (1 + 5 * (1 + 5))] = Real(3);
+    const auto any = model.alpha.block(0, 0, 5, 5);
+    const scf::ScfProblem<Real> problem{any, any, any, model.eri, {5, 5, 5, 5}, 1, 1, 0};
+    const auto active = transform_active<Real>(problem, c, 1);
+    require(active.unique.size() == 6, "active size");
+    for (Index i = 0; i < 6; ++i) {
+        require(active.unique(i) == Real(3), "active integral with a lost product");
+    }
+    // Nothing beside the lost products: only (11|11) has a factor that keeps (00|00) = t.
+    c(0, 1) = one;
+    model.eri[1 + 5 * (1 + 5 * (1 + 5))] = o;
+    const auto alone = transform_active<Real>(problem, c, 1);
+    for (Index i = 0; i < 6; ++i) {
+        require(alone.unique(i) == (i == 5 ? t : o), "active integral of lost products only");
+    }
+    c(0, 1) = o;
+    model.eri[1 + 5 * (1 + 5 * (1 + 5))] = Real(3);
+    c(1, 1) = infinity;
+    says("CI contraction range failure at slot 1, column 1, AO 0", [&] {
+        model.eri[0] = o;
+        c(0, 1) = infinity;
+        transform_active<Real>(problem, c, 1);
+    });
+    c(0, 1) = o;
+    says("CI contraction range failure at slot 1, column 1, AO 1",
+         [&] { transform_active<Real>(problem, c, 1); });
+}
+
 template <RealScalar Real> void run() {
+    range<Real>();
     active_limits<Real>();
     rectangles<Real>(5);
     rectangles<Real>(6);
@@ -432,9 +543,6 @@ template <RealScalar Real> void run() {
     const scf::ScfProblem<Real> problem{c, c, c, model.eri, {5, 5, 5, 5}, 1, 1, 0};
     check_range([&] { transform_active<Real>(problem, c, 1); },
                 "CI contraction range failure at slot 1, column 0, AO 0");
-    model.alpha(0, 0) = scalar_traits<Real>::smallest_normal();
-    model.eri[0] = model.alpha(0, 0);
-    refuses(ErrorKind::numerical_failure, [&] { model.transform().first(payload, holes); });
     require(payload.live == 0, "exception leaked reservation");
     const Index huge = 100000;
     const linalg::ConstMatrixView<Real> empty(nullptr, huge, 0, huge);

@@ -324,6 +324,18 @@ the historical hold. This is a later cross-check of the partition and
 doubles result, not a source for the spatial spin reductions, a human
 approval or a change to the equations.
 
+<a id="m6-range-provenance"></a>
+Range rule (2026-12-27): by owner decision a product lost to underflow counts as zero.
+Pi, Claude Opus 5.6 derived the [bounds](../design/mp2.md#lost-products) from the rounding
+model of the [scalar types](../design/scalar-types.md), the [gates](../design/mp2.md#gates)
+and the orthonormality of the orbitals, and wrote code, tests and the
+[record](../verification/mp2.md#m6-range). No equation of the formulation and no gate changed. No literature
+was read, no other QC program was run or consulted, nothing was copied or translated;
+no relevant prior source exposure identified. Pi, GPT 6.3 Astra derived the bounds
+independently and found them to hold; Pi, Claude Opus 5.6 judged the review in another
+session and corrected their stated conditions.
+No human has checked the bounds.
+
 ## Configuration interaction (M7)
 
 | Topic | Source references | Notes | Derivation | Normative equations | Symbolic verification | Design | Implementation | Tests | Verification | Status |

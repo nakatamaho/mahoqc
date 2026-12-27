@@ -282,7 +282,7 @@ Contractions in spin blocks (clarified in implementation (M9 part E)): $3(v_s^4+
 Order of evaluation: $X$, $Y$ and densities; $\tilde f$; blocks; ladder contributions to initialized destinations; completion of intermediates [`CC-EQ-014`](../formulation/cc/cc.md#cc-eq-014) or [`CC-EQ-021`](../formulation/cc/cc.md#cc-eq-021); doubles; singles; energy [`CC-EQ-011`](../formulation/cc/cc.md#cc-eq-011).
 The energy uses undressed quantities and is returned in its parts $E_{\mathrm S}$, $E_{\mathrm{SS}}$ and $E_{\mathrm{OS}}$. The closed-shell form evaluates [`CC-EQ-018`](../formulation/cc/cc.md#cc-eq-018) with the same split.
 
-**Range of the scalar type.** M6 refuses every nonzero product that underflows. This rule is not used for amplitudes: amplitudes that tend to zero are normal, and matrix products do not expose
+**Range of the scalar type.** A nonzero product that rounds to zero counts as zero, since 2026-12-27 also [in M6](mp2.md#lost-products), which refused it before. Amplitudes that tend to zero are normal, and matrix products do not expose
 single products. Under the arithmetic of the [runtime model](runtime-model.md) one lost product changes a sum by at most the smallest normal number $t_{\min}$, so a **single** sum of $m$ products of representable factors has an absolute error of at most $m\,t_{\min}$ from this cause. This is a local statement.
 It does not bound an error that is amplified later: by a chain of products, by division through a small gap, in a square, or in the DIIS equations. There the arithmetic is arranged so that nothing of consequence is lost:
 
