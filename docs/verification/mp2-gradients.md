@@ -31,7 +31,7 @@ Not shown: larger models, orbitals of a molecule, UHF occupied spaces that are n
 <a id="oracle"></a>
 ## Independent verifier
 
-[`mp2-gradient-oracle.py`](../../tools/reference/mp2-gradient-oracle.py), Python with `fractions` and `mpmath`, written **before** the C++ code of part A from the formulation. It imports nothing from MahoQC, neither the production code nor another tool. It writes [`mp2-densities.json`](../../modules/posthf/tests/data/mp2-densities.json); the header of the program documents the format. Two parts derive the results in different ways:
+[`mp2-gradient-oracle.py`](../../tools/reference/mp2-gradient-oracle.py), Python with `fractions` and `mpmath`, written **before** the C++ code of part A from the formulation. It imports nothing from MahoQC, neither the production code nor another tool. It writes [`mp2-densities.json`](../../modules/posthf/tests/data/mp2-densities.json); the header of the program documents the format (since part B in [`mp2_gradient_densities.py`](../../tools/reference/mp2_gradient_densities.py)). Two parts derive the results in different ways:
 
 | Part | Method | Results |
 | --- | --- | --- |
@@ -70,7 +70,7 @@ The reviewer computed all 28 models with a third program from the spin-block equ
 *Faults.* 53 copies with one fault each, in factors, signs, exchange, spin, core, singles, projection of $\Theta$, modes, precision and writing, are all found, 49 by the generation and 4 by `--check`. The review found four gaps in the controls, and each has a control and faults of its own now: a wrong multiple of a dropped mode in one column of $\Theta$; an error of $10^{-50}$ in a listed amplitude; records with wrong metadata or a wrong form; an active orbital missing in both parts. No number of the fixture had been wrong.
 
 *Not visible to it:* a common error in the definitions, for example of the zeroth-order operator, of the active space or of [`MPG-AS-001`](../derivations/mp2/mp2-densities.md#mpg-as-001); an error in the input that both parts read in the same way; larger models, complex orbitals, molecules. The exact list has no UHF model with exactly one virtual alpha orbital and no RHF (2,2) model with a core; the formulas are checked for both by the [symbolic program](#symbolic-a), and no planned mutation needs them.
-Memory, bit equality, errors and lifetime are tests of the C++ code. The energy differences and the response are added with part B.
+Memory, bit equality, errors and lifetime are tests of the C++ code. The energy differences and the response are in [part B](#oracle-b).
 
 <a id="budgets-a"></a>
 ## Budgets of part A
@@ -80,8 +80,8 @@ $e$, $K$, $L$, $\gamma$, $M$ and the component scales $A_x$ are those of the [RO
 For a double let $x$ be its numerator (an integral or a difference of two) and
 
 - $\theta_0=\max(64K,\operatorname{cond}_{\mathrm r})\,e\,M$, the error allowed in one integral; $b=(\lvert x\rvert+\theta_0)/\lvert\Delta\rvert$ and $b_0=M/\lvert\Delta\rvert$;
-- $A_{D,PQ}=\sum w\,(b_0b'+b\,b_0')$ over the products $w\,t\,t'$ of [`MPG-EQ-007`](../formulation/mp2/mp2-densities.md#mpg-eq-007), singles included with their own $x$ and $\Delta$; a single amplitude $t_i^a$ in the occupied–virtual block counts $b_0$;
-- $A_{\Theta,\mu P}=2\sum\bigl(b_0(\lvert g\rvert+\theta_0)+b\,M\bigr)$ over the products $t\,g$ of [`MPG-EQ-008`](../formulation/mp2/mp2-densities.md#mpg-eq-008), and with an orbital row $A_{\Theta,QP}=\sum_{\mu}\lvert C_{\mu Q}\rvert A_{\Theta,\mu P}$.
+- $A_{D,PQ}=\sum w\,(b_0b'+b\,b_0')$ over the products that [exist](#budgets-a-zeros) $w\,t\,t'$ of [`MPG-EQ-007`](../formulation/mp2/mp2-densities.md#mpg-eq-007), singles included with their own $x$ and $\Delta$; a single amplitude $t_i^a$ in the occupied–virtual block counts $b_0$;
+- $A_{\Theta,\mu P}=2\sum\bigl(b_0(\lvert g\rvert+\theta_0)+b\,M\bigr)$ over the products that [exist](#budgets-a-zeros) $t\,g$ of [`MPG-EQ-008`](../formulation/mp2/mp2-densities.md#mpg-eq-008), and with an orbital row $A_{\Theta,QP}=\sum_{\mu}\lvert C_{\mu Q}\rvert A_{\Theta,\mu P}$.
 
 For a matrix that is summed over the spins the scales of both spins are added. All scales are formed in the orbitals of the fixture, in which $f$ is diagonal inside the spaces, also inside a degenerate level and also if the program is run in rotated orbitals. Carried to AOs they are $\lvert C\rvert A_D\lvert C\rvert^{T}$ and $A_{\Theta}\lvert C\rvert^{T}$. For a molecule the orbitals of the run take the place of those of the fixture.
 
@@ -96,7 +96,8 @@ For a matrix that is summed over the spins the scales of both spins are added. A
 | Any accepted memory limit, amplitudes included; matrices with amplitudes kept or not | Equal bits, signs of zeros included | No batches |
 | Each reported value against the same sum that the test forms from the returned matrices, for each spin | $64Ke$ times the sum of the magnitudes; the trace of $D^{(0)}$ and its largest element between species in equal bits | Rounding of this one sum. It tests the report, not the identity |
 
-**Exact zeros** are the [structural ones](#oracle) of the matrices and of the returned amplitudes. Without active pairs $D^{(0)}$ and $\Theta$ are exactly zero on both sides; the same holds for the matrix of one spin alone that has no contribution. Zeros by a spatial symmetry are compared within the budget. An amplitude of equal spins with $i=j$ or $a=b$ is no product of the scales, so that a spin with one active hole has none of its own spin.
+<a id="budgets-a-zeros"></a>
+**Exact zeros** are the [structural ones](#oracle) of the matrices and of the returned amplitudes. Without active pairs $D^{(0)}$ and $\Theta$ are exactly zero on both sides; the same holds for the matrix of one spin alone that has no contribution. Zeros by a spatial symmetry are compared within the budget. A product of the scales exists only if **every** amplitude in it does. One with an amplitude of equal spins with $i=j$ or $a=b$ is left out as a whole, with its $\theta_0$ and its $b_0$, also if the other amplitude is allowed. A spin with one active hole has no product of its own spin.
 
 In binary32 the budgets are weak; the wider types carry the evidence.
 
@@ -301,16 +302,69 @@ Both use exact rational arithmetic and the standard library only, on Python 3.12
 - *Not shown:* larger models, UHF occupied spaces that are not nested, the size of the second-order errors, the bound of [`MNR-EQ-005`](../formulation/linalg/minimum-residuals.md#mnr-eq-005) beyond the first step, everything about rounding. The verifier covers the first two at high precision, **labelled numerical**.
 
 <a id="oracle-b"></a>
-### Independent verifier, part B (planned)
+### Independent verifier, part B
 
-`tools/reference/mp2-gradient-oracle.py` is extended before the C++ code:
+[`mp2_gradient_response.py`](../../tools/reference/mp2_gradient_response.py), run by `mp2-gradient-oracle.py --part response`, written **before** the C++ code from the formulation, the derivation and this plan. It writes [`response.json`](../../modules/response_gradient/tests/data/response.json); its header documents the format. The program of part A is now the file [`mp2_gradient_densities.py`](../../tools/reference/mp2_gradient_densities.py), and [`mp2-gradient-oracle.py`](../../tools/reference/mp2-gradient-oracle.py) holds the command line: one file for each part. Part B takes from part A numbers, matrices, integrals, the iteration and both ways to $D^{(0)}$ and $\Theta$. The response has two ways of its own:
 
-1. *Exact models* with nonorthogonal functions: $\mathbf A$, $\mathbf y$, $\mathbf z$ by elimination, $P^{\sigma}$ and $F^{\sigma}$ over AOs, $D$, $\Omega$, $\mathcal M$, $E_{\mathrm{rc}}$ as fractions; the number of negative eigenvalues of $\mathbf A$ and $N_A=\lVert\mathbf A^{-1}\rVert_{\infty}$, exactly.
-2. *High precision*, with the digits, the repetition and the orbitals of [part A](#fixture-precision): random models with occupied spaces in general position, truncation, degenerate levels, indefinite $\mathbf A$. $D$ and $\Omega$ from the general spin-orbital equations in rotated orbitals, without canonical formulas; $N_A$ and the smallest magnitude of an eigenvalue for each regular case. Apart from the fixture, with 40 digits, the derivative from them is compared with differences of energies, overlap reduced and orbitals optimized again at each point, formula of fourth order with the step $10^{-8}$; required within $10^{-26}$ hartree. This difference uses no equation under test.
-3. Determinants that are not stationary, RHF and UHF, for the conventions of [`RSP-EQ-007`](../formulation/gradients/orbital-response.md#rsp-eq-007), with the exact $\mathcal X-\mathcal X^{T}$ of [`RSP-EQ-111`](../derivations/gradients/orbital-response.md#rsp-eq-111).
-4. A pair of inputs with the same $f^{\sigma}$ and different $F^{\sigma}$ over AOs, the difference being a coupling of retained and dropped modes, chosen such that $\sum_{\sigma}\Delta F^{\sigma}C^{\sigma}(n^{\sigma}+D^{\sigma})C^{\sigma T}\ne0$; the verifier checks this.
+| Way | Method |
+| --- | --- |
+| Changes of the functional | The value of [`RSP-EQ-101`](../derivations/gradients/orbital-response.md#rsp-eq-101) is a polynomial of degree four along each change of the coefficients, so that four values give its slope exactly. $D_{mi}$ and $\mathbf y$ from slopes along rotations; $\mathcal X$ from one change of **every** single coefficient, dropped modes included; $\mathbf A$ from second derivatives of the Hartree–Fock energy, in exact models with operators on determinants. $N_A$ and the signs of the eigenvalues by elimination |
+| Turned orbitals | The conditions of the derivation for all spin orbitals together, with antisymmetric integrals, in orbitals turned at random inside the frozen, the active and the virtual spaces, where $f$ is not diagonal. $D_{mi}$ from linear equations. $N_A$ and the signs from eigenvectors. 200 digits |
 
-It writes `modules/response_gradient/tests/data/response.json`. The solver is **not** part of it: the verifier solves by elimination.
+The smallest magnitude of an eigenvalue comes from the second way alone; the first confirms it by counting eigenvalues on both sides of it, at a relative distance of $10^{-30}$.
+
+Both share $h$, the integrals, $S$, orbitals, $D^{(0)}$, $\Theta$, the lists of columns, the function for Fock matrices, elimination, and the definitions [`RSP-EQ-007`](../formulation/gradients/orbital-response.md#rsp-eq-007) and [`RSP-EQ-008`](../formulation/gradients/orbital-response.md#rsp-eq-008).
+
+*Models.* 21 exact ones over nonorthogonal functions, in fractions, and 7 numerical ones with 200 digits, labelled numerical.
+
+- RHF: (2,2); (3,3) with a core that is not the first column, stationary and at a residual; one dropped mode; (1,1) all frozen; indefinite.
+- UHF: (3,2) with no core, cores in different columns, unequal cores, at a residual with a core, beta fully frozen; no beta electron; no virtual alpha orbital; no virtual orbital at all; (2,1) all frozen; one dropped mode with a core at a residual; indefinite.
+- Two closed shells given as RHF and as UHF, one at a residual. The other has a positive $\mathbf A$ for RHF and one negative eigenvalue for UHF: the instability that RHF does not see.
+- Two pairs, RHF and UHF, of inputs with the same $f^{\sigma}$ and different $F^{\sigma}$ over AOs. $f$, $D$, $\Omega$ and all other results are equal, but not $F$, $\mathcal M$ and the scales of the budgets; the change of $\mathcal M$ is $2\sum_{\sigma}\Delta F^{\sigma}C^{\sigma}(n^{\sigma}+D^{\sigma})C^{\sigma T}\ne0$.
+- Three small cases of part A have another size here: no beta electron (2,0) in four orbitals for (3,0) in five; RHF (2,2) in four orbitals for five; RHF at a residual (3,3) in five with a core for (2,2) in four without one. The other exact shapes of part A are kept, and all have nonorthogonal functions now. No mutation needs the sizes left out.
+- With every electron frozen there are unknowns, and $\mathbf y=\mathbf z=0$; without a virtual orbital there are none.
+- Numerical: the five RHF and UHF models of part A, unchanged, and two solutions of the iteration that are no minimum. `scf-uhf-dropped` of part A has a negative eigenvalue too.
+
+*Written:* the inputs, $D^{(0)}$ and $\Theta$ included; $P^{\sigma}$ and $F^{\sigma}$ of one spin; $f_{ia}$; $D_{mi}$, $\mathbf y$, $\mathbf A$, $\mathbf z$; the number of negative eigenvalues, the smallest magnitude of an eigenvalue, $N_A$; $\mathbf A\mathbf v$ for one vector of integers; $D$ over AOs, $\Omega$, $\mathcal M$; $\mathcal X-\mathcal X^{T}$ at a residual; the energies, $E_{\mathrm{rc}}$ without nuclear repulsion; the scales of the [budgets](#budgets-b).
+
+*Who forms the budgets.* The verifier propagates all that follows from the numbers of a model and the rounding unit, in the [order given with the budgets](#scales-b). The C++ test adds what a run gives, $\sigma$ and $\max\lvert\hat z\rvert$. With $x$ and $w$ from the file:
+
+- $\delta z=N_A\bigl[\sigma+e\,(\max x_y+x_A\max\lvert\hat z\rvert)\bigr]$, where $x_y$ is the list `right_hand_side` and $x_A$ the number `matrix_norm` of the scales;
+- for each element $e\,x+w\,\delta z$, and $2\sigma$ more for the elements of $\mathcal X-\mathcal X^{T}$ between occupied and virtual orbitals.
+
+The rules are of first order in $\delta z$, so that this split into $x$ and $w$ changes nothing but the rounding to six digits. They are scales for tests, no bounds.
+The scales $x$ are in units of $e$: one set for binary32 and one, formed with $e=2^{-52}$, for binary64 and all wider types. With $e=2^{-511}$ they are smaller by less than $3\cdot10^{-9}$ of themselves, and all six digits are the same in every model. What is below $10^{-30}$ is written as `0`.
+
+The scale `residual`, for $s_z$ against $\sigma$, belongs to the $\mathbf z$ of the fixture. It is used for a run that starts at zero and ends with success at a threshold not above the default. For any other $\hat{\mathbf z}$, after the iteration limit or with a component added by the test, the test forms the scale at $\hat{\mathbf z}$ by the [same rule](#scales-b).
+
+For molecules the test needs the same rules at the data of the run and has its own code for them.
+
+*Checks of the program.*
+
+- Both ways agree to 180 digits in every number of every model.
+- $\mathbf A=\mathbf A^{T}$, $\mathbf A\mathbf z=\mathbf y$, [`RSP-EQ-111`](../derivations/gradients/orbital-response.md#rsp-eq-111) for every element, the table of blocks of $\Omega$ at stationary determinants; $\mathcal M$ along every dropped mode. Exact in exact models.
+- Levels and modes are equal to $10^{-180}$ or differ by at least $10^{-6}$, and the sizes of the groups of equal orbital levels are given for each model. No limit in between decides anything.
+- The repetition with 240 digits, by the rules of [part A](#fixture-precision). It compares the results that both runs form and not the scales, $\mathbf A\mathbf v$ or $f_{ia}$, which follow from compared numbers.
+- *Scales, second derivation.* Every scale as it is written is compared with a derivation of its own, in the generation and in `--check`; whether there are scales is decided from the numbers of electrons, frozen orbitals and orbitals. It uses whole matrices, for which the rules of a product add up to $\lvert A\rvert\delta B+\delta A\lvert B\rvert+64Ke\lvert A\rvert\lvert B\rvert$, the two-electron part as a product with a matrix of $K^{2}$ rows, and for $D^{(0)}$ and $\Theta$ the list of the unique doubles $I<J$, $A<B$ of all spin orbitals. A constructed case tests the limit $\tfrac12\lvert b\rvert$ of a divisor. The start is compared with the scales of part A too.
+  The comparison is an approximate one, since this derivation works in binary64: it allows $6\cdot10^{-6}$ of the scale, $10^{-9}$ of the largest one in the list and $10^{-30}$. An error of one unit in the last written digit can pass it. The strict test of the digits is the one of `--check` below. Both derivations share the model, the pairs $m,i$, the matrix products and the reading of the plan.
+- *Scales against a calculation.* The formulas in the order of the design with 24 and with 53 bits, inputs converted with this precision, stay inside the budgets: all results, $\mathbf A$, $\mathbf A\mathbf v$, and the reported residual against $\sigma$ from the same rounded inputs. They use less than $10^{-3}$ of them. This does not show that the scales are tight. The factors $w$ are compared with the change of the results for a changed $\mathbf z$.
+
+`--check FILE --part response` builds the inputs again, repeats part A's general way and the way with turned orbitals from the numbers of the file to 180 digits, evaluates all relations, and requires the same text of every scale that it forms again, and the same JSON type and shape of every member. `--compare` generates everything and compares the bytes.
+
+*Energy differences.* `--part response --differences`, no fixture. With 40 digits: [`RSP-EQ-009`](../formulation/gradients/orbital-response.md#rsp-eq-009) with [`RSP-EQ-008`](../formulation/gradients/orbital-response.md#rsp-eq-008) against differences of energies for the seven numerical models, two random directions of $S$, $h$ and the integrals each, step $10^{-8}$, orbitals optimized again at each point. Required $10^{-26}$ hartree, found at most $1.7\cdot10^{-27}$. With 200 digits the same option turns the orbitals by $2^{-60}$, $2^{-61}$, $2^{-62}$: the errors of $E_{\mathrm{raw}}$ and $E_{\mathrm{rc}}$ fall in the ratios 2 and 4.
+
+*Results of 2026-12-27.* 28 models, 854,719 bytes; equal bytes with one and with seven processes and on two systems (Python 3.12 with mpmath 1.2.1, Python 3.14 with mpmath 1.3.0). The generation takes about 150 s of processor time, the check 12 s with one process and 4 s with four, the energy differences 19 s with seven. The repetition uses at most $1.2\cdot10^{-46}$ of what is allowed for quantities with a budget and $1.1\cdot10^{-42}$ for the others.
+The reviewer computed all 21 exact models with a third program in fractions, from canonical spin blocks and matrices over functions: every value is equal. In a second review the same agent computed the scales of all 28 models from the numbers of the fixture, in fractions and without code of the verifier: all 10,220 numbers are the same after rounding to six digits. After the texts of the [budgets](#scales-b) were completed, their author wrote a short program from these texts, without code of the verifier; it gives the same 10,220 numbers.
+
+*Width of the budgets*, with $\sigma=0$: the largest element over the models is $1.7\cdot10^4$ hartree for $\Omega$ in binary32, $3.1\cdot10^{-5}$ in binary64, $2.7\cdot10^{-23}$ in binary128, $2.4\cdot10^{-66}$ with 256 and $2.1\cdot10^{-143}$ with 512 bits. In binary32 most of these comparisons can find only gross faults; the wider types carry the evidence.
+
+*Faults.* The 74 copies of the author with one fault each are all found: 65 by the generation, 6 by `--check`, 3 by the energy differences. Of 45 new ones, most of them in the scales, 43 are found by the generation. The other two change no byte: the lower limit 1 of $L$, which no model needs, and the rounding unit $2^{-53}$ for $2^{-52}$, which gives the same six digits. Four faults of the first set (no rounding term, exact coefficients, a divisor error four times too large, a level without one factor $L$) had been found only by comparison with the correct program, and one, a fixed point with fewer bits than the working precision, by `--compare` alone.
+Of a file, 19 records with a wrong form, sign, type or number and 632 scales changed by one in the sixth digit are all refused.
+The second review found two ways past the controls: `false` or `1.0` for the number of negative eigenvalues, and a program that leaves out the scales of a model and then checks its own file. Both are closed. Of 13 further faults of this kind 12 are found by the generation; the last one changes no byte.
+In 9 models each kind of member was then replaced in turn by another JSON type, another spelling of the same number, a shorter or a longer list: 7,298 records, all refused, and 2,193 of 7 models of part A. The first run had shown two more members whose **shape** was not tested, the empty rows of $f_{ia}$ without a virtual orbital and the eigenvectors of $S$, these in part A too. Shapes are compared now.
+The term $\operatorname{cond}_{\mathrm r}$ of $\theta_0$ is not tested: in every model it is far below $64K$.
+
+*Not visible to it:* a common error in the definitions, such as the convention for $\Omega$ at a residual; a common reading of the budgets, for example of the start or of the order of the products; an error in what both derivations of the scales share; larger models; complex orbitals; a singular $\mathbf A$, for which elimination gives no unique solution.
 
 <a id="budgets-b"></a>
 ### Budgets of part B
@@ -323,6 +377,61 @@ Symbols of [part A](#budgets-a). $s_z$ is the recomputed residual that the run r
 It starts with the budgets of part A for $D^{(0)}$ and $\Theta$, taken in the orbitals of the fixture and **before** they are carried to AOs, with $64Ke(L/\gamma)L$ for elements of $f$ and levels and $64KeM$ for integrals. The coefficients are inputs, rounded once: $\delta C=e\lvert C\rvert$. $P$, $F$ over AOs and all transformations follow by the rules.
 If no gap enters $\gamma$, no spin has both an occupied and a virtual orbital, all correlation quantities must be exactly zero, and $\Omega$ is compared by the row "no correlation part". Without unknowns $\mathbf z$ is empty, with zero steps. These are scales for tests, no certified bounds.
 
+<a id="scales-b"></a>
+*Order of the propagation.* The rules take absolute values of intermediate results, so that the order of the products belongs to the budget. The [verifier](#oracle-b) and a test that forms the scales itself, as on molecules, use this order.
+
+*Reading of the rules.*
+
+- For a product of matrices they give, element by element, $\delta(AB)=\lvert A\rvert\,\delta B+\delta A\,\lvert B\rvert+64Ke\,\lvert A\rvert\lvert B\rvert$. Products are formed from left to right, $(AB)C$. Errors add up in sums and differences, also where the values cancel.
+- A plain factor 2, $\tfrac12$ or $\tfrac14$ of a formula multiplies the error and is no rounded number. A factor $n$ selects the occupied columns and is no product.
+- $G^{\sigma}[D]$ of [`RSP-EQ-001`](../formulation/gradients/orbital-response.md#rsp-eq-001): first $T=\sum_{\tau}D^{\tau}$, then one sum of products $(\mu\nu\vert\lambda\kappa)T_{\lambda\kappa}$ and one of $(\mu\lambda\vert\nu\kappa)D^{\sigma}_{\lambda\kappa}$, each over all ordered pairs $\lambda\kappa$. For orbitals $g^{\sigma}[D]=\bigl(C^{\sigma T}G^{\sigma}[\,(C^{\tau}D^{\tau})C^{\tau T}]\bigr)C^{\sigma}$.
+- For RHF everything is calculated for one spin: $D^{(0)}$, $\Theta$ and $\mathbf z$ of the file, sums over the spins, are halved without rounding, and both spins are equal in $T$. The results that are sums over the spins are doubled at the end with their errors.
+
+*Data and their errors.* $L$ is the largest of 1 and all $\lvert\epsilon^{\sigma}_p\rvert$ of both spins, $M$ the largest of $L$ and the $\lvert(\mu\nu\vert\lambda\kappa)\rvert$, without $h$; $\operatorname{cond}_{\mathrm r}$ is the largest retained eigenvalue of $S$ divided by the smallest one; $\gamma$ is the smallest of all $\epsilon_a-\epsilon_i$, $i$ frozen or active, and all $\epsilon_i-\epsilon_m$, over both spins. Let $\delta\epsilon=64Ke(L/\gamma)L$.
+
+| Quantity | Error |
+| --- | --- |
+| $C$ | $e\lvert C\rvert$ |
+| $h$, two-electron integrals | $64KeM$ for each element |
+| $\epsilon_p$, $f_{ia}$, both taken from the fixture and not formed from $F$ | $\delta\epsilon$ |
+| $D^{(0)\sigma}$, $\Theta^{\sigma}$ with an AO row | $64Ke(L/\gamma)A_D$, $64Ke(L/\gamma)A_{\Theta}$ |
+| $\mathbf z$ | None for $x$; for $w$ see below |
+| $\mathbf v$, unit vectors included | None. The rounding term of a product with such an element, also with 1, is counted |
+
+$A_D$ and $A_{\Theta}$ are those of [part A](#budgets-a). Written out, with $x_{ij}^{ab}=(ia\vert jb)-\delta_{\sigma\tau}(ib\vert ja)$ for $i,a$ of spin $\sigma$ and $j,b$ of spin $\tau$, all active, $\Delta=\epsilon_i+\epsilon_j-\epsilon_a-\epsilon_b$, $b_0$ and $b$ of part A, and both equal to zero for $\sigma=\tau$ with $i=j$ or $a=b$:
+
+$$
+\begin{aligned}
+A^{\sigma}_{D,ij}&=\sum_{\tau}w_{\sigma\tau}\sum_{kab}\bigl(b_{0,ik}^{ab}b_{jk}^{ab}+b_{ik}^{ab}b_{0,jk}^{ab}\bigr),&
+A^{\sigma}_{D,ab}&=\sum_{\tau}w_{\sigma\tau}\sum_{ijc}\bigl(b_{0,ij}^{ac}b_{ij}^{bc}+b_{ij}^{ac}b_{0,ij}^{bc}\bigr),\\
+A^{\sigma}_{\Theta,\mu i}&=2\sum_{\tau}\sum_{jab}\bigl[b_{0,ij}^{ab}(\lvert(\mu a\vert jb)\rvert+\theta_0)+b_{ij}^{ab}M\bigr],&
+A^{\sigma}_{\Theta,\mu a}&=2\sum_{\tau}\sum_{ijb}\bigl[b_{0,ij}^{ab}(\lvert(\mu i\vert jb)\rvert+\theta_0)+b_{ij}^{ab}M\bigr],
+\end{aligned}
+$$
+
+with $w_{\sigma\sigma}=\tfrac12$ and $w_{\sigma\tau}=1$ for $\sigma\ne\tau$. All other elements are zero. For RHF these are the scales of one spin, with both $\tau$ in the sums.
+
+*Steps.*
+
+1. $P=C_{\mathrm{occ}}C_{\mathrm{occ}}^{T}$ with the occupied columns, then $F=h+G[P]$.
+2. $B=C^{T}\Theta$; $D_{mi}=D_{im}=B_{mi}/b$ with $b=2(\epsilon_i-\epsilon_m)$ and $\delta b=\delta\epsilon$. $D'$ is $D^{(0)}$ with these elements.
+3. $y_{ai}=\tfrac12(B_{ia}-B_{ai})-g[D']_{ai}$, the element with the virtual row.
+4. $(\mathbf A\mathbf v)_{ai}=(\epsilon_a-\epsilon_i)v_{ai}+g[V]_{ai}$, $V_{ai}=V_{ia}=v_{ai}$. The difference of the levels has the error $2\,\delta\epsilon$. For RHF $\mathbf v$ is **not** halved: the same $V$ stands for each spin, and the result is not doubled.
+   Let $\beta_{rc}$ be the error of element $r$ of this product for the unit vector $c$. Then $\lVert\delta\mathbf A\rVert_{\infty}=\max_r\sum_c\beta_{rc}$. Because the rounding with the element 1 is counted, $\delta(\mathbf A\mathbf v)_r\le\sum_c\beta_{rc}\lvert v_c\rvert$ for every $\mathbf v$.
+5. $D$ is $D'$ with $D_{ai}=D_{ia}=z_{ai}$; over AOs $(CD)C^{T}$, and $G[D]$ from this matrix.
+6. $R=FC$, $\mathcal X_{\mathrm c}=\Theta+2RD+2(G[D]C)n$ with its AO row.
+7. $W=C^{T}\mathcal X_{\mathrm c}$; the correlation part of $\Omega$ is $\sum_{\sigma}\bigl(C\,\tfrac14(W+W^{T})\bigr)C^{T}$, and $\sum_{\sigma}(PF)P$ is added for $\Omega$.
+8. The correlation part of $\mathcal M$ is $\sum_{\sigma}\mathcal X_{\mathrm c}C^{T}$, and $2\sum_{\sigma}FP$ is added for $\mathcal M$.
+9. $\mathcal X=\mathcal X_{\mathrm c}+2Rn$ first, then $Y=C^{T}\mathcal X$ and $Y-Y^{T}$.
+10. $E_{\mathrm{rc}}-E_{\mathrm{raw}}=2\sum zf$, each product with the error $\lvert z\rvert\,\delta\epsilon+\lvert f\rvert\,\delta z+64Ke\lvert z\rvert\lvert f\rvert$. For RHF $\mathbf z$ is the sum over the spins here, and nothing is doubled.
+
+*Residual,* $s_z$ against $\sigma$: step 4 for $\mathbf v=\hat{\mathbf z}$ with $C$, levels, integrals, $\mathbf y$ and $\hat{\mathbf z}$ all without error, so that the rounding terms of the products are left; the subtraction adds none. The largest element counts. $\sigma$ is formed from the same rounded data, so that their errors do not enter.
+
+*Factors $w$ of $\delta z$:* steps 5 to 10 with $e=0$, no error of any other quantity, and the error 1 of every $z_{ai}$, for RHF $\tfrac12$ in the matrix of one spin. For $\mathcal X-\mathcal X^{T}$ see its row.
+
+*Without a correlation part:* $64K\sum_{\sigma}(\lvert P\rvert\lvert F\rvert)\lvert P\rvert$ in units of $e$.
+
+The file has the values $x=\delta/e$ for $e=2^{-23}$ and $e=2^{-52}$, of a symmetric matrix those with $p\ge q$, since the order of the products makes the two triangles differ. A set is missing if $b$ is not usable in that type, and all three if no spin has a gap.
 | Comparison | Budget | Kind and reason |
 | --- | --- | --- |
 | $D_{mi}$, $\mathbf y$ | Propagated through [`RSP-EQ-003`](../formulation/gradients/orbital-response.md#rsp-eq-003), [`RSP-EQ-004`](../formulation/gradients/orbital-response.md#rsp-eq-004); for $b=2(\epsilon_i-\epsilon_m)$ the direct empirical scale $\delta b=64Ke(L/\gamma)L$ is used **instead of** propagating the scales of the two levels | Rounding |
@@ -330,7 +439,7 @@ If no gap enters $\gamma$, no spin has both an occupied and a virtual orbital, a
 | $\mathbf z$ against elimination, regular $\mathbf A$ | $\delta z=N_A\,(\sigma+\max\delta y+\lVert\delta\mathbf A\rVert_{\infty}\max\lvert\hat z\rvert)$ | $\sigma=\max\lvert\mathbf y-\mathbf A\hat{\mathbf z}\rvert$ with the $\mathbf y$, orbitals and integrals of the run, evaluated by the test with guard digits. Exact inequality for errors $\delta y$, $\delta\mathbf A$ of the data. It does not hold with the rounded $s_z$, nor with the exact $z$ in the last term |
 | $s_z$ against $\sigma$ | Propagated, for the product and the subtraction | Rounding |
 | $D$, $\Omega$, $\mathcal M$, $E_{\mathrm{rc}}-E_{\mathrm{raw}}$ in AOs | Propagated from $\delta z$ | Rounding and residual |
-| $\mathcal X-\mathcal X^{T}$ on the models, for each spin or, for RHF, in the sum: against zero for a stationary determinant, against its exact value for another one | Propagated; virtual–occupied pairs plus $2\sigma$ | [`RSP-EQ-111`](../derivations/gradients/orbital-response.md#rsp-eq-111). The factor 2 holds for one spin and for the closed-shell equation, which is the sum |
+| $\mathcal X-\mathcal X^{T}$ on the models, for each spin or, for RHF, in the sum: against zero for a stationary determinant, against its exact value for another one | Propagated; virtual–occupied pairs plus $2\sigma$. "Propagated" means here a rule of first order and no bound: $\mathbf z$ is held fixed, while the errors of $D_{mi}$ and of all data are carried on. At a residual the change of $\mathbf z$ counts besides through $2[f-\epsilon,\delta D]$ of [`RSP-EQ-111`](../derivations/gradients/orbital-response.md#rsp-eq-111): $2\sum_a(\lvert f_{ia}\rvert+\lvert f_{ja}\rvert)\,\delta z$ for two occupied orbitals $i,j$, and the same with the spaces exchanged for two virtual ones. These are the factors $w$, for one spin and for the RHF sum alike. Between the spaces $w$ is zero, and the change of $\mathbf z$ adds $2\sigma$. | [`RSP-EQ-111`](../derivations/gradients/orbital-response.md#rsp-eq-111). The factor 2 holds for one spin and for the closed-shell equation, which is the sum |
 | The same on molecules: against $2[f-\epsilon,n+D]$ with the numbers of the run | Propagated at the run's data with the tested multiplier held fixed, plus $2\sigma$ on virtual–occupied pairs. No $N_A$ and no budget for an error of the solution is used here | The SCF residual is part of the value, not of the budget |
 | RHF against UHF on one closed shell, stationary and at a residual: $D$ over AOs summed over the spins, $\Omega$, $\mathcal M$, $E_{\mathrm{rc}}-E_{\mathrm{raw}}$ | For each quantity the sum of its two budgets in the row "in AOs" | |
 | No correlation part, any residual: $\Omega$ against that of `hf_gradient` | $64Ke\sum_{\sigma}\lvert P^{\sigma}\rvert\lvert F^{\sigma}\rvert\lvert P^{\sigma}\rvert$, element by element | Rounding; the convention gives equality in exact arithmetic |
@@ -349,7 +458,8 @@ Implemented on 2026-12-27; [results](linalg.md#solver-results). One budget, that
 
 ### Tests of the response
 
-- *Fixture* in four types and MPFR with 512 bits: the RHF and UHF cases of part A, dropped modes, unequal and empty spins, all electrons frozen. Unequal **numbers** of frozen orbitals come from hand-made views only, since the energy has one count; different frozen columns of equal number are a case of their own. A case of part A whose frozen levels are not the lowest of their spin is refused here. ROHF is a test of the refusal.
+- *Fixture* in four types and MPFR with 512 bits: the 28 models of the [verifier](#oracle-b), dropped modes, unequal and empty spins, all electrons frozen. Unequal **numbers** of frozen orbitals come from hand-made views only, since the energy has one count; different frozen columns of equal number are a case of their own. A case of part A whose frozen levels are not the lowest of their spin is refused here. ROHF is a test of the refusal.
+- *No correlation at a residual.* `rhf-residual` and `uhf-dropped` with $D^{(0)}=0$ and $\Theta=0$: $\Omega$ against that of `hf_gradient`, budget of the row "no correlation part" (`reference` of the fixture); $D$ and $\mathbf z$ exactly zero.
 - *Interface.* The two inputs that differ only in $F$ over AOs give equal $D$, $\Omega$ and different $\mathcal M$. A threshold of the SCF below its default reaches the resolution. A cut with $\epsilon_i-\epsilon_m$ between half the gate and the gate is refused. RHF data with the method `uhf` and the reverse are refused.
 - *Finite results.* Finite factors whose sum overflows, in the energy correction, $\mathcal M$ and $D$ over AOs.
 - *Molecules:* water and distorted ammonia (RHF, with core), OH and O2 (UHF), NH2 (UHF). Dense $\mathbf A$ from explicit integrals, its eigenvalues and the solution by elimination in binary128 against the program in binary32 and binary64: a numerical cross-check. For the wider types the fixture is the reference.
@@ -387,12 +497,28 @@ elements between inequivalent species. The constants $c_{\mathrm S},c_{\mathrm R
 | Preconditioner that changes between steps | Steps against least squares |
 | Warning left out, or given for unrelaxed densities | Text tests |
 
+*What the budgets can see*, from the change that a fault makes in exact arithmetic, divided by the budget with $\sigma=0$; the largest element over the models. No run of a changed program.
+
+| Fault | Model | binary32 | binary64 |
+| --- | --- | ---: | ---: |
+| $\tfrac14(\mathcal X+\mathcal X^{T})$ for $\Omega$ | `uhf-dropped` | 0.14 | 7.6e7 |
+| Block table for $\Omega$ | `uhf-dropped` | 0.013 | 7.0e6 |
+| Correction with half its size | `uhf-dropped` | 0.94 | 5.0e8 |
+| Correction with $D^{(0)}$, that is zero | `uhf-dropped` | 1.9 | 1.0e9 |
+| $D_{mi}$ missing in $D'$ of $\mathbf y$ alone | `uhf-dropped` | 6.9 | 3.7e9 |
+| Only occupied columns in $\mathcal M$ | `scf-rhf-dropped` | 23 | 1.2e10 |
+| The same in the correlation part of $\mathcal M$ | `scf-rhf-dropped` | 29 | 1.6e10 |
+| $\mathcal X$ projected on the retained space: $(1-Q)\mathcal M$ is lost | `scf-rhf-dropped` | 133 | 7.2e10 |
+| $f^{\sigma}$ in place of $F^{\sigma}$ in $\mathcal M$: $2(1-Q)\sum_{\sigma}F^{\sigma}C^{\sigma}(n^{\sigma}+D^{\sigma})C^{\sigma T}$ is lost | `scf-rhf-dropped` | 134 | 7.2e10 |
+
+$Q=SCC^{T}$. For $\mathcal M$ only models with a dropped mode are looked at, since the program returns it for them alone.
+The first three are **invisible in binary32**, also in the correlation part of $\Omega$ alone; binary64 and wider types find them, and the order test finds a wrong correction. The faults of the table above that are **not** listed here and change a result of the fixture exceed a budget in binary32 at some model, by a factor of at least 10 in the reviewer's evaluation. A fault in one branch only, RHF or UHF, needs a model of that branch. $D_{mi}$ vanishes by symmetry in `scf-rhf-degenerate` and shows nothing there.
 | Item before the code of part B | State |
 | --- | --- |
 | Notation, references | [Symbols](../formulation/notation.md#m10-response-notation), [bibliography](../references/bibliography.md#m10-gradient-references) |
 | Notes, derivation, formulation, IDs | [Notes](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison); [response](../derivations/gradients/orbital-response.md), [solver](../derivations/linalg/minimum-residuals.md); [registry](../provenance/equation-id-registry.tsv) |
 | Assumptions | [RSP-AS-001 to 004](../derivations/gradients/orbital-response.md#assumptions), [MNR-AS-001, 002](../derivations/linalg/minimum-residuals.md) |
-| Verification strategy, independent oracle | This part; the verifier is planned |
+| Verification strategy, independent oracle | This part; the [verifier](#oracle-b) with its fixture, 2026-12-27, reviewed and judged by AI agents |
 | Review of the documents | By an AI agent, 2026-12-26; findings judged and entered by another. No human review |
 | Acceptance by the owner | Open |
 
