@@ -132,6 +132,13 @@ G2 part C (error of the diagonal rule by complete integrals, test code only) fol
 ([record](docs/verification/gausslet-product.md#part-c-record)): He, H2, Be and LiH pass the gate
 of 0.4 mEh, the largest error is 0.0014 mEh. Five owner decisions of the day on its tests, among
 them that the full-size runs are `long` and local only.
+G2 part D (content of the export, rebuild, promotion rows) was implemented on 2026-12-27 in `13c9d46`
+([record](docs/verification/gausslet-product.md#part-d-record)): W652 meets every row of G2, W432 fails
+three of five; no default chosen. Five owner decisions of the day, among them that checksums and versions
+belong to G4. Exit review of G2 on 2026-12-27: no scientific fault, corrections of documents only. The
+[whole suites](docs/verification/gausslet-product.md#whole-suites) passed in all four builds, some tests
+only when repeated after a time limit under load, and the [CI](docs/verification/gausslet-product.md#ci)
+passed with its long checks. G2 accepted by the owner on 2026-12-28 at commit `81a71a3`.
 
 ## Milestones
 

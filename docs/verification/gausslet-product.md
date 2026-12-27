@@ -1,6 +1,6 @@
 # Verification of G2: product basis and Hamiltonian
 
-Plan of 2026-12-26, accepted by the owner the same day ([owner decisions](../notes/gausslet/g2-product-basis-notes.md#owner-decisions)). Parts A and B are implemented and verified, see the records of [A](#part-a-record) and [B](#part-b-record). Part C is implemented and measured under five [owner decisions](#c-plan) of 2026-12-27, reviewed and [corrected](#c-review) the same day, see its [record](#part-c-record). Part D is implemented, measured, reviewed, looked at a second time and corrected after each; a look at the last corrections is open, see its [plan](#d-plan), [record](#part-d-record) and the [exit criteria](#exit-criteria). In the plan all numbers marked *prototype* or *pilot* come from private programs
+Plan of 2026-12-26, accepted by the owner the same day ([owner decisions](../notes/gausslet/g2-product-basis-notes.md#owner-decisions)). Parts A and B are implemented and verified, see the records of [A](#part-a-record) and [B](#part-b-record). Part C is implemented and measured under five [owner decisions](#c-plan) of 2026-12-27, reviewed and [corrected](#c-review) the same day, see its [record](#part-c-record). Part D is implemented, measured, reviewed, looked at a second time and corrected after each; a last check of the same day [accepted](#d-second) the corrections, see its [plan](#d-plan) and [record](#part-d-record). The state of G2 as a whole is in the [exit criteria](#exit-criteria), with the [CI](#ci) and what is [carried to G3](#handoff-g3). In the plan all numbers marked *prototype* or *pilot* come from private programs
 ([prototype](../notes/gausslet/g2-product-basis-notes.md#prototype), [pilot](../notes/gausslet/g2-product-basis-notes.md#pilot)) and are planning data.
 [Formulation](../formulation/gausslet/product-basis.md), [derivations](../derivations/gausslet/product-basis.md),
 [design](../design/gausslet-product.md). The one-dimensional factors are covered by the [G1 record](gausslet-integrals.md).
@@ -9,6 +9,7 @@ Plan of 2026-12-26, accepted by the owner the same day ([owner decisions](../not
 ## Correctness questions
 
 **Source fidelity.** The only source statements used are the diagonal rule, read for [G1](gausslet-integrals.md#second-reading), and the self-interaction term of [White (2026)](../references/bibliography.md#white-2026), Eq. (6). A second AI reader (Claude Opus 5.6, 2026-12-26) compared p. 234101-3 with the documents: Eq. (6) agrees with the [self-interaction term](../design/gausslet-product.md#export) after normal ordering, Eq. (5) with [`GPB-EQ-006`](../formulation/gausslet/product-basis.md#gpb-eq-006), and Eq. (4) keeps the one-body matrices complete.
+In the exit review of 2026-12-27 a reader of another model (Pi, GPT 6.3 Astra) checked in text extracts of the published papers: White (2017), p. 244102-8, Eqs. (20) and (23) to (25) with the text after them; White (2026), Eqs. (4) to (6), the motivation on p. 234101-2, and the comparison for He on pp. 234101-6 to 7. This covers the places that the [notes](../notes/gausslet/g2-product-basis-notes.md#sources-read) cite and nothing else of the papers. It is no human sign-off.
 
 **Mathematics.** The [symbolic program](../../tools/symbolic/verify_product_gausslet.py) checks the exact steps. Its header lists them and names what it does not prove. It is registered with CTest since part A.
 
@@ -85,7 +86,7 @@ The order is no invariance in general: of two equal cores at a distance of $c/8$
 
 **Three centers.** Three nuclei with the charges 3, 2 and 1 whose projections on one axis are far apart and not merged, with `first`; the second and the third lie off the sites, and the test asserts that. Elements of $h$ against the panels, repulsion in closed form, action, and in part D the rebuild from the export. No energy limit.
 
-**Charge and limits of the interaction.** A constant potential in place of $1/r$, that is one term with $\zeta\to0$, gives $\mathcal V_{\mathbf i\mathbf k}\to1$ and keeps the charge. $\mathcal V$ is positive semidefinite on small sets.
+**Charge and limits of the interaction.** A constant potential in place of $1/r$, that is one term with $\zeta\to0$, gives $\mathcal V_{\mathbf i\mathbf k}\to1$ and keeps the charge. $\mathcal V$ is positive semidefinite on small sets. The accepted plan also had a report, without a limit, on the approach to the inverse distance; it was [left out](#b-left-out).
 
 **Weights.** Injected tables, one weight changed at a time. *Accepted:* ratio exactly $\frac12$ and the next number above, with a small error; error exactly $2^{-10}w$. *Refused, with the right site:* the next number below $\frac12$, zero, a negative weight of regular magnitude, the next error above $2^{-10}w$; also regular ratios with weights so small on two axes that their product leaves the normal range. After a refusal the one-body operator stays usable, and the export carries the reason and neither $P$ nor its norms.
 
@@ -130,7 +131,7 @@ One electron says nothing about valence shells. The gate for the closed shells s
 3. *Small sets, complete problem.* For He with $n=5$ on each axis the two-electron singlet ground state in the complete space of pairs with both interactions. Such a set is far from converged; the case shows the difference of the two Hamiltonians for a correlated state and has no limit.
 4. *Full size.* One-electron orbitals of the complete $h$: 1s for He; 1s and 2s for Be, the second as the lowest excited state that is even on every axis, because 2p lies next to it; the lowest for H2; the two lowest that are even in $x$ and $y$ for LiH; $\gamma=0.35$ and 0.28. They are orthonormalized once and stored; production and all runs of the reference use the same numbers. [`GPB-EQ-009`](../formulation/gausslet/product-basis.md#gpb-eq-009) needs no
    eigenvectors. G3 repeats this with its self-consistent orbitals.
-5. *Analytic side.* The complete self-repulsion of the 1s orbital approaches $\frac58Z$ as $\gamma$ falls. Its difference is a basis error and is reported apart from the diagonal error, as the [attribution](gausslet-integrals.md#attribution) requires.
+5. *Analytic side.* The complete self-repulsion of the 1s orbital approaches $\frac58Z$ as $\gamma$ falls. Its difference is reported apart from the diagonal error, as the [attribution](gausslet-integrals.md#attribution) requires. (The first text called it a basis error. It is a combined diagnostic: the complete integral has the stored sum and a computed orbital, $\frac58Z$ has $1/r$ and the exact one. Corrected on 2026-12-27.)
 
 <a id="uncertainty"></a>
 *Uncertainty.* One evaluation is made for $(\rho|\rho)$ with $\rho=\sum_af_a^2$ and one for each $(ab|ab)$, $a\le b$. The complete value is that of rule (a) in its larger size. In $\Delta E_{\rm d}$ they have the factors 2 for $\rho$, $-1$ for $a=b$ and $-2$ for $a<b$. For one orbital there is a single evaluation with the factor 1.
@@ -245,6 +246,10 @@ Entered on 2026-12-26 before the tests were written, from a private cost pilot (
 
 *[`GPB-EQ-108`](../derivations/gausslet/product-basis.md#gpb-eq-108)* is close to the actual difference on the diagonal and up to $10^7$ times too wide elsewhere. It stays the limit; the actual difference is recorded. Off the diagonal the test with 24 terms has the sensitivity. At $\tau_{\rm b}=3\times10^3$ the integral over $\tau$ ends, and the rest, before the division by the weights, is
 $\pi\delta_{\mathbf i\mathbf k}/\tau_{\rm b}^2-\pi T_{\mathbf i\mathbf k}/(4\tau_{\rm b}^4)$ with the kinetic matrix $T$, from $e^{\Delta/(4\tau^2)}$ to first order; without its second term the divided diagonal is wrong by $10^{-6}$.
+
+<a id="b-left-out"></a>
+*Left out.* The plan accepted on 2026-12-26 also said that $\mathcal V_{\mathbf i\mathbf k}$ of two sites at a large distance approaches the inverse distance, "reported, not judged". Part B dropped this without a note; it is entered here on 2026-12-27, after the exit review. The cost pilot had found that the small sets have no large distance: their $3\times4\times5$ consecutive sites span 0.07 to 0.7 bohr. For this reason the words were taken out of the table of mutations, where S3 took their place.
+S3 tests the merged term of the sum against panels for $1/r$. It does not show the approach to the inverse distance, and G2 reports nothing on it. No limit and no acceptance condition depended on it.
 
 *Densities.* Closed shells of the lowest roots of $h$: one for He and H2, two for Be and LiH, even on the axes of symmetry. No self-consistency, since only the size of the fields is judged.
 
@@ -600,7 +605,7 @@ None was skipped. Every test that took more than 10 s in at least one build, in 
 
 *Kinds.* With sanitizers the energies, the invariances, the grouped geometries, merged and three centers and most high-precision tests are `long`. The energies of LiH and H2 are also `long` in Debug builds without sanitizers, where H2 took 27 s alone and 35 s next to other tests before; so they are not registered in a Debug build without the option for `long` tests. The complete sum of 95 terms and both comparisons with $1/r$ are `long` everywhere.
 
-*Not covered by part A:* the interaction, the rows of the promotion table for the margin and $\ell$, other banks, energies for nuclei off the sites. The factors were prepared with the line W652 only. CI has not run this part.
+*Not covered by part A:* the interaction, the rows of the promotion table for the margin and $\ell$, other banks, energies for nuclei off the sites. The factors were prepared with the line W652 only. When this record was written, on 2026-12-26, the CI had not run this part; for the later runs see [CI](#ci).
 
 <a id="part-b-record"></a>
 ## Part B record
@@ -653,7 +658,7 @@ On the diagonal the actual difference is about 0.8 of the contact term of [`GPB-
 | Be | 79507 | 12.4 | $2.3\times10^{-8}$ | $3.1\times10^{-10}$ | 9.56079 |
 | LiH, 3.015 bohr | 127756 | 4.76 | $1.0\times10^{-8}$ | $2.0\times10^{-10}$ | 7.29079 |
 
-For He the self-repulsion of the 1s orbital is $2.9\times10^{-5}$ hartree below $\frac58Z$. This contains the errors of the basis, the orbital and the diagonal rule, which part C separates.
+For He the self-repulsion of the 1s orbital is $2.9\times10^{-5}$ hartree below $\frac58Z$. This contains the errors of the basis, the orbital, the kernel, the arithmetic and the diagonal rule. Part C separates only the last one, by a comparison with the same orbital and the same kernel.
 
 **Times**, one thread, GCC Release, binary64, 95 terms, host with other load.
 
@@ -793,7 +798,7 @@ Tests of part B above 10 s in at least one build, in s; a dash where the test is
 
 *MPFR with sanitizers* runs the condition on the weights and the declared errors, by decision 3. The numbers at the end of the range (`products`, `lost`, `dense`) are slow there, and `order` needs a larger basis; they run in Release only, as in part A.
 
-*Not covered by part B:* the error of the diagonal rule, charges of self-consistent orbitals, other banks, the effect of a finer sum on an energy. [`GPB-EQ-108`](../derivations/gausslet/product-basis.md#gpb-eq-108) was evaluated for single elements only. CI has not run this part.
+*Not covered by part B:* the error of the diagonal rule, charges of self-consistent orbitals, other banks, the effect of a finer sum on an energy. [`GPB-EQ-108`](../derivations/gausslet/product-basis.md#gpb-eq-108) was evaluated for single elements only. When this record was written, on 2026-12-27, the CI had not run this part; for the later runs see [CI](#ci).
 
 <a id="part-c-record"></a>
 ## Part C record
@@ -846,7 +851,7 @@ For Be the total is negative and the largest of all, $1.4\times10^{-3}$ mEh at 0
 - *Quadrature.* The three runs agree within $4\times10^{-15}$ hartree in every evaluation. This part of $U$ is therefore the fixed allowance $6\theta I^+$.
 - *Independent evaluation.* All 95 terms of all three runs agree with the [samples of the density](#c-samples) within 0.0049 of the limit, and the 20 integrals from the samples alone with those of rule (a) within $1.4\times10^{-11}$ mEh. In the total of a system all limits together are at most $2.6\times10^{-8}$ mEh, and at most about $8\times10^{-4}$ of the error that is measured (LiH at 0.28).
 - *Lost charge:* at most $10^{-11}$. It enters no number.
-- *Analytic side* (item 5). The complete self-repulsion of 1s less $\frac58Z$ is −0.0286 mEh for He at 0.28 and −0.1212 mEh at 0.35, for the 1s orbital of Be −0.0592 and −0.2545 mEh. This is the basis error of the orbital, 560 to 1270 times the error of the diagonal rule for the same integral.
+- *Analytic side* (item 5). The complete self-repulsion of 1s less $\frac58Z$ is −0.0286 mEh for He at 0.28 and −0.1212 mEh at 0.35, for the 1s orbital of Be −0.0592 and −0.2545 mEh. This is 560 to 1270 times the error of the diagonal rule for the same integral. It is a combined diagnostic of basis, orbital, kernel (stored sum against $1/r$) and arithmetic, and no measured share of the basis. That the basis dominates is plausible, but was not shown by a separation. The change of the kernel belongs to the [rest](gausslet-integrals.md#attribution), which G3 measures.
 - *Wrong weights.* For He at 0.28 the weights of the next site change the error to 0.019 mEh only, below the gate, as the pilot had found, but this is 27000 times $U$ away from the right value. With those of the site farther from the nucleus every total exceeds the gate by a factor above 350.
 
 **The reference itself.** Largest ratio of an error to its limit.
@@ -984,7 +989,7 @@ The code of the second correction ran the default tests in all four builds (`rul
 
 *Mutations of the second correction:* 38 new ones, all caught, among them: completion, data, limits or question not tested by the reader; an earlier record kept; data written although a part is missing; limits after rounding; empty selection, one switch, one side or one end missing; elements, inner nodes or cuts left out; kinds and signs of fields; old orbitals; too long a cut; floor, relative part, one axis or roundings left out of the argument for $I^+$. Of the earlier ones 33 of the checker and the 5 at the size of the measurement were repeated and are caught.
 
-*Not covered by part C:* self-consistent orbitals (G3); nuclei off the sites; other banks; the effect of a finer sum on the difference, since both sides have the same kernel. The $\theta$ sample covers 20 elements for each of 10 exponents, not all. The measurements ran with GCC in binary64 with binary128 only. CI has not run this part.
+*Not covered by part C:* self-consistent orbitals (G3); nuclei off the sites; other banks; the effect of a finer sum on the difference, since both sides have the same kernel. The $\theta$ sample covers 20 elements for each of 10 exponents, not all. The measurements ran with GCC in binary64 with binary128 only. When this record was written, on 2026-12-27, the CI had not run this part. It has since run the short tests; the measurements never run there, see [CI](#ci).
 
 <a id="part-d-record"></a>
 ## Part D record
@@ -1006,7 +1011,7 @@ An outside reader who uses only the exported arrays and conventions finds the sa
 
 **Requests at the ends.** All 20, 19, 8 and 5 requests of `export-extremes` in binary32, binary64, binary128 and MPFR-256 are exported and rebuilt with the same bits. At $2^{21}$ bohr all three sites have one position in binary32, at $2^{20}$ two.
 With a range of $2^{4000000}$ bohr in MPFR-256 the nodes of the sum have the labels $-1065057$ to $-1065055$.
-In addition random sweeps, new ones with the final code of the rebuild, made 2262 data sets (1070, 835, 277 and 80 in the four types) from accepted requests: one to four nuclei, up to $2^{23}$ bohr from the origin, ties of the merging, sites with labels up to 32, strength $10^{-4}$ to 3, spacing 0.125 to 2000 bohr, accuracies of 1 to 100 bits, ranges of the sum drawn up to $2^{49}$, $2^{499}$, $2^{8149}$ and about $2^{5\times10^8}$ bohr (limits of the sample, not the largest accepted ranges), and in binary32 and binary64 also the bank W432. The largest label was 250720084; 47 of the sets in MPFR-256 had labels beyond $2^{20}$. Four more sets asked for the largest number of additional nodes of rule V, 4096, with windows up to 4110. None was refused, and none gave another result. The sweeps are not registered.
+In addition random sweeps, new ones with the final code of the rebuild, made 2262 data sets (1070, 835, 277 and 80 in the four types) from accepted requests: one to four nuclei, up to $2^{23}$ bohr from the origin, ties of the merging, sites with labels up to 32, strength $10^{-4}$ to 3, spacing 0.125 to 2000 bohr, accuracies of 1 to 100 bits, ranges of the sum drawn up to $2^{49}$, $2^{499}$, $2^{8149}$ and about $2^{5\times10^8}$ bohr (limits of the sample, not the largest accepted ranges), and in binary32 and binary64 also the bank W432. The largest label was 250720084; 47 of the sets in MPFR-256 had labels beyond $2^{20}$. Four more sets asked for the largest number of additional nodes of rule V, 4096, with windows up to 4110. Of these completed cases none was refused, and none gave another result. Two more processes of the sweep in MPFR-256 reached their time limit inside one large request each and have **no result**; they are not in the 2262, and nothing follows from them. The sweeps are not registered and are apart from the requests of `export-extremes`.
 
 <a id="d-rows"></a>
 **Rows of the promotion table**, binary64, GCC Release, all numbers with every uncertainty of the [plan](#d-plan) added.
@@ -1056,14 +1061,23 @@ The limit of $2^{20}$ terms is caught by a run that is not registered, because i
 *Whole selection:* `symbolic-product-gausslet`, all `gausslet-product-*` and the short tests `gausslet-complete-*` of part C, with the code after the review. One expectation of the checker for MPFR-256 was wrong and was corrected: the density of a map with the smallest core leaves the range of MPFR as well, and the refusal was right. `53-export-extremes` took 40.95 s in Clang and became `long`.
 *Export tests:* once in every build with the code after the [second look](#d-second), registration included. Nothing of the other tests changed. Afterwards the type of one reference in the header was written out, which leaves the machine code of all four builds as it was. The count of the last column includes the tests that prepare the line data. This run shared the host with the random sweeps; `256-export-objects`, a default test in Release, took 35 s in it and 15 s in a run of the default tests alone.
 
-| Build | Whole selection: passed; wall time, s | Export tests, final code: passed; wall time, s |
+| Build | Whole selection after the review (not final): passed; wall time, s | Export tests after the second look: passed; wall time, s |
 | --- | --- | --- |
 | GCC Release, all types, `long` | 136 of 137; 1661 | 31 of 31; 928 |
 | GCC Debug with sanitizers, all types, `long` | 109 of 109; 2007 | 28 of 28; 1234 |
 | Clang Release, binary32 and binary64 | 67 of 67; 86 | 14 of 14; 46 |
 | GCC Debug, binary32 and binary64 | 60 of 60; 122 | 11 of 11; 42 |
 
-Tests of part D above 10 s in one of the builds, and `export-short`, in s; the promotion rows are from the whole selection; a dash where the test is not registered:
+*Final run.* After the last check the orchestrating agent (Claude Opus 5.6) ran the whole selection once more in every build, with the final code and registration of part D (commit `13c9d46`). Clang has one test less than in the table above, because `53-export-extremes` is `long` now. No test failed.
+
+| Build | Whole selection, final: passed; wall time, s |
+| --- | --- |
+| GCC Release, all types, `long` | 137 of 137; 1488 |
+| GCC Debug with sanitizers, all types, `long` | 109 of 109; 1855 |
+| Clang Release, binary32 and binary64 | 66 of 66; 45 |
+| GCC Debug, binary32 and binary64 | 60 of 60; 72 |
+
+Tests of part D above 10 s in one of the builds, and `export-short`, in s, from the runs of the first table; the promotion rows are from the whole selection; a dash where the test is not registered:
 
 | Test | GCC Release | Sanitizers | Clang Release | GCC Debug |
 | --- | --- | --- | --- | --- |
@@ -1098,7 +1112,7 @@ Tests of part D above 10 s in one of the builds, and `export-short`, in s; the p
 | `gausslet-product-promotion-w652-1` | 19.1 | – | – | – |
 | `gausslet-product-promotion-w432-1` | 17.6 | – | – | – |
 
-*Not covered by part D:* a file format (G4); data that another machine has made; the damaged data with MPFR-256 and sanitizers; the rows of G3. CI has not run this part, and some tests [never run there](#d-plan).
+*Not covered by part D:* a file format (G4); data that another machine has made; the damaged data with MPFR-256 and sanitizers; the rows of G3. When this record was written, on 2026-12-27, the CI had not run this part; for its state see [CI](#ci). Some tests [never run there](#d-plan).
 
 <a id="d-review"></a>
 **Review and corrections.** The review (GPT 6.3 Astra, 2026-12-27: 5 major and 4 minor findings, 1 nit, REJECT) found the content, the ownership, the changed headers of A and B and the rows of the promotion table correct. Judged and corrected by Pi, Claude Opus 5.6; all findings were applied:
@@ -1128,17 +1142,101 @@ The headers of parts A and B are unchanged, and the probes of parts A to C are t
 <a id="exit-criteria"></a>
 ## Exit criteria of G2
 
-State before the exit review. The numbers are those of the [ROADMAP](../../ROADMAP.md#exit-criteria).
+State of 2026-12-28. The numbers are those of the [ROADMAP](../../ROADMAP.md#exit-criteria). The exit review of 2026-12-27 (Pi, GPT 6.3 Astra) found no scientific fault and called G2 not ready, because of the record of the CI and six smaller points in the documents. Pi, Claude Opus 5.6 judged and corrected them.
 
 | Criterion | State | Evidence or gap |
 | --- | --- | --- |
-| 1. References | met | The [sources of the notes](../notes/gausslet/g2-product-basis-notes.md) are in the [bibliography](../references/bibliography.md); a [second AI reader](#correctness-questions) compared the page of White (2026) with the documents |
+| 1. References | met | The [sources of the notes](../notes/gausslet/g2-product-basis-notes.md) are in the [bibliography](../references/bibliography.md); a [second AI reader](#correctness-questions) compared the page of White (2026) with the documents, and the exit review checked the other cited places |
 | 2. Derivations and formulation | met | [Derivations](../derivations/gausslet/product-basis.md), [formulation](../formulation/gausslet/product-basis.md), [symbolic program](../../tools/symbolic/verify_product_gausslet.py); all identifiers `GPB` registered |
 | 3. Design | met; five [owner decisions](#d-plan) for part D | [G2 design](../design/gausslet-product.md) |
 | 4. Implementation for every scalar type | met | binary32, binary64, binary128 and MPFR-256 with GCC, binary32 and binary64 with Clang, see the runs of each part |
-| 5. Verification evidence | **open** | Records of [A](#part-a-record), [B](#part-b-record), [C](#part-c-record) and [D](#part-d-record). Open: a look at the second corrections of part D |
-| 6. Regressions | own cases: do not apply; earlier milestones: **open** | G2 is a library without an executable, so registered checks take the place of cases, as for G0 and G1 ([owner decision 8](../notes/gausslet/g2-product-basis-notes.md#owner-decisions)). The regressions of the earlier milestones belong to the whole suites, which have not run with the final code |
+| 5. Verification evidence | met | Records of [A](#part-a-record), [B](#part-b-record), [C](#part-c-record) and [D](#part-d-record), each with its reviews closed. The CI is listed apart, below |
+| 6. Regressions | own cases: do not apply; earlier milestones: met | G2 is a library without an executable, so registered checks take the place of cases, as for G0 and G1 ([owner decision 8](../notes/gausslet/g2-product-basis-notes.md#owner-decisions)). The regressions of the earlier milestones belong to the [whole suites](#whole-suites) |
 | 7. Provenance | met | [Derivation map](../provenance/derivation-map.md) |
 | 8. Manual | does not apply | G2 adds no executable, input key, output, warning or error of a program (the same decision) |
+| *Also needed:* CI for each part | met | [CI](#ci) |
+| *Also needed:* CI with the long checks at the closure | met | [CI](#ci) |
+| *Also needed:* acceptance by the owner | given on 2026-12-28 | [`HISTORY.md`](../../HISTORY.md), [ROADMAP](../../ROADMAP.md#gausslet-line) |
 
-*Still open for the closure:* a look at the second corrections of part D; the whole suites in every build with the final code, regressions and the full-size tests of part C included; the exit review; the acceptance by the owner; after it `HISTORY.md` and the state in the ROADMAP. The `long` tests have run on the development host only.
+*Owner decisions at the closure*, 2026-12-28:
+
+- The 48 `long` tests of other modules need no run with sanitizers in G2 either ([below](#whole-suites)).
+- The export keeps reading its own result before it returns it.
+- `long` tests in a wide type may get a CI job later, as a change of its own.
+- Whether a reader tests $u(x_j)=j$ with the exported map is decided with the file format in G4.
+
+<a id="whole-suites"></a>
+### Whole suites
+
+On the development host, on commit `81a71a3`, regressions of the earlier milestones and the full-size tests of part C included. The corrections after the exit review change documents only.
+
+| Build | Passed | Wall time, s |
+| --- | --- | --- |
+| Clang Release, binary32 and binary64 | 745 of 745 | 178 |
+| GCC Debug, binary32 and binary64 | 739 of 739 | 266 |
+| GCC Release, all types, `long` | 1531 of 1541, the other ten when repeated | 11351, repeat 1273 |
+| GCC Debug with sanitizers, all types, `long` | 1106 of 1111, the other five when repeated | 6062, repeat 3408 |
+
+*Time limits with sanitizers.* Five tests ran into their time limits while the Release suite and other work ran on the host (load average 52 to 57). None reported a wrong value. Repeated with less load (about 34) on the same build, all five passed, some close to the limit:
+
+| Test | Limit, s | Repeat, s |
+| --- | --- | --- |
+| `regression:sym-rhf-ethylene:mpfr-256` | 300 | 228 |
+| `gausslet-product-256-refusals` | 1800 | 1402 |
+| `gausslet-one-body-256-records` | 3600 | 2803 |
+| `gausslet-one-body-256-small` | 3600 | 3022 |
+| `gausslet-one-body-256-amplitudes` | 3600 | 3395 |
+
+*Time limit in Release.* `gausslet-complete-panels-g-0` ran into its limit of 1800 s under the same load, so the nine tests that need its records, `pairs-g` and the eight `total-SYSTEM-GAMMA`, were not run. Repeated with less load after the end of the suite, with the other records of that suite, it passed after 1222 s, and then the nine passed too.
+
+*Left out with sanitizers:* the 249 `long` grids of G0, which run in Release only by the [owner decision](gausslet-integrals.md#part-e-runs) of 2026-12-26 for G1 and later milestones, and 48 `long` tests of other modules. The decision of that day on the latter named G1 only; the owner extended it to G2 on 2026-12-28. The commits of G2 change no code of another module.
+
+<a id="ci"></a>
+### CI
+
+The records of the parts were written before the CI had run them. This section has the later state, of 2026-12-28. All runs but the last belong to the pull request of the branch.
+
+| Revision | Content | Run | `checks`, `clang` | `mplapack` | `full-release` | `full` | `long` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `4bf246c` | A and B | 52000907285 | success | success | success | success | skipped |
+| `aa5bea5` | C | 52074484247 | failed, see below | success | failed, see below | cancelled by the next push | skipped |
+| `6f2cb62` | C, with the repair of the main line | 52080116429 | success | success | success | success | skipped |
+| `81a71a3` | D | 52125528440 | success | success | success | success | skipped |
+| `81a71a3` | closure, the long checks | 52165454655 | – | – | – | – | success |
+
+- *A* has no run of its own; it was first tested together with B.
+- *Run on `aa5bea5`.* The only failure in each of the three jobs was `mp2-densities-oh-binary32`, a test of the main line that failed there too. All tests of the gausslet line that ran passed. The main line repaired it, and `6f2cb62` contains the repair.
+- *Other runs.* Merges of the main line without a new part of G2 had runs too, which are no evidence here: 52056538697 on `725cd0e` failed in the same test, in 52100209131 on `b245db1` the runner of `full` shut down during the build, and 52106392290 on `ff0ab11` passed in all jobs.
+- *`long`* is skipped for every pull request. It starts by hand or by the weekly schedule. For G2 it was started by hand on 2026-12-28 and passed: 63 of 63 tests, 42 of them of the gausslet line, in 7571 s.
+
+**What the CI does not cover**, from the [workflow](../../.github/workflows/ci.yml) and [`CMakeLists.txt`](../../CMakeLists.txt):
+
+- *The jobs of a pull request register no `long` test.* `checks` and `clang` have binary32 and binary64, `full` all types in a Debug build with sanitizers, `full-release` all types in Release. With sanitizers more tests are `long`, so `full` runs fewer of them than `full-release`.
+- *The job `long` has binary32 and binary64 only*, with GCC and without sanitizers. Of G2 it runs the `long` tests in binary64: the complete sum and the comparisons with $1/r$, the elements with 24 terms, the size of the estimates, `53-export-extremes` and the energies of the promotion rows.
+- *No job has a wide type and `long` tests together.* The `long` tests in binary128 and MPFR-256 therefore run on the development host only; the [plan of part D](#d-plan) lists them.
+- *The measurement of part C never runs in the CI.* Its full-size tests need binary128, Release and `long`. The CI runs `begin`, `small`, `rules` and, without sanitizers, `rule`. The errors of the diagonal rule rest on runs with GCC on one host.
+
+<a id="handoff-g3"></a>
+### Carried forward to G3
+
+No new decision; each point is from the document that is linked.
+
+*What G3 gets.*
+
+- The metric is the identity; the measured defects are in the field `metric` of the [errors](../design/gausslet-product.md#cross-terms). $h$ is complete. The nuclear repulsion is a number of its own, not part of $h$.
+- The interaction follows [`GPB-EQ-006`](../formulation/gausslet/product-basis.md#gpb-eq-006) in chemists' order: $P$ is stored undivided, and the action divides by the weights on **both** sides. The [self-interaction](../design/gausslet-product.md#export) needs its one-body term if the energy is written with site charges.
+- The limit of [`GPB-EQ-007`](../formulation/gausslet/product-basis.md#gpb-eq-007) (half of the regular weight, with error and range) is for safety. The 0.9 of the [promotion table](gausslet-integrals.md#promotion) is a condition for a default. They are not the same.
+- A [rebuild](../design/gausslet-product.md#implementation-d) needs the status of the interaction first. Rebuilt factors have no line, so they cannot be exported again or get an interaction. The data are checked for consistency, not for integrity; the name of the bank and the ratio of the weights are [not tested again](#d-plan). File format, versions and checksums belong to G4.
+
+*What G3 has to measure.*
+
+- The [error of the diagonal rule](#diagonal-share) again, for its own self-consistent orbitals of He, H2, Be and LiH, with the same kernel on both sides: Coulomb and exchange apart, all parts of $U$, and the [rule](#uncertainty) for value, upper magnitude and unresolved.
+- *Relaxation.* One calculation with the diagonal rule gives only the lower end of [`GPB-EQ-109`](../derivations/gausslet/product-basis.md#gpb-eq-109), and convergence does not show a global minimum. Whether the lower end is enough is an [open question](../notes/gausslet/g2-product-basis-notes.md#open-questions).
+- The shares of the [promotion table](gausslet-integrals.md#promotion) for the systems, by the [attribution](gausslet-integrals.md#attribution): basis and box 0.4, diagonal rule 0.4, rest 0.2 mEh, each with absolute values, without cancellation between them. The rest contains the change of the kernel, which the comparison with [$\frac58Z$](#part-c-record) does not separate. The change from $\gamma=0.35$ to 0.28 is reported.
+- The comparison with Gaussian HF and published limits, and neutral H as one electron with the $J-K$ control of an occupied spin orbital, not as paired RHF ([ROADMAP](../../ROADMAP.md), [scope](../notes/gausslet/g0-gausslet-notes.md#scope)).
+
+*What G2 does not show.*
+
+- One electron says nothing about valence shells. No bank is a default, and a default needs an owner decision.
+- Energies for nuclei off the sites, the effect of rotations, other banks in part C, and energies for more than two nuclei.
+- The full-size program of part C is test code for the grids and symmetries measured here. Its accuracy and times do not carry over to other systems: at $\gamma=0.6$ a trial with LiH [missed a limit](#c-samples).

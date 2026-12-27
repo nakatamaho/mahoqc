@@ -11,6 +11,7 @@ the findings were judged and the corrections entered by Pi, Claude Opus 5.6. Acc
 One then several centers, the complete one-body matrix, the two-index interaction with a measured error, the nuclear repulsion from `system`, and the content of the export.
 No orbitals from a self-consistent calculation (G3), no executable, input key or file format (G4). The owner decisions of [G1](g1-mapped-integrals-notes.md) stay as they are.
 
+<a id="sources-read"></a>
 ## Sources read
 
 Opened by the AI drafter on 2026-12-26 at the cited places, in the published versions. This is not human sign-off.
@@ -30,7 +31,7 @@ Everything else follows from G1 and elementary analysis. No program source, tabl
 | Refuse a weight whose ratio to its leading value is below $\frac12$ | The screen 0.9 as refusal: a safety limit and a quality limit are different things; all kept sites of the G1 maps have $1-r<2\times10^{-7}$. Dividing by any nonzero weight: errors grow without limit. The absolute value of a negative weight: hides a broken table. Falling back to complete integrals at such sites: destroys the factored form |
 | Merge projected centers closer than a quarter of the larger core | Only bitwise equal ones: a molecule rotated by a rounding error would get twice the sites near a nucleus. A mean position: the sharpest nucleus would lose its site |
 | Attraction with the true positions, one product for each group of nuclei | Positions of the merged centers: a wrong operator. Always one product for each nucleus: twice the cost for LiH |
-| $P$ stored undivided, division in the action | Divided factors: saves $2N$ divisions, but gives one array two meanings |
+| $P$ stored undivided, division in the action | Divided factors: saves the divisions, but gives one array two meanings. The plan counted $2N$ of them for one application, with the divided input kept; the [implementation](../../design/gausslet-product.md#implementation-b) forms it again for each of the $K$ terms, which makes $(K+1)N$ |
 | Cross term of a product in the field of the **earlier** factor, in a fixed order | A field of its own: small numbers without a cause. Half to each: more code, no information. Any choice gives the same total |
 | Serial module | Parallel loop over terms: not needed at 0.1 s for one application |
 | Complete integrals through products of primitives | Four-index integrals of small sets only: they say nothing about the bases that will be used. A grid for the density: sharp Gaussians of the sum need their own rule there, and it is not exact |
@@ -69,15 +70,15 @@ W652, one stage, unit width, binary64, goal $2^{-40}$, $\ell=B=10$ unless stated
 The amplitudes were cut at 60 primitives. By [`GPB-EQ-113`](../../derivations/gausslet/product-basis.md#gpb-eq-113), here with unit matrices for $S$ and $\tilde S$ and without the last term (about $10^{-4}$ of the others), this can change $(1s1s|1s1s)$ by $2.6\times10^{-5}$ mEh for He and $5.2\times10^{-5}$ mEh for Be, and the sums for two orbitals by a few times as much. The rows at 0.28 therefore give an order of magnitude only.
 The change observed in the pilot with a cut at 80 was about thirty times smaller.
 
-The energies agree with the table of the [G1 notes](g1-mapped-integrals-notes.md#drafting-checks) within $10^{-6}$ hartree at 0.28 and $10^{-5}$ at 0.35, where the box ends were chosen differently. Three conclusions, all provisional:
+The energies agree with the table of the [G1 notes](g1-mapped-integrals-notes.md#drafting-checks) within $10^{-6}$ hartree at 0.28 and $10^{-5}$ at 0.35, where the box ends were chosen differently. Conclusions, all provisional:
 
 - In these product bases the error of the diagonal rule is far below its share of 0.4 mEh.
-- The G1 diagnostic (−0.074 and −0.039 mEh) compared computed 1s orbitals with $\frac58Z$. The table above has other orbitals and cannot split it, and the settings of that probe are not given in the G1 notes. The [pilot](#pilot) repeats the comparison on computed 1s orbitals with known settings: there the basis error of the orbital makes up more than 99 % of it.
+- The G1 diagnostic (−0.074 and −0.039 mEh) compared computed 1s orbitals with $\frac58Z$. The table above has other orbitals and cannot split it, and the settings of that probe are not given in the G1 notes. The [pilot](#pilot) repeats the comparison on computed 1s orbitals with known settings: there the diagonal rule makes up less than 1 % of it. The rest contains the errors of basis and orbital, the kernel and the arithmetic, which the pilot did not separate; that the basis dominates is plausible.
   That the same holds for the two numbers of G1 is likely but not shown.
 - The basis error decides. It is what a smaller $\gamma$, another bank or core size has to improve.
 - Moving part of the 0.4 mEh from the diagonal rule to the basis would be tempting. The shares are settled, and these numbers come from a prototype. We propose no change.
 
-White (2026), Table I, has errors of the same kind but larger, −2.09, 0.087 and −0.025 mEh in total for He, in nested bases with added Gaussians, 482 to 1428 functions and core spacings from 0.20 to 0.12 bohr. Ours have 24389 and 50653 functions and spacings of 0.061 and 0.039 bohr. The bases differ, so this is no test.
+White (2026), Table I, has larger errors for He: −2.09, 0.087 and −0.025 mEh in total. These are the values of the **unscreened** Hamiltonian at the **fixed** reference determinant embedded in the basis, not those after relaxation, and they are relative to a finite Gaussian reference (cc-pV6Z, $l\le1$). The bases are nested with added Gaussians, 482 to 1428 functions and core spacings from 0.20 to 0.12 bohr. Ours have 24389 and 50653 functions and spacings of 0.061 and 0.039 bohr. Bases and references differ: ours compares two interactions in one basis. So this is no test and no validation of G2.
 
 **Cost.** One application takes 0.03 to 0.1 s on one thread, see the [design](../../design/gausslet-product.md#costs).
 
@@ -126,10 +127,13 @@ and the largest quotient of change and allowance was 0.18. All 18 cuts, also of 
 8. **(owner)** ROADMAP exit criteria 6 and 8 are treated as for G0 and G1, because G2 has no executable.
 9. **(owner)** An error of the diagonal rule is quoted as a value only if its uncertainty is at most half of it, otherwise as an estimated upper magnitude. The gate of 0.4 mEh is unchanged.
 
+<a id="open-questions"></a>
 ## Open questions
+
+List of 2026-12-26, before the implementation; additions are dated. What goes on to G3 is in the [verification record](../../verification/gausslet-product.md#handoff-g3).
 
 - Nuclei off the sites: only the first of three or more nuclei is aligned. The size of the error for real molecules is not known, and no gate of G2 covers it.
 - Rotations: the energy of a molecule off the axes differs by the basis error. H2+ along a diagonal is a cheap diagnostic after part A.
-- W432 and W872 have no three-dimensional number of ours at $Z=4$.
+- W432 and W872 have no three-dimensional number of ours at $Z=4$. *2026-12-27:* part D has [measured W432](../../verification/gausslet-product.md#d-rows); it fails the rows for the cusp, the outer spacing and the basis. W872 is still not measured.
 - The number of products falls if terms whose Gaussian is much sharper than the spacing are merged, because their factors tend to one fixed matrix. Not needed now.
 - The upper end of [`GPB-EQ-109`](../../derivations/gausslet/product-basis.md#gpb-eq-109) needs orbitals of the complete interaction. G3 can decide whether the estimate by the lower end is enough.
