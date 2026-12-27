@@ -1699,7 +1699,7 @@ The review also showed that `cc` does not notice a scale of the reduction limit 
 ## ROHF energy, step 2: results (2026-12-27)
 
 `posthf::mp2` and `mahoqc-mp2` accept ROHF ([design](../design/mp2.md#rohf-energy), [plan](#rohf-plan)). Made by an AI agent, [reviewed and judged](#rohf-step-2-review) by two others. All budgets are those of the [plan](#rohf-budgets).
-One of its rows is **missed** for three systems with very small energies ([below](#rohf-step-2-first-step)); every other one is met. What follows from the miss is a [decision of the owner](#rohf-step-2-second-gate), which is open.
+One of its rows is **missed** for three systems with very small energies ([below](#rohf-step-2-first-step)); every other one is met. On 2026-12-27 the owner accepted a [second gate](#rohf-step-2-second-gate) for these systems; the row stays missed.
 
 **Outputs of earlier inputs.** The programs of `b3bfd98` and the new ones, both GCC Release with all types, same computer and kernel (Zen), one thread: the same 129 runs of `mahoqc-cc`, `mahoqc-mp2` and `mahoqc-ci` as in [step 1](#rohf-step-1-results), **no difference** in JSON, files, exit status and standard error.
 This includes `mahoqc-cc`, whose `reference_checks` and `semicanonical` are now written by the function that both programs share.
@@ -1744,7 +1744,7 @@ the inverted gap, the cut and the split copy of one spin alone; the plan of UHF,
 | System | $\lvert E^{(2)}\rvert$, hartree | Deviation in parts of the budget |
 | --- | ---: | --- |
 | Triplet LiH, one frozen orbital of each spin | $7.5\cdot10^{-6}$ | binary32 1.4, binary64 0.5 to 1.1, depending on symmetry and BLAS kernel; binary128 at most 0.77, MPFR 0.48 |
-| Triplet HeH in a minimal basis; H2+ | below $10^{-13}$ in binary32, $10^{-22}$ in binary64: the squared SCF residual | $10^3$ and more |
+| Doublet HeH in a minimal basis; H2+ | below $10^{-13}$ in binary32, $10^{-22}$ in binary64: the squared SCF residual | $10^3$ and more |
 
   The cause: this budget counts spacings of the energies, but both programs form $f_{ia}$ and the integrals with an error of about one spacing of the largest integral. Where all couplings are small this is more; the budgets of the other rows contain it through $A_x$. The difference is $3\cdot10^{-10}$ hartree in binary32 and below $5\cdot10^{-19}$ in binary64.
   The budget was not changed, and these results stay **missed**. The test judges every other system by it, and triplet LiH with a frozen core as well in binary128 and MPFR, where it is met. For the rest it prints whether the budget is met.
@@ -1764,13 +1764,14 @@ the inverted gap, the cut and the split copy of one spin alone; the plan of UHF,
 - The executable test compares NH2 with symmetry on, off and in $C_1$ within the same budgets.
 
 <a id="rohf-step-2-second-gate"></a>
-#### Second gate for the missed systems (proposed, decision of the owner open)
+#### Second gate for the missed systems (accepted by the owner on 2026-12-27)
 
 In the first version nothing judged the missed systems, so that a deviation of any size would have passed. The test now refuses them above
 
 $$256e\,(\lvert E_{\mathrm S}\rvert+\lvert E_{\mathrm{SS}}\rvert+\lvert E_{\mathrm{OS}}\rvert+\lvert X\rvert)+64KeA_x,$$
 
 the planned budget and beside it the first row of the [table](#rohf-budgets) without its factor $L/\gamma$, since both sides use the same orbitals. This does not replace the planned budget and does not turn a miss into a result that is met.
+It was proposed by the judge and accepted by the owner on 2026-12-27, for these three systems only: triplet LiH with a frozen core in binary32 and binary64, doublet HeH and H2+ in every type tested, binary32, binary64 and binary128. The alternative was to take them out of the test. HeH, the neutral molecule with two alpha and one beta electron, was called a triplet by mistake in the first version of this record and in the question to the owner; the system was the same.
 
 *Derivation.* $K$ functions, $M$ as in the plan, one operation has the relative error $e/2$, two programs.
 
@@ -1783,7 +1784,7 @@ the planned budget and beside it the first row of the [table](#rohf-budgets) wit
 | --- | --- | ---: | ---: | ---: | --- |
 | Triplet LiH, one frozen | binary32 | $3.2\cdot10^{-10}$ | missed, 1.4 | $1.2\cdot10^{-6}$ | $1.9\cdot10^{-6}$; $9.8\cdot10^{-4}$; 0.12 |
 | | binary64 | $4.7\cdot10^{-19}$ | missed, 1.1 | $1.2\cdot10^{-15}$ | $1.8\cdot10^{-15}$; $4.7\cdot10^{-10}$; $1.2\cdot10^{-10}$ |
-| Triplet HeH | binary32 | $9.4\cdot10^{-15}$ | missed, $7\cdot10^{3}$ | $2.7\cdot10^{-10}$ | $4.7\cdot10^{-10}$; $3.1\cdot10^{-5}$; no doubles |
+| Doublet HeH | binary32 | $9.4\cdot10^{-15}$ | missed, $7\cdot10^{3}$ | $2.7\cdot10^{-10}$ | $4.7\cdot10^{-10}$; $3.1\cdot10^{-5}$; no doubles |
 | | binary64 | $8.6\cdot10^{-28}$ | missed, $7\cdot10^{8}$ | $1.5\cdot10^{-25}$ | $2.1\cdot10^{-25}$; $2.8\cdot10^{-14}$; no doubles |
 | | binary128 | $2.2\cdot10^{-65}$ | missed, $7\cdot10^{27}$ | $7.3\cdot10^{-63}$ | $9.7\cdot10^{-63}$; $2.5\cdot10^{-32}$; no doubles |
 | H2+ | binary32 | $7.1\cdot10^{-15}$ | missed, $1\cdot10^{4}$ | $9.1\cdot10^{-9}$ | $1.5\cdot10^{-8}$; $1.2\cdot10^{-4}$; no doubles |
@@ -1809,8 +1810,7 @@ binary64, default thresholds, [settings of the plan](#rohf-published). Hartree.
 - The three correlation energies of NH2 agree with those of the reviewer of the [preparation](../notes/mp2/m10-mp2-gradients-notes.md#drafting-checks) in all printed digits.
 - *Controls*, with programs changed for this purpose: the core taken before the semicanonical step gives $-0.087092149128$ and is refused. The step inside the three classes gives $-0.087210681677$, the **ROMP2** energy that the same table prints as $-0.087211$, and is refused as RMP2. The energy of the first CCSD step is $-0.087125763$.
 - CTest `cc-rohf-mp2-published` tests both values of NH2.
-- **Li3 is in no test yet.** `mahoqc-mp2` takes 2 to 4 s in Release, but 68 s with sanitizers on a computer with little load and 106 s with much, above the [30 s](README.md#test-run-time) of a test. The integrals alone take 58 of 106 s, so that no test of this system and basis can be fast there.
-  Two forms are prepared, and the owner decides: the regression case as an exception to the time rule, or the same energy as a [long check](README.md#test-run-time), which the ordinary suite does not contain (4 s in Release, 125 s with sanitizers under load).
+- **Li3** is the [long check](README.md#test-run-time) `cc-rohf-mp2-published-li3`, registered with `-DMAHOQC_ENABLE_LONG_TESTS=ON`: 2.5 s in GCC Release, 75 s with sanitizers (2026-12-27, load of the computer 37 on 64 processors), most of it for the integrals. The owner chose this form on 2026-12-27; a regression case would have needed an exception to the time rule, since `mahoqc-mp2` takes 68 to 106 s with sanitizers.
 
 <a id="rohf-step-2-external"></a>
 ### PySCF
@@ -1842,7 +1842,7 @@ Three cases differ from the [plan](#rohf-plan):
 
 - `mp2-rohf-li` has symmetry off, for the reason [above](#rohf-step-2-binary32).
 - `mp2-rohf-memory` runs with numbers of 40960 bits only. The smallest limit is one MiB, which a binary64 plan reaches with 50 functions; such a run takes about 45 s with sanitizers, this one 6 s.
-- `mp2-rohf-li3` takes 68 s with sanitizers and is left out; its energy is [above](#rohf-step-2-published). Whether it becomes an exception to the time rule is open.
+- `mp2-rohf-li3` takes 68 s with sanitizers and is no case (owner decision of 2026-12-27); its energy is tested by the [long check](#rohf-step-2-published) `cc-rohf-mp2-published-li3`.
 
 The longest other one takes 6 s with sanitizers.
 

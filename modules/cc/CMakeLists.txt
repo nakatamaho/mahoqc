@@ -138,7 +138,7 @@ if(MAHOQC_ENABLE_MPFR)
 endif()
 
 # The ROHF second-order energy of posthf beside the reference and the solver of this
-# module (M10 part A0), and the published energy of NH2.
+# module (M10 part A0), and the published energies of NH2 and, as a long check, of Li3.
 add_executable(test_rohf_mp2 tests/test_rohf_mp2.cpp)
 target_link_libraries(test_rohf_mp2 PRIVATE mahoqc::cc mahoqc::posthf mahoqc::integrals
     mahoqc::symmetry mahoqc_warnings)
@@ -156,6 +156,11 @@ endforeach()
 add_test(NAME cc-rohf-mp2-published COMMAND test_rohf_mp2 published
     ${CMAKE_BINARY_DIR}/${MAHOQC_BASIS_DATA_INSTALL_DIRECTORY})
 set_tests_properties(cc-rohf-mp2-published PROPERTIES LABELS "M10;cc")
+if(MAHOQC_ENABLE_LONG_TESTS)
+    add_test(NAME cc-rohf-mp2-published-li3 COMMAND test_rohf_mp2 published-li3
+        ${CMAKE_BINARY_DIR}/${MAHOQC_BASIS_DATA_INSTALL_DIRECTORY})
+    set_tests_properties(cc-rohf-mp2-published-li3 PROPERTIES LABELS "M10;cc;long" TIMEOUT 3600)
+endif()
 
 # Prints the attainable accuracy recorded in docs/verification/cc.md; not a test.
 add_executable(measure_cc_solver EXCLUDE_FROM_ALL tests/measure_solver.cpp)

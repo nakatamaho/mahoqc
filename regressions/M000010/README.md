@@ -17,4 +17,5 @@ in binary64 with one thread, symmetry on and all electrons correlated.
 
 The [harness](../../docs/design/regression-harness.md#mp2-checks) also checks each record by itself and the reference against the archive. Published values are applied with half a unit of
 their last digit and $10^{-9}$ hartree ([rule and settings](../../docs/verification/mp2.md#rohf-published)); two other energies of the same paper
-[do not agree](../../docs/verification/mp2.md#rohf-step-2-published) and are no references. The published energy of Li3 is reproduced in the record and is no case, since a run takes 68 s with sanitizers.
+[do not agree](../../docs/verification/mp2.md#rohf-step-2-published) and are no references. The published energy of Li3 is no case, since a run takes 68 s with sanitizers; the
+[long check](../../docs/verification/README.md#test-run-time) `cc-rohf-mp2-published-li3` tests it.

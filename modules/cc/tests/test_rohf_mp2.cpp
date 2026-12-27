@@ -435,8 +435,8 @@ template <RealScalar R> R rounding(const Molecular<R>& m, const ScfReference<R>&
 // MP2-EQ-119: the correlation energy in the second row of the solver. Returns |X| over the
 // planned budget. That budget counts spacings of the energies, while both programs form f_ia
 // and the integrals with errors of spacings of the largest integral, which is more where all of
-// them are small. For the systems that miss it, `planned` is false and `rounding` is added.
-// PROPOSED, decision of the owner open: docs/verification/mp2.md, "Second gate".
+// them are small. For the systems that miss it, `planned` is false and `rounding` is added; the
+// owner accepted this second gate for them on 2026-12-27: docs/verification/mp2.md, "Second gate".
 template <RealScalar R>
 R first_step(const std::string& name, const Molecular<R>& m, const ScfReference<R>& r,
              const Mp2Result<R>& second, bool planned = true) {
@@ -462,9 +462,9 @@ R first_step(const std::string& name, const Molecular<R>& m, const ScfReference<
         check(math::abs(off) <= budget, name + ": the first CC step");
     } else {
         const R limit = budget + rounding(m, r);
-        std::cout << (math::abs(off) <= budget ? " met" : " MISSED") << ", proposed limit "
+        std::cout << (math::abs(off) <= budget ? " met" : " MISSED") << ", second gate "
                   << format_decimal(limit);
-        check(math::abs(off) <= limit, name + ": the first CC step beyond the proposed limit");
+        check(math::abs(off) <= limit, name + ": the first CC step beyond the second gate");
     }
     std::cout << '\n';
     return budget == R(0) ? R(0) : R(math::abs(x) / budget);
@@ -756,9 +756,48 @@ template <RealScalar R> void published(const std::string& data) {
     // The other energy of the same table, inside the three classes, is refused by this limit.
     check(!near<R>(second.correlation, parse_decimal<R>("-0.087211"), half), "nh2: ROMP2");
 }
+
+// Li3, 2B2, 6-31G* with Cartesian d functions, two sides of 2.856 angstrom with 74.30 degrees
+// between them, all electrons: table XII of Lauderdale et al. (1992), total energy with six
+// digits. Three orbitals of a1 (19 copies) and two or one of the odd species in the plane (14).
+// The integrals take most of the time, about a minute with sanitizers: a long check.
+template <RealScalar R> void published_li3(const std::string& data) {
+    basis::DataLocation library;
+    library.environment_value = data;
+    const char *const x = "3.25930362247921706486812974563", *const z =
+                                                                 "4.30176393603174204875287869158";
+    const Recipe li3{
+        "li3",
+        {{"Li", {"0", "0", "0"}}, {"Li", {x, "0", z}}, {"Li", {std::string("-") + x, "0", z}}},
+        {},
+        0,
+        5,
+        4,
+        rohf,
+        0,
+        {{0, 0, {"1"}, {"1"}, "basis"}}}; // unused, asks for Cartesian functions
+    const auto occupations = [](const std::vector<scf::SpeciesBlock>& blocks) {
+        scf::Allocation all;
+        for (const auto& b : blocks) {
+            all.push_back(b.copies == 19   ? std::array<Index, 2>{3, 3}
+                          : b.copies == 14 ? std::array<Index, 2>{2, 1}
+                                           : std::array<Index, 2>{0, 0});
+        }
+        return all;
+    };
+    const Molecular<R> m(
+        li3, Setup{rohf, 0, true, Formulation::spin_orbital, &library, "6-31g*", occupations});
+    const auto second = second_order(m, 0);
+    same_reference<R>("li3", second, m.reference);
+    std::cout << "li3: " << m.problem.overlap.rows() << " functions, SCF "
+              << format_decimal(m.result.total) << " total " << format_decimal(second.total)
+              << '\n';
+    check(near<R>(second.total, parse_decimal<R>("-22.333167"), parse_decimal<R>("0.501e-6")),
+          "li3: published total energy");
+}
 } // namespace
 
-// Usage: test_rohf_mp2 binary32|binary64|binary128|mpfr | published DATA_DIRECTORY
+// Usage: test_rohf_mp2 binary32|binary64|binary128|mpfr | published|published-li3 DATA_DIRECTORY
 int main(int argc, char** argv) {
     try {
         establish_numerical_context({.mpfr_precision_bits = 256});
@@ -775,6 +814,8 @@ int main(int argc, char** argv) {
             molecules<Binary64>();
         } else if (mode == "published" && argc == 3) {
             published<Binary64>(argv[2]);
+        } else if (mode == "published-li3" && argc == 3) {
+            published_li3<Binary64>(argv[2]);
 #if defined(MAHOQC_ENABLE_BINARY128)
         } else if (mode == "binary128") {
             records<Binary128>(false);

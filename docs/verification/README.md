@@ -102,3 +102,7 @@ whole series as the long check `system-binary32_adequacy-full-series`
 `symbolic-system`, and `regression-tools-tests` keep every check and were made
 faster. The run times before and after are in
 [`integrals.md`](integrals.md#test-run-time-2026-12-10).)
+
+On 2026-12-27 the owner added the published ROHF second-order energy of Li3 as
+the long check `cc-rohf-mp2-published-li3`
+([`mp2.md`](mp2.md#rohf-step-2-published)).

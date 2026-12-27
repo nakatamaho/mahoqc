@@ -87,8 +87,9 @@ ctest --test-dir build/dev --output-on-failure
 
 The long checks, the self-checks of the integral oracles (the full one takes
 most of an hour), the Boys function on the full grid of its plan (whose
-references take most of an hour to generate), and the whole binary32 adequacy
-series, carry the CTest label `long` and are registered only in a
+references take most of an hour to generate), the whole binary32 adequacy
+series, the extended symbolic verification of CI and CC, and the published
+ROHF second-order energy of Li3, carry the CTest label `long` and are registered only in a
 build configured with `-DMAHOQC_ENABLE_LONG_TESTS=ON` (default `OFF`), so the
 commands above stay fast. They are run before pushes and at milestone
 checkpoints, and weekly in CI
