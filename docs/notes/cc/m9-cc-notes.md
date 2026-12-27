@@ -42,7 +42,7 @@ conjugations written; ordinary Gaussian bases first. The [design](../../design/c
 says where each is met.
 
 The [roadmap](../../../ROADMAP.md) places density matrices, the Lambda equations
-and gradients in M11, methods beyond CCSD(T) in M19 and EOM-CC in M20.
+and gradients in M11, methods beyond CCSD(T) in M12 and EOM-CC in M13.
 
 <a id="sources-consulted"></a>
 ## Sources consulted
