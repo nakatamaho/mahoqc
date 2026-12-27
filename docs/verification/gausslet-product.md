@@ -1,6 +1,6 @@
 # Verification of G2: product basis and Hamiltonian
 
-Plan of 2026-12-26, accepted by the owner the same day ([owner decisions](../notes/gausslet/g2-product-basis-notes.md#owner-decisions)). Parts A and B are implemented and verified, see the records of [A](#part-a-record) and [B](#part-b-record); parts C and D are not. In the plan all numbers marked *prototype* or *pilot* come from private programs
+Plan of 2026-12-26, accepted by the owner the same day ([owner decisions](../notes/gausslet/g2-product-basis-notes.md#owner-decisions)). Parts A and B are implemented and verified, see the records of [A](#part-a-record) and [B](#part-b-record). Part C is implemented and measured under five [owner decisions](#c-plan) of 2026-12-27, reviewed and [corrected](#c-review) the same day, see its [record](#part-c-record); part D is not implemented. In the plan all numbers marked *prototype* or *pilot* come from private programs
 ([prototype](../notes/gausslet/g2-product-basis-notes.md#prototype), [pilot](../notes/gausslet/g2-product-basis-notes.md#pilot)) and are planning data.
 [Formulation](../formulation/gausslet/product-basis.md), [derivations](../derivations/gausslet/product-basis.md),
 [design](../design/gausslet-product.md). The one-dimensional factors are covered by the [G1 record](gausslet-integrals.md).
@@ -119,7 +119,7 @@ The effect of the sum is added too. It is estimated by the change with $\varepsi
 One electron says nothing about valence shells. The gate for the closed shells stays with G3.
 
 <a id="diagonal-share"></a>
-**The error of the diagonal rule.** [`GPB-EQ-009`](../formulation/gausslet/product-basis.md#gpb-eq-009) by the complete integrals [`GPB-EQ-010`](../formulation/gausslet/product-basis.md#gpb-eq-010).
+**The error of the diagonal rule.** [`GPB-EQ-009`](../formulation/gausslet/product-basis.md#gpb-eq-009) by the complete integrals [`GPB-EQ-010`](../formulation/gausslet/product-basis.md#gpb-eq-010). Sizes, tests and the [points](#c-traps) in which part C reads this plan differently are in its [sample](#c-plan).
 
 1. *The reference itself.* With $n=3$ on each axis all 378 pair densities of 27 functions: every complete integral against high-precision products of one-dimensional four-index panels, with the map inversion and the index loop of the checker. Each of the two refined rules of item 2 is compared on its own, with all stored amplitudes and pairs, so without a cut. With the largest absolute integral $J_{\max}$ of the set and the panel value $J$, the uncertainty of the panel must be at most $\frac14\theta_1(J_{\max}+|J|)$ and the difference at most $\theta_1(J_{\max}+|J|)$, $\theta_1=2^{-30}$.
    This limit is fixed here and does not depend on the spread of the runs, which is recorded apart; a tolerance made from the spread would accept any error of a single run. $\theta_1$ is about $10^{-9}$, small against the errors of $3\times10^{-7}$ hartree to be measured. The first step of part C confirms that the panels reach it.
@@ -144,7 +144,7 @@ $U$ is the sum over **these** evaluations of the absolute factor times the sum o
 | Production, integrals and weights | [`GPB-EQ-107`](../derivations/gausslet/product-basis.md#gpb-eq-107) with the exact products of the stored orbital coefficients as charges | bound under [`GPB-AS-001`](../derivations/gausslet/product-basis.md#gpb-as-001) |
 | Production, arithmetic | [`GPB-EQ-111`](../derivations/gausslet/product-basis.md#gpb-eq-111), for the complete scalar form: the count of the interaction in the [design](../design/gausslet-product.md#rounding) plus **twice** the roundings in one charge, because both legs carry them. That is 4 more for a sum of two squares and 2 for a single product. The positive form uses absolute products in the charges of both legs and the same count in the inflation and its condition. No range loss may remain unaccounted in forming the charges or in the binary128 reductions; otherwise the bound is withheld. The underflow allowance of the action holds for one component: for the scalar form add up the components weighted by upper bounds of the absolute outer charges, before the inflation and once more after it. Final inner products and the assembly of [`GPB-EQ-009`](../formulation/gausslet/product-basis.md#gpb-eq-009) in binary128, their rounding is recorded | bound under the count |
 
-$I^+$ is one more evaluation, with $|F|$ in place of $F$. It has only positive terms, and since only its size matters a sum with $\varepsilon=10^{-2}$ and the coarse rule are enough. The change of the kernel is not contained; it belongs to the [rest](gausslet-integrals.md#attribution).
+$I^+$ is one more evaluation, with $|F|$ in place of $F$. It has only positive terms, and since only its size matters the coarse rule is enough. (The first text also allowed a sum with $\varepsilon=10^{-2}$; part C does not use it, see [point 2](#c-traps).) The change of the kernel is not contained; it belongs to the [rest](gausslet-integrals.md#attribution).
 The lost charge is printed and enters no number. $|\Delta E_{\rm d}|+U$ is an **estimated** upper magnitude and no guarantee: the quadrature part is empirical.
 
 *Rule.*
@@ -246,6 +246,94 @@ Entered on 2026-12-26 before the tests were written, from a private cost pilot (
 $\pi\delta_{\mathbf i\mathbf k}/\tau_{\rm b}^2-\pi T_{\mathbf i\mathbf k}/(4\tau_{\rm b}^4)$ with the kinetic matrix $T$, from $e^{\Delta/(4\tau^2)}$ to first order; without its second term the divided diagonal is wrong by $10^{-6}$.
 
 *Densities.* Closed shells of the lowest roots of $h$: one for He and H2, two for Be and LiH, even on the axes of symmetry. No self-consistency, since only the size of the fields is judged.
+
+<a id="c-plan"></a>
+## Part C: sample and decisions
+
+Entered on 2026-12-27 before the final runs, from a first version of the test program and its cost pilot (Pi, Claude Opus 5.6; planning data). **The limits that part C adds were therefore set with pilot values known.** No frozen limit changes: 0.4 mEh, $\theta_1$, $\theta$, $2^{-60}$ in $u$, 2 GiB, 30 minutes.
+
+**Owner decisions of 2026-12-27.** Part C was implemented under them while they were proposals; the owner accepted all five the same day, the first four before the last runs of the implementation had ended and the fifth after them. Each stands at one place of the [checker](../../tools/symbolic/complete_gausslet.py) or of `CMakeLists.txt` and is easy to change.
+
+1. **(owner)** *Mutation of the weights.* The gate must be exceeded with the weights of the neighboring site **farther from the nucleus** on $x$. With those of the next site $k+1$ the first-order change cancels between the two sides of the nucleus: the pilot found 0.019 mEh for He at $\gamma=0.28$. For $k+1$ the error must differ from the right one by more than $10\,U$. Both are required of the total of every system and $\gamma$ (`judge`); the changes of the single integrals are recorded.
+2. **(owner)** *Sizes.* The smaller ones of the table below for fine (a) and (b), if item 2 passes with them for all four systems (`RULES`).
+3. **(owner)** *Item 1* on the sets S and G with all 95 terms, split into tests; in addition the identities for the contraction, and a given short sum for the severe cuts.
+4. **(owner)** *CI.* All tests of full size are `long`, need binary128 and a Release build, and run locally. No CI job has this combination. `small` and `rules` run in every build, `rule` too, but as `long` with sanitizers. The workflow is unchanged.
+5. **(owner)** *Processes.* One process for each rule in place of one for each integral, see [point 7](#c-traps). The [review](#c-review) added a third process for each integral, for $I^+$ and the independent evaluation. The owner accepted this too, after the final run, which already had this form.
+
+**Rules.** W652, one stage, unit width, amplitudes $|m|\le80$, pairs $|\mathbf m-\mathbf m'|^2\le144$, binary64 with binary128 for amplitudes, positions and last sums.
+
+| Rule | Nodes in $u$ | Nodes in the scaled distance | Cutoff exponent | Switch, sites |
+| --- | --- | --- | --- | --- |
+| (a), coarse | 12 for each site | step $\frac13$ | 45 | 0.25 |
+| (a), fine | 20 for each site | step $\frac15$ | 52 (pilot: 60) | 0.25 |
+| (b) | panels of half a site, 12 points | unit panels, 10 points (pilot: 14) | 64 (pilot: 80) | 0.45 |
+
+**Sets.** *S*: charge 2 at the origin, *G*: charge 2 at $(0.125,-0.25,0.5)$ and 1 at $(1.25,0.5,-1)$; both $3^3$ functions with the sites $-1..1$ and $\gamma=0.28$. S has one even map, G three with different distances. (The pilot had the second nucleus of G at $y=0.875$, as S2 of part B. The distances on $x$ and $y$ are then equal, the maps differ by a translation only, and an exchange of $P^x$ and $P^y$ is invisible.) *D*: S with the sites 0 and 1 on $z$, 18 functions. *Given sum*: the six stored exponents of He 5 with own weights, for which $rS(r)\le0.89$ and $S(0)=14.25$.
+
+| Test `gausslet-complete-` | Content | Terms | Registered |
+| --- | --- | --- | --- |
+| `begin` | starts a run: removes the records of the last one and writes a new token, which all later records carry. It makes no measurement, and the limits of time and memory below do not apply to it | – | with every other test, as its fixture |
+| `small` | D: contraction, folding, independent evaluation, severe cuts, elements, map, diagonal rule with stored panels of G1 as factors, [`GPB-EQ-009`](../formulation/gausslet/product-basis.md#gpb-eq-009) from its definition with two different densities, difference of two positions | 6, given | default, every build |
+| `rules` | the rules for gate and value and [`GPB-EQ-113`](../derivations/gausslet/product-basis.md#gpb-eq-113) on made-up numbers, changed records and answers, tests that fail or end early, refusals of the probe, charge roundings on one site | 1 and 6, given | default, every build |
+| `rule` | the diagonal rule of `small` with the pair factors of production | the same | default, with sanitizers `long` |
+| `panels-s-0`, `panels-g-0` to `-2` | item 1, one axis each: panels and the three rules, all stored amplitudes ($\lvert m\rvert\le272$) | 95 | `long`, 4 processes |
+| `pairs-s`, `pairs-g` | item 1: all 71631 integrals of the 378 densities from these | 95 | `long` |
+| `contraction-s`, `-g` | arrays of three dimensions against products of the axes, cut at 24; S also folded; G here with 3, 2 and 4 sites, so that no two axes can be exchanged | 95 | `long` |
+| `cuts-s`, `-g` | [`GPB-EQ-113`](../derivations/gausslet/product-basis.md#gpb-eq-113) for 60 cuts against all stored amplitudes | 6, given | `long` |
+| `nodes-SYSTEM-GAMMA` | the map at the nodes, He, H2, Be, LiH at 0.28 and 0.35 | – | `long` |
+| `sample-SYSTEM-GAMMA-AXIS` | item 2, both $\gamma$, each distinct axis | 10 exponents | `long`, 4 processes |
+| `two` | item 3 | 95 | `long` |
+| `share-SYSTEM-GAMMA-INTEGRAL-steps` | item 4: one evaluation with both sizes of rule (a), the cuts and the diagonal rule, 20 tests | 95 | `long` |
+| `share-SYSTEM-GAMMA-INTEGRAL-panels` | the same evaluation by rule (b), 20 tests | 95 | `long` |
+| `share-SYSTEM-GAMMA-INTEGRAL-sizes` | $I^+$ and the [independent evaluation](#c-samples), 20 tests | 95 | `long` |
+| `total-SYSTEM-GAMMA` | every term of the rules against the independent evaluation, $U$, [`GPB-EQ-009`](../formulation/gausslet/product-basis.md#gpb-eq-009), gate and verdict from the records of `share`; needs the records of `small`, `rules`, `rule`, `contraction`, `cuts`, `pairs` and of `nodes` and `sample` of the system | – | `long` |
+
+`long` here means: Release, binary128, without sanitizers. (`rule` is `long` with sanitizers.)
+
+<a id="c-records"></a>
+**Records.** Each test has **one record. It is written after all its checks and limits**, and holds the completion (parts, time, memory) together with the data for other tests, if there are any (`share`, `panels`). So there are no data of a test that failed, was stopped or exceeded a limit; an earlier record is removed before the test begins. Every reader tests the completion first.
+A record also holds its question, that is the name of the test and, with data, all commands of the probe, further the token of the run, a hash of all programs and a digest of the content. The hash covers the contents of the probe, the line, the stored panels and the checker with every module of the repository it loads, but only the version numbers of the interpreter and of mpmath. Digest and hash find stale and damaged records; they are no protection against intent. A record is written in one step under its name, and only if the same run and programs are still present. The reader forms the question again. For an evaluation it also needs every field by its name, as often as the system, density and rules require, each in its domain; what follows from the request (weights, volume, omitted pairs, alias bound, counts) is formed again. The same function tests before writing. Whatever does not fit is **unresolved**, and no verdict is given; integrals that were read before it may be printed already.
+Only one invocation of CTest can use a build folder at a time, because `begin` removes the records of the other one. Within one invocation the tests may run in parallel.
+
+**End of a test.** Every comparison with a numerical limit is counted by its label. A part ends only if exactly the expected number was made, and a test only with all its parts. The expected numbers come from this plan: the ten terms of item 2, for example, are found a second time by counting the sharp nodes of each term, and the distinct axes from the request. More than 2 GiB or more than 1740 s, both before any rounding, is **unresolved** for every test of part C except `begin`, as is a missing record or a refusal by a bound. The memory is an estimate from the peaks that Linux reports: the checker plus its largest child, times the number of children that can run together (at least three in `panels` and `sample`). The test then fails with the status 3, a fault with the status 1. If CTest itself ends a test at 1800 s, it is a failure without a status, and its record is missing.
+
+<a id="c-samples"></a>
+**Independent evaluation at full size.** The two rules share the pair density $D$, the folding, the contraction and the last sum, so an error there is seen by none of the three runs. Each integral is therefore evaluated once more in another way, for each of the 95 terms. The orbitals are summed from the stored amplitudes, $|m|\le80$, at the middles of steps of $\frac18$ in $u$ up to 10 sites beyond the last one, and multiplied. This density is integrated with the Gaussian axis by axis: where $\kappa/\sqrt{2\zeta}>1/\sqrt8\approx0.354$ by the same nodes, otherwise by steps of $\frac14$ in the scaled distance up to $\frac{25}4$, with the density between the nodes from $\frac{\sin\pi t}{\pi t}e^{-t^2/60}$ and 48 nodes on each side.
+It uses the map, the amplitudes and the matrix product of `linalg`, but neither [`GPB-EQ-110`](../derivations/gausslet/product-basis.md#gpb-eq-110) nor the factors, folding or contraction of the rules. Every term of all three runs must agree with it within $2^{-40}\min\{A^2,(\pi/\zeta)^{3/2}\int\rho^2\}$, $A=\int|\rho|$. The braces hold an upper value of the term for $|\rho|$; both integrals in it are evaluated with the same nodes. The limit is meant for the $\gamma$ of the measurement: in a trial with LiH at $\gamma=0.6$ the largest differences from the samples were $1.6\times10^{-11}$ of that value for rule (b), at an exponent near 3.4, and $4\times10^{-12}$ for the fine rule (a), at one near 7.8. Both exceed the limit, so `total` would fail there. The likely cause, not tested separately, is that the panels and steps in the scaled distance then reach a nucleus. The weights of the sum and the last sum over the terms are the checker's own. All terms together may thus differ by less than $10^{-7}$ mEh, a hundredth of the smallest total to be measured.
+
+**Exponents and weights.** The checker takes the step $h$ from the first and the last regular exponent and requires that it is the largest one of [`CGS-EQ-102`](../derivations/gausslet/mapped-integrals.md#cgs-eq-102), up to the reserve of $128\epsilon$ of G1. The node range and all 95 exponents and weights are formed from [`CGS-EQ-001`](../formulation/gausslet/mapped-integrals.md#cgs-eq-001), and $rS(r)=1$ is tested at 101 distances. This is done in every test that uses the sum.
+
+**Limits that part C adds.**
+
+| Compared | Limit |
+| --- | --- |
+| Contraction against products of axes; folded against complete arrays; [`GPB-EQ-009`](../formulation/gausslet/product-basis.md#gpb-eq-009) from one density against all pairs; charge of the pair density of a small set | $2^{-44}$ of the sum of absolute terms; for the folded charge of that sum plus 1, because the charge of two orthogonal orbitals vanishes |
+| Norms $t_a$ of the omitted amplitudes against an own sum | $2^{-20}$, relative, plus $2^{-46}$, because the norm is zero without a cut |
+| Largest change by a severe cut | at least 0.05 of [`GPB-EQ-113`](../derivations/gausslet/product-basis.md#gpb-eq-113), so that the bound is tested; and at least one change above the bound without $\Lambda'$, without the first leg and without the second |
+| Terms of the rules against the independent evaluation; the same on small sets | $2^{-40}$ of an upper value of the absolute term |
+| Exponents and weights of the sum; $rS(r)$ against 1 | $8\epsilon$; $\varepsilon(1+(r/R_{\max})^5)+\operatorname{erfc}(r\tau_+)+2^{-44}$ |
+| Item 2, coarse rule (a), because $I^+$ uses it | $\theta$, as for the refined rules |
+| Error **shared** by all three rules (the smallest, if all have one sign), items 1 and 2 | $\frac1{256}$ of $\theta_1$ or $\theta$, plus the uncertainty of the panels |
+| Density of the map; place $x+v/\sqrt\zeta$ of the inner nodes | $2^{-60}$, relative and in $u$ |
+| The map in `small` without binary128 | $2^{-44}(1+\lvert u\rvert)$ |
+| Elements of the factors in `small`, panels in binary64 | that of item 2 |
+| Diagonal rule in `small` and `rule` against stored panels | $2^{-36}$ of the sum of absolute terms |
+| Charge of the density at full size | $\Lambda$ of [`GPB-EQ-113`](../derivations/gausslet/product-basis.md#gpb-eq-113), plus metric and $2^{-40}$ |
+| Terms and elements in item 2 | exactly the ten terms of [point 6](#c-traps) on each axis; for each 20 different places and the largest element of each rule |
+| Largest effect of an error of item 2 in every element of the coarse rule on $I^+$ | the reserve $2^{-20}I^+$ ([point 2](#c-traps)) |
+| Item 3: residual; both quadratures | $10^{-8}$ hartree; $10^{-9}$ hartree |
+
+<a id="c-traps"></a>
+**Points in which the pilot found the plan unclear or wrong.**
+
+1. *Weights of a neighboring site.* The wording above ("those of a neighboring site") cannot hold for He at 0.28, although the program is right. Decision 1.
+2. *$I^+$ with a tolerance of $10^{-2}$ is no upper value;* for LiH it came out below the integral itself. A factor of 1.03, derived from the bounds of both sums and used in the first version, was none either: these bounds hold up to $R_{\max}$ only, while the products of Gaussians reach everywhere. The ratio of the two sums is 1.048 at 150 bohr and more than 1.8 at 300 bohr. $I^+$ is now evaluated with the **sum of the measurement**. Then no kernel is replaced, and no mass outside $R_{\max}$ and no contact term has to be charged. Since $|D_{\mathbf a}|\le D^+_{\mathbf a}$ and all elements of $\hat P$ are positive, each term of $I^+$ is at least the magnitude of that of the integral, which `total` tests.
+   The checker multiplies by $1+2^{-20}$. This covers the roundings and an error of $\theta$ in each element of the coarse rule, with the floor $P_{\max}/n_{\rm p}$: in units of the squared integral of a Gaussian no element exceeds one, so all products with a floor change $I^+$ by at most $S(0)C^2[\prod_i(1+\theta+\theta/n_i)-(1+\theta)^3]$, with the charge $C$ of $D^+$ and the numbers $n_i$ of products on the axes, and the others by at most $((1+\theta)^3-1)$ of the exact value. `total` tests this for each integral. That the elements are so accurate rests on the sample of item 2, which the coarse rule must now pass as well. $I^+$ is an upper value under this condition, and not a certified one.
+3. *Item 1 without a cut does not contain the contraction,* because complete arrays would have $1101^3$ elements. The products of axes test the factors, the identities the contraction. A mutation of a contraction must therefore fail in `contraction` or `small`, not in `pairs`.
+4. *Severe cuts with 95 terms test nothing:* $S(0)\approx5\times10^4$ makes the bound 4000 times too wide or more. The given sum and orbitals without fast changes bring the largest quotient to 0.2 and more, and the test shows that both legs and $\Lambda'$ are needed. It does not show this for $S(0)\Lambda\Lambda$: no cut that was tried exceeds the bound without it. That term is tested in `rules` on made-up exact numbers, as the mixed difference of the bound in both losses. This tests the program, not that the term is necessary.
+5. *Map "at every node".* All outer nodes. The inner nodes of sharp Gaussians are millions of evaluations of the same function; every 997th for four exponents is compared, with its place. The density had no limit; it is $2^{-60}$, relative.
+6. *"Next to both switches".* The switch depends on the density at the node, so each rule changes over a range of exponents. Taken are the terms on both sides of the two ends of this range, for both switches.
+7. *Time.* The pilot needed 1220 s for the largest evaluation of LiH with all runs in one process. With 16 tests at a time and other load on the host the same took more than the limit of 1740 s, and all four integrals of LiH at 0.28 were *unresolved* ([record](#c-time)). Two changes followed, without a change of a limit or of a size: larger blocks in the contraction, which read the density less often, and **one process for each rule**, in place of the one process of the [parts](#parts); the review added the third. No sum over exponents is divided. The limits hold for the development host only.
 
 <a id="part-a-record"></a>
 ## Part A record
@@ -642,3 +730,194 @@ Tests of part B above 10 s in at least one build, in s; a dash where the test is
 *MPFR with sanitizers* runs the condition on the weights and the declared errors, by decision 3. The numbers at the end of the range (`products`, `lost`, `dense`) are slow there, and `order` needs a larger basis; they run in Release only, as in part A.
 
 *Not covered by part B:* the error of the diagonal rule, charges of self-consistent orbitals, other banks, the effect of a finer sum on an energy. [`GPB-EQ-108`](../derivations/gausslet/product-basis.md#gpb-eq-108) was evaluated for single elements only. CI has not run this part.
+
+<a id="part-c-record"></a>
+## Part C record
+
+2026-12-27, AI assistance: Pi, Claude Opus 5.6. The [probe](../../modules/gausslet_product/tests/test_complete.cpp) with the [complete integrals](../../modules/gausslet_product/tests/complete.hpp) prints numbers only; the [checker](../../tools/symbolic/complete_gausslet.py) owns the expected values, the gate and the verdicts. Test code only: no header of the library and no frozen limit was changed. Sets, sizes, tests and own limits are in the [sample](#c-plan).
+All results below hold under the five owner decisions named there. Reviewed the same day by Pi, GPT 6.3 Astra; judged and [corrected](#c-review) by Pi, Claude Opus 5.6; checked again and [corrected a second time](#c-recheck) by the same two. All numbers of this record, those of the *finding on the way* and of the comparison of parts A and B excepted, are from the full run after the first corrections. The later ones change tests and records but no measured number: the full run with the final code gives the same eight totals and verdicts in the digits printed here, and its times and counts are entered below.
+
+**Error of the diagonal rule**, [`GPB-EQ-009`](../formulation/gausslet/product-basis.md#gpb-eq-009) for the lowest one-electron orbitals, in mEh. The gate is $|\Delta E_{\rm d}|+U\le0.4$.
+
+| System | $\gamma$ | $\Delta E_{\rm d}$ | Coulomb | Exchange | $U$ | $\lvert\Delta E_{\rm d}\rvert+U$ | Quoted as | With the weights of the farther site | With those of the next site |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| He | 0.28 | $2.25\times10^{-5}$ | $4.50\times10^{-5}$ | $-2.25\times10^{-5}$ | $6.9\times10^{-7}$ | $2.32\times10^{-5}$ | value | −241 | 0.0189 |
+| He | 0.35 | $2.11\times10^{-4}$ | $4.22\times10^{-4}$ | $-2.11\times10^{-4}$ | $6.9\times10^{-7}$ | $2.12\times10^{-4}$ | value | −282 | −7.09 |
+| H2, 1.4 bohr | 0.28 | $1.04\times10^{-5}$ | $2.08\times10^{-5}$ | $-1.04\times10^{-5}$ | $2.8\times10^{-7}$ | $1.07\times10^{-5}$ | value | −141 | −3.26 |
+| H2, 1.4 bohr | 0.35 | $9.89\times10^{-5}$ | $1.98\times10^{-4}$ | $-9.89\times10^{-5}$ | $2.6\times10^{-7}$ | $9.91\times10^{-5}$ | value | −164 | −9.65 |
+| Be | 0.28 | $-1.91\times10^{-4}$ | $2.28\times10^{-5}$ | $-2.14\times10^{-4}$ | $2.2\times10^{-5}$ | $2.13\times10^{-4}$ | value | −1290 | 31.8 |
+| Be | 0.35 | −0.00136 | $3.93\times10^{-4}$ | −0.00175 | $1.8\times10^{-5}$ | 0.00138 | value | −1522 | 21.1 |
+| LiH, 3.015 bohr | 0.28 | $2.33\times10^{-5}$ | $5.73\times10^{-5}$ | $-3.41\times10^{-5}$ | $1.1\times10^{-5}$ | $3.39\times10^{-5}$ | value | −963 | 20.9 |
+| LiH, 3.015 bohr | 0.35 | $2.69\times10^{-4}$ | $6.02\times10^{-4}$ | $-3.33\times10^{-4}$ | $8.4\times10^{-6}$ | $2.78\times10^{-4}$ | value | −1134 | 10.3 |
+
+All eight pass the gate, by a factor of 290 or more, and no system is unresolved. The estimated upper magnitude is no guarantee, because the quadrature part of $U$ is empirical. The orbitals are not self-consistent; G3 repeats the measurement with its own.
+
+For Be the total is negative and the largest of all, $1.4\times10^{-3}$ mEh at 0.35. Most of it is the exchange integral of 2s with itself. The prototype had about $3\times10^{-4}$ mEh or less with self-consistent orbitals; the 2s orbital here is that of one electron in the field of the bare nucleus.
+
+**The evaluations**, $(\rho|\rho)$ with $\rho=\sum_af_a^2$ and $(ab|ab)$, orbitals numbered from 1. Parts of $U$ in mEh, before the factors of [`GPB-EQ-009`](../formulation/gausslet/product-basis.md#gpb-eq-009).
+
+| System, $\gamma$ | Integral | Complete, hartree | Diagonal less complete, mEh | $U$ | Cuts | Quadrature | Arithmetic | Integrals and weights | Action |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| He, 0.28 | $(\rho\vert\rho)$ | 1.249971426738 | $2.25\times10^{-5}$ | $6.9\times10^{-7}$ | $1.4\times10^{-7}$ | $1.1\times10^{-7}$ | $2.3\times10^{-8}$ | $4.1\times10^{-7}$ | $5.0\times10^{-10}$ |
+| He, 0.35 | $(\rho\vert\rho)$ | 1.249878777376 | $2.11\times10^{-4}$ | $6.9\times10^{-7}$ | $1.4\times10^{-7}$ | $1.1\times10^{-7}$ | $1.9\times10^{-8}$ | $4.2\times10^{-7}$ | $3.9\times10^{-10}$ |
+| H2, 0.28 | $(\rho\vert\rho)$ | 0.780872168861 | $1.04\times10^{-5}$ | $2.8\times10^{-7}$ | $8.8\times10^{-8}$ | $6.8\times10^{-8}$ | $1.3\times10^{-8}$ | $1.1\times10^{-7}$ | $5.5\times10^{-10}$ |
+| H2, 0.35 | $(\rho\vert\rho)$ | 0.780838429927 | $9.89\times10^{-5}$ | $2.6\times10^{-7}$ | $8.8\times10^{-8}$ | $6.8\times10^{-8}$ | $1.1\times10^{-8}$ | $9.0\times10^{-8}$ | $4.3\times10^{-10}$ |
+| Be, 0.28 | $(\rho\vert\rho)$ | 4.780394137793 | $1.14\times10^{-5}$ | $7.2\times10^{-6}$ | $8.5\times10^{-7}$ | $4.2\times10^{-7}$ | $9.8\times10^{-8}$ | $5.9\times10^{-6}$ | $2.2\times10^{-9}$ |
+| Be, 0.28 | $(11\vert11)$ | 2.499940802075 | $4.74\times10^{-5}$ | $5.4\times10^{-6}$ | $2.8\times10^{-7}$ | $2.2\times10^{-7}$ | $5.1\times10^{-8}$ | $4.8\times10^{-6}$ | $1.2\times10^{-9}$ |
+| Be, 0.28 | $(12\vert12)$ | 0.087788943771 | $-2.24\times10^{-5}$ | $7.0\times10^{-7}$ | $2.0\times10^{-7}$ | $2.2\times10^{-8}$ | $5.1\times10^{-9}$ | $4.8\times10^{-7}$ | $1.1\times10^{-10}$ |
+| Be, 0.28 | $(22\vert22)$ | 0.601519766789 | $2.11\times10^{-4}$ | $3.1\times10^{-7}$ | $1.4\times10^{-7}$ | $5.3\times10^{-8}$ | $1.2\times10^{-8}$ | $1.0\times10^{-7}$ | $2.8\times10^{-10}$ |
+| Be, 0.35 | $(\rho\vert\rho)$ | 4.779755581611 | $1.96\times10^{-4}$ | $6.1\times10^{-6}$ | $8.5\times10^{-7}$ | $4.2\times10^{-7}$ | $8.1\times10^{-8}$ | $4.8\times10^{-6}$ | $1.7\times10^{-9}$ |
+| Be, 0.35 | $(11\vert11)$ | 2.499745488616 | $4.55\times10^{-4}$ | $4.4\times10^{-6}$ | $2.8\times10^{-7}$ | $2.2\times10^{-7}$ | $4.2\times10^{-8}$ | $3.9\times10^{-6}$ | $8.9\times10^{-10}$ |
+| Be, 0.35 | $(12\vert12)$ | 0.087778457502 | $-1.85\times10^{-4}$ | $6.1\times10^{-7}$ | $2.0\times10^{-7}$ | $2.2\times10^{-8}$ | $4.2\times10^{-9}$ | $3.8\times10^{-7}$ | $8.7\times10^{-11}$ |
+| Be, 0.35 | $(22\vert22)$ | 0.601366899342 | 0.00167 | $2.9\times10^{-7}$ | $1.4\times10^{-7}$ | $5.3\times10^{-8}$ | $1.0\times10^{-8}$ | $8.3\times10^{-8}$ | $2.2\times10^{-10}$ |
+| LiH, 0.28 | $(\rho\vert\rho)$ | 3.645395853193 | $2.87\times10^{-5}$ | $3.6\times10^{-6}$ | $6.1\times10^{-7}$ | $3.2\times10^{-7}$ | $7.2\times10^{-8}$ | $2.6\times10^{-6}$ | $3.0\times10^{-9}$ |
+| LiH, 0.28 | $(11\vert11)$ | 1.874596826041 | $2.63\times10^{-5}$ | $2.7\times10^{-6}$ | $2.1\times10^{-7}$ | $1.6\times10^{-7}$ | $3.7\times10^{-8}$ | $2.3\times10^{-6}$ | $1.5\times10^{-9}$ |
+| LiH, 0.28 | $(12\vert12)$ | 0.036208200647 | $-1.78\times10^{-6}$ | $2.4\times10^{-7}$ | $1.4\times10^{-7}$ | $1.0\times10^{-8}$ | $2.3\times10^{-9}$ | $8.7\times10^{-8}$ | $9.4\times10^{-11}$ |
+| LiH, 0.28 | $(22\vert22)$ | 0.628489435787 | $1.13\times10^{-5}$ | $2.5\times10^{-7}$ | $9.5\times10^{-8}$ | $5.5\times10^{-8}$ | $1.2\times10^{-8}$ | $8.4\times10^{-8}$ | $5.1\times10^{-10}$ |
+| LiH, 0.35 | $(\rho\vert\rho)$ | 3.645180340774 | $3.01\times10^{-4}$ | $2.9\times10^{-6}$ | $6.1\times10^{-7}$ | $3.2\times10^{-7}$ | $5.9\times10^{-8}$ | $1.9\times10^{-6}$ | $2.2\times10^{-9}$ |
+| LiH, 0.35 | $(11\vert11)$ | 1.874472809252 | $2.57\times10^{-4}$ | $2.1\times10^{-6}$ | $2.1\times10^{-7}$ | $1.6\times10^{-7}$ | $3.1\times10^{-8}$ | $1.7\times10^{-6}$ | $1.1\times10^{-9}$ |
+| LiH, 0.35 | $(12\vert12)$ | 0.036203387263 | $-1.50\times10^{-5}$ | $2.2\times10^{-7}$ | $1.4\times10^{-7}$ | $1.0\times10^{-8}$ | $1.9\times10^{-9}$ | $6.3\times10^{-8}$ | $7.1\times10^{-11}$ |
+| LiH, 0.35 | $(22\vert22)$ | 0.628468826058 | $1.06\times10^{-4}$ | $2.2\times10^{-7}$ | $9.5\times10^{-8}$ | $5.5\times10^{-8}$ | $1.0\times10^{-8}$ | $6.1\times10^{-8}$ | $3.8\times10^{-10}$ |
+
+- *Quadrature.* The three runs agree within $4\times10^{-15}$ hartree in every evaluation. This part of $U$ is therefore the fixed allowance $6\theta I^+$.
+- *Independent evaluation.* All 95 terms of all three runs agree with the [samples of the density](#c-samples) within 0.0049 of the limit, and the 20 integrals from the samples alone with those of rule (a) within $1.4\times10^{-11}$ mEh. In the total of a system all limits together are at most $2.6\times10^{-8}$ mEh, and at most about $8\times10^{-4}$ of the error that is measured (LiH at 0.28).
+- *Lost charge:* at most $10^{-11}$. It enters no number.
+- *Analytic side* (item 5). The complete self-repulsion of 1s less $\frac58Z$ is −0.0286 mEh for He at 0.28 and −0.1212 mEh at 0.35, for the 1s orbital of Be −0.0592 and −0.2545 mEh. This is the basis error of the orbital, 560 to 1270 times the error of the diagonal rule for the same integral.
+- *Wrong weights.* For He at 0.28 the weights of the next site change the error to 0.019 mEh only, below the gate, as the pilot had found, but this is 27000 times $U$ away from the right value. With those of the site farther from the nucleus every total exceeds the gate by a factor above 350.
+
+**The reference itself.** Largest ratio of an error to its limit.
+
+| Check | Result |
+| --- | --- |
+| Item 1, S and G, 71631 integrals each: rule (a), fine; (b) | $3.9\times10^{-7}$; $1.9\times10^{-7}$ of $\theta_1$; largest differences $4\times10^{-14}$ hartree |
+| – uncertainty of the panels | 0.0101 of a quarter of $\theta_1$ ($2.4\times10^{-10}$ hartree, nearly all of it the bound of the omitted sites) |
+| – error shared by the three rules | $1.9\times10^{-5}$ of the own limit |
+| Item 2, 12 axes, 10 exponents, 20 to 22 elements, 2433 in all: rule (a), coarse; (a), fine; (b) | $7.8\times10^{-5}$; $6.3\times10^{-5}$; 0.0101 of $\theta$ |
+| – exponents for which two rules find the largest element at two places | 13 of 20 for H2 on $z$, none elsewhere |
+| – uncertainty of the panels; shared error | 0.0051 of a quarter of $\theta$; 0.0070 of the own limit |
+| Map, 68792 outer and 28555 inner nodes: $u$; density; place of the inner nodes | $3.4\times10^{-14}$; $2.2\times10^{-9}$; $3.1\times10^{-15}$ of $2^{-60}$ |
+| Exponents and weights of the sum; $rS(r)$ against 1 | 0.28; 0.999, because the alias bound is reached |
+| Terms against the independent evaluation at full size; charge | 0.0049; 0.0018 |
+| The same on small sets, 95 terms: against products of axes; even densities | 0.0014; $3.3\times10^{-4}$ |
+| Errors of the factors of $I^+$ against its reserve of $2^{-20}$, 20 integrals ([second correction](#c-recheck), on the records of the full run after the first corrections) | 0.0080 |
+| Contraction against products of axes, each of 95 terms, S; G | 0.026; 0.013 |
+| Folded against complete arrays, 95 terms: integral; $I^+$; charge | $1.6\times10^{-4}$; $9.4\times10^{-4}$; $1.9\times10^{-7}$ |
+| Severe cuts: change / [`GPB-EQ-113`](../derivations/gausslet/product-basis.md#gpb-eq-113), S; G | 0.276; 0.253. One leg cut and the other not, both ways: 0.18 to 0.26. A cut at 3 raises the norm of an orbital by up to 24 % |
+| Norms of the omitted amplitudes; norm of the amplitudes; charge of a small pair density | $2.0\times10^{-10}$; 0.0085; $8.8\times10^{-4}$ |
+| Charge of the absolute amplitudes of two functions | 0.0077 |
+| Charge of the density at full size | 0.12 |
+| Roundings of the charges on one site, sum of two squares | the error is 13.7 roundings; counted are 15, with the charge on one leg only it would be 13. For a single product no error above the smaller count was found, because the count has a reserve |
+| Diagonal rule against stored panels, given factors; factors of production | $1.5\times10^{-6}$; $5.3\times10^{-5}$ |
+| [`GPB-EQ-009`](../formulation/gausslet/product-basis.md#gpb-eq-009) from one density against all $(aa\vert bb)$ and $(ab\vert ab)$ | $7.0\times10^{-4}$ |
+
+**Two electrons** (item 3). He with 125 functions in all pairs, lowest singlet: 426.555601 hartree with the diagonal rule and 426.565986 with the complete integrals, difference −10.4 mEh; residuals below $10^{-8}$ hartree, both quadratures equal in all printed digits. The set spans a tiny box, hence the high energy. The number shows only that both Hamiltonians can be compared for a correlated state.
+
+<a id="c-time"></a>
+**Time and memory.** GCC Release, one thread for each `share` test, 16 tests at a time, host with other load (32 cores with 64 threads, load average about 30). Final code, times of the whole tests. At most 0.86 GiB for one test of `share`.
+
+| Evaluation | Rule (a), both sizes, diagonal rule, s | Rule (b), s | $I^+$ and independent evaluation, s |
+| --- | --- | --- | --- |
+| He, 0.28 | 350 | 243 | 266 |
+| He, 0.35 | 250 | 208 | 198 |
+| H2, 0.28 | 606 | 505 | 462 |
+| H2, 0.35 | 448 | 409 | 295 |
+| Be, 0.28 | 476 to 500 | 324 to 344 | 410 to 441 |
+| Be, 0.35 | 338 to 372 | 255 to 272 | 265 to 291 |
+| LiH, 0.28 | 749 to 790 | 599 to 623 | 668 to 697 |
+| LiH, 0.35 | 484 to 562 | 437 to 483 | 350 to 422 |
+
+*A finding on the way* (first implementation). The pilot had measured 1220 s for the summed density of LiH at 0.28 with all three runs in one process, next to checker processes that use little memory. With 16 such tests at a time and more load from other jobs all four integrals of LiH at 0.28 reached the limit of 1740 s and were reported as **unresolved**, H2 took 1591 s and Be up to 1268 s. The contraction was limited by the memory: 16 copies of it took 4.6 s for each term of LiH, against 2.9 s with larger blocks. Larger blocks and one process for each rule solved this. Sizes, cuts and limits are the same. For He at 0.35, which was compared, the complete integrals before and after agree in the 16 printed digits.
+
+**Parts A and B are unchanged.** The solver for the lowest roots moved from the probe of parts A and B to a [header](../../modules/gausslet_product/tests/solver.hpp) that both probes use. The probes before and after got the same input from both checkers: with GCC Release 178 runs with binary32 and 64, 48 with binary128 and 47 with MPFR-256, 359 MB; with Clang Release 168 runs with binary32 and 64, 302 MB. These are all tests `gausslet-product-*` with a precision in their name. All outputs agree in every byte.
+
+**Mutations.** 113 faults on scratch copies of the final code, built with GCC and `-O2`: those of the first implementation, as far as their code still exists, and new ones for each correction. All but one are caught. A run stops at its first failing check, which is named here; without another name it belongs to the default tests `small` and `rules`.
+
+| Fault | Failed check, error / limit |
+| --- | --- |
+| Factor $e^{-\lvert\mathbf m-\mathbf m'\rvert^2/(4\rho_s^2)}$ missing | contraction against products of axes, $1.5\times10^{13}$; with that check switched off the charge of the pair density, $1.4\times10^{12}$ |
+| Loss counted on the second leg only; on the first only; $S(0)\Lambda\Lambda$ left out | [`GPB-EQ-113`](../derivations/gausslet/product-basis.md#gpb-eq-113) on made-up numbers, at least $5\times10^{11}$; the two legs also by the change by a cut, see [above](#c-traps) |
+| $\Lambda'$ omitted; its sum wrong | change by a cut, 1.37; own sum of the omitted pairs |
+| One result of the fine rule (a) changed by $2^{-20}$ on the diagonal | item 1, 378 (set S) |
+| Roundings of the charge counted on one leg | count; with the counts switched off the actual error on one site, 1.05 |
+| Exchange with the sign of the Coulomb part, for one or two orbitals; its factor for $a<b$ halved | assembly on made-up numbers |
+| Weights of a neighboring site | the table above |
+| *Contraction:* $P^x$ and $P^y$ exchanged, $P^x$ on both axes, amplitudes of two axes exchanged | `contraction-g`: the first ends the probe with a memory fault, the others 21 (in the first term, where the factors are nearly equal) and $1.2\times10^{19}$ |
+| Slices above the diagonal counted once, or twice for two densities; two densities taken as one; last block left out; zeros skipped too early at either end; slices shifted | contraction, at least $2\times10^{10}$ |
+| Zero ranges of a sharp factor too narrow, or written to the wrong rows | `contraction-s`, at least $5\times10^{11}$ |
+| *Folding:* first column doubled, difference in place of the sum, wrong number of copies, wrong row, odd in place of even | term of $I^+$ too large; folded against complete arrays, at least $1.3\times10^{11}$ |
+| *Density:* one half space only; the two orbitals not exchanged; last pair at the cut lost | contraction, at least $4\times10^9$; charge, $5\times10^{10}$ |
+| *$I^+$:* signed values; every term too small, or a common factor $1+2^{-26}$ in the density | domain and size of the terms; sum over the terms; contraction, $4.7\times10^5$ |
+| *Shared by all runs, small sets:* height of the primitive, or primitive width, wrong by $2^{-40}$ | independent evaluation, 11; the width also in item 2, 31 of the own limit for a common error |
+| *Shared by all runs, only at the size of the measurement* (hydrogen with $\gamma=0.5$, cut at 80): factor $1+2^{-26}$ in every contraction; only in those of sharp Gaussians; $1+2^{-27}$ in the density | independent evaluation, $1.6\times10^4$; the same; charge, 8200 |
+| the same factor on the printed integrals only; terms of $I^+$ too small | sum over the terms, $2.6\times10^5$ and more |
+| Amplitudes shifted or cut too early; volume of a product; a term of the sum lost; weight of the neighboring term; amplitudes in binary32 | norms, independent evaluation, own value, sum over the terms, contraction, at least $6\times10^4$ |
+| Core of the map wrong by $2^{-40}$; offset of the map lost | map at the nodes, $3\times10^6$; `nodes` of H2 and LiH, $10^{19}$ |
+| Place, or density, of the inner nodes wrong | place of the inner nodes, $7\times10^5$; independent evaluation, $9\times10^5$ |
+| *The fault of the pilot's checker:* a tiny interval next to a nucleus left out by the panels | common error in item 2, 13. All three rules stay within 0.06 of $\theta$, so only the own limit sees it |
+| *One rule:* weight, window, Legendre nodes, neighboring node, next Gaussian | independent evaluation, elements, place of the largest element, or a refusal |
+| Low parts of the positions left out | difference of two positions |
+| *Pointers:* a row without a value used; products without an element used; the old order of the offsets | range of a subscript (with the assertions of the C++ library, as in the Debug builds); test of the rows |
+| *Item 2:* largest elements that differ between the rules not compared; largest element only taken from its expected place; diagonal shifted | number of comparisons; place of the largest element |
+| *Independent evaluation itself:* weight of its nodes; too short a range of the scaled distance | against products of axes, $9\times10^4$ and $1.1\times10^7$ |
+| *Sum:* all weights, or all exponents, wrong by $2^{-40}$; mean exponent of the merged term | `nodes`: own exponents and weights, 1024 and more |
+| *Cuts:* kept or omitted amplitudes of one factor only; order of the axes; an axis of the kinetic form | norms of the omitted amplitudes, at least 2000; action of production |
+| *Diagonal rule:* one density on both legs; wrong product of orbitals; allowance for underflow lost; a lost charge accepted; half the bound | diagonal rule against stored panels; tests on one site |
+| *Verdict:* gate as a binary number, without $U$, with a sign, or not tested; value always quoted; missing or infinite parts accepted; other orbitals accepted; wrong weights not tested | made-up numbers |
+| *Records:* question, programs, run or digest not compared; a number that is none, or a name twice, accepted; late writer; old records kept; limits of time and memory, or their type, not tested | made-up records |
+| *Answers:* a field twice, unknown, zero, negative, or with a wrong volume or sum of pairs accepted | changed answers |
+| *Second correction* | [below](#c-recheck) |
+| *End:* a test left after its commands; half of the comparisons; a part without its end | parts and numbers of comparisons |
+
+One fault is **not** seen: *a parity in the folding* is equivalent, because the number of primitives is always odd. No test can show three corrections by their effect: the last inner product in the action allowance and the kinetic form in binary128 change the numbers by less than any limit, and that a record is written in one step matters only if a process is stopped while it writes.
+
+**Failures on the way.**
+
+- *The set G of the pilot could not see an exchange of $P^x$ and $P^y$:* the two distances of its nuclei on $x$ and $y$ were equal. A mutation showed it. G has another nucleus now, and `contraction-g` another number of sites on each axis. The sets S2 and S3 of [part B](#b-plan) have the same two distances. There the axes have 3 and 4 sites, which an exchange cannot hide, and part B has its own mutations of the axes.
+- The checker's own rule in binary64 was wrong by $10^{-10}$ at first, because its nodes were made with 53 bits. Both rules agreed with each other, so the fault had to be in the checker.
+- The numbers for the test on one site were found by a search and are constants now, because the search took a minute.
+- With sanitizers the test `gausslet-product-256-refusals` of part A, whose code did not change, ran into its limit of 1800 s once, next to 32 other processes; repeated with less load it passed after 1487 s. In the record of [part B](#b-recheck) it took 983 s.
+- *After the review.* A first form of the independent evaluation used the nodes in $u$ for all Gaussians and was wrong by $5\times10^{-7}$ of a term from exponents near 300 on, because a Gaussian gets narrower in $u$ away from a nucleus; hence the steps in the scaled distance. The own exponents of the sum first missed their limit by a factor of two, because G1 lowers the step by a reserve that the checker did not allow for. Two runs in Release were stopped: `small` took 33 s with sanitizers, and `rules` was split off; and the checker counted the roundings of H2 and LiH without the folding, so that their evaluations, which were right, failed.
+
+**Runs.** Private image with Ubuntu 26.04, low priority. Final code on top of the merged main branch, run by the orchestrating agent (Claude Opus 5.6) once in each build. In the build with sanitizers `small`, `rules` and `rule` first failed after 0.3 s, because the checker was changed for the [last finding](#c-recheck) while the tests ran; they were repeated with the final checker, in the other two short builds too.
+
+| Build | `gausslet-complete-*` | `gausslet-product-*` and `symbolic-product-gausslet` |
+| --- | --- | --- |
+| GCC Release, binary128, `long` | 104 of 104, 4394 s | 96 of 96, 979 s |
+| GCC Debug with sanitizers, `long` | 5 of 5, `small` 22 s, `rules` 13 s, `rule` 74 s | 78 of 78, 1239 s |
+| Clang Release | 5 of 5, `small` 3.7 s, `rules` 1.5 s, `rule` 4.8 s | 47 of 47 |
+| GCC Debug | 5 of 5, `small` 8.0 s, `rules` 3.2 s, `rule` 18 s | 44 of 44 |
+
+The numbers contain the test that prepares the line data. In Release, in s: `small` 5.9, `rules` 2.4, `rule` 5.3, `two` 93, `contraction-s` and `-g` 112 and 140, `cuts-s` and `-g` 53 and 65, `pairs-s` and `-g` 61 and 63, `nodes` 4 to 13, `total` below 1; with 4 processes each `panels-s-0` 971, `panels-g` 1316 to 1328 and `sample` 320 to 560. All tests stay below 30 minutes and 2 GiB, and the default tests below 30 s in every build. In the full run after the first corrections about 847000 comparisons with a numerical limit were made and counted; tests of another kind, such as refusals, are not in this number.
+
+<a id="c-review"></a>
+**Review and corrections.** The review (GPT 6.3 Astra, 2026-12-27: 4 major and 4 minor findings, REJECT) and the judgement found no error in a number of the measurement. The tests could have missed one. All findings were applied:
+
+- *Pointers.* Two loops formed pointers outside their arrays without using them there. This is undefined, and the sanitizers do not see it. The results are the same in the printed digits.
+- *Records.* Records of He at 0.35 were accepted as those of He at 0.28 and gave a value; missing fields and records of another axis were accepted. See [records](#c-records).
+- *Item 2.* The largest element was not compared if two rules found it at two places, which for H2 on $z$ is a rounding between two equal nuclei. Now all rules are compared at the largest elements of all rules and at 20 different places.
+- *$I^+$.* The factor 1.03 was no upper value, see [point 2](#c-traps).
+- *Kinetic form of the cuts.* It is compared with the action of production; for one nucleus also with the virial theorem.
+- *Shared errors.* A common factor of $1+2^{-26}$ on all results of full size passed every test, although it changes the error of LiH at 0.28 from $2.3\times10^{-5}$ to $-4.7\times10^{-5}$ mEh. This was the most serious gap. The [independent evaluation](#c-samples) closes it. The exponents and weights of the sum have an own check.
+- *Minor.* The gate is a fraction (as a binary number it was $2\times10^{-20}$ hartree too wide); comparisons are counted and `total` needs all other tests; two roundings were in no part of $U$; statements of this document.
+
+*Changed numbers.* $I^+$ is 2.9 % smaller, because the factor 1.03 is gone, and with it the parts for quadrature and arithmetic. $U$ falls by at most 0.9 % (H2), for LiH at 0.28 from $1.064\times10^{-5}$ to $1.061\times10^{-5}$ mEh. It stays a value: half of the error is $1.164\times10^{-5}$ mEh. No error of the diagonal rule changes in the digits given here, no size, cut or frozen limit was changed, and no verdict.
+
+<a id="c-recheck"></a>
+**Second check and corrections.** The check of the corrections (GPT 6.3 Astra, 2026-12-27: 2 major and 5 minor findings, REJECT) confirmed the results and found gaps in the tests again. Judged and corrected by Pi, Claude Opus 5.6:
+
+- *Data without a completed test (major).* `share` and `panels` wrote their data before their last checks, and the readers did not ask whether the test had passed. Without the completion of one evaluation H2 at 0.28 was still quoted as a value. Data and completion are now [one record](#c-records), written after all checks.
+- *Item 2 without a comparison (major).* The expected number of comparisons came from the selection of the terms itself, so that an empty selection passed. The selection must now be the ten terms of the plan. The same rule was applied everywhere else: distinct axes, inner nodes of all exponents, number of the cuts, tests that a total needs, and no part may end without a comparison unless it is named.
+- *Probe.* The samples could ask for an amplitude beyond the stored ones, and orbitals of an earlier plan stayed. No registered test did either. Both are refused or excluded now, as is an empty grid.
+- *Fields, limits.* The named fields of the evaluations and the results of `site` and `two` go through one test of names, numbers and kinds; whole numbers must not be negative. Time and memory are compared before rounding.
+- *$I^+$.* The argument for the reserve $2^{-20}$ is a check now; the errors need at most 0.0080 of it.
+- *Statements* of this document on the samples, the memory and the records.
+
+A last check (GPT 6.3 Astra, the same day, ACCEPT WITH MINOR CHANGES) found both major findings resolved. `nodes` counted the comparisons of the runs that were made, and not the runs: with two of the three rules left out it passed. It now requires every distinct axis, each of the three rules and the four largest of the ten terms.
+- *Third process for each integral:* the finding that it lacked the owner's consent is settled by the owner decision in the [plan](#c-plan).
+
+With the records of the full run after the first corrections the checker gives the same printed results for all eight totals and both sets of item 1.
+The code of the second correction ran the default tests in all four builds (`rules` 1.5 to 15 s, `small` at most 25 s, `rule` 81 s with sanitizers) and in Release the complete chain of `total-he-035` with its 20 prerequisites: 21 of 21, 1675 s next to other load (load average up to 49), the longest test `panels-g-2` with 1413 s, at most 0.37 GiB. Its 331 printed lines of results are those of that full run, except for the new checks.
+
+*Mutations of the second correction:* 38 new ones, all caught, among them: completion, data, limits or question not tested by the reader; an earlier record kept; data written although a part is missing; limits after rounding; empty selection, one switch, one side or one end missing; elements, inner nodes or cuts left out; kinds and signs of fields; old orbitals; too long a cut; floor, relative part, one axis or roundings left out of the argument for $I^+$. Of the earlier ones 33 of the checker and the 5 at the size of the measurement were repeated and are caught.
+
+*Not covered by part C:* self-consistent orbitals (G3); nuclei off the sites; other banks; the effect of a finer sum on the difference, since both sides have the same kernel. The $\theta$ sample covers 20 elements for each of 10 exponents, not all. The measurements ran with GCC in binary64 with binary128 only. CI has not run this part.

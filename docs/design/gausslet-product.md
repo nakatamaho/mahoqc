@@ -1,7 +1,7 @@
 # G2 design: product basis and Hamiltonian in `gausslet_product`
 
 2026-12-26, accepted by the owner the same day ([owner decisions](../notes/gausslet/g2-product-basis-notes.md#owner-decisions)). Parts A and B are implemented in the
-module [`gausslet_product`](../../modules/gausslet_product), see the records of [A](../verification/gausslet-product.md#part-a-record) and [B](../verification/gausslet-product.md#part-b-record) and what the implementation decided for [A](#implementation-a) and [B](#implementation-b); parts C and D are not. [Notes](../notes/gausslet/g2-product-basis-notes.md),
+module [`gausslet_product`](../../modules/gausslet_product), see the records of [A](../verification/gausslet-product.md#part-a-record) and [B](../verification/gausslet-product.md#part-b-record) and what the implementation decided for [A](#implementation-a) and [B](#implementation-b). Part C adds [test code](#implementation-c) and nothing to the library; part D is not implemented. [Notes](../notes/gausslet/g2-product-basis-notes.md),
 [formulation](../formulation/gausslet/product-basis.md),
 [derivations](../derivations/gausslet/product-basis.md),
 [verification](../verification/gausslet-product.md). It uses the [G1 module](gausslet-integrals.md) through its public headers.
@@ -25,7 +25,7 @@ G2 needs no change of a G1 header.
 
 ## Interfaces
 
-All in `mahoqc::gausslet_product`. The names of parts C and D may still change; `Work` is the [preparation type](gausslet-integrals.md#accuracy-goals) of G1.
+All in `mahoqc::gausslet_product`. The names of part D may still change; `Work` is the [preparation type](gausslet-integrals.md#accuracy-goals) of G1.
 
 | Header | Content | Part |
 | --- | --- | --- |
@@ -148,6 +148,30 @@ For `rounding`: $\nu\epsilon\ge\frac12$. In an action: wrong length, overlap of 
 - *Sizes.* `ProductSizes` has two more numbers, `pair_bytes` and `interaction_operations`. Neither can be too large if the older ones are not, so no plan is refused that was accepted before.
 - *More sites.* The accuracy of the request already has `more_sites`. One number for all axes is enough, so the request is unchanged. More sites also enlarge the halo of $w$, $T$ and $I$.
 - *Sum of a test.* The internal function that forms a plan from its parts is the entry; the public request has no such member.
+
+<a id="implementation-c"></a>
+## Clarified in implementation (G2 part C)
+
+Test code only; no header of the library changed. Mathematics: [`GPB-EQ-009`](../formulation/gausslet/product-basis.md#gpb-eq-009), [`GPB-EQ-010`](../formulation/gausslet/product-basis.md#gpb-eq-010), [`GPB-EQ-110`](../derivations/gausslet/product-basis.md#gpb-eq-110), [`GPB-EQ-113`](../derivations/gausslet/product-basis.md#gpb-eq-113).
+
+| File | Content |
+| --- | --- |
+| [`complete.hpp`](../../modules/gausslet_product/tests/complete.hpp) | primitives of an axis, both rules for $\hat P$, amplitudes $F$, pair densities $D$, the contraction, the [independent evaluation](../verification/gausslet-product.md#c-samples) from samples of the density, the norms of the cuts |
+| [`test_complete.cpp`](../../modules/gausslet_product/tests/test_complete.cpp) | probe: reads commands, prints numbers only |
+| [`solver.hpp`](../../modules/gausslet_product/tests/solver.hpp) | the solver for the lowest roots of $h$, taken out of the probe of parts A and B and shared by both |
+| [`complete_gausslet.py`](../../tools/symbolic/complete_gausslet.py) | checker: expected values, limits, gate, the rule for quoting a value, *unresolved* and *error*; the last sum over the terms with own weights; the [records](../verification/gausslet-product.md#c-records) |
+
+- *Types.* The code is templated over the type of the large arrays and a wide type for amplitudes, positions, norms and last sums. The measurements use binary64 with binary128. Builds without binary128 use binary64 for both and run the default tests only.
+- *Two rules.* Both rules take a node, an exponent and the primitives, and return a complete symmetric matrix over all products of an axis. They share the map, the table of primitives and the contraction, and nothing of the quadrature. What they share after the factors is tested by the independent evaluation, which uses the map, the amplitudes and the matrix product only. Differences of positions are formed from numbers in two parts, so that the leading parts cancel without an error.
+- *Density.* One array for all orbitals of a sum. For orbitals even in $x$ and $y$ only $a_x,a_y\ge0$ are stored, and the factors are folded once for each term. The evenness holds in every bit, because the solver of the tests averages a vector with its mirror image.
+- *Contraction.* Twelve blocks of slices of $z$, at least 8 slices each. Every block reads the density once, and with small blocks the speed of the memory limits 16 tests that run together. Ranges of zeros in the factors of sharp Gaussians are skipped. If both densities are one object only the blocks with $z\ge z'$ are formed. Two different densities use all blocks. They occur in small tests only: a density cut on one leg, and [`GPB-EQ-009`](../formulation/gausslet/product-basis.md#gpb-eq-009) from its definition.
+- *Records.* One for each test, with its data, if any, and its completion, written after all checks. There is no other way for data to reach another test.
+- *Orbitals.* Each process computes the orbitals again and prints a digest of all their bits. The records of one system must agree in it, so that all integrals belong to the same numbers. This needs one thread of the back end, which the tests set.
+- *Pointers.* The loop over pairs of amplitudes tests that the elements it uses lie in their rows before it forms a pointer, in every build. A row without a value is left before its pointer.
+- *Terms.* The probe prints each term without its weight. So the checker owns the sum over the terms and can compare each of them.
+- *Kinetic form.* That of the bound of the cuts is computed in the wide type from the stored matrices, because the roundings of an action in binary64 are in no part of $U$. The action allowance contains the last inner product.
+- *Refusals.* A charge $c_{\mathbf i}c'_{\mathbf i}$ below the normal range is refused, since no part of $U$ contains the loss. A refusal makes the integral *unresolved*. Places outside a factor, samples without a node and every use of orbitals that were not given for the present plan are refused as well; a new plan removes the old orbitals.
+- *Kept factors.* The probe can keep the factors of small sets between commands. A measurement never does, because the factors of a complete run need several GiB.
 
 <a id="export"></a>
 ## Content of the export

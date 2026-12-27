@@ -128,6 +128,10 @@ G2 part B (two-index diagonal interaction) followed on 2026-12-27
 ([record](docs/verification/gausslet-product.md#part-b-record)), with owner decisions of the day
 before on its tests: an internal entry for given sums, panels in binary64 arithmetic as oracle,
 and no sanitizer runs for the complete sums and for MPFR beyond given factors.
+G2 part C (error of the diagonal rule by complete integrals, test code only) followed the same day
+([record](docs/verification/gausslet-product.md#part-c-record)): He, H2, Be and LiH pass the gate
+of 0.4 mEh, the largest error is 0.0014 mEh. Five owner decisions of the day on its tests, among
+them that the full-size runs are `long` and local only.
 
 ## Milestones
 

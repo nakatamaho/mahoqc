@@ -563,6 +563,108 @@ if(Python3_Interpreter_FOUND)
     if(MAHOQC_ENABLE_MPFR)
         add_gausslet_product_test(long 256 atom 1 atom)
     endif()
+    # The error of the diagonal rule by complete integrals (part C). The default test runs in
+    # every build. The measurements need binary128 and the speed of a Release build; each is one
+    # process with one thread, or panels in several processes. The records of the tests belong to
+    # one run: `begin` starts it and runs again with every selection that needs a record.
+    function(add_gausslet_complete_test name group processes)
+        set(wide 53)
+        if(MAHOQC_ENABLE_BINARY128)
+            set(wide 113)
+        endif()
+        set(name gausslet-complete-${name})
+        add_test(NAME ${name} COMMAND Python3::Interpreter
+                 ${CMAKE_SOURCE_DIR}/tools/symbolic/complete_gausslet.py
+                 $<TARGET_FILE:test_gausslet_complete>
+                 --line ${CMAKE_BINARY_DIR}/gausslet-line-53.txt
+                 --stored ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/pair_panels.json
+                 --records ${CMAKE_BINARY_DIR}/gausslet-complete --workers ${processes}
+                 --wide ${wide} --groups ${group})
+        set(fixtures gausslet_line_53 ${ARGN})
+        if(NOT group STREQUAL begin)
+            list(APPEND fixtures gausslet_complete_run)
+        endif()
+        set_tests_properties(${name} PROPERTIES FIXTURES_REQUIRED "${fixtures}"
+                             PROCESSORS ${processes} ENVIRONMENT OPENBLAS_NUM_THREADS=1)
+        if(NOT group MATCHES "^(begin|small|rules|rule)$")
+            set_tests_properties(${name} PROPERTIES LABELS long TIMEOUT 1800)
+        endif()
+    endfunction()
+    add_gausslet_complete_test(begin begin 1)
+    set_tests_properties(gausslet-complete-begin PROPERTIES FIXTURES_SETUP gausslet_complete_run)
+    add_gausslet_complete_test(small small 1)
+    add_gausslet_complete_test(rules rules 1)
+    if(MAHOQC_ENABLE_LONG_TESTS OR NOT MAHOQC_ENABLE_SANITIZERS) # with pair factors of production
+        add_gausslet_complete_test(rule rule 1)
+        if(MAHOQC_ENABLE_SANITIZERS)
+            set_tests_properties(gausslet-complete-rule PROPERTIES LABELS long TIMEOUT 1800)
+        endif()
+    endif()
+    if(MAHOQC_ENABLE_LONG_TESTS AND MAHOQC_ENABLE_BINARY128 AND NOT MAHOQC_ENABLE_SANITIZERS AND
+       CMAKE_BUILD_TYPE STREQUAL Release)
+        add_gausslet_complete_test(two two 1)
+        # Small sets: S has one map, G three different ones.
+        foreach(set S G)
+            string(TOLOWER ${set} label)
+            add_gausslet_complete_test(contraction-${label} contraction:${set} 1)
+            add_gausslet_complete_test(cuts-${label} cuts:${set} 1)
+            set(axes 0)
+            if(set STREQUAL G)
+                set(axes 0 1 2)
+            endif()
+            foreach(axis ${axes})
+                set(name panels-${label}-${axis})
+                add_gausslet_complete_test(${name} panels:${set}:${axis} 4)
+                set_tests_properties(gausslet-complete-${name} PROPERTIES
+                                     FIXTURES_SETUP gausslet_panels_${set} COST 900)
+            endforeach()
+            add_gausslet_complete_test(pairs-${label} pairs:${set} 1 gausslet_panels_${set})
+        endforeach()
+        # What every total needs besides its own integrals, nodes and samples.
+        set_tests_properties(
+            gausslet-complete-small gausslet-complete-rules gausslet-complete-rule
+            gausslet-complete-contraction-s gausslet-complete-contraction-g gausslet-complete-cuts-s gausslet-complete-cuts-g
+            gausslet-complete-pairs-s gausslet-complete-pairs-g
+            PROPERTIES FIXTURES_SETUP gausslet_complete_checks)
+        foreach(system He H2 Be LiH)
+            string(TOLOWER ${system} label)
+            set(axes 0)
+            if(system MATCHES H2|LiH)
+                set(axes 0 2)
+            endif()
+            set(integrals sum)
+            if(system MATCHES Be|LiH)
+                set(integrals sum 0,0 0,1 1,1)
+            endif()
+            foreach(strength 0.28 0.35)
+                string(REPLACE "0." "0" size ${strength})
+                set(fixture gausslet_share_${label}_${size})
+                add_gausslet_complete_test(nodes-${label}-${size} nodes:${system}:${strength} 1)
+                set_tests_properties(gausslet-complete-nodes-${label}-${size} PROPERTIES
+                                     FIXTURES_SETUP ${fixture})
+                foreach(axis ${axes})
+                    set(name sample-${label}-${size}-${axis})
+                    add_gausslet_complete_test(${name} sample:${system}:${strength}:${axis} 4)
+                    set_tests_properties(gausslet-complete-${name} PROPERTIES
+                                         FIXTURES_SETUP ${fixture} COST 500)
+                endforeach()
+                # Each integral by the two rules, with the sum of absolute terms and the samples
+                # of the density as a third piece. The test of the total joins them.
+                foreach(integral ${integrals})
+                    string(REPLACE "," "" suffix ${integral})
+                    foreach(piece steps panels sizes)
+                        set(name share-${label}-${size}-${suffix}-${piece})
+                        add_gausslet_complete_test(
+                            ${name} share:${system}:${strength}:${integral}:${piece} 1)
+                        set_tests_properties(gausslet-complete-${name} PROPERTIES
+                                             FIXTURES_SETUP ${fixture} COST 1000)
+                    endforeach()
+                endforeach()
+                add_gausslet_complete_test(total-${label}-${size} total:${system}:${strength} 1
+                                           ${fixture} gausslet_complete_checks)
+            endforeach()
+        endforeach()
+    endif()
     set(gausslet_line ${CMAKE_SOURCE_DIR}/tools/symbolic/orthogonalize_gausslet.py
         ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/isolators.json
         $<TARGET_FILE:test_gausslet_line> --precisions)
