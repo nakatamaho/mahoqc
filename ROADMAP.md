@@ -19,7 +19,7 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M10 | MP2 gradients | Analytic MP2 gradients (relaxed densities and the response equations they need), with geometry optimization and frequencies through the M5 machinery; MP2 reduced density matrices. RHF, UHF and ROHF references; for ROHF first the second-order energy itself | In progress |
 | M11 | CCSD and CCSD(T) gradients | Analytic CCSD and CCSD(T) gradients (Lambda equations, the triples contributions, and relaxed densities), with geometry optimization and frequencies through the M5 machinery; CCSD and CCSD(T) reduced density matrices | Not started |
 | M12 | Coupled-cluster methods beyond CCSD(T) | CC3, CCSDT, CCSDT(Q) and CCSDTQ energies; CCSDTQ is practical for small molecules only | Not started |
-| M13 | EOM-CC | Equation-of-motion coupled cluster for excited and ionized states, after the ground-state methods | Not started |
+| M13 | EOM-CC | Equation-of-motion coupled cluster after the ground-state methods: excitation, ionization, electron attachment, spin flip, double ionization and double electron attachment with CCSD; EOM-CC3, EOM-CCSDT and EOM-CCSDTQ; left vectors, one-particle density and transition density matrices; analytic EOM-CCSD gradients with geometry optimization and frequencies through the M5 machinery | Not started |
 | M14 | PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, energies | Not started |
 | M15 | PM6 corrections | Dispersion and hydrogen-bond corrections to PM6: PM6-DH2 and PM6-D3H4 | Not started |
 | M16 | PM7 | The PM7 method | Not started |
@@ -54,6 +54,21 @@ Owner decision of 2026-12-27: the coupled-cluster methods beyond CCSD(T) and
 EOM-CC follow the CCSD and CCSD(T) gradients directly. They were M19 and M20 and
 are now M12 and M13; the milestones that were M12 to M18 are now M14 to M20. M12
 contains CC3, CCSDT, CCSDT(Q) and CCSDTQ, each as a method for users.
+
+Owner decision of 2026-12-27 on the scope of M13. It contains, as methods for users:
+
+1. EOM-CCSD for excited states (EE);
+2. for ionized (IP) and electron-attached (EA) states;
+3. with spin flip (SF);
+4. for doubly ionized (DIP) and doubly electron-attached (DEA) states;
+5. EOM-CC3, with the CC3 ground state of M12;
+6. EOM-CCSDT and EOM-CCSDTQ, practical for small molecules only;
+7. left vectors, one-particle density matrices of the states and transition density matrices between them, with dipole moments and oscillator strengths;
+8. analytic gradients of EOM-CCSD states, with geometry optimization and frequencies.
+
+The gradients stay in M13, unlike those of the other methods, which have a milestone of their own.
+Which of the kinds of states in 1 to 4 also get gradients, and for which kinds 5 and 6 are made, is decided
+when the documents of M13 are written. The order of the parts is decided then too.
 
 Hartree-Fock comes first because its self-consistent-field procedure can be
 verified against analytic cases and invariants, and the semi-empirical methods
