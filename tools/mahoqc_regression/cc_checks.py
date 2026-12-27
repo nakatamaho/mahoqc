@@ -171,7 +171,7 @@ def check_amplitudes(cc, method, counts, rank, rough, limit, scalar):
 
 
 def check_reference(cc, results, method, frozen_core, metric_limit, rough, scalar):
-    """The reference checks and the orbitals of each spin."""
+    """The reference checks and the orbitals of each spin, of results.cc or, with ROHF, results.mp2."""
     checks = cc['reference_checks']
     members(checks, ('spectrum', 'stationarity', 'metric_defect', 'fock_coupling'), 'reference_checks')
     spectrum, stationary = checks['spectrum'], checks['stationarity']
@@ -194,7 +194,7 @@ def check_reference(cc, results, method, frozen_core, metric_limit, rough, scala
             require(node is None, 'semicanonical metric without ROHF')
             continue
         members(node, SPINS, f'metric_defect.{key}')
-        require(all(0 <= real(node[s], key, scalar) <= metric_limit for s in SPINS), f'the {key} metric is above cc_metric')
+        require(all(0 <= real(node[s], key, scalar) <= metric_limit for s in SPINS), f'the {key} metric is above its limit')
     members(checks['fock_coupling'], SPINS, 'fock_coupling')
     require(all(energy(checks['fock_coupling'][s], 'fock_coupling', scalar) >= 0 for s in SPINS), 'a negative fock_coupling')
 
@@ -204,7 +204,7 @@ def check_reference(cc, results, method, frozen_core, metric_limit, rough, scala
     unit = functions * rough / 64
     allowance = 32 * unit / (1 - unit)
     # The margin leaves small changes to the comparison with the archive.
-    require(metric_limit * 65536 >= allowance * 65535, 'cc_metric is below 32 K e / (1 - K e)')
+    require(metric_limit * 65536 >= allowance * 65535, 'the metric limit is below 32 K e / (1 - K e)')
     semicanonical = cc['semicanonical']
     if method == 'rohf':
         members(semicanonical, SPINS, 'semicanonical')
@@ -313,10 +313,16 @@ def discrete(document):
 def numbers(document, scalar):
     """What does not depend on the choice of the orbitals, by name."""
     cc = document['results']['cc']
-    checks, amplitudes = cc['reference_checks'], cc['amplitudes']
+    amplitudes = cc['amplitudes']
     found = {k: real(amplitudes[k], k, scalar) for k in ('singles_norm', 'doubles_norm')}
     if amplitudes['t1_diagnostic'] is not None:
         found['t1_diagnostic'] = real(amplitudes['t1_diagnostic'], 't1_diagnostic', scalar)
+    return found | reference_numbers(cc, scalar)
+
+
+def reference_numbers(cc, scalar):
+    """The same of the reference, for results.cc and, with ROHF, results.mp2."""
+    checks, found = cc['reference_checks'], {}
     for key in ('spectrum', 'stationarity'):
         found[f'{key}.scale'] = energy(checks[key]['scale'], key, scalar)
     for s in SPINS:

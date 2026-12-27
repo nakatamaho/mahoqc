@@ -295,11 +295,13 @@ inline Recipe water_recipe(const std::string& x, const std::string& y) {
 
 // The symmetric SCF as the program sets it up: the detected group, and its sign
 // subgroup when an open shell of a degenerate species is partly filled.
+using Occupations = std::function<scf::Allocation(const std::vector<scf::SpeciesBlock>&)>;
 template <RealScalar Real> struct Symmetric {
     symmetry::PointGroup<Real> group;
     symmetry::SpeciesSet<Real> catalogue;
     symmetry::Adaptation<Real> adapted;
     scf::Blocking<Real> view;
+    Occupations fixed; // empty: automatic
     bool descended = false;
 
     void adapt(const basis::BasisSet<Real>& set, const Matrix<Real>& overlap,
@@ -315,6 +317,9 @@ template <RealScalar Real> struct Symmetric {
         }
         for (const auto& [action, scale] : adapted.checks) {
             view.actions.emplace_back(action.view(), scale);
+        }
+        if (fixed) {
+            view.fixed = fixed(view.blocks);
         }
     }
     const scf::Blocking<Real>& prepare(const basis::BasisSet<Real>& set,
@@ -337,6 +342,7 @@ struct Setup {
     Formulation formulation = Formulation::spin_orbital;
     const basis::DataLocation* library = nullptr;
     std::string name{};
+    Occupations occupations{}; // of the species, with symmetry
 };
 
 // Not movable: the backend and the views refer to the arrays.
@@ -355,7 +361,7 @@ template <RealScalar Real> struct Molecular {
     // Spin blocks unless another formulation is asked for.
     explicit Molecular(const Recipe& r) : Molecular(r, Setup{r.method, r.frozen_core}) {}
     Molecular(const Recipe& r, const Setup& s)
-        : molecule(molecule_of(r, s.symmetric)), set(basis_of(molecule, r, s)),
+        : molecule(molecule_of(r, s)), set(basis_of(molecule, r, s)),
           data(integrals_of(molecule, set, r)), problem{data.one_electron.overlap,
                                                         data.one_electron.kinetic_energy,
                                                         data.one_electron.nuclear_attraction,
@@ -392,7 +398,7 @@ template <RealScalar Real> struct Molecular {
         }
         return o;
     }
-    system::Molecule<Real> molecule_of(const Recipe& r, bool with_group) {
+    system::Molecule<Real> molecule_of(const Recipe& r, const Setup& s) {
         io::SystemInput<Real> input;
         input.charge = r.charge;
         input.multiplicity = r.n_alpha - r.n_beta + 1;
@@ -403,10 +409,11 @@ template <RealScalar Real> struct Molecular {
                   parse_decimal<Real>(a.position[2])}});
         }
         const auto given = system::make_molecule(input);
-        if (!with_group) {
+        if (!s.symmetric) {
             return given;
         }
         symmetric.emplace();
+        symmetric->fixed = s.occupations;
         symmetric->group = symmetry::detect(given);
         return symmetry::symmetrize(given, symmetric->group).molecule;
     }

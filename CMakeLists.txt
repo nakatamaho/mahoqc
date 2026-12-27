@@ -148,6 +148,7 @@ mahoqc_add_sample_tests(SYMMETRY_CAPABLE
     sym-detect-methane sym-rhf-ammonia sym-rohf-oxygen-counts sym-uhf-oh-off
     freq-rhf-water-sto3g freq-uhf-oh-sto3g
     MP2_CAPABLE mp2-water-all mp2-water-frozen mp2-oh-uhf mp2-methane-blocks
+        mp2-nh2-rohf mp2-nh2-rohf-frozen
     CI_CAPABLE ci-cisd-water ci-cis-water ci-casci-water ci-fci-water ci-ohrohf-cisd
         ci-fci-o2-singlet ci-fcidump
         density-fci-water density-casci-water density-cisd-water-order4

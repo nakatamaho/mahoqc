@@ -3,7 +3,7 @@
 #include "mahoqc/cc/contraction.hpp"
 #include "mahoqc/core/decimal.hpp"
 #include "mahoqc/core/math.hpp"
-#include "mahoqc/linalg/operations.hpp"
+#include "mahoqc/posthf/open_shell.hpp"
 #include "mahoqc/posthf/reference.hpp"
 
 #include <algorithm>
@@ -14,7 +14,7 @@ namespace mahoqc::cc {
 namespace {
 
 using linalg::ConstMatrixView, linalg::Matrix, linalg::Vector;
-using posthf::ReferenceStatus;
+using posthf::ReferenceDefect, posthf::ReferenceStatus;
 
 constexpr std::array<const char*, 2> spin_names{"alpha ", "beta "};
 
@@ -33,6 +33,14 @@ void measured(ReferenceStatus status, const std::string& what) {
     if (status != ReferenceStatus::measured) {
         failure("nonfinite " + what);
     }
+}
+// The norm of a block of f. One that is not finite although the elements are is left to
+// the comparison with its limit.
+template <RealScalar Real> Real block_norm(const ReferenceDefect<Real>& block) {
+    if (block.status != ReferenceStatus::nonfinite_result) {
+        measured(block.status, "Fock matrix");
+    }
+    return block.value;
 }
 template <RealScalar Real>
 void demand(bool ok, const std::string& what, const Real& value, const char* relation,
@@ -149,46 +157,6 @@ template <RealScalar Real> Real reduction_allowance(Index k) {
     return Real(32) * x / (Real(1) - x);
 }
 
-// The Frobenius norm of element(p, q) for p and q in two ranges, without loss of
-// range.
-struct Range {
-    Index from, to;
-};
-template <RealScalar Real, typename Element>
-Real block_norm(Range rows, Range columns, Element&& element) {
-    Real largest(0), sum(0);
-    const auto each = [&](auto&& action) {
-        for (Index q = columns.from; q < columns.to; ++q) {
-            for (Index p = rows.from; p < rows.to; ++p) {
-                action(Real(element(p, q)));
-            }
-        }
-    };
-    each([&](const Real& x) {
-        finite(x, "Fock matrix");
-        largest = math::max(largest, Real(math::abs(x)));
-    });
-    if (largest == Real(0)) {
-        return largest;
-    }
-    each([&](const Real& x) {
-        const Real y = x / largest;
-        sum += y * y;
-    });
-    return Real(largest * math::sqrt(sum));
-}
-
-// f = C^T F C.
-template <RealScalar Real>
-Matrix<Real> over_orbitals(const Matrix<Real>& fock, const Matrix<Real>& c) {
-    using enum linalg::Transpose;
-    const Index k = c.rows(), n = c.columns();
-    Matrix<Real> right(k, n), f(n, n);
-    linalg::multiply(none, none, Real(1), fock, c, Real(0), right);
-    linalg::multiply(transpose, none, Real(1), c, right, Real(0), f);
-    return f;
-}
-
 // The orbitals of one spin that the space is made from, and f over them.
 template <RealScalar Real> struct Final {
     Matrix<Real> c, f;
@@ -247,46 +215,36 @@ void demand_stationary(ReferenceChecks<Real>& checks, const std::array<const cha
     }
 }
 
-// CC-EQ-027 for one spin over its full occupied and its full virtual space, with the
-// tests that follow it. f is that of the SCF orbitals and is replaced.
+// CC-EQ-027 for one spin with the tests that follow it. f is that of the SCF orbitals and
+// is replaced.
 template <RealScalar Real>
 void semicanonical_step(std::size_t s, const Matrix<Real>& scf_orbitals, const Matrix<Real>& fock,
                         ConstMatrixView<Real> overlap, const std::vector<scf::OrbitalLabel>& labels,
                         const symmetry::Adaptation<Real>* adapted, Final<Real>& spin,
                         SpinOrbitals<Real>& orbitals, ReferenceChecks<Real>& checks) {
     const std::string name = spin_names[s];
-    scf::ClassRotation<Real> step = scf::canonicalize<Real>(
-        species_blocks(adapted), spin.f, spin.occupied, labels, name + "semicanonical step");
-    const Index n = scf_orbitals.columns();
-    spin.c = Matrix<Real>(scf_orbitals.rows(), n);
-    linalg::multiply(linalg::Transpose::none, linalg::Transpose::none, Real(1), scf_orbitals,
-                     step.rotation, Real(0), spin.c);
-    spin.f = over_orbitals<Real>(fock, spin.c);
-    orbitals.energies = std::move(step.energies);
-    orbitals.labels = std::move(step.labels);
+    posthf::SemicanonicalSpin<Real> step = posthf::semicanonical_spin<Real>(
+        scf_orbitals, fock, spin.f, overlap, species_blocks(adapted), labels, spin.occupied,
+        name + "semicanonical step");
 
     typename ReferenceChecks<Real>::Semicanonical& after = checks.semicanonical.value();
-    const auto metric = posthf::metric_defect<Real>(spin.c, overlap);
     const std::string of_metric = name + "metric defect after the semicanonical step";
-    measured(metric.status, of_metric);
-    after.metric[s] = metric.value;
-    demand(metric.value <= checks.metric_limit, of_metric, metric.value, "at most",
+    measured(step.metric.status, of_metric);
+    after.metric[s] = step.metric.value;
+    demand(after.metric[s] <= checks.metric_limit, of_metric, after.metric[s], "at most",
            checks.metric_limit);
-    const auto& [c, f, occupied] = spin;
-    const Range o{0, occupied}, v{occupied, n};
-    const auto entry = [&f](Index p, Index q) -> const Real& { return f(p, q); };
-    const auto rest = [&](Index p, Index q) -> Real {
-        return p == q ? Real(f(p, q) - orbitals.energies(p)) : f(p, q);
-    };
-    checks.defect[s] = math::max(block_norm<Real>(o, o, rest), block_norm<Real>(v, v, rest));
-    const Real x = block_norm<Real>(o, o, entry), y = block_norm<Real>(v, v, entry);
-    const Real large = math::max(Real(1), math::max(x, y));
-    const Real both =
-        large * math::sqrt(Real((x / large) * (x / large) + (y / large) * (y / large)));
-    after.reduction_limit[s] =
-        reduction_allowance<Real>(scf_orbitals.rows()) * math::max(Real(1), both);
+    checks.defect[s] = block_norm(step.reduction);
+    // The scale itself is tested: the limit of a NaN would be that of 1.
+    after.reduction_limit[s] = math::is_finite(step.block_norm)
+                                   ? Real(reduction_allowance<Real>(scf_orbitals.rows()) *
+                                          math::max(Real(1), step.block_norm))
+                                   : step.block_norm;
     demand(checks.defect[s] <= after.reduction_limit[s], name + "semicanonical reduction defect",
            checks.defect[s], "at most", after.reduction_limit[s]);
+    spin.c = std::move(step.coefficients);
+    spin.f = std::move(step.fock);
+    orbitals.energies = std::move(step.energies);
+    orbitals.labels = std::move(step.labels);
 }
 
 // Step 5 for one spin.
@@ -375,7 +333,7 @@ ScfReference<Real> make_reference(const scf::ScfProblem<Real>& p, const scf::Scf
     const bool closed = resolve(formulation, o.method) == Formulation::closed_shell;
     check_shapes(p, o, r, group);
     check_frozen_core(frozen_core, p.n_alpha, p.n_beta);
-    const Index k = p.overlap.rows(), n = r.coefficients.columns();
+    const Index k = p.overlap.rows();
     ScfReference<Real> out;
     ReferenceChecks<Real>& checks = out.checks;
 
@@ -429,26 +387,24 @@ ScfReference<Real> make_reference(const scf::ScfProblem<Real>& p, const scf::Scf
         return {&out.orbitals[0].energies, &out.orbitals[1].energies};
     };
     const auto coupling = [&](std::size_t s) -> Real {
-        const Matrix<Real>& f = spins[s].f;
-        return block_norm<Real>({0, spins[s].occupied}, {spins[s].occupied, n},
-                                [&f](Index i, Index a) -> const Real& { return f(i, a); });
+        return block_norm(posthf::occupied_virtual_norm<Real>(spins[s].f, spins[s].occupied));
     };
     if (open) {
         checks.stationarity_scale = Real(1);
         for (std::size_t s = 0; s < 2; ++s) {
-            spins[s].f = over_orbitals<Real>(*fock[s], r.coefficients);
+            spins[s].f = posthf::over_orbitals<Real>(*fock[s], r.coefficients);
             spins[s].occupied = occupied[s];
-            checks.stationarity_scale = largest_diagonal(spins[s].f, s, checks.stationarity_scale);
         }
-        // CC-EQ-026.
-        const Range c{0, p.n_beta}, single{p.n_beta, p.n_alpha}, v{p.n_alpha, n};
-        const Matrix<Real>&fa = spins[0].f, &fb = spins[1].f;
-        checks.stationarity[0] =
-            block_norm<Real>(single, v, [&](Index i, Index a) -> const Real& { return fa(i, a); });
-        checks.stationarity[1] =
-            block_norm<Real>(c, single, [&](Index i, Index a) -> const Real& { return fb(i, a); });
-        checks.stationarity_sum = block_norm<Real>(
-            c, v, [&](Index i, Index a) -> Real { return Real(fa(i, a) + fb(i, a)); });
+        const auto blocks = posthf::open_shell_blocks<Real>(spins[0].f, spins[1].f, p.n_alpha,
+                                                            p.n_beta); // CC-EQ-026
+        for (std::size_t s = 0; s < 2; ++s) {
+            measured(blocks.diagonal[s].status, std::string(spin_names[s]) + "Fock matrix");
+            checks.stationarity_scale =
+                math::max(checks.stationarity_scale, blocks.diagonal[s].value);
+        }
+        checks.stationarity = {block_norm(blocks.alpha_open_virtual),
+                               block_norm(blocks.beta_closed_open)};
+        checks.stationarity_sum = block_norm(blocks.closed_virtual_sum);
         demand_stationary(checks, {"open-virtual Fock block", "closed-open Fock block"});
         checks.semicanonical.emplace();
         checks.scale = checks.stationarity_scale;
@@ -474,8 +430,8 @@ ScfReference<Real> make_reference(const scf::ScfProblem<Real>& p, const scf::Scf
         out.space.gap_limit = check_gaps<Real>(checks, pointers(), occupied);
         checks.stationarity_scale = checks.scale;
         for (std::size_t s = 0; s < sets; ++s) {
-            spins[s] = {scf_orbitals[s]->clone(), over_orbitals<Real>(*fock[s], *scf_orbitals[s]),
-                        occupied[s]};
+            spins[s] = {scf_orbitals[s]->clone(),
+                        posthf::over_orbitals<Real>(*fock[s], *scf_orbitals[s]), occupied[s]};
             checks.stationarity_scale = largest_diagonal(spins[s].f, s, checks.stationarity_scale);
             checks.stationarity[s] = coupling(s);
         }

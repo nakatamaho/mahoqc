@@ -27,7 +27,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from . import cc_checks, density_checks, exact
+from . import cc_checks, density_checks, exact, mp2_checks
 from .documents import (CURRENT_VERSIONS, MILESTONE_DIRECTORY, SELF_REFERENCE, Comparison,
                         DocumentError, ExpectedError, ExternalQuantity, bibliography_anchors, case_name_problem,
                         check_molecule_provenance, check_schema, check_xyz, external_precision_problems,
@@ -653,6 +653,8 @@ def extended_thresholds(program: str, echo: dict, supplied: dict, output: dict |
             raise DocumentError([f"Effective {key} differs from the override in {scalar.tag}"])
     if program == "mahoqc-cc":
         cc_checks.check_record(output, scalar)
+    if program == "mahoqc-mp2":
+        mp2_checks.check_record(output, scalar)
     return {key: effective[key] for key in keys} | supplied
 
 

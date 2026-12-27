@@ -38,7 +38,7 @@ subset of it there (the integral tests compare every 10th group,
 
 | Record | Scope |
 | --- | --- |
-| [`linalg.md`](linalg.md) | Oracles and tolerances of the `linalg` tests |
+| [`linalg.md`](linalg.md) | Oracles and tolerances of the `linalg` tests; the [linear solver](linalg.md#solver-results) of M10, part B |
 | [`io.md`](io.md) | Oracles of the `io` tests: JSON, SHA-256, XYZ, input and output documents, side-car files |
 | [`system.md`](system.md) | Plan (M1): element table, electron counts, nuclear repulsion energy, binary32 adequacy, regression cases |
 | [`basis.md`](basis.md) | Plan (M2): solid harmonics, normalization, orders, basis-set data |
@@ -46,8 +46,8 @@ subset of it there (the integral tests compare every 10th group,
 | [`scf.md`](scf.md) | Plan (M3): Hartree–Fock oracles, occupations, DIIS, restart replay, precision calibration and regressions; the metric step between M9 and M10 (2026-12-26) with its [closure run](scf.md#metric-closure) |
 | [`symmetry.md`](symmetry.md) | Plan (M4): group certificates, projected geometry, AO actions, constrained SCF and black-box comparison |
 | [`gradients.md`](gradients.md) | M5 plan and records A–E: derivative-integral and gradient oracles, optimization and frequency checks, binary32 measurement, regressions, samples and bounded black-box comparisons |
-| [`mp2.md`](mp2.md) | M6: direct AO and determinant oracles, symmetry blocks, spin energies, regressions and external comparison; plan for ROHF (M10, part A0, proposed) |
-| [`mp2-gradients.md`](mp2-gradients.md) | Plan (M10, parts A, B, B2, C, D and E, proposed): exact checks of the MP2 densities, of the orbital response for all three references, of the linear solver, of the contraction and of the density matrices, tests of `mahoqc-mp2-gradient`, optimization and frequencies with MP2, energy differences, black-box comparison of forces, independent verifier, budgets, calibrations, mutations |
+| [`mp2.md`](mp2.md) | M6: direct AO and determinant oracles, symmetry blocks, spin energies, regressions and external comparison; plan for ROHF (M10, part A0, proposed) and results of its [first](mp2.md#rohf-step-1-results) and [second step](mp2.md#rohf-step-2-results) |
+| [`mp2-gradients.md`](mp2-gradients.md) | [Results of part A](mp2-gradients.md#part-a-results) and plan (M10, parts A, B, B2, C, D and E, proposed): exact checks of the MP2 densities, of the orbital response for all three references, of the linear solver, of the contraction and of the density matrices, tests of `mahoqc-mp2-gradient`, optimization and frequencies with MP2, energy differences, black-box comparison of forces, independent verifier, budgets, calibrations, mutations |
 | [`ci.md`](ci.md) | Configuration interaction (M7): symbolic checks, independent determinant verifier, analytic cases, invariances, spin and angular-momentum checks, regressions, integral-file round trip and PySCF comparison |
 | [`rdm.md`](rdm.md) | Plan (M8, accepted by the owner on 2026-12-23) and results of parts A, B and C (all reviewed and judged on 2026-12-23) and D, E and F (reviewed and judged on 2026-12-24; M8 closed on 2026-12-24), with the calibration of all rounding checks: independent operator verifier, analytic cases, invariances, conditions, mutations, regressions and bounded PySCF comparison |
 | [`cc.md`](cc.md) | Plan (M9, accepted by the owner on 2026-12-24) and results; M9 closed on 2026-12-26: independent determinant verifier, exact cases, invariances, order test of the triples, mutations, published water and CH2 energies, regressions and bounded PySCF comparison; records of parts A to G, closure run and exit criteria |
@@ -105,3 +105,7 @@ whole series as the long check `system-binary32_adequacy-full-series`
 `symbolic-system`, and `regression-tools-tests` keep every check and were made
 faster. The run times before and after are in
 [`integrals.md`](integrals.md#test-run-time-2026-12-10).)
+
+On 2026-12-27 the owner added the published ROHF second-order energy of Li3 as
+the long check `cc-rohf-mp2-published-li3`
+([`mp2.md`](mp2.md#rohf-step-2-published)).

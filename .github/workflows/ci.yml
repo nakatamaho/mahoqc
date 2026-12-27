@@ -50,8 +50,9 @@ concurrency:
 # SymPy, is not chosen by CMake.
 #
 # The long checks (CTest label `long`: the self-checks of the integral oracles,
-# the Boys function on the full grid of its plan, and the whole binary32
-# adequacy series; hours in all) are registered only with
+# the Boys function on the full grid of its plan, the whole binary32 adequacy
+# series, the extended symbolic verification of M7 and M9 and the published
+# energy of Li3 of M10; hours in all) are registered only with
 # -DMAHOQC_ENABLE_LONG_TESTS=ON
 # (docs/verification/README.md, "Test run time"). The jobs of pushes and pull
 # requests do not set it; the job `long` does, and runs only by hand
@@ -144,6 +145,17 @@ jobs:
             --require sample:mp2-water-frozen
             --require sample:mp2-oh-uhf
             --require sample:mp2-methane-blocks
+            --require sample:mp2-nh2-rohf
+            --require sample:mp2-nh2-rohf-frozen
+            --require regression:mp2-rohf-nh2-all:binary64
+            --require regression:mp2-rohf-nh2-core:binary64
+            --require regression:mp2-rohf-o2-core:binary64
+            --require regression:mp2-rohf-n-core:binary64
+            --require regression:mp2-rohf-h2-triplet:binary64
+            --require regression:mp2-rohf-li:binary32
+            --require regression:mp2-rohf-li:binary64
+            --require regression:mp2-rohf-water:binary64
+            --require regression:mp2-rohf-split-core:binary64
             --require regression:ci-casci-water:binary64
             --require regression:ci-cis-ammonia:binary64
             --require regression:ci-cis-h2:binary64
@@ -243,6 +255,36 @@ jobs:
             --require cc-memory
             --require cc-molecules
             --require cc-reference
+            --require posthf-open-shell
+            --require mp2-rohf-energies
+            --require mp2-rohf-limits
+            --require mp2-rohf-reference
+            --require mp2-executable-rohf
+            --require mp2-densities-fixture
+            --require mp2-densities-limits
+            --require mp2-densities-reference
+            --require mp2-density-memory
+            --require mp2-densities-water-binary32
+            --require mp2-densities-ammonia-binary32
+            --require mp2-densities-methane-binary32
+            --require mp2-densities-oh-binary32
+            --require mp2-densities-o2-binary32
+            --require mp2-densities-nh2-binary32
+            --require mp2-densities-water-binary64
+            --require mp2-densities-ammonia-binary64
+            --require mp2-densities-methane-binary64
+            --require mp2-densities-oh-binary64
+            --require mp2-densities-o2-binary64
+            --require mp2-densities-nh2-binary64
+            --require mp2-densities-water-types
+            --require mp2-densities-ammonia-types
+            --require mp2-densities-methane-types
+            --require mp2-densities-oh-types
+            --require mp2-densities-o2-types
+            --require mp2-densities-nh2-types
+            --require cc-rohf-mp2-binary32
+            --require cc-rohf-mp2-binary64
+            --require cc-rohf-mp2-published
             --require cc-ch2
             --require cc-ch2-singlet
             --require cc-triples
@@ -273,6 +315,9 @@ jobs:
             --require symbolic-correlated-families
             --require symbolic-correlated-paths
             --require symbolic-minimum-residuals
+            --require linalg-symmetric_solver
+            --require linalg-symmetric_solver-hostile-environment
+            --require linalg-symmetric_solver-reference
             --require sample:ci-casci-water
             --require sample:ci-cis-water
             --require sample:ci-cisd-water
@@ -557,6 +602,32 @@ jobs:
           --require regression:cc-li-rohf-binary128:binary128
           --require regression:cc-lih-rhf-mpfr:mpfr-256
           --require cc-solver-mpfr
+          --require posthf-open-shell-512
+          --require mp2-rohf-energies-256
+          --require mp2-rohf-energies-512
+          --require mp2-rohf-limits-256
+          --require mp2-rohf-limits-512
+          --require mp2-densities-fixture-256
+          --require mp2-densities-fixture-512
+          --require mp2-densities-limits-256
+          --require mp2-densities-limits-512
+          --require mp2-densities-water-binary128
+          --require mp2-densities-ammonia-binary128
+          --require mp2-densities-methane-binary128
+          --require mp2-densities-oh-binary128
+          --require mp2-densities-o2-binary128
+          --require mp2-densities-nh2-binary128
+          --require mp2-densities-water-mpfr
+          --require mp2-densities-ammonia-mpfr
+          --require mp2-densities-methane-mpfr
+          --require mp2-densities-oh-mpfr
+          --require mp2-densities-o2-mpfr
+          --require mp2-densities-nh2-mpfr
+          --require cc-rohf-mp2-binary128
+          --require cc-rohf-mp2-mpfr
+          --require regression:mp2-rohf-li:binary128
+          --require regression:mp2-rohf-li:mpfr-256
+          --require regression:mp2-rohf-memory:mpfr-40960
           --require cc-triples-mpfr
           --require cc-executable-results-binary128
           --require cc-executable-results-mpfr-closed
@@ -635,7 +706,8 @@ jobs:
   # oracles are Python programs; the Boys function on the full grid and the
   # whole binary32 adequacy series run test programs of MahoQC, which are built
   # (binary32 and binary64, the default configuration). The extended symbolic
-  # verification of M7 and M9 (symbolic-ci-long, symbolic-cc-long) is required as well.
+  # verification of M7 and M9 (symbolic-ci-long, symbolic-cc-long) and the published ROHF
+  # second-order energy of Li3 (cc-rohf-mp2-published-li3) are required as well.
   long:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     runs-on: ubuntu-26.04
@@ -662,4 +734,5 @@ jobs:
           --require system-binary32_adequacy-full-series
           --require symbolic-ci-long
           --require symbolic-cc-long
+          --require cc-rohf-mp2-published-li3
           build -L long

@@ -1,6 +1,6 @@
 # Unrelaxed densities of the second-order energy
 
-M10, part A. Proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; not implemented, acceptance by the owner open. The energy is that of [`mp2.md`](mp2.md): RHF and UHF by
+M10, part A. Proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; [implemented](../../verification/mp2-gradients.md#part-a-results) on 2026-12-27, acceptance by the owner open. The energy is that of [`mp2.md`](mp2.md): RHF and UHF by
 [`MP2-EQ-003`](mp2.md#mp2-eq-003), ROHF by [`MP2-EQ-011`](mp2.md#mp2-eq-011). See the [derivation](../../derivations/mp2/mp2-densities.md), the
 [notation](../notation.md#m10-gradient-notation), the [design](../../design/mp2-gradients.md), the [verification plan](../../verification/mp2-gradients.md) and the
 [notes](../../notes/mp2/m10-mp2-gradients-notes.md#gradient-sources). Energies are in hartree.

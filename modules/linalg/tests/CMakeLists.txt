@@ -27,20 +27,43 @@ set(mahoqc_linalg_hostile_environment
     "OPENBLAS_NUM_THREADS=8"
 )
 
-foreach(test_name IN ITEMS containers multiply symmetric_eigen metric backend_control)
+# The argument of the test of the linear solver: the exact steps of
+# tools/reference/symmetric-solver-test-values.py.
+set(mahoqc_linalg_arguments_symmetric_solver ${CMAKE_CURRENT_SOURCE_DIR}/data/symmetric-solver.txt)
+
+foreach(test_name IN ITEMS containers multiply symmetric_eigen metric symmetric_solver backend_control)
     add_executable(linalg_test_${test_name} test_${test_name}.cpp)
     target_link_libraries(linalg_test_${test_name} PRIVATE mahoqc::linalg mahoqc_warnings Threads::Threads)
-    add_test(NAME linalg-${test_name} COMMAND linalg_test_${test_name})
+    add_test(NAME linalg-${test_name} COMMAND linalg_test_${test_name}
+             ${mahoqc_linalg_arguments_${test_name}})
+    set(milestone M0)
+    if(test_name STREQUAL "symmetric_solver")
+        set(milestone M10)
+    endif()
     set_tests_properties(linalg-${test_name} PROPERTIES
-        LABELS "M0;linalg"
+        LABELS "${milestone};linalg"
         ENVIRONMENT "OPENBLAS_NUM_THREADS=1"
     )
-    add_test(NAME linalg-${test_name}-hostile-environment COMMAND linalg_test_${test_name})
+    add_test(NAME linalg-${test_name}-hostile-environment COMMAND linalg_test_${test_name}
+             ${mahoqc_linalg_arguments_${test_name}})
     set_tests_properties(linalg-${test_name}-hostile-environment PROPERTIES
-        LABELS "M0;linalg"
+        LABELS "${milestone};linalg"
         SKIP_RETURN_CODE 77
         ENVIRONMENT "${mahoqc_linalg_hostile_environment}"
     )
 endforeach()
+
+# Prints the behaviour of the linear solver recorded in docs/verification/linalg.md; not a test.
+add_executable(linalg_measure_symmetric_solver EXCLUDE_FROM_ALL measure_symmetric_solver.cpp)
+target_link_libraries(linalg_measure_symmetric_solver PRIVATE mahoqc::linalg mahoqc_warnings)
+
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    # The exact steps, computed again (standard library only).
+    add_test(NAME linalg-symmetric_solver-reference COMMAND Python3::Interpreter
+        ${CMAKE_SOURCE_DIR}/tools/reference/symmetric-solver-test-values.py --check
+        ${mahoqc_linalg_arguments_symmetric_solver})
+    set_tests_properties(linalg-symmetric_solver-reference PROPERTIES LABELS "M10;linalg;oracle")
+endif()
 
 mahoqc_isolate_directory_tests()

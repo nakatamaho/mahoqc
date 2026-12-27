@@ -188,7 +188,7 @@ All settled by the owner on 2026-12-13; the decisions are recorded in the
    each other and depend only on `core`, `linalg` and `system`; the
    rigid-motion vectors used by both live in `system`; each module defines
    its own provider interface (energy and gradient; gradient), with
-   adapters supplied by `scf_gradient`; reusable by M10, M11, M16 and M18.
+   adapters supplied by `scf_gradient`; reusable by M10, M11, M18 and M20.
    This replaces the single combined module recorded earlier on
    2026-12-13. Judge decisions of 2026-12-13: the `frequencies` provider
    returns the energy as well, both required, so the slope and curvature

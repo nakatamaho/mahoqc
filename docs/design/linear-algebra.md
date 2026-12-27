@@ -353,31 +353,31 @@ implementation; each module keeps its own order of checks and its messages.
 two images and two $n\times n$ matrices; the update is formed in the place of the new frame. No optimization before a measured need.
 
 <a id="symmetric-solver"></a>
-## Linear solver for symmetric systems (M10, part B; planned)
+## Linear solver for symmetric systems (M10, part B)
 
-Proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; not implemented. Header `mahoqc/linalg/symmetric_solver.hpp`, every enabled real type. Mathematics: [minimum residuals](../formulation/linalg/minimum-residuals.md). It knows nothing of orbitals; the first user is the [orbital response](mp2-gradients.md#response).
+Proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; implemented on 2026-12-27 ([results](../verification/linalg.md#solver-results)), the code reviewed and judged by AI agents; acceptance by the owner open. Header [`mahoqc/linalg/symmetric_solver.hpp`](../../modules/linalg/include/mahoqc/linalg/symmetric_solver.hpp), every enabled real type. Mathematics: [minimum residuals](../formulation/linalg/minimum-residuals.md). It knows nothing of orbitals; the first user is the [orbital response](mp2-gradients.md#response).
 
 `solve_symmetric<Real>(SymmetricSystem<Real> const&, ConstVectorView<Real> y, SymmetricSolverOptions<Real> const&)` returns a `SymmetricSolution<Real>` for **every** outcome of the table below; it throws only for a violated argument contract, for failed allocation, and what the two functions of the caller throw, which passes through unchanged. The contract includes a finite `threshold` $>0$, a finite `resolution` $\ge0$, `max_iterations` $\ge1$ and an increment of one; as elsewhere in `linalg` its violation is `internal_error`, and it is tested before any product.
 
 | Argument | Content |
 | --- | --- |
-| `apply(v, image)` | $Av$ into separate storage. $A$ symmetric, not tested |
+| `apply(v, image)` | $Av$ into separate storage, every element. Both views have increment one. $A$ symmetric, not tested. An empty function violates the contract, also without unknowns |
 | `precondition(v, image)` | $M^{-1}v$. $M$ symmetric positive definite and **fixed** during the solution. Empty: $M=1$ |
-| `threshold` | $>0$, on the largest element of $y-Az$, in the units of $y$ |
-| `max_iterations` | $\ge1$: Lanczos steps over all cycles together |
-| `resolution` | $\ge0$, of the two observations only |
+| `threshold` | No default. $>0$, on the largest element of $y-Az$, in the units of $y$ |
+| `max_iterations` | No default. $\ge1$: Lanczos steps over all cycles together |
+| `resolution` | $\ge0$, zero by default, of the two observations only |
 
 | Result | Content |
 | --- | --- |
 | `outcome` | `solved`, `not_converged`, `no_progress`, `invalid_arithmetic` |
-| `solution`, `residual` | $z$ and $s=\max\lvert y-Az\rvert$, **recomputed** from $z$ with a product in the working type. After `invalid_arithmetic` both are without meaning |
-| `iterations`, `residual_checks`, `cycles` | Lanczos steps, that is products $Aq_k$, a step that is left out at the end included; products for a recomputed residual, counted apart; cycles |
+| `solution`, `residual` | $z$ and $s=\max\lvert y-Az\rvert$, **recomputed** from $z$ with a product in the working type; those of the last cycle, also if the residual of an earlier one was smaller. After `invalid_arithmetic` both are without meaning, and so is `largest_element` |
+| `iterations`, `residual_checks`, `cycles` | Lanczos steps, that is products $Aq_k$, a step that is left out at the end included; products for a recomputed residual, counted apart; cycles begun, zero if row 1 fits at the start |
 | `negative_curvature`, `near_singular` | Observations, kept over all cycles |
 | `largest_element` | $\max\lvert z\rvert$ |
 
 **One cycle** starts from $z$ and $r=y-Az$ and makes steps [`MNR-EQ-001`](../formulation/linalg/minimum-residuals.md#mnr-eq-001) to [`MNR-EQ-004`](../formulation/linalg/minimum-residuals.md#mnr-eq-004).
 
-- *Norms.* For $v\ne0$ let $m=\max|v|$, $u=v/m$, $w=M^{-1}u$, $t=u^{T}w$; then $\beta=m\sqrt t$, $p=u/\sqrt t$, $q=w/\sqrt t$. No square of $v$ itself is formed, whose elements may be so small or large that it would be zero or infinite. $\gamma$ is formed without overflow in the same way.
+- *Norms.* For $v\ne0$ let $m=\max|v|$, $u=v/m$, $w=M^{-1}u$, $t=u^{T}w$; then $\beta=m\sqrt t$, $p=u/\sqrt t$, $q=w/\sqrt t$. For $v=0$ the norm is zero and $M^{-1}$ is not applied. No square of $v$ itself is formed, whose elements may be so small or large that it would be zero or infinite. $\gamma$ is formed without overflow in the same way.
 - *Numerical zero.* At step $k$ of a cycle $\mathrm{cut}_k=64ek\max(|\alpha_1|,\ldots,|\alpha_k|,\beta_2,\ldots,\beta_{k+1})$ with the remainder $\beta_{k+1}$ just computed. $\beta_1$ is **not** in it: it has the units of $y$, and for a small $A$ it would make every step a zero.
 
 | Test | Action |
@@ -395,12 +395,14 @@ The cycle ends after the step in which at least one of these holds: closed; the 
 | 0 | Invalid arithmetic, below | `invalid_arithmetic`, at once |
 | 1 | $s\le$ threshold | `solved`. Also without unknowns, for $y=0$, and at the last allowed step |
 | 2 | Counter equal to `max_iterations` | `not_converged`, also if the space was closed or $s$ did not fall |
-| 3 | $s>\tfrac12s_{\mathrm{before}}$ | `no_progress`. A rule on progress and no proof that the system has no solution. Equality goes on |
+| 3 | $s>\tfrac12s_{\mathrm{before}}$ | `no_progress`. A rule on progress and no proof that the system has no solution. Equality goes on. Compared as $2s>s_{\mathrm{before}}$: near zero a rounded half of $s_{\mathrm{before}}$ can be equal to $s$ |
 | 4 | Otherwise | $s_{\mathrm{before}}=s$; a new cycle from $z$ with this $r$, without a second product. The step number, rotations, cut and $\phi$ start again; counter and observations stay |
 
-With valid arithmetic the conditions of rows 1 to 3 have eight combinations, each with exactly one outcome. *Row 0* applies wherever it happens and stops all further products: a number that is not finite in $y$, a product, $M^{-1}u$, $\alpha$, $\beta$, the cut, the rotations $\varepsilon,\delta,\bar\gamma,\gamma,c,s$, $d$, $z$, $\phi$, an estimated or recomputed residual, a Ritz value, the component $u_k$, the bound $\beta_{k+1}|u_k|$ or the gate; $u^{T}M^{-1}u\le0$ for $u\ne0$; $\beta_1=0$ for $r\ne0$; a failure of `symmetric_eigen`, whose `numerical_failure` is caught here.
+With valid arithmetic the conditions of rows 1 to 3 have eight combinations, each with exactly one outcome. *Row 0* applies wherever it happens and stops all further products: a number that is not finite in $y$, a product, $M^{-1}u$, $q$, $\alpha$, $\beta$, the cut, the rotations $\varepsilon,\delta,\bar\gamma,\gamma,c,s$, $d$, $z$, $\phi$, an estimated or recomputed residual, a Ritz value, the component $u_k$, the bound $\beta_{k+1}|u_k|$ or the gate; $u^{T}M^{-1}u\le0$ for $u\ne0$; $\beta_1=0$ for $r\ne0$; a failure of `symmetric_eigen`, whose `numerical_failure` is caught here.
 A preconditioner that is not positive definite is noticed only if a visited vector shows it. A vector is tested **before** its maximum is
-taken, because a maximum can hide a NaN.
+taken, because a maximum can hide a NaN. Scalar products and the terms of a sum are not scaled: if one of them leaves the range, row 0 applies, also where the solution itself would be representable.
+
+*Decisions on the contract, made with the code.* They are more than wording, and neither changes a run with valid arguments and finite numbers: (1) an empty `apply` is refused also without unknowns, where it would never be called; (2) $q$ is tested in row 0 beside $M^{-1}u$, since it can overflow although $M^{-1}u$ and $\beta$ are finite; the next product is then not made.
 
 <a id="solver-observations"></a>
 **Observations.** At the end of each cycle the eigenvalues $\theta$ of its $T_k$ with `symmetric_eigen`, $\alpha_k$ of a step that was left out included, the computed $\beta_{k+1}$ (not the zero of a closed space), and the gate $g=\max(64ek\max|\theta|,\ \mathtt{resolution})$:
@@ -418,7 +420,7 @@ In the second condition neither $\theta$ nor $\beta_{k+1}$ decides alone: for $A
 
 **Choices without a literature source.** From the paper are the recursion for $M=1$, the rotations, the minimum-residual solution and the warning that the estimated residual can fall below the true one. Ours are the preconditioner, scaled norms, cut, step left out, recomputed residual as the only acceptance, new cycles, the factor $\tfrac12$, the order of the outcomes and both observations. Factors 64 and $\tfrac12$ are policies. The method SYMMLQ of the same paper is not used: it needs a solvable system.
 
-**Cost.** For a step one product, and one application of $M^{-1}$ to a remainder that is not zero; for a cycle one application to its first residual and one product for the recomputed residual; about ten vectors. $T_k$ has $2k-1$ numbers. At the end of a cycle of $k$ steps `symmetric_eigen` needs it as a full matrix, which it overwrites with the eigenvectors, and of the order of $k^3$ operations. With 100 steps this is a matrix of order 100; it is not counted in a [memory plan](mp2-gradients.md#memory), like all matrices.
+**Cost.** For a step one product, and one application of $M^{-1}$ to a remainder that is not zero; for a cycle one application to its first residual and one product for the recomputed residual; about ten vectors. $T_k$ has $2k-1$ numbers. At the end of a cycle of $k$ steps `symmetric_eigen` needs it as a full matrix, which it overwrites with the eigenvectors, and of the order of $k^3$ operations. With 100 steps this is a matrix of order 100, and with thousands the eigenvalues would take most of the time, so that a much higher limit needs a new calibration; it is not counted in a [memory plan](mp2-gradients.md#memory), like all matrices.
 
 <a id="back-end-threads-and-identity"></a>
 ## Back-end threads and identity

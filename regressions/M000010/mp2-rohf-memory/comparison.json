@@ -1,0 +1,19 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-mp2",
+  "speed": "fast",
+  "quantities": [],
+  "expected_errors": {
+    "mpfr-40960": {
+      "kind": "invalid_input",
+      "location": "mp2.memory_mib",
+      "message_contains": [
+        "MP2 transformation needs at least 1150680 bytes"
+      ],
+      "justification": "One MiB is the smallest limit, and small tests stay below it in the usual types. A number with 40960 bits is stored in 5160 bytes and the plan of five orbitals has 223 of them: K^3 + 2 (K^2 + 3 K + 3^2)."
+    }
+  }
+}

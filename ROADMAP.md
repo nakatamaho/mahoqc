@@ -18,15 +18,15 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M9 | CCSD and CCSD(T) | Coupled-cluster singles and doubles on a Hartree-Fock reference, verified against full CI, and the perturbative triples correction (T) | Done |
 | M10 | MP2 gradients | Analytic MP2 gradients (relaxed densities and the response equations they need), with geometry optimization and frequencies through the M5 machinery; MP2 reduced density matrices. RHF, UHF and ROHF references; for ROHF first the second-order energy itself | In progress |
 | M11 | CCSD and CCSD(T) gradients | Analytic CCSD and CCSD(T) gradients (Lambda equations, the triples contributions, and relaxed densities), with geometry optimization and frequencies through the M5 machinery; CCSD and CCSD(T) reduced density matrices | Not started |
-| M12 | PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, energies | Not started |
-| M13 | PM6 corrections | Dispersion and hydrogen-bond corrections to PM6: PM6-DH2 and PM6-D3H4 | Not started |
-| M14 | PM7 | The PM7 method | Not started |
-| M15 | xTB | Extended tight-binding methods GFN2-xTB and g-xTB, with their dispersion models | Not started |
-| M16 | Semi-empirical gradients | Analytic gradients of PM6, PM6-DH2, PM6-D3H4, PM7, GFN2-xTB and g-xTB, with geometry optimization and frequencies through the M5 machinery | Not started |
-| M17 | Density functional theory | Numerical grids, exchange-correlation functionals, density fitting | Not started |
-| M18 | DFT gradients | Analytic DFT gradients, including the grid contributions, with geometry optimization and frequencies through the M5 machinery | Not started |
-| M19 | Coupled-cluster methods beyond CCSD(T) | Correlated wave-function methods beyond CCSD(T) | Not started |
-| M20 | EOM-CC | Equation-of-motion coupled cluster for excited and ionized states, after the ground-state methods | Not started |
+| M12 | Coupled-cluster methods beyond CCSD(T) | CC3, CCSDT, CCSDT(Q) and CCSDTQ energies; CCSDTQ is practical for small molecules only | Not started |
+| M13 | EOM-CC | Equation-of-motion coupled cluster for excited and ionized states, after the ground-state methods | Not started |
+| M14 | PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, energies | Not started |
+| M15 | PM6 corrections | Dispersion and hydrogen-bond corrections to PM6: PM6-DH2 and PM6-D3H4 | Not started |
+| M16 | PM7 | The PM7 method | Not started |
+| M17 | xTB | Extended tight-binding methods GFN2-xTB and g-xTB, with their dispersion models | Not started |
+| M18 | Semi-empirical gradients | Analytic gradients of PM6, PM6-DH2, PM6-D3H4, PM7, GFN2-xTB and g-xTB, with geometry optimization and frequencies through the M5 machinery | Not started |
+| M19 | Density functional theory | Numerical grids, exchange-correlation functionals, density fitting | Not started |
+| M20 | DFT gradients | Analytic DFT gradients, including the grid contributions, with geometry optimization and frequencies through the M5 machinery | Not started |
 | M21 | Periodic systems | Lattice sums, Brillouin-zone sampling | Not started |
 | M22 | Relativistic methods | Two- and four-component Hamiltonians | Not started |
 
@@ -39,15 +39,21 @@ milestone numbers of that decision shifted by one when point-group symmetry
 became M4; the table above gives the current numbers); the PM6 corrections are PM6-DH2 and PM6-D3H4, PM7 follows them,
 and the xTB methods are GFN2-xTB and g-xTB. Variational optimization of
 reduced density matrices (semidefinite programming) is not in the roadmap.
-EOM-CC follows the ground-state coupled-cluster methods as M19 (now M20).
+EOM-CC follows the ground-state coupled-cluster methods as M19 (now M13).
 Gradients are kept apart from the energies of each method: the gradients of
-the semi-empirical methods form M15 (now M16), and the DFT gradients M17 (now M18).
+the semi-empirical methods form M15 (now M18), and the DFT gradients M17 (now M20).
 The numbers M15, M17 and M19 here are those of that decision, before the
-insertion of M4 described next; the numbers in parentheses are those of the table.
+insertion of M4 and the move of 2026-12-27, both described next; the numbers in
+parentheses are those of the table.
 
 Owner decision of 2026-12-12: point-group symmetry was inserted as M4, before
 the Hartree-Fock gradients; the milestones numbered M4 to M21 in the paragraph
-above are now M5 to M22.
+above became M5 to M22.
+
+Owner decision of 2026-12-27: the coupled-cluster methods beyond CCSD(T) and
+EOM-CC follow the CCSD and CCSD(T) gradients directly. They were M19 and M20 and
+are now M12 and M13; the milestones that were M12 to M18 are now M14 to M20. M12
+contains CC3, CCSDT, CCSDT(Q) and CCSDTQ, each as a method for users.
 
 Hartree-Fock comes first because its self-consistent-field procedure can be
 verified against analytic cases and invariants, and the semi-empirical methods
@@ -105,14 +111,14 @@ The [plan and the acceptance list](docs/verification/scf.md#metric-step) are in 
 
 <a id="m10-parts"></a>
 **M10**, started on 2026-12-27 with the documents and the symbolic program of part A0. The owner decisions of 2026-12-26 are in the
-[M10 notes](docs/notes/mp2/m10-mp2-gradients-notes.md#scope). Apart from those everything in this table is planned; no production code exists.
+[M10 notes](docs/notes/mp2/m10-mp2-gradients-notes.md#scope). Except for these, parts A0 and A and the first step of part B, which are implemented, everything in this table is planned.
 Each part brings its own documents before its code, and is reviewed, judged and accepted alone.
 
 | Part | Content | Needs |
 | --- | --- | --- |
-| A0 | Second-order energy of an ROHF determinant: [documents](docs/design/mp2.md#rohf-branch) and [symbolic program](docs/verification/mp2.md#rohf-symbolic) (proposed on 2026-12-26, reviewed and judged); step 1, the open-shell reference moves from `cc` to `posthf` without a change of any output; step 2, `rohf` in `mahoqc-mp2` with manual, schema, regression inputs and provenance | M9, metric step |
-| A | [Documents](docs/design/mp2-gradients.md) of the [unrelaxed densities](docs/formulation/mp2/mp2-densities.md) for all three references with a [symbolic program](docs/verification/mp2-gradients.md#symbolic-a) (proposed on 2026-12-26, reviewed and judged); independent verifier with a fixture; common reference, amplitudes, densities | A0 |
-| B | [Documents](docs/design/mp2-gradients.md#response) with [symbolic programs](docs/verification/mp2-gradients.md#symbolic-b) (proposed on 2026-12-26, reviewed and judged); [linear solver](docs/formulation/linalg/minimum-residuals.md) for the [response equation](docs/formulation/gradients/orbital-response.md), frozen–active multipliers, relaxed and energy-weighted density for RHF and UHF | Interface of A |
+| A0 | Second-order energy of an ROHF determinant: [documents](docs/design/mp2.md#rohf-branch) and [symbolic program](docs/verification/mp2.md#rohf-symbolic) (proposed on 2026-12-26, reviewed and judged); step 1, the open-shell reference moves from `cc` to `posthf` without a change of any output ([implemented](docs/verification/mp2.md#rohf-step-1-results) on 2026-12-27, reviewed and judged); step 2, `rohf` in `mahoqc-mp2` with manual, schema, regression inputs and provenance ([implemented](docs/verification/mp2.md#rohf-step-2-results) on 2026-12-27, reviewed and judged; one budget is missed for three systems, for which the owner accepted a [second gate](docs/verification/mp2.md#rohf-step-2-second-gate) the same day) | M9, metric step |
+| A | [Documents](docs/design/mp2-gradients.md) of the [unrelaxed densities](docs/formulation/mp2/mp2-densities.md) for all three references with a [symbolic program](docs/verification/mp2-gradients.md#symbolic-a) (proposed on 2026-12-26, reviewed and judged); independent verifier with a fixture; common reference, amplitudes, densities ([implemented](docs/verification/mp2-gradients.md#part-a-results) on 2026-12-27 as library code, reviewed and judged by AI agents; acceptance by the owner open) | A0 |
+| B | [Documents](docs/design/mp2-gradients.md#response) with [symbolic programs](docs/verification/mp2-gradients.md#symbolic-b) (proposed on 2026-12-26, reviewed and judged); [linear solver](docs/formulation/linalg/minimum-residuals.md) for the [response equation](docs/formulation/gradients/orbital-response.md), frozen–active multipliers, relaxed and energy-weighted density for RHF and UHF. Step 1, the linear solver in `linalg` ([implemented](docs/verification/linalg.md#solver-results) on 2026-12-27, reviewed and judged by AI agents; one budget is missed by late steps of two test systems, exception accepted by the owner); the response follows | Interface of A |
 | B2 | [Documents](docs/design/mp2-gradients.md#rohf-response) with a [symbolic program](docs/verification/mp2-gradients.md#symbolic-b2) (proposed on 2026-12-27, reviewed and judged); the same for ROHF: one [response equation](docs/formulation/gradients/rohf-response.md) in the common orbitals | A0, B |
 | C | [Documents](docs/design/mp2-gradients.md#contraction) with a [symbolic program](docs/verification/mp2-gradients.md#symbolic-c) (proposed on 2026-12-27, reviewed and judged); [contraction](docs/formulation/gradients/correlated-gradients.md) of one- and two-particle densities with the derivative integrals; gradients of RHF and UHF, then ROHF | A, B; for ROHF B2 |
 | D | [Documents](docs/design/mp2-gradients.md#density-matrices) with a [symbolic program](docs/verification/mp2-gradients.md#symbolic-d) (proposed on 2026-12-27, reviewed and judged); [MP2 density matrices](docs/formulation/mp2/mp2-density-matrices.md) of orders 1 and 2 as derivatives of the energy; new executable [`mahoqc-mp2-gradient`](docs/design/mp2-gradients.md#mp2-gradient-program) with its manual page | C |

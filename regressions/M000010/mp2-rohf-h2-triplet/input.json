@@ -1,0 +1,22 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {
+      "file": "../../molecules/h2.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 3
+  },
+  "basis": {
+    "name": "cc-pvdz"
+  },
+  "method": {
+    "name": "rohf"
+  },
+  "numerics": {
+    "scalar_type": "binary64"
+  }
+}

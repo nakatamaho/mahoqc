@@ -1,0 +1,59 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {
+      "file": "../../molecules/n.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 4
+  },
+  "basis": {
+    "shells": [
+      {
+        "atom": 0,
+        "angular_momentum": 0,
+        "exponents": [
+          40
+        ],
+        "coefficients": [
+          1
+        ]
+      },
+      {
+        "atom": 0,
+        "angular_momentum": 0,
+        "exponents": [
+          2
+        ],
+        "coefficients": [
+          1
+        ]
+      },
+      {
+        "atom": 0,
+        "angular_momentum": 1,
+        "exponents": [
+          1.5
+        ],
+        "coefficients": [
+          1
+        ]
+      }
+    ]
+  },
+  "method": {
+    "name": "rohf"
+  },
+  "numerics": {
+    "scalar_type": "binary64"
+  },
+  "symmetry": {
+    "enabled": false
+  },
+  "mp2": {
+    "memory_mib": 1
+  }
+}

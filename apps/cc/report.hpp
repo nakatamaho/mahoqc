@@ -8,20 +8,12 @@ template <mahoqc::RealScalar Real> struct Calculation {
     std::optional<cc::TriplesCorrection<Real>> triples;     // for ccsd(t)
 };
 
-constexpr std::array<const char*, 2> spin_names{"alpha", "beta"};
 constexpr Index largest_listed = 5;
 
 const char* spin_name(cc::Spin spin) { return spin_names[spin == cc::Spin::alpha ? 0 : 1]; }
 
 template <mahoqc::RealScalar Real> JsonValue hartree(const std::optional<Real>& value) {
     return value ? hartree(*value) : JsonValue();
-}
-template <mahoqc::RealScalar Real> JsonValue both_spins(const std::array<Real, 2>& values) {
-    auto record = JsonValue::object();
-    for (std::size_t s = 0; s < 2; ++s) {
-        record.add(spin_names[s], io::scalar_value(values[s]));
-    }
-    return record;
 }
 JsonValue pair_of(Index first, Index second) {
     auto list = JsonValue::array();
@@ -94,57 +86,26 @@ JsonValue spin_record(const cc::ScfReference<Real>& reference, std::size_t s) {
 }
 
 template <mahoqc::RealScalar Real>
-JsonValue checks_record(const cc::ScfReference<Real>& reference) {
+ReferenceRecord<Real> reference_record(const cc::ScfReference<Real>& reference,
+                                       const std::array<Index, 2>& occupied) {
     const auto& checks = reference.checks;
-    auto record = JsonValue::object();
-    auto& spectrum = record.add("spectrum", JsonValue::object());
-    spectrum.add("defect", hartree(mahoqc::math::max(checks.defect[0], checks.defect[1])));
-    spectrum.add("scale", hartree(checks.scale));
-    spectrum.add("resolution", hartree(checks.resolution));
-    spectrum.add("gate", hartree(reference.space.gap_limit));
-    auto& stationarity = record.add("stationarity", JsonValue::object());
-    stationarity.add("scale", hartree(checks.stationarity_scale));
-    stationarity.add("limit", hartree(checks.stationarity_limit));
-    auto& blocks = stationarity.add("blocks", JsonValue::object());
-    const bool open = checks.stationarity_sum.has_value();
-    blocks.add(open ? "alpha_open_virtual" : "alpha_occupied_virtual",
-               hartree(checks.stationarity[0]));
-    blocks.add(open ? "beta_closed_open" : "beta_occupied_virtual",
-               hartree(checks.stationarity[1]));
-    if (open) {
-        blocks.add("sum_closed_virtual", hartree(*checks.stationarity_sum));
-    }
-    auto& metric = record.add("metric_defect", JsonValue::object());
-    metric.add("scf", both_spins(checks.metric));
-    metric.add("semicanonical",
-               checks.semicanonical ? both_spins(checks.semicanonical->metric) : JsonValue());
-    auto& coupling = record.add("fock_coupling", JsonValue::object());
-    for (std::size_t s = 0; s < 2; ++s) {
-        coupling.add(spin_names[s], hartree(checks.fock_coupling[s]));
-    }
-    return record;
-}
-
-template <mahoqc::RealScalar Real>
-JsonValue semicanonical_record(const cc::ScfReference<Real>& reference,
-                               const std::array<Index, 2>& occupied) {
-    const auto& checks = reference.checks;
-    if (!checks.semicanonical) {
-        return {};
-    }
-    auto record = JsonValue::object();
-    for (std::size_t s = 0; s < 2; ++s) {
-        const auto& energies = reference.orbitals[s].energies;
-        const auto part = [&](Index from, Index to) -> JsonValue {
-            const std::array<Index, 1> shape{to - from};
-            return io::inline_array<Real>(
-                {energies.data() + from, static_cast<std::size_t>(shape[0])}, shape, "hartree");
-        };
-        auto& spin = record.add(spin_names[s], JsonValue::object());
-        spin.add("occupied_energies", part(0, occupied[s]));
-        spin.add("virtual_energies", part(occupied[s], energies.size()));
-        spin.add("reduction_defect", hartree(checks.defect[s]));
-        spin.add("reduction_limit", hartree(checks.semicanonical->reduction_limit[s]));
+    ReferenceRecord<Real> record{.defect = mahoqc::math::max(checks.defect[0], checks.defect[1]),
+                                 .scale = checks.scale,
+                                 .resolution = checks.resolution,
+                                 .gate = reference.space.gap_limit,
+                                 .stationarity_scale = checks.stationarity_scale,
+                                 .stationarity_limit = checks.stationarity_limit,
+                                 .stationarity = checks.stationarity,
+                                 .stationarity_sum = checks.stationarity_sum,
+                                 .metric = checks.metric,
+                                 .fock_coupling = checks.fock_coupling,
+                                 .semicanonical = {}};
+    if (checks.semicanonical) {
+        record.semicanonical = {checks.semicanonical->metric,
+                                checks.defect,
+                                checks.semicanonical->reduction_limit,
+                                {&reference.orbitals[0].energies, &reference.orbitals[1].energies},
+                                occupied};
     }
     return record;
 }
@@ -179,8 +140,7 @@ JsonValue encode(const Request<Real>& request, const cc::ScfReference<Real>& ref
     for (std::size_t s = 0; s < 2; ++s) {
         record.add(spin_names[s], spin_record(reference, s));
     }
-    record.add("reference_checks", checks_record(reference));
-    record.add("semicanonical", semicanonical_record(reference, {scf.n_alpha, scf.n_beta}));
+    add_reference_checks(record, reference_record(reference, {scf.n_alpha, scf.n_beta}));
     auto& symmetry = record.add("symmetry", JsonValue());
     if (forbidden) {
         symmetry = JsonValue::object();

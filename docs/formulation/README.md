@@ -33,7 +33,7 @@ stay at this level.
   symmetry selection and spin-resolved RHF and UHF MP2 energy (M6);
   second-order energy of an ROHF determinant (M10, part A0, proposed).
 - [`mp2/mp2-densities.md`](mp2/mp2-densities.md): densities of the second-order energy without
-  orbital response (M10, part A, proposed).
+  orbital response (M10, part A, proposed; implemented).
 - [`mp2/mp2-density-matrices.md`](mp2/mp2-density-matrices.md): density matrices of orders one and two
   as derivatives of the second-order energy, natural occupations (M10, part D, proposed).
 - [`gradients/orbital-response.md`](gradients/orbital-response.md): response equation, relaxed and
@@ -45,7 +45,7 @@ stay at this level.
 - [`gradients/correlated-paths.md`](gradients/correlated-paths.md): what an optimization or a Hessian needs from
   a correlated energy: exchange of frozen orbitals, errors of separate calculations (M10, part E, proposed).
 - [`linalg/minimum-residuals.md`](linalg/minimum-residuals.md): solver for symmetric linear systems
-  (M10, part B, proposed).
+  (M10, part B, proposed; implemented).
 - [`ci/ci.md`](ci/ci.md): determinant configuration interaction (CIS, CISD,
   CASCI, full CI) on RHF and ROHF orbitals, spin selection, Abelian blocking,
   angular-momentum labels and integral-file records (M7, reviewed and

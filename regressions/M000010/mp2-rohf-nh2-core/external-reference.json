@@ -1,0 +1,27 @@
+{
+  "schema": {
+    "name": "mahoqc-external-reference",
+    "version": 1
+  },
+  "sources": [
+    {
+      "kind": "literature",
+      "reference": "knowles-1991",
+      "location": "table 1, equilibrium geometry, RMP2 with the core uncorrelated",
+      "quantities": [
+        {
+          "path": "results.energy.total",
+          "value": "-55.530177",
+          "unit": "hartree",
+          "digits_reported": 8
+        },
+        {
+          "path": "results.mp2.correlation",
+          "value": "-0.087095",
+          "unit": "hartree",
+          "digits_reported": 5
+        }
+      ]
+    }
+  ]
+}

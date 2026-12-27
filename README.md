@@ -30,7 +30,7 @@ see the [M7 examples](samples/M000007/README.md) and
 density matrices of orders 1 to 4, transition matrices and N-representability
 conditions (`ci.density`); see the [M8 examples](samples/M000008/README.md) and [verification record](docs/verification/rdm.md). [`mahoqc-cc`](docs/manual/mahoqc-cc.md)
 gives CCSD and CCSD(T) energies for RHF, UHF and ROHF references; see the [M9 examples](samples/M000009/README.md) and [verification record](docs/verification/cc.md).
-M10 ([MP2 gradients](ROADMAP.md#m10-parts)) is in progress; only proposed documents and symbolic programs of its first parts exist.
+M10 ([MP2 gradients](ROADMAP.md#m10-parts)) is in progress: proposed documents and symbolic programs exist for all parts. Two parts are implemented: A0, the second-order energy of an ROHF determinant in [`mahoqc-mp2`](docs/manual/mahoqc-mp2.md#rohf-second-order-energy) ([examples](samples/M000010/README.md)), and A, the [unrelaxed densities](docs/design/mp2-gradients.md#densities), in the library only. The [linear solver](docs/design/linear-algebra.md#symmetric-solver), the first step of part B, is also implemented in the library.
 Every executable prints its version with `--version`. The order of work is defined in
 [`ROADMAP.md`](ROADMAP.md), and [`HISTORY.md`](HISTORY.md) records when each
 milestone started and finished.
@@ -90,8 +90,9 @@ ctest --test-dir build/dev --output-on-failure
 
 The long checks, the self-checks of the integral oracles (the full one takes
 most of an hour), the Boys function on the full grid of its plan (whose
-references take most of an hour to generate), and the whole binary32 adequacy
-series, carry the CTest label `long` and are registered only in a
+references take most of an hour to generate), the whole binary32 adequacy
+series, the extended symbolic verification of CI and CC, and the published
+ROHF second-order energy of Li3, carry the CTest label `long` and are registered only in a
 build configured with `-DMAHOQC_ENABLE_LONG_TESTS=ON` (default `OFF`), so the
 commands above stay fast. They are run before pushes and at milestone
 checkpoints, and weekly in CI

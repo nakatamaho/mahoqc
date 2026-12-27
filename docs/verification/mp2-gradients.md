@@ -1,6 +1,6 @@
 # MP2 gradients: verification
 
-M10. Plan, proposed on 2026-12-26 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. This document holds parts A and [B](#part-b) of the [milestone](../../ROADMAP.md#m10-parts) and, added on 2026-12-27 and reviewed and corrected in the same way, parts [B2](#part-b2), [C](#part-c), [D](#part-d) and [E](#part-e). The energy of ROHF has its [own plan](mp2.md#rohf-plan).
+M10. Plan, proposed on 2026-12-26 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. Part A is implemented; its [results](#part-a-results) follow its plan. This document holds parts A and [B](#part-b) of the [milestone](../../ROADMAP.md#m10-parts) and, added on 2026-12-27 and reviewed and corrected in the same way, parts [B2](#part-b2), [C](#part-c), [D](#part-d) and [E](#part-e). The energy of ROHF has its [own plan](mp2.md#rohf-plan).
 For the [design](../design/mp2-gradients.md) and the [densities](../formulation/mp2/mp2-densities.md).
 
 **Budgets are fixed now.** A result above its budget is a failure to be explained; no budget is widened afterwards. Values that can only be found with the code are listed as [open calibrations](#calibration-a) and decide no acceptance until they are set.
@@ -29,27 +29,55 @@ A further copy, with a test of the spin added to $\Theta$, passes because it is 
 Not shown: larger models, orbitals of a molecule, UHF occupied spaces that are not nested, rounding, complex orbitals.
 
 <a id="oracle"></a>
-## Independent verifier (planned)
+## Independent verifier
 
-`tools/reference/mp2-gradient-oracle.py`, Python with `fractions` and `mpmath`. It is written **before** the C++ code of part A from the formulation, by its own path, and imports nothing from the production code. It has two independent parts:
+[`mp2-gradient-oracle.py`](../../tools/reference/mp2-gradient-oracle.py), Python with `fractions` and `mpmath`, written **before** the C++ code of part A from the formulation. It imports nothing from MahoQC, neither the production code nor another tool. It writes [`mp2-densities.json`](../../modules/posthf/tests/data/mp2-densities.json); the header of the program documents the format. Two parts derive the results in different ways:
 
-| Part | Method | Written to the fixture |
+| Part | Method | Results |
 | --- | --- | --- |
-| Exact | Rational models as above. First-order function from the determinant equation; $D^{(0)}$ from operators; $\Theta$ from differences of integrals over changed orbitals. **Not** from spin blocks, division formulas or a transformation by quarters | $h$, integrals, orbitals, levels, $E_{\mathrm S}$, $E_{\mathrm D}$, $D^{(0)}$, $\Theta$ as fractions; for the nondegenerate comparisons also the individual amplitudes from the determinant coefficients, labelled by spin and orbital indices: ROHF singles, bare opposite-spin doubles for RHF, otherwise $\alpha\alpha$, $\beta\beta$, $\alpha\beta$ doubles. The test maps the labels to the returned layout independently |
-| High precision | Random models with [200 digits](#fixture-precision), orbitals from its own SCF iteration, UHF occupied spaces in general position, dropped overlap modes, degenerate levels. General spin-orbital equations in rotated orbitals, [`MP2-EQ-010`](../formulation/mp2/mp2.md#mp2-eq-010) solved as a linear system | The same with $S$, 200 digits; labelled numerical |
+| Exact, 20 models | Amplitudes from the linear equation between determinants, with $H_0$ and the perturbation applied as operators; $f$ from energies of determinants with one electron more or less; $D^{(0)}$ as expectation values; $\Theta$ from differences of integrals over changed orbitals, which are exact because each integral is linear in one orbital. **Not** from spin blocks, division by levels or a transformation by quarters | Fractions |
+| High precision, 8 models | Orbitals from an SCF iteration of its own. [`MP2-EQ-010`](../formulation/mp2/mp2.md#mp2-eq-010) as linear systems in orbitals turned at random inside the active occupied and the virtual spaces, where $f$ is not diagonal; then [`MPG-EQ-002`](../formulation/mp2/mp2-densities.md#mpg-eq-002) and [`MPG-EQ-003`](../formulation/mp2/mp2-densities.md#mpg-eq-003), turned back. It tests these equations against the operators on the exact models and does not derive them | 200 digits, labelled numerical |
+
+The parts share the input of a model, the lists of active columns, matrix products, elimination and the symmetry of the integrals.
+
+*Written for each model:* $h$, unique integrals, $S$, its kept and dropped eigenvectors, electron numbers, frozen columns, levels and orbitals of each spin, for ROHF also the common orbitals, with $U^{\sigma}=C^{T}SC^{\sigma}$; the reference energy without nuclear repulsion, $E_{\mathrm S}$, $E_{\mathrm D}$, $D^{(0)}$, $\Theta$. For RHF both matrices are sums over the spins.
+Without equal active levels also every active amplitude, labelled by spin and orbital: ROHF singles, the bare opposite-spin doubles for RHF, otherwise $\alpha\alpha$, $\beta\beta$ and $\alpha\beta$ doubles. The C++ test maps the labels to the returned layout by itself and takes the orbitals as they are, so that there is no freedom of phase or inside a level.
+All inputs are fractions. Numerators and denominators have up to 175 digits, more than the range of binary32: the test scales both before it divides. No scale of a budget is written; all follow from these numbers.
 
 <a id="fixture-precision"></a>
-*Precision of the numerical part.* The widest type tested has 512 bits; its rounding budget below is about $5\cdot10^{-152}$ for five functions and scales of one. Forty digits would not do: orbitals written with 40 digits are orthonormal to $10^{-40}$ only, while the budget with 256 bits is about $6\cdot10^{-75}$. The program therefore works and writes with 200 digits, its SCF residual included.
-It repeats the same input with 240 digits. Signs, and orthogonal frames within each degenerate group of overlap modes and orbitals, are first aligned to the run with 200 digits, respecting spin, occupation and core, and the arrays that depend on them are transformed to that frame. A quantity with a comparison budget at 512 bits may change by at most $10^{-3}$ of that budget, and structural zeros must be exact. Other numerical fields must agree within $10^{-3}e_{512}\max(1,\lvert x\rvert)$ in the stated units, with $e_{512}$ the rounding unit $e$ of that type; discrete data must be equal. For a model meant to be stationary the maximum SCF residual itself must be at most $10^{-3}\cdot64Ke_{512}L$ in both runs. The repetition tests the fixture, not the production program. For each model it also writes $S$, the eigenvectors of $S$ that are kept and dropped, the electron numbers, the frozen columns of each spin and the orbitals of each spin themselves: the C++ test takes these orbitals, so that there is no freedom of phase or inside a level. Experiments with finite differences keep their own 40 digits and give no fixture.
+*Precision of the numerical part.* The widest type tested has 512 bits; its rounding budget below is about $5\cdot10^{-152}$ for five functions and scales of one. Orbitals written with 40 digits would be orthonormal to $10^{-40}$ only. The program therefore works and writes with 200 digits, its SCF residual included. This is the working precision and not a number of correct digits.
+It repeats the same input with 240 digits. Signs, and orthogonal frames within each degenerate group of overlap modes and orbitals, are first aligned to the run with 200 digits, respecting spin, occupation and core. Matrices over AOs are formed from the orbitals of each run without alignment. A quantity with a comparison budget at 512 bits may change by at most $10^{-3}$ of that budget. Other numerical fields must agree within $10^{-3}e_{512}\max(1,\lvert x\rvert)$ in the stated units, with $e_{512}$ the rounding unit $e$ of that type; discrete data must be equal.
+For a stationary model the maximum SCF residual must be at most $10^{-3}\cdot64Ke_{512}L$ in both runs. The repetition tests the fixture, not the production program. Experiments with finite differences keep their own 40 digits and give no fixture.
 
-The program writes `modules/posthf/tests/data/mp2-densities.json` with its version and the numbers of every model. A second run must give the same bytes. Its own checks are the relations [`MPG-EQ-004`](../formulation/mp2/mp2-densities.md#mpg-eq-004), [`MPG-EQ-005`](../formulation/mp2/mp2-densities.md#mpg-eq-005) and the agreement of the two parts on common models. The energy differences and the response are added with part B.
+*Structural zeros.* A zero is structural if the quantity has no permitted term: rows and columns of $D^{(0)}$ and columns of $\Theta$ of a frozen orbital, the occupied–virtual block of $D^{(0)}$ for RHF and UHF, sums without terms, and in the C++ layout repeated indices of equal-spin amplitudes and frozen padding. These are exact zeros before anything is aligned or written. The **row** of a frozen orbital in $\Theta$ is not one of them.
+Zeros by symmetry or cancellation are not structural; the numerical part gives rounding errors there, at most about $10^{-200}$. A decimal below $10^{-190}$ is written as `0`, since it would otherwise be refused as input in binary32, and one between $10^{-190}$ and $10^{-30}$ stops the program. This rule was looked at for these models and proves no zero; a model with small physical numbers needs another one. Fractions are never cut.
 
-*Cases:* (3,2) with zero and one frozen orbital and unequal cores, for ROHF and UHF; frozen orbitals that are **not** the first columns; two open orbitals; (2,1) with one frozen; no beta electron; one spin fully frozen; no virtual orbital of alpha; no virtual orbital at all; all electrons frozen; degenerate active levels, occupied and virtual; a closed shell for RHF and for ROHF with $f_{ia}\ne0$; nonorthogonal functions with one dropped overlap mode, where $\Theta$ has a part outside the orbital space.
+*Cases.* (3,2) with zero and one frozen orbital and unequal cores, for ROHF and UHF; frozen orbitals that are **not** the first columns; two open orbitals; (2,1) with one frozen; no beta electron; one spin fully frozen; no virtual orbital of alpha; no virtual orbital at all; all electrons frozen; equal active levels, occupied and virtual; determinants that are not stationary, for RHF, UHF and ROHF, with one closed shell given as RHF and as ROHF;
+UHF occupied spaces in general position; nonorthogonal functions with one dropped overlap mode for each reference and with two equal ones for UHF, where $\Theta$ has a part outside the orbital space. Without a virtual orbital of alpha the stationary ROHF model has beta doubles and no singles. Every model is tested for what it is there for.
+
+*Checks of the program.*
+
+- Both parts agree to 185 digits on all 20 exact models, in every energy, amplitude and matrix element.
+- [`MPG-EQ-004`](../formulation/mp2/mp2-densities.md#mpg-eq-004) and [`MPG-EQ-005`](../formulation/mp2/mp2-densities.md#mpg-eq-005), exactly or to 180 digits; $f$ formed again from $h$ and the integrals; whether the determinant is stationary, on the physical Fock matrices and not on the operator of the iteration.
+- Frozen and active columns together are all columns, once each, and the number of amplitudes is that of the allowed excitations. Both parts use the same lists, so that their agreement does not test them.
+- No exact model has a dropped mode. $\Theta$ of every numerical model is therefore compared with differences of integrals for each orbital, along one random direction over all functions **and along every dropped mode**. One direction sees one number of a column only and does not verify the part outside the orbital space.
+
+`--check FILE` (CTest `mp2-densities-reference`, skipped without `mpmath`) builds all inputs again and requires the same record, evaluates the relations, and repeats the numerical part from the numbers of the file with an agreement of 180 digits, amplitudes included. It repeats neither the exact part nor the iterations nor the 240 digits. `--compare FILE` generates everything again and compares the bytes; it belongs to reviews and to the closure.
+
+*Results of 2026-12-27.* 28 models, 555,491 bytes. The bytes are the same with one and with five processes and on two systems (Python 3.12 with mpmath 1.2.1, Python 3.14 with mpmath 1.3.0). The full generation takes about 70 s of processor time, the check 3 to 5 s. The iterations end at residuals of at most $10^{-199}$ and $10^{-239}$. The repetition uses at most $6\cdot10^{-47}$ of what is allowed for quantities with a budget and $2\cdot10^{-43}$ for the others.
+The reviewer computed all 28 models with a third program from the spin-block equations, without rotations or determinants: the 20 exact ones agree as fractions, the 8 numerical ones to $4.4\cdot10^{-199}$.
+
+*Faults.* 53 copies with one fault each, in factors, signs, exchange, spin, core, singles, projection of $\Theta$, modes, precision and writing, are all found, 49 by the generation and 4 by `--check`. The review found four gaps in the controls, and each has a control and faults of its own now: a wrong multiple of a dropped mode in one column of $\Theta$; an error of $10^{-50}$ in a listed amplitude; records with wrong metadata or a wrong form; an active orbital missing in both parts. No number of the fixture had been wrong.
+
+*Not visible to it:* a common error in the definitions, for example of the zeroth-order operator, of the active space or of [`MPG-AS-001`](../derivations/mp2/mp2-densities.md#mpg-as-001); an error in the input that both parts read in the same way; larger models, complex orbitals, molecules. The exact list has no UHF model with exactly one virtual alpha orbital and no RHF (2,2) model with a core; the formulas are checked for both by the [symbolic program](#symbolic-a), and no planned mutation needs them.
+Memory, bit equality, errors and lifetime are tests of the C++ code. The energy differences and the response are added with part B.
 
 <a id="budgets-a"></a>
 ## Budgets of part A
 
-$e$, $K$, $L$, $\gamma$, $M$ and the component scales $A_x$ are those of the [ROHF plan](mp2.md#rohf-plan). For a double let $x$ be its numerator (an integral or a difference of two) and
+$e$, $K$, $L$, $\gamma$, $M$ and the component scales $A_x$ are those of the [ROHF plan](mp2.md#rohf-plan). $\gamma$ is the smallest gap among those that [exist](mp2.md#rohf-budgets): occupied–virtual of each spin that has both, and the cut of each spin that has one. A quantity without terms must be exactly zero on both sides, and no $\gamma$ is formed for it. This is decided for each quantity: without doubles there can still be singles.
+
+For a double let $x$ be its numerator (an integral or a difference of two) and
 
 - $\theta_0=\max(64K,\operatorname{cond}_{\mathrm r})\,e\,M$, the error allowed in one integral; $b=(\lvert x\rvert+\theta_0)/\lvert\Delta\rvert$ and $b_0=M/\lvert\Delta\rvert$;
 - $A_{D,PQ}=\sum w\,(b_0b'+b\,b_0')$ over the products $w\,t\,t'$ of [`MPG-EQ-007`](../formulation/mp2/mp2-densities.md#mpg-eq-007), singles included with their own $x$ and $\Delta$; a single amplitude $t_i^a$ in the occupied–virtual block counts $b_0$;
@@ -65,9 +93,12 @@ For a matrix that is summed over the spins the scales of both spins are added. A
 | Energies of [`MPG-EQ-004`](../formulation/mp2/mp2-densities.md#mpg-eq-004) against `mp2` with symmetry off, same orbitals | $64Ke(L/\gamma)\sum_xA_x$, four times this for a trace of $\Theta$ | Rounding |
 | The same against `mp2` with symmetry on | The row above with its $\theta_0$ for $64KeM$ in $A_x$ | The energy leaves out integrals that are zero by symmetry |
 | RHF against the spin blocks on the same orbitals; rotations inside the active occupied and the virtual space; ROHF against UHF on one determinant that solves both | First row | Rounding |
-| Any accepted memory limit; amplitudes kept or not | Equal bits | No batches |
+| Any accepted memory limit, amplitudes included; matrices with amplitudes kept or not | Equal bits, signs of zeros included | No batches |
+| Each reported value against the same sum that the test forms from the returned matrices, for each spin | $64Ke$ times the sum of the magnitudes; the trace of $D^{(0)}$ and its largest element between species in equal bits | Rounding of this one sum. It tests the report, not the identity |
 
-A matrix without contributions is exactly zero on both sides. In binary32 the budgets are weak; the wider types carry the evidence.
+**Exact zeros** are the [structural ones](#oracle) of the matrices and of the returned amplitudes. Without active pairs $D^{(0)}$ and $\Theta$ are exactly zero on both sides; the same holds for the matrix of one spin alone that has no contribution. Zeros by a spatial symmetry are compared within the budget. An amplitude of equal spins with $i=j$ or $a=b$ is no product of the scales, so that a spin with one active hole has none of its own spin.
+
+In binary32 the budgets are weak; the wider types carry the evidence.
 
 <a id="calibration-a"></a>
 **Open calibrations.** (1) Molecules in two scalar types: differences of $D^{(0)}$ and $\Theta$ are of first order in the SCF residuals; they are measured and recorded, and no limit is stated for them now. (2) The largest element between inequivalent species as a multiple of $e\operatorname{cond}_{\mathrm r}$: measured here, limit set in [part D](#budgets-d). (3) The factor 64 is empirical. If a correct program exceeds a budget, the cause is shown first and the owner decides.
@@ -81,7 +112,7 @@ Three kinds of input are kept apart. (a) Converged solutions go through `make_sp
 - *Core.* Different frozen columns in the two spins, not the first ones with symmetry; a level at the cut; none; all.
 - *Densities.* The fixture in four types and MPFR with 512 bits, with RHF, UHF and ROHF determinants that are not stationary. Molecules: water, distorted ammonia, OH (UHF), O2 (UHF), NH2 (ROHF), methane, each with and without a core; the identities of the table.
 - *Amplitudes that are returned.* Each kept block and the singles, element by element, against those of the fixture in orbitals without degenerate levels, budget $64Ke(L/\gamma)b_0$ for active entries and exact zero for frozen padding, without forming a denominator there: orientation of the $\alpha\beta$ block, order of the indices, extents, zeros of the padded form, a spin with all orbitals frozen. The densities and the byte count do not see a fault in the copy.
-- *Range.* Integrals near both ends of the range; a NaN in one integral; a tiny product that must not be refused.
+- *Range.* Integrals near both ends of the range; a NaN in one integral; a tiny product that must not be refused; a reported sum that is not finite although the matrices are.
 - *Memory.* For the planner of the phase: the least number of bytes is accepted, one less is refused; a counting allocator of the test build finds the planned bytes, for all types, with and without kept amplitudes, padded and not, for unequal spins and an empty one.
 - *Unchanged.* Required at this part, although the regression suite itself runs at closure only: all programs that link `posthf` over every input of `regressions/` and `samples/` against the commit before: JSON with the spelling of numbers, side-car files, exit status and standard error bit for bit, except revision, version, times and run-specific paths.
 
@@ -113,12 +144,141 @@ The [four configurations](mp2.md#rohf-plan) of the ROHF plan: tests of the part 
 | References, metadata | [Bibliography](../references/bibliography.md#m10-gradient-references) |
 | Notes, derivation, formulation, IDs | [Notes](../notes/mp2/m10-mp2-gradients-notes.md#gradient-sources), [derivation](../derivations/mp2/mp2-densities.md), [formulation](../formulation/mp2/mp2-densities.md), [registry](../provenance/equation-id-registry.tsv) |
 | Algorithm, assumptions | [Design](../design/mp2-gradients.md#schedule); MP2-AS-003, MP2-AS-004, [MPG-AS-001](../derivations/mp2/mp2-densities.md#mpg-as-001) |
-| Verification strategy, independent oracle | This document; the [verifier](#oracle) is planned |
+| Verification strategy, independent oracle | This document; the [verifier](#oracle) with its fixture, 2026-12-27, reviewed and judged by AI agents |
 | Provenance | [Derivation map](../provenance/derivation-map.md#mp2-gradients-m10) |
 | Review of the documents | By an AI agent, 2026-12-26; findings judged and entered by another. No human review |
 | Acceptance by the owner | Open |
 
 Part A is accepted when every row of the tables is met or its failure is explained and decided, with the outputs of all programs unchanged.
+
+<a id="part-a-results"></a>
+## Part A: results (2026-12-27)
+
+The [common reference](../design/mp2-gradients.md#spin-reference) and the [densities](../design/mp2-gradients.md#densities) are implemented as designed; the points that the design had left open are entered there. Written by an AI agent, reviewed by a second and corrected after a judgement by a third, [below](#part-a-review); no human review. Budgets, outputs, runs and mutations are those after the corrections, times and memory from before; the calculation did not change. The host is an AMD processor of the kernel Zen, shared with other work.
+
+**Outputs.** `mahoqc-mp2`, `mahoqc-cc` and `mahoqc-ci`, the programs that link `posthf`, against those of `e8e04f0`, both GCC Release with all types: 144 runs over every input of `regressions/` and `samples/`, those of M10 included, each in its own type and in every type with a stored reference or expected error. **No difference** in the JSON text, 438 binary files, other files, exit status and standard error. Left out are revision, version, start and wall time. 21 runs end with the error that the case expects.
+
+**Budgets.** Largest share of the budget in each type; a share of 1 would be the limit. No comparison misses its budget.
+
+| Comparison | binary32 | binary64 | binary128 | 256 bits | 512 bits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fixture, 28 models: $D^{(0)}$ | 5.5e-4 | 7.3e-4 | 1.2e-3 | 7.2e-4 | 1.3e-3 |
+| the same: occupied part of $\Theta C^{T}$ | 2.0e-4 | 1.8e-4 | 3.0e-4 | 3.7e-4 | 1.9e-4 |
+| the same: virtual part | 2.1e-4 | 2.6e-4 | 2.9e-4 | 3.0e-4 | 1.9e-4 |
+| Returned doubles, 24 models | 5.0e-4 | 7.7e-4 | 8.1e-4 | 6.4e-4 | 9.6e-4 |
+| Returned singles | 1.1e-3 | 1.2e-3 | 1.6e-3 | 9.8e-4 | 2.4e-3 |
+| Fixture through `make_spin_reference`, 20 models, the largest of the three matrices | 1.0e-3 | 1.3e-3 | 8.6e-4 | 7.7e-4 | 1.1e-3 |
+| Turned and exchanged orbitals; RHF against spin blocks; the path of ROHF on UHF determinants: the same | 5.5e-4 | 7.3e-4 | 1.2e-3 | 7.2e-4 | 1.3e-3 |
+| [`MPG-EQ-005`](../formulation/mp2/mp2-densities.md#mpg-eq-005), models | 6.3e-5 | 1.1e-4 | 1.4e-4 | 1.3e-4 | 1.3e-4 |
+| the same, molecules | 1.1e-6 | 1.0e-6 | 8.8e-7 | 2.0e-6 | |
+| Trace of $D^{(0)}$, models; molecules | 5.1e-5; 7.2e-8 | 3.9e-5; 2.2e-7 | 3.6e-5; 1.5e-7 | 5.1e-5; 1.4e-7 | 5.1e-5 |
+| Reported values against own sums, models; molecules | 3.0e-3; 2.6e-3 | 3.6e-3; 2.4e-3 | 0; 0 | 0; 0 | 0 |
+| Energies of [`MPG-EQ-004`](../formulation/mp2/mp2-densities.md#mpg-eq-004), models | 8.6e-4 | 1.5e-3 | 9.9e-4 | 9.5e-4 | 8.4e-4 |
+| the same, molecules, symmetry on and off | 1.0e-5 | 6.4e-6 | 1.5e-5 | 1.3e-5 | |
+| RHF against spin blocks, molecules | 6.3e-7 | 9.8e-7 | 1.3e-6 | 6.1e-7 | |
+| Planned limit, a wide one, amplitudes kept or not | Equal bits | Equal bits | Equal bits | Equal bits | Equal bits |
+
+- *ROHF against UHF.* Every stationary UHF model is also given to the path of ROHF, where its singles are zero. For most of them no ROHF determinant exists, and the comparison is one of algebra: singles that vanish change nothing. In `scf-uhf-degenerate` the occupied beta orbitals lie in the space of the alpha ones and there are doubles; this is the comparison of the plan, one determinant that solves both, and the test requires such a model. No second SCF is run.
+- *Molecules:* water, distorted ammonia, methane, OH, O2 and NH2, each with symmetry off and on and with zero and one (O2: two) frozen orbitals, in STO-3G. With 256 bits they have as many functions with one exponent each, because the contracted integrals take over half a minute with sanitizers. Without symmetry the energy of `mp2` has no mask, so that both rows of the plan are run.
+- For molecules the scales grow with sums over magnitudes, and the shares are much smaller than for the models. There a fault is seen in binary64 and wider types; the fixture carries the evidence in binary32.
+- UHF of O2 in STO-3G, started from the core Hamiltonian, ends in a solution with a broken axial symmetry (working group $D_{2h}$). It is a stationary determinant like any other for these identities, and no statement on the ground state.
+
+**Open calibrations**, measured; no limit is set here.
+
+1. *Two scalar types*, over basis functions. The largest difference of an element of $D^{(0)}$ and of the two parts of $\Theta C^{T}$, with zero frozen orbitals, beside the larger residual of the two SCF runs:
+
+| Molecule, symmetry | binary32–binary64: $D^{(0)}$, $\Theta$ | Residual | binary64–binary128: $D^{(0)}$, $\Theta$ | Residual |
+| --- | --- | ---: | --- | ---: |
+| Water, on | 9.9e-8, 4.3e-7 | 3.3e-6 | 1.7e-14, 4.9e-14 | 1.4e-12 |
+| Ammonia, off | 1.0e-7, 2.5e-7 | 3.5e-6 | 3.2e-13, 1.4e-12 | 1.3e-11 |
+| Methane, on | 7.9e-8, 3.7e-7 | 6.7e-6 | 9.4e-16, 1.2e-15 | 6.5e-14 |
+| OH, on | 1.2e-6, 4.1e-6 | 4.5e-5 | 9.5e-14, 2.7e-13 | 4.7e-12 |
+| O2, on | 1.4e-6, 3.5e-6 | 3.3e-5 | 5.1e-14, 1.6e-13 | 5.0e-12 |
+| NH2, on | 1.6e-5, 5.9e-7 | 1.3e-5 | 8.3e-13, 6.9e-14 | 6.4e-13 |
+| NH2, off | 2.8e-5, 4.7e-6 | 1.4e-5 | 1.2e-11, 2.0e-12 | 6.0e-12 |
+
+   The differences follow the residual with a factor of about 0.01 to 2, as expected for a first order. With symmetry **off** OH and O2 differ much more, whatever the residual: these solutions are not axial, and nothing fixes their direction about the axis. The test finds the turn from one direction to the other from the SCF densities alone, not from $D^{(0)}$ or $\Theta$, and applies it to all p functions. What remains is as small as with symmetry:
+
+| Molecule, symmetry off | Turn | $D^{(0)}$ before, after | $\Theta$ before, after |
+| --- | ---: | --- | --- |
+| OH, binary32–binary64 | -42.1° | 2.3e-4, 1.2e-6 | 6.3e-4, 4.1e-6 |
+| OH, binary64–binary128 | -30.4° | 2.1e-4, 9.5e-14 | 5.7e-4, 2.7e-13 |
+| O2, binary32–binary64 | -9.2° | 1.8e-3, 1.5e-6 | 3.4e-3, 1.2e-5 |
+| O2, binary64–binary128 | 61.3° | 1.1e-2, 5.1e-14 | 2.2e-2, 1.6e-13 |
+
+   This shows that the large differences are a turn; it does not show what decides the direction. A limit for such a comparison needs a fixed direction.
+
+2. *Largest element between inequivalent species*, as a multiple of $e\operatorname{cond}_{\mathrm r}$, largest value of the types and cores; $\operatorname{cond}_{\mathrm r}$ is 4 to 11 here:
+
+| | Water | Methane | OH | O2 | NH2 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| $D^{(0)}$ | 0.010 | 0.005 | 4e-5 | 0.006 | 0.35 |
+| $\Theta$ with an orbital row | 0.055 | 0.045 | 0.004 | 0.053 | 0.023 |
+
+   NH2 is the only case with an occupied–virtual block. No nearly dependent basis is among them; that is left for part D, where the limit is set.
+
+3. *Factor 64.* The largest share of a budget with this factor and $L/\gamma$ is 2.4e-3. The factor is far from tight. It stays as planned.
+
+**Tests.** All are new unless said otherwise.
+
+| CTest | Content |
+| --- | --- |
+| [`mp2-densities-fixture`](../../modules/posthf/tests/test_densities.cpp), also with 256 and 512 bits | The fixture by hand-made references and, where the frozen numbers of the spins agree and the determinant is stationary, through the builder with turned ROHF classes and the SCF record destroyed before; returned amplitudes and singles one by one, active and padded; other orbitals; other forms; the reported values against own sums; the planned limit and a wide one with equal bits of matrices and kept blocks. The test takes the models from the file, whatever their number and order |
+| `mp2-densities-limits`, the same | Planner by hand and beyond the range; levels and integrals scaled to both ends of the range, with equal bits at the upper one; numbers that are not finite in an integral, $f_{ia}$, amplitude, denominator, one block of $D^{(0)}$ alone, $\Theta$ and each reported value alone; lost products accepted; compensated sums with terms of a quarter of the last digit; the order of two faults; reported values where planted faults set them apart: integrals with $(pq\vert rs)\ne(qp\vert rs)$ and a coupling in $f$; shapes. Every model is used that has what the test needs, at least one for each reference |
+| [`mp2-density-memory`](../../modules/posthf/tests/test_density_memory.cpp) | Counting allocator: heap = planned bytes + the matrices, which are counted one by one, + less than 2 KiB and 32 numbers; one byte less is refused before anything is reserved. Ten shapes, three forms, all types |
+| [`mp2-densities-*`](../../modules/cc/tests/test_mp2_densities.cpp) for six molecules in each type and for pairs of types | The identities, the two calibrations, $F^{\sigma}$ with the sums of the SCF run |
+| `mp2-densities-reference` | [`--check`](#oracle) of the fixture |
+| `mp2-energy`, `mp2-rohf-*` (extended) | The calls that go through `Model::run`, `Record::run` and the new test of labelled cores now [also call the builder](../../modules/posthf/tests/builder_check.hpp); the calls with hand-made symmetry data and those for the memory limit call `mp2` alone. A refusal must have the same kind, text and location, a result the same measured values, and the parts of the reference are compared with the SCF record, labels by species, copy and row. As `mp2` runs the same builder, this shows that it is called with the same reference and core; it is no independent test of the checks. New: cores of the spins with symmetry that are different columns; memory limit, then frozen count, before a reference with every fault |
+
+**Runs**, selected by name (`mp2-*`, `posthf-*`, `cc-rohf-mp2-*`, `cc-reference*`, `cc-molecules*`, module boundaries, MP2 samples, scalar rules); no whole suite and no `regression:*`:
+
+| Build | Passed | Longest new test |
+| --- | --- | --- |
+| GCC Debug with sanitizers, binary32 and binary64 | 52 of 52 | `mp2-densities-o2-types`, 6 s |
+| Clang Release, binary32 and binary64 | 52 of 52 | `mp2-densities-reference`, 4 s |
+| GCC Debug with sanitizers, all types | 87 of 87 | `mp2-densities-o2-mpfr`, 30 s beside 13 other tests, 19 s alone |
+| GCC Release, all types | 87 of 87 | `mp2-densities-reference`, 5 s |
+
+No warning of a compiler, no skipped test. The tests of `posthf` pass with the kernels Haswell, Zen, Sandybridge and Nehalem in both Release builds.
+
+**Time and memory**, GCC Release, one thread, binary64, ethane in cc-pVDZ, $K=58$, two frozen of nine occupied orbitals, 512 MiB as the limit of the energy, [`measure_mp2_densities`](../../modules/cc/tests/measure_mp2_densities.cpp). The computer had a load of about 20 from other work, so that the times are only a rough comparison; ranges of four runs.
+
+| | Energy | Densities | Densities with $t$ | Planned: energy; densities; with $t$ |
+| --- | ---: | ---: | ---: | --- |
+| RHF | 0.60–0.66 s | 0.08–0.11 s | 0.09–0.12 s | 13.6 MiB; 2.75 MiB; 3.64 MiB |
+| UHF | 0.84–0.91 s | 0.20–0.30 s | 0.21–0.27 s | 13.6 MiB; 2.75 MiB; 5.44 MiB |
+| ROHF | 0.85–0.91 s | 0.19–0.27 s | 0.18–0.27 s | 13.6 MiB; 2.75 MiB; 5.44 MiB |
+
+- The heap grows by the planned bytes and 0.14 MiB (RHF) or 0.28 MiB of matrices. $K^3+VK^2$ with $V=49$ is 2.75 MiB: the schedule and the plan are those of the design.
+- The densities are faster than the energy although they cost more products, because they are matrix products and the quarters of M6 are written sums.
+
+**Mutations.** 129 faults, one at a time in scratch copies, Clang Release, against the final tests; 126 are found. All faults of the [plan](#mutations-a) are found. A test stops at its first failing assertion, so that a run shows that one only: for most faults of the plan it is the comparison of $D^{(0)}$ or $\Theta$ with the fixture. That a second detector of the plan would find the fault too is shown only where another program found it.
+
+| Group | Faults | Found by |
+| --- | ---: | --- |
+| Table of the plan, every factor, sign and array apart | 38 | Fixture; returned amplitudes; memory; comparison of builder and energy |
+| Plan and limits, padded form, kept copies | 11 | Planner by hand, memory, returned amplitudes |
+| Denominators, signs, sums over $a,b,j$ and the spins, zeros, symmetry | 16 | Fixture |
+| Refusals and range, compensation, order of the spins | 11 | `mp2-densities-limits` |
+| Measured values, shapes | 10 | Limits, fixture |
+| Builder and energy | 19 | Extended tests of the energy, `cc-rohf-mp2-*`, molecules |
+| Added with the review: each reported value wrong, exchanged or not refused; kept blocks between two limits; the core of alpha taken for beta where both numbers agree; labels, densities | 24 | Fixture; `mp2-densities-limits`; tests of the energy |
+
+Not found, and why:
+
+- a spin without active holes left in the maximum of the plan: no number changes, since $V_{\tau}V_{\sigma}K\le K^3$;
+- one triangle of $D^{(0)}$ taken for both; the $\alpha\beta$ block kept from the other order of transformation: equal in exact arithmetic, they change rounding only. The design fixes them for reproducible numbers, and no test asserts which digits these are.
+
+Nine more faults passed the first version of the tests: two arrays left out of the plan; no compensation, or one with the wrong sign; a denominator beyond the range; one block of $D^{(0)}$ that alone is not finite, for each block; the reported relation of the occupied orbitals; the frozen count tested after the reference. A shape with larger arrays in step 3, a model with ten orbitals, a second planted fault in $f$ and the order of the first errors were added for them.
+
+<a id="part-a-review"></a>
+**Review and corrections** (2026-12-27). The reviewer worked out a closed shell with one pair by hand, read the code against the equations and ran the tests, 22 pairs of program runs and faults of its own. It found no wrong density or energy. Corrected after the judgement:
+
+- *Code:* the traces of $\Theta$ could be returned infinite although every element was finite. Every reported value that is not finite is now refused.
+- *Tests:* faults that had passed are found now: the trace of $D^{(0)}$ not reported, the two traces of $\Theta$ or those of the spins exchanged, a second value for a closed shell, a padded kept block that is wrong at one limit only. The tests of the limits had taken the first model that fitted in part and failed with the models of the fixture in reverse order; the fixture passes now in its own, in reverse and in random order. Second holes in descending order are found by the error that they name.
+- *Records:* the scope of the comparison of ROHF with UHF, the calls that are compared with the builder, what a mutation run shows, the turn of OH and O2.
+
+*Not shown:* nearly dependent molecules (dropped modes are covered by the fixture), order of the errors beyond the pairs tested, equal bits on another computer. The frozen–active part of $\Theta$ is tested by the fixture, not by an energy difference; that follows with part B.
 
 <a id="part-b"></a>
 ## Part B: orbital response (RHF and UHF)
@@ -179,6 +339,8 @@ If no gap enters $\gamma$, no spin has both an occupied and a virtual orbital, a
 <a id="solver-tests"></a>
 ### Tests of the solver
 
+Implemented on 2026-12-27; [results](linalg.md#solver-results). One budget, that of the steps, is missed by [late steps](linalg.md#solver-late-steps) of two systems in the types wider than binary32; the owner accepted the exception for them on 2026-12-27. A Ritz value that is not finite is tested at the second step only, at the limit and before it: after one step it is $\alpha_1$, which is tested before.
+
 - *Steps.* Rational systems of the exact program in four types: every $z_k$ against the exact least-squares solution, for well-conditioned **regular** systems within $64nke\,\operatorname{cond}(A)\operatorname{cond}(M)\max|z_k|$; if the exact $z_k$ is zero, with the largest element of the solution in place of $\max|z_k|$. The function returns its last vector only: $z_k$ is obtained by a run with `max_iterations` $=k$ and a positive threshold that is not reached **before** step $k$. It starts at zero; the exact case with a start $z_0$ is run for $y-Az_0$ and compared with $z_k-z_0$. For singular systems the condition number is infinite: there the residual is tested, and the least $M$-norm in the exact program alone. Orders up to 60 with prescribed spectra, positive, indefinite, singular and solvable.
 - *Table.* A list of the 8 combinations of rows 1 to 3 written out by hand, with row 0 in front of each; then runs that produce each collision by a product with a planted error: closed space at the limit; success at the last step; $s$ exactly one half of the value before, just above it, exactly the threshold; an estimate that is too good and is corrected by the recomputed residual; a restart after a wrong product. The number of products equals steps plus residual checks, with a step that is left out counted.
 - *Ends.* No unknowns; $y=0$; $n=1$; $A=0$; not solvable; `max_iterations` 1.
@@ -200,7 +362,7 @@ If no gap enters $\gamma$, no spin has both an occupied and a virtual orbital, a
 - *Unchanged:* all programs that link `scf` or `linalg`, as in part A.
 
 <a id="calibration-b"></a>
-**Open calibrations of part B**, made on the molecules above and the regression molecules of M5 and M6, recorded with all numbers: (1) $m_0$: number of steps for 0.01, 0.03, 0.1, 0.3, 1 hartree; (2) default of `mp2_response`: residual reached in each type; it is raised only if a correct run cannot reach it, for all types by one formula; (3) resolution $\tau_{\mathrm S}/m_0$: the flags on molecules with a known null vector and with a known small negative eigenvalue; (4) the limit of 100 steps; (5) the size of the
+**Open calibrations of part B**, made on the molecules above and the regression molecules of M5 and M6, recorded with all numbers: (1) $m_0$: number of steps for 0.01, 0.03, 0.1, 0.3, 1 hartree; (2) default of `mp2_response`: residual reached in each type; it is raised only if a correct run cannot reach it, for all types by one formula; (3) resolution $\tau_{\mathrm S}/m_0$: the flags on molecules with a known null vector and with a known small negative eigenvalue; (4) the limit of 100 steps, together with (2): for each molecule and type also with thresholds below the default, as a user may ask for, the recomputed residual at several limits for the same data, since [a cycle that goes on below the reach of the type can lose the solution](linalg.md#solver-out-of-reach). The residual of a failed run is recorded as that of the last cycle, not as the smallest one; (5) the size of the
 elements between inequivalent species. The constants $c_{\mathrm S},c_{\mathrm R}$ of the [noise](../design/mp2-gradients.md#gradient-noise) need derivatives and are calibrated in part C. Until a value is calibrated it is provisional, and no result is accepted **because** of it.
 
 *Stress case, reported apart:* H2 with UHF at distances just above the point where its solution leaves the RHF one. Errors of $\mathbf z$ and of the energies against the smallest eigenvalue of $\mathbf A$. No limit is stated and no constant is fitted to it.

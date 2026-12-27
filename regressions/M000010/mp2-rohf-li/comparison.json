@@ -1,0 +1,240 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-mp2",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.energy.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 3e-05,
+          "binary64": 1e-10,
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "binary32: rounding of the sums, the budget of cc-li-rohf-binary128 for the same reference, K e times the magnitudes of the energy parts. binary64: about seven SCF residual thresholds, as for the M6 cases. binary128 and MPFR(256): 16 thresholds."
+    },
+    {
+      "path": "results.mp2.alpha_alpha",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 1e-06,
+          "binary64": 1e-10,
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "binary32: the budget of cc-li-rohf-binary128 for the correlation energy of the same reference, whose first-order estimate contains the second order. binary64: about seven SCF residual thresholds, as for the M6 cases. binary128 and MPFR(256): 16 thresholds."
+    },
+    {
+      "path": "results.mp2.beta_beta",
+      "tolerance": {
+        "kind": "algorithmic",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 0,
+          "binary64": 0,
+          "binary128": "0",
+          "mpfr-256": "0"
+        }
+      },
+      "justification": "No pair of electrons and orbitals exists in this sector; exact zero."
+    },
+    {
+      "path": "results.mp2.same_spin",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 1e-06,
+          "binary64": 1e-10,
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "binary32: the budget of cc-li-rohf-binary128 for the correlation energy of the same reference, whose first-order estimate contains the second order. binary64: about seven SCF residual thresholds, as for the M6 cases. binary128 and MPFR(256): 16 thresholds."
+    },
+    {
+      "path": "results.mp2.opposite_spin",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 1e-06,
+          "binary64": 1e-10,
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "binary32: the budget of cc-li-rohf-binary128 for the correlation energy of the same reference, whose first-order estimate contains the second order. binary64: about seven SCF residual thresholds, as for the M6 cases. binary128 and MPFR(256): 16 thresholds."
+    },
+    {
+      "path": "results.mp2.singles",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 1e-06,
+          "binary64": 1e-10,
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "binary32: the budget of cc-li-rohf-binary128 for the correlation energy of the same reference, whose first-order estimate contains the second order. binary64: about seven SCF residual thresholds, as for the M6 cases. binary128 and MPFR(256): 16 thresholds."
+    },
+    {
+      "path": "results.mp2.alpha_singles",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 1e-06,
+          "binary64": 1e-10,
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "binary32: the budget of cc-li-rohf-binary128 for the correlation energy of the same reference, whose first-order estimate contains the second order. binary64: about seven SCF residual thresholds, as for the M6 cases. binary128 and MPFR(256): 16 thresholds."
+    },
+    {
+      "path": "results.mp2.beta_singles",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 1e-06,
+          "binary64": 1e-10,
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "binary32: the budget of cc-li-rohf-binary128 for the correlation energy of the same reference, whose first-order estimate contains the second order. binary64: about seven SCF residual thresholds, as for the M6 cases. binary128 and MPFR(256): 16 thresholds."
+    },
+    {
+      "path": "results.mp2.correlation",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 1e-06,
+          "binary64": 1e-10,
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "binary32: the budget of cc-li-rohf-binary128 for the correlation energy of the same reference, whose first-order estimate contains the second order. binary64: about seven SCF residual thresholds, as for the M6 cases. binary128 and MPFR(256): 16 thresholds."
+    },
+    {
+      "path": "results.mp2.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 3e-05,
+          "binary64": 1e-10,
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "binary32: rounding of the sums, the budget of cc-li-rohf-binary128 for the same reference, K e times the magnitudes of the energy parts. binary64: about seven SCF residual thresholds, as for the M6 cases. binary128 and MPFR(256): 16 thresholds."
+    },
+    {
+      "path": "results.orthogonalization.retained_count",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The spaces and the block plan are discrete for this reference."
+    },
+    {
+      "path": "results.mp2.alpha.active_occupied",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The spaces and the block plan are discrete for this reference."
+    },
+    {
+      "path": "results.mp2.alpha.active_virtual",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The spaces and the block plan are discrete for this reference."
+    },
+    {
+      "path": "results.mp2.beta.active_occupied",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The spaces and the block plan are discrete for this reference."
+    },
+    {
+      "path": "results.mp2.beta.active_virtual",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The spaces and the block plan are discrete for this reference."
+    },
+    {
+      "path": "results.mp2.blocks.candidates",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The spaces and the block plan are discrete for this reference."
+    },
+    {
+      "path": "results.mp2.blocks.forbidden",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The spaces and the block plan are discrete for this reference."
+    },
+    {
+      "path": "results.mp2.blocks.transformed",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The spaces and the block plan are discrete for this reference."
+    },
+    {
+      "path": "results.mp2.blocks.batch_width",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "The spaces and the block plan are discrete for this reference."
+    }
+  ]
+}

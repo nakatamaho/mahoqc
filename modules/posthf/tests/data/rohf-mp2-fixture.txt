@@ -1,0 +1,3776 @@
+# Written by tools/reference/rohf-mp2-test-values.py, which describes the format.
+case open 5 3 2 0 0
+h 0 0 -7617/1352
+h 0 1 -64/169
+h 0 2 -1/4
+h 0 3 5/4
+h 0 4 -1/4
+h 1 1 -10635/1352
+h 1 2 -1
+h 1 3 -3/8
+h 1 4 9/8
+h 2 2 -55/4
+h 2 3 9/8
+h 2 4 -7/8
+h 3 3 16497/11236
+h 3 4 23045/22472
+h 4 4 63545/11236
+eri 0 0 0 0 -3/4
+eri 0 0 0 1 1/2
+eri 0 0 0 2 -5/8
+eri 0 0 0 3 1/8
+eri 0 0 0 4 1/2
+eri 0 0 1 1 -1/4
+eri 0 0 1 3 1/4
+eri 0 0 1 4 -5/8
+eri 0 0 2 2 5/8
+eri 0 0 2 3 -1/4
+eri 0 0 2 4 -1/8
+eri 0 0 3 3 3/4
+eri 0 0 3 4 -3/8
+eri 0 0 4 4 1/4
+eri 0 1 0 1 -1/4
+eri 0 1 0 2 -3/4
+eri 0 1 0 3 -5/8
+eri 0 1 0 4 3/8
+eri 0 1 1 1 3/4
+eri 0 1 1 2 -5/8
+eri 0 1 1 4 -5/8
+eri 0 1 2 2 -1/4
+eri 0 1 2 4 -5/8
+eri 0 1 3 3 -3/4
+eri 0 1 3 4 1/2
+eri 0 1 4 4 -3/4
+eri 0 2 0 2 163/676
+eri 0 2 0 3 -3/8
+eri 0 2 0 4 -3/4
+eri 0 2 1 1 1/8
+eri 0 2 1 2 105/169
+eri 0 2 1 3 5/8
+eri 0 2 2 3 3/4
+eri 0 2 2 4 3/4
+eri 0 2 3 3 1/2
+eri 0 2 3 4 -3/8
+eri 0 2 4 4 3/4
+eri 0 3 0 3 1/2
+eri 0 3 0 4 -1/4
+eri 0 3 1 1 -1/8
+eri 0 3 1 2 -5/8
+eri 0 3 1 3 -1/4
+eri 0 3 1 4 -1/8
+eri 0 3 2 2 -3/4
+eri 0 3 2 4 3/4
+eri 0 3 3 3 -5/8
+eri 0 3 3 4 -1/2
+eri 0 3 4 4 -3/8
+eri 0 4 0 4 5/8
+eri 0 4 1 1 -5/8
+eri 0 4 1 2 -3/4
+eri 0 4 1 3 -3/4
+eri 0 4 1 4 1/8
+eri 0 4 2 2 3/4
+eri 0 4 2 3 1/8
+eri 0 4 2 4 -1/2
+eri 0 4 3 3 1/2
+eri 0 4 3 4 1/4
+eri 0 4 4 4 -3/8
+eri 1 1 1 1 1/8
+eri 1 1 1 2 1/4
+eri 1 1 1 3 -3/8
+eri 1 1 1 4 5/8
+eri 1 1 2 2 3/4
+eri 1 1 2 3 -1/2
+eri 1 1 3 3 1/2
+eri 1 1 4 4 -5/8
+eri 1 2 1 2 -421/169
+eri 1 2 1 4 -3/8
+eri 1 2 2 3 3/4
+eri 1 2 2 4 -1/2
+eri 1 2 3 3 3/8
+eri 1 2 3 4 -1/4
+eri 1 2 4 4 -3/4
+eri 1 3 1 3 -3/8
+eri 1 3 1 4 -1/2
+eri 1 3 2 3 3/8
+eri 1 3 2 4 1/2
+eri 1 3 3 3 3/8
+eri 1 3 3 4 -5/8
+eri 1 3 4 4 -3/4
+eri 1 4 1 4 -1/2
+eri 1 4 2 2 -3/8
+eri 1 4 2 3 1/8
+eri 1 4 2 4 -1/4
+eri 1 4 3 3 -3/4
+eri 1 4 3 4 3/4
+eri 1 4 4 4 3/8
+eri 2 2 2 2 158723/11236
+eri 2 2 2 3 -3396/2809
+eri 2 2 2 4 4779/2809
+eri 2 2 3 3 -5/8
+eri 2 2 3 4 -5/8
+eri 2 2 4 4 -5/8
+eri 2 3 2 3 -108271/70225
+eri 2 3 2 4 -64572/70225
+eri 2 3 3 3 1/2
+eri 2 3 3 4 -3/8
+eri 2 3 4 4 -3/4
+eri 2 4 2 4 11621/70225
+eri 2 4 3 3 -1/8
+eri 2 4 3 4 -1/8
+eri 2 4 4 4 3/8
+eri 3 3 3 3 1/8
+eri 3 3 3 4 -1/2
+eri 3 3 4 4 3/8
+eri 3 4 3 4 1/8
+eri 3 4 4 4 3/8
+eri 4 4 4 4 -1/2
+orbital alpha 0 1 -1
+orbital alpha 1 2 1
+orbital alpha 2 0 -1
+orbital alpha 3 3 3/5
+orbital alpha 3 4 4/5
+orbital alpha 4 3 -4/5
+orbital alpha 4 4 3/5
+level alpha 0 -35/4
+level alpha 1 -25/4
+level alpha 2 -19/4
+level alpha 3 3
+level alpha 4 23/4
+orbital beta 0 0 5/13
+orbital beta 0 1 12/13
+orbital beta 1 0 -12/13
+orbital beta 1 1 5/13
+orbital beta 2 2 27/53
+orbital beta 2 3 -12/53
+orbital beta 2 4 44/53
+orbital beta 3 2 36/53
+orbital beta 3 3 37/53
+orbital beta 3 4 -12/53
+orbital beta 4 2 -28/53
+orbital beta 4 3 36/53
+orbital beta 4 4 27/53
+level beta 0 -15/2
+level beta 1 -23/4
+level beta 2 2
+level beta 3 4
+level beta 4 27/4
+budget 14.12629049483802 8.75 7.75
+component a -2519239/51385600 1.7090343928394183 8.048929994285837
+component b -131167791853/2675314880992 1.999857319914025 8.1083703719235878
+component aa -90939/2137424 1.0568625437023902 1.9449358541006876
+component bb -40866797/332226048 1.5919372000641847 1.9645328231457637
+component ab -202801820031801937248337989385829/511809919391683264171873573520000 9.2834081474182657 23.756434340854018
+end open
+case open-core 5 3 2 1 0
+h 0 0 -7617/1352
+h 0 1 -64/169
+h 0 2 -1/4
+h 0 3 5/4
+h 0 4 -1/4
+h 1 1 -10635/1352
+h 1 2 -1
+h 1 3 -3/8
+h 1 4 9/8
+h 2 2 -55/4
+h 2 3 9/8
+h 2 4 -7/8
+h 3 3 16497/11236
+h 3 4 23045/22472
+h 4 4 63545/11236
+eri 0 0 0 0 -3/4
+eri 0 0 0 1 1/2
+eri 0 0 0 2 -5/8
+eri 0 0 0 3 1/8
+eri 0 0 0 4 1/2
+eri 0 0 1 1 -1/4
+eri 0 0 1 3 1/4
+eri 0 0 1 4 -5/8
+eri 0 0 2 2 5/8
+eri 0 0 2 3 -1/4
+eri 0 0 2 4 -1/8
+eri 0 0 3 3 3/4
+eri 0 0 3 4 -3/8
+eri 0 0 4 4 1/4
+eri 0 1 0 1 -1/4
+eri 0 1 0 2 -3/4
+eri 0 1 0 3 -5/8
+eri 0 1 0 4 3/8
+eri 0 1 1 1 3/4
+eri 0 1 1 2 -5/8
+eri 0 1 1 4 -5/8
+eri 0 1 2 2 -1/4
+eri 0 1 2 4 -5/8
+eri 0 1 3 3 -3/4
+eri 0 1 3 4 1/2
+eri 0 1 4 4 -3/4
+eri 0 2 0 2 163/676
+eri 0 2 0 3 -3/8
+eri 0 2 0 4 -3/4
+eri 0 2 1 1 1/8
+eri 0 2 1 2 105/169
+eri 0 2 1 3 5/8
+eri 0 2 2 3 3/4
+eri 0 2 2 4 3/4
+eri 0 2 3 3 1/2
+eri 0 2 3 4 -3/8
+eri 0 2 4 4 3/4
+eri 0 3 0 3 1/2
+eri 0 3 0 4 -1/4
+eri 0 3 1 1 -1/8
+eri 0 3 1 2 -5/8
+eri 0 3 1 3 -1/4
+eri 0 3 1 4 -1/8
+eri 0 3 2 2 -3/4
+eri 0 3 2 4 3/4
+eri 0 3 3 3 -5/8
+eri 0 3 3 4 -1/2
+eri 0 3 4 4 -3/8
+eri 0 4 0 4 5/8
+eri 0 4 1 1 -5/8
+eri 0 4 1 2 -3/4
+eri 0 4 1 3 -3/4
+eri 0 4 1 4 1/8
+eri 0 4 2 2 3/4
+eri 0 4 2 3 1/8
+eri 0 4 2 4 -1/2
+eri 0 4 3 3 1/2
+eri 0 4 3 4 1/4
+eri 0 4 4 4 -3/8
+eri 1 1 1 1 1/8
+eri 1 1 1 2 1/4
+eri 1 1 1 3 -3/8
+eri 1 1 1 4 5/8
+eri 1 1 2 2 3/4
+eri 1 1 2 3 -1/2
+eri 1 1 3 3 1/2
+eri 1 1 4 4 -5/8
+eri 1 2 1 2 -421/169
+eri 1 2 1 4 -3/8
+eri 1 2 2 3 3/4
+eri 1 2 2 4 -1/2
+eri 1 2 3 3 3/8
+eri 1 2 3 4 -1/4
+eri 1 2 4 4 -3/4
+eri 1 3 1 3 -3/8
+eri 1 3 1 4 -1/2
+eri 1 3 2 3 3/8
+eri 1 3 2 4 1/2
+eri 1 3 3 3 3/8
+eri 1 3 3 4 -5/8
+eri 1 3 4 4 -3/4
+eri 1 4 1 4 -1/2
+eri 1 4 2 2 -3/8
+eri 1 4 2 3 1/8
+eri 1 4 2 4 -1/4
+eri 1 4 3 3 -3/4
+eri 1 4 3 4 3/4
+eri 1 4 4 4 3/8
+eri 2 2 2 2 158723/11236
+eri 2 2 2 3 -3396/2809
+eri 2 2 2 4 4779/2809
+eri 2 2 3 3 -5/8
+eri 2 2 3 4 -5/8
+eri 2 2 4 4 -5/8
+eri 2 3 2 3 -108271/70225
+eri 2 3 2 4 -64572/70225
+eri 2 3 3 3 1/2
+eri 2 3 3 4 -3/8
+eri 2 3 4 4 -3/4
+eri 2 4 2 4 11621/70225
+eri 2 4 3 3 -1/8
+eri 2 4 3 4 -1/8
+eri 2 4 4 4 3/8
+eri 3 3 3 3 1/8
+eri 3 3 3 4 -1/2
+eri 3 3 4 4 3/8
+eri 3 4 3 4 1/8
+eri 3 4 4 4 3/8
+eri 4 4 4 4 -1/2
+orbital alpha 0 1 -1
+orbital alpha 1 2 1
+orbital alpha 2 0 -1
+orbital alpha 3 3 3/5
+orbital alpha 3 4 4/5
+orbital alpha 4 3 -4/5
+orbital alpha 4 4 3/5
+level alpha 0 -35/4
+level alpha 1 -25/4
+level alpha 2 -19/4
+level alpha 3 3
+level alpha 4 23/4
+orbital beta 0 0 5/13
+orbital beta 0 1 12/13
+orbital beta 1 0 -12/13
+orbital beta 1 1 5/13
+orbital beta 2 2 27/53
+orbital beta 2 3 -12/53
+orbital beta 2 4 44/53
+orbital beta 3 2 36/53
+orbital beta 3 3 37/53
+orbital beta 3 4 -12/53
+orbital beta 4 2 -28/53
+orbital beta 4 3 36/53
+orbital beta 4 4 27/53
+level beta 0 -15/2
+level beta 1 -23/4
+level beta 2 2
+level beta 3 4
+level beta 4 27/4
+budget 14.12629049483802 8.75 1.75
+component a -2519239/51385600 1.7090343928394183 5.8724655746849672
+component b -98374651/3061001008 1.12688997871105 4.4017007073741761
+component aa -25/1264 0.44703450933031713 0.71525521492850741
+component bb 0 0 0
+component ab -411830676248542581677/2224380216679816104000 3.8774303603129812 8.6672642018835013
+end open-core
+case two-open 6 4 2 0 0
+h 0 0 -2103/338
+h 0 1 551/1352
+h 0 2 -312801/310472
+h 0 3 -43847/155236
+h 0 4 13/8
+h 0 5 13/4
+h 1 1 -5427/676
+h 1 2 -3994667/1552360
+h 1 3 -16729/155236
+h 1 4 -1/4
+h 1 5 -7/8
+h 2 2 -688253/77618
+h 2 3 2791979/1552360
+h 2 4 -3/4
+h 2 5 -7/8
+h 3 3 -179495/38809
+h 3 4 5/8
+h 3 5 3/4
+h 4 4 84321/22472
+h 4 5 32981/22472
+h 5 5 20521/11236
+eri 0 0 0 0 1/8
+eri 0 0 0 1 -1/4
+eri 0 0 0 2 3/8
+eri 0 0 0 3 -1/4
+eri 0 0 0 5 -1/2
+eri 0 0 1 1 3/8
+eri 0 0 1 2 1/8
+eri 0 0 1 3 1/4
+eri 0 0 1 4 -3/8
+eri 0 0 1 5 3/8
+eri 0 0 2 2 -3/8
+eri 0 0 2 3 -3/8
+eri 0 0 2 4 5/8
+eri 0 0 2 5 -1/8
+eri 0 0 3 3 -1/2
+eri 0 0 3 4 -5/8
+eri 0 0 4 4 1/2
+eri 0 0 4 5 1/2
+eri 0 0 5 5 1/8
+eri 0 1 0 2 -3/4
+eri 0 1 0 3 5/8
+eri 0 1 0 5 -3/4
+eri 0 1 1 1 -3/8
+eri 0 1 1 2 -1/2
+eri 0 1 1 3 1/8
+eri 0 1 1 4 3/4
+eri 0 1 1 5 5/8
+eri 0 1 2 2 1/8
+eri 0 1 2 3 1/2
+eri 0 1 2 4 -1/4
+eri 0 1 2 5 -1/2
+eri 0 1 3 3 5/8
+eri 0 1 3 5 5/8
+eri 0 1 4 4 -1/4
+eri 0 1 4 5 3/4
+eri 0 1 5 5 3/4
+eri 0 2 0 2 -94953785/52469768
+eri 0 2 0 3 -3/8
+eri 0 2 0 4 5/8
+eri 0 2 0 5 1/2
+eri 0 2 1 1 -1/8
+eri 0 2 1 2 68197773/52469768
+eri 0 2 1 3 5/8
+eri 0 2 1 4 1/2
+eri 0 2 1 5 -1/2
+eri 0 2 2 2 79947/310472
+eri 0 2 2 3 3/8
+eri 0 2 2 4 1/4
+eri 0 2 2 5 9/8
+eri 0 2 3 3 1/8
+eri 0 2 3 4 -3/8
+eri 0 2 3 5 3/8
+eri 0 2 4 4 -3/4
+eri 0 2 4 5 3/8
+eri 0 2 5 5 5/8
+eri 0 3 0 3 3/8
+eri 0 3 0 4 -3/4
+eri 0 3 0 5 -1/8
+eri 0 3 1 1 3/8
+eri 0 3 1 2 5/8
+eri 0 3 1 3 3/8
+eri 0 3 1 4 -1/8
+eri 0 3 1 5 -1/2
+eri 0 3 2 2 -1/4
+eri 0 3 2 3 -3/8
+eri 0 3 2 4 -1/2
+eri 0 3 2 5 3/4
+eri 0 3 3 3 48885/310472
+eri 0 3 3 4 1/4
+eri 0 3 3 5 -5/8
+eri 0 3 4 4 -3/8
+eri 0 3 4 5 -1/2
+eri 0 3 5 5 -5/8
+eri 0 4 0 5 1/2
+eri 0 4 1 1 3/8
+eri 0 4 1 2 1/4
+eri 0 4 1 3 3/4
+eri 0 4 1 4 1/4
+eri 0 4 1 5 5/8
+eri 0 4 2 2 -3/4
+eri 0 4 2 3 1/8
+eri 0 4 2 4 -1/8
+eri 0 4 2 5 1/2
+eri 0 4 3 3 -5/8
+eri 0 4 3 4 1/4
+eri 0 4 3 5 -3/4
+eri 0 4 4 4 -1/2
+eri 0 4 4 5 -1/4
+eri 0 4 5 5 -5/8
+eri 0 5 1 1 -1/4
+eri 0 5 1 2 -1/4
+eri 0 5 1 3 3/8
+eri 0 5 1 4 3/8
+eri 0 5 1 5 5/8
+eri 0 5 2 2 -5/8
+eri 0 5 2 3 1/8
+eri 0 5 2 4 1/4
+eri 0 5 2 5 -1/8
+eri 0 5 3 3 -3/4
+eri 0 5 3 4 -3/4
+eri 0 5 3 5 -1/8
+eri 0 5 4 4 -1/8
+eri 0 5 4 5 -1/2
+eri 0 5 5 5 1/8
+eri 1 1 1 1 1/4
+eri 1 1 1 2 1/4
+eri 1 1 1 3 1/4
+eri 1 1 1 4 1/8
+eri 1 1 1 5 -3/8
+eri 1 1 2 2 1/2
+eri 1 1 2 3 -3/8
+eri 1 1 2 4 -1/4
+eri 1 1 2 5 3/4
+eri 1 1 3 3 -3/4
+eri 1 1 3 5 1/4
+eri 1 1 4 4 5/8
+eri 1 1 4 5 -1/2
+eri 1 1 5 5 5/8
+eri 1 2 1 2 -67199325/26234884
+eri 1 2 1 3 -1/4
+eri 1 2 1 5 1/2
+eri 1 2 2 2 329544/194045
+eri 1 2 2 3 -1/4
+eri 1 2 2 4 -5/8
+eri 1 2 2 5 1/8
+eri 1 2 3 3 -3/8
+eri 1 2 3 4 -1/8
+eri 1 2 3 5 3/4
+eri 1 2 4 4 -3/8
+eri 1 2 4 5 3/8
+eri 1 2 5 5 -1/4
+eri 1 3 1 4 -3/8
+eri 1 3 1 5 1/2
+eri 1 3 2 2 -1/8
+eri 1 3 2 4 -3/4
+eri 1 3 2 5 -1/8
+eri 1 3 3 3 16729/155236
+eri 1 3 3 4 1/8
+eri 1 3 3 5 -5/8
+eri 1 3 4 4 -5/8
+eri 1 3 4 5 3/4
+eri 1 3 5 5 -3/4
+eri 1 4 1 4 3/8
+eri 1 4 1 5 -3/4
+eri 1 4 2 2 1/2
+eri 1 4 2 3 3/4
+eri 1 4 2 4 -1/4
+eri 1 4 2 5 -3/8
+eri 1 4 3 3 1/8
+eri 1 4 3 4 1/8
+eri 1 4 3 5 1/4
+eri 1 4 4 5 -1/8
+eri 1 4 5 5 -3/4
+eri 1 5 1 5 -1/4
+eri 1 5 2 2 1/4
+eri 1 5 2 4 -1/2
+eri 1 5 2 5 -1/2
+eri 1 5 3 3 -3/4
+eri 1 5 3 4 -5/8
+eri 1 5 3 5 -1/8
+eri 1 5 4 4 -1/2
+eri 1 5 4 5 -3/8
+eri 1 5 5 5 -1/4
+eri 2 2 2 2 4190145/310472
+eri 2 2 2 3 3/8
+eri 2 2 2 4 3/4
+eri 2 2 2 5 1/8
+eri 2 2 3 3 -3/4
+eri 2 2 3 4 -1/8
+eri 2 2 3 5 -1/2
+eri 2 2 4 4 -5/8
+eri 2 2 4 5 -1/8
+eri 2 2 5 5 1/8
+eri 2 3 2 3 1/8
+eri 2 3 2 4 3/8
+eri 2 3 2 5 3/8
+eri 2 3 3 3 -2015799/1552360
+eri 2 3 3 4 -3/4
+eri 2 3 3 5 -1/8
+eri 2 3 4 4 1/4
+eri 2 3 4 5 -1/4
+eri 2 3 5 5 -1/2
+eri 2 4 2 4 323227/3797768
+eri 2 4 2 5 1083755/949442
+eri 2 4 3 3 -1/8
+eri 2 4 3 4 -1/2
+eri 2 4 3 5 1/4
+eri 2 4 4 4 5/8
+eri 2 4 4 5 -1/2
+eri 2 4 5 5 -3/4
+eri 2 5 2 5 462419/1898884
+eri 2 5 3 3 1/2
+eri 2 5 3 4 -1/2
+eri 2 5 3 5 -5/8
+eri 2 5 4 4 1/8
+eri 2 5 4 5 -1/8
+eri 2 5 5 5 -5/8
+eri 3 3 3 3 10723933959/872115848
+eri 3 3 3 4 -13827/22472
+eri 3 3 3 5 -38523/22472
+eri 3 3 4 4 -3/8
+eri 3 3 4 5 -3/4
+eri 3 3 5 5 5/8
+eri 3 4 3 4 -3/8
+eri 3 4 3 5 1/2
+eri 3 4 4 4 -3/8
+eri 3 4 4 5 1/4
+eri 3 4 5 5 3/4
+eri 3 5 3 5 3/4
+eri 3 5 4 4 1/8
+eri 3 5 4 5 -3/8
+eri 3 5 5 5 3/8
+eri 4 4 4 5 3/8
+eri 4 4 5 5 -3/4
+eri 4 5 4 5 1/4
+eri 4 5 5 5 -3/4
+eri 5 5 5 5 -5/8
+orbital alpha 0 0 19/197
+orbital alpha 0 1 84/197
+orbital alpha 0 2 -156/197
+orbital alpha 0 3 -84/197
+orbital alpha 1 0 -132/985
+orbital alpha 1 1 671/985
+orbital alpha 1 2 -36/985
+orbital alpha 1 3 708/985
+orbital alpha 2 0 -60/197
+orbital alpha 2 1 108/197
+orbital alpha 2 2 109/197
+orbital alpha 2 3 -108/197
+orbital alpha 3 0 924/985
+orbital alpha 3 1 228/985
+orbital alpha 3 2 252/985
+orbital alpha 3 3 -31/985
+orbital alpha 4 4 5/13
+orbital alpha 4 5 -12/13
+orbital alpha 5 4 12/13
+orbital alpha 5 5 5/13
+level alpha 0 -35/4
+level alpha 1 -27/4
+level alpha 2 -19/4
+level alpha 3 -11/4
+level alpha 4 3
+level alpha 5 21/4
+orbital beta 0 0 5/13
+orbital beta 0 1 12/13
+orbital beta 1 0 -12/13
+orbital beta 1 1 5/13
+orbital beta 2 5 -1
+orbital beta 3 2 36/53
+orbital beta 3 3 27/53
+orbital beta 3 4 -28/53
+orbital beta 4 2 -12/53
+orbital beta 4 3 44/53
+orbital beta 4 4 27/53
+orbital beta 5 2 37/53
+orbital beta 5 3 -12/53
+orbital beta 5 4 36/53
+level beta 0 -15/2
+level beta 1 -6
+level beta 2 11/4
+level beta 3 17/4
+level beta 4 6
+level beta 5 17/2
+budget 13.496047952794456 8.75 5.75
+component a -83197206887467/2212072949112000 1.9763831177846665 11.74665906621652
+component b -90347225/4503568576 1.2031769786662947 9.2230233597144693
+component aa -165635036129267/2518771588851000 1.4518840504676569 4.172683666025236
+component bb -3267287748071/43187932751040 1.4683148857144446 3.3745941456397297
+component ab -8351871469804096458547223934356014814672883300499391/12111597584936443472370092132723646505693380017280000 15.492190504035792 40.233610785790724
+end two-open
+case two-open-core 6 4 2 1 0
+h 0 0 -2103/338
+h 0 1 551/1352
+h 0 2 -312801/310472
+h 0 3 -43847/155236
+h 0 4 13/8
+h 0 5 13/4
+h 1 1 -5427/676
+h 1 2 -3994667/1552360
+h 1 3 -16729/155236
+h 1 4 -1/4
+h 1 5 -7/8
+h 2 2 -688253/77618
+h 2 3 2791979/1552360
+h 2 4 -3/4
+h 2 5 -7/8
+h 3 3 -179495/38809
+h 3 4 5/8
+h 3 5 3/4
+h 4 4 84321/22472
+h 4 5 32981/22472
+h 5 5 20521/11236
+eri 0 0 0 0 1/8
+eri 0 0 0 1 -1/4
+eri 0 0 0 2 3/8
+eri 0 0 0 3 -1/4
+eri 0 0 0 5 -1/2
+eri 0 0 1 1 3/8
+eri 0 0 1 2 1/8
+eri 0 0 1 3 1/4
+eri 0 0 1 4 -3/8
+eri 0 0 1 5 3/8
+eri 0 0 2 2 -3/8
+eri 0 0 2 3 -3/8
+eri 0 0 2 4 5/8
+eri 0 0 2 5 -1/8
+eri 0 0 3 3 -1/2
+eri 0 0 3 4 -5/8
+eri 0 0 4 4 1/2
+eri 0 0 4 5 1/2
+eri 0 0 5 5 1/8
+eri 0 1 0 2 -3/4
+eri 0 1 0 3 5/8
+eri 0 1 0 5 -3/4
+eri 0 1 1 1 -3/8
+eri 0 1 1 2 -1/2
+eri 0 1 1 3 1/8
+eri 0 1 1 4 3/4
+eri 0 1 1 5 5/8
+eri 0 1 2 2 1/8
+eri 0 1 2 3 1/2
+eri 0 1 2 4 -1/4
+eri 0 1 2 5 -1/2
+eri 0 1 3 3 5/8
+eri 0 1 3 5 5/8
+eri 0 1 4 4 -1/4
+eri 0 1 4 5 3/4
+eri 0 1 5 5 3/4
+eri 0 2 0 2 -94953785/52469768
+eri 0 2 0 3 -3/8
+eri 0 2 0 4 5/8
+eri 0 2 0 5 1/2
+eri 0 2 1 1 -1/8
+eri 0 2 1 2 68197773/52469768
+eri 0 2 1 3 5/8
+eri 0 2 1 4 1/2
+eri 0 2 1 5 -1/2
+eri 0 2 2 2 79947/310472
+eri 0 2 2 3 3/8
+eri 0 2 2 4 1/4
+eri 0 2 2 5 9/8
+eri 0 2 3 3 1/8
+eri 0 2 3 4 -3/8
+eri 0 2 3 5 3/8
+eri 0 2 4 4 -3/4
+eri 0 2 4 5 3/8
+eri 0 2 5 5 5/8
+eri 0 3 0 3 3/8
+eri 0 3 0 4 -3/4
+eri 0 3 0 5 -1/8
+eri 0 3 1 1 3/8
+eri 0 3 1 2 5/8
+eri 0 3 1 3 3/8
+eri 0 3 1 4 -1/8
+eri 0 3 1 5 -1/2
+eri 0 3 2 2 -1/4
+eri 0 3 2 3 -3/8
+eri 0 3 2 4 -1/2
+eri 0 3 2 5 3/4
+eri 0 3 3 3 48885/310472
+eri 0 3 3 4 1/4
+eri 0 3 3 5 -5/8
+eri 0 3 4 4 -3/8
+eri 0 3 4 5 -1/2
+eri 0 3 5 5 -5/8
+eri 0 4 0 5 1/2
+eri 0 4 1 1 3/8
+eri 0 4 1 2 1/4
+eri 0 4 1 3 3/4
+eri 0 4 1 4 1/4
+eri 0 4 1 5 5/8
+eri 0 4 2 2 -3/4
+eri 0 4 2 3 1/8
+eri 0 4 2 4 -1/8
+eri 0 4 2 5 1/2
+eri 0 4 3 3 -5/8
+eri 0 4 3 4 1/4
+eri 0 4 3 5 -3/4
+eri 0 4 4 4 -1/2
+eri 0 4 4 5 -1/4
+eri 0 4 5 5 -5/8
+eri 0 5 1 1 -1/4
+eri 0 5 1 2 -1/4
+eri 0 5 1 3 3/8
+eri 0 5 1 4 3/8
+eri 0 5 1 5 5/8
+eri 0 5 2 2 -5/8
+eri 0 5 2 3 1/8
+eri 0 5 2 4 1/4
+eri 0 5 2 5 -1/8
+eri 0 5 3 3 -3/4
+eri 0 5 3 4 -3/4
+eri 0 5 3 5 -1/8
+eri 0 5 4 4 -1/8
+eri 0 5 4 5 -1/2
+eri 0 5 5 5 1/8
+eri 1 1 1 1 1/4
+eri 1 1 1 2 1/4
+eri 1 1 1 3 1/4
+eri 1 1 1 4 1/8
+eri 1 1 1 5 -3/8
+eri 1 1 2 2 1/2
+eri 1 1 2 3 -3/8
+eri 1 1 2 4 -1/4
+eri 1 1 2 5 3/4
+eri 1 1 3 3 -3/4
+eri 1 1 3 5 1/4
+eri 1 1 4 4 5/8
+eri 1 1 4 5 -1/2
+eri 1 1 5 5 5/8
+eri 1 2 1 2 -67199325/26234884
+eri 1 2 1 3 -1/4
+eri 1 2 1 5 1/2
+eri 1 2 2 2 329544/194045
+eri 1 2 2 3 -1/4
+eri 1 2 2 4 -5/8
+eri 1 2 2 5 1/8
+eri 1 2 3 3 -3/8
+eri 1 2 3 4 -1/8
+eri 1 2 3 5 3/4
+eri 1 2 4 4 -3/8
+eri 1 2 4 5 3/8
+eri 1 2 5 5 -1/4
+eri 1 3 1 4 -3/8
+eri 1 3 1 5 1/2
+eri 1 3 2 2 -1/8
+eri 1 3 2 4 -3/4
+eri 1 3 2 5 -1/8
+eri 1 3 3 3 16729/155236
+eri 1 3 3 4 1/8
+eri 1 3 3 5 -5/8
+eri 1 3 4 4 -5/8
+eri 1 3 4 5 3/4
+eri 1 3 5 5 -3/4
+eri 1 4 1 4 3/8
+eri 1 4 1 5 -3/4
+eri 1 4 2 2 1/2
+eri 1 4 2 3 3/4
+eri 1 4 2 4 -1/4
+eri 1 4 2 5 -3/8
+eri 1 4 3 3 1/8
+eri 1 4 3 4 1/8
+eri 1 4 3 5 1/4
+eri 1 4 4 5 -1/8
+eri 1 4 5 5 -3/4
+eri 1 5 1 5 -1/4
+eri 1 5 2 2 1/4
+eri 1 5 2 4 -1/2
+eri 1 5 2 5 -1/2
+eri 1 5 3 3 -3/4
+eri 1 5 3 4 -5/8
+eri 1 5 3 5 -1/8
+eri 1 5 4 4 -1/2
+eri 1 5 4 5 -3/8
+eri 1 5 5 5 -1/4
+eri 2 2 2 2 4190145/310472
+eri 2 2 2 3 3/8
+eri 2 2 2 4 3/4
+eri 2 2 2 5 1/8
+eri 2 2 3 3 -3/4
+eri 2 2 3 4 -1/8
+eri 2 2 3 5 -1/2
+eri 2 2 4 4 -5/8
+eri 2 2 4 5 -1/8
+eri 2 2 5 5 1/8
+eri 2 3 2 3 1/8
+eri 2 3 2 4 3/8
+eri 2 3 2 5 3/8
+eri 2 3 3 3 -2015799/1552360
+eri 2 3 3 4 -3/4
+eri 2 3 3 5 -1/8
+eri 2 3 4 4 1/4
+eri 2 3 4 5 -1/4
+eri 2 3 5 5 -1/2
+eri 2 4 2 4 323227/3797768
+eri 2 4 2 5 1083755/949442
+eri 2 4 3 3 -1/8
+eri 2 4 3 4 -1/2
+eri 2 4 3 5 1/4
+eri 2 4 4 4 5/8
+eri 2 4 4 5 -1/2
+eri 2 4 5 5 -3/4
+eri 2 5 2 5 462419/1898884
+eri 2 5 3 3 1/2
+eri 2 5 3 4 -1/2
+eri 2 5 3 5 -5/8
+eri 2 5 4 4 1/8
+eri 2 5 4 5 -1/8
+eri 2 5 5 5 -5/8
+eri 3 3 3 3 10723933959/872115848
+eri 3 3 3 4 -13827/22472
+eri 3 3 3 5 -38523/22472
+eri 3 3 4 4 -3/8
+eri 3 3 4 5 -3/4
+eri 3 3 5 5 5/8
+eri 3 4 3 4 -3/8
+eri 3 4 3 5 1/2
+eri 3 4 4 4 -3/8
+eri 3 4 4 5 1/4
+eri 3 4 5 5 3/4
+eri 3 5 3 5 3/4
+eri 3 5 4 4 1/8
+eri 3 5 4 5 -3/8
+eri 3 5 5 5 3/8
+eri 4 4 4 5 3/8
+eri 4 4 5 5 -3/4
+eri 4 5 4 5 1/4
+eri 4 5 5 5 -3/4
+eri 5 5 5 5 -5/8
+orbital alpha 0 0 19/197
+orbital alpha 0 1 84/197
+orbital alpha 0 2 -156/197
+orbital alpha 0 3 -84/197
+orbital alpha 1 0 -132/985
+orbital alpha 1 1 671/985
+orbital alpha 1 2 -36/985
+orbital alpha 1 3 708/985
+orbital alpha 2 0 -60/197
+orbital alpha 2 1 108/197
+orbital alpha 2 2 109/197
+orbital alpha 2 3 -108/197
+orbital alpha 3 0 924/985
+orbital alpha 3 1 228/985
+orbital alpha 3 2 252/985
+orbital alpha 3 3 -31/985
+orbital alpha 4 4 5/13
+orbital alpha 4 5 -12/13
+orbital alpha 5 4 12/13
+orbital alpha 5 5 5/13
+level alpha 0 -35/4
+level alpha 1 -27/4
+level alpha 2 -19/4
+level alpha 3 -11/4
+level alpha 4 3
+level alpha 5 21/4
+orbital beta 0 0 5/13
+orbital beta 0 1 12/13
+orbital beta 1 0 -12/13
+orbital beta 1 1 5/13
+orbital beta 2 5 -1
+orbital beta 3 2 36/53
+orbital beta 3 3 27/53
+orbital beta 3 4 -28/53
+orbital beta 4 2 -12/53
+orbital beta 4 3 44/53
+orbital beta 4 4 27/53
+orbital beta 5 2 37/53
+orbital beta 5 3 -12/53
+orbital beta 5 4 36/53
+level beta 0 -15/2
+level beta 1 -6
+level beta 2 11/4
+level beta 3 17/4
+level beta 4 6
+level beta 5 17/2
+budget 13.496047952794456 8.75 1.5
+component a -1744180781471/47065381896000 1.8599393815432061 9.6340558152471747
+component b -4034723/1245667904 0.38491971874994096 4.9145256759818441
+component aa -4310462703/304751553400 0.45553441727885019 2.3005768633871493
+component bb 0 0 0
+component ab -444281246909696539638127456011073993031/1834991331076512777791800422472106880000 6.0841858145107661 16.339115618002502
+end two-open-core
+case alpha-singles 5 2 1 1 0
+h 0 0 -67/8
+h 0 1 -1031/1352
+h 0 3 -3/4
+h 0 4 3/4
+h 1 1 -7105/676
+h 1 2 13/8
+h 1 3 -3/8
+h 1 4 11/8
+h 2 2 91139/14792
+h 2 3 35901/14792
+h 2 4 42943/14792
+h 3 3 16047/3698
+h 3 4 15463/14792
+h 4 4 55991/14792
+eri 0 0 0 0 1/4
+eri 0 0 0 1 -1/8
+eri 0 0 0 2 3/8
+eri 0 0 0 3 1/4
+eri 0 0 0 4 -1/2
+eri 0 0 1 1 5/8
+eri 0 0 1 2 -3/4
+eri 0 0 1 3 1/4
+eri 0 0 1 4 -1/2
+eri 0 0 2 2 1/4
+eri 0 0 2 3 -5/8
+eri 0 0 3 3 3/8
+eri 0 0 4 4 1/2
+eri 0 1 0 1 -595/676
+eri 0 1 0 2 1/8
+eri 0 1 0 3 1/8
+eri 0 1 0 4 3/8
+eri 0 1 1 1 150/169
+eri 0 1 1 2 3/4
+eri 0 1 1 3 1/2
+eri 0 1 1 4 1/2
+eri 0 1 2 2 5/8
+eri 0 1 2 3 -5/8
+eri 0 1 2 4 -3/8
+eri 0 1 3 3 3/4
+eri 0 1 3 4 1/2
+eri 0 1 4 4 -1/4
+eri 0 2 0 2 -1/8
+eri 0 2 0 3 -1/8
+eri 0 2 0 4 5/8
+eri 0 2 1 2 1/2
+eri 0 2 1 3 -1/4
+eri 0 2 1 4 -5/8
+eri 0 2 2 2 -1/4
+eri 0 2 2 3 -3/8
+eri 0 2 2 4 -1/8
+eri 0 2 3 3 -1/8
+eri 0 2 3 4 -1/8
+eri 0 2 4 4 1/4
+eri 0 3 0 3 3/8
+eri 0 3 0 4 3/4
+eri 0 3 1 1 3/4
+eri 0 3 1 2 1/4
+eri 0 3 1 3 -1/2
+eri 0 3 1 4 -3/4
+eri 0 3 2 4 -3/4
+eri 0 3 3 3 1/4
+eri 0 3 3 4 -3/4
+eri 0 3 4 4 -3/8
+eri 0 4 0 4 1/2
+eri 0 4 1 2 -3/4
+eri 0 4 1 4 -3/8
+eri 0 4 2 2 3/4
+eri 0 4 2 3 3/8
+eri 0 4 2 4 -5/8
+eri 0 4 3 3 3/4
+eri 0 4 3 4 1/4
+eri 0 4 4 4 -3/8
+eri 1 1 1 1 8808347/624962
+eri 1 1 1 2 -297/1849
+eri 1 1 1 3 -4665/3698
+eri 1 1 1 4 -972/1849
+eri 1 1 2 2 -3/4
+eri 1 1 2 4 -1/4
+eri 1 1 3 3 1/8
+eri 1 1 3 4 -1/8
+eri 1 1 4 4 3/8
+eri 1 2 1 2 -1515529/6220036
+eri 1 2 1 3 -1453209/3110018
+eri 1 2 1 4 1167924/1555009
+eri 1 2 2 2 1/4
+eri 1 2 2 3 1/8
+eri 1 2 2 4 -1/8
+eri 1 2 3 3 -3/8
+eri 1 2 3 4 -1/8
+eri 1 2 4 4 -1/4
+eri 1 3 1 3 412165/1555009
+eri 1 3 1 4 880632/1555009
+eri 1 3 2 2 5/8
+eri 1 3 2 3 1/8
+eri 1 3 2 4 -3/8
+eri 1 3 3 3 -1/2
+eri 1 3 3 4 1/8
+eri 1 3 4 4 1/4
+eri 1 4 1 4 -1143613/1555009
+eri 1 4 2 2 -1/2
+eri 1 4 2 3 -3/8
+eri 1 4 2 4 3/4
+eri 1 4 3 3 5/8
+eri 1 4 3 4 -3/8
+eri 1 4 4 4 3/8
+eri 2 2 2 2 -3/4
+eri 2 2 2 3 -1/4
+eri 2 2 2 4 3/4
+eri 2 2 3 3 3/4
+eri 2 2 3 4 -1/8
+eri 2 2 4 4 -1/2
+eri 2 3 2 3 -3/8
+eri 2 3 2 4 3/4
+eri 2 3 3 3 -3/4
+eri 2 3 3 4 1/4
+eri 2 3 4 4 -3/4
+eri 2 4 2 4 -3/8
+eri 2 4 3 3 3/8
+eri 2 4 3 4 -5/8
+eri 2 4 4 4 -1/8
+eri 3 3 3 3 1/4
+eri 3 3 3 4 1/4
+eri 3 3 4 4 -1/2
+eri 3 4 3 4 -3/4
+eri 3 4 4 4 -1/8
+eri 4 4 4 4 3/4
+orbital alpha 0 0 5/13
+orbital alpha 0 1 -12/13
+orbital alpha 1 0 12/13
+orbital alpha 1 1 5/13
+orbital alpha 2 2 16/29
+orbital alpha 2 3 3/29
+orbital alpha 2 4 24/29
+orbital alpha 3 2 -21/29
+orbital alpha 3 3 16/29
+orbital alpha 3 4 12/29
+orbital alpha 4 2 -12/29
+orbital alpha 4 3 -24/29
+orbital alpha 4 4 11/29
+level alpha 0 -35/4
+level alpha 1 -25/4
+level alpha 2 3
+level alpha 3 11/2
+level alpha 4 31/4
+orbital beta 0 0 1
+orbital beta 1 1 -12/43
+orbital beta 1 2 -18/43
+orbital beta 1 3 34/43
+orbital beta 1 4 15/43
+orbital beta 2 1 24/43
+orbital beta 2 2 -7/43
+orbital beta 2 3 18/43
+orbital beta 2 4 -30/43
+orbital beta 3 1 -20/43
+orbital beta 3 2 -30/43
+orbital beta 3 3 -15/43
+orbital beta 3 4 -18/43
+orbital beta 4 1 -27/43
+orbital beta 4 2 24/43
+orbital beta 4 3 12/43
+orbital beta 4 4 -20/43
+level beta 0 -15/2
+level beta 1 11/4
+level beta 2 17/4
+level beta 3 6
+level beta 4 33/4
+budget 14.094212128097388 8.75 2.5
+component a -56628297/3460272634 0.61518780043440491 3.7299354613214275
+component b 0 0 0
+component aa 0 0 0
+component bb 0 0 0
+component ab 0 0 0
+end alpha-singles
+case no-beta 5 2 0 0 0
+h 0 0 -57/8
+h 0 2 -1/4
+h 0 3 -5/8
+h 0 4 7/8
+h 1 1 -75/8
+h 1 2 -3/4
+h 1 3 -5/8
+h 1 4 1/8
+h 2 2 1273/162
+h 2 3 67915/30942
+h 2 4 10829/10314
+h 3 3 135313111/23639688
+h 3 4 48265/984987
+h 4 4 16930759/2626632
+eri 0 0 0 0 326357755/23639688
+eri 0 0 0 1 1/8
+eri 0 0 0 2 118421/61884
+eri 0 0 0 3 10712809/5909922
+eri 0 0 0 4 -14652199/7879896
+eri 0 0 1 1 -1/4
+eri 0 0 1 2 1/8
+eri 0 0 1 3 3/8
+eri 0 0 1 4 -3/8
+eri 0 0 2 2 1/8
+eri 0 0 2 3 3/4
+eri 0 0 2 4 -1/4
+eri 0 0 3 3 1/4
+eri 0 0 3 4 -1/4
+eri 0 0 4 4 -5/8
+eri 0 1 0 1 -5/8
+eri 0 1 0 2 -5/8
+eri 0 1 0 3 -1/4
+eri 0 1 0 4 -1/4
+eri 0 1 1 1 -12332107/7879896
+eri 0 1 1 2 -3/4
+eri 0 1 1 3 -1/2
+eri 0 1 1 4 5/8
+eri 0 1 2 3 -5/8
+eri 0 1 2 4 1/2
+eri 0 1 3 3 1/4
+eri 0 1 3 4 3/8
+eri 0 1 4 4 -5/8
+eri 0 2 0 2 2297627/910116
+eri 0 2 0 3 973668721/347664312
+eri 0 2 0 4 75797779/57944052
+eri 0 2 1 1 -1/2
+eri 0 2 1 2 1/4
+eri 0 2 1 4 1/8
+eri 0 2 2 2 -1/4
+eri 0 2 2 3 1/8
+eri 0 2 2 4 1/8
+eri 0 2 4 4 3/8
+eri 0 3 0 3 -258346505/16600970898
+eri 0 3 0 4 16214433697/11067313932
+eri 0 3 1 1 1/8
+eri 0 3 1 3 -3/8
+eri 0 3 1 4 1/8
+eri 0 3 2 2 3/8
+eri 0 3 2 3 1/8
+eri 0 3 2 4 -5/8
+eri 0 3 3 3 3/8
+eri 0 3 3 4 -1/2
+eri 0 3 4 4 1/8
+eri 0 4 0 4 6594862675/7378209288
+eri 0 4 1 1 -1/4
+eri 0 4 1 2 3/8
+eri 0 4 1 3 1/8
+eri 0 4 1 4 -3/4
+eri 0 4 2 2 5/8
+eri 0 4 3 3 -3/4
+eri 0 4 3 4 -1/8
+eri 0 4 4 4 5/8
+eri 1 1 1 1 42463939/2626632
+eri 1 1 1 2 -26659/41256
+eri 1 1 1 3 5531059/3939948
+eri 1 1 1 4 2595557/1313316
+eri 1 1 2 2 -1/8
+eri 1 1 2 3 -1/4
+eri 1 1 2 4 1/4
+eri 1 1 3 3 -3/8
+eri 1 1 3 4 -3/4
+eri 1 1 4 4 1/2
+eri 1 2 1 2 1/4
+eri 1 2 1 3 1/8
+eri 1 2 1 4 3/4
+eri 1 2 2 2 -1/4
+eri 1 2 2 3 -5/8
+eri 1 2 3 3 -5/8
+eri 1 2 3 4 -3/4
+eri 1 2 4 4 -3/8
+eri 1 3 1 3 -1/4
+eri 1 3 1 4 -3/4
+eri 1 3 2 2 -3/4
+eri 1 3 2 3 3/8
+eri 1 3 2 4 1/4
+eri 1 3 3 3 -1/4
+eri 1 3 3 4 1/4
+eri 1 3 4 4 3/4
+eri 1 4 1 4 -1/8
+eri 1 4 2 2 -1/4
+eri 1 4 2 3 -5/8
+eri 1 4 2 4 -3/4
+eri 1 4 3 3 -1/2
+eri 1 4 3 4 3/4
+eri 1 4 4 4 -3/8
+eri 2 2 2 2 -3/4
+eri 2 2 2 3 -3/8
+eri 2 2 2 4 -1/4
+eri 2 2 3 3 1/4
+eri 2 2 3 4 -1/4
+eri 2 2 4 4 -1/2
+eri 2 3 2 3 -3/8
+eri 2 3 2 4 -3/8
+eri 2 3 3 3 3/8
+eri 2 3 3 4 1/2
+eri 2 3 4 4 -1/8
+eri 2 4 2 4 -1/4
+eri 2 4 3 3 5/8
+eri 2 4 3 4 3/4
+eri 2 4 4 4 -1/8
+eri 3 3 3 3 -3/4
+eri 3 3 3 4 1/4
+eri 3 3 4 4 3/8
+eri 3 4 3 4 5/8
+eri 3 4 4 4 3/4
+eri 4 4 4 4 3/4
+orbital alpha 0 1 -1
+orbital alpha 1 0 1
+orbital alpha 2 2 27/53
+orbital alpha 2 3 -44/53
+orbital alpha 2 4 -12/53
+orbital alpha 3 2 28/53
+orbital alpha 3 3 27/53
+orbital alpha 3 4 -36/53
+orbital alpha 4 2 36/53
+orbital alpha 4 3 12/53
+orbital alpha 4 4 37/53
+level alpha 0 -9
+level alpha 1 -27/4
+level alpha 2 7/2
+level alpha 3 11/2
+level alpha 4 15/2
+orbital beta 0 0 193/1719
+orbital beta 0 1 1384/1719
+orbital beta 0 2 116/573
+orbital beta 0 3 464/1719
+orbital beta 0 4 272/573
+orbital beta 1 0 272/573
+orbital beta 1 1 89/573
+orbital beta 1 2 114/191
+orbital beta 1 3 -308/573
+orbital beta 1 4 -62/191
+orbital beta 2 0 4/9
+orbital beta 2 1 -2/9
+orbital beta 2 2 -1/3
+orbital beta 2 3 -4/9
+orbital beta 2 4 2/3
+orbital beta 3 0 -1088/1719
+orbital beta 3 1 -356/1719
+orbital beta 3 2 308/573
+orbital beta 3 3 -487/1719
+orbital beta 3 4 248/573
+orbital beta 4 0 -232/573
+orbital beta 4 1 278/573
+orbital beta 4 2 -86/191
+orbital beta 4 3 -344/573
+orbital beta 4 4 -37/191
+level beta 0 2
+level beta 1 19/4
+level beta 2 13/2
+level beta 3 35/4
+level beta 4 43/4
+budget 16.166687606029317 10.75 10.25
+component a 0 0 7.4195500392823428
+component b 0 0 0
+component aa -3616873/1520848780 0.26215994361396228 1.8198812216352984
+component bb 0 0 0
+component ab 0 0 0
+end no-beta
+case no-alpha-virtual 4 4 2 0 0
+h 0 0 -837/100
+h 0 1 -393/200
+h 0 2 3497598/11785489
+h 0 3 -14088143/47141956
+h 1 1 -563/100
+h 1 2 -186591987/94283912
+h 1 3 -140970671/94283912
+h 2 2 -419573291/47141956
+h 2 3 84956651/23570978
+h 3 3 -303908453/47141956
+eri 0 0 0 0 5/8
+eri 0 0 0 1 1/4
+eri 0 0 0 3 -3/8
+eri 0 0 1 1 3/8
+eri 0 0 1 2 1/8
+eri 0 0 2 2 1/8
+eri 0 0 2 3 -5/8
+eri 0 0 3 3 1/8
+eri 0 1 0 1 3/8
+eri 0 1 0 2 3/4
+eri 0 1 0 3 -1/8
+eri 0 1 1 1 1/8
+eri 0 1 1 2 3/8
+eri 0 1 1 3 -1/8
+eri 0 1 2 2 5/8
+eri 0 1 2 3 1/2
+eri 0 1 3 3 1/8
+eri 0 2 0 2 -1300582659/589274450
+eri 0 2 0 3 3/4
+eri 0 2 1 1 3/4
+eri 0 2 1 2 -2501685051/1178548900
+eri 0 2 1 3 1/8
+eri 0 2 2 2 -86908229/94283912
+eri 0 2 2 3 -3/8
+eri 0 2 3 3 -1/2
+eri 0 3 0 3 1/4
+eri 0 3 1 1 -1/2
+eri 0 3 1 2 3/8
+eri 0 3 1 3 3/4
+eri 0 3 2 2 5/8
+eri 0 3 2 3 5/8
+eri 0 3 3 3 87103731/94283912
+eri 1 1 1 1 -1/4
+eri 1 1 1 2 1/4
+eri 1 1 1 3 1/8
+eri 1 1 2 2 -1/2
+eri 1 1 2 3 -5/8
+eri 1 1 3 3 -5/8
+eri 1 2 1 2 -579358833/294637225
+eri 1 2 1 3 -3/4
+eri 1 2 2 2 18904440/11785489
+eri 1 2 2 3 1/8
+eri 1 2 3 3 5/8
+eri 1 3 1 3 1/4
+eri 1 3 2 2 -1/4
+eri 1 3 3 3 140970671/94283912
+eri 2 2 2 2 2367932121/294637225
+eri 2 2 2 3 -1/2
+eri 2 2 3 3 1/4
+eri 2 3 2 3 1/4
+eri 2 3 3 3 280323481/589274450
+eri 3 3 3 3 6562552833/589274450
+orbital alpha 0 0 383/3433
+orbital alpha 0 1 -1044/3433
+orbital alpha 0 2 3192/3433
+orbital alpha 0 3 -600/3433
+orbital alpha 1 0 1044/3433
+orbital alpha 1 1 2111/3433
+orbital alpha 1 2 96/3433
+orbital alpha 1 3 -2496/3433
+orbital alpha 2 0 -600/3433
+orbital alpha 2 1 2496/3433
+orbital alpha 2 2 1247/3433
+orbital alpha 2 3 1908/3433
+orbital alpha 3 0 3192/3433
+orbital alpha 3 1 -96/3433
+orbital alpha 3 2 -180/3433
+orbital alpha 3 3 1247/3433
+level alpha 0 -35/4
+level alpha 1 -7
+level alpha 2 -5
+level alpha 3 -11/4
+orbital beta 0 0 4/5
+orbital beta 0 1 -3/5
+orbital beta 1 0 3/5
+orbital beta 1 1 4/5
+orbital beta 2 2 4/5
+orbital beta 2 3 3/5
+orbital beta 3 2 -3/5
+orbital beta 3 3 4/5
+level beta 0 -31/4
+level beta 1 -6
+level beta 2 2
+level beta 3 17/4
+budget 11.136666171424876 8.75 8
+component a 0 0 0
+component b 0 0 4.5488649738660865
+component aa 0 0 0
+component bb -1/320 0.13920832714281095 0.5568333085712438
+component ab 0 0 0
+end no-alpha-virtual
+case conjugate-pair 5 3 2 0 0
+h 0 0 -8
+h 0 3 9/16
+h 0 4 -3/4
+h 1 1 -8
+h 1 3 3/4
+h 1 4 9/16
+h 2 2 -9/2
+h 3 3 19/4
+h 4 4 19/4
+eri 0 0 0 0 -1/8
+eri 0 0 0 1 -1/8
+eri 0 0 0 3 -9/16
+eri 0 0 0 4 1/4
+eri 0 0 1 1 3/8
+eri 0 0 1 3 -1/16
+eri 0 0 1 4 -1/8
+eri 0 0 2 2 1/8
+eri 0 0 3 3 5/8
+eri 0 0 3 4 -1/16
+eri 0 0 4 4 -3/4
+eri 0 1 0 1 3/4
+eri 0 1 0 3 -1/16
+eri 0 1 0 4 -5/8
+eri 0 1 1 1 1/8
+eri 0 1 1 3 -5/8
+eri 0 1 1 4 1/16
+eri 0 1 3 3 1/16
+eri 0 1 3 4 5/8
+eri 0 1 4 4 -1/16
+eri 0 2 0 2 1
+eri 0 2 2 3 1/4
+eri 0 2 2 4 -3/4
+eri 0 3 0 3 9/16
+eri 0 3 0 4 1/16
+eri 0 3 1 1 -1/8
+eri 0 3 1 3 5/8
+eri 0 3 1 4 -3/4
+eri 0 3 2 2 -1/4
+eri 0 3 3 4 -5/8
+eri 0 3 4 4 -5/8
+eri 0 4 0 4 -1/8
+eri 0 4 1 1 1/16
+eri 0 4 1 3 3/8
+eri 0 4 1 4 -5/8
+eri 0 4 2 2 1/16
+eri 0 4 3 3 3/8
+eri 0 4 4 4 -1/2
+eri 1 1 1 1 -1/8
+eri 1 1 1 3 -1/4
+eri 1 1 1 4 -9/16
+eri 1 1 2 2 1/8
+eri 1 1 3 3 -3/4
+eri 1 1 3 4 1/16
+eri 1 1 4 4 5/8
+eri 1 2 1 2 1
+eri 1 2 2 3 3/4
+eri 1 2 2 4 1/4
+eri 1 3 1 3 -1/8
+eri 1 3 1 4 -1/16
+eri 1 3 2 2 -1/16
+eri 1 3 3 3 1/2
+eri 1 3 4 4 -3/8
+eri 1 4 1 4 9/16
+eri 1 4 2 2 -1/4
+eri 1 4 3 3 -5/8
+eri 1 4 3 4 5/8
+eri 2 2 2 2 8
+eri 2 2 3 3 -1/16
+eri 2 2 4 4 -1/16
+eri 2 3 2 3 1
+eri 2 4 2 4 1
+eri 3 3 3 3 -1/16
+eri 3 3 3 4 3/16
+eri 3 3 4 4 3/8
+eri 3 4 3 4 -5/8
+eri 3 4 4 4 -3/16
+eri 4 4 4 4 -1/16
+orbital alpha 0 0 1
+orbital alpha 1 1 1
+orbital alpha 2 2 1
+orbital alpha 3 3 1
+orbital alpha 4 4 1
+level alpha 0 -9
+level alpha 1 -9
+level alpha 2 -6
+level alpha 3 3
+level alpha 4 3
+orbital beta 0 0 1
+orbital beta 1 1 1
+orbital beta 2 2 1
+orbital beta 3 3 1
+orbital beta 4 4 1
+level beta 0 -8
+level beta 1 -8
+level beta 2 2
+level beta 3 4
+level beta 4 4
+budget 9 9 9
+component a -5/192 0.75 5
+component b -5/192 0.75 4.7999999999999998
+component aa -27/512 0.421875 1.2321428571428572
+component bb -27/512 0.421875 1.1931818181818181
+component ab -12713/58368 3.3379934210526314 14.596035543403964
+end conjugate-pair
+case pair-uncoupled 5 3 2 0 0
+h 0 0 -8
+h 0 3 7/16
+h 0 4 -3/8
+h 1 1 -8
+h 1 3 3/8
+h 1 4 7/16
+h 2 2 -9/2
+h 3 3 19/4
+h 4 4 19/4
+eri 0 0 0 0 -1/8
+eri 0 0 0 1 -1/8
+eri 0 0 0 3 -9/16
+eri 0 0 0 4 1/4
+eri 0 0 1 1 3/8
+eri 0 0 1 3 -1/16
+eri 0 0 1 4 -1/8
+eri 0 0 2 2 1/8
+eri 0 0 3 3 5/8
+eri 0 0 3 4 -1/16
+eri 0 0 4 4 -3/4
+eri 0 1 0 1 3/4
+eri 0 1 0 3 -1/16
+eri 0 1 0 4 -5/8
+eri 0 1 1 1 1/8
+eri 0 1 1 3 -5/8
+eri 0 1 1 4 1/16
+eri 0 1 3 3 1/16
+eri 0 1 3 4 5/8
+eri 0 1 4 4 -1/16
+eri 0 2 0 2 1
+eri 0 3 0 3 9/16
+eri 0 3 0 4 1/16
+eri 0 3 1 1 -1/8
+eri 0 3 1 3 5/8
+eri 0 3 1 4 -3/4
+eri 0 3 2 2 -1/4
+eri 0 3 3 4 -5/8
+eri 0 3 4 4 -5/8
+eri 0 4 0 4 -1/8
+eri 0 4 1 1 1/16
+eri 0 4 1 3 3/8
+eri 0 4 1 4 -5/8
+eri 0 4 2 2 1/16
+eri 0 4 3 3 3/8
+eri 0 4 4 4 -1/2
+eri 1 1 1 1 -1/8
+eri 1 1 1 3 -1/4
+eri 1 1 1 4 -9/16
+eri 1 1 2 2 1/8
+eri 1 1 3 3 -3/4
+eri 1 1 3 4 1/16
+eri 1 1 4 4 5/8
+eri 1 2 1 2 1
+eri 1 3 1 3 -1/8
+eri 1 3 1 4 -1/16
+eri 1 3 2 2 -1/16
+eri 1 3 3 3 1/2
+eri 1 3 4 4 -3/8
+eri 1 4 1 4 9/16
+eri 1 4 2 2 -1/4
+eri 1 4 3 3 -5/8
+eri 1 4 3 4 5/8
+eri 2 2 2 2 8
+eri 2 2 3 3 -1/16
+eri 2 2 4 4 -1/16
+eri 2 3 2 3 1
+eri 2 4 2 4 1
+eri 3 3 3 3 -1/16
+eri 3 3 3 4 3/16
+eri 3 3 4 4 3/8
+eri 3 4 3 4 -5/8
+eri 3 4 4 4 -3/16
+eri 4 4 4 4 -1/16
+orbital alpha 0 0 1
+orbital alpha 1 1 1
+orbital alpha 2 2 1
+orbital alpha 3 3 1
+orbital alpha 4 4 1
+level alpha 0 -9
+level alpha 1 -9
+level alpha 2 -6
+level alpha 3 3
+level alpha 4 3
+orbital beta 0 0 1
+orbital beta 1 1 1
+orbital beta 2 2 1
+orbital beta 3 3 1
+orbital beta 4 4 1
+level beta 0 -8
+level beta 1 -8
+level beta 2 2
+level beta 3 4
+level beta 4 4
+budget 9 9 9
+component a 0 0 5
+component b 0 0 4.7999999999999998
+component aa -27/512 0.421875 1.2321428571428572
+component bb -27/512 0.421875 1.1931818181818181
+component ab -467/3072 2.390625 14.596035543403964
+end pair-uncoupled
+case system-1-0 3 2 1 0 0
+h 0 0 -61/8
+h 0 1 3/4
+h 0 2 -5/4
+h 1 1 -15/2
+h 1 2 13/8
+h 2 2 637/200
+eri 0 0 0 0 5/8
+eri 0 0 0 1 -3/4
+eri 0 0 0 2 1/2
+eri 0 0 1 1 -3/4
+eri 0 0 1 2 -1/2
+eri 0 0 2 2 -3/8
+eri 0 1 0 1 -3/4
+eri 0 1 0 2 5/8
+eri 0 1 1 2 -3/4
+eri 0 2 0 2 -3/8
+eri 0 2 1 1 3/8
+eri 0 2 1 2 -5/8
+eri 0 2 2 2 -5/8
+eri 1 1 1 1 1169/100
+eri 1 1 1 2 27/25
+eri 1 2 1 2 -47/50
+eri 1 2 2 2 -3/8
+eri 2 2 2 2 -3/8
+orbital alpha 0 1 1
+orbital alpha 1 0 -1
+orbital alpha 2 2 1
+level alpha 0 -33/4
+level alpha 1 -7
+level alpha 2 15/4
+orbital beta 0 0 1
+orbital beta 1 1 3/5
+orbital beta 1 2 4/5
+orbital beta 2 1 -4/5
+orbital beta 2 2 3/5
+level beta 0 -31/4
+level beta 1 2
+level beta 2 17/4
+budget 11.69 8.25 9.75
+component a -9/688 0.40779069767441861 2.0616085271317828
+component b -1119/83200 0.57887980769230774 2.1731410256410255
+component aa 0 0 0
+component bb 0 0 0
+component ab -271203559/4154841600 1.0280021396724246 2.1086446539863277
+end system-1-0
+case system-2-0 4 2 1 0 0
+h 0 0 -7
+h 0 1 -241/200
+h 0 2 -3/8
+h 0 3 -1/2
+h 1 1 -369/50
+h 1 2 3/4
+h 1 3 -1/2
+h 2 2 4063/1058
+h 2 3 -7375/4232
+h 3 3 13569/2116
+eri 0 0 0 0 -3/8
+eri 0 0 0 1 1/8
+eri 0 0 0 2 -5/8
+eri 0 0 0 3 -1/8
+eri 0 0 1 1 -5/8
+eri 0 0 1 2 -3/4
+eri 0 0 1 3 1/4
+eri 0 0 2 2 -5/8
+eri 0 0 2 3 5/8
+eri 0 0 3 3 -1/2
+eri 0 1 0 1 -69/100
+eri 0 1 0 2 -3/4
+eri 0 1 1 1 27/25
+eri 0 1 1 2 -3/4
+eri 0 1 1 3 -1/2
+eri 0 1 2 2 -1/8
+eri 0 1 2 3 -3/8
+eri 0 1 3 3 -1/2
+eri 0 2 0 2 1/8
+eri 0 2 0 3 -1/4
+eri 0 2 1 1 5/8
+eri 0 2 1 2 1/8
+eri 0 2 1 3 -1/2
+eri 0 2 2 2 1/4
+eri 0 2 2 3 5/8
+eri 0 2 3 3 -1/4
+eri 0 3 0 3 3/8
+eri 0 3 1 1 3/8
+eri 0 3 1 2 3/8
+eri 0 3 1 3 -5/8
+eri 0 3 2 2 3/4
+eri 0 3 2 3 -3/4
+eri 0 3 3 3 3/8
+eri 1 1 1 1 355413/26450
+eri 1 1 1 2 -402/529
+eri 1 1 1 3 549/529
+eri 1 1 2 2 -1/8
+eri 1 1 2 3 -5/8
+eri 1 1 3 3 -3/8
+eri 1 2 1 2 -1087085/357604
+eri 1 2 1 3 1779/89401
+eri 1 2 2 2 -1/4
+eri 1 2 3 3 5/8
+eri 1 3 1 3 372891/357604
+eri 1 3 2 2 3/4
+eri 1 3 2 3 1/8
+eri 1 3 3 3 -3/4
+eri 2 2 2 2 -1/2
+eri 2 2 2 3 1/8
+eri 2 2 3 3 -1/2
+eri 2 3 2 3 5/8
+eri 2 3 3 3 -5/8
+eri 3 3 3 3 -3/4
+orbital alpha 0 0 3/5
+orbital alpha 0 1 -4/5
+orbital alpha 1 0 4/5
+orbital alpha 1 1 3/5
+orbital alpha 2 2 5/13
+orbital alpha 2 3 -12/13
+orbital alpha 3 2 12/13
+orbital alpha 3 3 5/13
+level alpha 0 -35/4
+level alpha 1 -13/2
+level alpha 2 13/4
+level alpha 3 23/4
+orbital beta 0 0 1
+orbital beta 1 1 -3/23
+orbital beta 1 2 14/23
+orbital beta 1 3 18/23
+orbital beta 2 1 -22/23
+orbital beta 2 2 3/23
+orbital beta 2 3 -6/23
+orbital beta 3 1 -6/23
+orbital beta 3 2 -18/23
+orbital beta 3 3 13/23
+level beta 0 -8
+level beta 1 2
+level beta 2 4
+level beta 3 13/2
+budget 13.437164461247637 8.75 9.75
+component a -2159603/118227200 1.0237854743580705 4.5215468009971538
+component b -390667/19636480 0.77422342833781599 3.3901811485561568
+component aa -49/1552 0.48484614035429618 0.55410987469062423
+component bb 0 0 0
+component ab -1344849508768491774809/13836224005506896913920 2.771249143176544 6.7092184467796958
+end system-2-0
+case systems-0 7 4 2 0 0
+h 0 0 -61/8
+h 0 2 3/4
+h 0 4 -5/4
+h 1 1 -7
+h 1 3 -241/200
+h 1 5 -3/8
+h 1 6 -1/2
+h 2 2 -15/2
+h 2 4 13/8
+h 3 3 -369/50
+h 3 5 3/4
+h 3 6 -1/2
+h 4 4 637/200
+h 5 5 4063/1058
+h 5 6 -7375/4232
+h 6 6 13569/2116
+eri 0 0 0 0 5/8
+eri 0 0 0 2 -3/4
+eri 0 0 0 4 1/2
+eri 0 0 2 2 -3/4
+eri 0 0 2 4 -1/2
+eri 0 0 4 4 -3/8
+eri 0 2 0 2 -3/4
+eri 0 2 0 4 5/8
+eri 0 2 2 4 -3/4
+eri 0 4 0 4 -3/8
+eri 0 4 2 2 3/8
+eri 0 4 2 4 -5/8
+eri 0 4 4 4 -5/8
+eri 1 1 1 1 -3/8
+eri 1 1 1 3 1/8
+eri 1 1 1 5 -5/8
+eri 1 1 1 6 -1/8
+eri 1 1 3 3 -5/8
+eri 1 1 3 5 -3/4
+eri 1 1 3 6 1/4
+eri 1 1 5 5 -5/8
+eri 1 1 5 6 5/8
+eri 1 1 6 6 -1/2
+eri 1 3 1 3 -69/100
+eri 1 3 1 5 -3/4
+eri 1 3 3 3 27/25
+eri 1 3 3 5 -3/4
+eri 1 3 3 6 -1/2
+eri 1 3 5 5 -1/8
+eri 1 3 5 6 -3/8
+eri 1 3 6 6 -1/2
+eri 1 5 1 5 1/8
+eri 1 5 1 6 -1/4
+eri 1 5 3 3 5/8
+eri 1 5 3 5 1/8
+eri 1 5 3 6 -1/2
+eri 1 5 5 5 1/4
+eri 1 5 5 6 5/8
+eri 1 5 6 6 -1/4
+eri 1 6 1 6 3/8
+eri 1 6 3 3 3/8
+eri 1 6 3 5 3/8
+eri 1 6 3 6 -5/8
+eri 1 6 5 5 3/4
+eri 1 6 5 6 -3/4
+eri 1 6 6 6 3/8
+eri 2 2 2 2 1169/100
+eri 2 2 2 4 27/25
+eri 2 4 2 4 -47/50
+eri 2 4 4 4 -3/8
+eri 3 3 3 3 355413/26450
+eri 3 3 3 5 -402/529
+eri 3 3 3 6 549/529
+eri 3 3 5 5 -1/8
+eri 3 3 5 6 -5/8
+eri 3 3 6 6 -3/8
+eri 3 5 3 5 -1087085/357604
+eri 3 5 3 6 1779/89401
+eri 3 5 5 5 -1/4
+eri 3 5 6 6 5/8
+eri 3 6 3 6 372891/357604
+eri 3 6 5 5 3/4
+eri 3 6 5 6 1/8
+eri 3 6 6 6 -3/4
+eri 4 4 4 4 -3/8
+eri 5 5 5 5 -1/2
+eri 5 5 5 6 1/8
+eri 5 5 6 6 -1/2
+eri 5 6 5 6 5/8
+eri 5 6 6 6 -5/8
+eri 6 6 6 6 -3/4
+orbital alpha 0 2 1
+orbital alpha 1 1 3/5
+orbital alpha 1 3 -4/5
+orbital alpha 2 0 -1
+orbital alpha 3 1 4/5
+orbital alpha 3 3 3/5
+orbital alpha 4 4 1
+orbital alpha 5 5 5/13
+orbital alpha 5 6 -12/13
+orbital alpha 6 5 12/13
+orbital alpha 6 6 5/13
+level alpha 0 -33/4
+level alpha 1 -35/4
+level alpha 2 -7
+level alpha 3 -13/2
+level alpha 4 15/4
+level alpha 5 13/4
+level alpha 6 23/4
+orbital beta 0 0 1
+orbital beta 1 1 1
+orbital beta 2 2 3/5
+orbital beta 2 4 4/5
+orbital beta 3 3 -3/23
+orbital beta 3 5 14/23
+orbital beta 3 6 18/23
+orbital beta 4 2 -4/5
+orbital beta 4 4 3/5
+orbital beta 5 3 -22/23
+orbital beta 5 5 3/23
+orbital beta 5 6 -6/23
+orbital beta 6 3 -6/23
+orbital beta 6 5 -18/23
+orbital beta 6 6 13/23
+level beta 0 -31/4
+level beta 1 -8
+level beta 2 2
+level beta 3 2
+level beta 4 17/4
+level beta 5 4
+level beta 6 13/2
+budget 13.437164461247637 8.75 9.75
+component a -159365729/5083769600 1.4925237695178717 13.77027999559686
+component b -21279967/638185600 1.439621476178444 11.793461486673039
+component aa -49/1552 0.48484614035429618 10.225959339198502
+component bb 0 0 5.8245808841371254
+component ab -691258961001563124447551/4254638881693370801030400 3.9528944654428257 69.210699250076431
+end systems-0
+case system-1-1 3 2 1 1 0
+h 0 0 -61/8
+h 0 1 3/4
+h 0 2 -5/4
+h 1 1 -15/2
+h 1 2 13/8
+h 2 2 637/200
+eri 0 0 0 0 5/8
+eri 0 0 0 1 -3/4
+eri 0 0 0 2 1/2
+eri 0 0 1 1 -3/4
+eri 0 0 1 2 -1/2
+eri 0 0 2 2 -3/8
+eri 0 1 0 1 -3/4
+eri 0 1 0 2 5/8
+eri 0 1 1 2 -3/4
+eri 0 2 0 2 -3/8
+eri 0 2 1 1 3/8
+eri 0 2 1 2 -5/8
+eri 0 2 2 2 -5/8
+eri 1 1 1 1 1169/100
+eri 1 1 1 2 27/25
+eri 1 2 1 2 -47/50
+eri 1 2 2 2 -3/8
+eri 2 2 2 2 -3/8
+orbital alpha 0 1 1
+orbital alpha 1 0 -1
+orbital alpha 2 2 1
+level alpha 0 -33/4
+level alpha 1 -7
+level alpha 2 15/4
+orbital beta 0 0 1
+orbital beta 1 1 3/5
+orbital beta 1 2 4/5
+orbital beta 2 1 -4/5
+orbital beta 2 2 3/5
+level beta 0 -31/4
+level beta 1 2
+level beta 2 17/4
+budget 11.69 8.25 1.25
+component a -9/688 0.40779069767441861 1.0874418604651164
+component b 0 0 0
+component aa 0 0 0
+component bb 0 0 0
+component ab 0 0 0
+end system-1-1
+case system-2-1 4 2 1 1 0
+h 0 0 -7
+h 0 1 -241/200
+h 0 2 -3/8
+h 0 3 -1/2
+h 1 1 -369/50
+h 1 2 3/4
+h 1 3 -1/2
+h 2 2 4063/1058
+h 2 3 -7375/4232
+h 3 3 13569/2116
+eri 0 0 0 0 -3/8
+eri 0 0 0 1 1/8
+eri 0 0 0 2 -5/8
+eri 0 0 0 3 -1/8
+eri 0 0 1 1 -5/8
+eri 0 0 1 2 -3/4
+eri 0 0 1 3 1/4
+eri 0 0 2 2 -5/8
+eri 0 0 2 3 5/8
+eri 0 0 3 3 -1/2
+eri 0 1 0 1 -69/100
+eri 0 1 0 2 -3/4
+eri 0 1 1 1 27/25
+eri 0 1 1 2 -3/4
+eri 0 1 1 3 -1/2
+eri 0 1 2 2 -1/8
+eri 0 1 2 3 -3/8
+eri 0 1 3 3 -1/2
+eri 0 2 0 2 1/8
+eri 0 2 0 3 -1/4
+eri 0 2 1 1 5/8
+eri 0 2 1 2 1/8
+eri 0 2 1 3 -1/2
+eri 0 2 2 2 1/4
+eri 0 2 2 3 5/8
+eri 0 2 3 3 -1/4
+eri 0 3 0 3 3/8
+eri 0 3 1 1 3/8
+eri 0 3 1 2 3/8
+eri 0 3 1 3 -5/8
+eri 0 3 2 2 3/4
+eri 0 3 2 3 -3/4
+eri 0 3 3 3 3/8
+eri 1 1 1 1 355413/26450
+eri 1 1 1 2 -402/529
+eri 1 1 1 3 549/529
+eri 1 1 2 2 -1/8
+eri 1 1 2 3 -5/8
+eri 1 1 3 3 -3/8
+eri 1 2 1 2 -1087085/357604
+eri 1 2 1 3 1779/89401
+eri 1 2 2 2 -1/4
+eri 1 2 3 3 5/8
+eri 1 3 1 3 372891/357604
+eri 1 3 2 2 3/4
+eri 1 3 2 3 1/8
+eri 1 3 3 3 -3/4
+eri 2 2 2 2 -1/2
+eri 2 2 2 3 1/8
+eri 2 2 3 3 -1/2
+eri 2 3 2 3 5/8
+eri 2 3 3 3 -5/8
+eri 3 3 3 3 -3/4
+orbital alpha 0 0 3/5
+orbital alpha 0 1 -4/5
+orbital alpha 1 0 4/5
+orbital alpha 1 1 3/5
+orbital alpha 2 2 5/13
+orbital alpha 2 3 -12/13
+orbital alpha 3 2 12/13
+orbital alpha 3 3 5/13
+level alpha 0 -35/4
+level alpha 1 -13/2
+level alpha 2 13/4
+level alpha 3 23/4
+orbital beta 0 0 1
+orbital beta 1 1 -3/23
+orbital beta 1 2 14/23
+orbital beta 1 3 18/23
+orbital beta 2 1 -22/23
+orbital beta 2 2 3/23
+orbital beta 2 3 -6/23
+orbital beta 3 1 -6/23
+orbital beta 3 2 -18/23
+orbital beta 3 3 13/23
+level beta 0 -8
+level beta 1 2
+level beta 2 4
+level beta 3 13/2
+budget 13.437164461247637 8.75 2.25
+component a -199/15925 0.63283349111056375 2.4750820985657604
+component b 0 0 0
+component aa 0 0 0
+component bb 0 0 0
+component ab 0 0 0
+end system-2-1
+case systems-1 7 4 2 2 0
+h 0 0 -61/8
+h 0 2 3/4
+h 0 4 -5/4
+h 1 1 -7
+h 1 3 -241/200
+h 1 5 -3/8
+h 1 6 -1/2
+h 2 2 -15/2
+h 2 4 13/8
+h 3 3 -369/50
+h 3 5 3/4
+h 3 6 -1/2
+h 4 4 637/200
+h 5 5 4063/1058
+h 5 6 -7375/4232
+h 6 6 13569/2116
+eri 0 0 0 0 5/8
+eri 0 0 0 2 -3/4
+eri 0 0 0 4 1/2
+eri 0 0 2 2 -3/4
+eri 0 0 2 4 -1/2
+eri 0 0 4 4 -3/8
+eri 0 2 0 2 -3/4
+eri 0 2 0 4 5/8
+eri 0 2 2 4 -3/4
+eri 0 4 0 4 -3/8
+eri 0 4 2 2 3/8
+eri 0 4 2 4 -5/8
+eri 0 4 4 4 -5/8
+eri 1 1 1 1 -3/8
+eri 1 1 1 3 1/8
+eri 1 1 1 5 -5/8
+eri 1 1 1 6 -1/8
+eri 1 1 3 3 -5/8
+eri 1 1 3 5 -3/4
+eri 1 1 3 6 1/4
+eri 1 1 5 5 -5/8
+eri 1 1 5 6 5/8
+eri 1 1 6 6 -1/2
+eri 1 3 1 3 -69/100
+eri 1 3 1 5 -3/4
+eri 1 3 3 3 27/25
+eri 1 3 3 5 -3/4
+eri 1 3 3 6 -1/2
+eri 1 3 5 5 -1/8
+eri 1 3 5 6 -3/8
+eri 1 3 6 6 -1/2
+eri 1 5 1 5 1/8
+eri 1 5 1 6 -1/4
+eri 1 5 3 3 5/8
+eri 1 5 3 5 1/8
+eri 1 5 3 6 -1/2
+eri 1 5 5 5 1/4
+eri 1 5 5 6 5/8
+eri 1 5 6 6 -1/4
+eri 1 6 1 6 3/8
+eri 1 6 3 3 3/8
+eri 1 6 3 5 3/8
+eri 1 6 3 6 -5/8
+eri 1 6 5 5 3/4
+eri 1 6 5 6 -3/4
+eri 1 6 6 6 3/8
+eri 2 2 2 2 1169/100
+eri 2 2 2 4 27/25
+eri 2 4 2 4 -47/50
+eri 2 4 4 4 -3/8
+eri 3 3 3 3 355413/26450
+eri 3 3 3 5 -402/529
+eri 3 3 3 6 549/529
+eri 3 3 5 5 -1/8
+eri 3 3 5 6 -5/8
+eri 3 3 6 6 -3/8
+eri 3 5 3 5 -1087085/357604
+eri 3 5 3 6 1779/89401
+eri 3 5 5 5 -1/4
+eri 3 5 6 6 5/8
+eri 3 6 3 6 372891/357604
+eri 3 6 5 5 3/4
+eri 3 6 5 6 1/8
+eri 3 6 6 6 -3/4
+eri 4 4 4 4 -3/8
+eri 5 5 5 5 -1/2
+eri 5 5 5 6 1/8
+eri 5 5 6 6 -1/2
+eri 5 6 5 6 5/8
+eri 5 6 6 6 -5/8
+eri 6 6 6 6 -3/4
+orbital alpha 0 2 1
+orbital alpha 1 1 3/5
+orbital alpha 1 3 -4/5
+orbital alpha 2 0 -1
+orbital alpha 3 1 4/5
+orbital alpha 3 3 3/5
+orbital alpha 4 4 1
+orbital alpha 5 5 5/13
+orbital alpha 5 6 -12/13
+orbital alpha 6 5 12/13
+orbital alpha 6 6 5/13
+level alpha 0 -33/4
+level alpha 1 -35/4
+level alpha 2 -7
+level alpha 3 -13/2
+level alpha 4 15/4
+level alpha 5 13/4
+level alpha 6 23/4
+orbital beta 0 0 1
+orbital beta 1 1 1
+orbital beta 2 2 3/5
+orbital beta 2 4 4/5
+orbital beta 3 3 -3/23
+orbital beta 3 5 14/23
+orbital beta 3 6 18/23
+orbital beta 4 2 -4/5
+orbital beta 4 4 3/5
+orbital beta 5 3 -22/23
+orbital beta 5 5 3/23
+orbital beta 5 6 -6/23
+orbital beta 6 3 -6/23
+orbital beta 6 5 -18/23
+orbital beta 6 6 13/23
+level beta 0 -31/4
+level beta 1 -8
+level beta 2 2
+level beta 3 2
+level beta 4 17/4
+level beta 5 4
+level beta 6 13/2
+budget 13.437164461247637 8.75 1.25
+component a -280237/10956400 1.1015717862703651 7.4008318860572482
+component b 0 0 0
+component aa 0 0 1.8369032883161904
+component bb 0 0 0
+component ab 0 0 0
+end systems-1
+case uhf-too 5 3 2 0 0
+h 0 0 -99/25
+h 0 1 -43/25
+h 0 2 -4977/3364
+h 0 3 -5/4
+h 0 4 3/4
+h 1 1 -733/200
+h 1 2 -6363/3364
+h 1 3 5/4
+h 1 4 -1/4
+h 2 2 -5174/841
+h 2 3 -17/8
+h 2 4 -11/8
+h 3 3 4805/4232
+h 3 4 -7835/4232
+h 4 4 83/4232
+eri 0 0 0 0 -3/4
+eri 0 0 0 1 1/8
+eri 0 0 0 2 1/2
+eri 0 0 0 3 -1/2
+eri 0 0 0 4 -1/8
+eri 0 0 1 1 3/8
+eri 0 0 1 2 -1/4
+eri 0 0 1 3 -1/8
+eri 0 0 1 4 1/8
+eri 0 0 2 2 3/4
+eri 0 0 2 3 3/4
+eri 0 0 2 4 3/4
+eri 0 0 3 3 1/2
+eri 0 0 3 4 -3/8
+eri 0 0 4 4 3/4
+eri 0 1 0 1 3/4
+eri 0 1 0 2 -3/4
+eri 0 1 0 3 1/8
+eri 0 1 0 4 -1/2
+eri 0 1 1 1 1/8
+eri 0 1 1 2 -3/4
+eri 0 1 1 3 -3/4
+eri 0 1 1 4 -5/8
+eri 0 1 2 2 3/4
+eri 0 1 2 3 5/8
+eri 0 1 2 4 3/4
+eri 0 1 3 3 3/8
+eri 0 1 3 4 -5/8
+eri 0 1 4 4 -1/2
+eri 0 2 0 2 -3334/21025
+eri 0 2 0 3 1/8
+eri 0 2 0 4 -3/4
+eri 0 2 1 1 1/2
+eri 0 2 1 2 -5838/21025
+eri 0 2 1 4 -3/8
+eri 0 2 2 2 -648/841
+eri 0 2 3 3 1/4
+eri 0 2 3 4 3/4
+eri 0 2 4 4 -1/2
+eri 0 3 0 3 3/8
+eri 0 3 0 4 -1/8
+eri 0 3 1 1 1/8
+eri 0 3 1 2 1/8
+eri 0 3 1 3 -5/8
+eri 0 3 1 4 1/4
+eri 0 3 2 2 3/4
+eri 0 3 2 3 1/8
+eri 0 3 2 4 1/2
+eri 0 3 3 3 -3/4
+eri 0 3 4 4 1/4
+eri 0 4 0 4 3/4
+eri 0 4 1 1 -3/4
+eri 0 4 1 2 1/8
+eri 0 4 1 3 1/4
+eri 0 4 1 4 1/2
+eri 0 4 2 2 1/4
+eri 0 4 2 3 -5/8
+eri 0 4 2 4 1/4
+eri 0 4 3 3 3/4
+eri 0 4 3 4 -1/4
+eri 0 4 4 4 1/4
+eri 1 1 1 1 1/8
+eri 1 1 1 2 1/2
+eri 1 1 1 3 -3/4
+eri 1 1 1 4 -1/8
+eri 1 1 2 3 1/4
+eri 1 1 2 4 -5/8
+eri 1 1 3 3 3/8
+eri 1 1 3 4 3/8
+eri 1 2 1 2 -17557/42050
+eri 1 2 1 3 -1/4
+eri 1 2 1 4 -3/8
+eri 1 2 2 2 960/841
+eri 1 2 3 3 1/8
+eri 1 2 3 4 -3/8
+eri 1 2 4 4 3/4
+eri 1 3 1 3 1/4
+eri 1 3 1 4 -3/4
+eri 1 3 2 2 -1/8
+eri 1 3 2 3 1/8
+eri 1 3 2 4 -1/4
+eri 1 3 3 3 1/4
+eri 1 3 3 4 1/2
+eri 1 3 4 4 3/8
+eri 1 4 1 4 1/8
+eri 1 4 2 2 -3/8
+eri 1 4 2 3 1/4
+eri 1 4 2 4 -1/8
+eri 1 4 3 3 5/8
+eri 1 4 3 4 -1/4
+eri 1 4 4 4 -1/4
+eri 2 2 2 2 5713345/889778
+eri 2 2 2 3 279/529
+eri 2 2 2 4 57/529
+eri 2 2 3 3 1/4
+eri 2 2 3 4 1/2
+eri 2 3 2 3 -17321/89401
+eri 2 3 2 4 20892/89401
+eri 2 3 3 3 -5/8
+eri 2 3 3 4 -1/4
+eri 2 3 4 4 1/8
+eri 2 4 2 4 -58222/89401
+eri 2 4 3 3 -3/4
+eri 2 4 3 4 1/2
+eri 2 4 4 4 1/2
+eri 3 3 3 3 -1/2
+eri 3 3 3 4 1/2
+eri 3 4 3 4 5/8
+eri 3 4 4 4 -5/8
+eri 4 4 4 4 1/4
+orbital alpha 0 0 11/29
+orbital alpha 0 1 24/29
+orbital alpha 0 2 12/29
+orbital alpha 1 0 -12/29
+orbital alpha 1 1 16/29
+orbital alpha 1 2 -21/29
+orbital alpha 2 0 -24/29
+orbital alpha 2 1 3/29
+orbital alpha 2 2 16/29
+orbital alpha 3 3 5/13
+orbital alpha 3 4 -12/13
+orbital alpha 4 3 12/13
+orbital alpha 4 4 5/13
+level alpha 0 -5
+level alpha 1 -4
+level alpha 2 -2
+level alpha 3 1
+level alpha 4 3
+orbital beta 0 0 4/5
+orbital beta 0 1 -3/5
+orbital beta 1 0 3/5
+orbital beta 1 1 4/5
+orbital beta 2 2 3/23
+orbital beta 2 3 -18/23
+orbital beta 2 4 14/23
+orbital beta 3 2 -6/23
+orbital beta 3 3 13/23
+orbital beta 3 4 18/23
+orbital beta 4 2 -22/23
+orbital beta 4 3 -6/23
+orbital beta 4 4 -3/23
+level beta 0 -9/2
+level beta 1 -3
+level beta 2 1/2
+level beta 3 2
+level beta 4 3
+budget 6.4210904292980944 5 3
+component a 0 0 7.4989163227874176
+component b 0 0 7.3172206320682678
+component aa -5130319/38484160 1.081188068367043 1.719774569525294
+component bb -477751/18620800 0.45131636584582357 1.739531770846211
+component ab -175562267055714449483/352362201350570611200 6.5795135773804976 21.308728468117714
+end uhf-too
+case uhf-too-core 5 3 2 1 0
+h 0 0 -99/25
+h 0 1 -43/25
+h 0 2 -4977/3364
+h 0 3 -5/4
+h 0 4 3/4
+h 1 1 -733/200
+h 1 2 -6363/3364
+h 1 3 5/4
+h 1 4 -1/4
+h 2 2 -5174/841
+h 2 3 -17/8
+h 2 4 -11/8
+h 3 3 4805/4232
+h 3 4 -7835/4232
+h 4 4 83/4232
+eri 0 0 0 0 -3/4
+eri 0 0 0 1 1/8
+eri 0 0 0 2 1/2
+eri 0 0 0 3 -1/2
+eri 0 0 0 4 -1/8
+eri 0 0 1 1 3/8
+eri 0 0 1 2 -1/4
+eri 0 0 1 3 -1/8
+eri 0 0 1 4 1/8
+eri 0 0 2 2 3/4
+eri 0 0 2 3 3/4
+eri 0 0 2 4 3/4
+eri 0 0 3 3 1/2
+eri 0 0 3 4 -3/8
+eri 0 0 4 4 3/4
+eri 0 1 0 1 3/4
+eri 0 1 0 2 -3/4
+eri 0 1 0 3 1/8
+eri 0 1 0 4 -1/2
+eri 0 1 1 1 1/8
+eri 0 1 1 2 -3/4
+eri 0 1 1 3 -3/4
+eri 0 1 1 4 -5/8
+eri 0 1 2 2 3/4
+eri 0 1 2 3 5/8
+eri 0 1 2 4 3/4
+eri 0 1 3 3 3/8
+eri 0 1 3 4 -5/8
+eri 0 1 4 4 -1/2
+eri 0 2 0 2 -3334/21025
+eri 0 2 0 3 1/8
+eri 0 2 0 4 -3/4
+eri 0 2 1 1 1/2
+eri 0 2 1 2 -5838/21025
+eri 0 2 1 4 -3/8
+eri 0 2 2 2 -648/841
+eri 0 2 3 3 1/4
+eri 0 2 3 4 3/4
+eri 0 2 4 4 -1/2
+eri 0 3 0 3 3/8
+eri 0 3 0 4 -1/8
+eri 0 3 1 1 1/8
+eri 0 3 1 2 1/8
+eri 0 3 1 3 -5/8
+eri 0 3 1 4 1/4
+eri 0 3 2 2 3/4
+eri 0 3 2 3 1/8
+eri 0 3 2 4 1/2
+eri 0 3 3 3 -3/4
+eri 0 3 4 4 1/4
+eri 0 4 0 4 3/4
+eri 0 4 1 1 -3/4
+eri 0 4 1 2 1/8
+eri 0 4 1 3 1/4
+eri 0 4 1 4 1/2
+eri 0 4 2 2 1/4
+eri 0 4 2 3 -5/8
+eri 0 4 2 4 1/4
+eri 0 4 3 3 3/4
+eri 0 4 3 4 -1/4
+eri 0 4 4 4 1/4
+eri 1 1 1 1 1/8
+eri 1 1 1 2 1/2
+eri 1 1 1 3 -3/4
+eri 1 1 1 4 -1/8
+eri 1 1 2 3 1/4
+eri 1 1 2 4 -5/8
+eri 1 1 3 3 3/8
+eri 1 1 3 4 3/8
+eri 1 2 1 2 -17557/42050
+eri 1 2 1 3 -1/4
+eri 1 2 1 4 -3/8
+eri 1 2 2 2 960/841
+eri 1 2 3 3 1/8
+eri 1 2 3 4 -3/8
+eri 1 2 4 4 3/4
+eri 1 3 1 3 1/4
+eri 1 3 1 4 -3/4
+eri 1 3 2 2 -1/8
+eri 1 3 2 3 1/8
+eri 1 3 2 4 -1/4
+eri 1 3 3 3 1/4
+eri 1 3 3 4 1/2
+eri 1 3 4 4 3/8
+eri 1 4 1 4 1/8
+eri 1 4 2 2 -3/8
+eri 1 4 2 3 1/4
+eri 1 4 2 4 -1/8
+eri 1 4 3 3 5/8
+eri 1 4 3 4 -1/4
+eri 1 4 4 4 -1/4
+eri 2 2 2 2 5713345/889778
+eri 2 2 2 3 279/529
+eri 2 2 2 4 57/529
+eri 2 2 3 3 1/4
+eri 2 2 3 4 1/2
+eri 2 3 2 3 -17321/89401
+eri 2 3 2 4 20892/89401
+eri 2 3 3 3 -5/8
+eri 2 3 3 4 -1/4
+eri 2 3 4 4 1/8
+eri 2 4 2 4 -58222/89401
+eri 2 4 3 3 -3/4
+eri 2 4 3 4 1/2
+eri 2 4 4 4 1/2
+eri 3 3 3 3 -1/2
+eri 3 3 3 4 1/2
+eri 3 4 3 4 5/8
+eri 3 4 4 4 -5/8
+eri 4 4 4 4 1/4
+orbital alpha 0 0 11/29
+orbital alpha 0 1 24/29
+orbital alpha 0 2 12/29
+orbital alpha 1 0 -12/29
+orbital alpha 1 1 16/29
+orbital alpha 1 2 -21/29
+orbital alpha 2 0 -24/29
+orbital alpha 2 1 3/29
+orbital alpha 2 2 16/29
+orbital alpha 3 3 5/13
+orbital alpha 3 4 -12/13
+orbital alpha 4 3 12/13
+orbital alpha 4 4 5/13
+level alpha 0 -5
+level alpha 1 -4
+level alpha 2 -2
+level alpha 3 1
+level alpha 4 3
+orbital beta 0 0 4/5
+orbital beta 0 1 -3/5
+orbital beta 1 0 3/5
+orbital beta 1 1 4/5
+orbital beta 2 2 3/23
+orbital beta 2 3 -18/23
+orbital beta 2 4 14/23
+orbital beta 3 2 -6/23
+orbital beta 3 3 13/23
+orbital beta 3 4 18/23
+orbital beta 4 2 -22/23
+orbital beta 4 3 -6/23
+orbital beta 4 4 -3/23
+level beta 0 -9/2
+level beta 1 -3
+level beta 2 1/2
+level beta 3 2
+level beta 4 3
+budget 6.4210904292980944 5 1
+component a 0 0 5.6260982809088063
+component b 0 0 4.1889970895897095
+component aa -32/4205 0.17713352908408536 0.64210904292980941
+component bb 0 0 0
+component ab -3130940511666307/14450194030272000 2.8307596837119564 8.1070380657197703
+end uhf-too-core
+case closed 4 2 2 0 0
+h 0 0 -3749/5408
+h 0 1 -2001/5408
+h 0 2 7/16
+h 0 3 7/32
+h 1 1 -1133/1352
+h 1 2 5/32
+h 1 3 -9/32
+h 2 2 29/25
+h 2 3 1/200
+h 3 3 161/400
+eri 0 0 0 0 -1/8
+eri 0 0 0 1 1/8
+eri 0 0 0 2 -3/16
+eri 0 0 0 3 -1/32
+eri 0 0 1 1 1/16
+eri 0 0 1 2 1/32
+eri 0 0 1 3 3/32
+eri 0 0 2 2 -5/32
+eri 0 0 2 3 -1/32
+eri 0 0 3 3 1/16
+eri 0 1 0 1 3/32
+eri 0 1 0 2 5/32
+eri 0 1 0 3 -3/16
+eri 0 1 1 1 5/32
+eri 0 1 1 3 -1/8
+eri 0 1 2 2 5/32
+eri 0 1 2 3 1/32
+eri 0 1 3 3 5/32
+eri 0 2 0 3 -1/8
+eri 0 2 1 1 -1/8
+eri 0 2 1 2 -3/32
+eri 0 2 1 3 -3/16
+eri 0 2 2 2 -5/32
+eri 0 2 2 3 -1/8
+eri 0 2 3 3 1/16
+eri 0 3 0 3 3/32
+eri 0 3 1 1 -5/32
+eri 0 3 1 2 3/16
+eri 0 3 1 3 5/32
+eri 0 3 2 3 3/16
+eri 0 3 3 3 5/32
+eri 1 1 1 1 -5/32
+eri 1 1 1 2 -1/16
+eri 1 1 1 3 -3/32
+eri 1 1 2 2 1/8
+eri 1 1 2 3 -3/32
+eri 1 1 3 3 5/32
+eri 1 2 1 2 3/16
+eri 1 2 2 2 -5/32
+eri 1 2 2 3 3/16
+eri 1 2 3 3 -1/16
+eri 1 3 1 3 -3/32
+eri 1 3 2 3 -1/16
+eri 1 3 3 3 -1/32
+eri 2 2 2 2 3/16
+eri 2 2 2 3 -3/16
+eri 2 2 3 3 -3/32
+eri 2 3 2 3 5/32
+eri 2 3 3 3 -3/16
+orbital alpha 0 0 5/13
+orbital alpha 0 1 -12/13
+orbital alpha 1 0 12/13
+orbital alpha 1 1 5/13
+orbital alpha 2 2 3/5
+orbital alpha 2 3 -4/5
+orbital alpha 3 2 4/5
+orbital alpha 3 3 3/5
+level alpha 0 -1
+level alpha 1 -3/4
+level alpha 2 3/4
+level alpha 3 1
+orbital beta 0 0 5/13
+orbital beta 0 1 -12/13
+orbital beta 1 0 12/13
+orbital beta 1 1 5/13
+orbital beta 2 2 3/5
+orbital beta 2 3 -4/5
+orbital beta 3 2 4/5
+orbital beta 3 3 3/5
+level beta 0 -1
+level beta 1 -3/4
+level beta 2 3/4
+level beta 3 1
+budget 1 1 1.5
+component a 0 0 2.3095238095238093
+component b 0 0 2.3095238095238093
+component aa -9/224 0.10714285714285714 0.2857142857142857
+component bb -9/224 0.10714285714285714 0.2857142857142857
+component ab -8317265906741/99803558400000 0.38230061420335087 4.5950549450549447
+end closed
+case open-ov 3 2 1 0 24
+h 0 0 -25/32
+h 0 1 309/800
+h 0 2 13/32
+h 1 1 -103/100
+h 1 2 977141118317666493304266905775325/5192296858534827628530496329220096
+h 2 2 -137/800
+eri 0 0 0 0 -3/32
+eri 0 0 0 1 3/32
+eri 0 0 0 2 1/16
+eri 0 0 1 1 -1/8
+eri 0 0 1 2 -1/32
+eri 0 0 2 2 3/32
+eri 0 1 0 1 -16/25
+eri 0 1 0 2 1/8
+eri 0 1 1 1 -12/25
+eri 0 1 1 2 1
+eri 0 1 2 2 3/32
+eri 0 2 0 2 -3/16
+eri 0 2 1 1 1/32
+eri 0 2 1 2 -1/16
+eri 0 2 2 2 1/16
+eri 1 1 1 1 32/25
+eri 1 1 1 2 62217925868858273718495984849477227/129807421463370690713262408230502400
+eri 1 1 2 2 5/32
+eri 1 2 1 2 -16/25
+eri 1 2 2 2 1/16
+eri 2 2 2 2 1/16
+orbital alpha 0 0 3/5
+orbital alpha 0 1 4/5
+orbital alpha 1 0 -4/5
+orbital alpha 1 1 3/5
+orbital alpha 2 2 1
+level alpha 0 -1
+level alpha 1 0
+level alpha 2 1
+orbital beta 0 0 1
+orbital beta 1 1 3/5
+orbital beta 1 2 4/5
+orbital beta 2 1 -4/5
+orbital beta 2 2 3/5
+level beta 0 -1
+level beta 1 0
+level beta 2 1
+budget 1.28 1 1
+component a -138058244659349349662595731258574394558701312038461770650405378892633/673998666678765994866675377175490766840928610563514312027590256230400 0.70382322330470337 1.9199999999999999
+component b -41/200 0.70399999999999996 1.9199999999999999
+component aa 0 0 0
+component bb 0 0 0
+component ab -717959/1920000 0.91759999999999997 1.8133333333333332
+end open-ov
+case open-co 3 2 1 0 24
+h 0 0 -25/32
+h 0 1 309/800
+h 0 2 13/32
+h 1 1 -103/100
+h 1 2 3/16
+h 2 2 -137/800
+eri 0 0 0 0 -3/32
+eri 0 0 0 1 3/32
+eri 0 0 0 2 1/16
+eri 0 0 1 1 -1/8
+eri 0 0 1 2 -1/32
+eri 0 0 2 2 3/32
+eri 0 1 0 1 -16/25
+eri 0 1 0 2 1/8
+eri 0 1 1 1 -62217925868858273718495984849477227/129807421463370690713262408230502400
+eri 0 1 1 2 1
+eri 0 1 2 2 3/32
+eri 0 2 0 2 -3/16
+eri 0 2 1 1 1/32
+eri 0 2 1 2 -1/16
+eri 0 2 2 2 1/16
+eri 1 1 1 1 32/25
+eri 1 1 1 2 12/25
+eri 1 1 2 2 5/32
+eri 1 2 1 2 -16/25
+eri 1 2 2 2 1/16
+eri 2 2 2 2 1/16
+orbital alpha 0 0 3/5
+orbital alpha 0 1 4/5
+orbital alpha 1 0 -4/5
+orbital alpha 1 1 3/5
+orbital alpha 2 2 1
+level alpha 0 -1
+level alpha 1 0
+level alpha 2 1
+orbital beta 0 0 1
+orbital beta 1 1 3/5
+orbital beta 1 2 4/5
+orbital beta 2 1 -4/5
+orbital beta 2 2 3/5
+level beta 0 -1
+level beta 1 0
+level beta 2 1
+budget 1.28 1 1
+component a -41/200 0.70399999999999996 1.9199999999999999
+component b -138058244659349349662595731258574394558701312038461770650405378892633/673998666678765994866675377175490766840928610563514312027590256230400 0.70382322330470337 1.9199999999999999
+component aa 0 0 0
+component bb 0 0 0
+component ab -717959/1920000 0.91759999999999997 1.8133333333333332
+end open-co
+case open-cv 3 2 1 0 24
+h 0 0 -25/32
+h 0 1 309/800
+h 0 2 13/32
+h 1 1 -103/100
+h 1 2 3/16
+h 2 2 -137/800
+eri 0 0 0 0 -3/32
+eri 0 0 0 1 3/32
+eri 0 0 0 2 1/16
+eri 0 0 1 1 -1/8
+eri 0 0 1 2 -1/32
+eri 0 0 2 2 3/32
+eri 0 1 0 1 -16/25
+eri 0 1 0 2 1/8
+eri 0 1 1 1 -12/25
+eri 0 1 1 2 5188711401192441315575697485173539/5192296858534827628530496329220096
+eri 0 1 2 2 3/32
+eri 0 2 0 2 -3/16
+eri 0 2 1 1 1/32
+eri 0 2 1 2 -1/16
+eri 0 2 2 2 1/16
+eri 1 1 1 1 32/25
+eri 1 1 1 2 12/25
+eri 1 1 2 2 5/32
+eri 1 2 1 2 -16/25
+eri 1 2 2 2 1/16
+eri 2 2 2 2 1/16
+orbital alpha 0 0 3/5
+orbital alpha 0 1 4/5
+orbital alpha 1 0 -4/5
+orbital alpha 1 1 3/5
+orbital alpha 2 2 1
+level alpha 0 -1
+level alpha 1 0
+level alpha 2 1
+orbital beta 0 0 1
+orbital beta 1 1 3/5
+orbital beta 1 2 4/5
+orbital beta 2 1 -4/5
+orbital beta 2 2 3/5
+level beta 0 -1
+level beta 1 0
+level beta 2 1
+budget 1.28 1 1
+component a -275576693299265968374520951482338067027891439314582923030660246390321/1347997333357531989733350754350981533681857221127028624055180512460800 0.70302772817586845 1.9199999999999999
+component b -41/200 0.70399999999999996 1.9199999999999999
+component aa 0 0 0
+component bb 0 0 0
+component ab -1510330020630273985995246298899052117016707382243169933095898558975043/4043992000072595969200052263052944601045571663381085872165541537382400 0.91701663690552104 1.8133333333333332
+end open-cv
+case closed-residual 4 2 2 0 24
+h 0 0 -3749/5408
+h 0 1 -2001/5408
+h 0 2 11361734835387321750365259564215517/25961484292674138142652481646100480
+h 0 3 2835951887168847546397816335995683/12980742146337069071326240823050240
+h 1 1 -1133/1352
+h 1 2 2031826417707553355349523972648157/12980742146337069071326240823050240
+h 1 3 -1821831406986264025200453771694883/6490371073168534535663120411525120
+h 2 2 29/25
+h 2 3 1/200
+h 3 3 161/400
+eri 0 0 0 0 -1/8
+eri 0 0 0 1 1/8
+eri 0 0 0 2 -3/16
+eri 0 0 0 3 -1/32
+eri 0 0 1 1 1/16
+eri 0 0 1 2 1/32
+eri 0 0 1 3 3/32
+eri 0 0 2 2 -5/32
+eri 0 0 2 3 -1/32
+eri 0 0 3 3 1/16
+eri 0 1 0 1 3/32
+eri 0 1 0 2 5/32
+eri 0 1 0 3 -3/16
+eri 0 1 1 1 5/32
+eri 0 1 1 3 -1/8
+eri 0 1 2 2 5/32
+eri 0 1 2 3 1/32
+eri 0 1 3 3 5/32
+eri 0 2 0 3 -1/8
+eri 0 2 1 1 -1/8
+eri 0 2 1 2 -3/32
+eri 0 2 1 3 -3/16
+eri 0 2 2 2 -5/32
+eri 0 2 2 3 -1/8
+eri 0 2 3 3 1/16
+eri 0 3 0 3 3/32
+eri 0 3 1 1 -5/32
+eri 0 3 1 2 3/16
+eri 0 3 1 3 5/32
+eri 0 3 2 3 3/16
+eri 0 3 3 3 5/32
+eri 1 1 1 1 -5/32
+eri 1 1 1 2 -1/16
+eri 1 1 1 3 -3/32
+eri 1 1 2 2 1/8
+eri 1 1 2 3 -3/32
+eri 1 1 3 3 5/32
+eri 1 2 1 2 3/16
+eri 1 2 2 2 -5/32
+eri 1 2 2 3 3/16
+eri 1 2 3 3 -1/16
+eri 1 3 1 3 -3/32
+eri 1 3 2 3 -1/16
+eri 1 3 3 3 -1/32
+eri 2 2 2 2 3/16
+eri 2 2 2 3 -3/16
+eri 2 2 3 3 -3/32
+eri 2 3 2 3 5/32
+eri 2 3 3 3 -3/16
+orbital alpha 0 0 5/13
+orbital alpha 0 1 -12/13
+orbital alpha 1 0 12/13
+orbital alpha 1 1 5/13
+orbital alpha 2 2 3/5
+orbital alpha 2 3 -4/5
+orbital alpha 3 2 4/5
+orbital alpha 3 3 3/5
+level alpha 0 -1
+level alpha 1 -3/4
+level alpha 2 3/4
+level alpha 3 1
+orbital beta 0 0 5/13
+orbital beta 0 1 -12/13
+orbital beta 1 0 12/13
+orbital beta 1 1 5/13
+orbital beta 2 2 3/5
+orbital beta 2 3 -4/5
+orbital beta 3 2 4/5
+orbital beta 3 3 3/5
+level beta 0 -1
+level beta 1 -3/4
+level beta 2 3/4
+level beta 3 1
+budget 1 1 1.5
+component a -50406280436169804928617967081817871054837483686771319448373209687/176924650003176073652502286508566326295743760272922506907242442260480000 0.00070307993109908977 2.3095238095238093
+component b -50406280436169804928617967081817871054837483686771319448373209687/176924650003176073652502286508566326295743760272922506907242442260480000 0.00070307993109908977 2.3095238095238093
+component aa -9/224 0.10714285714285714 0.2857142857142857
+component bb -9/224 0.10714285714285714 0.2857142857142857
+component ab -8317265906741/99803558400000 0.38230061420335087 4.5950549450549447
+end closed-residual
+case open-ov 3 2 1 0 53
+h 0 0 -25/32
+h 0 1 309/800
+h 0 2 13/32
+h 1 1 -103/100
+h 1 2 6291457/33554432
+h 2 2 -137/800
+eri 0 0 0 0 -3/32
+eri 0 0 0 1 3/32
+eri 0 0 0 2 1/16
+eri 0 0 1 1 -1/8
+eri 0 0 1 2 -1/32
+eri 0 0 2 2 3/32
+eri 0 1 0 1 -16/25
+eri 0 1 0 2 1/8
+eri 0 1 1 1 -12/25
+eri 0 1 1 2 1
+eri 0 1 2 2 3/32
+eri 0 2 0 2 -3/16
+eri 0 2 1 1 1/32
+eri 0 2 1 2 -1/16
+eri 0 2 2 2 1/16
+eri 1 1 1 1 32/25
+eri 1 1 1 2 402653159/838860800
+eri 1 1 2 2 5/32
+eri 1 2 1 2 -16/25
+eri 1 2 2 2 1/16
+eri 2 2 2 2 1/16
+orbital alpha 0 0 3/5
+orbital alpha 0 1 4/5
+orbital alpha 1 0 -4/5
+orbital alpha 1 1 3/5
+orbital alpha 2 2 1
+level alpha 0 -1
+level alpha 1 0
+level alpha 2 1
+orbital beta 0 0 1
+orbital beta 1 1 3/5
+orbital beta 1 2 4/5
+orbital beta 2 1 -4/5
+orbital beta 2 2 3/5
+level beta 0 -1
+level beta 1 0
+level beta 2 1
+budget 1.28 1 1
+component a -5770236821241873/28147497671065600 0.70399999237060551 1.9199999999999999
+component b -41/200 0.70399999999999996 1.9199999999999999
+component aa 0 0 0
+component bb 0 0 0
+component ab -717959/1920000 0.91759999999999997 1.8133333333333332
+end open-ov
+case open-co 3 2 1 0 53
+h 0 0 -25/32
+h 0 1 309/800
+h 0 2 13/32
+h 1 1 -103/100
+h 1 2 3/16
+h 2 2 -137/800
+eri 0 0 0 0 -3/32
+eri 0 0 0 1 3/32
+eri 0 0 0 2 1/16
+eri 0 0 1 1 -1/8
+eri 0 0 1 2 -1/32
+eri 0 0 2 2 3/32
+eri 0 1 0 1 -16/25
+eri 0 1 0 2 1/8
+eri 0 1 1 1 -402653159/838860800
+eri 0 1 1 2 1
+eri 0 1 2 2 3/32
+eri 0 2 0 2 -3/16
+eri 0 2 1 1 1/32
+eri 0 2 1 2 -1/16
+eri 0 2 2 2 1/16
+eri 1 1 1 1 32/25
+eri 1 1 1 2 12/25
+eri 1 1 2 2 5/32
+eri 1 2 1 2 -16/25
+eri 1 2 2 2 1/16
+eri 2 2 2 2 1/16
+orbital alpha 0 0 3/5
+orbital alpha 0 1 4/5
+orbital alpha 1 0 -4/5
+orbital alpha 1 1 3/5
+orbital alpha 2 2 1
+level alpha 0 -1
+level alpha 1 0
+level alpha 2 1
+orbital beta 0 0 1
+orbital beta 1 1 3/5
+orbital beta 1 2 4/5
+orbital beta 2 1 -4/5
+orbital beta 2 2 3/5
+level beta 0 -1
+level beta 1 0
+level beta 2 1
+budget 1.28 1 1
+component a -41/200 0.70399999999999996 1.9199999999999999
+component b -5770236821241873/28147497671065600 0.70399999237060551 1.9199999999999999
+component aa 0 0 0
+component bb 0 0 0
+component ab -717959/1920000 0.91759999999999997 1.8133333333333332
+end open-co
+case open-cv 3 2 1 0 53
+h 0 0 -25/32
+h 0 1 309/800
+h 0 2 13/32
+h 1 1 -103/100
+h 1 2 3/16
+h 2 2 -137/800
+eri 0 0 0 0 -3/32
+eri 0 0 0 1 3/32
+eri 0 0 0 2 1/16
+eri 0 0 1 1 -1/8
+eri 0 0 1 2 -1/32
+eri 0 0 2 2 3/32
+eri 0 1 0 1 -16/25
+eri 0 1 0 2 1/8
+eri 0 1 1 1 -12/25
+eri 0 1 1 2 33554431/33554432
+eri 0 1 2 2 3/32
+eri 0 2 0 2 -3/16
+eri 0 2 1 1 1/32
+eri 0 2 1 2 -1/16
+eri 0 2 2 2 1/16
+eri 1 1 1 1 32/25
+eri 1 1 1 2 12/25
+eri 1 1 2 2 5/32
+eri 1 2 1 2 -16/25
+eri 1 2 2 2 1/16
+eri 2 2 2 2 1/16
+orbital alpha 0 0 3/5
+orbital alpha 0 1 4/5
+orbital alpha 1 0 -4/5
+orbital alpha 1 1 3/5
+orbital alpha 2 2 1
+level alpha 0 -1
+level alpha 1 0
+level alpha 2 1
+orbital beta 0 0 1
+orbital beta 1 1 3/5
+orbital beta 1 2 4/5
+orbital beta 2 1 -4/5
+orbital beta 2 2 3/5
+level beta 0 -1
+level beta 1 0
+level beta 2 1
+budget 1.28 1 1
+component a -461618906776209/2251799813685248 0.70399995803833004 1.9199999999999999
+component b -41/200 0.70399999999999996 1.9199999999999999
+component aa 0 0 0
+component bb 0 0 0
+component ab -1578808453328012467/4222124650659840000 0.91759997482299804 1.8133333333333332
+end open-cv
+case closed-residual 4 2 2 0 53
+h 0 0 -3749/5408
+h 0 1 -2001/5408
+h 0 2 73400321/167772160
+h 0 3 18350079/83886080
+h 1 1 -1133/1352
+h 1 2 13107201/83886080
+h 1 3 -11796479/41943040
+h 2 2 29/25
+h 2 3 1/200
+h 3 3 161/400
+eri 0 0 0 0 -1/8
+eri 0 0 0 1 1/8
+eri 0 0 0 2 -3/16
+eri 0 0 0 3 -1/32
+eri 0 0 1 1 1/16
+eri 0 0 1 2 1/32
+eri 0 0 1 3 3/32
+eri 0 0 2 2 -5/32
+eri 0 0 2 3 -1/32
+eri 0 0 3 3 1/16
+eri 0 1 0 1 3/32
+eri 0 1 0 2 5/32
+eri 0 1 0 3 -3/16
+eri 0 1 1 1 5/32
+eri 0 1 1 3 -1/8
+eri 0 1 2 2 5/32
+eri 0 1 2 3 1/32
+eri 0 1 3 3 5/32
+eri 0 2 0 3 -1/8
+eri 0 2 1 1 -1/8
+eri 0 2 1 2 -3/32
+eri 0 2 1 3 -3/16
+eri 0 2 2 2 -5/32
+eri 0 2 2 3 -1/8
+eri 0 2 3 3 1/16
+eri 0 3 0 3 3/32
+eri 0 3 1 1 -5/32
+eri 0 3 1 2 3/16
+eri 0 3 1 3 5/32
+eri 0 3 2 3 3/16
+eri 0 3 3 3 5/32
+eri 1 1 1 1 -5/32
+eri 1 1 1 2 -1/16
+eri 1 1 1 3 -3/32
+eri 1 1 2 2 1/8
+eri 1 1 2 3 -3/32
+eri 1 1 3 3 5/32
+eri 1 2 1 2 3/16
+eri 1 2 2 2 -5/32
+eri 1 2 2 3 3/16
+eri 1 2 3 3 -1/16
+eri 1 3 1 3 -3/32
+eri 1 3 2 3 -1/16
+eri 1 3 3 3 -1/32
+eri 2 2 2 2 3/16
+eri 2 2 2 3 -3/16
+eri 2 2 3 3 -3/32
+eri 2 3 2 3 5/32
+eri 2 3 3 3 -3/16
+orbital alpha 0 0 5/13
+orbital alpha 0 1 -12/13
+orbital alpha 1 0 12/13
+orbital alpha 1 1 5/13
+orbital alpha 2 2 3/5
+orbital alpha 2 3 -4/5
+orbital alpha 3 2 4/5
+orbital alpha 3 3 3/5
+level alpha 0 -1
+level alpha 1 -3/4
+level alpha 2 3/4
+level alpha 3 1
+orbital beta 0 0 5/13
+orbital beta 0 1 -12/13
+orbital beta 1 0 12/13
+orbital beta 1 1 5/13
+orbital beta 2 2 3/5
+orbital beta 2 3 -4/5
+orbital beta 3 2 4/5
+orbital beta 3 3 3/5
+level beta 0 -1
+level beta 1 -3/4
+level beta 2 3/4
+level beta 3 1
+budget 1 1 1.5
+component a -662647/1248693365432647680000 3.0343785827413147e-08 2.3095238095238093
+component b -662647/1248693365432647680000 3.0343785827413147e-08 2.3095238095238093
+component aa -9/224 0.10714285714285714 0.2857142857142857
+component bb -9/224 0.10714285714285714 0.2857142857142857
+component ab -8317265906741/99803558400000 0.38230061420335087 4.5950549450549447
+end closed-residual
+case open-ov 3 2 1 0 113
+h 0 0 -25/32
+h 0 1 309/800
+h 0 2 13/32
+h 1 1 -103/100
+h 1 2 6755399441055745/36028797018963968
+h 2 2 -137/800
+eri 0 0 0 0 -3/32
+eri 0 0 0 1 3/32
+eri 0 0 0 2 1/16
+eri 0 0 1 1 -1/8
+eri 0 0 1 2 -1/32
+eri 0 0 2 2 3/32
+eri 0 1 0 1 -16/25
+eri 0 1 0 2 1/8
+eri 0 1 1 1 -12/25
+eri 0 1 1 2 1
+eri 0 1 2 2 3/32
+eri 0 2 0 2 -3/16
+eri 0 2 1 1 1/32
+eri 0 2 1 2 -1/16
+eri 0 2 2 2 1/16
+eri 1 1 1 1 32/25
+eri 1 1 1 2 432345564227567591/900719925474099200
+eri 1 1 2 2 5/32
+eri 1 2 1 2 -16/25
+eri 1 2 2 2 1/16
+eri 2 2 2 2 1/16
+orbital alpha 0 0 3/5
+orbital alpha 0 1 4/5
+orbital alpha 1 0 -4/5
+orbital alpha 1 1 3/5
+orbital alpha 2 2 1
+level alpha 0 -1
+level alpha 1 0
+level alpha 2 1
+orbital beta 0 0 1
+orbital beta 1 1 3/5
+orbital beta 1 2 4/5
+orbital beta 2 1 -4/5
+orbital beta 2 2 3/5
+level beta 0 -1
+level beta 1 0
+level beta 2 1
+budget 1.28 1 1
+component a -6652630349997747682881916308029457/32451855365842672678315602057625600 0.70399999999999996 1.9199999999999999
+component b -41/200 0.70399999999999996 1.9199999999999999
+component aa 0 0 0
+component bb 0 0 0
+component ab -717959/1920000 0.91759999999999997 1.8133333333333332
+end open-ov
+case open-co 3 2 1 0 113
+h 0 0 -25/32
+h 0 1 309/800
+h 0 2 13/32
+h 1 1 -103/100
+h 1 2 3/16
+h 2 2 -137/800
+eri 0 0 0 0 -3/32
+eri 0 0 0 1 3/32
+eri 0 0 0 2 1/16
+eri 0 0 1 1 -1/8
+eri 0 0 1 2 -1/32
+eri 0 0 2 2 3/32
+eri 0 1 0 1 -16/25
+eri 0 1 0 2 1/8
+eri 0 1 1 1 -432345564227567591/900719925474099200
+eri 0 1 1 2 1
+eri 0 1 2 2 3/32
+eri 0 2 0 2 -3/16
+eri 0 2 1 1 1/32
+eri 0 2 1 2 -1/16
+eri 0 2 2 2 1/16
+eri 1 1 1 1 32/25
+eri 1 1 1 2 12/25
+eri 1 1 2 2 5/32
+eri 1 2 1 2 -16/25
+eri 1 2 2 2 1/16
+eri 2 2 2 2 1/16
+orbital alpha 0 0 3/5
+orbital alpha 0 1 4/5
+orbital alpha 1 0 -4/5
+orbital alpha 1 1 3/5
+orbital alpha 2 2 1
+level alpha 0 -1
+level alpha 1 0
+level alpha 2 1
+orbital beta 0 0 1
+orbital beta 1 1 3/5
+orbital beta 1 2 4/5
+orbital beta 2 1 -4/5
+orbital beta 2 2 3/5
+level beta 0 -1
+level beta 1 0
+level beta 2 1
+budget 1.28 1 1
+component a -41/200 0.70399999999999996 1.9199999999999999
+component b -6652630349997747682881916308029457/32451855365842672678315602057625600 0.70399999999999996 1.9199999999999999
+component aa 0 0 0
+component bb 0 0 0
+component ab -717959/1920000 0.91759999999999997 1.8133333333333332
+end open-co
+case open-cv 3 2 1 0 113
+h 0 0 -25/32
+h 0 1 309/800
+h 0 2 13/32
+h 1 1 -103/100
+h 1 2 3/16
+h 2 2 -137/800
+eri 0 0 0 0 -3/32
+eri 0 0 0 1 3/32
+eri 0 0 0 2 1/16
+eri 0 0 1 1 -1/8
+eri 0 0 1 2 -1/32
+eri 0 0 2 2 3/32
+eri 0 1 0 1 -16/25
+eri 0 1 0 2 1/8
+eri 0 1 1 1 -12/25
+eri 0 1 1 2 36028797018963967/36028797018963968
+eri 0 1 2 2 3/32
+eri 0 2 0 2 -3/16
+eri 0 2 1 1 1/32
+eri 0 2 1 2 -1/16
+eri 0 2 2 2 1/16
+eri 1 1 1 1 32/25
+eri 1 1 1 2 12/25
+eri 1 1 2 2 5/32
+eri 1 2 1 2 -16/25
+eri 1 2 2 2 1/16
+eri 2 2 2 2 1/16
+orbital alpha 0 0 3/5
+orbital alpha 0 1 4/5
+orbital alpha 1 0 -4/5
+orbital alpha 1 1 3/5
+orbital alpha 2 2 1
+level alpha 0 -1
+level alpha 1 0
+level alpha 2 1
+orbital beta 0 0 1
+orbital beta 1 1 3/5
+orbital beta 1 2 4/5
+orbital beta 2 1 -4/5
+orbital beta 2 2 3/5
+level beta 0 -1
+level beta 1 0
+level beta 2 1
+budget 1.28 1 1
+component a -13305260699995494320928719066103849/64903710731685345356631204115251200 0.70399999999999996 1.9199999999999999
+component b -41/200 0.70399999999999996 1.9199999999999999
+component aa 0 0 0
+component bb 0 0 0
+component ab -72809692583140744612963078166680747/194711132195056036069893612345753600 0.91759999999999997 1.8133333333333332
+end open-cv
+case closed-residual 4 2 2 0 113
+h 0 0 -3749/5408
+h 0 1 -2001/5408
+h 0 2 78812993478983681/180143985094819840
+h 0 3 19703248369745919/90071992547409920
+h 1 1 -1133/1352
+h 1 2 14073748835532801/90071992547409920
+h 1 3 -12666373951979519/45035996273704960
+h 2 2 29/25
+h 2 3 1/200
+h 3 3 161/400
+eri 0 0 0 0 -1/8
+eri 0 0 0 1 1/8
+eri 0 0 0 2 -3/16
+eri 0 0 0 3 -1/32
+eri 0 0 1 1 1/16
+eri 0 0 1 2 1/32
+eri 0 0 1 3 3/32
+eri 0 0 2 2 -5/32
+eri 0 0 2 3 -1/32
+eri 0 0 3 3 1/16
+eri 0 1 0 1 3/32
+eri 0 1 0 2 5/32
+eri 0 1 0 3 -3/16
+eri 0 1 1 1 5/32
+eri 0 1 1 3 -1/8
+eri 0 1 2 2 5/32
+eri 0 1 2 3 1/32
+eri 0 1 3 3 5/32
+eri 0 2 0 3 -1/8
+eri 0 2 1 1 -1/8
+eri 0 2 1 2 -3/32
+eri 0 2 1 3 -3/16
+eri 0 2 2 2 -5/32
+eri 0 2 2 3 -1/8
+eri 0 2 3 3 1/16
+eri 0 3 0 3 3/32
+eri 0 3 1 1 -5/32
+eri 0 3 1 2 3/16
+eri 0 3 1 3 5/32
+eri 0 3 2 3 3/16
+eri 0 3 3 3 5/32
+eri 1 1 1 1 -5/32
+eri 1 1 1 2 -1/16
+eri 1 1 1 3 -3/32
+eri 1 1 2 2 1/8
+eri 1 1 2 3 -3/32
+eri 1 1 3 3 5/32
+eri 1 2 1 2 3/16
+eri 1 2 2 2 -5/32
+eri 1 2 2 3 3/16
+eri 1 2 3 3 -1/16
+eri 1 3 1 3 -3/32
+eri 1 3 2 3 -1/16
+eri 1 3 3 3 -1/32
+eri 2 2 2 2 3/16
+eri 2 2 2 3 -3/16
+eri 2 2 3 3 -3/32
+eri 2 3 2 3 5/32
+eri 2 3 3 3 -3/16
+orbital alpha 0 0 5/13
+orbital alpha 0 1 -12/13
+orbital alpha 1 0 12/13
+orbital alpha 1 1 5/13
+orbital alpha 2 2 3/5
+orbital alpha 2 3 -4/5
+orbital alpha 3 2 4/5
+orbital alpha 3 3 3/5
+level alpha 0 -1
+level alpha 1 -3/4
+level alpha 2 3/4
+level alpha 3 1
+orbital beta 0 0 5/13
+orbital beta 0 1 -12/13
+orbital beta 1 0 12/13
+orbital beta 1 1 5/13
+orbital beta 2 2 3/5
+orbital beta 2 3 -4/5
+orbital beta 3 2 4/5
+orbital beta 3 3 3/5
+level beta 0 -1
+level beta 1 -3/4
+level beta 2 3/4
+level beta 3 1
+budget 1 1 1.5
+component a -662647/1439645433667195566691775896281415680000 2.8259852740367081e-17 2.3095238095238093
+component b -662647/1439645433667195566691775896281415680000 2.8259852740367081e-17 2.3095238095238093
+component aa -9/224 0.10714285714285714 0.2857142857142857
+component bb -9/224 0.10714285714285714 0.2857142857142857
+component ab -8317265906741/99803558400000 0.38230061420335087 4.5950549450549447
+end closed-residual
+case open-ov 3 2 1 0 256
+h 0 0 -25/32
+h 0 1 309/800
+h 0 2 13/32
+h 1 1 -103/100
+h 1 2 46374450276207100136344222691183848133642938319590832165781882992718387453228420409041125718382182871560501618763811225157852108493221341285192439290694900433545349704052009/247330401473104534060502521019647190035131349101211839914063056092897225106531867170316401061243044989597671426016139339351365034306751209967546155101893167916606772148699136
+h 2 2 -137/800
+eri 0 0 0 0 -3/32
+eri 0 0 0 1 3/32
+eri 0 0 0 2 1/16
+eri 0 0 1 1 -1/8
+eri 0 0 1 2 -1/32
+eri 0 0 2 2 3/32
+eri 0 1 0 1 -16/25
+eri 0 1 0 2 1/8
+eri 0 1 1 1 -12/25
+eri 0 1 1 2 1
+eri 0 1 2 2 3/32
+eri 0 2 0 2 -3/16
+eri 0 2 1 1 1/32
+eri 0 2 1 2 -1/16
+eri 0 2 2 2 1/16
+eri 1 1 1 1 32/25
+eri 1 1 1 2 2967964817677254408726030252235766280370180930136701774421380173732262757634540023178626799749938741474898601452549044596479601297663377284203615480995469728769741767630116607/6183260036827613351512563025491179750878283727530295997851576402322430627663296679257910026531076124739941785650403483483784125857668780249188653877547329197915169303717478400
+eri 1 1 2 2 5/32
+eri 1 2 1 2 -16/25
+eri 1 2 2 2 1/16
+eri 2 2 2 2 1/16
+orbital alpha 0 0 3/5
+orbital alpha 0 1 4/5
+orbital alpha 1 0 -4/5
+orbital alpha 1 1 3/5
+orbital alpha 2 2 1
+level alpha 0 -1
+level alpha 1 0
+level alpha 2 1
+orbital beta 0 0 1
+orbital beta 1 1 3/5
+orbital beta 1 2 4/5
+orbital beta 2 1 -4/5
+orbital beta 2 2 3/5
+level beta 0 -1
+level beta 1 0
+level beta 2 1
+budget 1.28 1 1
+component a -313508178400841231044166017810929349893770259020365344051466163868829969962413950310673461588514417067458426623025223853987361787686243974241193965002592866306547191413123496619605272004676351193035831349512785205528848429868025729320003856006387889830150939618592856056561805711670777661512640320553914528342391082548176577357917012625411322280353/1529308187321176736800809842980143170228395343586019976254884939272992444902298958044671598453949294807896112671837726163611475208875903766258340422255265642151611824287015551327744579925398859990301320303545698052202944451870842464726203303907500571122496049246869096790620065087891299952826142714248180936563655829220863581616952960235426178662400 0.70399999999999996 1.9199999999999999
+component b -41/200 0.70399999999999996 1.9199999999999999
+component aa 0 0 0
+component bb 0 0 0
+component ab -717959/1920000 0.91759999999999997 1.8133333333333332
+end open-ov
+case open-co 3 2 1 0 256
+h 0 0 -25/32
+h 0 1 309/800
+h 0 2 13/32
+h 1 1 -103/100
+h 1 2 3/16
+h 2 2 -137/800
+eri 0 0 0 0 -3/32
+eri 0 0 0 1 3/32
+eri 0 0 0 2 1/16
+eri 0 0 1 1 -1/8
+eri 0 0 1 2 -1/32
+eri 0 0 2 2 3/32
+eri 0 1 0 1 -16/25
+eri 0 1 0 2 1/8
+eri 0 1 1 1 -2967964817677254408726030252235766280370180930136701774421380173732262757634540023178626799749938741474898601452549044596479601297663377284203615480995469728769741767630116607/6183260036827613351512563025491179750878283727530295997851576402322430627663296679257910026531076124739941785650403483483784125857668780249188653877547329197915169303717478400
+eri 0 1 1 2 1
+eri 0 1 2 2 3/32
+eri 0 2 0 2 -3/16
+eri 0 2 1 1 1/32
+eri 0 2 1 2 -1/16
+eri 0 2 2 2 1/16
+eri 1 1 1 1 32/25
+eri 1 1 1 2 12/25
+eri 1 1 2 2 5/32
+eri 1 2 1 2 -16/25
+eri 1 2 2 2 1/16
+eri 2 2 2 2 1/16
+orbital alpha 0 0 3/5
+orbital alpha 0 1 4/5
+orbital alpha 1 0 -4/5
+orbital alpha 1 1 3/5
+orbital alpha 2 2 1
+level alpha 0 -1
+level alpha 1 0
+level alpha 2 1
+orbital beta 0 0 1
+orbital beta 1 1 3/5
+orbital beta 1 2 4/5
+orbital beta 2 1 -4/5
+orbital beta 2 2 3/5
+level beta 0 -1
+level beta 1 0
+level beta 2 1
+budget 1.28 1 1
+component a -41/200 0.70399999999999996 1.9199999999999999
+component b -313508178400841231044166017810929349893770259020365344051466163868829969962413950310673461588514417067458426623025223853987361787686243974241193965002592866306547191413123496619605272004676351193035831349512785205528848429868025729320003856006387889830150939618592856056561805711670777661512640320553914528342391082548176577357917012625411322280353/1529308187321176736800809842980143170228395343586019976254884939272992444902298958044671598453949294807896112671837726163611475208875903766258340422255265642151611824287015551327744579925398859990301320303545698052202944451870842464726203303907500571122496049246869096790620065087891299952826142714248180936563655829220863581616952960235426178662400 0.70399999999999996 1.9199999999999999
+component aa 0 0 0
+component bb 0 0 0
+component ab -717959/1920000 0.91759999999999997 1.8133333333333332
+end open-co
+case open-cv 3 2 1 0 256
+h 0 0 -25/32
+h 0 1 309/800
+h 0 2 13/32
+h 1 1 -103/100
+h 1 2 3/16
+h 2 2 -137/800
+eri 0 0 0 0 -3/32
+eri 0 0 0 1 3/32
+eri 0 0 0 2 1/16
+eri 0 0 1 1 -1/8
+eri 0 0 1 2 -1/32
+eri 0 0 2 2 3/32
+eri 0 1 0 1 -16/25
+eri 0 1 0 2 1/8
+eri 0 1 1 1 -12/25
+eri 0 1 1 2 247330401473104534060502521019647190033075538738098227732167996117597067360778171855709600541843933053586733199630354240321893869746045720551268619892803236467425192222528215/247330401473104534060502521019647190035131349101211839914063056092897225106531867170316401061243044989597671426016139339351365034306751209967546155101893167916606772148699136
+eri 0 1 2 2 3/32
+eri 0 2 0 2 -3/16
+eri 0 2 1 1 1/32
+eri 0 2 1 2 -1/16
+eri 0 2 2 2 1/16
+eri 1 1 1 1 32/25
+eri 1 1 1 2 12/25
+eri 1 1 2 2 5/32
+eri 1 2 1 2 -16/25
+eri 1 2 2 2 1/16
+eri 2 2 2 2 1/16
+orbital alpha 0 0 3/5
+orbital alpha 0 1 4/5
+orbital alpha 1 0 -4/5
+orbital alpha 1 1 3/5
+orbital alpha 2 2 1
+level alpha 0 -1
+level alpha 1 0
+level alpha 2 1
+orbital beta 0 0 1
+orbital beta 1 1 3/5
+orbital beta 1 2 4/5
+orbital beta 2 1 -4/5
+orbital beta 2 2 3/5
+level beta 0 -1
+level beta 1 0
+level beta 2 1
+budget 1.28 1 1
+component a -627016356801682462088332035621858699772795050369348391212470292440681447252149761748950298685253883364812384965606482469745547787755178802552479885729014997165567515551514795806064901233260409333120037688459888451832860617474385891863117081620032140486836428516359782015426950763125311145296473121481590187786960199691010546334675344904892496774969/3058616374642353473601619685960286340456790687172039952509769878545984889804597916089343196907898589615792225343675452327222950417751807532516680844510531284303223648574031102655489159850797719980602640607091396104405888903741684929452406607815001142244992098493738193581240130175782599905652285428496361873127311658441727163233905920470852357324800 0.70399999999999996 1.9199999999999999
+component b -41/200 0.70399999999999996 1.9199999999999999
+component aa 0 0 0
+component bb 0 0 0
+component ab -85779732567259744435685362035639110182630922057466353933272580372720982622588682539507377987306776540756870650615221223344110007545371587499801376659830738400221423687626036170946228342168702254594749653350776142535332482733717850562735954966232822411212869096528303978977223455409250317441161266925992129339875022862114296438395434235471664913348963/229396228098176510520121476447021475534259301537902996438232740890948866735344843706700739768092394221184416900775658924541721281331385564938751063338289846322741773643052332699161686988809828998545198045531854707830441667780626369708930495586125085668374407387030364518593009763183694992923921407137227140484548374383129537242542944035313926799360000 0.91759999999999997 1.8133333333333332
+end open-cv
+case closed-residual 4 2 2 0 256
+h 0 0 -3749/5408
+h 0 1 -2001/5408
+h 0 2 541035253222416168257349264730478228203905636522014511993907995178512837666292154749673927840868272850755844470796089903860582177106723761220284749494481236266758894001450281/1236652007365522670302512605098235950175656745506059199570315280464486125532659335851582005306215224947988357130080696696756825171533756049837730775509465839583033860743495680
+h 0 3 135258813305604042064337316182619557048406646176611612771108173825503012234380919544159981310968178292675288334716791102178306588575799078534724268362257894755212748592648919/618326003682761335151256302549117975087828372753029599785157640232243062766329667925791002653107612473994178565040348348378412585766878024918865387754732919791516930371747840
+h 1 1 -1133/1352
+h 1 2 96613438075431458617383797273299683609528993605774487148325941261588136302992705928011644683947176385072528627173339528463598131086780180809850252045766950166606100296756521/618326003682761335151256302549117975087828372753029599785157640232243062766329667925791002653107612473994178565040348348378412585766878024918865387754732919791516930371747840
+h 1 3 -86952094267888312755645417545969715244670054555281175287892733182359022955761414237457559228694146068144493134323013887461243105312761732837937909943919385396500488407356119/309163001841380667575628151274558987543914186376514799892578820116121531383164833962895501326553806236997089282520174174189206292883439012459432693877366459895758465185873920
+h 2 2 29/25
+h 2 3 1/200
+h 3 3 161/400
+eri 0 0 0 0 -1/8
+eri 0 0 0 1 1/8
+eri 0 0 0 2 -3/16
+eri 0 0 0 3 -1/32
+eri 0 0 1 1 1/16
+eri 0 0 1 2 1/32
+eri 0 0 1 3 3/32
+eri 0 0 2 2 -5/32
+eri 0 0 2 3 -1/32
+eri 0 0 3 3 1/16
+eri 0 1 0 1 3/32
+eri 0 1 0 2 5/32
+eri 0 1 0 3 -3/16
+eri 0 1 1 1 5/32
+eri 0 1 1 3 -1/8
+eri 0 1 2 2 5/32
+eri 0 1 2 3 1/32
+eri 0 1 3 3 5/32
+eri 0 2 0 3 -1/8
+eri 0 2 1 1 -1/8
+eri 0 2 1 2 -3/32
+eri 0 2 1 3 -3/16
+eri 0 2 2 2 -5/32
+eri 0 2 2 3 -1/8
+eri 0 2 3 3 1/16
+eri 0 3 0 3 3/32
+eri 0 3 1 1 -5/32
+eri 0 3 1 2 3/16
+eri 0 3 1 3 5/32
+eri 0 3 2 3 3/16
+eri 0 3 3 3 5/32
+eri 1 1 1 1 -5/32
+eri 1 1 1 2 -1/16
+eri 1 1 1 3 -3/32
+eri 1 1 2 2 1/8
+eri 1 1 2 3 -3/32
+eri 1 1 3 3 5/32
+eri 1 2 1 2 3/16
+eri 1 2 2 2 -5/32
+eri 1 2 2 3 3/16
+eri 1 2 3 3 -1/16
+eri 1 3 1 3 -3/32
+eri 1 3 2 3 -1/16
+eri 1 3 3 3 -1/32
+eri 2 2 2 2 3/16
+eri 2 2 2 3 -3/16
+eri 2 2 3 3 -3/32
+eri 2 3 2 3 5/32
+eri 2 3 3 3 -3/16
+orbital alpha 0 0 5/13
+orbital alpha 0 1 -12/13
+orbital alpha 1 0 12/13
+orbital alpha 1 1 5/13
+orbital alpha 2 2 3/5
+orbital alpha 2 3 -4/5
+orbital alpha 3 2 4/5
+orbital alpha 3 3 3/5
+level alpha 0 -1
+level alpha 1 -3/4
+level alpha 2 3/4
+level alpha 3 1
+orbital beta 0 0 5/13
+orbital beta 0 1 -12/13
+orbital beta 1 0 12/13
+orbital beta 1 1 5/13
+orbital beta 2 2 3/5
+orbital beta 2 3 -4/5
+orbital beta 3 2 4/5
+orbital beta 3 3 3/5
+level beta 0 -1
+level beta 1 -3/4
+level beta 2 3/4
+level beta 3 1
+budget 1 1 1.5
+component a -2800582289387641347997111211644599838079156992446862546188214239635187052060048463649153370897506980694738430552774852381402807706094206120882660674788371292554200517076552969018045813578445020633314622960923252960018422329443438427840469487675784209678062680106850874389933927/67843934460035702986325926659206601389257188429834811196607333118498127336978237526256743786413325590915291298404401126933214068953757280830635626982299222049950879554932727395777068926940506926319742321966046029840853123246120248841416194069596494086421730984714230306373882637461577794157249756160834926798305181723810560639482075698444093850910720000 8.4630168287590723e-39 2.3095238095238093
+component b -2800582289387641347997111211644599838079156992446862546188214239635187052060048463649153370897506980694738430552774852381402807706094206120882660674788371292554200517076552969018045813578445020633314622960923252960018422329443438427840469487675784209678062680106850874389933927/67843934460035702986325926659206601389257188429834811196607333118498127336978237526256743786413325590915291298404401126933214068953757280830635626982299222049950879554932727395777068926940506926319742321966046029840853123246120248841416194069596494086421730984714230306373882637461577794157249756160834926798305181723810560639482075698444093850910720000 8.4630168287590723e-39 2.3095238095238093
+component aa -9/224 0.10714285714285714 0.2857142857142857
+component bb -9/224 0.10714285714285714 0.2857142857142857
+component ab -8317265906741/99803558400000 0.38230061420335087 4.5950549450549447
+end closed-residual
+case open-ov 3 2 1 0 512
+h 0 0 -25/32
+h 0 1 309/800
+h 0 2 13/32
+h 1 1 -103/100
+h 1 2 621779722160058219578865705120513967256238028075444587592400971860266003152962708704768313262310452826512858686968326154992866418359090739019875731100138122001537066603205790229551199514285668850583252840597870440478326915709325798475226138814394504261360965269115967958440765985176966300552603744793484899304212002968289912691/3316158518186977171087283760642741158699936149735704467159471849921418683482035763477878926564345847729145083728966646356210626353328840324989147544629059746554141479347263264595425816446455256534872353644097455203319930608430165174159005378955830171087831965898486080345430665055936553487340789901656166618033483630075818541056
+h 2 2 -137/800
+eri 0 0 0 0 -3/32
+eri 0 0 0 1 3/32
+eri 0 0 0 2 1/16
+eri 0 0 1 1 -1/8
+eri 0 0 1 2 -1/32
+eri 0 0 2 2 3/32
+eri 0 1 0 1 -16/25
+eri 0 1 0 2 1/8
+eri 0 1 1 1 -12/25
+eri 0 1 1 2 1
+eri 0 1 2 2 3/32
+eri 0 2 0 2 -3/16
+eri 0 2 1 1 1/32
+eri 0 2 1 2 -1/16
+eri 0 2 2 2 1/16
+eri 1 1 1 1 32/25
+eri 1 1 1 2 39793902218243726053047405127712893904399233796828453605913662199057024201782404085417896755484760013317287117552922757194443166812197754447759506373493981470583809271527310972197388324093080372161101080420929522693443169135445236381897748790965553373494171799203087266803355073491517078806184337864050157955828458002682974086597/82903962954674429277182094016068528967498403743392611678986796248035467087050894086946973164108646193228627093224166158905265658833221008124728688615726493663853536983681581614885645411161381413371808841102436380082998265210754129353975134473895754277195799147462152008635766626398413837183519747541404165450837090751895463526400
+eri 1 1 2 2 5/32
+eri 1 2 1 2 -16/25
+eri 1 2 2 2 1/16
+eri 2 2 2 2 1/16
+orbital alpha 0 0 3/5
+orbital alpha 0 1 4/5
+orbital alpha 1 0 -4/5
+orbital alpha 1 1 3/5
+orbital alpha 2 2 1
+level alpha 0 -1
+level alpha 1 0
+level alpha 2 1
+orbital beta 0 0 1
+orbital beta 1 1 3/5
+orbital beta 1 2 4/5
+orbital beta 2 1 -4/5
+orbital beta 2 2 3/5
+level beta 0 -1
+level beta 1 0
+level beta 2 1
+budget 1.28 1 1
+component a -56359150003438247031048725854822109629208885094765537214520033333097940509207086972874884206128041177056750908443395604854344962189719126232734010428678190005765817314402194476535409953398241588460056110769047223081901708802779952212404887694495770327557744586921867640276913418255409255678747457600696787359188862917206500046462413476211146231612599534248788810705147422806563952656144178953942321918405825364449047138796672568858145365307927734507029380461934474646733026190664173807959096212009154570824280245253605341498794237821752061533827029321185369201372331471914708718329837994000205390343057492595667235238237597013431081421180759260142293555257/274922682943601205029505979779620046971750658998856279095219674795599709801018042373919363515337796766822879674191862433642384566135752795602095008889263410213768705933062388916014897448772606674456398007512355151583161091100951926521696491971339328386592239400410929737954669985847214385025755271891921131116414597778351959846910546940997791426188576759886624696054261569983594188134830379790244351829757145168350434756770256442442618650137784614758957056079217637438216884120680037451949717847682567401769475532122839635018918068797341082662440734466080158082763954731201795792945208998888261224662047168732904383910609393196839929336656943196508939878400 0.70399999999999996 1.9199999999999999
+component b -41/200 0.70399999999999996 1.9199999999999999
+component aa 0 0 0
+component bb 0 0 0
+component ab -717959/1920000 0.91759999999999997 1.8133333333333332
+end open-ov
+case open-co 3 2 1 0 512
+h 0 0 -25/32
+h 0 1 309/800
+h 0 2 13/32
+h 1 1 -103/100
+h 1 2 3/16
+h 2 2 -137/800
+eri 0 0 0 0 -3/32
+eri 0 0 0 1 3/32
+eri 0 0 0 2 1/16
+eri 0 0 1 1 -1/8
+eri 0 0 1 2 -1/32
+eri 0 0 2 2 3/32
+eri 0 1 0 1 -16/25
+eri 0 1 0 2 1/8
+eri 0 1 1 1 -39793902218243726053047405127712893904399233796828453605913662199057024201782404085417896755484760013317287117552922757194443166812197754447759506373493981470583809271527310972197388324093080372161101080420929522693443169135445236381897748790965553373494171799203087266803355073491517078806184337864050157955828458002682974086597/82903962954674429277182094016068528967498403743392611678986796248035467087050894086946973164108646193228627093224166158905265658833221008124728688615726493663853536983681581614885645411161381413371808841102436380082998265210754129353975134473895754277195799147462152008635766626398413837183519747541404165450837090751895463526400
+eri 0 1 1 2 1
+eri 0 1 2 2 3/32
+eri 0 2 0 2 -3/16
+eri 0 2 1 1 1/32
+eri 0 2 1 2 -1/16
+eri 0 2 2 2 1/16
+eri 1 1 1 1 32/25
+eri 1 1 1 2 12/25
+eri 1 1 2 2 5/32
+eri 1 2 1 2 -16/25
+eri 1 2 2 2 1/16
+eri 2 2 2 2 1/16
+orbital alpha 0 0 3/5
+orbital alpha 0 1 4/5
+orbital alpha 1 0 -4/5
+orbital alpha 1 1 3/5
+orbital alpha 2 2 1
+level alpha 0 -1
+level alpha 1 0
+level alpha 2 1
+orbital beta 0 0 1
+orbital beta 1 1 3/5
+orbital beta 1 2 4/5
+orbital beta 2 1 -4/5
+orbital beta 2 2 3/5
+level beta 0 -1
+level beta 1 0
+level beta 2 1
+budget 1.28 1 1
+component a -41/200 0.70399999999999996 1.9199999999999999
+component b -56359150003438247031048725854822109629208885094765537214520033333097940509207086972874884206128041177056750908443395604854344962189719126232734010428678190005765817314402194476535409953398241588460056110769047223081901708802779952212404887694495770327557744586921867640276913418255409255678747457600696787359188862917206500046462413476211146231612599534248788810705147422806563952656144178953942321918405825364449047138796672568858145365307927734507029380461934474646733026190664173807959096212009154570824280245253605341498794237821752061533827029321185369201372331471914708718329837994000205390343057492595667235238237597013431081421180759260142293555257/274922682943601205029505979779620046971750658998856279095219674795599709801018042373919363515337796766822879674191862433642384566135752795602095008889263410213768705933062388916014897448772606674456398007512355151583161091100951926521696491971339328386592239400410929737954669985847214385025755271891921131116414597778351959846910546940997791426188576759886624696054261569983594188134830379790244351829757145168350434756770256442442618650137784614758957056079217637438216884120680037451949717847682567401769475532122839635018918068797341082662440734466080158082763954731201795792945208998888261224662047168732904383910609393196839929336656943196508939878400 0.70399999999999996 1.9199999999999999
+component aa 0 0 0
+component bb 0 0 0
+component ab -717959/1920000 0.91759999999999997 1.8133333333333332
+end open-co
+case open-cv 3 2 1 0 512
+h 0 0 -25/32
+h 0 1 309/800
+h 0 2 13/32
+h 1 1 -103/100
+h 1 2 3/16
+h 2 2 -137/800
+eri 0 0 0 0 -3/32
+eri 0 0 0 1 3/32
+eri 0 0 0 2 1/16
+eri 0 0 1 1 -1/8
+eri 0 0 1 2 -1/32
+eri 0 0 2 2 3/32
+eri 0 1 0 1 -16/25
+eri 0 1 0 2 1/8
+eri 0 1 1 1 -12/25
+eri 0 1 1 2 3316158518186977171087283760642741158699936149735704467159471849921418683481954760425212912032850241351846928241179566393007252376218907146904736978146870327031505940121669336477516957515879948284577667111767857613464090681801495345838592748695653823905439494235336252451758148768747690965664584263423212959610549807746744604813/3316158518186977171087283760642741158699936149735704467159471849921418683482035763477878926564345847729145083728966646356210626353328840324989147544629059746554141479347263264595425816446455256534872353644097455203319930608430165174159005378955830171087831965898486080345430665055936553487340789901656166618033483630075818541056
+eri 0 1 2 2 3/32
+eri 0 2 0 2 -3/16
+eri 0 2 1 1 1/32
+eri 0 2 1 2 -1/16
+eri 0 2 2 2 1/16
+eri 1 1 1 1 32/25
+eri 1 1 1 2 12/25
+eri 1 1 2 2 5/32
+eri 1 2 1 2 -16/25
+eri 1 2 2 2 1/16
+eri 2 2 2 2 1/16
+orbital alpha 0 0 3/5
+orbital alpha 0 1 4/5
+orbital alpha 1 0 -4/5
+orbital alpha 1 1 3/5
+orbital alpha 2 2 1
+level alpha 0 -1
+level alpha 1 0
+level alpha 2 1
+orbital beta 0 0 1
+orbital beta 1 1 3/5
+orbital beta 1 2 4/5
+orbital beta 2 1 -4/5
+orbital beta 2 2 3/5
+level beta 0 -1
+level beta 1 0
+level beta 2 1
+budget 1.28 1 1
+component a -4508732000275059762483898068385768770336710807581242977161602666647835240736255359832797575683776576537098450554057317540161114694009558704584263998194212381876703106663705460940631017945745446204255496486929890459914585319906461161930538549985065788720783283036642510910882678047872295861855631632211149608851045460861516163114694759002104241305884083669141158445769578371992261636763807862724810879673508328580533548908071021030418735722789375568304301837229976994358489140436185331312745654698502651651105617517736480657321606063358945214368613383541089991520550360727923040924739958082585761619913615332725197686384315947811194358206657816321422196409/21993814635488096402360478382369603757740052719908502327617573983647976784081443389913549081227023741345830373935348994691390765290860223648167600711141072817101496474644991113281191795901808533956511840600988412126652887288076154121735719357707146270927379152032874379036373598867777150802060421751353690489313167822268156787752843755279823314095086140790929975684340925598687535050786430383219548146380571613468034780541620515395409492011022769180716564486337410995057350729654402996155977427814605392141558042569827170801513445503787286612995258757286412646621116378496143663435616719911060897972963773498632350712848751455747194346932555455720715190272 0.70399999999999996 1.9199999999999999
+component b -41/200 0.70399999999999996 1.9199999999999999
+component aa 0 0 0
+component bb 0 0 0
+component ab -15420563634648826372013990916921580414358682139387488693978501757544841566329725329207167028930815826279336012779390574419559423248276889956054475125174828833349375823485909032724103097732053223993212125077560915357041138929308294129504811861585194409859061702036208751137001344132267754697203030586151126637355523337996748445719165884828905558621316117149426480516275860546494535385487289690190437248196386272869940775911289825210840581982901663425103476802449715241373091899521209531044986652606201469046811827073097882810323959215102525533023738078755466419595665087171870575153571072356188922604746194263186389563896326364817762873926498511442018622030123/41238402441540180754425896966943007045762598849828441864282951219339956470152706356087904527300669515023431951128779365046357684920362919340314251333389511532065305889959358337402234617315891001168459701126853272737474163665142788978254473795700899257988835910061639460693200497877082157753863290783788169667462189666752793977036582041149668713928286513982993704408139235497539128220224556968536652774463571775252565213515538466366392797520667692213843558411882645615732532618102005617792457677152385110265421329818425945252837710319601162399366110169912023712414593209680269368941781349833239183699307075309935657586591408979525989400498541479476340981760000 0.91759999999999997 1.8133333333333332
+end open-cv
+case closed-residual 4 2 2 0 512
+h 0 0 -3749/5408
+h 0 1 -2001/5408
+h 0 2 7254096758534012561753433226405996284656110327546853521911344671703103370117034235660526166391002148284803026144901618867414119125016771388998170820358257615109820025297732319420402832407196181920327960128792780847118188132569656146793236896726054846437024897066088128649302096097050073275234183548105818135371179263119926994803/16580792590934885855436418803213705793499680748678522335797359249607093417410178817389394632821729238645725418644833231781053131766644201624945737723145298732770707396736316322977129082232276282674361768220487276016599653042150825870795026894779150855439159829492430401727153325279682767436703949508280833090167418150379092705280
+h 0 3 1813524189633503140438358306601499071164027581886713380477836167925775842529157305099299023433381029099578062176491554762849312309866776374644029496986827629374160582292440669707714634438579910167213631866786198224459747124856576751297793436356293277631265634687584747295234878665276440166713288839235262460814127537868639328397/8290396295467442927718209401606852896749840374339261167898679624803546708705089408694697316410864619322862709322416615890526565883322100812472868861572649366385353698368158161488564541116138141337180884110243638008299826521075412935397513447389575427719579914746215200863576662639841383718351974754140416545083709075189546352640
+h 1 1 -1133/1352
+h 1 2 1295374421166787957455970219001070765117162558490509557484168691375554173235251223161212470220693203146495453819414676196098149896379011430033296326102915883020347054595618640850497068479971892834229199674555166028652687820546703099476274106414797507763576833342245953028606369824664078727668701693567393743592263365327440553843/8290396295467442927718209401606852896749840374339261167898679624803546708705089408694697316410864619322862709322416615890526565883322100812472868861572649366385353698368158161488564541116138141337180884110243638008299826521075412935397513447389575427719579914746215200863576662639841383718351974754140416545083709075189546352640
+h 1 3 -1165836979050109161710373197100963688605446302641458601735751822237998755911572195045025795588782230714979413010677756646401924350232237248669586617176464397625304824607428313341420529663881617875246375295673414005061323177897560115719862698278982697340673453848036684727767951896538832063717040811568042418229462766369456019597/4145198147733721463859104700803426448374920187169630583949339812401773354352544704347348658205432309661431354661208307945263282941661050406236434430786324683192676849184079080744282270558069070668590442055121819004149913260537706467698756723694787713859789957373107600431788331319920691859175987377070208272541854537594773176320
+h 2 2 29/25
+h 2 3 1/200
+h 3 3 161/400
+eri 0 0 0 0 -1/8
+eri 0 0 0 1 1/8
+eri 0 0 0 2 -3/16
+eri 0 0 0 3 -1/32
+eri 0 0 1 1 1/16
+eri 0 0 1 2 1/32
+eri 0 0 1 3 3/32
+eri 0 0 2 2 -5/32
+eri 0 0 2 3 -1/32
+eri 0 0 3 3 1/16
+eri 0 1 0 1 3/32
+eri 0 1 0 2 5/32
+eri 0 1 0 3 -3/16
+eri 0 1 1 1 5/32
+eri 0 1 1 3 -1/8
+eri 0 1 2 2 5/32
+eri 0 1 2 3 1/32
+eri 0 1 3 3 5/32
+eri 0 2 0 3 -1/8
+eri 0 2 1 1 -1/8
+eri 0 2 1 2 -3/32
+eri 0 2 1 3 -3/16
+eri 0 2 2 2 -5/32
+eri 0 2 2 3 -1/8
+eri 0 2 3 3 1/16
+eri 0 3 0 3 3/32
+eri 0 3 1 1 -5/32
+eri 0 3 1 2 3/16
+eri 0 3 1 3 5/32
+eri 0 3 2 3 3/16
+eri 0 3 3 3 5/32
+eri 1 1 1 1 -5/32
+eri 1 1 1 2 -1/16
+eri 1 1 1 3 -3/32
+eri 1 1 2 2 1/8
+eri 1 1 2 3 -3/32
+eri 1 1 3 3 5/32
+eri 1 2 1 2 3/16
+eri 1 2 2 2 -5/32
+eri 1 2 2 3 3/16
+eri 1 2 3 3 -1/16
+eri 1 3 1 3 -3/32
+eri 1 3 2 3 -1/16
+eri 1 3 3 3 -1/32
+eri 2 2 2 2 3/16
+eri 2 2 2 3 -3/16
+eri 2 2 3 3 -3/32
+eri 2 3 2 3 5/32
+eri 2 3 3 3 -3/16
+orbital alpha 0 0 5/13
+orbital alpha 0 1 -12/13
+orbital alpha 1 0 12/13
+orbital alpha 1 1 5/13
+orbital alpha 2 2 3/5
+orbital alpha 2 3 -4/5
+orbital alpha 3 2 4/5
+orbital alpha 3 3 3/5
+level alpha 0 -1
+level alpha 1 -3/4
+level alpha 2 3/4
+level alpha 3 1
+orbital beta 0 0 5/13
+orbital beta 0 1 -12/13
+orbital beta 1 0 12/13
+orbital beta 1 1 5/13
+orbital beta 2 2 3/5
+orbital beta 2 3 -4/5
+orbital beta 3 2 4/5
+orbital beta 3 3 3/5
+level beta 0 -1
+level beta 1 -3/4
+level beta 2 3/4
+level beta 3 1
+budget 1 1 1.5
+component a -1449318224417084304003877289534191041616524122427516134545550242030340789529808427190422343262171106797952842096613312971192923076173909002221202445049955450805795502055126858358189542795803944804194000620662039005277812898945453157405074270062013960998960884953471519050073538820026218335168357253035058243482835350408214976742072983514740292743908226232620201294643755902105040371751004768395487356165350443893567847276579124914278022972377155648261231541743765115586597925684066144352990500348033658784901/4065419174028502819373819675991131444594762869945587227120560941039930708682554301604332587983057669689393333182112165737486761771732444464965979943949982678536104738985160076095570296023724921198523985536088951804035994634655326613439586875026180318516732740133576623500004682415715682718568356083101783726383980864647379606236189712890004840714763578836823462692902392966132399057043804241148238352682533784176982053965740167142620223288912489990748077466771430813617632173934556053820706452672605965453666119431266491102842250942340681259870842360917160337648871980587646555288177278071060162859690022507637823577078136401898270455065814547518375948451840000 2.48705711828006e-77 2.3095238095238093
+component b -1449318224417084304003877289534191041616524122427516134545550242030340789529808427190422343262171106797952842096613312971192923076173909002221202445049955450805795502055126858358189542795803944804194000620662039005277812898945453157405074270062013960998960884953471519050073538820026218335168357253035058243482835350408214976742072983514740292743908226232620201294643755902105040371751004768395487356165350443893567847276579124914278022972377155648261231541743765115586597925684066144352990500348033658784901/4065419174028502819373819675991131444594762869945587227120560941039930708682554301604332587983057669689393333182112165737486761771732444464965979943949982678536104738985160076095570296023724921198523985536088951804035994634655326613439586875026180318516732740133576623500004682415715682718568356083101783726383980864647379606236189712890004840714763578836823462692902392966132399057043804241148238352682533784176982053965740167142620223288912489990748077466771430813617632173934556053820706452672605965453666119431266491102842250942340681259870842360917160337648871980587646555288177278071060162859690022507637823577078136401898270455065814547518375948451840000 2.48705711828006e-77 2.3095238095238093
+component aa -9/224 0.10714285714285714 0.2857142857142857
+component bb -9/224 0.10714285714285714 0.2857142857142857
+component ab -8317265906741/99803558400000 0.38230061420335087 4.5950549450549447
+end closed-residual

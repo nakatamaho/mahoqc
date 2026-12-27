@@ -17,7 +17,8 @@ constexpr std::string_view restart_source_description = "mahoqc-scf";
 
 namespace {
 namespace cc = mahoqc::cc;
-// clang-format off: the second uses the first.
+// clang-format off: the last uses the others.
+#include "../common/reference_checks.hpp"
 #include "input.hpp"
 #include "report.hpp"
 // clang-format on

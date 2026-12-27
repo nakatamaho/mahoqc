@@ -141,6 +141,19 @@ template <RealScalar R> struct Handmade {
     }
 };
 
+// Three alpha electrons in three coupled orbitals. With x near the largest number the scale of
+// the reduction limit is NaN, and the defect is the rounding of x: far above the limit that a
+// scale of one would give.
+template <RealScalar R> Handmade<R> coupled_levels(const R& x) {
+    Handmade<R> m(3, 3, 0, scf::Method::rohf);
+    m.level(0, -x);
+    m.level(1, x);
+    m.level(2, R(0));
+    m.couple(0, 1, x / R(4));
+    m.couple(1, 2, x / R(8));
+    return m;
+}
+
 } // namespace mahoqc::cc::test
 
 #endif
