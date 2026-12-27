@@ -58,6 +58,12 @@ given spin densities by the same contraction as `solve`, and
 `scf::Orthogonalization` reports the dropped overlap eigenvectors beside the
 retained ones.
 
+M10 part B adds `scf::two_electron_part`, the matrices $G^{\sigma}$ of [`RSP-EQ-001`](../formulation/gradients/orbital-response.md#rsp-eq-001) for
+any symmetric matrices in the place of the spin densities, by the same contraction
+without a one-electron matrix. It is `spin_fock` for $h=0$, bit for bit. The caller chooses the sums, plain or
+compensated. Only shapes are tested, since the [orbital response](mp2-gradients.md#response) calls it in every step
+and tests its integrals once; elements that are not finite are returned.
+
 M9 part D adds `scf::canonicalize`, also without new mathematics: the final
 in-class step of `solve` for a given symmetric operator, with its species
 blocks, conjugate pairs, numbering and labels. The coupled-cluster module makes

@@ -333,6 +333,16 @@ template <class R> Matrix<R> physical(const ScfProblem<R>& problem, const Matrix
     return f;
 }
 
+template <class R> void validate_shape(const ScfProblem<R>& p, Index k) {
+    Index size = 1;
+    for (const Index extent : p.eri_shape) {
+        if (extent != k) { invalid("Invalid ERI shape"); }
+        if (size > std::numeric_limits<Index>::max() / k) { invalid("ERI size overflow"); }
+        size *= k;
+    }
+    if (!std::cmp_equal(p.eri.size(), size)) { invalid("Invalid ERI size"); }
+}
+
 template <class R> void validate(const ScfProblem<R>& p, const ScfOptions<R>& o) {
     const Index k = p.overlap.rows();
     if (k <= 0 || p.n_beta < 0 || p.n_alpha < p.n_beta || !math::is_finite(p.nuclear_repulsion) ||
@@ -346,13 +356,7 @@ template <class R> void validate(const ScfProblem<R>& p, const ScfOptions<R>& o)
     for (const auto a : {p.overlap, p.kinetic, p.attraction}) {
         if (a.rows() != k || a.columns() != k) { invalid("Invalid one-electron matrix shape"); }
     }
-    Index size = 1;
-    for (const Index extent : p.eri_shape) {
-        if (extent != k) { invalid("Invalid ERI shape"); }
-        if (size > std::numeric_limits<Index>::max() / k) { invalid("ERI size overflow"); }
-        size *= k;
-    }
-    if (!std::cmp_equal(p.eri.size(), size)) { invalid("Invalid ERI size"); }
+    validate_shape(p, k);
     for (const auto a : {p.overlap, p.kinetic, p.attraction}) {
         for (Index j = 0; j < k; ++j) {
             for (Index i = j; i < k; ++i) {
@@ -414,6 +418,35 @@ SpinFock<Real> spin_fock(const ScfProblem<Real>& p, Method method, ConstMatrixVi
         numerical("Fock build: nonfinite physical Fock or energy");
     }
     return {std::move(fa), std::move(fb), one, two};
+}
+
+template <RealScalar Real>
+TwoElectronPart<Real> two_electron_part(const ScfProblem<Real>& p, Method method,
+                                        ConstMatrixView<Real> alpha, ConstMatrixView<Real> beta,
+                                        bool compensated) {
+    const Index k = p.overlap.rows();
+    if (k <= 0) { invalid("Invalid one-electron matrix shape"); }
+    validate_shape(p, k);
+    for (const auto a : {alpha, beta}) {
+        if (a.rows() != k || a.columns() != k) { invalid("Invalid spin density for the Fock build"); }
+    }
+    // physical() with h = 0; its energies are not used.
+    Matrix<Real> h(k, k), pa(k, k), pb(k, k), total(k, k);
+    for (Index j = 0; j < k; ++j) {
+        for (Index i = 0; i < k; ++i) {
+            pa(i, j) = alpha(i, j);
+            pb(i, j) = beta(i, j);
+            total(i, j) = alpha(i, j) + beta(i, j);
+        }
+    }
+    const bool spin_resolved = method != Method::rhf;
+    Real one(0), two(0);
+    Matrix<Real> gb = spin_resolved ? Matrix<Real>(k, k) : Matrix<Real>();
+    Matrix<Real> open_density, open_exchange;
+    Matrix<Real> ga = physical(p, h, total, one, two, pa, pb, gb, spin_resolved, open_density,
+                               open_exchange, compensated);
+    if (!spin_resolved) { gb = ga.clone(); }
+    return {std::move(ga), std::move(gb)};
 }
 
 template <RealScalar Real> ScfOptions<Real> default_options() {
@@ -811,6 +844,8 @@ template ClassRotation<Binary32> canonicalize<Binary32>(
     std::vector<OrbitalLabel>, const std::string&);
 template SpinFock<Binary32> spin_fock<Binary32>(const ScfProblem<Binary32>&, Method, ConstMatrixView<Binary32>,
     ConstMatrixView<Binary32>, bool);
+template TwoElectronPart<Binary32> two_electron_part<Binary32>(const ScfProblem<Binary32>&, Method, ConstMatrixView<Binary32>,
+    ConstMatrixView<Binary32>, bool);
 template ScfResult<Binary32> solve(const ScfProblem<Binary32>&, const ScfOptions<Binary32>&,
                                    const std::function<ScfGuess<Binary32>()>&);
 template Orthogonalization<Binary64> reduce_overlap<Binary64>(
@@ -821,6 +856,8 @@ template ClassRotation<Binary64> canonicalize<Binary64>(
     std::span<const SpeciesBlock>, const Matrix<Binary64>&, Index,
     std::vector<OrbitalLabel>, const std::string&);
 template SpinFock<Binary64> spin_fock<Binary64>(const ScfProblem<Binary64>&, Method, ConstMatrixView<Binary64>,
+    ConstMatrixView<Binary64>, bool);
+template TwoElectronPart<Binary64> two_electron_part<Binary64>(const ScfProblem<Binary64>&, Method, ConstMatrixView<Binary64>,
     ConstMatrixView<Binary64>, bool);
 template ScfResult<Binary64> solve(const ScfProblem<Binary64>&, const ScfOptions<Binary64>&,
                                    const std::function<ScfGuess<Binary64>()>&);
@@ -834,6 +871,8 @@ template ClassRotation<Binary128> canonicalize<Binary128>(
     std::vector<OrbitalLabel>, const std::string&);
 template SpinFock<Binary128> spin_fock<Binary128>(const ScfProblem<Binary128>&, Method, ConstMatrixView<Binary128>,
     ConstMatrixView<Binary128>, bool);
+template TwoElectronPart<Binary128> two_electron_part<Binary128>(const ScfProblem<Binary128>&, Method, ConstMatrixView<Binary128>,
+    ConstMatrixView<Binary128>, bool);
 template ScfResult<Binary128> solve(const ScfProblem<Binary128>&, const ScfOptions<Binary128>&,
                                     const std::function<ScfGuess<Binary128>()>&);
 #endif
@@ -846,6 +885,8 @@ template ClassRotation<MultiPrecision> canonicalize<MultiPrecision>(
     std::span<const SpeciesBlock>, const Matrix<MultiPrecision>&, Index,
     std::vector<OrbitalLabel>, const std::string&);
 template SpinFock<MultiPrecision> spin_fock<MultiPrecision>(const ScfProblem<MultiPrecision>&, Method, ConstMatrixView<MultiPrecision>,
+    ConstMatrixView<MultiPrecision>, bool);
+template TwoElectronPart<MultiPrecision> two_electron_part<MultiPrecision>(const ScfProblem<MultiPrecision>&, Method, ConstMatrixView<MultiPrecision>,
     ConstMatrixView<MultiPrecision>, bool);
 template ScfResult<MultiPrecision> solve(const ScfProblem<MultiPrecision>&,
     const ScfOptions<MultiPrecision>&, const std::function<ScfGuess<MultiPrecision>()>&);

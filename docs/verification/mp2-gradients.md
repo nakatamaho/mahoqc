@@ -1,6 +1,6 @@
 # MP2 gradients: verification
 
-M10. Plan, proposed on 2026-12-26 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. Part A is implemented; its [results](#part-a-results) follow its plan. This document holds parts A and [B](#part-b) of the [milestone](../../ROADMAP.md#m10-parts) and, added on 2026-12-27 and reviewed and corrected in the same way, parts [B2](#part-b2), [C](#part-c), [D](#part-d) and [E](#part-e). The energy of ROHF has its [own plan](mp2.md#rohf-plan).
+M10. Plan, proposed on 2026-12-26 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. Parts A and B are implemented; their results follow their plans, [part A](#part-a-results) and [part B](#part-b-results). This document holds parts A and [B](#part-b) of the [milestone](../../ROADMAP.md#m10-parts) and, added on 2026-12-27 and reviewed and corrected in the same way, parts [B2](#part-b2), [C](#part-c), [D](#part-d) and [E](#part-e). The energy of ROHF has its [own plan](mp2.md#rohf-plan).
 For the [design](../design/mp2-gradients.md) and the [densities](../formulation/mp2/mp2-densities.md).
 
 **Budgets are fixed now.** A result above its budget is a failure to be explained; no budget is widened afterwards. Values that can only be found with the code are listed as [open calibrations](#calibration-a) and decide no acceptance until they are set.
@@ -284,7 +284,7 @@ Nine more faults passed the first version of the tests: two arrays left out of t
 <a id="part-b"></a>
 ## Part B: orbital response (RHF and UHF)
 
-Plan, added on 2026-12-26, reviewed by a second and corrected after a judgement by a third. For the [formulation](../formulation/gradients/orbital-response.md), the [solver](../formulation/linalg/minimum-residuals.md) and their designs ([response](../design/mp2-gradients.md#response), [solver](../design/linear-algebra.md#symmetric-solver)). Part B has no nuclear derivative; what needs one is tested by the verifier here and by the program in part C.
+Plan, added on 2026-12-26, reviewed by a second and corrected after a judgement by a third; implemented on 2026-12-27 in two steps, the [solver](linalg.md#solver-results) and the [response](#part-b-results). For the [formulation](../formulation/gradients/orbital-response.md), the [solver](../formulation/linalg/minimum-residuals.md) and their designs ([response](../design/mp2-gradients.md#response), [solver](../design/linear-algebra.md#symmetric-solver)). Part B has no nuclear derivative; what needs one is tested by the verifier here and by the program in part C.
 
 <a id="symbolic-b"></a>
 ### Mathematical checks of part B
@@ -472,7 +472,7 @@ Implemented on 2026-12-27; [results](linalg.md#solver-results). One budget, that
 - *Unchanged:* all programs that link `scf` or `linalg`, as in part A.
 
 <a id="calibration-b"></a>
-**Open calibrations of part B**, made on the molecules above and the regression molecules of M5 and M6, recorded with all numbers: (1) $m_0$: number of steps for 0.01, 0.03, 0.1, 0.3, 1 hartree; (2) default of `mp2_response`: residual reached in each type; it is raised only if a correct run cannot reach it, for all types by one formula; (3) resolution $\tau_{\mathrm S}/m_0$: the flags on molecules with a known null vector and with a known small negative eigenvalue; (4) the limit of 100 steps, together with (2): for each molecule and type also with thresholds below the default, as a user may ask for, the recomputed residual at several limits for the same data, since [a cycle that goes on below the reach of the type can lose the solution](linalg.md#solver-out-of-reach). The residual of a failed run is recorded as that of the last cycle, not as the smallest one; (5) the size of the
+**Open calibrations of part B** ([made](#part-b-calibration) on 2026-12-27; the values are final by [owner decision](../design/mp2-gradients.md#response-settings) of the same day), on the molecules above and the regression molecules of M5 and M6, measured for each run and summarized below: (1) $m_0$: number of steps for 0.01, 0.03, 0.1, 0.3, 1 hartree; (2) default of `mp2_response`: residual reached in each type; it is raised only if a correct run cannot reach it, for all types by one formula; (3) resolution $\tau_{\mathrm S}/m_0$: the flags on molecules with a known null vector and with a known small negative eigenvalue; (4) the limit of the steps, planned with 100, together with (2): for each molecule and type also with thresholds below the default, as a user may ask for, the recomputed residual at several limits for the same data, since [a cycle that goes on below the reach of the type can lose the solution](linalg.md#solver-out-of-reach). The residual of a failed run is recorded as that of the last cycle, not as the smallest one; (5) the size of the
 elements between inequivalent species. The constants $c_{\mathrm S},c_{\mathrm R}$ of the [noise](../design/mp2-gradients.md#gradient-noise) need derivatives and are calibrated in part C. Until a value is calibrated it is provisional, and no result is accepted **because** of it.
 
 *Stress case, reported apart:* H2 with UHF at distances just above the point where its solution leaves the RHF one. Errors of $\mathbf z$ and of the energies against the smallest eigenvalue of $\mathbf A$. No limit is stated and no constant is fitted to it.
@@ -523,6 +523,336 @@ The first three are **invisible in binary32**, also in the correlation part of $
 | Acceptance by the owner | Open |
 
 Part B is accepted when every row is met or its failure is explained and decided, the calibrations are recorded, and the outputs of all programs are unchanged. It does not need the ROHF response.
+
+<a id="part-b-results"></a>
+### Part B, step 2: results (2026-12-27)
+
+The [response](../design/mp2-gradients.md#response) of RHF and UHF is implemented as designed; the points that the design had left open are entered there. The results of step 1, the solver, are [apart](linalg.md#solver-results). Written by an AI agent, reviewed by a second and [corrected](#part-b-review) after a judgement by a third. **Every budget of the table above is met in every type.** No program uses the module, so that no page of the manual changes. The host is an AMD processor, shared with other work.
+
+**Outputs.** All programs that link `scf` against those of `60ff224`, both GCC Release with all types: `mahoqc-scf`, `-scf-gradient`, `-optimize`, `-frequencies`, `-mp2`, `-ci`, `-cc` and `-symmetry`, 290 runs over every input of `regressions/` and `samples/`, each in its own type and in every type with a stored reference or expected error, with the restart and the replay of the restart sample. **No difference** in the JSON text, 700 binary files, other files, exit status and standard error. Left out are revision, version, start and wall time. 49 runs end with the error that the case expects.
+The library of `linalg` did not change. `scf` has one new function; the existing ones keep their text, except that the test of the shape of the integrals is now a function that both call.
+
+<a id="part-b-shares"></a>
+**Budgets.** Largest share of the budget in each type, over both sums of the Fock build, the kernels Haswell, Zen, Sandybridge, Nehalem and Prescott and both compilers; 1 would be the limit.
+
+| Comparison | binary32 | binary64 | binary128 | 256 bits | 512 bits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| $D_{mi}$ | 1.5e-5 | 1.9e-5 | 1.5e-5 | 5.6e-5 | 1.9e-5 |
+| $\mathbf y$ | 1.6e-5 | 2.1e-5 | 2.1e-5 | 2.1e-5 | 1.1e-5 |
+| $\mathbf A\mathbf v$, unit vectors included | 3.6e-4 | 2.1e-4 | 2.7e-4 | 2.7e-4 | 3.0e-4 |
+| $s_z$ against $\sigma$ | 2.9e-4 | 4.3e-4 | 4.1e-4 | 1.4e-4 | 3.6e-4 |
+| the same, stopped | 2.9e-4 | 4.3e-4 | 4.1e-4 | 1.9e-4 | 3.6e-4 |
+| $\mathbf z$ | 8.1e-3 | 5.1e-4 | 3.0e-4 | 3.0e-4 | 5.6e-4 |
+| $D$ over functions | 4.2e-3 | 2.9e-4 | 1.7e-4 | 1.7e-4 | 3.2e-4 |
+| $\Omega$; its correlation part | 2.1e-4; 2.5e-3 | 1.8e-4; 1.3e-3 | 2.1e-4; 3.9e-4 | 1.4e-4; 2.3e-3 | 3.1e-4; 1.0e-3 |
+| $\mathcal M$; its correlation part | 5.4e-5; 2.5e-3 | 1.4e-4; 1.3e-3 | 5.4e-5; 9.2e-4 | 1.4e-4; 2.4e-3 | 5.4e-5; 1.0e-3 |
+| $E_{\mathrm{rc}}-E_{\mathrm{raw}}$ | 3.2e-5 | 4.4e-6 | 1.4e-7 | 5.7e-7 | 4.3e-7 |
+| $\mathcal X-\mathcal X^{T}$ | 3.5e-3 | 0.012 | 9.6e-4 | 9.1e-4 | 1.6e-3 |
+| RHF against UHF, all quantities | 1.8e-5 | 3.6e-7 | 1.4e-7 | 9.4e-8 | 1.2e-7 |
+| The same $f$ with another $F$: $D$, $\Omega$, correction | 7.6e-8 | 7.6e-8 | 7.6e-8 | 7.6e-8 | 7.1e-8 |
+| No correlation part: $\Omega$ against $\sum PFP$; against `hf_gradient` | 6.0e-3; 3.5e-3 | 4.0e-3; 3.5e-3 | 3.0e-3; 2.2e-3 | 2.1e-3; 2.0e-3 | 2.3e-3; 3.1e-3 |
+| Reported values | 8.2e-6 | 0 | 0 | 0 | 0 |
+| Molecules: $\mathbf A\mathbf v$, unit vectors | 1.6e-5 | 2.9e-5 | 2.8e-5 |  |  |
+| $s_z$ against $\sigma$ | 2.7e-5 | 8.5e-5 | 2.9e-5 |  |  |
+| $\mathbf z$ against elimination | 7.2e-6 | 2.4e-3 | 4.9e-5 |  |  |
+| $\mathcal X-\mathcal X^{T}$ against [`RSP-EQ-111`](../derivations/gradients/orbital-response.md#rsp-eq-111) | 3.0e-4 | 0.013 | 5.9e-3 |  |  |
+| OH: the same for $\mathbf z+\mathbf l$ | 2.7e-4 | 1.2e-5 | 1.0e-5 |  |  |
+| Reported values | 1.1e-3 | 1.4e-3 | 1.6e-3 |  |  |
+| OH: $\lvert\mathbf l^{T}\mathbf y\rvert$; with an added component (inequality) | 1.0e-5; 1 | 0.1; 1 | 0.011; 0.95 |  |  |
+
+- *Scales.* The test forms the scales of the [plan](#scales-b) itself, in binary64, since molecules need them. All 13,556 scales of the fixture agree with its own; this is a third derivation of them. The test allows a difference of $6\cdot10^{-6}$ of the scale in the file, which has six digits, plus $10^{-9}$ of the largest scale of the same list, plus $10^{-30}$. For a scale far below the largest one of its list this is no statement about its relative error. The fixture is compared with the scales of the file, the unit vectors of $\mathbf A$ and the molecules with those of the test.
+- *Guard digits.* $\sigma$ and the solution by elimination use pairs of numbers with twice the precision: of binary64 for binary32, else of the type itself. The plan names binary128 for the elimination; two of the four configurations do not have it, and pairs of binary64 have 106 bits against 113. The matrix comes from integrals over orbitals, element by element, and not from a Fock build. $\mathbf y$ and $\hat{\mathbf z}$ of the run enter $\sigma$ as exact numbers, as the [scale](#scales-b) of the residual supposes.
+- *Stopped* means a run of two steps, whose $s_z$ is compared at its own $\hat{\mathbf z}$.
+- *Reported values.* The largest elements of $f$ and of $\mathcal X-\mathcal X^{T}$ agree in all bits, the defect of [`RSP-EQ-111`](../derivations/gradients/orbital-response.md#rsp-eq-111) and the elements between species within the rounding of one sum.
+- *The shares are small,* as those of the verifier's own calculation with 24 and 53 bits. The largest one is 0.013, for $\mathcal X-\mathcal X^{T}$ of ammonia in binary64. The shares of 1.0 in the last row belong to an exact inequality, not to a budget: $\lvert\mathbf l^{T}\mathbf y\rvert$ against $\lVert\mathbf l\rVert_1\sigma+\lVert\mathbf A\mathbf l\rVert_1\max\lvert\hat z\rvert$, where both sides are equal if $\mathbf l$ has one element, as for OH with symmetry. The test forms both with guard digits and allows $4e$ for their rounding.
+
+**Order of the energies**, 256 bits, orbitals turned by $\exp(-\theta\kappa)$. Two models with a core were added, so that the frozen–active multipliers take part. $\kappa$ was chosen before the first run.
+
+| Model | $E_{\mathrm{raw}}-E$ at $2^{-60}$ | $E_{\mathrm{rc}}-E$ | Ratios of both halvings |
+| --- | ---: | ---: | --- |
+| `rhf-2-2` | 2.2e-19 | 2.9e-35 | 2, 4 |
+| `rhf-core` | -3.1e-19 | 6.7e-35 | 2, 4 |
+| `uhf-3-2` | 2.9e-18 | 1.3e-34 | 2, 4 |
+| `uhf-3-2-core` | 1.8e-18 | 1.2e-34 | 2, 4 |
+| `uhf-unequal-cores` | 2.0e-18 | 1.3e-34 | 2, 4 |
+
+The ratios differ from 2 and 4 by less than $10^{-15}$. A wrong multiplier leaves an error of the first order, so that this tests $\mathbf z$, $D_{mi}$, the correction and the densities together without the verifier.
+
+**Molecules**, STO-3G, symmetry off and on, core of the table of part A, binary32, binary64 and binary128. Steps, residual and largest multiplier are in the [calibration](#part-b-calibration).
+
+- Regular matrices: water, ammonia and NH2. $\hat{\mathbf z}$ differs from the elimination by at most 4.7e-5, 1.7e-11 and 6.0e-31 in the three types, as the residual allows.
+- With symmetry on and off $D$ and $\Omega$ of water, ammonia and NH2 agree within 6.5e-5, 1.4e-12 and 1.6e-30 in the three types; no limit is stated. OH and O2 differ by up to 0.27, because their solutions without symmetry [point in another direction](#part-a-results) about the axis.
+- *Unseen instability.* UHF of NH2 from the core Hamiltonian has an eigenvalue of $-0.094$ hartree and O2 one of $-0.26$: neither is a minimum, and the run does not say so in most cases, since $\mathbf y$ has no component along this direction. That is what the design promises: no warning is no statement.
+- *Indefinite and seen:* H4 at (0.1, −0.1, 0.1), (2.4, 0.1, −0.2), (−0.3, 3.0, 0.1) and (2.1, 2.8, 0) bohr, the upper one of two closed-shell solutions, 0.34 hartree above the lower one, which is reached from it with the second and third orbital exchanged. Lowest eigenvalue $-0.13$ hartree; accepted with the first warning alone, and equal to the elimination. A point that is no minimum repels the iteration of the SCF: from the exchanged orbitals binary32 does not reach it, and binary64 not with the kernels Sandybridge and Prescott. The test therefore starts at the point, with its occupied orbitals from a run in binary128 as numbers in the program; they are a start and no reference.
+
+*OH, null vector* $\mathbf l$ from the matrix of the test, core 0 and 1, symmetry on and off, GCC with the kernel Zen. The outcomes with an added component depend on rounding and are recorded, not required. The table was made with the limit of 100 steps; with 200 the numbers of solved runs are the same (GCC Release, kernel Zen):
+
+| | binary32 | binary64 | binary128 |
+| --- | ---: | ---: | ---: |
+| Eigenvalue; the next one | 6e-7; 0.23 | 1e-15; 0.23 | 4e-34; 0.23 |
+| $\lvert\mathbf l^{T}\mathbf y\rvert$ | up to 1.6e-10 | up to 2.4e-19 | up to 8.3e-38 |
+| Component of $4\lVert\mathbf l\rVert_1\tau_{\mathrm R}$ added: solved | 3 of 4 | 3 of 4 | 2 of 4 |
+| Of $1024\lVert\mathbf l\rVert_1\tau_{\mathrm R}$: solved | 0 of 4 | 2 of 4 | 0 of 4 |
+
+Every accepted solution with an added component has multipliers from 300 to $3\cdot10^{9}$ and the second warning; the others end with "did not reach the threshold" or at the limit of the steps. $\mathbf z+\mathbf l$ gives another density and fulfils the same relation. All conditions of the plan hold.
+
+<a id="part-b-calibration"></a>
+**Calibrations.** [`measure_response`](../../apps/scf/tests/measure_response.cpp), GCC with all types, for the RHF and UHF inputs of M5 and M6 and the five molecules above, symmetry as in the input or on and off, 256 bits for MPFR. All numbers were measured with the default limit of 100 steps that the code had then; none of the solved runs was near it but TiO with 512 bits, so that the limit of 200 changes none of them. Missing entries: the SCF of these cases does not converge or refuses the overlap in binary32. Inputs that give the same calculation are listed once.
+
+Steps and recomputed residual $s_z$ with the default threshold, $\tau_{\mathrm R}$ = 5.1e-5, 1.5e-11, 4.1e-25 and 2.1e-57 hartree; largest elements between species over the types, in units of $e\operatorname{cond}_{\mathrm r}$.
+
+| Case | $K$ | binary32 | binary64 | binary128 | 256 bits | $\max\lvert z\rvert$ | $D$; $\Omega$ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Water, `water.xyz` (M5, M6) | 7 | 3; 2.2e-5 | 4; 6.3e-18 | 4; 4.5e-36 | 4; 3.4e-79 | 0.017 | 0.033; 2.2 |
+| the same, one frozen | 7 | 3; 3.5e-5 | 4; 7.8e-18 | 4; 6.0e-36 | 4; 5.4e-79 | 0.017 | 0.032; 2.2 |
+| Water, minimum (M5) | 7 | 3; 1.2e-5 | 4; 6.9e-18 | 4; 4.5e-36 | 4; 5.4e-79 | 0.018 | 0.032; 1.1 |
+| Methane | 9 | 2; 8.1e-6 | 3; 1.7e-18 | 3; 7.5e-37 | 3; 6.7e-80 | 4.9e-4 | 0.048; 1.4 |
+| H2 | 2 | 0; 8.4e-10 | 0; 5.4e-17 | 0; 3.5e-35 | 0; 2.0e-78 | 0 | 9.5e-4; 0.049 |
+| H4, one mode dropped | 4 | – | 2; 1.8e-13 | 2; 3.6e-31 | 2; 9.0e-74 | 9.7e-3 | 0; 0 |
+| the same, symmetry off | 4 | – | 2; 4.3e-13 | 2; 9.1e-31 | 2; 3.1e-74 | 9.7e-3 | – |
+| H4, nearly dependent | 4 | – | 4; 9.4e-12 | 4; 6.0e-30 | 4; 5.1e-73 | 0.021 | 0; 0 |
+| H6, cc-pVDZ | 30 | – | 10; 1.3e-12 | 19; 1.5e-26 | 22; 2.8e-75 | 0.015 | 0.079; 0.025 |
+| H | 1 | 0; 0 | 0; 0 | 0; 0 | 0; 0 | 0 | 0; 0 |
+| Li | 5 | 1; 5.8e-11 | 1; 0 | 1; 9.4e-38 | 1; 8.4e-81 | 4.6e-4 | 0; 0 |
+| OH, `oh.xyz` (M5, M6) | 6 | 4; 2.6e-5 | 6; 2.6e-18 | 6; 7.5e-37 | 6; 1.3e-79 | 9.5e-3 | 5.7e-9; 1.4e-5 |
+| the same, symmetry off | 6 | 4; 2.6e-5 | 6; 3.5e-18 | 6; 3.0e-36 | 6; 3.0e-79 | 9.5e-3 | – |
+| OH, minimum (M5) | 6 | 4; 3.3e-5 | 6; 2.6e-18 | 6; 3.8e-36 | 6; 6.7e-80 | 0.012 | 3.7e-9; 2.4e-6 |
+| O2 with occupations (M6) | 10 | 3; 5.6e-7 | 4; 1.6e-17 | 4; 5.5e-36 | 4; 1.7e-78 | 0.02 | 0.18; 47 |
+| Water of the tests | 7 | 3; 3.5e-5 | 4; 6.7e-18 | 4; 6.0e-36 | 4; 2.7e-79 | 0.017 | 0.031; 1.4 |
+| Water of the tests, symmetry off | 7 | 3; 3.5e-5 | 4; 2.6e-17 | 4; 5.3e-36 | 4; 6.1e-79 | 0.017 | – |
+| Ammonia | 8 | 3; 4.4e-6 | 9; 3.7e-13 | 15; 8.3e-36 | 15; 3.7e-79 | 0.012 | 0; 0 |
+| Ammonia, symmetry off | 8 | 3; 4.4e-6 | 9; 3.7e-13 | 15; 8.3e-36 | 15; 7.3e-79 | 0.012 | – |
+| OH of the tests | 6 | 4; 2.3e-5 | 6; 2.6e-18 | 6; 3.0e-36 | 6; 3.4e-79 | 8.8e-3 | 5.9e-3; 0.44 |
+| OH of the tests, symmetry off | 6 | 4; 2.3e-5 | 6; 3.5e-18 | 6; 3.0e-36 | 6; 2.4e-79 | 8.8e-3 | – |
+| O2 | 10 | 4; 1.3e-6 | 6; 6.6e-18 | 6; 9.0e-36 | 6; 5.4e-79 | 0.028 | 0.14; 24 |
+| O2, symmetry off | 10 | 5; 3.0e-6 | 6; 6.8e-12 | 6; 6.1e-30 | 6; 6.0e-71 | 0.028 | – |
+| NH2 | 7 | 4; 1.5e-5 | 9; 8.7e-19 | 9; 1.5e-36 | 9; 2.0e-79 | 3.7e-3 | 0.036; 1.5 |
+| NH2, symmetry off | 7 | 4; 1.5e-5 | 9; 3.2e-14 | 9; 2.7e-31 | 9; 6.6e-73 | 3.7e-3 | – |
+
+**Wider cases**, added after the review, which had missed them. The generator [`response-calibration.py`](../../tools/reference/response-calibration.py) holds the parameters of every geometry and basis; the groups are its `chain`, `modes`, `anions`, `open` and `cores`. It runs `measure_response` and prints the table; the first argument is the program, the second a new directory. A *set* is one s and one p function for each atom beside 6-31G, each with a third of the exponent before, a rule made for this purpose and no published basis set. STO-3G for the last sixteen, inline shells for H4 and H6; frozen cores: the usual ones for the anions and open shells.
+Steps and $s_z$ as above; "–": SCF or MP2 refuses the case in this type, for the metals and heavy atoms in binary32 mostly by the gate of the MP2 gap; empty: not run, for the time it takes. The other columns are those of binary64, or of the next wider type that has a result, else of binary32; the chains with 0.12 and 0.06 drop a mode in binary32 only. * two cycles; † did not reach the threshold.
+
+| Case | $K$; dropped; $\operatorname{cond}_{\mathrm r}$ | Smallest gap; below 0.1, 0.3 | binary32 | binary64 | binary128 | 256 bits | $\max\lvert z\rvert$ | Lowest eigenvalue; nearest to zero | Steps for $m_0$ |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| H4, one s of exponent 0.25 | 4; 0; 7.3e4 | 0.76; 0, 0 | – | 5*; 4.1e-12 | 4; 3.8e-29 | 4; 4.7e-73 | 0.022 | 0.63; 0.63 | 5/5/5/5/5† |
+| H4, one s of exponent 0.2 | 4; 0; 1.4e5 | 0.66; 0, 0 | – | – | 4; 1.3e-28 |  | 0.023 | 0.54; 0.54 | same |
+| H4, one s of exponent 0.15 | 4; 0; 3.4e5 | 0.56; 0, 0 | – | – | 4; 2.1e-27 | 4; 1.0e-70 | 0.024 | 0.44; 0.44 | same |
+| H4, one s of exponent 0.12 | 4; 0; 6.8e5 | 0.50; 0, 0 | 1; 1.3e-5 | – | 4; 1.2e-26 |  | 0.024 | 0.38; 0.38 | same |
+| H4, one s of exponent 0.1 | 4; 0; 1.2e6 | 0.45; 0, 0 | – | – | 4; 1.6e-26 | 4; 1.7e-69 | 0.023 | 0.34; 0.34 | same |
+| H4, one s of exponent 0.08 | 4; 0; 2.3e6 | 0.41; 0, 0 | – | – | 4; 3.6e-26 |  | 0.022 | 0.30; 0.30 | same |
+| H4, one s of exponent 0.06 | 4; 0; 5.5e6 | 0.35; 0, 0 | **refused** | – | – | 4; 4.4e-69 | 0.020 | 0.26; 0.26 | same |
+| H6, two s, cutoff 0.0001 | 12; 1; 2.9e4 | 0.44; 0, 0 | 3; 3.4e-5 | 9; 1.1e-12 | 12; 4.0e-25 | 24; 1.5e-76 | 0.027 | 0.28; 0.28 | 9/9/9/9/11 |
+| H6, two s, cutoff 0.001 | 12; 2; 980 | 0.43; 0, 0 | 3; 3.4e-5 | 9; 8.8e-13 | 12; 6.1e-28 | 21; 1.6e-78 | 0.028 | 0.28; 0.28 | 9/9/9/9/10 |
+| H6, two s, cutoff 0.01 | 12; 3; 160 | 0.48; 0, 0 | 3; 3.4e-5 | 8; 5.1e-12 | 11; 6.5e-27 | 18; 2.2e-78 | 0.027 | 0.29; 0.29 | 8/8/8/8/9 |
+| Water, 2 sets, cutoff 0.001 | 37; 3; 2.0e3 | 0.53; 0, 0 | 4; 4.9e-5 | 12; 2.6e-12 | 24; 1.4e-25 |  | 0.038 | 0.32; 0.32 | 12/12/12/12/15 |
+| Water, 2 sets, cutoff 0.01 | 37; 5; 540 | 0.53; 0, 0 | 4; 4.1e-5 | 12; 2.6e-12 | 24; 1.3e-25 |  | 0.038 | 0.32; 0.32 | 12/12/12/12/15 |
+| Water, 2 sets, cutoff 0.05 | 37; 11; 130 | 0.53; 0, 0 | 5; 1.9e-5 | 12; 1.3e-12 | 24; 3.8e-26 |  | 0.041 | 0.33; 0.33 | 12/12/12/12/15 |
+| H⁻, 1 set | 6; 0; 20 | 0.36; 0, 0 | 2; 3.7e-9 | 2; 3.5e-18 | 2; 7.5e-36 | 2; 2.7e-79 | 0.027 | 0.21; 0.21 | same |
+| H⁻, 2 sets | 10; 0; 53 | 0.20; 0, 4 | 3; 4.7e-9 | 3; 8.7e-18 | 3; 6.0e-36 | 3; 5.4e-79 | 0.077 | 0.094; 0.094 | same |
+| F⁻, 1 set | 13; 0; 29 | 0.76; 0, 0 | 4; 1.3e-5 | 6; 2.1e-17 | 6; 2.7e-35 | 6; 2.4e-78 | 0.056 | 0.43; 0.43 | same |
+| F⁻, 2 sets | 17; 0; 69 | 0.45; 0, 0 | 5; 8.8e-7 | 8; 3.4e-12 | 9; 5.5e-35 | 9; 5.1e-78 | 0.071 | 0.25; 0.25 | 8/8/8/8/9 |
+| OH⁻, 1 set | 19; 0; 610 | 0.37; 0, 0 | 6; 6.6e-6 | 12; 5.5e-12 | 24; 5.8e-27 | 27; 1.8e-76 | 0.11 | 0.16; 0.16 | 12/12/12/12/16 |
+| OH⁻, 2 sets | 27; 0; 7.2e3 | 0.24; 0, 8 | 6; 1.5e-5 | 12; 9.9e-12 | 25; 2.9e-25 |  | 0.083 | 0.13; 0.13 | 12/12/12/13/22 |
+| CN⁻, 1 set | 26; 0; 2.7e3 | 0.48; 0, 0 | 5; 3.7e-5 | 13; 4.9e-12 | 26; 1.2e-25 |  | 0.083 | 0.22; 0.22 | 13/13/13/13/18 |
+| CN⁻, 2 sets | 34; 0; 1.4e4 | 0.32; 0, 0 | 5; 4.1e-5 | 13; 5.8e-12 | 27; 8.3e-26 |  | 0.085 | 0.21; 0.21 | 13/13/13/13/22 |
+| Li⁻, 1 set | 13; 0; 76 | 0.12; 0, 7 | 2; 2.2e-5 | 4; 1.6e-18 | 4; 6.2e-36 | 4; 3.8e-79 | 0.034 | 0.055; 0.055 | same |
+| Li⁻, 2 sets | 17; 0; 140 | 0.076; 4, 11 | 2; 2.3e-5 | 6; 3.5e-18 | 6; 2.0e-36 | 6; 4.4e-79 | 0.031 | 0.026; 0.026 | same |
+| Na⁻, 1 set | 17; 0; 57 | 0.11; 0, 7 | – | 7; 1.4e-12 | 9; 2.3e-36 | 9; 3.9e-79 | 0.033 | 0.043; 0.043 | 7/7/7/7/8 |
+| Na⁻, 2 sets | 21; 0; 110 | 0.065; 4, 11 | – | 8; 5.4e-12 | 13; 5.9e-36 | 13; 1.3e-69 | 0.030 | 0.021; 0.021 | 8/8/8/9/10 |
+| Li2⁻, UHF, 1 set | 26; 0; 8.7e3 | 0.13; 0, 38 | 4; 3.3e-5 | 13; 5.9e-12 | 26; 4.8e-26 |  | 0.094 | 0.020; 0.020 | 13/13/13/17/26 |
+| Li2⁻, UHF, 2 sets | 34; 0; 2.3e5 | 0.084; 6, 61 | – | 14; 1.3e-11 | – |  | 0.090 | 0.020; 0.020 | 14/14/14/22/32 |
+| Na2⁻, UHF, 1 set | 34; 0; 9.8e3 | 0.12; 0, 43 | 4; 4.5e-5 | 14; 9.4e-12 | 28; 3.8e-25 |  | 0.11 | 0.018; 0.018 | 14/14/14/20/30 |
+| Na2⁻, UHF, 2 sets | 42; 0; 2.7e5 | 0.072; 9, 67 | – | 16; 2.8e-12 | 31; 3.6e-25 |  | 0.11 | 0.018; 0.018 | 15/15/16/24/36 |
+| O2⁻, UHF, 1 set | 26; 0; 2.3e3 | 0.32; 0, 0 | 5; 3.8e-5 | 13; 1.8e-12 | 26; 1.0e-25 |  | 0.033 | -0.18; 1.6e-3 | 13/13/13/13/15 |
+| O2⁻, UHF, 2 sets | 34; 0; 6.8e4 | 0.27; 0, 4 | – | 13; 1.2e-11 | 27; 1.2e-25 |  | 0.038 | -0.18; 1.4e-3 | 13/13/13/13/19 |
+| Cr, septet | 18; 0; 3.3 | 0.31; 0, 0 | – | 6; 3.9e-13 | 7; 1.5e-36 | 7; 2.7e-79 | 5.8e-3 | -0.13; -0.086 | same |
+| Fe, quintet | 18; 0; 3.1 | 0.11; 0, 6 | – | 7; 4.1e-12 | 12; 1.4e-35 | 12; 9.2e-68 | 3.0e-3 | -0.27; 7.9e-15 | same |
+| TiO, triplet | 23; 0; 8.6 | 0.35; 0, 0 | – | 23; 4.3e-12 | 38; 2.0e-25 | 63; 5.5e-58 | 0.16 | 1.1e-12; 1.1e-12 | 23/23/23/23/28 |
+| VO, quartet | 23; 0; 7.0 | 0.43; 0, 0 | – | 19; 3.9e-12 | 31; 2.3e-25 | 48; 2.1e-57 | 0.21 | -0.067; -0.011 | 19/19/19/19/21 |
+| FeO, quintet | 23; 0; 5.2 | 0.43; 0, 0 | – | 18; 5.3e-12 | 31; 1.1e-25 | 45; 7.5e-59 | 0.26 | 7.9e-3; 7.9e-3 | 18/18/18/18/22 |
+| CrH, sextet | 19; 0; 5.5 | 0.42; 0, 0 | – | 13; 1.3e-11 | 24; 1.1e-25 | 33; 2.3e-77 | 0.045 | -9.0e-3; -3.0e-15 | 13/13/13/13/15 |
+| Ti2, triplet | 36; 0; 78 | 0.29; 0, 1 | – | 25; 5.5e-12 | 37; 1.4e-25 |  | 0.13 | -2.7e-3; 4.3e-12 | 25/25/25/25/31 |
+| CN, doublet | 10; 0; 12 | 0.61; 0, 0 | 6; 4.2e-5 | – | – |  | 0.28 | 0.15; 0.15 | 6/6/6/6/7 |
+| B2, triplet | 10; 0; 7.8 | 0.36; 0, 0 | 5; 6.7e-6 | 8; 1.8e-15 | 8; 3.9e-34 | 8; 8.8e-77 | 0.16 | -0.19; 0.029 | same |
+| HCl, 5 frozen | 10; 0; 4.7 | 0.83; 0, 0 | 3; 4.4e-7 | 5; 1.7e-18 | 5; 7.5e-37 | 5; 4.0e-79 | 0.014 | 0.47; 0.47 | same |
+| SiH4, 5 | 13; 0; 6.6 | 0.94; 0, 0 | 3; 4.0e-6 | 5; 3.5e-18 | 5; 4.5e-36 | 5; 1.7e-79 | 7.9e-3 | 0.67; 0.67 | same |
+| HBr, 14 | 19; 0; 4.5 | 0.73; 0, 0 | – | 6; 5.6e-12 | 8; 3.0e-36 | 8; 1.3e-79 | 0.012 | 0.42; 0.42 | same |
+| Cl2, 10 | 18; 0; 3.6 | 0.54; 0, 0 | 2; 4.3e-6 | 4; 4.0e-18 | 4; 4.5e-36 | 4; 6.7e-79 | 0.018 | 0.21; 0.21 | same |
+| HI, 23 | 28; 0; 5.5 | 0.63; 0, 0 | – | 7; 1.1e-14 | 11; 1.5e-36 |  | 0.012 | 0.37; 0.37 | same |
+| Br2, 28 | 36; 0; 3.7 | 0.48; 0, 0 | – | 6; 7.0e-15 | 7; 3.0e-36 |  | 0.018 | 0.19; 0.19 | same |
+| SeH, doublet, 14 | 19; 0; 4.5 | 0.39; 0, 0 | – | 9; 6.8e-12 | 18; 2.8e-26 | 21; 2.7e-79 | 8.6e-3 | 2.3e-15; 2.3e-15 | same |
+
+1. *$m_0$.* In the first table the steps are the same for 0.01, 0.03, 0.1, 0.3 and 1 hartree in every case and type, except for O2 without symmetry in binary32 (4 in place of 5 with 1 hartree): almost every gap is larger. The wider cases have gaps below the floor, and there it matters: with diffuse functions 0.3 hartree costs up to 60 % more steps than 0.1 (Li2⁻, Na2⁻) and 1 hartree about twice as many; the first H4 chain in binary64 does not reach the threshold with 1 hartree. 0.01, 0.03 and 0.1 differ by one step at most, also in the types that the table does not show.
+   **Final: 0.1 hartree** ([owner decision](../design/mp2-gradients.md#response-settings) of 2026-12-27). These runs do not distinguish it from 0.01; larger values are worse. No case has more than nine gaps below 0.1 hartree.
+2. *Default threshold.* Reached in every run of both tables **with one exception**; for the numbers of steps see item 4. The exception is H4 with one s function of exponent 0.06 in binary32: one mode dropped, $\operatorname{cond}_{\mathrm r}=8\cdot10^{3}$. Its SCF converges, but the residual of the response does not reach the threshold of 5.1e-5. With $m_0=0.1$ hartree it stays at 1.9e-4 for each of the five limits of the steps; in the other sweep, over $m_0$, it is 1.9e-4 for 0.01, 0.03, 0.1 and 0.3 hartree and 2.3e-4 for 1 hartree. Each of these runs stops after 3 steps, and the module ends with the error "did not reach the threshold". The first version of this record said that the SCF always fails first; it had not tried binary32 there. In binary64 and binary128 that was so in these seven chains.
+   Near the limit are also H4 with a condition number of $4\cdot10^{4}$ in binary64 (first table; 9.4e-12 of 1.5e-11, where the smallest residual seen is about 6e-12) and the chain with $7\cdot10^{4}$, which needs a second cycle.
+   **Final: unchanged,** $8e^{3/4}$ hartree ([owner decision](../design/mp2-gradients.md#response-settings) of 2026-12-27). The [plan](#calibration-b) raises it only if a correct run cannot reach it, and then for all types. One nearly dependent basis in binary32, refused with a clear error, is no good reason to loosen every run by a factor of four or more. By the same decision this case **stays an error**.
+3. *Resolution.* Known null vectors: OH, O2; known negative eigenvalues: O2 ($-0.030$ with the occupations of M6, $-0.26$), NH2 ($-0.094$). For $\mathbf y$ itself and for $\mathbf y$ with a component as large as itself along the vector, with $\tau_{\mathrm S}/m_0$, the 16th and the 256th part of it and zero:
+   - a negative eigenvalue that is visited is reported as such in every type with every resolution, and never as nearly singular; the wider and the stretched cases agree;
+   - no matrix without a negative eigenvalue was reported to have one, also where the computed eigenvalue of its null vector is negative ($-7\cdot10^{-16}$): the part $64ek$ of the gate is enough for that. If the matrix has a negative eigenvalue elsewhere, as N2, the many steps along the null vector can find it;
+   - a null vector that is visited is reported in binary32 always, in the wider types more often with the larger resolutions; for OH in binary64 only $\tau_{\mathrm S}/m_0$ finds it in every case, and with 256 bits none does. These runs are not solved. The accepted ones of the table for OH above all have the flag.
+
+   **Final: unchanged,** $\tau_{\mathrm S}/m_0$ ([owner decision](../design/mp2-gradients.md#response-settings) of 2026-12-27). The [stress case](#part-b-stress) shows what the flag does not see.
+4. *Limit of the steps.* With the default threshold and with a fourth to a $4^{8}$th part of it, for 25, 50, 100, 200 and 400 steps on the same data. In the first table every solved run needs at most 31 steps. The wider cases need more, and more with every digit that is asked for: TiO 23 steps in binary64, 38 in binary128, 63 with 256 bits and 81 with 512; VO 19, 31, 48 and 52; with a $4^{8}$th part of the default at most 30 in binary64, 43 in binary128 and 65 with 256 bits. In binary32 no run reaches this part; the solved ones with a larger part need at most 11. With 512 bits only TiO, VO and B2 were run: 81, 53 and 8 steps with the $4^{8}$th part. A limit of 25 or 50 would refuse correct runs.
+   A run that is not solved with 100 steps or more ended with `no_progress` in every case of both tables, with a residual near the smallest one observed for this case, so that the limit is not what ends them: in the first table after 3 to 65 steps with 9e-10 to 6e-9 in binary32 with an asked 3e-9 or 8e-10, and in binary64 5e-13 to 2e-12 (H4, one mode dropped), 6e-12 to 1.6e-11 (H4, nearly dependent) and 2e-13 to 4e-13 (H6) with a fourth of the default or less, each the residual of the last cycle.
+   The [loss of the solution](linalg.md#solver-out-of-reach) that made this calibration necessary was not seen here. It is seen with a component along a null vector, where up to 100 steps are used in vain.
+   **Final: 200 in place of 100** ([owner decision](../design/mp2-gradients.md#response-settings) of 2026-12-27), in the code since then. 100 was enough in every run, but with a factor of 1.2 only for a molecule of two atoms with 512 bits, and larger metal compounds were not run. The higher limit changes no run that is solved; one that is never solved can take twice as long. The first version of this record proposed 100 from a margin of three, without metals.
+5. *Elements between inequivalent species*, columns $D$ and $\Omega$ of the first table: at most 0.18 and 47 times $e\operatorname{cond}_{\mathrm r}$, both for O2. In the wider cases at most 3.1 (B2) and 450 (Br2), except for Ti2 in binary128 with $2\cdot10^{6}$ and $6\cdot10^{6}$, that is 3e-26 and 9e-26. Its matrix has a null vector, and the accepted residual of 1.4e-25, far above the rounding, probably leaves a part along it. In the stretched molecules they reach about $10^{3}$ times, since the inverse of $\mathbf A$ multiplies the rounding of $\mathbf y$. No limit is stated.
+
+<a id="part-b-stretched"></a>
+**Stretched and distorted closed shells**, binary64, STO-3G, group `stretched` of the generator: 195 inputs, 186 with a result. h4-5, water-3 and beh2-6 end in the SCF with forbidden symmetry blocks, z5, z12, z13, z18, z21 and z29 without convergence.
+
+| Molecules | Inputs; results | Steps | $\max\lvert z\rvert$ | Negative eigenvalue | Warned | Other steps with $m_0=1$ |
+| --- | --- | ---: | ---: | --- | ---: | ---: |
+| N2, 2 to 6 bohr | 7; 7 | 4 | 0.13 | 7, $-0.38$ to $-0.017$ | 0 | 0 |
+| LiH, 3 to 9 | 7; 7 | 4 | 0.41 | 0 | 0 | 0 |
+| H4 chain, 1.7 to 5 | 7; 6 | 2 | 0.18 | 0 | 0 | 0 |
+| Water, 1 to 3 times | 5; 4 | 4 | 0.84 | 0 | 0 | 0 |
+| C2, 2.5 to 6 | 6; 6 | 4 | 0.26 | 6, $-0.34$ to $-0.020$ | 0 | 0 |
+| BeH2, 2.5 to 6 | 5; 4 | 3 | 0.13 | 0 | 0 | 0 |
+| H4 square, 1.8 to 4 | 6; 6 | 1 | 0.45 | 6, $-0.18$ to $-0.13$ | 0 | 0 |
+| F2, 2.4 to 4 | 6; 6 | 2 | 0.22 | 2, $-0.11$ and $-0.049$ | 0 | 0 |
+| O3, 2.4 to 4 | 6; 6 | 11 | 1.1 | 2, $-0.23$ and $-0.15$ | 0 | 2 |
+| H4 near a square, distorted, q0 to q59 | 60; 60 | 4 | 0.27 | q53, $-0.22$ | 1 | 0 |
+| O3, distorted, z0 to z39 | 40; 34 | 15 to 19 | 17 | 26, $-0.20$ to $-2\cdot10^{-5}$ | 8 | 33 |
+| H4 near a line, distorted, h0 to h39 | 40; 40 | 4 | 0.25 | 0 | 0 | 0 |
+
+The steps are the same from 0.01 to 0.3 hartree everywhere; with 1 hartree 33 inputs need one to three more and two one less. 50 of the 186 solutions are no minimum and 9 are reported: q53, z4, z7, z10, z15, z17, z26, z28 and z31. Of the wider cases Cr, Fe, VO, CrH, Ti2, B2 and O2⁻ have a negative eigenvalue, down to $-0.27$ hartree, and **none** is reported: symmetry keeps $\mathbf y$ away from the direction.
+
+*Not covered by any run:* molecules of more than 42 functions; more than nine gaps below 0.1 hartree, and any gap below 0.065; metals in binary32, which MP2 refuses, and any metal compound with more than two atoms; published diffuse basis sets; a core that is not the lowest orbitals of its spin (hand-made models of the tests only, since the reference freezes the lowest ones); several dropped modes together with a negative eigenvalue. The defaults are supported for the cases above and shown for no others.
+
+<a id="part-b-stress"></a>
+*Stress case.* H2 in 6-31G with UHF beyond the distance of 2.2513167 bohr at which its solution leaves that of RHF, [`measure_stretched_h2`](../../modules/response_gradient/tests/measure_stretched_h2.cpp). Measured again after the review: the first version compared $D$ and called the difference an error of $\mathbf z$. One GCC Release build, kernel Zen.
+
+- *Error of the solver:* largest difference of $\hat{\mathbf z}$ from the solution by elimination **of the same data** with guard digits. This is an error against a reference.
+- *Differences from the next wider type* are no errors: each type has its own SCF result, and the wider run is no reference where its own solution is uncertain. $\mathbf z$ is compared after the signs of the orbitals and the names of the spins were matched by the overlap $c^{T}Sc'$, which is above 0.997 for every pair. For binary128 the next type has 256 bits.
+
+| Beyond, bohr | Type | $S^2$ | $r_{\mathrm F}$ | Lowest eigenvalue of $\mathbf A$; of $M^{-1/2}\mathbf AM^{-1/2}$ | $\max\lvert\hat z\rvert$ | Error of the solver | Difference from the next wider type in $\mathbf z$; $D$; $E_{\mathrm{raw}}$; $E_{\mathrm{rc}}$ |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| 1 | binary32 | 0.79 | 3.8e-5 | 0.26; 0.42 | 0.023 | 6.1e-9 | 3.7e-5; 1.6e-5; 3.6e-6; 2.9e-7 |
+| 1 | binary64 | 0.79 | 3.5e-12 | 0.26; 0.42 | 0.023 | 8.3e-18 | 3.7e-12; 1.6e-12; -3.5e-13; 2.5e-16 |
+| 1 | binary128 | 0.79 | 2.9e-25 | 0.26; 0.42 | 0.023 | 6.8e-36 | 2.8e-25; 1.2e-25; 2.7e-26; -2.0e-34 |
+| 0.10 | binary32 | 0.15 | 1.3e-5 | 0.044; 0.069 | 0.30 | 1.6e-7 | 1.2e-3; 7.4e-4; 1.8e-5; 3.8e-7 |
+| 0.10 | binary64 | 0.14 | 1.9e-12 | 0.044; 0.068 | 0.30 | 4.3e-16 | 1.8e-10; 1.1e-10; 2.6e-12; -7.7e-16 |
+| 0.10 | binary128 | 0.14 | 4.9e-33 | 0.044; 0.068 | 0.30 | 3.0e-34 | 4.2e-31; 2.6e-31; -6.2e-33; 1.1e-34 |
+| 0.010 | binary32 | 0.018 | 2.5e-5 | 5.9e-3; 9.1e-3 | 0.94 | 6.4e-6 | 0.16; 0.093; 1.2e-4; 8.5e-6 |
+| 0.010 | binary64 | 0.016 | 2.7e-12 | 4.7e-3; 7.2e-3 | 1.1 | 4.3e-14 | 2.3e-8; 1.3e-8; 1.3e-11; -2.4e-16 |
+| 0.010 | binary128 | 0.016 | 2.8e-31 | 4.7e-3; 7.2e-3 | 1.1 | 4.8e-33 | 2.3e-27; 1.4e-27; -1.4e-30; -2.4e-34 |
+| 1.0e-3 | binary32 | 8.6e-3 | 4.6e-5 | 3.7e-3; 5.6e-3 | 1.1 | 1.2e-6 | 2.5; 1.4; 3.1e-4; 9.1e-5 |
+| 1.0e-3 | binary64 | 1.6e-3 | 1.0e-11 | 4.7e-4; 7.3e-4 | 3.5 | 1.0e-12 | 8.3e-6; 4.7e-6; -1.6e-10; 1.6e-15 |
+| 1.0e-3 | binary128 | 1.6e-3 | 1.3e-29 | 4.7e-4; 7.3e-4 | 3.5 | 6.2e-31 | 1.1e-23; 6.2e-24; -2.1e-28; 5.0e-35 |
+| 1.0e-4 | binary32 | 4.5e-3 | 2.0e-5 | 2.0e-3; 3.1e-3 | 1.4 | 6.7e-5 | 9.8; 5.5; 1.9e-4; 6.2e-5 |
+| 1.0e-4 | binary64 | 1.6e-4 | 5.0e-12 | 4.7e-5; 7.3e-5 | 11 | 7.6e-11 | 4.1e-4; 2.3e-4; 2.5e-10; 5.3e-15 |
+| 1.0e-4 | binary128 | 1.6e-4 | 4.7e-26 | 4.7e-5; 7.3e-5 | 11 | 1.4e-29 | 3.9e-18; 2.2e-18; 2.4e-24; 5.4e-34 |
+| 1.0e-5 | binary32 | 4.4e-3 | 2.1e-5 | 2.0e-3; 3.1e-3 | 1.4 | 2.7e-6 | 34; 19; 1.9e-4; 6.5e-5 |
+| 1.0e-5 | binary64 | 1.6e-5 | 2.2e-12 | 4.7e-6; 7.3e-6 | 35 | 4.2e-9 | 0.013; 7.2e-3; 2.4e-10; 3.5e-14 |
+| 1.0e-5 | binary128 | 1.6e-5 | 2.4e-26 | 4.7e-6; 7.3e-6 | 35 | 2.2e-28 | 1.3e-16; 7.1e-17; -2.4e-24; 4.5e-34 |
+| 1.0e-6 | binary32 | 4.4e-3 | 2.1e-5 | 2.0e-3; 3.1e-3 | 1.4 | 5.5e-5 | 110; 62; 1.9e-4; 6.5e-5 |
+| 1.0e-6 | binary64 | 1.6e-6 | 4.3e-12 | 4.8e-7; 7.4e-7 | 110 | 4.2e-9 | 1.4; 0.78; 8.6e-10; 5.3e-12 |
+| 1.0e-6 | binary128 | 1.6e-6 | 4.6e-26 | 4.7e-7; 7.3e-7 | 110 | 7.3e-26 | 7.6e-15; 4.3e-15; 4.6e-24; -3.1e-32 |
+| 1.0e-7 | binary32 | 4.4e-3 | 2.1e-5 | 2.0e-3; 3.1e-3 | 1.4 | 7.1e-5 | 2.6e3; 1.5e3; 1.9e-4; 6.5e-5 |
+| 1.0e-7 | binary64 | 4.5e-8 | 1.3e-11 | -3.5e-9; -5.3e-9 | 2.6e3 | 1.8e-4 | 2.9e3; 1.7e3; -4.9e-9; -2.4e-8 |
+| 1.0e-7 | binary128 | 1.6e-7 | 5.6e-27 | 4.7e-8; 7.3e-8 | 350 | 1.5e-24 | 2.8e-14; 1.6e-14; 5.3e-25; -6.9e-33 |
+
+What the numbers say:
+
+- *The solver is not the problem.* Its error relative to $\max\lvert\hat z\rvert$ is at most about 6e-5 in binary32 and about 7.2e-8 in binary64, also with an eigenvalue of 5e-7 or below.
+- *The point of the SCF is.* In binary64 $\mathbf z$ differs from the wider type by $1.4$ of $110$ at an eigenvalue of 4.8e-7, eight orders more than the error of the solver, with $r_{\mathrm F}=4\cdot10^{-12}$. From 0.01 to $10^{-6}$ bohr the difference in binary64 lies between 0.07 and 0.2 times $r_{\mathrm F}/\lambda^{2}$ with the lowest eigenvalue $\lambda$, an observation in this series and no law. A small residual of the response says nothing about this part.
+- *Energies.* In binary64 $E_{\mathrm{rc}}$ differs from the wider type two to five orders less than $E_{\mathrm{raw}}$ down to $10^{-6}$ bohr; at $10^{-7}$ it differs more. In binary32 the gain is a factor of about 3 to about 50.
+- *Binary32* stops at one point from $10^{-4}$ bohr on, with $S^{2}=4.4\cdot10^{-3}$ and an eigenvalue of 2e-3, while $S^{2}$ of the wider types goes on falling. The large differences of these rows compare two different points and measure no accuracy of the response.
+- *Branch.* In binary128 and with 256 bits $S^{2}$ is 1.6 times the distance beyond the point, in bohr, from 0.01 down to $10^{-7}$: these runs are on the UHF solution throughout. The first version called the last ones "RHF", from a fixed limit on $S^{2}$, which was wrong. In binary64 at $10^{-7}$ bohr $S^{2}$ is 4.5e-8 in place of 1.6e-7 and the eigenvalue $-3.5\cdot10^{-9}$; which solution this run is near is **not** decided here.
+- *Flags.* No row has `near_singular`. The solver sees $M^{-1/2}\mathbf AM^{-1/2}$, whose lowest eigenvalue lies above the gate in every row with a positive one: 3e-3 against 5e-4 in binary32, 7e-7 against 1.5e-10 in binary64. The program prints an **estimate** of the gate, from the whole spectrum and all steps; the solver uses the Ritz values and the steps of one cycle. Here both are the resolution, the larger part. The missing flag is therefore correct by its definition, and it does not guard the accuracy of $D$: the resolution belongs to the rounding zeros of a symmetry. That it can never appear here is not shown. The negative eigenvalue of the last binary64 row lies beyond the gate, and the first warning is given.
+
+Nothing is fitted to this case.
+
+<a id="part-b-tests"></a>
+**Tests.** All are new unless said otherwise.
+
+| CTest | Content |
+| --- | --- |
+| [`response-fixture`](../../modules/response_gradient/tests/test_response.cpp), also with 256 and 512 bits in four parts each | The 28 models with plain and with compensated sums: the rows of the budgets; exact zeros without a gap and without a correlation part; exact symmetry; the closed shell in both forms; the two pairs with another $F$; the scales of this test against those of the file; the public call against its parts in all bits |
+| [`response-limits`](../../modules/response_gradient/tests/test_response_limits.cpp), also with 256 and 512 bits | Shapes and forms, for both spins where there are two, ROHF and each place of part B2 among them; copies cut by the core; infinities of both signs and a NaN in each kind of input, option and gate, with a second fault before and after it in the order; both gates on both sides and their order, a gate of zero with a gap and without one, with the bad pair at each place of three frozen and three active columns; a core that is not the lowest; the threshold that the solver gets, by whether a step is made; steps, checks, residual and the vector $\mathbf y-\mathbf A\mathbf z$ against a solution whose products are counted, once with a second cycle; $f_{ai}$ and $f_{ia}$ that differ; each outcome with its whole text; both warnings alone, together and absent; a smaller $\tau_{\mathrm S}$ that changes a flag; the preconditioner, also for levels in a wrong order; the sums of the caller; returned quantities that leave the range, each kind once; differences of levels at the end of the range, with an exact result up to it and a refusal beyond; frozen–active multipliers at the lower end, on both sides of the smallest number, for divisors at the end of the range and near one, both signs and spins, refused with MPFR and right within $e$ in the binary types |
+| [`response-hf-gradient`](../../modules/response_gradient/tests/test_response_energies.cpp), also with 256 and 512 bits; `response-order-256` | $\Omega$ against `hf_gradient` for the integrals and the determinant of two models at a residual; the orders of the energies |
+| [`response-*`](../../modules/response_gradient/tests/test_response_molecules.cpp) for five molecules, `singular` and `indefinite`, three types | As above |
+| `response-module-boundaries`, `response-reference` | Includes and links of the module; [`--check`](#oracle-b) of the fixture |
+| `scf-typed`, `scf-mpfr-512` (extended) | `two_electron_part`: its definition in integers without rounding, $F-h$, equal bits with `spin_fock` for $h=0$, a density of size $e^{2}$, both kinds of sums, shapes, numbers that are not finite |
+
+*Set after a result*, none of them a budget and none changed by the review: $4e$ for the last rounding of the inequality for OH; in the hand-made models of `response-limits` the error of $\mathbf z$ for a nearly singular element, which is a difference of two numbers near one, is allowed to grow with $\mathbf z$, and two such unknowns may need a further cycle.
+
+**Runs** before the review, selected by name (`response-*`, `scf-*`, `linalg-*`, `mp2-*`, `posthf-*`, `scf_gradient-*`, the scalar rules, the compile flags, the environment of the tests and both symbolic programs of part B); no whole suite and no `regression:*`:
+
+| Build | Passed | Longest new test |
+| --- | --- | --- |
+| GCC Debug with sanitizers, binary32 and binary64 | 104 of 104 | `response-o2-binary64`, 11 s |
+| Clang Release, binary32 and binary64 | 104 of 104 | `response-reference`, 3 s |
+| GCC Debug with sanitizers, all types | 173 of 173 | `response-o2-binary128`, 17 s; the parts of the fixture up to 15 s |
+| GCC Release, all types | 173 of 173 | `response-o2-binary128`, 7 s |
+
+After these runs the tests, but not the library, changed: the fixture with 256 and 512 bits, which had taken up to 120 s with sanitizers beside other work, was cut into four parts, H4 got its start, and an inequality its guard digits. `response-*`, `scf-typed`, `scf-mpfr-512`, `linalg-symmetric*` and the checks were run again in the four builds: 29, 29, 49 and 49 tests, all passed. No warning of a compiler, no skipped test. The tests of the response pass with the five kernels above in both Release builds, 235 runs.
+The runs after the corrections are [below](#part-b-review).
+
+<a id="part-b-mutations"></a>
+**Mutations** before the review. 171 faults, one at a time, each compiled apart and linked to the libraries of the GCC Release build with all types; 170 are found, among them every fault of the [plan](#mutations-b) for the response, taken apart into 29. Those for the solver belong to [step 1](linalg.md#solver-mutations).
+
+| Group | Faults | Found by |
+| --- | ---: | --- |
+| Plan: response over the active orbitals, $\Theta_{ia}$ of frozen $i$; $D_{mi}$ missing, without its 2, with the other sign, missing in $\mathbf y$ alone | 7 | Fixture in binary32 already; orders of the energies |
+| Signs in $\mathbf y$, factor 2 of $\bar G$ in $\mathbf y$, $\mathbf A\mathbf v$, $\mathcal X$ or everywhere; exchange of the other spin, Coulomb term of one spin | 8 | Fixture in binary32; orders of the energies, except for $\mathcal X$ |
+| $\mathcal M$: occupied columns only, projected, from $f$ | 3 | Fixture with a dropped mode |
+| $\Omega$: $\tfrac14(\mathcal X+\mathcal X^{T})$ of the whole $\mathcal X$, one triangle | 2 | Determinant with a residual: binary64 and wider types, as the plan foresees; without a correlation part also in binary32 |
+| Correction: half, with $D^{(0)}$, other sign | 3 | Orders of the energies; fixture |
+| Gate of $2(\epsilon_i-\epsilon_m)$, default for the applied $\tau_{\mathrm S}$, warnings missing or exchanged, $C^{T}\Omega C$ | 6 | `response-limits`; the last one also OH with symmetry |
+| Own: spins, offsets, triangles, factors, floor and sign of the preconditioner, kind of the sums, parts returned | 33 | Fixture, `response-limits` |
+| Own: reported values | 13 | Fixture, molecules, `response-limits`; one not found |
+| Own: thresholds, step limit, outcomes, both gates, order of the errors | 25 | `response-limits` |
+| Own: each test of a number of the input, of a result, and of a form left out | 64 | `response-limits` |
+| `scf::two_electron_part` | 7 | `scf-typed` |
+
+*Not found:* the ordinary product in place of the accurate one for $SC$ in the elements between species. The two differ by rounding, and these elements have no limit; the design prescribes the accurate one because of nearly dependent functions.
+
+Tests that were added because a fault had passed: levels in a wrong order for the preconditioner, a sum that only the compensated form keeps, a run whose number of steps needs the preconditioner, whole texts for results that are not finite, a wrong number of integrals and of labels that other conditions let pass. One line of the module was removed, a test of a number that is an element of the tested input.
+
+*Not shown:* the forces and the constants of the [noise](../design/mp2-gradients.md#gradient-noise), which need derivatives (part C); budgets for molecules with a dropped mode, which the [calibration](#part-b-calibration) runs but does not compare (the fixture has seven models with one or two); an exactly singular matrix, which no finite calculation has; equal bits on another computer.
+
+<a id="part-b-review"></a>
+**Review and corrections** (2026-12-27). Reviewer Pi, GPT 6.3 Astra; judge, who also made the corrections, Pi, Claude Opus 5.6, the model of the implementer, in another session. No human review; the [second review](#part-b-review-2) follows below. The reviewer derived the equations before reading the code and calculated $\mathbf y$, $\mathbf A$ and all results of two models with a program of its own: agreement within 6e-15. It rejected the step for the first row below. Every finding was reproduced with the old library before anything changed.
+
+| Finding | Correction |
+| --- | --- |
+| A frozen–active gap whose double overflows gave the multiplier **0** in place of 1/12 without an error. The search for the same fault found it also for a gap that is infinite itself, and an infinite $\epsilon_a-\epsilon_i$ accepted if $\mathbf y=0$ | Refused with `numerical_failure` before the solver. The design has the [rule and all places](../design/mp2-gradients.md#response-range) |
+| $-\infty$ as threshold, gap gate or limit of the orbital gradient was `internal_error` | `numerical_failure`, as NaN and $+\infty$ |
+| A core that cuts a copy of a species was accepted | `internal_error` with the labels; the design lists [what a view must fulfil](../design/mp2-gradients.md#response-views) |
+| Four planted faults passed all tests: requested in place of applied threshold in the solver, constant number of checks, gate of the first active column only, one place of part B2 | A test for each |
+| A fifth, $f_{ia}$ for $f_{ai}$ in the correction, is no fault for a symmetric $f$ | Symmetry of $f$ is an assumption up to rounding, not tested; which element is read is now stated and tested |
+| The stress case compared $D$, named it an error of $\mathbf z$, and named branches by a fixed limit | [Measured again](#part-b-stress); three statements were wrong and are replaced |
+| Classes of molecules missing in the calibration, inputs of the stretched ones not kept | [Generator and tables](#part-b-calibration); one statement on the threshold and one on $m_0$ were wrong and are replaced |
+
+*Ordinary results keep their bits.* All 28 models with both sums in five types and the five molecules in the binary types, symmetry on and off, with and without a core: every returned number of the old and the new library is the same, sign of zero included, 280 and 60 calls. `scf` and `linalg` did not change, so that no program was run again.
+
+*Tests.* One evaluation of the last step now serves the comparison with the public call, the reported values and $\mathcal X-\mathcal X^{T}$, where three were made. In the test for OH only the two ways in which the solver gives up count as an outcome; any other error fails.
+
+*Runs.* `response-*`, `scf-*`, `linalg-*` and the checks of scalar rules, compile flags and environment by name: 55 of 55 in GCC Debug with sanitizers and in Clang Release (binary32 and binary64), 94 of 94 in GCC Debug with sanitizers and in GCC Release with all types. A few tests changed once more while these ran; without the `scf` programs, whose code did not change, 37, 37, 57 and 57 tests passed again after the last change. The longest new test takes 18 s. The tests of the response pass with the kernels Haswell, Zen, Sandybridge, Nehalem and Prescott in both Release builds, 265 runs. The fixture test prints the same shares of the budgets as before. No whole suite and no `regression:*`.
+
+*Mutations.* 223 faults: the 171 above, the 30 of the reviewer and 22 in the corrected lines. 222 are found, the five that had survived among them. Not found is the same one as before.
+
+<a id="part-b-review-2"></a>
+**Second review and corrections** (2026-12-27). Reviewer again Pi, GPT 6.3 Astra; judged and corrected by Pi, Claude Opus 5.6, the model of the implementer, in a further session. No human review. The reviewer found all earlier findings closed and rejected the step for the first row. After this round there was no further review.
+
+| Finding | Correction |
+| --- | --- |
+| The design allowed every multiplier $D_{mi}$ that is lost to underflow, with an argument that holds only for types with subnormal numbers. With MPFR the smallest number times the largest one is about $\tfrac12$. Reproduced with 256 and 512 bits: levels 0 and $L/4$, $\Theta_{mi}=\tfrac1{16}$, $\tfrac18$ and $\tfrac3{16}$ gave $\Omega_{\mathrm c}$ = 0.016, 0.094 and 0.109 in place of 0.031, 0.063 and 0.094, the first by a multiplier of zero, the others by one rounded up | Refused with `numerical_failure`, by an exact comparison before the division and without a new threshold. The design says for each quotient [what an underflow does](../design/mp2-gradients.md#response-range), and where the convention for lost products ends |
+| A gate of zero for the gap was not tested | Test with a gap and with equal levels |
+| Wording and rounding of the stress case and of the calibration; the residual of H4 for all values of $m_0$ | Corrected in place; `measure_response` prints this residual |
+
+The same construction in the binary types gives $\Omega_{\mathrm c}$ within $e$ and is not refused. For one occupied–virtual pair with such levels and an element of $\mathbf z$ below the smallest number, MPFR ends with "did not reach the threshold": the recomputed residual sees it.
+
+*Decisions of the owner* of the same day: the four [settings](../design/mp2-gradients.md#response-settings) with 200 steps are final, the refused H4 in binary32 stays an error, M10 has no test of stability.
+
+*Ordinary results keep their bits,* the limit of 200 steps included: the 340 calls named above, old library against new, every returned number equal. `scf` and `linalg` did not change.
+
+*Runs.* `response-*`, `scf-typed`, `scf-mpfr-512`, `linalg-*` and the checks by name: 37 of 37 in GCC Debug with sanitizers and in Clang Release (binary32 and binary64), 58 of 58 in GCC Debug with sanitizers and in GCC Release with all types. New is `response-limits-256`. With the five kernels in both Release builds 270 runs of the response pass. No whole suite and no `regression:*`.
+
+*Mutations.* 241 faults: the 223 above and 18 in the lines of this round, among them the one that the reviewer had planted without being found, a gate of zero that is refused. 240 are found; not found is the same one as before.
 
 <a id="part-b2"></a>
 ## Part B2: orbital response (ROHF)

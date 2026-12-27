@@ -1,6 +1,6 @@
 # Orbital response, relaxed density and energy-weighted density
 
-M10, part B, for **RHF and UHF**. Proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; not implemented, acceptance by the owner open. See the [derivation](../../derivations/gradients/orbital-response.md), the
+M10, part B, for **RHF and UHF**. Proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; implemented on 2026-12-27 in [`response_gradient`](../../../modules/response_gradient/include/mahoqc/response_gradient/response_gradient.hpp) ([results](../../verification/mp2-gradients.md#part-b-results)), acceptance by the owner open. See the [derivation](../../derivations/gradients/orbital-response.md), the
 [notation](../notation.md#m10-response-notation), the [design](../../design/mp2-gradients.md#response), the [verification plan](../../verification/mp2-gradients.md#part-b) and the [notes](../../notes/mp2/m10-mp2-gradients-notes.md#gradient-sources).
 Energies are in hartree.
 

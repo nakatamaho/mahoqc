@@ -318,6 +318,25 @@ jobs:
             --require linalg-symmetric_solver
             --require linalg-symmetric_solver-hostile-environment
             --require linalg-symmetric_solver-reference
+            --require response-fixture
+            --require response-limits
+            --require response-hf-gradient
+            --require response-module-boundaries
+            --require response-reference
+            --require response-water-binary32
+            --require response-ammonia-binary32
+            --require response-oh-binary32
+            --require response-o2-binary32
+            --require response-nh2-binary32
+            --require response-singular-binary32
+            --require response-indefinite-binary32
+            --require response-water-binary64
+            --require response-ammonia-binary64
+            --require response-oh-binary64
+            --require response-o2-binary64
+            --require response-nh2-binary64
+            --require response-singular-binary64
+            --require response-indefinite-binary64
             --require sample:ci-casci-water
             --require sample:ci-cis-water
             --require sample:ci-cisd-water
@@ -623,6 +642,26 @@ jobs:
           --require mp2-densities-oh-mpfr
           --require mp2-densities-o2-mpfr
           --require mp2-densities-nh2-mpfr
+          --require response-fixture-256-0
+          --require response-fixture-256-1
+          --require response-fixture-256-2
+          --require response-fixture-256-3
+          --require response-fixture-512-0
+          --require response-fixture-512-1
+          --require response-fixture-512-2
+          --require response-fixture-512-3
+          --require response-hf-gradient-256
+          --require response-hf-gradient-512
+          --require response-limits-256
+          --require response-limits-512
+          --require response-order-256
+          --require response-water-binary128
+          --require response-ammonia-binary128
+          --require response-oh-binary128
+          --require response-o2-binary128
+          --require response-nh2-binary128
+          --require response-singular-binary128
+          --require response-indefinite-binary128
           --require cc-rohf-mp2-binary128
           --require cc-rohf-mp2-mpfr
           --require regression:mp2-rohf-li:binary128
