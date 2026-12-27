@@ -12,6 +12,7 @@
 #include <iostream>
 #include <numeric>
 #include <stdexcept>
+#include <utility>
 
 namespace {
 using namespace mahoqc;
@@ -698,6 +699,26 @@ template <RealScalar R> void gates() {
           "CASCI cuts by energy");
     const R d = R(8) * math::sqrt(scalar_traits<R>::epsilon());
     check(all.gap == d && all.canonical_defect == 0, "M6 resolution");
+    // Half of the smallest number is lost and counts as zero. With (03|12) = 1 any other half
+    // would be an element of the Fock matrix.
+    const R tiny = math::adjacent(R(0), true);
+    check(tiny > 0 && tiny / R(2) == 0, "planted loss");
+    for (const auto& [i, j] : {std::pair<Index, Index>{0, 3}, {3, 0}})
+        for (const auto& [k, l] : {std::pair<Index, Index>{1, 2}, {2, 1}})
+            eri[static_cast<std::size_t>(i + 4 * (j + 4 * (k + 4 * l)))] =
+                eri[static_cast<std::size_t>(k + 4 * (l + 4 * (i + 4 * j)))] = R(1);
+    state.density(0, 3) = state.density(3, 0) = tiny;
+    check(select({Model::fci}).canonical_defect == 0, "half of the density");
+    state.density(0, 3) = state.density(3, 0) = R(4) * tiny;
+    check(select({Model::fci}).canonical_defect != 0, "the defect shows a half that is not lost");
+    std::ranges::fill(eri, R(0));
+    const R infinity = scalar_traits<R>::largest() * R(2);
+    for (const R& x : {infinity, R(infinity - infinity)}) {
+        state.density(0, 3) = state.density(3, 0) = x;
+        reject([&] { select({Model::fci}); }, ErrorKind::numerical_failure, "",
+               "ci: nonfinite reference matrix");
+    }
+    state.density(0, 3) = state.density(3, 0) = 0;
     h(0, 0) = -d;
     state = scf::solve(p, options);
     reject([&] { select({Model::fci, 1}); }, ErrorKind::invalid_input, "ci.frozen_core", "gap");

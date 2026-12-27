@@ -10,7 +10,7 @@ in binary64 with one thread, symmetry on and all electrons correlated.
 | [O2](mp2-rohf-o2-core/input.json) | Triplet in 6-31G with two frozen orbitals of each spin; occupations given |
 | [N](mp2-rohf-n-core/input.json) | An atom with degenerate species, 6-31G, one frozen orbital of each spin |
 | [H2 triplet](mp2-rohf-h2-triplet/input.json) | No beta electron, cc-pVDZ |
-| [Li](mp2-rohf-li/input.json) | 6-31G, also binary32, binary128 and MPFR(256). Symmetry off: with it binary32 is refused for some OpenBLAS kernels, for UHF as well, because a tiny product of the integral transformation is [lost](../../docs/verification/mp2.md#rohf-step-2-binary32) |
+| [Li](mp2-rohf-li/input.json) | 6-31G, also binary32, binary128 and MPFR(256). Symmetry off: when the case was made, binary32 with symmetry was refused for some OpenBLAS kernels because of a [lost product](../../docs/verification/mp2.md#rohf-step-2-binary32); since 2026-12-27 it [runs](../../docs/verification/mp2.md#m6-range) |
 | [Water](mp2-rohf-water/input.json) | A closed shell given as ROHF, spherical STO-3G; the doubles are those of [`mp2-rhf-water`](../M000006/mp2-rhf-water/input.json), the singles of the size of the squared SCF residual |
 | [O2, split core](mp2-rohf-split-core/input.json) | Expected error: six orbitals are whole copies for alpha, but cut the $\pi_u$ level of beta |
 | [Memory limit](mp2-rohf-memory/input.json) | Expected error: the plan is above one MiB. An atom with five functions and numbers of 40960 bits, the only type of this case, since a larger basis takes too long with sanitizers |

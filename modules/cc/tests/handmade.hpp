@@ -19,7 +19,7 @@ template <RealScalar R> struct Handmade {
     Matrix<R> overlap, h, zero, unit;
     std::vector<R> eri;
     scf::ScfOptions<R> options = scf::default_options<R>();
-    scf::ScfResult<R> result;
+    scf::ScfResult<R> result{};
     Index electrons_a, electrons_b;
     R nuclear = R(0);
     symmetry::Adaptation<R> adapted; // without blocks: no symmetry

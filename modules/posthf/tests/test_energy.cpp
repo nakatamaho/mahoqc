@@ -2,6 +2,7 @@
 #include "energy.hpp"
 #include "mahoqc/core/numerical_context.hpp"
 #include "mahoqc/linalg/metric.hpp"
+#include "mahoqc/posthf/spin_reference.hpp"
 #include <cstring>
 #include <iostream>
 #include <limits>
@@ -493,17 +494,49 @@ template <RealScalar R> void range() {
         return contribution<R>(gap, gap, R(0), x, exchange, Task::aa, 0, 1, 2, 3);
     };
     const R tiny = math::adjacent(R(0), true), x = math::sqrt(tiny);
+    const R infinity = math::adjacent(scalar_traits<R>::largest(), true);
     check(term(x, R(1) / R(2)) == -tiny && term(x, R(1), &x) == 0, "subnormal and cancellation");
     reject([&] { term(0, scalar_traits<R>::largest()); }, "nonfinite denominator");
-    reject([&] { term(tiny, 1); }, "square");
-    reject([&] { term(x, 2); }, "quotient");
-    reject([&] { term(scalar_traits<R>::largest(), 1); }, "square");
-    reject([&] { term(R(2), tiny); }, "quotient");
+    reject([&] { term(0, infinity - infinity); }, "nonfinite denominator");
+    check(tiny * tiny == 0 && x * x != 0 && x * x / R(4) == 0, "planted losses");
+    check(term(tiny, 1) == 0 && term(-tiny, 1) == 0, "a lost square counts as zero");
+    check(term(x, 2) == 0, "a lost quotient counts as zero");
+    reject([&] { term(scalar_traits<R>::largest(), 1); },
+           "square range failure AA (i,a,j,b)=0,1,2,3");
+    reject([&] { term(infinity, 1); }, "square range failure");
+    reject([&] { term(infinity - infinity, 1); }, "square range failure");
+    reject([&] { term(R(2), tiny); }, "quotient range failure AA (i,a,j,b)=0,1,2,3");
+    // Through the whole calculation: one ordinary double, and others whose square is lost.
+    const auto energies = [&](const R& other) {
+        Model<R> three(3, 1, 1);
+        three.pair(0, 1, 0, 1, R(1) / R(64));
+        three.h(1, 1) += R(1) / R(64);
+        three.pair(0, 1, 0, 2, other);
+        three.pair(0, 2, 0, 2, other);
+        // Half of the smallest number, in the checks of the reference only.
+        three.state.density(1, 2) = three.state.density(2, 1) = other;
+        check(make_spin_reference(three.ref()).spins[0].density(1, 2) == 0,
+              "half of the density counts as zero");
+        return three.run();
+    };
+    const Mp2Result<R> plain = energies(R(0)), lost = energies(tiny);
+    check(plain.opposite_spin == -R(1) / R(8192) && lost.opposite_spin == plain.opposite_spin &&
+              lost.same_spin == 0 && lost.total == plain.total && lost.gap == plain.gap,
+          "energy with lost squares");
+    Model<R> alone(2, 1, 1);
+    alone.pair(0, 1, 0, 1, tiny);
+    const Mp2Result<R> zero = alone.run();
+    check(zero.correlation == 0 && zero.total == 0 && zero.denominator,
+          "nothing but a lost square");
     Model<R> m(2, 1, 1);
-    const R infinity = math::adjacent(scalar_traits<R>::largest(), true);
     m.eri[0] = infinity;
     reject([&] { m.run(1); }, "nonfinite AO");
     m.eri[0] = 0;
+    for (const R& bad : {infinity, R(infinity - infinity)}) {
+        m.state.density(0, 1) = m.state.density(1, 0) = bad;
+        reject([&] { m.run(); }, "MP2 nonfinite density");
+    }
+    m.state.density(0, 1) = m.state.density(1, 0) = 0;
     m.state.orbital_energies(0) = infinity - infinity;
     reject([&] { m.run(); }, "orbital energy");
 }

@@ -87,7 +87,8 @@ PairBlock<Real> Transform<Real>::next(const PairBlock<Real>& parent, Columns col
 }
 
 // MP2-EQ-109. Split the column-major input around the contracted axis:
-// contiguous inner rows, K AO positions, then independent outer slabs.
+// contiguous inner rows, K AO positions, then independent outer slabs. A product lost to
+// underflow counts as zero (docs/design/mp2.md, "Products lost to underflow").
 template <RealScalar Real>
 PairBlock<Real> Transform<Real>::quarter(Payload& payload, std::span<const Real> input, Axes axes,
                                          Index depth, Columns columns) const {
@@ -130,9 +131,8 @@ PairBlock<Real> Transform<Real>::quarter(Payload& payload, std::span<const Real>
                     const Index offset = group * slab + ao * inner + row;
                     const Real& value = input.data()[offset];
                     const Real& factor = coefficients(ao, id);
-                    const Real term = factor * value;
-                    sum += term;
-                    if (!math::is_finite(sum) || (term == 0 && value != 0 && factor != 0)) {
+                    sum += Real(factor * value);
+                    if (!math::is_finite(sum)) {
                         throw Error(ErrorKind::numerical_failure,
                                     std::string(use_ == TransformUse::active ? "CI" : "MP2") +
                                         " contraction range failure at slot " +

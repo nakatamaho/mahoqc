@@ -792,11 +792,12 @@ error; the count returned is reported in `blocks`.
 
 - The [CI manual](../manual/mahoqc-ci.md#warnings-and-errors) lists the
   recognized complex names; unknown names are invalid. Active contraction
-  range failures identify CI, slot, column and AO, not MP2. A nonzero product
-  that rounds to zero is refused in every scalar type, also where the term
-  would be negligible, as for LiH at 3.0 bohr in binary32 (owner decision of
-  2026-12-24): that one lost term does not matter in an example is not an
-  error bound. A wider scalar type is the way out.
+  range failures identify CI, slot, column and AO, not MP2. They mean a value
+  that is not finite. A nonzero product that rounds to zero counts as zero
+  since the owner decision of 2026-12-27, with the
+  [bound of M6](mp2.md#lost-products). It replaces the decision of 2026-12-24,
+  which refused such a product, as for LiH at 3.0 bohr in binary32, because
+  there was no error bound then.
 - Require `ci.method` (no implicit model). Resolve the species default after
   partitioning. Replay the expanded `input`, including both CI threshold
   controls and the M3 guess archive, not the result file as a restart.
@@ -848,7 +849,7 @@ compared with the same `ci.memory_mib`, had its own size without the word until 
 reviewed and judged on 2026-12-24). All of them now use the [size defined in `core`](scalar-types.md#stored-size). With the larger
 charge the batches of the first index in the transformation may keep their width or become narrower, or the run may be refused. If
 the runs before and after the correction both succeed in the same numerical context, their integrals are the same, bit for bit; this
-says nothing about plans or about which range failure is reported. An MPFR run that was accepted close to
+says nothing about plans or about which value that is not finite is reported. An MPFR run that was accepted close to
 `ci.memory_mib` can be refused now, also without `ci.density`; the binary types are unchanged. The
 charge of `ci.density` is in the [M8 design](rdm.md#memory-part-e).
 

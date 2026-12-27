@@ -117,6 +117,27 @@ def contract():
     assert cas['roots'][0]['leading'][0]['occupation'] == '2'
 
 
+def lost_products():
+    """A nonzero product of the transformation that underflows counts as zero, not as a failure."""
+    # HeH+ at 20 bohr: true couplings below the range of binary32, on every processor. LiH at
+    # 3.0 bohr: rounding errors of coefficients that vanish by symmetry, so only with it.
+    for atoms, charge, controls in ((('He', 'H', 20), 1, (True, False)), (('Li', 'H', 3), 0, (True,))):
+        for enabled in controls:
+            found = []
+            for scalar in ('binary32', 'binary64'):
+                d = molecule(roots=2)
+                d['numerics']['scalar_type'] = scalar
+                d['symmetry'] = {'enabled': enabled}
+                d['system']['charge'] = charge
+                d['system']['geometry']['atoms'] = [{'element': atoms[0], 'position': [0]*3},
+                                                    {'element': atoms[1], 'position': [0, 0, atoms[2]]}]
+                results = invoke(d)['results']
+                found.append([root['energy']['value'] for root in results['ci']['roots']])
+                if charge and scalar == 'binary32':
+                    assert abs(found[-1][0] - results['energy']['total']['value']) <= 1e-6
+            assert len(found[0]) == 2 and all(abs(x - y) <= 2e-5 for x, y in zip(*found)), (atoms, found)
+
+
 def replay():
     for scalar in TYPES:
         directory = Path(scalar)
@@ -300,4 +321,4 @@ if __name__ == '__main__':
     import os
     with TemporaryDirectory() as tmp:
         os.chdir(tmp)
-        {'contract': contract, 'labels': labels, 'replay': replay, 'roundtrip': roundtrip}[sys.argv[3]]()
+        {'contract': lambda: (contract(), lost_products()), 'labels': labels, 'replay': replay, 'roundtrip': roundtrip}[sys.argv[3]]()

@@ -362,7 +362,7 @@ its output. All energies below are in hartree.
   triplet and lowest two singlet terms gave `P_g`, `D_g`, `S_g`;
   nitrogen gave `S_u`.
 - <a id="contraction-range-guard"></a>Axis-aligned water in binary32 hit the documented contraction range
-  guard (slot 2, column 4, AO 3). No threshold or code changed. For the
+  guard of that time (slot 2, column 4, AO 3; a lost product, accepted [since 2026-12-27](mp2.md#m6-range)). No threshold or code changed. For the
   cross-precision case use the [same geometry rigidly rotated](../../regressions/molecules/water-rotated.provenance.json)
   in **all** types. C2v and the 133-determinant block survived. Preflight
   wall seconds including HF in binary32/64/128 and MPFR-256 respectively:

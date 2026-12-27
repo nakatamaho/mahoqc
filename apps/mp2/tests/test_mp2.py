@@ -321,13 +321,44 @@ def rohf(root):
     refuse(nh2 | {'method': {'name': 'rohf', 'max_iterations': 2}}, None, 'not_converged')
 
     for scalar in ['binary32'] + [key for key, enabled in WIDE.items() if enabled]:
-        # Without symmetry: with it the transformation loses a tiny product in binary32 for some
-        # BLAS kernels, and refuses that for every method.
-        out = success(root / scalar, molecule(['Be', 'H'], 2, 'rohf', scalar) | {'symmetry': {'enabled': False}})
-        m = out['results']['mp2']
-        number = str if scalar in WIDE else float
-        assert type(m['singles']['value']) is number and float(m['singles']['value']) < 0
-        assert type(m['semicanonical']['beta']['virtual_energies']['values'][0]) is number
+        for enabled in (False, True):
+            doc = molecule(['Be', 'H'], 2, 'rohf', scalar) | {'symmetry': {'enabled': enabled}}
+            m = success(root / scalar, doc)['results']['mp2']
+            number = str if scalar in WIDE else float
+            assert type(m['singles']['value']) is number and float(m['singles']['value']) < 0
+            assert type(m['semicanonical']['beta']['virtual_energies']['values'][0]) is number
+
+
+def lost_products(root):
+    """A nonzero product that underflows counts as zero (docs/design/mp2.md, "Products lost to underflow")."""
+    # HeH+ far apart: the true coupling, not a rounding error, is so small that in binary32 its
+    # square (16 bohr) and products of the transformation (20 bohr) are lost, on every processor.
+    for distance in (16, 20):
+        for enabled in (True, False):
+            far = molecule(['He', 'H']) | {'symmetry': {'enabled': enabled}}
+            far['system']['charge'] = 1
+            far['system']['geometry']['atoms'][1]['position'][2] = distance
+            wide = success(root / 'far', far)['results']['mp2']
+            assert -1e-46 < value(wide['correlation']) < 0
+            out = success(root / 'far', far | {'numerics': {'scalar_type': 'binary32'}})
+            m = out['results']['mp2']
+            assert all(value(m[k]) == 0 for k in MEMBERS[:5]), (distance, enabled, m)
+            assert value(m['total']) == value(out['results']['energy']['total'])
+    # Coefficients that vanish by symmetry are rounding errors of any size. Allowances and no error
+    # bounds, both set after the differences were seen: for the components about four times the
+    # largest one with eleven BLAS kernels, for the total the SCF threshold and K e |E|.
+    for elements, spin in ((['Li'], 2), (['N'], 4), (['O', 'H'], 2)):
+        for method in ('uhf', 'rohf'):
+            doc = molecule(elements, spin, method) | {'basis': {'name': '6-31g'}}
+            if len(elements) == 2:
+                doc['system']['geometry']['atoms'][1]['position'][2] = 1.8
+            wide = success(root / 'wide', doc)['results']['mp2']
+            out = success(root / 'narrow', doc | {'numerics': {'scalar_type': 'binary32'}})
+            m, count = out['results']['mp2'], out['results']['orthogonalization']['ao_count']
+            for key in MEMBERS[:5]:
+                assert abs(value(m[key]) - value(wide[key])) <= 3e-6, (elements, method, key)
+            limit = out['thresholds']['energy_change'] + count * 2.0**-23 * abs(value(wide['total']))
+            assert abs(value(m['total']) - value(wide['total'])) <= limit, (elements, method)
 
 
 def replay(root, scalar, method):
@@ -388,6 +419,7 @@ if MODE == 'hostile':
 if MODE == 'contract':
     with tempfile.TemporaryDirectory() as tmp:
         contract(Path(tmp))
+        lost_products(Path(tmp))
 elif MODE == 'rohf':
     with tempfile.TemporaryDirectory() as tmp:
         rohf(Path(tmp))

@@ -133,11 +133,8 @@ std::vector<SpinOrbitals<R>> canonical(const Mp2Reference<R>& ref, Mp2ReferenceV
     if (!u) {
         half = s.density.clone();
         for (Index j = 0; j < k; ++j)
-            for (Index i = 0; i < k; ++i) {
+            for (Index i = 0; i < k; ++i)
                 half(i, j) /= R(2);
-                if (half(i, j) == 0 && s.density(i, j) != 0)
-                    failure("RHF density range loss");
-            }
     }
     auto f = scf::spin_fock<R>(p, ref.options.method, u ? u->density_alpha : half,
                                u ? u->density_beta : half, ref.adapted != nullptr);

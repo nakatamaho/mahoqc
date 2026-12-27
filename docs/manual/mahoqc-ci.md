@@ -405,5 +405,9 @@ Recognized complex names are `complex`, `complex64`, `complex128`,
 `complex_binary32`, `complex_binary64`, `complex_binary128` and `complex_mpfr`;
 unknown names are `invalid_input` at `numerics.scalar_type`. A CI contraction
 range failure reports the slot, column and AO when the running sum is not
-finite or a nonzero product rounds to zero. Try a wider scalar type.
+finite. Try a wider scalar type. A nonzero product that rounds to zero counts
+as zero, without a message (before 2026-12-27 it was refused). For ordinary
+molecules this changes the energies by much less than their last digit
+([bound and its conditions](../design/mp2.md#lost-products)), but an integral or
+a splitting that is itself tiny can come out as zero.
 See [common failures](outputs.md) for file errors.
