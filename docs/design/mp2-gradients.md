@@ -1,6 +1,6 @@
 # MP2 gradients: reference, densities, response and program
 
-M10. Proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; part A is implemented (2026-12-27, [results](../verification/mp2-gradients.md#part-a-results)) and its text states what the code does, **nothing else is implemented**; acceptance by the owner open. The [scope](../notes/mp2/m10-mp2-gradients-notes.md#scope) and the
+M10. Proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; part A is implemented (2026-12-27, [results](../verification/mp2-gradients.md#part-a-results)), and so is part B for RHF and UHF (2026-12-27, results of the [solver](../verification/linalg.md#solver-results) and of the [response](../verification/mp2-gradients.md#part-b-results)); their texts state what the code does, **nothing else is implemented**; acceptance by the owner open. The [scope](../notes/mp2/m10-mp2-gradients-notes.md#scope) and the
 [parts](../../ROADMAP.md#m10-parts) are fixed by the owner decisions of 2026-12-26. This document holds the designs of part A, of [part B](#response) for RHF and UHF and, added on 2026-12-27 and reviewed and corrected in the same way, of [part B2](#rohf-response) for ROHF, of [part C](#contraction), the gradient, of [part D](#density-matrices), the density matrices with the program [`mahoqc-mp2-gradient`](#mp2-gradient-program), and of [part E](#paths), optimization and frequencies. Mathematics: [densities](../formulation/mp2/mp2-densities.md), [response](../formulation/gradients/orbital-response.md) and [that of ROHF](../formulation/gradients/rohf-response.md), [gradient](../formulation/gradients/correlated-gradients.md), [density matrices](../formulation/mp2/mp2-density-matrices.md), [paths](../formulation/gradients/correlated-paths.md), [energy](../formulation/mp2/mp2.md). Acceptance: [plan](../verification/mp2-gradients.md).
 
 Parts A, B, B2 and C are library code. From part A on `mp2`, and with it the existing programs, uses the [common reference](#spin-reference). From the end of part A0 until part D no executable asks for MP2 densities or an MP2 response, no input key or output member is new, and **every output of every existing program stays bit-identical**.
@@ -11,9 +11,9 @@ Parts A, B, B2 and C are library code. From part A on `mp2`, and with it the exi
 | Module | M10 content | Part |
 | --- | --- | --- |
 | `posthf` (extended) | [Common reference](#spin-reference); amplitudes, $D^{(0)}$, $\Theta$; memory plan | A, implemented |
-| `linalg` (extended) | [Linear solver for symmetric systems](linear-algebra.md#symmetric-solver) | B |
-| `scf` (extended) | Two-electron part of the Fock matrices alone | B |
-| `response_gradient` (new, layer 4; name provisional) | Independent of the method: from $D^{(0)}$ and $\Theta$ to the relaxed density, the energy-weighted density and the matrix of the dropped modes, the weights of the gradient | B, B2 for ROHF |
+| `linalg` (extended) | [Linear solver for symmetric systems](linear-algebra.md#symmetric-solver) | B, implemented |
+| `scf` (extended) | Two-electron part of the Fock matrices alone, `two_electron_part` | B, implemented |
+| `response_gradient` (new, layer 4) | Independent of the method: from $D^{(0)}$ and $\Theta$ to the relaxed density, the energy-weighted density and the matrix of the dropped modes, the weights of the gradient | B, implemented; B2 for ROHF |
 | `scf_gradient` (extended) | [Contraction](#contraction) of given weights with the derivative integrals; evaluator with a method | C, E |
 | `rdm` (unchanged container) | [Filled](#density-matrices) with MP2 matrices by `posthf` | D |
 
@@ -142,10 +142,12 @@ No warning is new. The [warnings for ROHF](mp2.md#rohf-contract) stay with the e
 <a id="response"></a>
 ## Response (part B, RHF and UHF)
 
-Mathematics: [orbital response](../formulation/gradients/orbital-response.md). Added on 2026-12-26, reviewed by a second and corrected after a judgement by a third; not implemented. ROHF is added by [part B2](#rohf-response); until then it is refused with `internal_error`, which no program can reach.
+Mathematics: [orbital response](../formulation/gradients/orbital-response.md). Added on 2026-12-26, reviewed by a second and corrected after a judgement by a third; implemented on 2026-12-27 ([results](../verification/mp2-gradients.md#part-b-results)). ROHF is added by [part B2](#rohf-response); until then it is refused with `internal_error`, which no program can reach.
 
 <a id="response-interfaces"></a>
 ### Interfaces of `response_gradient`
+
+Header [`mahoqc/response_gradient/response_gradient.hpp`](../../modules/response_gradient/include/mahoqc/response_gradient/response_gradient.hpp), every enabled real type: `relaxed_densities(orbitals, densities, problem, reduction, adaptation, options)` takes the views below and returns `RelaxedDensities<Real>`.
 
 The module depends on `core`, `linalg`, `scf` and `symmetry`, and on none of `scf_gradient`, `posthf`, `cc`, `ci`, `rdm`, `optimization`, `frequencies`. It takes **borrowed views**, which the caller fills from [`SpinReference`](#spin-reference) and [`Mp2Densities`](#densities); their owners stay alive during the call.
 
@@ -154,20 +156,35 @@ The module depends on `core`, `linalg`, `scf` and `symmetry`, and on none of `sc
 | `ResponseOrbitals<Real>` | The method, `rhf` or `uhf`, given explicitly; one set of orbitals or two must fit to it. Per spin $C^{\sigma}$, $\epsilon^{\sigma}$, $f^{\sigma}$ and, over AOs, the saved $P^{\sigma}$ and $F^{\sigma}$ of the [common reference](#spin-reference); column numbers of the frozen and the active orbitals; number of occupied orbitals; labels. The gap gate that the reference applied, and the limit $\tau_{\mathrm S}$ of the orbital gradient that it applied. Places for the common orbitals, their class counts and the rotation $U^{\sigma}$ exist for part B2 and are empty here |
 | `CorrelationDensities<Real>` | $D^{(0)}$ in $C^{\sigma}$, $\Theta$ with an AO row, and whether they are summed over the spins (RHF, one set) or given for each spin (UHF). A set of the other form is `internal_error` |
 | `scf::ScfProblem<Real>` | AO integrals of the SCF, for the Fock builds |
-| `scf::Orthogonalization<Real>`, group data | Retained frame and dropped modes, adaptation; made **once** for a point and handed on, so that the dropped modes, species and metric limit are the same everywhere |
-| `ResponseOptions<Real>` | Threshold, iteration limit, compensated sums or not in the Fock builds: as in the SCF of the run, that is compensated with symmetry |
+| `scf::Orthogonalization<Real>`, group data | Retained frame and dropped modes, adaptation; made **once** for a point and handed on, so that the dropped modes, species and metric limit are the same everywhere. Here the number of dropped modes and the spectrum are used. The adaptation is null without symmetry; with it the labels of each spin must [fit to its species, the spaces and the core](#response-views) |
+| `ResponseOptions<Real>` | Threshold, iteration limit, compensated sums or not in the Fock builds: as in the SCF of the run, that is compensated with symmetry. `default_response_options` gives the default threshold, 200 steps and plain sums |
 
 | `RelaxedDensities<Real>` | Content |
 | --- | --- |
-| `relaxed` | $D$ for each set, in $C^{\sigma}$ |
-| `relaxed_ao`, `energy_weighted` | $D^{\sigma}$ over AOs; $\Omega$, [`RSP-EQ-007`](../formulation/gradients/orbital-response.md#rsp-eq-007), [`RSP-EQ-010`](../formulation/gradients/orbital-response.md#rsp-eq-010). For [part C](#contraction) its correlation part $\Omega_{\mathrm c}$ is returned as a member of its own, formed directly and not as a difference |
-| `truncation_matrix` | $\mathcal M$ of [`RSP-EQ-008`](../formulation/gradients/orbital-response.md#rsp-eq-008), only if a mode was dropped; $\mathcal M_{\mathrm c}$ apart as well |
+| `spin_summed`, `relaxed` | $D$ for each set, in $C^{\sigma}$; one set with the sum over the spins for RHF |
+| `relaxed_ao`, `energy_weighted` | $D^{\sigma}$ over AOs; $\Omega$, [`RSP-EQ-007`](../formulation/gradients/orbital-response.md#rsp-eq-007), [`RSP-EQ-010`](../formulation/gradients/orbital-response.md#rsp-eq-010). For [part C](#contraction) its correlation part $\Omega_{\mathrm c}$ is returned as a member of its own, `energy_weighted_correlation`, formed directly and not as a difference |
+| `truncation` | $\mathcal M$ of [`RSP-EQ-008`](../formulation/gradients/orbital-response.md#rsp-eq-008), only if a mode was dropped; $\mathcal M_{\mathrm c}$ apart as well, `truncation_correlation` |
 | `energy_correction` | $2\sum zf$, [`RSP-EQ-011`](../formulation/gradients/orbital-response.md#rsp-eq-011) |
-| `response` | Iterations, residual checks, recomputed residual $s_z$, largest multiplier, the two observations |
-| `measured` | $r_{\mathrm F}$; largest $f^{\sigma}-\epsilon^{\sigma}$ inside the spaces; largest element of $\mathcal X-\mathcal X^{T}$ and of its difference from [`RSP-EQ-111`](../derivations/gradients/orbital-response.md#rsp-eq-111); largest elements between inequivalent species of $D$ and $\Omega$ |
+| `response` | Iterations, residual checks, recomputed residual $s_z$, largest multiplier, the two observations; the threshold $\tau_{\mathrm R}$ and the resolution that were applied |
+| `measured` | $r_{\mathrm F}$; largest $f^{\sigma}-\epsilon^{\sigma}$ inside the spaces; largest element of $\mathcal X-\mathcal X^{T}$ and of its difference from [`RSP-EQ-111`](../derivations/gradients/orbital-response.md#rsp-eq-111); largest elements between inequivalent species of $D$ and $\Omega$, absent without symmetry |
+| `warnings` | The [fixed texts](#response-outcomes) of the observations, negative curvature first |
 
 *Why $F^{\sigma}$ over AOs.* [`RSP-EQ-002`](../formulation/gradients/orbital-response.md#rsp-eq-002) and [`RSP-EQ-008`](../formulation/gradients/orbital-response.md#rsp-eq-008) need $F^{\sigma}C^{\sigma}$ with its part outside the retained space. Two matrices $F^{\sigma}$ that differ only in the coupling of retained and dropped modes have the same $f^{\sigma}$ but can give different $\mathcal M$.
 The matrix is the one that the checks of the reference have built already from the densities that the SCF saved. These were formed before the last rotation inside the classes and may differ from $C_{\mathrm{occ}}C_{\mathrm{occ}}^{T}$ by rounding. No further Fock build is needed.
+
+<a id="response-views"></a>
+**What a borrowed view must fulfil.** The module tests what a mistake of the caller would turn into a wrong number without a sign, as far as this needs no new matrix product. The rest is the caller's: [`make_spin_reference`](#spin-reference) and [`mp2_densities`](#densities) guarantee it, a view made by hand need not.
+
+| Property | |
+| --- | --- |
+| Shapes, method and form, electron counts of the problem equal to the occupied columns, empty places of part B2 | Tested |
+| `frozen` and `active`: ascending, disjoint, together all occupied columns. The frozen ones need not be the first columns, and their number may differ between the spins | Tested |
+| Labels: none without an adaptation; with it whole copies of its species, none across the occupied and the virtual space, and **none across the core**: partners that follow each other among the occupied columns are all frozen or all active, the rule of the [energy](mp2.md#gates) | Tested, with the labels and before every gap |
+| $D^{(0)}$ exactly symmetric; its zeros and those of $\Theta$ by [RSP-AS-004](../derivations/gradients/orbital-response.md#rsp-as-004) | Tested |
+| Every number that is read is finite; both gaps | Tested |
+| $S$, $P^{\sigma}$, $F^{\sigma}$ symmetric, the integrals with their eightfold symmetry, up to rounding | **Assumed** |
+| $f^{\sigma}$ symmetric up to the rounding of $C^{T}FC$, whose blocks are taken as computed | **Assumed.** Exact symmetry cannot be demanded. Where the equations mean one element, the one with the virtual row, $f_{ai}$, is read: in $r_{\mathrm F}$ and in the energy correction. The commutator of [`RSP-EQ-111`](../derivations/gradients/orbital-response.md#rsp-eq-111) reads both, so that a larger difference appears in its reported defect |
+| $C^{T}SC=1$; $\epsilon$, $f$, $F$, $P$, integrals and the reduction belong to one determinant; labels name the true species; levels of partners are equal | **Assumed.** The reported values show some violations: the difference of $f$ and $\epsilon$, the defect of [`RSP-EQ-111`](../derivations/gradients/orbital-response.md#rsp-eq-111), the elements between species. None of them has a limit |
 
 A later evaluation at another geometry is given problem, basis, SCF result, **adaptation and catalogue** by reference. The adaptation is a local object of the evaluator that must not move, so the call must finish before it ends.
 
@@ -178,17 +195,18 @@ A later evaluation at another geometry is given problem, basis, SCF result, **ad
 3. Solution by the [symmetric solver](linear-algebra.md#symmetric-solver) from zero. RHF: one spin-summed vector and [`RSP-EQ-006`](../formulation/gradients/orbital-response.md#rsp-eq-006); UHF: one vector with alpha first, then beta, $i$ outer, $a$ fastest.
 4. $D$, $G[D]$ by one more build, $\mathcal X$ with its AO row, $\Omega$, $\mathcal M$, the correction.
 
-**Fock build.** `scf` gets a public function for the two-electron part alone, for any symmetric pair of densities. $h+G-h$ from the existing one would lose digits for small densities, as the vectors of the iteration are. It uses the same private contraction, with the choice of compensated sums as an argument; `spin_fock` is unchanged, bit for bit.
+**Fock build.** `scf::two_electron_part` is the two-electron part alone, for any symmetric pair of densities. $h+G-h$ from `spin_fock` would lose digits for small densities, as the vectors of the iteration are. It uses the same private contraction, with the choice of compensated sums as an argument; `spin_fock` is unchanged, bit for bit. It tests shapes only and returns what is not finite, so that this ends in the outcome `invalid_arithmetic` of the solver and not in an error of `scf`; the integrals are tested once, by the response.
 
 **Symmetry.** No blocking (owner decision). Matrices over AOs have no species. For the measurement they are taken to the orbitals: $C^{T}SD^{\mathrm{AO}}SC$ and $C^{T}S\Omega SC$, both being of the form $C(\cdots)C^{T}$; $C^{T}\Omega C$ would be wrong. The products with $S$ are the accurate ones of the [metric step](linear-algebra.md#metric-orthonormality).
 
 <a id="response-solver"></a>
 ### Solver settings
 
-- *Preconditioner.* $M$ is diagonal: $\max(|\epsilon_a-\epsilon_i|,m_0)$ with $m_0=0.1$ hartree, provisional, calibrated in this part. It changes the number of steps and which solution is returned for a singular matrix, not the accuracy that is asked for.
-- *Threshold.* `mp2_response`, default $8e^{3/4}$ hartree like the orbital gradient, provisional until the calibration. $\tau_{\mathrm R}$ is the **smaller** of the requested value and the default, $\tau_{\mathrm S}$ likewise for the orbital gradient. A looser input does not loosen a test: the run passes if the iteration went below $\tau_{\mathrm R}$ anyway, and ends in an error if not.
-- *Iteration limit.* 100, provisional, an option of the library here and an input key in part D.
-- *Resolution of the observations.* $\tau_{\mathrm S}/m_0$. This is a **policy** and not the accuracy of $\mathbf A$. At fixed $M$ an error $E$ of $\mathbf A$ moves an eigenvalue of the preconditioned matrix by at most $\lVert E\rVert_2/m_0$; that $\lVert E\rVert_2\le\tau_{\mathrm S}$ does not follow, since $\tau_{\mathrm S}$ limits the largest element of a commutator in another frame, and $M$ changes with the orbitals.
+- *Preconditioner.* $M$ is diagonal: $\max(|\epsilon_a-\epsilon_i|,m_0)$ with $m_0=0.1$ hartree ([owner decision](#response-settings)). It changes the number of steps and which solution is returned for a singular matrix, not the accuracy that is asked for.
+- *Threshold.* `mp2_response`, default $8e^{3/4}$ hartree like the orbital gradient ([owner decision](#response-settings)). $\tau_{\mathrm R}$ is the **smaller** of the requested value and the default, $\tau_{\mathrm S}$ likewise for the orbital gradient. A looser input does not loosen a test: the run passes if the iteration went below $\tau_{\mathrm R}$ anyway, and ends in an error if not.
+- *Iteration limit.* 200 ([owner decision](#response-settings)), an option of the library here and an input key in part D.
+- *Remainder.* The last product of a solved run is that of the recomputed residual. The module keeps it and forms $\mathbf y-\mathbf A\mathbf z$ from it for the check of [`RSP-EQ-111`](../derivations/gradients/orbital-response.md#rsp-eq-111), so that the number of Fock builds is that of the steps, the residual checks and two more, or one more if there are no unknowns.
+- *Resolution of the observations.* $\tau_{\mathrm S}/m_0$ ([owner decision](#response-settings)). This is a **policy** and not the accuracy of $\mathbf A$. At fixed $M$ an error $E$ of $\mathbf A$ moves an eigenvalue of the preconditioned matrix by at most $\lVert E\rVert_2/m_0$; that $\lVert E\rVert_2\le\tau_{\mathrm S}$ does not follow, since $\tau_{\mathrm S}$ limits the largest element of a commutator in another frame, and $M$ changes with the orbitals.
   The resolution can keep a small negative Ritz value, caused by rounding at the zero of an axial symmetry, from being reported as negative curvature. A genuine small negative curvature may be reported as `near_singular`, if it is seen and sufficiently resolved by the test of the Ritz residual. Neither observation is guaranteed.
 
 <a id="response-outcomes"></a>
@@ -209,7 +227,35 @@ A later evaluation at another geometry is given problem, basis, SCF result, **ad
 
 Both can be set. The texts are fixed and contain no numbers, so that repeated ones can be merged along a path. Whether the relaxed density is unique is not reported, because the program cannot know it; unrelaxed densities do not contain $\mathbf z$ and get no warning.
 
-Order of errors in this part: (1) shapes or a wrong form, `internal_error`; (2) data that are not finite, options and gates included, `numerical_failure`; (3) gap between retained and dropped modes below the [gate of M5](gradients.md#gradient), `numerical_failure`; (4) $\epsilon_i-\epsilon_m$ not above the gate of the reference, `internal_error`, since the reference has tested it; (5) the solver, table above; (6) any returned quantity not finite, `numerical_failure`: $D$ in orbitals and over AOs, $\mathcal X$, $\Omega$, $\mathcal M$, the energy correction and the measured values. A sum of products can overflow although all factors are finite. No partial result. Empty sets of rotations give no unknowns, zero iterations and no error.
+Order of errors in this part: (1) shapes or a wrong form, `internal_error`: also labels that do not fit, options and limits that are finite and out of range, and a $D^{(0)}$ or $\Theta$ outside [RSP-AS-004](../derivations/gradients/orbital-response.md#rsp-as-004), that is a $D^{(0)}$ that is not exactly symmetric, elements between the spaces, or rows and columns of a frozen orbital that are not zero; (2) data that are not finite, options and gates included, `numerical_failure`; an element of a wrong form, an option or a gate that is not finite belongs here, an infinity of either sign included; (3) gap between retained and dropped modes below the [gate of M5](gradients.md#gradient), `numerical_failure`; (4) $\epsilon_i-\epsilon_m$ not above the gate of the reference, `internal_error`, since the reference has tested it; (5) a difference of levels that the equation divides by, or twice a difference between a frozen and an active one, not finite, `numerical_failure`, then a multiplier $D_{mi}$ below the smallest positive number of a type without subnormal numbers, `numerical_failure` ([range](#response-range)): "a multiplier between frozen and active orbitals is below the range of the scalar type"; (6) the solver, table above; (7) any returned quantity not finite, `numerical_failure`: $D$ in orbitals and over AOs, $\mathcal X$, $\Omega$, $\mathcal M$, the energy correction and the measured values. A sum of products can overflow although all factors are finite. No partial result. Empty sets of rotations give no unknowns, zero iterations and no error.
+
+<a id="response-range"></a>
+**Range of the scalar type.** *Overflow is refused, never repaired.* A sum or product beyond the range is an infinity or a NaN and stays one in every sum and in every product with a number that is not zero. With an exact zero it gives a NaN, or zero if a BLAS routine leaves the term out, and zero is the true value then. Such a value on the way to a result therefore reaches a number that is tested: the solver ends with `invalid_arithmetic`, or a returned quantity is refused. A sum that no result uses, as those for the energy inside the contraction, is not looked at.
+It becomes a finite and wrong number only where something is **divided by it**, and it can be lost in a comparison or a maximum. These are all such places:
+
+| Place | Rule |
+| --- | --- |
+| $2(\epsilon_i-\epsilon_m)$, divisor of $D_{mi}$ | Refused if it is not finite, also if only the doubling leaves the range and the quotient would not: step (5) |
+| $\epsilon_a-\epsilon_i$, in the divisor of the preconditioner and as a factor of $\mathbf A$ | Refused if it is not finite, also with $\mathbf y=0$: step (5) |
+| Gap between retained and dropped modes; its gate | Only compared. The difference of two finite numbers can be an infinity, which is on the right side of a finite gate. The gate is below $\max(1,s_{\max})$ and finite |
+| $\tau_{\mathrm S}/m_0$ | Refused if it is not finite |
+| $\tau_{\mathrm R}$, the smaller one of two numbers | Both were tested in step (2) |
+| Largest elements that are reported | A value that is not finite stays the largest one and is refused |
+| Divisions inside the solver | [Its own rules](linear-algebra.md#symmetric-solver) |
+
+Halves and quarters of sums ($\Theta_{ia}-\Theta_{ai}$, $W+W^{T}$, the mean of two triangles) and the double density of the closed shell are formed in the plain order. They can overflow where the exact result would not, and are then refused as every overflow. No order is changed and nothing is scaled for such inputs, so that ordinary results keep their bits.
+
+*Underflow.* A nonzero product or quotient that is lost counts as zero, the [rule of the energy](mp2.md#lost-products), **except $D_{mi}$** with MPFR. What a loss can cost depends on the type. Let $L$ be the largest finite and $t$ the smallest positive normal number.
+The binary types have subnormal numbers: a result below $t$ is wrong by at most half of the smallest one, $et/2$, and $etL\approx4e$. A level at the end of the range makes of this a few $e$ hartree. MPFR has none: a result below $t$ becomes zero or is rounded **up** to $t$, and $tL\approx\tfrac12$. There the same step turns the loss into an error as large as $\Theta$ itself.
+
+| Quotient | With MPFR |
+| --- | --- |
+| $D_{mi}=\Theta_{mi}/2(\epsilon_i-\epsilon_m)$ | In $\mathcal X$ it meets levels of the size of its divisor or larger, and no residual contains it. Refused if $\Theta_{mi}\ne0$ and $\lvert\Theta_{mi}\rvert<t\cdot2(\epsilon_i-\epsilon_m)$: step (5). $t$ is a power of two, so that this is exact: for a divisor from one on the product has no rounding, and for a smaller one it is at most $t$ and no quotient is below $t$. It is refused whether or not the loss would matter. The limit is $2^{-1073741824}$ times the divisor, so that no molecule comes near it. The binary types refuse nothing here, and the division itself is unchanged |
+| Preconditioner, $v/\max(\lvert\epsilon_a-\epsilon_i\rvert,m_0)$ | Concerned, but not silently. The quotient is only a direction of the search; $\mathbf z$ is judged by the residual recomputed from the numbers that are returned. If an element of $\mathbf z$ itself is too small for the type, the run ends with `no_progress`, or the loss is at most $\tau_{\mathrm R}$ and stands in $s_z$ as every error of $\mathbf z$ does |
+| $\tau_{\mathrm S}/m_0$ | Not concerned: division by 0.1 makes the number larger |
+| Halves and quarters | At most $t$ is lost, in $\mathbf y$, $\Omega$ or a matrix over AOs. No level multiplies them afterwards |
+
+*Limit of the convention.* For all other products it is a bound for one operation only: with MPFR each loses at most $t$. It is no bound for the result if a later factor is of the size $1/t$, and nothing tests that. Such factors could come from $C$, $S$, $F$ or the integrals, for instance with functions that are scaled by $2^{\pm10^{8}}$ or more. A calculation has to contain numbers near both ends of the exponent range, which only a view made by hand can have; for such a view the module promises nothing about lost products. In the binary types half of the smallest subnormal number takes the place of $t$.
 
 **What a run may claim.** The residual of the equation, recomputed. Not: an error of $\mathbf z$ or of the forces, uniqueness, regularity of $\mathbf A$, a minimum of the SCF energy, or that the branch has a derivative. The derivative at a saddle point is a correct derivative of that branch if $\mathbf A$ is regular and the residuals are small.
 
@@ -222,6 +268,16 @@ The constants come from ordinary molecules. Nearly singular cases are reported a
 ### Memory and cost
 
 The response phase holds $t$ if it is kept, and matrices. Matrices and the vectors of the solver are not counted, as in M6. One step costs one Fock build of order $K^4$ from the resident tensor and matrix products.
+
+<a id="response-settings"></a>
+**Owner decisions of 2026-12-27**, on the [calibration](../verification/mp2-gradients.md#part-b-calibration). They concern these points only; the acceptance of the formulation stays open.
+
+1. $m_0=0.1$ hartree, the default threshold $8e^{3/4}$ hartree, the resolution $\tau_{\mathrm S}/m_0$ and a limit of **200** steps in place of 100 are final. TiO needs 81 steps with 512 bits.
+2. H4 with one nearly dependent basis does not reach the default threshold in binary32. This stays an error; the threshold is not loosened for it.
+3. M10 has no test of stability. [Part D](#mp2-gradient-stability) says beside the result that a missing warning does not mean a stable solution.
+
+The supported range of molecules and what no run covers are stated with the calibration. $m_0$ matters only with gaps below it, as with diffuse functions, where values above 0.1 hartree cost steps.
+A missing `near_singular` is no sign of accuracy: in the [stress case](../verification/mp2-gradients.md#part-b-stress) $\mathbf z$ loses digits through the SCF residual long before an eigenvalue reaches the resolution. Part D shows the largest multiplier and both residuals beside the flags.
 
 <a id="choices-b"></a>
 **Choices without a literature source:** the module boundary and the views, $m_0$, the resolution, thresholds, texts and their order, the convention for $\Omega$ at a residual. The last one is chosen for two exact properties stated in the [formulation](../formulation/gradients/orbital-response.md#rsp-eq-007).
@@ -490,12 +546,12 @@ Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a j
 | `mp2.frozen_core` | Integer, 0 | 0 to the smaller spin population; orbitals of **each** spin |
 | `mp2.memory_mib` | Integer, 512 | Positive, bytes representable. Limits [each phase](#memory) apart |
 | `mp2_gradient` | Object, optional | Only here; for every other program of today an unknown key |
-| `mp2_gradient.max_iterations` | Integer, 100 | At least 1. Steps of the response solver over all cycles |
+| `mp2_gradient.max_iterations` | Integer, 200 ([owner decision](#response-settings)) | At least 1. Steps of the response solver over all cycles |
 | `mp2_gradient.density` | Object, optional | |
 | `mp2_gradient.density.max_order` | Integer, 1 | 1 or 2. With 2 both matrices of order two are made and checked, also if none is written |
 | `mp2_gradient.density.write` | Array of strings, empty | Distinct names of the [files](#mp2-gradient-files). A name of order two needs `max_order` 2; the error is at the element, `mp2_gradient.density.write[<i>]`, for a repeated name at the later one |
 | `numerics.thresholds` | The three SCF keys and `symmetry_distance` as for `mahoqc-scf` | Requested values above their defaults do **not** loosen the tests of the reference, as for `mahoqc-mp2` |
-| `numerics.thresholds.mp2_response` | Decimal, $8e^{3/4}$ hartree (provisional) | Positive, finite. The value in effect is the smaller of request and default. A program without an MP2 gradient refuses the name |
+| `numerics.thresholds.mp2_response` | Decimal, $8e^{3/4}$ hartree ([owner decision](#response-settings)) | Positive, finite. The value in effect is the smaller of request and default. A program without an MP2 gradient refuses the name |
 
 ```json
 {
@@ -532,7 +588,8 @@ Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a j
 | `density` | Below |
 | `memory` | `phases`: for `energy`, `densities`, `contraction`, `order_two` in this order `minimum_bytes` and `planned_bytes`, a phase that is not run with zeros; `peak_payload_bytes`, the largest planned number |
 
-`false` for an observation means that nothing was seen and says nothing about the matrix; no member claims that the solution is unique, the determinant a minimum or the branch differentiable.
+<a id="mp2-gradient-stability"></a>
+`false` for an observation means that nothing was seen and says nothing about the matrix. By [owner decision](#response-settings) of 2026-12-27 there is no test of stability in M10, and the output says so beside the result: `stability` is `"not_tested"` next to the two observations, and the [warning](#mp2-gradient-warnings) that stability was not tested is given in every run, also when nothing was observed. A missing warning about the response does not mean that the solution is stable. No member claims that the solution is unique, the determinant a minimum or the branch differentiable.
 
 | Member of `mp2_gradient.density` | Content |
 | --- | --- |
@@ -576,6 +633,7 @@ All this happens **inside** the calculation, before the extension returns the fu
 <a id="mp2-gradient-replay"></a>
 **Echo and replay.** `input` holds the defaults filled in: both integers of `mp2`, the whole `mp2_gradient` object with `density`, and `mp2_response` in `numerics.thresholds` as given or, if not given, as its default. Running the echoed input with its archived guess in the same numerical context gives the same `results`, files included. The common reader learns the section `mp2_gradient` and the harness its [echo and replay](../../tools/mahoqc_regression/tree.py); the output is no restart source.
 
+<a id="mp2-gradient-warnings"></a>
 ### Warnings
 
 | Text | When |
@@ -619,7 +677,7 @@ Written with the code; no page is changed by this document. Besides every key, m
 2. The definition of both pairs of matrices as energy derivatives; all retained orbitals and electrons; index order and normalization with one worked element; the frame, and that a frozen ROHF orbital is no column of it.
 3. What they are not: not the matrices of a wave function; the word relaxed with orbital response, in contrast to texts that use it for amplitude multipliers; partial traces and the block for one beta electron; occupations above one, which a frozen core can cause in the relaxed matrix, as no sign of an error.
 4. How to read a packed file, how to form $\gamma_{\mathrm{AO}}$ and spin densities from the files.
-5. That stability is not tested, what the two observations mean and that their absence means nothing; that a small residual of the response proves neither accurate forces nor a unique density; how to check a doubtful case by tighter thresholds.
+5. That stability is not tested, what the two observations mean and, in these words or plainer ones, that a missing warning does not mean a stable solution ([owner decision](#response-settings)); that a small residual of the response proves neither accurate forces nor a unique density; how to check a doubtful case by tighter thresholds.
 6. That a loose threshold does not loosen a test, and what `memory_mib` counts and does not count.
 7. That the net force is no check of the densities; that binary32 limits prove little; that the covariance gate tests one part of the total force only.
 8. `spin_squared` is that of the reference.

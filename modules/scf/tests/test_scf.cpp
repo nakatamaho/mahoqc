@@ -663,6 +663,100 @@ template <class Real> void spin_fock_and_dropped() {
     check(reduce_overlap<Real>(s.view(), Real(1) / Real(4)).dropped.columns() == 0, "No dropped mode at full rank");
 }
 
+// M10 part B: the two-electron part alone. Integers small enough for exact sums in every type
+// give RSP-EQ-001 and h + G = F without an error; a factor of a power of two passes through; the
+// choice of the sums is that of the caller.
+template <class Real> void two_electron_alone() {
+    constexpr Index k = 3;
+    Matrix<Real> s(k, k), t(k, k), v(k, k), none(k, k);
+    std::array<Real, 81> eri{};
+    std::array<Matrix<Real>, 2> d{Matrix<Real>(k, k), Matrix<Real>(k, k)}; // no densities: any sign
+    const auto at = [](Index i, Index j, Index l, Index m) -> std::size_t {
+        return static_cast<std::size_t>(i + k * (j + k * (l + k * m)));
+    };
+    const auto pair = [](Index i, Index j) -> Index { return i > j ? i * (i + 1) / 2 + j : j * (j + 1) / 2 + i; };
+    for (Index j = 0; j < k; ++j)
+        for (Index i = 0; i < k; ++i) {
+            s(i, j) = Real(i == j ? 1 : 0);
+            t(i, j) = Real(static_cast<int>(3 + 2 * pair(i, j)));
+            v(i, j) = -Real(static_cast<int>(7 * pair(i, j)));
+            d[0](i, j) = Real(static_cast<int>(pair(i, j) % 4) - 2);
+            d[1](i, j) = Real(3 - static_cast<int>(pair(i, j) * pair(i, j) % 7));
+            for (Index m = 0; m < k; ++m)
+                for (Index l = 0; l < k; ++l) {
+                    const Index x = pair(i, j), y = pair(l, m);
+                    eri[at(i, j, l, m)] = Real(static_cast<int>((x * y + 5 * (x + y)) % 11));
+                }
+        }
+    const ScfProblem<Real> problem{s, t, v, eri, {k, k, k, k}, 1, 1, Real(0)},
+        two_only{s, none, none, eri, {k, k, k, k}, 1, 1, Real(0)};
+    for (const Method method : {Method::rhf, Method::uhf, Method::rohf})
+        for (const bool compensated : {false, true}) {
+            const auto g = two_electron_part<Real>(problem, method, d[0], d[1], compensated);
+            const auto f = spin_fock<Real>(problem, method, d[0], d[1], compensated);
+            const auto same = spin_fock<Real>(two_only, method, d[0], d[1], compensated);
+            std::array<Matrix<Real>, 2> small{Matrix<Real>(k, k), Matrix<Real>(k, k)};
+            const Real tiny = scalar_traits<Real>::epsilon() * scalar_traits<Real>::epsilon();
+            for (std::size_t spin = 0; spin < 2; ++spin)
+                for (Index j = 0; j < k; ++j)
+                    for (Index i = 0; i < k; ++i) small[spin](i, j) = d[spin](i, j) * tiny;
+            const auto scaled = two_electron_part<Real>(problem, method, small[0], small[1], compensated);
+            for (std::size_t spin = 0; spin < 2; ++spin) {
+                const auto& found = spin ? g.beta : g.alpha;
+                const auto& fock = spin ? f.beta : f.alpha;
+                for (Index j = 0; j < k; ++j)
+                    for (Index i = 0; i < k; ++i) {
+                        Real twice(0); // 2 G, so that the half of the closed shell is exact
+                        for (Index m = 0; m < k; ++m)
+                            for (Index l = 0; l < k; ++l) {
+                                const Real sum = d[0](l, m) + d[1](l, m);
+                                twice += Real(2) * eri[at(i, j, l, m)] * sum;
+                                twice -= eri[at(i, l, j, m)] *
+                                         (method == Method::rhf ? sum : Real(Real(2) * d[spin](l, m)));
+                            }
+                        check(Real(2) * found(i, j) == twice, "Two-electron part: definition");
+                        check(fock(i, j) == t(i, j) + v(i, j) + found(i, j), "Two-electron part: F - h");
+                        check((spin ? same.beta : same.alpha)(i, j) == found(i, j),
+                              "Two-electron part: other bits than the Fock build");
+                        check((spin ? scaled.beta : scaled.alpha)(i, j) == found(i, j) * tiny,
+                              "Two-electron part: a small density");
+                    }
+            }
+        }
+    // 1 + e/4 + e/4 - 1: the plain sum loses both small terms.
+    TwoAo<Real> data;
+    data.eri[0] = data.eri[3] = data.eri[12] = Real(1);
+    data.eri[1] = data.eri[2] = data.eri[4] = data.eri[8] = scalar_traits<Real>::epsilon() / Real(4);
+    Matrix<Real> zero(2, 2), density(2, 2);
+    density(0, 0) = density(0, 1) = density(1, 0) = Real(1);
+    density(1, 1) = -Real(1);
+    for (const bool compensated : {false, true})
+        check(two_electron_part<Real>(data.problem(), Method::uhf, zero, density, compensated).alpha(0, 0) ==
+                  (compensated ? Real(scalar_traits<Real>::epsilon() / Real(2)) : Real(0)),
+              "Two-electron part: choice of the sums");
+    // What is not finite is returned, not refused; shapes are refused as in spin_fock.
+    density(1, 1) = scalar_traits<Real>::largest() * Real(2);
+    for (const Method method : {Method::rhf, Method::uhf}) {
+        const auto g = two_electron_part<Real>(data.problem(), method, zero, density, true);
+        check(!math::is_finite(g.alpha(0, 0)) && !math::is_finite(g.beta(1, 0)), "Two-electron part: range");
+    }
+    const auto refused = [&](const ScfProblem<Real>& p, const Matrix<Real>& a, const Matrix<Real>& b) {
+        rejects([&] { (void)two_electron_part<Real>(p, Method::uhf, a, b, false); }, ErrorKind::invalid_input, "");
+    };
+    refused(data.problem(), density, d[0]);
+    refused(data.problem(), d[0], density);
+    auto wrong = data.problem();
+    wrong.eri_shape[3] = 1;
+    refused(wrong, zero, density);
+    wrong = data.problem();
+    wrong.eri = wrong.eri.first(15);
+    refused(wrong, zero, density);
+    const Matrix<Real> empty;
+    wrong = data.problem();
+    wrong.overlap = empty;
+    refused(wrong, empty, empty);
+}
+
 // The in-class step for a given operator (used by the semicanonical orbitals of
 // M9): f' = U^T f U is diagonal inside both classes, its diagonal is the energies,
 // and nothing is mixed between the classes or between species.
@@ -1158,6 +1252,7 @@ template <class Real> void run() {
     unrestricted<Real>();
     restricted_open<Real>();
     spin_fock_and_dropped<Real>();
+    two_electron_alone<Real>();
 }
 } // namespace
 

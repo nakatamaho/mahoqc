@@ -59,6 +59,16 @@ if(Python3_Interpreter_FOUND)
         mahoqc_scf_app_test(mpfr 512)
     endif()
 endif()
+# Prints the calibration of the orbital response recorded in docs/verification/mp2-gradients.md;
+# not a test.
+add_executable(measure_response EXCLUDE_FROM_ALL tests/measure_response.cpp)
+add_dependencies(measure_response mahoqc_basis_data)
+target_compile_definitions(measure_response PRIVATE
+    MAHOQC_RELATIVE_DATA_PATH="../../${MAHOQC_BASIS_DATA_INSTALL_DIRECTORY}")
+target_include_directories(measure_response PRIVATE ${CMAKE_SOURCE_DIR}/modules/response_gradient/src
+    ${CMAKE_SOURCE_DIR}/modules/response_gradient/tests)
+target_link_libraries(measure_response PRIVATE mahoqc::response_gradient mahoqc::posthf mahoqc::integrals
+    mahoqc::basis mahoqc::system mahoqc::io mahoqc_warnings)
 add_executable(test_mp2_reference tests/mp2_reference.cpp)
 add_dependencies(test_mp2_reference mahoqc_basis_data)
 target_compile_definitions(test_mp2_reference PRIVATE

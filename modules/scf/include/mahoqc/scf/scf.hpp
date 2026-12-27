@@ -143,6 +143,21 @@ SpinFock<Real> spin_fock(const ScfProblem<Real>& problem, Method method,
                          linalg::ConstMatrixView<Real> alpha_density,
                          linalg::ConstMatrixView<Real> beta_density, bool compensated);
 
+// The two-electron part alone, G^alpha and G^beta of RSP-EQ-001, for any symmetric matrices in
+// the place of the spin densities (RHF: both are that of their sum), by the contraction of
+// spin_fock: the same bits as spin_fock for one-electron matrices that are zero. No digits are
+// lost for small densities, as they are in h + G - h. Used by the orbital response.
+// Only shapes are tested, invalid_input as in spin_fock. The matrices and integrals are the
+// caller's: a density that is not finite gives elements that are not finite.
+template <RealScalar Real> struct TwoElectronPart {
+    linalg::Matrix<Real> alpha, beta;
+};
+template <RealScalar Real>
+TwoElectronPart<Real> two_electron_part(const ScfProblem<Real>& problem, Method method,
+                                        linalg::ConstMatrixView<Real> alpha_density,
+                                        linalg::ConstMatrixView<Real> beta_density,
+                                        bool compensated);
+
 // Whether `labels` are whole copies of the species in `blocks`: the rows of a copy
 // are consecutive from zero, no copy crosses one of `boundaries`, which are numbers
 // of preceding orbitals, and each copy number of each species occurs exactly once.
