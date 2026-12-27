@@ -45,6 +45,42 @@ template <RealScalar G, RealScalar R> Guarded<G> guarded(linalg::ConstMatrixView
     return out;
 }
 
+// Elimination with the largest pivot: A^-1.
+template <RealScalar G> Guarded<G> inverted(Guarded<G> a) {
+    using T = Twofold<G>;
+    const Index size = a.rows;
+    Guarded<G> b(size, size);
+    for (Index i = 0; i < size; ++i)
+        b(i, i) = T(1);
+    for (Index step = 0; step < size; ++step) {
+        Index pivot = step;
+        for (Index r = step + 1; r < size; ++r)
+            if (magnitude(a(pivot, step)) < magnitude(a(r, step)))
+                pivot = r;
+        if (!(T(0) < magnitude(a(pivot, step))))
+            throw std::runtime_error("dense: a singular matrix");
+        for (Index c = 0; c < size; ++c) {
+            std::swap(a(step, c), a(pivot, c));
+            std::swap(b(step, c), b(pivot, c));
+        }
+        const T scale = a(step, step);
+        for (Index c = 0; c < size; ++c) {
+            a(step, c) = a(step, c) / scale;
+            b(step, c) = b(step, c) / scale;
+        }
+        for (Index r = 0; r < size; ++r) {
+            if (r == step)
+                continue;
+            const T factor = a(r, step);
+            for (Index c = 0; c < size; ++c) {
+                a(r, c) -= factor * a(step, c);
+                b(r, c) -= factor * b(step, c);
+            }
+        }
+    }
+    return b;
+}
+
 // The numbers of a run, of type R, taken as exact. G holds the guarded pairs; it is R or wider.
 template <RealScalar G> struct Dense {
     using T = Twofold<G>;
@@ -122,39 +158,7 @@ template <RealScalar G> struct Dense {
         return out;
     }
 
-    // Elimination with the largest pivot: A^-1.
-    Guarded<G> inverse() const {
-        Guarded<G> a = matrix, b(size, size);
-        for (Index i = 0; i < size; ++i)
-            b(i, i) = T(1);
-        for (Index step = 0; step < size; ++step) {
-            Index pivot = step;
-            for (Index r = step + 1; r < size; ++r)
-                if (magnitude(a(pivot, step)) < magnitude(a(r, step)))
-                    pivot = r;
-            if (!(T(0) < magnitude(a(pivot, step))))
-                throw std::runtime_error("dense: a singular matrix");
-            for (Index c = 0; c < size; ++c) {
-                std::swap(a(step, c), a(pivot, c));
-                std::swap(b(step, c), b(pivot, c));
-            }
-            const T scale = a(step, step);
-            for (Index c = 0; c < size; ++c) {
-                a(step, c) = a(step, c) / scale;
-                b(step, c) = b(step, c) / scale;
-            }
-            for (Index r = 0; r < size; ++r) {
-                if (r == step)
-                    continue;
-                const T factor = a(r, step);
-                for (Index c = 0; c < size; ++c) {
-                    a(r, c) -= factor * a(step, c);
-                    b(r, c) -= factor * b(step, c);
-                }
-            }
-        }
-        return b;
-    }
+    Guarded<G> inverse() const { return inverted(matrix); }
 
   private:
     template <RealScalar R>

@@ -1,8 +1,9 @@
 #ifndef MAHOQC_RESPONSE_GRADIENT_TESTS_MODEL_HPP
 #define MAHOQC_RESPONSE_GRADIENT_TESTS_MODEL_HPP
 
-// The models of tests/data/response.json, whose format is documented in
-// tools/reference/mp2_gradient_response.py, as owners of the views of the module.
+// The models of tests/data/response.json and rohf-response.json, whose formats are documented in
+// tools/reference/mp2_gradient_response.py and mp2_gradient_rohf.py, as owners of the views of the
+// module.
 
 #include "mahoqc/core/decimal.hpp"
 #include "mahoqc/io/json.hpp"
@@ -40,6 +41,12 @@ inline const JsonValue& member(const JsonValue& object, std::string_view key) {
     const JsonValue* const value = object.find(key);
     check(value != nullptr, "fixture: no member " + std::string(key));
     return *value;
+}
+inline const JsonValue& named(const JsonValue& file, std::string_view name) {
+    for (const auto& m : member(file, "models").elements())
+        if (member(m, "name").string_value() == name)
+            return m;
+    throw std::runtime_error("no model " + std::string(name));
 }
 inline Index integer(const JsonValue& value) { return std::stoll(value.number_text()); }
 inline std::vector<Index> integers(const JsonValue& value) {
@@ -90,6 +97,7 @@ template <RealScalar R> Matrix<R> triangle(const JsonValue& value, Index n, int 
 // Owned matrices of one spin and the densities that belong to it.
 template <RealScalar R> struct SpinData {
     Matrix<R> c, fock, density, fock_ao, correction, theta;
+    Matrix<R> rotation; // ROHF only
     Vector<R> levels;
     Index occupied = 0;
     std::vector<Index> frozen, active;
@@ -106,8 +114,16 @@ template <RealScalar R> struct SpinData {
         v.frozen = frozen;
         v.active = active;
         v.labels = labels;
+        v.rotation = rotation;
         return v;
     }
+};
+
+// The common orbitals of ROHF, empty for the others.
+template <RealScalar R> struct CommonData {
+    Matrix<R> c;
+    std::vector<scf::OrbitalLabel> labels;
+    Index closed = 0, open = 0, virtuals = 0;
 };
 
 // Everything that a call of the module needs. Change what a test wants to be different.
@@ -118,6 +134,7 @@ template <RealScalar R> struct Input {
     std::vector<R> eri;
     scf::Orthogonalization<R> reduction;
     std::vector<SpinData<R>> spins;
+    CommonData<R> common;
     bool spin_summed = true;
     // The gates of the reference of MP2: 8 e^(1/2) L, and the default of the SCF.
     R gap = R(8) * math::sqrt(scalar_traits<R>::epsilon());
@@ -132,6 +149,7 @@ template <RealScalar R> struct Input {
         out.method = method;
         for (const auto& s : spins)
             out.spins.push_back(s.view());
+        out.common = {common.c, common.labels, common.closed, common.open, common.virtuals};
         out.gap = gap;
         out.orbital_gradient = orbital_gradient;
         return out;
@@ -159,8 +177,9 @@ template <RealScalar R> struct Model : Input<R> {
         : name(member(m, "name").string_value()),
           stationary(member(m, "stationary").boolean_value()),
           exact(member(m, "exact").boolean_value()), json(m) {
-        const bool closed = member(m, "reference").string_value() == "rhf";
-        this->method = closed ? scf::Method::rhf : scf::Method::uhf;
+        const std::string method = member(m, "reference").string_value();
+        const bool closed = method == "rhf", common = method == "rohf";
+        this->method = closed ? scf::Method::rhf : common ? scf::Method::rohf : scf::Method::uhf;
         this->spin_summed = closed;
         const Index k = this->k = integer(member(m, "functions"));
         const Index n = this->n = integer(member(m, "orbital_count"));
@@ -228,11 +247,21 @@ template <RealScalar R> struct Model : Input<R> {
             s.fock_ao = triangle<R>(member(spin, "fock"), k);
             s.correction = triangle<R>(member(spin, "correction"), n);
             s.theta = columns<R>(member(spin, "theta"), k);
+            if (common)
+                s.rotation = columns<R>(member(spin, "rotation"), n);
             this->spins.push_back(std::move(s));
         }
         this->gap *= level;
         this->n_alpha = this->spins.front().occupied;
         this->n_beta = this->spins.back().occupied;
+        if (common) {
+            const std::vector<Index> classes = integers(member(m, "classes"));
+            this->common = {columns<R>(member(m, "common_orbitals"), k),
+                            {},
+                            classes.at(0),
+                            classes.at(1),
+                            classes.at(2)};
+        }
     }
 };
 

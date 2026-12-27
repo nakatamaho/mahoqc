@@ -1,6 +1,6 @@
 # MP2 gradients: reference, densities, response and program
 
-M10. Proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; part A is implemented (2026-12-27, [results](../verification/mp2-gradients.md#part-a-results)), and so is part B for RHF and UHF (2026-12-27, results of the [solver](../verification/linalg.md#solver-results) and of the [response](../verification/mp2-gradients.md#part-b-results)); their texts state what the code does, **nothing else is implemented**; acceptance by the owner open. The [scope](../notes/mp2/m10-mp2-gradients-notes.md#scope) and the
+M10. Proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; part A is implemented (2026-12-27, [results](../verification/mp2-gradients.md#part-a-results)), and so are part B for RHF and UHF (2026-12-27, results of the [solver](../verification/linalg.md#solver-results) and of the [response](../verification/mp2-gradients.md#part-b-results)) and part B2 for ROHF (2026-12-28, [results](../verification/mp2-gradients.md#part-b2-results)); their texts state what the code does, **nothing else is implemented**; acceptance by the owner open. The [scope](../notes/mp2/m10-mp2-gradients-notes.md#scope) and the
 [parts](../../ROADMAP.md#m10-parts) are fixed by the owner decisions of 2026-12-26. This document holds the designs of part A, of [part B](#response) for RHF and UHF and, added on 2026-12-27 and reviewed and corrected in the same way, of [part B2](#rohf-response) for ROHF, of [part C](#contraction), the gradient, of [part D](#density-matrices), the density matrices with the program [`mahoqc-mp2-gradient`](#mp2-gradient-program), and of [part E](#paths), optimization and frequencies. Mathematics: [densities](../formulation/mp2/mp2-densities.md), [response](../formulation/gradients/orbital-response.md) and [that of ROHF](../formulation/gradients/rohf-response.md), [gradient](../formulation/gradients/correlated-gradients.md), [density matrices](../formulation/mp2/mp2-density-matrices.md), [paths](../formulation/gradients/correlated-paths.md), [energy](../formulation/mp2/mp2.md). Acceptance: [plan](../verification/mp2-gradients.md).
 
 Parts A, B, B2 and C are library code. From part A on `mp2`, and with it the existing programs, uses the [common reference](#spin-reference). From the end of part A0 until part D no executable asks for MP2 densities or an MP2 response, no input key or output member is new, and **every output of every existing program stays bit-identical**.
@@ -13,7 +13,7 @@ Parts A, B, B2 and C are library code. From part A on `mp2`, and with it the exi
 | `posthf` (extended) | [Common reference](#spin-reference); amplitudes, $D^{(0)}$, $\Theta$; memory plan | A, implemented |
 | `linalg` (extended) | [Linear solver for symmetric systems](linear-algebra.md#symmetric-solver) | B, implemented |
 | `scf` (extended) | Two-electron part of the Fock matrices alone, `two_electron_part` | B, implemented |
-| `response_gradient` (new, layer 4) | Independent of the method: from $D^{(0)}$ and $\Theta$ to the relaxed density, the energy-weighted density and the matrix of the dropped modes, the weights of the gradient | B, implemented; B2 for ROHF |
+| `response_gradient` (new, layer 4) | Independent of the method: from $D^{(0)}$ and $\Theta$ to the relaxed density, the energy-weighted density and the matrix of the dropped modes, the weights of the gradient | B and, for ROHF, B2, implemented |
 | `scf_gradient` (extended) | [Contraction](#contraction) of given weights with the derivative integrals; evaluator with a method | C, E |
 | `rdm` (unchanged container) | [Filled](#density-matrices) with MP2 matrices by `posthf` | D |
 
@@ -142,7 +142,7 @@ No warning is new. The [warnings for ROHF](mp2.md#rohf-contract) stay with the e
 <a id="response"></a>
 ## Response (part B, RHF and UHF)
 
-Mathematics: [orbital response](../formulation/gradients/orbital-response.md). Added on 2026-12-26, reviewed by a second and corrected after a judgement by a third; implemented on 2026-12-27 ([results](../verification/mp2-gradients.md#part-b-results)). ROHF is added by [part B2](#rohf-response); until then it is refused with `internal_error`, which no program can reach.
+Mathematics: [orbital response](../formulation/gradients/orbital-response.md). Added on 2026-12-26, reviewed by a second and corrected after a judgement by a third; implemented on 2026-12-27 ([results](../verification/mp2-gradients.md#part-b-results)). The same function serves ROHF; what differs there is stated with [part B2](#rohf-response).
 
 <a id="response-interfaces"></a>
 ### Interfaces of `response_gradient`
@@ -153,8 +153,8 @@ The module depends on `core`, `linalg`, `scf` and `symmetry`, and on none of `sc
 
 | View | Content |
 | --- | --- |
-| `ResponseOrbitals<Real>` | The method, `rhf` or `uhf`, given explicitly; one set of orbitals or two must fit to it. Per spin $C^{\sigma}$, $\epsilon^{\sigma}$, $f^{\sigma}$ and, over AOs, the saved $P^{\sigma}$ and $F^{\sigma}$ of the [common reference](#spin-reference); column numbers of the frozen and the active orbitals; number of occupied orbitals; labels. The gap gate that the reference applied, and the limit $\tau_{\mathrm S}$ of the orbital gradient that it applied. Places for the common orbitals, their class counts and the rotation $U^{\sigma}$ exist for part B2 and are empty here |
-| `CorrelationDensities<Real>` | $D^{(0)}$ in $C^{\sigma}$, $\Theta$ with an AO row, and whether they are summed over the spins (RHF, one set) or given for each spin (UHF). A set of the other form is `internal_error` |
+| `ResponseOrbitals<Real>` | The method, `rhf`, `uhf` or `rohf`, given explicitly; one set of orbitals or two must fit to it. Per spin $C^{\sigma}$, $\epsilon^{\sigma}$, $f^{\sigma}$ and, over AOs, the saved $P^{\sigma}$ and $F^{\sigma}$ of the [common reference](#spin-reference); column numbers of the frozen and the active orbitals; number of occupied orbitals; labels. The gap gate that the reference applied, and the limit $\tau_{\mathrm S}$ of the orbital gradient that it applied. Places for the common orbitals, their class counts and the rotation $U^{\sigma}$ are filled for [ROHF](#rohf-response) and empty otherwise |
+| `CorrelationDensities<Real>` | $D^{(0)}$ in $C^{\sigma}$, $\Theta$ with an AO row, and whether they are summed over the spins (RHF, one set) or given for each spin (UHF, ROHF). A set of the other form is `internal_error` |
 | `scf::ScfProblem<Real>` | AO integrals of the SCF, for the Fock builds |
 | `scf::Orthogonalization<Real>`, group data | Retained frame and dropped modes, adaptation; made **once** for a point and handed on, so that the dropped modes, species and metric limit are the same everywhere. Here the number of dropped modes and the spectrum are used. The adaptation is null without symmetry; with it the labels of each spin must [fit to its species, the spaces and the core](#response-views) |
 | `ResponseOptions<Real>` | Threshold, iteration limit, compensated sums or not in the Fock builds: as in the SCF of the run, that is compensated with symmetry. `default_response_options` gives the default threshold, 200 steps and plain sums |
@@ -177,14 +177,14 @@ The matrix is the one that the checks of the reference have built already from t
 
 | Property | |
 | --- | --- |
-| Shapes, method and form, electron counts of the problem equal to the occupied columns, empty places of part B2 | Tested |
+| Shapes, method and form, electron counts of the problem equal to the occupied columns, the places of ROHF filled or empty as the method asks | Tested |
 | `frozen` and `active`: ascending, disjoint, together all occupied columns. The frozen ones need not be the first columns, and their number may differ between the spins | Tested |
 | Labels: none without an adaptation; with it whole copies of its species, none across the occupied and the virtual space, and **none across the core**: partners that follow each other among the occupied columns are all frozen or all active, the rule of the [energy](mp2.md#gates) | Tested, with the labels and before every gap |
 | $D^{(0)}$ exactly symmetric; its zeros and those of $\Theta$ by [RSP-AS-004](../derivations/gradients/orbital-response.md#rsp-as-004) | Tested |
 | Every number that is read is finite; both gaps | Tested |
 | $S$, $P^{\sigma}$, $F^{\sigma}$ symmetric, the integrals with their eightfold symmetry, up to rounding | **Assumed** |
 | $f^{\sigma}$ symmetric up to the rounding of $C^{T}FC$, whose blocks are taken as computed | **Assumed.** Exact symmetry cannot be demanded. Where the equations mean one element, the one with the virtual row, $f_{ai}$, is read: in $r_{\mathrm F}$ and in the energy correction. The commutator of [`RSP-EQ-111`](../derivations/gradients/orbital-response.md#rsp-eq-111) reads both, so that a larger difference appears in its reported defect |
-| $C^{T}SC=1$; $\epsilon$, $f$, $F$, $P$, integrals and the reduction belong to one determinant; labels name the true species; levels of partners are equal | **Assumed.** The reported values show some violations: the difference of $f$ and $\epsilon$, the defect of [`RSP-EQ-111`](../derivations/gradients/orbital-response.md#rsp-eq-111), the elements between species. None of them has a limit |
+| $C^{T}SC=1$; $\epsilon$, $f$, $F$, $P$, integrals and the reduction belong to one determinant; labels name the true species; levels of partners are equal; for ROHF $C^{\sigma}=CU^{\sigma}$ with an orthogonal $U^{\sigma}$ | **Assumed.** The reported values show some violations: the difference of $f$ and $\epsilon$, the defect of [`RSP-EQ-111`](../derivations/gradients/orbital-response.md#rsp-eq-111) or [`RSP-EQ-118`](../derivations/gradients/rohf-response.md#rsp-eq-118), the elements between species. None of them has a limit |
 
 A later evaluation at another geometry is given problem, basis, SCF result, **adaptation and catalogue** by reference. The adaptation is a local object of the evaluator that must not move, so the call must finish before it ends.
 
@@ -236,7 +236,9 @@ It becomes a finite and wrong number only where something is **divided by it**, 
 | Place | Rule |
 | --- | --- |
 | $2(\epsilon_i-\epsilon_m)$, divisor of $D_{mi}$ | Refused if it is not finite, also if only the doubling leaves the range and the quotient would not: step (5) |
-| $\epsilon_a-\epsilon_i$, in the divisor of the preconditioner and as a factor of $\mathbf A$ | Refused if it is not finite, also with $\mathbf y=0$: step (5) |
+| $\epsilon_a-\epsilon_i$, in the divisor of the preconditioner and as a factor of $\mathbf A$; RHF and UHF | Refused if it is not finite, also with $\mathbf y=0$: step (5) |
+| $\check f^{\sigma}$, $g_{rp}$ and the half difference in $\hat f$; ROHF, if there are unknowns | Refused if an element is not finite, also with $\mathbf y=0$: step (5). An exact zero of $\hat f$ takes the place of an element, and an element that is nowhere multiplied by a number other than zero would not be seen |
+| $h$ of a kind of pairs, $e_j-e_k$ in the divisor of the [preconditioner](#rohf-preconditioner) of ROHF | Refused if one is not finite, also with $\mathbf y=0$: step (5). An eigenvalue of $h$ beyond the range is refused by `symmetric_eigen`, with its own text. A kind without pairs has no $h$. The levels of a spin whose differences divide nothing are not looked at |
 | Gap between retained and dropped modes; its gate | Only compared. The difference of two finite numbers can be an infinity, which is on the right side of a finite gate. The gate is below $\max(1,s_{\max})$ and finite |
 | $\tau_{\mathrm S}/m_0$ | Refused if it is not finite |
 | $\tau_{\mathrm R}$, the smaller one of two numbers | Both were tested in step (2) |
@@ -250,8 +252,8 @@ The binary types have subnormal numbers: a result below $t$ is wrong by at most 
 
 | Quotient | With MPFR |
 | --- | --- |
-| $D_{mi}=\Theta_{mi}/2(\epsilon_i-\epsilon_m)$ | In $\mathcal X$ it meets levels of the size of its divisor or larger, and no residual contains it. Refused if $\Theta_{mi}\ne0$ and $\lvert\Theta_{mi}\rvert<t\cdot2(\epsilon_i-\epsilon_m)$: step (5). $t$ is a power of two, so that this is exact: for a divisor from one on the product has no rounding, and for a smaller one it is at most $t$ and no quotient is below $t$. It is refused whether or not the loss would matter. The limit is $2^{-1073741824}$ times the divisor, so that no molecule comes near it. The binary types refuse nothing here, and the division itself is unchanged |
-| Preconditioner, $v/\max(\lvert\epsilon_a-\epsilon_i\rvert,m_0)$ | Concerned, but not silently. The quotient is only a direction of the search; $\mathbf z$ is judged by the residual recomputed from the numbers that are returned. If an element of $\mathbf z$ itself is too small for the type, the run ends with `no_progress`, or the loss is at most $\tau_{\mathrm R}$ and stands in $s_z$ as every error of $\mathbf z$ does |
+| $D_{mi}=\Theta_{mi}/2(\epsilon_i-\epsilon_m)$; for ROHF the numerator with the singles takes the place of $\Theta_{mi}$ here | In $\mathcal X$ it meets levels of the size of its divisor or larger, and no residual contains it. Refused if $\Theta_{mi}\ne0$ and $\lvert\Theta_{mi}\rvert<t\cdot2(\epsilon_i-\epsilon_m)$: step (5). $t$ is a power of two, so that this is exact: for a divisor from one on the product has no rounding, and for a smaller one it is at most $t$ and no quotient is below $t$. It is refused whether or not the loss would matter. The limit is $2^{-1073741824}$ times the divisor, so that no molecule comes near it. The binary types refuse nothing here, and the division itself is unchanged |
+| Preconditioner, $v/\max(\lvert\epsilon_a-\epsilon_i\rvert,m_0)$, for ROHF with $\lvert e_j-e_k\rvert$ | Concerned, but not silently. The quotient is only a direction of the search; $\mathbf z$ is judged by the residual recomputed from the numbers that are returned. If an element of $\mathbf z$ itself is too small for the type, the run ends with `no_progress`, or the loss is at most $\tau_{\mathrm R}$ and stands in $s_z$ as every error of $\mathbf z$ does |
 | $\tau_{\mathrm S}/m_0$ | Not concerned: division by 0.1 makes the number larger |
 | Halves and quarters | At most $t$ is lost, in $\mathbf y$, $\Omega$ or a matrix over AOs. No level multiplies them afterwards |
 
@@ -285,7 +287,7 @@ A missing `near_singular` is no sign of accuracy: in the [stress case](../verifi
 <a id="rohf-response"></a>
 ## Response of ROHF (part B2)
 
-Mathematics: [response of an ROHF determinant](../formulation/gradients/rohf-response.md). Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; not implemented. The [verifier](../verification/mp2-gradients.md#oracle-b2) with its reference values exists. Everything of [part B](#response) holds that is not replaced here: modules, solver, thresholds, outcomes, warnings and their texts, memory. No program calls this part before part D.
+Mathematics: [response of an ROHF determinant](../formulation/gradients/rohf-response.md). Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; implemented on 2026-12-28 ([results](../verification/mp2-gradients.md#part-b2-results)). Everything of [part B](#response) holds that is not replaced here: modules, solver, thresholds, outcomes, warnings and their texts, memory. No program calls this part before part D.
 
 **Interface.** The same function and views. For `rohf` the places that part B leaves empty are filled:
 
@@ -294,7 +296,9 @@ Mathematics: [response of an ROHF determinant](../formulation/gradients/rohf-res
 | Common orbitals, class counts, labels | $C$ of the SCF, $n_{\mathrm c},n_{\mathrm o},n_{\mathrm v}$, species of its columns. $n_{\mathrm o}=0$ is allowed and is **not** handed to RHF |
 | Per spin | $U^{\sigma}$, $C^{\sigma}$, $\epsilon^{\sigma}$, $f^{\sigma}$, $P^{\sigma}$, $F^{\sigma}$ over AOs, frozen and active columns of $C^{\sigma}$, as in the [common reference](#spin-reference) |
 
-The densities are given for each spin. The occupied–virtual block of $D^{(0)}$ brings the singles, so that no amplitude is handed over. The result has the members of `RelaxedDensities`, $D^{\sigma}$ in $C^{\sigma}$. $\Omega$ and $\mathcal M$ are sums over the spins, as before.
+Tested besides the [properties of part B](#response-views): the class counts against the electron counts and the number of orbitals; whole copies of a species inside each of the three classes, which the labels of the spins do not show; exact zeros of $U^{\sigma}$ between the occupied and the virtual space, since only the blocks inside the spaces are used and an element between them would be dropped without a sign; every number of $C$ and $U^{\sigma}$ finite.
+
+The densities are given for each spin. The occupied–virtual block of $D^{(0)}$ brings the singles, so that no amplitude is handed over. The result has the members of `RelaxedDensities`, $D^{\sigma}$ in $C^{\sigma}$. $\Omega$ and $\mathcal M$ are sums over the spins, as before. `ResponseValues` has one more member, `spin_asymmetry`, filled for ROHF only. $\mathbf z$ is not returned: $D_{ai}$ holds it together with the singles.
 
 **Steps.**
 
@@ -321,15 +325,15 @@ The differences $e_j-e_k$ are positive under [RSP-AS-005](../derivations/gradien
 
 **Scale.** The equation is the sum over the spins of a rotation. For a closed shell given as ROHF the matrix is twice that of RHF in the same orbitals. The right-hand side is the same and the solution half at a stationary determinant; at a residual both differ from this in first order. $\tau_{\mathrm R}$, $\tau_{\mathrm S}$ and the resolution keep their values; the residual is measured in this equation.
 
-**Measured values.** $r_{\mathrm F}=\max|g_{rp}|$, not the largest $f_{ia}$; the largest element of $\sum_{\sigma}(\check{\mathcal X}^{\sigma}-\check{\mathcal X}^{\sigma T})$ and of its difference from [`RSP-EQ-118`](../derivations/gradients/rohf-response.md#rsp-eq-118); for each spin the largest antisymmetric element of $\Theta+2fD'$ inside the occupied and inside the virtual space.
+**Measured values.** $r_{\mathrm F}=\max|g_{rp}|$, not the largest $f_{ia}$; the largest element of $\sum_{\sigma}(\check{\mathcal X}^{\sigma}-\check{\mathcal X}^{\sigma T})$ and of its difference from [`RSP-EQ-118`](../derivations/gradients/rohf-response.md#rsp-eq-118), there with the part of $f-\epsilon$ inside the spaces; for each spin the largest antisymmetric element of $\Theta+2fD'$ inside the occupied and inside the virtual space, a number for each spin.
 Elements between inequivalent species as in part B, with the labels of the common orbitals and $C^{T}SD^{\mathrm{AO}}SC$.
 
-**Errors**, in the places of the order of part B: (1) class counts that do not fit to the occupied numbers of the spins or to $C$, a missing $U^{\sigma}$, or densities summed over the spins: `internal_error`; (4) the gate of each spin, alpha first. No new text for a user. Empty classes and empty sets of rotations are legal; without unknowns $\mathbf z$ is empty.
+**Errors**, in the places of the order of part B: (1) a negative number of beta electrons, more of them than alpha electrons or more alpha electrons than orbitals, tested before a difference of two counts is formed; class counts that do not fit to the occupied numbers of the spins or to $C$, a missing $U^{\sigma}$, or densities summed over the spins: `internal_error`; (4) the gate of each spin, alpha first; (5) the double gaps of both cores, then $\check f$, $\mathbf g$ and $\hat f$, then $h$ and $e_j-e_k$ of the three kinds of pairs, whose text is that of the gap between occupied and virtual levels, then a multiplier $D_{mi}$ that MPFR loses ([range](#response-range)). No new text for a user: the reference has refused such a Fock matrix before. Empty classes and empty sets of rotations are legal; without unknowns $\mathbf z$ is empty.
 
 The warning on negative curvature is more likely than for UHF: symmetric ROHF solutions of some radicals are known to be saddle points ([numbers](../notes/mp2/m10-mp2-gradients-notes.md#gradient-drafting)). The derivative is then that of this branch. Whether an SCF at a displaced geometry stays on the branch is a matter of part E.
 
 <a id="choices-b2"></a>
-**Choices without a literature source:** the projection [`RSP-EQ-015`](../formulation/gradients/rohf-response.md#rsp-eq-015), the preconditioner, the order of the unknowns, that a closed shell keeps these equations. The steps above do not fix the order of all matrix products; the budgets of the tests use the [order of the plan](../verification/mp2-gradients.md#scales-b2). The scheme "response in the common orbitals, integrals over AOs" follows from the equations and the Fock build of part B. [Lauderdale et al.](../references/bibliography.md#lauderdale-1992), p. 6611, and [Watts et al.](../references/bibliography.md#watts-1993), p. 8725, describe procedures that change between both sets of orbitals in each step; they were read and are not used.
+**Choices without a literature source:** the projection [`RSP-EQ-015`](../formulation/gradients/rohf-response.md#rsp-eq-015), the preconditioner, the order of the unknowns, that a closed shell keeps these equations. The steps above do not fix the order of all matrix products; the budgets of the tests use the [order of the plan](../verification/mp2-gradients.md#scales-b2). *Made with the code:* of two elements of $f$ or $\check f$ that mean one number, the one with the row of the later class is read, as in part B: in $\mathbf g$, in $\hat f$ and in the sum over $a$ of $D_{mi}$. The scheme "response in the common orbitals, integrals over AOs" follows from the equations and the Fock build of part B. [Lauderdale et al.](../references/bibliography.md#lauderdale-1992), p. 6611, and [Watts et al.](../references/bibliography.md#watts-1993), p. 8725, describe procedures that change between both sets of orbitals in each step; they were read and are not used.
 
 <a id="contraction"></a>
 ## Contraction and gradient (part C)

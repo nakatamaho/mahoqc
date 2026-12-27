@@ -64,10 +64,11 @@ template <RealScalar R> struct Molecule {
     scf::Orthogonalization<R> reduction;
     R condition;
 
+    // Without the name of a basis the shells of the recipe.
     Molecule(const Recipe& recipe, const basis::DataLocation& library, bool symmetric,
-             const std::string& basis = "sto-3g")
-        : m(recipe,
-            Setup{recipe.method, 0, symmetric, cc::Formulation::spin_orbital, &library, basis}),
+             const std::string& basis = "sto-3g", const cc::test::Occupations& occupations = {})
+        : m(recipe, Setup{recipe.method, 0, symmetric, cc::Formulation::spin_orbital,
+                          basis.empty() ? nullptr : &library, basis, occupations}),
           reduction(scf::reduce_overlap<R>(m.problem.overlap, m.result.cutoff)) {
         const auto& s = reduction.spectrum;
         condition = s(s.size() - 1) / s(reduction.dropped.columns());

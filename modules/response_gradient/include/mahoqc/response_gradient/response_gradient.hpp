@@ -2,9 +2,10 @@
 #define MAHOQC_RESPONSE_GRADIENT_RESPONSE_GRADIENT_HPP
 
 // From the density correction D(0) and the matrix Theta of a correlation method to the relaxed
-// density, the energy-weighted density and the matrix of the dropped overlap modes, for RHF and
-// UHF: RSP-EQ-001 to RSP-EQ-011 of docs/formulation/gradients/orbital-response.md. Contract:
-// docs/design/mp2-gradients.md, "Response". The module knows no correlation method.
+// density, the energy-weighted density and the matrix of the dropped overlap modes, for RHF, UHF
+// and ROHF: RSP-EQ-001 to RSP-EQ-011 of docs/formulation/gradients/orbital-response.md and
+// RSP-EQ-012 to RSP-EQ-019 of rohf-response.md beside it. Contract: docs/design/mp2-gradients.md,
+// "Response" and "Response of ROHF". The module knows no correlation method.
 
 #include "mahoqc/core/scalar.hpp"
 #include "mahoqc/linalg/matrix.hpp"
@@ -12,6 +13,7 @@
 #include "mahoqc/scf/scf.hpp"
 #include "mahoqc/symmetry/species.hpp"
 
+#include <array>
 #include <optional>
 #include <span>
 #include <string>
@@ -26,7 +28,8 @@ namespace mahoqc::response_gradient {
 // table "What a borrowed view must fulfil" of the design has the whole list.
 
 // The orbitals of one spin, or of both for RHF. All retained orbitals, the occupied ones first,
-// frozen ones included; column numbers count from zero in this set.
+// frozen ones included; column numbers count from zero in this set. For ROHF the semicanonical
+// orbitals of the spin.
 template <RealScalar R> struct ResponseSpin {
     linalg::ConstMatrixView<R> coefficients{nullptr, 0, 0, 1}; // over the functions
     linalg::ConstVectorView<R> energies{nullptr, 0, 1};
@@ -39,10 +42,12 @@ template <RealScalar R> struct ResponseSpin {
     Index occupied = 0;
     std::span<const Index> frozen, active;     // of the occupied columns, each ascending
     std::span<const scf::OrbitalLabel> labels; // empty without symmetry
-    linalg::ConstMatrixView<R> rotation{nullptr, 0, 0, 1}; // U of part B2, empty here
+    // ROHF: U with coefficients = common orbitals * U, exact zeros between the occupied and the
+    // virtual space; that it is orthogonal and fits is not tested. Empty for RHF and UHF.
+    linalg::ConstMatrixView<R> rotation{nullptr, 0, 0, 1};
 };
 
-// The common orbitals of ROHF, for part B2. Empty here.
+// The common orbitals of ROHF, those of the SCF, in the order of the classes. Empty otherwise.
 template <RealScalar R> struct ResponseCommon {
     linalg::ConstMatrixView<R> coefficients{nullptr, 0, 0, 1};
     std::span<const scf::OrbitalLabel> labels;
@@ -51,14 +56,15 @@ template <RealScalar R> struct ResponseCommon {
 
 template <RealScalar R> struct ResponseOrbitals {
     scf::Method method = scf::Method::rhf;
-    std::vector<ResponseSpin<R>> spins; // one set for rhf, alpha and beta for uhf
+    std::vector<ResponseSpin<R>> spins; // one set for rhf, alpha and beta otherwise
     ResponseCommon<R> common;
     R gap{};              // gate of the gaps that the reference applied
     R orbital_gradient{}; // tau_S, limit of the orbital gradient that it applied
 };
 
 // D(0) over the orbitals, exactly symmetric, and Theta with a row for each function. Summed over
-// the spins with one set (RHF), or one set for each spin (UHF).
+// the spins with one set (RHF), or one set for each spin (UHF, ROHF). For ROHF the block of D(0)
+// between occupied and virtual orbitals holds the singles; for the others it is zero.
 template <RealScalar R> struct CorrelationSet {
     linalg::ConstMatrixView<R> correction{nullptr, 0, 0, 1}, theta{nullptr, 0, 0, 1};
 };
@@ -95,10 +101,15 @@ template <RealScalar R> struct ResponseSolution {
 
 // Values without a limit of their own.
 template <RealScalar R> struct ResponseValues {
-    R coupling{};         // r_F, largest |f_ai|
-    R level_defect{};     // largest element of f - epsilon inside the spaces
-    R asymmetry{};        // largest element of X - X^T over the orbitals
-    R asymmetry_defect{}; // of its difference from RSP-EQ-111
+    R coupling{};     // r_F, largest |f_ai|; for ROHF largest condition |g_rp|, RSP-EQ-012
+    R level_defect{}; // largest element of f - epsilon inside the spaces
+    // Largest element of X - X^T over the orbitals, and of its difference from RSP-EQ-111. For
+    // ROHF of the sum over the spins in the common orbitals, and from RSP-EQ-118.
+    R asymmetry{};
+    R asymmetry_defect{};
+    // ROHF: for each spin the largest antisymmetric element of Theta + 2 f D' inside the occupied
+    // and inside the virtual space, frozen-active pairs included.
+    std::optional<std::array<R, 2>> spin_asymmetry;
     // Largest elements between inequivalent species over the orbitals; empty without symmetry.
     std::optional<R> species_relaxed, species_energy_weighted;
 };
@@ -111,7 +122,7 @@ template <RealScalar R> struct RelaxedDensities {
     linalg::Matrix<R> energy_weighted_correlation; // its correlation part, formed directly
     std::optional<linalg::Matrix<R>> truncation;   // M, only if a mode was dropped
     std::optional<linalg::Matrix<R>> truncation_correlation;
-    R energy_correction{}; // E_rc - E_raw, RSP-EQ-011
+    R energy_correction{}; // E_rc - E_raw, RSP-EQ-011 or RSP-EQ-019
     ResponseSolution<R> response;
     ResponseValues<R> measured;
     std::vector<std::string> warnings; // the texts above, each at most once
@@ -121,13 +132,14 @@ template <RealScalar R> struct RelaxedDensities {
 // reduction of this point, `adaptation` its symmetry data or null; made once by the caller.
 //
 // Errors, in this order, all without a location:
-//   shapes that do not fit, a wrong form, ROHF, finite options or
-//   limits out of range                                               internal_error
+//   shapes that do not fit, a wrong form, finite options or limits
+//   out of range                                                      internal_error
 //   input that is not finite                                          numerical_failure
 //   the gap between retained and dropped overlap modes below its gate  numerical_failure
 //   a gap between frozen and active levels not above the gate          internal_error
 //   a difference of levels to divide by, or twice that of a frozen
-//   and an active one, that leaves the range                          numerical_failure
+//   and an active one, that leaves the range; for ROHF also an
+//   element of the Fock matrices over the common orbitals             numerical_failure
 //   a frozen-active multiplier below the smallest positive number, in
 //   a type without subnormal numbers (mpfr)                           numerical_failure
 //   the solver: too many steps not_converged; otherwise               numerical_failure

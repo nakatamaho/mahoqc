@@ -1,13 +1,15 @@
 // Prints the numbers from which the settings of the orbital response were calibrated, recorded in
-// docs/verification/mp2-gradients.md, "Part B, step 2: results"; not a test.
+// docs/verification/mp2-gradients.md, "Part B, step 2: results" and "Part B2: results"; not a test.
 //
 // Usage: measure_response INPUT.json 2> table
-// The input is one of mahoqc-mp2 for RHF or UHF; the calculation goes on after the SCF with the
+// The input is one of mahoqc-mp2, for ROHF too; the calculation goes on after the SCF with the
 // densities of MP2 and the response equation. Every line begins with a word that names the table:
 //   run        the response as the module does it
 //   gaps       number of the differences e_a - e_i, the smallest one, and how many are below 0.1
-//              and 0.3 hartree in magnitude: a floor of the preconditioner acts on such ones only
-//   floor      steps, outcome and residual for each floor m_0 of the preconditioner
+//              and 0.3 hartree in magnitude: a floor of the preconditioner acts on such ones only.
+//              For ROHF one line for each kind of pairs with the levels of its operator
+//   floor      steps, outcome and residual for each floor m_0 of the preconditioner; for ROHF then
+//              also with this floor for one kind of pairs and 0.1 hartree for the others
 //   threshold  outcome and residual for the default threshold divided by powers of four and
 //              several limits of the steps
 //   flags      eigenvalue of A nearest to zero and lowest one, and the two observations for
@@ -22,6 +24,7 @@
 
 #include <array>
 #include <iomanip>
+#include <map>
 #include <optional>
 #include <sstream>
 #include <string_view>
@@ -85,9 +88,9 @@ template <mahoqc::RealScalar R> void measure(const ScfContext<R>& ctx, Index cor
         std::cerr << " steps " << x.response.iterations << " checks " << x.response.residual_checks
                   << " s_z " << text(x.response.residual) << " max|z| "
                   << text(x.response.largest_multiplier) << " r_F " << text(x.measured.coupling)
-                  << " f-e " << text(x.measured.level_defect) << " E_rc-E_raw "
-                  << text(x.energy_correction) << " flags " << x.response.negative_curvature
-                  << x.response.near_singular;
+                  << " scf " << text(ctx.result.history.back().max_residual) << " f-e "
+                  << text(x.measured.level_defect) << " E_rc-E_raw " << text(x.energy_correction)
+                  << " flags " << x.response.negative_curvature << x.response.near_singular;
         if (x.measured.species_relaxed)
             std::cerr << " species/(e cond) D "
                       << text(R(*x.measured.species_relaxed / (e * condition))) << " Omega "
@@ -105,34 +108,84 @@ template <mahoqc::RealScalar R> void measure(const ScfContext<R>& ctx, Index cor
             y, {threshold, limit, resolution});
     };
     const R tenth = response::detail::preconditioner_floor<R>();
+    const response::detail::Equation<R> equation(orbitals, given, ctx.problem, sp.enabled);
+    const Vector& y = equation.right_hand_side();
+    // The unknowns of each kind of pairs of ROHF: the first one and their number.
+    std::map<std::string, std::pair<Index, Index>> kinds;
     {
         Index pairs = 0, below_tenth = 0, below_three = 0;
         std::optional<R> least;
-        for (const auto& s : orbitals.spins)
-            for (Index i = 0; i < s.occupied; ++i)
-                for (Index a = s.occupied; a < s.energies.size(); ++a) {
-                    const R gap = s.energies(a) - s.energies(i), size = math::abs(gap);
+        const auto count = [&](const Vector& levels, Index i0, Index i1, const Vector& upper,
+                               Index a0, Index a1) {
+            for (Index i = i0; i < i1; ++i)
+                for (Index a = a0; a < a1; ++a) {
+                    const R gap = upper(a) - levels(i), size = math::abs(gap);
                     least = least ? math::min(*least, gap) : gap;
                     ++pairs;
                     below_tenth += size < R(1) / R(10) ? 1 : 0;
                     below_three += size < R(3) / R(10) ? 1 : 0;
                 }
-        std::cerr << "gaps " << pairs << " smallest " << (least ? text(*least) : "none")
-                  << " below 0.1 " << below_tenth << " below 0.3 " << below_three << '\n';
+        };
+        const auto print = [&](const char* kind) {
+            std::cerr << "gaps " << kind << pairs << " smallest " << (least ? text(*least) : "none")
+                      << " below 0.1 " << below_tenth << " below 0.3 " << below_three << '\n';
+            pairs = below_tenth = below_three = 0;
+            least.reset();
+        };
+        if (equation.common()) {
+            const auto& all = equation.common()->kinds();
+            const auto count_kind = [&](const auto& of) {
+                count(of->lower_levels(), 0, of->lower_levels().size(), of->upper_levels(), 0,
+                      of->upper_levels().size());
+            };
+            for (const auto& of : all)
+                if (of)
+                    count_kind(of);
+            print("");
+            Index first = 0;
+            const std::array<const char*, 3> names{"vc", "vo", "oc"};
+            for (std::size_t kind = 0; kind < 3; ++kind) {
+                if (!all[kind])
+                    continue;
+                count_kind(all[kind]);
+                kinds[names[kind]] = {first, pairs};
+                first += pairs;
+                print((std::string(names[kind]) + ' ').c_str());
+            }
+        } else {
+            for (const auto& s : reference.spins)
+                count(s.energies, 0, s.occupied, s.energies, s.occupied, s.energies.size());
+            print("");
+        }
     }
     const R policy = orbitals.orbital_gradient / tenth;
+    const auto floors = [&](std::pair<Index, Index> of) {
+        for (const auto& [numerator, denominator] :
+             {std::pair{1, 100}, {3, 100}, {1, 10}, {3, 10}, {1, 1}}) {
+            const response::detail::Equation<R> other(orbitals, given, ctx.problem, sp.enabled,
+                                                      R(R(numerator) / R(denominator)));
+            // M has no element between two kinds, so that its parts can be put together.
+            const auto found = mahoqc::linalg::solve_symmetric<R>(
+                {[&](auto v, auto image) { equation.apply(v, image); },
+                 [&](auto v, auto image) {
+                     equation.precondition(v, image);
+                     Vector part(v.size());
+                     other.precondition(v, part);
+                     for (Index i = of.first; i < of.first + of.second; ++i)
+                         image(i) = part(i);
+                 }},
+                y, {tau, 1000, policy});
+            std::cerr << "  " << numerator << '/' << denominator << ' ' << found.iterations << ' '
+                      << name(found.outcome) << ' ' << text(found.residual);
+        }
+        std::cerr << '\n';
+    };
     std::cerr << "floor";
-    for (const auto& [numerator, denominator] :
-         {std::pair{1, 100}, {3, 100}, {1, 10}, {3, 10}, {1, 1}}) {
-        const response::detail::Equation<R> equation(orbitals, given, ctx.problem, sp.enabled,
-                                                     R(R(numerator) / R(denominator)));
-        const auto found = solve(equation, equation.right_hand_side(), tau, 1000, policy);
-        std::cerr << "  " << numerator << '/' << denominator << ' ' << found.iterations << ' '
-                  << name(found.outcome) << ' ' << text(found.residual);
+    floors({0, equation.size()});
+    for (const auto& [kind, of] : kinds) {
+        std::cerr << "floor " << kind;
+        floors(of);
     }
-    std::cerr << '\n';
-    const response::detail::Equation<R> equation(orbitals, given, ctx.problem, sp.enabled);
-    const Vector& y = equation.right_hand_side();
     R threshold = tau;
     for (int power = 0; power <= 8; ++power) {
         std::cerr << "threshold tau/4^" << power << ' ' << text(threshold);

@@ -3,7 +3,7 @@
 // RSP-EQ-010, RSP-EQ-011 and RSP-EQ-111. Budgets, cases and limits:
 // docs/verification/mp2-gradients.md, "Budgets of part B" and "Tests of the response".
 #include "comparison.hpp"
-#include "model.hpp"
+#include "fixture_scales.hpp"
 
 #include "mahoqc/core/numerical_context.hpp"
 
@@ -14,102 +14,6 @@ namespace {
 using namespace mahoqc;
 using namespace mahoqc::response_gradient;
 using namespace mahoqc::response_gradient::test;
-
-const JsonValue* named(const JsonValue& file, std::string_view name) {
-    for (const auto& m : member(file, "models").elements())
-        if (member(m, "name").string_value() == name)
-            return &m;
-    throw std::runtime_error("no model " + std::string(name));
-}
-
-// ---- the scales of the file against those of this test ------------------------------------
-Table lower(const JsonValue& list, Index n, bool diagonal) {
-    const std::vector<Binary64> values = numbers<Binary64>(list);
-    Table t(n, n);
-    std::size_t next = 0;
-    for (Index p = 0; p < n; ++p)
-        for (Index q = 0; q < (diagonal ? p + 1 : p); ++q)
-            t(p, q) = t(q, p) = values.at(next++);
-    check(next == values.size(), "fixture: length of a scale");
-    return t;
-}
-Table full(const JsonValue& list, Index rows) {
-    const Matrix<Binary64> m = columns<Binary64>(list, rows);
-    return table<Binary64>(m);
-}
-
-ScaleSet read_scales(const JsonValue& x, Index k, Index n, bool data) {
-    ScaleSet s;
-    if (data) {
-        s.core_multipliers = numbers<Binary64>(member(x, "core_multipliers"));
-        s.right_hand_side = numbers<Binary64>(member(x, "right_hand_side"));
-        s.matrix_norm = number<Binary64>(member(x, "matrix_norm").string_value());
-    }
-    for (const auto& one : member(x, "relaxed").elements())
-        s.relaxed.push_back(lower(one, k, true));
-    for (const auto& one : member(x, "asymmetry").elements())
-        s.asymmetry.push_back(lower(one, n, false));
-    s.energy_weighted = lower(member(x, "energy_weighted"), k, true);
-    s.energy_weighted_correlation = lower(member(x, "energy_weighted_correlation"), k, true);
-    s.truncation = full(member(x, "truncation"), k);
-    s.truncation_correlation = full(member(x, "truncation_correlation"), k);
-    s.correction = number<Binary64>(member(x, "residual_correction").string_value());
-    return s;
-}
-
-// One set of numbers is six digits long; both programs round in binary64.
-class SixDigits {
-  public:
-    explicit SixDigits(std::string where) : where_(std::move(where)) {}
-    void number(Real64 own, Real64 file, Real64 largest) {
-        ++count_;
-        check(math::abs(own - file) <= relative_ * math::abs(file) + share_ * largest + tiny_,
-              where_ + ": a scale " + format_decimal(own) + " in place of " + format_decimal(file));
-    }
-    void list(const std::vector<Binary64>& own, const std::vector<Binary64>& file) {
-        check(own.size() == file.size(), where_ + ": length of a scale");
-        Real64 largest = 0;
-        for (const Real64 x : file)
-            largest = std::max(largest, x);
-        for (std::size_t i = 0; i < own.size(); ++i)
-            number(own[i], file[i], largest);
-    }
-    void lower(const Table& own, const Table& file, bool diagonal) {
-        std::vector<Binary64> a, b;
-        for (Index p = 0; p < own.rows; ++p)
-            for (Index q = 0; q < (diagonal ? p + 1 : p); ++q) {
-                a.push_back(own(p, q));
-                b.push_back(file(p, q));
-            }
-        list(a, b);
-    }
-    void sets(const ScaleSet& own, const ScaleSet& file, bool data) {
-        if (data) {
-            list(own.core_multipliers, file.core_multipliers);
-            list(own.right_hand_side, file.right_hand_side);
-            number(own.matrix_norm, file.matrix_norm, 0);
-        }
-        check(own.relaxed.size() == file.relaxed.size() &&
-                  own.asymmetry.size() == file.asymmetry.size(),
-              where_ + ": sets of a scale");
-        for (std::size_t s = 0; s < own.relaxed.size(); ++s) {
-            lower(own.relaxed[s], file.relaxed[s], true);
-            lower(own.asymmetry[s], file.asymmetry[s], false);
-        }
-        lower(own.energy_weighted, file.energy_weighted, true);
-        lower(own.energy_weighted_correlation, file.energy_weighted_correlation, true);
-        list(own.truncation.values, file.truncation.values);
-        list(own.truncation_correlation.values, file.truncation_correlation.values);
-        number(own.correction, file.correction, 0);
-    }
-    int count() const { return count_; }
-
-  private:
-    std::string where_;
-    int count_ = 0;
-    Real64 relative_ = parse_decimal<Binary64>("6e-6"), share_ = parse_decimal<Binary64>("1e-9"),
-           tiny_ = parse_decimal<Binary64>("1e-30");
-};
 
 // The scales that this test forms for molecules, on every model of the file.
 void own_scales(const JsonValue& file) {
@@ -317,12 +221,10 @@ template <RealScalar R> class Fixture {
                               epsilon64<R>());
         for (Index c = 0; c < size; ++c) {
             std::vector<R> unit(at(size)), column;
-            std::vector<Binary64> narrow_unit(at(size));
             unit[at(c)] = R(1);
-            narrow_unit[at(c)] = 1;
             for (Index r = 0; r < size; ++r)
                 column.push_back(want.matrix(r, c));
-            product(equation, unit, column, own.product(narrow_unit), name);
+            product(equation, unit, column, own.unit_products()[at(c)], name);
         }
 
         // z, and everything that contains it.
@@ -484,7 +386,7 @@ template <RealScalar R> class Fixture {
         Budget<R> budget;
         R dz;
         Run(const JsonValue& file, const char* name)
-            : m(*named(file, name)), x(m.run()),
+            : m(named(file, name)), x(m.run()),
               budget(read_scales(member(member(m.json, "scales"),
                                         scalar_traits<R>::precision() == 24 ? "binary32" : "wider"),
                                  m.k, m.n, true),
@@ -565,7 +467,7 @@ template <RealScalar R> class Fixture {
     // comparison with hf_gradient itself is in test_response_energies.cpp.
     void no_correlation() {
         for (const char* name : {"rhf-residual", "uhf-dropped"}) {
-            Model<R> m(*named(file_, name));
+            Model<R> m(named(file_, name));
             check(!m.stationary, m.name + ": not at a residual");
             for (auto& s : m.spins) {
                 s.correction = Matrix<R>(m.n, m.n);

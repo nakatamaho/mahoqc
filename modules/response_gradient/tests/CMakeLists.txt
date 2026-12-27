@@ -20,33 +20,50 @@ add_executable(test_response_limits test_response_limits.cpp)
 # Omega against the gradient of Hartree-Fock, and the orders of the errors of both energies.
 add_executable(test_response_energies test_response_energies.cpp)
 target_link_libraries(test_response_energies PRIVATE mahoqc::scf_gradient)
-foreach(target IN ITEMS test_response test_response_limits test_response_energies)
+# The same for ROHF: numbers of its fixture, other orbitals of one determinant, closed shells.
+set(rohf_fixture ${CMAKE_CURRENT_SOURCE_DIR}/data/rohf-response.json)
+add_executable(test_rohf_response test_rohf_response.cpp)
+# What the contract has for ROHF alone.
+add_executable(test_rohf_limits test_rohf_limits.cpp)
+foreach(target IN ITEMS test_response test_response_limits test_response_energies test_rohf_response
+        test_rohf_limits)
     target_include_directories(${target} PRIVATE ../src ${CMAKE_SOURCE_DIR}/modules/posthf/tests)
     target_link_libraries(${target} PRIVATE mahoqc::response_gradient mahoqc::posthf mahoqc::io mahoqc_warnings)
 endforeach()
 foreach(type IN LISTS response_types)
     if(type STREQUAL "binary")
         response_test(response-fixture ${type} test_response ${response_fixture})
+        set(rohf_parts 4)
     else()
-        # In four parts, for the time with sanitizers.
+        set(rohf_parts 13)
+        # In parts, for the time with sanitizers.
         foreach(part RANGE 3)
             add_test(NAME response-fixture-${type}-${part}
                      COMMAND test_response ${response_fixture} ${type} ${part} 4)
             set_tests_properties(response-fixture-${type}-${part} PROPERTIES LABELS "M10;response_gradient")
         endforeach()
     endif()
-    response_test(response-hf-gradient ${type} test_response_energies ${response_fixture} gradient)
-    response_test(response-limits ${type} test_response_limits ${response_fixture})
+    math(EXPR last_part "${rohf_parts} - 1")
+    foreach(part RANGE ${last_part})
+        add_test(NAME rohf-response-fixture-${type}-${part}
+                 COMMAND test_rohf_response ${rohf_fixture} ${response_fixture} ${type} ${part} ${rohf_parts})
+        set_tests_properties(rohf-response-fixture-${type}-${part} PROPERTIES LABELS "M10;response_gradient")
+    endforeach()
+    response_test(response-hf-gradient ${type} test_response_energies ${response_fixture} ${rohf_fixture} gradient)
+    response_test(response-limits ${type} test_response_limits ${response_fixture} ${rohf_fixture})
+    response_test(rohf-response-limits ${type} test_rohf_limits ${rohf_fixture})
 endforeach()
 if(MAHOQC_ENABLE_MPFR)
-    response_test(response-order 256 test_response_energies ${response_fixture} order)
+    response_test(response-order 256 test_response_energies ${response_fixture} ${rohf_fixture} order)
 endif()
 
 # Molecules in STO-3G, OH with its null vector, and a closed shell that is no minimum.
 add_executable(test_response_molecules test_response_molecules.cpp)
 # Prints the stress case recorded in docs/verification/mp2-gradients.md; not a test.
 add_executable(measure_stretched_h2 EXCLUDE_FROM_ALL measure_stretched_h2.cpp)
-foreach(target IN ITEMS test_response_molecules measure_stretched_h2)
+# The same for ROHF; OH and CH with their null vectors.
+add_executable(test_rohf_molecules test_rohf_molecules.cpp)
+foreach(target IN ITEMS test_response_molecules test_rohf_molecules measure_stretched_h2)
     target_include_directories(${target} PRIVATE ../src ${CMAKE_SOURCE_DIR}/modules/posthf/tests
         ${CMAKE_SOURCE_DIR}/modules/cc/tests)
     target_link_libraries(${target} PRIVATE mahoqc::response_gradient mahoqc::posthf mahoqc::cc
@@ -62,7 +79,18 @@ foreach(mode IN LISTS response_modes)
             ${CMAKE_BINARY_DIR}/${MAHOQC_BASIS_DATA_INSTALL_DIRECTORY} ${mode} ${molecule})
         set_tests_properties(response-${molecule}-${mode} PROPERTIES LABELS "M10;response_gradient")
     endforeach()
+    foreach(molecule IN ITEMS nh2 ch2 o2 n water lih6 oh-on oh-off ch-on ch-off)
+        add_test(NAME rohf-response-${molecule}-${mode} COMMAND test_rohf_molecules
+            ${CMAKE_BINARY_DIR}/${MAHOQC_BASIS_DATA_INSTALL_DIRECTORY} ${mode} ${molecule})
+        set_tests_properties(rohf-response-${molecule}-${mode} PROPERTIES LABELS "M10;response_gradient")
+    endforeach()
 endforeach()
+# Li3 in 6-31G* with Cartesian d functions: the integrals take more than a minute with sanitizers.
+if(MAHOQC_ENABLE_LONG_TESTS)
+    add_test(NAME rohf-response-li3-binary64 COMMAND test_rohf_molecules
+        ${CMAKE_BINARY_DIR}/${MAHOQC_BASIS_DATA_INSTALL_DIRECTORY} binary64 li3)
+    set_tests_properties(rohf-response-li3-binary64 PROPERTIES LABELS "M10;response_gradient;long" TIMEOUT 3600)
+endif()
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
     get_target_property(response_links mahoqc_response_gradient LINK_LIBRARIES)
@@ -77,7 +105,7 @@ if(Python3_Interpreter_FOUND)
                          SKIP_RETURN_CODE 77 PROCESSORS 4)
     add_test(NAME rohf-response-reference COMMAND Python3::Interpreter -B
         ${CMAKE_SOURCE_DIR}/tools/reference/mp2-gradient-oracle.py --part rohf --jobs 4
-        --check ${CMAKE_CURRENT_SOURCE_DIR}/data/rohf-response.json)
+        --check ${rohf_fixture})
     set_tests_properties(rohf-response-reference PROPERTIES LABELS "M10;response_gradient;oracle"
                          SKIP_RETURN_CODE 77 PROCESSORS 4)
 endif()

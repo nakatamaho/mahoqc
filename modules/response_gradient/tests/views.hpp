@@ -24,8 +24,11 @@ template <RealScalar R> ResponseOrbitals<R> views(const posthf::SpinReference<R>
         v.frozen = s.frozen;
         v.active = s.active;
         v.labels = s.labels;
+        v.rotation = s.rotation;
         out.spins.push_back(v);
     }
+    out.common = {reference.common.coefficients, reference.common.labels, reference.common.closed,
+                  reference.common.open, reference.common.virtuals};
     return out;
 }
 template <RealScalar R> CorrelationDensities<R> views(const posthf::Mp2Densities<R>& densities) {
