@@ -36,7 +36,7 @@ threads, and error reporting are specified in
 | 4 | `posthf` | Correlated wave-function methods; the [common reference and the unrelaxed densities](mp2-gradients.md#spin-reference) of the second-order energy (M10, part A); with M10, part D (proposed), also the [density matrices](mp2-gradients.md#density-matrices) of the second-order energy, for which it will depend on `rdm` |
 | 4 | [`ci`](ci.md) | Determinant configuration interaction: strings, determinant spaces, spin, Hamiltonian action and roots (M7, owner decision on the review of 2026-12-19) |
 | 4 | [`cc`](cc.md) | CCSD and CCSD(T) for RHF, UHF and ROHF references behind a contraction interface (M9; parts A to E, the module, part F, `mahoqc-cc`, and part G, regressions, samples and comparisons, implemented, reviewed and judged; closed on 2026-12-26) |
-| 4 | [`response_gradient`](mp2-gradients.md#response) | Orbital response, relaxed and energy-weighted density of a correlation energy, independent of the method, for RHF and UHF (M10, part B, implemented; no program uses it yet); the weights that [`scf_gradient`](mp2-gradients.md#contraction) will contract; ROHF with part B2 (proposed) |
+| 4 | [`response_gradient`](mp2-gradients.md#response) | Orbital response, relaxed and energy-weighted density of a correlation energy, independent of the method, for RHF, UHF and ROHF (M10, parts B and B2, implemented; no program uses it yet); the weights that [`scf_gradient`](mp2-gradients.md#contraction) will contract |
 | 4 | `periodic` | Periodic boundary conditions |
 | 4 | `relativistic` | Relativistic Hamiltonians |
 

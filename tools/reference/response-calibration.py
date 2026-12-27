@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run measure_response on the molecules with which the settings of the orbital response were
-calibrated, docs/verification/mp2-gradients.md, "Part B, step 2: results", and print a table.
+calibrated, docs/verification/mp2-gradients.md, "Part B, step 2: results" and "Part B2: results",
+and print a table.
 
 Usage: response-calibration.py PROGRAM DIRECTORY [--group GROUP ...] [--types TYPE ...] [--jobs N]
                                [--cases NAME ...] [--all]
@@ -16,6 +17,9 @@ Every geometry follows from the parameters below, so that nothing else has to be
               third of the exponent before. This is no published basis set
   open        open shells with many levels close together, STO-3G
   cores       frozen cores of 5 to 28 orbitals
+  rohf        ROHF: the molecules of its tests with and without symmetry, two of them with a null
+              vector and Li3, whose solution is no minimum; then the open shells of `anions` and
+              `open` as ROHF, which have small gaps. A second table gives the three kinds of pairs
 
 For `stretched` only the exceptional cases are printed, unless --all is given: a negative or
 nearly zero eigenvalue, a flag, a number of steps that depends on the floor, or no result.
@@ -201,8 +205,51 @@ def cores():
         "seh": document(line("Se", "H", 2.77), core=14, method="uhf", multiplicity=2)}
 
 
+def rohf():
+    x, z = 1.50021855902478644239847278871, 1.18905857789129001224275295872
+    a, b = 3.25930362247921706486812974563, 4.30176393603174204875287869158
+    split, polarized = {"name": "6-31g"}, {"name": "6-31g*", "functions": "cartesian"}
+    cases = {}
+    for name, atoms, multiplicity, core, basis in (
+            ("nh2", [("N", (0, 0, 0)), ("H", (x, 0, z)), ("H", (-x, 0, z))], 2, 1, None),
+            ("ch2", [("C", (0, 0, 0)), ("H", (1.87, 0.02, 0.8)), ("H", (-1.8, 0, 0.92))], 3, 1,
+             None),
+            ("o2", line("O", "O", 2.28), 3, 2, None),
+            ("n", [("N", (0, 0, 0))], 4, 1, None),
+            ("water", [("O", (0, 0, 0)), ("H", (1.43, 1.11, 0)), ("H", (-1.43, 1.11, 0))], 1, 1,
+             None),
+            ("oh-split", line("O", "H", 1.85), 2, 1, split),
+            ("ch-split", line("C", "H", 2.12), 2, 1, split),
+            ("li3", [("Li", (0, 0, 0)), ("Li", (a, 0, b)), ("Li", (-a, 0, b))], 2, 0, polarized)):
+        for symmetry in (True, False):
+            cases[f"{name}-{'on' if symmetry else 'off'}"] = document(
+                atoms, basis=basis, method="rohf", multiplicity=multiplicity, core=core,
+                symmetry=symmetry)
+    for name, case in (*anions().items(), *open_shells().items()):
+        if case["system"]["multiplicity"] > 1:
+            case["method"] = {"name": "rohf", "max_iterations": 1000}
+            cases[name] = case
+    return cases
+
+
+def kinds_of(where):
+    """The rows of one run for the three kinds of pairs, or nothing for RHF and UHF."""
+    rows = []
+    lines = (where / "table").read_text(encoding="utf-8").splitlines()
+    for kind in ("vc", "vo", "oc"):
+        gaps = [x for x in lines if x.startswith(f"gaps {kind} ")]
+        floor = [x for x in lines if x.startswith(f"floor {kind} ")]
+        if gaps and floor:
+            steps = "/".join(n + ("" if how == "solved" else "!")
+                             for n, how in re.findall(r"  \S+ (\d+) (\w+)", floor[0]))
+            count, least, tenth, three = re.search(
+                r"(\d+) smallest (\S+) below 0.1 (\d+) below 0.3 (\d+)", gaps[0]).groups()
+            rows.append(f"{kind} {count}: {least}; {tenth}, {three}; {steps}")
+    return rows
+
+
 GROUPS = {"stretched": stretched, "chain": chain, "modes": modes, "anions": anions,
-          "open": open_shells, "cores": cores}
+          "open": open_shells, "cores": cores, "rohf": rohf}
 
 
 def run(program, folder, name, case, scalar):
@@ -256,7 +303,7 @@ def summary(where, error):
     return (f"| {name} | {scalar} | {value('run', 'K')}; {value('run', 'dropped')}; "
             f"{value('run', 'cond')} | {value('gaps', 'gaps')}: {value('gaps', 'smallest')}; "
             f"{value('gaps', 'below 0.1')}, {value('gaps', 'below 0.3')} | {first} | "
-            f"{value('run', 'max|z|')} | {value('run', 'r_F')} | {lowest}; {nearest} | {flags} | "
+            f"{value('run', 'max|z|')} | {value('run', 'r_F')}; {value('run', 'scf')} | {lowest}; {nearest} | {flags} | "
             f"{steps} | {solved - 1}{last} | {value('run', 'D')}; {value('run', 'Omega')} |",
             exceptional)
 
@@ -287,10 +334,14 @@ def main():
         print(f"\n{group}: {len(rows)} runs, {sum(e is None for _, e in done)} with a table, "
               f"{len(shown)} shown\n")
         print("| Case | Type | K; dropped; cond | Gaps: smallest; below 0.1, 0.3 | "
-              "Steps (checks); s_z | max z | r_F | Lowest; nearest | Flags | "
+              "Steps (checks); s_z | max z | r_F; SCF residual | Lowest; nearest | Flags | "
               "Steps for m_0 0.01/0.03/0.1/0.3/1 | Solved to tau/4^ | D; Omega |")
         print("| " + "--- | " * 12)
         print("\n".join(shown), flush=True)
+        for where, error in done if group == "rohf" else ():
+            if error is None and kinds_of(where):
+                name, scalar = where.name.rsplit(".", 1)
+                print(f"| {name} | {scalar} | " + " | ".join(kinds_of(where)) + " |", flush=True)
     return 0
 
 

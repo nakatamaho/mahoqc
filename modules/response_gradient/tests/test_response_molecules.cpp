@@ -128,7 +128,8 @@ template <RealScalar R> void molecule(const Case& c, const basis::DataLocation& 
                 Vector<R> unit(size), image(size);
                 unit(at) = R(1);
                 r.equation.apply(unit, image);
-                const std::vector<Binary64> beta = r.propagation.product(narrow(unit));
+                const std::vector<Binary64>& beta =
+                    r.propagation.unit_products()[static_cast<std::size_t>(at)];
                 for (Index i = 0; i < size; ++i)
                     shares.at_most(
                         "A v",

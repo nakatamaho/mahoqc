@@ -1,10 +1,9 @@
 #include "equation.hpp"
 
-#include "mahoqc/core/error.hpp"
-#include "mahoqc/core/math.hpp"
+#include "matrices.hpp"
+
 #include "mahoqc/core/scalar_traits.hpp"
 #include "mahoqc/linalg/metric.hpp"
-#include "mahoqc/linalg/operations.hpp"
 
 #include <type_traits>
 #include <utility>
@@ -19,14 +18,6 @@ using linalg::Vector;
 using linalg::VectorView;
 using enum linalg::Transpose;
 
-template <RealScalar R>
-Matrix<R> product(linalg::Transpose left, linalg::Transpose right, const R& factor,
-                  ConstMatrixView<R> a, ConstMatrixView<R> b) {
-    Matrix<R> c(left == none ? a.rows() : a.columns(), right == none ? b.columns() : b.rows());
-    linalg::multiply(left, right, factor, a, b, R(0), c.view());
-    return c;
-}
-
 // Both triangles get the middle of their values.
 template <RealScalar R> void symmetrize(Matrix<R>& a) {
     for (Index q = 0; q < a.columns(); ++q)
@@ -36,32 +27,9 @@ template <RealScalar R> void symmetrize(Matrix<R>& a) {
 
 template <RealScalar R>
 Matrix<R> over_functions(ConstMatrixView<R> c, ConstMatrixView<R> over_orbitals) {
-    const Matrix<R> half = product<R>(none, none, R(1), c, over_orbitals);
-    Matrix<R> result = product<R>(none, transpose, R(1), half, c);
+    Matrix<R> result = between<R>(c, over_orbitals, c);
     symmetrize(result);
     return result;
-}
-
-template <RealScalar R> void add(Matrix<R>& to, const Matrix<R>& term) {
-    for (Index q = 0; q < to.columns(); ++q)
-        for (Index p = 0; p < to.rows(); ++p)
-            to(p, q) += term(p, q);
-}
-
-void require(bool finite, const std::string& what) {
-    if (!finite)
-        throw Error(ErrorKind::numerical_failure, "Orbital response: nonfinite " + what);
-}
-template <RealScalar R> void require_finite(const Matrix<R>& a, const std::string& what) {
-    for (Index q = 0; q < a.columns(); ++q)
-        for (Index p = 0; p < a.rows(); ++p)
-            require(math::is_finite(a(p, q)), what);
-}
-
-// The larger magnitude; a value that is not finite stays.
-template <RealScalar R> void raise(R& largest, const R& x) {
-    if (math::is_finite(largest) && !(math::abs(x) <= largest))
-        largest = math::abs(x);
 }
 
 // The smallest positive number of a type without subnormal numbers, zero for the others. There a
@@ -77,26 +45,27 @@ const char* spin_name(std::size_t set, std::size_t sets) {
 }
 } // namespace
 
-template <RealScalar R> ConstMatrixView<R> Equation<R>::Set::holes() const {
-    return orbitals.coefficients.block(0, 0, orbitals.coefficients.rows(), occupied);
-}
-template <RealScalar R> ConstMatrixView<R> Equation<R>::Set::particles() const {
-    return orbitals.coefficients.block(0, occupied, orbitals.coefficients.rows(), virtuals);
-}
-
 template <RealScalar R>
 Equation<R>::Equation(const ResponseOrbitals<R>& orbitals, const CorrelationDensities<R>& densities,
                       const scf::ScfProblem<R>& problem, bool compensated, const R& floor)
-    : densities_(densities), problem_(problem), method_(orbitals.method), compensated_(compensated),
-      floor_(floor), spins_(densities.spin_summed ? 2 : 1) {
+    : common_orbitals_(orbitals.common), densities_(densities), problem_(problem),
+      method_(orbitals.method), compensated_(compensated), floor_(floor),
+      spins_(densities.spin_summed ? 2 : 1) {
     for (const ResponseSpin<R>& s : orbitals.spins) {
         const Index v = s.coefficients.columns() - s.occupied;
         sets_.push_back({s, s.occupied, v, size_});
         size_ += s.occupied * v;
     }
+    if (method_ == scf::Method::rohf) {
+        common_.emplace(orbitals, floor);
+        size_ = common_->size();
+        conditions_ = common_->conditions().clone();
+    } else {
+        conditions_ = Vector<R>(size_);
+        levels_ = Vector<R>(size_);
+    }
     y_ = Vector<R>(size_);
-    levels_ = Vector<R>(size_);
-    std::vector<Matrix<R>> d;
+    std::vector<Matrix<R>> d, right; // right: y of each set as a block over its orbitals
     for (std::size_t at = 0; at < sets_.size(); ++at) {
         const auto& [s, o, v, offset] = sets_[at];
         const CorrelationSet<R>& given = densities.sets[at];
@@ -106,40 +75,95 @@ Equation<R>::Equation(const ResponseOrbitals<R>& orbitals, const CorrelationDens
         for (Index q = 0; q < n; ++q)
             for (Index p = 0; p < n; ++p)
                 fixed(p, q) = given.correction(p, q);
-        // Implements RSP-EQ-003. `smallest` is a power of two: its product with a divisor from one
-        // on is exact, and with a smaller one not above the magnitude of any number but zero.
+        // Implements RSP-EQ-003, and RSP-EQ-013 for ROHF, whose singles couple with f. `smallest`
+        // is a power of two: its product with a divisor from one on is exact, and with a smaller
+        // one not above the magnitude of any number but zero.
         const R smallest = smallest_without_subnormals<R>();
         for (const Index i : s.active)
             for (const Index m : s.frozen) {
+                R numerator = theta(m, i);
+                if (common_) {
+                    R coupled(0);
+                    for (Index a = o; a < n; ++a)
+                        coupled += s.fock(a, m) * given.correction(a, i);
+                    numerator += R(2) * coupled;
+                }
                 const R divisor = R(2) * (s.energies(i) - s.energies(m));
-                if (theta(m, i) != R(0) && math::abs(theta(m, i)) < smallest * divisor)
+                if (numerator != R(0) && math::abs(numerator) < smallest * divisor)
                     throw Error(ErrorKind::numerical_failure,
                                 "Orbital response: a multiplier between frozen and active orbitals "
                                 "is below the range of the scalar type");
-                fixed(m, i) = fixed(i, m) = theta(m, i) / divisor;
+                fixed(m, i) = fixed(i, m) = numerator / divisor;
             }
+        Matrix<R> block(v, o);
         for (Index i = 0; i < o; ++i)
             for (Index a = 0; a < v; ++a) {
-                const Index x = offset + a + v * i;
-                levels_(x) = s.energies(o + a) - s.energies(i);
-                y_(x) = (theta(i, o + a) - theta(o + a, i)) / R(2);
+                block(a, i) = (theta(i, o + a) - theta(o + a, i)) / R(2);
+                if (!common_) {
+                    levels_(offset + a + v * i) = s.energies(o + a) - s.energies(i);
+                    conditions_(offset + a + v * i) = s.fock(o + a, i);
+                }
             }
+        // The commutator of RSP-EQ-014 with the physical f.
+        if (common_ && size_ > 0) {
+            linalg::multiply(none, none, R(-1), s.fock.block(o, 0, v, n), fixed.block(0, 0, n, o),
+                             R(1), block.view());
+            linalg::multiply(none, none, R(1), fixed.block(o, 0, v, n), s.fock.block(0, 0, n, o),
+                             R(1), block.view());
+        }
         if (size_ > 0)
             d.push_back(over_functions<R>(s.coefficients, fixed));
+        right.push_back(std::move(block));
         fixed_.push_back(std::move(fixed));
     }
     if (size_ == 0)
         return;
-    // Implements the right-hand side of RSP-EQ-004 and RSP-EQ-006.
+    // Implements the right-hand side of RSP-EQ-004, RSP-EQ-006 and RSP-EQ-014.
     const std::vector<Matrix<R>> g = two_electron(std::move(d));
     for (std::size_t at = 0; at < sets_.size(); ++at) {
+        const auto& [s, o, v, offset] = sets_[at];
+        const Matrix<R> part = virtual_occupied(sets_[at], s.coefficients, g[at]);
+        for (Index i = 0; i < o; ++i)
+            for (Index a = 0; a < v; ++a)
+                right[at](a, i) -= part(a, i);
+        if (common_)
+            right[at] =
+                between<R>(s.rotation.block(o, o, v, v), right[at], s.rotation.block(0, 0, o, o));
+    }
+    collect(right, y_);
+}
+
+template <RealScalar R> ConstMatrixView<R> Equation<R>::turning(const Set& set) const {
+    return common_ ? common_->coefficients() : set.orbitals.coefficients;
+}
+
+template <RealScalar R> std::vector<Matrix<R>> Equation<R>::blocks(ConstVectorView<R> z) const {
+    std::vector<Matrix<R>> out;
+    for (std::size_t at = 0; at < sets_.size(); ++at) {
+        if (common_) {
+            out.push_back(common_->block(z, at));
+            continue;
+        }
         const Set& set = sets_[at];
-        Matrix<R> part(set.virtuals, set.occupied);
-        virtual_occupied(set, g[at], part);
+        Matrix<R> block(set.virtuals, set.occupied);
         for (Index i = 0; i < set.occupied; ++i)
             for (Index a = 0; a < set.virtuals; ++a)
-                y_(set.offset + a + set.virtuals * i) -= part(a, i);
+                block(a, i) = z(set.offset + a + set.virtuals * i);
+        out.push_back(std::move(block));
     }
+    return out;
+}
+
+template <RealScalar R>
+void Equation<R>::collect(const std::vector<Matrix<R>>& from, VectorView<R> to) const {
+    if (common_) {
+        common_->collect(from, to);
+        return;
+    }
+    for (std::size_t at = 0; at < sets_.size(); ++at)
+        for (Index i = 0; i < sets_[at].occupied; ++i)
+            for (Index a = 0; a < sets_[at].virtuals; ++a)
+                to(sets_[at].offset + a + sets_[at].virtuals * i) = from[at](a, i);
 }
 
 // G^sigma[D] of RSP-EQ-001 for each set; for RHF, where d is a sum over the spins, 2 G-bar[D],
@@ -156,44 +180,45 @@ std::vector<Matrix<R>> Equation<R>::two_electron(std::vector<Matrix<R>> d) const
 }
 
 template <RealScalar R>
-void Equation<R>::virtual_occupied(const Set& set, const Matrix<R>& over_functions,
-                                   MatrixView<R> result) const {
-    const Matrix<R> half = product<R>(none, none, R(1), over_functions, set.holes());
-    linalg::multiply(transpose, none, R(1), set.particles(), half, R(0), result);
+Matrix<R> Equation<R>::virtual_occupied(const Set& set, ConstMatrixView<R> orbitals,
+                                        const Matrix<R>& over_functions) const {
+    const Index k = orbitals.rows();
+    return elements<R>(orbitals.block(0, set.occupied, k, set.virtuals), over_functions,
+                       orbitals.block(0, 0, k, set.occupied));
 }
 
-// Implements the products of RSP-EQ-005 and RSP-EQ-006.
+// Implements the products of RSP-EQ-005, RSP-EQ-006 and RSP-EQ-016.
 template <RealScalar R> void Equation<R>::apply(ConstVectorView<R> v, VectorView<R> image) const {
     const Index k = problem_.overlap.rows();
+    const std::vector<Matrix<R>> given = blocks(v);
     std::vector<Matrix<R>> d;
-    for (const Set& set : sets_) {
+    for (std::size_t at = 0; at < sets_.size(); ++at) {
+        const Set& set = sets_[at];
+        const ConstMatrixView<R> c = turning(set);
+        const Matrix<R> one = between<R>(c.block(0, set.occupied, k, set.virtuals), given[at],
+                                         c.block(0, 0, k, set.occupied));
         Matrix<R> z(k, k);
-        if (set.occupied > 0 && set.virtuals > 0) {
-            const ConstMatrixView<R> block(v.data() + set.offset, set.virtuals, set.occupied,
-                                           set.virtuals);
-            const Matrix<R> half = product<R>(none, none, R(1), set.particles(), block);
-            const Matrix<R> one = product<R>(none, transpose, R(1), half, set.holes());
-            for (Index q = 0; q < k; ++q)
-                for (Index p = 0; p < k; ++p)
-                    z(p, q) = one(p, q) + one(q, p);
-        }
+        for (Index q = 0; q < k; ++q)
+            for (Index p = 0; p < k; ++p)
+                z(p, q) = one(p, q) + one(q, p);
         d.push_back(std::move(z));
     }
     const std::vector<Matrix<R>> g = two_electron(std::move(d));
-    for (std::size_t at = 0; at < sets_.size(); ++at) {
-        const Set& set = sets_[at];
-        if (set.occupied > 0 && set.virtuals > 0)
-            virtual_occupied(
-                set, g[at],
-                MatrixView<R>(image.data() + set.offset, set.virtuals, set.occupied, set.virtuals));
-    }
-    for (Index x = 0; x < size_; ++x)
+    std::vector<Matrix<R>> parts;
+    for (std::size_t at = 0; at < sets_.size(); ++at)
+        parts.push_back(virtual_occupied(sets_[at], turning(sets_[at]), g[at]));
+    collect(parts, image);
+    if (common_)
+        common_->add_commutators(v, image);
+    for (Index x = 0; x < levels_.size(); ++x)
         image(x) += levels_(x) * v(x);
 }
 
 template <RealScalar R>
 void Equation<R>::precondition(ConstVectorView<R> v, VectorView<R> image) const {
-    for (Index x = 0; x < size_; ++x)
+    if (common_)
+        common_->precondition(v, image);
+    for (Index x = 0; x < levels_.size(); ++x)
         image(x) = v(x) / math::max(R(math::abs(levels_(x))), floor_);
 }
 
@@ -203,13 +228,21 @@ RelaxedDensities<R> Equation<R>::relax(const Vector<R>& z, const Vector<R>& resi
     const Index k = problem_.overlap.rows();
     RelaxedDensities<R> out;
     out.spin_summed = densities_.spin_summed;
-    std::vector<Matrix<R>> copies;
+    std::vector<Matrix<R>> copies, given = blocks(z);
     for (std::size_t at = 0; at < sets_.size(); ++at) {
         const auto& [s, o, v, offset] = sets_[at];
         Matrix<R> d = fixed_[at].clone();
+        // Implements RSP-EQ-018: the solution is added to the singles. RHF and UHF have none.
+        if (common_) {
+            const Matrix<R> half =
+                product<R>(transpose, none, R(1), s.rotation.block(o, o, v, v), given[at]);
+            linalg::multiply(none, none, R(1), half, s.rotation.block(0, 0, o, o), R(0),
+                             given[at].view());
+        }
         for (Index i = 0; i < o; ++i)
             for (Index a = 0; a < v; ++a)
-                d(o + a, i) = d(i, o + a) = z(offset + a + v * i);
+                d(o + a, i) = d(i, o + a) =
+                    common_ ? R(d(o + a, i) + given[at](a, i)) : given[at](a, i);
         const std::string name = spin_name(at, sets_.size());
         require_finite(d, name + " relaxed density over the orbitals");
         out.relaxed_ao.push_back(over_functions<R>(s.coefficients, d));
@@ -229,7 +262,7 @@ RelaxedDensities<R> Equation<R>::relax(const Vector<R>& z, const Vector<R>& resi
         const ConstMatrixView<R> c = s.coefficients;
         // Implements RSP-EQ-002 with rows over the functions; without 2 F C n first.
         const Matrix<R> fc = product<R>(none, none, R(1), s.fock_ao, c);
-        const Matrix<R> gc = product<R>(none, none, R(1), g[at], sets_[at].holes());
+        const Matrix<R> gc = product<R>(none, none, R(1), g[at], c.block(0, 0, k, o));
         Matrix<R> x = product<R>(none, none, R(2), fc, out.relaxed[at]);
         for (Index p = 0; p < n; ++p)
             for (Index m = 0; m < k; ++m) {
@@ -273,14 +306,11 @@ RelaxedDensities<R> Equation<R>::relax(const Vector<R>& z, const Vector<R>& resi
         out.truncation = std::move(modes);
         out.truncation_correlation = std::move(modes_correlation);
     }
-    // Implements RSP-EQ-011.
-    for (const Set& set : sets_)
-        for (Index i = 0; i < set.occupied; ++i)
-            for (Index a = 0; a < set.virtuals; ++a)
-                out.energy_correction += R(2) * z(set.offset + a + set.virtuals * i) *
-                                         set.orbitals.fock(set.occupied + a, i);
+    // Implements RSP-EQ-011 and RSP-EQ-019.
+    for (Index x = 0; x < size_; ++x)
+        out.energy_correction += R(2) * z(x) * conditions_(x);
     require(math::is_finite(out.energy_correction), "energy correction");
-    measure(out, generalized, residuals);
+    measure(out, generalized, z, residuals);
     if (returned != nullptr)
         *returned = std::move(generalized);
     return out;
@@ -288,23 +318,30 @@ RelaxedDensities<R> Equation<R>::relax(const Vector<R>& z, const Vector<R>& resi
 
 template <RealScalar R>
 void Equation<R>::measure(RelaxedDensities<R>& out, const std::vector<Matrix<R>>& generalized,
-                          const Vector<R>& residuals) const {
+                          const Vector<R>& z, const Vector<R>& residuals) const {
     ResponseValues<R>& m = out.measured;
-    for (std::size_t at = 0; at < sets_.size(); ++at) {
+    for (Index x = 0; x < size_; ++x)
+        raise(m.coupling, conditions_(x));
+    std::vector<Matrix<R>> off; // f - epsilon of each set
+    for (const auto& [s, o, v, offset] : sets_) {
+        const Index n = o + v;
+        Matrix<R> difference(n, n);
+        for (Index q = 0; q < n; ++q)
+            for (Index p = 0; p < n; ++p) {
+                difference(p, q) = p == q ? R(s.fock(p, q) - s.energies(p)) : s.fock(p, q);
+                if ((p < o) == (q < o))
+                    raise(m.level_defect, difference(p, q));
+            }
+        off.push_back(std::move(difference));
+    }
+    if (common_)
+        measure_common(m, generalized, off, z, residuals);
+    for (std::size_t at = 0; !common_ && at < sets_.size(); ++at) {
         const auto& [s, o, v, offset] = sets_[at];
         const Index n = o + v;
         const Matrix<R>&d = out.relaxed[at], &x = generalized[at];
-        Matrix<R> off(n, n); // f - epsilon
-        for (Index q = 0; q < n; ++q)
-            for (Index p = 0; p < n; ++p) {
-                off(p, q) = p == q ? R(s.fock(p, q) - s.energies(p)) : s.fock(p, q);
-                if ((p < o) == (q < o))
-                    raise(m.level_defect, off(p, q));
-                else if (p >= o)
-                    raise(m.coupling, off(p, q));
-            }
-        const Matrix<R> left = product<R>(none, none, R(1), off, d),
-                        right = product<R>(none, none, R(1), d, off);
+        const Matrix<R> left = product<R>(none, none, R(1), off[at], d),
+                        right = product<R>(none, none, R(1), d, off[at]);
         for (Index q = 0; q < n; ++q)
             for (Index p = 0; p < n; ++p) {
                 const R difference = x(p, q) - x(q, p);
@@ -312,38 +349,97 @@ void Equation<R>::measure(RelaxedDensities<R>& out, const std::vector<Matrix<R>>
                 // Implements RSP-EQ-111, for RHF its sum over the spins.
                 R expected = left(p, q) - right(p, q);
                 if (q < o && p >= o)
-                    expected += spins_ * off(p, q) - residuals(offset + p - o + v * q);
+                    expected += spins_ * off[at](p, q) - residuals(offset + p - o + v * q);
                 if (p < o && q >= o)
-                    expected += residuals(offset + q - o + v * p) - spins_ * off(p, q);
+                    expected += residuals(offset + q - o + v * p) - spins_ * off[at](p, q);
                 raise(m.asymmetry_defect, R(difference - R(2) * expected));
             }
-        if (s.labels.empty())
-            continue;
-        if (!m.species_relaxed)
-            m.species_relaxed = m.species_energy_weighted = R(0);
-        // Both matrices are C (...) C^T, so that C^T S on both sides gives the orbitals back.
-        const Matrix<R> sc = linalg::multiply_accurate<R>(problem_.overlap, s.coefficients);
-        const auto between = [&](const Matrix<R>& matrix, R& largest) {
-            const Matrix<R> half = product<R>(none, none, R(1), matrix, sc);
-            const Matrix<R> over = product<R>(transpose, none, R(1), sc, half);
-            for (Index q = 0; q < n; ++q)
-                for (Index p = 0; p < n; ++p)
-                    if (s.labels[static_cast<std::size_t>(p)].species !=
-                        s.labels[static_cast<std::size_t>(q)].species)
-                        raise(largest, over(p, q));
-        };
-        between(out.relaxed_ao[at], *m.species_relaxed);
-        between(out.energy_weighted, *m.species_energy_weighted);
     }
-    // The coupling is an element of the input.
+    measure_species(out);
+    // The coupling is an element of the input, or was tested with the projection.
     require(math::is_finite(m.level_defect), "difference of Fock matrix and levels");
     require(math::is_finite(m.asymmetry), "asymmetry of the generalized matrix");
-    require(math::is_finite(m.asymmetry_defect), "defect of RSP-EQ-111");
+    require(math::is_finite(m.asymmetry_defect),
+            std::string("defect of ") + (common_ ? "RSP-EQ-118" : "RSP-EQ-111"));
+    if (m.spin_asymmetry)
+        for (const R& value : *m.spin_asymmetry)
+            require(math::is_finite(value), "asymmetry inside the spaces of a spin");
     if (m.species_relaxed) {
         require(math::is_finite(*m.species_relaxed), "relaxed density between species");
         require(math::is_finite(*m.species_energy_weighted),
                 "energy-weighted density between species");
     }
+}
+
+// Only the sum over the spins is symmetric for ROHF, and that at a stationary determinant alone.
+template <RealScalar R>
+void Equation<R>::measure_common(ResponseValues<R>& out, const std::vector<Matrix<R>>& generalized,
+                                 const std::vector<Matrix<R>>& off, const Vector<R>& z,
+                                 const Vector<R>& residuals) const {
+    // Implements RSP-EQ-118 with the rounding of f inside the spaces.
+    Matrix<R> expected = common_->antisymmetric_part(z, residuals);
+    const Index n = expected.rows();
+    Matrix<R> sum(n, n);
+    out.spin_asymmetry.emplace();
+    for (std::size_t at = 0; at < sets_.size(); ++at) {
+        const auto& [s, o, v, offset] = sets_[at];
+        const auto inside = [o](Index p, Index q) { return (p < o) == (q < o); };
+        add(sum, between<R>(s.rotation, generalized[at], s.rotation));
+        Matrix<R> rounding(n, n);
+        for (Index q = 0; q < n; ++q)
+            for (Index p = 0; p < n; ++p)
+                if (inside(p, q))
+                    rounding(p, q) = off[at](p, q);
+        Matrix<R> turned = commutator<R>(rounding, fixed_[at]);
+        for (Index q = 0; q < n; ++q)
+            for (Index p = 0; p < n; ++p)
+                if (!inside(p, q))
+                    turned(p, q) = R(0);
+        add(expected, between<R>(s.rotation, turned, s.rotation));
+        // The condition for the orbitals of one spin alone, RSP-EQ-113 (ii).
+        Matrix<R> own =
+            product<R>(transpose, none, R(1), s.coefficients, densities_.sets[at].theta);
+        linalg::multiply(none, none, R(2), s.fock, fixed_[at], R(1), own.view());
+        for (Index q = 0; q < n; ++q)
+            for (Index p = 0; p < q; ++p)
+                if (inside(p, q))
+                    raise((*out.spin_asymmetry)[at], R(own(p, q) - own(q, p)));
+    }
+    for (Index q = 0; q < n; ++q)
+        for (Index p = 0; p < n; ++p) {
+            const R difference = sum(p, q) - sum(q, p);
+            raise(out.asymmetry, difference);
+            raise(out.asymmetry_defect, R(difference - R(2) * expected(p, q)));
+        }
+}
+
+template <RealScalar R> void Equation<R>::measure_species(RelaxedDensities<R>& out) const {
+    ResponseValues<R>& m = out.measured;
+    const auto measure = [&](ConstMatrixView<R> c, std::span<const scf::OrbitalLabel> labels,
+                             std::span<const Matrix<R>> densities) {
+        if (labels.empty())
+            return;
+        if (!m.species_relaxed)
+            m.species_relaxed = m.species_energy_weighted = R(0);
+        // Both matrices are C (...) C^T, so that C^T S on both sides gives the orbitals back.
+        const Matrix<R> sc = linalg::multiply_accurate<R>(problem_.overlap, c);
+        const auto largest = [&](const Matrix<R>& matrix, R& value) {
+            const Matrix<R> over = elements<R>(sc, matrix, sc);
+            for (Index q = 0; q < over.columns(); ++q)
+                for (Index p = 0; p < over.rows(); ++p)
+                    if (labels[static_cast<std::size_t>(p)].species !=
+                        labels[static_cast<std::size_t>(q)].species)
+                        raise(value, over(p, q));
+        };
+        for (const Matrix<R>& density : densities)
+            largest(density, *m.species_relaxed);
+        largest(out.energy_weighted, *m.species_energy_weighted);
+    };
+    if (common_)
+        measure(common_orbitals_.coefficients, common_orbitals_.labels, out.relaxed_ao);
+    for (std::size_t at = 0; !common_ && at < sets_.size(); ++at)
+        measure(sets_[at].orbitals.coefficients, sets_[at].orbitals.labels,
+                std::span(out.relaxed_ao).subspan(at, 1));
 }
 
 template class Equation<Binary32>;

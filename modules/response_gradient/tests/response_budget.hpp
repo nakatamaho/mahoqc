@@ -1,12 +1,15 @@
 #ifndef MAHOQC_RESPONSE_GRADIENT_TESTS_RESPONSE_BUDGET_HPP
 #define MAHOQC_RESPONSE_GRADIENT_TESTS_RESPONSE_BUDGET_HPP
 
-// The scales of docs/verification/mp2-gradients.md, "Budgets of part B", formed from the data of
-// a run in the order of the propagation that is written there. All in binary64, errors in units
-// of e: the budget of an element is e x + w delta-z. The fixture has the same numbers for its
-// models, which test_response.cpp compares with these.
+// The scales of docs/verification/mp2-gradients.md, "Budgets of part B" and "Budgets of part B2",
+// formed from the data of a run in the order of the propagation that is written there. All in
+// binary64, errors in units of e: the budget of an element is e x + w delta-z. The fixtures have
+// the same numbers for their models, which test_response.cpp and test_rohf_response.cpp compare
+// with these. Step numbers are those of part B; for ROHF "B2" stands before those of part B2.
 
 #include "dense.hpp"
+
+#include "mahoqc/linalg/operations.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -52,7 +55,11 @@ struct ScaleSet {
     std::vector<Binary64> core_multipliers; // alpha before beta, i outer, as the fixture lists them
     std::vector<Binary64> right_hand_side;
     Real64 matrix_norm = 0;
-    std::vector<Table> relaxed, asymmetry; // one entry for each set
+    // One entry for each set. For ROHF `asymmetry` has one, for the sum over the spins in the
+    // common orbitals, and the errors of g, f^ and Theta + 2 f D' follow.
+    std::vector<Table> relaxed, asymmetry;
+    std::vector<Binary64> conditions;
+    std::vector<Table> projected, spaces;
     Table energy_weighted, energy_weighted_correlation, truncation, truncation_correlation;
     Real64 correction = 0;
 };
@@ -61,7 +68,7 @@ struct ScaleSet {
 class Propagation {
   public:
     struct Spin {
-        Table c, fock, correction, theta;
+        Table c, fock, correction, theta, rotation;
         std::vector<Binary64> levels;
         std::vector<Index> frozen, active;
         Index occupied = 0;
@@ -71,7 +78,7 @@ class Propagation {
     template <RealScalar R>
     Propagation(const ResponseOrbitals<R>& x, const CorrelationDensities<R>& y,
                 const scf::ScfProblem<R>& problem, Real64 condition, Real64 e)
-        : closed_(y.spin_summed), k_(problem.overlap.rows()),
+        : closed_(y.spin_summed), open_(x.method == scf::Method::rohf), k_(problem.overlap.rows()),
           n_(x.spins.front().coefficients.columns()), e_(e) {
         const Table t = table<R>(problem.kinetic), v = table<R>(problem.attraction);
         h_ = t;
@@ -79,6 +86,18 @@ class Propagation {
             h_.values[i] += v.values[i];
         for (const R& value : problem.eri)
             eri_.push_back(math::convert<Binary64>(value));
+        for (auto* m : {&direct_, &direct_size_, &exchange_, &exchange_size_})
+            *m = linalg::Matrix<Binary64>(k_ * k_, k_ * k_);
+        for (Index ka = 0; ka < k_; ++ka)
+            for (Index la = 0; la < k_; ++la)
+                for (Index nu = 0; nu < k_; ++nu)
+                    for (Index mu = 0; mu < k_; ++mu) {
+                        const Index row = mu + k_ * nu, column = la + k_ * ka;
+                        direct_(row, column) = eri(mu, nu, la, ka);
+                        exchange_(row, column) = eri(mu, la, nu, ka);
+                        direct_size_(row, column) = math::abs(eri(mu, nu, la, ka));
+                        exchange_size_(row, column) = math::abs(eri(mu, la, nu, ka));
+                    }
         for (std::size_t at = 0; at < 2; ++at) {
             const std::size_t from = closed_ ? 0 : at;
             const ResponseSpin<R>& s = x.spins[from];
@@ -96,7 +115,21 @@ class Propagation {
             to.frozen.assign(s.frozen.begin(), s.frozen.end());
             to.active.assign(s.active.begin(), s.active.end());
             to.occupied = s.occupied;
+            if (open_)
+                to.rotation = table<R>(s.rotation);
             spins_.push_back(std::move(to));
+        }
+        if (open_) {
+            common_ = table<R>(x.common.coefficients);
+            const Index c = x.common.closed, o = c + x.common.open;
+            const auto kind = [&](Index p0, Index p1, Index r0, Index r1, bool alpha, bool beta) {
+                for (Index p = p0; p < p1; ++p)
+                    for (Index r = r0; r < r1; ++r)
+                        pairs_.push_back({r, p, {alpha, beta}});
+            };
+            kind(0, c, o, n_, true, true);
+            kind(c, o, o, n_, true, false);
+            kind(0, c, c, o, false, true);
         }
         round_ = 64 * static_cast<Binary64>(k_);
         find_data(condition);
@@ -106,6 +139,8 @@ class Propagation {
     // False if a divisor of a frozen-active multiplier is not usable in this type.
     bool usable() const { return usable_; }
     Index size() const {
+        if (open_)
+            return std::ssize(pairs_);
         Index all = 0;
         for (std::size_t s = 0; s < (closed_ ? 1U : 2U); ++s)
             all += spins_[s].occupied * (n_ - spins_[s].occupied);
@@ -117,15 +152,19 @@ class Propagation {
         ScaleSet out;
         std::vector<Carried> d = fixed(&out.core_multipliers);
         out.right_hand_side = right_hand_side(d);
+        if (open_) {
+            const auto [g, f] = projection();
+            for (const Real64 x : g.second)
+                out.conditions.push_back(x);
+            for (const Carried& m : f)
+                out.projected.push_back(m.error);
+            out.spaces = spaces(d);
+        }
         const Index size_ = size();
         std::vector<Binary64> rows(static_cast<std::size_t>(size_));
-        for (Index c = 0; c < size_; ++c) {
-            std::vector<Binary64> unit(static_cast<std::size_t>(size_));
-            unit[static_cast<std::size_t>(c)] = 1;
-            const std::vector<Binary64> beta = product(unit);
+        for (const std::vector<Binary64>& beta : unit_products())
             for (std::size_t r = 0; r < rows.size(); ++r)
                 rows[r] += beta[r];
-        }
         for (const Real64 r : rows)
             out.matrix_norm = std::max(out.matrix_norm, r);
         fill(d, z, 0);
@@ -141,6 +180,8 @@ class Propagation {
         fill(d, z, closed_ ? Real64(1) / 2 : Real64(1));
         finish(out, d, z, false);
         out.asymmetry.clear();
+        if (open_)
+            return out;
         // Through 2 [f - epsilon, delta D] of RSP-EQ-111.
         for (std::size_t s = 0; s < (closed_ ? 1U : 2U); ++s) {
             const Spin& spin = spins_[s];
@@ -160,8 +201,37 @@ class Propagation {
         }
         return out;
     }
+    // 2 sum (|C|^T |F| |C|)_rp over the pairs and their spins: the size of the terms of which
+    // 2 sum |g| is made.
+    Real64 condition_terms() const {
+        Real64 sum = 0;
+        const auto fock = densities().second;
+        for (std::size_t s = 0; s < 2; ++s) {
+            const Table f = magnitude(magnitude(common_.transposed(), fock[s].value), common_);
+            for (const Pair& pair : pairs_)
+                sum += pair.spins[s] ? 2 * f(pair.r, pair.p) : 0;
+        }
+        return sum;
+    }
     // Step 4 for any vector.
     std::vector<Binary64> product(const std::vector<Binary64>& v) const { return image(v, true); }
+    // The same for every unit vector.
+    const std::vector<std::vector<Binary64>>& unit_products() const {
+        if (!units_) {
+            std::vector<std::vector<Binary64>> units;
+            for (Index c = 0; c < size(); ++c) {
+                units.emplace_back(static_cast<std::size_t>(size()));
+                units.back()[static_cast<std::size_t>(c)] = 1;
+            }
+            units_.emplace();
+            if (open_)
+                units_ = common_images(units, true);
+            else
+                for (const std::vector<Binary64>& unit : units)
+                    units_->push_back(product(unit));
+        }
+        return *units_;
+    }
     // The rounding of y - A z for exact data, largest element.
     Real64 residual(const std::vector<Binary64>& z) const {
         Real64 worst = 0;
@@ -235,30 +305,52 @@ class Propagation {
         return eri_[static_cast<std::size_t>(i + k_ * (j + k_ * (l + k_ * m)))];
     }
 
-    // G^sigma over the functions.
-    std::array<Carried, 2> two_electron(const std::vector<Carried>& d, bool errors,
-                                        Real64 round) const {
+    // G^sigma over the functions, for several pairs of densities at once.
+    using Both = std::array<Carried, 2>;
+    std::vector<Both> two_electron(const std::vector<Both>& batch, bool errors,
+                                   Real64 round) const {
         const Real64 integral_error = errors ? round_ * largest_ : 0;
-        std::array<Carried, 2> g{exact(Table(k_, k_)), exact(Table(k_, k_))};
-        for (Index nu = 0; nu < k_; ++nu)
-            for (Index mu = 0; mu < k_; ++mu)
-                for (Index ka = 0; ka < k_; ++ka)
-                    for (Index la = 0; la < k_; ++la) {
-                        const auto term = [&](std::size_t s, Real64 sign, Real64 x, Real64 v,
-                                              Real64 dv) {
-                            g[s].value(mu, nu) += sign * x * v;
-                            g[s].error(mu, nu) += math::abs(x) * dv +
-                                                  integral_error * math::abs(v) +
-                                                  round * math::abs(x) * math::abs(v);
-                        };
-                        const Real64 direct = eri(mu, nu, la, ka), other = eri(mu, la, nu, ka);
-                        for (std::size_t s = 0; s < 2; ++s) {
-                            term(s, 1, direct, d[0].value(la, ka) + d[1].value(la, ka),
-                                 d[0].error(la, ka) + d[1].error(la, ka));
-                            term(s, -1, other, d[s].value(la, ka), d[s].error(la, ka));
-                        }
+        const Index count = std::ssize(batch), size = k_ * k_;
+        std::vector<Both> g;
+        for (Index i = 0; i < count; ++i)
+            g.push_back({exact(Table(k_, k_)), exact(Table(k_, k_))});
+        // One sum of products (mu nu|la ka) T_la,ka and one of (mu la|nu ka) D_la,ka, over all
+        // ordered pairs la, ka: matrices of k^2 rows times one column for each density.
+        for (std::size_t s = 0; s < 2; ++s)
+            for (const bool coulomb : {true, false}) {
+                linalg::Matrix<Binary64> values(size, count), sizes(size, count);
+                std::vector<Binary64> sum(batch.size());
+                for (Index i = 0; i < count; ++i) {
+                    Carried x = batch[at(i)][coulomb ? 0 : s];
+                    if (coulomb)
+                        add(x, batch[at(i)][1], 1);
+                    for (Index j = 0; j < size; ++j) {
+                        const Real64 v = math::abs(x.value.values[at(j)]);
+                        values(j, i) = x.value.values[at(j)];
+                        sizes(j, i) = x.error.values[at(j)] + round * v;
+                        sum[at(i)] += v;
                     }
+                }
+                const auto value = contracted(coulomb ? direct_ : exchange_, values),
+                           error = contracted(coulomb ? direct_size_ : exchange_size_, sizes);
+                for (Index i = 0; i < count; ++i)
+                    for (Index j = 0; j < size; ++j) {
+                        g[at(i)][s].value.values[at(j)] += (coulomb ? 1 : -1) * value(j, i);
+                        g[at(i)][s].error.values[at(j)] +=
+                            error(j, i) + integral_error * sum[at(i)];
+                    }
+            }
         return g;
+    }
+    Both two_electron(const std::vector<Carried>& d, bool errors, Real64 round) const {
+        return std::move(two_electron(std::vector<Both>{{d[0], d[1]}}, errors, round).front());
+    }
+    static linalg::Matrix<Binary64> contracted(const linalg::Matrix<Binary64>& integrals,
+                                               const linalg::Matrix<Binary64>& x) {
+        linalg::Matrix<Binary64> out(x.rows(), x.columns());
+        linalg::multiply(linalg::Transpose::none, linalg::Transpose::none, Real64(1),
+                         integrals.view(), x.view(), Real64(0), out.view());
+        return out;
     }
     Carried over_functions(const Carried& c, const Carried& d, Real64 round) const {
         return times(times(c, d, round), c.transposed(), round);
@@ -304,17 +396,34 @@ class Propagation {
                 const Spin& y = spins_[t];
                 const bool equal = s == t;
                 const Real64 w = equal ? Real64(1) / 2 : Real64(1);
-                // (mu p|j b) for the active holes j and the particles b of t.
-                for (const Index j : y.active)
+                // (mu p|j b) and (q p|j b) for the active holes j and the particles b of t, with q
+                // and p of s. The exchange integral (i b|j a) is an element of the pair j, a.
+                const Index particles = n_ - y.occupied;
+                std::vector<Table> rows, whole;
+                {
+                    linalg::Matrix<Binary64> pairs(k_ * k_, std::ssize(y.active) * particles);
+                    Index column = 0;
+                    for (const Index j : y.active)
+                        for (Index b = y.occupied; b < n_; ++b, ++column)
+                            for (Index ka = 0; ka < k_; ++ka)
+                                for (Index la = 0; la < k_; ++la)
+                                    pairs(la + k_ * ka, column) = y.c(la, j) * y.c(ka, b);
+                    const auto half = contracted(direct_, pairs);
+                    for (Index i = 0; i < half.columns(); ++i) {
+                        Table one(k_, k_);
+                        for (Index m = 0; m < half.rows(); ++m)
+                            one.values[at(m)] = half(m, i);
+                        rows.push_back(plain(one, x.c));
+                        whole.push_back(plain(x.c.transposed(), rows.back()));
+                    }
+                }
+                for (std::size_t hole = 0; hole < y.active.size(); ++hole)
                     for (Index b = y.occupied; b < n_; ++b) {
-                        Table half(k_, k_);
-                        for (Index ka = 0; ka < k_; ++ka)
-                            for (Index la = 0; la < k_; ++la)
-                                for (Index nu = 0; nu < k_; ++nu)
-                                    for (Index mu = 0; mu < k_; ++mu)
-                                        half(mu, nu) +=
-                                            eri(mu, nu, la, ka) * y.c(la, j) * y.c(ka, b);
-                        const Table row = plain(half, x.c), all = plain(x.c.transposed(), row);
+                        const Index j = y.active[hole];
+                        const auto of = [&](Index particle) -> std::size_t {
+                            return hole * at(particles) + at(particle - y.occupied);
+                        };
+                        const Table &row = rows[of(b)], &all = whole[of(b)];
                         Table size(n_, n_), size0(n_, n_); // b and b_0 of i, a
                         for (const Index i : x.active)
                             for (Index a = o; a < n_; ++a) {
@@ -322,7 +431,7 @@ class Propagation {
                                     continue;
                                 Real64 number = all(i, a);
                                 if (equal)
-                                    number -= exchange(s, i, b, j, a);
+                                    number -= whole[of(a)](i, b);
                                 const Real64 delta = math::abs(x.levels[at(i)] + y.levels[at(j)] -
                                                                x.levels[at(a)] - y.levels[at(b)]);
                                 size(i, a) = (math::abs(number) + theta0) / delta;
@@ -349,6 +458,8 @@ class Propagation {
                             }
                     }
             }
+            if (open_)
+                singles(x, theta0, d);
             for (Table* m : {&d, &theta})
                 for (Real64& v : m->values)
                     v *= factor;
@@ -356,16 +467,24 @@ class Propagation {
             theta_error_.push_back(std::move(theta));
         }
     }
-    // (p q|r u) of one spin.
-    Real64 exchange(std::size_t s, Index p, Index q, Index r, Index u) const {
-        Real64 sum = 0;
-        const Table& c = spins_[s].c;
-        for (Index ka = 0; ka < k_; ++ka)
-            for (Index la = 0; la < k_; ++la)
-                for (Index nu = 0; nu < k_; ++nu)
-                    for (Index mu = 0; mu < k_; ++mu)
-                        sum += eri(mu, nu, la, ka) * c(mu, p) * c(nu, q) * c(la, r) * c(ka, u);
-        return sum;
+    // The products with singles in A_D, all indices active, and the singles themselves.
+    void singles(const Spin& x, Real64 theta0, Table& d) const {
+        Table size(n_, n_), size0(n_, n_); // b and b_0 of i, a
+        for (const Index i : x.active)
+            for (Index a = x.occupied; a < n_; ++a) {
+                const Real64 delta = math::abs(x.levels[at(i)] - x.levels[at(a)]);
+                size(i, a) = (math::abs(x.fock(i, a)) + theta0) / delta;
+                size0(i, a) = largest_ / delta;
+                d(i, a) += size0(i, a);
+                d(a, i) += size0(i, a);
+            }
+        for (const Index i : x.active)
+            for (Index a = x.occupied; a < n_; ++a) {
+                for (const Index j : x.active)
+                    d(i, j) += size0(i, a) * size(j, a) + size(i, a) * size0(j, a);
+                for (Index b = x.occupied; b < n_; ++b)
+                    d(a, b) += size0(i, a) * size(i, b) + size(i, a) * size0(i, b);
+            }
     }
 
     // Step 1.
@@ -386,6 +505,146 @@ class Propagation {
 
     Carried theta(std::size_t s) const { return {spins_[s].theta, theta_error_[s]}; }
 
+    // Of ROHF: a matrix of the fixture or of the run with the error e |m|.
+    Carried rounded(const Table& m, bool errors) const {
+        Carried c = exact(m);
+        for (std::size_t i = 0; errors && i < m.values.size(); ++i)
+            c.error.values[i] = math::abs(m.values[i]);
+        return c;
+    }
+    // f of one spin from its levels and f_ia, each with the error of a level.
+    Carried spin_fock(std::size_t s) const {
+        const Spin& x = spins_[s];
+        Carried f = exact(Table(n_, n_));
+        for (Index p = 0; p < n_; ++p) {
+            f.value(p, p) = x.levels[at(p)];
+            f.error(p, p) = level_error_;
+            for (Index q = 0; q < n_; ++q)
+                if ((p < x.occupied) != (q < x.occupied)) {
+                    f.value(p, q) = x.fock(p, q);
+                    f.error(p, q) = level_error_;
+                }
+        }
+        return f;
+    }
+    // Step B2 1: g with its errors, and f^ of both spins.
+    using Values = std::pair<std::vector<Binary64>, std::vector<Binary64>>;
+    std::pair<Values, std::array<Carried, 2>> projection() const {
+        const auto [p, fock] = densities();
+        const Carried c = rounded(common_, true);
+        std::array<Carried, 2> f;
+        for (std::size_t s = 0; s < 2; ++s)
+            f[s] = times(times(c.transposed(), fock[s], round_), c, round_);
+        Values g;
+        std::array<Carried, 2> out = f;
+        for (const Pair& pair : pairs_) {
+            const auto [r, q, spins] = pair;
+            Real64 value = 0, error = 0;
+            for (std::size_t s = 0; s < 2; ++s)
+                if (spins[s]) {
+                    value += f[s].value(r, q);
+                    error += f[s].error(r, q);
+                }
+            g.first.push_back(value);
+            g.second.push_back(error);
+            const bool both = spins[0] && spins[1];
+            const Real64 half = (f[0].value(r, q) - f[1].value(r, q)) / 2;
+            for (std::size_t s = 0; s < 2; ++s)
+                if (spins[s]) {
+                    out[s].value(r, q) = out[s].value(q, r) = !both ? 0 : s == 0 ? half : -half;
+                    out[s].error(r, q) = out[s].error(q, r) = both ? error / 2 : 0;
+                }
+        }
+        return {std::move(g), std::move(out)};
+    }
+    // Step B2 8: Theta + 2 f D' minus its transpose inside the spaces of each spin.
+    std::vector<Table> spaces(const std::vector<Carried>& fixed_part) const {
+        std::vector<Table> out;
+        for (std::size_t s = 0; s < 2; ++s) {
+            Carried t = times(coefficients(s, true).transposed(), theta(s), round_);
+            add(t, times(spin_fock(s), fixed_part[s], round_), 2);
+            Table both(n_, n_);
+            const Index o = spins_[s].occupied;
+            for (Index q = 0; q < n_; ++q)
+                for (Index p = 0; p < n_; ++p)
+                    if ((p < o) == (q < o))
+                        both(p, q) = t.error(p, q) + t.error(q, p);
+            out.push_back(std::move(both));
+        }
+        return out;
+    }
+    // Z of one spin over the common orbitals, with the same error of every pair.
+    Carried spread(const std::vector<Binary64>& z, std::size_t s, Real64 error) const {
+        Carried out = exact(Table(n_, n_));
+        for (std::size_t x = 0; x < pairs_.size(); ++x)
+            if (const auto [r, p, spins] = pairs_[x]; spins[s]) {
+                out.value(r, p) = out.value(p, r) = z[x];
+                out.error(r, p) = out.error(p, r) = error;
+            }
+        return out;
+    }
+    // Step B2 3.
+    std::vector<Binary64> common_right_hand_side(const std::vector<Carried>& d) const {
+        std::vector<Carried> ao;
+        for (std::size_t s = 0; s < 2; ++s)
+            ao.push_back(over_functions(coefficients(s, true), d[s], round_));
+        const auto g = two_electron(ao, true, round_);
+        std::vector<Binary64> out(pairs_.size());
+        for (std::size_t s = 0; s < 2; ++s) {
+            const Carried c = coefficients(s, true), f = spin_fock(s);
+            const Carried b = times(c.transposed(), theta(s), round_);
+            Carried all = times(times(c.transposed(), g[s], round_), c, round_);
+            add(all, times(f, d[s], round_), 1);
+            add(all, times(d[s], f, round_), -1);
+            Carried y = exact(Table(n_, n_));
+            const Index o = spins_[s].occupied;
+            for (Index i = 0; i < o; ++i)
+                for (Index a = o; a < n_; ++a) {
+                    y.value(a, i) = (b.value(i, a) - b.value(a, i)) / 2 - all.value(a, i);
+                    y.error(a, i) = (b.error(i, a) + b.error(a, i)) / 2 + all.error(a, i);
+                }
+            const Carried u = rounded(spins_[s].rotation, true);
+            const Carried turned = times(times(u, y, round_), u.transposed(), round_);
+            for (std::size_t x = 0; x < pairs_.size(); ++x)
+                if (const auto [r, p, spins] = pairs_[x]; spins[s])
+                    out[x] += turned.error(r, p);
+        }
+        return out;
+    }
+    // Step B2 4 for several vectors. Without `errors` C, f^ and the integrals are exact.
+    std::vector<std::vector<Binary64>>
+    common_images(const std::vector<std::vector<Binary64>>& batch, bool errors) const {
+        if (!projected_)
+            projected_ = projection().second;
+        const Carried c = rounded(common_, errors);
+        std::vector<std::vector<Binary64>> all;
+        std::vector<Both> ao;
+        for (const std::vector<Binary64>& v : batch) {
+            std::vector<Binary64> out(pairs_.size());
+            Both over{exact(Table()), exact(Table())};
+            for (std::size_t s = 0; s < 2; ++s) {
+                const Carried z = spread(v, s, 0);
+                over[s] = over_functions(c, z, round_);
+                Carried f = (*projected_)[s];
+                if (!errors)
+                    f.error = Table(n_, n_);
+                const Table left = times(f, z, round_).error, right = times(z, f, round_).error;
+                for (std::size_t x = 0; x < pairs_.size(); ++x)
+                    out[x] += left(pairs_[x].r, pairs_[x].p) + right(pairs_[x].r, pairs_[x].p);
+            }
+            ao.push_back(std::move(over));
+            all.push_back(std::move(out));
+        }
+        const std::vector<Both> g = two_electron(ao, errors, round_);
+        for (std::size_t i = 0; i < batch.size(); ++i)
+            for (std::size_t s = 0; s < 2; ++s) {
+                const Table part = times(times(c.transposed(), g[i][s], round_), c, round_).error;
+                for (std::size_t x = 0; x < pairs_.size(); ++x)
+                    if (pairs_[x].spins[s])
+                        all[i][x] += part(pairs_[x].r, pairs_[x].p);
+            }
+        return all;
+    }
     // Step 2: D' of one spin with its error.
     std::vector<Carried> fixed(std::vector<Binary64>* multipliers) const {
         std::vector<Carried> d;
@@ -396,9 +655,18 @@ class Propagation {
             for (const Index f : x.frozen)
                 for (const Index i : x.active) {
                     const Real64 divisor = 2 * (x.levels[at(i)] - x.levels[at(f)]);
-                    const Real64 value = b.value(f, i) / divisor;
+                    Real64 numerator = b.value(f, i), own = b.error(f, i);
+                    // Step B2 2: 2 sum_a f_ma D(0)_ai.
+                    for (Index a = x.occupied; open_ && a < n_; ++a) {
+                        const Real64 left = x.fock(f, a), right = x.correction(a, i);
+                        numerator += 2 * left * right;
+                        own += 2 * (math::abs(left) * correction_error_[s](a, i) +
+                                    level_error_ * math::abs(right) +
+                                    round_ * math::abs(left) * math::abs(right));
+                    }
+                    const Real64 value = numerator / divisor;
                     // delta b in units of e; the divisor keeps its true size.
-                    const Real64 error = (b.error(f, i) + math::abs(value) * level_error_) /
+                    const Real64 error = (own + math::abs(value) * level_error_) /
                                              (math::abs(divisor) - e_ * level_error_) +
                                          round_ * math::abs(value);
                     m.value(f, i) = m.value(i, f) = value;
@@ -413,6 +681,8 @@ class Propagation {
 
     // Step 3.
     std::vector<Binary64> right_hand_side(const std::vector<Carried>& d) const {
+        if (open_)
+            return common_right_hand_side(d);
         std::vector<Carried> ao;
         for (std::size_t s = 0; s < 2; ++s)
             ao.push_back(over_functions(coefficients(s, true), d[s], round_));
@@ -434,6 +704,8 @@ class Propagation {
     // Step 4. Without `errors` all data are exact. For RHF v stands for each spin and nothing
     // is doubled.
     std::vector<Binary64> image(const std::vector<Binary64>& v, bool errors) const {
+        if (open_)
+            return std::move(common_images({v}, errors).front());
         std::vector<Carried> ao, c;
         std::size_t next = 0;
         for (std::size_t s = 0; s < 2; ++s) {
@@ -464,8 +736,22 @@ class Propagation {
         return out;
     }
 
-    // Step 5, first half.
+    // Step 5, first half. An `error` other than zero is that of z, and nothing else has one.
     void fill(std::vector<Carried>& d, const std::vector<Binary64>& z, Real64 error) const {
+        for (std::size_t s = 0; open_ && s < 2; ++s) { // step B2 5
+            const bool data = error == 0;
+            const Real64 round = data ? round_ : 0;
+            const Carried u = rounded(spins_[s].rotation, data);
+            const Carried turned =
+                times(times(u.transposed(), spread(z, s, error), round), u, round);
+            for (Index i = 0; i < spins_[s].occupied; ++i)
+                for (Index a = spins_[s].occupied; a < n_; ++a) {
+                    d[s].value(a, i) = d[s].value(i, a) = d[s].value(a, i) + turned.value(a, i);
+                    d[s].error(a, i) = d[s].error(i, a) = d[s].error(a, i) + turned.error(a, i);
+                }
+        }
+        if (open_)
+            return;
         std::size_t next = 0;
         for (std::size_t s = 0; s < 2; ++s) {
             const Index o = spins_[s].occupied;
@@ -489,6 +775,7 @@ class Propagation {
             ao.push_back(over_functions(coefficients(s, errors), d[s], round));
         const auto g = two_electron(ao, errors, round);
         auto [p, f] = densities();
+        Carried common = exact(Table(n_, n_)); // X of ROHF in the common orbitals
         out.energy_weighted = out.energy_weighted_correlation = out.truncation =
             out.truncation_correlation = Table(k_, k_);
         const auto accumulate = [](Table& to, const Table& term, Real64 factor) {
@@ -530,12 +817,28 @@ class Propagation {
             accumulate(out.energy_weighted, times(times(p[s], f[s], round), p[s], round).error, 1);
             accumulate(out.truncation, times(f[s], p[s], round).error, 2);
             add(x, only(fc, 0, o), 2);
+            if (open_) { // step B2 7
+                const Carried u = rounded(spins_[s].rotation, errors);
+                add(common, times(times(u, times(turned, x, round), round), u.transposed(), round),
+                    1);
+                continue;
+            }
             const Table y = times(turned, x, round).error;
             if (s == 0 || !closed_) {
                 Table both = y;
                 accumulate(both, y.transposed(), 1);
                 out.asymmetry.push_back(scaled(both, sets));
             }
+        }
+        if (open_) {
+            accumulate(common.error, common.error.transposed(), 1);
+            out.asymmetry.push_back(common.error);
+            const Values own = projection().first; // step B2 9
+            for (std::size_t x = 0; x < z.size(); ++x) {
+                const Real64 m = math::abs(z[x]), y = math::abs(own.first[x]);
+                out.correction += 2 * (errors ? m * own.second[x] + round * m * y : y);
+            }
+            return;
         }
         std::size_t next = 0;
         for (std::size_t s = 0; s < (closed_ ? 1U : 2U); ++s)
@@ -546,13 +849,23 @@ class Propagation {
                 }
     }
 
-    bool closed_, usable_ = true;
+    struct Pair {
+        Index r, p;
+        std::array<bool, 2> spins;
+    };
+    bool closed_, open_, usable_ = true;
     Index k_, n_;
     Real64 e_, round_ = 0, level_ = 1, largest_ = 1, level_error_ = 0;
     std::optional<Binary64> gamma_;
     std::vector<Spin> spins_;
     Table h_;
+    Table common_;
+    std::vector<Pair> pairs_;
+    mutable std::optional<std::array<Carried, 2>> projected_;
+    mutable std::optional<std::vector<std::vector<Binary64>>> units_;
     std::vector<Binary64> eri_;
+    // The integrals as matrices over pairs of functions, and their magnitudes.
+    linalg::Matrix<Binary64> direct_, direct_size_, exchange_, exchange_size_;
     std::vector<Table> correction_error_, theta_error_;
 };
 

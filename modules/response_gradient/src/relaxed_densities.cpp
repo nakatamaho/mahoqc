@@ -54,13 +54,13 @@ template <RealScalar R>
 void check_form(const ResponseOrbitals<R>& x, const CorrelationDensities<R>& y,
                 const scf::ScfProblem<R>& p, const scf::Orthogonalization<R>& reduction,
                 const symmetry::Adaptation<R>* adaptation, const ResponseOptions<R>& options) {
-    fits(x.method == scf::Method::rhf || x.method == scf::Method::uhf,
-         "method: only RHF and UHF have this response");
-    const bool closed = x.method == scf::Method::rhf;
+    const bool closed = x.method == scf::Method::rhf, common = x.method == scf::Method::rohf;
+    fits(closed || common || x.method == scf::Method::uhf, "method");
     fits(x.spins.size() == (closed ? 1U : 2U), "number of orbital sets");
     fits(y.spin_summed == closed && y.sets.size() == x.spins.size(), "form of the densities");
-    fits(x.common.coefficients.columns() == 0 && x.common.labels.empty() && x.common.closed == 0 &&
-             x.common.open == 0 && x.common.virtuals == 0,
+    const ResponseCommon<R>& c = x.common;
+    fits(common || (c.coefficients.columns() == 0 && c.labels.empty() && c.closed == 0 &&
+                    c.open == 0 && c.virtuals == 0),
          "common orbitals");
     const Index k = p.overlap.rows(), n = x.spins.front().coefficients.columns();
     fits(k > 0 && n > 0 && n <= k && p.overlap.columns() == k &&
@@ -74,11 +74,22 @@ void check_form(const ResponseOrbitals<R>& x, const CorrelationDensities<R>& y,
     if (adaptation != nullptr)
         for (const auto& b : adaptation->blocks)
             blocks.push_back({b.dimension, b.copies, b.offset, b.paired});
+    if (common) {
+        // The electrons first, so that no difference of two counts leaves the type.
+        fits(0 <= p.n_beta && p.n_beta <= p.n_alpha && p.n_alpha <= n &&
+                 shaped<R>(c.coefficients, k, n) && c.closed == p.n_beta &&
+                 c.open == p.n_alpha - p.n_beta && c.virtuals == n - p.n_alpha,
+             "common orbitals");
+        // Their number is that of the labels of the spins, which follow with the same species.
+        fits(scf::whole_copies(blocks, c.labels, std::array{c.closed, p.n_alpha}),
+             "orbital labels");
+    }
     for (std::size_t at = 0; at < x.spins.size(); ++at) {
         const ResponseSpin<R>& s = x.spins[at];
         fits(shaped<R>(s.coefficients, k, n) && s.energies.size() == n && shaped<R>(s.fock, n, n) &&
                  shaped<R>(s.density, k, k) && shaped<R>(s.fock_ao, k, k) &&
-                 s.rotation.columns() == 0 && s.occupied >= 0 && s.occupied <= n &&
+                 (common ? shaped<R>(s.rotation, n, n) : s.rotation.columns() == 0) &&
+                 s.occupied >= 0 && s.occupied <= n &&
                  s.occupied == (at == 0 ? p.n_alpha : p.n_beta) &&
                  (!closed || p.n_beta == s.occupied),
              "orbitals");
@@ -94,14 +105,18 @@ void check_form(const ResponseOrbitals<R>& x, const CorrelationDensities<R>& y,
                  "orbital labels");
         const ConstMatrixView<R>&d = y.sets[at].correction, &theta = y.sets[at].theta;
         fits(shaped<R>(d, n, n) && shaped<R>(theta, k, n), "densities");
-        // RSP-AS-004: symmetric, nothing between the spaces, nothing of a frozen orbital.
+        // RSP-AS-004: symmetric, nothing between the spaces, nothing of a frozen orbital. For ROHF
+        // RSP-AS-007 with singles between them; there U connects no occupied and virtual orbital.
         for (Index q = 0; q < n; ++q) {
             const bool frozen = std::ranges::binary_search(s.frozen, q);
-            for (Index r = 0; r < n; ++r)
+            for (Index r = 0; r < n; ++r) {
+                const bool apart = (r < s.occupied) != (q < s.occupied);
                 fits(!differs(d(r, q), d(q, r)) &&
-                         !((frozen || (r < s.occupied) != (q < s.occupied)) &&
-                           differs(d(r, q), R(0))),
+                         !((frozen || (apart && !common)) && differs(d(r, q), R(0))),
                      "elements of the density correction");
+                fits(!common || !apart || !differs(s.rotation(r, q), R(0)),
+                     "elements of the rotation of a spin");
+            }
             for (Index m = 0; frozen && m < k; ++m)
                 fits(!differs(theta(m, q), R(0)), "columns of Theta of a frozen orbital");
         }
@@ -130,9 +145,11 @@ void check_finite(const ResponseOrbitals<R>& x, const CorrelationDensities<R>& y
         number(value, "AO repulsion");
     for (Index i = 0; i < reduction.spectrum.size(); ++i)
         number(reduction.spectrum(i), "overlap eigenvalue");
+    matrix(x.common.coefficients, "common coefficients");
     for (std::size_t at = 0; at < x.spins.size(); ++at) {
         const ResponseSpin<R>& s = x.spins[at];
         matrix(s.coefficients, "coefficients");
+        matrix(s.rotation, "rotation of a spin");
         for (Index i = 0; i < s.energies.size(); ++i)
             number(s.energies(i), "orbital energy");
         matrix(s.fock, "Fock matrix over the orbitals");
@@ -149,7 +166,7 @@ void check_finite(const ResponseOrbitals<R>& x, const CorrelationDensities<R>& y
 // Steps (3) to (5), but for the quotients in Equation: the retained space and the core are
 // resolved, RSP-AS-003, and every number that the equation divides by is finite. Division by an
 // infinity would give a finite zero, which no test of the result can see; all other numbers beyond
-// the range stay visible.
+// the range stay visible. ROHF divides by differences of other levels, which CommonRotations tests.
 template <RealScalar R>
 void check_gaps(const ResponseOrbitals<R>& x, const scf::Orthogonalization<R>& reduction) {
     const Index dropped = reduction.dropped.columns();
@@ -171,7 +188,7 @@ void check_gaps(const ResponseOrbitals<R>& x, const scf::Orthogonalization<R>& r
             for (const Index i : s.active)
                 if (!math::is_finite(R(R(2) * (s.energies(i) - s.energies(m)))))
                     failure("nonfinite double gap between frozen and active levels");
-        for (Index i = 0; i < s.occupied; ++i)
+        for (Index i = 0; x.method != scf::Method::rohf && i < s.occupied; ++i)
             for (Index a = s.occupied; a < s.energies.size(); ++a)
                 if (!math::is_finite(R(s.energies(a) - s.energies(i))))
                     failure("nonfinite gap between occupied and virtual levels");

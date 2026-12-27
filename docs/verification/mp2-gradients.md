@@ -1,6 +1,6 @@
 # MP2 gradients: verification
 
-M10. Plan, proposed on 2026-12-26 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. Parts A and B are implemented; their results follow their plans, [part A](#part-a-results) and [part B](#part-b-results). This document holds parts A and [B](#part-b) of the [milestone](../../ROADMAP.md#m10-parts) and, added on 2026-12-27 and reviewed and corrected in the same way, parts [B2](#part-b2), [C](#part-c), [D](#part-d) and [E](#part-e). The energy of ROHF has its [own plan](mp2.md#rohf-plan).
+M10. Plan, proposed on 2026-12-26 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. Parts A, B and B2 are implemented; their results follow their plans, [part A](#part-a-results), [part B](#part-b-results) and [part B2](#part-b2-results). This document holds parts A and [B](#part-b) of the [milestone](../../ROADMAP.md#m10-parts) and, added on 2026-12-27 and reviewed and corrected in the same way, parts [B2](#part-b2), [C](#part-c), [D](#part-d) and [E](#part-e). The energy of ROHF has its [own plan](mp2.md#rohf-plan).
 For the [design](../design/mp2-gradients.md) and the [densities](../formulation/mp2/mp2-densities.md).
 
 **Budgets are fixed now.** A result above its budget is a failure to be explained; no budget is widened afterwards. Values that can only be found with the code are listed as [open calibrations](#calibration-a) and decide no acceptance until they are set.
@@ -560,7 +560,7 @@ The library of `linalg` did not change. `scf` has one new function; the existing
 | Reported values | 1.1e-3 | 1.4e-3 | 1.6e-3 |  |  |
 | OH: $\lvert\mathbf l^{T}\mathbf y\rvert$; with an added component (inequality) | 1.0e-5; 1 | 0.1; 1 | 0.011; 0.95 |  |  |
 
-- *Scales.* The test forms the scales of the [plan](#scales-b) itself, in binary64, since molecules need them. All 13,556 scales of the fixture agree with its own; this is a third derivation of them. The test allows a difference of $6\cdot10^{-6}$ of the scale in the file, which has six digits, plus $10^{-9}$ of the largest scale of the same list, plus $10^{-30}$. For a scale far below the largest one of its list this is no statement about its relative error. The fixture is compared with the scales of the file, the unit vectors of $\mathbf A$ and the molecules with those of the test.
+- *Scales.* The test forms the scales of the [plan](#scales-b) itself, in binary64, since molecules need them. All 10,220 scales of the fixture agree with its own, in 13,556 comparisons, since those that do not depend on the type are compared for both; this is a third derivation of them. The test allows a difference of $6\cdot10^{-6}$ of the scale in the file, which has six digits, plus $10^{-9}$ of the largest scale of the same list, plus $10^{-30}$. For a scale far below the largest one of its list this is no statement about its relative error. The fixture is compared with the scales of the file, the unit vectors of $\mathbf A$ and the molecules with those of the test.
 - *Guard digits.* $\sigma$ and the solution by elimination use pairs of numbers with twice the precision: of binary64 for binary32, else of the type itself. The plan names binary128 for the elimination; two of the four configurations do not have it, and pairs of binary64 have 106 bits against 113. The matrix comes from integrals over orbitals, element by element, and not from a Fock build. $\mathbf y$ and $\hat{\mathbf z}$ of the run enter $\sigma$ as exact numbers, as the [scale](#scales-b) of the residual supposes.
 - *Stopped* means a run of two steps, whose $s_z$ is compared at its own $\hat{\mathbf z}$.
 - *Reported values.* The largest elements of $f$ and of $\mathcal X-\mathcal X^{T}$ agree in all bits, the defect of [`RSP-EQ-111`](../derivations/gradients/orbital-response.md#rsp-eq-111) and the elements between species within the rounding of one sum.
@@ -857,7 +857,7 @@ The same construction in the binary types gives $\Omega_{\mathrm c}$ within $e$ 
 <a id="part-b2"></a>
 ## Part B2: orbital response (ROHF)
 
-Plan, proposed on 2026-12-27 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third. The mathematical checks and the [verifier](#oracle-b2) exist, the code does not. For the [formulation](../formulation/gradients/rohf-response.md) and the [design](../design/mp2-gradients.md#rohf-response). Symbols, propagation rules, precision of the fixture and all rules of parts A and B hold.
+Plan, proposed on 2026-12-27 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third; implemented on 2026-12-28 ([results](#part-b2-results)). For the [formulation](../formulation/gradients/rohf-response.md) and the [design](../design/mp2-gradients.md#rohf-response). Symbols, propagation rules, precision of the fixture and all rules of parts A and B hold.
 
 *Source fidelity.* Two readings by AI agents on page images, the drafter ([notes](../notes/mp2/m10-mp2-gradients-notes.md#rohf-gradient-comparison)) and a reviewer who derived the equations first and then compared. No human reading. No paper read gives a frozen core for the gradient of ROHF, the projected matrix, the corrected energy or the finite residual; these rest on the derivation and the checks below.
 
@@ -877,7 +877,7 @@ Plan, proposed on 2026-12-27 by an AI agent before any production code, reviewed
 <a id="oracle-b2"></a>
 ### Independent verifier, part B2
 
-Written on 2026-12-27, reviewed by a second agent and corrected after a judgement by a third; acceptance by the owner open. No C++ code of this part exists yet.
+Written on 2026-12-27, reviewed by a second agent and corrected after a judgement by a third; acceptance by the owner open. The C++ code was written after it.
 
 [`mp2_gradient_rohf.py`](../../tools/reference/mp2_gradient_rohf.py), run by `mp2-gradient-oracle.py --part rohf`, written **before** the C++ code from the formulation, the derivation and this plan. It writes [`rohf-response.json`](../../modules/response_gradient/tests/data/rohf-response.json); its header documents the format. It takes numbers, matrices, integrals, the iteration, both ways to $D^{(0)}$ and $\Theta$ and the construction of exact models from the verifiers of parts A and B. The response has two ways of its own; neither contains one of the equations [`RSP-EQ-013`](../formulation/gradients/rohf-response.md#rsp-eq-013) to [`RSP-EQ-017`](../formulation/gradients/rohf-response.md#rsp-eq-017):
 
@@ -1010,8 +1010,9 @@ The commutators with which the matrices of steps 7 and 8 are compared are evalua
 - *Unchanged:* the outputs of part B for RHF and UHF bit for bit, and all programs.
 
 <a id="calibration-b2"></a>
-**Open calibrations of part B2**, recorded with all numbers: $m_0$ for the three kinds of pairs, steps for 0.01, 0.03, 0.1, 0.3 and 1 hartree on the molecules above; the residual that each type reaches; the resolution $\tau_{\mathrm S}/m_0$ with OH (zero), CH (zero) and Li3 (known negative); $r_{\mathrm F}$ against the residual of the SCF, whose definitions differ. One value of $m_0$ for all methods is kept unless a case needs more than twice the steps of its best value.
+**Open calibrations of part B2** ([made](#part-b2-calibration) on 2026-12-28), measured for each run and summarized there: $m_0$ for the three kinds of pairs, steps for 0.01, 0.03, 0.1, 0.3 and 1 hartree on the molecules above; the residual that each type reaches; the resolution $\tau_{\mathrm S}/m_0$ with OH (zero), CH (zero) and Li3 (known negative); $r_{\mathrm F}$ against the residual of the SCF, whose definitions differ. One value of $m_0$ for all methods is kept unless a case needs more than twice the steps of its best value.
 
+<a id="mutations-b2"></a>
 ### Mutations of the code, part B2
 
 | Fault | Found by |
@@ -1090,6 +1091,215 @@ The commutators with which the matrices of steps 7 and 8 are compared are evalua
 | Acceptance by the owner | Open |
 
 Part B2 is accepted when every row is met or its failure is explained and decided, the calibrations are recorded, and all outputs are unchanged. Gradients of ROHF are part C.
+
+<a id="part-b2-results"></a>
+### Part B2: results (2026-12-28)
+
+The [response of ROHF](../design/mp2-gradients.md#rohf-response) is implemented as designed, in the module and the function of part B; what the design had left open is entered there. Written by an AI agent, [reviewed and judged](#part-b2-review) by AI agents. **Every budget of the plan is met in every type**, on molecules with one [supplement](#part-b2-after). No program uses the module, so that no page of the manual changes. The host is an AMD processor, shared with other work and about twice as slow as at the time of part B.
+
+**RHF and UHF keep their bits.** Old library (`dc11c2c`) against new, GCC Release, kernels Haswell, Zen, Sandybridge, Nehalem and Prescott: the 28 models of part B with both sums in five types and its five molecules in the binary types, symmetry on and off, with and without a core, 340 calls for each kernel. Every returned number is equal, the sign of zeros included. `scf`, `linalg` and `posthf` did not change, so that no program was run.
+
+<a id="part-b2-shares"></a>
+**Budgets.** Largest share of the budget in each type, over both sums of the Fock build, the five kernels and both compilers; 1 would be the limit.
+
+| Comparison | binary32 | binary64 | binary128 | 256 bits | 512 bits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| $D_{mi}$ | 8.8e-5 | 3.4e-5 | 1.3e-4 | 4.4e-5 | 3.1e-5 |
+| $\mathbf g$ | 9.3e-5 | 1.7e-4 | 1.1e-4 | 9.3e-5 | 9.5e-5 |
+| $\hat f^{\sigma}$ | 4.2e-4 | 2.6e-4 | 4.2e-4 | 2.5e-4 | 2.2e-4 |
+| $\mathbf y$ | 1.4e-5 | 1.5e-5 | 1.4e-5 | 8.1e-6 | 8.1e-6 |
+| $\mathbf A\mathbf v$, unit vectors included | 1.1e-4 | 1.2e-4 | 1.7e-4 | 1.1e-4 | 9.0e-5 |
+| Bilinear form; with the physical $\check f$ against [`RSP-EQ-117`](../derivations/gradients/rohf-response.md#rsp-eq-117) | 8.4e-6; 4.9e-7 | 7.0e-6; 1.3e-6 | 4.9e-6; 2.6e-6 | 7.7e-6; 7.7e-7 | 1.1e-5; 1.3e-6 |
+| $s_z$ against $\sigma$; the same, stopped | 3.3e-4; 3.3e-4 | 3.8e-4; 3.8e-4 | 3.3e-4; 1.3e-4 | 2.0e-4; 6.1e-5 | 3.5e-4; 3.5e-4 |
+| $\mathbf z$ | 3.2e-5 | 1.2e-5 | 1.1e-5 | 6.6e-6 | 1.3e-5 |
+| $\mathbf z$ with a floor of 0.01 and of 4 hartree; with turned common orbitals | 3.2e-5; 2.7e-5 | 1.2e-5; 6.3e-6 | 9.1e-6; 8.7e-6 | 4.1e-6; 1.2e-5 | 1.3e-5; 2.8e-6 |
+| $D$ over functions; with turned common orbitals | 2.8e-5; 2.8e-5 | 2.9e-5; 2.9e-5 | 1.4e-5; 1.4e-5 | 1.4e-5; 1.4e-5 | 2.9e-5; 2.9e-5 |
+| $\Omega$; its correlation part | 5.2e-4; 1.4e-5 | 2.6e-4; 4.2e-6 | 5.2e-4; 4.5e-6 | 2.0e-4; 1.7e-5 | 1.7e-4; 1.1e-5 |
+| $\mathcal M$; its correlation part | 2.6e-6; 2.6e-6 | 1.0e-7; 1.0e-7 | 7.3e-8; 6.1e-8 | 4.0e-8; 3.9e-8 | 4.0e-8; 3.5e-8 |
+| $E_{\mathrm{rc}}-E_{\mathrm{raw}}$ | 2.2e-5 | 3.1e-5 | 1.4e-5 | 1.5e-5 | 1.2e-5 |
+| Antisymmetric part of $\sum\check{\mathcal X}$; any vector | 1.7e-4; 1.8e-5 | 4.0e-5; 1.4e-5 | 2.5e-5; 7.3e-6 | 2.9e-5; 1.3e-5 | 3.7e-5; 9.7e-6 |
+| Antisymmetric part inside the spaces | 3.7e-5 | 3.2e-5 | 4.9e-5 | 2.7e-5 | 3.3e-5 |
+| Closed shell against RHF, all quantities | 2.5e-7 | 2.0e-7 | 1.8e-7 | 5.2e-8 | 1.1e-7 |
+| No correlation part: $\Omega$ against $\sum PFP$; against `hf_gradient` | 6.0e-3; 1.4e-2 | 4.0e-3; 5.4e-3 | 3.0e-3; 1.0e-2 | 2.7e-3; 5.4e-3 | 2.6e-3; 5.4e-3 |
+| Reported values | 2.2e-3 | 3.0e-3 | 2.3e-3 | 1.8e-3 | 2.1e-3 |
+| Molecules: $D_{mi}$; $\mathbf y$ | 5.7e-6; 8.0e-8 | 4.4e-6; 1.2e-7 | 4.2e-6; 1.3e-7 |  |  |
+| $\mathbf g$; $\hat f^{\sigma}$ | 1.9e-5; 1.2e-4 | 1.8e-5; 1.7e-4 | 1.1e-5; 1.2e-4 |  |  |
+| $\mathbf A\mathbf v$, unit vectors | 5.7e-5 | 8.8e-5 | 4.2e-5 |  |  |
+| $s_z$ against $\sigma$ | 8.1e-5 | 3.7e-5 | 6.0e-5 |  |  |
+| $\mathbf z$ against elimination | 2.5e-5 | 6.5e-4 | 9.1e-4 |  |  |
+| Antisymmetric part of $\sum\check{\mathcal X}$; OH and CH: the same for $\mathbf z+\mathbf l$ | 1.1e-4; 4.0e-6 | 6.2e-3; 1.0e-3 | 6.3e-3; 5.8e-1 |  |  |
+| Antisymmetric part inside the spaces | 1.3e-3 | 1.2e-3 | 6.3e-4 |  |  |
+| Reported values | 1.2e-3 | 2.3e-3 | 5.2e-4 |  |  |
+| OH and CH: $\lvert\mathbf l^{T}\mathbf y\rvert$; with an added component (inequality) | 1.9e-4; 9.7e-1 | 1.1e-5; 7.8e-1 | 2.3e-1; 9.5e-1 |  |  |
+
+- *Scales.* The test forms all scales itself, in binary64, from the [order of the plan](#scales-b2). All 13,144 scales of the fixture agree with its own, in 16,344 comparisons: the 3,200 that do not depend on the type are compared for both. The allowances are those of [part B](#part-b-shares) and one more, the first of the choices below.
+- *Permuted columns.* Every model runs a second time with the occupied orbitals of each spin moved on by one place, a cyclic permutation, so that every frozen column of a spin with active ones changes its number, which the test verifies. The results are compared with the same reference numbers and budgets.
+- *Turned common orbitals.* The orbitals inside each class are turned by rotations with $\tfrac35$ and $\tfrac45$. $\mathbf z$ turned back, $D$, $\Omega$ and the correction agree with the file. $N_A$ and the scales are those of the turned matrix.
+- *Any vector.* [`RSP-EQ-118`](../derivations/gradients/rohf-response.md#rsp-eq-118) as a whole for a vector of integers in place of $\mathbf z$, where the residual is of the size of $\mathbf y$. For a solution the residual is as small as the rounding, and an error in this term would not be seen.
+- *Closed shell at a residual.* $D$ of `rohf-closed-residual` differs from that of RHF by 0.026 budgets in binary32 and $1.4\cdot10^{7}$ in binary64, the numbers of the [table of visible faults](#visible-b2).
+- The shares of 0.97 and less in the row $\lvert\mathbf l^{T}\mathbf y\rvert$ belong to an exact inequality, as in part B.
+
+<a id="part-b2-after"></a>
+*Three choices were made after a result.* None changes a number of the plan.
+
+1. *Scale of the energy correction* ([`fixture_scales.hpp`](../../modules/response_gradient/tests/fixture_scales.hpp)). Its factor $w$ is $2\sum\lvert g_{rp}\rvert$, exactly zero in the file for a stationary determinant and a sum of terms that cancel in binary64. $10^{-9}$ of $2\sum(\lvert C\rvert^{T}\lvert F\rvert\lvert C\rvert)_{rp}$ is allowed for it. This concerns the comparison of a scale and no result; it says nothing about the relative error of a $w$ near zero.
+2. *Antisymmetric part inside the spaces, molecules* ([`rohf_comparison.hpp`](../../modules/response_gradient/tests/rohf_comparison.hpp)). The plan forms this scale with $f$ exactly zero between two orbitals of a space. A computed $f$ is of the size of rounding there, and between two frozen orbitals the budget would be exactly zero for numbers of about $10^{-20}$: **as written it is not met there.** The test adds the plan's own rule for the products of $\delta^{\sigma}$ and $D'$, $64Ke\lvert\delta\rvert\lvert D'\rvert$, of second order in $e$; on the models it is zero. Since a computed $f$ is symmetric up to rounding only, the comparison uses $2(\delta D'-D'\delta^{T})$.
+3. *Small models by hand* ([`test_rohf_limits.cpp`](../../modules/response_gradient/tests/test_rohf_limits.cpp)). Numbers of the size of one are compared within $16e$, where equality had been expected: a step of the solver has square roots. The reviewer measured errors of at most $2e$. It is no general rule for a zero.
+
+**Order of the energies and of the density**, 256 bits. $\boldsymbol\kappa$ was chosen before the first run and has no zero between two classes.
+
+| Model | $E_{\mathrm{raw}}-E$ at $2^{-60}$ | $E_{\mathrm{rc}}-E$ | Ratios of both halvings |
+| --- | ---: | ---: | --- |
+| `rohf-4-2-core` | -1.4e-18 | 1.9e-34 | 2, 4 |
+| `rohf-unequal-cores` | 1.0e-18 | 2.3e-34 | 2, 4 |
+| `rohf-three-open` | -9.2e-19 | 2.2e-34 | 2, 4 |
+
+| Closed shell, largest element of $D$ | Against RHF | Against itself without singles |
+| --- | --- | --- |
+| `rohf-closed` | 3.6e-20; ratios 2, 2 | -3.4e-36; ratios 4, 4 |
+| `rohf-closed-dropped` | -7.9e-19; ratios 2, 2 | -3.7e-36; ratios 4, 4 |
+
+All ratios differ from 2 and 4 by less than $10^{-14}$. The plan asks for the first model only; the other two were added for unequal cores and three open orbitals.
+
+<a id="part-b2-molecules"></a>
+**Molecules**, binary32, binary64 and binary128, symmetry off and on, no core and the usual one: NH2, CH2 at a geometry without any symmetry, O2, N and water in STO-3G, and LiH6 in $C_3$ of the tests of `cc`, whose singles couple different rows of a conjugate pair. The matrix by elements, elimination with guard digits; $\mathbf y$, $\mathbf g$, $\hat f$ and $D_{mi}$ are compared with the same equations written out by the test.
+
+- $\hat{\mathbf z}$ differs from the elimination by at most 3.7e-4, 7.4e-11 and 9.2e-29, as the residuals of 4.6e-5, 6.9e-12 and 8.9e-30 allow.
+- NH2 has the lowest eigenvalue $-0.094$ hartree and O2 $-0.030$, twice: neither is a minimum. O2 in binary32 without symmetry has the warning, the other runs have none; symmetry or its rest hides the direction.
+- With symmetry on and off $D$ and $\Omega$ agree within 6e-5, 5.3e-11 and 6.6e-29, except for O2 in binary32 with 2.7e-3, whose two SCF results end near a point that is no minimum; no limit is stated.
+
+*Null vectors.* 6-31G, OH with one hole and CH with one electron in the $\pi$ level; core 0 and 1, symmetry on and off.
+
+| | binary32 | binary64 | binary128 |
+| --- | ---: | ---: | ---: |
+| OH, eigenvalue; the next one | 1e-6; 0.16 | 2e-14; 0.16 | 3e-27; 0.16 |
+| CH | 1e-7; 0.12 | 5e-15; 0.12 | 5e-34; 0.12 |
+| Sine of the angle between $\mathbf l$ and the turn of all orbitals about the axis: OH; CH | 2e-5; 3e-6 | 3e-8; 5e-8 | 5e-17; 3e-17 |
+| $\lvert\mathbf l^{T}\mathbf y\rvert$, both | up to 1.5e-9 | up to 8.1e-18 | up to 7.8e-36 |
+| Component of $4\lVert\mathbf l\rVert_1\tau_{\mathrm R}$ added: solved, OH; CH | 2 of 4; 0 of 4 | 4 of 4; 0 of 4 | 4 of 4; 1 of 4 |
+| Of $1024\lVert\mathbf l\rVert_1\tau_{\mathrm R}$ | 0; 0 | 0; 0 | 4; 0 |
+
+- Weights of $\mathbf l$ in the pairs vc, vo and oc: OH $8.6\cdot10^{-4}$, $8.6\cdot10^{-4}$ and 0.998, CH 0, 1 and 0, in all types. For OH the closed and the open $\pi$ orbital have indeed different radial parts, a small effect; for CH only vo takes part.
+- Every accepted solution with an added component has the second warning and multipliers from 170 to $9\cdot10^{9}$. The numbers of solved runs depend on rounding and are recorded only (GCC Release, default kernel).
+- $\mathbf z+\mathbf l$ gives another density and fulfils the same relation. That the derivative is the same for both needs derivative integrals and is left to part C; the [verifier](#oracle-b2) shows it in exact arithmetic for a model (`RSP-TR-017`).
+
+*Li3*, ${}^2B_2$, 6-31G* with Cartesian d functions, 45 functions and 204 unknowns, all electrons, binary64:
+
+1. Lowest eigenvalues $-0.014$, 0.016 and 0.030 hartree, those of the [preparation](../notes/mp2/m10-mp2-gradients-notes.md#gradient-drafting). Solved in 13 steps without a warning; 9.2e-12 from the elimination.
+2. With $10^{-4}$ of the lowest eigenvector in $\mathbf y$: solved in 18 steps, and the negative curvature is seen.
+3. One nucleus moved by 0.01 bohr: the SCF converges from the orbitals of (1) and from the core Hamiltonian to the same energy, $-22.301776856$ hartree. The smallest singular values of the overlaps of the closed and of the open space with those of (1) are 0.9999996 and 0.999998. The matrix keeps its negative eigenvalue, $-0.014$; the run is solved in 18 steps **with** the warning, since no symmetry hides the direction any more. All of this is recorded and no condition: the test tries each start apart, a failure to converge or a numerical failure is printed as an outcome, and only another error, such as an internal one, fails the test.
+
+Binary32, run by hand, has the same three eigenvalues in the digits given. It needs 3 steps in (1) and 7 in (2), where the curvature is seen. In (3) the SCF from the orbitals of (1) stops after 2 steps at $-22.301758$ hartree and the one from the core Hamiltonian at $-22.301777$; the response at the first is solved in 3 steps **without** a warning. A warning is an observation and no test of stability.
+
+This is the proposed [long check](README.md#test-run-time) `rohf-response-li3-binary64`: 31 s in GCC Release and 17 minutes with sanitizers on the loaded computer, there mostly for the element by element comparisons with guard digits. The reviewer measured 141 s, alone, in the configuration of the weekly CI job (default compiler and types, no build type), before the outcomes of (3) were taken apart. This is an estimate from the local computer and no time of the CI. The test is registered with `-DMAHOQC_ENABLE_LONG_TESTS=ON` only; the acceptance by the owner is open.
+
+*Negative curvature in a normal test.* The matrix of NH2 has one negative eigenvalue, and its own $\mathbf y$ hides it, as for Li3. With $10^{-2}$ of the lowest eigenvector in $\mathbf y$ all runs of NH2 in the three types, with symmetry on and off, with and without a core, are solved in 5 (binary32) or 8 steps and report the negative curvature, which the test demands. The share is about 200 times the threshold of binary32 and was chosen before the first run. MINRES can make the residual along the eigenvector smaller only if it has a negative Ritz value. This does not replace the 204 unknowns of Li3 or its displaced nucleus.
+
+<a id="part-b2-calibration"></a>
+**Calibrations.** [`measure_response`](../../apps/scf/tests/measure_response.cpp) with the group `rohf` of its [generator](../../tools/reference/response-calibration.py): the molecules above and, for small gaps, the open shells of the [wider cases](#part-b-calibration) of part B as ROHF; limit 200 steps, GCC with all types, 256 bits for MPFR. "–": SCF or MP2 refuses the case in this type; empty: not run. The last columns are those of binary64, or of the next type that has a result.
+
+| Case | $K$; dropped; $\operatorname{cond}_{\mathrm r}$ | Smallest gap of vc, vo, oc; below 0.1, 0.3 | binary32 | binary64 | binary128 | 256 bits | $\max\lvert z\rvert$ | Lowest eigenvalue; nearest to zero | Steps for $m_0$; for vo alone |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| nh2-on | 7; 0; 6.7 | 2.0, 1.2, 5.0e-1; 0, 0 | 3; 2.8e-5 | 6; 2.6e-18 | 6; 2.4e-36 | 6; 7.0e-80 | 2.7e-3 | -9.4e-2; -9.4e-2 | same |
+| nh2-off | 7; 0; 6.7 | 2.0, 1.2, 5.0e-1; 0, 0 | 3; 2.7e-5 | 6; 6.9e-12 | 6; 4.5e-29 | 6; 4.5e-72 | 2.7e-3 | -9.4e-2; -9.4e-2 | same |
+| ch2-on | 7; 0; 6.7 | 2.4, 9.8e-1, 8.4e-1; 0, 0 | 3; 1.7e-5 | 9; 7.2e-13 | 11; 8.2e-37 | 11; 2.4e-79 | 8.1e-3 | 3.8e-1; 3.8e-1 | same |
+| ch2-off | 7; 0; 6.7 | 2.4, 9.8e-1, 8.4e-1; 0, 0 | 3; 1.7e-5 | 9; 7.2e-13 | 11; 3.0e-36 | 11; 2.2e-79 | 8.1e-3 | 3.8e-1; 3.8e-1 | same |
+| o2-on | 10; 0; 4.7 | 2.6, 1.1, 7.2e-1; 0, 0 | 2; 8.2e-7 | 2; 1.8e-15 | 2; 1.3e-34 | 2; 9.8e-77 | 1.6e-2 | -3.0e-2; -3.0e-2 | same |
+| o2-off | 10; 0; 4.7 | 2.6, 1.1, 7.2e-1; 0, 0 | 4; 5.9e-7 | 2; 1.6e-12 | 2; 8.9e-30 | 2; 2.3e-72 | 1.6e-2 | -3.0e-2; -3.0e-2 | same |
+| n-on | 5; 0; 1.6 | –, –, 1.0; 0, 0 | 0; 0.0 | 0; 0.0 | 0; 0.0 | 0; 0.0 | 0.0 | 4.6e-1; 4.6e-1 | same |
+| n-off | 5; 0; 1.6 | –, –, 1.0; 0, 0 | 0; 5.0e-7 | 0; 3.2e-16 | 0; 2.7e-34 | 0; 9.7e-77 | 0.0 | 4.6e-1; 4.6e-1 | same |
+| water-on | 7; 0; 5.6 | 2.0, –, –; 0, 0 | 3; 3.5e-5 | 4; 3.5e-18 | 4; 1.2e-35 | 4; 2.0e-79 | 8.3e-3 | 1.0; 1.0 | same |
+| water-off | 7; 0; 5.6 | 2.0, –, –; 0, 0 | 3; 3.5e-5 | 4; 8.7e-18 | 4; 1.2e-35 | 4; 6.7e-79 | 8.3e-3 | 1.0; 1.0 | same |
+| oh-split-on | 11; 0; 3.3e1 | 1.5, 8.5e-1, 6.8e-1; 0, 0 | 4; 2.4e-5 | 10; 5.6e-12 | 14; 9.8e-36 | 14; 8.1e-79 | 6.4e-3 | -2.4e-14; -2.4e-14 | same |
+| oh-split-off | 11; 0; 3.3e1 | 1.5, 8.5e-1, 6.8e-1; 0, 0 | 4; 2.4e-5 | 10; 5.6e-12 | 14; 1.7e-35 | 14; 1.3e-78 | 6.4e-3 | -2.6e-14; -2.6e-14 | same |
+| ch-split-on | 11; 0; 5.8e1 | 1.0, 4.7e-1, 5.8e-1; 0, 0 | 4; 1.0e-5 | 10; 6.2e-13 | 13; 6.0e-36 | 13; 5.4e-79 | 6.5e-3 | -5.2e-16; -5.2e-16 | same |
+| ch-split-off | 11; 0; 5.8e1 | 1.0, 4.7e-1, 5.8e-1; 0, 0 | 4; 1.0e-5 | 10; 6.2e-13 | 13; 7.2e-36 | 13; 1.1e-78 | 6.5e-3 | 7.6e-15; 7.6e-15 | same |
+| li3-on | 45; 0; 3.9e3 | 4.4e-1, 1.5e-1, 2.2e-1; 0, 11 | 3; 4.6e-5 | 13; 3.7e-12 | 27; 2.7e-25 |  | 1.3e-2 | -1.4e-2; -1.4e-2 | 13/13/13/14/23; vo 13/13/13/14/21 |
+| li3-off | 45; 0; 3.9e3 | 4.4e-1, 1.5e-1, 2.2e-1; 0, 11 | 3; 4.6e-5 | 13; 3.7e-12 | 27; 2.7e-25 |  | 1.3e-2 | -1.4e-2; -1.4e-2 | 13/13/13/14/23; vo 13/13/13/14/21 |
+| li2-minus-1 | 26; 0; 8.7e3 | 3.2e-1, 1.0e-1, 1.7e-1; 0, 15 | 4; 4.9e-5 | 12; 1.3e-11 | 20; 1.5e-26 |  | 5.0e-2 | -2.0e-2; 2.0e-2 | 12/12/12/13/17; vo 12/12/12/13/16 |
+| na2-minus-1 | 34; 0; 9.8e3 | 2.8e-1, 9.3e-2, 1.5e-1; 4, 21 | – | 13; 7.3e-12 | 24; 2.1e-26 |  | 3.1e-2 | -1.6e-2; -1.6e-2 | 13/13/13/15/20; vo 13/13/13/15/18 |
+| o2-minus-1 | 26; 0; 2.3e3 | 1.0, 5.6e-1, 5.1e-1; 0, 0 | 5; 2.3e-5 | 12; 3.3e-12 | 24; 4.1e-26 |  | 4.3e-2 | -2.5e-2; 4.9e-13 | same |
+| o2-minus-2 | 34; 0; 6.8e4 | 6.0e-1, 3.5e-1, 5.1e-1; 0, 0 | – | 12; 7.4e-12 | 25; 4.0e-25 |  | 4.3e-2 | -2.6e-2; 1.3e-12 | 12/12/12/12/15; vo 12/12/12/12/14 |
+| fe | 18; 0; 3.1 | 1.3, 2.8e-1, 5.3e-1; 0, 2 | – | 7; 7.5e-12 | 11; 4.8e-30 | 11; 1.1e-63 | 1.1e-3 | -4.6e-2; 1.5e-14 | same |
+| tio | 23; 0; 8.6 | 1.2, 3.6e-1, 4.7e-1; 0, 0 | – | 19; 5.3e-12 | 31; 1.1e-25 | 47; 2.9e-58 | 6.5e-2 | 1.4e-12; 1.4e-12 | 19/19/19/19/22; vo 19/19/19/19/21 |
+| vo | 23; 0; 7.0 | 1.2, 5.1e-1, 4.5e-1; 0, 0 | – | 16; 7.9e-12 | 26; 8.2e-27 | 33; 3.2e-64 | 1.0e-1 | -7.1e-2; -1.4e-2 | 16/16/16/16/19; vo 16/16/16/16/17 |
+| feo | 23; 0; 5.2 | 8.8e-1, 6.4e-1, 5.0e-1; 0, 0 | – | 18; 3.8e-12 | 30; 4.0e-25 |  | 5.4e-2 | -2.6e-2; -2.4e-12 | 18/18/18/18/19; vo 18/18/18/18/19 |
+| crh | 19; 0; 5.5 | 1.3, 3.0e-1, 5.4e-1; 0, 0 | – | 14; 2.4e-12 | 26; 1.2e-26 |  | 1.7e-2 | -6.2e-2; -3.7e-14 | 14/14/14/14/16 |
+| ti2 | 36; 0; 7.8e1 | 7.1e-1, 3.9e-1, 2.9e-1; 0, 1 | – | 19; 1.3e-11 | 30; 2.7e-26 |  | 7.8e-2 | -3.0e-3; 6.1e-12 | 19/19/19/19/21; vo 19/19/19/19/21 |
+| cn | 10; 0; 1.2e1 | 1.6, 8.8e-1, 5.2e-1; 0, 0 | 6; 2.6e-6 | – | 10; 8.1e-35 | – | 2.2e-1 | 7.2e-2; 7.2e-2 | same |
+| b2 | 10; 0; 7.8 | 7.8e-1, 3.6e-1, 4.2e-1; 0, 0 | 3; 1.3e-5 | 4; 1.1e-15 | 4; 1.1e-33 | 4; 1.4e-76 | 9.6e-2 | -2.1e-2; -2.1e-2 | same |
+
+1. *$m_0$, the three kinds of pairs.* 0.01, 0.03 and 0.1 hartree need the same number of steps in every case and type; 0.3 and 1 never need fewer. With the floor changed for one kind alone and 0.1 hartree for the others the steps change most for vo, as its gaps are the smallest: Li3 21 in place of 13 with 1 hartree. No case needs more than twice, or even one step more than, its best value: **one value for all methods, 0.1 hartree, is kept.** Smallest gaps in the calibration: vc 0.28, vo 0.093, oc 0.15 hartree.
+2. *Residual.* The default threshold is reached in every run that comes to the response. Smaller ones, from a fourth to a $4^{8}$th part of it, were tried too. Binary64 and the wider types solve every case with all of them but O2⁻ with two sets in binary64: its last success is at $4^{-6}$, 3.5e-15 for a threshold of 3.6e-15, and its first failure at $4^{-7}$, 1.4e-15 for 8.9e-16. In binary32 four of the 20 runs, NH2 and CH2 with symmetry and N with and without, are solved with all of them; the last success of the others lies between $4^{-4}$ and $4^{-7}$, and the residual at the first failure, one step of the threshold further, between 1.9e-9 and 9.8e-8. Limits of 100 and of 200 steps give the same outcome in every run. The threshold stays.
+3. *Resolution $\tau_{\mathrm S}/m_0$.* With $\mathbf y$ itself neither OH nor CH nor Li3 has a flag. With a component of the size of $\mathbf y$ along the null vector both are reported as nearly singular in binary32, binary64, binary128 and with 256 bits, with the policy and with a 16th and a 256th part of it; none of these runs is solved within the 100 steps allowed. With the resolution **zero** this fails: OH in binary128 is then reported as negative curvature, from a computed eigenvalue of $-3\cdot10^{-27}$, and CH in binary128 and OH with 256 bits have no flag. With 512 bits only OH was run; after 100 steps it has no flag with these three, and that of negative curvature with zero. Li3 with a component along its lowest eigenvector is solved, and the negative curvature is seen with every resolution in the three types that were run. The resolution stays.
+4. *Limit of the steps.* At most 24 steps in binary64, 35 (TiO) in binary128, 48 with 256 bits and with 512 (TiO), also with a $4^{8}$th part of the threshold. 200 stay.
+5. *$r_{\mathrm F}$ against the residual of the last SCF step*, whose definitions differ: the ratio lies between 0.37 and 1.9 in all runs in which both are not zero.
+6. *Elements between inequivalent species*: at most 3.4 for $D$ and 20 for $\Omega$, except for Ti2 in binary128 with $7.6\cdot10^{3}$ and $2.3\cdot10^{4}$, whose matrix has a null vector, as in part B in units of $e\operatorname{cond}_{\mathrm r}$. No limit is stated.
+
+*Unequal cores.* The input of a program gives both spins the same number of frozen orbitals. The reviewer changed the measuring program in a scratch copy so that beta has none, in binary64: NH2 and OH (one frozen orbital of alpha) need 6 and 11 steps, Fe (five) 7, with residuals of 1.7e-18, 6.4e-13 and 7.3e-12 and the same steps for all five values of $m_0$. No program makes such a case.
+
+*Not covered by any run:* more than 45 functions, a gap below 0.09 hartree, metal compounds with more than two atoms, metals in binary32, an ROHF molecule with a dropped mode (five models of the fixture have one or two), published diffuse sets.
+
+<a id="part-b2-tests"></a>
+**Tests.** All are new unless said otherwise.
+
+| CTest | Content |
+| --- | --- |
+| [`rohf-response-fixture-*`](../../modules/response_gradient/tests/test_rohf_response.cpp), 4 parts for the binary types, 13 each with 256 and 512 bits | The 26 models, none left out in any type: the rows of the budgets, permuted and turned orbitals, two other floors of the preconditioner, no correlation part at a residual, closed shells against their partners of part B, exact zeros and signs of $\hat f$, the public call against its parts in all bits, the scales |
+| [`rohf-response-limits`](../../modules/response_gradient/tests/test_rohf_limits.cpp), also with 256 and 512 bits | Every division into classes but the right one; shapes, missing rotations, each place of $U^{\sigma}$ between the spaces; copies across each class; singles of a frozen orbital and in one triangle; one pair of each kind with numbers known by hand, each warning and both together; [small shares](#part-b2-small) compared for equality; $D_{mi}$ with singles; $f$ and $F$ that are not symmetric; $f$ far from the levels inside the spaces; the action of the preconditioner; the gate of each spin and pair; both ends of the range for every new divisor, sum and difference; the order inside step (5); each measured value alone |
+| [`response-limits`](../../modules/response_gradient/tests/test_response_limits.cpp) (extended), `response-hf-gradient`, `response-order-256` (extended) | The tests of part B on forms, numbers that are not finite, counts and indices at both ends of their type for all three references (new), both gates, a core that is not the lowest and the counts of the solver, now with models of ROHF as well; the refusal of ROHF is gone. $\Omega$ against `hf_gradient` for the seven models at a residual; the orders above |
+| [`rohf-response-*`](../../modules/response_gradient/tests/test_rohf_molecules.cpp) for eight molecules in three types, OH and CH with symmetry on and off apart; `rohf-response-li3-binary64` (long) | As above |
+
+*Action of the preconditioner.* The function $1/\max(\lvert K\rvert,m_0)$ of $K=1\otimes h_{\mathrm u}-h_{\mathrm l}\otimes1$, which the test diagonalizes as a whole, on unit vectors. Budget, fixed before the first run: $64Ne(1+\lVert K\rVert_{\infty}/m_0)/m_0$ with the order $N$ of $K$, since the function changes by at most $\lvert\delta K\rvert/m_0^{2}$. In the equation every class belongs to two kinds, and the test verifies that their operators do not commute there.
+
+**Runs**, selected by name (`response-*`, `rohf-response-*`, both symbolic programs of the response, `scf-typed`, `scf-mpfr-512`, `linalg-*`, the hostile-environment runs, scalar rules, compile flags); no whole suite and no `regression:*`:
+
+| Build | Passed | Longest new test |
+| --- | --- | --- |
+| GCC Debug with sanitizers, binary32 and binary64 | 95 of 95 | `rohf-response-fixture-binary-0`, 11 s |
+| Clang Release, binary32 and binary64 | 95 of 95 | below 1 s |
+| GCC Debug with sanitizers, all types | 158 of 158 | parts of the MPFR fixture, up to 19 s beside other work |
+| GCC Release, all types | 158 of 158 | `rohf-response-ch-on-binary128`, 7 s |
+
+These are the numbers after the corrections of the review. All programs of the response pass with the kernels Haswell, Zen, Sandybridge, Nehalem and Prescott in both Release builds, 480 runs, every type of a molecule apart; the programs changed after the review were run so again, 310 runs. No warning of a compiler, no skipped test. The code that forms the scales in the tests of part B now contracts with matrix products; its 13,556 comparisons of scales and all shares of part B are as recorded there.
+
+<a id="part-b2-mutations"></a>
+**Mutations.** 116 faults, one at a time, each compiled apart and linked to the unchanged tests of the GCC Release build with all types, every type run apart. **All are found** in the last round.
+
+| Group | Faults | Found by |
+| --- | ---: | --- |
+| Plan, the [table above](#mutations-b2), taken apart, with the two faults of $\mathcal M$ of part B | 33 | Fixture; for the vectors, signs and identity of the preconditioner and for the gate `rohf-response-limits` alone, as foreseen |
+| Own: order of the pairs, projection, preconditioner, every test of the range | 24 | Fixture, `rohf-response-limits` |
+| Own: right-hand side, product, density, measured values | 37 | Fixture, `rohf-response-limits` |
+| Own: each test of a form or a number left out or halved | 22 | `rohf-response-limits`, `response-limits` |
+
+- *Types.* Found from binary64 on and not in binary32: the table of blocks for $\Omega$ and the projected matrix in $\mathcal M$; $f^{\sigma}$ for $F^{\sigma}$ and the occupied columns alone in $\mathcal M$ are found in binary32 only since the [small shares](#part-b2-small) were added; the commutator with $D^{(0)}$ and the projected matrix in $\Omega$ not by the fixture in binary32, but there by `rohf-response-limits`. For the fixture this is what the [table of visible faults](#visible-b2) says, but for the table of blocks, whose ratio of 1.03 there holds without a residual. The three faults in the refusal of lost multipliers exist with MPFR only. All others are found in binary32 already.
+- *First rounds.* Of 108 faults six had passed: the residual in the defect of [`RSP-EQ-118`](../derivations/gradients/rohf-response.md#rsp-eq-118), its second triangle, the mask of $\delta^{\sigma}$, the virtual space and the spin of the new measured value, and a difference of levels that is not the first one. Each of these terms is of the size of rounding in every model and molecule. Tests in which they are of order one were added: any vector in place of $\mathbf z$, and an $f$ far from the levels. In the second round two of 112 passed: the count of the common labels, a superfluous condition that was removed, and a needless test of levels, for which a test was added.
+
+<a id="part-b2-small"></a>
+*Small shares.* A fault can be too small for the budgets of the fixture. The reviewer planted relative errors of $10^{-4}$ and $10^{-12}$ in ten places and left out elements below $10^{-8}$, $10^{-4}$, 0.002 or 0.02 in four, 36 faults in all. The tests of that time missed most of these in the half difference of $\hat f$ and in $\mathcal M$, even $10^{-4}$ and 0.02 in binary32.
+Models by hand with three functions or fewer were added to `rohf-response-limits`: the half difference with the coupling of vo and oc that it gives in $\mathbf A$, the row of a dropped function in $\mathcal M$, the two-electron part of $\mathbf y$ and the multiplier with singles. Their elements are small integers times 1 or $e^{2}$, no result is rounded in any type, and the comparison is for equality. No budget changed.
+
+| Faults of the reviewer | Now found |
+| --- | --- |
+| Relative error $10^{-4}$, ten places | All, in every type |
+| $10^{-12}$ | All, from binary64 on. In binary32 the factor is rounded to one and is no fault |
+| Elements left out in $\hat f$, in $\mathcal M$, in $\mathbf y$ and in $D_{mi}$, four limits | All, in every type |
+| Seven faults of structure | All, in every type |
+
+*After the review* the 116 faults, the 43 of the reviewer and seven new ones in the changed lines were run against the final tests: all are found. A solver that never reports negative curvature is found by `rohf-response-nh2-*` in the three types.
+What a budget admits elsewhere stays admitted: these examples show the places that they have and are no bound for others.
+
+<a id="part-b2-review"></a>
+**Review (2026-12-28).** By Pi, GPT 6.3 Astra, with equations written down before the code was read, two models calculated with 60 digits from the inputs alone (largest difference in binary64 1.2e-14), 43 faults, the calibrations in binary32 and binary64 repeated and the bits of RHF and UHF compared again. No wrong number was found. Judged and corrected by Pi, Claude Opus 5.6, the model of the author, in another session:
+
+- *Counts.* For ROHF $N_{\alpha}-N_{\beta}$ was formed before the counts were tested, and a view with the smallest integer left the range of the type. The counts are tested first now. The module was searched for the same fault, RHF and UHF included, and has no other; the new test tries counts and indices at both ends of their type, and with the old order it ends a build with sanitizers.
+- *Li3 (3)* could fail the test by an outcome that the plan only records; see [above](#part-b2-molecules). With planted errors a failure to converge and a numerical failure are recorded, and an `internal_error` fails the test.
+- *Small shares* and *negative curvature in a normal test:* the tests above.
+- *Statements:* Li3 in binary32, scales and comparisons, last success and first failure of the smaller thresholds, and the choices made after a result, now [in one place](#part-b2-after).
+- *Less work:* the test of the fixture forms the scales of a model once for both kinds of sums.
+
+*Not shown:* the forces and one derivative for all solutions of a singular case (part C); a human review; budgets of ROHF molecules with a dropped mode; equal bits on another computer; the products lost to underflow beyond the [quotients of the design](../design/mp2-gradients.md#response-range).
 
 <a id="part-c"></a>
 ## Part C: contraction and gradient

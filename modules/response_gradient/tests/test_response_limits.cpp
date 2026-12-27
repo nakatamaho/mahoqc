@@ -4,9 +4,8 @@
 // docs/verification/mp2-gradients.md, "Tests of the response"; docs/design/mp2-gradients.md,
 // "Outcomes, errors and warnings".
 #include "equation.hpp"
-#include "model.hpp"
+#include "handmade.hpp"
 
-#include "mahoqc/core/error.hpp"
 #include "mahoqc/core/numerical_context.hpp"
 
 #include <iostream>
@@ -18,95 +17,27 @@ using namespace mahoqc::response_gradient;
 using namespace mahoqc::response_gradient::test;
 using enum ErrorKind;
 
-template <class F> void reject(F&& f, const std::string& text, ErrorKind kind) {
-    try {
-        f();
-    } catch (const Error& e) {
-        check(e.kind() == kind && e.location().empty() &&
-                  std::string(e.what()).find(text) != std::string::npos,
-              "wanted: " + text + "; found: " + e.what());
-        return;
-    }
-    check(false, "not refused: " + text);
-}
-
-const JsonValue& named(const JsonValue& file, std::string_view name) {
-    for (const auto& m : member(file, "models").elements())
-        if (member(m, "name").string_value() == name)
-            return m;
-    throw std::runtime_error("no model " + std::string(name));
-}
-
-// A closed shell over orthonormal functions that are the orbitals, or c times them, with
-// integrals, densities and matrices of zeros that a test fills. Functions beyond n are dropped.
-template <RealScalar R> Input<R> hand(Index k, Index n, Index occupied, Index frozen, const R& c) {
-    Input<R> x;
-    x.k = k;
-    x.n = n;
-    x.n_alpha = x.n_beta = occupied;
-    x.overlap = Matrix<R>(k, k);
-    x.one_electron = Matrix<R>(k, k);
-    x.zero = Matrix<R>(k, k);
-    x.eri.resize(at(k * k * k * k));
-    x.reduction.spectrum = Vector<R>(k);
-    x.reduction.retained = Matrix<R>(k, n);
-    x.reduction.dropped = Matrix<R>(k, k - n);
-    SpinData<R> s;
-    s.c = Matrix<R>(k, n);
-    s.fock = Matrix<R>(n, n);
-    s.density = Matrix<R>(k, k);
-    s.fock_ao = Matrix<R>(k, k);
-    s.correction = Matrix<R>(n, n);
-    s.theta = Matrix<R>(k, n);
-    s.levels = Vector<R>(n);
-    s.occupied = occupied;
-    for (Index p = 0; p < k; ++p) {
-        x.overlap(p, p) = R(1) / (c * c);
-        x.reduction.spectrum(p) = R(p < k - n ? 0 : 1);
-        if (p < n)
-            s.c(p, p) = c;
-        if (p < occupied) {
-            s.density(p, p) = c * c;
-            (p < frozen ? s.frozen : s.active).push_back(p);
-        }
-    }
-    for (Index p = 0; p < n; ++p)
-        s.levels(p) = s.fock(p, p) = R(static_cast<int>(p)); // gaps of one
-    x.gap = R(1) / R(64);
-    x.spins.push_back(std::move(s));
-    return x;
-}
-template <RealScalar R> void repulsion(Input<R>& x, std::array<Index, 4> i, const R& value) {
-    for (int turn = 0; turn < 8; ++turn) {
-        const std::size_t first = turn & 1 ? 1 : 0, second = turn & 2 ? 3 : 2;
-        std::array<Index, 4> j{i[first], i[1 - first], i[second], i[5 - second]};
-        if (turn & 4)
-            j = {j[2], j[3], j[0], j[1]};
-        x.eri[at(j[0] + x.k * (j[1] + x.k * (j[2] + x.k * j[3])))] = value;
-    }
-}
-// One occupied orbital 0 and `virtuals` others that do not couple with each other. The element
-// of A for orbital a is `matrix[a-1]`, by (00|aa) = a - matrix with a the gap; y is one.
-template <RealScalar R> Input<R> diagonal(const std::vector<R>& matrix) {
-    const Index n = std::ssize(matrix) + 1;
-    Input<R> x = hand<R>(n, n, 1, 0, R(1));
-    for (Index a = 1; a < n; ++a) {
-        repulsion<R>(x, {0, 0, a, a}, R(R(static_cast<int>(a)) - matrix[at(a - 1)]));
-        x.spins[0].theta(0, a) = R(2);
-    }
-    return x;
+// The models of both fixtures by name.
+struct Files {
+    const JsonValue &closed_and_unrestricted, &open;
+};
+const JsonValue& named(const Files& files, std::string_view name) {
+    return test::named(name.find("rohf") == std::string_view::npos ? files.closed_and_unrestricted
+                                                                   : files.open,
+                       name);
 }
 
 // ---- shapes and forms ---------------------------------------------------------------------
-template <RealScalar R> void forms(const JsonValue& file) {
+template <RealScalar R> void forms(const Files& file) {
     const auto wrong = [&](const char* name, const std::string& what, auto&& change) {
         Model<R> m(named(file, name));
         change(m);
         reject([&] { m.run(); }, "Orbital response: inconsistent " + what, internal_error);
     };
-    const char *const closed = "rhf-dropped", *const open = "uhf-residual";
-    for (const char* name : {closed, open}) {
-        wrong(name, "method: only RHF and UHF", [](auto& m) { m.method = scf::Method::rohf; });
+    const char *const closed = "rhf-dropped", *const open = "uhf-residual",
+                      *const common = "rohf-dropped";
+    for (const char* name : {closed, open, common}) {
+        wrong(name, "method", [](auto& m) { m.method = static_cast<scf::Method>(3); });
         wrong(name, "number of orbital sets", [](auto& m) {
             m.method = m.method == scf::Method::rhf ? scf::Method::uhf : scf::Method::rhf;
         });
@@ -126,14 +57,15 @@ template <RealScalar R> void forms(const JsonValue& file) {
             const auto set = [last](auto& m) -> SpinData<R>& {
                 return last ? m.spins.back() : m.spins.front();
             };
-            wrong(name, last && std::string_view(name) == open ? "orbitals" : "",
+            wrong(name, last && std::string_view(name) != closed ? "orbitals" : "",
                   [&](auto& m) { set(m).c = Matrix<R>(m.k, m.n - 1); });
             wrong(name, "orbitals", [&](auto& m) { set(m).levels = Vector<R>(m.n + 1); });
             wrong(name, "orbitals", [&](auto& m) { set(m).fock = Matrix<R>(m.n, m.n + 1); });
             wrong(name, "orbitals", [&](auto& m) { set(m).density = Matrix<R>(m.k, 1); });
             wrong(name, "orbitals", [&](auto& m) { set(m).fock_ao = Matrix<R>(m.k + 1, m.k); });
             wrong(name, "orbitals", [&](auto& m) { ++set(m).occupied; });
-            wrong(name, "orbitals", [&](auto& m) { ++(last ? m.n_beta : m.n_alpha); });
+            wrong(name, std::string_view(name) == common ? "common orbitals" : "orbitals",
+                  [&](auto& m) { ++(last ? m.n_beta : m.n_alpha); });
             wrong(name, "orbital labels", [&](auto& m) { set(m).labels.resize(at(m.n)); });
             wrong(name, "densities", [&](auto& m) { set(m).correction = Matrix<R>(m.n, m.n + 1); });
             wrong(name, "densities", [&](auto& m) { set(m).theta = Matrix<R>(m.k, m.n + 1); });
@@ -157,7 +89,9 @@ template <RealScalar R> void forms(const JsonValue& file) {
             });
             wrong(name, elements, [&](auto& m) {
                 auto& s = set(m);
-                s.correction(0, m.n - 1) = s.correction(m.n - 1, 0) = R(1);
+                // Allowed for ROHF, but not for a frozen orbital.
+                const Index i = m.method == scf::Method::rohf ? s.frozen[0] : 0;
+                s.correction(i, m.n - 1) = s.correction(m.n - 1, i) = R(1);
             });
             wrong(name, elements, [&](auto& m) {
                 auto& s = set(m);
@@ -173,7 +107,7 @@ template <RealScalar R> void forms(const JsonValue& file) {
         wrong(name, limits, [](auto& m) { m.gap = -R(1); });
         wrong(name, limits, [](auto& m) { m.orbital_gradient = R(0); });
     }
-    // What part B2 will fill, and the symmetry data.
+    // What only ROHF fills, and the symmetry data.
     const Model<R> m(named(file, open));
     const auto refused = [&](const std::string& what, auto&& change,
                              const symmetry::Adaptation<R>* adaptation = nullptr) {
@@ -226,6 +160,91 @@ template <RealScalar R> void forms(const JsonValue& file) {
         &adapted);
 }
 
+// Counts and indices at both ends of their type, the counts in every combination with the right
+// ones. All are refused as a form, before anything is calculated with them: a build with sanitizers
+// ends at a sum or a difference that leaves the type.
+template <RealScalar R> void extreme_counts(const Files& file) {
+    constexpr Index low = std::numeric_limits<Index>::min(),
+                    high = std::numeric_limits<Index>::max();
+    for (const char* name : {"rhf-dropped", "uhf-residual", "rohf-dropped"}) {
+        const Model<R> m(named(file, name));
+        const CorrelationDensities<R> densities = m.densities();
+        ResponseOrbitals<R> x = m.orbitals();
+        scf::ScfProblem<R> p = m.problem();
+        ResponseOptions<R> options = m.options;
+        symmetry::Adaptation<R> adapted;
+        const symmetry::Adaptation<R>* adaptation = nullptr;
+        const auto run = [&] {
+            relaxed_densities<R>(x, densities, p, m.reduction, adaptation, options);
+        };
+        const auto refused = [&] {
+            reject(run, "Orbital response: inconsistent ", internal_error);
+        };
+        // Every combination of the places but the right one.
+        const auto counts = [&](const std::vector<Index*>& places) {
+            std::vector<std::array<Index, 4>> values;
+            int combinations = 1;
+            for (const Index* place : places) {
+                values.push_back({*place, low, -1, high});
+                combinations *= 4;
+            }
+            for (int c = combinations - 1; c >= 0; --c) {
+                for (std::size_t i = 0, rest = static_cast<std::size_t>(c); i < places.size();
+                     ++i, rest /= 4)
+                    *places[i] = values[i][rest % 4];
+                if (c > 0)
+                    refused();
+            }
+        };
+        counts({&p.n_alpha, &p.n_beta, &x.common.closed, &x.common.open, &x.common.virtuals});
+        if (x.spins.size() == 1)
+            counts({&p.n_alpha, &p.n_beta, &x.spins[0].occupied});
+        else
+            counts({&p.n_alpha, &p.n_beta, &x.spins[0].occupied, &x.spins[1].occupied});
+        for (Index& extent : p.eri_shape)
+            counts({&extent});
+        for (auto& s : x.spins)
+            for (std::span<const Index>* list : {&s.frozen, &s.active}) {
+                const std::span<const Index> right = *list;
+                std::vector<Index> columns(right.begin(), right.end());
+                *list = columns;
+                counts({&columns.front()});
+                counts({&columns.back()});
+                *list = right;
+            }
+        run();
+        // The symmetry data: one species, one copy for each orbital.
+        adapted.blocks = {{"a", 1, m.n, 0, false}};
+        adaptation = &adapted;
+        std::vector<scf::OrbitalLabel> labels;
+        for (Index q = 0; q < m.n; ++q)
+            labels.push_back({0, q, 0});
+        std::vector<std::span<const scf::OrbitalLabel>*> lists;
+        for (auto& s : x.spins)
+            lists.push_back(&s.labels);
+        if (m.method == scf::Method::rohf)
+            lists.push_back(&x.common.labels);
+        for (auto* list : lists)
+            *list = labels;
+        run();
+        counts({&adapted.blocks[0].dimension, &adapted.blocks[0].copies});
+        for (auto* list : lists)
+            for (const std::size_t place : {std::size_t{0}, labels.size() - 1}) {
+                std::vector<scf::OrbitalLabel> other = labels;
+                *list = other;
+                counts({&other[place].copy, &other[place].row});
+                other[place].species = std::numeric_limits<std::size_t>::max();
+                refused();
+                *list = labels;
+            }
+        // More steps than can be counted are a limit like any other.
+        options.max_iterations = high;
+        run();
+        options.max_iterations = low;
+        refused();
+    }
+}
+
 // Two partners of a copy are frozen together or not at all, whatever their place. The occupied
 // levels are 3, 0, 0, 3 with the core in the middle; the other spin is in order.
 template <RealScalar R> void split_copies() {
@@ -273,9 +292,9 @@ template <RealScalar R> void split_copies() {
 }
 
 // ---- numbers that are not finite, and the order of two faults -------------------------------
-template <RealScalar R> void finite_input(const JsonValue& file) {
+template <RealScalar R> void finite_input(const Files& file) {
     const R infinity = scalar_traits<R>::largest() * R(2), nan = infinity - infinity;
-    for (const char* name : {"rhf-dropped", "uhf-residual"})
+    for (const char* name : {"rhf-dropped", "uhf-residual", "rohf-dropped"})
         for (const R& bad : {infinity, R(-infinity), nan}) {
             const auto wrong = [&](const std::string& what, auto&& change) {
                 Model<R> m(named(file, name));
@@ -298,6 +317,13 @@ template <RealScalar R> void finite_input(const JsonValue& file) {
                     return last ? m.spins.back() : m.spins.front();
                 };
                 wrong("coefficients", [&](auto& m) { set(m).c(0, m.n - 1) = bad; });
+                if (std::string_view(name) == "rohf-dropped") {
+                    // Also where U must be zero.
+                    for (const Index p : {Index{0}, Index{3}})
+                        wrong("rotation of a spin", [&](auto& m) { set(m).rotation(0, p) = bad; });
+                    wrong("common coefficients",
+                          [&](auto& m) { m.common.c(m.k - 1, m.n - 1) = bad; });
+                }
                 wrong("orbital energy", [&](auto& m) { set(m).levels(m.n - 1) = bad; });
                 wrong("Fock matrix over the orbitals",
                       [&](auto& m) { set(m).fock(0, m.n - 1) = bad; });
@@ -317,10 +343,10 @@ template <RealScalar R> void finite_input(const JsonValue& file) {
 }
 
 // Both gates, on both sides, and their order.
-template <RealScalar R> void gates(const JsonValue& file) {
+template <RealScalar R> void gates(const Files& file) {
     const std::string modes = "Orbital response: the gap between the retained and the dropped",
                       core = "Orbital response: inconsistent gap between frozen and active levels";
-    for (const char* name : {"rhf-dropped", "uhf-dropped"}) {
+    for (const char* name : {"rhf-dropped", "uhf-dropped", "rohf-dropped"}) {
         Model<R> m(named(file, name));
         auto& s = m.reduction.spectrum;
         // One and a power of two, so that the differences are exact.
@@ -387,7 +413,7 @@ template <RealScalar R> void gates(const JsonValue& file) {
             reject([&] { x.run(); }, core, internal_error);
         }
     // A core that is not the lowest one.
-    for (const char* name : {"rhf-core", "uhf-3-2-core"}) {
+    for (const char* name : {"rhf-core", "uhf-3-2-core", "rohf-4-2-core"}) {
         Model<R> m(named(file, name));
         auto& s = m.spins.back();
         s.correction = Matrix<R>(m.n, m.n);
@@ -405,7 +431,7 @@ template <RealScalar R> void gates(const JsonValue& file) {
 }
 
 // ---- solver, thresholds, warnings -----------------------------------------------------------
-template <RealScalar R> void outcomes(const JsonValue& file) {
+template <RealScalar R> void outcomes(const Files& file) {
     const ResponseOptions<R> defaults = default_response_options<R>();
     check(defaults.threshold == scf::default_options<R>().orbital_gradient &&
               defaults.max_iterations == 200 && !defaults.compensated,
@@ -516,8 +542,8 @@ template <RealScalar R> Index counted(const Input<R>& x, const std::string& what
           what + ": residual vector of the run");
     return a.response.residual_checks;
 }
-template <RealScalar R> void restarts(const JsonValue& file) {
-    for (const char* name : {"rhf-residual", "uhf-residual", "uhf-dropped"})
+template <RealScalar R> void restarts(const Files& file) {
+    for (const char* name : {"rhf-residual", "uhf-residual", "uhf-dropped", "rohf-residual"})
         counted(Model<R>(named(file, name)), name);
     // Two eigenvalues of M^-1 A that differ by 64 e are one for the solver: its cut after the first
     // step is 64 e. The recomputed residual is then about four times the threshold, whatever the
@@ -850,8 +876,9 @@ template <RealScalar R> void range() {
             "energy-weighted density between species");
 }
 
-template <RealScalar R> void all(const JsonValue& file) {
+template <RealScalar R> void all(const Files& file) {
     forms<R>(file);
+    extreme_counts<R>(file);
     split_copies<R>();
     finite_input<R>(file);
     gates<R>(file);
@@ -865,14 +892,15 @@ template <RealScalar R> void all(const JsonValue& file) {
 }
 } // namespace
 
-// Usage: test_response_limits FIXTURE binary|256|512
+// Usage: test_response_limits FIXTURE ROHF_FIXTURE binary|256|512
 int main(int argc, char** argv) {
     try {
-        check(argc == 3, "wrong arguments");
-        const std::string_view type = argv[2];
+        check(argc == 4, "wrong arguments");
+        const std::string_view type = argv[3];
         const bool binary = type == "binary";
         establish_numerical_context({.mpfr_precision_bits = type == "512" ? 512 : 256});
-        const JsonValue file = io::read_json_file(argv[1]);
+        const JsonValue first = io::read_json_file(argv[1]), second = io::read_json_file(argv[2]);
+        const Files file{first, second};
         if (binary) {
             all<Binary32>(file);
             all<Binary64>(file);
