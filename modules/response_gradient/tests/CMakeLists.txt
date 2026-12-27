@@ -69,11 +69,16 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME response-module-boundaries COMMAND Python3::Interpreter
         ${CMAKE_CURRENT_SOURCE_DIR}/check_module_boundaries.py ${CMAKE_SOURCE_DIR} ${response_links})
     set_tests_properties(response-module-boundaries PROPERTIES LABELS "M10;response_gradient")
-    # The numbers of the fixture against their definitions. 77 means that mpmath is absent.
+    # The numbers of the fixtures against their definitions. 77 means that mpmath is absent.
     add_test(NAME response-reference COMMAND Python3::Interpreter -B
         ${CMAKE_SOURCE_DIR}/tools/reference/mp2-gradient-oracle.py --part response --jobs 4
         --check ${response_fixture})
     set_tests_properties(response-reference PROPERTIES LABELS "M10;response_gradient;oracle"
+                         SKIP_RETURN_CODE 77 PROCESSORS 4)
+    add_test(NAME rohf-response-reference COMMAND Python3::Interpreter -B
+        ${CMAKE_SOURCE_DIR}/tools/reference/mp2-gradient-oracle.py --part rohf --jobs 4
+        --check ${CMAKE_CURRENT_SOURCE_DIR}/data/rohf-response.json)
+    set_tests_properties(rohf-response-reference PROPERTIES LABELS "M10;response_gradient;oracle"
                          SKIP_RETURN_CODE 77 PROCESSORS 4)
 endif()
 mahoqc_isolate_directory_tests()

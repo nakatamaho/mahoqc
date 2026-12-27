@@ -857,7 +857,7 @@ The same construction in the binary types gives $\Omega_{\mathrm c}$ within $e$ 
 <a id="part-b2"></a>
 ## Part B2: orbital response (ROHF)
 
-Plan, proposed on 2026-12-27 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third. For the [formulation](../formulation/gradients/rohf-response.md) and the [design](../design/mp2-gradients.md#rohf-response). Symbols, propagation rules, precision of the fixture and all rules of parts A and B hold.
+Plan, proposed on 2026-12-27 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third. The mathematical checks and the [verifier](#oracle-b2) exist, the code does not. For the [formulation](../formulation/gradients/rohf-response.md) and the [design](../design/mp2-gradients.md#rohf-response). Symbols, propagation rules, precision of the fixture and all rules of parts A and B hold.
 
 *Source fidelity.* Two readings by AI agents on page images, the drafter ([notes](../notes/mp2/m10-mp2-gradients-notes.md#rohf-gradient-comparison)) and a reviewer who derived the equations first and then compared. No human reading. No paper read gives a frozen core for the gradient of ROHF, the projected matrix, the corrected energy or the finite residual; these rest on the derivation and the checks below.
 
@@ -874,28 +874,114 @@ Plan, proposed on 2026-12-27 by an AI agent before any production code, reviewed
 - *Mutations.* 47 changed copies, each with one change in a factor, sign, spin, space, transposition or matrix of the equations or of the reference. 46 end with status 1, and each of the nine transformations fails in at least one of them. One passes because it is no fault: it takes the arbitrary rotations inside the classes out of the reference, on which nothing depends. A copy with another symmetric choice for the closed–virtual block of [`RSP-EQ-015`](../formulation/gradients/rohf-response.md#rsp-eq-015) had passed the first version; a check of what the projection takes off was added.
 - *Not shown:* larger models, three open orbitals, degenerate levels at a cut, rounding, the size of the second-order errors of the corrected energy.
 
-### Independent verifier, part B2 (planned)
+<a id="oracle-b2"></a>
+### Independent verifier, part B2
 
-`tools/reference/mp2-gradient-oracle.py` is extended before the C++ code, by its own path: a list of spin orbitals, singles and doubles from the linear equations [`MP2-EQ-010`](../formulation/mp2/mp2.md#mp2-eq-010) in **rotated** orbitals. The multipliers are found without [`RSP-EQ-013`](../formulation/gradients/rohf-response.md#rsp-eq-013) to [`RSP-EQ-017`](../formulation/gradients/rohf-response.md#rsp-eq-017), at a residual too:
+Written on 2026-12-27, reviewed by a second agent and corrected after a judgement by a third; acceptance by the owner open. No C++ code of this part exists yet.
 
-- *Core.* From the condition that the correlation functional with the core terms, $\mathcal J+2\sum D_{mi}f_{mi}$, has no slope along a rotation of the semicanonical orbitals of one spin alone; linear system with unit perturbations.
-- *Right-hand side.* $y_{rp}$ is minus half the slope of the same functional along the common rotation of $r$ and $p$, which turns the semicanonical orbitals of both spins along; amplitudes and core multipliers fixed. The Hartree–Fock energy is **not** included.
-- *Matrix.* Among all pairs of symmetric matrices with $\mathbf g=0$ the one closest to $\check f^{\sigma}$ in the sum of the squares of all elements in the common orbitals, by elimination with constraints. The differences are added to the Hartree–Fock functional as fixed one-electron operators, zero at a stationary determinant. $\mathbf A$ is **half** the matrix of its second derivatives for common rotations $Ce^{\kappa}$, from the expansion of the densities in $\kappa$.
-- $\mathbf z$ by elimination. All that is written uses the physical $F^{\sigma}$ again.
+[`mp2_gradient_rohf.py`](../../tools/reference/mp2_gradient_rohf.py), run by `mp2-gradient-oracle.py --part rohf`, written **before** the C++ code from the formulation, the derivation and this plan. It writes [`rohf-response.json`](../../modules/response_gradient/tests/data/rohf-response.json); its header documents the format. It takes numbers, matrices, integrals, the iteration, both ways to $D^{(0)}$ and $\Theta$ and the construction of exact models from the verifiers of parts A and B. The response has two ways of its own; neither contains one of the equations [`RSP-EQ-013`](../formulation/gradients/rohf-response.md#rsp-eq-013) to [`RSP-EQ-017`](../formulation/gradients/rohf-response.md#rsp-eq-017):
 
-At a residual the symmetry of the generalized matrix is no condition for $\mathbf z$: on the pairs it gives other multipliers, and inside the classes it cannot be fulfilled in general. The verifier checks [`RSP-EQ-118`](../derivations/gradients/rohf-response.md#rsp-eq-118) there and the symmetry at stationary determinants only.
+| | Changes of functionals | Conditions in turned orbitals, 200 digits |
+| --- | --- | --- |
+| Core | $\mathcal J+2\sum D_{mi}f_{mi}$ has no slope along a rotation of the semicanonical orbitals of one spin at a fixed determinant; linear system with unit perturbations | $\mathcal X-\mathcal X^{T}=0$ of one spin for each pair of a frozen and an active orbital, in orbitals turned at random inside the frozen, active and virtual spaces, where $f$ is not diagonal |
+| $\mathbf y$ | Minus half the slope of the same functional along the common rotation of $r$ and $p$, amplitudes and core multipliers fixed, without the Hartree–Fock energy | $-\tfrac12$ of the antisymmetric part of $\mathcal X_{\mathrm c}$ made with $D'$, **without** the reference term $2F^{\sigma}C^{\sigma}n^{\sigma}$, which counts at a residual; summed over **both** spins for every pair |
+| $\hat f^{\sigma}$ | Among all pairs of symmetric matrices with $\mathbf g=0$ the one closest to $\check f^{\sigma}$ in the sum of the squares of all elements, by elimination with constraints | The conditions, shared equally by the spins of a pair, taken off |
+| $\mathbf A$ | Half of the second derivatives of the Hartree–Fock energy with $\hat f-\check f$ added as fixed operators, for $Ce^{\kappa}$, from the expansion of the densities; in exact models also from operators on determinants | Change of $\mathbf g$ along a rotation of the common orbitals, which are turned at random inside their classes |
+| $\mathbf z$, $N_A$, signs | Elimination, pivots | Eigenvectors |
+| $\mathcal X$ | One change of every single coefficient, dropped modes included | [`RSP-EQ-002`](../formulation/gradients/orbital-response.md#rsp-eq-002) in turned orbitals with antisymmetric integrals |
 
-1. Exact and high-precision models as in part B, with the cases of the exact program that fulfil the assumptions, three open orbitals, a degenerate active level, occupied spaces in general position with respect to the AOs, dropped modes, indefinite $\mathbf A$. Written: $C$, $U^{\sigma}$, $C^{\sigma}$, $P^{\sigma}$, $F^{\sigma}$, $\mathbf g$, $\mathbf A$, $\mathbf y$, $\mathbf z$, $D^{\sigma}$, $\Omega$, $\mathcal M$, $E_{\mathrm{rc}}-E_{\mathrm{raw}}$, the number of negative eigenvalues of $\mathbf A$, $N_A$.
-2. $\mathbf A$ against **half** the second differences of the functional, the fixed operators included, in the coordinates $\kappa$ of $Ce^{\kappa}$, 40 digits, step $10^{-10}$, formula of second order: agreement within $10^{-17}$ hartree in absolute value. Without the operators this is the ROHF energy, and at stationary determinants only.
-3. The derivative against differences of energies with orbitals optimized again: rule of part B, stationary determinants only.
-4. Determinants with a residual in every condition that exists: three, or one for $n_{\mathrm o}=0$.
+At a residual the symmetry of the generalized matrix is no condition for $\mathbf z$; the verifier checks [`RSP-EQ-118`](../derivations/gradients/rohf-response.md#rsp-eq-118) there. The projected $\hat f^{\sigma}$ is written and enters $\mathbf A$ alone, and through it the products with $\mathbf A$, its eigenvalues, $N_A$ and $\mathbf z$. Everything else is formed with the physical $F^{\sigma}$.
+Both ways share $h$, the integrals, $S$, orbitals, $D^{(0)}$, $\Theta$, the lists of columns and pairs, elimination, the function for Fock matrices, and the definitions [`RSP-EQ-007`](../formulation/gradients/orbital-response.md#rsp-eq-007) and [`RSP-EQ-008`](../formulation/gradients/orbital-response.md#rsp-eq-008). The equations of the [formulation](../formulation/gradients/rohf-response.md) in their own form are a third calculation; they are compared with the results and carry the scales.
 
-The file is `modules/response_gradient/tests/data/rohf-response.json`.
+The slopes of the first way are formed for the terms with $D$; for the terms with fixed amplitudes $\Theta$ is their derivative and is used as it is.
+
+*Models.* 23 exact ones over nonorthogonal functions, in fractions, and 3 numerical ones with 200 digits, which is the working precision and no number of correct digits.
+
+- Stationary: (3,1) in five orbitals with no core, one frozen orbital of each spin, an alpha core alone, and an alpha core with equal active levels, occupied and virtual; (4,2) in six with one frozen orbital of each spin and with the two lowest of alpha and the lowest of beta; (4,1) in six with three open orbitals; (2,0) without closed and (4,2) without virtual orbitals; (2,1) with one frozen orbital of each spin, where only singles exist; (2,1) with one negative eigenvalue; (3,2) in five with a core and one dropped mode; (4,2) in five with one virtual orbital of alpha and two dropped modes.
+- With a residual: (3,2) in five with a core, every condition missed by $\tfrac14$ to $\tfrac34$ hartree; (3,1) with an alpha core, by 0.01 to 0.03, for the bilinear test; (2,1) with an alpha core and a dropped mode; (2,0) without closed and (4,2) without virtual orbitals, where one kind of condition exists; (2,1) with every electron frozen.
+- Closed shells with the determinants of `rhf-core`, `rhf-dropped` and `rhf-residual` of [`response.json`](../../modules/response_gradient/tests/data/response.json), named by the member `partner`, with common orbitals turned inside both classes; (2,2) in two orbitals, without unknowns.
+- Numerical: `scf-rohf-dropped` and `scf-rohf-degenerate` of part A, unchanged, and a solution (2,1) that is no minimum. `scf-rohf` of part A and a numerical (4,2) model with cores of two and one orbital serve the differences of energies alone, to keep the file below 1 MB.
+- The case of the exact program whose core is not the lowest is left out: it violates [RSP-AS-003](../derivations/gradients/orbital-response.md#rsp-as-003), and the library must refuse it. Frozen orbitals are the lowest here, but in most models not the first columns.
+
+*Written:* the inputs with $D^{(0)}$ and $\Theta$; $C$, $U^{\sigma}$, $C^{\sigma}$, $P^{\sigma}$, $F^{\sigma}$, $f_{ia}$, $\hat f^{\sigma}$; $D_{mi}$, $\mathbf g$, $\mathbf y$, $\mathbf A$, $\mathbf z$; the number of negative eigenvalues, the smallest magnitude of an eigenvalue, $N_A$; two vectors of integers, their products with $\mathbf A$, and the value [`RSP-EQ-117`](../derivations/gradients/rohf-response.md#rsp-eq-117) for them; $D$ over AOs, $\Omega$, $\mathcal M$; the energies, $E_{\mathrm{rc}}$ without nuclear repulsion; the scales of the [budgets](#budgets-b2).
+
+*Who forms the budgets.* As in [part B](#oracle-b): the file has what follows from the numbers of a model and the rounding unit, with $\delta z=N_A[\sigma+e(\max x_y+x_A\max\lvert\hat z\rvert)]$ and $e\,x+w\,\delta z$ for each element. The C++ test adds $\sigma$, $\max\lvert\hat z\rvert$, $2\sigma$ on the pairs of `asymmetry`, and the sums of two budgets, for a closed shell with the scales of its partner in `response.json`.
+`asymmetry` and `spaces` have no factor $w$, since the test compares two numbers of the same run. Not in the file and formed by the test: scales for other vectors than the two of the file, for the $\hat{\mathbf z}$ of a run that did not end with success, for turned common orbitals, and for molecules.
+
+*What the test makes itself from these models.*
+
+- Permuted cores: a permutation of the occupied columns of a spin changes neither the results nor the scales over functions and over common orbitals; those with an index of these orbitals are permuted. The verifier shows this for the **reversed** order at the $\mathbf z$ of the file, for $\mathbf y$, $\mathbf g$, $D$, $\Omega$, $\mathcal M$, their correlation parts, the energy correction and $\mathcal X-\mathcal X^{T}$ with their $x$ and $w$. It does not solve again and does not compare $D_{mi}$ or $\hat f$. A frozen orbital in the middle stays where it is, as in `rohf-3-1-core`; the test must use a permutation that moves a frozen column.
+- No correlation part: $D^{(0)}=\Theta=0$ in the models with a residual, budget `reference`.
+- Views that must be refused, among them the core that is not the lowest.
+- Order of the energies: `rohf-4-2-core` with a $\boldsymbol\kappa$ that is chosen in advance and for which **both** leading coefficients, that of $E_{\mathrm{raw}}$ and that of $E_{\mathrm{rc}}$, are not zero; $\boldsymbol\kappa=0$ or another special choice has no order. Closed shell: `rohf-closed`, `rohf-closed-dropped` with their partners.
+- A warning of negative curvature may appear for `rohf-indefinite` and `scf-rohf-indefinite`; no test demands that it is seen or absent there.
+
+<a id="fixture-limits-b2"></a>
+*What the fixture cannot test,* in any type: the gate on $\epsilon_i-\epsilon_m$, the action of the preconditioner, since every positive $M$ leads to the same solution, wrong or missing views, the steps, thresholds and outcomes of the solver, a response that was solved badly, error texts and statuses, warnings. These need the [tests](#tests-b2) made for them.
+
+*Checks of the program.*
+
+- Both ways agree to 180 digits in every number of every model but one: the smallest magnitude of an eigenvalue comes from the second way alone and is confirmed by counting eigenvalues on both sides of it.
+- The order of the pairs, which both ways, the formulas and the reader of the file take from one list, is compared with a list sorted by class, lower and upper orbital, and with the number of pairs.
+- $\mathbf A=\mathbf A^{T}$, $\mathbf A\mathbf z=\mathbf y$; [`RSP-EQ-012`](../formulation/gradients/rohf-response.md#rsp-eq-012) to [`RSP-EQ-019`](../formulation/gradients/rohf-response.md#rsp-eq-019) in their own form, the elements [`RSP-EQ-017`](../formulation/gradients/rohf-response.md#rsp-eq-017) from integrals over orbitals; [`RSP-EQ-117`](../derivations/gradients/rohf-response.md#rsp-eq-117); [`RSP-EQ-118`](../derivations/gradients/rohf-response.md#rsp-eq-118) for every element at $\mathbf z$ and at another vector; the summed matrix symmetric at stationary determinants; $\Theta+2fD'$ symmetric inside the spaces of each spin; $\mathcal M$ along every dropped mode. Exact in exact models.
+- A closed shell against the RHF way of part B: $\mathbf A$ twice as large in the same orbitals; at a stationary determinant half the $\mathbf z$ and the same $D$, $\Omega$, $\mathcal M$; at a residual a $D$ that differs by more than $10^{-3}$.
+- Levels equal to $10^{-180}$ or different by $10^{-6}$; the repetition with 240 digits; every scale as it is written against a second derivation with whole matrices, in binary64, with the allowances of part B; the start of the scales against part A, singles included; the formulas with 24 and 53 bits against the budgets. This last test uses at most $6\cdot10^{-4}$ of a budget.
+
+`--check FILE --part rohf` builds the inputs again, repeats the way with turned orbitals from the numbers of the file to 180 digits, evaluates all relations, and requires the same text of every scale and the same type and shape of every member. The scales are formed again in binary64 and, for a block in which this can decide a sixth digit, with 200 digits. A digit is taken as undecided if a change of the scale by $10^{-10}$ of itself and $10^{-13}$ of the largest one of its list changes it; binary64 is off by less than $10^{-15}$ of either. This choice looks at the numbers formed and never at the file. In `rohf-two-dropped` three factors $w$ have an exact 5 as their seventh and last digit, and binary64 rounds them down; the generation tests that the check refuses them. `--compare` generates everything and compares the bytes. The output of `--model` is for inspection; both options need a file with all models.
+
+*Differences of energies*, `--part rohf --differences`, no fixture; every experiment is a task of its own:
+
+| Experiment | Required | Found |
+| --- | --- | --- |
+| $\mathbf A$ against half the second differences of the functional with the fixed operators, coordinates $\kappa$ of $Ce^{\kappa}$, 40 digits, step $10^{-10}$, second order; all 27 models with unknowns | $10^{-17}$ hartree | at most $2.8\cdot10^{-19}$ |
+| The same without the operators, three classes at a residual: another matrix | more than $10^{-3}$ | 0.015 to 0.38 |
+| Derivative of the energy against differences with orbitals optimized again, 40 digits, five numerical models, two directions each | $10^{-26}$ hartree | at most $3.7\cdot10^{-28}$ |
+| Orbitals turned by $2^{-60},2^{-61},2^{-62}$: errors of $E_{\mathrm{raw}}$ and $E_{\mathrm{rc}}$; `rohf-4-2-core` and the five numerical models | ratios $2\pm0.01$, $4\pm0.01$ | 2 and 4 to eight digits |
+| Two closed shells turned in this way, the largest element of $D$: ROHF minus RHF; ROHF minus the same without singles | ratios $2\pm0.01$, $4\pm0.01$ | 2 and 4 to eight digits |
+
+*Results of 2026-12-27.* 26 models, 879,321 bytes; equal bytes with one and with twelve processes and on two systems (Python 3.12 with mpmath 1.2.1, Python 3.14 with mpmath 1.3.0). The generation takes about 150 s of processor time, about 20 s with twelve processes; the check 26 s with one process and 7 s with four; the energy differences 34 s with twelve. The repetition uses at most $5\cdot10^{-48}$ of what is allowed for quantities with a budget and $4\cdot10^{-43}$ for the others.
+
+*Width of the budgets*, with $\sigma=0$: the largest budget of an element of $\Omega$ over the models, in `rohf-unequal-cores`, is $8.6\cdot10^{5}$ hartree in binary32, $1.6\cdot10^{-3}$ in binary64, $1.4\cdot10^{-21}$ in binary128, $1.3\cdot10^{-64}$ with 256 and $1.1\cdot10^{-141}$ with 512 bits. That is about 50 times the width of part B, from longer products and larger integrals. In binary32 most comparisons find gross faults only.
+
+*Faults.* 93 copies of the program with one fault each, planted by the author, are all found when all models are run: with the final program 82 by the generation and 11 by `--check` of the unchanged program. 11 faults in the experiments and in what they use are found by `--differences`. Three had passed the first version of the generation, and a control was added for each: common orbitals of a closed shell that are canonical, the wrong partner of a closed shell, a fixed point with too few bits. Six further changes were no faults: they change no result, among them equal weights for the elements in the projection and the transposed $\mathbf A$.
+Of 30 changes that the reviewer made to the program as it was then, 27 were found; one changes a number that nothing uses, one takes other random vectors, and one doubles a core multiplier in a model without a core. A fault common to both ways, the reversed order of the pairs for three open orbitals, had passed everything. It is found now, by `rohf-three-open` alone. Of ten further faults in the new and changed controls all are found: other orders and counts of the pairs and classes, four ways to spoil the choice between 53 bits and 200 digits (by `rohf-two-dropped` alone), and wrong factors $w$.
+Some faults are found by few models: the physical $f$ in $\mathbf A$ and a wrong sign of the fixed operators by the four with three classes and a residual; half the energy correction by the six with a residual and a correlation part; the closed-shell faults by the three with a partner.
+In five models each kind of member was replaced in turn by another JSON type, another spelling, another last digit, a shorter or a longer list: 9,936 records, all refused.
+
+*Not visible to it:* a common error in the definitions, in the lists of columns that both ways use, or in the reading of the budgets; the choice of [`RSP-EQ-015`](../formulation/gradients/rohf-response.md#rsp-eq-015) itself, which the plan states for both ways; larger models; complex orbitals; a singular $\mathbf A$; labels of species.
+
+<a id="oracle-b2-review"></a>
+*Review and judgement, 2026-12-27.* Before reading the program the reviewer calculated five models in fractions with a program of its own, then all 23 exact ones: every value of $D_{mi}$, $\mathbf g$, $\hat f$, $\mathbf y$, $\mathbf A$, $\mathbf z$, $D$, $\Omega$, $\mathcal M$ and of the energies is equal. For the 22 of them with a gap it propagated $\mathbf y$, the product with the first vector, the norm, $D$, $\Omega$ and $\mathcal M$ with their $w$ by a program of its own and found the same six digits. The three numerical determinants were not optimized a second time by it.
+It found one real gap: `--check` accepted three digits of binary64 changed together, because the text of the file decided whether 200 digits were used. Smaller ones: an experiment without content that reported success, two tracebacks for malformed files, no control of the order of the pairs, statements of the texts that went too far, and an order of the propagation that left open which orbitals are meant. All are closed. No number and no byte of the fixture changed. The judge calculated all results of the 25 models with a gap once more in binary64 from the inputs of the file, by a third program without code of the verifier, and from it the table of [visible faults](#visible-b2).
 
 <a id="budgets-b2"></a>
 ### Budgets of part B2
 
 $\gamma$ and $L$ are taken from the semicanonical levels of both spins. $\delta U=e\lvert U\rvert$ for matrices of the fixture. All else as in [part B](#budgets-b).
+
+<a id="scales-b2"></a>
+*Order of the propagation,* fixed on 2026-12-27 before the C++ code. Reading of the rules, data and errors are those of [part B](#scales-b). It is one natural order of the products and not the only one that the design allows; another one gives other budgets. The [verifier](#oracle-b2) and a test that forms the scales itself use this one.
+
+- $C^{\sigma}$ stands for the orbitals of a spin in all steps taken over from part B, $P^{\sigma}$ included. Its error is $e\lvert C^{\sigma}\rvert$ and is **not** formed from those of $C$ and $U^{\sigma}$. The common orbitals $C$, with the error $e\lvert C\rvert$, occur only where a step below names them. The zeros of $U^{\sigma}$ between the spaces have no error.
+- $P^{\sigma}=C^{\sigma}_{\mathrm{occ}}C^{\sigma T}_{\mathrm{occ}}$ is formed here for its error; this is no instruction for the program, which takes the saved $P^{\sigma}$. The common occupied columns give the same $P^{\sigma}$, but other errors.
+- $n^{\sigma}$ selects the occupied columns and is no product. $F^{\sigma}$, $f^{\sigma}$ are the physical matrices in every step; $\hat f^{\sigma}$ occurs in step 4 alone.
+- $K$, $L$, $M$, $\gamma$ are taken over both spins. $A_D$ has besides the products with singles of [part A](#budgets-a), all indices **active**, with $b_{ia}=(\lvert f_{ia}\rvert+\theta_0)/\lvert\epsilon_i-\epsilon_a\rvert$ and $b_{0,ia}=M/\lvert\epsilon_i-\epsilon_a\rvert$: $\sum_a(b_{0,ia}b_{ja}+b_{ia}b_{0,ja})$ for two occupied orbitals $i,j$, $\sum_i(b_{0,ia}b_{ib}+b_{ia}b_{0,ib})$ for two virtual ones, and $b_{0,ia}$ between the spaces.
+
+Every product from left to right:
+
+1. $P^{\sigma}$ and $F^{\sigma}=h+G^{\sigma}[P]$ as in part B. $\check f^{\sigma}=(C^{T}F^{\sigma})C$. $g_{rp}$ is the sum of the elements $rp$ of $\check f^{\sigma}$ over $\varsigma(rp)$. In $\hat f$ the elements $rp$ of a pair vc are $\pm\tfrac12(\check f^{\alpha}_{rp}-\check f^{\beta}_{rp})$ with half the sum of both errors, not an error carried on through $g_{rp}$; for vo in alpha and oc in beta they are exact zeros. Only here the element $pr$ is a copy of $rp$. All other elements are those of $\check f^{\sigma}$, each triangle with its own errors.
+2. $f^{\sigma}$ is made from the levels and $f_{ia}$, each with $\delta\epsilon$; its other elements are exact zeros. $B=C^{\sigma T}\Theta^{\sigma}$, $D_{mi}=D_{im}=(B_{mi}+2\sum_af_{ma}D^{(0)}_{ai})/b$ with the $b$ and $\delta b$ of part B. $D'$ is $D^{(0)}$ with these elements.
+3. $y^{\sigma}_{ai}=\tfrac12(B_{ia}-B_{ai})-(fD'-D'f)_{ai}-g^{\sigma}[D']_{ai}$ with $g^{\sigma}[D']$ of part B in $C^{\sigma}$. $y^{\sigma}$ has this block alone, its other elements are exact zeros. $y_{rp}=\sum_{\sigma\in\varsigma(rp)}\bigl((U^{\sigma}y^{\sigma})U^{\sigma T}\bigr)_{rp}$.
+4. $\mathbf A\mathbf v$: $(\hat f^{\sigma}Z^{\sigma}-Z^{\sigma}\hat f^{\sigma})_{rp}$ over both spins and $\bigl((C^{T}G^{\sigma}[(CZ^{\tau})C^{T}])C\bigr)_{rp}$ over $\varsigma(rp)$, with the common $C$. Norm of $\delta\mathbf A$ and residual as in part B; for the residual $C$, $\hat f$, the integrals, $\mathbf y$ and $\hat{\mathbf z}$ have no error.
+5. $D=D'$ except for the two blocks between the spaces: $D_{ai}=D_{ia}=D^{(0)}_{ai}+\bigl((U^{\sigma T}Z^{\sigma})U^{\sigma}\bigr)_{ai}$, the element with the virtual row for both. Then step 5 of part B from its second half on: $(C^{\sigma}D)C^{\sigma T}$ and $G[D]$ from this matrix.
+6. $\mathcal X_{\mathrm c}$, $\Omega$ and $\mathcal M$ are steps 6 to 8 of part B with this $D$, with $C^{\sigma}$ and the physical $F^{\sigma}$, one spin after the other.
+7. For [`RSP-EQ-118`](../derivations/gradients/rohf-response.md#rsp-eq-118): $\mathcal X=\mathcal X_{\mathrm c}+2(F^{\sigma}C^{\sigma})n^{\sigma}$, $\sum_{\sigma}\bigl(U^{\sigma}(C^{\sigma T}\mathcal X)\bigr)U^{\sigma T}$ with the product in the inner parentheses first, minus its transpose.
+8. Inside the spaces: $T=B+2fD'$, then $T-T^{T}$.
+9. $2\sum zg$ with the errors of $g$ from step 1.
+
+The commutators with which the matrices of steps 7 and 8 are compared are evaluated by the test with guard digits from the numbers of the run; the allowance stands on the side of these matrices, as in the table.
+
+*Factors $w$ of $\delta z$:* steps 5, 6 and 9 with $e=0$ and the error 1 of every $z_{rp}$ of a pair, in both triangles of $Z$ and also where $z_{rp}=0$. The rows of steps 7 and 8 have none.
 
 | Comparison | Budget | Kind and reason |
 | --- | --- | --- |
@@ -911,9 +997,10 @@ $\gamma$ and $L$ are taken from the semicanonical levels of both spins. $\delta 
 | Order of the energies: (4,2) in six orbitals with one frozen orbital of each spin, MPFR(256), common orbitals turned by $\exp(-\theta\kappa)$, $\theta=2^{-60},2^{-61},2^{-62}$ | For each halving $E_{\mathrm{raw}}-E$ in the ratio $2\pm0.01$, $E_{\mathrm{rc}}-E$ in the ratio $4\pm0.01$ | [`RSP-EQ-119`](../derivations/gradients/rohf-response.md#rsp-eq-119); $\kappa$ chosen before, on nonzero coefficients of both |
 | Closed shell turned in the same way, the element of $D$ over AOs that is largest at the first $\theta$: ROHF minus RHF; ROHF minus the same with the singles taken out of $D^{(0)}$ | Ratios $2\pm0.01$ and $4\pm0.01$ | [`RSP-EQ-120`](../derivations/gradients/rohf-response.md#rsp-eq-120) and the text below it |
 
+<a id="tests-b2"></a>
 ### Tests of the ROHF response
 
-- *Fixture* in four types and MPFR with 512 bits, every case, among them unequal cores of the lowest orbitals. For cores whose columns are not the first, levels, columns, rotations and index lists of such a case are permuted together inside the occupied space; the result over AOs is the same within the sum of both budgets. Views with a wrong class count, a missing rotation, summed densities: refused. A hand-made view with a frozen level above an active one: `internal_error`; the gate is not loosened for it.
+- *Fixture* in four types and MPFR with 512 bits, all 26 models of the [verifier](#oracle-b2), among them unequal cores of the lowest orbitals. [None is left out](#needed-b2) in any type. For cores whose columns are not the first, levels, columns, rotations and index lists of such a case are permuted together inside the occupied space; the result over AOs is the same within the sum of both budgets. Views with a wrong class count, a missing rotation, summed densities: refused. A hand-made view with a frozen level above an active one: `internal_error`; the gate is not loosened for it.
 - *Molecules*, dense $\mathbf A$ from the elements and its eigenvalues in binary128 against the program in binary32 and binary64: NH2 and CH2 ($^3B_1$) at bent geometries without symmetry, O2 with two open orbitals, the nitrogen atom with three open orbitals, each with and without a core; water given as ROHF.
 - *Preconditioner.* The routine alone, on small blocks: its action against $\sum_k\mathbf w_k\mathbf w_k^{T}/\max(\lvert\lambda_k\rvert,m_0)$ with the levels $\lambda_k$ and vectors $\mathbf w_k$ of the matrix $1\otimes h_{\mathrm u}-h_{\mathrm l}\otimes1$, formed and diagonalized as a whole. Operators of two kinds of pairs that do not commute in the class they share, levels on both sides of $m_0$, equal levels, levels in the wrong order, a turned basis. Budget: the propagated rounding of the action. Symmetry and positive sign of $M^{-1}$ are tested as well, but neither they nor the solution show wrong vectors, since every positive $M$ leads to the same solution. In the response, for **regular** systems only: the same $\mathbf z$ for two values of $m_0$ and, turned back, for turned orbitals inside the classes of $C$, each within the row for $\mathbf z$. For a singular matrix the solution may depend on $M$.
 - *Singular case.* OH ($^2\Pi$) with a bond of 1.85 bohr, 6-31G: null vector found in the space of **all** pairs and compared with the part of the turn of all orbitals about the axis that lies in this space; its weights in the pairs vc, vo and oc are recorded. A large part in oc is expected, but no kind of pair is excluded, since the closed and the open $\pi$ orbital have different radial parts. All tests of the [singular case](#solver-tests) of part B with the conditions $\mathbf g$; one derivative for all solutions is required under the conditions of the [formulation](../formulation/gradients/orbital-response.md#singular-response) alone. The same for CH ($^2\Pi$) with one $\pi$ electron, where only the pairs vo take part, because no other $\pi$ orbital is occupied.
@@ -941,12 +1028,64 @@ $\gamma$ and $L$ are taken from the semicanonical levels of both spins. $\delta 
 | Projection taken for the average with the transpose; gate on $\epsilon_i-\epsilon_m$ left out or compared in magnitude | Determinants with a residual; refused view |
 | Closed shell handed to RHF | Closed shell at a residual |
 
+<a id="visible-b2"></a>
+*What the budgets can see.* Each row is one change of the equations, evaluated in binary64 with the inputs of the fixture and carried through all later steps, with $\mathbf A\mathbf z=\mathbf y$ solved again. Its largest effect is divided by the budget $e\,x+w\,\delta z$ of the element, with $\sigma=0$ and the $\mathbf z$ of the file in $\delta z$. Compared are $D_{mi}$, $\mathbf g$, $\mathbf y$, $\hat f$, both products $\mathbf A\mathbf v$, $\mathbf z$, the lower triangles of $D$ and of the whole $\Omega$, the energy correction, and the whole $\mathcal M$ if a mode is dropped.
+"Models" counts those of the 25 with a gap in which an element exceeds its budget. The ratios grow in the wider types as in binary64. No production code was run: a real run has $\sigma>0$ and wider budgets, so that a ratio near one promises nothing.
+
+| Change | Model with the largest ratio | binary32 | Models | binary64 | Models |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Term with $f_{ma}$ missing in $D_{mi}$ | `rohf-singles-only` | 730 | 13 | 3.9e11 | 13 |
+| The same term without its factor 2 | `rohf-singles-only` | 370 | 13 | 2.0e11 | 13 |
+| Frozen columns of alpha, as far as beta occupies them, also for beta; a multiplier that is then not formed is zero | `rohf-4-2-core` | 19 | 4 | 1.0e10 | 4 |
+| No commutator in $\mathbf y$ | `rohf-dropped-residual` | 20 | 9 | 1.1e10 | 20 |
+| Commutator in $\mathbf y$ with $D^{(0)}$ for $D'$ | `rohf-singles-only` | 0.30 | 0 | 1.6e8 | 13 |
+| Commutator in $\mathbf y$ with $\epsilon$ for $f$ | `rohf-dropped-residual` | 2.0 | 1 | 1.1e9 | 20 |
+| Commutator in $\mathbf A$ over the spins of the pair alone | `rohf-indefinite` | 30 | 17 | 1.6e10 | 18 |
+| Two-electron part of $\mathbf A$ over both spins for every pair | `scf-rohf-indefinite` | 140 | 22 | 7.3e10 | 22 |
+| $U^{T}y^{\sigma}U$ for $Uy^{\sigma}U^{T}$ in $\mathbf y$ | `rohf-no-closed-residual` | 26 | 17 | 1.4e10 | 23 |
+| $UZU^{T}$ for $U^{T}ZU$ in $D$ | `rohf-indefinite` | 1.4 | 3 | 7.7e8 | 23 |
+| $Z$ replaces the singles in $D_{ai}$; or singles twice, the same size | `scf-rohf-degenerate` | 10 | 2 | 5.6e9 | 20 |
+| Physical $\check f$ for $\hat f$ in $\mathbf A$ | `rohf-all-frozen` | 25 | 3 | 1.3e10 | 4 |
+| Average of that matrix with its transpose | `rohf-all-frozen` | 13 | 3 | 7.0e9 | 4 |
+| $\pm\tfrac12(\check f^{\alpha}+\check f^{\beta})$ for vc in $\hat f$, both signs kept | `rohf-indefinite` | 220 | 18 | 1.2e11 | 18 |
+| $\hat f$ in the commutator of $\mathbf y$, not in $D_{mi}$ | `rohf-dropped-residual` | 1.5 | 1 | 7.9e8 | 6 |
+| $\hat f$ for $F$ in all of $\Omega$, carried to AOs with $SC$ | `rohf-no-closed-residual` | 7.1e-4 | 0 | 3.8e5 | 6 |
+| The same in $\mathcal M$ | `rohf-dropped-residual` | 0.012 | 0 | 6.4e6 | 1 |
+| $\hat f$ in the correction, which is then zero | `rohf-no-closed-residual` | 2.7 | 2 | 1.5e9 | 6 |
+| $2\sum D_{ai}f_{ai}$ as the correction | `scf-rohf-degenerate` | 290 | 14 | 1.6e11 | 20 |
+| Correction with $\check f^{\alpha}$ alone for vc | `rohf-indefinite` | 19 | 6 | 1.0e10 | 18 |
+| Half the correction | `rohf-no-closed-residual` | 1.4 | 1 | 7.4e8 | 6 |
+| [Table of blocks](../formulation/gradients/orbital-response.md#rsp-eq-007) for $\Omega$, averaged over both triangles inside the active and the virtual orbitals | `scf-rohf-degenerate` | 1.03 | 1 | 5.5e8 | 20 |
+| Occupied columns alone in $\mathcal M$ | `rohf-dropped-residual` | 0.018 | 0 | 9.7e6 | 5 |
+| $SCf^{\sigma}C^{T}S$ for $F^{\sigma}$ in $\mathcal M$ | `scf-rohf-dropped` | 0.13 | 0 | 7.1e7 | 5 |
+| Closed shell handed to RHF: $D$ in the sum of the spins, against the sum of both budgets | `rohf-closed-residual` | 0.026 | 0 | 1.4e7 | 1 |
+| The same: $\Omega$ | `rohf-closed-residual` | 1.8e-4 | 0 | 9.6e4 | 1 |
+
+- *Invisible in binary32:* the commutator with $D^{(0)}$; the projected matrix in $\Omega$ and in $\mathcal M$; both faults of $\mathcal M$; the closed shell handed to RHF, in $D$ and in $\Omega$. *At the limit there,* below a ratio of 3: the commutator with $\epsilon$, $U$ and its transpose exchanged in $D$, the projected matrix in $\mathbf y$ and in the correction, half the correction, the table of blocks. Binary64 finds every one, by a factor of at least $9\cdot10^{4}$ in the best model.
+- *Bilinear test* with the two vectors of the file and the physical $\check f$: in `rohf-small-residual`, the model of the plan for it, the value 0.96 is 0.0075 of the budget in binary32 and $4.0\cdot10^{6}$ times the budget in binary64. In binary32 it is above the budget in `rohf-dropped-residual` alone, by a factor of 1.9. In that type the comparison of the products has to find this fault.
+
+<a id="needed-b2"></a>
+*Models that the C++ test must not leave out,* in no type and also not for the time that they take:
+
+| Models | What they alone show |
+| --- | --- |
+| `rohf-residual`, `rohf-small-residual`, `rohf-dropped-residual`, `rohf-all-frozen` | The physical $\check f$ in $\mathbf A$ and the average with the transpose: three classes and a residual. With two classes both are no fault |
+| These without `rohf-all-frozen`, with `rohf-no-closed-residual`, `rohf-no-virtual-residual`, `rohf-closed-residual` | The energy correction and the projected matrix in a wrong place |
+| `rohf-dropped-residual` | The projected matrix in $\mathcal M$; in binary32 the commutator with $\epsilon$ or $\hat f$ |
+| `rohf-4-2-core`, `rohf-unequal-cores`, `rohf-dropped`, `rohf-residual` | The core of alpha used for beta |
+| `rohf-dropped`, `rohf-two-dropped`, `rohf-dropped-residual`, `rohf-closed-dropped`, `scf-rohf-dropped` | $\mathcal M$ |
+| `rohf-closed-residual` | The closed shell handed to RHF |
+| `rohf-three-open` | An order of the pairs or a count that is wrong for three open orbitals only |
+| `rohf-indefinite`, `scf-rohf-indefinite` | Negative eigenvalues |
+| `scf-rohf-degenerate` | In binary32 the table of blocks |
+| `rohf-closed-no-virtual` | No unknowns |
+
 | Item before the code of part B2 | State |
 | --- | --- |
 | Notation, references | [Symbols](../formulation/notation.md#m10-rohf-response-notation), [bibliography](../references/bibliography.md#m10-gradient-references) |
 | Notes, derivation, formulation, IDs | [Notes](../notes/mp2/m10-mp2-gradients-notes.md#rohf-gradient-comparison), [derivation](../derivations/gradients/rohf-response.md), [formulation](../formulation/gradients/rohf-response.md), [registry](../provenance/equation-id-registry.tsv) |
 | Assumptions | [RSP-AS-005 to 007](../derivations/gradients/rohf-response.md#assumptions) |
-| Verification strategy, independent oracle | This part; the verifier is planned |
+| Verification strategy, independent oracle | This part; the [verifier](#oracle-b2) with its fixture, 2026-12-27, [reviewed and judged](#oracle-b2-review) by AI agents. CTest `rohf-response-reference` runs its `--check` |
 | Review of the documents | By an AI agent, 2026-12-27; findings judged and entered by another. No human review |
 | Acceptance by the owner | Open |
 
