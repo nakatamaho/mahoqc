@@ -1,11 +1,18 @@
 name: ci
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-  # The long checks (job `long` below): by hand and weekly.
+  # A push to main starts nothing. When a part of a milestone is complete, its
+  # last commit is run by hand with `part`: every job but `long`. Closing a
+  # milestone takes `all` (owner decision, 2026-12-27).
   workflow_dispatch:
+    inputs:
+      jobs:
+        description: Jobs to run (part = all but the long checks)
+        type: choice
+        options: [part, long, all]
+        default: part
+  pull_request:
+  # The long checks (job `long` below) also run weekly.
   schedule:
     - cron: '23 4 * * 1'
 
@@ -15,7 +22,7 @@ permissions:
 # A new push to a pull request cancels the run of the previous one; runs on main
 # are never cancelled.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Every job runs on the same explicit image release, so that a change of image
@@ -54,15 +61,14 @@ concurrency:
 # series, the extended symbolic verification of M7 and M9 and the published
 # energy of Li3 of M10; hours in all) are registered only with
 # -DMAHOQC_ENABLE_LONG_TESTS=ON
-# (docs/verification/README.md, "Test run time"). The jobs of pushes and pull
-# requests do not set it; the job `long` does, and runs only by hand
-# (workflow_dispatch) and on the weekly schedule, while the other jobs run
-# only for pushes and pull requests.
+# (docs/verification/README.md, "Test run time"). Only the job `long` sets it. It
+# runs by hand and on the weekly schedule, the other jobs by hand and for pull
+# requests.
 
 jobs:
   # binary32 and binary64 with GCC, the default configuration.
   checks:
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.jobs != 'long')
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     steps:
@@ -412,7 +418,7 @@ jobs:
   # key from every input of the build: the image release, the compilers, CMake,
   # the GMP, MPFR, and MPC packages, and both scripts.
   mplapack:
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.jobs != 'long')
     runs-on: ubuntu-26.04
     timeout-minutes: 180
     outputs:
@@ -451,7 +457,7 @@ jobs:
   full:
     name: ${{ matrix.name }}
     needs: mplapack
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.jobs != 'long')
     runs-on: ubuntu-26.04
     # The suite takes 80 to 115 minutes, and half as long again on a slow runner.
     timeout-minutes: 180
@@ -680,7 +686,7 @@ jobs:
   # binary32 and binary64 with Clang. binary128 is GCC-only by design
   # (docs/design/scalar-types.md), and mpfr is built with GCC above.
   clang:
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.jobs != 'long')
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     env:
@@ -749,7 +755,7 @@ jobs:
   # verification of M7 and M9 (symbolic-ci-long, symbolic-cc-long) and the published ROHF
   # second-order energy of Li3 (cc-rohf-mp2-published-li3) are required as well.
   long:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.jobs != 'part')
     runs-on: ubuntu-26.04
     # The full Boys grid alone takes about an hour to generate on four
     # processors; the tests run one after the other.

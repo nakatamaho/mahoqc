@@ -157,8 +157,9 @@ LOCPATH="$HOME/.local/locale" tools/ci/run-ctest.sh --require repository-policy 
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the default
 configuration, the full configuration in Debug with sanitizers and in Release,
-and `binary32` and `binary64` with Clang; a separate job, run by hand and
-weekly, runs the long checks.
+and `binary32` and `binary64` with Clang. It runs for pull requests and, started
+by hand, when a part of a milestone is complete, not for every push to `main`. A
+separate job, run by hand and weekly, runs the long checks.
 
 MahoQC is distributed under the [BSD-2-Clause license](LICENSE). The bundled
 AME2020 masses have separate [CC BY 3.0 attribution and terms](modules/system/data/isotopes/NOTICE.txt).
