@@ -7,7 +7,7 @@ module list, the dependency rule, and the directory layout are defined in
 | Module | Milestone | Content |
 | --- | --- | --- |
 | [`core`](core) | M0 | Scalar types and their traits, `mahoqc::math`, decimal conversion, the numerical context, physical constants and unit conversion, error reporting |
-| [`linalg`](linalg) | M0 | Containers and views (`Vector`, `Matrix`, `Tensor4`, `Vec3`), `multiply` and `symmetric_eigen` through BLAS, LAPACK, and MPLAPACK |
+| [`linalg`](linalg) | M0, M10 B | Containers and views (`Vector`, `Matrix`, `Tensor4`, `Vec3`), `multiply` and `symmetric_eigen` through BLAS, LAPACK, and MPLAPACK; [orthonormality in a metric](../docs/design/linear-algebra.md#metric-orthonormality); [linear solver for symmetric systems](../docs/design/linear-algebra.md#symmetric-solver) (M10 B, no user yet) |
 | [`io`](io) | M0 | JSON reader and writer, SHA-256, the XYZ reader, the input document, the output document with provenance and error documents, side-car files |
 | [`system`](system) | M1 | The element symbols, the validated molecule (nuclei, charge, multiplicity), the electron counts, the internuclear distance, the nuclear repulsion energy, and its gradient (M5 A); the rigid-motion vectors of a geometry and their orthonormalization (M5 C); isotope mass data and reader (M5 D) |
 | [`basis`](basis) | M2 | Gaussian shells: Cartesian and solid-harmonic orders, normalization, the Cartesian-to-solid-harmonic matrices, the embedded basis-set data and its reader, the basis of a molecule from the `basis` section |

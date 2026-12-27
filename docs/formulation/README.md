@@ -45,7 +45,7 @@ stay at this level.
 - [`gradients/correlated-paths.md`](gradients/correlated-paths.md): what an optimization or a Hessian needs from
   a correlated energy: exchange of frozen orbitals, errors of separate calculations (M10, part E, proposed).
 - [`linalg/minimum-residuals.md`](linalg/minimum-residuals.md): solver for symmetric linear systems
-  (M10, part B, proposed).
+  (M10, part B, proposed; implemented).
 - [`ci/ci.md`](ci/ci.md): determinant configuration interaction (CIS, CISD,
   CASCI, full CI) on RHF and ROHF orbitals, spin selection, Abelian blocking,
   angular-momentum labels and integral-file records (M7, reviewed and

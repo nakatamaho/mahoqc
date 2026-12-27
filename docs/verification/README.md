@@ -38,7 +38,7 @@ subset of it there (the integral tests compare every 10th group,
 
 | Record | Scope |
 | --- | --- |
-| [`linalg.md`](linalg.md) | Oracles and tolerances of the `linalg` tests |
+| [`linalg.md`](linalg.md) | Oracles and tolerances of the `linalg` tests; the [linear solver](linalg.md#solver-results) of M10, part B |
 | [`io.md`](io.md) | Oracles of the `io` tests: JSON, SHA-256, XYZ, input and output documents, side-car files |
 | [`system.md`](system.md) | Plan (M1): element table, electron counts, nuclear repulsion energy, binary32 adequacy, regression cases |
 | [`basis.md`](basis.md) | Plan (M2): solid harmonics, normalization, orders, basis-set data |

@@ -110,6 +110,7 @@ set(mahoqc_linalg_sources
     src/metric.cpp
     src/operations.cpp
     src/operations_instances.cpp
+    src/symmetric_solver.cpp
     src/thin_svd.cpp
 )
 if(MAHOQC_ENABLE_BINARY128)
