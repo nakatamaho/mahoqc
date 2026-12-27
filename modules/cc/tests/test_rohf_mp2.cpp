@@ -238,13 +238,6 @@ template <RealScalar R> void records(bool huge) {
             ++seen["refused by mp2 after these checks"];
             continue;
         }
-        // The planned exception: cc overlooks a scale of the reduction that is NaN and goes on.
-        if (huge && mp2_text.find("nonfinite limit of the") != std::string::npos &&
-            mp2_text.find("reduction") != std::string::npos &&
-            cc_text.find("nonfinite limit of the") == std::string::npos) {
-            ++seen["scale that is NaN, refused by mp2 only"];
-            continue;
-        }
         check(!reference, "refused by mp2 only: " + mp2_text);
         const Outcome a = outcome(cc_text), b = outcome(mp2_text);
         check(a == b, "different refusals: " + cc_text + "; " + mp2_text);
@@ -289,6 +282,16 @@ template <RealScalar R> void overflow() {
     both(sum, 0, "nonfinite Fock matrix");
     sum.couple(0, 2, R(0));
     both(sum, 0, "alpha open-virtual Fock block");
+    // The scale of the reduction limit: NaN with both large levels in one class, infinite with
+    // one in each.
+    for (const Index alpha : {2, 1}) {
+        Handmade<R> scale(2, alpha, 0, rohf);
+        scale.level(0, -large);
+        scale.level(1, large);
+        both(scale, 0, "nonfinite limit of the alpha semicanonical reduction defect");
+    }
+    both(coupled_levels<R>(large), 0, // NaN, with a defect above the limit of 1
+         "nonfinite limit of the alpha semicanonical reduction defect");
     // f_ia = -x for alpha and x for beta, so that the sum of both spins is zero.
     const auto opposite = [](Handmade<R>& m, Index i, Index a, Index open, const R& x) {
         m.couple(i, a, x);

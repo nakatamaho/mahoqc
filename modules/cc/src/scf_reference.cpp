@@ -234,8 +234,11 @@ void semicanonical_step(std::size_t s, const Matrix<Real>& scf_orbitals, const M
     demand(after.metric[s] <= checks.metric_limit, of_metric, after.metric[s], "at most",
            checks.metric_limit);
     checks.defect[s] = block_norm(step.reduction);
-    after.reduction_limit[s] =
-        reduction_allowance<Real>(scf_orbitals.rows()) * math::max(Real(1), step.block_norm);
+    // The scale itself is tested: the limit of a NaN would be that of 1.
+    after.reduction_limit[s] = math::is_finite(step.block_norm)
+                                   ? Real(reduction_allowance<Real>(scf_orbitals.rows()) *
+                                          math::max(Real(1), step.block_norm))
+                                   : step.block_norm;
     demand(checks.defect[s] <= after.reduction_limit[s], name + "semicanonical reduction defect",
            checks.defect[s], "at most", after.reduction_limit[s]);
     spin.c = std::move(step.coefficients);

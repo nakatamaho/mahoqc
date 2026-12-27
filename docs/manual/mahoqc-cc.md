@@ -162,6 +162,7 @@ What to do, by the stage that the message names:
 - *`CCSD reference: ... metric defect`* (`numerical_failure`): the SCF orbitals are not orthonormal within `cc_metric`. The limit grows with the condition number of a [nearly dependent basis](mahoqc-scf.md#nearly-dependent-bases), where the remedies are.
   Until 2026-12-26 ordinary molecules such as acetylene and benzene in cc-pVDZ were refused with symmetry off, and butadiyne always ([record](../verification/cc.md#reference-metric)); they now run in `binary64`. `the overlap spectrum gives no metric limit in this scalar type`: the same, beyond any test.
 - *`semicanonical reduction defect`* (`numerical_failure`, ROHF): this limit does not grow with the condition number, so that an open shell in an extremely dependent basis can be refused here.
+  `nonfinite limit of the ... semicanonical reduction defect`: levels near the largest number of the type; use a wider one.
 - *Symmetry tests of the SCF*, for example `Retained orthogonality failure` (`numerical_failure`): [the same remedies](mahoqc-scf.md#nearly-dependent-bases).
 - *`CCSD did not converge`* (`not_converged`). Look at the two numbers; raise `cc.max_iterations` if they are close to the thresholds or were still falling, loosen the thresholds if the residual stays at the level of rounding ([below](#limits-per-scalar-type)), and suspect the reference if they do not fall.
 - *`cc.memory_mib`*: raise the limit, lower `cc.diis_size`, or freeze the core.

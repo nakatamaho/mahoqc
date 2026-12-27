@@ -490,7 +490,7 @@ Clarified in implementation (M10 part A0, step 1):
 - *Elements read.* A block is read as $f_{ia}$, never as $f_{ai}$, and the sum of a norm runs over $i$ inside $a$. This fixes the last digit.
 - <a id="reduction-scale"></a>*Scale of the reduction limit.* `block_norm` is a plain number without a status. It is set only if `reduction` is `measured` or `nonfinite_result`; otherwise shapes or elements failed, and it means nothing. **It can be infinite or NaN although `reduction` is measured**, and the reverse. Example: levels of 3/4 of the largest number of the type are diagonal, so that the reduction is zero; with one of them in each class the combined norm is infinite, with two in one class the norm of that class is infinite and the combination NaN.
   The caller therefore tests the scale itself before it forms a limit, since $\max(1,\mathrm{NaN})$ is 1 in the code.
-- *What `cc` does with it*, since M9 and unchanged by step 1: an infinite scale gives an infinite limit, which is refused as "nonfinite limit of the … semicanonical reduction defect". A **NaN is not noticed**: the limit becomes $a_K$, and the reference is accepted if its defect is within that. This limit is never larger than one with a finite scale, so that no defect passes that should not, but the printed limit is then not the one defined above. It needs levels near the largest number of the type. [Step 2](#rohf-energy) refuses both.
+- *What the callers do with it.* `cc` and [`mp2`](#rohf-energy) refuse an infinite scale and a NaN alike, as "nonfinite limit of the … semicanonical reduction defect", after the test that the defect is finite and before the comparison. `cc` does so since 2026-12-27 (owner decision). Before, since M9, it refused an infinite scale only: a NaN was not noticed, the limit became $a_K$, and the reference was accepted if its defect was within that. That limit is never larger than one with a finite scale, so that no defect passed that should not. It needs levels near the largest number of the type.
 - `cc` moves coefficients, Fock matrix, energies and labels out of the object into its own types and still drops the rotation. The largest diagonal element of RHF and UHF is found in `cc`, as before.
 
 <a id="rohf-energy"></a>
@@ -510,7 +510,7 @@ Order after the common validation of the borrowed data; within a step alpha come
 8. Memory plan, stream and doubles by the **UHF path**: `aa`, `bb` and `ab` with two sets of slices and $\epsilon^{\sigma}$; mask, gates and summation order unchanged.
 9. Singles, sums, total.
 
-Steps 1 to 6 are those of `mahoqc-cc` in its order, elements that are not finite included, with one planned exception: `cc` accepts a scale that is NaN. An input that both accept must give the same measured values and cores in both programs, bit for bit.
+Steps 1 to 6 are those of `mahoqc-cc` in its order, elements and scales that are not finite included. An input that both accept must give the same measured values and cores in both programs, bit for bit.
 
 **Singles.** For each spin one compensated sum over active $i$ ascending and, inside, $a$ ascending, of $f_{ia}\,(f_{ia}/\Delta)$ with $\Delta=-(\epsilon_a-\epsilon_i)$. $\Delta$ must be below $-g$; this follows from step 5 and is tested as an invariant for every pair.
 

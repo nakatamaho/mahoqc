@@ -404,6 +404,43 @@ template <RealScalar R> void step() {
           "energies of the Roothaan operator are not used");
 }
 
+// The scale of the reduction limit is tested itself. The reduction is exact, but the norm of
+// both blocks leaves the range: two large levels in one class give NaN, one in each infinity.
+template <RealScalar R> void reduction_scale() {
+    const R top = scalar_traits<R>::largest(), huge = top / R(4) * R(3);
+    const auto pair = [](Index alpha, const R& x) {
+        Handmade<R> m(2, alpha, 0, rohf);
+        m.level(0, -x);
+        m.level(1, x);
+        return m;
+    };
+    const std::string text = "CCSD reference: nonfinite limit of the ",
+                      defect = " semicanonical reduction defect";
+    refused(pair(2, huge), text + "alpha" + defect); // NaN
+    refused(pair(1, huge), text + "alpha" + defect); // infinite
+    // The same levels with a norm inside the range are accepted, with the limit of that norm.
+    const R x = top / R(4), a = R(64) * eps<R>() / (R(1) - R(2) * eps<R>());
+    const auto r = pair(2, x).make();
+    for (const R& limit : r.checks.semicanonical->reduction_limit) {
+        check(near<R>(limit / a / x, math::sqrt(R(2)), R(64) * eps<R>()),
+              "limit of the reduction with large levels");
+    }
+    // The scale comes before the comparison, which a defect above the limit of 1 would fail.
+    const auto small = coupled_levels<R>(x).make();
+    check(small.checks.defect[0] > R(3) * a, "no defect of coupled levels: the test is empty");
+    refused(coupled_levels<R>(huge), text + "alpha" + defect);
+    // Beta alone: orbital 2 is open, and an exchange with it takes the two levels out of alpha.
+    Handmade<R> nan(5, 3, 2, rohf), infinite(5, 3, 2, rohf);
+    for (const Index p : {3, 4}) {
+        nan.h(p, p) = huge;
+        nan.exchange(p, p, 2, huge);
+    }
+    refused(nan, text + "beta" + defect);
+    infinite.h(0, 0) = -top / R(16) * R(7);          // twice it is the energy
+    infinite.exchange(2, 2, 2, top / R(16) * R(15)); // (2 2|2 2) acts on beta alone
+    refused(infinite, text + "beta" + defect);
+}
+
 template <RealScalar R> void gaps_and_cuts() {
     for (const std::size_t s : {0U, 1U}) {
         const std::string spin = s == 0 ? "alpha " : "beta ";
@@ -1454,6 +1491,7 @@ template <RealScalar R> void methylene(bool singlet_only) {
 template <RealScalar R> void models() {
     stationarity<R>();
     step<R>();
+    reduction_scale<R>();
     gaps_and_cuts<R>();
     forbidden_arguments<R>();
 }
