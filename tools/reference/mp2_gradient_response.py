@@ -155,7 +155,7 @@ def fitted(unique, difference, target):
 def given(name, method, note, seed, n, frozen, levels, planes, kept, dropped=(), coupled=False, outside=0):
     """An exact model. levels and planes for each spin: the diagonal of f, and the turns that make the
     orbitals from phi. coupled: f_ia is not zero. outside: another coupling of kept and dropped modes."""
-    size, k, numbers = len(kept), len(kept) + len(dropped), Numbers(f"response/{seed}")
+    size, numbers = len(kept), Numbers(f"response/{seed}")
     own, operators = [], []
     for s in SPINS:
         order = list(range(size))
@@ -169,6 +169,12 @@ def given(name, method, note, seed, n, frozen, levels, planes, kept, dropped=(),
         operators.append(times(own[s], f, flip(own[s])))
     if n[0] == n[1]:  # a closed shell, also for UHF
         own[1], operators[1] = own[0], operators[0]
+    return over_functions(name, method, note, seed, numbers, n, frozen, levels, own, operators, kept, dropped, coupled, outside)
+
+
+def over_functions(name, method, note, seed, numbers, n, frozen, levels, own, operators, kept, dropped, coupled, outside=0):
+    """The model over chi from the orbitals `own` and the Fock matrices `operators` of each spin over the kept phi."""
+    size, k = len(kept), len(kept) + len(dropped)
     unique = {key: numbers.part(4, 8) for key in keys(k)}
     pad = lambda a: [row + [F(0)] * (k - size) for row in a] + [[F(0)] * k for _ in range(k - size)]
     densities = [density(own[s], n[s]) if n[s] else [[F(0)] * size for _ in range(size)] for s in SPINS]

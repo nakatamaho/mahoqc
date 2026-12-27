@@ -753,7 +753,10 @@ not run the other tests or any regression test (CTest names `regression:*`) per
 part. A part that changes the code of existing programs also compares their
 outputs with the previous commit over the regression and sample inputs. The
 whole suites, regression tests included, run locally in every configuration
-once, at milestone closure. The CI still runs its full jobs on every push.
+once, at milestone closure. The CI runs once for each part, started by hand on
+its last commit after the push, and with the long checks at milestone closure;
+a push to `main` alone starts nothing (owner decision, 2026-12-27). A part is
+not complete before its CI run has passed.
 
 ## Delegating to external agents (Pi)
 

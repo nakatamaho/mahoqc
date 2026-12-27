@@ -285,7 +285,7 @@ A missing `near_singular` is no sign of accuracy: in the [stress case](../verifi
 <a id="rohf-response"></a>
 ## Response of ROHF (part B2)
 
-Mathematics: [response of an ROHF determinant](../formulation/gradients/rohf-response.md). Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; not implemented. Everything of [part B](#response) holds that is not replaced here: modules, solver, thresholds, outcomes, warnings and their texts, memory. No program calls this part before part D.
+Mathematics: [response of an ROHF determinant](../formulation/gradients/rohf-response.md). Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; not implemented. The [verifier](../verification/mp2-gradients.md#oracle-b2) with its reference values exists. Everything of [part B](#response) holds that is not replaced here: modules, solver, thresholds, outcomes, warnings and their texts, memory. No program calls this part before part D.
 
 **Interface.** The same function and views. For `rohf` the places that part B leaves empty are filled:
 
@@ -329,7 +329,7 @@ Elements between inequivalent species as in part B, with the labels of the commo
 The warning on negative curvature is more likely than for UHF: symmetric ROHF solutions of some radicals are known to be saddle points ([numbers](../notes/mp2/m10-mp2-gradients-notes.md#gradient-drafting)). The derivative is then that of this branch. Whether an SCF at a displaced geometry stays on the branch is a matter of part E.
 
 <a id="choices-b2"></a>
-**Choices without a literature source:** the projection [`RSP-EQ-015`](../formulation/gradients/rohf-response.md#rsp-eq-015), the preconditioner, the order of the unknowns, that a closed shell keeps these equations. The scheme "response in the common orbitals, integrals over AOs" follows from the equations and the Fock build of part B. [Lauderdale et al.](../references/bibliography.md#lauderdale-1992), p. 6611, and [Watts et al.](../references/bibliography.md#watts-1993), p. 8725, describe procedures that change between both sets of orbitals in each step; they were read and are not used.
+**Choices without a literature source:** the projection [`RSP-EQ-015`](../formulation/gradients/rohf-response.md#rsp-eq-015), the preconditioner, the order of the unknowns, that a closed shell keeps these equations. The steps above do not fix the order of all matrix products; the budgets of the tests use the [order of the plan](../verification/mp2-gradients.md#scales-b2). The scheme "response in the common orbitals, integrals over AOs" follows from the equations and the Fock build of part B. [Lauderdale et al.](../references/bibliography.md#lauderdale-1992), p. 6611, and [Watts et al.](../references/bibliography.md#watts-1993), p. 8725, describe procedures that change between both sets of orbitals in each step; they were read and are not used.
 
 <a id="contraction"></a>
 ## Contraction and gradient (part C)
