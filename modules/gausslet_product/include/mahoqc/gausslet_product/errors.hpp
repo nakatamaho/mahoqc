@@ -238,18 +238,27 @@ template <RealScalar Work> Work norm(const linalg::Vector<Work>& x) {
     return times(most, math::sqrt(sum));
 }
 
-// (1 + rho)^2 - 1 of GPB-EQ-107, without a difference.
+// rho of GPB-EQ-107 for each axis, the largest relative error of a weight.
 template <RealScalar Real, RealScalar Work>
-Work weight_change(const ProductFactors<Real, Work>& factors) {
-    Work change(0);
+std::array<Work, 3> weight_errors(const ProductFactors<Real, Work>& factors) {
+    std::array<Work, 3> result;
     for (std::size_t i = 0; i < 3; ++i) {
         const auto& axis = factors.axis(i);
         const Work least =
             math::convert<Work>(*std::min_element(axis.weights.begin(), axis.weights.end()));
         const Work error = element_error(axis.weight_record);
-        Work quotient = error / least; // at most 2^-10
+        result[i] = error / least; // at most 2^-10
         if (error > 0)
-            quotient = math::max(quotient, scalar_traits<Work>::smallest_normal());
+            result[i] = math::max(result[i], scalar_traits<Work>::smallest_normal());
+    }
+    return result;
+}
+
+// (1 + rho)^2 - 1 of GPB-EQ-107, without a difference.
+template <RealScalar Real, RealScalar Work>
+Work weight_change(const ProductFactors<Real, Work>& factors) {
+    Work change(0);
+    for (Work quotient : weight_errors(factors)) {
         quotient /= 1 - quotient;
         change += quotient + times(change, quotient);
     }
@@ -292,6 +301,39 @@ Work positive_form(const ProductFactors<Real, Work>& factors, const linalg::Vect
     return result;
 }
 
+// p and epsilon of GPB-EQ-106 for one term, each for the three axes.
+template <RealScalar Work> struct PairNorms {
+    std::array<Work, 3> norm, error;
+};
+
+template <RealScalar Real, RealScalar Work>
+std::array<Work, 3> overlap_defects(const ProductFactors<Real, Work>& factors) {
+    return {overlap_defect(factors.axis(0).overlap), overlap_defect(factors.axis(1).overlap),
+            overlap_defect(factors.axis(2).overlap)};
+}
+
+template <RealScalar Real, RealScalar Work>
+PairNorms<Work> pair_norms(const ProductFactors<Real, Work>& factors,
+                           const std::array<Work, 3>& defect, Index q) {
+    const Work zeta =
+        math::convert<Work>(factors.plan().sum().exponents[static_cast<std::size_t>(q)]);
+    const Work regular = math::sqrt(Work(math::pi<Work>() / zeta));
+    PairNorms<Work> result;
+    for (std::size_t i = 0; i < 3; ++i) {
+        const auto matrix = factors.pair(i, q);
+        Work trace(0);
+        for (Index k = 0; k < matrix.rows(); ++k)
+            trace += math::convert<Work>(matrix(k, k));
+        // GPB-EQ-102: of the exact matrix, then of the computed one.
+        result.error[i] =
+            math::from_integer<Work>(matrix.rows()) * element_error(factors.pair_record(i, q).sum);
+        result.norm[i] = math::min(Work(regular * Work(1 + defect[i])),
+                                   Work(math::max(trace, Work(0)) + result.error[i])) +
+                         result.error[i];
+    }
+    return result;
+}
+
 } // namespace detail
 
 // GPB-EQ-107 for two vectors of charges, which may be the same. It costs one more
@@ -309,29 +351,13 @@ InteractionErrors<Work> interaction_errors(const ProductFactors<Real, Work>& fac
     const linalg::Vector<Work> left = detail::divided_charges(factors, charges);
     const linalg::Vector<Work> right = detail::divided_charges(factors, others);
 
-    std::array<Work, 3> defect;
-    for (std::size_t i = 0; i < 3; ++i)
-        defect[i] = detail::overlap_defect(factors.axis(i).overlap);
+    const std::array<Work, 3> defect = detail::overlap_defects(factors);
     Work change(0); // bound of the norm of M less the computed one
     for (Index q = 0; q < plan.terms(); ++q) {
-        const auto term = static_cast<std::size_t>(q);
-        const Work zeta = math::convert<Work>(plan.sum().exponents[term]);
-        const Work regular = math::sqrt(Work(math::pi<Work>() / zeta));
-        std::array<Work, 3> norm, error;
-        for (std::size_t i = 0; i < 3; ++i) {
-            const auto matrix = factors.pair(i, q);
-            Work trace(0);
-            for (Index k = 0; k < matrix.rows(); ++k)
-                trace += math::convert<Work>(matrix(k, k));
-            // GPB-EQ-102: of the exact matrix, then of the computed one.
-            error[i] = math::from_integer<Work>(matrix.rows()) *
-                       detail::element_error(factors.pair_record(i, q).sum);
-            norm[i] = math::min(Work(regular * Work(1 + defect[i])),
-                                Work(math::max(trace, Work(0)) + error[i])) +
-                      error[i];
-        }
-        change += detail::times(math::convert<Work>(plan.sum().weights[term]),
-                                detail::product_error(norm, error));
+        const detail::PairNorms<Work> x = detail::pair_norms(factors, defect, q);
+        change +=
+            detail::times(math::convert<Work>(plan.sum().weights[static_cast<std::size_t>(q)]),
+                          detail::product_error(x.norm, x.error));
     }
     return {detail::upper(detail::times(detail::weight_change(factors),
                                         detail::positive_form(factors, left, right))),

@@ -8,6 +8,7 @@
 #include <array>
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -106,6 +107,80 @@ std::vector<Work> weight_ratios(const gausslet::Line<Work>& line, const AxisPlan
     return result;
 }
 
+// Number, shape and values of the arrays for one plan. It allocates nothing. `pairs` is
+// empty without an interaction.
+template <RealScalar Real, RealScalar Work>
+void check_arrays(const ProductPlan<Real, Work>& plan,
+                  const std::vector<AxisFactors<Real, Work>>& sets,
+                  const std::vector<gausslet::PairFactors<Real, Work>>& pairs) {
+    const Index last = *std::max_element(plan.sets().begin(), plan.sets().end());
+    bool belong = gausslet::detail::size(sets.size()) == last + 1;
+    for (std::size_t i = 0; i < 3 && belong; ++i) {
+        const auto& axis = plan.axes()[i];
+        const auto& set = sets[static_cast<std::size_t>(plan.sets()[i])];
+        const auto n = static_cast<std::size_t>(axis.size());
+        const auto good = [&](const gausslet::OneBody<Real, Work>& x, Index matrices) -> bool {
+            const auto count = static_cast<std::size_t>(matrices);
+            return x.size == axis.size() && x.records.size() == count &&
+                   x.values.size() == count * n * n;
+        };
+        belong = set.sites.size() == n && set.weights.size() == n && good(set.overlap, 1) &&
+                 good(set.kinetic, 1) && set.gaussian.exponents == plan.terms() &&
+                 good(set.gaussian, plan.terms() * gausslet::detail::size(axis.projections.size()));
+        if (!pairs.empty() && belong) {
+            belong = pairs.size() == sets.size();
+            if (belong) {
+                const auto& x = pairs[static_cast<std::size_t>(plan.sets()[i])];
+                const auto terms = static_cast<std::size_t>(plan.terms());
+                belong = x.size == axis.size() && x.exponents == plan.terms() &&
+                         x.records.size() == terms && x.values.size() == terms * n * n;
+            }
+        }
+    }
+    require(belong, ErrorKind::internal_error, "Factors do not belong to the plan");
+    // An estimate from other numbers could come out too small.
+    const auto finite = [](const Real& value) {
+        require(math::is_finite(value), ErrorKind::numerical_failure, "Factor is not finite");
+    };
+    const auto valid = [](const auto& part) {
+        require(math::is_finite(part) && part >= 0, ErrorKind::numerical_failure,
+                "Error of a factor is negative or not finite");
+    };
+    const auto check = [&valid](const gausslet::Quadrature<Work>& q) {
+        for (const Work& part : {q.scale, q.alternation, q.refinement, q.omitted, q.enlargement,
+                                 q.amplitude, q.position, q.rounding})
+            valid(part);
+    };
+    for (const auto& set : sets) {
+        for (const auto& site : set.sites) {
+            finite(site.value);
+            valid(site.error);
+        }
+        for (const Real& weight : set.weights)
+            finite(weight);
+        check(set.weight_record);
+        for (const auto* x : {&set.overlap, &set.kinetic, &set.gaussian}) {
+            for (const Real& value : x->values)
+                finite(value);
+            for (const auto& record : x->records)
+                check(record);
+        }
+    }
+    for (const auto& x : pairs) {
+        for (const Real& value : x.values)
+            finite(value);
+        for (const auto& record : x.records) {
+            check(record.sum);
+            for (const Work& part :
+                 {record.inner_alternation, record.outer_alternation, record.inner_refinement,
+                  record.outer_refinement, record.comparison, record.asymmetry, record.before})
+                valid(part);
+        }
+    }
+}
+
+struct Rebuilder; // makes factors from exported data, hamiltonian.hpp
+
 } // namespace detail
 
 // One product of the attraction or of the interaction: weight times the Kronecker product.
@@ -153,7 +228,12 @@ class ProductFactors {
     }
 
     const ProductPlan<Real, Work>& plan() const { return plan_; }
-    const gausslet::Line<Work>& line() const { return line_; }
+    // Factors that were made again from exported data have no line.
+    const gausslet::Line<Work>& line() const {
+        detail::require(line_.has_value(), ErrorKind::invalid_input,
+                        "Factors from exported data have no line");
+        return *line_;
+    }
     const AxisFactors<Real, Work>& axis(std::size_t i) const {
         detail::require(i < 3, ErrorKind::internal_error, "No such axis");
         return sets_[static_cast<std::size_t>(plan_.sets()[i])];
@@ -234,89 +314,26 @@ class ProductFactors {
                                                  const gausslet::Line<W>& line);
     template <RealScalar R, RealScalar W>
     friend ProductFactors<R, W> add_interaction(const ProductFactors<R, W>& factors);
+    friend struct detail::Rebuilder;
 
     ProductFactors(Owned made, const ProductPlan<Real, Work>& plan,
-                   const gausslet::Line<Work>& line)
+                   const std::optional<gausslet::Line<Work>>& line)
         : plan_(plan), line_(line), sets_(std::move(made.sets)), pairs_(std::move(made.pairs)),
           bases_(std::move(made.bases)) {
-        const Index last = *std::max_element(plan_.sets().begin(), plan_.sets().end());
-        bool belong = gausslet::detail::size(sets_.size()) == last + 1;
-        for (std::size_t i = 0; i < 3 && belong; ++i) {
-            const auto& axis = plan_.axes()[i];
-            const auto& set = sets_[static_cast<std::size_t>(plan_.sets()[i])];
-            const auto n = static_cast<std::size_t>(axis.size());
-            const auto good = [&](const gausslet::OneBody<Real, Work>& x, Index matrices) -> bool {
-                const auto count = static_cast<std::size_t>(matrices);
-                return x.size == axis.size() && x.records.size() == count &&
-                       x.values.size() == count * n * n;
-            };
-            belong =
-                set.sites.size() == n && set.weights.size() == n && good(set.overlap, 1) &&
-                good(set.kinetic, 1) && set.gaussian.exponents == plan_.terms() &&
-                good(set.gaussian, plan_.terms() * gausslet::detail::size(axis.projections.size()));
-            if (has_interaction() && belong) {
-                belong = pairs_.size() == sets_.size();
-                if (belong) {
-                    const auto& x = pairs_[static_cast<std::size_t>(plan_.sets()[i])];
-                    const auto terms = static_cast<std::size_t>(plan_.terms());
-                    belong = x.size == axis.size() && x.exponents == plan_.terms() &&
-                             x.records.size() == terms && x.values.size() == terms * n * n;
-                }
-            }
-        }
-        detail::require(belong, ErrorKind::internal_error, "Factors do not belong to the plan");
-        // An estimate from other numbers could come out too small.
-        const auto finite = [](const Real& value) {
-            detail::require(math::is_finite(value), ErrorKind::numerical_failure,
-                            "Factor is not finite");
-        };
-        const auto valid = [](const auto& part) {
-            detail::require(math::is_finite(part) && part >= 0, ErrorKind::numerical_failure,
-                            "Error of a factor is negative or not finite");
-        };
-        const auto check = [&valid](const gausslet::Quadrature<Work>& q) {
-            for (const Work& part : {q.scale, q.alternation, q.refinement, q.omitted, q.enlargement,
-                                     q.amplitude, q.position, q.rounding})
-                valid(part);
-        };
-        for (const auto& set : sets_) {
-            for (const auto& site : set.sites) {
-                finite(site.value);
-                valid(site.error);
-            }
-            for (const Real& weight : set.weights)
-                finite(weight);
-            check(set.weight_record);
-            for (const auto* x : {&set.overlap, &set.kinetic, &set.gaussian}) {
-                for (const Real& value : x->values)
-                    finite(value);
-                for (const auto& record : x->records)
-                    check(record);
-            }
-        }
-        for (const auto& x : pairs_) {
-            for (const Real& value : x.values)
-                finite(value);
-            for (const auto& record : x.records) {
-                check(record.sum);
-                for (const Work& part :
-                     {record.inner_alternation, record.outer_alternation, record.inner_refinement,
-                      record.outer_refinement, record.comparison, record.asymmetry, record.before})
-                    valid(part);
-            }
-        }
+        detail::check_arrays(plan_, sets_, pairs_);
         if (has_interaction())
             check_weights();
         group();
     }
 
-    // GPB-EQ-007 and the range of the products.
+    // GPB-EQ-007 and the range of the products. Without a line the ratios are not known;
+    // they were tested when the interaction was added.
     void check_weights() const {
-        for (std::size_t i = 0; i < 3; ++i)
+        for (std::size_t i = 0; i < 3 && line_.has_value(); ++i)
             detail::on_axis(i, [&] {
                 const auto& set = axis(i);
                 detail::check_weights(
-                    set.weights, detail::weight_ratios(line_, plan_.axes()[i], set.weights),
+                    set.weights, detail::weight_ratios(*line_, plan_.axes()[i], set.weights),
                     detail::element_error(set.weight_record), plan_.axes()[i].sites.first);
             });
         detail::check_weight_products<Real>({&axis(0).weights, &axis(1).weights, &axis(2).weights});
@@ -358,7 +375,7 @@ class ProductFactors {
     }
 
     ProductPlan<Real, Work> plan_;
-    gausslet::Line<Work> line_;
+    std::optional<gausslet::Line<Work>> line_;
     std::vector<AxisFactors<Real, Work>> sets_;
     std::vector<gausslet::PairFactors<Real, Work>> pairs_;
     std::vector<std::shared_ptr<const Basis>> bases_;

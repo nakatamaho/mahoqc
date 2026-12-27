@@ -463,10 +463,15 @@ if(Python3_Interpreter_FOUND)
             set(checker interact_gausslet.py)
             list(APPEND arguments --stored ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/pair_panels.json)
         endif()
+        set(probe test_gausslet_product)
+        if(name MATCHES "^export-")
+            set(checker export_gausslet.py)
+            set(probe test_gausslet_export)
+        endif()
         set(name gausslet-product-${bits}-${name})
         add_test(NAME ${name} COMMAND Python3::Interpreter
                  ${CMAKE_SOURCE_DIR}/tools/symbolic/${checker}
-                 $<TARGET_FILE:test_gausslet_product> --precision ${bits}
+                 $<TARGET_FILE:${probe}> --precision ${bits}
                  --line ${CMAKE_BINARY_DIR}/gausslet-line-${data}.txt ${arguments})
         set_tests_properties(${name} PROPERTIES FIXTURES_REQUIRED gausslet_line_${data}
                              PROCESSORS ${processes})
@@ -564,6 +569,68 @@ if(Python3_Interpreter_FOUND)
     if(MAHOQC_ENABLE_MPFR)
         add_gausslet_product_test(long 256 atom 1 atom)
     endif()
+    # The export and the rebuild in a process that has the data only (part D).
+    foreach(bits ${gausslet_precisions})
+        set(kind default)
+        set(rebuild default)
+        set(more heavy) # damaged data sets
+        set(real slow)  # integrals
+        if(bits GREATER 53)
+            set(more long)
+            set(real long)
+        endif()
+        if(bits EQUAL 256)
+            set(kind heavy)
+            set(rebuild long)
+        endif()
+        # Four functions: the round trip that runs in every build, with MPFR not under sanitizers.
+        add_gausslet_product_test(${kind} ${bits} export-short 1 short)
+        add_gausslet_product_test(${rebuild} ${bits} export-rebuild 1 rebuild)
+        add_gausslet_product_test(${kind} ${bits} export-objects 1 objects)
+        add_gausslet_product_test(${kind} ${bits} export-requests 1 exports)
+        if(NOT (bits EQUAL 256 AND MAHOQC_ENABLE_SANITIZERS)) # as in part B
+            add_gausslet_product_test(${more} ${bits} export-refusals 3 refusals)
+            add_gausslet_product_test(${real} ${bits} export-real 1 real)
+            if(bits EQUAL 53) # half a minute on a loaded host
+                set(real long)
+            endif()
+            add_gausslet_product_test(${real} ${bits} export-extremes 3 extremes)
+        endif()
+    endforeach()
+    # Rows of the promotion table (part D) for the candidate, and for W432 as information.
+    # Six energies for each system, so they are long and run without sanitizers.
+    set(gausslet_promote ${CMAKE_SOURCE_DIR}/tools/symbolic/promote_gausslet.py)
+    add_test(NAME gausslet-product-promotion-rules
+             COMMAND Python3::Interpreter ${gausslet_promote} --run rules)
+    foreach(bank W652 W432)
+        set(line ${CMAKE_BINARY_DIR}/gausslet-line-53.txt)
+        set(fixture gausslet_line_53)
+        if(NOT bank STREQUAL W652)
+            set(line ${CMAKE_BINARY_DIR}/gausslet-line-53-${bank}.txt)
+            set(fixture gausslet_line_${bank})
+        endif()
+        string(TOLOWER ${bank} label)
+        foreach(run functions 1 4 h2)
+            if(run STREQUAL functions AND NOT bank STREQUAL W652) # does not depend on the bank
+                continue()
+            endif()
+            if(NOT run STREQUAL functions AND
+               (MAHOQC_ENABLE_SANITIZERS OR NOT MAHOQC_ENABLE_LONG_TESTS))
+                continue()
+            endif()
+            set(name gausslet-product-promotion-${label}-${run})
+            if(run STREQUAL functions)
+                set(name gausslet-product-promotion-functions)
+            endif()
+            add_test(NAME ${name} COMMAND Python3::Interpreter ${gausslet_promote}
+                     --probe $<TARGET_FILE:test_gausslet_product> --line ${line} --bank ${bank}
+                     --run ${run})
+            set_tests_properties(${name} PROPERTIES FIXTURES_REQUIRED ${fixture})
+            if(NOT run STREQUAL functions)
+                set_tests_properties(${name} PROPERTIES LABELS long TIMEOUT 1800)
+            endif()
+        endforeach()
+    endforeach()
     # The error of the diagonal rule by complete integrals (part C). The default test runs in
     # every build. The measurements need binary128 and the speed of a Release build; each is one
     # process with one thread, or panels in several processes. The records of the tests belong to

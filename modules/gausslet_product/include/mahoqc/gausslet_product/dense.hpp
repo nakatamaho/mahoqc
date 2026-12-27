@@ -19,22 +19,30 @@ linalg::Matrix<Real> make_matrix(const ProductPlan<Real, Work>& plan, Index limi
     return linalg::Matrix<Real>(plan.sizes().functions, plan.sizes().functions);
 }
 
-// Both triangles of a symmetric matrix from element(a, b) of two triples of sites.
-template <RealScalar Real, RealScalar Work, class Element>
-void fill(const ProductPlan<Real, Work>& plan, linalg::Matrix<Real>& result,
-          const Element& element) {
+// use(i, k, value) for i <= k of a symmetric matrix, from element(a, b) of two triples of
+// sites. No array of the size of the matrix is formed here.
+template <RealScalar Real, RealScalar Work, class Element, class Use>
+void each_element(const ProductPlan<Real, Work>& plan, const Element& element, const Use& use) {
     const Index nx = plan.axes()[0].size(), ny = plan.axes()[1].size();
     const auto site = [&](Index i) -> std::array<Index, 3> {
         return {i % nx, i / nx % ny, i / nx / ny};
     };
-    for (Index k = 0; k < result.columns(); ++k)
+    for (Index k = 0; k < plan.sizes().functions; ++k)
         for (Index i = 0; i <= k; ++i) {
             const Real value = element(site(i), site(k));
             require(math::is_finite(value), ErrorKind::numerical_failure, "Element is not finite");
-            result(i, k) = value;
-            result(k, i) = value;
+            use(i, k, value);
         }
 }
+
+// Writes both triangles.
+template <RealScalar Real> struct Filling {
+    linalg::Matrix<Real>& result;
+    void operator()(Index i, Index k, const Real& value) const {
+        result(i, k) = value;
+        result(k, i) = value;
+    }
+};
 
 // value 2^exponent, zero or with |value| not far from one. Only the last rounding of an
 // element meets the ends of the range, so the order of its operations cannot lose anything
@@ -147,11 +155,9 @@ template <RealScalar Real> class SplitTerm {
     std::array<std::vector<Scaled<Real>>, 3> factors_;
 };
 
-template <RealScalar Real, RealScalar Work>
-linalg::Matrix<Real> one_body_elements(const ProductFactors<Real, Work>& factors, Index limit,
-                                       bool kinetic) {
+template <RealScalar Real, RealScalar Work, class Use>
+void one_body_elements(const ProductFactors<Real, Work>& factors, bool kinetic, const Use& use) {
     const auto& plan = factors.plan();
-    linalg::Matrix<Real> h = make_matrix(plan, limit);
     const Scaling<Real> scaling;
     std::vector<SplitTerm<Real>> products;
     for (Index q = 0; q < plan.terms(); ++q)
@@ -165,7 +171,7 @@ linalg::Matrix<Real> one_body_elements(const ProductFactors<Real, Work>& factors
                                   Real(-(factors.charge(nucleus) * weight))});
         }
     using Site = std::array<Index, 3>;
-    fill(plan, h, [&](const Site& a, const Site& b) -> Real {
+    const auto element = [&](const Site& a, const Site& b) -> Real {
         Scaled<Real> sum{Real(0), 0};
         for (const SplitTerm<Real>& p : products)
             sum = scaling.add(sum, p(a, b));
@@ -175,8 +181,41 @@ linalg::Matrix<Real> one_body_elements(const ProductFactors<Real, Work>& factors
                 sum = scaling.add(sum, scaling.split(factors.kinetic(axis)(a[axis], b[axis])));
         }
         return scaling.join(sum);
-    });
-    return h;
+    };
+    each_element(plan, element, use);
+}
+
+template <RealScalar Real, RealScalar Work, class Use>
+void interaction_elements(const ProductFactors<Real, Work>& factors, const Use& use) {
+    const auto& plan = factors.plan();
+    const Scaling<Real> scaling;
+    std::vector<SplitTerm<Real>> products;
+    for (Index q = 0; q < plan.terms(); ++q)
+        products.emplace_back(
+            scaling, ProductTerm<Real>{{factors.pair(0, q), factors.pair(1, q), factors.pair(2, q)},
+                                       plan.sum().weights[static_cast<std::size_t>(q)]});
+    using Site = std::array<Index, 3>;
+    using Split = Scaled<Real>;
+    std::array<std::vector<Split>, 3> weights;
+    for (std::size_t axis = 0; axis < 3; ++axis)
+        for (const Real& w : factors.axis(axis).weights)
+            weights[axis].push_back(scaling.split(w));
+    // In the order (w_y w_z) w_x of the action.
+    const auto weight = [&](const Site& a) -> Split {
+        const auto at = [&](std::size_t axis) -> const Split& {
+            return weights[axis][static_cast<std::size_t>(a[axis])];
+        };
+        return times(times(at(1), at(2)), at(0));
+    };
+    const auto element = [&](const Site& a, const Site& b) -> Real {
+        Split sum{Real(0), 0};
+        for (const SplitTerm<Real>& p : products)
+            sum = scaling.add(sum, p(a, b));
+        const Split left = weight(a), right = weight(b);
+        const Real value = sum.value / left.value / right.value;
+        return scaling.join({value, sum.exponent - left.exponent - right.exponent});
+    };
+    each_element(plan, element, use);
 }
 
 } // namespace detail
@@ -185,49 +224,26 @@ linalg::Matrix<Real> one_body_elements(const ProductFactors<Real, Work>& factors
 // single nuclei.
 template <RealScalar Real, RealScalar Work>
 linalg::Matrix<Real> one_body_matrix(const ProductFactors<Real, Work>& factors, Index limit) {
-    return detail::one_body_elements(factors, limit, true);
+    linalg::Matrix<Real> result = detail::make_matrix(factors.plan(), limit);
+    detail::one_body_elements(factors, true, detail::Filling<Real>{result});
+    return result;
 }
 
 // The attraction V alone.
 template <RealScalar Real, RealScalar Work>
 linalg::Matrix<Real> attraction_matrix(const ProductFactors<Real, Work>& factors, Index limit) {
-    return detail::one_body_elements(factors, limit, false);
+    linalg::Matrix<Real> result = detail::make_matrix(factors.plan(), limit);
+    detail::one_body_elements(factors, false, detail::Filling<Real>{result});
+    return result;
 }
 
 // The interaction of GPB-EQ-006, divided by the weights.
 template <RealScalar Real, RealScalar Work>
 linalg::Matrix<Real> interaction_matrix(const ProductFactors<Real, Work>& factors, Index limit) {
-    const auto& plan = factors.plan();
     detail::require(factors.has_interaction(), ErrorKind::invalid_input,
                     "Factors have no interaction");
-    linalg::Matrix<Real> result = detail::make_matrix(plan, limit);
-    const detail::Scaling<Real> scaling;
-    std::vector<detail::SplitTerm<Real>> products;
-    for (Index q = 0; q < plan.terms(); ++q)
-        products.emplace_back(
-            scaling, ProductTerm<Real>{{factors.pair(0, q), factors.pair(1, q), factors.pair(2, q)},
-                                       plan.sum().weights[static_cast<std::size_t>(q)]});
-    using Site = std::array<Index, 3>;
-    using Scaled = detail::Scaled<Real>;
-    std::array<std::vector<Scaled>, 3> weights;
-    for (std::size_t axis = 0; axis < 3; ++axis)
-        for (const Real& w : factors.axis(axis).weights)
-            weights[axis].push_back(scaling.split(w));
-    // In the order (w_y w_z) w_x of the action.
-    const auto weight = [&](const Site& a) -> Scaled {
-        const auto at = [&](std::size_t axis) -> const Scaled& {
-            return weights[axis][static_cast<std::size_t>(a[axis])];
-        };
-        return detail::times(detail::times(at(1), at(2)), at(0));
-    };
-    detail::fill(plan, result, [&](const Site& a, const Site& b) -> Real {
-        Scaled sum{Real(0), 0};
-        for (const detail::SplitTerm<Real>& p : products)
-            sum = scaling.add(sum, p(a, b));
-        const Scaled left = weight(a), right = weight(b);
-        const Real value = sum.value / left.value / right.value;
-        return scaling.join({value, sum.exponent - left.exponent - right.exponent});
-    });
+    linalg::Matrix<Real> result = detail::make_matrix(factors.plan(), limit);
+    detail::interaction_elements(factors, detail::Filling<Real>{result});
     return result;
 }
 

@@ -1,10 +1,11 @@
 # Verification of G2: product basis and Hamiltonian
 
-Plan of 2026-12-26, accepted by the owner the same day ([owner decisions](../notes/gausslet/g2-product-basis-notes.md#owner-decisions)). Parts A and B are implemented and verified, see the records of [A](#part-a-record) and [B](#part-b-record). Part C is implemented and measured under five [owner decisions](#c-plan) of 2026-12-27, reviewed and [corrected](#c-review) the same day, see its [record](#part-c-record); part D is not implemented. In the plan all numbers marked *prototype* or *pilot* come from private programs
+Plan of 2026-12-26, accepted by the owner the same day ([owner decisions](../notes/gausslet/g2-product-basis-notes.md#owner-decisions)). Parts A and B are implemented and verified, see the records of [A](#part-a-record) and [B](#part-b-record). Part C is implemented and measured under five [owner decisions](#c-plan) of 2026-12-27, reviewed and [corrected](#c-review) the same day, see its [record](#part-c-record). Part D is implemented, measured, reviewed, looked at a second time and corrected after each; a look at the last corrections is open, see its [plan](#d-plan), [record](#part-d-record) and the [exit criteria](#exit-criteria). In the plan all numbers marked *prototype* or *pilot* come from private programs
 ([prototype](../notes/gausslet/g2-product-basis-notes.md#prototype), [pilot](../notes/gausslet/g2-product-basis-notes.md#pilot)) and are planning data.
 [Formulation](../formulation/gausslet/product-basis.md), [derivations](../derivations/gausslet/product-basis.md),
 [design](../design/gausslet-product.md). The one-dimensional factors are covered by the [G1 record](gausslet-integrals.md).
 
+<a id="correctness-questions"></a>
 ## Correctness questions
 
 **Source fidelity.** The only source statements used are the diagonal rule, read for [G1](gausslet-integrals.md#second-reading), and the self-interaction term of [White (2026)](../references/bibliography.md#white-2026), Eq. (6). A second AI reader (Claude Opus 5.6, 2026-12-26) compared p. 234101-3 with the documents: Eq. (6) agrees with the [self-interaction term](../design/gausslet-product.md#export) after normal ordering, Eq. (5) with [`GPB-EQ-006`](../formulation/gausslet/product-basis.md#gpb-eq-006), and Eq. (4) keeps the one-body matrices complete.
@@ -334,6 +335,69 @@ It uses the map, the amplitudes and the matrix product of `linalg`, but neither 
 5. *Map "at every node".* All outer nodes. The inner nodes of sharp Gaussians are millions of evaluations of the same function; every 997th for four exponents is compared, with its place. The density had no limit; it is $2^{-60}$, relative.
 6. *"Next to both switches".* The switch depends on the density at the node, so each rule changes over a range of exponents. Taken are the terms on both sides of the two ends of this range, for both switches.
 7. *Time.* The pilot needed 1220 s for the largest evaluation of LiH with all runs in one process. With 16 tests at a time and other load on the host the same took more than the limit of 1740 s, and all four integrals of LiH at 0.28 were *unresolved* ([record](#c-time)). Two changes followed, without a change of a limit or of a size: larger blocks in the contraction, which read the density less often, and **one process for each rule**, in place of the one process of the [parts](#parts); the review added the third. No sum over exponents is divided. The limits hold for the development host only.
+
+<a id="d-plan"></a>
+## Part D: sample and decisions
+
+Entered on 2026-12-27 (Pi, Claude Opus 5.6). The part on the promotion rows was written **before** any of its runs, with the prototype and the energies of [part A](#part-a-record) known. No frozen limit changes.
+
+**Export and rebuild.** The rebuild runs in a **process of its own**, which gets the exported data as text and nothing else: no line file, request, plan or factors. So it cannot use an original object. Its results must agree with those of the originals in every bit, the sign of a zero included.
+
+| Case | Nuclei | Functions | Sets of arrays | Groups | Charge, multiplicity |
+| --- | --- | --- | --- | --- | --- |
+| `atom` | $Z=2$ | $3\times3\times3$ | 1 | 1 | 0, 1 |
+| `linear` | 3, 1 along $z$, 3.015 bohr | $3\times3\times3$ | 2 | 1, of two nuclei | 0, 3 |
+| `two` | 3, 1 off all axes | $3\times2\times4$ | 3 | 2 | 1, 2 |
+| `three` | 3, 2, 1, far apart on $z$ | $3\times2\times4$ | 3 | 3 | −1, 2 |
+| `merged` | 2, 1; on $x$ an eighth of the core of $Z=1$ apart, one center | $3\times3\times2$ | 3 | 2 | 1, 1 |
+| `short` | 2, 1 along $z$, 1.5 bohr | $1\times2\times2$ | 3 | 1, of two nuclei | 0, 2 |
+
+Each case but `short` with the interaction present, not prepared and refused, thus 15 data sets, every second one with dense matrices. Six terms from a request of the sum. The numbers of the declared arrays differ, but they obey the relations of G1 that the rebuild [tests](../design/gausslet-product.md#checks): one grid, possible steps and windows, node counts, parts that are zero, largest elements, sums and maxima. They are not records of these integrals: windows, counts and errors are made up, and beyond 48 bits the steps are 24 and a number between 1/7 and 1/6, which obey the tested bounds and need not belong to any line.
+
+| Test `gausslet-product-BITS-` | Content | Registered |
+| --- | --- | --- |
+| `export-short` | `short`, present with dense matrices and not prepared: all steps of the next row | default; MPFR-256 with sanitizers `long` |
+| `export-rebuild` | The 15 sets with **declared** arrays, in which all numbers differ, so that every exchange is visible; only the weights are close to the regular ones. (1) The list of all members with their numbers of words, from the design and the request. (2) Each member against the original object by its own accessor, and against the values of the checker. (3) Operators, matrices, fields and norms from the exported arrays by own index loops: what an outside reader would do. (4) The rebuilt factors: 14 results with an interaction, 11 without; names and lengths of the results on both sides come from the case | default; MPFR-256 `long` |
+| `export-refusals` | 1168 damaged data sets: every member dropped, changed, not finite or exchanged, and members changed together so that only one relation fails; each with its outcome: a refusal with a certain reason, changed results, or the same results for what the reader cannot know. For the limits of steps, windows and interval counts a value at the limit and the next one. The refusal of a length must not allocate more than 1 KiB at once, and each of the 18 reasons for one must occur | default, with sanitizers `long`; wide types `long`, MPFR-256 without sanitizers |
+| `export-extremes` | Integrals of production for requests at the ends of what production accepts: 20 in binary32, 19 in binary64, 8 in binary128, 5 in MPFR-256. Far nuclei with equal positions of the sites, charges 118 and 1, one site for each axis, sites far from the nuclei, a nucleus at exactly a quarter of a core and just beyond, three centers, negative zeros, small and large strength and spacing, the fewest terms (three), one bit of accuracy, more sites and nodes, a margin, a range of the sum of $2^{30}$, $2^{450}$, $2^{4000}$ and $2^{4000000}$ bohr in the four types; in MPFR its nodes have labels beyond $-2^{20}$. **Every one must be exported and rebuilt** with the same bits | binary32 default, in Debug builds `long`; binary64 `long`; wide types `long`, MPFR-256 without sanitizers |
+| `export-objects` | Sources destroyed or overwritten after the export, copies, moves, assignments, data overwritten after the rebuild | default; MPFR-256 with sanitizers `long` |
+| `export-requests` | Refusals of the export itself, 13 cases | the same |
+| `export-real` | Integrals of production: `atom`, `linear`, `two` with all matrices, `atom` without an interaction and with one that `add_interaction` refused; in the wide types `atom` only. A count of $10^{17}$ intervals in each term of `atom` that has no window must be refused | default, in Debug builds `long`; wide types `long`, MPFR-256 without sanitizers |
+
+*Limits.* Agreement with the original: every bit. Own loops: the bound of the rounding of the [actions](../design/gausslet-product.md#rounding), and $\nu\epsilon/(1-\nu\epsilon)$ of the sum of absolute terms for the matrices with $\nu=KN_{\rm nuc}+8$ and $K+8$; fields between 1 and $1+2^{-18}$ of the own value, as in parts A and B; norms $2^{8-p}$, relative.
+
+**Rows of the promotion table.** Settings of the [plan](#one-electron): one stage, unit width, $\gamma_0=0.28$, $f_{\rm c}=1$, `both`, binary64, full goal. For each bank and each system six energies: three boxes with two sums.
+
+| Box | $B$ | $\ell$ | | Sum | $\varepsilon$ | $R_{\max}$ | $\tau_{\max}$ | Terms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| point | 10 | 10 | | stored | $10^{-10}$ | 75 | $4\times10^4$ | 95 |
+| margin | 20 | 10 | | finer | $10^{-12}$ | 150 | $1.6\times10^5$ | 131 |
+| spacing | 10 | 3 | | | | | | |
+
+Systems: $Z=1$; $Z=4$; $Z=1,1$ at $R=2$ along $z$. Thus 18 energies for a bank, each from two start vectors and above the floor [`GPB-EQ-105`](../derivations/gausslet/product-basis.md#gpb-eq-105). For the box $b$ let $p_b=u_E+\delta_{\mathcal S}|E|$ plus the change between the two vectors, for the stored sum, $p'_b$ the same for the finer one, and $\sigma_b=|E'_b-E_b|+p'_b$ the effect of the sum. (The plan adds the change alone; $p'_b$ is added here because the change is one of quotients.) Then
+
+- *cusp*: $C=(|E-E_{\rm ref}|+u_{\rm ref}+p+\sigma)/[Z^2(Z\delta)^3]$ at the point, $Z=4$, at most 0.020;
+- *margin* and *spacing*: $|E_b-E_{\rm point}|+p_b+p_{\rm point}+\sigma_b+\sigma_{\rm point}$, at most 0.02 mEh for each of the three systems;
+- *functions*: $N$ of LiH at the pilot geometry, at most $1.5\times10^5$; no integral is needed. The numbers of functions at the point must be those of part A, 35937, 79507, 72963 and 127756;
+- *basis and box for one electron*: $Z=4$, the numerator of $C$ plus the two whole sums above, at most 0.4 mEh. Uncertainties that belong to two parts are counted twice.
+
+| Test `gausslet-product-promotion-` | Content | Expected in Release | Registered |
+| --- | --- | --- | --- |
+| `rules` | The rows on made-up numbers: each limit from both sides, each part left out | below 1 s | default |
+| `functions` | LiH | below 5 s | default |
+| `BANK-1`, `-4`, `-h2` for `w652`, `w432` | six energies and their rows | 1 to 3 minutes: 12 vectors, each 10 to 13 applications of 0.03 to 0.15 s, and the reading of $10^5$ numbers eight times | `long`, not with sanitizers |
+
+**Without CI.** No job of the CI has a wide type and `long` tests together. These tests therefore run on the development host only: of part D in binary128 `export-refusals`, `export-real` and `export-extremes`, in MPFR-256 the same and `export-rebuild`; of parts A and B in binary128 `elements`, `actions`, `refusals` and all `interaction-*`, in MPFR-256 the same and `atom`, `injected`, `lost` and `cores`; of part C all tests but `begin`, `small`, `rules` and `rule`, because they need binary128 and `long`. In every wide type the CI runs `export-short`, `export-objects` and `export-requests` of part D, in binary128 also `export-rebuild`; with MPFR-256 only the Release job does.
+
+*Outcome.* For W652 a row above its limit fails the test. W432 is computed for information: its rows are reported as met or not met, no outcome is planned, and only the floor, the residuals and the number of energies can fail. Nothing is promoted: no default follows from any row, and G3 owns the rest of the table.
+
+**Owner decisions of 2026-12-27.** Part D was implemented under them while they were proposals; the owner accepted all five the same day, before the review had ended.
+
+1. *Name of the bank.* The line does not know its filters, so the caller gives the name of the filter of each stage as text. It cannot be checked against the amplitudes, which are exported too (`LineData::bank`, `ExportRequest::bank`).
+2. *Numbers that follow from others* (repulsion, error fields, norms, dense matrices) must agree with the arrays in every bit. The operations are correctly rounded and never fused in our builds (`Rebuilder::derived`). Another formula for a field therefore refuses older data; G4 owns versions.
+3. *What a rebuild cannot see.* A changed element that keeps all fields is not noticed without a dense matrix. The data are checked for consistency, not for integrity; checksums belong to G4.
+4. *Ratio of the weights.* Without the map the first part of [`GPB-EQ-007`](../formulation/gausslet/product-basis.md#gpb-eq-007) cannot be tested again. The rebuild tests sign, error and range, and `add_interaction` has tested the ratio before the export.
+5. *W432* without a planned outcome, see above.
 
 <a id="part-a-record"></a>
 ## Part A record
@@ -921,3 +985,160 @@ The code of the second correction ran the default tests in all four builds (`rul
 *Mutations of the second correction:* 38 new ones, all caught, among them: completion, data, limits or question not tested by the reader; an earlier record kept; data written although a part is missing; limits after rounding; empty selection, one switch, one side or one end missing; elements, inner nodes or cuts left out; kinds and signs of fields; old orbitals; too long a cut; floor, relative part, one axis or roundings left out of the argument for $I^+$. Of the earlier ones 33 of the checker and the 5 at the size of the measurement were repeated and are caught.
 
 *Not covered by part C:* self-consistent orbitals (G3); nuclei off the sites; other banks; the effect of a finer sum on the difference, since both sides have the same kernel. The $\theta$ sample covers 20 elements for each of 10 exponents, not all. The measurements ran with GCC in binary64 with binary128 only. CI has not run this part.
+
+<a id="part-d-record"></a>
+## Part D record
+
+2026-12-27, AI assistance: Pi, Claude Opus 5.6. Implemented and measured; a [review](#d-review) and a [second look](#d-second) each rejected the form before; this record has the state after the second corrections. Results that these cannot change (promotion rows, comparison of parts A and B) are from the earlier runs. The [plan](#d-plan) was entered before the runs of the promotion rows; added to it later were only the comparison with the numbers of functions of part A, the number of the damaged data sets and results, and the labels of some tests. The [probe](../../modules/gausslet_product/tests/test_export.cpp) prints numbers only; the [checker of the export](../../tools/symbolic/export_gausslet.py) and the [checker of the rows](../../tools/symbolic/promote_gausslet.py) own all expected values, limits and outcomes. No header of G1 and no frozen limit was changed.
+
+**Rebuild.** For all 15 data sets with declared arrays, in all four types, and for those with real integrals, the factors rebuilt in the process without a line give the same operators, matrices, bounds and error fields as the originals, in every bit. In each type 1749 members of the 15 sets have the planned name and number of words, and 180 results agree.
+An outside reader who uses only the exported arrays and conventions finds the same operators (largest error / bound of the rounding, declared arrays):
+
+| Formed by own loops from the data | binary32 | binary64 | binary128 | MPFR-256 |
+| --- | --- | --- | --- | --- |
+| One-body matrix; attraction | 0.21; 0.2 | 0.22; 0.17 | 0.2; 0.18 | 0.28; 0.18 |
+| Action of $h$ | 0.078 | 0.064 | 0.07 | 0.092 |
+| Interaction matrix | 0.34 | 0.31 | 0.32 | 0.35 |
+| Action of $\mathcal V$ | 0.061 | 0.097 | 0.086 | 0.081 |
+
+**Damaged data.** All 1168 have the planned outcome in all four types, and each of the 135 members was damaged at least once. For the 174 that are refused for a length no single allocation before the refusal exceeded 1 KiB.
+*Same operators under other numbers:* another name of the bank, larger bounds and budgets of the caller, a larger domain, a larger radius of a site, another halo, and numbers of the records within their ranges leave every result as it was. These are the numbers that the reader cannot judge, see the [table](../design/gausslet-product.md#checks).
+
+**Requests at the ends.** All 20, 19, 8 and 5 requests of `export-extremes` in binary32, binary64, binary128 and MPFR-256 are exported and rebuilt with the same bits. At $2^{21}$ bohr all three sites have one position in binary32, at $2^{20}$ two.
+With a range of $2^{4000000}$ bohr in MPFR-256 the nodes of the sum have the labels $-1065057$ to $-1065055$.
+In addition random sweeps, new ones with the final code of the rebuild, made 2262 data sets (1070, 835, 277 and 80 in the four types) from accepted requests: one to four nuclei, up to $2^{23}$ bohr from the origin, ties of the merging, sites with labels up to 32, strength $10^{-4}$ to 3, spacing 0.125 to 2000 bohr, accuracies of 1 to 100 bits, ranges of the sum drawn up to $2^{49}$, $2^{499}$, $2^{8149}$ and about $2^{5\times10^8}$ bohr (limits of the sample, not the largest accepted ranges), and in binary32 and binary64 also the bank W432. The largest label was 250720084; 47 of the sets in MPFR-256 had labels beyond $2^{20}$. Four more sets asked for the largest number of additional nodes of rule V, 4096, with windows up to 4110. None was refused, and none gave another result. The sweeps are not registered.
+
+<a id="d-rows"></a>
+**Rows of the promotion table**, binary64, GCC Release, all numbers with every uncertainty of the [plan](#d-plan) added.
+
+| Row, limit | System | W652 | Part of the limit | Prototype | W432, information only | Part of the limit |
+| --- | --- | --- | --- | --- | --- | --- |
+| Cusp coefficient, 0.020 | $Z=4$ | 0.01792 | 0.90 | 0.01787 | 0.796 | 39.8, **not met** |
+| Margin 10 to 20, 0.02 mEh | $Z=1$ | $3.3\times10^{-5}$ | 0.0016 | below $10^{-4}$ | $3.7\times10^{-5}$ | 0.0018 |
+| | $Z=4$ | $7.3\times10^{-4}$ | 0.037 | below $10^{-4}$ | $7.6\times10^{-4}$ | 0.038 |
+| | $Z=1,1$, $R=2$ | $5.3\times10^{-5}$ | 0.0026 | below $10^{-4}$ | $5.6\times10^{-5}$ | 0.0028 |
+| $\ell=3$ against 10, 0.02 mEh | $Z=1$ | 0.00127 | 0.063 | 0.0012 | 0.0575 | 2.9, **not met** |
+| | $Z=4$ | 0.00930 | 0.47 | 0.0086 | 0.291 | 14.6, **not met** |
+| | $Z=1,1$, $R=2$ | 0.00160 | 0.080 | 0.0016 | 0.0587 | 2.9, **not met** |
+| Functions for LiH, $1.5\times10^5$ | $41\times41\times76$ | 127756 | 0.85 | 127756 | the same | 0.85 |
+| Basis and box, one electron, 0.4 mEh | $Z=4$ | 0.1474 | 0.37 | 0.146 | 6.39 | 16.0, **not met** |
+
+*The candidate meets every row of G2. This promotes nothing:* one electron says nothing about valence shells, the closed shells belong to G3, and a default needs an owner decision.
+
+- *Against the prototype.* The margin row at $Z=4$ is above the "below $10^{-4}$ mEh" of the prototype, because it contains the uncertainties and the effect of the sum. The change itself is $-4.6\times10^{-12}$ mEh. For $\ell$ the changes alone are $-0.00125$, $-0.00858$ and $-0.00155$ mEh, as in the prototype. Nothing was adjusted.
+- *Finer sum.* It lowers every energy by almost the same amount: $4.0\times10^{-7}$ mEh for $Z=1$, $1.02\times10^{-4}$ for $Z=4$ and $5.3\times10^{-7}$ for $Z=1,1$. For $Z=4$ this is the size of $Z^4/\tau_+^2$, the term of the omitted large nodes in [`GPB-EQ-104`](../derivations/gausslet/product-basis.md#gpb-eq-104). It changes $C$ from 0.01789 of [part A](#part-a-record) to 0.01792.
+- *W432.* The errors at the point are 0.358 ($Z=1$), 6.10 ($Z=4$) and 0.397 mEh ($Z=1,1$), 41 to 45 times those of W652 with the same functions. All its energies are above their floors, so this is a basis error. It fails the rows for the cusp, $\ell$ and the basis; only the margin and the number of functions are met.
+
+| Box, stored sum | $N$ | Error W652, mEh | $u_E$, mEh | Error W432, mEh |
+| --- | --- | --- | --- | --- |
+| $Z=1$: point; margin; spacing | 35937; 59319; 50653 | 0.007893; 0.007885; 0.006648 | $5.4\times10^{-6}$; $6.6\times10^{-6}$; $6.4\times10^{-6}$ | 0.3582; 0.3582; 0.3007 |
+| $Z=4$ | 79507; 117649; 103823 | 0.13699; 0.13699; 0.12840 | $1.2\times10^{-4}$; $1.4\times10^{-4}$; $1.3\times10^{-4}$ | 6.100; 6.100; 5.810 |
+| $Z=1,1$, $R=2$ | 72963; 120159; 97199 | 0.009695; 0.009695; 0.008145 | $1.1\times10^{-5}$; $1.4\times10^{-5}$; $1.3\times10^{-5}$ | 0.3975; 0.3975; 0.3389 |
+
+**Parts A and B are unchanged.** The headers of the factors, fields and dense matrices were divided into smaller functions. The probes from before and after got the same input from both checkers: 168 runs with Clang and 273 with GCC Release, in all types and all tests `gausslet-product-*` of A and B with a precision in their name, 661 MB in total. All outputs agree in every byte. The probe of part C was built again; its default tests pass.
+
+**Mutations** on scratch copies, final code of the rebuild and the export: 315 of 320 faults caught.
+
+| Faults | Number | Failed check |
+| --- | --- | --- |
+| Each condition of the rebuild and of the export left out, one at a time, also the parts of combined conditions | 207 | `export-refusals`, `export-requests`; for the limits that keep valid data `export-extremes` |
+| Each statement of the export that fills a member left out | 24 | `export-rebuild` |
+| Members exchanged or wrong; interaction, request, projections or charges of the rebuild wrong; copies before the lengths; prefix or kind of a refusal; assignment; tolerances, floors of the scale and goals; the older headers | 53 | `export-rebuild`, `export-refusals`, `export-objects`, `export-extremes` |
+| Labels, length of the metric, steps, windows, interval counts, local nodes, parts that are zero: a limit left out, too strict or moved by one | 36 | `export-refusals`; four of them in binary128 only, where the declared steps are finer |
+
+The five that pass are four different faults. Three leave out a guard that others cover: a center exists before it is read; the row of the metric has the length that was compared before; at least one node of rule V is left by the number of terms. The fourth lets an infinite number equal another one, which no consistent record can produce in the types of the tests.
+The limit of $2^{20}$ terms is caught by a run that is not registered, because its data have $2^{20}+1$ terms.
+*Checkers:* 26 cut replies (a result empty, dropped, shorter, or with a wrong number of words, on both sides) all fail. Of the rows of the promotion table 28 faults of the formulas and 9 of the runs are caught; since the review the numbers of functions of the boxes `margin` and `spacing` are fixed as well.
+
+**Failures on the way.** Before the review: pair factors of `linear` missed the goal of G1 for the broadest term and needed two more sites on each side; the checker took a position of the map that is good to $10^{-15}$ only; `export-refusals` with one process for all data sets needed 3 GiB in MPFR-256 and now uses 50 for one process. The faults of production are in the [review](#d-review). In the corrections: the declared arrays of the tests contradicted themselves and were refused by the new checks; they are consistent now. The probe could not read numbers near the end of the range of MPFR, which a random sweep showed. The first list of requests for MPFR-256 took more than 17 minutes and was cut to four.
+
+**Runs.** Development host with other load, private image with Ubuntu 26.04, low priority; four builds at the same time, 16 tests each on 32 processors, so that the times are up to three times those of a build alone.
+*Whole selection:* `symbolic-product-gausslet`, all `gausslet-product-*` and the short tests `gausslet-complete-*` of part C, with the code after the review. One expectation of the checker for MPFR-256 was wrong and was corrected: the density of a map with the smallest core leaves the range of MPFR as well, and the refusal was right. `53-export-extremes` took 40.95 s in Clang and became `long`.
+*Export tests:* once in every build with the code after the [second look](#d-second), registration included. Nothing of the other tests changed. Afterwards the type of one reference in the header was written out, which leaves the machine code of all four builds as it was. The count of the last column includes the tests that prepare the line data. This run shared the host with the random sweeps; `256-export-objects`, a default test in Release, took 35 s in it and 15 s in a run of the default tests alone.
+
+| Build | Whole selection: passed; wall time, s | Export tests, final code: passed; wall time, s |
+| --- | --- | --- |
+| GCC Release, all types, `long` | 136 of 137; 1661 | 31 of 31; 928 |
+| GCC Debug with sanitizers, all types, `long` | 109 of 109; 2007 | 28 of 28; 1234 |
+| Clang Release, binary32 and binary64 | 67 of 67; 86 | 14 of 14; 46 |
+| GCC Debug, binary32 and binary64 | 60 of 60; 122 | 11 of 11; 42 |
+
+Tests of part D above 10 s in one of the builds, and `export-short`, in s; the promotion rows are from the whole selection; a dash where the test is not registered:
+
+| Test | GCC Release | Sanitizers | Clang Release | GCC Debug |
+| --- | --- | --- | --- | --- |
+| `gausslet-product-113-export-extremes` | 455 | 1228 | – | – |
+| `gausslet-product-256-export-rebuild` | 108 | 1017 | – | – |
+| `gausslet-product-256-export-extremes` | 922 | – | – | – |
+| `gausslet-product-256-export-refusals` | 799 | – | – | – |
+| `gausslet-product-53-export-extremes` | 39 | 753 | – | – |
+| `gausslet-product-256-export-real` | 565 | – | – | – |
+| `gausslet-product-53-export-real` | 15 | 488 | 15 | – |
+| `gausslet-product-256-export-objects` | 35.1 | 481 | – | – |
+| `gausslet-product-113-export-real` | 169 | 413 | – | – |
+| `gausslet-product-256-export-requests` | 27 | 334 | – | – |
+| `gausslet-product-113-export-refusals` | 86.5 | 253 | – | – |
+| `gausslet-product-256-export-short` | 14 | 214 | – | – |
+| `gausslet-product-24-export-extremes` | 8.19 | 151 | 12.3 | – |
+| `gausslet-product-24-export-real` | 4.6 | 132 | 7.78 | – |
+| `gausslet-product-53-export-refusals` | 3.61 | 42.8 | 5.41 | 15.7 |
+| `gausslet-product-113-export-rebuild` | 9.83 | 42.6 | – | – |
+| `gausslet-product-24-export-refusals` | 3.47 | 41.3 | 6.09 | 16 |
+| `gausslet-product-24-export-rebuild` | 1.76 | 21 | 9.61 | 3.28 |
+| `gausslet-product-113-export-objects` | 3.95 | 19.2 | – | – |
+| `gausslet-product-53-export-rebuild` | 2.01 | 17.2 | 6.75 | 10.4 |
+| `gausslet-product-53-export-objects` | 0.86 | 13.1 | 1.22 | 1.6 |
+| `gausslet-product-113-export-short` | 1.08 | 3.99 | – | – |
+| `gausslet-product-53-export-short` | 0.8 | 1.71 | 1.07 | 0.93 |
+| `gausslet-product-24-export-short` | 0.78 | 1.57 | 1.68 | 1.22 |
+| `gausslet-product-promotion-w432-h2` | 142 | – | – | – |
+| `gausslet-product-promotion-w652-h2` | 134 | – | – | – |
+| `gausslet-product-promotion-w652-4` | 33.4 | – | – | – |
+| `gausslet-product-promotion-w432-4` | 31.2 | – | – | – |
+| `gausslet-product-promotion-w652-1` | 19.1 | – | – | – |
+| `gausslet-product-promotion-w432-1` | 17.6 | – | – | – |
+
+*Not covered by part D:* a file format (G4); data that another machine has made; the damaged data with MPFR-256 and sanitizers; the rows of G3. CI has not run this part, and some tests [never run there](#d-plan).
+
+<a id="d-review"></a>
+**Review and corrections.** The review (GPT 6.3 Astra, 2026-12-27: 5 major and 4 minor findings, 1 nit, REJECT) found the content, the ownership, the changed headers of A and B and the rows of the promotion table correct. Judged and corrected by Pi, Claude Opus 5.6; all findings were applied:
+
+- *Data that contradict themselves (3 major).* Nodes, step or range of the sum that do not belong to its terms, a line of spacing 8, a cut row of the metric, or a recorded alternation of 1024 next to a total of $10^{-15}$ were accepted. Now the relations of the [table](../design/gausslet-product.md#checks) are tested; its last column has those that are not.
+- *A valid export that could not be read (major).* In binary32 the sites of a nucleus at $2^{20}$ bohr have equal positions, and the reader asked for increasing ones. The limits of neighbors now use the radii that are exported.
+- *Infinite numbers in rebuilt factors (major).* Two finite elements times their charges could overflow in a group. The rebuild refuses this.
+- *Minor.* The sign of a zero counts; every result has a planned length; lengths come before copies; `export-short` runs with MPFR in the CI.
+- *Beyond the findings.* `export_hamiltonian` reads its own result before it returns it.
+
+The headers of parts A and B are the same files as before the review, and the probes of parts A and C are the same programs, byte by byte, in all four builds.
+
+<a id="d-second"></a>
+**Second look and corrections.** GPT 6.3 Astra looked at the corrections the same day: 2 major and 3 minor findings, 1 nit, REJECT; eight of the ten earlier findings were solved, two in part. Judged and corrected by Pi, Claude Opus 5.6; all were applied:
+
+- *A valid export refused (major).* The limit of $2^{20}$ for the number of terms had been used for the labels of the nodes. With a long range of the sum MPFR-256 passes it with four terms. The labels now have no limit but that of the integer arithmetic, and the case is in `export-extremes`.
+  Two more limits of this kind, $2^{20}$ steps for each site and $2^{20}$ nodes of a window, were not certain either and are gone; a derived limit of the window and a [limit of resources](../design/gausslet-product.md#windows) for the nodes replace them.
+- *A count without a limit (major).* `unresolved` was free where the record has no window. The largest window that G1 allows now limits it there. The other numbers of the records were gone through again; the parts that are zero in every record of a kind, the omitted part of a pair factor, which never is, and the order of the local nodes are tested as well.
+- *Steps and windows (minor).* Both steps and the smallest window are tested by relations that hold for every line. Whether the steps belong to the line of the data is not tested.
+- *Lengths (minor).* The row of the metric, centers and cores, the terms by the labels of the nodes, and the groups are compared before any array is allocated. The checker demands that every reason for a refusal of a length occurs.
+- *Text (minor, nit).* [Storage, cost and failure](../design/gausslet-product.md#implementation-d) of the export, the claim that integrals always pass, a broken table, one time.
+
+A last check by GPT 6.3 Astra of these corrections accepted them with changes of wording, entered by Claude Code (Claude Opus 5.6): the bounds of the steps are necessary only, a second copy of the matrices may exist at the return, and the limit of $2^{40}$ nodes is one of resources.
+
+The headers of parts A and B are unchanged, and the probes of parts A to C are the same programs, byte by byte, in all four builds.
+
+<a id="exit-criteria"></a>
+## Exit criteria of G2
+
+State before the exit review. The numbers are those of the [ROADMAP](../../ROADMAP.md#exit-criteria).
+
+| Criterion | State | Evidence or gap |
+| --- | --- | --- |
+| 1. References | met | The [sources of the notes](../notes/gausslet/g2-product-basis-notes.md) are in the [bibliography](../references/bibliography.md); a [second AI reader](#correctness-questions) compared the page of White (2026) with the documents |
+| 2. Derivations and formulation | met | [Derivations](../derivations/gausslet/product-basis.md), [formulation](../formulation/gausslet/product-basis.md), [symbolic program](../../tools/symbolic/verify_product_gausslet.py); all identifiers `GPB` registered |
+| 3. Design | met; five [owner decisions](#d-plan) for part D | [G2 design](../design/gausslet-product.md) |
+| 4. Implementation for every scalar type | met | binary32, binary64, binary128 and MPFR-256 with GCC, binary32 and binary64 with Clang, see the runs of each part |
+| 5. Verification evidence | **open** | Records of [A](#part-a-record), [B](#part-b-record), [C](#part-c-record) and [D](#part-d-record). Open: a look at the second corrections of part D |
+| 6. Regressions | own cases: do not apply; earlier milestones: **open** | G2 is a library without an executable, so registered checks take the place of cases, as for G0 and G1 ([owner decision 8](../notes/gausslet/g2-product-basis-notes.md#owner-decisions)). The regressions of the earlier milestones belong to the whole suites, which have not run with the final code |
+| 7. Provenance | met | [Derivation map](../provenance/derivation-map.md) |
+| 8. Manual | does not apply | G2 adds no executable, input key, output, warning or error of a program (the same decision) |
+
+*Still open for the closure:* a look at the second corrections of part D; the whole suites in every build with the final code, regressions and the full-size tests of part C included; the exit review; the acceptance by the owner; after it `HISTORY.md` and the state in the ROADMAP. The `long` tests have run on the development host only.

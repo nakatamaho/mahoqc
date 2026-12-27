@@ -10,6 +10,7 @@
 #include <initializer_list>
 #include <limits>
 #include <numeric>
+#include <optional>
 #include <string>
 #include <type_traits>
 #include <utility>
@@ -44,6 +45,8 @@ template <RealScalar Real> struct ProductRequest {
     gausslet::SumRequest<Real> sum;
 };
 
+// `center` and `distances` describe the choice of the map. They are empty in a plan that
+// was made again from exported data, hamiltonian.hpp; no operator needs them.
 template <RealScalar Real, RealScalar Work> struct AxisPlan {
     gausslet::MapSpec<Real> map;
     SiteLabels sites{0, 0};
@@ -77,6 +80,8 @@ template <RealScalar Real, RealScalar Work> struct PlanParts {
     std::array<AxisPlan<Real, Work>, 3> axes;
     gausslet::GaussianSum<Real> sum;
     gausslet::Accuracy accuracy{0};
+    // Of `sum`. Absent if the sum did not come from a request.
+    std::optional<gausslet::SumRequest<Real>> sum_request{};
 };
 
 struct Planner; // makes the plans
@@ -99,6 +104,9 @@ class ProductPlan {
     const std::array<AxisPlan<Real, Work>, 3>& axes() const { return parts_.axes; }
     const gausslet::GaussianSum<Real>& sum() const { return parts_.sum; }
     const gausslet::Accuracy& accuracy() const { return parts_.accuracy; }
+    const std::optional<gausslet::SumRequest<Real>>& sum_request() const {
+        return parts_.sum_request;
+    }
     Index terms() const { return gausslet::detail::size(parts_.sum.exponents.size()); }
 
     // The axes with equal maps, sites and projections share one set of factors.
@@ -364,6 +372,7 @@ ProductPlan<Real, Work> plan(const system::Molecule<Real>& molecule,
         });
     }
     parts.sum = gausslet::coulomb_sum<Work>(request.sum);
+    parts.sum_request = request.sum;
     ProductPlan<Real, Work> result = detail::Planner::complete(std::move(parts));
     const Work range = math::convert<Work>(request.sum.range);
     // The roots, since the square of a large range can overflow.
