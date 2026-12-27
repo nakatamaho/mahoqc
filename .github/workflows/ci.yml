@@ -516,7 +516,7 @@ jobs:
           -DMAHOQC_MPLAPACK_REVISION=${{ steps.mplapack.outputs.revision }}
           -DCMAKE_PREFIX_PATH=${{ runner.temp }}/mplapack
       - name: Build
-        run: cmake --build build --parallel
+        run: cmake --build build --parallel 4
       # The regression tests of binary128 and mpfr and the mpfr sample are
       # registered only in this build, so they are required here, as is the
       # MPFR typed pass of M7 part A (ci-spaces-mpfr), a test of its own.
@@ -699,7 +699,7 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -DPython3_EXECUTABLE=/usr/bin/python3
       - name: Build
-        run: cmake --build build --parallel
+        run: cmake --build build --parallel 4
       - name: Test
         run: >
           tools/ci/run-ctest.sh
@@ -762,7 +762,7 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -DPython3_EXECUTABLE=/usr/bin/python3 -DMAHOQC_ENABLE_LONG_TESTS=ON
       - name: Build
-        run: cmake --build build --parallel
+        run: cmake --build build --parallel 4
       - name: Test
         run: >
           tools/ci/run-ctest.sh
