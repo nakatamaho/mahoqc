@@ -1,3 +1,4 @@
+#include "builder_check.hpp"
 #include "energy.hpp"
 #include "mahoqc/core/numerical_context.hpp"
 #include "mahoqc/linalg/metric.hpp"
@@ -86,7 +87,7 @@ template <RealScalar R> struct Model {
         }
     }
     Mp2Reference<R> ref() const { return {problem, state, options}; }
-    Mp2Result<R> run(Index core = 0) const { return mp2(ref(), {core}); }
+    Mp2Result<R> run(Index core = 0) const { return test::with_builder(ref(), {core}); }
 };
 
 template <RealScalar R> void rotate(Matrix<R>& c, Index p, Index q, int sign = 1) {
@@ -702,6 +703,55 @@ template <RealScalar R> void fragments(bool uhf) {
     }
 }
 
+// With symmetry each spin has its own core, and that of beta is not the first column: the
+// exchange with the open orbital 2 lowers level 0 of alpha below level 1.
+template <RealScalar R> void labelled_cores() {
+    Model<R> m(6, 3, 2, true);
+    m.pair(0, 2, 2, 0, R(2));
+    auto& beta = m.state.unrestricted->orbital_energies_beta;
+    for (const auto& [p, h, a, b] : {std::array<int, 4>{0, -3, -5, -3},
+                                     {1, -4, -4, -4},
+                                     {2, 0, -2, -2},
+                                     {3, 1, 1, 1},
+                                     {4, 2, 2, 2},
+                                     {5, 3, 3, 3}}) {
+        m.h(p, p) = R(h);
+        m.state.orbital_energies(p) = R(a);
+        beta(p) = R(b);
+    }
+    symmetry::Adaptation<R> group;
+    symmetry::SpeciesSet<R> catalogue;
+    group.frame = eye<R>(6);
+    group.retained = Matrix<R>(6, 6);
+    group.class_sizes = {1, 1};
+    auto sign = eye<R>(6);
+    for (int t : {0, 1}) {
+        symmetry::Member<R> member;
+        member.degree = 1;
+        member.characters = {{1}, {R(1 - 2 * t)}};
+        group.blocks.push_back(
+            {"", 1, 3, 3 * t, false, symmetry::FiniteSpecies{catalogue.species.size()}});
+        catalogue.species.push_back({"", 1, {member}});
+    }
+    for (Index p = 0; p < 6; ++p) {
+        group.retained(p, 3 * (p % 2) + p / 2) = 1;
+        sign(p, p) = R(p % 2 ? -1 : 1);
+        m.state.labels[0].push_back({static_cast<std::size_t>(p % 2), p / 2, 0});
+    }
+    m.state.labels[1] = m.state.labels[0];
+    group.coefficients = group.retained.clone();
+    group.checks.emplace_back(std::move(sign), 1);
+    scf::Blocking<R> blocking;
+    m.options.prepare = [&](auto&) -> const scf::Blocking<R>& { return blocking; };
+    auto ref = m.ref();
+    ref.adapted = &group;
+    ref.catalogue = &catalogue;
+    const auto r = test::with_builder<R>(ref, {1});
+    check(r.canonical_defect == 0 && r.forbidden > 0 && r.alpha.frozen == std::vector<Index>{0} &&
+              r.beta.frozen == std::vector<Index>{1},
+          "cores of the spins with symmetry");
+}
+
 // Every sufficient limit, byte by byte, gives the same bits although the batches
 // differ. The terms are not dyadic, so the order of a sum shows in the last bits.
 // K = 7 and one species: a first hole of AA needs 7^3 + 4 (7^2 + 3*7 + 3^2) = 659
@@ -857,6 +907,7 @@ template <RealScalar R> void run() {
     envelope<R>();
     fragments<R>(false);
     fragments<R>(true);
+    labelled_cores<R>();
     limits<R>(false);
     limits<R>(true);
     calibration<R>(false);

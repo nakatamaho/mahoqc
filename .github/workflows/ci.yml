@@ -260,6 +260,28 @@ jobs:
             --require mp2-rohf-limits
             --require mp2-rohf-reference
             --require mp2-executable-rohf
+            --require mp2-densities-fixture
+            --require mp2-densities-limits
+            --require mp2-densities-reference
+            --require mp2-density-memory
+            --require mp2-densities-water-binary32
+            --require mp2-densities-ammonia-binary32
+            --require mp2-densities-methane-binary32
+            --require mp2-densities-oh-binary32
+            --require mp2-densities-o2-binary32
+            --require mp2-densities-nh2-binary32
+            --require mp2-densities-water-binary64
+            --require mp2-densities-ammonia-binary64
+            --require mp2-densities-methane-binary64
+            --require mp2-densities-oh-binary64
+            --require mp2-densities-o2-binary64
+            --require mp2-densities-nh2-binary64
+            --require mp2-densities-water-types
+            --require mp2-densities-ammonia-types
+            --require mp2-densities-methane-types
+            --require mp2-densities-oh-types
+            --require mp2-densities-o2-types
+            --require mp2-densities-nh2-types
             --require cc-rohf-mp2-binary32
             --require cc-rohf-mp2-binary64
             --require cc-rohf-mp2-published
@@ -582,6 +604,22 @@ jobs:
           --require mp2-rohf-energies-512
           --require mp2-rohf-limits-256
           --require mp2-rohf-limits-512
+          --require mp2-densities-fixture-256
+          --require mp2-densities-fixture-512
+          --require mp2-densities-limits-256
+          --require mp2-densities-limits-512
+          --require mp2-densities-water-binary128
+          --require mp2-densities-ammonia-binary128
+          --require mp2-densities-methane-binary128
+          --require mp2-densities-oh-binary128
+          --require mp2-densities-o2-binary128
+          --require mp2-densities-nh2-binary128
+          --require mp2-densities-water-mpfr
+          --require mp2-densities-ammonia-mpfr
+          --require mp2-densities-methane-mpfr
+          --require mp2-densities-oh-mpfr
+          --require mp2-densities-o2-mpfr
+          --require mp2-densities-nh2-mpfr
           --require cc-rohf-mp2-binary128
           --require cc-rohf-mp2-mpfr
           --require regression:mp2-rohf-li:binary128

@@ -162,6 +162,20 @@ if(MAHOQC_ENABLE_LONG_TESTS)
     set_tests_properties(cc-rohf-mp2-published-li3 PROPERTIES LABELS "M10;cc;long" TIMEOUT 3600)
 endif()
 
+# The densities of the second-order energy (M10 part A) on the molecules of this module, with
+# the budgets and the comparison with the builder of the tests of posthf.
+add_executable(test_mp2_density_molecules tests/test_mp2_densities.cpp)
+target_include_directories(test_mp2_density_molecules PRIVATE ${CMAKE_SOURCE_DIR}/modules/posthf/tests)
+target_link_libraries(test_mp2_density_molecules PRIVATE mahoqc::cc mahoqc::posthf mahoqc::integrals
+    mahoqc::symmetry mahoqc_warnings)
+foreach(mode IN LISTS rohf_mp2_modes ITEMS types)
+    foreach(molecule IN ITEMS water ammonia methane oh o2 nh2)
+        add_test(NAME mp2-densities-${molecule}-${mode} COMMAND test_mp2_density_molecules
+            ${CMAKE_BINARY_DIR}/${MAHOQC_BASIS_DATA_INSTALL_DIRECTORY} ${mode} ${molecule})
+        set_tests_properties(mp2-densities-${molecule}-${mode} PROPERTIES LABELS "M10;posthf")
+    endforeach()
+endforeach()
+
 # Prints the attainable accuracy recorded in docs/verification/cc.md; not a test.
 add_executable(measure_cc_solver EXCLUDE_FROM_ALL tests/measure_solver.cpp)
 target_link_libraries(measure_cc_solver PRIVATE mahoqc::cc mahoqc::integrals mahoqc_warnings)
@@ -177,6 +191,11 @@ target_link_libraries(measure_cc_closed_shell PRIVATE mahoqc::cc mahoqc_warnings
 # Prints the times of the triples recorded in docs/verification/cc.md; not a test.
 add_executable(measure_cc_triples EXCLUDE_FROM_ALL tests/measure_triples.cpp)
 target_link_libraries(measure_cc_triples PRIVATE mahoqc::cc mahoqc_warnings)
+
+# Prints the times and the memory of the MP2 densities beside the energy recorded in
+# docs/verification/mp2-gradients.md; not a test.
+add_executable(measure_mp2_densities EXCLUDE_FROM_ALL tests/measure_mp2_densities.cpp)
+target_link_libraries(measure_mp2_densities PRIVATE mahoqc::cc mahoqc::posthf mahoqc::integrals mahoqc_warnings)
 
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)

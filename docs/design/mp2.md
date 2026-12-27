@@ -118,7 +118,7 @@ accepts no guess, orbitals file or solve callback. The caller attests that
 these are the objects of the fresh solve. The presence of `options.prepare`
 must agree with both final symmetry pointers. Its callback is not invoked
 again. M3 history carries **signed** changes; take the magnitude only at
-the gate. The [reference check](../../modules/posthf/src/energy.cpp) scales
+the gate. The [reference check](../../modules/posthf/src/spin_reference.cpp) scales
 MO defects by their largest entry before the Frobenius reduction. Check
 both reference gaps before either cut, and both cuts before gathering.
 A split partner copy takes diagnostic precedence over a small separation
@@ -477,7 +477,7 @@ Implemented on 2026-12-27. The header [`open_shell.hpp`](../../modules/posthf/in
 | `occupied` | Number of occupied orbitals |
 | `metric`, `reduction`, `block_norm` | Defect $C^{\sigma T}SC^{\sigma}-I$ with the accurate product, defect of the two diagonal blocks, norm $\lVert B_{\sigma}\rVert_F$ of the reduction limit |
 
-- The object owns its matrices and refers to nothing of the SCF result. It keeps the rotation and the single frozen orbitals, which `cc` drops today and which the ROHF gradient needs. RHF and UHF are not given this type in A0; part A proposes [one type for all three references](mp2-gradients.md#spin-reference).
+- The object owns its matrices and refers to nothing of the SCF result. It keeps the rotation and the single frozen orbitals, which `cc` drops today and which the ROHF gradient needs. RHF and UHF are not given this type in A0; since part A there is [one type for all three references](mp2-gradients.md#spin-reference), into which its members are moved.
 - Limits after the [metric step](#metric-step): `scf::metric_limit(result)` for both metric tests; $a_K\max(1,\lVert B_{\sigma}\rVert_F)$ for the reduction, with $a_K$ and not $\tau_X$.
 - `cc` keeps its order, texts, `cc.frozen_core` location and types, and builds its active columns, active Fock matrix and frozen density from the object. The arithmetic moves unchanged: same operations in the same order, norms scaled as now. A failure inside the helper is a status that `cc` turns into its present message.
 - The core comes from the existing `select_core`, called with the semicanonical energies and labels.
@@ -531,6 +531,7 @@ Singles and reference are matrices: at most $U^{\sigma}$, $C^{\sigma}$, $F^{\sig
 <a id="rohf-energy-clarified"></a>
 Clarified in implementation (M10 part A0, step 2), in [`energy.cpp`](../../modules/posthf/src/energy.cpp):
 
+- *Place.* Since M10 part A the reference, steps 1 to 6 for ROHF and the checks of RHF and UHF, is made by [`make_spin_reference`](mp2-gradients.md#spin-reference), which `mp2` calls; order, limits, texts and every measured bit are unchanged.
 - *Result.* The optional member is `Mp2Result::open_shell`, of type [`Mp2OpenShell`](../../modules/posthf/include/mahoqc/posthf/mp2.hpp). It has the singles, every measured value with its limit and the semicanonical energies, and no orbitals.
 - *Texts.* The checks that exist for RHF and UHF keep their texts: achieved accuracy, `alpha metric`, `reference gap`, `frozen boundary`. The new ones name the check as `cc` does, for example "MP2 alpha open-virtual Fock block=… must be at most …". The metric of the SCF orbitals is one number for both spins and is reported for alpha.
 - *Elements of $f$ that are not finite*, corrected after the review: as in `cc` those of all three stationarity blocks are refused, "MP2 nonfinite Fock matrix", before the first norm is compared, and those of $f_{ia}$ of a spin after both gaps and before the core of that spin.

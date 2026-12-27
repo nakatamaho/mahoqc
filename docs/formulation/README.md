@@ -33,7 +33,7 @@ stay at this level.
   symmetry selection and spin-resolved RHF and UHF MP2 energy (M6);
   second-order energy of an ROHF determinant (M10, part A0, proposed).
 - [`mp2/mp2-densities.md`](mp2/mp2-densities.md): densities of the second-order energy without
-  orbital response (M10, part A, proposed).
+  orbital response (M10, part A, proposed; implemented).
 - [`mp2/mp2-density-matrices.md`](mp2/mp2-density-matrices.md): density matrices of orders one and two
   as derivatives of the second-order energy, natural occupations (M10, part D, proposed).
 - [`gradients/orbital-response.md`](gradients/orbital-response.md): response equation, relaxed and

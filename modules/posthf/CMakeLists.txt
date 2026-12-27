@@ -1,5 +1,5 @@
 add_library(mahoqc_posthf src/active.cpp src/transform.cpp src/slices.cpp src/stream.cpp src/energy.cpp
-    src/reference.cpp src/open_shell.cpp src/rank.cpp)
+    src/reference.cpp src/open_shell.cpp src/rank.cpp src/spin_reference.cpp src/densities.cpp)
 add_library(mahoqc::posthf ALIAS mahoqc_posthf)
 target_include_directories(mahoqc_posthf PUBLIC include)
 target_link_libraries(mahoqc_posthf
@@ -51,12 +51,41 @@ foreach(part IN ITEMS energies limits)
         endforeach()
     endif()
 endforeach()
+# The amplitudes and unrelaxed densities (M10 part A) against the numbers of the verifier, and
+# their limits.
+add_executable(test_mp2_densities tests/test_densities.cpp)
+target_include_directories(test_mp2_densities PRIVATE src)
+target_link_libraries(test_mp2_densities PRIVATE mahoqc::posthf mahoqc::io mahoqc_warnings)
+set(mp2_densities_fixture ${CMAKE_CURRENT_SOURCE_DIR}/tests/data/mp2-densities.json)
+foreach(part IN ITEMS fixture limits)
+    add_test(NAME mp2-densities-${part} COMMAND test_mp2_densities ${mp2_densities_fixture} binary ${part})
+    set_tests_properties(mp2-densities-${part} PROPERTIES LABELS "M10;posthf")
+    if(MAHOQC_ENABLE_MPFR)
+        foreach(bits IN ITEMS 256 512)
+            add_test(NAME mp2-densities-${part}-${bits}
+                     COMMAND test_mp2_densities ${mp2_densities_fixture} ${bits} ${part})
+            set_tests_properties(mp2-densities-${part}-${bits} PROPERTIES LABELS "M10;posthf")
+        endforeach()
+    endif()
+endforeach()
+# The planned bytes against the memory that is held. It replaces operator new.
+add_executable(test_mp2_density_memory tests/test_density_memory.cpp)
+# The counting allocator of the tests of ci.
+target_include_directories(test_mp2_density_memory PRIVATE src ${CMAKE_SOURCE_DIR}/modules/ci/tests)
+target_link_libraries(test_mp2_density_memory PRIVATE mahoqc::posthf mahoqc_warnings)
+add_test(NAME mp2-density-memory COMMAND test_mp2_density_memory)
+set_tests_properties(mp2-density-memory PROPERTIES LABELS "M10;posthf")
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
     # The exact values of the fixture, computed again (standard library only).
     add_test(NAME mp2-rohf-reference COMMAND Python3::Interpreter
         ${CMAKE_SOURCE_DIR}/tools/reference/rohf-mp2-test-values.py --check ${rohf_mp2_fixture})
     set_tests_properties(mp2-rohf-reference PROPERTIES LABELS "M10;posthf;oracle")
+    # The relations of the fixture and its numerical part, computed again. 77: no mpmath.
+    add_test(NAME mp2-densities-reference COMMAND Python3::Interpreter
+        ${CMAKE_SOURCE_DIR}/tools/reference/mp2-gradient-oracle.py --check ${mp2_densities_fixture})
+    set_tests_properties(mp2-densities-reference PROPERTIES LABELS "M10;posthf;oracle"
+                         SKIP_RETURN_CODE 77)
 endif()
 foreach(piece IN ITEMS reference rank)
     add_executable(test_posthf_${piece} tests/test_${piece}.cpp)

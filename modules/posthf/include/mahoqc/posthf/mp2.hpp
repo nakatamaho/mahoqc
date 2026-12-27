@@ -52,15 +52,19 @@ template <RealScalar R> struct Mp2OpenShell {
     std::array<linalg::Vector<R>, 2> energies; // semicanonical, the occupied ones first
 };
 
-template <RealScalar R> struct Mp2Result {
-    // The first four are doubles only; correlation and total contain the singles of ROHF.
-    R alpha_alpha{}, beta_beta{}, same_spin{}, opposite_spin{}, correlation{}, total{};
+// What the checks of a reference measure, and the limits that they applied.
+template <RealScalar R> struct Mp2ReferenceValues {
     Mp2Selection<R> alpha, beta;
     R canonical_defect{}, energy_change{}, orbital_gradient{}, resolution{}, gap{}, metric{};
+    std::optional<Mp2OpenShell<R>> open_shell; // ROHF only
+};
+
+template <RealScalar R> struct Mp2Result : Mp2ReferenceValues<R> {
+    // The first four are doubles only; correlation and total contain the singles of ROHF.
+    R alpha_alpha{}, beta_beta{}, same_spin{}, opposite_spin{}, correlation{}, total{};
     std::optional<R> denominator, frame, leakage, character_factor;
     Mp2BatchPlan plan;
     Index candidates{}, forbidden{}, transformed{};
-    std::optional<Mp2OpenShell<R>> open_shell; // ROHF only
 };
 
 // Order of the checks and errors: docs/design/mp2.md, "Failure order" and "ROHF branch".

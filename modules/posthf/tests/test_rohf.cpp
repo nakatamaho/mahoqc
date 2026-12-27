@@ -2,6 +2,7 @@
 // SCF records with unit overlap. The components of the fixture are exact solutions of the
 // equation between determinants, tools/reference/rohf-mp2-test-values.py. Budgets, cases and
 // limits: docs/verification/mp2.md, "ROHF energy (M10, part A0): plan".
+#include "builder_check.hpp"
 #include "energy.hpp"
 #include "mahoqc/core/numerical_context.hpp"
 #include "mahoqc/posthf/open_shell.hpp"
@@ -248,7 +249,7 @@ template <RealScalar R> struct Record {
         return {problem, state, options, symmetric ? &adapted : nullptr,
                 symmetric ? &catalogue : nullptr};
     }
-    Mp2Result<R> run(Index core = 0) const { return mp2(ref(), {core}); }
+    Mp2Result<R> run(Index core = 0) const { return test::with_builder(ref(), {core}); }
 };
 
 template <RealScalar R> void rotate(Matrix<R>& c, Index p, Index q) {
@@ -857,6 +858,10 @@ template <RealScalar R> void order() {
     m.repulsion(3, 3, 3, 5, bad); // reduction of beta: f_35
     m.h(4, 4) = m.h(3, 3) - R(1); // gap of alpha
     m.h(5, 5) = m.h(2, 2) - R(1); // and of beta
+    // The memory limit, then the frozen count, before anything of the reference.
+    reject([&] { mp2(m.ref(), {7, 0}); }, "MP2 memory limit out of range", invalid_input,
+           "mp2.memory_mib");
+    reject([&] { m.run(7); }, "MP2 frozen count", invalid_input, "mp2.frozen_core");
     const auto now = [&](std::string_view text) { reject([&] { m.run(1); }, text); };
     now("MP2 achieved energy change=");
     m.state.history.back().energy_change = R(0);
