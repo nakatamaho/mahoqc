@@ -69,7 +69,7 @@ Without symmetry every rank is one. Only `resolved` with rank zero permits an om
 
 [`extrapolation.hpp`](../../modules/scf/include/mahoqc/scf/extrapolation.hpp) has `extrapolate(gram, conditioning_limit, affine_limit)`. The caller scales its vectors and forms the Gram matrix; the function
 owns the division by the largest diagonal, the solve and the tests, and returns the coefficients or the reason of the rejection: `nonpositive_scale`, `nonfinite`, `eigensolver`, `ill_conditioned`, `affine_sum`, `backward_error`,
-tested in this order. The limits of the [M3 policy](scf.md#diis-proposed-numerical-test) are $64e$ and $8\sqrt e$. The order is one to eight; any other shape is `internal_error`. Pruning, the retry, the assembly of the
+tested in this order. The limits of the [M3 policy](scf.md#diis-proposed-numerical-test) are $64e$ and $8\sqrt e$. The order is one to 8 in binary32 and binary64 and one to 30 in wider types ([since 2026-12-28](scf.md#diis-length), before one to eight in all); any other shape is `internal_error`. Pruning, the retry, the assembly of the
 extrapolated vector and its finiteness stay with the caller. A zero Gram matrix is a rejection; the caller recognizes zero vectors before it forms one.
 
 The per-spin core selection serves all three references; for ROHF `cc` and, since M10, [MP2](mp2.md#rohf-energy) pass it the [semicanonical](#reference) orbitals and energies. The rule of [M7](ci.md) for ROHF, a common core of closed orbitals, is not used here. The rectangular transformation of M6 is **not** reused: it takes one coefficient matrix per spin, evaluates scalar dots and
@@ -325,7 +325,7 @@ The solver sees a vector of unique amplitudes, the denominators and the scalar p
 
 **DIIS.** As in [Scuseria, Lee and Schaefer (1986)](../references/bibliography.md#scuseria-1986), Section 2, one vector holds singles and doubles, and the change made by an ordinary iteration is its error; the jump to an extrapolated vector is never an error vector.
 Each corrected vector is paired with its own step. The metric, the start, the handling of the history and the stopping tests are MahoQC choices.
-The history is at most eight pairs, the order for which the [M3 policy](scf.md#diis-proposed-numerical-test) states its limits. The caller owns the scaling of the vectors: it divides all active $\delta t$ by their common largest absolute value and forms the Gram matrix.
+The history is at most eight pairs in every type. The [M3 policy](scf.md#diis-proposed-numerical-test) states its limits for this order; the [longer history of the SCF](scf.md#diis-length) in wide types is not used here. The caller owns the scaling of the vectors: it divides all active $\delta t$ by their common largest absolute value and forms the Gram matrix.
 If all are zero, only the newest pair is kept and the plain step is taken. The shared solver owns the scaling of the Gram matrix by its largest diagonal and the tests of the spectrum, the affine sum and the backward error. On a rejection, or if the extrapolated vector is not finite, the caller
 drops the oldest pair, rescales the rest and tries again; with one pair left it takes the plain step. An invalid argument of the eigensolver is `internal_error`. A numerical DIIS rejection is not a run failure.
 

@@ -228,18 +228,21 @@ Neither aufbau nor a small commutator certifies a minimum.
 For each spin/block use the common retained coordinate frame. The combined
 UHF error is the concatenation in alpha, beta order, with a single set of
 coefficients for the two physical Focks. For ROHF store the physical Roothaan
-operator and its spin-summed commutator. Limit history to eight and evict the
-oldest pair first. At iteration 2 or later, with at least two pairs:
+operator and its spin-summed commutator. The history holds at most 8 pairs, and in types
+with more than 53 bits at most 30 while the residual is below a gate
+([rule and reasons](#diis-length)); evict the oldest pairs first. At iteration 2 or later,
+with at least two pairs:
 
 - Divide entries by the common largest absolute active error, without forming
-  its reciprocal. If all errors are zero, prune all but the newest pair and
+  its reciprocal, once for each error and not again for each product. If all errors are zero, prune all but the newest pair and
   take a plain step. Otherwise form the Gram matrix and divide it by its
   largest diagonal. Positive common rescaling does not change the minimizer.
 - Let $A$ and $b$ be the scaled bordered matrix and right-hand side of
   [`DII-EQ-002`](../formulation/scf/hartree-fock.md#dii-eq-002). Keep a copy
   of $A$ for the residual check. Use `symmetric_eigen`; reject a min/max
   absolute eigenvalue ratio at or below $64e$. This has a rounding margin
-  for a matrix of order at most nine and needs no new condition estimator.
+  for a matrix of order at most 31 ([below](#diis-limits)) and needs no new
+  condition estimator.
   A singular Gram block alone is not a rejection. For an accepted spectrum,
   solve in the eigenbasis using the signed eigenvalues and rotate back.
 - Let $z$ contain the coefficients and the multiplier. Require finite $z$,
@@ -264,7 +267,95 @@ The bordered system for a given Gram matrix is public in
 It owns the division by the largest diagonal, the solve and the spectrum,
 affine and residual checks. The SCF caller owns the common scaling of the
 errors, the Gram matrix, the limits, the trial Fock with its finiteness check
-and the pruning.
+and the pruning. The largest order, 8 or 30 by type, is defined there and nowhere
+else, in `largest_extrapolation<Real>()`; `extrapolate` refuses a larger one with
+`internal_error`. Which limit the history of the SCF has in a step is decided in one place too,
+`detail::history_limit` in [`scf.cpp`](../../modules/scf/src/scf.cpp). The solver of `cc` keeps
+[its own limit](cc.md#solver) of eight.
+
+<a id="diis-length"></a>
+#### Length of the history
+
+Until 2026-12-28 the limit was eight pairs in every type. Since then it is 30 in types with more than 53 bits by owner decision, narrowed by a [gate](#diis-decisions):
+
+*Rule.* Let $g=8e_{64}^{3/4}=2^{-36}\approx1.46\cdot10^{-11}$ hartree, the [default threshold](#thresholds) of the
+orbital gradient in binary64, whatever the type of the run. At every step the limit is
+
+- 30 pairs, if the type has more than 53 bits, the largest residual of the current determinant is below $g$, and the threshold
+  `orbital_gradient` of the run is below $g$ as well;
+- 8 pairs in every other case.
+
+After the current pair is stored, the oldest leave until the limit holds. The rule has no memory: if the residual rises above $g$ again,
+the limit is eight pairs again, and up to 23 leave in one step (`diis_evicted`). A long history can then never act above the gate, and no second threshold
+is needed. This is rare: it occurred in 10 of 692 examined runs, all of a set of stretched molecules made for the purpose, in which the occupation changes from step to step;
+keeping the long history there instead made no difference that speaks for it ([record](../verification/scf.md#diis-gate)). A run with a threshold of $g$ or above takes the same steps, bit for bit, as before the
+change, also if its energy threshold asks for steps below $g$. binary32 and binary64 have eight pairs throughout.
+
+*Why more pairs near the solution.* There the iteration is linear in good approximation, $x\to Tx+c$, and DIIS looks for the affine
+combination of the stored errors with the least norm. If the start has excited $n$ distinct modes of $T$, the errors lie in a space of dimension $n$. As long as every
+step adds an independent direction and the bordered system can be solved in the type, $n+1$ pairs span this space, a combination vanishes, and the
+linear iteration ends. With fewer pairs it goes on, in the runs examined with a nearly constant factor for each step, so that the number of steps grows with the digits asked
+for. This is an argument for the ideal linear model and no theorem about a history from which old pairs are dropped:
+
+- *It can fail.* For $T=\mathrm{diag}(5/4,-5/4)$ and the first error $(3,1)$ the least combination of the first two errors is the first error itself. The step
+  adds no direction, the oldest pairs are pruned, and the same happens again: the iteration diverges for every limit, although $n+1=3$ and $1-T$ is regular. From $(3,2)$ it ends after three steps.
+- *Fewer can be enough,* if modes lie close together or have small amplitudes: below the threshold of convergence a mode costs nothing.
+
+[Pulay (1980)](../references/bibliography.md#pulay-1980) motivates the method in this way: pp. 395–396, Eqs. (7) and (8), write the plain iteration with the powers of its
+matrix and compare DIIS with a least-squares polynomial over the spectrum. He also says there that the method is meant for high convergence and is of little use
+for the first approach to it, which is the reason for a gate.
+$n$ is at most the number of rotations between occupation classes. The default start mostly leaves out the rotations that the symmetry of the molecule
+forbids, also with symmetry off, unless degenerate occupations or rounding break it. A start from the orbitals of a neighboring geometry, as in optimizations and frequencies, does not leave them out.
+
+*Why not from the first step.* Far from the solution the iteration is not linear, and old errors belong to other determinants.
+With 30 pairs from the first step stretched molecules ended in [another state, or not at all](../verification/scf.md#diis-gate), where eight pairs converge:
+water with both bonds near 4 bohr in binary128 $2.0\cdot10^{-3}$ hartree higher and after 54 in place of 21 steps. A shorter limit from the first step is no remedy: 10, 12, 16 and 20 pairs each changed the state or failed in some of these runs.
+With the gate 793 of the 794 measured runs that converge with eight pairs converge to the same state. In the one exception, two oxygen atoms 5 bohr apart, the run hops between determinants with eight pairs too and stops by chance.
+
+*Why this gate.* It is not fitted. A run in a wide type follows the path of eight pairs in its own type down to the residual at which a run in binary64 would stop
+by default; what follows are the digits that binary64 does not have. Other values were not tried. This does not mean that a wide type ends in the state
+of binary64: the paths differ by rounding, which can decide between states far from the solution.
+
+*Why it depends on the type.* A default run in binary64 has no steps below the gate, one in binary32 stops far above it.
+
+*Gain.* Sums of the steps of eleven small molecules at a displaced geometry, from the default start / from the orbitals of the geometry before:
+
+| Pairs | binary128 | 256 bits | 512 bits |
+| --- | ---: | ---: | ---: |
+| 8 | 340 / 441 | 732 / 1028 | 1400 / 2072 |
+| 30 from the first step | 265 / 280 | 400 / 472 | 587 / 780 |
+| 30 below the gate | 268 / 302 | 409 / 492 | 601 / 818 |
+
+With eight pairs and 512 bits OH does not converge within the 200 steps of the default
+from orbitals of a neighboring geometry; now it takes 33 ([record](../verification/scf.md#diis-history)).
+
+*What no source gives.* The value 30 is a calibration on small molecules with
+up to 24 functions, and so is the bound of 53 bits. [Pulay (1982)](../references/bibliography.md#pulay-1982), step 2 of the procedure, omits the oldest equations until
+the condition is acceptable; that is the pruning above, which has not changed. How often it acts before there are 30 pairs depends on the
+case; binary128 mostly converges or prunes before.
+Convergence thresholds, the cap of 200 steps and the numerical conditions have not changed either.
+
+*Convergence is no statement about the state.* A small residual shows a stationary determinant. Which one a run reaches from a given start depends on the
+geometry, the thresholds, the type and the version of the program, with any length of the history.
+
+*Memory.* $K^2$ numbers for each operator and each error, for UHF twice as many: 30 pairs are $60K^2$ numbers,
+or $120K^2$ for UHF, and eight pairs 16 and $32K^2$. While a trial is formed there is a scaled copy of the errors, which makes $90K^2$ and $180K^2$, or 24 and $48K^2$; the trial itself, the Gram matrix
+and the workspace of the small eigenproblem come on top. The $K^4$ integrals are more from $K=10$ or 14 on. No
+memory limit of an input (`mp2`, `ci`, `cc`) counts the SCF history.
+
+<a id="diis-limits"></a>
+#### Limits for order 31
+
+$64e$ and $8\sqrt e$ were chosen for a bordered matrix $A$ of order nine. They stay for order 31, on the ground of a [measurement](../verification/scf.md#diis-limits-measured) and not of a bound:
+
+- *Condition.* The computed eigenvalues differed from those with 512 bits by at most about $\delta=5.4e\,\lvert\lambda\rvert_{\max}$ for order 9 and about $10e\,\lvert\lambda\rvert_{\max}$
+  for larger ones. An accepted matrix has a computed eigenvalue of smallest magnitude $s>64e\,\lvert\lambda\rvert_{\max}$. If its error is no larger than $\delta$, the exact one is not zero,
+  and the relative error against the exact one is at most $\delta/(s-\delta)$, for $\delta=10e\,\lvert\lambda\rvert_{\max}$ that is 10/54.
+  The measurement compares eigenvalues, not the backward error of the eigensolver; general bounds of it grow with the order and are pessimistic.
+- *Backward error* of the solution, a separate test: at most $8e$ was seen, for order 9 as for order 31. No solution was refused by this test or by that of the affine sum.
+- *What the limits do not cover* is the rounding of the scalar products in the Gram matrix, for order nine as well. Its size depends on the errors and on the order of their elements; if exact errors
+  give a singular system, the rounded Gram matrix can [pass the test](../verification/scf.md#diis-limits-measured). The coefficients then belong to a slightly different matrix, and the trial is worse than the best one: the affine sum and the finiteness are tested,
+  and convergence is judged on the physical quantities of the next determinant. So this costs steps, and like every other change of a trial it can lead to another state far from the solution.
 
 <a id="input-document-proposed-field-choices"></a>
 <a id="input-document"></a>
@@ -301,8 +392,8 @@ A minimal named-basis input, for example:
 
 The owner set the default iteration cap to 200 on 2026-12-11 after
 [SCF-05 calibration](../verification/scf.md#scf-05-calibration). Inputs may
-override it; the convergence thresholds and eight-vector DIIS limit are
-unchanged.
+override it; the convergence thresholds were not changed with it, nor was the
+[length of the DIIS history](#diis-length) then.
 
 Only the three keys in [Thresholds](#thresholds) and `symmetry_distance` are permitted in
 `numerics.thresholds`; use the shared decimal parsing rules. Preserve the
@@ -452,7 +543,7 @@ for all types. Binary64 and binary32 real quantities use JSON numbers.
 }
 ```
 
-For an outgoing step that appends to eight stored pairs, evicts one, and
+For an outgoing step in binary64 that appends to eight stored pairs, evicts one, and
 prunes two before a successful solve, the counts are `diis_vectors: 6`,
 `diis_evicted: 1`, `diis_pruned: 2`.
 
@@ -547,5 +638,11 @@ final in-class reporting, single basis selector, JSON names/placement and
 errors, restart layout, same-context restrictions, archival and retained-span
 checks, and reproducibility limits were approved by the owner on 2026-12-11.
 The cap of 200 was decided earlier (see [Input document](#input-document)).
+
+<a id="diis-decisions"></a>
+On 2026-12-28 the owner raised the limit of the DIIS history from 8 to
+[30 pairs in types with more than 53 bits](#diis-length); binary32 and binary64 keep 8 and all their bits.
+The gate below which the 30 pairs hold narrows this decision. Claude Opus 5.6, which directs the work, proposed it after the review, and the judge of the change added it
+after [measurements](../verification/scf.md#diis-gate); acceptance by the owner is open.
 Verification choices and precision budgets are recorded in the
 [verification decisions](../verification/scf.md#proposed-decisions).

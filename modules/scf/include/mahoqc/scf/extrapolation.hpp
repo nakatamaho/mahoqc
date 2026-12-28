@@ -23,8 +23,15 @@ template <RealScalar R> struct Extrapolation {
     linalg::Vector<R> coefficients; // oldest first; empty unless accepted
 };
 
-// DII-EQ-002 for a given Gram matrix of one to eight error vectors, of which
-// the lower triangle is read. Divides it by its largest diagonal element,
+// The largest order that `extrapolate` accepts: 30 for types with more than 53 bits,
+// else 8. No other place states it. The DIIS history of the SCF is as long near the
+// solution and holds 8 pairs before. Reasons: docs/design/scf.md, "Length of the history".
+template <RealScalar R> Index largest_extrapolation() {
+    return scalar_traits<R>::precision() > 53 ? 30 : 8;
+}
+
+// DII-EQ-002 for a given Gram matrix of one to largest_extrapolation<R>() error
+// vectors, of which the lower triangle is read. Divides it by its largest diagonal element,
 // solves the bordered system in its eigenbasis and tests the solution. The
 // caller scales its vectors, supplies the limits and decides what follows a
 // rejection. Contract: docs/design/cc.md, "Neutral interfaces".

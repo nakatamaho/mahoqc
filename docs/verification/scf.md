@@ -5,7 +5,7 @@ DIIS), [part B](#implementation-record-part-b) (UHF), and
 [part C](#implementation-record-part-c) (ROHF), and
 [part D](#implementation-record-part-d) (regressions, samples and external
 cross-check). The step between M9 and M10 is at the end: [plan](#metric-step),
-[results](#metric-results) and [closure run](#metric-closure). Keep results of the three verification layers
+[results](#metric-results) and [closure run](#metric-closure). The [length of the DIIS history](#diis-history) (2026-12-28) follows it. Keep results of the three verification layers
 separate, as in [M2](integrals.md). Parts A–C must each verify their formulation
 and implementation before D freezes reference values.
 
@@ -1411,3 +1411,201 @@ Nothing is open for this step.
 Known and not repaired: the budget between types is missed by [three excited roots](#metric-higher-roots); correct runs of very ill-conditioned systems [can be refused](#metric-measured). Documents and code were written, reviewed and judged by AI agents only. No human has read the sources or the derivation.
 
 No other quantum chemistry program's source code was read, run beyond the documented interface, or consulted; nothing was copied or translated; no relevant prior source exposure was identified in this work.
+
+<a id="diis-history"></a>
+## Length of the DIIS history (2026-12-28)
+
+Up to 30 stored pairs in place of 8 in types with more than 53 bits, below a gate of the residual; binary32 and binary64 keep 8 ([rule](../design/scf.md#diis-length)). The number 30 is an owner decision of 2026-12-28; the gate was added after the review. Investigated and written by Pi, Claude Opus 5.6, in two sessions, with 30 pairs from the first step; reviewed by Pi, GPT 6.3 Astra, which found that this [loses convergence or changes the state](#diis-gate) of stretched molecules; judged by Pi, Claude Opus 5.6, in a further session, which added the gate and made all runs of this section again unless a paragraph says otherwise.
+
+### Cause
+
+*Seen in M10, part C.* With 512 bits an SCF from the orbitals of a neighboring point, displaced by $2^{-41}$ bohr, took 121 to 123 steps for water and NH2 (default start: 71 and 73), and OH with UHF did not converge in 200 (default start: 24 or 25).
+
+*Account.* Let $n$ be the number of distinct modes of the linearized iteration that the start excites. In the ideal linear model $n+1$ pairs can end the iteration, if every step adds a direction and the bordered system is solvable; this is [no theorem about the method](../design/scf.md#diis-length). In the runs examined, which start near the solution, fewer pairs gave linear convergence. $n$ was counted from the coupled blocks of the iteration linearized at the solution; the crossover from slow to fast then came where the count puts it (study of 3f92b15 with other limits, from the first step):
+
+| Case, 512 bits, start | $n$ | Steps with $n$ pairs | With $n+1$ |
+| --- | ---: | ---: | ---: |
+| OH, neighbor | 10 | 115 | 24 |
+| Water, default | 8 | 71 | 26 |
+| Water, neighbor | 10 | 68 | 24 |
+| NH2 ROHF, default | 8 | 73 | 27 |
+| NH2 ROHF, neighbor | 14 | 54 | 32 |
+| NH3 STO-3G, neighbor | 15 | 67 | 34 |
+| NH2 UHF, neighbor | 22 | 94 | 48 |
+
+- *Two starts.* The default start has the symmetry of the displaced molecule, so that the other rotations are absent. Orbitals of the center have its old plane or axis. A displacement in the plane or along the bond is not slow: 18 steps for OH in place of 196.
+- *Amplitude.* The review moved H of OH along the bond by a fixed amount and across it by $2^{-q}$ bohr. With $q=8$ the start from the orbitals of the center takes 207 steps with 8 pairs, 93 with 10 and 29 with 11; with $q=300$ 49, 31 and 23; with $q=370$ 21, 22 and 22. The number of rotations is the same: a mode below the threshold costs nothing.
+- *Linear model.* DIIS with eight pairs on the linearized iteration alone takes 124, 121 and 234 steps for water, NH2 and OH; the SCF took 122, 121 and 196. OH is slowest because its determinant is a saddle point for the rotations that enter.
+- *Counterexample* of the review, checked in exact fractions: for $T=\mathrm{diag}(5/4,-5/4)$ and the first error $(3,1)$ DIIS diverges with 3 and with 8 pairs, by 5/4 for every two steps, since the bordered matrix is singular at every third pair. From $(3,2)$ it ends after three steps.
+- *Excluded* in the slow runs of the three small molecules: refused or pruned pairs (none in the slow runs), the limit of the condition number, lost digits in the Gram matrix, the choice of the evicted pair, another form of the error. None of them changed the slow runs by more than a few steps in the good direction.
+- *Results before the change are not wrong.* Convergence is tested on the physical residual; the runs that converged slowly reached the same energies.
+
+<a id="diis-gate"></a>
+### Eight pairs, 30, and 30 below the gate
+
+The same inputs with three versions of the program that differ in the limit only: 8 pairs, 30 from the first step, and 30 below the gate of $2^{-36}$ hartree. Default start and thresholds, symmetry off, limit of 200 steps. "Another state" is an energy that differs by more than $10^{-10}$ hartree. The first five rows are the scans of the review, repeated; the sixth and seventh are the third and fifth with 256 bits, and the last three were added by the judge. The scans hold many stretched molecules on purpose; they say nothing about the frequency of such cases.
+
+| Scan | Pairs of runs | Steps, 8 → 30 | Another state | Lost; gained convergence | Steps, 8 → 30 below the gate | Another state | Lost; gained |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| OH and H4 6-31G, water and NH2 STO-3G, several geometries, binary128 | 33 | 1385 → 1144 | 4 | 0; 0 | 1385 → 1040 | 0 | 0; 0 |
+| The same, 256 bits | 33 | 2283 → 1321 | 2 | 0; 2 | 2283 → 1165 | 0 | 0; 2 |
+| Water STO-3G, H at (1.1, 0.01, $z$) and (-1.2, 0.05, $z+0.15$) bohr, $z$ from 3.1 to 10.0, binary128 | 70 | 3358 → 3618 | 23 | 4; 7 | 3634 → 3452 | 0 | 0; 0 |
+| Five of these, 512 bits | 5 | 241 → 326 | 3 | 0; 0 | 241 → 193 | 0 | 0; 0 |
+| One bond of water or NH2, and O2, N2, C2, STO-3G, 1.6 to 6 bohr, binary128 | 98 | 2120 → 1772 | 2 | 1; 0 | 2232 → 1899 | 0 | 0; 0 |
+| Stretched water, 256 bits | 70 | 3011 → 3079 | 16 | 8; 8 | 3671 → 3163 | 0 | 0; 3 |
+| One bond, 256 bits | 98 | 3644 → 2168 | 1 | 2; 0 | 3993 → 2400 | 0 | 0; 1 |
+| Water, NH2, OH, O2 with one primitive for each shell, 2 to 8 bohr, binary128 | 95 | 3114 → 2888 | 19 | 2; 10 | 3336 → 2573 | 0 | 0; 11 |
+| The same, 256 bits | 95 | 2954 → 2371 | 14 | 6; 12 | 3613 → 2488 | 0 | **1**; 13 |
+| The same, 512 bits | 95 | 2009 → 1870 | 10 | 3; 24 | 2480 → 2029 | 0 | 0; 21 |
+
+Steps are summed over the runs that converge in both versions of a column. Examples in binary128, energies in hartree:
+
+| Input | 8 pairs | 30 from the first step | 30 below the gate |
+| --- | --- | --- | --- |
+| Stretched water, $z=4$ | -74.648589, 21 steps | **-74.646539**, 54 steps | -74.648589, 21 steps |
+| The same, $z=8$ | -74.660531, 32 steps | **not converged** in 200, residual 2.0e-3 | -74.660531, 31 steps |
+| O2, ROHF, triplet, (0.12, 0.005, 6) bohr | -147.466168, 96 steps | **-147.201733**, 52 steps | -147.466168, 96 steps |
+
+- *Lengths in between, from the first step* (runs of the review): water at $z=7.7$ takes another state with 10 pairs and does not converge with 12, 16 and 20; at $z=4$ the state changes with 16; O2 does not converge with 10 and changes the state with 12, 16 and 20.
+- *The exception.* O2, ROHF, one primitive for each shell, (0.12, 0.005, 5) bohr, 256 bits: 53 steps with eight pairs, no convergence in 200 below the gate nor with 30 from the first step. From step 28 the residual is near $10^{-46}$ and the energy changes by $2.4\cdot10^{-5}$ hartree and back: the occupation hops between determinants that are all stationary by symmetry, and at times to one 0.23 hartree higher, with eight pairs as well. That run ends when two steps in a row happen to stay. Its state lies 0.33 hartree above the one that the same molecule reaches in binary128 below the gate.
+- *A residual that rises above the gate again* occurred in 10 of 692 runs with the gate (all scans of the table), all in the last three rows; nine of them do not converge, of which eight do not with eight pairs either. In these ten the variant that keeps its long history above the gate converged in one more case, NH2 at 8 bohr in binary128, and took 146 in place of 142 steps in the other one that converges. In the runs without a rise it is the same. The rule without memory was taken, since it keeps the promise of eight pairs above the gate.
+
+*Runs of the study.* Eleven small molecules at a point displaced in all coordinates by $h$, with 0.001, 0.01 and 0.1 bohr; sums of steps from the default start / from the orbitals of the center, limit of the steps raised to 2000:
+
+| Type | $h$, bohr | 8 pairs | 30 from the first step | 30 below the gate |
+| --- | ---: | ---: | ---: | ---: |
+| binary128 | 0.001 | 335 / 414 | 263 / 266 | 267 / 282 |
+| | 0.01 | 340 / 441 | 265 / 280 | 268 / 302 |
+| | 0.1 | 338 / 446 | 271 / 295 | 274 / 317 |
+| 256 bits | 0.001 | 716 / 1007 | 394 / 470 | 401 / 472 |
+| | 0.01 | 732 / 1028 | 400 / 472 | 409 / 492 |
+| | 0.1 | 716 / 1046 | 411 / 486 | 408 / 516 |
+| 512 bits | 0.001 | 1386 / 2035 | 560 / 776 | 573 / 799 |
+| | 0.01 | 1400 / 2072 | 587 / 780 | 601 / 818 |
+| | 0.1 | 1373 / 2099 | 577 / 794 | 602 / 832 |
+
+Every run converges, all three versions reach the same state from the same start, and below the gate no run takes more than one step more than with eight pairs. With 512 bits, these cases and those of part C of M10 with the tighter thresholds of its energy differences, 29 runs with eight pairs need more than 200 steps, the longest 395; below the gate none does, the longest 183 (NH2, $^2A_1$, UHF, 6-31G).
+
+*Cost.* Fewer steps are not always less time, since the extrapolation of 30 pairs costs more. User time in seconds of whole runs, GCC Release, one thread, three runs each on a shared host:
+
+| Run | 8 pairs | 30 from the first step | 30 below the gate |
+| --- | ---: | ---: | ---: |
+| Water, RHF, cc-pVDZ, binary128 | 3.3 to 3.7 | 3.3 to 3.7 | 3.2 to 3.5 |
+| The same, 256 bits | 18 to 20 | 18 to 20 | 18 to 20 |
+| The same, 512 bits | 36 to 38 | 36 to 37 | 34 to 37 |
+| NH2, UHF, 6-31G, 512 bits, three SCF runs of 717, 424 and 446 steps together | 25 to 29 | 34 to 38 | 33 to 37 |
+
+A trial with a full history whose pairs are all pruned one by one costs 29 small eigenproblems; it took 0.18 s in binary128 and 0.40 s with 512 bits in a measurement of the review with 24 functions and two spins, against 0.02 and 0.04 s if the first solve is accepted. The next step then starts with one pair.
+
+*What the gate does not do.* It does not make a run in a wide type end in the state of binary64: OH with one primitive for each shell at 4.4 bohr ends at -51.5061 hartree in binary128 and at -51.3135 in binary64, both with eight pairs. The first steps differ by rounding.
+
+<a id="diis-limits-measured"></a>
+### Limits for order 31
+
+[`measure_extrapolation`](../../modules/scf/tests/measure_extrapolation.cpp) solves in binary128 and compares with 512 bits: errors with 40 and 600 elements, histories of 2, 8, 16, 24 and 30 pairs, 100 histories for each case (`iteration`: 3 runs of up to 120 steps). The ratio is that of the smallest to the largest magnitude of an eigenvalue. The eigenvalue error is the difference from the eigenvalues that the same Gram matrix has with 512 bits, where it is divided by its largest diagonal element again, relative to the largest one; it includes this division and is not the backward error of the eigensolver. The backward error is that of the solution, known to a factor of two; its upper end is given, and $e/64$ is the smallest value that the search can give. Values in units of $e$, the extreme ones of a family, cut to two or three digits:
+
+| Errors (`FAMILY`) | Solved; refused | Eigenvalues, up to 8 pairs; more | Backward error, up to 8; more | Smallest ratio solved | Largest refused |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Independent random numbers (`random`) | 1000; 0 | 4.8; 10.0 | 8; 8 | 6e30 | |
+| Random, each error shorter than the one before by a factor of 1 to 10 (`falling`) | 4200; 800 | 5.4; 10.0 | 8; 8 | 4130 | 1 |
+| One common error plus a random part of 1 to $10^{-14}$ of its size (`near`) | 8000; 0 | 4.4; 6.2 | 4; 4 | 203 | |
+| Powers of a diagonal matrix with eigenvalues in $[0,1]$, $[-1,1]$ and $[-2,2]$ (`powers`) | 2584; 416 | 4.7; 6.4 | 4; 0.5 | 66 | 47 |
+| In one dimension less than there are pairs, or in two less, where the matrix is singular (`dependent`) | 400; 400 | 4.2; 5.9 | 4; 4 | 9e24 | 0.2 |
+| Those that the method makes on a linear iteration with eigenvalues of $1-T$ from -0.4 to 1.4 (`iteration`) | 1890; 0 | 3.9; 5.6 | 2; 4 | 4e17 | |
+
+- No solution was refused by the tests of the affine sum or of the backward error; every refusal is one of the condition number.
+- The largest difference of an eigenvalue is about $5.4e$ for up to 8 pairs and about $10e$ for more, in units of the largest magnitude; an accepted smallest one is above $64e$ in the same units. If the difference bounds the error, the smallest exact eigenvalue is known to 10/54 of itself.
+- Near the limit (300 matrices each of three families of the review with 30 errors that approach dependence): 681 solved, 219 refused by the condition number, none by another test; the smallest exact ratio solved is $64.2e$, the largest refused $65.1e$.
+- *Loss.* $\lVert\sum c_je_j\rVert^2$ of the computed coefficients minus the least value, square root (not the difference of the two norms), after division by the sum of the coefficients, in parts of the largest error: at most $2\cdot10^{-25}$ for histories of the method itself (`iteration`). It is large where the coefficients are large, of the order of $10^{14}$ in the last cases of `near`: $3\cdot10^{-6}$ with 2, $8\cdot10^{-6}$ with 8 and $1.6\cdot10^{-4}$ with 30 pairs. This comes from the rounding of the Gram matrix, which no limit covers, and is 20 times as large with 30 as with 8 pairs. Such a step is a worse trial.
+- *Rounding of the Gram matrix at a singular system.* The review built 30 errors with an exact affine dependence, two large equal elements and many small ones, of $1.5\cdot2^{-57}$. For 64 and 96 functions, with the large elements first in the sums, the small ones are partly lost, and the rounded matrix passes the test of the condition, though the exact one is singular; with the large ones last it is refused. The solver treats the matrix it gets correctly. For the generator of a trial step this means: the affine sum and the finiteness of the trial are tested, so that the trial is an affine combination of the stored operators, but not the best one. Whether the next determinant is accepted depends on its own residual and energy change, which use neither the Gram matrix nor the coefficients. So such a step can cost steps, or lead elsewhere far from the solution; it cannot make an unconverged determinant look converged. The same can happen with eight pairs. The arithmetic was not changed.
+- *Runs.* In 105,000 bordered systems of the SCF runs of the investigation, five types and up to 30 pairs, the condition number is the only reason of a refusal, and the backward error was at most $2.5e$, and at most $0.9e$ for more than 16 pairs.
+
+This is a measurement on chosen families, no bound. It was made before the gate, which does not touch the solver.
+
+<a id="diis-tests"></a>
+### Tests
+
+| CTest | Content |
+| --- | --- |
+| [`scf-typed`, `scf-mpfr-512`](../../modules/scf/tests/test_scf.cpp) | Pairs with orthogonal errors one by one up to the limit, 8 or 30, eviction of the oldest at the next, fallback to the newest; the limit for residuals and thresholds below, at and above the gate; return from 30 pairs to eight in one step, alone and in a whole run with prescribed orbitals whose residual rises above the gate after twelve pairs; the trial of a full history bit for bit equal to one whose scale is divided out in every product |
+| [`scf-extrapolation`, `scf-extrapolation-512`](../../modules/scf/tests/test_extrapolation.cpp) | [`DII-EQ-002`](../formulation/scf/hartree-fock.md#dii-eq-002) at the largest order: orthogonal errors, for which the sum of the coefficients is tested to $64e$ times the norms too; errors with integer elements, those with each row scaled by half of the factor of the one before, and nearly dependent errors, whose condition number is a factor of 83 (binary32), 89 (binary64) or 267 (wide types) from the limit. The expected coefficients come from two triangular solves in integers and are exact before the last quotient. Errors beyond the limit, and an order of 9 or 31, are refused |
+| [`scf-neighbor-start-pairs-*`](../../modules/scf_gradient/tests/test_neighbor_start.cpp) | NH2, UHF, one primitive for each shell, displaced by up to 0.009 bohr in each coordinate, from the orbitals of the center; the number of pairs, evictions and prunings of every step against the rule, with the gate written as $2^{-36}$ in the test. At most 8 pairs in 23 steps of binary64, 23 in 38 steps of binary128, 26 in 50 with 256 bits, and 30 in 62 with 512, where the oldest leave |
+| `scf-neighbor-start-oh-256`, `-512` (the same file) | OH, UHF, in the same way: fewer than 50 steps with default thresholds and the default limit of 200. It takes 30 and 33. With eight pairs it takes 117 with 256 bits and does not converge in 200 with 512 (222 with a higher limit). The energy equals that of the default start |
+| `scf-neighbor-start-stretched-binary`, `-256`, `-512` (the same file) | Two stretched molecules, one primitive for each shell, from the core Hamiltonian. Water, H at (1.1, 0.01, 4.2) and (-1.2, 0.05, 4.35) bohr: with 30 pairs from the first step it ends $9.7\cdot10^{-4}$ hartree higher after 100 to 103 steps. NH2, UHF, at 3.8 and 3.95: with 30 it does not converge. Both must reach the energy of binary64, follow the rule at every step, and above the gate equal bit for bit a run with a looser threshold, which has eight pairs throughout. They take 24 and 46 steps in binary128, 28 and 55 with 256, 31 and 61 with 512 bits |
+
+The condition numbers in the test of the largest order are eigenvalue ratios from a calculation with 200 digits, rounded up by at most 65 %. The limit of a coefficient is four times this ratio in units of $e$.
+
+**Mutations.** 47 faults, one at a time in a scratch copy, GCC Release with all types; all are found.
+
+| Faults | Found by |
+| --- | --- |
+| Largest order of the wide types 8, 10, 20, 29 or 31; 30 in binary64 or in all types; 7 in the binary types (8) | `scf-typed`, `scf-extrapolation`, both also with 512 bits where wide types are concerned; `scf-neighbor-start-*`, but 29 and 31 only by `pairs-512` |
+| Gate removed, for the residual or for both numbers: 30 pairs from the first step (2) | `scf-typed`, `scf-mpfr-512`, all of `scf-neighbor-start-*`; in the `stretched` runs by the state itself |
+| Gate for the threshold of the run removed (1) | `scf-typed`, `scf-mpfr-512`, `stretched` |
+| Gate $2^{20}$ times as large or as small, twice as large; that of the energy threshold or of the own type in its place (5) | `scf-typed`, `scf-mpfr-512`, `scf-neighbor-start-*` |
+| Each comparison reversed; one of the two enough; a value at the gate taken as below it, for each (5) | `scf-typed`, `scf-mpfr-512`; the last two by these alone |
+| 30 pairs below the gate in the binary types, in the history alone; 7 or 9 pairs above the gate (3) | `scf-typed`; the first by it alone |
+| After a rise only one pair leaves, or the history stays long; the energy threshold or the residual of the first step given to the rule (4) | `scf-typed`, `scf-mpfr-512` for the first two, by them alone; `scf-neighbor-start-*` for the others |
+| History: full one pair early, eight pairs, one more than the extrapolation accepts; the second oldest pair evicted; all dropped when full; eviction not counted (6) | `scf-typed`, `scf-mpfr-512`, `scf-neighbor-start-*` |
+| `extrapolate`: order one too large accepted, order not tested (2) | `scf-extrapolation` |
+| `extrapolate`: condition not tested or its limit 1024 times as large; smallest eigenvalue left out; coefficients from the ninth on wrong by $2^{20}e$, or all 30 by $500e$; Gram elements beyond the sixteenth subdiagonal lost (6) | `scf-extrapolation`; both faults of the coefficients by it alone |
+| Common scale: multiplied by the reciprocal, left out, 16 in its place, that of the newest error alone; two errors exchanged in the products (5) | `scf-typed`, `scf-mpfr-512` |
+
+**Runs** after the last change of the code: all tests of `scf` and of the modules and programs that call it, selected by name (`scf*`, `cc-*`, `ci-*`, `rdm-*`, `mp2-*`, `posthf-*`, `correlated-gradient*`, `response-*`, `rohf-response*`, `optimize-*`, `optimization-*`, `frequencies-*`, the samples and the repository checks); no whole suite and no `regression:*`:
+
+| Build | Passed / run |
+| --- | ---: |
+| GCC Debug with sanitizers, two types | 281/281 |
+| Clang Release, two types | 281/281 |
+| GCC Debug with sanitizers, all types | 488/488 |
+| GCC Release, all types | 488/488 |
+
+No test was skipped, and no compiler gave a warning. `test_scf`, `test_scf_extrapolation` and the binary runs of `test_neighbor_start` pass with the kernels Haswell, Zen, Sandybridge, Nehalem and Prescott in both Release builds, 35 runs. With sanitizers and run alone the new tests take at most 15 s, `pairs-512` 14.2 to 14.4 s in three runs.
+`mp2-gradient-difference-nh2-512`, which had taken [31 to 32 s](mp2-gradients.md#part-c-tests), takes 20 s now.
+
+<a id="diis-previous"></a>
+### Previous against new programs
+
+All programs built from `3f92b15` and from the changed code, GCC Release, one thread: every regression and sample input of M3 to M10 that runs an SCF, 175 inputs, those with an expected error included and the restart sample with its second run. The wide types: binary128 and 256 bits for M3 to M5 and for the later inputs with a stored reference of this type. Compared are the whole JSON output without version, times and data path, and all side-car files byte for byte.
+
+| Type | Runs | Equal | Largest change of a total energy, hartree |
+| --- | ---: | ---: | ---: |
+| binary32 | 175 | 175 | 0 |
+| binary64 | 175 | 175 | 0 |
+| binary128 | 54 | 30 | 9.9e-32 |
+| 256 bits | 53 | 29 | 5.5e-75 |
+| 512 bits (M3 and M4) | 36 | 23 | 7.6e-152 |
+
+- *Steps.* Three inputs take other numbers of steps: water in 6-31G 30, 65 and 128 before and 26, 34 and 44 now, in cc-pVDZ 33, 70 and 138 before and 29, 54 and 98 now, ethylene 23, 47 and 92 before and 17, 20 and 28 now, for the three wide types. The other changed runs take the same steps and differ in the last ones, where nine pairs or more are kept.
+- *Parts of the energy* change more than the total, by up to 1.0e-24, 1.3e-57 and 3.1e-115 hartree, since they are of first order in the residual.
+- *Stored references.* All 197 comparisons of the new outputs with the self references of their type pass, as do those of the old ones. No reference was made again.
+- *Solver of `cc`.* It is the only other user of `extrapolate`. It keeps its limit of eight pairs in every type, and its test refuses nine. All runs of `mahoqc-cc` are among the equal ones, those in binary128 and with 256 bits too.
+
+### Tests of M10, part C
+
+Steps of the SCF at the default start with 512 bits and the thresholds of the energy differences, before and now: water 71 and 27, OH 24 to 25 and 24, NH2 with ROHF 73 and 27 (`mp2-gradient-difference-*`); NH2 with UHF in 6-31G 241 and 150 ($^2B_1$), 237 and 147 ($^2A_1$). NH2 with UHF no longer needs its own limit of 400 steps, which is removed; its six long tests pass with the default of 200. Of the other long tests one of each kind was run, all passed: `slopes` for OH (UHF, both nuclei, 67 to 68 steps), water (one nucleus, 68 to 69) and the cation of H4 (17), `charge` for OH and NH2, `separated` for H2 and H, `singular` for OH, all UHF but NH2 of `charge`.
+The numbers recorded in [part C](mp2-gradients.md#part-c-table) belong to the state before and are not changed.
+
+<a id="diis-higher-state"></a>
+### A higher state from the default start
+
+Not a matter of DIIS: the core Hamiltonian fills other orbitals at another geometry. OH with UHF in 6-31G, binary64, symmetry off, O at (0, 0.125, 0) and H at (0.3125, 0, $z$) bohr, run with `mahoqc-scf`:
+
+| $z$ | Start | Energy, hartree | $\langle S^2\rangle$ | Steps |
+| ---: | --- | ---: | ---: | ---: |
+| 1.875 | core | -75.36172976150 | 0.75474 | 19 |
+| 1.865 | core | -75.36205917652 | 0.75458 | 19 |
+| 1.845 | core | -75.20911263671 | 0.75735 | 21 |
+| 1.775 | core | -75.20687563658 | 0.75647 | 20 |
+| 1.845 | core, species counts of 1.875 in $C_{2v}$ | -75.36259867879 | | 19 |
+| 1.8366715, O moved too: the end of `mahoqc-optimize` from 1.875 | orbitals of the point before | -75.36317747502 | | 9 |
+| The same geometry | core | -75.20777487490 | | 20 |
+
+With symmetry on the first four energies are the same. The higher determinant has its beta hole in an orbital of species $a_1$ and not in one of the $\pi$ pair. In the runs of the study with OH near this geometry the number of pairs had no influence on the state; [elsewhere it has](#diis-gate). A `restart` cannot carry orbitals to another geometry; the manual [says so](../manual/mahoqc-scf.md#higher-state).
+
+### What is not shown
+
+- That $64e$ is enough for every matrix of order 31, and that 30 pairs are enough for every molecule: NH2 with UHF in 6-31G has more rotations than pairs and needs up to 183 steps. Molecules with more than 24 functions were not run with 512 bits.
+- That the gate keeps the state in every case: below it a run is not always close to one solution, as the [exception](#diis-gate) shows. Other values of the gate were not tried.
+- Second-order steps near the solution, which stay [deferred](../design/scf.md#reproducibility-and-deferred-work).
+- A human review. The review and the judgement are those of AI agents. No other quantum chemistry program was opened or run.

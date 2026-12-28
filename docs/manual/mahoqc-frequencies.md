@@ -184,7 +184,8 @@ one atom or below 5 for multiple atoms) gives `numerical_failure`, null.
 ### Details
 
 All $6N$ displaced SCFs start from carried reference orbitals without symmetry
-blocking. The [branch checks](../design/gradients.md#branch-consistency) test
+blocking. This helps them to stay in the state of the reference, which a start from the core Hamiltonian
+[may leave](mahoqc-scf.md#higher-state). The [branch checks](../design/gradients.md#branch-consistency) test
 energy consistency with the gradients and require occupied overlap of at least
 $1/\sqrt2$. These longitudinal tests and finite overlap cannot certify branch
 identity or all mixed derivatives. Mass weighting and removal

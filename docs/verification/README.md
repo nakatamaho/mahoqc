@@ -43,7 +43,7 @@ subset of it there (the integral tests compare every 10th group,
 | [`system.md`](system.md) | Plan (M1): element table, electron counts, nuclear repulsion energy, binary32 adequacy, regression cases |
 | [`basis.md`](basis.md) | Plan (M2): solid harmonics, normalization, orders, basis-set data |
 | [`integrals.md`](integrals.md) | Plan (M2): independent oracles, Boys function references, invariants, precision per scalar type, black-box comparison, regression cases and samples |
-| [`scf.md`](scf.md) | Plan (M3): Hartree–Fock oracles, occupations, DIIS, restart replay, precision calibration and regressions; the metric step between M9 and M10 (2026-12-26) with its [closure run](scf.md#metric-closure) |
+| [`scf.md`](scf.md) | Plan (M3): Hartree–Fock oracles, occupations, DIIS, restart replay, precision calibration and regressions; the metric step between M9 and M10 (2026-12-26) with its [closure run](scf.md#metric-closure); the [length of the DIIS history](scf.md#diis-history) (2026-12-28) |
 | [`symmetry.md`](symmetry.md) | Plan (M4): group certificates, projected geometry, AO actions, constrained SCF and black-box comparison |
 | [`gradients.md`](gradients.md) | M5 plan and records A–E: derivative-integral and gradient oracles, optimization and frequency checks, binary32 measurement, regressions, samples and bounded black-box comparisons |
 | [`mp2.md`](mp2.md) | M6: direct AO and determinant oracles, symmetry blocks, spin energies, regressions and external comparison; plan for ROHF (M10, part A0, proposed) and results of its [first](mp2.md#rohf-step-1-results) and [second step](mp2.md#rohf-step-2-results) |

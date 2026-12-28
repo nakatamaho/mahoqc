@@ -8,6 +8,7 @@
 #include "mahoqc/linalg/backend_control.hpp"
 #include "mahoqc/linalg/metric.hpp"
 #include "mahoqc/linalg/operations.hpp"
+#include "mahoqc/scf/extrapolation.hpp"
 
 #include "../../linalg/tests/weak_orbital.hpp"
 
@@ -209,10 +210,10 @@ template <class Real> void final_class_diagonalization() {
 }
 
 template <class Real> diis_detail::Pair<Real> pair(Real fock, Real error, Index axis = 1) {
-    Matrix<Real> f(5, 5), d(5, 5);
+    Matrix<Real> f(9, 9), d(9, 9);
     f(0, 0) = fock;
-    d(axis % 5, axis / 5) = error;
-    d(axis / 5, axis % 5) = -error;
+    d(axis % 9, axis / 9) = error;
+    d(axis / 9, axis % 9) = -error;
     return {std::move(f), std::move(d)};
 }
 
@@ -221,9 +222,11 @@ template <class Real> void diis() {
     const Real limit = Real(8) * math::sqrt(e);
     std::deque<diis_detail::Pair<Real>> history;
     Iteration<Real> row{};
-    const auto trial = [&](Real f, Real error, Index axis = 1) {
+    // The limit of the history is written here for each type.
+    const Index most = scalar_traits<Real>::precision() > 53 ? 30 : 8;
+    const auto trial = [&](Real f, Real error, Index axis = 1, Index longest = 30) {
         row = {};
-        return diis_detail::trial_fock(history, pair(f, error, axis), e, limit, row)(0, 0);
+        return diis_detail::trial_fock(history, pair(f, error, axis), std::min(longest, most), e, limit, row)(0, 0);
     };
     close(trial(Real(1), Real(1)), Real(1), e);
     check(row.diis_vectors == 1 && row.diis_pruned == 0, "First DIIS step");
@@ -243,14 +246,28 @@ template <class Real> void diis() {
     close(trial(Real(8), Real(0)), Real(8), e);
     check(row.diis_pruned == 1, "Zero-error fallback");
     history.clear();
-    for (Index axis : {1, 2, 3, 4, 7, 8, 9, 13}) { trial(Real(axis), Real(1), axis); }
-    check(row.diis_vectors == 8, "DIIS cap not reached");
-    trial(Real(14), Real(1), 14);
-    check(row.diis_vectors == 8 && row.diis_evicted == 1 && row.diis_pruned == 0 &&
+    // Orthogonal errors of equal length.
+    std::vector<Index> axes;
+    for (Index column = 0; column < 9; ++column) {
+        for (Index line = column + 1; line < 9; ++line) { axes.push_back(9 * column + line); }
+    }
+    const auto axis = [&](Index i) { return axes.at(static_cast<std::size_t>(i)); };
+    for (Index i = 0; i < most; ++i) {
+        trial(Real(i + 1), Real(1), axis(i));
+        check(row.diis_vectors == i + 1 && row.diis_evicted == 0 && row.diis_pruned == 0, "DIIS cap reached early");
+    }
+    trial(Real(most + 1), Real(1), axis(most));
+    check(row.diis_vectors == most && row.diis_evicted == 1 && row.diis_pruned == 0 &&
           history.front().fock(0, 0) == Real(2), "DIIS did not evict oldest");
-    trial(Real(15), Real(1), 14);
-    check(row.diis_vectors == 1 && row.diis_evicted == 1 && row.diis_pruned == 7 &&
-          history.front().fock(0, 0) == Real(15), "DIIS did not retain newest after retries");
+    trial(Real(most + 2), Real(1), axis(most));
+    check(row.diis_vectors == 1 && row.diis_evicted == 1 && row.diis_pruned == most - 1 &&
+          history.front().fock(0, 0) == Real(most + 2), "DIIS did not retain newest after retries");
+    // A lower limit after a long history: the oldest leave until it holds.
+    history.clear();
+    for (Index i = 0; i < most; ++i) { trial(Real(i + 1), Real(1), axis(i)); }
+    trial(Real(most + 1), Real(1), axis(most), 8);
+    check(row.diis_vectors == 8 && row.diis_evicted == most - 7 && row.diis_pruned == 0 &&
+          history.front().fock(0, 0) == Real(most - 6), "DIIS did not return to eight pairs");
 
     // At a moderate near-cancellation the signed coefficients are large and
     // identifiable. The same coefficients would overflow in a scaled Fock.
@@ -278,6 +295,138 @@ template <class Real> void diis() {
     z(2) = -z(0);
     check(diis_detail::affine_ok(z, limit) && diis_detail::backward_error_ok<Real>(a, z, Real(64) * e),
           "Exact bordered solution rejected");
+}
+
+// Eight pairs unless the residual and the threshold of the run are both below 2^-36 hartree, the
+// default threshold of the orbital gradient in binary64, which its rounding moves by a few spacings.
+template <class Real> void history_limit() {
+    const Index most = scalar_traits<Real>::precision() > 53 ? 30 : 8;
+    const Real gate = Real(1) / Real(68719476736), above = gate * (Real(1) + Real(1) / Real(1048576)),
+               below = gate * (Real(1) - Real(1) / Real(1048576));
+    const auto at = [](const Real& residual, const Real& threshold) {
+        return diis_detail::history_limit<Real>(residual, threshold);
+    };
+    check(at(below, below) == most && at(Real(0), Real(gate / Real(1024))) == most, "Limit below the gate");
+    check(at(above, below) == 8 && at(Real(1), below) == 8, "Limit above the gate");
+    check(at(below, above) == 8 && at(Real(0), Real(1)) == 8, "Limit with a loose threshold");
+    // At the gate itself, as the program has it, neither is below it.
+    const Real own = math::convert<Real>(default_options<Binary64>().orbital_gradient);
+    check(at(own, below) == 8 && at(below, own) == 8 && at(below, below) == most, "Limit at the gate");
+}
+
+// The limit in a whole run whose residual rises above the gate again. No interaction, five filled
+// levels at -1 and seven empty ones at 1 hartree: a rotation by t between them has the residual 4t.
+// In place of the trial orbitals the run gets prescribed ones: 12 different rotations by 2^-40, one by
+// 2^-20, five more small ones, and the solution.
+template <class Real> struct Prescribed {
+    static constexpr Index size = 12, filled = 5, rise = 13, last = 19;
+    static inline Index step = 0;
+    static void orbitals(Matrix<Real>& trial, const Matrix<Real>& x) {
+        ++step; // of the evaluation that these orbitals belong to; the first one has the core guess
+        Matrix<Real> c(size, size);
+        for (Index i = 0; i < size; ++i) { c(i, i) = Real(1); }
+        if (step < last) {
+            const Index i = step % filled, a = filled + step % (size - filled);
+            const Real sine = math::integer_power(Real(2), Index(step == rise ? -20 : -40));
+            c(i, i) = c(a, a) = math::sqrt(Real(Real(1) - sine * sine));
+            c(a, i) = sine;
+            c(i, a) = -sine;
+        }
+        linalg::multiply(linalg::Transpose::transpose, linalg::Transpose::none, Real(1), x.view(), c.view(),
+                         Real(0), trial.view());
+    }
+};
+
+template <class Real> void limit_in_a_run() {
+    using Run = Prescribed<Real>;
+    const Index k = Run::size;
+    Matrix<Real> s(k, k), h(k, k), none(k, k);
+    for (Index i = 0; i < k; ++i) {
+        s(i, i) = Real(1);
+        h(i, i) = Real(i < Run::filled ? -1 : 1);
+    }
+    const std::vector<Real> eri(static_cast<std::size_t>(k * k * k * k), Real(0));
+    const ScfProblem<Real> problem{s, h, none, eri, {k, k, k, k}, Run::filled, Run::filled, Real(0)};
+    auto options = default_options<Real>();
+    options.energy_change = options.orbital_gradient = math::integer_power(Real(2), Index(-60));
+    Run::step = 1;
+    const auto result = mahoqc::scf::detail::solve_with_trial_eigen<Real>(problem, options, nullptr, Run::orbitals);
+    check(std::ssize(result.history) == Run::last, "The prescribed run has another length");
+    const Index most = scalar_traits<Real>::precision() > 53 ? 30 : 8;
+    Index held = 0;
+    for (const auto& row : result.history) {
+        if (row.iteration == Run::last) { break; }
+        const bool below = row.iteration != Run::rise;
+        check(row.max_residual > Real(0) || row.iteration == 1, "The prescribed run has no residual");
+        check((row.max_residual < Real(1) / Real(68719476736)) == below, "The prescribed residual");
+        const Index evicted = std::max(Index(0), held + 1 - (below ? most : 8));
+        check(row.diis_evicted == evicted && row.diis_vectors + row.diis_pruned == held + 1 - evicted,
+              "Limit of the history in a run");
+        check(most == 8 || below || evicted == 5, "The residual rose with too few pairs");
+        held = row.diis_vectors;
+    }
+    check(most == 8 || held > 8, "The history did not grow again below the gate");
+}
+
+// The errors are divided by their common largest element once for each error. The trial is, bit for
+// bit, that of a division in every product of two elements, written out here.
+template <class Real> void common_scale() {
+    const Real e = scalar_traits<Real>::epsilon(), limit = Real(8) * math::sqrt(e);
+    const Index rank = 3, columns = 6, count = scalar_traits<Real>::precision() > 53 ? 30 : 8;
+    std::deque<diis_detail::Pair<Real>> pairs;
+    std::vector<Matrix<Real>> fock, error;
+    Matrix<Real> last;
+    for (Index m = 0; m < count; ++m) {
+        Matrix<Real> f(rank, columns), d(rank, columns);
+        for (Index j = 0; j < columns; ++j) {
+            for (Index i = 0; i < rank; ++i) {
+                // Quotients by odd numbers, so that neither they nor their quotients are exact.
+                d(i, j) = Real((7 * i + 5 * j + 3 * m + i * j * m) % 23 - 11) / Real(2 * m + 3 * i + 7);
+            }
+            for (Index i = j % rank; i < rank; ++i) {
+                f(i, j) = Real((5 * i + 3 * j + 11 * m) % 19 - 9) / Real(m + 3);
+                f(j % rank, j - j % rank + i) = f(i, j);
+            }
+        }
+        fock.push_back(f.clone());
+        error.push_back(d.clone());
+        Iteration<Real> row{};
+        last = diis_detail::trial_fock<Real>(pairs, {std::move(f), std::move(d)}, count, e, limit, row);
+        check(row.diis_pruned == 0 || m >= columns * rank, "The test of the common scale lost a pair");
+    }
+    const Index first = count - std::ssize(pairs), kept = std::ssize(pairs);
+    check(kept >= 8, "The test of the common scale has too few pairs");
+    const auto at = [first](const std::vector<Matrix<Real>>& all, Index m) -> const Matrix<Real>& {
+        return all.at(static_cast<std::size_t>(first + m));
+    };
+    Real scale(0);
+    for (Index m = 0; m < kept; ++m) {
+        for (Index j = 0; j < columns; ++j) {
+            for (Index i = 0; i < rank; ++i) { scale = std::max(scale, math::abs(at(error, m)(i, j))); }
+        }
+    }
+    Matrix<Real> gram(kept, kept), wanted(rank, columns);
+    for (Index m = 0; m < kept; ++m) {
+        for (Index n = 0; n <= m; ++n) {
+            Real sum(0);
+            for (Index j = 0; j < columns; ++j) {
+                for (Index i = 0; i < rank; ++i) {
+                    sum += (at(error, m)(i, j) / scale) * (at(error, n)(i, j) / scale);
+                }
+            }
+            gram(m, n) = gram(n, m) = sum;
+        }
+    }
+    const Extrapolation<Real> solved = extrapolate<Real>(gram, Real(64) * e, limit);
+    check(solved.status == ExtrapolationStatus::accepted, "The test of the common scale has no solution");
+    for (Index m = 0; m < kept; ++m) {
+        for (Index j = 0; j < columns; ++j) {
+            for (Index i = 0; i < rank; ++i) { wanted(i, j) += solved.coefficients(m) * at(fock, m)(i, j); }
+        }
+    }
+    for (Index j = 0; j < columns; ++j) {
+        for (Index i = 0; i < rank; ++i) { check(last(i, j) == wanted(i, j), "Common scale changes bits"); }
+    }
 }
 
 template <class Real> void cutoff_model() {
@@ -402,7 +551,7 @@ template <class Real> void unrestricted() {
             error(0, 3) = beta;
             error(1, 2) = -beta;
             Iteration<Real> row{Index(index + 1), Real(0), std::nullopt, Real(0)};
-            const Matrix<Real> mixed = diis_detail::trial_fock<Real>(pairs, {std::move(f), std::move(error)},
+            const Matrix<Real> mixed = diis_detail::trial_fock<Real>(pairs, {std::move(f), std::move(error)}, 8,
                                                       e, Real(8) * math::sqrt(e), row);
             if (index == 1) {
                 check(row.diis_vectors == 2 && row.diis_pruned == 0, "Combined spin DIIS history lost");
@@ -1248,6 +1397,9 @@ template <class Real> void run() {
     orthogonalization_and_energy<Real>();
     final_class_diagonalization<Real>();
     diis<Real>();
+    history_limit<Real>();
+    limit_in_a_run<Real>();
+    common_scale<Real>();
     cutoff_model<Real>();
     unrestricted<Real>();
     restricted_open<Real>();

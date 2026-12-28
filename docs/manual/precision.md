@@ -63,15 +63,16 @@ exceeded its a priori bound; the largest ratio of error to bound was 0.057
 
 RHF water (`regressions/molecules/water.xyz`) in cc-pVDZ, 24 spherical
 functions, symmetry off, default thresholds, one thread, GCC 15.2.0 Release, OpenBLAS 0.3.32, MPLAPACK
-`f1575f6`. Iterations and energies are those of 2026-12-26 on an AMD Ryzen Threadripper 3970X. CPU time and memory are
-older, from 2026-12-14 on an Intel Core i5-9600, at the lowest priority on a shared host; `binary32` then took 10 iterations:
+`f1575f6`. Iterations and energies are those of 2026-12-28 on an AMD Ryzen Threadripper 3970X. CPU time and memory are
+older, from 2026-12-14 on an Intel Core i5-9600, at the lowest priority on a shared host; `binary32` then took 10 iterations, and
+`binary128` and `mpfr` took 33 and 70 with at most 8 stored pairs; now they keep [up to 30 near the solution](mahoqc-scf.md#diis-acceleration):
 
 | Type | Iterations | Total energy (hartree) | User CPU time | Peak memory |
 | --- | ---: | --- | ---: | ---: |
 | `binary32` | 9 | `-7.602668e+01` | 0.42 s | 15 MB |
 | `binary64` | 17 | `-7.602665364775036e+01` | 0.44 s | 16 MB |
-| `binary128` | 33 | `-7.60266536477503512156640730381359310e+01` | 4.3 s | 17 MB |
-| `mpfr` (256 bits) | 70 | `-7.6026653647750351215664073038135803...e+01` (79 digits) | 21 s | 40 MB |
+| `binary128` | 29 | `-7.60266536477503512156640730381359310e+01` | 4.3 s | 17 MB |
+| `mpfr` (256 bits) | 54 | `-7.6026653647750351215664073038135803...e+01` (79 digits) | 21 s | 40 MB |
 
 The tighter defaults of the wider types need more iterations, and each
 operation is slower: software `binary128` and `mpfr` cost one to two orders

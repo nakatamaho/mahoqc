@@ -117,6 +117,34 @@ can select different spaces for alpha and beta even at equal totals
 A common core operator alone guarantees neither a restricted solution nor a
 spin eigenstate, and the guess need not find the lowest-energy solution.
 
+<a id="higher-state"></a>
+**A higher state after a small displacement.** The start from the core Hamiltonian is made anew at every geometry, and which
+orbitals it fills can change from one geometry to the next. An example is OH with UHF in 6-31G: the [minimal input](#input) with this geometry in bohr, multiplicity 2, `method.name` `uhf`,
+`basis.name` `6-31g`, `binary64` and symmetry off: O at (0, 0.125, 0), H at (0.3125, 0, $z$).
+
+| $z$ | Start | Total energy (hartree) |
+| ---: | --- | ---: |
+| 1.875 | core | -75.3617298 |
+| 1.845 | core | **-75.2091126** |
+| 1.845 | core, with `symmetry` as below | -75.3625987 |
+
+Here $z$ is a coordinate, not the bond length. After a displacement of 0.03 bohr the program converges 0.153 hartree higher, with the hole in a $\sigma$ instead of a $\pi$ orbital.
+There is no warning. Symmetry on without further keys gives the same two energies; only the occupations in the output differ then. Convergence means that the determinant is stationary to the thresholds;
+it is no statement about which state it is. What helps:
+
+- *Compare the Hartree–Fock energies* of neighboring geometries. A small displacement changes the energy of one state little, so that a jump is a sign of another state. It is no proof, and a smooth curve is none either: compare the occupations and, for UHF, $\langle S^2\rangle$ too.
+- *Give the occupations* of the wanted state. Run the point with the lower energy again with symmetry on and the subgroup that both points have; with symmetry off
+  `results.symmetry.occupations` is `null`. Copy its counts into the input of the other point, here:
+  `"symmetry": {"subgroup": "C2v", "occupations": [{"species": "R1.2", "alpha": 1, "beta": 1}, {"species": "R1.3", "alpha": 1, "beta": 0}, {"species": "R1.4", "alpha": 3, "beta": 3}]}`
+  ([Symmetry](symmetry.md#fixed-occupations)).
+- *Start from the orbitals of the neighboring geometry.* [`mahoqc-optimize`](mahoqc-optimize.md) and [`mahoqc-frequencies`](mahoqc-frequencies.md) do this by themselves
+  from their second point on. It helps to follow a state but does not guarantee it. `mahoqc-scf` cannot: a restart needs [the same positions](#guess-and-restart).
+
+So the final energy of an optimization can be lower than that of a new `mahoqc-scf` run at the same final geometry. The optimization of OH from $z=1.875$ ends at
+-75.3631775 hartree, and `mahoqc-scf` from the core Hamiltonian at its `final_geometry` gives -75.2077749 ([record](../verification/scf.md#diis-higher-state)).
+Another scalar type or another version of the program can also lead to another state from the same input, above all for stretched bonds and open shells, since the first steps
+differ by rounding: compare the energies and occupations after such a change too.
+
 `{"kind": "restart", "file": "previous.json"}` starts from the final occupied
 orbitals of a successful version-3 `mahoqc-scf` output. An output of
 [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#guess-and-restart) is refused
@@ -365,7 +393,7 @@ For an odd electron count a singlet already fails the parity rule of
 | All | Real orbitals only; full $K^4$ ERI tensor in memory; no level shift, damping, fractional occupation, stability analysis or second-order SCF. A converged result is a stationary point, not a certified minimum. At a degeneracy across occupation classes the selected determinant may depend on the eigensolver |
 | `binary32` | Converges to the default thresholds above (about $5 \times 10^{-5}$ hartree); total energies agree with binary64 to better than $5 \times 10^{-7}$ relative (up to $4 \times 10^{-5}$ hartree) on the M3 regression cases ([cross-type comparison](../verification/scf.md#cross-type-comparison)) |
 | `binary64` | The production type |
-| `binary128`, `mpfr` | Tight defaults need more iterations: RHF water/cc-pVDZ took 9, 17, 33 and 70 iterations in `binary32`, `binary64`, `binary128` and `mpfr` (256 bits) ([Precision](precision.md#cost)) |
+| `binary128`, `mpfr` | Tight defaults need more iterations: RHF water/cc-pVDZ took 9, 17, 29 and 54 iterations in `binary32`, `binary64`, `binary128` and `mpfr` (256 bits) ([Precision](precision.md#cost)) |
 
 <a id="examples"></a>
 ## Examples
@@ -525,12 +553,18 @@ eigenvalues are reported as orbital energies with the label
 
 ### Details
 
-From iteration 2 the next trial Fock operator is the DIIS extrapolation of up
-to eight stored (Fock, residual) pairs in the fixed orthogonal frame; UHF uses
+From iteration 2 the next trial Fock operator is the DIIS extrapolation of
+up to 8 stored (Fock, residual) pairs in the fixed orthogonal frame. In `binary128` and `mpfr` it uses up to 30 while `max_residual` and the threshold `orbital_gradient` are both below
+$2^{-36}\approx1.46\cdot10^{-11}$ hartree, the default threshold of `binary64`, so that a long history helps with the last digits only
+(8 pairs throughout until 2026-12-28; [reasons](../design/scf.md#diis-length)). There is no input key for this number. UHF uses
 one set of coefficients for both spins. On ill conditioning, inaccuracy or
 `numerical_failure` of the bordered DIIS solve, the run drops the oldest
 pair and retries; with one pair left it takes a plain step. `diis_vectors`, `diis_evicted` and `diis_pruned` in each iteration
-row report this. No damping or level shift is applied.
+row report this; `diis_evicted` is above 1 when the residual rises above this value again. No damping or level shift is applied.
+
+The 30 pairs take $60K^2$ numbers for $K$ functions and $120K^2$ for UHF, half as much again for a scaled copy while a trial is formed.
+With few functions they make a run somewhat slower for each step; the gain is convergence within
+`max_iterations`, mostly with 512 bits and in the later points of an optimization or of a frequency calculation.
 
 ### Derivation
 

@@ -412,6 +412,8 @@ jobs:
             --require sample:sym-rohf-oxygen-counts
             --require sample:sym-uhf-oh-off
             --require scf-typed
+            --require scf-extrapolation
+            --require scf-neighbor-start-pairs-binary
             --require symbolic-rhf
             --require symbolic-uhf
             --require symbolic-rohf
@@ -800,6 +802,14 @@ jobs:
           --require mp2-gradient-pairs-nh2
           --require mp2-gradient-slopes-he
           --require mp2-gradient-cases
+          --require scf-extrapolation-512
+          --require scf-neighbor-start-pairs-256
+          --require scf-neighbor-start-pairs-512
+          --require scf-neighbor-start-oh-256
+          --require scf-neighbor-start-oh-512
+          --require scf-neighbor-start-stretched-binary
+          --require scf-neighbor-start-stretched-256
+          --require scf-neighbor-start-stretched-512
           --require cc-rohf-mp2-binary128
           --require cc-rohf-mp2-mpfr
           --require regression:mp2-rohf-li:binary128
