@@ -1,6 +1,7 @@
 # NH2, CCSD(T) from an ROHF reference
 
-The same molecule as in the [UHF sample](../cc-nh2-uhf/README.md) with `"name": "rohf"`.
+The same molecule as in the [UHF sample](../cc-nh2-uhf/README.md) with `"name": "rohf"`,
+also in the state ${}^2A_1$, 0.07 hartree above the ground state ${}^2B_1$ ([why](../cc-nh2-uhf/README.md)).
 
 Run in a writable copy with the executables on `PATH`:
 

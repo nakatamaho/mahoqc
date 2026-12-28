@@ -4,11 +4,8 @@
 // molecules, and one component for each reference against differences of energies, RSP-EQ-020.
 // Cases and limits: docs/verification/mp2-gradients.md, "Tests of the gradient" and "Energy
 // differences".
-#include "../mp2_gradient.hpp"
-
-#include "contraction_budget.hpp"
 #include "energy.hpp"
-#include "gradient_molecule.hpp"
+#include "mp2_gradient_points.hpp"
 
 #include "mahoqc/core/numerical_context.hpp"
 
@@ -59,8 +56,7 @@ mahoqc::Index NAME(__wrap_, MEMORY_BYTES)(mahoqc::Index mib) {
 namespace {
 using namespace mahoqc;
 using namespace mahoqc::app;
-using namespace mahoqc::scf_gradient::test;
-using linalg::Matrix;
+using namespace mahoqc::app::test;
 using posthf::test::same_matrix;
 using posthf::test::Shares;
 using enum ErrorKind;
@@ -78,51 +74,6 @@ void reject(F&& f, std::string_view text, ErrorKind kind, std::string_view locat
         return;
     }
     check(false, "not refused: " + std::string(text));
-}
-
-template <RealScalar R> Mp2GradientPoint<R> view(const Point<R>& p) {
-    return {p.gradient, p.options, p.reduction, p.adaptation(),
-            p.catalogue ? &*p.catalogue : nullptr};
-}
-template <RealScalar R> Mp2GradientOptions<R> with(Index core, Index mib = 512) {
-    Mp2GradientOptions<R> o;
-    o.frozen_core = core;
-    o.memory_mib = mib;
-    return o;
-}
-// A few digits; the numbers of the wide types are too small for a narrow one.
-template <RealScalar R> std::string text(const R& x) {
-    const std::string all = format_decimal(x);
-    const std::size_t exponent = all.find('e');
-    return all.substr(0, std::min<std::size_t>(exponent, x < R(0) ? 6 : 5)) +
-           (exponent == std::string::npos ? "" : all.substr(exponent));
-}
-template <RealScalar R> R largest(const Matrix<R>& a) {
-    R m(0);
-    for (Index q = 0; q < a.columns(); ++q)
-        for (Index p = 0; p < a.rows(); ++p)
-            m = math::max(m, R(math::abs(a(p, q))));
-    return m;
-}
-
-// What a run contracts, for the scales.
-template <RealScalar R>
-Given given_of(const Mp2GradientRun<R>& run, const posthf::SpinReference<R>& reference,
-               const posthf::Mp2Densities<R>& t) {
-    Given x;
-    const bool closed = run.response.spin_summed;
-    for (std::size_t s = 0; s < 2; ++s) {
-        const std::size_t from = closed ? 0 : s;
-        x.p[s] = table<R>(reference.spins[from].density);
-        x.f[s] = table<R>(reference.spins[from].fock_ao);
-        x.d[s] =
-            scaled(table<R>(run.response.relaxed_ao[from]), closed ? Real64(1) / 2 : Real64(1));
-    }
-    x.omega_correlation = table<R>(run.response.energy_weighted_correlation);
-    if (run.response.truncation_correlation)
-        x.modes_correlation = table<R>(*run.response.truncation_correlation);
-    x.amplitudes = amplitude_sizes(reference, t);
-    return x;
 }
 
 // Every molecule with and without a core: the parts against the functions that make them, bit for
@@ -157,8 +108,8 @@ void molecule(Shares<R>& shares, const Recipe& recipe, const Point<R>& p,
 
     const auto kept =
         posthf::mp2_densities<R>(run.reference, p.problem, {posthf::KeptAmplitudes::active, 512});
-    const Terms scale =
-        given_scales<R>(source, p.molecule, given_of(run, run.reference, kept), Modes(p.reduction));
+    const Terms scale = given_scales<R>(
+        source, p.molecule, given_of(run.response, run.reference, kept), Modes(p.reduction));
     for (std::size_t t = 0; t < 10; ++t)
         for (Index d = 0; d < 3; ++d) {
             R force(0), bound(0);
@@ -425,6 +376,52 @@ template <RealScalar R> void residual_handed_on() {
     check(warned(R(0)) && !warned(R(100)), "the residual of the response is not handed on");
 }
 
+// The response is linear in D(0) and Theta. Both smaller by a power of two, with a threshold that
+// is smaller by the same factor, give the same steps and the same bits, smaller by this factor: no
+// element of D, of the energy-weighted density or of the matrix of the dropped modes is left out
+// for its size.
+template <RealScalar R> void small_densities() {
+    // In binary32 a smaller factor would leave the normal numbers.
+    const R factor =
+        math::integer_power(R(2), Index(scalar_traits<R>::precision() < 53 ? -40 : -200));
+    for (const Recipe& recipe : {water(), amidogen(rohf), hydrogens(uhf)}) {
+        const Point<R> p(recipe);
+        const auto reference = posthf::make_spin_reference<R>(
+            {p.problem, p.result, p.options, nullptr, nullptr}, Index(0));
+        auto mp2 = posthf::mp2_densities<R>(reference, p.problem);
+        const auto defaults = with<R>(0);
+        const auto run = [&](const R& threshold) {
+            return response_gradient::relaxed_densities<R>(
+                response_view(reference), response_view(mp2), p.problem, p.reduction, nullptr,
+                {threshold, defaults.response_iterations, false});
+        };
+        const auto whole = run(defaults.response_threshold);
+        for (auto* list : {&mp2.correction, &mp2.theta})
+            for (Matrix<R>& m : *list)
+                for (Index q = 0; q < m.columns(); ++q)
+                    for (Index i = 0; i < m.rows(); ++i)
+                        m(i, q) *= factor;
+        const response_gradient::RelaxedDensities<R> little =
+            run(factor * defaults.response_threshold);
+        const auto same_but_scaled = [&](const Matrix<R>& a, const Matrix<R>& b, const char* what) {
+            for (Index q = 0; q < a.columns(); ++q)
+                for (Index i = 0; i < a.rows(); ++i)
+                    check(b(i, q) == factor * a(i, q),
+                          recipe.name + ": small densities, " + std::string(what));
+        };
+        for (std::size_t at = 0; at < whole.relaxed_ao.size(); ++at)
+            same_but_scaled(whole.relaxed_ao[at], little.relaxed_ao[at], "D");
+        same_but_scaled(whole.energy_weighted_correlation, little.energy_weighted_correlation,
+                        "energy-weighted density");
+        check(whole.truncation_correlation.has_value() == !recipe.cutoff.empty() &&
+                  little.truncation_correlation.has_value() == !recipe.cutoff.empty(),
+              recipe.name + ": the matrix of the dropped modes");
+        if (whole.truncation_correlation)
+            same_but_scaled(*whole.truncation_correlation, *little.truncation_correlation,
+                            "matrix of the dropped modes");
+    }
+}
+
 Recipe beryllium(scf::Method method) {
     const std::vector<std::string> e{"Be", "H"};
     return {"BeH", e, {{"0", "0.125", "0"}, {"0.25", "0", "2.5"}}, small_shells(e), method, 0, 1};
@@ -541,7 +538,7 @@ template <RealScalar R> void frozen_level() {
     // computed: with these a budget is 10^10 times as wide here and shows nothing.
     const Modes modes(p.reduction);
     const auto limits =
-        given_scales<R>(source, p.molecule, given_of(first, turned, first_mp2), modes);
+        given_scales<R>(source, p.molecule, given_of(first.response, turned, first_mp2), modes);
     auto& set = turned.spins[0];
     const Index n = set.energies.size();
     const R cosine = R(3) / R(5), sine = R(4) / R(5);
@@ -558,7 +555,7 @@ template <RealScalar R> void frozen_level() {
         turn(set.fock(x, q), set.fock(y, q));
     const auto [second, second_mp2] = again(turned);
     const auto other =
-        given_scales<R>(source, p.molecule, given_of(second, turned, second_mp2), modes);
+        given_scales<R>(source, p.molecule, given_of(second.response, turned, second_mp2), modes);
     // The orbitals of the level take part in the relaxed density, and the turn changes their rows.
     R part(0), changed(0);
     for (Index q = 0; q < n; ++q) {
@@ -656,11 +653,7 @@ template <RealScalar R> void invariance(bool tight, const R& limit, const Only& 
 
 // The same determinant with its point group: species, compensated sums, the covariance gate.
 template <RealScalar R> void symmetry_on() {
-    Recipe r = water();
-    r.positions = {{"0", "0", "0.125"}, {"0", "1.4375", "-0.875"}, {"0", "-1.4375", "-0.875"}};
-    Recipe open = amidogen(rohf);
-    open.positions = {{"0", "0", "0.125"}, {"0", "1.5", "-1.125"}, {"0", "-1.5", "-1.125"}};
-    for (const Recipe& recipe : {r, open}) {
+    for (const Recipe& recipe : {symmetric_recipe(rhf), symmetric_recipe(rohf)}) {
         const Point<R> on(recipe, positions<R>(recipe), true);
         Positions<R> projected;
         for (const auto& nucleus : on.molecule.nuclei())
@@ -699,162 +692,6 @@ template <RealScalar R> void symmetry_on() {
     }
 }
 
-// ---- differences of energies ----------------------------------------------------------------
-
-// The energies of a point: the calls of mp2_gradient_run without the contraction, whose derivative
-// integrals would take most of the time.
-template <RealScalar R>
-Mp2GradientRun<R> energies_of(const Point<R>& p, const Mp2GradientOptions<R>& options) {
-    const posthf::Mp2Reference<R> determinant{p.problem, p.result, p.options, nullptr, nullptr};
-    Mp2GradientRun<R> x;
-    x.reference = posthf::make_spin_reference<R>(determinant, options.frozen_core);
-    x.energy = posthf::mp2<R>(determinant, {options.frozen_core, options.memory_mib});
-    x.densities = posthf::mp2_densities<R>(x.reference, p.problem);
-    x.response = response_gradient::relaxed_densities<R>(
-        response_view(x.reference), response_view(x.densities), p.problem, p.reduction, nullptr,
-        {options.response_threshold, options.response_iterations, false});
-    x.corrected_energy = x.energy.total + x.response.energy_correction;
-    return x;
-}
-
-// An upper bound for the square of the largest sine of the angles between the spaces of the columns
-// of a and of b, all in the metric s of the center, in which a is orthonormal: b is normalized in
-// that of its own point and need not be so here. With r = b - a (a^T s b) and g = b^T s b it is
-// tr(r^T s r) over the smallest eigenvalue of g, which is at least 1 - |g - 1|.
-template <RealScalar R>
-R sine_squared(const Matrix<R>& a, const Matrix<R>& b, linalg::ConstMatrixView<R> s) {
-    using enum linalg::Transpose;
-    const auto times = [](linalg::ConstMatrixView<R> x, linalg::ConstMatrixView<R> y, bool turned) {
-        Matrix<R> out(turned ? x.columns() : x.rows(), y.columns());
-        linalg::multiply(turned ? transpose : none, none, R(1), x, y, R(0), out);
-        return out;
-    };
-    const auto defect = [&](const Matrix<R>& x) -> R { // of its orthonormality
-        const Matrix<R> sx = times(s, x, false), g = times(x, sx, true);
-        R sum(0);
-        for (Index q = 0; q < g.columns(); ++q)
-            for (Index p = 0; p < g.rows(); ++p) {
-                const R d = g(p, q) - R(p == q ? 1 : 0);
-                sum += d * d;
-            }
-        return math::sqrt(sum);
-    };
-    check(a.columns() == b.columns(), "spaces of different dimensions");
-    const R own = defect(b);
-    check(defect(a) < parse_decimal<R>("1e-100") && own < R(1) / R(2),
-          "orbitals that are not orthonormal in the metric of the center");
-    const Matrix<R> sb = times(s, b, false), part = times(a, sb, true);
-    Matrix<R> r = b.clone();
-    linalg::multiply(none, none, R(-1), a, part, R(1), r);
-    const Matrix<R> sr = times(s, r, false);
-    R size(0);
-    for (Index q = 0; q < r.columns(); ++q)
-        for (Index p = 0; p < r.rows(); ++p)
-            size += r(p, q) * sr(p, q);
-    return size / (R(1) - own);
-}
-
-// One component against the fourth-order difference with h = 2^-40 and 2^-41 bohr, for E_raw and
-// for E_rc apart.
-template <RealScalar R>
-void differences(const Recipe& recipe, Index core, std::size_t atom, std::size_t direction) {
-    const auto where = positions<R>(recipe);
-    const Point<R> center(recipe, where, false, true);
-    auto options = with<R>(core);
-    options.response_threshold = center.options.orbital_gradient;
-    const auto run = mp2_gradient_run<R>(view(center), options);
-    const auto same = energies_of(center, options);
-    check(same.energy.total == run.energy.total && same.corrected_energy == run.corrected_energy,
-          recipe.name + ": other energies than those of the run");
-    const R half = math::integer_power(R(2), Index(-41)), floor = parse_decimal<R>("1e-100");
-    R correction = math::abs(run.response.energy_correction), size = math::abs(run.energy.total),
-      condition = run.response.measured.coupling, residual = run.response.response.residual;
-    // The torque of the center: no mode is dropped and the functions are solid harmonics.
-    check(run.gradient.diagnostics.torque_rule && center.reduction.dropped.columns() == 0,
-          recipe.name + ": no rule for the torque");
-    R torque(0);
-    for (const R& t : run.gradient.diagnostics.net_torque) {
-        check(math::abs(t) <= floor, recipe.name + ": net torque " + text(t));
-        torque = math::max(torque, R(math::abs(t)));
-    }
-    // The square of the largest sine between the occupied spaces of a point and of the center.
-    R angle(0);
-    std::array<std::array<R, 2>, 9> energies{}; // at -4 .. 4 times h/2
-    for (const int step : {-4, -2, -1, 1, 2, 4}) {
-        auto moved = where;
-        moved[atom][direction] += R(step) * half;
-        const Point<R> p(recipe, moved, false, true);
-        const auto x = energies_of(p, options);
-        energies[static_cast<std::size_t>(step + 4)] = {x.energy.total, x.corrected_energy};
-        correction = math::max(correction, R(math::abs(x.response.energy_correction)));
-        size = math::max(size, R(math::abs(x.energy.total)));
-        condition = math::max(condition, x.response.measured.coupling);
-        residual = math::max(residual, x.response.response.residual);
-        check(p.reduction.dropped.columns() == center.reduction.dropped.columns(),
-              recipe.name + ": another retained space");
-        R apart(0);
-        for (std::size_t s = 0; s < run.reference.spins.size(); ++s) {
-            const auto &a = run.reference.spins[s], &b = x.reference.spins[s];
-            check(a.frozen == b.frozen, recipe.name + ": another frozen set");
-            const auto columns = [](const auto& set, const std::vector<Index>& list) {
-                Matrix<R> c(set.coefficients.rows(), std::ssize(list));
-                for (Index q = 0; q < c.columns(); ++q)
-                    for (Index m = 0; m < c.rows(); ++m)
-                        c(m, q) = set.coefficients(m, list[at(q)]);
-                return c;
-            };
-            for (const bool frozen : {true, false}) {
-                const R sine = sine_squared<R>(columns(a, frozen ? a.frozen : a.active),
-                                               columns(b, frozen ? b.frozen : b.active),
-                                               center.data.one_electron.overlap);
-                check(sine < math::integer_power(R(2), Index(-30)),
-                      recipe.name + ": another occupied space, sine^2 " + text(sine));
-                apart = math::max(apart, sine);
-            }
-        }
-        std::cout << "  at " << step << " h/2: retained " << p.reduction.retained.columns()
-                  << ", frozen " << x.reference.spins[0].frozen.size() << ", r_F "
-                  << text(x.response.measured.coupling) << " s_z "
-                  << text(x.response.response.residual) << ", sine^2 of the occupied spaces "
-                  << text(apart) << '\n';
-        angle = math::max(angle, apart);
-    }
-    const auto difference = [&](std::size_t kind, int width) -> R {
-        const auto at_step = [&](int s) -> const R& {
-            return energies[static_cast<std::size_t>(s + 4)][kind];
-        };
-        return (R(8) * (at_step(width) - at_step(-width)) -
-                (at_step(2 * width) - at_step(-2 * width))) /
-               (R(12 * width) * half);
-    };
-    // The noise of the formula: errors of the energies times 3/2, over h/2.
-    const R e = scalar_traits<R>::epsilon();
-    const R k = math::from_integer<R>(center.problem.overlap.rows());
-    const R from_residual = R(3) / R(2) * correction / half,
-            from_rounding = R(3) / R(2) * R(64) * k * e * size / half;
-    const R analytic = run.gradient.total(static_cast<Index>(direction), static_cast<Index>(atom));
-    std::cout << recipe.name << ", core " << core << ", nucleus " << atom << " direction "
-              << direction << ": " << text(analytic) << " hartree/bohr, correlation part "
-              << text(R(analytic - run.gradient.reference.total(static_cast<Index>(direction),
-                                                                static_cast<Index>(atom))))
-              << "; r_F " << text(condition) << " s_z " << text(residual) << " noise "
-              << text(from_residual) << " and " << text(from_rounding) << "; sine^2 of the spaces "
-              << text(angle) << ", net torque " << text(torque) << '\n';
-    check(from_residual < floor && from_rounding < floor,
-          recipe.name + ": no result, too much noise");
-    std::array<R, 2> slopes{};
-    for (std::size_t kind = 0; kind < 2; ++kind) {
-        const R wide = difference(kind, 2), narrow = difference(kind, 1);
-        slopes[kind] = narrow;
-        const R limit = R(2) * math::abs(R(wide - narrow)) + floor,
-                error = math::abs(R(analytic - narrow));
-        std::cout << "  " << (kind == 0 ? "E_raw" : "E_rc") << ": error " << text(error)
-                  << " limit " << text(limit) << '\n';
-        check(error <= limit, recipe.name + ": the gradient is not the slope of the energy");
-    }
-    std::cout << "  slopes apart by " << text(R(math::abs(R(slopes[0] - slopes[1])))) << '\n';
-}
-
 } // namespace
 
 // Usage: test_mp2_gradient molecules[:rhf|:uhf|:rohf]|limits|frozen|symmetry TYPE
@@ -887,6 +724,8 @@ int main(int argc, char** argv) {
                 planner_inputs<R>();
                 other_reduction<R>();
                 residual_handed_on<R>();
+                if (scalar_traits<R>::precision() < 512) // 512 bits would show nothing more
+                    small_densities<R>();
                 without<R>();
                 return;
             }
@@ -922,14 +761,24 @@ int main(int argc, char** argv) {
         }
 #if defined(MAHOQC_ENABLE_MPFR)
         using R = std::type_identity_t<MultiPrecision>;
+        // One component for each reference, with one frozen orbital.
+        const auto difference = [](Recipe recipe, const Component& component) {
+            // The states: 2Sigma+ for OH, whose hole is in a sigma level with these shells and UHF,
+            // and 2B1 for NH2.
+            if (recipe.elements.size() == 2)
+                recipe.odd = {2, 2};
+            else if (recipe.open == 1)
+                recipe.odd = {1, 0};
+            differences(Center<R>(recipe, {1}), {component});
+        };
         if (mode == "invariance")
             invariance<R>(true, parse_decimal<R>("1e-100"), only);
         else if (mode == "difference-water")
-            differences<R>(water(), 1, 1, 2);
+            difference(water(), {1, 2});
         else if (mode == "difference-oh")
-            differences<R>(hydroxyl(uhf), 1, 1, 0);
+            difference(hydroxyl(uhf), {1, 0});
         else if (mode == "difference-nh2")
-            differences<R>(amidogen(rohf), 1, 0, 1);
+            difference(amidogen(rohf), {0, 1});
         else
             run(std::type_identity<R>{});
 #endif

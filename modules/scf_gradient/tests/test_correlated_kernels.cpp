@@ -292,8 +292,9 @@ template <RealScalar R> void canonical(basis::FunctionKind kind) {
     const auto got =
         seam::contract<R>(determinant, source, seam::overlap_gap<R>(w.reduction, kind), &weights);
     // Weights that are smaller by a power of two give the same bits, smaller by this factor: no
-    // element is left out for its size.
-    const R factor = math::integer_power(R(2), Index(-40));
+    // element is left out for its size. In binary32 a smaller one would leave the normal numbers.
+    const R factor =
+        math::integer_power(R(2), Index(scalar_traits<R>::precision() < 53 ? -40 : -200));
     const auto scale_all = [&](const R& by) {
         for (Matrix<R>* m : {&w.relaxed[0], &w.relaxed[1], &w.omega, &w.modes})
             for (Index q = 0; q < m->columns(); ++q)

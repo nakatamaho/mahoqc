@@ -2,7 +2,7 @@ name: ci
 
 on:
   # A push to main starts nothing. When a part of a milestone is complete, its
-  # last commit is run by hand with `part`: every job but `long`. Closing a
+  # last commit is run by hand with `part`: every job but the two long ones. Closing a
   # milestone takes `all` (owner decision, 2026-12-27).
   workflow_dispatch:
     inputs:
@@ -12,7 +12,7 @@ on:
         options: [part, long, all]
         default: part
   pull_request:
-  # The long checks (job `long` below) also run weekly.
+  # The long checks (jobs `long` and `long-mpfr` below) also run weekly.
   schedule:
     - cron: '23 4 * * 1'
 
@@ -30,15 +30,15 @@ concurrency:
 #
 # The hostile-environment tests set the C locale from LC_ALL=de_DE.UTF-8 and are
 # skipped when the locale is not installed; see docs/verification/README.md.
-# Every job generates the locale and runs the tests through
+# Every test job runs the tests through
 # tools/ci/run-ctest.sh, which fails the job when any test is skipped or when a
-# required test is not registered.
+# required test is not registered, and every one but the two long ones generates the locale.
 #
-# Every job builds the io tests and requires the repository checks
+# Every test job but the two long ones builds the io tests and requires the repository checks
 # (repository-policy), the checks of the regression files and the samples
 # (regression-files, samples-files), and the test of io_check_input on a valid
 # input (io-check-input-valid), so that a configuration that silently drops
-# them, for example one without Python, fails. Every job also requires the
+# them, for example one without Python, fails. The same jobs also require the
 # module tests of basis and integrals and the symbolic verification of M2
 # (symbolic-gaussian-basis, symbolic-boys, symbolic-hermite,
 # symbolic-integrals), and the jobs full and full-release every M2 regression
@@ -61,9 +61,11 @@ concurrency:
 # series, the extended symbolic verification of M7 and M9 and the published
 # energy of Li3 of M10; hours in all) are registered only with
 # -DMAHOQC_ENABLE_LONG_TESTS=ON
-# (docs/verification/README.md, "Test run time"). Only the job `long` sets it. It
-# runs by hand and on the weekly schedule, the other jobs by hand and for pull
-# requests.
+# (docs/verification/README.md, "Test run time"). Only the jobs `long` and `long-mpfr`
+# set it. They run by hand and on the weekly schedule, the other jobs by hand and for
+# pull requests; `mplapack`, which `long-mpfr` needs, runs with either. `long-mpfr` has the
+# scalar type mpfr, builds one program and runs the differences of energies of the MP2
+# gradient with 512 bits (M10, part C).
 
 jobs:
   # binary32 and binary64 with GCC, the default configuration.
@@ -459,8 +461,8 @@ jobs:
   # installation exists for its key. tools/ci/mplapack-cache-key.sh computes the
   # key from every input of the build: the image release, the compilers, CMake,
   # the GMP, MPFR, and MPC packages, and both scripts.
+  # Every event needs it: full and full-release, or long-mpfr.
   mplapack:
-    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.jobs != 'long')
     runs-on: ubuntu-26.04
     timeout-minutes: 180
     outputs:
@@ -793,6 +795,11 @@ jobs:
           --require mp2-gradient-difference-water-512
           --require mp2-gradient-difference-oh-512
           --require mp2-gradient-difference-nh2-512
+          --require mp2-gradient-pairs-closed
+          --require mp2-gradient-pairs-water
+          --require mp2-gradient-pairs-nh2
+          --require mp2-gradient-slopes-he
+          --require mp2-gradient-cases
           --require cc-rohf-mp2-binary128
           --require cc-rohf-mp2-mpfr
           --require regression:mp2-rohf-li:binary128
@@ -908,3 +915,105 @@ jobs:
           --require cc-rohf-mp2-published-li3
           --require rohf-response-li3-binary64
           build -L long
+
+  # The gradient of second order against differences of energies with 512 bits, on every molecule
+  # of the plan (docs/verification/mp2-gradients.md, "Energy differences"). A job of its own, since
+  # these tests need MPLAPACK and an optimized build. The tests are independent and run in parallel.
+  long-mpfr:
+    needs: mplapack
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.jobs != 'part')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 180
+    env:
+      CC: gcc
+      CXX: g++
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install BLAS and LAPACK (ILP64), GMP, MPFR and MPC
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libopenblas64-pthread-dev libgmp-dev libmpfr-dev libmpc-dev
+      - name: Check the cache key against this runner
+        env:
+          EXPECTED_KEY: ${{ needs.mplapack.outputs.cache-key }}
+        run: |
+          key="$(tools/ci/mplapack-cache-key.sh)"
+          if [[ "${key}" != "${EXPECTED_KEY}" ]]; then
+            echo "::error::MPLAPACK cache key of this runner (${key}) differs from the key of the mplapack job (${EXPECTED_KEY})"
+            exit 1
+          fi
+      - name: Restore MPLAPACK
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/mplapack
+          key: ${{ needs.mplapack.outputs.cache-key }}
+          fail-on-cache-miss: true
+      - name: Check MPLAPACK and read its revision
+        id: mplapack
+        run: |
+          tools/ci/build-mplapack.sh --check "${RUNNER_TEMP}/mplapack"
+          revision="$(sed -n 's/^mplapack_commit_short=//p' "${RUNNER_TEMP}/mplapack/share/mplapack/mahoqc-build-manifest")"
+          if [[ -z "${revision}" ]]; then
+            echo "::error::the MPLAPACK build manifest records no revision"
+            exit 1
+          fi
+          echo "revision=${revision}" >> "${GITHUB_OUTPUT}"
+      - name: Configure
+        run: >
+          cmake -S . -B build
+          -DPython3_EXECUTABLE=/usr/bin/python3
+          -DCMAKE_BUILD_TYPE=Release
+          -DMAHOQC_ENABLE_LONG_TESTS=ON
+          -DMAHOQC_ENABLE_BINARY128=ON
+          -DMAHOQC_ENABLE_MPFR=ON
+          -DMAHOQC_MPLAPACK_REVISION=${{ steps.mplapack.outputs.revision }}
+          -DCMAKE_PREFIX_PATH=${{ runner.temp }}/mplapack
+      - name: Build
+        run: cmake --build build --parallel 4 --target test_mp2_gradient_slopes
+      - name: Test
+        run: >
+          tools/ci/run-ctest.sh
+          --require mp2-gradient-slopes-h4
+          --require mp2-gradient-slopes-h4-cation-uhf
+          --require mp2-gradient-slopes-h4-cation-rohf
+          --require mp2-gradient-slopes-li-uhf
+          --require mp2-gradient-slopes-li-rohf
+          --require mp2-gradient-slopes-oh-uhf-0
+          --require mp2-gradient-slopes-oh-uhf-1
+          --require mp2-gradient-slopes-o2-rohf-0
+          --require mp2-gradient-slopes-o2-rohf-1
+          --require mp2-gradient-slopes-water-cartesian-0
+          --require mp2-gradient-slopes-water-cartesian-1
+          --require mp2-gradient-slopes-water-spherical-0
+          --require mp2-gradient-slopes-water-spherical-1
+          --require mp2-gradient-slopes-water-0
+          --require mp2-gradient-slopes-water-1
+          --require mp2-gradient-slopes-water-2
+          --require mp2-gradient-slopes-nh2-uhf-0
+          --require mp2-gradient-slopes-nh2-uhf-1
+          --require mp2-gradient-slopes-nh2-uhf-2
+          --require mp2-gradient-slopes-nh2-uhf-2a1-0
+          --require mp2-gradient-slopes-nh2-uhf-2a1-1
+          --require mp2-gradient-slopes-nh2-uhf-2a1-2
+          --require mp2-gradient-slopes-nh2-rohf-0
+          --require mp2-gradient-slopes-nh2-rohf-1
+          --require mp2-gradient-slopes-nh2-rohf-2
+          --require mp2-gradient-slopes-ch2-rohf-0
+          --require mp2-gradient-slopes-ch2-rohf-1
+          --require mp2-gradient-slopes-ch2-rohf-2
+          --require mp2-gradient-slopes-ammonia-0
+          --require mp2-gradient-slopes-ammonia-1
+          --require mp2-gradient-slopes-ammonia-2
+          --require mp2-gradient-slopes-ammonia-3
+          --require mp2-gradient-charge-water
+          --require mp2-gradient-charge-oh-uhf
+          --require mp2-gradient-charge-nh2-rohf
+          --require mp2-gradient-separated-h2-he
+          --require mp2-gradient-separated-h2-h-uhf
+          --require mp2-gradient-separated-h2-h-rohf
+          --require mp2-gradient-singular-oh-uhf
+          --require mp2-gradient-singular-oh-rohf
+          --require mp2-gradient-singular-ch-rohf
+          build -L long -R ^mp2-gradient- -j 4

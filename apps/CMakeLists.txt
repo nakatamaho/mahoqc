@@ -86,4 +86,58 @@ foreach(type IN LISTS mp2_gradient_types)
         set_tests_properties(${name} PROPERTIES LABELS "M10;scf_gradient;apps")
     endforeach()
 endforeach()
+# The same gradient against differences of energies with 512 bits, on the molecules of the plan
+# (docs/verification/mp2-gradients.md, "Energy differences"). Each case is a test of its own, that of
+# a larger molecule one for each displaced nucleus, so that they can run side by side.
+if(MAHOQC_ENABLE_MPFR)
+    add_executable(test_mp2_gradient_slopes common/tests/test_mp2_gradient_slopes.cpp)
+    # Prints the numbers of the calibrations of part C, for tools/reference/gradient-calibration.py.
+    add_executable(measure_mp2_gradient EXCLUDE_FROM_ALL common/tests/measure_mp2_gradient.cpp)
+    foreach(target IN ITEMS test_mp2_gradient_slopes measure_mp2_gradient)
+        add_dependencies(${target} mahoqc_basis_data)
+        target_include_directories(${target} PRIVATE
+            ${CMAKE_SOURCE_DIR}/modules/scf_gradient/src ${CMAKE_SOURCE_DIR}/modules/scf_gradient/tests
+            ${CMAKE_SOURCE_DIR}/modules/response_gradient/src ${CMAKE_SOURCE_DIR}/modules/response_gradient/tests
+            ${CMAKE_SOURCE_DIR}/modules/posthf/src ${CMAKE_SOURCE_DIR}/modules/posthf/tests)
+        target_link_libraries(${target} PRIVATE
+            mahoqc::posthf mahoqc::response_gradient mahoqc::scf_gradient mahoqc::io mahoqc_warnings)
+    endforeach()
+    set(slopes_data ${CMAKE_BINARY_DIR}/${MAHOQC_BASIS_DATA_INSTALL_DIRECTORY})
+    # MODE CASE, below 30 s with sanitizers.
+    foreach(case IN ITEMS "pairs closed" "pairs water" "pairs nh2" "slopes he")
+        separate_arguments(arguments UNIX_COMMAND "${case}")
+        string(REPLACE " " "-" name "mp2-gradient-${case}")
+        add_test(NAME ${name} COMMAND test_mp2_gradient_slopes ${slopes_data} ${arguments})
+        set_tests_properties(${name} PROPERTIES LABELS "M10;scf_gradient;apps")
+    endforeach()
+    set(cases)
+    foreach(case IN ITEMS h4 h4-cation-uhf h4-cation-rohf li-uhf li-rohf)
+        list(APPEND cases "slopes ${case}")
+    endforeach()
+    foreach(case IN ITEMS oh-uhf o2-rohf water-cartesian water-spherical)
+        list(APPEND cases "slopes:0 ${case}" "slopes:1 ${case}")
+    endforeach()
+    # nh2-uhf-2a1 is a higher state, a saddle point of UHF; that of ROHF is run by hand.
+    foreach(case IN ITEMS water nh2-uhf nh2-rohf nh2-uhf-2a1 ch2-rohf)
+        list(APPEND cases "slopes:0 ${case}" "slopes:1 ${case}" "slopes:2 ${case}")
+    endforeach()
+    list(APPEND cases "slopes:0 ammonia" "slopes:1 ammonia" "slopes:2 ammonia" "slopes:3 ammonia"
+         "charge water" "charge oh-uhf" "charge nh2-rohf"
+         "separated h2-he" "separated h2-h-uhf" "separated h2-h-rohf"
+         "singular oh-uhf" "singular oh-rohf" "singular ch-rohf")
+    # Whether these lists hold every component of the table once.
+    string(REPLACE ";" "," listed "${cases};slopes he")
+    add_test(NAME mp2-gradient-cases COMMAND test_mp2_gradient_slopes ${slopes_data} cases "${listed}")
+    set_tests_properties(mp2-gradient-cases PROPERTIES LABELS "M10;scf_gradient;apps")
+    if(MAHOQC_ENABLE_LONG_TESTS)
+        foreach(case IN LISTS cases)
+            separate_arguments(arguments UNIX_COMMAND "${case}")
+            # The number of the nucleus last: mp2-gradient-slopes-water-0.
+            string(REGEX REPLACE "^slopes:([0-9]) (.+)$" "slopes \\2 \\1" name "${case}")
+            string(REPLACE " " "-" name "mp2-gradient-${name}")
+            add_test(NAME ${name} COMMAND test_mp2_gradient_slopes ${slopes_data} ${arguments})
+            set_tests_properties(${name} PROPERTIES LABELS "M10;scf_gradient;apps;long" TIMEOUT 3600)
+        endforeach()
+    endif()
+endif()
 mahoqc_isolate_directory_tests()
