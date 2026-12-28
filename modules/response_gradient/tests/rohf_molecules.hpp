@@ -179,9 +179,9 @@ template <RealScalar G> struct CommonSpectrum {
     }
 };
 
-// The part of a turn of all orbitals about the z axis that lies in the pairs, C_r^T S T C_p with
-// T x = y, T y = -x for the p functions, whose order is y, z, x (GBS-EQ-008 with m from -1 to 1).
-// For s and p functions on the axis only.
+// The part of an infinitesimal turn of all orbitals about the z axis that lies in the pairs,
+// C_r^T S T C_p with T x = -y, T y = x, T z = 0 for the p functions, whose order is x, z, y
+// (GBS-EQ-012 with m from 1 to -1). For s and p functions on the axis only.
 template <RealScalar G, RealScalar R>
 std::vector<G> axial_turn(const Molecule<R>& m, const CommonDense<G>& dense,
                           linalg::ConstMatrixView<R> common) {
