@@ -61,3 +61,5 @@ stay at this level.
   mapped basis, one-dimensional integrals and Coulomb sum (G1).
 - [`gausslet/product-basis.md`](gausslet/product-basis.md): product basis, one-body matrix and
   two-index interaction in factored form (G2).
+- [`gausslet/gausslet-rhf.md`](gausslet/gausslet-rhf.md): closed-shell energy, Fock action, solution in a
+  trial space, shares of the error (G3).

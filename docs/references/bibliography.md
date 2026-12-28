@@ -78,6 +78,41 @@ error of the diagonal rule, pp. 234101-2 to 3 and Table IV; screening by a refer
 density, Eqs. (1)–(3), a later option. G2: self-interaction and
 diagonal interaction, Eqs. (4)–(6), and the errors of Table I.
 
+<a id="cinal-2020"></a>
+### Cinal — Highly accurate numerical solution of Hartree–Fock equation with pseudospectral method for closed-shell atoms
+
+M. Cinal, *Journal of Mathematical Chemistry* **58**, 1571–1600 (2020).
+DOI [10.1007/s10910-020-01144-z](https://doi.org/10.1007/s10910-020-01144-z), checked against
+Crossref and the title page, which prints it. G3: Table 3, energies of He and Be, comparison only.
+
+<a id="ivanov-1998"></a>
+### Ivanov — Hartree–Fock calculation of the 1s²2s² state of the Be atom in external magnetic fields from γ = 0 up to γ = 1000
+
+M. V. Ivanov, *Physics Letters A* **239**, 72–80 (1998).
+DOI [10.1016/S0375-9601(97)00937-7](https://doi.org/10.1016/S0375-9601(97)00937-7), checked against
+Crossref; authors, title and journal against the title page. G3: Table 1, p. 74, and p. 79, energies of Be, comparison only.
+
+<a id="mitin-2000"></a>
+### Mitin — Exact solution of the Hartree–Fock equation for the H2 molecule in the linear-combination-of-atomic-orbitals approximation
+
+Alexander V. Mitin, *Physical Review A* **62**, 010501 (2000).
+DOI [10.1103/PhysRevA.62.010501](https://doi.org/10.1103/PhysRevA.62.010501), checked against
+Crossref; author, title and journal against the title page. G3: pp. 010501-3 and 010501-4, energies of H2, comparison only.
+
+<a id="laaksonen-1983"></a>
+### Laaksonen, Pyykkö, and Sundholm — Two-dimensional fully numerical solutions of molecular Hartree–Fock equations: LiH and BH
+
+L. Laaksonen, P. Pyykkö, and D. Sundholm, *Chemical Physics Letters* **96**, 1–3 (1983).
+DOI [10.1016/0009-2614(83)80104-3](https://doi.org/10.1016/0009-2614(83)80104-3), checked against
+Crossref; authors, title and journal against the title page. G3: Table 2, p. 2, energy of LiH, comparison only.
+
+<a id="laaksonen-1986"></a>
+### Laaksonen, Pyykkö, and Sundholm — Fully numerical Hartree–Fock methods for molecules
+
+L. Laaksonen, P. Pyykkö, and D. Sundholm, *Computer Physics Reports* **4**, 313–344 (1986).
+DOI [10.1016/0167-7977(86)90021-3](https://doi.org/10.1016/0167-7977(86)90021-3), checked against
+Crossref; authors, title and journal against the title page. G3: Tables 7 and 8, pp. 335 and 336, energies of H2 and LiH, comparison only.
+
 <a id="beylkin-monzon-2005"></a>
 ### Beylkin and Monzón — On approximation of functions by exponential sums
 

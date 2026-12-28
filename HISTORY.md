@@ -139,6 +139,15 @@ belong to G4. Exit review of G2 on 2026-12-27: no scientific fault, corrections 
 [whole suites](docs/verification/gausslet-product.md#whole-suites) passed in all four builds, some tests
 only when repeated after a time limit under load, and the [CI](docs/verification/gausslet-product.md#ci)
 passed with its long checks. G2 accepted by the owner on 2026-12-28 at commit `81a71a3`.
+G3 started on 2026-12-28 with
+[documents on closed-shell Hartree–Fock](docs/notes/gausslet/g3-gausslet-rhf-notes.md), reviewed in
+four rounds and accepted by the owner the same day with
+[nine decisions](docs/notes/gausslet/g3-gausslet-rhf-notes.md#owner-decisions): module `gausslet_scf`
+in layer 3, a growing trial space solved by `scf`, reference energies by two own programs with published
+limits as a further check, margin and spacing added to the basis share, no default threshold and full
+systems in binary64 only, stability and relaxation in test code, one joint row for finer integrals as a
+departure from the rule of one change at a time, exit criteria 6 and 8 as before, and the relaxation as
+an estimate.
 
 ## Milestones
 

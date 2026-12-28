@@ -572,6 +572,15 @@ the weights, $q$ a vector of charges and $y=q/w$; the integer $q$ of the sum app
 labels of primitives and of their products, $m_{\rm c}$ is the cut of the amplitudes. $t_a$ bounds the norm of what it omits in orbital $a$, $\Lambda_{ab}$ the absolute integral of the discarded density and $\Phi_{ab}$ the potential of $|f_af_b|$; $\tilde S^\nu$ and $E^\nu$ are the overlaps of the kept and of the omitted amplitudes. $\delta_{\mathcal S}$ bounds the defect of the metric, while $\delta$ stays the spacing at a nucleus. $\varepsilon_+=\varepsilon_a+\varepsilon_{\rm r}$ is the upper relative error of the stored sum. $\beta$ bounds the error of the one-electron form, and $\eta$, $\eta_{\rm d}$ are distances from a global minimum. A hat marks a computed array, except in $\hat g$ and $\hat P$, which belong to products of primitives.
 $\Delta E_{\rm d}$ is the error of the diagonal rule at fixed orbitals.
 
+<a id="gausslet-rhf-notation"></a>
+## Closed-shell Hartree–Fock with gausslets (G3)
+
+In addition to the notation of G2. $C$ has the occupied orbitals $c_a$ as columns, $q^{ab}$ are their charges on the sites, $n$ the total charges and $D^\sigma$ the density matrix of one spin; $\circ$ is the product element by element and $\varphi=\mathcal Vn$.
+$F_{\rm d}$ and $F$ are energy functionals with and without the diagonal rule, $F_C$ is the Fock operator of $C$. $\epsilon_{ab}$ with two indices is the Fock matrix among the occupied orbitals and $\epsilon_a$ its eigenvalue; $\epsilon$ in a rounding bound stays the unit roundoff. $r_a$ is a residual vector, $\mathcal R$ all of them, $\tau_{\mathcal R}$ their threshold.
+$\mathcal X$ is the matrix of $m$ trial vectors $x_p$ and $Y$ holds coefficients in it, $g_a$ is a new direction, $\tau_a$ its shift. $\Delta=(d_a)$ is a change of the orbitals, $\mathcal H$ the projected derivative of the residual (a quarter of the matrix of the second derivatives) with the smallest eigenvalue $\lambda_1$, $\Pi$ the projector on the empty space.
+$\eta_{\rm c}$ estimates the error of convergence, $u_E$ that of the arrays in the energy, $c$ of an energy its rounding and convergence, $u=u_E+c$, $u_{\mathcal R}$ is the rounding of the residual, $\varrho$ the relaxation, $\varrho_+$ its estimated upper value with $\lambda=\frac12\lambda_1$ in place of $\lambda_1$, $\delta_a$ the change of the residual by the diagonal rule. $F_{1/r}$ is $F$ with the kernel $1/r$. $\Delta E_{\rm b}$ is the proxy for the error of basis and box with the uncertainty $u_{\rm b}$, $\sigma_B$ and $\sigma_\ell$ are changes with the margin and the outer spacing, $E_{\rm ref}$ is a reference energy with the uncertainty $u_{\rm ref}$. $e_a[h]$ is an eigenvalue of $h$.
+In the reference programs $u_a(r)$ is a radial function, $\xi>1$ and $-1<\eta<1$ are the coordinates of two centers ($\eta$ without an index c is no distance from a minimum here), $x=1/\xi$, $v_p$ trial functions of a potential with the matrix $A$ and the moments $b$, $P_l$ Legendre polynomials, $\sigma_l$ and $\Phi_l$ the parts of a density and of its potential, and $Q_{ab}(r)$, $Q_l(\xi)$ charges inside a surface.
+
 <a id="metric-notation"></a>
 ## Rounding errors in the overlap metric
 
@@ -771,6 +780,7 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 - 2026-12-26 (proposed): section [Second-order energy of an ROHF determinant](#m10-notation) for M10, part A0. No equation changes.
 
 - 2026-12-26: section [Product basis of gausslets](#product-gausslet-notation) for G2. No equation changes.
+- 2026-12-28: section [Closed-shell Hartree–Fock with gausslets](#gausslet-rhf-notation) for G3. No equation changes.
 
 - 2026-12-26: section [Rounding errors in the overlap metric](#metric-notation) for the step between M9 and M10. No equation changes.
 - 2026-12-24: section [Coupled cluster](#cc-notation) for M9. No equation changes.
