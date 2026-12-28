@@ -16,3 +16,11 @@ endif()
 target_include_directories(test_gausslet_scf PRIVATE ${CMAKE_SOURCE_DIR}/modules/gausslet/tests
                                                      ${CMAKE_SOURCE_DIR}/modules/gausslet_product/tests)
 target_link_libraries(test_gausslet_scf PRIVATE mahoqc::gausslet_scf mahoqc_warnings)
+
+# Reference energies of the physical problem (part C): route 1 (charges inside a surface) and
+# route 2 (projection of the potential). Nothing of the gausslet line, no common numerical code.
+foreach(route charges projection)
+    add_executable(test_gausslet_reference_${route} tests/test_reference_${route}.cpp)
+    target_link_libraries(test_gausslet_reference_${route} PRIVATE mahoqc::core mahoqc::linalg
+                                                                   mahoqc_warnings)
+endforeach()

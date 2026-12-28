@@ -30,8 +30,8 @@ The energy functional, its derivatives, the method of solution, the error estima
 | --- | --- |
 | [Cinal (2020)](../../references/bibliography.md#cinal-2020) | Table 3: RHF energies of He and Be with 25 digits |
 | [Ivanov (1998)](../../references/bibliography.md#ivanov-1998) | Energies of Be in hartree; p. 73 defines the conditions. Table 1, p. 74, is unrestricted: column (B) with parity, −14.573025(7); column (A) without, −14.573359(6), a lower solution with broken symmetry. A second calculation, p. 79: restricted −14.573025(1), without this condition −14.573353(2). G3 has the restricted symmetric state |
-| [Mitin (2000)](../../references/bibliography.md#mitin-2000) | H2 at 1.4 bohr: p. 010501-3, his own extrapolated energy −1.133629571463 hartree; p. 010501-4, those he quotes from finite-element, −1.1336295717(2), and finite-difference work, −1.1336295715 |
-| [Laaksonen, Pyykkö and Sundholm (1986)](../../references/bibliography.md#laaksonen-1986) | p. 335, Table 7, H2 at 1.4 bohr; p. 336, Table 8, LiH at 3.015 bohr. The last figure given is uncertain |
+| [Mitin (2000)](../../references/bibliography.md#mitin-2000) | H2 at 1.4 bohr: p. 010501-3, his own extrapolated energy −1.133629571463 hartree; p. 010501-4, two values he quotes: finite elements, −1.1336295717(2), his reference 32, and finite differences, extrapolated, −1.1336295715, his references 33 and 31. Parentheses give the uncertainty in the last place |
+| [Laaksonen, Pyykkö and Sundholm (1986)](../../references/bibliography.md#laaksonen-1986) | p. 335, Table 7, H2 at 1.4 bohr; p. 336, Table 8, LiH at 3.015 bohr. The authors flag the final digit of each energy as uncertain, without a bound |
 | [Laaksonen, Pyykkö and Sundholm (1983)](../../references/bibliography.md#laaksonen-1983) | p. 2, Table 2: LiH, −7.987354 hartree, earlier and with fewer digits |
 
 ## Choices and rejected alternatives
@@ -46,7 +46,7 @@ The energy functional, its derivatives, the method of solution, the error estima
 | Relaxation estimated by [`GRH-EQ-108`](../../derivations/gausslet/gausslet-rhf.md#grh-eq-108) from one evaluation of the complete Fock operator | A second self-consistent calculation with complete integrals: about ten such evaluations. No estimate at all: the lower end alone is not shown to be enough |
 | $\lambda_1$ and the relaxation in the tests, not in the library | In the library: no result needs them, and G4 has not asked for them |
 
-*False states.* In [White (2026)](../../references/bibliography.md#white-2026), Table IV, the UHF energy of Cr2 in a basis with added Gaussians falls from 1.889 to 23.44 hartree below the reference when the orbitals relax. If no element of $\mathcal V$ is negative, [`GRH-EQ-105`](../../derivations/gausslet/gausslet-rhf.md#grh-eq-105) gives the energy of independent electrons as a floor. That is no protection against a false state above the floor. The prototype found no negative element in 400 rows for He, which is a screen only.
+*False states.* In [White (2026)](../../references/bibliography.md#white-2026), Table IV, for Cr2 at 3.175 bohr with added Gaussians, the unscreened calculation with $q=5$ and without the Fock correction starts 1.889 hartree below the UHF reference and relaxes to a false state about 23.44 hartree below it. If no element of $\mathcal V$ is negative, [`GRH-EQ-105`](../../derivations/gausslet/gausslet-rhf.md#grh-eq-105) gives the energy of independent electrons as a floor. That is no protection against a false state above the floor. The prototype found no negative element in 400 rows for He, which is a screen only.
 
 <a id="prototype"></a>
 ## Prototype
@@ -187,3 +187,17 @@ The owner accepted the documents with these nine decisions, all as recommended.
 1. `closed_shell_sizes` takes the molecule and the line as further arguments ([design](../../design/gausslet-rhf.md#implementation-b)).
 2. The four systems do not run with sanitizers; the small sets do, and He in full size with few terms.
 3. In binary32 the test of D2 against the dense program is `long` in Debug builds, as already in binary64.
+
+<a id="decisions-c"></a>
+**Part C, accepted with its commit** on 2026-12-29, all as recommended:
+
+1. Gaussian LiH does not run with sanitizers: it needs more than 2.0 GiB there, above the admission of 1.5 GiB, and cannot be divided. It runs in Release.
+2. The error of route 1 is estimated from runs with each parameter changed in both directions and from two runs with all parameters changed together.
+3. The kinetic energies of H2 and LiH are reported without a limit.
+4. $E_{\rm ref}$ of Be stays the value of route 1.
+
+**Decided the same day for finished parts:**
+
+5. The rule of the solver for a rising energy takes the rounding of the energy into account. The reason is a failure in CI in binary32, where the rounding depends on the kernel of the linear algebra library.
+6. The provenance of G2 and G3 names the sessions without a record that all [required documents](../../../AGENTS.md) were read in full. A later session that has read them compares the finished parts with them.
+7. The CI job with all scalar types gets a limit of four hours in place of three.

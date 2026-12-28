@@ -1,6 +1,6 @@
 # Verification of G3: closed-shell Hartree–Fock in the product basis
 
-Plan of 2026-12-28, accepted by the owner the same day ([owner decisions](../notes/gausslet/g3-gausslet-rhf-notes.md#owner-decisions)). Part A is implemented, tested, reviewed and corrected ([record](#part-a-record)); part B is implemented, tested, reviewed and corrected, with a later [list of starts](#be-list) for Be by an owner decision ([record](#part-b-record)); nothing of C to E is implemented. Numbers marked *prototype* come from [private programs](../notes/gausslet/g3-gausslet-rhf-notes.md#prototype) and are planning data.
+Plan of 2026-12-28, accepted by the owner the same day ([owner decisions](../notes/gausslet/g3-gausslet-rhf-notes.md#owner-decisions)). Part A is implemented, tested, reviewed and corrected ([record](#part-a-record)); part B is implemented, tested, reviewed and corrected, with a later [list of starts](#be-list) for Be by an owner decision ([record](#part-b-record)); part C, both routes of the reference energies and the Gaussian rows, is implemented, tested, reviewed, and corrected twice ([review](#c-review)); the reviewer accepted the last corrections and the owner the part ([decisions](../notes/gausslet/g3-gausslet-rhf-notes.md#decisions-c), [record](#part-c-record)); nothing of D and E is implemented. Numbers marked *prototype* come from [private programs](../notes/gausslet/g3-gausslet-rhf-notes.md#prototype) and are planning data.
 [Formulation](../formulation/gausslet/gausslet-rhf.md), [derivations](../derivations/gausslet/gausslet-rhf.md),
 [design](../design/gausslet-rhf.md). The operators are covered by the [record of G2](gausslet-product.md).
 
@@ -156,6 +156,8 @@ The limits are *engineering* ones. $u_{\rm ref}$ is an estimate; the second rout
 | Be | −14.573 023 168 316 40 | the same | $10^{-12}$ | below $10^{-9}$, the last digit kept |
 | H2, 1.4 bohr | −1.133 629 571 5 | finite differences, extrapolated, quoted by [Mitin (2000)](../references/bibliography.md#mitin-2000), p. 010501-4 | $10^{-9}$, which also covers the finite-element value there and Mitin's own on p. 010501-3 | $3\times10^{-11}$ |
 | LiH, 3.015 bohr | −7.987 352 4 | [Laaksonen et al. (1986)](../references/bibliography.md#laaksonen-1986), p. 336, Table 8 | $5\times10^{-7}$, five units of the last figure, which the paper calls uncertain | $2\times10^{-7}$ |
+
+*Note added 2026-12-29, after the [second reading](#c-reading); no number changed.* The allowed differences are margins of G3 for a comparison, not bounds of the papers. Those of He and Be are wider than the rounding of the tabulated totals. That of H2 covers the spread of the quoted values, the uncertainty of the finite-element value included. For LiH it is five units of the last figure, because the authors flag that figure and give no bound.
 
 A disagreement stops the evaluation of the share for this system until it is explained. For Be the state is the symmetric restricted one of Cinal, not the lower unrestricted solution with broken symmetry of [Ivanov (1998)](../references/bibliography.md#ivanov-1998).
 
@@ -622,3 +624,232 @@ After the second look, on `dense`, `free`, `outcomes`, `starts`, `scaled`, `insi
 One remark of the first review was not followed: the counters of the applications stay plain integers, because every count is work that was done and none can reach the range.
 
 *Unchanged numbers* after the first corrections. On `dense`, `free`, `outcomes`, `starts`, `scaled`, `inside`, `start_functions` (binary32 and 64, GCC and Clang; D4 in the wide types too) and all 20 starts of the four systems the old and the new solver give the same bits for every outcome, history, energy, field and orbital. So do all numbers of part A on its groups. Different are the sizes, by the new field and the total, and what the corrections aim at. No human has read the corrections.
+
+<a id="part-c-record"></a>
+## Part C record
+
+2026-12-28 and 29, AI assistance: Pi, Claude Opus 5.6, in two sessions: route 1, common frame and Gaussian rows in the first, route 2 in another one. Pi, GPT 6.3 Astra reviewed both parts and rejected both; Pi, Claude Opus 5.6 judged and corrected them in a third session. The reviewer rejected these corrections too, and they were corrected once more in a fourth session ([below](#c-review)). **Both routes are complete and all rows of the plan are within their limits.** $E_{\rm ref}$ and $u_{\rm ref}$ are [below](#c-reference). The reviewer accepted the last corrections without a finding, and the owner [accepted the part](../notes/gausslet/g3-gausslet-rhf-notes.md#decisions-c) on 2026-12-29; no human has reviewed any of it. A [second reader](#c-reading), also an AI, compared the published numbers with the papers. The CI has not run this part. No size, limit or rule of the [plan](#references) was changed, no gausslet energy was used and no share was formed.
+
+<a id="c-reference"></a>
+**Proposed reference energies**, hartree. All limits here use the $u_{\rm ref}$ of the same run:
+
+| | He | Be | H2 | LiH | Limit |
+| --- | --- | --- | --- | --- | --- |
+| $E_{\rm ref}$, route 1 with the sizes of the plan | −2.8616799956122 | −14.5730231678030 | −1.1336295714684 | −7.9873522372211 | |
+| Route 2 | −2.8616799956119 | −14.5730231683163 | −1.1336295714684 | −7.9873522372330 | |
+| Route 2 less route 1 | $2.9\times10^{-13}$ | $-5.13\times10^{-10}$ | $3\times10^{-14}$ | $-1.19\times10^{-11}$ | $10^{-8}$ |
+| Route 2 less its smaller sizes | $-6.5\times10^{-12}$ | $-6.3\times10^{-12}$ | $-2.0\times10^{-12}$ | $-1.22\times10^{-11}$ | |
+| Route 2, 8 more nodes both ways | $2\times10^{-16}$ | $1.2\times10^{-14}$ | $1.4\times10^{-15}$ | $9\times10^{-15}$ | $10^{-11}$ |
+| Ten times the largest change of route 1 | $8.6\times10^{-12}$ | $1.22\times10^{-7}$ | $1.9\times10^{-13}$ | $4.3\times10^{-9}$ | |
+| $u_{\rm ref}$: sum of the magnitudes in the rows 3, 4 and 6. The row of the nodes is no part of it | $1.54\times10^{-11}$ | $1.225\times10^{-7}$ | $2.2\times10^{-12}$ | $4.34\times10^{-9}$ | $5\times10^{-6}$ |
+| $u_{\rm ref}$ as recorded, rounded up | $1.6\times10^{-11}$ | $1.3\times10^{-7}$ | $3\times10^{-12}$ | $4.4\times10^{-9}$ | |
+| $E_{\rm ref}$ less published; limit | $6\times10^{-15}$; $1.6\times10^{-11}$ | $5.1\times10^{-10}$; $1.2\times10^{-7}$ | $3.2\times10^{-11}$; $1.0\times10^{-9}$ | $1.63\times10^{-7}$; $5.04\times10^{-7}$ | |
+| $2+V/T$, route 1; route 2; limit | $-1.7\times10^{-8}$; $3.0\times10^{-8}$; $4.6\times10^{-6}$ | $-1.1\times10^{-9}$; $1.2\times10^{-8}$; $1.8\times10^{-4}$ | – | – | |
+| Gaussian energy above $E_{\rm ref}$, mEh; lower limit $-(u_{\rm ref}+10^{-8}$ hartree$)$ in mEh | $3.8\times10^{-5}$; $-1.0\times10^{-5}$ | 0.0010; $-1.3\times10^{-4}$ | 0.0048; $-1.0\times10^{-5}$ | 0.0076; $-1.4\times10^{-5}$ | above: 0.02 |
+| Kinetic energy, route 2 less route 1, *reported* | $1.3\times10^{-7}$ | $1.8\times10^{-7}$ | $1.6\times10^{-7}$ | $-6\times10^{-8}$ | none |
+| Occupied levels of both routes, largest difference | $2.2\times10^{-8}$ | $8.7\times10^{-8}$ | $3.5\times10^{-8}$ | $3.0\times10^{-8}$ | $10^{-6}$, *engineering* |
+
+- For Be route 2 is the lower one and lies $1.2\times10^{-13}$ from the published value; route 1, which gives $E_{\rm ref}$ by the rule of the plan, lies $5\times10^{-10}$ above it. $u_{\rm ref}$ covers this 200 times.
+- The kinetic energy has an error of first order in the residual, the total energy one of second order. So kinetic energies of the references are good to some $10^{-7}$ hartree only. For H2 and LiH only this *reported* difference would show a fault in the printed kinetic energy.
+
+<a id="c-accept"></a>
+**Acceptance.** Every run of the three programs, the integrals and `mahoqc-scf` included, leaves a record if it passes its own test, and none if it fails: the output as printed, all arguments or the input document, and the digest of the program file. `accept` reads the records of a system, 18 for He and Be, 24 for H2 and LiH, and evaluates every check of the plan again from the printed numbers: the closed forms and the one-electron energy of both routes with the bits of the solutions, all changes, route 1 against route 2, more nodes, $u_{\rm ref}$, the published number, the virial relation of both routes, and the Gaussian row on both sides, with the $E_{\rm ref}$ and $u_{\rm ref}$ measured there. It uses no earlier verdict. A record that is missing, belongs to another program or other arguments, or fails its own test makes it fail. The digest covers the program file, not the shared libraries of the system, and it does not date a record; a run removes its old record first.
+What `accept` does **not** repeat are tests of the setup and no rows of the plan: the integrals of He and Be by route 1 in binary64, the Gaussian energy against the recorded one, `refusals` and `rules`. A Gaussian energy, or an energy of route 1 with the sizes of the plan, that differs from the recorded one leaves no record, so nothing can be accepted with it. The other three are separate tests: a failure of theirs fails the test run, and CTest then does not start `accept` if the integrals failed, but `accept` started by hand does not see it.
+`compare` is the same without the Gaussian row and accepts nothing. It runs for LiH with sanitizers only.
+Numbers written in the checker after the runs ($E_{\rm ref}$ within $10^{-11}$ hartree, upper values of the changes and of $u_{\rm ref}$, the Gaussian energies within $10^{-9}$) only **detect changes**. The default tests of the Gaussian energies of He and Be are of this kind and no row of the plan.
+
+The [program of route 1](../../modules/gausslet_scf/tests/test_reference_charges.cpp) prints numbers only; the [checker](../../tools/symbolic/reference_gausslet.py) gives every argument and owns every expected value. Its closed forms come from Fourier transforms of $e^{-ar}/r$ with 60 digits, not from the coordinates of the program.
+
+<a id="c-readings"></a>
+**Readings where the plan is silent**, fixed before the first number but for the last one:
+
+- The decay constant $\alpha$ belongs to the function: $e^{-\alpha r}$, $e^{-\alpha(\xi-1)}$. For one nucleus the last panel ends at the largest number of the rule below 60 bohr.
+- Every parameter is changed **both** ways, the panels are halved, and "all together" runs twice: all sizes larger, with the larger and with the smaller decay constant. That is 11 changes for one nucleus and 17 for two.
+- "Outer end by a fifth" moves the last end itself. The rule $45/\alpha$ times $\frac65$ would give LiH the same panels.
+- <a id="c-coupling"></a>*The decay constant moves the box.* For two nuclei the plan ties the last end to $45/\alpha$. So a change of $\alpha$ alone also changes the box for H2 with the smaller constant (last $\xi$ 36.2 to 57.3) and for LiH with the larger one (23.0 to 14.7). LiH together with the larger constant ends at 17.5, below the 23.0 of the base, although all other sizes are larger. These runs are no isolated changes. The frozen rule and its runs stay. The reviewer changed $\alpha$ with the end of the base held fixed, with the same program: −1.1336295714684366 (H2, smaller) and −7.987352237232676 hartree (LiH, larger), and LiH together with the larger constant and 1.2 times the extent of the base −7.987352237233333. None exceeds the largest change of the table. These three numbers are the reviewer's and in no test.
+- Route 1 alone is tested against the published numbers and with the virial relation too, with its own part of $u_{\rm ref}$, ten times the largest change. That part is smaller, so these tests are stricter than the plan. The rows of the plan with the full $u_{\rm ref}$ belong to the acceptance.
+- The Gaussian calculations have `symmetry.enabled` false, because the row is meant as a check without an assumed symmetry. This one was settled after both settings had been run once; the energies differ by at most $2\times10^{-13}$ hartree.
+
+Of route 2, fixed before its program ran for the first time:
+
+- $p_j$ and $P_l$ are normalized Legendre polynomials of $2x-1$ and $\eta$. The Gauss orders are the two maxima of the [text](../derivations/gausslet/gausslet-rhf.md#grh-eq-114). The 1s functions of the closed forms are no polynomials; there the orders are those that make $A$ exact, $n'+1$ and $l'+1$.
+- <a id="c-damping"></a>*Damped iteration:* the next matrix is the mean of the last one and the new Fock matrix; no extrapolation. `refusals` tests this and the start for the first two matrices of the small case of H2, for every element: $M_0-h=G$, the field of two electrons in the lowest orbital, and $2M_1-M_0=F$, the Fock matrix of the orbitals of $M_0$. Found: at most $2\times10^{-14}$, with elements up to 97. The program forms $G$ and $F$ once more with the same code, so this shows the path and not that $G$ is right.
+- The residual is $F c_a-\sum_bSc_b\epsilon_{ba}$ in the inverse metric, over all occupied orbitals together, as for route 1.
+
+<a id="c-energies"></a>
+**Route 1**, hartree. Known before from the plan: the numbers of the prototype and the published ones.
+
+| | He | Be | H2 | LiH |
+| --- | --- | --- | --- | --- |
+| Energy, sizes of the plan | −2.8616799956122 | −14.5730231678030 | −1.1336295714684 | −7.9873522372211 |
+| Kinetic energy | 2.8616799462 | 14.5730231517 | 1.1260824394 | 7.9913027307 |
+| Residual; iterations | $4.5\times10^{-8}$; 7 | $7.1\times10^{-9}$; 9 | $7.6\times10^{-8}$; 7 | $3.5\times10^{-8}$; 10 |
+| Change: 4 functions more, fewer (in $r$ or $\xi$) | $-2\times10^{-15}$, $9\times10^{-14}$ | $-4.4\times10^{-10}$, $3.1\times10^{-9}$ | below $2\times10^{-14}$ | $-1.1\times10^{-11}$, $1.6\times10^{-10}$ |
+| 2 functions more, fewer in $\eta$ | – | – | below $2\times10^{-14}$ | $-3\times10^{-13}$, $1.2\times10^{-11}$ |
+| Decay constant larger, smaller | $-2\times10^{-15}$, $8.6\times10^{-13}$ | $-5.0\times10^{-10}$, $1.22\times10^{-8}$ | below $2\times10^{-14}$ | $-1.4\times10^{-11}$, $4.3\times10^{-10}$ |
+| Together, with the larger, smaller decay constant | $-2\times10^{-15}$, $6\times10^{-14}$ | $-5.1\times10^{-10}$, $2.3\times10^{-9}$ | below $2\times10^{-14}$ | $-1.2\times10^{-11}$, $4.2\times10^{-11}$ |
+| Order, halved panels, outer end | below $10^{-15}$ | at most $10^{-14}$ | at most $2\times10^{-14}$ | at most $1.1\times10^{-13}$ |
+| Nodes in $\eta$, largest $l$ | – | – | at most $10^{-14}$ | at most $2\times10^{-14}$ |
+| Ten times the largest change; limit of $u_{\rm ref}$ $5\times10^{-6}$ | $8.6\times10^{-12}$ | $1.22\times10^{-7}$ | $1.9\times10^{-13}$ | $4.3\times10^{-9}$ |
+
+- For Be the sizes of the plan lie $5\times10^{-10}$ above larger ones, as in the prototype. Nothing was changed for that.
+- The changes of the **largest $l$ cannot show anything**: the density of the basis has degree at most 28 (H2) and 40 (LiH) in $\eta$ with the volume element, so all higher $l$ vanish, and the plan never goes below 30 and 50. The potentials for every $l$ are tested by the closed forms, where all $l$ count.
+- For H2 all changes are rounding.
+
+| Check | He | Be | H2 | LiH | Limit |
+| --- | --- | --- | --- | --- | --- |
+| Overlap, kinetic energy, attraction, largest difference | $8\times10^{-33}$ | $6\times10^{-34}$ | $4\times10^{-15}$ | $1.3\times10^{-14}$ | $10^{-11}$ |
+| Repulsion of $a^2$, $b^2$, $a^2-b^2$ | $8\times10^{-34}$ | $2\times10^{-33}$ | $2\times10^{-15}$ | $1.6\times10^{-14}$ | $10^{-10}$ |
+| Lowest one-electron energy | $6\times10^{-34}$ | $4\times10^{-27}$ | $1.0\times10^{-14}$ | $7\times10^{-14}$ | $10^{-9}$ |
+| $\lvert2+V/T\rvert$; its limit with route 1 alone | $1.7\times10^{-8}$; $3.5\times10^{-6}$ | $1.1\times10^{-9}$; $1.8\times10^{-4}$ | – | – | |
+| Energy less published | $6\times10^{-15}$ | $5.1\times10^{-10}$ | $3.2\times10^{-11}$ | $1.63\times10^{-7}$ | |
+| Limit with route 1 alone | $9.6\times10^{-12}$ | $1.22\times10^{-7}$ | $1.0\times10^{-9}$ | $5.04\times10^{-7}$ | |
+| Gaussian energy | −2.86167995803 | −14.57302214065 | −1.13362481649 | −7.98734468666 | |
+
+He and Be are in binary128; their integrals are tested in binary64 too, where all differences are below $2\times10^{-15}$. The integrals are formed by the same code as the matrices of the basis, and every repulsion in both ways that the Fock matrix uses, by the potential and by the charges.
+
+**What else is tested**, for both routes. A solution counts only if the program ended with its last line and status 0, the residual is at most $10^{-7}$ hartree, the same residual formed from the commutator of the Fock and the density matrix agrees within $10^{-10}$, orbitals are orthonormal within $10^{-12}$ and the parts add up. These are consistency tests of numbers that one program returns; the independent evidence are the closed forms, the one-electron energies, the other route, the published and the Gaussian energies.
+
+- *Occupation.* Each program returns the eigenvalues of the block $C^{\mathsf T}FC$ of its final Fock matrix, the levels of the orbitals that gave the energy, beside the lowest levels of the whole matrix. They must agree within $10^{-7}$ hartree, and the gap above must be more than twice that. This is no choice: orthonormal orbitals with a residual of norm $d$ have levels within $d$ of as many eigenvalues of $F$. Found: at most $1.3\times10^{-11}$ hartree. A small residual alone does not show it: with the lowest orbital left empty both routes converge for H2, near −0.081 hartree with the sizes of the plan. `refusals` runs this case in a small basis, and the checker must refuse it.
+- *Sizes.* Bits of the arithmetic, panels, points, orders, functions of orbitals and potential **in each coordinate** are read from the arrays that did the work, the decay constant from two values of the first function, the distance of the foci of route 2 from its first volume element. They must be those that were asked for, in every run. A product alone does not show a wrong shape.
+- *Range.* The sum beyond the last node stops where the rest is below $\epsilon^2$ of its smallest part that is used ([design](../design/gausslet-rhf.md#implementation-c)). Before, 64 more terms left the range of binary64: overflow in every run of H2 and LiH that was looked at, without effect on any energy. Now the largest denominator is $10^{283}$ (LiH, together, smaller $\alpha$), and the program ends with an error if forming the grid raises overflow, invalid operation or division by zero, in every run.
+- *Comparison with limits.* The checker reads printed numbers as exact fractions, and limits too, so sums, differences and comparisons of energies do not round. Only closed forms, roots and the expected one-electron energies have 60 digits.
+- A changed parameter that leaves every number as it was fails, but for the largest $l$. `refusals` runs a small basis in every build and demands an error for an iteration that is cut off and for wrong arguments.
+- `rules` tests the decisions on made-up numbers. Arguments of every run, orders, ends of the panels, sums, Gaussian shells and limits are written there from the plan a second time and not taken from the functions under test. Every term of $u_{\rm ref}$ is different from zero at once, every limit for energies is tried at its value and $10^{-15}$ hartree outside, with energies as the programs print them; limits beside a closed form or a root just inside and just outside, on both sides where there are two; and each fault in a record must be refused by `accept` for its own reason.
+
+<a id="c-route-2"></a>
+**Route 2.** The [program](../../modules/gausslet_scf/tests/test_reference_projection.cpp) was written from [`GRH-EQ-112`](../derivations/gausslet/gausslet-rhf.md#grh-eq-112), [`GRH-EQ-114`](../derivations/gausslet/gausslet-rhf.md#grh-eq-114) and the Hartree–Fock equations. That session did not open the program of route 1, its scratch files or a prototype. It knew the energies above, the published ones and, in words, how route 1 works, from this record, the design and the report of the first session. **The comparison was therefore not blind.**
+
+<a id="c-common"></a>
+*What both routes share*, so that a common error is possible: the Hartree–Fock equations; for two nuclei the coordinates with their volume element and scale factors, and Legendre polynomials in $\eta$ for the orbitals; the assumed symmetry of the orbitals; $Z$ and $R$; the rule of Gauss from Newton's method with the usual formula for the weights, and the recurrences of the Legendre polynomials; the exchange as a square of products with one orbital at a time; diagonalization and products of `linalg`; the energy as the trace of $h+F$ (in route 2 as a second form); the frame and the checker. The model that wrote both is the same. *Not shared:* code, functions in the first coordinate, domain, potential, quadrature sizes, iteration. Against common errors stand the closed forms by Fourier transforms, the one-electron energies, the published numbers and the Gaussian energies without imposed symmetry.
+
+| | He | Be | H2 | LiH | Limit |
+| --- | --- | --- | --- | --- | --- |
+| Smaller sizes | −2.8616799956054 | −14.5730231683100 | −1.1336295714664 | −7.9873522372208 | |
+| Kinetic energy | 2.8616800805 | 14.5730233364 | 1.1260826038 | 7.9913026698 | |
+| Residual; iterations | $7.0\times10^{-8}$; 26 | $6.8\times10^{-8}$; 33 | $8.9\times10^{-8}$; 27 | $9.4\times10^{-8}$; 44 | $10^{-7}$; 100 |
+| Gauss orders in $x$ and $\eta$ | 98, 27 | 95, 41 | 95, 24 | 91, 38 | |
+| Overlap, kinetic energy, attraction, largest difference | $1.2\times10^{-14}$ | $5\times10^{-15}$ | $9\times10^{-15}$ | $6\times10^{-15}$ | $10^{-11}$ |
+| Repulsion of $a^2$, $b^2$, $a^2-b^2$ | $3\times10^{-15}$ | $3\times10^{-15}$ | $3\times10^{-15}$ | $4\times10^{-15}$ | $10^{-10}$ |
+| Lowest one-electron energy | $3\times10^{-15}$ | $1.2\times10^{-14}$ | $2\times10^{-15}$ | $9\times10^{-15}$ | $10^{-9}$ |
+
+- *Changes after the comparison.* The first complete version gave −2.86167999561194, −14.57302316831627, −1.13362957146840 and −7.98735223723304 hartree at once. After that only the **start of the iteration** was changed. It had been the bare one-electron operator, where 2s and 2p of one nucleus are degenerate, so rounding chose the start of Be and its three runs took 35, 44 and 46 iterations. Now it is the field of two electrons in the lowest orbital. The energies of the runs with the sizes of the plan moved by $3.1\times10^{-14}$ hartree or less.
+- The limit of 100 iterations was set in the checker after 26 to 44 had been seen, in place of 2000 in the declared interface. A run that does not converge now ends within the time limit of its test.
+- *Tested in addition:* the Gauss orders that the program returns, by the checker's own formula; the energy from the integrals against the energy from the Fock matrix, within $10^{-11}$ hartree (found, all sizes: at most $9\times10^{-15}$; both use the same moments and factors, so this is no independent test of the potential); residual and commutator as for route 1; the matrices in $\eta$ of the equation for the potential must be diagonal within rounding, or the program ends with an error; a run with other sizes that leaves every number as it was fails; the occupied levels of both routes, which are of first order in the residual, with ten times its limit; this check was added for a mutation, after the differences were known; and the orthonormalization in a metric that is not diagonal, the overlap matrix of four 1s functions, within $10^{-12}$.
+
+**Open:** the CI run.
+
+**Runs**, development host with other load, private image, 16 tests at a time; `gausslet-rhf-reference-*` and the test of the boundaries; final code after the [last corrections](#c-review), all four builds started together:
+
+| Build | Passed | Time, s | Longest tests, s; largest memory |
+| --- | --- | --- | --- |
+| GCC Debug, binary32 and 64 | 18 of 18 | 6 | 6, `rules` of LiH |
+| Clang Release, binary32 and 64 | 18 of 18 | 6 | 5, `rules` of LiH |
+| GCC Release, all types, `long` | 116 of 116 | 137 | route 2: Be 136 and 132, smaller 49, LiH 114 and 110, smaller 33, He 29 and 24; route 1: LiH together 83 and 72, halved 53; Gaussian LiH 41. 1.42 GiB (Gaussian LiH), route 1 at most 0.32, route 2 0.13 |
+| GCC Debug with sanitizers, all types, `long` | 115 of 115 | 407 | Gaussian H2 406; route 2: Be 346 and 339, smaller 188, LiH 331 and 324, smaller 191, He 95 and 93, H2 79 and 62; route 1: LiH together 125 and 117, halved 90. 1.31 GiB (Gaussian H2), route 1 at most 0.61, route 2 0.43 |
+
+- **Gaussian LiH does not run with sanitizers.** It needs more than 2.0 GiB there, above the admission of 1.5, and cannot be divided. The [plan](#parts) asks the owner in this case, who [decided](../notes/gausslet/g3-gausslet-rhf-notes.md#decisions-c) on 2026-12-29 that it stays out of the builds with sanitizers. So no build with sanitizers accepts LiH, only `compare` runs there. In Release it needs 1.42 GiB. H2 is within the admission with sanitizers too.
+- Without binary128 the solutions of He and Be are not registered, nor are the checks that need them, the acceptance of both atoms among them; route 2 for He and Be runs there, but is compared with nothing of route 1. The CI job without wide types accepts H2 and LiH.
+- *First version too slow:* with sanitizers LiH had not finished after 7.5 minutes, because all functions were formed again for each Fock matrix. The program keeps their values now; the energies are the same within $2\times10^{-14}$ hartree.
+
+**Mutations** on scratch copies. *Program of route 1*, 46 faults, before route 2 existed, GCC Release: all are caught but the last one of the table, which changes no result.
+
+| Mutation | Failed check |
+| --- | --- |
+| Tail beyond the last node only for $l=0$, in both forms or in the potential only | repulsion of H2 and LiH, by $3\times10^{-5}$ and more |
+| Tail lost in the potential, or in the exchange | repulsion by the potential; by the charges |
+| $\xi+\eta$ and $\xi-\eta$ exchanged | attraction. The energies stay, because both nuclei are exchanged |
+| $l=3$ left out; $2l+1$ missing; each also in one form only | repulsion |
+| Part of the kinetic energy in $\eta$, factor $\frac12$, volume element; field $1/r$ | integrals |
+| Charge of the inner panels, potential of the outer ones or inside the panel lost | repulsion |
+| Exponents exchanged; second nucleus lost | integrals |
+| Coulomb without 2, exchange twice, one orbital only in either; one-body energy counted twice; third level occupied | energies |
+| Nuclear repulsion lost, twice, squared | sum of the parts; nuclear repulsion |
+| Kinetic energy of one electron | virial relation; for two nuclei only the reported difference of the routes shows it, and the code is the same |
+| Derivative of the Laguerre functions; scaled orbitals | one-electron energy; orthonormality |
+| Iteration ended early, limit ignored or taken as success, threshold ten times larger | missing fields; `refusals`; residual |
+| Residual of one orbital only, or too small by 10 or 1000 | commutator |
+| Change of the outer end, of the panels, the decay constant, the order or the number of functions ignored | sizes that the program returns |
+| Odd number of electrons, second nucleus without a distance, unknown argument accepted | `refusals` |
+| Extrapolation left out | not caught: the plain iteration is another path to the same solution |
+
+*Checker*, 65 faults, among them every term of $u_{\rm ref}$, every limit from one side, missing records and records of another program, each term of the closed forms: all are caught by `rules`. One survived at first, the order of the occupied levels; a case was added.
+
+*Program of route 2*, 79 faults, GCC Release:
+
+| Mutation | Failed check |
+| --- | --- |
+| Factor $1/x^2$ of $\mathrm d\xi$ lost, in each of the four places | integrals of the same form |
+| $4\pi$ missing in the repulsion; in the potential; in the exchange | repulsion; the two energies |
+| Exchange with the density of one orbital, in the Fock matrix; everywhere | the two energies; route 1 (Be, by 0.33 hartree), LiH does not converge |
+| Coulomb with the density of one orbital, without 2; exchange doubled, larger by $10^{-3}$, or $a\ne b$ left out of the energy | the two energies |
+| Exchange with the wrong sign | no convergence |
+| Exchange larger by $10^{-7}$ and by $10^{-8}$, in both places alike | **route 1** only, by $6.6\times10^{-8}$ hartree for H2; recorded $u_{\rm ref}$ |
+| $1-x^2$, $1-\eta^2$, $\eta^2$ or a factor $\frac12$ wrong; foci exchanged; one $l$ left out | integrals, or the matrix in $\eta$ is not diagonal |
+| Decay $x^2$ in place of $x$ for the potential; $x$ in place of $x^2$ for the orbitals | repulsion; more nodes, because the orders are no longer exact |
+| Derivatives, recurrence, weights and interval of the rules | integrals; one-electron energy |
+| Orders too low, orbitals or rounding up forgotten, more nodes ignored | orders; not diagonal |
+| More nodes reported but not used | run without any effect |
+| Second nucleus lost; one-body energy or kinetic energy of one electron; nuclear repulsion lost | one-electron energy; the two energies; virial relation of the atoms; sum of the parts |
+| Third orbital occupied; levels of another operator | no convergence; levels of route 1 |
+| Threshold, test or limit of the iteration; residual of one orbital, too small, in another metric; orbitals not normalized | residual; `refusals`; commutator; orthonormality |
+| Each refusal of wrong arguments | `refusals` |
+
+Five were not caught.
+
+- Start from the bare operator, and no damping: another path to the same solution. Total energies agree within the rounding, but the number of iterations changes (H2 without damping 10 in place of 27) and with it what is of first order in the residual: for H2 the kinetic energy by $2\times10^{-8}$ and the occupied level by $4\times10^{-9}$ hartree. The damping belongs to the plan as a difference between the routes. Both are caught now by the [test of the first two matrices](#c-damping).
+- The inverse factor transposed in the last orthonormalization, whose correction is rounding there. It is wrong for a general metric; the new test in `integrals` catches it.
+- Both nuclei exchanged: the mirror image. The energies are the same, the labels are not.
+- A defect of the orthonormality reported as zero. The orbitals are right, but the witness is lost.
+
+A fault in **one** route only was also put into its records: every energy of route 1, or of route 2, moved by $1.1\times10^{-8}$ hartree is refused for all four systems.
+*Checker*, 28 faults in the parts that are new with route 2: all are caught by `rules`. Five survived at first: in the acceptance the levels, the recorded $u_{\rm ref}$, the published number or the virial relation of route 2 not tested, because it had been tried with good records only, and the orders of the integrals; made-up records and outputs with one wrong number were added.
+
+<a id="c-review"></a>
+*Reviews and judgement*, 2026-12-28 and 29. Pi, GPT 6.3 Astra reviewed the first session (3 major and 6 minor findings, 1 nit) and then route 2 (1 major and 3 minor findings, and 1 major one on the required reading), and rejected both. Pi, Claude Opus 5.6, the model of the implementers, judged them in a third session. The major ones on program and checker were reproduced with the old files first. All were accepted but for a part of one:
+
+- *The row of the Gaussian energies used recorded numbers.* For Be an energy $1.36\times10^{-7}$ hartree below $E_{\rm ref}$ passed, while the measured $u_{\rm ref}$ allows $1.325\times10^{-7}$. The row is formed in [`accept`](#c-accept) now, with measured numbers.
+- *`accept` was no gate.* It passed for H2 with a one-electron energy of zero in all 21 records and without any test of the integrals or the Gaussian energy. Now it evaluates every check itself.
+- *Sizes really used.* Route 2 with one potential function less in $x$ or in $\eta$ passed everything. Both programs return the sizes of their arrays now.
+- *`rules` accepted wrong checkers:* the route difference and the smaller sizes combined by their maximum in place of the sum, the smaller orbitals with the large potential, the one-electron test always of route 1, its limit $10^{-5}$, no uncertainty in the Gaussian row. The expected values are written down independently now, and all five fail.
+- *Occupation*, called minor by the reviewer and treated as major: a converged state of H2 with the second level occupied passed the test of a single solution in both routes. Only the comparison with other energies would have shown it.
+- *Overflow* in the sum beyond the last node, limits formed with 15 digits before the precision was set, fields that accepted impossible values, include forms and links that the test of the boundaries did not see, and statements stronger than their evidence: corrected. The [coupling](#c-coupling) of the decay constant and the box is recorded without new runs.
+- *Not followed at first:* a test of the first step of the damped iteration. The reviewer then showed that it needs no second program; see the third look.
+- *Required reading:* see the [provenance](../provenance/derivation-map.md).
+
+*Unchanged numbers.* All fields that the old programs printed, energies included, are the same in every bit in all 72 runs, in GCC Release and with sanitizers. The only exception is `decay` of route 1, last bits, because it is measured now and was a copy of the argument before.
+
+*Mutations after the corrections*, scratch copies, GCC Release. The tables above are those of the implementers and were not repeated as a whole. *Programs*, 20 faults:
+
+| Mutation | Failed check |
+| --- | --- |
+| Route 1: 64 more terms beyond the last node (also with Clang) | the program ends: overflow in the grid |
+| Tail only for $l=0$ | repulsion of H2 and LiH |
+| Second level occupied, route 1; route 2 | occupied levels |
+| Occupied levels copied from the lowest ones, route 1; route 2 | `refusals`: the state with the wrong occupation is accepted |
+| Route 1: other decay constant; one $l$, one node, one function less | decay constant; orders; number of functions |
+| binary64 in place of binary128 | bits of the arithmetic |
+| Route 2: potential with one function less in $x$; in $\eta$; orbitals with both numbers exchanged | functions of the potential; of the orbitals |
+| Route 2: more nodes in $x$ only | orders |
+| Route 2: inverse factor transposed | orthonormal columns |
+| Route 1: sum ended at the smallest term that is used. Route 2: no damping; start from the bare operator | not caught; the energy of H2 is the same within rounding. The last two are caught [now](#c-damping) |
+| Route 2: printed kinetic energy halved, the sum kept | not caught for H2, where only the reported difference shows it; for the atoms by the virial relation |
+
+*Checker*, 68 faults, among them each part of `accept` left out, each limit, each new size and each term of $u_{\rm ref}$: all are caught by `rules`. Two survived at first, one occupied level too few and the rounding up in the Gauss orders, which the even sizes of the plan do not show; two cases were added.
+
+*Third look*, 2026-12-29. Pi, GPT 6.3 Astra checked the corrections and rejected them (1 major and 4 minor findings). Pi, Claude Opus 5.6 judged this in a fourth session, reproduced the major finding and the refused decimal number, accepted all five and corrected them. No size, limit or energy changed.
+
+- *Shape of the orbitals of route 1.* Only their number was returned. H2 with 21 by 16 functions in place of 24 by 14 passed everything, although the change that was asked for had never been made. Both numbers are returned now from the tables of the Laguerre and Legendre functions.
+- *Found in the search for more of this kind:* for He and Be nothing that route 2 returned for a solution depended on the distance of the foci. With 1.0 in place of 0.8 bohr in all three runs He was accepted. The distance is measured now.
+- *A failed producer* left its record, and `accept` alone then passed. Now it leaves none, and the text on [`accept`](#c-accept) says what is not repeated.
+- *Start and damping* of route 2 are [tested](#c-damping) for the first two matrices.
+- *Differences of decimal numbers* were formed in binary with 60 digits: −1.133629571458406 less −1.133629571468406 was refused at the limit $10^{-11}$, which it meets. They are exact now.
+
+*Unchanged numbers.* All fields that the programs printed before, energies included, are the same in every character in all 72 solutions, the 10 runs of the integrals and the Gaussian energies, in GCC Release and with sanitizers. New are the two numbers of the orbitals of route 1 and the distance of route 2.
+
+*Mutations*, scratch copies, GCC Release. *Programs*, 8 faults, all caught: 21 by 16 functions for 24 by 14, and both numbers exchanged (orbital functions); another distance of the foci for atoms, and one larger by $10^{-11}$ of itself (distance); start from the bare operator or with half the field, no damping, damping by 0.4 (first two matrices, by `refusals` only). *Checker*, 38 faults, all caught by `rules`: each new test left out or weakened, the record written before the producer's own test, numbers in binary with 60 digits, ten limits wider and narrower by $10^{-15}$, and a strict comparison in three places.
+
+*Last look*, 2026-12-29. Pi, GPT 6.3 Astra checked the second corrections, repeated its own counterexamples and some of the mutations, and accepted them without a finding.
+
+<a id="c-reading"></a>
+*Second reading of the published numbers*, 2026-12-29. Pi, GPT 6.3 Astra wrote down the energies, their conditions and the remarks of White (2026) on false states from page images of the papers before it opened the documents that quote them here, and then compared both. All energies, signs, units, distances, tables and pages agree. Four remarks on wording, two minor and two nits, were entered by the orchestrating agent, Claude Opus 5.6: the conditions of the case of Cr2, the meaning of the allowed differences, the kind of the finite-difference value and this record. Not covered: the works that Mitin (2000) quotes were not opened, and the volume and page range of Cinal (2020), which its title page does not show, rest on the earlier comparison with Crossref.

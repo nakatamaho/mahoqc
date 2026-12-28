@@ -54,7 +54,7 @@ subset of it there (the integral tests compare every 10th group,
 | [`gausslet.md`](gausslet.md) | Done (G0): independent filter, refinement, orthogonality, localization and sampling checks |
 | [`gausslet-integrals.md`](gausslet-integrals.md) | Plan and records A–E (G1): map, integrals and Coulomb sum; independent panels, analytic one-dimensional problems, promotion thresholds, bank comparison, exit criteria |
 | [`gausslet-product.md`](gausslet-product.md) | Plan and records of parts A to D (G2): elements of the one-body operator and of the interaction against panels and $1/r$, hydrogenic and two-center energies, error of the diagonal rule by complete integrals, rebuild from the exported data, promotion rows, exit criteria, mutations, parts |
-| [`gausslet-rhf.md`](gausslet-rhf.md) | Plan and records of parts A and B (G3): dense self-consistent oracle, H control, reference energies in separated coordinates, Gaussian and published energies, shares of the error for He, H2, Be and LiH, relaxation, mutations, parts |
+| [`gausslet-rhf.md`](gausslet-rhf.md) | Plan and records of parts A, B and C (G3; C reviewed and corrected, reference energies proposed): dense self-consistent oracle, H control, reference energies in separated coordinates, Gaussian and published energies, shares of the error for He, H2, Be and LiH, relaxation, mutations, parts |
 
 <a id="test-run-time"></a>
 ## Test run time

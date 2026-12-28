@@ -740,9 +740,12 @@ if(Python3_Interpreter_FOUND)
              COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_gausslet_rhf.py)
     set_tests_properties(symbolic-gausslet-rhf PROPERTIES LABELS symbolic SKIP_RETURN_CODE 77)
     get_target_property(gausslet_scf_links mahoqc_gausslet_scf INTERFACE_LINK_LIBRARIES)
+    get_target_property(charges_links test_gausslet_reference_charges LINK_LIBRARIES)
+    get_target_property(projection_links test_gausslet_reference_projection LINK_LIBRARIES)
     add_test(NAME gausslet-rhf-boundaries COMMAND Python3::Interpreter
              ${CMAKE_SOURCE_DIR}/modules/gausslet_scf/tests/check_module_boundaries.py
-             ${CMAKE_SOURCE_DIR} ${gausslet_scf_links})
+             ${CMAKE_SOURCE_DIR} ${gausslet_scf_links} --program ${charges_links}
+             --program ${projection_links})
     function(add_gausslet_rhf_test kind bits name)
         set(minutes FALSE)
         if(kind STREQUAL long OR (kind STREQUAL slow AND CMAKE_BUILD_TYPE STREQUAL Debug) OR
@@ -922,6 +925,103 @@ if(Python3_Interpreter_FOUND)
         set_tests_properties(gausslet-rhf-53-solver-repeat PROPERTIES PROCESSORS 4 FIXTURES_REQUIRED
                              "gausslet_line_53;gausslet_rhf_h2_035_choice")
     endif()
+    # Reference energies of the physical problem (part C): route 1 with the sizes of the plan and
+    # with every change of them, route 2 with its three sizes, one process each. Every run leaves a
+    # record. `accept` needs all records of a system and evaluates every check of the plan again.
+    function(add_gausslet_reference_test kind name group)
+        if(kind STREQUAL long AND NOT MAHOQC_ENABLE_LONG_TESTS)
+            return()
+        endif()
+        set(name gausslet-rhf-reference-${name})
+        add_test(NAME ${name} COMMAND Python3::Interpreter
+                 ${CMAKE_SOURCE_DIR}/tools/symbolic/reference_gausslet.py
+                 --route1 $<TARGET_FILE:test_gausslet_reference_charges>
+                 --route2 $<TARGET_FILE:test_gausslet_reference_projection>
+                 --scf $<TARGET_FILE:mahoqc-scf>
+                 --records ${CMAKE_BINARY_DIR}/gausslet-reference ${group})
+        set(environment OPENBLAS_NUM_THREADS=1)
+        if(MAHOQC_ENABLE_SANITIZERS) # as for the product basis
+            list(APPEND environment ASAN_OPTIONS=malloc_context_size=1)
+        endif()
+        set_tests_properties(${name} PROPERTIES ENVIRONMENT "${environment}")
+        if(kind STREQUAL long)
+            set_tests_properties(${name} PROPERTIES LABELS long TIMEOUT 1800)
+        endif()
+        foreach(property ${ARGN}) # NAME=VALUE
+            string(REPLACE "=" ";" property ${property})
+            set_property(TEST ${name} APPEND PROPERTY ${property})
+        endforeach()
+    endfunction()
+    add_gausslet_reference_test(default rules rules)
+    foreach(system He Be H2 LiH)
+        string(TOLOWER ${system} label)
+        add_gausslet_reference_test(default rules-${label} rules:${system})
+    endforeach()
+    add_gausslet_reference_test(default refusals refusals:H2)
+    add_gausslet_reference_test(default refusals-2 refusals:H2:2)
+    foreach(system He Be H2 LiH)
+        string(TOLOWER ${system} label)
+        set(changes halved radial-up radial-down decay-up decay-down order-up order-down outer-up
+                    outer-down together-up together-down)
+        set(checks changes published one-electron)
+        set(records gausslet_reference_${label})
+        add_gausslet_reference_test(default integrals-${label} integrals:${system}:1:53
+                                    FIXTURES_SETUP=${records}_integrals)
+        add_gausslet_reference_test(default integrals-${label}-2 integrals:${system}:2
+                                    FIXTURES_SETUP=${records}_integrals)
+        add_gausslet_reference_test(long second-${label}-base second:${system} COST=600
+                                    FIXTURES_SETUP=${records}_2 FIXTURES_SETUP=${records}_2_base)
+        foreach(run smaller nodes)
+            add_gausslet_reference_test(long second-${label}-${run} second:${system}:${run}
+                                        COST=600 FIXTURES_SETUP=${records}_2)
+        endforeach()
+        add_gausslet_reference_test(long one-electron-${label}-2 one-electron:${system}:2
+                                    FIXTURES_REQUIRED=${records}_2_base)
+        if(system MATCHES "^(He|Be)$")
+            add_gausslet_reference_test(default gaussian-${label} gaussian:${system}
+                                        FIXTURES_SETUP=${records}_gaussian)
+            if(NOT MAHOQC_ENABLE_BINARY128) # their solutions need it
+                continue()
+            endif()
+            add_gausslet_reference_test(default integrals-${label}-113 integrals:${system}:1:113
+                                        FIXTURES_SETUP=${records}_integrals)
+            list(APPEND checks virial)
+        else()
+            # LiH needs 1.42 GiB, with sanitizers 2.0, above the limit of the plan for one test. It
+            # does not run there (owner decision, 2026-12-29).
+            if(NOT (system STREQUAL LiH AND MAHOQC_ENABLE_SANITIZERS))
+                add_gausslet_reference_test(long gaussian-${label} gaussian:${system} COST=500
+                                            FIXTURES_SETUP=${records}_gaussian)
+            endif()
+            list(APPEND changes angular-up angular-down nodes-up nodes-down largest-up largest-down)
+        endif()
+        set(cost 10)
+        if(system STREQUAL LiH)
+            set(cost 500)
+        endif()
+        add_gausslet_reference_test(long solve-${label}-base solve:${system} COST=${cost}
+                                    FIXTURES_SETUP=${records} FIXTURES_SETUP=${records}_base)
+        foreach(change ${changes})
+            add_gausslet_reference_test(long solve-${label}-${change} solve:${system}:${change}
+                                        COST=${cost} FIXTURES_SETUP=${records})
+        endforeach()
+        foreach(check ${checks})
+            set(needed ${records})
+            if(check STREQUAL one-electron)
+                set(needed ${records}_base)
+            endif()
+            add_gausslet_reference_test(long ${check}-${label} ${check}:${system}
+                                        FIXTURES_REQUIRED=${needed})
+        endforeach()
+        set(needed FIXTURES_REQUIRED=${records} FIXTURES_REQUIRED=${records}_2
+                   FIXTURES_REQUIRED=${records}_integrals)
+        if(system STREQUAL LiH AND MAHOQC_ENABLE_SANITIZERS) # accepts nothing
+            add_gausslet_reference_test(long compare-${label} compare:${system} ${needed})
+        else()
+            add_gausslet_reference_test(long accept-${label} accept:${system} ${needed}
+                                        FIXTURES_REQUIRED=${records}_gaussian)
+        endif()
+    endforeach()
     set(gausslet_line ${CMAKE_SOURCE_DIR}/tools/symbolic/orthogonalize_gausslet.py
         ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/isolators.json
         $<TARGET_FILE:test_gausslet_line> --precisions)
