@@ -2,6 +2,10 @@
 
 An open shell: multiplicity 2 and `"name": "uhf"`. The spin-orbital equations are chosen by themselves.
 
+**The state.** Automatic filling ends in ${}^2A_1$: the orbital odd in $y$, perpendicular to the plane, is doubly occupied and one of $a_1$ singly.
+It is not the ground state. ${}^2B_1$ has a Hartree–Fock energy lower by 0.07 hartree; `symmetry.occupations` selects it as in the [M10 sample](../../M000010/mp2-nh2-rohf/README.md).
+`results.symmetry.occupations` shows what was occupied.
+
 Run in a writable copy with the executables on `PATH`:
 
 ```bash
