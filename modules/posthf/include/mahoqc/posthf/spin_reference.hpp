@@ -50,6 +50,15 @@ template <RealScalar R> struct SpinReference {
 template <RealScalar R>
 SpinReference<R> make_spin_reference(const Mp2Reference<R>& reference, Index frozen_core = 0);
 
+// The least limit in bytes with which mp2 calculates this reference, made from the same
+// arguments; zero for no work. Errors: parts that do not fit together or to `reference`,
+// internal_error; then those of mp2 between its reference and its plan.
+template <RealScalar R>
+Index plan_mp2_energy(const Mp2Reference<R>& reference, const SpinReference<R>& spins);
+
+// The bytes of a limit in MiB; invalid_input at mp2.memory_mib as for mp2.
+Index memory_limit_bytes(Index memory_mib);
+
 } // namespace mahoqc::posthf
 
 #endif

@@ -21,30 +21,6 @@ void fits(bool valid) {
         throw Error(ErrorKind::internal_error, "Inconsistent reference of the MP2 densities");
 }
 
-// The counts of a reference whose parts fit together.
-template <RealScalar R> std::vector<SpinCounts> counts(const SpinReference<R>& ref) {
-    fits(ref.spin_summed == (ref.method == scf::Method::rhf) &&
-         ref.spins.size() == (ref.spin_summed ? 1U : 2U));
-    const Index k = ref.spins.front().coefficients.rows();
-    const Index n = ref.spins.front().coefficients.columns();
-    std::vector<SpinCounts> out;
-    for (const SpinOrbitals<R>& s : ref.spins) {
-        fits(k > 0 && s.coefficients.rows() == k && s.coefficients.columns() == n && n <= k &&
-             s.energies.size() == n && s.fock.rows() == n && s.fock.columns() == n &&
-             s.occupied >= 0 && s.occupied <= n &&
-             (s.labels.empty() || std::ssize(s.labels) == n) &&
-             std::ssize(s.frozen) + std::ssize(s.active) == s.occupied);
-        std::vector<int> seen(static_cast<std::size_t>(s.occupied));
-        for (const auto* list : {&s.frozen, &s.active}) {
-            fits(std::ranges::is_sorted(*list));
-            for (const Index i : *list)
-                fits(i >= 0 && i < s.occupied && ++seen[static_cast<std::size_t>(i)] == 1);
-        }
-        out.push_back({s.occupied, std::ssize(s.active), n - s.occupied});
-    }
-    return out;
-}
-
 // Sums with one correction for each element, as those of the energy.
 template <RealScalar R> struct MatrixSum {
     Matrix<R> value, correction;
@@ -303,17 +279,42 @@ template <RealScalar R> void measure(const SpinReference<R>& ref, Mp2Densities<R
 }
 } // namespace
 
+template <RealScalar R> std::vector<SpinCounts> spin_counts(const SpinReference<R>& ref) {
+    fits(ref.spin_summed == (ref.method == scf::Method::rhf) &&
+         ref.spins.size() == (ref.spin_summed ? 1U : 2U));
+    const Index k = ref.spins.front().coefficients.rows();
+    const Index n = ref.spins.front().coefficients.columns();
+    std::vector<SpinCounts> out;
+    for (const SpinOrbitals<R>& s : ref.spins) {
+        fits(k > 0 && s.coefficients.rows() == k && s.coefficients.columns() == n && n <= k &&
+             s.energies.size() == n && s.fock.rows() == n && s.fock.columns() == n &&
+             s.occupied >= 0 && s.occupied <= n &&
+             (s.labels.empty() || std::ssize(s.labels) == n) &&
+             std::ssize(s.frozen) + std::ssize(s.active) == s.occupied);
+        std::vector<int> seen(static_cast<std::size_t>(s.occupied));
+        for (const auto* list : {&s.frozen, &s.active}) {
+            fits(std::ranges::is_sorted(*list));
+            for (const Index i : *list)
+                fits(i >= 0 && i < s.occupied && ++seen[static_cast<std::size_t>(i)] == 1);
+        }
+        out.push_back({s.occupied, std::ssize(s.active), n - s.occupied});
+    }
+    return out;
+}
+
+Index kept_elements(std::span<const SpinCounts> spins, KeptAmplitudes amplitudes) {
+    if (amplitudes == KeptAmplitudes::none)
+        return 0;
+    std::array<Index, 2> x{};
+    for (std::size_t s = 0; s < spins.size(); ++s)
+        x[s] = product(amplitudes == KeptAmplitudes::occupied ? spins[s].occupied : spins[s].active,
+                       spins[s].virtuals);
+    return add(add(product(x[0], x[0]), product(x[1], x[1])), product(x[0], x[1]));
+}
+
 Mp2DensityPlan plan_densities(Index k, std::span<const SpinCounts> spins, KeptAmplitudes amplitudes,
                               Index slot) {
-    Index kept = 0;
-    if (amplitudes != KeptAmplitudes::none) {
-        std::array<Index, 2> x{};
-        for (std::size_t s = 0; s < spins.size(); ++s)
-            x[s] = product(amplitudes == KeptAmplitudes::occupied ? spins[s].occupied
-                                                                  : spins[s].active,
-                           spins[s].virtuals);
-        kept = add(add(product(x[0], x[0]), product(x[1], x[1])), product(x[0], x[1]));
-    }
+    const Index kept = kept_elements(spins, amplitudes);
     Index arrays = 0;
     const Index square = product(k, k);
     for (const SpinCounts& t : spins) {
@@ -333,7 +334,7 @@ Mp2DensityPlan plan_densities(Index k, std::span<const SpinCounts> spins, KeptAm
 template <RealScalar R>
 Mp2Densities<R> densities(const SpinReference<R>& ref, const scf::ScfProblem<R>& problem,
                           KeptAmplitudes amplitudes, Index limit) {
-    const std::vector<SpinCounts> count = counts(ref);
+    const std::vector<SpinCounts> count = spin_counts(ref);
     const Index k = ref.spins.front().coefficients.rows();
     const Index n = ref.spins.front().coefficients.columns();
     fits(problem.eri_shape == std::array<Index, 4>{k, k, k, k} &&
@@ -432,7 +433,7 @@ Mp2Densities<R> densities(const SpinReference<R>& ref, const scf::ScfProblem<R>&
 
 template <RealScalar R>
 Mp2DensityPlan plan_mp2_densities(const SpinReference<R>& ref, KeptAmplitudes amplitudes) {
-    const std::vector<detail::SpinCounts> count = detail::counts(ref);
+    const std::vector<detail::SpinCounts> count = detail::spin_counts(ref);
     return detail::plan_densities(ref.spins.front().coefficients.rows(), count, amplitudes,
                                   stored_bytes<R>());
 }
@@ -445,6 +446,8 @@ Mp2Densities<R> mp2_densities(const SpinReference<R>& ref, const scf::ScfProblem
 }
 
 #define MAHOQC_INSTANTIATE_DENSITIES(Real)                                                         \
+    template std::vector<detail::SpinCounts> detail::spin_counts<Real>(                            \
+        const SpinReference<Real>&);                                                               \
     template Mp2Densities<Real> detail::densities<Real>(                                           \
         const SpinReference<Real>&, const scf::ScfProblem<Real>&, KeptAmplitudes, Index);          \
     template Mp2DensityPlan plan_mp2_densities<Real>(const SpinReference<Real>&, KeptAmplitudes);  \

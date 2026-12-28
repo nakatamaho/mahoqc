@@ -270,6 +270,7 @@ jobs:
             --require mp2-densities-limits
             --require mp2-densities-reference
             --require mp2-density-memory
+            --require mp2-pair-density
             --require mp2-densities-water-binary32
             --require mp2-densities-ammonia-binary32
             --require mp2-densities-methane-binary32
@@ -336,6 +337,21 @@ jobs:
             --require response-reference
             --require rohf-response-reference
             --require correlated-gradient-reference
+            --require correlated-gradient-fixture-binary-0
+            --require correlated-gradient-fixture-binary-1
+            --require correlated-gradient-fixture-binary-2
+            --require correlated-gradient-fixture-binary-3
+            --require correlated-gradient-cartesian-binary
+            --require correlated-gradient-spherical-binary
+            --require correlated-gradient-reference-binary
+            --require correlated-gradient-inputs-binary
+            --require correlated-gradient-limits-binary
+            --require correlated-gradient-memory
+            --require mp2-gradient-limits-binary
+            --require mp2-gradient-frozen-binary
+            --require mp2-gradient-symmetry-binary
+            --require mp2-gradient-molecules-binary
+            --require mp2-gradient-invariance-binary
             --require response-water-binary32
             --require response-ammonia-binary32
             --require response-oh-binary32
@@ -663,6 +679,8 @@ jobs:
           --require mp2-densities-fixture-512
           --require mp2-densities-limits-256
           --require mp2-densities-limits-512
+          --require mp2-pair-density-256
+          --require mp2-pair-density-512
           --require mp2-densities-water-binary128
           --require mp2-densities-ammonia-binary128
           --require mp2-densities-methane-binary128
@@ -733,6 +751,48 @@ jobs:
           --require rohf-response-oh-off-binary128
           --require rohf-response-ch-on-binary128
           --require rohf-response-ch-off-binary128
+          --require correlated-gradient-fixture-256-0
+          --require correlated-gradient-fixture-256-1
+          --require correlated-gradient-fixture-256-2
+          --require correlated-gradient-fixture-256-3
+          --require correlated-gradient-fixture-256-4
+          --require correlated-gradient-fixture-256-5
+          --require correlated-gradient-fixture-256-6
+          --require correlated-gradient-cartesian-256
+          --require correlated-gradient-spherical-256
+          --require correlated-gradient-reference-256
+          --require correlated-gradient-inputs-256
+          --require correlated-gradient-limits-256
+          --require mp2-gradient-limits-256
+          --require mp2-gradient-frozen-256
+          --require mp2-gradient-symmetry-256
+          --require mp2-gradient-molecules-rhf-256
+          --require mp2-gradient-molecules-uhf-256
+          --require mp2-gradient-molecules-rohf-256
+          --require correlated-gradient-fixture-512-0
+          --require correlated-gradient-fixture-512-1
+          --require correlated-gradient-fixture-512-2
+          --require correlated-gradient-fixture-512-3
+          --require correlated-gradient-fixture-512-4
+          --require correlated-gradient-fixture-512-5
+          --require correlated-gradient-fixture-512-6
+          --require correlated-gradient-cartesian-512
+          --require correlated-gradient-spherical-512
+          --require correlated-gradient-reference-512
+          --require correlated-gradient-inputs-512
+          --require correlated-gradient-limits-512
+          --require mp2-gradient-limits-512
+          --require mp2-gradient-frozen-512
+          --require mp2-gradient-symmetry-512
+          --require mp2-gradient-molecules-rhf-512
+          --require mp2-gradient-molecules-uhf-512
+          --require mp2-gradient-molecules-rohf-512
+          --require mp2-gradient-invariance-rhf-512
+          --require mp2-gradient-invariance-uhf-512
+          --require mp2-gradient-invariance-rohf-512
+          --require mp2-gradient-difference-water-512
+          --require mp2-gradient-difference-oh-512
+          --require mp2-gradient-difference-nh2-512
           --require cc-rohf-mp2-binary128
           --require cc-rohf-mp2-mpfr
           --require regression:mp2-rohf-li:binary128

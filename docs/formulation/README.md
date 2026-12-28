@@ -41,7 +41,7 @@ stay at this level.
 - [`gradients/rohf-response.md`](gradients/rohf-response.md): the same for ROHF, with one set of
   common rotations (M10, part B2, proposed).
 - [`gradients/correlated-gradients.md`](gradients/correlated-gradients.md): gradient of a correlated
-  energy over basis functions (M10, part C, proposed).
+  energy over basis functions (M10, part C, proposed; first step of the code implemented).
 - [`gradients/correlated-paths.md`](gradients/correlated-paths.md): what an optimization or a Hessian needs from
   a correlated energy: exchange of frozen orbitals, errors of separate calculations (M10, part E, proposed).
 - [`linalg/minimum-residuals.md`](linalg/minimum-residuals.md): solver for symmetric linear systems

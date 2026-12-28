@@ -55,7 +55,7 @@ dependencies `core` and `io` and does not depend on `linalg`
 ([below](#rigid-motion-vectors)).
 Later gradient milestones (M10, M11, M18, M20) supply their own adapters
 and reuse both modules unchanged (`optimization` and `frequencies`; the evaluator in `scf_gradient` is
-extended for M10, [part C](mp2-gradients.md#contraction) and [part E](mp2-gradients.md#paths)). Owner (D1, 2026-12-13): the
+extended for M10, [part E](mp2-gradients.md#paths); its loop over derivative integrals serves the [weights of a correlation energy](mp2-gradients.md#contraction) as well since M10, part C, without a change of a bit of the Hartree–Fock gradient). Owner (D1, 2026-12-13): the
 derivative-integral kernels are part of the public interface of
 `integrals`, because the M2 Hermite machinery is private to that module and
 a module may use another only through its public headers. The other

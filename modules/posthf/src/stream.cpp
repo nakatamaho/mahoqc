@@ -139,21 +139,38 @@ void run(const Tree& tree, std::span<const R> eri, const SpinSlices<R>& x, const
         }
     }
 }
+
+// What is asked for, in the order of the calculation, and its plan.
+struct Work {
+    std::map<Quartet, bool> mask;
+    Tree aa, bb, ab;
+    Planner planner;
+};
+template <RealScalar R>
+Work prepare(const SpinSlices<R>& alpha, const SpinSlices<R>* beta, Ranks<R>& ranks) {
+    const SpinSlices<R>& other = beta ? *beta : alpha;
+    Work work;
+    work.aa = requests(Task::aa, alpha, alpha, ranks, work.mask);
+    work.bb = beta ? requests(Task::bb, other, other, ranks, work.mask) : Tree{Task::bb, {}};
+    work.ab = requests(Task::ab, alpha, other, ranks, work.mask);
+    work.planner.include(work.aa, alpha, alpha);
+    work.planner.include(work.bb, other, other);
+    work.planner.include(work.ab, alpha, other);
+    return work;
+}
 } // namespace
+
+template <RealScalar R>
+Index least_bytes(const SpinSlices<R>& alpha, const SpinSlices<R>* beta, Ranks<R>& ranks) {
+    return prepare(alpha, beta, ranks).planner.minimum;
+}
 
 template <RealScalar R>
 Blocks stream(std::span<const R> eri, const SpinSlices<R>& alpha, const SpinSlices<R>* beta,
               Ranks<R>& ranks, Payload& payload, const StreamVisitor<R>& visit) {
     mapping(payload.live == 0);
     const SpinSlices<R>& other = beta ? *beta : alpha;
-    std::map<Quartet, bool> mask;
-    const auto aa = requests(Task::aa, alpha, alpha, ranks, mask);
-    const auto bb = beta ? requests(Task::bb, other, other, ranks, mask) : Tree{Task::bb, {}};
-    const auto ab = requests(Task::ab, alpha, other, ranks, mask);
-    Planner planner;
-    planner.include(aa, alpha, alpha);
-    planner.include(bb, other, other);
-    planner.include(ab, alpha, other);
+    const auto [mask, aa, bb, ab, planner] = prepare(alpha, beta, ranks);
     const auto plan = planner.fit(payload.limit);
     run(aa, eri, alpha, alpha, plan.batch_width, payload, visit);
     run(bb, eri, other, other, plan.batch_width, payload, visit);
@@ -163,6 +180,15 @@ Blocks stream(std::span<const R> eri, const SpinSlices<R>& alpha, const SpinSlic
     return {plan, std::ssize(mask), std::ssize(mask) - count, count};
 }
 
+template <RealScalar R> using Least = Index(const SpinSlices<R>&, const SpinSlices<R>*, Ranks<R>&);
+template Least<Binary32> least_bytes<Binary32>;
+template Least<Binary64> least_bytes<Binary64>;
+#if defined(MAHOQC_ENABLE_BINARY128)
+template Least<Binary128> least_bytes<Binary128>;
+#endif
+#if defined(MAHOQC_ENABLE_MPFR)
+template Least<MultiPrecision> least_bytes<MultiPrecision>;
+#endif
 template <RealScalar R>
 using Schedule = Blocks(std::span<const R>, const SpinSlices<R>&, const SpinSlices<R>*, Ranks<R>&,
                         Payload&, const StreamVisitor<R>&);

@@ -8,6 +8,7 @@
 #include "mahoqc/core/decimal.hpp"
 #include "mahoqc/io/json.hpp"
 #include "mahoqc/response_gradient/response_gradient.hpp"
+#include "rational.hpp"
 
 #include <algorithm>
 #include <array>
@@ -25,17 +26,9 @@ inline void check(bool ok, const std::string& what) {
 }
 inline std::size_t at(Index i) { return static_cast<std::size_t>(i); }
 
-// A decimal or a fraction of long integers. Numerator and denominator are read as numbers below
-// one, so that none of them leaves the range of a small type.
+// A decimal or a fraction of long integers, rounded once.
 template <RealScalar R> R number(const std::string& text) {
-    const std::size_t bar = text.find('/');
-    if (bar == std::string::npos)
-        return parse_decimal<R>(text);
-    const std::size_t from = text.starts_with('-') ? 1 : 0;
-    const std::string p = text.substr(from, bar - from), q = text.substr(bar + 1);
-    const R ratio = parse_decimal<R>("0." + p) / parse_decimal<R>("0." + q);
-    const R value = ratio * parse_decimal<R>("1e" + std::to_string(std::ssize(p) - std::ssize(q)));
-    return from ? R(-value) : value;
+    return parse_decimal<R>(text.find('/') != std::string::npos ? decimal_of_fraction(text) : text);
 }
 inline const JsonValue& member(const JsonValue& object, std::string_view key) {
     const JsonValue* const value = object.find(key);
@@ -208,18 +201,26 @@ template <RealScalar R> struct Model : Input<R> {
                 this->eri[at(j[0] + k * (j[1] + k * (j[2] + k * j[3])))] = value;
             }
         }
-        // The spectrum in ascending order: the dropped modes, then the kept ones.
+        // The spectrum in ascending order: the dropped modes, then the kept ones, each with its
+        // vector. The file has the modes of a group in any order.
         this->reduction.spectrum = Vector<R>(k);
         Index next = 0;
         for (const char* group : {"dropped", "kept"}) {
             const JsonValue& modes = member(member(m, "overlap_modes"), group);
-            std::vector<R> values = numbers<R>(member(modes, "values"));
-            (next == 0 && std::string_view(group) == "dropped" ? this->reduction.dropped
-                                                               : this->reduction.retained) =
-                columns<R>(member(modes, "vectors"), k);
-            std::ranges::sort(values);
-            for (const R& x : values)
-                this->reduction.spectrum(next++) = x;
+            const std::vector<R> values = numbers<R>(member(modes, "values"));
+            const Matrix<R> vectors = columns<R>(member(modes, "vectors"), k);
+            std::vector<Index> order;
+            for (Index i = 0; i < std::ssize(values); ++i)
+                order.push_back(i);
+            std::ranges::stable_sort(order, {}, [&](Index i) { return values[at(i)]; });
+            Matrix<R> sorted(k, vectors.columns());
+            for (Index i = 0; i < sorted.columns(); ++i) {
+                this->reduction.spectrum(next++) = values[at(order[at(i)])];
+                for (Index p = 0; p < k; ++p)
+                    sorted(p, i) = vectors(p, order[at(i)]);
+            }
+            (std::string_view(group) == "dropped" ? this->reduction.dropped
+                                                  : this->reduction.retained) = std::move(sorted);
         }
         condition = this->reduction.spectrum(k - 1) / this->reduction.spectrum(k - n);
         R level(1);

@@ -1,5 +1,6 @@
 add_library(mahoqc_posthf src/active.cpp src/transform.cpp src/slices.cpp src/stream.cpp src/energy.cpp
-    src/reference.cpp src/open_shell.cpp src/rank.cpp src/spin_reference.cpp src/densities.cpp)
+    src/reference.cpp src/open_shell.cpp src/rank.cpp src/spin_reference.cpp src/densities.cpp
+    src/pair_density.cpp)
 add_library(mahoqc::posthf ALIAS mahoqc_posthf)
 target_include_directories(mahoqc_posthf PUBLIC include)
 target_link_libraries(mahoqc_posthf
@@ -68,6 +69,18 @@ foreach(part IN ITEMS fixture limits)
         endforeach()
     endif()
 endforeach()
+# The pair density of the gradient (M10 part C) by hand, its plan and what it refuses.
+add_executable(test_pair_density tests/test_pair_density.cpp)
+target_include_directories(test_pair_density PRIVATE src)
+target_link_libraries(test_pair_density PRIVATE mahoqc::posthf mahoqc_warnings)
+add_test(NAME mp2-pair-density COMMAND test_pair_density binary)
+set_tests_properties(mp2-pair-density PROPERTIES LABELS "M10;posthf")
+if(MAHOQC_ENABLE_MPFR)
+    foreach(bits IN ITEMS 256 512)
+        add_test(NAME mp2-pair-density-${bits} COMMAND test_pair_density ${bits})
+        set_tests_properties(mp2-pair-density-${bits} PROPERTIES LABELS "M10;posthf")
+    endforeach()
+endif()
 # The planned bytes against the memory that is held. It replaces operator new.
 add_executable(test_mp2_density_memory tests/test_density_memory.cpp)
 # The counting allocator of the tests of ci.
