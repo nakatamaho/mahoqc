@@ -1,11 +1,11 @@
 add_library(mahoqc_posthf src/active.cpp src/transform.cpp src/slices.cpp src/stream.cpp src/energy.cpp
     src/reference.cpp src/open_shell.cpp src/rank.cpp src/spin_reference.cpp src/densities.cpp
-    src/pair_density.cpp)
+    src/pair_density.cpp src/density_matrices.cpp)
 add_library(mahoqc::posthf ALIAS mahoqc_posthf)
 target_include_directories(mahoqc_posthf PUBLIC include)
 target_link_libraries(mahoqc_posthf
     PUBLIC mahoqc::core mahoqc::linalg
-           mahoqc::scf mahoqc::symmetry
+           mahoqc::rdm mahoqc::scf mahoqc::symmetry
     PRIVATE mahoqc_warnings)
 
 add_executable(test_mp2_blocks tests/test_blocks.cpp)
@@ -81,6 +81,41 @@ if(MAHOQC_ENABLE_MPFR)
         set_tests_properties(mp2-pair-density-${bits} PROPERTIES LABELS "M10;posthf")
     endforeach()
 endif()
+# The density matrices of orders one and two (M10 part D) against the numbers of the verifier, with
+# the parts before and their fixtures; the library knows none of the modules besides posthf.
+add_executable(test_density_matrices tests/test_density_matrices.cpp)
+target_include_directories(test_density_matrices PRIVATE src tests
+    ${CMAKE_SOURCE_DIR}/modules/response_gradient/src ${CMAKE_SOURCE_DIR}/modules/response_gradient/tests
+    ${CMAKE_SOURCE_DIR}/modules/scf_gradient/src ${CMAKE_SOURCE_DIR}/modules/scf_gradient/tests)
+target_link_libraries(test_density_matrices PRIVATE mahoqc::posthf mahoqc::response_gradient
+    mahoqc::scf_gradient mahoqc::io mahoqc_warnings)
+set(density_matrices_types binary)
+if(MAHOQC_ENABLE_MPFR)
+    list(APPEND density_matrices_types 256 512)
+endif()
+function(density_matrices_test name)
+    add_test(NAME ${name} COMMAND test_density_matrices ${CMAKE_CURRENT_SOURCE_DIR}/tests/data
+        ${CMAKE_SOURCE_DIR}/modules/scf_gradient/tests/data/correlated-gradient.json
+        ${CMAKE_SOURCE_DIR}/modules/response_gradient/tests/data/response.json
+        ${CMAKE_SOURCE_DIR}/modules/response_gradient/tests/data/rohf-response.json ${ARGN})
+    set_tests_properties(${name} PROPERTIES LABELS "M10;posthf")
+endfunction()
+foreach(type IN LISTS density_matrices_types)
+    set(parts 8) # for the time with sanitizers
+    math(EXPR last_part "${parts} - 1")
+    foreach(part RANGE ${last_part})
+        density_matrices_test(mp2-density-matrices-fixture-${type}-${part} fixture ${type} ${part} ${parts})
+    endforeach()
+    foreach(mode IN ITEMS limits scales singular)
+        density_matrices_test(mp2-density-matrices-${mode}-${type} ${mode} ${type})
+    endforeach()
+    foreach(part RANGE 2) # one for each reference
+        density_matrices_test(mp2-density-matrices-planted-${type}-${part} planted ${type} ${part} 3)
+    endforeach()
+    if(NOT type STREQUAL "512") # the types of the packed files
+        density_matrices_test(mp2-density-matrices-files-${type} files ${type})
+    endif()
+endforeach()
 # The planned bytes against the memory that is held. It replaces operator new.
 add_executable(test_mp2_density_memory tests/test_density_memory.cpp)
 # The counting allocator of the tests of ci.

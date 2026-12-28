@@ -86,6 +86,32 @@ foreach(type IN LISTS mp2_gradient_types)
         set_tests_properties(${name} PROPERTIES LABELS "M10;scf_gradient;apps")
     endforeach()
 endforeach()
+# The density matrices of order one and two against derivatives of the energy with respect to
+# operators, with 512 bits (docs/verification/mp2-gradients.md, "Two-electron operator").
+if(MAHOQC_ENABLE_MPFR)
+    add_executable(test_mp2_density_operators common/tests/test_mp2_density_operators.cpp)
+    target_include_directories(test_mp2_density_operators PRIVATE
+        ${CMAKE_SOURCE_DIR}/modules/scf_gradient/src ${CMAKE_SOURCE_DIR}/modules/scf_gradient/tests
+        ${CMAKE_SOURCE_DIR}/modules/response_gradient/src ${CMAKE_SOURCE_DIR}/modules/response_gradient/tests
+        ${CMAKE_SOURCE_DIR}/modules/posthf/src ${CMAKE_SOURCE_DIR}/modules/posthf/tests)
+    target_link_libraries(test_mp2_density_operators PRIVATE
+        mahoqc::posthf mahoqc::response_gradient mahoqc::scf_gradient mahoqc::io mahoqc_warnings)
+    # Those of NH2 with UHF, two SCF calculations for each point, take more than 30 s with sanitizers.
+    foreach(kind IN ITEMS one two)
+        foreach(case IN ITEMS water nh2-rohf h4-uhf h4-rohf nh2-uhf)
+            set(labels "M10;posthf;apps")
+            if(case STREQUAL "nh2-uhf")
+                if(NOT MAHOQC_ENABLE_LONG_TESTS)
+                    continue()
+                endif()
+                list(APPEND labels long)
+            endif()
+            set(name mp2-density-operator-${kind}-${case})
+            add_test(NAME ${name} COMMAND test_mp2_density_operators ${kind} ${case})
+            set_tests_properties(${name} PROPERTIES LABELS "${labels}")
+        endforeach()
+    endforeach()
+endif()
 # The same gradient against differences of energies with 512 bits, on the molecules of the plan
 # (docs/verification/mp2-gradients.md, "Energy differences"). Each case is a test of its own, that of
 # a larger molecule one for each displaced nucleus, so that they can run side by side.

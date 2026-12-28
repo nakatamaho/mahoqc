@@ -359,7 +359,8 @@ template <RealScalar R> class Fixture {
         const Index k = c.model.k;
         const rt::ScaleSet s = rt::read_scales(written, k, c.model.n, true);
         const R norm = number<R>(member(member(source, "response"), "inverse_norm").string_value());
-        const R sigma = residual(orbitals, densities, problem, options, out.x, c);
+        const R sigma = rt::run_residual(orbitals, densities, problem, c.model.n < c.model.k,
+                                         options, out.x, c.name());
         const R dz = rt::solution_error(norm, sigma, s, out.x.response.largest_multiplier);
         const Index atoms = c.want_total.columns();
         const auto extra = limits(added_of_file(added, atoms));
@@ -369,23 +370,6 @@ template <RealScalar R> class Fixture {
                 for (Index d = 0; d < 3; ++d)
                     out.limits[t](d, a) += extra[t](d, a) + convert<R>(w[t](d, a)) * dz;
         return out;
-    }
-    // sigma, the residual of the run formed with guard digits.
-    static R residual(const response::ResponseOrbitals<R>& orbitals,
-                      const response::CorrelationDensities<R>& densities,
-                      const scf::ScfProblem<R>& problem,
-                      const response::ResponseOptions<R>& options,
-                      const response::RelaxedDensities<R>& x, const Case<R>& c) {
-        if (c.model.method == scf::Method::rohf) {
-            const rt::CommonRun<R> run(orbitals, densities, problem, c.model.n < c.model.k, options,
-                                       x, c.name());
-            const rt::CommonDense<rt::Guard<R>> dense(orbitals, densities, problem);
-            return run.sigma(dense, run.z());
-        }
-        const response::detail::Equation<R> equation(orbitals, densities, problem,
-                                                     options.compensated);
-        const rt::Dense<rt::Guard<R>> dense(orbitals, densities, problem);
-        return rt::residual(dense, equation.right_hand_side(), rt::solution(orbitals, x));
     }
     void computed(const Case<R>& c) {
         const Computed run = compute(c);

@@ -558,8 +558,8 @@ void apart(const std::string& what, const Mp2GradientRun<T>& a, scf::Method meth
                   what + ": another number of orbitals");
             for (const auto list :
                  {&posthf::SpinOrbitals<T>::frozen, &posthf::SpinOrbitals<T>::active})
-                sine = math::max(sine, sine_squared<T>(Center<T>::columns(x.coefficients, x.*list),
-                                                       Center<T>::columns(y.coefficients, y.*list),
+                sine = math::max(sine, sine_squared<T>(chosen(x.coefficients, x.*list),
+                                                       chosen(y.coefficients, y.*list),
                                                        p.data.one_electron.overlap));
         }
         check(sine < parse_decimal<T>("1e-200"), what + ": other occupied spaces, " + text(sine));

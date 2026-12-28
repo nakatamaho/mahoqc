@@ -1,11 +1,15 @@
-// The planned bytes of the densities phase against the bytes that are held on the heap. This
-// program replaces operator new and delete. docs/design/mp2-gradients.md, "Memory plan".
+// The planned bytes of the densities phase and of order two against the bytes that are held on the
+// heap. This program replaces operator new and delete. docs/design/mp2-gradients.md, "Memory plan"
+// and "Memory of order two".
 #include "counting_allocator.hpp"
 #include "densities.hpp"
+#include "density_matrices.hpp"
 #include "mahoqc/core/numerical_context.hpp"
 #include "mahoqc/core/stored_bytes.hpp"
 
 #include <iostream>
+#include <limits>
+#include <optional>
 #include <stdexcept>
 
 namespace {
@@ -114,6 +118,90 @@ template <RealScalar R> void measure(const Shape& shape) {
     }
 }
 
+// Order two, one interval after the other without a gap: the turn, the filling, the release of the
+// amplitudes, the checks, the update and the checks again. In each the largest number of bytes is
+// that of the arrays of the design and of the matrices that are named here.
+template <RealScalar R> void order_two(const Shape& shape) {
+    const Index k = shape.k, n = shape.n, slot = stored_bytes<R>();
+    SpinReference<R> ref = reference<R>(shape);
+    if (shape.method == scf::Method::rohf) {
+        ref.common.coefficients = ref.spins[0].coefficients.clone();
+        for (auto& s : ref.spins) {
+            s.rotation = Matrix<R>(n, n);
+            for (Index q = 0; q < n; ++q)
+                for (Index p = 0; p < n; ++p)
+                    if ((p < s.occupied) == (q < s.occupied))
+                        s.rotation(p, q) = R(static_cast<int>(p * 5 + q * 3) % 7 - 3) / R(8);
+        }
+    }
+    std::vector<R> eri(static_cast<std::size_t>(k * k * k * k), R(R(1) / R(64)));
+    const Matrix<R> s(k, k);
+    const scf::ScfProblem<R> problem{s, s, s, eri, {k, k, k, k}, 0, 0, R(0)};
+    scf::Orthogonalization<R> reduction;
+    reduction.spectrum = linalg::Vector<R>(k);
+    for (Index i = 0; i < k; ++i)
+        reduction.spectrum(i) = R(1);
+    reduction.x = Matrix<R>(k, n);
+    const Mp2DensityMatrices<R> matrices(ref, problem, reduction);
+    std::vector<Matrix<R>> d;
+    for (std::size_t i = 0; i < ref.spins.size(); ++i)
+        d.emplace_back(n, n);
+    const auto frame = matrices.rotate_density(d);
+    const Mp2OrderTwoPlan plan = plan_mp2_order_two(ref);
+    const Index checks = (k * k * k + n * k * k) * slot;
+    // Beyond the numbers: names and lists of columns, a fiber, scratch of MPFR.
+    const Index slack = 2048 + 32 * slot + n * slot;
+    const auto within = [&](const char* step, std::size_t before, Index least, Index extra) {
+        const Index held = static_cast<Index>(most - before);
+        std::cout << "  " << step << ": arrays " << least << " held " << held << '\n';
+        if (held < least || held > least + extra + slack)
+            throw std::runtime_error(std::string(shape.name) + ": order two, " + step);
+    };
+    const auto start = [] {
+        most = live;
+        return live;
+    };
+    std::cout << scalar_traits<R>::name << ' ' << shape.name << ": plan of order two "
+              << plan.peak_bytes << '\n';
+    const std::size_t empty = live;
+    {
+        auto t = posthf::detail::densities<R>(ref, problem, order_two_amplitudes(shape.method),
+                                              std::numeric_limits<Index>::max());
+        Index kept = 0;
+        for (const auto& block : t.amplitudes)
+            kept += block.values.size() * slot;
+        if (kept != plan.amplitude_bytes)
+            throw std::runtime_error(std::string(shape.name) + ": amplitudes of order two");
+        std::size_t before = start();
+        std::optional<Mp2FrameAmplitudes<R>> turned = matrices.rotate_amplitudes(t);
+        within("turn", before, 0, 0);
+        before = start();
+        // The tables of the container: an integer for each index of an orbital, a label.
+        rdm::DensityMatrix<R> density = matrices.density_two(frame, *turned);
+        within("fill", before, plan.density_bytes, 32 * n);
+        before = live;
+        turned.reset();
+        if (static_cast<Index>(before - live) < kept)
+            throw std::runtime_error(std::string(shape.name) + ": the amplitudes are not released");
+        const auto check = [&](const char* step) {
+            const std::size_t begin = start();
+            const auto values = matrices.check_two(Mp2Matrices::relaxed, density, frame, {}, {});
+            // Two partial traces, each one matrix for each spin, and at another time than the
+            // arrays the list of the pairs of an order.
+            within(step, begin, checks, 2 * n * (n + 1) * slot + 1024);
+        };
+        check("checks");
+        before = start();
+        matrices.relax(density, frame, frame);
+        within("update", before, 0, 0);
+        check("checks again");
+        if (plan.peak_bytes != plan.density_bytes + std::max(plan.amplitude_bytes, checks))
+            throw std::runtime_error(std::string(shape.name) + ": the plan of order two");
+    }
+    if (live != empty)
+        throw std::runtime_error(std::string(shape.name) + ": order two is not released");
+}
+
 template <RealScalar R> void run() {
     using enum scf::Method;
     for (const Shape& shape : {
@@ -129,8 +217,14 @@ template <RealScalar R> void run() {
              Shape{"no beta", uhf, 9, 9, {{3, {0}}, {0, {}}}},
              Shape{"no alpha virtual", uhf, 7, 7, {{7, {}}, {2, {0}}}},
              Shape{"all frozen", uhf, 7, 7, {{2, {0, 1}}, {1, {0}}}},
-         })
+         }) {
         measure<R>(shape);
+        if (shape.k < 16) // the time of its checks with multiple precision
+            order_two<R>(shape);
+    }
+    // The amplitudes are more than the arrays of the checks.
+    order_two<R>(Shape{"many amplitudes", rohf, 12, 12, {{6, {0}}, {6, {}}}});
+    order_two<R>(Shape{"no virtual orbital", rhf, 4, 4, {{4, {}}}});
 }
 } // namespace
 

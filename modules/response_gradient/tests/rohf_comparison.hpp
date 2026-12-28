@@ -105,6 +105,20 @@ R solution_error(const R& norm, const R& sigma, const ScaleSet& scale, const R& 
                                                    convert<R>(scale.matrix_norm) * most));
 }
 
+// sigma of a public call for any reference, formed with guard digits.
+template <RealScalar R>
+R run_residual(const ResponseOrbitals<R>& orbitals, const CorrelationDensities<R>& densities,
+               const scf::ScfProblem<R>& problem, bool truncated, const ResponseOptions<R>& options,
+               const RelaxedDensities<R>& x, const std::string& what) {
+    if (orbitals.method == scf::Method::rohf) {
+        const CommonRun<R> run(orbitals, densities, problem, truncated, options, x, what);
+        return run.sigma(CommonDense<Guard<R>>(orbitals, densities, problem), run.z());
+    }
+    const Equation<R> equation(orbitals, densities, problem, options.compensated);
+    return residual(Dense<Guard<R>>(orbitals, densities, problem), equation.right_hand_side(),
+                    solution(orbitals, x));
+}
+
 // The largest row sum of |m|.
 template <RealScalar G> Twofold<G> row_norm(const Guarded<G>& m) {
     Twofold<G> norm(0);

@@ -21,6 +21,10 @@ namespace mahoqc::rdm {
 // tuple. A new matrix is zero. Blocks with more indices of a spin than
 // electrons, and blocks without a tuple, are valid.
 //
+// The energy-derivative matrices of the second-order energy (posthf, density_matrices.hpp) use the
+// same layout and are not those of a state: blocks with more indices of a spin than electrons are
+// not zero there, and the relations of a state do not hold.
+//
 // Only the upper triangle exists: whoever fills the matrix is responsible for
 // its being Hermitian, with a real diagonal.
 //

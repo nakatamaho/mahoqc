@@ -35,13 +35,6 @@ template <RealScalar R> struct MatrixSum {
     }
 };
 
-template <RealScalar R> bool all_finite(ConstMatrixView<R> m) {
-    for (Index q = 0; q < m.columns(); ++q)
-        for (Index p = 0; p < m.rows(); ++p)
-            if (!math::is_finite(m(p, q)))
-                return false;
-    return true;
-}
 template <RealScalar R>
 void require_finite(ConstMatrixView<R> m, const std::string& spin, const char* what) {
     if (!all_finite<R>(m))
@@ -101,6 +94,38 @@ void divide(Matrix<R>& x, const Spin<R>& s, const Spin<R>& t, Index j, bool exch
                 const bool none = a == b || i == j;
                 direct = none ? R(0) : value;
                 swapped = none ? R(0) : R(-value);
+            }
+}
+
+// One amplitude, or several of one weight, in the scales of the checks.
+template <RealScalar R>
+void weigh(Mp2AmplitudeSums<R>& sums, const R& weight, const R& t, const R& delta) {
+    const R inverse = R(1) / math::abs(delta);
+    sums.magnitudes += weight * math::abs(t);
+    sums.inverses += weight * inverse;
+    sums.amplitudes.add(weight, t);
+    sums.factors.add(weight, inverse);
+}
+// The doubles of the second hole j. With all orders of equal spins each counts a quarter, and the
+// bare t of a closed shell stands for one pair of opposite and two of equal spins.
+template <RealScalar R>
+void weigh(Mp2AmplitudeSums<R>& sums, const Matrix<R>& x, const Spin<R>& s, const Spin<R>& t,
+           Index j, bool equal, bool closed) {
+    const Index v = s.count.virtuals;
+    for (Index b = 0; b < t.count.virtuals; ++b)
+        for (Index a = 0; a < v; ++a)
+            for (Index i = 0; i < s.count.active; ++i) {
+                const R delta =
+                    (s.particle_level(a) - s.level(i)) + (t.particle_level(b) - t.level(j));
+                const R& bare = x(i, a + v * b);
+                if (closed || !equal)
+                    weigh(sums, R(1), bare, delta);
+                if (!equal || i == j || a == b)
+                    continue;
+                if (closed)
+                    weigh(sums, R(R(1) / R(2)), R(bare - x(i, b + v * a)), delta);
+                else
+                    weigh(sums, R(R(1) / R(4)), bare, delta);
             }
 }
 
@@ -176,7 +201,7 @@ template <RealScalar R> struct Kept {
 // Steps 1 to 5 for all second holes of `t`.
 template <RealScalar R>
 void second_holes(std::span<const R> eri, std::vector<Spin<R>>& spins, std::size_t tau, bool closed,
-                  Kept<R>& kept) {
+                  Kept<R>& kept, Mp2AmplitudeSums<R>& sums) {
     const Spin<R>& t = spins[tau];
     const Index k = t.holes.rows(), square = k * k, v = t.count.virtuals;
     const ConstMatrixView<R> integrals(eri.data(), square * k, k, square * k);
@@ -208,9 +233,12 @@ void second_holes(std::span<const R> eri, std::vector<Spin<R>>& spins, std::size
             const std::string name =
                 closed ? "closed-shell" : std::string(spin_names[sigma]) + "-" + spin_names[tau];
             divide(amplitude, s, t, j, equal && !closed, name);
-            // Of the two opposite-spin sets the one with j of spin beta is kept.
-            if (kept.over != KeptAmplitudes::none && (equal || tau == 1))
-                kept.copy(equal ? tau : 2, amplitude, s, t, j);
+            // Of the two opposite-spin sets the one with j of spin beta is counted and kept.
+            if (equal || tau == 1) {
+                weigh(sums, amplitude, s, t, j, equal, closed);
+                if (kept.over != KeptAmplitudes::none)
+                    kept.copy(equal ? tau : 2, amplitude, s, t, j);
+            }
             if (closed)
                 increments[sigma].closed_shell(amplitude, x, y);
             else
@@ -218,12 +246,6 @@ void second_holes(std::span<const R> eri, std::vector<Spin<R>>& spins, std::size
             increments[sigma].add_to(s);
         }
     }
-}
-
-// The larger magnitude; a value that is not finite stays.
-template <RealScalar R> void raise(R& largest, const R& x) {
-    if (math::is_finite(largest) && !(math::abs(x) <= largest))
-        largest = math::abs(x);
 }
 
 // Every reported value must be finite: sums of finite elements can leave the range.
@@ -376,11 +398,12 @@ Mp2Densities<R> densities(const SpinReference<R>& ref, const scf::ScfProblem<R>&
                         failure("densities: nonfinite " + name(at) +
                                 " single amplitude (i,a)=" + std::to_string(s.hole(i)) + "," +
                                 std::to_string(s.count.occupied + a));
+                    weigh(out.sums, R(1), s.singles(i, a), delta);
                 }
         }
     for (std::size_t tau = 0; tau < spins.size(); ++tau)
         if (active(spins[tau].count))
-            second_holes<R>(problem.eri, spins, tau, closed, kept);
+            second_holes<R>(problem.eri, spins, tau, closed, kept, out.sums);
 
     for (std::size_t at = 0; at < spins.size(); ++at) {
         Spin<R>& s = spins[at];
@@ -431,6 +454,21 @@ Mp2Densities<R> densities(const SpinReference<R>& ref, const scf::ScfProblem<R>&
 }
 } // namespace detail
 
+template <RealScalar R> void RootOfSquares<R>::add(const R& weight, const R& x) {
+    const R size = math::abs(x);
+    if (size == R(0))
+        return;
+    if (scale < size) {
+        const R ratio = scale / size;
+        sum = weight + sum * ratio * ratio;
+        scale = size;
+    } else {
+        const R ratio = size / scale;
+        sum += weight * ratio * ratio;
+    }
+}
+template <RealScalar R> R RootOfSquares<R>::root() const { return scale * math::sqrt(sum); }
+
 template <RealScalar R>
 Mp2DensityPlan plan_mp2_densities(const SpinReference<R>& ref, KeptAmplitudes amplitudes) {
     const std::vector<detail::SpinCounts> count = detail::spin_counts(ref);
@@ -446,6 +484,7 @@ Mp2Densities<R> mp2_densities(const SpinReference<R>& ref, const scf::ScfProblem
 }
 
 #define MAHOQC_INSTANTIATE_DENSITIES(Real)                                                         \
+    template struct RootOfSquares<Real>;                                                           \
     template std::vector<detail::SpinCounts> detail::spin_counts<Real>(                            \
         const SpinReference<Real>&);                                                               \
     template Mp2Densities<Real> detail::densities<Real>(                                           \

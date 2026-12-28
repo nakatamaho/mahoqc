@@ -241,7 +241,9 @@ template <RealScalar R> void measure(const Shape& shape, bool first = false) {
             // The last quartet, then the matrices of the result with 3 x 2 elements.
             watch.end(first_array() + buffer() + block + 6 * 6 * slot, "after the last quartet");
             check(got.total.columns() == 2, what + ": no result");
-            check(blocks >= kept && blocks <= kept + 512 * sets,
+            // Besides them the numbers of the struct, whose digits are on the heap for MPFR: the
+            // measured values and the six sums for the checks of the density matrices.
+            check(blocks >= kept && blocks <= kept + 512 * sets + 6 * slot,
                   what + ": bytes of the amplitudes");
         }
         const bool released = live == before; // before a text of the test is made
