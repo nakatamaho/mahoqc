@@ -271,6 +271,22 @@ jobs:
             --require mp2-densities-fixture
             --require mp2-densities-limits
             --require mp2-densities-reference
+            --require mp2-density-matrices-reference
+            --require mp2-density-matrices-fixture-binary-0
+            --require mp2-density-matrices-fixture-binary-1
+            --require mp2-density-matrices-fixture-binary-2
+            --require mp2-density-matrices-fixture-binary-3
+            --require mp2-density-matrices-fixture-binary-4
+            --require mp2-density-matrices-fixture-binary-5
+            --require mp2-density-matrices-fixture-binary-6
+            --require mp2-density-matrices-fixture-binary-7
+            --require mp2-density-matrices-limits-binary
+            --require mp2-density-matrices-scales-binary
+            --require mp2-density-matrices-planted-binary-0
+            --require mp2-density-matrices-planted-binary-1
+            --require mp2-density-matrices-planted-binary-2
+            --require mp2-density-matrices-singular-binary
+            --require mp2-density-matrices-files-binary
             --require mp2-density-memory
             --require mp2-pair-density
             --require mp2-densities-water-binary32
@@ -412,6 +428,8 @@ jobs:
             --require sample:sym-rohf-oxygen-counts
             --require sample:sym-uhf-oh-off
             --require scf-typed
+            --require scf-extrapolation
+            --require scf-neighbor-start-pairs-binary
             --require symbolic-rhf
             --require symbolic-uhf
             --require symbolic-rohf
@@ -684,6 +702,43 @@ jobs:
           --require mp2-densities-limits-512
           --require mp2-pair-density-256
           --require mp2-pair-density-512
+          --require mp2-density-matrices-fixture-256-0
+          --require mp2-density-matrices-fixture-256-1
+          --require mp2-density-matrices-fixture-256-2
+          --require mp2-density-matrices-fixture-256-3
+          --require mp2-density-matrices-fixture-256-4
+          --require mp2-density-matrices-fixture-256-5
+          --require mp2-density-matrices-fixture-256-6
+          --require mp2-density-matrices-fixture-256-7
+          --require mp2-density-matrices-limits-256
+          --require mp2-density-matrices-scales-256
+          --require mp2-density-matrices-planted-256-0
+          --require mp2-density-matrices-planted-256-1
+          --require mp2-density-matrices-planted-256-2
+          --require mp2-density-matrices-singular-256
+          --require mp2-density-matrices-files-256
+          --require mp2-density-matrices-fixture-512-0
+          --require mp2-density-matrices-fixture-512-1
+          --require mp2-density-matrices-fixture-512-2
+          --require mp2-density-matrices-fixture-512-3
+          --require mp2-density-matrices-fixture-512-4
+          --require mp2-density-matrices-fixture-512-5
+          --require mp2-density-matrices-fixture-512-6
+          --require mp2-density-matrices-fixture-512-7
+          --require mp2-density-matrices-limits-512
+          --require mp2-density-matrices-scales-512
+          --require mp2-density-matrices-planted-512-0
+          --require mp2-density-matrices-planted-512-1
+          --require mp2-density-matrices-planted-512-2
+          --require mp2-density-matrices-singular-512
+          --require mp2-density-operator-one-water
+          --require mp2-density-operator-one-nh2-rohf
+          --require mp2-density-operator-one-h4-uhf
+          --require mp2-density-operator-one-h4-rohf
+          --require mp2-density-operator-two-water
+          --require mp2-density-operator-two-nh2-rohf
+          --require mp2-density-operator-two-h4-uhf
+          --require mp2-density-operator-two-h4-rohf
           --require mp2-densities-water-binary128
           --require mp2-densities-ammonia-binary128
           --require mp2-densities-methane-binary128
@@ -801,6 +856,14 @@ jobs:
           --require mp2-gradient-pairs-nh2
           --require mp2-gradient-slopes-he
           --require mp2-gradient-cases
+          --require scf-extrapolation-512
+          --require scf-neighbor-start-pairs-256
+          --require scf-neighbor-start-pairs-512
+          --require scf-neighbor-start-oh-256
+          --require scf-neighbor-start-oh-512
+          --require scf-neighbor-start-stretched-binary
+          --require scf-neighbor-start-stretched-256
+          --require scf-neighbor-start-stretched-512
           --require cc-rohf-mp2-binary128
           --require cc-rohf-mp2-mpfr
           --require regression:mp2-rohf-li:binary128
@@ -918,7 +981,8 @@ jobs:
           build -L long
 
   # The gradient of second order against differences of energies with 512 bits, on every molecule
-  # of the plan (docs/verification/mp2-gradients.md, "Energy differences"). A job of its own, since
+  # of the plan (docs/verification/mp2-gradients.md, "Energy differences"), and its density matrices
+  # against derivatives with respect to operators, for the longer cases. A job of its own, since
   # these tests need MPLAPACK and an optimized build. The tests are independent and run in parallel.
   long-mpfr:
     needs: mplapack
@@ -972,7 +1036,7 @@ jobs:
           -DMAHOQC_MPLAPACK_REVISION=${{ steps.mplapack.outputs.revision }}
           -DCMAKE_PREFIX_PATH=${{ runner.temp }}/mplapack
       - name: Build
-        run: cmake --build build --parallel 4 --target test_mp2_gradient_slopes
+        run: cmake --build build --parallel 4 --target test_mp2_gradient_slopes test_mp2_density_operators
       - name: Test
         run: >
           tools/ci/run-ctest.sh
@@ -1017,4 +1081,6 @@ jobs:
           --require mp2-gradient-singular-oh-uhf
           --require mp2-gradient-singular-oh-rohf
           --require mp2-gradient-singular-ch-rohf
-          build -L long -R ^mp2-gradient- -j 4
+          --require mp2-density-operator-one-nh2-uhf
+          --require mp2-density-operator-two-nh2-uhf
+          build -L long -R "^mp2-(gradient|density-operator)-" -j 4

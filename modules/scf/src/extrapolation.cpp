@@ -6,6 +6,7 @@
 #include "mahoqc/linalg/operations.hpp"
 
 #include <algorithm>
+#include <string>
 #include <type_traits>
 #include <utility>
 
@@ -66,9 +67,11 @@ Extrapolation<R> extrapolate(linalg::ConstMatrixView<R> gram, const R& condition
                              const R& affine_limit) {
     using enum ExtrapolationStatus;
     const Index count = gram.rows();
-    if (count < 1 || count > 8 || gram.columns() != count)
+    const Index most = largest_extrapolation<R>();
+    if (count < 1 || count > most || gram.columns() != count)
         throw Error(ErrorKind::internal_error,
-                    "Extrapolation needs a square Gram matrix of order one to eight");
+                    "Extrapolation needs a square Gram matrix of order one to " +
+                        std::to_string(most));
     const auto rejected = [](ExtrapolationStatus status) -> Extrapolation<R> {
         return {status, {}};
     };

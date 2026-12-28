@@ -16,6 +16,24 @@ add_executable(test_optimization_provider test_optimization_provider.cpp)
 target_link_libraries(test_optimization_provider PRIVATE mahoqc::scf_gradient mahoqc::io mahoqc_warnings)
 add_test(NAME scf_gradient-optimization-provider COMMAND test_optimization_provider)
 set_tests_properties(scf_gradient-optimization-provider PROPERTIES LABELS "M5;scf_gradient;optimization")
+# The length of the DIIS history of `scf` in whole runs, from carried orbitals and far from the solution
+# (docs/verification/scf.md, "Length of the DIIS history").
+add_executable(test_neighbor_start test_neighbor_start.cpp)
+target_include_directories(test_neighbor_start PRIVATE ../src)
+target_link_libraries(test_neighbor_start PRIVATE mahoqc::scf_gradient mahoqc::io mahoqc_warnings)
+set(neighbor_runs "pairs binary")
+if(MAHOQC_ENABLE_BINARY128)
+    list(APPEND neighbor_runs "stretched binary")
+endif()
+if(MAHOQC_ENABLE_MPFR)
+    list(APPEND neighbor_runs "pairs 256" "pairs 512" "oh 256" "oh 512" "stretched 256" "stretched 512")
+endif()
+foreach(run IN LISTS neighbor_runs)
+    separate_arguments(arguments UNIX_COMMAND "${run}")
+    string(REPLACE " " "-" name "scf-neighbor-start-${run}")
+    add_test(NAME ${name} COMMAND test_neighbor_start ${arguments})
+    set_tests_properties(${name} PROPERTIES LABELS "M10;scf;scf_gradient")
+endforeach()
 # The correlated gradient (M10 part C, docs/verification/mp2-gradients.md, "Tests of the
 # gradient"). The tests use the fixtures and the comparisons of posthf and response_gradient; the
 # library knows neither.

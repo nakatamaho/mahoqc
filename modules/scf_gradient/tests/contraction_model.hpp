@@ -20,8 +20,8 @@ using response_gradient::test::number;
 using response_gradient::test::triangle;
 namespace response = response_gradient;
 
-inline constexpr std::array<const char*, 11> elements{"",  "H", "He", "Li", "Be", "B",
-                                                      "C", "N", "O",  "F",  "Ne"};
+inline constexpr std::array<const char*, 11> element_symbols{"",  "H", "He", "Li", "Be", "B",
+                                                             "C", "N", "O",  "F",  "Ne"};
 
 // One list [x, y, z] for each nucleus.
 template <RealScalar R> Matrix<R> term(const JsonValue& list) {
@@ -188,7 +188,7 @@ template <RealScalar R> struct FixtureMolecule {
             io::Atom<R> atom;
             const Index z = integer(list[a]);
             charges += z;
-            atom.element = elements.at(at(z));
+            atom.element = element_symbols.at(at(z));
             const auto x =
                 response_gradient::test::numbers<R>(member(m, "positions").elements().at(a));
             atom.position = {x.at(0), x.at(1), x.at(2)};

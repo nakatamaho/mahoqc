@@ -132,20 +132,28 @@ Given given_of(const response_gradient::RelaxedDensities<R>& response,
     return x;
 }
 
-// The energies of a point: the calls of mp2_gradient_run without the contraction, whose derivative
-// integrals would take most of the time.
+// The energies of a determinant: the calls of mp2_gradient_run without the contraction, whose
+// derivative integrals would take most of the time, and without the checks of the matrices.
 template <RealScalar R>
-Mp2GradientRun<R> energies_of(const Point<R>& p, const Mp2GradientOptions<R>& options) {
-    const posthf::Mp2Reference<R> determinant{p.problem, p.result, p.options, nullptr, nullptr};
+Mp2GradientRun<R> energies_of(const scf::ScfProblem<R>& problem, const scf::ScfResult<R>& result,
+                              const scf::ScfOptions<R>& scf_options,
+                              const scf::Orthogonalization<R>& reduction,
+                              const Mp2GradientOptions<R>& options,
+                              posthf::KeptAmplitudes kept = posthf::KeptAmplitudes::none) {
+    const posthf::Mp2Reference<R> determinant{problem, result, scf_options, nullptr, nullptr};
     Mp2GradientRun<R> x;
     x.reference = posthf::make_spin_reference<R>(determinant, options.frozen_core);
     x.energy = posthf::mp2<R>(determinant, {options.frozen_core, options.memory_mib});
-    x.densities = posthf::mp2_densities<R>(x.reference, p.problem);
+    x.densities = posthf::mp2_densities<R>(x.reference, problem, {kept, options.memory_mib});
     x.response = response_gradient::relaxed_densities<R>(
-        response_view(x.reference), response_view(x.densities), p.problem, p.reduction, nullptr,
+        response_view(x.reference), response_view(x.densities), problem, reduction, nullptr,
         {options.response_threshold, options.response_iterations, false});
     x.corrected_energy = x.energy.total + x.response.energy_correction;
     return x;
+}
+template <RealScalar R>
+Mp2GradientRun<R> energies_of(const Point<R>& p, const Mp2GradientOptions<R>& options) {
+    return energies_of<R>(p.problem, p.result, p.options, p.reduction, options);
 }
 
 // An upper bound for the square of the largest sine of the angles between the spaces of the columns
@@ -350,18 +358,47 @@ template <RealScalar R> struct Noise {
 
 // The thresholds of the plan, e^(9/10) and e^(4/5) with e = 2^-511, were asked for and applied. Two
 // powers of two around each: the numbers of `options` alone would follow any change of them.
-template <RealScalar R> void check_thresholds(const Point<R>& p, const Mp2GradientRun<R>& x) {
+template <RealScalar R>
+void check_thresholds(const scf::ScfOptions<R>& options, const scf::ScfResult<R>& result,
+                      const Mp2GradientRun<R>& x) {
     const auto between = [](const R& t, Index power) -> bool {
         return t < math::integer_power(R(2), power) && t > math::integer_power(R(2), power - 1);
     };
-    check(scalar_traits<R>::precision() == 512 && between(p.options.energy_change, -459) &&
-              between(p.options.orbital_gradient, -408) &&
+    check(scalar_traits<R>::precision() == 512 && between(options.energy_change, -459) &&
+              between(options.orbital_gradient, -408) &&
               between(x.reference.measured.orbital_gradient, -408) &&
               between(x.response.response.threshold, -408),
           "other thresholds than those of the energy differences");
-    check(p.result.history.back().max_residual <= p.options.orbital_gradient &&
+    check(result.history.back().max_residual <= options.orbital_gradient &&
               x.response.response.residual <= x.response.response.threshold,
           "a residual above its threshold");
+}
+template <RealScalar R> void check_thresholds(const Point<R>& p, const Mp2GradientRun<R>& x) {
+    check_thresholds<R>(p.options, p.result, x);
+}
+// The columns of a list.
+template <RealScalar R> Matrix<R> chosen(const Matrix<R>& from, const std::vector<Index>& list) {
+    Matrix<R> m(from.rows(), std::ssize(list));
+    for (Index q = 0; q < m.columns(); ++q)
+        for (Index i = 0; i < m.rows(); ++i)
+            m(i, q) = from(i, list[at(q)]);
+    return m;
+}
+// The largest sine^2 between the frozen and between the active spaces of two references.
+template <RealScalar R>
+R spaces_apart(const posthf::SpinReference<R>& center, const posthf::SpinReference<R>& x,
+               linalg::ConstMatrixView<R> overlap, const std::string& what) {
+    R apart(0);
+    for (std::size_t s = 0; s < center.spins.size(); ++s) {
+        const auto &a = center.spins[s], &b = x.spins[s];
+        check(a.frozen == b.frozen, what + ": another frozen set");
+        for (const auto list : {&posthf::SpinOrbitals<R>::frozen, &posthf::SpinOrbitals<R>::active})
+            apart = math::max(apart, sine_squared<R>(chosen(a.coefficients, a.*list),
+                                                     chosen(b.coefficients, b.*list), overlap));
+    }
+    check(apart < math::integer_power(R(2), Index(-30)),
+          what + ": another occupied space, sine^2 " + text(apart));
+    return apart;
 }
 
 template <RealScalar R> struct Center {
@@ -439,18 +476,8 @@ template <RealScalar R> struct Center {
             out.runs.push_back(energies_of(p, options(cores[c])));
             const auto &x = out.runs.back(), &center = runs[c];
             check_thresholds(p, x);
-            R apart(0);
-            for (std::size_t s = 0; s < center.reference.spins.size(); ++s) {
-                const auto &a = center.reference.spins[s], &b = x.reference.spins[s];
-                check(a.frozen == b.frozen, what(cores[c]) + ": another frozen set");
-                for (const auto list :
-                     {&posthf::SpinOrbitals<R>::frozen, &posthf::SpinOrbitals<R>::active})
-                    apart = math::max(apart, sine_squared<R>(columns(a.coefficients, a.*list),
-                                                             columns(b.coefficients, b.*list),
-                                                             point.data.one_electron.overlap));
-            }
-            check(apart < math::integer_power(R(2), Index(-30)),
-                  what(cores[c]) + ": another occupied space, sine^2 " + text(apart));
+            const R apart = spaces_apart<R>(center.reference, x.reference,
+                                            point.data.one_electron.overlap, what(cores[c]));
             std::cout << "  " << atom << ' ' << direction << " at " << step << " h/2, core "
                       << cores[c] << ": SCF steps " << p.result.history.size()
                       << (turned ? ", turned about the axis" : "") << ", odd orbitals " << state
@@ -468,14 +495,6 @@ template <RealScalar R> struct Center {
         return out;
     }
 
-    static Matrix<R> columns(const Matrix<R>& from, const std::vector<Index>& list) {
-        Matrix<R> m(from.rows(), std::ssize(list));
-        for (Index q = 0; q < m.columns(); ++q)
-            for (Index i = 0; i < m.rows(); ++i)
-                m(i, q) = from(i, list[at(q)]);
-        return m;
-    }
-
   private:
     // Between the whole occupied spaces of a determinant and of the center, as sine_squared.
     R distance(const scf::ScfResult<R>& x) const {
@@ -488,8 +507,8 @@ template <RealScalar R> struct Center {
             for (Index i = 0; i < spins[s].occupied; ++i)
                 all.push_back(i);
             apart =
-                math::max(apart, sine_squared<R>(columns(spins[s].coefficients, all),
-                                                 columns(c, all), point.data.one_electron.overlap));
+                math::max(apart, sine_squared<R>(chosen(spins[s].coefficients, all), chosen(c, all),
+                                                 point.data.one_electron.overlap));
         }
         return apart;
     }

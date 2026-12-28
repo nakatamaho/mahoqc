@@ -57,12 +57,6 @@ inline std::vector<TableCase> table_cases(const std::string& data) {
         r.exchange = true;
         return r;
     };
-    // With 512 bits UHF needs 241 steps for the lower and 237 for the higher state, more than the
-    // 200 of the default limit. The thresholds are those of all others.
-    const auto slow = [](Recipe r) {
-        r.scf_steps = 400;
-        return r;
-    };
     using enum basis::FunctionKind;
     return {
         {library("water", "6-31g", water.elements, water.positions, rhf, 0), {0, 1}},
@@ -77,9 +71,9 @@ inline std::vector<TableCase> table_cases(const std::string& data) {
         {truncated("h4-cation-uhf", uhf), {0}},
         {truncated("h4-cation-rohf", rohf), {0, 1}},
         {state(library("oh-uhf", "6-31g", {"O", "H"}, oh, uhf, 1), 2, 1), {0, 1}},
-        {slow(ground("nh2-uhf", uhf)), {0, 1}},
+        {ground("nh2-uhf", uhf), {0, 1}},
         {ground("nh2-rohf", rohf), {0, 1}},
-        {slow(state(library("nh2-uhf-2a1", "6-31g", nh2, at_nh2, uhf, 1), 1, 1)), {0, 1}},
+        {state(library("nh2-uhf-2a1", "6-31g", nh2, at_nh2, uhf, 1), 1, 1), {0, 1}},
         {state(library("nh2-rohf-2a1", "6-31g", nh2, at_nh2, rohf, 1), 1, 1), {0, 1}},
         {state(library("ch2-rohf", "6-31g", ch2, at_ch2, rohf, 2), 1, 0), {0, 1}},
         {state(library("o2-rohf", "6-31g", o2, at_o2, rohf, 2), 4, 2), {0, 2}},

@@ -19,6 +19,7 @@
 #include <string_view>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 namespace mahoqc::scf {
 namespace {
@@ -226,14 +227,21 @@ template <class R> std::optional<Matrix<R>> extrapolate_fock(const std::deque<Pa
         }
     }
     if (scale == R(0)) { return std::nullopt; }
+    // Each quotient is formed once; it enters `count` products.
+    std::vector<Matrix<R>> scaled;
+    for (const auto& pair : pairs) {
+        auto& quotients = scaled.emplace_back(rank, columns);
+        for (Index j = 0; j < columns; ++j) {
+            for (Index i = 0; i < rank; ++i) { quotients(i, j) = pair.error(i, j) / scale; }
+        }
+    }
     Matrix<R> gram(count, count);
     for (Index m = 0; m < count; ++m) {
         for (Index n = 0; n <= m; ++n) {
             R value(0);
             for (Index j = 0; j < columns; ++j) {
                 for (Index i = 0; i < rank; ++i) {
-                    value += (pairs[static_cast<std::size_t>(m)].error(i, j) / scale) *
-                             (pairs[static_cast<std::size_t>(n)].error(i, j) / scale);
+                    value += scaled[static_cast<std::size_t>(m)](i, j) * scaled[static_cast<std::size_t>(n)](i, j);
                 }
             }
             gram(m, n) = gram(n, m) = value;
@@ -258,11 +266,17 @@ template <class R> std::optional<Matrix<R>> extrapolate_fock(const std::deque<Pa
 
 } // namespace
 
+template <class R> Index history_limit(const R& residual, const R& threshold) {
+    const R gate = math::convert<R>(default_options<Binary64>().orbital_gradient);
+    return threshold < gate && residual < gate ? largest_extrapolation<R>()
+                                               : largest_extrapolation<Binary64>();
+}
+
 template <class R>
-Matrix<R> trial_fock(std::deque<Pair<R>>& pairs, Pair<R> current, const R& epsilon,
+Matrix<R> trial_fock(std::deque<Pair<R>>& pairs, Pair<R> current, Index most, const R& epsilon,
                      const R& metric_limit, Iteration<R>& row) {
     pairs.push_back(std::move(current));
-    if (pairs.size() > 8) { pairs.pop_front(); ++row.diis_evicted; }
+    while (std::ssize(pairs) > most) { pairs.pop_front(); ++row.diis_evicted; }
     while (pairs.size() > 1) {
         if (auto trial = extrapolate_fock(pairs, epsilon, metric_limit)) {
             row.diis_vectors = static_cast<Index>(pairs.size());
@@ -706,6 +720,7 @@ ScfResult<Real> detail::solve_with_trial_eigen(const ScfProblem<Real>& p, const 
             }
         }
         auto trial = detail::trial_fock(pairs, {std::move(packed), std::move(error)},
+                                        detail::history_limit(residual, o.orbital_gradient),
                                         epsilon, metric_limit, row);
         history.push_back(row);
         if (uhf) {
@@ -809,8 +824,9 @@ ClassRotation<Real> canonicalize(std::span<const SpeciesBlock> blocks, const Mat
 
 // Internal entry points are also linked by the DIIS unit tests.
 #define MAHOQC_INSTANTIATE_DIIS(Real)                                                         \
+    template Index detail::history_limit(const Real&, const Real&);                             \
     template Matrix<Real> detail::trial_fock(std::deque<detail::Pair<Real>>&, detail::Pair<Real>, \
-                                             const Real&, const Real&, Iteration<Real>&)
+                                             Index, const Real&, const Real&, Iteration<Real>&)
 MAHOQC_INSTANTIATE_DIIS(std::type_identity_t<Binary32>);
 MAHOQC_INSTANTIATE_DIIS(std::type_identity_t<Binary64>);
 #if defined(MAHOQC_ENABLE_BINARY128)

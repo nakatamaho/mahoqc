@@ -1,5 +1,6 @@
 // Prints the numbers of the calibrations of docs/verification/mp2-gradients.md, "Open calibrations
-// of part C"; not a test. tools/reference/gradient-calibration.py runs it and makes the tables.
+// of part C" and "of part D"; not a test. tools/reference/gradient-calibration.py runs it for part
+// C and makes the tables.
 //
 // Usage: measure_mp2_gradient DATA_DIRECTORY MODE CASE CORE
 //   noise     errors of the gradient in binary64 against 512 bits, one line `run` for each
@@ -20,6 +21,11 @@
 //   symmetry  covariance defect with the point group; CASE is water, ammonia, methane, o2-uhf or
 //             o2-rohf, then a colon and the name of the basis
 //   time      seconds of each phase in binary64
+//   matrices  the checks of the density matrices of both orders in all types, value over limit; the
+//             same for matrices with a planted fault, the number of failed checks and the largest
+//             ratio of those with a positive limit; elements between species, occupations, and in
+//             binary64 the time of order two. CASE is one of the energy differences, or one of
+//             `symmetry` for a run with the point group
 //   cases     the rows of the table with their cores, for the tool
 // The last line of a complete output is `end`.
 #include "mp2_gradient_cases.hpp"
@@ -648,6 +654,118 @@ void time(const Recipe& recipe, Index core) {
         std::cout << ' ' << names[i] << ' ' << text(least[i]);
     std::cout << std::endl;
 }
+
+// ---- density matrices -----------------------------------------------------------------------
+
+template <RealScalar R> void matrices(const Recipe& recipe, Index core, bool symmetric) {
+    using Checks = std::vector<posthf::Mp2DensityCheck<R>>;
+    using enum posthf::Mp2Matrices;
+    using Clock = std::chrono::steady_clock;
+    const std::string start = "matrices " + std::string(scalar_traits<R>::name) + ' ';
+    try {
+        const Point<R> p(recipe, positions<R>(recipe), symmetric);
+        auto options = with<R>(core);
+        options.max_order = 2;
+        const auto from = Clock::now();
+        auto run = mp2_gradient_run<R>(view(p), options);
+        const auto middle = Clock::now();
+        const auto print = [&](const Checks& checks) {
+            for (const auto& x : checks)
+                std::cout << start << x.check << ' ' << x.matrix << " spin:" << x.spin
+                          << " removed:" << x.removed_spin << " part:" << x.part << " value "
+                          << text(x.value) << " limit " << text(x.limit) << " ratio "
+                          << (x.limit > R(0) ? text(R(x.value / x.limit)) : "none") << '\n';
+        };
+        print(run.checks);
+
+        // Faults in what order two is made of, one at a time.
+        const posthf::Mp2DensityMatrices<R> m(run.reference, p.problem, p.reduction);
+        const auto unrelaxed_d = m.rotate_density(run.densities.correction),
+                   relaxed_d = m.rotate_density(run.response.relaxed);
+        const auto energies = check_energies(run);
+        const auto kept = posthf::order_two_amplitudes(recipe.method);
+        const auto amplitudes = [&] {
+            return posthf::mp2_densities<R>(run.reference, p.problem, {kept, 4096});
+        };
+        const auto worst = [&](const char* fault, const rdm::DensityMatrix<R>& density,
+                               const posthf::Mp2FrameDensities<R>& d) {
+            const auto values = m.check_two(
+                relaxed, density, d, m.limits(run.densities, run.response.relaxed), energies);
+            // A ratio for a positive limit alone; what fails is counted by the rule of the checks,
+            // so that neither a limit of zero nor a number that is not finite is hidden.
+            std::optional<R> most;
+            int failed = 0;
+            for (const auto& x : values.checks) {
+                failed += x.passed() ? 0 : 1;
+                if (math::is_finite(x.value) && math::is_finite(x.limit) && x.limit > R(0))
+                    most = most ? math::max(*most, R(x.value / x.limit)) : R(x.value / x.limit);
+            }
+            std::cout << start << "fault " << fault << " failed " << failed << " of "
+                      << values.checks.size() << " largest ratio " << (most ? text(*most) : "none")
+                      << '\n';
+        };
+        const auto filled = [&](const posthf::Mp2FrameDensities<R>& d, auto&& change) {
+            auto x = amplitudes();
+            auto t = m.rotate_amplitudes(x);
+            for (auto& block : t.blocks)
+                for (Index i = 0; i < block.values.size(); ++i)
+                    change(block.values(i));
+            return m.density_two(d, t);
+        };
+        const auto none = [](R&) {};
+        worst("amplitudes-left-out", filled(relaxed_d, [](R& x) { x = R(0); }), relaxed_d);
+        worst("amplitudes-doubled", filled(relaxed_d, [](R& x) { x *= R(2); }), relaxed_d);
+        worst("unrelaxed-for-relaxed", filled(unrelaxed_d, none), relaxed_d);
+        {
+            auto twice = filled(relaxed_d, none);
+            m.relax(twice, unrelaxed_d, relaxed_d);
+            worst("update-twice", twice, relaxed_d);
+        }
+        if (recipe.method == rohf) {
+            auto x = amplitudes();
+            posthf::Mp2FrameAmplitudes<R> unturned{x.kept, std::move(x.amplitudes)};
+            worst("amplitudes-not-turned", m.density_two(relaxed_d, unturned), relaxed_d);
+            posthf::Mp2FrameDensities<R> own;
+            for (const Matrix<R>& d : run.response.relaxed)
+                own.spins.push_back(d.clone());
+            auto y = amplitudes();
+            worst("D-not-turned", m.density_two(own, m.rotate_amplitudes(y)), relaxed_d);
+        }
+        if (recipe.method == rhf) {
+            posthf::Mp2FrameDensities<R> sum;
+            sum.spins.push_back(run.response.relaxed[0].clone());
+            worst("D-of-both-spins", filled(sum, none), relaxed_d);
+        }
+
+        const auto before = Clock::now();
+        mp2_order_two<R>(view(p), run,
+                         [&](auto, const auto&, const auto& values) { print(values.checks); });
+        const auto after = Clock::now();
+        const auto seconds = [](auto a, auto b) -> std::string {
+            return text(R64(std::chrono::duration<Binary64>(b - a).count()));
+        };
+        std::cout << start << "seconds run " << seconds(from, middle) << " order-two "
+                  << seconds(before, after) << " bytes " << run.plan.order_two << '\n';
+        for (const std::size_t kind : {0U, 1U}) {
+            const auto& o = run.occupations[kind];
+            const auto ends = [&](const linalg::Vector<R>& x) -> std::string {
+                return format_decimal(math::convert<Binary64>(x(0))).substr(0, 12) + " to " +
+                       format_decimal(math::convert<Binary64>(x(x.size() - 1)));
+            };
+            std::cout << start << "occupations " << (kind == 0 ? "unrelaxed" : "relaxed") << " sum "
+                      << ends(o.spin_summed);
+            for (const auto& x : o.spins)
+                std::cout << " spin " << ends(x);
+            std::cout << '\n';
+        }
+        if (run.response.measured.species_relaxed)
+            std::cout << start << "species D " << text(*run.response.measured.species_relaxed)
+                      << " Omega " << text(*run.response.measured.species_energy_weighted)
+                      << std::endl;
+    } catch (const Error& e) {
+        std::cout << start << "refused " << std::string(e.what()).substr(0, 160) << std::endl;
+    }
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -666,7 +784,8 @@ int main(int argc, char** argv) {
         }
         const bool stretched = name.starts_with("h2+");
         Recipe recipe;
-        if (mode == "symmetry") {
+        const bool symmetric = name.find(':') != std::string::npos;
+        if (mode == "symmetry" || (mode == "matrices" && symmetric)) {
             recipe = with_symmetry(name, data);
         } else if (stretched) {
             // The distance of measure_stretched_h2 and more.
@@ -712,6 +831,13 @@ int main(int argc, char** argv) {
             covariance<Binary128>(recipe, core);
 #endif
             covariance<Wide>(recipe, core);
+        } else if (mode == "matrices") {
+            matrices<Binary32>(recipe, core, symmetric);
+            matrices<Binary64>(recipe, core, symmetric);
+#if defined(MAHOQC_ENABLE_BINARY128)
+            matrices<Binary128>(recipe, core, symmetric);
+#endif
+            matrices<Wide>(recipe, core, symmetric);
         } else {
             check(mode == "time", "wrong arguments");
             time(recipe, core);

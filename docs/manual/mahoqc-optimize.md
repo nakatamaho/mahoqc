@@ -183,7 +183,8 @@ Every later evaluation starts from the converged occupied orbitals of the
 point the step starts from, projected into the new retained space and
 orthonormalized again (for ROHF the closed shells first, then the open
 shells; with symmetry their species labels are kept). This is internal; it
-needs no input.
+needs no input. A new `mahoqc-scf` run at the same geometry starts from the core
+Hamiltonian and can end in [a higher state](mahoqc-scf.md#higher-state).
 
 <a id="validation-order"></a>
 ### Validation order

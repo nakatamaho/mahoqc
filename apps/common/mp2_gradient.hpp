@@ -1,15 +1,19 @@
-// Energy, densities, response and gradient of second order for one converged determinant
-// (docs/design/mp2-gradients.md, "Who does what"): the parts of posthf, response_gradient and
-// scf_gradient, which do not know each other, with the memory plan of all phases. It depends on
-// nothing of the SCF driver, so that it can be called at any geometry. No program calls it yet.
+// Energy, densities, response, gradient and density matrices of second order for one converged
+// determinant (docs/design/mp2-gradients.md, "Who does what"): the parts of posthf,
+// response_gradient and scf_gradient, which do not know each other, with the memory plan of all
+// phases. It depends on nothing of the SCF driver, so that it can be called at any geometry. No
+// program calls it yet.
 #pragma once
 
 #include "mahoqc/core/error.hpp"
 #include "mahoqc/core/math.hpp"
+#include "mahoqc/posthf/density_matrices.hpp"
 #include "mahoqc/posthf/pair_density.hpp"
 #include "mahoqc/response_gradient/response_gradient.hpp"
 #include "mahoqc/scf_gradient/correlated_gradient.hpp"
 
+#include <array>
+#include <functional>
 #include <optional>
 #include <string>
 #include <utility>
@@ -35,20 +39,29 @@ template <RealScalar R> struct Mp2GradientOptions {
     Index memory_mib = 512; // of each phase apart
     R response_threshold = response_gradient::default_response_options<R>().threshold;
     Index response_iterations = response_gradient::default_response_options<R>().max_iterations;
+    // 1, or 2 if mp2_order_two follows: its phase is planned with the others, and the run keeps the
+    // amplitudes that it needs.
+    Index max_order = 1;
 };
 
 // Least sufficient bytes of each phase that counts any, in the order of the calculation. The
 // response holds the amplitudes alone, less than the phase before.
 struct Mp2GradientPlan {
-    Index energy = 0, densities = 0, contraction = 0;
+    Index energy = 0, densities = 0, contraction = 0, order_two = 0;
 };
 
 template <RealScalar R> struct Mp2GradientRun {
     posthf::Mp2Result<R> energy; // as mp2 returns it; energy.total is E_raw
     R corrected_energy{};        // E_rc, which belongs to the gradient; no other MP2 energy
     posthf::SpinReference<R> reference;
-    posthf::Mp2Densities<R> densities; // without the amplitudes, which are released
+    // With the amplitudes for order two, over the orbitals of `reference`, if max_order is 2.
+    // Otherwise they are released after the contraction.
+    posthf::Mp2Densities<R> densities;
     response_gradient::RelaxedDensities<R> response;
+    // The checks of the matrices of order one, all passed, in their order, and the occupations of
+    // the unrelaxed and of the relaxed matrix.
+    std::vector<posthf::Mp2DensityCheck<R>> checks;
+    std::array<posthf::Mp2Occupations<R>, 2> occupations;
     scf_gradient::CorrelatedGradient<R> gradient;
     Mp2GradientPlan plan;
 };
@@ -105,15 +118,16 @@ std::vector<posthf::ShellRange> shell_ranges(const basis::BasisSet<R>& basis,
 
 // One reduction of the overlap for the SCF and this point: the same count of eigenvalues, which
 // agree up to the rounding of the eigensolver. The numbers of the SCF are finite here; one of the
-// reduction that is not finite is refused by the response.
+// reduction that is not finite is refused by the density matrices.
 template <RealScalar R>
 void require_same_overlap(const scf::ScfResult<R>& result,
                           const scf::Orthogonalization<R>& reduction) {
     const linalg::Vector<R>&s = result.overlap_eigenvalues, &t = reduction.spectrum;
     const Index k = s.size();
-    bool same = t.size() == k && reduction.retained.columns() == result.coefficients.columns();
-    const R limit =
-        R(64) * math::from_integer<R>(k) * scalar_traits<R>::epsilon() * math::max(R(1), s(k - 1));
+    bool same =
+        k > 0 && t.size() == k && reduction.retained.columns() == result.coefficients.columns();
+    const R limit = R(64) * math::from_integer<R>(k) * scalar_traits<R>::epsilon() *
+                    math::max(R(1), same ? s(k - 1) : R(0));
     for (Index i = 0; same && i < k; ++i)
         same = !math::is_finite(t(i)) || math::abs(R(t(i) - s(i))) <= limit;
     if (!same)
@@ -126,7 +140,8 @@ inline void require_memory(const Mp2GradientPlan& plan, Index limit) {
     std::string phase = "energy";
     Index most = plan.energy;
     for (const auto& [name, bytes] :
-         {std::pair{"densities", plan.densities}, std::pair{"contraction", plan.contraction}})
+         {std::pair{"densities", plan.densities}, std::pair{"contraction", plan.contraction},
+          std::pair{"order-two", plan.order_two}})
         if (bytes > most) {
             phase = name;
             most = bytes;
@@ -177,23 +192,33 @@ contract_mp2(const Mp2GradientPoint<R>& point, const posthf::SpinReference<R>& r
     return scf_gradient::correlated_gradient<R>(point.gradient, weights);
 }
 
+template <RealScalar R> posthf::Mp2CheckEnergies<R> check_energies(const Mp2GradientRun<R>& run) {
+    return {run.energy.open_shell ? run.energy.open_shell->singles : R(0),
+            run.energy.same_spin + run.energy.opposite_spin, run.energy.total,
+            run.response.energy_correction};
+}
+
 // E_raw, E_rc and the gradient of E_HF + E(2) together. The gradient is evaluated as written and
 // belongs to E_rc (docs/design/mp2-gradients.md, "Energy that belongs to the gradient").
 //
-// Errors, in this order: two methods for one determinant; the limit in MiB; the reference and its
-// core; a reduction whose eigenvalues are not those of the SCF; the plan of all phases, before
-// anything that it counts is reserved; the energy, the densities, the response, the contraction,
-// each in its own order. No partial result.
+// Errors, in this order: two methods for one determinant, a max_order other than 1 and 2; the limit
+// in MiB; the reference and its core; a reduction whose eigenvalues are not those of the SCF; the
+// plan of all phases, before anything that it counts is reserved; the energy; the densities, then
+// the checks of the unrelaxed matrix; the response, then the checks of the relaxed matrix and the
+// occupations of both; the contraction; each in its own order. No partial result.
 template <RealScalar R>
 Mp2GradientRun<R> mp2_gradient_run(const Mp2GradientPoint<R>& point,
                                    const Mp2GradientOptions<R>& options = {}) {
     const scf_gradient::GradientProblem<R>& given = point.gradient;
     if (given.method != point.options.method)
         throw Error(ErrorKind::internal_error, "MP2 gradient: two methods for one determinant");
+    if (options.max_order != 1 && options.max_order != 2)
+        throw Error(ErrorKind::internal_error, "MP2 gradient: density matrices of another order");
     const Index limit = posthf::memory_limit_bytes(options.memory_mib);
     const posthf::Mp2Reference<R> determinant{given.integrals, given.result, point.options,
                                               point.adaptation, point.catalogue};
-    constexpr auto kept = posthf::KeptAmplitudes::active;
+    const auto kept = options.max_order == 2 ? posthf::order_two_amplitudes(given.method)
+                                             : posthf::KeptAmplitudes::active;
     Mp2GradientRun<R> run;
     run.reference = posthf::make_spin_reference<R>(determinant, options.frozen_core);
     require_same_overlap(given.result, point.reduction);
@@ -202,11 +227,19 @@ Mp2GradientRun<R> mp2_gradient_run(const Mp2GradientPoint<R>& point,
     run.plan.contraction =
         posthf::plan_pair_density<R>(run.reference, kept, shell_ranges(given.basis, given.kind))
             .peak_bytes;
+    if (options.max_order == 2)
+        run.plan.order_two = posthf::plan_mp2_order_two<R>(run.reference).peak_bytes;
     require_memory(run.plan, limit);
 
     run.energy = posthf::mp2<R>(determinant, {options.frozen_core, options.memory_mib});
     run.densities =
         posthf::mp2_densities<R>(run.reference, given.integrals, {kept, options.memory_mib});
+    const posthf::Mp2DensityMatrices<R> matrices(run.reference, given.integrals, point.reduction);
+    const auto passed = [&](std::vector<posthf::Mp2DensityCheck<R>> checks) {
+        posthf::require_checks<R>(checks);
+        run.checks.insert(run.checks.end(), checks.begin(), checks.end());
+    };
+    passed(matrices.check_one(run.densities, check_energies(run)));
     run.response = response_gradient::relaxed_densities<R>(
         response_view(run.reference), response_view(run.densities), given.integrals,
         point.reduction, point.adaptation,
@@ -214,10 +247,52 @@ Mp2GradientRun<R> mp2_gradient_run(const Mp2GradientPoint<R>& point,
     run.corrected_energy = run.energy.total + run.response.energy_correction;
     if (!math::is_finite(run.corrected_energy))
         throw Error(ErrorKind::numerical_failure, "MP2 gradient: nonfinite corrected energy");
+    passed(matrices.check_one(run.densities, run.response.relaxed, check_energies(run)));
+    for (const auto kind : {posthf::Mp2Matrices::unrelaxed, posthf::Mp2Matrices::relaxed}) {
+        const bool relaxed = kind == posthf::Mp2Matrices::relaxed;
+        const auto& d = relaxed ? run.response.relaxed : run.densities.correction;
+        posthf::Mp2Occupations<R>& found = run.occupations[relaxed ? 1 : 0];
+        found = matrices.occupations(d);
+        passed(matrices.check_occupations(kind, d, found));
+    }
     run.gradient = contract_mp2(point, run.reference, run.densities, run.response, limit);
-    run.densities.amplitudes.clear();
-    run.densities.kept = posthf::KeptAmplitudes::none;
+    if (options.max_order == 1) {
+        run.densities.amplitudes.clear();
+        run.densities.kept = posthf::KeptAmplitudes::none;
+    }
     return run;
+}
+
+// The matrices of order two after a run with max_order 2, whose amplitudes it takes: turned in
+// place for ROHF and released as soon as the unrelaxed matrix is filled. One packed matrix exists.
+// `use` gets the unrelaxed one when its checks have passed, then the same object updated to the
+// relaxed one. Parts of the run that do not fit together, a run without the amplitudes, thus a
+// second call too, and an empty `use` are an internal_error, after which the run is what it was.
+template <RealScalar R>
+void mp2_order_two(
+    const Mp2GradientPoint<R>& point, Mp2GradientRun<R>& run,
+    const std::type_identity_t<std::function<void(posthf::Mp2Matrices, const rdm::DensityMatrix<R>&,
+                                                  const posthf::Mp2OrderTwoValues<R>&)>>& use) {
+    const posthf::Mp2DensityMatrices<R> matrices(run.reference, point.gradient.integrals,
+                                                 point.reduction);
+    const auto unrelaxed = matrices.rotate_density(run.densities.correction),
+               relaxed = matrices.rotate_density(run.response.relaxed);
+    const auto unrelaxed_limits = matrices.limits(run.densities, run.densities.correction),
+               relaxed_limits = matrices.limits(run.densities, run.response.relaxed);
+    if (!use)
+        throw Error(ErrorKind::internal_error, "MP2 gradient: no use for the matrices");
+    auto density = [&] {
+        const auto t = matrices.rotate_amplitudes(run.densities);
+        return matrices.density_two(unrelaxed, t);
+    }();
+    const auto check = [&](posthf::Mp2Matrices kind, const auto& d, const auto& limits) {
+        const auto values = matrices.check_two(kind, density, d, limits, check_energies(run));
+        posthf::require_checks<R>(values.checks);
+        use(kind, density, values);
+    };
+    check(posthf::Mp2Matrices::unrelaxed, unrelaxed, unrelaxed_limits);
+    matrices.relax(density, unrelaxed, relaxed);
+    check(posthf::Mp2Matrices::relaxed, relaxed, relaxed_limits);
 }
 
 } // namespace mahoqc::app

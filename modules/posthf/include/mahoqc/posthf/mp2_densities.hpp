@@ -45,6 +45,24 @@ template <RealScalar R> struct Mp2DensityValues {
     std::optional<R> species_correction, species_theta;
 };
 
+// The root of a sum of weighted squares, kept as a scale and a sum of scaled squares: no square
+// leaves the range while the root is representable. A number that is not finite makes the root
+// not finite.
+template <RealScalar R> struct RootOfSquares {
+    R scale{}, sum{}; // the root is scale * sqrt(sum)
+    void add(const R& weight, const R& x);
+    R root() const;
+};
+
+// Sums over the doubles and, for ROHF, the singles, each unique amplitude t = x / Delta once: the
+// scales of the checks in density_matrices.hpp. Amplitudes that are zero by antisymmetry are left
+// out with their Delta. No sum is tested here; the checks refuse one that is not finite.
+template <RealScalar R> struct Mp2AmplitudeSums {
+    R magnitudes{};                       // of |t|
+    R inverses{};                         // of 1 / |Delta|
+    RootOfSquares<R> amplitudes, factors; // of t and of 1 / Delta
+};
+
 // Matrices for each set of SpinReference::spins, over all its orbitals.
 template <RealScalar R> struct Mp2Densities {
     bool spin_summed = false;
@@ -55,6 +73,7 @@ template <RealScalar R> struct Mp2Densities {
     // The bare t of MPG-EQ-009 with spin_summed; otherwise alpha alpha, beta beta, alpha beta.
     std::vector<AmplitudeBlock<R>> amplitudes;
     Mp2DensityValues<R> measured;
+    Mp2AmplitudeSums<R> sums;
 };
 
 // Bytes of the arrays of rank three and four, reserved sizes. Zero for no work.
