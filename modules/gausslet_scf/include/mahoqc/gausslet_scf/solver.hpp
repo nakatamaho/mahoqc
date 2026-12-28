@@ -20,8 +20,8 @@
 
 namespace mahoqc::gausslet_scf {
 
-// exp(-exponent |r - R|) at the sites, GRH-EQ-008. Nuclei are numbered from zero in the order of
-// the molecule.
+// exp(-exponent |r - R|) at the sites, GRH-EQ-008, the exponent in 1/bohr. Nuclei are numbered from
+// zero in the order of the molecule.
 template <RealScalar Real> struct StartFunction {
     Index nucleus;
     Real exponent;
@@ -61,7 +61,7 @@ enum class Outcome {
 enum class StallReason {
     small_problem,  // not solved by `scf`
     orthonormality, // of the trial vectors or of the orbitals not reached
-    energy_rise,    // beyond the allowance for rounding
+    energy_rise,    // beyond the allowance for the rounding of both energies
     no_direction,   // no new trial vector is left
 };
 
@@ -73,6 +73,7 @@ template <RealScalar Real> struct ClosedShellUpdate {
     std::optional<Real> empty;    // lowest empty level; also absent without one
     std::optional<Real> energy, residual;
     std::optional<Real> inside; // part of the residual in the trial space
+    std::optional<Real> noise;  // estimated rounding of the energy, for the test of a rise
     bool accepted;
 };
 
@@ -122,9 +123,11 @@ inline constexpr Index block_sites = 512;
 // A vector that grows holds up to three times its elements for a moment.
 inline constexpr Index growth = 3;
 
-// How far an energy may be above the one before: an allowance for rounding.
-template <RealScalar Real> Real energy_allowance() {
-    return 4 * scf::default_options<Real>().energy_change;
+// How far an energy may be above the one before, from the `energy_noise` of both: an allowance for
+// rounding, docs/design/gausslet-rhf.md#allowance.
+template <RealScalar Real> Real energy_allowance(const Real& now, const Real& before) {
+    const Real noise = now + before;
+    return 4 * scf::default_options<Real>().energy_change + noise;
 }
 
 // The number of occupied orbitals, after all tests that need no factors.
@@ -283,7 +286,7 @@ ClosedShellSizes closed_shell_sizes(const gausslet_product::ProductPlan<Real, Wo
             sum(result.small_problem,
                 product({axis.size(), axis.size(), sum(bytes, stored_bytes<Work>())}));
     result.history =
-        product({request.updates, detail::object_bytes<ClosedShellUpdate<Real>, Real>(5)});
+        product({request.updates, detail::object_bytes<ClosedShellUpdate<Real>, Real>(6)});
     result.records = detail::nuclei_bytes<Real>(gausslet::detail::size(plan.charges().size()));
     if (request.rounding) {
         result.rounding = sum(plan.sizes().factor_bytes,
@@ -335,7 +338,7 @@ template <RealScalar Real> bool orthonormalize(linalg::Matrix<Real>& basis, Inde
     return true;
 }
 
-// 2^10 u, docs/design/gausslet-rhf.md#orthonormality.
+// 2^10 times the unit roundoff, docs/design/gausslet-rhf.md#orthonormality.
 template <RealScalar Real, RealScalar Work> bool orthonormal(const Work& defect) {
     return defect <= 512 * math::convert<Work>(scalar_traits<Real>::epsilon());
 }
@@ -349,11 +352,24 @@ Real contraction(linalg::ConstVectorView<Real> x, linalg::ConstVectorView<Real> 
 }
 
 // Whether the computed difference of two energies is above the allowance. It is exact for near
-// numbers, while the sum of energy and allowance could be rounded up to the next number.
+// numbers, while the sum of energy and allowance could be rounded up to the next number. A
+// difference above the range is infinite, and its sign gives the right answer.
 template <RealScalar Real>
 bool energy_rose(const Real& now, const Real& before, const Real& allowance) {
     return !(Real(now - before) <= allowance);
 }
+
+// The test of an update against the last accepted one. The history shows the noise with the same
+// count.
+template <RealScalar Real, RealScalar Work> struct EnergyTest {
+    Index roundings; // on one path to an energy
+
+    Real noise(const EnergyParts<Real>& e) const { return energy_noise<Real, Work>(e, roundings); }
+    bool rose(const EnergyParts<Real>& now, const EnergyParts<Real>& before) const {
+        return energy_rose(now.total(), before.total(),
+                           energy_allowance(noise(now), noise(before)));
+    }
+};
 
 template <RealScalar Real, RealScalar Work> class ClosedShellSolver {
     using Matrix = linalg::Matrix<Real>;
@@ -365,8 +381,10 @@ template <RealScalar Real, RealScalar Work> class ClosedShellSolver {
     ClosedShellSolver(const ProductFactors<Real, Work>& factors,
                       const ClosedShellRequest<Real>& request, const ClosedShellSizes& sizes)
         : factors_(factors), request_(request), n_(factors.plan().sizes().functions),
-          occupied_(sizes.occupied), options_(scf::default_options<Real>()), interaction_(factors),
-          inverse_(factors), workspace_(factors.plan()), space_(n_, std::min(request.vectors, n_)),
+          occupied_(sizes.occupied),
+          test_{energy_roundings(action_roundings(factors.plan()), n_, occupied_)},
+          options_(scf::default_options<Real>()), interaction_(factors), inverse_(factors),
+          workspace_(factors.plan()), space_(n_, std::min(request.vectors, n_)),
           images_(n_, space_.columns()) {
         options_.max_iterations = small_iterations;
         result_.history.reserve(static_cast<std::size_t>(request.updates));
@@ -569,7 +587,7 @@ template <RealScalar Real, RealScalar Work> class ClosedShellSolver {
     // One update. Nothing is returned if it was accepted.
     std::optional<StallReason> update(Index number) {
         ClosedShellUpdate<Real>& row = result_.history.emplace_back(ClosedShellUpdate<Real>{
-            size_, std::exchange(restarted_, false), {}, {}, {}, {}, {}, false});
+            size_, std::exchange(restarted_, false), {}, {}, {}, {}, {}, {}, false});
         // Only the vectors that are new have not been measured.
         const bool good = numbered(number, [&] {
             return orthonormal<Real>(
@@ -609,13 +627,13 @@ template <RealScalar Real, RealScalar Work> class ClosedShellSolver {
         result_.applications.interaction += occupied_ * (occupied_ + 1) / 2;
         next.residual = occupied_residual<Real>(c, next.fock);
         row.energy = next.fock.energy.total();
+        row.noise = test_.noise(next.fock.energy);
         row.residual = next.residual.norm;
         const Matrix inside = coordinates(next.residual.vectors.view());
         row.inside = norm<Real>(inside);
         require(math::is_finite(*row.inside), ErrorKind::numerical_failure,
                 "Norm of the residual is not finite");
-        if (present_ &&
-            energy_rose(*row.energy, present_->fock.energy.total(), energy_allowance<Real>()))
+        if (present_ && test_.rose(next.fock.energy, present_->fock.energy))
             return StallReason::energy_rise;
         row.accepted = true;
         if (present_)
@@ -687,6 +705,7 @@ template <RealScalar Real, RealScalar Work> class ClosedShellSolver {
     const ProductFactors<Real, Work>& factors_;
     const ClosedShellRequest<Real>& request_;
     Index n_, occupied_;
+    EnergyTest<Real, Work> test_;
     scf::ScfOptions<Real> options_;
     gausslet_product::Interaction<Real, Work> interaction_;
     gausslet_product::KineticInverse<Real, Work> inverse_;

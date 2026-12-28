@@ -98,7 +98,8 @@ template <RealScalar Real> Real norm(linalg::ConstMatrixView<Real> x) {
     return most * math::sqrt(sum.value());
 }
 
-// 8 u + 2 ((n + 1) u)^2 for n elements, docs/design/gausslet-rhf.md#compensated.
+// 8 eps + 2 ((n + 1) eps)^2 for n elements, eps the unit roundoff,
+// docs/design/gausslet-rhf.md#compensated.
 template <RealScalar Real, RealScalar Work> Work norm_error(Index elements) {
     const Work unit = math::convert<Work>(Real(scalar_traits<Real>::epsilon() / 2));
     const Work q = math::from_integer<Work>(elements + 1) * unit;

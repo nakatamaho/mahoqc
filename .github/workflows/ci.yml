@@ -503,8 +503,9 @@ jobs:
     needs: mplapack
     if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.jobs != 'long')
     runs-on: ubuntu-26.04
-    # The suite takes 80 to 115 minutes, and half as long again on a slow runner.
-    timeout-minutes: 180
+    # With the Gausslet tests the suite took nearly 3 hours on a slow runner, and one run was cut
+    # off at the former limit of 180 minutes (owner decision, 2026-12-29).
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:

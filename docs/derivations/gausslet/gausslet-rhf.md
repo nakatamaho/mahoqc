@@ -64,7 +64,7 @@ $$
 (\mathcal H\Delta)_a=\Pi\Bigl[F_Cd_a-\sum_bd_b\epsilon_{ba}+4c_a\circ\mathcal Vs-\sum_bd_b\circ\mathcal V(c_a\circ c_b)-\sum_bc_b\circ\mathcal V(c_a\circ d_b)\Bigr].
 $$
 
-$\mathcal H\Delta$ is the projected change of the residual. $\mathcal H$ is a **quarter** of the matrix of the second derivatives and symmetric on the $n_o(N-n_o)$ parameters. One action costs $n_o$ applications of $h$ and $2n_o^2+1$ of $\mathcal V$, if the potentials of the occupied pairs are kept. Up to rotations among the occupied orbitals, $C$ is a strict local minimum if $r=0$ and the smallest eigenvalue $\lambda_1$ of $\mathcal H$ is positive.
+$\mathcal H\Delta$ is the projected change of the residual. $\mathcal H$ is a **quarter** of the matrix of the second derivatives and symmetric on the $n_o(N-n_o)$ parameters. One action costs $n_o$ applications of $h$ and $2n_o^2+1$ of $\mathcal V$, if the potentials of the occupied pairs are kept. Up to rotations among the occupied orbitals, $C$ is a strict local minimum if $\mathcal R=0$ and the smallest eigenvalue $\lambda_1$ of $\mathcal H$ is positive.
 
 *Residual in the trial space.* Let $F$ be the Fock matrix of the small problem, $D=2YY^{\mathsf T}$ and $\rho_a=Fy_a-\sum_by_b\epsilon_{ba}$. Then $FD-DF=2\sum_a(\rho_ay_a^{\mathsf T}-y_a\rho_a^{\mathsf T})$. As $\rho_a$ is orthogonal to all $y_b$, the square sum of its elements is $8\sum_a\|\rho_a\|^2$. `scf` tests the **largest** element $e_{\max}$ of the $m\times m$ matrix, so
 
@@ -77,13 +77,13 @@ $$
 
 The left side is the part of the full residual inside the space. New directions do not remove it, only a new solution of the small problem does. The relation is exact for one Fock matrix; the residual formed afresh differs by rounding.
 
-**GRH-TR-003.** *Energy error.* Suppose $\mathcal H$ is positive. The quadratic model has its minimum at $\Delta=-\mathcal H^{-1}r$:
+**GRH-TR-003.** *Energy error.* Suppose $\mathcal H$ is positive. The quadratic model has its minimum at $\Delta=-\mathcal H^{-1}\mathcal R$ with the collection $\mathcal R$ of [`GRH-EQ-005`](../../formulation/gausslet/gausslet-rhf.md#grh-eq-005):
 
 <a id="grh-eq-104"></a>
 **Equation `GRH-EQ-104`**
 
 $$
-F_{\rm d}(C)-F_{\rm d}^{\rm min}\approx2\sum_ar_a\cdot(\mathcal H^{-1}r)_a\le\frac2{\lambda_1}\|\mathcal R\|^2 .
+F_{\rm d}(C)-F_{\rm d}^{\rm min}\approx2\sum_ar_a\cdot(\mathcal H^{-1}\mathcal R)_a\le\frac2{\lambda_1}\|\mathcal R\|^2 .
 $$
 
 The energy error is of second order in the residual. The right side is pessimistic: late residuals lie at high kinetic energy, where $\mathcal H\approx T-\epsilon_{aa}$ is much larger than $\lambda_1$. This is why
@@ -141,14 +141,14 @@ Not contained: the [rounding](../../design/gausslet-rhf.md#rounding); the conver
 
 ## Relaxation
 
-**GRH-TR-007.** Subtract $\min F$ from $F_{\rm d}(C)=F(C)+\Delta E_{\rm d}(C)$ for the computed orbitals $C$, converged or not. They are a trial for $F$, so the rest $\varrho$ is not negative. With the two-electron parts $G$ and $G_{\rm d}$ of the two Fock operators and the residual $r$ of $F_{\rm d}$, the residual of $F$ at $C$ is $r_a+\delta_a$, $\delta_a=\Pi(G-G_{\rm d})c_a$, because $h$ is common. [`GRH-EQ-104`](#grh-eq-104) for $F$ gives
+**GRH-TR-007.** Subtract $\min F$ from $F_{\rm d}(C)=F(C)+\Delta E_{\rm d}(C)$ for the computed orbitals $C$, converged or not. They are a trial for $F$, so the rest $\varrho$ is not negative. With the two-electron parts $G$ and $G_{\rm d}$ of the two Fock operators and the residual $\mathcal R$ of $F_{\rm d}$, the residual of $F$ at $C$ is $r_a+\delta_a$, $\delta_a=\Pi(G-G_{\rm d})c_a$, because $h$ is common: $\delta_a$ is the complete minus the diagonal residual, while $\Delta E_{\rm d}$ is the diagonal minus the complete energy. Write $\delta=(\delta_1,\dots,\delta_{n_o})$. [`GRH-EQ-104`](#grh-eq-104) for $F$ gives
 
 <a id="grh-eq-108"></a>
 **Equation `GRH-EQ-108`**
 
 $$
 F_{\rm d}(C)-\min F=\Delta E_{\rm d}(C)+\varrho,\qquad
-0\le\varrho=F(C)-\min F\approx2\,(r+\delta)\cdot\mathcal H^{-1}(r+\delta)\le\varrho_+=\frac2{\lambda}\left(\|\mathcal R\|+\|\delta\|\right)^2 ,
+0\le\varrho=F(C)-\min F\approx2\,(\mathcal R+\delta)\cdot\mathcal H^{-1}(\mathcal R+\delta)\le\varrho_+=\frac2{\lambda}\left(\|\mathcal R\|+\|\delta\|\right)^2 ,
 $$
 
 $\|\delta\|^2=\sum_a\|\delta_a\|^2$. The first equation and $\varrho\ge0$ hold for **every** orthonormal $C$. So the lower end of [`GPB-EQ-109`](product-basis.md#gpb-eq-109) is corrected by $\varrho$; this is not the width of that interval, which has a second relaxation energy in it.
@@ -185,7 +185,7 @@ A finite basis is not closed under scaling, and its deviation is of first order 
 
 The share of basis and box needs Hartree–Fock energies that contain no gausslet, no Gaussian and no Gaussian sum. For the four systems all occupied orbitals are taken as symmetric about the center or the axis; two coordinates are then enough. Two routes are derived, with different potentials, functions and domains. They share this symmetry, the Hartree–Fock equations, and for two nuclei the coordinates.
 
-**GRH-TR-010.** *Atoms.* For $f_a=u_a(r)/(\sqrt{4\pi}r)$ let $Q_{ab}(r)=\int_0^ru_au_b\,\mathrm{d}r'$ be the charge inside $r$. The field of a spherical charge is $Q/r^2$, and its potential is the integral from infinity. Integration by parts gives
+**GRH-TR-010.** *Atoms.* For $f_a=u_a(r)/(\sqrt{4\pi}r)$ let $Q_{ab}(r)=\int_0^ru_au_b\,\mathrm{d}r'$ be the charge inside $r$. The field of a spherical charge is $Q/r^2$, and its potential $\Phi_{ab}(r)$ is the integral from infinity; it belongs to the signed product $f_af_b$ and is not the bound $\Phi_{ab}$ of [`GPB-EQ-113`](product-basis.md#gpb-eq-113). Integration by parts gives
 
 <a id="grh-eq-111"></a>
 **Equation `GRH-EQ-111`**

@@ -14,7 +14,7 @@ namespace mahoqc::gausslet_scf::detail {
 
 template <RealScalar Real> class CompensatedSum {
   public:
-    // The bound is derived for n u <= 1/16.
+    // The bound is derived for n eps <= 1/16, eps the unit roundoff.
     static void check(Index terms) {
         const Index bits = std::min(Index(scalar_traits<Real>::precision()) - 4, Index(60));
         if (terms < 0 || terms > Index(1) << bits)

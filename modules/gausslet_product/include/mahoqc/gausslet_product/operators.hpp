@@ -138,8 +138,9 @@ void add_kinetic(const ProductFactors<Real, Work>& factors, const Real* in, Real
                      factors.kinetic(2), Real(1), Output(out, slice, n.z, slice));
 }
 
-// out = T in + sign |V| in. The sign is -1 for the operator and 1 for the sum of
-// absolute terms; the operations are the same.
+// out = T in + sign * (sum of the attraction factors with their charges and weights) in. The sign
+// -1 with ordinary factors gives T + V; 1 with absolute factors and input gives the sum of absolute
+// terms. The operations are the same.
 template <RealScalar Real, RealScalar Work>
 void apply_one_body(const ProductFactors<Real, Work>& factors, const Real& sign,
                     linalg::ConstVectorView<Real> in, linalg::VectorView<Real> out,

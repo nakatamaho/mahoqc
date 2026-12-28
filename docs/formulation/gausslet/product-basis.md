@@ -56,7 +56,7 @@ identity, and the measured defects $\|S^{\nu}-1\|$ are charged to the energy by
 
 ## Centers of the maps
 
-Nucleus $A$ has the charge $Z_A$ and the position $\mathbf R_A$, whose components are $R^{\nu}_A$. A core size $c_A>0$ is given for each nucleus,
+Nucleus $A$ has the charge $Z_A$ and the position $\mathbf R_A$, whose components are $R_{A,\nu}$. A core size $c_A>0$ is given for each nucleus,
 for example $\gamma_0/Z_A$. On one axis two projected nuclei can coincide or nearly coincide, which a map does not allow or
 resolves twice. Take the nuclei in the order of increasing $c_A$, equal ones in the order of the input. A nucleus $B$ starts a new center unless
 an earlier center, made by nucleus $A$, satisfies
@@ -65,12 +65,12 @@ an earlier center, made by nucleus $A$, satisfies
 **Equation `GPB-EQ-003`**
 
 $$
-\left|R^{\nu}_A-R^{\nu}_B\right|\le\tfrac14c_B .
+\left|R_{A,\nu}-R_{B,\nu}\right|\le\tfrac14c_B .
 $$
 
 Then $B$ belongs to the first such center. A center keeps the position and the core size of the nucleus that made it. If core sizes are equal the center, and so the basis,
 can depend on the order of the input. This choice concerns the **basis** only. All
-operators below use the true $R^{\nu}_A$, so merging is no approximation of the Hamiltonian. The spacing at the projection of $B$ stays below
+operators below use the true $R_{A,\nu}$, so merging is no approximation of the Hamiltonian. The spacing at the projection of $B$ stays below
 $1.031\,\gamma c_B$ ([derivation](../../derivations/gausslet/product-basis.md#merging)).
 
 ## One-body matrix
@@ -84,7 +84,7 @@ Gaussian sum [`CGS-EQ-001`](mapped-integrals.md#cgs-eq-001), the merged one incl
 $$
 \begin{aligned}
 h&=T^{x}\otimes1\otimes1+1\otimes T^{y}\otimes1+1\otimes1\otimes T^{z}+V,\\
-V&=-\sum_AZ_A\sum_q\omega_q\,I^{x}(\zeta_q,R^{x}_A)\otimes I^{y}(\zeta_q,R^{y}_A)\otimes I^{z}(\zeta_q,R^{z}_A).
+V&=-\sum_AZ_A\sum_q\omega_q\,I^{x}(\zeta_q,R_{A,x})\otimes I^{y}(\zeta_q,R_{A,y})\otimes I^{z}(\zeta_q,R_{A,z}).
 \end{aligned}
 $$
 

@@ -53,8 +53,9 @@ class Row:
 
     def __init__(self, t):
         self.vectors, self.restarted, self.accepted = t.int(), t.int() == 1, t.int() == 1
-        self.occupied, self.empty, self.energy, self.residual, self.inside = (
-            optional(t) for _ in range(5))
+        self.numbers = [optional(t) for _ in range(6)]
+        self.occupied, self.empty, self.energy, self.residual, self.inside, self.noise = \
+            self.numbers
 
 
 def numbers_only(row):
@@ -339,14 +340,26 @@ class Solver(Determinant):
         given = ['declare', *(w for x in sets for w in x.words())]
         return [*start[:-1], given, ['sites', *rows[-1]]], arrays
 
-    def row(self, t, v, attraction=None):
+    def row(self, t, v, attraction=None, near=False):
         """Sites in a row with these matrices T and V, and nothing else, or with a multiple of
         this attraction. The weights and the sum differ between the types, so V is divided by
-        them, with p bits."""
+        them, with p bits. With `near` two nuclei 2^-(p+13) bohr apart take the place of the
+        atom; all matrices and weights keep their bits."""
         n = len(t)
-        if n not in self.rows:
-            self.rows[n] = self.declared(self.request('atom', ((0, n-1), (0, 0), (0, 0))), False)
-        start, arrays = self.rows[n]
+        if (n, near) not in self.rows:
+            request = self.request('atom', ((0, n-1), (0, 0), (0, 0)))
+            if near:
+                request = Request(self.p, [(1, (0, 0, 0)), (1, (1, 0, 0))], sites=request.sites,
+                                  sums=FEW_TERMS, more=(1, 0) if self.p <= 53 else (2, 0))
+                request.shift = -self.p-13
+            self.rows[n, near] = self.declared(request, False)
+        start, arrays = self.rows[n, near]
+        if near:
+            _, atom = self.row(t, v)
+            check(arrays.plan.weights == atom.plan.weights and arrays.plan.sets == atom.plan.sets,
+                  'the same row for other nuclei')
+            for a, b in zip(arrays.sets, atom.sets, strict=True):
+                a.weights = b.weights
         x, y, z = arrays.axes
         for a in arrays.sets:
             for some in (a.kinetic, a.gaussian, a.pair):
@@ -383,28 +396,50 @@ class Solver(Determinant):
 
     # Rules -----------------------------------------------------------------------
 
-    def allowance(self):
-        """The number that the solver uses, which must be four times the threshold of `scf` for
-        the change of the energy. That one comes from an exponential of a logarithm up to 142."""
+    def allowance(self, now=mpf(0), before=mpf(0)):
+        """Of a rise between two energies with these estimates of their rounding: with them, four
+        times the threshold of `scf` for the change of the energy. That one comes from an
+        exponential of a logarithm up to 142, so the number of the solver is taken after a test."""
         if self.allowed is None:
-            self.allowed = decode(self.good([['allowance']])[0][0])
+            self.allowed = decode(self.good([['allowance', '0p0', '0p0']])[0][0])
             want = 64*(2*self.eps)**(mpf(4)/5)
             check(abs(self.allowed-want) <= 2**9*self.eps*want, 'allowance for the energy')
-        return self.allowed
+        return self.allowed+now+before
+
+    def noise(self, parts, roundings):
+        """The estimate for one energy, from the text of the design."""
+        nuclear, one_electron, kinetic, *others = parts
+        return mp.sqrt(roundings)*self.eps*mp.fsum(
+            map(abs, (nuclear, kinetic, one_electron-kinetic, *others)))
+
+    def computed(self, parts):
+        """The total energy with the roundings of the solver."""
+        nuclear, one_electron, _, *others = parts
+        total = rounded(nuclear+one_electron, self.p)
+        for part in others:
+            total = rounded(total+part, self.p)
+        return total
 
     def rose(self, now, before):
-        """Whether the difference, rounded once as the solver does, is above the allowance."""
+        """Whether the energy of an update is above that of another one by more than the
+        allowance. The difference is rounded once as the solver does. The sum of the allowance is
+        not, and a case that this could decide is a failure."""
         with mp.workprec(4*self.p):
-            return rounded(now-before, self.p) > self.allowance()
+            difference = rounded(now.energy-before.energy, self.p)
+            allowance = self.allowance(now.noise, before.noise)
+            check(abs(difference-allowance) > 8*self.eps*allowance, 'rise next to the allowance')
+            return difference > allowance
 
     def precision_of_scf(self):
         return 8*(2*self.eps)**(mpf(3)/4)
 
-    def consistent(self, label, x, threshold, vectors, updates, rounding, functions,
+    def consistent(self, label, x, threshold, vectors, updates, rounding, plan,
                    estimable=True, **_):
         """The outcome and the counts that follow from the history, and the history itself.
         `estimable` tells whether the estimate of the rounding does more than a test of ranges."""
-        occupied, rows = x.occupied, x.history
+        occupied, rows, functions = x.occupied, x.history, plan.functions
+        roundings = plan.action()+functions+occupied**2+8
+        lost = mpf(2)**(one.NORMAL[self.p]+4)  # by underflow in the noise
         check(1 <= len(rows) <= updates, f'{label}: number of updates')
         check(all(r.accepted for r in rows[:-1]), f'{label}: update after one that failed')
         accepted, last = [r for r in rows if r.accepted], rows[-1]
@@ -414,13 +449,16 @@ class Solver(Determinant):
             check(r.vectors <= min(most, vectors, functions), f'{label}: size of the space')
             check(r.restarted == (before.vectors+occupied > vectors), f'{label}: restart')
             check(r.restarted or r.vectors > before.vectors, f'{label}: no new direction')
-            check(not r.accepted or not self.rose(r.energy, before.energy), f'{label}: energy rose')
+            check(not r.accepted or not self.rose(r, before), f'{label}: energy rose')
         for r in rows:
             check(occupied <= r.vectors <= vectors, f'{label}: vectors')
             check(not r.accepted or None not in (r.energy, r.residual, r.inside, r.occupied),
                   f'{label}: numbers of an accepted update')
             check((r.empty is None) == (r.occupied is None or r.vectors == occupied),
                   f'{label}: empty level')
+            # The parts of an energy are returned for the solution only.
+            check((r.noise is None) == (r.energy is None) and (r.energy is None or r.noise >= (
+                1-16*self.eps)*mp.sqrt(roundings)*self.eps*abs(r.energy)-lost), f'{label}: noise')
         if x.outcome == 'converged':
             check(last.accepted and last.residual <= threshold, f'{label}: not converged')
         elif x.outcome == 'limit_reached':
@@ -432,7 +470,7 @@ class Solver(Determinant):
             state = {'small_problem': last.occupied is None, 'no_direction': last.accepted,
                      'orthonormality': last.energy is None and not last.accepted,
                      'energy_rise': not last.accepted and last.energy is not None and
-                     len(rows) > 1 and self.rose(last.energy, rows[-2].energy)}
+                     len(rows) > 1 and self.rose(last, rows[-2])}
             check(state[x.reason], f'{label}: reason {x.reason}')
         check((x.reason == '-') == (x.outcome != 'stalled'), f'{label}: reason')
         check(all(r.residual > threshold for r in accepted[:-1]), f'{label}: went on')
@@ -443,6 +481,8 @@ class Solver(Determinant):
             check(rounding or x.rounding == [None, None], f'{label}: rounding without a request')
             check((x.total, x.residual) == (accepted[-1].energy, accepted[-1].residual),
                   f'{label}: solution of another update')
+            noise = self.noise(x.parts, roundings)
+            check(abs(accepted[-1].noise-noise) <= 16*self.eps*noise+lost, f'{label}: noise')
         # Every vector of each space once, but for a last space that is not orthonormal; and the
         # orbitals of every update that has an energy.
         used = rows[:-1] if (x.reason, last.occupied) == ('orthonormality', None) else rows
@@ -457,7 +497,7 @@ class Solver(Determinant):
         probe does not see the significands of MPFR."""
         m, b, work = min(vectors, math.prod(shape)), BYTES[self.p], BYTES[max(self.p, 53)]
         flag = min(b, 8)  # of a number that can be absent, with its padding
-        check(x.sizes[3] >= updates*(5*(b+flag)+8), f'{label}: bytes of the history')
+        check(x.sizes[3] >= updates*(6*(b+flag)+8), f'{label}: bytes of the history')
         matrices = (48*m*m+512*m)*b+sum(n*n for n in shape)*(b+work)
         check(x.sizes[2]-matrices >= 3*200*(3*b+flag+4*8),
               f'{label}: bytes of the iterations of the small problem')
@@ -573,23 +613,15 @@ class Solver(Determinant):
         energies = []
         for (x, c, again), request in zip(found, asked):
             label = f'{name}, space of {request["vectors"]}'
-            self.consistent(label, x, functions=n, **request)
+            self.consistent(label, x, plan=arrays.plan, **request)
             self.storage(label, x, arrays, **request)
             self.solution(label, x, c, again, arrays, model, positive, **request)
-            # One case in binary32, where a unit in the last place of 1183 hartree, 1.2e-4, is
-            # near the allowance of 1.9e-4: it can stall with a large residual.
-            weak = self.p == 24 and (name, n, request['vectors']) == ('D2', 18, 6)
-            check(x.outcome == 'converged' or (weak and x.reason == 'energy_rise'),
-                  f'{label}: {x.outcome} {x.reason}')
-            small = x.residual <= SAFE*curvature
+            check(x.outcome == 'converged', f'{label}: {x.outcome} {x.reason}')
             print(f'  {label}: {x.outcome}, {len(x.history)} updates, {x.history[-1].vectors} '
                   f'vectors, {sum(r.restarted for r in x.history)} restarts, ||R|| = '
                   f'{mp.nstr(x.residual, 3)}, eta_c = {mp.nstr(x.convergence, 3)}, inside '
                   f'{mp.nstr(x.history[-1].inside, 3)}', flush=True)
-            check(small or weak, f'{label}: residual too large for the estimates')
-            if not small:
-                print(f'  {label}: no comparison, residual above lambda_1/1000')
-                continue
+            check(x.residual <= SAFE*curvature, f'{label}: residual too large for the estimates')
             spread = 4*(x.residual**2+dense.norm**2)/curvature
             levels = mp.fsum(map(abs, dense.levels[:occupied]))
             # The dense program has 50 digits.
@@ -599,9 +631,8 @@ class Solver(Determinant):
             within('occupied space against the dense program', projectors(c, dense.c),
                    4*(x.residual+dense.norm)/curvature+8*n*self.eps+n**2*mpf(10)**-49)
             energies.append((x, limit))
-        if len(energies) == 2:
-            (x, a), (y, b) = energies
-            within('energy, small and large space', x.total-y.total, a+b)
+        (x, a), (y, b) = energies
+        within('energy, small and large space', x.total-y.total, a+b)
         restarted = [r.vectors for r in found[1][0].history if r.restarted]
         # Later the present and the previous orbitals are nearly the same.
         check(restarted and restarted[0] == 3*occupied and min(restarted) >= 2*occupied,
@@ -697,7 +728,7 @@ class Solver(Determinant):
             start, n = self.again(start, arrays), arrays.plan.functions
             (x, c, again), = self.solve(start, self.ask(self.given(self.orbitals(n, 2))))
             asked, model, positive = self.asked, arrays.model(), arrays.positive()
-            self.consistent('D3', x, functions=n, **asked)
+            self.consistent('D3', x, plan=arrays.plan, **asked)
             self.solution('D3', x, c, again, arrays, model, positive, **asked)
             check(x.outcome == 'converged', f'D3: {x.outcome}')
             levels = sorted(mp.eigsy(mp.matrix(model.h), eigvals_only=True))
@@ -726,7 +757,9 @@ class Solver(Determinant):
 
     # Seeds of `searched`, found by a search in binary64 as cases that all types share.
     RISES = 54, 117, 339, 2097
-    FAILURES = (1, 1), (45, 3)  # with the number of the update that fails
+    # Whether an update is accepted before the one that fails. How many are is up to the rounding of
+    # the back end.
+    FAILURES = (1, False), (45, True)
 
     def outcomes(self):
         """Each outcome and each reason, with declared arrays."""
@@ -736,19 +769,17 @@ class Solver(Determinant):
             start, arrays = self.row(t, v)
             (x, c, again), = self.solve(start, self.ask(self.given(first)))
             self.judged(f'seed {seed}', x, c, again, arrays, 'stalled', 'energy_rise')
-            # One update less ends before the failure, with the same solution.
-            (y, d, _), = self.solve(start, self.ask(self.given(first),
-                                                    updates=len(x.history)-1))
-            self.consistent(f'seed {seed}', y, functions=len(t), **self.asked)
-            check(y.outcome == 'limit_reached' and (y.total, y.residual) ==
-                  (x.total, x.residual) and c == d, f'seed {seed}: last accepted solution')
+            self.before_failure(f'seed {seed}', start, arrays, first, x, c)
+            self.every_update(f'seed {seed}', t, v, first, x, arrays)
         # The small problem has no solution in 200 iterations, in the first update and later.
-        for seed, updates in self.FAILURES:
+        for seed, later in self.FAILURES:
             t, v, first = self.searched(seed)
             start, arrays = self.row(t, v)
             (x, c, again), = self.solve(start, self.ask(self.given(first)))
             self.judged(f'seed {seed}', x, c, again, arrays, 'stalled', 'small_problem')
-            check(len(x.history) == updates, f'seed {seed}: {len(x.history)} updates')
+            check(x.present == later, f'seed {seed}: {len(x.history)} updates')
+            if later:
+                self.before_failure(f'seed {seed}', start, arrays, first, x, c)
         # No direction: the part of the preconditioned residual outside the space is below the
         # rounding of the part inside, because it has a very large kinetic energy.
         mp.prec = max(mp.prec, 4*self.p)
@@ -762,10 +793,44 @@ class Solver(Determinant):
             [[rounded(v, self.p) for v in y] for y in first])))
         self.judged('large kinetic energy', x, c, again, arrays, 'stalled', 'no_direction')
 
+    def before_failure(self, label, start, arrays, first, x, c):
+        """One update less ends before the failure, with the same solution."""
+        (y, d, _), = self.solve(start, self.ask(self.given(first), updates=len(x.history)-1))
+        self.consistent(label, y, plan=arrays.plan, **self.asked)
+        check(y.outcome == 'limit_reached' and (y.total, y.residual) == (x.total, x.residual) and
+              c == d, f'{label}: last accepted solution')
+
+    def every_update(self, label, t, v, first, x, arrays):
+        """The energy and its noise in each row, the refused one included, from the parts. These
+        are returned for the last accepted update only. So the same matrices are solved beside a
+        nuclear repulsion whose rounding is above every rise: it does not enter the orbitals, and
+        each update can be the last one and is accepted."""
+        start, near = self.row(t, v, near=True)
+        found = self.solve(start, *(self.ask(self.given(first), updates=k+1, rounding=0,
+                                             name=f'u{k}') for k in range(len(x.history))))
+        roundings = arrays.plan.action()+arrays.plan.functions+x.occupied**2+8
+        for k, (y, _, _) in enumerate(found):
+            self.consistent(f'{label}, update {k+1}', y, plan=near.plan,
+                            **{**self.asked, 'updates': k+1})
+            last, row = y.history[-1], x.history[k]
+            check(len(y.history) == k+1 and last.accepted and
+                  (last.vectors, last.occupied, last.empty, last.residual, last.inside) ==
+                  (row.vectors, row.occupied, row.empty, row.residual, row.inside),
+                  f'{label}, update {k+1}: another update beside the repulsion')
+            parts = [mpf(0), *y.parts[1:]]
+            check(self.computed(parts) == row.energy, f'{label}, update {k+1}: energy')
+            noise = self.noise(parts, roundings)
+            check(abs(row.noise-noise) <= 16*self.eps*noise, f'{label}, update {k+1}: noise')
+
     def rises(self):
-        """The allowance for the energy: its rule on made-up numbers, and solutions whose energy
-        rises by one unit in the last place, which is above the allowance."""
+        """The allowance for a rise of the energy, its parts and its rule on made-up numbers; and
+        solutions whose energy rises by one unit in the last place, by rounding alone."""
+        mp.prec = max(mp.prec, 4*self.p)
         commands, wanted = [], []
+
+        def case(now, before, allowance, above):
+            commands.append(['rose', *map(encode, (now, before, allowance))])
+            wanted.append(int(above))
         for e in (-3, 0, 11):  # energies next to a power of two, of both signs
             unit = mpf(2)**(e+1-self.p)
             for before in (mpf(2)**e+3*unit, -mpf(2)**e-3*unit):
@@ -773,44 +838,139 @@ class Solver(Determinant):
                     exact = k*unit
                     for step, allowance in ((k, exact), (k, exact*(1-self.eps)), (k+1, exact),
                                             (k-1, exact), (-k, mpf(0)), (0, mpf(0)), (1, mpf(0))):
-                        commands.append(['rose', *map(encode, (before+step*unit, before,
-                                                               rounded(allowance, self.p)))])
-                        wanted.append(int(step*unit > allowance))
-        # The allowance itself beside a number so small that the difference is rounded to it, for
-        # both signs of either; and beside one that is not so small.
+                        case(before+step*unit, before, rounded(allowance, self.p),
+                             step*unit > allowance)
+        # The allowance without noise beside a number so small that the difference is rounded to
+        # it, for both signs of either; and beside one that is not so small.
         a = self.allowance()
         for t, above in ((mpf(0), 0), (a*self.eps/2, 0), (-a*self.eps/2, 0), (4*a*self.eps, 1),
                          (-4*a*self.eps, 0)):
             for now, before in ((a, -t), (t, -a)):
-                commands.append(['rose', *map(encode, (now, before, a))])
-                wanted.append(above)
-                check(self.rose(now, before) == above, 'rule of the checker')
-            commands.append(['rose', *map(encode, (-a, t, a))])
-            wanted.append(0)
+                case(now, before, a, above)
+                check((rounded(now-before, self.p) > a) == above, 'rounding of the checker')
+            case(-a, t, a, 0)
+        # Energies with parts, from a hundredth of a hartree to 2^20 hartree, and the largest
+        # count of all; then the last energy that is accepted and the first one that is not.
+        parts = [[rounded(mpf(v), self.p) for v in x] for x in (
+            ('0', '-7.3', '5.1', '3.2', '-1.7'),      # of an atom
+            ('1.1', '-12.4', '7.9', '5.2', '-1.8'),   # with two nuclei
+            ('900', '40', '30', '20', '-10'),         # positive, mostly of the nuclei
+            ('5', '-10', '95', '12', '-6.5'),         # one half in all, parts that cancel
+            ('0', '3', '0', '0', '0'), ('0', '0', '0', '0', '-3'))]
+        cases = [([v*mpf(2)**step for v in x], count) for x in parts for step in (-9, 0, 17)
+                 for count in (30, 7001, 2**31-1)]
+        rows = self.good([['noise', n, *map(encode, x)] for x, n in cases])
+        noises = [decode(row[0]) for row in rows]
+        for (x, n), noise in zip(cases, noises):
+            own = self.noise(x, n)
+            check(abs(noise-own) <= 16*self.eps*own, f'noise of {[mp.nstr(v, 5) for v in x]}')
+        check(all(noises[k+3*j] == mpf(2)**(26 if j == 2 else 9)*noises[k]
+                  for i in range(len(parts)) for k in range(9*i, 9*i+3) for j in (1, 2)),
+              'noise of scaled energies')
+        pairs = [*zip(noises, noises[1:]), *zip(noises, noises)]  # different ones, and equal ones
+        limits = [decode(row[0]) for row in self.good(
+            [['allowance', *map(encode, pair)] for pair in pairs])]
+        for pair, limit in zip(pairs, limits):
+            own = self.allowance(*pair)
+            check(abs(limit-own) <= 4*self.eps*own, 'allowance with noise')
+        for (x, _), limit in zip(cases, limits[-len(cases):]):
+            for sign in (1, -1):
+                before = sign*rounded(mp.fsum(x), self.p)
+                unit = mpf(2)**(mp.floor(mp.log(max(abs(before), limit), 2))+2-self.p)
+                before = unit*mp.nint(before/unit)  # so that all differences are exact
+                last = mp.floor(limit/unit)
+                check(last >= 1, 'allowance below one unit')
+                for steps in (last-1, last, last+1, last+2, -last-1):
+                    case(before+steps*unit, before, limit, steps > last)
+        # The whole test, from the parts of two energies. The sum of the kinetic energy and the
+        # attraction moves by the allowance less or more an eighth, or down.
+        for x, n in cases:
+            for share in (mpf(7)/8, mpf(9)/8, mpf(-9)/8):
+                moved = [*x]
+                moved[1] = rounded(x[1]+share*self.allowance(*[self.noise(x, n)]*2), self.p)
+                now, before = (self.computed(v) for v in (moved, x))
+                allowance = self.allowance(self.noise(moved, n), self.noise(x, n))
+                check(abs(now-before-share*allowance) < allowance/16, 'numbers of the checker')
+                commands.append(['risen', n, *map(encode, (*moved, *x))])
+                wanted.append(int(share > 1))
+        # Two energies that are equal but for the change, with noises that are not: one has a large
+        # kinetic energy and the opposite attraction. The larger noise is 64 times the first part
+        # of the allowance, the smaller one a quarter of it or almost nothing. A rule that takes
+        # either noise twice gives another answer in one of the orders; the pairs with a quarter also
+        # expose one that takes the larger noise alone.
+        for x in parts[:2]:
+            for n in (30, 7001):
+                height = 64*self.allowance()/(2*mp.sqrt(n)*self.eps)
+                loud = [*x]
+                loud[2] = rounded(height, self.p)
+                for quiet in ([*x], [*x[:2], rounded(height/4, self.p), *x[3:]]):
+                    for now, before in ((loud, quiet), (quiet, loud)):
+                        noises = self.noise(now, n), self.noise(before, n)
+                        allowance = self.allowance(*noises)
+                        others = [self.allowance(a, a) for a in noises]
+                        check(min(others) < allowance*7/8 and allowance*9/8 < max(others),
+                              'pair that tells the rules apart')
+                        for share in (mpf(7)/8, mpf(9)/8, mpf(-9)/8):
+                            moved = [*now]
+                            moved[1] = rounded(x[1]+share*allowance, self.p)
+                            change = self.computed(moved)-self.computed(before)
+                            check(abs(change-share*allowance) < allowance/64 and
+                                  abs(self.noise(moved, n)-noises[0]) < allowance/64,
+                                  'numbers of the checker')
+                            commands.append(['risen', n, *map(encode, (*moved, *before))])
+                            wanted.append(int(share > 1))
+        # At the end of the range the attraction, twice a part, and the difference of the energies
+        # are above it. The noise is finite, and the sign of the difference decides.
+        most, zero = mpf(2)**(one.TOP[self.p]-1), mpf(0)
+        for x in ([zero, -most, most, zero, zero], [zero, most, -most, zero, zero]):
+            noise, own = decode(self.good([['noise', 64, *map(encode, x)]])[0][0]), \
+                self.noise(x, 64)
+            check(abs(noise-own) <= 16*self.eps*own, 'noise at the end of the range')
+        for sign in (1, -1):
+            commands.append(['risen', 64, *map(encode, (zero, sign*most, zero, zero, zero,
+                                                        zero, -sign*most, zero, zero, zero))])
+            wanted.append(int(sign > 0))
         rows = self.good(commands)
         check([row[0] for row in rows] == list(map(str, wanted)), 'rule for the energy')
         check(0 < sum(wanted) < len(wanted), 'both answers')
         print(f'  rule for the energy: {len(rows)} cases, {sum(wanted)} above the allowance')
-        if self.p == 256:  # no such case was found
-            return
-        size = {24: 11, 53: 17, 113: 29}[self.p]
+        size = {24: 11, 53: 17, 113: 29, 256: 59}[self.p]
         unit, gap = mpf(2)**(size+1-self.p), mpf(2)**(size-7)
-        level, found = (mpf(2)**size+unit)/2, 0
-        check(self.allowance() < unit, 'allowance below one unit')
+        level, risen = (mpf(2)**size+unit)/2, 0
+        check(self.allowance() < unit, 'one unit is not above the first part of the allowance')
         for k in range(16):
             t = gap*mpf(2)**-(self.p//2)*(64+3*k)/64
-            start, _ = self.row([[level, t, 0], [t, level+gap, 0], [0, 0, level+gap]],
+            start, arrays = self.row([[level, t, 0], [t, level+gap, 0], [0, 0, level+gap]],
                                      [[0]*3]*3)
-            x = Solved(self.good([*start, self.ask(self.given([[mpf(1), mpf(0), mpf(0)]]),
-                                                   vectors=3, updates=2, threshold=t/2)])[-1])
-            self.consistent(f'rise {k}', x, functions=3, **self.asked)
-            if x.reason == 'energy_rise':
-                found += 1
-                check([r.energy for r in x.history] == [2*level, 2*level+unit] and
-                      x.total == 2*level, f'rise {k}: energies')
-        check(found > 0, 'no energy that rises by one unit')
-        print(f'  rise by one unit in the last place, {mp.nstr(unit/self.allowance(), 4)} of the '
-              f'allowance: {found} of 16 stalled')
+            (x, c, _), = self.solve(start, self.ask(self.given(
+                [[mpf(1), mpf(0), mpf(0)]]), vectors=3, updates=2, threshold=t/2))
+            self.consistent(f'rise {k}', x, plan=arrays.plan, **self.asked)
+            check(x.outcome == 'converged', f'rise {k}: {x.outcome} {x.reason}')
+            energies = [r.energy for r in x.history]
+            check(len(energies) == 2 and energies[0] == 2*level and x.history[0].residual == t,
+                  f'rise {k}: {len(energies)} updates, first energy or residual')
+            risen += energies[-1] > energies[0]
+            # The orbital has the lowest level of the coupled pair, above it by at most the square
+            # of its residual over the distance to the next one, which is above half the gap.
+            # Twice that for two electrons. All from the returned orbital, without rounding; the
+            # energy that the solver gives for it differs by rounding only.
+            model, positive = arrays.model(), arrays.positive()
+            square, own = inner(c[0], c[0]), model.total(model.parts(c))
+            images = model.fock(c, c[0])
+            rest = mp.fsum((v-own/(2*square)*y)**2 for v, y in zip(images, c[0]))/square
+            nu = arrays.plan.action()+len(c[0])+9
+            within('energy next to one unit', x.total-own,
+                   self.bound(nu)*positive.total(positive.parts(c)))
+            # The first orbital has the residual t. The threshold is t/2, and the rounding of a
+            # residual is far below the 0.2 t that are left here.
+            check(rest <= t*t/2, f'rise {k}: residual of the returned orbital')
+            above = own/square-2*(level+gap/2-mp.sqrt(gap*gap/4+t*t))
+            check(-self.eps**2*level <= above <= 4*rest/gap+self.eps**2*level,
+                  f'rise {k}: {mp.nstr(above, 3)} above the lowest level')
+        # How many rise is up to the rounding of the back end.
+        print(f'  energies near {mp.nstr(2*level, 6)} hartree: {risen} of 16 rise by rounding, '
+              f'one unit is {mp.nstr(unit/self.allowance(), 4)} of the first part of the '
+              'allowance; none stalled')
 
     def overflow(self):
         """A residual below the threshold, but an estimate of the convergence above the range: in
@@ -864,7 +1024,7 @@ class Solver(Determinant):
                                               threshold=mpf(2)**20)])[-1]
             x = Solved(row)
             check(x.outcome == 'converged' and x.rounding == [None, None], f'{label}: {row[3:5]}')
-            self.consistent(label, x, functions=n, estimable=estimable, **self.asked)
+            self.consistent(label, x, plan=arrays.plan, estimable=estimable, **self.asked)
             print(f'  {label}: rounding withheld after {x.rounding_actions} applications')
 
     def memory(self):
@@ -920,9 +1080,8 @@ class Solver(Determinant):
                                  'limit_reached', vectors=3, updates=1900, rounding=0,
                                  shift=mpf(2)**30, threshold=mpf(2)**-165)
             self.lists('1900 updates', x, (10, 1, 1), **self.asked)
-            found = sum(v is not None for r in x.history
-                        for v in (r.occupied, r.empty, r.energy, r.residual, r.inside))
-            check(found == 5*1900-1, f'{found} numbers in the history')
+            found = sum(v is not None for r in x.history for v in r.numbers)
+            check(found == 6*1900-1, f'{found} numbers in the history')
             least = found*BYTES[256]+8*1900
             check(least <= x.sizes[-1], f'history with {least} bytes of {x.sizes[-1]}')
         one.WORST['use of memory / its limit'] = most
@@ -1069,7 +1228,7 @@ class Solver(Determinant):
         small, large = rounded(mp.sqrt(product), self.p), rounded(mp.sqrt(mpf(1)/2), self.p)
         (x, _, _), = self.solve(start, self.ask(self.given(
             [[large]+[small]*(n-1), [-large]+[small]*(n-1)])))
-        self.consistent('tilted vectors', x, functions=n, **self.asked)
+        self.consistent('tilted vectors', x, plan=arrays.plan, **self.asked)
         check((x.outcome, x.reason, x.present, len(x.history)) ==
               ('stalled', 'orthonormality', False, 1), f'tilted vectors: {x.outcome} {x.reason}')
         print('  tilted vectors: stalled, orthonormality in update 1, no solution')
@@ -1077,7 +1236,7 @@ class Solver(Determinant):
     def judged(self, label, x, c, again, arrays, outcome, reason):
         """An outcome with its solution, whose numbers are formed again."""
         request = self.asked
-        self.consistent(label, x, functions=arrays.plan.functions, **request)
+        self.consistent(label, x, plan=arrays.plan, **request)
         check((x.outcome, x.reason) == (outcome, reason), f'{label}: {x.outcome} {x.reason}')
         if x.present:
             self.solution(label, x, c, again, arrays, arrays.model(), arrays.positive(),
@@ -1105,11 +1264,11 @@ class Solver(Determinant):
         found = self.solve(start, *(self.ask(self.given(c), updates=1, name=f's{k}')
                                     for k, (c, _) in enumerate(cases.values())))
         for (label, (_, want)), (solved, c, again) in zip(cases.items(), found):
-            self.consistent(label, solved, functions=n, **self.asked)
+            self.consistent(label, solved, plan=arrays.plan, **self.asked)
             check(solved.history[0].vectors == want,
                   f'{label}: {solved.history[0].vectors} vectors')
         plain = Solved(self.good([*start, self.ask(self.given([x, y, z]), rounding=0)])[-1])
-        self.consistent('without the rounding', plain, functions=n, **self.asked)
+        self.consistent('without the rounding', plain, plan=arrays.plan, **self.asked)
         request = self.ask(self.given([x, x, zero]))
         x = Solved(self.good([*start, request])[-1])
         check(x.refused == 'invalid_input Fewer independent starting vectors than occupied '
@@ -1336,12 +1495,12 @@ class System(Solver):
                     self.ask(['stored', label], name=label, **options)]
         return [*first, self.ask(['stored', label], name=label, **options)]
 
-    def report(self, label, row, plan):
+    def report(self, label, row, plan, nuclei):
         """One solution: its history against the rules, and a line for the record. `plan` is the
-        answer with the shape of the basis."""
+        answer with the shape of the basis for these nuclei."""
         x = Solved(row)
         check(x.refused is None, f'{label}: {x.refused}')
-        self.consistent(label, x, functions=math.prod(map(int, plan[:3])), **self.asked)
+        self.consistent(label, x, plan=Setup(plan, nuclei), **self.asked)
         check(100*x.sizes[5] <= x.sizes[-1], f'{label}: {x.sizes[5]} bytes for records')
         r = Record(x.outcome, *([x.total, x.residual, x.arrays, *x.rounding] if x.present else
                                 [None]*5))
@@ -1365,7 +1524,8 @@ class System(Solver):
             old.unlink(missing_ok=True)
         rows = self.good([*self.full(self.MOLECULES[name], strength),
                           *self.commands(name, label), ['save', label, path]])
-        return self.report(f'{name}, {strength}, {label}', rows[-2], rows[0])
+        return self.report(f'{name}, {strength}, {label}', rows[-2], rows[0],
+                           self.MOLECULES[name])
 
     def system(self, name, strength, label):
         """One start; energy and orbitals are kept for the choice."""
@@ -1431,7 +1591,7 @@ class System(Solver):
         rows = self.good([*self.full(nuclei, strength), *self.commands(
             name, 'S1', first), ['load', 'old', self.path(name, strength, 'S1', 'bin')]] +
             ([['distance', 'S1', 'old']] if case == 'rotation' else []))
-        x, r = self.report(f'{name}, {case}', rows[2+len(first)], rows[0])
+        x, r = self.report(f'{name}, {case}', rows[2+len(first)], rows[0], nuclei)
         check(x.outcome == 'converged', f'{case}: {x.outcome}')
         old = self.read(name, strength, 'S1')
         curvature = self.chosen_curvature(name, strength)
@@ -1464,7 +1624,8 @@ class System(Solver):
                       'another run gives other bits')
                 Solved(row)  # for its use of memory
             check(len(orbitals[0]) > 1000, 'orbitals')
-            found.append(self.report(f'{name}, {threads} threads', rows[0], answers[0])[1])
+            found.append(self.report(f'{name}, {threads} threads', rows[0], answers[0],
+                                     self.MOLECULES[name])[1])
         one_, four = found
         curvature = self.chosen_curvature(name, '0.35')
         within('energy with four threads', one_.energy-four.energy, mp.fsum(
@@ -1474,7 +1635,7 @@ class System(Solver):
         """He in full size with a coarse sum of few terms, for builds with sanitizers."""
         rows = self.good([*self.full(self.MOLECULES['He'], '0.35', ('0.5', '40', '100')),
                           *self.commands('He', 'S1')])
-        x, _ = self.report('He, 0.35, few terms', rows[-1], rows[0])
+        x, _ = self.report('He, 0.35, few terms', rows[-1], rows[0], self.MOLECULES['He'])
         check(x.outcome == 'converged', x.outcome)
 
     # The second derivatives ---------------------------------------------------------------
@@ -1575,7 +1736,8 @@ class Tools:
             ['displace', label, anchor, encode(mpf(1)/4)],
             *self.system.commands(self.name, label, []), ['save', label, path]])
         self.files[label] = path
-        return self.system.report(f'{self.name}, {self.strength}, {label}', rows[-2], rows[0])[1]
+        return self.system.report(f'{self.name}, {self.strength}, {label}', rows[-2], rows[0],
+                                  self.system.MOLECULES[self.name])[1]
 
     def fourth(self):
         self.files['S4'] = self.system.path(self.name, self.strength, 'S4', 'bin')

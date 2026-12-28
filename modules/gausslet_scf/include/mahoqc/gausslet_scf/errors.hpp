@@ -19,7 +19,7 @@ template <RealScalar Work> struct ClosedShellErrors {
     Work metric;         // normalization, and the overlaps across an axis in the kinetic form
     Work interaction;    // factors P
     Work weights;        // the weights, with factors that contain their errors
-    Work orthonormality; // measured defect of C^T C, with the error of the measurement
+    Work orthonormality; // effect of the defect of C^T C, with the error of its measurement
 
     // u_E of GRH-EQ-107: the errors of the arrays, without the defect of the orbitals.
     Work arrays() const {
@@ -97,8 +97,9 @@ inline void check_range(Index functions, Index occupied) {
         gausslet_product::detail::product({functions, occupied}));
 }
 
-// 1 + 2 (n + 1) u for the rounding of absolute charges on both sides of a form. Each side is too
-// small by n factors 1 - u at most, and (1 - u)^(-2n) stays below for 2 n (n + 1) u <= 1.
+// 1 + 2 (n + 1) eps, eps the unit roundoff, for the rounding of absolute charges on both sides of a
+// form. Each side is too small by n factors 1 - eps at most, and (1 - eps)^(-2n) stays below for
+// 2 n (n + 1) eps <= 1.
 template <RealScalar Real, RealScalar Work> Work charge_inflation(Index occupied) {
     const Work epsilon = math::convert<Work>(scalar_traits<Real>::epsilon());
     const Index pairs = gausslet_product::detail::product({occupied, occupied + 1});
@@ -127,6 +128,24 @@ Index action_roundings(const gausslet_product::ProductPlan<Real, Work>& plan) {
     return one > two ? one : two;
 }
 
+// Estimate of the rounding of one energy after so many roundings on a path, no bound: their
+// errors as independent ones, and the parts in place of the sum of all absolute terms,
+// docs/design/gausslet-rhf.md#allowance. The small factor comes before every sum, so that no sum of
+// finite parts leaves the range.
+template <RealScalar Real, RealScalar Work>
+Real energy_noise(const EnergyParts<Real>& e, Index roundings) {
+    // `Real` may not have this integer.
+    const Real share = math::convert<Real>(math::sqrt(math::from_integer<Work>(roundings))) *
+                       Real(scalar_traits<Real>::epsilon() / 2);
+    const Real kinetic = share * e.kinetic, attraction = Real(share * e.one_electron) - kinetic;
+    Real sum = math::abs(Real(share * e.nuclear));
+    sum += math::abs(kinetic);
+    sum += math::abs(attraction);
+    sum += math::abs(Real(share * e.coulomb));
+    sum += math::abs(Real(share * e.exchange));
+    return sum;
+}
+
 // Whether so many roundings can be estimated at all.
 template <RealScalar Real, RealScalar Work> bool countable(Index roundings) {
     return math::from_integer<Work>(roundings) *
@@ -142,8 +161,8 @@ Index all_roundings(const gausslet_product::ProductPlan<Real, Work>& plan, Index
 }
 
 // Whether every squared distance s of two nuclei has a relative rounding error: a square of a
-// component that underflows is wrong by at most the smallest normal number, which is below u s
-// for s above the limit here.
+// component that underflows is wrong by at most the smallest normal number, which is below
+// eps s, eps the unit roundoff, for s above the limit here.
 template <RealScalar Real> bool distances_relative(const system::Molecule<Real>& molecule) {
     const Real unit = scalar_traits<Real>::epsilon() / 2;
     const Real limit = math::sqrt(Real(scalar_traits<Real>::smallest_normal() / unit));

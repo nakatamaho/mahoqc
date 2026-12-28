@@ -52,9 +52,20 @@ template <RealScalar Real, RealScalar Work> class Solving {
             const Real now = number<Real>(), before = number<Real>();
             std::cout << name << ' '
                       << gausslet_scf::detail::energy_rose(now, before, number<Real>());
-        } else if (name == "allowance") { // of the solver, for the energy
+        } else if (name == "allowance") { // of the solver, from the noise of two energies
+            const Real now = number<Real>(), before = number<Real>();
             std::cout << name;
-            put(gausslet_scf::detail::energy_allowance<Real>());
+            put(gausslet_scf::detail::energy_allowance(now, before));
+        } else if (name == "noise") { // of an energy with these parts after so many roundings
+            const Index roundings = count();
+            const EnergyParts<Real> e = read_parts();
+            std::cout << name;
+            put(gausslet_scf::detail::EnergyTest<Real, Work>{roundings}.noise(e));
+        } else if (name == "risen") { // the whole test for two energies
+            const Index roundings = count();
+            const EnergyParts<Real> now = read_parts(), before = read_parts();
+            std::cout << name << ' '
+                      << gausslet_scf::detail::EnergyTest<Real, Work>{roundings}.rose(now, before);
         } else if (name == "curvature") {
             curvature(checked(factors));
         } else if (name == "displace") {
@@ -93,6 +104,13 @@ template <RealScalar Real, RealScalar Work> class Solving {
         return *factors;
     }
     const Matrix& at(const std::string& name) const { return orbitals_.at(name); }
+
+    static EnergyParts<Real> read_parts() {
+        EnergyParts<Real> e{};
+        for (Real* part : {&e.nuclear, &e.one_electron, &e.kinetic, &e.coulomb, &e.exchange})
+            *part = number<Real>();
+        return e;
+    }
 
     static void put_optional(const std::optional<Real>& x) {
         if (x)
@@ -173,7 +191,7 @@ template <RealScalar Real, RealScalar Work> class Solving {
         for (const ClosedShellUpdate<Real>& row : x.history) {
             std::cout << ' ' << row.vectors << ' ' << row.restarted << ' ' << row.accepted;
             for (const auto* v :
-                 {&row.occupied, &row.empty, &row.energy, &row.residual, &row.inside})
+                 {&row.occupied, &row.empty, &row.energy, &row.residual, &row.inside, &row.noise})
                 put_optional(*v);
         }
         std::cout << ' ' << x.solution.has_value();

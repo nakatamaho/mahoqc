@@ -85,6 +85,7 @@ $$
 \epsilon_{ab}=c_a\cdot F_Cc_b,\qquad r_a=F_Cc_a-\sum_bc_b\epsilon_{ba},\qquad \|\mathcal R\|=\Bigl(\sum_a\|r_a\|^2\Bigr)^{1/2}.
 $$
 
+$\mathcal R=(r_1,\dots,r_{n_o})$ is the collection of the residual vectors, and the inner product of two collections is $\mathcal R\cdot\mathcal R'=\sum_ar_a\cdot r'_a$.
 $C$ is stationary under the constraint [`GRH-EQ-001`](#grh-eq-001) exactly if all $r_a=0$. A rotation among the occupied orbitals changes neither $F_{\rm d}$ nor $\|\mathcal R\|$.
 Stationary does not mean minimal, see [below](#minimum).
 
@@ -111,7 +112,7 @@ $$
 with the inverse [`GPB-EQ-008`](product-basis.md#gpb-eq-008). $\min$ states the aim. What a solver of the small problem finds is a stationary point $Y$, not certainly the lowest one.
 
 *What is guaranteed*, in exact arithmetic: if $Y$ is stationary in the space, all $r_a$ are orthogonal to $\mathcal X$. If they are not all zero, $r_a\cdot g_a>0$ for some $a$, because the inverse is positive. So this $g_a$ does not lie in the space, and $F_{\rm d}$ falls in first order along **minus** its part outside (the slope along plus is $4r_a\cdot g_a$). A lower point therefore exists in the extended space, but no iteration is certain to find it. That the energy does not rise is **tested** at every update and not assumed.
-$g_a$ and $\tau_{\min}>0$ influence only the path. The start is a space of simple functions, for example $f(\mathbf r)=e^{-\zeta|\mathbf r-\mathbf R_A|}$, with
+$g_a$ and $\tau_{\min}>0$ influence only the path. The start is a space of simple functions, for example $f(\mathbf r)=e^{-\zeta_{\rm start}|\mathbf r-\mathbf R_A|}$, with
 
 <a id="grh-eq-008"></a>
 **Equation `GRH-EQ-008`**
@@ -120,7 +121,7 @@ $$
 x_{\mathbf i}\propto w_{\mathbf i}f(\mathbf r_{\mathbf i}),
 $$
 
-orthonormalized. Nuclei and exponents are chosen by the caller. A start with every symmetry of the molecule remains in the symmetric space up to rounding.
+orthonormalized. Nuclei and exponents $\zeta_{\rm start}$ are chosen by the caller. $\zeta_{\rm start}$ multiplies a distance and is in $\mathrm{bohr}^{-1}$, unlike the Gaussian exponents $\zeta$ in $\mathrm{bohr}^{-2}$. A start with every symmetry of the molecule remains in the symmetric space up to rounding.
 
 <a id="grh-eq-009"></a>
 **Equation `GRH-EQ-009`**
@@ -128,11 +129,11 @@ orthonormalized. Nuclei and exponents are chosen by the caller. A start with eve
 $$
 \|\mathcal R\|\le\tau_{\mathcal R},\qquad
 \eta_{\rm c}=2\sum_ar_a\cdot(T+\tau_a)^{-1}r_a,\qquad
-F_{\rm d}(C)-F_{\rm d}^{\rm min}\approx2\,r\cdot\mathcal H^{-1}r\le\frac{2}{\lambda_1}\|\mathcal R\|^2 .
+F_{\rm d}(C)-F_{\rm d}^{\rm min}\approx2\,\mathcal R\cdot\mathcal H^{-1}\mathcal R\le\frac{2}{\lambda_1}\|\mathcal R\|^2 .
 $$
 
 The solution is *converged* if the first relation holds for the residual **computed** from the returned orbitals. This says that the computed residual is small, and nothing more: rounding can hide a part of it, and other solutions may exist. $\eta_{\rm c}$ is a cheap estimate of the energy error with a model of $\mathcal H$, the projected derivative of the residual
-[`GRH-EQ-103`](../../derivations/gausslet/gausslet-rhf.md#grh-eq-103), which is a quarter of the matrix of the second derivatives; $\lambda_1>0$ is its smallest eigenvalue. The last part holds to second order in $r$ and for a local minimum next to $C$ only. Both are **estimates**.
+[`GRH-EQ-103`](../../derivations/gausslet/gausslet-rhf.md#grh-eq-103), which is a quarter of the matrix of the second derivatives; $\lambda_1>0$ is its smallest eigenvalue. The last part holds to second order in $\mathcal R$ and for a local minimum next to $C$ only. Both are **estimates**.
 
 <a id="minimum"></a>
 **Stationary point and minimum.** At a stationary point $\lambda_1>0$ means a local minimum among real closed-shell determinants of the basis. It excludes neither a lower minimum elsewhere nor a lower determinant with other spin orbitals. A stationary point can also belong to the wrong occupied orbitals: without interaction every set of eigenvectors of $h$ has the residual zero, and a start that is orthogonal to the lowest one by symmetry never finds it. The residual cannot show this; other starts can.

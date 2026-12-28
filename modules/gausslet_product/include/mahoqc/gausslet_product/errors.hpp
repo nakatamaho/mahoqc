@@ -238,7 +238,7 @@ template <RealScalar Work> Work norm(const linalg::Vector<Work>& x) {
     return times(most, math::sqrt(sum));
 }
 
-// rho of GPB-EQ-107 for each axis, the largest relative error of a weight.
+// rho_nu of GPB-EQ-107 for each axis, the largest relative error of a weight.
 template <RealScalar Real, RealScalar Work>
 std::array<Work, 3> weight_errors(const ProductFactors<Real, Work>& factors) {
     std::array<Work, 3> result;
@@ -254,7 +254,7 @@ std::array<Work, 3> weight_errors(const ProductFactors<Real, Work>& factors) {
     return result;
 }
 
-// (1 + rho)^2 - 1 of GPB-EQ-107, without a difference.
+// (1 + varrho)^2 - 1 of GPB-EQ-107, all three axes together, without a difference.
 template <RealScalar Real, RealScalar Work>
 Work weight_change(const ProductFactors<Real, Work>& factors) {
     Work change(0);

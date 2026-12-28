@@ -853,6 +853,18 @@ if(Python3_Interpreter_FOUND)
             add_gausslet_rhf_test(${declared} ${bits} solver-memory memory)
         endif()
         add_gausslet_rhf_test(${declared} ${bits} solver-refusals refusals)
+        if(bits LESS 113)
+            # What depends on rounding, once more with a request for other kernels. OpenBLAS built
+            # for several processors can follow it. Other back ends ignore it, and an unknown name
+            # gives the usual kernels: a pass alone does not show that a second one was tested.
+            add_gausslet_rhf_test(default ${bits} solver-kernel outcomes)
+            add_gausslet_rhf_test(default ${bits} solver-kernel-scale scaled rises)
+            add_gausslet_rhf_test(default ${bits} solver-kernel-d4 dense:D4)
+            foreach(name solver-kernel solver-kernel-scale solver-kernel-d4)
+                set_property(TEST gausslet-rhf-${bits}-${name} APPEND PROPERTY
+                             ENVIRONMENT OPENBLAS_CORETYPE=Nehalem)
+            endforeach()
+        endif()
         if(bits GREATER 53) # orthonormality is out of reach only with plain sums in the back end
             add_gausslet_rhf_test(long ${bits} solver-tilted tilted)
         endif()

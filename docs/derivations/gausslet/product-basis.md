@@ -41,14 +41,14 @@ projection of $B$ is therefore at most $\gamma\sqrt{d^2+c_A^2}$ with $d\le c_B/4
 The equations below are bounds *under this assumption*, and their results are estimates to the same degree.
 
 **GPB-TR-001.** *Three factors.* Let $|a_\nu-\hat a_\nu|\le e_\nu$ for $\nu=1,2,3$. In the telescoping sum
-$\prod a-\prod\hat a=\sum_\nu(\prod_{\lambda<\nu}\hat a_\lambda)(a_\nu-\hat a_\nu)(\prod_{\lambda>\nu}a_\lambda)$ insert $|a_\lambda|\le|\hat a_\lambda|+e_\lambda$:
+$\prod a-\prod\hat a=\sum_\nu(\prod_{\nu'<\nu}\hat a_{\nu'})(a_\nu-\hat a_\nu)(\prod_{\nu'>\nu}a_{\nu'})$ insert $|a_{\nu'}|\le|\hat a_{\nu'}|+e_{\nu'}$:
 
 <a id="gpb-eq-101"></a>
 **Equation `GPB-EQ-101`**
 
 $$
 \left|\prod_{\nu=1}^3a_\nu-\prod_{\nu=1}^3\hat a_\nu\right|
-\le\sum_{\nu=1}^3e_\nu\prod_{\lambda<\nu}|\hat a_\lambda|\prod_{\lambda>\nu}\left(|\hat a_\lambda|+e_\lambda\right)
+\le\sum_{\nu=1}^3e_\nu\prod_{\nu'<\nu}|\hat a_{\nu'}|\prod_{\nu'>\nu}\left(|\hat a_{\nu'}|+e_{\nu'}\right)
 =\prod_{\nu=1}^3\left(|\hat a_\nu|+e_\nu\right)-\prod_{\nu=1}^3|\hat a_\nu| .
 $$
 
@@ -69,7 +69,7 @@ $$
 The first entries hold for exact integrals of orthonormal functions. For stored functions multiply them by $1+\|S-1\|$. If the trace is taken from the computed matrix, add $ne$; for the norm of the computed matrix add $ne$ once more. The traces matter: they fall with $\zeta$ for a sharp factor, and stay finite for a broad one.
 Without them the next bound can lose sharpness, because the sharp terms have large weights $\omega_q$. For the [pilot systems of G2](../../verification/gausslet-product.md#a-findings) this is a factor below two.
 
-With $m^\nu_{Aq}$ and $\epsilon^\nu_{Aq}$ the two bounds for $\hat I^\nu(\zeta_q,R^\nu_A)$, summed over all terms:
+With $m^\nu_{Aq}$ and $\epsilon^\nu_{Aq}$ the two bounds for $\hat I^\nu(\zeta_q,R_{A,\nu})$, summed over all terms:
 
 <a id="gpb-eq-103"></a>
 **Equation `GPB-EQ-103`**
@@ -147,7 +147,7 @@ $$
 $$
 
 *Weights.* Let $\rho_\nu<1$ be the largest quotient of the error of a weight and the **computed** weight on axis $\nu$, and $1+\varrho=\prod_\nu(1-\rho_\nu)^{-1}$. The exact $q/w$ and $\hat y$ then differ by factors within $\varrho$ of one. The unknown $|M|$ is at most $M^+$, formed from the computed
-factors with the errors $e^\nu_q$ of their elements. Both changes together, with the exact $\mathcal V$ for the stored sum:
+factors $P^\nu_{\rm c}(\zeta_q)$ of $\hat M$ with the errors $e^\nu_q$ of their elements. Both changes together, with the exact $\mathcal V$ for the stored sum:
 
 <a id="gpb-eq-107"></a>
 **Equation `GPB-EQ-107`**
@@ -155,12 +155,12 @@ factors with the errors $e^\nu_q$ of their elements. Both changes together, with
 $$
 \begin{aligned}
 \left|q\cdot\mathcal Vq'-\hat y\cdot\hat M\hat y'\right|&\le\left[(1+\varrho)^2-1\right]|\hat y|\cdot M^+|\hat y'|+\|\hat y\|\,\|\hat y'\|\sum_q\omega_q\,\mathcal D(p_q,\epsilon_q),\\
-M^+&=\sum_q\omega_q\bigotimes_\nu\left(|\hat P^\nu(\zeta_q)|+e^\nu_q\right).
+M^+&=\sum_q\omega_q\bigotimes_\nu\left(|P^\nu_{\rm c}(\zeta_q)|+e^\nu_q\right).
 \end{aligned}
 $$
 
 The right side costs one more action and needs no dense matrix. For the error of one element $\mathbf i$ of the vector $\mathcal Vq$ take the unit charge at $\mathbf i$ as $q'$, so that $\|\hat y'\|=1/w_{{\rm c},\mathbf i}$.
-For one matrix element $\mathcal V_{\mathbf i\mathbf k}$ take unit charges on both sides. The second term may then be formed with the absolute elements in place of norms: $\left\{[(1+\varrho)^2-1]M^+_{\mathbf i\mathbf k}+\sum_q\omega_q\mathcal D(|\hat P_q|,e_q)_{\mathbf i\mathbf k}\right\}/(w_{{\rm c},\mathbf i}w_{{\rm c},\mathbf k})$.
+For one matrix element $\mathcal V_{\mathbf i\mathbf k}$ take unit charges on both sides. The second term may then be formed with the absolute elements in place of norms, $P_{{\rm c},q}$ for the three $P^\nu_{\rm c}(\zeta_q)$: $\left\{[(1+\varrho)^2-1]M^+_{\mathbf i\mathbf k}+\sum_q\omega_q\mathcal D(|P_{{\rm c},q}|,e_q)_{\mathbf i\mathbf k}\right\}/(w_{{\rm c},\mathbf i}w_{{\rm c},\mathbf k})$.
 The error of the weights is absolute with the scale of the **largest** weight of the axis, so the relative one is largest at a nucleus, where the weights are small.
 A ratio $r\ge\frac12$ in [`GPB-EQ-007`](../../formulation/gausslet/product-basis.md#gpb-eq-007) limits the amplification by the division to 2 for each weight in place of the regular case.
 
@@ -227,7 +227,7 @@ $(\rho_-|\sigma)+(\rho|\sigma_-)-(\rho_-|\sigma_-)$ with the complete densities 
 
 $$
 \begin{aligned}
-\|f_a-\tilde f_a\|&\le t_a=\sum_\nu\Bigl[c_a\cdot\Bigl(\bigotimes_{\lambda<\nu}\tilde S^\lambda\otimes E^\nu\otimes\bigotimes_{\lambda>\nu}S^\lambda\Bigr)c_a\Bigr]^{1/2},\\
+\|f_a-\tilde f_a\|&\le t_a=\sum_\nu\Bigl[c_a\cdot\Bigl(\bigotimes_{\nu'<\nu}\tilde S^{\nu'}\otimes E^\nu\otimes\bigotimes_{\nu'>\nu}S^{\nu'}\Bigr)c_a\Bigr]^{1/2},\\
 \Lambda_{ab}&=t_a\|f_b\|+\|f_a\|t_b+t_at_b+\Lambda'_{ab},\qquad
 \Phi_{ab}=(1+\varepsilon_+)\sqrt{\|f_a\|\,\|\nabla f_a\|\,\|f_b\|\,\|\nabla f_b\|},\\
 \left|\delta(ab|cd)\right|&\le\Lambda_{ab}\Phi_{cd}+\Lambda_{cd}\Phi_{ab}+S(0)\,\Lambda_{ab}\Lambda_{cd}.
