@@ -51,6 +51,10 @@ template <RealScalar R> struct StreamVisitor {
     std::function<void(Task, const PairBlock<R>&)> edge{};
 };
 
+// The least sufficient limit of `stream` in bytes; zero for no work.
+template <RealScalar R>
+Index least_bytes(const SpinSlices<R>& alpha, const SpinSlices<R>* beta, Ranks<R>& ranks);
+
 // Null beta means RHF reuse. The visitor must not retain any borrowed storage.
 template <RealScalar R>
 Blocks stream(std::span<const R> eri, const SpinSlices<R>& alpha, const SpinSlices<R>* beta,

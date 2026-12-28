@@ -18,7 +18,8 @@ symmetry input helpers, and the M3/M4 SCF driver
 ([`scf_driver.hpp`](common/scf_driver.hpp) with
 [`scf_calculate.hpp`](common/scf_calculate.hpp)) on which `mahoqc-scf`,
 `mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies` and `mahoqc-mp2` are built.
-`mahoqc-ci` and `mahoqc-cc` also use that driver. The `mahoqc-fcidump` converter consumes
+`mahoqc-ci` and `mahoqc-cc` also use that driver. [`mp2_gradient.hpp`](common/mp2_gradient.hpp) has the
+[function](../docs/design/mp2-gradients.md#mp2-gradient-run) that will serve the programs for MP2 gradients (M10); no program calls it yet. The `mahoqc-fcidump` converter consumes
 saved CI output; its joint round-trip tests live under `ci/tests/`.
 
 Every main program first calls `answer_version` of [`version.hpp`](common/version.hpp),

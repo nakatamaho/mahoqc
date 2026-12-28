@@ -1,5 +1,6 @@
 #include "energy.hpp"
 #include "checks.hpp"
+#include "densities.hpp"
 #include "mahoqc/posthf/spin_reference.hpp"
 
 namespace mahoqc::posthf {
@@ -35,6 +36,18 @@ template <RealScalar R> R singles(const SpinOrbitals<R>& spin, const R& gate, co
     }
     return sum.value;
 }
+
+template <RealScalar R>
+SpinSlices<R> gather(const Mp2Reference<R>& ref, const SpinReference<R>& spins, std::size_t spin) {
+    const SpinOrbitals<R>& set = spins.spins[spin];
+    try {
+        return slices<R>(ref.problem.overlap, set.coefficients, set.occupied, set.frozen,
+                         ref.adapted, set.labels);
+    } catch (const Error& err) {
+        throw Error(err.kind(), std::string(spin ? "beta: " : "alpha: ") + err.what(),
+                    err.location());
+    }
+}
 } // namespace
 
 template <RealScalar R>
@@ -53,20 +66,10 @@ Mp2Result<R> evaluate(const Mp2Reference<R>& ref, Index frozen, Payload& payload
         out.leakage = math::max(allowance<R>(p.overlap.rows()), adapted->metric) *
                       math::sqrt(math::from_integer<R>(ea.size()));
     }
-    auto gather = [&](std::size_t spin) {
-        const SpinOrbitals<R>& set = spins.spins[spin];
-        try {
-            return slices<R>(p.overlap, set.coefficients, set.occupied, set.frozen, adapted,
-                             set.labels);
-        } catch (const Error& err) {
-            throw Error(err.kind(), std::string(spin ? "beta: " : "alpha: ") + err.what(),
-                        err.location());
-        }
-    };
-    auto alpha = gather(0);
+    auto alpha = gather(ref, spins, 0);
     SpinSlices<R> beta;
     if (two)
-        beta = gather(1);
+        beta = gather(ref, spins, 1);
     Ranks<R> ranks(adapted, catalogue);
     // Keep each first-hole reduction independent of the chosen streaming width.
     std::array<std::vector<Sum<R>>, 3> sums;
@@ -140,6 +143,33 @@ template <RealScalar R> Mp2Result<R> mp2(const Mp2Reference<R>& ref, const Mp2Op
     return detail::evaluate(ref, options.frozen_core, payload);
 }
 
+template <RealScalar R>
+Index plan_mp2_energy(const Mp2Reference<R>& ref, const SpinReference<R>& spins) {
+    // Nothing of `spins` is read before its parts fit together and belong to `ref`.
+    const std::vector<detail::SpinCounts> count = detail::spin_counts(spins);
+    detail::mapping(spins.method == ref.options.method &&
+                    count.front().occupied == ref.problem.n_alpha &&
+                    count.back().occupied == ref.problem.n_beta);
+    const bool two = !spins.spin_summed;
+    const auto alpha = detail::gather(ref, spins, 0);
+    detail::SpinSlices<R> beta;
+    if (two)
+        beta = detail::gather(ref, spins, 1);
+    detail::Ranks<R> ranks(ref.adapted, ref.catalogue);
+    return detail::least_bytes(alpha, two ? &beta : nullptr, ranks);
+}
+
+Index memory_limit_bytes(Index memory_mib) { return detail::memory_bytes(memory_mib); }
+
+template <RealScalar R> using Minimum = Index(const Mp2Reference<R>&, const SpinReference<R>&);
+template Minimum<Binary32> plan_mp2_energy<Binary32>;
+template Minimum<Binary64> plan_mp2_energy<Binary64>;
+#if defined(MAHOQC_ENABLE_BINARY128)
+template Minimum<Binary128> plan_mp2_energy<Binary128>;
+#endif
+#if defined(MAHOQC_ENABLE_MPFR)
+template Minimum<MultiPrecision> plan_mp2_energy<MultiPrecision>;
+#endif
 template <RealScalar R> using Energy = Mp2Result<R>(const Mp2Reference<R>&, const Mp2Options&);
 template Energy<Binary32> mp2<Binary32>;
 template Energy<Binary64> mp2<Binary64>;

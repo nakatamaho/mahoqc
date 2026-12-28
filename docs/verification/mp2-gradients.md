@@ -1,6 +1,6 @@
 # MP2 gradients: verification
 
-M10. Plan, proposed on 2026-12-26 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. Parts A, B and B2 are implemented; their results follow their plans, [part A](#part-a-results), [part B](#part-b-results) and [part B2](#part-b2-results). This document holds parts A and [B](#part-b) of the [milestone](../../ROADMAP.md#m10-parts) and, added on 2026-12-27 and reviewed and corrected in the same way, parts [B2](#part-b2), [C](#part-c), whose [verifier](#oracle-c) exists, [D](#part-d) and [E](#part-e). The energy of ROHF has its [own plan](mp2.md#rohf-plan).
+M10. Plan, proposed on 2026-12-26 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. Parts A, B and B2 and the first step of part C are implemented; their results follow their plans, [part A](#part-a-results), [part B](#part-b-results), [part B2](#part-b2-results) and [part C, step 1](#part-c-results). This document holds parts A and [B](#part-b) of the [milestone](../../ROADMAP.md#m10-parts) and, added on 2026-12-27 and reviewed and corrected in the same way, parts [B2](#part-b2), [C](#part-c), whose [verifier](#oracle-c) exists, [D](#part-d) and [E](#part-e). The energy of ROHF has its [own plan](mp2.md#rohf-plan).
 For the [design](../design/mp2-gradients.md) and the [densities](../formulation/mp2/mp2-densities.md).
 
 **Budgets are fixed now.** A result above its budget is a failure to be explained; no budget is widened afterwards. Values that can only be found with the code are listed as [open calibrations](#calibration-a) and decide no acceptance until they are set.
@@ -1603,6 +1603,135 @@ The correct formulas use less than 0.006 of a budget in the same evaluation. A l
 | Acceptance by the owner | Open |
 
 Part C is accepted for a reference when every row is met or its failure is explained and decided, the calibrations are recorded and the outputs of all programs are unchanged. The acceptance of ROHF forces needs the black-box comparison in addition.
+
+<a id="part-c-results"></a>
+### Part C, step 1: results (2026-12-28)
+
+The contraction, the pair density for one pair of shells and the [common function](../design/mp2-gradients.md#mp2-gradient-run) are implemented for RHF, UHF and ROHF; what the design had left open is entered there. Written by an AI agent, [reviewed and judged](#part-c-review) by AI agents. **This is the first of two steps and accepts no gradient.** Every budget that this step compares is met in every type. The host is an AMD processor, shared with other work.
+
+*Open, step 2:* the [energy differences](#energy-differences-c) of the table (this step has one component for each reference, with other molecules); each term alone; separated systems; singular responses with displaced points; the comparison of binary64 with 512 bits; the [calibrations](#calibration-c) (1) to (5), so that the constants of the noise, the factor 16 and the factor 256 are provisional; the [black-box comparison](#rohf-forces-external), which needs the program of part D.
+
+**The Hartree–Fock gradient keeps its bits.** Old library (`a55063d`) against new, GCC Release, kernels Haswell, Zen, Sandybridge, Nehalem and Prescott: `hf_gradient` for 15 small molecules, RHF, UHF and ROHF, with and without symmetry, dropped modes, d functions of both kinds, in five types, 375 calls. Every returned number is equal, the sign of zeros included, and so are the warnings.
+All programs that link `scf`, 290 runs over every input of `regressions/` and `samples/` as in [part B](#part-b-results), the restart and its replay among them: no difference in the JSON text, 700 binary files, other files, exit status and standard error. Left out are revision, version, start and wall time. 49 runs end with the error that the case expects. Of the libraries `posthf`, `scf_gradient` and the version text in `io` changed.
+
+<a id="part-c-shares"></a>
+**Budgets.** Largest share of the budget in each type, over the five kernels and, in the binary types, both compilers; 1 would be the limit.
+
+| Comparison | binary32 | binary64 | binary128 | 256 bits | 512 bits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fixture, given matrices: $\Gamma^{\mathrm{ns}}$ | 4.3e-3 | 6.2e-3 | 5.5e-3 | 5.5e-3 | 4.8e-3 |
+| Terms of the reference, $F^{\sigma}$ from the file | 7.7e-3 | 7.4e-3 | 9.6e-3 | 5.0e-3 | 6.5e-3 |
+| The same, $F^{\sigma}$ formed by the loop | 7.7e-3 | 7.4e-3 | 9.6e-3 | 5.1e-3 | 6.5e-3 |
+| Terms of the correlation | 6.6e-3 | 4.4e-3 | 3.1e-3 | 3.6e-3 | 3.2e-3 |
+| Total | 3.6e-3 | 3.6e-3 | 3.1e-3 | 3.0e-3 | 3.2e-3 |
+| Fixture, computed matrices: $\Gamma^{\mathrm{ns}}$ | 4.8e-4 | 4.9e-4 | 4.9e-4 | 1.0e-3 | 3.7e-4 |
+| Terms of the correlation | 9.5e-4 | 1.1e-4 | 4.6e-5 | 4.5e-5 | 3.9e-5 |
+| Total | 3.6e-3 | 3.6e-3 | 3.0e-3 | 3.0e-3 | 2.6e-3 |
+| Equal levels turned: $\Gamma^{\mathrm{ns}}$, all terms, total | 6.3e-3 | 5.6e-3 | 9.6e-3 | 5.3e-3 | 6.5e-3 |
+| One determinant in two forms, given matrices | 1.0e-4 | 1.2e-4 | 9.8e-5 | 1.5e-4 | 1.1e-4 |
+| The same, computed matrices | 4.3e-6 | 2.8e-6 | 2.1e-6 | 3.1e-6 | 4.1e-6 |
+| Canonical against all ordered shells: reference | 2.7e-3 | 9.2e-4 | 1.1e-3 | 1.4e-3 | 1.1e-3 |
+| The same: correlation | 1.6e-3 | 2.6e-3 | 1.7e-3 | 1.3e-3 | 1.8e-3 |
+| Sums of the forces: fixture | 2.5e-3 | 1.7e-3 | 2.1e-3 | 2.5e-3 | 1.9e-3 |
+| Kernels with random weights | 7.6e-4 | 1.2e-3 | 1.2e-3 | 7.9e-4 | 1.2e-3 |
+| Molecules | 1.6e-3 | 2.0e-3 | 1.2e-3 | 1.5e-3 | 2.4e-3 |
+| Frozen level turned: terms of the correlation | 4.8e-2 | 1.2e-2 | 3.0e-3 | 1.3e-3 | 2.3e-3 |
+| $\Gamma^{\mathrm{ns}}$ against plain sums, models by hand | 1.3e-3 | 0 | 0 | 0 | 0 |
+
+- *Fixture.* All 37 models in every type, given and computed matrices, $F^{\sigma}$ from the file and formed by the loop. The budget for given matrices is met with the formed $F^{\sigma}$ too, so that the [rule for a miss](#scales-c) is not used. Where a scale is zero, the number is exactly zero.
+- *Stream.* For every pair of shells the whole block of `fill`, 76,556 elements in each type: from active and from padded amplitudes, with the first shells in ascending and in descending order.
+- *Scales.* The test forms all scales itself, in binary64, from the [reading of the plan](#scales-c). They agree with those of the file in 29,224 comparisons, with the allowances of [part B](#part-b-shares).
+- *Equal levels.* `rohf-degenerate` and `scf-uhf-degenerate` with every level turned by another angle, $t$ along: the numbers of the file, with budgets from the turned orbitals. With the amplitudes of the file the term of the amplitudes changes by more than $10^{-3}$ hartree/bohr.
+- *Small weights.* The canonical loop with all weights of the correlation times $2^{-40}$, and `fill` with all amplitudes times $2^{-40}$: the same bits, smaller by this factor, in every type. A budget would not show that small elements are left out.
+- *All ordered shells.* Kernels of `integrals`, a d shell of both kinds, an s shell that occurs twice, a p shell; random matrices and a random weight without any symmetry, which the test averages. The test sums over all 256 ordered quartets with weights as they come from the energy. The tolerance $\delta I$ of the kernels is **left out** of the budget, because no bound data exist for this basis; the comparison is stricter than planned.
+- *Computed matrices, two of the plan's comparisons on molecules:* the sum of the forces of each term for water, OH, NH2 and H4 with a dropped mode, and the frozen level below.
+
+**One determinant in two forms.** RHF against UHF (`rhf-2-2`, and `rhf-residual` at a residual), RHF against a closed shell as ROHF (`rhf-core`, `rhf-dropped`): each of the ten terms within the sum of both budgets, in every type.
+
+**No correlation part.** All electrons frozen, no virtual orbital, and one active electron of one spin with UHF: all correlation terms are exactly zero, the total equals that of the reference and $E_{\mathrm{rc}}$ that of the determinant. With ROHF the same case has singles: no stream, a plan of $T$ alone, and a correlation part that is not zero. Weights of zero, with and without a stream, change neither the total nor the diagnostics.
+
+<a id="part-c-differences"></a>
+**One energy difference for each reference**, 512 bits, thresholds and formula of the [plan](#energy-differences-c), one frozen orbital, shells of one primitive written into the test (seven functions, OH six) and no published basis. Hartree/bohr; the residuals are the largest over seven points.
+
+| | Water, RHF | OH, UHF | NH2, ROHF |
+| --- | ---: | ---: | ---: |
+| Component | 9.980e-2 | 2.251e-3 | -1.192e-2 |
+| Its correlation part | 1.239e-2 | -1.429e-3 | -1.538e-3 |
+| Error against $\delta(h/2)$ of $E_{\mathrm{raw}}$ | 6.5e-51 | 2.2e-51 | 3.7e-51 |
+| The same, $E_{\mathrm{rc}}$ | 6.5e-51 | 2.2e-51 | 3.7e-51 |
+| Limit | 1.9e-49 | 6.7e-50 | 1.1e-49 |
+| Slopes of both energies apart by | 6.8e-124 | 5.9e-114 | 3.0e-124 |
+| $r_{\mathrm F}$; $s_z$ | 5.7e-126; 1.3e-155 | 5.1e-124; 5.7e-146 | 1.3e-124; 1.1e-155 |
+| Noise, corrections; rounding | 6.4e-115; 1.2e-137 | 2.9e-113; 9.7e-138 | 2.4e-114; 8.9e-138 |
+| Occupied spaces against the center, square of the largest sine | 7.5e-26 | 7.5e-25 | 8.7e-25 |
+| Net torque at the center, limit $10^{-100}$ hartree | 2.1e-126 | 9.8e-146 | 1.3e-124 |
+
+- The errors are a thirtieth of the limit, that is $\tfrac1{15}$ of the difference of both quotients, as a leading error in $h^4$ asks for. The retained rank and the frozen columns are the same at all points.
+- *Same state.* The frozen and the active orbitals of each spin at a displaced point are compared with those of the center in **one** metric, the overlap matrix $S_0$ of the center. With $R=B-A(A^TS_0B)$ the table gives an upper bound for the square of the sine of the largest angle, $\operatorname{tr}(R^TS_0R)/(1-\lVert B^TS_0B-1\rVert)$; the denominator corrects for orbitals $B$ that are orthonormal at their own point only. A point above $2^{-30}$ is refused. The test shows that the spaces are close, not that no other solution lies still closer.
+- The energies of the displaced points come from the functions of the run without the contraction; at the center they are compared with the run bit for bit.
+- Every point has an SCF of its own from the default start, with the default limit of 200 steps; it takes 71, 24 or 25, and 73 steps. In the first version of the test a displaced point began at the orbitals of the center. OH then did not converge in 200 steps, and the other two took 121 to 123. The cause was not examined. No threshold changed.
+- This is evidence for these components, not for the table of the plan.
+
+**Moved, turned and renumbered molecules**, each with an SCF of its own; the largest change of $E_{\mathrm{rc}}$ and of a component, turned back. The plan names no budget for this test. The limits are those of its rows for separate SCF runs, $10^{-8}$ in binary64 and $10^{-100}$ with 512 bits.
+
+| | Water, RHF | OH, UHF | NH2, ROHF |
+| --- | ---: | ---: | ---: |
+| binary64: shifted; turned; nuclei and shells in another order | 7.8e-14; 5.7e-14; 2.8e-14 | 7.4e-12; 1.6e-11; 7.8e-12 | 6.4e-14; 4.3e-14; 2.1e-14 |
+| 512 bits | 9.5e-153; 4.8e-153; 9.9e-153 | 2.5e-125; 1.9e-126; 2.7e-124 | 1.3e-153; 1.9e-152; 2.8e-153 |
+
+Symmetry on and off, water and NH2 in $C_{2v}$, at the same projected positions: at most 4.0e-6 in binary32, 1.7e-13 in binary64, 2.5e-31 in binary128, 4.3e-67 with 256 and 3.7e-140 with 512 bits. The response of a run with symmetry has the bits of a direct call with compensated sums, and not those with plain sums. The covariance defect is below its gate by a factor of at least 37 in all types; no factor is calibrated from this.
+
+**A frozen level of two equal orbitals**, which the fixture lacks: MgH$^+$ with five frozen orbitals, the two $\pi$ orbitals of the 2p level turned by the angle with cosine $\tfrac35$ inside the core. All ten terms are the same within 1.9e-9 in binary32, 2.8e-17 in binary64, 2.4e-35 in binary128, 2.7e-79 and 1.2e-156 with 256 and 512 bits; the rows of the level in $D$ are $3\cdot10^{-4}$ and change. The full budget of computed matrices is $10^{10}$ times as wide here and shows nothing. After this was seen the test was given the stricter budgets for given matrices; the largest share is in the table.
+
+**Inputs of the contraction.** With `response_residual` on both sides of the gate only the warning on the torque of the total changes, no bit of a term, of the total or of the reference. The cutoff of the `GradientProblem` is not read, and a scaled eigenvector in the reduction that is handed over scales both terms of the dropped modes. A run makes no overlap reduction beside that of its point: the calls of the eigensolver of binary64 with the overlap matrix are counted at link time. That $s_z$ reaches the contraction is seen in the common function with a spoiled density, whose torque gives a warning with $s_z=0$ and none with a large one.
+
+**Memory.** The planner against the formula written out for 15 shapes in every type, for active and padded amplitudes; the least number of bytes is accepted, one byte less refused. The heap is measured with an allocator that counts, in these intervals, without a gap from the first to the last: from the last block of the one-electron integrals to the first shell; each call of `begin`; from there to the next `fill`; each call of `fill`; from there to the first quartet, between two quartets and to the next shell; from the last quartet to the end of the contraction. The constructor of the stream is one more. In each interval the largest number of bytes held is compared with the arrays that exist at this place and the matrices that the [design](../design/mp2-gradients.md#contraction-memory) names there: the slice of $t$ in `begin`, the two matrices in `fill`, and in the loop the block of derivative integrals, which the test itself hands over. What is left over is at most 48 bytes in the binary types and 760 with 256 bits, of 64 and 2368 allowed (with MPFR the temporary numbers of a product). An additional array of rank three or four, planted at 16 places of the constructor, `begin`, `fill` and the loop, is found at each, and a third matrix in `fill` as well; an array of so few elements that it fits into the rest is not seen for that shape. The one-electron terms before the first interval are not measured. The amplitudes that the test keeps are measured on the heap as well. For a sixteenth shape, twelve shells of one function, the arrays of the shell before would exceed the plan if they were still held. Without a double the phase holds $T$ alone; the loop then holds nothing beyond that of the reference but the matrix $D$ and four terms. The plan of the energy is the least number of bytes with which `mp2` calculates. A contraction that needs more than 1 MiB (helium with two Cartesian g shells) is refused before the energy is calculated; the test counts, at link time, how often a limit is converted. Limits of 1 and of 4096 MiB give equal bits in all terms, densities, response and both energies.
+
+<a id="part-c-tests"></a>
+**Tests.** All are new.
+
+| CTest | Content |
+| --- | --- |
+| [`correlated-gradient-fixture-*`](../../modules/scf_gradient/tests/test_correlated_gradient.cpp), in parts | The fixture through the private seam for the blocks: stream, given and computed matrices, two forms of one determinant, equal levels, sums of the forces, the scales |
+| [`correlated-gradient-cartesian-*`, `-spherical-*`](../../modules/scf_gradient/tests/test_correlated_kernels.cpp) | Canonical loop against all ordered shells |
+| `correlated-gradient-reference-*`, `-inputs-*`, `-limits-*` (the same file) | `reference` against `hf_gradient` with weights that are not zero, bit for bit, six determinants, three with a dropped mode; weights of zero; the inputs above; every refusal of the design, with a second fault behind it, among them the net force of the total before the covariance of the reference; numbers that are not finite in each weight, in one derivative integral, in the reduction; an error of a kernel before that of a weight; sums that overflow; the covariance gate; the warning on dropped modes |
+| [`correlated-gradient-memory`](../../modules/scf_gradient/tests/test_contraction_memory.cpp) | The heap during the loop, all types |
+| [`mp2-pair-density`](../../modules/posthf/tests/test_pair_density.cpp), also with 256 and 512 bits | The weight against plain sums, plan, limits, refusals, an amplitude that is not finite |
+| [`mp2-gradient-*`](../../apps/common/tests/test_mp2_gradient.cpp) | The common function: molecules, limits and order of the errors, a reference that does not fit in the planner of the energy, another overlap reduction than that of the SCF, no correlation, frozen level, symmetry, moved molecules, energy differences |
+
+The reader of the fixtures of parts B and B2 changed, which this part shares: a fraction is rounded once, by a long division, and no longer as a quotient of two rounded numbers, and each eigenvector of the overlap stands beside its eigenvalue. The response had needed only their number.
+
+*Runs* after the last change of the code, by name, all tests of `posthf`, `response_gradient`, `scf_gradient`, of the common function and those that use the changed code: GCC Debug with sanitizers 127 and with all types 273, Clang Release 127, GCC Release with all types 273. All pass, without a warning of the compilers. No whole suite was run.
+With sanitizers and all types `mp2-gradient-difference-nh2-512` takes 31 to 32 s when no other test runs, a little above the [target](README.md#test-run-time) of 30 s. About 23 s of this are the SCF calculations of seven points. It stays in the default run without the label `long`, since it is the one energy difference for ROHF, and nothing was found that makes it shorter without loss of a point, of digits or of a check. Beside other tests, on a host with much other work, the new tests took at most 42 s. In Release this one takes 3.2 s.
+
+<a id="part-c-mutations"></a>
+**Mutations.** 167 faults, one at a time in scratch copies, compiled apart and linked to the libraries and the tests of the GCC Release build, every type run apart; 17, which use a number that is not valid, in the Debug build with sanitizers instead. 165 are found.
+
+| Group | Faults | Found by |
+| --- | ---: | --- |
+| Plan, the [table](#calibration-c) with the tables of [visible faults](#visible-c) and [needed models](#needed-c) as far as they concern the code of this step, taken apart | 45 | Fixture; for the reduction and $s_z$ `inputs`, for the plan `mp2-pair-density` and the counting allocator, for $D^{(0)}$ in place of $D$ the energy differences, for $E_{\mathrm{raw}}$ as $E_{\mathrm{rc}}$ `mp2-gradient-molecules` |
+| Own: stream, loop, every test of a form or a number, order, plans, common function | 68, one not found | All tests |
+| Own, small: a relative error of $10^{-12}$ in each of the five weights; elements below a limit from $10^{-4}$ to $10^{-10}$ left out | 12 | Fixture; for the elements left out the comparisons with a factor $2^{-40}$ |
+| Of the [judgement](#part-c-review): one more array at 17 places, order of the errors, each new refusal, the forms of the stream that changed | 42, one not found | Counting allocator; `limits` of both programs |
+
+- *Not found:* a scratch matrix in `fill` for the particles of the last spin alone: this spin has the most in every determinant that the SCF makes, since the electrons of beta are not more than those of alpha; for another one a view would refuse the size. And the test of $\mathcal M_{\mathrm c}$ for numbers that are not finite. Without it the term itself is not finite and is refused with the same text. The test stays, because a product of matrices may leave out a factor that is zero; none of ours did.
+- *Types.* In binary32 the two above are not seen, nor the five errors of $10^{-12}$, which are no fault there, nor $D$ of a closed shell not halved and $D^{\alpha}$ handed over twice in the common function. The last two are found by the energy differences alone, with 512 bits, where the net torque of the center shows them first. $D^{(0)}$ for $D$ is refused in every type, because the product that this fault forms over the basis functions is not exactly symmetric; before there was a test of the symmetry the energy differences found it.
+- *Faults that leave an array.* A `begin` without the test of its shell reads outside a list and then reserves an arbitrary amount of memory, in one run 212 GB. The Debug build stops at the read, before any allocation, and this is what counts as found; it is not run in Release any more. `fill` without a shell and `fill` with a block of another size are stopped in the Debug build in the same way.
+- *First rounds.* The following had passed, and a test was added or changed for each: $s_z$ in the gate of the reference, the array with one transformed index, the spin without doubles in the maximum, the widest shell, the arrays of the shell before, $\Omega_{\mathrm c}$ and the separable term not finite, `fill` before `begin`, $s_z$ not handed on, plain sums with symmetry, the plan after the energy, and small elements left out of the weights and of $D$.
+- *Not planted here:* occupied columns alone or a projected matrix in $\mathcal M_{\mathrm c}$, which belongs to the [response](#part-b-mutations).
+
+*Not shown:* what is open above; four shells on four nuclei with the kernels; molecules with more than ten functions; equal bits on another computer; a human review.
+
+<a id="part-c-review"></a>
+**Review (2026-12-28).** By Pi, GPT 6.3 Astra, with equations written down before the code was read, two models of the fixture calculated with rational numbers from the inputs (largest difference in binary64 $2.9\cdot10^{-13}$ for a component), 26 faults in the stream and the loop, all found in at least one type, and the comparison of the outputs of the old programs and of the old library repeated. No wrong number was found. Judged and corrected by Pi, Claude Opus 5.6, the model of the author, in another session:
+
+- *A number used before it was tested.* The new public planner of the energy read the first and second spin of a reference without a look at their number, and an empty reference ended the program. It is refused now, as is one of another determinant. The new functions of `posthf` and `scf_gradient` were searched for the same fault; one more was found and closed in `correlated_gradient`, the nucleus of a shell that the molecule does not have. `hf_gradient` has the same gap since M5 and was left as it is.
+- *Order of two errors.* The covariance of the reference was tested before the net force of the total. The tests of the covariance come last now, as the design orders them; those of `hf_gradient` alone kept their place.
+- *Memory.* The test did not see a second block inside `fill`. It measures without a gap now, see above.
+- *Sums of the forces.* The comparison with computed matrices had used the budget with the errors of these matrices, which do not enter a sum that vanishes for any weights. It uses that of given matrices now; no other budget changed.
+- *Inputs.* A final SCF residual that is not finite would have silenced the warning on the torque, an asymmetric $D$ or $\Omega_{\mathrm c}$ would have given a wrong gradient, and a reduction with other eigenvalues than those of the SCF was accepted. All three are [refused](../design/mp2-gradients.md#contraction-errors).
+- *Same state and torque* of the energy differences: the test had taken an overlap of orbitals that are normalized in two metrics for a cosine, and had not compared the torque with its limit.
+- *Less work* in the stream: the test for doubles once for each object, and one scratch matrix in `fill`.
 
 <a id="part-d"></a>
 ## Part D: density matrices and `mahoqc-mp2-gradient`
