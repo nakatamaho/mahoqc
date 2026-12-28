@@ -734,8 +734,8 @@ if(Python3_Interpreter_FOUND)
             endforeach()
         endforeach()
     endif()
-    # Closed-shell determinant in the product basis (G3, part A). `heavy` is long with
-    # sanitizers, `slow` in every Debug build.
+    # Closed-shell determinant in the product basis (G3, part A) and the solver (part B, names
+    # that begin with `solver`). `heavy` is long with sanitizers, `slow` in every Debug build.
     add_test(NAME symbolic-gausslet-rhf
              COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_gausslet_rhf.py)
     set_tests_properties(symbolic-gausslet-rhf PROPERTIES LABELS symbolic SKIP_RETURN_CODE 77)
@@ -756,13 +756,18 @@ if(Python3_Interpreter_FOUND)
         if(bits EQUAL 24)
             set(data 53)
         endif()
+        set(checker determinant_gausslet.py)
+        set(others --product $<TARGET_FILE:test_gausslet_product>
+            --complete $<TARGET_FILE:test_gausslet_complete>)
+        if(name MATCHES "^solver")
+            set(checker solve_gausslet.py)
+            set(others)
+        endif()
         set(name gausslet-rhf-${bits}-${name})
         add_test(NAME ${name} COMMAND Python3::Interpreter
-                 ${CMAKE_SOURCE_DIR}/tools/symbolic/determinant_gausslet.py
+                 ${CMAKE_SOURCE_DIR}/tools/symbolic/${checker}
                  $<TARGET_FILE:test_gausslet_scf> --precision ${bits}
-                 --line ${CMAKE_BINARY_DIR}/gausslet-line-${data}.txt
-                 --product $<TARGET_FILE:test_gausslet_product>
-                 --complete $<TARGET_FILE:test_gausslet_complete>
+                 --line ${CMAKE_BINARY_DIR}/gausslet-line-${data}.txt ${others}
                  --records ${CMAKE_BINARY_DIR} --groups ${ARGN})
         set_tests_properties(${name} PROPERTIES FIXTURES_REQUIRED gausslet_line_${data})
         if(minutes)
@@ -825,6 +830,98 @@ if(Python3_Interpreter_FOUND)
             endif()
         endif()
     endforeach()
+    # The solver on small sets: D4 has declared factors, D1 and D2 those of production.
+    add_gausslet_rhf_test(default 53 solver-stages stages)
+    foreach(bits ${gausslet_precisions})
+        set(declared default)
+        set(prepared heavy)
+        if(bits EQUAL 53)
+            set(prepared slow)
+        elseif(bits GREATER 53)
+            set(declared long)
+            set(prepared long)
+        endif()
+        add_gausslet_rhf_test(${declared} ${bits} solver-dense-d4 dense:D4)
+        add_gausslet_rhf_test(${declared} ${bits} solver-inside-d4 inside:D4)
+        add_gausslet_rhf_test(${declared} ${bits} solver-outcomes outcomes)
+        add_gausslet_rhf_test(${declared} ${bits} solver-starts starts scaled free)
+        add_gausslet_rhf_test(${declared} ${bits} solver-limits rises overflow withheld)
+        if(NOT MAHOQC_ENABLE_SANITIZERS) # which do not count the bytes in use
+            add_gausslet_rhf_test(${declared} ${bits} solver-memory memory)
+        endif()
+        add_gausslet_rhf_test(${declared} ${bits} solver-refusals refusals)
+        if(bits GREATER 53) # orthonormality is out of reach only with plain sums in the back end
+            add_gausslet_rhf_test(long ${bits} solver-tilted tilted)
+        endif()
+        if(NOT (bits EQUAL 256 AND MAHOQC_ENABLE_SANITIZERS)) # as for the determinant
+            foreach(set 1 2)
+                set(kind ${prepared})
+                if(bits EQUAL 24 AND set EQUAL 2) # 15 seconds in a Debug build
+                    set(kind slow)
+                endif()
+                add_gausslet_rhf_test(${kind} ${bits} solver-dense-d${set} dense:D${set})
+                add_gausslet_rhf_test(${prepared} ${bits} solver-functions-d${set}
+                                      start_functions:D${set})
+            endforeach()
+            add_gausslet_rhf_test(${prepared} ${bits} solver-inside-d2 inside:D2)
+        endif()
+        if(bits LESS 113)
+            foreach(set 1 2 4)
+                add_gausslet_rhf_test(long ${bits} solver-sixty-d${set} dense:D${set}:60)
+            endforeach()
+        endif()
+    endforeach()
+    foreach(set 1 2 4)
+        add_gausslet_rhf_test(long 53 solver-minima-d${set} minima:D${set})
+    endforeach()
+    add_gausslet_rhf_test(slow 53 solver-second second) # as in the full systems
+    add_gausslet_rhf_test(default 53 solver-saddles saddles)
+    # The four systems in full size, binary64: each start in one process, then the choice between
+    # the solutions, then other positions, orders and starts. With sanitizers only the solver runs
+    # in full size, with a short sum.
+    if(MAHOQC_ENABLE_SANITIZERS)
+        add_gausslet_rhf_test(long 53 solver-larger larger)
+    elseif(MAHOQC_ENABLE_LONG_TESTS)
+        foreach(system He H2 Be LiH)
+            string(TOLOWER ${system} label)
+            set(starts S1 S2)
+            if(system STREQUAL Be) # five draws, all of them run
+                list(APPEND starts S3.5 S3.6 S3.7 S3.8 S3.9)
+            elseif(system STREQUAL LiH)
+                list(APPEND starts S3)
+            endif()
+            list(JOIN starts "," all)
+            foreach(strength 0.28 0.35)
+                string(REPLACE "0." "0" size ${strength})
+                set(energy gausslet_rhf_${label}_${size})
+                foreach(start ${starts})
+                    string(TOLOWER ${start} number)
+                    string(REPLACE "." "-" number ${number})
+                    set(name solver-${label}-${size}-${number})
+                    add_gausslet_rhf_test(long 53 ${name} system:${system}:${strength}:${start})
+                    set_tests_properties(gausslet-rhf-53-${name} PROPERTIES
+                                         FIXTURES_SETUP ${energy} COST 1000)
+                endforeach()
+                set(name solver-${label}-${size}-choice)
+                add_gausslet_rhf_test(long 53 ${name} choice:${system}:${strength}:${all})
+                set_tests_properties(gausslet-rhf-53-${name} PROPERTIES
+                                     FIXTURES_REQUIRED "gausslet_line_53;${energy}"
+                                     FIXTURES_SETUP ${energy}_choice COST 900)
+            endforeach()
+        endforeach()
+        foreach(case x y order translation rotation reflection)
+            set(system lih)
+            if(case STREQUAL reflection)
+                set(system h2)
+            endif()
+            add_gausslet_rhf_test(long 53 solver-${case} variant:${case})
+            set_tests_properties(gausslet-rhf-53-solver-${case} PROPERTIES FIXTURES_REQUIRED
+                                 "gausslet_line_53;gausslet_rhf_${system}_035_choice")
+        endforeach()
+        add_gausslet_rhf_test(long 53 solver-repeat repeat)
+        set_tests_properties(gausslet-rhf-53-solver-repeat PROPERTIES PROCESSORS 4 FIXTURES_REQUIRED
+                             "gausslet_line_53;gausslet_rhf_h2_035_choice")
+    endif()
     set(gausslet_line ${CMAKE_SOURCE_DIR}/tools/symbolic/orthogonalize_gausslet.py
         ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/isolators.json
         $<TARGET_FILE:test_gausslet_line> --precisions)

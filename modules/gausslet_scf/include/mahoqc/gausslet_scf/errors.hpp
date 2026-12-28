@@ -34,24 +34,34 @@ template <RealScalar Work> struct ClosedShellRounding {
     std::optional<Work> energy, residual;
 };
 
+namespace detail {
+
+// The largest defect of the columns from `first` on, with one another and with those before.
+template <RealScalar Work, RealScalar Real>
+Work orthonormality_defect(linalg::ConstMatrixView<Real> orbitals, Index first) {
+    Work result(0);
+    for (Index b = first; b < orbitals.columns(); ++b)
+        for (Index a = 0; a <= b; ++a) {
+            CompensatedSum<Work> sum(orbitals.rows(), Work(a == b ? -1 : 0));
+            for (Index i = 0; i < orbitals.rows(); ++i)
+                sum.add(math::convert<Work>(orbitals(i, a)), math::convert<Work>(orbitals(i, b)));
+            const Work most = math::abs(sum.value()) + sum.error();
+            require(math::is_finite(most), ErrorKind::numerical_failure,
+                    "Defect of the orbitals is not finite");
+            result = math::max(result, most);
+        }
+    return result;
+}
+
+} // namespace detail
+
 // Upper value of the largest element of |C^T C - 1|: measured in the preparation type, plus the
 // error of the measurement.
 template <RealScalar Work, RealScalar Real>
     requires Preparation<Work, Real>
 Work orthonormality_defect(linalg::ConstMatrixView<Real> orbitals) {
     detail::check_orbitals(orbitals.rows(), orbitals);
-    Work result(0);
-    for (Index b = 0; b < orbitals.columns(); ++b)
-        for (Index a = 0; a <= b; ++a) {
-            detail::CompensatedSum<Work> sum(orbitals.rows(), Work(a == b ? -1 : 0));
-            for (Index i = 0; i < orbitals.rows(); ++i)
-                sum.add(math::convert<Work>(orbitals(i, a)), math::convert<Work>(orbitals(i, b)));
-            const Work most = math::abs(sum.value()) + sum.error();
-            detail::require(math::is_finite(most), ErrorKind::numerical_failure,
-                            "Defect of the orbitals is not finite");
-            result = math::max(result, most);
-        }
-    return result;
+    return detail::orthonormality_defect<Work>(orbitals, Index(0));
 }
 
 namespace detail {
@@ -124,6 +134,13 @@ template <RealScalar Real, RealScalar Work> bool countable(Index roundings) {
            Work(1) / 2;
 }
 
+// The largest number of roundings on one path to the energy or to the residual.
+template <RealScalar Real, RealScalar Work>
+Index all_roundings(const gausslet_product::ProductPlan<Real, Work>& plan, Index occupied) {
+    return std::max(energy_roundings(action_roundings(plan), plan.sizes().functions, occupied),
+                    nuclear_roundings(gausslet::detail::size(plan.charges().size())));
+}
+
 // Whether every squared distance s of two nuclei has a relative rounding error: a square of a
 // component that underflows is wrong by at most the smallest normal number, which is below u s
 // for s above the limit here.
@@ -136,6 +153,13 @@ template <RealScalar Real> bool distances_relative(const system::Molecule<Real>&
             if (!(system::internuclear_distance(nuclei[a], nuclei[b]) > limit))
                 return false;
     return true;
+}
+
+// Whether `closed_shell_rounding` evaluates anything. Otherwise it returns no field at once.
+template <RealScalar Real, RealScalar Work>
+bool rounding_estimable(const gausslet_product::ProductPlan<Real, Work>& plan,
+                        const system::Molecule<Real>& molecule, Index occupied) {
+    return countable<Real, Work>(all_roundings(plan, occupied)) && distances_relative(molecule);
 }
 
 // Everything that underflow can take from the energy or from the norm of the residual, for one
@@ -234,10 +258,8 @@ ClosedShellRounding<Work> closed_shell_rounding(const ProductFactors<Real, Work>
     const system::Molecule<Real> molecule = detail::molecule(factors.plan());
     system::nuclear_repulsion_energy(molecule);
     const Index action = detail::action_roundings(factors.plan());
-    const Index roundings = std::max(
-        detail::energy_roundings(action, n, occupied),
-        detail::nuclear_roundings(gausslet::detail::size(factors.plan().charges().size())));
-    if (!detail::countable<Real, Work>(roundings) || !detail::distances_relative(molecule))
+    const Index roundings = detail::all_roundings(factors.plan(), occupied);
+    if (!detail::rounding_estimable(factors.plan(), molecule, occupied))
         return {};
     const Work allowance = detail::underflow_allowance(factors);
 
@@ -269,7 +291,7 @@ ClosedShellRounding<Work> closed_shell_rounding(const ProductFactors<Real, Work>
             terms(i, a) = sum;
             residual(i, a) = error;
         }
-    const Work scale = detail::norm(terms), vectors = detail::norm(residual);
+    const Work scale = detail::norm<Work>(terms), vectors = detail::norm<Work>(residual);
     const Work loss = detail::underflow_loss(n, occupied, largest, allowance);
     if (!detail::underflow_negligible<Real, Work>(loss, energy) ||
         !detail::underflow_negligible<Real, Work>(loss, scale))

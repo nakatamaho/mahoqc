@@ -82,7 +82,7 @@ void multiply(linalg::ConstVectorView<Real> x, linalg::ConstVectorView<Real> y,
 
 // Without a square above the range. The relative error is at most `norm_error` if the result is
 // a normal number; below, the last product adds at most the smallest normal number.
-template <RealScalar Real> Real norm(const linalg::Matrix<Real>& x) {
+template <RealScalar Real> Real norm(linalg::ConstMatrixView<Real> x) {
     CompensatedSum<Real> sum(x.rows() * x.columns());
     Real most(0);
     for (Index a = 0; a < x.columns(); ++a)
@@ -287,7 +287,7 @@ OccupiedResidual<Real> occupied_residual(linalg::ConstMatrixView<Real> orbitals,
                 result.vectors(i, a) -= orbitals(i, b) * fock.epsilon(b, a);
     for (Index a = 0; a < occupied; ++a)
         gausslet_product::detail::check_result(result.vectors.column(a));
-    result.norm = detail::norm(result.vectors);
+    result.norm = detail::norm<Real>(result.vectors);
     detail::require(math::is_finite(result.norm), ErrorKind::numerical_failure,
                     "Norm of the residual is not finite");
     return result;

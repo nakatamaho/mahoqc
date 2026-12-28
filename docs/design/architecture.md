@@ -29,7 +29,7 @@ threads, and error reporting are specified in
 | 2 | [`rdm`](rdm.md) | Packed reduced density matrices of orders 1 to 4, contraction, expectation values and N-representability conditions, independent of the method that produces them (M8 part A, reviewed and judged on 2026-12-23) |
 | 2 | [`gausslet_product`](gausslet-product.md) | Product basis of mapped gausslets, factored one-body operator and two-index interaction (G2, owner decision of 2026-12-26; part A, plan and one-body operator, and part B, interaction, implemented; part C, the error of the diagonal rule, is test code; part D, content of the export and rebuild, implemented) |
 | 3 | [`scf_gradient`](gradients.md) | Hartree–Fock nuclear gradients and the Hartree–Fock adapters to the provider interfaces of `optimization` and `frequencies` (M5); the [contraction of correlation weights](mp2-gradients.md#contraction) with the derivative integrals (M10, part C, first step; no program uses it yet); later also an [evaluator with a method](mp2-gradients.md#path-evaluator) (part E, proposed) |
-| 3 | [`gausslet_scf`](gausslet-rhf.md) | Closed-shell Hartree–Fock in the product basis of gausslets by factored actions (G3, owner decision of 2026-12-28; part A, Fock action and energy of a determinant, implemented; the solver is planned) |
+| 3 | [`gausslet_scf`](gausslet-rhf.md) | Closed-shell Hartree–Fock in the product basis of gausslets by factored actions (G3, owner decision of 2026-12-28; part A, Fock action and energy of a determinant, and part B, the solver, implemented) |
 | 3 | `nddo` | NDDO semi-empirical Hamiltonians |
 | 3 | `dispersion` | Dispersion and related empirical corrections |
 | 3 | `xtb` | Extended tight-binding Hamiltonians |

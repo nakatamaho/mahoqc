@@ -175,3 +175,15 @@ The owner accepted the documents with these nine decisions, all as recommended.
 1. The fields for the rounding are withheld by the stricter [rule](../../design/gausslet-rhf.md#rounding): loss by underflow compared with the energy and the residual, and no field for nuclei nearer than the limit of the arithmetic.
 2. The small sets D1 and D2 do not run with MPFR-256 and sanitizers together, as in part B of G2.
 3. In binary64 the tests of D1 and D2 are `long` in Debug builds and default in Release.
+
+**Part B, start S3 of Be**, the same day, 18:15 JST, before the runs of the new list:
+
+- For Be the start S3 is a fixed list of five disturbed starts, the draws 5, 6, 7, 8 and 9 of the existing scheme, with the same functions and the same five at both $\gamma$. All are run, always. Each that converges takes part in the choice; one that stalls is recorded and has no further effect; if none converges, or if one ends in any other way, the energy is unresolved. The draws 0 to 4 stay as evidence and take no part. All other starts keep the accepted plan. The rules in full are in the [plan](../../verification/gausslet-rhf.md#be-list).
+- *Reason.* S3 looks for solutions that the s functions do not reach. For Be the solver often [stalls](../../verification/gausslet-rhf.md#be-2p) near 1s²2p², where the small problem ends at a saddle point; one draw then decides by chance whether the energy exists. A rule made after the outcome of the draws is known, as in the first version of part B, proves nothing, hence new draws and rules fixed before.
+- *Reservation.* Draw 5 at $\gamma=0.35$ had been run by the implementer before the decision and not reported ([plan](../../verification/gausslet-rhf.md#be-list)). The owner did not know this when deciding, was told after the runs, and confirmed the list with this knowledge the same day.
+
+**Part B, accepted with its commit**, the same day, all as recommended:
+
+1. `closed_shell_sizes` takes the molecule and the line as further arguments ([design](../../design/gausslet-rhf.md#implementation-b)).
+2. The four systems do not run with sanitizers; the small sets do, and He in full size with few terms.
+3. In binary32 the test of D2 against the dense program is `long` in Debug builds, as already in binary64.

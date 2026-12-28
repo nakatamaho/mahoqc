@@ -287,11 +287,12 @@ class Determinant(product.Product):
 
     def start(self, request):
         """The plan, in the wide types with three terms. The attribute `shift` of the request
-        scales the positions by a power of two inside the probe, which would read them slowly."""
+        scales the positions by a power of two inside the probe, which would read them slowly, and
+        `terms` has exponents and weights in place of those of the plan."""
         rows = [['shift', request.shift]] if hasattr(request, 'shift') else []
         rows.append(request.words())
-        if self.p > 53:
-            exponents, weights = THREE
+        if self.p > 53 or hasattr(request, 'terms'):
+            exponents, weights = getattr(request, 'terms', THREE)
             rows.append(['sum', len(exponents), *exponents, len(weights), *weights])
         return rows
 
@@ -453,7 +454,7 @@ class Determinant(product.Product):
         o = Plain(self.p)
         return [o.back(o.times(o.of(s), o.of(t))) for s, t in zip(c[a], c[b])]
 
-    def energies(self, label, model, positive, c, fock, nu):
+    def energies(self, label, model, positive, c, fock, nu, visible=True):
         own, size = model.parts(c), positive.parts(c)
         for part, value, want, most in zip(('nuclear', 'one-electron', 'kinetic', 'Coulomb',
                                             'exchange'), fock.parts, own, size):
@@ -465,7 +466,7 @@ class Determinant(product.Product):
         within('energy', fock.total-total, self.bound(nu[0])*whole)
         # GRH-EQ-003: what a program would add that writes the energy with site charges.
         extra = mp.fsum(model.v[i][i]*mp.fsum(x[i]**2 for x in c) for i in range(len(c[0])))
-        check(abs(fock.total-(total+extra)) > extra/2 > 100*self.bound(nu[0])*whole,
+        check(not visible or abs(fock.total-(total+extra)) > extra/2 > 100*self.bound(nu[0])*whole,
               f'{label}: one-body term of the self-interaction not visible')
         for a, x in enumerate(c):
             want, most = model.fock(c, x), positive.fock(c, x)

@@ -1,6 +1,6 @@
 # Verification of G3: closed-shell Hartree–Fock in the product basis
 
-Plan of 2026-12-28, accepted by the owner the same day ([owner decisions](../notes/gausslet/g3-gausslet-rhf-notes.md#owner-decisions)). Part A is implemented, tested, reviewed and corrected ([record](#part-a-record)); nothing of B to E is implemented. Numbers marked *prototype* come from [private programs](../notes/gausslet/g3-gausslet-rhf-notes.md#prototype) and are planning data.
+Plan of 2026-12-28, accepted by the owner the same day ([owner decisions](../notes/gausslet/g3-gausslet-rhf-notes.md#owner-decisions)). Part A is implemented, tested, reviewed and corrected ([record](#part-a-record)); part B is implemented, tested, reviewed and corrected, with a later [list of starts](#be-list) for Be by an owner decision ([record](#part-b-record)); nothing of C to E is implemented. Numbers marked *prototype* come from [private programs](../notes/gausslet/g3-gausslet-rhf-notes.md#prototype) and are planning data.
 [Formulation](../formulation/gausslet/gausslet-rhf.md), [derivations](../derivations/gausslet/gausslet-rhf.md),
 [design](../design/gausslet-rhf.md). The operators are covered by the [record of G2](gausslet-product.md).
 
@@ -63,15 +63,29 @@ The default tests solve D1, D2 and D4 on $2\times3\times3$ sites, 18 functions; 
 **Refusals and outcomes.** Each refusal and each reason for `stalled` of the design, the latter with declared arrays, also in the first update, where no solution may be returned. A run with the smallest allowed space and one with a large space give the same energy within the convergence estimates.
 
 <a id="selection"></a>
-**Which solution**, for every energy of the four systems that enters a row. Starts: *S1*, the s functions; *S2* and *S4*, the same functions times $1+\mathbf a\cdot\mathbf r+(\mathbf b\cdot\mathbf r)^2$ with fixed random $\mathbf a$, $\mathbf b$ for each function and start, which break every symmetry. For Be and LiH at the point also *S3*, a 1s and a 2p function, disturbed in the same way.
+**Which solution**, for every energy of the four systems that enters a row. Starts: *S1*, the s functions; *S2* and *S4*, the same functions times $1+\mathbf a\cdot\mathbf r+(\mathbf b\cdot\mathbf r)^2$ with fixed random $\mathbf a$, $\mathbf b$ for each function and start, which break every symmetry. For Be and LiH at the point also *S3*, a 1s and a 2p function, disturbed in the same way; for Be this is the [list](#be-list) of five draws S3.5 to S3.9.
 S1, S2 and, where it applies, S3 are always run. Two solutions *agree* if their energies differ by at most $c(E_1)+c(E_2)$ ([below](#rows)) and their projectors by at most $4(\|\mathcal R_1\|+\|\mathcal R_2\|)/\lambda$. The stages are applied in this order, and nothing is chosen before the last one. What is missing or inconclusive at any stage makes the energy *unresolved*.
 
 1. *Complete.* Every solution used is `converged` and has all fields; the rounding of its residual is at most $\frac12\tau_{\mathcal R}$ (*engineering*; *prototype* at most $0.13\tau_{\mathcal R}$). This holds for S4 and an escape too.
-2. *Anchor.* The lowest computed energy; of equal ones the first in the order S1, S2, S3, escape.
+2. *Anchor.* The lowest computed energy; of equal ones the first in the order S1, S2, S3 (draws by their number), escape.
 3. *Curvature.* $\lambda_1$ of the anchor must be positive; only then $\lambda$, $c$ and *agree* have a meaning. If it is negative, there is **one** escape: a new solution, started from the anchor displaced along the vector, joins the others, and the stages begin again. A second negative value: *unresolved*.
 4. *Conflict.* If another solution has the energy of the anchor within $c$ of both, but another projector: *unresolved*.
 5. *Choice.* S1, if S1 and S2 agree with the anchor and with each other. Otherwise the anchor, if S4 agrees with it. Otherwise *unresolved*. An S3 above the anchor by more than the sum of their energy allowances is recorded and has no further effect.
 6. *Last tests.* The chosen solution must be even in $x$ and $y$ within the limit for projectors, because the programs of G2 need this. If it is not the anchor, its own $\lambda_1$ must be positive too and is the one that the rows use.
+
+<a id="be-list"></a>
+*The five draws of S3 for Be.* Owner decision of 2026-12-28, 18:15 JST ([notes](../notes/gausslet/g3-gausslet-rhf-notes.md#owner-decisions)), written here before the runs of this list. With one draw the rule above leaves Be unresolved, because its first draw [stalls](#be-2p); draws 0 to 4 had been run by then, with a rule that is withdrawn.
+
+- S3 is the draws 5, 6, 7, 8 and 9 of the same scheme, at both $\gamma$: the generator is seeded with the text "20261228 Be S3 5" to "20261228 Be S3 9", the functions are 1s with exponent 4 and 2p with exponent 1.
+- All five are always run, also after one that converged.
+- Every one that converges takes part in the stages as an S3 solution.
+- One that ends `stalled` is recorded with its reason and its last accepted energy, and has no further effect.
+- If none of the five converges, the energy is *unresolved*.
+- Every other end (limit of updates, a missing field, an error) is judged by the first stage: *unresolved*.
+- Draws 0 to 4 are evidence and take no part.
+- S1, S2 and S4 of all systems and S3 of LiH keep one draw, and a stall of theirs makes the energy *unresolved*.
+
+*Not blind in one place.* Draw 5 at $\gamma=0.35$ had been run by the implementer before the decision, once, as a side result of another test: it converged to $-14.572061$ hartree, the energy of S1. That was not reported and was found after the decision, in the search for earlier runs before this list was started. The list was not changed for it. So at 0.35 it was known beforehand that at least one draw converges; no earlier run of the other nine was found. The owner was told after the runs and confirmed the list with this knowledge the same day.
 
 S1 alone is never enough, because it keeps its symmetry. A row that needs an unresolved energy is unresolved, not passed, and the owner is told. A failed identity or mutation is a **failure**.
 
@@ -381,3 +395,230 @@ In the same search the count of the nuclear repulsion was found missing for many
 No limit of the plan changed in either round. The new conditions concern the range of the arithmetic, and the screen for underflow is stricter than the accepted design. On D1, D2, D4 and the row with a hidden residual all numbers of the second version are unchanged in every bit, in binary32 and 64. A last look by Pi, GPT 6.3 Astra ended with ACCEPT WITH MINOR CHANGES: statements, texts of the checker, and one distance now exactly at the limit in every type. The orchestrating agent, Claude Opus 5.6, entered them. No human has read the corrections.
 
 *Not covered:* the refusal of neutral H and any solution (part B); full systems in the wide types, and with sanitizers the complete integral.
+
+<a id="part-b-record"></a>
+## Part B record
+
+2026-12-28, AI assistance: Pi, Claude Opus 5.6 (implementation). Pi, GPT 6.3 Astra reviewed it, and Pi, Claude Opus 5.6 judged and corrected it in another session ([below](#b-review)); no human has reviewed it, and the CI has not run it. The [probe](../../modules/gausslet_scf/tests/solving.hpp) prints numbers of production only; the [checker](../../tools/symbolic/solve_gausslet.py) owns all expected values. No limit or tolerance of the plan was changed. **No energy here is compared with a physical reference**; that is part E.
+
+**First step of the plan**, before the solver was finished:
+
+| Measured | Result |
+| --- | --- |
+| One diagonalization with 50 digits | 0.14 to 0.22 s for 18 functions, 5 to 7 s for 60 |
+| Dense program to a residual of $2^{-80}$ | 5 to 13 s for 18 functions, 3 to 7 minutes for 60, by the share of the old density that is kept; an eighth is used |
+| $\lambda_1$ on 18 functions with the strength 0.28 of part A | D1 701, D2 129 hartree. But the energies are 1586 and 12633 hartree: binary32 cannot solve D2 (`small_problem`) |
+| $\lambda_1$ on 18 functions with the strength 0.5 | D1 65.3, D2 19.6, D4 36.2 hartree. The condition for binary32 is 15.6: met by all three |
+| D4 as in part A | the interaction is $10^7$ hartree beside 300 of $h$; the dense program oscillates between two densities |
+| Updates without a preconditioner, $\gamma=0.35$, S1 | not converged in 100 for He, H2, Be and LiH; the residual after 11 is 0.1 to 0.9 hartree. The limits 11 and 15 of the plan are far below |
+| Four systems | [below](#b-energies); all within the admission |
+
+So the sets for solutions have the strength 0.5, and D4 has pair factors smaller by 128 on each axis. The plan leaves both open.
+
+**Groups.** The small sets have 18 functions; seed 20261228.
+
+| Group | Content | Types |
+| --- | --- | --- |
+| `dense` | D1, D2, D4 against the dense program, with a space of up to 60 vectors and with the smallest one of $3n_o$: energy, occupied space, every returned number again from the returned orbitals by own loops and in every bit by the functions of part A, levels, $\eta_{\rm c}$, defect, history, counts, restarts, sizes and largest use of memory. Also with 60 functions | all; 60 functions in binary32 and 64 |
+| `inside` | one update from eight given vectors, so that the trial space is known: the part of the residual inside it, for 20 thresholds | all; in binary32 below the rounding |
+| `free` | D3 with one and two orbitals; the state that is wrong and has the residual zero | all |
+| `outcomes` | matrices of 3 to 6 sites, found by a search among random ones: `energy_rise` (4), `small_problem` in the first and in the third update; `no_direction` with a very large kinetic energy; `limit_reached` one update before a failure, with the same solution | all |
+| `tilted` | `orthonormality` in the first update, 32768 functions | wide types |
+| `rises` | the [rule for the energy](../design/gausslet-rhf.md#solver) at, below and above its allowance on made-up numbers, also where the difference is rounded to the allowance, for both signs of either energy; matrices of three sites whose energy rises by one unit in the last place, 1.3 or 1.5 allowances | all; the matrices not with MPFR-256 |
+| `overflow` | a residual below the threshold with $\eta_{\rm c}$ above the range, in one term or only in the sum: `numerical_failure` in update 1; and just below the range | all |
+| `withheld` | solutions without the fields `rounding`: for near nuclei no application is made for them, at the end of the range all of them | all |
+| `memory` | 14 cases on eight distinct shapes, each with and without `rounding`: cubes of 1 to 512 functions, $201\times1\times1$, $65\times1\times1$ and $1\times40\times41$, 3 or 95 terms, one to three orbitals, 1 and 8 functions with 50 nuclei (binary32) or 100; and a small problem that needs all 200 iterations: the measured use at the exact limit, and the refusal of one byte less. The bytes for the nuclei alone. With MPFR the counter sees the numbers without their significands, so the measured use is weak there. Without the counter, in all types: the bytes for the rows of the history and of the iterations hold every number of a row with its stored size. With MPFR-256 also a history of 1900 rows on ten functions, whose rows alone need more than the total had been | all, not with sanitizers |
+| `starts`, `scaled`, `start_functions` | dependent, zero and tiny vectors; starts and matrices times powers of two; [`GRH-EQ-008`](../formulation/gausslet/gausslet-rhf.md#grh-eq-008) | all |
+| `refusals` | 40 forbidden requests, in binary32 one more with $2^{20}$ functions, each with the size of the largest allocation before the refusal, between two solutions that agree in every bit, orbitals included; neutral H, ions with one and three electrons, a triplet | all |
+| `minima` | the dense program from 20 random densities; reference and every start must reach $2^{-80}$ | binary64 |
+| `saddles` | without an interaction, solutions that are no minimum: the lower state is on a site where the orbital vanishes, in one of the seven other sectors of the three reflections, or even in all axes but orthogonal to every smooth part of a start. All three starts for $\lambda_1$ must find each. An orbital that is odd in $x$, and one that is neither even nor odd, must fail the last [stage](#selection) | binary64 |
+| `stages`, `second` | the [choice](#selection) on 59 made-up cases and 8 of the curvature, the numbers of the five draws of Be against an own generator with the literal texts; the iteration for $\lambda_1$ against the complete matrix of [`GRH-EQ-103`](../derivations/gausslet/gausslet-rhf.md#grh-eq-103) on D2 | binary64 |
+| `system`, `choice`, `variant`, `repeat` | the four systems at both $\gamma$, the choice, the [invariances](#invariances), repeated runs, factors from exported data, four threads | binary64 |
+| `larger` | He in full size with a coarse sum of few terms | binary64 with sanitizers |
+
+**Largest ratio to the limit**, all types and builds:
+
+| Compared | Ratio |
+| --- | --- |
+| Energy against the dense program; small against large space | 0.10; 0.10 |
+| Occupied space against the dense program | 0.24 |
+| Energy without interaction | 0.025 |
+| Energy and its parts, $F_Cc_a$, $\epsilon_{ab}$, elements of the residual, from the returned orbitals | 0.12 |
+| Error of the energy and of the residual against the fields `rounding` | 0.049; 0.012 |
+| Highest occupied level | 0.078 |
+| $\eta_{\rm c}$ formed again | 0.046 |
+| Part of the residual inside the space, against its own value; against $0.18\tau_{\mathcal R}$ | 0.0016; 0.33 |
+| Space of the starting functions | $6\times10^{-5}$ |
+| Scaled matrices | 0.004 |
+| $\lambda_1$ of the iteration against the complete matrix | 0.0014 |
+| $\eta_{\rm c}$ near the end of the range | 0.019 |
+| Use of memory by the solver against `closed_shell_sizes` | 0.99 |
+| Invariances; four threads | $9\times10^{-7}$; $4\times10^{-7}$ |
+
+With 60 functions (binary32 and 64 only) $\lambda_1$ is 21.0, 37.8 and 21.1 hartree for D1, D2 and D4. On **18** functions the smallest space of D2 needed 97 updates in place of 9 in binary128, with the threshold $2^{-60}$. None of 20 random densities of the dense program ended below the solution. For D1, D2 and D4 all 60 and the three references reached a residual of at most $2^{-86.7}$ in at most 49 updates, and the energy of the solution within $4\times10^{-13}$ hartree.
+
+<a id="b-energies"></a>
+**The four systems**, binary64, 95 terms, $\tau_{\mathcal R}=10^{-6}$ hartree, $\tau_{\min}=\frac18$ hartree, at most 24 trial vectors. Bare energies of S1 without a comparison. S1 is **chosen** for all four at both $\gamma$, for Be with the [five draws](#be-2p) of S3:
+
+| System | $\gamma$ | $E_{\rm d}$, hartree | $\lVert\mathcal R\rVert$ | Updates | Trial vectors | $\lambda_1$, hartree | $u_E$ | $c(E_{\rm d})$ | $-V/T$ |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| He | 0.35 | −2.861514618231 | $9.7\times10^{-7}$ | 6 | 7 | 0.78810 | $1.5\times10^{-8}$ | $8.3\times10^{-9}$ | 2.000111 |
+| He | 0.28 | −2.861637429896 | $1.8\times10^{-8}$ | 7 | 8 | 0.78921 | $4.8\times10^{-8}$ | $3.4\times10^{-8}$ | 2.000032 |
+| H2 | 0.35 | −1.133565594481 | $7.5\times10^{-7}$ | 7 | 8 | 0.48596 | $7.7\times10^{-9}$ | $5.4\times10^{-9}$ | 2.006773 |
+| H2 | 0.28 | −1.133612253947 | $1.9\times10^{-8}$ | 8 | 9 | 0.48481 | $2.2\times10^{-8}$ | $2.1\times10^{-8}$ | 2.006724 |
+| Be | 0.35 | −14.572060583678 | $4.4\times10^{-8}$ | 7 | 15 | 0.22239 | $1.5\times10^{-7}$ | $6.0\times10^{-8}$ | 2.000099 |
+| Be | 0.28 | −14.572783269861 | $3.8\times10^{-8}$ | 7 | 15 | 0.22088 | $4.7\times10^{-7}$ | $2.6\times10^{-7}$ | 2.000027 |
+| LiH | 0.35 | −7.986919930125 | $3.9\times10^{-8}$ | 10 | 21 | 0.15852 | $1.2\times10^{-7}$ | $5.8\times10^{-8}$ | 1.999593 |
+| LiH | 0.28 | −7.987243460600 | $5.1\times10^{-8}$ | 10 | 21 | 0.15839 | $3.9\times10^{-7}$ | $2.7\times10^{-7}$ | 1.999532 |
+
+- S2, and S3 where it applies and converges, agree each with S1 within $4\times10^{-13}$ hartree, their occupied spaces within $2\times10^{-7}$; the limits are $c$ of both and $4(\lVert\mathcal R_1\rVert+\lVert\mathcal R_2\rVert)/\lambda$. S4 and an escape were not needed. An energy that is unresolved makes the test fail.
+- The odd part of the orbitals of S1 in $x$ and in $y$ has at most the norm $2\times10^{-14}$. It is formed for the orbitals, not for their space, which would be its own mirror image for an odd orbital, too.
+- *Starts for $\lambda_1$.* Each is the sum of three parts for every orbital: the orbital times $1,x,y,z,xy,xz,yz,xyz,r^2$; a positive envelope times a product of cubic polynomials of $x$, $y$ and $z$; and noise, an independent random number for every site. The last two have the norm one. The coefficients are random, of magnitude $\frac12$ to 1; $x$ is the number of the site from the middle, in tens. The smooth parts alone share blind directions, not only for the group of the cube but inside every sector of the reflections (`saddles` has one). The noise has no direction in common that it misses by construction, but a lowest state can still have a small part in all three starts: this is no certificate. The three starts agree within $2\times10^{-6}$ of the value, in 13 to 28 steps with a residual below $10^{-3}$ hartree. All values are those of the two versions before, without noise, within the same $2\times10^{-6}$.
+- The rounding of the residual is at most $0.13\tau_{\mathcal R}$ (Be at 0.28), below the limit of $\frac12\tau_{\mathcal R}$.
+- *Starts.* S1: exponents 2, 1 (He), 4, 2, 1 (Be), 1 on each nucleus (H2), 3, 1 on Li and 1 on H (LiH). S2 and S4: these, disturbed; S3: 1s with 4 (Be) or 3 (Li) and 2p across the axis with 1. The components of $\mathbf a$ and $\mathbf b$ are multiples of 1/1024 up to 1/2 per bohr, $\mathbf r$ from the nucleus.
+- *Invariances* at $\gamma=0.35$: LiH along $x$ and $y$, other order of the nuclei, translated by (0.375, −1.25, −1) bohr, rotated start; H2 reflected. The energies differ by at most $4\times10^{-13}$ hartree; the limits are 3 to $35\times10^{-8}$. Three runs in one process, the last with factors made again from exported data, give the same bits; four threads of the back end give the same energy within $10^{-14}$ hartree.
+- *Cost of one start*, preparation included, among 15 others: 20 s to 3 minutes, below 0.2 GiB. The solver used 12 to 67 MB, below the 19 to 94 MB of `closed_shell_sizes`.
+
+
+<a id="be-2p"></a>
+**Be: S1 is chosen at both $\gamma$**, by the [list](#be-list) of the owner. From 1s and 2p functions (S3) the solver often stalls, so one draw of the random numbers does not decide whether the energy exists. The ten runs of the list, on 2026-12-28 at 19:02 JST, after the rules, the code and the made-up records were fixed; the final run of the tests repeated them with the same numbers:
+
+| $\gamma$ | Draw | Outcome | Energy, hartree | Above S1, hartree | $\lVert\mathcal R\rVert$ | Updates | Occupied space against S1 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0.35 | 5 | converged | −14.57206058368 | $-3.0\times10^{-14}$ | $1.7\times10^{-7}$ | 14 | $6.4\times10^{-8}$ |
+| 0.35 | 6 | converged | −14.57206058368 | 0 | $4.1\times10^{-7}$ | 14 | $8.1\times10^{-8}$ |
+| 0.35 | 7 | **stalled**, `small_problem` | −14.29503990978 | 0.277 | 0.48 | 4 | – |
+| 0.35 | 8 | converged | −14.57206058368 | $7.1\times10^{-14}$ | $7.2\times10^{-7}$ | 14 | $1.7\times10^{-7}$ |
+| 0.35 | 9 | converged | −14.57206058368 | $-3.0\times10^{-14}$ | $9.6\times10^{-8}$ | 15 | $4.5\times10^{-8}$ |
+| 0.28 | 5 | converged | −14.57278326986 | $-1.0\times10^{-13}$ | $3.1\times10^{-7}$ | 14 | $6.1\times10^{-8}$ |
+| 0.28 | 6 | converged | −14.57278326986 | $-2.6\times10^{-13}$ | $5.2\times10^{-7}$ | 14 | $7.2\times10^{-8}$ |
+| 0.28 | 7 | **stalled**, `energy_rise` | −14.29585562300 | 0.277 | 0.68 | 4 | – |
+| 0.28 | 8 | converged | −14.57278326986 | $-2.7\times10^{-13}$ | $9.7\times10^{-7}$ | 14 | $1.5\times10^{-7}$ |
+| 0.28 | 9 | converged | −14.57278326986 | $-3.4\times10^{-13}$ | $2.5\times10^{-7}$ | 15 | $4.8\times10^{-8}$ |
+
+For a stalled draw energy and residual are those of the last accepted update; the number of updates contains the rejected one. The stages: every solution used is complete; the anchor is S3.5 at 0.35 and S3.9 at 0.28, which are lower than S1 by rounding only; its $\lambda_1$ is 0.22239 and 0.22088 hartree, equal to that of S1 in these digits; no conflict; S1 and S2 agree with the anchor and with each other. S4 and an escape were not needed.
+
+*What this shows.* No draw found another solution. Draw 7 does not tell which state it would have reached. Draw 5 at 0.35 was [not blind](#be-list); without it the stages give the same choice at 0.35. That the numbers are those of the old scheme was checked against the first version of the checker, outside the tests; `stages` compares them with an own generator. The test fails if a draw has no test or no record.
+
+*The ten earlier runs*, which take no part.
+The first version of part B replaced a stalled draw by the next one, at most five. That rule was written after draw 0 had failed and is withdrawn. Its ten histories stay here as evidence: energies of the accepted updates in hartree, then the rejected one.
+
+| $\gamma$ | Draw | Energies | End |
+| --- | --- | --- | --- |
+| 0.35 | 0 | −13.922991, −14.256869, −14.285804, −14.288124; −14.285172 | stalled |
+| 0.35 | 1 | −13.867900, −14.237236, −14.300913; −14.233619 | stalled |
+| 0.35 | 2 | −13.431846, −14.228068, −14.283463, −14.288135; −14.274441 | stalled |
+| 0.35 | 3 | −13.791820, −14.257064, −14.286434, −14.289509; −14.285552 | stalled |
+| 0.35 | 4 | −13.835141, −14.269489, −14.338482, −14.521142, −14.571136, −14.572007, seven more, −14.572061 | converged, 14 updates |
+| 0.28 | 0 | −13.930363, −14.258492, −14.286602, −14.288878; −14.286008 | stalled |
+| 0.28 | 1 | −13.875586, −14.238867, −14.301708; −14.235423 | stalled |
+| 0.28 | 2 | −13.439104, −14.229880, −14.284365, −14.288926; −14.276301 | stalled |
+| 0.28 | 3 | −13.799497, −14.258828, −14.287253, −14.290310; −14.286353 | stalled |
+| 0.28 | 4 | −13.842507, −14.270972, −14.339235, −14.524101, −14.571954, −14.572728, seven more, −14.572783 | converged, 14 updates |
+
+Draw 4 ends in the state of S1. In a further test of the first version, at $\gamma=0.35$, 3 of 15 other draws and exponents of 2p (1/2, 1, 2) stalled for Be and none for LiH; every one that converged had the energy of S1. Draw 4 says nothing about the state that the stalled draws would have reached.
+
+*Cause.* Found by the reviewer and repeated by the judge with another program. The earlier text here, a change to a 2s function that is lower in level, was wrong: the second orbital of the rejected updates is still mostly odd in $x$ (the expectation of the reflection is −0.96 to −0.58), and its level is below the empty ones. In all eight cases `scf` ended at a point of the trial space whose residual inside the space is below $6\times10^{-9}$ hartree and whose complete matrix [`GRH-EQ-103`](../derivations/gausslet/gausslet-rhf.md#grh-eq-103) **inside this space** has exactly one negative eigenvalue: −0.034, −0.108, −0.053, −0.042 hartree for the draws 0 to 3 at 0.35, and −0.034, −0.107, −0.051, −0.043 at 0.28. The energy falls from there in both directions along the line to the orbitals before. So the extrapolation of the small problem reached a higher saddle point, which the [design](../design/gausslet-rhf.md#solver) foresees, and the test of the energy rejected it. This is no rounding, and the test must not be loosened. The solution that is kept has a residual of 0.09 to 0.9 hartree, so nothing takes it for a result.
+
+**Runs**, 2026-12-28, final code after the [second look](#b-review), as for [part A](#part-a-record): development host with other load, private image, 16 tests at a time in a build; the first two builds at the same time, then the last two. Selection: `gausslet-rhf-*` and `symbolic-gausslet-rhf`, part A included, with the tests that prepare line data.
+
+| Build | Passed; of part B | Time, s | Longest tests of part B, s |
+| --- | --- | --- | --- |
+| GCC Debug, binary32 and 64 | 51 of 51; 20 | 32 | below 15 |
+| Clang Release, binary32 and 64 | 66 of 66; 27 | 29 | below 15 |
+| GCC Release, all types, `long` | 178 of 178; 105 | 744 | MPFR-256: 363 to 510 for D1 and D2, `memory` 116; 60 functions 164 to 225; systems up to 174; `minima` 88 to 179 |
+| GCC Debug with sanitizers, all types, `long` | 128 of 128; 54 | 761 | 601, `256-solver-refusals`; 60 functions 170 to 324; `minima` 97 to 337; binary128 263 to 332 |
+
+The largest memory, measured with the first version, was 1.13 GiB (`tilted`, MPFR-256 with sanitizers); the systems need at most 0.31 GiB. D2 against the dense program took 15.0 s in binary32 in a Debug build and is `long` there now, as in binary64.
+
+**Mutations.** Faults on scratch copies of headers and probe; Clang, binary32 and 64, three of them with GCC in binary128, two on full systems. The 73 of the first corrections were all made then; after the second ones those whose code or check changed were made again, with the new ones, 36 in all. All are caught but those named below. The unchanged copy passes, and so does one that only rotates the two orbitals before the residual is formed, but for `second`, whose complete matrix needs canonical orbitals. The table of the plan:
+
+| Mutation | Failed check |
+| --- | --- |
+| Interaction left out of the residual, right in the energy | Fock action on the returned orbitals |
+| $\epsilon_{ab}$, $a\ne b$, left out, with rotated orbitals | elements of the residual |
+| Integrals as $(pr\vert qs)$ | refused by `scf`, because the symmetry is lost |
+| Potential of a pair with an old vector not formed; the same, but counted | counts; levels and dense solution |
+| Residual of the small problem in place of a fresh one; an error in the stored image of the space | returned numbers against the returned orbitals; levels and dense solution |
+| First update fails and the start is returned; failed attempt missing in the history | outcomes, both |
+| Threshold of the small problem equal to $\tau_{\mathcal R}$ | part inside the space: 0.72 (D4) and 0.43 (D2) of the threshold, binary64 only |
+| Energy not tested; reason lost, also for `no_direction` | outcomes |
+| Previous orbitals lost at a restart; coordinates of the start wrong; start from the core Hamiltonian each time | size of the space after a restart; outcomes: a case that must rise converges |
+| Preconditioner replaced by 1 | estimate of the convergence; limits of updates of all four systems |
+| Convergence tested on the energy; with twice the threshold | outcome against the residual |
+
+Faults for the [corrections](#b-review), each with its check:
+
+| Mutation | Failed check |
+| --- | --- |
+| Energy compared with a rounded sum; with a slack of four units; refused at the allowance itself | `rises`, all three |
+| $\eta_{\rm c}$ tested before its factor 2; for each orbital and not for the sum | `overflow` |
+| Records of the copy, those of the pair factors, or the line not counted; the budget in place of the work done; no count if the fields are withheld | `memory`; `withheld` |
+| Starts for $\lambda_1$ from the orbitals only; noise left out, or $2^{-30}$ of its norm; parity from the space in place of the orbitals; parity in $x$ only | `saddles`, all five |
+| For the error fields a matrix of `Real` counted in place of one of the preparation type; the list of iterations of `scf` counted once; the copies of the nuclei not counted, or for one nucleus only | `memory` (the first two in binary32 only, where they exceed the total) |
+| Allowance of the solver doubled, in its function or where it is used; the exact difference of the energies in place of the computed one | `outcomes`, `rises` |
+| A failed small problem counted as an application of $h$ or $\mathcal V$, or one vector less counted for its space; trial vectors that are not orthonormal counted | `outcomes`, all three; `tilted` (binary128) |
+| In the checker: the generator of each draw of Be with another number; draw 5 made with the text of draw 6; another exponent or direction of the 2p function | `solver-stages`, all eight |
+| Orbitals of a later run with the other sign; field `rounding` of the residual 1000 times too large | `refusals`; `inside` and others |
+| Condition on the types of either result lost | compiler |
+| In the checker: a random start or the reference of the dense program ends after 20 updates. | `minima` |
+| Draws of Be: only the first converged one used; one of the converged ones left out, each in turn; all stalled, but passed; a draw at its limit of updates, or without a field, left out like a stalled one; a stall that counts; the stall of S2, S4 or S3 of LiH ignored; draws 4 to 8, or only four, in the list; another text for the generator | `solver-stages`, all 17 |
+| In the real records of Be: all five draws stalled; one at its limit of updates; one without a field; S2 stalled; a record lost; a draw without a test; the energy of one draw 1 mEh lower | `choice`, all seven |
+
+*Not caught:*
+
+- The copies of the nuclei counted without the factor 3 for a list that grows. The allowance for `scf` in the same total covers this up to the 100 nuclei that the probe can read.
+- The smooth part of the starts for $\lambda_1$ left out, or only even. The noise alone finds all states of `saddles`; before it was added, an even part was caught.
+
+Further faults: allowance of the energy lost or too large; $\eta_{\rm c}$ by half, wrong sign or lower limit of the shift; part inside from one vector; levels exchanged or invented; dependent vectors kept; a norm that is not finite accepted; one pass of the projection only; orthonormality not tested, or with a high limit (binary128); weights, exponential or nucleus of the starting functions; the mean of $h^{\mathcal X}$; flag of the restart; counts; rounding without a request; solution lost or given up; number of the update lost; open shells, another molecule, too low thresholds, small spaces and infinite starts accepted; a late refusal; the limit in bytes and two of the sizes; potentials kept (LiH); the defect of the first new vector not measured. The condition on the types of `solve_closed_shell` cannot be tested by a fault, because the type of the factors has the same one.
+
+*Found while testing.*
+
+- Directions and older orbitals were kept while the next update was formed. That exceeded the storage of the design for more than one orbital; they are given up earlier now.
+- The checker first compared the lowest empty level without the coupling to the occupied orbitals. In MPFR this is visible, $5\times10^{-68}$ hartree for a residual of $10^{-33}$; it is in the tolerance now, in second order.
+- `scf` received the nuclear repulsion, which only adds rounding to its test of the energy. It receives zero.
+
+*Part A.* The norm and the defect have another internal interface now. On its groups `values`, `fields`, `hidden`, `norms`, `defects` and `below` the old and the new probe give the same bits for every number, in binary32 and 64.
+
+*Not covered:*
+
+- The orbitals (not the trial vectors) failing the test of orthonormality: no input was found for it.
+- D1 and D2 with MPFR-256 and sanitizers, as in part A; the four systems with sanitizers, where only `larger` runs in full size.
+- In binary32 the smallest space of D2 on 18 functions ends with `energy_rise`, since one unit in the last place of its energy of 1183 hartree is near the allowance. Its numbers are tested, its energy is not compared. This is the only such exception: in every other case of `dense` the comparison must be made.
+- In binary32 the part of the residual inside the space (`inside`) is below the rounding for all thresholds that `scf` allows, so a wrong threshold of the small problem shows in the other types only.
+- The fields `rounding` and $u_E$ of the full systems are estimates of production, and by the [plan](#selection) they enter the limits of the choice. Their formulas are tested on the small sets, where the checker forms them again before it uses them as limits.
+- A solution without the fields `rounding` because of the count $\nu$: only the condition is tested, on made-up numbers in part A. It needs $2^{23}$ roundings on one path, out of reach for a test.
+
+<a id="b-review"></a>
+*Review and judgement*, 2026-12-28. Pi, GPT 6.3 Astra reviewed the first version and rejected it: 1 blocker, 7 major and 2 minor findings, 1 nit. Pi, Claude Opus 5.6, the model of the implementer, judged them in another session, reproduced the blocker and the major findings on code with the old version, accepted all eleven and corrected them:
+
+- *Blocker:* `converged` after an energy that rose by more than the allowance. The sum of old energy and allowance was rounded up to the next number: in binary32 2200 hartree could rise by $2.4\times10^{-4}$ where $1.9\times10^{-4}$ is allowed; the same in binary64 and 128. The checker had more slack still. Both compare the difference with the allowance now, without slack (`rises`).
+- `converged` with an infinite $\eta_{\rm c}$, in all types: only the product was tested, not its double nor the sum (`overflow`).
+- A solution could use 48952 bytes with a limit of 19096: the copy of the factors contains records and the line, which were not counted. They are now, which needs the line as an argument of [`closed_shell_sizes`](../design/gausslet-rhf.md#implementation-b) (`memory`).
+- The random starts of `minima` needed only $2^{-40}$ and up to ten could fail unseen. Now the plan holds: every start and the reference must reach $2^{-80}$, and all do.
+- The test of parity compared spaces, so an orbital odd in $x$ passed as even; and the three starts for $\lambda_1$ had common blind sectors, so a saddle point could pass as a minimum (`saddles`). With the new starts and the new test all numbers of the four systems are the same.
+- The rule that replaced stalled starts is withdrawn, and its explanation corrected. With the plan of that time [Be](#be-2p) was unresolved; the [list](#be-list) of the owner came later.
+- Checks that could pass without a comparison, or whose tolerance was a returned number that nothing had tested: the exception for binary32 is one named case, the fields are formed again before they are used, and repeated runs compare the orbitals too.
+- The applications for the rounding were reported as a budget; they are counted as done (`withheld`). The types of the results have the condition of the functions.
+
+*Second look*, the same day. Pi, GPT 6.3 Astra checked the corrections and the list for Be and rejected them (1 major and 6 minor findings). Pi, Claude Opus 5.6 judged this in one more session, reproduced the major one, accepted all seven and corrected them:
+
+- A long thin basis could still use more memory than its limit in binary32, 499144 bytes with 356208 for $201\times1\times1$: the error fields hold a matrix of the preparation type for each axis beside the eigenvectors of the preconditioner. It is counted now. In the search through all allocations one more was found: the list of iterations of `scf` holds up to three times 200 rows while it grows, which exceeded the total for three sites in binary32. `memory` tests both, and every parsed solution with a measured peak is checked against its total (there is no measurement with sanitizers).
+- Solver and checker used the difference of two energies in different ways, rounded and exact, and the checker its own power for the allowance. Now the rule is the computed difference in both, and the checker takes the number of the solver after a test against its own.
+- The three starts for $\lambda_1$ still had common blind directions, inside a sector too. Noise on every site was added; all values stay.
+- The numbers of the draws of Be and the counts of the applications after a failed small problem are tested now, and the bytes of the nuclei and of the records apart from the total.
+- Wrong statements: 40 nuclei, 31 made-up cases, the bound of the occupied spaces without its reference, status and order of the events for Be in the [provenance](../provenance/derivation-map.md).
+
+*Third look*, the same day. Pi, GPT 6.3 Astra checked these corrections and rejected them (1 major and 2 minor findings). Pi, Claude Opus 5.6 reproduced the major one, accepted all three and corrected them:
+
+- With MPFR the total was still too small. The rows of the history and of the list of iterations of `scf` counted with the size of their objects, which lacks the significands: 1900 updates on ten functions passed at a limit of 690392 bytes, while the history alone needs 805560. No other place of this kind was found: the records of the integrals, sites, line and nuclei counted the significands already. `memory` tests both lists without the counter of the probe. Once, not as a registered test, the counter was extended to the significands: at 256 bits all cases of `memory` stay within their totals, and with the old sizes the 1900 updates used 848176 bytes. Only the sizes `small_problem`, `history` and the total change, with MPFR only.
+- The peak was not checked in `saddles` and `second`; now it is checked where a solution is read. The number of shapes in `memory` was wrong.
+- The order of the events for Be in the [provenance](../provenance/derivation-map.md) was still wrong.
+
+Pi, GPT 6.3 Astra then repeated its cases on the new build and accepted these corrections without a finding.
+
+After the second look, on `dense`, `free`, `outcomes`, `starts`, `scaled`, `inside`, `start_functions` and the groups of part A in binary32 and 64 (GCC and Clang), on D4 in the wide types and on all 28 starts of the four systems the bits are those before these corrections, but for the sizes `small_problem` and the total.
+
+One remark of the first review was not followed: the counters of the applications stay plain integers, because every count is work that was done and none can reach the range.
+
+*Unchanged numbers* after the first corrections. On `dense`, `free`, `outcomes`, `starts`, `scaled`, `inside`, `start_functions` (binary32 and 64, GCC and Clang; D4 in the wide types too) and all 20 starts of the four systems the old and the new solver give the same bits for every outcome, history, energy, field and orbital. So do all numbers of part A on its groups. Different are the sizes, by the new field and the total, and what the corrections aim at. No human has read the corrections.

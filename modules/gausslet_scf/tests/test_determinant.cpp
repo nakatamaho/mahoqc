@@ -1,24 +1,26 @@
-#include "allocations.hpp"
+#include "live_memory.hpp"
 #include "mahoqc/core/numerical_context.hpp"
+#include "mahoqc/gausslet_product/hamiltonian.hpp"
 #include "mahoqc/gausslet_scf/determinant.hpp"
 #include "mahoqc/gausslet_scf/errors.hpp"
+#include "numbers.hpp"
 #include "request.hpp"
+#include "solving.hpp"
 
 #include <algorithm>
 #include <memory>
 #include <optional>
 #include <type_traits>
 
-// Probe of one closed-shell determinant (G3, part A). It reads a complete line, then commands
-// with exact dyadics, and writes numbers of production only.
-// tools/symbolic/determinant_gausslet.py owns every expected value.
+// Probe of one closed-shell determinant (G3, part A) and of the solver (part B, solving.hpp). It
+// reads a complete line, then commands with exact dyadics, and writes numbers of production only.
+// tools/symbolic/determinant_gausslet.py and solve_gausslet.py own every expected value.
 
 namespace {
 using namespace mahoqc;
 using namespace mahoqc::gausslet_scf;
+using namespace mahoqc::gausslet_scf::testing;
 using gausslet::Quadrature;
-using gausslet::probe::count;
-using gausslet::probe::word;
 using gausslet_product::AxisFactors;
 using gausslet_product::Interaction;
 using gausslet_product::OneBody;
@@ -42,73 +44,23 @@ concept Accepted = requires(linalg::ConstMatrixView<Real> c) {
     &closed_shell_fock<Real, Work>;
     &closed_shell_errors<Real, Work>;
     &closed_shell_rounding<Real, Work>;
+    &closed_shell_sizes<Real, Work>;
+    &solve_closed_shell<Real, Work>;
+    typename ClosedShell<Real, Work>;
+    typename ClosedShellSolution<Real, Work>;
 };
 template <class Real, class Work>
 concept Refused = !requires { typename MeanField<Real, Work>; } &&
+                  !requires { typename ClosedShell<Real, Work>; } &&
+                  !requires { typename ClosedShellSolution<Real, Work>; } &&
                   !requires(linalg::ConstMatrixView<Real> c) { orthonormality_defect<Work>(c); } &&
                   !requires { &closed_shell_fock<Real, Work>; } &&
                   !requires { &closed_shell_errors<Real, Work>; } &&
-                  !requires { &closed_shell_rounding<Real, Work>; };
+                  !requires { &closed_shell_rounding<Real, Work>; } &&
+                  !requires { &closed_shell_sizes<Real, Work>; } &&
+                  !requires { &solve_closed_shell<Real, Work>; };
 static_assert(Accepted<Binary32, Binary64> && Accepted<Binary64, Binary64>);
 static_assert(Refused<Binary64, Binary32> && Refused<Binary32, Binary32>);
-
-// The shared readers reach an exponent in steps of 64, seconds for each number near the end of
-// the range of MPFR. Here such a power is one factor, taken in two exact halves.
-constexpr Index far = Index(1) << 16;
-
-template <RealScalar Real> Real shifted(const Real& x, Index exponent) {
-    const Index first = exponent / 2;
-    const Real half = math::integer_power(Real(2), first);
-    return Real(x * half) * math::integer_power(Real(2), exponent - first);
-}
-
-template <RealScalar Real> Real number() {
-    const std::string text = word();
-    const Real infinity = -math::log(Real(0));
-    if (text == "inf")
-        return infinity;
-    if (text == "nan")
-        return infinity - infinity;
-    gausslet::Dyadic x = gausslet::parse_dyadic(text);
-    const Index exponent = x.exponent > far || x.exponent < -far ? x.exponent : 0;
-    x.exponent -= exponent;
-    const gausslet::Stored<Real> y = gausslet::store<Real>(x);
-    if (y.error != 0)
-        throw std::runtime_error("Probe input is not exact");
-    return exponent == 0 ? y.value : shifted(y.value, exponent);
-}
-
-template <RealScalar Real> std::vector<Real> numbers() {
-    std::vector<Real> result(static_cast<std::size_t>(count(0, 1 << 20)));
-    for (Real& x : result)
-        x = number<Real>();
-    return result;
-}
-
-template <RealScalar Real> void put(Real x) {
-    Index exponent = 0; // of a power of two that was taken out
-    if (x != 0 && math::is_finite(x))
-        for (Index step = Index(1) << 29; step >= far; step /= 2) {
-            const Real power = math::integer_power(Real(2), step);
-            for (; math::is_finite(power) && math::abs(x) >= power; exponent += step)
-                x /= power;
-            for (; math::is_finite(power) && math::abs(x) <= 1 / power; exponent -= step)
-                x *= power;
-        }
-    gausslet::Dyadic result = gausslet::exact_dyadic(x);
-    result.exponent += exponent;
-    std::cout << ' ' << gausslet::text(result);
-}
-
-template <RealScalar Real> void put(linalg::ConstVectorView<Real> x) {
-    std::cout << ' ' << x.size();
-    for (Index i = 0; i < x.size(); ++i)
-        put(x(i));
-}
-template <RealScalar Real> void put(const linalg::Matrix<Real>& x) {
-    for (Index a = 0; a < x.columns(); ++a)
-        put(x.column(a));
-}
 
 template <RealScalar Real, RealScalar Work> class Probe {
   public:
@@ -150,14 +102,7 @@ template <RealScalar Real, RealScalar Work> class Probe {
             result(static_cast<Index>(i)) = x[i];
         return result;
     }
-    static Matrix read_orbitals() {
-        const Index rows = count(0, 1 << 20), columns = count(0, 100);
-        Matrix result(rows, columns);
-        for (Index a = 0; a < columns; ++a)
-            for (Index i = 0; i < rows; ++i)
-                result(i, a) = number<Real>();
-        return result;
-    }
+    static Matrix read_orbitals() { return read_matrix<Real>(); }
 
     void put_plan() const {
         const auto& p = plan();
@@ -221,6 +166,32 @@ template <RealScalar Real, RealScalar Work> class Probe {
                 pair.records.emplace_back().sum = record(error);
         }
         factors_ = std::make_unique<const Factors>(plan(), line_, sets, pairs);
+    }
+
+    // The sites of the three axes. With arguments declared factors get them back.
+    void sites() {
+        if (std::cin.peek() == '\n') {
+            std::cout << "sites";
+            for (std::size_t i = 0; i < 3; ++i) {
+                std::cout << ' ' << factors().axis(i).sites.size();
+                for (const auto& site : factors().axis(i).sites)
+                    put(site.value);
+            }
+            return;
+        }
+        std::vector<AxisFactors<Real, Work>> sets;
+        std::vector<gausslet::PairFactors<Real, Work>> pairs;
+        for (std::size_t i = 0; i < 3; ++i) {
+            const std::vector<Real> x = numbers<Real>();
+            if (plan().sets()[i] != static_cast<Index>(sets.size()))
+                continue;
+            sets.push_back(factors().axis(i));
+            pairs.push_back(factors().pairs(i));
+            for (std::size_t k = 0; k < x.size(); ++k)
+                sets.back().sites.at(k).value = x[k];
+        }
+        factors_ = std::make_unique<const Factors>(plan(), line_, sets, pairs);
+        std::cout << "sites";
     }
 
     // The declared factors again, without the interaction.
@@ -467,7 +438,9 @@ template <RealScalar Real, RealScalar Work> class Probe {
                 for (Real& x : atom.position)
                     x = shifted(x, shift_);
             const auto request = read_request<Real>();
-            plan_.emplace(gausslet_product::plan<Work>(system::make_molecule(input), request));
+            input_ = input;
+            molecule_ = system::make_molecule(input);
+            plan_.emplace(gausslet_product::plan<Work>(*molecule_, request));
             std::cout << name;
             put_plan();
         } else if (name == "shift") { // powers of two for the positions of all later plans
@@ -545,7 +518,33 @@ template <RealScalar Real, RealScalar Work> class Probe {
             guard(word());
         } else if (name == "misuse") {
             misuse(word());
-        } else {
+        } else if (name == "again") { // the numbers of part A for orbitals of the solver
+            const std::string which = word();
+            const Matrix* c = solving_.find(which);
+            std::cout << name << ' ';
+            if (c != nullptr) {
+                put_fock(*c);
+                std::cout << " | ";
+                put_errors(*c);
+                std::cout << " | ";
+                put_rounding(*c);
+            }
+        } else if (name == "sites") {
+            sites();
+        } else if (name == "molecule") { // for the solver only: charge, multiplicity, nuclei
+            input_.charge = count();
+            input_.multiplicity = count();
+            if (word() == "exchanged")
+                std::swap(input_.geometry.atoms.at(0), input_.geometry.atoms.at(1));
+            molecule_ = system::make_molecule(input_);
+            std::cout << name;
+        } else if (name == "rebuild") { // the factors again from the exported data alone
+            const auto data = gausslet_product::export_hamiltonian(
+                molecule_.value(), factors(),
+                gausslet_product::ExportRequest<Real>{{"W652"}, {}, {}});
+            factors_ = std::make_unique<const Factors>(gausslet_product::rebuild_factors(data));
+            std::cout << name;
+        } else if (!solving_.command(name, factors_.get(), molecule_)) {
             throw std::runtime_error("Unknown probe command " + name);
         }
     }
@@ -554,6 +553,9 @@ template <RealScalar Real, RealScalar Work> class Probe {
     std::optional<ProductPlan<Real, Work>> plan_, previous_;
     std::unique_ptr<const Factors> factors_;
     Index shift_ = 0;
+    io::SystemInput<Real> input_;
+    std::optional<system::Molecule<Real>> molecule_;
+    Solving<Real, Work> solving_;
 };
 
 template <RealScalar Real, RealScalar Work> void run() {
