@@ -9,8 +9,10 @@ for each part, with its method and the format of its fixture:
                               integrals of part A: modules/response_gradient/tests/data/response.json
   mp2_gradient_rohf.py        part B2, orbital response of ROHF, with those of parts A and B:
                               modules/response_gradient/tests/data/rohf-response.json
+  mp2_gradient_contraction.py part C, contraction with derivative integrals, for models of parts B and B2, whose two
+                              files it reads: modules/scf_gradient/tests/data/correlated-gradient.json
 
-Usage, --part densities (default), --part response or --part rohf:
+Usage, --part densities (default), response, rohf or contraction:
   mp2-gradient-oracle.py --part PART > FILE     generate, --jobs N
   mp2-gradient-oracle.py --part PART --check FILE     inputs built again and compared, relations, metric,
                                           modes, and one way of the calculation again from the numbers in
@@ -22,7 +24,8 @@ Usage, --part densities (default), --part response or --part rohf:
   mp2-gradient-oracle.py --part PART --differences    not for densities: the derivative of the energy against
                                           differences of energies with 40 digits, and the orders of the raw
                                           and the corrected energy; for rohf also the response matrix against
-                                          second differences. Experiments without a fixture
+                                          second differences; for contraction the sum of the electronic terms
+                                          for every nuclear coordinate. Experiments without a fixture
 Exit status 77 if mpmath is missing. The bytes depend on basic arithmetic and square roots of mpmath only,
 which round correctly, and on SHA-256 for the random integers.
 """
@@ -34,11 +37,12 @@ import sys
 
 def main():
     parser = argparse.ArgumentParser(description="Reference values of the MP2 gradients.")
-    parser.add_argument("--part", choices=("densities", "response", "rohf"), default="densities", help="part A, B or B2, default densities")
+    parser.add_argument("--part", choices=("densities", "response", "rohf", "contraction"), default="densities",
+                        help="part A, B, B2 or C, default densities")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--check", metavar="FILE", help="check the numbers of a file, without the exact part and the iterations")
     group.add_argument("--compare", metavar="FILE", help="generate everything again and compare the bytes")
-    group.add_argument("--differences", action="store_true", help="response, rohf: derivative against differences of energies")
+    group.add_argument("--differences", action="store_true", help="not for densities: derivative against differences of energies")
     parser.add_argument("--model", action="append", metavar="NAME", help="make and check only this model, print its record")
     parser.add_argument("--jobs", type=int, default=1, help="processes, default 1")
     options = parser.parse_args()
@@ -47,7 +51,7 @@ def main():
     if options.model and (options.check is not None or options.compare is not None):
         parser.error("--model goes with neither --check nor --compare")
     if options.differences and options.part == "densities":
-        parser.error("--differences needs --part response or --part rohf")
+        parser.error("--differences needs --part response, rohf or contraction")
     if importlib.util.find_spec("mpmath") is None:
         print("mp2-gradient-oracle: mpmath is missing", file=sys.stderr)
         return 77
@@ -57,6 +61,9 @@ def main():
     elif options.part == "response":
         import mp2_gradient_response as part
         names = list(part.scf_models() if options.differences else part.all_models())
+    elif options.part == "contraction":
+        import mp2_gradient_contraction as part
+        names = part.difference_models() if options.differences else list(part.all_models())
     else:
         import mp2_gradient_rohf as part
         names = part.difference_models() if options.differences else list(part.all_models())

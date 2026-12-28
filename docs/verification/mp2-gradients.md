@@ -1,6 +1,6 @@
 # MP2 gradients: verification
 
-M10. Plan, proposed on 2026-12-26 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. Parts A, B and B2 are implemented; their results follow their plans, [part A](#part-a-results), [part B](#part-b-results) and [part B2](#part-b2-results). This document holds parts A and [B](#part-b) of the [milestone](../../ROADMAP.md#m10-parts) and, added on 2026-12-27 and reviewed and corrected in the same way, parts [B2](#part-b2), [C](#part-c), [D](#part-d) and [E](#part-e). The energy of ROHF has its [own plan](mp2.md#rohf-plan).
+M10. Plan, proposed on 2026-12-26 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. Parts A, B and B2 are implemented; their results follow their plans, [part A](#part-a-results), [part B](#part-b-results) and [part B2](#part-b2-results). This document holds parts A and [B](#part-b) of the [milestone](../../ROADMAP.md#m10-parts) and, added on 2026-12-27 and reviewed and corrected in the same way, parts [B2](#part-b2), [C](#part-c), whose [verifier](#oracle-c) exists, [D](#part-d) and [E](#part-e). The energy of ROHF has its [own plan](mp2.md#rohf-plan).
 For the [design](../design/mp2-gradients.md) and the [densities](../formulation/mp2/mp2-densities.md).
 
 **Budgets are fixed now.** A result above its budget is a failure to be explained; no budget is widened afterwards. Values that can only be found with the code are listed as [open calibrations](#calibration-a) and decide no acceptance until they are set.
@@ -1319,13 +1319,90 @@ Plan, proposed on 2026-12-27 by an AI agent before any production code, reviewed
 - *Mutations.* 38 changed copies, each with one change in a factor, sign, spin, index range, multiplicity or term, in the equations or in the reference. All end with status 1, and each of the six transformations fails in at least one of them.
 - *Not shown:* derivative integrals of Gaussian functions, nuclear coordinates and the nuclear term, rounding, the peak of the memory, real rotations of shells, a stationary point of a molecule.
 
-### Independent verifier, part C (planned)
+<a id="oracle-c"></a>
+### Independent verifier, part C
 
-`tools/reference/mp2-gradient-oracle.py` is extended before the C++ code. It writes `modules/scf_gradient/tests/data/correlated-gradient.json`: for the models of parts B and B2 a small molecule without Gaussian functions, $\Gamma^{\mathrm{ns}}$, and each of the ten terms.
+Written on 2026-12-28 by an AI agent, reviewed by a second and corrected after a judgement by a third the same day; acceptance by the owner open. No C++ code of part C existed.
 
-- *Molecule.* A division of the functions into shells of one to six functions; a map from shells to nuclei, with several shells on one nucleus and one nucleus without a shell; charges and positions of the nuclei, for the exact models at the corners of a triangle with sides 3, 4 and 5 so that the nuclear term is rational.
-- *Derivative blocks for each place of an integral,* as the loop reads them, random numbers with the structure of true ones: overlap and kinetic energy with two places, attraction with two places and one derivative for **every** nucleus as operator center, repulsion with four. A permutation of the functions permutes the places with them; the derivative with respect to an operator center is symmetric in the two functions. The derivatives of all places and operator centers of an integral add to zero.
-- *Terms.* The verifier adds the places to derivatives with respect to nuclei by the map, on its own, and contracts these in the spin-orbital form, without AO weights. Random derivatives with respect to nuclei alone would not do: an integral has none for a nucleus that carries none of its functions and no operator. The nuclear term is computed from charges and positions.
+[`mp2_gradient_contraction.py`](../../tools/reference/mp2_gradient_contraction.py), run by `mp2-gradient-oracle.py --part contraction`, written from the formulation, the derivation, the design and this plan. It writes [`correlated-gradient.json`](../../modules/scf_gradient/tests/data/correlated-gradient.json); its header documents the format. The models are those of [`response.json`](../../modules/response_gradient/tests/data/response.json) and [`rohf-response.json`](../../modules/response_gradient/tests/data/rohf-response.json), named there. The new file has only what these two lack: molecules, amplitudes, $\Omega_{\mathrm c}$, $\mathcal M_{\mathrm c}$, $\Gamma^{\mathrm{ns}}$, the ten terms, scales. A test therefore reads three files, and all parts use the same numbers.
+
+*Molecules.* 15, without Gaussian functions, with 2 to 7 functions in shells of one to six. Every molecule has one nucleus without a shell.
+
+- Twelve for the exact models, three nuclei at the corners of a triangle with sides 3, 4 and 5 that is turned out of the planes of the axes: the nuclear term is rational and none of its components is zero. The shells stand on two nuclei, with three shells as A, B, A. The empty nucleus is the first, the second or the last.
+- Three for the models with decimals, four nuclei in general position: three shells on three different nuclei in two molecules, four shells, of which two share a nucleus, in the third. The empty nucleus is the first, the third or the last.
+
+Molecules with shells on two nuclei cannot tell the map from shells to nuclei from "shell index modulo two". In the first version all were of this kind, and this fault passed every model. The program now compares the maps with those of eight wrong rules (the index modulo one, two and three, the shell before or after, the reversed order, the order of the first shells, a last shell that takes the nucleus of the one before) and stops if a rule fits all molecules.
+
+*Derivative blocks for each place of an integral,* as the loop reads them: integers over 8, exact in every type. Overlap and kinetic energy have two places, attraction two places and every nucleus as operator center, repulsion four. A permutation of the functions permutes the places, an operator center is symmetric in the two functions, and all places and centers of an integral add to zero. The attraction contains the charges, and its two places are summed over all nuclei, as the [kernels](../design/gradients.md#part-a-clarifications) return them. What follows from these rules is not stored.
+
+| | Places added first | Each place for itself, 200 digits |
+| --- | --- | --- |
+| Terms | Derivatives with respect to nuclei by the map; carried to spin orbitals; [`RSP-EQ-009`](../formulation/gradients/orbital-response.md#rsp-eq-009) with $D_{PQ}$, $\Omega_{PQ}$, $f_{IJ}$ and antisymmetric integrals. No weight over AOs | Every place of every ordered integral stays with its function; functions are added to shells and nuclei at the end |
+| Two-electron terms with $P$ and $D$ | Sums over occupied spin orbitals | $E[P]$ and $\tfrac12(E[P+D]-E[P-D])$ of the quadratic Hartree–Fock energy |
+| Amplitudes | From the levels | Linear equations in orbitals turned at random; all ordered ones, both terms of $\langle IJ\Vert AB\rangle$ |
+| $\Gamma^{\mathrm{ns}}$ | Slope of $\tfrac12\sum t\langle IJ\Vert AB\rangle$ with respect to each single unique integral | Average over the eight permutations |
+| Dropped modes | Change of the coefficients outside the retained space | A linear equation in modes turned inside the retained and inside the dropped space, no difference of eigenvalues |
+
+Neither way contains [`RSP-EQ-021`](../formulation/gradients/correlated-gradients.md#rsp-eq-021) to [`RSP-EQ-025`](../formulation/gradients/correlated-gradients.md#rsp-eq-025). These, in the order of the design with the stream, canonical quartets and multiplicities, but without its use of scratch arrays, are a third calculation, which is compared with the results and stands for a program with few bits. In exact models operators on determinants give the amplitudes, the sum of the one- and the two-electron term of the reference, and the term of the amplitudes once more.
+All share the molecule, the numbers of the source files, the definitions of $\Omega$ and $\mathcal M$, and elimination.
+
+*Models.* 37: 33 exact ones in fractions and 4 with 200 digits, which is the working precision.
+
+| Case | Models |
+| --- | --- |
+| RHF: all active; core; residual; dropped mode | `rhf-2-2`; `rhf-core`; `rhf-residual`; `rhf-dropped`, `scf-rhf-dropped` |
+| One determinant in two forms, same molecule, equal numbers | `rhf-2-2` and `uhf-closed`; `rhf-residual` and `uhf-closed-residual`, not stationary; `rhf-core` and `rohf-closed`; `rhf-dropped` and `rohf-closed-dropped` |
+| The same at a residual, RHF and ROHF: other numbers | `rhf-residual`, `rohf-closed-residual` |
+| Unequal cores | `uhf-3-2-core` (columns), `uhf-unequal-cores`, `rohf-3-1-core` (columns), `rohf-unequal-cores` |
+| Different numbers of active pairs of alpha and beta, with doubles of opposite spins | `uhf-3-2-core`, `uhf-unequal-cores`, `uhf-residual`, `uhf-dropped`, `rohf-dropped`, `rohf-two-dropped`, `rohf-residual`, `rohf-dropped-residual`, `scf-uhf-dropped`, `scf-uhf-degenerate`, `scf-rohf-dropped` |
+| $N_{\alpha}\ne N_{\beta}$ with equal numbers of pairs | `uhf-3-2`, `rohf-unequal-cores`, `rohf-degenerate` |
+| Dropped modes | The nine models with `dropped` in the name and `scf-uhf-degenerate`; two modes in `rohf-two-dropped` and, equal ones, in `scf-uhf-degenerate` |
+| Equal active levels, occupied and virtual | `rohf-degenerate`, `scf-uhf-degenerate` |
+| Residual | `rhf-residual`, `uhf-closed-residual`, `uhf-residual`, `uhf-dropped`, `rohf-residual`, `rohf-dropped-residual`, `rohf-no-closed-residual`, `rohf-no-virtual-residual`, `rohf-closed-residual`, `rohf-all-frozen` |
+| Correlation without doubles, no stream | `rohf-singles-only`, `rohf-no-virtual-residual` |
+| One spin without active orbitals, electrons or virtual orbitals | `uhf-beta-frozen`; `uhf-no-beta`, `rohf-no-closed-residual`; `uhf-no-alpha-virtual`, `rohf-no-virtual` |
+| Everything frozen; no virtual orbital of either spin: all correlation parts exactly zero | `rhf-all-frozen`, `uhf-all-frozen`, `rohf-all-frozen`; `uhf-no-virtual`, `rohf-closed-no-virtual` |
+
+Quartets with equal shells and equal pairs occur in every molecule. The 17 other models of parts B and B2 are left out for the size of the file. They have other response matrices, other solutions of the iteration, residuals or sizes of the orbital spaces; the two with `other-fock` in the name also another reference term of the dropped modes. No model has equal levels of which one or both are frozen; the tests of [spaces](#tests-c) must make this case.
+
+*Who forms the budgets.* The file has, in units of $e$ and with the factor $64K$, all that follows from the numbers of a model:
+
+- `pair_density` and, for each term, `reference` and `correlation`, for the nuclear term `nuclear_scale`: the first two rows of the [budgets](#budgets-c), for given matrices and amplitudes;
+- `pair_density_amplitudes` and, for the correlation terms, `binary32` and `wider` with the factors `solution`: what is added if $D$, $\Omega_{\mathrm c}$, $\mathcal M_{\mathrm c}$ and $t$ are computed. The budget is then $e\,x+e\,x'+w\,\delta z$, with $\delta z$ of [part B](#oracle-b).
+
+The budgets are absolute and have no further term. Where a scale is zero, the number is exactly zero on both sides. The C++ test forms $\sigma$, $\max\lvert\hat z\rvert$ and $\delta z$, the sums of two budgets for one determinant in two forms, the sums over the nuclei for the sum of the forces and over the ten terms for the total, and everything for molecules, for random weights and for the kernels with their $\delta I$.
+
+*Checks of the program.*
+
+- The two ways agree to 180 digits, absolute below 1 and relative above. The third calculation gives equal fractions in exact models, and it covers for every pair of shells the whole square of $\lambda,\kappa$, also the elements that no quartet reads. The amplitudes give $D^{(0)}$ of the source, by determinants, in exact models. $\Omega_{\mathrm c}$ and $\mathcal M_{\mathrm c}$, differences of numbers of the source, are formed again from $\Theta$, $D$ and $G[D]$.
+- In the two models with equal levels each of the four pairs of orbitals is turned by an angle of its own. The amplitudes turned along are those of the turned orbitals, and no result changes; with the amplitudes of the file $\Gamma^{\mathrm{ns}}$ changes.
+- The structure of the derivative blocks for every order of the functions; the nuclear term against differences of the repulsion energy; the sum of each term over the nuclei; a term is zero exactly where its scale is; the written total against the ten written terms; the purpose of each model; no name of a model in both source files.
+- For decimals a repetition with 240 digits from the same inputs. It uses at most $3\cdot10^{-44}$ of what is allowed, $10^{-3}$ of the budgets at 512 bits. It says nothing about the digits of the inputs.
+- Every scale as it is written, that of the nuclear term included, against a second derivation, over ordered integrals and over unordered pairs of nuclei, with its own reading of the source, in binary64: $6\cdot10^{-6}$ of the scale and, but for the nuclear term, $10^{-9}$ of the largest one of its list and $10^{-30}$, as in part B.
+- The third calculation with 24 and 53 bits, every input rounded once, uses at most $5.9\cdot10^{-3}$ of a budget with either. This holds for $F^{\sigma}$ from the file and for $F^{\sigma}$ formed with the same bits.
+- $D$, $\Omega_{\mathrm c}$, $\mathcal M_{\mathrm c}$ and $t$ moved by their own budgets with random signs stay inside the added scales: a test of their size, not of every error.
+
+`--check FILE --part contraction` forms molecules, amplitudes, $\Omega_{\mathrm c}$, $\mathcal M_{\mathrm c}$ and all scales again and requires the same text, repeats the way with single places and the third calculation from the numbers of the file, and evaluates the relations. It compares the results of exact models as fractions and those with 200 digits to 180 digits. `--compare` generates everything and compares the bytes; only this sees a change of the last 20 digits. Neither repeats what the checks of the two source files do.
+
+*Differences of energies*, `--part contraction --differences`, no fixture. For the four models with decimals and **every** nuclear coordinate, $S$, $h$ and the integrals are moved along their derivatives and the orbitals optimized again at four points, 40 digits, step $10^{-10}$, fourth order. These energies contain neither $D$, $\Omega$, $\Gamma$ nor a contraction. The sum of the nine electronic terms agrees within $1.7\cdot10^{-28}$ hartree/bohr in all 48 cases; required are $10^{-26}$.
+With the step $10^{-8}$ of part B 13 of the 48 miss this limit, 11 of `scf-uhf-dropped` and 2 of `scf-rohf-dropped`, by up to $1.5\cdot10^{-20}$. The largest error is $1.5\cdot10^{-24}$ at $10^{-9}$ and $1.7\cdot10^{-28}$ at $10^{-10}$: truncation of the formula, whose error falls with the fourth power, for these larger derivatives. At $10^{-11}$ rounding takes over with $3.8\cdot10^{-28}$. The step was changed, not the limit.
+
+*Results of 2026-12-28.* 37 models, 900,036 bytes; equal bytes with one and with twelve processes and on two systems (Python 3.12 with mpmath 1.2.1, Python 3.14 with mpmath 1.3.0, there also with a German locale and another hash seed). The generation takes 45 to 58 s with one process and 8 to 9 s with twelve; the check 23 s with one process and 5 to 6 s with four; the energy differences 24 s with twelve. MahoQC's JSON reader accepts the file: 25,816 numbers as strings, each of which fits binary32 when a fraction is scaled, and 26,139 integers.
+A program of the author that uses the text of the format alone, no code of the verifier, reads the three files and forms $\Gamma^{\mathrm{ns}}$ from the amplitudes, all ten terms by full loops, the total and the scales of the model terms but those of the dropped modes. Every number agrees within 0.01 of a budget of binary64, every scale to its six digits.
+
+*Width of the budgets*, the largest component over the models. Given matrices: 0.63 hartree/bohr in binary32 and $1.2\cdot10^{-9}$ in binary64, both for the two-electron term of the reference in `rohf-two-dropped`. Computed matrices, $\sigma=0$: $2.6\cdot10^{7}$ in binary32, 0.049 in binary64, $4.2\cdot10^{-20}$ in binary128, $3.8\cdot10^{-63}$ with 256 and $3.3\cdot10^{-140}$ with 512 bits, for the overlap term of `rohf-unequal-cores`. These are the widths of $\Omega_{\mathrm c}$ in [part B2](#oracle-b2), summed over the elements.
+A component of the correlation terms that is set to zero leaves the budget for given matrices in binary32 in all 972 cases, that for computed ones in 182: 157 of 192 of the amplitude term, 22 of 300 of the one-electron, 3 of 204 of the overlap term, none of the separable term and the dropped modes. In binary64 all 972 leave it, the least by a factor of 7. The comparison with given matrices therefore carries the evidence for the contraction in every type, and that with computed ones in the wider types.
+
+*Faults.* 84 copies of the program with one fault each, planted by the author, are all found, 76 by the generation and 8 by `--check` of the unchanged program: seven in writing and precision, and one that changes a scale by $10^{-7}$ of itself. An 85th change, the average over four in place of eight permutations, is no fault, since the exchange of both pairs changes nothing.
+The judge planted 34 more in the new and changed controls: 33 are found, all by the generation, among them five in the map, the second dropped mode left out, an element of the stream lost that no quartet reads, and four in the scale of the nuclear term. Not found is an input with eight bits less in the test with few bits: its error stays inside the factor $64K$.
+Of ten faults planted for the differences of energies eight are found. The two others give a derivative block to the wrong nucleus. The energies move along the same added derivatives, so that this experiment **cannot** see the map; the two ways and the program of the author test it.
+In eight models each kind of member was replaced by another JSON type, another spelling, sign or digit, a shorter, longer or reversed list, every third of these changes in six models, every 25th and 40th in two large ones: 12,272 records, all refused.
+
+*Not visible to it:* a common error in the definitions, in the reading of the budgets or in the molecule that both ways use; the values of the derivative kernels and their layout in a block; screening, memory, errors, warnings and diagnostics; bit equality with M5; larger models; the torque, since these molecules have no invariance under rotations; four shells on four different nuclei.
+
+<a id="oracle-c-review"></a>
+*Review and judgement, 2026-12-28.* Before reading the program the reviewer calculated three models in fractions with a program of its own from the equations, then all 32 exact ones of that version, and found every element of $\Gamma^{\mathrm{ns}}$ and every component equal. It found no wrong number, but: a wrong map that all models passed; no second derivation of the nuclear scale; elements of the stream outside the canonical quartets without a control; comparisons called exact that were made after conversion to decimals; inputs that were rounded more than once in the test with few bits; no equal levels; statements of the texts that were wrong or too strong.
+The judge confirmed these and closed them: other maps in the molecules with four nuclei, `rohf-degenerate` and `scf-uhf-degenerate` with a new molecule, and the controls above. Changed in the fixture are the maps of two molecules and with them all terms and their scales of the three models that use them; the pair densities and the other 32 models keep their numbers. No factor and no tolerance changed. The program of the reviewer reproduces all 33 exact models of the final file.
 
 The contraction is therefore written over a source of blocks: production gives it the kernels of `integrals`, the test the blocks of the fixture, before the addition over places, so that the map and the order of the additions of M5 are part of the test. This seam is private; the bit comparison with M5 is made through it.
 
@@ -1333,6 +1410,16 @@ The contraction is therefore written over a source of blocks: production gives i
 ### Budgets of part C
 
 $\lvert w\rvert$ is the sum of the magnitudes of the products that form a weight, its multiplicity included. $\lvert I\rvert$ is the magnitude of a derivative integral for **one place** of a function or one operator center, and sums run over the places, not over nuclear derivatives in which they may have cancelled. For the nuclear repulsion the absolute pair contributions of [`GRD-EQ-001`](../formulation/gradients/hartree-fock-gradients.md#grd-eq-001) take the place of these products, in the test of the components and in that of the sum, where each end of a pair counts. Propagation as in [part B](#budgets-b); inputs from the fixture are rounded once. $64Ke$ is the empirical scale of the parts before, no bound for the uncompensated additions of the loop.
+
+<a id="scales-c"></a>
+*Reading of the first two rows,* fixed on 2026-12-28 before the C++ code. The [verifier](#oracle-c) and a test that forms the scales itself use the same one.
+
+- Every factor of a product enters with its magnitude. A total over the spins enters with the sum of the magnitudes of both, $\lvert P^{\alpha}\rvert+\lvert P^{\beta}\rvert$ and not $\lvert P^{\alpha}+P^{\beta}\rvert$, likewise $D$: a sum that cancels would leave a budget of zero where rounding is not zero. $T$ and $V$ count apart. Derivative blocks of the fixture are exact.
+- Two-electron weights: $\tfrac12\lvert P_{\mu\nu}\rvert\lvert P_{\lambda\kappa}\rvert+\tfrac14\sum_{\sigma}(\lvert P^{\sigma}_{\mu\lambda}\rvert\lvert P^{\sigma}_{\nu\kappa}\rvert+\lvert P^{\sigma}_{\mu\kappa}\rvert\lvert P^{\sigma}_{\nu\lambda}\rvert)$ for the reference, with $\lvert P\rvert$ as above; all products of [`RSP-EQ-021`](../formulation/gradients/correlated-gradients.md#rsp-eq-021) with one $D$ for the separable part; those of [`RSP-EQ-022`](../formulation/gradients/correlated-gradients.md#rsp-eq-022) or [`RSP-EQ-023`](../formulation/gradients/correlated-gradients.md#rsp-eq-023) for the rest, with $2\lvert t_{ij}^{ab}\rvert+\lvert t_{ij}^{ba}\rvert$ for $\tilde t$.
+- Overlap term: $\sum_{\sigma}(\lvert P^{\sigma}\rvert\lvert F^{\sigma}\rvert)\lvert P^{\sigma}\rvert$ for the reference, products of matrices of one spin; $\lvert\Omega_{\mathrm c}\rvert$ for the correlation part.
+- Dropped modes, by the rules of [part B](#scales-b), from left to right, with the error $e\lvert x\rvert$ for $\mathbf u$, $s$, $F$, $P$ and $\mathcal M_{\mathrm c}$: $n=\sum_{\sigma}((\mathbf u_{j'}^{T}F^{\sigma})P^{\sigma})\mathbf u_j$ or $(\mathbf u_{j'}^{T}\mathcal M_{\mathrm c})\mathbf u_j$; $b=s_j-s_{j'}$ with $\delta b=e(\lvert s_j\rvert+\lvert s_{j'}\rvert)$; $q=n/b$; $N=(\mathbf u_{j'}^{T}S^{(A\iota)})\mathbf u_j$; the sum of $qN$, twice this for the reference. In the first product of $N$ the sum of the magnitudes of the places takes the place of $\lvert S^{(A\iota)}\rvert$. This propagated error replaces the sum $\sum\lvert w\rvert\lvert I\rvert$ for this term. The scales of the fixture are formed with $e=2^{-23}$ for all types, a choice; with a smaller $e$ they are smaller by at most $1.2\cdot10^{-7}$ of themselves.
+- Computed matrices: $\delta D$, $\delta\Omega_{\mathrm c}$, $\delta\mathcal M_{\mathrm c}$ of parts B and B2 and $\delta t=64Ke(L/\gamma)M/\lvert\Delta\rvert$ of [part A](#tests-a) in place of the matrix in the same sums; for the dropped modes $(\lvert\mathbf u_{j'}\rvert^{T}\delta\mathcal M_{\mathrm c})\lvert\mathbf u_j\rvert/(\lvert b\rvert-\delta b)$ times $\lvert N\rvert$.
+- $F^{\sigma}$ is an input of these rows. The rounding of an $F^{\sigma}$ that the loop forms itself from $h$, the integrals and $P^{\sigma}$, as M5 does with compensated sums, is **outside** these budgets. Measured on the models with plain sums, 24 and 53 bits: the overlap term of the reference then uses at most $4.5\cdot10^{-3}$ of its budget instead of $3.6\cdot10^{-3}$, the dropped modes $7\cdot10^{-4}$ instead of $5\cdot10^{-4}$, and the largest share of all terms stays $5.9\cdot10^{-3}$. This is no bound, since $\lvert F\rvert$ can be small where $h$ and the two-electron part cancel. Nothing is widened for it. If a result misses its budget with the formed $F^{\sigma}$ alone, the error of $F^{\sigma}$ against the file is shown first and the owner decides.
 
 | Comparison | Budget | Kind and reason |
 | --- | --- | --- |
@@ -1372,12 +1459,22 @@ $\lvert w\rvert$ is the sum of the magnitudes of the products that form a weight
 
 Retained rank, frozen sets and overlap of the occupied spaces are recorded at each point; a point with another set makes the case invalid, not passed. Cases above the [time target](README.md#test-run-time) carry the label `long`; the short run keeps one case for each reference.
 
+<a id="tests-c"></a>
 ### Tests of the gradient
 
+- *Fixture,* all [models](#oracle-c), through the private seam for the blocks, in **all** types:
+  - $\Gamma^{\mathrm{ns}}$ from the stream: for every pair of shells $\mathrm M\ge\mathrm N$ the **whole** block of `fill`, every $\lambda,\kappa$ up to $\mathrm M$, both orders and also behind $(\mathrm{MN})$; the elements that the file does not list follow from the symmetry. The test counts the elements it compared.
+  - *Given matrices, required in every type:* each of the ten terms and the total with the matrices and amplitudes of the files, each input rounded once to the type and not as a quotient of a rounded numerator and denominator. This is the test of the contraction; the budgets for computed matrices are too wide to replace it, in binary32 for most components.
+  - $F^{\sigma}$ once from the file and once formed by the loop, both against the same budget; the [rule](#scales-c) for a miss of the second alone holds.
+  - *Computed matrices:* the same with $D$, $\Omega_{\mathrm c}$, $\mathcal M_{\mathrm c}$ and $t$ of parts A, B and B2, in every type. The budget takes $\hat{\mathbf z}$ from the run, and as $\sigma$ its residual formed with guard digits, not the reported $s_z$. Evidence comes from the wider types.
+  - Where a scale is zero the result is exactly zero. A scale that is null means no correlation part or no stream; the reference terms are compared all the same.
+  - Equal levels: `rohf-degenerate` and `scf-uhf-degenerate` with the orbitals of each level turned, every level by another angle, and $t$ along; the same results, budgets formed by the test from the turned numbers.
+  - The three files are joined by the member `source` and the name.
+  - Given matrices are necessary, not sufficient. They show the contraction for these inputs. The inputs need the tests of parts A, B and B2 on the same files in the same type, the assembly needs the run with computed matrices, the energy differences and the kernels with the full loop.
 - *Each term alone,* on molecules in MPFR(512) for one case of each reference: the relaxed density with a one-electron operator that depends on $x$ through $h$ alone (the potential of a point charge that is moved), against differences of energies: the one-electron term is separated from all others. The charge acts on the electrons only; its interaction with the nuclei is left out of the energies. Points, formula and budget of the energy differences.
 - *Two separated systems* at 200 bohr, H2 and He, RHF; H and H2, high spin, MPFR(512): for each component the correlation part of the whole minus those of the parts equals the difference quotient, formula and budget as above, of the **correlation interaction energy** $\Delta E=\Delta(E_{\mathrm{rc}}-E_{\mathrm{HF}})$, whole minus parts. The size of both is recorded. An interaction energy is no limit for a force, and that of the determinants says nothing about dispersion.
 - *Invariance:* shifted and rotated input; the total rotates along. Permuted atoms and shells.
-- *Spaces:* degenerate levels turned inside a level; a core around a whole level; one spin without active orbitals; no virtual orbital; an empty stream.
+- *Spaces:* degenerate levels turned inside a level; a core around a whole level, and a frozen level of two equal ones turned inside, which the fixture does not have; one spin without active orbitals; no virtual orbital; an empty stream.
 - *Singular response:* OH and CH: the gradient with $\mathbf z+m\mathbf l$ minus the gradient with $\mathbf z$, for solutions of parts B and B2, equals $2m\,\mathbf l^{T}\mathbf g_x$ within the budgets $64Ke\sum\lvert w\rvert\lvert I\rvert$ of **both** contractions plus $2\lvert m\rvert\,\lVert\mathbf l\rVert_1$ times the error of $\mathbf g_x$; for displacements along the axis the projection is zero within that error. $\mathbf g_x$ comes from differences of the conditions in MPFR(512), points and formula as above, error $2\lvert\delta(h)-\delta(h/2)\rvert+10^{-100}$. The orbitals of the center are **not** converged again: they are projected on the retained space of the displaced point and orthonormalized symmetrically, which to first order is the change with $K=0$ of the [derivation](../derivations/gradients/correlated-gradients.md#rsp-eq-124).
 - *Inputs of the contraction.* Two values of `response_residual` on both sides of the gate of the torque, the weights unchanged: equal bits in every term, and the warning in one of them only; `reference` with its warnings unchanged. The calls of the overlap reduction after the SCF are counted: exactly one for response and contraction together. A reduction of another rank, a negative residual and a NaN: refused.
 - *Reference part:* `reference` of runs with a correlation part that is **not** zero against `hf_gradient`, diagnostics and warnings included, in all types, with and without a dropped mode, bit for bit.
@@ -1429,19 +1526,79 @@ Recorded for each run: requested and effective limits, $r$ of the last SCF row, 
 | Whole $\Omega$ added to the reference part; sign of $\Omega_{\mathrm c}$ | All frozen; energy differences |
 | Dropped modes from a second reduction with another cut; $s_z$ left out of the gate or taken into the diagnostics of `reference` | Inputs of the contraction |
 | Buffer or arrays counted without a stream; an inactive spin in the maximum | Planner and counting allocator |
-| Derivative block given to the wrong nucleus | Fixture, every component; energy differences. The sums of the forces do **not** see it |
+| Derivative block given to the wrong nucleus | Fixture, every component, with shells on three nuclei; energy differences of molecules. The sums of the forces do **not** see it |
 | Derivative of one place of an integral left out or used twice | Fixture; sums of the forces |
 | Correlation added into the accumulators of the reference | Bit comparison |
 | $\alpha\beta$ block read without exchange for $\beta\alpha$ | Fixture with $N_{\alpha}\ne N_{\beta}$ |
 | Array with one transformed index left out of the plan | Counting allocator |
 | $E_{\mathrm{raw}}$ returned as $E_{\mathrm{rc}}$ | Order test with turned orbitals: ratio of the errors as in part B. A threshold above the default does not loosen the SCF |
 
+<a id="visible-c"></a>
+*What the budgets can see.* Each row is one change of the equations in the order of the design, evaluated in binary64 on the 37 models with the inputs of the fixture. Its largest effect on a component of a term is divided by the budget of binary32, for given matrices, but for the last row. "Models" counts those in which a component exceeds its budget.
+For given matrices the count is the same in the wider types and the ratios are larger, by $2^{29}$ in binary64. For computed matrices this does not hold: their scales have a residual part and differ between binary32 and the wider types; the last row is with $\sigma=0$. No production code was run.
+
+| Change | Model with the largest ratio | Ratio, binary32 | Models |
+| --- | --- | ---: | ---: |
+| Opposite spins counted once: half of them, for RHF $t_{ij}^{ab}-t_{ij}^{ba}$ | `rohf-closed-dropped` | 2.6e3 | 24 |
+| $t$ for $\tilde t$ | `rhf-residual` | 436 | 4 |
+| $2t$ for $\tilde t$ | `rhf-dropped` | 1.7e3 | 5 |
+| One assignment of $\mu,\nu$, taken whole | `scf-uhf-degenerate` | 5.1e3 | 28 |
+| One assignment of $\mu,\nu$, the other left out | `scf-uhf-degenerate` | 5.0e3 | 30 |
+| $\lambda,\kappa$ not averaged | `rohf-closed-dropped` | 5.3e3 | 29 |
+| $D_{\mu\nu}P_{\lambda\kappa}$ for the mean of it and its image | `rohf-no-virtual` | 5.8e3 | 32 |
+| The image left out | `rohf-no-virtual` | 6.0e3 | 32 |
+| Exchange with the density of the other spin | `uhf-no-beta` | 3.0e3 | 22 |
+| Product of two $D$ added | `rohf-dropped-residual` | 776 | 32 |
+| Multiplicity without $[(\mathrm{MN})\ne(\mathrm{KL})]$ | `uhf-no-virtual` | 6.9e3 | 37 |
+| Multiplicity without $[\mathrm K\ne\mathrm L]$ | `uhf-no-virtual` | 2.1e4 | 37 |
+| Multiplicity without $[\mathrm M\ne\mathrm N]$ | `uhf-no-virtual` | 9.9e3 | 37 |
+| Multiplicity 2 for $(\mathrm{MNMN})$, $\mathrm M\ne\mathrm N$ | `uhf-no-virtual` | 3.5e3 | 37 |
+| Stream one shell behind | `scf-uhf-degenerate` | 9.1e3 | 30 |
+| Buffer of the last pair used again | `scf-uhf-degenerate` | 8.2e3 | 30 |
+| Place of $\kappa$ left out | `scf-rhf-dropped` | 4.7e3 | 37 |
+| Place of $\mu$ twice, that of $\nu$ left out | `scf-uhf-degenerate` | 5.9e3 | 37 |
+| Block of $\nu$ given to the nucleus of $\mu$ | `scf-uhf-degenerate` | 3.3e3 | 37 |
+| Blocks of $\lambda$ and $\kappa$ exchanged | `uhf-no-virtual` | 1.8e4 | 37 |
+| Nucleus of the shell with the index modulo two | `scf-rhf-dropped` | 3.6e4 | 4 |
+| The same modulo three | `scf-uhf-degenerate` | 1.7e4 | 1 |
+| The two one-electron blocks exchanged | `rohf-no-closed-residual` | 6.6e4 | 37 |
+| Operator center given to the next nucleus, correlation part | `rohf-degenerate` | 4.6e4 | 32 |
+| Operator centers left out, correlation part | `uhf-no-beta` | 3.2e4 | 32 |
+| $\alpha\beta$ block read as $\beta\alpha$ without exchange | `scf-uhf-degenerate` | 2.2e3 | 14 |
+| $D^{\alpha}$ and $D^{\beta}$ exchanged | `uhf-no-beta` | 3.0e3 | 22 |
+| Sign of $\Omega_{\mathrm c}$ | `rohf-no-closed-residual` | 6.6e4 | 32 |
+| Whole $\Omega$ in the reference part | `rohf-two-dropped` | 1.0e4 | 32 |
+| Factor 2 of M5 applied to $\mathcal M_{\mathrm c}$; $\mathcal M_{\mathrm c}$ transposed or projected | `scf-uhf-degenerate` | 2.2e3 | 10 |
+| Second dropped mode left out | `scf-uhf-degenerate` | 1.2e3 | 2 |
+| Occupied columns only in $\mathcal M_{\mathrm c}$, evaluated for RHF alone | `scf-rhf-dropped` | 932 | 2 |
+| $D^{(0)}$ or $D'$ for $D$, against the budget of computed matrices | `scf-rhf-dropped` | 6.0 | 4 (binary64: 32) |
+
+The correct formulas use less than 0.006 of a budget in the same evaluation. A last element $\lambda=\kappa$ of the block of `fill` that is zero for $\mathrm M>\mathrm N$ changes **no term** in any model, since no quartet reads it; the comparison of the whole square sees it in 26.
+
+<a id="needed-c"></a>
+*Models that the C++ test must not leave out*, in any type and with given matrices, because few or no others see the fault:
+
+| Fault | Seen by |
+| --- | --- |
+| $t$ for $\tilde t$ | `rhf-2-2`, `rhf-core`, `rhf-residual`, `scf-rhf-dropped`. In `rhf-dropped` there is one active hole, and then $\tilde t=t$ |
+| Occupied columns only in $\mathcal M_{\mathrm c}$ | `rhf-dropped`, `scf-rhf-dropped` (evaluated for RHF alone) |
+| Second dropped mode left out | `rohf-two-dropped`, `scf-uhf-degenerate` |
+| Other faults of $\mathcal M_{\mathrm c}$ | the ten models with a dropped mode |
+| Nucleus of a shell by its index modulo two; operator center of the fourth nucleus left out | `scf-rhf-dropped`, `scf-uhf-dropped`, `scf-uhf-degenerate`, `scf-rohf-dropped` |
+| Nucleus by the index modulo three, a fourth shell | `scf-uhf-degenerate` alone |
+| $\alpha\beta$ block read without exchange | the fourteen with $N_{\alpha}\ne N_{\beta}$ and doubles of opposite spins |
+| Doubles of beta alone left out | `uhf-no-alpha-virtual`, `rohf-no-virtual` |
+| Doubles of alpha alone left out although beta has electrons | `uhf-beta-frozen`, `rohf-3-1-core` |
+| Correlation part left out without a stream | `rohf-singles-only`, `rohf-no-virtual-residual` |
+| Shells of five and of six functions | `rohf-dropped`; `rohf-two-dropped`, each alone |
+| $D^{(0)}$ or $D'$ for $D$ in binary32, computed matrices | `uhf-no-beta`, `uhf-no-alpha-virtual`, `scf-rhf-dropped`, `scf-uhf-degenerate` |
+
 | Item before the code of part C | State |
 | --- | --- |
 | Notation, references | [Symbols](../formulation/notation.md#m10-contraction-notation), [bibliography](../references/bibliography.md#m10-gradient-references) |
 | Notes, derivation, formulation, IDs | [Notes](../notes/mp2/m10-mp2-gradients-notes.md#contraction-comparison), [derivation](../derivations/gradients/correlated-gradients.md), [formulation](../formulation/gradients/correlated-gradients.md), [registry](../provenance/equation-id-registry.tsv) |
 | Assumptions | [RSP-AS-001 to 007](../derivations/gradients/rohf-response.md#assumptions) |
-| Verification strategy, independent oracle | This part; the verifier is planned |
+| Verification strategy, independent oracle | This part; the [verifier](#oracle-c) with its fixture exists since 2026-12-28, reviewed and judged by AI agents. CTest `correlated-gradient-reference` runs its `--check` |
 | Review of the documents | By an AI agent, 2026-12-27; findings judged and entered by another. No human review |
 | Acceptance by the owner | Open |
 
