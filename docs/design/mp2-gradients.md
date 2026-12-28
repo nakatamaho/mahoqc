@@ -471,7 +471,7 @@ The function of `apps/common` returns $E_{\mathrm{raw}}$, $E_{\mathrm{rc}}$ and 
 <a id="density-matrices"></a>
 ## Density matrices (part D)
 
-Mathematics: [density matrices](../formulation/mp2/mp2-density-matrices.md). Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; not implemented. The definition as energy derivatives and the orders are [owner decisions](../notes/mp2/m10-mp2-gradients-notes.md#scope).
+Mathematics: [density matrices](../formulation/mp2/mp2-density-matrices.md). Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; not implemented. Its [verifier](../verification/mp2-gradients.md#oracle-d) with reference values exists since 2026-12-28. The definition as energy derivatives and the orders are [owner decisions](../notes/mp2/m10-mp2-gradients-notes.md#scope).
 
 `posthf::Mp2DensityMatrices<Real>` is made from the [common reference](#spin-reference), the kept amplitudes and, as plain matrices, $D^{(0)\sigma}$ and $D^{\sigma}$ in $C^{\sigma}$. `posthf` then depends on `rdm`; it still knows no type of `response_gradient`. The functions, names provisional:
 
@@ -500,7 +500,7 @@ For ROHF `density_two`, `relax` and `check_two` get the matrices $D^{(0)}$ and $
 The classes and their texts in `rdm` do not change except for the comment that names a state.
 
 **Filling.** For each block and each stored element the terms of [`MPG-EQ-016`](../formulation/mp2/mp2-density-matrices.md#mpg-eq-016) in the order written; amplitudes last. RHF: $t^{\alpha\alpha}$ from the bare block by one difference, $\beta\beta$ filled equal to $\alpha\alpha$. RHF and UHF use the active block of $t$, elements with a frozen index are not read.
-For ROHF $t$ was [reserved](#memory) over all occupied orbitals. It is turned one index after the other, each with the block of $U^{\sigma}$ of its spin and class: a fiber, all values of one index with the others fixed, is computed into one vector and written back. After one of two equal indices is turned the block is not antisymmetric for the moment; that is why it is stored in full. The vector is not counted, as no vector is.
+For ROHF $t$ was [reserved](#memory) over all occupied orbitals. It is turned one index after the other, in the order $i,j,a,b$ on which the [budgets](../verification/mp2-gradients.md#scales-d) rest, each with the block of $U^{\sigma}$ of its spin and class: a fiber, all values of one index with the others fixed, is computed into one vector and written back. After one of two equal indices is turned the block is not antisymmetric for the moment; that is why it is stored in full. The vector is not counted, as no vector is.
 
 <a id="density-frame"></a>
 **Frame.** All matrices over orbitals refer to the orbitals **that the same run writes**: `coefficients_spatial` for RHF and ROHF, `coefficients_alpha` and `coefficients_beta` for UHF. For ROHF they are therefore turned from the semicanonical to the common orbitals, and no file refers to orbitals that the output does not contain. $\gamma^{\sigma}_{\mathrm{AO}}=C\gamma^{\sigma}C^{T}$ with the coefficients of the file. In this frame a frozen orbital of ROHF is in general no single column.

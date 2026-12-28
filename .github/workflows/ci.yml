@@ -271,6 +271,7 @@ jobs:
             --require mp2-densities-fixture
             --require mp2-densities-limits
             --require mp2-densities-reference
+            --require mp2-density-matrices-reference
             --require mp2-density-memory
             --require mp2-pair-density
             --require mp2-densities-water-binary32

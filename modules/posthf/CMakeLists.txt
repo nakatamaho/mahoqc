@@ -99,6 +99,12 @@ if(Python3_Interpreter_FOUND)
         ${CMAKE_SOURCE_DIR}/tools/reference/mp2-gradient-oracle.py --check ${mp2_densities_fixture})
     set_tests_properties(mp2-densities-reference PROPERTIES LABELS "M10;posthf;oracle"
                          SKIP_RETURN_CODE 77)
+    # The density matrices of orders one and two and the packed files, calculated again.
+    add_test(NAME mp2-density-matrices-reference COMMAND Python3::Interpreter -B
+        ${CMAKE_SOURCE_DIR}/tools/reference/mp2-gradient-oracle.py --part matrices --jobs 4
+        --check ${CMAKE_CURRENT_SOURCE_DIR}/tests/data/mp2-density-matrices.json)
+    set_tests_properties(mp2-density-matrices-reference PROPERTIES LABELS "M10;posthf;oracle"
+                         SKIP_RETURN_CODE 77 PROCESSORS 4)
 endif()
 foreach(piece IN ITEMS reference rank)
     add_executable(test_posthf_${piece} tests/test_${piece}.cpp)

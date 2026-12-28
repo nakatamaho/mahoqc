@@ -11,79 +11,101 @@ for each part, with its method and the format of its fixture:
                               modules/response_gradient/tests/data/rohf-response.json
   mp2_gradient_contraction.py part C, contraction with derivative integrals, for models of parts B and B2, whose two
                               files it reads: modules/scf_gradient/tests/data/correlated-gradient.json
+  mp2_gradient_matrices.py    part D, density matrices of orders one and two, for models of the files of parts A, B, B2 and C,
+                              which it reads: modules/posthf/tests/data/mp2-density-matrices.json and four packed files beside it
 
-Usage, --part densities (default), response, rohf or contraction:
+Usage, --part densities (default), response, rohf, contraction or matrices:
   mp2-gradient-oracle.py --part PART > FILE     generate, --jobs N
   mp2-gradient-oracle.py --part PART --check FILE     inputs built again and compared, relations, metric,
                                           modes, and one way of the calculation again from the numbers in
                                           FILE, to 180 digits. Not the exact way, not the iterations, not
-                                          the repetition
+                                          the repetition. For matrices all three ways, the exact one too, and
+                                          the same text of every record
   mp2-gradient-oracle.py --part PART --compare FILE   generate everything again, compare the bytes
   mp2-gradient-oracle.py --part PART --model NAME     only this model; may be repeated. For inspection:
-                                          --check and --compare need a file with all models
+                                          --check and --compare need a file with all models. For matrices the
+                                          models that are written; with --differences all of parts A, B and B2
   mp2-gradient-oracle.py --part PART --differences    not for densities: the derivative of the energy against
-                                          differences of energies with 40 digits, and the orders of the raw
+                                          differences of energies with 40 digits, 60 for matrices, and the orders of the raw
                                           and the corrected energy; for rohf also the response matrix against
                                           second differences; for contraction the sum of the electronic terms
-                                          for every nuclear coordinate. Experiments without a fixture
+                                          for every nuclear coordinate; for matrices one- and two-electron
+                                          operators. Experiments without a fixture
+  mp2-gradient-oracle.py --part matrices --packed FOLDER > FILE     generate, and write the packed files into FOLDER;
+                                          --check and --compare read them beside FILE
 Exit status 77 if mpmath is missing. The bytes depend on basic arithmetic and square roots of mpmath only,
 which round correctly, and on SHA-256 for the random integers.
 """
 
 import argparse
 import importlib.util
+import os
 import sys
 
 
 def main():
     parser = argparse.ArgumentParser(description="Reference values of the MP2 gradients.")
-    parser.add_argument("--part", choices=("densities", "response", "rohf", "contraction"), default="densities",
-                        help="part A, B, B2 or C, default densities")
+    parser.add_argument("--part", choices=("densities", "response", "rohf", "contraction", "matrices"), default="densities",
+                        help="part A, B, B2, C or D, default densities")
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--check", metavar="FILE", help="check the numbers of a file, without the exact part and the iterations")
+    group.add_argument("--check", metavar="FILE", help="check the numbers of a file, without the iterations and, except for matrices, the exact part")
     group.add_argument("--compare", metavar="FILE", help="generate everything again and compare the bytes")
     group.add_argument("--differences", action="store_true", help="not for densities: derivative against differences of energies")
-    parser.add_argument("--model", action="append", metavar="NAME", help="make and check only this model, print its record")
+    parser.add_argument("--model", action="append", metavar="NAME", help="make and check only this model, print its record; for matrices one that is written")
     parser.add_argument("--jobs", type=int, default=1, help="processes, default 1")
+    parser.add_argument("--packed", metavar="FOLDER", help="for matrices: write the packed files into this folder")
     options = parser.parse_args()
     if options.jobs < 1:
         parser.error("--jobs must be at least 1")
     if options.model and (options.check is not None or options.compare is not None):
         parser.error("--model goes with neither --check nor --compare")
     if options.differences and options.part == "densities":
-        parser.error("--differences needs --part response, rohf or contraction")
+        parser.error("--differences needs --part response, rohf, contraction or matrices")
+    if options.packed is not None and (options.part != "matrices" or options.model or options.differences
+                                       or options.check is not None or options.compare is not None):
+        parser.error("--packed goes with the generation of all models of --part matrices")
     if importlib.util.find_spec("mpmath") is None:
         print("mp2-gradient-oracle: mpmath is missing", file=sys.stderr)
         return 77
-    if options.part == "densities":
-        import mp2_gradient_densities as part
-        names = [*part.exact_models(), *part.numerical_models()]
-    elif options.part == "response":
-        import mp2_gradient_response as part
-        names = list(part.scf_models() if options.differences else part.all_models())
-    elif options.part == "contraction":
-        import mp2_gradient_contraction as part
-        names = part.difference_models() if options.differences else list(part.all_models())
-    else:
-        import mp2_gradient_rohf as part
-        names = part.difference_models() if options.differences else list(part.all_models())
-    for name in options.model or ():
-        if name not in names:
-            parser.error(f"no model {name}; there are {', '.join(names)}")
+    from mp2_gradient_densities import Fault
     try:
+        # the names of the models of part D stand in the files of the other parts, which can be missing or malformed
+        if options.part == "densities":
+            import mp2_gradient_densities as part
+            names = [*part.exact_models(), *part.numerical_models()]
+        elif options.part == "response":
+            import mp2_gradient_response as part
+            names = list(part.scf_models() if options.differences else part.all_models())
+        elif options.part == "contraction":
+            import mp2_gradient_contraction as part
+            names = part.difference_models() if options.differences else list(part.all_models())
+        elif options.part == "matrices":
+            import mp2_gradient_matrices as part
+            names = part.model_names(options.differences)
+        else:
+            import mp2_gradient_rohf as part
+            names = part.difference_models() if options.differences else list(part.all_models())
+        for name in options.model or ():
+            if name not in names:
+                parser.error(f"no model {name}; there are {', '.join(names)}")
         if options.check is not None:
             part.check(options.check, options.jobs)
         elif options.differences:
             part.differences(options.jobs, options.model)
         else:
-            text = part.text_of(part.generate(options.jobs, options.model))
+            content = part.generate(options.jobs, options.model)
+            text = part.text_of(content)
             if options.compare is not None:
                 with open(options.compare, encoding="utf-8", newline="") as file:
                     part.require(file.read() == text, "the file differs from what is generated")
+                if options.part == "matrices":
+                    part.compare_packed(content, os.path.dirname(options.compare))
                 print("mp2-gradient-oracle: equal bytes")
             else:
+                if options.packed is not None:
+                    part.write_packed(content, options.packed)
                 sys.stdout.write(text)
-    except (part.Fault, OSError, UnicodeDecodeError) as error:
+    except (Fault, OSError, UnicodeDecodeError) as error:
         print(f"mp2-gradient-oracle: {error}", file=sys.stderr)
         return 1
     return 0
