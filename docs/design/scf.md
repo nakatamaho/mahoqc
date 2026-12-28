@@ -643,6 +643,8 @@ The cap of 200 was decided earlier (see [Input document](#input-document)).
 On 2026-12-28 the owner raised the limit of the DIIS history from 8 to
 [30 pairs in types with more than 53 bits](#diis-length); binary32 and binary64 keep 8 and all their bits.
 The gate below which the 30 pairs hold narrows this decision. Claude Opus 5.6, which directs the work, proposed it after the review, and the judge of the change added it
-after [measurements](../verification/scf.md#diis-gate); acceptance by the owner is open.
+after [measurements](../verification/scf.md#diis-gate). The owner accepted it on
+2026-12-29, with the [one case](../verification/scf.md#diis-gate) of the
+measurements that no longer converges.
 Verification choices and precision budgets are recorded in the
 [verification decisions](../verification/scf.md#proposed-decisions).
