@@ -335,6 +335,7 @@ jobs:
             --require response-module-boundaries
             --require response-reference
             --require rohf-response-reference
+            --require correlated-gradient-reference
             --require response-water-binary32
             --require response-ammonia-binary32
             --require response-oh-binary32
