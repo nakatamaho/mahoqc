@@ -110,6 +110,7 @@ add_subdirectory(modules/gausslet)
 add_subdirectory(modules/gausslet_product)
 add_subdirectory(modules/integrals)
 add_subdirectory(modules/scf)
+add_subdirectory(modules/gausslet_scf)
 add_subdirectory(modules/symmetry)
 add_subdirectory(modules/optimization)
 add_subdirectory(modules/frequencies)
@@ -733,6 +734,97 @@ if(Python3_Interpreter_FOUND)
             endforeach()
         endforeach()
     endif()
+    # Closed-shell determinant in the product basis (G3, part A). `heavy` is long with
+    # sanitizers, `slow` in every Debug build.
+    add_test(NAME symbolic-gausslet-rhf
+             COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_gausslet_rhf.py)
+    set_tests_properties(symbolic-gausslet-rhf PROPERTIES LABELS symbolic SKIP_RETURN_CODE 77)
+    get_target_property(gausslet_scf_links mahoqc_gausslet_scf INTERFACE_LINK_LIBRARIES)
+    add_test(NAME gausslet-rhf-boundaries COMMAND Python3::Interpreter
+             ${CMAKE_SOURCE_DIR}/modules/gausslet_scf/tests/check_module_boundaries.py
+             ${CMAKE_SOURCE_DIR} ${gausslet_scf_links})
+    function(add_gausslet_rhf_test kind bits name)
+        set(minutes FALSE)
+        if(kind STREQUAL long OR (kind STREQUAL slow AND CMAKE_BUILD_TYPE STREQUAL Debug) OR
+           (kind STREQUAL heavy AND MAHOQC_ENABLE_SANITIZERS))
+            set(minutes TRUE)
+        endif()
+        if(minutes AND NOT MAHOQC_ENABLE_LONG_TESTS)
+            return()
+        endif()
+        set(data ${bits})
+        if(bits EQUAL 24)
+            set(data 53)
+        endif()
+        set(name gausslet-rhf-${bits}-${name})
+        add_test(NAME ${name} COMMAND Python3::Interpreter
+                 ${CMAKE_SOURCE_DIR}/tools/symbolic/determinant_gausslet.py
+                 $<TARGET_FILE:test_gausslet_scf> --precision ${bits}
+                 --line ${CMAKE_BINARY_DIR}/gausslet-line-${data}.txt
+                 --product $<TARGET_FILE:test_gausslet_product>
+                 --complete $<TARGET_FILE:test_gausslet_complete>
+                 --records ${CMAKE_BINARY_DIR} --groups ${ARGN})
+        set_tests_properties(${name} PROPERTIES FIXTURES_REQUIRED gausslet_line_${data})
+        if(minutes)
+            set_tests_properties(${name} PROPERTIES LABELS long TIMEOUT 1800)
+        endif()
+        if(MAHOQC_ENABLE_SANITIZERS) # as for the product basis
+            set_tests_properties(${name} PROPERTIES ENVIRONMENT ASAN_OPTIONS=malloc_context_size=1)
+        endif()
+    endfunction()
+    foreach(bits ${gausslet_precisions})
+        set(declared default) # D4, declared factors
+        set(prepared heavy)   # D1 and D2, factors of production
+        if(bits EQUAL 53)
+            set(prepared slow)
+        elseif(bits GREATER 53)
+            set(declared long)
+            set(prepared long)
+        endif()
+        foreach(group values derivative fields spin)
+            add_gausslet_rhf_test(${declared} ${bits} ${group}-d4 ${group}:D4)
+        endforeach()
+        add_gausslet_rhf_test(${declared} ${bits} tiny tiny)
+        add_gausslet_rhf_test(${declared} ${bits} rounding edge scales counts hidden)
+        add_gausslet_rhf_test(${declared} ${bits} sums norms below defects products)
+        add_gausslet_rhf_test(${declared} ${bits} nuclei near nuclei)
+        add_gausslet_rhf_test(${declared} ${bits} refusals refusals early)
+        # With sanitizers MPFR runs on declared factors only, as in part B of the product basis.
+        if(NOT (bits EQUAL 256 AND MAHOQC_ENABLE_SANITIZERS))
+            add_gausslet_rhf_test(${declared} ${bits} unprepared unprepared)
+            add_gausslet_rhf_test(${prepared} ${bits} values-d1 values:D1)
+            foreach(group values derivative fields)
+                add_gausslet_rhf_test(${prepared} ${bits} ${group}-d2 ${group}:D2)
+            endforeach()
+            if(bits LESS 113) # the wide types repeat neither the elements of V nor D1 elsewhere
+                foreach(test derivative:D1 fields:D1 spin:D1 spin:D2)
+                    string(REPLACE ":" "-" name ${test})
+                    string(TOLOWER ${name} name)
+                    add_gausslet_rhf_test(${prepared} ${bits} ${name} ${test})
+                endforeach()
+            endif()
+        endif()
+    endforeach()
+    # Neutral hydrogen in full size. With sanitizers the preparation takes most of the time and
+    # is divided: each process forms the factors of every fourth term, `control` joins them.
+    foreach(strength 0.35 0.28)
+        string(REPLACE "0." "0" size ${strength})
+        if(MAHOQC_ENABLE_SANITIZERS AND MAHOQC_ENABLE_LONG_TESTS)
+            foreach(piece 0 1 2 3)
+                add_gausslet_rhf_test(long 53 piece-${size}-${piece} piece:${strength}:${piece}:4)
+                set_tests_properties(gausslet-rhf-53-piece-${size}-${piece} PROPERTIES
+                                     FIXTURES_SETUP gausslet_rhf_pieces_${size} COST 1000)
+            endforeach()
+            add_gausslet_rhf_test(long 53 control-${size} control:${strength}:4)
+            set_tests_properties(gausslet-rhf-53-control-${size} PROPERTIES FIXTURES_REQUIRED
+                                 "gausslet_line_53;gausslet_rhf_pieces_${size}")
+        elseif(NOT MAHOQC_ENABLE_SANITIZERS)
+            add_gausslet_rhf_test(long 53 control-${size} control:${strength})
+            if(MAHOQC_ENABLE_BINARY128 AND CMAKE_BUILD_TYPE STREQUAL Release)
+                add_gausslet_rhf_test(long 53 complete-${size} complete:${strength})
+            endif()
+        endif()
+    endforeach()
     set(gausslet_line ${CMAKE_SOURCE_DIR}/tools/symbolic/orthogonalize_gausslet.py
         ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/isolators.json
         $<TARGET_FILE:test_gausslet_line> --precisions)

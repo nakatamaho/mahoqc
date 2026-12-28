@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Exact checks of the closed-shell Hartree-Fock equations in the product basis of
-gausslets (G3, proposed).
+gausslets (G3).
 
 Derivation: docs/derivations/gausslet/gausslet-rhf.md.
 

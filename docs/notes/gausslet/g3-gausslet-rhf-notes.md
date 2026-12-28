@@ -169,3 +169,9 @@ The owner accepted the documents with these nine decisions, all as recommended.
 7. **One joint row for the finer integrals.** Their steps cannot be refined alone through the interface of G1. The owner approved a departure from the frozen rule "one at a time" for this row: the net change with a [finer preparation](../../verification/gausslet-rhf.md#steps), about 8 hours of processor time. "Rest" therefore means: small when all of this is refined together; cancellation inside is possible. Not taken: a test evaluator that changes only the steps, which is new code with its own verification, and leaving "rest" unresolved.
 8. Exit criteria 6 and 8 as for G0 to G2: registered checks in place of regression cases, no manual page, because G3 has no executable.
 9. The relaxation enters the diagonal share as an estimate, not as a bound, with the limit of 0.04 mEh above which work stops ([plan](../../verification/gausslet-rhf.md#relaxation)).
+
+**Part A**, the same day, all as recommended:
+
+1. The fields for the rounding are withheld by the stricter [rule](../../design/gausslet-rhf.md#rounding): loss by underflow compared with the energy and the residual, and no field for nuclei nearer than the limit of the arithmetic.
+2. The small sets D1 and D2 do not run with MPFR-256 and sanitizers together, as in part B of G2.
+3. In binary64 the tests of D1 and D2 are `long` in Debug builds and default in Release.

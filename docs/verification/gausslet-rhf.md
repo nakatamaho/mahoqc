@@ -1,6 +1,6 @@
 # Verification of G3: closed-shell Hartree–Fock in the product basis
 
-Plan of 2026-12-28, accepted by the owner the same day ([owner decisions](../notes/gausslet/g3-gausslet-rhf-notes.md#owner-decisions)); nothing is implemented or verified. Numbers marked *prototype* come from [private programs](../notes/gausslet/g3-gausslet-rhf-notes.md#prototype) and are planning data.
+Plan of 2026-12-28, accepted by the owner the same day ([owner decisions](../notes/gausslet/g3-gausslet-rhf-notes.md#owner-decisions)). Part A is implemented, tested, reviewed and corrected ([record](#part-a-record)); nothing of B to E is implemented. Numbers marked *prototype* come from [private programs](../notes/gausslet/g3-gausslet-rhf-notes.md#prototype) and are planning data.
 [Formulation](../formulation/gausslet/gausslet-rhf.md), [derivations](../derivations/gausslet/gausslet-rhf.md),
 [design](../design/gausslet-rhf.md). The operators are covered by the [record of G2](gausslet-product.md).
 
@@ -8,7 +8,7 @@ Plan of 2026-12-28, accepted by the owner the same day ([owner decisions](../not
 
 **Source fidelity.** New since G2 are the remarks on relaxation and false states and the published energies of the four systems ([sources](../notes/gausslet/g3-gausslet-rhf-notes.md#sources-read)). A second reader compares them in part C.
 
-**Mathematics.** The [symbolic program](../../tools/symbolic/verify_gausslet_rhf.py) checks the exact steps; its header names what it does not prove. It passes, but is not registered yet (part A).
+**Mathematics.** The [symbolic program](../../tools/symbolic/verify_gausslet_rhf.py) checks the exact steps; its header names what it does not prove. It is registered with CTest since part A.
 
 **Implementation.** By the oracles, invariances and mutations below.
 
@@ -258,3 +258,126 @@ Each part is implemented, reviewed, recorded and committed alone; only its own t
 
 Order: A, B, then C and D in any order, then E. No share is formed before E. The [exit criteria](../../ROADMAP.md#exit-criteria) 6 and 8 are treated as for G0 to G2 ([owner decision](../notes/gausslet/g3-gausslet-rhf-notes.md#owner-decisions)).
 In the CI run the default tests and, in the job `long`, the tests in binary64 that need no wide type. Part D and the finer preparation need binary128 and Release and run on the development host only, as part C of G2.
+
+<a id="part-a-record"></a>
+## Part A record
+
+2026-12-28, AI assistance: Pi, Claude Opus 5.6 (implementation). Two reviews by Pi, GPT 6.3 Astra and two judgements with corrections by Pi, Claude Opus 5.6 [followed](#a-review); no human has reviewed it, and the CI has not run it. The [probe](../../modules/gausslet_scf/tests/test_determinant.cpp) prints numbers of production only; the [checker](../../tools/symbolic/determinant_gausslet.py) owns all expected values. No limit of the plan and no header of G1, G2 or `scf` was changed.
+
+**Groups.** D1, D2 and D4 have $3\times4\times5$ functions; random orthonormal orbitals, $n_o=1,2,3$, seed 20261228.
+
+| Group | Content | Sets |
+| --- | --- | --- |
+| `values` | $F_Cx$ on the orbitals and, by `MeanField`, on two more vectors; energy parts; $\epsilon_{ab}$, residual and its norm; both rounding fields; the energy with the one-body term must differ; every bit again from the images of the operators of G2, in the order of the [sums](../design/gausslet-rhf.md#rounding) | D1, D2, D4 |
+| `derivative` | five-point rule in integers: every element for $n_o=1,2$, 20 random elements for each of three orbitals | D1, D2, D4; wide types D2, D4 |
+| `fields` | the six fields again from the records, also for two orbitals that are not orthonormal; for D4 three sets of arrays that differ by known errors | the same |
+| `spin` | sign of every element of $\mathcal V$; $x\cdot(J-K)x$ against the sum of squares of [`GRH-EQ-105`](../derivations/gausslet/gausslet-rhf.md#grh-eq-105); $Jc=Kc$ in every bit | the same; wide types D4 |
+| `tiny` | D5 | declared arrays |
+| `rounding` | one function with a single number near the end of the range; an attraction that vanishes beside a nuclear repulsion, and beside a kinetic energy; counts, ranges and conditions on made-up numbers; the row whose cancellation hides a residual | declared arrays |
+| `sums` | norm of one large and 12142 small elements; a norm below the normal numbers; defect of a column with 12143 small elements before and after a one, and of two columns; [compensated sums](../design/gausslet-rhf.md#compensated) with cancellation against exact ones | six and 12144 functions |
+| `nuclei` | two nuclei below, at and above the limit of the relative [distance](../design/gausslet-rhf.md#rounding); two that `system` refuses, and 59 in binary32, with the size of the largest allocation before the refusal (not counted with sanitizers) | six and 12144 functions |
+| `refusals` | 43 forbidden calls in binary64, each followed by an allowed one with unchanged results; 7 without an interaction; 7 for a view of $2^{60}$ rows and no column or a workspace of another plan, with the size of the largest allocation before the refusal (not counted with sanitizers) | six and 60 functions |
+| `unprepared` | factors of production without an interaction | six functions |
+| `control`, `complete` | [neutral H](#h-control) at both $\gamma$; $(cc\vert cc)$ with its complete integral | binary64 |
+| `boundaries` | includes and links | – |
+
+**Largest ratio to the limit**, all types and builds:
+
+| Compared | Ratio |
+| --- | --- |
+| $F_Cc_a$; Coulomb and exchange operator; $h+2J-K$ | 0.075; 0.085 and 0.082; 0.071 |
+| Energy; its parts | 0.013; 0.032 |
+| $\epsilon_{ab}$; elements of the residual | 0.028; 0.032 |
+| Error of the energy and of the residual against the fields `rounding` | 0.021; 0.014 |
+| Returned norm against the returned vectors | 0.20 |
+| Defect of the orbitals above the exact one, against its own bound | 0.73 |
+| Compensated sums against their bound | 0.38 |
+| Derivative of the energy | 0.075 |
+| Change by known errors against the fields of the arrays without `metric` | 0.018 |
+| $x\cdot(J-K)x$ against the sum of squares | 0.012 |
+
+The fields of the arrays and of the orthonormality, the latter with the exact defect, agree with the own formulas within $2^{-18}$, the rounding fields with the own positive form within 1 %, from above. No element of $\mathcal V$ of D1 and D2 is negative, so [GRH-AS-001](../derivations/gausslet/gausslet-rhf.md#grh-as-001) holds there; D4 has negative ones on purpose. The hidden residual is computed as 0 where 0.866 is exact; its field is 351.
+
+**Neutral H**, binary64, 95 terms:
+
+| $\gamma$ | $N$ | $E$, hartree | $E+\frac12$, mEh | $(cc\vert cc)$ by the rule, hartree | less the complete integral, mEh | $x\cdot(J-K)x$, ten vectors, hartree |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.35 | 15625 | −0.499969235626 | 0.030764 | 0.624945280742 | $9.1\times10^{-5}$ | 0.266 to 0.549 |
+| 0.28 | 35937 | −0.499992106970 | 0.007893 | 0.624986797406 | $1.0\times10^{-5}$ | 0.273 to 0.692 |
+
+$Jc=Kc$ in every bit, so the energy of the electron with itself is exactly zero. Both energies are above the floor and agree with [part A of G2](gausslet-product.md#part-a-record) (ratio 0.008). The difference from the complete integral has no uncertainty of its own.
+
+**Runs.** Development host with other load, private image with Ubuntu 26.04, GCC 15.2, Clang 21.1, Python 3.14, mpmath 1.3, SymPy 1.14; 16 tests at a time; final code after the second [corrections](#a-review). Selection: `gausslet-rhf-*`, `symbolic-gausslet-rhf` and the tests that prepare their line data. The first two builds ran at the same time, and so did the last two.
+
+| Build | Passed | Time, s | Longest tests of this part, s |
+| --- | --- | --- | --- |
+| Clang Release, binary32 and 64 | 39 of 39 | 23 | below 15 |
+| GCC Debug, binary32 and 64 | 31 of 31 | 25 | below 15 |
+| GCC Release, all types, `long` | 73 of 73 | 405 | 399, `256-values-d2`; `complete` 153 and 195; `control` 30 and 45 |
+| GCC Debug with sanitizers, all types, `long` | 74 of 74 | 452 | 309, `113-derivative-d2`; pieces of the control 224 to 287, `control` 48 and 76; `256-nuclei` 118 |
+
+*Costs.* The largest memory measured was 0.85 GiB (MPFR-256 with sanitizers), otherwise below 0.6 GiB. D1 and D2 are `long` with sanitizers, in binary64 in every Debug build (21 to 28 s, above the limit of 15 s).
+
+*Divided after the review:*
+
+- **Neutral H with sanitizers.** In one process it took 901 s, above the limit of 15 minutes, 780 of them for the preparation of the factors. Now four processes prepare every fourth term each and a fifth joins the arrays, both $\gamma$. For 0.35 the joined factors were compared once with those of one preparation: all elements agree in every bit, 9 error estimates differ by at most $5\times10^{-16}$, because the list of exponents enters them. The complete integral is registered only in Release with binary128.
+- **D5 with MPFR-256.** The time went into the exchange of numbers near $2^{-2^{30}}$ as text, in steps of 64 bits. The probe now takes such a power as one factor. The whole group runs in every type and build, 10 s in Release and 88 s with sanitizers, the loss of the exchange alone included.
+
+*Not run, by cost:*
+
+- D1 and D2 with MPFR-256 and sanitizers; D4 has the same logic there, as in [part B of G2](gausslet-product.md#part-b-record). Factors of **production** without an interaction (`unprepared`) are left out there too (468 s, 0.7 GiB for a refusal); `refusals` tests the same calls with declared arrays in every type and build.
+- The wide types leave out D1 for derivative and fields, and D1 and D2 for the elements of $\mathcal V$. So the signs there are tested in binary32 and 64 only.
+
+**Mutations.** 67 faults on scratch copies of the headers, one of them in the interaction of G2; Clang, binary32 and binary64. All are caught, two of them by the compiler and 61 in both types; an infinite defect, a defect without its error and too high a limit for near nuclei show in binary64 only, the range of the charges in binary32 only. The first failing checks:
+
+| Mutation | Failed check |
+| --- | --- |
+| Exchange with factor 2, $\frac12$ or the wrong sign, in the image; in the energy ($\frac12$, sign); in `MeanField` (2, sign) | $F_Cc_a$ and derivative; energy parts; exchange operator and $Jc=Kc$ |
+| Coulomb without the factor 2, in the image; in the energy; only the first orbital in `MeanField` | $F_Cc_a$ and derivative; energy parts; Coulomb operator |
+| Pair $a\ne b$ for one orbital only; counted once in the energy | $F_Cc_a$ and derivative; energy parts |
+| Weights on one side only | energy parts, D4 |
+| One-body term added to the energy | energy parts |
+| $N$ lost in the count; $2n_o$ lost in the count of the image; condition on the count relaxed; rule for underflow lost; its allowance zero | made-up numbers and size of the field; the same; made-up numbers; D5 and one function; the same |
+| Coulomb or exchange left out of the returned image, energy right | $F_Cc_a$ and derivative |
+| $\epsilon_{ab}$, $a\ne b$, left out of the residual; its indices exchanged | elements of the residual; bits of the residual |
+| Nuclear repulsion twice or not at all | energy, D2 and D4 |
+| Kinetic energy taken from $h$; pairs in another order | energy parts; bits of the image |
+| Fields: levels once; kinetic part of the metric lost; pairs once; density once; only diagonal $\epsilon_{aa}$; $n_o$ lost for the defect | that field, D4 |
+| Compensated sum: collected errors lost; error of the products lost; bound zero, or without its square; limit of the terms lost | norm and defect; the same; sums with cancellation; the same; made-up numbers |
+| Norm by a plain sum; the $-1$ after the sum; defect without its error; infinite defect accepted | norm; defect; defect; defect in binary64 |
+| Screen on the energy only, or on the residual only; loss of one action only; power of the largest coefficient; count for the nuclei lost | mixed scales; the same; made-up numbers; the same; the same |
+| Range $Nn_o<2^{30}$ lost; range of the charges lost; their allowance for one side only | made-up numbers |
+| `MeanField` allocates before it tests the orbitals; tests the workspace late | bytes before the refusal |
+| Rounding: error of the norm left out of the field; factors not absolute; exchange subtracted; products $c_b\epsilon_{ba}$ left out; norm of the first column only | size of the field |
+| Rule for near nuclei lost; its limit at the smallest normal number, or four times too high | near nuclei; the same; the same, in binary64 only |
+| Nuclei refused after the workspace; not refused before the rounding | bytes before the refusal; outcome |
+| Condition on the types of the defect or of `MeanField` lost | compiler |
+| Overlap with the orbitals, infinite orbitals, or an infinite energy accepted | refusals; the same; one function |
+
+The mutations of the plan for the small problem, the outcomes, restart, preconditioner and convergence belong to part B, those of shares and references to C to E.
+
+*Found while testing.* The first D5 did not lose anything in binary32, because its small numbers were too large for the elements of D4; they now follow from the range of the type. The missing test of an energy above the range was found by a mutation that survived. The library did not change after either.
+
+<a id="a-review"></a>
+*Review and judgement*, 2026-12-28. Pi, GPT 6.3 Astra reviewed the first version and rejected it. Pi, Claude Opus 5.6, the model of the implementer, judged the findings in another session and made the corrections. All seven were accepted. The faults of the norm, the screen and the defect were reproduced with the old library; the late allocation, the infinite defect and the ranges are shown by mutations that put the old code back; one finding concerned missing runs:
+
+- the plain norm of the residual was wrong by 4.6 times its field in binary32 (12144 elements); it is a compensated sum now, and its error is in the field;
+- a residual lost by underflow was reported as 0 with the field 0 beside a nuclear repulsion; the [screen](../design/gausslet-rhf.md#rounding) now protects the residual as well as the energy, which is stricter than the accepted design (accepted by the owner on 2026-12-28);
+- the defect of a column of 12144 numbers was 0 where $6.7\times10^{-13}$ is exact, and the checker used the returned defect as its own; now the sum begins with $-1$ in a compensated sum, the result is an upper value, and the checker owns the exact one;
+- `MeanField` allocated by the size of a view before it refused it;
+- the control of H with sanitizers and D5 with MPFR-256 had been left out without a division; both run now;
+- the defect alone could return an infinite number, and counts and allowances had no stated range.
+
+In the same search the count of the nuclear repulsion was found missing for many nuclei. Compared with the first version all numbers of `fock`, `field`, the energy field and the fields of the arrays are unchanged in every bit on D1, D2, D4 in binary32 and 64, but for: the norm (last bits), the residual field (at most 26 % larger on these small sets, the error of the norm), and the defect with its field.
+
+*Second look*, the same day. Pi, GPT 6.3 Astra checked the corrections and rejected them again (2 major and 3 minor findings). Pi, Claude Opus 5.6 judged this in a further session and accepted all five:
+
+- the defect alone accepted a preparation type narrower than the orbitals: in binary32 it gave $5.7\times10^{-14}$ for a binary64 column with the defect $1.9\times10^{-9}$. All public functions now have the same condition on the types, tested at compile time;
+- with MPFR two very near nuclei got a repulsion 12 % too large with a field of the energy of about $3.1\times10^{-76}$ times the computed repulsion; both fields are now [withheld](../design/gausslet-rhf.md#rounding), an arithmetic limit that no molecule reaches;
+- the relative error of the norm was promised also for a result below the normal numbers, where it is 0.29; the statement is corrected and tested;
+- 59 nuclei in binary32 were refused only after allocations; the repulsion is now formed first;
+- the record named the wrong model for the review.
+
+No limit of the plan changed in either round. The new conditions concern the range of the arithmetic, and the screen for underflow is stricter than the accepted design. On D1, D2, D4 and the row with a hidden residual all numbers of the second version are unchanged in every bit, in binary32 and 64. A last look by Pi, GPT 6.3 Astra ended with ACCEPT WITH MINOR CHANGES: statements, texts of the checker, and one distance now exactly at the limit in every type. The orchestrating agent, Claude Opus 5.6, entered them. No human has read the corrections.
+
+*Not covered:* the refusal of neutral H and any solution (part B); full systems in the wide types, and with sanitizers the complete integral.
