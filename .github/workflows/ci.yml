@@ -573,7 +573,9 @@ jobs:
     needs: mplapack
     if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.jobs != 'long')
     runs-on: ubuntu-26.04
-    # The suite takes 80 to 115 minutes, and half as long again on a slow runner.
+    # One test after another, the suite with sanitizers takes 135 to 180 minutes, depending on the runner.
+    # Three at a time: of the longest tests the largest needs 1.3 GiB, and the tightest time limit of a
+    # single test leaves a factor of two on a slow runner.
     timeout-minutes: 180
     strategy:
       fail-fast: false
@@ -1005,7 +1007,7 @@ jobs:
           --require cc-executable-results-mpfr-rohf
           ${{ matrix.own-tests }}
           $M3_REQUIRED_TESTS
-          build
+          build --parallel 3
         env:
           M3_REQUIRED_TESTS: *m3_base
 
