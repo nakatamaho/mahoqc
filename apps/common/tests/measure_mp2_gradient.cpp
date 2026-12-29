@@ -14,7 +14,9 @@
 //                         for y and, with its outcome, for the random vector; no threshold of the
 //                         production code is applied
 //             CASE is one of the energy differences or h2+X, H2 with UHF at X bohr beyond the
-//             distance where its solution leaves that of RHF
+//             distance where its solution leaves that of RHF, or path:FILE, a point of part E that
+//             tools/reference/mp2-path-calibration.py describes, with its energy and its gradient
+//             of 512 bits: see `described`
 //   types     errors in the binary types with the default thresholds
 //   gradient  all digits of the gradient with the default thresholds and 256 bits, and with those
 //             of the energy differences and 512 bits
@@ -45,7 +47,9 @@
 #include "mahoqc/core/numerical_context.hpp"
 
 #include <chrono>
+#include <fstream>
 #include <iostream>
+#include <sstream>
 
 namespace {
 using namespace mahoqc;
@@ -228,6 +232,12 @@ posthf::SpinReference<R64> by_hand(const Point<R64>& p,
 
 struct Reference {
     Matrix<Wide> gradient;
+    std::optional<Wide> energy{}; // of the determinant, hartree; tested if it is given
+    void check_energy(const scf::ScfResult<R64>& x) const {
+        check(!energy ||
+                  math::abs(Wide(convert<Wide>(x.total) - *energy)) < parse_decimal<Wide>("1e-9"),
+              "another state than the reference");
+    }
     template <RealScalar R> std::vector<Binary64> errors(const Matrix<R>& g) const {
         std::vector<Binary64> out;
         for (Index a = 0; a < g.columns(); ++a)
@@ -303,6 +313,7 @@ void accepted(const Recipe& recipe, Point<R64>& p, const Reference& reference, I
             auto o = p.options;
             o.orbital_gradient = label.asked_scf;
             p.result = solved(p, o);
+            reference.check_energy(p.result);
             auto with_limit = with<R64>(core);
             with_limit.response_threshold = label.asked_response;
             const Mp2GradientPoint<R64> point{p.gradient, o, p.reduction, nullptr, nullptr};
@@ -486,6 +497,7 @@ void below(const Recipe& recipe, Point<R64>& p, const Reference& reference, Inde
         o.energy_change = R64(1000);
         o.orbital_gradient = target;
         p.result = solved(p, o);
+        reference.check_energy(p.result);
         const R64 r = p.result.history.back().max_residual;
         contract(label("scf", "stopped", target, R64(0)), r, Multipliers::solved, R64(0), 0);
         contract(label("both", "stopped", target, target), r, Multipliers::changed, target, 0);
@@ -515,11 +527,60 @@ Reference reference_of(const Recipe& recipe, Index core, bool stretched) {
     return {run.gradient.total.clone()};
 }
 
-void noise(const Recipe& recipe, Index core, bool stretched) {
-    const Reference reference = reference_of(recipe, core, stretched);
+void noise(const Recipe& recipe, Index core, const Reference& reference) {
     Point<R64> p(recipe);
     accepted(recipe, p, reference, core);
     below(recipe, p, reference, core);
+}
+
+// A point given by a file: lines of a word and its values, positions in bohr.
+//   method M   open N   basis NAME   cutoff X (optional)   exchange 0|1   odd ALPHA BETA
+//   atom ELEMENT X Y Z (each)   energy E   gradient (all components, 512 bits)
+std::pair<Recipe, Reference> described(const std::string& file, const std::string& data) {
+    std::ifstream in(file);
+    Recipe r{"path", {}, {}, {}};
+    r.data = data;
+    Reference reference;
+    std::string line;
+    while (std::getline(in, line)) {
+        std::istringstream words(line);
+        std::string word, x;
+        words >> word;
+        if (word == "method") {
+            words >> x;
+            check(x == "rhf" || x == "uhf" || x == "rohf", "no method " + x);
+            r.method = x == "rhf" ? rhf : x == "uhf" ? uhf : rohf;
+        } else if (word == "open") {
+            words >> r.open;
+        } else if (word == "basis") {
+            words >> r.basis;
+        } else if (word == "cutoff") {
+            words >> r.cutoff;
+        } else if (word == "exchange") {
+            words >> r.exchange;
+        } else if (word == "odd") {
+            words >> r.odd.emplace()[0] >> (*r.odd)[1];
+        } else if (word == "atom") {
+            words >> r.elements.emplace_back();
+            for (std::string& d : r.positions.emplace_back())
+                words >> d;
+        } else if (word == "energy") {
+            words >> x;
+            reference.energy = parse_decimal<Wide>(x);
+        } else {
+            check(word == "gradient", "no word " + word);
+            reference.gradient = Matrix<Wide>(3, std::ssize(r.elements));
+            for (Index a = 0; a < std::ssize(r.elements); ++a)
+                for (Index d = 0; d < 3; ++d) {
+                    words >> x;
+                    reference.gradient(d, a) = parse_decimal<Wide>(x);
+                }
+        }
+        check(!words.fail(), "a value is missing: " + word);
+    }
+    check(!r.elements.empty() && r.odd && reference.energy && reference.gradient.columns() > 0,
+          "an incomplete point");
+    return {std::move(r), std::move(reference)};
 }
 
 // ---- types, symmetry, time ------------------------------------------------------------------
@@ -848,6 +909,12 @@ int main(int argc, char** argv) {
         }
         const bool stretched = name.starts_with("h2+");
         Recipe recipe;
+        if (mode == "noise" && name.starts_with("path:")) {
+            const auto [point, reference] = described(name.substr(5), data);
+            noise(point, core, reference);
+            std::cout << "end\n";
+            return 0;
+        }
         const bool symmetric = name.find(':') != std::string::npos;
         if (mode == "symmetry" || (mode == "matrices" && symmetric)) {
             recipe = with_symmetry(name, data);
@@ -868,7 +935,7 @@ int main(int argc, char** argv) {
             }
         }
         if (mode == "noise") {
-            noise(recipe, core, stretched);
+            noise(recipe, core, reference_of(recipe, core, stretched));
         } else if (mode == "spaces") {
             spaces(recipe, std::nullopt, core);
         } else if (mode.starts_with("spaces:")) {

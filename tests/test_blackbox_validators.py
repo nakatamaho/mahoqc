@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The validators of tools/blackbox without NumPy and without the program with which they compare.
 
-1. The judgement of compare-mp2-gradients.py with made-up numbers that meet every limit, then with one fault at a time
-   in what the programs gave: each is refused.
+1. The judgement of compare-mp2-gradients.py and of compare-mp2-frequencies.py with made-up numbers that meet every
+   limit, then with one fault at a time in what the programs gave: each is refused.
 2. No validator prints or stores the text of an exception that is not from this repository. Empty stand-ins take the
    place of the modules that are not there; no external program is imported or run.
 """
@@ -20,6 +20,7 @@ from unittest.mock import MagicMock, patch
 
 BLACKBOX = Path(__file__).resolve().parents[1] / 'tools' / 'blackbox'
 sys.path.insert(0, str(BLACKBOX))
+import frequency_judgement as second  # noqa: E402
 import gradient_judgement as plan  # noqa: E402
 from boundary import NotConverged, Refusal, reason  # noqa: E402
 
@@ -217,6 +218,105 @@ def judgement():
             assert status == wanted or place == 'judge' and status == 2, (error, place, status)
 
 
+def vibrations(case):
+    """Results of both programs for a Hessian with rows that differ; the wavenumbers are elements of it."""
+    n, count, step = 3 * len(case.atoms), second.modes(case), 2.0**-12
+    matrix = [[0.5 / (1 + abs(i - j)) + 0.01 * (i + j) for j in range(n)] for i in range(n)]
+
+    def spectrum(h):
+        return [1000 * h[i][i] for i in range(count)]
+
+    def point(i=0, sign=0):
+        return {'energies': [-75.0 + 1e-3 * i * sign, -75.1], 'gradients': [[1e-8 * j + sign * step * matrix[i][j] for j in range(n)]]}
+    points = {None: point()} | {(i, sign): point(i, sign) for i, sign in second.displaced(case)}
+    own = {'final': [-75.0, -75.1], 'energies': [-75.0, -75.1], 'max_force': 2.4e-7, 'step': step,
+           'hessian': [list(x) for x in matrix], 'wavenumbers': spectrum(matrix), 'points': points,
+           'spaces': {p: [0.999, 0.01] for p in points if p}, 'spectrum': spectrum}
+    return own, {k: [Ready(json.loads(json.dumps(x)) | {'again': 0, 'warnings': []}) for _ in range(3)] for k, x in points.items()}
+
+
+def every(change, points=None):
+    """A change of the external results of some points, with each setting."""
+    return lambda own, found: [change(f.value) for k, futures in found.items() if points is None or k in points for f in futures]
+
+
+def add(key, value, i=None):
+    def action(x):
+        values = x[key] if i is None else x[key][0]
+        values[1 if i is None else i] += value
+    return action
+
+
+def both(own, found):
+    """Another state at one point in both programs, with every setting."""
+    for x in (own['points'][1, 1], *(f.value for f in found[1, 1])):
+        x['energies'][0] += 0.15
+
+
+STATE_OFF = 1.1e-9
+VIBRATIONS = (
+    ('another state at the reference', every(add('energies', STATE_OFF), {None}), 'same state, hartree | setting 1, second order'),
+    ('another state at one point', every(add('energies', -STATE_OFF), {(2, -1)}), 'displaced points, hartree | setting 1, atom 0 z -1'),
+    ('another state at one point, last setting', lambda own, found: add('energies', 0.15, None)(found[1, 1][2].value),
+     'displaced points, hartree | setting 2, atom 0 y +1'),
+    ('another state at one point of both', both, 'second difference of energies, hartree/bohr^2 | MahoQC, atom 0 y'),
+    ('another final state of the optimization', lambda own, found: put(own['final'], 0, -74.85), 'optimization against the reference'),
+    ('other occupied orbitals at one point', lambda own, found: put(own['spaces'], (3, -1), [0.7, 0.01]), '1 - c, occupied spaces'),
+    ('other frozen orbitals at one point', lambda own, found: put(own['spaces'], (3, -1), [0.999, 0.71]), 'mu, frozen spaces'),
+    ('a Hessian that is not symmetric', lambda own, found: put(own['hessian'][4], 1, own['hessian'][4][1] + 0.1), 'not symmetric'),
+    ('another core', every(add('energies', 1.2e-3)), 'same state, hartree'),
+    ('another core in MahoQC', lambda own, found: put(own['energies'], 1, -75.1012), 'one geometry against the reference'),
+    ('MahoQC in another state at one point', lambda own, found: put(own['points'][1, 1]['energies'], 0, -74.85),
+     'at displaced points, hartree | setting 0, atom 0 y +1'),
+    ('a point not converged', lambda own, found: put(found[3, 1][1].value, 'failed', 'not converged'), 'atom 1 x +1, setting 1: external'),
+    ('a point not converged, last setting', lambda own, found: put(found[3, 1][2].value, 'failed', 'not converged'), 'not converged'),
+    ('no reference', lambda own, found: put(found[None][1].value, 'failed', 'KeyError'), 'reference, setting 1: external calculation, KeyError'),
+    ('a point missing', lambda own, found: found.pop((4, -1)), 'points'),
+    ('a short gradient', every(lambda x: x['gradients'][0].pop(), {(4, -1)}), 'finite numbers'),
+    ('NaN in a gradient', every(lambda x: put(x['gradients'][0], 2, NAN), {(4, -1)}), 'finite numbers'),
+    # An element of the diagonal follows its two points, one beside it with half of the change.
+    ('one element of the external Hessian', every(add('gradients', 2.2 * 1.1e-7 * 2.0**-12, 3), {(3, 1)}), 'atom 1 x, atom 1 x'),
+    ('one element of the Hessian of MahoQC', lambda own, found: [put(own['hessian'][i], 5 - i, own['hessian'][i][5 - i] + 1.1e-7) for i in (1, 4)],
+     'atom 0 y, atom 1 y'),
+    ('a Hessian of MahoQC cut', lambda own, found: own['hessian'][5].pop(), 'finite numbers'),
+    ('a wavenumber', lambda own, found: put(own['wavenumbers'], 0, own['wavenumbers'][0] - 0.011), 'wavenumber, cm^-1 | 0'),
+    ('a wavenumber missing', lambda own, found: own['wavenumbers'].pop(), 'finite numbers'),
+    ('another step', lambda own, found: put(own, 'step', own['step'] * (1 + 1e-6)), 'element of the Hessian'),
+    ('a force at the optimized geometry', every(add('gradients', 2.6e-7, 4), {None}), 'optimized geometry, hartree/bohr | atom 1 y'),
+    ('a change from the first setting of the plan', lambda own, found: add('gradients', 3e-8 * 2.0**-12, 0)(found[0, 1][0].value),
+     'tightening, plan, setting 0 to 1 | Hessian'),
+    ('a change to the setting added', lambda own, found: add('gradients', 3e-8 * 2.0**-12, 0)(found[0, 1][2].value),
+     'tightening, additional, setting 1 to 2 | Hessian'),
+)
+
+
+def frequencies():
+    def run(names, change=lambda own, found: None):
+        judge = second.Judge(second.expected)
+
+        def prepare(name, case):
+            judge.add(name, 'positions, bohr', '', 0, second.POSITIONS)
+            for what in ('other frozen orbitals', 'a residual above its threshold'):
+                judge.condition(name, what, True)
+            own, found = vibrations(case)
+            change(own, found)
+            return own, found
+        with redirect_stdout(io.StringIO()) as printed:
+            return second.compare_all(names, prepare, judge, second.CASES, second.judge_case), judge, printed.getvalue()
+    status, judge, printed = run(list(second.CASES))
+    # Water, OH: 45, 21 elements, 3, 1 wavenumbers, 9, 6 components; at 18, 12 points three settings, c and mu; second
+    # differences of the 9, 6 coordinates for four sets of energies; for each 3 + 4 + 6 of the reference and 6 changes.
+    assert (status, judge.missed) == (0, 0) and len(judge.rows) == 66 + 4 + 15 + 5 * 30 + 4 * 15 + 2 * 19, printed
+    assert run(['OH UHF'])[0] == 2, 'a run without all systems'
+    for what, change, part in VIBRATIONS:
+        for name in second.CASES:
+            status, judge, printed = run([name], change)
+            missed = [f'{r["group"]} | {r["what"]}' for r in judge.rows if not r['passed']]
+            assert status == 1 and any(part in m for m in missed), (what, name, status, missed, printed)
+            # After another state no number of a Hessian is quoted.
+            assert not ('state' in what or 'orbitals' in what) or 'Hessians apart' not in printed, (what, printed)
+
+
 # ---- text of foreign exceptions ----------------------------------------------------------------------
 
 
@@ -262,7 +362,7 @@ def printed_by(tool, arguments):
 def boundary():
     sys.meta_path.insert(0, StandIns())
     environment = dict(os.environ)
-    assert len(VALIDATORS) == 10, VALIDATORS
+    assert len(VALIDATORS) == 11, VALIDATORS
     tools = {name: import_module(name) for name in VALIDATORS}
     m2 = tools['compare-integrals']
 
@@ -276,10 +376,11 @@ def boundary():
         program.write_text('')
         program.chmod(0o755)
         arguments = {name: [folder] for name in VALIDATORS} | {
-            'compare-integrals': ['--mahoqc', str(program)], 'compare-mp2-gradients': [folder, str(program), str(work)]}
+            'compare-integrals': ['--mahoqc', str(program)], 'compare-mp2-gradients': [folder, str(program), str(work)],
+            'compare-mp2-frequencies': [folder, str(work)]}
         stages = {name: [(tool, 'compare')] for name, tool in tools.items()} | {
             'compare-integrals': [(m2, 'run_case')],
-            'compare-mp2-gradients': [(tools['compare-mp2-gradients'], 'native')]}
+            **{name: [(tools[name], 'native')] for name in ('compare-mp2-gradients', 'compare-mp2-frequencies')}}
         for name, tool in tools.items():
             if 'm2.calibrate' in (BLACKBOX / f'{name}.py').read_text(encoding='utf-8'):
                 stages[name].append((m2, 'calibrate'))
@@ -343,5 +444,6 @@ def boundary():
 
 if __name__ == '__main__':
     judgement()
+    frequencies()
     boundary()
-    print('validators:', len(VALIDATORS), 'faults of the judgement:', len(FAULTS))
+    print('validators:', len(VALIDATORS), 'faults of the judgements:', len(FAULTS), len(VIBRATIONS))

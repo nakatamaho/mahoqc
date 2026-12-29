@@ -40,7 +40,7 @@ module [`optimization.hpp`](../../modules/optimization/include/mahoqc/optimizati
 and the Hartree–Fock adapter
 [`optimization_provider.hpp`](../../modules/scf_gradient/include/mahoqc/scf_gradient/optimization_provider.hpp).
 
-**Status of MP2.** `method.correlation` was written in M10 part E by an AI agent (2026-12-29). The gradients that it uses are [accepted](mahoqc-mp2-gradient.md); acceptance of the optimization itself by the owner is open, and it has **not been compared with another program yet**. M10 is not closed; "Verified at M9" above names the last closed milestone.
+**Status of MP2.** `method.correlation` was written in M10 part E by an AI agent (2026-12-29). The gradients that it uses are [accepted](mahoqc-mp2-gradient.md); acceptance of the optimization itself by the owner is open. Final geometries of small molecules have been compared with [energies of 512 bits and with another program](../verification/mp2-gradients.md#part-e-step-3). M10 is not closed; "Verified at M9" above names the last closed milestone.
 
 <a id="usage"></a>
 ## Usage
@@ -680,7 +680,7 @@ Near a singular response equation the errors of energy and gradient can exceed t
 ### Basis
 
 The gradient rests on the sources named for [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#gradient-verification), among them [Handy et al. (1985)](../references/bibliography.md#handy-1985), DOI 10.1016/0009-2614(85)87031-7, and for ROHF [Lauderdale et al. (1992)](../references/bibliography.md#lauderdale-1992), DOI 10.1063/1.463664; the optimizer on those [above](#trust-region-bfgs-optimization). The measure of the exchange and the scale of the noise are choices of this project.
-Verification: [evaluator](../verification/mp2-gradients.md#part-e-results) and [programs](../verification/mp2-gradients.md#part-e-step-2). Final points agree with `mahoqc-mp2-gradient` at the printed geometry.
+Verification: [evaluator](../verification/mp2-gradients.md#part-e-results) and [programs](../verification/mp2-gradients.md#part-e-step-2). [Final geometries](../verification/mp2-gradients.md#part-e-step-3) against energies and gradients of 512 bits and against another program.
 
 <a id="search-subspace-rigid-motions-and-symmetry"></a>
 ## Search subspace: rigid motions and symmetry
