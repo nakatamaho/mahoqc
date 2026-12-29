@@ -1757,7 +1757,7 @@ With sanitizers and all types `mp2-gradient-difference-nh2-512` takes 31 to 32 s
 <a id="part-c-step-2"></a>
 ### Part C, step 2: results (2026-12-28)
 
-The evidence that step 1 left open, but for the [black-box comparison](#rohf-forces-external), which needs the program of part D. Written by an AI agent, [reviewed and corrected](#part-c-step-2-review) after a judgement by AI agents. No production code changed. Every comparison made here is met. The black-box comparison is [met as well](#part-d-step-3) since 2026-12-29; the acceptance of the gradients by the owner is open.
+The evidence that step 1 left open, but for the [black-box comparison](#rohf-forces-external), which needs the program of part D. Written by an AI agent, [reviewed and corrected](#part-c-step-2-review) after a judgement by AI agents. No production code changed. Every comparison made here is met. The black-box comparison is [met as well](#part-d-step-3) since 2026-12-29, and the owner [accepted the gradients](#part-d-acceptance) the same day.
 
 *Programs.* [`test_mp2_gradient_slopes`](../../apps/common/tests/test_mp2_gradient_slopes.cpp) with the [formula and the checks of each point](../../apps/common/tests/mp2_gradient_points.hpp) and the [molecules](../../apps/common/tests/mp2_gradient_cases.hpp). The three energy differences of step 1 use the same functions now and give the same numbers as before.
 Every point must have the thresholds of the plan, asked for and applied, the state of its row and the number of dropped modes; `mp2-gradient-cases` compares the registered tests with the table, so that no component is lost or twice.
@@ -2566,7 +2566,7 @@ In binary32 the ratio became smaller in 48 of 92 cases and larger in 32. The lar
 
 The program [`mahoqc-mp2-gradient`](../design/mp2-gradients.md#mp2-gradient-program) with its keys, output, files, publication, echo and replay, order of errors and [manual page](../manual/mahoqc-mp2-gradient.md), and the energy of `posthf` for a reference that exists. Written by an AI agent, [reviewed and corrected](#part-d-step-2-review) after a judgement by AI agents the same day; acceptance by the owner open. The review found a fault of part C, the [weights of the amplitudes in nearly dependent bases](#part-d-near-dependence), which is corrected here. No budget, limit, gate, factor or tolerance is wider than before, but for the gate of the covariance by the owner decision below. The host is an AMD processor, shared with other work.
 
-**Owner decisions, 2026-12-29,** on the two questions of this step: the [gate of the covariance](#part-d-covariance) of the total contains $5s_z$ per bohr, and [no warning](#part-d-diagnosis) is given with symmetry off. They concern these points only. **Open.** The comparisons with other programs are [step 3](#part-d-step-3), made after this step, with one [setting](#part-d-step-3-choice) that the plan does not contain; that setting and the acceptance of the gradients are open. Regression cases and samples belong to part F.
+**Owner decisions, 2026-12-29,** on the two questions of this step: the [gate of the covariance](#part-d-covariance) of the total contains $5s_z$ per bohr, and [no warning](#part-d-diagnosis) is given with symmetry off. They concern these points only. The comparisons with other programs are [step 3](#part-d-step-3), made after this step; the gradients are [accepted](#part-d-acceptance) since. **Open.** The acceptance of the density matrices. Regression cases and samples belong to part F.
 
 <a id="part-d-step-2-unchanged"></a>
 **What did not change.** The eight programs that link `scf`, commit before against now, GCC Release: 290 runs over every input of `regressions/` and `samples/` as in [step 1](#part-d-results), 49 of them with the expected error, no difference in the JSON text, 700 binary files, exit status and standard error. In addition 273 inputs, 253 of them refused, for all ten calculating programs: unknown keys, among them `mp2_gradient` and `mp2_response`, wrong values and types, wrong files, missing and closed directories. Error texts, places and files are equal but for the random part of temporary names.
@@ -2775,7 +2775,15 @@ Not changed: the shared headers of `apps/common` are included inside a namespace
 <a id="part-d-step-3"></a>
 ### Part D, step 3: comparison with another program (2026-12-29)
 
-The [black-box comparison](#rohf-forces-external) of the plan, for ROHF, RHF and UHF. **Every number is within its limit**, 240 comparisons of a component among them; no limit was changed. Written by an AI agent, reviewed by a second and [corrected](#part-d-step-3-review) after a judgement by a third; no human review. One [setting](#part-d-step-3-choice) and the acceptance of the gradients by the owner are open. No production code changed. The [gate of the covariance](#part-d-covariance-after) that changed after this step is in no number below.
+The [black-box comparison](#rohf-forces-external) of the plan, for ROHF, RHF and UHF. **Every number is within its limit**, 240 comparisons of a component among them; no limit was changed. Written by an AI agent, reviewed by a second and [corrected](#part-d-step-3-review) after a judgement by a third; no human review of the code. No production code changed. The [gate of the covariance](#part-d-covariance-after) that changed after this step is in no number below.
+
+<a id="part-d-acceptance"></a>
+**Owner decisions, 2026-12-29,** after this comparison, its review and the corrections:
+
+1. The gradients of the second-order energy for RHF, UHF and ROHF, all electrons and frozen core, are **accepted**.
+2. The [setting](#part-d-step-3-choice) of the energy quotients of RHF and UHF, $10^{-14}$, $10^{-11}$ and 2000 cycles, which was chosen after two trials had missed, is accepted and fixed for repetitions.
+
+They concern these points only. The acceptance of the density matrices, of the formulation and of the later parts stays open; "accepted" does not extend what this comparison [does not show](#part-d-step-3-not-shown).
 
 *Run.* [`compare-mp2-gradients.py`](../../tools/blackbox/compare-mp2-gradients.py) with the [plan and the judgement](../../tools/blackbox/gradient_judgement.py) of its numbers, PySCF 2.15.1, NumPy 2.5.5, one thread for each calculation, against GCC Release with all types, programs of `df3e821`, binary64, default thresholds:
 
@@ -2973,6 +2981,7 @@ The spaces are sensitive too: for OH, where the hole of the $\pi$ level can turn
 
 `blackbox-validator-tests` needs neither the other program nor NumPy and takes 5 s: made-up results that meet every limit are judged, then the same with one of 43 faults, each number of a case left out or given twice, and for each of the ten validators exceptions with a foreign text. The faults of the table above and those of the review were planted again with the corrected tool: all are refused, and the control runs pass with 1,711 numbers.
 
+<a id="part-d-step-3-not-shown"></a>
 *What this does not show:* that both programs would agree for larger molecules, other bases, dropped modes, other cores or a singular response; frequencies; which orbitals the other program freezes, beyond the energies and, for RHF and UHF, the gradient; the density matrices, which are not compared. For CH2 no test names the state by its odd orbitals; bounds and energies follow it. O2 is a saddle point of ROHF, and the comparison follows this solution. The energy differences with [512 bits](#part-c-table) remain the sharper evidence. Li3, optional in the plan, was not calculated.
 
 <a id="part-e"></a>

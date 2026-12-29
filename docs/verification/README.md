@@ -113,5 +113,5 @@ M10, part C, adds 41 long checks of the MP2 gradient against differences of ener
 with 512 bits ([`mp2-gradients.md`](mp2-gradients.md#part-c-step-2-tests)). They need
 the scalar type mpfr and run weekly in a CI job of their own, `long-mpfr`.
 Part D adds two to this job, the derivatives of the energy of NH2 (UHF) with respect to a one-
-and a two-electron operator ([`mp2-gradients.md`](mp2-gradients.md#part-d-operators)); their
-acceptance by the owner is open.
+and a two-electron operator ([`mp2-gradients.md`](mp2-gradients.md#part-d-operators)); the
+owner accepted both for this job on 2026-12-29.
