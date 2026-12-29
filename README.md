@@ -156,8 +156,8 @@ LOCPATH="$HOME/.local/locale" tools/ci/run-ctest.sh --require repository-policy 
 ```
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the default
-configuration, the full configuration in Debug with sanitizers and in Release,
-and `binary32` and `binary64` with Clang. It runs for pull requests and, started
+configuration and the full configuration in Debug with sanitizers and in Release,
+all with GCC. It runs for pull requests and, started
 by hand, when a part of a milestone is complete, not for every push to `main`. A
 separate job, run by hand and weekly, runs the long checks.
 
