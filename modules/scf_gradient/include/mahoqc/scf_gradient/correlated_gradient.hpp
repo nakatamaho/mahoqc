@@ -43,10 +43,10 @@ template <RealScalar Real> struct CorrelationWeights {
 };
 
 // How many times the residual of the response, in hartree/bohr, the gate of the covariance of the
-// total contains besides that of rounding. Zero: the gate of hf_gradient. Another value is a
-// decision of the owner (docs/design/mp2-gradients.md, "covariance-response"); the harness has the
-// same number, COVARIANCE_RESPONSE in tools/mahoqc_regression/mp2_gradient_checks.py.
-inline constexpr int covariance_response = 0;
+// total contains besides that of rounding. The number is c_R of the noise of the gradient, by
+// decision of the owner of 2026-12-29 (docs/design/mp2-gradients.md, "covariance-response"); the
+// harness has the same one, COVARIANCE_RESPONSE in tools/mahoqc_regression/mp2_gradient_checks.py.
+inline constexpr int covariance_response = 5;
 
 // The gate: that of rounding plus `times` the residual.
 template <RealScalar Real>

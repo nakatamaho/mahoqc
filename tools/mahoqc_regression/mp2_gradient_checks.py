@@ -28,8 +28,8 @@ OBSERVATIONS = {'negative_curvature_observed': 'Negative curvature was observed 
 
 
 # How many times the gate of the covariance contains the residual of the response, in hartree/bohr: the number
-# scf_gradient::covariance_response of the program. Zero until the owner decides otherwise.
-COVARIANCE_RESPONSE = 0
+# scf_gradient::covariance_response of the program, by decision of the owner of 2026-12-29.
+COVARIANCE_RESPONSE = 5
 
 
 def require(ok, message):
@@ -179,11 +179,15 @@ def check_gradient(results, gate, residual, symmetric, near, scalar):
             'the terms of the gradient')
     scale = quantity(results['gradient_diagnostics']['term_scale'], 'hartree_per_bohr', scalar, 'term_scale')
     require(scale == max(abs(x) for term in (*first, *second) for x in term), 'term_scale is not that of the ten terms')
-    # The gate of the covariance follows the scale: docs/design/gradients.md, "Clarified in implementation".
+    # The gate of the covariance: rounding, which follows the scale (docs/design/gradients.md, "Clarified in
+    # implementation"), and the residual of the response (docs/design/mp2-gradients.md, "covariance-response").
     gate = real(gate, 'gradient_symmetry', scalar)
     e = Fraction(2)**(1 - scalar.precision_bits)
-    wanted = 256 * e * max(1, scale) + COVARIANCE_RESPONSE * residual
-    require(abs(gate - wanted) <= 8 * e * gate, 'gradient_symmetry is not that of the total')
+    # The part for rounding is at most 4 e^(1/2), which the program forms as exp(x) like the default threshold.
+    cap = 4 * root(e, scalar)
+    wanted = min(256 * e * max(1, scale), cap) + COVARIANCE_RESPONSE * residual
+    width = 8 * e * gate + (2 * scalar.precision_bits * e * cap if 256 * e * scale >= cap / 2 else 0)
+    require(abs(gate - wanted) <= width, 'gradient_symmetry is not that of the total')
     check_diagnostics(results, total, gate, symmetric, e, scalar)
 
 

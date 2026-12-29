@@ -876,23 +876,49 @@ template <RealScalar R> void covariance() {
               *got.diagnostics.symmetry_defect > got.diagnostics.symmetry_gate &&
               got.reference.diagnostics.symmetry_defect == hf.diagnostics.symmetry_defect,
           "the defect without enforcement");
-    // The residual of the response enters the gate as often as the one constant says, now never.
+    // The residual of the response enters the gate as often as the one constant says.
     CorrelationWeights<R> weights = c.weights.view();
     const R rounding = got.diagnostics.symmetry_gate, defect = *got.diagnostics.symmetry_defect;
     check(got.covariance_gate == covariance_gate<R>(rounding, weights.response_residual) &&
-              covariance_gate<R>(R(3), R(5), 0) == R(3) &&
-              covariance_gate<R>(R(3), R(5), 2) == R(13),
+              covariance_gate<R>(R(3), R(7)) == R(38) && covariance_gate<R>(R(3), R(7), 2) == R(17),
           "the gate of the covariance");
-    weights.response_residual = R(2) * defect;
-    const auto again = correlated_gradient<R>(reported, weights);
-    check(again.diagnostics.symmetry_gate == rounding &&
-              again.covariance_gate == rounding + R(covariance_response) * R(2) * defect,
-          "the residual in the gate of the covariance");
-    if (covariance_response == 0)
-        reject([&] { (void)correlated_gradient<R>(p.gradient, weights); },
-               "exceeds the gate " + format_decimal(rounding), numerical_failure);
-    else
-        (void)correlated_gradient<R>(p.gradient, weights);
+    // The residual with which the gate is the defect, and the two that put it just above and just
+    // below. Its rounding, by the four operations, is smaller than the distance.
+    const R even = (defect - rounding) / R(5), step = R(16) * scalar_traits<R>::epsilon();
+    for (const bool passes : {true, false}) {
+        weights.response_residual = even * (R(1) + (passes ? step : R(-step)));
+        const auto again = correlated_gradient<R>(reported, weights);
+        const R gate = rounding + R(5) * weights.response_residual;
+        check(again.diagnostics.symmetry_gate == rounding && again.covariance_gate == gate &&
+                  *again.diagnostics.symmetry_defect == defect && (defect <= gate) == passes &&
+                  math::abs(R(gate - defect)) <= R(2) * step * defect,
+              "the residual in the gate of the covariance");
+        if (passes)
+            check(correlated_gradient<R>(p.gradient, weights).covariance_gate == gate,
+                  "a defect just below the gate");
+        else
+            reject([&] { (void)correlated_gradient<R>(p.gradient, weights); },
+                   "exceeds the gate " + format_decimal(gate), numerical_failure);
+    }
+    // The gate of the reference does not contain it: a random determinant, which is not covariant,
+    // is refused whatever the residual is.
+    weights.response_residual = R(1000);
+    const auto source = seam::kernels<R>(p.molecule, p.set, p.gradient.kind);
+    const auto start = seam::overlap_gap<R>(c.weights.reduction, p.gradient.kind);
+    const auto contracted = [&](bool enforced) {
+        const auto& w = c.weights;
+        return seam::contract<R>({p.molecule, w.density, w.densities, w.fock, w.reduction,
+                                  p.gradient.kind, R(0), p.gradient.group, enforced},
+                                 source, start, &weights);
+    };
+    const auto random = contracted(false);
+    const auto& reference = random.reference.diagnostics;
+    check(*reference.symmetry_defect > reference.symmetry_gate &&
+              *reference.symmetry_defect < random.covariance_gate &&
+              *random.diagnostics.symmetry_defect < random.covariance_gate,
+          "a reference that is not covariant");
+    reject([&] { (void)contracted(true); },
+           "exceeds the gate " + format_decimal(reference.symmetry_gate), numerical_failure);
 }
 } // namespace
 

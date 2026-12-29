@@ -4,7 +4,7 @@ Verified at M9
 
 Run an RHF, UHF or ROHF calculation, add the second-order energy of [`mahoqc-mp2`](mahoqc-mp2.md), and give the analytic nuclear gradient of the sum and its one- and two-particle density matrices, all at one geometry.
 
-**Not accepted yet.** The program was written in M10 part D by an AI agent (2026-12-29). Its numbers were tested against exact reference values and against differences of energies with 512 bits, but [not yet against another program](#gradient-verification), and the owner has not accepted the gradients. This page belongs to M10, which is not closed; the line above names the last closed milestone.
+**Not accepted yet.** The program was written in M10 part D by an AI agent (2026-12-29). Its numbers were tested against exact reference values, against differences of energies with 512 bits and, the gradients, [against another program](#compared-with); the owner has not accepted the gradients. This page belongs to M10, which is not closed; the line above names the last closed milestone.
 
 - `results.gradient` is the derivative of $E_{\mathrm{HF}}+E^{(2)}$. For ROHF $E^{(2)}$ contains the singles.
 - `results.mp2.total` is the number that `mahoqc-mp2` prints. `results.mp2_gradient.corrected_energy` is the energy that [goes with the gradient](#second-order-gradient). They differ in the last digits.
@@ -110,7 +110,7 @@ Version 3, `provenance.program` = `mahoqc-mp2-gradient`. `results` has the [SCF 
 | `density.side_cars` | The descriptions of the [files](#files) by their names in `write` |
 | `memory` | `phases`: `energy`, `densities`, `contraction`, `order_two`, each with `minimum_bytes` and `planned_bytes`; `peak_payload_bytes`, the largest planned number |
 
-`thresholds` adds to those of `mahoqc-mp2`: `gradient_symmetry`, the gate of the covariance of `gradient`, hartree/bohr; `mp2_response`, the value in effect, hartree; `mp2_response_resolution`, dimensionless; `mp2_density`, the limits of `checks` in the same order with their names and units.
+`thresholds` adds to those of `mahoqc-mp2`: `gradient_symmetry`, the [gate of the covariance](#covariance-gate) of `gradient`, hartree/bohr; `mp2_response`, the value in effect, hartree; `mp2_response_resolution`, dimensionless; `mp2_density`, the limits of `checks` in the same order with their names and units.
 The resolution belongs to the response equation as the solver scales it, by the differences of orbital energies, each at least 0.1 hartree, so that the eigenvalues of its matrix have no unit. Eigenvalues nearer to zero than this number are not reported as negative. It is a setting of the solver and no bound for a curvature of the molecule.
 
 <a id="files"></a>
@@ -221,11 +221,13 @@ Exit 0 on success, 1 on [error](outputs.md#error-documents), without results. An
 - One geometry. Optimization and frequencies with MP2 are planned for M10 part E. No dipole moments or other properties; form them from the density files.
 - Real orbitals, the four scalar types, no scale factors, no frozen virtual orbitals. The AO repulsion tensor is resident, as in every program here.
 - <a id="near-dependence"></a>**Nearly dependent bases.** With large orbital coefficients digits are lost, and more of them in the gradient than in the energy.
-  Six hydrogen atoms in a chain in cc-pVDZ, condition number of the overlap $10^6$, binary64: the energy is right to $10^{-12}$ hartree, the gradient to $5\cdot10^{-11}$ hartree/bohr. With symmetry on the program refuses this run, because the gate of the covariance is stricter ($5\cdot10^{-13}$); **with symmetry off it prints the gradient, and nothing warns**.
+  Six hydrogen atoms in a chain in cc-pVDZ, condition number of the overlap $10^6$, binary64: the energy is right to $10^{-12}$ hartree, the gradient to $10^{-10}$ hartree/bohr. With symmetry on the program refused this run with four of five kernels of the BLAS library that were tried on one computer, because its gradient missed the symmetry by $10^{-11}$ to $8\cdot10^{-11}$, above the [gate of the covariance](#covariance-gate) of $7\cdot10^{-12}$; with the fifth it passed, since the rounding depends on the kernel. **With symmetry off it prints the gradient, and nothing warns**.
   Four hydrogen atoms 0.4 to 0.6 bohr apart with one $s$ function each lose more: energies are wrong by $10^{-11}$ hartree, and the checks `theta_trace` and `energy_one` refuse the run ([numbers and cause](../verification/mp2-gradients.md#part-d-near-dependence)).
-  What helps: a larger `overlap_eigenvalue`, which drops the nearly dependent combinations; or a wider scalar type, which gives better numbers but does not make a refused run pass, since the limits shrink with the type. The eigenvalues are in `orthogonalization`; repeat a run with a condition number above $10^4$ in a wider type if the last digits matter.
+  What helps: a larger `overlap_eigenvalue`, which drops the nearly dependent combinations; or a wider scalar type, which gives better numbers but does not make a run pass that `theta_trace` or `energy_one` refuses, since their limits shrink with the type. The eigenvalues are in `orthogonalization`; repeat a run with a condition number above $10^4$ in a wider type if the last digits matter.
 - **`symmetry_defect` with symmetry off** is no measure of the accuracy. The program still looks for the group of the positions, within `symmetry_distance`, but does not correct them, so that the number contains the distortion of the input: positions rounded in the 12th digit give about $10^{-12}$ hartree/bohr.
-- **`The gradient symmetry defect ... exceeds the gate` for an ordinary molecule.** The gate knows the rounding of the gradient, but not the residual of the response, which `mp2_response` allows to be larger. NO2 in 6-31G is refused with the default for about half of its geometries near the minimum in binary64, with defects of $2\cdot10^{-12}$ to $3\cdot10^{-11}$ hartree/bohr. The remedy is a smaller `mp2_response`, here $10^{-13}$.
+- <a id="covariance-gate"></a>**`The gradient symmetry defect ... exceeds the gate`.** With symmetry on, the part of the gradient that does not have the symmetry of the molecule must not exceed $256\,e\max(1,g_{\mathrm{scale}})+5\,s$ in hartree/bohr, the number in `thresholds.gradient_symmetry` (the first term at most $4e^{1/2}$, as in [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#output)). Here $e$ is the machine epsilon, $g_{\mathrm{scale}}$ is `term_scale` and $s$ the `residual` of the response, whose factor 5 is per bohr. The first term is for rounding, the second for the response equation, which is solved only to `mp2_response` and whose remainder does not have the symmetry. The Hartree–Fock part is tested before, by its own gate without the second term, and the same text reports it.
+  Molecules with a small curvature need the second term: NO2 in 6-31G has defects of up to $4\cdot10^{-11}$ hartree/bohr with the default threshold, and this gate refused none of about 1,000 runs.
+  If a run is refused, repeat it with a smaller `mp2_response`, for example $10^{-13}$ in binary64. This lowers the gate as well, but a defect that comes from the response falls with it: that of NO2 to $5\cdot10^{-13}$ or less, a third of the gate. If the run is still refused, rounding is the likely cause: see [nearly dependent bases](#near-dependence).
 
 <a id="memory"></a>
 ### Memory
@@ -252,7 +254,7 @@ At a saddle point the gradient is still the derivative of that solution.
 
 **A small `residual` proves neither accurate forces nor a unique density.** If the response matrix is nearly singular a small remainder allows a large error. In a doubtful case run again with `orbital_gradient`, `energy_change` and `mp2_response` a hundred times smaller, or with a wider scalar type, and compare; and try other starting orbitals or occupations.
 
-**What the diagnostics test.** The net force vanishes for any density matrices, right or wrong: it is **no check of the densities**. The covariance gate with symmetry on tests only the part of the total gradient that does not have the symmetry of the molecule; an error with that symmetry passes.
+**What the diagnostics test.** The net force vanishes for any density matrices, right or wrong: it is **no check of the densities**. The covariance gate with symmetry on tests only the part of the total gradient that does not have the symmetry of the molecule; an error with that symmetry passes, and so does one below the [gate](#covariance-gate).
 
 <a id="gradient-verification"></a>
 ### Derivation
@@ -265,7 +267,16 @@ At a saddle point the gradient is still the derivative of that solution.
 ### Basis
 
 Derivatives of the MP2 energy: [Pople et al. (1979)](../references/bibliography.md#pople-1979), DOI 10.1002/qua.560160825. One response equation for all nuclei: [Handy and Schaefer (1984)](../references/bibliography.md#handy-schaefer-1984), DOI 10.1063/1.447489. MP2 gradients: [Handy et al. (1985)](../references/bibliography.md#handy-1985), DOI 10.1016/0009-2614(85)87031-7. Orbital response in the density: [Salter et al. (1987)](../references/bibliography.md#salter-1987), DOI 10.1016/0009-2614(87)80093-3; frozen orbitals: [Rice et al. (1986)](../references/bibliography.md#rice-1986), DOI 10.1063/1.451253. ROHF: [Lauderdale et al. (1992)](../references/bibliography.md#lauderdale-1992), DOI 10.1063/1.463664. Solver: [Paige and Saunders (1975)](../references/bibliography.md#paige-saunders-1975), DOI 10.1137/0712047.
-Verification: [gradient against differences of energies](../verification/mp2-gradients.md#part-c-step-2), [program](../verification/mp2-gradients.md#part-d-step-2). The [comparison with other programs](../verification/mp2-gradients.md#rohf-forces-external) is **open**.
+Verification: [gradient against differences of energies](../verification/mp2-gradients.md#part-c-step-2), [program](../verification/mp2-gradients.md#part-d-step-2).
+
+<a id="compared-with"></a>
+**Compared with** PySCF 2.15.1 as a black box ([record](../verification/mp2-gradients.md#part-d-step-3), 2026-12-29), binary64, all electrons and a frozen core, molecules of two to four atoms:
+
+- ROHF: NH2, CH2 and O2 against difference quotients of its total energies. Largest difference of a component $9\cdot10^{-10}$ hartree/bohr with a step of 0.005 bohr, where the error of the formula is estimated as $8\cdot10^{-10}$, and $4\cdot10^{-10}$ with 0.0025 bohr.
+- RHF and UHF: water, ammonia, OH and NH2 against its analytic gradient, largest difference $6\cdot10^{-9}$; water and NH2 also against quotients of its energies, $3\cdot10^{-10}$ and $5\cdot10^{-11}$ with the two steps.
+- Total energies agree within $2\cdot10^{-12}$ hartree, provided that both programs use **the same basis data**: with its own data for 6-31G and 6-31G\* the energies of these ROHF molecules change by up to $6\cdot10^{-8}$ hartree.
+
+Density matrices, dropped modes and molecules of more than 18 functions were not compared.
 
 <a id="mp2-density-matrices"></a>
 ## Density matrices of the second-order energy

@@ -18,8 +18,12 @@ find_package(Python3 COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
     # One test for each mode; those that take long with sanitizers are in parts.
     set(modes keys keys:others output:rhf output:uhf output:rohf special types types:loose files names publication
-        replay hostile errors errors:planted errors:range response memory:rhf memory:rohf memory:one memory:energy memory:densities
-        memory:contraction harness)
+        replay hostile errors errors:planted errors:range covariance:uhf covariance:rohf response memory:rhf memory:rohf memory:one
+        memory:energy memory:densities memory:contraction harness)
+    # 3 s in an optimized build, 40 s in another one and three minutes with sanitizers.
+    if(CMAKE_BUILD_TYPE MATCHES "^(Release|RelWithDebInfo)$" AND NOT MAHOQC_ENABLE_SANITIZERS)
+        list(APPEND modes covariance:6-31g:uhf covariance:6-31g:rohf)
+    endif()
     foreach(type IN ITEMS binary128 mpfr)
         string(TOUPPER ${type} option)
         if(MAHOQC_ENABLE_${option})

@@ -386,6 +386,9 @@ jobs:
             --require mp2-gradient-executable-errors
             --require mp2-gradient-executable-errors-planted
             --require mp2-gradient-executable-errors-range
+            --require blackbox-validator-tests
+            --require mp2-gradient-executable-covariance-uhf
+            --require mp2-gradient-executable-covariance-rohf
             --require mp2-gradient-executable-response
             --require mp2-gradient-executable-memory-rhf
             --require mp2-gradient-executable-memory-rohf
@@ -557,6 +560,10 @@ jobs:
           - name: full-release
             build-type: Release
             sanitizers: 'OFF'
+            # Registered only in an optimized build.
+            own-tests: >-
+              --require mp2-gradient-executable-covariance-6-31g-uhf
+              --require mp2-gradient-executable-covariance-6-31g-rohf
     env:
       CC: gcc
       CXX: g++
@@ -920,6 +927,7 @@ jobs:
           --require cc-executable-results-binary128
           --require cc-executable-results-mpfr-closed
           --require cc-executable-results-mpfr-rohf
+          ${{ matrix.own-tests }}
           $M3_REQUIRED_TESTS
           build
         env:

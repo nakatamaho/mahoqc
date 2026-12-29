@@ -16,6 +16,7 @@ from tempfile import TemporaryDirectory
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS), str(TOOLS/'blackbox')]
+from boundary import Refusal, finish, reason
 from mahoqc_regression.tree import Tree, REMOVED_VARIABLES, THREAD_VARIABLES
 from mahoqc_regression.scf_checks import ROOT, occupations, projector_distances, run, spin_densities
 
@@ -56,7 +57,7 @@ def allocations(mol, metric, spins, method):
         q = basis @ np.linalg.inv(np.linalg.cholesky(basis.T@metric@basis).T)
         p = q.T@metric@spins@metric@q
         if np.linalg.norm(p@p-p) > m3.BRANCH_LIMIT:
-            raise ValueError('incompatible occupied subspace')
+            raise Refusal('incompatible occupied subspace')
         a, b = (int(round(np.trace(block))) for block in p)
         result[name] = a+b if method == 'rhf' else (a, b)
     return result
@@ -135,10 +136,10 @@ def label_check(mol, mf, method, record, mapping, overlap):
         order = {'C1': 1, 'Cs': 2, 'Ci': 2, 'C2v': 4, 'D2': 4, 'D2h': 8,
                  'Coov': 4, 'Dooh': 8, 'SO3': 8}[mol.groupname]
         if len(rows) != order or np.linalg.norm(np.array(rows).T@rows-order*np.eye(len(labels))) != 0:
-            raise ValueError(f'unresolved axis map {mol.groupname} {rows}')
+            raise Refusal(f'unresolved axis map {mol.groupname} {rows}')
         predicted = np.array(rows).T@traces/order
         if not np.allclose(predicted, actual, rtol=0, atol=m2.IDENTIFY_MATCH):
-            raise ValueError(f'occupied character mismatch {predicted} vs {actual}')
+            raise Refusal(f'occupied character mismatch {predicted} vs {actual}')
         descriptions.append(dict(zip(map(str, labels), actual)))
     return descriptions
 
@@ -164,7 +165,7 @@ def compare(tree, case, bins, work):
     job = dict(schema=out['input']['schema'], system=system, basis=out['input']['basis'])
     ints = m2.run_mahoqc_document(bins/'mahoqc-integrals', job, work, case.name)['results']
     if ints['basis'] != r['basis'] or ints['basis']['function_kinds'] != ['spherical']:
-        raise ValueError('M2 basis mismatch')
+        raise Refusal('M2 basis mismatch')
     overlap, kinetic = [m2.read_side_car(ints['spherical'][key], work) for key in ('overlap', 'kinetic_energy')]
     first = [s['first_spherical_function'] for s in r['basis']['shells']]
     convention = {('spherical', l): dict(order=m2.documented_component_order('spherical', l), signs=[1]*(2*l+1))
@@ -190,11 +191,11 @@ def compare(tree, case, bins, work):
                 tuple(mol.nelec) == (alpha, beta) and not mol.cart and mol.nao_nr() == k == rank and
                 np.min(np.linalg.eigvalsh(metric)) >= out['thresholds']['overlap_eigenvalue'] and
                 ds <= m2.IDENTIFY_MATCH*np.max(abs(overlap)) and dt <= m2.IDENTIFY_MATCH*np.max(abs(kinetic))):
-            raise ValueError('geometry, basis, counts or rank mismatch')
+            raise Refusal('geometry, basis, counts or rank mismatch')
         if not method:
             if enabled:
                 if mol.topgroup != r['symmetry']['detected_group']:
-                    raise ValueError('point group mismatch')
+                    raise Refusal('point group mismatch')
                 print('AO labels', label_check(mol, None, method, r, mapping, overlap))
             continue
         descended = r['symmetry']['selection'] == 'partial_aufbau'
@@ -232,7 +233,7 @@ def compare(tree, case, bins, work):
             print(f'| {case.name[4:]} | {group} | {initial} | {energies[-1]:.15f} | {delta:.2e} | '
                   f'{drift:.2e} | {distance:.2e} |', flush=True)
             if not np.isfinite([distance, delta, drift, spin_diff]).all():
-                raise ValueError('nonfinite observable')
+                raise Refusal('nonfinite observable')
             if distance > m3.BRANCH_LIMIT:
                 # On these z diatomics transverse p is a separate metric
                 # block. For the atom report all three individual p lines.
@@ -262,7 +263,7 @@ def main():
     tree = Tree(ROOT/'regressions')
     cases = [tree.load_case(n) for n in dict(tree.milestones())['M4']]
     if len(cases) != 15:
-        raise ValueError('expected the fifteen M4 regressions')
+        raise Refusal('expected the fifteen M4 regressions')
     ok = True
     with TemporaryDirectory() as directory:
         for case in cases:
@@ -271,10 +272,10 @@ def main():
             try:
                 ok &= compare(tree, case, bins, Path(directory))
             except Exception as error:
-                print(case.name, type(error).__name__, str(error))
+                print(case.name, reason(error))
                 ok = False
     return int(not ok)
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    finish('compare-symmetry', main)

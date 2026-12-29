@@ -880,6 +880,31 @@ def planted_errors():
     refuse(merged(nh2, output={'directory': 'missing'}), 'io_failure', 'output.directory')
 
 
+# ---- covariance ----------------------------------------------------------------------------------
+
+
+def covariance():
+    """NO2 with symmetry: the residual of the response has a part without the symmetry, which the gate allows for.
+    All four geometries were refused without this term, with each of five kernels and by a factor of two or more.
+    6-31G takes minutes with sanitizers and is left to optimized builds; elsewhere a smaller basis stands for it."""
+    if PART == '6-31g':
+        method, basis = METHOD, '6-31g'
+        x, z = {'uhf': (2.2454808164, 0.4978111121), 'rohf': (2.3142982196, 0.4080732175)}[method]
+    else:
+        method = PART
+        exponents = [((12.5, 0.45), (1.0, 0.22))] + 2 * [((16.5, 0.6), (1.4, 0.3))]
+        basis = {'shells': [{'atom': atom, 'angular_momentum': k, 'exponents': [e], 'coefficients': [1]}
+                            for atom, shells in enumerate(exponents) for k in (0, 1) for e in shells[k]]}
+        x, z = {'uhf': (2.6848140196, 0.5952089383), 'rohf': (2.5841547072, 0.9405553941)}[method]
+    out = run(molecule([('N', [0, 0, 0]), ('O', [x, 0, z]), ('O', [-x, 0, z])], method, 2, basis=basis), 'no2')
+    diagnostics = out['results']['gradient_diagnostics']
+    rounding = 256 * sys.float_info.epsilon * max(1.0, number(diagnostics['term_scale']))
+    residual = number(out['results']['mp2_gradient']['response']['residual'])
+    gate, defect = out['thresholds']['gradient_symmetry'], number(diagnostics['symmetry_defect'])
+    assert abs(gate - (rounding + 5 * residual)) <= 1e-14 * gate
+    assert rounding < defect <= gate, (rounding, defect, gate)
+
+
 # ---- response ------------------------------------------------------------------------------------
 
 
@@ -1081,6 +1106,18 @@ def harness():
             at('thresholds', 'mp2_response', one), at('thresholds', 'mp2_response', tiny),
             at('thresholds', 'mp2_density', 0, 'limit', 'value', one), at('thresholds', 'mp2_density', []),
             at('thresholds', 'mp2_density', None), at('thresholds', 'gradient_symmetry', None)]
+        # A gate that contains the residual of the response as often as another constant says. The residual of the
+        # run can be lost in the rounding part and is replaced by one near the threshold.
+        scale = float(out['results']['gradient_diagnostics']['term_scale']['value'].text)
+
+        def gate_with(times):
+            def change(other):
+                put('response', 'residual', 'value', jsontext.JsonNumber('1e-11'))(other)
+                gate = 256 * sys.float_info.epsilon * max(1.0, scale) + times * 1e-11
+                other['thresholds']['gradient_symmetry'] = jsontext.JsonNumber(repr(gate))
+            return change
+        tree.expected_echo(case, scalar, output=changed(out, gate_with(5)))
+        faults += [gate_with(times) for times in (0, 4, 6)]
         negative, short = jsontext.JsonNumber('-1'), jsontext.JsonNumber('0')
         # Counts, both sides of an interval, members, units, shapes and descriptions of files.
         faults += [
@@ -1136,10 +1173,40 @@ def harness():
                 continue
             raise AssertionError(f'the controls {controls} are accepted')
     assert count > 300
+    # The part of the gate for rounding ends at 4 e^(1/2). Only binary32 reaches that: at a term of 45 hartree/bohr, here
+    # the repulsion of two protons, 39 below and 64 above. The gate without the cap, with the cap where it does not
+    # hold, and with another constant are refused.
+    scalar, e = exact.parse_scalar_tag('binary32'), 2.0**-23
+    cap = 4 * e**0.5
+    for distance, capped in ((0.16, False), (0.125, True)):
+        doc = molecule([('H', [0, 0, 0]), ('H', [0, 0, distance])], scalar='binary32')
+        text = call(doc, 'harness').stdout
+        check(doc, text)
+        out, given = jsontext.loads(text), jsontext.loads(json.dumps(doc))
+        case = tree.Case('contract', Path(), given, SimpleNamespace(program='mahoqc-mp2-gradient'), None, 'M10')
+        scaled_part = 256 * e * float(out['results']['gradient_diagnostics']['term_scale']['value'].text)
+        residual = float(out['results']['mp2_gradient']['response']['residual']['value'].text)
+        gate = float(out['thresholds']['gradient_symmetry'].text)
+        assert (scaled_part > cap) == capped and abs(gate - min(scaled_part, cap) - 5 * residual) < 1e-5 * gate
+        rounding = min(scaled_part, cap)
+
+        def gate_of(value):  # with a residual that is not lost in the rounding part
+            def change(other):
+                put('response', 'residual', 'value', jsontext.JsonNumber('1e-5'))(other)
+                other['thresholds']['gradient_symmetry'] = jsontext.JsonNumber(f'{value:.8e}')
+            return changed(out, change)
+        tree.expected_echo(case, scalar, output=gate_of(rounding + 5e-5))
+        for wrong in (max(scaled_part, cap) + 5e-5, rounding + 4e-5, rounding + 6e-5):
+            try:
+                tree.expected_echo(case, scalar, output=gate_of(wrong))
+            except DocumentError as error:
+                assert 'gradient_symmetry' in str(error), error
+                continue
+            raise AssertionError(f'the gate {wrong} is accepted at {distance} bohr')
 
 
 MODES = {'keys': keys, 'output': output, 'special': special, 'types': types, 'files': files, 'names': names, 'publication': publication,
-         'replay': replay, 'hostile': replay, 'errors': errors, 'response': response, 'memory': memory,
+         'replay': replay, 'hostile': replay, 'errors': errors, 'covariance': covariance, 'response': response, 'memory': memory,
          'harness': harness}
 if __name__ == '__main__':
     if MODE == 'hostile':
