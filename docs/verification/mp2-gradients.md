@@ -1,6 +1,6 @@
 # MP2 gradients: verification
 
-M10. Plan, proposed on 2026-12-26 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. Parts A, B and B2, part C and part D are implemented; their results follow their plans, [part A](#part-a-results), [part B](#part-b-results), [part B2](#part-b2-results), [part C](#part-c-results) and part D, steps [1](#part-d-results), [2](#part-d-step-2) and [3](#part-d-step-3). This document holds parts A and [B](#part-b) of the [milestone](../../ROADMAP.md#m10-parts) and, added on 2026-12-27 and reviewed and corrected in the same way, parts [B2](#part-b2), [C](#part-c), whose [verifier](#oracle-c) exists, [D](#part-d), whose [verifier](#oracle-d) exists too, and [E](#part-e). The energy of ROHF has its [own plan](mp2.md#rohf-plan).
+M10. Plan, proposed on 2026-12-26 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. Parts A, B and B2, part C and part D are implemented; their results follow their plans, [part A](#part-a-results), [part B](#part-b-results), [part B2](#part-b2-results), [part C](#part-c-results) and part D, steps [1](#part-d-results), [2](#part-d-step-2) and [3](#part-d-step-3). This document holds parts A and [B](#part-b) of the [milestone](../../ROADMAP.md#m10-parts) and, added on 2026-12-27 and reviewed and corrected in the same way, parts [B2](#part-b2), [C](#part-c), whose [verifier](#oracle-c) exists, [D](#part-d), whose [verifier](#oracle-d) exists too, and [E](#part-e), of which the [verifier](#oracle-e) alone exists. The energy of ROHF has its [own plan](mp2.md#rohf-plan).
 For the [design](../design/mp2-gradients.md) and the [densities](../formulation/mp2/mp2-densities.md).
 
 **Budgets are fixed now.** A result above its budget is a failure to be explained; no budget is widened afterwards. Values that can only be found with the code are listed as [open calibrations](#calibration-a) and decide no acceptance until they are set.
@@ -2987,7 +2987,7 @@ The spaces are sensitive too: for OH, where the hole of the $\pi$ level can turn
 <a id="part-e"></a>
 ## Part E: optimization and frequencies
 
-Plan, proposed on 2026-12-27 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third. For the [formulation](../formulation/gradients/correlated-paths.md) and the [design](../design/mp2-gradients.md#paths). Symbols, propagation, precision and all rules of the parts before hold; the [M5 plan](gradients.md) holds for everything that is not named here.
+Plan, proposed on 2026-12-27 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third. The [verifier](#oracle-e) with its fixture exists since 2026-12-29, the C++ code does not. For the [formulation](../formulation/gradients/correlated-paths.md) and the [design](../design/mp2-gradients.md#paths). Symbols, propagation, precision and all rules of the parts before hold; the [M5 plan](gradients.md) holds for everything that is not named here.
 
 *Source fidelity.* No equation was taken from a paper. That the corrected energy has a quadratic and the plain one a linear error goes back to the source named in [part B](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison); the mixing and the conditions on errors rest on the derivation and the checks below.
 
@@ -3000,10 +3000,68 @@ Plan, proposed on 2026-12-27 by an AI agent before any production code, reviewed
 - *Mutations.* 36 changed copies, each with one change in a factor, sign, block, metric or gate. 35 end with status 1, and each of the five transformations fails in at least one of them. One passes because it is no fault: a turn that mixes both sets still fulfils [`PTH-EQ-101`](../derivations/gradients/correlated-paths.md#pth-eq-101), which holds for every orthogonal turn. The first version did not notice a decision from the first cross block alone, the ratio with the opposite sign, or smaller constants in the gates; the review found this. The case with the other one-sided block, signed ratios and both sides of equality of each gate were added.
 - *Not shown:* that errors of a molecule fulfil [`PTH-EQ-005`](../formulation/gradients/correlated-paths.md#pth-eq-005); terms of higher order in the step; sets of molecules.
 
-### Independent verifier, part E (planned)
+<a id="oracle-e"></a>
+### Independent verifier, part E
 
-`tools/reference/mp2-gradient-oracle.py` is extended before the C++ code and writes `modules/scf_gradient/tests/data/orbital-sets.json`: old and new orbitals, both metrics and frames, frozen and active sets, $\tilde F$, $\tilde A$, both cross blocks, $c$, $\mu$ and the smallest overlap of each set with itself, for each spin, with 200 digits. The carried sets come from the polar decomposition by an iteration of Newton, not from eigenvectors as in the program. It is done in the retained orthonormal coordinates: $Z=X^{T}SC_0$, $Z\to\tfrac12Z\,[1+(Z^{T}Z)^{-1}]$ until it stands, then $X$ times the result. The polar factor of the AO matrix $Y$ itself would belong to the unit metric and be another matrix; $\mu$ from singular values and not from $M^{T}M$. It shares with the program the definition only.
-*Cases:* the [table](../formulation/gradients/correlated-paths.md#pth-eq-003); unequal cores of the spins; frozen columns that are not the first; sets given in turned orbitals, a degenerate level; a dropped mode; ROHF with semicanonical sets of both spins; $\mu^2=\tfrac12\pm2^{-10}$; a spin without a cut, where the fixture says "none" for $\mu$ and gives $c$; loss of rank, where it gives the smallest eigenvalue of $Z^{T}Z$ and the expected error, and neither a polar factor nor $\mu$, $c$ or a condition number. *Path of ROHF with singles alone:* two geometries of the four hydrogens of part C with a dropped mode and one frozen orbital, energy correction, scale $S$ with the magnitude of the singles and no doubles, start sets; and a cut that exists for one spin only.
+Written on 2026-12-29 by an AI agent before any C++ code of part E, [reviewed and judged](#oracle-e-review) by two others the same day; acceptance by the owner open. CTest `orbital-sets-reference`.
+
+[`mp2_gradient_paths.py`](../../tools/reference/mp2_gradient_paths.py), run by `mp2-gradient-oracle.py --part paths`, written from the formulation, the derivation, the design and this plan. It writes [`orbital-sets.json`](../../modules/scf_gradient/tests/data/orbital-sets.json); its header documents the format. There are two ways to the polar factor and to the singular values:
+
+| Way | Method |
+| --- | --- |
+| Newton, the path of the plan | $Z=X^{T}SC_0$ in the retained orthonormal coordinates, $Z\to\tfrac12Z\,[1+(Z^{T}Z)^{-1}]$ until it stands, then $X$ times the result. The polar factor of the AO matrix $Y$ itself would belong to the unit metric and be another matrix. Singular values by plane rotations of the columns of the matrix itself; no $M^{T}M$ is diagonalized |
+| Functions | [`PTH-EQ-001`](../formulation/gradients/correlated-paths.md#pth-eq-001) as it stands: $\Pi_S$ from the **dropped** modes, $(Y^{T}SY)^{-1/2}$ from eigenvectors. Singular values as eigenvalues of $\bigl(\begin{smallmatrix}0&M\\M^{T}&0\end{smallmatrix}\bigr)$ |
+
+Both share $S$, the orbitals, the lists of frozen columns, matrix products, the cut into blocks, maxima, minima and decisions. Inputs are fractions, or decimals of 200 digits that are then taken as exact. Results are calculated with 240 digits and written with 200. Both ways agree to 225 digits, with decimal inputs to 195.
+
+*Models,* 25:
+
+| Case | Models |
+| --- | --- |
+| The [table](../formulation/gradients/correlated-paths.md#pth-eq-003) | `table-same`, `table-exchange`, `table-loss`, `table-both` |
+| One block alone sees the exchange | Frozen–active: `table-both`, alpha of `uhf-one-sided`. Active–frozen: `one-sided-frozen`, beta of `uhf-one-sided`. In the UHF model the squares are 0.64 and 0.23 with $c^2=0.36$ |
+| $\mu^2=\tfrac12\pm2^{-10}$ | `limit-above`, `limit-below`; the budget is below $2^{-11}$ in binary32 |
+| Sets in other orbitals, with a degenerate frozen level and permuted columns | `sets`, `sets-turned`: the same geometries, equal results |
+| Unequal cores; frozen columns that are not the first and change | `uhf-unequal-cores`, `rohf-two-open` |
+| Alpha alone, beta alone, both spins exchanged | `uhf-alpha-exchanged`, `uhf-beta-exchanged`, `uhf-both-exchanged`; `rohf-alpha-exchanged`, `rohf-beta-exchanged` |
+| A spin without a cut | None frozen: `uhf-beta-no-core`, where beta alone has $c^2<\tfrac12$. All frozen: `uhf-beta-all-frozen`, with nothing frozen in alpha, and `path-rohf-singles`. No electrons: `uhf-no-beta` |
+| Dropped mode that turns between the geometries | The four of the table, `one-sided-frozen`, `uhf-alpha-exchanged`, `uhf-no-beta`, `rohf-two-open`, both `lost-...`, `path-rohf-singles` |
+| ROHF, semicanonical sets of both spins, one and two open orbitals | The four `rohf-...` |
+| Large $\operatorname{cond}(Y^{T}SY)$, 261 | `rhf-stretched` |
+| Loss of rank | `lost-active`; `lost-together`, beta alone: the projected frozen and active orbital are parallel and neither is zero, so that two separate calls would not see it |
+
+The degenerate level is one by freedom of the basis: the file gives no levels for these sets, and none for the synthetic ROHF models. A model that loses a rank has its inputs, the smallest eigenvalue zero of the spin that loses it and the expected error, and **no other result, also not for the other spin**: the program stops before the SCF, and the [design](../design/mp2-gradients.md#path-errors) gives no partial result at an error.
+
+*Path of ROHF with singles alone,* `path`: the cation of the four hydrogens of [part C](#energy-differences-c) at $z=0,\tfrac32,\tfrac{21}8,\tfrac92$ and at $0,\tfrac32,3,\tfrac{17}4$ bohr, one dropped mode, one frozen orbital of each spin. Alpha has a cut and one single, beta is frozen as a whole. The integrals come from the product of two functions with the Boys function and, a second time, from normalized clouds of charge, starting from the exponent, charges and positions that are **written**, with every argument and factor derived again. The solution comes from an iteration, the singles from two ways, the response from both ways of [part B2](#oracle-b2). For each geometry two determinants are written. The energy correction of the plan is $E_{\mathrm{rc}}-E_{\mathrm{raw}}=2\sum zg$:
+
+- `stationary`, the solution. There the correction is **zero**. $E_{\mathrm S}$ is $-3.5\cdot10^{-9}$ and $-1.2\cdot10^{-10}$ hartree. Its orbitals are the start sets of the model `path-rohf-singles`.
+- `turned`, its common orbitals after three small turns, which the file names: a residual by hand, which the checks of the reference refuse. The correction is $5.8\cdot10^{-4}$ and $6.1\cdot10^{-4}$ hartree, from terms of both signs, and $E_{\mathrm S}$ is $-2.9\cdot10^{-4}$ and $-3.0\cdot10^{-4}$. $S$ with $\sum\lvert2zg\rvert$ is larger than $S$ with $\lvert\sum2zg\rvert$ by $8.0\cdot10^{-5}$ and $8.1\cdot10^{-5}$ hartree.
+
+*Checks of the program.*
+
+- The singular values of the whole overlap and of both cross blocks by counting: how many lie above and below each, from the signs of an elimination. For a zero only the bound above it counts. Those of the overlaps of the sets with themselves have the two ways alone.
+- What defines the polar factor $T$ of $Y$: orthonormal in $S$, inside the retained space, $T^{T}SY$ symmetric and positive definite, and $Y=T\,(T^{T}SY)$. Without the last condition $T$ could leave the span of $Y$. Tested on the results and again on the text.
+- In 18 models the factor of the first spin was chosen first, in fractions, and $Z$ made from it. The values of the table and of the limit are known.
+- [`PTH-EQ-003`](../formulation/gradients/correlated-paths.md#pth-eq-003), with equality for equal spaces.
+- All metrics, exactly for inputs in fractions; the retained modes against the cutoff.
+- The record of the path from its text: the case that was declared, charge, multiplicity, every integral from the clouds, the turned orbitals from the turns, all energies and sums.
+- The scales of the path a second time: those of $E_1$, $E_2$ and $E_{\mathrm S}$ from the text with sums written out, the others with the second derivation of part B2.
+- The order of a program with 24 and 53 bits, inputs rounded once: at most $1\cdot10^{-3}$ of a budget, for the path $5\cdot10^{-4}$. It refuses both lost ranks and nothing else.
+- A repetition with 280 digits; every record read again from its text.
+- 20 wrong readings of the definitions in every model, against a list of the models that see each one in binary32.
+
+`--check FILE --part paths` does everything but the iteration, the repetition and the calculation with few bits, and requires the same text of every record. The path starts from the common orbitals of the file, whose residual is tested. `--compare` does everything and compares the bytes.
+
+*Results of 2026-12-29.* 25 models and the path, 308,730 bytes. Equal bytes with one and with twelve processes and on two systems (Python 3.12 with mpmath 1.2.1, Python 3.14 with mpmath 1.3.0, there also with a German locale and another hash seed). The generation takes 16 to 19 s with one process and 8 to 10 s with twelve, the check 11 to 13 s with one and 5 s with four, on a shared machine. MahoQC's JSON reader accepts the file: 4,465 numbers as strings, each of which fits binary32 when a fraction is scaled.
+A program of the author that uses the text of the format alone and the singular value decomposition of `mpmath` finds the 928 results of the 25 models again within $4\cdot10^{-60}$, with 60 digits; it does not read the path. For both solutions of the path `mahoqc-mp2-gradient` in binary128 gives $E_{\mathrm S}$ and $E_{\mathrm{raw}}$ within $5\cdot10^{-30}$ and $E_{\mathrm{rc}}$ within $1\cdot10^{-32}$ hartree. For determinants near the first and the second solution the errors of $E_{\mathrm{raw}}$ and $E_{\mathrm{rc}}$ have the ratios 2 and 4.
+
+*Faults.* 87 copies with one fault each are all found by the generation. 36 more copies test what the [judgement](#oracle-e-review) added or changed, among them eight with a relative or absolute error from $10^{-8}$ to $10^{-180}$ in an argument, a factor or one integral of the first construction and three in the clouds: all stop the generation, 35 by a control and one by an exception. 4,031 records with one changed member, of nine models and the path, are all refused.
+
+*Not visible to it:* a common error in the definitions, or in what both ways share; whether a program hands over the right columns, since the file gives orbitals and lists; the choice of the frozen orbitals by energy, but for the path; order of the calls, errors, texts, lifetime of the sets; paths of real molecules.
+
+<a id="oracle-e-review"></a>
+*Review and judgement, 2026-12-29.* Before reading the program the reviewer calculated every carried set, block, norm, $\mu$ and $c$ with a program of its own, equal within $6\cdot10^{-200}$, and the energies and multipliers of the path from derivatives of its own, equal within $5\cdot10^{-200}$. No number was wrong. It refused the first version for what the program claimed: its two formulas for the integrals shared the damping of a pair, the arguments and the factors, and three relative errors of $10^{-8}$ there passed every control; a wrong charge, multiplicity or exponent beside the right integrals passed too; the conditions named for the polar factor did not define it; and the path had no budget that could be formed.
+The judge, another agent, reproduced this and closed it: the clouds in place of the second formula, the last condition of the polar factor, the checks of what the path says about itself, the [budgets of the path](#budgets-path-e) with their scales in the file, no results of the surviving spin after a lost rank. Statements above and below were made narrower. No result of a model or of the path changed; no factor of the plan changed.
 
 <a id="budgets-e"></a>
 ### Budgets of part E
@@ -3021,6 +3079,37 @@ Plan, proposed on 2026-12-27 by an AI agent before any production code, reviewed
 | Hessian in STO-3G, symmetry off, MPFR(256) with the default step: H2 (RHF), H (0, 0, 0) and H (0.3, 0.4, 1.3) bohr, in full; OH (UHF, one frozen), first point of its line, and NH2 (ROHF, none frozen), geometry of [part C](#rohf-forces-external), all elements of the row of the $x$ coordinate of each atom. The symmetric matrix that the program prints against second differences $\delta_2(h/2)$ of $E_{\mathrm{raw}}$ | $2\lvert\delta_2(h)-\delta_2(h/2)\rvert+10^{-30}$ hartree/bohr² | [Below](#second-differences-e) |
 | Gates of `frequencies` and ratio of the optimizer on synthetic providers | Pass or refusal and ratios as stated [below](#synthetic-gates), within $2^{-12}$ of those of the exact numbers | Exact inputs |
 | Any accepted memory limit | Equal bits of `results` except the members of [part D](#budgets-d) | |
+| Path of ROHF with singles alone: energies, correction, $S$, four types and 512 bits | [Below](#budgets-path-e) | Rounding and the residual of the response equation |
+
+<a id="budget-readings-e"></a>
+*Reading of the first row,* fixed on 2026-12-29 before the C++ code. No factor changed.
+
+- (a) $K$ is the number of functions. $\operatorname{cond}(Y^{T}SY)$ is the largest eigenvalue divided by the smallest, for the occupied orbitals of the **spin**, frozen and active together. $\operatorname{cond}_{\mathrm r}$ belongs to $S$ at the **new** geometry. The budget is absolute and has no other term. The fixture has $64K\operatorname{cond}(Y^{T}SY)\operatorname{cond}_{\mathrm r}$ for each spin; the test multiplies it by $e$. For a molecule the test forms it. It is a scale for given inputs that are rounded once, not for orbitals of separate calculations.
+- (b) For $c^2$ of the returned `continuity` the larger one of the budgets of the spins **with electrons** holds, since the smaller one of two numbers changes by no more than the larger one of their changes.
+- (c) $\tilde F$, $\tilde A$, the cross blocks and the overlaps of the sets with themselves are in the fixture to find the cause of a difference. They have **no** budget; the one of the squares does not hold for them.
+- (d) "None" is compared as such, and the error and the spin that is named apart from the numbers. A lost rank must be refused in every type; the smallest eigenvalue is exactly zero. After an error the test asks for no $\mu$ and no $c$.
+
+<a id="budgets-path-e"></a>
+**Budgets of the path,** fixed on 2026-12-29 before the C++ code, from the rules of [part B2](#scales-b2) and an estimate of the additions; no measurement entered.
+
+- *Given,* for each of the four determinants: $S$ with its modes, $h$, the integrals, $E_{\mathrm{nuc}}$, $C$, $C^{\sigma}$, levels and $f_{ia}$ of the file. The test reads each text with guard digits beyond the widest type and rounds it **once** to the tested type. $U^{\sigma}=C^{T}SC^{\sigma}$ is formed with guard digits, rounded once and exactly zero between the spaces.
+- *Computed in the tested type:* by the test $P^{\sigma}=C^{\sigma}_{\mathrm{occ}}C^{\sigma T}_{\mathrm{occ}}$, $E_1=\sum_{\sigma}\operatorname{tr}P^{\sigma}h$ and $E_2=\tfrac12\sum_{\sigma}\operatorname{tr}P^{\sigma}G^{\sigma}[P]$, in this order; by the library everything from the amplitudes to $\hat{\mathbf z}$, the correction and $\sum\lvert2zg\rvert$; by the function under test the sums. $z$ and $g$ of the file are only compared.
+- *Types:* the four types and 512 bits, as in the first row. The fixture has the scales $x$ for $e=2^{-23}$ (`binary32`) and for $e=2^{-52}$ and every smaller $e$ (`wider`), and $N_A$, $w$.
+
+| Quantity | Budget $b$ in hartree |
+| --- | --- |
+| $E_1$, $E_2$ | $e\,x$, propagated through the products above by the rules of parts B and B2 |
+| $E_{\mathrm{nuc}}$ | $e\,E_{\mathrm{nuc}}$: a given number |
+| $E_{\mathrm S}$ | $e\,x=64Ke(L/\gamma)A_{\mathrm S}$, the first row of the [ROHF plan](mp2.md#rohf-budgets) |
+| $E_{\mathrm{SS}}$, $E_{\mathrm{OS}}$ | 0, exact zeros |
+| $E_{\mathrm{rc}}-E_{\mathrm{raw}}$, and with the same number $\sum\lvert2zg\rvert$ | $e\,x+w\,\delta z$, $\delta z=N_A\,[\sigma+e\,(\max x_y+x_A\max\lvert\hat z\rvert)]$: step 9 of part B2. $\max x_y$ is `right_hand_side`, $x_A$ `matrix_norm`, $\sigma$ the residual of the run formed as in part B. The errors of the single terms are added there, and an absolute value changes by no more than its argument |
+| $E_{\mathrm{raw}}$ | $b(E_1)+b(E_2)+b(E_{\mathrm{nuc}})+b(E_{\mathrm S})+8eS$ |
+| $E_{\mathrm{rc}}$ and $S$ | That of $E_{\mathrm{raw}}$ plus $b(E_{\mathrm{rc}}-E_{\mathrm{raw}})$, for each of the two |
+| $S$ against the sum, with guard digits, of the magnitudes that the test build logs | $8eS$ |
+
+- *The term $8eS$.* The sums have at most nine addends, three of them terms of the correction. Eight additions in any order and grouping are wrong by at most $4eS$ to first order; twice this covers the higher orders. $S$ is that of the file.
+- *What they can see.* In binary32 $b(E_{\mathrm{rc}}-E_{\mathrm{raw}})$ is 0.5 and 0.9 hartree at the `turned` determinants with $\sigma=0$, far above the correction itself: only a gross fault is seen. In binary64 it is at most $1.7\cdot10^{-9}$ and $b(S)$ at most $1.9\cdot10^{-9}$, against the $8\cdot10^{-5}$ between both forms of $S$. The row with the log sees this difference in binary32 too, where $8eS=6.8\cdot10^{-6}$. $E_{\mathrm S}$ of the solutions is below its binary32 budgets of $2\cdot10^{-8}$ and $1\cdot10^{-8}$; in binary64 these are below $3\cdot10^{-17}$. $S$ at the second solution does not see in binary64 that $E_{\mathrm S}$ is missing, $1.5\cdot10^{-10}$ against $1.2\cdot10^{-10}$.
+- They are scales of first order, as in part B2, and no certified bounds.
 
 <a id="path-bits"></a>
 **Equal outputs across two commits.** The *same* old input is run with the build before and the build after, for all inputs of `regressions/` and `samples/`, inputs that are refused and restarts included; then `"none"` is added for the two programs on the **new** build only, since the old one refuses the key, and compared with the run without it. Fixed are paths, compiler and options, linear algebra library, scalar context and threads. Compared are all fields with their order and the spelling of numbers, diagnostics, echo, warnings, errors, exit status, standard error and the bytes of all side-car files. Left out are only version, `source_revision`, `started` and `wall_time`, and in the second comparison the echo of the added key.
@@ -3116,12 +3205,52 @@ The raw case shows what the correction is for with the sizes of the [derivation]
 | Prefix or location of an error lost | Failures |
 | A line of the Hartree–Fock path changed | Bit comparison over all inputs |
 
+<a id="visible-e"></a>
+*What the fixture sees.* Number of the 22 models with a cut and a full rank in which a fault changes $\mu^2$ or $c^2$ of a spin by more than four budgets, in binary32 and in binary64. The last column names the spins for which $\mu>1/\sqrt2$ alone is decided otherwise, alpha or RHF if nothing else is said, before the order of the errors. It says nothing about the test of `continuity`: $c$ from the sets, for example, changes that one for `table-exchange`. A fault that a model cannot have, such as the list of the other spin for RHF, is left out there.
+
+| Fault | binary32 | binary64 | Exchange decided otherwise |
+| --- | ---: | ---: | --- |
+| Block frozen–active alone | 9 | 10 | `one-sided-frozen`, `uhf-one-sided` (beta) |
+| Block active–frozen alone | 6 | 7 | `table-both`, `uhf-one-sided`, `rohf-alpha-exchanged` |
+| Mixing from the overlaps of the sets with themselves | 11 | 12 | `table-loss`, `rohf-one-open`, `rohf-two-open`, `rohf-alpha-exchanged` (beta) |
+| Two calls of `carry_orbitals` | 22 | 22 | `limit-below`, `sets`, `sets-turned`, `uhf-unequal-cores`, `uhf-no-beta`, `rhf-stretched`, `rohf-one-open`, `rohf-beta-exchanged` |
+| Frozen orbitals first | 21 | 22 | `limit-below`, `sets`, `sets-turned`, `rhf-stretched`, `rohf-two-open`, `rohf-alpha-exchanged`, `rohf-beta-exchanged` |
+| Closed orbitals first, ROHF alpha | 4 | 5 | `rohf-two-open`, `rohf-alpha-exchanged`, `rohf-beta-exchanged` |
+| One column after the other | 21 | 22 | `limit-below`, `sets`, `sets-turned`, `rhf-stretched`, `rohf-two-open`, `rohf-alpha-exchanged`, `rohf-beta-exchanged` |
+| Not orthonormalized | 22 | 22 | `sets`, `sets-turned`, `uhf-unequal-cores`, `rhf-stretched`, `rohf-one-open`, `rohf-beta-exchanged` |
+| $\Pi_S$ left out | 6 | 9 | None |
+| $S$ of the old geometry | 22 | 22 | `limit-below`, `uhf-unequal-cores`, `uhf-one-sided`, `uhf-beta-exchanged`, `uhf-beta-no-core`, `rhf-stretched`, `rohf-one-open`, `rohf-one-open` (beta), `rohf-two-open`, `rohf-beta-exchanged` |
+| Polar factor in the unit metric | 21 | 22 | `limit-below`, `uhf-unequal-cores`, `uhf-one-sided`, `uhf-beta-no-core`, `uhf-no-beta`, `rhf-stretched`, `rohf-two-open`, `rohf-alpha-exchanged` (beta) |
+| First columns taken as the frozen ones | 9 | 9 | `sets-turned`, `uhf-beta-exchanged` (beta), `uhf-alpha-exchanged`, `uhf-beta-no-core`, `rohf-one-open`, `rohf-one-open` (beta), `rohf-two-open`, `rohf-beta-exchanged` (beta) |
+| Old column numbers at the new geometry | 9 | 9 | `sets-turned`, `uhf-unequal-cores`, `uhf-unequal-cores` (beta), `uhf-beta-exchanged` (beta), `uhf-alpha-exchanged`, `uhf-beta-no-core`, `uhf-no-beta`, `rohf-one-open`, `rohf-one-open` (beta), `rohf-two-open`, `rohf-beta-exchanged` (beta) |
+| Column numbers of the other spin | 6 | 6 | `uhf-unequal-cores`, `uhf-beta-exchanged`, `uhf-beta-exchanged` (beta), `uhf-alpha-exchanged`, `rohf-two-open`, `rohf-beta-exchanged`, `rohf-beta-exchanged` (beta) |
+| SCF columns for ROHF | 4 | 5 | `rohf-one-open`, `rohf-one-open` (beta), `rohf-two-open`, `rohf-alpha-exchanged` |
+| Frobenius norm | 5 | 5 | None |
+| Largest element | 7 | 9 | `rohf-alpha-exchanged` |
+| Smallest singular value | 5 | 5 | `uhf-one-sided`, `uhf-one-sided` (beta) |
+| $c$ from the sets and not from the whole space | 16 | 17 | None |
+| $c$ from the diagonal | 16 | 17 | None |
+
+- *A limit off by a little.* The limit for $\mu^2$ moved up or down by $2^{-9}$ is seen by `limit-above` or by `limit-below`, by one of them each. Moved down by exactly $2^{-10}$ it equals $\mu^2$ of `limit-below`, and nothing is seen. Equality is tested with [numbers](#tests-e) and not with rounded orbitals.
+- *Two calls* find no loss of rank in `lost-together`, where only both sets together lose it. It is the only model for this.
+- $\Pi_S$ left out changes no exchange and is seen by dropped modes alone. The largest element in place of the norm changes one for `rohf-alpha-exchanged` alone, the smallest singular value for `uhf-one-sided` alone.
+- A decision for alpha alone is seen by `uhf-beta-exchanged` and `rohf-beta-exchanged`.
+
+<a id="needed-e"></a>
+*What the C++ test needs.*
+
+- *Models that must not be left out:* `table-both` and `one-sided-frozen` or `uhf-one-sided`; `table-loss`; `limit-above`, `limit-below`; the four `rohf-...`; `sets-turned`; `lost-active`, `lost-together`; `uhf-beta-no-core`, `uhf-beta-all-frozen`, `uhf-no-beta`; `uhf-beta-exchanged`.
+- *The production code selects the columns itself.* "Frozen set taken as the first columns" and "SCF columns for ROHF" are faults of the code that **makes** the sets. The test gives it the orbitals and the lists of the file and compares what it hands over. A test that picks the columns itself cannot see them. In the path the frozen orbital is the first column, so that the path alone does not show the first fault.
+- *Tests of $S$ need the `turned` determinants.* At the solutions all terms of the correction are zero and $E_{\mathrm S}$ is tiny. The test hands the `turned` ones to the library below the checks of the reference, which refuse them; they are no converged SCF.
+- *$\mu$ of the path only in the wider types.* $\mu^2=9.7\cdot10^{-4}$ is below its binary32 budget of $9.0\cdot10^{-3}$; in binary32 zero would pass.
+- *Tests of their own:* equality at the limit, choice of the frozen orbitals by energy, order of the errors, start after a refused trial, lifetime of the sets, real optimizations and frequencies.
+
 | Item before the code of part E | State |
 | --- | --- |
 | Notation, references | [Symbols](../formulation/notation.md#m10-path-notation); no new reference |
 | Notes, derivation, formulation, IDs | [Notes](../notes/mp2/m10-mp2-gradients-notes.md#path-notes), [derivation](../derivations/gradients/correlated-paths.md), [formulation](../formulation/gradients/correlated-paths.md), [registry](../provenance/equation-id-registry.tsv) |
 | Assumptions | [PTH-AS-001, 002](../derivations/gradients/correlated-paths.md#pth-as-001) and those of the parts before |
-| Verification strategy, independent oracle | This part; the verifier is planned |
+| Verification strategy, independent oracle | This part; the [verifier](#oracle-e) exists since 2026-12-29 |
 | Manual | [Contents fixed](../design/mp2-gradients.md#paths-manual); the pages change with the code |
 | Review of the documents | By an AI agent, 2026-12-27; findings judged and entered by another. No human review |
 | Acceptance by the owner | Open |

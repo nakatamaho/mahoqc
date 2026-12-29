@@ -272,6 +272,7 @@ jobs:
             --require mp2-densities-limits
             --require mp2-densities-reference
             --require mp2-density-matrices-reference
+            --require orbital-sets-reference
             --require mp2-density-matrices-fixture-binary-0
             --require mp2-density-matrices-fixture-binary-1
             --require mp2-density-matrices-fixture-binary-2
