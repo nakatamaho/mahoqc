@@ -1,7 +1,8 @@
 # Registration of the samples with CTest.
 #
 # The samples are example inputs for users under
-# samples/M<6-digit milestone>/<sample>/ (samples/README.md and
+# samples/M<6-digit milestone>/<sample>/, with G in place of M for the gausslet
+# line (samples/README.md and
 # docs/design/regression-harness.md, "Samples"). One CTest test per sample,
 # named sample:<sample>, runs io_check_input on its input.json: the complete
 # validation of the input by the io reader, including its XYZ file. The test is
@@ -23,10 +24,11 @@
 # target io_check_input exists. The optional argument SAMPLES_DIR replaces
 # samples/ of the project. SYMMETRY_CAPABLE lists samples for consumers
 # that accept a distance override even without a symmetry section.
-# MP2_CAPABLE, CI_CAPABLE and CC_CAPABLE enable their respective executable sections.
+# MP2_CAPABLE, CI_CAPABLE, CC_CAPABLE and GAUSSLET_CAPABLE enable their respective executable
+# sections.
 
 function(mahoqc_add_sample_tests)
-    cmake_parse_arguments(PARSE_ARGV 0 arg "" "SAMPLES_DIR" "SYMMETRY_CAPABLE;MP2_CAPABLE;CI_CAPABLE;CC_CAPABLE")
+    cmake_parse_arguments(PARSE_ARGV 0 arg "" "SAMPLES_DIR" "SYMMETRY_CAPABLE;MP2_CAPABLE;CI_CAPABLE;CC_CAPABLE;GAUSSLET_CAPABLE")
     set(samples_dir ${PROJECT_SOURCE_DIR}/samples)
     if(arg_SAMPLES_DIR)
         set(samples_dir ${arg_SAMPLES_DIR})
@@ -36,7 +38,7 @@ function(mahoqc_add_sample_tests)
     endif()
 
     # Configure again when a sample input is added or removed.
-    file(GLOB sample_inputs CONFIGURE_DEPENDS ${samples_dir}/M*/*/input.json)
+    file(GLOB sample_inputs CONFIGURE_DEPENDS ${samples_dir}/[MG]*/*/input.json)
     if(IS_SYMLINK ${samples_dir})
         set(sample_inputs "")
     endif()
@@ -44,14 +46,16 @@ function(mahoqc_add_sample_tests)
     set(registered "")
     foreach(input IN LISTS sample_inputs)
         file(RELATIVE_PATH relative ${samples_dir} ${input})
-        # Only M<6 digits>/<sample>/input.json; check-samples reports anything else.
-        if(NOT relative MATCHES "^M([0-9][0-9][0-9][0-9][0-9][0-9])/([a-z0-9]+(-[a-z0-9]+)*)/input\\.json$")
+        # Only [MG]<6 digits>/<sample>/input.json; check-samples reports anything else.
+        if(NOT relative MATCHES "^([MG])([0-9][0-9][0-9][0-9][0-9][0-9])/([a-z0-9]+(-[a-z0-9]+)*)/input\\.json$")
             continue()
         endif()
-        set(milestone_digits ${CMAKE_MATCH_1})
-        set(sample_name ${CMAKE_MATCH_2})
-        set(sample_dir ${samples_dir}/M${milestone_digits}/${sample_name})
-        if(IS_SYMLINK ${samples_dir}/M${milestone_digits} OR IS_SYMLINK ${sample_dir} OR IS_SYMLINK ${input})
+        set(milestone_series ${CMAKE_MATCH_1})
+        set(milestone_digits ${CMAKE_MATCH_2})
+        set(sample_name ${CMAKE_MATCH_3})
+        set(milestone_dir ${samples_dir}/${milestone_series}${milestone_digits})
+        set(sample_dir ${milestone_dir}/${sample_name})
+        if(IS_SYMLINK ${milestone_dir} OR IS_SYMLINK ${sample_dir} OR IS_SYMLINK ${input})
             continue()
         endif()
         # A name in two milestone directories is registered once; check-samples
@@ -77,7 +81,9 @@ function(mahoqc_add_sample_tests)
         math(EXPR milestone_number "1${milestone_digits} - 1000000")
         set(test_name sample:${sample_name})
         set(reader_options "")
-        if(sample_name IN_LIST arg_CC_CAPABLE)
+        if(sample_name IN_LIST arg_GAUSSLET_CAPABLE)
+            set(reader_options --gausslet)
+        elseif(sample_name IN_LIST arg_CC_CAPABLE)
             set(reader_options --cc)
         elseif(sample_name IN_LIST arg_CI_CAPABLE)
             set(reader_options --ci)
@@ -87,7 +93,7 @@ function(mahoqc_add_sample_tests)
             set(reader_options --symmetry)
         endif()
         add_test(NAME ${test_name} COMMAND io_check_input ${reader_options} ${input})
-        set_tests_properties(${test_name} PROPERTIES LABELS "samples;M${milestone_number}"
+        set_tests_properties(${test_name} PROPERTIES LABELS "samples;${milestone_series}${milestone_number}"
                              SKIP_RETURN_CODE 77 TIMEOUT 300)
         math(EXPR count "${count} + 1")
     endforeach()

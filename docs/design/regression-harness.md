@@ -164,6 +164,10 @@ Published values of `external-reference.json` are compared in binary64 within ha
 
 *What is not compared:* single amplitudes, the coefficients, the number of iterations, the rows of the history and rounding defects of two runs. *Not tested in binary32:* the singles part of CCSD and the singles and Fock parts of the triples of Li, if they are lost in all sums at once; they are smaller than the budgets. The same parts of O2 are above theirs.
 
+<a id="gausslet-checks"></a>
+**Gausslet checks** (G4). The echo of `mahoqc-gausslet-scf` is expanded with the [defaults](gausslet-executable.md#input) and compared, and [`gausslet_checks.py`](../../tools/mahoqc_regression/gausslet_checks.py) checks within one output, new or stored: the default threshold, $x^8=e^3$; the names of the effective thresholds and of the results;
+`two_electron` and `total` as the sums of their parts within $4e$ of the largest magnitude; the last update as the solution, below the threshold; the number of functions from the sites; the shape of the orbitals; the planned bytes and their limit; the export if requested; the record of the line data. $e$ is the spacing at one. The files are checked like all side-cars. Those with the unit `mixed` must be binary64 in a run in binary32.
+
 <a id="milestone-directories"></a>
 ### Milestone directories
 
@@ -178,6 +182,9 @@ only a `README.md`, because Git does not keep an empty directory.
 
 Milestones are cumulative and ordered by number: milestone M passes when the
 cases of its directory and of every lower-numbered milestone directory pass.
+
+*Gausslet line* (owner decision, 2026-12-29). The directory of G*n* is `G` and *n* padded to six digits, `G000004` for G4, and the short name G4 is label and option.
+A G milestone passes when its cases, those of every lower G milestone and those of every M milestone in the tree pass; an M milestone does not need the G cases. The tools order the milestones by series and number, all of M before all of G. Everything said here about `M` directories holds for both, for samples too.
 
 An entry whose name begins with `.` (for example `.gitkeep` or `.DS_Store`) is
 ignored at every level of `regressions/` and of `samples/`: in the top
@@ -195,7 +202,7 @@ the failing test of an invalid case, and no file is read through the link.
 The following are problems for `check-regression-files`:
 
 - an entry of `regressions/` other than the regular file `README.md`, the
-  directory `molecules/`, and a directory whose name matches `^M[0-9]{6}$`
+  directory `molecules/`, and a directory whose name matches `^[MG][0-9]{6}$`
   exactly; a `README.md` that is not a regular file and a `molecules` that is
   not a directory are problems;
 - an entry of a milestone directory other than the regular file `README.md` and
@@ -884,7 +891,7 @@ for SCF and standalone symmetry samples. This permits a positive finite
 `--mp2` for MP2 samples: the same override plus the owned `mp2` object in
 both reader passes. `CI_CAPABLE` similarly selects `--ci` and the `ci`
 object, and `CC_CAPABLE` `--cc` and the `cc` object (M9), with `cc_residual`
-and `cc_energy_change` in addition, both of which must be positive. Other member checks belong to `mahoqc-mp2`, `mahoqc-ci` and `mahoqc-cc` respectively;
+and `cc_energy_change` in addition, both of which must be positive. `GAUSSLET_CAPABLE` selects `--gausslet`: the `gausslet` object and `gausslet_residual` (G4). Other member checks belong to `mahoqc-mp2`, `mahoqc-ci` and `mahoqc-cc` respectively;
 the thresholds of MP2 and CI are not known to this reader.
 The converter example validates its calculation input here; its README
 supplies the separate export request. Other modes of the sample reader do

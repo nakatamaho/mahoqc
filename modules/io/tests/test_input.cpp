@@ -580,6 +580,18 @@ void test_run_settings() {
                                                            {"mp2", "mp2_gradient"})
                       .echo.find("mp2_gradient") == parse_json(R"({"x": 1})"));
 
+    // `gausslet` (docs/design/gausslet-executable.md) by the same rule.
+    std::string with_gausslet = with_type(valid_document, "binary64");
+    with_gausslet.replace(with_gausslet.find("\"numerics\""), 10,
+                          "\"gausslet\": {\"x\": 1}, \"numerics\"");
+    for (const std::string_view owner : {"cc", "mp2", "optimization"})
+        MAHOQC_CHECK_THROWS_AT(
+            mahoqc::io::read_run_settings(parse_json(with_gausslet), source, {}, {owner}),
+            ErrorKind::invalid_input, "gausslet");
+    MAHOQC_CHECK(*mahoqc::io::read_input<mahoqc::Binary64>(parse_json(with_gausslet), source, {},
+                                                           {"gausslet"})
+                      .echo.find("gausslet") == parse_json(R"({"x": 1})"));
+
     // `cc` (docs/design/cc.md, "Executable contract") by the same rule. Its owner, as that
     // of `ci`, refuses the complex types by name as unsupported; elsewhere they are unknown.
     std::string with_cc = with_type(valid_document, "binary64");

@@ -15,7 +15,7 @@ The rules checked are those of docs/design/regression-harness.md, "Tools":
 - a scalar type with an expected error (expected_errors) is registered as
   the other types are, with the additional label "expected-error";
 - the milestone label is the short name of the milestone directory (M0 for
-  M000000, M12 for M000012);
+  M000000, M12 for M000012, G4 for G000004);
 - a case that cannot be loaded is registered as one failing test, and the
   other cases stay registered;
 - when the listing fails as a whole (a layout problem of the regression
@@ -25,7 +25,7 @@ The rules checked are those of docs/design/regression-harness.md, "Tools":
   "regression" (checked in CMakeLists.txt).
 
 The registration of the samples (cmake/MahoqcSamples.cmake) is checked the
-same way: one test sample:<sample> per samples/M<6 digits>/<sample>/input.json,
+same way: one test sample:<sample> per samples/M<6 digits>/<sample>/input.json, G in place of M included,
 running io_check_input on it, labelled "samples" and the short milestone name,
 with SKIP_RETURN_CODE 77, and registered only when the build enables the scalar
 type of its input; a sample name in two milestone directories is registered
@@ -159,6 +159,12 @@ def scenario_valid(cmake: str, ctest: str, base: Path) -> None:
     first = tests.get(f"regression:{CASE}:binary64", {})
     check("a case of M000000 is labelled M0", first.get("labels") == ["M0", "fast", "regression"], str(first))
 
+    # The gausslet line has G in place of M.
+    shutil.move(tree / "M000012" / OTHER, tree / "G000004" / OTHER)
+    build, result = configure(cmake, base, tree)
+    lattice = registered(ctest, build).get(f"regression:{OTHER}:binary64", {})
+    check("a case of G000004 is labelled G4", lattice.get("labels") == ["G4", "regression", "slow"], str(lattice))
+
 
 def scenario_invalid_case(cmake: str, ctest: str, base: Path) -> None:
     tree = make_tree(base)
@@ -183,6 +189,7 @@ def scenario_invalid_case(cmake: str, ctest: str, base: Path) -> None:
 def scenario_invalid_listing(cmake: str, ctest: str, base: Path) -> None:
     tree = make_tree(base)
     (tree / "M000001" / "Bad-Name").mkdir(parents=True)
+    (tree / "G000004").mkdir()
     build, result = configure(cmake, base, tree)
     check("a tree with a misnamed case directory configures", result.returncode == 0, result.stdout + result.stderr)
     check("the configuration warns", "regression:configuration-error" in result.stderr, result.stderr)
@@ -190,7 +197,7 @@ def scenario_invalid_listing(cmake: str, ctest: str, base: Path) -> None:
     placeholder = tests.get("regression:configuration-error")
     check("only the placeholder is registered", list(tests) == ["regression:configuration-error"], str(tests))
     check("the placeholder carries every milestone label",
-          placeholder is not None and placeholder["labels"] == ["M0", "M1", "regression"], str(placeholder))
+          placeholder is not None and placeholder["labels"] == ["G4", "M0", "M1", "regression"], str(placeholder))
     for label in ("regression", "M0", "M1"):
         result = run([ctest, "-L", label, "--output-on-failure"], cwd=build)
         check(f"ctest -L {label} fails with the message",
@@ -202,6 +209,7 @@ def scenario_samples(cmake: str, ctest: str, base: Path) -> None:
     shutil.copytree(FIXTURES / "samples", samples)
     shutil.copytree(samples / MILESTONE / "h2-geometry-file", samples / "M000012" / "h2-later")
     shutil.copytree(samples / MILESTONE / "h2-geometry-file", samples / "M000013" / "h2-later")
+    shutil.copytree(samples / MILESTONE / "h2-geometry-file", samples / "G000004" / "h2-lattice")
     shutil.copytree(samples / MILESTONE / "h2-geometry-file", samples / "M12" / "h2-misplaced")
     shutil.copytree(samples / MILESTONE / "h2-geometry-file", samples / MILESTONE / "h2-mpfr")
     mpfr_input = samples / MILESTONE / "h2-mpfr" / "input.json"
@@ -234,17 +242,20 @@ def scenario_samples(cmake: str, ctest: str, base: Path) -> None:
         "enable_testing()\n"
         "add_custom_target(io_check_input)\n"
         f'include("{ROOT / "cmake" / "MahoqcSamples.cmake"}")\n'
-        f'mahoqc_add_sample_tests(SAMPLES_DIR "{samples}")\n')
+        f'mahoqc_add_sample_tests(SAMPLES_DIR "{samples}" GAUSSLET_CAPABLE h2-lattice)\n')
     build = base / "build"
     result = run([cmake, "-S", project, "-B", build])
     check("the samples configure", result.returncode == 0, result.stdout + result.stderr)
     tests = registered(ctest, build)
     check("one test per sample, a duplicate once, a misplaced one, an unbuilt type, and links not at all",
-          set(tests) == {"sample:h2-geometry-file", "sample:h2-later", "sample:h2-broken"}, str(sorted(tests)))
+          set(tests) == {"sample:h2-geometry-file", "sample:h2-later", "sample:h2-lattice", "sample:h2-broken"},
+          str(sorted(tests)))
     first = tests.get("sample:h2-geometry-file", {})
     later = tests.get("sample:h2-later", {})
     check("a sample of M000000 is labelled M0", first.get("labels") == ["M0", "samples"], str(first))
     check("a sample of M000012 is labelled M12", later.get("labels") == ["M12", "samples"], str(later))
+    lattice = tests.get("sample:h2-lattice", {})
+    check("a sample of G000004 is labelled G4", lattice.get("labels") == ["G4", "samples"], str(lattice))
     # The stand-in is no executable, so ctest shows no command; the test file
     # states it.
     testfile = (build / "CTestTestfile.cmake").read_text()
@@ -253,6 +264,8 @@ def scenario_samples(cmake: str, ctest: str, base: Path) -> None:
     # older ones; accept either.
     expected = [f'add_test({name} "io_check_input" "{sample_input}")'
                 for name in ('[=[sample:h2-geometry-file]=]', '"sample:h2-geometry-file"')]
+    check("a sample of mahoqc-gausslet-scf is read with its sections",
+          '"io_check_input" "--gausslet" "' + str(samples / "G000004/h2-lattice/input.json") in testfile, testfile)
     check("the sample test runs io_check_input on its input",
           any(line in testfile for line in expected), testfile)
     result = run([ctest, "--show-only=json-v1"], cwd=build)

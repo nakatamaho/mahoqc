@@ -180,7 +180,8 @@ It is library-only too, and criteria 6 and 8 are treated as for G0 to G2.
 The owner accepted G3 on 2026-12-30 ([exit criteria](docs/verification/gausslet-rhf.md#exit-criteria)).
 G4 started on 2026-12-29 with its [documents](docs/notes/gausslet/g4-executable-notes.md)
 and [plan of parts](docs/verification/gausslet-executable.md#parts), which the owner accepted,
-beside the closure of G3. It has an executable, so criteria 6 and 8 apply.
+beside the closure of G3. It has an executable, so criteria 6 and 8 apply. Closing
+a G milestone changes neither the version text nor a tag.
 
 <a id="exit-criteria"></a>
 ## Exit criteria for every milestone
@@ -195,7 +196,11 @@ beside the closure of G3. It has an executable, so criteria 6 and 8 apply.
 6. The regression cases of the milestone's directory under
    [`regressions/`](regressions/README.md) pass, together with those of every
    earlier milestone. The directory of milestone M*n* is `M` and *n* padded to
-   six digits: `M000000` for M0, `M000012` for M12.
+   six digits: `M000000` for M0, `M000012` for M12. The cases of milestone
+   G*n* of the gausslet line are in `G` and *n* padded to six digits. A G
+   milestone passes when its cases, those of every lower G milestone and those
+   of every M milestone in the tree pass; an M milestone does not need the G
+   cases.
 7. [`docs/provenance/derivation-map.md`](docs/provenance/derivation-map.md) is
    updated.
 8. The [user manual](docs/manual/README.md) covers every executable, input key,
@@ -203,7 +208,9 @@ beside the closure of G3. It has an executable, so criteria 6 and 8 apply.
    milestone, with the details, links to the derivations and the cited sources
    required by [`AGENTS.md`](AGENTS.md#docsmanual), and every page of the
    manual records `Verified at M<n>` for this milestone after the whole manual
-   has been re-read against the code.
+   has been re-read against the code. Pages of the gausslet line name the last
+   closed M milestone in this line, as all pages do, and the G milestone beside
+   it.
 
 <a id="closing-a-milestone"></a>
 ## Closing a milestone

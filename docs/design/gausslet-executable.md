@@ -1,6 +1,6 @@
 # G4 design: `mahoqc-gausslet-scf` and the export of the Hamiltonian
 
-2026-12-29, accepted by the owner the same day with the [nine recommendations](../notes/gausslet/g4-executable-notes.md#owner-questions); no review by a second agent, since it changes documents only. Part A (line data, writer and reader of the export) is implemented, reviewed and corrected once, with [what it decided](#implementation-a) and its [record](../verification/gausslet-executable.md#part-a-record); the program is not implemented. AI assistance: Pi, Claude Opus 5.6. [Notes](../notes/gausslet/g4-executable-notes.md) with sources, pilot and owner decisions, [verification plan](../verification/gausslet-executable.md). It joins the modules of [G2](gausslet-product.md) and [G3](gausslet-rhf.md) through their public headers.
+2026-12-29, accepted by the owner the same day with the [nine recommendations](../notes/gausslet/g4-executable-notes.md#owner-questions); no review by a second agent, since it changes documents only. Part A (line data, writer and reader of the export) is implemented, reviewed and corrected once, with [what it decided](#implementation-a) and its [record](../verification/gausslet-executable.md#part-a-record). Part B (the program) is implemented, reviewed and corrected once, with [what it decided](#implementation-b) and its [record](../verification/gausslet-executable.md#part-b-record). AI assistance: Pi, Claude Opus 5.6. [Notes](../notes/gausslet/g4-executable-notes.md) with sources, pilot and owner decisions, [verification plan](../verification/gausslet-executable.md). It joins the modules of [G2](gausslet-product.md) and [G3](gausslet-rhf.md) through their public headers.
 
 No new mathematics: every number that the program writes is defined in the formulations of [G1](../formulation/gausslet/mapped-integrals.md), [G2](../formulation/gausslet/product-basis.md) and [G3](../formulation/gausslet/gausslet-rhf.md). So there is no new equation ID, derivation or formulation.
 
@@ -12,7 +12,7 @@ No new mathematics: every number that the program writes is defined in the formu
 | [`modules/gausslet/data/`](../../modules/gausslet/data/README.md) | [Line data](#line-data): one JSON file for each precision, with a provenance record. Data only, no code of the module changes | A |
 | [`apps/common/gausslet_line.hpp`](../../apps/common/gausslet_line.hpp) | A line from these data | A |
 | [`apps/common/gausslet_data.hpp`](../../apps/common/gausslet_data.hpp) | Writer and reader of the [export](#format), both on `HamiltonianData` | A |
-| `apps/gausslet_scf/` | The program | B |
+| [`apps/gausslet_scf/`](../../apps/gausslet_scf/main.cpp) | The program | B |
 | `io` | The section name `gausslet` in the list of optional sections; nothing else | B |
 
 The name follows the rule `mahoqc-<module>`; `gausslet_scf` is the module that solves the problem. `gausslet_product` gets no program of its own: its result is the export of this one. Writer and reader stand in `apps/common`, because the modules read no file and a later correlated program needs the same reader. No module of G0 to G3 changes.
@@ -31,12 +31,12 @@ The common [input document](input-output-schema.md#input-document), version 2, w
 | `gausslet.core_factor` | real, required | $f_{\rm c}$ in $c_A=f_{\rm c}\gamma_0/Z_A$ |
 | `gausslet.spacing` | real, required | outer spacing $\ell$ |
 | `gausslet.box` | object, required | exactly one of `margin` (real, $B$) and `sites` (three pairs of first and last label, for small tests) |
-| `gausslet.on_sites` | string, required | `both` or `first`, for all axes ([meaning](gausslet-product.md#centers)) |
+| `gausslet.on_sites` | string, required | `both` or `first`, for all axes; of the centers of the map, not of all nuclei ([meaning](gausslet-product.md#centers)) |
 | `gausslet.integral_bits` | integer, required | goal $2^{-b}$ of the integrals, below the precision of the type |
 | `gausslet.more_sites`, `gausslet.more_nodes` | integers, 0 | 0 to 4096, the [reserves](gausslet-integrals.md#pair-decisions-1226) of G1 |
 | `gausslet.coulomb_sum` | object, required | `tolerance`, `range` (bohr), `last_node` ($\mathrm{bohr}^{-1}$), all required |
 | `gausslet.start` | array, required | objects `atom` (from 0) and `exponent` ($\mathrm{bohr}^{-1}$), [`GRH-EQ-008`](../formulation/gausslet/gausslet-rhf.md#grh-eq-008) |
-| `gausslet.least_shift` | real, 0.125 | $\tau_{\min}$ in hartree; it influences the path only |
+| `gausslet.least_shift` | real, 0.125 | $\tau_{\min}$ in hartree; it influences the path, and so possibly the stationary point that is reached |
 | `gausslet.max_vectors` | integer, larger of 24 and $6n_o$ | at least $3n_o$; limit of the trial space |
 | `gausslet.memory_mib` | integer, 1024 | limit of the [planned bytes](#memory) |
 | `gausslet.export` | object, `{}` | `hamiltonian` (Boolean, true), `dense` (Boolean, false), `dense_mib` (integer, 64; limit of **one** matrix) |
@@ -86,7 +86,7 @@ A failure before step 6 leaves files of an earlier run as they were.
 | `orbitals.spatial` | **Occupied** ones only. `energies`: eigenvalues of the symmetric part of $\epsilon_{ab}$; `occupations`; `fock`: $\epsilon_{ab}$ as computed, $[n_o,n_o]$; `coefficients`: file, $[N,n_o]$, dimensionless. The columns are those of the solver and not rotated afterwards, so that every number of the solution belongs to exactly them |
 | `solver` | `outcome` (always `converged`), `residual`, `updates` (one row each: `vectors`, `restarted`, `accepted`, `energy`, `residual`, `inside`, `noise`, `occupied`, `empty`; what was not reached is null), `applications` |
 | `error_estimates` | [below](#errors) |
-| `basis` | `functions`; for each axis the centers, core sizes, strength in effect, spacing, sites, and for each nucleus the distance from the nearest site in sites; `line` |
+| `basis` | `functions`; for each axis the centers, core sizes, strength in effect, spacing, sites, and for each nucleus the distance from the nearest **kept** site in sites; `line` |
 | `hamiltonian` | the [export](#format), or null if not requested |
 | `memory` | `planned_bytes`, `limit_bytes` |
 
@@ -101,7 +101,7 @@ A failure before step 6 leaves files of an earlier run as they were.
 | --- | --- |
 | `arrays` | `kinetic`, `attraction`, `metric`, `interaction`, `weights`, their sum `total` ($u_E$ of [`GRH-EQ-107`](../derivations/gausslet/gausslet-rhf.md#grh-eq-107)), hartree |
 | `orthonormality`, `convergence` | hartree; the second is $\eta_{\rm c}$, an estimate and no bound |
-| `rounding` | `typical`: the [estimate](gausslet-rhf.md#allowance) $s$ of the last energy, which assumes that errors cancel; `energy` and `residual`: the [cautious ones](gausslet-rhf.md#rounding) without cancellation, null if withheld. In binary32 the cautious one is larger than the energy (18 hartree for He) and says only that nothing is guaranteed there |
+| `rounding` | `typical`: the [estimate](gausslet-rhf.md#allowance) $s$ of the last energy, which assumes that errors cancel; `energy` and `residual`: the [cautious ones](gausslet-rhf.md#rounding) without cancellation, null if withheld. For the 50653 functions of He in binary32 the cautious one is 18 hartree, larger than the energy, and guarantees nothing there; for a small basis it can be far below the energy |
 | `not_estimated` | always `["basis_and_box", "diagonal_rule", "coulomb_sum", "other_solutions"]` |
 | `statement` | a fixed sentence: the energy contains the errors named in `not_estimated`, no number in this record shows them, and `converged` means a small computed residual, not a proved minimum |
 
@@ -181,6 +181,21 @@ Test (b) was left to G4 at the [closure of G2](../verification/gausslet-product.
 - *Byte order.* Files are little-endian everywhere: the [writer and reader of `io`](side-car-format.md) reverse the bytes on a big-endian machine, checksums are those of the bytes in the file, and line data and document are text. This was never run on such a machine.
 - *Another processor.* The numbers that must return in every bit come from sums, products, quotients and roots, without fused operations; the inverse hyperbolic sine of (b) and the weights of the sum have tolerances. A small export from the development host is [stored](../../apps/common/tests/data/gausslet-export/README.md) and read by a default test everywhere.
 
+<a id="implementation-b"></a>
+### Clarified in implementation (G4 part B)
+
+- *Order.* The refusal of `basis` and `symmetry` and the section `method` come first, then the molecule and the closed shell, then the keys of `gausslet` in the order of the table, last the threshold. An error document has the complete echo if all keys were good.
+- *Ranges that the table does not have.* `max_vectors` at most 65536, `memory_mib` and `dense_mib` at least 1 and representable in bytes. `dense` without `hamiltonian` is refused, because it would have no effect.
+- *Keys of the refusals of modules.* The modules know no keys, so the program finds the key by a part of their text; kind and text stay as they are. The [tests](../verification/gausslet-executable.md#part-b-record) fix each one, so that a changed text is noticed. The solver drops starting functions that depend on others; too few that remain are found after the integrals only.
+- *Sites beyond the line*, 4096 on each side, are refused before the integrals with the key `gausslet.box`; the module would do it in the preparation. Given sites are tested before the plan, because the plan would refuse some of them for the range of the sum or without a key; those from a margin after it.
+- *Nearest site.* `ProductPlan` has the distance of a nucleus from the nearest integer of its map, also if the box has no such site. The program gives and warns of the distance from the nearest site between the first and the last one; for a nucleus inside the box both are the same number.
+- *Planned bytes.* Factors are $S$, $T$, $I$, $P$ and the grouped arrays of the plan, solver the total of `closed_shell_sizes`. A size that is not representable is reported as above the limit.
+- *Threshold.* $e^{3/8}$ is formed by three square roots and two products, so it is the same number with every library. `small_problem_gradient` is $\tau_{\mathcal R}/(2m)$ with $m$ = `max_vectors`, the smallest one possible; the solver takes the present number of vectors for $m$ and need not reach it. `energy_allowance` is $4\tau_E$, without the rounding of the two energies, which `noise` has for each update.
+- *Applications.* `applications` has `one_body`, `interaction` and, apart, `rounding` with the same two for the estimate of the rounding.
+- *Publication.* Hamiltonian and orbitals are written under temporary names, then the whole document is formed, then the files get their names, those of the Hamiltonian first and the orbitals last.
+- *Warnings.* Numbers in them are cut to four digits. Those on nuclei and elements are known before the integrals and stand in the error document of a later failure too.
+- *Common tools.* The [regression harness](regression-harness.md#gausslet-checks) admits the error records of binary32 as binary64. [`check-manual.py`](../../tools/check-manual.py) does not take the members of line data and export for input keys.
+
 <a id="for-cc"></a>
 ### What a later coupled cluster takes from it
 
@@ -222,14 +237,14 @@ The amplitudes come from the MPFR preparation of [G0](gausslet.md); no other bui
 | `binary32: the typical rounding of the energy is <s> hartree` | binary32 |
 | `An empty level of the trial space lies below an occupied one; try another start` | in the last update |
 
-Exit status 0 with `success`, otherwise 1 with an error document and no file:
+Exit status 0 with `success`, otherwise 1 with an error document. A failure before step 6 of the [order](#order) leaves no new file; one in step 6 can leave some, by the [common rule](side-car-format.md#names-and-location):
 
 | Condition | Kind | Location |
 | --- | --- | --- |
 | Unknown, missing or wrong key; `basis` or `symmetry` present; both or none of `margin`, `sites` | `invalid_input` | the key |
 | No closed shell; no electrons | `invalid_input` | `system.multiplicity` or `system.charge` |
 | Threshold not admitted with this type and `max_vectors` | `invalid_input` | `numerics.thresholds.gausslet_residual` |
-| `both` with more than two centers, alignment impossible, range below the diagonal of the box, more start functions than vectors | as the modules say | the key |
+| `both` with more than two centers, alignment impossible, a sum without two regular nodes, range below the diagonal of the box, more start functions than vectors | as the modules say | the key |
 | Planned bytes or a dense matrix above the limit, with both numbers in the text | `invalid_input` | `gausslet.memory_mib`, `gausslet.export.dense_mib` |
 | No line of this name; no line for this precision | `invalid_input`; `unsupported` | `gausslet.line`; `numerics.precision_bits` |
 | Integral not to its goal, weight refused, number not finite | `numerical_failure` or as the modules say | null, axis in the text |

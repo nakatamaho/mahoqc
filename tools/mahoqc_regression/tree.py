@@ -15,7 +15,7 @@ document (expected_errors) has no self reference; its run is checked against
 the expected error (docs/design/regression-harness.md, "Expected errors").
 
 A case belongs to the milestone whose directory holds it; milestone M0 is the
-directory M000000. A case name is unique across all milestone directories.
+directory M000000, milestone G4 of the gausslet line G000004. A case name is unique across all milestone directories.
 """
 
 from __future__ import annotations
@@ -27,7 +27,8 @@ import subprocess
 import time
 from pathlib import Path
 
-from . import cc_checks, density_checks, exact, mp2_checks, mp2_gradient_checks, mp2_path_checks
+from . import (cc_checks, density_checks, exact, gausslet_checks, mp2_checks, mp2_gradient_checks,
+               mp2_path_checks)
 from .documents import (CURRENT_VERSIONS, MILESTONE_DIRECTORY, SELF_REFERENCE, Comparison,
                         DocumentError, ExpectedError, ExternalQuantity, bibliography_anchors, case_name_problem,
                         check_molecule_provenance, check_schema, check_xyz, external_precision_problems,
@@ -99,7 +100,7 @@ class Layout:
     """
 
     def __init__(self) -> None:
-        self.milestones: list[tuple[int, str, Path, list[str]]] = []
+        self.milestones: list[tuple[tuple[int, int], str, Path, list[str]]] = []
         self.locations: dict[str, list[tuple[str, Path]]] = {}
         self.problems: list[str] = []
 
@@ -116,7 +117,7 @@ class Tree:
 
         A problem is an entry of the regression directory other than the
         regular file README.md, the directory molecules/, and milestone
-        directories M<6 digits>; an entry of a milestone directory other than
+        directories M<6 digits> or G<6 digits>; an entry of a milestone directory other than
         the regular file README.md and case directories; a case directory
         whose name is not a case name; a case name used in more than one
         milestone directory; and a symbolic link at any of these levels, which
@@ -148,7 +149,7 @@ class Tree:
             if MILESTONE_DIRECTORY.fullmatch(name) is None or not path.is_dir():
                 result.problems.append(f"{path}: unexpected entry in the regression directory; only README.md, "
                                        f"molecules/, and milestone directories M<6-digit milestone> such as "
-                                       f"M000000 belong there")
+                                       f"M000000, or G in place of M, belong there")
                 continue
             number = milestone_number(name)
             short = milestone_short_name(number)
@@ -172,6 +173,7 @@ class Tree:
                 cases.append(entry.name)
                 result.locations.setdefault(entry.name, []).append((short, entry))
             result.milestones.append((number, short, path, cases))
+        result.milestones.sort(key=lambda entry: entry[0])
         for case, places in sorted(result.locations.items()):
             if len(places) > 1:
                 where = " and ".join(str(directory.parent.name) for _, directory in places)
@@ -196,7 +198,8 @@ class Tree:
         return {case: milestone for milestone, cases in self.milestones() for case in cases}
 
     def cases_up_to(self, milestone: str) -> list[str]:
-        """The cases of a milestone and of all earlier milestones.
+        """The cases of a milestone and of all earlier milestones; for a G milestone all of M are
+        earlier, and for an M milestone none of G is.
 
         `milestone` is the short name (M0) or the directory name (M000000).
         Raises DocumentError, and ValueError for a name that is not a
@@ -807,6 +810,10 @@ def expected_echo(case: Case, scalar_type: exact.ScalarType, input_stem: str = "
         if not valid:
             raise DocumentError([f"{program} output must record positive effective solver thresholds"])
         numerics_echo["thresholds"] = effective | supplied
+    elif program == gausslet_checks.PROGRAM:
+        echo |= gausslet_checks.echo(document, output, scalar_type)
+        numerics_echo["thresholds"] = gausslet_checks.threshold(numerics.get("thresholds", {}), output, scalar_type)
+        gausslet_checks.check_record(output, echo, scalar_type)
     echo["numerics"] = numerics_echo
     output = document.get("output", {})
     echo["output"] = {"directory": output.get("directory", "."), "prefix": output.get("prefix", input_stem),
@@ -934,7 +941,7 @@ def run_case(tree: Tree, case: Case, scalar_type: exact.ScalarType, program: Pat
         return result
     result.problems += check_output(result.document, scalar_type, completed.returncode, expected)
     if (not result.problems and expected is None and case.comparison
-            and case.comparison.program in EXTENDED_SCF_PROGRAMS):
+            and case.comparison.program in (*EXTENDED_SCF_PROGRAMS, gausslet_checks.PROGRAM)):
         try:
             echo = expected_echo(case, scalar_type, output=result.document)
             difference = first_difference(result.document.get("input"), echo)

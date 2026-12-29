@@ -98,6 +98,9 @@ on. It allows for the rounding that was observed, which follows no simple law in
 what the arithmetic can reach, see [there](mahoqc-cc.md#limits-per-scalar-type). In the wider types the default is
 $8e^{3/4}$ for every $n$ that can be calculated in practice.
 
+For [gausslets](mahoqc-gausslet-scf.md), precision sets the default threshold, $e^{3/8}$ hartree, the smallest threshold for a number of trial vectors, and the goals that the integrals can have. `binary32` runs; the typical rounding of the energy depends on the system and the basis, near $2\cdot10^{-4}$ hartree for helium with the measured settings, and each run warns with its own estimate. Line data exist for `mpfr` with 256 bits only.
+The errors of basis and box do not depend on the type, and [times](mahoqc-gausslet-scf.md#times) grow by a factor near 100 from `binary64` to `binary128`.
+
 For [CI](mahoqc-ci.md#output), precision sets the default residual and
 energy tolerances and affects orbital cuts, spin and angular acceptance and
 the automatic dense limit. In binary32 some
@@ -127,6 +130,7 @@ stationarity warning also tightens with precision.
 | Two positions equal in the working type | any | `invalid_input` |
 | Integral intermediates outside the range of the type (heavy-atom basis sets in `binary32`, extreme exponents in `binary64`) | mainly `binary32` | `numerical_failure` at `basis.name` or `basis.shells[i]`, `... leave the range of <type> at <quantity>; use a wider type` |
 | A [nearly dependent basis](mahoqc-scf.md#nearly-dependent-bases) in which orthonormality or symmetry cannot be kept or tested | all, mostly `binary32`; for a larger condition number than $1/(4e)$ always with symmetry on | `numerical_failure` at null, `... metric ...`, `... too ill-conditioned ...` or a symmetry test |
+| `precision_bits` from 257 to 65536 in `mahoqc-gausslet-scf` | `mpfr` | `unsupported` at `numerics.precision_bits` |
 | Angular momentum above 6 | all | `unsupported` |
 | A side-car or restart of another type or precision | all | `invalid_input`: side-cars are never converted |
 

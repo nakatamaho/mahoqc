@@ -5,7 +5,8 @@ Verifies, under samples/README.md and docs/design/regression-harness.md,
 "Samples":
 
 - the samples directory holds README.md and milestone directories named M and
-  the milestone number padded to six digits (M000000 for M0), nothing else;
+  the milestone number padded to six digits (M000000 for M0), or G in place of M for the
+  gausslet line, nothing else;
 - a milestone directory holds README.md and sample directories, nothing else;
 - a sample name is lower-case words of letters and digits joined by hyphens,
   unique across all milestone directories;

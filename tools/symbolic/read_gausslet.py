@@ -13,7 +13,8 @@ It uses the document and its files only: no code of MahoQC and no package. Every
 the binary number that the document means, an integer times a power of two, and all sums are
 exact. From the arrays it forms
 
-actions     h c and V (c c) for each orbital, compared with those that the document gives;
+actions     h c and V (c c) for each orbital, compared with those that the document gives, if any
+            (the probe of the tests writes them, mahoqc-gausslet-scf does not);
 energy      its parts, the Fock matrix among the orbitals and the norm of the residual;
 matrices    h and V element by element for a small set (--dense), which must give the same
             actions exactly, and are compared with exported dense matrices.
@@ -289,6 +290,8 @@ def verify(path, dense=False):
             ('action of h', 'one_body_action', hc, hc_size, count_h),
             ('action of V', 'interaction_action', [vq[at[a, a]] for a in range(orbitals)],
              [vq_size[at[a, a]] for a in range(orbitals)], count_v+1)):
+        if key not in d:
+            continue
         given = [x.number(v) for v in d[key]['values']]
         check(d[key]['shape'] == [n, orbitals], f'shape of {key}')
         for k, value in enumerate(given):

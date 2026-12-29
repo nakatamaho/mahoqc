@@ -167,6 +167,7 @@ the overlap matrix, has the unit name `dimensionless`
 | `mp2` | Optional `frozen_core` and `memory_mib` integers for `mahoqc-mp2` and, since M10, `mahoqc-mp2-gradient`; additive in v2, with HF plus `results.mp2` and MP2 thresholds in v3. Since M10 `method.name` may be `rohf` there, with [additional members](mp2.md#rohf-contract) of `results.mp2`; the versions stay | [MP2 contract](mp2.md#executable-contract-owner) |
 | `mp2_gradient` | Optional object with `max_iterations` and `density`, for `mahoqc-mp2-gradient` (M10, part D), together with `mp2` and the threshold name `mp2_response`; additive in v2, with `results.mp2`, the gradient members and `results.mp2_gradient` in v3. Every other program refuses it as an unknown key. Part E adds the optional key `method.correlation` to `mahoqc-optimize` and `mahoqc-frequencies` and, with the value `"mp2"`, `mp2`, `mp2_gradient.max_iterations` and `numerics.thresholds.mp2_response`; `mp2_gradient.density` is refused there and does not enter the echo. Without `"mp2"` all of them are unknown keys there too. The members that both programs add to v3 are in the [table of the output](mp2-gradients.md#path-output) | [MP2 gradient contract](mp2-gradients.md#mp2-gradient-program), [paths](mp2-gradients.md#paths) |
 | `cc` | Optional object for `mahoqc-cc` only; additive in v2, with HF plus `results.cc` and CC thresholds in v3 | [Coupled-cluster contract](cc.md#executable-contract) |
+| `gausslet` | Required for `mahoqc-gausslet-scf` only (G4); additive in v2, with the threshold name `gausslet_residual`, results of its own and no change of v3. That program refuses `basis` and `symmetry` | [Gausslet program](gausslet-executable.md#input) |
 | `optimization`, `frequencies` | Optional objects accepted only by their respective drivers | [Gradient applications](gradients.md#input-documents) |
 | `numerics` | Scalar type, precision for `mpfr`, thread count, thresholds | This document and [`scalar-types.md`](scalar-types.md) |
 | `output` | Where side-car files are written and when | This document and [`side-car-format.md`](side-car-format.md) |
@@ -364,6 +365,7 @@ Envelope of an output document (`mahoqc-output` version 3):
   the name and version stated by the Basis Set Exchange. For `isotope_masses`
   the four common members suffice; the digest is pinned by the reader and
   checked against the [isotope record](gradients.md#isotope-mass-data) offline.
+  For `gausslet_line` (G4) they suffice too; its bytes are [part of the program](gausslet-executable.md#line-data) and not read from a file.
   The directory is not
   recorded here, because the numbers do not depend on it. Every executable
   writes the member, in success and error documents: after a failure it

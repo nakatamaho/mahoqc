@@ -4,7 +4,8 @@
 # regression:<case>:<scalar type>, labelled "regression", with its milestone,
 # and with "fast" or "slow" (docs/design/regression-harness.md, "Tools"). The
 # list comes from `tools/run-regression.py --list`, which reads the milestone
-# directories regressions/M<6-digit milestone>/ and the comparison
+# directories regressions/M<6-digit milestone>/, with G in place of M for the
+# gausslet line, and the comparison
 # specifications. The milestone label is the short name of ROADMAP.md: M0 for
 # the directory M000000. A scalar type is registered only
 # when this build enables it. Regression runs use one back-end thread:
@@ -61,20 +62,21 @@ function(mahoqc_add_regression_tests)
     file(GLOB_RECURSE regression_files CONFIGURE_DEPENDS ${regression_dir}/*.json)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${regression_files})
     file(GLOB regression_entries CONFIGURE_DEPENDS LIST_DIRECTORIES true ${regression_dir}/*
-         ${regression_dir}/M*/*)
+         ${regression_dir}/[MG]*/*)
 
     # The label of every milestone directory, for the placeholder test: the
     # short name M<n>. 1 followed by the six digits, minus 1000000, is the
     # number without leading zeros, which math(EXPR) could otherwise misread.
-    file(GLOB milestone_directories RELATIVE ${regression_dir} LIST_DIRECTORIES true ${regression_dir}/M*)
+    file(GLOB milestone_directories RELATIVE ${regression_dir} LIST_DIRECTORIES true ${regression_dir}/[MG]*)
     list(SORT milestone_directories)
     set(milestone_labels "")
     foreach(milestone_directory IN LISTS milestone_directories)
-        if(milestone_directory MATCHES "^M([0-9][0-9][0-9][0-9][0-9][0-9])$")
-            set(milestone_digits ${CMAKE_MATCH_1})
+        if(milestone_directory MATCHES "^([MG])([0-9][0-9][0-9][0-9][0-9][0-9])$")
+            set(milestone_series ${CMAKE_MATCH_1})
+            set(milestone_digits ${CMAKE_MATCH_2})
             if(IS_DIRECTORY ${regression_dir}/${milestone_directory})
                 math(EXPR milestone_number "1${milestone_digits} - 1000000")
-                list(APPEND milestone_labels M${milestone_number})
+                list(APPEND milestone_labels ${milestone_series}${milestone_number})
             endif()
         endif()
     endforeach()

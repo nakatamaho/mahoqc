@@ -102,7 +102,7 @@ build contains:
 
 | Path | Content |
 | --- | --- |
-| `<build>/bin/mahoqc-system`, `mahoqc-integrals`, `mahoqc-scf`, `mahoqc-symmetry`, `mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies`, `mahoqc-mp2`, `mahoqc-mp2-gradient`, `mahoqc-ci`, `mahoqc-cc`, `mahoqc-fcidump` | The executables; each prints its version with [`--version`](input-document.md#version) |
+| `<build>/bin/mahoqc-system`, `mahoqc-integrals`, `mahoqc-scf`, `mahoqc-symmetry`, `mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies`, `mahoqc-mp2`, `mahoqc-mp2-gradient`, `mahoqc-ci`, `mahoqc-cc`, `mahoqc-fcidump`, `mahoqc-gausslet-scf` | The executables; each prints its version with [`--version`](input-document.md#version) |
 | `<build>/share/mahoqc/isotopes/` | Neutral-atom isotope data, provenance and AME2020 CC BY 3.0 notice |
 | `<build>/share/mahoqc/basis/bse/` | The basis-set data directory, a mirror of `modules/basis/data/bse/` |
 
@@ -131,6 +131,8 @@ The directory used is recorded in `run.data_directory` of the output, and the
 files read in `provenance.data_files` ([Outputs](outputs.md#provenance)). The
 basis sets of the data directory at this revision are listed under
 [`mahoqc-integrals`](mahoqc-integrals.md#basis-sets).
+
+[`mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md) reads no data directory: its line data are part of the program.
 
 <a id="isotope-data"></a>
 ### Isotope data

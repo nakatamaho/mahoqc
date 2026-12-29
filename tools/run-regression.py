@@ -27,7 +27,10 @@ Modes:
 
   --milestone M      the cases of milestone M and of all earlier milestones,
                      for every scalar type each case lists and the build enables;
-                     M is the short name (M0) or the directory name (M000000)
+                     M is the short name (M0) or the directory name (M000000);
+                     for a milestone of the gausslet line (G4 or G000004) all
+                     cases of the M milestones are earlier, and for an M
+                     milestone no case of the gausslet line is
   --case C --scalar-type T
                      one case for one scalar type: one CTest test
   --list             the tests to register, one per line, tab-separated:
@@ -100,7 +103,7 @@ def run_one(tree: Tree, name: str, tag: str, milestone: str, options: argparse.N
         used = [tag] + ([other for other in case.comparison.success_tags if other != tag and
                          exact.parse_scalar_tag(other).precision_bits > scalar_type.precision_bits]
                         if tag == "binary64" else [])
-        if case.comparison.program in EXTENDED_SCF_PROGRAMS:
+        if case.comparison.program in (*EXTENDED_SCF_PROGRAMS, "mahoqc-gausslet-scf"):
             # Validate stored echoes and side-cars as well as revisions. Live
             # runs independently expand the case for their requested type.
             problems += tree.check_one(name)

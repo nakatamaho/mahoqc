@@ -58,6 +58,9 @@ With `method.correlation` `"mp2"` [`mahoqc-optimize`](mahoqc-optimize.md#output)
 `results.cc` with `ccsd.total` and, for CCSD(T), `triples.total` (hartree), and `cc_`
 thresholds. It writes no file with amplitudes; the side-cars are those of HF.
 
+[`mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md#output) has members of its own: `results.energy.total` in hartree, occupied orbitals only, `error_estimates` with the names of the errors that
+no number shows, and `results.hamiltonian`, whose [format](mahoqc-gausslet-scf.md#export-of-the-hamiltonian) has a version of its own.
+
 In the SCF family `input.numerics.thresholds.symmetry_distance` records an
 optional override only. Top-level `thresholds.symmetry_distance` and
 `symmetry_arithmetic` are effective distances in bohr, both null for a
@@ -95,6 +98,8 @@ strings with their original decimal spelling (`2`, `"2"`, `"0.00100"`).
 | `hartree_per_bohr_squared_per_electron_mass` | Mass-weighted external residuals |
 | `electron_mass`, `unified_atomic_mass_unit` | Assigned mass and its input or tabulated value |
 | `reciprocal_centimeter` | Signed harmonic wavenumbers, additional to energies in hartree |
+| `square_root_bohr`, `reciprocal_bohr`, `reciprocal_bohr_squared`, `bohr_squared` | Weights and terms of the [gausslet Hamiltonian](mahoqc-gausslet-scf.md#export-of-the-hamiltonian) |
+| `mixed` | Its error records: two rows have the unit of the matrix, the others none; `fields` names the rows |
 | `angstrom` | $10^{-10}$ m; input lengths only (geometries, the trust radii of `mahoqc-optimize`) |
 | `dimensionless` | No unit, for array quantities such as overlaps, coefficients and densities |
 | `second` | SI second; only the timings of `run` |
@@ -117,7 +122,7 @@ can retain angstrom. The constants set is CODATA 2022, named
 | `processor` | Model name of the first processor in `/proc/cpuinfo` |
 | `scalar_type` | `name`, `precision_bits`, `rounding` (`nearest_even`), and for `mpfr` also `exponent_minimum` and `exponent_maximum`; `null` when the failure precedes the choice of type |
 | `constants_set` | `CODATA2022` |
-| `data_files` | The external data files read and verified, in the order read: for a basis set `kind` (`basis_set`), `name`, `file`, `sha256`, `bse_name`, `bse_version`; for isotope masses `kind` (`isotope_masses`), `name`, `file`, `sha256`. `[]` when none was read |
+| `data_files` | The external data files read and verified, in the order read: for a basis set `kind` (`basis_set`), `name`, `file`, `sha256`, `bse_name`, `bse_version`; for isotope masses `kind` (`isotope_masses`), `name`, `file`, `sha256`; for the line of [`mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md) the same with the kind `gausslet_line`, whose bytes are part of the program. `[]` when none was read |
 | `threads` | `linear_algebra`: the thread count of the back end of the scalar type (that of BLAS and LAPACK for `binary32` and `binary64`, 1 for MPLAPACK); null when unknown or when the converter has no binary32/64 backend |
 
 A string that cannot be determined is `"unknown"`; a number that cannot be
@@ -187,7 +192,8 @@ energy-weighted density (`density_energy_weighted`, `hartree`) of
 [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#output). So are the
 `trajectory` (`bohr`) of [`mahoqc-optimize`](mahoqc-optimize.md#output)
 and `hessian` and `normal_modes` of
-[`mahoqc-frequencies`](mahoqc-frequencies.md#output).
+[`mahoqc-frequencies`](mahoqc-frequencies.md#output), and the
+[files](mahoqc-gausslet-scf.md#files) of `mahoqc-gausslet-scf`.
 A side-car array is replaced in the JSON by its description:
 
 ```json
@@ -207,7 +213,7 @@ A side-car array is replaced in the JSON by its description:
 | --- | --- |
 | `unit`, `shape` | As for an inline array |
 | `file` | File name, a plain file name in `output.directory` (as echoed in `input.output.directory`, relative to the input directory) |
-| `element_type` | The scalar type of the elements |
+| `element_type` | The scalar type of the elements; that of the run, but for the error records of a gausslet Hamiltonian, which are `binary64` in `binary32` |
 | `precision_bits` | Only for `mpfr` |
 | `complex` | Whether each element is a real/imaginary pair |
 | `byte_order` | Only for binary files: always `little` |

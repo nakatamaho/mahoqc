@@ -284,7 +284,12 @@ def read_side_car(node: dict, path: str, shape: tuple[int, ...], directory: Path
                             (' besides "rdm_spin_blocks"' if spin_blocks else ''))
     elif spin_blocks and "packing" in node:
         raise QuantityError(f'{path}.packing: given only for the layout "rdm_spin_blocks"')
-    if scalar_type is not None and element_type != scalar_type.name:
+    # The error records of an exported gausslet Hamiltonian, unit `mixed`, are in the preparation type
+    # of the integrals, which is binary64 for binary32 (docs/design/gausslet-executable.md, "Format").
+    expected = scalar_type.name if scalar_type is not None else None
+    if expected == "binary32" and node.get("unit") == "mixed":
+        expected = "binary64"
+    if expected is not None and element_type != expected:
         raise QuantityError(f"{path}.element_type: the file holds {element_type} elements; "
                             f"the document was computed in {scalar_type.name}")
     checksum = node["sha256"]

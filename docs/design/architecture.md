@@ -43,6 +43,10 @@ threads, and error reporting are specified in
 
 A module is created when its milestone starts, not before.
 
+`mahoqc-gausslet-scf` is the executable of `gausslet_scf`. It also exports the
+result of `gausslet_product`, which has none of its own; writer and reader of
+that format are in `apps/common` ([`gausslet-executable.md`](gausslet-executable.md#files)).
+
 The executable `mahoqc-optimize` drives `optimization` and
 `mahoqc-frequencies` drives `frequencies`, each with an adapter of a method
 module to that module's provider interface (in M5 the Hartree–Fock adapters

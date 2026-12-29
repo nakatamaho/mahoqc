@@ -224,6 +224,13 @@ def test_side_cars() -> None:
     description = side_car(directory, "j.bin", struct.pack("<d", 1.0), "binary64", [1], False)
     message = raises(lambda: read_quantity(description, "r", directory, b32), QuantityError)
     check("side car of another type rejected", message is not None and "binary64" in message, str(message))
+    # The error records of an exported gausslet Hamiltonian are binary64 for a run in binary32.
+    description["unit"] = "mixed"
+    check("records of the preparation type", read_quantity(description, "r", directory, b32).values == [Fraction(1)])
+    narrow = side_car(directory, "n.bin", struct.pack("<f", 1.0), "binary32", [1], False) | {"unit": "mixed"}
+    for scalar in (b32, b64):
+        message = raises(lambda: read_quantity(narrow, "r", directory, scalar), QuantityError)
+        check("records of the array type rejected", message is not None and "binary32 elements" in message, str(message))
     description = side_car(directory, "k.txt", b"1e+00\n", "mpfr", [1], False, 512)
     message = raises(lambda: read_quantity(description, "r", directory, mp), QuantityError)
     check("mpfr side car of another precision rejected", message is not None and "512" in message, str(message))
@@ -2718,6 +2725,46 @@ def test_milestone_directories() -> None:
     check("the scratch copy mirrors the milestone directory", scratch_input.is_file(), str(scratch_input))
 
 
+def test_gausslet_series() -> None:
+    """G milestones: cumulative among themselves and after all of M; an M milestone needs none."""
+    tree, bin_directory = make_tree("series")
+    for tag in ("binary64", "binary32", "binary128", "mpfr-256"):
+        update(tree, bin_directory, tag)
+    for directory, name in (("G000004", "fake-h2-lattice"), ("G000012", "fake-h2-later"),
+                            ("M000010", "fake-h2-tenth")):
+        shutil.copytree(tree / MILESTONE / CASE, tree / directory / name)
+    regression_tree = Tree(tree, ROOT)
+    check("the G milestones follow all M milestones",
+          [name for name, _ in regression_tree.milestones()] == ["M0", "M10", "G4", "G12"],
+          str(regression_tree.milestones()))
+    everything = [CASE, "fake-h2-tenth", "fake-h2-lattice", "fake-h2-later"]
+    for name, count in (("M0", 1), ("M10", 2), ("M000010", 2), ("G4", 3), ("G000004", 3), ("G12", 4)):
+        check(f"cases up to {name}", regression_tree.cases_up_to(name) == everything[:count])
+    for name in ("G5", "M4"):
+        error = raises(lambda: regression_tree.cases_up_to(name), DocumentError)
+        check(f"{name} without a directory is refused", error is not None, str(error))
+    check("a case knows its G milestone", regression_tree.load_case("fake-h2-lattice").milestone == "G4")
+    code, stdout, _ = check_files(tree)
+    check("a tree with G directories is valid", code == 0, stdout)
+    code, stdout, _ = tool("run-regression", "--list", "--regression-dir", str(tree), "--enabled-types", "binary64")
+    check("the listing has the G names", "test\tfake-h2-lattice\tbinary64\tG4\tfast" in stdout, stdout)
+    code, stdout, _ = tool("run-regression", "--milestone", "G000004", "--regression-dir", str(tree),
+                           "--enabled-types", "binary64", "--bin-dir", str(bin_directory),
+                           "--work-dir", str(tree.parent / "work"))
+    check("a run of a G milestone", code == 0 and "3 of 3 run(s) passed" in stdout and "later" not in stdout, stdout)
+    for name in ("G04", "g4", "GM4", "H000004", "MG4"):
+        code, _, stderr = tool("run-regression", "--milestone", name, "--regression-dir", str(tree),
+                               "--bin-dir", str(tree))
+        check(f"--milestone {name!r} is a usage error", code == 2 and "not a milestone name" in stderr, stderr)
+    (tree / "G4").mkdir()
+    code, stdout, _ = check_files(tree)
+    check("a directory with the short G name is refused", code == 1 and "unexpected entry" in stdout, stdout)
+    samples = make_samples("series-samples")
+    shutil.copytree(samples / MILESTONE / "h2-geometry-file", samples / "G000004" / "h2-lattice")
+    code, stdout, _ = check_samples_tool(samples)
+    check("a sample of a G milestone", code == 0 and "2 sample(s), 0 problem(s)" in stdout, stdout)
+
+
 def make_samples(name: str) -> Path:
     samples = SCRATCH / name / "samples"
     shutil.copytree(FIXTURES / "samples", samples)
@@ -3913,7 +3960,7 @@ def test_review_findings() -> None:
 GROUPS = (test_json, test_exact, test_side_cars, test_comparison, test_oh_density_alignment, test_m5_comparisons,
           test_stored_text_integrity, test_m5_stored_preflight, test_final_geometry_cli,
           test_compare_output_cli,
-          test_update_and_run, test_empty_tree, test_milestone_directories, test_samples,
+          test_update_and_run, test_empty_tree, test_milestone_directories, test_gausslet_series, test_samples,
           test_migration, test_links_and_ignored_entries, test_command_lines,
           test_versions_agree_with_io, test_input_for_scalar_type, test_scf_threshold_echo, test_wide_defaults,
           test_symmetry_regression, test_inline_rounding,

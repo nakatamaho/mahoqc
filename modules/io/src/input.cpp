@@ -249,9 +249,10 @@ OutputOptions read_output(const JsonValue& document, const InputSource& source, 
 // mahoqc-optimize, `frequencies` for mahoqc-frequencies; docs/design/mp2.md
 // for mahoqc-mp2; `mp2` and `mp2_gradient` for mahoqc-mp2-gradient and, with
 // `method.correlation`, for mahoqc-optimize and mahoqc-frequencies, mp2-gradients.md;
-// `ci` for mahoqc-ci; `cc` for mahoqc-cc). Every other executable refuses them as unknown keys.
-constexpr std::array<std::string_view, 6> owned_section_names{
-    "optimization", "frequencies", "mp2", "mp2_gradient", "ci", "cc"};
+// `ci` for mahoqc-ci; `cc` for mahoqc-cc; `gausslet` for mahoqc-gausslet-scf). Every other
+// executable refuses them as unknown keys.
+constexpr std::array<std::string_view, 7> owned_section_names{
+    "optimization", "frequencies", "mp2", "mp2_gradient", "ci", "cc", "gausslet"};
 
 void check_document(const JsonValue& document, std::initializer_list<std::string_view> sections) {
     require_kind(document, JsonKind::object, std::string(document_location));

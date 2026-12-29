@@ -30,6 +30,19 @@ add_subdirectory(mp2_gradient)
 add_subdirectory(ci)
 add_subdirectory(cc)
 add_subdirectory(fcidump)
+# The data of the gausslet lines as bytes in the program (common/gausslet_line.hpp), for the
+# program below. See docs/design/gausslet-executable.md.
+file(GLOB gausslet_line_files CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/modules/gausslet/data/*-p*.json)
+set(gausslet_line_source ${CMAKE_CURRENT_BINARY_DIR}/gausslet_line_data.cpp)
+add_custom_command(OUTPUT ${gausslet_line_source}
+    COMMAND ${CMAKE_COMMAND} -DMAHOQC_EMBED_OUTPUT=${gausslet_line_source}
+            "-DMAHOQC_EMBED_FILES=${gausslet_line_files}" -P ${CMAKE_SOURCE_DIR}/cmake/MahoqcEmbedFiles.cmake
+    DEPENDS ${gausslet_line_files} ${CMAKE_SOURCE_DIR}/cmake/MahoqcEmbedFiles.cmake
+    VERBATIM)
+add_library(mahoqc_gausslet_lines STATIC ${gausslet_line_source})
+target_include_directories(mahoqc_gausslet_lines PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/common)
+target_link_libraries(mahoqc_gausslet_lines PUBLIC mahoqc::gausslet mahoqc::io PRIVATE mahoqc_warnings)
+add_subdirectory(gausslet_scf)
 
 # `--version` of every executable registered above; the test compares this list with the
 # add_executable calls of the directories.
@@ -52,18 +65,7 @@ target_link_libraries(test_scf_symmetry PRIVATE
     mahoqc::linalg mahoqc::core mahoqc_warnings)
 add_test(NAME scf-symmetry-handover COMMAND test_scf_symmetry)
 set_tests_properties(scf-symmetry-handover PROPERTIES LABELS "M4;scf;symmetry;apps")
-# The data of the gausslet lines as bytes in the program (common/gausslet_line.hpp), and the export of
-# the Hamiltonian of gausslets (common/gausslet_data.hpp). See docs/design/gausslet-executable.md.
-file(GLOB gausslet_line_files CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/modules/gausslet/data/*-p*.json)
-set(gausslet_line_source ${CMAKE_CURRENT_BINARY_DIR}/gausslet_line_data.cpp)
-add_custom_command(OUTPUT ${gausslet_line_source}
-    COMMAND ${CMAKE_COMMAND} -DMAHOQC_EMBED_OUTPUT=${gausslet_line_source}
-            "-DMAHOQC_EMBED_FILES=${gausslet_line_files}" -P ${CMAKE_SOURCE_DIR}/cmake/MahoqcEmbedFiles.cmake
-    DEPENDS ${gausslet_line_files} ${CMAKE_SOURCE_DIR}/cmake/MahoqcEmbedFiles.cmake
-    VERBATIM)
-add_library(mahoqc_gausslet_lines STATIC ${gausslet_line_source})
-target_include_directories(mahoqc_gausslet_lines PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/common)
-target_link_libraries(mahoqc_gausslet_lines PUBLIC mahoqc::gausslet mahoqc::io PRIVATE mahoqc_warnings)
+# The export of the Hamiltonian of gausslets (common/gausslet_data.hpp).
 add_executable(test_gausslet_data common/tests/test_gausslet_data.cpp)
 target_include_directories(test_gausslet_data PRIVATE ${CMAKE_SOURCE_DIR}/modules/gausslet/tests)
 target_link_libraries(test_gausslet_data PRIVATE mahoqc_gausslet_lines mahoqc::gausslet_product

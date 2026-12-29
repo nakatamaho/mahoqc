@@ -8,7 +8,7 @@ Layout (samples/README.md and docs/design/regression-harness.md, "Samples"):
       file the input refers to, if any
 
 A sample belongs to the milestone whose directory holds it; milestone M0 is
-the directory M000000. A sample is self-contained: its geometry is inline or
+the directory M000000, milestone G4 of the gausslet line G000004. A sample is self-contained: its geometry is inline or
 an XYZ file in the sample directory, so that the directory can be copied on
 its own. A sample carries no reference values. A sample name is lower case
 words of letters and digits joined by hyphens, and is unique across all
@@ -67,7 +67,7 @@ def sample_directories(root: Path) -> tuple[list[Path], list[str]]:
             continue
         if MILESTONE_DIRECTORY.fullmatch(name) is None or not path.is_dir():
             problems.append(f"{path}: unexpected entry in the samples directory; only README.md and milestone "
-                            f"directories M<6-digit milestone> such as M000000 belong there")
+                            f"directories M<6-digit milestone> such as M000000, or G in place of M, belong there")
             continue
         for entry in sorted(path.iterdir()):
             if is_ignored(entry.name):

@@ -36,7 +36,8 @@ Every executable prints its version with `--version`. The order of work is defin
 milestone started and finished.
 
 The `gausslet` branch carries the separate [Gausslet line](ROADMAP.md#gausslet-line), starting
-with G0, the uniform one-dimensional basis library, which is complete.
+with G0, the uniform one-dimensional basis library, which is complete. In G4, which is in progress,
+[`mahoqc-gausslet-scf`](docs/manual/mahoqc-gausslet-scf.md) solves closed-shell Hartree–Fock in such a basis.
 
 ## Design in brief
 

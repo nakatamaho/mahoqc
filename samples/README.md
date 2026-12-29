@@ -8,6 +8,7 @@ calculation and how to run it.
 | Path | Content |
 | --- | --- |
 | `M<6-digit milestone>/` | The samples of one milestone: `M000000` for M0, `M000001` for M1, `M000012` for M12 |
+| `G<6-digit milestone>/` | The samples of one milestone of the [gausslet line](../ROADMAP.md#gausslet-line): `G000004` for G4; its content follows the same rules |
 | `M<6-digit milestone>/<sample>/input.json` | The input, a valid `mahoqc-input` document |
 | `M<6-digit milestone>/<sample>/README.md` | What the sample shows and how to run it |
 | `M<6-digit milestone>/<sample>/<name>.xyz` | The geometry, when the input refers to an XYZ file |
