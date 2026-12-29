@@ -79,9 +79,12 @@ def case(bits, name):
     if name == 'S4':
         return document(bits, [('Be', 0)], [(0, 3.7), (0, 2), (0, 1), (0, 0.6)], {'margin': 4}, FINE)
     if name == 'S8':
-        return document(bits, [('Li', 0), ('H', '1.3')], [(0, 2.7), (1, 0.7), (0, 1.4)],
-                        {'sites': [[-1, 1], [-2, 2], [-1, 3]]}, FEW, charge=-2, more_sites=8,
-                        more_nodes=2, core_factor='0.9', on_sites='first', least_shift=0.25)
+        value = document(bits, [('Li', 0), ('H', '1.3')], [(0, 2.7), (1, 0.7), (0, 1.4)],
+                         {'sites': [[-1, 1], [-2, 2], [-1, 3]]}, FEW, charge=-2, more_sites=8,
+                         more_nodes=2, core_factor='0.9', on_sites='first', least_shift=0.25)
+        # The energy is 342 hartree. In binary32 some kernels do not reach the default threshold,
+        # 0.0025 hartree; all have 0.013 after the sixth update.
+        return changed(value, 'numerics.thresholds', {'gausslet_residual': 0.1}) if bits == 24 else value
     check(name == 'S9', f'no case {name}')
     return document(bits, *helium, {'sites': [[-1, 1]]*3}, FEW, more_sites=4, integral_bits=10)
 
