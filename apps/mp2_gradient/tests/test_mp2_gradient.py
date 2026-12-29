@@ -1175,12 +1175,15 @@ def harness():
     assert count > 300
     # The part of the gate for rounding ends at 4 e^(1/2). Only binary32 reaches that: at a term of 45 hartree/bohr, here
     # the repulsion of two protons, 39 below and 64 above. The gate without the cap, with the cap where it does not
-    # hold, and with another constant are refused.
+    # hold, and with another constant are refused. One s function of exponent 8 on each proton: with STO-3G the two are
+    # nearly dependent at these distances, and `theta_trace` refuses the run or not, depending on the kernel.
     scalar, e = exact.parse_scalar_tag('binary32'), 2.0**-23
+    narrow = {'shells': [{'atom': i, 'angular_momentum': 0, 'exponents': [8], 'coefficients': [1]} for i in (0, 1)]}
     cap = 4 * e**0.5
     for distance, capped in ((0.16, False), (0.125, True)):
-        doc = molecule([('H', [0, 0, 0]), ('H', [0, 0, distance])], scalar='binary32')
+        doc = molecule([('H', [0, 0, 0]), ('H', [0, 0, distance])], scalar='binary32', basis=narrow)
         text = call(doc, 'harness').stdout
+        assert 'error' not in json.loads(text), json.loads(text)['error']
         check(doc, text)
         out, given = jsontext.loads(text), jsontext.loads(json.dumps(doc))
         case = tree.Case('contract', Path(), given, SimpleNamespace(program='mahoqc-mp2-gradient'), None, 'M10')
