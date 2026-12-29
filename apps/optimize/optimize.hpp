@@ -216,7 +216,7 @@ struct OptimizeExtension {
         // The final evaluation: the first one (from the driver) or a record of the evaluator.
         const Index final_number = outcome->final_evaluation_number;
         const grad::EvaluationRecord<Real>* record = evaluator->record(final_number);
-        const grad::Gradient<Real>& final_gradient = record ? record->gradient : *first_gradient;
+        const grad::Gradient<Real>& final_gradient = record ? *record->gradient : *first_gradient;
         context.parts.thresholds.add("gradient_symmetry", io::real_value(final_gradient.diagnostics.symmetry_gate));
         context.parts.thresholds.add("energy_resolution", io::real_value(outcome->energy_resolution));
 
@@ -232,7 +232,7 @@ struct OptimizeExtension {
             const Spatial<Real>& kept = *spatial_record;
             const mahoqc::scf::ScfResult<Real>& final_result = record ? record->result : *first_result;
             const mahoqc::system::Molecule<Real>& final_molecule = record ? record->molecule : *first_molecule;
-            const grad::Gradient<Real>& gradient = record ? record->gradient : *first_gradient;
+            const grad::Gradient<Real>& gradient = record ? *record->gradient : *first_gradient;
             for (const auto& warning : outcome->warnings) {
                 if (std::find(parts->warnings.begin(), parts->warnings.end(), warning) == parts->warnings.end()) {
                     parts->warnings.push_back(warning);

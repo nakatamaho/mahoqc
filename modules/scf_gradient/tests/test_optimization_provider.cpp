@@ -305,6 +305,8 @@ template <class R> void test_evaluator() {
     check(evaluator->record(2) != nullptr && evaluator->record(1) == nullptr, "records");
     if (const auto* record = evaluator->record(2)) {
         const auto& r = record->result;
+        check(record->gradient && max_abs_difference(record->gradient->total, second.gradient) == R(0),
+              "the gradient of the record without a method");
         check(second.energy_scale ==
                   R(R(math::abs(r.one_electron)) + R(math::abs(r.two_electron)) + r.nuclear_repulsion),
               "energy scale of a later evaluation from its SCF result");

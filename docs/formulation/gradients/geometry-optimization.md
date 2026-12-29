@@ -11,7 +11,7 @@ and update constants, thresholds) are design choices in
 the mathematics. The derivation is
 [`geometry-optimization.md`](../../derivations/gradients/geometry-optimization.md).
 Internal coordinates, constraints and transition states are out of scope.
-For the second-order energy (M10, part E, proposed on 2026-12-27, not implemented) $E$ and $\mathsf g$ are the pair named in
+For the second-order energy (M10, part E, proposed on 2026-12-27; library code, no program uses it yet) $E$ and $\mathsf g$ are the pair named in
 [energies and gradients along a path](correlated-paths.md); the equations below do not change.
 
 ## Equation index

@@ -294,6 +294,23 @@ template <RealScalar R> class Fixture {
         }
         shares_.at_most("E_rc-E_raw", R(x.energy_correction - want.correction),
                         budget.element(s.correction, w.correction, dz), name);
+        // The sum of the magnitudes, from the numbers of the file; the same budget, since an
+        // absolute value changes by no more than its argument.
+        {
+            R sizes(0), sum(0);
+            for (Index i = 0; i < size; ++i) {
+                const R term = R(2) * want.z[at(i)] * want.conditions[at(i)];
+                sum += term;
+                sizes += math::abs(term);
+            }
+            const R limit = budget.element(s.correction, w.correction, dz);
+            shares_.at_most("sum of magnitudes", R(x.correction_magnitude - sizes), limit, name);
+            // One model has eight unknowns and terms of both signs, so that zero, |E_rc-E_raw| and
+            // a part of the terms are other numbers. Its budget is too wide in binary32.
+            check(m.name != "rohf-residual" || std::same_as<R, Binary32> ||
+                      (size == 8 && sizes - math::abs(sum) > R(4) * limit),
+                  name + ": terms of one sign");
+        }
 
         Vector<R> rest(size);
         equation.apply(z, rest);

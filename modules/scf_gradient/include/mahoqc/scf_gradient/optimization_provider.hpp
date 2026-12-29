@@ -8,7 +8,9 @@
 // ("Symmetry constraint"). One evaluator keeps basis, method, thresholds,
 // symmetry policy and numerical context fixed, evaluates the SCF energy and
 // the analytic gradient at each geometry, and keeps the converged orbitals of
-// every evaluation for later `start` arguments.
+// the latest evaluation and of its start for later `start` arguments. With a
+// method (path_method.hpp, M10 part E) energy and gradient are those of its
+// function.
 
 #include "mahoqc/basis/basis_set.hpp"
 #include "mahoqc/core/index.hpp"
@@ -16,6 +18,7 @@
 #include "mahoqc/linalg/matrix.hpp"
 #include "mahoqc/optimization/optimization.hpp"
 #include "mahoqc/scf/scf.hpp"
+#include "mahoqc/scf_gradient/path_method.hpp"
 #include "mahoqc/scf_gradient/scf_gradient.hpp"
 #include "mahoqc/symmetry/geometry.hpp"
 #include "mahoqc/symmetry/species.hpp"
@@ -49,6 +52,10 @@ template <RealScalar Real> struct EvaluatorSettings {
     std::optional<scf::Allocation> occupations{};
     const symmetry::PointGroup<Real>* detected = nullptr;
     symmetry::Options<Real> detection{};
+    // The function of a method beyond Hartree-Fock and the scale of the noise
+    // of its gradient, hartree per bohr: both or none.
+    PathMethod<Real> method{};
+    std::optional<Real> gradient_noise{};
 };
 
 // The energy scale of an SCF result for the energy resolution of the
@@ -71,13 +78,16 @@ template <RealScalar Real> struct FirstEvaluation {
     std::optional<linalg::Matrix<Real>> occupied_beta;
     scf::Labels labels;
     Index retained, dropped;
+    // With a method: energy, energy_scale, gradient, symmetry_defect and
+    // warnings are those of its function at this point, and these its sets.
+    std::vector<OrbitalSets<Real>> sets{};
 };
 
 // What the evaluator keeps of each later evaluation, for the output.
 template <RealScalar Real> struct EvaluationRecord {
     system::Molecule<Real> molecule;
     scf::ScfResult<Real> result;
-    Gradient<Real> gradient;
+    std::optional<Gradient<Real>> gradient; // none with a method, which keeps its own
     // The name of a strictly larger group detected at this geometry, if any.
     std::optional<std::string> larger_group;
 };
@@ -89,7 +99,11 @@ template <RealScalar Real> class HartreeFockEvaluator {
     // The provider call (optimization::Provider::evaluate). The first call
     // returns the first evaluation and must be at its geometry; later calls
     // run the SCF from the occupied orbitals of evaluation `start` carried to
-    // the new geometry, and the gradient.
+    // the new geometry, and the gradient. With a method both sets of each spin
+    // are carried before the SCF and its function is called after it.
+    // An error ends the run: it has used up a number and may have come after
+    // the function has succeeded, so that neither the evaluator nor what the
+    // function keeps may be used for another evaluation.
     optimization::Evaluation<Real> evaluate(const linalg::Matrix<Real>& geometry, std::optional<Index> start);
 
     // The record of evaluation `number` (from 2); null for the first. Only the
@@ -104,6 +118,7 @@ template <RealScalar Real> class HartreeFockEvaluator {
         linalg::Matrix<Real> occupied;
         std::optional<linalg::Matrix<Real>> beta;
         scf::Labels labels;
+        std::vector<OrbitalSets<Real>> sets; // of the method
     };
     EvaluatorSettings<Real> settings_;
     FirstEvaluation<Real> first_;
@@ -112,8 +127,9 @@ template <RealScalar Real> class HartreeFockEvaluator {
     std::map<Index, EvaluationRecord<Real>> records_;
 };
 
-// The provider of `evaluator`: gradient_noise is the orbital-gradient
-// threshold of its SCF options, molecule the molecule of its first evaluation.
+// The provider of `evaluator`: gradient_noise is that of its settings, without
+// a method the orbital-gradient threshold of its SCF options; molecule the
+// molecule of its first evaluation.
 template <RealScalar Real>
 optimization::Provider<Real> make_optimization_provider(std::shared_ptr<HartreeFockEvaluator<Real>> evaluator);
 

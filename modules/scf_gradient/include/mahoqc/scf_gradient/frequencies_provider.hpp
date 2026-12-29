@@ -25,6 +25,8 @@ frequencies::Provider<R> make_frequencies_provider(EvaluatorSettings<R> settings
                                                   point.inner_iterations,
                                                   std::move(point.warnings)};
             },
-            evaluator->settings().options.orbital_gradient, evaluator->settings().molecule};
+            evaluator->settings().gradient_noise.value_or(
+                evaluator->settings().options.orbital_gradient),
+            evaluator->settings().molecule};
 }
 } // namespace mahoqc::scf_gradient

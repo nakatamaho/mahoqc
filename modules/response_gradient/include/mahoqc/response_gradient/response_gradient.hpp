@@ -123,6 +123,9 @@ template <RealScalar R> struct RelaxedDensities {
     std::optional<linalg::Matrix<R>> truncation;   // M, only if a mode was dropped
     std::optional<linalg::Matrix<R>> truncation_correlation;
     R energy_correction{}; // E_rc - E_raw, RSP-EQ-011 or RSP-EQ-019
+    // The sum of the magnitudes of the products of which it is the sum, for the energy scale of a
+    // path. The one number here that is not refused if it is not finite.
+    R correction_magnitude{};
     ResponseSolution<R> response;
     ResponseValues<R> measured;
     std::vector<std::string> warnings; // the texts above, each at most once
