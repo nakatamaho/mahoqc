@@ -248,6 +248,12 @@ jobs:
             --require regression:cc-water-r-memory:binary64
             --require regression:cc-water-r-triples:binary64
             --require regression:cc-water-rhf-exhausted:binary64
+            --require regression:gausslet-h-refused:binary64
+            --require regression:gausslet-he-small:binary64
+            --require regression:gausslet-he-small:binary32
+            --require regression:gausslet-h2-small:binary64
+            --require regression:gausslet-be-small:binary64
+            --require regression:gausslet-he-sites:binary64
             --require regression:ci-h2-singlet-fci:binary64
             --require regression:ci-h2-triplet-fci:binary64
             --require regression:cc-li-rohf-binary128:binary32
@@ -836,6 +842,8 @@ jobs:
           --require ci-spaces-mpfr
           --require regression:cc-li-rohf-binary128:binary128
           --require regression:cc-lih-rhf-mpfr:mpfr-256
+          --require regression:gausslet-he-sites:binary128
+          --require regression:gausslet-he-sites:mpfr-256
           --require cc-solver-mpfr
           --require posthf-open-shell-512
           --require mp2-rohf-energies-256

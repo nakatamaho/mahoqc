@@ -1,0 +1,214 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-gausslet-scf",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.energy.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "2.7e-13",
+          "binary32": "1.3e-4"
+        }
+      },
+      "justification": "Four times the typical rounding s and the estimate of the convergence, which is of second order in the residual; the sum of the reference is rounded up once to two digits (docs/verification/gausslet-executable.md, Regressions, samples, manual)"
+    },
+    {
+      "path": "results.energy.one_electron",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "2.2e-6",
+          "binary32": "8.6e-4"
+        }
+      },
+      "justification": "Four times s and the norm of the residual, in which a part of the energy is of first order; the sum of the reference is rounded up once to two digits (docs/verification/gausslet-executable.md, Regressions, samples, manual)"
+    },
+    {
+      "path": "results.energy.two_electron",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "2.2e-6",
+          "binary32": "8.6e-4"
+        }
+      },
+      "justification": "Four times s and the norm of the residual, in which a part of the energy is of first order; the sum of the reference is rounded up once to two digits (docs/verification/gausslet-executable.md, Regressions, samples, manual)"
+    },
+    {
+      "path": "results.energy.kinetic",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "2.2e-6",
+          "binary32": "8.6e-4"
+        }
+      },
+      "justification": "Four times s and the norm of the residual, in which a part of the energy is of first order; the sum of the reference is rounded up once to two digits (docs/verification/gausslet-executable.md, Regressions, samples, manual)"
+    },
+    {
+      "path": "results.energy.coulomb",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "2.2e-6",
+          "binary32": "8.6e-4"
+        }
+      },
+      "justification": "Four times s and the norm of the residual, in which a part of the energy is of first order; the sum of the reference is rounded up once to two digits (docs/verification/gausslet-executable.md, Regressions, samples, manual)"
+    },
+    {
+      "path": "results.energy.exchange",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "2.2e-6",
+          "binary32": "8.6e-4"
+        }
+      },
+      "justification": "Four times s and the norm of the residual, in which a part of the energy is of first order; the sum of the reference is rounded up once to two digits (docs/verification/gausslet-executable.md, Regressions, samples, manual)"
+    },
+    {
+      "path": "results.orbitals.spatial.energies",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "2.2e-6",
+          "binary32": "8.6e-4"
+        }
+      },
+      "justification": "As the parts of the energy; the sum of the reference is rounded up once to two digits (docs/verification/gausslet-executable.md, Regressions, samples, manual)"
+    },
+    {
+      "path": "results.electron_counts.n_alpha",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact"
+      },
+      "justification": "A count, a label or a number of the format must not change"
+    },
+    {
+      "path": "results.basis.functions",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact"
+      },
+      "justification": "A count, a label or a number of the format must not change"
+    },
+    {
+      "path": "results.basis.axes[0].sites.first",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact"
+      },
+      "justification": "A count, a label or a number of the format must not change"
+    },
+    {
+      "path": "results.basis.axes[0].sites.last",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact"
+      },
+      "justification": "A count, a label or a number of the format must not change"
+    },
+    {
+      "path": "results.basis.axes[1].sites.first",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact"
+      },
+      "justification": "A count, a label or a number of the format must not change"
+    },
+    {
+      "path": "results.basis.axes[1].sites.last",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact"
+      },
+      "justification": "A count, a label or a number of the format must not change"
+    },
+    {
+      "path": "results.basis.axes[2].sites.first",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact"
+      },
+      "justification": "A count, a label or a number of the format must not change"
+    },
+    {
+      "path": "results.basis.axes[2].sites.last",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact"
+      },
+      "justification": "A count, a label or a number of the format must not change"
+    },
+    {
+      "path": "results.hamiltonian.format.version",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact"
+      },
+      "justification": "A count, a label or a number of the format must not change"
+    },
+    {
+      "path": "results.hamiltonian.sum.first",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact"
+      },
+      "justification": "A count, a label or a number of the format must not change"
+    },
+    {
+      "path": "results.hamiltonian.sum.last",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact"
+      },
+      "justification": "A count, a label or a number of the format must not change"
+    },
+    {
+      "path": "results.hamiltonian.one_body.charged_axis",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact"
+      },
+      "justification": "A count, a label or a number of the format must not change"
+    },
+    {
+      "path": "results.hamiltonian.axes[0].set",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact"
+      },
+      "justification": "A count, a label or a number of the format must not change"
+    },
+    {
+      "path": "results.hamiltonian.axes[1].set",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact"
+      },
+      "justification": "A count, a label or a number of the format must not change"
+    },
+    {
+      "path": "results.hamiltonian.axes[2].set",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact"
+      },
+      "justification": "A count, a label or a number of the format must not change"
+    }
+  ]
+}

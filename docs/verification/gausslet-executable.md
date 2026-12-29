@@ -364,7 +364,7 @@ State of 2026-12-30, after the exit review.
 | 3 | [design](../design/gausslet-executable.md) | met |
 | 4 | every type through the program | met |
 | 5 | records of A to C here | met; the [departure](#dense-departure) is to be accepted |
-| 6 | the cases above and those of every earlier milestone | **open**: four cases with numbers need the commit of the program; the run of all cases follows them |
+| 6 | the cases above and those of every earlier milestone | five cases, with references of a clean build of `217e26a`; the run of all cases in the CI **open** |
 | 7 | [derivation map](../provenance/derivation-map.md) | met |
 | 8 | page of the program, the lines in the common pages, and the whole manual read against the code | met with the [limits above](#manual-run) |
 | *Also* | CI for each part | **open** |
