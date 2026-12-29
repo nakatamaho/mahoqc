@@ -1,6 +1,6 @@
 # Verification of G3: closed-shell Hartree–Fock in the product basis
 
-Plan of 2026-12-28, accepted by the owner the same day ([owner decisions](../notes/gausslet/g3-gausslet-rhf-notes.md#owner-decisions)). Part A is implemented, tested, reviewed and corrected ([record](#part-a-record)); part B is implemented, tested, reviewed and corrected, with a later [list of starts](#be-list) for Be and a later [rule for a rising energy](#b-kernels) by owner decisions ([record](#part-b-record)), the latter reviewed and its tests and texts [corrected](#b-kernels-review), and with [sizes for the longer history of `scf`](#b-history), reviewed and [corrected](#b-history-review); part C, both routes of the reference energies and the Gaussian rows, is implemented, tested, reviewed, and corrected twice ([review](#c-review)); the reviewer accepted the last corrections and the owner the part ([decisions](../notes/gausslet/g3-gausslet-rhf-notes.md#decisions-c), [record](#part-c-record)); part D, the error of the diagonal rule and the relaxation, is implemented, tested, reviewed by AI, corrected twice and accepted by the reviewer and the owner ([record](#part-d-record)); part E, the shares of the error, is implemented, measured, [reviewed by AI](#e-review), corrected in its text and accepted by the owner ([record](#part-e-record)). An AI agent has made the exit review; the owner has not accepted G3 as a whole. What is open for the closure is [below](#exit-criteria). Numbers marked *prototype* come from [private programs](../notes/gausslet/g3-gausslet-rhf-notes.md#prototype) and are planning data.
+Plan of 2026-12-28, accepted by the owner the same day ([owner decisions](../notes/gausslet/g3-gausslet-rhf-notes.md#owner-decisions)). Part A is implemented, tested, reviewed and corrected ([record](#part-a-record)); part B is implemented, tested, reviewed and corrected, with a later [list of starts](#be-list) for Be and a later [rule for a rising energy](#b-kernels) by owner decisions ([record](#part-b-record)), the latter reviewed and its tests and texts [corrected](#b-kernels-review), and with [sizes for the longer history of `scf`](#b-history), reviewed and [corrected](#b-history-review); part C, both routes of the reference energies and the Gaussian rows, is implemented, tested, reviewed, and corrected twice ([review](#c-review)); the reviewer accepted the last corrections and the owner the part ([decisions](../notes/gausslet/g3-gausslet-rhf-notes.md#decisions-c), [record](#part-c-record)); part D, the error of the diagonal rule and the relaxation, is implemented, tested, reviewed by AI, corrected twice and accepted by the reviewer and the owner ([record](#part-d-record)); part E, the shares of the error, is implemented, measured, [reviewed by AI](#e-review), corrected in its text and accepted by the owner ([record](#part-e-record)). The owner accepted G3 on 2026-12-30. What is open for the closure is [below](#exit-criteria). Numbers marked *prototype* come from [private programs](../notes/gausslet/g3-gausslet-rhf-notes.md#prototype) and are planning data.
 [Formulation](../formulation/gausslet/gausslet-rhf.md), [derivations](../derivations/gausslet/gausslet-rhf.md),
 [design](../design/gausslet-rhf.md). The operators are covered by the [record of G2](gausslet-product.md).
 
@@ -1317,7 +1317,7 @@ The plan [expected](#rest) the two failures at 0.35; they concern no candidate. 
 <a id="exit-criteria"></a>
 ## Exit criteria of G3
 
-State of 2026-12-29, after the review of part E, by the numbers of the [ROADMAP](../../ROADMAP.md#exit-criteria). G3 is **not closed**.
+State of 2026-12-30, by the numbers of the [ROADMAP](../../ROADMAP.md#exit-criteria). G3 is **closed**; the owner accepted it on 2026-12-30.
 
 | Criterion | State | Evidence or gap |
 | --- | --- | --- |
@@ -1326,11 +1326,15 @@ State of 2026-12-29, after the review of part E, by the numbers of the [ROADMAP]
 | 3. Design | met | [Design](../design/gausslet-rhf.md) |
 | 4. Every scalar type | met | Records of [A](#part-a-record) and [B](#part-b-record). Full systems in binary64 only ([decision 5](../notes/gausslet/g3-gausslet-rhf-notes.md#owner-decisions)) |
 | 5. Verification evidence | met | A to E [reviewed](#e-review) |
-| 6. Regressions | own cases do not apply; the rest **open** | Registered checks take their place ([decision 8](../notes/gausslet/g3-gausslet-rhf-notes.md#owner-decisions)); the regressions of earlier milestones run at the closure |
+| 6. Regressions | own cases do not apply; the rest met | Registered checks take their place ([decision 8](../notes/gausslet/g3-gausslet-rhf-notes.md#owner-decisions)); those of the earlier milestones passed in the CI |
 | 7. Provenance | met | [Derivation map](../provenance/derivation-map.md) |
 | 8. Manual | does not apply | No executable (the same decision) |
-| *Also:* CI | **open** | The run with part D failed in the removed list of tests only; none with E yet; `long` at the closure |
-| *Also:* closure | **open** | Local long tests that the CI cannot run, exit review, acceptance by the owner |
+| *Also:* CI | met | Commit `e66b70b`: `checks`, `full-release` and `full` (1455 of 1455); `long` 185 of 185 and `long-mpfr` 43 of 43, started by hand |
+| *Also:* closure | met | [Local long tests](#closure), exit review, acceptance by the owner |
+
+<a id="closure"></a>
+**Closure.** *Local long tests*, 2026-12-29 and 30, commit `e66b70b`, GCC Release with `-O2`, 16 processes: the 910 long tests of the gausslet line that the CI does not register, with their fixtures 1004, all passed in 3 h 21 min. Everything of parts B to E was computed again, with records of its own. The results above were made with `-O3`; all 20 shares agree with them in every printed digit.
+*Exit review*, 2026-12-29, Pi, GPT 6.3 Astra, read-only: ready to close with changes, four minor findings, all on texts, entered by Claude Code (Claude Opus 5.6).
 
 <a id="open-items"></a>
 ### Open items of G3

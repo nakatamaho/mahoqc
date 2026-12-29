@@ -148,6 +148,17 @@ limits as a further check, margin and spacing added to the basis share, no defau
 systems in binary64 only, stability and relaxation in test code, one joint row for finer integrals as a
 departure from the rule of one change at a time, exit criteria 6 and 8 as before, and the relaxation as
 an estimate.
+G3 [part A](docs/verification/gausslet-rhf.md#part-a-record) (Fock action and energy of a determinant) followed on 2026-12-28 in `9e3aba0`,
+[part B](docs/verification/gausslet-rhf.md#part-b-record) (solver) in `30dba29` with a later rule for a rising energy in `5a55c2e`,
+[part C](docs/verification/gausslet-rhf.md#part-c-record) (reference energies by two routes) in `951c1ab`,
+[part D](docs/verification/gausslet-rhf.md#part-d-record) (error of the diagonal rule for self-consistent orbitals) in `70230c5` and
+[part E](docs/verification/gausslet-rhf.md#part-e-record) (shares of the error) in `b0ac536`, both on 2026-12-29. With W652 and strength 0.28
+all twelve shares of He, H2, Be and LiH are within the limits that G1 had fixed; no default was chosen.
+Owner decision of 2026-12-29 on lighter [rules for the checks](docs/notes/gausslet/g3-gausslet-rhf-notes.md#decisions-qa).
+The [closure](docs/verification/gausslet-rhf.md#closure): local long tests, exit review and CI with its long checks at `e66b70b`.
+G3 accepted by the owner on 2026-12-30.
+G4 (executable and export) started on 2026-12-29 with [documents](docs/notes/gausslet/g4-executable-notes.md)
+and [nine decisions](docs/notes/gausslet/g4-executable-notes.md#owner-questions) of the same day.
 
 ## Milestones
 

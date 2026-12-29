@@ -155,7 +155,7 @@ and [G0 gates](docs/verification/gausslet.md#parts).
 | G0 | Uniform gausslet | Documents first; regenerate ternary filters, refine and orthogonalize a one-dimensional Gaussian grid, verify properties | Done |
 | G1 | Resolution and integrals | Coordinate map, identity overlap, kinetic, position and Gaussian factors, precision-controlled Gaussian sum for the Coulomb kernel | Done |
 | G2 | Product basis | One then several centers, full one-body matrix, two-index integral diagonal interaction with measured error, nuclear repulsion from `system`, matrix export | Done |
-| G3 | Gausslet RHF | Identity metric, Coulomb and exchange from two-index interaction; compare He, H2, LiH and Be with Gaussian HF and published limits; neutral H as a one-electron and occupied-spin J−K control, not paired RHF (owner decision 2026-12-21) | In progress |
+| G3 | Gausslet RHF | Identity metric, Coulomb and exchange from two-index interaction; compare He, H2, LiH and Be with Gaussian HF and published limits; neutral H as a one-electron and occupied-spin J−K control, not paired RHF (owner decision 2026-12-21) | Done |
 | G4 | Executable and interchange | Manual and export of one-body and interaction matrices, nuclear repulsion and orbitals for later coupled cluster after M9 | In progress |
 | G5 | Optional extensions | Hybrid gausslet/Gaussian or nested basis | Not started |
 
@@ -177,6 +177,7 @@ The owner accepted G2 on 2026-12-28 ([exit criteria](docs/verification/gausslet-
 G3 started the same day with its [documents](docs/notes/gausslet/g3-gausslet-rhf-notes.md)
 and [plan of parts](docs/verification/gausslet-rhf.md#parts), which the owner accepted.
 It is library-only too, and criteria 6 and 8 are treated as for G0 to G2.
+The owner accepted G3 on 2026-12-30 ([exit criteria](docs/verification/gausslet-rhf.md#exit-criteria)).
 G4 started on 2026-12-29 with its [documents](docs/notes/gausslet/g4-executable-notes.md)
 and [plan of parts](docs/verification/gausslet-executable.md#parts), which the owner accepted,
 beside the closure of G3. It has an executable, so criteria 6 and 8 apply.
