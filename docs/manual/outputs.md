@@ -153,7 +153,7 @@ A reported failure on usable stdout produces a valid output document, with `stat
 | --- | --- |
 | `invalid_input` | The input document or a file it refers to violates the schema, or the request is inconsistent |
 | `unsupported` | The request is valid but this build cannot serve it (a scalar type not built, $\ell > 6$, effective core potentials, Slater functions) |
-| `not_converged` | An iteration reached its limit (SCF, Davidson or CCSD iteration cap, or optimization evaluation cap) |
+| `not_converged` | An iteration reached its limit (SCF, Davidson, CCSD or response iteration cap, or optimization evaluation cap), or the solver of `mahoqc-gausslet-scf` made no more progress |
 | `numerical_failure` | An arithmetic check failed (some input range guards instead give `invalid_input`), a matrix that must be positive definite is not, or an eigensolver failed |
 | `io_failure` | A file could not be read or written |
 | `internal_error` | A defect in MahoQC, including "out of memory" |
@@ -257,7 +257,7 @@ leaves files of the same names as they were; after it, files already renamed sta
 gradient's energy-weighted density or the optimizer's trajectory. Frequencies
 publishes the Hessian then the modes, without SCF result matrices. A missing
 stdin prefix can fail at the first side-car (`invalid_input`, `output.prefix`).
-Directory writability is checked late even for inline runs. A late `io_failure`
+Directory writability is checked late even for inline runs. Only `mahoqc-gausslet-scf` checks both before any integral. A late `io_failure`
 at `output.directory` (create, write or rename) can leave complete files, even replacements of
 older files, without success JSON. Typical messages are `Cannot create <temporary>: ...`,
 `Cannot write <temporary>: ...` or `Cannot rename <temporary> to <final>: ...`,

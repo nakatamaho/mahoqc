@@ -8,6 +8,7 @@ from fractions import Fraction
 from . import exact
 from .documents import DocumentError, integer_value
 from .jsontext import JsonNumber
+from .quantities import QuantityError, check_stored_side_car, side_car_descriptions
 
 PROGRAM = 'mahoqc-gausslet-scf'
 RESULTS = ('energy', 'electron_counts', 'orbitals', 'solver', 'error_estimates', 'basis', 'hamiltonian', 'memory')
@@ -76,6 +77,46 @@ def threshold(supplied, output, scalar):
     return {'gausslet_residual': effective['gausslet_residual']} | supplied
 
 
+def check_arrays(results, export):
+    """Every array that the request asks for is described as a file with the name of its quantity."""
+    def described(node, name, *keys):
+        for key in keys:
+            node = node.get(key) if isinstance(node, dict) else None
+        file = node.get('file') if isinstance(node, dict) else None
+        require(isinstance(file, str) and file.endswith((f'.gausslet_{name}.bin', f'.gausslet_{name}.txt')),
+                f'no file for {name}')
+    described(results['orbitals'], 'orbitals', 'spatial', 'coefficients')
+    hamiltonian = results['hamiltonian']
+    if hamiltonian is None:
+        return
+    sets, pairs = hamiltonian['sets'], hamiltonian['interaction']['operator']['pairs']
+    require(sets and len(sets) == len(pairs) and
+            {integer_value(axis['set']) for axis in hamiltonian['axes']} == set(range(len(sets))), 'sets of arrays')
+    for number, (one, pair) in enumerate(zip(sets, pairs)):
+        for name in ('overlap', 'kinetic', 'gaussian'):
+            described(one, f'{name}_{number}', name)
+        described(one, f'one_body_records_{number}', 'records', 'numbers')
+        described(pair, f'pair_{number}', 'factors')
+        described(pair, f'pair_records_{number}', 'records', 'numbers')
+    for name in ('one_body', 'interaction'):
+        if export['dense']:
+            described(hamiltonian['dense'], f'dense_{name}', name, 'values')
+        else:
+            require(hamiltonian['dense'][name] is None, f'dense {name} without a request')
+
+
+def check_files(output, directory, scalar):
+    """The files that the output of a run describes: presence, size, type and checksum."""
+    problems = []
+    for path, node in side_car_descriptions(output['results'], 'results', stored_results=True):
+        try:
+            check_stored_side_car(node, path, directory, scalar)
+        except QuantityError as error:
+            problems.append(str(error))
+    if problems:
+        raise DocumentError(problems)
+
+
 def check_record(output, echoed, scalar):
     """Sums and relations within one output. `e` is the spacing at one of the type."""
     results = output['results']
@@ -110,6 +151,7 @@ def check_record(output, echoed, scalar):
     require(0 < memory['planned_bytes'] <= memory['limit_bytes'] ==
             integer_value(echoed['gausslet']['memory_mib']) * 2**20, 'memory')
     require((results['hamiltonian'] is not None) == echoed['gausslet']['export']['hamiltonian'], 'export')
+    check_arrays(results, echoed['gausslet']['export'])
     files = output['provenance']['data_files']
     require(len(files) == 1 and files[0]['kind'] == 'gausslet_line' and
             files[0]['name'] == echoed['gausslet']['line'], 'record of the line data')

@@ -166,7 +166,8 @@ Published values of `external-reference.json` are compared in binary64 within ha
 
 <a id="gausslet-checks"></a>
 **Gausslet checks** (G4). The echo of `mahoqc-gausslet-scf` is expanded with the [defaults](gausslet-executable.md#input) and compared, and [`gausslet_checks.py`](../../tools/mahoqc_regression/gausslet_checks.py) checks within one output, new or stored: the default threshold, $x^8=e^3$; the names of the effective thresholds and of the results;
-`two_electron` and `total` as the sums of their parts within $4e$ of the largest magnitude; the last update as the solution, below the threshold; the number of functions from the sites; the shape of the orbitals; the planned bytes and their limit; the export if requested; the record of the line data. $e$ is the spacing at one. The files are checked like all side-cars. Those with the unit `mixed` must be binary64 in a run in binary32.
+`two_electron` and `total` as the sums of their parts within $4e$ of the largest magnitude; the last update as the solution, below the threshold; the number of functions from the sites; the shape of the orbitals; the planned bytes and their limit; the export if requested, with a file for every array that the request asks for and dense matrices only on request; the record of the line data. $e$ is the spacing at one.
+The described files are read in a run as well as in a stored reference: presence, size, type and checksum, no comparison of their numbers. A consistent export of wrong numbers is found by the [tests of the program](../verification/gausslet-executable.md#tests), not here. Those with the unit `mixed` must be binary64 in a run in binary32.
 
 <a id="milestone-directories"></a>
 ### Milestone directories

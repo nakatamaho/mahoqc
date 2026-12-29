@@ -4,13 +4,13 @@ Verified at M9
 
 Solve closed-shell Hartree–Fock for a molecule in a basis of [gausslets](#gausslet-hartree-fock), functions on a grid that is fine at the nuclei, and write the [Hamiltonian](#export-of-the-hamiltonian) and the occupied orbitals to files for later programs.
 
-**Status.** Written in G4 part B of the [gausslet line](../../ROADMAP.md#gausslet-line) by an AI agent (2026-12-30), **not accepted yet**. The line above names the last closed milestone of the main line, as on all pages; this page belongs to G4.
+**Status.** Written in G4 parts B and C of the [gausslet line](../../ROADMAP.md#gausslet-line) by an AI agent (2026-12-30), accepted by the owner the same day; G4 as a whole is still open. The line above names the last closed milestone of the main line, as on all pages; this page belongs to G4.
 
 The settings of the basis have been measured for four systems only: He, H2, Be and LiH. The program has **no defaults** for them and does not tell you how far its energy is from the limit of a complete basis; see [errors](#errors-of-the-energy).
 
 ## Usage
 
-Run `mahoqc-gausslet-scf input.json > result.json`, or supply JSON on standard input. With the installed programs on `PATH`, a coarse helium atom that takes a second:
+Run `mahoqc-gausslet-scf input.json > result.json`, or supply JSON on standard input with `-`. With the installed programs on `PATH`, a coarse helium atom that takes a second:
 
 ```bash
 mahoqc-gausslet-scf - > result.json <<'JSON'
@@ -90,8 +90,8 @@ Version 3, `provenance.program` = `mahoqc-gausslet-scf`; `provenance.data_files`
 | `energy` | `total`; `nuclear_repulsion`, `one_electron`, `two_electron`; `kinetic`, a part of `one_electron`; `coulomb` and `exchange`, the parts of `two_electron`. Hartree |
 | `electron_counts` | `n_alpha`, `n_beta` |
 | `orbitals.spatial` | **Occupied orbitals only.** `energies`, hartree; `occupations`; `fock`, $[n_o,n_o]$, the Fock matrix among these orbitals as computed, hartree; `coefficients`, file, $[N,n_o]$. The orbitals are not canonical: `energies` are eigenvalues of the symmetric part of `fock` and belong to a rotation of the columns |
-| `solver` | `outcome`, always `converged`; `residual`, hartree; `updates`, one row for each with `vectors`, `restarted`, `accepted`, `energy`, `residual`, `inside` (part of the residual in the trial space), `noise` (estimated rounding of the energy), `occupied` and `empty` (highest occupied and lowest empty level of the trial space), null where not reached; `applications` of both operators, with those for the rounding |
-| `error_estimates` | [What the run can estimate](#errors-of-the-energy): `arrays`, `orthonormality`, `convergence`, `rounding`, hartree; and `not_estimated`, `statement` |
+| `solver` | `outcome`, always `converged`; `residual`, hartree; `updates`, one row for each with `vectors`, `restarted`, `accepted`, `energy`, `residual`, `inside` (part of the residual in the trial space), `noise` (estimated rounding of the energy), `occupied` and `empty` (highest occupied and lowest empty level of the trial space), null where not reached; `applications`: how often each operator was applied, `one_body` and `interaction`, and **apart from these** `rounding` with the same two members for the estimate of the rounding. The run above has 13 and 34, and 2 and 2 |
+| `error_estimates` | [What the run can estimate](#errors-of-the-energy), hartree: `arrays` with `kinetic`, `attraction`, `metric`, `interaction`, `weights` and their sum `total`; `orthonormality`; `convergence`; `rounding` with `typical`, `energy` and `residual`. Then `not_estimated`, a list of names, and `statement`, a sentence |
 | `basis` | `functions`; `axes`: `axis`, `centers` and `cores` in bohr, `strength` in effect, `spacing`, `sites` (`first`, `last`), `nearest_site`, the distance of each nucleus from the nearest site between `first` and `last`, **in sites**; `line`: `name`, `bank`, `stages`, `width` |
 | `hamiltonian` | The [export](#export-of-the-hamiltonian), or null |
 | `memory` | `planned_bytes`, `limit_bytes` |
@@ -99,7 +99,7 @@ Version 3, `provenance.program` = `mahoqc-gausslet-scf`; `provenance.data_files`
 `thresholds` has `gausslet_residual`; `small_problem_gradient`, the limit for the equations in the trial space when it is full; `energy_allowance`, the rise of the energy that is accepted apart from its rounding. All in hartree.
 
 <a id="files"></a>
-**Files**, always, whatever `inline_limit` says: `<prefix>.gausslet_orbitals.bin` and those of the export, `<prefix>.gausslet_<array>_<number>.bin`, for `mpfr` with `.txt`. They get their names one after the other when everything is computed, after all checks. A run that fails before leaves files of an earlier run as they were. After an I/O error during the renaming, files of both runs can stand side by side: use those of a successful output only, which has their checksums.
+**Files**, always, whatever `inline_limit` says: `<prefix>.gausslet_orbitals.bin` and those of the export, for each set of arrays `<prefix>.gausslet_<array>_<number>.bin` with `overlap`, `kinetic`, `gaussian`, `one_body_records`, `pair` and `pair_records`. The two dense matrices have no number: `<prefix>.gausslet_dense_one_body.bin` and `<prefix>.gausslet_dense_interaction.bin`. For `mpfr` the ending is `.txt`. They get their names one after the other when everything is computed, after all checks. A run that fails before leaves files of an earlier run as they were. After an I/O error during the renaming, files of both runs can stand side by side: use those of a successful output only, which has their checksums.
 
 <a id="warnings-errors-and-exit-status"></a>
 ## Warnings, errors and exit status
@@ -112,7 +112,7 @@ Version 3, `provenance.program` = `mahoqc-gausslet-scf`; `provenance.data_files`
 | `binary32: the typical rounding of the energy is <s> hartree` | In binary32 |
 | `An empty level of the trial space lies below an occupied one; try another start` | In the last update. Without this warning a lower solution can exist as well |
 
-Exit 0 on success, 1 on [error](outputs.md#error-documents), without results. An error before the files get their names leaves no new file; one during the renaming can leave some, see [files](#files). All but the last three rows come before any integral, at once; only too few independent starting functions are found after the integrals.
+Exit 0 on success, 1 on [error](outputs.md#error-documents), without results. An error before the files get their names leaves no new file; one during the renaming can leave some, see [files](#files). All but the last four rows come before any integral, at once; only too few independent starting functions are found after the integrals.
 
 | Condition | Kind | Location |
 | --- | --- | --- |
@@ -127,6 +127,7 @@ Exit 0 on success, 1 on [error](outputs.md#error-documents), without results. An
 | Sites beyond 4096; sizes that are not representable; more occupied orbitals than functions | `unsupported`, the last `invalid_input` | `gausslet.box` |
 | `One dense matrix needs ...`; `The calculation needs ... bytes by its plan ...` | `invalid_input` | `gausslet.export.dense_mib`; `gausslet.memory_mib` |
 | Output directory; no prefix | `io_failure`; `invalid_input` | `output.directory`; `output.prefix` |
+| More than 58 atoms in `binary32`, the [limit of the nuclear repulsion](mahoqc-system.md#limits-per-scalar-type) | `invalid_input` | `system.geometry` |
 | `Axis x: Goal missed ...`, a weight that is not safe to divide by, a map or a number outside the range of the type | `numerical_failure` | null |
 | `The solution is not converged: ...` with `limit_reached` or `stalled` and the reason, the number of updates, the residual and the last accepted energy. Try another start or more updates | `not_converged` | null |
 | A file cannot be written or renamed | `io_failure` | `output.directory` |
@@ -142,9 +143,12 @@ Exit 0 on success, 1 on [error](outputs.md#error-documents), without results. An
 | System | Functions | Time in binary64 | Memory | Files |
 | --- | --- | --- | --- | --- |
 | He | 50653 | 24 s | 47 MiB | 2.5 MB |
+| H2, 1.4 bohr | 71874 | 1 min | 86 MiB | 12 MB |
+| Be | 79507 | 35 s | 55 MiB | 4.1 MB |
 | LiH, 3.015 bohr | 127756 | 1.7 min | 118 MiB | 18 MB |
+| H2 at 45° between $x$ and $z$ | 152592 | 1.1 min | 110 MiB | 14 MB |
 
-  Most of it is the preparation of the integrals. binary128 is slower by a factor near 100: a private trial needed 47 minutes for He. In `mpfr` use small tests only.
+  Most of it is the preparation of the integrals. binary128 is slower by a factor near 100: He needs 44 minutes and 87 MiB. In `mpfr` use small tests only.
 - <a id="memory"></a>*Planned bytes* are the larger of the needs of the solver and of the export, for arrays only. Program, tables of the integrals and libraries are not contained.
 
 <a id="gausslet-hartree-fock"></a>
@@ -154,12 +158,12 @@ Exit 0 on success, 1 on [error](outputs.md#error-documents), without results. An
 
 **Basis.** A gausslet is a smooth, orthonormal function that is nearly zero beyond a few neighbors and acts on smooth functions like a point: a *site*. A coordinate map puts the sites close together at the nuclei and apart elsewhere. A function in three dimensions is a product of three, and all products of a box are used. The overlap matrix is the identity.
 
-**Operators.** One-electron integrals are complete, with $1/r$ written as a sum of Gaussians, so that everything is a sum of products of small matrices. The repulsion of two electrons uses the *diagonal rule*: $(\mathbf i\mathbf i\vert\mathbf k\mathbf k)=\mathcal V_{\mathbf i\mathbf k}$ and all other integrals zero. No matrix over all functions is formed.
+**Operators.** One-electron integrals are complete, with $1/r$ written as a sum of Gaussians, so that everything is a sum of products of small matrices. The repulsion of two electrons uses the *diagonal rule*: $(\mathbf i\mathbf i\vert\mathbf k\mathbf k)=\mathcal V_{\mathbf i\mathbf k}$ and all other integrals zero. The solver forms no matrix over all functions; only the [export](#export-of-the-hamiltonian) does, on request.
 
 **Solver.** The orbitals are sought in a small trial space that grows by one preconditioned residual for each orbital and update.
 
 <a id="errors-of-the-energy"></a>
-**Errors of the energy.** `error_estimates` has what a run can see: `arrays`, the effect of the errors of the integrals; `orthonormality` and `convergence`, an estimate and no bound; `rounding`, whose `typical` value assumes that errors cancel, while `energy` and `residual` do not (for the 50653 functions of helium in binary32 the cautious number is 18 hartree, more than the energy, and guarantees nothing; for small bases it is far smaller; null means that no estimate holds). All belong to the run that prints them.
+**Errors of the energy.** `error_estimates` has what a run can see: `arrays`, the effect of the errors of the integrals; `orthonormality` and `convergence`, an estimate and no bound; `rounding`, whose `typical` value assumes that errors cancel, while `energy` and `residual` do not (for the 50653 functions of helium with the [settings for binary32](#precision-of-helium) the cautious number is 18 hartree, more than the energy, and guarantees nothing; for small bases it is far smaller; null means that no estimate holds). All belong to the run that prints them.
 **The larger errors are not among them.** `not_estimated` names them: `basis_and_box`, `diagonal_rule`, `coulomb_sum`, and `other_solutions`. For the settings [above](#choice-of-the-model) in binary64 [G3](../verification/gausslet-rhf.md#e-shares) assigned three shares to the first three of them, *for these four systems only*, in $10^{-3}$ hartree:
 
 | | He | H2, 1.4 bohr | Be | LiH, 3.015 bohr |
@@ -174,6 +178,19 @@ Exit 0 on success, 1 on [error](outputs.md#error-documents), without results. An
 
 These numbers are no bounds. **They have no share for `other_solutions`**: the solver was started from a few guesses, and nothing excludes a lower solution. Nothing follows from them for heavier atoms, other distances or nuclei off the sites. The number for the diagonal rule belongs to occupied orbitals of Hartree–Fock and says nothing about correlated ones.
 
+<a id="precision-of-helium"></a>
+**Precision.** `binary32` does not admit the [settings above](#choice-of-the-model): 40 bits, the tolerance `1e-10` and a threshold like $10^{-6}$ are refused at their keys. For the same basis of helium it runs with `integral_bits` 20, sum `1e-6`, 75, 40000 (54 terms instead of 95) and its default threshold, $2.5\cdot10^{-3}$ hartree: −2.8615763 hartree, with a `typical` rounding of $1.7\cdot10^{-4}$.
+With this basis, goal and sum in three types, and the thresholds $10^{-9}$ in binary64 and $10^{-10}$ in binary128, the energy differs from that in the next wider type by $6\cdot10^{-5}$ hartree in binary32 and $2\cdot10^{-13}$ in binary64 ([record](../verification/gausslet-executable.md#part-c-record)). `mpfr` was not run at this size. `typical` is the size of the rounding and no bound: in one run for LiH the error of the arithmetic was 0.97 of it.
+
+**Nuclei off the sites, molecules off the axes.** Single calculations with the settings above; the energy lies above the reference by, in $10^{-3}$ hartree:
+
+| | `both` | `first` | Distance of the second nucleus with `first` |
+| --- | --- | --- | --- |
+| H2 at 45° between $x$ and $z$ | 0.012 | 0.020 | 0.21 sites on $x$ and $z$ |
+| LiH along $z$ | 0.109 | 0.115 | 0.16 sites on $z$ |
+
+H2 along $z$ with `both` has 0.017, with half as many functions as at 45°. These are no shares of the error, and other distances from the sites can be worse.
+
 ### Derivation
 
 - Grid: map [`GCM-EQ-001`](../formulation/gausslet/mapped-integrals.md#gcm-eq-001), two nuclei on sites [`GCM-EQ-003`](../formulation/gausslet/mapped-integrals.md#gcm-eq-003), kept sites [`GCM-EQ-004`](../formulation/gausslet/mapped-integrals.md#gcm-eq-004); Gaussian sum [`CGS-EQ-001`](../formulation/gausslet/mapped-integrals.md#cgs-eq-001).
@@ -184,7 +201,7 @@ These numbers are no bounds. **They have no share for `other_solutions`**: the s
 ### Basis
 
 Gausslets and the diagonal rule: [White (2017)](../references/bibliography.md#white-2017), DOI 10.1063/1.5007066. The filter W652 was computed by MahoQC from the conditions of [Evenbly and White (2018)](../references/bibliography.md#evenbly-white-2018), DOI 10.1103/PhysRevA.97.052314. Products of mapped gausslets: [White and Stoudenmire (2019)](../references/bibliography.md#white-stoudenmire-2019), DOI 10.1103/PhysRevB.99.081110. Map: [Qiu and White (2021)](../references/bibliography.md#qiu-white-2021), DOI 10.1063/5.0068887. Gaussian sum: [White and Lindsey (2023)](../references/bibliography.md#white-lindsey-2023), DOI 10.1063/5.0180092.
-Verification: [shares of the error](../verification/gausslet-rhf.md#e-shares) with references by two routes, [program](../verification/gausslet-executable.md#part-b-record).
+Verification: [shares of the error](../verification/gausslet-rhf.md#e-shares) with references by two routes, [program](../verification/gausslet-executable.md#part-b-record), [precision and full systems](../verification/gausslet-executable.md#part-c-record).
 
 <a id="export-of-the-hamiltonian"></a>
 ## Export of the Hamiltonian
@@ -193,19 +210,29 @@ Verification: [shares of the error](../verification/gausslet-rhf.md#e-shares) wi
 
 `results.hamiltonian` and its files hold everything that is needed to apply the operators, without gausslets or a map. The [format](../design/gausslet-executable.md#format) has the name `mahoqc-gausslet-hamiltonian` and a version of its own, 1.
 
-| Member | Content |
-| --- | --- |
-| `format` | `name`, `version` |
-| `system` | Charges, positions, electrons, nuclear repulsion |
-| `line`, `axes` | What defines the functions; `axes[i].set` numbers the arrays of an axis, `axes[i].nuclei` the nuclei of each projection |
-| `sets` | For each distinct axis: positions, `weights`, files `overlap`, `kinetic` $[n,n]$ and `gaussian` $[n,n,K,\text{projections}]$, and records of their errors |
-| `metric` | A sentence: the overlap is the identity |
-| `sum` | `exponents` and `weights` $\omega_q$ of the $K$ Gaussians |
-| `one_body` | How nuclei are grouped |
-| `interaction.operator` | `rule`, and for each set `factors` $P$, $[n,n,K]$, **not** divided by the weights |
-| `conventions` | Order, units, types |
-| `errors` | Error fields for the reader's own orbitals |
-| `dense` | `one_body` and `interaction`, or null |
+This index has names and units; what each number means and the order of the matrices in a file stand in the [format](../design/gausslet-executable.md#format) and its [details](../design/gausslet-executable.md#implementation-a). `n` is the number of sites of an axis, `K` that of the Gaussians. *(file)* is an array in a [file](#files).
+
+| Member | Content | Unit |
+| --- | --- | --- |
+| `format` | `name`, `version` | – |
+| `system` | `charges`, `charge`, `electrons` (`total`, `alpha`, `beta`); `positions`; `nuclear_repulsion` | none; `bohr`; `hartree` |
+| `line` | The function on the line: `bank`, `stages`, `width`, `spacing`, `first`, `amplitudes`, their errors, `metric`, `fine`, `budgets`, `domain` | none |
+| `axes[]` | `sites` (`first`, `last`); `set`, the number of its arrays; `nuclei`, those of each projection; `projections`, their coordinates; `map` with `centers`, `cores`, `spacing` and the plain `strength.value`, `offset` | lengths `bohr` |
+| `sets[]`, one for each distinct axis | `positions` and `radii` (uncertainty) of the sites; `weights` | `bohr`; `square_root_bohr` |
+| | *(file)* `overlap` and `kinetic`, `[n,n]`; `gaussian`, `[n,n,K,projections]` | `dimensionless`, `hartree`; `dimensionless` |
+| | `weight_record`, the errors of the weights; its `largest` and `scale` have a unit | `square_root_bohr` |
+| | `records`, those of the matrices, below | |
+| `metric` | A sentence: the overlap is the identity | – |
+| `sum` | `exponents`; `weights` $\omega_q$; `request`; `first`, `last`, `step`, `node`; the errors `alias`, `merged`, `rounding`, `evaluation` | `reciprocal_bohr_squared`; `reciprocal_bohr` |
+| `one_body` | `groups` of nuclei with equal projections, `charged_axis` | none |
+| `interaction` | `status`, here always `present`; `reason`, here empty; `operator` | – |
+| `interaction.operator` | `rule`, a sentence; `pairs[]`, one for each set, with *(file)* `factors` $P$, `[n,n,K]`, **not** divided by the weights, and `records` | `bohr` |
+| `...records` | *(file)* `numbers`, `[fields,matrices]`: one column for each matrix, the rows named by `fields`. Lists with one entry for each matrix: `nodes`, `halo`, `window`, `halved`, for pairs also `uniform`, `local`, `compared`, `unresolved`, `row`, `column` | [`mixed`](outputs.md#units) |
+| `conventions` | `order`, `two_electron`, `energy`, `length`; `array_type`, `record_type` and their precisions in bits | – |
+| `errors` | For the reader's own orbitals: `one_body` (`kinetic`, `attraction`, `metric`), `sum`, `interaction` (`weights`, `norms`, `norm_errors`) | in the document |
+| `dense` | An object in every export. `one_body` and `interaction` are null, or with `export.dense` objects whose member `values` is *(file)* $h$ or $\mathcal V$, `[N,N]` | `hartree` |
+
+Without `export.hamiltonian` the whole `results.hamiltonian` is null.
 
 Function $\mathbf i$ has the position $i_x+n_x(i_y+n_yi_z)$ in every vector. The nuclear repulsion is not part of $h$. **Mind the one-body term:** the rule belongs to $\frac12\sum\mathcal V_{\mathbf i\mathbf k}a^\dagger_{\mathbf i\sigma}a^\dagger_{\mathbf k\sigma'}a_{\mathbf k\sigma'}a_{\mathbf i\sigma}$. Written with the charges $n_{\mathbf i}$ of the sites this is $\frac12 n\cdot\mathcal Vn$ **minus** $\frac12\sum_{\mathbf i}\mathcal V_{\mathbf i\mathbf i}n_{\mathbf i}$.
 

@@ -171,6 +171,7 @@ ctest --test-dir build/release -L regression  # the regression suite
 | Label | Selects |
 | --- | --- |
 | `M0` … `M9` | The tests of one milestone (module tests, symbolic verification, regression cases, samples) |
+| `G4`, `gausslet` | `G4`: the tests of [`mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md) and its export with samples and regression cases; `gausslet`: the same without these two. The modules of the gausslet line have no label; select them with `-R '^gausslet-'` |
 | `core`, `linalg`, `io`, `system`, `basis`, `integrals`, `scf`, `symmetry`, `scf_gradient`, `optimization`, `frequencies`, `posthf`, `ci`, `rdm`, `cc` | The tests of one module (`optimization` also labels the tests of `mahoqc-optimize`) |
 | `apps` | The test of `--version` for every executable, and a test of the SCF symmetry handover that the programs with an SCF share |
 | `symbolic` | The symbolic verification of the derivations ([`tools/symbolic/`](../../tools/symbolic/verify_system.py)) |

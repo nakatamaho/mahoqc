@@ -1,6 +1,6 @@
 # Verification plan of G4: executable and export
 
-2026-12-29, accepted by the owner the same day with the [nine recommendations](../notes/gausslet/g4-executable-notes.md#owner-questions); no review by a second agent, since it changes documents only. AI assistance: Pi, Claude Opus 5.6. [Part A](#part-a-record) is implemented, reviewed and corrected once; [part B](#part-b-record) is implemented, reviewed and corrected once. [Design](../design/gausslet-executable.md), [notes with the pilot](../notes/gausslet/g4-executable-notes.md).
+2026-12-29, accepted by the owner the same day with the [nine recommendations](../notes/gausslet/g4-executable-notes.md#owner-questions); no review by a second agent, since it changes documents only. AI assistance: Pi, Claude Opus 5.6. [Part A](#part-a-record) is implemented, reviewed and corrected once; [part B](#part-b-record) is implemented, reviewed and corrected once; [part C](#part-c-record) is reviewed, corrected and measured once: every limit is met. The [exit review](#exit-review) and its corrections are done; open items stand in the [exit criteria](#exit-criteria). [Design](../design/gausslet-executable.md), [notes with the pilot](../notes/gausslet/g4-executable-notes.md).
 
 The science of the program was verified in [G1](gausslet-integrals.md), [G2](gausslet-product.md) and [G3](gausslet-rhf.md) and is not measured again. New are the way of the numbers from the input to the modules and from there into files, the line data, and the [precision](#precision-chain) of a whole calculation.
 
@@ -21,7 +21,7 @@ Small sets, one thread. *S1*: He, $\gamma_0=0.6$, $B=4$, sum ($10^{-3}$, 40, 200
 
 | Test | Limit | Types |
 | --- | --- | --- |
-| Write, read, rebuild: every number of `HamiltonianData`, S1 to S4 with and without dense matrices | equal in every bit | all |
+| Write, read, rebuild: every number of `HamiltonianData`, S1 to S4 with and without dense matrices ([departure](#dense-departure): dense for at most 125 functions) | equal in every bit | all |
 | Python oracle on S3, for S1 one action each of $h$ and $\mathcal V$ on the orbitals | the [counts](../design/gausslet-rhf.md#rounding) of the roundings times the positive sums, formed by the oracle | all; MPFR `long` |
 | Reader against faults: other version, name, type, shape, order of a matrix, sign, one bit in a file, missing file, exchanged files of two sets, line of another precision, a site moved by ten radii, also at $2^{21}$ bohr, weight ratio | refused, with the reason that belongs to it | all, one fault each |
 | Export made on the development host and stored (S3, binary64) read on another processor | accepted | binary64 |
@@ -34,6 +34,10 @@ Small sets, one thread. *S1*: He, $\gamma_0=0.6$, $B=4$, sum ($10^{-3}$, 40, 200
 | Precision on S1 and S3: threshold $e^{3/8}$, for limit 5 $2\times10^{-17}$ | [below](#precision-chain) | all; MPFR `long` |
 
 Default tests at most 15 s in every build in which they are default, `long` ones as in [G3](gausslet-rhf.md#parts). S1 takes 2 s and S2 4 s in binary64, S1 30 s in binary128 (*pilot*, Release, loaded host).
+
+<a id="dense-departure"></a>
+**Departure from the plan**, *accepted by the owner on 2026-12-30.* Dense matrices were written, read and rebuilt for sets of at most 125 functions: S3 and S5 to S7 in part A, S3, S8 and S9 in part B, but not S1, S2 and S4.
+*Reason:* two dense matrices of S1 (1331 functions) have 28 MB in binary64 and about 0.3 GB as text in MPFR, those of S4 (3375 functions) 182 MB and near 2 GB, and the independent reader forms each element with exact fractions. The code of the dense matrices is the same for every size, and the small sets have one and two sets of arrays, one and two projections, and axes of different length. *Not covered by it:* a fault that needs more than 125 functions, for example an index that overflows. No large run was added.
 
 **Mutations**, about 20 in all, among them: weights divided in the exported $P$; axes of different sets exchanged; $n_x$ and $n_z$ exchanged in the order; $E_{\rm nuc}$ added to `one_electron`; exponent and projection exchanged in the shape; record type written as array type in binary32; orbitals transposed; $\epsilon_{ab}$ for $\epsilon_{ba}$; geometry in angstrom used for lengths of `gausslet`; $f_{\rm c}$ ignored; `more_sites` lost; threshold in another type rounded through binary64; line data of 53 bits for binary128; $u_E$ without one field; file published before a failed check.
 
@@ -51,7 +55,7 @@ Default tests at most 15 s in every build in which they are default, `long` ones
 
 **Results.**
 
-- *Round trip*, S1 to S6 in all four types, with and without dense matrices (few sites), and one-body data alone (not prepared, refused with a text beyond ASCII, a nucleus at $2^{21}$ bohr): every member returns in every bit, the actions of $h$ and $\mathcal V$ on the orbitals and the energy from the rebuilt factors too. The comparison takes the types apart into all their members and does not compile when one is added.
+- *Round trip*, S1 to S6 in all four types, with and without [dense matrices](#dense-departure) (these for at most 125 functions only), and one-body data alone (not prepared, refused with a text beyond ASCII, a nucleus at $2^{21}$ bohr): every member returns in every bit, the actions of $h$ and $\mathcal V$ on the orbitals and the energy from the rebuilt factors too. The comparison takes the types apart into all their members and does not compile when one is added.
 - *Names.* The document is compared with a second list of names in the test. The six budgets of the line are equal numbers, so an exchange among them would not be seen.
 - *Independent reader*, S1, S2, S3, S5, S6 in all four types and S7 in binary32 and 64: actions, parts of the energy, Fock matrix, residual and dense matrices within the counted roundings.
 
@@ -105,7 +109,7 @@ A changed digit of an amplitude in a data file is refused by the check and by th
 
 **Tests** on the corrected text, label `G4`: all 43 passed in Release, the `long` ones included, with 8 processes in 9.5 minutes. Default ones take at most 13 s (S3 in binary128 and the one-body data in MPFR; all others at most 7 s); `long` are the wide types on S1, S2, S4 to S6, the far nucleus and the faults, and S3 in MPFR: at most 89 s with 113 bits, 169 to 502 s with 256 bits (S4 is the longest). With sanitizers the 18 default ones passed without a report, at most 11 s; faults and few sites of binary32 and 64 need 16 to 40 s there, are `long` in such a build and passed too. S1, S2, S4 and the wide types did not run there, except the comparison of the line and `moves`. The default tests of `gausslet-product-*` passed before the correction, which changed nothing that they use.
 
-**Not covered.** A big-endian machine; an export written by another compiler; the program, its keys and the publication of the files (part B); the reading of full systems (part C); a changed element whose checksum was adapted, if it is not the largest and no dense matrix is there.
+**Not covered.** A big-endian machine; an export written by another compiler; the program, its keys and the publication of the files (part B); the reading of full systems ([part C](#part-c-record)); a changed element whose checksum was adapted, if it is not the largest and no dense matrix is there.
 
 <a id="part-b-record"></a>
 ## Part B: record
@@ -133,7 +137,7 @@ Two more small sets: *S8*, LiH with two electrons too many, H off the sites and 
 - *Existing programs.* The 16 test programs of G0 to G3 and the probe of part A are the **same byte by byte** before and after the change of `io`, built with equal flags in one tree; they were compiled again, because a comment in a header changed. The 12 older programs gave equal documents (outside `run` and the version) and equal files for all 205 inputs of regressions and samples that name one of them, as they stand, in binary64 but for the samples in other types.
 - *Samples*, each once: small He 1.3 s, He 24 s and 47 MiB, LiH 99 s and 118 MiB. Their energies, −2.861637429896 and −7.987243460600 hartree, are those of the [record of G3](gausslet-rhf.md#b-energies).
 
-**Regression cases.** `gausslet-h-refused` is in the tree. The four with numbers are ready but not there: their references must [name a commit](../design/regression-harness.md#updating-references) that has the program. Rehearsed in a private copy with references of this state: all eight runs pass, those in binary32 and binary64 also with four other kernels of OpenBLAS. There the total energies change by at most $5\times10^{-14}$ hartree in binary64 (Be; tolerance $1.7\times10^{-12}$) and $2\times10^{-6}$ in binary32 ($1.3\times10^{-4}$).
+**Regression cases.** `gausslet-h-refused` is in the tree. The four with numbers are ready but not there: their references must [name a commit](../design/regression-harness.md#updating-references) that has the program. Rehearsed in a private copy with references of this state: all eight runs pass, those in binary32 and binary64 also with four other kernels of OpenBLAS. There the total energies change by at most $5\times10^{-14}$ hartree in binary64 (Be; tolerance $1.6\times10^{-12}$) and $2\times10^{-6}$ in binary32 ($1.3\times10^{-4}$).
 
 **Mutations**, each in a private copy of the program: 14 of 14 found.
 
@@ -159,7 +163,88 @@ Mutations of the correction: 5 of 5 found (distance of the plan in both places o
 *Sanitizers:* no report. Default there are keys, early refusals, texts, ranges, harness and S9 of the narrow types, at most 8 s; the other tests of binary32 and 64 and the ranges with 256 bits take 18 to 112 s, are `long` in such a build and passed too. S1 to S4, S8 and S9 in the wide types did not run there.
 *After the correction*, Release, 8 processes: all default tests of the label `G4` (64), those of `io`, samples, harness, manual check, version and repository rules passed, those of the program in at most 10 s; of the `long` ones S3 and S8 and `distances` in the wide types passed too, at most 386 s. The other `long` tests did not run again: in S1 to S4 and S9 every nucleus lies inside the box, where the distance is the same number, and nothing else that they use changed.
 
-**Not covered.** Full systems beyond the samples, and their exports (part C); a warning on the levels from a real run; a hostile environment for this program, whose reading of numbers and context is that of the others; other processors.
+**Not covered.** Full systems beyond the samples, and their exports ([part C](#part-c-record)); a warning on the levels from a real run; a hostile environment for this program, whose reading of numbers and context is that of the others; other processors.
+
+<a id="part-c-method"></a>
+## Part C: how it is measured
+
+2026-12-30, implementation, judgement and correction by Pi, Claude Opus 5.6; review by Pi, GPT 6.3 Astra. [Results](#part-c-record) are below. One script, [`measure-gausslet-scf.py`](../../tools/reference/measure-gausslet-scf.py), has the inputs (the [helium sample](../../samples/G000004/gausslet-he/README.md) with stated changes), starts the program and judges its output by the limits [below](#precision-chain). It is run by hand and is no CTest, because two of its runs take 22 and 44 minutes:
+
+```bash
+python3 tools/reference/measure-gausslet-scf.py list
+python3 tools/reference/measure-gausslet-scf.py run --jobs 8 --results <folder> \
+    --program <build>/bin/mahoqc-gausslet-scf --probe <build>/apps/test_gausslet_data
+python3 tools/reference/measure-gausslet-scf.py judge --results <folder>
+```
+
+- *Computation and judgement are separate.* A result is bound to the SHA-256 of program and input and is reused while these stay. `judge` needs NumPy, `run` does not. `--small` takes small sets in place of the full systems, `rules` judges made-up numbers just inside and just outside each limit.
+- *Taken from outside the output:* $\lambda_1$ and the energies, residuals and $s$ of [G3](gausslet-rhf.md#b-energies), the last three with all bits from the stored results of its tests, and $E_{\rm ref}$.
+- *Readings where the plan is silent, fixed before the full runs.* Limit 5: the unit is the largest element of the same matrix, for each exponent and projection; a pair factor counts as rule U if neither run has a node by rule V; both goals are judged. Limits 1 and 2: sites, terms and line must be equal.
+- *Sizes.* The full helium runs must have 50653 functions and 54 terms, 95 with the production settings, since the types are otherwise compared with each other only.
+- *Energy from the rebuilt factors.* The probe of part A has a mode for a given file. Its answer is bound to its digest, its exit status and the output it belongs to.
+- *Limit 4 for the full systems* was [added to the plan](#other-measurements) before the full runs.
+
+<a id="part-c-record"></a>
+## Part C: record
+
+2026-12-30. The review before the full runs found no major point. Its corrections concern the script (answers of the probe bound to their run, sizes of the plan tested, type of a shown estimate) and the mode of the probe that forms the energy again. Then all 20 runs were made **once**, with 8 processes in 44 minutes, and judged once; no limit was changed. GCC 15.2, Release, one thread each, AMD Ryzen Threadripper 3970X, load near 7.
+Program `mahoqc-gausslet-scf`, SHA-256 `ad65650368ee904d6d2bdcfaa0de21313b5057673b88263ac45c5f213d69aadd`, that of the end of part B; probe `6ec4e4161e721f3a08c47981fd077a6c599d4ff46cff21c18aab266a53918b86`.
+
+**Limits**, energies in hartree. All are met.
+
+| Limit | Value | Limit |
+| --- | --- | --- |
+| 1: He, binary32 against binary64 | $6.1\times10^{-5}$ | $1.7\times10^{-4}$ |
+| 2: He, binary64 against binary128 | $1.7\times10^{-13}$ | $3.2\times10^{-13}$ |
+| 2 for the production settings | $2.3\times10^{-13}$ | $3.3\times10^{-13}$ |
+| 4: S3 in binary32; binary64 | $6.1\times10^{-7}$; $2.0\times10^{-15}$ | $2.7\times10^{-5}$; $5.0\times10^{-14}$ |
+| 4: S3 in binary128; MPFR | $1.9\times10^{-33}$; $2.0\times10^{-76}$ | $4.3\times10^{-32}$; $3.9\times10^{-75}$ |
+| 5: binary128 against MPFR, goal $2^{-44}$; it was $4.8\times10^{-17}$ at $2^{-20}$ | $1.7\times10^{-24}$ | $7.3\times10^{-22}$ |
+| 5: sites, weights, $T$, $I$, $P$ by rule U, both goals; largest difference, of $I$ | $3.5\times10^{-32}$ | $7.9\times10^{-31}$ |
+| He, H2, Be, LiH against G3 | 0, **equal in every bit** | $4.7\times10^{-13}$ (H2) to $3.8\times10^{-12}$ (Be) |
+| Energy from the rebuilt factors, the same four | equal in every bit | equal |
+| Limit 4 for full systems, He: three runs in binary64; binary32 | at most $0.17\,s$; $0.13\,s$ | $s$ |
+| The same, H2; Be; LiH | $0.37\,s$; $0.42\,s$; $0.79\,s$ | $s$ |
+| The same, H2 at 45°, `both`; `first` | $0.26\,s$; $0.15\,s$ | $s$ |
+| The same, LiH with `first` | $1.44\times10^{-12}=\mathbf{0.97}\,s$ | $1.49\times10^{-12}$ |
+
+The last row passes by 3 % only. The rounding of the Python energy does not decide it: with sites, terms and orbitals in reverse order it changes by $10^{-18}$ hartree. So $s$ is the size of the rounding and **no cautious bound**; for LiH the rounding nearly reaches it.
+
+| Energies of He | common request, 54 terms | production, 95 terms |
+| --- | --- | --- |
+| binary32 | −2.8615763 | – |
+| binary64 | −2.861637430600112 | −2.861637429895908 |
+| binary128 | −2.861637430600277948 | −2.861637429896137186 |
+
+**Reported, without a limit.**
+
+- *Quotients* $|E_p-E_{p'}|/(2^{-p}|E|)$: 358 for binary32, 522 for binary64, 721 with the production settings. The energy loses 8 to 10 bits in both types, so the difference follows the precision.
+- *Integers of the records* (nodes, halos, windows, rules): no difference between the types in any of the three pairs.
+- *Parts of the energy*, largest differences: $1.1\times10^{-4}$ (one-electron) in binary32, $5.8\times10^{-12}$ and $5.9\times10^{-12}$ (kinetic) in binary64. Orbital energy: $3.0\times10^{-5}$, $1.3\times10^{-12}$, $1.3\times10^{-12}$.
+- *Pair factors with rule V*, binary128 against MPFR: $4.2\times10^{-15}$ at the goal $2^{-20}$, $1.9\times10^{-22}$ at $2^{-44}$, the expected effect of its cuts.
+
+*Nuclei off the sites, molecules off the axes*, binary64; the last column is $E_{\rm d}-E_{\rm ref}$. The rows at the point stand beside them for comparison:
+
+| Calculation | Functions | Distance of the second nucleus, sites | Energy, hartree | Above the reference, mEh |
+| --- | --- | --- | --- | --- |
+| H2 along $z$, `both` | 71874 | 0 | −1.133612253947 | 0.0173 |
+| H2 at 45°, `both` | 152592 | 0 | −1.133617226471 | 0.0123 |
+| H2 at 45°, `first` | 130977 | 0.21 on $x$ and $z$ | −1.133609801078 | 0.0198 |
+| LiH along $z$, `both` | 127756 | 0 | −7.987243460600 | 0.1088 |
+| LiH along $z$, `first` | 122713 | 0.16 on $z$ | −7.987237038004 | 0.1152 |
+
+The strength differs too: `both` lowers it from 0.28 to 0.265 (H2 at 45°), 0.274 and 0.271 (H2 and LiH along $z$). So the rows do not separate the effect of the distance from that of the finer grid.
+
+*Times and memory:* He 7, 9 and 1318 s for the common request in the three types, 25 s and 44 minutes with the production settings; 23 to 97 s for the other full systems, at most 118 MiB. S1 with the goal $2^{-44}$ in MPFR 6 minutes, 464 MiB. No run came near three times its estimate.
+
+**Judgement on made-up numbers:** 45, just inside and just outside each limit and for damaged answers of the probe, as expected. **Mutations:** 8 of 8 found: factor of $c$; $2^{-15}$; unit of the arrays; interaction without the weights; exchange of two orbitals once; status of the probe ignored; answer for another output accepted; number of terms not compared. The whole way was rehearsed on small sets before. The 26 default tests of the export passed with the changed probe.
+
+**Not shown.**
+
+- *Limit 2 tests the agreement at the lower precision.* A result in binary128 that had only the bits of binary64 would pass it. binary128 and MPFR themselves are tested by limits 4 and 5, on small sets only; a fault of binary128 that needs the full size is not excluded.
+- A common fault of all types, and the error of basis, diagonal rule and sum, which are the same on purpose.
+- Equal bits with G3 hold for one build and one kernel of OpenBLAS on one host.
+- The two orientations of H2 and the nuclei off the sites are single calculations from one start each. They are no share of the error and support no default. MPFR at full size, and binary32 for the other systems, did not run.
 
 <a id="precision-chain"></a>
 ## Precision of a whole calculation
@@ -195,6 +280,7 @@ $s_p$ is proportional to $2^{-p}$ and otherwise the same in all types, so limits
 | --- | --- | --- |
 | He, H2, Be, LiH at the candidate point with the starts S1 of G3 | energies $E_{\rm d}$ of the [record of G3](gausslet-rhf.md#e-shares) | $s+s'+c+c'$; equal bits are expected with the same kernel and reported |
 | Their exports | read, rebuilt, energy of the exported orbitals by `closed_shell_fock` on the rebuilt factors | equal in every bit |
+| Every full run in binary32 and binary64. *Added 2026-12-30, before the full runs* | energy of the exported orbitals from the exported arrays, formed in Python with 64 bits, limit 4 for full systems. Its own rounding is not bounded, but has 11 bits more than binary64 | $s$ |
 | H2 at 45° between $x$ and $z$, `both` and `first`; LiH along $z$ with `first` | $E_{\rm ref}$ of [part C of G3](gausslet-rhf.md#c-reference) | none, *reported*: first energies for nuclei off the sites and molecules off the axes, for the manual. They are no share and support no default |
 
 <a id="regressions-samples"></a>
@@ -210,9 +296,10 @@ G4 has an executable, so [criteria 6 and 8](../../ROADMAP.md#exit-criteria) appl
 | `gausslet-he-sites` | binary128, MPFR, binary64 | He on $3^3$ sites, $\gamma_0=1$, sum of S3, goal $2^{-16}$, dense matrices. *Changed in part B:* S3 takes 42 s in MPFR, this one 20 s |
 | `gausslet-h-refused` | binary64 | expected error: one electron |
 
-Compared are the energy and its parts, the orbital energies and the integers of basis and export; tolerances $4(s+c)$ by type for the total energy, with the typical rounding $s$ and the estimate of the convergence $c$ of the case. *Changed in part B:* the parts and the orbital energies are of first order in the residual, so they have $4(s+\|\mathcal R\|)$; H2, Be and He on few sites have $\tau_{\mathcal R}=10^{-9}$ hartree, so that this stays below $4\times10^{-9}$. Checksums, orbitals, error fields and histories are not compared, because they depend on the kernel. Samples in `samples/G000004/`: `gausslet-he` (candidate settings, half a minute), `gausslet-lih` (two centers, one minute) and `gausslet-he-small`. Full systems are no default test: with sanitizers they need minutes.
+Compared are the energy and its parts, the orbital energies and the integers of basis and export; tolerances $4(s+c)$ by type for the total energy, with the typical rounding $s$ and the estimate of the convergence $c$ (`error_estimates.convergence`) of the case. *Changed in part B:* the parts and the orbital energies are of first order in the residual, so they have $4(s+\|\mathcal R\|)$; H2, Be and He on few sites have $\tau_{\mathcal R}=10^{-9}$ hartree, so that this stays near $4\times10^{-9}$ or below. The nuclear repulsion of H2 has $4s$.
+*One rule for the numbers* (exit review): $s$, $c$ and $\|\mathcal R\|$ are those that the stored reference of the same type prints; the sum times four is formed exactly and rounded **up once, to two digits**. Nothing else is rounded or chosen by hand. Checksums, orbitals, error fields and histories are not compared, because they depend on the kernel. Samples in `samples/G000004/`: `gausslet-he` (candidate settings, half a minute), `gausslet-lih` (two centers, one minute) and `gausslet-he-small`. Full systems are no default test: with sanitizers they need minutes.
 
-The directory name needs an amendment of the rules, because these allow `M` only: [question 3](../notes/gausslet/g4-executable-notes.md#owner-questions).
+The directory name needed an amendment of the rules, which allowed `M` only ([question 3](../notes/gausslet/g4-executable-notes.md#owner-questions)); it is made in part B, in the [ROADMAP](../../ROADMAP.md#exit-criteria), the [rules of the regressions](../../regressions/README.md) and the [harness](../design/regression-harness.md#milestone-directories).
 
 <a id="parts"></a>
 ## Parts, order and time
@@ -240,18 +327,49 @@ Not contained: waiting for the owner, and the CI, about 2.5 h for each part besi
 
 *Stop rule.* If a part takes twice its estimate, or a long run three times its pilot, work stops and the owner is asked.
 
+<a id="exit-review"></a>
+## Exit review
+
+2026-12-30, by Pi, GPT 6.3 Astra, on `304684f` with the uncommitted parts A to C; judgement and correction by Pi, Claude Opus 5.6. No new difference of an energy was found. Library and program are unchanged, SHA-256 `ad656503...` as in part C.
+
+| Finding | What became of it |
+| --- | --- |
+| 1 major: the manual gave numbers of binary32 for settings that this type refuses | Applied: the [settings](../manual/mahoqc-gausslet-scf.md#precision-of-helium) with 54 terms, run again: −2.8615763 hartree, typical rounding $1.7\times10^{-4}$, cautious 18 hartree; the refusals confirmed |
+| 2 major: manual silent on names of the dense files, null members, counts, terms, units of the export | Applied: names, members and an index with units and links to the format |
+| 3 major: two common rules of the manual do not hold for this program | Applied in the pages on input and output |
+| 4 major: no record of the whole manual against the programs | Applied, [below](#manual-run) |
+| 5 minor: dense matrices for few functions only; an obsolete sentence on directories | Applied: [departure](#dense-departure), accepted by the owner on 2026-12-30 |
+| 6 minor: the harness accepted a missing dense matrix or pair file | Applied: it requires a file for every requested array and reads all files of a run. Test in all types; 4 of 4 mutations found (dense null accepted, problems of files ignored, files of a run not read, pair file not required) |
+| 7 minor: tolerances of the cases not exactly those of the rule | Applied: one [rule](#regressions-samples) with one rounding, formed by a script from the reference. The factor is unchanged. All eight runs rehearsed with it pass |
+
+<a id="manual-run"></a>
+**The manual against the programs.** All 20 pages were read, and their commands and examples run with the 13 programs of this state (Release, GCC 15.2, all four types), each in its own copy, in a few minutes:
+
+- every step of *Getting started* after the build; the command blocks of the pages of `mahoqc-cc`, `mahoqc-mp2`, `mahoqc-mp2-gradient` and this program with their Python programs; the commands of all 43 samples;
+- about 70 further calculations for the numbers that the pages print, in the types that they name: energies, gradients, optimizations, frequencies, density matrices, thresholds, the iterations and energies of the table of costs, the states of OH. All agree in the printed digits;
+- 185 wrong or extreme inputs for the tables of errors, with kind, location and text. The programs behave as the pages say;
+- installation into a new directory and a run from there; the three configurations of the page on installation; the regression cases of M0 to M9 in binary64, the single case, and the tests with the labels `M3` (without `long`) and `regression` (323, all types of the build): all passed.
+
+*Found:* the texts of findings 1 to 3; the limit of 58 atoms in binary32, which holds for this program too and is found after the integrals only (now in the manual); and that the page on installation did not name the labels of this line.
+*Not run:* the builds of the page on installation and the complete and the `long` test suites (part of the CI and of the closure); helium in binary128 with the measured settings (44 minutes, part C); times and memory of the older pages, which belong to other hosts and days; examples without a complete input (nearly dependent chains of hydrogen, NO2, the timing of CASCI in 6-31G, the triangle with a soft spring). Rows of the tables of errors that need a damaged file, a full disk or an internal failure were read and not run.
+
 <a id="exit-criteria"></a>
 ## Exit criteria
 
-| Criterion | For G4 |
-| --- | --- |
-| 1, 2 | nothing new: the sources, derivations and formulations of G1 to G3; checked at the closure that this stayed so |
-| 3 | [design](../design/gausslet-executable.md) |
-| 4 | every type through the program |
-| 5 | records of A to C here |
-| 6 | the cases above and those of every earlier milestone |
-| 7 | [derivation map](../provenance/derivation-map.md) |
-| 8 | page of the program, the lines in the common pages, and the whole manual read against the code |
-| *Also* | CI for each part, long checks at the closure, exit review, acceptance by the owner |
+State of 2026-12-30, after the exit review.
+
+| Criterion | For G4 | State |
+| --- | --- | --- |
+| 1, 2 | nothing new: the sources, derivations and formulations of G1 to G3; checked that this stayed so | met |
+| 3 | [design](../design/gausslet-executable.md) | met |
+| 4 | every type through the program | met |
+| 5 | records of A to C here | met; the [departure](#dense-departure) is to be accepted |
+| 6 | the cases above and those of every earlier milestone | **open**: four cases with numbers need the commit of the program; the run of all cases follows them |
+| 7 | [derivation map](../provenance/derivation-map.md) | met |
+| 8 | page of the program, the lines in the common pages, and the whole manual read against the code | met with the [limits above](#manual-run) |
+| *Also* | CI for each part | **open** |
+| | long checks at the closure | **open** |
+| | exit review | done, corrections applied |
+| | acceptance by the owner, of G3 before it | G3 and parts A to C of G4 on 2026-12-30; G4 as a whole **open** |
 
 *Not covered by G4:* open shells, correlation, gradients; charges above 4; more than two nuclei in an energy; big-endian machines; an export in another program than Python.

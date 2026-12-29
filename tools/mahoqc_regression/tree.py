@@ -947,6 +947,8 @@ def run_case(tree: Tree, case: Case, scalar_type: exact.ScalarType, program: Pat
             difference = first_difference(result.document.get("input"), echo)
             if difference is not None:
                 result.problems.append(f"{case.comparison.program} echo differs at input.{difference}")
+            if case.comparison.program == gausslet_checks.PROGRAM:
+                gausslet_checks.check_files(result.document, result.side_car_directory, scalar_type)
         except DocumentError as error:
             result.problems += error.problems
     return result

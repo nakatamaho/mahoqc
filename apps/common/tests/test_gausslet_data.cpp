@@ -19,6 +19,7 @@
 //   make    solves small systems, writes the export with and without dense matrices, reads it and
 //           compares every member and the results of the operators
 //   read    a path of a document in each line of the input: "ok", or the error
+//   energy  the same, and the energy of the orbitals beside the export with the rebuilt factors
 
 namespace {
 using namespace mahoqc;
@@ -416,6 +417,19 @@ const std::vector<Case> cases{
     // Li+, so that the electrons do not balance the nuclei.
     {"S7", {{3, "0"}}, {{0, "3"}, {0, "1.5"}}, {{{{-2, 2}, {-2, 2}, {-2, 2}}}}, short_sum, 1}};
 
+// The energy of the orbitals that stand beside an export, with the factors made from it.
+template <RealScalar Real, RealScalar Work>
+Real energy_again(const io::JsonValue& document, const ProductFactors<Real, Work>& factors,
+                  const std::filesystem::path& directory) {
+    const io::ArrayData<Real> orbitals = io::read_array<Real>(
+        io::require_member(document, "orbitals", ""), "orbitals", directory, "dimensionless");
+    linalg::Matrix<Real> c(orbitals.shape.at(0), orbitals.shape.at(1));
+    for (Index a = 0; a < c.columns(); ++a)
+        for (Index i = 0; i < c.rows(); ++i)
+            c(i, a) = orbitals.values[static_cast<std::size_t>(i + c.rows() * a)];
+    return gausslet_scf::closed_shell_fock(factors, std::as_const(c).view()).energy.total();
+}
+
 template <RealScalar Real, RealScalar Work> class Maker {
   public:
     Maker(std::filesystem::path directory, GaussletLine<Work> line)
@@ -604,14 +618,8 @@ template <RealScalar Real, RealScalar Work> class Maker {
         expect(Same::of(h, values(one_body_)), name + ": action of h");
         expect(Same::of(v, values(interaction_)), name + ": action of the interaction");
         // The orbitals of the file with the rebuilt factors give the energy again.
-        const io::ArrayData<Real> orbitals = io::read_array<Real>(
-            *document.find("orbitals"), "orbitals", directory_, "dimensionless");
-        linalg::Matrix<Real> c(orbitals.shape.at(0), orbitals.shape.at(1));
-        for (Index a = 0; a < c.columns(); ++a)
-            for (Index i = 0; i < c.rows(); ++i)
-                c(i, a) = orbitals.values[static_cast<std::size_t>(i + c.rows() * a)];
-        const auto fock = gausslet_scf::closed_shell_fock(rebuilt, std::as_const(c).view());
-        expect(Same::of(fock.energy.total(), solution.energy.total()), name + ": energy");
+        expect(Same::of(energy_again(document, rebuilt, directory_), solution.energy.total()),
+               name + ": energy");
     }
 
     std::filesystem::path directory_;
@@ -699,15 +707,19 @@ template <RealScalar Real, RealScalar Work> int run(std::string_view mode, int a
         GaussletLine<Work> line = gausslet_line<Work>("w652-1");
         line.line = g::probe::read_line<Work>();
         Maker<Real, Work>(argv[3], std::move(line)).one_body("foreign");
-    } else if (mode == "read") {
+    } else if (mode == "read" || mode == "energy") {
         for (std::string path; std::getline(std::cin, path);) {
             try {
                 const std::filesystem::path file(path);
                 const io::JsonValue document = io::read_json_file(file);
-                static_cast<void>(
+                const auto data =
                     read_hamiltonian<Real, Work>(io::require_member(document, "hamiltonian", ""),
-                                                 "hamiltonian", file.parent_path()));
-                std::cout << "ok" << std::endl;
+                                                 "hamiltonian", file.parent_path());
+                std::string answer = "ok"; // printed when nothing can fail any more
+                if (mode == "energy")
+                    answer += ' ' + format_decimal(energy_again<Real, Work>(
+                                        document, rebuild_factors(data), file.parent_path()));
+                std::cout << answer << std::endl;
             } catch (const Error& e) {
                 std::cout << to_string(e.kind()) << " | " << e.location() << " | " << e.what()
                           << std::endl;

@@ -108,6 +108,8 @@ or refuses:
 interpreted, and is echoed in the output as given. You can therefore run the
 input of an SCF calculation through `mahoqc-system` to obtain the nuclear
 repulsion energy and the electron counts if its thresholds are empty or absent.
+Sections that only one program accepts are not passed through: from an input of `mahoqc-gausslet-scf`
+first remove `gausslet`, as well as its threshold.
 
 After JSON parsing, the common reader checks allowed top-level names before
 schema contents, then numerical settings (including threshold names), output
@@ -203,7 +205,7 @@ higher precision makes each number more expensive to store and process.
 The derived stem is checked just like an explicit prefix (`invalid_input`
 at `output.prefix` even for inline results, for example `bad name.json`).
 On stdin a missing prefix fails only on the first side-car. Directory syntax
-is checked early, writability late. See [publication and recovery](outputs.md#side-car-files).
+is checked early, writability late; `mahoqc-gausslet-scf` checks prefix and writability before any integral. See [publication and recovery](outputs.md#side-car-files).
 
 Side-car files are named `<prefix>.<quantity>.bin` (or `.txt` for `mpfr`) in
 `output.directory`; see [Outputs](outputs.md#side-car-files). An existing file

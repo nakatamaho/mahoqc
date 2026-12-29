@@ -35,9 +35,9 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT/'tools/symbolic'))
 sys.path.insert(0, str(ROOT/'tools'))
 import read_gausslet  # noqa: E402
-from mahoqc_regression import exact, jsontext  # noqa: E402
+from mahoqc_regression import exact, gausslet_checks, jsontext  # noqa: E402
 from mahoqc_regression.documents import DocumentError, first_difference  # noqa: E402
-from mahoqc_regression.tree import Case, expected_echo  # noqa: E402
+from mahoqc_regression.tree import Case, expected_echo, run_case  # noqa: E402
 
 TYPES = {24: 'binary32', 53: 'binary64', 113: 'binary128', 256: 'mpfr'}
 FINE = {'tolerance': '1e-3', 'range': 40, 'last_node': 200}
@@ -586,7 +586,7 @@ def harness(program, args):
     scalar = exact.parse_scalar_tag('mpfr-256' if args.bits == 256 else TYPES[args.bits])
     number = jsontext.JsonNumber
     with tempfile.TemporaryDirectory() as directory:
-        value = case(args.bits, 'S9')
+        value = changed(case(args.bits, 'S9'), 'gausslet.export.dense', True)
         program.good(value, directory)
         path = Path(directory)/'output.json'
         path.write_text(program.text)
@@ -616,7 +616,7 @@ def harness(program, args):
                 ('input.gausslet.more_nodes', number('1'), 'gausslet.more_nodes'),
                 ('input.gausslet.max_vectors', number('25'), 'gausslet.max_vectors'),
                 ('input.gausslet.least_shift', 'x', 'gausslet.least_shift'),
-                ('input.gausslet.export.dense', True, 'gausslet.export.dense'),
+                ('input.gausslet.export.dense_mib', number('65'), 'gausslet.export.dense_mib'),
                 ('input.method.max_iterations', number('41'), 'method.max_iterations'),
                 ('input.numerics.thresholds.gausslet_residual', number('1'), 'thresholds'),
                 ('thresholds.gausslet_residual', number('1e-9'), 'another default threshold'),
@@ -629,9 +629,44 @@ def harness(program, args):
                 ('results.electron_counts.n_beta', number('2'), 'shape of the orbitals'),
                 ('results.memory.planned_bytes', number('0'), 'memory'),
                 ('results.hamiltonian', None, 'export'),
+                ('results.hamiltonian.dense.one_body', None, 'no file for dense_one_body'),
+                ('results.hamiltonian.dense.interaction', None, 'no file for dense_interaction'),
+                ('results.hamiltonian.interaction.operator.pairs.0.factors.file', None, 'no file for pair_0'),
+                ('results.hamiltonian.sets.0.records.numbers', None, 'no file for one_body_records_0'),
                 ('provenance.data_files', [], 'line data')):
             found = verdict(put(path, new))
             check(found is not None and part in found, f'{path}: {found}')
+
+        # The files of a run, not only their descriptions.
+        def files():
+            try:
+                return gausslet_checks.check_files(output, Path(directory), scalar)
+            except DocumentError as error:
+                return str(error)
+        check(files() is None, f'good files are refused: {files()}')
+        hamiltonian = output['results']['hamiltonian']
+        for node in (hamiltonian['interaction']['operator']['pairs'][0]['factors'],
+                     hamiltonian['dense']['interaction']['values']):
+            name = Path(directory)/node['file']
+            data = name.read_bytes()
+            for new, part in ((None, 'missing'), (data[:-1] + bytes([data[-1] ^ 1]), 'SHA-256')):
+                name.unlink() if new is None else name.write_bytes(new)
+                found = files()
+                check(found is not None and part in found, f'{name.name}: {found}')
+            name.write_bytes(data)
+        if args.bits > 53:
+            return
+        # The same through the harness, also with a program that loses a file after a good run.
+        prefix = Path(directory)/'loses-a-file'
+        prefix.write_text(f"""#!/bin/sh
+'{program.path}' "$@"
+rm input.gausslet_pair_0.*
+""")
+        prefix.chmod(0o755)
+        for path, part in ((Path(program.path), None), (prefix, 'missing')):
+            problems = run_case(type('Tree', (), {'root': Path(directory)}), a_case, scalar, path,
+                                Path(directory)/'work', 600).problems
+            check(bool(problems) == bool(part) and (part or '') in str(problems), problems)
 
 
 def texts(program, args):

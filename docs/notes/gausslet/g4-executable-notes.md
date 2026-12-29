@@ -18,7 +18,7 @@ The documents of [G2](../../design/gausslet-product.md#export) and [G3](../../de
 | [G1](g1-mapped-integrals-notes.md), decision 5 | Checked bundle of line data | [Line data](../../design/gausslet-executable.md#line-data) in the repository and in the program |
 | [G2](../../verification/gausslet-product.md#exit-criteria), closure | Whether a reader tests $u(x_j)=j$ | Yes, and also the line and the ratio of the weights ([reader](../../design/gausslet-executable.md#reader)) |
 | G2 | File format, checksums, versions | [Format](../../design/gausslet-executable.md#format) |
-| G2, G3 | Nuclei off the sites, molecules off the axes | Admitted with a warning, energies [measured](../../verification/gausslet-executable.md#other-measurements) without a limit |
+| G2, G3 | Nuclei off the sites, molecules off the axes | Admitted, with a warning if a nucleus is more than $2^{-10}$ sites from the nearest site; energies [measured](../../verification/gausslet-executable.md#other-measurements) without a limit |
 | G3 | Which choices get a default | None of the model; [question 2](#owner-questions) |
 
 ## Choices and rejected alternatives
@@ -88,7 +88,7 @@ LiH with both nuclei on sites has 0.1088 mEh. So a light nucleus off the sites c
 **Decided on 2026-12-29: all nine as recommended.** Each with the recommendation, which the documents follow.
 
 1. **Name of the program:** `mahoqc-gausslet-scf`. *Otherwise* `mahoqc-gausslet`, shorter, but against the rule that a program has the name of its module.
-2. **Defaults.** None for line, strength, core factor, spacing, box, alignment, goal, sum and start, although the candidate passed all twelve shares: these are four systems with charges up to 4. The samples show its settings. Defaults only for the threshold ($e^{3/8}$ hartree) and for limits. *Consequence:* longer inputs. *Otherwise* the candidate becomes the default for charges up to 4 and is refused above, which is a promotion and needs a decision of its own.
+2. **Defaults.** None for line, strength, core factor, spacing, box, alignment, goal, sum and start, although the candidate passed all twelve shares: these are four systems with charges up to 4. The samples show its settings. Defaults only for the threshold ($e^{3/8}$ hartree) and for limits. *Clarified 2026-12-30:* the accepted [table of the design](../../design/gausslet-executable.md#input) counts among them the reserves of the integrals (zero), the smallest shift of the preconditioner and the switches of the export; none of these is a choice of the model. *Consequence:* longer inputs. *Otherwise* the candidate becomes the default for charges up to 4 and is refused above, which is a promotion and needs a decision of its own.
 3. **G numbers in regressions, samples and manual:** directories `G000004`; a G milestone needs the cases of lower G and of all M milestones in the tree, an M milestone none of G; pages say `Verified at M<n>` as before and G4 beside it; closing G4 changes neither the version text nor a tag. *Consequence:* small changes in the tools, `AGENTS.md`, ROADMAP and the two READMEs. *Otherwise* the cases go into `M000010`, whose milestone does not need them.
 4. **Line data in the executable** and not in a data directory. *Consequence:* another bank needs a new build.
 5. **Nuclei off the sites:** accepted with a warning. *Otherwise* refused, and with them most molecules with more than two nuclei.
