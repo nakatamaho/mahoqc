@@ -1,6 +1,7 @@
 #pragma once
 #include "mahoqc/core/stored_bytes.hpp"
 #include "mahoqc/gausslet_scf/errors.hpp"
+#include "mahoqc/scf/extrapolation.hpp"
 #include "mahoqc/scf/scf.hpp"
 
 #include <algorithm>
@@ -113,9 +114,6 @@ struct ClosedShell {
 
 namespace detail {
 
-// Upper value of the matrices that `scf` holds at once: eight pairs for its extrapolation, and
-// what one iteration forms.
-inline constexpr Index small_matrices = 48;
 inline constexpr Index small_iterations = 200;
 // Sites of one block in the products of potentials and trial vectors.
 inline constexpr Index block_sites = 512;
@@ -207,6 +205,24 @@ template <class Object, RealScalar Real> Index object_bytes(Index numbers) {
     return Index(sizeof(Object)) + numbers * (stored_bytes<Real>() - Index(sizeof(Real)));
 }
 
+// Upper value for what `scf` and its input hold at once for a small problem of this order, without
+// the integrals, docs/design/gausslet-rhf.md#small-problem. Matrices of this order: four for each
+// pair of the longest history, of which `scf` uses up to three (Fock matrix, error, scaled error),
+// and 16 for all else. Of the extrapolation, whose order is one above the number of pairs: three
+// matrices, and 64 numbers for each row for three vectors and the workspace of the eigensolver. And
+// the list of iterations. This assumes that `linalg::symmetric_eigen` asks for at most 61 numbers
+// for each row. A back end that asks for more is not covered; the test `solver-workspace` fails
+// there.
+template <RealScalar Real> Index small_problem_bytes(Index order) {
+    using gausslet_product::detail::product;
+    using gausslet_product::detail::sum;
+    const Index pairs = scf::largest_extrapolation<Real>(), bordered = pairs + 1;
+    const Index numbers =
+        sum(product({4 * pairs + 16, order, order}), product({bordered, 3 * bordered + 64}));
+    return sum(product({numbers, stored_bytes<Real>()}),
+               product({growth, small_iterations, object_bytes<scf::Iteration<Real>, Real>(3)}));
+}
+
 // Upper value for the copies of the molecule that the energies and the rounding make.
 template <RealScalar Real> Index nuclei_bytes(Index nuclei) {
     return gausslet_product::detail::product(
@@ -275,10 +291,8 @@ ClosedShellSizes closed_shell_sizes(const gausslet_product::ProductPlan<Real, Wo
     result.vectors =
         product({sum(product({2, m}), sum(product({6, result.occupied}), 6)), n, bytes});
     result.integrals = product({2, m, m, m, m, bytes});
-    result.small_problem = sum(product({detail::small_matrices, m, m, bytes}),
-                               sum(product({m, detail::block_sites, bytes}),
-                                   product({detail::growth, detail::small_iterations,
-                                            detail::object_bytes<scf::Iteration<Real>, Real>(3)})));
+    result.small_problem =
+        sum(detail::small_problem_bytes<Real>(m), product({m, detail::block_sites, bytes}));
     // For each axis the eigenvectors of the preconditioner, and at the same time a matrix of the
     // preparation type for the error fields. At most, since equal axes share the first.
     for (const auto& axis : plan.axes())

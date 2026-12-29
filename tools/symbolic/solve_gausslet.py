@@ -44,6 +44,9 @@ KEEP = mpf(1)/8  # share of the old density that the dense program keeps
 SEED = determinant.SEED
 STRENGTH = '0.5'  # of the maps, wider than in part A, for energies that binary32 can resolve
 BYTES = {24: 4, 53: 8, 113: 16, 256: 72}  # of a stored number
+OBJECT = {24: 4, 53: 8, 113: 16, 256: 32}  # of these the bytes that the counter of the probe sees
+ROW, VECTORS = 64, 3  # numbers for each row of the extrapolation; how many of them are vectors
+PAIRS = {24: 8, 53: 8, 113: 30, 256: 30}  # longest history of `scf`, from the text of its design
 TAU = mpf('1e-6')  # hartree, threshold for the full systems
 SAFE = mpf(1)/1000  # largest residual, in units of lambda_1, for the estimates of second order
 
@@ -492,15 +495,30 @@ class Solver(Determinant):
         check(x.interaction == sum(m*(m+1)//2 for m in spaces)+fresh*pairs,
               f'{label}: applications of V')
 
+    def small_matrices(self, m):
+        """Upper value for the bytes of the matrices of a small problem, from the text of the
+        design: of the order m, and of the order of the extrapolation."""
+        pairs = PAIRS[self.p]
+        rows = pairs+1
+        return ((4*pairs+16)*m*m+rows*(3*rows+ROW))*BYTES[self.p]
+
+    def iterations(self, label, given):
+        """The bytes for the list of iterations of the small problem: 200 rows of three numbers, one
+        of which can be absent, and four integers, three times while it grows. The padding of a
+        row is less than two numbers."""
+        b = BYTES[self.p]
+        least = 3*200*(3*b+min(b, 8)+4*8)
+        check(least <= given <= least+3*200*2*OBJECT[self.p],
+              f'{label}: {given} bytes for the iterations of the small problem, not {least}')
+
     def lists(self, label, x, shape, vectors, updates, **_):
-        """The bytes of both lists of updates, from the text of the design. The counter of the
-        probe does not see the significands of MPFR."""
+        """The bytes of the small problem and of both lists of updates, from the text of the design.
+        The counter of the probe does not see the significands of MPFR."""
         m, b, work = min(vectors, math.prod(shape)), BYTES[self.p], BYTES[max(self.p, 53)]
         flag = min(b, 8)  # of a number that can be absent, with its padding
         check(x.sizes[3] >= updates*(6*(b+flag)+8), f'{label}: bytes of the history')
-        matrices = (48*m*m+512*m)*b+sum(n*n for n in shape)*(b+work)
-        check(x.sizes[2]-matrices >= 3*200*(3*b+flag+4*8),
-              f'{label}: bytes of the iterations of the small problem')
+        self.iterations(label, x.sizes[2]-self.small_matrices(m)-512*m*b -
+                        sum(n*n for n in shape)*(b+work))
 
     def storage(self, label, x, arrays, vectors, rounding, updates, **_):
         """The sizes from the text of the design."""
@@ -1027,9 +1045,73 @@ class Solver(Determinant):
             self.consistent(label, x, plan=arrays.plan, estimable=estimable, **self.asked)
             print(f'  {label}: rounding withheld after {x.rounding_actions} applications')
 
+    @staticmethod
+    def coupled(m, seed):
+        """Random matrices h and v of a small problem with a strong interaction, whose solution
+        needs many iterations."""
+        source = random.Random(seed)
+        h, v = ([[mpf(0)]*m for _ in range(m)] for _ in range(2))
+        for i in range(m):
+            for j in range(i):
+                h[i][j] = h[j][i] = mpf(source.randrange(-64, 65))/256
+                v[i][j] = v[j][i] = mpf(source.randrange(65))/16
+            h[i][i], v[i][i] = 2+mpf(i)/8, mpf(4)
+        return h, v
+
+    # Order, orbitals and seed, found by a search in binary128, where few problems need so many
+    # iterations below the gate of `scf` that its history is full.
+    FULL = 14, 4, 255
+
+    def full_history(self):
+        """What `scf` holds with the longest history, measured without the solver, against the part
+        of `closed_shell_sizes` that stands for it."""
+        m, occupied, seed = self.FULL
+        h, v = self.coupled(m, seed)
+        threshold = rounded(self.precision_of_scf()*mpf('1.01'), self.p)
+        row, = self.good([['small', occupied, encode(threshold), *self.matrix_words(h),
+                           *self.matrix_words(v)]])
+        t = Tokens(row)
+        steps, longest, dropped, peak, limit = (t.int() for _ in range(5))
+        t.end()
+        pairs, matrices = PAIRS[self.p], self.small_matrices(m)
+        check(longest == pairs and dropped > 0, f'history of {longest} pairs, not {pairs}')
+        self.iterations('small problem', limit-matrices)
+        # Three matrices for each pair are in use at once, seen without their significands.
+        numbers = 3*pairs*m*m
+        check(peak > numbers*OBJECT[self.p], f'{peak} bytes counted for {numbers} numbers')
+        # The former value, 48 matrices for eight pairs in every type, is too small for those of 30
+        # pairs alone.
+        former = 48*m*m*BYTES[self.p]+limit-matrices
+        check((numbers*BYTES[self.p] > former) == (pairs > 8), f'formerly {former} bytes')
+        # As if all bytes were those of numbers. With MPFR this adds significands to all else too
+        # and does not see temporary ones: an estimate there and no measurement.
+        full = mpf(peak)*BYTES[self.p]/OBJECT[self.p]
+        kind = 'counted' if full == peak else 'estimated with significands'
+        use = f'{peak} bytes counted' + (f', {int(full)} {kind}' if full != peak else '')
+        check(full <= limit, f'{use}, limit {limit}')
+        print(f'  small problem alone, order {m}: {steps} iterations, {longest} pairs, {use}, '
+              f'limit {limit}')
+        one.WORST[f'use of memory by `scf` alone ({kind}) / its limit'] = full/limit
+
+    def workspace(self):
+        """What the sizes assume of the eigensolver, for every order up to 256: those of the
+        extrapolation, of the axes and of all trial spaces here and in the four systems. The
+        integrals of a trial space of 256 vectors would need 2^33 numbers."""
+        most = 256
+        row, = self.good([['workspace', most]])
+        asked = [int(word) for word in row]
+        check(len(asked) == most, f'{len(asked)} orders')
+        for n, numbers in enumerate(asked, 1):
+            check(3*n-1 <= numbers <= (ROW-VECTORS)*n,
+                  f'workspace of the order {n}: {numbers} numbers, more than {ROW-VECTORS} for '
+                  'each row or less than the eigensolver needs')
+        print(f'  workspace of the eigensolver: orders 1 to {most}, at most '
+              f'{mp.nstr(max(mpf(v)/n for n, v in enumerate(asked, 1)), 5)} numbers for each row')
+
     def memory(self):
         """Shapes in which different arrays decide: the measured use at the exact limit, which one
         byte less refuses."""
+        self.full_history()
         most, many = 0, 50 if self.p == 24 else 100  # `system` refuses more than 58 in binary32
         share = None  # of `records` for one nucleus, without the rounding
         for shape, nuclei, terms, occupied in (
@@ -1072,6 +1154,14 @@ class Solver(Determinant):
                              vectors=3, rounding=0)
         check(x.reason == 'small_problem' and x.history[0].vectors <= 3, '200 iterations')
         most = max(most, mpf(x.peak)/x.sizes[-1])
+        if self.p > 53:  # the same problem, now inside the solver
+            m, occupied, seed = self.FULL
+            start, _ = self.row(*self.coupled(m, seed))
+            x = self.exact_limit('long history', [*start, ['molecule', 2-2*occupied, 1, 'same']],
+                                 self.given([[mpf(i == k) for i in range(m)] for k in range(m)]),
+                                 'converged', vectors=m, updates=1, rounding=0)
+            self.lists('long history', x, (m, 1, 1), **self.asked)
+            most = max(most, mpf(x.peak)/x.sizes[-1])
         if self.p == 256:  # a small basis whose history needs more than all else
             levels = [mpf(0)]+[mpf(4)**-k for k in range(9)]
             start, _ = self.row([[levels[i]*(i == k) for k in range(10)] for i in range(10)],
@@ -1906,7 +1996,7 @@ def stages():
 GROUPS = {'stages': 0, 'system': 3, 'choice': 3, 'variant': 1, 'repeat': 0, 'larger': 0,
           'second': 0, 'dense': (1, 2), 'minima': 1, 'start_functions': 1,
           'inside': 1, 'free': 0, 'outcomes': 0,
-          'rises': 0, 'overflow': 0, 'withheld': 0, 'memory': 0, 'saddles': 0,
+          'rises': 0, 'overflow': 0, 'withheld': 0, 'memory': 0, 'workspace': 0, 'saddles': 0,
           'tilted': 0, 'starts': 0, 'scaled': 0,
           'refusals': 0}
 

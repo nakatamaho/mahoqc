@@ -853,6 +853,11 @@ if(Python3_Interpreter_FOUND)
             add_gausslet_rhf_test(${declared} ${bits} solver-memory memory)
         endif()
         add_gausslet_rhf_test(${declared} ${bits} solver-refusals refusals)
+        set(kind default)
+        if(bits EQUAL 256) # with sanitizers the queries take nearly 15 seconds
+            set(kind heavy)
+        endif()
+        add_gausslet_rhf_test(${kind} ${bits} solver-workspace workspace)
         if(bits LESS 113)
             # What depends on rounding, once more with a request for other kernels. OpenBLAS built
             # for several processors can follow it. Other back ends ignore it, and an unknown name

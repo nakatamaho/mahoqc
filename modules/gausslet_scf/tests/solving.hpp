@@ -66,6 +66,13 @@ template <RealScalar Real, RealScalar Work> class Solving {
             const EnergyParts<Real> now = read_parts(), before = read_parts();
             std::cout << name << ' '
                       << gausslet_scf::detail::EnergyTest<Real, Work>{roundings}.rose(now, before);
+        } else if (name == "small") {
+            small();
+        } else if (name == "workspace") { // numbers that the eigensolver asks for, by the order
+            const Index most = count();
+            std::cout << name;
+            for (Index order = 1; order <= most; ++order)
+                std::cout << ' ' << linalg::symmetric_eigen_workspace<Real>(order);
         } else if (name == "curvature") {
             curvature(checked(factors));
         } else if (name == "displace") {
@@ -177,6 +184,46 @@ template <RealScalar Real, RealScalar Work> class Solving {
             orbitals_.erase(name);
             std::cout << "solve refused " << bytes << ' ' << to_string(e.kind()) << ' ' << e.what();
         }
+    }
+
+    // The small problem alone, by `scf` as the solver calls it in the first update, for h and
+    // integrals that are zero but for (pp|rr) = v_pr. Written are the iterations, the longest
+    // history of the extrapolation, the pairs that left it because it was full, the bytes in use
+    // but for the integrals (-1 if they are not counted), and their upper value.
+    static void small() {
+        const Index occupied = count();
+        const Real threshold = number<Real>();
+        const Matrix given = read_matrix<Real>(), v = read_matrix<Real>();
+        const Index m = given.rows();
+        std::vector<Real> integrals(static_cast<std::size_t>(m * m * m * m), Real(0));
+        for (Index r = 0; r < m; ++r)
+            for (Index p = 0; p < m; ++p)
+                integrals[static_cast<std::size_t>(p + m * (p + m * (r + m * r)))] = v(p, r);
+        const Index begin = begin_peak();
+        const Matrix one_body = given.clone(), zero(m, m);
+        Matrix unit(m, m);
+        for (Index p = 0; p < m; ++p)
+            unit(p, p) = Real(1);
+        const scf::ScfProblem<Real> problem{std::as_const(unit).view(),
+                                            one_body.view(),
+                                            zero.view(),
+                                            std::span<const Real>(integrals),
+                                            {m, m, m, m},
+                                            occupied,
+                                            occupied,
+                                            Real(0)};
+        scf::ScfOptions<Real> options = scf::default_options<Real>();
+        options.max_iterations = gausslet_scf::detail::small_iterations;
+        options.orbital_gradient = threshold;
+        const scf::ScfResult<Real> x = scf::solve<Real>(problem, options);
+        const Index peak = peak_since(begin).value_or(-1);
+        Index longest = 0, evicted = 0;
+        for (const scf::Iteration<Real>& row : x.history) {
+            longest = std::max(longest, row.diis_vectors);
+            evicted += row.diis_evicted;
+        }
+        std::cout << "small " << x.history.size() << ' ' << longest << ' ' << evicted << ' ' << peak
+                  << ' ' << gausslet_scf::detail::small_problem_bytes<Real>(m);
     }
 
     static void put_solution(const ClosedShell<Real, Work>& x) {
