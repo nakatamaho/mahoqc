@@ -105,8 +105,9 @@ template <class Extension>
 mahoqc::io::JsonValue run(std::string_view argument, mahoqc::io::OutputParts& parts,
                           mahoqc::basis::DataUse& use, std::string& detected, const Extension& extension) {
     const mahoqc::io::InputDocument document = mahoqc::io::load_input_document(argument);
-    const mahoqc::io::RunSettings settings = mahoqc::io::read_run_settings(
-        document.json, document.source, program_threshold_names<Extension>(), program_sections<Extension>());
+    const AcceptedKeys accepted = accepted_keys<Extension>(document.json);
+    const mahoqc::io::RunSettings settings =
+        mahoqc::io::read_run_settings(document.json, document.source, accepted.thresholds, accepted.sections);
 
     // The process-wide settings, from the main thread before any value of a
     // scalar type exists (docs/design/runtime-model.md, "Numerical context"

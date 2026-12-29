@@ -4,7 +4,7 @@
 # executables".
 add_executable(mahoqc-optimize main.cpp)
 target_link_libraries(mahoqc-optimize PRIVATE
-    mahoqc::optimization mahoqc::scf_gradient mahoqc::scf mahoqc::symmetry mahoqc::integrals mahoqc::basis
+    mahoqc::optimization mahoqc::posthf mahoqc::response_gradient mahoqc::scf_gradient mahoqc::rdm mahoqc::scf mahoqc::symmetry mahoqc::integrals mahoqc::basis
     mahoqc::system mahoqc::io mahoqc::linalg mahoqc::core mahoqc_warnings)
 mahoqc_add_executable_target(mahoqc-optimize)
 
@@ -15,6 +15,13 @@ mahoqc_add_executable_target(mahoqc-optimize)
 # environment of the M3 restart test). The water, open-shell and ammonia modes
 # in mpfr and the ammonia mode in binary128 (about 26 s in Release unloaded)
 # exceed the default time budget and are `long`.
+# The program with planted faults and a log of its evaluations; never installed.
+add_executable(test_optimize_faults tests/test_faults.cpp)
+target_include_directories(test_optimize_faults PRIVATE ${CMAKE_SOURCE_DIR}/modules/scf_gradient/src)
+target_link_libraries(test_optimize_faults PRIVATE $<TARGET_PROPERTY:mahoqc-optimize,LINK_LIBRARIES>)
+target_compile_definitions(test_optimize_faults PRIVATE
+    MAHOQC_RELATIVE_DATA_PATH="${MAHOQC_RELATIVE_DATA_PATH}")
+
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
     function(mahoqc_optimize_app_test kind bits)

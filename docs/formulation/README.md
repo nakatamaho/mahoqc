@@ -43,7 +43,7 @@ stay at this level.
 - [`gradients/correlated-gradients.md`](gradients/correlated-gradients.md): gradient of a correlated
   energy over basis functions (M10, part C, proposed; implemented as library code).
 - [`gradients/correlated-paths.md`](gradients/correlated-paths.md): what an optimization or a Hessian needs from
-  a correlated energy: exchange of frozen orbitals, errors of separate calculations (M10, part E, proposed; library code).
+  a correlated energy: exchange of frozen orbitals, errors of separate calculations (M10, part E, proposed; implemented).
 - [`linalg/minimum-residuals.md`](linalg/minimum-residuals.md): solver for symmetric linear systems
   (M10, part B, proposed; implemented).
 - [`ci/ci.md`](ci/ci.md): determinant configuration interaction (CIS, CISD,

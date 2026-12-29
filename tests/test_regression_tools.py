@@ -50,7 +50,7 @@ from mahoqc_regression.migration import Migration, MigrationError, plan, write  
 from mahoqc_regression.documents import first_difference, integer_value, self_reference_problems  # noqa: E402
 from mahoqc_regression.quantities import QuantityError, output_side_car_directory, read_quantity  # noqa: E402
 from mahoqc_regression.tree import (Case, Tree, check_output, expected_echo, input_for_scalar_type,  # noqa: E402
-                                    run_case, scratch_directory)
+                                    run_case, scratch_directory, wide_defaults)
 
 FAILURES: list[str] = []
 # The scratch directory of the run; each test group works in a subdirectory,
@@ -3367,6 +3367,37 @@ def test_scf_threshold_echo() -> None:
             case, scalar, output={'thresholds': limits}), DocumentError) is not None)
 
 
+def test_wide_defaults() -> None:
+    """A default of `optimization` in a wide type: any text of the rounded default, and none of its neighbors."""
+    def given(value):
+        return {"value": value, "unit": "bohr"}
+    for tag, digits in (("binary128", 36), ("mpfr-256", 80)):
+        scalar = exact.parse_scalar_tag(tag)
+        for text in ("3e-01", "1e+00", "5e-01"):
+            rounded = exact.round_significand(Fraction(text), scalar.precision_bits)
+            spacing = Fraction(2)**-scalar.precision_bits  # half of the one above 1, that below 1, twice that below 1/2
+
+            def verdict(output) -> str | None:
+                section = {"max_iterations": number("100"), "radius": given(number(text))}
+                message = raises(lambda: wide_defaults(section, {}, output, scalar), DocumentError)
+                if message is None:
+                    check(f"wide default {text}: text of the output",
+                          section["radius"] == output["input"]["optimization"]["radius"])
+                return message
+
+            def written(value):
+                return {"input": {"optimization": {"radius": given(value)}}}
+            decimal = [f"{int((rounded + k * spacing) * 10**digits)}e-{digits}" for k in (0, -1, 2)]
+            check(f"wide default {text} in {tag}", verdict(written(decimal[0])) is None)
+            for bad in (*decimal[1:], "0", "-1", "nan", "x", "1e99999999999999999999", number(text), None, {}):
+                check(f"wide default {text} in {tag}: {bad}", verdict(written(bad)) is not None)
+            for bad in (None, {}, {"input": None}, {"input": {"optimization": []}}, {"input": {"optimization": {"radius": text}}}):
+                check(f"wide default {text} in {tag}: {bad}", verdict(bad) is not None)
+    section = {"radius": given("0.30")}
+    wide_defaults(section, section, None, scalar)
+    check("a supplied radius keeps its text", section == {"radius": given("0.30")})
+
+
 def test_symmetry_regression() -> None:
     tree = Tree(ROOT / 'regressions')
     case = tree.load_case('sym-detect-octahedron')
@@ -3884,7 +3915,7 @@ GROUPS = (test_json, test_exact, test_side_cars, test_comparison, test_oh_densit
           test_compare_output_cli,
           test_update_and_run, test_empty_tree, test_milestone_directories, test_samples,
           test_migration, test_links_and_ignored_entries, test_command_lines,
-          test_versions_agree_with_io, test_input_for_scalar_type, test_scf_threshold_echo,
+          test_versions_agree_with_io, test_input_for_scalar_type, test_scf_threshold_echo, test_wide_defaults,
           test_symmetry_regression, test_inline_rounding,
           test_io_interop, test_high_precision, test_exponent_bound, test_review_findings,
           test_integer_specification, test_integer_comparison, test_integer_tree,

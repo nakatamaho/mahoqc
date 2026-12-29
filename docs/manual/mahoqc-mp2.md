@@ -44,7 +44,7 @@ For ROHF take the radical NH2 of the [M10 samples](../../samples/M000010/README.
 ## Input
 
 Use the [SCF input](mahoqc-scf.md#input) with the following restrictions and
-two optional controls. Besides this program only [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md) accepts `mp2`.
+two optional controls. Besides this program [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md) accepts `mp2`, and with `method.correlation` `"mp2"` [`mahoqc-optimize`](mahoqc-optimize.md#optimization-with-mp2) and [`mahoqc-frequencies`](mahoqc-frequencies.md#frequencies-with-mp2).
 
 | Key | Type and default | Values |
 | --- | --- | --- |

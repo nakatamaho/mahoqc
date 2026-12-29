@@ -19,7 +19,7 @@ M5 part B, [`mahoqc-optimize`](mahoqc-optimize.md) since M5 part C,
 [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md) since M10 part D,
 [`mahoqc-ci`](mahoqc-ci.md) since M7 part F and
 [`mahoqc-cc`](mahoqc-cc.md) since M9 part F
-(the `cc`, `ci`, `mp2`, `mp2_gradient` and `frequencies` sections, `mp2_response`, `finite_difference_step`, the `optimization`
+(`method.correlation`, the `cc`, `ci`, `mp2`, `mp2_gradient` and `frequencies` sections, `mp2_response`, `finite_difference_step`, the `optimization`
 section and the force and displacement thresholds of
 `mahoqc-optimize` are refused here as unknown keys): [`apps/common/scf_driver.hpp`](../../apps/common/scf_driver.hpp),
 [`apps/common/scf_calculate.hpp`](../../apps/common/scf_calculate.hpp),

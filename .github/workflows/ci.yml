@@ -422,6 +422,85 @@ jobs:
             --require mp2-gradient-executable-memory-densities
             --require mp2-gradient-executable-memory-contraction
             --require mp2-gradient-executable-harness
+            --require frequencies-gates
+            --require optimization-energy-errors
+            --require mp2-optimize-executable-keys
+            --require mp2-optimize-executable-keys-texts
+            --require mp2-optimize-executable-keys-types
+            --require mp2-optimize-executable-keys-values
+            --require mp2-optimize-executable-keys-refused-0
+            --require mp2-optimize-executable-keys-refused-1
+            --require mp2-optimize-executable-keys-foreign
+            --require mp2-optimize-executable-none
+            --require mp2-optimize-executable-first-rhf-0
+            --require mp2-optimize-executable-first-rhf-1
+            --require mp2-optimize-executable-first-uhf-0
+            --require mp2-optimize-executable-first-uhf-1
+            --require mp2-optimize-executable-first-rohf-0
+            --require mp2-optimize-executable-first-rohf-1
+            --require mp2-optimize-executable-log-rhf-0
+            --require mp2-optimize-executable-log-rhf-1
+            --require mp2-optimize-executable-log-uhf-0
+            --require mp2-optimize-executable-log-uhf-1
+            --require mp2-optimize-executable-log-rohf-0
+            --require mp2-optimize-executable-log-rohf-1
+            --require mp2-optimize-executable-special
+            --require mp2-optimize-executable-replay
+            --require mp2-optimize-executable-errors
+            --require mp2-optimize-executable-errors-input
+            --require mp2-optimize-executable-errors-later
+            --require mp2-optimize-executable-errors-ends
+            --require mp2-optimize-executable-observed-rhf
+            --require mp2-optimize-executable-observed-uhf
+            --require mp2-optimize-executable-observed-rohf
+            --require mp2-optimize-executable-noise
+            --require mp2-optimize-executable-memory
+            --require mp2-optimize-executable-harness-rhf
+            --require mp2-optimize-executable-harness-uhf
+            --require mp2-optimize-executable-harness-rohf
+            --require mp2-optimize-executable-types-binary32-rhf
+            --require mp2-optimize-executable-types-binary32-uhf
+            --require mp2-optimize-executable-types-binary32-rohf
+            --require mp2-optimize-executable-hostile-binary64
+            --require mp2-optimize-executable-final
+            --require mp2-frequencies-executable-keys
+            --require mp2-frequencies-executable-keys-texts
+            --require mp2-frequencies-executable-keys-types
+            --require mp2-frequencies-executable-keys-values
+            --require mp2-frequencies-executable-keys-refused-0
+            --require mp2-frequencies-executable-keys-refused-1
+            --require mp2-frequencies-executable-keys-foreign
+            --require mp2-frequencies-executable-none
+            --require mp2-frequencies-executable-first-rhf-0
+            --require mp2-frequencies-executable-first-rhf-1
+            --require mp2-frequencies-executable-first-uhf-0
+            --require mp2-frequencies-executable-first-uhf-1
+            --require mp2-frequencies-executable-first-rohf-0
+            --require mp2-frequencies-executable-first-rohf-1
+            --require mp2-frequencies-executable-log-rhf-0
+            --require mp2-frequencies-executable-log-rhf-1
+            --require mp2-frequencies-executable-log-uhf-0
+            --require mp2-frequencies-executable-log-uhf-1
+            --require mp2-frequencies-executable-log-rohf-0
+            --require mp2-frequencies-executable-log-rohf-1
+            --require mp2-frequencies-executable-special
+            --require mp2-frequencies-executable-replay
+            --require mp2-frequencies-executable-errors
+            --require mp2-frequencies-executable-errors-input
+            --require mp2-frequencies-executable-errors-later
+            --require mp2-frequencies-executable-errors-ends
+            --require mp2-frequencies-executable-observed-rhf
+            --require mp2-frequencies-executable-observed-uhf
+            --require mp2-frequencies-executable-observed-rohf
+            --require mp2-frequencies-executable-noise
+            --require mp2-frequencies-executable-memory
+            --require mp2-frequencies-executable-harness-rhf
+            --require mp2-frequencies-executable-harness-uhf
+            --require mp2-frequencies-executable-harness-rohf
+            --require mp2-frequencies-executable-types-binary32-rhf
+            --require mp2-frequencies-executable-types-binary32-uhf
+            --require mp2-frequencies-executable-types-binary32-rohf
+            --require mp2-frequencies-executable-hostile-binary64
             --require response-water-binary32
             --require response-ammonia-binary32
             --require response-oh-binary32
@@ -591,6 +670,14 @@ jobs:
             own-tests: >-
               --require mp2-gradient-executable-covariance-6-31g-uhf
               --require mp2-gradient-executable-covariance-6-31g-rohf
+              --require mp2-optimize-executable-runs-rhf-0
+              --require mp2-optimize-executable-runs-rhf-1
+              --require mp2-optimize-executable-runs-uhf-0
+              --require mp2-optimize-executable-runs-uhf-1
+              --require mp2-optimize-executable-runs-rohf-0
+              --require mp2-optimize-executable-runs-rohf-1
+              --require mp2-optimize-executable-runs-oh-0
+              --require mp2-optimize-executable-runs-oh-1
     env:
       CC: gcc
       CXX: g++
@@ -988,6 +1075,26 @@ jobs:
           --require mp2-gradient-executable-types-mpfr-rhf
           --require mp2-gradient-executable-types-mpfr-uhf
           --require mp2-gradient-executable-types-mpfr-rohf
+          --require mp2-optimize-executable-replay-mpfr-rhf
+          --require mp2-optimize-executable-replay-mpfr-uhf
+          --require mp2-optimize-executable-replay-mpfr-rohf
+          --require mp2-optimize-executable-hostile-mpfr-rohf
+          --require mp2-optimize-executable-types-binary128-rhf
+          --require mp2-optimize-executable-types-binary128-uhf
+          --require mp2-optimize-executable-types-binary128-rohf
+          --require mp2-optimize-executable-types-mpfr-rhf
+          --require mp2-optimize-executable-types-mpfr-uhf
+          --require mp2-optimize-executable-types-mpfr-rohf
+          --require mp2-frequencies-executable-replay-mpfr-rhf
+          --require mp2-frequencies-executable-replay-mpfr-uhf
+          --require mp2-frequencies-executable-replay-mpfr-rohf
+          --require mp2-frequencies-executable-hostile-mpfr-rohf
+          --require mp2-frequencies-executable-types-binary128-rhf
+          --require mp2-frequencies-executable-types-binary128-uhf
+          --require mp2-frequencies-executable-types-binary128-rohf
+          --require mp2-frequencies-executable-types-mpfr-rhf
+          --require mp2-frequencies-executable-types-mpfr-uhf
+          --require mp2-frequencies-executable-types-mpfr-rohf
           --require scf-extrapolation-512
           --require scf-neighbor-start-pairs-256
           --require scf-neighbor-start-pairs-512

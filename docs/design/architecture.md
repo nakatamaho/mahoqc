@@ -26,7 +26,7 @@ threads, and error reporting are specified in
 | 2 | [`optimization`](gradients.md#modules) | Method-independent Cartesian trust-region BFGS geometry optimization behind its own energy-and-gradient provider interface (M5, owner decision of 2026-12-13) |
 | 2 | [`frequencies`](gradients.md#modules) | Method-independent finite-difference Hessian of gradients, mass weighting, projection and harmonic analysis behind its own gradient provider interface, which also returns the energy (M5, owner decision of 2026-12-13; energy required by judge decision of 2026-12-13) |
 | 2 | [`rdm`](rdm.md) | Packed reduced density matrices of orders 1 to 4, contraction, expectation values and N-representability conditions, independent of the method that produces them (M8 part A, reviewed and judged on 2026-12-23) |
-| 3 | [`scf_gradient`](gradients.md) | Hartree–Fock nuclear gradients and the Hartree–Fock adapters to the provider interfaces of `optimization` and `frequencies` (M5); the [contraction of correlation weights](mp2-gradients.md#contraction) with the derivative integrals (M10, part C); an [evaluator with a method](mp2-gradients.md#path-evaluator) for paths (part E, library code) |
+| 3 | [`scf_gradient`](gradients.md) | Hartree–Fock nuclear gradients and the Hartree–Fock adapters to the provider interfaces of `optimization` and `frequencies` (M5); the [contraction of correlation weights](mp2-gradients.md#contraction) with the derivative integrals (M10, part C); an [evaluator with a method](mp2-gradients.md#path-evaluator) for paths (part E) |
 | 3 | `nddo` | NDDO semi-empirical Hamiltonians |
 | 3 | `dispersion` | Dispersion and related empirical corrections |
 | 3 | `xtb` | Extended tight-binding Hamiltonians |

@@ -19,7 +19,7 @@ symmetry input helpers, and the M3/M4 SCF driver
 [`scf_calculate.hpp`](common/scf_calculate.hpp)) on which `mahoqc-scf`,
 `mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies`, `mahoqc-mp2` and `mahoqc-mp2-gradient` are built.
 `mahoqc-ci` and `mahoqc-cc` also use that driver. [`mp2_gradient.hpp`](common/mp2_gradient.hpp) has the
-[function](../docs/design/mp2-gradients.md#mp2-gradient-run) that `mahoqc-mp2-gradient` calls, and [`mp2_path.hpp`](common/mp2_path.hpp) makes it the [method of an optimization or a Hessian](../docs/design/mp2-gradients.md#path-evaluator) (M10 part E; no executable uses it yet). Members of the output that two programs share are written by
+[function](../docs/design/mp2-gradients.md#mp2-gradient-run) that `mahoqc-mp2-gradient` calls, and [`mp2_path.hpp`](common/mp2_path.hpp) makes it the [method of an optimization or a Hessian](../docs/design/mp2-gradients.md#path-evaluator) (M10 part E); [`mp2_path_program.hpp`](common/mp2_path_program.hpp) has what `mahoqc-optimize` and `mahoqc-frequencies` share for it. Members of the output that two programs share are written by
 [`mp2_report.hpp`](common/mp2_report.hpp), [`gradient_report.hpp`](common/gradient_report.hpp) and [`reference_checks.hpp`](common/reference_checks.hpp); files that get their names together go through [`staged_files.hpp`](common/staged_files.hpp). The `mahoqc-fcidump` converter consumes
 saved CI output; its joint round-trip tests live under `ci/tests/`.
 

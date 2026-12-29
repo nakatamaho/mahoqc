@@ -1,4 +1,5 @@
-"""M10 part D: the members of an output that only `mahoqc-mp2-gradient` has.
+"""M10 part D: the members of an output that only `mahoqc-mp2-gradient` has, and that the final or reference
+point of an optimization or of frequencies with MP2 has too (mp2_path_checks.py).
 
 docs/design/regression-harness.md, "MP2 gradient checks", states what is checked within one output.
 `results.mp2` is checked by mp2_checks.py.
@@ -122,6 +123,10 @@ def species_parts(document, method):
     return parts
 
 
+def near(result, *terms, e):
+    return abs(result - sum(terms)) <= 32 * e * max(map(abs, (result, *terms)))
+
+
 def largest(values):
     return max(map(abs, values))
 
@@ -159,7 +164,10 @@ def check_diagnostics(results, total, gate, symmetric, e, scalar):
         require(quantity(diagnostics['overlap_gap'], 'dimensionless', scalar, 'overlap_gap') >= least, 'overlap_gap')
 
 
-def check_gradient(results, gate, residual, symmetric, near, scalar):
+def check_gradient(results, gate, residual, symmetric, scalar, diagnosed):
+    """`diagnosed` is false for a path alone, whose output has no `gradient_diagnostics`; the scale of its gate is that of
+    the ten terms all the same."""
+    e = Fraction(2)**(1 - scalar.precision_bits)
     atoms = len(results['geometry']['atoms'])
     shape = [3, atoms]
 
@@ -173,22 +181,24 @@ def check_gradient(results, gate, residual, symmetric, near, scalar):
     first = [matrix(terms['hartree_fock'][k], k) for k in HARTREE_FOCK]
     second = [matrix(terms['correlation'][k], k) for k in CORRELATION]
     reference = matrix(terms['hartree_fock']['total'], 'the total of Hartree-Fock')
-    require(all(near(x, *parts) for x, *parts in zip(reference, *first, strict=True)),
+    require(all(near(x, *parts, e=e) for x, *parts in zip(reference, *first, strict=True)),
             'the terms of the Hartree-Fock gradient')
-    require(all(near(x, *parts) for x, *parts in zip(total, *first, *second, strict=True)),
+    require(all(near(x, *parts, e=e) for x, *parts in zip(total, *first, *second, strict=True)),
             'the terms of the gradient')
-    scale = quantity(results['gradient_diagnostics']['term_scale'], 'hartree_per_bohr', scalar, 'term_scale')
-    require(scale == max(abs(x) for term in (*first, *second) for x in term), 'term_scale is not that of the ten terms')
+    scale = max(abs(x) for term in (*first, *second) for x in term)
+    if diagnosed:
+        stated = quantity(results['gradient_diagnostics']['term_scale'], 'hartree_per_bohr', scalar, 'term_scale')
+        require(stated == scale, 'term_scale is not that of the ten terms')
     # The gate of the covariance: rounding, which follows the scale (docs/design/gradients.md, "Clarified in
     # implementation"), and the residual of the response (docs/design/mp2-gradients.md, "covariance-response").
     gate = real(gate, 'gradient_symmetry', scalar)
-    e = Fraction(2)**(1 - scalar.precision_bits)
     # The part for rounding is at most 4 e^(1/2), which the program forms as exp(x) like the default threshold.
     cap = 4 * root(e, scalar)
     wanted = min(256 * e * max(1, scale), cap) + COVARIANCE_RESPONSE * residual
     width = 8 * e * gate + (2 * scalar.precision_bits * e * cap if 256 * e * scale >= cap / 2 else 0)
     require(abs(gate - wanted) <= width, 'gradient_symmetry is not that of the total')
-    check_diagnostics(results, total, gate, symmetric, e, scalar)
+    if diagnosed:
+        check_diagnostics(results, total, gate, symmetric, e, scalar)
 
 
 def check_checks(document, density, method, scalar):
@@ -267,7 +277,7 @@ def check_order_two(two, results, checks, occupations, electrons, e, scalar):
         require(whole <= number * (number - 1) + 2 * number, f'order_two.{kind}: the whole trace is too large')
 
 
-def check_density(document, density, near, scalar):
+def check_density(document, density, scalar):
     results, method = document['results'], document['input']['method']['name']
     controls = document['input']['mp2_gradient']['density']
     members(density, ('max_order', 'frame', 'natural_occupations', 'species_defect', 'order_two', 'checks', 'side_cars'),
@@ -338,20 +348,17 @@ def check_memory(memory, blocks, order):
     require(planned[0] == count(blocks['peak_payload_bytes'], 'peak'), 'energy: another plan than that of results.mp2')
 
 
-def check_record(document, scalar):
-    """Everything that one output must satisfy by itself."""
+def check_record(document, scalar, *, diagnosed=True):
+    """Everything that one output must satisfy by itself; for `diagnosed` see check_gradient."""
     try:
         results, method = document['results'], document['input']['method']['name']
         record = results['mp2_gradient']
         e = Fraction(2)**(1 - scalar.precision_bits)
-
-        def near(result, *terms):
-            return abs(result - sum(terms)) <= 32 * e * max(map(abs, (result, *terms)))
         members(record, ('energy_correction', 'corrected_energy', 'condition_residual', 'response', 'density', 'memory'),
                 'results.mp2_gradient')
         require(near(energy(record['corrected_energy'], 'corrected_energy', scalar),
                      energy(results['mp2']['total'], 'mp2.total', scalar),
-                     energy(record['energy_correction'], 'energy_correction', scalar)), 'the corrected energy')
+                     energy(record['energy_correction'], 'energy_correction', scalar), e=e), 'the corrected energy')
         require(energy(record['condition_residual'], 'condition_residual', scalar) >= 0, 'condition_residual')
         response = record['response']
         members(response, ('unknowns', 'iterations', 'residual_checks', 'residual', 'max_multiplier', *OBSERVATIONS,
@@ -370,7 +377,7 @@ def check_record(document, scalar):
         require(multiplier >= 0 and (steps > 0 or multiplier == 0), 'max_multiplier')
         # The limit of the orbital gradient over 0.1 hartree, docs/design/mp2-gradients.md, "Solver settings".
         resolution = real(thresholds['mp2_response_resolution'], 'mp2_response_resolution', scalar)
-        require(near(resolution, 10 * real(thresholds['mp2_orbital_gradient'], 'mp2_orbital_gradient', scalar)),
+        require(near(resolution, 10 * real(thresholds['mp2_orbital_gradient'], 'mp2_orbital_gradient', scalar), e=e),
                 'mp2_response_resolution')
         require(response['stability'] == 'not_tested', 'stability')
         warnings = document['warnings']
@@ -378,10 +385,10 @@ def check_record(document, scalar):
         for key, text in OBSERVATIONS.items():
             require(isinstance(response[key], bool)
                     and sum(w.startswith(text) for w in warnings) == int(response[key]), f'{key} and its warning')
-        check_gradient(results, thresholds['gradient_symmetry'], residual, document['input']['symmetry']['enabled'], near,
-                       scalar)
+        check_gradient(results, thresholds['gradient_symmetry'], residual, document['input']['symmetry']['enabled'], scalar,
+                       diagnosed)
         check_checks(document, record['density'], method, scalar)
-        check_density(document, record['density'], near, scalar)
+        check_density(document, record['density'], scalar)
         check_memory(record['memory'], results['mp2']['blocks'], integer_value(record['density']['max_order']))
     except DocumentError as error:
         raise DocumentError([p.replace('CC: ', 'MP2 gradient: ', 1) for p in error.problems]) from None

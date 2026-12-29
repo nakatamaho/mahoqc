@@ -27,7 +27,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from . import cc_checks, density_checks, exact, mp2_checks, mp2_gradient_checks
+from . import cc_checks, density_checks, exact, mp2_checks, mp2_gradient_checks, mp2_path_checks
 from .documents import (CURRENT_VERSIONS, MILESTONE_DIRECTORY, SELF_REFERENCE, Comparison,
                         DocumentError, ExpectedError, ExternalQuantity, bibliography_anchors, case_name_problem,
                         check_molecule_provenance, check_schema, check_xyz, external_precision_problems,
@@ -533,6 +533,8 @@ def check_geometry_limits(effective: dict, supplied: dict, scalar: exact.ScalarT
 EXTENDED_SCF_PROGRAMS = ("mahoqc-scf-gradient", "mahoqc-optimize", "mahoqc-frequencies", "mahoqc-mp2",
                          "mahoqc-mp2-gradient", "mahoqc-ci", "mahoqc-cc")
 MP2_PROGRAMS = ("mahoqc-mp2", "mahoqc-mp2-gradient")
+MP2_DIAGNOSTICS = {"mp2_energy_change", "mp2_orbital_gradient", "mp2_resolution", "mp2_gap",
+                   "mp2_denominator", "mp2_metric", "mp2_frame", "mp2_leakage", "mp2_character_factor"}
 
 
 def ci_echo(controls: dict, system: dict, output: dict) -> dict:
@@ -568,9 +570,12 @@ def extended_thresholds(program: str, echo: dict, supplied: dict, output: dict |
     geometry = {"symmetry_distance", "symmetry_arithmetic"}
     diagnostics = {"gradient_symmetry"}
     limits = set()
-    if program in MP2_PROGRAMS:
-        diagnostics = {"mp2_energy_change", "mp2_orbital_gradient", "mp2_resolution", "mp2_gap",
-                       "mp2_denominator", "mp2_metric", "mp2_frame", "mp2_leakage", "mp2_character_factor"}
+    path = mp2_path_checks.asks_for_mp2(program, echo)  # optimization or frequencies with MP2
+    if path:
+        keys.add("mp2_response")
+        diagnostics |= MP2_DIAGNOSTICS | {"mp2_response_resolution", "gradient_noise", "energy_resolution"}
+    elif program in MP2_PROGRAMS:
+        diagnostics = set(MP2_DIAGNOSTICS)
         if program == "mahoqc-mp2-gradient":
             keys.add("mp2_response")
             diagnostics |= {"gradient_symmetry", "mp2_response_resolution"}
@@ -601,7 +606,7 @@ def extended_thresholds(program: str, echo: dict, supplied: dict, output: dict |
                 positive_threshold("limit", record, scalar)
         density_checks.check_record(output, scalar)
         effective = {key: value for key, value in effective.items() if key not in limits}
-    if program == "mahoqc-mp2-gradient" and isinstance(effective, dict):
+    if (path or program == "mahoqc-mp2-gradient") and isinstance(effective, dict):
         # The limits of the density checks are compared with their records below.
         if not isinstance(effective.get("mp2_density"), list):
             raise DocumentError(["Invalid effective mp2_density"])
@@ -634,8 +639,11 @@ def extended_thresholds(program: str, echo: dict, supplied: dict, output: dict |
         inactive.update(('ci_angular', 'ci_generator'))
     if program == "mahoqc-cc" and not enabled:
         inactive.add("cc_forbidden")
-    if program in MP2_PROGRAMS:
-        mp2 = results.get("mp2")
+    if path or program in MP2_PROGRAMS:
+        try:
+            mp2 = mp2_path_checks.mp2_member(program, results) if path else results.get("mp2")
+        except (KeyError, TypeError):
+            mp2 = None
         blocks = mp2.get("blocks") if isinstance(mp2, dict) else None
         if not isinstance(blocks, dict) or any(integer_value(blocks.get(k)) is None
                                                for k in ("candidates", "transformed")):
@@ -669,7 +677,26 @@ def extended_thresholds(program: str, echo: dict, supplied: dict, output: dict |
         mp2_checks.check_record(output, scalar)
     if program == "mahoqc-mp2-gradient":
         mp2_gradient_checks.check_record(output, scalar)
+    if path:
+        mp2_path_checks.check_record(program, output, supplied, scalar)
     return {key: effective[key] for key in keys} | supplied
+
+
+def wide_defaults(section: dict, supplied: dict, output: dict | None, scalar: exact.ScalarType) -> None:
+    """The defaults of `optimization` in a wide type are texts with the digits of the type: that of the output, if it is
+    the default rounded to the type."""
+    written = output.get("input") if isinstance(output, dict) else None
+    written = written.get("optimization") if isinstance(written, dict) else None
+    for key, node in section.items():
+        if key in supplied or key == "max_iterations":
+            continue
+        quantity = written.get(key) if isinstance(written, dict) else None
+        text = quantity.get("value") if isinstance(quantity, dict) else None
+        name = f"input.optimization.{key}"
+        if not isinstance(text, str) or (positive_threshold(name, {name: text}, scalar)
+                                         != positive_threshold(name, {name: node["value"]}, scalar)):
+            raise DocumentError([f"{name} is not its default in {scalar.tag}"])
+        node["value"] = text
 
 
 def expected_echo(case: Case, scalar_type: exact.ScalarType, input_stem: str = "input",
@@ -723,14 +750,17 @@ def expected_echo(case: Case, scalar_type: exact.ScalarType, input_stem: str = "
         echo["method"] = {"max_iterations": JsonNumber("200"), "guess": {"kind": "core"}} | document["method"]
         echo["basis"] = {"functions": "spherical"} | document["basis"]
         echo["symmetry"] = {"enabled": True} | document.get("symmetry", {})
-        if program in MP2_PROGRAMS:
+        path = mp2_path_checks.asks_for_mp2(program, document)
+        if path or program in MP2_PROGRAMS:
             controls = document.get("mp2", {})
             if not isinstance(controls, dict) or not controls.keys() <= {"frozen_core", "memory_mib"}:
                 raise DocumentError(["Invalid mp2 controls"])
             echo["mp2"] = {"frozen_core": JsonNumber("0"), "memory_mib": JsonNumber("512")} | controls
             if program == "mahoqc-mp2-gradient":
                 echo["mp2_gradient"] = mp2_gradient_checks.echo(document.get("mp2_gradient", {}))
-        elif program == 'mahoqc-ci':
+            elif path:
+                echo["mp2_gradient"] = mp2_path_checks.echo(document.get("mp2_gradient", {}))
+        if program == 'mahoqc-ci':
             echo['ci'] = ci_echo(document.get('ci'), system, output)
         elif program == "mahoqc-cc":
             echo["cc"] = cc_checks.cc_echo(document.get("cc", {}), document["method"].get("name"), scalar_type)
@@ -743,6 +773,8 @@ def expected_echo(case: Case, scalar_type: exact.ScalarType, input_stem: str = "
                 "max_trust_radius": {"value": JsonNumber("1e+00"), "unit": "bohr"},
                 "initial_hessian_scale": {"value": JsonNumber("5e-01"), "unit": "hartree_per_bohr_squared"},
             } | document.get("optimization", {})
+            if scalar_type.name not in ("binary32", "binary64"):
+                wide_defaults(echo["optimization"], document.get("optimization", {}), output, scalar_type)
         numerics_echo["thresholds"] = extended_thresholds(program, echo, numerics.get("thresholds", {}), output, scalar_type)
     elif program in ("mahoqc-scf", "mahoqc-symmetry"):
         # Only the solver defaults enter the echo. Geometry limits are

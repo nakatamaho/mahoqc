@@ -2987,7 +2987,7 @@ The spaces are sensitive too: for OH, where the hole of the $\pi$ level can turn
 <a id="part-e"></a>
 ## Part E: optimization and frequencies
 
-Plan, proposed on 2026-12-27 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third. The [verifier](#oracle-e) with its fixture exists since 2026-12-29, and so does the [library code](#part-e-results) of step 1; keys, output and manual of the programs do not. For the [formulation](../formulation/gradients/correlated-paths.md) and the [design](../design/mp2-gradients.md#paths). Symbols, propagation, precision and all rules of the parts before hold; the [M5 plan](gradients.md) holds for everything that is not named here.
+Plan, proposed on 2026-12-27 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third. The [verifier](#oracle-e) with its fixture exists since 2026-12-29, and so do the [library code](#part-e-results) of step 1 and the [programs](#part-e-step-2) of step 2; calibrations and the comparisons of step 3 do not. For the [formulation](../formulation/gradients/correlated-paths.md) and the [design](../design/mp2-gradients.md#paths). Symbols, propagation, precision and all rules of the parts before hold; the [M5 plan](gradients.md) holds for everything that is not named here.
 
 *Source fidelity.* No equation was taken from a paper. That the corrected energy has a quadratic and the plain one a linear error goes back to the source named in [part B](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison); the mixing and the conditions on errors rest on the derivation and the checks below.
 
@@ -3248,7 +3248,7 @@ The raw case shows what the correction is for with the sizes of the [derivation]
 <a id="part-e-results"></a>
 ### Part E, step 1: results (2026-12-29)
 
-The [evaluator with a method](../design/mp2-gradients.md#path-evaluator), the [common function](../../apps/common/mp2_path.hpp) and the store of the diagnostics, written by an AI agent, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. No program calls them yet. No budget, factor or tolerance of the plan was changed, and no source or fixture of the verifier. The host is an AMD processor, shared with other work.
+The [evaluator with a method](../design/mp2-gradients.md#path-evaluator), the [common function](../../apps/common/mp2_path.hpp) and the store of the diagnostics, written by an AI agent, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. No program called them before [step 2](#part-e-step-2). No budget, factor or tolerance of the plan was changed, and no source or fixture of the verifier. The host is an AMD processor, shared with other work.
 
 *Left to [step 2](../design/mp2-gradients.md#paths):* every row of the plan that needs an input key or an output, among them the two places of the noise in `apps/optimize`, the prefix of evaluation 1, exit status and files after an error, the texts of the warnings in an output, the limit of evaluations and a collapsed radius with their files, the warnings on stability, the comparison of a program with `mahoqc-mp2-gradient`, and the [synthetic gates](#synthetic-gates). *To step 3:* lines, bond lengths, second differences, calibrations, long runs, broken symmetry, singular response, the outside comparison.
 
@@ -3324,13 +3324,67 @@ The magnitudes $\sum\lvert2zg\rvert$ are compared in the [response tests](../../
 - Of the 90, four faults were not found at first: warnings and symmetry defect taken from the reference part, and two tests of the arguments. A planted warning, a comparison of the defect and calls with wrong arguments were added, and all faults were run again.
 - *Not tried here:* faults of the table that need a program (keys, echo, prefix of evaluation 1, warnings of a run), and a changed line of the Hartree–Fock path, for which the comparison of all outputs stands.
 
+<a id="part-e-step-2"></a>
+### Part E, step 2: the programs (2026-12-29)
+
+`method.correlation: "mp2"` in `mahoqc-optimize` and `mahoqc-frequencies`: input, echo, output, errors, warnings, harness and manual pages, written by an AI agent, [reviewed by a second and corrected after a judgement by a third](#part-e-step-2-review); acceptance by the owner open. The [design](../design/mp2-gradients.md#made-with-the-programs-e) lists what it had left open. No budget, factor or tolerance of the plan was changed.
+
+*Left to step 3:* the lines of 21 points, bond lengths, projected gradients in 512 bits, second differences, calibrations, acetylene, broken symmetry, the singular response, the outside comparison. **No Hessian of the total has been compared with an independent second derivative yet.**
+
+<a id="part-e-step-2-tests"></a>
+**Tests.** `mp2-optimize-executable-*` and `mp2-frequencies-executable-*`, one [source](../../apps/common/tests/test_path_programs.py) for both programs. Most molecules have one primitive for each shell, for the time with sanitizers; `runs` uses STO-3G. Successful outputs go through the checks of the [harness](../design/regression-harness.md#mp2-path-checks), except those with a restart guess, those with a planted noise and those of `runs`. A version of each program that is never installed plants faults and [logs](../../apps/common/tests/path_program_faults.hpp) every evaluation: after each call of the function it calls `mp2_gradient_run` once more for the same point and writes these numbers, the mixing from the eigenvalues of $\bigl(\begin{smallmatrix}0&M\\M^{T}&0\end{smallmatrix}\bigr)$ and $S$ from its parts. This shows that the numbers reach their places; it is no independent gradient.
+
+| Mode | What it compares |
+| --- | --- |
+| `keys` | Without `"mp2"` the errors of `mp2`, `mp2_gradient` and `mp2_response` are those of any other unknown key, for ten kinds of `correlation`; with it wrong sections give kind, place and text of `mahoqc-mp2-gradient`; `density` is refused. Six other programs that read `method` refuse the key as unknown, `mahoqc-symmetry` refuses the section, and `mahoqc-system` and `mahoqc-integrals` succeed and echo it unread |
+| `none` | `"none"` and no key: the same document and files but for the echo of the key |
+| `first` | The first point, **equal bits**, signs of zeros included: `mp2`, energies, gradient, `mp2_gradient` with `gradient_terms`, common thresholds, and equal warnings, with `mahoqc-mp2-gradient`, and `mp2` with `mahoqc-mp2`. RHF, UHF, ROHF with and without a core, with symmetry, without, in a subgroup |
+| `log` | Against the log: in the rows energies, corrections, response, flags, mixing, SCF steps, symmetry defect, forces and the start of each evaluation; the final point or reference; the largest values over the displaced points; $\varepsilon_E$; in binary64 the trajectory, the Hessian and both largest ratios of the gates. One refused trial at least in each optimization. The displacements, radius and ratio of a row are not compared here: they come from the optimizer of M5, which did not change |
+| `special` | No unknowns, all electrons frozen, one electron with UHF and ROHF, a dropped mode: the same comparisons, and null where stated |
+| `final` | The final point against `mahoqc-mp2-gradient` at the printed geometry, below |
+| `replay`, `hostile` | The echo with its archived guess gives equal bits; an output is refused as restart; a German locale and other defaults of MPFR |
+| `errors` | At evaluation 1 and 2 each planted failure and each pair of neighbours in the order of the table: kind, place, text, the prefix once, status 1, no file; errors of the input without prefix; exchange, lost branch, another rank; runs that end without a result |
+| `observed` | Observations planted at the final point or reference, a refused trial or displaced point, evaluation 1: both texts, their order, flags, counts, and no number changed |
+| `noise` | Both force thresholds just below and at $\varepsilon_g$; a default below a planted $\varepsilon_g$ raised, with an echo that the program accepts. The harness has the same rule for a raised default, which no output reaches: the default noise lies below both defaults |
+| `memory` | The plan of the displaced points at the reference, one byte below and at the limit, before any amplitude; an optimization needs its own plan alone |
+| `types` | binary32, binary128 and MPFR with 256 bits: `first` and `log`; in the wide types a neighbor of a default radius in the echo is refused |
+| `runs` | Water, NH2 (UHF, ROHF) and OH, STO-3G, with and without a core: optimized with symmetry, without and in a subgroup, then the frequencies there. Energies within $10^{-11}$ hartree and wavenumbers within 0.05 cm⁻¹ of each other. In optimized builds only |
+| `harness` | The members that MP2 adds to the final point or reference, to `displacements` and to three rows, but for `blocks`, removed, replaced and with one more beside them, for each method; then faults that one check alone sees |
+
+*Gates and optimizer:* [`frequencies-gates`](../../modules/frequencies/tests/test_gates.cpp) and [`optimization-energy-errors`](../../modules/optimization/tests/test_energy_errors.cpp) are the tables of the [plan](#synthetic-gates), all rows. All ratios lie within $2^{-12}$ of the exact ones. The raw energy with an error of a tenth of $\tau_{\mathrm S}$ is refused with the ratio 1.21, the corrected one passes with 0.012. The observer in `check_pair` is a macro that is empty in the library: the object file is byte for byte the one of the commit before.
+
+**Results.** Final point against `mahoqc-mp2-gradient` at the printed geometry, symmetry off, core guess, binary64: the same rank and frozen orbitals, and gradient components apart by at most $1.1\cdot10^{-11}$ hartree/bohr (NH2, UHF; the others below $2\cdot10^{-13}$), budget $2\cdot10^{-8}$. This compares two starts of one code and is no independent evidence for the gradient.
+
+**What did not change.** Old and new Release build with five types over all inputs of `regressions/` and `samples/`: 388 runs, 1,356 binary files, no difference but for revision, version, start and wall time. 905 more inputs, 839 of them refused, for eleven programs: no difference.
+
+**Margins.** 1,120 runs in the binary types under five kernels of OpenBLAS: none failed. The largest quotient of a check of the common function and its limit is 0.098 (metric); the slope ratios of the gates reach 0.55, which is truncation.
+
+<a id="mutations-e-2"></a>
+**Mutations.** 221 faults of the author in both programs, the harness and the two modules, those of the [table](#visible-e) that concern this step among them: 217 are found, some of them only after tests had been added. Two of the others change no number, and two checks of the harness are redundant.
+
+<a id="part-e-step-2-review"></a>
+**Review and corrections** (2026-12-29). Reviewer Pi, GPT 6.3 Astra; judge, who also made the corrections, Pi, Claude Opus 5.6, the model of the author, in another session. No human review, and no further review after the corrections. The reviewer formed Hessians, rows, mixings and largest values for RHF, UHF and ROHF from separate runs of `mahoqc-mp2-gradient` and found no wrong number and no fault of a program.
+
+| Finding | Correction |
+| --- | --- |
+| The harness accepted a neighbor of a default of `optimization` in a wide type, which the program refuses as input, and stopped with an exception at some malformed outputs | Both values are rounded to the type and compared; malformed ones are refused |
+| It no longer required `gradient_diagnostics` of `mahoqc-mp2-gradient` | Required; optional for a path only |
+| It accepted null energies and gaps for RHF and UHF and a wrong number of displaced points | Refused |
+| "Every other program refuses the key" was wrong for the two programs that hand `method` through | Design, test and this record corrected; the programs stay |
+| Manual: floor of the forces with a loose SCF, meaning of the mixing, order of the warnings, order of the errors of the energy | Rewritten |
+| This record claimed more than the tests do; equal bits were compared without the sign of a zero | Corrected; the sign is compared |
+
+Each new check was left out or undone once in a copy, seven faults; all were found.
+
+*Not covered:* optimizations with MPFR of more than two electrons; `runs` in Debug builds. The harness cannot know the size of a number that has no limit; the log does.
+
 | Item before the code of part E | State |
 | --- | --- |
 | Notation, references | [Symbols](../formulation/notation.md#m10-path-notation); no new reference |
 | Notes, derivation, formulation, IDs | [Notes](../notes/mp2/m10-mp2-gradients-notes.md#path-notes), [derivation](../derivations/gradients/correlated-paths.md), [formulation](../formulation/gradients/correlated-paths.md), [registry](../provenance/equation-id-registry.tsv) |
 | Assumptions | [PTH-AS-001, 002](../derivations/gradients/correlated-paths.md#pth-as-001) and those of the parts before |
 | Verification strategy, independent oracle | This part; the [verifier](#oracle-e) exists since 2026-12-29 |
-| Manual | [Contents fixed](../design/mp2-gradients.md#paths-manual); the pages change with the code |
+| Manual | [Contents fixed](../design/mp2-gradients.md#paths-manual); [`mahoqc-optimize`](../manual/mahoqc-optimize.md#optimization-with-mp2) and [`mahoqc-frequencies`](../manual/mahoqc-frequencies.md#frequencies-with-mp2) changed with step 2 |
 | Review of the documents | By an AI agent, 2026-12-27; findings judged and entered by another. No human review |
 | Acceptance by the owner | Open |
 

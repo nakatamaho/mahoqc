@@ -40,7 +40,7 @@ $$
 $\mathsf H$ is in hartree per bohr squared; $a_{\mathsf H}$ is a reported
 diagnostic of the difference error.
 
-M10, part E (proposed on 2026-12-27; library code, no program uses it yet), applies the same equation to the second-order energy: $\mathsf g$ is then
+M10, part E (proposed on 2026-12-27; in `mahoqc-frequencies` since 2026-12-29), applies the same equation to the second-order energy: $\mathsf g$ is then
 [`RSP-EQ-020`](correlated-gradients.md#rsp-eq-020), and the energies of the branch checks are those named in
 [energies and gradients along a path](correlated-paths.md). The equation and its ID do not change.
 

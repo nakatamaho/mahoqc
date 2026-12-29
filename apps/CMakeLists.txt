@@ -154,6 +154,50 @@ foreach(type IN LISTS mp2_gradient_types)
         set_tests_properties(mp2-path-${name}-${type} PROPERTIES LABELS "M10;scf_gradient;apps")
     endforeach()
 endforeach()
+# mahoqc-optimize and mahoqc-frequencies with MP2 as programs, in parts for the time with sanitizers
+# (docs/verification/mp2-gradients.md, "Part E, step 2").
+if(Python3_Interpreter_FOUND)
+    set(modes keys keys:texts keys:types keys:values keys:refused:0 keys:refused:1 keys:foreign none
+        first:rhf:0 first:rhf:1 first:uhf:0 first:uhf:1 first:rohf:0 first:rohf:1
+        log:rhf:0 log:rhf:1 log:uhf:0 log:uhf:1 log:rohf:0 log:rohf:1 special replay errors errors:input errors:later errors:ends
+        observed:rhf observed:uhf observed:rohf noise memory harness:rhf harness:uhf harness:rohf)
+    set(types binary32)
+    if(MAHOQC_ENABLE_BINARY128)
+        list(APPEND types binary128)
+    endif()
+    if(MAHOQC_ENABLE_MPFR)
+        list(APPEND types mpfr)
+        list(APPEND modes replay:mpfr:rhf replay:mpfr:uhf replay:mpfr:rohf hostile:mpfr:rohf)
+    endif()
+    foreach(type IN LISTS types)
+        list(APPEND modes types:${type}:rhf types:${type}:uhf types:${type}:rohf)
+    endforeach()
+    list(APPEND modes hostile:binary64)
+    # STO-3G: seconds in an optimized build, minutes with sanitizers.
+    if(CMAKE_BUILD_TYPE MATCHES "^(Release|RelWithDebInfo)$" AND NOT MAHOQC_ENABLE_SANITIZERS)
+        set(runs runs:rhf:0 runs:rhf:1 runs:uhf:0 runs:uhf:1 runs:rohf:0 runs:rohf:1 runs:oh:0 runs:oh:1)
+    else()
+        set(runs)
+    endif()
+    foreach(program IN ITEMS optimize frequencies)
+        set(own ${modes})
+        if(program STREQUAL "optimize")
+            list(APPEND own final ${runs})
+        endif()
+        foreach(mode IN LISTS own)
+            string(REPLACE ":" "-" name "mp2-${program}-executable-${mode}")
+            add_test(NAME ${name} COMMAND Python3::Interpreter
+                ${CMAKE_CURRENT_SOURCE_DIR}/common/tests/test_path_programs.py ${program}
+                $<TARGET_FILE:mahoqc-${program}> $<TARGET_FILE:test_${program}_faults> ${mode}
+                ${MAHOQC_ENABLE_BINARY128} ${MAHOQC_ENABLE_MPFR})
+            set_tests_properties(${name} PROPERTIES LABELS "M10;posthf;scf_gradient;apps")
+            if(mode MATCHES "^hostile")
+                set_tests_properties(${name} PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT
+                    "GMPXX_DEFAULT_MPF_PRECISION_BITS=64;MPFRXX_DEFAULT_PRECISION_BITS=64;MPFRXX_DEFAULT_EMIN=-1000;MPFRXX_DEFAULT_EMAX=1000;MPFRXX_DEFAULT_ROUNDING_MODE=RNDU;MPCXX_DEFAULT_PRECISION_BITS=64;MPCXX_DEFAULT_REAL_PRECISION_BITS=64;MPCXX_DEFAULT_IMAG_PRECISION_BITS=80;MPCXX_DEFAULT_ROUNDING_MODE=RNDZ;MPCXX_DEFAULT_REAL_ROUNDING_MODE=RNDU;MPCXX_DEFAULT_IMAG_ROUNDING_MODE=RNDD;LC_ALL=de_DE.UTF-8")
+            endif()
+        endforeach()
+    endforeach()
+endif()
 # The term of the amplitudes in nearly dependent bases, binary64 against a wide type.
 if(MAHOQC_ENABLE_BINARY128 OR MAHOQC_ENABLE_MPFR)
     add_executable(test_mp2_near_dependence common/tests/test_mp2_near_dependence.cpp)

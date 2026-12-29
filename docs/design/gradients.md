@@ -759,8 +759,8 @@ later `start` arguments.
   warning.
 
 With M10, part E, the settings can hold the function of a method beyond Hartree–Fock and the scale of its
-gradient noise ([evaluator with a method](mp2-gradients.md#path-evaluator)). Without a function, as in every
-program today, the evaluator does what is stated above.
+gradient noise ([evaluator with a method](mp2-gradients.md#path-evaluator)). `mahoqc-optimize` and `mahoqc-frequencies` give it
+one with `method.correlation` `"mp2"`. Without a function the evaluator does what is stated above.
 
 <a id="optimizer"></a>
 ## Optimizer (part C)
@@ -1038,7 +1038,7 @@ none changes a formula. Each has a test, named in the
   to 16 were about 2.1 (C2H4 binary32) and 2.8 (NH2 binary64). The earlier
   normalization by $e\max(1,\lvert E\rvert)$ gave ratios up to about 26.1.
   These observations are not bounds.
-  For MP2 (M10, part E, library code; no program uses it yet) the provider returns the energy corrected for the SCF residual and an $S$ with
+  For MP2 (M10, part E) the provider returns the energy corrected for the SCF residual and an $S$ with
   [more terms](mp2-gradients.md#path-evaluator); the formula and the factor stay, and the resolution covers rounding only.
 - <a id="c19"></a> **C19 Soft modes.** Judge decision 2026-12-15, option A,
   supersedes owner option D of 2026-12-14. Keep the four tests, including at

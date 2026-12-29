@@ -99,6 +99,11 @@ bool nonstationary(const Matrix<R>& gradient, const std::vector<std::array<R, 3>
     return largest > R(16) * math::sqrt(scalar_traits<R>::epsilon());
 }
 
+// The test of both gates (tests/test_gates.cpp) compiles this file with an observer in this place.
+#if !defined(MAHOQC_OBSERVE_PAIR)
+#define MAHOQC_OBSERVE_PAIR(k, slope, curvature)
+#endif
+
 // J1: these two tests always use both signs and the reference energy.
 template <class R>
 void check_pair(Hessian<R>& out, const Evaluation<R>& plus, const Evaluation<R>& minus, Index k,
@@ -112,6 +117,7 @@ void check_pair(Hessian<R>& out, const Evaluation<R>& plus, const Evaluation<R>&
         checked(R(R(16) * out.energy_resolution + R(4) * h * noise + h2 * h2));
     const R slope = checked(R(math::abs(R(dp - dm - R(2) * h * g)) / slope_gate));
     const R curvature = checked(R(math::abs(R(dp + dm - h2 * out.matrix(k, k))) / curvature_gate));
+    MAHOQC_OBSERVE_PAIR(k, slope, curvature);
     if (slope > R(1) || curvature > R(1)) {
         fail("Coordinate " + std::to_string(k) + " (+h, -h): failed consistency check: " +
              (slope > R(1) ? "slope" : "curvature") + " (ratio " +

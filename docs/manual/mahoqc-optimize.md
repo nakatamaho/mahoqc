@@ -9,10 +9,12 @@ complete the span without establishing accurate soft curvature. The four
 convergence tests still apply, including at the starting geometry.
 
 `mahoqc-optimize` finds a stationary point of the Hartree–Fock energy with
-respect to the nuclear positions. It runs the calculation of
+respect to the nuclear positions, or since M10 of the second-order energy
+[`method.correlation`](#optimization-with-mp2) `"mp2"`. It runs the calculation of
 [`mahoqc-scf`](mahoqc-scf.md) (RHF, UHF or ROHF, with DIIS, restart and
 point-group symmetry) at the input geometry, computes the analytic gradient
-of [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md), and then moves the nuclei
+of [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md), with MP2 that of
+[`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md), and then moves the nuclei
 by a quasi-Newton (BFGS) method with a trust region in Cartesian coordinates,
 one SCF and one gradient per step, until the largest and RMS force and
 displacement are at or below their thresholds. It is the executable of the
@@ -38,6 +40,8 @@ module [`optimization.hpp`](../../modules/optimization/include/mahoqc/optimizati
 and the Hartree–Fock adapter
 [`optimization_provider.hpp`](../../modules/scf_gradient/include/mahoqc/scf_gradient/optimization_provider.hpp).
 
+**Status of MP2.** `method.correlation` was written in M10 part E by an AI agent (2026-12-29). The gradients that it uses are [accepted](mahoqc-mp2-gradient.md); acceptance of the optimization itself by the owner is open, and it has **not been compared with another program yet**. M10 is not closed; "Verified at M9" above names the last closed milestone.
+
 <a id="usage"></a>
 ## Usage
 
@@ -56,7 +60,9 @@ the input is read from standard input, and then `output.prefix` is required
 ## Input
 
 `mahoqc-optimize` accepts the keys of `mahoqc-scf`, the section
-`optimization` and four more thresholds. Every key:
+`optimization` and four more thresholds, and with `method.correlation` `"mp2"`
+the keys marked **MP2**. Without it these are unknown keys, whatever their
+values. Every key:
 
 | Key | Type | Default | Allowed values and notes |
 | --- | --- | --- | --- |
@@ -64,6 +70,7 @@ the input is read from standard input, and then `output.prefix` is required
 | `system.geometry` (`unit`, `atoms` with `element` and `position`, or `file`) | object | required | The starting geometry, as on the [input document](input-document.md#geometry) page |
 | `system.charge`, `system.multiplicity` | integer | required | RHF requires multiplicity 1 |
 | `method.name` | string | required | `rhf`, `uhf`, `rohf` |
+| `method.correlation` | string | `"none"` | `"none"` or `"mp2"`, with each of the three methods: [optimization with MP2](#optimization-with-mp2). Only this program and [`mahoqc-frequencies`](mahoqc-frequencies.md) know the key |
 | `method.max_iterations` | integer | 200 | At least 2; the SCF iteration cap of every evaluation |
 | `method.guess` | object | `{"kind": "core"}` | The guess of the first evaluation only ([Guess and restart](#guess-and-restart)) |
 | `method.guess.kind` | string | required if object present | `core` (neither selector) or `restart` (exactly one); omit the object for core |
@@ -81,15 +88,22 @@ the input is read from standard input, and then `output.prefix` is required
 | `optimization.initial_trust_radius` | length: real `value`, string `unit` | 0.3 bohr | $\Delta_0$; positive, at most `max_trust_radius`; unit `bohr` or `angstrom` |
 | `optimization.max_trust_radius` | length: real `value`, string `unit` | 1 bohr | $\Delta_{\max}$; positive; unit `bohr` or `angstrom` |
 | `optimization.initial_hessian_scale` | quantity: real `value`, string `unit` | 0.5 `hartree_per_bohr_squared` | $k_0$ of the initial matrix $\mathsf B_0=k_0 I$; positive; the unit must be `hartree_per_bohr_squared` |
+| `mp2` | object | all defaults | **MP2.** `mp2.frozen_core` and `mp2.memory_mib` |
+| `mp2.frozen_core` | integer | 0 | **MP2.** Zero through the smaller spin population: this many lowest occupied orbitals of each spin are frozen, chosen again by their energies at every geometry |
+| `mp2.memory_mib` | integer | 512 | **MP2.** 1 through 8796093022207 MiB, for [each phase](mahoqc-mp2-gradient.md#memory) of each evaluation apart |
+| `mp2_gradient` | object | all defaults | **MP2.** `mp2_gradient.max_iterations` alone |
+| `mp2_gradient.max_iterations` | integer | 200 | **MP2.** At least 1. Steps of the solver of the response equation in each evaluation |
+| `mp2_gradient.density` | | | **Refused**, also as `{}`: density matrices belong to one geometry. Run [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md) at the final one |
 | `numerics.scalar_type` | string | required | `binary32`, `binary64`, `binary128`, `mpfr` (as built) |
 | `numerics.precision_bits` | integer | 256 | `mpfr` only; 256 to 65536 inclusive |
 | `numerics.threads` | integer | 1 | [BLAS thread request and limits](input-document.md#numerics) |
 | `numerics.thresholds.overlap_eigenvalue` | real | $64e$ | Overlap eigenvalues below it are dropped; the retained and dropped counts must stay the same at every geometry |
 | `numerics.thresholds.energy_change` | real | $16e^{4/5}$ | SCF convergence of every evaluation, hartree |
-| `numerics.thresholds.orbital_gradient` | real | $8e^{3/4}$ | SCF convergence of every evaluation, hartree; the floor of the force thresholds |
+| `numerics.thresholds.orbital_gradient` | real | $8e^{3/4}$ | SCF convergence of every evaluation, hartree; without MP2 the floor of the force thresholds, for MP2 see [noise and thresholds](#noise-with-mp2) |
+| `numerics.thresholds.mp2_response` | real | $8e^{3/4}$ | **MP2.** Largest residual of the response equation, hartree. A larger value does not loosen anything: the smaller one of the request and the default is applied |
 | `numerics.thresholds.symmetry_distance` | real | $16e^{3/4}L$ | Geometric tolerance of symmetry detection, bohr ([Symmetry](symmetry.md#detection-tolerance)); also used for the larger-group check |
-| `numerics.thresholds.max_force` | real | $16e^{1/2}$ | $\tau_{F,\max}$: largest absolute component of the projected gradient, hartree per bohr; at least `orbital_gradient` |
-| `numerics.thresholds.rms_force` | real | $8e^{1/2}$ | $\tau_{F,\mathrm{rms}}$: RMS of the projected gradient over $3N$ components, hartree per bohr; at least `orbital_gradient` |
+| `numerics.thresholds.max_force` | real | $16e^{1/2}$ | $\tau_{F,\max}$: largest absolute component of the projected gradient, hartree per bohr; at least `orbital_gradient`, with MP2 instead at least the [noise](#noise-with-mp2) |
+| `numerics.thresholds.rms_force` | real | $8e^{1/2}$ | $\tau_{F,\mathrm{rms}}$: RMS of the projected gradient over $3N$ components, hartree per bohr; the same floor |
 | `numerics.thresholds.max_displacement` | real | $64e^{1/2}$ | $\tau_{D,\max}$: largest absolute component of the predicted next step, bohr |
 | `numerics.thresholds.rms_displacement` | real | $32e^{1/2}$ | $\tau_{D,\mathrm{rms}}$: RMS of the predicted next step, bohr |
 | `output.directory`, `output.prefix`, `output.inline_limit` | string, string, integer | `.`, plain input stem (none on stdin), 1024 | As on the [input document](input-document.md#output) page; coefficients, densities and the trajectory are side-cars whatever the inline limit |
@@ -108,9 +122,11 @@ type:
 | `binary128` (113) | 2.22e-16 | 1.11e-16 | 8.88e-16 | 4.44e-16 |
 | `mpfr` (256) | 6.65e-38 | 3.32e-38 | 2.66e-37 | 1.33e-37 |
 
-A force threshold given below `orbital_gradient` is refused, because a force
+Without MP2 a force threshold given below `orbital_gradient` is refused, because a force
 test below the noise of the gradient cannot be met reliably; a default force
-threshold below a raised `orbital_gradient` is raised to it. Every threshold
+threshold below a raised `orbital_gradient` is raised to it. With MP2 the
+[noise](#noise-with-mp2) takes its place in both rules, and a raised
+`orbital_gradient` does not raise it. Every threshold
 must be a positive finite real. The displacement thresholds have no floor: a
 displacement threshold below what the scalar type can resolve near the
 minimum is accepted, and the run can end in `not_converged` when the
@@ -193,12 +209,18 @@ Hamiltonian and can end in [a higher state](mahoqc-scf.md#higher-state).
    checked early), `system`, `method`, symmetry, nuclear energy (58 nuclei
    maximum in binary32), `basis` and the integrals, as
    for [`mahoqc-scf`](mahoqc-scf.md#validation-order).
-2. The `optimization` section (unknown member, `max_iterations`, the radii,
+2. With MP2 `mp2`, `mp2_gradient`, then `mp2_response`, as for
+   [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#warnings-errors-and-exit-status)
+   (`method.correlation` itself is checked with the keys of `method`).
+   The `optimization` section (unknown member, `max_iterations`, the radii,
    their order, the Hessian scale) and the four thresholds with their floor.
 3. The first SCF: overlap reduction, symmetry adaptation and restart checks,
    iterations; then its gradient (with the checks of
-   [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#validation-order)).
-4. The optimization steps, each with one SCF and one gradient.
+   [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#validation-order)), with MP2
+   reference, memory, energy, densities, response and gradient of
+   `mahoqc-mp2-gradient`.
+4. The optimization steps, each with one SCF and one gradient; with MP2 the
+   exchange of frozen and active orbitals is tested between memory and energy.
 5. Publishing any restart copies, then final SCF matrices and the trajectory.
 
 Every validation or calculation failure leaves no results and no new
@@ -212,7 +234,10 @@ After rejection the accepted geometry is unchanged. No geometry is written.
 
 `provenance.program` is `mahoqc-optimize`. The `input` echo is the input with
 its defaults: the whole `optimization` section (written even when absent)
-and the four thresholds in `numerics.thresholds`. A [distance override](outputs.md#the-output-document)
+and the four thresholds in `numerics.thresholds`. With MP2 it also has both
+members of `mp2`, `mp2_gradient` with `max_iterations`, and `mp2_response`;
+`correlation` stands in it if it was given, also as `"none"`. The echo is an
+input of the same program and gives the same results. A [distance override](outputs.md#the-output-document)
 is echoed only if given. The top-level `thresholds`
 record holds, in this order, `overlap_eigenvalue`, `energy_change`,
 `orbital_gradient`, `symmetry_distance`, `symmetry_arithmetic`, `max_force`,
@@ -226,15 +251,24 @@ record holds, in this order, `overlap_eigenvalue`, `energy_change`,
   `one_electron`, `two_electron` and `nuclear_repulsion` of `final_energy`,
   hartree ([below](#trust-region-bfgs-optimization)).
 
+With MP2 the thresholds of [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#output)
+stand before `energy_resolution`: those of `mahoqc-mp2`, `gradient_symmetry` of
+the total, `mp2_response`, `mp2_response_resolution` and `mp2_density`, all of
+the final point; then `gradient_noise`, hartree per bohr. The scale $S$ of
+`energy_resolution` contains the magnitudes of the correlation energies and of
+the terms of the correction too.
+
 `results`, members in this order:
 
 | Member | Content |
 | --- | --- |
 | `iterations` | One row per evaluation ([below](#iteration-rows)) |
 | `final_geometry` | The last accepted geometry, inline, `{"unit": "bohr", "atoms": [{"element", "position"}, ...]}`, atoms in input order, in the frame of the input (of the projected starting geometry with symmetry enabled) |
-| `final_energy` | `total`, `one_electron`, `two_electron`, `nuclear_repulsion` in hartree at the final geometry, as `energy` of `mahoqc-scf` |
-| `final_gradient` | Inline quantity in `hartree_per_bohr`, shape `[3, atom_count]`, direction fastest: the raw gradient at the final geometry, as `gradient` of `mahoqc-scf-gradient` |
+| `final_energy` | `total`, `one_electron`, `two_electron`, `nuclear_repulsion` in hartree at the final geometry, as `energy` of `mahoqc-scf`: **with MP2 too the energies of the determinant**. With MP2 then `mp2_total`, the number that `mahoqc-mp2` prints, and `mp2_corrected`, the energy of the last accepted row ([two energies](#two-energies)) |
+| `final_gradient` | Inline quantity in `hartree_per_bohr`, shape `[3, atom_count]`, direction fastest: the raw gradient at the final geometry, as `gradient` of `mahoqc-scf-gradient`; with MP2 that of the total |
 | `symmetry` | The symmetry record of the first evaluation (the members of [`results.symmetry`](mahoqc-scf.md#symmetry-results); its `occupations` are those of the first determinant), followed by `kept_group` (the working group kept for the whole run, `null` with symmetry disabled) and `larger_group_detected` (the name of a strictly larger group found at the final geometry, or `null`) |
+| `final_mp2` | With MP2: [`mp2`](mahoqc-mp2.md#output) of `mahoqc-mp2` at the final geometry |
+| `final_mp2_gradient` | With MP2: [`mp2_gradient`](mahoqc-mp2-gradient.md#output) of `mahoqc-mp2-gradient` with order one, among it the flags of the response and the natural occupations at the final geometry, and `gradient_terms` as its last member. `density.frame` names the coefficients in `final_scf` |
 | `final_scf` | The `mahoqc-scf` results of the final SCF without `symmetry`: `energy`, `orbitals`, `densities`, `spin_squared` (UHF, ROHF), `electron_counts`, `iterations`, `orthogonalization`, `basis` |
 | `trajectory` | Side-car, `bohr`, shape `[3, atom_count, accepted_count]`, quantity name `trajectory`: every accepted geometry in order, the first being the starting geometry |
 
@@ -267,7 +301,7 @@ is different. Members in order, when present:
 | Member | Content |
 | --- | --- |
 | `iteration` | The evaluation number, from 1 |
-| `energy` | Total energy at the evaluated point, hartree |
+| `energy` | Total energy at the evaluated point, hartree. With MP2 $E_{\mathrm{rc}}$, the energy that goes with the gradient |
 | `energy_change` | Its difference to the current accepted point, hartree; `null` in row 1 |
 | `max_force`, `rms_force` | Largest absolute component and RMS (over $3N$ components) of the projected gradient, hartree per bohr |
 | `max_displacement`, `rms_displacement` | The same for the step, bohr |
@@ -278,6 +312,19 @@ is different. Members in order, when present:
 | `scf_iterations` | SCF iterations of this evaluation |
 | `symmetry_defect` | The gradient covariance defect of the evaluation, hartree per bohr; `null` with symmetry disabled |
 | `branch_overlap` | The smallest singular value of the overlap between the occupied orbitals found and those carried from the start point, `dimensionless`; `null` in row 1 |
+| `mp2` | With MP2, [below](#rows-with-mp2) |
+
+<a id="rows-with-mp2"></a>
+Members of `mp2` in a row, energies and residuals in hartree:
+
+| Member | Content |
+| --- | --- |
+| `scf_total` | Energy of the determinant |
+| `total` | $E_{\mathrm{HF}}+E^{(2)}$, the number of `mahoqc-mp2` at this point |
+| `energy_correction` | `energy` minus `total`, formed directly |
+| `response_iterations`, `response_residual` | Steps of the solver, largest element of the remainder |
+| `negative_curvature_observed`, `near_singular_observed` | [Observations](mahoqc-mp2-gradient.md#stability-and-the-response) at this point; `false` means that nothing was seen |
+| `frozen_active_mixing` | `alpha` and `beta`, `dimensionless`: how far frozen and active orbitals mixed since the start of the step, from 0 to 1 ([meaning](#exchange-of-frozen-orbitals)). Equal for RHF; `null` in row 1 and for a spin without frozen or without active occupied orbitals |
 
 For row 1 and every accepted row the four measures are those of the
 convergence test at the new current point: the projected gradient there and
@@ -330,6 +377,9 @@ not tested`, `Partial multiplet: symmetry descent to <group>`,
 | --- | --- |
 | `Branch overlap <v> below 1/sqrt(2) at evaluation <k>: the electronic state may have changed branch` | The occupied orbitals found at evaluation $k$ kept less than half the weight of some carried occupied direction |
 | `Larger point group <group> detected during the optimization; the run keeps <working>` | Detection at a later geometry found a strictly larger group ([Symmetry behaviour](#symmetry-behaviour)) |
+| With MP2: `stability of the RHF solution was not tested`, `UHF` likewise; for ROHF the two texts of [`mahoqc-mp2`](mahoqc-mp2.md#warnings-errors-and-exit-status) | Always, once |
+| With MP2: `Negative curvature was observed in the response equation at one or more evaluations. Inspect the flags of the final or reference point separately; optimization lists the flags by row and frequencies counts the observations at displaced points. Stability was not tested.` | Observed at any evaluation, a refused trial included ([meaning](#observations-along-a-path)) |
+| With MP2: `The response appears nearly singular at one or more evaluations. Relaxed density matrices and natural occupations may be nonunique or inaccurate there. A small residual does not establish the accuracy of the forces.` | The same |
 | `Symmetric optimization: the result is a stationary point within the symmetric subspace; check its minimum character with frequencies` | Symmetry enabled with a working group other than C1 and at least one search direction (not for a single atom, which has none) |
 
 Errors exit 1 without results. Late I/O failure can leave complete files
@@ -354,7 +404,14 @@ first evaluation with `Evaluation 1 (initial point): `.
 | Radius not positive and finite | `invalid_input` | `optimization.<radius>.value` | `Expected a positive finite length` |
 | `initial_trust_radius` above `max_trust_radius` | `invalid_input` | `optimization.initial_trust_radius` | `The initial trust radius exceeds max_trust_radius` |
 | Hessian scale unit or value | `invalid_input` | `optimization.initial_hessian_scale.unit` or `.value` | `Expected the unit hartree_per_bohr_squared`, `Expected a positive finite value` |
-| Force threshold below `orbital_gradient` | `invalid_input` | `numerics.thresholds.max_force` or `rms_force` | `The force threshold is below the orbital-gradient threshold <value>` |
+| Without MP2: force threshold below `orbital_gradient` | `invalid_input` | `numerics.thresholds.max_force` or `rms_force` | `The force threshold is below the orbital-gradient threshold <value>` |
+| `method.correlation` | `invalid_input` | `method.correlation` | `Expected none or mp2`, or `Expected a string, found <kind>` |
+| MP2: a wrong value or an unknown key in `mp2` or `mp2_gradient`, a wrong `mp2_response` | `invalid_input` | At the key | As for [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#warnings-errors-and-exit-status) |
+| MP2: `mp2_gradient.density` given | `invalid_input` | `mp2_gradient.density` | `Density matrices belong to one geometry; mahoqc-mp2-gradient gives them` |
+| MP2: force threshold below the noise | `invalid_input` | `numerics.thresholds.max_force` or `rms_force` | `The force threshold is below the gradient noise <value>` |
+| MP2, at any evaluation: memory, core, energy, densities, response, gradient | As for `mahoqc-mp2-gradient` | As there, for example `mp2.memory_mib`, `mp2.frozen_core`, `null` | Its texts after the prefix of the evaluation, the first one included |
+| MP2: frozen and active orbitals changed places in a step | `numerical_failure` | `null` | `Frozen and active orbitals of spin <alpha or beta> were exchanged (overlap <v> above 1/sqrt(2))` ([what to do](#exchange-of-frozen-orbitals)) |
+| MP2: magnitudes of the energy beyond the range of the type | `numerical_failure` | `null` | `MP2 path: nonfinite scale of the energy` |
 | Restart source not a successful output of `mahoqc-scf` or `mahoqc-scf-gradient` (an optimize output included) | `invalid_input` | `method.guess.file` | `Restart source is not a successful version-3 mahoqc-scf or mahoqc-scf-gradient document` |
 | SCF nonconvergence at any evaluation | `not_converged` | `null` | `SCF did not converge after <n> iterations: ...` with the evaluation prefix |
 | Evaluation cap exhausted | `not_converged` | `null` | `Geometry optimization did not converge in <n> evaluations: max_force=<f> rms_force=<f> max_displacement=<d> rms_displacement=<d>` (`1 evaluation` when the cap is 1) |
@@ -401,7 +458,8 @@ between atoms 0 and 2, binary32 defaults stop after 7 evaluations with about
 **0.52 bohr absolute bond-length error**. To check sensitivity, reoptimize
 [from the final geometry with a fresh prefix and compatible guess](#guess-and-restart).
 Use tighter attainable force and displacement thresholds
-(keep both force thresholds at or above `orbital_gradient`) or higher precision,
+(keep both force thresholds at or above `orbital_gradient`, with MP2 the
+[noise](#noise-with-mp2)) or higher precision,
 then compare geometries. [Harmonic frequencies](mahoqc-frequencies.md)
 assess local curvature and minimum character near stationarity, not distance
 to a minimum. Separately, a [symmetry restriction](#symmetry-behaviour) can
@@ -556,6 +614,73 @@ and 2.8 (NH2 binary64). This is not a general guarantee.
   independent gradients and energy differences at the final points, the
   calibration of the energy resolution, precision per type and the triangle's
   soft bond error).
+
+<a id="optimization-with-mp2"></a>
+## Optimization with MP2
+
+### Details
+
+`"method": {"name": "rhf", "correlation": "mp2"}` (`uhf` and `rohf` likewise) optimizes the second-order energy of [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#second-order-gradient), for ROHF with its [singles](mahoqc-mp2.md#rohf-second-order-energy). At every evaluation the program runs the SCF, the energy, its densities, one response equation and the gradient. Everything else on this page holds unchanged. For the water input [above](#input) with MP2 and one frozen orbital:
+
+```json
+{
+  "schema": {"name": "mahoqc-input", "version": 2},
+  "system": {"geometry": {"file": "water.xyz"}, "charge": 0, "multiplicity": 1},
+  "basis": {"name": "sto-3g"},
+  "method": {"name": "rhf", "correlation": "mp2"},
+  "mp2": {"frozen_core": 1},
+  "optimization": {"max_iterations": 50},
+  "numerics": {"scalar_type": "binary64"}
+}
+```
+
+```text
+row  energy (hartree)     max_force  ratio    accepted  mixing
+1    -74.99894517362490   9.2e-02             true
+2    -74.99827991774026   7.6e-02    -0.044   false     4.9e-03
+3    -75.00437526875069   4.3e-02     0.932   true      1.3e-03
+...
+9    -75.00604031901624   1.9e-07     1.024   true      1.9e-07
+final_energy   total -74.96448204350526, mp2_total and mp2_corrected -75.00604031901624
+thresholds     max_force 2.4e-07, gradient_noise 1.0e-10
+warnings       stability of the RHF solution was not tested
+               Symmetric optimization: ...
+               Constrained SCF excludes spatially broken branches; stability was not tested
+```
+
+The O–H distance is 1.9152 bohr and the angle 97.28°, against 1.8697 bohr and 100.0° without MP2. The [frequencies](mahoqc-frequencies.md#frequencies-with-mp2) at this geometry follow with the same `method` and `mp2`.
+
+<a id="two-energies"></a>
+**Two energies.** `iterations[].energy` and `final_energy.mp2_corrected` are the energies that the optimizer compares. `final_energy.mp2_total` is the MP2 energy as `mahoqc-mp2` prints it, and the one to report. They differ by `energy_correction`, which removes the error of first order that an SCF leaves behind when it stops at a small residual ([explanation](mahoqc-mp2-gradient.md#two-energies)). `final_energy.total` stays the energy of the **determinant**. Above the largest correction was $3\cdot10^{-13}$ hartree.
+
+<a id="exchange-of-frozen-orbitals"></a>
+**Exchange of frozen orbitals.** The frozen orbitals are the lowest ones at each geometry. If a frozen and an active orbital change places between two points, the energy can jump, since another set of electrons is correlated. The program carries the frozen and the active orbitals of the start of each step to the new geometry and compares these two spaces with the new ones: `frozen_active_mixing` is the largest overlap that a normalized **combination** of the new frozen orbitals has with one of the old active orbitals, or the reverse, so that it can exceed the overlap of every single pair. Above $1/\sqrt2$ the run **stops with an error**, also at a trial that would have been refused, because the program can no longer rely on following one smooth energy surface. A value above the limit does not prove a jump, and a small one does not exclude it.
+What helps: another `mp2.frozen_core`, so that the cut lies in a wide gap (`final_mp2` and `mahoqc-mp2` print it as `freeze_gap`), a start nearer to the minimum, or a smaller `max_trust_radius`.
+
+- A **slow drift** over many steps is not found, since each step is compared with its own start only. Nor is every change of the electronic state: `branch_overlap` below $1/\sqrt2$ gives a warning as without MP2, and smaller changes give nothing.
+- No orbital frozen, or all of a spin: there is no such measure and no such error.
+
+<a id="observations-along-a-path"></a>
+**Observations.** The solver of the response reports a direction of negative curvature or a nearly singular equation [if it meets one](mahoqc-mp2-gradient.md#stability-and-the-response). The run goes on. The warning can come from a refused trial, far from the result. Only the flags in `final_mp2_gradient.response` speak of the final determinant, and the rows say where else something was seen. **Neither the flags nor their absence is a test of stability**: `stability` is `not_tested` in every output.
+
+<a id="noise-with-mp2"></a>
+**Noise and thresholds.** The scale of the noise of a gradient component is $\varepsilon_g=2\tau_{\mathrm S}+5\tau_{\mathrm R}$ in hartree per bohr, printed as `thresholds.gradient_noise`, $1.0\cdot10^{-10}$ in binary64 by default. $\tau_{\mathrm S}$ and $\tau_{\mathrm R}$ are `mp2_orbital_gradient` and `mp2_response` of the output `thresholds`: each is the **smaller** one of the request (`orbital_gradient`, `mp2_response`) and the default. $\varepsilon_g$ is the floor of `max_force` and `rms_force` with MP2: a value below it is refused. The defaults of both lie above it in every type.
+Smaller requests lower $\varepsilon_g$; larger ones change nothing in it. The SCF itself does stop at a larger `orbital_gradient` or `energy_change`, but the MP2 reference and the response are tested against the smaller values, so that a loose SCF can end in the [error of the reference](mahoqc-mp2-gradient.md#input) `MP2 achieved orbital gradient=<v> must be below <limit>` (or `energy change`).
+Near a singular response equation the errors of energy and gradient can exceed these scales. The run can then refuse good steps and end with a collapsed trust radius.
+
+**Not available:** density matrices (see `mp2_gradient.density` above), local or scaled variants, internal coordinates. In [nearly dependent bases](mahoqc-mp2-gradient.md#near-dependence) a point can be refused, and digits are lost.
+
+### Derivation
+
+- Energy and gradient that belong together, and the errors that the optimizer sees: [`PTH-EQ-004`](../formulation/gradients/correlated-paths.md#pth-eq-004), [`PTH-EQ-005`](../formulation/gradients/correlated-paths.md#pth-eq-005), [`PTH-EQ-006`](../formulation/gradients/correlated-paths.md#pth-eq-006); derived [here](../derivations/gradients/correlated-paths.md#pth-eq-104).
+- Sets carried to the next geometry [`PTH-EQ-001`](../formulation/gradients/correlated-paths.md#pth-eq-001) and their mixing [`PTH-EQ-002`](../formulation/gradients/correlated-paths.md#pth-eq-002), with its meaning in [`PTH-EQ-003`](../formulation/gradients/correlated-paths.md#pth-eq-003).
+- The correction [`RSP-EQ-011`](../formulation/gradients/orbital-response.md#rsp-eq-011), for ROHF [`RSP-EQ-019`](../formulation/gradients/rohf-response.md#rsp-eq-019), and the gradient [`RSP-EQ-020`](../formulation/gradients/correlated-gradients.md#rsp-eq-020).
+- [Design](../design/mp2-gradients.md#paths): evaluator, events, noise, input, output, errors.
+
+### Basis
+
+The gradient rests on the sources named for [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#gradient-verification), among them [Handy et al. (1985)](../references/bibliography.md#handy-1985), DOI 10.1016/0009-2614(85)87031-7, and for ROHF [Lauderdale et al. (1992)](../references/bibliography.md#lauderdale-1992), DOI 10.1063/1.463664; the optimizer on those [above](#trust-region-bfgs-optimization). The measure of the exchange and the scale of the noise are choices of this project.
+Verification: [evaluator](../verification/mp2-gradients.md#part-e-results) and [programs](../verification/mp2-gradients.md#part-e-step-2). Final points agree with `mahoqc-mp2-gradient` at the printed geometry.
 
 <a id="search-subspace-rigid-motions-and-symmetry"></a>
 ## Search subspace: rigid motions and symmetry

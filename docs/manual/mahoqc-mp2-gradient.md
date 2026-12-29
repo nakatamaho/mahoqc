@@ -33,7 +33,7 @@ Both matrices are in files, `h2.mp2_rdm1_relaxed.bin` and `h2.mp2_rdm2_relaxed.b
 <a id="input"></a>
 ## Input
 
-The [SCF input](mahoqc-scf.md#input) for one function kind, `mp2` as for [`mahoqc-mp2`](mahoqc-mp2.md#input), and `mp2_gradient`, which no other program accepts.
+The [SCF input](mahoqc-scf.md#input) for one function kind, `mp2` as for [`mahoqc-mp2`](mahoqc-mp2.md#input), and `mp2_gradient`. With `method.correlation` `"mp2"` [`mahoqc-optimize`](mahoqc-optimize.md#input) and [`mahoqc-frequencies`](mahoqc-frequencies.md#input) accept both sections too, without `density`; this program refuses `method.correlation`.
 
 | Key | Type and default | Values |
 | --- | --- | --- |
@@ -218,7 +218,7 @@ Exit 0 on success, 1 on [error](outputs.md#error-documents), without results. An
 <a id="limits"></a>
 ## Limits
 
-- One geometry. Optimization and frequencies with MP2 are planned for M10 part E. No dipole moments or other properties; form them from the density files.
+- One geometry. [`mahoqc-optimize`](mahoqc-optimize.md#optimization-with-mp2) and [`mahoqc-frequencies`](mahoqc-frequencies.md#frequencies-with-mp2) use the same gradient at many. No dipole moments or other properties; form them from the density files.
 - Real orbitals, the four scalar types, no scale factors, no frozen virtual orbitals. The AO repulsion tensor is resident, as in every program here.
 - <a id="near-dependence"></a>**Nearly dependent bases.** With large orbital coefficients digits are lost, and more of them in the gradient than in the energy.
   Six hydrogen atoms in a chain in cc-pVDZ, condition number of the overlap $10^6$, binary64: the energy is right to $10^{-12}$ hartree, the gradient to $10^{-10}$ hartree/bohr. With symmetry on the program refused this run with four of five kernels of the BLAS library that were tried on one computer, because its gradient missed the symmetry by $10^{-11}$ to $8\cdot10^{-11}$, above the [gate of the covariance](#covariance-gate) of $7\cdot10^{-12}$; with the fifth it passed, since the rounding depends on the kernel. **With symmetry off it prints the gradient, and nothing warns**.
