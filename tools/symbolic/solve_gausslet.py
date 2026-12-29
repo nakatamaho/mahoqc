@@ -16,19 +16,22 @@ saddles     states that are no minimum or not even, known in closed form, for th
             reject them;
 selection   the stages of the plan for the choice between solutions, also on made-up records.
 
+energies_gausslet.py runs the starts and the choices of the four systems with these functions and
+keeps their records.
+
 Common inputs are the stored factors, which were the subject of G1 and G2.
 Assumptions: charges, weights and exponents positive, all numbers real.
 """
 import argparse
+import hashlib
 import json
 import math
-import os
 import random
-import resource
 from pathlib import Path
 
 from mpmath import mp, mpf
 
+import complete_gausslet as complete
 import determinant_gausslet as determinant
 import integrate_gausslet as one
 import product_gausslet as product
@@ -197,6 +200,30 @@ def orthonormal(vectors):
         size = mp.sqrt(inner(x, x))
         found.append([v/size for v in x])
     return found
+
+
+class Results(complete.Records):
+    """Records of parts D and E. They are bound to what computes, the probes and their inputs, and
+    each to its question with all settings; not to the checkers, whose rules every reader applies
+    again. So a corrected checker reads the results of an earlier run."""
+
+    def programs(self):
+        """The contents of the probes and of their data."""
+        digest = hashlib.sha256()
+        for path in self.sources:
+            content = Path(path).read_bytes()
+            digest.update(f' {Path(path).name} {len(content)} '.encode()+content)
+        return digest.hexdigest()
+
+    def begin(self):
+        """The run of the same programs goes on, with its records; otherwise a new one begins.
+        Returned is whether it is new. To compute everything again, remove the folder."""
+        try:
+            self.open()
+        except complete.Unresolved:
+            super().begin()
+            return True
+        return False
 
 
 class Record:
@@ -1538,7 +1565,8 @@ class System(Solver):
     # at gamma 0.35 had been run by the implementer before the decision.
     STARTS = {'He': ('S1', 'S2'), 'H2': ('S1', 'S2'), 'LiH': ('S1', 'S2', 'S3'),
               'Be': ('S1', 'S2', 'S3.5', 'S3.6', 'S3.7', 'S3.8', 'S3.9')}
-    UPDATES = {'He': 11, 'H2': 11, 'Be': 11, 'LiH': 15}  # limits of S1
+    UPDATES = {'He': 11, 'H2': 11, 'Be': 11, 'LiH': 15}  # limits of S1 at the point
+    RECORD_SHARE = 100  # of all bytes at most one part in so many for the records
     DYADIC = ('0.375', '-1.25', '-1')  # a translation
     VARIANTS = {
         'x': ('LiH', [(3, ORIGIN), (1, ('3.015', '0', '0'))]),
@@ -1547,9 +1575,12 @@ class System(Solver):
         'translation': ('LiH', None), 'rotation': ('LiH', MOLECULES['LiH']),
         'reflection': ('H2', [(1, ORIGIN), (1, ('0', '0', '-1.4'))])}
 
+    def wanted(self, nuclei, strength, sums=FULL_SUM, margin='10', spacing='10', more=(0, 0)):
+        return Request(self.p, nuclei, strength=strength, margin=margin, spacing=spacing,
+                       alignment=('both',)*3, more=more, sums=sums)
+
     def full(self, nuclei, strength, sums=FULL_SUM):
-        return [Request(self.p, nuclei, strength=strength, margin='10', alignment=('both',)*3,
-                        sums=sums).words(), ['prepare']]
+        return [self.wanted(nuclei, strength, sums).words(), ['prepare']]
 
     @staticmethod
     def seed(name, label):
@@ -1571,16 +1602,21 @@ class System(Solver):
             words += [encode(mpf(source.randrange(-512, 513))/1024) for _ in range(6)]
         return words
 
+    @staticmethod
+    def occupied_of(name):
+        return 1 if name in ('He', 'H2') else 2
+
     def path(self, name, strength, label, kind='json'):
         return self.records/f'gausslet-rhf-{name}-{strength}-{label}.{kind}'
 
     def commands(self, name, label, first=None, **options):
         """The solution of one start, kept in the probe under its label."""
+        updates = options.get('updates', self.UPDATES.get(name))  # of S1
         options = {'threshold': rounded(TAU, self.p), 'vectors': 24, 'updates': 40, **options}
         if first is None:
             if label == 'S1':
                 return [self.ask(self.functions(*self.FUNCTIONS[name]), name=label,
-                                 **{**options, 'updates': self.UPDATES[name]})]
+                                 **{**options, 'updates': updates})]
             return [self.disturbed(name, label),
                     self.ask(['stored', label], name=label, **options)]
         return [*first, self.ask(['stored', label], name=label, **options)]
@@ -1591,7 +1627,8 @@ class System(Solver):
         x = Solved(row)
         check(x.refused is None, f'{label}: {x.refused}')
         self.consistent(label, x, plan=Setup(plan, nuclei), **self.asked)
-        check(100*x.sizes[5] <= x.sizes[-1], f'{label}: {x.sizes[5]} bytes for records')
+        check(self.RECORD_SHARE*x.sizes[5] <= x.sizes[-1],
+              f'{label}: {x.sizes[5]} bytes for records')
         r = Record(x.outcome, *([x.total, x.residual, x.arrays, *x.rounding] if x.present else
                                 [None]*5))
         text = 'no solution' if not x.present else (
@@ -1626,100 +1663,6 @@ class System(Solver):
                    for v in (getattr(r, n) for n in Record.NUMBERS)]
         self.path(name, strength, label).write_text(
             json.dumps([r.outcome, f'{x.outcome} {x.reason}', *numbers]), encoding='utf-8')
-
-    def read(self, name, strength, label):
-        outcome, text, *numbers = json.loads(
-            self.path(name, strength, label).read_text('utf-8'))
-        r = Record(outcome, *(None if v is None else decode(v) for v in numbers))
-        r.text = text
-        return r
-
-    def choice(self, name, strength, starts):
-        """The stages of the plan for one energy, with the curvature. `starts` are those that have
-        a test; an unresolved energy is a failure and leaves no file."""
-        self.path(name, strength, 'choice').unlink(missing_ok=True)
-        check(tuple(starts.split(',')) == self.STARTS[name], f'{name}: starts {starts}')
-        records = {label: self.read(name, strength, label) for label in self.STARTS[name]}
-        for label, r in records.items():
-            energy = 'no energy' if r.energy is None else (
-                f'E = {mp.nstr(r.energy, 13)}, above S1 by '
-                f'{mp.nstr(r.energy-records["S1"].energy, 4)} hartree')
-            print(f'  {label}: {r.text}, {energy}')
-        tools = Tools(self, name, strength,
-                      {label: r for label, r in records.items() if r.outcome == 'converged'})
-        try:
-            chosen, curvature = choose(records, tools)
-        except Unresolved as e:
-            raise AssertionError(f'{name}, {strength}: UNRESOLVED, stage "{e}"') from e
-        r = records.get(chosen)
-        print(f'  {name}, {strength}: {chosen} chosen, lambda_1 = {mp.nstr(curvature, 6)} '
-              'hartree' + ('' if r is None else f', E = {mp.nstr(r.energy, 13)}, c = '
-                           f'{mp.nstr(r.allowance(curvature), 3)}, u_E = {mp.nstr(r.arrays, 3)}'))
-        self.path(name, strength, 'choice').write_text(
-            json.dumps([chosen, encode(curvature)]), encoding='utf-8')
-
-    def chosen_curvature(self, name, strength):
-        return decode(json.loads(self.path(name, strength, 'choice').read_text('utf-8'))[1])
-
-    def variant(self, case):
-        """Another position, order or start, against S1 with the strength 0.35."""
-        name, nuclei = self.VARIANTS[case]
-        strength = '0.35'
-        first = None
-        if case == 'translation':
-            nuclei = [(z, [rounded(mpf(a), self.p)+mpf(b) for a, b in zip(x, self.DYADIC)])
-                      for z, x in self.MOLECULES[name]]
-        pairs = self.FUNCTIONS[name]
-        if case == 'order':
-            pairs = [(1-a, z) for a, z in pairs]
-        plain = ['start', 'S1', len(pairs)]
-        for nucleus, exponent in pairs:
-            plain += [nucleus, encode(mpf(exponent)), encode(mpf(1)), *['0p0']*9]
-        first = [plain]
-        if case == 'rotation':  # a reflection that mixes all three functions
-            first.append(['turn', 'S1', 'S1', 3, *map(encode, (mpf(1), mpf(-2), mpf(3)))])
-        rows = self.good([*self.full(nuclei, strength), *self.commands(
-            name, 'S1', first), ['load', 'old', self.path(name, strength, 'S1', 'bin')]] +
-            ([['distance', 'S1', 'old']] if case == 'rotation' else []))
-        x, r = self.report(f'{name}, {case}', rows[2+len(first)], rows[0], nuclei)
-        check(x.outcome == 'converged', f'{case}: {x.outcome}')
-        old = self.read(name, strength, 'S1')
-        curvature = self.chosen_curvature(name, strength)
-        limit = mp.fsum(y.arrays+y.energy_rounding+2*y.residual**2/curvature for y in (r, old))
-        within(f'energy, {case}', r.energy-old.energy, limit)
-        print(f'  {case}: energy differs by {mp.nstr(r.energy-old.energy, 3)} hartree, limit '
-              f'{mp.nstr(limit, 3)}')
-        if case == 'rotation':
-            within('occupied space, rotation of the start', decode(rows[-1][0]),
-                   4*(r.residual+old.residual)/curvature)
-
-    def repeat(self):
-        """The same bits from a second run and from factors made again from exported data, with
-        one thread; the same energy with four threads of the back end."""
-        name, found = 'H2', []
-        for threads in (1, 4):
-            os.environ['OPENBLAS_NUM_THREADS'] = str(threads)
-            ask, = self.commands(name, 'S1')
-            commands = [*self.full(self.MOLECULES[name], '0.35'), ask]
-            kept = ['orbitals', 'S1']
-            commands.append(kept)
-            if threads == 1:
-                commands += [ask, kept, ['rebuild'], ask, kept]
-            answers = self.good(commands)
-            rows, orbitals = ([row for command, row in zip(commands, answers) if command[0] == word]
-                              for word in ('solve', 'orbitals'))
-            check(len(rows) == len(orbitals) == (3 if threads == 1 else 1), 'runs')
-            for row, c in zip(rows[1:], orbitals[1:]):
-                check(numbers_only(row) == numbers_only(rows[0]) and c == orbitals[0],
-                      'another run gives other bits')
-                Solved(row)  # for its use of memory
-            check(len(orbitals[0]) > 1000, 'orbitals')
-            found.append(self.report(f'{name}, {threads} threads', rows[0], answers[0],
-                                     self.MOLECULES[name])[1])
-        one_, four = found
-        curvature = self.chosen_curvature(name, '0.35')
-        within('energy with four threads', one_.energy-four.energy, mp.fsum(
-            y.energy_rounding+2*y.residual**2/curvature for y in found))
 
     def larger(self):
         """He in full size with a coarse sum of few terms, for builds with sanitizers."""
@@ -1773,19 +1716,28 @@ class System(Solver):
 
 
 class Tools:
-    """What the stages ask for, computed by the probe with the kept orbitals."""
+    """What the stages ask for, computed by the probe with the kept orbitals. `given` is the
+    smallest curvature if it is that of the point; then none is computed."""
 
-    def __init__(self, system, name, strength, labels):  # labels with their records
-        self.system, self.name, self.strength = system, name, strength
-        self.start = system.full(system.MOLECULES[name], strength)
-        self.files = {label: system.path(name, strength, label, 'bin') for label in labels}
-        self.occupied = 1 if name in ('He', 'H2') else 2
+    def __init__(self, system, name, strength, labels, given=None):  # labels with their records
+        self.system, self.name, self.strength, self.given = system, name, strength, given
+        self.start = self.beginning()
+        self.files = {label: self.file(label) for label in labels}
+        self.occupied = system.occupied_of(name)
         # All that the usual way through the stages needs, in one run.
         anchor = min(labels, key=lambda label: labels[label].energy)
-        self.known = {}
-        first = [('curvature', a) for a in dict.fromkeys((anchor, 'S1'))]
+        self.known, self.answers = {}, {}
+        first = [] if given is not None else [
+            ('curvature', a) for a in dict.fromkeys((anchor, 'S1'))]
         self.ask([*first, *(('distance', a, b) for a in labels for b in labels
                                            if a < b), *(('odd', a) for a in labels)])
+
+    def beginning(self):
+        """Commands that give the factors."""
+        return self.system.full(self.system.MOLECULES[self.name], self.strength)
+
+    def file(self, label):
+        return self.system.path(self.name, self.strength, label, 'bin')
 
     def ask(self, questions):
         words = {'curvature': lambda a: self.system.curvature(self.name, a, self.occupied),
@@ -1793,14 +1745,19 @@ class Tools:
         load = [['load', label, path] for label, path in self.files.items()]
         rows = self.system.good([*self.start, *load, *(words[q[0]](*q[1:]) for q in questions)])
         for q, row in zip(questions, rows[len(self.start)+len(load):]):
+            self.answers[' '.join(q)] = ' '.join(row)
+            self.known[q] = self.value(q[0], row)
             if q[0] == 'curvature':
-                found = self.system.curvatures(row)
-                self.known[q] = lowest(found)
-                text = [f'{mp.nstr(v, 8)} ({mp.nstr(r, 2)}, {n} steps)' for v, r, n in found]
+                text = [f'{mp.nstr(v, 8)} ({mp.nstr(r, 2)}, {n} steps)'
+                        for v, r, n in self.system.curvatures(row)]
             else:
-                self.known[q] = max(map(decode, row))
                 text = mp.nstr(self.known[q], 3)
             print(f'  {self.name}, {self.strength}: {" ".join(q)}: {text}', flush=True)
+
+    @staticmethod
+    def value(kind, row):
+        """What the stages use of an answer of the probe."""
+        return lowest(System.curvatures(row)) if kind == 'curvature' else max(map(decode, row))
 
     def answer(self, *question):
         if question not in self.known:
@@ -1808,7 +1765,7 @@ class Tools:
         return self.known[question]
 
     def curvature(self, a):
-        return self.answer('curvature', a)
+        return self.answer('curvature', a) if self.given is None else self.given
 
     def distance(self, a, b):
         return mpf(0) if a == b else self.answer('distance', *sorted((a, b)))
@@ -1993,8 +1950,7 @@ def stages():
     print(f'  stages of the choice: {len(cases)} made-up cases, 8 of the curvature')
 
 
-GROUPS = {'stages': 0, 'system': 3, 'choice': 3, 'variant': 1, 'repeat': 0, 'larger': 0,
-          'second': 0, 'dense': (1, 2), 'minima': 1, 'start_functions': 1,
+GROUPS = {'stages': 0, 'larger': 0, 'second': 0, 'dense': (1, 2), 'minima': 1, 'start_functions': 1,
           'inside': 1, 'free': 0, 'outcomes': 0,
           'rises': 0, 'overflow': 0, 'withheld': 0, 'memory': 0, 'workspace': 0, 'saddles': 0,
           'tilted': 0, 'starts': 0, 'scaled': 0,
@@ -2006,7 +1962,6 @@ def main():
     parser.add_argument('probe')
     parser.add_argument('--precision', type=int, required=True, choices=sorted(product.GOAL))
     parser.add_argument('--line', required=True, help='line data of the checker of G1')
-    parser.add_argument('--records', help='directory for the solutions of the full systems')
     parser.add_argument('--groups', nargs='+', required=True, metavar='GROUP[:ARGUMENT]',
                         help=', '.join(GROUPS))
     args = parser.parse_args()
@@ -2020,7 +1975,7 @@ def main():
         if name == 'stages':
             stages()
             continue
-        getattr(System(args.probe, args.precision, args.line, {}, args.records), name)(*rest)
+        getattr(System(args.probe, args.precision, args.line, {}), name)(*rest)
     for label, ratio in sorted(one.WORST.items()):
         print(f'  {label}: {mp.nstr(ratio, 5)}')
 

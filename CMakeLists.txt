@@ -763,7 +763,7 @@ if(Python3_Interpreter_FOUND)
         endif()
         set(checker determinant_gausslet.py)
         set(others --product $<TARGET_FILE:test_gausslet_product>
-            --complete $<TARGET_FILE:test_gausslet_complete>)
+            --complete $<TARGET_FILE:test_gausslet_complete> --records ${CMAKE_BINARY_DIR})
         if(name MATCHES "^solver")
             set(checker solve_gausslet.py)
             set(others)
@@ -772,8 +772,7 @@ if(Python3_Interpreter_FOUND)
         add_test(NAME ${name} COMMAND Python3::Interpreter
                  ${CMAKE_SOURCE_DIR}/tools/symbolic/${checker}
                  $<TARGET_FILE:test_gausslet_scf> --precision ${bits}
-                 --line ${CMAKE_BINARY_DIR}/gausslet-line-${data}.txt ${others}
-                 --records ${CMAKE_BINARY_DIR} --groups ${ARGN})
+                 --line ${CMAKE_BINARY_DIR}/gausslet-line-${data}.txt ${others} --groups ${ARGN})
         set_tests_properties(${name} PROPERTIES FIXTURES_REQUIRED gausslet_line_${data})
         if(minutes)
             set_tests_properties(${name} PROPERTIES LABELS long TIMEOUT 1800)
@@ -899,11 +898,57 @@ if(Python3_Interpreter_FOUND)
     add_gausslet_rhf_test(slow 53 solver-second second) # as in the full systems
     add_gausslet_rhf_test(default 53 solver-saddles saddles)
     # The four systems in full size, binary64: each start in one process, then the choice between
-    # the solutions, then other positions, orders and starts. With sanitizers only the solver runs
-    # in full size, with a short sum.
+    # the solutions, then other positions, orders and starts. Their records belong to the probe and
+    # its data; `solver-begin` removes those of others. The names of part E begin with `share`. With sanitizers only the solver runs in full
+    # size, with a short sum.
+    function(add_gausslet_energy_test name group)
+        set(name gausslet-rhf-${name})
+        set(fine)
+        if(MAHOQC_ENABLE_BINARY128)
+            set(fine --fine-line ${CMAKE_BINARY_DIR}/gausslet-line-113.txt)
+        endif()
+        set(program energies_gausslet.py)
+        set(records ${fine} --records ${CMAKE_BINARY_DIR}/gausslet-energies)
+        if(group MATCHES "^(rules|small)$") # in a folder of their own
+            set(program energies_rules_gausslet.py)
+            set(records)
+        endif()
+        add_test(NAME ${name} COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/${program}
+                 $<TARGET_FILE:test_gausslet_scf> --line ${CMAKE_BINARY_DIR}/gausslet-line-53.txt
+                 ${records} --group ${group})
+        set_tests_properties(${name} PROPERTIES ENVIRONMENT OPENBLAS_NUM_THREADS=1
+                             FIXTURES_REQUIRED gausslet_line_53)
+        if(MAHOQC_ENABLE_BINARY128) # its content is a part of the run
+            set_property(TEST ${name} APPEND PROPERTY FIXTURES_REQUIRED gausslet_line_113)
+        endif()
+        if(MAHOQC_ENABLE_SANITIZERS) # as for the product basis
+            set_property(TEST ${name} APPEND PROPERTY ENVIRONMENT ASAN_OPTIONS=malloc_context_size=1)
+        endif()
+        if(NOT group MATCHES "^(rules|small)$" OR
+           (group STREQUAL small AND CMAKE_BUILD_TYPE STREQUAL Debug))
+            set_tests_properties(${name} PROPERTIES LABELS long TIMEOUT 1800)
+        endif()
+        if(NOT group MATCHES "^(begin|rules|small)$")
+            set_property(TEST ${name} APPEND PROPERTY FIXTURES_REQUIRED gausslet_energies_run)
+        endif()
+        foreach(property ${ARGN}) # NAME=VALUE
+            string(REPLACE "=" ";" property ${property})
+            set_property(TEST ${name} APPEND PROPERTY ${property})
+        endforeach()
+    endfunction()
+    add_gausslet_energy_test(share-conditions rules)
+    if(MAHOQC_ENABLE_LONG_TESTS OR NOT CMAKE_BUILD_TYPE STREQUAL Debug)
+        add_gausslet_energy_test(share-small small)
+    endif()
+    set(gausslet_measured FALSE) # the measurements of parts D and E, as in part C of G2
+    if(MAHOQC_ENABLE_LONG_TESTS AND MAHOQC_ENABLE_BINARY128 AND NOT MAHOQC_ENABLE_SANITIZERS AND
+       CMAKE_BUILD_TYPE STREQUAL Release)
+        set(gausslet_measured TRUE)
+    endif()
     if(MAHOQC_ENABLE_SANITIZERS)
         add_gausslet_rhf_test(long 53 solver-larger larger)
     elseif(MAHOQC_ENABLE_LONG_TESTS)
+        add_gausslet_energy_test(53-solver-begin begin FIXTURES_SETUP=gausslet_energies_run)
         foreach(system He H2 Be LiH)
             string(TOLOWER ${system} label)
             set(starts S1 S2)
@@ -919,36 +964,81 @@ if(Python3_Interpreter_FOUND)
                 foreach(start ${starts})
                     string(TOLOWER ${start} number)
                     string(REPLACE "." "-" number ${number})
-                    set(name solver-${label}-${size}-${number})
-                    add_gausslet_rhf_test(long 53 ${name} system:${system}:${strength}:${start})
-                    set_tests_properties(gausslet-rhf-53-${name} PROPERTIES
-                                         FIXTURES_SETUP ${energy} COST 1000)
+                    add_gausslet_energy_test(53-solver-${label}-${size}-${number}
+                                             start:${system}:${strength}:${start} COST=1000
+                                             FIXTURES_SETUP=${energy})
                 endforeach()
-                set(name solver-${label}-${size}-choice)
-                add_gausslet_rhf_test(long 53 ${name} choice:${system}:${strength}:${all})
-                set_tests_properties(gausslet-rhf-53-${name} PROPERTIES
-                                     FIXTURES_REQUIRED "gausslet_line_53;${energy}"
-                                     FIXTURES_SETUP ${energy}_choice COST 900)
+                add_gausslet_energy_test(53-solver-${label}-${size}-choice
+                                         choice:${system}:${strength}:${all} COST=900
+                                         FIXTURES_REQUIRED=${energy}
+                                         FIXTURES_SETUP=${energy}_choice)
+                if(NOT gausslet_measured)
+                    continue()
+                endif()
+                # The further energies of part E (S1 and S2), with the curvature of the point.
+                set(energies finer margin spacing)
+                if(strength STREQUAL 0.28)
+                    list(APPEND energies tolerance range node halo window transfer joint)
+                endif()
+                foreach(other ${energies})
+                    set(solutions ${energy}_${other})
+                    set(needed)
+                    if(other STREQUAL joint) # the arrays, compared with those of the point
+                        set(needed FIXTURES_REQUIRED=${energy} FIXTURES_REQUIRED=${energy}_pieces)
+                    endif()
+                    foreach(start S1 S2)
+                        string(TOLOWER ${start} number)
+                        add_gausslet_energy_test(share-start-${label}-${size}-${other}-${number}
+                                                 start:${system}:${strength}:${start}:${other}
+                                                 COST=1000 FIXTURES_SETUP=${solutions} ${needed})
+                    endforeach()
+                    add_gausslet_energy_test(share-choice-${label}-${size}-${other}
+                                             choice:${system}:${strength}:S1,S2:${other} COST=900
+                                             FIXTURES_REQUIRED=${solutions}
+                                             FIXTURES_REQUIRED=${energy}
+                                             FIXTURES_REQUIRED=${energy}_choice ${needed}
+                                             FIXTURES_SETUP=gausslet_energies)
+                endforeach()
+                set_property(TEST gausslet-rhf-53-solver-${label}-${size}-choice APPEND PROPERTY
+                             FIXTURES_SETUP gausslet_energies)
             endforeach()
+            if(NOT gausslet_measured)
+                continue()
+            endif()
+            # The finer preparation in binary128: so many processes, each with every so many-th term
+            # of the sum, by the time of one term (two axes for the molecules).
+            set(pieces 8)
+            if(system STREQUAL H2)
+                set(pieces 20)
+            elseif(system STREQUAL LiH)
+                set(pieces 24)
+            endif()
+            math(EXPR last "${pieces} - 1")
+            foreach(piece RANGE ${last})
+                add_gausslet_energy_test(share-piece-${label}-${piece}
+                                         piece:${system}:0.28:${piece} COST=3000
+                                         FIXTURES_SETUP=gausslet_rhf_${label}_028_pieces)
+            endforeach()
+            add_gausslet_energy_test(share-screen-${label} screen:${system})
         endforeach()
         foreach(case x y order translation rotation reflection)
             set(system lih)
             if(case STREQUAL reflection)
                 set(system h2)
             endif()
-            add_gausslet_rhf_test(long 53 solver-${case} variant:${case})
-            set_tests_properties(gausslet-rhf-53-solver-${case} PROPERTIES FIXTURES_REQUIRED
-                                 "gausslet_line_53;gausslet_rhf_${system}_035_choice")
+            add_gausslet_energy_test(53-solver-${case} variant:${case}
+                                     FIXTURES_REQUIRED=gausslet_rhf_${system}_035
+                                     FIXTURES_REQUIRED=gausslet_rhf_${system}_035_choice)
         endforeach()
-        add_gausslet_rhf_test(long 53 solver-repeat repeat)
-        set_tests_properties(gausslet-rhf-53-solver-repeat PROPERTIES PROCESSORS 4 FIXTURES_REQUIRED
-                             "gausslet_line_53;gausslet_rhf_h2_035_choice")
+        add_gausslet_energy_test(53-solver-repeat repeat PROCESSORS=4
+                                 FIXTURES_REQUIRED=gausslet_rhf_h2_035
+                                 FIXTURES_REQUIRED=gausslet_rhf_h2_035_choice)
     endif()
     # The error of the diagonal rule and the relaxation for the orbitals of part B (part D), with
     # the programs of part C of G2. The measurements need binary128 and a Release build, as there.
     # They take the evidence for the rules from the records of G2. The starts of part B and the
-    # choice are made again here by its program, so that they have records of the same run, which
-    # `begin` starts. `registered` compares the generated list of these tests with an own one.
+    # choice are made again here by its program, so that they have records of the same run.
+    # `begin` removes the records of other probes.
     function(add_gausslet_diagonal_test name group)
         set(wide 53)
         if(MAHOQC_ENABLE_BINARY128)
@@ -962,8 +1052,7 @@ if(Python3_Interpreter_FOUND)
                  --line ${CMAKE_BINARY_DIR}/gausslet-line-53.txt
                  --stored ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/pair_panels.json
                  --records ${CMAKE_BINARY_DIR}/gausslet-diagonal
-                 --previous ${CMAKE_BINARY_DIR}/gausslet-complete
-                 --build ${CMAKE_BINARY_DIR} --wide ${wide} --group ${group})
+                 --previous ${CMAKE_BINARY_DIR}/gausslet-complete --wide ${wide} --group ${group})
         set(fixtures gausslet_line_53)
         if(NOT group STREQUAL begin)
             list(APPEND fixtures gausslet_diagonal_run)
@@ -973,7 +1062,7 @@ if(Python3_Interpreter_FOUND)
         if(MAHOQC_ENABLE_SANITIZERS) # as for the product basis
             set_property(TEST ${name} APPEND PROPERTY ENVIRONMENT ASAN_OPTIONS=malloc_context_size=1)
         endif()
-        if(NOT group MATCHES "^(begin|registered|rules|small:[DG])$")
+        if(NOT group MATCHES "^(begin|rules|small:[DG])$")
             set_tests_properties(${name} PROPERTIES LABELS long TIMEOUT 1800)
         endif()
         foreach(property ${ARGN}) # NAME=VALUE
@@ -982,7 +1071,6 @@ if(Python3_Interpreter_FOUND)
         endforeach()
     endfunction()
     add_gausslet_diagonal_test(begin begin FIXTURES_SETUP=gausslet_diagonal_run)
-    add_gausslet_diagonal_test(registered registered FIXTURES_SETUP=gausslet_diagonal_checks)
     add_gausslet_diagonal_test(rules rules FIXTURES_SETUP=gausslet_diagonal_checks)
     add_gausslet_diagonal_test(small-d small:D FIXTURES_SETUP=gausslet_diagonal_checks)
     add_gausslet_diagonal_test(small-g small:G FIXTURES_SETUP=gausslet_diagonal_checks)
@@ -1053,6 +1141,7 @@ if(Python3_Interpreter_FOUND)
                                                FIXTURES_SETUP=${records})
                 endforeach()
                 add_gausslet_diagonal_test(total-${label}-${size} total:${system}:${strength}
+                                           FIXTURES_SETUP=gausslet_diagonal_totals
                                            FIXTURES_REQUIRED=${orbitals}
                                            FIXTURES_REQUIRED=${records}
                                            FIXTURES_REQUIRED=gausslet_diagonal_checks
@@ -1155,9 +1244,62 @@ if(Python3_Interpreter_FOUND)
             add_gausslet_reference_test(long compare-${label} compare:${system} ${needed})
         else()
             add_gausslet_reference_test(long accept-${label} accept:${system} ${needed}
-                                        FIXTURES_REQUIRED=${records}_gaussian)
+                                        FIXTURES_REQUIRED=${records}_gaussian
+                                        FIXTURES_SETUP=gausslet_reference_accepted)
         endif()
     endforeach()
+    # The shares of the error (part E). `table` is the only place where an energy of the gausslet
+    # line meets a reference energy. It reads the records of the energies above, of part D and of
+    # part C by the programs that wrote them.
+    function(add_gausslet_share_test name group)
+        set(name gausslet-rhf-share-${name})
+        add_test(NAME ${name} COMMAND Python3::Interpreter
+                 ${CMAKE_SOURCE_DIR}/tools/symbolic/share_gausslet.py
+                 --scf $<TARGET_FILE:test_gausslet_scf>
+                 --complete $<TARGET_FILE:test_gausslet_complete>
+                 --open $<TARGET_FILE:test_gausslet_open>
+                 --route1 $<TARGET_FILE:test_gausslet_reference_charges>
+                 --route2 $<TARGET_FILE:test_gausslet_reference_projection>
+                 --program $<TARGET_FILE:mahoqc-scf>
+                 --line ${CMAKE_BINARY_DIR}/gausslet-line-53.txt
+                 --fine-line ${CMAKE_BINARY_DIR}/gausslet-line-113.txt
+                 --stored ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/pair_panels.json
+                 --energies ${CMAKE_BINARY_DIR}/gausslet-energies
+                 --relaxed ${CMAKE_BINARY_DIR}/gausslet-diagonal
+                 --previous ${CMAKE_BINARY_DIR}/gausslet-complete
+                 --reference ${CMAKE_BINARY_DIR}/gausslet-reference
+                 --records ${CMAKE_BINARY_DIR}/gausslet-shares --group ${group})
+        set_tests_properties(${name} PROPERTIES ENVIRONMENT OPENBLAS_NUM_THREADS=1
+                             FIXTURES_REQUIRED gausslet_line_53)
+        if(NOT group STREQUAL "rules")
+            set_tests_properties(${name} PROPERTIES LABELS long TIMEOUT 1800)
+        endif()
+        foreach(property ${ARGN}) # NAME=VALUE
+            string(REPLACE "=" ";" property ${property})
+            set_property(TEST ${name} APPEND PROPERTY ${property})
+        endforeach()
+    endfunction()
+    add_gausslet_share_test(rules rules FIXTURES_SETUP=gausslet_share_rules)
+    if(gausslet_measured)
+        add_gausslet_share_test(begin begin FIXTURES_SETUP=gausslet_share_run)
+        foreach(system He H2 Be LiH)
+            string(TOLOWER ${system} label)
+            add_gausslet_share_test(metric-${label} metric:${system} COST=500
+                                    FIXTURES_REQUIRED=gausslet_share_run
+                                    FIXTURES_REQUIRED=gausslet_diagonal_run
+                                    FIXTURES_REQUIRED=gausslet_diagonal_orbitals_${label}_028
+                                    FIXTURES_REQUIRED=gausslet_diagonal_orbitals_${label}_028_choice
+                                    FIXTURES_REQUIRED=gausslet_diagonal_starts_${label}_028
+                                    FIXTURES_SETUP=gausslet_share_metric)
+        endforeach()
+        add_gausslet_share_test(table table FIXTURES_REQUIRED=gausslet_share_run
+                                FIXTURES_REQUIRED=gausslet_share_rules
+                                FIXTURES_REQUIRED=gausslet_share_metric
+                                FIXTURES_REQUIRED=gausslet_energies_run
+                                FIXTURES_REQUIRED=gausslet_energies
+                                FIXTURES_REQUIRED=gausslet_diagonal_totals
+                                FIXTURES_REQUIRED=gausslet_reference_accepted)
+    endif()
     set(gausslet_line ${CMAKE_SOURCE_DIR}/tools/symbolic/orthogonalize_gausslet.py
         ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/isolators.json
         $<TARGET_FILE:test_gausslet_line> --precisions)

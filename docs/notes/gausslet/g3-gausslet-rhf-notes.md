@@ -213,3 +213,19 @@ The owner accepted the documents with these nine decisions, all as recommended.
 4. The tests of G2 that a total needs keep the limits accepted in G2, 30 minutes and 2 GiB.
 5. The probe of G2 reads outside an array for a set with one site on $x$ and several functions. It is corrected, together with marks for the sizes of two more pieces, at the next change of that file, because every change makes its 104 measurements void.
 6. The division into 180 tests and the added checks, some with limits set after numbers had been seen, are accepted.
+
+<a id="decisions-qa"></a>
+**Part E: rules for the checks**, decided by the owner on 2026-12-29 while part E ran, for the gausslet line:
+
+1. Computation and judgement are separate. A record of a long run is bound to the computing program, its inputs and settings, not to the checker. If these are unchanged, only the judgement is repeated.
+2. One review and one fix run for each part. A second look only for findings on a computed result or the library, and only these are major.
+3. About 20 mutations for each part, those that could hide a wrong result. No test of the list of tests. Records are protected against mix-ups, not against forgery.
+4. During a part tests run in GCC Release only; once on the final code there and with sanitizers. The builds with binary32 and 64 only are left to the CI.
+5. At the closure the long tests that the CI cannot run are run locally; the CI does the rest. One exit review.
+6. Records are short: what was computed, by which rules, results, limits, what is not covered.
+
+From G4 on:
+
+7. Small cases first, then review and fix run, then the long runs once with reviewed code, then the judgement. Before the review only a pilot of the cost.
+8. A part that changes a library or a program gets all of this; one that only measures needs an independent method, one review and a few mutations; one with documents only the automatic checks and a reading.
+9. Library code is tested in all four scalar types on the same small cases, with errors that follow the precision. Differences between compilers get no test of their own.

@@ -54,7 +54,7 @@ subset of it there (the integral tests compare every 10th group,
 | [`gausslet.md`](gausslet.md) | Done (G0): independent filter, refinement, orthogonality, localization and sampling checks |
 | [`gausslet-integrals.md`](gausslet-integrals.md) | Plan and records A–E (G1): map, integrals and Coulomb sum; independent panels, analytic one-dimensional problems, promotion thresholds, bank comparison, exit criteria |
 | [`gausslet-product.md`](gausslet-product.md) | Plan and records of parts A to D (G2): elements of the one-body operator and of the interaction against panels and $1/r$, hydrogenic and two-center energies, error of the diagonal rule by complete integrals, rebuild from the exported data, promotion rows, exit criteria, mutations, parts |
-| [`gausslet-rhf.md`](gausslet-rhf.md) | Plan and records of parts A to D (G3; C reviewed and corrected, reference energies proposed; D, error of the diagonal rule and relaxation, reviewed by AI and corrected): dense self-consistent oracle, H control, reference energies in separated coordinates, Gaussian and published energies, shares of the error for He, H2, Be and LiH, relaxation, mutations, parts |
+| [`gausslet-rhf.md`](gausslet-rhf.md) | Plan and records of parts A to E (G3; C, reference energies, and D, error of the diagonal rule and relaxation, reviewed by AI, corrected and accepted by the owner; E, [shares of the error](gausslet-rhf.md#part-e-record), not reviewed yet) with the [exit criteria](gausslet-rhf.md#exit-criteria): dense self-consistent oracle, H control, reference energies in separated coordinates, Gaussian and published energies, shares of the error for He, H2, Be and LiH, relaxation, mutations, parts |
 
 <a id="test-run-time"></a>
 ## Test run time

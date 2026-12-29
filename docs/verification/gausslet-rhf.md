@@ -1,6 +1,6 @@
 # Verification of G3: closed-shell Hartree–Fock in the product basis
 
-Plan of 2026-12-28, accepted by the owner the same day ([owner decisions](../notes/gausslet/g3-gausslet-rhf-notes.md#owner-decisions)). Part A is implemented, tested, reviewed and corrected ([record](#part-a-record)); part B is implemented, tested, reviewed and corrected, with a later [list of starts](#be-list) for Be and a later [rule for a rising energy](#b-kernels) by owner decisions ([record](#part-b-record)), the latter reviewed and its tests and texts [corrected](#b-kernels-review), and with [sizes for the longer history of `scf`](#b-history), reviewed and [corrected](#b-history-review); part C, both routes of the reference energies and the Gaussian rows, is implemented, tested, reviewed, and corrected twice ([review](#c-review)); the reviewer accepted the last corrections and the owner the part ([decisions](../notes/gausslet/g3-gausslet-rhf-notes.md#decisions-c), [record](#part-c-record)); part D, the error of the diagonal rule and the relaxation, is implemented, tested, reviewed by AI, corrected twice and accepted by the reviewer ([record](#part-d-record)); nothing of E is implemented. Numbers marked *prototype* come from [private programs](../notes/gausslet/g3-gausslet-rhf-notes.md#prototype) and are planning data.
+Plan of 2026-12-28, accepted by the owner the same day ([owner decisions](../notes/gausslet/g3-gausslet-rhf-notes.md#owner-decisions)). Part A is implemented, tested, reviewed and corrected ([record](#part-a-record)); part B is implemented, tested, reviewed and corrected, with a later [list of starts](#be-list) for Be and a later [rule for a rising energy](#b-kernels) by owner decisions ([record](#part-b-record)), the latter reviewed and its tests and texts [corrected](#b-kernels-review), and with [sizes for the longer history of `scf`](#b-history), reviewed and [corrected](#b-history-review); part C, both routes of the reference energies and the Gaussian rows, is implemented, tested, reviewed, and corrected twice ([review](#c-review)); the reviewer accepted the last corrections and the owner the part ([decisions](../notes/gausslet/g3-gausslet-rhf-notes.md#decisions-c), [record](#part-c-record)); part D, the error of the diagonal rule and the relaxation, is implemented, tested, reviewed by AI, corrected twice and accepted by the reviewer and the owner ([record](#part-d-record)); part E, the shares of the error, is implemented and measured, not reviewed ([record](#part-e-record)). What is open for the closure is [below](#exit-criteria). Numbers marked *prototype* come from [private programs](../notes/gausslet/g3-gausslet-rhf-notes.md#prototype) and are planning data.
 [Formulation](../formulation/gausslet/gausslet-rhf.md), [derivations](../derivations/gausslet/gausslet-rhf.md),
 [design](../design/gausslet-rhf.md). The operators are covered by the [record of G2](gausslet-product.md).
 
@@ -187,6 +187,10 @@ The shares divide the error as in the [table of the formulation](../formulation/
 **Basis and box**, at most 0.4 mEh: [`GRH-EQ-011`](../formulation/gausslet/gausslet-rhf.md#grh-eq-011) with the finer sum ($10^{-12}$, 150 bohr, $1.6\times10^5$). $\sigma_B=|E_{\rm d}'(B=20)-E_{\rm d}'|+u+u$ of both, $\sigma_\ell$ in the same way with $\ell=3$, all with the finer sum too: reserves, because $\Delta E_{\rm b}$ contains margin and spacing already. The three rows of the sum below stay.
 
 **Diagonal rule**, at most 0.4 mEh: $|\Delta E_{\rm d}(C_{\rm d})|+U+\varrho_+$. $\Delta E_{\rm d}$ and $U$ by the program, the rules, the sizes, the [uncertainty](gausslet-product.md#uncertainty) and the records of part C of G2, for the self-consistent orbitals, Coulomb and exchange apart, both sides with the same kernel. Verdicts *value*, *upper magnitude* and *unresolved* as there, with $U+\varrho_+$ in place of $U$. The orbitals are made even in $x$ and $y$ bit by bit, and orthonormalized. This one representative is $C_{\rm d}$ on both sides, in the relaxation and in the metric. $\hat F_{\rm d}(C_{\rm d})$ is evaluated again with the same computed arrays as $E_{\rm d}$; the absolute change must not exceed $c(E_{\rm d})$ and belongs to the rest; its residual is computed again, with the same demand on the rounding, and must be at most $2\tau_{\mathcal R}$.
+
+<a id="diagonal-division"></a>
+*Note added 2026-12-29, when part E started* ([owner decision 1 on part D](../notes/gausslet/g3-gausslet-rhf-notes.md#decisions-d)); no number, limit or rule changed. This row is divided between two parts, because the [parts](#parts) ask part D for verdicts and also say that no share is formed before E. Part D gives the signed error, $U$, $\varrho_+$ with the decision whether it may be added, and how the error may be quoted.
+Part E forms the sum $|\Delta E_{\rm d}(C_{\rm d})|+U+\varrho_+$, compares it with 0.4 mEh, gives the outcome, and tests that the error with the weights of the farther site exceeds the gate. The sums had been seen before E began ([record](#d-share)), so this row is not blind.
 
 <a id="relaxation"></a>
 *Relaxation.* $\varrho_+$ of [`GRH-EQ-108`](../derivations/gausslet/gausslet-rhf.md#grh-eq-108) with $\lambda=\frac12\lambda_1$ and $\delta_a$ from [`GRH-EQ-109`](../derivations/gausslet/gausslet-rhf.md#grh-eq-109), with $\|\mathcal R\|+u_{\mathcal R}$ for $\|\mathcal R\|$. So the whole share is an estimated upper magnitude and no bound.
@@ -1066,12 +1070,12 @@ The last row is the only one at full size that sees the part of $\delta$ orthogo
 - *Two orbitals.* On D two orbitals would leave one of two equal levels empty. The plan names D only; the case on $2\times1\times3$ functions was added. From s functions the solver ends at a saddle point of $F_{\rm d}$ there (smallest curvature −713 hartree), so this case starts from random vectors.
 
 <a id="d-tests"></a>
-**Tests.** `gausslet-rhf-diagonal-`, 180 in all, five of them by default:
+**Tests.** `gausslet-rhf-diagonal-`, 179 in all, four of them by default:
+*Note of 2026-12-29.* A fifth one, `registered`, which compared the generated list of the tests with an own one, was removed with part E by the [owner's rules](../notes/gausslet/g3-gausslet-rhf-notes.md#decisions-qa); it failed in the CI, where CMake writes this list in another form. The counts of runs and mutations below contain it. Since the same day the records are bound to the probes and their data, not to the checkers ([taken over](#e-taken)).
 
 | Test | Content | Registered |
 | --- | --- | --- |
 | `begin` | starts a run, as in G2 | fixture of all |
-| `registered` | the list that CMake has generated, against an own one: every group once with its own command, all eight totals, for each of them every producer in the closure of its fixtures, those of G2 included; kind, time limit, threads. A group counts only together with the program that runs it, because `begin`, `rules` and others exist in G2 too. The same rules refuse ten lists with one fault, among them those without `begin`, `rules` or `small` of G2 | default |
 | `rules` | $\varrho_+$, its use, $\delta_a$ for two orbitals in fractions, the representative, quotations for 16 cases with one and two orbitals each, decimal limits, records, transplanted starts and choices, an escape, another summary beside a start; the record of the orbitals with one change and signed again, 20 faults, among them those of the recheck in curvature, residual and rounding; and the **complete assembly** of `total` on made-up evidence for three systems, whose results are formed in another way, with 14 or 16 faults in the evidence for each | default |
 | `small-d`, `small-g` | the open function, pairs beyond a shorter cut, five terms divided in three and in two, 24 changed answers and eight other questions, refusals of the probe | default |
 | `elements`, `minimum-1`, `minimum-2` | [above](#d-open); they read the panels of G2 | `long` |
@@ -1081,7 +1085,7 @@ The last row is the only one at full size that sees the part of $\delta$ orthogo
 | `open-SYSTEM-GAMMA-PRODUCT-fine-PART`, `open-he-028-00-coarse-0` | one potential each, for LiH at 0.28 one half of the terms, 20 tests | `long` |
 | `total-SYSTEM-GAMMA` | all identities, relaxation, quotation, 8 tests; its record has the results for part E | `long` |
 
-`long` means Release with binary128 and without sanitizers, as in part C of G2; these tests run on the development host only. A total needs the records of all its tests, of `registered`, `rules`, `small`, `elements` and `minimum`, and those of G2 for rules, small sets, nodes and samples of the system. The latter are read by the program of G2. Every comparison is counted, and the number that is demanded comes from the dimensions. The old record of a test goes first, before any file is read, so also a failure at the start leaves none. A missing, changed or foreign record makes the total *unresolved* (status 3), a failed check is a fault (status 1).
+`long` means Release with binary128 and without sanitizers, as in part C of G2; these tests run on the development host only. A total needs the records of all its tests, of `rules`, `small`, `elements` and `minimum`, and those of G2 for rules, small sets, nodes and samples of the system. The latter are read by the program of G2. Every comparison is counted, and the number that is demanded comes from the dimensions. The old record of a test goes first, before any file is read, so also a failure at the start leaves none. A missing, changed or foreign record makes the total *unresolved* (status 3), a failed check is a fault (status 1).
 
 *Which numbers are compared with decimal limits.* The limits 0.04 mEh for $\varrho_+$, $2\times10^{-6}$ hartree for the residual and $5\times10^{-7}$ for its rounding are fractions, and the computed numbers are compared exactly. For $\varrho_+$ these are the four numbers of the last table and not the rounded estimate: $4(\lVert\mathcal R\rVert+u_{\mathcal R}+\lVert\delta\rVert)^2\le4\times10^{-5}\lambda_1$. For the quotation they are $\Delta E_{\rm d}$ and $U+\varrho_+$ with the 170 bits of the checker. The threshold that the solver gets is another matter: it is the binary64 number next to $10^{-6}$, $4.5\times10^{-23}$ below it, and the [stages](#selection) of part B use the same one.
 
@@ -1218,3 +1222,121 @@ About 48600 comparisons with a numerical limit were made and counted in the last
 The full run was repeated by the orchestrating agent with the final code, after the second correction. All 179 records of this part agree with those of the run before in every bit, but for the times that the answers contain.
 
 *Not covered:* nuclei off the sites; other banks; the change of $\Delta E_{\rm d}$ and $\varrho_+$ with a finer sum; $\mathcal H$ of the complete interaction for full systems; elements of $\delta$ against another program at full size, but for the second run of He; settings of the pieces `sizes` and `samples`; kernels of OpenBLAS other than that of the host for the measurements (the default tests also pass with those of Nehalem, Sandybridge and Haswell, after the second correction too).
+
+<a id="part-e-record"></a>
+## Part E record
+
+2026-12-29, AI assistance: Pi, Claude Opus 5.6 (implementation, two sessions). [Reviewed](#e-review) by another AI agent; no human has read it, and the CI has not run it. Test code only ([design](../design/gausslet-rhf.md#implementation-e)). No size, limit, rule or reference of the plan and no header of the library was changed.
+
+<a id="e-shares"></a>
+**All twelve shares of the candidate at $\gamma=0.28$ are within their limits.** In mEh:
+
+| Share; limit | He | H2 | Be | LiH |
+| --- | --- | --- | --- | --- |
+| **Basis and box; 0.4** | **0.0470** | **0.0195** | **0.2541** | **0.1157** |
+| **Diagonal rule; 0.4** | **$1.86\times10^{-5}$** | **$8.39\times10^{-6}$** | **$4.46\times10^{-5}$** | **$3.82\times10^{-5}$** |
+| **Rest; 0.2** | **$5.2\times10^{-4}$** | **$3.2\times10^{-4}$** | **0.0041** | **0.0041** |
+| *At 0.35:* basis and box | 0.1872 | 0.0743 | **1.0535, failed** | **0.4953, failed** |
+| *At 0.35:* diagonal rule | $1.62\times10^{-4}$ | $7.37\times10^{-5}$ | $3.31\times10^{-4}$ | $2.93\times10^{-4}$ |
+
+The plan [expected](#rest) the two failures at 0.35; they concern no candidate. None is unresolved. The rows at 0.28, each with the allowances that belong to it:
+
+| Row | He | H2 | Be | LiH | Kind |
+| --- | --- | --- | --- | --- | --- |
+| $\lvert\Delta E_{\rm b}\rvert$; all four errors are positive | 0.04254 | 0.01731 | 0.23969 | 0.10869 | measured, a proxy |
+| $U$ | $4.8\times10^{-7}$ | $2.2\times10^{-7}$ | $1.5\times10^{-5}$ | $7.5\times10^{-6}$ | estimate |
+| $\varrho_+$ | $1.1\times10^{-8}$ | $6.8\times10^{-9}$ | $5.9\times10^{-7}$ | $1.9\times10^{-7}$ | estimate |
+| $u_{\rm ref}$ | $1.5\times10^{-8}$ | $2.2\times10^{-9}$ | $1.2\times10^{-4}$ | $4.3\times10^{-6}$ | estimate |
+| $u(E_{\rm d}')$ | $8.2\times10^{-5}$ | $4.4\times10^{-5}$ | $7.3\times10^{-4}$ | $6.6\times10^{-4}$ | estimate |
+| finer sum, $\lvert E_{\rm d}'-E_{\rm d}\rvert$ and both $u$ | $1.7\times10^{-4}$ | $8.8\times10^{-5}$ | 0.0016 | 0.0014 | change, estimates |
+| $\sigma_B$ | $2.1\times10^{-4}$ | $1.1\times10^{-4}$ | 0.0053 | 0.0031 | change, estimates |
+| $\sigma_\ell$ | 0.0040 | 0.0019 | 0.0066 | 0.0019 | change, estimates |
+| $\lvert\Delta E_{\rm d}(C_{\rm d})\rvert$ | $1.81\times10^{-5}$ | $8.17\times10^{-6}$ | $2.90\times10^{-5}$ | $3.05\times10^{-5}$ | measured, for Be an upper magnitude only with $U+\varrho_+$ |
+| *Rest:* tolerance | $6.8\times10^{-5}$ | $4.3\times10^{-5}$ | $5.3\times10^{-4}$ | $5.4\times10^{-4}$ | change, estimates |
+| range | $6.8\times10^{-5}$ | $4.3\times10^{-5}$ | $5.2\times10^{-4}$ | $5.4\times10^{-4}$ | the same |
+| largest node | $7.7\times10^{-5}$ | $4.4\times10^{-5}$ | $7.0\times10^{-4}$ | $5.9\times10^{-4}$ | the same |
+| halo, window, transfer and joint row, each | $6.7\times10^{-5}$ | $4.3\times10^{-5}$ | $5.2\times10^{-4}$ | $5.4\times10^{-4}$ | the same; nearly all is $c$ of both ends |
+| metric: normalization; kinetic form | $3.2\times10^{-8}$; $5.0\times10^{-8}$ | $2.7\times10^{-8}$; $2.6\times10^{-8}$ | $2.1\times10^{-7}$; $3.1\times10^{-7}$ | $1.6\times10^{-7}$; $2.3\times10^{-7}$ | estimate |
+| $c(E_{\rm d})$ | $3.4\times10^{-5}$ | $2.1\times10^{-5}$ | $2.6\times10^{-4}$ | $2.7\times10^{-4}$ | estimate |
+| change to $C_{\rm d}$ | $6\times10^{-12}$ | $1\times10^{-11}$ | $4\times10^{-11}$ | $1\times10^{-11}$ | change |
+
+*Changes of the energy alone*, signed, without allowances, $\gamma=0.28$, in mEh:
+
+| Refinement | He | H2 | Be | LiH |
+| --- | --- | --- | --- | --- |
+| finer sum, all three | $-8.8\times10^{-6}$ | $-1.1\times10^{-6}$ | $-1.75\times10^{-4}$ | $-5.1\times10^{-5}$ |
+| $B=20$; $\ell=3$, both with the finer sum | $-3\times10^{-8}$; $-0.0038$ | $-1.6\times10^{-6}$; $-0.0018$ | $-0.0036$; $-0.0050$ | $-0.0015$; $+0.0005$ |
+| halo; window | $-3\times10^{-11}$; $-2\times10^{-11}$ | $4\times10^{-12}$; $-4\times10^{-13}$ | $9\times10^{-11}$; $9\times10^{-11}$ | $-1\times10^{-10}$; $-2\times10^{-11}$ |
+| finer preparation, a net change | $-2.2\times10^{-10}$ | $2\times10^{-13}$ | $-6.8\times10^{-10}$ | $-6.6\times10^{-10}$ |
+| transfer | 0 | 0 | 0 | 0 |
+
+**Smoothness**, reported, from $\gamma=0.35$ to 0.28:
+
+| In mEh | He | H2 | Be | LiH |
+| --- | --- | --- | --- | --- |
+| $E_{\rm d}-E_{\rm ref}$ | 0.1654 to 0.0426 | 0.0640 to 0.0173 | 0.9626 to 0.2399 | 0.4323 to 0.1088 |
+| Ratio of these errors | 3.89 | 3.69 | 4.01 | 3.97 |
+| $E_{\rm d}$ less the Gaussian energy, at 0.28 | 0.0425 | 0.0126 | 0.2389 | 0.1012 |
+| Kinetic energy less that of the reference, at 0.28 | $-0.135$ | $-0.042$ | $-0.638$ | $-0.318$ |
+
+**Conditions**, all fulfilled: $\Delta E_{\rm b}\ge-u_{\rm b}$; $E_{\rm d}(20)\le E_{\rm d}(10)$ within the uncertainties; the changes by halo, window, transfer and finer preparation below $u$ of both ends; the error with the weights of the farther site above the gate (122 mEh and more). In every array the finer preparation has a smaller accepted step than production and neither a shorter halo nor a shorter scaled window. The algorithm of the pair factors is the same, but which nodes rule V covers can differ: on the long axis of H2 and LiH the term with exponent 0.1939 has no node by rule V in production and 308 (H2) and 304 (LiH) in the finer preparation, and at the term before it both get a window for the comparison only. S1 is chosen for all 60 energies, the points at both $\gamma$ included.
+
+<a id="e-screen"></a>
+**Screen** of [GRH-AS-001](../derivations/gausslet/gausslet-rhf.md#grh-as-001), 400 random rows of $\mathcal V$ at 0.28 for each system: none of the 20.3 (He), 28.7 (H2), 31.8 (Be) and 51.1 (LiH) million elements is negative; the smallest is 0.029 hartree. The other rows were not looked at.
+
+<a id="e-readings"></a>
+**Readings where the plan is silent**, fixed before the first run at full size:
+
+- Energies other than that of the point have the starts S1 and S2, at most 40 updates and $\lambda_1$ of the point at the same $\gamma$.
+- The change from the solution to $C_{\rm d}$, which the plan puts into the rest without a row, is a line of its own.
+- With four more sites a pair factor can need rule V at the added nodes only, and then has a window where the point has none. This was seen on the small set.
+- The finer preparation has 60 processes, not some 40.
+- `table` passes only if all twelve shares at 0.28 pass; at 0.35 a failed share is reported, a missing number makes it fail.
+
+<a id="e-seen"></a>
+**What was seen before.** The prototype had given all errors, so the [outcome was expected](#known-numbers). The row of the diagonal rule is not blind: its [sums](#d-share) were seen in part D. All energies of the point and the references stood in the records of B and C, so their differences could have been formed; that was not done before the test of the table. The table was formed from the real records **once**, by its test, at 21:36 JST on 2026-12-29, after the last change of code and after the mutations; no code of it was changed afterwards. State before it: SHA-256 `5a8101a9...726e` of `share_gausslet.py`, computing side `17790fed...671f` of the energies and `40fda061...c410` of part D.
+
+<a id="e-taken"></a>
+**Runs and records.**
+
+- *Run 1*, 19:38, was stopped by the implementer after 25 minutes because a test in the file of the energies had to be changed. *Run 2*, 20:07 to 21:28, made the rest: 523 of 527 tests passed, with the starts of B, the finer preparation, D again and C again. Of part D the `begin`, the 28 starts and the eight choices are those of run 1, with the same probes; the pieces and totals are of run 2. The four others, the screen, failed at their start by a name used twice in the checker; they were corrected and run alone.
+- *Taken over.* Until then a record was bound to the texts of the checkers too. By the [owner's rule](../notes/gausslet/g3-gausslet-rhf-notes.md#decisions-qa) it is now bound to what computes: probes, their data, and the question with all settings. The results of run 2 were not computed again. The digest of run 2 was formed again from the present probes, the data and the checkers of that run, and agreed. Every record was unchanged and was written with the new digest, content and question as they were. Then the final checkers read all 252 records of the energies and 178 of part D, each for the question that they ask now, with all their tests; all eight totals of part D were formed again and agree in every bit. The checkers differ from those of run 2 in the binding of the records, the screen and the removed lists of tests only.
+- *Longest tests* among 15 others: finer preparation 576 s and 0.60 GiB (LiH), a start 212 s, the joint energy of LiH 1.14 GiB; `table` 74 s. All within the admission.
+- *Final code*, GCC Release: the default tests of this part and of D and the tests of the kernels, 14 of 14 with the fixtures, at most 8.7 s, with the kernel of the host, Haswell and Nehalem; those of B in binary32 and 64, 73 of 73; the four tests of the screen, the four of the metric and the table.
+- *An earlier state* passed the small tests in the other builds (Clang 82, Debug 66, sanitizers 146). There `share-small`, since changed, took 14.9 s with Clang, close to the 15 s of a default test. The builds were not repeated with the final code.
+
+**Tests.** `gausslet-rhf-share-`, 229 in all: `rules` (rows, sums, limits from both sides, the whole table on made-up evidence), `conditions` and `small` (the way from the starts over three pieces to the joint energy on 45 functions) by default, `small` as `long` in Debug builds; 104 `start`, 52 `choice`, 60 `piece`, four `screen`, `begin`, four `metric` and `table`, `long`, in Release with binary128 only.
+
+**Mutations.** The 22 that were made with the final code change a row, a sum, a limit or the source of a number: a sign, a term, an end without its uncertainty, a refinement against the wrong energy, the other $\gamma$, the Gaussian energy as reference, a missing number taken from elsewhere, *unresolved* or *failed* as passed. `rules` catches all. Before the owner's rule on their number the first session had made 46 for the conditions, records and pieces and 12 for the metric, all caught in the end, 9 and 3 of them only after the tests were corrected, and 23 exchanges of real records, of which one was not seen: the answers of a choice for Be under the question of He. The question of a choice names its system and the digests of its starts, so this takes a forged record.
+
+*Not covered:* the finer sum against $1/r$ and the change of $\Delta E_{\rm d}$ with the sum; the steps of the integrals alone, since the joint row is a net change; another kernel of OpenBLAS or another host for the measurements; other banks and geometries.
+
+<a id="e-review"></a>
+**Review**, 2026-12-29: Pi, GPT 6.3 Astra, read-only, on the final code: ACCEPT WITH MINOR CHANGES, no blocker or major, 4 minor findings and 1 nit, all on the wording of this record. With programs of its own it formed all 152 rows and sums again from the records; every outcome is the same, and the only differences, at most $2.9\times10^{-53}$ hartree, come from exact rational instead of 180-bit metric terms. It also confirmed the taking over of the 430 records and that the table was formed once. Claude Opus 5.6 entered the corrections; no code changed, and there was no second review.
+
+<a id="exit-criteria"></a>
+## Exit criteria of G3
+
+State of 2026-12-29, after the review of part E, by the numbers of the [ROADMAP](../../ROADMAP.md#exit-criteria). G3 is **not closed**.
+
+| Criterion | State | Evidence or gap |
+| --- | --- | --- |
+| 1. References | met | [Sources](../notes/gausslet/g3-gausslet-rhf-notes.md#sources-read), [published energies](../notes/gausslet/g3-gausslet-rhf-notes.md#published-sources), [second reading](#c-reading) |
+| 2. Derivations and formulation | met | [Derivations](../derivations/gausslet/gausslet-rhf.md), [formulation](../formulation/gausslet/gausslet-rhf.md), [symbolic program](../../tools/symbolic/verify_gausslet_rhf.py) |
+| 3. Design | met | [Design](../design/gausslet-rhf.md) |
+| 4. Every scalar type | met | Records of [A](#part-a-record) and [B](#part-b-record). Full systems in binary64 only ([decision 5](../notes/gausslet/g3-gausslet-rhf-notes.md#owner-decisions)) |
+| 5. Verification evidence | met | A to E [reviewed](#e-review) |
+| 6. Regressions | own cases do not apply; the rest **open** | Registered checks take their place ([decision 8](../notes/gausslet/g3-gausslet-rhf-notes.md#owner-decisions)); the regressions of earlier milestones run at the closure |
+| 7. Provenance | met | [Derivation map](../provenance/derivation-map.md) |
+| 8. Manual | does not apply | No executable (the same decision) |
+| *Also:* CI | **open** | The run with part D failed in the removed list of tests only; none with E yet; `long` at the closure |
+| *Also:* closure | **open** | Local long tests that the CI cannot run, exit review, acceptance by the owner |
+
+<a id="open-items"></a>
+### Open items of G3
+
+- *Decisions after G3:* whether the candidate of the [promotion table](gausslet-integrals.md#promotion) becomes a default, for which systems and accuracy, and whether Be needs a smaller core. Nothing is promoted here.
+- *Assumed or estimated:* what is [not covered](#part-e-record) above; that $\frac12\lambda_1$ is not above the smallest curvature with the complete interaction; the global minimum; [GRH-AS-001](../derivations/gausslet/gausslet-rhf.md#grh-as-001) for full systems; the rounding of the residual at full size.
+- *Outside G3:* nuclei off the sites, molecules off the axes, more than two nuclei or two occupied orbitals.
+- *Later changes of code:* the probe of G2 for sets with one site on $x$ ([decision 5 on part D](../notes/gausslet/g3-gausslet-rhf-notes.md#decisions-d)); the energy threshold of `scf` ([decision 9](../notes/gausslet/g3-gausslet-rhf-notes.md#decisions-c)); the records of part C of G2 are still bound to their checker, and its default tests remove them, which happened on 2026-12-29 and was repaired from a copy.
+- *For G4:* the [list in the design](../design/gausslet-rhf.md#for-g4).

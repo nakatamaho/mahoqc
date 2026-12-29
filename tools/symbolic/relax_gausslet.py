@@ -13,8 +13,7 @@ and the limits. It gives the signed error, its uncertainty, the estimate of the 
 decision whether it may be used, and how the error may be quoted. The share of the promotion table
 and its gate are formed in part E, not here.
 
-begin        a new run: old records are removed, and all others belong to this run;
-registered   the tests that CTest knows, against an own list;
+begin        a new run if the probes or their data have changed: old records are removed;
 rules        estimate, decision, quotation, representative, records, choice and the complete
              assembly on made-up numbers;
 small        GRH-EQ-109 on 18 and 24 functions against products of the integrals of the axes;
@@ -59,12 +58,12 @@ import complete_gausslet as complete
 import integrate_gausslet as one
 import solve_gausslet as solve
 from complete_gausslet import (CUT, FINE_STEPS, PAIRS, PANELS, SAMPLED, STEPS, THETA_PAIR, WORST,
-                               Complete, Records, Unresolved, canonical, combine, evaluations,
+                               Complete, Unresolved, canonical, combine, evaluations,
                                exact, fields, sampled_words, share_words, within)
 from determinant_gausslet import Arrays, Fock, Model, Set, Setup, image, inner
 from integrate_gausslet import check, decode, encode, rounded
 from product_gausslet import Tokens, upper
-from solve_gausslet import Dense
+from solve_gausslet import Dense, Results
 
 # Limits of the plan as decimal numbers. The solver gets the binary64 number next to 1e-6, and the
 # stages of part B compare with it; that is their input and no limit here.
@@ -559,15 +558,14 @@ class Relaxed(Complete):
 
     def __init__(self, arguments):
         super().__init__(arguments)
-        self.records = Records(arguments.records, (
+        self.records = Results(arguments.records, (
             arguments.probe, arguments.open, arguments.scf, arguments.line, arguments.stored))
         self.known, self.choices, self.used = {}, {}, {}
 
     @staticmethod
     def needed(group):
         name, *_ = group.split(':')
-        return {'registered': ['registration'],
-                'rules': ['estimate', 'fields', 'representative', 'quotation', 'records',
+        return {'rules': ['estimate', 'fields', 'representative', 'quotation', 'records',
                           'choice', 'counts', 'assembly', 'refusals'],
                 'small': ['plan', 'open elements'],
                 'elements': ['plan', 'open elements'], 'minimum': ['plan', 'minimum'],
@@ -648,7 +646,7 @@ class Relaxed(Complete):
         return vars(complete.Plan(row)) == {
             k: v for k, v in vars(plan).items() if k not in ('alias', 'exact', 'ideal')}
 
-    # What CTest knows -----------------------------------------------------------------------------
+    # What a total needs ---------------------------------------------------------------------------
 
     SYSTEMS = {  # integrals, products of orbitals, starts of part B
         'He': ('sum', '00', 'S1,S2'), 'H2': ('sum', '00', 'S1,S2'),
@@ -667,7 +665,7 @@ class Relaxed(Complete):
                 *(f'open:{name}:{strength}:{x}:fine:{half}' for x in products for half in halves),
                 *(['open:He:0.28:00:coarse:0'] if (name, strength) == ('He', '0.28') else [])}
 
-    CHECKS = {'registered', 'rules', 'small:D', 'small:G', 'elements', 'minimum:1', 'minimum:2'}
+    CHECKS = {'rules', 'small:D', 'small:G', 'elements', 'minimum:1', 'minimum:2'}
 
     @staticmethod
     def rules_of(name, strength):
@@ -676,90 +674,6 @@ class Relaxed(Complete):
         return {'small', 'rules', 'rule', *(f'{test}:{which}' for test in (
             'contraction', 'cuts', 'pairs') for which in 'SG'), f'nodes:{name}:{strength}',
             *(f'sample:{name}:{strength}:{axis}' for axis in axes)}
-
-    def registered(self):
-        """The generated list of the tests: every group once with its own command, all eight
-        totals, and for each of them every producer in the closure of its fixtures."""
-        folder = Path(self.arguments.build)
-        text = (folder/'CTestTestfile.cmake').read_text('utf-8')
-        cache = dict(re.findall(r'^(\w+):\w+=(.*)$', (folder/'CMakeCache.txt').read_text('utf-8'),
-                                re.M))
-
-        def on(name):
-            return cache.get(name, 'OFF').upper() in ('ON', '1', 'TRUE', 'YES')
-        full = on('MAHOQC_ENABLE_LONG_TESTS') and on('MAHOQC_ENABLE_BINARY128') and \
-            not on('MAHOQC_ENABLE_SANITIZERS') and cache['CMAKE_BUILD_TYPE'] == 'Release'
-        number = self.registration(text, full)
-        check(number == (180 if full else 5), f'{number} tests')
-        print(f'  {number} tests registered')
-        # The same rules must refuse a list with one fault.
-        lines = text.splitlines()
-
-        def altered(name, change, family='gausslet-rhf-diagonal'):
-            return '\n'.join(change(x) if f'[=[{family}-{name}]=]' in x else x for x in lines)
-        faults = [altered('small-g', lambda x: ''),
-                  altered('small-g', lambda x: x.replace('"small:G"', '"small:D"'))]
-        if full:
-            faults += [altered('total-lih-028', lambda x: ''),
-                       altered('open-lih-028-01-fine-1', lambda x: x.replace(':1")', ':0")')),
-                       altered('open-lih-028-01-fine-1', lambda x: x.replace(
-                           'FIXTURES_SETUP "gausslet_diagonal_lih_028"', '')),
-                       altered('open-he-028-00-coarse-0', lambda x: ''),
-                       altered('start-be-035-s3-7', lambda x: x.replace(
-                           'FIXTURES_SETUP "gausslet_diagonal_starts_be_035"', '')),
-                       # Tests of G2 whose groups have the names of groups of this part.
-                       *(altered(name, lambda x: '', 'gausslet-complete')
-                         for name in ('begin', 'rules', 'small'))]
-        for k, fault in enumerate(faults):
-            check(fault != text and self.outcome(lambda: self.registration(fault, full)) !=
-                  'passed', f'fault {k} in the list of the tests accepted')
-        self.parts.append('registration')
-
-    def registration(self, text, full):
-        """Number of the tests of this part in the generated text, if all are as they should."""
-        words = r'"((?:[^"\\]|\\.)*)"'
-        tests = {name: re.findall(words, rest) for name, rest in re.findall(
-            r'^add_test\(\[=\[(gausslet-[^\]]*)\]=\] (.*)\)$', text, re.M)}
-        given = {name: dict(re.findall(r'(\w+) '+words, rest)) for name, rest in re.findall(
-            r'^set_tests_properties\(\[=\[(gausslet-[^\]]*)\]=\] PROPERTIES (.*)\)$', text, re.M)}
-        own = {name: x for name, x in tests.items() if name.startswith('gausslet-rhf-diagonal-')}
-        cases = [(name, strength) for name in self.SYSTEMS for strength in ('0.28', '0.35')]
-        want = {'begin', 'registered', 'rules', 'small:D', 'small:G'}
-        if full:
-            want |= self.CHECKS | {f'total:{name}:{strength}' for name, strength in cases}
-            want = want.union(*(self.groups_of(*case) for case in cases))
-        groups = {name: x[-1] for name, x in own.items()}
-        check(len(groups) == len(want) and set(groups.values()) == want, 'groups of the tests')
-        check(len({tuple(x[:-1]) for x in own.values()}) == 1 and
-              next(iter(own.values()))[-2] == '--group', 'commands of the tests')
-        short = {'begin', 'registered', 'rules', 'small:D', 'small:G'}
-        for name, group in groups.items():
-            of = given[name]
-            check('OPENBLAS_NUM_THREADS=1' in of['ENVIRONMENT'].split(';'), f'{name}: threads')
-            check(('long' in of.get('LABELS', '').split(';')) == (group not in short) and
-                  (group in short or of.get('TIMEOUT') == '1800'), f'{name}: kind of test')
-        needs, makes = ({name: set(of.get(key, '').split(';'))-{''} for name, of in given.items()}
-                        for key in ('FIXTURES_REQUIRED', 'FIXTURES_SETUP'))
-
-        def closure(name):
-            found, new = set(), {name}
-            while new:
-                found |= new
-                asked = set().union(*(needs.get(x, set()) for x in new))
-                new = {x for x, y in makes.items() if y & asked}-found
-            return found
-        for name, group in groups.items():
-            if group.startswith('total:'):
-                case = group.split(':')[1:]
-                # `begin`, `rules` and others exist in both parts, so a group counts only together
-                # with the program that runs it.
-                every = {(Path(tests[x][1]).name, tests[x][-1]) for x in closure(name)}
-                missing = {(program, x) for program, some in (
-                    (Path(__file__).name, {'begin', group} | self.CHECKS | self.groups_of(*case)),
-                    (Path(complete.__file__).name, {'begin'} | self.rules_of(*case)))
-                    for x in some}-every
-                check(not missing, f'{name}: without {sorted(missing)}')
-        return len(own)
 
     # Made-up numbers ------------------------------------------------------------------------------
 
@@ -982,7 +896,7 @@ class Relaxed(Complete):
         name = 'He'
         with tempfile.TemporaryDirectory() as folder:
             # Every use of a record forms the digest of the programs; here one small file is enough.
-            kept, self.records = self.records, Records(folder, (self.arguments.stored,))
+            kept, self.records = self.records, Results(folder, (self.arguments.stored,))
             place, self.arguments.records = self.arguments.records, folder
             self.records.begin()
 
@@ -1188,7 +1102,7 @@ class Relaxed(Complete):
         """Data of a test that has not passed are no evidence here either."""
         with tempfile.TemporaryDirectory() as folder:
             # Every use of a record forms the digest of the programs; here one small file is enough.
-            kept, self.records = self.records, Records(folder, (self.arguments.stored,))
+            kept, self.records = self.records, Results(folder, (self.arguments.stored,))
             parts = self.parts[:]
             self.records.begin()
             group, question = 'open:made-up', {'question': 1}
@@ -1212,10 +1126,9 @@ class Relaxed(Complete):
             check((perform(good), read()) == ('passed', 'passed'), 'record of a test')
             check((perform(fault), read()) == ('fault', 'unresolved'), 'record of a failed test')
             for name in ('start:x', 'choice:x', 'orbitals:x', 'share:x', 'open:x', 'elements',
-                         'minimum:1', 'total:He:0.28', 'total:He:0.35', 'small:D', 'rules',
-                         'registered'):
+                         'minimum:1', 'total:He:0.28', 'total:He:0.35', 'small:D', 'rules'):
                 content = {'parts': self.needed(name), 'seconds': 1., 'GiB': 1., 'data': None}
-                has = name not in ('small:D', 'rules', 'registered')
+                has = name not in ('small:D', 'rules')
                 for data, want in ((None, not has), ([1], has)):
                     got = self.outcome(lambda: self.passes(name, {**content, 'data': data}))
                     check((got == 'passed') is want, f'record of {name} with {data}: {got}')
@@ -1231,14 +1144,21 @@ class Relaxed(Complete):
             # A failure before the test begins, here a program that is missing, leaves none either.
             values = {**vars(self.arguments), 'records': folder, 'probe': f'{folder}/missing'}
             command = [sys.executable, str(Path(__file__).resolve()), values.pop('probe')]
-            for word in 'open', 'scf', 'line', 'stored', 'records', 'previous', 'build', 'wide':
+            for word in 'open', 'scf', 'line', 'stored', 'records', 'previous', 'wide':
                 command += [f'--{word}', str(values[word])]
-            for group, name in (('small:D', 'passed-small-D'), ('begin', 'run')):
-                self.records.path(name).write_text('{}')
-                done = subprocess.run([*command, '--group', group], stdout=subprocess.PIPE,
-                                      stderr=subprocess.PIPE, text=True)
-                check(done.returncode == 1 and 'FileNotFoundError' in done.stderr and
-                      not self.records.path(name).exists(), f'old record of {group}')
+            self.records.path('passed-small-D').write_text('{}')
+            done = subprocess.run([*command, '--group', 'small:D'], stdout=subprocess.PIPE,
+                                  stderr=subprocess.PIPE, text=True)
+            check(done.returncode == 1 and 'FileNotFoundError' in done.stderr and
+                  not self.records.path('passed-small-D').exists(), 'old record')
+            # The run goes on for the same programs, and a new one begins for others.
+            run = self.records.run
+            self.records.write('passed-x', {}, {})
+            check(not self.records.begin() and self.records.run == run and
+                  self.records.path('passed-x').exists(), 'the run goes on')
+            other = Results(folder, (__file__,))
+            check(self.outcome(other.open) == 'unresolved' and other.begin() and
+                  other.run != run and not other.path('passed-x').exists(), 'other programs')
             self.records, self.parts = kept, parts
 
     # The open function on 18 functions ------------------------------------------------------------
@@ -2385,7 +2305,7 @@ class MadeUp:
             yield 'second run / a tenth of the change of the residual', away
 
 
-GROUPS = ('begin', 'registered', 'rules', 'small', 'elements', 'minimum', 'start', 'choice',
+GROUPS = ('begin', 'rules', 'small', 'elements', 'minimum', 'start', 'choice',
           'orbitals', 'share', 'open', 'total')
 
 
@@ -2396,9 +2316,8 @@ def main():
     parser.add_argument('--scf', required=True, help='probe of the solver')
     parser.add_argument('--line', required=True, help='line data of the checker of G1')
     parser.add_argument('--stored', required=True, help='pair_panels.json of G1')
-    parser.add_argument('--records', required=True, help='folder of the records; `begin` clears it')
+    parser.add_argument('--records', required=True, help='folder of the records')
     parser.add_argument('--previous', required=True, help='folder of the records of G2')
-    parser.add_argument('--build', required=True, help='folder with the generated list of tests')
     parser.add_argument('--wide', type=int, default=113, help='bits of the wide type of the probes')
     parser.add_argument('--group', required=True, metavar='GROUP[:ARGUMENT...]',
                         help=', '.join(GROUPS))
@@ -2408,14 +2327,15 @@ def main():
     check(name in GROUPS, f'unknown group {name}')
     mp.prec, start, status = 180, time.monotonic(), 0
     # First of all the old record goes, so that no failure can leave it, whatever it comes from.
-    old = 'run' if name == 'begin' else Complete.record(arguments.group)[0]
-    (Path(arguments.records)/f'{old}.json').unlink(missing_ok=True)
+    if name != 'begin':
+        old = Complete.record(arguments.group)[0]
+        (Path(arguments.records)/f'{old}.json').unlink(missing_ok=True)
     try:
         job = Relaxed(arguments)
         if name == 'begin':
-            for path in Path(arguments.records).glob('gausslet-rhf-*'):  # files of the solver
-                path.unlink()
-            job.records.begin()
+            if job.records.begin():
+                for path in Path(arguments.records).glob('gausslet-rhf-*'):  # files of the solver
+                    path.unlink()
             return 0
         job.records.open()
         job.perform(arguments.group, start)

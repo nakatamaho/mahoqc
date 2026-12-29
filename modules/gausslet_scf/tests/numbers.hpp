@@ -35,8 +35,9 @@ template <RealScalar Real> Real number() {
     return exponent == 0 ? y.value : shifted(y.value, exponent);
 }
 
+// The Gaussian factors of the long axis of LiH are more than 2^20 numbers.
 template <RealScalar Real> std::vector<Real> numbers() {
-    std::vector<Real> result(static_cast<std::size_t>(count(0, 1 << 20)));
+    std::vector<Real> result(static_cast<std::size_t>(count(0, 1 << 21)));
     for (Real& x : result)
         x = number<Real>();
     return result;

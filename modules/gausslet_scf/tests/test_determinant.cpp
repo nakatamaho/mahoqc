@@ -8,6 +8,8 @@
 #include "solving.hpp"
 
 #include <algorithm>
+#include <bit>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <type_traits>
@@ -237,6 +239,104 @@ template <RealScalar Real, RealScalar Work> class Probe {
         }
     }
 
+    // A checksum of values, each converted once to binary64, zeros without their sign.
+    static std::uint64_t checksum(const std::vector<Real>& values) {
+        std::uint64_t result = 0xcbf29ce484222325U;
+        for (const Real& v : values) {
+            const auto x = math::convert<Binary64>(v);
+            const std::uint64_t bits = x == 0 ? 0 : std::bit_cast<std::uint64_t>(x);
+            result = (result ^ bits) * 0x100000001b3U;
+        }
+        return result;
+    }
+
+    // What the present factors were made with, from the objects themselves: the types, the
+    // amplitudes of the line, the accuracy, the sum, the maps and sites of the axes, and for every
+    // array of every distinct axis the record of its quadrature and a checksum of its values. The
+    // overlaps are written in full, because the defect of the metric follows from them.
+    void put_used() const {
+        const auto& p = factors().plan();
+        const auto& a = p.accuracy();
+        const auto& taps = factors().line().expansion.taps;
+        std::vector<Real> amplitudes;
+        for (const Work& v : taps.values)
+            amplitudes.push_back(math::convert<Real>(v));
+        std::cout << "used " << scalar_traits<Real>::precision() << ' '
+                  << scalar_traits<Work>::precision() << ' ' << taps.first << ' '
+                  << checksum(amplitudes) << ' ' << a.bits << ' ' << a.more_sites << ' '
+                  << a.more_nodes << ' ' << p.terms();
+        for (const auto* x : {&p.sum().exponents, &p.sum().weights})
+            for (const Real& v : *x)
+                put(v);
+        for (std::size_t i = 0; i < 3; ++i) {
+            const auto& axis = p.axes()[i];
+            std::cout << ' ' << p.sets()[i] << ' ' << axis.sites.first << ' ' << axis.sites.last
+                      << ' ' << axis.map.centers.size();
+            for (const auto* x : {&axis.map.centers, &axis.map.cores})
+                for (const Real& v : *x)
+                    put(v);
+            for (const Real& v : {axis.map.strength.value(), axis.map.spacing, axis.map.offset})
+                put(v);
+        }
+        const auto one = [](const Quadrature<Work>& q) {
+            std::cout << ' ' << q.nodes << ' ' << q.halo << ' ' << q.window << ' ' << q.halved;
+            for (const Work& v : {q.step, q.scale, q.total()})
+                put(v);
+        };
+        Index next = 0;
+        for (std::size_t i = 0; i < 3; ++i) {
+            if (p.sets()[i] != next)
+                continue;
+            ++next;
+            const auto& set = factors().axis(i);
+            one(set.weight_record);
+            std::cout << ' ' << checksum(set.weights);
+            for (const auto* x : {&set.overlap, &set.kinetic, &set.gaussian}) {
+                std::cout << ' ' << x->records.size();
+                for (const auto& record : x->records)
+                    one(record);
+                std::cout << ' ' << checksum(x->values);
+            }
+            for (const Real& v : set.overlap.values)
+                put(v);
+            const auto& pairs = factors().pairs(i);
+            std::cout << ' ' << pairs.records.size();
+            for (const auto& record : pairs.records) {
+                one(record.sum);
+                put(record.sharp_step);
+                std::cout << ' ' << record.uniform << ' ' << record.local;
+            }
+            std::cout << ' ' << checksum(pairs.values);
+        }
+    }
+
+    // Rows of the interaction, each its action on a unit charge: how many elements are negative,
+    // the smallest and the largest one.
+    void put_signs() const {
+        const Interaction<Real, Work> v(factors());
+        Workspace<Real> workspace(plan());
+        Vector unit(plan().sizes().functions), row(unit.size());
+        const Index rows = count(1, 1 << 20);
+        std::vector<Index> sites;
+        for (Index k = 0; k < rows; ++k)
+            sites.push_back(count(0, unit.size() - 1));
+        Index negative = 0;
+        std::optional<Real> least, most;
+        for (const Index site : sites) {
+            unit(site) = Real(1);
+            v.apply(unit, row, workspace);
+            unit(site) = Real(0);
+            for (Index i = 0; i < row.size(); ++i) {
+                negative += row(i) < 0 ? 1 : 0;
+                least = least ? math::min(*least, row(i)) : row(i);
+                most = most ? math::max(*most, row(i)) : row(i);
+            }
+        }
+        std::cout << "signs " << rows << ' ' << rows * row.size() << ' ' << negative;
+        put(*least);
+        put(*most);
+    }
+
     void put_fock(const Matrix& c) const {
         const ClosedShellFock<Real> fock = closed_shell_fock(factors(), c.view());
         const OccupiedResidual<Real> residual = occupied_residual<Real>(c.view(), fock);
@@ -461,6 +561,10 @@ template <RealScalar Real, RealScalar Work> class Probe {
         } else if (name == "one-body-only") {
             leave_one_body();
             std::cout << name;
+        } else if (name == "used") {
+            put_used();
+        } else if (name == "signs") {
+            put_signs();
         } else if (name == "arrays") {
             std::cout << name;
             put_arrays();
