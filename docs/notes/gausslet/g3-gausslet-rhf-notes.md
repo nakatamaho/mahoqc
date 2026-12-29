@@ -201,3 +201,15 @@ The owner accepted the documents with these nine decisions, all as recommended.
 5. The rule of the solver for a rising energy takes the rounding of the energy into account. The reason is a failure in CI in binary32, where the rounding depends on the kernel of the linear algebra library.
 6. The provenance of G2 and G3 names the sessions without a record that all [required documents](../../../AGENTS.md) were read in full. A later session that has read them compares the finished parts with them.
 7. The CI job with all scalar types gets a limit of four hours in place of three.
+8. The history of the solver keeps its field `noise`, the estimate of the rounding of the energy in each row.
+9. The energy threshold of [`scf`](../../design/scf.md) does not know the size of the energy either. That is a matter for the main line and is not changed here.
+
+<a id="decisions-d"></a>
+**Part D, accepted with its commit** on 2026-12-29, all as recommended:
+
+1. The [plan](../../verification/gausslet-rhf.md#parts) asks part D for verdicts and forms no share before part E. Part D gives the error, its uncertainty, the relaxation and the class of each value; the sum, its gate and the test of the farther weights against the gate belong to E. The plan gets a dated note when E starts.
+2. The sums were formed and told to the owner on 2026-12-29, before E. So this row is not blind in E. That is accepted and [recorded](../../verification/gausslet-rhf.md#d-share).
+3. Part D runs the starts of part B once more, with records that say what they belong to. For E the checker of part B writes this itself.
+4. The tests of G2 that a total needs keep the limits accepted in G2, 30 minutes and 2 GiB.
+5. The probe of G2 reads outside an array for a set with one site on $x$ and several functions. It is corrected, together with marks for the sizes of two more pieces, at the next change of that file, because every change makes its 104 measurements void.
+6. The division into 180 tests and the added checks, some with limits set after numbers had been seen, are accepted.

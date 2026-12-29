@@ -1,6 +1,6 @@
 # Verification of G3: closed-shell Hartree–Fock in the product basis
 
-Plan of 2026-12-28, accepted by the owner the same day ([owner decisions](../notes/gausslet/g3-gausslet-rhf-notes.md#owner-decisions)). Part A is implemented, tested, reviewed and corrected ([record](#part-a-record)); part B is implemented, tested, reviewed and corrected, with a later [list of starts](#be-list) for Be and a later [rule for a rising energy](#b-kernels) by owner decisions ([record](#part-b-record)), the latter reviewed and its tests and texts [corrected](#b-kernels-review), and with [sizes for the longer history of `scf`](#b-history), reviewed and [corrected](#b-history-review); part C, both routes of the reference energies and the Gaussian rows, is implemented, tested, reviewed, and corrected twice ([review](#c-review)); the reviewer accepted the last corrections and the owner the part ([decisions](../notes/gausslet/g3-gausslet-rhf-notes.md#decisions-c), [record](#part-c-record)); nothing of D and E is implemented. Numbers marked *prototype* come from [private programs](../notes/gausslet/g3-gausslet-rhf-notes.md#prototype) and are planning data.
+Plan of 2026-12-28, accepted by the owner the same day ([owner decisions](../notes/gausslet/g3-gausslet-rhf-notes.md#owner-decisions)). Part A is implemented, tested, reviewed and corrected ([record](#part-a-record)); part B is implemented, tested, reviewed and corrected, with a later [list of starts](#be-list) for Be and a later [rule for a rising energy](#b-kernels) by owner decisions ([record](#part-b-record)), the latter reviewed and its tests and texts [corrected](#b-kernels-review), and with [sizes for the longer history of `scf`](#b-history), reviewed and [corrected](#b-history-review); part C, both routes of the reference energies and the Gaussian rows, is implemented, tested, reviewed, and corrected twice ([review](#c-review)); the reviewer accepted the last corrections and the owner the part ([decisions](../notes/gausslet/g3-gausslet-rhf-notes.md#decisions-c), [record](#part-c-record)); part D, the error of the diagonal rule and the relaxation, is implemented, tested, reviewed by AI, corrected twice and accepted by the reviewer ([record](#part-d-record)); nothing of E is implemented. Numbers marked *prototype* come from [private programs](../notes/gausslet/g3-gausslet-rhf-notes.md#prototype) and are planning data.
 [Formulation](../formulation/gausslet/gausslet-rhf.md), [derivations](../derivations/gausslet/gausslet-rhf.md),
 [design](../design/gausslet-rhf.md). The operators are covered by the [record of G2](gausslet-product.md).
 
@@ -825,7 +825,7 @@ He and Be are in binary128; their integrals are tested in binary64 too, where al
 - The limit of 100 iterations was set in the checker after 26 to 44 had been seen, in place of 2000 in the declared interface. A run that does not converge now ends within the time limit of its test.
 - *Tested in addition:* the Gauss orders that the program returns, by the checker's own formula; the energy from the integrals against the energy from the Fock matrix, within $10^{-11}$ hartree (found, all sizes: at most $9\times10^{-15}$; both use the same moments and factors, so this is no independent test of the potential); residual and commutator as for route 1; the matrices in $\eta$ of the equation for the potential must be diagonal within rounding, or the program ends with an error; a run with other sizes that leaves every number as it was fails; the occupied levels of both routes, which are of first order in the residual, with ten times its limit; this check was added for a mutation, after the differences were known; and the orthonormalization in a metric that is not diagonal, the overlap matrix of four 1s functions, within $10^{-12}$.
 
-**Open:** the CI run.
+**CI**, 2026-12-29: the run with this part, the corrected energy rule of part B and the merge of main passed (default tests; the job `full` took 196 minutes of its 240). The job `long` was not started; it runs at the closure of the milestone.
 
 **Runs**, development host with other load, private image, 16 tests at a time; `gausslet-rhf-reference-*` and the test of the boundaries; final code after the [last corrections](#c-review), all four builds started together:
 
@@ -941,3 +941,280 @@ A fault in **one** route only was also put into its records: every energy of rou
 
 <a id="c-reading"></a>
 *Second reading of the published numbers*, 2026-12-29. Pi, GPT 6.3 Astra wrote down the energies, their conditions and the remarks of White (2026) on false states from page images of the papers before it opened the documents that quote them here, and then compared both. All energies, signs, units, distances, tables and pages agree. Four remarks on wording, two minor and two nits, were entered by the orchestrating agent, Claude Opus 5.6: the conditions of the case of Cr2, the meaning of the allowed differences, the kind of the finite-difference value and this record. Not covered: the works that Mitin (2000) quotes were not opened, and the volume and page range of Cinal (2020), which its title page does not show, rest on the earlier comparison with Crossref.
+
+<a id="part-d-record"></a>
+## Part D record
+
+2026-12-29, AI assistance: Pi, Claude Opus 5.6 (implementation). Pi, GPT 6.3 Astra reviewed it and rejected it; Pi, Claude Opus 5.6, the model of the implementer, judged and corrected it in another session ([below](#d-review)). The reviewer checked the corrections and rejected them once more (1 major, 2 minor findings, 1 nit); Pi, Claude Opus 5.6 [corrected](#d-recheck) this in a third session. The reviewer then [accepted](#d-last) the second correction with two changes of wording. No human has reviewed or read it, and the CI has not run it. Test code only: the [open function](../../modules/gausslet_scf/tests/open_function.hpp) with its [probe](../../modules/gausslet_scf/tests/test_open_function.cpp), which prints numbers only, and the [checker](../../tools/symbolic/relax_gausslet.py), which owns the orbitals, the expected values and the limits ([design](../design/gausslet-rhf.md#implementation-d)). The complete integrals, rules, sizes, uncertainty and records are those of [part C of G2](gausslet-product.md#part-c-record), whose probe and checker were not changed; nor were those of part B. No size, limit or rule of the plan was changed.
+
+<a id="d-share"></a>
+**No share is formed here.** This part gives the signed error, $U$, $\varrho_+$ with the decision of the plan whether it may be added, and how the error may be quoted. The sum of the three, the gate of the [promotion table](#rows) and the outcome belong to [part E](#parts), and so does the test that the weights of the farther site exceed the gate; their errors are given below for it. No energy is compared with a reference energy.
+*The sums are not unseen.* The first version of this part formed them for all eight cases, compared them with the gate and printed them, from its first full run on. The implementer saw them, wrote them into this record and told the owner on 2026-12-29, before part E. They were removed by the judgement of the review. So part E cannot present its row of the diagonal rule as blind.
+
+<a id="d-results"></a>
+**Error of the diagonal rule and relaxation**, for the orbitals $C_{\rm d}$ made from S1, the [chosen](#selection) solution of all eight, as in [part B](#b-energies). In mEh, where nothing else is said. $\Delta E_{\rm d}$ is measured, $U$ and $\varrho_+$ are **estimates**. $\varrho_+$ may be added in all eight cases; its limit is 0.04.
+
+| System | $\gamma$ | Coulomb | Exchange | $\Delta E_{\rm d}$ | $U$ | $\varrho_+$ | Quoted as | Weights of the farther site | Of the next site |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| He | 0.28 | $3.61\times10^{-5}$ | $-1.81\times10^{-5}$ | $1.81\times10^{-5}$ | $4.8\times10^{-7}$ | $1.1\times10^{-8}$ | value | −203 | 2.51 |
+| He | 0.35 | $3.22\times10^{-4}$ | $-1.61\times10^{-4}$ | $1.61\times10^{-4}$ | $4.8\times10^{-7}$ | $5.9\times10^{-7}$ | value | −238 | −1.55 |
+| H2, 1.4 bohr | 0.28 | $1.63\times10^{-5}$ | $-8.17\times10^{-6}$ | $8.17\times10^{-6}$ | $2.2\times10^{-7}$ | $6.8\times10^{-9}$ | value | −122 | −1.11 |
+| H2, 1.4 bohr | 0.35 | $1.46\times10^{-4}$ | $-7.32\times10^{-5}$ | $7.32\times10^{-5}$ | $2.0\times10^{-7}$ | $3.4\times10^{-7}$ | value | −142 | −5.43 |
+| Be | 0.28 | $1.03\times10^{-4}$ | $-7.39\times10^{-5}$ | $2.90\times10^{-5}$ | $1.5\times10^{-5}$ | $5.9\times10^{-7}$ | **upper magnitude** | −924 | 26.2 |
+| Be | 0.35 | $9.38\times10^{-4}$ | $-6.42\times10^{-4}$ | $2.96\times10^{-4}$ | $1.3\times10^{-5}$ | $2.3\times10^{-5}$ | value | −1090 | 21.3 |
+| LiH, 3.015 bohr | 0.28 | $5.82\times10^{-5}$ | $-2.77\times10^{-5}$ | $3.05\times10^{-5}$ | $7.5\times10^{-6}$ | $1.9\times10^{-7}$ | value | −719 | 20.4 |
+| LiH, 3.015 bohr | 0.35 | $5.35\times10^{-4}$ | $-2.55\times10^{-4}$ | $2.79\times10^{-4}$ | $6.1\times10^{-6}$ | $7.5\times10^{-6}$ | value | −847 | 16.3 |
+
+None is unresolved. $\varrho_+$ is at most $2.3\times10^{-5}$ mEh, 1700 times below its limit, so no self-consistent calculation with the complete interaction is needed. For Be at 0.28 no value may be quoted, only an estimated upper magnitude: $U+\varrho_+$ is more than half of the error. Most of $U$ there is the estimate of the stored integrals ($1.2\times10^{-5}$ mEh).
+
+- *With wrong weights* the error must differ from the right one by more than $10(U+\varrho_+)$, for the next site and for the farther one. The last two columns show the errors; in magnitude they are at least 1.1 and 122 mEh.
+- *Against planning data.* Errors, sums of squares and the prototype's estimate agree with the [notes](../notes/gausslet/g3-gausslet-rhf-notes.md#relaxation-pilot) within one unit of the last digit given there. Those numbers were known before the runs. They come from the same test code of G2 for the integrals and another program for the open function.
+- *Against the reviewer.* The reviewer formed errors, $U$, $\lVert\delta\rVert$, $\varrho_+$ and quotations again from the raw records with an own program. All agree, but for $\varrho_+$ of He at 0.35: $2.09\times10^{-6}$ mEh there, $5.86\times10^{-7}$ here. The records settle it: the smaller number belongs to $\lambda_1=0.78810$ hartree of He, the larger one to 0.22088, that of Be at 0.28, which the reviewer had put in its place to show that the checker did not notice. It does [now](#d-binding).
+
+*What $\varrho_+$ consists of*, hartree:
+
+| System | $\gamma$ | $\lVert\mathcal R\rVert$ | $u_{\mathcal R}$ | $\lVert\delta\rVert$ | $\lVert\delta_a\rVert$, two orbitals | $\lambda_1$ |
+| --- | --- | --- | --- | --- | --- | --- |
+| He | 0.28 | $1.8\times10^{-8}$ | $1.8\times10^{-8}$ | $1.460\times10^{-6}$ | – | 0.78921 |
+| He | 0.35 | $9.7\times10^{-7}$ | $4.6\times10^{-9}$ | $9.764\times10^{-6}$ | – | 0.78810 |
+| H2 | 0.28 | $1.9\times10^{-8}$ | $1.2\times10^{-8}$ | $8.754\times10^{-7}$ | – | 0.48481 |
+| H2 | 0.35 | $7.5\times10^{-7}$ | $3.1\times10^{-9}$ | $5.666\times10^{-6}$ | – | 0.48596 |
+| Be | 0.28 | $3.8\times10^{-8}$ | $1.3\times10^{-7}$ | $5.520\times10^{-6}$ | $4.76\times10^{-6}$, $2.79\times10^{-6}$ | 0.22088 |
+| Be | 0.35 | $4.4\times10^{-8}$ | $2.9\times10^{-8}$ | $3.543\times10^{-5}$ | $3.11\times10^{-5}$, $1.70\times10^{-5}$ | 0.22239 |
+| LiH | 0.28 | $5.1\times10^{-8}$ | $1.2\times10^{-7}$ | $2.591\times10^{-6}$ | $2.36\times10^{-6}$, $1.07\times10^{-6}$ | 0.15839 |
+| LiH | 0.35 | $3.9\times10^{-8}$ | $2.6\times10^{-8}$ | $1.722\times10^{-5}$ | $1.58\times10^{-5}$, $6.83\times10^{-6}$ | 0.15852 |
+
+$\delta$ decides everywhere; residual and rounding together are at most 12 % of the sum of the three norms (H2 at 0.35). The estimated relaxation is at most 8 % of the error of the rule (Be at 0.35), with the factor of two for $\lambda$.
+
+<a id="d-binding"></a>
+**What the numbers belong to.** A solution, a choice or a measurement of another system, $\gamma$, start, list of starts, program or run is refused.
+
+- *Starts and choice.* The files of part B do not say what they belong to. Its checker was not changed. Instead this part runs all 28 starts and the eight choices once more, with the program and the rules of part B, and keeps a record of each: system, $\gamma$, start and all commands of the solver as the question, the numbers and a digest of the file with the orbitals as the data. The question of the choice has the digests of exactly the starts of the plan, that of the orbitals the digest of the choice. A choice of an escape, which part B leaves without numbers of its own, carries them. All 28 solutions and eight choices have the numbers of part B; the orbital files agree in every byte.
+- *Run of G2.* `elements`, `minimum` and each total write down the run of part C of G2 whose panels and rules they used. A total refuses records that rest on another one.
+- *Terms and settings.* The probe of the open function says what it has used, from the objects that did the work: precision of both types, cuts of amplitudes and pairs, products, amplitudes and outer and inner nodes of each axis, count of the roundings, the pairs $(\mathbf m,\mathbf m')$ of every sum, and each term when it is added, with its exponent, weight and the number of nodes at which it is sharp. The checker forms all of these from the plan and compares. A total needs the terms 0 to 94 exactly once over the parts of a potential.
+  The probe of G2 counts its roundings from the nodes of the rule that has run. The checker forms this count for each rule and system, so an answer by another rule is refused too. The pieces `sizes` and `samples` have no such mark: the probe of G2 does not print one and was not changed. The first enters $U$ through $I^+$, whose terms must exceed those of the measurement, the second is itself the independent evaluation.
+
+<a id="d-reading"></a>
+**What is tested when a record is read.** A record is accepted from the same run and the same programs, for the same question and unchanged since it was written. Then the test that reads it applies the rules of the test that wrote it, by the same function: to the settings, to each number that follows from the plan, and to the relations inside the record.
+
+- *Start:* the summary must be that of the file which the program of part B has written beside the orbitals, and the digest of the orbitals that of their file.
+- *Choice:* a chosen start must have the numbers and the orbitals of its own record. An escape has no other record.
+- *Orbitals:* they are formed again from the file of the chosen solution and must agree in every bit. The curvature must be that of the choice, exactly. The residual must agree with that of the solution within both roundings, its rounding within $2^{-20}$; both must keep their decimal limits. The mean field of the rule must give the Coulomb and exchange energies beside it. These rules stand in one place, for writing and for reading.
+- *Integrals and open vectors:* each answer and its settings by the tests of the program that wrote it. The second contraction with the orbitals is repeated on the assembled potential, for LiH at 0.28 not on each half of its terms. The total compares them with each other, with the samples and with the energies of the solver.
+
+*What this is for.* It guards against mix-ups of genuine files, and against stale and damaged records. It is no protection against forgery: whoever changes measured vectors so that all relations still hold, and signs every record again, is not noticed, and this is not claimed.
+
+*Numbers without a second source.* For these a changed number in a record that is signed again is seen only if it leaves its range, or not at all, unless the calculation is repeated:
+
+| Record | Number | What remains |
+| --- | --- | --- |
+| Choice | smallest curvature; the decision itself; all numbers of an escape | positive, and the solution complete. The curvature then passes unchanged into the orbitals and the total |
+| Orbitals | residual, inside both roundings; its rounding, inside $2^{-20}$ | a residual that is wrong by all of this changes $\varrho_+$ by at most $7.6\times10^{-8}$ mEh (Be at 0.35) or 18 % (LiH at 0.28) |
+| Orbitals | mean field of the rule, the part orthogonal to the orbitals; kinetic energy | the first one [as said below](#d-open); the second is compared with the kinetic form of G2, in the total only |
+| Integrals | estimates of the errors of weights, interaction and action; the two integrals with wrong weights and their charges | the three estimates positive; the integrals with wrong weights only through the condition on the energies formed from them, [as said above](#d-results); the charges, which have a sign, are printed only |
+| Integrals | the results of the coarse rule and of the panels below the limit of the samples; $I^+$ and its terms; moments of the samples | $2^{-40}$ of the scale of each term; $I^+$, enlarged by the factor $1+2^{-20}$, not below the terms of the measurement; positive |
+| Integrals | lost norms, metric, error of the kinetic form, squares of the orbitals | equal in four records of each integral |
+| Open vectors | the part orthogonal to the orbitals | the second run, for He at 0.28 only |
+| All | time and memory | their limits |
+
+No test of this part reads the record of a total. Part E will be the first, and it must not take its numbers without a test: they can be formed again from the other records by the same assembly.
+
+<a id="d-orbitals"></a>
+**The orbitals.** One file for each system and strength: mean with the mirror images in $x$ and $y$, orthogonalized, rounded once; even in every bit. All programs use these numbers, tested by a digest.
+
+| Compared | Largest ratio to the limit | Limit |
+| --- | --- | --- |
+| Change of $\hat F_{\rm d}$ from the energy of the solution with the same arrays | $8.6\times10^{-7}$, at most $3.9\times10^{-14}$ hartree | $c(E_{\rm d})$; belongs to the rest |
+| Residual computed again | 0.49 (He at 0.35, as in part B) | $2\times10^{-6}$ hartree |
+| Its rounding | 0.25 (Be at 0.28) | $5\times10^{-7}$ hartree |
+| Returned residual against that of the returned images | $2.3\times10^{-7}$ | $2(N+2n_o+8)\epsilon$ times the norm of all absolute terms, formed by the checker |
+| Residual against that of the solution | $1.9\times10^{-7}$ | both roundings |
+| Rounding of the energy and of the residual against those of the solution | $3.8\times10^{-9}$ | $2^{-20}$ |
+| Change of the orbitals | $4.4\times10^{-8}$ | $8\lVert\mathcal R\rVert/\lambda_1$, that of the [stages](#selection) |
+| $\lvert C^{\mathsf T}C-1\rvert$ | 0.048 | $2^{-50}$, one rounding of the elements |
+| Energies of the solver against the diagonal integrals of G2: Coulomb, exchange; against the kinetic form of G2; mean field against these energies | 0.056, 0.059; 0.087; 0.027 | $2^{-40}$ of the size, for the kinetic energy that of G2 |
+
+The estimate of the rounding of the residual, $u_{\mathcal R}$, enters $\varrho_+$ as the program of part A gives it. It was formed again by an oracle on the small sets of parts A and B only; here it is tested for its size and against that of the solution. This is an assumption on production and no independent evidence at full size.
+
+<a id="d-open"></a>
+**The open function.** Largest ratio of an error to its limit:
+
+| Check | Ratio | Limit |
+| --- | --- | --- |
+| $\sum_{\mathbf i}c_{\mathbf ia}(\chi_{\mathbf i}f_b\vert cd)$ against $(ab\vert cd)$ from the density of $ab$ and the same potential, all systems | 0.0090 | $2^{-40}$ of $\sum_{\mathbf i}\lvert c_{\mathbf ia}(\chi_{\mathbf i}f_b\vert cd)\rvert$ |
+| $(cd\vert cd)$ against the integral of the same rule by the program of G2, which forms no potential; the sum over the occupied pairs against that of the summed density | $3.2\times10^{-5}$ | $2^{-40}I^+$ |
+| $(ab\vert cd)$ and $(cd\vert ab)$ from two potentials | $5.2\times10^{-5}$ | $2^{-40}$ of the root of both $I^+$ |
+| Every element on the set D of G2 against its four-index panels, 95 terms, cut 80, folded, two orbitals, three potentials | $1.7\times10^{-6}$ | $\theta_1(J_{\max}+\lvert J\rvert)$ of [item 1 of G2](gausslet-product.md#diagonal-share); uncertainty of the panels 0.24 of a quarter |
+| The same for complete arrays on six functions, cut 40 | $3.2\times10^{-6}$ | the same |
+| Default tests: every element on D and on $3\times2\times4$ functions of G, cut 4, a given sum of six terms, against products of the integrals of the axes | 0.017 | $2^{-44}$ of the sums of absolute terms, that of the element plus the largest one |
+| He at 0.28, coarse rule (a) and cut 60: $\lVert\delta-\delta'\rVert$ | 0.010, that is $1.5\times10^{-9}$ of $1.46\times10^{-6}$ hartree | $\frac1{10}\lVert\delta\rVert$ |
+
+The last row is the only one at full size that sees the part of $\delta$ orthogonal to the orbitals, and it holds the mean field of the diagonal rule fixed. That field is compared at full size through its energies only, which see the part along the orbitals. An error in the orthogonal part of one of the two fields can make $\delta$ larger or **smaller**. The evidence against it is that of the small sets: every element of the complete integrals, and the change of the residual by complete matrices in `minimum`.
+
+<a id="d-minimum"></a>
+**The estimate against a local relaxation**, dense program with the complete integrals from panels, 95 terms. The dense program ends at a stationary point of $F$ with a positive smallest curvature. That this is the global minimum is not shown, so $\varrho$ here is the relaxation to this **local** solution, found once as $F_{\rm d}(C)-F_{\rm local}-\Delta E_{\rm d}(C)$ with $\Delta E_{\rm d}$ and $\delta$ from the programs of the measurement, and once as $F(C)-F_{\rm local}$ from the dense energies alone:
+
+| Set | Occupied | $\lVert\mathcal R\rVert$, hartree | $\lVert\delta\rVert$, hartree | $\Delta E_{\rm d}$, mEh | $\varrho$, mEh: with $\Delta E_{\rm d}$; dense energies | Second order with $\mathcal H$ of $F$, mEh | $\varrho_+$, mEh | $\varrho/\varrho_+$ |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| D, 18 functions, converged | 1 | $6\times10^{-11}$ | 0.170 | −250 | 0.0268556; 0.0268555878 | 0.0268555915 | 0.1646 | 0.16 |
+| D, after the first update | 1 | 338 | 0.556 | −116 | $1.15949\times10^5$; the same | $1.20197\times10^5$ | $7.10\times10^5$ | 0.16 |
+| $2\times1\times3$ functions, converged | 2 | $2\times10^{-9}$ | 0.369 | 9128 | 0.187481; 0.187481463 | 0.187481433 | 0.756 | 0.25 |
+
+- $0\le\varrho\le\varrho_+$ holds in all three, both ways. These sets are tiny boxes with errors of the rule of hundreds and thousands of mEh; they test the formula and the programs, and say little on the size of $\varrho/\varrho_+$ in full systems.
+- *Own checks.* Both values of $\varrho$ against $2(\mathcal R+\delta)\cdot\mathcal H^{-1}(\mathcal R+\delta)$ with the matrix $\mathcal H$ of $F$ at $C$, before $\frac12\lambda_1$ takes its place. The limit is $2^{-16}$ of this **model** for the converged solutions and a sixteenth after a single update. The first value has the allowance of the programs in addition, which is 0.62 % of the model for D and 0.53 % for two orbitals and hides everything smaller; after one update it is negligible. The second value has no allowance. Its largest differences are $1.4\times10^{-7}$ and $1.6\times10^{-7}$ of the model for the converged solutions and 3.5 % after one update.
+- The smallest curvatures of $F_{\rm d}$ at $C$ and of $F$ at its local solution are 704.27 and 704.57 hartree with one orbital, 720.9 and 716.0 with two. That $\frac12\lambda_1$ of $F_{\rm d}$ is below that of $F$ for the four systems stays an assumption.
+- *Two orbitals.* On D two orbitals would leave one of two equal levels empty. The plan names D only; the case on $2\times1\times3$ functions was added. From s functions the solver ends at a saddle point of $F_{\rm d}$ there (smallest curvature −713 hartree), so this case starts from random vectors.
+
+<a id="d-tests"></a>
+**Tests.** `gausslet-rhf-diagonal-`, 180 in all, five of them by default:
+
+| Test | Content | Registered |
+| --- | --- | --- |
+| `begin` | starts a run, as in G2 | fixture of all |
+| `registered` | the list that CMake has generated, against an own one: every group once with its own command, all eight totals, for each of them every producer in the closure of its fixtures, those of G2 included; kind, time limit, threads. A group counts only together with the program that runs it, because `begin`, `rules` and others exist in G2 too. The same rules refuse ten lists with one fault, among them those without `begin`, `rules` or `small` of G2 | default |
+| `rules` | $\varrho_+$, its use, $\delta_a$ for two orbitals in fractions, the representative, quotations for 16 cases with one and two orbitals each, decimal limits, records, transplanted starts and choices, an escape, another summary beside a start; the record of the orbitals with one change and signed again, 20 faults, among them those of the recheck in curvature, residual and rounding; and the **complete assembly** of `total` on made-up evidence for three systems, whose results are formed in another way, with 14 or 16 faults in the evidence for each | default |
+| `small-d`, `small-g` | the open function, pairs beyond a shorter cut, five terms divided in three and in two, 24 changed answers and eight other questions, refusals of the probe | default |
+| `elements`, `minimum-1`, `minimum-2` | [above](#d-open); they read the panels of G2 | `long` |
+| `start-SYSTEM-GAMMA-START`, `choice-SYSTEM-GAMMA` | the starts and the choice, 28 and 8 tests | `long` |
+| `orbitals-SYSTEM-GAMMA` | the representative, 8 tests | `long` |
+| `share-SYSTEM-GAMMA-INTEGRAL-` with `steps`, `coarse`, `panels`, `sizes`, `samples` | the integrals of [`GPB-EQ-009`](../formulation/gausslet/product-basis.md#gpb-eq-009), 100 tests | `long` |
+| `open-SYSTEM-GAMMA-PRODUCT-fine-PART`, `open-he-028-00-coarse-0` | one potential each, for LiH at 0.28 one half of the terms, 20 tests | `long` |
+| `total-SYSTEM-GAMMA` | all identities, relaxation, quotation, 8 tests; its record has the results for part E | `long` |
+
+`long` means Release with binary128 and without sanitizers, as in part C of G2; these tests run on the development host only. A total needs the records of all its tests, of `registered`, `rules`, `small`, `elements` and `minimum`, and those of G2 for rules, small sets, nodes and samples of the system. The latter are read by the program of G2. Every comparison is counted, and the number that is demanded comes from the dimensions. The old record of a test goes first, before any file is read, so also a failure at the start leaves none. A missing, changed or foreign record makes the total *unresolved* (status 3), a failed check is a fault (status 1).
+
+*Which numbers are compared with decimal limits.* The limits 0.04 mEh for $\varrho_+$, $2\times10^{-6}$ hartree for the residual and $5\times10^{-7}$ for its rounding are fractions, and the computed numbers are compared exactly. For $\varrho_+$ these are the four numbers of the last table and not the rounded estimate: $4(\lVert\mathcal R\rVert+u_{\mathcal R}+\lVert\delta\rVert)^2\le4\times10^{-5}\lambda_1$. For the quotation they are $\Delta E_{\rm d}$ and $U+\varrho_+$ with the 170 bits of the checker. The threshold that the solver gets is another matter: it is the binary64 number next to $10^{-6}$, $4.5\times10^{-23}$ below it, and the [stages](#selection) of part B use the same one.
+
+<a id="d-readings"></a>
+**Readings and additions**, where the plan is silent or not clear:
+
+- *Verdict.* The [parts](#parts) ask this part for the verdicts of the four systems and also say that no share is formed before E. The strict reading is used, [above](#d-share).
+- *Five processes for each integral*, not three. In the cost pilot rule (a) in both sizes with the diagonal rule took 878 s for LiH at 0.28, next to 15 others, without the time of the checker; in the first full run the sum of absolute terms with the independent evaluation took 1001 s. The plan admits 900 s and asks for a division. Both are divided now, for all systems. Sizes and rules are the same.
+- *Two processes for each potential of LiH at 0.28*, every second term of the sum in one, as the plan foresees: one process took 893 to 960 s in the second full run. The total adds the open vectors.
+- *$\lVert\mathcal R\rVert$ and $u_{\mathcal R}$ in $\varrho_+$* are those of $C_{\rm d}$, $\lambda_1$ that of the chosen solution at the point.
+- *$(ab\vert cd)$ of the same rule* comes from the density of $ab$ and the potential of $cd$ in the same process; for $ab=cd$ also from the program of G2.
+- *Coarse run:* rule (a), coarse, for both sides of the difference in one step: potential and cut change together, as the plan says. It is demanded for He at 0.28 by name, its arrays must be smaller than those of the first run by the words of both answers, and its numbers must differ.
+- *The mean field* $2Jc_a-Kc_a$ of the diagonal rule is compared in `total` with the energies of the solver, because $\delta$ rests on it.
+- *$F$ in the small set* has the panels of G2, the stored sum and the one-body matrix of production.
+- The total prints no comparison of the self-repulsion with $\frac58Z$, which G2 has for one-electron orbitals.
+
+<a id="d-seen"></a>
+**What was seen before a rule was made**, all on 2026-12-29. None of these rules is one of the plan, and none decides a number of the first two tables.
+
+1. *Before the work:* the errors and the relaxation of all systems from the [prototype](../notes/gausslet/g3-gausslet-rhf-notes.md#relaxation-pilot).
+2. *Cost pilot,* 09:40 to 10:18: the complete integrals of Be, LiH and of He at 0.35. No difference was formed.
+3. *10:30:* He at 0.35 was evaluated once by hand, before any full run, with the numbers of today.
+4. *`small`:* the limit was the sum of absolute terms of each element. A ratio of 0.42 was seen, and that of the largest element was added.
+5. *`minimum`:* the start from random vectors for two orbitals, after the saddle point had been seen.
+6. *First full run,* 11:06 to 11:58, 120 tests: all results, and the sums that are no longer formed. The limit for the second order was a sixteenth in all cases.
+7. *A second run* was started at 12:07 and stopped by the implementer after eight minutes. 64 tests had passed and none had failed. A mutation had shown that a sixteenth is too loose for converged solutions, whose measured difference was known, $2\times10^{-7}$ of the relaxation. The limit became 1/1024.
+8. *Third run,* 12:16 to 13:59, 212 tests, with 1/1024. After it the limit became $2^{-16}$, and the open functions of LiH at 0.28 were divided.
+9. *Fourth run,* 14:18 to 15:04, 144 tests. Results of the measurement as in all runs before, in all printed digits; only the ratios to limits that had changed are others ($1.9\times10^{-5}$ to $2.2\times10^{-5}$ for the second order).
+10. *Review and corrections,* from 15:10, with all these numbers known. New with a limit: the second value of $\varrho$, with the limits of the first one, which were fixed before its differences were seen; returned residual against an own count of roundings; residual against that of the solution (the sum of both roundings) and the two ratios of the roundings ($2^{-20}$). Two new checks of what an answer says of itself allow a range: the ends of the nodes, multiplied by the number of nodes for each unit, may differ from the whole numbers by $2^{-40}$; the number of sharp nodes of a term may lie between the counts for a switch at $1-10^{-10}$ and at $1+10^{-10}$ of its place. The other new checks demand equality.
+11. *Recheck and second correction,* from 17:10, with all these numbers known. No new limit: the comparisons of the orbitals are made on reading too, with the limits they had. New are three demands of equality, the orbitals formed again, the summary of a start against its file and the names of the programs in the list of the tests.
+
+**Cost.** GCC Release, 16 tests at a time, one thread each, host with other load. Times of the last full run, with the final code, in s, for $\gamma=0.28$ and 0.35. Where a system has several starts, integrals or potentials, the longest.
+
+| Test | He | H2 | Be | LiH | Most memory, GiB |
+| --- | --- | --- | --- | --- | --- |
+| `start` | 31; 26 | 72; 59 | 77; 41 | 130; 82 | 0.18 |
+| `choice` | 42; 26 | 101; 54 | 83; 42 | 149; 70 | 0.36 |
+| `orbitals` | 36; 23 | 66; 53 | 48; 27 | 94; 67 | 1.25 |
+| `share`, `steps` | 274; 211 | 410; 313 | 337; 240 | 518; 401 | 1.05 |
+| `share`, `coarse` | 219; 152 | 276; 206 | 286; 195 | 382; 300 | 1.00 |
+| `share`, `panels` | 320; 244 | 541; 439 | 387; 276 | 671; 531 | 1.00 |
+| `share`, `sizes` | 218; 156 | 291; 206 | 299; 193 | 390; 275 | 1.09 |
+| `share`, `samples` | 147; 91 | 243; 144 | 229; 118 | 403; 212 | 0.71 |
+| `open`, fine | 297; 213 | 429; 309 | 450; 289 | 467 (half of the terms); 417 | **1.44** |
+| `open`, coarse | 156 | – | – | – | 0.51 |
+| `total` | 8; 3 | 5; 3 | 16; 10 | 30; 8 | 0.59 |
+
+`elements` takes 290 s, `minimum` 504 and 474 s, below 0.25 GiB; the default tests at most 4.3 s, with sanitizers at most 10.4 s, in separate runs of the default tests after the second correction (5.3 s in the full run, next to others). All are within the admission of 900 s, or 15 s, and 1.5 GiB. With more load on the host LiH took up to half as long again: `panels` 865 s in the third run of the first version. The memory is not one measurement: it is the peak of the checker plus that of its largest child, as Linux reports them, which need not occur at the same time. So it is an upper value of the use, with the allocator's own part. The largest, `open` for LiH at 0.28, was 1.49 GiB in the first version; the checker forms the contraction without lists of all products now and gives the words of an answer back earlier. With the second correction, which reads the file of the solution once more, it needs 0.01 GiB more, and the tests of `share` about 0.1 GiB more.
+*Admission.* These numbers hold for the tests of this part. The totals also need tests of G2, whose `panels` and `sample` have four processes each and took up to 1440 s in the run with all fixtures; they keep the limits that were accepted with part C of G2 (30 minutes, 2 GiB). `-j16` starts 16 tests as long as there are so many. It is no proof that every test had 15 neighbors: at the end of a run fewer are left. The tests that a run withholds are those above 1740 s or 2 GiB, the limits of G2, not those above the admission.
+
+**Mutations.** 247 faults with the final code: 199 of programs, checker and list of tests, on scratch copies with GCC Release, and 48 in real records of the full run before the second correction, changed and signed again and read by `total`. Among them are those of the plan for this part, those of the reviewer in both rounds, and those of the implementer whose code still exists.
+
+| Fault | Failed check |
+| --- | --- |
+| *Of the plan:* $\lVert\delta\rVert$ in place of its square; without the residual; without the projector | made-up numbers; on D the change of the residual or $\varrho/\varrho_+$ too |
+| *Of the review, in the complete assembly:* without $u_{\mathcal R}$, without $\mathcal R$, with $\lVert\delta\rVert^2$; and without $\delta$, with that of one orbital, twice the curvature, an energy in place of $u_{\mathcal R}$, no mean field of the rule, one potential for all, the coarse one for the fine one, one of two parts, a run of the quadrature lost or in another place, another $I^+$, identities, samples, digest, contraction or comparison of the mean field left out | assembly on made-up evidence, all |
+| *Of the review, in the evidence:* second half of the terms made from the first; fine rule under the question of the coarse one; second run of He dropped or for another $\gamma$ | terms of the sum; sizes of an axis; parts and evidence of the total |
+| *Of the review, in the list of tests:* total missing; one half twice; a half without its fixture; and no coarse run, choice, start or rules of G2 not needed, no `begin`, other records, time limit, threads | `registered` |
+| *Of the recheck, orbitals:* one of the tests of curvature, residual, rounding, orbitals, mean field or signs left out, made against itself, or with a wider or narrower limit; reading without these rules; question without the choice | record of the orbitals with one change; orbitals of another choice |
+| *Of the recheck, list of tests:* `begin`, `rules` or `small` of G2 missing, without its fixture or with another group; groups without their programs, or not demanded | `registered` |
+| *Choice:* escape without its numbers; key without starts or system; file, numbers or curvature not tested; files or summaries of starts not tested | transplanted records; another summary |
+| *Probe:* one more node in either variable, other cutoff, switch, cut of amplitudes or pairs, in the density or the last sum only; weight of the next term; a term named wrongly | what the answer says of itself |
+| *Answers:* any of these words not read; a time twice or negative; words after the end | changed answers |
+| *Limits:* binary numbers in place of fractions; the rounded estimate; a rounded ratio | numbers next to the limits |
+| *Records:* the old one kept after a failure at the start, or an old run; data not demanded, parts not tested | made-up records |
+| *Numbers of the orbitals:* rounding of the energy in place of that of the residual; exchanged names; twice the curvature; returned norm wrong by $2^{-14}$ | against those of the solution |
+| Estimate without $u_{\mathcal R}$, without $\delta$, with the whole $\lambda_1$, with a sum of squares; a negative part accepted | made-up numbers |
+| $\delta$: Coulomb once, sign of the exchange, wrong orbital in either, opposite sign, projector on the first orbital only, norm of the first vector only | $\delta_a$ in fractions; norm |
+| Limit of $\varrho_+$ ten times larger, a binary number, or not tested; quotation without $\varrho_+$ or without $U$; wrong weights or common orbitals not tested | made-up numbers |
+| Representative: not even in $x$ or $y$, a sum for the mean, not orthogonal, copies left out of the norm; parity in $y$ or off-diagonal defect not tested | mirror images; space, first vector and orthonormality |
+| Orbitals of the file: not averaged; disturbed by $2^{-8}$ or $2^{-18}$ on every seventh site; read from a wrong place | even; change of the orbitals; residual |
+| *Potential:* weight lost, $P^x$ on both axes, last block left out, range of $z$ too short at either end, density from the wrong slice, blocks not added up, last term lost, wrong part of the terms or all of them, $y$ not folded, density of another product | every element, `small`; a refusal of `linalg`; terms |
+| *Sum over $\mathbf m'$:* factor $e^{-\lvert\mathbf m-\mathbf m'\rvert^2/(4\rho_s^2)}$ missing or without $z$; one half space in $x$, $y$ or $z$; wrong parity; shifted row; odd in place of even potential; last pair at the cut lost | every element, `small`; count of the pairs |
+| *To the functions:* $m$ and $-m$ not added, $m=0$ twice, amplitudes of another axis, another orbital; copies of the folded density lost | every element; contraction with an orbital |
+| Folding of axes that are not even; orbitals kept over a new plan or sum | refusals |
+| Small elements of sharp factors skipped | every element |
+| *Only for large arrays:* factor $1+2^{-26}$ in the potential; elements far from the diagonal of $P^z$ skipped | `elements`; `small` passes |
+| *`minimum`:* a sixteenth of the estimate, estimate without the residual, wrong sign of the error, wrong mean field of the complete interaction, curvature or exchange wrong in the second order, measured error in the second value | $\varrho/\varrho_+$; sign of the relaxation; change of the residual; second order |
+| *Real records:* choice of Be, or of the other $\gamma$, or the curvature of Be for He; S2 for S1; a start missing; panels of another run of G2; fine answer as the coarse one; rule (b) as the coarse one; first half of the terms twice | *unresolved*, each by its own reason |
+| *Real records:* open vectors, or vectors and integrals together, wrong by $2^{-36}$; energies or diagonal value wrong by $2^{-36}$; coarse run wrong by $2^{-17}$; mean field of the diagonal rule wrong by $2^{-20}$ or $2^{-6}$ on one site; residual, rounding or curvature out of range, halved, of another system or $\gamma$, the curvature wrong by $2^{-90}$ of it, the rounding by $2^{-19}$; another summary beside a start; any record missing, or a test of 1741 s | contraction; integral of G2; energies of the solver; second run; mean field against the energies; *unresolved* |
+
+*Two changes of real records pass,* as [listed](#d-reading): the residual of He at 0.28 halved, which is less than its roundings ($\varrho_+$ changes by 1.2 %), and half the estimate of the error of the action.
+*Not caught,* two, both equivalent: the two amplitudes of a pair exchanged in $z$ in the sum over $\mathbf m'$, because both signs of the difference occur; and system, $\gamma$ and start left out of the question of a start, because the name of the test, which has them, is a part of every record. The last exchange term left out of the matrix of the second order, which the first version did not see, is caught by the difference of the dense energies, 122 times its limit.
+*Found by mutations and corrected in the tests:* by the implementer, the parity in $y$ of the representative was tested only on elements that also break that in $x$; the defect only where the diagonal decides; the parts of a record not at all; $P^x$ in place of $P^y$ was invisible on D alone; the last pairs at the cut were invisible for the default cut, because no pair reached it; orbitals kept over a new plan of the same size; a wrong mean field of the diagonal rule at full size only made $\varrho_+$ larger. In the corrections: the rounding of the energy in place of that of the residual; the digest of the orbitals and the samples in the assembly; the file of a start; the exact comparison beyond 180 bits; the sizes of the plan themselves.
+
+<a id="d-review"></a>
+**Review and judgement**, 2026-12-29. Pi, GPT 6.3 Astra reviewed the first version and rejected it: four major findings, eight minor ones and one nit. None is against a number of the measurement; the one number that differed is settled [above](#d-results). Pi, Claude Opus 5.6 judged them in another session. Twelve were accepted and corrected, one is deferred:
+
+- *Major, share:* the sum and the gate were formed here against the order of the plan. They are [gone](#d-share).
+- *Major, binding:* the curvature of Be put in the place of that of He passed. See [above](#d-binding).
+- *Major, settings:* an answer did not say which terms and sizes it came from; a fine run passed as the coarse one, a dropped second run was not missed, half of the terms twice was not seen by `small`, and comparisons were counted by the loop that made them.
+- *Major, assembly:* `total` was tested through its helpers only; three faults in its last lines passed everything.
+- *Minor:* fields given twice or negative; decimal limits as binary numbers, and a tolerance taken from the number under test; an old record left after a failure at the start; statements on the one-sided effect of errors and on the minimum; what was seen before rules were made; tests of the list of tests; admission of the tests of G2.
+- *Nit:* 1.49 for $1.4954\times10^{-5}$ mEh, and two inexact statements of the design.
+- *Deferred:* the probe of G2 reads outside an array for a set with one site on $x$ and several functions (below). A correction makes the 104 measurements of part C of G2 void. No registered test has such a set. The owner [decided](../notes/gausslet/g3-gausslet-rhf-notes.md#decisions-d) to correct it at the next change of that file.
+
+The same kinds of fault were then looked for in the rest. Found and corrected: the answers of G2 were not tested for the rule that had run; `minimum` and the identities counted their own loops; the numbers in the record of the orbitals were tested before they were put together.
+All physical numbers of the full run with these corrections are those of the first version, in every bit: 28 solutions with their orbitals and numbers, eight choices, the eight files of orbitals, all answers of the 100 tests of `share` but for the times, and all open vectors and integrals of the 20 tests of `open`.
+
+<a id="d-recheck"></a>
+*Recheck and second correction,* the same day. Pi, GPT 6.3 Astra looked at the corrections and rejected them again, with no finding against a number: it formed the results of He at 0.35 and Be at 0.28 again from the records and confirmed that $5.86\times10^{-7}$ mEh is right [above](#d-results). Pi, Claude Opus 5.6 judged in a third session; all four findings were accepted.
+
+- *Major:* the curvature, the residual or its rounding could be changed in the record of the orbitals, signed again, and the total took them. The comparisons with the solution were made by the test that writes the record and not when it was read. Both use one function now ([what is tested](#d-reading)), and the three faults are permanent cases of `rules`. In the search for the same fault elsewhere two more were found and corrected: the orbitals were tested for symmetry and orthonormality only, and the summary of a start had no second source.
+- *Minor:* the tests `begin` and `rules` of G2 could be missing in the list of the tests, because this part has groups of the same names.
+- *Minor, nit:* the sentence on the kinds of comparison [above](#d-seen), one file for each system "and strength", and the source of the short times.
+
+The changed checker read a copy of all records of that full run, in which only the digest of the programs was replaced: all eight totals passed with the same data in every bit. The two starts and the choice of He at 0.35, all eight records of orbitals and two of the largest open functions were made again, with the same data.
+
+<a id="d-last"></a>
+*Last look,* the same day. Pi, GPT 6.3 Astra repeated its counterexamples with new mutants of its own, read all eight totals from a copy of the genuine records with the same data, and accepted the second correction with two changes of wording in the section on [reading](#d-reading), one minor and one nit. The orchestrating agent, Claude Opus 5.6, entered them.
+
+**Failures on the way.**
+
+- The first probe needed 1.62 GiB for LiH: an assignment of `{}` does not free the memory of a vector.
+- The checker with the open vectors of LiH as single words brought its test to 1.55 GiB; each column is one line of text now.
+- The probe of G2 reads outside an array if $x$ has one site and there are several functions: the neighbor for the wrong weights does not exist. Seen as a refusal ("Result is not finite") in a first version of `minimum-2`, whose set has two sites on $x$ now; the reviewer saw the assertion of the build with sanitizers. The probe was not changed.
+- Tests of LiH at 0.28 took longer than the admission of 900 s in full runs, `sizes` with the samples up to 1001 s and `open` up to 960 s. They were divided, see above.
+- Two orbitals on D: the dense program with complete integrals oscillated between two densities, see above.
+- *In the corrections:* `rules` took 31 s with sanitizers, above the admission of 15 s for a default test, because each made-up record formed the digest of all programs; it uses one small file now, and the refusals moved there from `small-g`. A first attempt at the final run was stopped by the judge after two minutes, 28 tests passed and none failed, to add the comparison of the mean field to `orbitals`.
+- *In the second correction:* mutations showed that three of the new cases were too coarse. Orbitals with the other sign are also refused by the change of the orbitals; a negative residual by its distance from that of the solution; another choice by its curvature. Orbitals of a solution that is nearly the same, a residual as small as its rounding and a choice that differs in its energy only were added.
+
+**Runs**, private image, low priority, one run of CTest in a build.
+
+| Build | Tests | Time, s |
+| --- | --- | --- |
+| *First version:* GCC Release, binary128, `long`, with all fixtures: 28 starts and 8 choices of part B, 34 tests of part C of G2, line data | 212 of 212 | 6184 |
+| the same, its last code, on the records of that run | 144 of 144 | 2710 |
+| *Corrected version:* GCC Release, binary128, `long`, on the records of G2 of the first run, whose programs, checker and inputs have not changed | 181 of 181, 180 of this part and the boundaries | 2843 |
+| *Second correction, default tests:* GCC Debug with sanitizers, all types | 7 of 7, 5 of this part, at most 10.4 s | 14 |
+| the same, GCC Debug; Clang Release; GCC Release | 7 of 7 each, 5 of this part, at most 3.8, 3.4 and 4.3 s | 18; 18; 6 |
+| *Final code:* GCC Release, binary128, `long`, on the same records of G2, by the orchestrating agent | 181 of 181, 180 of this part and the boundaries | 2818 |
+
+About 48600 comparisons with a numerical limit were made and counted in the last full run. The tests of part B itself were not run again: their code has not changed, and this part no longer reads their files. After the run of the corrected version one declaration in the probe got its type written out (`Index` for `auto`); object file and program are the same in every byte, and the totals were repeated on the records with the program built from the final source.
+The full run was repeated by the orchestrating agent with the final code, after the second correction. All 179 records of this part agree with those of the run before in every bit, but for the times that the answers contain.
+
+*Not covered:* nuclei off the sites; other banks; the change of $\Delta E_{\rm d}$ and $\varrho_+$ with a finer sum; $\mathcal H$ of the complete interaction for full systems; elements of $\delta$ against another program at full size, but for the second run of He; settings of the pieces `sizes` and `samples`; kernels of OpenBLAS other than that of the host for the measurements (the default tests also pass with those of Nehalem, Sandybridge and Haswell, after the second correction too).

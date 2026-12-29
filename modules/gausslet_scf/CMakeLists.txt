@@ -17,6 +17,13 @@ target_include_directories(test_gausslet_scf PRIVATE ${CMAKE_SOURCE_DIR}/modules
                                                      ${CMAKE_SOURCE_DIR}/modules/gausslet_product/tests)
 target_link_libraries(test_gausslet_scf PRIVATE mahoqc::gausslet_scf mahoqc_warnings)
 
+# Complete integrals with one open function (part D), with the test code for the complete integrals
+# of the product basis.
+add_executable(test_gausslet_open tests/test_open_function.cpp)
+target_include_directories(test_gausslet_open PRIVATE ${CMAKE_SOURCE_DIR}/modules/gausslet/tests
+                                                      ${CMAKE_SOURCE_DIR}/modules/gausslet_product/tests)
+target_link_libraries(test_gausslet_open PRIVATE mahoqc::gausslet_product mahoqc_warnings)
+
 # Reference energies of the physical problem (part C): route 1 (charges inside a surface) and
 # route 2 (projection of the potential). Nothing of the gausslet line, no common numerical code.
 foreach(route charges projection)

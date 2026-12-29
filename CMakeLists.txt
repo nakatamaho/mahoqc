@@ -709,13 +709,15 @@ if(Python3_Interpreter_FOUND)
                 string(REPLACE "0." "0" size ${strength})
                 set(fixture gausslet_share_${label}_${size})
                 add_gausslet_complete_test(nodes-${label}-${size} nodes:${system}:${strength} 1)
+                # Those of G3 need nodes and samples, but not the integrals.
+                set(rules gausslet_complete_rules_${label}_${size})
                 set_tests_properties(gausslet-complete-nodes-${label}-${size} PROPERTIES
-                                     FIXTURES_SETUP ${fixture})
+                                     FIXTURES_SETUP "${fixture};${rules}")
                 foreach(axis ${axes})
                     set(name sample-${label}-${size}-${axis})
                     add_gausslet_complete_test(${name} sample:${system}:${strength}:${axis} 4)
                     set_tests_properties(gausslet-complete-${name} PROPERTIES
-                                         FIXTURES_SETUP ${fixture} COST 500)
+                                         FIXTURES_SETUP "${fixture};${rules}" COST 500)
                 endforeach()
                 # Each integral by the two rules, with the sum of absolute terms and the samples
                 # of the density as a third piece. The test of the total joins them.
@@ -941,6 +943,123 @@ if(Python3_Interpreter_FOUND)
         add_gausslet_rhf_test(long 53 solver-repeat repeat)
         set_tests_properties(gausslet-rhf-53-solver-repeat PROPERTIES PROCESSORS 4 FIXTURES_REQUIRED
                              "gausslet_line_53;gausslet_rhf_h2_035_choice")
+    endif()
+    # The error of the diagonal rule and the relaxation for the orbitals of part B (part D), with
+    # the programs of part C of G2. The measurements need binary128 and a Release build, as there.
+    # They take the evidence for the rules from the records of G2. The starts of part B and the
+    # choice are made again here by its program, so that they have records of the same run, which
+    # `begin` starts. `registered` compares the generated list of these tests with an own one.
+    function(add_gausslet_diagonal_test name group)
+        set(wide 53)
+        if(MAHOQC_ENABLE_BINARY128)
+            set(wide 113)
+        endif()
+        set(name gausslet-rhf-diagonal-${name})
+        add_test(NAME ${name} COMMAND Python3::Interpreter
+                 ${CMAKE_SOURCE_DIR}/tools/symbolic/relax_gausslet.py
+                 $<TARGET_FILE:test_gausslet_complete> --open $<TARGET_FILE:test_gausslet_open>
+                 --scf $<TARGET_FILE:test_gausslet_scf>
+                 --line ${CMAKE_BINARY_DIR}/gausslet-line-53.txt
+                 --stored ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/pair_panels.json
+                 --records ${CMAKE_BINARY_DIR}/gausslet-diagonal
+                 --previous ${CMAKE_BINARY_DIR}/gausslet-complete
+                 --build ${CMAKE_BINARY_DIR} --wide ${wide} --group ${group})
+        set(fixtures gausslet_line_53)
+        if(NOT group STREQUAL begin)
+            list(APPEND fixtures gausslet_diagonal_run)
+        endif()
+        set_tests_properties(${name} PROPERTIES ENVIRONMENT OPENBLAS_NUM_THREADS=1
+                             FIXTURES_REQUIRED "${fixtures}")
+        if(MAHOQC_ENABLE_SANITIZERS) # as for the product basis
+            set_property(TEST ${name} APPEND PROPERTY ENVIRONMENT ASAN_OPTIONS=malloc_context_size=1)
+        endif()
+        if(NOT group MATCHES "^(begin|registered|rules|small:[DG])$")
+            set_tests_properties(${name} PROPERTIES LABELS long TIMEOUT 1800)
+        endif()
+        foreach(property ${ARGN}) # NAME=VALUE
+            string(REPLACE "=" ";" property ${property})
+            set_property(TEST ${name} APPEND PROPERTY ${property})
+        endforeach()
+    endfunction()
+    add_gausslet_diagonal_test(begin begin FIXTURES_SETUP=gausslet_diagonal_run)
+    add_gausslet_diagonal_test(registered registered FIXTURES_SETUP=gausslet_diagonal_checks)
+    add_gausslet_diagonal_test(rules rules FIXTURES_SETUP=gausslet_diagonal_checks)
+    add_gausslet_diagonal_test(small-d small:D FIXTURES_SETUP=gausslet_diagonal_checks)
+    add_gausslet_diagonal_test(small-g small:G FIXTURES_SETUP=gausslet_diagonal_checks)
+    if(MAHOQC_ENABLE_LONG_TESTS AND MAHOQC_ENABLE_BINARY128 AND NOT MAHOQC_ENABLE_SANITIZERS AND
+       CMAKE_BUILD_TYPE STREQUAL Release)
+        # The set of 18 functions against the panels of G2, and the minimum for 1 and 2 orbitals.
+        foreach(group elements minimum:1 minimum:2)
+            string(REPLACE ":" "-" name ${group})
+            add_gausslet_diagonal_test(${name} ${group} COST=400
+                                       FIXTURES_SETUP=gausslet_diagonal_checks
+                                       FIXTURES_REQUIRED=gausslet_complete_checks)
+        endforeach()
+        foreach(system He H2 Be LiH)
+            string(TOLOWER ${system} label)
+            set(integrals sum)
+            set(products 00)
+            set(starts S1 S2)
+            if(system MATCHES Be|LiH)
+                set(integrals sum 00 01 11)
+                set(products 00 01 11)
+            endif()
+            if(system STREQUAL Be)
+                list(APPEND starts S3.5 S3.6 S3.7 S3.8 S3.9)
+            elseif(system STREQUAL LiH)
+                list(APPEND starts S3)
+            endif()
+            foreach(strength 0.28 0.35)
+                string(REPLACE "0." "0" size ${strength})
+                set(orbitals gausslet_diagonal_orbitals_${label}_${size})
+                set(records gausslet_diagonal_${label}_${size})
+                set(solutions gausslet_diagonal_starts_${label}_${size})
+                foreach(start ${starts})
+                    string(TOLOWER ${start} number)
+                    string(REPLACE "." "-" number ${number})
+                    add_gausslet_diagonal_test(start-${label}-${size}-${number}
+                                               start:${system}:${strength}:${start} COST=2000
+                                               FIXTURES_SETUP=${solutions})
+                endforeach()
+                add_gausslet_diagonal_test(choice-${label}-${size} choice:${system}:${strength}
+                                           COST=2000 FIXTURES_REQUIRED=${solutions}
+                                           FIXTURES_SETUP=${orbitals}_choice)
+                add_gausslet_diagonal_test(orbitals-${label}-${size} orbitals:${system}:${strength}
+                                           COST=2000 FIXTURES_REQUIRED=${solutions}
+                                           FIXTURES_REQUIRED=${orbitals}_choice
+                                           FIXTURES_SETUP=${orbitals})
+                foreach(integral ${integrals})
+                    foreach(piece steps coarse panels sizes samples)
+                        add_gausslet_diagonal_test(
+                            share-${label}-${size}-${integral}-${piece}
+                            share:${system}:${strength}:${integral}:${piece} COST=1000
+                            FIXTURES_REQUIRED=${orbitals} FIXTURES_SETUP=${records})
+                    endforeach()
+                endforeach()
+                set(runs)
+                foreach(product ${products})
+                    list(APPEND runs ${product}:fine:0)
+                    if(system STREQUAL LiH AND strength STREQUAL 0.28) # half of the terms each
+                        list(APPEND runs ${product}:fine:1)
+                    endif()
+                endforeach()
+                if(system STREQUAL He AND strength STREQUAL 0.28)
+                    list(APPEND runs 00:coarse:0)
+                endif()
+                foreach(run ${runs})
+                    string(REPLACE ":" "-" name open-${label}-${size}-${run})
+                    add_gausslet_diagonal_test(${name} open:${system}:${strength}:${run} COST=1000
+                                               FIXTURES_REQUIRED=${orbitals}
+                                               FIXTURES_SETUP=${records})
+                endforeach()
+                add_gausslet_diagonal_test(total-${label}-${size} total:${system}:${strength}
+                                           FIXTURES_REQUIRED=${orbitals}
+                                           FIXTURES_REQUIRED=${records}
+                                           FIXTURES_REQUIRED=gausslet_diagonal_checks
+                                           FIXTURES_REQUIRED=gausslet_complete_checks
+                                           FIXTURES_REQUIRED=gausslet_complete_rules_${label}_${size})
+            endforeach()
+        endforeach()
     endif()
     # Reference energies of the physical problem (part C): route 1 with the sizes of the plan and
     # with every change of them, route 2 with its three sizes, one process each. Every run leaves a
