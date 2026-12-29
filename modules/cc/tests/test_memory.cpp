@@ -264,7 +264,9 @@ void operators() {
     check(returned, "operator delete: returned bytes");
     bool refused = false;
     try {
-        ::operator delete(::operator new(std::numeric_limits<std::size_t>::max() - 8));
+        // Read at run time: an optimizing compiler warns of a constant beyond the range.
+        const volatile std::size_t size = std::numeric_limits<std::size_t>::max() - 8;
+        ::operator delete(::operator new(size));
     } catch (const std::bad_alloc&) {
         refused = true;
     }
