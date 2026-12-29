@@ -1,6 +1,6 @@
 # G4 design: `mahoqc-gausslet-scf` and the export of the Hamiltonian
 
-2026-12-29, accepted by the owner the same day with the [nine recommendations](../notes/gausslet/g4-executable-notes.md#owner-questions); no review by a second agent, since it changes documents only. Nothing here is implemented. AI assistance: Pi, Claude Opus 5.6. [Notes](../notes/gausslet/g4-executable-notes.md) with sources, pilot and owner decisions, [verification plan](../verification/gausslet-executable.md). It joins the modules of [G2](gausslet-product.md) and [G3](gausslet-rhf.md) through their public headers.
+2026-12-29, accepted by the owner the same day with the [nine recommendations](../notes/gausslet/g4-executable-notes.md#owner-questions); no review by a second agent, since it changes documents only. Part A (line data, writer and reader of the export) is implemented, reviewed and corrected once, with [what it decided](#implementation-a) and its [record](../verification/gausslet-executable.md#part-a-record); the program is not implemented. AI assistance: Pi, Claude Opus 5.6. [Notes](../notes/gausslet/g4-executable-notes.md) with sources, pilot and owner decisions, [verification plan](../verification/gausslet-executable.md). It joins the modules of [G2](gausslet-product.md) and [G3](gausslet-rhf.md) through their public headers.
 
 No new mathematics: every number that the program writes is defined in the formulations of [G1](../formulation/gausslet/mapped-integrals.md), [G2](../formulation/gausslet/product-basis.md) and [G3](../formulation/gausslet/gausslet-rhf.md). So there is no new equation ID, derivation or formulation.
 
@@ -9,9 +9,9 @@ No new mathematics: every number that the program writes is defined in the formu
 
 | Place | Content | Part |
 | --- | --- | --- |
-| `modules/gausslet/data/` | [Line data](#line-data): one JSON file for each precision, with a provenance record. Data only, no code of the module changes | A |
-| `apps/common/gausslet_line.hpp` | A line from these data | A |
-| `apps/common/gausslet_data.hpp` | Writer and reader of the [export](#format), both on `HamiltonianData` | A |
+| [`modules/gausslet/data/`](../../modules/gausslet/data/README.md) | [Line data](#line-data): one JSON file for each precision, with a provenance record. Data only, no code of the module changes | A |
+| [`apps/common/gausslet_line.hpp`](../../apps/common/gausslet_line.hpp) | A line from these data | A |
+| [`apps/common/gausslet_data.hpp`](../../apps/common/gausslet_data.hpp) | Writer and reader of the [export](#format), both on `HamiltonianData` | A |
 | `apps/gausslet_scf/` | The program | B |
 | `io` | The section name `gausslet` in the list of optional sections; nothing else | B |
 
@@ -154,9 +154,32 @@ A dense matrix is therefore for small tests only: the default limit of 64 MiB ad
 1. Name and version of the format, type and precision; exact members, no unknown ones.
 2. For each file name, size, SHA-256 and finite numbers, by the [reader of `io`](side-car-format.md#reading).
 3. The [relations of G2](gausslet-product.md#checks), unchanged, in `rebuild_factors`.
-4. Three tests that G2 left open, because they need the line or the map. (a) The numbers of the line are those of the named [line data](#line-data), bit by bit. This closes *the name of the bank is not tested*. (b) $|u_\nu(x_j)-j|$ is, for each site, at most the density of sites there times the radius of the site, plus the bound of the map for its own evaluation, with $u_\nu$ of the exported map [`GCM-EQ-001`](../formulation/gausslet/mapped-integrals.md#gcm-eq-001). (c) The condition [`GPB-EQ-007`](../formulation/gausslet/product-basis.md#gpb-eq-007) with this map and line.
+4. Three tests that G2 left open, because they need the line or the map. (a) The numbers of the line are those of the named [line data](#line-data), bit by bit. This closes *the name of the bank is not tested*. (b) For each site $x_j$ with the radius $r_j$, the label $j$ lies between $u_\nu(x_j-r_j)$ and $u_\nu(x_j+r_j)$, and $|u_\nu(x_j)-j|$ is at most $r_j$ times the largest density in this interval, both up to the estimate of the map for its own evaluation, with $u_\nu$ of the exported map [`GCM-EQ-001`](../formulation/gausslet/mapped-integrals.md#gcm-eq-001). Why two conditions is [below](#implementation-a). (c) The condition [`GPB-EQ-007`](../formulation/gausslet/product-basis.md#gpb-eq-007) with this map and line.
 
 Test (b) was left to G4 at the [closure of G2](../verification/gausslet-product.md#exit-criteria). All three need a few evaluations for each site and no integral, and are done always. *Still not seen:* a changed element of a factor in a document whose checksum was adapted too. Programs in other languages need steps 1 and 2 only; the manual has an example without packages.
+
+<a id="implementation-a"></a>
+### Clarified in implementation (G4 part A)
+
+- *Members.* Each group has the names of the members of G2 in lower case. Lengths, energies and other numbers with a unit are quantities, one-dimensional arrays with a unit too; numbers without a unit are plain. New [unit names](units-and-constants.md#unit-names) are `square_root_bohr`, `reciprocal_bohr`, `reciprocal_bohr_squared`, `bohr_squared` and `mixed`. What is absent is `null`: `sum.request`, `interaction.operator` (rule and pair factors), `errors.sum`, `errors.interaction`, `axes[i].map.strength`, `dense.one_body`, `dense.interaction`.
+- *Record of the weights.* Its `largest` and `scale` are quantities in `square_root_bohr` like the weights, its other numbers are relative or steps in $u$. All other inline numbers without a unit were compared with their definitions: none has a dimension.
+- *Records.* `sets[s].records` has one record for each matrix: overlap, kinetic, then the Gaussian factors, exponent before projection; `pairs[s].records` one for each exponent. `fields` names the rows of the file `numbers`, whose unit is `mixed`: `largest` and `scale` have the unit of the matrix, all others none. Each count (`nodes`, `halo`, …) and the flag `halved` is a list over the matrices in the document. The record of the weights is not one of a matrix and stands in the document.
+- *Orbitals* are no member of `HamiltonianData`; `stage_orbitals` writes their file and the program puts its description into `results.orbitals`.
+- *Names of files.* The name must end with that of its quantity, `.gausslet_kinetic_0.bin`. So the files of two sets of equal size cannot be exchanged with their checksums.
+- *One list of members* serves writer and reader. It cannot show two names that are exchanged in both, so the tests have a [list of their own](../verification/gausslet-executable.md#part-a-record).
+- *Files* are complete and closed when `write_hamiltonian` returns, under temporary names; the caller publishes them.
+- *Step 3 inside the reader.* `read_hamiltonian` calls `rebuild_factors` and drops the factors, because the tests of step 4 need lengths that belong together. A caller that wants operators calls it again. Errors of step 3 have no location, all others that of the member.
+- *Test (a)* finds the line data by bank and precision, assembles the line and compares every number, also those that `assemble` derives. A process with an MPFR precision other than 256 bits therefore reads no export.
+- *Test (b)* has two conditions, because each alone fails. For a correct site the true position $x^\ast$ with $u(x^\ast)=j$ has $|x-x^\ast|\le r$. $E$ is the evaluation estimate [`GCM-EQ-109`](../derivations/gausslet/mapped-integrals.md#gcm-eq-109).
+  1. *Interval.* $u$ increases, so $u(x-r)\le j\le u(x+r)$ for every radius. It is blind if $r$ is below the distance of neighboring numbers, because $x\pm r$ are then rounded to $x$ or a neighbor: at $2^{21}$ bohr in binary64 it accepted a site moved by 13 radii.
+  2. *Slope.* By the mean value theorem $|u(x)-j|\le r\max\kappa$ over the interval. No point of it is nearer to $X_A$ than $n_A=\max(0,|x-X_A|-r)$, and each term of the density in [`GCM-EQ-001`](../formulation/gausslet/mapped-integrals.md#gcm-eq-001) falls with the distance, so $\max\kappa\le\frac1\ell+\frac1\gamma\sum_A(n_A^2+c_A^2)^{-1/2}$. No end is formed. The density at $x$ alone is no bound: with it correct data of binary32 were refused, because a radius need not be small (at $2^{21}$ bohr its numbers are 0.25 bohr apart, more than the sites near a nucleus).
+
+  *Rounding:* $n_A$ is rounded downward, the bound of the density enlarged by $1+2^{-10}$, far more than its few roundings for each center, the sum with $E$ upward, the ends of the interval outward. So correct data are accepted, as far as $r$ and $E$ are right; both are estimates.
+  *What is refused.* A site moved by $m$ radii is at least $(m-1)r$ from $x^\ast$. While $r$ is small against the core sizes, $\kappa$ hardly changes there, and because $r\kappa\ge E$ the slope condition refuses from $m$ a little above 4. For a radius larger than about twice a core size (binary32 only) it can be too weak, and the interval decides.
+  *Large coordinates.* There is no size from which on a visible move is overlooked: tested up to $2^{30}$ bohr in all types. But a move by ten radii can be **no change of the number**, if $10r$ is less than half the distance to the next one. In all types but binary32 $r\kappa$ is at least about $\epsilon(4|x|/\ell+q)$ with $q=5$, 9 and 4 for 53, 113 and 256 bits, so for one center this needs $\kappa>40/\ell$ and a coordinate beyond about $10q/(\kappa-40/\ell)$ bohr, which is 1.8 to 4.2 bohr for He with the candidate settings. The condition is necessary; where it first happens depends on the number. In binary32, with radii from binary64, it can happen at any size. The next number is then more than ten radii away, and a move to it is refused.
+- *Test (c)* uses the function of G2 for the condition, only if there is an interaction.
+- *Byte order.* Files are little-endian everywhere: the [writer and reader of `io`](side-car-format.md) reverse the bytes on a big-endian machine, checksums are those of the bytes in the file, and line data and document are text. This was never run on such a machine.
+- *Another processor.* The numbers that must return in every bit come from sums, products, quotients and roots, without fused operations; the inverse hyperbolic sine of (b) and the weights of the sum have tolerances. A small export from the development host is [stored](../../apps/common/tests/data/gausslet-export/README.md) and read by a default test everywhere.
 
 <a id="for-cc"></a>
 ### What a later coupled cluster takes from it
@@ -178,14 +201,14 @@ The amplitudes come from the MPFR preparation of [G0](gausslet.md); no other bui
 
 | File | For | Size as hexadecimal text |
 | --- | --- | --- |
-| `w652-1-p53.json` | binary32 and binary64 | 43 kB |
-| `w652-1-p113.json` | binary128 | 83 kB |
-| `w652-1-p256.json` | MPFR with 256 bits | 299 kB |
+| `w652-1-p53.json` | binary32 and binary64 | 44 kB |
+| `w652-1-p113.json` | binary128 | 84 kB |
+| `w652-1-p256.json` | MPFR with 256 bits | 301 kB |
 
-- *Content.* Name of the bank, width, stages, spacing, domain, budgets, bounds of the preparation, fine overlaps, amplitudes: the numbers that `receive` and `assemble` take, each as an exact significand and exponent. They are not rounded values of the target type.
-- *Origin.* [`integrate_gausslet.py`](../../tools/symbolic/integrate_gausslet.py) with the G0 program already writes these numbers for the tests; a small tool converts them. The record beside the files has the command, the commit, the versions of MPFR and compiler and the SHA-256 of each file. The filter is computed by MahoQC and copied from no paper.
-- *In the program.* The build puts the bytes of the files into the executable. There is no search path, no environment variable and no installed file that can be missing or exchanged. The program hashes the bytes and records the digest.
-- *Checks.* A repository check compares digests and form. In builds with MPFR a test makes the data again and compares every number. `assemble` tests the set at each run.
+- *Content.* Name of the bank, width, stages, spacing, domain, budgets, bounds of the preparation, fine overlaps, amplitudes: the numbers that `receive` and `assemble` take, each as an exact significand and exponent. They are not rounded values of the target type. The text `-1a3p-7` means $-\mathrm{1a3}_{16}\times2^{-7}$; format `mahoqc-gausslet-line`, version 1.
+- *Origin.* [`integrate_gausslet.py`](../../tools/symbolic/integrate_gausslet.py) with the G0 program already writes these numbers for the tests; [`convert-gausslet-line.py`](../../tools/convert-gausslet-line.py) converts them. The record beside the files has the command, the commit, the versions of MPFR and compiler and the SHA-256 of each file. The filter is computed by MahoQC and copied from no paper.
+- *In the program.* The build puts the bytes of the files into the executable. There is no search path, no environment variable and no installed file that can be missing or exchanged. All files are built into every program that uses them, also those for types that the build does not have. The program hashes the bytes and records the digest.
+- *Checks.* [A repository check](../../tools/check-gausslet-line.py) compares digests and form. In builds with MPFR a test makes the data again and compares every number. `assemble` tests the set at each run.
 - *MPFR above 256 bits* is refused as `unsupported` at `numerics.precision_bits`: the fine overlaps are cut for 256 bits.
 
 <a id="messages"></a>

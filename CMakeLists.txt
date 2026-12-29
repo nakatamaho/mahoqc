@@ -232,6 +232,10 @@ if(Python3_Interpreter_FOUND)
         add_test(NAME gausslet-bank-long COMMAND Python3::Interpreter ${gausslet_bank} --long)
         set_tests_properties(gausslet-bank-long PROPERTIES LABELS long)
     endif()
+    # The stored line data of G4: record and form, and the same numbers from a new preparation.
+    add_test(NAME gausslet-line-data COMMAND Python3::Interpreter
+             ${CMAKE_SOURCE_DIR}/tools/check-gausslet-line.py)
+    set_tests_properties(gausslet-line-data PROPERTIES LABELS "G4;gausslet")
     set(gausslet_verifier ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_gausslet.py
         $<TARGET_FILE:test_gausslet> --precisions ${gausslet_precisions})
     add_test(NAME gausslet-circuit COMMAND Python3::Interpreter ${gausslet_verifier})
@@ -296,6 +300,13 @@ if(Python3_Interpreter_FOUND)
                      COMMAND Python3::Interpreter ${gausslet_integrals} ${arguments})
             set_tests_properties(gausslet-one-body-line-${bits} PROPERTIES
                                  FIXTURES_SETUP gausslet_line_${bits})
+            if(MAHOQC_ENABLE_MPFR) # the reference preparation of the other builds has other cuts
+                add_test(NAME gausslet-line-again-${bits} COMMAND Python3::Interpreter
+                         ${CMAKE_SOURCE_DIR}/tools/convert-gausslet-line.py compare
+                         --precision ${bits} --text ${CMAKE_BINARY_DIR}/gausslet-line-${bits}.txt)
+                set_tests_properties(gausslet-line-again-${bits} PROPERTIES
+                                     LABELS "G4;gausslet" FIXTURES_REQUIRED gausslet_line_${bits})
+            endif()
         endif()
         # binary64 covers the method; the other types cover their arithmetic only.
         if(bits EQUAL 53)

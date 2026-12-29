@@ -1,0 +1,40 @@
+{
+  "format": {
+    "name": "mahoqc-gausslet-line-record",
+    "version": 1
+  },
+  "line": "w652-1",
+  "origin": "Computed by MahoQC; no number is copied from a publication or a program.",
+  "filter": {
+    "name": "W652",
+    "isolators": "modules/gausslet/tests/isolators.json",
+    "isolators_sha256": "736eb242c2b58c27b8ef771647988f9d97e26a24425bce5dbfcf40cbe395d3d4"
+  },
+  "command": "python3 tools/symbolic/integrate_gausslet.py --precisions BITS --prepare TEXT --isolators modules/gausslet/tests/isolators.json --line-probe BUILD/modules/gausslet/test_gausslet_line",
+  "conversion": "python3 tools/convert-gausslet-line.py write --precision BITS --text TEXT",
+  "source_revision": "304684fb5e26b79d7e5c7fd4339685a68faff2bb",
+  "date": "2026-12-29",
+  "software": {
+    "compiler": "GCC 15.2.0, Release, -O2",
+    "mpfr": "4.2.2",
+    "gmp": "6.3.0",
+    "processor": "x86-64"
+  },
+  "files": {
+    "w652-1-p53.json": {
+      "precision_bits": 53,
+      "use": "binary32 and binary64",
+      "sha256": "a9b726d69605f541a9a54398d01b4937cfa6cb0e557ec8640447bc1f994fe513"
+    },
+    "w652-1-p113.json": {
+      "precision_bits": 113,
+      "use": "binary128",
+      "sha256": "87245302539bb17c688811795c9dec5bda85652b65b7cd41476613223dc5af94"
+    },
+    "w652-1-p256.json": {
+      "precision_bits": 256,
+      "use": "mpfr with 256 bits",
+      "sha256": "70b91748760167664563b261b787d1ae2476b258346b39b3b1e1fb853b4f7ccb"
+    }
+  }
+}
