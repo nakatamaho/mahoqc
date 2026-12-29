@@ -1,6 +1,6 @@
 # MP2 gradients: verification
 
-M10. Plan, proposed on 2026-12-26 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. Parts A, B and B2, part C and part D are implemented; their results follow their plans, [part A](#part-a-results), [part B](#part-b-results), [part B2](#part-b2-results), [part C](#part-c-results) and part D, steps [1](#part-d-results), [2](#part-d-step-2) and [3](#part-d-step-3). This document holds parts A and [B](#part-b) of the [milestone](../../ROADMAP.md#m10-parts) and, added on 2026-12-27 and reviewed and corrected in the same way, parts [B2](#part-b2), [C](#part-c), whose [verifier](#oracle-c) exists, [D](#part-d), whose [verifier](#oracle-d) exists too, and [E](#part-e), of which the [verifier](#oracle-e) alone exists. The energy of ROHF has its [own plan](mp2.md#rohf-plan).
+M10. Plan, proposed on 2026-12-26 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. Parts A, B and B2, part C and part D are implemented; their results follow their plans, [part A](#part-a-results), [part B](#part-b-results), [part B2](#part-b2-results), [part C](#part-c-results) and part D, steps [1](#part-d-results), [2](#part-d-step-2) and [3](#part-d-step-3). This document holds parts A and [B](#part-b) of the [milestone](../../ROADMAP.md#m10-parts) and, added on 2026-12-27 and reviewed and corrected in the same way, parts [B2](#part-b2), [C](#part-c), whose [verifier](#oracle-c) exists, [D](#part-d), whose [verifier](#oracle-d) exists too, and [E](#part-e), with results of its steps [1](#part-e-results), [2](#part-e-step-2) and [3](#part-e-step-3). The energy of ROHF has its [own plan](mp2.md#rohf-plan).
 For the [design](../design/mp2-gradients.md) and the [densities](../formulation/mp2/mp2-densities.md).
 
 **Budgets are fixed now.** A result above its budget is a failure to be explained; no budget is widened afterwards. Values that can only be found with the code are listed as [open calibrations](#calibration-a) and decide no acceptance until they are set.
@@ -2987,7 +2987,7 @@ The spaces are sensitive too: for OH, where the hole of the $\pi$ level can turn
 <a id="part-e"></a>
 ## Part E: optimization and frequencies
 
-Plan, proposed on 2026-12-27 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third. The [verifier](#oracle-e) with its fixture exists since 2026-12-29, and so do the [library code](#part-e-results) of step 1 and the [programs](#part-e-step-2) of step 2; calibrations and the comparisons of step 3 do not. For the [formulation](../formulation/gradients/correlated-paths.md) and the [design](../design/mp2-gradients.md#paths). Symbols, propagation, precision and all rules of the parts before hold; the [M5 plan](gradients.md) holds for everything that is not named here.
+Plan, proposed on 2026-12-27 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third. The [verifier](#oracle-e) with its fixture exists since 2026-12-29, and so do the [library code](#part-e-results) of step 1, the [programs](#part-e-step-2) of step 2, and the [comparisons and calibrations](#part-e-step-3) of step 3. For the [formulation](../formulation/gradients/correlated-paths.md) and the [design](../design/mp2-gradients.md#paths). Symbols, propagation, precision and all rules of the parts before hold; the [M5 plan](gradients.md) holds for everything that is not named here.
 
 *Source fidelity.* No equation was taken from a paper. That the corrected energy has a quadratic and the plain one a linear error goes back to the source named in [part B](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison); the mixing and the conditions on errors rest on the derivation and the checks below.
 
@@ -3329,7 +3329,7 @@ The magnitudes $\sum\lvert2zg\rvert$ are compared in the [response tests](../../
 
 `method.correlation: "mp2"` in `mahoqc-optimize` and `mahoqc-frequencies`: input, echo, output, errors, warnings, harness and manual pages, written by an AI agent, [reviewed by a second and corrected after a judgement by a third](#part-e-step-2-review); acceptance by the owner open. The [design](../design/mp2-gradients.md#made-with-the-programs-e) lists what it had left open. No budget, factor or tolerance of the plan was changed.
 
-*Left to step 3:* the lines of 21 points, bond lengths, projected gradients in 512 bits, second differences, calibrations, acetylene, broken symmetry, the singular response, the outside comparison. **No Hessian of the total has been compared with an independent second derivative yet.**
+*Left to step 3:* the lines of 21 points, bond lengths, projected gradients in 512 bits, second differences, calibrations, acetylene, broken symmetry, the singular response, the outside comparison; all [made](#part-e-step-3) the same day.
 
 <a id="part-e-step-2-tests"></a>
 **Tests.** `mp2-optimize-executable-*` and `mp2-frequencies-executable-*`, one [source](../../apps/common/tests/test_path_programs.py) for both programs. Most molecules have one primitive for each shell, for the time with sanitizers; `runs` uses STO-3G. Successful outputs go through the checks of the [harness](../design/regression-harness.md#mp2-path-checks), except those with a restart guess, those with a planted noise and those of `runs`. A version of each program that is never installed plants faults and [logs](../../apps/common/tests/path_program_faults.hpp) every evaluation: after each call of the function it calls `mp2_gradient_run` once more for the same point and writes these numbers, the mixing from the eigenvalues of $\bigl(\begin{smallmatrix}0&M\\M^{T}&0\end{smallmatrix}\bigr)$ and $S$ from its parts. This shows that the numbers reach their places; it is no independent gradient.
@@ -3389,3 +3389,106 @@ Each new check was left out or undone once in a copy, seven faults; all were fou
 | Acceptance by the owner | Open |
 
 Part E is accepted when every row is met or its failure is explained and decided, the calibrations and records are complete, the outside comparison has been run, both pages of the manual are complete and all M5 outputs are bit-identical. Regression cases and samples follow with part F.
+
+<a id="part-e-step-3"></a>
+### Part E, step 3: comparisons and calibrations (2026-12-29)
+
+Written by an AI agent (Pi, Claude Opus 5.6), [reviewed by a second (GPT 6.3 Astra) and corrected after a judgement by a third](#part-e-step-3-review); acceptance by the owner open. No production code, budget, limit or constant changed. Programs of `ea38bce`, GCC Release with all types, kernel Haswell.
+
+**Every number of the [plan](#budgets-e) that has a limit in the table below is within it. One condition is missed:** the numbers of the [other program](#part-e-step-3-external) change by more than a tenth of the limits when its tolerances are tightened. This rule of [M5](gradients.md#black-box-comparison-plan) holds here too, since the M5 plan holds for all that part E does not name. The validator ends with status 1, and the owner decides. Besides, one [calibration](#part-e-step-3-calibrations) is above its constant; this too is for the owner.
+
+[`mp2-path-checks.py`](../../tools/reference/mp2-path-checks.py) makes the internal comparisons and [`mp2-path-calibration.py`](../../tools/reference/mp2-path-calibration.py) the calibrations. Lengths in bohr, energies in hartree, their derivatives accordingly.
+
+| Comparison | Case | Value | Limit |
+| --- | --- | ---: | ---: |
+| [Hessian](#second-differences-e), STO-3G, 256 bits, against second differences of $E_{\mathrm{raw}}$ with 512 bits; largest error of an element | H2, RHF, all 21 | 7.7e-39 | 1e-30 |
+| | OH, UHF, one frozen, two rows | 7.5e-39 | 1e-30 |
+| | NH2, ROHF, three rows | 3.8e-39 | 1e-30 |
+| [Bond length](#path-roots), 6-31G, against the zero of the slope | H2, 1.393713077 | 2.4e-9 | 7.0e-7 |
+| | OH, one frozen, 1.872556615 | 6.7e-8 | 6.0e-7 |
+| [Projected gradient](#path-optimizations) with 512 bits at the final geometry, 6-31G | Water, RHF, one frozen | 7.2e-9 | 2.5e-7 |
+| | NH2, ROHF | 6.9e-8 | 2.5e-7 |
+| | OH, UHF, one frozen, [additional](#part-e-step-3-oh) | 6.4e-8 | 2.5e-7 |
+| Final gradient against `mahoqc-mp2-gradient` there | Water; NH2; OH, additional | 3.8e-12; 8.7e-12; 4.0e-13 | 2e-8 |
+| [Lines](#path-lines), half of the spread of $E_{\mathrm{rc}}-E$ over $2\varepsilon_E$: binary32; binary64; binary128 | Water and NH2, largest | 0.091; 0.12; 0.10 | 1 |
+| | OH | 0.048; 0.052; 0.040 | 1 |
+| Lines, error of a gradient component over $2\varepsilon_g$, the same types | Water and NH2, largest | 0.083; 0.043; 0.030 | 1 |
+| | OH | 0.017; 0.0013; 0.019 | 1 |
+| [Other program](#part-e-step-3-external), element of the Hessian | Water; OH | 2.9e-8; 3.6e-8 | 1e-7 |
+| Wavenumbers, cm⁻¹ | Water; OH | 1.1e-4; 4.9e-6 | 1e-2 |
+| Its gradient at the final geometry | Water; OH | 7.3e-9; 6.5e-8 | 2.5e-7 |
+| **Its change on tightening,** tolerances of the plan: Hessian | Water; OH | **5.2e-7; 1.2e-6** | 1e-8 |
+
+- *Second differences.* The errors are those of the default step $1.3\cdot10^{-19}$: with twice the step elements change by up to 2.3e-38, with thresholds smaller by $2^{-10}$ by at most 2.7e-46.
+- *Lines.* $S$ leaves out $\sum\lvert2zg\rvert$, which no output has; with 512 bits it vanishes with the residual. The spread bounds the variation along a line and not the error itself, which the [calibration](#part-e-step-3-calibrations) has. For $E_{\mathrm{raw}}$ in binary128 the first number is 0.95, 1.9e3, 2.4e3 and 4.4e2 for water, OH and NH2 (UHF, ROHF): this is why the corrected energy is compared.
+- *States.* All points of a comparison lie on one branch, tested before a difference is formed: rank, electrons, frozen orbitals and gaps are those asked for, $c$ and $\mu$ are measured against one center, and with bond lengths against the end of the optimization. On the lines $1-c$ and $\mu$ between a type and 512 bits are below 1e-6. NH2 is in $^2A_1$ in every row, the state of the default start, and not in the ground state.
+- <a id="part-e-step-3-oh"></a>*OH leaves its state between two programs.* The optimization, symmetry off, ends in $^2\Pi$ with $E_{\mathrm{HF}}=-75.362664$. The default start at this geometry ends in $^2\Sigma^+$, $-75.209061$ ([known](scf.md#diis-higher-state) for OH), and the comparison **fails** there as another state. The runs at one geometry therefore fix the occupations of $^2\Pi$ in C2v. The plan asks for symmetry off and does not name this means, so that the rows of OH at its final geometry are **additional** and do not meet its literal conditions. [What a user can do](../manual/mahoqc-frequencies.md#state-of-an-open-shell).
+
+<a id="part-e-step-3-external"></a>
+**Other program.** [`compare-mp2-frequencies.py`](../../tools/blackbox/compare-mp2-frequencies.py), PySCF 2.15.1, 6-31G, one frozen orbital, at the final geometries above; what is read and how the basis functions are matched is that of [part D](#part-d-step-3).
+
+```bash
+<pyscf-venv>/bin/python -I tools/blackbox/compare-mp2-frequencies.py build/pi-full-release/bin WORK --jobs 4
+```
+
+Its Hessian comes from central differences of its gradients with the step of MahoQC, $2.4\cdot10^{-4}$ bohr. States come first: both energies of both programs agree within 2.2e-11 (first setting) and 2.1e-13 (the other two) hartree at the reference and at each of the 30 displaced points with every setting.
+
+*The missed condition.* M5 asks that a number change by at most a tenth of its limit from the first to the second tolerances:
+
+| Tolerances of energy (hartree) and orbital gradient | Hessian, water; OH | Wavenumbers, water; OH, cm⁻¹ |
+| --- | ---: | ---: |
+| *Limit* | 1e-8 | 1e-3 |
+| $10^{-13}$, $10^{-9}$ to $10^{-14}$, $10^{-11}$: the pair of the plan | **5.2e-7; 1.2e-6** | **1.3e-3**; 5.6e-5 |
+| $10^{-14}$, $10^{-11}$ to $10^{-14}$, $10^{-12}$ and up to 2000 cycles: added after the first result was seen | 3.4e-9; **1.4e-8** | 9.4e-6; 2.1e-7 |
+
+The second row is an additional experiment and no substitute: it shows that the first setting is too loose for differences over this step. With the second and the third setting every element agrees with MahoQC within 5.1e-8. A Hessian of MahoQC itself from runs at one geometry differs from the printed one by up to 5.2e-8. The tool judges both rows.
+*A limit of this evidence:* only the convergence of its SCF is required and known. Its gradients come with warnings that the solver of its response ended with residuals of up to 3.8e-9 (water) and 1.4e-8 (OH) above a tolerance of $10^{-9}$, as in [part D](#part-d-step-3); the settings do not reach this number.
+
+<a id="part-e-step-3-calibrations"></a>
+**[Calibrations](#calibration-e)** at every point of one optimization and of one stencil at its end, 6-31G, binary64 against 512 bits. "Dropped": a cutoff of 0.1, which takes one mode of water and two of NH2, one frozen orbital. At each point the complete protocol of [part C](#part-c-calibration): thresholds $4^{-k}$ of the defaults, $k=0,\dots,8$, and below the gates residuals up to $10^{-6}$ with 32 directions each, both sources apart and together. Error$/r$ and error$/s_z$: accepted runs; below the gates.
+
+| Case, frozen orbitals | Points | Error of the path over $\varepsilon_g$ | Error$/r$ | Error$/s_z$ | Together: error over $2r+5s_z$ | Error of the path over $\varepsilon_E$: $E_{\mathrm{raw}}$; $E_{\mathrm{rc}}$ | Slope and curvature ratio | The same for the determinant alone | Largest $\mu$; smallest $c$ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Water, RHF, 0 frozen | 11 + 18 | 0.09 | 0.43; 0.66 | 0.63; 2.33 | 0.11; 0.34 | 0.64; 0.24 | 0.50; 0.018 | 0.50; 0.021 | –; 0.9984 |
+| Water, 1 | 11 + 18 | 0.11 | 0.43; 0.66 | 0.80; 2.16 | 0.14; 0.34 | 0.52; 0.23 | 0.48; 0.016 | 0.48; 0.014 | 0.004; 0.9984 |
+| Water, 1, dropped | 10 + 18 | 0.06 | 0.35; 0.64 | 0.74; 2.76 | 0.14; 0.40 | 0.62; 0.25 | 0.52; 0.039 | 0.52; 0.038 | 0.0034; 0.9988 |
+| NH2, UHF, 0 | 8 + 18 | 0.48 | 2.04; 0.63 | 0.56; **6.16** | 0.59; 0.89 | 1.2; 0.24 | 0.57; 0.032 | 0.58; 0.032 | –; 0.9989 |
+| NH2, UHF, 1 | 8 + 18 | 0.48 | 1.68; 0.63 | 0.55; 5.80 | 0.57; 0.90 | 1.1; 0.17 | 0.57; 0.009 | 0.57; 0.007 | 0.0032; 0.9989 |
+| NH2, UHF, 1, dropped | 10 + 18 | 0.50 | 0.65; 0.66 | 0.70; 5.87 | 0.17; 0.87 | 0.56; 0.18 | 0.57; 0.016 | 0.58; 0.016 | 0.0032; 0.9989 |
+| NH2, ROHF, 0 | 8 + 18 | 0.51 | 2.07; 0.76 | 0.64; 4.44 | 0.58; 0.64 | 0.26; 0.20 | 0.57; 0.013 | 0.57; 0.015 | –; 0.9989 |
+| NH2, ROHF, 1 | 8 + 18 | 0.44 | **2.73**; 0.83 | 0.52; 4.21 | 1.003; 0.60 | 0.25; 0.24 | 0.56; 0.015 | 0.57; 0.015 | 0.0032; 0.9989 |
+| NH2, ROHF, 1, dropped | 10 + 18 | 0.49 | 1.69; 1.69 | 0.53; 4.55 | 0.44; 0.65 | 0.17; 0.15 | 0.58; 0.014 | 0.58; 0.014 | 0.0032; 0.9989 |
+| OH, UHF, 1, apart | 5 + 12 | 0.13 | 0.18; 0.39 | 0.31; 1.61 | 0.04; 312 | 0.78; 0.12 | 0.55; 0.011 | 0.56; 0.011 | 0.0009; 0.9999 |
+
+"Points": evaluations of the optimization and displaced points; the reference of the stencil is the last evaluation.
+
+- *(1)* **Both constants are exceeded.** The largest error$/r$ is **2.73** against $c_{\mathrm S}=2$: NH2, ROHF, one frozen, evaluation 3 of the optimization, SCF threshold $4^{-4}$ of the default, $r=3.7\cdot10^{-14}$, error $1.0\cdot10^{-13}$, 11 times the floor. The largest error$/s_z$ is **6.16** against $c_{\mathrm R}=5$: NH2, UHF, none frozen, evaluation 11 of the stencil, below the gates, $s_z=10^{-6}$; of the accepted runs 0.80 (water, one frozen, evaluation 2, $k=2$). Both cases are in the $^2A_1$ state, which gives 1.7 and 2.3 at the start point in [part C](#part-c-calibration).
+  Five accepted runs with the SCF residual alone and one with both together (1.003, the point of 2.73) have an error above $2r+5s_z$, and 156 with the multipliers alone below the gates.
+  The plan says "the larger values are taken". Rounded up as in part C they are 3 and 7. The constants are an owner decision, so that 2 and 5 stay until the owner [decides](#part-e-step-3-constants).
+- *What is no ratio.* No denominator is zero. All 1392 refusals are SCF thresholds that binary64 does not reach within 200 iterations, $4^{-6}$ of the default or less; no response was refused. At 80 of 792 pairs of point and series the error still fell with the last threshold that was reached. There the floor is too high rather than too low, which can hide ratios near it.
+- *OH* has a null vector of its response: a random multiplier has a part along it, hence 312.
+- *What the gates need* is met with 2 and 5: errors of the gradients up to $2\varepsilon_g$ and of the energies up to $2\varepsilon_E$ ([`PTH-EQ-005`](../formulation/gradients/correlated-paths.md#pth-eq-005)). On the paths they are at most 0.51 $\varepsilon_g$ and, for $E_{\mathrm{rc}}$, 0.25 $\varepsilon_E$.
+- *(3) and (4)* The ratios of the gates are those of the determinant alone; the slope ratio near 0.5 is truncation. No $\mu$ is above 0.004 and no $c$ below 0.998; no observation of the response was made.
+- *(5)* A stencil in binary64, one thread, alone: 4.2 s for water, 4.3 s for NH2 (UHF and ROHF), 1.9 s for OH, one frozen orbital each.
+
+<a id="part-e-step-3-constants"></a>
+*What 3 and 7 would change.* $\varepsilon_g$ grows from 7 to 10 times the default threshold, in binary64 from $1.02\cdot10^{-10}$ to $1.46\cdot10^{-10}$ hartree/bohr; with 3 alone to $1.16\cdot10^{-10}$. This changes `thresholds.gradient_noise` of both programs, the smallest force threshold that is accepted, and in the frequencies `max_slope_ratio` and `max_curvature_ratio`: over the ten stencils here they fall by at most 0.0023 and 0.0002. No energy, gradient, geometry, Hessian or wavenumber changes, since the defaults of the force thresholds lie above both values in every type and the gates only widen; no accepted run would be refused, but for a requested force threshold between both values. No stored reference has these numbers. The code takes $c_{\mathrm R}$ from the factor of the [covariance gate](../design/mp2-gradients.md#covariance-response) of the accepted gradients; a new $c_{\mathrm R}$ would be a constant of its own there, so that `mahoqc-mp2-gradient` stays as it is.
+
+<a id="part-e-step-3-records"></a>
+**Recorded behaviour,** no condition:
+
+- *Acetylene,* cc-pVDZ, RHF, two frozen orbitals: the 24 displaced points pass, $1-c$ below $10^{-9}$, slope ratio 0.56, in 505 s.
+- *An exchange in a diatomic.* Fourteen diatomics in STO-3G, RHF, 1.4 to 7.8 bohr in steps of 0.4, every possible cut. It occurs in F2 and C2 between $\sigma_g$ and $\sigma_u$ of the same shells, in N2 at 6.6 to 7.0 bohr, and in **BCl** with three frozen orbitals, where the levels of B 1s and of a $\sigma$ orbital of Cl 2p cross between 5.30 and 5.35 bohr: the correlation energy changes by $+1.8\cdot10^{-4}$ hartree there and by $-3.5\cdot10^{-4}$ in the steps beside it. An optimization from 5.4 bohr ends at evaluation 2 with the error of the exchange, $\mu=0.99937$; from 5.2 bohr, or with two frozen orbitals, it converges.
+- *H2 with UHF beyond its instability* at 2.2513 bohr, 6-31G, the solution of broken symmetry: at 1, 0.1 and 0.01 bohr the gates pass with slope ratios of 0.55, 0.65 and 0.69; at 0.001 bohr the slope gate **refuses** with 2.67. No observation was made at any distance. From the core Hamiltonian the symmetric solution passes everywhere.
+- *OH* in $^2\Pi$, UHF and ROHF, 1.8726 and 1.8727 bohr, 3551.27 and 3541.99 cm⁻¹: no observation; the null direction is not visited.
+- *Li3* ($^2B_2$, ROHF, 6-31G* with Cartesian d functions, all electrons, [geometry](#part-b2)): 155.3, 282.5 and 316.1 cm⁻¹, with symmetry at the reference and without. 14 of 18 displaced points report negative curvature and the reference none, since symmetry hides the direction there. No point fell to a solution of lower symmetry: with steps of 0.01 and 0.05 bohr the numbers change by at most 0.12 cm⁻¹, and $c$ stays above 0.9998. The gates pass.
+- *NO2* ($C_{2v}$, ROHF, 6-31G, three frozen orbitals), at its optimized geometry: 722.9, 1215.7 and 2080.3 cm⁻¹ with symmetry at the reference and without; no observation. With UHF near the linear geometry a displaced point stalls in the SCF, without MP2 too.
+
+<a id="part-e-step-3-tests"></a>
+**Tests.** `mp2-path-checks-hessian-h2-short` (one element, H2 in 6-31G) and `mp2-path-checks-slope-h2` (the slope changes its sign within the limit of the bond length: a proxy for the zero, with $k$ at the optimized distance) in every build with mpfr, 21 to 30 s with sanitizers and three jobs each. `mp2-path-tools-tests` plants 17 faults in what these tools read, `blackbox-validator-tests` 26 for the new validator. Eight tests with the label `long` run in the weekly job `long-mpfr`: the Hessians of the table, the slope for OH, the three optimized geometries and acetylene. Lines, bisections, calibrations and records are measurements.
+*Faults in the production code:* ten, one at a time; all are seen but a force test sixteen times too wide, whose optimizations end at the same points.
+
+<a id="part-e-step-3-review"></a>
+**Review and judgement** (2026-12-29). The reviewer calculated the numbers again from the stored outputs and found no defect of a program. The judge applied all nine findings: the missed condition is stated as such; the calibration was made again with the complete protocol; the tools test states, noise and completeness before they form a number, and refuse a Hessian that is not symmetric. The stored outputs give the same numbers with the corrected tools.
+
+*Not shown:* other molecules, bases and cores; NH2 in its ground state along a path; ROHF against another program; dropped modes against differences of energies along a path; the relaxed density at a singular response; the CI on GitHub.

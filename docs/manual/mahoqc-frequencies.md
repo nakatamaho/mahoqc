@@ -3,7 +3,7 @@
 Verified at M9
 
 Harmonic frequencies from central differences of analytic gradients: of Hartree–Fock, or since M10 of the second-order energy with
-[`method.correlation`](#frequencies-with-mp2) `"mp2"`. MP2 frequencies were added in M10 part E by an AI agent (2026-12-29); acceptance by the owner is open, and they have **not been compared with independent second derivatives or with another program yet**. M10 is not closed; the line above names the last closed milestone.
+[`method.correlation`](#frequencies-with-mp2) `"mp2"`. MP2 frequencies were added in M10 part E by an AI agent (2026-12-29); acceptance by the owner is open. Small molecules have been compared with [second differences of energies and with another program](../verification/mp2-gradients.md#part-e-step-3). M10 is not closed; the line above names the last closed milestone.
 
 See [M5 regressions](../../regressions/M000005/README.md) and the
 [external Hessian and wavenumber comparison](../verification/gradients.md#black-box-comparison-plan).
@@ -270,6 +270,30 @@ text layer; separate AI image comparisons and their limits are recorded in
 
 gives 2075.34, 3799.15 and 4058.21 cm⁻¹ and in `displacements` 18 points, 92 steps of the response equation, `max_slope_ratio` 0.44 and `max_frozen_active_mixing` $5\cdot10^{-6}$. These are illustrations and no reference values.
 
+<a id="state-of-an-open-shell"></a>
+**The state of an open shell.** The reference is solved anew, from the core Hamiltonian if nothing else is asked for, and can end in [another state](mahoqc-scf.md#higher-state) than the optimization. **Compare `reference.energy.total` with `final_energy.total` of the optimization.** An example is OH, UHF in 6-31G with one frozen orbital, symmetry off, optimized from O (0, 0.125, 0) and H (0.3125, 0, 1.875) bohr:
+
+| Run at the final geometry | State | Hartree–Fock; MP2, hartree | Wavenumber, cm⁻¹ |
+| --- | --- | ---: | ---: |
+| End of the optimization | ${}^2\Pi$ | -75.362664; -75.451770 | |
+| Default start | ${}^2\Sigma^+$ | -75.209061; -75.295070 | 3474.94, **wrong state** |
+| Occupations fixed as below | ${}^2\Pi$ | -75.362664; -75.451770 | 3551.27 |
+| Archived orbitals of the optimization | ${}^2\Pi$ | -75.362664; -75.451770 | 3551.27 |
+
+The default run gives two warnings that hint at it, on a geometry that is not stationary and on negative curvature, and no error. Two ways to keep the state:
+
+1. *[Fixed counts](symmetry.md#fixed-occupations)* at the reference. For this molecule, basis and state, and for no other:
+
+   ```json
+   "symmetry": {"enabled": true, "subgroup": "C2v", "occupations": [
+     {"species": "R1.2", "alpha": 1, "beta": 1},
+     {"species": "R1.3", "alpha": 1, "beta": 0},
+     {"species": "R1.4", "alpha": 3, "beta": 3}]}
+   ```
+
+   Names and counts of another molecule are in `results.symmetry` of a `mahoqc-scf` run that ends in the wanted state.
+2. *The archived orbitals* of the optimization, for a reference without symmetry. The output of `mahoqc-optimize` is refused as `method.guess.file`, but a [record](mahoqc-scf.md#restart-archive) can be written from it: `method.guess` is `{"kind": "restart", "record": {...}}` with `method` and `symmetry` (`{"enabled": false}`) of the run, `atoms` from `final_geometry` (atomic numbers and positions), `n_alpha` and `n_beta` from `final_scf.electron_counts`, `scalar_type` from `provenance`, `basis` from `final_scf`, `inline_shells` null for a named basis, and in `orbitals` for each spin `occupations` and `coefficients` of `final_scf.orbitals`. The coefficient files must lie in `output.directory`; take another `output.prefix`.
+
 **Cost.** $6N$ displaced points and the reference: $6N+1$ gradients of `mahoqc-mp2-gradient`, each with its own SCF and response equation, one after the other.
 
 **What the checks see.** The energies in the [checks of each pair](../design/gradients.md#branch-consistency) are the corrected ones. With residuals $r$ of the SCF and $s$ of the response their errors are of the order of $r^2$ and $r\,s$, those of the plain MP2 energies of the order of $r$ ([two energies](mahoqc-mp2-gradient.md#two-energies)); with the plain ones correct runs could be refused. The noise is $\varepsilon_g$ of [this section](mahoqc-optimize.md#noise-with-mp2).
@@ -286,4 +310,4 @@ The Hessian is [`FRQ-EQ-001`](../formulation/gradients/harmonic-frequencies.md#f
 ### Basis
 
 The gradient: [Handy et al. (1985)](../references/bibliography.md#handy-1985), DOI 10.1016/0009-2614(85)87031-7, and the other sources of [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#gradient-verification); masses and constants as [above](#harmonic-analysis). The measure of the exchange and the scale of the noise are choices of this project.
-Verification: [checks with planted errors and the programs](../verification/mp2-gradients.md#part-e-step-2), [evaluator](../verification/mp2-gradients.md#part-e-results).
+Verification: [checks with planted errors and the programs](../verification/mp2-gradients.md#part-e-step-2), [evaluator](../verification/mp2-gradients.md#part-e-results), [Hessian and wavenumbers against energies and another program](../verification/mp2-gradients.md#part-e-step-3).

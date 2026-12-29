@@ -412,6 +412,7 @@ jobs:
             --require mp2-gradient-executable-errors-planted
             --require mp2-gradient-executable-errors-range
             --require blackbox-validator-tests
+            --require mp2-path-tools-tests
             --require mp2-gradient-executable-covariance-uhf
             --require mp2-gradient-executable-covariance-rohf
             --require mp2-gradient-executable-response
@@ -1057,6 +1058,8 @@ jobs:
           --require mp2-gradient-pairs-water
           --require mp2-gradient-pairs-nh2
           --require mp2-gradient-slopes-he
+          --require mp2-path-checks-hessian-h2-short
+          --require mp2-path-checks-slope-h2
           --require mp2-gradient-cases
           --require mp2-gradient-executable-files-binary128
           --require mp2-gradient-executable-replay-binary128
@@ -1158,7 +1161,8 @@ jobs:
 
   # The gradient of second order against differences of energies with 512 bits, on every molecule
   # of the plan (docs/verification/mp2-gradients.md, "Energy differences"), and its density matrices
-  # against derivatives with respect to operators, for the longer cases. A job of its own, since
+  # against derivatives with respect to operators, for the longer cases; Hessian and optimized
+  # geometry with MP2 against energies ("Budgets of part E"). A job of its own, since
   # these tests need MPLAPACK and an optimized build. The tests are independent and run in parallel.
   long-mpfr:
     needs: mplapack
@@ -1212,7 +1216,9 @@ jobs:
           -DMAHOQC_MPLAPACK_REVISION=${{ steps.mplapack.outputs.revision }}
           -DCMAKE_PREFIX_PATH=${{ runner.temp }}/mplapack
       - name: Build
-        run: cmake --build build --parallel 4 --target test_mp2_gradient_slopes test_mp2_density_operators
+        run: >
+          cmake --build build --parallel 4 --target test_mp2_gradient_slopes test_mp2_density_operators
+          mahoqc-mp2 mahoqc-mp2-gradient mahoqc-optimize mahoqc-frequencies mahoqc-integrals
       - name: Test
         run: >
           tools/ci/run-ctest.sh
@@ -1259,4 +1265,12 @@ jobs:
           --require mp2-gradient-singular-ch-rohf
           --require mp2-density-operator-one-nh2-uhf
           --require mp2-density-operator-two-nh2-uhf
-          build -L long -R "^mp2-(gradient|density-operator)-" -j 4
+          --require mp2-path-checks-hessian-h2
+          --require mp2-path-checks-hessian-oh
+          --require mp2-path-checks-hessian-nh2
+          --require mp2-path-checks-slope-oh
+          --require mp2-path-checks-optimized-water
+          --require mp2-path-checks-optimized-nh2
+          --require mp2-path-checks-optimized-oh
+          --require mp2-path-checks-stencil-acetylene
+          build -L long -R "^mp2-(gradient|density-operator|path-checks)-" -j 4

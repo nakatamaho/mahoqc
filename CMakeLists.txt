@@ -493,7 +493,14 @@ if(Python3_Interpreter_FOUND)
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_blackbox_validators.py
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     )
-    set_tests_properties(blackbox-validator-tests PROPERTIES LABELS "M10")
+    # What the comparisons of optimization and frequencies with MP2 refuse: states, noise, logs
+    # and kept runs that are not complete.
+    add_test(
+        NAME mp2-path-tools-tests
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_mp2_path_tools.py
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    set_tests_properties(blackbox-validator-tests mp2-path-tools-tests PROPERTIES LABELS "M10")
     # The version text and the source revision of the build, on scratch Git
     # repositories; skipped without Git.
     add_test(

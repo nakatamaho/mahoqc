@@ -1,4 +1,5 @@
 """The plan of compare-mp2-gradients.py and the judgement of its numbers: systems, limits, readers, quotients.
+frequency_judgement.py uses the judge and the readers with a plan of its own.
 
 Without NumPy and without the other program, so that tests/test_blackbox_validators.py can plant faults in every
 input. What a result must contain follows from the table CASES and never from the result itself.
@@ -106,8 +107,8 @@ def expected(case):
 class Judge:
     """Every number that has a limit. Nothing stops at a miss, so that all numbers are seen."""
 
-    def __init__(self):
-        self.rows, self.missed = [], 0
+    def __init__(self, wanted=expected):
+        self.rows, self.missed, self.expected = [], 0, wanted
 
     def add(self, case, group, what, value, limit):
         value = float(value)
@@ -128,7 +129,7 @@ class Judge:
     def complete(self, name, case):
         """Refuse a case that has not every expected number exactly once."""
         found = Counter((r['group'], r['what']) for r in self.rows if r['case'] == name and r['group'] != 'refused')
-        wanted = Counter(expected(case))
+        wanted = Counter(self.expected(case))
         for what, keys in (('without a number', wanted - found), ('not expected or twice', found - wanted)):
             if keys:
                 self.refuse(name, f'{what}: {keys.total()}, the first is {" | ".join(next(iter(keys)))}')
@@ -313,8 +314,9 @@ def judge_case(name, case, own, found, judge):
             judge_component(name, case, own, i, *found['moved'][i // 3, i % 3], judge)
 
 
-def compare_all(names, prepare, judge):
+def compare_all(names, prepare, judge, cases=None, judge_one=None):
     """Judge the cases; `prepare(name, case)` starts one and gives what judge_case takes. The exit status."""
+    cases, judge_one = cases or CASES, judge_one or judge_case
     waiting, compared, status = {}, set(), 0
 
     def guarded(name, action):
@@ -328,14 +330,14 @@ def compare_all(names, prepare, judge):
             status = 2
         return None
     for name in names:  # everything is under way before the first result is judged
-        started = guarded(name, lambda: prepare(name, CASES[name]))
+        started = guarded(name, lambda: prepare(name, cases[name]))
         if started:
             waiting[name] = started
     for name, (own, found) in waiting.items():
         print(name)
-        guarded(name, lambda: judge_case(name, CASES[name], own, found, judge) or compared.add(name))
-        judge.complete(name, CASES[name])
+        guarded(name, lambda: judge_one(name, cases[name], own, found, judge) or compared.add(name))
+        judge.complete(name, cases[name])
         judge.summary(name)
-    print('systems compared:', len(compared), 'of', len(CASES), 'numbers with a limit:', len(judge.rows), 'missed:',
+    print('systems compared:', len(compared), 'of', len(cases), 'numbers with a limit:', len(judge.rows), 'missed:',
           judge.missed)
-    return status or (1 if judge.missed else 0 if compared == set(CASES) else 2)
+    return status or (1 if judge.missed else 0 if compared == set(cases) else 2)
