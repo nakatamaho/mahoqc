@@ -36,11 +36,22 @@ template <RealScalar Real> struct CorrelationWeights {
     // The overlap reduction that the response used, made once for this point with the cutoff of
     // the SCF. No other one is made.
     const scf::Orthogonalization<Real>* reduction = nullptr;
-    // s_z, the recomputed residual of the response equation, hartree. Only for the gate of the
-    // net torque.
+    // s_z, the recomputed residual of the response equation, hartree. Only for the gates of the
+    // net torque and, times covariance_response, of the covariance.
     Real response_residual{};
     const PairStream<Real>* pairs = nullptr; // none without any double
 };
+
+// How many times the residual of the response, in hartree/bohr, the gate of the covariance of the
+// total contains besides that of rounding. Zero: the gate of hf_gradient. Another value is a
+// decision of the owner (docs/design/mp2-gradients.md, "covariance-response"); the harness has the
+// same number, COVARIANCE_RESPONSE in tools/mahoqc_regression/mp2_gradient_checks.py.
+inline constexpr int covariance_response = 0;
+
+// The gate: that of rounding plus `times` the residual.
+template <RealScalar Real>
+Real covariance_gate(const Real& rounding, const Real& response_residual,
+                     int times = covariance_response);
 
 template <RealScalar Real> struct CorrelatedGradient {
     Gradient<Real> reference; // bit for bit that of hf_gradient
@@ -49,6 +60,7 @@ template <RealScalar Real> struct CorrelatedGradient {
         truncation;
     linalg::Matrix<Real> total;            // the five terms of the reference, then these five
     GradientDiagnostics<Real> diagnostics; // of the total, with the scale of all ten terms
+    Real covariance_gate{};                // of the total
     std::vector<std::string> warnings;     // of the total
 };
 

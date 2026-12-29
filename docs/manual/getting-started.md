@@ -238,6 +238,9 @@ jq '.results | [.energy.total.value, .mp2.correlation.value, .mp2.total.value]' 
 See the [frozen-core sample](../../samples/M000006/mp2-water-frozen/README.md)
 for a different active space at the same geometry.
 
+[`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md) takes the same input and adds the nuclear gradient
+and, on request, density matrices of that energy (since M10; its gradients are not accepted yet).
+
 [`mahoqc-cc`](mahoqc-cc.md) takes the same input for coupled cluster. Without a `cc`
 object it computes CCSD with all electrons; here with the triples correction:
 

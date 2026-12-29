@@ -26,6 +26,7 @@ constexpr Index mib = 1 << 20;
 #include "density_plan.hpp"
 #include "input.hpp"
 #include "report.hpp"
+#include "../common/staged_files.hpp"
 #include "density_report.hpp"
 // clang-format on
 

@@ -65,7 +65,7 @@ from mahoqc_regression.cc_checks import check_cc  # noqa: E402
 from mahoqc_regression.mp2_checks import check_mp2  # noqa: E402
 from mahoqc_regression.ci_checks import check_ci  # noqa: E402
 from mahoqc_regression.symmetry_checks import check_symmetry  # noqa: E402
-from mahoqc_regression.tree import (EXTENDED_SCF_PROGRAMS, FAST_CASE_SECONDS, Tree, case_external_problems,  # noqa: E402
+from mahoqc_regression.tree import (EXTENDED_SCF_PROGRAMS, FAST_CASE_SECONDS, MP2_PROGRAMS, Tree, case_external_problems,  # noqa: E402
                                    reference_revision_problems, run_case)
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -159,13 +159,13 @@ def run_one(tree: Tree, name: str, tag: str, milestone: str, options: argparse.N
         except DocumentError as error:
             print(printable(f"FAIL  {error}"))
             passed = False
-    if case.comparison.program == "mahoqc-mp2":
+    if case.comparison.program in MP2_PROGRAMS:
         try:
             check_mp2(case, result, reference)
         except DocumentError as error:
             print(printable(f"FAIL  {error}"))
             passed = False
-    if (case.comparison.program == "mahoqc-mp2" or
+    if (case.comparison.program in MP2_PROGRAMS or
             (milestone == "M4" and case.comparison.program in ("mahoqc-scf", "mahoqc-symmetry"))):
         try:
             check_symmetry(case, scalar_type, result.document, reference)

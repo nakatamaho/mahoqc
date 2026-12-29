@@ -44,7 +44,7 @@ For ROHF take the radical NH2 of the [M10 samples](../../samples/M000010/README.
 ## Input
 
 Use the [SCF input](mahoqc-scf.md#input) with the following restrictions and
-two optional controls. No other executable accepts `mp2`.
+two optional controls. Besides this program only [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md) accepts `mp2`.
 
 | Key | Type and default | Values |
 | --- | --- | --- |

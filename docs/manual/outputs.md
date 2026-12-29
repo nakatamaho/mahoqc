@@ -47,6 +47,9 @@ adds `results.mp2.total` (hartree) and `mp2_` thresholds. Only the HF
 matrices and any archived guess copies are side-cars. Replay `input`, not
 the MP2 output as a restart file.
 
+[`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#output) adds to that `geometry`, `gradient` with
+its terms and `results.mp2_gradient`, further `mp2_` thresholds and, on request, [density files](mahoqc-mp2-gradient.md#files).
+
 [`mahoqc-cc`](mahoqc-cc.md#output) keeps `results.energy.total` at HF and adds
 `results.cc` with `ccsd.total` and, for CCSD(T), `triples.total` (hartree), and `cc_`
 thresholds. It writes no file with amplitudes; the side-cars are those of HF.
@@ -204,7 +207,7 @@ A side-car array is replaced in the JSON by its description:
 | `precision_bits` | Only for `mpfr` |
 | `complex` | Whether each element is a real/imaginary pair |
 | `byte_order` | Only for binary files: always `little` |
-| `symmetry` | `none`: every element is stored. `rdm_spin_blocks`: the [packed density matrices](mahoqc-ci.md#density-files) of `mahoqc-ci` |
+| `symmetry` | `none`: every element is stored. `rdm_spin_blocks`: the [packed density matrices](mahoqc-ci.md#density-files) of `mahoqc-ci` and [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#reading-the-files) |
 | `packing` | Only for `rdm_spin_blocks`: `order` and `orbitals` |
 | `sha256` | SHA-256 of the bytes of the file ([FIPS 180-4](../references/bibliography.md#fips-180-4)) |
 

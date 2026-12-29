@@ -1,6 +1,6 @@
 # MP2 gradients: verification
 
-M10. Plan, proposed on 2026-12-26 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. Parts A, B and B2, part C and the first step of part D are implemented; their results follow their plans, [part A](#part-a-results), [part B](#part-b-results), [part B2](#part-b2-results), [part C](#part-c-results) and [part D, step 1](#part-d-results). This document holds parts A and [B](#part-b) of the [milestone](../../ROADMAP.md#m10-parts) and, added on 2026-12-27 and reviewed and corrected in the same way, parts [B2](#part-b2), [C](#part-c), whose [verifier](#oracle-c) exists, [D](#part-d), whose [verifier](#oracle-d) exists too, and [E](#part-e). The energy of ROHF has its [own plan](mp2.md#rohf-plan).
+M10. Plan, proposed on 2026-12-26 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. Parts A, B and B2, part C and two steps of part D are implemented; their results follow their plans, [part A](#part-a-results), [part B](#part-b-results), [part B2](#part-b2-results), [part C](#part-c-results) and part D, steps [1](#part-d-results) and [2](#part-d-step-2). This document holds parts A and [B](#part-b) of the [milestone](../../ROADMAP.md#m10-parts) and, added on 2026-12-27 and reviewed and corrected in the same way, parts [B2](#part-b2), [C](#part-c), whose [verifier](#oracle-c) exists, [D](#part-d), whose [verifier](#oracle-d) exists too, and [E](#part-e). The energy of ROHF has its [own plan](mp2.md#rohf-plan).
 For the [design](../design/mp2-gradients.md) and the [densities](../formulation/mp2/mp2-densities.md).
 
 **Budgets are fixed now.** A result above its budget is a failure to be explained; no budget is widened afterwards. Values that can only be found with the code are listed as [open calibrations](#calibration-a) and decide no acceptance until they are set.
@@ -1438,6 +1438,22 @@ $\lvert w\rvert$ is the sum of the magnitudes of the products that form a weight
 | Binary64 with default thresholds against MPFR(512), ordinary molecules | $10^{-8}$ hartree/bohr for each component | The M5 limit, also that of the black-box comparison |
 | Any accepted memory limit, densities, response and contraction | Equal bits | No batches in these phases. The energy phase of M6 has batches; its record of them depends on the limit |
 
+<a id="near-dependence-budget"></a>
+*Budget of the term of the amplitudes in a nearly dependent basis,* added on 2026-12-29 with the [correction](../design/mp2-gradients.md#exchanged-pairs) of the exchange of the two pairs. One determinant: orbitals and levels of a run in binary64, taken as exact numbers. The program contracts its amplitudes and weights in binary64; the wide type gives the number itself as $\sum t\,(ia|jb)^{(A\iota)}$ over orbitals, with $t$ from integrals of the wide type, no weight over functions and no canonical quartets. The errors of the program are
+
+- those of its amplitudes. The part that is symmetric under the exchange of the pairs enters as $\delta t\,(ia|jb)^{(A\iota)}$, with numbers over orbitals and without the size of the coefficients;
+- those of the weights and of the loop, products of an amplitude, four coefficients, a derivative and the multiplicity.
+
+The first budget was the rule of the table above, $64Ke$ times the sums of magnitudes, for $\delta t$ with $\lvert C\rvert^4\lvert(\mu\nu|\lambda\kappa)\rvert/\lvert\Delta\rvert$. It adds millions of errors with one sign, is $10^3$ to $10^6$ times as wide as what occurs, and would **not** have seen the fault that the test is for (its effect: $5\cdot10^{-3}$ of this budget). The first version of the test showed this by its control, and a narrower one replaced it:
+
+$$
+64e\,\Bigl[\sum(\text{products of the weight})^2+\sum f^2\,(\delta t)^2\,\bigl((ia|jb)^{(A\iota)}\bigr)^2\Bigr]^{1/2},\qquad
+(\delta t_{ij}^{ab})^2=\Delta^{-2}\sum_{\mu\nu\lambda\kappa}C_{\mu i}^2C_{\nu a}^2C_{\lambda j}^2C_{\kappa b}^2\,(\mu\nu|\lambda\kappa)^2 ,
+$$
+
+with the factor $f$ of $t\,(ia|jb)^{(A\iota)}$ in the sum, both terms of an exchange, and the error of a middle counted twice. It takes the errors as independent, so that their squares add. A product passes four steps of the transformation, the division, four steps of the stream and the loop; with sums of $n\le15$ terms each step adds at most $n/3$ squares of $e/\sqrt{12}$ on average, together about $2e$. The factor 64 leaves a factor of about 30 for what this estimate neglects. It is no bound.
+*Control:* the amplitudes get a part that changes its sign under the exchange, of $64e$ times $\lvert\delta t\rvert$, the size that the budget allows for an amplitude. The result must stay within the budget, and the number that this part would add if one order of the pairs were taken must be more than ten budgets.
+
 <a id="energy-differences-c"></a>
 **Energy differences.** The decisive test. MPFR with 512 bits, SCF thresholds $e^{9/10}$ and $e^{4/5}$ and `mp2_response` $e^{4/5}$, symmetry off. $\delta(h)=[8(E_{+h}-E_{-h})-(E_{+2h}-E_{-2h})]/12h$ with $h=2^{-40}$ and $2^{-41}$ bohr, energies of the production program with orbitals converged at each point. At **every** point the differences are formed twice, and both must fulfil the row above:
 
@@ -1624,19 +1640,21 @@ All programs that link `scf`, 290 runs over every input of `regressions/` and `s
 | The same, $F^{\sigma}$ formed by the loop | 7.7e-3 | 7.4e-3 | 9.6e-3 | 5.1e-3 | 6.5e-3 |
 | Terms of the correlation | 6.6e-3 | 4.4e-3 | 3.1e-3 | 3.6e-3 | 3.2e-3 |
 | Total | 3.6e-3 | 3.6e-3 | 3.1e-3 | 3.0e-3 | 3.2e-3 |
-| Fixture, computed matrices: $\Gamma^{\mathrm{ns}}$ | 4.8e-4 | 4.9e-4 | 4.9e-4 | 1.0e-3 | 3.7e-4 |
-| Terms of the correlation | 9.5e-4 | 1.1e-4 | 4.6e-5 | 4.5e-5 | 3.9e-5 |
+| Fixture, computed matrices: $\Gamma^{\mathrm{ns}}$ | 4.2e-4 | 4.9e-4 | 4.8e-4 | 5.1e-4 | 3.6e-4 |
+| Terms of the correlation | 9.5e-4 | 1.1e-4 | 3.9e-5 | 4.5e-5 | 3.9e-5 |
 | Total | 3.6e-3 | 3.6e-3 | 3.0e-3 | 3.0e-3 | 2.6e-3 |
 | Equal levels turned: $\Gamma^{\mathrm{ns}}$, all terms, total | 6.3e-3 | 5.6e-3 | 9.6e-3 | 5.3e-3 | 6.5e-3 |
 | One determinant in two forms, given matrices | 1.0e-4 | 1.2e-4 | 9.8e-5 | 1.5e-4 | 1.1e-4 |
-| The same, computed matrices | 4.3e-6 | 2.8e-6 | 2.1e-6 | 3.1e-6 | 4.1e-6 |
+| The same, computed matrices | 3.5e-6 | 4.3e-6 | 4.3e-6 | 2.1e-6 | 4.3e-6 |
 | Canonical against all ordered shells: reference | 2.7e-3 | 9.2e-4 | 1.1e-3 | 1.4e-3 | 1.1e-3 |
 | The same: correlation | 1.6e-3 | 2.6e-3 | 1.7e-3 | 1.3e-3 | 1.8e-3 |
 | Sums of the forces: fixture | 2.5e-3 | 1.7e-3 | 2.1e-3 | 2.5e-3 | 1.9e-3 |
 | Kernels with random weights | 7.6e-4 | 1.2e-3 | 1.2e-3 | 7.9e-4 | 1.2e-3 |
-| Molecules | 1.6e-3 | 2.0e-3 | 1.2e-3 | 1.5e-3 | 2.4e-3 |
-| Frozen level turned: terms of the correlation | 4.8e-2 | 1.2e-2 | 3.0e-3 | 1.3e-3 | 2.3e-3 |
-| $\Gamma^{\mathrm{ns}}$ against plain sums, models by hand | 1.3e-3 | 0 | 0 | 0 | 0 |
+| Molecules | 1.6e-3 | 2.0e-3 | 1.3e-3 | 1.1e-3 | 2.6e-3 |
+| Frozen level turned: terms of the correlation | 4.8e-2 | 1.2e-2 | 1.9e-3 | 1.4e-2 | 2.0e-3 |
+| $\Gamma^{\mathrm{ns}}$ against plain sums, models by hand | 6.6e-3 | 0 | 0 | 0 | 0 |
+
+The numbers are those of 2026-12-29, after the [correction of the weights](#part-c-weights); six rows changed, none by more than the rounding of another SCF or of the middle of two amplitudes.
 
 - *Fixture.* All 37 models in every type, given and computed matrices, $F^{\sigma}$ from the file and formed by the loop. The budget for given matrices is met with the formed $F^{\sigma}$ too, so that the [rule for a miss](#scales-c) is not used. Where a scale is zero, the number is exactly zero.
 - *Stream.* For every pair of shells the whole block of `fill`, 76,556 elements in each type: from active and from padded amplitudes, with the first shells in ascending and in descending order.
@@ -1786,7 +1804,7 @@ The higher state stays as an additional row: it is a stationary point of its bra
 | Water, 6-31G, RHF | 0 | 9 | 6.3e-2; 3.0e-2 | 1.7e-50 | 1.3e-120 | 1.8e-124; 7.8e-155 | 1.6e-114; 3.1e-137 | 2.4e-25 | 1.7e-124 | 9.0e-12 |
 | Water, 6-31G, RHF | 1 | 9 | 6.3e-2; 3.0e-2 | 1.7e-50 | 1.3e-120 | 1.8e-124; 7.5e-155 | 1.4e-114; 3.1e-137 | 2.5e-25 | 1.7e-124 | 8.8e-12 |
 | Ammonia, STO-3G, RHF | 1 | 12 | 5.6e-2; 2.9e-2 | 1.2e-50 | 4.5e-119 | 6.2e-125; 1.2e-155 | 3.9e-114; 1.4e-137 | 3.1e-25 | 5.6e-125 | 4.9e-12 |
-| H4, one mode dropped, RHF | 0 | 12 | 6.4e-1; 1.0e-3 | 8.1e-50 | 1.4e-142 | 5.4e-153; 2.8e-154 | 4.6e-142; 3.8e-141 | 6.3e-26 | 0 | 6.9e-15 |
+| H4, one mode dropped, RHF | 0 | 12 | 6.4e-1; 1.0e-3 | 8.1e-50 | 1.4e-142 | 5.4e-153; 2.8e-154 | 4.6e-142; 3.8e-141 | 6.3e-26 | 0 | 5.1e-15 |
 | Its cation, UHF | 0 | 12 | 6.3e-1; 1.3e-4 | 8.1e-50 | 3.4e-143 | 6.3e-153; 5.4e-155 | 1.2e-142; 3.1e-140 | 1.7e-25 | 0 | 8.3e-14 |
 | Its cation, ROHF | 0 | 12 | 6.3e-1; 2.6e-4 | 8.1e-50 | 7.9e-134 | 2.7e-133; 7.8e-155 | 2.6e-123; 3.1e-140 | 1.5e-25 | 0 | 8.0e-15 |
 | Its cation, ROHF | 1 | 12 | 6.3e-1; 3.2e-8 | 8.1e-50 | 7.7e-136 | 2.7e-133; 1.7e-156 | 2.3e-125; 3.2e-140 | 1.6e-25 | 0 | 8.4e-15 |
@@ -1915,42 +1933,42 @@ Each cell with a semicolon gives the accepted series first, then the one below t
 | Water, 0 | 1.3e-11; 5e-12; 1.4e-11; 9e-12 | 1e-14; 1e-14 | 0.39; 0.43 | 0.6; 1.6 | 0.14; 0.46 | 1.1 | 0.25; 3; 1.5 | 0 of 619 |
 | Water, 1 | 1.3e-11; 5e-12; 9.8e-12; 8.8e-12 | 1e-14; 1e-14 | 0.39; 0.43 | 0.78; 1.6 | 0.18; 0.46 | 1.1 | 0.25; 3; 1.5 | 0 of 619 |
 | Ammonia, 1 | 1.3e-11; 8.8e-12; 3.7e-13; 4.9e-12 | 5.2e-15; 5.1e-15 | 0.37; 0.37 | 0.66; 1.2 | 0.46; 0.26 | 0.63 | 1; 2.5; 1.2 | 0 of 619 |
-| H4, 0 | 4.5e-15; 2e-15; 6.9e-17; 6.9e-15 | 5.8e-15; 1.5e-14 | –; 0.36 | –; 0.75 | –; 0.22 | 0.64 | 0; 0; 0 | 0 of 613 |
+| H4, 0 | 4.5e-15; 2e-15; 6.9e-17; 5.1e-15 | 4.4e-15; 4.6e-15 | –; 0.36 | –; 0.75 | –; 0.22 | 0.64 | 0; 0; 0 | 0 of 613 |
 | H4$^+$, UHF, 0 | 2.6e-13; 2.6e-13; 1.5e-17; 8.3e-14 | 3.6e-15; 3.6e-15 | 0.31; 0.68 | –; 0.88 | 0.46; 0.32 | 0.79 | 0; 0; 0 | 0 of 614 |
 | H4$^+$, ROHF, 0 | 1.7e-14; 1.7e-14; 1.1e-17; 8e-15 | 5.1e-15; 5.1e-15 | –; 0.56 | –; 0.73 | –; 0.22 | 0.71 | 0; 0; 0 | 0 of 613 |
 | H4$^+$, ROHF, 1 | 1.7e-14; 1.7e-14; 8.2e-19; 8.4e-15 | 5.2e-15; 5.2e-15 | –; 0.56 | –; 0.73 | –; 0.22 | 0.71 | 0; 0; 0 | 0 of 614 |
 | NH2, UHF, 0 | 7.6e-12; 7.5e-12; 8e-12; 1.9e-12 | 4.2e-15; 4.1e-15 | 0.27; 0.27 | 0.32; 2.8 | 0.064; 0.58 | 1.4 | 0.12; 3.3; 2.3 | 0 of 625 |
-| NH2, UHF, 1 | 7.6e-12; 7.5e-12; 3.2e-12; 3e-12 | 4.3e-15; 4.5e-15 | 0.27; 0.27 | 0.3; 2.8 | 0.16; 0.58 | 1.4 | 0.12; 3.3; 2.3 | 0 of 624 |
-| NH2, ROHF, 0 | 3.3e-12; 3.6e-12; 2.2e-12; 1.5e-12 | 9.4e-15; 9.4e-15 | 0.47; 0.43 | 0.13; 2 | 0.17; 0.41 | 1.5 | 0.48; 3.2; 1.7 | 0 of 621 |
+| NH2, UHF, 1 | 7.6e-12; 7.5e-12; 3.2e-12; 3e-12 | 4.3e-15; 4.4e-15 | 0.27; 0.27 | 0.3; 2.8 | 0.16; 0.58 | 1.4 | 0.12; 3.3; 2.3 | 0 of 624 |
+| NH2, ROHF, 0 | 3.3e-12; 3.6e-12; 2.2e-12; 1.5e-12 | 9.6e-15; 9.6e-15 | 0.47; 0.43 | 0.13; 2 | 0.17; 0.41 | 1.5 | 0.48; 3.2; 1.7 | 0 of 621 |
 | NH2, ROHF, 1 | 3.3e-12; 3.6e-12; 7e-13; 1.4e-12 | 9.2e-15; 9.2e-15 | 0.47; 0.43 | 0.19; 2 | 0.28; 0.41 | 1.5 | 0.48; 3.2; 1.7 | 0 of 621 |
-| CH2, ROHF, 0 | 5.1e-12; 4.2e-12; 1.8e-12; 1.1e-12 | 6.9e-15; 6.9e-15 | 0.25; 0.34 | 0.32; 2.1 | 0.1; 0.42 | 1.4 | 1.2; 4.7; 2.4 | 0 of 623 |
-| CH2, ROHF, 1 | 5.1e-12; 4.2e-12; 1.2e-11; 2.1e-12 | 7.1e-15; 7.1e-15 | 0.25; 0.34 | 0.36; 2.1 | 0.066; 0.42 | 1.4 | 1.2; 4.7; 2.4 | 0 of 623 |
+| CH2, ROHF, 0 | 5.1e-12; 4.2e-12; 1.8e-12; 1.1e-12 | 6.7e-15; 6.7e-15 | 0.25; 0.34 | 0.32; 2.1 | 0.1; 0.42 | 1.4 | 1.2; 4.7; 2.4 | 0 of 623 |
+| CH2, ROHF, 1 | 5.1e-12; 4.2e-12; 1.2e-11; 2.1e-12 | 6.9e-15; 6.9e-15 | 0.25; 0.34 | 0.36; 2.1 | 0.066; 0.42 | 1.4 | 1.2; 4.7; 2.4 | 0 of 623 |
 | O2, ROHF, 0 | 1.4e-11; 1.2e-11; 1.4e-11; 2.2e-12 | 9.1e-14; 9.1e-14 | 0.47; 0.61 | –; 4.2 | 0.032; 0.86 | 2.1 | 0.074; 7.7; 3.8 | 0 of 621 |
 | O2, ROHF, 2 | 1.4e-11; 1.2e-11; 1.2e-11; 4.2e-13 | 8.3e-14; 8.3e-14 | 0.47; 0.61 | –; 4.2 | –; 0.86 | 2.1 | 0.074; 7.7; 3.8 | 0 of 621 |
-| Water, 6-31G*, Cartesian, 1 | 1.1e-11; 5.7e-12; 1.2e-11; 4.1e-12 | 2.4e-14; 2.2e-14 | 0.6; 0.44 | 0.097; 1.7 | 0.074; 0.4 | 1.2 | 0.53; 2.3; 1.5 | 0 of 619 |
+| Water, 6-31G*, Cartesian, 1 | 1.1e-11; 5.7e-12; 1.2e-11; 4.1e-12 | 2.4e-14; 2.3e-14 | 0.6; 0.44 | 0.097; 1.7 | 0.074; 0.4 | 1.2 | 0.53; 2.3; 1.5 | 0 of 619 |
 | Water, 6-31G*, solid harmonics, 1 | 3.4e-12; 1.7e-12; 8.1e-12; 3.5e-12 | 2.8e-14; 2.8e-14 | 0.61; 0.61 | 0.26; 1.8 | 0.29; 0.43 | 1.1 | 0.64; 2.3; 1.7 | 0 of 619 |
 
 The additional state of NH2, with the constants 0.68 and 4.2 of the table above:
 
 | Case, frozen | Default thresholds: $r$; $r_{\mathrm F}$; $s_z$; error | Floor | Error$/r$ | Error$/s_z$ | Together: error over $c_{\mathrm S}r+c_{\mathrm R}s_z$ | Error$/(r+s_z)$ | Torque$/(r+s_z)$: SCF; response; together | Above the gate |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| NH2, $^2A_1$, UHF, 0 | 1.1e-11; 1.2e-11; 2e-12; 7.3e-12 | 9.7e-15; 9.8e-15 | 1.7; 0.63 | 0.16; 1.9 | 0.94; 0.66 | 2.1 | 1.3; 3.1; 2.5 | 0 of 627 |
-| NH2, $^2A_1$, UHF, 1 | 1.1e-11; 1.2e-11; 1.6e-12; 7.2e-12 | 8.8e-15; 8.8e-15 | 1.7; 0.63 | 0.2; 1.9 | 0.92; 0.66 | 2.1 | 1.3; 3.1; 2.5 | 0 of 627 |
+| NH2, $^2A_1$, UHF, 0 | 1.1e-11; 1.2e-11; 2e-12; 7.3e-12 | 9.6e-15; 9.6e-15 | 1.7; 0.63 | 0.16; 1.9 | 0.94; 0.66 | 2.1 | 1.3; 3.1; 2.5 | 0 of 627 |
+| NH2, $^2A_1$, UHF, 1 | 1.1e-11; 1.2e-11; 1.6e-12; 7.2e-12 | 8.8e-15; 8.7e-15 | 1.7; 0.63 | 0.2; 1.9 | 0.92; 0.66 | 2.1 | 1.3; 3.1; 2.5 | 0 of 627 |
 | NH2, $^2A_1$, ROHF, 0 | 1.5e-11; 1.6e-11; 1.1e-11; 1.1e-11 | 1e-14; 1e-14 | 1.7; 0.7 | 0.12; 2.3 | 0.62; 0.47 | 1.2 | 1.5; 3.5; 1.8 | 0 of 622 |
-| NH2, $^2A_1$, ROHF, 1 | 1.5e-11; 1.6e-11; 6.1e-12; 1.1e-11 | 9.8e-15; 9.8e-15 | 1.7; 0.7 | 0.2; 2.3 | 0.74; 0.47 | 1.2 | 1.5; 3.5; 1.8 | 0 of 621 |
+| NH2, $^2A_1$, ROHF, 1 | 1.5e-11; 1.6e-11; 6.1e-12; 1.1e-11 | 9.9e-15; 9.9e-15 | 1.7; 0.7 | 0.2; 2.3 | 0.74; 0.47 | 1.2 | 1.5; 3.5; 1.8 | 0 of 621 |
 
 Apart, with the same constants:
 
 | Case, frozen | Default thresholds: $r$; $r_{\mathrm F}$; $s_z$; error | Floor | Error$/r$ | Error$/s_z$ | Together: error over $c_{\mathrm S}r+c_{\mathrm R}s_z$ | Error$/(r+s_z)$ | Torque$/(r+s_z)$: SCF; response; together | Above the gate |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| OH, UHF, 0 | 8.4e-12; 6.1e-12; 7.7e-12; 1.4e-12 | 8.9e-15; 9.3e-15 | 0.023; 0.47 | 0.25; 0.93 | 0.062; 22 | 54 | 0.054; 0; 1e2 | 25 of 621 |
-| OH, UHF, 1 | 8.4e-12; 6.1e-12; 5.6e-12; 1.6e-12 | 9e-15; 9.2e-15 | 0.023; 0.47 | 0.24; 0.91 | 0.053; 22 | 54 | 0.054; 0; 1e2 | 25 of 621 |
+| OH, UHF, 0 | 8.4e-12; 6.1e-12; 7.7e-12; 1.4e-12 | 8.9e-15; 9.2e-15 | 0.023; 0.47 | 0.25; 0.93 | 0.062; 22 | 54 | 0.054; 0; 1e2 | 25 of 621 |
+| OH, UHF, 1 | 8.4e-12; 6.1e-12; 5.6e-12; 1.6e-12 | 9e-15; 9.1e-15 | 0.023; 0.47 | 0.24; 0.91 | 0.053; 22 | 54 | 0.054; 0; 1e2 | 25 of 621 |
 | H2, 1 bohr beyond | 5.4e-14; 8.1e-14; 4.3e-18; 2.4e-15 | 1.5e-16; 1.5e-16 | 0.044; 0.61 | –; 0.62 | 0.065; 0.16 | 0.4 | 0; 0; 0 | 0 of 615 |
 | H2, 0.1 bohr beyond | 2.2e-12; 1.9e-12; 1.2e-16; 2.4e-11 | 8.6e-16; 1.1e-15 | 11; 11 | –; 3.3 | 16; 1.5 | 11 | 0; 0; 0 | 0 of 615 |
 | H2, 0.01 bohr beyond | 3.5e-12; 3.1e-12; 3.4e-16; 8.3e-10 | 6.8e-15; 2.4e-15 | 2.2e2; 2.4e2 | –; 10 | 3.4e2; 14 | 2.4e2 | 0; 0; 0 | 0 of 615 |
 | H2, 0.001 bohr beyond | 1.1e-11; 1e-11; 1.1e-15; 7.9e-8 | 9.6e-14; 1.2e-13 | 7.3e3; 7e3 | –; 28 | 1e4; 1.3e3 | 7e3 | 0; 0; 0 | 0 of 617 |
 
-No denominator was zero. The first table has 10562 accepted or finished calculations and 49565 ratios of components, the second 2505 and 13997, the third 3716 and 5454; 17470, 1114 and 9348 components were at the floor. Refused were 72, 20 and 12 runs with the smallest thresholds, which binary64 does not reach.
+No denominator was zero. The first table has 10562 accepted or finished calculations and 49568 ratios of components, the second 2505 and 13996, the third 3716 and 5455; 17467, 1115 and 9347 components were at the floor. Refused were 72, 20 and 12 runs with the smallest thresholds, which binary64 does not reach.
 For OH 225 of the 390 random residual vectors with each core are no direction at all: the null vector is in them, the solver ends without a solution, and $s_z$ stays where it was. They are marked in the raw lines and named by the tool.
 
 *Largest ratios,* hartree/bohr per hartree:
@@ -1960,7 +1978,7 @@ For OH 225 of the 390 random residual vectors with each core are no direction at
 | Error$/r$, accepted; below | 0.61 (water, 6-31G*); 0.68 (H4$^+$, UHF) | **1.70** (ROHF); 0.70 |
 | Error$/s_z$, accepted; below | 0.78 (water); **4.18** (O2) | 0.20; 2.29 (ROHF) |
 
-| Constants $c_{\mathrm S}$, $c_{\mathrm R}$ | Runs with a larger error, of 10091 of the plan | Of 2426 of $^2A_1$ | Both residuals together at most | $\varepsilon_g$ with the default thresholds, binary32; binary64 | Against 1 and 1 |
+| Constants $c_{\mathrm S}$, $c_{\mathrm R}$ | Runs with a larger error, of 10090 of the plan | Of 2426 of $^2A_1$ | Both residuals together at most | $\varepsilon_g$ with the default thresholds, binary32; binary64 | Against 1 and 1 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 1 and 1 | 1850 | 540 | 2.1 | 1.03e-4; 2.91e-11 | 1 |
 | 2 and 2.5 | 72 | 0 | 0.93 | 2.31e-4; 6.55e-11 | 2.25 |
@@ -1980,57 +1998,57 @@ For OH 225 of the 390 random residual vectors with each core are no direction at
 
 | Case, frozen | Group | binary32 | binary64 | binary128 | 512 bits | Defect/gate, largest |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Water, STO-3G, 0 | C2v | 4.6 (4.5) | 3.6 (3.8) | 2.2 (2.2) | 1.2 (1.3) | 0.018 |
-| Water, STO-3G, 1 | C2v | 4.4 (4.5) | 3.7 (3.8) | 2.1 (2.2) | 1.2 (1.3) | 0.017 |
-| Water, 6-31G, 0 | C2v | 9.6 (9.6) | 14 (14) | 8.4 (7.8) | 6.8 (7.4) | 0.053 |
-| Water, 6-31G, 1 | C2v | 9.8 (9.6) | 14 (14) | 7.7 (7.8) | 7.3 (7.4) | 0.056 |
-| Ammonia, STO-3G, 0 | C3v | 7.6 (7.8) | 4.2 (4.5) | 6.5 (6.5) | 7.9 (7.7) | 0.031 |
-| Ammonia, STO-3G, 1 | C3v | 7.7 (7.8) | 4.3 (4.5) | 6.4 (6.5) | 7.6 (7.7) | 0.03 |
-| Ammonia, 6-31G, 0 | C3v | 13 (14) | 13 (13) | 3 (2.5) | 9.7 (10) | 0.051 |
-| Ammonia, 6-31G, 1 | C3v | 13 (14) | 13 (13) | 3.8 (2.5) | 10 (10) | 0.052 |
-| Methane, STO-3G, 0 | Td | 9.6 (9.6) | 14 (14) | 16 (15) | 10 (10) | 0.062 |
-| Methane, STO-3G, 1 | Td | 9.6 (9.6) | 15 (14) | 16 (15) | 10 (10) | 0.061 |
-| Methane, 6-31G, 0 | Td | 47 (45) | 53 (53) | 20 (20) | 21 (13) | 0.21 |
-| Methane, 6-31G, 1 | Td | 45 (45) | 53 (53) | 19 (20) | 19 (13) | 0.21 |
-| O2, UHF, STO-3G, 0 | Dinfh | 4.5 (4.7) | 5.5 (5.6) | 1 (1.2) | 0.22 (2.4e-154) | 0.022 |
-| O2, UHF, STO-3G, 2 | Dinfh | 4.5 (4.7) | 5.4 (5.6) | 1.1 (1.2) | 0.064 (2.4e-154) | 0.021 |
-| O2, UHF, 6-31G, 0 | Dinfh | 11 (11) | 20 (20) | 2.2 (3.1) | 5 (3.6) | 0.077 |
-| O2, UHF, 6-31G, 2 | Dinfh | 11 (11) | 20 (20) | 4 (3.1) | 4.8 (3.6) | 0.078 |
+| Water, STO-3G, 0 | C2v | 4.7 (4.5) | 3.7 (3.8) | 2.1 (2.2) | 1.3 (1.3) | 0.018 |
+| Water, STO-3G, 1 | C2v | 4.6 (4.5) | 3.8 (3.8) | 2.1 (2.2) | 1.2 (1.3) | 0.018 |
+| Water, 6-31G, 0 | C2v | 9.5 (9.6) | 14 (14) | 6.6 (6.7) | 16 (17) | 0.064 |
+| Water, 6-31G, 1 | C2v | 9.9 (9.6) | 14 (14) | 6.4 (6.7) | 17 (17) | 0.068 |
+| Ammonia, STO-3G, 0 | C3v | 7.5 (7.8) | 4.2 (4.5) | 6.6 (6.5) | 8 (7.7) | 0.031 |
+| Ammonia, STO-3G, 1 | C3v | 7.6 (7.8) | 4.3 (4.5) | 6.5 (6.5) | 7.5 (7.7) | 0.03 |
+| Ammonia, 6-31G, 0 | C3v | 14 (14) | 13 (13) | 10 (10) | 31 (31) | 0.12 |
+| Ammonia, 6-31G, 1 | C3v | 14 (14) | 13 (13) | 9.9 (10) | 31 (31) | 0.12 |
+| Methane, STO-3G, 0 | Td | 9.9 (9.6) | 14 (14) | 16 (15) | 10 (10) | 0.061 |
+| Methane, STO-3G, 1 | Td | 9.7 (9.6) | 15 (14) | 15 (15) | 10 (10) | 0.06 |
+| Methane, 6-31G, 0 | Td | 47 (45) | 52 (53) | 58 (57) | 33 (32) | 0.23 |
+| Methane, 6-31G, 1 | Td | 44 (45) | 52 (53) | 58 (57) | 33 (32) | 0.23 |
+| O2, UHF, STO-3G, 0 | Dinfh | 4.5 (4.7) | 5.5 (5.6) | 1.1 (1.2) | 0.22 (2.4e-154) | 0.022 |
+| O2, UHF, STO-3G, 2 | Dinfh | 4.5 (4.7) | 5.4 (5.6) | 1 (1.2) | 0.073 (2.4e-154) | 0.021 |
+| O2, UHF, 6-31G, 0 | Dinfh | 11 (11) | 20 (20) | 8.9 (8.7) | 20 (20) | 0.077 |
+| O2, UHF, 6-31G, 2 | Dinfh | 11 (11) | 20 (20) | 8.4 (8.7) | 21 (20) | 0.082 |
 | O2, ROHF, STO-3G, 0 | Dinfh | 5.5 (5.6) | 5.5 (5.3) | 4.9 (5) | 2.5 (2.8) | 0.021 |
 | O2, ROHF, STO-3G, 2 | Dinfh | 5.3 (5.6) | 5.6 (5.3) | 5 (5) | 2.9 (2.8) | 0.022 |
-| O2, ROHF, 6-31G, 0 | Dinfh | 28 (29) | 19 (19) | 10 (11) | 0.26 (1.8) | 0.11 |
-| O2, ROHF, 6-31G, 2 | Dinfh | 29 (29) | 20 (19) | 12 (11) | 1.8 (1.8) | 0.11 |
+| O2, ROHF, 6-31G, 0 | Dinfh | 28 (29) | 19 (19) | 5.2 (6.3) | 1.8 (1.4) | 0.11 |
+| O2, ROHF, 6-31G, 2 | Dinfh | 29 (29) | 20 (19) | 6.7 (6.3) | 1.8 (1.4) | 0.11 |
 
-The maxima of total and reference are similar in the binary types, 47 and 45, 53 and 53, 20 and 20; with 512 bits they are 21 and 13. The largest is methane in 6-31G with 53, a fifth of the gate. **The factor 256 can stay.** With 256 bits no run was made here; [step 1](#part-c-results) has two.
+The maxima of total and reference are similar in every type, 47 and 45, 52 and 53, 58 and 57, 33 and 32. The largest is methane in 6-31G with 58 in binary128, less than a quarter of the gate. **The factor 256 can stay.** With 256 bits no run was made here; [step 1](#part-c-results) has two.
 
 **(4) Errors in four types,** default thresholds, against 512 bits: the largest error of a component in hartree/bohr; the same divided by $\tau_{\mathrm S}$; the same divided by $e\,g_{\mathrm{scale}}$.
 
 | Case, frozen | binary32 | binary64 | binary128 | 256 bits |
 | --- | ---: | ---: | ---: | ---: |
-| Water, 0 | 4.5e-6; 0.088; 5.8 | 9e-12; 0.62; 6.2e3 | 2.5e-26; 0.062; 2e7 | 1.1e-58; 0.051; 9.7e17 |
-| Water, 1 | 6.1e-6; 0.12; 7.8 | 8.8e-12; 0.61; 6.1e3 | 2.5e-26; 0.061; 2e7 | 1.1e-58; 0.051; 9.7e17 |
-| Ammonia, 1 | 5.7e-6; 0.11; 9.3 | 4.9e-12; 0.34; 4.3e3 | 1.9e-25; 0.47; 1.9e8 | 6e-58; 0.28; 6.8e18 |
-| H4, 0 | 3.1e-6; 0.061; 26 | 6.9e-15; 0.00047; 31 | 8.5e-33; 2.1e-8; 44 | 4.2e-68; 1.9e-11; 2.4e9 |
+| Water, 0 | 4.5e-6; 0.089; 5.9 | 9e-12; 0.62; 6.2e3 | 3.1e-26; 0.075; 2.5e7 | 4.4e-59; 0.021; 3.9e17 |
+| Water, 1 | 6.1e-6; 0.12; 7.9 | 8.8e-12; 0.61; 6.1e3 | 3.1e-26; 0.074; 2.4e7 | 4.4e-59; 0.021; 3.9e17 |
+| Ammonia, 1 | 5.7e-6; 0.11; 9.3 | 4.9e-12; 0.34; 4.3e3 | 3.1e-26; 0.075; 3.1e7 | 5.7e-58; 0.27; 6.4e18 |
+| H4, 0 | 2.9e-6; 0.057; 25 | 5.1e-15; 0.00035; 23 | 1.1e-32; 2.7e-8; 59 | 4.2e-68; 1.9e-11; 2.4e9 |
 | H4$^+$, UHF, 0 | 1.5e-5; 0.29; 1.7e2 | 8.3e-14; 0.0057; 5.1e2 | 8.1e-32; 2e-7; 5.7e2 | 2.6e-70; 1.2e-13; 2.1e7 |
 | H4$^+$, ROHF, 0 | 6.7e-6; 0.13; 76 | 8e-15; 0.00055; 49 | 1.9e-26; 0.046; 1.4e8 | 1.1e-70; 4.9e-14; 8.3e6 |
 | H4$^+$, ROHF, 1 | 1e-5; 0.2; 1.2e2 | 8.4e-15; 0.00058; 52 | 1.9e-26; 0.046; 1.4e8 | 1.1e-70; 4.9e-14; 8.3e6 |
-| NH2, UHF, 0 | 7.7e-6; 0.15; 12 | 1.9e-12; 0.13; 1.6e3 | 5.7e-26; 0.14; 5.6e7 | 1e-58; 0.047; 1.1e18 |
-| NH2, UHF, 1 | 9.5e-6; 0.18; 15 | 3e-12; 0.21; 2.5e3 | 5.7e-26; 0.14; 5.6e7 | 1e-58; 0.047; 1.1e18 |
-| NH2, ROHF, 0 | 9.6e-6; 0.19; 15 | 1.5e-12; 0.1; 1.3e3 | 1.2e-25; 0.3; 1.2e8 | 2.2e-58; 0.1; 2.4e18 |
-| NH2, ROHF, 1 | 9.6e-6; 0.19; 15 | 1.4e-12; 0.099; 1.2e3 | 1.1e-25; 0.26; 1e8 | 2.2e-58; 0.1; 2.4e18 |
-| CH2, ROHF, 0 | 1.5e-5; 0.28; 34 | 1.1e-12; 0.075; 1.4e3 | 1.6e-26; 0.038; 2.3e7 | 7.5e-59; 0.035; 1.2e18 |
-| CH2, ROHF, 1 | 9.1e-6; 0.18; 21 | 2.1e-12; 0.15; 2.7e3 | 2.6e-26; 0.062; 3.7e7 | 7.5e-59; 0.035; 1.2e18 |
-| O2, ROHF, 0 | 6.5e-5; 1.3; 24 | 2.2e-12; 0.15; 4.4e2 | 9.6e-27; 0.023; 2.2e6 | 4.7e-59; 0.022; 1.2e17 |
-| O2, ROHF, 2 | 6.5e-5; 1.3; 24 | 4.2e-13; 0.029; 83 | 9.6e-27; 0.023; 2.2e6 | 4.7e-59; 0.022; 1.2e17 |
-| Water, 6-31G*, Cartesian, 1 | 2.2e-5; 0.44; 31 | 4.1e-12; 0.28; 3.1e3 | 3.6e-26; 0.088; 3.1e7 | 1.7e-58; 0.081; 1.6e18 |
-| Water, 6-31G*, solid harmonics, 1 | 2.1e-5; 0.41; 29 | 3.5e-12; 0.24; 2.6e3 | 3.5e-26; 0.084; 3e7 | 1.6e-58; 0.075; 1.5e18 |
-| NH2, $^2A_1$, UHF, 0 | 1.6e-5; 0.32; 22 | 7.3e-12; 0.5; 5.4e3 | 3.6e-26; 0.086; 3e7 | 8.8e-58; 0.41; 8.4e18 |
-| NH2, $^2A_1$, UHF, 1 | 4.3e-5; 0.84; 59 | 7.2e-12; 0.49; 5.3e3 | 3.5e-26; 0.084; 3e7 | 8.8e-58; 0.41; 8.4e18 |
-| NH2, $^2A_1$, ROHF, 0 | 0.00011; 2.1; 1.4e2 | 1.1e-11; 0.74; 7.9e3 | 1.2e-25; 0.3; 1.1e8 | 6e-58; 0.28; 5.7e18 |
-| NH2, $^2A_1$, ROHF, 1 | 0.00011; 2.1; 1.5e2 | 1.1e-11; 0.73; 7.8e3 | 1.2e-25; 0.3; 1.1e8 | 6e-58; 0.28; 5.7e18 |
-| OH, UHF, 0 | 1.3e-5; 0.26; 24 | 1.4e-12; 0.095; 1.4e3 | 5.7e-26; 0.14; 6.6e7 | 2.7e-58; 0.13; 3.5e18 |
-| OH, UHF, 1 | 1.1e-5; 0.21; 20 | 1.6e-12; 0.11; 1.5e3 | 8e-26; 0.19; 9.2e7 | 2.7e-58; 0.13; 3.5e18 |
-| Largest | 0.00011; 2.1; 1.7e2 | 1.1e-11; 0.74; 7.9e3 | 1.9e-25; 0.47; 1.9e8 | 8.8e-58; 0.41; 8.4e18 |
+| NH2, UHF, 0 | 7.8e-6; 0.15; 12 | 1.9e-12; 0.13; 1.6e3 | 6.9e-26; 0.17; 6.7e7 | 9.5e-58; 0.44; 1e19 |
+| NH2, UHF, 1 | 9.5e-6; 0.19; 15 | 3e-12; 0.21; 2.5e3 | 7.2e-26; 0.17; 7e7 | 9.5e-58; 0.44; 1e19 |
+| NH2, ROHF, 0 | 9.6e-6; 0.19; 15 | 1.5e-12; 0.1; 1.3e3 | 8e-26; 0.19; 7.9e7 | 2.4e-58; 0.11; 2.6e18 |
+| NH2, ROHF, 1 | 9.6e-6; 0.19; 15 | 1.4e-12; 0.099; 1.2e3 | 6.5e-26; 0.16; 6.3e7 | 2.4e-58; 0.11; 2.6e18 |
+| CH2, ROHF, 0 | 1.5e-5; 0.29; 34 | 1.1e-12; 0.075; 1.4e3 | 4.1e-26; 0.099; 5.9e7 | 2.6e-58; 0.12; 4.2e18 |
+| CH2, ROHF, 1 | 9.1e-6; 0.18; 21 | 2.1e-12; 0.15; 2.6e3 | 4.8e-26; 0.12; 6.9e7 | 2.6e-58; 0.12; 4.2e18 |
+| O2, ROHF, 0 | 6.5e-5; 1.3; 24 | 2.2e-12; 0.15; 4.4e2 | 1.5e-26; 0.036; 3.4e6 | 6.2e-58; 0.29; 1.6e18 |
+| O2, ROHF, 2 | 6.5e-5; 1.3; 24 | 4.2e-13; 0.029; 83 | 1.5e-26; 0.036; 3.4e6 | 6.2e-58; 0.29; 1.6e18 |
+| Water, 6-31G*, Cartesian, 1 | 2.2e-5; 0.44; 31 | 4.1e-12; 0.28; 3e3 | 2.7e-26; 0.064; 2.3e7 | 2.2e-58; 0.1; 2.1e18 |
+| Water, 6-31G*, solid harmonics, 1 | 2.1e-5; 0.41; 29 | 3.5e-12; 0.24; 2.6e3 | 1.4e-26; 0.035; 1.2e7 | 4.3e-58; 0.2; 4e18 |
+| NH2, $^2A_1$, UHF, 0 | 1.6e-5; 0.32; 22 | 7.3e-12; 0.5; 5.4e3 | 7.2e-26; 0.17; 6.1e7 | 7e-58; 0.33; 6.7e18 |
+| NH2, $^2A_1$, UHF, 1 | 4.3e-5; 0.84; 59 | 7.2e-12; 0.49; 5.3e3 | 7.6e-26; 0.18; 6.4e7 | 7e-58; 0.33; 6.7e18 |
+| NH2, $^2A_1$, ROHF, 0 | 0.00011; 2.1; 1.4e2 | 1.1e-11; 0.74; 7.9e3 | 7.5e-26; 0.18; 6.4e7 | 2.9e-58; 0.13; 2.7e18 |
+| NH2, $^2A_1$, ROHF, 1 | 0.00011; 2.1; 1.5e2 | 1.1e-11; 0.73; 7.8e3 | 7.5e-26; 0.18; 6.4e7 | 2.9e-58; 0.13; 2.7e18 |
+| OH, UHF, 0 | 1.3e-5; 0.26; 24 | 1.4e-12; 0.095; 1.4e3 | 4.3e-26; 0.1; 5e7 | 2.1e-58; 0.097; 2.7e18 |
+| OH, UHF, 1 | 1.1e-5; 0.21; 20 | 1.6e-12; 0.11; 1.5e3 | 2.1e-26; 0.05; 2.4e7 | 2.1e-58; 0.097; 2.7e18 |
+| Largest | 0.00011; 2.1; 1.7e2 | 1.1e-11; 0.74; 7.9e3 | 8e-26; 0.19; 1.4e8 | 9.5e-58; 0.44; 1e19 |
 
 As for the [determinant](gradients.md) the error follows the thresholds and not the rounding in the types wider than binary32. The calibration of M5 had at most 0.36 $\tau_{\mathrm S}$ for its molecules and types; that number says nothing about the wider types here.
 
@@ -2104,10 +2122,18 @@ With sanitizers and all types `mp2-gradient-difference-nh2-512` took 37 s beside
 - *Tests that could pass without evidence:* the shift by the null vector, the comparison of RHF with ROHF, the thresholds, the dropped mode, a component missing from the list, small elements. Each has a control and a mutation now. The comparison of RHF with ROHF in binary64 was missing.
 - *Wording* on times, on the vector $\mathbf v$, on the turned determinant and on the axial turn in a comment of part B2.
 
+<a id="part-c-weights"></a>
+**Correction of the weights (2026-12-29, with part D, step 2).** The review of the program found that the amplitudes of a closed shell and of equal spins are not exactly symmetric under the exchange of their two pairs, and that the canonical loop turns this rounding into an error that grows with the coefficients ([measurement](#part-d-near-dependence), [design](../design/mp2-gradients.md#exchanged-pairs)). None of the tests above has a nearly dependent basis, and with 512 bits the effect is far below every limit. The weights are symmetric now, and what depends on them was calculated again:
+
+- *Fixture, canonical loop, molecules, invariance, memory:* all tests of part C pass in four builds; shares of the budgets in the [table](#part-c-shares).
+- *Long tests:* the 41 of this step and the two of part D in a build as that of the weekly job, eight side by side, 13.5 minutes, all pass. In the [table](#part-c-table) one number changed, that of binary64 for H4 as RHF, 6.9e-15 to 5.1e-15 hartree/bohr; no limit, slope or digit with 512 bits did.
+- *Calibrations (1) to (4)* with the same program, directions and five kernels: the constants are the same to four digits, $c_{\mathrm S}$ 0.6826 and $c_{\mathrm R}$ 4.182 measured, 2 and 5 decided, and so are all numbers of the torque. The [tables](#part-c-calibration) have the new numbers. In binary64 single last digits and the floor of H4 changed; in the wider types also errors and defects, by up to a factor of about three, those of the reference alone too: this is the longer [DIIS history](scf.md#diis-history) of the SCF, which came after the first calibration, and not the weights. No constant or factor that was decided is affected.
+- *A test that tested little.* The orbitals of the models by hand, for [`mp2-pair-density`](../../modules/posthf/tests/pair_density_model.hpp) and the counting allocator, were all one and the same number: their generator began at its fixed point. A weight with two holes exchanged passed the comparison with plain sums in the exact types; the fixture finds such faults. The start is another one now, and all comparisons hold.
+
 <a id="part-d"></a>
 ## Part D: density matrices and `mahoqc-mp2-gradient`
 
-Plan, proposed on 2026-12-27 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third. The library code of the matrices exists since 2026-12-29 ([results of step 1](#part-d-results)), the program does not. For the [formulation](../formulation/mp2/mp2-density-matrices.md) and the designs of the [matrices](../design/mp2-gradients.md#density-matrices) and the [program](../design/mp2-gradients.md#mp2-gradient-program). Symbols, propagation, precision of the fixture and all rules of the parts before hold.
+Plan, proposed on 2026-12-27 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third. The library code of the matrices ([results of step 1](#part-d-results)) and the program ([step 2](#part-d-step-2)) exist since 2026-12-29. For the [formulation](../formulation/mp2/mp2-density-matrices.md) and the designs of the [matrices](../design/mp2-gradients.md#density-matrices) and the [program](../design/mp2-gradients.md#mp2-gradient-program). Symbols, propagation, precision of the fixture and all rules of the parts before hold.
 
 *Source fidelity.* Two readings by AI agents on page images, the drafter ([notes](../notes/mp2/m10-mp2-gradients-notes.md#density-matrix-comparison)) and a reviewer with a derivation of its own. No human reading. No paper read prints the matrix of order two over orbitals in this form, its partial traces, the frozen core in it, or the occupation above one; these rest on the derivation and the checks below.
 
@@ -2358,7 +2384,7 @@ Part D is accepted when every row is met or its failure is explained and decided
 
 The [density matrices](../design/mp2-gradients.md#density-matrices) of orders one and two for RHF, UHF and ROHF, their checks and their memory plan are implemented in the library, and the [common function](../design/mp2-gradients.md#mp2-gradient-run) hands over what they need. Written by an AI agent, [reviewed by a second and corrected after a judgement by a third](#part-d-review) on the same day; acceptance by the owner open. The numbers below are those after the corrections. Every budget that this step compares is met in every type, and no budget, factor or tolerance of the plan was changed. The host is an AMD processor, shared with other work.
 
-*Left open for step 2:* the program `mahoqc-mp2-gradient` with its keys, output, files, echo and replay, publication, order of its errors and manual page; the energy function that takes an existing reference, and with it the traces and sums of the limits, which order two forms a second time from the matrices that order one has checked; the row of the budgets on files; `mahoqc-integrals` as a reader; the [comparisons with other programs](#rohf-forces-external); the warnings of a response as members of an output.
+*Left open for [step 2](#part-d-step-2):* the program `mahoqc-mp2-gradient` with its keys, output, files, echo and replay, publication, order of its errors and manual page; the energy function that takes an existing reference, and with it the traces and sums of the limits, which order two forms a second time from the matrices that order one has checked; the row of the budgets on files; `mahoqc-integrals` as a reader; the [comparisons with other programs](#rohf-forces-external); the warnings of a response as members of an output.
 
 **What did not change.** All programs that link `scf`, 290 runs over every input of `regressions/` and `samples/` as in [part B](#part-b-results): no difference in the JSON text, 700 binary files, other files, exit status and standard error. Left out are revision, version, start and wall time. 49 runs end with the error that the case expects.
 Library of the commit before against the new one, GCC Release, five types, kernels Haswell, Zen, Sandybridge, Nehalem and Prescott: 350 calls of `mp2_gradient_run` for water, OH, NH2 and H4 with a dropped mode, with and without a core, and two with symmetry. All digits of energies, $D^{(0)}$, $\Theta$, singles, the measured values, both forms of the kept amplitudes, $D$, $\Omega$, the ten terms, the total and the warnings are equal. The sums that the densities phase [returns now](../design/mp2-gradients.md#densities) change nothing else.
@@ -2532,6 +2558,193 @@ Ratios of `energy_two` over the 46 runs of the [calibration](#part-d-calibration
 | Median, after | 5.2e-5 | 8.4e-5 | 7.8e-5 | 8.8e-5 |
 
 In binary32 the ratio became smaller in 48 of 92 cases and larger in 32. The largest one belongs to H4$^+$ as ROHF with a frozen orbital in both cases.
+
+<a id="part-d-step-2"></a>
+### Part D, step 2: results (2026-12-29)
+
+The program [`mahoqc-mp2-gradient`](../design/mp2-gradients.md#mp2-gradient-program) with its keys, output, files, publication, echo and replay, order of errors and [manual page](../manual/mahoqc-mp2-gradient.md), and the energy of `posthf` for a reference that exists. Written by an AI agent, [reviewed and corrected](#part-d-step-2-review) after a judgement by AI agents the same day; acceptance by the owner open. The review found a fault of part C, the [weights of the amplitudes in nearly dependent bases](#part-d-near-dependence), which is corrected here. No budget, limit, gate, factor or tolerance is wider than before. The host is an AMD processor, shared with other work.
+
+**Open.** For the owner: a term with the residual of the response in the [gate of the covariance](#part-d-covariance), which refuses NO2, and whether anything should [warn with symmetry off](#part-d-diagnosis), each with a proposal. The [comparisons with other programs](#rohf-forces-external), step 3; until then no gradient is accepted. Regression cases and samples belong to part F.
+
+<a id="part-d-step-2-unchanged"></a>
+**What did not change.** The eight programs that link `scf`, commit before against now, GCC Release: 290 runs over every input of `regressions/` and `samples/` as in [step 1](#part-d-results), 49 of them with the expected error, no difference in the JSON text, 700 binary files, exit status and standard error. In addition 273 inputs, 253 of them refused, for all ten calculating programs: unknown keys, among them `mp2_gradient` and `mp2_response`, wrong values and types, wrong files, missing and closed directories. Error texts, places and files are equal but for the random part of temporary names.
+In the tests of the energy every reference goes both ways, through `mp2` with a frozen count and with a reference that was built before: every number has the same bits, every refusal the same kind, text and place. A run of the common function builds one reference; the test counts the calls.
+
+**Against the two older programs.** All 29 inputs of `mahoqc-mp2` in `regressions/` and `samples/`, each in binary32, binary64, binary128 and with 256 bits, `max_order` 2 and all files:
+
+| Outcome | Runs |
+| --- | ---: |
+| `results.mp2` and all SCF members equal to those of `mahoqc-mp2`, as text; the five Hartree–Fock terms, their sum, the geometry and the SCF members equal to those of `mahoqc-scf-gradient`; thresholds, warnings and SCF files of `mahoqc-mp2` contained; echo and records pass the harness | 94 |
+| The error of `mahoqc-mp2`, with the same text | 12 |
+| Refused by a check of [order one](#part-d-near-dependence) | 7 |
+| Refused by the [covariance gate](#part-d-near-dependence), a chain of six hydrogen atoms | 3 |
+
+**Files.** A reader in Python that was written from the [format document](../design/side-car-format.md) alone, the [one of M8](../../apps/ci/tests/density_reader.py), reads the files of runs for RHF, UHF and ROHF with a frozen core in every type. From them and from the integrals that `mahoqc-integrals` gives for the printed geometry the test forms the energy [`MPG-EQ-014`](../formulation/mp2/mp2-density-matrices.md#mpg-eq-014) of both pairs and $\gamma$ over functions. Largest share of the budget:
+
+| Comparison | binary32 | binary64 | binary128 | 256 bits |
+| --- | ---: | ---: | ---: | ---: |
+| Energy from the files against $E_{\mathrm{raw}}$ and $E_{\mathrm{rc}}$ | 1.0e-3 | 5.6e-4 | 5.0e-4 | 9.6e-4 |
+| $C\gamma C^{T}$ against `relaxed_ao`, total and each spin | 3.4e-3 | 2.3e-3 | 1.9e-3 | 3.9e-3 |
+
+With two columns of the coefficients exchanged the energy is wrong by more than $10^{-3}$ hartree. The file of $\Omega$ has the bits of the matrix that the library returns. The [determinant part of `relaxed_ao`](../design/mp2-gradients.md#made-with-the-code-d) was taken from the density of the SCF at first; the comparison refused this for elements that are zero by symmetry.
+
+<a id="part-d-step-2-tests"></a>
+**Tests,** all in [`test_mp2_gradient.py`](../../apps/mp2_gradient/tests/test_mp2_gradient.py), one CTest `mp2-gradient-executable-*` for each mode. The test program [`test_faults.cpp`](../../apps/mp2_gradient/tests/test_faults.cpp) is the program with I/O calls that fail, a record above its limit, numbers that are not finite among the arguments of a phase, or planted observations and values.
+
+| Mode | Content |
+| --- | --- |
+| `keys`, `keys-others` | Each key absent, at its default, wrong in type and range, unknown, repeated; the new keys refused by the eleven other programs, for ten of them with the message for any other unknown key |
+| `output-rhf`, `-uhf`, `-rohf` | Order and presence of members, symmetry on and off, orders 1 and 2; equal text with the two older programs; order two changes nothing else; without symmetry the least bytes of all four phases from the formulas of the design |
+| `special` | No virtual orbital, everything frozen, one nucleus, one electron, a dropped mode, axial group, subgroup |
+| `types*`, `types-loose` | Four types, memory limits of 1 and 4096 MiB with equal results and files, two threads, loose and tight thresholds |
+| `files*`, `names` | As above; each name alone and all together; $\Omega$ |
+| `publication` | Over files of an earlier run: `write`, `close` and `rename` fail at each of the eight density files and at the first one of the driver; four failed checks, one after the first file of order two; a directory in the place of a name; a closed directory |
+| `replay*`, `hostile*` | File restart, echoed input run again with its archived guess: equal results and files; German locale and wrong defaults of the wide types; outputs refused as restart files |
+| `errors`, `errors-planted`, `errors-range` | Two faults at once for **every** pair of neighbouring steps of the [table](../design/mp2-gradients.md#mp2-gradient-errors): from inputs up to step 7, then with planted defects and, for the arithmetic of energy, densities and contraction (steps 8 and 12), an infinite number among their arguments, which the library refuses with its own text; standard input without a prefix |
+| `response` | None, one and both observations for the three references, warnings and their order; every step limit below the needed one refused, the needed one accepted; one step for one unknown. A planted value of its own for every member that no other member repeats: all numbers of the response with threshold and resolution, the correction of the energy, the five correlation terms, the total |
+| `memory-rhf`, `-rohf`, `-one` | Order two for 20 functions: 1 MiB refused before the energy with the number of bytes, 2 MiB accepted, and 1 MiB enough for `mahoqc-mp2`; order one with 1 MiB |
+| `memory-energy`, `-densities`, `-contraction` | Each of the other phases as the largest one: 1 MiB refused with its name and the bytes of the formula, 2 MiB enough for all phases |
+| `harness` | 334 outputs with one changed member or limit, all refused by the harness, those of the review among them |
+
+UHF is replayed with MPFR too, `replay-mpfr-uhf` and `hostile-mpfr-uhf`. New outside the program: `mp2-gradient-dependent-*` ([below](#part-d-near-dependence)); in `mp2-pair-density-*` amplitudes with a large part that changes its sign under the exchange of the pairs, which must not change a bit, and amplitudes at both ends of the range; in `correlated-gradient-limits-*` the gate of the covariance with its term. `mp2-gradient-limits-512` is divided into three parts, `mp2-gradient-molecules-rhf-512` and `-rohf-512` by their cores, and three modes of the program into two each; no check left them.
+
+**Runs** after the last change of code and tests, by name: all tests of `posthf`, `rdm`, `io`, `response_gradient` and `scf_gradient`, those of `optimization` and `frequencies`, those of the executables that use changed code or headers, module boundaries, the tools and the rules. GCC Debug with sanitizers 236 and with all types 451, Clang Release 236, GCC Release with all types 451. All pass, without a warning of the compilers. After that five tests were divided for their time; all of the program and the common function, those of the pair density and the rules were run again, 46 and with all types 99 in the same four builds. No whole suite and no `regression:*` was run. The long tests are [those of part C](#part-c-weights).
+Under the kernels Haswell, Zen, Sandybridge, Nehalem and Prescott, both Release builds, the tests of the program, of the common function, of the energy, of the pair density, of the contraction with its fixture and of the nearly dependent bases pass in 450 runs in the binary types. With sanitizers and all types, one test at a time, the longest test of the program takes 25 s (`errors-planted`), of the common function 27 s (`mp2-gradient-limits-256`); the host is shared, and in a busier hour the same tests took up to a third longer. The new weights change the time of a run by 1 % (H6 chain in cc-pVDZ, 30 functions, 1.43 to 1.44 s).
+
+<a id="part-d-step-2-mutations"></a>
+**Mutations.** 80 faults of the author, one at a time in scratch copies, linked to the libraries of the Clang Release build, binary32 and binary64; run again with the final tests. All are found. After the table those of the review and the judgement.
+
+| Group | Faults | Found by |
+| --- | ---: | --- |
+| [Plan](#mutations-d), as far as it concerns the program: correction left out of `corrected_energy` or added to `mp2.total`; densities in the semicanonical frame; $\Omega$ with its correlation part alone; a file published before the last check or with the results; a temporary file left; the requested threshold used where it is looser; a phase left out of the plan | 12 | Equal text with `mahoqc-mp2`, harness, `files`, `names`, `publication`, `types`, `memory` |
+| Energy with a reference that exists, limits from the records | 11 | Both ways in the tests of the energy, common function, `errors-planted` |
+| Input: ranges, names, order of the tests, echo, restart sources, values not handed on | 14 | `keys`, `errors`, `replay`, `types` and others |
+| Output: members, units, records, warnings, memory | 27 | `output`, `harness`, `response`, `files` |
+| Files, their content, order and staging | 16 | `files`, `names`, `publication` |
+
+At first seven were not found: diagnostics, gate or warnings of the reference in place of the total, occupations of the two matrices exchanged, the minimum of the energy in place of its plan, `species_defect` of one part or with two members exchanged. An eighth, the residual of the response in place of `condition_residual`, neither. The harness now compares scale, gate, plan and largest `species` value; the squares of the occupations are compared with the files; and the test program plants numbers that no other member shows. One more fault changed no number in any run, since `mp2_gap` and `mp2_resolution` are equal in all of them, and was replaced by another.
+
+*Of the review,* 24: all found now, four of which no test had seen, the largest multiplier halved, the residual checks taken from the steps, the residual divided by four, the resolution tripled. The six that had been seen only as a difference between two builds, among them limits doubled, bytes of the energy halved and those of the contraction taken from the densities, are found by formulas and planted values: 20 of the 24 by a test other than `response`.
+*Of the judgement,* 31: nine of the program (places, bytes, units, the order of energy, densities, memory and occupations) and 22 of the weights and the gate. All are found. One order of the pairs, for all spins, for equal spins, or in one of the two terms of a closed shell, is found by `mp2-pair-density` and by `mp2-gradient-dependent`, and **not** by the fixture, whose amplitudes are exactly symmetric; pairs with holes or particles exchanged, the sum in place of the middle and an average over opposite spins by the fixture too; a middle that overflows, loses the smallest numbers or depends on the order by the ends of the range. A constant 2 in the gate of the covariance is refused by the harness, whose constant is zero.
+
+<a id="part-d-step-2-calibration"></a>
+**Calibration (1)** as the program prints it: the runs of [step 1](#part-d-calibration) that an input can describe, that is all but the four of NH2 in $^2B_1$ without symmetry, which needs exchanged orbitals, and in their place NH2 with its point group and chosen occupations. 46 runs in each type, order two included, 512 bits as the widest. None is refused. In the 42 runs that both have, all names are equal and all limits agree with those of the library within the two digits printed there. Largest value divided by its limit:
+
+| Check | binary32 | binary64 | binary128 | 512 bits |
+| --- | ---: | ---: | ---: | ---: |
+| `species`, within | 1.3e-6 | 1.1e-6 | 2.1e-6 | 1.0e-6 |
+| `species`, between | 2.2e-4 | 2.3e-4 | 3.2e-4 | 1.8e-4 |
+| `trace` | 1.2e-3 | 1.5e-3 | 2.0e-3 | 1.0e-3 |
+| `theta_trace` | 2.5e-2 | 9.4e-3 | 9.3e-3 | 4.1e-3 |
+| `energy_one` | 1.8e-2 | 9.7e-3 | 8.2e-3 | 2.9e-3 |
+| `occupations` | 1.0e-2 | 1.0e-2 | 1.3e-2 | 9.6e-3 |
+| `partial_trace` | 1.5e-3 | 1.6e-3 | 1.3e-3 | 1.4e-3 |
+| `energy_two` | 4.2e-3 | 7.0e-3 | 2.5e-3 | 2.3e-3 |
+
+*(3) Occupations* in binary64: sum over the spins at most 2 in the unrelaxed and 2.0000475 in the relaxed matrices (H4); one spin at most 1 and 1.000378 (O2 as ROHF, STO-3G, two frozen orbitals), at least $-8.8\cdot10^{-13}$ (Li, ROHF) and $-2.7\cdot10^{-8}$ (H4$^+$, UHF).
+*(4) Time.* Water, ammonia, methane, O2 (UHF, ROHF) and NH2 in 6-31G and water in 6-31G* with 18 functions, binary64, least of seven runs of the whole program on a quiet host: 0.2 to 0.9 s, of which order two takes at most 2.3 %.
+
+<a id="part-d-observed"></a>
+**A negative curvature that is seen.** N2 at 4 bohr, RHF, 6-31G, all electrons, symmetry off, core start, binary64: `negative_curvature_observed`, 12 steps for 77 unknowns, $E_{\mathrm{HF}}=-108.181045565$ and $E_{\mathrm{raw}}=-108.465948885$ hartree. With symmetry on the same determinant gives no observation, since the right-hand side does not reach the direction. Also seen for CO at 4 bohr (RHF), N2$^+$ (UHF) and NO2 (UHF, ROHF), all in STO-3G without symmetry. As the plan says, no test asks for this.
+
+<a id="part-d-near-dependence"></a>
+**Nearly dependent bases.** The first version of the program lost up to six digits more in the gradient than in the energy. For a chain of six hydrogen atoms in cc-pVDZ, condition number of the overlap 1.1e6, the nonseparable term was wrong by $1.6\cdot10^{-6}$ hartree/bohr in binary64, and with symmetry off nothing said so. The review found the cause:
+
+- *Cause.* $t_{ij}^{ab}$ and $t_{ji}^{ba}$ come from two orders of the four-index transformation and differ by rounding, here by $8\cdot10^{-12}$ for amplitudes of at most 0.034. The loop over canonical quartets counts one weight for both orders of the pairs ([why](../design/mp2-gradients.md#exchanged-pairs)), so that this difference did not cancel but was contracted with four coefficients of up to 157. A control over orbitals gives the size of this effect from the amplitudes alone, and it is the error that was seen: 2.6e-10 against 2.6e-10 hartree/bohr for five hydrogen atoms (RHF).
+- *All references.* Equal spins of UHF and ROHF had the same fault. Opposite spins are one stored number read in both orders and have none; singles are in $D^{\sigma}$, which is exactly symmetric. For ordinary molecules in binary64 it stayed below the other errors.
+- *Correction.* The weights are formed from the middle of the two amplitudes. No equation, array, plan, budget or limit changed.
+
+Largest error of a component, hartree/bohr, against binary128; the checks and gates that refuse some of these runs were left out for this measurement alone:
+
+| Case | Condition number | Nonseparable term, before | After | Total, before | After | Error of $E_{\mathrm{raw}}$, hartree |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| *binary64:* H6 chain, cc-pVDZ, RHF, symmetry off | 1.1e6 | 1.6e-6 | 2.9e-12 | 1.6e-6 | 3.4e-11 | 5.4e-13 |
+| The same, symmetry on | 1.1e6 | 1.1e-6 | 8.2e-12 | 1.1e-6 | 4.3e-11 | 3.9e-14 |
+| `mp2-rhf-h4-full` | 4.2e4 | 4.5e-8 | 1.3e-9 | 4.4e-8 | 2.5e-10 | 1.2e-11 |
+| `mp2-rhf-h4-drop`, one mode dropped | 1.2e4 | 2.0e-8 | 1.5e-11 | 2.0e-8 | 1.5e-10 | 2.1e-11 |
+| H6$^+$ chain, cc-pVDZ, UHF | 1.1e6 | 1.4e-8 | 1.4e-11 | 1.4e-8 | 5.4e-11 | 4.2e-13 |
+| H5 chain, 1 bohr, cc-pVDZ, UHF | 1.6e5 | 1.5e-9 | 1.4e-12 | 1.5e-9 | 4.6e-12 | 4.4e-13 |
+| The same, ROHF | 1.6e5 | 4.9e-10 | 1.2e-12 | 5.2e-10 | 3.5e-11 | 3.0e-14 |
+| Water, STO-3G, RHF | 5.6 | 6.4e-15 | 6.4e-15 | 5.3e-14 | 5.3e-14 | 3.3e-14 |
+| NH2, 6-31G, UHF; ROHF | 73 | 1.7e-13; 7.9e-13 | the same | 7.3e-12; 1.1e-11 | the same | 1.1e-14; 1.1e-13 |
+| *binary32:* H3 chain, 1 bohr, cc-pVDZ, ROHF | 2.1e3 | 2.0e-4 | 2.0e-6 | 2.0e-4 | 4.2e-6 | 2.0e-6 |
+| H5 chain, 1.5 bohr, cc-pVDZ, UHF | 6.5e3 | 1.1e-4 | 4.2e-6 | 1.5e-4 | 4.5e-5 | 5.8e-6 |
+| The same, ROHF | 6.5e3 | 8.1e-5 | 4.8e-6 | 8.6e-5 | 1.8e-5 | 2.0e-6 |
+
+In binary32 the first seven cases do not pass the SCF. The one-electron, separable and overlap terms of the first case have errors of 1e-9 to 4e-9, those of the solution, which cancel in the total.
+*Where to make it symmetric.* With symmetric amplitudes in the energy densities and the response too, the nonseparable term is the same, and the total error over 20 cases lies between a quarter of and four times that of the last but one column, without a trend. The weights are therefore the place.
+
+*Test with a budget.* `mp2-gradient-dependent-rhf`, `-uhf` and `-rohf`, one determinant, binary64 against a wide type, with the [budget and the control of the plan](#near-dependence-budget):
+
+| Five hydrogen atoms, s functions | Functions, condition number | Largest error | Budget | Largest share | Effect of one order of the pairs, amplitudes as computed | With the planted part, in budgets, at least |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| RHF (H5$^+$) | 10, 3.1e5 | 1.6e-11 | 3.9e-9 | 0.0046 | 3.1e-8 to 1.5e-7 | 2.0e3 |
+| UHF | 10, 3.1e5 | 9.2e-12 | 1.1e-8 | 0.0011 | 1.4e-8 to 1.0e-7 | 2.7e3 |
+| ROHF | 15, 4.1e4 | 2.7e-13 | 2.2e-11 | 0.017 | 2.1e-12 to 6.7e-12 | 37 |
+
+Values over the five kernels. The rounding of the amplitudes differs from kernel to kernel, so that the effect without the planted part is no reliable control: for ROHF it lies on both sides of the budget. ROHF has the weakest case because `make_spin_reference` refuses stronger ones: the gate of the semicanonical reduction does not grow with the coefficients either. A first choice for UHF did not converge under one kernel; the cases now take 11 to 22 steps of the SCF under all.
+
+*Refused by the checks of order one.* Three regression inputs of `mahoqc-mp2`, four hydrogen atoms 0.4 to 0.6 bohr apart with one $s$ function each, are refused by `theta_trace`. The correction above does not touch this, since these checks see no weight:
+
+| Input | Exponent, retained, condition number | binary64: value, limit | binary128: value, limit |
+| --- | --- | --- | --- |
+| `mp2-rhf-h4-drop`; `-off` in binary64 alone | 0.05, 3 of 4, 1.2e4 | 1.3e-12, 9.9e-14 | 1.2e-30, 8.6e-32 |
+| `mp2-rhf-h4-full` | 0.3, all 4, 4.2e4 | 1.0e-11, 6.8e-14 | 1.8e-29, 5.9e-32 |
+
+- *What it means.* These runs **do lose digits**: their energies are wrong by 1.2e-11 and 2.1e-11 hartree in binary64, thousands of units of the last place. The refusal says so. Their gradients, if they were let through, had errors of 4.4e-8 and 2.0e-8 hartree/bohr before the correction and have 2.5e-10 and 1.5e-10 after it.
+  A small value would be no proof of the opposite: in an experiment of the review with longer sums the two transformations that `energy_one` compares agree to 1e-16 hartree, while the energy is still wrong by 1.7e-11.
+- *Size.* The unrelaxed `energy_one` is above its limit in the same runs, by a factor of 135 in binary64 and 285 in binary128 for `h4-full` and of 12 for `h4-drop`. An earlier text gave 18 as the largest factor; that was a series with other exponents.
+- *A wider type* improves the numbers and not the ratio, because value and limit fall together; a larger cutoff of the overlap helps.
+- *Decision.* The limits stay as they are, and so does the refusal. The substitute that was proposed, sums with the magnitudes of the coefficients in place of $\sum_xA_x$, is $6.1\cdot10^5$ (`h4-full`), $1.9\cdot10^5$ (`h4-drop`) and $2.6\cdot10^4$ times (H6 chain) as wide here, 3.3 times for H2 in STO-3G and 4.9 times in 6-31G, and 0.14 times for water in STO-3G. For H2 in 6-31G a planted fault of four times the present limit, which the tests find, would pass. Faults in ordinary small molecules would be hidden.
+
+<a id="part-d-covariance"></a>
+**A covariance gate below the residual of the response.** NO2 in 6-31G, N at the origin, O at $(\pm2.08,0,0.88)$ bohr, symmetry on, binary64, is refused with a defect of $6.1\cdot10^{-12}$ (UHF) and $2.1\cdot10^{-12}$ hartree/bohr (ROHF) above the gate of $1.6\cdot10^{-12}$; so it is in binary128. The defect of the reference alone is 1e-13. With `mp2_response` $10^{-13}$ the defects are $1.4\cdot10^{-13}$ and $1.5\cdot10^{-13}$ and the runs pass; tighter SCF thresholds do not matter, since the orbitals are adapted to the group. So the defect is the part of the remainder $s_z\le1.5\cdot10^{-11}$ that lacks the symmetry, enlarged by the inverse of a small curvature. It is an error of the gradient, and one within the [scale of the noise](../design/mp2-gradients.md#gradient-noise), which allows $5s_z$ per bohr for the response.
+
+*Measured for the decision,* after the correction of the weights: 250 runs of NO2 in binary64 (UHF and ROHF, five distances from 2.10 to 2.45 bohr, five angles from 110 to 160 degrees, five kernels), and besides 32 cases of 14 molecules in STO-3G, 6-31G or cc-pVDZ in each of the binary types. A term $c\,s_z$ per bohr is added to the gate:
+
+| $c$ | NO2, refused of 250 | Largest defect/gate | Gate of water, 6-31G | Gate of NO2, UHF, first geometry | Largest gate that the default threshold allows, NO2 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0, now | 114 | 24 | 3.7e-13 | 1.6e-12 | 1.6e-12 |
+| 1 | 35 | 2.7 | 3.0e-12 | 9.5e-12 | 1.6e-11 |
+| 2 | 15 | 1.5 | 5.6e-12 | 1.7e-11 | 3.1e-11 |
+| 4 | 0 | 0.78 | 1.1e-11 | 3.3e-11 | 6.0e-11 |
+| 5 | 0 | 0.63 | 1.3e-11 | 4.1e-11 | 7.4e-11 |
+| 16 | 0 | 0.21 | 4.2e-11 | 1.3e-10 | 2.3e-10 |
+
+- *What an error must exceed to be seen.* An error of size one in a single component that lacks the symmetry gives a defect between 1 and 7.8, by the function of the program for every component of every geometry. It is therefore seen for certain above the gate, that is, above the numbers of the last three columns, less or more by the defect that is there already. The fault of the weights before the correction gave 1.1e-6 for the H6 chain, 6.8e-9 for H6$^+$ and 9.3e-10 for H5 with UHF: above the gate for every $c$ of the table.
+- *Other molecules.* Water, ammonia, methane, HF, N2, CO2, O2, NH2, ethylene and acetylene have at most 0.14 of the present gate in every type. O3 in 6-31G is refused in binary128 only: 9.3e-30 over 1.1e-30 with $s_z$ = 1.6e-25; every $c\ge1$ lets it pass. NO2 needs 0.3 in binary128 at the first geometry, 3.1 at most in binary64. In binary32 the integrals of NO2 and O3 in 6-31G leave the range.
+- *Not covered by it:* the H6 chain in cc-pVDZ, still refused with 4.4e-11 over 4.5e-13, although $s_z$ is 1.3e-12. In units of $e\,g_{\mathrm{scale}}$ its defect is 2.5e4 in binary64 and 2.6e4 in binary128: rounding in a nearly dependent basis, and correct to refuse by the rule of this gate.
+
+*Proposal,* for the owner: $c=5$, the constant $c_{\mathrm R}$ that the owner has fixed for the error of the response, in the gate of the total alone. 4 is the smallest number of the table that covers all runs, with 0.78; 2 does not. The term is [prepared and switched off](../design/mp2-gradients.md#covariance-response). Until the decision the user lowers `mp2_response`: with $10^{-13}$ the ten geometries of NO2 with the largest excess have at most 0.22 of the gate.
+
+<a id="part-d-diagnosis"></a>
+**What could warn with symmetry off.** Measured on 60 runs in binary64 against binary128, after the correction.
+
+- *`gradient_diagnostics.symmetry_defect` cannot.* With symmetry off the group is still detected, within `symmetry_distance` ($4.3\cdot10^{-11}$ bohr), but the geometry is not projected. The defect then has three parts: rounding, the remainder of the response, and the **distortion** of the given positions times second derivatives of the energy. Water with one hydrogen atom displaced by $10^{-13}$, $10^{-12}$, $10^{-11}$, $4\cdot10^{-11}$ bohr: 2.5e-14, 2.7e-13, 2.9e-12, 1.2e-11 hartree/bohr; ethylene up to 5.4e-11, NO2 1.6e-10, and no loss of accuracy in any of them. Above the tolerance the group is a lower one, Cs here, and the defect falls to 1e-16. For four hydrogen atoms on a line without an exchange of nuclei it is exactly zero, also where the gradient was wrong by 1.4e-7.
+  A warning at the gate of the covariance would be false for ordinary input: ammonia in cc-pVDZ from a file with 12 decimals has 4.4e-13 over 3.2e-13. One that allows for the distortion, say $10^{-9}$, would have seen the old fault for H6 and H6$^+$ and nothing that is wrong now.
+- *Condition number of the retained overlap.* The error of the total has no clear relation to it: 3.4e-10 at 4.2e4 (H4), 3.4e-11 at 1.1e6 (H6), 2e-13 to 1e-10 for ordinary molecules (5 to 3e3), whose errors come from the thresholds.
+- *Sum of the magnitudes $\sum\lvert w\,I\rvert$ of the nonseparable term over its result.* 23 to 880 for ordinary molecules, 540 to 3,100 for hydrogen chains with a condition number up to 3e4, 1,700 to 1e5 for the others: the ranges overlap. $e$ times the sum is a floor for the error of this term: 1.5e-12 for H6, with 2.9e-12 found; 7e-12 for H4, with 1.1e-9 found, which comes from the solution and cancels in the total. It would not have seen the fault of the weights, whose cause lies in the amplitudes.
+- *No further digits are lost now.* The largest error of the total in these runs is 3.4e-10 hartree/bohr, in cases that the checks of order one refuse; among accepted ones 1.0e-10 (NO2), of the size that the default thresholds allow.
+
+*Proposal,* for the owner: **no warning** in the program. The reason for one was the fault of the weights. The manual page says what nearly dependent bases cost and how to test a doubtful run.
+
+<a id="part-d-step-2-review"></a>
+**Review and corrections** (2026-12-29). Reviewer Pi, GPT 6.3 Astra; judge, who also made the corrections, Pi, Claude Opus 5.6, the model of the author, in another session. No human review, and no further review after the corrections. The reviewer formed energies, traces, occupations and slopes from the files with a reader of its own, ran the inputs of every table of the design and planted 24 faults. It found no wrong number for ordinary molecules and rejected the step. The first three rows and the fifth were reproduced before anything changed.
+
+| Finding | Correction |
+| --- | --- |
+| The nonseparable term is wrong by 1.6e-6 hartree/bohr for the H6 chain, because the two orders of a pair of amplitudes differ by rounding | [Symmetric weights](../design/mp2-gradients.md#exchanged-pairs) for all references, a test with a budget and a control, everything of part C that is affected run again |
+| Runs that `theta_trace` and `energy_one` refuse were called correct, the proposed other limit would hide faults | Limits and refusal stay; the [texts](#part-d-near-dependence) say what these runs lose |
+| The covariance gate refuses NO2 | Measured; the term is prepared and [switched off](#part-d-covariance) until the owner decides |
+| The manual called the correction of the energy one of second order | The [page](../manual/mahoqc-mp2-gradient.md#two-energies) says what is of first and what of second order, and no longer that the gradient is wrong by a multiple of the residual |
+| The harness accepted wrong counts, a negative residual, unknown members, wrong units, shapes and descriptions of files, an energy of order two of 999 hartree | All are [refused](../design/regression-harness.md#mp2-gradient-checks), with 187 more changed outputs in the test |
+| Four faults of the output that no test saw; others seen only because the program and its test version were different builds | Planted values, formulas and a limit that is formed again |
+| No restart of UHF with MPFR, no pairs of errors at steps 8 and 12, no boundary of the memory but for order two, a test above 30 s | Added, or divided |
+| Units and the resolution in the manual, files after a failure of the SCF files, phases of the errors, statements that were too strong | Rewritten |
+
+Not changed: the shared headers of `apps/common` are included inside a namespace in a fixed order, as those of all other programs since M3; another form would change every program.
+
+*Not shown by this step:* agreement with another program; molecules with more than 30 functions; equal bits on another computer; the program in part E.
 
 <a id="part-e"></a>
 ## Part E: optimization and frequencies

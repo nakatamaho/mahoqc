@@ -1,4 +1,5 @@
 #pragma once
+#include "mahoqc/core/math.hpp"
 #include "mahoqc/posthf/mp2_densities.hpp"
 #include "mahoqc/posthf/pair_density.hpp"
 
@@ -17,6 +18,13 @@ inline bool have_doubles(std::span<const SpinCounts> spins, std::size_t first, s
     const SpinCounts &s = spins[first], &t = spins[second];
     const Index least = spins.size() == 2 && first == second ? 2 : 1;
     return s.active >= least && s.virtuals >= least && t.active >= least && t.virtuals >= least;
+}
+
+// The middle of two numbers: the same bits in either order, x if both are x, and finite if both
+// are, also at the ends of the range.
+template <RealScalar R> R middle(const R& x, const R& y) {
+    const R sum = x + y;
+    return math::is_finite(sum) ? R(sum / R(2)) : R(x / R(2) + y / R(2));
 }
 
 // T of the plans: the elements of the doubles that are kept.

@@ -98,7 +98,7 @@ $$
 m_{\mathrm{MNKL}}=2^{[\mathrm M\ne\mathrm N]+[\mathrm K\ne\mathrm L]+[(\mathrm{MN})\ne(\mathrm{KL})]} .
 $$
 
-A bracket is one if its statement is true and zero otherwise. Blocks are taken whole, also those with equal shells. For weights without this symmetry the equation is wrong.
+A bracket is one if its statement is true and zero otherwise. Blocks are taken whole, also those with equal shells. For weights without this symmetry the equation is wrong. Computed amplitudes fulfil $t_{ij}^{ab}{}^{\sigma\tau}=t_{ji}^{ba}{}^{\tau\sigma}$ up to rounding only, and what they miss is not cancelled by this sum: they are to be made symmetric ([design](../../design/mp2-gradients.md#exchanged-pairs)).
 
 ## Reference and correlation
 

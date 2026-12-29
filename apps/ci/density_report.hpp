@@ -215,15 +215,6 @@ R forbidden_element(const rdm::DensityMatrix<R>& density, const std::vector<ci::
     return found;
 }
 
-// The files of one density or transition matrix are staged through this: an I/O
-// error is one of the output directory.
-template <class Action> void with_output(Action action) {
-    write_side_car([&] {
-        action();
-        return JsonValue();
-    });
-}
-
 template <mahoqc::RealScalar R> class DensityReport {
   public:
     DensityReport(const DensityRequest& request, const ci::OrbitalPartition<R>& part,
@@ -269,10 +260,7 @@ template <mahoqc::RealScalar R> class DensityReport {
                                      ". Their values are reported but not verified; a higher "
                                      "precision may decide them.");
         }
-        with_output([&] {
-            for (auto& file : files_)
-                file.publish();
-        });
+        files_.publish();
         return record;
     }
 
@@ -293,12 +281,9 @@ template <mahoqc::RealScalar R> class DensityReport {
     JsonValue stage(std::initializer_list<std::span<const R>> pieces,
                     std::initializer_list<Index> shape, const std::string& quantity,
                     const std::optional<io::SpinBlockPacking>& packing = {}) {
-        with_output([&] {
-            files_.push_back(io::stage_side_car<R>({pieces.begin(), pieces.size()},
-                                                   {shape.begin(), shape.size()}, "dimensionless",
-                                                   quantity, output_, packing));
-        });
-        return files_.back().description();
+        return files_.template stage<R>({pieces.begin(), pieces.size()},
+                                        {shape.begin(), shape.size()}, "dimensionless", quantity,
+                                        output_, packing);
     }
 
     JsonValue root(const ci::CiSpace& space, const ci::BlockResult<R>& result, Index k,
@@ -671,5 +656,5 @@ template <mahoqc::RealScalar R> class DensityReport {
     CheckSummary summary_;
     std::vector<JsonValue> roots_;
     std::vector<Columns> columns_;
-    std::vector<io::StagedSideCar> files_;
+    StagedFiles files_;
 };

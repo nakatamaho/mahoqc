@@ -3,7 +3,8 @@
 
 // mp2 beside make_spin_reference, for the calls that go through with_builder: what the builder
 // refuses, mp2 refuses with the same kind, text and location; what it accepts has the same
-// measured values, bit for bit. docs/verification/mp2-gradients.md, "Tests of part A".
+// measured values, bit for bit. mp2 with the reference of the builder then gives every number of
+// mp2, or its error. docs/verification/mp2-gradients.md, "Tests of part A" and "Part D, step 2".
 
 #include "mahoqc/linalg/operations.hpp"
 #include "mahoqc/posthf/spin_reference.hpp"
@@ -170,6 +171,28 @@ template <RealScalar R> void same_parts(const SpinReference<R>& x, const Mp2Refe
     }
 }
 
+template <RealScalar R> void same_energies(const Mp2Result<R>& a, const Mp2Result<R>& b) {
+    same_values<R>(a, b);
+    bool equal = true;
+    for (const auto part :
+         {&Mp2Result<R>::alpha_alpha, &Mp2Result<R>::beta_beta, &Mp2Result<R>::same_spin,
+          &Mp2Result<R>::opposite_spin, &Mp2Result<R>::correlation, &Mp2Result<R>::total})
+        equal = equal && same_bits(a.*part, b.*part);
+    if (a.open_shell && b.open_shell)
+        equal = equal && same_bits(a.open_shell->singles, b.open_shell->singles) &&
+                same_bits(a.open_shell->spin_singles[0], b.open_shell->spin_singles[0]) &&
+                same_bits(a.open_shell->spin_singles[1], b.open_shell->spin_singles[1]);
+    for (const auto limit : {&Mp2Result<R>::denominator, &Mp2Result<R>::frame,
+                             &Mp2Result<R>::leakage, &Mp2Result<R>::character_factor})
+        equal = equal && a.*limit == b.*limit;
+    equal = equal && a.plan.batch_width == b.plan.batch_width &&
+            a.plan.peak_payload_bytes == b.plan.peak_payload_bytes &&
+            a.candidates == b.candidates && a.forbidden == b.forbidden &&
+            a.transformed == b.transformed;
+    if (!equal)
+        throw std::runtime_error("mp2 with a reference that exists gives other numbers");
+}
+
 template <RealScalar R>
 Mp2Result<R> with_builder(const Mp2Reference<R>& ref, const Mp2Options& options = {}) {
     std::optional<SpinReference<R>> built;
@@ -179,10 +202,22 @@ Mp2Result<R> with_builder(const Mp2Reference<R>& ref, const Mp2Options& options 
     } catch (const Error& e) {
         refused = e;
     }
-    std::optional<Mp2Result<R>> result;
+    std::optional<Mp2Result<R>> result, given;
+    std::optional<Error> other;
+    if (built) {
+        try {
+            given = mp2(ref, *built, options.memory_mib);
+        } catch (const Error& e) {
+            other = e;
+        }
+    }
     try {
         result = mp2(ref, options);
     } catch (const Error& e) {
+        if (built && !(other && e.kind() == other->kind() && e.location() == other->location() &&
+                       std::string(e.what()) == other->what()))
+            throw std::runtime_error(std::string("mp2: ") + e.what() +
+                                     "; with a reference: " + (other ? other->what() : "no error"));
         if (refused && (e.kind() != refused->kind() || e.location() != refused->location() ||
                         std::string(e.what()) != refused->what()))
             throw std::runtime_error(std::string("mp2: ") + e.what() +
@@ -192,6 +227,10 @@ Mp2Result<R> with_builder(const Mp2Reference<R>& ref, const Mp2Options& options 
     if (refused)
         throw std::runtime_error(std::string("only make_spin_reference refuses: ") +
                                  refused->what());
+    if (!given)
+        throw std::runtime_error(std::string("only mp2 with a reference refuses: ") +
+                                 other->what());
+    same_energies<R>(*result, *given);
     same_values<R>(*result, built->measured);
     same_parts(*built, ref);
     return std::move(*result);

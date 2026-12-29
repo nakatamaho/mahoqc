@@ -149,6 +149,11 @@ template <RealScalar Real> Real gradient_symmetry_gate(const Real& term_scale) {
 }
 
 template <RealScalar Real>
+Real covariance_gate(const Real& rounding, const Real& response_residual, int times) {
+    return rounding + Real(times) * response_residual;
+}
+
+template <RealScalar Real>
 std::vector<symmetry::Operation<Real>> covariance_operations(const symmetry::PointGroup<Real>& group, Index atoms) {
     return group.continuous ? continuous_generators(group, atoms) : group.operations;
 }
@@ -592,9 +597,9 @@ void diagnose(const Determinant<R>& determinant, Result& out, bool complement, c
 // The covariance defect (GRD-EQ-007) of the group of the problem with its gate. It
 // follows the diagnostics of the reference and of the total, so that a number
 // that is not finite is refused first.
-template <class R, class Result> void check_covariance(const Determinant<R>& determinant, Result& out) {
+template <class R, class Result>
+void check_covariance(const Determinant<R>& determinant, Result& out, const R& gate) {
     if (determinant.group != nullptr) {
-        const R gate = out.diagnostics.symmetry_gate;
         const R defect = symmetry_defect<R>(out.total, *determinant.group);
         out.diagnostics.symmetry_defect = defect;
         if (determinant.enforce_symmetry && defect > gate) {
@@ -793,8 +798,11 @@ CorrelatedGradient<R> contract(const Determinant<R>& determinant, const BlockSou
         diagnose(determinant, result, complement || nonzero(result.truncation),
                  R(residual + weights->response_residual), atoms);
     }
-    check_covariance(determinant, out);
-    if (weights != nullptr) { check_covariance(determinant, result); }
+    check_covariance(determinant, out, out.diagnostics.symmetry_gate);
+    if (weights != nullptr) {
+        result.covariance_gate = covariance_gate<R>(result.diagnostics.symmetry_gate, weights->response_residual);
+        check_covariance(determinant, result, result.covariance_gate);
+    }
     return result;
 }
 } // namespace detail
@@ -879,6 +887,7 @@ CorrelatedGradient<Real> correlated_gradient(const GradientProblem<Real>& proble
     template Gradient<Real> hf_gradient<Real>(const GradientProblem<Real>&);                       \
     template Real symmetry_defect<Real>(const Matrix<Real>&, const symmetry::PointGroup<Real>&);   \
     template Real gradient_symmetry_gate<Real>(const Real&);                                     \
+    template Real covariance_gate<Real>(const Real&, const Real&, int);                          \
     template std::vector<symmetry::Operation<Real>> covariance_operations<Real>(const symmetry::PointGroup<Real>&, Index); \
     template CorrelatedGradient<Real> correlated_gradient<Real>(const GradientProblem<Real>&,      \
                                                                 const CorrelationWeights<Real>&);  \

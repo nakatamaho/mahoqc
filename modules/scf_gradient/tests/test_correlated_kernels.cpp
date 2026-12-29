@@ -876,6 +876,23 @@ template <RealScalar R> void covariance() {
               *got.diagnostics.symmetry_defect > got.diagnostics.symmetry_gate &&
               got.reference.diagnostics.symmetry_defect == hf.diagnostics.symmetry_defect,
           "the defect without enforcement");
+    // The residual of the response enters the gate as often as the one constant says, now never.
+    CorrelationWeights<R> weights = c.weights.view();
+    const R rounding = got.diagnostics.symmetry_gate, defect = *got.diagnostics.symmetry_defect;
+    check(got.covariance_gate == covariance_gate<R>(rounding, weights.response_residual) &&
+              covariance_gate<R>(R(3), R(5), 0) == R(3) &&
+              covariance_gate<R>(R(3), R(5), 2) == R(13),
+          "the gate of the covariance");
+    weights.response_residual = R(2) * defect;
+    const auto again = correlated_gradient<R>(reported, weights);
+    check(again.diagnostics.symmetry_gate == rounding &&
+              again.covariance_gate == rounding + R(covariance_response) * R(2) * defect,
+          "the residual in the gate of the covariance");
+    if (covariance_response == 0)
+        reject([&] { (void)correlated_gradient<R>(p.gradient, weights); },
+               "exceeds the gate " + format_decimal(rounding), numerical_failure);
+    else
+        (void)correlated_gradient<R>(p.gradient, weights);
 }
 } // namespace
 

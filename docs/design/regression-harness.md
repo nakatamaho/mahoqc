@@ -595,6 +595,22 @@ batch width and payload as integer entries in the case specification.
 
 The checks are tested with the stored reference of a case of `mahoqc-cc`, whose ROHF record has the same form, and made-up energies.
 
+<a id="mp2-gradient-checks"></a>
+**MP2 gradient checks** (M10, part D). The harness expands and checks the echo of `mahoqc-mp2-gradient` like that of `mahoqc-mp2`, with the defaults of `mp2_gradient` and with `mp2_response` as a further threshold that enters the echo. Its value in effect is the smaller one of the request and the default $8e^{3/4}$, within $2p\,e$ of it for $p$ bits. The MP2 checks run on `results.mp2`, and [`mp2_gradient_checks.py`](../../tools/mahoqc_regression/mp2_gradient_checks.py) checks within one output:
+
+- the exact members of `results.mp2_gradient` with all objects below it, of `gradient_terms` and of `gradient_diagnostics` ([output](mp2-gradients.md#mp2-gradient-program)), with units and shapes; counts as integers that are not negative. The members of the SCF and the order of members are not checked here;
+- the sums: `corrected_energy` from its two parts, `gradient` from the ten terms and the total of Hartree–Fock from its five, within $32e$ times the largest magnitude that enters; the net force and the net torque again from `gradient` and `geometry`, within $64N_{\mathrm{nuc}}e$ times the largest component, for the torque times the largest coordinate; `term_scale` as the largest component, and `gradient_symmetry` as $256e\max(1,g_{\mathrm{scale}})$ plus the [term that is switched off](mp2-gradients.md#covariance-response); `peak_payload_bytes` as the largest planned number, order two with a number exactly at `max_order` 2;
+- the diagnostics: with symmetry on a defect from zero to its gate; the number of dropped modes that of `orthogonalization`, a gap exactly if there is one, not below its gate;
+- the records of `density.checks`: exactly those that method, symmetry, core and `max_order` ask for, in their order, each with a value of zero to its limit, and the same limits in `thresholds.mp2_density`;
+- occupations in decreasing order, with the right number, and with a sum whose defect is the value of its record; the limits of `occupations`, formed again from occupations, `mp2_metric` and the limits of `trace`;
+- `order_two` with the two energies as targets, each energy apart from its target by the value of its record, and a whole trace not below $N(N-1)$ plus twice the sum of the lowest occupations, as many as there are virtual orbitals;
+- `side_cars` as asked for in `write`, each description with its unit, shape, element type, layout, packing and quantity in the name of the file, and a checksum of the right form. The files are not read;
+- the response: steps up to `max_iterations`, residual checks between one and the number of steps, or none without a step, a residual from zero to `mp2_response`, a multiplier that is not negative; `mp2_response_resolution` as ten times `mp2_orbital_gradient`; the warning on stability once, those of the two observations exactly if they are reported.
+
+*Not seen by it:* a number that no other member contains, such as the largest multiplier or a correlation term exchanged with another one. Planted values in the [tests of the program](../verification/mp2-gradients.md#part-d-step-2-tests) stand for these.
+
+No case of the regression tree uses this program yet; cases follow with M10, part F. Until then the checks are tested by the [tests of the program](../verification/mp2-gradients.md#part-d-step-2), on its own outputs and with single changed members.
+
 Direct `compare-output` has no case input to expand. When `results.final_geometry`
 is selected for a self comparison, the comparator requires nonempty atom
 lists and checks the element names in order against each document's own

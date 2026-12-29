@@ -17,9 +17,10 @@ Headers shared by several executables live in `apps/common/`: the basis and
 symmetry input helpers, and the M3/M4 SCF driver
 ([`scf_driver.hpp`](common/scf_driver.hpp) with
 [`scf_calculate.hpp`](common/scf_calculate.hpp)) on which `mahoqc-scf`,
-`mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies` and `mahoqc-mp2` are built.
+`mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies`, `mahoqc-mp2` and `mahoqc-mp2-gradient` are built.
 `mahoqc-ci` and `mahoqc-cc` also use that driver. [`mp2_gradient.hpp`](common/mp2_gradient.hpp) has the
-[function](../docs/design/mp2-gradients.md#mp2-gradient-run) that will serve the programs for MP2 gradients (M10); no program calls it yet. The `mahoqc-fcidump` converter consumes
+[function](../docs/design/mp2-gradients.md#mp2-gradient-run) that `mahoqc-mp2-gradient` calls and that will serve optimization and frequencies (M10 part E). Members of the output that two programs share are written by
+[`mp2_report.hpp`](common/mp2_report.hpp), [`gradient_report.hpp`](common/gradient_report.hpp) and [`reference_checks.hpp`](common/reference_checks.hpp); files that get their names together go through [`staged_files.hpp`](common/staged_files.hpp). The `mahoqc-fcidump` converter consumes
 saved CI output; its joint round-trip tests live under `ci/tests/`.
 
 Every main program first calls `answer_version` of [`version.hpp`](common/version.hpp),
@@ -30,7 +31,7 @@ with `mahoqc_add_executable_target` in its `CMakeLists.txt`.
 The executables are built into `<build>/bin/` and installed into
 `<prefix>/bin/` (more precisely `CMAKE_INSTALL_BINDIR`), next to the
 basis-set data directory `<build>/share/mahoqc/basis/bse/` or
-`<prefix>/share/mahoqc/basis/bse/` that `mahoqc-integrals`, `mahoqc-scf`, `mahoqc-symmetry`, `mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies`, `mahoqc-mp2`, `mahoqc-ci` and `mahoqc-cc` read
+`<prefix>/share/mahoqc/basis/bse/` that `mahoqc-integrals`, `mahoqc-scf`, `mahoqc-symmetry`, `mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies`, `mahoqc-mp2`, `mahoqc-mp2-gradient`, `mahoqc-ci` and `mahoqc-cc` read
 ([`docs/design/architecture.md`](../docs/design/architecture.md#build-and-install-layout)):
 
 ```bash
@@ -48,6 +49,7 @@ cmake --install build/dev --prefix <prefix>
 | [`mahoqc-scf-gradient`](scf_gradient/main.cpp) | `scf_gradient` | M5 B | [`gradients.md`](../docs/design/gradients.md#executables) (the M3 SCF followed by the analytic RHF, UHF or ROHF gradient) | [`mahoqc-scf-gradient.md`](../docs/manual/mahoqc-scf-gradient.md) |
 | [`mahoqc-frequencies`](frequencies/main.cpp) | `frequencies` | M5 D | [Hessian and harmonic analysis](../docs/design/gradients.md#hessian-and-frequencies) | [Manual](../docs/manual/mahoqc-frequencies.md) |
 | [`mahoqc-mp2`](mp2/main.cpp) | `posthf` | M6 D, M10 A0 | [Conventional MP2](../docs/design/mp2.md) | [Manual](../docs/manual/mahoqc-mp2.md) |
+| [`mahoqc-mp2-gradient`](mp2_gradient/main.cpp) | `posthf`, `response_gradient`, `scf_gradient` | M10 D, not accepted | [MP2 gradients](../docs/design/mp2-gradients.md#mp2-gradient-program) | [Manual](../docs/manual/mahoqc-mp2-gradient.md) |
 | [`mahoqc-ci`](ci/main.cpp) | `ci` | M7 F | [Configuration interaction](../docs/design/ci.md) | [Manual](../docs/manual/mahoqc-ci.md) |
 | [`mahoqc-cc`](cc/main.cpp) | `cc` | M9 F | [Coupled cluster](../docs/design/cc.md#executable-contract) | [Manual](../docs/manual/mahoqc-cc.md) |
 | [`mahoqc-fcidump`](fcidump/main.cpp) | Converter | M7 F | [Integral export](../docs/design/ci.md#integral-file-converter) | [Manual](../docs/manual/mahoqc-fcidump.md) |

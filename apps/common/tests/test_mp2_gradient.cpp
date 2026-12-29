@@ -55,6 +55,31 @@ mahoqc::Index NAME(__wrap_, MEMORY_BYTES)(mahoqc::Index mib) {
     return NAME(__real_, MEMORY_BYTES)(mib);
 }
 
+// And the references of binary64: one for each run.
+// Clang names a constrained template in its own way since version 18.
+#if defined(__clang__) && __clang_major__ >= 18
+#define SPIN_REFERENCE                                                                             \
+    "_ZN6mahoqc6posthf19make_spin_referenceITkNS_10RealScalarEdEENS0_13SpinReferenceIT_EERKNS0_"   \
+    "12Mp2ReferenceIS3_EEl"
+#else
+#define SPIN_REFERENCE                                                                             \
+    "_ZN6mahoqc6posthf19make_spin_referenceIdEENS0_13SpinReferenceIT_EERKNS0_12Mp2ReferenceIS3_"   \
+    "EEl"
+#endif
+// Its result is no type of C, so that the names are given as labels.
+using Reference64 = mahoqc::posthf::SpinReference<mahoqc::Binary64>;
+using Determinant64 = mahoqc::posthf::Mp2Reference<mahoqc::Binary64>;
+Reference64 real_reference(const Determinant64&, mahoqc::Index) __asm__("__real_" SPIN_REFERENCE);
+Reference64 wrapped_reference(const Determinant64&,
+                              mahoqc::Index) __asm__("__wrap_" SPIN_REFERENCE);
+namespace {
+int references = 0;
+} // namespace
+Reference64 wrapped_reference(const Determinant64& determinant, mahoqc::Index frozen) {
+    ++references;
+    return real_reference(determinant, frozen);
+}
+
 namespace {
 using namespace mahoqc;
 using namespace mahoqc::app;
@@ -333,7 +358,8 @@ void molecule(Shares<R>& shares, const Recipe& recipe, const Point<R>& p,
 
 // The molecules of one reference, or of all if there is none.
 using Only = std::optional<scf::Method>;
-template <RealScalar R> void molecules(const Only& only) {
+template <RealScalar R>
+void molecules(const Only& only, const std::optional<Index>& core) { // without a core: both
     Shares<R> shares;
     for (const Recipe& recipe : {water(), hydroxyl(uhf), amidogen(rohf), hydrogens(rhf),
                                  hydrogens(uhf), hydrogens(rohf)}) {
@@ -342,9 +368,10 @@ template <RealScalar R> void molecules(const Only& only) {
         const Point<R> p(recipe);
         const auto source =
             remembered(scf_gradient::detail::kernels<R>(p.molecule, p.set, p.gradient.kind));
-        molecule<R>(shares, recipe, p, source, 0);
+        if (!core || *core == 0)
+            molecule<R>(shares, recipe, p, source, 0);
         // The cation of H4 as ROHF with a core has singles alone.
-        if (recipe.cutoff.empty() || recipe.method == rohf)
+        if ((!core || *core == 1) && (recipe.cutoff.empty() || recipe.method == rohf))
             molecule<R>(shares, recipe, p, source, 1);
     }
     shares.print("molecules");
@@ -402,7 +429,7 @@ template <RealScalar R> void limits() {
         "two methods", internal_error);
 }
 
-// A reference for the planner of the energy that does not fit together, or not to the determinant,
+// A reference for the energy or its planner that does not fit together, or not to the determinant,
 // is refused before anything is read by its numbers.
 template <RealScalar R> void planner_inputs() {
     const Point<R> oh(hydroxyl(uhf)), closed(water());
@@ -413,6 +440,10 @@ template <RealScalar R> void planner_inputs() {
         change(spins);
         reject([&] { (void)posthf::plan_mp2_energy<R>(determinant, spins); }, "Inconsistent",
                internal_error);
+        reject([&] { (void)posthf::mp2<R>(determinant, spins, 512); }, "Inconsistent",
+               internal_error);
+        reject([&] { (void)posthf::mp2<R>(determinant, spins, 0); }, "memory limit out of range",
+               invalid_input, "mp2.memory_mib");
     };
     for (const Point<R>* p : {&oh, &closed}) {
         refuse(*p, [](auto& x) { x = {}; });
@@ -497,14 +528,19 @@ void other_spins() {
     reject([&] { (void)response_view(run.densities); }, "densities of other spins", internal_error);
 }
 
-// One reduction of the overlap for the response and the gradient, that of the point.
+// One reduction of the overlap for the response and the gradient, that of the point, and one
+// reference for all that is calculated.
 void one_reduction() {
     for (const Recipe& recipe : {water(), hydrogens(rohf)}) {
         const Point<Binary64> p(recipe);
         watched = &p.data.one_electron.overlap;
-        reductions = 0;
-        (void)mp2_gradient_run<Binary64>(view(p));
+        reductions = references = 0;
+        auto options = with<Binary64>(0);
+        options.max_order = 2;
+        auto run = mp2_gradient_run<Binary64>(view(p), options);
+        mp2_order_two<Binary64>(view(p), run, [](auto, const auto&, const auto&) {});
         check(reductions == 0, recipe.name + ": a second overlap reduction");
+        check(references == 1, recipe.name + ": a second reference");
         // The counter sees one where one is made.
         (void)scf_gradient::hf_gradient<Binary64>(p.gradient);
         check(reductions == 1, recipe.name + ": the counter of the reductions");
@@ -608,8 +644,7 @@ template <RealScalar R> void refused_order_two() {
     unchanged(1);
     check(run.densities.amplitudes[0].values.size() == 1, "a refusal took the doubles");
     run.densities.amplitudes = copied(good);
-    for (std::vector<Matrix<R>>* list :
-         {&run.densities.correction, &run.densities.theta, &run.response.relaxed}) {
+    for (std::vector<Matrix<R>>* list : {&run.densities.correction, &run.response.relaxed}) {
         Matrix<R> kept = std::move(list->back());
         list->back() = Matrix<R>(1, 1);
         refuse("Inconsistent");
@@ -623,6 +658,20 @@ template <RealScalar R> void refused_order_two() {
     refuse("Inconsistent");
     unchanged(0);
     run.densities.spin_summed = false;
+    // A limit of order one that is missing or there twice, in every place.
+    const auto records = run.checks;
+    for (std::size_t i = 0; i < records.size(); ++i) {
+        if (records[i].check != "trace" && records[i].check != "energy_one")
+            continue;
+        run.checks.erase(run.checks.begin() + static_cast<std::ptrdiff_t>(i));
+        refuse("Inconsistent");
+        unchanged(0);
+        run.checks = records;
+        run.checks.push_back(records[i]);
+        refuse("Inconsistent");
+        unchanged(0);
+        run.checks = records;
+    }
     reject([&] { mp2_order_two<R>(view(p), run, nullptr); }, "no use for the matrices",
            internal_error);
     unchanged(0);
@@ -1018,7 +1067,8 @@ template <RealScalar R> void symmetry_on() {
 
 } // namespace
 
-// Usage: test_mp2_gradient molecules[:rhf|:uhf|:rohf]|limits|frozen|symmetry TYPE
+// Usage: test_mp2_gradient molecules[:rhf|:uhf|:rohf[:0|:1]]|limits[:inputs|:runs|:empty]|frozen|
+//            symmetry TYPE
 //        TYPE: binary (all of them), binary32, binary64, binary128, 256, 512
 //        test_mp2_gradient invariance[:rhf|:uhf|:rohf] binary|512
 //        test_mp2_gradient difference-water|difference-oh|difference-nh2 512
@@ -1028,32 +1078,46 @@ int main(int argc, char** argv) {
         // The two longest modes take a reference behind a colon.
         const std::string given = argv[1];
         const std::size_t colon = given.find(':');
-        const std::string mode = given.substr(0, colon),
-                          reference = colon == std::string::npos ? "" : given.substr(colon + 1);
+        const std::string mode = given.substr(0, colon);
+        std::string reference = colon == std::string::npos ? "" : given.substr(colon + 1);
+        std::optional<Index> core; // of `molecules`, behind a second one
+        if (mode == "molecules" && (reference.ends_with(":0") || reference.ends_with(":1"))) {
+            core = reference.back() - '0';
+            reference.resize(reference.size() - 2);
+        }
         const std::string_view type = argv[2];
-        check(reference.empty() || reference == "rhf" || reference == "uhf" || reference == "rohf",
+        // And `limits` one of its three parts.
+        const bool inputs = reference == "inputs", runs = reference == "runs",
+                   empty = reference == "empty", part = inputs || runs || empty;
+        check(reference.empty() || reference == "rhf" || reference == "uhf" ||
+                  reference == "rohf" || (mode == "limits" && part),
               "wrong arguments");
-        const Only only = reference.empty()    ? std::nullopt
-                          : reference == "rhf" ? Only{rhf}
-                          : reference == "uhf" ? Only{uhf}
-                                               : Only{rohf};
+        const Only only = reference.empty() || part ? std::nullopt
+                          : reference == "rhf"      ? Only{rhf}
+                          : reference == "uhf"      ? Only{uhf}
+                                                    : Only{rohf};
         establish_numerical_context({.mpfr_precision_bits = type == "512" ? 512 : 256});
         const auto run = [&]<RealScalar R>(std::type_identity<R>) {
             if (mode == "molecules") {
-                molecules<R>(only);
+                molecules<R>(only, core);
                 return;
             }
             if (mode == "limits") {
-                limits<R>();
-                planner_inputs<R>();
-                other_reduction<R>();
+                if (inputs || !part) {
+                    limits<R>();
+                    planner_inputs<R>();
+                    other_reduction<R>();
+                }
+                if (empty || !part)
+                    without<R>();
+                if (inputs || empty)
+                    return;
                 residual_handed_on<R>();
                 failed_checks<R>();
                 if (scalar_traits<R>::precision() < 512) { // 512 bits would show nothing more
                     refused_order_two<R>();
                     small_densities<R>();
                 }
-                without<R>();
                 return;
             }
             if (mode == "frozen") {

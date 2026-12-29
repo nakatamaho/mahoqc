@@ -109,6 +109,11 @@ PairDensity<R>::PairDensity(const SpinReference<R>& ref, const Mp2Densities<R>& 
     }
 }
 
+// Two orders of the transformation give t_ij^ab and t_ji^ba, which differ by rounding. The loop
+// over canonical quartets takes one of the weights (mn|lk) and (lk|mn) for both, so that the
+// difference would not cancel but enter with the size of the coefficients. The middle of the two is
+// exactly symmetric; for equal spins, whose t_ij^ab = -t_ij^ba is exact, also antisymmetric in i,
+// j. t_ij^ab of alpha beta and t_ji^ba of beta alpha are one stored number and need nothing.
 template <RealScalar R>
 void PairDensity<R>::slice(std::size_t first, std::size_t second, Index j, Index b,
                            Matrix<R>& to) const {
@@ -118,12 +123,17 @@ void PairDensity<R>::slice(std::size_t first, std::size_t second, Index j, Index
     };
     const AmplitudeBlock<R>& t = densities_.amplitudes[first == second ? first : 2];
     const Index hole_j = hole(second, j);
+    const auto pair = [&](Index i, Index p, Index q) -> R { // of t_ij^pq and t_ji^qp
+        return detail::middle(t(i, p, hole_j, q), t(hole_j, q, i, p));
+    };
     for (Index a = 0; a < to.columns(); ++a)
         for (Index i = 0; i < to.rows(); ++i) {
             const Index hole_i = hole(first, i);
             if (densities_.spin_summed) // 2 t_ij^ab - t_ij^ba
-                to(i, a) = R(2) * t(hole_i, a, hole_j, b) - t(hole_i, b, hole_j, a);
-            else if (first <= second)
+                to(i, a) = R(2) * pair(hole_i, a, b) - pair(hole_i, b, a);
+            else if (first == second)
+                to(i, a) = pair(hole_i, a, b);
+            else if (first < second)
                 to(i, a) = t(hole_i, a, hole_j, b);
             else // t_ij^ab of beta alpha is t_ji^ba of alpha beta
                 to(i, a) = t(hole_j, b, hole_i, a);

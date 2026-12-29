@@ -85,7 +85,9 @@ These timings illustrate the ratios; they are not a benchmark.
 For [MP2](mahoqc-mp2.md#output), inspect the achieved SCF accuracy and the
 reported separation gate `mp2_gap`. A gap that is unresolved at one precision
 can be resolved at another. Increasing precision can also increase the
-transformation memory needed per column.
+transformation memory needed per column. For [MP2 gradients](mahoqc-mp2-gradient.md#limits)
+use `binary64` or wider: the checks of the density matrices prove little in `binary32`, and a
+[nearly dependent basis](mahoqc-mp2-gradient.md#near-dependence) costs digits in energy and gradient.
 
 For [coupled cluster](mahoqc-cc.md#input), precision sets the default thresholds of the
 residual and the energy change, the default of `cc.max_iterations` (300 for `mpfr`, 100
