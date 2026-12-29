@@ -1,4 +1,4 @@
-"""Independent reader of the density files of mahoqc-ci, M8 part E.
+"""Independent reader of the density files of mahoqc-ci, M8 part E, and of mahoqc-mp2-gradient, M10 part D.
 
 Written from docs/design/side-car-format.md only, with the standard library only. Every
 number is an exact Fraction, so nothing is rounded on reading. The position of an element
@@ -34,14 +34,14 @@ def decode(data, kind):
     return values
 
 
-def elements(desc, directory, shape, symmetry, scalar):
+def elements(desc, directory, shape, symmetry, scalar, unit='dimensionless'):
     """The numbers of one file, after every check of its description."""
     keys = {'unit', 'shape', 'file', 'element_type', 'complex', 'symmetry', 'sha256'}
     text = desc['element_type'] == 'mpfr'
     keys |= {'precision_bits'} if text else {'byte_order'}
     keys |= {'packing'} if symmetry != 'none' else set()
     assert set(desc) == keys, set(desc) ^ keys
-    assert desc['unit'] == 'dimensionless' and desc['shape'] == shape, desc
+    assert desc['unit'] == unit and desc['shape'] == shape, desc
     assert desc['symmetry'] == symmetry and desc['complex'] is False
     assert desc['element_type'] == scalar['name']
     data = (Path(directory) / desc['file']).read_bytes()
@@ -111,9 +111,9 @@ class Density:
         return sum((self.stored[t, t] for t in self.blocks[m]), Q(0))
 
 
-def full_array(desc, directory, shape, scalar):
+def full_array(desc, directory, shape, scalar, unit='dimensionless'):
     """An array stored with the first index fastest, as a function of its indices."""
-    values = elements(desc, directory, shape, 'none', scalar)
+    values = elements(desc, directory, shape, 'none', scalar, unit)
 
     def at(*index):
         position = 0

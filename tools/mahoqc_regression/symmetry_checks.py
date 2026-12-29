@@ -5,7 +5,7 @@ from fractions import Fraction
 
 from . import exact
 from .documents import DocumentError, first_difference, integer_value
-from .tree import expected_echo
+from .tree import MP2_PROGRAMS, expected_echo
 
 GROUPS = {
     'sym-detect-icosahedron': 'Ih', 'sym-detect-octahedron': 'Oh', 'sym-rhf-water': 'C2v',
@@ -107,7 +107,7 @@ def check_symmetry(case, scalar, output, reference):
         difference = first_difference(echo, output['input'], 'input')
         if difference:
             raise DocumentError([f'Incorrect symmetry run echo: {difference}'])
-        if case.comparison.program == 'mahoqc-mp2':
+        if case.comparison.program in MP2_PROGRAMS:
             actual, expected = output['results'], reference['results']
             for key in ('enabled', 'detected_group', 'working_group', 'selection', 'geometry_used', 'occupations'):
                 require(first_difference(actual['symmetry'][key], expected['symmetry'][key]) is None, key)

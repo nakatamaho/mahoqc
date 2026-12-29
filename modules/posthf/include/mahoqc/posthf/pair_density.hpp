@@ -30,8 +30,10 @@ PairDensityPlan plan_pair_density(const SpinReference<R>& reference, KeptAmplitu
 
 // For the shell M that `begin` named, `fill` gives the weight of the pairs (M, N), N <= M, with
 // all functions of the shells up to M in the places of the second pair. Any order of the shells
-// is allowed. One array over the functions of M is held from `begin` to the next one or to the
-// end of the object; the block of `fill` belongs to the caller and is counted in the plan.
+// is allowed. The amplitudes may miss their symmetry under the exchange of both pairs by rounding;
+// the weight has it, up to the rounding of its own sums.
+// One array over the functions of M is held from `begin` to the next one or to the end of the
+// object; the block of `fill` belongs to the caller and is counted in the plan.
 template <RealScalar R> class PairDensity {
   public:
     // Borrows both arguments, which stay unchanged during its life. The amplitudes must have been
@@ -63,7 +65,8 @@ template <RealScalar R> class PairDensity {
             return orbitals.coefficients.block(0, orbitals.occupied, holes.rows(), virtuals);
         }
     };
-    // t_ij^ab of the pair j, b of `second` as a matrix over the pairs i, a of `first`.
+    // t_ij^ab of the pair j, b of `second` as a matrix over the pairs i, a of `first`, exactly
+    // symmetric under the exchange of the two pairs.
     void slice(std::size_t first, std::size_t second, Index j, Index b,
                linalg::Matrix<R>& to) const;
 

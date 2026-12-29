@@ -140,12 +140,15 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # also in isolated mode (-I)
+from boundary import Stated, finish  # noqa: E402
 
-class ToolError(Exception):
+
+class ToolError(Stated):
     pass
 
 
-class NotPositiveDefinite(Exception):
+class NotPositiveDefinite(Stated):
     pass
 
 
@@ -158,7 +161,7 @@ for _variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
 try:
     import numpy
 except ImportError as error:  # guarded: exit 2 with a message, not a traceback
-    print(f"compare-integrals: NumPy is required ({error})", file=sys.stderr)
+    print(f"compare-integrals: NumPy is required ({type(error).__name__})", file=sys.stderr)
     sys.exit(2)
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
@@ -815,7 +818,7 @@ def library_check(atoms, name, kind, system, mahoqc_pencils, count) -> dict:
     except ToolError:
         raise
     except Exception as error:  # noqa: BLE001  # PySCF raises various exceptions for an unknown basis name
-        return {"available": False, "reason": f"{type(error).__name__}: {error}"}
+        return {"available": False, "reason": type(error).__name__}
     if molecule.nao_nr() != count:
         return {"available": True, "functions": molecule.nao_nr(), "reason": "function count differs"}
     raw = pyscf_raw_arrays(molecule)
@@ -1133,7 +1136,7 @@ def main() -> int:
             import pyscf
             from pyscf import gto  # noqa: F401
         except ImportError as error:
-            raise ToolError(f"PySCF is required ({error}); run with a Python that has PySCF") from error
+            raise ToolError(f"PySCF is required ({type(error).__name__}); run with a Python that has PySCF") from error
         if not options.cases:
             raise ToolError("empty case list")
         executable = options.mahoqc.resolve()
@@ -1169,9 +1172,6 @@ def main() -> int:
     except NotPositiveDefinite as error:
         print(f"compare-integrals: DISAGREEMENT: {error}", file=sys.stderr)
         return 1
-    except (OSError, KeyError, ValueError, TypeError) as error:
-        print(f"compare-integrals: {type(error).__name__}: {error}", file=sys.stderr)
-        return 2
 
     print(json.dumps(environment, indent=2))
     print(format_report(records))
@@ -1199,4 +1199,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    finish("compare-integrals", main)

@@ -17,6 +17,7 @@ import tempfile
 TOOLS = Path(__file__).resolve().parents[1]
 # Also support Python isolated mode (-I).
 sys.path[:0] = [str(TOOLS), str(TOOLS / "blackbox")]
+from boundary import finish, reason
 
 ENERGY_LIMIT = 1e-8  # hartree; M3 plan
 SPIN_LIMIT = 1e-8  # absolute; empirical for tightly converged UHF branches
@@ -163,9 +164,9 @@ def main():
         with tempfile.TemporaryDirectory(prefix="mahoqc-compare-scf-") as temp:
             return compare(args.bin_dir.resolve(), Path(temp))
     except Exception as error:
-        print(f"compare-scf: {error}", file=sys.stderr)
+        print(f"compare-scf: {reason(error)}", file=sys.stderr)
         return 2
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    finish("compare-scf", main)

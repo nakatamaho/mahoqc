@@ -16,6 +16,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 sys.path[:0] = [str(Path(__file__).resolve().parent)]
+from boundary import Refusal, finish, reason
 m7 = import_module('compare-ci')  # sets one thread before NumPy is loaded
 
 import numpy as np
@@ -277,15 +278,15 @@ def main():
         try:
             with TemporaryDirectory() as work:
                 compare(args.bin_dir.resolve(), Path(work), name, case, highest)
-        except ValueError as error:
+        except Refusal as error:
             print(name, 'failed:', error)
             status = max(status, 1)
         except Exception as error:
-            print(name, 'tool error:', type(error).__name__, str(error))
+            print(name, 'tool error:', reason(error))
             status = 2
     print('exit status', status)
     return status
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    finish('compare-rdm', main)

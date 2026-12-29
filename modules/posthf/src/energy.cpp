@@ -48,15 +48,50 @@ SpinSlices<R> gather(const Mp2Reference<R>& ref, const SpinReference<R>& spins, 
                     err.location());
     }
 }
-} // namespace
 
+// The vectors of ROHF can only be moved or cloned. The bindings name every member, so that a new
+// one is not forgotten here.
+template <RealScalar R> Mp2ReferenceValues<R> copy(const Mp2ReferenceValues<R>& from) {
+    const auto& [alpha, beta, defect, energy_change, orbital_gradient, resolution, gap, metric,
+                 open_shell] = from;
+    Mp2ReferenceValues<R> out{alpha,      beta, defect, energy_change, orbital_gradient,
+                              resolution, gap,  metric, std::nullopt};
+    if (open_shell) {
+        const auto& [singles, spin_singles, scf_metric, semicanonical_metric, stationarity, sum,
+                     stationarity_scale, limit, reduction, reduction_limit, scale, coupling,
+                     energies] = *open_shell;
+        out.open_shell = Mp2OpenShell<R>{singles,
+                                         spin_singles,
+                                         scf_metric,
+                                         semicanonical_metric,
+                                         stationarity,
+                                         sum,
+                                         stationarity_scale,
+                                         limit,
+                                         reduction,
+                                         reduction_limit,
+                                         scale,
+                                         coupling,
+                                         {energies[0].clone(), energies[1].clone()}};
+    }
+    return out;
+}
+
+// Whether the parts of `spins` fit together and belong to `ref`; nothing is read before.
 template <RealScalar R>
-Mp2Result<R> evaluate(const Mp2Reference<R>& ref, Index frozen, Payload& payload,
-                      const Audit* audit) {
+void require_reference(const Mp2Reference<R>& ref, const SpinReference<R>& spins) {
+    const std::vector<SpinCounts> count = spin_counts(spins);
+    mapping(spins.method == ref.options.method && count.front().occupied == ref.problem.n_alpha &&
+            count.back().occupied == ref.problem.n_beta);
+}
+
+// The energy of a reference that has been checked; `measured` is that of `spins`.
+template <RealScalar R>
+Mp2Result<R> energy(const Mp2Reference<R>& ref, const SpinReference<R>& spins,
+                    Mp2ReferenceValues<R> measured, Payload& payload, const Audit* audit) {
     const auto& [p, s, o, adapted, catalogue] = ref;
-    SpinReference<R> spins = make_spin_reference(ref, frozen);
     Mp2Result<R> out;
-    static_cast<Mp2ReferenceValues<R>&>(out) = std::move(spins.measured);
+    static_cast<Mp2ReferenceValues<R>&>(out) = std::move(measured);
     const bool two = !spins.spin_summed;
     const auto &ea = spins.spins.front().energies, &eb = spins.spins.back().energies;
     if (adapted) {
@@ -136,6 +171,15 @@ Mp2Result<R> evaluate(const Mp2Reference<R>& ref, Index frozen, Payload& payload
     finite(out.total, "total");
     return out;
 }
+} // namespace
+
+template <RealScalar R>
+Mp2Result<R> evaluate(const Mp2Reference<R>& ref, Index frozen, Payload& payload,
+                      const Audit* audit) {
+    SpinReference<R> spins = make_spin_reference(ref, frozen);
+    Mp2ReferenceValues<R> measured = std::move(spins.measured);
+    return energy(ref, spins, std::move(measured), payload, audit);
+}
 } // namespace detail
 
 template <RealScalar R> Mp2Result<R> mp2(const Mp2Reference<R>& ref, const Mp2Options& options) {
@@ -144,12 +188,15 @@ template <RealScalar R> Mp2Result<R> mp2(const Mp2Reference<R>& ref, const Mp2Op
 }
 
 template <RealScalar R>
+Mp2Result<R> mp2(const Mp2Reference<R>& ref, const SpinReference<R>& spins, Index memory_mib) {
+    detail::Payload payload{detail::memory_bytes(memory_mib)};
+    detail::require_reference(ref, spins);
+    return detail::energy(ref, spins, detail::copy(spins.measured), payload, nullptr);
+}
+
+template <RealScalar R>
 Index plan_mp2_energy(const Mp2Reference<R>& ref, const SpinReference<R>& spins) {
-    // Nothing of `spins` is read before its parts fit together and belong to `ref`.
-    const std::vector<detail::SpinCounts> count = detail::spin_counts(spins);
-    detail::mapping(spins.method == ref.options.method &&
-                    count.front().occupied == ref.problem.n_alpha &&
-                    count.back().occupied == ref.problem.n_beta);
+    detail::require_reference(ref, spins);
     const bool two = !spins.spin_summed;
     const auto alpha = detail::gather(ref, spins, 0);
     detail::SpinSlices<R> beta;
@@ -171,12 +218,18 @@ template Minimum<Binary128> plan_mp2_energy<Binary128>;
 template Minimum<MultiPrecision> plan_mp2_energy<MultiPrecision>;
 #endif
 template <RealScalar R> using Energy = Mp2Result<R>(const Mp2Reference<R>&, const Mp2Options&);
+template <RealScalar R>
+using GivenEnergy = Mp2Result<R>(const Mp2Reference<R>&, const SpinReference<R>&, Index);
 template Energy<Binary32> mp2<Binary32>;
+template GivenEnergy<Binary32> mp2<Binary32>;
 template Energy<Binary64> mp2<Binary64>;
+template GivenEnergy<Binary64> mp2<Binary64>;
 #if defined(MAHOQC_ENABLE_BINARY128)
 template Energy<Binary128> mp2<Binary128>;
+template GivenEnergy<Binary128> mp2<Binary128>;
 #endif
 #if defined(MAHOQC_ENABLE_MPFR)
 template Energy<MultiPrecision> mp2<MultiPrecision>;
+template GivenEnergy<MultiPrecision> mp2<MultiPrecision>;
 #endif
 } // namespace mahoqc::posthf

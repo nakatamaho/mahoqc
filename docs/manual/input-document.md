@@ -78,7 +78,8 @@ read as `./--version`. For a line that cannot be written see [failed output](out
 | `symmetry` | object | no | Point-group options; see [Symmetry](symmetry.md) |
 | `frequencies` | object | no | Per-atom mass overrides; accepted only by [`mahoqc-frequencies`](mahoqc-frequencies.md#input), as is `numerics.thresholds.finite_difference_step` |
 | `ci` | object | only for CI | Required `method` and [CI controls](mahoqc-ci.md#input); rejected by other calculations |
-| `mp2` | object | no | `frozen_core` (default 0) and `memory_mib` (default 512); only [`mahoqc-mp2`](mahoqc-mp2.md#input) accepts it |
+| `mp2` | object | no | `frozen_core` (default 0) and `memory_mib` (default 512); only [`mahoqc-mp2`](mahoqc-mp2.md#input) and [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#input) accept it |
+| `mp2_gradient` | object | no | `max_iterations` (default 200) and `density`; only [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#input) accepts it, as it does `numerics.thresholds.mp2_response` |
 | `cc` | object | no | `model`, `formulation`, `frozen_core`, `max_iterations`, `diis_size` and `memory_mib`, all with defaults; only [`mahoqc-cc`](mahoqc-cc.md#input) accepts it, as it does `numerics.thresholds.cc_residual` and `cc_energy_change` |
 | `optimization` | object | no | Optimizer settings, accepted only by [`mahoqc-optimize`](mahoqc-optimize.md#input); every other executable refuses it as an unknown key |
 | `numerics` | object | yes | Scalar type and numerical settings ([below](#numerics)) |
@@ -97,6 +98,7 @@ or refuses:
 | [`mahoqc-frequencies`](mahoqc-frequencies.md) | **required** | **required** | read for the reference only (enabled by default) |
 | [`mahoqc-ci`](mahoqc-ci.md) | **required**, RHF or ROHF | **required** | read (enabled by default), CI blocks by the largest commuting sign subgroup of the final group |
 | [`mahoqc-mp2`](mahoqc-mp2.md) | **required**, RHF, UHF or ROHF | **required** | read (enabled by default), same final group for SCF and MP2 |
+| [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md) | **required**, RHF, UHF or ROHF | **required** | read (enabled by default), as for `mahoqc-mp2` |
 | [`mahoqc-cc`](mahoqc-cc.md) | **required**, RHF, UHF or ROHF | **required** | read (enabled by default); the final group checks the amplitudes |
 | [`mahoqc-optimize`](mahoqc-optimize.md) | **required** | **required** | read (enabled by default), as for `mahoqc-scf`; the working group is kept for the whole optimization |
 

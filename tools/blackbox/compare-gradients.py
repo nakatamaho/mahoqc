@@ -17,6 +17,7 @@ from tempfile import TemporaryDirectory
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS), str(TOOLS / 'blackbox')]
+from boundary import NotConverged, Refusal, Stated, finish
 from mahoqc_regression.tree import REMOVED_VARIABLES, THREAD_VARIABLES
 from mahoqc_regression.scf_checks import ROOT, projector_distances
 
@@ -39,7 +40,7 @@ ROHF_DIFFERENCES = SETTINGS + ((1e-14, 1e-12, 1e-12), (1e-14, 1e-13, 1e-12))
 
 def maximum(x):
     if not np.isfinite(x).all():
-        raise ValueError('nonfinite observable')
+        raise Refusal('nonfinite observable')
     return float(np.max(np.abs(x)))
 
 
@@ -49,7 +50,7 @@ def native(bins, work, name, doc):
     result = subprocess.run([bins / ('mahoqc-' + name), path], cwd=work, capture_output=True)
     output = json.loads(result.stdout)
     if result.returncode or output['status'] != 'success':
-        raise RuntimeError(f'{name}: {output.get("error")}')
+        raise Stated(f'{name}: {output.get("error")}')
     return output
 
 
@@ -75,14 +76,14 @@ def spectrum(matrix, positions, masses):
     return np.sign(theta) * np.sqrt(abs(theta)) * 219474.63136314
 
 
-def solve(mol, method, settings, seed=None):
+def solve(mol, method, settings, seed=None, cycles=200):
     solver = {'rhf': scf.RHF, 'uhf': scf.UHF, 'rohf': scf.ROHF}[method](mol)
     solver.conv_tol, solver.conv_tol_grad, solver.conv_tol_cpscf = settings
-    solver.max_cycle, solver.init_guess = 200, '1e'
+    solver.max_cycle, solver.init_guess = cycles, '1e'
     solver.direct_scf, solver.chkfile = False, None
     solver.kernel(dm0=seed)
     if not solver.converged:
-        raise ValueError(f'{method}: external SCF not converged')
+        raise NotConverged(f'{method}: external SCF not converged')
     return solver
 
 
@@ -97,7 +98,7 @@ def external_hessian(solver, method, atoms, molecule, step, settings, check_endp
         module = hessian.rhf if method == 'rhf' else hessian.uhf
         blocks = module.Hessian(solver).kernel()
         if blocks.shape != (n, n, 3, 3):
-            raise ValueError('unexpected Hessian axes')
+            raise Refusal('unexpected Hessian axes')
         return blocks.transpose(0, 2, 1, 3).reshape(3*n, 3*n)
     # No documented ROHF analytic Hessian. Carry the matched reference
     # density to both sides of every central difference (FRQ-EQ-001).
@@ -127,7 +128,7 @@ def compare(bins, work, calibration, label, doc, task):
     geometry = point['final_geometry' if optimum else 'geometry']
     g = np.array(point['final_gradient' if optimum else 'gradient']['values'])
     if geometry['unit'] != 'bohr' or output['provenance']['constants_set'] != 'CODATA2022':
-        raise ValueError('unexpected units')
+        raise Refusal('unexpected units')
     atoms = [(a['element'], np.array(a['position'])) for a in geometry['atoms']]
     system = doc['system'] | {'geometry': geometry}
     single = doc | {'system': system, 'symmetry': {'enabled': False}}
@@ -136,7 +137,7 @@ def compare(bins, work, calibration, label, doc, task):
         # gradient at the actual reference and check agreement before use.
         state = native(bins, work, 'scf-gradient', single)['results']
         if maximum(g - state['gradient']['values']) > G:
-            raise ValueError('unmatched MahoQC frequency reference')
+            raise Refusal('unmatched MahoQC frequency reference')
     else:
         state = r['final_scf'] if optimum else r
     densities = state['densities']
@@ -150,13 +151,13 @@ def compare(bins, work, calibration, label, doc, task):
     m2.check_shells(shells, ints)
     record = state['basis']
     if record['function_kinds'] != ['spherical']:
-        raise ValueError('basis mismatch')
+        raise Refusal('basis mismatch')
     basis = m2.nwchem_basis(atoms, shells)
 
     def molecule(sites):
         mol = m2.pyscf_molecule(sites, basis, False, system['charge'], system['multiplicity'])
         if mol.cart or mol.symmetry or not np.array_equal(mol.atom_coords(unit='Bohr'), [x for _, x in sites]):
-            raise ValueError('geometry mismatch')
+            raise Refusal('geometry mismatch')
         return mol
 
     mol = molecule(atoms)
@@ -178,7 +179,7 @@ def compare(bins, work, calibration, label, doc, task):
                 or ds > m2.IDENTIFY_MATCH * maximum(metric) or dt > m2.IDENTIFY_MATCH * maximum(kinetic)
                 or reference['orthogonalization']['dropped_count']
                 or np.min(np.linalg.eigvalsh(s)) < output['thresholds']['overlap_eigenvalue']):
-            raise ValueError('unmatched AO map or rank')
+            raise Refusal('unmatched AO map or rank')
         return metric
 
     print(label, 'bohr', geometry['atoms'], info['pinned_sha256'], output['provenance']['source_revision'])
@@ -205,7 +206,7 @@ def compare(bins, work, calibration, label, doc, task):
         delta = maximum(grad_value - ref['gradient']['values'])
         print('endpoint projector', distance, 'gradient error', delta)
         if distance > BRANCH or delta > G:
-            raise ValueError('unmatched ROHF endpoint')
+            raise Refusal('unmatched ROHF endpoint')
 
     previous = None
     seed = None
@@ -217,10 +218,10 @@ def compare(bins, work, calibration, label, doc, task):
         external = np.stack([mapped(seed/2)]*2 if method == 'rhf' else [mapped(d) for d in seed])
         distance = maximum(projector_distances(spins, external, overlap, oh=len(atoms) == 2))
         if distance > BRANCH:
-            raise ValueError(f'projector distance {distance}')
+            raise Refusal(f'projector distance {distance}')
         grad_value = gradient(solver, method).ravel()
         if grad_value.shape != g.shape or g.size != 3 * len(atoms):
-            raise ValueError('unexpected gradient shape')
+            raise Refusal('unexpected gradient shape')
         values = [grad_value]
         limits = [G]
         differences = [g - grad_value]
@@ -235,7 +236,7 @@ def compare(bins, work, calibration, label, doc, task):
             nu = spectrum(matrix, np.array([x for _, x in atoms]), masses)
             native_nu = np.array(r['wavenumbers']['values'])
             if nu.shape != native_nu.shape or np.min(nu) <= 100 or np.min(native_nu) <= 100:
-                raise ValueError('expected matched modes above 100 cm^-1')
+                raise Refusal('expected matched modes above 100 cm^-1')
             values.extend([matrix, nu])
             limits.extend([H, NU])
             differences.extend([m2.read_side_car(r['hessian'], work) - matrix, native_nu - nu])
@@ -275,15 +276,11 @@ def main():
                     doc = request(label)
                 try:
                     passed &= compare(bins, work, calibration, label, doc, task)
-                except ValueError as error:
+                except Refusal as error:
                     print(label, error, file=sys.stderr)
                     passed = False
     return int(not passed)
 
 
 if __name__ == '__main__':
-    try:
-        sys.exit(main())
-    except Exception as error:
-        print(f'compare-gradients: {error}', file=sys.stderr)
-        sys.exit(2)
+    finish('compare-gradients', main)

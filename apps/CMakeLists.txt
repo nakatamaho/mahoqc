@@ -26,6 +26,7 @@ add_subdirectory(scf_gradient)
 add_subdirectory(optimize)
 add_subdirectory(frequencies)
 add_subdirectory(mp2)
+add_subdirectory(mp2_gradient)
 add_subdirectory(ci)
 add_subdirectory(cc)
 add_subdirectory(fcidump)
@@ -60,21 +61,34 @@ target_include_directories(test_mp2_gradient PRIVATE
     ${CMAKE_SOURCE_DIR}/modules/posthf/src ${CMAKE_SOURCE_DIR}/modules/posthf/tests)
 target_link_libraries(test_mp2_gradient PRIVATE
     mahoqc::posthf mahoqc::response_gradient mahoqc::scf_gradient mahoqc::io mahoqc_warnings)
-# The test counts the calls of the eigensolver of binary64 and the conversions of a limit in posthf.
+# The test counts the calls of the eigensolver of binary64 and, in posthf, the conversions of a limit
+# and the references of binary64, whose function has another name with Clang.
 target_link_options(test_mp2_gradient PRIVATE
     "LINKER:--wrap=_ZN6mahoqc6posthf6detail12memory_bytesEl"
+    "LINKER:--wrap=_ZN6mahoqc6posthf19make_spin_referenceIdEENS0_13SpinReferenceIT_EERKNS0_12Mp2ReferenceIS3_EEl"
+    "LINKER:--wrap=_ZN6mahoqc6posthf19make_spin_referenceITkNS_10RealScalarEdEENS0_13SpinReferenceIT_EERKNS0_12Mp2ReferenceIS3_EEl"
     "LINKER:--wrap=_ZN6mahoqc6linalg15symmetric_eigenENS0_15BasicMatrixViewIdEENS0_15BasicVectorViewIdEE")
 set(mp2_gradient_types binary)
 if(MAHOQC_ENABLE_MPFR)
     list(APPEND mp2_gradient_types 256 512)
 endif()
 foreach(type IN LISTS mp2_gradient_types)
-    set(modes limits frozen symmetry)
+    set(modes frozen symmetry)
+    if(type STREQUAL "512") # in parts, for the time with sanitizers
+        list(APPEND modes limits:inputs limits:runs limits:empty)
+    else()
+        list(APPEND modes limits)
+    endif()
     if(type STREQUAL "binary")
         list(APPEND modes molecules invariance)
     else()
         # Each reference apart, for the time with sanitizers.
-        list(APPEND modes molecules:rhf molecules:uhf molecules:rohf)
+        list(APPEND modes molecules:uhf)
+        if(type STREQUAL "512") # and each core
+            list(APPEND modes molecules:rhf:0 molecules:rhf:1 molecules:rohf:0 molecules:rohf:1)
+        else()
+            list(APPEND modes molecules:rhf molecules:rohf)
+        endif()
     endif()
     if(type STREQUAL "512")
         list(APPEND modes invariance:rhf invariance:uhf invariance:rohf
@@ -86,6 +100,20 @@ foreach(type IN LISTS mp2_gradient_types)
         set_tests_properties(${name} PROPERTIES LABELS "M10;scf_gradient;apps")
     endforeach()
 endforeach()
+# The term of the amplitudes in nearly dependent bases, binary64 against a wide type.
+if(MAHOQC_ENABLE_BINARY128 OR MAHOQC_ENABLE_MPFR)
+    add_executable(test_mp2_near_dependence common/tests/test_mp2_near_dependence.cpp)
+    target_include_directories(test_mp2_near_dependence PRIVATE
+        ${CMAKE_SOURCE_DIR}/modules/scf_gradient/src ${CMAKE_SOURCE_DIR}/modules/scf_gradient/tests
+        ${CMAKE_SOURCE_DIR}/modules/response_gradient/src ${CMAKE_SOURCE_DIR}/modules/response_gradient/tests
+        ${CMAKE_SOURCE_DIR}/modules/posthf/src ${CMAKE_SOURCE_DIR}/modules/posthf/tests)
+    target_link_libraries(test_mp2_near_dependence PRIVATE
+        mahoqc::posthf mahoqc::response_gradient mahoqc::scf_gradient mahoqc::io mahoqc_warnings)
+    foreach(method IN ITEMS rhf uhf rohf)
+        add_test(NAME mp2-gradient-dependent-${method} COMMAND test_mp2_near_dependence ${method})
+        set_tests_properties(mp2-gradient-dependent-${method} PROPERTIES LABELS "M10;posthf;scf_gradient;apps")
+    endforeach()
+endif()
 # The density matrices of order one and two against derivatives of the energy with respect to
 # operators, with 512 bits (docs/verification/mp2-gradients.md, "Two-electron operator").
 if(MAHOQC_ENABLE_MPFR)

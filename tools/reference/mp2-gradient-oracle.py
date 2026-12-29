@@ -13,19 +13,24 @@ for each part, with its method and the format of its fixture:
                               files it reads: modules/scf_gradient/tests/data/correlated-gradient.json
   mp2_gradient_matrices.py    part D, density matrices of orders one and two, for models of the files of parts A, B, B2 and C,
                               which it reads: modules/posthf/tests/data/mp2-density-matrices.json and four packed files beside it
+  mp2_gradient_paths.py       part E, frozen and active orbitals carried along a path, and a path of ROHF with singles alone:
+                              modules/scf_gradient/tests/data/orbital-sets.json
 
-Usage, --part densities (default), response, rohf, contraction or matrices:
+Usage, --part densities (default), response, rohf, contraction, matrices or paths:
   mp2-gradient-oracle.py --part PART > FILE     generate, --jobs N
   mp2-gradient-oracle.py --part PART --check FILE     inputs built again and compared, relations, metric,
                                           modes, and one way of the calculation again from the numbers in
                                           FILE, to 180 digits. Not the exact way, not the iterations, not
                                           the repetition. For matrices all three ways, the exact one too, and
-                                          the same text of every record
+                                          the same text of every record. For paths both ways, the exact checks of
+                                          the inputs and the same text of every record, but not the SCF iteration,
+                                          the repetition and the calculation with few bits
   mp2-gradient-oracle.py --part PART --compare FILE   generate everything again, compare the bytes
   mp2-gradient-oracle.py --part PART --model NAME     only this model; may be repeated. For inspection:
                                           --check and --compare need a file with all models. For matrices the
-                                          models that are written; with --differences all of parts A, B and B2
-  mp2-gradient-oracle.py --part PART --differences    not for densities: the derivative of the energy against
+                                          models that are written; with --differences all of parts A, B and B2.
+                                          For paths `path-rohf-singles` makes the path as well, which is null otherwise
+  mp2-gradient-oracle.py --part PART --differences    not for densities and paths: the derivative of the energy against
                                           differences of energies with 40 digits, 60 for matrices, and the orders of the raw
                                           and the corrected energy; for rohf also the response matrix against
                                           second differences; for contraction the sum of the electronic terms
@@ -45,12 +50,12 @@ import sys
 
 def main():
     parser = argparse.ArgumentParser(description="Reference values of the MP2 gradients.")
-    parser.add_argument("--part", choices=("densities", "response", "rohf", "contraction", "matrices"), default="densities",
-                        help="part A, B, B2, C or D, default densities")
+    parser.add_argument("--part", choices=("densities", "response", "rohf", "contraction", "matrices", "paths"), default="densities",
+                        help="part A, B, B2, C, D or E, default densities")
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--check", metavar="FILE", help="check the numbers of a file, without the iterations and, except for matrices, the exact part")
+    group.add_argument("--check", metavar="FILE", help="check the numbers of a file; what is not repeated for each part is said at the head of this program")
     group.add_argument("--compare", metavar="FILE", help="generate everything again and compare the bytes")
-    group.add_argument("--differences", action="store_true", help="not for densities: derivative against differences of energies")
+    group.add_argument("--differences", action="store_true", help="not for densities and paths: derivative against differences of energies")
     parser.add_argument("--model", action="append", metavar="NAME", help="make and check only this model, print its record; for matrices one that is written")
     parser.add_argument("--jobs", type=int, default=1, help="processes, default 1")
     parser.add_argument("--packed", metavar="FOLDER", help="for matrices: write the packed files into this folder")
@@ -59,7 +64,7 @@ def main():
         parser.error("--jobs must be at least 1")
     if options.model and (options.check is not None or options.compare is not None):
         parser.error("--model goes with neither --check nor --compare")
-    if options.differences and options.part == "densities":
+    if options.differences and options.part in ("densities", "paths"):
         parser.error("--differences needs --part response, rohf, contraction or matrices")
     if options.packed is not None and (options.part != "matrices" or options.model or options.differences
                                        or options.check is not None or options.compare is not None):
@@ -82,6 +87,9 @@ def main():
         elif options.part == "matrices":
             import mp2_gradient_matrices as part
             names = part.model_names(options.differences)
+        elif options.part == "paths":
+            import mp2_gradient_paths as part
+            names = part.names()
         else:
             import mp2_gradient_rohf as part
             names = part.difference_models() if options.differences else list(part.all_models())

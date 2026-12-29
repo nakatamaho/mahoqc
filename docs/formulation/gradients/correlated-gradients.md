@@ -1,6 +1,6 @@
 # Gradient of a correlated energy over basis functions
 
-M10, part C, for RHF, UHF and ROHF. Proposed on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; implemented on 2026-12-28 in [`scf_gradient`](../../../modules/scf_gradient/include/mahoqc/scf_gradient/correlated_gradient.hpp) and [`posthf`](../../../modules/posthf/include/mahoqc/posthf/pair_density.hpp) (results of the [first](../../verification/mp2-gradients.md#part-c-results) and [second step](../../verification/mp2-gradients.md#part-c-step-2); no gradient is accepted yet), acceptance by the owner open. It carries [`RSP-EQ-009`](orbital-response.md#rsp-eq-009) to basis functions and derivative integrals.
+M10, part C, for RHF, UHF and ROHF. Proposed on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; implemented on 2026-12-28 in [`scf_gradient`](../../../modules/scf_gradient/include/mahoqc/scf_gradient/correlated_gradient.hpp) and [`posthf`](../../../modules/posthf/include/mahoqc/posthf/pair_density.hpp) (results of the [first](../../verification/mp2-gradients.md#part-c-results) and [second step](../../verification/mp2-gradients.md#part-c-step-2), [comparison](../../verification/mp2-gradients.md#part-d-step-3) with another program). The owner [accepted](../../verification/mp2-gradients.md#part-d-acceptance) the computed gradients on 2026-12-29; the acceptance of this document is open. It carries [`RSP-EQ-009`](orbital-response.md#rsp-eq-009) to basis functions and derivative integrals.
 See the [derivation](../../derivations/gradients/correlated-gradients.md), the [notation](../notation.md#m10-contraction-notation), the [design](../../design/mp2-gradients.md#contraction), the [verification plan](../../verification/mp2-gradients.md#part-c) and the [notes](../../notes/mp2/m10-mp2-gradients-notes.md#contraction-comparison). Energies are in hartree, gradients in hartree per bohr.
 
 ## Equation index
@@ -98,7 +98,7 @@ $$
 m_{\mathrm{MNKL}}=2^{[\mathrm M\ne\mathrm N]+[\mathrm K\ne\mathrm L]+[(\mathrm{MN})\ne(\mathrm{KL})]} .
 $$
 
-A bracket is one if its statement is true and zero otherwise. Blocks are taken whole, also those with equal shells. For weights without this symmetry the equation is wrong.
+A bracket is one if its statement is true and zero otherwise. Blocks are taken whole, also those with equal shells. For weights without this symmetry the equation is wrong. Computed amplitudes fulfil $t_{ij}^{ab}{}^{\sigma\tau}=t_{ji}^{ba}{}^{\tau\sigma}$ up to rounding only, and what they miss is not cancelled by this sum: they are to be made symmetric ([design](../../design/mp2-gradients.md#exchanged-pairs)).
 
 ## Reference and correlation
 

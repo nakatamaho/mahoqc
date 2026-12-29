@@ -10,6 +10,13 @@ Tests of the repository tools. Tests of a module live in
 - `test_check_manual.py`: the checker of the user manual, `tools/check-manual.py`.
 - `test_source_revision.py`: the version text and the source revision written by
   `cmake/source_revision.cmake`, on scratch Git repositories.
+- `test_blackbox_validators.py`: the validators of `tools/blackbox/`, without the
+  program with which they compare and without NumPy. Made-up results of both
+  programs are judged as in `compare-mp2-gradients.py`, complete and with one
+  fault at a time (a missing core, energy, component or point, NaN, a negative
+  number, a point that is there twice or not expected). For every validator an
+  exception with foreign text, in a comparison, a calibration or an import, must
+  not leave its text in an output.
 - `test_scalar_rules.py`: the checker of the rules for templated code.
 - `test_regression_tools.py`: the regression-harness tools of
   [`../docs/design/regression-harness.md`](../docs/design/regression-harness.md),

@@ -272,6 +272,7 @@ jobs:
             --require mp2-densities-limits
             --require mp2-densities-reference
             --require mp2-density-matrices-reference
+            --require orbital-sets-reference
             --require mp2-density-matrices-fixture-binary-0
             --require mp2-density-matrices-fixture-binary-1
             --require mp2-density-matrices-fixture-binary-2
@@ -370,6 +371,33 @@ jobs:
             --require mp2-gradient-symmetry-binary
             --require mp2-gradient-molecules-binary
             --require mp2-gradient-invariance-binary
+            --require mp2-gradient-executable-keys
+            --require mp2-gradient-executable-keys-others
+            --require mp2-gradient-executable-output-rhf
+            --require mp2-gradient-executable-output-uhf
+            --require mp2-gradient-executable-output-rohf
+            --require mp2-gradient-executable-special
+            --require mp2-gradient-executable-types
+            --require mp2-gradient-executable-types-loose
+            --require mp2-gradient-executable-files
+            --require mp2-gradient-executable-names
+            --require mp2-gradient-executable-publication
+            --require mp2-gradient-executable-replay
+            --require mp2-gradient-executable-hostile
+            --require mp2-gradient-executable-errors
+            --require mp2-gradient-executable-errors-planted
+            --require mp2-gradient-executable-errors-range
+            --require blackbox-validator-tests
+            --require mp2-gradient-executable-covariance-uhf
+            --require mp2-gradient-executable-covariance-rohf
+            --require mp2-gradient-executable-response
+            --require mp2-gradient-executable-memory-rhf
+            --require mp2-gradient-executable-memory-rohf
+            --require mp2-gradient-executable-memory-one
+            --require mp2-gradient-executable-memory-energy
+            --require mp2-gradient-executable-memory-densities
+            --require mp2-gradient-executable-memory-contraction
+            --require mp2-gradient-executable-harness
             --require response-water-binary32
             --require response-ammonia-binary32
             --require response-oh-binary32
@@ -534,6 +562,10 @@ jobs:
           - name: full-release
             build-type: Release
             sanitizers: 'OFF'
+            # Registered only in an optimized build.
+            own-tests: >-
+              --require mp2-gradient-executable-covariance-6-31g-uhf
+              --require mp2-gradient-executable-covariance-6-31g-rohf
     env:
       CC: gcc
       CXX: g++
@@ -839,12 +871,19 @@ jobs:
           --require correlated-gradient-reference-512
           --require correlated-gradient-inputs-512
           --require correlated-gradient-limits-512
-          --require mp2-gradient-limits-512
+          --require mp2-gradient-limits-inputs-512
+          --require mp2-gradient-limits-runs-512
+          --require mp2-gradient-limits-empty-512
+          --require mp2-gradient-dependent-rhf
+          --require mp2-gradient-dependent-uhf
+          --require mp2-gradient-dependent-rohf
           --require mp2-gradient-frozen-512
           --require mp2-gradient-symmetry-512
-          --require mp2-gradient-molecules-rhf-512
+          --require mp2-gradient-molecules-rhf-0-512
+          --require mp2-gradient-molecules-rhf-1-512
           --require mp2-gradient-molecules-uhf-512
-          --require mp2-gradient-molecules-rohf-512
+          --require mp2-gradient-molecules-rohf-0-512
+          --require mp2-gradient-molecules-rohf-1-512
           --require mp2-gradient-invariance-rhf-512
           --require mp2-gradient-invariance-uhf-512
           --require mp2-gradient-invariance-rohf-512
@@ -856,6 +895,23 @@ jobs:
           --require mp2-gradient-pairs-nh2
           --require mp2-gradient-slopes-he
           --require mp2-gradient-cases
+          --require mp2-gradient-executable-files-binary128
+          --require mp2-gradient-executable-replay-binary128
+          --require mp2-gradient-executable-hostile-binary128-rhf
+          --require mp2-gradient-executable-hostile-binary128-uhf
+          --require mp2-gradient-executable-hostile-binary128-rohf
+          --require mp2-gradient-executable-types-binary128-rhf
+          --require mp2-gradient-executable-types-binary128-uhf
+          --require mp2-gradient-executable-types-binary128-rohf
+          --require mp2-gradient-executable-files-mpfr
+          --require mp2-gradient-executable-replay-mpfr
+          --require mp2-gradient-executable-hostile-mpfr-rhf
+          --require mp2-gradient-executable-hostile-mpfr-uhf
+          --require mp2-gradient-executable-hostile-mpfr-rohf
+          --require mp2-gradient-executable-replay-mpfr-uhf
+          --require mp2-gradient-executable-types-mpfr-rhf
+          --require mp2-gradient-executable-types-mpfr-uhf
+          --require mp2-gradient-executable-types-mpfr-rohf
           --require scf-extrapolation-512
           --require scf-neighbor-start-pairs-256
           --require scf-neighbor-start-pairs-512
@@ -873,6 +929,7 @@ jobs:
           --require cc-executable-results-binary128
           --require cc-executable-results-mpfr-closed
           --require cc-executable-results-mpfr-rohf
+          ${{ matrix.own-tests }}
           $M3_REQUIRED_TESTS
           build
         env:

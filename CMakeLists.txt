@@ -1564,6 +1564,15 @@ if(Python3_Interpreter_FOUND)
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_check_manual.py
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     )
+    # The validators of tools/blackbox, without the program with which they
+    # compare and without NumPy: faults planted in what is compared, and no text
+    # of a foreign exception in an output.
+    add_test(
+        NAME blackbox-validator-tests
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_blackbox_validators.py
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    )
+    set_tests_properties(blackbox-validator-tests PROPERTIES LABELS "M10")
     # The version text and the source revision of the build, on scratch Git
     # repositories; skipped without Git.
     add_test(

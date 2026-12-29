@@ -196,6 +196,96 @@ template <RealScalar R> void values() {
     shares.print("models by hand");
 }
 
+// Every block of the stream, one after the other.
+template <RealScalar R> std::vector<R> stream(PairDensity<R>& pairs) {
+    std::vector<R> all;
+    for (Index m = 0; m < std::ssize(pairs.shells()); ++m) {
+        pairs.begin(m);
+        const auto [first, size] = pairs.shells()[static_cast<std::size_t>(m)];
+        const Index upto = first + size;
+        for (Index n = 0; n <= m; ++n) {
+            const Index width = pairs.shells()[static_cast<std::size_t>(n)].size;
+            std::vector<R> block(static_cast<std::size_t>(size * width * upto * upto));
+            pairs.fill(n, block);
+            all.insert(all.end(), block.begin(), block.end());
+        }
+    }
+    return all;
+}
+
+// A part of the amplitudes that changes its sign under the exchange of both pairs, as the rounding
+// of their transformation leaves it, takes no part: not one bit differs. It is large here and has
+// numbers for which the middle of two is exact.
+template <RealScalar R> void exchanged_pairs() {
+    for (const Shape& shape : shapes())
+        for (const KeptAmplitudes over : {active, occupied}) {
+            const SpinReference<R> ref = reference<R>(shape);
+            const auto shells = ranges(shape.shells);
+            const Mp2Densities<R> t = amplitudes(ref, over);
+            Mp2Densities<R> other = amplitudes(ref, over);
+            bool differs = false;
+            for (std::size_t s = 0; s < ref.spins.size(); ++s) {
+                AmplitudeBlock<R>& b = other.amplitudes[s];
+                const Index pairs = b.extents[0] * b.extents[1];
+                for (Index q = 0; q < pairs; ++q)
+                    for (Index p = 0; p < pairs; ++p) {
+                        const Index odd = (p * p * 5 + p * 3) % 23 - (q * q * 5 + q * 3) % 23;
+                        b.values(p + pairs * q) += whole<R>(odd) / R(64);
+                        differs = differs || odd != 0;
+                    }
+            }
+            PairDensity<R> one(ref, t, shells, unlimited), two(ref, other, shells, unlimited);
+            if (one.empty())
+                continue;
+            check(stream(one) == stream(two) && (differs || shape.name == "closed shell, one pair"),
+                  shape.name + ": the order of the two pairs");
+        }
+}
+
+// The middle of two amplitudes at the ends of the range: no sum is larger than the largest number
+// where the amplitudes are not, and the smallest ones are not lost.
+template <RealScalar R> void ends_of_the_range() {
+    using posthf::detail::middle;
+    const R most = scalar_traits<R>::largest();
+    check(middle(most, most) == most && middle(R(-most), most) == R(0) &&
+              middle(most, R(0)) == R(most / R(2)) && middle(R(1), R(3)) == R(2),
+          "the middle of two numbers");
+    if (scalar_traits<R>::precision() > 113)
+        return; // the range of MPFR is not reached by steps
+    R least(1);
+    while (R(least / R(2)) > R(0))
+        least /= R(2);
+    check(middle(least, least) == least && middle(least, R(R(3) * least)) == R(R(2) * least),
+          "the middle of the smallest numbers");
+    for (const std::size_t number : {0U, 4U}) {
+        const Shape& shape = shapes().at(number);
+        SpinReference<R> ref = reference<R>(shape);
+        const auto shells = ranges(shape.shells);
+        const Mp2Densities<R> t = amplitudes(ref, active);
+        Mp2Densities<R> large = amplitudes(ref, active);
+        R top(0), factor(1);
+        for (const auto& b : t.amplitudes)
+            for (Index x = 0; x < b.values.size(); ++x)
+                top = math::max(top, R(math::abs(b.values(x))));
+        if (ref.spin_summed)
+            top *= R(2); // of 2 t_ij^ab - t_ij^ba each term must be a number
+        while (R(R(2) * factor * top) <= most)
+            factor *= R(2);
+        for (auto& b : large.amplitudes)
+            for (Index x = 0; x < b.values.size(); ++x)
+                b.values(x) *= factor;
+        const R turn = math::integer_power(R(2), Index(-8));
+        for (auto& s : ref.spins)
+            for (Index q = 0; q < s.coefficients.columns(); ++q)
+                for (Index p = 0; p < s.coefficients.rows(); ++p)
+                    s.coefficients(p, q) *= turn;
+        PairDensity<R> one(ref, t, shells, unlimited), two(ref, large, shells, unlimited);
+        check(std::ranges::equal(stream(one), stream(two), {},
+                                 [&](const R& x) -> R { return factor * x; }),
+              shape.name + ": the largest amplitudes");
+    }
+}
+
 template <RealScalar R> void refusals() {
     const Shape& shape = shapes().at(4);
     const SpinReference<R> ref = reference<R>(shape);
@@ -283,6 +373,8 @@ template <RealScalar R> void not_finite() {
 template <RealScalar R> void run() {
     plans<R>();
     values<R>();
+    exchanged_pairs<R>();
+    ends_of_the_range<R>();
     refusals<R>();
     not_finite<R>();
 }

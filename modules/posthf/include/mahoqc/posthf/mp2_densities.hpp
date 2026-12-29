@@ -24,7 +24,9 @@ struct Mp2DensityOptions {
 
 // t_ij^ab, i and a of the first spin, j and b of the second. Particles are numbered from the
 // first virtual orbital, holes among the active or among all occupied ones as asked for.
-// Every pair is stored; equal spins are antisymmetric in a, b, and up to rounding in i, j.
+// Every pair is stored; equal spins are antisymmetric in a, b, and up to rounding in i, j. The
+// exchange of both pairs, t_ij^ab = t_ji^ba, holds up to rounding too: it grows with the orbital
+// coefficients and can be much larger than that of t itself.
 template <RealScalar R> struct AmplitudeBlock {
     std::array<Index, 4> extents{}; // of i, a, j, b
     linalg::Vector<R> values;       // i fastest, then a, j, b

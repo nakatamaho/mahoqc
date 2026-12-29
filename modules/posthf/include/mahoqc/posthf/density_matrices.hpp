@@ -75,6 +75,12 @@ template <RealScalar R> struct Mp2CheckLimits {
     R energy{};
 };
 
+// The same limits from the records of order one of this matrix, so that its traces and Fock sums
+// are not formed a second time: `limits` of the class below gives the same bits. Records without
+// one of them, or with one twice, are an internal_error.
+template <RealScalar R>
+Mp2CheckLimits<R> limits_of_order_one(std::span<const Mp2DensityCheck<R>> checks, Mp2Matrices kind);
+
 template <RealScalar R> struct Mp2OrderTwoValues {
     R energy{}, target{}; // MPG-EQ-014, and E_raw or E_rc
     R whole_trace{};      // over all P, R: N (N - 1) + 2 sum of D_aa, MPG-EQ-015

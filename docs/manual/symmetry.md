@@ -8,7 +8,7 @@ geometry and builds the symmetry-adapted orbital basis on its own, and
 [`mahoqc-scf`](mahoqc-scf.md), which uses the same steps to constrain the SCF
 solution. [`mahoqc-mp2`](mahoqc-mp2.md) uses the final SCF working group
 for both spins and requires whole, resolved frozen spaces. It does not
-lower the group further. [`mahoqc-ci`](mahoqc-ci.md#output) uses a
+lower the group further; so does [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md), whose response equation is not blocked. [`mahoqc-ci`](mahoqc-ci.md#output) uses a
 commuting sign subgroup for blocking and reports labels of the final
 SCF group where they can be assigned. [`mahoqc-cc`](mahoqc-cc.md#details) takes orbitals and labels of the
 final SCF group and checks that the amplitudes it forbids vanish; a frozen

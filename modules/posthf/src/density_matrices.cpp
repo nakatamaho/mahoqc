@@ -505,6 +505,31 @@ Mp2CheckLimits<R> Mp2DensityMatrices<R>::limits(const Mp2Densities<R>& densities
 }
 
 template <RealScalar R>
+Mp2CheckLimits<R> limits_of_order_one(std::span<const Mp2DensityCheck<R>> checks,
+                                      Mp2Matrices kind) {
+    const auto only = [&](std::string_view check, std::string_view spin) -> const R* {
+        const R* found = nullptr;
+        for (const Mp2DensityCheck<R>& c : checks) {
+            if (c.check != check || c.matrix != name_of(kind) || c.spin != spin)
+                continue;
+            detail::fits(found == nullptr);
+            found = &c.limit;
+        }
+        return found;
+    };
+    const R *summed = only("trace", "summed"), *alpha = only("trace", "alpha"),
+            *beta = only("trace", "beta"), *energy = only("energy_one", "");
+    // One record for both spins of RHF, whose matrices of one spin are half of the sum, or two.
+    detail::fits(energy != nullptr && (summed == nullptr) != (alpha == nullptr) &&
+                 (alpha == nullptr) == (beta == nullptr));
+    Mp2CheckLimits<R> out;
+    out.trace = summed ? std::array<R, 2>{R(*summed / R(2)), R(*summed / R(2))}
+                       : std::array<R, 2>{*alpha, *beta};
+    out.energy = *energy;
+    return out;
+}
+
+template <RealScalar R>
 void Mp2DensityMatrices<R>::check_traces(Checks& to, Mp2Matrices kind, Matrices d) const {
     for (std::size_t at = 0; at < d.size(); ++at) {
         const auto [trace, limit] = overlap_trace(at, d[at]);
@@ -838,6 +863,8 @@ Mp2DensityMatrices<R>::check_two(Mp2Matrices kind, const rdm::DensityMatrix<R>& 
     template Mp2OrderTwoPlan plan_mp2_order_two<Real>(const SpinReference<Real>&);                 \
     template struct Mp2DensityCheck<Real>;                                                         \
     template void require_checks<Real>(std::span<const Mp2DensityCheck<Real>>);                    \
+    template Mp2CheckLimits<Real> limits_of_order_one<Real>(                                       \
+        std::span<const Mp2DensityCheck<Real>>, Mp2Matrices);                                      \
     template class Mp2DensityMatrices<Real>
 MAHOQC_INSTANTIATE_DENSITY_MATRICES(std::type_identity_t<Binary32>);
 MAHOQC_INSTANTIATE_DENSITY_MATRICES(std::type_identity_t<Binary64>);

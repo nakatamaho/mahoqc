@@ -1,8 +1,8 @@
 // Energy, densities, response, gradient and density matrices of second order for one converged
 // determinant (docs/design/mp2-gradients.md, "Who does what"): the parts of posthf,
 // response_gradient and scf_gradient, which do not know each other, with the memory plan of all
-// phases. It depends on nothing of the SCF driver, so that it can be called at any geometry. No
-// program calls it yet.
+// phases. It depends on nothing of the SCF driver, so that it can be called at any geometry. The
+// program mahoqc-mp2-gradient calls it.
 #pragma once
 
 #include "mahoqc/core/error.hpp"
@@ -15,6 +15,7 @@
 #include <array>
 #include <functional>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -231,7 +232,7 @@ Mp2GradientRun<R> mp2_gradient_run(const Mp2GradientPoint<R>& point,
         run.plan.order_two = posthf::plan_mp2_order_two<R>(run.reference).peak_bytes;
     require_memory(run.plan, limit);
 
-    run.energy = posthf::mp2<R>(determinant, {options.frozen_core, options.memory_mib});
+    run.energy = posthf::mp2<R>(determinant, run.reference, options.memory_mib);
     run.densities =
         posthf::mp2_densities<R>(run.reference, given.integrals, {kept, options.memory_mib});
     const posthf::Mp2DensityMatrices<R> matrices(run.reference, given.integrals, point.reduction);
@@ -266,8 +267,9 @@ Mp2GradientRun<R> mp2_gradient_run(const Mp2GradientPoint<R>& point,
 // The matrices of order two after a run with max_order 2, whose amplitudes it takes: turned in
 // place for ROHF and released as soon as the unrelaxed matrix is filled. One packed matrix exists.
 // `use` gets the unrelaxed one when its checks have passed, then the same object updated to the
-// relaxed one. Parts of the run that do not fit together, a run without the amplitudes, thus a
-// second call too, and an empty `use` are an internal_error, after which the run is what it was.
+// relaxed one. The limits of `trace` and `energy_one` are those of the records of the run. What is
+// read of the run and does not fit together, a run without the amplitudes, thus a second call too,
+// a missing record and an empty `use` are an internal_error, after which the run is what it was.
 template <RealScalar R>
 void mp2_order_two(
     const Mp2GradientPoint<R>& point, Mp2GradientRun<R>& run,
@@ -277,8 +279,10 @@ void mp2_order_two(
                                                  point.reduction);
     const auto unrelaxed = matrices.rotate_density(run.densities.correction),
                relaxed = matrices.rotate_density(run.response.relaxed);
-    const auto unrelaxed_limits = matrices.limits(run.densities, run.densities.correction),
-               relaxed_limits = matrices.limits(run.densities, run.response.relaxed);
+    const std::span<const posthf::Mp2DensityCheck<R>> passed(run.checks); // those of order one
+    const auto unrelaxed_limits =
+                   posthf::limits_of_order_one(passed, posthf::Mp2Matrices::unrelaxed),
+               relaxed_limits = posthf::limits_of_order_one(passed, posthf::Mp2Matrices::relaxed);
     if (!use)
         throw Error(ErrorKind::internal_error, "MP2 gradient: no use for the matrices");
     auto density = [&] {

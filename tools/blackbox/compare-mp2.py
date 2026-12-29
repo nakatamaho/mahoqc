@@ -16,6 +16,7 @@ from tempfile import TemporaryDirectory
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS), str(TOOLS / 'blackbox')]
+from boundary import Refusal, finish, reason
 from mahoqc_regression.scf_checks import ROOT, projector_distances
 from mahoqc_regression.tree import REMOVED_VARIABLES, THREAD_VARIABLES
 
@@ -38,7 +39,7 @@ BRANCH, ENERGY = 1e-7, 1e-8  # M3 projector and absolute HF gates; same energy g
 
 def require(condition, message):
     if not condition:
-        raise ValueError(message)
+        raise Refusal(message)
 
 
 def maximum(array):
@@ -149,14 +150,14 @@ def main():
         try:
             with TemporaryDirectory() as work:
                 compare(args.bin_dir.resolve(), Path(work), case)
-        except ValueError as error:
+        except Refusal as error:
             print(case, 'failed:', error)
             status = max(status, 1)
         except Exception as error:
-            print(case, 'tool error:', type(error).__name__, str(error))
+            print(case, 'tool error:', reason(error))
             status = 2
     return status
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    finish('compare-mp2', main)

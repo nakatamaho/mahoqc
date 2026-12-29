@@ -20,6 +20,7 @@ from tempfile import TemporaryDirectory
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS), str(TOOLS / 'blackbox')]
+from boundary import Refusal, finish, reason
 from mahoqc_regression.tree import REMOVED_VARIABLES, THREAD_VARIABLES
 
 for key in THREAD_VARIABLES:
@@ -149,7 +150,7 @@ def main():
     print('PySCF', metadata.version('pyscf'), 'NumPy', np.__version__)
     try:
         check_plan()
-    except ValueError as error:
+    except Refusal as error:
         print('plan:', error)
         return 2
     status = completed = 0
@@ -162,15 +163,15 @@ def main():
             with TemporaryDirectory() as work:
                 compare(bins, Path(work), case, tuple(plan), calibration)
             completed += 1
-        except ValueError as error:
+        except Refusal as error:
             print(case, 'failed:', error)
             status = max(status, 1)
         except Exception as error:
-            print(case, 'tool error:', type(error).__name__, str(error))
+            print(case, 'tool error:', reason(error))
             status = 2
     print('systems compared:', completed, 'of', SYSTEMS)
     return status or (0 if completed == SYSTEMS else 2)
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    finish('compare-cc', main)

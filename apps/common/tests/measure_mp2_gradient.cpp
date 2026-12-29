@@ -26,6 +26,15 @@
 //             ratio of those with a positive limit; elements between species, occupations, and in
 //             binary64 the time of order two. CASE is one of the energy differences, or one of
 //             `symmetry` for a run with the point group
+//   spaces:NUCLEUS:DIRECTION  for tools/blackbox/compare-mp2-gradients.py: the determinant of the
+//             center and of six points with this coordinate moved by up to 0.01 bohr, 512 bits with
+//             their default thresholds, no symmetry. For each point its energies without a core and
+//             with CORE, residual and threshold of the SCF, and for each spin an upper bound of
+//             sine^2 of the largest angle between its occupied, frozen and active spaces and those of
+//             the center, in the metric of the center (sine_squared). All digits are printed, since
+//             the tool compares them with limits. CASE is one of the energy differences, also as
+//             CASE:BASIS with another basis of the library; the number of odd orbitals is then not
+//             looked at. `spaces` alone: the center
 //   cases     the rows of the table with their cores, for the tool
 // The last line of a complete output is `end`.
 #include "mp2_gradient_cases.hpp"
@@ -655,6 +664,61 @@ void time(const Recipe& recipe, Index core) {
     std::cout << std::endl;
 }
 
+// ---- points of the comparison with another program ------------------------------------------
+
+void spaces(const Recipe& recipe, std::optional<Component> moving, Index core) {
+    const auto where = positions<Wide>(recipe);
+    check(!moving || (moving->first < where.size() && moving->second < 3), "no such coordinate");
+    const Point<Wide> center(recipe, where);
+    const auto reference = [&](const Point<Wide>& p) {
+        return posthf::make_spin_reference<Wide>({p.problem, p.result, p.options, nullptr, nullptr},
+                                                 core);
+    };
+    const auto at_center = reference(center);
+    const auto print = [&](int step, const Point<Wide>& p) {
+        const auto x = reference(p);
+        const auto total = [&](Index frozen) -> std::string {
+            return format_decimal(
+                posthf::mp2<Wide>({p.problem, p.result, p.options, nullptr, nullptr}, {frozen, 512})
+                    .total);
+        };
+        std::cout << "point " << step << " E_HF " << format_decimal(p.result.total) << " E_all "
+                  << total(0) << " E_core " << total(core) << " steps " << p.result.history.size()
+                  << " residual " << format_decimal(p.result.history.back().max_residual)
+                  << " threshold " << format_decimal(p.options.orbital_gradient);
+        for (std::size_t s = 0; s < x.spins.size(); ++s) {
+            const auto &a = at_center.spins[s], &b = x.spins[s];
+            check(a.occupied == b.occupied && a.frozen == b.frozen && a.active == b.active,
+                  "other numbers of orbitals");
+            std::vector<Index> occupied;
+            for (Index i = 0; i < a.occupied; ++i)
+                occupied.push_back(i);
+            const auto apart = [&](const std::vector<Index>& list) -> std::string {
+                return format_decimal(sine_squared<Wide>(chosen(a.coefficients, list),
+                                                         chosen(b.coefficients, list),
+                                                         center.data.one_electron.overlap));
+            };
+            std::cout << " spin " << a.frozen.size() << ' ' << a.active.size() << " occupied "
+                      << apart(occupied) << " frozen " << apart(a.frozen) << " active "
+                      << apart(a.active);
+        }
+        std::cout << " odd " << check_state(recipe, p) << std::endl;
+    };
+    std::cout << "positions";
+    for (const auto& nucleus : recipe.positions)
+        for (const std::string& x : nucleus)
+            std::cout << ' ' << x;
+    std::cout << '\n';
+    print(0, center);
+    if (!moving)
+        return;
+    for (const int step : steps) { // in units of 0.0025 bohr
+        auto moved = where;
+        moved[moving->first][moving->second] += Wide(step) * parse_decimal<Wide>("0.0025");
+        print(step, Point<Wide>(recipe, moved));
+    }
+}
+
 // ---- density matrices -----------------------------------------------------------------------
 
 template <RealScalar R> void matrices(const Recipe& recipe, Index core, bool symmetric) {
@@ -797,10 +861,22 @@ int main(int argc, char** argv) {
             recipe.data = data;
             recipe.scf_steps = 5000;
         } else {
-            recipe = table_case(name, data).recipe;
+            recipe = table_case(name.substr(0, name.find(':')), data).recipe;
+            if (symmetric) { // another basis, for `spaces`
+                recipe.basis = name.substr(name.find(':') + 1);
+                recipe.odd.reset();
+            }
         }
         if (mode == "noise") {
             noise(recipe, core, stretched);
+        } else if (mode == "spaces") {
+            spaces(recipe, std::nullopt, core);
+        } else if (mode.starts_with("spaces:")) {
+            const std::size_t second = mode.find(':', 7);
+            check(second != std::string::npos, "wrong arguments");
+            spaces(recipe,
+                   Component{std::stoul(mode.substr(7)), std::stoul(mode.substr(second + 1))},
+                   core);
         } else if (mode == "types") {
             const Reference reference = reference_of(recipe, core, false);
             type<Binary32>(recipe, core, reference);

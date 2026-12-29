@@ -50,6 +50,13 @@ template <RealScalar R> struct SpinReference {
 template <RealScalar R>
 SpinReference<R> make_spin_reference(const Mp2Reference<R>& reference, Index frozen_core = 0);
 
+// What mp2 does after its reference, for one that exists: mp2 with the arguments behind `spins`
+// gives the same bits. Errors, in this order: the limit in MiB as for mp2; parts that do not fit
+// together or to `reference`, internal_error; then those of mp2 after its reference. That `spins`
+// was made from `reference` is not tested beyond this.
+template <RealScalar R>
+Mp2Result<R> mp2(const Mp2Reference<R>& reference, const SpinReference<R>& spins, Index memory_mib);
+
 // The least limit in bytes with which mp2 calculates this reference, made from the same
 // arguments; zero for no work. Errors: parts that do not fit together or to `reference`,
 // internal_error; then those of mp2 between its reference and its plan.

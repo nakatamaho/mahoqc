@@ -19,6 +19,7 @@ from tempfile import TemporaryDirectory
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS), str(TOOLS / 'blackbox')]
+from boundary import Refusal, finish, reason
 from mahoqc_regression.tree import REMOVED_VARIABLES, THREAD_VARIABLES
 
 for key in THREAD_VARIABLES:
@@ -59,27 +60,21 @@ CASES = {
 }
 
 
-def compare(bins, work, case, calibration):
-    geometry, multiplicity, name, kind, symmetry, cores = case
-    system = {'geometry': geometry, 'charge': 0, 'multiplicity': multiplicity}
-    base = {'schema': {'name': 'mahoqc-input', 'version': 2}, 'numerics': {'scalar_type': 'binary64'},
-            'output': {'inline_limit': 0}}
-    runs = {core: m6.native(bins, work, 'mahoqc-mp2', base | {
-        'system': system, 'basis': {'name': name, 'functions': kind}, 'method': {'name': 'rohf'}, 'symmetry': symmetry,
-        'mp2': {'frozen_core': core}}) for core in cores}
-    r = runs[0]['results']
-    sites = r['symmetry']['symmetrized_geometry']
+def matched_basis(bins, work, base, system, basis, results, calibration):
+    """The basis data of this repository for the other program, its molecule, and the map of its functions on those of
+    `results`, which overlap and kinetic energy must confirm. `system` has the sites in bohr."""
+    sites, kind = system['geometry'], basis['functions']
     require(sites['unit'] == 'bohr', 'geometry')
     atoms = [(a['element'], np.array(a['position'])) for a in sites['atoms']]
-    ints = m6.native(bins, work, 'mahoqc-integrals', base | {
-        'system': system | {'geometry': sites}, 'basis': {'name': name, 'functions': kind}})
+    ints = m6.native(bins, work, 'mahoqc-integrals', base | {'system': system, 'basis': basis})
     shells, info = m2.shells_from_bse(ints, atoms)
     m2.check_shells(shells, ints)
-    print(runs[0]['provenance']['source_revision'], info['file'], info['pinned_sha256'], sites, r['electron_counts'])
-    mol = m2.pyscf_molecule(atoms, m2.nwchem_basis(atoms, shells), kind == 'cartesian', 0, multiplicity)
+    print(info['file'], info['pinned_sha256'], sites)
+    data = m2.nwchem_basis(atoms, shells)
+    mol = m2.pyscf_molecule(atoms, data, kind == 'cartesian', system['charge'], system['multiplicity'])
     require(mol.cart == (kind == 'cartesian') and not mol.symmetry
             and np.array_equal(mol.atom_coords(unit='Bohr'), [xyz for _, xyz in atoms]), 'sites')
-    first = [s[f'first_{kind}_function'] for s in r['basis']['shells']]
+    first = [s[f'first_{kind}_function'] for s in results['basis']['shells']]
     perm, signs = m2.signed_permutation(shells, kind, first, calibration)
     mapping = np.eye(len(perm))[perm] * signs[:, None]
     arrays = ints['results'][kind]
@@ -92,7 +87,22 @@ def compare(bins, work, case, calibration):
         error = maximum(matrix - mapping @ mol.intor(integral) @ mapping.T)
         print(key, error, 'scales', sorted({round(float(x), 6) for x in scale}))
         require(error <= m2.IDENTIFY_MATCH * maximum(matrix), 'AO map')
-    require(r['orthogonalization']['retained_count'] == len(perm), 'rank')
+    require(results['orthogonalization']['retained_count'] == len(perm), 'rank')
+    return data, mol, mapping
+
+
+def compare(bins, work, case, calibration):
+    geometry, multiplicity, name, kind, symmetry, cores = case
+    system = {'geometry': geometry, 'charge': 0, 'multiplicity': multiplicity}
+    base = {'schema': {'name': 'mahoqc-input', 'version': 2}, 'numerics': {'scalar_type': 'binary64'},
+            'output': {'inline_limit': 0}}
+    runs = {core: m6.native(bins, work, 'mahoqc-mp2', base | {
+        'system': system, 'basis': {'name': name, 'functions': kind}, 'method': {'name': 'rohf'}, 'symmetry': symmetry,
+        'mp2': {'frozen_core': core}}) for core in cores}
+    r = runs[0]['results']
+    print(runs[0]['provenance']['source_revision'], r['electron_counts'])
+    _, mol, mapping = matched_basis(bins, work, base, system | {'geometry': r['symmetry']['symmetrized_geometry']},
+                                    {'name': name, 'functions': kind}, r, calibration)
     seed = np.stack([mapping.T @ m2.read_side_car(r['densities'][s], work) @ mapping for s in ('alpha', 'beta')])
     reference = [r['energy']['total']] + [runs[c]['results']['mp2']['total'] for c in cores]
     require(all(q['unit'] == 'hartree' for q in reference), 'energy units')
@@ -135,15 +145,15 @@ def main():
             with TemporaryDirectory() as work:
                 compare(bins, Path(work), case, calibration)
             completed += 1
-        except ValueError as error:
+        except Refusal as error:
             print(name, 'failed:', error)
             status = max(status, 1)
         except Exception as error:
-            print(name, 'tool error:', type(error).__name__)
+            print(name, 'tool error:', reason(error))
             status = 2
     print('systems compared:', completed, 'of', len(CASES))
     return status or (0 if completed == len(CASES) else 2)
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    finish('compare-rohf-mp2', main)

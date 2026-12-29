@@ -108,7 +108,7 @@ template <RealScalar R> SpinReference<R> reference(const Shape& shape) {
     SpinReference<R> ref;
     ref.spin_summed = shape.spins.size() == 1;
     ref.method = ref.spin_summed ? scf::Method::rhf : scf::Method::uhf;
-    Index seed = 3;
+    Index seed = 4; // 3 is a fixed point: every coefficient would be the same number
     const auto next = [&]() -> R {
         seed = (seed * 73 + 41) % 257;
         return R(static_cast<int>(seed) - 128) / R(64);

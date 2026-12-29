@@ -88,5 +88,12 @@ if(Python3_Interpreter_FOUND)
         --check ${CMAKE_CURRENT_SOURCE_DIR}/data/correlated-gradient.json)
     set_tests_properties(correlated-gradient-reference PROPERTIES LABELS "M10;scf_gradient;oracle"
                          SKIP_RETURN_CODE 77 PROCESSORS 4)
+    # The carried frozen and active sets and the path of ROHF with singles alone, calculated again
+    # ("Independent verifier, part E").
+    add_test(NAME orbital-sets-reference COMMAND Python3::Interpreter -B
+        ${CMAKE_SOURCE_DIR}/tools/reference/mp2-gradient-oracle.py --part paths --jobs 4
+        --check ${CMAKE_CURRENT_SOURCE_DIR}/data/orbital-sets.json)
+    set_tests_properties(orbital-sets-reference PROPERTIES LABELS "M10;scf_gradient;oracle"
+                         SKIP_RETURN_CODE 77 PROCESSORS 4)
 endif()
 mahoqc_isolate_directory_tests()
