@@ -581,6 +581,11 @@ $\mathcal X$ is the matrix of $m$ trial vectors $x_p$ and $Y$ holds coefficients
 $\eta_{\rm c}$ estimates the error of convergence, $u_E$ that of the arrays in the energy, $c$ of an energy its rounding and convergence, $u=u_E+c$, $u_{\mathcal R}$ is the rounding of the residual, $\varrho$ the relaxation, $\varrho_+$ its estimated upper value with $\lambda=\frac12\lambda_1$ in place of $\lambda_1$, $\delta_a$ the residual of $F$ minus that of $F_{\rm d}$ at the same orbitals and $\delta=(\delta_a)$, not the spacing at a nucleus. $F_{1/r}$ is $F$ with the kernel $1/r$. $\Delta E_{\rm b}$ is the proxy for the error of basis and box with the uncertainty $u_{\rm b}$, $\sigma_B$ and $\sigma_\ell$ are changes with the margin and the outer spacing, $E_{\rm ref}$ is a reference energy with the uncertainty $u_{\rm ref}$. $e_a[h]$ is an eigenvalue of $h$.
 In the reference programs $u_a(r)$ is a radial function, $\xi>1$ and $-1<\eta<1$ are the coordinates of two centers ($\eta$ without an index c is no distance from a minimum here), $x=1/\xi$, $v_p$ trial functions of a potential with the matrix $A$ and the moments $b$, $P_l$ Legendre polynomials, $\sigma_l$ and $\Phi_l$ the parts of a density and of its potential, $\Phi_{ab}(r)$ with an argument the radial potential of the signed product $f_af_b$ and not the bound of G2, and $Q_{ab}(r)$, $Q_l(\xi)$ charges inside a surface.
 
+<a id="gausslet-executable-notation"></a>
+## Executable and export (G4)
+
+In addition to the notation of G1 to G3. $E_p$ is the energy of a whole calculation in a type of $p$ bits, $s_p$ its estimated rounding, the $s$ of the [allowance](../design/gausslet-rhf.md#allowance), and $c_p=2\|\mathcal R\|^2/\lambda_1$ the estimated error of its convergence; $c_{\mathbf ia}$ with a site stays a coefficient and $c_A$ a core size. $e=2^{1-p}$ is the spacing at one, as in M4. $b$ is the number of bits of the goal of the integrals.
+
 <a id="metric-notation"></a>
 ## Rounding errors in the overlap metric
 
@@ -780,6 +785,7 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 - 2026-12-26 (proposed): section [Second-order energy of an ROHF determinant](#m10-notation) for M10, part A0. No equation changes.
 
 - 2026-12-26: section [Product basis of gausslets](#product-gausslet-notation) for G2. No equation changes.
+- 2026-12-29: section [Executable and export](#gausslet-executable-notation) for G4. No equation changes.
 - 2026-12-28: section [Closed-shell Hartree–Fock with gausslets](#gausslet-rhf-notation) for G3. No equation changes.
 - 2026-12-29: in the sections on G1 to G3 the second axis label $\nu'$ (before: $\lambda$), the components $R_{A,\nu}$ (before: $R^{\nu}_A$), $P^\nu_{\rm c}$ (before: $\hat P^\nu$ for a computed array), $\zeta_{\rm start}$ (before: $\zeta$), $\mathcal R$ also where $r$ stood without an index; clearer meanings of $\Lambda_{ab}$, $\Phi_{ab}$ and $\delta_a$. No equation changes its meaning.
 

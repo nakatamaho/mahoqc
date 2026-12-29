@@ -55,3 +55,5 @@ mathematics in [`../formulation/`](../formulation/README.md).
 - [`gausslet-product.md`](gausslet-product.md): product basis, factored operators and content of
   the matrix export in the module `gausslet_product` (G2; parts A, B and D implemented, part C is test code).
 - [`gausslet-rhf.md`](gausslet-rhf.md): closed-shell Hartree–Fock in the module `gausslet_scf` (G3; parts A and B, Fock action, energy, error fields and the solver, implemented; the reference energies of part C, by two routes, the relaxation of part D and the shares of part E are test code).
+- [`gausslet-executable.md`](gausslet-executable.md): `mahoqc-gausslet-scf`, the format of the exported
+  Hamiltonian and the line data (G4, accepted; nothing implemented).
