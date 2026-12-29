@@ -3395,7 +3395,17 @@ Part E is accepted when every row is met or its failure is explained and decided
 
 Written by an AI agent (Pi, Claude Opus 5.6), [reviewed by a second (GPT 6.3 Astra) and corrected after a judgement by a third](#part-e-step-3-review); acceptance by the owner open. No production code, budget, limit or constant changed. Programs of `ea38bce`, GCC Release with all types, kernel Haswell.
 
-**Every number of the [plan](#budgets-e) that has a limit in the table below is within it. One condition is missed:** the numbers of the [other program](#part-e-step-3-external) change by more than a tenth of the limits when its tolerances are tightened. This rule of [M5](gradients.md#black-box-comparison-plan) holds here too, since the M5 plan holds for all that part E does not name. The validator ends with status 1, and the owner decides. Besides, one [calibration](#part-e-step-3-calibrations) is above its constant; this too is for the owner.
+**Every number of the [plan](#budgets-e) that has a limit in the table below is within it. One condition is missed:** the numbers of the [other program](#part-e-step-3-external) change by more than a tenth of the limits when its tolerances are tightened. This rule of [M5](gradients.md#black-box-comparison-plan) holds here too, since the M5 plan holds for all that part E does not name. The validator ends with status 1. Besides, both constants of the noise are exceeded in the [calibration](#part-e-step-3-calibrations). The owner has [decided](#part-e-step-3-decisions) on both.
+
+<a id="part-e-step-3-decisions"></a>
+**Owner decisions, 2026-12-30,** after the review and the corrections:
+
+1. The [missed condition](#part-e-step-3-external) on tightening is accepted as an **exception for this comparison alone**. The rule and its limit stay, and so does status 1 of the tool.
+2. The constants of the noise [stay 2 and 5](#part-e-step-3-constants), against the recommendation of the judge, 3 and 7.
+3. The rows of [OH](#part-e-step-3-oh) with fixed occupations are accepted as additional evidence.
+4. The eight [long tests](#part-e-step-3-tests) run in the weekly CI.
+
+They concern these points only. The acceptance of optimization and frequencies with MP2, of the formulation and of the verifier stays open.
 
 [`mp2-path-checks.py`](../../tools/reference/mp2-path-checks.py) makes the internal comparisons and [`mp2-path-calibration.py`](../../tools/reference/mp2-path-calibration.py) the calibrations. Lengths in bohr, energies in hartree, their derivatives accordingly.
 
@@ -3464,7 +3474,7 @@ The second row is an additional experiment and no substitute: it shows that the 
 
 - *(1)* **Both constants are exceeded.** The largest error$/r$ is **2.73** against $c_{\mathrm S}=2$: NH2, ROHF, one frozen, evaluation 3 of the optimization, SCF threshold $4^{-4}$ of the default, $r=3.7\cdot10^{-14}$, error $1.0\cdot10^{-13}$, 11 times the floor. The largest error$/s_z$ is **6.16** against $c_{\mathrm R}=5$: NH2, UHF, none frozen, evaluation 11 of the stencil, below the gates, $s_z=10^{-6}$; of the accepted runs 0.80 (water, one frozen, evaluation 2, $k=2$). Both cases are in the $^2A_1$ state, which gives 1.7 and 2.3 at the start point in [part C](#part-c-calibration).
   Five accepted runs with the SCF residual alone and one with both together (1.003, the point of 2.73) have an error above $2r+5s_z$, and 156 with the multipliers alone below the gates.
-  The plan says "the larger values are taken". Rounded up as in part C they are 3 and 7. The constants are an owner decision, so that 2 and 5 stay until the owner [decides](#part-e-step-3-constants).
+  The plan says "the larger values are taken". Rounded up as in part C they are 3 and 7. The constants are an owner decision, and the owner [kept 2 and 5](#part-e-step-3-constants).
 - *What is no ratio.* No denominator is zero. All 1392 refusals are SCF thresholds that binary64 does not reach within 200 iterations, $4^{-6}$ of the default or less; no response was refused. At 80 of 792 pairs of point and series the error still fell with the last threshold that was reached. There the floor is too high rather than too low, which can hide ratios near it.
 - *OH* has a null vector of its response: a random multiplier has a part along it, hence 312.
 - *What the gates need* is met with 2 and 5: errors of the gradients up to $2\varepsilon_g$ and of the energies up to $2\varepsilon_E$ ([`PTH-EQ-005`](../formulation/gradients/correlated-paths.md#pth-eq-005)). On the paths they are at most 0.51 $\varepsilon_g$ and, for $E_{\mathrm{rc}}$, 0.25 $\varepsilon_E$.
@@ -3472,7 +3482,9 @@ The second row is an additional experiment and no substitute: it shows that the 
 - *(5)* A stencil in binary64, one thread, alone: 4.2 s for water, 4.3 s for NH2 (UHF and ROHF), 1.9 s for OH, one frozen orbital each.
 
 <a id="part-e-step-3-constants"></a>
-*What 3 and 7 would change.* $\varepsilon_g$ grows from 7 to 10 times the default threshold, in binary64 from $1.02\cdot10^{-10}$ to $1.46\cdot10^{-10}$ hartree/bohr; with 3 alone to $1.16\cdot10^{-10}$. This changes `thresholds.gradient_noise` of both programs, the smallest force threshold that is accepted, and in the frequencies `max_slope_ratio` and `max_curvature_ratio`: over the ten stencils here they fall by at most 0.0023 and 0.0002. No energy, gradient, geometry, Hessian or wavenumber changes, since the defaults of the force thresholds lie above both values in every type and the gates only widen; no accepted run would be refused, but for a requested force threshold between both values. No stored reference has these numbers. The code takes $c_{\mathrm R}$ from the factor of the [covariance gate](../design/mp2-gradients.md#covariance-response) of the accepted gradients; a new $c_{\mathrm R}$ would be a constant of its own there, so that `mahoqc-mp2-gradient` stays as it is.
+**Decided:** 2 and 5 stay (owner decision, 2026-12-30), although the plan would take the larger values. The gates allow $2\varepsilon_g=4\tau_{\mathrm S}+10\tau_{\mathrm R}$, which is above $2.73\,\tau_{\mathrm S}+6.16\,\tau_{\mathrm R}$, and the errors on the paths are at most 0.51 $\varepsilon_g$. The constants are a scale and no bound.
+
+*What 3 and 7 would have changed.* $\varepsilon_g$ grows from 7 to 10 times the default threshold, in binary64 from $1.02\cdot10^{-10}$ to $1.46\cdot10^{-10}$ hartree/bohr; with 3 alone to $1.16\cdot10^{-10}$. This changes `thresholds.gradient_noise` of both programs, the smallest force threshold that is accepted, and in the frequencies `max_slope_ratio` and `max_curvature_ratio`: over the ten stencils here they fall by at most 0.0023 and 0.0002. No energy, gradient, geometry, Hessian or wavenumber changes, since the defaults of the force thresholds lie above both values in every type and the gates only widen; no accepted run would be refused, but for a requested force threshold between both values. No stored reference has these numbers. The code takes $c_{\mathrm R}$ from the factor of the [covariance gate](../design/mp2-gradients.md#covariance-response) of the accepted gradients; a new $c_{\mathrm R}$ would be a constant of its own there, so that `mahoqc-mp2-gradient` stays as it is.
 
 <a id="part-e-step-3-records"></a>
 **Recorded behaviour,** no condition:
