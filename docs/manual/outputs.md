@@ -50,6 +50,10 @@ the MP2 output as a restart file.
 [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#output) adds to that `geometry`, `gradient` with
 its terms and `results.mp2_gradient`, further `mp2_` thresholds and, on request, [density files](mahoqc-mp2-gradient.md#files).
 
+With `method.correlation` `"mp2"` [`mahoqc-optimize`](mahoqc-optimize.md#output) adds `mp2` to every row, two energies to `final_energy`,
+`final_mp2` and `final_mp2_gradient`; [`mahoqc-frequencies`](mahoqc-frequencies.md#output) adds the same to `reference`, and `mp2` to `displacements`. No file is added.
+`results.final_energy.total` and `results.reference.energy.total` stay at HF: read `mp2_total` there.
+
 [`mahoqc-cc`](mahoqc-cc.md#output) keeps `results.energy.total` at HF and adds
 `results.cc` with `ccsd.total` and, for CCSD(T), `triples.total` (hartree), and `cc_`
 thresholds. It writes no file with amplitudes; the side-cars are those of HF.

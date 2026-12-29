@@ -307,8 +307,10 @@ RelaxedDensities<R> Equation<R>::relax(const Vector<R>& z, const Vector<R>& resi
         out.truncation_correlation = std::move(modes_correlation);
     }
     // Implements RSP-EQ-011 and RSP-EQ-019.
-    for (Index x = 0; x < size_; ++x)
+    for (Index x = 0; x < size_; ++x) {
         out.energy_correction += R(2) * z(x) * conditions_(x);
+        out.correction_magnitude += math::abs(R(R(2) * z(x) * conditions_(x)));
+    }
     require(math::is_finite(out.energy_correction), "energy correction");
     measure(out, generalized, z, residuals);
     if (returned != nullptr)

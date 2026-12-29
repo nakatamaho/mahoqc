@@ -7,10 +7,12 @@
 // validates the `optimization` section and the force and displacement
 // thresholds before that SCF, computes the first gradient, builds the
 // Hartree-Fock provider of scf_gradient and the symmetry constraint, runs
-// `optimization`, and writes all results.
+// `optimization`, and writes all results. With `method.correlation` "mp2" the
+// first evaluation and all others are those of ../common/mp2_path.hpp
+// (docs/design/mp2-gradients.md, "Optimization and frequencies (part E)").
 #include "mahoqc/core/constants.hpp"
 #include "mahoqc/optimization/optimization.hpp"
-#include "../common/gradient_evaluator.hpp"
+#include "../common/mp2_path_program.hpp"
 
 #include <memory>
 #include <optional>
@@ -24,13 +26,17 @@ namespace opt = mahoqc::optimization;
 constexpr std::initializer_list<std::string_view> optimize_threshold_names{
     "overlap_eigenvalue", "energy_change", "orbital_gradient", "symmetry_distance",
     "max_force", "rms_force", "max_displacement", "rms_displacement"};
+constexpr std::initializer_list<std::string_view> optimize_mp2_threshold_names{
+    "overlap_eigenvalue", "energy_change", "orbital_gradient", "symmetry_distance",
+    "max_force", "rms_force", "max_displacement", "rms_displacement", "mp2_response"};
 
 // The validated optimization settings and the echo of the `optimization`
-// section with its defaults.
+// section with its defaults; with MP2 the controls of its function.
 template <mahoqc::RealScalar Real> struct OptimizationInput {
     opt::OptimizationSettings<Real> settings;
     JsonValue echo;
     std::array<JsonValue, 4> threshold_echo;
+    std::optional<app::Mp2PathOptions<Real>> path{};
 };
 
 // A length quantity {"value": ..., "unit": "bohr" | "angstrom"} in bohr,
@@ -49,8 +55,9 @@ template <mahoqc::RealScalar Real> Real read_length(const JsonValue& value, cons
     return length;
 }
 
+// `noise`: the scale of the noise of a gradient component, with its name in a message.
 template <mahoqc::RealScalar Real>
-OptimizationInput<Real> read_optimization(const io::Input<Real>& input, const mahoqc::scf::ScfOptions<Real>& options) {
+OptimizationInput<Real> read_optimization(const io::Input<Real>& input, const Real& noise, const std::string& noise_name) {
     OptimizationInput<Real> result{opt::default_settings<Real>(), JsonValue::object(), {}};
     auto& s = result.settings;
     JsonValue section = JsonValue::object();
@@ -93,8 +100,9 @@ OptimizationInput<Real> read_optimization(const io::Input<Real>& input, const ma
         result.echo.add("initial_hessian_scale", io::quantity(s.initial_hessian_scale, "hartree_per_bohr_squared"));
     }
     // The force and displacement thresholds. A user force threshold below the
-    // orbital-gradient threshold in effect is refused; a default below it is
-    // raised to it (clarified in implementation, M5 part C).
+    // noise, for Hartree-Fock the orbital-gradient threshold in effect, is
+    // refused; a default below it is raised to it (clarified in
+    // implementation, M5 part C).
     const auto& numerics = input.settings.numerics;
     const std::array<std::string_view, 4> keys{"max_force", "rms_force", "max_displacement", "rms_displacement"};
     const std::array<Real*, 4> targets{&s.max_force, &s.rms_force, &s.max_displacement, &s.rms_displacement};
@@ -102,13 +110,13 @@ OptimizationInput<Real> read_optimization(const io::Input<Real>& input, const ma
         const JsonValue* given = numerics.thresholds.find(keys[i]);
         *targets[i] = io::read_threshold(numerics, keys[i], *targets[i]);
         const bool force = i < 2;
-        if (force && *targets[i] < options.orbital_gradient) {
+        if (force && *targets[i] < noise) {
             if (given != nullptr) {
                 throw_invalid_input(io::member_location("numerics.thresholds", keys[i]),
-                                    "The force threshold is below the orbital-gradient threshold " +
-                                        mahoqc::format_decimal(options.orbital_gradient));
+                                    "The force threshold is below the " + noise_name + " " +
+                                        mahoqc::format_decimal(noise));
             }
-            *targets[i] = options.orbital_gradient;
+            *targets[i] = noise;
         }
         result.threshold_echo[i] = given != nullptr ? *given : io::scalar_value(*targets[i]);
     }
@@ -128,7 +136,24 @@ template <mahoqc::RealScalar Real> JsonValue optional_quantity(const std::option
     return value ? io::quantity(*value, unit) : JsonValue();
 }
 
-template <mahoqc::RealScalar Real> JsonValue iteration_rows(const std::vector<opt::IterationRow<Real>>& rows) {
+// The member `mp2` of a row.
+template <mahoqc::RealScalar Real> JsonValue row_record(const app::Mp2PathRow<Real>& row) {
+    JsonValue record = JsonValue::object();
+    record.add("scf_total", hartree(row.scf_total));
+    record.add("total", hartree(row.total));
+    record.add("energy_correction", hartree(row.energy_correction));
+    record.add("response_iterations", JsonValue::integer(row.response_iterations));
+    record.add("response_residual", hartree(row.response_residual));
+    record.add("negative_curvature_observed", JsonValue::boolean(row.negative_curvature));
+    record.add("near_singular_observed", JsonValue::boolean(row.near_singular));
+    auto& mixing = record.add("frozen_active_mixing", JsonValue::object());
+    for (std::size_t s = 0; s < row.mixing.size(); ++s) { mixing.add(spin_names[s], mixing_quantity(row.mixing[s])); }
+    return record;
+}
+
+// `path`: with MP2 the rows of the store, one for each evaluation.
+template <mahoqc::RealScalar Real>
+JsonValue iteration_rows(const std::vector<opt::IterationRow<Real>>& rows, const app::Mp2PathStore<Real>* path) {
     JsonValue list = JsonValue::array();
     for (const auto& row : rows) {
         auto& item = list.append(JsonValue::object());
@@ -146,27 +171,35 @@ template <mahoqc::RealScalar Real> JsonValue iteration_rows(const std::vector<op
         item.add("scf_iterations", JsonValue::integer(row.inner_iterations));
         item.add("symmetry_defect", optional_quantity(row.symmetry_defect, "hartree_per_bohr"));
         item.add("branch_overlap", optional_quantity(row.branch_overlap, "dimensionless"));
+        if (path != nullptr) { item.add("mp2", row_record(path->rows().at(static_cast<std::size_t>(row.iteration - 1)))); }
     }
     return list;
-}
-
-// Rethrows an error of the first evaluation with its evaluation number and role.
-[[noreturn]] void first_evaluation_error(const Error& error) {
-    throw Error(error.kind(), std::string("Evaluation 1 (initial point): ") + error.what(), error.location());
 }
 
 struct OptimizeExtension {
     static constexpr bool replaces_results = true;
     static constexpr std::initializer_list<std::string_view> threshold_names = optimize_threshold_names;
     static constexpr std::initializer_list<std::string_view> sections = {"optimization"};
+    static constexpr std::initializer_list<std::string_view> mp2_sections = {"mp2", "mp2_gradient", "optimization"};
+
+    static AcceptedKeys accepted_keys(const JsonValue& document) {
+        return asks_for_mp2(document) ? AcceptedKeys{optimize_mp2_threshold_names, mp2_sections}
+                                      : AcceptedKeys{threshold_names, sections};
+    }
+    void check_method_keys(const JsonValue& method) const { check_path_method_keys(method); }
 
     // Validation of the M5 options before the first SCF; the thresholds record
     // and the echo of the thresholds and of the `optimization` section. The
     // validated input is handed to operator() by the SCF driver.
     template <mahoqc::RealScalar Real>
     OptimizationInput<Real> before_scf(const io::Input<Real>& input, const mahoqc::scf::ScfOptions<Real>& options,
-                                       io::OutputParts& parts) const {
-        const OptimizationInput<Real> read = read_optimization(input, options);
+                                       io::OutputParts& parts,
+                                       const mahoqc::system::Molecule<Real>& molecule) const {
+        auto path = read_path_controls(input, parts, molecule);
+        OptimizationInput<Real> read =
+            path ? read_optimization<Real>(input, path_noise(options, *path), "gradient noise")
+                 : read_optimization<Real>(input, options.orbital_gradient, "orbital-gradient threshold");
+        read.path = std::move(path);
         const auto& s = read.settings;
         parts.thresholds.add("max_force", io::scalar_value(s.max_force));
         parts.thresholds.add("rms_force", io::scalar_value(s.rms_force));
@@ -181,7 +214,7 @@ struct OptimizeExtension {
         return read;
     }
 
-    void wrap_scf_error(const Error& error) const { first_evaluation_error(error); }
+    void wrap_scf_error(const Error& error) const { first_evaluation_error("initial point", error); }
 
     template <mahoqc::RealScalar Real>
     std::function<void(JsonValue&)> operator()(const ScfContext<Real>& context,
@@ -194,9 +227,18 @@ struct OptimizeExtension {
 
         const auto counts = context.molecule.electron_counts();
         const Index k = context.problem.overlap.rows();
-        auto first_gradient = reference_gradient(context, "initial point");
-        grad::FirstEvaluation<Real> first = reference_state(context, *first_gradient);
+        // Hartree-Fock or MP2: the gradient of the first evaluation, or the store of all of them.
+        std::shared_ptr<grad::Gradient<Real>> first_gradient;
+        std::shared_ptr<app::Mp2PathStore<Real>> store;
+        grad::FirstEvaluation<Real> first;
         auto evaluator_settings = gradient_settings(context);
+        if (read.path) {
+            store = std::make_shared<app::Mp2PathStore<Real>>();
+            first = first_mp2_evaluation(context, *read.path, store, "initial point", evaluator_settings);
+        } else {
+            first_gradient = reference_gradient(context, "initial point");
+            first = reference_state(context, *first_gradient);
+        }
         if (enabled) {
             evaluator_settings.working = &spatial.working;
             evaluator_settings.catalogue = &spatial.catalogue;
@@ -216,9 +258,26 @@ struct OptimizeExtension {
         // The final evaluation: the first one (from the driver) or a record of the evaluator.
         const Index final_number = outcome->final_evaluation_number;
         const grad::EvaluationRecord<Real>* record = evaluator->record(final_number);
-        const grad::Gradient<Real>& final_gradient = record ? record->gradient : *first_gradient;
-        context.parts.thresholds.add("gradient_symmetry", io::real_value(final_gradient.diagnostics.symmetry_gate));
-        context.parts.thresholds.add("energy_resolution", io::real_value(outcome->energy_resolution));
+        const app::Mp2GradientRun<Real>* final_run = store ? store->run(final_number) : nullptr;
+        auto& thresholds = context.parts.thresholds;
+        PathRecords final_records;
+        JsonValue final_total;
+        if (store) {
+            if (final_run == nullptr) {
+                throw Error(ErrorKind::internal_error, "MP2 path: the final evaluation was released");
+            }
+            final_records = path_records<Real>(
+                *final_run, {counts.alpha, counts.beta},
+                coefficient_frame(context.options.method == mahoqc::scf::Method::uhf,
+                                  context.result.coefficients.columns()),
+                provider.gradient_noise, thresholds);
+            final_total = gradient_quantity(final_run->gradient.total);
+        } else {
+            const grad::Gradient<Real>& final_gradient = record ? *record->gradient : *first_gradient;
+            thresholds.add("gradient_symmetry", io::real_value(final_gradient.diagnostics.symmetry_gate));
+            final_total = gradient_quantity(final_gradient.total);
+        }
+        thresholds.add("energy_resolution", io::real_value(outcome->energy_resolution));
 
         const mahoqc::scf::ScfResult<Real>* first_result = &context.result;
         const mahoqc::system::Molecule<Real>* first_molecule = &context.molecule;
@@ -227,12 +286,12 @@ struct OptimizeExtension {
         const io::OutputOptions* output = &context.output;
         const JsonValue* basis_json = &context.basis_json;
         const std::string method = context.method;
-        return [evaluator, outcome, record, first_gradient, first_result, first_molecule, first_labels, parts, output,
-                basis_json, method, spatial_record, enabled, counts, k, atoms](JsonValue& results) -> void {
+        return [evaluator, outcome, record, store, final_run, final_records, final_total, first_result, first_molecule,
+                first_labels, parts, output, basis_json, method, spatial_record, enabled, counts, k,
+                atoms](JsonValue& results) -> void {
             const Spatial<Real>& kept = *spatial_record;
             const mahoqc::scf::ScfResult<Real>& final_result = record ? record->result : *first_result;
             const mahoqc::system::Molecule<Real>& final_molecule = record ? record->molecule : *first_molecule;
-            const grad::Gradient<Real>& gradient = record ? record->gradient : *first_gradient;
             for (const auto& warning : outcome->warnings) {
                 if (std::find(parts->warnings.begin(), parts->warnings.end(), warning) == parts->warnings.end()) {
                     parts->warnings.push_back(warning);
@@ -242,15 +301,20 @@ struct OptimizeExtension {
                 parts->warnings.push_back("Symmetric optimization: the result is a stationary point within the "
                                           "symmetric subspace; check its minimum character with frequencies");
             }
-            results.add("iterations", iteration_rows(outcome->iterations));
+            results.add("iterations", iteration_rows(outcome->iterations, store.get()));
             results.add("final_geometry", geometry_record(final_molecule));
-            results.add("final_energy", energy_record(final_result));
-            results.add("final_gradient", gradient_quantity(gradient.total));
+            results.add("final_energy",
+                        final_run ? path_energy_record(final_result, *final_run) : energy_record(final_result));
+            results.add("final_gradient", final_total);
             JsonValue symmetry = kept.report(first_labels);
             symmetry.add("kept_group", enabled ? JsonValue::string(kept.working.name) : JsonValue());
             symmetry.add("larger_group_detected",
                          record && record->larger_group ? JsonValue::string(*record->larger_group) : JsonValue());
             results.add("symmetry", std::move(symmetry));
+            if (final_run) {
+                results.add("final_mp2", final_records.mp2);
+                results.add("final_mp2_gradient", final_records.mp2_gradient);
+            }
             auto& final_scf = results.add("final_scf", JsonValue::object());
             add_scf_results(final_scf, final_result, kept, *parts, *output, *basis_json, counts, k, method, false);
             std::vector<Real> values;

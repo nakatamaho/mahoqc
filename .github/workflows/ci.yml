@@ -371,6 +371,30 @@ jobs:
             --require mp2-gradient-symmetry-binary
             --require mp2-gradient-molecules-binary
             --require mp2-gradient-invariance-binary
+            --require mp2-path-sets-binary
+            --require mp2-path-energies-binary
+            --require mp2-path-turns-binary
+            --require mp2-path-points-rhf-binary
+            --require mp2-path-points-uhf-binary
+            --require mp2-path-points-rohf-binary
+            --require mp2-path-limiting-binary
+            --require mp2-path-exchange-rhf-binary
+            --require mp2-path-exchange-uhf-binary
+            --require mp2-path-exchange-rohf-binary
+            --require mp2-path-exchange-drivers-binary
+            --require mp2-path-exchange-proton-binary
+            --require mp2-path-swapped-binary
+            --require mp2-path-one-sided-binary
+            --require mp2-path-refused-binary
+            --require mp2-path-store-binary
+            --require mp2-path-failures-binary
+            --require mp2-path-symmetry-binary
+            --require mp2-path-observed-binary
+            --require mp2-path-optimization-binary
+            --require mp2-path-hessian-rhf-binary
+            --require mp2-path-hessian-uhf-binary
+            --require mp2-path-hessian-rohf-binary
+            --require mp2-path-hessian-symmetric-binary
             --require mp2-gradient-executable-keys
             --require mp2-gradient-executable-keys-others
             --require mp2-gradient-executable-output-rhf
@@ -398,6 +422,85 @@ jobs:
             --require mp2-gradient-executable-memory-densities
             --require mp2-gradient-executable-memory-contraction
             --require mp2-gradient-executable-harness
+            --require frequencies-gates
+            --require optimization-energy-errors
+            --require mp2-optimize-executable-keys
+            --require mp2-optimize-executable-keys-texts
+            --require mp2-optimize-executable-keys-types
+            --require mp2-optimize-executable-keys-values
+            --require mp2-optimize-executable-keys-refused-0
+            --require mp2-optimize-executable-keys-refused-1
+            --require mp2-optimize-executable-keys-foreign
+            --require mp2-optimize-executable-none
+            --require mp2-optimize-executable-first-rhf-0
+            --require mp2-optimize-executable-first-rhf-1
+            --require mp2-optimize-executable-first-uhf-0
+            --require mp2-optimize-executable-first-uhf-1
+            --require mp2-optimize-executable-first-rohf-0
+            --require mp2-optimize-executable-first-rohf-1
+            --require mp2-optimize-executable-log-rhf-0
+            --require mp2-optimize-executable-log-rhf-1
+            --require mp2-optimize-executable-log-uhf-0
+            --require mp2-optimize-executable-log-uhf-1
+            --require mp2-optimize-executable-log-rohf-0
+            --require mp2-optimize-executable-log-rohf-1
+            --require mp2-optimize-executable-special
+            --require mp2-optimize-executable-replay
+            --require mp2-optimize-executable-errors
+            --require mp2-optimize-executable-errors-input
+            --require mp2-optimize-executable-errors-later
+            --require mp2-optimize-executable-errors-ends
+            --require mp2-optimize-executable-observed-rhf
+            --require mp2-optimize-executable-observed-uhf
+            --require mp2-optimize-executable-observed-rohf
+            --require mp2-optimize-executable-noise
+            --require mp2-optimize-executable-memory
+            --require mp2-optimize-executable-harness-rhf
+            --require mp2-optimize-executable-harness-uhf
+            --require mp2-optimize-executable-harness-rohf
+            --require mp2-optimize-executable-types-binary32-rhf
+            --require mp2-optimize-executable-types-binary32-uhf
+            --require mp2-optimize-executable-types-binary32-rohf
+            --require mp2-optimize-executable-hostile-binary64
+            --require mp2-optimize-executable-final
+            --require mp2-frequencies-executable-keys
+            --require mp2-frequencies-executable-keys-texts
+            --require mp2-frequencies-executable-keys-types
+            --require mp2-frequencies-executable-keys-values
+            --require mp2-frequencies-executable-keys-refused-0
+            --require mp2-frequencies-executable-keys-refused-1
+            --require mp2-frequencies-executable-keys-foreign
+            --require mp2-frequencies-executable-none
+            --require mp2-frequencies-executable-first-rhf-0
+            --require mp2-frequencies-executable-first-rhf-1
+            --require mp2-frequencies-executable-first-uhf-0
+            --require mp2-frequencies-executable-first-uhf-1
+            --require mp2-frequencies-executable-first-rohf-0
+            --require mp2-frequencies-executable-first-rohf-1
+            --require mp2-frequencies-executable-log-rhf-0
+            --require mp2-frequencies-executable-log-rhf-1
+            --require mp2-frequencies-executable-log-uhf-0
+            --require mp2-frequencies-executable-log-uhf-1
+            --require mp2-frequencies-executable-log-rohf-0
+            --require mp2-frequencies-executable-log-rohf-1
+            --require mp2-frequencies-executable-special
+            --require mp2-frequencies-executable-replay
+            --require mp2-frequencies-executable-errors
+            --require mp2-frequencies-executable-errors-input
+            --require mp2-frequencies-executable-errors-later
+            --require mp2-frequencies-executable-errors-ends
+            --require mp2-frequencies-executable-observed-rhf
+            --require mp2-frequencies-executable-observed-uhf
+            --require mp2-frequencies-executable-observed-rohf
+            --require mp2-frequencies-executable-noise
+            --require mp2-frequencies-executable-memory
+            --require mp2-frequencies-executable-harness-rhf
+            --require mp2-frequencies-executable-harness-uhf
+            --require mp2-frequencies-executable-harness-rohf
+            --require mp2-frequencies-executable-types-binary32-rhf
+            --require mp2-frequencies-executable-types-binary32-uhf
+            --require mp2-frequencies-executable-types-binary32-rohf
+            --require mp2-frequencies-executable-hostile-binary64
             --require response-water-binary32
             --require response-ammonia-binary32
             --require response-oh-binary32
@@ -549,6 +652,9 @@ jobs:
     needs: mplapack
     if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.jobs != 'long')
     runs-on: ubuntu-26.04
+    # One test after another, the suite with sanitizers takes 135 to 180 minutes, depending on the runner.
+    # Three at a time: of the longest tests the largest needs 1.3 GiB, and the tightest time limit of a
+    # single test leaves a factor of two on a slow runner.
     # With the Gausslet tests the suite took nearly 3 hours on a slow runner, and one run was cut
     # off at the former limit of 180 minutes (owner decision, 2026-12-29).
     timeout-minutes: 240
@@ -566,6 +672,14 @@ jobs:
             own-tests: >-
               --require mp2-gradient-executable-covariance-6-31g-uhf
               --require mp2-gradient-executable-covariance-6-31g-rohf
+              --require mp2-optimize-executable-runs-rhf-0
+              --require mp2-optimize-executable-runs-rhf-1
+              --require mp2-optimize-executable-runs-uhf-0
+              --require mp2-optimize-executable-runs-uhf-1
+              --require mp2-optimize-executable-runs-rohf-0
+              --require mp2-optimize-executable-runs-rohf-1
+              --require mp2-optimize-executable-runs-oh-0
+              --require mp2-optimize-executable-runs-oh-1
     env:
       CC: gcc
       CXX: g++
@@ -859,6 +973,54 @@ jobs:
           --require mp2-gradient-molecules-rhf-256
           --require mp2-gradient-molecules-uhf-256
           --require mp2-gradient-molecules-rohf-256
+          --require mp2-path-sets-256
+          --require mp2-path-energies-256
+          --require mp2-path-turns-256
+          --require mp2-path-points-rhf-0-256
+          --require mp2-path-points-rhf-1-256
+          --require mp2-path-points-rhf-2-256
+          --require mp2-path-points-rhf-3-256
+          --require mp2-path-points-rhf-5-256
+          --require mp2-path-points-uhf-0-256
+          --require mp2-path-points-uhf-1-256
+          --require mp2-path-points-rohf-nh2-0-256
+          --require mp2-path-points-rohf-nh2-1-256
+          --require mp2-path-points-rohf-h4-256
+          --require mp2-path-points-rohf-lih-256
+          --require mp2-path-limiting-256
+          --require mp2-path-exchange-rhf-1-256
+          --require mp2-path-exchange-rhf-2-256
+          --require mp2-path-exchange-uhf-256
+          --require mp2-path-exchange-rohf-256
+          --require mp2-path-exchange-drivers-256
+          --require mp2-path-exchange-proton-256
+          --require mp2-path-swapped-rhf-256
+          --require mp2-path-swapped-uhf-256
+          --require mp2-path-swapped-rohf-256
+          --require mp2-path-one-sided-rhf-256
+          --require mp2-path-one-sided-uhf-256
+          --require mp2-path-one-sided-rohf-256
+          --require mp2-path-refused-rhf-256
+          --require mp2-path-refused-uhf-256
+          --require mp2-path-refused-rohf-lih-256
+          --require mp2-path-store-records-256
+          --require mp2-path-store-observations-256
+          --require mp2-path-store-noise-256
+          --require mp2-path-failures-steps-256
+          --require mp2-path-failures-order-256
+          --require mp2-path-failures-outside-256
+          --require mp2-path-failures-optimizer-256
+          --require mp2-path-failures-hessian-256
+          --require mp2-path-symmetry-rhf-256
+          --require mp2-path-symmetry-rohf-256
+          --require mp2-path-symmetry-memory-rhf-256
+          --require mp2-path-symmetry-memory-uhf-256
+          --require mp2-path-symmetry-memory-rohf-256
+          --require mp2-path-observed-final-256
+          --require mp2-path-observed-refused-256
+          --require mp2-path-observed-hessian-256
+          --require mp2-path-optimization-rhf-256
+          --require mp2-path-hessian-rhf-256
           --require correlated-gradient-fixture-512-0
           --require correlated-gradient-fixture-512-1
           --require correlated-gradient-fixture-512-2
@@ -884,6 +1046,9 @@ jobs:
           --require mp2-gradient-molecules-uhf-512
           --require mp2-gradient-molecules-rohf-0-512
           --require mp2-gradient-molecules-rohf-1-512
+          --require mp2-path-sets-512
+          --require mp2-path-energies-512
+          --require mp2-path-turns-512
           --require mp2-gradient-invariance-rhf-512
           --require mp2-gradient-invariance-uhf-512
           --require mp2-gradient-invariance-rohf-512
@@ -912,6 +1077,26 @@ jobs:
           --require mp2-gradient-executable-types-mpfr-rhf
           --require mp2-gradient-executable-types-mpfr-uhf
           --require mp2-gradient-executable-types-mpfr-rohf
+          --require mp2-optimize-executable-replay-mpfr-rhf
+          --require mp2-optimize-executable-replay-mpfr-uhf
+          --require mp2-optimize-executable-replay-mpfr-rohf
+          --require mp2-optimize-executable-hostile-mpfr-rohf
+          --require mp2-optimize-executable-types-binary128-rhf
+          --require mp2-optimize-executable-types-binary128-uhf
+          --require mp2-optimize-executable-types-binary128-rohf
+          --require mp2-optimize-executable-types-mpfr-rhf
+          --require mp2-optimize-executable-types-mpfr-uhf
+          --require mp2-optimize-executable-types-mpfr-rohf
+          --require mp2-frequencies-executable-replay-mpfr-rhf
+          --require mp2-frequencies-executable-replay-mpfr-uhf
+          --require mp2-frequencies-executable-replay-mpfr-rohf
+          --require mp2-frequencies-executable-hostile-mpfr-rohf
+          --require mp2-frequencies-executable-types-binary128-rhf
+          --require mp2-frequencies-executable-types-binary128-uhf
+          --require mp2-frequencies-executable-types-binary128-rohf
+          --require mp2-frequencies-executable-types-mpfr-rhf
+          --require mp2-frequencies-executable-types-mpfr-uhf
+          --require mp2-frequencies-executable-types-mpfr-rohf
           --require scf-extrapolation-512
           --require scf-neighbor-start-pairs-256
           --require scf-neighbor-start-pairs-512
@@ -931,71 +1116,7 @@ jobs:
           --require cc-executable-results-mpfr-rohf
           ${{ matrix.own-tests }}
           $M3_REQUIRED_TESTS
-          build
-        env:
-          M3_REQUIRED_TESTS: *m3_base
-
-  # binary32 and binary64 with Clang. binary128 is GCC-only by design
-  # (docs/design/scalar-types.md), and mpfr is built with GCC above.
-  clang:
-    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.jobs != 'long')
-    runs-on: ubuntu-26.04
-    timeout-minutes: 60
-    env:
-      CC: clang
-      CXX: clang++
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Install BLAS and LAPACK (ILP64), SymPy and mpmath
-        run: sudo apt-get update && sudo apt-get install -y libopenblas64-pthread-dev python3-sympy python3-mpmath
-      - name: Generate the de_DE.UTF-8 locale
-        run: |
-          sudo apt-get install -y locales
-          sudo locale-gen de_DE.UTF-8
-          locale -a | grep -i '^de_DE\.utf-\?8$'
-      - name: Configure
-        run: cmake -S . -B build -DPython3_EXECUTABLE=/usr/bin/python3
-      - name: Build
-        run: cmake --build build --parallel 4
-      - name: Test
-        run: >
-          tools/ci/run-ctest.sh
-          --require repository-policy
-          --require regression-files
-          --require samples-files
-          --require io-check-input-valid
-          --require symbolic-system
-          --require mahoqc-system-executable
-          --require mahoqc-integrals-executable
-          --require basis-data_directory
-          --require basis-data-records
-          --require basis-data-installation
-          --require basis-data-environment
-          --require basis-import-tool-tests
-          --require basis-components
-          --require basis-basis_set
-          --require integrals-boys
-          --require integrals-primitive
-          --require integrals-contracted
-          --require integrals-range
-          --require integrals-invariants
-          --require symbolic-gaussian-basis
-          --require symbolic-boys
-          --require symbolic-hermite
-          --require symbolic-integrals
-          --require regression:system-water-singlet:binary64
-          --require regression:system-water-singlet:binary32
-          --require regression:integrals-water-sto3g:binary64
-          --require regression:integrals-water-sto3g:binary32
-          --require regression:integrals-zn2-sto3g:binary32
-          --require regression:integrals-znh-sto3g:binary64
-          --require regression:integrals-znh-sto3g:binary32
-          --require sample:h2-inline-bohr
-          --require sample:water-sto3g-integrals
-          $M3_REQUIRED_TESTS
-          build
+          build --parallel 3
         env:
           M3_REQUIRED_TESTS: *m3_base
 

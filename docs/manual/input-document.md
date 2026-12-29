@@ -73,13 +73,13 @@ read as `./--version`. For a line that cannot be written see [failed output](out
 | --- | --- | --- | --- |
 | `schema` | object | yes | `{"name": "mahoqc-input", "version": 2}`; exactly these two members |
 | `system` | object | yes | Geometry, charge, multiplicity ([below](#system)) |
-| `method` | object | per executable | Method and its options; see each executable |
+| `method` | object | per executable | Method and its options; see each executable. `method.correlation` belongs to [`mahoqc-optimize`](mahoqc-optimize.md#input) and [`mahoqc-frequencies`](mahoqc-frequencies.md#input) only |
 | `basis` | object | per executable | Basis set; see [`mahoqc-integrals`](mahoqc-integrals.md#the-basis-section) |
 | `symmetry` | object | no | Point-group options; see [Symmetry](symmetry.md) |
 | `frequencies` | object | no | Per-atom mass overrides; accepted only by [`mahoqc-frequencies`](mahoqc-frequencies.md#input), as is `numerics.thresholds.finite_difference_step` |
 | `ci` | object | only for CI | Required `method` and [CI controls](mahoqc-ci.md#input); rejected by other calculations |
-| `mp2` | object | no | `frozen_core` (default 0) and `memory_mib` (default 512); only [`mahoqc-mp2`](mahoqc-mp2.md#input) and [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#input) accept it |
-| `mp2_gradient` | object | no | `max_iterations` (default 200) and `density`; only [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#input) accepts it, as it does `numerics.thresholds.mp2_response` |
+| `mp2` | object | no | `frozen_core` (default 0) and `memory_mib` (default 512); accepted by [`mahoqc-mp2`](mahoqc-mp2.md#input) and [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#input), and with `method.correlation` `"mp2"` by [`mahoqc-optimize`](mahoqc-optimize.md#input) and [`mahoqc-frequencies`](mahoqc-frequencies.md#input) |
+| `mp2_gradient` | object | no | `max_iterations` (default 200) and `density`; accepted by [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#input), as is `numerics.thresholds.mp2_response`, and with `method.correlation` `"mp2"`, without `density`, by `mahoqc-optimize` and `mahoqc-frequencies` |
 | `cc` | object | no | `model`, `formulation`, `frozen_core`, `max_iterations`, `diis_size` and `memory_mib`, all with defaults; only [`mahoqc-cc`](mahoqc-cc.md#input) accepts it, as it does `numerics.thresholds.cc_residual` and `cc_energy_change` |
 | `optimization` | object | no | Optimizer settings, accepted only by [`mahoqc-optimize`](mahoqc-optimize.md#input); every other executable refuses it as an unknown key |
 | `numerics` | object | yes | Scalar type and numerical settings ([below](#numerics)) |

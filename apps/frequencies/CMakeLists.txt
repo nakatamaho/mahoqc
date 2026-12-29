@@ -1,9 +1,17 @@
 add_executable(mahoqc-frequencies main.cpp)
-target_link_libraries(mahoqc-frequencies PRIVATE mahoqc::frequencies mahoqc::scf_gradient
+target_link_libraries(mahoqc-frequencies PRIVATE mahoqc::frequencies
+    mahoqc::posthf mahoqc::response_gradient mahoqc::scf_gradient mahoqc::rdm
     mahoqc::scf mahoqc::symmetry mahoqc::integrals mahoqc::basis mahoqc::system
     mahoqc::io mahoqc::linalg mahoqc::core mahoqc_warnings)
 mahoqc_add_executable_target(mahoqc-frequencies)
 add_dependencies(mahoqc-frequencies mahoqc_isotope_data)
+
+# The program with planted faults and a log of its evaluations; never installed.
+add_executable(test_frequencies_faults tests/test_faults.cpp)
+target_include_directories(test_frequencies_faults PRIVATE ${CMAKE_SOURCE_DIR}/modules/scf_gradient/src)
+target_link_libraries(test_frequencies_faults PRIVATE $<TARGET_PROPERTY:mahoqc-frequencies,LINK_LIBRARIES>)
+target_compile_definitions(test_frequencies_faults PRIVATE
+    MAHOQC_RELATIVE_DATA_PATH="${MAHOQC_RELATIVE_DATA_PATH}")
 
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)

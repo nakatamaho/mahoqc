@@ -1,5 +1,6 @@
-// Included in the application namespace after the common SCF driver: the section `mp2_gradient`
-// and the threshold `mp2_response` (docs/design/mp2-gradients.md, "Input").
+// Included in the application namespace after mp2_gradient_report.hpp, which reads the rest of the
+// section `mp2_gradient`: the files and the order of the matrices (docs/design/mp2-gradients.md,
+// "Input").
 #pragma once
 
 // The names of `mp2_gradient.density.write` in the order in which the files get their final names.
@@ -60,29 +61,10 @@ Request<R> gradient_controls(const io::Input<R>& input, io::OutputParts& parts,
     Request<R> request;
     request.run.frozen_core = mp2.frozen_core;
     request.run.memory_mib = mp2.memory_mib;
-    const JsonValue* section = input.echo.find("mp2_gradient");
-    JsonValue echo = section ? *section : JsonValue::object();
-    require_known_keys(echo, {"max_iterations", "density"}, "mp2_gradient");
-    if (!echo.find("max_iterations"))
-        echo.add("max_iterations", JsonValue::integer(request.run.response_iterations));
-    request.run.response_iterations =
-        read_integer(*echo.find("max_iterations"), "mp2_gradient.max_iterations");
-    if (request.run.response_iterations < 1)
-        throw_invalid_input("mp2_gradient.max_iterations", "Expected at least 1");
-    const JsonValue* density = echo.find("density");
-    echo = with_member(echo, "density",
-                       read_density(density ? *density : JsonValue::object(), request));
-    parts.input = with_member(parts.input, "mp2_gradient", echo);
-
-    // The response takes the smaller one of this and the default.
-    const R fallback = request.run.response_threshold;
-    request.run.response_threshold =
-        io::read_threshold(input.settings.numerics, "mp2_response", fallback);
-    const JsonValue* given = input.settings.numerics.thresholds.find("mp2_response");
-    const JsonValue numerics = member(parts.input, "numerics");
-    const JsonValue thresholds = with_member(member(numerics, "thresholds"), "mp2_response",
-                                             given ? *given : io::scalar_value(fallback));
-    parts.input =
-        with_member(parts.input, "numerics", with_member(numerics, "thresholds", thresholds));
+    mp2_gradient_controls(input, parts, request.run, [&](JsonValue& echo) {
+        const JsonValue* density = echo.find("density");
+        echo = with_member(echo, "density",
+                           read_density(density ? *density : JsonValue::object(), request));
+    });
     return request;
 }

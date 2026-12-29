@@ -14,7 +14,7 @@ build and install layout), [`docs/design/scalar-types.md`](../design/scalar-type
 
 | Requirement | Needed for | Notes |
 | --- | --- | --- |
-| C++20 compiler: GCC or Clang | Everything | Clang cannot build `binary128`; the full configuration uses GCC |
+| C++20 compiler: GCC or Clang | Everything | Clang cannot build `binary128`; the full configuration uses GCC. Clang is no longer tested since 2026-12-29 (owner decision) |
 | CMake 3.25 or later, a build tool (Ninja for the presets) | Everything | `CMakePresets.json` uses the Ninja generator |
 | BLAS and LAPACK with 64-bit integers (ILP64) | Everything | For example OpenBLAS built for ILP64, `libopenblas64-pthread-dev` on Debian and Ubuntu. A configure-time probe fails when the library reads 32-bit integers. A library other than OpenBLAS has no thread control and must be declared serial with `-DMAHOQC_BLAS_SERIAL=ON` |
 | MPLAPACK at commit `f1575f6`, with GMP, MPFR and MPC | `binary128` and `mpfr` | Built by [`tools/ci/build-mplapack.sh`](../../tools/ci/build-mplapack.sh) (about half an hour on six cores); see the [README](../../README.md) |

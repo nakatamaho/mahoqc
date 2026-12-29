@@ -1128,6 +1128,7 @@ def harness():
             put('density', 'frame', 'more', one), drop('density', 'frame', 'beta'),
             at('thresholds', 'mp2_response_resolution', one), scaled(3.0, ('thresholds', 'mp2_response_resolution')), limits]
         diagnostics = ('results', 'gradient_diagnostics')
+        faults.append(lambda out: out['results'].pop('gradient_diagnostics'))
         faults += [at(*diagnostics, *path) for path in (
             ('net_force', 'unit', 'bohr'), ('net_force', 'values', 2, one), ('net_force', 'shape', [one]),
             ('net_torque', 'shape', []), ('net_torque', 'values', 1, one), ('net_torque', 'unit', 'hartree_per_bohr'),

@@ -35,6 +35,21 @@ template <class Extension> constexpr std::initializer_list<std::string_view> pro
     }
 }
 
+// The names that a document may use, needed twice: for the settings of the run and for the input.
+// A program whose lists depend on the document has `accepted_keys(document)`, which only chooses:
+// the value that it looks at is checked later, in its place (mahoqc-optimize and
+// mahoqc-frequencies, docs/design/mp2-gradients.md, "Which keys are allowed").
+struct AcceptedKeys {
+    std::initializer_list<std::string_view> thresholds, sections;
+};
+template <class Extension> AcceptedKeys accepted_keys(const JsonValue& document) {
+    if constexpr (requires { Extension::accepted_keys(document); }) {
+        return Extension::accepted_keys(document);
+    } else {
+        return {program_threshold_names<Extension>(), program_sections<Extension>()};
+    }
+}
+
 const JsonValue& member(const JsonValue& object, std::string_view key) {
     require_kind(object, JsonKind::object, "method.guess");
     return require_member(object, key, "method.guess");
@@ -374,9 +389,11 @@ struct NoExtension {
 };
 
 // The optional hooks of an extension (M5 part C): `before_scf(input, options,
-// parts)`, called after the symmetry, basis and integral stages and before the
-// SCF, validates and echoes the extension's own input and returns it, and the
-// extension is then called as `extension(context, validated)`; `wrap_scf_error(error)`
+// parts)`, or the same with the molecule, called after the symmetry, basis and
+// integral stages and before the SCF, validates and echoes the extension's own
+// input and returns it, and the extension is then called as
+// `extension(context, validated)`; `check_method_keys(method)` checks the keys
+// of `method` in place of the driver, after `method.name`; `wrap_scf_error(error)`
 // rethrows a not_converged error of the first SCF with the extension's
 // context; `replaces_results` (true) means the extension's finishing function
 // writes all results and the M3 members are not written at the top level.
@@ -470,8 +487,8 @@ JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
                     const Extension& extension = {}) {
     using mahoqc::basis::FunctionKind;
     parts.provenance = io::provenance_record(program_name, io::scalar_type_record<Real>(), back_end());
-    const auto input = io::read_input<Real>(document.json, document.source, program_threshold_names<Extension>(),
-                                            program_sections<Extension>());
+    const AcceptedKeys accepted = accepted_keys<Extension>(document.json);
+    const auto input = io::read_input<Real>(document.json, document.source, accepted.thresholds, accepted.sections);
     parts.input = input.echo;
     const auto original_molecule = mahoqc::system::make_molecule(input.system);
     detected = "undetermined";
@@ -480,7 +497,11 @@ JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
     const bool uhf = name == "uhf", rohf = name == "rohf";
     if (!uhf && !rohf && name != "rhf") { throw_invalid_input("method.name", "Unknown SCF method"); }
     if constexpr (requires { extension.check_method(name); }) { extension.check_method(name); }
-    require_known_keys(input.method, {"name", "max_iterations", "guess"}, "method");
+    if constexpr (requires { extension.check_method_keys(input.method); }) {
+        extension.check_method_keys(input.method);
+    } else {
+        require_known_keys(input.method, {"name", "max_iterations", "guess"}, "method");
+    }
     auto options = mahoqc::scf::default_options<Real>();
     if (uhf) { options.method = mahoqc::scf::Method::uhf; }
     if (rohf) { options.method = mahoqc::scf::Method::rohf; }
@@ -588,6 +609,7 @@ JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts,
     }();
     auto method_echo = JsonValue::object();
     method_echo.add("name", JsonValue::string(name));
+    if (const JsonValue* correlation = input.method.find("correlation")) { method_echo.add("correlation", *correlation); }
     method_echo.add("max_iterations", input.method.find("max_iterations") ?
                    *input.method.find("max_iterations") : JsonValue::integer(options.max_iterations));
     auto& guess_echo = method_echo.add("guess", JsonValue::object());

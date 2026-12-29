@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.25)
 
+# Set before project(), which would enter -O3. A value given by the user stays.
+set(CMAKE_CXX_FLAGS_RELEASE "-O2 -DNDEBUG" CACHE STRING "Flags of the C++ compiler in Release builds")
+
 project(
     MahoQC
     DESCRIPTION "Equation-first, source-independent quantum chemistry program"
@@ -35,6 +38,13 @@ if(MAHOQC_ENABLE_SANITIZERS)
     # Sanitizer builds check element indices whatever the build type; see
     # docs/design/linear-algebra.md, "Access".
     add_compile_definitions(MAHOQC_SANITIZERS)
+endif()
+
+# No build runs without optimization unless it is asked for: with sanitizers the tests take 0.6 of the
+# time at -O1, with the same reports. Set -O0 only to search for an error in a debugger.
+set(MAHOQC_DEBUG_OPTIMIZATION "-O1" CACHE STRING "Optimization of a build of type Debug or of no type")
+if(NOT CMAKE_BUILD_TYPE OR CMAKE_BUILD_TYPE STREQUAL "Debug")
+    add_compile_options(${MAHOQC_DEBUG_OPTIMIZATION})
 endif()
 
 enable_testing()

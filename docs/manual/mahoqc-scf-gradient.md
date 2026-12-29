@@ -10,7 +10,7 @@ bohr. It is the executable of the `scf_gradient` module, added in milestone
 M5 (part B). It evaluates a single geometry after any symmetry projection.
 Geometry optimization is done by
 [`mahoqc-optimize`](mahoqc-optimize.md) (M5 part C), which runs the same SCF
-and gradient at every geometry. [`mahoqc-frequencies`](mahoqc-frequencies.md)
+and gradient at every geometry, and since M10 also with [MP2](mahoqc-optimize.md#optimization-with-mp2). [`mahoqc-frequencies`](mahoqc-frequencies.md)
 uses these gradients at pairs of displaced geometries (M5 part D).
 
 Design: [`docs/design/gradients.md`](../design/gradients.md#gradient) (the

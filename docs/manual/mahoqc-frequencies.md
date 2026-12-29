@@ -2,6 +2,9 @@
 
 Verified at M9
 
+Harmonic frequencies from central differences of analytic gradients: of Hartree–Fock, or since M10 of the second-order energy with
+[`method.correlation`](#frequencies-with-mp2) `"mp2"`. MP2 frequencies were added in M10 part E by an AI agent (2026-12-29); acceptance by the owner is open, and they have **not been compared with independent second derivatives or with another program yet**. M10 is not closed; the line above names the last closed milestone.
+
 See [M5 regressions](../../regressions/M000005/README.md) and the
 [external Hessian and wavenumber comparison](../verification/gradients.md#black-box-comparison-plan).
 
@@ -25,7 +28,7 @@ repeat with a different step and precision before interpreting soft modes.
 <a id="input"></a>
 ## Input
 
-The [SCF input](mahoqc-scf.md#input) applies except for the additions below.
+The [SCF input](mahoqc-scf.md#input) applies except for the additions below. The keys marked **MP2** are accepted with `method.correlation` `"mp2"` only and are unknown keys otherwise.
 Real values accept JSON numbers or decimal strings. With $p$ precision bits,
 $e=2^{1-p}$; all thresholds are positive real scalars in atomic units.
 
@@ -37,7 +40,14 @@ $e=2^{1-p}$; all thresholds are positive real scalars in atomic units.
 | `basis.name`, `basis.shells` | string or array, exactly one | Named basis or inline shells with `atom`, `angular_momentum`, `exponents`, `coefficients` as in [integrals](mahoqc-integrals.md#the-basis-section) |
 | `basis.functions` | string, `spherical` | `cartesian` or `spherical`, not `both` |
 | `method.name` | required string | `rhf`, `uhf`, `rohf` |
+| `method.correlation` | string, `"none"` | `"none"` or `"mp2"`, with each of the three methods: [frequencies with MP2](#frequencies-with-mp2). Only this program and [`mahoqc-optimize`](mahoqc-optimize.md) know the key |
 | `method.max_iterations` | integer, 200 | At least 2, per SCF |
+| `mp2` | object, optional | **MP2.** `mp2.frozen_core` and `mp2.memory_mib` |
+| `mp2.frozen_core` | integer, 0 | **MP2.** Zero through the smaller spin population: lowest occupied orbitals of each spin that are frozen, at every geometry |
+| `mp2.memory_mib` | integer, 512 | **MP2.** 1 through 8796093022207 MiB, for [each phase](mahoqc-mp2-gradient.md#memory) of each evaluation apart. It must be enough for the displaced points too, which run without symmetry and can need more; the reference tests this first |
+| `mp2_gradient` | object, optional | **MP2.** `mp2_gradient.max_iterations` alone |
+| `mp2_gradient.max_iterations` | integer, 200 | **MP2.** At least 1. Steps of the solver of the response equation in each evaluation |
+| `mp2_gradient.density` | none | **Refused**, also as `{}`: density matrices belong to one geometry. Run [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md) there |
 | `method.guess` | object, omitted means core | Reference only |
 | `method.guess.kind` | string, required in object | `core` (neither selector) or `restart`; `{}` fails at `method.guess.kind` |
 | `method.guess.file`, `method.guess.record` | string or object, absent | Exactly one for restart: a successful SCF or SCF-gradient output at the same geometry, or its echoed restart record. Neither optimization nor frequency output is a restart source. |
@@ -48,7 +58,8 @@ $e=2^{1-p}$; all thresholds are positive real scalars in atomic units.
 | `numerics.precision_bits` | integer, 256 | Only for `mpfr`, 256 through 65536 |
 | `numerics.threads` | integer, 1 | Positive, subject to [back-end limits](input-document.md#numerics) |
 | `numerics.thresholds.overlap_eigenvalue` | real, $64e$ | Overlap cutoff |
-| `numerics.thresholds.energy_change`, `numerics.thresholds.orbital_gradient` | real, $16e^{4/5}$ and $8e^{3/4}$ | SCF convergence thresholds |
+| `numerics.thresholds.energy_change`, `numerics.thresholds.orbital_gradient` | real, $16e^{4/5}$ and $8e^{3/4}$ | SCF convergence thresholds. With MP2 the reference is tested against the smaller one of request and default, and so is the [noise](mahoqc-optimize.md#noise-with-mp2) formed |
+| `numerics.thresholds.mp2_response` | real, $8e^{3/4}$ hartree | **MP2.** Largest residual of the response equation. The smaller one of the request and the default is applied |
 | `numerics.thresholds.symmetry_distance` | real, $16e^{3/4}L$ | [Detection tolerance](symmetry.md#detection-tolerance) |
 | `numerics.thresholds.finite_difference_step` | real, $2e^{1/4}$ | From $16\sqrt e$ to 0.1 bohr inclusive |
 | `frequencies.masses` | array, `[]` | Optional `frequencies` object; omit atoms to use the installed neutral-atom masses |
@@ -79,7 +90,7 @@ atoms have overrides, the isotope data directory need not exist.
 The [common envelope](input-document.md#top-level-sections) checks section
 types and threshold names early. Then follow [SCF validation](mahoqc-scf.md#validation-order)
 through method and SCF settings, symmetry, nuclear energy (58 nuclei maximum
-in binary32), basis and integrals. Only then is the step value checked,
+in binary32), basis and integrals. With MP2 follow `mp2`, `mp2_gradient` and `mp2_response` in this order; `method.correlation` itself is checked with the keys of `method`. Only then is the step value checked,
 followed by `frequencies` keys, mass rows and table resolution, all before
 initial rank reduction, restart loading and SCF. Empty shells on neutral He
 RHF fail before reduction (`invalid_input`, null, `Invalid RHF problem or options`).
@@ -93,13 +104,13 @@ An explicit step keeps its exact decimal spelling
 and JSON kind in `input`; the omitted default and the effective step in
 `thresholds` use working precision. `thresholds` also includes `gradient_symmetry`
 (reference force gate in hartree per bohr) and `energy_resolution`
-(reference energy noise scale in hartree). `provenance.data_files` includes
+(reference energy noise scale in hartree). With MP2 `input` has both members of `mp2`, `mp2_gradient.max_iterations` and `mp2_response` too, and `correlation` if it was given; `thresholds` has those of [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#output) for the reference and `gradient_noise`, the [scale of the noise](mahoqc-optimize.md#noise-with-mp2) that the checks of each pair use, hartree per bohr. `provenance.data_files` includes
 `isotope_masses` when the table was read. For $N$ atoms and $v$ vibrations,
 `results` contains:
 
 | Member | Meaning |
 | --- | --- |
-| `reference` | `results.reference.symmetry` is the frequency run's symmetry record; `geometry` in bohr after any projection; `energy` (`total`, `one_electron`, `two_electron`, `nuclear_repulsion`, hartree), `gradient` (3 by N, hartree per bohr), [conditional SCF symmetry fields](mahoqc-scf.md#symmetry-results) |
+| `reference` | `results.reference.symmetry` is the frequency run's symmetry record; `geometry` in bohr after any projection; `energy` (`total`, `one_electron`, `two_electron`, `nuclear_repulsion`, hartree), `gradient` (3 by N, hartree per bohr), [conditional SCF symmetry fields](mahoqc-scf.md#symmetry-results). With MP2 `energy` keeps the energies of the determinant and adds `mp2_total`, the number of `mahoqc-mp2`, and `mp2_corrected`, the one that is [differentiated](mahoqc-optimize.md#two-energies); `gradient` is that of the total; [`mp2`](mahoqc-mp2.md#output) and [`mp2_gradient`](mahoqc-mp2-gradient.md#output) follow, the latter with `gradient_terms` as last member and `density.frame` null, since this program writes no orbitals |
 | `masses` | In atom order: `atom`, `mass` in `electron_mass`, `mass_input` in `unified_atomic_mass_unit`, `source` (`input` or `table`), `mass_number` (null for input) |
 | `hessian` | Symmetric $3N$ by $3N$ side-car, `hartree_per_bohr_squared`, x,y,z within each atom |
 | `hessian_asymmetry` | Maximum absolute entry of the discarded antisymmetric part, same unit |
@@ -107,13 +118,26 @@ and JSON kind in `input`; the omitted default and the effective step in
 | `harmonic_energies`, `wavenumbers` | Signed length-v arrays, hartree and `reciprocal_centimeter`, ascending squared frequency |
 | `imaginary_count` | Number of negative eigenvalues; no clipping |
 | `normal_modes` | Dimensionless $3N$ by $v$ side-car of mass-weighted orthonormal columns. Divide each atom's components by the square root of its mass for Cartesian displacements. Signs and bases within degeneracies can vary. A single atom has zero columns and empty spectra. |
-| `displacements` | `count` (6N), `total_scf_iterations` excluding the reference, dimensionless `min_branch_overlap`, `max_slope_ratio`, `max_curvature_ratio` (residual divided by gate) |
+| `displacements` | `count` (6N), `total_scf_iterations` excluding the reference, dimensionless `min_branch_overlap`, `max_slope_ratio`, `max_curvature_ratio` (residual divided by gate); with MP2 `mp2`, [below](#displacements-with-mp2) |
 | `symmetry_defect` | Maximum absolute Hessian change under a working operation, `hartree_per_bohr_squared`, null with symmetry off |
+
+<a id="displacements-with-mp2"></a>
+Members of `displacements.mp2`, all over the displaced points **without** the reference:
+
+| Member | Content |
+| --- | --- |
+| `total_response_iterations` | Steps of the solver, all points together |
+| `max_response_residual`, `max_condition_residual` | Largest remainder of the response equation, largest residual of the conditions of the determinant, hartree |
+| `max_multiplier` | Largest element of a solution, `dimensionless` |
+| `max_energy_correction` | Largest magnitude of $E_{\mathrm{rc}}-E_{\mathrm{raw}}$, hartree |
+| `max_frozen_active_mixing` | Largest [mixing](mahoqc-optimize.md#exchange-of-frozen-orbitals) of frozen and active orbitals over points and spins, `dimensionless`; null if no spin has both kinds |
+| `negative_curvature_points`, `near_singular_points` | Number of points with this [observation](mahoqc-optimize.md#observations-along-a-path) |
 
 After archiving any restart coefficients as for SCF, publish `hessian` then
 `normal_modes` under the standard [naming and encoding rules](outputs.md#side-car-files).
 No SCF result matrices are written.
 
+<a id="warnings-errors-and-exit-status"></a>
 ## Warnings, errors and exit status
 
 Success exits 0. Applicable messages appear in this order:
@@ -124,6 +148,7 @@ Success exits 0. Applicable messages appear in this order:
    if any absolute reference eigenvalue–cutoff difference is strictly below the gap gate.
 3. [Gradient notices](mahoqc-scf-gradient.md#warnings-errors-and-exit-status)
    from reference then displacements, distinct strings in evaluation order.
+   With MP2 this group also has, once each, the sentence of `mahoqc-mp2-gradient` on [stability](mahoqc-mp2-gradient.md#stability-and-the-response) after the notices of the reference, for ROHF both of [`mahoqc-mp2`](mahoqc-mp2.md#warnings-errors-and-exit-status) before them, and the two texts on [observations](mahoqc-optimize.md#warnings-errors-and-exit-status) of the response, each at the place of the first evaluation that made it.
 4. `Frequencies at a non-stationary geometry` if the largest absolute reference
    gradient component after **unweighted** rigid removal about the centroid
    exceeds $16\sqrt e$ hartree/bohr. This is not mass or species projection.
@@ -151,6 +176,8 @@ that wrapper. [Gradient errors](mahoqc-scf-gradient.md#warnings-errors-and-exit-
 include nuclear gradient overflow (`invalid_input`, `system.geometry`),
 derivative range (`numerical_failure`, `basis.name` or `basis.shells[i]`)
 and `Nonfinite gradient symmetry defect` (`numerical_failure`, null).
+With MP2 the errors of memory, core, energy, densities, response and gradient of [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#warnings-errors-and-exit-status) come with the prefix of their evaluation, the reference included, and keep their location.
+Two more are shared with [`mahoqc-optimize`](mahoqc-optimize.md#warnings-errors-and-exit-status): `Frozen and active orbitals of spin <alpha or beta> were exchanged (overlap <v> above 1/sqrt(2))` and `MP2 path: nonfinite scale of the energy`, `numerical_failure` at null. One is of this program alone, at the reference: `MP2 <phase> phase needs at least <n> bytes for the displaced points, which run without symmetry`, `invalid_input` at `mp2.memory_mib`. The errors of the new keys are those of the page of `mahoqc-optimize`.
 Unresolved overlap gap, coincident displaced nuclei and failed overlap,
 slope or curvature checks give `numerical_failure`. No retries.
 
@@ -179,6 +206,7 @@ one atom or below 5 for multiple atoms) gives `numerical_failure`, null.
   scale like the gate. Try the default or a smaller well-resolved step and
   check step sensitivity, convergence and occupations; success is not guaranteed.
 
+<a id="harmonic-analysis"></a>
 ## Harmonic analysis
 
 ### Details
@@ -217,3 +245,45 @@ DOI 10.1515/pac-2015-0503, Table 1 Column 9 (CC BY-NC-ND 4.0; cited only).
 The data are **not human-checked**. Two AI transcriptions shared the PDF
 text layer; separate AI image comparisons and their limits are recorded in
 [verification](../verification/gradients.md#part-d-implementation-record).
+
+<a id="frequencies-with-mp2"></a>
+## Frequencies with MP2
+
+### Details
+
+`"method": {"name": "rhf", "correlation": "mp2"}` (`uhf` and `rohf` likewise) differentiates the gradient of the second-order energy of [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#second-order-gradient). First optimize [with MP2](mahoqc-optimize.md#optimization-with-mp2), with the same basis, `method` and `mp2`. A geometry optimized without MP2 is in general not stationary with it, and the output warns only if the gradient exceeds the [limit of the warning](#warnings-errors-and-exit-status). For the water example of that page, `system.geometry` set to its `results.final_geometry`:
+
+```json
+{
+  "schema": {"name": "mahoqc-input", "version": 2},
+  "system": {"charge": 0, "multiplicity": 1, "geometry": {"unit": "bohr", "atoms": [
+    {"element": "O", "position": [6.439929115977542e-17, 0.0, -0.1032884016590333]},
+    {"element": "H", "position": [1.4374444776879909, 0.0, 1.1622910470831718]},
+    {"element": "H", "position": [-1.437444477687991, 0.0, 1.1622910470831722]}]}},
+  "basis": {"name": "sto-3g"},
+  "method": {"name": "rhf", "correlation": "mp2"},
+  "mp2": {"frozen_core": 1},
+  "numerics": {"scalar_type": "binary64"},
+  "output": {"prefix": "freq"}
+}
+```
+
+gives 2075.34, 3799.15 and 4058.21 cm⁻¹ and in `displacements` 18 points, 92 steps of the response equation, `max_slope_ratio` 0.44 and `max_frozen_active_mixing` $5\cdot10^{-6}$. These are illustrations and no reference values.
+
+**Cost.** $6N$ displaced points and the reference: $6N+1$ gradients of `mahoqc-mp2-gradient`, each with its own SCF and response equation, one after the other.
+
+**What the checks see.** The energies in the [checks of each pair](../design/gradients.md#branch-consistency) are the corrected ones. With residuals $r$ of the SCF and $s$ of the response their errors are of the order of $r^2$ and $r\,s$, those of the plain MP2 energies of the order of $r$ ([two energies](mahoqc-mp2-gradient.md#two-energies)); with the plain ones correct runs could be refused. The noise is $\varepsilon_g$ of [this section](mahoqc-optimize.md#noise-with-mp2).
+
+- An [exchange](mahoqc-optimize.md#exchange-of-frozen-orbitals) of frozen and active orbitals between the reference and a displaced point is an error, as is a small overlap of the occupied spaces. Choose another `mp2.frozen_core` or a smaller step.
+- The displaced points run without symmetry. **With ROHF one of them can fall to a solution of lower symmetry** than the reference. A large change is refused; a small one can pass and falsify the frequencies.
+- Near a singular response equation a check **can refuse a correct run**, and a passed check proves nothing. Compare another `finite_difference_step`, thresholds a hundred times smaller, or a wider type.
+- The warning on negative curvature can come from a displaced point. Only the flags in `reference.mp2_gradient.response` speak of the reference; the counts are those of the displaced points. **Neither is a test of stability.**
+
+### Derivation
+
+The Hessian is [`FRQ-EQ-001`](../formulation/gradients/harmonic-frequencies.md#frq-eq-001) with the gradient [`RSP-EQ-020`](../formulation/gradients/correlated-gradients.md#rsp-eq-020). Errors of energies and gradients in the checks: [`PTH-EQ-004`](../formulation/gradients/correlated-paths.md#pth-eq-004) and the condition [`PTH-EQ-005`](../formulation/gradients/correlated-paths.md#pth-eq-005). Exchange: [`PTH-EQ-001`](../formulation/gradients/correlated-paths.md#pth-eq-001), [`PTH-EQ-002`](../formulation/gradients/correlated-paths.md#pth-eq-002). [Design](../design/mp2-gradients.md#paths).
+
+### Basis
+
+The gradient: [Handy et al. (1985)](../references/bibliography.md#handy-1985), DOI 10.1016/0009-2614(85)87031-7, and the other sources of [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#gradient-verification); masses and constants as [above](#harmonic-analysis). The measure of the exchange and the scale of the noise are choices of this project.
+Verification: [checks with planted errors and the programs](../verification/mp2-gradients.md#part-e-step-2), [evaluator](../verification/mp2-gradients.md#part-e-results).

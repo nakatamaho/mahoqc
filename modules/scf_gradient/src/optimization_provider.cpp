@@ -1,10 +1,12 @@
 // The Hartree-Fock adapter to the provider interface of `optimization` and
 // the symmetry constraint (M5 part C): docs/design/gradients.md, "Hartree-Fock
 // adapters in `scf_gradient`", "Symmetry constraint", "Symmetry interaction"
-// and "Clarified in implementation, M5 part C".
+// and "Clarified in implementation, M5 part C". The evaluator with a method (M10
+// part E): docs/design/mp2-gradients.md, "Evaluator with a method".
 #include "mahoqc/scf_gradient/optimization_provider.hpp"
 
 #include "blocked_frame.hpp"
+#include "matrices.hpp"
 
 #include "mahoqc/core/decimal.hpp"
 #include "mahoqc/core/error.hpp"
@@ -25,6 +27,9 @@
 
 namespace mahoqc::scf_gradient {
 namespace {
+using detail::columns;
+using detail::product;
+using detail::symmetrize;
 using linalg::ConstMatrixView;
 using linalg::Matrix;
 using linalg::Transpose;
@@ -34,27 +39,6 @@ using linalg::Transpose;
 }
 
 [[noreturn]] void numerical(const std::string& message) { throw Error(ErrorKind::numerical_failure, message); }
-
-template <class R> Matrix<R> product(ConstMatrixView<R> a, ConstMatrixView<R> b, Transpose ta = Transpose::none,
-                                     Transpose tb = Transpose::none) {
-    Matrix<R> result(ta == Transpose::none ? a.rows() : a.columns(), tb == Transpose::none ? b.columns() : b.rows());
-    linalg::multiply(ta, tb, R(1), a, b, R(0), result.view());
-    return result;
-}
-
-template <class R> void symmetrize(Matrix<R>& a) {
-    for (Index j = 0; j < a.columns(); ++j) {
-        for (Index i = j + 1; i < a.rows(); ++i) { a(i, j) = a(j, i) = a(i, j) / R(2) + a(j, i) / R(2); }
-    }
-}
-
-template <class R> Matrix<R> columns(ConstMatrixView<R> a, Index first, Index count) {
-    Matrix<R> result(a.rows(), count);
-    for (Index j = 0; j < count; ++j) {
-        for (Index i = 0; i < a.rows(); ++i) { result(i, j) = a(i, first + j); }
-    }
-    return result;
-}
 
 // C (C^T S C)^(-1/2); the smallest eigenvalue of C^T S C must exceed
 // 64 e max(1, largest) (docs/design/gradients.md, "Clarified in
@@ -85,6 +69,19 @@ template <class R> std::array<R, 3> apply(const symmetry::Frame<R>& q, const std
     std::array<R, 3> result{R(0), R(0), R(0)};
     for (std::size_t r = 0; r < 3; ++r) { result[r] = q[0][r] * v[0] + q[1][r] * v[1] + q[2][r] * v[2]; }
     return result;
+}
+
+// Whether `sets` divide the occupied orbitals of each spin.
+template <class R>
+void require_sets(const std::vector<OrbitalSets<R>>& sets, scf::Method method, Index alpha, Index beta, Index functions) {
+    bool fits = sets.size() == (method == scf::Method::rhf ? 1U : 2U);
+    for (std::size_t s = 0; fits && s < sets.size(); ++s) {
+        const auto& [frozen, active] = sets[s];
+        fits = frozen.columns() + active.columns() == (s == 0 ? alpha : beta) &&
+               (frozen.columns() == 0 || frozen.rows() == functions) &&
+               (active.columns() == 0 || active.rows() == functions);
+    }
+    if (!fits) { inconsistent("orbital sets of a method that do not divide the occupied orbitals"); }
 }
 
 // T_g as a 3 N x 3 N matrix: (T v)_{pi(A)} = Q v_A, so T(3 pi(A) + r, 3 A + c) = Q(r, c).
@@ -143,20 +140,6 @@ Matrix<Real> carry_orbitals(const Matrix<Real>& occupied, const Matrix<Real>& s,
 }
 
 template <RealScalar Real>
-Real smallest_overlap(const Matrix<Real>& a, const Matrix<Real>& s, const Matrix<Real>& b) {
-    const Index n = a.columns();
-    if (b.columns() != n) { inconsistent("overlap blocks of different widths"); }
-    if (n == 0) { return Real(1); }
-    const Matrix<Real> sb = product<Real>(s, b);
-    const Matrix<Real> m = product<Real>(a, sb, Transpose::transpose);
-    Matrix<Real> mm = product<Real>(m, m, Transpose::transpose);
-    symmetrize(mm);
-    linalg::Vector<Real> values(n);
-    linalg::symmetric_eigen(mm.view(), values.view());
-    return math::sqrt(math::max(Real(0), values(0)));
-}
-
-template <RealScalar Real>
 optimization::SymmetryConstraint<Real> symmetry_constraint(const symmetry::PointGroup<Real>& group, Index atoms) {
     const Index n = 3 * atoms;
     Matrix<Real> pi(n, n);
@@ -212,6 +195,14 @@ HartreeFockEvaluator<Real>::HartreeFockEvaluator(EvaluatorSettings<Real> setting
     : settings_(std::move(settings)), first_(std::move(first)) {
     if (!settings_.basis) { inconsistent("evaluator without a basis factory"); }
     if ((settings_.working == nullptr) != (settings_.catalogue == nullptr)) { inconsistent("incomplete symmetry policy"); }
+    if (static_cast<bool>(settings_.method) != settings_.gradient_noise.has_value() ||
+        static_cast<bool>(settings_.method) == first_.sets.empty()) {
+        inconsistent("a method, its gradient noise and its first orbital sets come together");
+    }
+    if (settings_.method) {
+        const auto counts = settings_.molecule.electron_counts();
+        require_sets(first_.sets, settings_.options.method, counts.alpha, counts.beta, first_.occupied.rows());
+    }
 }
 
 template <RealScalar Real> const EvaluationRecord<Real>* HartreeFockEvaluator<Real>::record(Index number) const {
@@ -239,7 +230,7 @@ optimization::Evaluation<Real> HartreeFockEvaluator<Real>::evaluate(const Matrix
         }
         orbitals_.emplace(1, Orbitals{first_.occupied.clone(),
                                       first_.occupied_beta ? std::optional{first_.occupied_beta->clone()} : std::nullopt,
-                                      first_.labels});
+                                      first_.labels, std::move(first_.sets)});
         optimization::Evaluation<Real> evaluation;
         evaluation.energy = first_.energy;
         evaluation.energy_scale = first_.energy_scale;
@@ -302,6 +293,11 @@ optimization::Evaluation<Real> HartreeFockEvaluator<Real>::evaluate(const Matrix
     }
     const Matrix<Real> carried_alpha = guess.occupied.clone();
     const std::optional<Matrix<Real>> carried_beta = guess.beta ? std::optional{guess.beta->clone()} : std::nullopt;
+    // With a method also the frozen and active sets of the start.
+    std::vector<std::optional<OrbitalSets<Real>>> carried_sets;
+    if (settings_.method) {
+        carried_sets = carry_sets(std::span<const OrbitalSets<Real>>(source.sets), matrices.overlap, reduction.x);
+    }
 
     // The symmetry policy at the new geometry: the fixed working group.
     scf::ScfOptions<Real> options = settings_.options;
@@ -326,30 +322,36 @@ optimization::Evaluation<Real> HartreeFockEvaluator<Real>::evaluate(const Matrix
                                                  problem,          result, settings_.options.method,
                                                  settings_.options.overlap_eigenvalue, settings_.working,
                                                  settings_.working != nullptr};
-    Gradient<Real> gradient = hf_gradient(gradient_problem);
-
-    // The branch diagnostic: per spin, the smallest singular value of
-    // C_new,occ^T S C_guess,occ in the new metric; the smaller of the spins.
-    const Matrix<Real> new_alpha = columns<Real>(result.coefficients, 0, counts.alpha);
-    Real continuity = smallest_overlap(new_alpha, matrices.overlap, carried_alpha);
-    if (uhf) {
-        const Matrix<Real> new_beta = columns<Real>(result.unrestricted->coefficients_beta, 0, counts.beta);
-        continuity = math::min(continuity, smallest_overlap(new_beta, matrices.overlap, *carried_beta));
-    } else if (rohf) {
-        const Matrix<Real> closed_new = columns<Real>(result.coefficients, 0, counts.beta);
-        const Matrix<Real> closed_guess = columns<Real>(carried_alpha, 0, counts.beta);
-        continuity = math::min(continuity, smallest_overlap(closed_new, matrices.overlap, closed_guess));
+    std::optional<MethodEvaluation<Real>> method;
+    std::optional<Gradient<Real>> gradient;
+    if (settings_.method) {
+        // `blocked` lives until the end of this evaluation, and the function returns before.
+        const bool symmetric = settings_.working != nullptr;
+        const MethodPoint<Real> point{number, start, gradient_problem, options, reduction,
+                                      symmetric ? &blocked.adapted : nullptr, settings_.catalogue, carried_sets};
+        method = settings_.method(point);
+        require_sets(method->sets, settings_.options.method, counts.alpha, counts.beta, k);
+    } else {
+        gradient = hf_gradient(gradient_problem);
     }
 
+    // The branch diagnostic of the whole occupied spaces.
+    const Matrix<Real> new_alpha = columns<Real>(result.coefficients, 0, counts.alpha);
+    std::optional<Matrix<Real>> new_beta =
+        uhf ? std::optional{columns<Real>(result.unrestricted->coefficients_beta, 0, counts.beta)} : std::nullopt;
+    const Real continuity = occupied_continuity<Real>(settings_.options.method, new_alpha, new_beta, matrices.overlap,
+                                                      carried_alpha, carried_beta, counts.beta);
+
     optimization::Evaluation<Real> evaluation;
-    evaluation.energy = result.total;
-    evaluation.energy_scale = energy_scale(result);
-    evaluation.gradient = gradient.total.clone();
+    evaluation.energy = method ? method->energy : result.total;
+    evaluation.energy_scale = method ? method->energy_scale : energy_scale(result);
+    evaluation.gradient = method ? std::move(method->gradient) : gradient->total.clone();
     evaluation.continuity = continuity;
-    evaluation.symmetry_defect =
-        settings_.working != nullptr ? gradient.diagnostics.symmetry_defect : std::optional<Real>{};
+    if (settings_.working != nullptr) {
+        evaluation.symmetry_defect = method ? method->symmetry_defect : gradient->diagnostics.symmetry_defect;
+    }
     evaluation.inner_iterations = static_cast<Index>(result.history.size());
-    evaluation.warnings = gradient.warnings;
+    evaluation.warnings = method ? std::move(method->warnings) : gradient->warnings;
     if (result.ambiguous_filling) { evaluation.warnings.push_back("Alternative whole-copy occupations at an energy tie"); }
 
     // A strictly larger group at this geometry is a warning; the run keeps its group.
@@ -368,9 +370,8 @@ optimization::Evaluation<Real> HartreeFockEvaluator<Real>::evaluate(const Matrix
         }
     }
 
-    Orbitals kept{new_alpha.clone(),
-                  uhf ? std::optional{columns<Real>(result.unrestricted->coefficients_beta, 0, counts.beta)} : std::nullopt,
-                  result.labels};
+    Orbitals kept{new_alpha.clone(), std::move(new_beta), result.labels,
+                  method ? std::move(method->sets) : std::vector<OrbitalSets<Real>>{}};
     orbitals_.emplace(number, std::move(kept));
     records_.emplace(number, EvaluationRecord<Real>{std::move(molecule), std::move(result), std::move(gradient), larger});
     return evaluation;
@@ -383,7 +384,8 @@ optimization::Provider<Real> make_optimization_provider(std::shared_ptr<HartreeF
         [evaluator](const Matrix<Real>& geometry, std::optional<Index> start) -> optimization::Evaluation<Real> {
             return evaluator->evaluate(geometry, start);
         },
-        evaluator->settings().options.orbital_gradient, evaluator->settings().molecule};
+        evaluator->settings().gradient_noise.value_or(evaluator->settings().options.orbital_gradient),
+        evaluator->settings().molecule};
 }
 
 #define MAHOQC_INSTANTIATE_OPTIMIZATION_PROVIDER(Real)                                                                \
@@ -391,7 +393,6 @@ optimization::Provider<Real> make_optimization_provider(std::shared_ptr<HartreeF
     template class HartreeFockEvaluator<Real>;                                                                        \
     template optimization::Provider<Real> make_optimization_provider<Real>(std::shared_ptr<HartreeFockEvaluator<Real>>); \
     template Matrix<Real> carry_orbitals<Real>(const Matrix<Real>&, const Matrix<Real>&, const Matrix<Real>&, Index); \
-    template Real smallest_overlap<Real>(const Matrix<Real>&, const Matrix<Real>&, const Matrix<Real>&);              \
     template optimization::SymmetryConstraint<Real> symmetry_constraint<Real>(const symmetry::PointGroup<Real>&, Index)
 MAHOQC_INSTANTIATE_OPTIMIZATION_PROVIDER(std::type_identity_t<Binary32>);
 MAHOQC_INSTANTIATE_OPTIMIZATION_PROVIDER(std::type_identity_t<Binary64>);

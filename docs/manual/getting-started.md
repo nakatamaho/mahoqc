@@ -240,6 +240,13 @@ for a different active space at the same geometry.
 
 [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md) takes the same input and adds the nuclear gradient
 and, on request, density matrices of that energy (since M10; the owner has accepted the gradients, not yet the density matrices).
+To optimize with this energy, add it to the method of an optimization; [frequencies](mahoqc-frequencies.md#frequencies-with-mp2) take it in the same way:
+
+```bash
+jq '.output.prefix = "mp2-optimized" | .method.correlation = "mp2"' input.json > mp2-optimize-input.json
+mahoqc-optimize mp2-optimize-input.json > mp2-optimized.json
+jq '.results.final_energy | [.total.value, .mp2_total.value]' mp2-optimized.json
+```
 
 [`mahoqc-cc`](mahoqc-cc.md) takes the same input for coupled cluster. Without a `cc`
 object it computes CCSD with all electrons; here with the triples correction:

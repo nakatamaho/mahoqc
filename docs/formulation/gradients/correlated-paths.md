@@ -1,6 +1,6 @@
 # Energies, gradients and frozen sets along a path
 
-M10, part E. Proposed on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; not implemented, acceptance by the owner open. It defines what a geometry optimization or a finite-difference Hessian needs from a correlated energy beyond [M5](geometry-optimization.md): which energy goes with the gradient, how a change of the frozen set is measured, and which errors of separate calculations the tests of M5 cover.
+M10, part E. Proposed on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. Library code exists since 2026-12-29, and so does `method.correlation` in [`mahoqc-optimize`](../../manual/mahoqc-optimize.md#optimization-with-mp2) and [`mahoqc-frequencies`](../../manual/mahoqc-frequencies.md#frequencies-with-mp2). It defines what a geometry optimization or a finite-difference Hessian needs from a correlated energy beyond [M5](geometry-optimization.md): which energy goes with the gradient, how a change of the frozen set is measured, and which errors of separate calculations the tests of M5 cover.
 See the [derivation](../../derivations/gradients/correlated-paths.md), the [notation](../notation.md#m10-path-notation), the [design](../../design/mp2-gradients.md#paths) and the [verification plan](../../verification/mp2-gradients.md#part-e). Lengths are in bohr, energies in hartree.
 
 ## Equation index

@@ -136,8 +136,9 @@ void require_same_overlap(const scf::ScfResult<R>& result,
                     "MP2 gradient: another overlap reduction than that of the SCF");
 }
 
-// Refuses a limit that is too small for any phase, with the phase that needs most.
-inline void require_memory(const Mp2GradientPlan& plan, Index limit) {
+// Refuses a limit that is too small for any phase, with the phase that needs most. `whom` follows
+// the text for a plan that is not that of the point itself.
+inline void require_memory(const Mp2GradientPlan& plan, Index limit, const std::string& whom = "") {
     std::string phase = "energy";
     Index most = plan.energy;
     for (const auto& [name, bytes] :
@@ -149,7 +150,8 @@ inline void require_memory(const Mp2GradientPlan& plan, Index limit) {
         }
     if (limit < most)
         throw Error(ErrorKind::invalid_input,
-                    "MP2 " + phase + " phase needs at least " + std::to_string(most) + " bytes",
+                    "MP2 " + phase + " phase needs at least " + std::to_string(most) + " bytes" +
+                        whom,
                     "mp2.memory_mib");
 }
 
@@ -207,9 +209,13 @@ template <RealScalar R> posthf::Mp2CheckEnergies<R> check_energies(const Mp2Grad
 // plan of all phases, before anything that it counts is reserved; the energy; the densities, then
 // the checks of the unrelaxed matrix; the response, then the checks of the relaxed matrix and the
 // occupations of both; the contraction; each in its own order. No partial result.
+//
+// `planned`, if given, gets the run with its reference and its plan alone, after the plan has been
+// accepted and before any amplitude: the place for the checks of a path (mp2_path.hpp).
 template <RealScalar R>
-Mp2GradientRun<R> mp2_gradient_run(const Mp2GradientPoint<R>& point,
-                                   const Mp2GradientOptions<R>& options = {}) {
+Mp2GradientRun<R> mp2_gradient_run(
+    const Mp2GradientPoint<R>& point, const Mp2GradientOptions<R>& options = {},
+    const std::type_identity_t<std::function<void(const Mp2GradientRun<R>&)>>& planned = {}) {
     const scf_gradient::GradientProblem<R>& given = point.gradient;
     if (given.method != point.options.method)
         throw Error(ErrorKind::internal_error, "MP2 gradient: two methods for one determinant");
@@ -231,6 +237,8 @@ Mp2GradientRun<R> mp2_gradient_run(const Mp2GradientPoint<R>& point,
     if (options.max_order == 2)
         run.plan.order_two = posthf::plan_mp2_order_two<R>(run.reference).peak_bytes;
     require_memory(run.plan, limit);
+    if (planned)
+        planned(run);
 
     run.energy = posthf::mp2<R>(determinant, run.reference, options.memory_mib);
     run.densities =

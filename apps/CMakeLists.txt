@@ -100,6 +100,104 @@ foreach(type IN LISTS mp2_gradient_types)
         set_tests_properties(${name} PROPERTIES LABELS "M10;scf_gradient;apps")
     endforeach()
 endforeach()
+# The frozen and active sets along a path (common/mp2_path.hpp) against the independent verifier
+# (docs/verification/mp2-gradients.md, "Part E").
+add_executable(test_orbital_sets common/tests/test_orbital_sets.cpp)
+# The energies and their scale on a path of ROHF with singles alone, from determinants by hand.
+add_executable(test_mp2_path_energies common/tests/test_mp2_path_energies.cpp)
+# The evaluator of scf_gradient with the function of second order. The test compiles the source of the
+# evaluator itself, with a log of its calls (common/tests/mp2_path_evaluator.hpp).
+add_executable(test_mp2_path common/tests/test_mp2_path.cpp)
+foreach(target IN ITEMS test_orbital_sets test_mp2_path_energies test_mp2_path)
+    target_include_directories(${target} PRIVATE
+        ${CMAKE_SOURCE_DIR}/modules/scf_gradient/src ${CMAKE_SOURCE_DIR}/modules/scf_gradient/tests
+        ${CMAKE_SOURCE_DIR}/modules/response_gradient/src ${CMAKE_SOURCE_DIR}/modules/response_gradient/tests
+        ${CMAKE_SOURCE_DIR}/modules/posthf/src ${CMAKE_SOURCE_DIR}/modules/posthf/tests)
+    target_link_libraries(${target} PRIVATE
+        mahoqc::posthf mahoqc::response_gradient mahoqc::scf_gradient mahoqc::io mahoqc_warnings)
+endforeach()
+foreach(type IN LISTS mp2_gradient_types)
+    set(fixture ${CMAKE_SOURCE_DIR}/modules/scf_gradient/tests/data/orbital-sets.json)
+    add_test(NAME mp2-path-sets-${type} COMMAND test_orbital_sets ${fixture} ${type})
+    add_test(NAME mp2-path-energies-${type} COMMAND test_mp2_path_energies ${fixture} ${type})
+    # In parts, for the time with sanitizers. Optimizations and Hessians of three nuclei take minutes
+    # with MPFR and run in the binary types.
+    set(parts)
+    if(type STREQUAL "binary")
+        set(parts points:RHF points:UHF points:ROHF limiting exchange:RHF exchange:UHF exchange:ROHF exchange:drivers
+            exchange:proton swapped one-sided refused store failures symmetry observed optimization hessian:RHF
+            hessian:UHF hessian:ROHF hessian:symmetric)
+    elseif(type STREQUAL "256")
+        set(parts points:RHF:0 points:RHF:1 points:RHF:2 points:RHF:3 points:RHF:5 points:UHF:0 points:UHF:1
+            points:ROHF:NH2:0 points:ROHF:NH2:1 points:ROHF:H4 points:ROHF:LiH+ limiting exchange:RHF:1 exchange:RHF:2
+            exchange:UHF exchange:ROHF exchange:drivers exchange:proton swapped:RHF swapped:UHF swapped:ROHF one-sided:RHF one-sided:UHF
+            one-sided:ROHF refused:RHF refused:UHF refused:ROHF:LiH+ store:records store:observations store:noise
+            failures:steps failures:order failures:outside failures:optimizer failures:hessian symmetry:RHF symmetry:ROHF
+            symmetry:memory:RHF symmetry:memory:UHF symmetry:memory:ROHF observed:final observed:refused observed:hessian optimization:RHF hessian:RHF)
+    endif()
+    set(names sets energies)
+    # The turns that the test of the energies supplies, against fractions.
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME mp2-path-turns-${type} COMMAND Python3::Interpreter
+            ${CMAKE_CURRENT_SOURCE_DIR}/common/tests/test_path_turns.py $<TARGET_FILE:test_mp2_path_energies>
+            ${fixture} ${type})
+        list(APPEND names turns)
+    endif()
+    foreach(part IN LISTS parts)
+        string(TOLOWER "${part}" name)
+        string(REPLACE ":" "-" name "${name}")
+        string(REPLACE "+" "" name "${name}")
+        add_test(NAME mp2-path-${name}-${type} COMMAND test_mp2_path ${part} ${type})
+        list(APPEND names ${name})
+    endforeach()
+    foreach(name IN LISTS names)
+        set_tests_properties(mp2-path-${name}-${type} PROPERTIES LABELS "M10;scf_gradient;apps")
+    endforeach()
+endforeach()
+# mahoqc-optimize and mahoqc-frequencies with MP2 as programs, in parts for the time with sanitizers
+# (docs/verification/mp2-gradients.md, "Part E, step 2").
+if(Python3_Interpreter_FOUND)
+    set(modes keys keys:texts keys:types keys:values keys:refused:0 keys:refused:1 keys:foreign none
+        first:rhf:0 first:rhf:1 first:uhf:0 first:uhf:1 first:rohf:0 first:rohf:1
+        log:rhf:0 log:rhf:1 log:uhf:0 log:uhf:1 log:rohf:0 log:rohf:1 special replay errors errors:input errors:later errors:ends
+        observed:rhf observed:uhf observed:rohf noise memory harness:rhf harness:uhf harness:rohf)
+    set(types binary32)
+    if(MAHOQC_ENABLE_BINARY128)
+        list(APPEND types binary128)
+    endif()
+    if(MAHOQC_ENABLE_MPFR)
+        list(APPEND types mpfr)
+        list(APPEND modes replay:mpfr:rhf replay:mpfr:uhf replay:mpfr:rohf hostile:mpfr:rohf)
+    endif()
+    foreach(type IN LISTS types)
+        list(APPEND modes types:${type}:rhf types:${type}:uhf types:${type}:rohf)
+    endforeach()
+    list(APPEND modes hostile:binary64)
+    # STO-3G: seconds in an optimized build, minutes with sanitizers.
+    if(CMAKE_BUILD_TYPE MATCHES "^(Release|RelWithDebInfo)$" AND NOT MAHOQC_ENABLE_SANITIZERS)
+        set(runs runs:rhf:0 runs:rhf:1 runs:uhf:0 runs:uhf:1 runs:rohf:0 runs:rohf:1 runs:oh:0 runs:oh:1)
+    else()
+        set(runs)
+    endif()
+    foreach(program IN ITEMS optimize frequencies)
+        set(own ${modes})
+        if(program STREQUAL "optimize")
+            list(APPEND own final ${runs})
+        endif()
+        foreach(mode IN LISTS own)
+            string(REPLACE ":" "-" name "mp2-${program}-executable-${mode}")
+            add_test(NAME ${name} COMMAND Python3::Interpreter
+                ${CMAKE_CURRENT_SOURCE_DIR}/common/tests/test_path_programs.py ${program}
+                $<TARGET_FILE:mahoqc-${program}> $<TARGET_FILE:test_${program}_faults> ${mode}
+                ${MAHOQC_ENABLE_BINARY128} ${MAHOQC_ENABLE_MPFR})
+            set_tests_properties(${name} PROPERTIES LABELS "M10;posthf;scf_gradient;apps")
+            if(mode MATCHES "^hostile")
+                set_tests_properties(${name} PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT
+                    "GMPXX_DEFAULT_MPF_PRECISION_BITS=64;MPFRXX_DEFAULT_PRECISION_BITS=64;MPFRXX_DEFAULT_EMIN=-1000;MPFRXX_DEFAULT_EMAX=1000;MPFRXX_DEFAULT_ROUNDING_MODE=RNDU;MPCXX_DEFAULT_PRECISION_BITS=64;MPCXX_DEFAULT_REAL_PRECISION_BITS=64;MPCXX_DEFAULT_IMAG_PRECISION_BITS=80;MPCXX_DEFAULT_ROUNDING_MODE=RNDZ;MPCXX_DEFAULT_REAL_ROUNDING_MODE=RNDU;MPCXX_DEFAULT_IMAG_ROUNDING_MODE=RNDD;LC_ALL=de_DE.UTF-8")
+            endif()
+        endforeach()
+    endforeach()
+endif()
 # The term of the amplitudes in nearly dependent bases, binary64 against a wide type.
 if(MAHOQC_ENABLE_BINARY128 OR MAHOQC_ENABLE_MPFR)
     add_executable(test_mp2_near_dependence common/tests/test_mp2_near_dependence.cpp)

@@ -748,7 +748,13 @@ the local test runs of each part, its fixes and its verification are limited to
 - the tests of the part itself; and
 - if the part changes existing code, the tests of that code.
 
-They run in every build configuration, selected with `ctest -R <pattern>`. Do
+They are selected with `ctest -R <pattern>` and run in every build configuration
+once for each part, after its last fix; if sources change later, the tests
+concerned run again. Before that, one fast configuration is enough, with the
+sanitizers once at the end of the implementation. One OpenBLAS kernel is enough,
+Haswell; a test must keep a distance from its limits instead of being tried on
+many kernels. Plant few faults, chosen for the errors that would matter, and
+record results in short (owner decisions, 2026-12-29). Do
 not run the other tests or any regression test (CTest names `regression:*`) per
 part. A part that changes the code of existing programs also compares their
 outputs with the previous commit over the regression and sample inputs. The

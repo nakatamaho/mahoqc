@@ -18,6 +18,7 @@ constexpr std::string_view restart_source_description = "mahoqc-scf or mahoqc-sc
 namespace {
 #include "../common/reference_checks.hpp"
 #include "../common/mp2_report.hpp"
+#include "../common/mp2_gradient_report.hpp"
 #include "../common/staged_files.hpp"
 #include "input.hpp"
 #include "report.hpp"
@@ -58,26 +59,30 @@ struct Mp2GradientExtension {
                                              symmetric ? &ctx.spatial.catalogue : nullptr};
         auto run = app::mp2_gradient_run<R>(point, request.run);
 
-        auto checks = JsonValue::array(), limits = JsonValue::array(), order_two = JsonValue();
-        add_checks(checks, limits, run.checks);
+        const bool uhf = ctx.options.method == mahoqc::scf::Method::uhf;
+        DensityParts density;
+        density.frame = coefficient_frame(uhf, ctx.result.coefficients.columns());
+        add_checks(density.checks, density.limits, run.checks);
         DensityFiles<R> files(request, ctx.output);
         if (request.run.max_order == 2) {
-            order_two = JsonValue::object();
+            density.order_two = JsonValue::object();
             app::mp2_order_two<R>(
                 point, run,
-                [&](posthf::Mp2Matrices kind, const rdm::DensityMatrix<R>& density,
+                [&](posthf::Mp2Matrices kind, const rdm::DensityMatrix<R>& matrix,
                     const posthf::Mp2OrderTwoValues<R>& values) {
-                    auto& record = order_two.add(kind == posthf::Mp2Matrices::relaxed ? "relaxed"
-                                                                                      : "unrelaxed",
-                                                 JsonValue::object());
+                    auto& record =
+                        density.order_two.add(kind == posthf::Mp2Matrices::relaxed ? "relaxed"
+                                                                                   : "unrelaxed",
+                                              JsonValue::object());
                     record.add("energy", hartree(values.energy));
                     record.add("target", hartree(values.target));
                     record.add("whole_trace", io::quantity(values.whole_trace, dimensionless));
-                    add_checks(checks, limits, values.checks);
-                    files.stage_order_two(kind, density);
+                    add_checks(density.checks, density.limits, values.checks);
+                    files.stage_order_two(kind, matrix);
                 });
         }
         files.stage_order_one(point, run);
+        density.side_cars = files.descriptions();
 
         // Every member is made before the first final name.
         auto members = JsonValue::object();
@@ -87,40 +92,9 @@ struct Mp2GradientExtension {
         const auto& gradient = run.gradient;
         members.add("geometry", geometry_record(ctx.molecule));
         members.add("gradient", gradient_quantity(gradient.total));
-        auto& terms = members.add("gradient_terms", JsonValue::object());
-        auto& reference = terms.add("hartree_fock", JsonValue::object());
-        add_gradient_terms(reference, gradient.reference);
-        reference.add("total", gradient_quantity(gradient.reference.total));
-        terms.add("correlation", correlation_terms(gradient));
+        members.add("gradient_terms", gradient_terms_record(gradient));
         add_gradient_diagnostics(members, gradient.diagnostics);
-
-        const auto& response = run.response;
-        thresholds.add("gradient_symmetry", io::scalar_value(gradient.covariance_gate));
-        thresholds.add("mp2_response", io::scalar_value(response.response.threshold));
-        thresholds.add("mp2_response_resolution", io::scalar_value(response.response.resolution));
-        thresholds.add("mp2_density", std::move(limits));
-
-        auto& record = members.add("mp2_gradient", JsonValue::object());
-        record.add("energy_correction", hartree(response.energy_correction));
-        record.add("corrected_energy", hartree(run.corrected_energy));
-        record.add("condition_residual", hartree(response.measured.coupling));
-        record.add("response", response_record(response.response, rotations(run.reference)));
-        auto& density = record.add("density", JsonValue::object());
-        density.add("max_order", JsonValue::integer(request.run.max_order));
-        auto& frame = density.add("frame", JsonValue::object());
-        const bool uhf = ctx.options.method == mahoqc::scf::Method::uhf;
-        for (const char* spin : spin_names)
-            frame.add(spin,
-                      JsonValue::string(std::string("coefficients_") + (uhf ? spin : "spatial")));
-        frame.add("orbitals", JsonValue::integer(ctx.result.coefficients.columns()));
-        auto& natural = density.add("natural_occupations", JsonValue::object());
-        natural.add("unrelaxed", occupation_record(run.occupations[0]));
-        natural.add("relaxed", occupation_record(run.occupations[1]));
-        density.add("species_defect", species_record(run));
-        density.add("order_two", std::move(order_two));
-        density.add("checks", std::move(checks));
-        density.add("side_cars", files.descriptions());
-        record.add("memory", memory_record(run));
+        members.add("mp2_gradient", mp2_gradient_record(run, std::move(density), thresholds));
 
         std::vector<std::string> warnings;
         const bool rohf = ctx.options.method == mahoqc::scf::Method::rohf;
@@ -128,9 +102,8 @@ struct Mp2GradientExtension {
             warnings.assign(rohf_mp2_warnings.begin(), rohf_mp2_warnings.end());
         warnings.insert(warnings.end(), gradient.warnings.begin(), gradient.warnings.end());
         if (!rohf)
-            warnings.push_back(std::string("stability of the ") + (uhf ? "UHF" : "RHF") +
-                               " solution was not tested");
-        warnings.insert(warnings.end(), response.warnings.begin(), response.warnings.end());
+            warnings.push_back(stability_warning(uhf));
+        warnings.insert(warnings.end(), run.response.warnings.begin(), run.response.warnings.end());
 
         // Last of the calculation, and before the driver writes any file.
         files.publish();

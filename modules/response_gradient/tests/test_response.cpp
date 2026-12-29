@@ -264,6 +264,15 @@ template <RealScalar R> class Fixture {
         }
         shares_.at_most("E_rc-E_raw", R(x.energy_correction - want.correction),
                         budget.element(s.correction, w.correction, dz), name);
+        // The sum of the magnitudes, with z of the file.
+        R sizes(0);
+        std::size_t next = 0;
+        for (const auto& spin : m.spins)
+            for (Index i = 0; i < spin.occupied; ++i)
+                for (Index a = spin.occupied; a < m.n; ++a)
+                    sizes += math::abs(R(R(2) * want.z[next++] * spin.fock(a, i)));
+        shares_.at_most("sum of magnitudes", R(x.correction_magnitude - sizes),
+                        budget.element(s.correction, w.correction, dz), name);
         stopped(equation, dense, own, name);
     }
 

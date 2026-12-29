@@ -170,6 +170,22 @@ def check_amplitudes(cc, method, counts, rank, rough, limit, scalar):
             'cc_forbidden is not that of the amplitudes')
 
 
+def check_orbitals(record, results, frozen_core, gate, scalar):
+    """The orbitals of each spin, of results.cc or results.mp2 with any reference."""
+    rank = integer_value(results['orthogonalization']['retained_count'])
+    for s in SPINS:
+        spin, whole = record[s], integer_value(results['electron_counts'][f'n_{s}'])
+        members(spin, ('frozen', 'active_occupied', 'active_virtual', 'gap', 'freeze_gap'), s)
+        frozen = [integer_value(k) for k in spin['frozen']]
+        require(len(set(frozen)) == len(frozen) == frozen_core and all(k in range(whole) for k in frozen),
+                f'the frozen orbitals of {s}')
+        require(integer_value(spin['active_occupied']) == whole - frozen_core
+                and integer_value(spin['active_virtual']) == rank - whole, f'the active orbitals of {s}')
+        for key, absent in (('gap', whole in (0, rank)), ('freeze_gap', frozen_core in (0, whole))):
+            require((spin[key] is None) == absent, f'{s} {key} is null, or is not')
+            require(absent or energy(spin[key], key, scalar) > gate, f'{s} {key} is not above the gate')
+
+
 def check_reference(cc, results, method, frozen_core, metric_limit, rough, scalar):
     """The reference checks and the orbitals of each spin, of results.cc or, with ROHF, results.mp2."""
     checks = cc['reference_checks']
@@ -210,18 +226,10 @@ def check_reference(cc, results, method, frozen_core, metric_limit, rough, scala
         members(semicanonical, SPINS, 'semicanonical')
     else:
         require(semicanonical is None, 'semicanonical orbitals without ROHF')
+    check_orbitals(cc, results, frozen_core, gate, scalar)
     defects = []
     for s in SPINS:
         spin, whole = cc[s], integer_value(results['electron_counts'][f'n_{s}'])
-        members(spin, ('frozen', 'active_occupied', 'active_virtual', 'gap', 'freeze_gap'), s)
-        frozen = [integer_value(k) for k in spin['frozen']]
-        require(len(set(frozen)) == len(frozen) == frozen_core and all(k in range(whole) for k in frozen),
-                f'the frozen orbitals of {s}')
-        require(integer_value(spin['active_occupied']) == whole - frozen_core
-                and integer_value(spin['active_virtual']) == rank - whole, f'the active orbitals of {s}')
-        for key, absent in (('gap', whole in (0, rank)), ('freeze_gap', frozen_core in (0, whole))):
-            require((spin[key] is None) == absent, f'{s} {key} is null, or is not')
-            require(absent or energy(spin[key], key, scalar) > gate, f'{s} {key} is not above the gate')
         if method == 'rohf':
             node = semicanonical[s]
             members(node, ('occupied_energies', 'virtual_energies', 'reduction_defect', 'reduction_limit'), s)

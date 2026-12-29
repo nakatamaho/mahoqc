@@ -1,5 +1,5 @@
 #pragma once
-#include "../common/gradient_evaluator.hpp"
+#include "../common/mp2_path_program.hpp"
 #include "mahoqc/scf_gradient/frequencies_provider.hpp"
 
 namespace {
@@ -8,6 +8,9 @@ namespace sys = mahoqc::system;
 constexpr std::initializer_list<std::string_view> frequency_threshold_names{
     "overlap_eigenvalue", "energy_change", "orbital_gradient", "symmetry_distance",
     "finite_difference_step"};
+constexpr std::initializer_list<std::string_view> frequency_mp2_threshold_names{
+    "overlap_eigenvalue", "energy_change", "orbital_gradient", "symmetry_distance",
+    "finite_difference_step", "mp2_response"};
 
 std::filesystem::path isotope_directory() {
     if (const char* value = std::getenv("MAHOQC_ISOTOPE_DATA_DIR")) {
@@ -25,6 +28,7 @@ std::filesystem::path isotope_directory() {
 template <mahoqc::RealScalar R> struct FrequencyInput {
     R step;
     std::vector<sys::AtomicMass<R>> masses;
+    std::optional<app::Mp2PathOptions<R>> path{}; // with MP2
 };
 
 template <mahoqc::RealScalar R>
@@ -99,9 +103,25 @@ template <mahoqc::RealScalar R> JsonValue mass_record(const FrequencyInput<R>& i
     return records;
 }
 
+// The member `mp2` of `displacements`: evaluation 1 is not among them.
+template <mahoqc::RealScalar R> JsonValue displaced_record(const app::Mp2PathSummary<R>& later) {
+    auto record = JsonValue::object();
+    record.add("total_response_iterations", JsonValue::integer(later.response_iterations));
+    record.add("max_response_residual", hartree(later.response_residual));
+    record.add("max_multiplier", io::quantity(later.largest_multiplier, dimensionless));
+    record.add("max_energy_correction", hartree(later.energy_correction));
+    record.add("max_condition_residual", hartree(later.condition_residual));
+    record.add("max_frozen_active_mixing", mixing_quantity(later.mixing));
+    record.add("negative_curvature_points", JsonValue::integer(later.negative_curvature_points));
+    record.add("near_singular_points", JsonValue::integer(later.near_singular_points));
+    return record;
+}
+
+// `path`: the store with MP2, null without.
 template <mahoqc::RealScalar R>
 void write_spectrum(JsonValue& results, const freq::Hessian<R>& h,
-                    const freq::Spectrum<R>& spectrum, const io::OutputOptions& output) {
+                    const freq::Spectrum<R>& spectrum, const io::OutputOptions& output,
+                    const app::Mp2PathStore<R>* path) {
     constexpr auto curvature = "hartree_per_bohr_squared";
     constexpr auto weighted = "hartree_per_bohr_squared_per_electron_mass";
     const Index n = h.matrix.rows();
@@ -127,6 +147,8 @@ void write_spectrum(JsonValue& results, const freq::Hessian<R>& h,
     displaced.add("min_branch_overlap", io::quantity(*h.min_branch_overlap, "dimensionless"));
     displaced.add("max_slope_ratio", io::quantity(h.max_slope_ratio, "dimensionless"));
     displaced.add("max_curvature_ratio", io::quantity(h.max_curvature_ratio, "dimensionless"));
+    if (path)
+        displaced.add("mp2", displaced_record(path->later_evaluations()));
     results.add("symmetry_defect",
                 h.symmetry_defect ? io::quantity(*h.symmetry_defect, curvature) : JsonValue());
 }
@@ -136,20 +158,43 @@ struct FrequenciesExtension {
     static constexpr std::initializer_list<std::string_view> threshold_names =
         frequency_threshold_names;
     static constexpr std::initializer_list<std::string_view> sections = {"frequencies"};
+    static constexpr std::initializer_list<std::string_view> mp2_sections = {"mp2", "mp2_gradient",
+                                                                             "frequencies"};
+    static AcceptedKeys accepted_keys(const JsonValue& document) {
+        return asks_for_mp2(document) ? AcceptedKeys{frequency_mp2_threshold_names, mp2_sections}
+                                      : AcceptedKeys{threshold_names, sections};
+    }
+    void check_method_keys(const JsonValue& method) const { check_path_method_keys(method); }
     template <mahoqc::RealScalar R>
     FrequencyInput<R> before_scf(const io::Input<R>& input, const mahoqc::scf::ScfOptions<R>&,
                                  io::OutputParts& parts, const sys::Molecule<R>& molecule) const {
-        return read_frequencies(input, parts, molecule);
+        auto path = read_path_controls(input, parts, molecule);
+        if (path) // the reference refuses a limit that is too small for the displaced points
+            path->later_without_symmetry = true;
+        auto read = read_frequencies(input, parts, molecule);
+        read.path = std::move(path);
+        return read;
     }
     void wrap_scf_error(const Error& e) const {
-        throw Error(e.kind(), std::string("Evaluation 1 (reference): ") + e.what(), e.location());
+        first_evaluation_error("reference", e);
     }
     template <mahoqc::RealScalar R>
     std::function<void(JsonValue&)> operator()(const ScfContext<R>& context,
                                                const FrequencyInput<R>& input) const {
-        auto gradient = reference_gradient(context, "reference");
-        const freq::Provider<R> provider = grad::make_frequencies_provider(gradient_settings(context),
-                                                              reference_state(context, *gradient));
+        // Hartree-Fock or MP2: the gradient of the reference, or the store of all evaluations.
+        std::shared_ptr<grad::Gradient<R>> gradient;
+        std::shared_ptr<app::Mp2PathStore<R>> store;
+        grad::FirstEvaluation<R> first;
+        auto settings = gradient_settings(context);
+        if (input.path) {
+            store = std::make_shared<app::Mp2PathStore<R>>();
+            first = first_mp2_evaluation(context, *input.path, store, "reference", settings);
+        } else {
+            gradient = reference_gradient(context, "reference");
+            first = reference_state(context, *gradient);
+        }
+        const freq::Provider<R> provider =
+            grad::make_frequencies_provider(std::move(settings), std::move(first));
         const auto& spatial = context.spatial;
         freq::SymmetryOperations<R> operations;
         if (spatial.enabled) {
@@ -168,8 +213,15 @@ struct FrequenciesExtension {
         auto spectrum = std::make_shared<freq::Spectrum<R>>(
             freq::harmonic_analysis(h->matrix, masses, positions));
         auto& parts = context.parts;
-        parts.thresholds.add("gradient_symmetry",
-                             io::real_value(gradient->diagnostics.symmetry_gate));
+        // Every displacement starts from evaluation 1, so that its record is kept.
+        const app::Mp2GradientRun<R>* run = store ? store->run(1) : nullptr;
+        const auto& diagnostics = run ? run->gradient.diagnostics : gradient->diagnostics;
+        PathRecords records;
+        if (run)
+            records = path_records<R>(*run, {context.result.n_alpha, context.result.n_beta}, {},
+                                      provider.gradient_noise, parts.thresholds);
+        else
+            parts.thresholds.add("gradient_symmetry", io::real_value(diagnostics.symmetry_gate));
         parts.thresholds.add("energy_resolution", io::real_value(h->energy_resolution));
         auto& warnings = parts.warnings;
         if (spatial.enabled && spatial.working.name != "C1")
@@ -179,14 +231,14 @@ struct FrequenciesExtension {
             warnings.push_back("Partial multiplet: symmetry descent to " + spatial.working.name);
         if (context.result.ambiguous_filling)
             warnings.push_back("Alternative whole-copy occupations at an energy tie");
-        const auto dropped = gradient->diagnostics.dropped_overlap_modes;
+        const auto dropped = diagnostics.dropped_overlap_modes;
         if (dropped)
             warnings.push_back("Dropped " + std::to_string(dropped) + " overlap modes");
         const auto reduction = mahoqc::scf::reduce_overlap<R>(
             context.problem.overlap, context.options.overlap_eigenvalue, 0);
         for (Index j = 0; j < context.problem.overlap.rows(); ++j) {
             if (mahoqc::math::abs(R(reduction.spectrum(j) - context.options.overlap_eigenvalue)) <
-                gradient->diagnostics.overlap_gap_gate) {
+                diagnostics.overlap_gap_gate) {
                 warnings.push_back("Reference overlap eigenvalue within the cutoff gap gate; the "
                                    "energy may not be differentiable");
                 break;
@@ -197,14 +249,19 @@ struct FrequenciesExtension {
                 warnings.push_back(w);
         if (spectrum->imaginary_count)
             warnings.push_back("Imaginary modes: " + std::to_string(spectrum->imaginary_count));
-        return [h, spectrum, &context, &input](JsonValue& results) {
+        return [h, spectrum, store, run, records, &context, &input](JsonValue& results) {
             auto& reference = results.add("reference", JsonValue::object());
             reference.add("geometry", geometry_record(context.molecule));
-            reference.add("energy", energy_record(context.result));
+            reference.add("energy", run ? path_energy_record(context.result, *run)
+                                        : energy_record(context.result));
             reference.add("gradient", gradient_quantity(h->reference.gradient));
+            if (run) {
+                reference.add("mp2", records.mp2);
+                reference.add("mp2_gradient", records.mp2_gradient);
+            }
             reference.add("symmetry", context.spatial.report(context.result.labels));
             results.add("masses", mass_record(input));
-            write_spectrum(results, *h, *spectrum, context.output);
+            write_spectrum(results, *h, *spectrum, context.output, store.get());
         };
     }
 };

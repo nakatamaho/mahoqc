@@ -1,7 +1,7 @@
 # MP2 gradients: reference, densities, response and program
 
 M10. Proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; part A is implemented (2026-12-27, [results](../verification/mp2-gradients.md#part-a-results)), and so are part B for RHF and UHF (2026-12-27, results of the [solver](../verification/linalg.md#solver-results) and of the [response](../verification/mp2-gradients.md#part-b-results)) and part B2 for ROHF (2026-12-28, [results](../verification/mp2-gradients.md#part-b2-results)); their texts state what the code does. Of part C the [independent verifier](../verification/mp2-gradients.md#oracle-c) and the [code](#contraction) exist (2026-12-28, results of its [first](../verification/mp2-gradients.md#part-c-results) and [second step](../verification/mp2-gradients.md#part-c-step-2), the complete energy differences and the calibrations); the [black-box comparison](../verification/mp2-gradients.md#part-d-step-3) is met, and the owner [accepted the gradients](../verification/mp2-gradients.md#part-d-acceptance) (both 2026-12-29). Of part D the [verifier](../verification/mp2-gradients.md#oracle-d) and the [library code](#density-matrices) of the density matrices exist (2026-12-29, [results](../verification/mp2-gradients.md#part-d-results)), and so does the [program](#mp2-gradient-program) `mahoqc-mp2-gradient` ([results](../verification/mp2-gradients.md#part-d-step-2)). Part E is **not implemented**; its [verifier](../verification/mp2-gradients.md#oracle-e) exists (2026-12-29); the acceptance of everything but the gradients by the owner is open. The [scope](../notes/mp2/m10-mp2-gradients-notes.md#scope) and the
-[parts](../../ROADMAP.md#m10-parts) are fixed by the owner decisions of 2026-12-26. This document holds the designs of part A, of [part B](#response) for RHF and UHF and, added on 2026-12-27 and reviewed and corrected in the same way, of [part B2](#rohf-response) for ROHF, of [part C](#contraction), the gradient, of [part D](#density-matrices), the density matrices with the program [`mahoqc-mp2-gradient`](#mp2-gradient-program), and of [part E](#paths), optimization and frequencies. Mathematics: [densities](../formulation/mp2/mp2-densities.md), [response](../formulation/gradients/orbital-response.md) and [that of ROHF](../formulation/gradients/rohf-response.md), [gradient](../formulation/gradients/correlated-gradients.md), [density matrices](../formulation/mp2/mp2-density-matrices.md), [paths](../formulation/gradients/correlated-paths.md), [energy](../formulation/mp2/mp2.md). Acceptance: [plan](../verification/mp2-gradients.md).
+[parts](../../ROADMAP.md#m10-parts) are fixed by the owner decisions of 2026-12-26. This document holds the designs of part A, of [part B](#response) for RHF and UHF and, added on 2026-12-27 and reviewed and corrected in the same way, of [part B2](#rohf-response) for ROHF, of [part C](#contraction), the gradient, of [part D](#density-matrices), the density matrices with the program [`mahoqc-mp2-gradient`](#mp2-gradient-program), and of [part E](#paths), optimization and frequencies, whose library code exists since 2026-12-29. Mathematics: [densities](../formulation/mp2/mp2-densities.md), [response](../formulation/gradients/orbital-response.md) and [that of ROHF](../formulation/gradients/rohf-response.md), [gradient](../formulation/gradients/correlated-gradients.md), [density matrices](../formulation/mp2/mp2-density-matrices.md), [paths](../formulation/gradients/correlated-paths.md), [energy](../formulation/mp2/mp2.md). Acceptance: [plan](../verification/mp2-gradients.md).
 
 Parts A, B, B2 and C are library code, which the program of part D calls. From part A on `mp2`, and with it the existing programs, uses the [common reference](#spin-reference). Of the existing programs none asks for MP2 densities or an MP2 response, no input key or output member of theirs is new, and **every output of every existing program stays bit-identical**.
 
@@ -14,7 +14,7 @@ Parts A, B, B2 and C are library code, which the program of part D calls. From p
 | `linalg` (extended) | [Linear solver for symmetric systems](linear-algebra.md#symmetric-solver) | B, implemented |
 | `scf` (extended) | Two-electron part of the Fock matrices alone, `two_electron_part` | B, implemented |
 | `response_gradient` (new, layer 4) | Independent of the method: from $D^{(0)}$ and $\Theta$ to the relaxed density, the energy-weighted density and the matrix of the dropped modes, the weights of the gradient | B and, for ROHF, B2, implemented |
-| `scf_gradient` (extended) | [Contraction](#contraction) of given weights with the derivative integrals; evaluator with a method | C, implemented; E |
+| `scf_gradient` (extended) | [Contraction](#contraction) of given weights with the derivative integrals; [evaluator with a method](#path-evaluator) | C and E, implemented; no program uses the latter yet |
 | `rdm` (unchanged container) | [Filled](#density-matrices) with MP2 matrices by `posthf` | D, implemented |
 
 `response_gradient` must not know MP2: it takes views and names no type of `posthf`, `cc`, `ci` or `rdm`. The parts meet in the executables, where a function of `apps/common` calls `posthf` and passes its result on. That `cc` depends on `posthf` already is no reason to put the common part there.
@@ -756,7 +756,7 @@ The [page](../manual/mahoqc-mp2-gradient.md) exists since 2026-12-29. Besides ev
 <a id="paths"></a>
 ## Optimization and frequencies (part E)
 
-Mathematics: [energies, gradients and frozen sets along a path](../formulation/gradients/correlated-paths.md). Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; not implemented. The [independent verifier](../verification/mp2-gradients.md#oracle-e) exists since 2026-12-29. `optimization` and `frequencies` do **not change**. What changes is the evaluator in `scf_gradient`, which today knows Hartree–Fock only, `apps/common` and both executables. Without `method.correlation` every output stays bit-identical.
+Mathematics: [energies, gradients and frozen sets along a path](../formulation/gradients/correlated-paths.md). Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third. The [independent verifier](../verification/mp2-gradients.md#oracle-e) exists since 2026-12-29, the evaluator and the common function since the same day ([step 1](../verification/mp2-gradients.md#part-e-results), [choices](#made-with-the-code-e)), and so do keys, output, errors and manual pages of both programs ([step 2](../verification/mp2-gradients.md#part-e-step-2), [choices](#made-with-the-programs-e)). Calibrations, second differences and the outside comparison are open. `optimization` and `frequencies` do **not change**. What changes is the evaluator in `scf_gradient`, which today knows Hartree–Fock only, `apps/common` and both executables. Without `method.correlation` every output stays bit-identical.
 
 <a id="path-evaluator"></a>
 ### Evaluator with a method
@@ -791,6 +791,23 @@ For this adapter `RelaxedDensities` also returns the sum of the absolute values 
 5. `continuity` of the whole occupied spaces as today, returned to `optimization` or `frequencies`.
 
 `scf_gradient::core_mixing(F, A, S, carried)` returns the measure, from the eigenvalues of $M^{T}M$ as `smallest_overlap` does; it resolves $\mu$ to about $e^{1/2}$ near zero, far finer than its limit. The test itself is a comparison of numbers in one place: above $1/\sqrt2$ is an exchange, equality is none. For a molecule at the mathematical limit rounding can decide.
+
+<a id="made-with-the-code-e"></a>
+*Made with the code of step 1* (2026-12-29). What the text above leaves open; no number that it fixes was changed:
+
+- *Places.* [`path_method.hpp`](../../modules/scf_gradient/include/mahoqc/scf_gradient/path_method.hpp) has the types, `carry_sets`, `core_mixing`, the decision `core_exchanged` and its error `require_no_exchange`, and `occupied_continuity`, the number $c$ that the evaluator returns, with a method and without one. [`mp2_path.hpp`](../../apps/common/mp2_path.hpp) has the function, made by `mp2_path_method`, the store, $S$, the columns of the sets, the noise and the plan for displaced points. It depends on nothing of the SCF driver.
+- *Entries.* `sets` and `carried` have one entry for RHF and two otherwise. The diagnostics and the test of an exchange get the number of RHF for both spins.
+- *What must come together.* A function, its `gradient_noise` and the `sets` of the first evaluation: one of them without the others is an `internal_error` when the evaluator is made. So are sets that do not divide the occupied orbitals of their spin, there and after each call.
+- *Record of the evaluator.* `EvaluationRecord::gradient` is absent with a method, so that no Hartree–Fock gradient can be printed as that of the total. The store has the gradient of the run with all its terms.
+- *Where the exchange is tested.* `mp2_gradient_run` takes one more argument, a function that it calls after it has accepted its plan and before the energy. At a later point it tests the exchange, at evaluation 1 the plan of the displaced points if the caller asks for this. `mahoqc-mp2-gradient` hands over nothing.
+- *Mixing.* The smaller one of $M^{T}M$ and $MM^{T}$ is diagonalized; both have the same largest eigenvalue. The comparison is $\mu>1/\sqrt2$ in the working type, with the constant formed as `optimization` and `frequencies` form theirs.
+- *Noise.* $\tau_{\mathrm S}$ and $\tau_{\mathrm R}$ in $\varepsilon_g$ are those that are applied, the smaller ones of the requested values and the defaults, because a run whose residuals are above them ends with an error.
+- *Sum of the magnitudes.* `correction_magnitude` of `RelaxedDensities` is the one number there that is not refused if it is not finite; `mahoqc-mp2-gradient` does not read it and keeps its errors. The function of the path refuses an $S$ that is not finite, before it stores anything: `numerical_failure`, null location, "MP2 path: nonfinite scale of the energy". `optimization` would report it as a nonfinite energy or gradient, `frequencies` as a nonfinite quantity.
+- *Warnings of the function:* those of the gradient of the total, then the two texts for a path. The sentence on stability and the two warnings for ROHF are the same at every point and are left to the programs.
+- *A method that is absent* leaves a few tests for it in the Hartree–Fock path and no call: no sets are carried, and SCF, gradient and $c$ are what they were.
+- *Errors of the function* have no prefix. `optimization` and `frequencies` put theirs before those of evaluation 2 and later; that of evaluation 1 belongs to the program.
+- *An error ends the run.* Nothing is rolled back: the evaluator has used up a number, and an error that comes after the function, from the evaluator or its caller, leaves a row and a complete run of an evaluation that was not completed. Neither the evaluator nor the store may be used for another evaluation. Both executables end with any error.
+- *Store.* A row is added when the function has succeeded. References to the rows hold until the next call, a pointer to a complete run until a call releases this run. An evaluation out of order, or one whose start is not kept, is an `internal_error`. The complete runs hold matrices only; the function refuses a run with matrices of order two, which would keep amplitudes.
 
 <a id="path-events"></a>
 ### Three events
@@ -832,7 +849,7 @@ What may grow with the number of evaluations are these numbers, the rows and the
 
 | Key, in `mahoqc-optimize` and `mahoqc-frequencies` | Type, default | Allowed, conflicts |
 | --- | --- | --- |
-| `method.correlation` | String, `"none"` | `"none"`, `"mp2"`; with `rhf`, `uhf` and `rohf`. Every other program refuses the key as unknown |
+| `method.correlation` | String, `"none"` | `"none"`, `"mp2"`; with `rhf`, `uhf` and `rohf`. Every other program that reads `method` refuses the key as unknown. `mahoqc-system` and `mahoqc-integrals` hand `method` through unread, as before, and `mahoqc-symmetry` refuses the whole section, as before |
 | `mp2` | Object as in [part D](#mp2-gradient-program) | Only with `"mp2"`; otherwise an unknown key, with the message of today |
 | `mp2_gradient.max_iterations` | As in part D | Only with `"mp2"` |
 | `mp2_gradient.density` | | Refused, `invalid_input` at this key: matrices belong to one geometry, and `mahoqc-mp2-gradient` gives them at the final one |
@@ -857,6 +874,7 @@ Every input without the key gives then the error of today, with text and locatio
 }
 ```
 
+<a id="path-output"></a>
 ### Output with `"mp2"`
 
 Every member of M5 stays in its place. Added are:
@@ -893,6 +911,21 @@ The run goes on, by owner decision. Even the flag of the final point is an obser
 | Branch checks, trust radius, iteration limit, analysis | As M5 |
 
 Exit status 1 and no partial result. A run that ends because of an exchange names the point and the spin. What the user can do belongs to the manual: another number of frozen orbitals, another start.
+
+<a id="made-with-the-programs-e"></a>
+*Made with the code of step 2* (2026-12-29). What the text above leaves open; no number, text or order that it fixes was changed:
+
+- *Places.* [`mp2_path_program.hpp`](../../apps/common/mp2_path_program.hpp) has what both programs share: the choice of the key lists, the check of `method.correlation`, the controls, evaluation 1 with its prefix, the records of one complete run. [`mp2_gradient_report.hpp`](../../apps/common/mp2_gradient_report.hpp) writes `mp2_gradient`, `gradient_terms` and their thresholds for these two and for `mahoqc-mp2-gradient`, whose code it was.
+- *Hooks of the driver.* An extension can have `accepted_keys(document)`, which returns both lists and is asked at both reads, and `check_method_keys(method)`, which takes the place of the fixed list there. All other programs have neither. `correlation` is checked directly after the keys of `method`, before `max_iterations` and `guess`, and stands in the echo after `name`.
+- *Sections.* The list has `mp2`, `mp2_gradient` and then the section of M5, so that sections that are no objects are reported in the order of the table of errors.
+- *`mp2_gradient.density`* is refused in the place that it has in part D, after the unknown keys and `max_iterations`: "Density matrices belong to one geometry; mahoqc-mp2-gradient gives them".
+- *Order of members.* In `reference` of the frequencies `mp2` and `mp2_gradient` stand after `gradient`, before `symmetry`. In `thresholds` the keys of M5 follow those of the SCF as before; then those of `mp2` and of the gradient as in part D, `gradient_noise` and `energy_resolution`.
+- *`frozen_active_mixing`* is always an object with `alpha` and `beta`; in row 1 both are null.
+- *Warnings.* The sentence on stability and the two for ROHF enter the warnings of evaluation 1 where `mahoqc-mp2-gradient` has them: those for ROHF first; for RHF and UHF after the warnings of the gradient and before the observations. Both modules then collect the distinct texts as without MP2. What an optimization adds for the final SCF stands at the end, as in M5.
+- *Dropped modes and gap* of the reference, on which two warnings of `mahoqc-frequencies` rest, are those of the total, the same numbers as for the determinant.
+- *Before any file.* `mp2` and `mp2_gradient` of the final point or the reference are made before the copy of the guess is written, so that a number in them that cannot be written leaves no file. The rows, the energies and `displacements.mp2` are formed while the results are written, like those of M5; their numbers were tested as finite in their evaluation. As in M5 a failure of writing after the first complete file leaves that file.
+- *Point 1 of an optimization with symmetry off.* The group that detection found is not handed over, as at later points. `mahoqc-mp2-gradient` hands it over for `symmetry_defect`, which neither program prints there.
+- *Observer.* `check_pair` of `frequencies` has a macro directly after both ratios, empty in the library, whose object code is byte for byte what it was. The [test of the gates](../verification/mp2-gradients.md#synthetic-gates) compiles the source with it.
 
 <a id="paths-manual"></a>
 ### What the manual pages must state
