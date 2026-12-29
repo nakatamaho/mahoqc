@@ -116,12 +116,12 @@ with the unit roundoff $\epsilon$, the count $\nu=\nu_{\rm A}+N+n_o^2+8$ of the 
 
 ## Scalar types
 
-Every type compiles and runs all functions. What is meant for what, from the [measured times](../notes/gausslet/g3-gausslet-rhf-notes.md#prototype):
+Every type compiles and runs all functions, shown on small sets; the four systems and the full H control have been run in binary64 only. What is meant for what, from the [measured times](../notes/gausslet/g3-gausslet-rhf-notes.md#prototype):
 
 | Type | Full systems | Small sets |
 | --- | --- | --- |
 | binary64 | yes, 0.1 to 1 minute after the factors | yes |
-| binary32 | runs, but no energy at 1 mEh: by the [count](#rounding) the rounding can reach $10^{-2}$ of the absolute terms | yes |
+| binary32 | accepted with thresholds that fit the type, never run: with 24 trial vectors the smallest accepted residual threshold is about $2.5\times10^{-3}$ hartree, and by the [count](#rounding) the rounding can reach $10^{-2}$ of the absolute terms, so no energy at 1 mEh is promised | yes |
 | binary128 | not intended: about 20 s for one application for He, by operation counts | yes |
 | MPFR | no | yes |
 
@@ -135,7 +135,7 @@ Starting vectors with a wrong length or numbers that are not finite. A number th
 <a id="for-g4"></a>
 ## What G4 needs from here
 
-- Orbitals, $\epsilon_a$, energies with their parts, $\|\mathcal R\|$, the outcome with its reason, the history and the error fields as one value type that owns its data, next to `HamiltonianData` of [G2](gausslet-product.md#export); both use the order [`GPB-EQ-001`](../formulation/gausslet/product-basis.md#gpb-eq-001).
+- Orbitals, the matrix $\epsilon_{ab}$ as computed (not its eigenvalues, which would be a derived quantity with a convention of its own; the orbitals are not canonical), energies with their parts, $\|\mathcal R\|$, the outcome with its reason, the history and the error fields as one value type that owns its data, next to `HamiltonianData` of [G2](gausslet-product.md#export); both use the order [`GPB-EQ-001`](../formulation/gausslet/product-basis.md#gpb-eq-001).
 - Every choice as an explicit input: bank, $\gamma$, core, spacing, margin, sum, start, thresholds. Whether some get defaults is decided after the [promotion rows](../verification/gausslet-rhf.md#rows) are measured.
 - The statements that the energy contains the error of the diagonal rule and that no field shows it, and that `converged` means a small computed residual.
 - A rebuilt Hamiltonian can be solved: the module needs factors only, not the line. The starting functions use sites and weights, which are exported.
