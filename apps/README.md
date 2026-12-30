@@ -18,9 +18,9 @@ symmetry input helpers, and the M3/M4 SCF driver
 ([`scf_driver.hpp`](common/scf_driver.hpp) with
 [`scf_calculate.hpp`](common/scf_calculate.hpp)) on which `mahoqc-scf`,
 `mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies`, `mahoqc-mp2` and `mahoqc-mp2-gradient` are built.
-`mahoqc-ci` and `mahoqc-cc` also use that driver. What the gradients of all methods of correlation share is in [`correlated_run.hpp`](common/correlated_run.hpp); [`cc_gradient.hpp`](common/cc_gradient.hpp) has the [function](../docs/design/cc-gradients.md#cc-run) for CCSD and CCSD(T), which no program calls yet (M11 part D). [`mp2_gradient.hpp`](common/mp2_gradient.hpp) has the
+`mahoqc-ci`, `mahoqc-cc` and `mahoqc-cc-gradient` also use that driver. What the gradients of all methods of correlation share is in [`correlated_run.hpp`](common/correlated_run.hpp); [`cc_gradient.hpp`](common/cc_gradient.hpp) has the [function](../docs/design/cc-gradients.md#cc-run) for CCSD and CCSD(T) that `mahoqc-cc-gradient` calls. [`mp2_gradient.hpp`](common/mp2_gradient.hpp) has the
 [function](../docs/design/mp2-gradients.md#mp2-gradient-run) that `mahoqc-mp2-gradient` calls, and [`mp2_path.hpp`](common/mp2_path.hpp) makes it the [method of an optimization or a Hessian](../docs/design/mp2-gradients.md#path-evaluator) (M10 part E); [`mp2_path_program.hpp`](common/mp2_path_program.hpp) has what `mahoqc-optimize` and `mahoqc-frequencies` share for it. Members of the output that two programs share are written by
-[`mp2_report.hpp`](common/mp2_report.hpp), [`gradient_report.hpp`](common/gradient_report.hpp) and [`reference_checks.hpp`](common/reference_checks.hpp); files that get their names together go through [`staged_files.hpp`](common/staged_files.hpp). The `mahoqc-fcidump` converter consumes
+[`mp2_report.hpp`](common/mp2_report.hpp), [`cc_input.hpp`](common/cc_input.hpp), [`cc_report.hpp`](common/cc_report.hpp), [`correlated_report.hpp`](common/correlated_report.hpp), [`density_files.hpp`](common/density_files.hpp), [`gradient_report.hpp`](common/gradient_report.hpp) and [`reference_checks.hpp`](common/reference_checks.hpp); files that get their names only when all of them are complete, and then one by one, go through [`staged_files.hpp`](common/staged_files.hpp). The `mahoqc-fcidump` converter consumes
 saved CI output; its joint round-trip tests live under `ci/tests/`.
 
 Every main program first calls `answer_version` of [`version.hpp`](common/version.hpp),
@@ -31,7 +31,7 @@ with `mahoqc_add_executable_target` in its `CMakeLists.txt`.
 The executables are built into `<build>/bin/` and installed into
 `<prefix>/bin/` (more precisely `CMAKE_INSTALL_BINDIR`), next to the
 basis-set data directory `<build>/share/mahoqc/basis/bse/` or
-`<prefix>/share/mahoqc/basis/bse/` that `mahoqc-integrals`, `mahoqc-scf`, `mahoqc-symmetry`, `mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies`, `mahoqc-mp2`, `mahoqc-mp2-gradient`, `mahoqc-ci` and `mahoqc-cc` read
+`<prefix>/share/mahoqc/basis/bse/` that `mahoqc-integrals`, `mahoqc-scf`, `mahoqc-symmetry`, `mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies`, `mahoqc-mp2`, `mahoqc-mp2-gradient`, `mahoqc-ci`, `mahoqc-cc` and `mahoqc-cc-gradient` read
 ([`docs/design/architecture.md`](../docs/design/architecture.md#build-and-install-layout)):
 
 ```bash
@@ -52,5 +52,6 @@ cmake --install build/dev --prefix <prefix>
 | [`mahoqc-mp2-gradient`](mp2_gradient/main.cpp) | `posthf`, `response_gradient`, `scf_gradient` | M10 D | [MP2 gradients](../docs/design/mp2-gradients.md#mp2-gradient-program) | [Manual](../docs/manual/mahoqc-mp2-gradient.md) |
 | [`mahoqc-ci`](ci/main.cpp) | `ci` | M7 F | [Configuration interaction](../docs/design/ci.md) | [Manual](../docs/manual/mahoqc-ci.md) |
 | [`mahoqc-cc`](cc/main.cpp) | `cc` | M9 F | [Coupled cluster](../docs/design/cc.md#executable-contract) | [Manual](../docs/manual/mahoqc-cc.md) |
+| [`mahoqc-cc-gradient`](cc_gradient/main.cpp) | `cc`, `response_gradient`, `scf_gradient` | M11 E | [Coupled-cluster gradients](../docs/design/cc-gradients.md#program) | [Manual](../docs/manual/mahoqc-cc-gradient.md) |
 | [`mahoqc-fcidump`](fcidump/main.cpp) | Converter | M7 F | [Integral export](../docs/design/ci.md#integral-file-converter) | [Manual](../docs/manual/mahoqc-fcidump.md) |
 | [`mahoqc-optimize`](optimize/main.cpp) | `optimization` | M5 C | [`gradients.md`](../docs/design/gradients.md#optimizer) (the M3 SCF at the start, then trust-region BFGS with analytic Hartree–Fock gradients) | [`mahoqc-optimize.md`](../docs/manual/mahoqc-optimize.md) |

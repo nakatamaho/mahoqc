@@ -896,6 +896,7 @@ for SCF and standalone symmetry samples. This permits a positive finite
 both reader passes. `CI_CAPABLE` similarly selects `--ci` and the `ci`
 object, and `CC_CAPABLE` `--cc` and the `cc` object (M9), with `cc_residual`
 and `cc_energy_change` in addition, both of which must be positive.
+Since M11, part E, `CC_GRADIENT_CAPABLE` selects `--cc-gradient` (`cc`, `cc_gradient` and the four `cc_` thresholds of `mahoqc-cc-gradient`; `method.correlation` is refused).
 Since M10, part F, `MP2_GRADIENT_CAPABLE` selects `--mp2-gradient` (`mp2`, `mp2_gradient`; `method.correlation` is refused),
 `MP2_OPTIMIZE_CAPABLE` `--mp2-optimize` and `MP2_FREQUENCIES_CAPABLE` `--mp2-frequencies`: the same sections
 with `optimization` or `frequencies`, and `method.correlation` must be `"mp2"`. Each admits exactly the thresholds of its program, all positive.

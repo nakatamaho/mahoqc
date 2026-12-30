@@ -9,17 +9,17 @@
 namespace mahoqc::cc::detail {
 
 // c(p, q, r, s) for the spins s of p, r and u of q, s, by the classes of its indices: CCG-EQ-017
-// with the blocks that are held. For the closed shell 2 c(pqrs) - c(pqsr) of CCG-EQ-028.
+// with the blocks that are held. For the closed shell 2 c(pqrs) - c(pqsr) of CCG-EQ-028, or with
+// `bare` c(pqrs) itself, the block of unlike spins, whatever s and u are.
 template <RealScalar Real> class Coefficients {
   public:
     Coefficients(const Amplitudes<Real>& t, const Amplitudes<Real>& lambda,
-                 const ConnectedBlocks<Real>& blocks, Spin s, Spin u)
-        : closed_(t.closed_shell()), like_(s == u), t_(doubles_of(t, s, u)),
+                 const ConnectedBlocks<Real>& blocks, Spin s, Spin u, bool bare = false)
+        : closed_(t.closed_shell() && !bare), like_(s == u && !bare), t_(doubles_of(t, s, u)),
           l_(doubles_of(lambda, s, u)), l1_(lambda.singles(s)), l2_(lambda.singles(u)),
           holes_(of_electrons(blocks.holes, s, u)), pairs_(of_electrons(blocks.pairs, s, u)),
           ring_(ring(blocks, s, u)), turned_(ring(blocks, u, s)),
-          exchange_(view_of(blocks.exchange[closed_ ? 0 : kernel::position(s)])),
-          turned_exchange_(view_of(blocks.exchange[closed_ ? 0 : kernel::position(u)])) {}
+          exchange_(exchange(blocks, s, closed_)), turned_exchange_(exchange(blocks, u, closed_)) {}
 
     Real abij(Index a, Index b, Index i, Index j) const {
         return closed_ ? twice(l_(a, b, i, j), l_(b, a, i, j)) : l_(a, b, i, j);
@@ -75,6 +75,13 @@ template <RealScalar Real> class Coefficients {
     static kernel::Four<const Real> ring(const ConnectedBlocks<Real>& blocks, Spin s, Spin u) {
         return view_of(blocks.closed_shell ? blocks.ring[0][0]
                                            : blocks.ring[kernel::position(s)][kernel::position(u)]);
+    }
+
+    // S(k, j, b, c); for the combinations of the closed shell S(k, c, b, j).
+    static kernel::Four<const Real> exchange(const ConnectedBlocks<Real>& blocks, Spin s,
+                                             bool combined) {
+        const auto stored = view_of(blocks.exchange[blocks.closed_shell ? 0 : kernel::position(s)]);
+        return blocks.closed_shell && !combined ? stored.order(0, 3, 2, 1) : stored;
     }
 
     bool closed_, like_;

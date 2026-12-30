@@ -327,7 +327,7 @@ void blocks_of_gamma(const GradientCase& c, const Amplitudes<R>& t, const Amplit
     }
 }
 
-constexpr Index factor = 64; // of the limit of the two passes, as in every program
+constexpr Index factor = pass_limit_factor;
 
 // Averaged and full weights: the same D(0), and the same Theta within the budget.
 template <RealScalar R>

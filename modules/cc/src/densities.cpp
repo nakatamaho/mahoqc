@@ -548,41 +548,65 @@ CorrelatedDensities<Real> correlated_densities(
     return r;
 }
 
+namespace {
+void fits_reference(bool ok) { detail::require(ok, "cc densities: matrices of another reference"); }
+// The numbers in the reference of the active orbitals of a spin, in their order.
+template <RealScalar Real> std::vector<Index> places(const posthf::SpinOrbitals<Real>& spin) {
+    std::vector<Index> place = spin.active;
+    for (Index a = spin.occupied; a < spin.coefficients.columns(); ++a) {
+        place.push_back(a);
+    }
+    return place;
+}
+} // namespace
+
 template <RealScalar Real>
-CorrelatedDensities<Real> over_all_orbitals(const CorrelatedDensities<Real>& densities,
-                                            const posthf::SpinReference<Real>& reference) {
-    const auto fits = [](bool ok) {
-        detail::require(ok, "cc densities: matrices of another reference");
-    };
-    const std::size_t sets = densities.correction.size();
-    fits(densities.theta.size() == sets && sets == (densities.spin_summed ? 1U : 2U) &&
-         reference.spins.size() == (reference.spin_summed ? 1U : 2U) &&
-         (reference.spin_summed || !densities.spin_summed));
-    CorrelatedDensities<Real> r;
-    r.spin_summed = reference.spin_summed;
+std::vector<linalg::Matrix<Real>>
+over_all_orbitals(const std::vector<linalg::Matrix<Real>>& densities,
+                  const posthf::SpinReference<Real>& reference) {
+    const std::size_t sets = densities.size();
+    fits_reference((sets == 1 || sets == 2) &&
+                   reference.spins.size() == (reference.spin_summed ? 1U : 2U) &&
+                   (reference.spin_summed || sets == 2));
+    std::vector<linalg::Matrix<Real>> r;
     for (const auto& spin : reference.spins) {
-        const Index all = spin.coefficients.columns();
-        r.correction.emplace_back(all, all);
-        r.theta.emplace_back(spin.coefficients.rows(), all);
+        r.emplace_back(spin.coefficients.columns(), spin.coefficients.columns());
     }
     for (std::size_t s = 0; s < sets; ++s) {
         const std::size_t to = reference.spin_summed ? 0 : s;
-        const auto& spin = reference.spins[to];
-        std::vector<Index> place = spin.active;
-        for (Index a = spin.occupied; a < spin.coefficients.columns(); ++a) {
-            place.push_back(a);
-        }
-        const auto &d = densities.correction[s], &theta = densities.theta[s];
+        const std::vector<Index> place = places(reference.spins[to]);
+        const auto& d = densities[s];
         const Index m = std::ssize(place);
-        fits(d.rows() == m && d.columns() == m && theta.columns() == m &&
-             theta.rows() == spin.coefficients.rows());
+        fits_reference(d.rows() == m && d.columns() == m);
         for (Index q = 0; q < m; ++q) {
-            const Index at = place[static_cast<std::size_t>(q)];
             for (Index p = 0; p < m; ++p) {
-                r.correction[to](place[static_cast<std::size_t>(p)], at) += d(p, q);
+                r[to](place[static_cast<std::size_t>(p)], place[static_cast<std::size_t>(q)]) +=
+                    d(p, q);
             }
+        }
+    }
+    return r;
+}
+
+template <RealScalar Real>
+CorrelatedDensities<Real> over_all_orbitals(const CorrelatedDensities<Real>& densities,
+                                            const posthf::SpinReference<Real>& reference) {
+    const std::size_t sets = densities.correction.size();
+    fits_reference(densities.theta.size() == sets && sets == (densities.spin_summed ? 1U : 2U));
+    CorrelatedDensities<Real> r;
+    r.spin_summed = reference.spin_summed;
+    r.correction = over_all_orbitals(densities.correction, reference);
+    for (const auto& spin : reference.spins) {
+        r.theta.emplace_back(spin.coefficients.rows(), spin.coefficients.columns());
+    }
+    for (std::size_t s = 0; s < sets; ++s) {
+        const std::size_t to = reference.spin_summed ? 0 : s;
+        const std::vector<Index> place = places(reference.spins[to]);
+        const auto& theta = densities.theta[s];
+        fits_reference(theta.columns() == std::ssize(place) && theta.rows() == r.theta[to].rows());
+        for (Index q = 0; q < theta.columns(); ++q) {
             for (Index mu = 0; mu < theta.rows(); ++mu) {
-                r.theta[to](mu, at) += theta(mu, q);
+                r.theta[to](mu, place[static_cast<std::size_t>(q)]) += theta(mu, q);
             }
         }
     }
@@ -595,7 +619,9 @@ CorrelatedDensities<Real> over_all_orbitals(const CorrelatedDensities<Real>& den
         const Amplitudes<Real>&, const ConnectedBlocks<Real>&,                                     \
         const std::type_identity_t<TriplesDerivative<Real>>*, Index, Index);                       \
     template CorrelatedDensities<Real> over_all_orbitals(const CorrelatedDensities<Real>&,         \
-                                                         const posthf::SpinReference<Real>&);
+                                                         const posthf::SpinReference<Real>&);      \
+    template std::vector<linalg::Matrix<Real>> over_all_orbitals(                                  \
+        const std::vector<linalg::Matrix<Real>>&, const posthf::SpinReference<Real>&);
 
 MAHOQC_CC_DENSITIES(std::type_identity_t<Binary32>)
 MAHOQC_CC_DENSITIES(std::type_identity_t<Binary64>)

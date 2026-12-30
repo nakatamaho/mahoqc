@@ -50,8 +50,8 @@ void times(const std::string& n_text, const std::string& o_text, const std::stri
         Index peak = 0;
         R first(0), second(0), limit(0);
         const R all = seconds([&] {
-            const auto r =
-                triples_derivative<R>(space, backend, t, WeightStorage::averaged, any, 0, R(64));
+            const auto r = triples_derivative<R>(space, backend, t, WeightStorage::averaged, any, 0,
+                                                 R(pass_limit_factor));
             peak = r.peak_bytes;
             first = r.correction;
             second = r.second_energy;
@@ -92,7 +92,7 @@ template <RealScalar R> void passes(const basis::DataLocation& library) {
         options.memory_limit = any;
         const auto s = solve(m.space(), m.backend, options);
         const auto a = triples_derivative<R>(m.space(), m.backend, s.amplitudes,
-                                             WeightStorage::averaged, any, 0, R(64));
+                                             WeightStorage::averaged, any, 0, R(pass_limit_factor));
         const auto b = cc::detail::evaluate_triples<R>(m.space(), m.backend, s.amplitudes, any, {});
         const auto number = [](const R& x) {
             std::ostringstream out;

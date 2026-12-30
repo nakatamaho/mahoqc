@@ -7,11 +7,11 @@
 // docs/design/regression-harness.md, "Samples".
 //
 // Usage: io_check_input
-// [--symmetry|--mp2|--ci|--cc|--mp2-gradient|--mp2-optimize|--mp2-frequencies]
+// [--symmetry|--mp2|--ci|--cc|--cc-gradient|--mp2-gradient|--mp2-optimize|--mp2-frequencies]
 //                       <input.json>
 //
 // --mp2-optimize and --mp2-frequencies are for inputs with `method.correlation` "mp2", which must
-// be there; mahoqc-mp2-gradient refuses the key. Other keys of `method` are not looked at.
+// be there; mahoqc-mp2-gradient and mahoqc-cc-gradient refuse the key. Other keys of `method` are not looked at.
 //
 // Exit status: 0 when the input is valid; 1 when it is not or cannot be read,
 // with the error kind, its location in the document, and the message on
@@ -54,6 +54,12 @@ constexpr Mode modes[] = {
     {"--mp2", {"symmetry_distance"}, {"mp2"}},
     {"--ci", {"symmetry_distance"}, {"ci"}},
     {"--cc", {"symmetry_distance", "cc_residual", "cc_energy_change"}, {"cc"}},
+    // apps/cc_gradient/main.cpp.
+    {"--cc-gradient",
+     {"overlap_eigenvalue", "energy_change", "orbital_gradient", "symmetry_distance", "cc_residual",
+      "cc_energy_change", "cc_multipliers", "cc_response"},
+     {"cc", "cc_gradient"},
+     ""},
     {"--mp2-gradient",
      {"overlap_eigenvalue", "energy_change", "orbital_gradient", "symmetry_distance",
       "mp2_response"},
@@ -71,8 +77,8 @@ constexpr Mode modes[] = {
      "mp2"},
 };
 constexpr std::string_view usage =
-    "usage: io_check_input [--symmetry|--mp2|--ci|--cc|--mp2-gradient|--mp2-optimize|"
-    "--mp2-frequencies] <input.json>\n";
+    "usage: io_check_input [--symmetry|--mp2|--ci|--cc|--cc-gradient|--mp2-gradient|"
+    "--mp2-optimize|--mp2-frequencies] <input.json>\n";
 
 void check_correlation(const mahoqc::io::JsonValue& method, std::string_view wanted) {
     const auto* found = method.find("correlation");

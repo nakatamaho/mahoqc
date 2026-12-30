@@ -88,6 +88,12 @@ CorrelatedDensities<Real> correlated_densities(
 template <RealScalar Real>
 CorrelatedDensities<Real> over_all_orbitals(const CorrelatedDensities<Real>& densities,
                                             const posthf::SpinReference<Real>& reference);
+// The same for matrices over the active orbitals alone, one that is summed over the spins or two:
+// D(T) of TriplesDerivative::density.
+template <RealScalar Real>
+std::vector<linalg::Matrix<Real>>
+over_all_orbitals(const std::vector<linalg::Matrix<Real>>& densities,
+                  const posthf::SpinReference<Real>& reference);
 
 } // namespace mahoqc::cc
 

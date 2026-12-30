@@ -19,8 +19,8 @@ namespace {
 namespace cc = mahoqc::cc;
 // clang-format off: the last uses the others.
 #include "../common/reference_checks.hpp"
-#include "input.hpp"
-#include "report.hpp"
+#include "../common/cc_input.hpp"
+#include "../common/cc_report.hpp"
 // clang-format on
 
 struct CcExtension {
@@ -30,16 +30,16 @@ struct CcExtension {
         "symmetry_distance",  "cc_residual",   "cc_energy_change"};
 
     template <mahoqc::RealScalar Real>
-    Request<Real> before_scf(const io::Input<Real>& input,
-                             const mahoqc::scf::ScfOptions<Real>& options, io::OutputParts& parts,
-                             const mahoqc::system::Molecule<Real>& molecule) const {
-        return controls(input, options.method, parts, molecule.electron_counts());
+    CcRequest<Real> before_scf(const io::Input<Real>& input,
+                               const mahoqc::scf::ScfOptions<Real>& options, io::OutputParts& parts,
+                               const mahoqc::system::Molecule<Real>& molecule) const {
+        return cc_controls(input, options.method, parts, molecule.electron_counts());
     }
 
     template <mahoqc::RealScalar Real>
     std::function<void(JsonValue&)> operator()(const ScfContext<Real>& ctx,
-                                               const Request<Real>& read) const {
-        Request<Real> request = read;
+                                               const CcRequest<Real>& read) const {
+        CcRequest<Real> request = read;
         complete_residual(ctx.input, ctx.result.coefficients.columns(), request.solver, ctx.parts);
         // The group and the labels after any descent of the SCF.
         const Spatial<Real>& spatial = ctx.spatial;
@@ -48,18 +48,31 @@ struct CcExtension {
         const auto reference = cc::make_reference<Real>(
             ctx.problem, ctx.options, ctx.result, request.formulation, request.frozen_core, group);
         const cc::AoBackend<Real> backend(reference.one_body.view(), ctx.problem.eri);
-        const auto calculate = [&]() -> Calculation<Real> {
+        // Everything is computed and encoded before the driver writes a file.
+        const auto encoded = [&](const cc::Solution<Real>& ccsd,
+                                 std::optional<cc::ForbiddenAmplitudes<Real>> forbidden,
+                                 const std::optional<typename CcRecord<Real>::Triples>& triples) {
+            return encode_cc<Real>(request,
+                                   {reference, ccsd.energy, ccsd.total_energy, ccsd.history,
+                                    cc::summarize<Real>(ccsd.amplitudes, reference, largest_listed),
+                                    cc::t1_diagnostic<Real>(ccsd.amplitudes, ctx.options.method),
+                                    std::move(forbidden), triples, ccsd.planned_bytes},
+                                   {ctx.result.n_alpha, ctx.result.n_beta}, ctx.parts.thresholds);
+        };
+        auto record = [&]() -> JsonValue {
             if (request.triples) {
                 auto all = cc::solve_with_triples<Real>(reference, group, backend, request.solver);
-                return {std::move(all.ccsd), std::move(all.forbidden), std::move(all.triples)};
+                const auto& x = all.triples;
+                return encoded(all.ccsd, std::move(all.forbidden),
+                               {{x.correction, x.connected, x.singles, x.fock, x.total_energy,
+                                 x.planned_bytes}});
             }
-            auto ccsd = cc::solve<Real>(reference.space, backend, request.solver);
-            auto forbidden = cc::check_forbidden<Real>(ccsd.amplitudes, reference, group);
-            return {std::move(ccsd), std::move(forbidden), {}};
-        };
-        // Everything is computed and encoded before the driver writes a file.
-        auto record =
-            encode(request, reference, calculate(), ctx.result, ctx.options.method, ctx.parts);
+            const auto ccsd = cc::solve<Real>(reference.space, backend, request.solver);
+            return encoded(ccsd, cc::check_forbidden<Real>(ccsd.amplitudes, reference, group), {});
+        }();
+        if (ctx.options.method != mahoqc::scf::Method::rhf) {
+            ctx.parts.warnings.push_back(cc_spin_warning);
+        }
         return [record = std::move(record)](JsonValue& results) mutable {
             results.add("cc", std::move(record));
         };

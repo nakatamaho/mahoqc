@@ -13,20 +13,21 @@
 
 namespace mahoqc::cc::detail {
 
-// X and Y of CC-EQ-004 for one spin, AO rows and the occupied columns first.
+// X and Y of CC-EQ-004 for one spin, the occupied columns first, from the orbitals over any set of
+// functions.
 template <RealScalar Real>
-void dress_orbitals(const SpinSpace<Real>& space, const linalg::Matrix<Real>& t1,
-                    linalg::MatrixView<Real> x, linalg::MatrixView<Real> y) {
-    const auto [o, v] = space.counts();
-    const Index n = x.rows();
+void dress_orbitals(linalg::ConstMatrixView<Real> occupied, linalg::ConstMatrixView<Real> virtuals,
+                    const linalg::Matrix<Real>& t1, linalg::MatrixView<Real> x,
+                    linalg::MatrixView<Real> y) {
+    const Index n = x.rows(), o = occupied.columns(), v = virtuals.columns();
     for (Index p = 0; p < o + v; ++p) {
         for (Index mu = 0; mu < n; ++mu) {
-            x(mu, p) = y(mu, p) = p < o ? space.occupied(mu, p) : space.virtuals(mu, p - o);
+            x(mu, p) = y(mu, p) = p < o ? occupied(mu, p) : virtuals(mu, p - o);
         }
     }
-    kernel::add_product<Real>(kernel::Form::plain, kernel::Form::transposed, Real(-1),
-                              space.occupied, t1, x.block(0, o, n, v));
-    kernel::add_product<Real>(kernel::Form::plain, kernel::Form::plain, Real(1), space.virtuals, t1,
+    kernel::add_product<Real>(kernel::Form::plain, kernel::Form::transposed, Real(-1), occupied, t1,
+                              x.block(0, o, n, v));
+    kernel::add_product<Real>(kernel::Form::plain, kernel::Form::plain, Real(1), virtuals, t1,
                               y.block(0, 0, n, o));
 }
 
@@ -46,7 +47,8 @@ template <RealScalar Real> class Dressing {
             const Index all = product(n_, sum(c.occupied, c.virtuals));
             x_.emplace_back(counter, all);
             y_.emplace_back(counter, all);
-            dress_orbitals<Real>(space.spin(spin), t.singles(spin),
+            dress_orbitals<Real>(space.spin(spin).occupied, space.spin(spin).virtuals,
+                                 t.singles(spin),
                                  kernel::matrix(x_.back().data(), n_, c.occupied + c.virtuals),
                                  kernel::matrix(y_.back().data(), n_, c.occupied + c.virtuals));
         }

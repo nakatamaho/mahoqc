@@ -1,5 +1,6 @@
 // The memory plan, the counter, and what an evaluation really holds. This program
 // replaces operator new and delete. See docs/design/cc.md, "Memory".
+#include "../src/connected.hpp"
 #include "../src/evaluate.hpp"
 #include "../src/triples.hpp"
 #include "../src/triples_gradient.hpp"
@@ -8,6 +9,7 @@
 
 #include "mahoqc/cc/ao_backend.hpp"
 #include "mahoqc/cc/densities.hpp"
+#include "mahoqc/cc/density_matrices.hpp"
 #include "mahoqc/cc/gradient_checks.hpp"
 #include "mahoqc/cc/gradient_plan.hpp"
 #include "mahoqc/cc/multipliers.hpp"
@@ -905,6 +907,66 @@ void whole_plans() {
     refused(1, std::span(shells).first(5), 8);
 }
 
+// The matrix of order two at its plan and one byte below, with full weights, and what operator new
+// was asked for. The plan of the run, which counts the checks after it too, is not smaller.
+template <RealScalar R>
+void order_two(const Chain<R>& c, const GradientReference<R>& ref, GradientModel model,
+               const Amplitudes<R>& t, const Amplitudes<R>& lambda,
+               const ConnectedBlocks<R>& blocks, std::span<const posthf::ShellRange> shells,
+               const std::string& what) {
+    const auto& space = ref.active.space;
+    const Index n = c.h.rows();
+    std::optional<TriplesDerivative<R>> x;
+    if (model == GradientModel::ccsd_t) {
+        x.emplace(triples_derivative<R>(space, c.backend, t, WeightStorage::full, Index{1} << 40, 0,
+                                        R(pass_limit_factor)));
+    }
+    const TriplesWeights<R>* const weights = x ? &x->weights : nullptr;
+    linalg::Matrix<R> unit(n, n);
+    const linalg::Matrix<R> none(n, n);
+    scf::Orthogonalization<R> reduction;
+    reduction.spectrum = linalg::Vector<R>(n);
+    for (Index p = 0; p < n; ++p) {
+        unit(p, p) = reduction.spectrum(p) = R(1);
+    }
+    reduction.x = unit.clone();
+    const Index alphas = ref.full.spins.front().occupied, betas = ref.full.spins.back().occupied;
+    const scf::ScfProblem<R> problem{unit,         c.h,    none,  c.span(c.w),
+                                     {n, n, n, n}, alphas, betas, R(0)};
+    const CcDensityMatrices<R> matrices(ref, problem, reduction);
+    posthf::FrameDensities<R> d;
+    for (std::size_t s = 0; s < ref.full.spins.size(); ++s) {
+        d.spins.emplace_back(n, n);
+    }
+    const OrbitalCounts a = t.counts(alpha), b = t.counts(beta);
+    const Index held = x ? x->weights.bytes() : 0, packed = posthf::packed_order_two_bytes<R>(n),
+                least = cc::detail::has_excitation(t)
+                            ? cc::detail::element_bytes<R>() *
+                                      cc::detail::plan_filling({n, a, b, t.closed_shell()}) +
+                                  held + packed
+                            : packed;
+    const auto fill = [&](Index limit) {
+        return matrices.density_two(d, t, lambda, blocks, weights, limit);
+    };
+    const std::size_t before = requested;
+    most_requested = requested;
+    const auto first = fill(least);
+    const Index asked = static_cast<Index>(most_requested - before),
+                caller = cc::detail::has_excitation(t)
+                             ? 2 * cc::detail::held_bytes(t) + blocks.bytes() + held
+                             : 0;
+    check(asked + caller <= least + 8192, what + ": order two requested " + std::to_string(asked) +
+                                              " bytes, planned " + std::to_string(least - caller));
+    const auto second = fill(Index{1} << 40);
+    for (Index k = 0; k < first.values().size(); ++k) {
+        check(first.values()(k) == second.values()(k), what + ": order two depends on the limit");
+    }
+    fails([&] { fill(least - 1); }, ErrorKind::invalid_input,
+          "CC order-two phase needs " + std::to_string(least));
+    const Index whole = plan_gradient<R>(ref, model, 2, shells, 8).order_two;
+    check(least <= whole, what + ": order two beyond the plan of the run");
+}
+
 // The phases of one run at the bytes that the whole plan gives, with what each of them holds
 // beside it, and the next smaller limit where it has one. Chosen by the plan: different phases
 // are the largest.
@@ -935,7 +997,7 @@ std::string phases_of_a_run(Index n, OrbitalCounts a, OrbitalCounts b, bool clos
     if (model == GradientModel::ccsd_t) {
         below(plan.triples, [&](Index limit) {
             x.emplace(triples_derivative<R>(space, c.backend, t, WeightStorage::averaged, limit, 0,
-                                            R(64)));
+                                            R(pass_limit_factor)));
         });
     }
     const TriplesWeights<R>* const weights = x ? &x->weights : nullptr;
@@ -1010,6 +1072,7 @@ std::string phases_of_a_run(Index n, OrbitalCounts a, OrbitalCounts b, bool clos
     check(first == second, what + ": a weight depends on the limit");
     fails([&] { contract(plan.contraction - slack - 1, first); }, ErrorKind::invalid_input,
           "CC contraction phase needs " + std::to_string(plan.contraction - slack));
+    order_two<R>(c, ref, model, t, lambda, blocks, shells, what);
     return std::string(plan.largest().name);
 }
 void whole_runs() {
@@ -1040,8 +1103,8 @@ void live_triples_densities(const ReferenceSpace<R>& space, const ContractionBac
                             const Amplitudes<R>& t, const Amplitudes<R>& lambda,
                             const ConnectedBlocks<R>& blocks, Index held, const std::string& what) {
     constexpr Index objects = 8192;
-    const auto x =
-        triples_derivative<R>(space, backend, t, WeightStorage::full, Index{1} << 40, 0, R(64));
+    const auto x = triples_derivative<R>(space, backend, t, WeightStorage::full, Index{1} << 40, 0,
+                                         R(pass_limit_factor));
     const Index weights = x.weights.bytes();
     check(weights > 0, what + ": weights");
     const Index plan =

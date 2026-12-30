@@ -80,7 +80,8 @@ read as `./--version`. For a line that cannot be written see [failed output](out
 | `ci` | object | only for CI | Required `method` and [CI controls](mahoqc-ci.md#input); rejected by other calculations |
 | `mp2` | object | no | `frozen_core` (default 0) and `memory_mib` (default 512); accepted by [`mahoqc-mp2`](mahoqc-mp2.md#input) and [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#input), and with `method.correlation` `"mp2"` by [`mahoqc-optimize`](mahoqc-optimize.md#input) and [`mahoqc-frequencies`](mahoqc-frequencies.md#input) |
 | `mp2_gradient` | object | no | `max_iterations` (default 200) and `density`; accepted by [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#input), as is `numerics.thresholds.mp2_response`, and with `method.correlation` `"mp2"`, without `density`, by `mahoqc-optimize` and `mahoqc-frequencies` |
-| `cc` | object | no | `model`, `formulation`, `frozen_core`, `max_iterations`, `diis_size` and `memory_mib`, all with defaults; only [`mahoqc-cc`](mahoqc-cc.md#input) accepts it, as it does `numerics.thresholds.cc_residual` and `cc_energy_change` |
+| `cc` | object | no | `model`, `formulation`, `frozen_core`, `max_iterations`, `diis_size` and `memory_mib`, all with defaults; accepted by [`mahoqc-cc`](mahoqc-cc.md#input) and [`mahoqc-cc-gradient`](mahoqc-cc-gradient.md#input), as are `numerics.thresholds.cc_residual` and `cc_energy_change` |
+| `cc_gradient` | object | no | `max_iterations` (default 200) and `density`; accepted only by [`mahoqc-cc-gradient`](mahoqc-cc-gradient.md#input), as are `numerics.thresholds.cc_multipliers` and `cc_response` |
 | `optimization` | object | no | Optimizer settings, accepted only by [`mahoqc-optimize`](mahoqc-optimize.md#input); every other executable refuses it as an unknown key |
 | `numerics` | object | yes | Scalar type and numerical settings ([below](#numerics)) |
 | `output` | object | no | Side-car location and inline limit ([below](#output)) |
@@ -100,6 +101,7 @@ or refuses:
 | [`mahoqc-mp2`](mahoqc-mp2.md) | **required**, RHF, UHF or ROHF | **required** | read (enabled by default), same final group for SCF and MP2 |
 | [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md) | **required**, RHF, UHF or ROHF | **required** | read (enabled by default), as for `mahoqc-mp2` |
 | [`mahoqc-cc`](mahoqc-cc.md) | **required**, RHF, UHF or ROHF | **required** | read (enabled by default); the final group checks the amplitudes |
+| [`mahoqc-cc-gradient`](mahoqc-cc-gradient.md) | **required**, RHF, UHF or ROHF | **required** | read (enabled by default), as for `mahoqc-cc`; the group also checks the multipliers and the gradient |
 | [`mahoqc-optimize`](mahoqc-optimize.md) | **required** | **required** | read (enabled by default), as for `mahoqc-scf`; the working group is kept for the whole optimization |
 
 "Passed through" means that the section must be an object, is not

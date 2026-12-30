@@ -97,6 +97,9 @@ $\max(8e^{3/4},32\,e\,n)$ hartree with $n$ retained orbitals. In `binary32` the 
 on. It allows for the rounding that was observed, which follows no simple law in $n$, and the default lies close to
 what the arithmetic can reach, see [there](mahoqc-cc.md#limits-per-scalar-type). In the wider types the default is
 $8e^{3/4}$ for every $n$ that can be calculated in practice.
+In [`mahoqc-cc-gradient`](mahoqc-cc-gradient.md#thresholds) the residuals of amplitudes, multipliers and response enter the gradient in first order, so that there a larger threshold than
+the default is not used. In a nearly dependent basis `binary64` can rest above the default, and with `mpfr` 300 evaluations can be too few: [what to do](mahoqc-cc-gradient.md#not-converged).
+The forces of `binary32` are for tests and small systems.
 
 For [CI](mahoqc-ci.md#output), precision sets the default residual and
 energy tolerances and affects orbital cuts, spin and angular acceptance and

@@ -580,6 +580,16 @@ void test_run_settings() {
                                                            {"mp2", "mp2_gradient"})
                       .echo.find("mp2_gradient") == parse_json(R"({"x": 1})"));
 
+    // `cc_gradient` (docs/design/cc-gradients.md) beside `cc`, likewise.
+    std::string with_cc_gradient = with_type(valid_document, "binary64");
+    with_cc_gradient.replace(with_cc_gradient.find("\"numerics\""), 10,
+                             "\"cc\": {}, \"cc_gradient\": {\"x\": 1}, \"numerics\"");
+    MAHOQC_CHECK_THROWS_AT(mahoqc::io::read_run_settings(parse_json(with_cc_gradient), source, {}, {"cc"}),
+                           ErrorKind::invalid_input, "cc_gradient");
+    MAHOQC_CHECK(*mahoqc::io::read_input<mahoqc::Binary64>(parse_json(with_cc_gradient), source, {},
+                                                           {"cc", "cc_gradient"})
+                      .echo.find("cc_gradient") == parse_json(R"({"x": 1})"));
+
     // `cc` (docs/design/cc.md, "Executable contract") by the same rule. Its owner, as that
     // of `ci`, refuses the complex types by name as unsupported; elsewhere they are unknown.
     std::string with_cc = with_type(valid_document, "binary64");

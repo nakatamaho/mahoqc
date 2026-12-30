@@ -13,7 +13,7 @@ import re
 import sys
 from pathlib import Path
 
-PERMITTED = {"core", "linalg", "scf", "symmetry", "posthf"}
+PERMITTED = {"core", "linalg", "scf", "symmetry", "posthf", "rdm"}
 
 
 def main():

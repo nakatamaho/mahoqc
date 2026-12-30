@@ -164,6 +164,7 @@ mahoqc_add_sample_tests(SYMMETRY_CAPABLE
         ci-fci-o2-singlet ci-fcidump
         density-fci-water density-casci-water density-cisd-water-order4
     CC_CAPABLE cc-water-rhf cc-water-frozen cc-nh2-uhf cc-nh2-rohf
+    CC_GRADIENT_CAPABLE cc-grad-water cc-grad-nh2-density
     MP2_GRADIENT_CAPABLE mp2-grad-water mp2-grad-nh2-density
     MP2_OPTIMIZE_CAPABLE mp2-opt-water
     MP2_FREQUENCIES_CAPABLE mp2-freq-water)

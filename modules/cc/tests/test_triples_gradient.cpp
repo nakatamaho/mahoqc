@@ -43,7 +43,9 @@ using cc::detail::evaluate_triples, cc::detail::element_bytes, cc::detail::tripl
     cc::detail::plan_triples_gradient_closed_shell, cc::detail::plan_triples_gradient_spin_blocks;
 
 constexpr Index any = std::numeric_limits<Index>::max();
-template <RealScalar R> R factor() { return R(64); } // of every rounding budget and program
+constexpr int budget_factor = 64; // of every rounding budget
+// Of the limit of the two passes, that of every program.
+template <RealScalar R> R factor() { return R(pass_limit_factor); }
 
 // The largest share of a limit that was seen for each kind of number.
 class Shares {
@@ -88,7 +90,7 @@ template <RealScalar R> struct Compare {
     std::string where;
     Index n;
     void operator()(const std::string& what, const R& x, const R& y, const Real64& size) const {
-        const R limit = R(R(factor<R>() * math::from_integer<R>(n)) *
+        const R limit = R(R(R(budget_factor) * math::from_integer<R>(n)) *
                           R(scalar_traits<R>::epsilon() * math::convert<R>(size)));
         const R off = math::abs(R(x - y));
         check(off <= limit, where + ": " + what + " is " + shown(x) + " instead of " + shown(y) +

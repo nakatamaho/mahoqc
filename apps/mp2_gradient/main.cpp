@@ -20,8 +20,8 @@ namespace {
 #include "../common/mp2_report.hpp"
 #include "../common/mp2_gradient_report.hpp"
 #include "../common/staged_files.hpp"
+#include "../common/density_files.hpp"
 #include "input.hpp"
-#include "report.hpp"
 // clang-format on
 
 struct Mp2GradientExtension {
@@ -63,25 +63,10 @@ struct Mp2GradientExtension {
         DensityParts density;
         density.frame = coefficient_frame(uhf, ctx.result.coefficients.columns());
         add_checks(density.checks, density.limits, run.checks);
-        DensityFiles<R> files(request, ctx.output);
-        if (request.run.max_order == 2) {
-            density.order_two = JsonValue::object();
-            app::mp2_order_two<R>(
-                point, run,
-                [&](posthf::Mp2Matrices kind, const rdm::DensityMatrix<R>& matrix,
-                    const posthf::Mp2OrderTwoValues<R>& values) {
-                    auto& record =
-                        density.order_two.add(kind == posthf::Mp2Matrices::relaxed ? "relaxed"
-                                                                                   : "unrelaxed",
-                                              JsonValue::object());
-                    record.add("energy", hartree(values.energy));
-                    record.add("target", hartree(values.target));
-                    record.add("whole_trace", io::quantity(values.whole_trace, dimensionless));
-                    add_checks(density.checks, density.limits, values.checks);
-                    files.stage_order_two(kind, matrix);
-                });
-        }
-        files.stage_order_one(point, run);
+        DensityFiles<R> files(request.density, ctx.output, "mp2");
+        if (request.run.max_order == 2)
+            app::mp2_order_two<R>(point, run, order_two_use(density, files));
+        files.stage_order_one(point, run.reference, run.densities.correction, run.response);
         density.side_cars = files.descriptions();
 
         // Every member is made before the first final name.
@@ -102,7 +87,7 @@ struct Mp2GradientExtension {
             warnings.assign(rohf_mp2_warnings.begin(), rohf_mp2_warnings.end());
         warnings.insert(warnings.end(), gradient.warnings.begin(), gradient.warnings.end());
         if (!rohf)
-            warnings.push_back(stability_warning(uhf));
+            warnings.push_back(stability_warning(ctx.options.method));
         warnings.insert(warnings.end(), run.response.warnings.begin(), run.response.warnings.end());
 
         // Last of the calculation, and before the driver writes any file.

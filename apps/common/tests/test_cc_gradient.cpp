@@ -143,7 +143,7 @@ template <RealScalar R> void corrected(const std::string& data) {
                 R raw = cc::residual<R>(space, backend, t).energy.total();
                 if (model == ccsd_t)
                     raw += cc::triples_derivative<R>(space, backend, t, cc::WeightStorage::averaged,
-                                                     Index{1} << 40, 0, R(64))
+                                                     Index{1} << 40, 0, R(cc::pass_limit_factor))
                                .correction;
                 return {raw, R(raw + cc::residual_term<R>(space, backend, t, lambda).energy)};
             };
@@ -308,8 +308,9 @@ void source(CheckShares<R>& shares) {
         const auto& space = run.reference.active.space;
         const cc::AoBackend<R> backend(run.reference.active.one_body.view(), p.problem.eri);
         const CcOrderTwoData<R>& kept = *run.order_two;
-        const auto triples = cc::triples_derivative<R>(
-            space, backend, kept.amplitudes, cc::WeightStorage::averaged, Index{1} << 40, 0, R(64));
+        const auto triples =
+            cc::triples_derivative<R>(space, backend, kept.amplitudes, cc::WeightStorage::averaged,
+                                      Index{1} << 40, 0, R(cc::pass_limit_factor));
         const auto residual = [&](const cc::Amplitudes<R>* given) -> R {
             const auto eta = cc::multiplier_residual<R>(space, backend, kept.amplitudes,
                                                         kept.multipliers, given);
@@ -334,12 +335,12 @@ void source(CheckShares<R>& shares) {
             cc::correlated_densities<R>(space, backend, kept.amplitudes, kept.multipliers,
                                         kept.blocks, nullptr, Index{1} << 40, 0),
             run.reference.full);
-        const posthf::Mp2DensityMatrices<R> matrices(run.reference.full, p.problem, p.reduction);
-        const std::vector<posthf::Mp2DensityCheck<R>> records = cc::check_order_one<R>(
-            run.reference.full, matrices, posthf::Mp2Matrices::unrelaxed, d.correction, d.theta,
-            {run.total - p.result.total, run.residual.energy, R(0),
-             cc::sum_of_magnitudes<R>(kept.amplitudes),
-             cc::sum_of_magnitudes<R>(kept.multipliers)});
+        const cc::CcDensityMatrices<R> matrices(run.reference, p.problem, p.reduction);
+        const std::vector<posthf::DensityCheck<R>> records =
+            matrices.check_one(posthf::DensityKind::unrelaxed, d.correction, d.theta,
+                               {run.total - p.result.total, run.residual.energy, R(0),
+                                cc::sum_of_magnitudes<R>(kept.amplitudes),
+                                cc::sum_of_magnitudes<R>(kept.multipliers), R(0)});
         check(!records.back().passed() && records.back().check == "energy_one",
               recipe.name + ": energy_one without the triples in the densities");
     }
@@ -480,7 +481,7 @@ void errors() {
     reject(run(all), "CCSD did not converge after 2 evaluations", not_converged);
     all.amplitudes.max_iterations = 100;
     reject(run(all), "summed over holes and over particles", numerical_failure);
-    all.pass_factor = R(64);
+    all.pass_factor = Options{}.pass_factor;
     reject(run(all), "CC multipliers did not converge", not_converged);
     all.multiplier_iterations = 100;
     reject(run(all), "Orbital response", not_converged);

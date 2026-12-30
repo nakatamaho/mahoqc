@@ -7,6 +7,7 @@
 #include "correlated_run.hpp"
 
 #include "mahoqc/cc/ao_backend.hpp"
+#include "mahoqc/cc/density_matrices.hpp"
 #include "mahoqc/cc/diagnostics.hpp"
 #include "mahoqc/cc/forbidden.hpp"
 #include "mahoqc/cc/gradient_checks.hpp"
@@ -36,7 +37,7 @@ template <RealScalar R> struct CcGradientOptions {
     Index multiplier_iterations = cc::MultiplierOptions<R>{}.max_iterations;
     R response_threshold = response_gradient::default_response_options<R>().threshold;
     Index response_iterations = response_gradient::default_response_options<R>().max_iterations;
-    R pass_factor = R(64); // of the limit for the two energies of the triples
+    R pass_factor = R(cc::pass_limit_factor); // of the limit for the two energies of the triples
     // 1, or 2 if the density matrices of order two follow: their phase is planned with the others,
     // and the run keeps what they need.
     Index max_order = 1;
@@ -55,7 +56,8 @@ template <RealScalar R> struct CcTriplesRecord {
 template <RealScalar R> struct CcOrderTwoData {
     cc::Amplitudes<R> amplitudes, multipliers;
     cc::ConnectedBlocks<R> blocks;
-    cc::TriplesWeights<R> weights; // full; empty for CCSD
+    cc::TriplesWeights<R> weights;                  // full; empty for CCSD
+    std::vector<linalg::Matrix<R>> triples_density; // D(T) over all orbitals; zero for CCSD
 };
 
 template <RealScalar R> struct CcGradientRun {
@@ -80,8 +82,8 @@ template <RealScalar R> struct CcGradientRun {
     response_gradient::RelaxedDensities<R> response;
     // The checks of the matrices of order one, all passed, in their order, and the occupations of
     // the unrelaxed and of the relaxed matrix.
-    std::vector<posthf::Mp2DensityCheck<R>> checks;
-    std::array<posthf::Mp2Occupations<R>, 2> occupations;
+    std::vector<posthf::DensityCheck<R>> checks;
+    std::array<posthf::Occupations<R>, 2> occupations;
     scf_gradient::CorrelatedGradient<R> gradient;
 
     // Only with max_order 2. No other member refers to it.
@@ -180,6 +182,18 @@ CcSolved<R> solve_cc(const cc::AoBackend<R>& backend, const cc::WorkingGroup<R>&
 }
 } // namespace detail
 
+// What the matrices of a run have to reproduce, without the sizes of the amplitudes.
+template <RealScalar R> cc::GradientEnergies<R> check_energies(const CcGradientRun<R>& run) {
+    cc::GradientEnergies<R> energies;
+    energies.correlation = run.correlation.total();
+    if (run.triples)
+        energies.correlation += run.triples->correction;
+    energies.amplitudes = run.residual.energy;
+    energies.orbitals = run.response.energy_correction;
+    energies.total = run.total;
+    return energies;
+}
+
 // E_raw, E_rc and the gradient of CCSD or CCSD(T). The gradient is evaluated as written and belongs
 // to E_rc.
 //
@@ -230,13 +244,14 @@ CcGradientRun<R> cc_gradient_run(
     const cc::AoBackend<R> backend(active.one_body.view(), given.integrals.eri);
     detail::CcSolved<R> solved = detail::solve_cc<R>(backend, group, given.method, options, run);
 
-    cc::GradientEnergies<R> energies;
-    energies.correlation = run.correlation.total();
-    if (run.triples)
-        energies.correlation += run.triples->correction;
-    energies.amplitudes = run.residual.energy;
-    energies.t_sizes = cc::sum_of_magnitudes<R>(solved.t);
-    energies.lambda_sizes = cc::sum_of_magnitudes<R>(solved.lambda);
+    const R t_sizes = cc::sum_of_magnitudes<R>(solved.t),
+            lambda_sizes = cc::sum_of_magnitudes<R>(solved.lambda);
+    const auto energies = [&]() -> cc::GradientEnergies<R> {
+        auto now = check_energies(run);
+        now.t_sizes = t_sizes;
+        now.lambda_sizes = lambda_sizes;
+        return now;
+    };
 
     // The plan has been compared: connected_blocks has no limit of its own.
     cc::ConnectedBlocks<R> blocks = cc::connected_blocks<R>(active.space, solved.t, solved.lambda);
@@ -245,34 +260,35 @@ CcGradientRun<R> cc_gradient_run(
                                     solved.triples ? &*solved.triples : nullptr, limit, 0),
         full);
     std::optional<cc::TriplesWeights<R>> weights;
-    if (solved.triples)
+    std::vector<linalg::Matrix<R>> triples_density;
+    if (solved.triples) {
         weights = std::move(solved.triples->weights);
+        if (options.max_order == 2)
+            triples_density = cc::over_all_orbitals<R>(solved.triples->density, full);
+    }
     solved.triples.reset();
 
-    const posthf::Mp2DensityMatrices<R> matrices(full, given.integrals, point.reduction);
-    const auto passed = [&](std::vector<posthf::Mp2DensityCheck<R>> checks) {
-        posthf::require_checks<R>(checks);
+    const cc::CcDensityMatrices<R> matrices(run.reference, given.integrals, point.reduction);
+    const auto passed = [&](std::vector<posthf::DensityCheck<R>> checks) {
+        posthf::require_checks<R>(checks, "CC");
         run.checks.insert(run.checks.end(), checks.begin(), checks.end());
     };
-    using enum posthf::Mp2Matrices;
-    passed(cc::check_order_one<R>(full, matrices, unrelaxed, densities.correction, densities.theta,
-                                  energies));
+    using enum posthf::DensityKind;
+    passed(matrices.check_one(unrelaxed, densities.correction, densities.theta, energies()));
     run.response = response_gradient::relaxed_densities<R>(
         response_view(full), response_view(densities), given.integrals, point.reduction,
         point.adaptation,
         {options.response_threshold, options.response_iterations, point.adaptation != nullptr,
          true});
-    energies.orbitals = run.response.energy_correction;
     run.corrected_energy = run.total + run.residual.energy + run.response.energy_correction;
     if (!math::is_finite(run.corrected_energy))
         throw Error(ErrorKind::numerical_failure, "CC gradient: nonfinite corrected energy");
-    passed(cc::check_order_one<R>(full, matrices, relaxed, run.response.relaxed, densities.theta,
-                                  energies));
+    passed(matrices.check_one(relaxed, run.response.relaxed, densities.theta, energies()));
     run.correction = std::move(densities.correction);
     densities.theta.clear();
     for (const auto kind : {unrelaxed, relaxed}) {
         const auto& d = kind == relaxed ? run.response.relaxed : run.correction;
-        posthf::Mp2Occupations<R>& found = run.occupations[kind == relaxed ? 1 : 0];
+        posthf::Occupations<R>& found = run.occupations[kind == relaxed ? 1 : 0];
         found = matrices.occupations(d);
         passed(matrices.check_occupations(kind, d, found));
     }
@@ -286,11 +302,54 @@ CcGradientRun<R> cc_gradient_run(
             return cc::PairWeights<R>(active.space, solved.t, solved.lambda, blocks,
                                       weights ? &*weights : nullptr, shells, limit);
         });
-    if (options.max_order == 2)
-        run.order_two.emplace(
-            CcOrderTwoData<R>{std::move(solved.t), std::move(solved.lambda), std::move(blocks),
-                              weights ? std::move(*weights) : cc::TriplesWeights<R>()});
+    if (options.max_order == 2) {
+        if (triples_density.empty())
+            for (const auto& d : run.correction)
+                triples_density.emplace_back(d.rows(), d.columns());
+        run.order_two.emplace(CcOrderTwoData<R>{
+            std::move(solved.t), std::move(solved.lambda), std::move(blocks),
+            weights ? std::move(*weights) : cc::TriplesWeights<R>(), std::move(triples_density)});
+    }
     return run;
+}
+
+// The matrices of order two after a run with max_order 2, whose member `order_two` it empties as
+// soon as the unrelaxed matrix is filled. One packed matrix exists. `use` gets the unrelaxed one
+// when its checks have passed, then the same object updated to the relaxed one. The limits of
+// `trace` and `energy_one` are those of the records of the run. A run without that member, thus a
+// second call too, averaged weights, a missing record, an empty `use` and parts that do not fit
+// together are an internal_error, after which the run is what it was.
+template <RealScalar R>
+void cc_order_two(
+    const CorrelatedPoint<R>& point, CcGradientRun<R>& run,
+    const std::type_identity_t<std::function<void(posthf::DensityKind, const rdm::DensityMatrix<R>&,
+                                                  const posthf::OrderTwoValues<R>&)>>& use) {
+    using enum posthf::DensityKind;
+    if (!run.order_two || !use)
+        throw Error(ErrorKind::internal_error,
+                    "CC gradient: no data for the matrices of order two, or no use for them");
+    const cc::CcDensityMatrices<R> matrices(run.reference, point.gradient.integrals,
+                                            point.reduction);
+    const cc::FrameCorrections<R> corrections{
+        matrices.rotate_density(run.correction), matrices.rotate_density(run.response.relaxed),
+        matrices.rotate_density(run.order_two->triples_density)};
+    const std::span<const posthf::DensityCheck<R>> passed(run.checks); // those of order one
+    const auto unrelaxed_limits = posthf::limits_of_order_one(passed, unrelaxed),
+               relaxed_limits = posthf::limits_of_order_one(passed, relaxed);
+    const CcOrderTwoData<R>& data = *run.order_two;
+    auto density = matrices.density_two(
+        corrections.unrelaxed, data.amplitudes, data.multipliers, data.blocks,
+        run.model == cc::GradientModel::ccsd_t ? &data.weights : nullptr, run.plan.order_two);
+    run.order_two.reset();
+    const auto energies = check_energies(run);
+    const auto check = [&](posthf::DensityKind kind, const posthf::CheckLimits<R>& limits) {
+        const auto values = matrices.check_two(kind, density, corrections, limits, energies);
+        posthf::require_checks<R>(values.checks, "CC");
+        use(kind, density, values);
+    };
+    check(unrelaxed, unrelaxed_limits);
+    matrices.relax(density, corrections.unrelaxed, corrections.relaxed);
+    check(relaxed, relaxed_limits);
 }
 
 } // namespace mahoqc::app

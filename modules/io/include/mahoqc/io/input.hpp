@@ -133,8 +133,8 @@ struct RunSettings {
 // prefix to be set.
 //
 // `sections` names the optional top-level sections that the calling
-// executable owns and accepts (`optimization`, `frequencies`, `mp2`, `mp2_gradient`, `ci`, `cc`;
-// any other name is internal_error); without them these keys are unknown. An accepted
+// executable owns and accepts (`optimization`, `frequencies`, `mp2`, `mp2_gradient`, `ci`, `cc`,
+// `cc_gradient`; any other name is internal_error); without them these keys are unknown. An accepted
 // section must be an object and is echoed as given after `symmetry`.
 RunSettings read_run_settings(const JsonValue& document, const InputSource& source,
                               std::initializer_list<std::string_view> threshold_names = {},

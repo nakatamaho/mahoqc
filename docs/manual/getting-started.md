@@ -262,6 +262,14 @@ mahoqc-cc cc-input.json > cc-result.json
 jq '.results.cc | [.reference_energy.value, .ccsd.total.value, .triples.total.value]' cc-result.json
 ```
 
+[`mahoqc-cc-gradient`](mahoqc-cc-gradient.md) takes the same file and adds the nuclear gradient and, on request, density
+matrices of that energy (since M11):
+
+```bash
+mahoqc-cc-gradient cc-input.json > cc-gradient.json
+jq '.results.gradient.values, .warnings' cc-gradient.json
+```
+
 For normal modes, copy the [optimized water sample](../../samples/M000005/freq-rhf-water-sto3g/README.md)
 into its own directory and run there:
 

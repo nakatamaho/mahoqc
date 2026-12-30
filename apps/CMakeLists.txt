@@ -29,6 +29,7 @@ add_subdirectory(mp2)
 add_subdirectory(mp2_gradient)
 add_subdirectory(ci)
 add_subdirectory(cc)
+add_subdirectory(cc_gradient)
 add_subdirectory(fcidump)
 
 # `--version` of every executable registered above; the test compares this list with the
@@ -322,8 +323,11 @@ endif()
 # docs/verification/cc-gradients.md, "Part D". The differences of energies in every run use
 # binary128, those with 512 bits are long, a test for each component.
 set(cc_gradient_data ${CMAKE_BINARY_DIR}/${MAHOQC_BASIS_DATA_INSTALL_DIRECTORY})
-set(cc_gradient_targets test_cc_gradient)
+set(cc_gradient_targets test_cc_gradient test_cc_density_derivatives)
 add_executable(test_cc_gradient common/tests/test_cc_gradient.cpp)
+# The relaxed matrices of orders one and two as derivatives of the energy, in binary128
+# (docs/verification/cc-gradients.md, "Part E"), and the contract of cc_order_two in binary64.
+add_executable(test_cc_density_derivatives common/tests/test_cc_density_derivatives.cpp)
 if(MAHOQC_ENABLE_MPFR)
     add_executable(test_cc_gradient_slopes common/tests/test_cc_gradient_slopes.cpp)
     list(APPEND cc_gradient_targets test_cc_gradient_slopes)
@@ -356,6 +360,15 @@ foreach(mode IN LISTS modes)
     endif()
     add_test(NAME ${name} COMMAND test_cc_gradient ${cc_gradient_data} ${mode})
     set_tests_properties(${name} PROPERTIES LABELS "M11;cc;scf_gradient;apps")
+endforeach()
+set(modes contract)
+if(MAHOQC_ENABLE_BINARY128)
+    list(APPEND modes rhf uhf rohf)
+endif()
+foreach(mode IN LISTS modes)
+    add_test(NAME cc-density-derivatives-${mode}
+        COMMAND test_cc_density_derivatives ${cc_gradient_data} ${mode})
+    set_tests_properties(cc-density-derivatives-${mode} PROPERTIES LABELS "M11;cc;scf_gradient;apps")
 endforeach()
 if(MAHOQC_ENABLE_MPFR AND MAHOQC_ENABLE_LONG_TESTS)
     foreach(system IN ITEMS water water-core nh2-uhf nh2-uhf-core nh2-rohf nh2-rohf-core)

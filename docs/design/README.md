@@ -50,4 +50,4 @@ mathematics in [`../formulation/`](../formulation/README.md).
   `mahoqc-cc` (M9; documents accepted by the owner on 2026-12-24; implemented, reviewed and judged, parts A to G and two later changes; closed on 2026-12-26).
 - [`cc-gradients.md`](cc-gradients.md): multipliers, densities, derivative of the triples, response, memory plan and
   interfaces for CCSD and CCSD(T) gradients, `mahoqc-cc-gradient`, and both models in `mahoqc-optimize` and
-  `mahoqc-frequencies` (M11, part A, reviewed, judged and accepted by the owner on 2026-12-30; parts B and C implemented, reviewed, judged and accepted by the owner on 2026-12-30; part D implemented, reviewed and judged, acceptance by the owner open).
+  `mahoqc-frequencies` (M11, part A, reviewed, judged and accepted by the owner on 2026-12-30; parts B and C implemented, reviewed, judged and accepted by the owner on 2026-12-30; part D likewise; part E implemented, reviewed and judged, acceptance by the owner open).

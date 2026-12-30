@@ -33,6 +33,12 @@ template <RealScalar R> R mp2_gradient_noise(const R& orbital_gradient, const R&
     return R(2) * scf_part + R(scf_gradient::covariance_response) * response_part;
 }
 
+// c_t and c_lambda of the same noise with coupled cluster, whose first-order errors in the
+// residuals tau_r and tau_lambda of the amplitudes and of the multipliers are added: 1 per bohr
+// each, by decision of the owner of 2026-12-30 (docs/design/cc-gradients.md, "Noise of the
+// gradient").
+inline constexpr int amplitude_noise = 1, multiplier_noise = 1;
+
 // What is kept of every evaluation. Energies and residuals in hartree.
 template <RealScalar R> struct Mp2PathRow {
     Index number;

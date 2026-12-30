@@ -2,13 +2,10 @@
 #define MAHOQC_CC_GRADIENT_CHECKS_HPP
 
 // What a gradient run tests and sums beside its phases. See docs/design/cc-gradients.md,
-// "Common run", "Energies" and "Checks".
+// "Common run", "Energies" and "Checks"; the checks themselves are in density_matrices.hpp.
 
 #include "mahoqc/cc/densities.hpp"
 #include "mahoqc/cc/gradient_plan.hpp"
-#include "mahoqc/posthf/density_matrices.hpp"
-
-#include <span>
 
 namespace mahoqc::cc {
 
@@ -35,24 +32,6 @@ ResidualTerm<Real> residual_term(const ReferenceSpace<Real>& space,
 
 // The sum of |t| over the unique spin-orbital amplitudes, the same number in both forms.
 template <RealScalar Real> Real sum_of_magnitudes(const Amplitudes<Real>& t);
-
-// What the matrices of order one have to reproduce, hartree.
-template <RealScalar Real> struct GradientEnergies {
-    Real correlation{};             // E_raw - E_ref
-    Real amplitudes{};              // <lambda, Omega>
-    Real orbitals{};                // of the response; read for the relaxed matrix
-    Real t_sizes{}, lambda_sizes{}; // sum_of_magnitudes of both
-};
-
-// The records `trace` and `energy_one` of the design for D(0), or for the relaxed D, both over
-// all orbitals of `reference`. `theta` is that of over_all_orbitals(). energy_one is CCG-EQ-062
-// and holds for any amplitudes and multipliers, so that it tells nothing about either. Matrices
-// of another reference are internal_error; a record that fails is returned like one that passes.
-template <RealScalar Real>
-std::vector<posthf::Mp2DensityCheck<Real>> check_order_one(
-    const posthf::SpinReference<Real>& reference, const posthf::Mp2DensityMatrices<Real>& matrices,
-    posthf::Mp2Matrices kind, std::span<const linalg::Matrix<Real>> density,
-    std::span<const linalg::Matrix<Real>> theta, const GradientEnergies<Real>& energies);
 
 } // namespace mahoqc::cc
 

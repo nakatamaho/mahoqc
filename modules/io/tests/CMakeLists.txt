@@ -83,7 +83,7 @@ add_test(NAME io-check-input-usage
          COMMAND ${CMAKE_COMMAND}
                  -DPROGRAM=$<TARGET_FILE:io_check_input>
                  -DEXPECTED_EXIT=2
-                 "-DEXPECTED_OUTPUT=^usage: io_check_input \\[--symmetry[|]--mp2[|]--ci[|]--cc[|]--mp2-gradient[|]--mp2-optimize[|]--mp2-frequencies\\] <input\\.json>\n$"
+                 "-DEXPECTED_OUTPUT=^usage: io_check_input \\[--symmetry[|]--mp2[|]--ci[|]--cc[|]--cc-gradient[|]--mp2-gradient[|]--mp2-optimize[|]--mp2-frequencies\\] <input\\.json>\n$"
                  -P ${mahoqc_io_expect_script})
 add_test(NAME io-check-input-usage-two-inputs
          COMMAND ${CMAKE_COMMAND}
@@ -91,7 +91,7 @@ add_test(NAME io-check-input-usage-two-inputs
                  -DARGUMENT_1=first.json
                  -DARGUMENT_2=second.json
                  -DEXPECTED_EXIT=2
-                 "-DEXPECTED_OUTPUT=^usage: io_check_input \\[--symmetry[|]--mp2[|]--ci[|]--cc[|]--mp2-gradient[|]--mp2-optimize[|]--mp2-frequencies\\] <input\\.json>\n$"
+                 "-DEXPECTED_OUTPUT=^usage: io_check_input \\[--symmetry[|]--mp2[|]--ci[|]--cc[|]--cc-gradient[|]--mp2-gradient[|]--mp2-optimize[|]--mp2-frequencies\\] <input\\.json>\n$"
                  -P ${mahoqc_io_expect_script})
 set_tests_properties(io-check-input-valid io-check-input-rejects io-check-input-usage
                      io-check-input-usage-two-inputs PROPERTIES LABELS "M0;io")
@@ -116,6 +116,26 @@ foreach(entry IN ITEMS
                      "-DEXPECTED_OUTPUT=${output}"
                      -P ${mahoqc_io_expect_script})
     set_tests_properties(io-check-input-cc-threshold-${name} PROPERTIES LABELS "M9;io")
+endforeach()
+foreach(entry IN ITEMS
+        "valid|--cc-gradient|cc-gradient|0|json: valid"
+        "for-cc|--cc|cc-gradient|1|json: invalid_input at cc_gradient: "
+        "correlation|--cc-gradient|mp2-correlation|1|json: invalid_input at mp2: ")
+    string(REPLACE "|" ";" entry "${entry}")
+    list(GET entry 0 name)
+    list(GET entry 1 mode)
+    list(GET entry 2 file)
+    list(GET entry 3 status)
+    list(GET entry 4 output)
+    add_test(NAME io-check-input-cc-gradient-${name}
+             COMMAND ${CMAKE_COMMAND}
+                     -DPROGRAM=$<TARGET_FILE:io_check_input>
+                     -DARGUMENT_1=${mode}
+                     -DARGUMENT_2=${PROJECT_SOURCE_DIR}/tests/fixtures/io-check-input/${file}.json
+                     -DEXPECTED_EXIT=${status}
+                     "-DEXPECTED_OUTPUT=${output}"
+                     -P ${mahoqc_io_expect_script})
+    set_tests_properties(io-check-input-cc-gradient-${name} PROPERTIES LABELS "M11;io")
 endforeach()
 foreach(entry IN ITEMS
         "gradient|--mp2-gradient|mp2-gradient|0|json: valid"

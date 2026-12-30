@@ -21,7 +21,7 @@ void turn_index(AmplitudeBlock<R>& block, std::size_t axis, linalg::ConstMatrixV
 // Gamma^{p sigma, q tau}_{r sigma, s tau} of MPG-EQ-016 for any places. Borrows its arguments.
 template <RealScalar R> class TwoParticleElements {
   public:
-    TwoParticleElements(const SpinReference<R>& reference, const Mp2FrameDensities<R>& d,
+    TwoParticleElements(const SpinReference<R>& reference, const FrameDensities<R>& d,
                         const Mp2FrameAmplitudes<R>& t);
     R operator()(std::size_t sigma, std::size_t tau, Index p, Index q, Index r, Index s) const;
 
@@ -29,7 +29,7 @@ template <RealScalar R> class TwoParticleElements {
     // t_pq^rs, zero if a place is none of the block.
     R amplitude(std::size_t sigma, std::size_t tau, Index p, Index q, Index r, Index s) const;
 
-    const Mp2FrameDensities<R>& d_;
+    const FrameDensities<R>& d_;
     const Mp2FrameAmplitudes<R>& t_;
     std::array<Index, 2> occupied_{};
     std::array<std::vector<Index>, 2> place_; // of an occupied orbital in the block, or -1
@@ -52,6 +52,21 @@ void subtract_exchange(R& sum, const std::array<Index, 2>& occupied, std::size_t
         sum -= d(sigma, p, s);
     if (p == s && p < occupied[sigma])
         sum -= d(sigma, q, r);
+}
+
+// The terms of MPG-EQ-016 without amplitudes.
+template <RealScalar R, class Element>
+R separable(const std::array<Index, 2>& occupied, std::size_t sigma, std::size_t tau, Index p,
+            Index q, Index r, Index s, const Element& d) {
+    const bool filled = p < occupied[sigma] && q < occupied[tau];
+    R sum(filled && p == r && q == s ? 1 : 0);
+    add_direct(sum, occupied, sigma, tau, p, q, r, s, d);
+    if (sigma == tau) {
+        if (filled && p == s && q == r)
+            sum -= R(1);
+        subtract_exchange(sum, occupied, sigma, p, q, r, s, d);
+    }
+    return sum;
 }
 
 // Any element of a matrix of order two from its packed blocks, k_alpha = 0, 1, 2: beta beta,

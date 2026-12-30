@@ -20,7 +20,7 @@ Technical choices, taken as recommended:
 | Energy along a path | The [corrected energy](../../formulation/gradients/coupled-cluster-gradients.md#ccg-eq-067) is compared, that of the model is reported |
 | Programs | New `mahoqc-cc-gradient`; `"ccsd"` and `"ccsd(t)"` for `method.correlation` in `mahoqc-optimize` and `mahoqc-frequencies`. `mahoqc-cc` does not change |
 | Symmetry, stability | No blocking by species, multipliers that symmetry forbids are measured; no stability test, and the output says so. No number of a run identifies the CC root |
-| Residuals | The same default for the amplitudes and the multipliers, that of M9, confirmed or changed after measurements. Not converged is an error without densities. Two further noise terms along a path, whose constants the owner decides with the numbers |
+| Residuals | The same default for the amplitudes and the multipliers, that of M9, confirmed or changed after measurements. Not converged is an error without densities. Two further noise terms along a path; the owner [decided](../../verification/cc-gradients.md#part-d-noise) their constants on 2026-12-30 with the numbers, 1 per bohr each |
 | Domain | Real orbitals, real perturbations that conserve the electrons of each spin; uniqueness for regular roots and a regular response only |
 | Triples and response for every reference | Full density blocks and the term with $f_{ai}$ for every reference; response with the commutator, $z$ added |
 | Outside comparison | No comparison of forces with another program, since M9 compared the energies; besides HO2 one published bond length, F2 |

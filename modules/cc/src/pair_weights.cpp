@@ -146,7 +146,8 @@ template <RealScalar Real> class PairWeights<Real>::Stream {
             const auto all = [&](Array& a, Index columns) {
                 return detail::kernel::matrix(a.data(), n, columns);
             };
-            detail::dress_orbitals<Real>(space, t1, all(dressed_x, o + v), all(dressed_y, o + v));
+            detail::dress_orbitals<Real>(space.occupied, space.virtuals, t1, all(dressed_x, o + v),
+                                         all(dressed_y, o + v));
             detail::kernel::add_product<Real>(plain, plain, Real(1), x_virtual(), l1,
                                               all(x_multipliers, o));
             detail::kernel::add_product<Real>(plain, transposed, Real(1), y_occupied(), l1,

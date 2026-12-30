@@ -23,8 +23,8 @@ decisions, and the [verification plan](../verification/cc.md).
 <a id="modules"></a>
 ## Modules and dependencies
 
-`cc` is in [layer 4](architecture.md) and may depend on `core`, `linalg`, `scf`, `symmetry` and `posthf` through public headers; it links what it uses, in part A `core` and `linalg` (clarified in implementation (M9 part A)), from part B also `scf`, for its data, `spin_fock` and the DIIS system, and `posthf`, for the measurements of a reference (clarified in implementation (M9 part B)), and from part D `symmetry`, for the species, and more of both: `scf::canonicalize` and the rank decision (clarified in implementation (M9 part D)). It does not
-depend on `ci` or `rdm`; the comparison with full CI is made by tests and by the regression harness. JSON, `io`, `system`, `basis`,
+`cc` is in [layer 4](architecture.md) and may depend on `core`, `linalg`, `scf`, `symmetry`, `posthf` and, since M11 part E, `rdm` through public headers; it links what it uses, in part A `core` and `linalg` (clarified in implementation (M9 part A)), from part B also `scf`, for its data, `spin_fock` and the DIIS system, and `posthf`, for the measurements of a reference (clarified in implementation (M9 part B)), and from part D `symmetry`, for the species, and more of both: `scf::canonicalize` and the rank decision (clarified in implementation (M9 part D)). It does not
+depend on `ci`; `rdm` holds the [density matrices](cc-gradients.md#order-two) of M11. The comparison with full CI is made by tests and by the regression harness. JSON, `io`, `system`, `basis`,
 `integrals` and the SCF driver belong to the application, as for M6.
 
 Three pieces of existing private code are needed again. They contain refusals, messages and input paths of MP2 or private types of the SCF, so publishing them is an
@@ -667,7 +667,7 @@ No system calls beyond those already in `core` and `io`. Sizes and counts are `I
 
 | Subject | Where |
 | --- | --- |
-| Lambda equations, density matrices, gradients | [M11](cc-gradients.md), design proposed, reviewed and judged on 2026-12-30. `mahoqc-cc` and the interfaces above do not change; the backend gets two more [operations](cc-gradients.md#backend) |
+| Lambda equations, density matrices, gradients | [M11](cc-gradients.md), parts A to D accepted by the owner on 2026-12-30, part E implemented. `mahoqc-cc` and the interfaces above do not change; the backend gets two more [operations](cc-gradients.md#backend) |
 | Amplitude files | Not planned |
 | Density fitting, other backends | their milestones |
 | Symmetry-blocked amplitudes | not planned |
