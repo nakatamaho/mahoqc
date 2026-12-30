@@ -1126,6 +1126,17 @@ No sentence, table, listing or pseudocode was copied from a paper. No source, do
 <a id="m11-review-a-provenance"></a>
 **2026-12-30, review and judgement of part A.** Pi, GPT 6.3 Astra, reviewed all documents, the verifier and the exact programs with calculations of its own; it compared the statements on papers with the earlier reading records and opened no paper. Pi, Claude Opus 5.6, judged the twelve findings in a further session, checked each, and made the [changes](../verification/cc-gradients.md#review-a), among them the turn of the triples weights in the stream and the limit of the two passes, which come from no source. No paper and no source of another quantum chemistry program was opened, none was run. No human has reviewed part A.
 
+## Gausslet line (G6)
+
+| Topic | Literature | Notes | Derivation | Formulation | Symbolic checks | Design | Implementation | Tests | Verification | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| CCSD of an active space and the energy outside of it: residual on the sites, second order in the residual, ratio to the second-order energy, shares | [M9](../formulation/cc/cc.md) and G5; own derivation | [G6](../notes/gausslet/g6-gausslet-cc-notes.md) | [`GCL-EQ-101`](../derivations/gausslet/gausslet-cc.md#gcl-eq-101)–[`GCL-EQ-106`](../derivations/gausslet/gausslet-cc.md#gcl-eq-106) | [`GCL-EQ-001`](../formulation/gausslet/gausslet-cc.md#gcl-eq-001)–[`GCL-EQ-011`](../formulation/gausslet/gausslet-cc.md#gcl-eq-011) | planned in part A | [G6](../design/gausslet-cc.md) | – | – | [Plan](../verification/gausslet-cc.md) | Proposed |
+| Exact energies of two electrons | own derivation | [G6](../notes/gausslet/g6-gausslet-cc-notes.md#reference-pilot) | [`GCL-EQ-107`](../derivations/gausslet/gausslet-cc.md#gcl-eq-107)–[`GCL-EQ-109`](../derivations/gausslet/gausslet-cc.md#gcl-eq-109) | – (test code) | planned in part A | – | – | – | [Plan](../verification/gausslet-cc.md#oracles) | Proposed |
+
+2026-12-30, documents of G6, AI assistance: Pi, Claude Opus 5.6 (notes, derivations, formulation, design, plan, private pilot scripts on exports of `mahoqc-gausslet-scf`). Written from the MahoQC documents of M9 and G2 to G5 and elementary analysis. No paper on coupled cluster, on corrections for a finite basis or on two-electron reference energies was opened. That second-order energies are used elsewhere to correct coupled cluster, and that functions of the distance of the electrons are used for two-electron systems, is general knowledge of the model and named as such; formulas and programs were derived and written here. No other quantum chemistry program was consulted, copied, translated or requested from a tool; no known relevant prior exposure, except that the model may have met such code in its training.
+
+2026-12-30, review and correction: Pi, GPT 6.3 Astra, reviewed the documents with an own calculation of the residual from determinants and opened no paper and no source of another program. Pi, Claude Opus 5.6, [judged and corrected](../notes/gausslet/g6-gausslet-cc-notes.md#review) them with further private pilots, which are planning numbers and no evidence. `GCL-EQ-101` and `102` got a new content and `103` was removed before any commit; that number stays unused. No human has reviewed the documents.
+
 ## Gausslet line (G5)
 
 | Topic | Literature | Notes | Derivation | Formulation | Symbolic checks | Design | Implementation | Tests | Verification | Status |

@@ -1,0 +1,111 @@
+# G6 design: coupled cluster in `gausslet_cc`
+
+2026-12-30, accepted by the owner on 2026-12-30; reviewed once by AI and [corrected](../notes/gausslet/g6-gausslet-cc-notes.md#review), nothing implemented. It follows the [decisions of the owner](../notes/gausslet/g6-gausslet-cc-notes.md#owner-questions). AI assistance: Pi, Claude Opus 5.6; review by Pi, GPT 6.3 Astra. [Notes with the pilot](../notes/gausslet/g6-gausslet-cc-notes.md),
+[formulation](../formulation/gausslet/gausslet-cc.md),
+[derivations](../derivations/gausslet/gausslet-cc.md),
+[verification plan](../verification/gausslet-cc.md). It uses [`cc`](cc.md) and [`gausslet_mp2`](gausslet-mp2.md) through their public headers.
+
+<a id="module"></a>
+## Modules and programs
+
+| Place | Content | Part |
+| --- | --- | --- |
+| `modules/gausslet_cc/`, **layer 4**, library | CCSD of the active space by `cc`; residual in the whole basis, its step, the ratio, the singles outside. Depends on `core`, `linalg`, `cc`, `gausslet`, `gausslet_product`, `gausslet_scf`, `gausslet_mp2` | A |
+| `apps/gausslet_cc/`, the program `mahoqc-gausslet-cc` | reads an output document of `mahoqc-gausslet-mp2` with its active space, and the export behind it | B |
+| Tests, reference programs | dense program for small sets; CCSD of the whole basis by reflections; two electrons by own programs | A, C |
+
+<a id="reuse"></a>
+## What is taken over, and what is not changed
+
+| Part | Use |
+| --- | --- |
+| `cc::solve`, `cc::solve_with_triples`, `AoBackend` | **Unchanged.** The active orbitals are the AO functions: $n=m=n_o+M_{\rm act}$, $S=1$, the one-body operator is $h^{\mathcal X}$, the tensor $(pq\vert rs)^{\mathcal X}$ unpacked. `ReferenceSpace` is a public structure of plain data; the module fills it itself: one spin, unit columns for the orbitals, $f=C^{\mathsf T}FC$ over occupied and active orbitals, levels, frozen density zero, $E_{\rm d}$, the gap limit of [M6](mp2.md#gates). `solve_with_triples` wants the public `ScfReference` around it: the same space, $h^{\mathcal X}$, both spins with these levels, all occupied orbitals active, no labels, and an empty `WorkingGroup`, as without symmetry. Its precondition speaks of the group given to `make_reference`; here none was called, and an empty group is what it would have got. The test against `make_reference` covers this use. So no small Hartree–Fock problem is solved again and the determinant stays that of G4 |
+| `cc::make_reference` with `scf::solve` | in a **test** only: the second way to the same energy |
+| `gausslet_mp2`: reference, virtual space, cuts, $e_k$, signs, traces | used. The step of [`remainder.hpp`](../../modules/gausslet_mp2/include/mahoqc/gausslet_mp2/remainder.hpp) is private to its class and bound to the residual of the second-order energy. `apply_step` there takes the residual as an argument already, and `traces` is public. **Part A adds a thin public entry** for a given residual and two names for sets of signs. The path of G5 keeps its order, batches and sets 0 to 2. That is a change in a module of the gausslet line, not of the main line; that the outputs of `mahoqc-gausslet-mp2` stay equal in every bit is compared, not assumed |
+| [`gausslet_reference.hpp`](../../apps/common/gausslet_reference.hpp) | reader of the export and of the orbitals |
+
+**No code of the main line changes.** Not used: another `ContractionBackend` with the two-index interaction over all sites, which the [design of `cc`](cc.md#interface-contracts) prepares. It would need coefficient matrices with $N$ rows, which is fine, but also matrices $N\times N$ for its Fock operation and for each pair of the ladder: 130 GB each for LiH.
+
+<a id="interfaces"></a>
+## Order of work
+
+1. Read, check, plan the memory.
+2. Rebuild $X_{\rm act}$, the potentials $\mathcal V(c_k\circ x_a)$, $FX$ and the first-order amplitudes in the space with the functions of G5.
+3. Unpack the integrals and give up the packed ones; CCSD, on request with triples. Give up the tensor after step 4.
+4. $y_i$, $\mathcal V(c_k\circ y_i)$, $\tilde FX$, $\zeta^{ij}_b$; $B^{ij}$ from the arrays of the active space.
+5. $\varrho_i$; [conjugate gradients](#singles); $\Delta E_{\rm S}$.
+6. For each vector $z$: samples of $b,a$ for $\mathcal Q$ and for $\mathcal R$; $\theta$ of each from its own sums over a set of vectors of its own; $\hat f$, $\sigma_f$.
+7. $E_{\rm cc}$, $\sigma_{\rm cc}$, $\Lambda_{\rm cc}$.
+
+<a id="singles"></a>
+*Singles outside.* For each $i$ the equation $\Pi(F-\epsilon_i)\Pi\,d=\varrho_i$, conjugate gradients with the preconditioner $(T+s_0)^{-1}$ of G3:
+
+- $\varrho_i$ and every preconditioned vector are projected with $\Pi$, so all directions stay in the empty space. A right-hand side that is zero gives the energy zero without an iteration.
+- *End:* $\lVert r\rVert\le\eta\lVert\varrho_i\rVert$ with $\eta=\sqrt\epsilon$ of the scalar type. The energy $-2\varrho_i\cdot d$ is of second order in the remaining residual, so its error follows $\epsilon$. Then $r=\varrho_i-\Pi(F-\epsilon_i)d$ is **formed anew** and must be at most $2\eta\lVert\varrho_i\rVert$ plus the [rounding of one action](gausslet-rhf.md#rounding) of $F$ on $d$, which decides in binary32.
+- *Accuracy of the energy:* $2\sum_i\lVert r_i\rVert^2/(\epsilon_a^{\min}-\epsilon_i)$ with the lowest active level is printed as an estimate. It is no bound, because the lowest level of the whole space may be lower. Above $10^{-6}$ hartree it is a failure.
+- *Failure,* always `numerical_failure` without an energy: $p\cdot\Pi(F-\epsilon_i)p\le0$ for a direction that is not zero, which means an empty level below an occupied one ([GMP-AS-001](../derivations/gausslet/gausslet-mp2.md#gmp-as-001)); a number that is not finite; the new residual too large; 500 iterations.
+- *Output:* iterations and new residual for each $i$. In the pilot the energy did not need more than 25 iterations; its end criterion was another one and is not taken over.
+
+*Signs.* Those of G5 with sets of their own (3 for $\theta$, 4 for the ratio), so that no vector is one of G5. For $\theta$ 8 vectors are fixed in the module.
+
+<a id="cost"></a>
+## Cost
+
+Actions of $\mathcal V$, $n_\tau=11$:
+
+| Step | Actions | LiH, $M_{\rm act}=100$ |
+| --- | --- | --- |
+| Integrals, in G5 already | $\frac12m(m+1)$ | 5253 |
+| $\zeta$, singles | $2n_oM_{\rm act}+n_o^2M_{\rm act}+O(n_o^2)$, and some 30 iterations for each $i$ with $n_o+1$ actions | 1000 |
+| One vector of the ratio | $(n_\tau+1)(n_o+M_{\rm act})+(n_\tau+1)n_o+2n_o^3$ | 1260 |
+| $8+16$ vectors | | 30000 |
+
+*Time*, from these counts and the [measured times of G3](../notes/gausslet/g3-gausslet-rhf-notes.md#sizes) for one action on one thread: one vector 0.7 minutes for He, 1.1 H2, 1.3 Be, 2.1 LiH, so 17, 26, 31 and 51 minutes for $8+16$ vectors with $M_{\rm act}=100$. With the settings of the [plan](../verification/gausslet-cc.md#long): H2 43 minutes for $8+32$ vectors, Be 46 with 150 orbitals. The module is serial, as in G5. The vectors are independent; if LiH is too slow, threads over the vectors are the first thing to add, with sums in a fixed order.
+
+*Memory.* The unpacked tensor of `cc` has $m^4$ numbers: 0.87 GB for $m=102$, 4.3 GB for 152, 13.3 GB for 202, 33 GB for 252 in binary64, twice that in binary128. The packed array beside it has an eighth of that, 0.1, 0.5 and 1.7 GB; both exist while it is unpacked, so 200 orbitals need about 15 GB and what `cc` plans, more than the default of the program. The rest is small: the CCSD plan for $n=100$, $o=10$ is [0.12 GB](cc.md#memory), and the step needs $M_{\rm act}$ potentials and $n_o^2M_{\rm act}$ vectors $\zeta$ of $N$ numbers, 0.5 GB for LiH.
+*Time of `cc`*, four electrons, each iteration: $3m^4$ multiply–adds for the ladder and $12m^4$ for the first quarters of the [blocks](cc.md#ao-backend), the later ones on top; the pilot needed 11 s for a whole Be with 100 orbitals in NumPy. The back end of `cc` was not timed with 200; part C does it once. So the **tensor and the integrals limit the active space, not the coupled cluster**: $M_{\rm act}\le200$ is practical, 100 is what is needed, 150 for Be.
+
+<a id="program"></a>
+## Program
+
+Input version 2 with `system`, `numerics`, `output` and the section `gausslet_cc`:
+
+| Key | Type, default | Meaning |
+| --- | --- | --- |
+| `gausslet_cc.space` | string, required | output document of `mahoqc-gausslet-mp2` with an active space **and its integrals**; relative to the directory of the input, or absolute. Its files are looked for beside it. The export is found from the key `gausslet_mp2.reference` in its echoed input, relative to the directory of **that document**; a run of G5 that wrote its output into another directory needs an absolute path there. The digests decide whether it is the right file |
+| `gausslet_cc.model` | `ccsd` or `ccsd(t)`; `ccsd` | triples in the active space only |
+| `gausslet_cc.random_vectors`, `gausslet_cc.seed` | 16 and 1 | $n_f$, 8 to $2^{24}$; 0 leaves everything outside of the active space out, and the output says so |
+| `gausslet_cc.max_iterations`, `gausslet_cc.diis_size`, `gausslet_cc.memory_mib` | as in [`mahoqc-cc`](cc.md#executable-contract); 16384 | for 200 orbitals 24576 is set, and in `mahoqc-gausslet-mp2` 6144 |
+
+*A new program and no option of an existing one:* `mahoqc-cc` starts from atoms and Gaussian functions and belongs to the main line; `mahoqc-gausslet-mp2` would have to compute its random step again for every coupled-cluster run. A frozen core is refused, because $\mathcal Q$ is derived for all electrons.
+
+*Output:* `energy` (reference, `active_space`, `outside`, `singles_outside`, `correlation`, `total`, `kind`), `ratio` ($\hat f$, $\sigma_f$, both $\theta$, vectors, seed), `standard_deviation`, `left` ($\Lambda_{\rm cc}$), `triples` with the sentence that they belong to the active space, `solver`, `t1_diagnostic`, `not_estimated`, `memory`.
+
+*Taken from the document of G5:* $E^{(2)}_1$, $\sigma_z$, $E^{(2)}[X_{\rm act}]$. The last one is formed again and compared. The part outside then depends on two things that must not be mixed up:
+
+| Document of G5 | Active space | Result |
+| --- | --- | --- |
+| with a step | smaller than the empty space | as above |
+| `kind` = `space` because its first space is the whole empty space | smaller | $E^{(2)}$ is exact there: used with $\sigma_z=0$ and no $\Lambda_1$ |
+| the same | the whole empty space | $\mathcal Q=0$; no ratio, `outside` and `singles_outside` are 0, `kind` says that nothing is outside |
+| no step, by zero vectors | smaller | $E_{\rm act}$ alone, and the output says so |
+
+<a id="checks"></a>
+## Checks and refusals
+
+| Check | Consequence |
+| --- | --- |
+| Keys, files, digests, molecule, memory | `invalid_input` before the first action of $\mathcal V$ |
+| Active orbitals: orthonormal, orthogonal to the occupied ones; $h^{\mathcal X}$ and 8 integrals of each class formed anew | `numerical_failure` |
+| CCSD does not converge | `not_converged` |
+| Singles outside | [above](#singles) |
+| $X^{\mathsf T}\mathcal Q^{ij}X$ applied to one vector is rounding and the residual of CCSD | `numerical_failure` |
+| $b$, $a$ of the length for $\mathcal Q$ or for $\mathcal R$ not finite or not positive | `numerical_failure` |
+| $\bar q'$ less than five times its own standard deviation, or $\hat f\le0$: no usable quotient | `numerical_failure` |
+| $E^{(2)}_1-E^{(2)}[X_{\rm act}]>-3\sigma_z$: the remainder has the wrong sign or is lost in its noise | warning; the part outside is printed as not resolved |
+| $\Lambda_{\rm cc}$ above 0.2 mEh | warning |
+| $\mathcal T_1$ of [`CC-EQ-036`](../formulation/cc/cc.md#cc-eq-036) | reported, no limit |
+
+## Scalar types
+
+Every type on small sets. Full systems in binary64 only.

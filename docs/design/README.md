@@ -61,3 +61,4 @@ mathematics in [`../formulation/`](../formulation/README.md).
 - [`gausslet-executable.md`](gausslet-executable.md): `mahoqc-gausslet-scf`, the format of the exported
   Hamiltonian and the line data (G4, accepted; part A, line data and format, and part B, the program, implemented).
 - [`gausslet-mp2.md`](gausslet-mp2.md): second-order energy in the module `gausslet_mp2` and its program (G5; parts A and B, virtual space, energy in it, step in the whole basis and arrays of the active space, and part C, `mahoqc-gausslet-mp2` with the reader of its reference, implemented; the references and measurements of part D are test code).
+- [`gausslet-cc.md`](gausslet-cc.md): closed-shell CCSD of an active space by the module `cc`, and what the whole gausslet basis adds, in a module `gausslet_cc` with its program (G6, accepted, nothing implemented yet).

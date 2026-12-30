@@ -73,3 +73,5 @@ stay at this level.
   trial space, shares of the error (G3).
 - [`gausslet/gausslet-mp2.md`](gausslet/gausslet-mp2.md): second-order energy of the whole basis from a small virtual
   space and one step, active space, shares of the error (G5).
+- [`gausslet/gausslet-cc.md`](gausslet/gausslet-cc.md): CCSD of an active space and the energy outside of it from the residual in the whole
+  gausslet basis (G6).

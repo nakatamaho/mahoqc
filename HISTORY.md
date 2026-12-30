@@ -172,6 +172,8 @@ Owner decision of 2026-12-30: G5 is MP2 and G6 is coupled cluster. G5 started th
 and [part D](docs/verification/gausslet-mp2.md#part-d-record) (reference programs and measurements): with the stated settings the shares of the
 error of the second-order energy are met for He, H2, Be and LiH, for these four only. Commits `ecc6651`, `f254e14`, `5539c24` and `853e237`,
 regression cases `2c32883`, CI with its long checks at `c4bbfa4`. G5 [accepted](docs/verification/gausslet-mp2.md#exit-criteria) by the owner on 2026-12-30.
+G6 (coupled cluster) started the same day with [documents](docs/notes/gausslet/g6-gausslet-cc-notes.md)
+and [eight decisions](docs/notes/gausslet/g6-gausslet-cc-notes.md#owner-questions).
 
 ## Milestones
 
