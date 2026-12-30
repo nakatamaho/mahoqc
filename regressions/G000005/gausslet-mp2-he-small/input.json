@@ -1,0 +1,46 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {
+      "file": "../../molecules/he.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "gausslet_mp2": {
+    "reference": "../../G000004/gausslet-he-small/output.json",
+    "functions": [
+      {
+        "atom": 0,
+        "angular_momentum": 0,
+        "exponents": [
+          0.5,
+          2.5,
+          9
+        ]
+      },
+      {
+        "atom": 0,
+        "angular_momentum": 1,
+        "exponents": [
+          1,
+          4
+        ]
+      },
+      {
+        "atom": 0,
+        "angular_momentum": 2,
+        "exponents": [
+          2
+        ]
+      }
+    ],
+    "space": 10
+  },
+  "numerics": {
+    "scalar_type": "binary64"
+  }
+}
