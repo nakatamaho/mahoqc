@@ -63,3 +63,5 @@ stay at this level.
   two-index interaction in factored form (G2).
 - [`gausslet/gausslet-rhf.md`](gausslet/gausslet-rhf.md): closed-shell energy, Fock action, solution in a
   trial space, shares of the error (G3).
+- [`gausslet/gausslet-mp2.md`](gausslet/gausslet-mp2.md): second-order energy of the whole basis from a small virtual
+  space and one step, active space, shares of the error (G5).

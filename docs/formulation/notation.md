@@ -586,6 +586,14 @@ In the reference programs $u_a(r)$ is a radial function, $\xi>1$ and $-1<\eta<1$
 
 In addition to the notation of G1 to G3. $E_p$ is the energy of a whole calculation in a type of $p$ bits, $s_p$ its estimated rounding, the $s$ of the [allowance](../design/gausslet-rhf.md#allowance), and $c_p=2\|\mathcal R\|^2/\lambda_1$ the estimated error of its convergence; $c_{\mathbf ia}$ with a site stays a coefficient and $c_A$ a core size. $e=2^{1-p}$ is the spacing at one, as in M4. $b$ is the number of bits of the goal of the integrals.
 
+<a id="gausslet-mp2-notation"></a>
+## Second-order energy with gausslets (G5)
+
+In addition to the notation of G3. $i,j$ are active occupied orbitals and $a,b$ virtual ones, as in M6; bold $\mathbf i,\mathbf k,\mathbf f$ stay sites.
+$G^{ij}$ is the $N\times N$ matrix of the pair integrals $(i\,\cdot|j\,\cdot)$, no gausslet and no Fock contribution; $A:B$ is the sum of the products of all elements of two matrices. $t^{ij}$ is the first-order function of a pair in the whole empty space and $\tau^{ij}$ its matrix in a space $X$ of $M$ virtual functions; $\tau_k$ with one index is an exponent of the sum for the step, with the weight $\varpi_k$, and no node $\tau$ of the Coulomb sum. $\Lambda$ is S or T for the symmetric and the antisymmetric part of a matrix, $g_\Lambda$ is 1 or 3.
+$\mathcal A_{ij}$ is the operator of the pair equation, $\mathcal J^{ij}_\Lambda$ its functional, no Coulomb map. $\mathcal R^{ij}$ is the residual of a pair, with two upper indices, unlike the collection $\mathcal R$ of G3. $\mathcal P_{ij}$ is the approximate inverse, $\mathcal D^{ij}$ the step, $\theta$ its length, one for all pairs, $a,b$ its two traces over all pairs and spins, $s_{ij}$ and $s_0$ the shifts in $\mathcal P_{ij}$. $\hat{\mathcal R}^{ij},\hat{\mathcal D}^{ij},\hat\theta,\hat a,\hat b$ are the same for a second step, and $\mathcal L$, no Lagrangian here, is the lowering that it would bring, $\Lambda_1$ the magnitude judged from it. $z$ is a vector of random signs, $n_z$ their number, $n_\theta$ and $\hat n$ the numbers of others for $\theta$ and $\mathcal L$, $q_k$ the lowering from one vector, $\sigma_z$ the standard deviation of their mean and $\hat\sigma$ that of $\mathcal L$.
+$E^{(2)}$ belongs to the whole basis, $E^{(2)}[X]$ to a space, $E^{(2)}_1$ to the space with one step, $E^{(2)}_{\rm c}$ to complete integrals, $E^{(2)}_{\rm ref}$ to $1/r$ and the complete space, $\Delta E^{(2)}_{\rm d}$ is the share of the diagonal rule. $n_p$ is a natural occupation, $X_{\rm act}$ the active space with $M_{\rm act}$ functions, $\mathcal X$ the occupied orbitals and the active space together. $\mathsf Y$ carries coefficients to a finer set of sites. In the reference programs $\varepsilon_\ell$ is a term of the angular series, $P_i(r)$ a radial function, $\mathcal G^\ell$ a radial pair integral, $\varrho_0$ half the distance of the nuclei, $\mathcal Q_m$ the form of the Laplace operator, $\beta$ the moments of a product and $L$ the largest $\ell$.
+
 <a id="metric-notation"></a>
 ## Rounding errors in the overlap metric
 
@@ -785,6 +793,7 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 - 2026-12-26 (proposed): section [Second-order energy of an ROHF determinant](#m10-notation) for M10, part A0. No equation changes.
 
 - 2026-12-26: section [Product basis of gausslets](#product-gausslet-notation) for G2. No equation changes.
+- 2026-12-30: section [Second-order energy with gausslets](#gausslet-mp2-notation) for G5. No equation changes.
 - 2026-12-29: section [Executable and export](#gausslet-executable-notation) for G4. No equation changes.
 - 2026-12-28: section [Closed-shell Hartree–Fock with gausslets](#gausslet-rhf-notation) for G3. No equation changes.
 - 2026-12-29: in the sections on G1 to G3 the second axis label $\nu'$ (before: $\lambda$), the components $R_{A,\nu}$ (before: $R^{\nu}_A$), $P^\nu_{\rm c}$ (before: $\hat P^\nu$ for a computed array), $\zeta_{\rm start}$ (before: $\zeta$), $\mathcal R$ also where $r$ stood without an index; clearer meanings of $\Lambda_{ab}$, $\Phi_{ab}$ and $\delta_a$. No equation changes its meaning.

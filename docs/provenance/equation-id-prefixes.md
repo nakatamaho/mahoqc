@@ -45,6 +45,7 @@ equation numbers. The prefix meanings are centrally defined here.
 | `CGS` | Gaussian sum for the Coulomb kernel and its error bounds (G1) |
 | `GPB` | Product basis of mapped gausslets in three dimensions: one-body matrix, factored interaction, propagation of errors, measured error of the diagonal rule, two-center reference (G2) |
 | `GRH` | Closed-shell Hartree–Fock in the product basis of gausslets: energy, Fock action, trial space, error estimates, shares, and reference energies in separated coordinates (G3) |
+| `GMP` | Second-order Møller–Plesset energy in the product basis of gausslets: pair functional, virtual space, remainder of the whole space, traces from random signs, shares, reference energies (G5) |
 
 `MP2` is introduced for M6 (2026-12-17, proposed); see the
 [M6 notes](../notes/mp2/m6-mp2-notes.md). The second-order energy of an ROHF
