@@ -4,7 +4,7 @@ Verified at M10
 
 Solve closed-shell Hartree–Fock for a molecule in a basis of [gausslets](#gausslet-hartree-fock), functions on a grid that is fine at the nuclei, and write the [Hamiltonian](#export-of-the-hamiltonian) and the occupied orbitals to files for later programs.
 
-**Status.** Written in G4 parts B and C of the [gausslet line](../../ROADMAP.md#gausslet-line) by an AI agent (2026-12-30), accepted by the owner the same day, as G4 as a whole. The line above names the last closed milestone of the main line, as on all pages; this page belongs to G4.
+**Status.** Written in G4 parts B and C of the [gausslet line](../../ROADMAP.md#gausslet-line) by an AI agent (2026-12-30), accepted by the owner the same day, as G4 as a whole. The line above names the last closed milestone of the main line, as on all pages; this page belongs to G4 and was last verified at G5.
 
 The settings of the basis have been measured for four systems only: He, H2, Be and LiH. The program has **no defaults** for them and does not tell you how far its energy is from the limit of a complete basis; see [errors](#errors-of-the-energy).
 

@@ -37,8 +37,8 @@ Every executable prints its version with `--version`. The order of work is defin
 milestone started and finished.
 
 The `gausslet` branch carries the separate [Gausslet line](ROADMAP.md#gausslet-line), starting
-with G0, the uniform one-dimensional basis library. G0 to G4 are complete:
-[`mahoqc-gausslet-scf`](docs/manual/mahoqc-gausslet-scf.md) solves closed-shell Hartree–Fock in such a basis. G5, second-order energies, is in progress; [`mahoqc-gausslet-mp2`](docs/manual/mahoqc-gausslet-mp2.md) computes them, with [errors measured](docs/manual/mahoqc-gausslet-mp2.md#measured-errors) for He, H2, Be and LiH only.
+with G0, the uniform one-dimensional basis library. G0 to G5 are complete:
+[`mahoqc-gausslet-scf`](docs/manual/mahoqc-gausslet-scf.md) solves closed-shell Hartree–Fock in such a basis. [`mahoqc-gausslet-mp2`](docs/manual/mahoqc-gausslet-mp2.md) computes second-order energies in it, with [errors measured](docs/manual/mahoqc-gausslet-mp2.md#measured-errors) for He, H2, Be and LiH only.
 
 ## Design in brief
 

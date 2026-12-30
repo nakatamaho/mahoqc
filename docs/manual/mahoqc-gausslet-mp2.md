@@ -4,7 +4,7 @@ Verified at M10
 
 Compute the closed-shell second-order (MP2) energy in the basis of [gausslets](mahoqc-gausslet-scf.md#gausslet-hartree-fock) of a run of `mahoqc-gausslet-scf`, for the **whole** basis and without a list of its virtual orbitals, and write an [active space](#active-space) of natural orbitals with its integrals for later methods.
 
-**Status.** Written in G5 part C of the [gausslet line](../../ROADMAP.md#gausslet-line) by an AI agent (2026-12-30), reviewed once by AI, corrected and accepted by the owner the same day. The line above names the last closed milestone of the main line, as on all pages; the last closed milestone of the gausslet line is G4, and this page belongs to G5, which is in progress. The measured errors were added in part D the same day.
+**Status.** Written in G5 part C of the [gausslet line](../../ROADMAP.md#gausslet-line) by an AI agent (2026-12-30), reviewed once by AI, corrected and accepted by the owner the same day. The line above names the last closed milestone of the main line, as on all pages; the last closed milestone of the gausslet line is G5, to which this page belongs; it was last verified there. The measured errors were added in part D the same day.
 
 **The errors of these energies are [measured for four systems only](#measured-errors)**, He, H2, Be and LiH, each with one set of [settings](#measured-settings). For any other system, distance or setting nothing here says how far an energy is from the limit of a complete basis, and the program does not tell you.
 

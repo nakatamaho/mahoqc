@@ -1,6 +1,6 @@
 # Verification plan of G5: second-order energy with gausslets
 
-2026-12-30, accepted by the owner the same day; reviewed once by AI and corrected. [Part A](#part-a-record) is implemented, reviewed once by AI, corrected and accepted by the owner. [Part B](#part-b-record) is implemented, reviewed once by AI, corrected and accepted by the owner. [Part C](#part-c-record) is implemented, reviewed once by AI, corrected and accepted by the owner, with the plan of the memory for a cut by the occupation and with `other_solutions` in `not_estimated`. [Part D](#part-d-record) has its programs, settings and small cases, reviewed once by AI and corrected; its [long runs](#part-d-results) were made once and judged: every row is met. Open for the closure: the [last rows of the criteria](#exit-criteria). AI assistance: Pi, Claude Opus 5.6; reviews by Pi, GPT 6.3 Astra. It follows the [nine decisions](../notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions). [Notes with the pilot](../notes/gausslet/g5-gausslet-mp2-notes.md),
+2026-12-30, accepted by the owner the same day; reviewed once by AI and corrected. [Part A](#part-a-record) is implemented, reviewed once by AI, corrected and accepted by the owner. [Part B](#part-b-record) is implemented, reviewed once by AI, corrected and accepted by the owner. [Part C](#part-c-record) is implemented, reviewed once by AI, corrected and accepted by the owner, with the plan of the memory for a cut by the occupation and with `other_solutions` in `not_estimated`. [Part D](#part-d-record) has its programs, settings and small cases, reviewed once by AI and corrected; its [long runs](#part-d-results) were made once and judged: every row is met. The owner accepted G5 on 2026-12-30 ([exit criteria](#exit-criteria)). AI assistance: Pi, Claude Opus 5.6; reviews by Pi, GPT 6.3 Astra. It follows the [nine decisions](../notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions). [Notes with the pilot](../notes/gausslet/g5-gausslet-mp2-notes.md),
 [formulation](../formulation/gausslet/gausslet-mp2.md),
 [derivations](../derivations/gausslet/gausslet-mp2.md),
 [design](../design/gausslet-mp2.md). The rules of the [gausslet line](../notes/gausslet/g3-gausslet-rhf-notes.md#decisions-qa) for reviews, long runs and mutations hold.
@@ -549,7 +549,7 @@ The longest runs, side by side with others; the program uses one thread, the blo
 LiH at 0.28 kept 250 functions as asked; at 0.35 it kept 249, because the 250th and the 251st occupation are equal and such a set is not divided.
 
 <a id="thread-correction"></a>
-**Correction of two test programs**, 2026-12-30, by the orchestrating agent, Claude Code with Claude Opus 5.6. The CI run of part C failed in four tests of [G4](gausslet-executable.md#part-b-correction), `gausslet-scf-program-24-two-centers`, `-24-two-orbitals`, `-53-two-centers` and `-53-two-orbitals`. The program uses one BLAS thread by default, but the comparison program [`test_output.cpp`](../../apps/gausslet_scf/tests/test_output.cpp) called the modules with the number of the environment, and the bits of a sum depend on it. The failure was reproduced with `OPENBLAS_NUM_THREADS=4`. This program and [`test_space.cpp`](../../modules/gausslet_mp2/tests/test_space.cpp) of G5 now set one thread; after that 41 of 41 tests passed with 4 threads in the environment and with 1. It was a fault of the tests, no computed number was wrong, and neither library nor program changed. A new CI run is [open](#exit-criteria).
+**Correction of two test programs**, 2026-12-30, by the orchestrating agent, Claude Code with Claude Opus 5.6. The CI run of part C failed in four tests of [G4](gausslet-executable.md#part-b-correction), `gausslet-scf-program-24-two-centers`, `-24-two-orbitals`, `-53-two-centers` and `-53-two-orbitals`. The program uses one BLAS thread by default, but the comparison program [`test_output.cpp`](../../apps/gausslet_scf/tests/test_output.cpp) called the modules with the number of the environment, and the bits of a sum depend on it. The failure was reproduced with `OPENBLAS_NUM_THREADS=4`. This program and [`test_space.cpp`](../../modules/gausslet_mp2/tests/test_space.cpp) of G5 now set one thread; after that 41 of 41 tests passed with 4 threads in the environment and with 1. It was a fault of the tests, no computed number was wrong, and neither library nor program changed. The next CI run [passed](#exit-criteria).
 
 <a id="regressions"></a>
 ## Regressions, samples, manual
@@ -561,7 +561,7 @@ Samples: `gausslet-he-mp2`, `gausslet-lih-mp2`, both in coarse bases; the settin
 <a id="exit-criteria"></a>
 ## Exit criteria
 
-State of 2026-12-30. G5 is **not closed**.
+State of 2026-12-30. G5 is **closed**; the owner accepted it on 2026-12-30.
 
 | Criterion of the [ROADMAP](../../ROADMAP.md#exit-criteria) | For G5 | State |
 | --- | --- | --- |
@@ -570,13 +570,13 @@ State of 2026-12-30. G5 is **not closed**.
 | 3 | [design](../design/gausslet-mp2.md) | met |
 | 4 | module and program in every scalar type on small sets | met, records of [A](#part-a-record), [B](#part-b-record) and [C](#part-c-record) |
 | 5 | records of A to D here; every share judged as met, failed or unresolved; for each that is not met the [decision of the owner](../notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions) | met: [all shares met](#part-d-results), so no such decision is needed |
-| 6 | cases above and those of every earlier milestone | the five cases passed in [part C](#part-c-correction); **open:** all cases together, in the CI |
+| 6 | cases above and those of every earlier milestone | met: the five cases passed in [part C](#part-c-correction), all cases together in the CI |
 | 7 | [derivation map](../provenance/derivation-map.md) | met |
-| 8 | page of the program, whole manual read against the code | page complete with the measured errors; the examples of the whole manual ran in the [exit review](#exit-review); **open:** the marks of the pages at the closure |
-| *Also* | CI for each part | **open:** that of part C failed in [four tests](#thread-correction), corrected since; a run with the correction and part D |
-| | long checks at the closure | **open:** in the CI, and locally the long tests that it cannot run |
+| 8 | page of the program, whole manual read against the code | met: page complete with the measured errors; the examples of the whole manual ran in the [exit review](#exit-review) |
+| *Also* | CI for each part | met: that of part C failed in [four tests](#thread-correction); with the correction and part D, commit `c4bbfa4`, `checks` 1166 of 1166, `full` 1485 of 1485 and `full-release` 1690 of 1690 |
+| | long checks at the closure | met: same commit, `long` 188 of 188 and `long-mpfr` 97 of 97, started by hand; locally the 57 long tests of the programs and libraries of G4 and G5 for binary64, binary128 and MPFR |
 | | exit review | done, [corrected](#exit-review) |
-| | acceptance by the owner | parts A to D accepted; **open:** G5 as a whole |
+| | acceptance by the owner | parts A to D and G5 as a whole on 2026-12-30 |
 
 <a id="exit-review"></a>
 *Exit review*, 2026-12-30, read-only: Pi with GPT 6.3 astra; corrections and judgement by the orchestrating agent, Claude Code with Claude Opus 5.6. The review formed references, shares and checks of all four systems again from the output files with a script of its own: the same 39 outcomes. It ran the examples of the whole manual with the programs of the commit `69fe571`, without builds, whole suites and the calculations that a page calls long; the numbers agree with the text. *Corrected:* the words for what the shares of the diagonal rule and of basis and box contain (no number, limit or outcome changed), one rounded maximum, the labels in the manual, NumPy as a named package of the CI. *Not followed:* one BLAS thread for the older tests of equal bits, since they compare runs in the same environment and passed with 4 threads.
