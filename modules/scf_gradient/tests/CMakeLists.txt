@@ -53,6 +53,13 @@ foreach(target IN ITEMS test_correlated_gradient test_correlated_kernels)
         mahoqc::io mahoqc_warnings)
 endforeach()
 foreach(type IN LISTS contraction_types)
+    set(labels "M10;scf_gradient")
+    if(type STREQUAL "256") # long checks, the same with 512 bits are in every run
+        if(NOT MAHOQC_ENABLE_LONG_TESTS)
+            continue()
+        endif()
+        list(APPEND labels long)
+    endif()
     # In parts, for the time with sanitizers.
     set(parts 4)
     if(NOT type STREQUAL "binary")
@@ -63,11 +70,11 @@ foreach(type IN LISTS contraction_types)
         add_test(NAME correlated-gradient-fixture-${type}-${part} COMMAND test_correlated_gradient
             ${CMAKE_CURRENT_SOURCE_DIR}/data/correlated-gradient.json ${response_data}/response.json
             ${response_data}/rohf-response.json ${type} ${part} ${parts})
-        set_tests_properties(correlated-gradient-fixture-${type}-${part} PROPERTIES LABELS "M10;scf_gradient")
+        set_tests_properties(correlated-gradient-fixture-${type}-${part} PROPERTIES LABELS "${labels}")
     endforeach()
     foreach(mode IN ITEMS cartesian spherical reference inputs limits)
         add_test(NAME correlated-gradient-${mode}-${type} COMMAND test_correlated_kernels ${mode} ${type})
-        set_tests_properties(correlated-gradient-${mode}-${type} PROPERTIES LABELS "M10;scf_gradient")
+        set_tests_properties(correlated-gradient-${mode}-${type} PROPERTIES LABELS "${labels}")
     endforeach()
 endforeach()
 # The planned bytes of the contraction phase against the memory that is held, with the counting

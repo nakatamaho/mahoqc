@@ -106,7 +106,7 @@ starting copies. There are no new files, amplitudes or correlated densities.
 | `singles`, `alpha_singles`, `beta_singles` | **ROHF only**, after `opposite_spin`. Hartree: the contribution of single excitations and its two parts. The four members above contain doubles only; `correlation` and `total` contain the singles |
 | `alpha`, `beta` | Each contains `frozen` (ascending zero-based original occupied column IDs; for ROHF numbers of the semicanonical orbitals of the spin, **not** columns of the coefficient file), integer counts `active_occupied`, `active_virtual`, and hartree quantities `gap` (lowest virtual minus highest occupied before freezing) and `freeze_gap` (first active minus last frozen). Null gap where there is no such boundary. |
 | `canonical_defect` | Larger spin defect in the physical Fock eigenproblem, hartree. For ROHF the larger `reduction_defect` |
-| `reference_checks` | **ROHF only.** `spectrum`: `defect`, `scale`, `resolution` and `gate` of the gaps; `stationarity`: `scale`, `limit` and the norms `alpha_open_virtual`, `beta_closed_open`, `sum_closed_virtual` in `blocks` that vanish at an ROHF solution; `metric_defect` of the orbitals, `scf` and `semicanonical`; `fock_coupling`, the norm of the occupied–virtual Fock elements of each spin, which does not vanish for ROHF. Hartree, except for `metric_defect` |
+| `reference_checks` | **ROHF only.** `spectrum`: `defect`, `scale`, `resolution` and `gate` of the gaps; `stationarity`: `scale`, `limit` and the norms `alpha_open_virtual`, `beta_closed_open`, `sum_closed_virtual` in `blocks` that vanish at an ROHF solution; `metric_defect` of the orbitals, `scf` and `semicanonical`; `fock_coupling`, the norm of the occupied–virtual Fock elements of each spin, which need not vanish for ROHF. Hartree, except for `metric_defect` |
 | `semicanonical` | **ROHF only.** For `alpha` and `beta` the inline arrays `occupied_energies` (frozen ones included) and `virtual_energies` that stand in the denominators, `reduction_defect` and its limit `reduction_limit`, hartree |
 | `blocks` | Integer `candidates`, `forbidden`, `transformed` count distinct ordered spatial species tuples before masking, excluded and kept, including exchange, without repeats for spins or batches. `batch_width` counts first-hole columns and `peak_payload_bytes` is the planned peak in bytes. Both are zero without work. |
 
@@ -135,7 +135,7 @@ Exit 0 on success, 1 on [error](outputs.md#error-documents). The
 still apply. RHF and UHF have no new warnings. ROHF has two, always and with symmetry on or off:
 
 - "spin_squared is that of the reference determinant; the first-order wave function is in general not a spin eigenfunction";
-- "stability of the ROHF solution was not tested". With symmetry on the SCF adds its own warning about constrained solutions.
+- "stability of the ROHF solution was not tested". With symmetry on and a working group other than `C1` the SCF adds its own warning about constrained solutions.
 
 Common envelope validation rejects
 a non-object `mp2` as `invalid_input` at `mp2` before method selection.
@@ -205,8 +205,8 @@ DOI 10.1002/qua.560100802. See the [verification and source limits](../verificat
 ### Details
 
 **Which energy.** The literature calls it ROHF-MBPT(2) or RMP2: [Lauderdale et al. (1991)](../references/bibliography.md#lauderdale-1991) and [Knowles et al. (1991)](../references/bibliography.md#knowles-1991) define
-the same number. The zeroth-order operator is the physical Fock matrix of each spin without its occupied–virtual elements. These elements do not vanish at an ROHF solution and give single excitations.
-It is **not** the ROMP2 energy of [Amos et al. (1991)](../references/bibliography.md#amos-1991), whose operator is diagonal inside the closed, open and virtual orbitals separately, and partitions with Roothaan's operator give a third number. RMP2 does not mean closed-shell MP2 here.
+the same number for the same determinant, Hamiltonian and correlated spaces. The zeroth-order operator is the physical Fock matrix of each spin without its occupied–virtual elements. These elements need not vanish at an ROHF solution; where they do not, they can give single excitations.
+It is **not** the ROMP2 energy of [Amos et al. (1991)](../references/bibliography.md#amos-1991), whose operator is diagonal inside the closed, open and virtual orbitals separately; partitions with Roothaan's operator are a third definition. The energies are in general different. RMP2 does not mean closed-shell MP2 here.
 
 **Orbitals.** For each spin the program diagonalizes its Fock matrix inside the full occupied and inside the full virtual space. These *semicanonical* orbitals and energies enter the denominators; the coefficient file and `results.orbitals` stay those of the ROHF calculation.
 
@@ -220,7 +220,7 @@ All-electron energies do not depend on this order.
 - The correlation energy of the first CCSD iteration of `mahoqc-cc` (second row of its history) is in general **not** this energy: it also contains products of singles ([`MP2-EQ-119`](../derivations/mp2/mp2.md#mp2-eq-119)). Without singles the two agree.
 - The memory plan is that of UHF with the same functions, species, core and limit. ROHF saves nothing.
 
-**State and stability.** Automatic filling can end in another state than the wanted one; then give `symmetry.occupations`. For NH2 in the [sample](../../samples/M000010/mp2-nh2-rohf/README.md) it ends in ${}^2A_1$ and not in the ground state ${}^2B_1$. Check the Hartree–Fock energy.
+**State and stability.** Automatic filling can end in another state than the wanted one; then give `symmetry.occupations`. The [NH2 sample](../../samples/M000010/mp2-nh2-rohf/README.md) does so and gets the ground state ${}^2B_1$; without its `symmetry.occupations` the run ends in ${}^2A_1$. Check the Hartree–Fock energy.
 Neither the stability of the solution nor spin purity of the correlated function is certified. An open gap and a converged run do not show stability.
 
 ### Derivation

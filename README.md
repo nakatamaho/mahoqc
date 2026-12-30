@@ -30,7 +30,7 @@ see the [M7 examples](samples/M000007/README.md) and
 density matrices of orders 1 to 4, transition matrices and N-representability
 conditions (`ci.density`); see the [M8 examples](samples/M000008/README.md) and [verification record](docs/verification/rdm.md). [`mahoqc-cc`](docs/manual/mahoqc-cc.md)
 gives CCSD and CCSD(T) energies for RHF, UHF and ROHF references; see the [M9 examples](samples/M000009/README.md) and [verification record](docs/verification/cc.md).
-M10 ([MP2 gradients](ROADMAP.md#m10-parts)) is in progress: proposed documents and symbolic programs exist for all parts. Six parts are implemented, and of a seventh the programs: A0, the second-order energy of an ROHF determinant in [`mahoqc-mp2`](docs/manual/mahoqc-mp2.md#rohf-second-order-energy) ([examples](samples/M000010/README.md)), and, in the library only, A, the [unrelaxed densities](docs/design/mp2-gradients.md#densities), B, the [orbital response](docs/design/mp2-gradients.md#response) of RHF and UHF with its [linear solver](docs/design/linear-algebra.md#symmetric-solver), and B2, the [response of ROHF](docs/design/mp2-gradients.md#rohf-response). For part C, the gradient, the [code](docs/design/mp2-gradients.md#contraction) exists in the library and agrees with an [independent verifier](docs/verification/mp2-gradients.md#oracle-c) and with [differences of energies](docs/verification/mp2-gradients.md#part-c-step-2); it also agrees with [another program](docs/verification/mp2-gradients.md#part-d-step-3), and the owner [accepted](docs/verification/mp2-gradients.md#part-d-acceptance) it on 2026-12-29. For part D, the [density matrices](docs/design/mp2-gradients.md#density-matrices) of orders one and two, the library code exists and agrees with an [independent verifier](docs/verification/mp2-gradients.md#oracle-d) and with [derivatives of the energy](docs/verification/mp2-gradients.md#part-d-results); the program [`mahoqc-mp2-gradient`](docs/manual/mahoqc-mp2-gradient.md) gives gradient and matrices for RHF, UHF and ROHF at one geometry ([results of its tests](docs/verification/mp2-gradients.md#part-d-step-2)). For part E, optimization and frequencies with MP2, [`mahoqc-optimize`](docs/manual/mahoqc-optimize.md#optimization-with-mp2) and [`mahoqc-frequencies`](docs/manual/mahoqc-frequencies.md#frequencies-with-mp2) accept `method.correlation: "mp2"` ([results of the tests](docs/verification/mp2-gradients.md#part-e-step-2)); Hessians and optimized geometries agree with [energies of 512 bits and with another program](docs/verification/mp2-gradients.md#part-e-step-3); one additional condition on the numbers of that program is missed, an [exception accepted by the owner](docs/verification/mp2-gradients.md#part-e-step-3-decisions); the acceptance of optimization and frequencies with MP2 is open.
+M10 ([MP2 gradients](ROADMAP.md#m10-parts)) is in progress. All its parts are implemented, and the [whole suites](docs/verification/mp2-gradients.md#closure-run) pass; the CI with the long tests and the [acceptance by the owner](docs/verification/mp2-gradients.md#owner-acceptance) are open, but for the gradients, [accepted](docs/verification/mp2-gradients.md#part-d-acceptance) on 2026-12-29. [`mahoqc-mp2`](docs/manual/mahoqc-mp2.md#rohf-second-order-energy) gives the second-order energy of an ROHF determinant, [`mahoqc-mp2-gradient`](docs/manual/mahoqc-mp2-gradient.md) the gradient and density matrices of orders one and two for RHF, UHF and ROHF, and [`mahoqc-optimize`](docs/manual/mahoqc-optimize.md#optimization-with-mp2) and [`mahoqc-frequencies`](docs/manual/mahoqc-frequencies.md#frequencies-with-mp2) accept `method.correlation: "mp2"`; see the [M10 examples](samples/M000010/README.md) and [verification record](docs/verification/mp2-gradients.md), with its [limits](docs/verification/mp2-gradients.md#exit-criteria).
 Every executable prints its version with `--version`. The order of work is defined in
 [`ROADMAP.md`](ROADMAP.md), and [`HISTORY.md`](HISTORY.md) records when each
 milestone started and finished.
@@ -96,11 +96,13 @@ series, the extended symbolic verification of CI and CC, and the published
 ROHF second-order energy of Li3, carry the CTest label `long` and are registered only in a
 build configured with `-DMAHOQC_ENABLE_LONG_TESTS=ON` (default `OFF`), so the
 commands above stay fast. They are run before pushes and at milestone
-checkpoints, and weekly in CI
-([`docs/verification/README.md`](docs/verification/README.md#test-run-time)):
+checkpoints, and weekly in CI, but for those of the other scalar types, of which only the M10 tests
+with MPFR run there ([`docs/verification/README.md`](docs/verification/README.md#test-run-time)).
+With the default types:
 
 ```bash
 cmake -S . -B build/long -DMAHOQC_ENABLE_LONG_TESTS=ON
+cmake --build build/long
 ctest --test-dir build/long --output-on-failure -L long
 ```
 
@@ -162,8 +164,8 @@ LOCPATH="$HOME/.local/locale" tools/ci/run-ctest.sh --require repository-policy 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the default
 configuration and the full configuration in Debug with sanitizers and in Release,
 all with GCC. It runs for pull requests and, started
-by hand, when a part of a milestone is complete, not for every push to `main`. A
-separate job, run by hand and weekly, runs the long checks.
+by hand, when a part of a milestone is complete, not for every push to `main`.
+Two separate jobs, run by hand and weekly, run the long checks of the default types and those of M10 with MPFR.
 
 MahoQC is distributed under the [BSD-2-Clause license](LICENSE). The bundled
 AME2020 masses have separate [CC BY 3.0 attribution and terms](modules/system/data/isotopes/NOTICE.txt).

@@ -1,0 +1,19 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-mp2-gradient",
+  "speed": "fast",
+  "quantities": [],
+  "expected_errors": {
+    "binary64": {
+      "kind": "not_converged",
+      "location": null,
+      "message_contains": [
+        "Orbital response: the response equation did not converge after 1 steps"
+      ],
+      "justification": "One step cannot solve the response equation of this molecule. An unfinished response would give a wrong gradient."
+    }
+  }
+}

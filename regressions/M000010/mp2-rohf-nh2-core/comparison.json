@@ -15,7 +15,7 @@
           "binary64": 5e-07
         }
       },
-      "justification": "The published value beside it has six digits: half a unit of the last one, the least that an external comparison allows. The harness applies half a unit and 1e-9 hartree; the parts of the energy keep the narrow tolerance."
+      "justification": "The published value beside it has six decimal places: half a unit of the last one, the least that an external comparison allows. The harness applies half a unit and 1e-9 hartree; the parts of the energy keep the narrow tolerance."
     },
     {
       "path": "results.mp2.alpha_alpha",
@@ -103,7 +103,7 @@
           "binary64": 5e-07
         }
       },
-      "justification": "The published value beside it has six digits: half a unit of the last one, the least that an external comparison allows. The harness applies half a unit and 1e-9 hartree; the parts of the energy keep the narrow tolerance."
+      "justification": "The published value beside it has six decimal places: half a unit of the last one, the least that an external comparison allows. The harness applies half a unit and 1e-9 hartree; the parts of the energy keep the narrow tolerance."
     },
     {
       "path": "results.mp2.total",
@@ -114,7 +114,7 @@
           "binary64": 5e-07
         }
       },
-      "justification": "The published value beside it has six digits: half a unit of the last one, the least that an external comparison allows. The harness applies half a unit and 1e-9 hartree; the parts of the energy keep the narrow tolerance."
+      "justification": "No total is printed beside the two published values, the Hartree-Fock and the second-order energy with six decimal places each. The tolerance of either is taken for their sum too, a choice of this project; the parts of the energy keep the narrow tolerance."
     },
     {
       "path": "results.orthogonalization.retained_count",

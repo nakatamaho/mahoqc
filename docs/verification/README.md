@@ -46,8 +46,8 @@ subset of it there (the integral tests compare every 10th group,
 | [`scf.md`](scf.md) | Plan (M3): Hartree–Fock oracles, occupations, DIIS, restart replay, precision calibration and regressions; the metric step between M9 and M10 (2026-12-26) with its [closure run](scf.md#metric-closure); the [length of the DIIS history](scf.md#diis-history) (2026-12-28) |
 | [`symmetry.md`](symmetry.md) | Plan (M4): group certificates, projected geometry, AO actions, constrained SCF and black-box comparison |
 | [`gradients.md`](gradients.md) | M5 plan and records A–E: derivative-integral and gradient oracles, optimization and frequency checks, binary32 measurement, regressions, samples and bounded black-box comparisons |
-| [`mp2.md`](mp2.md) | M6: direct AO and determinant oracles, symmetry blocks, spin energies, regressions and external comparison; plan for ROHF (M10, part A0, proposed) and results of its [first](mp2.md#rohf-step-1-results) and [second step](mp2.md#rohf-step-2-results) |
-| [`mp2-gradients.md`](mp2-gradients.md) | Results of [part A](mp2-gradients.md#part-a-results) and of the responses of [part B](mp2-gradients.md#part-b-results) and [part B2](mp2-gradients.md#part-b2-results) with their [verifiers](mp2-gradients.md#oracle-b2) and reference values, the verifiers of [part C](mp2-gradients.md#oracle-c), [part D](mp2-gradients.md#oracle-d) and [part E](mp2-gradients.md#oracle-e), each written before the code, the results of the [first](mp2-gradients.md#part-c-results) and [second step of part C](mp2-gradients.md#part-c-step-2) and of the [first](mp2-gradients.md#part-d-results) and [second step of part D](mp2-gradients.md#part-d-step-2), the program, the [comparison of the gradients with another program](mp2-gradients.md#part-d-step-3), the [evaluator with a method](mp2-gradients.md#part-e-results) of part E and [both programs](mp2-gradients.md#part-e-step-2) with it, their [comparison with energies and another program](mp2-gradients.md#part-e-step-3), and plan (M10, parts A, B, B2, C, D and E, proposed): exact checks of the MP2 densities, of the orbital response for all three references, of the linear solver, of the contraction and of the density matrices, tests of `mahoqc-mp2-gradient`, optimization and frequencies with MP2, energy differences, black-box comparison of forces, independent verifier, budgets, calibrations, mutations |
+| [`mp2.md`](mp2.md) | M6: direct AO and determinant oracles, symmetry blocks, spin energies, regressions and external comparison; plan for ROHF (M10, part A0) and results of its [first](mp2.md#rohf-step-1-results) and [second step](mp2.md#rohf-step-2-results) |
+| [`mp2-gradients.md`](mp2-gradients.md) | MP2 gradients (M10, in progress): plans, exact checks, independent verifiers, budgets, mutations and results of parts [A](mp2-gradients.md#part-a-results), [B](mp2-gradients.md#part-b-results), [B2](mp2-gradients.md#part-b2-results), [C](mp2-gradients.md#part-c-results), [D](mp2-gradients.md#part-d-results), [E](mp2-gradients.md#part-e-results) and [F](mp2-gradients.md#part-f); comparisons with another program for [gradients](mp2-gradients.md#part-d-step-3) and [frequencies](mp2-gradients.md#part-e-step-3); [second reading of the sources](mp2-gradients.md#source-fidelity); [closure run](mp2-gradients.md#closure-run), [exit criteria](mp2-gradients.md#exit-criteria) and [what the owner accepts](mp2-gradients.md#owner-acceptance) |
 | [`ci.md`](ci.md) | Configuration interaction (M7): symbolic checks, independent determinant verifier, analytic cases, invariances, spin and angular-momentum checks, regressions, integral-file round trip and PySCF comparison |
 | [`rdm.md`](rdm.md) | Plan (M8, accepted by the owner on 2026-12-23) and results of parts A, B and C (all reviewed and judged on 2026-12-23) and D, E and F (reviewed and judged on 2026-12-24; M8 closed on 2026-12-24), with the calibration of all rounding checks: independent operator verifier, analytic cases, invariances, conditions, mutations, regressions and bounded PySCF comparison |
 | [`cc.md`](cc.md) | Plan (M9, accepted by the owner on 2026-12-24) and results; M9 closed on 2026-12-26: independent determinant verifier, exact cases, invariances, order test of the triples, mutations, published water and CH2 energies, regressions and bounded PySCF comparison; records of parts A to G, closure run and exit criteria |
@@ -82,6 +82,8 @@ Decision record: owner decision of 2026-12-09 on the test run time.
   On 2026-12-27 the owner accepted the same for the
   [closure run of the metric step](scf.md#metric-closure) after M9, again for
   that run only.
+  The [M10 closure run](mp2-gradients.md#closure-timing) has 41 tests above the target;
+  the exception for that run is open for the owner.
 - **Reference data.** Reference data are representative cases, not exhaustive
   grids: every case type of a verification plan is present, with a sample of
   the combinations where there are many, about 1 MB per module.
@@ -89,9 +91,12 @@ Decision record: owner decision of 2026-12-09 on the test run time.
   integral oracles, carry the CTest label `long` and are registered only in a
   build configured with `-DMAHOQC_ENABLE_LONG_TESTS=ON` (default `OFF`), so that
   a plain `ctest` does not run them. They are run before pushes and at
-  milestone checkpoints, with `ctest -L long` in such a build, and in CI by a
-  job that runs weekly and by hand
-  ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)).
+  milestone checkpoints, with `ctest -L long` in such a build, and in CI by two
+  jobs that run weekly and by hand
+  ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)). The two weekly jobs
+  cover the default-type long tests and the M10 MPFR long tests, not the other
+  wide-type long tests: these, 27 of M4 to M6, need `ctest -L long` in a local build
+  with all types ([last run](mp2-gradients.md#closure-long)).
 - **Hostile-environment runs.** The second run of a test (above) may compare
   a subset of its reference data.
 
@@ -121,4 +126,8 @@ the scalar type mpfr and run weekly in a CI job of their own, `long-mpfr`.
 Part D adds two to this job, the derivatives of the energy of NH2 (UHF) with respect to a one-
 and a two-electron operator ([`mp2-gradients.md`](mp2-gradients.md#part-d-operators)); the
 owner accepted both for this job on 2026-12-29. Part E adds eight
-([`mp2-gradients.md`](mp2-gradients.md#part-e-step-3-tests)), whose acceptance is open.
+([`mp2-gradients.md`](mp2-gradients.md#part-e-step-3-tests)), accepted by the owner on 2026-12-30.
+Part F [merges tests](mp2-gradients.md#part-f-time), and by decision of the owner on
+2026-12-30 46 selected tests of the MP2 gradients with 256 bits, whose twins with 512 bits stay in
+the default run, are long checks of this job too, run weekly and at milestone closure, for
+their number and not for their length.

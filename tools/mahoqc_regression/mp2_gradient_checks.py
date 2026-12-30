@@ -2,16 +2,18 @@
 point of an optimization or of frequencies with MP2 has too (mp2_path_checks.py).
 
 docs/design/regression-harness.md, "MP2 gradient checks", states what is checked within one output.
-`results.mp2` is checked by mp2_checks.py.
+`results.mp2` is checked by mp2_checks.py. Of a regression run `check_files` also reads the packed files.
 """
 
 from fractions import Fraction
 from math import comb
 
-from .cc_checks import SPINS, count, energy, members, real, root
+from .cc_checks import SPINS, count, energy, members, positive, real, root
+from .density_checks import norms_agree, packed_blocks
 from .documents import DocumentError, integer_value
-from .exact import NumberError, real_of_json
+from .exact import NumberError, parse_scalar_tag, real_of_json
 from .jsontext import JsonNumber
+from .quantities import QuantityError, read_quantity
 
 FILES = ('unrelaxed_mo', 'relaxed_mo', 'relaxed_ao', 'energy_weighted_ao', 'two_particle_unrelaxed',
          'two_particle_relaxed')
@@ -20,6 +22,8 @@ QUANTITIES = {'unrelaxed_mo': 'mp2_rdm1_unrelaxed', 'relaxed_mo': 'mp2_rdm1_rela
               'two_particle_relaxed': 'mp2_rdm2_relaxed'}
 HARTREE_FOCK = ('nuclear_repulsion', 'one_electron', 'two_electron', 'overlap', 'truncation')
 CORRELATION = ('one_electron', 'two_electron_separable', 'two_electron_nonseparable', 'overlap', 'truncation')
+# Where both files exist, their difference is compared too: a sign in one of them alone changes its norm.
+PAIRS = (('unrelaxed_mo', 'relaxed_mo'), ('two_particle_unrelaxed', 'two_particle_relaxed'))
 PHASES = ('energy', 'densities', 'contraction', 'order_two')
 NAMES = ('check', 'matrix', 'spin', 'removed_spin', 'part')
 IN_HARTREE = ('theta_trace', 'energy_one', 'energy_two')
@@ -394,3 +398,56 @@ def check_record(document, scalar, *, diagnosed=True):
         raise DocumentError([p.replace('CC: ', 'MP2 gradient: ', 1) for p in error.problems]) from None
     except (KeyError, IndexError, TypeError, ValueError, AttributeError, NumberError) as error:
         raise DocumentError([f'Invalid MP2 gradient results: {error!r}']) from None
+
+
+def packed_files(document, directory, scalar):
+    """The squared norm of every spin block of every packed file, by the name of the file, after the traces: those of
+    order one are the sums of the natural occupations, that of order two is the whole trace. Then, by the names of both,
+    those of relaxed minus unrelaxed, which refer to the same orbitals."""
+    density = document['results']['mp2_gradient']['density']
+    n = integer_value(density['frame']['orbitals'])
+    e, norms, elements = Fraction(2)**(1 - scalar.precision_bits), {}, {}
+    for name, node in density['side_cars'].items():
+        if name.endswith('_ao'):
+            continue  # over functions: compared element by element, if comparison.json names it
+        order, matrix = 1 if name.endswith('_mo') else 2, 'unrelaxed' if 'unrelaxed' in name else 'relaxed'
+        file = read_quantity(node, f'side_cars.{name}', directory, scalar, spin_blocks=True)
+        blocks = packed_blocks(file.values, order, n)
+        if order == 1:
+            lists = density['natural_occupations'][matrix]
+            sums = {k: sum(real(x, k, scalar) for x in v['values']) for k, v in lists.items()}
+            found = [(trace, sums[s] if s in sums else sums['spin_summed'] / 2)  # the block of beta is the first one
+                     for (_, trace), s in zip(blocks, reversed(SPINS), strict=True)]
+        else:  # every pair of spin orbitals stands for both of its orders
+            found = [(2 * sum(trace for _, trace in blocks), real_of_json(density['order_two'][matrix]['whole_trace']['value']))]
+        # A chain of additions over the diagonal, and the eigenvalues, as in the limits of the checks of the program.
+        width = 64 * n**order * e
+        for trace, stated in found:
+            require(abs(trace - stated) <= width * max(1, abs(stated)), f'{name}: a trace of the file is not that of the output')
+        norms[name], elements[name] = [norm for norm, _ in blocks], (file.values, order)
+    for pair in PAIRS:
+        if elements.keys() >= {*pair}:
+            (first, order), (second, _) = (elements[name] for name in pair)
+            change = [y - x for x, y in zip(first, second, strict=True)]
+            norms[pair] = [norm for norm, _ in packed_blocks(change, order, n)]
+    return norms
+
+
+def check_files(result, reference, reference_directory):
+    """A run against the archive of its type: the norm of each spin block, which does not depend on the choice of the
+    orbitals of a spin, also of the difference of two matrices. The checksums were compared with the files when these were read."""
+    try:
+        scalar = result.document['provenance']['scalar_type']
+        scalar = parse_scalar_tag(scalar['name'] if scalar['name'] != 'mpfr' else f"mpfr-{scalar['precision_bits'].text}")
+        new, old = (packed_files(d, directory, scalar) for d, directory in (
+            (result.document, result.side_car_directory), (reference, reference_directory)))
+        require(new.keys() == old.keys(), 'other packed files than in the archive')
+        # The tolerance of the natural occupations in the cases, regressions/M000010/README.md.
+        limit = 64 * positive(reference['thresholds']['mp2_response'], 'mp2_response', scalar)
+        for key in old:
+            # A difference has the errors of both matrices.
+            name, width = (f'{key[1]} minus {key[0]}', 2 * limit) if key in PAIRS else (key, limit)
+            for i, (x, y) in enumerate(zip(new[key], old[key], strict=True)):
+                require(norms_agree(x, y, width), f'{name}: the norm of spin block {i} differs from the archive')
+    except (OSError, KeyError, IndexError, TypeError, ValueError, AttributeError, NumberError, QuantityError) as error:
+        raise DocumentError([f'Invalid MP2 gradient regression data: {error!r}']) from None

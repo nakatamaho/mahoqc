@@ -1,0 +1,60 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {
+      "unit": "bohr",
+      "atoms": [
+        {
+          "element": "H",
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "element": "H",
+          "position": [
+            0,
+            0,
+            1.4
+          ]
+        }
+      ]
+    },
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "method": {
+    "name": "rhf",
+    "correlation": "mp2"
+  },
+  "basis": {
+    "name": "sto-3g"
+  },
+  "numerics": {
+    "scalar_type": "binary64",
+    "thresholds": {
+      "overlap_eigenvalue": "1e-7",
+      "energy_change": "1e-11",
+      "orbital_gradient": "1e-10",
+      "mp2_response": "1e-12",
+      "max_force": "1e-6",
+      "rms_force": "1e-6",
+      "max_displacement": "1e-5",
+      "rms_displacement": "1e-5"
+    }
+  },
+  "mp2": {
+    "frozen_core": 0
+  },
+  "mp2_gradient": {
+    "max_iterations": 100
+  },
+  "optimization": {
+    "max_iterations": 50
+  }
+}

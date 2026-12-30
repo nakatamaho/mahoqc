@@ -11,7 +11,7 @@ mahoqc-mp2 input.json > run.json
 
 In `run.json` read:
 
-- `results.mp2.singles` with its two parts: single excitations contribute, because the occupied–virtual elements of the spin Fock matrices do not vanish for ROHF. They are in `correlation` and `total`.
+- `results.mp2.singles` with its two parts: single excitations contribute, because the occupied–virtual elements of the spin Fock matrices need not vanish for ROHF and do not here. They are in `correlation` and `total`.
 - `results.mp2.reference_checks.fock_coupling`: the norm of these elements for each spin.
 - `results.mp2.semicanonical`: the orbital energies of each spin in the denominators. They are not the `energies` of `results.orbitals`.
 - `warnings`: neither the spin of the first-order function nor the stability of the ROHF solution is guaranteed.

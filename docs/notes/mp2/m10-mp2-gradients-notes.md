@@ -38,7 +38,7 @@ quoted for [comparison](../../verification/mp2.md#rohf-published).
 | Source | Pages | For |
 | --- | --- | --- |
 | [Lauderdale et al. (1991)](../../references/bibliography.md#lauderdale-1991) | 21–23, (1)–(11) | Orders of the CC equations with $f_{\mathrm{ov}}\ne0$; (7), (8) the second order |
-| [Lauderdale et al. (1992)](../../references/bibliography.md#lauderdale-1992) | 6606–6610, (1)–(34); 6616, 6617, table XII | The same with components; energy of Li3 |
+| [Lauderdale et al. (1992)](../../references/bibliography.md#lauderdale-1992) | 6606–6610, (1)–(34); 6616, 6617, table XII | The same with components; energy of Li3. Table XIV has its harmonic frequencies |
 | [Knowles et al. (1991)](../../references/bibliography.md#knowles-1991) | 130–135, (1)–(16), tables 1–4 | Semicanonical spin orbitals and RMP2; energies of NH2 |
 | [Amos et al. (1991)](../../references/bibliography.md#amos-1991) | 259, 260, 263, (22)–(35) | ROMP2 and the description of a partition with Roothaan's operator |
 | [Gauss, Stanton and Bartlett (1992)](../../references/bibliography.md#gauss-1992) | 7825, (1)–(3) | The second-order equations for any orbitals inside the spaces |
@@ -53,7 +53,7 @@ Their lower-case labels are spin orbitals, our $I,J,A,B$; $D$ in the papers of L
 
 | Paper | MahoQC | Result |
 | --- | --- | --- |
-| Lauderdale et al. (1991), (3), (4) | [`MP2-EQ-113`](../../derivations/mp2/mp2.md#mp2-eq-113), [`MP2-EQ-009`](../../formulation/mp2/mp2.md#mp2-eq-009) | Same splitting: the whole blocks of $f$ inside the occupied and the virtual space are of order zero, $f_{\mathrm{ov}}$ of order one like the two-electron part |
+| Lauderdale et al. (1991), (3), (4), text before (7) | [`MP2-EQ-113`](../../derivations/mp2/mp2.md#mp2-eq-113), [`MP2-EQ-009`](../../formulation/mp2/mp2.md#mp2-eq-009) | Same splitting: the whole blocks of $f$ inside the occupied and the virtual space are of order zero, $f_{\mathrm{ov}}$ of order one like the two-electron part. This is what the text says and what (14), (15) of 1992 contain; the sums in (4) run over $i<j$ and $a<b$ and do not show the reverse terms |
 | (7a), (7b), (8) | [`MP2-EQ-010`](../../formulation/mp2/mp2.md#mp2-eq-010), [`MP2-EQ-011`](../../formulation/mp2/mp2.md#mp2-eq-011) | Same, as operators |
 | Lauderdale et al. (1992), (14), (15) | [`MP2-EQ-010`](../../formulation/mp2/mp2.md#mp2-eq-010) | Same after moving the diagonal part to the left |
 | (20), (21) | [`MP2-EQ-012`](../../formulation/mp2/mp2.md#mp2-eq-012) | Same |
@@ -61,12 +61,12 @@ Their lower-case labels are spin orbitals, our $I,J,A,B$; $D$ in the papers of L
 | Knowles et al., (6)–(9) | [`CC-EQ-026`](../../formulation/cc/cc.md#cc-eq-026) | Same three conditions; opposite closed–virtual blocks |
 | steps before (10), (10) | [`CC-EQ-027`](../../formulation/cc/cc.md#cc-eq-027) | Same orbitals |
 | (11)–(13) | [`MP2-EQ-009`](../../formulation/mp2/mp2.md#mp2-eq-009) | The operator of (12) is $f$ without its occupied–virtual blocks. Without normal order it differs by a constant only |
-| (15), (16) | [`MP2-EQ-012`](../../formulation/mp2/mp2.md#mp2-eq-012), [`MP2-EQ-013`](../../formulation/mp2/mp2.md#mp2-eq-013) | Same; positive denominators and an outer minus sign there |
+| (15), (16) | [`MP2-EQ-012`](../../formulation/mp2/mp2.md#mp2-eq-012), [`MP2-EQ-013`](../../formulation/mp2/mp2.md#mp2-eq-013) | Same; denominators virtual minus occupied there, positive for positive gaps, and an outer minus sign |
 | p. 134, origin of the uncorrelated core | [Frozen core](../../formulation/cc/cc.md#frozen-core) | Same order: first the step, then the core |
 | p. 134, all three integral sets from one | none | A saving in the transformation, not used |
 | Gauss, Stanton and Bartlett, (1)–(3) | [`MP2-EQ-010`](../../formulation/mp2/mp2.md#mp2-eq-010), [`MP2-EQ-011`](../../formulation/mp2/mp2.md#mp2-eq-011) | Same, with implied sums |
 | Amos et al., (26), (27), (30)–(35) | [`MP2-EQ-118`](../../derivations/mp2/mp2.md#mp2-eq-118) | **Another** operator: $f^{\sigma}$ is diagonalized inside the three classes. No single involves an open orbital there |
-| Amos et al., p. 263 | [`MP2-EQ-118`](../../derivations/mp2/mp2.md#mp2-eq-118) | Class blocks of Roothaan's operator, one set of orbitals for both spins: a third number |
+| Amos et al., p. 263 | [`MP2-EQ-118`](../../derivations/mp2/mp2.md#mp2-eq-118) | Class blocks of Roothaan's operator, one set of orbitals for both spins: a third definition, in general another number |
 
 That Lauderdale et al. and Knowles et al. define one energy, for the same determinant, Hamiltonian and frozen spaces, is a statement of [algebra](../../derivations/mp2/mp2.md#mp2-eq-117), not of the papers alone.
 The first paper of Lauderdale et al. mentions a choice with diagonal Fock elements only; what it gives depends on the orbitals inside the classes.
@@ -114,7 +114,7 @@ derivations of the [densities](../../derivations/mp2/mp2-densities.md), the [res
 | [Paige and Saunders (1975)](../../references/bibliography.md#paige-saunders-1975) | 618–626, 628 | Minimum residuals from the Lanczos recursion |
 | [Pople et al. (1979)](../../references/bibliography.md#pople-1979) | 230, 232–235, (24)–(27), (36)–(64) | First MP2 gradient, spin orbitals, one response equation for each coordinate |
 | [Handy and Schaefer (1984)](../../references/bibliography.md#handy-schaefer-1984) | 5031–5033, (1)–(10), (22)–(24) | One linear equation in place of one for each coordinate |
-| [Handy et al. (1985)](../../references/bibliography.md#handy-1985) | 152–154, (1)–(21) | Rotations inside the spaces need no response; closed shell |
+| [Handy et al. (1985)](../../references/bibliography.md#handy-1985) | 152–154, (1)–(21) | Rotations inside the spaces need no response if no orbital is frozen; closed shell |
 | [Rice et al. (1986)](../../references/bibliography.md#rice-1986) | 964, 965, (2.4)–(2.28) | Frozen orbitals: extra rotations fixed by the canonical condition |
 | [Salter et al. (1987)](../../references/bibliography.md#salter-1987) | 62, 63, 66, (1)–(7), (11) | The density identified; its blocks |
 | [Simandiras, Amos and Handy (1987)](../../references/bibliography.md#simandiras-1987) | 10, 11, (1)–(15) | Closed shell; two definitions of a property |
@@ -138,7 +138,7 @@ In these papers $i,j$ and $a,b$ are spin orbitals unless a closed shell is state
 | Salter et al., (11), $D_{ij}$, $D_{ab}$ | the same | Same, written with integrals and denominators |
 | Salter et al., (11), $I_{ij}$, $I_{ab}$, $I_{ai}$ | [`MPG-EQ-003`](../../formulation/mp2/mp2-densities.md#mpg-eq-003) | $I_{ij}=-\tfrac12\Theta_{ji}$, $I_{ab}=-\tfrac12\Theta_{ba}$, $I_{ai}=-\tfrac12\Theta_{ia}$. The denominators carry $i,k$ and $a,c$, so that the free index of the amplitude, our column, is their first one |
 | Frisch et al., first terms of (12)–(14) | the same | $-\tfrac12\Theta_{ij}$, $-\tfrac12\Theta_{ab}$, $-\tfrac12\Theta_{ia}$ before symmetrization: the amplitudes carry $j$ in (12) and $b$ in (13), so that the first two blocks are the transposes of those of Salter et al. The sign belongs to their energy-weighted density, which is opposite to that of MahoQC |
-| Handy et al., (12), (13); Simandiras et al., (3) | [`MPG-EQ-009`](../../formulation/mp2/mp2-densities.md#mpg-eq-009) | $t$ there is our $-\tilde t$, with positive denominators. $D^{(0)}_{bc}=2V_{bc}$ and $D^{(0)}_{jk}=-2V_{jk}$ |
+| Handy et al., (12), (13); Simandiras et al., (3) | [`MPG-EQ-009`](../../formulation/mp2/mp2-densities.md#mpg-eq-009) | $t$ there is our $-\tilde t$, with denominators virtual minus occupied. $D^{(0)}_{bc}=2V_{bc}$ and $D^{(0)}_{jk}=-2V_{jk}$ |
 | Handy et al., p. 153, after (8) | [`MPG-EQ-104`](../../derivations/mp2/mp2-densities.md#mpg-eq-104) | Same reason: the energy does not depend on these rotations, if nothing is frozen |
 | Jørgensen and Helgaker, (61), (62), (71)–(74) | [`MPG-EQ-002`](../../formulation/mp2/mp2-densities.md#mpg-eq-002), [`MPG-EQ-005`](../../formulation/mp2/mp2-densities.md#mpg-eq-005) | Their energy is written with orbital energies, so that all canonical conditions need multipliers. For a closed shell and $D^{(0)}$ summed over the spins, $2\zeta_{pp}=D^{(0)}_{pp}$; for two different levels of one space, virtual in (73) and occupied in (74), $\zeta_{pq}=D^{(0)}_{pq}$ with one multiplier for the pair. The latter are a difference of a generalized matrix over a difference of levels; by [`MPG-EQ-005`](../../formulation/mp2/mp2-densities.md#mpg-eq-005) this quotient is $D^{(0)}_{ij}$, whose own sum contains no such divisor and stays defined at equal levels, where the quotient is not |
 
@@ -150,7 +150,7 @@ The transpose of a block has no effect after contraction with the symmetric $S^x
 | Paper | MahoQC | Result |
 | --- | --- | --- |
 | Textbook, (4.2.84)–(4.2.87); Helgaker and Jørgensen, (16)–(20), (29), (34) | [`RSP-EQ-101`](../../derivations/gradients/orbital-response.md#rsp-eq-101), [`RSP-EQ-106`](../../derivations/gradients/orbital-response.md#rsp-eq-106) | The method: multipliers for the conditions, total derivative equal to the partial one |
-| Textbook, p. 125; Helgaker and Jørgensen, p. 115 | [`RSP-EQ-109`](../../derivations/gradients/orbital-response.md#rsp-eq-109) | Source of the idea: the value of the Lagrangian has a quadratic error in the orbitals, the plain energy a linear one. The application to an unfinished SCF, [`RSP-EQ-011`](../../formulation/gradients/orbital-response.md#rsp-eq-011), is ours |
+| Textbook, p. 125; Helgaker and Jørgensen, p. 115 | [`RSP-EQ-109`](../../derivations/gradients/orbital-response.md#rsp-eq-109) | Source of the idea, on p. 115 for CI: the value of the Lagrangian has a quadratic error in the orbitals, the plain energy a linear one. The application to MP2 and an unfinished SCF, [`RSP-EQ-011`](../../formulation/gradients/orbital-response.md#rsp-eq-011), is ours |
 | Handy and Schaefer, (1)–(3), (7)–(9), (22)–(24) | [`RSP-EQ-004`](../../formulation/gradients/orbital-response.md#rsp-eq-004) | Same principle, stated there for MP2 without its right-hand side |
 | Gerratt and Mills, (40b), (41), (47)–(49); Handy et al., (3)–(5) | [`RSP-EQ-006`](../../formulation/gradients/orbital-response.md#rsp-eq-006) | Matrix for the change of the orbitals, closed shell; ours is the same symmetric matrix |
 | Textbook, (10.8.56) | [`RSP-EQ-006`](../../formulation/gradients/orbital-response.md#rsp-eq-006) | Four times our matrix |
@@ -194,7 +194,7 @@ These are statements about the print, not about the results of the authors. Each
 | Handy et al., (11); (17) follows from it | The two terms with $V$ of (12) once | Twice. As printed the error is $1.7\cdot10^{-3}$, doubled $2\cdot10^{-32}$ |
 | Simandiras et al., (2) and (3) | In (2) both terms with amplitudes have one sign; $V$ of (3) once | Opposite signs, and $V$ twice. As printed $5.5\cdot10^{-3}$, both changed $7\cdot10^{-34}$; each change alone does not suffice. The definition of $b^x$ in (4) is not printed; $b^x=-(h^x+\cdots)$ was taken. With it the element $Y_{ai}$ of (8), printed with $+Z_{ai}$, is $-Z_{ai}$; this was used in all four trials, that called "as printed" included |
 | Frisch et al., (11) | Plus signs on both terms with a density | Minus on both, with (10) unchanged: $1.0\cdot10^{-3}$, then $3\cdot10^{-33}$ |
-| Trucks et al., (11b) | The integral with three virtual orbitals inside the bracket with $-\tfrac12$ | $+\tfrac12$ for this term, as in Salter et al., (11). The printed term has a free index and one index too many, and its denominator cannot be used; the index set and the denominator of Salter et al. were put in first. Host: the gradient (2)–(6) of Salter et al., error $9\cdot10^{-4}$, then $3\cdot10^{-33}$. In the one-electron property alone $1.2\cdot10^{-2}$, then $5\cdot10^{-33}$ |
+| Trucks et al., (11b) | The integral with three virtual orbitals inside the bracket with $-\tfrac12$ | $+\tfrac12$ for this term, as in Salter et al., (11). The printed term shares the sum over $j,k,b$, which leaves $c$ free and $k$ unused; its denominator is inside the amplitude. The sum over $j,b,c$ of Salter et al. was put in first. Host: the gradient (2)–(6) of Salter et al., error $9\cdot10^{-4}$, then $3\cdot10^{-33}$. In the one-electron property alone $1.2\cdot10^{-2}$, then $5\cdot10^{-33}$ |
 
 Seen by reading: Salter et al., (11), last term, $\langle ij\Vert b\rangle$ lacks an index; with $\langle ij\Vert cb\rangle$ the equation agrees, which was computed as above. Trucks et al., p. 361, the denominator of $A$ is printed $\epsilon_a-\epsilon_b$, in Salter et al., p. 62, $\epsilon_a-\epsilon_i$, which is needed. Rice et al., (2.9), the indices of $\partial E/\partial U$ and $U^a$ do not match (2.5).
 
@@ -221,7 +221,7 @@ In these papers $I,J,M$ are closed, $1,2$ open and $A,B,E$ virtual common orbita
 | Lauderdale et al., text after (40), (44) | [Design](../../design/mp2-gradients.md#rohf-response) | Same observation: the classes exist in the common orbitals only. Their procedure is not used |
 | Watts et al., (64), (66), first line | [`RSP-EQ-013`](../../formulation/gradients/rohf-response.md#rsp-eq-013) | There for all pairs inside a space, as needed for triples; frozen orbitals are named as similar (p. 8725). Its form for a frozen–active pair with singles is ours |
 
-**No source read** gives the gradient of ROHF with a frozen core, the term of dropped modes, the projection [`RSP-EQ-015`](../../formulation/gradients/rohf-response.md#rsp-eq-015), the corrected energy [`RSP-EQ-019`](../../formulation/gradients/rohf-response.md#rsp-eq-019), or anything on a finite residual. These rest on the derivation and its exact checks alone.
+**No source read** gives the gradient of ROHF with a frozen core, the term of dropped modes, the projection [`RSP-EQ-015`](../../formulation/gradients/rohf-response.md#rsp-eq-015), the corrected energy [`RSP-EQ-019`](../../formulation/gradients/rohf-response.md#rsp-eq-019), or our treatment of a finite ROHF stationarity residual. These rest on the derivation and its exact checks alone.
 
 *Printed equations that do not agree*, conditional as [above](#gradient-misprints), tested outside the repository at 40 digits and run again for these notes:
 
@@ -271,7 +271,7 @@ Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a j
 <a id="path-notes"></a>
 ## Optimization and frequencies (part E)
 
-Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third. No paper was read for this part except again p. 115 of [Helgaker and Jørgensen (1989)](../../references/bibliography.md#helgaker-jorgensen-1989), which states that the Lagrangian has a quadratic and the plain energy a linear error in the orbitals. The [derivation](../../derivations/gradients/correlated-paths.md) starts from the checks of M5. An earlier AI session had proposed the measure of the exchange and the scale of the noise; the conditions on errors are new here.
+Added on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third. No paper was read for this part except again p. 115 of [Helgaker and Jørgensen (1989)](../../references/bibliography.md#helgaker-jorgensen-1989), which states for CI that the Lagrangian has a quadratic and the plain energy a linear error in the orbitals. Its use for MP2, on a regular branch, is ours, and so are the estimate for the residuals and the gates of a path. The [derivation](../../derivations/gradients/correlated-paths.md) starts from the checks of M5. An earlier AI session had proposed the measure of the exchange and the scale of the noise; the conditions on errors are new here.
 
 - *Measure of an exchange.* The smaller one of the two overlaps of a set with itself, frozen with frozen and active with active, was considered first. It also reacts to the loss of an active orbital to the virtual space, through the active set, while the overlap of the frozen set stays one; the owner decision does not speak of this loss. The norm of the cross blocks reacts to the exchange alone.
 - *Why corrected energies.* The gates of M5 leave room for energy errors of twice the resolution, [`PTH-EQ-005`](../../formulation/gradients/correlated-paths.md#pth-eq-005). These conditions are sufficient at the orders retained and not necessary. A first-order effect of the SCF residual can be larger than that, and is not in the calibration of M5.

@@ -1,0 +1,29 @@
+{
+  "schema": {
+    "name": "mahoqc-external-reference",
+    "version": 1
+  },
+  "sources": [
+    {
+      "kind": "program",
+      "program": "PySCF",
+      "version": "2.15.1",
+      "date": "2026-12-30",
+      "input": "external/pyscf.json",
+      "quantities": [
+        {
+          "path": "results.energy.total",
+          "value": "-38.912094692381",
+          "unit": "hartree",
+          "digits_reported": 14
+        },
+        {
+          "path": "results.mp2.total",
+          "value": "-38.999890372040",
+          "unit": "hartree",
+          "digits_reported": 14
+        }
+      ]
+    }
+  ]
+}

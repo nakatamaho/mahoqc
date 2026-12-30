@@ -6,7 +6,12 @@
 // each sample (cmake/MahoqcSamples.cmake); see
 // docs/design/regression-harness.md, "Samples".
 //
-// Usage: io_check_input [--symmetry|--mp2|--ci|--cc|--gausslet] <input.json>
+// Usage: io_check_input
+// [--symmetry|--mp2|--ci|--cc|--mp2-gradient|--mp2-optimize|--mp2-frequencies|--gausslet]
+//                       <input.json>
+//
+// --mp2-optimize and --mp2-frequencies are for inputs with `method.correlation` "mp2", which must
+// be there; mahoqc-mp2-gradient refuses the key. Other keys of `method` are not looked at.
 //
 // Exit status: 0 when the input is valid; 1 when it is not or cannot be read,
 // with the error kind, its location in the document, and the message on
@@ -33,45 +38,84 @@ constexpr int usage_exit_status = 2;
 constexpr int skipped_exit_status = 77;
 
 // Registration identifies the consumer, not the optional symmetry section.
-using Thresholds = std::initializer_list<std::string_view>;
-constexpr Thresholds symmetry_thresholds{"symmetry_distance"};
-constexpr Thresholds cc_thresholds{"symmetry_distance", "cc_residual", "cc_energy_change"};
-constexpr Thresholds mp2_sections{"mp2"};
-constexpr Thresholds ci_sections{"ci"};
-constexpr Thresholds cc_sections{"cc"};
-constexpr Thresholds gausslet_thresholds{"gausslet_residual"};
-constexpr Thresholds gausslet_sections{"gausslet"};
+using Names = std::initializer_list<std::string_view>;
+struct Mode {
+    std::string_view option;
+    Names thresholds;
+    Names sections;
+    // "mp2" for a path, "" where the key is unknown, null where `method` is not looked at.
+    const char* correlation = nullptr;
+};
+constexpr Mode plain{"", {}, {}};
+// The three modes of M10 have the thresholds of their programs: apps/mp2_gradient/main.cpp,
+// apps/optimize/optimize.hpp and apps/frequencies/frequencies.hpp, which no test can include.
+constexpr Mode modes[] = {
+    {"--symmetry", {"symmetry_distance"}, {}},
+    {"--mp2", {"symmetry_distance"}, {"mp2"}},
+    {"--ci", {"symmetry_distance"}, {"ci"}},
+    {"--cc", {"symmetry_distance", "cc_residual", "cc_energy_change"}, {"cc"}},
+    {"--gausslet", {"gausslet_residual"}, {"gausslet"}},
+    {"--mp2-gradient",
+     {"overlap_eigenvalue", "energy_change", "orbital_gradient", "symmetry_distance",
+      "mp2_response"},
+     {"mp2", "mp2_gradient"},
+     ""},
+    {"--mp2-optimize",
+     {"overlap_eigenvalue", "energy_change", "orbital_gradient", "symmetry_distance", "max_force",
+      "rms_force", "max_displacement", "rms_displacement", "mp2_response"},
+     {"mp2", "mp2_gradient", "optimization"},
+     "mp2"},
+    {"--mp2-frequencies",
+     {"overlap_eigenvalue", "energy_change", "orbital_gradient", "symmetry_distance",
+      "finite_difference_step", "mp2_response"},
+     {"mp2", "mp2_gradient", "frequencies"},
+     "mp2"},
+};
+constexpr std::string_view usage =
+    "usage: io_check_input [--symmetry|--mp2|--ci|--cc|--mp2-gradient|--mp2-optimize|"
+    "--mp2-frequencies|--gausslet] <input.json>\n";
 
-template <mahoqc::RealScalar Real>
-void read_completely(const mahoqc::io::InputDocument& document, Thresholds thresholds,
-                     Thresholds sections) {
-    const auto input =
-        mahoqc::io::read_input<Real>(document.json, document.source, thresholds, sections);
-    // A name that the mode does not admit has been refused above.
-    for (const Thresholds names : {cc_thresholds, gausslet_thresholds}) {
-        for (const std::string_view name : names) {
-            static_cast<void>(mahoqc::io::read_threshold(input.settings.numerics, name, Real(1)));
-        }
-    }
+void check_correlation(const mahoqc::io::JsonValue& method, std::string_view wanted) {
+    const auto* found = method.find("correlation");
+    const bool right =
+        wanted.empty()
+            ? found == nullptr
+            : found != nullptr && *found == mahoqc::io::JsonValue::string(std::string(wanted));
+    if (!right)
+        throw mahoqc::Error(mahoqc::ErrorKind::invalid_input,
+                            wanted.empty() ? "Unknown key \"correlation\"" : "Expected mp2",
+                            "method.correlation");
 }
 
-void check(std::string_view argument, Thresholds thresholds, Thresholds sections) {
+template <mahoqc::RealScalar Real>
+void read_completely(const mahoqc::io::InputDocument& document, const Mode& mode) {
+    const auto input = mahoqc::io::read_input<Real>(document.json, document.source, mode.thresholds,
+                                                    mode.sections);
+    // A name that the mode does not admit has been refused above.
+    for (const std::string_view name : mode.thresholds) {
+        static_cast<void>(mahoqc::io::read_threshold(input.settings.numerics, name, Real(1)));
+    }
+    if (mode.correlation != nullptr)
+        check_correlation(input.method, mode.correlation);
+}
+
+void check(std::string_view argument, const Mode& mode) {
     const mahoqc::io::InputDocument document = mahoqc::io::load_input_document(argument);
-    const mahoqc::io::RunSettings settings =
-        mahoqc::io::read_run_settings(document.json, document.source, thresholds, sections);
+    const mahoqc::io::RunSettings settings = mahoqc::io::read_run_settings(
+        document.json, document.source, mode.thresholds, mode.sections);
     mahoqc::establish_numerical_context(settings.numerics.numerical_context());
     const std::string& type = settings.numerics.scalar_type;
     if (type == "binary32") {
-        read_completely<mahoqc::Binary32>(document, thresholds, sections);
+        read_completely<mahoqc::Binary32>(document, mode);
     } else if (type == "binary64") {
-        read_completely<mahoqc::Binary64>(document, thresholds, sections);
+        read_completely<mahoqc::Binary64>(document, mode);
 #if defined(MAHOQC_ENABLE_BINARY128)
     } else if (type == "binary128") {
-        read_completely<mahoqc::Binary128>(document, thresholds, sections);
+        read_completely<mahoqc::Binary128>(document, mode);
 #endif
 #if defined(MAHOQC_ENABLE_MPFR)
     } else if (type == "mpfr") {
-        read_completely<mahoqc::MultiPrecision>(document, thresholds, sections);
+        read_completely<mahoqc::MultiPrecision>(document, mode);
 #endif
     } else {
         // read_run_settings accepts only the scalar types of this build.
@@ -83,29 +127,18 @@ void check(std::string_view argument, Thresholds thresholds, Thresholds sections
 } // namespace
 
 int main(int argc, char** argv) {
-    const bool mp2 = argc > 1 && std::string_view(argv[1]) == "--mp2";
-    const bool ci = argc > 1 && std::string_view(argv[1]) == "--ci";
-    const bool cc = argc > 1 && std::string_view(argv[1]) == "--cc";
-    const bool gausslet = argc > 1 && std::string_view(argv[1]) == "--gausslet";
-    const bool symmetry =
-        cc || ci || mp2 || (argc > 1 && std::string_view(argv[1]) == "--symmetry");
-    if (argc != (symmetry || gausslet ? 3 : 2)) {
-        std::cerr
-            << "usage: io_check_input [--symmetry|--mp2|--ci|--cc|--gausslet] <input.json>\n";
+    const Mode* mode = &plain;
+    for (const Mode& known : modes) {
+        if (argc > 1 && known.option == argv[1])
+            mode = &known;
+    }
+    if (argc != (mode == &plain ? 2 : 3)) {
+        std::cerr << usage;
         return usage_exit_status;
     }
     const std::string_view argument = argv[argc - 1];
     try {
-        const auto sections = cc         ? cc_sections
-                              : ci       ? ci_sections
-                              : mp2      ? mp2_sections
-                              : gausslet ? gausslet_sections
-                                         : Thresholds{};
-        const auto thresholds = cc         ? cc_thresholds
-                                : symmetry ? symmetry_thresholds
-                                : gausslet ? gausslet_thresholds
-                                           : Thresholds{};
-        check(argument, thresholds, sections);
+        check(argument, *mode);
     } catch (const mahoqc::Error& error) {
         std::cout << argument << ": " << mahoqc::to_string(error.kind());
         if (!error.location().empty()) {

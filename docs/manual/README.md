@@ -62,7 +62,7 @@ verification record).
 | [mahoqc-ci.md](mahoqc-ci.md) | `mahoqc-ci`: spin-selected CIS, CISD, CASCI and full CI (M7 part F), reduced density matrices (M8 part E) |
 | [mahoqc-fcidump.md](mahoqc-fcidump.md) | `mahoqc-fcidump`: export a CI Hamiltonian (M7 part F) |
 | [mahoqc-mp2.md](mahoqc-mp2.md) | `mahoqc-mp2`: unscaled RHF or UHF MP2 energy, and since M10 the ROHF second-order energy, with optional frozen core ([M6](../../samples/M000006/README.md) and [M10 samples](../../samples/M000010/README.md)) |
-| [mahoqc-mp2-gradient.md](mahoqc-mp2-gradient.md) | `mahoqc-mp2-gradient`: gradient and density matrices of the second-order energy of `mahoqc-mp2`, RHF, UHF and ROHF (M10 part D; gradients [compared with another program](mahoqc-mp2-gradient.md#compared-with) and accepted by the owner) |
+| [mahoqc-mp2-gradient.md](mahoqc-mp2-gradient.md) | `mahoqc-mp2-gradient`: gradient and density matrices of the second-order energy of `mahoqc-mp2`, RHF, UHF and ROHF (M10 part D; gradients [compared with another program](mahoqc-mp2-gradient.md#compared-with) and accepted by the owner; [samples](../../samples/M000010/README.md)) |
 | [mahoqc-cc.md](mahoqc-cc.md) | `mahoqc-cc`: CCSD and CCSD(T) energies for RHF, UHF and ROHF references with optional frozen core (M9 part F; [samples](../../samples/M000009/README.md)) |
 | [mahoqc-gausslet-scf.md](mahoqc-gausslet-scf.md) | `mahoqc-gausslet-scf`: closed-shell Hartree–Fock in a basis of gausslets, and export of its Hamiltonian (G4 part B; [samples](../../samples/G000004/README.md); not accepted yet) |
 | [mahoqc-frequencies.md](mahoqc-frequencies.md) | `mahoqc-frequencies`: harmonic analysis of finite differences of Hartree–Fock gradients, with isotope overrides (M5 part D), and since M10 of [MP2 gradients](mahoqc-frequencies.md#frequencies-with-mp2) |
@@ -182,7 +182,7 @@ when a page does not record the milestone of its last verification
 Done in [`ROADMAP.md`](../../ROADMAP.md); or when a linked equation, sample,
 regression case or source no longer exists. It runs with the other repository checks in
 [`tools/check-repository-policy.sh`](../../tools/check-repository-policy.sh)
-(CTest `repository-policy`, required by every CI job); its own tests are
+(CTest `repository-policy`, required by every CI job that runs tests except the two long ones); its own tests are
 [`tests/test_check_manual.py`](../../tests/test_check_manual.py)
 (CTest `manual-checker-tests`).
 

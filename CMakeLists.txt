@@ -71,10 +71,12 @@ set(MAHOQC_BASIS_DATA_BUILD_DIRECTORY ${CMAKE_BINARY_DIR}/${MAHOQC_BASIS_DATA_IN
 set(MAHOQC_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/${CMAKE_INSTALL_BINDIR})
 
 # Long checks (docs/verification/README.md, "Test run time"): tests that take
-# minutes to most of an hour, labelled `long`, are registered only when this
-# option is ON, so that a plain `ctest` stays fast. They are run before pushes
-# and at milestone checkpoints with `ctest -L long` in a build configured with
-# -DMAHOQC_ENABLE_LONG_TESTS=ON, and by the scheduled CI job.
+# minutes to most of an hour, and 46 selected M10 tests with 256 bits, labelled
+# `long`, are registered only when this option is ON, so that a plain `ctest`
+# stays fast. The former are run before pushes and at milestone checkpoints, the
+# 46 weekly and at milestone closure, with `ctest -L long` in a build configured
+# with -DMAHOQC_ENABLE_LONG_TESTS=ON. The two scheduled CI jobs run those of the
+# default types and those of M10 with MPFR, not the others of the wide types.
 option(MAHOQC_ENABLE_LONG_TESTS "Register the long checks (CTest label long)" OFF)
 
 # Scalar types. binary32 and binary64 are always built; the other two need
@@ -166,6 +168,9 @@ mahoqc_add_sample_tests(SYMMETRY_CAPABLE
         ci-fci-o2-singlet ci-fcidump
         density-fci-water density-casci-water density-cisd-water-order4
     CC_CAPABLE cc-water-rhf cc-water-frozen cc-nh2-uhf cc-nh2-rohf
+    MP2_GRADIENT_CAPABLE mp2-grad-water mp2-grad-nh2-density
+    MP2_OPTIMIZE_CAPABLE mp2-opt-water
+    MP2_FREQUENCIES_CAPABLE mp2-freq-water
     GAUSSLET_CAPABLE gausslet-he gausslet-lih gausslet-he-small)
 
 # The check of the install directories in script mode, without configuring

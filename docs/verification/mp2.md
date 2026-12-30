@@ -1469,7 +1469,7 @@ All budgets below are fixed now. A result above its budget is a failure to be ex
 
 ### Three questions
 
-1. **Source fidelity.** Two readings by AI agents, 2026-12-26: the drafter ([notes](../notes/mp2/m10-mp2-gradients-notes.md#rohf-comparison)), and a second reader who derived the energy from page images of the papers before reading the draft and then compared every equation. The second reader saw among others pages 21–23 and 6606–6610 of Lauderdale et al., 130–135 of Knowles et al. and 259, 260 and 263 of Amos et al. and found no wrong page or equation number. No human reading.
+1. **Source fidelity.** Two readings by AI agents, 2026-12-26: the drafter ([notes](../notes/mp2/m10-mp2-gradients-notes.md#rohf-comparison)), and a second reader who derived the energy from page images of the papers before reading the draft and then compared every equation. The second reader saw among others pages 21–23 and 6606–6610 of Lauderdale et al., 130–135 of Knowles et al. and 259, 260 and 263 of Amos et al. and found no wrong page or equation number. A [later reading](mp2-gradients.md#source-fidelity) covers all parts of M10. No human reading.
 2. **Mathematical correctness.** The [derivation](../derivations/mp2/mp2.md#rohf) and its exact checks.
 3. **Implementation correctness.** Rational reference values, comparison with the CC reference and solver, invariances, published energies and total energies of one external program, below.
 
@@ -1558,7 +1558,8 @@ In binary32 $B_{\mathrm c}$ is about $10^{-3}$ hartree and shows only a wrong br
 
 - *Settings of these runs*, binary64, default thresholds. NH2: N at the origin, H at $(\pm R\sin51.6°,0,R\cos51.6°)$ with $R$ of 1.013, 1.5195 and 2.026 Å; three orbitals of $a_1$ and the one odd in $x$ doubly occupied, the one odd in $y$ singly.
   Li3: two sides of 2.856 Å with 74.30° between them; alpha three orbitals of $a_1$ and two odd in the plane, beta three and one. Table XII prints the optimized geometry and the total energy; Cartesian d functions, all electrons and these occupations are settings of this test.
-- The last two are **open discrepancies**. The printed Hartree–Fock energies agree there. The cause is not known, no wider limit is made for them, and they are no regression references.
+- *Reading of the tables.* Tables 1 to 3 of Knowles et al. label the rows $E_0+E_1$, $E_0+E_2$ and so on. From the second row on the numbers are the single orders, (16) for the second, and not totals. The captions name no unit; hartree is meant.
+- The last two are **open discrepancies**. The printed Hartree–Fock energies, -55.367729 and -55.181593, agree there within half a unit of the last place: seen in the preparation, and again on 2026-12-30 in a run of `mahoqc-mp2`; the tables here and in the results do not compare them. The cause is not known, no wider limit is made for them, and they are no regression references.
 - The core matters: freezing before the semicanonical step changes the first energy of NH2 by about $3\cdot10^{-6}$ hartree, six times the rounding of the print. The ROMP2 energy of the same table is $-0.087211$. Both must be refused.
 - *State.* NH2 needs given occupations; automatic filling was seen to end in the ${}^2A_1$ state. The state is checked by the Hartree–Fock energy. For Li3 the symmetric solution is wanted, which is no minimum of the ROHF energy.
 - CN in STO-3G of the same papers is **not** used: the ROHF iteration of MahoQC was seen not to converge there.
@@ -1811,6 +1812,7 @@ binary64, default thresholds, [settings of the plan](#rohf-published). Hartree.
 | NH2, 1.5 times the length, $E^{(2)}$ | -0.122238 | -0.122237257176 | $7.4\cdot10^{-7}$ | Recorded, open discrepancy |
 | NH2, twice the length, $E^{(2)}$ | -0.176024 | -0.176021778398 | $2.2\cdot10^{-6}$ | Recorded, open discrepancy |
 
+- How the printed rows are read: [plan](#rohf-published).
 - The three correlation energies of NH2 agree with those of the reviewer of the [preparation](../notes/mp2/m10-mp2-gradients-notes.md#drafting-checks) in all printed digits.
 - *Controls*, with programs changed for this purpose: the core taken before the semicanonical step gives $-0.087092149128$ and is refused. The step inside the three classes gives $-0.087210681677$, the **ROMP2** energy that the same table prints as $-0.087211$, and is refused as RMP2. The energy of the first CCSD step is $-0.087125763$.
 - CTest `cc-rohf-mp2-published` tests both values of NH2.

@@ -959,8 +959,9 @@ template <RealScalar R> void packed_files(const Files& files, const std::filesys
 } // namespace
 
 // Usage: test_density_matrices DATA GRADIENT RESPONSE ROHF-RESPONSE MODE TYPE [PART PARTS]
-//        DATA: the directory of mp2-density-matrices.json; MODE: fixture, limits, scales, files,
-//        singular TYPE: binary (all of them), binary32, binary64, binary128, 256, 512
+//        DATA: the directory of mp2-density-matrices.json; MODE: fixture, planted, checks (turns by
+//        hand, limits, scales, the singular response, in binary and 256 the packed files)
+//        TYPE: binary (all of them), binary32, binary64, binary128, 256, 512
 int main(int argc, char** argv) {
     try {
         check(argc == 7 || argc == 9, "wrong arguments");
@@ -979,32 +980,23 @@ int main(int argc, char** argv) {
         const auto run = [&]<RealScalar R>(std::type_identity<R>) {
             if (mode == "fixture") {
                 Fixture<R>(files).run(part, parts);
-            } else if (mode == "limits") {
-                by_hand<R>();
-                limits<R>(files);
             } else if (mode == "planted") {
                 const std::array models{"rhf-residual", "uhf-3-2-core", "rohf-residual"};
                 for (std::size_t i = part; i < models.size(); i += parts)
                     planted<R>(files, models[i]);
-            } else if (mode == "scales") {
-                scales_of_checks<R>(files);
             } else {
-                check(mode == "singular", "wrong arguments");
+                check(mode == "checks", "wrong arguments");
+                by_hand<R>();
+                limits<R>(files);
+                scales_of_checks<R>(files);
                 Singular<R>(files).run();
             }
         };
-        if (mode == "files") {
-            if (type == "binary")
-                packed_files<Binary64>(files, data);
-#if defined(MAHOQC_ENABLE_MPFR)
-            else
-                packed_files<MultiPrecision>(files, data);
-#endif
-            return 0;
-        }
         if (type.starts_with("binary")) { // one of them, or all
-            if (mode == "limits")
+            if (mode == "checks") {
                 plans();
+                packed_files<Binary64>(files, data);
+            }
             const auto wanted = [&](std::string_view name) {
                 return type == "binary" || type == name;
             };
@@ -1019,6 +1011,8 @@ int main(int argc, char** argv) {
             return 0;
         }
 #if defined(MAHOQC_ENABLE_MPFR)
+        if (mode == "checks" && type == "256") // the type of the packed files
+            packed_files<MultiPrecision>(files, data);
         run(std::type_identity<MultiPrecision>{});
 #endif
     } catch (const std::exception& e) {

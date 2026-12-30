@@ -170,7 +170,7 @@ For the [functions](../design/linear-algebra.md#metric-orthonormality), written 
 <a id="solver-results"></a>
 ## Linear solver for symmetric systems: results (2026-12-27)
 
-M10, part B, step 1. The [solver](../design/linear-algebra.md#symmetric-solver) is implemented as designed; the points that the design had left open are entered in its tables. The plan is [with part B](mp2-gradients.md#solver-tests). Written by an AI agent, reviewed by a second and corrected after a judgement by a third, all on 2026-12-27; acceptance by the owner open. No program calls the solver yet, and no existing source file of `linalg` changed: the object files of the library that existed before are equal byte for byte in both Release builds.
+M10, part B, step 1. The [solver](../design/linear-algebra.md#symmetric-solver) is implemented as designed; the points that the design had left open are entered in its tables. The plan is [with part B](mp2-gradients.md#solver-tests). Written by an AI agent, reviewed by a second and corrected after a judgement by a third, all on 2026-12-27; acceptance by the owner open. No program called the solver at this step, and no existing source file of `linalg` changed: the object files of the library that existed before are equal byte for byte in both Release builds.
 
 **Budget.** Largest share of $64nke\,\operatorname{cond}(A)\operatorname{cond}(M)\max|z_k|$, over every element of every step; 1 is the limit.
 

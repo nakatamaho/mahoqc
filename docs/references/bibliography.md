@@ -736,7 +736,7 @@ The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#rohf-comparison) is in 
 - Container: The Journal of Chemical Physics, 97 (9), 6606–6620, 1992
 - DOI: [`10.1063/1.463664`](https://doi.org/10.1063/1.463664) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
 - Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 6606–6610, 6616, 6617; for the gradient 6610–6612 on 2026-12-27.
-- Relevance to MahoQC: the same with components, (14), (15), (20), (21); published energy of Li3, table XII; response equation of the gradient, (35)–(44).
+- Relevance to MahoQC: the same with components, (14), (15), (20), (21); published energy of Li3, table XII, and its harmonic frequencies, table XIV, for context only; response equation of the gradient, (35)–(44).
 
 <a id="knowles-1991"></a>
 ### Knowles et al. (1991)
@@ -821,12 +821,12 @@ The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison) is
 - Container: Chemical Physics Letters, 120 (2), 151–158, 1985
 - DOI: [`10.1016/0009-2614(85)87031-7`](https://doi.org/10.1016/0009-2614%2885%2987031-7) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
 - Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 152–154.
-- Relevance to MahoQC: rotations inside the occupied and the virtual space need no response; closed-shell gradient, (1)–(21).
+- Relevance to MahoQC: rotations inside the occupied and the virtual space need no response if no orbital is frozen (pp. 153, 154); closed-shell gradient, (1)–(21).
 
 <a id="rice-amos-1985"></a>
 ### Rice and Amos (1985)
 
-- Authors: Julia E. Rice; Roger D. Amos (initials in the Crossref record)
+- Authors: Julia E. Rice; Roger D. Amos (initials in the article and in the Crossref record; full names from [Rice et al. (1986)](#rice-1986))
 - Title: On the efficient evaluation of analytic energy gradients
 - Container: Chemical Physics Letters, 122 (6), 585–590, 1985
 - DOI: [`10.1016/0009-2614(85)87275-4`](https://doi.org/10.1016/0009-2614%2885%2987275-4) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-27)

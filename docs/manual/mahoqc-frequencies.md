@@ -5,12 +5,13 @@ Verified at M9
 Harmonic frequencies from central differences of analytic gradients: of Hartree–Fock, or since M10 of the second-order energy with
 [`method.correlation`](#frequencies-with-mp2) `"mp2"`. MP2 frequencies were added in M10 part E by an AI agent (2026-12-29); acceptance by the owner is open. Small molecules have been compared with [second differences of energies and with another program](../verification/mp2-gradients.md#part-e-step-3). M10 is not closed; the line above names the last closed milestone.
 
-See [M5 regressions](../../regressions/M000005/README.md) and the
+See [M5](../../regressions/M000005/README.md) and [M10 regressions](../../regressions/M000010/README.md#gradients) and the
 [external Hessian and wavenumber comparison](../verification/gradients.md#black-box-comparison-plan).
 
 Run `mahoqc-frequencies input.json > result.json` from a copy of the
 [water sample](../../samples/M000005/freq-rhf-water-sto3g/README.md) or
-[OH sample](../../samples/M000005/freq-uhf-oh-sto3g/README.md). Keep the two
+[OH sample](../../samples/M000005/freq-uhf-oh-sto3g/README.md), with MP2 of the
+[M10 water sample](../../samples/M000010/mp2-freq-water/README.md). Keep the two
 side-cars with the output.
 
 To check an optimization, set `system.geometry` to `results.final_geometry`.

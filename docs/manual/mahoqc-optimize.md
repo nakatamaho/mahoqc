@@ -2,12 +2,6 @@
 
 Verified at M9
 
-The judge's option A supersedes the owner's option D
-of 2026-12-14 ([C19](../design/gradients.md#c19)). The experimental step-span
-warning missed the [soft spring](#limits-per-scalar-type): a mixed step can
-complete the span without establishing accurate soft curvature. The four
-convergence tests still apply, including at the starting geometry.
-
 `mahoqc-optimize` finds a stationary point of the Hartree–Fock energy with
 respect to the nuclear positions, or since M10 of the second-order energy
 [`method.correlation`](#optimization-with-mp2) `"mp2"`. It runs the calculation of
@@ -17,7 +11,8 @@ of [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md), with MP2 that of
 [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md), and then moves the nuclei
 by a quasi-Newton (BFGS) method with a trust region in Cartesian coordinates,
 one SCF and one gradient per step, until the largest and RMS force and
-displacement are at or below their thresholds. It is the executable of the
+displacement are at or below their thresholds. [Convergence is not a bound on
+the error of the geometry](#limits-per-scalar-type). It is the executable of the
 `optimization` module, added in milestone M5 (part C). Internal coordinates,
 constraints and transition-state searches are not available; harmonic
 frequencies for checking a minimum are available separately with
@@ -40,7 +35,7 @@ module [`optimization.hpp`](../../modules/optimization/include/mahoqc/optimizati
 and the Hartree–Fock adapter
 [`optimization_provider.hpp`](../../modules/scf_gradient/include/mahoqc/scf_gradient/optimization_provider.hpp).
 
-**Status of MP2.** `method.correlation` was written in M10 part E by an AI agent (2026-12-29). The gradients that it uses are [accepted](mahoqc-mp2-gradient.md); acceptance of the optimization itself by the owner is open. Final geometries of small molecules have been compared with [energies of 512 bits and with another program](../verification/mp2-gradients.md#part-e-step-3). M10 is not closed; "Verified at M9" above names the last closed milestone.
+**Status of MP2.** `method.correlation` was written in M10 part E by an AI agent (2026-12-29). The gradients that it uses are [accepted](mahoqc-mp2-gradient.md); acceptance of the optimization itself by the owner is open. Final geometries of small molecules have been compared with [energies of 512 bits](../verification/mp2-gradients.md#part-e-step-3), and the gradients there with another program. M10 is not closed; "Verified at M9" above names the last closed milestone.
 
 <a id="usage"></a>
 ## Usage
@@ -455,7 +450,9 @@ stability was not tested`. `mahoqc-scf` and `mahoqc-scf-gradient` refuse an
 **predicted next step** can leave a large displacement if the model curvature
 is poor. In the synthetic triangle with a $10^{-3}$ hartree/bohr² spring
 between atoms 0 and 2, binary32 defaults stop after 7 evaluations with about
-**0.52 bohr absolute bond-length error**. To check sensitivity, reoptimize
+**0.52 bohr absolute bond-length error**. The convergence tests apply at the
+starting geometry too, and no warning is given, since steps can span all
+directions without establishing accurate soft curvature ([C19](../design/gradients.md#c19)). To check sensitivity, reoptimize
 [from the final geometry with a fresh prefix and compatible guess](#guess-and-restart).
 Use tighter attainable force and displacement thresholds
 (keep both force thresholds at or above `orbital_gradient`, with MP2 the
@@ -483,7 +480,9 @@ and those steps are then accepted or rejected on the gradient alone.
 
 Compare the [symmetric water sample](../../samples/M000005/opt-rhf-water-sto3g/README.md)
 with [UHF OH without symmetry](../../samples/M000005/opt-uhf-oh-off/README.md).
-The [M5 regressions](../../regressions/M000005/README.md) compare the final
+With MP2 there is [water with a frozen core](../../samples/M000010/mp2-opt-water/README.md),
+whose end is the input of the [frequency sample](../../samples/M000010/mp2-freq-water/README.md).
+The [M5](../../regressions/M000005/README.md) and [M10 regressions](../../regressions/M000010/README.md#gradients) compare the final
 energy, gradient and coordinates, not the sequence of accepted steps.
 See also the [independent stationarity checks](../verification/gradients.md#black-box-comparison-plan).
 

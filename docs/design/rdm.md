@@ -303,7 +303,7 @@ through the library.
    density check of every root and pair has passed. A failure before that removes all
    temporary files and leaves earlier files of the same names as they were.
 3. **Publish.** Renames in fixed order: roots by number and order, packed before
-   spin-summed; then pairs; then the M7 integral, SCF and restart files as today.
+   spin-summed; then pairs; then the M7 integral files, the copies of the guess of a restart and the SCF files as today.
 
 From the first rename on, only the existing per-file guarantee holds: completed
 renames are not rolled back, and pending temporary files are removed. Clarified in implementation (M8 part E): the files of a

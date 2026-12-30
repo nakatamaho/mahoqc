@@ -612,12 +612,22 @@ The checks are tested with the stored reference of a case of `mahoqc-cc`, whose 
 - the records of `density.checks`: exactly those that method, symmetry, core and `max_order` ask for, in their order, each with a value of zero to its limit, and the same limits in `thresholds.mp2_density`;
 - occupations in decreasing order, with the right number, and with a sum whose defect is the value of its record; the limits of `occupations`, formed again from occupations, `mp2_metric` and the limits of `trace`;
 - `order_two` with the two energies as targets, each energy apart from its target by the value of its record, and a whole trace not below $N(N-1)$ plus twice the sum of the lowest occupations, as many as there are virtual orbitals;
-- `side_cars` as asked for in `write`, each description with its unit, shape, element type, layout, packing and quantity in the name of the file, and a checksum of the right form. The files are not read;
+- `side_cars` as asked for in `write`, each description with its unit, shape, element type, layout, packing and quantity in the name of the file, and a checksum of the right form. The files are not read here, but [below](#mp2-gradient-files);
 - the response: steps up to `max_iterations`, residual checks between one and the number of steps, or none without a step, a residual from zero to `mp2_response`, a multiplier that is not negative; `mp2_response_resolution` as ten times `mp2_orbital_gradient`; the warning on stability once, those of the two observations exactly if they are reported.
 
 *Not seen by it:* a number that no other member contains, such as the largest multiplier or a correlation term exchanged with another one. Planted values in the [tests of the program](../verification/mp2-gradients.md#part-d-step-2-tests) stand for these.
 
-No case of the regression tree uses this program yet; cases follow with M10, part F. Until then the checks are tested by the [tests of the program](../verification/mp2-gradients.md#part-d-step-2), on its own outputs and with single changed members.
+The [tests of the program](../verification/mp2-gradients.md#part-d-step-2) test the checks on its own outputs and with single changed members; the [cases](../../regressions/M000010/README.md#gradients) use them since M10, part F.
+
+<a id="mp2-gradient-files"></a>
+**Files of MP2 gradients** (M10, part F). A stored output may have files with the [packed layout](side-car-format.md#rdm-spin-blocks) below `results.mp2_gradient.density.side_cars`, as below `results.ci.density`. `check_files` of [`mp2_gradient_checks.py`](../../tools/mahoqc_regression/mp2_gradient_checks.py) reads each packed file of a run and of the archive:
+
+- type, shape, packing, size and checksum by its description;
+- traces: of order one each spin block against the sum of its natural occupations, for RHF half of the sum over the spins; of order two twice the sum over the three blocks against `whole_trace`. Width $64n^{k}e$ times the trace, for $n$ orbitals and order $k$;
+- the Frobenius norm of each spin block against the archive, within 64 times the archived `mp2_response`. It does not change when the orbitals of a spin are turned among themselves, and phases are free. Norms are compared as [squares](#density-checks), without a root;
+- where the unrelaxed and the relaxed file of one order both exist, the same norm of their difference, within twice that limit, the errors of both. Both matrices refer to the same orbitals. A wrong sign in one file alone is seen here.
+
+Matrices over functions (`relaxed_ao`, `energy_weighted_ao`) do not depend on the orbitals and are compared element by element, if `comparison.json` names them. *Not seen:* a fault that changes no trace and none of these norms. With one file of an order that is any wrong sign or exchange of two elements off the diagonal; with both files it is the same fault in both, and a sign where the unrelaxed element is zero, as between occupied and virtual orbitals for RHF and UHF.
 
 <a id="mp2-path-checks"></a>
 **MP2 path checks** (M10, part E). An input of `mahoqc-optimize` or `mahoqc-frequencies` whose `method.correlation` is `"mp2"` gets the echo and the thresholds of [part E](mp2-gradients.md#path-output): both integers of `mp2`, `mp2_gradient` with `max_iterations` alone, `mp2_response` with its value in effect as above, the thresholds of `mahoqc-mp2-gradient`, `gradient_noise` and `energy_resolution`, null where those of `mahoqc-mp2` are null. Any other input of these programs is one of M5. For the wide types the defaults of `optimization` in the echo are texts with the digits of the type; the harness takes the text of the output if it is, rounded to the type, the rounded default, and no neighbor of it (without this it could check the echo in binary32 and binary64 only).
@@ -631,7 +641,7 @@ No case of the regression tree uses this program yet; cases follow with M10, par
 - the displaced points: their number as six for each atom, exact members and units, numbers that are not negative, steps and counts not above what the number of points allows, null exactly without a cut;
 - the two warnings on observations exactly if a flag or a count says so, and never the texts for one determinant.
 
-*Not seen by it:* the size of numbers without a limit, such as `scf_total` of a row that is not the final one, the largest multiplier, `max_condition_residual` or, for RHF and UHF, a gap and `canonical_defect`. The [tests of the programs](../verification/mp2-gradients.md#part-e-step-2) compare these with a second calculation. They also change every member of an output of each method, one at a time, and state which changes the harness accepts. No case of the regression tree uses MP2 with these programs yet; cases follow with M10, part F.
+*Not seen by it:* the size of numbers without a limit, such as `scf_total` of a row that is not the final one, the largest multiplier, `max_condition_residual` or, for RHF and UHF, a gap and `canonical_defect`. The [tests of the programs](../verification/mp2-gradients.md#part-e-step-2) compare these with a second calculation. They also change every member of an output of each method, one at a time, and state which changes the harness accepts. The [cases](../../regressions/M000010/README.md#gradients) use these checks since M10, part F.
 
 Direct `compare-output` has no case input to expand. When `results.final_geometry`
 is selected for a self comparison, the comparator requires nonempty atom
@@ -839,6 +849,7 @@ above. The limit of about 30 s per test of
 [`README.md`](../verification/README.md#test-run-time) is a separate rule,
 which applies in every configuration.
 
+<a id="samples"></a>
 ## Samples
 
 Samples are example inputs for users, kept apart from the regression cases:
@@ -892,7 +903,12 @@ for SCF and standalone symmetry samples. This permits a positive finite
 `--mp2` for MP2 samples: the same override plus the owned `mp2` object in
 both reader passes. `CI_CAPABLE` similarly selects `--ci` and the `ci`
 object, and `CC_CAPABLE` `--cc` and the `cc` object (M9), with `cc_residual`
-and `cc_energy_change` in addition, both of which must be positive. `GAUSSLET_CAPABLE` selects `--gausslet`: the `gausslet` object and `gausslet_residual` (G4). Other member checks belong to `mahoqc-mp2`, `mahoqc-ci` and `mahoqc-cc` respectively;
+and `cc_energy_change` in addition, both of which must be positive. `GAUSSLET_CAPABLE` selects `--gausslet`: the `gausslet` object and `gausslet_residual` (G4).
+Since M10, part F, `MP2_GRADIENT_CAPABLE` selects `--mp2-gradient` (`mp2`, `mp2_gradient`; `method.correlation` is refused),
+`MP2_OPTIMIZE_CAPABLE` `--mp2-optimize` and `MP2_FREQUENCIES_CAPABLE` `--mp2-frequencies`: the same sections
+with `optimization` or `frequencies`, and `method.correlation` must be `"mp2"`. Each admits exactly the thresholds of its program, all positive.
+A sample of a path without this key fails, also when the key is misspelled. Any **other** unknown key of `method` is not seen, in all three modes:
+the reader does not look at it, and the programs own the list of its keys. Other member checks belong to `mahoqc-mp2`, `mahoqc-ci` and `mahoqc-cc` respectively;
 the thresholds of MP2 and CI are not known to this reader.
 The converter example validates its calculation input here; its README
 supplies the separate export request. Other modes of the sample reader do
@@ -901,7 +917,7 @@ not accept that override, regardless of the input sections.
 `io_check_input` exits with 0 for a valid input, 1 for an invalid one or one
 that cannot be read, with the error kind, location, and message, and 2 for a
 usage error. Its own tests (`io-check-input-valid`, `io-check-input-rejects`,
-`io-check-input-usage`, `io-check-input-usage-two-inputs`, `io-check-input-cc-threshold-*`) check the exit status
+`io-check-input-usage`, `io-check-input-usage-two-inputs`, `io-check-input-cc-threshold-*`, `io-check-input-mp2-*`) check the exit status
 and the output together, because the tests of the samples rely on the exit
 status.
 

@@ -1,15 +1,37 @@
 # MP2 gradients: verification
 
-M10. Plan, proposed on 2026-12-26 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. Parts A, B and B2, part C and part D are implemented; their results follow their plans, [part A](#part-a-results), [part B](#part-b-results), [part B2](#part-b2-results), [part C](#part-c-results) and part D, steps [1](#part-d-results), [2](#part-d-step-2) and [3](#part-d-step-3). This document holds parts A and [B](#part-b) of the [milestone](../../ROADMAP.md#m10-parts) and, added on 2026-12-27 and reviewed and corrected in the same way, parts [B2](#part-b2), [C](#part-c), whose [verifier](#oracle-c) exists, [D](#part-d), whose [verifier](#oracle-d) exists too, and [E](#part-e), with results of its steps [1](#part-e-results), [2](#part-e-step-2) and [3](#part-e-step-3). The energy of ROHF has its [own plan](mp2.md#rohf-plan).
+M10, in progress. Plans and results of parts A to F of the [milestone](../../ROADMAP.md#m10-parts). The plans of parts A to E were proposed by an AI agent before any production code of their part, parts A and B on 2026-12-26, the others on 2026-12-27, reviewed by a second and corrected after a judgement by a third. All parts are implemented; results: [A](#part-a-results), [B](#part-b-results), [B2](#part-b2-results), [C](#part-c-results) and its [step 2](#part-c-step-2), D, steps [1](#part-d-results), [2](#part-d-step-2) and [3](#part-d-step-3), E, steps [1](#part-e-results), [2](#part-e-step-2) and [3](#part-e-step-3), and [F](#part-f). At the end stand the [closure run](#closure-run), the [exit criteria](#exit-criteria) with their limits and [what the owner accepts](#owner-acceptance): the gradients are accepted, everything else and the CI of the closure are open. The energy of ROHF has its [own plan](mp2.md#rohf-plan).
 For the [design](../design/mp2-gradients.md) and the [densities](../formulation/mp2/mp2-densities.md).
 
 **Budgets are fixed now.** A result above its budget is a failure to be explained; no budget is widened afterwards. Values that can only be found with the code are listed as [open calibrations](#calibration-a) and decide no acceptance until they are set.
 
 ## Three questions
 
-1. **Source fidelity.** Two readings by AI agents on page images, 2026-12-26: the drafter ([notes](../notes/mp2/m10-mp2-gradients-notes.md#gradient-sources)), and a reviewer who derived the equations before a close reading of the draft and then compared them. No sign or factor of a displayed equation was changed; statements on the transposed blocks were. No human reading.
+1. **Source fidelity.** Two readings by AI agents on page images, 2026-12-26: the drafter ([notes](../notes/mp2/m10-mp2-gradients-notes.md#gradient-sources)), and a reviewer who derived the equations before a close reading of the draft and then compared them. No sign or factor of a displayed equation was changed; statements on the transposed blocks were. No human reading. A later reading of all parts is recorded [below](#source-fidelity).
 2. **Mathematical correctness.** The [derivation](../derivations/mp2/mp2-densities.md) with its exact checks, below.
 3. **Implementation correctness.** A rational fixture, identities, invariances, comparison between types, below.
+
+<a id="source-fidelity"></a>
+## Source fidelity
+
+**Second reading of the sources, all parts, 2026-12-30.** An AI reader (Pi, GPT 6.3 Astra), not a human reader, compared the documents of M10 at `0d58852` with page images of the textbook and the 21 papers of the bibliography for [the energy](../references/bibliography.md#m10-references) and [the gradients](../references/bibliography.md#m10-gradient-references), those read for M9 included.
+
+*Read:* title pages against the bibliography; the equations named in the [notes](../notes/mp2/m10-mp2-gradients-notes.md#rohf-comparison), the earlier comparisons as samples and not every step again; conventions and conditions; the published energies of NH2 and Li3 with their settings; every later attribution to a paper.
+
+*Result.* No equation of MahoQC and no literature value had to change. The ten findings concern attributions, conditions and locators.
+
+*Changed afterwards* by the judge (Pi, Claude Opus 5.6), who looked at the pages concerned again:
+
+- Rotations inside a space need no response only if no orbital is frozen ([Handy et al.](../references/bibliography.md#handy-1985)).
+- Li3: the frequencies have their table, and the decimal numbers are marked as those of MahoQC.
+- The quadratic error of a corrected energy is stated in the source for CI; its use for MP2 is ours.
+- Two printed equations are described as printed: the sums in (4) of [Lauderdale et al. (1991)](../references/bibliography.md#lauderdale-1991) and the last term of (11b) of [Trucks et al.](../references/bibliography.md#trucks-1988).
+- Definitions of the ROHF energy are said to differ in general, not always; occupied–virtual Fock elements need not vanish.
+- Published energies: "six decimal places" in place of six digits, how the rows of the tables of NH2 are [read](mp2.md#rohf-published), and where the agreement of the stretched Hartree–Fock energies comes from. Names of authors and of the two kinds of density.
+
+*Open or of our own.* The two stretched energies of NH2 still [differ](mp2.md#rohf-step-2-published) from the print. The frequencies of Li3 are context and no acceptance test. Corrections for residuals, the test for an exchange of orbitals, gates, limits and constants of calibrations are work of MahoQC and have no source.
+
+*Not checked:* DOI, issue numbers and other metadata that the copies do not show; papers known only through others, among them those on Roothaan's partition; priority; programs and calculations. The lower half of p. 62 of [Salter et al.](../references/bibliography.md#salter-1987) is printed twice over itself in the copy and was read in part. The original AI reader sampled the corrections against all ten findings, without reopening the papers. No human has compared the documents with the sources.
 
 <a id="symbolic-a"></a>
 ## Mathematical checks of part A
@@ -227,7 +249,7 @@ The [common reference](../design/mp2-gradients.md#spin-reference) and the [densi
 | [`mp2-densities-fixture`](../../modules/posthf/tests/test_densities.cpp), also with 256 and 512 bits | The fixture by hand-made references and, where the frozen numbers of the spins agree and the determinant is stationary, through the builder with turned ROHF classes and the SCF record destroyed before; returned amplitudes and singles one by one, active and padded; other orbitals; other forms; the reported values against own sums; the planned limit and a wide one with equal bits of matrices and kept blocks. The test takes the models from the file, whatever their number and order |
 | `mp2-densities-limits`, the same | Planner by hand and beyond the range; levels and integrals scaled to both ends of the range, with equal bits at the upper one; numbers that are not finite in an integral, $f_{ia}$, amplitude, denominator, one block of $D^{(0)}$ alone, $\Theta$ and each reported value alone; lost products accepted; compensated sums with terms of a quarter of the last digit; the order of two faults; reported values where planted faults set them apart: integrals with $(pq\vert rs)\ne(qp\vert rs)$ and a coupling in $f$; shapes. Every model is used that has what the test needs, at least one for each reference |
 | [`mp2-density-memory`](../../modules/posthf/tests/test_density_memory.cpp) | Counting allocator: heap = planned bytes + the matrices, which are counted one by one, + less than 2 KiB and 32 numbers; one byte less is refused before anything is reserved. Ten shapes, three forms, all types |
-| [`mp2-densities-*`](../../modules/cc/tests/test_mp2_densities.cpp) for six molecules in each type and for pairs of types | The identities, the two calibrations, $F^{\sigma}$ with the sums of the SCF run |
+| [`mp2-densities-*`](../../modules/cc/tests/test_mp2_densities.cpp) for six molecules in each type and, until 2026-12-30, for pairs of types, now [by hand](#part-f-time) | The identities, the two calibrations, $F^{\sigma}$ with the sums of the SCF run |
 | `mp2-densities-reference` | [`--check`](#oracle) of the fixture |
 | `mp2-energy`, `mp2-rohf-*` (extended) | The calls that go through `Model::run`, `Record::run` and the new test of labelled cores now [also call the builder](../../modules/posthf/tests/builder_check.hpp); the calls with hand-made symmetry data and those for the memory limit call `mp2` alone. A refusal must have the same kind, text and location, a result the same measured values, and the parts of the reference are compared with the SCF record, labels by species, copy and row. As `mp2` runs the same builder, this shows that it is called with the same reference and core; it is no independent test of the checks. New: cores of the spins with symmetry that are different columns; memory limit, then frozen count, before a reference with every fault |
 
@@ -279,7 +301,7 @@ Nine more faults passed the first version of the tests: two arrays left out of t
 - *Tests:* faults that had passed are found now: the trace of $D^{(0)}$ not reported, the two traces of $\Theta$ or those of the spins exchanged, a second value for a closed shell, a padded kept block that is wrong at one limit only. The tests of the limits had taken the first model that fitted in part and failed with the models of the fixture in reverse order; the fixture passes now in its own, in reverse and in random order. Second holes in descending order are found by the error that they name.
 - *Records:* the scope of the comparison of ROHF with UHF, the calls that are compared with the builder, what a mutation run shows, the turn of OH and O2.
 
-*Not shown:* nearly dependent molecules (dropped modes are covered by the fixture), order of the errors beyond the pairs tested, equal bits on another computer. The frozen–active part of $\Theta$ is tested by the fixture, not by an energy difference; that follows with part B.
+*Not shown:* nearly dependent molecules (dropped modes are covered by the fixture), order of the errors beyond the pairs tested, equal bits on another computer. The frozen–active part of $\Theta$ is tested by the fixture, not by an energy difference; that came with [part B](#part-b-results).
 
 <a id="part-b"></a>
 ## Part B: orbital response (RHF and UHF)
@@ -527,7 +549,7 @@ Part B is accepted when every row is met or its failure is explained and decided
 <a id="part-b-results"></a>
 ### Part B, step 2: results (2026-12-27)
 
-The [response](../design/mp2-gradients.md#response) of RHF and UHF is implemented as designed; the points that the design had left open are entered there. The results of step 1, the solver, are [apart](linalg.md#solver-results). Written by an AI agent, reviewed by a second and [corrected](#part-b-review) after a judgement by a third. **Every budget of the table above is met in every type.** No program uses the module, so that no page of the manual changes. The host is an AMD processor, shared with other work.
+The [response](../design/mp2-gradients.md#response) of RHF and UHF is implemented as designed; the points that the design had left open are entered there. The results of step 1, the solver, are [apart](linalg.md#solver-results). Written by an AI agent, reviewed by a second and [corrected](#part-b-review) after a judgement by a third. **Every budget of the table above is met in every type.** At this step no program used the module, so that no page of the manual changes. The host is an AMD processor, shared with other work.
 
 **Outputs.** All programs that link `scf` against those of `60ff224`, both GCC Release with all types: `mahoqc-scf`, `-scf-gradient`, `-optimize`, `-frequencies`, `-mp2`, `-ci`, `-cc` and `-symmetry`, 290 runs over every input of `regressions/` and `samples/`, each in its own type and in every type with a stored reference or expected error, with the restart and the replay of the restart sample. **No difference** in the JSON text, 700 binary files, other files, exit status and standard error. Left out are revision, version, start and wall time. 49 runs end with the error that the case expects.
 The library of `linalg` did not change. `scf` has one new function; the existing ones keep their text, except that the test of the shape of the integrals is now a function that both call.
@@ -859,7 +881,7 @@ The same construction in the binary types gives $\Omega_{\mathrm c}$ within $e$ 
 
 Plan, proposed on 2026-12-27 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third; implemented on 2026-12-28 ([results](#part-b2-results)). For the [formulation](../formulation/gradients/rohf-response.md) and the [design](../design/mp2-gradients.md#rohf-response). Symbols, propagation rules, precision of the fixture and all rules of parts A and B hold.
 
-*Source fidelity.* Two readings by AI agents on page images, the drafter ([notes](../notes/mp2/m10-mp2-gradients-notes.md#rohf-gradient-comparison)) and a reviewer who derived the equations first and then compared. No human reading. No paper read gives a frozen core for the gradient of ROHF, the projected matrix, the corrected energy or the finite residual; these rest on the derivation and the checks below.
+*Source fidelity.* Two readings by AI agents on page images, the drafter ([notes](../notes/mp2/m10-mp2-gradients-notes.md#rohf-gradient-comparison)) and a reviewer who derived the equations first and then compared. No human reading. No paper read gives a frozen core for the gradient of ROHF, the projected matrix, the corrected energy or our treatment of a finite ROHF stationarity residual; these rest on the derivation and the checks below.
 
 <a id="symbolic-b2"></a>
 ### Mathematical checks of part B2
@@ -1095,7 +1117,7 @@ Part B2 is accepted when every row is met or its failure is explained and decide
 <a id="part-b2-results"></a>
 ### Part B2: results (2026-12-28)
 
-The [response of ROHF](../design/mp2-gradients.md#rohf-response) is implemented as designed, in the module and the function of part B; what the design had left open is entered there. Written by an AI agent, [reviewed and judged](#part-b2-review) by AI agents. **Every budget of the plan is met in every type**, on molecules with one [supplement](#part-b2-after). No program uses the module, so that no page of the manual changes. The host is an AMD processor, shared with other work and about twice as slow as at the time of part B.
+The [response of ROHF](../design/mp2-gradients.md#rohf-response) is implemented as designed, in the module and the function of part B; what the design had left open is entered there. Written by an AI agent, [reviewed and judged](#part-b2-review) by AI agents. **Every budget of the plan is met in every type**, on molecules with one [supplement](#part-b2-after). At this step no program used the module, so that no page of the manual changes. The host is an AMD processor, shared with other work and about twice as slow as at the time of part B.
 
 **RHF and UHF keep their bits.** Old library (`dc11c2c`) against new, GCC Release, kernels Haswell, Zen, Sandybridge, Nehalem and Prescott: the 28 models of part B with both sums in five types and its five molecules in the binary types, symmetry on and off, with and without a core, 340 calls for each kernel. Every returned number is equal, the sign of zeros included. `scf`, `linalg` and `posthf` did not change, so that no program was run.
 
@@ -1627,7 +1649,7 @@ Part C is accepted for a reference when every row is met or its failure is expla
 
 The contraction, the pair density for one pair of shells and the [common function](../design/mp2-gradients.md#mp2-gradient-run) are implemented for RHF, UHF and ROHF; what the design had left open is entered there. Written by an AI agent, [reviewed and judged](#part-c-review) by AI agents. **This is the first of two steps and accepts no gradient.** Every budget that this step compares is met in every type. The host is an AMD processor, shared with other work.
 
-*Left open by this step:* the [energy differences](#energy-differences-c) of the table (this step has one component for each reference, with other molecules); each term alone; separated systems; singular responses with displaced points; the comparison of binary64 with 512 bits; the [calibrations](#calibration-c) (1) to (5). All these are in [step 2](#part-c-step-2). Still open is the [black-box comparison](#rohf-forces-external), which needs the program of part D.
+*Left open by this step:* the [energy differences](#energy-differences-c) of the table (this step has one component for each reference, with other molecules); each term alone; separated systems; singular responses with displaced points; the comparison of binary64 with 512 bits; the [calibrations](#calibration-c) (1) to (5). All these are in [step 2](#part-c-step-2). The [black-box comparison](#rohf-forces-external), which needs the program of part D, is [step 3](#part-d-step-3) of that part.
 
 **The Hartree–Fock gradient keeps its bits.** Old library (`a55063d`) against new, GCC Release, kernels Haswell, Zen, Sandybridge, Nehalem and Prescott: `hf_gradient` for 15 small molecules, RHF, UHF and ROHF, with and without symmetry, dropped modes, d functions of both kinds, in five types, 375 calls. Every returned number is equal, the sign of zeros included, and so are the warnings.
 All programs that link `scf`, 290 runs over every input of `regressions/` and `samples/` as in [part B](#part-b-results), the restart and its replay among them: no difference in the JSON text, 700 binary files, other files, exit status and standard error. Left out are revision, version, start and wall time. 49 runs end with the error that the case expects. Of the libraries `posthf`, `scf_gradient` and the version text in `io` changed.
@@ -2379,7 +2401,7 @@ Models that must not be left out: `rohf-three-open`, `uhf-beta-frozen` and the p
 | Review of the documents | By an AI agent, 2026-12-27; findings judged and entered by another. No human review |
 | Acceptance by the owner | Open |
 
-Part D is accepted when every row is met or its failure is explained and decided, the calibrations are recorded, the page of the manual is complete, all other programs are unchanged and the outside comparisons have been run. Regression cases and samples follow with part F.
+Part D is accepted when every row is met or its failure is explained and decided, the calibrations are recorded, the page of the manual is complete, all other programs are unchanged and the outside comparisons have been run. Regression cases and samples are in [part F](#part-f).
 
 <a id="part-d-results"></a>
 ### Part D, step 1: results (2026-12-29)
@@ -2505,8 +2527,8 @@ $\Theta$ is changed itself, after its traces were measured, and `theta_trace` fi
 | CTest | Content |
 | --- | --- |
 | [`mp2-density-matrices-fixture-*`](../../modules/posthf/tests/test_density_matrices.cpp), in parts | Fixture: given and computed matrices, traces, energies, occupations, checks, update, every place, equal levels, two forms, the scales of the plan |
-| `mp2-density-matrices-limits-*`, `-planted-*`, `-scales-*` | Turns by hand; rule of the comparison; planted defects; every limit; empty cases; the unseen part and the rule of a state; small elements; elements with one term alone, bit for bit; order of the sums; refused arguments; flags; shapes; the plan |
-| `mp2-density-matrices-files-*`, `-singular-*` | Packed files, in a directory of its own for each run; singular response |
+| `mp2-density-matrices-checks-*` (until part F `-limits-*`, `-scales-*`), `-planted-*` | Turns by hand; rule of the comparison; planted defects; every limit; empty cases; the unseen part and the rule of a state; small elements; elements with one term alone, bit for bit; order of the sums; refused arguments; flags; shapes; the plan |
+| The same `-checks-*` (until part F `-files-*`, `-singular-*`) | Packed files, in a directory of its own for each run; singular response |
 | `mp2-density-memory` (extended) | Order two with the counting allocator |
 | [`mp2-density-operator-*`](../../apps/common/tests/test_mp2_density_operators.cpp) | Derivatives; the two of NH2 with UHF have the label `long` and run in the weekly job `long-mpfr` |
 | [`mp2-gradient-molecules-*`, `-symmetry-*`, `-limits-*`](../../apps/common/tests/test_mp2_gradient.cpp) (extended) | Run with order two against the run without; records and occupations; plan and limits; checks that stop a run before the response, before the contraction and before a matrix is handed on; refusals of order two that leave the run as it was |
@@ -2566,7 +2588,7 @@ In binary32 the ratio became smaller in 48 of 92 cases and larger in 32. The lar
 
 The program [`mahoqc-mp2-gradient`](../design/mp2-gradients.md#mp2-gradient-program) with its keys, output, files, publication, echo and replay, order of errors and [manual page](../manual/mahoqc-mp2-gradient.md), and the energy of `posthf` for a reference that exists. Written by an AI agent, [reviewed and corrected](#part-d-step-2-review) after a judgement by AI agents the same day; acceptance by the owner open. The review found a fault of part C, the [weights of the amplitudes in nearly dependent bases](#part-d-near-dependence), which is corrected here. No budget, limit, gate, factor or tolerance is wider than before, but for the gate of the covariance by the owner decision below. The host is an AMD processor, shared with other work.
 
-**Owner decisions, 2026-12-29,** on the two questions of this step: the [gate of the covariance](#part-d-covariance) of the total contains $5s_z$ per bohr, and [no warning](#part-d-diagnosis) is given with symmetry off. They concern these points only. The comparisons with other programs are [step 3](#part-d-step-3), made after this step; the gradients are [accepted](#part-d-acceptance) since. **Open.** The acceptance of the density matrices. Regression cases and samples belong to part F.
+**Owner decisions, 2026-12-29,** on the two questions of this step: the [gate of the covariance](#part-d-covariance) of the total contains $5s_z$ per bohr, and [no warning](#part-d-diagnosis) is given with symmetry off. They concern these points only. The comparisons with other programs are [step 3](#part-d-step-3), made after this step; the gradients are [accepted](#part-d-acceptance) since. **Open.** The acceptance of the density matrices. Regression cases and samples are in [part F](#part-f).
 
 <a id="part-d-step-2-unchanged"></a>
 **What did not change.** The eight programs that link `scf`, commit before against now, GCC Release: 290 runs over every input of `regressions/` and `samples/` as in [step 1](#part-d-results), 49 of them with the expected error, no difference in the JSON text, 700 binary files, exit status and standard error. In addition 273 inputs, 253 of them refused, for all ten calculating programs: unknown keys, among them `mp2_gradient` and `mp2_response`, wrong values and types, wrong files, missing and closed directories. Error texts, places and files are equal but for the random part of temporary names.
@@ -2989,7 +3011,7 @@ The spaces are sensitive too: for OH, where the hole of the $\pi$ level can turn
 
 Plan, proposed on 2026-12-27 by an AI agent before any production code, reviewed by a second and corrected after a judgement by a third. The [verifier](#oracle-e) with its fixture exists since 2026-12-29, and so do the [library code](#part-e-results) of step 1, the [programs](#part-e-step-2) of step 2, and the [comparisons and calibrations](#part-e-step-3) of step 3. For the [formulation](../formulation/gradients/correlated-paths.md) and the [design](../design/mp2-gradients.md#paths). Symbols, propagation, precision and all rules of the parts before hold; the [M5 plan](gradients.md) holds for everything that is not named here.
 
-*Source fidelity.* No equation was taken from a paper. That the corrected energy has a quadratic and the plain one a linear error goes back to the source named in [part B](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison); the mixing and the conditions on errors rest on the derivation and the checks below.
+*Source fidelity.* No equation was taken from a paper. That the corrected energy has a quadratic and the plain one a linear error goes back to the argument of [Helgaker and Jørgensen](../references/bibliography.md#helgaker-jorgensen-1989), p. 115, on the error of the orbitals in CI, applied here to MP2 on a regular branch. The source does not give the [estimate with both residuals](../derivations/gradients/orbital-response.md#rsp-eq-109) or the gates of a path; these, the mixing and the conditions on errors rest on the derivation and the checks below.
 
 <a id="symbolic-e"></a>
 ### Mathematical checks of part E
@@ -3173,14 +3195,14 @@ The raw case shows what the correction is for with the sizes of the [derivation]
 - *Failures.* SCF, reference, cut, response, density check and memory at a later point, by planted faults: kind, location, prefix, exit status, no file. The memory minimum for displaced points refused before any amplitude of the reference, with its text; a limit below both minima gives the refusal of the own plan. No error of the input has a prefix, and no message has two.
 - *Runs.* RHF, UHF, ROHF, each with and without a core: optimization of water, OH, NH2; frequencies of water, OH, NH2 at the optimized geometry; symmetry on, off, subgroup; a molecule with a dropped mode: a run that keeps its rank, and one that is refused because the rank changes. All checks of M5 on these programs with MP2: projection of external motions, asymmetry, symmetry defect, nonstationary geometry with its warning.
 - *Acetylene,* cc-pVDZ, RHF, one stencil of 24 displaced points in binary64 with a core of two, label `long`: passes. It was refused before the [metric step](../design/linear-algebra.md#metric-orthonormality).
-- *Broken symmetry.* A radical whose ROHF solution lowers its symmetry at displaced points (Li3 of [part B2](#part-b2), and NO2 in 6-31G): what the SCF does, which gate reacts and what the frequencies are is **recorded**. No outcome is a condition: the gates find large changes only.
+- *Broken symmetry.* A radical whose ROHF solution can lower its symmetry at displaced points (Li3 of [part B2](#part-b2), and NO2 in 6-31G): what the SCF does, which gate reacts and what the frequencies are is **recorded**. No outcome is a condition: the gates find large changes only.
 - *Observations.* Planted in the test build: at the final or reference point only, at a refused trial only, at a displaced point only, both kinds, none. Warnings with the texts for a path, the flags of the final point or reference and the counts, each as planted.
 - *Singular response.* Optimization and frequencies of OH: bond length and stretching frequency, and which observations were made, recorded; none is required, since a null direction need not be visited. The relaxed density is not looked at. H2 with UHF near its instability: gates and errors recorded apart, no constant fitted.
 - *Keys.* Each key of the [table](../design/mp2-gradients.md#paths) and each conflict, for `correlation` absent, `"none"`, `"mp2"`, another string and another type; without `"mp2"` the texts and locations of today for `mp2`, `mp2_gradient` and `mp2_response`, also if their values have a wrong type; `mp2_gradient.density` refused, also as an empty object.
 - *Echo and replay* with `"mp2"`: `correlation` and the defaults are there, `density` is not, and the echo is accepted by the program and gives equal bits; restarts from a file and from the archived guess; an output of each of the two programs refused as restart. The harness finds a missing, an additional and a wrong member in each new place.
 
 *Outside evidence*, documented user interface of PySCF 2.15.1, settings of [part C](#rohf-forces-external), RHF water and UHF OH in 6-31G with one frozen orbital each, binary64. The geometries are the final ones of the [optimizations of this part](#path-optimizations), in the axes of MahoQC; convergence settings are those of the RHF and UHF **gradients** of part C, not those of its ROHF energies. For every point convergence, and at the reference the agreement of reference and total energies within $10^{-9}$ hartree, are recorded; a point that has not converged is computed again and never used. If an observable is not available through the documented interface, or an energy shows another state, the owner is asked and nothing is replaced. (1) Hessian: central differences of its MP2 gradients at the same reference geometry, step (the default of `mahoqc-frequencies` in binary64) and frozen number as MahoQC, without symmetry; the branch is checked at every displaced point and not only by the energies at the reference, a change of it makes the stencil invalid and is recorded for the decision of the owner; brought to frequencies by the masses and the projection of MahoQC. Limits of [M5](gradients.md#black-box-comparison-plan): $10^{-7}$ hartree/bohr² for each element, $10^{-2}$ cm⁻¹ above 100 cm⁻¹.
-(2) Its MP2 gradient at the final geometry of each optimization: every component below $\tau_{F,\max}+10^{-8}$ hartree/bohr. ROHF has no outside comparison of frequencies; its forces have that of part C. Published frequencies of Li3 are additional information without effect on the acceptance.
+(2) Its MP2 gradient at the final geometry of each optimization: every component below $\tau_{F,\max}+10^{-8}$ hartree/bohr. ROHF has no outside comparison of frequencies; its forces have that of part C. Published frequencies of Li3 ([Lauderdale et al. (1992)](../references/bibliography.md#lauderdale-1992), pp. 6616, 6617, table XIV, at the geometry of table XII) are additional information without effect on the acceptance.
 
 <a id="calibration-e"></a>
 **Open calibrations of part E,** recorded with all numbers: (1) $c_{\mathrm S}$ and $c_{\mathrm R}$ of part C repeated over all points of one optimization and one stencil for each reference, water (RHF) and NH2 (UHF, ROHF), with dropped modes and cores; the larger values are taken. OH is recorded apart and not fitted. (2) $\lvert E_{\mathrm{raw}}-E_{\mathrm{rc}}\rvert/\varepsilon_E$ over the same points. (3) Largest slope and curvature ratios, with a frozen core and without, against those of M5. (4) $\mu$ and $c$ over all points. (5) Time of a stencil. No factor of M5 is changed by them.
@@ -3388,7 +3410,7 @@ Each new check was left out or undone once in a copy, seven faults; all were fou
 | Review of the documents | By an AI agent, 2026-12-27; findings judged and entered by another. No human review |
 | Acceptance by the owner | Open |
 
-Part E is accepted when every row is met or its failure is explained and decided, the calibrations and records are complete, the outside comparison has been run, both pages of the manual are complete and all M5 outputs are bit-identical. Regression cases and samples follow with part F.
+Part E is accepted when every row is met or its failure is explained and decided, the calibrations and records are complete, the outside comparison has been run, both pages of the manual are complete and all M5 outputs are bit-identical. Regression cases and samples are in [part F](#part-f).
 
 <a id="part-e-step-3"></a>
 ### Part E, step 3: comparisons and calibrations (2026-12-29)
@@ -3493,7 +3515,7 @@ The second row is an additional experiment and no substitute: it shows that the 
 - *An exchange in a diatomic.* Fourteen diatomics in STO-3G, RHF, 1.4 to 7.8 bohr in steps of 0.4, every possible cut. It occurs in F2 and C2 between $\sigma_g$ and $\sigma_u$ of the same shells, in N2 at 6.6 to 7.0 bohr, and in **BCl** with three frozen orbitals, where the levels of B 1s and of a $\sigma$ orbital of Cl 2p cross between 5.30 and 5.35 bohr: the correlation energy changes by $+1.8\cdot10^{-4}$ hartree there and by $-3.5\cdot10^{-4}$ in the steps beside it. An optimization from 5.4 bohr ends at evaluation 2 with the error of the exchange, $\mu=0.99937$; from 5.2 bohr, or with two frozen orbitals, it converges.
 - *H2 with UHF beyond its instability* at 2.2513 bohr, 6-31G, the solution of broken symmetry: at 1, 0.1 and 0.01 bohr the gates pass with slope ratios of 0.55, 0.65 and 0.69; at 0.001 bohr the slope gate **refuses** with 2.67. No observation was made at any distance. From the core Hamiltonian the symmetric solution passes everywhere.
 - *OH* in $^2\Pi$, UHF and ROHF, 1.8726 and 1.8727 bohr, 3551.27 and 3541.99 cm⁻¹: no observation; the null direction is not visited.
-- *Li3* ($^2B_2$, ROHF, 6-31G* with Cartesian d functions, all electrons, [geometry](#part-b2)): 155.3, 282.5 and 316.1 cm⁻¹, with symmetry at the reference and without. 14 of 18 displaced points report negative curvature and the reference none, since symmetry hides the direction there. No point fell to a solution of lower symmetry: with steps of 0.01 and 0.05 bohr the numbers change by at most 0.12 cm⁻¹, and $c$ stays above 0.9998. The gates pass.
+- *Li3* ($^2B_2$, ROHF, 6-31G* with Cartesian d functions, all electrons, [geometry](#part-b2)): 155.3, 282.5 and 316.1 cm⁻¹, with symmetry at the reference and without. 14 of 18 displaced points report negative curvature and the reference none, since symmetry hides the direction there. No point fell to a solution of lower symmetry: with steps of 0.01 and 0.05 bohr the numbers change by at most 0.12 cm⁻¹, and $c$ stays above 0.9998. The gates pass. These are numbers of MahoQC. [Lauderdale et al. (1992)](../references/bibliography.md#lauderdale-1992), table XIV, print 155 ($a_1$), 282 ($b_2$) and 316 ($a_1$) cm⁻¹ for ROHF-MBPT(2), without decimal places and with the symmetry of the wave function enforced: context, no test of the rounding. State, Cartesian d functions and the correlation of all electrons are settings of this run and not stated in the tables.
 - *NO2* ($C_{2v}$, ROHF, 6-31G, three frozen orbitals), at its optimized geometry: 722.9, 1215.7 and 2080.3 cm⁻¹ with symmetry at the reference and without; no observation. With UHF near the linear geometry a displaced point stalls in the SCF, without MP2 too.
 
 <a id="part-e-step-3-tests"></a>
@@ -3504,3 +3526,188 @@ The second row is an additional experiment and no substitute: it shows that the 
 **Review and judgement** (2026-12-29). The reviewer calculated the numbers again from the stored outputs and found no defect of a program. The judge applied all nine findings: the missed condition is stated as such; the calibration was made again with the complete protocol; the tools test states, noise and completeness before they form a number, and refuse a Hessian that is not symmetric. The stored outputs give the same numbers with the corrected tools.
 
 *Not shown:* other molecules, bases and cores; NH2 in its ground state along a path; ROHF against another program; dropped modes against differences of energies along a path; the relaxed density at a singular response; the CI on GitHub.
+
+<a id="part-f"></a>
+## Part F: cases, samples and time of the tests
+
+<a id="part-f-step-1"></a>
+### Part F, step 1 (2026-12-30)
+
+Written by an AI agent (Pi, Claude Opus 5.6), reviewed by another (Pi, GPT 6.3 Astra, 11 findings), judged and corrected by a third (Pi, Claude Opus 5.6, another session); acceptance by the owner open. No production code and no stored number changed after the review.
+
+**Regression cases.** Twelve inputs, 14 runs, listed with [what each guards](../../regressions/M000010/README.md#gradients). Self references from a clean build of `897a6c7`, GCC Release with all types, kernel Haswell. With the kernels Zen, Sandybridge, Nehalem and Prescott energies, gradients, occupations and densities in binary64 moved by at most 2.1e-11, elements of the Hessian by 2.8e-11, wavenumbers by 3e-8 cm⁻¹; all cases passed with Prescott too, and BCl ends in the same error with each.
+A case takes at most 1.7 s in Release and 21 s with sanitizers, 13 jobs at a time; all are `fast`.
+
+*External energies.* PySCF 2.15.1, from its own start and with two tolerances, for the [geometries of the plan](#rohf-forces-external), 6-31G and 6-31G*, hartree. Every number of MahoQC agrees within $2\cdot10^{-12}$; the plan asks for $10^{-9}$. The cases ask for $5\cdot10^{-12}$ for the determinant and $10^{-10}$ with the second order, both widened by $5\cdot10^{-13}$, half of the last digit that was printed. Another limit is that of the tool for the two runs of PySCF: both energies finite in both, and their change at most $10^{-10}$. All four molecules:
+
+| Case | Determinant | With the second order |
+| --- | ---: | ---: |
+| Water, RHF, one frozen | -75.983130774176 | -76.108097982897 |
+| NH2, UHF | -55.531579691267 | -55.617850278753 |
+| NH2, ROHF, one frozen | -55.529512316555 | -55.616305055587 |
+| CH2, ROHF | -38.912094692381 | -38.999890372040 |
+
+*Faults* in a copy of the program, one at a time, against all cases in binary64; the copy without a fault passes:
+
+| Fault | Refused by |
+| --- | --- |
+| Frozen–active multipliers zero, RHF and UHF | Water core, NH2 types, optimization of water |
+| The same for ROHF | NH2 core, frequencies |
+| Correlation part of `truncation` left out | Water with a dropped mode, no other |
+| Exchange of frozen orbitals not refused | BCl, no other |
+| Right side of the response from the alpha matrix for both spins | The six open-shell cases |
+
+**Harness.** Packed files of `mahoqc-mp2-gradient` are [read and compared](../design/regression-harness.md#mp2-gradient-files) by traces and norms of their spin blocks. Since the review also by the norm of relaxed minus unrelaxed where both files exist, which only the case of the types has: the sign of one element of the mixed block, turned with a new checksum, passed before and is refused now. The other cases do not see such a sign. `io_check_input` and the registration of the samples know the two sections and [`method.correlation`](../design/regression-harness.md#samples).
+
+**Samples.** [Four](../../samples/M000010/README.md): gradient, density matrices, optimization, frequencies.
+
+<a id="part-f-time"></a>
+**Time of the tests.** Before this step 551 tests had the label M10. CTest kept their times from the runs of the parts, on a loaded computer: 4421 s added up with sanitizers and all types, 605 s in Release. The times below are from one run with 13 jobs, `pi-full` (Debug, sanitizers) and Release.
+
+*Merged,* without a check less:
+
+| Tests | Now | Saved |
+| --- | --- | --- |
+| `mp2-density-matrices-limits`, `-scales`, `-singular`, `-files` of each type | One test `-checks` for each type, 5 to 12 s: the fixture is read once | 8 tests, about 15 s |
+| `mp2-density-matrices-fixture-binary-0` to `-7` | Four parts, 7 to 10 s | 4 tests, about 8 s |
+| What the nine **other** programs do with `method.correlation` (two hand it on, one refuses the section, six the key), in `keys-foreign` of optimization and of frequencies with one input | In that of the optimization alone | About 1 s |
+
+*Decided by the owner on 2026-12-30,* from a table of this step with three proposals. The times are sums over the tests, with sanitizers and in Release.
+
+| Tests | Decision | No longer seen in each run | Time |
+| --- | --- | --- | --- |
+| <a id="part-f-256"></a>46 selected tests with 256 bits, each with a twin with 512 bits and the same numbers: the fixtures of parts A to D and the kernels, limits and gradients beside them. Not `mp2-density-matrices-checks-256` and `mp2-rohf-*-256`, which test something at 256 bits alone | Label `long`: run in the weekly job `long-mpfr` and at the closure of a milestone. The twins stay in every run | What depends on the precision in these models at 256 bits: cancellation, pivots, cuts near a threshold, the number of steps; and a precision that stays at 512 although 256 is asked for. Molecules, paths, programs and regression cases keep 256 bits | 479 s; 32 s |
+| Six `mp2-densities-*-types`, a measurement of part A without a limit of accuracy | No longer registered | The differences between two types and the check that they are finite, and that conversion, alignment of the orbitals of OH and O2 and printing run at all. The tests of each type keep the budgets | 17 s; 3.5 s |
+| `mp2-gradient-executable-hostile-binary128` and `-mpfr` for RHF and UHF | Stay as they are | Nothing | 33 s; 4.7 s |
+
+The measurement by hand: `BUILD/modules/cc/test_mp2_density_molecules BUILD/share/mahoqc/basis/bse types water ammonia methane oh o2 nh2`, with the absolute path of the build directory for `BUILD`.
+
+The 46 passed once with the command of the weekly job, limited to them, in a Release build with all types: 7 s locally for the 46 alone, four side by side; the 180-minute job limit includes the build and the other 51 tests.
+
+Looked at and kept: `first` and `log` of both programs (equal bits with another program, and a second calculation); the key lists of both programs, which are two lists; the second run of the [linear solver](linalg.md#solver-results) under a hostile environment, a rule for `linalg`; symbolic programs and the generators of the fixtures, each the only check of its equations.
+
+<a id="closure-run"></a>
+## Closure run, 2026-12-30
+
+The whole suites were run by Claude Code on `4f8eb05` with a clean tree; the numbers were taken from their logs by a script. The rest was run by an AI agent (Pi, Claude Opus 5.6), which also wrote this record; another (Pi, GPT 6.3 Astra) reviewed it, and a third (Pi, Claude Opus 5.6, another session) judged the findings, corrected it and ran the [27 long tests](#closure-long). After `4f8eb05` documents changed and, by [decision of the owner](#part-f-time), the registration of tests: all numbers here but those of the [27 long tests](#closure-long) are those of `4f8eb05` before this change, after it 823, 1253 and 1263 tests are registered in the three configurations in place of 829, 1305 and 1315. This record is evidence and no acceptance of M10.
+
+**Whole suites.** All default tests with the regressions of M0 to M10, once in each configuration, in the Ubuntu 26.04 environment of the CI: GCC 15.2, OpenBLAS with 64-bit integers, kernel Haswell, one BLAS thread, nice 19, on a shared host with 64 cores, the three trees side by side. No test failed, was skipped or was repeated.
+
+| Configuration, all GCC | Types | Jobs | Passed / total | Regressions | Of these M10 | Elapsed (s) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Debug, `-O1`, address and undefined-behavior sanitizers (`pi-dev`) | binary32, binary64 | 4 | 829/829 | 231 | 22 | 917.58 |
+| The same (`pi-full`) | All four | 9 | 1305/1305 | 335 | 26 | 1089.35 |
+| Release, `-O2`, no sanitizers (`pi-full-release`) | All four | 3 | 1315/1315 | 335 | 26 | 698.59 |
+
+These are 177 distinct cases (21 of M10) across the builds; Debug with two types omits the MPFR-only `mp2-rohf-memory`. The builds before were incremental and gave no compiler warning; warnings are errors. Not tested: Clang, which has not been tested since 2026-12-29 by owner decision, and, by the whole suites, other kernels than Haswell; [below](#closure-installation) the regressions of the Release build in binary64 and one installed sample ran with Zen. The records of the parts have runs with [both](#part-d-results) up to that date.
+
+<a id="closure-long"></a>
+**Long tests without a CI job.** The two weekly jobs cover the default-type long tests and the M10 MPFR long tests, not the other wide-type long tests: 21 of symmetry and SCF (M4), five of gradients and optimization (M5) and `mp2-oxygen-113` (M6). These 27 ran once locally on 2026-12-30, selected by name, in a new Release build with four types of the tree after the test decisions of [part F](#part-f-time), kernel Haswell, up to 14 side by side: 27 of 27 passed in 1268 s, the longest, `scf-symmetry-benzene-512`, in 1268 s.
+
+<a id="closure-installation"></a>
+**[Installation page](../manual/installation.md).** Same environment, but with the OpenBLAS kernel that the host selects, Zen.
+
+- *Regression command* with `--milestone M10 --enabled-types binary64` and the programs of `pi-full-release`: 175 of 175 runs passed, all cases of M0 to M10 that list binary64. The page still prints `--milestone M9`; it changes when M10 closes.
+- *Release build with four types* in a new clone of `4f8eb05`: revision `f1575f6` read by the printed `sed` command, configuration, build and `cmake --install` passed without a warning, with `-j6` in place of `-j4`. CTest lists 1315 tests.
+- *Installed programs:* the twelve executables of the page, each with `20261230-m010-dev (4f8eb05)` and exit status 0. Installed `mahoqc-frequencies` on the sample [`mp2-freq-water`](../../samples/M000010/mp2-freq-water/README.md), both data variables unset: exit status 0, 1663.03, 3656.66 and 3832.82 cm⁻¹, no imaginary mode.
+- *Not run:* the developer preset, the build with long tests, `ctest` in the clone, `build-mplapack.sh`.
+
+<a id="closure-manual"></a>
+**Manual.** An AI reader (Pi, GPT 6.3 Astra) compared all 19 pages with the code at `0d58852` and ran their examples and the commands of the samples (programs `897a6c7-modified`, taken as equal in code to `0d58852`), but not the commands that build, install or run whole suites. It says that this is no certificate of an unbroken reading line by line, nor of every bound and error path. The findings were judged and corrected in `4f8eb05` by another agent (Pi, Claude Opus 5.6); a wrong statement on the order in which files appear was the largest. The original AI reader checked the six corrections against code and prior findings; the examples were not rerun in this check. The pages keep "Verified at M9" until M10 closes.
+
+<a id="closure-ci"></a>
+**CI of the pushed commit and the long jobs: open.** To be entered after the run.
+
+| Run | Commit | Result |
+| --- | --- | --- |
+| All jobs with the long ones | *open* | *open* |
+
+<a id="closure-timing"></a>
+**Times above the target** of [about 30 s](README.md#test-run-time) in at least one configuration: 41 tests, CTest wall seconds, bold above 30 s, a dash for a test not registered there. 10 are above it in `pi-dev`, 40 in `pi-full`, one in Release. No suite meets the target of about 2 min.
+
+- *38 are in the [table of M9](cc.md#closure-timing)* and marked. That exception held for that run only; the owner has a standing one for `regression:scf-rhf-water-ccpvdz:mpfr-256` alone. *Three are not in it,* one test of M9 and two of part D. **The exception for this run is open for the owner,** for the three and, by the wording of the earlier decisions, for the others too.
+- *Load.* Three trees side by side with 16 jobs, beside other work on the host, can lengthen the elapsed time of a test, since they share memory and clock rate; the logs alone cannot say by how much. The three new tests, run again one after the other in the same build, twice, with a load of about 8 from other work, took 24.9, 17.6 and 17.8 s at most in place of 40.5, 30.8 and 31.7 s, shorter by factors of 1.6 to 1.8, and passed. The load is thus the likely cause for them; the 38 others were not repeated.
+- The times are not comparable with those of M9: the sanitizer builds use `-O1` since 2026-12-29.
+
+| Test | In M9 | `pi-dev` | `pi-full` | `pi-full-release` |
+| --- | --- | ---: | ---: | ---: |
+| `cc-reference-mpfr-classes` | **no** | – | **40.48** | 3.61 |
+| `mp2-density-operator-two-nh2-rohf` | **no** | – | **31.70** | 3.37 |
+| `mp2-density-operator-one-nh2-rohf` | **no** | – | **30.75** | 3.30 |
+| `scf-symmetry-split-53` | yes | **245.07** | **253.96** | 19.55 |
+| `scf-symmetry-molecules-512` | yes | – | **246.81** | 27.57 |
+| `regression:scf-rhf-water-ccpvdz:mpfr-256` | yes | – | **242.04** | 21.57 |
+| `scf-symmetry-split-24` | yes | **225.68** | **221.60** | 16.78 |
+| `rdm-ci-calibration` | yes | 26.14 | **208.45** | 23.28 |
+| `rdm-ci-density-mpfr` | yes | – | **171.11** | 15.60 |
+| `scf-symmetry-molecules-256` | yes | – | **162.99** | 15.09 |
+| `rdm-ci-states-mpfr` | yes | – | **154.18** | 21.19 |
+| `scf_gradient-typed-mpfr-512` | yes | – | **152.07** | 13.62 |
+| `scf_gradient-executable-references-mpfr-256` | yes | – | **139.66** | 10.37 |
+| `regression:sym-rhf-ethylene:mpfr-256` | yes | – | **127.64** | 11.59 |
+| `regression:sym-detect-icosahedron:mpfr-256` | yes | – | **106.83** | 8.59 |
+| `scf-symmetry-benzene-53` | yes | **93.28** | **104.89** | 7.69 |
+| `scf-symmetry-restart-512` | yes | – | **99.16** | 11.36 |
+| `scf_gradient-typed-mpfr-256` | yes | – | **96.75** | 8.20 |
+| `scf-symmetry-benzene-24` | yes | **94.90** | **92.03** | 7.98 |
+| `scf_gradient-executable-invariance-mpfr-256` | yes | – | **92.26** | 6.54 |
+| `symmetry-focused-512` | yes | – | **80.32** | 7.02 |
+| `scf-symmetry-restart-256` | yes | – | **73.33** | 5.48 |
+| `scf_gradient-executable-contract-mpfr-256` | yes | – | **72.21** | 5.08 |
+| `rdm-ci-density` | yes | **49.66** | **68.66** | 6.43 |
+| `rdm-ci-states-memory` | yes | 14.55 | **66.23** | 12.23 |
+| `rdm-ci-density-memory` | yes | 21.90 | **65.09** | 15.22 |
+| `rdm-ci-states-oracle` | yes | **30.27** | **64.32** | **31.67** |
+| `symmetry-focused-256` | yes | – | **63.28** | 7.20 |
+| `optimize-executable-water-binary128-113` | yes | – | **59.04** | 19.79 |
+| `rdm-ci-states` | yes | **35.45** | **55.58** | 9.21 |
+| `rdm-ci-calibration-high` | yes | **38.92** | **55.01** | 7.82 |
+| `regression:ci-precision:mpfr-256` | yes | – | **38.12** | 3.74 |
+| `regression:ci-fci-water-off:binary64` | yes | **34.25** | **38.07** | 1.61 |
+| `rdm-ci-calibration-states` | yes | 8.37 | **36.98** | 10.79 |
+| `optimize-executable-open-shell-binary128-113` | yes | – | **36.09** | 9.71 |
+| `optimize-executable-contract-mpfr-256` | yes | – | **35.64** | 2.37 |
+| `regression:scf-rhf-water-631g:mpfr-256` | yes | – | **35.43** | 3.17 |
+| `scf_gradient-executable-references-631g-binary128-113` | yes | – | **34.95** | 13.33 |
+| `optimize-executable-ammonia-binary64-53` | yes | **31.22** | 29.60 | 3.57 |
+| `frequencies-contract-mpfr` | yes | – | **30.84** | 2.10 |
+| `optimize-executable-small-mpfr-256` | yes | – | **30.68** | 1.95 |
+
+<a id="exit-criteria"></a>
+## Exit criteria
+
+The [criteria](../../ROADMAP.md#exit-criteria) of the roadmap. M10 is **in progress**; the table is no acceptance.
+
+| Criterion | Evidence | Limited or open |
+| --- | --- | --- |
+| 1. References, metadata | Textbook and 21 papers in the bibliography for [the energy](../references/bibliography.md#m10-references) and [the gradients](../references/bibliography.md#m10-gradient-references); [second reading](#source-fidelity) of all parts on page images | No human reader. The original AI reader sampled the corrections against all ten findings, without reopening the papers; DOI and issue numbers that the copies do not show are unchecked |
+| 2. Derivation, formulation, IDs | [Energy of ROHF](../formulation/mp2/mp2.md#rohf), [densities](../formulation/mp2/mp2-densities.md), [density matrices](../formulation/mp2/mp2-density-matrices.md), [response](../formulation/gradients/orbital-response.md), [of ROHF](../formulation/gradients/rohf-response.md), [gradient](../formulation/gradients/correlated-gradients.md), [paths](../formulation/gradients/correlated-paths.md), [solver](../formulation/linalg/minimum-residuals.md), each with its derivation and symbolic program; the check of the equation IDs passes | Acceptance of the formulation open. The symbolic checks hold for the sizes run |
+| 3. Design | [MP2 gradients](../design/mp2-gradients.md), [ROHF branch](../design/mp2.md#rohf-branch), [solver](../design/linear-algebra.md#symmetric-solver) | Acceptance open |
+| 4. Implementation, every scalar type | Comparison with the independent verifiers of parts [A](#part-a-results), [B](#part-b-results), [B2](#part-b2-results), [C](#part-c-results), [D](#part-d-results) and [E](#part-e-results); builds with binary32, binary64, binary128 and MPFR, [above](#closure-run) | GCC only at closure. Clang not tested there, and kernels other than Haswell only by the binary64 regressions and one installed sample with Zen |
+| 5. Verification recorded | Gradients against [energy differences with 512 bits](#part-c-table) and [PySCF](#part-d-step-3); density matrices as [derivatives of the energy](#part-d-operators); Hessians against [energies with 512 bits](#part-e-step-3), and Hessians and wavenumbers of water and OH, with the gradients at MahoQC's final geometries, against [PySCF](#part-e-step-3-external); bond lengths of H2 and OH against zeros of the slope, an internal check; [published energies](mp2.md#rohf-step-2-published) of ROHF | **One condition missed:** the numbers of PySCF change too much on tightening, and the validator exits with status 1; the owner accepted an [exception](#part-e-step-3-decisions) for this comparison only. Budgets missed for [three ROHF energies](mp2.md#rohf-step-2-second-gate) and by [late steps of the solver](linalg.md#solver-late-steps), both decided by the owner. The two stretched NH2 energies [differ](mp2.md#rohf-step-2-published) from the print by 7.4e-7 and 2.2e-6 hartree, open. No ROHF frequencies and no density matrices were compared with another program. Stability of the SCF solution is not tested, by [decision](../design/mp2-gradients.md#response-settings). Code, verifiers and most corrections are by one AI model in separate sessions |
+| 6. Regressions of M0 to M10 | [Whole suites](#closure-run) in three configurations; [installation page](#closure-installation) | [CI and long jobs](#closure-ci) open. Of the packed files the cases compare [traces and norms of spin blocks](../design/regression-harness.md#mp2-gradient-files), not elements. Only the case of the types caught the planted sign flip off the diagonal, by the norm of the difference; changes that preserve all these numbers can pass |
+| 7. Provenance | [Derivation map](../provenance/derivation-map.md#mp2-gradients-m10) with the two disclosures of part A0 | No human has reviewed it |
+| 8. Manual | [`mahoqc-mp2-gradient`](../manual/mahoqc-mp2-gradient.md), sections in [`mahoqc-mp2`](../manual/mahoqc-mp2.md#rohf-second-order-energy), [`mahoqc-optimize`](../manual/mahoqc-optimize.md#optimization-with-mp2) and [`mahoqc-frequencies`](../manual/mahoqc-frequencies.md#frequencies-with-mp2); [whole manual read](#closure-manual); its check passes | "Verified at M10" follows with the closing commit |
+
+<a id="owner-acceptance"></a>
+## What the owner accepts
+
+**Decided already.** Each decision holds for its point only.
+
+| Date | Decision |
+| --- | --- |
+| 2026-12-26 | [Scope of M10](../notes/mp2/m10-mp2-gradients-notes.md#scope) |
+| 2026-12-27 | [Second gate](mp2.md#rohf-step-2-second-gate) for three ROHF energies; [Li3](mp2.md#rohf-step-2-published) as a long check; [lost products](../design/mp2.md#lost-products) count as zero; a [scale that is NaN](../design/mp2.md#reduction-scale) is refused by `mahoqc-cc`; exception for [late steps](linalg.md#solver-late-steps) of the solver; [settings of the response](../design/mp2-gradients.md#response-settings), one refused case in binary32, no test of stability |
+| 2026-12-28 | Constants of the [noise](../design/mp2-gradients.md#gradient-noise), 2 and 5; up to [30 DIIS pairs](../design/scf.md#diis-decisions) in wide types, their gate on 2026-12-29 |
+| 2026-12-29 | **Gradients** of RHF, UHF and ROHF and a [setting](#part-d-acceptance) of their comparison; [gate of the covariance](#part-d-covariance); [no warning](#part-d-diagnosis) for lost digits; two [long tests](README.md#test-run-time) of part D |
+| 2026-12-30 | [Part E](#part-e-step-3-decisions): the missed condition as an exception for one comparison, the constants stay, additional rows for OH, eight long tests. [Part F](#part-f-time): 46 selected tests with 256 bits weekly and at closures only, six measurements no longer registered, the hostile runs stay |
+
+**Open:**
+
+1. **Density matrices of orders one and two.** They agree with the [verifier](#part-d-results) and are [derivatives of the energy](#part-d-operators) with respect to operators, with 512 bits. No other program was compared, and one part of order two, which real integrals do not see, is tested by the fixture alone.
+2. **Formulation,** with derivations and designs of all parts, the ROHF energy included. [Exact checks](#symbolic-a) and a [second reading of the sources](#source-fidelity) exist; no human has compared either with the sources.
+3. **Verifier of part E.** It finds the carried orbital sets in [two ways](#oracle-e), and the reviewer found them again with a program of its own. It does not see whether a program hands over the right columns, and it has no path of a real molecule.
+4. **Optimization and frequencies with MP2.** For few small molecules Hessians agree with [energies of 512 bits](#part-e-step-3), and for water and OH Hessians, wavenumbers and the gradients at MahoQC's final geometries with PySCF, within the limits. PySCF optimized no geometry; the bond lengths of H2 and OH agree with zeros of MahoQC's own slope. ROHF was not compared with another program, and the numbers of PySCF miss the condition on tightening.
+5. **Regression cases and samples of part F.** [Twelve cases](#part-f-step-1), four with energies of PySCF, and four samples; planted faults are found. The other references are of MahoQC itself, and of packed files only traces and norms are compared.
+6. **Test times.** The exception for the [tests above 30 s](#closure-timing) in this run; the long check [`rohf-response-li3-binary64`](#part-b2-molecules).
+7. **M10 as a whole,** after the [CI with the long jobs](#closure-ci), with the energy of ROHF, the library code and verifiers of parts A to D and the limits in the [table](#exit-criteria).

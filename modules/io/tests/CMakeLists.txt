@@ -60,7 +60,8 @@ target_compile_definitions(io_test_output PRIVATE
 # whose multiplicity is 0 gives 1, with its error kind and location; a call
 # without an input, or with two, is a usage error, 2. --cc admits the two
 # thresholds of mahoqc-cc and refuses zero; neither --cc nor --ci admits a
-# threshold of the other.
+# threshold of the other. The three modes of M10 differ in their sections, and
+# those of the paths require method.correlation "mp2".
 add_executable(io_check_input check_input.cpp)
 target_link_libraries(io_check_input PRIVATE mahoqc::io mahoqc_warnings)
 set(mahoqc_io_expect_script ${CMAKE_CURRENT_SOURCE_DIR}/expect_exit_and_output.cmake)
@@ -82,7 +83,7 @@ add_test(NAME io-check-input-usage
          COMMAND ${CMAKE_COMMAND}
                  -DPROGRAM=$<TARGET_FILE:io_check_input>
                  -DEXPECTED_EXIT=2
-                 "-DEXPECTED_OUTPUT=^usage: io_check_input \\[--symmetry[|]--mp2[|]--ci[|]--cc[|]--gausslet\\] <input\\.json>\n$"
+                 "-DEXPECTED_OUTPUT=^usage: io_check_input \\[--symmetry[|]--mp2[|]--ci[|]--cc[|]--mp2-gradient[|]--mp2-optimize[|]--mp2-frequencies[|]--gausslet\\] <input\\.json>\n$"
                  -P ${mahoqc_io_expect_script})
 add_test(NAME io-check-input-usage-two-inputs
          COMMAND ${CMAKE_COMMAND}
@@ -90,7 +91,7 @@ add_test(NAME io-check-input-usage-two-inputs
                  -DARGUMENT_1=first.json
                  -DARGUMENT_2=second.json
                  -DEXPECTED_EXIT=2
-                 "-DEXPECTED_OUTPUT=^usage: io_check_input \\[--symmetry[|]--mp2[|]--ci[|]--cc[|]--gausslet\\] <input\\.json>\n$"
+                 "-DEXPECTED_OUTPUT=^usage: io_check_input \\[--symmetry[|]--mp2[|]--ci[|]--cc[|]--mp2-gradient[|]--mp2-optimize[|]--mp2-frequencies[|]--gausslet\\] <input\\.json>\n$"
                  -P ${mahoqc_io_expect_script})
 set_tests_properties(io-check-input-valid io-check-input-rejects io-check-input-usage
                      io-check-input-usage-two-inputs PROPERTIES LABELS "M0;io")
@@ -115,6 +116,32 @@ foreach(entry IN ITEMS
                      "-DEXPECTED_OUTPUT=${output}"
                      -P ${mahoqc_io_expect_script})
     set_tests_properties(io-check-input-cc-threshold-${name} PROPERTIES LABELS "M9;io")
+endforeach()
+foreach(entry IN ITEMS
+        "gradient|--mp2-gradient|mp2-gradient|0|json: valid"
+        "optimize|--mp2-optimize|mp2-optimize|0|json: valid"
+        "frequencies|--mp2-frequencies|mp2-frequencies|0|json: valid"
+        "gradient-for-path|--mp2-frequencies|mp2-gradient|1|json: invalid_input at method\\.correlation: Expected mp2"
+        "path-for-gradient|--mp2-gradient|mp2-correlation|1|json: invalid_input at method\\.correlation: Unknown key"
+        "optimize-for-frequencies|--mp2-frequencies|mp2-optimize|1|json: invalid_input at optimization: "
+        "zero-response|--mp2-gradient|mp2-response-zero|1|json: invalid_input at numerics\\.thresholds\\.mp2_response: "
+        "zero-orbital-gradient|--mp2-gradient|mp2-orbital-gradient-zero|1|json: invalid_input at numerics\\.thresholds\\.orbital_gradient: "
+        "for-mp2|--mp2|mp2-gradient|1|json: invalid_input at mp2_gradient: ")
+    string(REPLACE "|" ";" entry "${entry}")
+    list(GET entry 0 name)
+    list(GET entry 1 mode)
+    list(GET entry 2 file)
+    list(GET entry 3 status)
+    list(GET entry 4 output)
+    add_test(NAME io-check-input-mp2-${name}
+             COMMAND ${CMAKE_COMMAND}
+                     -DPROGRAM=$<TARGET_FILE:io_check_input>
+                     -DARGUMENT_1=${mode}
+                     -DARGUMENT_2=${PROJECT_SOURCE_DIR}/tests/fixtures/io-check-input/${file}.json
+                     -DEXPECTED_EXIT=${status}
+                     "-DEXPECTED_OUTPUT=${output}"
+                     -P ${mahoqc_io_expect_script})
+    set_tests_properties(io-check-input-mp2-${name} PROPERTIES LABELS "M10;io")
 endforeach()
 
 mahoqc_isolate_directory_tests()

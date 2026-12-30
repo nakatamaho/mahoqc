@@ -1,0 +1,389 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-mp2-gradient",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.energy.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 0.0005,
+          "binary64": 5e-12,
+          "binary128": "2e-26"
+        }
+      },
+      "justification": "One SCF energy-change threshold, as for the M5 cases. binary32: about 66 units in the last place of the one-electron energy, 90 hartree."
+    },
+    {
+      "path": "results.mp2.alpha_alpha",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 1e-05,
+          "binary64": 1e-10,
+          "binary128": "3e-24"
+        }
+      },
+      "justification": "Seven SCF residual thresholds in binary64 and binary128, as for the M6 cases. binary32: a fifth of one threshold, below every part (5e-4 to 3e-2); five kernels of OpenBLAS differ by at most 6e-8."
+    },
+    {
+      "path": "results.mp2.beta_beta",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 1e-05,
+          "binary64": 1e-10,
+          "binary128": "3e-24"
+        }
+      },
+      "justification": "Seven SCF residual thresholds in binary64 and binary128, as for the M6 cases. binary32: a fifth of one threshold, below every part (5e-4 to 3e-2); five kernels of OpenBLAS differ by at most 6e-8."
+    },
+    {
+      "path": "results.mp2.opposite_spin",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 1e-05,
+          "binary64": 1e-10,
+          "binary128": "3e-24"
+        }
+      },
+      "justification": "Seven SCF residual thresholds in binary64 and binary128, as for the M6 cases. binary32: a fifth of one threshold, below every part (5e-4 to 3e-2); five kernels of OpenBLAS differ by at most 6e-8."
+    },
+    {
+      "path": "results.mp2.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 0.0005,
+          "binary64": 1e-10,
+          "binary128": "3e-24"
+        }
+      },
+      "justification": "Seven SCF residual thresholds, as for the M6 cases: the error is of first order in the residual. binary32: as the energy of the determinant."
+    },
+    {
+      "path": "results.mp2_gradient.corrected_energy",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 0.0005,
+          "binary64": 1e-11,
+          "binary128": "4e-26"
+        }
+      },
+      "justification": "Two energy-change thresholds: the error is of second order in the residuals. binary32: as the energy of the determinant."
+    },
+    {
+      "path": "results.gradient",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree_per_bohr",
+        "absolute": {
+          "binary32": 0.0018,
+          "binary64": 5e-10,
+          "binary128": "1.4e-23"
+        }
+      },
+      "justification": "As for the M5 cases: 34 residual thresholds. Each of two runs is allowed twice the noise of a gradient, 2 tau_S + 5 tau_R, together 28 thresholds; the rest is for rounding."
+    },
+    {
+      "path": "results.gradient_terms.hartree_fock.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree_per_bohr",
+        "absolute": {
+          "binary32": 0.0018,
+          "binary64": 5e-10,
+          "binary128": "1.4e-23"
+        }
+      },
+      "justification": "As for the M5 cases: 34 residual thresholds. Each of two runs is allowed twice the noise of a gradient, 2 tau_S + 5 tau_R, together 28 thresholds; the rest is for rounding."
+    },
+    {
+      "path": "results.gradient_terms.correlation.one_electron",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree_per_bohr",
+        "absolute": {
+          "binary32": 0.007,
+          "binary64": 2e-09,
+          "binary128": "6e-23"
+        }
+      },
+      "justification": "Four times the allowance of the gradient, since the terms cancel, as for the M5 cases."
+    },
+    {
+      "path": "results.gradient_terms.correlation.two_electron_separable",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree_per_bohr",
+        "absolute": {
+          "binary32": 0.007,
+          "binary64": 2e-09,
+          "binary128": "6e-23"
+        }
+      },
+      "justification": "Four times the allowance of the gradient, since the terms cancel, as for the M5 cases."
+    },
+    {
+      "path": "results.gradient_terms.correlation.two_electron_nonseparable",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree_per_bohr",
+        "absolute": {
+          "binary32": 0.007,
+          "binary64": 2e-09,
+          "binary128": "6e-23"
+        }
+      },
+      "justification": "Four times the allowance of the gradient, since the terms cancel, as for the M5 cases."
+    },
+    {
+      "path": "results.gradient_terms.correlation.overlap",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree_per_bohr",
+        "absolute": {
+          "binary32": 0.007,
+          "binary64": 2e-09,
+          "binary128": "6e-23"
+        }
+      },
+      "justification": "Four times the allowance of the gradient, since the terms cancel, as for the M5 cases."
+    },
+    {
+      "path": "results.gradient_terms.correlation.truncation",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree_per_bohr",
+        "absolute": {
+          "binary32": 0.007,
+          "binary64": 2e-09,
+          "binary128": "6e-23"
+        }
+      },
+      "justification": "Four times the allowance of the gradient, since the terms cancel, as for the M5 cases."
+    },
+    {
+      "path": "results.mp2_gradient.density.natural_occupations.unrelaxed.spin_summed",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": 0.003,
+          "binary64": 9e-10,
+          "binary128": "2.6e-23"
+        }
+      },
+      "justification": "Calibrated change detector: 64 residual thresholds of the response. Five kernels of OpenBLAS differ by at most 2e-11 in binary64 and 2e-6 in the occupations in binary32."
+    },
+    {
+      "path": "results.mp2_gradient.density.natural_occupations.unrelaxed.alpha",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": 0.003,
+          "binary64": 9e-10,
+          "binary128": "2.6e-23"
+        }
+      },
+      "justification": "Calibrated change detector: 64 residual thresholds of the response. Five kernels of OpenBLAS differ by at most 2e-11 in binary64 and 2e-6 in the occupations in binary32."
+    },
+    {
+      "path": "results.mp2_gradient.density.natural_occupations.unrelaxed.beta",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": 0.003,
+          "binary64": 9e-10,
+          "binary128": "2.6e-23"
+        }
+      },
+      "justification": "Calibrated change detector: 64 residual thresholds of the response. Five kernels of OpenBLAS differ by at most 2e-11 in binary64 and 2e-6 in the occupations in binary32."
+    },
+    {
+      "path": "results.mp2_gradient.density.order_two.unrelaxed.whole_trace",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": 0.003,
+          "binary64": 9e-10,
+          "binary128": "2.6e-23"
+        }
+      },
+      "justification": "Calibrated change detector: 64 residual thresholds of the response. Five kernels of OpenBLAS differ by at most 2e-11 in binary64 and 2e-6 in the occupations in binary32."
+    },
+    {
+      "path": "results.mp2_gradient.density.natural_occupations.relaxed.spin_summed",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": 0.003,
+          "binary64": 9e-10,
+          "binary128": "2.6e-23"
+        }
+      },
+      "justification": "Calibrated change detector: 64 residual thresholds of the response. Five kernels of OpenBLAS differ by at most 2e-11 in binary64 and 2e-6 in the occupations in binary32."
+    },
+    {
+      "path": "results.mp2_gradient.density.natural_occupations.relaxed.alpha",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": 0.003,
+          "binary64": 9e-10,
+          "binary128": "2.6e-23"
+        }
+      },
+      "justification": "Calibrated change detector: 64 residual thresholds of the response. Five kernels of OpenBLAS differ by at most 2e-11 in binary64 and 2e-6 in the occupations in binary32."
+    },
+    {
+      "path": "results.mp2_gradient.density.natural_occupations.relaxed.beta",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": 0.003,
+          "binary64": 9e-10,
+          "binary128": "2.6e-23"
+        }
+      },
+      "justification": "Calibrated change detector: 64 residual thresholds of the response. Five kernels of OpenBLAS differ by at most 2e-11 in binary64 and 2e-6 in the occupations in binary32."
+    },
+    {
+      "path": "results.mp2_gradient.density.order_two.relaxed.whole_trace",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": 0.003,
+          "binary64": 9e-10,
+          "binary128": "2.6e-23"
+        }
+      },
+      "justification": "Calibrated change detector: 64 residual thresholds of the response. Five kernels of OpenBLAS differ by at most 2e-11 in binary64 and 2e-6 in the occupations in binary32."
+    },
+    {
+      "path": "results.mp2_gradient.density.side_cars.relaxed_ao.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": 0.003,
+          "binary64": 9e-10,
+          "binary128": "2.6e-23"
+        }
+      },
+      "justification": "Calibrated change detector: 64 residual thresholds of the response. Five kernels of OpenBLAS differ by at most 2e-11 in binary64 and 2e-6 in the occupations in binary32."
+    },
+    {
+      "path": "results.mp2_gradient.density.side_cars.relaxed_ao.alpha",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": 0.003,
+          "binary64": 9e-10,
+          "binary128": "2.6e-23"
+        }
+      },
+      "justification": "Calibrated change detector: 64 residual thresholds of the response. Five kernels of OpenBLAS differ by at most 2e-11 in binary64 and 2e-6 in the occupations in binary32."
+    },
+    {
+      "path": "results.mp2_gradient.density.side_cars.relaxed_ao.beta",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": 0.003,
+          "binary64": 9e-10,
+          "binary128": "2.6e-23"
+        }
+      },
+      "justification": "Calibrated change detector: 64 residual thresholds of the response. Five kernels of OpenBLAS differ by at most 2e-11 in binary64 and 2e-6 in the occupations in binary32."
+    },
+    {
+      "path": "results.mp2_gradient.density.side_cars.energy_weighted_ao",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 0.003,
+          "binary64": 9e-10,
+          "binary128": "2.6e-23"
+        }
+      },
+      "justification": "Calibrated change detector: 64 residual thresholds of the response. Five kernels of OpenBLAS differ by at most 2e-11 in binary64 and 2e-6 in the occupations in binary32."
+    },
+    {
+      "path": "results.orthogonalization.dropped_count",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact"
+      },
+      "justification": "Discrete for this input."
+    },
+    {
+      "path": "results.mp2_gradient.response.unknowns",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact"
+      },
+      "justification": "Discrete for this input."
+    },
+    {
+      "path": "results.mp2.alpha.active_occupied",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact"
+      },
+      "justification": "Discrete for this input."
+    },
+    {
+      "path": "results.mp2.alpha.active_virtual",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact"
+      },
+      "justification": "Discrete for this input."
+    },
+    {
+      "path": "results.mp2.beta.active_occupied",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact"
+      },
+      "justification": "Discrete for this input."
+    },
+    {
+      "path": "results.mp2.beta.active_virtual",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact"
+      },
+      "justification": "Discrete for this input."
+    }
+  ]
+}

@@ -806,6 +806,10 @@ def revision_problem(document: object, where: str) -> str | None:
             f"is generated from a clean build of a committed revision")
 
 
+# Where the packed layout `rdm_spin_blocks` is admitted (docs/design/side-car-format.md).
+PACKED_FILES = ("results.ci.density.", "results.mp2_gradient.density.side_cars.")
+
+
 def self_reference_problems(document: object, tag: str, where: str, comparison: Comparison | None,
                             side_car_directory: Path, raw: bytes | None = None,
                             expected_input: object = None, require_commit: bool = True) -> list[str]:
@@ -876,7 +880,7 @@ def self_reference_problems(document: object, tag: str, where: str, comparison: 
         if path not in checked:
             try:
                 check_stored_side_car(node, path, side_car_directory, expected,
-                                      spin_blocks=path.startswith("results.ci.density."))
+                                      spin_blocks=path.startswith(PACKED_FILES))
             except QuantityError as error:
                 problems.append(f"{where}: {error}")
     return problems

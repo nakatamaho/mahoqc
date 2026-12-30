@@ -717,7 +717,7 @@ void two_types() {
 #endif
 
 // NH2, 2B1, 6-31G, 1.013 angstrom, 103.2 degrees, one frozen orbital: table 1 of Knowles et
-// al. (1991), printed with six digits. The limit is half a unit of the last one and 1e-9.
+// al. (1991), printed with six decimal places. The limit is half a unit of the last one and 1e-9.
 template <RealScalar R> void published(const std::string& data) {
     basis::DataLocation library;
     library.environment_value = data;
@@ -762,8 +762,8 @@ template <RealScalar R> void published(const std::string& data) {
 
 // Li3, 2B2, 6-31G* with Cartesian d functions, two sides of 2.856 angstrom with 74.30 degrees
 // between them, all electrons: table XII of Lauderdale et al. (1992), total energy with six
-// digits. Three orbitals of a1 (19 copies) and two or one of the odd species in the plane (14).
-// The integrals take most of the time, about a minute with sanitizers: a long check.
+// decimal places. Three orbitals of a1 (19 copies) and two or one of the odd species in the plane
+// (14). The integrals take most of the time, about a minute with sanitizers: a long check.
 template <RealScalar R> void published_li3(const std::string& data) {
     basis::DataLocation library;
     library.environment_value = data;

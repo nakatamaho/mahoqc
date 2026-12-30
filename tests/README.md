@@ -3,7 +3,10 @@
 Tests of the repository tools. Tests of a module live in
 `modules/<name>/tests/`; regression cases live in
 [`../regressions/`](../regressions/README.md) and samples in
-[`../samples/`](../samples/README.md).
+[`../samples/`](../samples/README.md). Some module tests are registered only
+with `-DMAHOQC_ENABLE_LONG_TESTS=ON` and have the label `long`, among them 46 selected
+tests of the MP2 gradients with 256 bits
+([long checks](../docs/verification/README.md#test-run-time)).
 
 - `test_doc_links.py`: the Markdown link checker.
 - `test_markdown_math.py`: the Markdown math checker.
@@ -18,7 +21,8 @@ Tests of the repository tools. Tests of a module live in
   programs are judged as in `compare-mp2-gradients.py` and
   `compare-mp2-frequencies.py`, complete and with one
   fault at a time (a missing core, energy, component or point, NaN, a negative
-  number, a point that is there twice or not expected). For every validator an
+  number, a point that is there twice or not expected). For every validator, and
+  for `mp2-total-energies.py`, an
   exception with foreign text, in a comparison, a calibration or an import, must
   not leave its text in an output.
 - `test_scalar_rules.py`: the checker of the rules for templated code.

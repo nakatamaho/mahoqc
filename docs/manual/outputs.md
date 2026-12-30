@@ -51,7 +51,7 @@ the MP2 output as a restart file.
 its terms and `results.mp2_gradient`, further `mp2_` thresholds and, on request, [density files](mahoqc-mp2-gradient.md#files).
 
 With `method.correlation` `"mp2"` [`mahoqc-optimize`](mahoqc-optimize.md#output) adds `mp2` to every row, two energies to `final_energy`,
-`final_mp2` and `final_mp2_gradient`; [`mahoqc-frequencies`](mahoqc-frequencies.md#output) adds the same to `reference`, and `mp2` to `displacements`. No file is added.
+`final_mp2` and `final_mp2_gradient`; [`mahoqc-frequencies`](mahoqc-frequencies.md#output) adds `mp2_total` and `mp2_corrected` to `results.reference.energy`, the objects `results.reference.mp2` and `results.reference.mp2_gradient`, and `mp2` to `results.displacements`. No file is added.
 `results.final_energy.total` and `results.reference.energy.total` stay at HF: read `mp2_total` there.
 
 [`mahoqc-cc`](mahoqc-cc.md#output) keeps `results.energy.total` at HF and adds
@@ -93,7 +93,7 @@ strings with their original decimal spelling (`2`, `"2"`, `"0.00100"`).
 | --- | --- |
 | `hartree` | Hartree energy (atomic unit); all energies and energy-like matrices, and the net torque of `mahoqc-scf-gradient` |
 | `bohr` | Bohr radius (atomic unit); computed lengths |
-| `hartree_per_bohr` | Hartree per bohr (atomic unit of force); nuclear gradients of [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#output) (M5 part B) and forces of [`mahoqc-optimize`](mahoqc-optimize.md#output) (M5 part C) |
+| `hartree_per_bohr` | Hartree per bohr (atomic unit of force); nuclear gradients of [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#output), [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#output) and [`mahoqc-frequencies`](mahoqc-frequencies.md#output), gradients and forces of [`mahoqc-optimize`](mahoqc-optimize.md#output) |
 | `hartree_per_bohr_squared` | Hartree per bohr squared; Cartesian Hessian, asymmetry and symmetry defect of [`mahoqc-frequencies`](mahoqc-frequencies.md#output), and the `optimization.initial_hessian_scale` of [`mahoqc-optimize`](mahoqc-optimize.md#input) |
 | `hartree_per_bohr_squared_per_electron_mass` | Mass-weighted external residuals |
 | `electron_mass`, `unified_atomic_mass_unit` | Assigned mass and its input or tabulated value |
@@ -153,7 +153,7 @@ A reported failure on usable stdout produces a valid output document, with `stat
 | --- | --- |
 | `invalid_input` | The input document or a file it refers to violates the schema, or the request is inconsistent |
 | `unsupported` | The request is valid but this build cannot serve it (a scalar type not built, $\ell > 6$, effective core potentials, Slater functions) |
-| `not_converged` | An iteration reached its limit (SCF, Davidson, CCSD or response iteration cap, or optimization evaluation cap), or the solver of `mahoqc-gausslet-scf` made no more progress |
+| `not_converged` | An iteration reached its limit (SCF, Davidson, CCSD or MP2 response iteration cap, or optimization evaluation cap), or the solver of `mahoqc-gausslet-scf` made no more progress |
 | `numerical_failure` | An arithmetic check failed (some input range guards instead give `invalid_input`), a matrix that must be positive definite is not, or an eigensolver failed |
 | `io_failure` | A file could not be read or written |
 | `internal_error` | A defect in MahoQC, including "out of memory" |
@@ -244,22 +244,35 @@ binary128; a `binary128` file needs a reader for the IEEE encoding.
 
 A side-car is written under a temporary name and renamed when complete, so an
 interrupted run leaves no truncated file under the final name. This protects
-**one file**, not a set. Validation and calculation failures publish no new
-success files, including restart archives. With `ci.write_integrals`, CI
-publishes the one-body file then the two-body file **before** any archived
-restart guess coefficients and HF arrays (clarified in implementation (M7 part F)).
-If the second write fails, the first may already have replaced an old file;
-if a later write fails, both and any completed guess or HF files may have
-been replaced. Otherwise a restart publishes the guess first. The [density files](mahoqc-ci.md#density-files) of
-`ci.density` come before all of these, with or without `ci.write_integrals`: when every root and pair has passed its checks, they
-are renamed root by root in increasing order of the matrix, packed before spin-summed, then pair by pair. A failure before the first rename
-leaves files of the same names as they were; after it, files already renamed stay, so the set can be mixed (M8 part E). SCF matrices precede the
-gradient's energy-weighted density or the optimizer's trajectory. Frequencies
-publishes the Hessian then the modes, without SCF result matrices. A missing
-stdin prefix can fail at the first side-car (`invalid_input`, `output.prefix`).
-Directory writability is checked late even for inline runs. Only `mahoqc-gausslet-scf` checks both before any integral. A late `io_failure`
-at `output.directory` (create, write or rename) can leave complete files, even replacements of
-older files, without success JSON. Typical messages are `Cannot create <temporary>: ...`,
+**one file**, not a set.
+
+<a id="publication-order"></a>
+**Order of the files, and what an error leaves.** No final name is touched before
+the calculation is complete. Validation and calculation failures therefore leave no new file,
+restart archives included, and keep older files of the same names. Then the files appear in this order:
+
+| Program | Files, in the order in which they get their final names |
+| --- | --- |
+| `mahoqc-scf`, `mahoqc-mp2`, `mahoqc-cc` | The *SCF files*: with a restart the copies of the guess (`guess_coefficients_...`), then `coefficients_...`, `density_total`, and for UHF and ROHF `density_alpha`, `density_beta`; alpha before beta throughout |
+| `mahoqc-scf-gradient` | SCF files, `density_energy_weighted` |
+| `mahoqc-optimize` | SCF files (coefficients and densities of the final geometry), `trajectory` |
+| `mahoqc-frequencies` | Copies of the guess, `hessian`, `normal_modes`; no SCF matrices |
+| `mahoqc-mp2-gradient` | Requested [density files](mahoqc-mp2-gradient.md#files), order one before order two; SCF files |
+| `mahoqc-ci` | Requested [density files](mahoqc-ci.md#density-files), root by root in increasing order of the matrix, packed before spin-summed, then pair by pair; with `ci.write_integrals` `ci_one_body`, `ci_two_body`; SCF files |
+| `mahoqc-integrals` | Arrays above the inline limit: `cartesian_...`, then `spherical_...`, each `overlap`, `kinetic_energy`, `nuclear_attraction`, `electron_repulsion` |
+| `mahoqc-symmetry` | `adapted_coefficients`, if above the inline limit |
+| `mahoqc-gausslet-scf` | The [files](mahoqc-gausslet-scf.md#files) of the export, if requested, then the orbitals |
+
+**Once one file has its final name, a later error leaves it there**, new or in place of an older
+file, although the run ends with exit status 1 and without `results`. This holds for every program and
+also if no optional file was requested: the set can be incomplete and mixed with files of an earlier run.
+The density files of `mahoqc-ci` and `mahoqc-mp2-gradient`, and all files of `mahoqc-gausslet-scf`, are complete before the first of them is
+renamed; every other file is written and renamed before the next one is begun. If only the JSON output cannot be
+written, all files are there. `mahoqc-system` writes no file, and `mahoqc-fcidump` has [its own rules](mahoqc-fcidump.md).
+
+A missing stdin prefix can fail at the first side-car (`invalid_input`, `output.prefix`).
+Directory writability is checked late even for inline runs; only `mahoqc-gausslet-scf` checks both before any integral. A failure to create, write or rename a file is an
+`io_failure` at `output.directory`. Typical messages are `Cannot create <temporary>: ...`,
 `Cannot write <temporary>: ...` or `Cannot rename <temporary> to <final>: ...`,
 where the temporary name ends in `.partial-<hex>`. Use a fresh directory or prefix. Discard
 files from a failed run; if names were reused, check hashes against prior
