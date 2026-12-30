@@ -1,6 +1,6 @@
 # Verification plan of G5: second-order energy with gausslets
 
-2026-12-30, accepted by the owner the same day; reviewed once by AI and corrected. [Part A](#part-a-record) is implemented, reviewed once by AI, corrected and accepted by the owner. AI assistance: Pi, Claude Opus 5.6. It follows the [nine decisions](../notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions). [Notes with the pilot](../notes/gausslet/g5-gausslet-mp2-notes.md),
+2026-12-30, accepted by the owner the same day; reviewed once by AI and corrected. [Part A](#part-a-record) is implemented, reviewed once by AI, corrected and accepted by the owner. [Part B](#part-b-record) is implemented, reviewed once by AI, corrected and accepted by the owner. AI assistance: Pi, Claude Opus 5.6; reviews by Pi, GPT 6.3 Astra. It follows the [nine decisions](../notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions). [Notes with the pilot](../notes/gausslet/g5-gausslet-mp2-notes.md),
 [formulation](../formulation/gausslet/gausslet-mp2.md),
 [derivations](../derivations/gausslet/gausslet-mp2.md),
 [design](../design/gausslet-mp2.md). The rules of the [gausslet line](../notes/gausslet/g3-gausslet-rhf-notes.md#decisions-qa) for reviews, long runs and mutations hold.
@@ -196,6 +196,75 @@ Not contained: waiting for the owner, the CI, papers that arrive later.
 - *Major:* `natural_space` took any number of orbitals and so could cut through a set of equal occupations, if its caller did not ask `kept_by_count` first. Now it takes the **largest** number and applies the rule itself, and there is no other function for a cut. The tests call it directly: S8n with 2 asked and 1 kept, S1 and S3, and a first set of three with 1, 2 and 3 asked, of which 1 and 2 are refused.
 - *Minor:* the amplitudes, whose order part B needs, are now compared element by element by the signed equation of [`GMP-EQ-005`](../formulation/gausslet/gausslet-mp2.md#gmp-eq-005) in the functions of production, before and after both cuts, on S3, S8 and S8n, the last two with mixed pairs. Each occupied orbital has one sign for all pairs; before, each pair had a free one. Largest share of the limit 0.01 in binary32, 64 and 128.
 - *Minor:* two occupied orbitals with equal levels, p functions along $x$ and $y$ on S3, one of them frozen, are refused for the gap between them; without a frozen orbital the same space is accepted.
+
+<a id="part-b-record"></a>
+## Part B: record
+
+2026-12-30, implementation by Pi, Claude Opus 5.6; review by Pi, GPT 6.3 Astra; judgement and [correction](#part-b-correction) by Pi, Claude Opus 5.6. Base `6cb275d`, GCC 15.2, one thread for each test, shared host. No module of G0 to G4, of `posthf` or of `basis` and no file of the library of part A changed.
+
+| File | Content |
+| --- | --- |
+| [`remainder.hpp`](../../modules/gausslet_mp2/include/mahoqc/gausslet_mp2/remainder.hpp), [`active_space.hpp`](../../modules/gausslet_mp2/include/mahoqc/gausslet_mp2/active_space.hpp) | [step, traces, second step; arrays](../design/gausslet-mp2.md#implementation-b) |
+| [`mp2_gausslet_step.py`](../../tools/symbolic/mp2_gausslet_step.py) | dense program for the step, with the classes and rules of that of part A; tests |
+| [`mp2_gausslet_blocks.py`](../../tools/symbolic/mp2_gausslet_blocks.py) | whole basis by [reflections](../derivations/gausslet/gausslet-mp2.md#gmp-eq-107), NumPy |
+
+*The dense program* has $\mathcal R$, $\mathcal D$ and $\mathcal A\mathcal D$ as matrices. $\mathcal D$ is formed element by element in the eigenvectors of $T$, with the sum of exponentials as a function of $v$, and $a$ as $\mathcal D:\mathcal A\mathcal D$; production uses neither. Limits are, to first order, the roundings of each element of $\mathcal R$ carried to $b$ and $a$; for $\mathcal Dz$ of single vectors they are norms and about $10^4$ times wider.
+
+*Sets.* S8n and a new set **S3w**: S3 with $3\times3\times5$ wider sites, whose occupied level is negative (−0.25). *Shifted levels:* the factors do allow a constant: it is added to the kinetic energy of each distinct axis, with the record of the array. For S3w the level then is +5.7 and $s_{ij}$ changes from $s_0-2\epsilon$ to $s_0$; $E^{(2)}[X]$ stays. The constant is also in the $T$ of the step, so $\theta$ differs.
+
+**Exact traces**, all unit vectors, energies in mEh; space after the first cut. Binary128 and MPFR agree in all digits, binary32 within 0.0008.
+
+| Set | $E^{(2)}$ | $E^{(2)}_1$ | $E^{(2)}[X]$ | Left | $\mathcal L$ | $\theta$ | Terms |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| S3 | −18.168608 | −18.034793 | −6.726292 | 0.1338 | 0.1309 | 1.194 | 9 |
+| S3w | −42.793871 | −42.652912 | −27.843235 | 0.1410 | 0.1384 | 1.173 | 7 |
+| S3w, shifted | −42.793871 | −42.376850 | −27.843235 | 0.4170 | 0.3228 | 1.928 | 8 |
+| S8n | −142.878441 | −138.701447 | −19.372726 | 4.1770 | 3.4328 | 1.343 | 10 |
+
+These spaces are poor on purpose; the remainders say nothing about real systems.
+
+- *Shares of the limits*, largest over types and sets: traces of each pair and spin 0.002, second step 0.0008, sum of exponentials 0.06, $h$ 0.002, $(pq\vert rs)$ 0.01, energy with the step 0.01, part in the space 0.01.
+- *Random path:* signs against the test values; images and traces of single vectors against the dense matrices, all 16 for the length and one each for the mean and the second step; $\theta$, mean, deviation, changes of the pairs and spin components formed again from the samples; the same bits for a vector alone and in runs of different length; another seed gives other vectors.
+- *Statistics*, S8n, 256 results with 64 vectors: mean 116.245 mEh for 116.412 exact, −0.7 standard deviations; deviation of one result 3.900 by [`GMP-EQ-106`](../derivations/gausslet/gausslet-mp2.md#gmp-eq-106), 3.609 from the scatter, 3.893 printed.
+- *Two He atoms 100 bohr apart*, 650 functions, against one atom in the same basis with the attraction of the other nucleus taken away: $E^{(2)}[X]$ differs from twice that of one by $3\times10^{-8}$ of it, $b$ and $a$ by $2\times10^{-6}$. Limit $10^{-5}$, set after the first run; the plan had rounding plus overlap. Dipoles of atoms on so few sites, about $1/R^2$, would explain the difference, but no series of distances was computed. So this shows additivity to $10^{-5}$ only; the owner accepted this limit on 2026-12-30.
+- *Frozen core and turned orbitals* on S8n. *Arrays:* every element on S3, S3w and S8n, so also those with three and four virtual orbitals, before and after the cut; the 66 pairs of S3w before it need a second batch of two potentials; `posthf::mp2` of part A now takes them from the library, on all sets.
+- *Refusals:* occupied orbital above empty levels ($a(z)\le0$), doubled amplitudes, too few or too many vectors, numbers out of range. Planned bytes hold, 32 to 50 % in use for the step. *Not tested:* $\theta\le0$, which a positive $\mathcal P$ hardly allows, and the case that all $\mathcal Dz$ vanish.
+
+**He at $\gamma=0.35$**, 24389 functions, 112 virtual ones, seed 1, 128 vectors (check 1 of the [plan](#long)): $E^{(2)}[X]=-36.53886$, $E^{(2)}_1=-37.32382\pm0.01007$, whole basis by reflections −37.32069. Difference −0.0031 mEh, −0.3 standard deviations: **met**. $\mathcal L=0.00034\pm0.00002$, magnitude 0.0006. 36 s for all vectors. The blocks have no element between them ($2\times10^{-15}$ of the largest), and all their levels are above the occupied one. The test compares with this recorded value where NumPy is missing, as in the image of the CI, and forms it again where it is there.
+
+**Cost pilot** for LiH at $\gamma=0.28$, 127756 functions, $M=250$, 11 terms, one thread, shared host: 4.5 s for one vector of the first step, 92 s for one of the second, 75 MB in use beside the space. $16+128+8$ vectors: 23 minutes, estimated from these two; with the space, 4 minutes at most, about 27 against the limit of 45. So the module has no threads.
+
+<a id="part-b-lih"></a>
+**LiH at $\gamma=0.28$**, once, after the correction, seed 1, $16+128+8$ vectors, one thread, shared host: **27 minutes 23 seconds**, limit 45: **met**. The space took 4 minutes, the step 23. The whole process with the 315 given functions had at most 15.9 GiB, files read included. $E^{(2)}[X]=-71.74262$ with 250 functions, $E^{(2)}_1=-72.8520\pm0.0075$ mEh, $\theta=1.027$; opposite spin −71.9572, same spin −0.8948. $\mathcal L=0.0015\pm0.0005$, magnitude 0.0044. The [pilot](../notes/gausslet/g5-gausslet-mp2-notes.md#second-pilot) with other vectors had −72.859 ± 0.011: 0.5 standard deviations of the difference. The export is that of the pilot. The [shares](#long) are judged in part D with the program.
+
+**Mutations**, private copies, binary64, 14, all found:
+
+| Change | Found by |
+| --- | --- |
+| $T$ of one axis twice in $e_k$; shift counted twice; last $\Pi$ of the step missing; factor 2 of $F$ in $a$ lost; $\tau^{ij}$ not turned for $i>j$ | exact traces |
+| $\theta\mathcal A\mathcal D$ missing in $\hat{\mathcal R}$; $\Pi F\mathcal D$ twice in the place of $\mathcal D\Pi F$ | traces of the second step |
+| Frozen orbital without exchange in $F$ | frozen core |
+| $\theta$ from the vectors of the mean; $b/a$ inverted; seed ignored; factor $1/n_z$ of $\sigma_z^2$ lost | samples, $\theta$, seed, deviation |
+| Factor 3 of T lost for $i\ne j$ | sums of the traces, S8n |
+| Pairs of the four-index array exchanged | $(pq\vert rs)$ |
+
+**Tests:** label `G5`, all 63 passed in Release with 16 processes, those of part A with the changed probe included. The 12 default tests of part B, names with `step-`, take at most 11 s in binary32 and 64. `long` are the wide types (12 to 40 s in binary128, 54 to 147 s in MPFR), S3 (28 s) and He at 0.35 (57 s). These numbers are those before the [correction](#part-b-correction).
+
+<a id="part-b-correction"></a>
+**Review and correction.** The review formed the step of S8n again with a program of its own from the exported arrays; its traces agree with those of production within $1.3\times10^{-16}$ hartree. It found nothing major and four minor points. All were applied:
+
+- `Remainder` accepted temporaries and kept their addresses. It refuses them now, tested at compile time.
+- The arrays of the active space were compared only where one batch of 64 potentials holds all pairs, and an omitted second batch passed. S3w before the cut now needs two batches, the last one not full.
+- Only two of the 16 vectors for the length were compared with the dense matrices; now all are.
+- More than $2^{24}$ vectors were refused in binary32 only after all of them had been computed. Now `step_sizes` and `step_energy` refuse them first, in every type.
+
+Also stated since: what the program does if $X$ is the [whole empty space](../design/gausslet-mp2.md#full-rank), and that $\sigma_z$ holds for the fixed $\theta$.
+
+*Mutations*, one for each changed test, all found: second batch omitted ($(pq\vert rs)$, S3w); fifth vector for the length equal to the fourth (S3w, S8n); no limit in `step_sizes` (refusals); a temporary space allowed (does not compile).
+*Tests after it*, Release with 16 processes: the 20 tests of the step on S3w and S8n and of its refusals in all four types, and that of the dependencies, 21 of 21 passed in 146 s; the longest took 9 s in binary64, 40 s in binary128 and 146 s in MPFR. **No number of the library changed**: the probes before and after the correction give the same words for S3w and S8n in all four types, for space, step, sum, arrays, planned bytes and exact traces. So S3, He at 0.35, the far atoms and the statistics were not repeated.
+*Final text*, run by the orchestrating agent: label `G5` with the long tests in Release, 63 of 63 passed in 532 s; address and undefined-behaviour sanitizers, the 30 tests in binary32 and 64 that are not `long` in Release or have no type, all passed without a report.
+
+**Not covered.** Several threads; a nucleus off the sites in the step beyond S8n; more than two active orbitals in the step; check 3 of the [plan](#long), which belongs to part D.
 
 <a id="regressions"></a>
 ## Regressions, samples, manual

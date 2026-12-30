@@ -1,6 +1,6 @@
 # G5 design: second-order energy in `gausslet_mp2`
 
-2026-12-30, accepted by the owner the same day; reviewed once by AI and corrected. Part A is implemented ([what it decided](#implementation-a)), reviewed once by AI and [corrected](../verification/gausslet-mp2.md#part-a-correction). It follows the [nine decisions](../notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions). AI assistance: Pi, Claude Opus 5.6. [Notes with the pilot](../notes/gausslet/g5-gausslet-mp2-notes.md),
+2026-12-30, accepted by the owner the same day; reviewed once by AI and corrected. Part A is implemented ([what it decided](#implementation-a)), reviewed once by AI and [corrected](../verification/gausslet-mp2.md#part-a-correction). Part B is implemented ([what it decided](#implementation-b)), reviewed once by AI and [corrected](../verification/gausslet-mp2.md#part-b-correction). It follows the [nine decisions](../notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions). AI assistance: Pi, Claude Opus 5.6; reviews by Pi, GPT 6.3 Astra. [Notes with the pilot](../notes/gausslet/g5-gausslet-mp2-notes.md),
 [formulation](../formulation/gausslet/gausslet-mp2.md),
 [derivations](../derivations/gausslet/gausslet-mp2.md),
 [verification plan](../verification/gausslet-mp2.md). It uses [`gausslet_product`](gausslet-product.md), [`gausslet_scf`](gausslet-rhf.md) and the reader of the [export](gausslet-executable.md#format) and changes none of them.
@@ -81,12 +81,26 @@ All in `mahoqc::gausslet_mp2`, over `Real` as in G3.
 | the same for 8 vectors | | 2000 | 5300 |
 | Arrays of the active space, $m=n_o+100$ | $\frac12m(m+1)$ | 5151 | 5253 |
 
-*Time*, estimated from these counts with the [measured times of G3](../notes/gausslet/g3-gausslet-rhf-notes.md#sizes) for one action on one thread (0.034 s for He, 0.053 H2, 0.062 Be, 0.101 LiH) and a tenth more for $h$: He 2 to 3 minutes, H2 4, Be 12, LiH 20, without the active space, which adds 3 minutes for He and 9 for LiH. Changes of the basis for the $e_k$ are not contained. The formulas agree with the counters of the pilot within 5 %. Batches of vectors are independent and read the same factors, so threads can share them; part B measures one LiH run and decides. The sums are formed in the order of the vectors, so the result does not depend on the number of threads.
+*Time*, estimated from these counts with the [measured times of G3](../notes/gausslet/g3-gausslet-rhf-notes.md#sizes) for one action on one thread (0.034 s for He, 0.053 H2, 0.062 Be, 0.101 LiH) and a tenth more for $h$: He 2 to 3 minutes, H2 4, Be 12, LiH 20, without the active space, which adds 3 minutes for He and 9 for LiH. Changes of the basis for the $e_k$ are not contained. The formulas agree with the counters of the pilot within 5 %. *Measured in part B* for LiH with $M=250$ on one thread of a shared host: 4.5 s for one vector of the first step and 92 s for one of the second, so 23 minutes for $16+128+8$ vectors, against the limit of 45 minutes for the whole run. So the module stays **serial**. The vectors are independent, and their sums are formed in their order; threads could share them later without a change of a result.
 
-*Memory*, live vectors of $N$ numbers. Steps 3 to 6: $X$ and $FX$ before the first cut, $2M_0$, their rotated copies $2M$, one batch of 16 with its $n_o$ potentials. Step 7, for each thread: a batch of 16 times ($z$, its transform, $n_o$ potentials, and $r,y$ and one image for each of the $n_o^2$ ordered pairs). LiH (127756 functions) in binary64 with $M_0=315$, $M=250$: 1.15 GB for steps 3 to 6 and 0.5 GB plus 0.3 GB for each thread in step 7. Packed integrals of $m$ functions: $\frac18m(m+1)(m(m+1)+2)$ numbers, 0.11 GB for $m=102$ and **4.1 GB for $m=252$**. The writer and its reader hold them once each. The plan counts the bytes of the type, for MPFR with its limbs, with checked products before any allocation, and refuses above the limit of the input; nothing is streamed.
+*Memory*, live vectors of $N$ numbers. Steps 3 to 6: $X$ and $FX$ before the first cut, $2M_0$, their rotated copies $2M$, one batch of 16 with its $n_o$ potentials. Step 7: four blocks with a vector for each of the $n_\tau$ terms, six vectors for each of the $n^2$ ordered active pairs, and twelve more; 16 terms are planned. LiH (127756 functions) in binary64 with $M_0=315$, $M=250$: 1.15 GB for steps 3 to 6 and in step 7 0.5 GB for $X$ and $FX$ and 0.1 GB planned (75 MB in use) for the step. Packed integrals of $m$ functions: $\frac18m(m+1)(m(m+1)+2)$ numbers, 0.11 GB for $m=102$ and **4.1 GB for $m=252$**. The writer and its reader hold them once each. The plan counts the bytes of the type, for MPFR with its limbs, with checked products before any allocation, and refuses above the limit of the input; nothing is streamed.
 
 <a id="random-signs"></a>
-**Random signs.** Sign number $\mathbf i$ of vector $k$ is one bit of a fixed 64-bit mixing function of (seed, $k$, position of the site). It has no state, so a vector does not depend on batches, threads, scalar type or the standard library. The generator belongs to the module and is specified in part B with test values. The three sets of vectors for $\theta$, the mean and $\mathcal L$ use different ranges of $k$. The default seed is fixed: equal input gives equal bits with one build and one kernel. The seed is an input, because another one is the simplest check of $\sigma_z$; which one a claim uses is fixed before the run.
+**Random signs.** Sign number $\mathbf i$ of vector $k$ is one bit of a fixed 64-bit mixing function of (seed, $k$, position of the site). It has no state, so a vector does not depend on batches, threads, scalar type or the standard library. All numbers are integers modulo $2^{64}$, $\oplus$ is the exclusive or and $\gg$ a shift to the right:
+
+- $m(x)$: $x\leftarrow(x\oplus(x\gg30))\cdot$ `0xBF58476D1CE4E5B9`, $x\leftarrow(x\oplus(x\gg27))\cdot$ `0x94D049BB133111EB`, $x\oplus(x\gg31)$. This is the mixing function of the generator SplitMix64, general numerics, written from memory; no paper or program was consulted for it.
+- $c(a,b)=m((a\oplus b)+g)$ with $g=$ `0x9E3779B97F4A7C15`. This chain is MahoQC's own and not the sequence of that generator. That its signs behave as independent ones is tested by [statistics](../verification/gausslet-mp2.md#part-b-record), not proved.
+- The sign of site $\mathbf i$ is negative if the highest bit of $c(c(c(0,\text{seed}),2^{40}\,\text{set}+k),\mu(\mathbf i))$ is one, with $k<2^{40}$ and set 0 for $\theta$, 1 for the mean and 2 for $\mathcal L$.
+
+Test values, the first 16 sites:
+
+| Seed, set, $k$ | $c(c(0,\text{seed}),2^{40}\,\text{set}+k)$ | Signs |
+| --- | --- | --- |
+| 1, 0, 0 | `0x5E41AB087439611E` | `-++-++--+++---++` |
+| 1, 1, 0 | `0x3CFBBF17FAE2D225` | `-++++--+--+-+---` |
+| $2^{64}-1$, 2, $2^{40}-1$ | `0x8629B863865A987A` | `----+----+-+-+--` |
+
+So the three sets of vectors have different ranges of $k$. The default seed is fixed: equal input gives equal bits with one build and one kernel. The seed is an input, because another one is the simplest check of $\sigma_z$; which one a claim uses is fixed before the run.
 
 <a id="sum"></a>
 **Sum of exponentials.** [`GMP-EQ-105`](../derivations/gausslet/gausslet-mp2.md#gmp-eq-105) with $\eta=1.6$ and the end points stated there; 8 to 11 terms. $s_0=0.5$ hartree, $\hat\theta=1.2$. Both are engineering values that influence only the quality of the step; they are constants of the module and no input. $T^\nu$ is that of the preconditioner of G3.
@@ -101,7 +115,7 @@ All in `mahoqc::gausslet_mp2`, over `Real` as in G3.
 | Gaps by the rule of [M6](mp2.md#gates): lowest level in $X$ above the highest occupied one; first active above last frozen. All orbitals frozen: `invalid_input` | `numerical_failure` |
 | $a(z)\le0$ with a $y$ that is not zero | `numerical_failure`: a direction below the occupied levels. That is the only test of the gap in the **whole** space, which stays an [assumption](../derivations/gausslet/gausslet-mp2.md#gmp-as-001) |
 | $\theta\le0$ | `numerical_failure` |
-| Largest element of $X^{\mathsf T}\mathcal Rz'$ in the first batch | reported; above the count of the rounding: `numerical_failure` |
+| Largest element of $X^{\mathsf T}\mathcal R^{ij}XX^{\mathsf T}z'$ for the first vector ([corrected in part B](#implementation-b)) | reported; above the count of the rounding: `numerical_failure` |
 | Magnitude of what one step leaves, $1.5\,(\mathcal L+3\hat\sigma)$, above 0.05 mEh | warning: the virtual space is too poor for one step |
 
 *The factor 1.5.* In the [pilot](../notes/gausslet/g5-gausslet-mp2-notes.md#second-pilot) $\mathcal L$ showed 94 to 99 % of the remainder in usable spaces and 85 % in a very poor one. The magnitude is an **estimate**, not a bound, and is printed as one.
@@ -119,14 +133,17 @@ Input version 2 with `system`, `numerics`, `output` and the section `gausslet_mp
 | `gausslet_mp2.frozen_core` | integer, 0 | lowest orbitals without excitations |
 | `gausslet_mp2.functions` | array, required | objects `atom`, `angular_momentum`, `exponents` ($\mathrm{bohr}^{-2}$), one for each shell as in `basis.shells`; at most $\ell=6$ |
 | `gausslet_mp2.space` | integer, all | $M$ of the first cut |
-| `gausslet_mp2.random_vectors`, `gausslet_mp2.seed` | integers, 128 and 1 | $n_z$, at least 16; 0 leaves the step out, and the output then has $E^{(2)}[X]$ alone and says so |
-| `gausslet_mp2.second_step_vectors` | integer, 8 | $\hat n$, at least 4; 0 leaves $\mathcal L$ out |
+| `gausslet_mp2.random_vectors`, `gausslet_mp2.seed` | integers, 128 and 1 | $n_z$, 16 to $2^{24}$; 0 leaves the step out, and the output then has $E^{(2)}[X]$ alone and says so |
+| `gausslet_mp2.second_step_vectors` | integer, 8 | $\hat n$, 4 to $2^{24}$; 0 leaves $\mathcal L$ out |
 | `gausslet_mp2.active` | object, absent | `orbitals` ($M_{\rm act}$) or `occupation` (smallest $n_p$); `integrals` (Boolean, false) |
 | `gausslet_mp2.memory_mib` | integer, 2048 | limit of the planned bytes |
 
 *No default* for the functions, as for the model in [G4](gausslet-executable.md#input): the samples show sets that were measured. The scalar type must be that of the export.
 
-*Output,* `results`: `energy` (Hartree–Fock total of the export, `correlation`, `total`, and `kind`: `one_step` or `space`), `pairs` ($i$, $j$, S and T: energy in the space, contribution of the step), `opposite_spin`, `same_spin`, `space` (functions given, independent, kept, occupations), `step` (lowering, `standard_deviation`, $\theta$, vectors, seed; `left`: $\mathcal L$, $\hat\sigma$, magnitude), `active_space` (files: orbitals $[N,M_{\rm act}]$, the rotation $[n_o,n_o]$ from the exported to the canonical occupied orbitals, levels, occupations of the natural orbitals; the frozen count; nuclear repulsion; on request $h^{\mathcal X}$ and $(pq\vert rs)$ in packed pairs, occupied first in canonical order, then active ones by level; $E^{(2)}[X_{\rm act}]$), `not_estimated`, `memory`. A fixed sentence says that the correlation energy is a random number with the printed standard deviation and no upper value by itself. Digests of the reference document and of all its files go to `provenance`.
+*Output,* `results`: `energy` (Hartree–Fock total of the export, `correlation`, `total`, and `kind`: `one_step` or `space`), `pairs` ($i$, $j$, S and T: energy in the space, contribution of the step), `opposite_spin`, `same_spin`, `space` (functions given, independent, kept, occupations), `step` (lowering, `standard_deviation`, $\theta$, vectors, seed; `left`: $\mathcal L$, $\hat\sigma$, magnitude), `active_space` (files: orbitals $[N,M_{\rm act}]$, the rotation $[n_o,n_o]$ from the exported to the canonical occupied orbitals, levels, occupations of the natural orbitals; the frozen count; nuclear repulsion; on request $h^{\mathcal X}$ and $(pq\vert rs)$ in packed pairs, occupied first in canonical order, then active ones by level; $E^{(2)}[X_{\rm act}]$), `not_estimated`, `memory`. A fixed sentence says that the correlation energy is a random number with the printed standard deviation and no upper value by itself. It also says that this deviation is that for the fixed length $\theta$ and does not contain how $\theta$ varies with its own vectors. Digests of the reference document and of all its files go to `provenance`.
+
+<a id="full-rank"></a>
+*Whole empty space.* If $X$ has all $N-n_o$ functions, there is nothing for the step to find: the residual is rounding alone, and $\theta$ would be a quotient of roundings. The program (part C) then leaves the step out by itself, for exactly this number and not for one near it, however small the residual is. The output has `kind` = `space` and the reason, and no `step`, $\sigma_z$ or $\mathcal L$.
 
 *Order and failures* as in [G4](gausslet-executable.md#order): keys, files, molecule and memory are judged before the first action of $\mathcal V$, all that depends on orbitals and levels after it; files get their names last.
 
@@ -151,6 +168,23 @@ Input version 2 with `system`, `numerics`, `output` and the section `gausslet_mp
 - *Errors.* Orbitals that are not orthonormal or have a residual above the limit of the caller: `numerical_failure`. All orbitals frozen, wrong lengths, nucleus, exponent, $\ell$: `invalid_input`.
 - *Sizes.* `space_sizes` gives upper values for vectors, integrals, matrices and small records before any allocation, for given functions and both cuts, if the caller gives up the space of the given functions after the first cut. The limit itself is compared by the caller. Eigenproblems count with 64 numbers for each row, as in [G3](gausslet-rhf.md#small-problem). Not contained: factors, given orbitals, buffers of the back end.
 - *Threads.* The module is serial.
+
+<a id="implementation-b"></a>
+## Clarified in implementation (part B)
+
+[`remainder.hpp`](../../modules/gausslet_mp2/include/mahoqc/gausslet_mp2/remainder.hpp) and [`active_space.hpp`](../../modules/gausslet_mp2/include/mahoqc/gausslet_mp2/active_space.hpp); see the [record](../verification/gausslet-mp2.md#part-b-record).
+
+- *One vector at a time* in the place of batches of 16. The columns of a product of matrices are the $n_\tau$ vectors $\Pi e_kz'$ of **one** $z$. A product of matrices may round a column differently if the number of columns changes; here this number is fixed by the sum, so no bit of a sample depends on the other vectors, by construction. It also needs less memory. `Remainder` has the buffers for one thread.
+- *A correction of the design.* The table of checks asked for $X^{\mathsf T}\mathcal Rz'=0$. That does not hold: only $X^{\mathsf T}\mathcal R^{ij}X=0$, [`GMP-EQ-006`](../formulation/gausslet/gausslet-mp2.md#gmp-eq-006). The check therefore applies $\mathcal R^{ij}$ to $XX^{\mathsf T}z'$. Its limit is the count of the roundings of an energy in [G3](gausslet-rhf.md#rounding) times $\epsilon$ times $\|c_i\circ\mathcal V|c_j\circ x|\|+4\|\tau^{ij}\|\max_a\|Fx_a\|\|x\|$, $x=XX^{\mathsf T}z'$, an engineering limit. It is a spot check with one vector: it found doubled amplitudes, but it does not prove that amplitudes belong to the space.
+- *Ordered pairs.* $\mathcal R^{ij}z$ and $\mathcal D^{ij}z$ for all $n^2$ ordered pairs of active orbitals, in column $i+nj$. $\tau^{ij}$ has the row of $i$; for $i>j$ it is the transpose of the stored one. S and T are formed in the traces.
+- *Second step.* $\mathcal A_{ij}\mathcal D^{ij}z'=\Pi F\mathcal D^{ij}z'+\mathcal D^{ij}\Pi Fz'-(\epsilon_i+\epsilon_j)\mathcal D^{ij}z'$, column after column, with one step inside the other.
+- *Samples.* Every vector returns $b$ and $a$ of each pair for S and T without the factors 3 and $2-\delta_{ij}$, and their sums with them. `StepEnergy` also has the changes of $e_{\rm S}$ and $e_{\rm T}$, the spin components and the estimate $1.5(\mathcal L+3\hat\sigma)$; the warning belongs to the program.
+- *Numbers.* The library takes 2 to $2^{24}$ vectors for a mean, and none or as many for the second step. Every scalar type has all integers up to $2^{24}$. `step_sizes` and `step_energy` refuse other numbers as `invalid_input` before the first vector; the larger lower limits of the [keys](#program) are those of the program. If all $\mathcal Dz$ of the 16 vectors vanish exactly, $\theta=0$ and the energy is $E^{(2)}[X]$. The library does not treat the [whole empty space](#full-rank) in a special way; its caller leaves the step out.
+- *Meaning of the deviation.* `deviation` is $\sigma_z$ of the mean for the given $\theta$, with all correlations of pairs and spins. The mean is unbiased for this $\theta$, not for the best one; another set of vectors for $\theta$ would give a slightly different expectation value. It is no bound.
+- *Views.* `Remainder` keeps addresses of the reference, the space and its amplitudes, so its constructor refuses temporaries of all three. `step_energy` takes them, because it ends before they do.
+- *Sum.* At most 16 terms, for the plan of the memory; this suffices up to about $10^7$ hartree of kinetic energy, more is `unsupported`. The kinetic energy of each axis must be positive.
+- *Active space.* `two_body` has $(pq\vert rs)$ for $p\le q$, $r\le s$, $pq\le rs$ with $pq=q(q+1)/2+p$ at the place $rs(rs+1)/2+pq$. 64 potentials are held at once, because the products of all pairs of functions are formed again for each batch. The given space is used as it is; the frozen orbitals are contained.
+- *Sizes.* `step_sizes` and `active_sizes` give upper values before any allocation, as `space_sizes` does; the caller compares with the limit.
 
 ## Scalar types
 

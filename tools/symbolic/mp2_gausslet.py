@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Second-order energy of gausslets on small sets: the dense program (G5, part A).
+"""Second-order energy of gausslets on small sets: the dense program (G5, part A; the step
+is in mp2_gausslet_step.py).
 
 Formulation: docs/formulation/gausslet/gausslet-mp2.md. Plan, limits and sets:
 docs/verification/gausslet-mp2.md. This is arithmetic with 64 bits more than the scalar type on the
@@ -69,6 +70,9 @@ SETS = {
 }
 SETS['S8n'] = SETS['S8'][:2]+({**SETS['S8'][2], 'charge': 0, 'sites': [[-1, 1], [-1, 1], [-2, 3]]},
                               [(0, 0, ['2']), (0, 1, ['1']), (1, 0, ['1'])], (4, 2))
+# Fewer and wider sites than S3: the occupied level is negative.
+SETS['S3w'] = SETS['S3'][:2]+({**SETS['S3'][2], 'core_factor': 3, 'sites': [[-1, 1], [-1, 1], [-2, 2]]},
+                              SETS['S3'][3], (6, 3))
 
 
 def check(good, message):
@@ -144,7 +148,8 @@ def jacobi(m, small):
 class Basis:
     """Arrays, orbitals and operators of one exported set."""
 
-    def __init__(self, path):
+    def __init__(self, path, shift=ZERO):
+        """With a shift, which production has added to the kinetic energy of each distinct axis."""
         document = json.loads(Path(path).read_bytes(), parse_float=str)['results']
         form = Path(path).with_name('form.json')
         orbitals = document['orbitals']['spatial']['coefficients']
@@ -162,7 +167,11 @@ class Basis:
             n, values = array.shape[0], decimals(array)
             return [[values[k+n*i:k+n*i+n] for i in range(n)] for k in range(0, len(values), n*n)]
         self.weights = [decimals(x.weights[s]) for s in x.sets]
-        self.kinetic = [matrices(x.kinetic[s])[0] for s in x.sets]
+        kinetic = [matrices(a)[0] for a in x.kinetic]
+        self.kinetic = [kinetic[s] for s in x.sets]
+        for m in {id(m): m for m in self.kinetic}.values() if shift else ():
+            for i, row in enumerate(m):
+                row[i] += shift
         pairs, gaussian = [matrices(a) for a in x.pair], [matrices(a) for a in x.gaussian]
         self.pair = [pairs[s] for s in x.sets]
         self.omega = decimals(x.omega)
@@ -1008,43 +1017,58 @@ def test_limits(args, directory):
     shares.show('limits')
 
 
-def test_same(args, directory):
-    """The virtual functions of a Gaussian basis: docs/verification/gausslet-mp2.md, "Measurements"."""
-    # First exponent, ratio and number for each l; six digits after the point.
-    exponents = {l: [str(round(Decimal(a)*Decimal(q)**k, 6)) for k in range(n)] for l, (a, q, n) in
-                 enumerate([('0.12', '2.4', 11), ('0.3', '2.3', 8), ('0.6', '2.4', 7), ('1', '2.5', 6)])}
-    system = {'geometry': {'unit': 'bohr', 'atoms': [{'element': 'He', 'position': [0, 0, 0]}]},
-              'charge': 0, 'multiplicity': 1}
-    schema, numerics = {'name': 'mahoqc-input', 'version': 2}, {'scalar_type': 'binary64'}
-    start = time.monotonic()
-    grid = run(args.program, {
-        'schema': schema, 'system': system, 'method': {'name': 'rhf'}, 'numerics': numerics,
+# He at the strength 0.35. Functions: first exponent, ratio and number for each l; six digits after the
+# point.
+HE = {'geometry': {'unit': 'bohr', 'atoms': [{'element': 'He', 'position': [0, 0, 0]}]},
+      'charge': 0, 'multiplicity': 1}
+HE_EXPONENTS = {l: [str(round(Decimal(a)*Decimal(q)**k, 6)) for k in range(n)] for l, (a, q, n) in
+                enumerate([('0.12', '2.4', 11), ('0.3', '2.3', 8), ('0.6', '2.4', 7), ('1', '2.5', 6)])}
+
+
+def he_grid(args, directory):
+    return run(args.program, {
+        'schema': {'name': 'mahoqc-input', 'version': 2}, 'system': HE, 'method': {'name': 'rhf'},
+        'numerics': {'scalar_type': 'binary64'},
         'gausslet': {'line': 'w652-1', 'strength': '0.35', 'core_factor': 1, 'spacing': 10,
                      'box': {'margin': 10}, 'on_sites': 'both', 'integral_bits': 40,
                      'coulomb_sum': {'tolerance': '1e-7', 'range': 40, 'last_node': 2000},
                      'start': [{'atom': 0, 'exponent': 2}, {'atom': 0, 'exponent': 1}]}},
         Path(directory)/'grid.json')
-    shells = [{'atom': 0, 'angular_momentum': l, 'exponents': [x], 'coefficients': [1]}
-              for l, xs in exponents.items() for x in xs]
-    middle = time.monotonic()
-    gaussian = run(args.mp2, {
-        'schema': schema, 'system': system, 'method': {'name': 'rhf'}, 'mp2': {'memory_mib': 20000}, 'numerics': numerics |
-        {'thresholds': {'overlap_eigenvalue': '1e-7'}},
-        'basis': {'functions': 'spherical', 'shells': shells}}, Path(directory)/'gaussian.json')
-    end = time.monotonic()
-    expected = Decimal(json.loads(gaussian.read_text(), parse_float=str)
-                       ['results']['mp2']['correlation']['value'])
+
+
+def he_space(args, grid):
+    """The probe with the space of all functions, how many were left out, and the space."""
     results = json.loads(grid.read_text(), parse_float=str)['results']
     probe = Probe(args.probe, 53)
     probe.good(f'read {grid}')
     residual = Decimal(2*float(results['solver']['residual']['value']))
     probe.good(f'reference 0 {dyadic(residual)}')
     text = [f'0 {l} {len(xs)} '+' '.join(dyadic(Decimal(float(x))) for x in xs)
-            for l, xs in exponents.items()]
+            for l, xs in HE_EXPONENTS.items()]
     probe.good(f'functions {len(text)} '+' '.join(text))
     answer = probe.good('space 0')
     left_out = answer.count(), answer.count()
-    found = Found(answer)
+    return probe, left_out, Found(answer)
+
+
+def test_same(args, directory):
+    """The virtual functions of a Gaussian basis: docs/verification/gausslet-mp2.md, "Measurements"."""
+    exponents = HE_EXPONENTS
+    schema, numerics = {'name': 'mahoqc-input', 'version': 2}, {'scalar_type': 'binary64'}
+    start = time.monotonic()
+    grid = he_grid(args, directory)
+    shells = [{'atom': 0, 'angular_momentum': l, 'exponents': [x], 'coefficients': [1]}
+              for l, xs in exponents.items() for x in xs]
+    middle = time.monotonic()
+    gaussian = run(args.mp2, {
+        'schema': schema, 'system': HE, 'method': {'name': 'rhf'}, 'mp2': {'memory_mib': 20000}, 'numerics': numerics |
+        {'thresholds': {'overlap_eigenvalue': '1e-7'}},
+        'basis': {'functions': 'spherical', 'shells': shells}}, Path(directory)/'gaussian.json')
+    end = time.monotonic()
+    expected = Decimal(json.loads(gaussian.read_text(), parse_float=str)
+                       ['results']['mp2']['correlation']['value'])
+    results = json.loads(grid.read_text(), parse_float=str)['results']
+    probe, left_out, found = he_space(args, grid)
     probe.close()
     difference = 1000*(found.total-expected)
     print(f'He, {results["basis"]["functions"]} functions, {len(found.levels)} virtual, left out {left_out}: '

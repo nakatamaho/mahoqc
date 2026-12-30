@@ -38,7 +38,7 @@ threads, and error reporting are specified in
 | 4 | [`ci`](ci.md) | Determinant configuration interaction: strings, determinant spaces, spin, Hamiltonian action and roots (M7, owner decision on the review of 2026-12-19) |
 | 4 | [`cc`](cc.md) | CCSD and CCSD(T) for RHF, UHF and ROHF references behind a contraction interface (M9; parts A to E, the module, part F, `mahoqc-cc`, and part G, regressions, samples and comparisons, implemented, reviewed and judged; closed on 2026-12-26) |
 | 4 | [`response_gradient`](mp2-gradients.md#response) | Orbital response, relaxed and energy-weighted density of a correlation energy, independent of the method, for RHF, UHF and ROHF (M10, parts B and B2, implemented); the weights that [`scf_gradient`](mp2-gradients.md#contraction) contracts |
-| 4 | [`gausslet_mp2`](gausslet-mp2.md) | Closed-shell second-order energy in the product basis of gausslets (G5, owner decision of 2026-12-30; part A, virtual space, energy in it and cuts to natural orbitals, implemented) |
+| 4 | [`gausslet_mp2`](gausslet-mp2.md) | Closed-shell second-order energy in the product basis of gausslets (G5, owner decision of 2026-12-30; part A, virtual space, energy in it and cuts to natural orbitals, and part B, step in the whole basis and arrays of the active space, implemented) |
 | 4 | `periodic` | Periodic boundary conditions |
 | 4 | `relativistic` | Relativistic Hamiltonians |
 

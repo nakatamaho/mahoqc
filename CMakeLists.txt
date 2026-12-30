@@ -862,8 +862,9 @@ if(Python3_Interpreter_FOUND)
             endif()
         endif()
     endforeach()
-    # Second-order energy with gausslets (G5, part A): exact algebra, dependencies, and the space with its
-    # energy against the dense program, each set with an export of its own from mahoqc-gausslet-scf.
+    # Second-order energy with gausslets (G5, parts A and B): exact algebra, dependencies, and the space
+    # with its energy and the step in the whole basis against the dense programs, each set with an export
+    # of its own from mahoqc-gausslet-scf. The tests of the step have names with "step-".
     add_test(NAME symbolic-gausslet-mp2
              COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_gausslet_mp2.py)
     set_tests_properties(symbolic-gausslet-mp2 PROPERTIES LABELS "G5;gausslet;symbolic" SKIP_RETURN_CODE 77)
@@ -881,9 +882,13 @@ if(Python3_Interpreter_FOUND)
         if(is_long AND NOT MAHOQC_ENABLE_LONG_TESTS)
             return()
         endif()
+        set(checker mp2_gausslet.py)
+        if(name MATCHES "^step-")
+            set(checker mp2_gausslet_step.py)
+        endif()
         set(name gausslet-mp2-${bits}-${name})
         add_test(NAME ${name} COMMAND Python3::Interpreter
-                 ${CMAKE_SOURCE_DIR}/tools/symbolic/mp2_gausslet.py ${ARGN} --bits ${bits}
+                 ${CMAKE_SOURCE_DIR}/tools/symbolic/${checker} ${ARGN} --bits ${bits}
                  --program $<TARGET_FILE:mahoqc-gausslet-scf> --probe $<TARGET_FILE:test_gausslet_mp2>
                  --mp2 $<TARGET_FILE:mahoqc-mp2>)
         set(labels G5 gausslet)
@@ -915,9 +920,20 @@ if(Python3_Interpreter_FOUND)
             add_gausslet_mp2_test(${more} ${bits} whole-${name} whole ${set})
         endforeach()
         add_gausslet_mp2_test(${more} ${bits} limits limits)
+        # S3w has a negative occupied level, or with a constant in F a positive one.
+        add_gausslet_mp2_test(${more} ${bits} step-s3w step S3w)
+        add_gausslet_mp2_test(${more} ${bits} step-s3w-shifted step S3w 2)
+        add_gausslet_mp2_test(${more} ${bits} step-s8n step S8n)
+        add_gausslet_mp2_test(${more} ${bits} step-frozen frozen S8n)
+        add_gausslet_mp2_test(${more} ${bits} step-refusals refusals)
     endforeach()
+    add_gausslet_mp2_test(long 53 step-s3 step S3)
+    add_gausslet_mp2_test(heavy 53 step-far far)
+    add_gausslet_mp2_test(heavy 53 step-scatter scatter)
     # He at the strength 0.35 with the functions of a Gaussian basis, against mahoqc-mp2.
     add_gausslet_mp2_test(long 53 same same)
+    # The same He with one step against the energy of the whole basis.
+    add_gausslet_mp2_test(long 53 step-blocks blocks)
     # The solver on small sets: D4 has declared factors, D1 and D2 those of production.
     add_gausslet_rhf_test(default 53 solver-stages stages)
     foreach(bits ${gausslet_precisions})
