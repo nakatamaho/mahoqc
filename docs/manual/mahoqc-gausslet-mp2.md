@@ -149,7 +149,7 @@ Exit 0 on success, 1 on [error](outputs.md#error-documents), without results. Th
 <a id="limits"></a>
 ## Limits
 
-- Closed shells, energies only. No open shells, gradients, densities or coupled cluster.
+- Closed shells, energies only. No open shells, gradients or densities; coupled cluster on its active space is [`mahoqc-gausslet-cc`](mahoqc-gausslet-cc.md), which needs `integrals` and no frozen core.
 - *The reference* is taken as it is. The program tests that orbitals, operators and record belong together, not that the solution is the lowest one. An empty level below the occupied ones is found only if the functions or the random vectors see it.
 - *Nuclei.* As for the reference: any charge runs.
 - <a id="times"></a>*Time.* The step takes most of it: for each vector about $n(n_\tau+1)+n^3$ applications of the interaction with $n$ occupied orbitals and 7 to 11 terms $n_\tau$, and for each vector of the second step some twenty times more. The samples take seconds. Whole runs with the [measured settings](#measured-settings), one thread each, beside other work on a shared computer (AMD Ryzen Threadripper 3970X), without the [run of the reference](mahoqc-gausslet-scf.md#times), which adds two minutes at most:

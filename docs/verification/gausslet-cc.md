@@ -1,6 +1,6 @@
 # Verification plan of G6: coupled cluster with gausslets
 
-2026-12-30, accepted by the owner on 2026-12-30; reviewed once by AI and [corrected](../notes/gausslet/g6-gausslet-cc-notes.md#review). [Part A](#part-a-record) is implemented, [reviewed and corrected](#part-a-review). [Formulation](../formulation/gausslet/gausslet-cc.md), [derivations](../derivations/gausslet/gausslet-cc.md), [design](../design/gausslet-cc.md), [notes with the pilot](../notes/gausslet/g6-gausslet-cc-notes.md). Pilot numbers are planning numbers and no evidence.
+2026-12-30, accepted by the owner on 2026-12-30; reviewed once by AI and [corrected](../notes/gausslet/g6-gausslet-cc-notes.md#review). [Part A](#part-a-record) is implemented, [reviewed and corrected](#part-a-review). [Part B](#part-b-record) is implemented, [reviewed and corrected](#part-b-review). [Formulation](../formulation/gausslet/gausslet-cc.md), [derivations](../derivations/gausslet/gausslet-cc.md), [design](../design/gausslet-cc.md), [notes with the pilot](../notes/gausslet/g6-gausslet-cc-notes.md). Pilot numbers are planning numbers and no evidence.
 
 *Not shown again:* operators, export and Hartree–Fock ([G2](gausslet-product.md) to [G4](gausslet-executable.md)); second-order energy, random signs, step and reference values $E^{(2)}_{\rm ref}$ ([G5](gausslet-mp2.md)); the equations and the solver of CCSD(T) ([M9](cc.md)).
 
@@ -217,6 +217,65 @@ The [pilot](../notes/gausslet/g6-gausslet-cc-notes.md#mf-pilot) had −83.0186 w
 **Final runs**, 2026-12-31, on this text merged with M11 parts B to D of the main line, which change `cc`: Release, G6 with all its long tests, the default tests of G5 and `cc` and the regression cases of the gausslet line, four BLAS threads for the default tests; address and undefined-behaviour sanitizers, the default sets of G6 in binary32 and 64. All passed; one comparison of reference programs of G5 was skipped, because the image has no NumPy.
 
 **Not covered:** $\hat f\le0$ and lengths that are not positive as registered tests; $\varrho_i$ and $\mathcal Q^{ij}$ for arbitrary amplitudes on S1 to S4; more than two occupied orbitals; a second full system judged against the whole basis (part C).
+
+<a id="part-b-record"></a>
+## Part B: record
+
+2026-12-31, implementation by Pi, Claude Opus 5.6; [review and correction](#part-b-review) on the same day. The numbers are those after the correction. Base `728852e`, GCC 15.2, Release, one thread for each test, shared host. No number of a module changed but the error estimate of the singles; `Reference` of `gausslet_mp2` got a [second way](../design/gausslet-cc.md#implementation-b) for a given rotation; `io` got the name of the section.
+
+| File | Content |
+| --- | --- |
+| [`apps/gausslet_cc`](../../apps/gausslet_cc/main.cpp) | [program](../design/gausslet-cc.md#implementation-b): keys, reader of the active space, planned bytes, results |
+| [`gausslet_reference.hpp`](../../apps/common/gausslet_reference.hpp) | reader of G5, divided so that both programs share its parts |
+| [`test_gausslet_cc.py`](../../apps/gausslet_cc/tests/test_gausslet_cc.py) | the program as a process |
+| [`gausslet_cc_checks.py`](../../tools/mahoqc_regression/gausslet_cc_checks.py) | [checks of the harness](../design/regression-harness.md#gausslet-cc-checks); cases with [three programs](../design/regression-harness.md#two-programs) |
+
+**Results.**
+
+- *Bits.* S9, S3 and S8n in all four types, S1, S2 and S4 in binary32 and binary64: energies and their parts, ratio, lengths, lowerings, deviations, `left`, singles with iterations and residuals, diagnostic, last residual and triples have the bits of the module, by the probe of part A from the same reference; 27 to 31 numbers for each set. S4 and S8n have two occupied orbitals and triples. The probe gets the second-order energy of the whole basis from the document of G5.
+- *The four cases* of the [design](../design/gausslet-cc.md#program) on S9, 26 empty orbitals, in all types, also bit for bit: with a step, once without its second step; the whole empty space first and a smaller active one; the whole space active; no step. And no vectors for the ratio.
+- *Documents.* 23 changed documents; one bit, a missing end and a missing file for six arrays of both runs; another run of the reference, the same one with one byte more, none; four texts or files that are no such document; a frozen core, no integrals and another scalar type by real runs; another place and another charge. Each is refused with kind, place, reason and the list of the files accepted before.
+- *Numbers with right digests:* another sign of an active orbital, one that is not normalized, a rotation of another sign and one that is not orthogonal, one changed element of $h$, the first and the last two-electron integral by $10^{-3}$, the recorded $E^{(2)}[X_{\rm act}]$ by $10^{-9}$ hartree.
+- *Occupied orbitals.* Two He atoms 100 bohr apart, whose occupied levels are equal to $10^{-12}$: rotation and integrals of the file turned by an angle, and turned and exchanged, give the same energies to $10^{-16}$ hartree. The same change is refused for S8n, whose levels differ.
+- *Keys.* The echo of the shortest and of a complete input; required, unknown and wrong keys; limits from both sides; refused sections.
+- *Errors.* Open shell, no electrons, plans above the limit from both sides, no convergence, a quotient lost in its scatter, output directory. Both warnings, the second one with one orbital outside. No file is left by any run.
+- *Replay.* Two relative paths, each from its own document, and a geometry from an XYZ file: the echo gives the same document outside `run`. Another seed changes the ratio only.
+- *Existing programs.* `mahoqc-gausslet-scf` and `mahoqc-gausslet-mp2` before and after, all their inputs in regressions and samples up to binary128: 24 chains with 151 files, equal documents outside `run`, version and the digest of the reference document, which contains its times, and equal files.
+- *Kernels.* The cases below with five kernels of OpenBLAS: the largest change of a compared number of `mahoqc-gausslet-cc` is $4.3\times10^{-14}$ hartree in binary64 and $4.5\times10^{-6}$ in binary32, for tolerances of at least $1.5\times10^{-10}$ and $8.6\times10^{-4}$.
+
+**Mutations**, private copies, binary64, 8, all found:
+
+| Change | Found by |
+| --- | --- |
+| Digest of the reference not compared; frozen core not refused; rotation (that test is [replaced](#part-b-review)), recorded second-order energy or integrals not compared | `space` |
+| Energy of the first space for that of the whole basis; its deviation lost | `direct` |
+| Whole first space taken for one without a step | `cases` |
+
+**Tests:** label `G6`, names `gausslet-cc-program-*`: 27, all passed with 16 processes. The 20 default ones take at most 8 s. `long` are the others in binary128 (17 to 35 s) and MPFR (24 to 166 s).
+
+**Not covered.** A full system through the program, so also its time and memory there (part C); planned bytes against bytes in use for the whole program, only for the parts of the module.
+
+<a id="part-b-review"></a>
+**Review and correction**, 2026-12-31. Review by Pi, GPT 6.3 Astra, with an own calculation of the two-electron energy and of all sums from the files; judged and corrected by Pi, Claude Opus 5.6. One major and six minor points, all taken up; no energy of a case changed.
+
+| Point | Correction |
+| --- | --- |
+| *Major:* two far He atoms with the files of one BLAS kernel were refused with another one, because the occupied orbitals were made canonical again | the rotation of the file is tested and used; the comparison within $\frac18$ and the advice to repeat the run are gone |
+| The statement of the packing was not read | compared before the integrals |
+| Digest and content of the reference came from two readings | one reading |
+| Manual: choice of the spaces; missing conditions of failures | corrected, added |
+| The harness tested only the last link of a chain before a run | every link |
+| A tolerance larger than the singles outside | the harness requires their sign |
+
+*Six kernels of OpenBLAS* (Haswell, Zen, Sandybridge, Nehalem, Prescott, Core2) on the final code: the default tests of G6 in binary32 and binary64 pass with each. The largest share of a limit is 0.2, in sums of printed parts with the rounding of a few operations. The cases below reach 0.06 of their tolerances. The far atoms of the review, with files of Haswell, give the same energy with all six to $10^{-16}$ hartree.
+*Mutations*, 8, all found: rounding left out of the error of the singles; rotation of the file not used, not tested for orthogonality, or not for the diagonal; `order` or digest not compared; sign of the singles and links of a chain not tested.
+
+<a id="regressions"></a>
+## Regressions and samples
+
+[`regressions/G000006/`](../../regressions/G000006/README.md): two cases of `mahoqc-gausslet-mp2` that write active spaces, and four of `mahoqc-gausslet-cc`: He small in binary32 and binary64, Be with triples, He on few sites in binary64, binary128 and MPFR, one refused input. The correlation energies are of first order in the residual of the determinant, so every energy has the tolerance $4(s+\|\mathcal R\|)$ of G5, from the case of the determinant. He on few sites does not run in binary32, for the reason of [G5](gausslet-mp2.md#regressions).
+The singles outside are smaller than this tolerance in `gausslet-cc-he-small`; that they are not lost is seen by the [sign](../design/regression-harness.md#gausslet-cc-checks) and by the tests of the program, not by the comparison.
+Samples: `gausslet-he-cc`, `gausslet-lih-cc`, both in coarse bases.
 
 <a id="exit-criteria"></a>
 ## Exit criteria

@@ -14,13 +14,21 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
 namespace mahoqc::app {
+
+// Of the packed integrals of an active space, in the output of mahoqc-gausslet-mp2.
+inline constexpr std::string_view order_of_integrals =
+    "Functions: occupied orbitals, canonical, frozen ones first, then active virtual orbitals by "
+    "level, from zero. (pq|rs) in chemists' order for p <= q, r <= s and pq <= rs with "
+    "pq = q(q+1)/2+p is the number rs(rs+1)/2+pq. Every other element is one of these.";
 
 template <RealScalar Real, RealScalar Work> struct GaussletReference {
     gausslet_product::HamiltonianData<Real, Work> hamiltonian;
@@ -91,36 +99,34 @@ inline void add_file(io::JsonValue& files, std::string_view kind, std::string_vi
     entry.add("sha256", io::JsonValue::string(sha256));
 }
 
-// `files` gets the document when all that it says about its run is accepted, and then each of its
-// files when that is accepted, so that a later refusal keeps them.
-template <RealScalar Real, RealScalar Work>
-GaussletReference<Real, Work> parse_reference(const std::filesystem::path& path,
-                                              io::JsonValue& files) {
+// The bytes of an output document that a calculation reads.
+inline std::string document_bytes(const std::filesystem::path& path) {
     std::error_code ignored;
     std::ifstream stream;
     if (std::filesystem::is_regular_file(path, ignored))
         stream.open(path, std::ios::binary);
-    const std::string bytes{std::istreambuf_iterator<char>(stream),
-                            std::istreambuf_iterator<char>()};
+    std::string bytes{std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>()};
     if (!stream.is_open() || stream.bad())
         throw Error(ErrorKind::io_failure, "Not a readable regular file");
-    const io::JsonValue json = io::parse_json(bytes);
-    const std::filesystem::path directory = path.parent_path();
-    const Place document{&json, ""};
-    document.expect(json.kind() == io::JsonKind::object, "Not an output document");
+    return bytes;
+}
 
+// A successful output document of this program.
+inline void expect_run_of(const Place& document, const std::string& name) {
+    document.expect(document.value->kind() == io::JsonKind::object, "Not an output document");
     const Place schema = document["schema"], provenance = document["provenance"];
     schema["name"].expect(schema["name"].text() == io::output_schema_name,
                           "Not an output document");
     schema["version"].expect(schema["version"].integer() == io::output_schema_version,
                              "Another version of the output document");
     const Place program = provenance["program"], status = document["status"];
-    program.expect(program.text() == "mahoqc-gausslet-scf",
-                   "Not an output document of mahoqc-gausslet-scf");
+    program.expect(program.text() == name, "Not an output document of " + name);
     status.expect(status.text() == "success", "The run was not successful");
-    const Place input = document["input"], method = input["method"]["name"];
-    method.expect(method.text() == "rhf", "Not a closed-shell determinant, rhf");
-    // Before any number is converted.
+}
+
+// Computed in this scalar type with the constants of this program. Before any number is converted.
+template <RealScalar Real> void expect_same_type(const Place& document) {
+    const Place provenance = document["provenance"];
     const Place type = provenance["scalar_type"]["name"],
                 bits = provenance["scalar_type"]["precision_bits"];
     type.expect(type.text() == scalar_traits<Real>::name,
@@ -132,6 +138,49 @@ GaussletReference<Real, Work> parse_reference(const std::filesystem::path& path,
     const Place constants = provenance["constants_set"];
     constants.expect(constants.text() == constants::codata2022.name,
                      "Computed with other physical constants");
+}
+
+// Enters each file of a document that is accepted, <prefix>.<quantity>.<extension>.
+inline FileRecorder file_recorder(io::JsonValue& files, std::string kind) {
+    return [&files, kind = std::move(kind)](const io::JsonValue& description) {
+        const std::string& file = description.find("file")->string_value();
+        const std::string quantity = std::filesystem::path(file).stem().extension().string();
+        add_file(files, kind, quantity.substr(1), file, description.find("sha256")->string_value());
+    };
+}
+
+// `action` with every refusal at `key`; the message gets the name of the file and the place in it.
+template <class Action>
+std::invoke_result_t<const Action&> reading(const std::filesystem::path& path,
+                                            const std::string& key, const Action& action) {
+    try {
+        return action();
+    } catch (const Error& error) {
+        const std::string place = error.location().empty() ? "" : ", " + error.location();
+        throw Error(error.kind(),
+                    io::to_valid_utf8(io::visible_text(path.filename().string())) + place + ": " +
+                        error.what(),
+                    key);
+    }
+}
+
+// `files` gets the document when all that it says about its run is accepted, and then each of its
+// files when that is accepted, so that a later refusal keeps them.
+template <RealScalar Real, RealScalar Work>
+GaussletReference<Real, Work> parse_reference(const std::filesystem::path& path,
+                                              io::JsonValue& files,
+                                              const std::optional<std::string>& expected) {
+    const std::string bytes = document_bytes(path);
+    if (expected && io::sha256_hex(bytes) != *expected)
+        io::throw_invalid_input("", "Not the reference of the run that made the active space: "
+                                    "its SHA-256 is another one");
+    const io::JsonValue json = io::parse_json(bytes);
+    const std::filesystem::path directory = path.parent_path();
+    const Place document{&json, ""};
+    expect_run_of(document, "mahoqc-gausslet-scf");
+    const Place input = document["input"], method = input["method"]["name"];
+    method.expect(method.text() == "rhf", "Not a closed-shell determinant, rhf");
+    expect_same_type<Real>(document);
 
     const Place results = document["results"], solver = results["solver"];
     const Place outcome = solver["outcome"], residual = solver["residual"];
@@ -149,13 +198,7 @@ GaussletReference<Real, Work> parse_reference(const std::filesystem::path& path,
                     "The run exported no Hamiltonian; use gausslet.export.hamiltonian");
     add_file(files, "gausslet_reference", "mahoqc-gausslet-scf", path.filename().string(),
              io::sha256_hex(bytes));
-    const auto record = [&](const io::JsonValue& description) {
-        const std::string& file = description.find("file")->string_value();
-        // <prefix>.<quantity>.<extension>
-        const std::string quantity = std::filesystem::path(file).stem().extension().string();
-        add_file(files, "gausslet_reference_file", quantity.substr(1), file,
-                 description.find("sha256")->string_value());
-    };
+    const FileRecorder record = file_recorder(files, "gausslet_reference_file");
     GaussletReference<Real, Work> result{
         read_hamiltonian<Real, Work>(*exported.value, exported.location, directory, record),
         {},
@@ -203,24 +246,18 @@ GaussletReference<Real, Work> parse_reference(const std::filesystem::path& path,
 
 // Steps 1 to 4 of the design, without an application of an operator. The files are looked for
 // beside the document. `key` is the key of the input that names it and the location of every
-// refusal but of those of the molecule; the message has the place in the document. `files` is an
-// empty list for the provenance and keeps what was accepted before a refusal.
+// refusal but of those of the molecule; the message has the place in the document. `files` is the
+// list for the provenance and keeps what was accepted before a refusal. With `expected` only the
+// document with this SHA-256 is read.
 template <RealScalar Real, RealScalar Work>
 GaussletReference<Real, Work>
 read_reference(const std::filesystem::path& path, const std::string& key,
-               const system::Molecule<Real>& molecule, io::JsonValue& files) {
-    const auto parse = [&]() -> GaussletReference<Real, Work> {
-        try {
-            return detail::parse_reference<Real, Work>(path, files);
-        } catch (const Error& error) {
-            const std::string place = error.location().empty() ? "" : ", " + error.location();
-            throw Error(error.kind(),
-                        io::to_valid_utf8(io::visible_text(path.filename().string())) + place +
-                            ": " + error.what(),
-                        key);
-        }
-    };
-    GaussletReference<Real, Work> result = parse();
+               const system::Molecule<Real>& molecule, io::JsonValue& files,
+               const std::optional<std::string>& expected = std::nullopt) {
+    GaussletReference<Real, Work> result =
+        detail::reading(path, key, [&]() -> GaussletReference<Real, Work> {
+            return detail::parse_reference<Real, Work>(path, files, expected);
+        });
     const auto& system = result.hamiltonian.system;
     const auto& nuclei = molecule.nuclei();
     bool same = nuclei.size() == system.charges.size();

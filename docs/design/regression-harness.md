@@ -170,15 +170,16 @@ Published values of `external-reference.json` are compared in binary64 within ha
 The described files are read in a run as well as in a stored reference: presence, size, type and checksum, no comparison of their numbers. A consistent export of wrong numbers is found by the [tests of the program](../verification/gausslet-executable.md#tests), not here. Those with the unit `mixed` must be binary64 in a run in binary32.
 
 <a id="two-programs"></a>
-### Two programs
+### Chains of programs
 
-`mahoqc-gausslet-mp2` (G5) reads an output document of `mahoqc-gausslet-scf` with its files. These are too large to be stored, so a run makes them. The member `reference_case` of `comparison.json` names the case that does it, for example `"reference_case": "gausslet-he-small"`. It is required for `mahoqc-gausslet-mp2` and a problem for every other program.
+`mahoqc-gausslet-mp2` (G5) reads an output document of `mahoqc-gausslet-scf` with its files. These are too large to be stored, so a run makes them. The member `reference_case` of `comparison.json` names the case that does it, for example `"reference_case": "gausslet-he-small"`. It is required for `mahoqc-gausslet-mp2` and `mahoqc-gausslet-cc` and a problem for every other program. `mahoqc-gausslet-cc` (G6) reads an output document of `mahoqc-gausslet-mp2` and through it one of `mahoqc-gausslet-scf`: its reference case has a reference case itself, and a run makes all three.
 
-- `run-regression` and `update-reference` first run the program of the reference case, in the same scalar type and in the same scratch copy of the tree, and then that of the case. The first program is looked for in the directory of the second.
-- The first run must succeed and pass the checks of its own program, files included. It is not compared with its self reference; its own case does that. If it fails, the case fails with the name of the reference case.
-- `gausslet_mp2.reference` of the input must be `../../<milestone directory>/<reference case>/output.json`, where the harness writes this output.
-- The reference case is a case of `mahoqc-gausslet-scf` of the same or an earlier milestone, and lists every scalar type of the case, those of expected errors included, as a type that succeeds.
-- The time of a case, for its warning, is that of both programs.
+- `run-regression` and `update-reference` first run the program of the reference case, after that of its own reference case if it has one, in the same scalar type and in the same scratch copy of the tree, and then that of the case. The other programs are looked for in the directory of the last one.
+- Each run before the last one must succeed and pass the checks of its own program, files included. It is not compared with its self reference; its own case does that. If it fails, the case fails with the name of the reference case.
+- `gausslet_mp2.reference` or `gausslet_cc.space` of the input must be `../../<milestone directory>/<reference case>/output.json`, where the harness writes this output.
+- The reference case is a case of `mahoqc-gausslet-scf` for `mahoqc-gausslet-mp2`, and of `mahoqc-gausslet-mp2` for `mahoqc-gausslet-cc`, of the same or an earlier milestone, and lists every scalar type of the case, those of expected errors included, as a type that succeeds.
+- The time of a case, for its warning, is that of all its programs.
+- Path and program of the reference case are tested by these rules for every link of the chain before anything runs, also by `update-reference` and for expected errors.
 
 `reference_case` extends version 1 of `mahoqc-comparison` as `integer` does: no file had it before.
 
@@ -191,6 +192,15 @@ The described files are read in a run as well as in a stored reference: presence
 - the active space: numbers, shapes and names of the files that were asked for; planned bytes and limit; the names in `not_estimated`; a record of the reference.
 
 The files of a run and of a stored reference are read as for `mahoqc-gausslet-scf`, without a comparison of their numbers, whose signs are free. *Not seen by it:* a wrong energy with parts that fit; the [tests of the program](../verification/gausslet-mp2.md#part-c-record) compare with the module.
+
+<a id="gausslet-cc-checks"></a>
+**Gausslet CC checks** (G6). The echo of `mahoqc-gausslet-cc` is expanded with the [defaults](gausslet-cc.md#program) and compared. [`gausslet_cc_checks.py`](../../tools/mahoqc_regression/gausslet_cc_checks.py) checks within one output, new or stored:
+
+- the members that belong to the `kind`; `correlation`, `total` and the parts of the active space and of the triples as sums within $8e$ of the largest magnitude;
+- `outside` as the ratio times the difference of the second-order energies, the ratio as the quotient of the lowerings, `left` as 6 % of what was added, within $8e$, and `standard_deviation` by [`GCL-EQ-009`](../formulation/gausslet/gausslet-cc.md#gcl-eq-009) within $32e$, each times the size of its terms; `outside_resolved`;
+- vectors and seed; residuals within their limits; the energy of the singles outside, which can be smaller than its tolerance, below zero if a solution was made for it; the last row of the history as the solution, below its thresholds; numbers of functions; planned bytes; the names in `not_estimated`; a record of both documents.
+
+*Not seen by it:* a wrong energy with parts that fit, as above; the [tests of the program](../verification/gausslet-cc.md#part-b-record) compare with the module.
 
 <a id="milestone-directories"></a>
 ### Milestone directories
@@ -905,7 +915,7 @@ A sample carries no reference values: a self reference, comparison
 specification, external reference, or `external/` directory in a sample is a
 problem. A sample directory holds `input.json`, a nonempty `README.md`, and the
 XYZ file its input refers to, and nothing else, but for the `reference-input.json`
-of a sample of `mahoqc-gausslet-mp2` (below).
+of a sample of `mahoqc-gausslet-mp2` and this and `space-input.json` of one of `mahoqc-gausslet-cc` (below).
 
 Two checks are registered with CTest:
 
@@ -930,7 +940,7 @@ object, and `CC_CAPABLE` `--cc` and the `cc` object (M9), with `cc_residual`
 and `cc_energy_change` in addition, both of which must be positive. `GAUSSLET_CAPABLE` selects `--gausslet`: the `gausslet` object and `gausslet_residual` (G4).
 `GAUSSLET_MP2_CAPABLE` selects `--gausslet-mp2`: the `gausslet_mp2` object and no threshold (G5). A sample with this section
 has one more file, `reference-input.json`, the input of `mahoqc-gausslet-scf` that makes its reference, with an inline geometry; the test
-`sample:<sample>:reference` reads it with `--gausslet`. In every other sample this file is a problem.
+`sample:<sample>:reference` reads it with `--gausslet`. `GAUSSLET_CC_CAPABLE` selects `--gausslet-cc`: the `gausslet_cc` object and no threshold (G6). Such a sample has this file and `space-input.json`, the input of `mahoqc-gausslet-mp2` for its active space, read by `sample:<sample>:space` with `--gausslet-mp2`. In every other sample these files are a problem.
 Since M10, part F, `MP2_GRADIENT_CAPABLE` selects `--mp2-gradient` (`mp2`, `mp2_gradient`; `method.correlation` is refused),
 `MP2_OPTIMIZE_CAPABLE` `--mp2-optimize` and `MP2_FREQUENCIES_CAPABLE` `--mp2-frequencies`: the same sections
 with `optimization` or `frequencies`, and `method.correlation` must be `"mp2"`. Each admits exactly the thresholds of its program, all positive.

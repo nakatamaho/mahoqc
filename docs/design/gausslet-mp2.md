@@ -49,7 +49,7 @@ All in `mahoqc::gausslet_mp2`, over `Real` as in G3.
 
 | Header | Content | Part |
 | --- | --- | --- |
-| `reference.hpp` | `Reference`: factors, canonical occupied orbitals from $c$ and the symmetric part of $C^{\mathsf T}FC$, the rotation, their potential $\varphi=\mathcal Vn$, active range. Refuses orbitals whose residual exceeds a given limit | A |
+| `reference.hpp` | `Reference`: factors, canonical occupied orbitals from $c$ and the symmetric part of $C^{\mathsf T}FC$, the rotation, their potential $\varphi=\mathcal Vn$, active range. Refuses orbitals whose residual exceeds a given limit. Since G6 also with a given rotation, which is [tested and used](gausslet-cc.md#implementation-b); the program of G5 does not use this way | A |
 | `virtual_space.hpp` | functions [`GMP-EQ-010`](../formulation/gausslet/gausslet-mp2.md#gmp-eq-010) from a list (nucleus, largest $\ell$, exponents for each $\ell$), or given vectors; projection, orthonormal set, $FX$, canonical levels | A |
 | `pair_energy.hpp` | $\tau^{ij}$, pair energies S and T, $E^{(2)}[X]$; natural orbitals and choice of $X_{\rm act}$ | A |
 | `remainder.hpp` | residual, step, traces, $\theta$, $E^{(2)}_1$ with $\sigma_z$, $\mathcal L$, and all samples | B |

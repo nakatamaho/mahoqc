@@ -123,7 +123,7 @@ OTHER_DOCUMENTS = ("apps/common/gausslet_line.hpp", "apps/common/gausslet_data.h
 
 # Sections that a program refuses although it links the module that reads them, here for the table
 # of solid harmonics of `basis` alone. The tests of the program check the refusal.
-REFUSED_SECTIONS = {"mahoqc-gausslet-mp2": ("basis",)}
+REFUSED_SECTIONS = {"mahoqc-gausslet-mp2": ("basis",), "mahoqc-gausslet-cc": ("basis",)}
 
 CMAKE_KEYWORDS = {"WIN32", "MACOSX_BUNDLE", "EXCLUDE_FROM_ALL", "PRIVATE", "PUBLIC", "INTERFACE",
                   "STATIC", "SHARED", "OBJECT", "MODULE"}

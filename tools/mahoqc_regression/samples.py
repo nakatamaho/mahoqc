@@ -6,7 +6,9 @@ Layout (samples/README.md and docs/design/regression-harness.md, "Samples"):
   <root>/M<6-digit milestone>/README.md (optional)
   <root>/M<6-digit milestone>/<sample>/input.json, README.md, and the XYZ
       file the input refers to, if any; and reference-input.json for a sample
-      of mahoqc-gausslet-mp2, the input of mahoqc-gausslet-scf for its reference
+      of mahoqc-gausslet-mp2, the input of mahoqc-gausslet-scf for its reference;
+      a sample of mahoqc-gausslet-cc has this and space-input.json, the input of
+      mahoqc-gausslet-mp2 for its active space
 
 A sample belongs to the milestone whose directory holds it; milestone M0 is
 the directory M000000, milestone G4 of the gausslet line G000004. A sample is self-contained: its geometry is inline or
@@ -36,6 +38,9 @@ from .documents import (MILESTONE_DIRECTORY, check_xyz, is_ignored, load, output
 SAMPLE_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 REFERENCE_INPUT = "reference-input.json"
+
+# The further inputs of a sample by the section of its input, in the order of their runs.
+FURTHER_INPUTS = {"gausslet_mp2": (REFERENCE_INPUT,), "gausslet_cc": (REFERENCE_INPUT, "space-input.json")}
 
 # The files of a case that hold or describe reference values; none of them
 # belongs in a sample.
@@ -123,9 +128,11 @@ def check_sample(directory: Path) -> list[str]:
                 problems.append(f'{input_path}: historical SCF requires explicit symmetry off')
             geometry_file, input_problems = _check_input(document, directory, str(input_path))
             problems += input_problems
-            if "gausslet_mp2" in document:
-                inputs.append(REFERENCE_INPUT)
-                problems += _check_reference_input(directory)
+            for section, names in FURTHER_INPUTS.items():
+                if section in document:
+                    inputs += names
+                    for name in names:
+                        problems += _check_further_input(directory, name, section.replace("_", "-"))
     for path in sorted(directory.iterdir()):
         name = path.name
         if is_ignored(name):
@@ -145,13 +152,13 @@ def check_sample(directory: Path) -> list[str]:
     return problems
 
 
-def _check_reference_input(directory: Path) -> list[str]:
-    """The input of the program that makes the reference of the sample; its geometry is inline."""
-    path = directory / REFERENCE_INPUT
+def _check_further_input(directory: Path, name: str, program: str) -> list[str]:
+    """The input of a program that runs before that of the sample; its geometry is inline."""
+    path = directory / name
     if path.is_symlink():
         return [symlink_problem(path, "samples")]
     if not path.is_file():
-        return [f"{directory}: a sample of mahoqc-gausslet-mp2 has a {REFERENCE_INPUT}"]
+        return [f"{directory}: a sample of mahoqc-{program} has a {name}"]
     document, problems = load(path, "mahoqc-input")
     return problems or _check_input(document, directory, str(path))[1]
 

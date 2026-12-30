@@ -63,6 +63,8 @@ no number shows, and `results.hamiltonian`, whose [format](mahoqc-gausslet-scf.m
 
 [`mahoqc-gausslet-mp2`](mahoqc-gausslet-mp2.md#output) has members of its own too: `results.energy.correlation` and `total` in hartree, with `kind` `one_step` **a random number** with the estimated standard deviation `results.step.standard_deviation`; `results.not_estimated`; and with `gausslet_mp2.active` `results.active_space` with files.
 
+[`mahoqc-gausslet-cc`](mahoqc-gausslet-cc.md#output): `results.energy.correlation` and `total` are those of CCSD in hartree, with `kind` `whole_basis` **a random number** with the estimated `results.standard_deviation`; `results.triples.total` contains the triples of the active space; `results.not_estimated`. It writes no side-car file.
+
 In the SCF family `input.numerics.thresholds.symmetry_distance` records an
 optional override only. Top-level `thresholds.symmetry_distance` and
 `symmetry_arithmetic` are effective distances in bohr, both null for a
@@ -124,7 +126,7 @@ can retain angstrom. The constants set is CODATA 2022, named
 | `processor` | Model name of the first processor in `/proc/cpuinfo` |
 | `scalar_type` | `name`, `precision_bits`, `rounding` (`nearest_even`), and for `mpfr` also `exponent_minimum` and `exponent_maximum`; `null` when the failure precedes the choice of type |
 | `constants_set` | `CODATA2022` |
-| `data_files` | The external data files read and verified, in the order read: for a basis set `kind` (`basis_set`), `name`, `file`, `sha256`, `bse_name`, `bse_version`; for isotope masses `kind` (`isotope_masses`), `name`, `file`, `sha256`; for the line of [`mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md) the same with the kind `gausslet_line`, whose bytes are part of the program; for [`mahoqc-gausslet-mp2`](mahoqc-gausslet-mp2.md#output) the same for the document of its reference (`gausslet_reference`) and each file of it (`gausslet_reference_file`). A later error keeps the entries. `[]` when none was accepted |
+| `data_files` | The external data files read and verified, in the order read: for a basis set `kind` (`basis_set`), `name`, `file`, `sha256`, `bse_name`, `bse_version`; for isotope masses `kind` (`isotope_masses`), `name`, `file`, `sha256`; for the line of [`mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md) the same with the kind `gausslet_line`, whose bytes are part of the program; for [`mahoqc-gausslet-mp2`](mahoqc-gausslet-mp2.md#output) the same for the document of its reference (`gausslet_reference`) and each file of it (`gausslet_reference_file`), and for [`mahoqc-gausslet-cc`](mahoqc-gausslet-cc.md#output) before these the document of the active space (`gausslet_space`) and its files (`gausslet_space_file`). A later error keeps the entries. `[]` when none was accepted |
 | `threads` | `linear_algebra`: the thread count of the back end of the scalar type (that of BLAS and LAPACK for `binary32` and `binary64`, 1 for MPLAPACK); null when unknown or when the converter has no binary32/64 backend |
 
 A string that cannot be determined is `"unknown"`; a number that cannot be
@@ -271,10 +273,10 @@ file, although the run ends with exit status 1 and without `results`. This holds
 also if no optional file was requested: the set can be incomplete and mixed with files of an earlier run.
 The density files of `mahoqc-ci` and `mahoqc-mp2-gradient`, and all files of `mahoqc-gausslet-scf` and `mahoqc-gausslet-mp2`, are complete before the first of them is
 renamed; every other file is written and renamed before the next one is begun. If only the JSON output cannot be
-written, all files are there. `mahoqc-system` writes no file, and `mahoqc-fcidump` has [its own rules](mahoqc-fcidump.md).
+written, all files are there. `mahoqc-system` and `mahoqc-gausslet-cc` write no file, and `mahoqc-fcidump` has [its own rules](mahoqc-fcidump.md).
 
 A missing stdin prefix can fail at the first side-car (`invalid_input`, `output.prefix`).
-Directory writability is checked late even for inline runs; only `mahoqc-gausslet-scf` and `mahoqc-gausslet-mp2` check both before the calculation. A failure to create, write or rename a file is an
+Directory writability is checked late even for inline runs; only `mahoqc-gausslet-scf` and `mahoqc-gausslet-mp2` check both before the calculation, and `mahoqc-gausslet-cc` the directory. A failure to create, write or rename a file is an
 `io_failure` at `output.directory`. Typical messages are `Cannot create <temporary>: ...`,
 `Cannot write <temporary>: ...` or `Cannot rename <temporary> to <final>: ...`,
 where the temporary name ends in `.partial-<hex>`. Use a fresh directory or prefix. Discard

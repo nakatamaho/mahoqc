@@ -498,12 +498,21 @@ template <RealScalar Real, RealScalar Work> class Probe {
         } else if (name == "orbitals") { // in place of those that were read
             orbitals_ = read_columns();
             std::cout << name;
-        } else if (name == "reference") {
+        } else if (name == "reference" || name == "rotated") { // the second one with a rotation
             const Index frozen = count(-1, 100);
             const Real limit = number<Real>();
             remainder_.reset();
             reference_.reset();
-            reference_.emplace(*factors_, std::as_const(orbitals_).view(), frozen, limit);
+            if (name == "reference") {
+                reference_.emplace(*factors_, std::as_const(orbitals_).view(), frozen, limit);
+            } else {
+                Matrix u(orbitals_.columns(), orbitals_.columns());
+                for (Index b = 0; b < u.columns(); ++b)
+                    for (Index a = 0; a < u.rows(); ++a)
+                        u(a, b) = number<Real>();
+                reference_.emplace(*factors_, std::as_const(orbitals_).view(), frozen, limit,
+                                   std::as_const(u).view());
+            }
             std::cout << name;
             put(reference().residual());
             for (Index a = 0; a < reference().occupied(); ++a)

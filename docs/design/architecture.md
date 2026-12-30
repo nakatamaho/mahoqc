@@ -39,7 +39,7 @@ threads, and error reporting are specified in
 | 4 | [`cc`](cc.md) | CCSD and CCSD(T) for RHF, UHF and ROHF references behind a contraction interface (M9; parts A to E, the module, part F, `mahoqc-cc`, and part G, regressions, samples and comparisons, implemented, reviewed and judged; closed on 2026-12-26) |
 | 4 | [`response_gradient`](mp2-gradients.md#response) | Orbital response, relaxed and energy-weighted density of a correlation energy, independent of the method, for RHF, UHF and ROHF (M10, parts B and B2, implemented); the weights that [`scf_gradient`](mp2-gradients.md#contraction) contracts |
 | 4 | [`gausslet_mp2`](gausslet-mp2.md) | Closed-shell second-order energy in the product basis of gausslets (G5, owner decision of 2026-12-30; part A, virtual space, energy in it and cuts to natural orbitals, part B, step in the whole basis and arrays of the active space, and part C, the program, implemented) |
-| 4 | [`gausslet_cc`](gausslet-cc.md) | Closed-shell coupled cluster in the product basis of gausslets (G6, owner decision of 2026-12-30; part A, CCSD of an active space by `cc`, its residual in the whole basis, the ratio to the second-order step and the singles outside, implemented) |
+| 4 | [`gausslet_cc`](gausslet-cc.md) | Closed-shell coupled cluster in the product basis of gausslets (G6, owner decision of 2026-12-30; part A, CCSD of an active space by `cc`, its residual in the whole basis, the ratio to the second-order step and the singles outside, and part B, the program, implemented) |
 | 4 | `periodic` | Periodic boundary conditions |
 | 4 | `relativistic` | Relativistic Hamiltonians |
 
@@ -50,6 +50,9 @@ result of `gausslet_product`, which has none of its own; writer and reader of
 that format are in `apps/common` ([`gausslet-executable.md`](gausslet-executable.md#files)).
 `mahoqc-gausslet-mp2` is the executable of `gausslet_mp2`. It takes the output
 document and the export of the first program as its input ([`gausslet-mp2.md`](gausslet-mp2.md#reference)).
+`mahoqc-gausslet-cc` is the executable of `gausslet_cc`. It takes the output
+document of the second program with its active space, and through it that of the
+first one ([`gausslet-cc.md`](gausslet-cc.md#program)).
 
 The executable `mahoqc-optimize` drives `optimization` and
 `mahoqc-frequencies` drives `frequencies`, each with an adapter of a method

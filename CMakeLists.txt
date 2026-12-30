@@ -173,7 +173,8 @@ mahoqc_add_sample_tests(SYMMETRY_CAPABLE
     MP2_OPTIMIZE_CAPABLE mp2-opt-water
     MP2_FREQUENCIES_CAPABLE mp2-freq-water
     GAUSSLET_CAPABLE gausslet-he gausslet-lih gausslet-he-small
-    GAUSSLET_MP2_CAPABLE gausslet-he-mp2 gausslet-lih-mp2)
+    GAUSSLET_MP2_CAPABLE gausslet-he-mp2 gausslet-lih-mp2
+    GAUSSLET_CC_CAPABLE gausslet-he-cc gausslet-lih-cc)
 
 # The check of the install directories in script mode, without configuring
 # the project (cmake/MahoqcInstallDirs.cmake; docs/verification/basis.md,

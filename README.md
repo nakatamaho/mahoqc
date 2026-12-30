@@ -38,7 +38,7 @@ milestone started and finished.
 
 The `gausslet` branch carries the separate [Gausslet line](ROADMAP.md#gausslet-line), starting
 with G0, the uniform one-dimensional basis library. G0 to G5 are complete:
-[`mahoqc-gausslet-scf`](docs/manual/mahoqc-gausslet-scf.md) solves closed-shell Hartree–Fock in such a basis. [`mahoqc-gausslet-mp2`](docs/manual/mahoqc-gausslet-mp2.md) computes second-order energies in it, with [errors measured](docs/manual/mahoqc-gausslet-mp2.md#measured-errors) for He, H2, Be and LiH only.
+[`mahoqc-gausslet-scf`](docs/manual/mahoqc-gausslet-scf.md) solves closed-shell Hartree–Fock in such a basis. [`mahoqc-gausslet-mp2`](docs/manual/mahoqc-gausslet-mp2.md) computes second-order energies in it, with [errors measured](docs/manual/mahoqc-gausslet-mp2.md#measured-errors) for He, H2, Be and LiH only. [`mahoqc-gausslet-cc`](docs/manual/mahoqc-gausslet-cc.md) (G6, in progress) adds closed-shell coupled cluster; its errors are not measured yet.
 
 ## Design in brief
 

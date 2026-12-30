@@ -27,8 +27,8 @@ import subprocess
 import time
 from pathlib import Path
 
-from . import (cc_checks, density_checks, exact, gausslet_checks, gausslet_mp2_checks, mp2_checks, mp2_gradient_checks,
-               mp2_path_checks)
+from . import (cc_checks, density_checks, exact, gausslet_cc_checks, gausslet_checks, gausslet_mp2_checks, mp2_checks,
+               mp2_gradient_checks, mp2_path_checks)
 from .documents import (CURRENT_VERSIONS, MILESTONE_DIRECTORY, SELF_REFERENCE, Comparison,
                         DocumentError, ExpectedError, ExternalQuantity, bibliography_anchors, case_name_problem,
                         check_molecule_provenance, check_schema, check_xyz, external_precision_problems,
@@ -344,7 +344,7 @@ class Tree:
             # The name is in two milestone directories; layout() reports it.
             return problems
         problems += self._check_input(case)
-        problems += self._check_reference_case(case)
+        problems += self.check_reference_case(case)
         input_ok = not problems
         tags = case.comparison.success_tags
         error_tags = case.comparison.error_tags
@@ -434,29 +434,30 @@ class Tree:
                 problems.append(f"{where}: system.geometry.file: {geometry['file']} does not exist")
         return problems
 
-    def _check_reference_case(self, case: Case) -> list[str]:
-        """The case whose program runs first (docs/design/regression-harness.md, "Two programs")."""
+    def check_reference_case(self, case: Case) -> list[str]:
+        """The case whose program runs first (docs/design/regression-harness.md, "Chains of programs")."""
         where, name = str(case.directory / "comparison.json"), case.comparison.reference_case
-        needed = case.comparison.program == gausslet_mp2_checks.PROGRAM
-        if name is None or not needed:
-            return [f"{where}: reference_case: required for {gausslet_mp2_checks.PROGRAM} and for no other program"
-                    ] if needed or name is not None else []
+        needs = REFERENCE_PROGRAMS.get(case.comparison.program)
+        if name is None or needs is None:
+            return [f"{where}: reference_case: required for {' and '.join(REFERENCE_PROGRAMS)} and for no other program"
+                    ] if needs or name is not None else []
+        program, section, key = needs
         try:
             first = self.load_case(name)
         except DocumentError as error:
             return [f"{where}: reference_case: {problem}" for problem in error.problems]
         problems = []
-        if first.comparison.program != gausslet_checks.PROGRAM:
-            problems.append(f"{where}: reference_case: {name} is no case of {gausslet_checks.PROGRAM}")
+        if first.comparison.program != program:
+            problems.append(f"{where}: reference_case: {name} is no case of {program}")
         if milestone_number(first.milestone) > milestone_number(case.milestone):
             problems.append(f"{where}: reference_case: {name} belongs to a later milestone")
         for tag in case.comparison.scalar_tags:
             if tag not in first.comparison.success_tags:
                 problems.append(f"{where}: reference_case: {name} has no successful run in {tag}")
-        section = case.input.get("gausslet_mp2")
+        given = case.input.get(section)
         path = f"../../{first.directory.parent.name}/{name}/output.json"
-        if not isinstance(section, dict) or section.get("reference") != path:
-            problems.append(f"{case.directory / 'input.json'}: gausslet_mp2.reference: {path} is required, the output "
+        if not isinstance(given, dict) or given.get(key) != path:
+            problems.append(f"{case.directory / 'input.json'}: {section}.{key}: {path} is required, the output "
                             f"of the reference case")
         return problems
 
@@ -563,7 +564,10 @@ def check_geometry_limits(effective: dict, supplied: dict, scalar: exact.ScalarT
 EXTENDED_SCF_PROGRAMS = ("mahoqc-scf-gradient", "mahoqc-optimize", "mahoqc-frequencies", "mahoqc-mp2",
                          "mahoqc-mp2-gradient", "mahoqc-ci", "mahoqc-cc")
 MP2_PROGRAMS = ("mahoqc-mp2", "mahoqc-mp2-gradient")
-GAUSSLET_PROGRAMS = (gausslet_checks.PROGRAM, gausslet_mp2_checks.PROGRAM)
+GAUSSLET_PROGRAMS = (gausslet_checks.PROGRAM, gausslet_mp2_checks.PROGRAM, gausslet_cc_checks.PROGRAM)
+# Programs that read the output of another one: that program, and the section and key with its path.
+REFERENCE_PROGRAMS = {gausslet_mp2_checks.PROGRAM: (gausslet_checks.PROGRAM, "gausslet_mp2", "reference"),
+                      gausslet_cc_checks.PROGRAM: (gausslet_mp2_checks.PROGRAM, "gausslet_cc", "space")}
 MP2_DIAGNOSTICS = {"mp2_energy_change", "mp2_orbital_gradient", "mp2_resolution", "mp2_gap",
                    "mp2_denominator", "mp2_metric", "mp2_frame", "mp2_leakage", "mp2_character_factor"}
 
@@ -845,6 +849,9 @@ def expected_echo(case: Case, scalar_type: exact.ScalarType, input_stem: str = "
     elif program == gausslet_mp2_checks.PROGRAM:
         echo |= gausslet_mp2_checks.echo(document)
         gausslet_mp2_checks.check_record(output, echo, scalar_type)
+    elif program == gausslet_cc_checks.PROGRAM:
+        echo |= gausslet_cc_checks.echo(document, scalar_type)
+        gausslet_cc_checks.check_record(output, echo, scalar_type)
     echo["numerics"] = numerics_echo
     output = document.get("output", {})
     echo["output"] = {"directory": output.get("directory", "."), "prefix": output.get("prefix", input_stem),
@@ -917,7 +924,8 @@ def run_case(tree: Tree, case: Case, scalar_type: exact.ScalarType, program: Pat
     expected to write an error document (check_output).
 
     A case with a reference case runs the program of that case first, in the
-    same scratch copy and from the directory of `program`.
+    same scratch copy and from the directory of `program`; that case can have
+    a reference case itself.
     """
     problem = _directory_problem(case)
     try:
@@ -925,10 +933,16 @@ def run_case(tree: Tree, case: Case, scalar_type: exact.ScalarType, program: Pat
             raise DocumentError([problem])
         # Only a directory strictly inside the work directory is ever removed.
         scratch = scratch_directory(work_directory, scalar_type, case.name)
-        first = tree.load_case(case.comparison.reference_case) if case.comparison and getattr(
-            case.comparison, "reference_case", None) else None
-        if first is not None and _directory_problem(first) is not None:
-            raise DocumentError([_directory_problem(first)])
+        before: list[Case] = []  # in the order of their runs
+        name = getattr(case.comparison, "reference_case", None)
+        if name or getattr(case.comparison, "program", None) in REFERENCE_PROGRAMS:
+            _require_reference_case(tree, case)
+        while name:
+            before.insert(0, tree.load_case(name))
+            if _directory_problem(before[0]) is not None:
+                raise DocumentError([_directory_problem(before[0])])
+            _require_reference_case(tree, before[0])  # so the chain ends
+            name = before[0].comparison.reference_case
     except DocumentError as error:
         refused = RunResult(Path(work_directory), Path(work_directory) / "output.json", None, "")
         refused.problems += error.problems
@@ -941,16 +955,22 @@ def run_case(tree: Tree, case: Case, scalar_type: exact.ScalarType, program: Pat
         # A symbolic link is copied as a link and not followed; check-regression-files reports it.
         shutil.copytree(molecules, scratch / "molecules", symlinks=True)
     seconds = 0.0
-    if first is not None:
+    for first in before:
         result = _run_program(first, scalar_type, Path(program).parent / first.comparison.program, scratch, timeout)
         if result.problems:
             result.problems = [f"reference case {first.name}: {problem}" for problem in result.problems]
             return result
-        seconds = result.seconds
+        seconds += result.seconds
     result = _run_program(case, scalar_type, program, scratch, timeout, expected)
     if result.seconds is not None:
         result.seconds += seconds
     return result
+
+
+def _require_reference_case(tree: Tree, case: Case) -> None:
+    problems = tree.check_reference_case(case)
+    if problems:
+        raise DocumentError(problems)
 
 
 def _directory_problem(case: Case) -> str | None:

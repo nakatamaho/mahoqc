@@ -148,11 +148,6 @@ inline constexpr std::string_view space_statement =
     "random "
     "number. The errors named in not_estimated are shown by no number of this record.";
 
-inline constexpr std::string_view order_of_integrals =
-    "Functions: occupied orbitals, canonical, frozen ones first, then active virtual orbitals by "
-    "level, from zero. (pq|rs) in chemists' order for p <= q, r <= s and pq <= rs with "
-    "pq = q(q+1)/2+p is the number rs(rs+1)/2+pq. Every other element is one of these.";
-
 // The active space with its files, which have temporary names until they are published.
 template <RealScalar Real, RealScalar Work> struct ActiveSpace {
     gausslet_mp2::VirtualSpace<Real, Work> space;

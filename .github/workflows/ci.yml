@@ -293,6 +293,14 @@ jobs:
             --require regression:gausslet-mp2-h2-small:binary64
             --require regression:gausslet-mp2-be-frozen:binary64
             --require regression:gausslet-mp2-he-sites:binary64
+            --require regression:gausslet-mp2-he-active:binary64
+            --require regression:gausslet-mp2-he-active:binary32
+            --require regression:gausslet-mp2-be-active:binary64
+            --require regression:gausslet-cc-be-refused:binary64
+            --require regression:gausslet-cc-he-small:binary64
+            --require regression:gausslet-cc-he-small:binary32
+            --require regression:gausslet-cc-be-triples:binary64
+            --require regression:gausslet-cc-he-sites:binary64
             --require regression:ci-h2-singlet-fci:binary64
             --require regression:ci-h2-triplet-fci:binary64
             --require regression:cc-li-rohf-binary128:binary32
@@ -903,6 +911,8 @@ jobs:
           --require regression:gausslet-he-sites:mpfr-256
           --require regression:gausslet-mp2-he-sites:binary128
           --require regression:gausslet-mp2-he-sites:mpfr-256
+          --require regression:gausslet-cc-he-sites:binary128
+          --require regression:gausslet-cc-he-sites:mpfr-256
           --require cc-solver-mpfr
           --require posthf-open-shell-512
           --require mp2-rohf-energies-256

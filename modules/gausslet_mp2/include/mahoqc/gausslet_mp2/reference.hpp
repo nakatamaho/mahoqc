@@ -64,40 +64,55 @@ class Reference {
     Reference(const ProductFactors<Real, Work>& factors, linalg::ConstMatrixView<Real> orbitals,
               Index frozen, const Real& residual_limit)
         : factors_(&factors), frozen_(frozen) {
-        using detail::require;
-        const auto kind = ErrorKind::invalid_input;
-        require(factors.has_interaction(), kind, "Factors have no interaction");
-        require(frozen >= 0, kind, "Negative number of frozen orbitals");
-        require(orbitals.columns() == 0 || frozen < orbitals.columns(), kind,
-                "All occupied orbitals are frozen");
-        require(gausslet_product::detail::positive(residual_limit), kind,
-                "Invalid limit of the residual");
-        check(orbitals);
-        {
-            const gausslet_scf::ClosedShellFock<Real> fock =
-                gausslet_scf::closed_shell_fock(factors, orbitals);
-            residual_ = gausslet_scf::occupied_residual<Real>(orbitals, fock).norm;
-            require(residual_ <= residual_limit, ErrorKind::numerical_failure,
-                    "Residual of the occupied orbitals above the limit");
-            rotation_ = fock.epsilon.clone();
-        }
-        detail::symmetrize(rotation_);
+        rotation_ = fock_matrix(orbitals, residual_limit);
         levels_ = linalg::Vector<Real>(orbitals.columns());
         linalg::symmetric_eigen(rotation_.view(), levels_.view());
-        orbitals_ = detail::product<Real>(orbitals, std::as_const(rotation_).view());
-        check(std::as_const(orbitals_).view());
-
-        const Index n = orbitals.rows();
-        linalg::Vector<Real> density(n);
-        for (Index a = 0; a < orbitals.columns(); ++a)
-            for (Index i = 0; i < n; ++i)
-                density(i) += 2 * orbitals_(i, a) * orbitals_(i, a);
-        potential_ = linalg::Vector<Real>(n);
-        Workspace<Real> workspace(factors.plan());
-        gausslet_product::Interaction<Real, Work>(factors).apply(density, potential_, workspace);
+        finish(orbitals);
+    }
+    // The same with the rotation of an earlier run, so that arrays of that run still belong to
+    // the orbitals: another diagonalization could change a sign or turn degenerate orbitals. It is
+    // refused if it is not orthogonal, or if the matrix is not diagonal in it with ascending
+    // levels, to a quarter of the gap that `check_gaps` allows for these levels.
+    Reference(const ProductFactors<Real, Work>& factors, linalg::ConstMatrixView<Real> orbitals,
+              Index frozen, const Real& residual_limit, linalg::ConstMatrixView<Real> rotation)
+        : factors_(&factors), frozen_(frozen) {
+        using detail::require;
+        const Index n = orbitals.columns();
+        require(rotation.rows() == n && rotation.columns() == n, ErrorKind::invalid_input,
+                "Rotation of other occupied orbitals");
+        const linalg::Matrix<Real> given = fock_matrix(orbitals, residual_limit);
+        const auto kind = ErrorKind::numerical_failure;
+        require(gausslet_scf::orthonormality_defect<Work>(rotation) <=
+                    detail::orthonormality_limit<Real, Work>(),
+                kind, "Rotation of the occupied orbitals is not orthogonal");
+        rotation_ = linalg::Matrix<Real>(n, n);
+        for (Index b = 0; b < n; ++b)
+            for (Index a = 0; a < n; ++a)
+                rotation_(a, b) = rotation(a, b);
+        const linalg::Matrix<Real> image = detail::product<Real>(given.view(), rotation);
+        const linalg::Matrix<Real> f = detail::overlap<Real>(rotation, image.view());
+        levels_ = linalg::Vector<Real>(n);
+        Real scale(1);
+        for (Index a = 0; a < n; ++a) {
+            levels_(a) = f(a, a);
+            scale = math::max(scale, math::abs(levels_(a)));
+        }
+        const Real limit =
+            math::max(Real(2 * math::sqrt(scalar_traits<Real>::epsilon()) * scale), residual_);
+        for (Index b = 0; b < n; ++b)
+            for (Index a = 0; a < b; ++a) {
+                require(math::abs(f(a, b)) <= limit && math::abs(f(b, a)) <= limit, kind,
+                        "Fock matrix of the occupied orbitals is not diagonal in the given "
+                        "rotation");
+                require(Real(levels_(a) - levels_(b)) <= limit, kind,
+                        "Given occupied orbitals are not in the order of their levels");
+            }
+        finish(orbitals);
     }
     Reference(const ProductFactors<Real, Work>&&, linalg::ConstMatrixView<Real>, Index,
               const Real&) = delete;
+    Reference(const ProductFactors<Real, Work>&&, linalg::ConstMatrixView<Real>, Index, const Real&,
+              linalg::ConstMatrixView<Real>) = delete;
 
     const ProductFactors<Real, Work>& factors() const { return *factors_; }
     Index functions() const { return orbitals_.rows(); }
@@ -116,6 +131,44 @@ class Reference {
     const Real& residual() const { return residual_; }
 
   private:
+    // The symmetric part of c_a . F c_b, with the tests of the orbitals.
+    linalg::Matrix<Real> fock_matrix(linalg::ConstMatrixView<Real> orbitals,
+                                     const Real& residual_limit) {
+        using detail::require;
+        const auto kind = ErrorKind::invalid_input;
+        require(factors_->has_interaction(), kind, "Factors have no interaction");
+        require(frozen_ >= 0, kind, "Negative number of frozen orbitals");
+        require(orbitals.columns() == 0 || frozen_ < orbitals.columns(), kind,
+                "All occupied orbitals are frozen");
+        require(gausslet_product::detail::positive(residual_limit), kind,
+                "Invalid limit of the residual");
+        check(orbitals);
+        linalg::Matrix<Real> result;
+        {
+            const gausslet_scf::ClosedShellFock<Real> fock =
+                gausslet_scf::closed_shell_fock(*factors_, orbitals);
+            residual_ = gausslet_scf::occupied_residual<Real>(orbitals, fock).norm;
+            require(residual_ <= residual_limit, ErrorKind::numerical_failure,
+                    "Residual of the occupied orbitals above the limit");
+            result = fock.epsilon.clone();
+        }
+        detail::symmetrize(result);
+        return result;
+    }
+    // The rotated orbitals and their potential.
+    void finish(linalg::ConstMatrixView<Real> orbitals) {
+        orbitals_ = detail::product<Real>(orbitals, std::as_const(rotation_).view());
+        check(std::as_const(orbitals_).view());
+
+        const Index n = orbitals.rows();
+        linalg::Vector<Real> density(n);
+        for (Index a = 0; a < orbitals.columns(); ++a)
+            for (Index i = 0; i < n; ++i)
+                density(i) += 2 * orbitals_(i, a) * orbitals_(i, a);
+        potential_ = linalg::Vector<Real>(n);
+        Workspace<Real> workspace(factors_->plan());
+        gausslet_product::Interaction<Real, Work>(*factors_).apply(density, potential_, workspace);
+    }
     static void check(linalg::ConstMatrixView<Real> orbitals) {
         detail::require(gausslet_scf::orthonormality_defect<Work>(orbitals) <=
                             detail::orthonormality_limit<Real, Work>(),

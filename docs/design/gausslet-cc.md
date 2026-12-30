@@ -1,6 +1,6 @@
 # G6 design: coupled cluster in `gausslet_cc`
 
-2026-12-30, accepted by the owner on 2026-12-30; reviewed once by AI and [corrected](../notes/gausslet/g6-gausslet-cc-notes.md#review). Part A is implemented ([what it decided](#implementation-a)), [reviewed and corrected](../verification/gausslet-cc.md#part-a-review). It follows the [decisions of the owner](../notes/gausslet/g6-gausslet-cc-notes.md#owner-questions). AI assistance: Pi, Claude Opus 5.6; review by Pi, GPT 6.3 Astra. [Notes with the pilot](../notes/gausslet/g6-gausslet-cc-notes.md),
+2026-12-30, accepted by the owner on 2026-12-30; reviewed once by AI and [corrected](../notes/gausslet/g6-gausslet-cc-notes.md#review). Part A is implemented ([what it decided](#implementation-a)), [reviewed and corrected](../verification/gausslet-cc.md#part-a-review). Part B is implemented ([what it decided](#implementation-b)), [reviewed and corrected](../verification/gausslet-cc.md#part-b-review). It follows the [decisions of the owner](../notes/gausslet/g6-gausslet-cc-notes.md#owner-questions). AI assistance: Pi, Claude Opus 5.6; review by Pi, GPT 6.3 Astra. [Notes with the pilot](../notes/gausslet/g6-gausslet-cc-notes.md),
 [formulation](../formulation/gausslet/gausslet-cc.md),
 [derivations](../derivations/gausslet/gausslet-cc.md),
 [verification plan](../verification/gausslet-cc.md). It uses [`cc`](cc.md) and [`gausslet_mp2`](gausslet-mp2.md) through their public headers.
@@ -11,7 +11,7 @@
 | Place | Content | Part |
 | --- | --- | --- |
 | `modules/gausslet_cc/`, **layer 4**, library | CCSD of the active space by `cc`; residual in the whole basis, its step, the ratio, the singles outside. Depends on `core`, `linalg`, `cc`, `gausslet`, `gausslet_product`, `gausslet_scf`, `gausslet_mp2` | A |
-| `apps/gausslet_cc/`, the program `mahoqc-gausslet-cc` | reads an output document of `mahoqc-gausslet-mp2` with its active space, and the export behind it | B |
+| [`apps/gausslet_cc/`](../../apps/gausslet_cc/main.cpp), the program `mahoqc-gausslet-cc` | reads an output document of `mahoqc-gausslet-mp2` with its active space, and the export behind it | B |
 | Tests, reference programs | dense program for small sets; CCSD of the whole basis by reflections; two electrons by own programs | A, C |
 
 <a id="reuse"></a>
@@ -123,6 +123,44 @@ Input version 2 with `system`, `numerics`, `output` and the section `gausslet_cc
 | $E^{(2)}_1-E^{(2)}[X_{\rm act}]>-3\sigma_z$: the remainder has the wrong sign or is lost in its noise | warning; the part outside is printed as not resolved |
 | $\Lambda_{\rm cc}$ above 0.2 mEh | warning |
 | $\mathcal T_1$ of [`CC-EQ-036`](../formulation/cc/cc.md#cc-eq-036) | reported, no limit |
+
+<a id="implementation-b"></a>
+## Clarified in implementation (part B)
+
+[`apps/gausslet_cc/`](../../apps/gausslet_cc/main.cpp); see the [record](../verification/gausslet-cc.md#part-b-record). Keys, defaults, refusals and warnings of the [program](#program) are unchanged. What was open:
+
+*Two documents.*
+
+- *Judged in the first one:* name and version, program, `status`, scalar type with its bits, `constants_set`; active space and integrals present; `frozen` 0; `occupied` against the molecule of the input; shapes of the four files, their names, sizes and digests; the sentence in `order`, the only statement of how the integrals are packed, which both programs have from one place. $N$ comes from the shape of the orbitals.
+- *The export* is the file that the first document names, and its SHA-256 must be the one in the first entry of `provenance.data_files` there. This is tested on the same bytes that are then read. The digests of its own files stand in it, so the one digest fixes all of them. Then the [reader of G5](gausslet-mp2.md#reference) reads it with all its checks, the molecule of the input included, and $N$ is compared. That reader was divided into functions for this, without another result.
+- *Repeated runs.* A document contains the times of its run, so a repeated export has another digest and is refused, although its numbers are the same.
+- *Location* of every refusal of a document or file: `gausslet_cc.space`, with file and place in the text, those of the molecule at their own keys.
+- *Provenance:* kinds `gausslet_space` and `gausslet_space_file`, then those of G5, in the order in which they are read.
+
+*Numbers of the files.* Tested in this order, after the determinant ([step 5](gausslet-mp2.md#reference) of G5), each with `numerical_failure` at `gausslet_cc.space`:
+
+1. The rotation in the file is **used** and not formed anew: another library or processor could give another sign, or turn orbitals of nearly equal levels, and the integrals would not belong to them. `Reference` of [G5](gausslet-mp2.md#interfaces) tests that it is orthogonal, and that $C^{\mathsf T}FC$ is diagonal in it with ascending levels. For both the limit is the larger of $2\sqrt\epsilon\max(1,\lvert\epsilon_i\rvert)$ and the norm of the residual, a quarter of the gap limit as for the active orbitals in `given_space`.
+2. `given_space` and `check_integrals` of [part A](#implementation-a).
+3. $E^{(2)}[X_{\rm act}]$ formed again, against the recorded one within $\nu e\,(1+\lvert E^{(2)}\rvert)$ hartree, $\nu$ the [count of the roundings](gausslet-rhf.md#rounding) of an energy and $e$ the spacing at one. It counts the worst case; the differences seen are below $0.2\,e$.
+
+*Cases.* With a step in the first document $E^{(2)}_1$ and $\sigma_z$ are its `energy.correlation` and `step.standard_deviation`. Without one, the energy is exact if `space.kept` is $N-n_o$, and else there is no second-order energy of the whole basis. The names of `kind`: `whole_basis`; `whole_active`, the active space is the whole empty space; `active_space`, nothing outside was computed. `reason` says why, as in G5.
+
+*Planned bytes.* Factors and exported orbitals, the space by `space_sizes` of G5, and the larger of two phases:
+
+1. `active_bytes` and what `cc` plans, that is the larger of CCSD and the triples;
+2. if a part outside is computed, the amplitudes and $B^{ij}$, counted with the matrices of `active_bytes`, and `coupled_bytes`.
+
+`cc` has no public function for its plan, and nothing of the main line changes. So the program has the formulas of the closed shell from the [design of `cc`](cc.md#memory). `cc` gets as its limit exactly what was planned; if its own plan ever becomes larger, it refuses, and the limit of the input is not exceeded. *Not contained:* the reading of the documents.
+
+*Output.*
+
+- Added to the list of the [program](#program): `second_order` with the numbers that were taken over, `active_space` with the numbers of functions and the parts of the energy, `singles` with the output of the [conjugate gradients](#singles), `statement`; in `energy` `reason` and `outside_resolved`; in `ratio` the lengths, the mean lowerings and the check of the part inside.
+- `energy.total` is that of CCSD, without triples; `triples.total` has them.
+- `thresholds` has `reference_residual`, `level_gap`, `cc_residual` and `cc_energy_change`. The last two are the defaults of [`cc`](cc.md#default-cc-residual) with $m$ functions; there is no threshold in the input.
+- `not_estimated` begins with the four names of G5. `virtual_space` follows if nothing outside was computed, `second_order_step` if a part outside rests on a step whose rest $\Lambda_1$ the first document does not have, `triples_outside` with triples of more than two electrons unless nothing is outside.
+- `output.directory` is judged as in G5, although no file is written.
+
+*Not reached by a test of the program:* the singles without a minimum and a length that is not positive. They need an empty level below an occupied one, which the step of G5 finds before, so that there is no document to begin with. The library tests cover the first.
 
 ## Scalar types
 

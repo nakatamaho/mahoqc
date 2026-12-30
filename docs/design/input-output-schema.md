@@ -169,6 +169,7 @@ the overlap matrix, has the unit name `dimensionless`
 | `cc` | Optional object for `mahoqc-cc` only; additive in v2, with HF plus `results.cc` and CC thresholds in v3 | [Coupled-cluster contract](cc.md#executable-contract) |
 | `gausslet` | Required for `mahoqc-gausslet-scf` only (G4); additive in v2, with the threshold name `gausslet_residual`, results of its own and no change of v3. That program refuses `basis` and `symmetry` | [Gausslet program](gausslet-executable.md#input) |
 | `gausslet_mp2` | Required for `mahoqc-gausslet-mp2` only (G5); additive in v2, with results of its own, no threshold name and no change of v3. That program refuses `method`, `basis` and `symmetry`: determinant and basis are those of the output document that the section names | [Gausslet MP2 program](gausslet-mp2.md#program) |
+| `gausslet_cc` | Required for `mahoqc-gausslet-cc` only (G6); additive in v2, with results of its own, no threshold name and no change of v3. That program refuses `method`, `basis` and `symmetry`, as `mahoqc-gausslet-mp2` does, whose output document the section names | [Gausslet CC program](gausslet-cc.md#program) |
 | `optimization`, `frequencies` | Optional objects accepted only by their respective drivers | [Gradient applications](gradients.md#input-documents) |
 | `numerics` | Scalar type, precision for `mpfr`, thread count, thresholds | This document and [`scalar-types.md`](scalar-types.md) |
 | `output` | Where side-car files are written and when | This document and [`side-car-format.md`](side-car-format.md) |
@@ -368,6 +369,7 @@ Envelope of an output document (`mahoqc-output` version 3):
   checked against the [isotope record](gradients.md#isotope-mass-data) offline.
   For `gausslet_line` (G4) they suffice too; its bytes are [part of the program](gausslet-executable.md#line-data) and not read from a file.
   `mahoqc-gausslet-mp2` (G5) lists the output document that it read, `gausslet_reference`, and each file of it, `gausslet_reference_file`, with the same four members. The document has no digest to be compared with; it is entered when what it says about its run is [accepted](gausslet-mp2.md#implementation-c).
+  `mahoqc-gausslet-cc` (G6) lists before these the output document of `mahoqc-gausslet-mp2`, `gausslet_space`, and its files, `gausslet_space_file`; the digest that this document has for its reference is [compared](gausslet-cc.md#implementation-b).
   The directory is not
   recorded here, because the numbers do not depend on it. Every executable
   writes the member, in success and error documents: after a failure it

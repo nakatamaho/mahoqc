@@ -101,6 +101,7 @@ $8e^{3/4}$ for every $n$ that can be calculated in practice.
 For [gausslets](mahoqc-gausslet-scf.md), precision sets the default threshold, $e^{3/8}$ hartree, the smallest threshold for a number of trial vectors, and the goals that the integrals can have. `binary32` runs; the typical rounding of the energy depends on the system and the basis, $1.7\cdot10^{-4}$ hartree for helium with [settings that it admits](mahoqc-gausslet-scf.md#precision-of-helium), which are coarser than the measured ones, and each run warns with its own estimate. Line data exist for `mpfr` with 256 bits only.
 The errors of basis and box do not depend on the type, and [times](mahoqc-gausslet-scf.md#times) grow by a factor near 100 from `binary64` to `binary128`.
 For their [second-order energy](mahoqc-gausslet-mp2.md) use `binary64`: in the [small cases tested](mahoqc-gausslet-mp2.md#gausslet-mp2) its rounding is far below the random error of the step. That is not shown for full systems or for `binary32`, whose rounding is much larger; without a step there is no random error at all. The reference must have the same type.
+The same holds for [coupled cluster](mahoqc-gausslet-cc.md) on top of it: `binary64`, and one type for all three runs.
 
 For [CI](mahoqc-ci.md#output), precision sets the default residual and
 energy tolerances and affects orbital cuts, spin and angular acceptance and
@@ -131,9 +132,9 @@ stationarity warning also tightens with precision.
 | Two positions equal in the working type | any | `invalid_input` |
 | Integral intermediates outside the range of the type (heavy-atom basis sets in `binary32`, extreme exponents in `binary64`) | mainly `binary32` | `numerical_failure` at `basis.name` or `basis.shells[i]`, `... leave the range of <type> at <quantity>; use a wider type` |
 | A [nearly dependent basis](mahoqc-scf.md#nearly-dependent-bases) in which orthonormality or symmetry cannot be kept or tested | all, mostly `binary32`; for a larger condition number than $1/(4e)$ always with symmetry on | `numerical_failure` at null, `... metric ...`, `... too ill-conditioned ...` or a symmetry test |
-| `precision_bits` from 257 to 65536 in `mahoqc-gausslet-scf`, so no reference for `mahoqc-gausslet-mp2` | `mpfr` | `unsupported` at `numerics.precision_bits` |
+| `precision_bits` from 257 to 65536 in `mahoqc-gausslet-scf`, so no reference for `mahoqc-gausslet-mp2` and `mahoqc-gausslet-cc` | `mpfr` | `unsupported` at `numerics.precision_bits` |
 | Angular momentum above 6 | all | `unsupported` |
-| A side-car, a restart or a gausslet reference of another type or precision | all | `invalid_input`: side-cars are never converted |
+| A side-car, a restart, a gausslet reference or a gausslet active space of another type or precision | all | `invalid_input`: side-cars are never converted |
 
 <a id="basis"></a>
 ## Basis

@@ -44,6 +44,7 @@ target_include_directories(mahoqc_gausslet_lines PUBLIC ${CMAKE_CURRENT_SOURCE_D
 target_link_libraries(mahoqc_gausslet_lines PUBLIC mahoqc::gausslet mahoqc::io PRIVATE mahoqc_warnings)
 add_subdirectory(gausslet_scf)
 add_subdirectory(gausslet_mp2)
+add_subdirectory(gausslet_cc)
 
 # `--version` of every executable registered above; the test compares this list with the
 # add_executable calls of the directories.
