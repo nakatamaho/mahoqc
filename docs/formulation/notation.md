@@ -523,6 +523,47 @@ Part E adds the following, for [paths of geometries](gradients/correlated-paths.
 
 Not used for M10: $\Lambda$ and $W$ as names of matrices, which have three meanings each already.
 
+<a id="m11-notation"></a>
+## CCSD and CCSD(T) gradients (proposed)
+
+M11, part A, adds the following to the symbols of [coupled cluster](#cc-notation) and of the [gradients](#m10-gradient-notation). They hold in the documents on [conventions](cc/cc-gradient-conventions.md), [multipliers](cc/ccsd-multipliers.md), [triples](cc/triples-gradient.md), the [coupled-cluster gradient](gradients/coupled-cluster-gradients.md) and the [section](gradients/orbital-response.md#occupied-virtual-block) on an occupied–virtual block of the response. No equation is added here.
+
+| Symbol | Meaning |
+| --- | --- |
+| $\lambda_I^A$, $\lambda_{IJ}^{AB}$; $\hat\Lambda$ | Multipliers of the CCSD equations, always with occupied and virtual orbital indices, and their operator. The AO index $\lambda$ never carries an orbital superscript. $\bar\Lambda_{\mu}$ of M9 is the same quantity over unique excitations |
+| $\tilde\lambda_{ij}^{ab}$ | $2\lambda_{ij}^{ab}-\lambda_{ij}^{ba}$, closed shell |
+| $\eta_I^A$, $\eta_{IJ}^{AB}$ | Residual of the multiplier equations. The strength of an added operator, $\eta$ in M10, is $\xi$ in M11 |
+| $\langle x,y\rangle$ | Scalar product of two amplitude arrays, [`CCG-EQ-001`](cc/cc-gradient-conventions.md#ccg-eq-001). Two arrays and a comma; no integral |
+| $s_I^A$, $s_{IJ}^{AB}$; $\bar s$ | Source of the triples in the multiplier equations; its closed-shell form summed over the spins, which is not added as it stands |
+| $\Omega_I^A$, $\Omega_{IJ}^{AB}$; $\Omega_{\mu\nu}$, $\Omega_{PQ}$ | Residuals of the amplitudes, with amplitude indices or as an argument of $\langle\cdot,\cdot\rangle$; the energy-weighted density, with two AO or two general indices |
+| $d_{PQ}$, $c_{PQRS}$; $\hat c$ | Coefficients of the dressed Fock matrix and of the dressed integrals in the Lagrangian; $2c_{pqrs}-c_{pqsr}$ for the closed shell, where $c$ without spins is the opposite-spin block |
+| $\mathsf t$, $\bar d$ | Matrix with the only elements $\mathsf t_{IA}=t_I^A$; $XdY^{T}$. $\mathsf t_{\iota}$ of M5 is a translation |
+| $\bar D$, $\bar\Gamma_{\mathrm c}$; $\Gamma_{\mathrm c}$ | Densities before the symmetrization; the connected two-particle part, without products with the occupations. $\Gamma^{\mathrm{sep}}_{\mathrm c}$ of M10 is a weight over AOs |
+| $\Gamma^{\mathrm{tot}}$ | Sum over the four pairs of spins |
+| $U\wedge V$ | $U_{PR}V_{QS}-U_{PS}V_{QR}$ |
+| $\overline{\mathcal W}$; $\overline{\mathcal M}$, $\overline{\mathcal N}$, $\overline{\mathcal L}$ | Ring intermediates of the multipliers. Their quadratic term has the factor one, in those of M9 it is one half |
+| $\mathfrak R$, $\mathfrak S$; $\mathfrak T$, $\mathfrak V$ | Contractions of a double multiplier with a double amplitude over one hole and one particle; $2\mathfrak R+\mathfrak S$, $2\mathfrak S+\mathfrak R$. Neither the overlap nor an orbital rotation |
+| $\Upsilon_{ij}^{ab}$ | One summand of the closed-shell doubles before the exchange of the pairs, as $\Lambda_{ij}^{ab}$ in M9 |
+| $\bar Q_{ij}(p,q)$, $\mathcal U_{ia,jb}$ | Ladder of the multipliers; products of single multipliers with integrals |
+| $\hat f_{ia}$, $\hat F_{ia}$ | Dressed Fock elements with the terms of $d$, only with one occupied and one virtual index in the multiplier equations. $\hat f^{\sigma}$ of the ROHF response is another matrix |
+| $\Phi^{\sigma}[B]$ | Two-electron Fock map of a nonsymmetric matrix, with its argument. Not a configuration |
+| $\mathfrak M_{\mu p}$, $\mathfrak w_{p;qrs}$, $C^{(2)},C^{(3)},C^{(4)}$ | Contraction with a free AO row, its weight and its coefficients |
+| $\Theta'$, $\Theta''$, $v$ | Parts of $\Theta$ with dressed integrals; $\mathsf t+\bar d$ |
+| $\mathsf F_3$, $(x,y)_3$ | Action of the Fock matrix on triples; scalar product of triples |
+| $t_{IJK}^{ABC}$, $q_{IJK}^{ABC}$, $y_{IJK}^{ABC}$ | Connected triples, as $t_3$ without indices; multiplier of their equation; their sum. With six orbital indices only; $\mathbf y$, $y_{ai}$ stay the right-hand side of the response |
+| $z_{ijk}^{abc}$; $z_{ai}$, $\mathbf z$ | Disconnected numerator of M9; solution of the response equation. The former occurs only in the document on the triples |
+| $r[x]$ | Permutation operator of the closed-shell triples applied to an array; $r$ of M9 is $r[w]$ |
+| $D^{(\mathrm T)}$, $\Gamma^{(\mathrm T)}$, $\Theta^{(\mathrm T)}$ | Parts of the triples |
+| $\mathcal G$, $\mathcal H$, $\mathcal K$ | Weights of ordinary integrals, always with four orbital indices. $\mathcal G$ without indices stays the group of eight permutations |
+| $w_{\sigma\tau\upsilon}$ | $\tfrac1{12}$ for three equal spins, $\tfrac14$ otherwise |
+| $\mathfrak B_{RP}$ | Sources contracted with amplitudes |
+| $E_{\mathrm c}$, $E_{\mathrm s}$, $E_f$ | Parts of $E_{(\mathrm T)}$: connected, with $t_I^A$, with $f_{AI}$ |
+| $\xi$ | Strength of an added operator, without an index. With an index it is an exponent |
+| $E_{\mathrm{raw}}$, $E_{\mathrm{rc}}$ | As in M10, for the energy of the coupled-cluster model; $E_{\mathrm{rc}}$ also contains $\langle\lambda,\Omega\rangle$ |
+| $\mathfrak z$, $\zeta$, $\rho$ | An arbitrary array; all variables together and their residual, in proofs only |
+
+A prime on an array of doubles or on $c$ and $\Gamma$ exchanges the last two indices; $D'$ and a prime on an orbital index keep their meanings.
+
 <a id="metric-notation"></a>
 ## Rounding errors in the overlap metric
 
@@ -708,6 +749,8 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 | Hermite Coulomb integral | $\mathcal R^{(n)}_{tuv}$ | $R_{tuv}$ ([Helgaker, Jørgensen, and Olsen (2000)](../references/bibliography.md#helgaker-jorgensen-olsen-mest), Eq. (9.9.9)); MahoQC uses $R$ for positions and distances |
 
 ## Revision history
+
+- 2026-12-30 (proposed): section [CCSD and CCSD(T) gradients](#m11-notation) for M11, part A. The strength of an added operator gets the letter $\xi$ there. No equation changes.
 
 - 2026-12-27 (proposed): symbols of correlated paths, M10, part E. No equation changes.
 

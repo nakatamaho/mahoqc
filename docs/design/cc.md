@@ -666,7 +666,8 @@ No system calls beyond those already in `core` and `io`. Sizes and counts are `I
 
 | Subject | Where |
 | --- | --- |
-| Lambda equations, density matrices, gradients, amplitude files | M11 |
+| Lambda equations, density matrices, gradients | [M11](cc-gradients.md), design proposed, reviewed and judged on 2026-12-30. `mahoqc-cc` and the interfaces above do not change; the backend gets two more [operations](cc-gradients.md#backend) |
+| Amplitude files | Not planned |
 | Density fitting, other backends | their milestones |
 | Symmetry-blocked amplitudes | not planned |
 | Semicanonical MP2 for ROHF | [M10, part A0](mp2.md#rohf-branch), implemented on 2026-12-27, accepted by the owner on 2026-12-30; the open-shell part of the [reference](#reference) moved to `posthf` without a change of any output |

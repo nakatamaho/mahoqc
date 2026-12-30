@@ -38,6 +38,7 @@ equation numbers. The prefix meanings are centrally defined here.
 | `PTH` | Correlated energies and gradients of separate calculations along a path of geometries: exchange of frozen and active orbitals, errors that the tests of M5 cover (M10) |
 | `MNR` | Linear solver for symmetric systems by minimum residuals; general numerical mathematics, like `DAV` (M10) |
 | `CC` | Coupled cluster: CCSD energy and residuals, dressing, spin blocks, closed shell, triples correction, reference orbitals for them (M9) |
+| `CCG` | Derivatives of the CCSD and CCSD(T) energies: multipliers, densities, contributions of the triples, hand-over to the response, density matrices (M11, proposed) |
 
 `MP2` is introduced for M6 (2026-12-17, proposed); see the
 [M6 notes](../notes/mp2/m6-mp2-notes.md). The second-order energy of an ROHF
@@ -58,6 +59,9 @@ label equations of the owner decision on full-group labels use `CI`.
 
 `CC` was introduced with the documents of M9, accepted on 2026-12-24; see the
 [M9 notes](../notes/cc/m9-cc-notes.md).
+
+`CCG` is introduced with the documents of M11, part A (2026-12-30, proposed), as `MPG` was for the second-order energy; see the
+[M11 notes](../notes/cc/m11-cc-gradients-notes.md). The response of the orbitals to a density correction with an occupied–virtual block keeps `RSP`.
 
 The five SCF prefixes are introduced by the M3 documentation (proposed).
 
