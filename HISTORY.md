@@ -160,7 +160,8 @@ G3 accepted by the owner on 2026-12-30.
 G4 (executable and export) started on 2026-12-29 with [documents](docs/notes/gausslet/g4-executable-notes.md)
 and [nine decisions](docs/notes/gausslet/g4-executable-notes.md#owner-questions) of the same day.
 Owner decision of 2026-12-30: G5 is MP2 and G6 is coupled cluster. G5 started that day with
-[documents](docs/notes/gausslet/g5-gausslet-mp2-notes.md) and [nine decisions](docs/notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions).
+[documents](docs/notes/gausslet/g5-gausslet-mp2-notes.md) and [nine decisions](docs/notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions);
+[part A](docs/verification/gausslet-mp2.md#part-a-record) (virtual space and the energy in it) followed the same day.
 
 ## Milestones
 

@@ -1,6 +1,6 @@
 # Verification plan of G5: second-order energy with gausslets
 
-2026-12-30, accepted by the owner the same day; reviewed once by AI and corrected, nothing is implemented. AI assistance: Pi, Claude Opus 5.6. It follows the [nine decisions](../notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions). [Notes with the pilot](../notes/gausslet/g5-gausslet-mp2-notes.md),
+2026-12-30, accepted by the owner the same day; reviewed once by AI and corrected. [Part A](#part-a-record) is implemented, reviewed once by AI, corrected and accepted by the owner. AI assistance: Pi, Claude Opus 5.6. It follows the [nine decisions](../notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions). [Notes with the pilot](../notes/gausslet/g5-gausslet-mp2-notes.md),
 [formulation](../formulation/gausslet/gausslet-mp2.md),
 [derivations](../derivations/gausslet/gausslet-mp2.md),
 [design](../design/gausslet-mp2.md). The rules of the [gausslet line](../notes/gausslet/g3-gausslet-rhf-notes.md#decisions-qa) for reviews, long runs and mutations hold.
@@ -24,11 +24,13 @@
 
 Sets: S1 to S4 and S8 of [G4](gausslet-executable.md#tests) (1331 to 3375 functions, and few sites), with exports from its program. One thread.
 
+*Departure found in part A:* the three orbitals of S8 are not the lowest ones, because orbitals of p functions lie below the third. So S8 gets s functions only, and the whole space needs another set, [S8n](#part-a-record). Part B must use S8n where the operator has to be positive in the whole space. The plan had S8 in that row; the owner accepted this departure on 2026-12-30.
+
 | Test | Limit | Types |
 | --- | --- | --- |
 | Functions at the sites, projection, orthonormality; dropped functions counted; one function inside the occupied space | dense program; $2^{10}\epsilon$ | all |
 | $\tau$, pair energies S and T, $E_{\rm OS}$, $E_{\rm SS}$, $E^{(2)}[X]$, occupations, in the order of the [design](../design/gausslet-mp2.md#interfaces): given functions, first cut, second cut; a cut through a set of equal occupations; two occupied orbitals; frozen core | counted roundings | all |
-| $E^{(2)}[X]$ falls when functions are added; $X$ = all functions gives the whole-space energy | rounding; S3 and S8 | all |
+| $E^{(2)}[X]$ falls when functions are added; $X$ = all functions gives the whole-space energy | rounding; S3 and S8n | all |
 | $E^{(2)}[X_{\rm act}]$ against `posthf::mp2`, which solves again | rounding of both plus $8\,\lvert E^{(2)}\rvert\,\lVert\mathcal R\rVert/\lambda_1$ for its relaxation, an engineering limit, with $\lambda_1$ from the dense program; the projectors of both occupied spaces differ by at most $2\lVert\mathcal R\rVert/\lambda_1$, otherwise it is another solution and the test fails | all; not S8 in binary32, whose residual is too large |
 | $(pq\vert rs)^{\mathcal X}$ and $h^{\mathcal X}$, every element, also with three and four virtual orbitals, which $E^{(2)}$ does not see | dense program | all |
 | $X^{\mathsf T}\mathcal RX=0$; $\mathcal R$ and $\mathcal D$ applied against dense matrices, with $T$, $F$ and $\Pi$ that do not commute | counted roundings | all |
@@ -131,6 +133,69 @@ Together a little over an hour with 16 threads, at most 48 GB. No run takes long
 Not contained: waiting for the owner, the CI, papers that arrive later.
 
 *Stop rule.* If a part takes twice its estimate, or a long run three times its pilot, work stops and the owner is asked. It also stops if [check 3](#long) fails: then the method, not the test, is wrong.
+
+<a id="part-a-record"></a>
+## Part A: record
+
+2026-12-30, implementation by Pi, Claude Opus 5.6; review by Pi, GPT 6.3 Astra; judgement and [correction](#part-a-correction) by Pi, Claude Opus 5.6. Base `a2a2ee6`, GCC 15.2, one thread for each test, shared host. No module of G0 to G4, of `posthf` or of `basis` changed. Final code by Claude Code (Claude Opus 5.6): Release 39 of 39 with the long tests, sanitizers 20 of 20 in binary32 and binary64. Accepted by the owner the same day.
+
+| File | Content |
+| --- | --- |
+| [`gausslet_mp2`](../../modules/gausslet_mp2) | [module](../design/gausslet-mp2.md#implementation-a): reference, virtual space, energy in it, cuts |
+| [`test_space.cpp`](../../modules/gausslet_mp2/tests/test_space.cpp) | probe; it also hands the active space to `scf` and `posthf::mp2` |
+| [`mp2_gausslet.py`](../../tools/symbolic/mp2_gausslet.py) | dense program, limits, tests. Standard library only, 64 bits more than the type |
+| [`verify_gausslet_mp2.py`](../../tools/symbolic/verify_gausslet_mp2.py) | GMP-TR-001, 002, 003, 006 and 009 in exact algebra |
+
+*Independence of the dense program.* It shares the exported arrays and the reader of G4 with production. Its harmonics come from a recursion, its space from Gram–Schmidt, its eigenvalues from rotations of Jacobi, its operators from dense matrices for up to 125 functions and else from one-dimensional sums. The energy of the whole space comes from the pair equation [`GMP-EQ-002`](../formulation/gausslet/gausslet-mp2.md#gmp-eq-002), whose solution is corrected until it has all digits, without a list of orbitals.
+
+*S8n:* LiH without a charge on $3\times3\times6$ sites, H off the sites, two orbitals; both are the lowest ones among all functions.
+
+*Limits.* The count $\nu$ of the roundings of the energy in [G3](../design/gausslet-rhf.md#rounding) times $\epsilon$, divided by the root of the smallest eigenvalue of the overlap of the functions, is the relative error of the arrays; from it follow those of levels, energies and occupations to first order. A cut space is judged by the occupation that it holds and by its own energies, because near occupations mix by rounding.
+
+**Results**, energies in mEh, binary64. Binary128 and MPFR give the same digits. Binary32, whose arrays have another goal, differs by at most 0.0008.
+
+| Set | Functions, two cuts | $E^{(2)}[X]$ | Left out by a set of equal occupations |
+| --- | --- | --- | --- |
+| S1 | 14; 9; 4 | −31.330243 | 10 asked, 9 kept; 5 asked, 4 kept |
+| S2 | 10; 8; 4 | −26.677103 | |
+| S3 | 10; 6; 3 | −6.967855 | 8 asked, 6 kept |
+| S4 | 5; 4; 3 | −25.401811 | |
+| S8 | 5; 4; 2 | −20.341437 | |
+| S8n | 5; 4; 1 | −22.407071 | 2 asked, 1 kept |
+| S3, all 124 functions | – | −18.168608 | |
+| S8n, all 52 functions | – | −142.878441 | |
+
+- *Shares of the limits*, largest over all types and sets: energies 0.002, single pairs 0.01, levels 0.06, occupations 0.002, functions 0.002, orthonormality 0.05, $FX$ 0.3, pair integrals 0.004. The limits count the worst case, so a fault smaller than about $10^{-12}$ of an energy would pass in binary64.
+- *`posthf::mp2`* on the arrays of the active space, S4, S8 and S8n also with a frozen core: within the limit. Its new determinant differs from the given one by at most 0.4 of the allowed projector. $\lambda_1$ is that of the active space, where the relaxation takes place; it is not smaller than that of the whole space, so the limit is the stricter one. Not S8 and S8n in binary32.
+- *Other tests:* degrees 0 to 6; a function in the occupied space, one that is zero at every site and one that is given twice; frozen core with a cut by the smallest occupation; orbitals turned among themselves; energies that fall with more functions; refusals, among them that of S8 with p functions; bytes in use at most the planned ones, 25 to 75 % of them.
+- **Same functions** as `mahoqc-mp2`: He, $\gamma=0.35$, 24389 functions, 112 virtual ones with $\ell\le3$: −36.53886 against −36.55369, difference 0.0148, limit 0.02. The exponents are those of the pilot; the limit is that of the [table](#long) for 0.28. *Diagnosis, no evidence:* with the same functions the review found +0.0035 mEh at $\gamma=0.28$ against +0.0148 at 0.35, so most of the difference depends on the grid. It does not come mainly from the choice of the occupied orbital: that of the Gaussian basis, sampled at the sites, changes it by only 0.003 mEh at 0.35; how sampling, kinetic energy and interaction share the rest is not measured.
+
+**Mutations**, each in a private copy, binary64: 14 of the implementation, all found, one of them only after an addition; one of the review that survived and two more for the tests of the [correction](#part-a-correction), all found now.
+
+| Change | Found by |
+| --- | --- |
+| Factor of the triplet part lost; $2-\delta_{ij}$ lost; levels without the offset of the frozen core | pair energies, S8, S8n |
+| $c_j$ in the place of $c_i$; $G^{ji}$ for one half of an amplitude | pair energies; occupations |
+| Frozen orbital left out of $\Pi$; no second pass | refused by production itself: gap, orthonormality |
+| Exchange missing in $F$; potential of one electron of each pair | levels; potential |
+| Set of equal occupations divided | number of functions |
+| Levels or images of a cut space not rotated | levels; $FX$ of S3, S8, S8n |
+| Weights missing | functions |
+| Every stored amplitude transposed (*survived the first tests*) | amplitudes, S8, S8n |
+| Gap between frozen and active orbitals not tested | refusals |
+| Set of equal occupations divided, in the corrected interface | number of functions, S3, S8n; refusals |
+| Monomials not normalized | *survived first*, because it changes nothing for $\ell\le2$; the test of degrees 0 to 6 was added |
+
+**Tests:** label `G5`, all 39 passed in Release, `long` ones included, in 9 minutes with 16 processes. Default ones take at most 14 s: all sets in binary32 and 64, S3 in binary128, the symbolic program. `long` are the wide types on the other sets (21 to 110 s in binary128, 47 to 533 s in MPFR, most of it for the export) and the row *same functions* (55 s). With sanitizers the 18 tests in binary32 and 64 passed without a report, at most 96 s; they are `long` there. The wide types and *same functions* did not run there. These numbers are those before the [correction](#part-a-correction); after it the 21 default tests and, in binary128, S8n and the refusals passed again in Release.
+
+**Not covered.** What part B adds; the constant shift of $F$ (occupied levels above zero occur in S3, S8 and S8n); several threads; time and memory of a full LiH, which has 127756 functions at $\gamma=0.28$ (33516 is only its largest [block](../derivations/gausslet/gausslet-mp2.md#gmp-eq-107)); more than 124 virtual functions, except for the energy of He; the amplitudes by themselves beyond 125 sites.
+
+<a id="part-a-correction"></a>
+**Review and correction.** The review rebuilt the operators of S8n from the exported files with a program of its own and got the energy of all 52 functions within $4\times10^{-16}$ hartree. It rejected part A for one major finding; no reported number was wrong. Corrected:
+
+- *Major:* `natural_space` took any number of orbitals and so could cut through a set of equal occupations, if its caller did not ask `kept_by_count` first. Now it takes the **largest** number and applies the rule itself, and there is no other function for a cut. The tests call it directly: S8n with 2 asked and 1 kept, S1 and S3, and a first set of three with 1, 2 and 3 asked, of which 1 and 2 are refused.
+- *Minor:* the amplitudes, whose order part B needs, are now compared element by element by the signed equation of [`GMP-EQ-005`](../formulation/gausslet/gausslet-mp2.md#gmp-eq-005) in the functions of production, before and after both cuts, on S3, S8 and S8n, the last two with mixed pairs. Each occupied orbital has one sign for all pairs; before, each pair had a free one. Largest share of the limit 0.01 in binary32, 64 and 128.
+- *Minor:* two occupied orbitals with equal levels, p functions along $x$ and $y$ on S3, one of them frozen, are refused for the gap between them; without a frozen orbital the same space is accepted.
 
 <a id="regressions"></a>
 ## Regressions, samples, manual

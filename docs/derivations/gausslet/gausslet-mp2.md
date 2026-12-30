@@ -6,7 +6,7 @@ G5, 2026-12-30, accepted by the owner the same day; reviewed once by AI and corr
 [normative results](../../formulation/gausslet/gausslet-mp2.md),
 [design](../../design/gausslet-mp2.md) and
 [verification plan](../../verification/gausslet-mp2.md).
-All derivations are MahoQC's own, from the [second-order energy of M6](../../formulation/mp2/mp2.md), the results of G2 and G3 and elementary analysis. The exact steps marked *symbolic* are to be checked by `tools/symbolic/verify_gausslet_mp2.py`, which part A of the [plan](../../verification/gausslet-mp2.md#parts) writes; it does not exist yet.
+All derivations are MahoQC's own, from the [second-order energy of M6](../../formulation/mp2/mp2.md), the results of G2 and G3 and elementary analysis. The exact steps marked *symbolic* are checked by [`verify_gausslet_mp2.py`](../../../tools/symbolic/verify_gausslet_mp2.py).
 
 ## Equation index
 
