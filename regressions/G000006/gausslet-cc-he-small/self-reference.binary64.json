@@ -1,0 +1,474 @@
+{
+  "schema": {
+    "name": "mahoqc-output",
+    "version": 3
+  },
+  "status": "success",
+  "provenance": {
+    "program": "mahoqc-gausslet-cc",
+    "version": "20261230-m011-dev",
+    "source_revision": "a3ee4ec6aef57ee0ce7f3563033c137454628ec9",
+    "compiler": "GNU 15.2.0",
+    "libraries": {
+      "c_library": "glibc 2.43",
+      "blas_lapack": "BLAS and LAPACK: libopenblas64.so; OpenBLAS configuration: OpenBLAS 0.3.32  USE64BITINT NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Zen MAX_THREADS=128",
+      "gmp": "6.3.0",
+      "mpfr": "4.2.2",
+      "mpc": "1.3.1",
+      "gmpfrxx_mkii": "1.5.0",
+      "mplapack": "3.0.1 (revision unknown)"
+    },
+    "processor": "AMD Ryzen Threadripper 3970X 32-Core Processor",
+    "scalar_type": {
+      "name": "binary64",
+      "precision_bits": 53,
+      "rounding": "nearest_even"
+    },
+    "constants_set": "CODATA2022",
+    "data_files": [
+      {
+        "kind": "gausslet_space",
+        "name": "mahoqc-gausslet-mp2",
+        "file": "output.json",
+        "sha256": "dd2bb1d04f3872eb49e8ab9d9679b39752030910cc30ad87accd4ed1e10e6b3c"
+      },
+      {
+        "kind": "gausslet_space_file",
+        "name": "gausslet_active_orbitals",
+        "file": "input.gausslet_active_orbitals.bin",
+        "sha256": "5bfeeec23ec64b449c3b590ae57d62351d4e293228681908c592e0d14cab616c"
+      },
+      {
+        "kind": "gausslet_space_file",
+        "name": "gausslet_active_rotation",
+        "file": "input.gausslet_active_rotation.bin",
+        "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+      },
+      {
+        "kind": "gausslet_space_file",
+        "name": "gausslet_active_one_body",
+        "file": "input.gausslet_active_one_body.bin",
+        "sha256": "bc5dc26f99ec3da32e3347c884d2ffb5e63f15f2c938d553c17d7d95d27a7e55"
+      },
+      {
+        "kind": "gausslet_space_file",
+        "name": "gausslet_active_two_body",
+        "file": "input.gausslet_active_two_body.bin",
+        "sha256": "aaa70c08dc4337d232f4d2dd9e91b37e12478089d85525f0d9e330c8f5471930"
+      },
+      {
+        "kind": "gausslet_reference",
+        "name": "mahoqc-gausslet-scf",
+        "file": "output.json",
+        "sha256": "14332daf6fa3b2cc8fac638d896f2ce1fd95cc7b72621fa54b8c579a8bb72a9f"
+      },
+      {
+        "kind": "gausslet_reference_file",
+        "name": "gausslet_overlap_0",
+        "file": "input.gausslet_overlap_0.bin",
+        "sha256": "4f15146a785a179207fbb9dabecfc4c036412d9ea4b68e9380ae9a3817eb61c6"
+      },
+      {
+        "kind": "gausslet_reference_file",
+        "name": "gausslet_kinetic_0",
+        "file": "input.gausslet_kinetic_0.bin",
+        "sha256": "5609252a6463a22a3499556d469f6718db83e08d205e259d8c232b56de9f9219"
+      },
+      {
+        "kind": "gausslet_reference_file",
+        "name": "gausslet_gaussian_0",
+        "file": "input.gausslet_gaussian_0.bin",
+        "sha256": "9687e022c45f564d3b96d1231191c2fde63992e1197720c8dd432667659ba887"
+      },
+      {
+        "kind": "gausslet_reference_file",
+        "name": "gausslet_one_body_records_0",
+        "file": "input.gausslet_one_body_records_0.bin",
+        "sha256": "f70e0d951264efc401114c8d60c423badb01cc51e31dfdbc2623a43bf274ba46"
+      },
+      {
+        "kind": "gausslet_reference_file",
+        "name": "gausslet_pair_0",
+        "file": "input.gausslet_pair_0.bin",
+        "sha256": "67f58bd6244dfa1b48fd129576d60a872e16b3866d2e0db147dd797838c163f3"
+      },
+      {
+        "kind": "gausslet_reference_file",
+        "name": "gausslet_pair_records_0",
+        "file": "input.gausslet_pair_records_0.bin",
+        "sha256": "24503618f6839936219c6c4d37d03f90a770f6f64ccfc74122dc19b7060c3015"
+      },
+      {
+        "kind": "gausslet_reference_file",
+        "name": "gausslet_orbitals",
+        "file": "input.gausslet_orbitals.bin",
+        "sha256": "03da8cbb50bf2c19a28654b6d6d8233c62070d7109705256ec0299eb9b2b1ff2"
+      }
+    ],
+    "threads": {
+      "linear_algebra": 1
+    }
+  },
+  "input": {
+    "schema": {
+      "name": "mahoqc-input",
+      "version": 2
+    },
+    "system": {
+      "geometry": {
+        "unit": "angstrom",
+        "atoms": [
+          {
+            "element": "He",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        ]
+      },
+      "charge": 0,
+      "multiplicity": 1
+    },
+    "gausslet_cc": {
+      "space": "../../G000006/gausslet-mp2-he-active/output.json",
+      "model": "ccsd",
+      "random_vectors": 16,
+      "seed": 1,
+      "max_iterations": 100,
+      "diis_size": 8,
+      "memory_mib": 16384
+    },
+    "numerics": {
+      "scalar_type": "binary64",
+      "threads": 1,
+      "thresholds": {}
+    },
+    "output": {
+      "directory": ".",
+      "prefix": "input",
+      "inline_limit": 1024
+    }
+  },
+  "thresholds": {
+    "reference_residual": 1.0915517117622205e-06,
+    "level_gap": 2.183103423524441e-06,
+    "cc_residual": 1.455191522836688e-11,
+    "cc_energy_change": 4.800341815181652e-12
+  },
+  "results": {
+    "energy": {
+      "reference": {
+        "value": -2.856325523666219e+00,
+        "unit": "hartree"
+      },
+      "active_space": {
+        "value": -4.003947388996334e-02,
+        "unit": "hartree"
+      },
+      "outside": {
+        "value": -1.5967629648888076e-03,
+        "unit": "hartree"
+      },
+      "singles_outside": {
+        "value": -7.967470750767615e-07,
+        "unit": "hartree"
+      },
+      "correlation": {
+        "value": -4.163703360192723e-02,
+        "unit": "hartree"
+      },
+      "total": {
+        "value": -2.897962557268146e+00,
+        "unit": "hartree"
+      },
+      "kind": "whole_basis",
+      "reason": null,
+      "outside_resolved": true
+    },
+    "standard_deviation": {
+      "value": 3.182859814732982e-05,
+      "unit": "hartree"
+    },
+    "left": {
+      "value": 9.585358271783306e-05,
+      "unit": "hartree"
+    },
+    "ratio": {
+      "value": 6.06367072337474e-01,
+      "standard_deviation": 3.720501276890007e-03,
+      "length": 1.0702457973220758e+00,
+      "length_second_order": 1.0671737320193428e+00,
+      "lowering": {
+        "value": 1.5896957102457037e-03,
+        "unit": "hartree"
+      },
+      "lowering_second_order": {
+        "value": 2.621672222598785e-03,
+        "unit": "hartree"
+      },
+      "random_vectors": 16,
+      "length_vectors": 8,
+      "seed": 1,
+      "residual_in_space": {
+        "largest": {
+          "value": 3.656878402522046e-16,
+          "unit": "hartree"
+        },
+        "limit": {
+          "value": 4.8556218054568944e-12,
+          "unit": "hartree"
+        }
+      }
+    },
+    "second_order": {
+      "whole_basis": {
+        "value": -3.693214704549193e-02,
+        "unit": "hartree"
+      },
+      "standard_deviation": {
+        "value": 4.994203722785736e-05,
+        "unit": "hartree"
+      },
+      "left": {
+        "value": 1.0167272092600922e-05,
+        "unit": "hartree"
+      },
+      "active_space": {
+        "value": -3.429881974634708e-02,
+        "unit": "hartree"
+      }
+    },
+    "active_space": {
+      "functions": 1331,
+      "occupied": 1,
+      "active": 17,
+      "singles": {
+        "value": 9.473701512858383e-11,
+        "unit": "hartree"
+      },
+      "same_spin": {
+        "value": 0e+00,
+        "unit": "hartree"
+      },
+      "opposite_spin": {
+        "value": -4.0039473984700355e-02,
+        "unit": "hartree"
+      }
+    },
+    "singles": {
+      "error_estimate": {
+        "value": 2.3837683359708866e-18,
+        "unit": "hartree"
+      },
+      "orbitals": [
+        {
+          "iterations": 8,
+          "residual": 7.133344066852384e-09,
+          "residual_limit": 2.980309367104883e-08
+        }
+      ]
+    },
+    "triples": null,
+    "solver": {
+      "iterations": 11,
+      "residual": {
+        "value": 6.6978857563260174e-12,
+        "unit": "hartree"
+      },
+      "energy_change": {
+        "value": -8.431033649003439e-13,
+        "unit": "hartree"
+      },
+      "history": [
+        {
+          "iteration": 1,
+          "correlation_energy": {
+            "value": 0e+00,
+            "unit": "hartree"
+          },
+          "energy_change": null,
+          "residual": {
+            "value": 5.671916316027567e-01,
+            "unit": "hartree"
+          },
+          "diis_pairs": 0
+        },
+        {
+          "iteration": 2,
+          "correlation_energy": {
+            "value": -3.4298819746348415e-02,
+            "unit": "hartree"
+          },
+          "energy_change": {
+            "value": -3.4298819746348415e-02,
+            "unit": "hartree"
+          },
+          "residual": {
+            "value": 7.738158381174852e-02,
+            "unit": "hartree"
+          },
+          "diis_pairs": 0
+        },
+        {
+          "iteration": 3,
+          "correlation_energy": {
+            "value": -3.9747561652824184e-02,
+            "unit": "hartree"
+          },
+          "energy_change": {
+            "value": -5.4487419064757694e-03,
+            "unit": "hartree"
+          },
+          "residual": {
+            "value": 8.462151755610164e-03,
+            "unit": "hartree"
+          },
+          "diis_pairs": 2
+        },
+        {
+          "iteration": 4,
+          "correlation_energy": {
+            "value": -4.00274632030929e-02,
+            "unit": "hartree"
+          },
+          "energy_change": {
+            "value": -2.7990155026871855e-04,
+            "unit": "hartree"
+          },
+          "residual": {
+            "value": 1.1664859773262946e-03,
+            "unit": "hartree"
+          },
+          "diis_pairs": 3
+        },
+        {
+          "iteration": 5,
+          "correlation_energy": {
+            "value": -4.004253280461765e-02,
+            "unit": "hartree"
+          },
+          "energy_change": {
+            "value": -1.5069601524746179e-05,
+            "unit": "hartree"
+          },
+          "residual": {
+            "value": 1.3527030309152825e-04,
+            "unit": "hartree"
+          },
+          "diis_pairs": 4
+        },
+        {
+          "iteration": 6,
+          "correlation_energy": {
+            "value": -4.003943639727489e-02,
+            "unit": "hartree"
+          },
+          "energy_change": {
+            "value": 3.09640734275779e-06,
+            "unit": "hartree"
+          },
+          "residual": {
+            "value": 9.052047900671015e-06,
+            "unit": "hartree"
+          },
+          "diis_pairs": 5
+        },
+        {
+          "iteration": 7,
+          "correlation_energy": {
+            "value": -4.0039470220113775e-02,
+            "unit": "hartree"
+          },
+          "energy_change": {
+            "value": -3.3822838883812434e-08,
+            "unit": "hartree"
+          },
+          "residual": {
+            "value": 8.811309852949572e-07,
+            "unit": "hartree"
+          },
+          "diis_pairs": 6
+        },
+        {
+          "iteration": 8,
+          "correlation_energy": {
+            "value": -4.0039474544125674e-02,
+            "unit": "hartree"
+          },
+          "energy_change": {
+            "value": -4.324011898537705e-09,
+            "unit": "hartree"
+          },
+          "residual": {
+            "value": 2.2623737960144384e-08,
+            "unit": "hartree"
+          },
+          "diis_pairs": 7
+        },
+        {
+          "iteration": 9,
+          "correlation_energy": {
+            "value": -4.003947388393838e-02,
+            "unit": "hartree"
+          },
+          "energy_change": {
+            "value": 6.601872937217479e-10,
+            "unit": "hartree"
+          },
+          "residual": {
+            "value": 2.605352640046522e-09,
+            "unit": "hartree"
+          },
+          "diis_pairs": 7
+        },
+        {
+          "iteration": 10,
+          "correlation_energy": {
+            "value": -4.0039473889120235e-02,
+            "unit": "hartree"
+          },
+          "energy_change": {
+            "value": -5.181854945135456e-12,
+            "unit": "hartree"
+          },
+          "residual": {
+            "value": 1.8365802334749187e-10,
+            "unit": "hartree"
+          },
+          "diis_pairs": 7
+        },
+        {
+          "iteration": 11,
+          "correlation_energy": {
+            "value": -4.003947388996334e-02,
+            "unit": "hartree"
+          },
+          "energy_change": {
+            "value": -8.431033649003439e-13,
+            "unit": "hartree"
+          },
+          "residual": {
+            "value": 6.6978857563260174e-12,
+            "unit": "hartree"
+          },
+          "diis_pairs": 7
+        }
+      ]
+    },
+    "t1_diagnostic": 1.0767881450496233e-03,
+    "not_estimated": [
+      "basis_and_box",
+      "diagonal_rule",
+      "coulomb_sum",
+      "other_solutions"
+    ],
+    "statement": "The correlation energy is a random number and no upper value. The printed standard deviation is a first-order estimate for the lengths of the steps as they are, and no bound. left is 6 percent of what was added to the energy of the active space: an estimate of what the correction leaves, no bound, and not subtracted. The errors named in not_estimated are shown by no number of this record.",
+    "memory": {
+      "planned_bytes": 2988096,
+      "limit_bytes": 17179869184
+    }
+  },
+  "warnings": []
+}
