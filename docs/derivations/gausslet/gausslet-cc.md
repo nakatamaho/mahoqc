@@ -20,6 +20,7 @@ All derivations are MahoQC's own, from the [equations of M9](../../formulation/c
 | [`GCL-EQ-107`](#gcl-eq-107) | Reference for He: functions of the three distances | [`GCL-EQ-107`](#gcl-eq-107) |
 | [`GCL-EQ-108`](#gcl-eq-108) | Reference for two electrons: correlated Gaussians, overlap and moments | [`GCL-EQ-108`](#gcl-eq-108) |
 | [`GCL-EQ-109`](#gcl-eq-109) | The same: kinetic and Coulomb elements | [`GCL-EQ-109`](#gcl-eq-109) |
+| [`GCL-EQ-110`](#gcl-eq-110) | Test in the whole space: the ladder in the blocks of the reflections | [`GCL-EQ-110`](#gcl-eq-110) |
 
 ## Energy outside of the active space
 
@@ -96,6 +97,19 @@ $$
 $$
 
 If the matrices $\mathcal Q$ and $\mathcal R$ were proportional, this would be zero. They differ slowly over the molecule, and the correlation of $q$ and $q'$ is high; how high is measured. The estimate [`GCL-EQ-009`](../../formulation/gausslet/gausslet-cc.md#gcl-eq-009) replaces the variances by those of the samples. In the next order a quotient of means has the bias $(f\operatorname{Var}q'-\operatorname{Cov}(q,q'))/(n_f\langle q'\rangle^2)$. The scatter of the lengths themselves changes each lowering in second order only; it and the product of the two variances in $\sigma_{\rm cc}$ are left out.
+
+## Test in the whole space
+
+**GCL-TR-009.** *Ladder by reflections.* The [reflections of G5](gausslet-mp2.md#gmp-eq-107) form a group of $g=2,4,8$ elements $\rho$, whose characters $\varsigma(\rho)=\pm1$ name the blocks. For a site $\mathbf r$ let $s_{\mathbf r}$ be the number of $\rho$ that leave it where it is. The functions of a block are $(g\,s_{\mathbf r})^{-1/2}\sum_\rho\varsigma(\rho)\,\delta_{\rho\mathbf r}$, one for each set of images; those with a mirror that fixes $\mathbf r$ and has $\varsigma=-1$ vanish. For a matrix with $A(\rho\mathbf r,\rho\mathbf r')=A(\mathbf r,\mathbf r')$ the elements in the block and their inversion are $A^\varsigma_{\mathbf r\mathbf r'}=(s_{\mathbf r}s_{\mathbf r'})^{-1/2}\sum_\rho\varsigma(\rho)A(\mathbf r,\rho\mathbf r')$ and $A(\mathbf r,\rho\mathbf r')=g^{-1}(s_{\mathbf r}s_{\mathbf r'})^{1/2}\sum_\varsigma\varsigma(\rho)A^\varsigma_{\mathbf r\mathbf r'}$. $\mathcal V$ and $\Psi^{ij}$ both are such matrices, and the product of two characters is the character of $\varsigma\varsigma'$. So
+
+<a id="gcl-eq-110"></a>
+**Equation `GCL-EQ-110`**
+
+$$
+\left(\mathcal V\circ\Psi\right)^{\varsigma}_{\mathbf r\mathbf r'}=\frac{\sqrt{s_{\mathbf r}s_{\mathbf r'}}}{g}\sum_{\varsigma'}\mathcal V^{\varsigma\varsigma'}_{\mathbf r\mathbf r'}\,\Psi^{\varsigma'}_{\mathbf r\mathbf r'} ,
+$$
+
+with zero for functions that vanish. With this product [`CC-EQ-019`](../../formulation/cc/cc.md#cc-eq-019) to [`CC-EQ-021`](../../formulation/cc/cc.md#cc-eq-021) are solved with **all** orbitals of the empty space, block by block: in $\Omega_{ij}^{ab}$ both virtual orbitals are in the same block, singles are in the even one. No matrix is larger than the largest block. As in G5 this is a test and no method. The product is compared with that on all sites in the [small sets](../../verification/gausslet-cc.md#part-c-record).
 
 ## Reference energies for two electrons
 

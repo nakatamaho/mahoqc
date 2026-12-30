@@ -700,14 +700,15 @@ def test_energy(args, name, directory):
         probe.good(f'cc-change swap {equal[0]} {equal[0]+1}')
     check(equal or name != 'S3', 'no degenerate levels')
     if name != 'S8n':
-        elements(shares, case, found)
+        elements(shares, case, found, 'converged')
+        elements(shares, case, give(case, *arbitrary(case)), 'arbitrary')
     probe.close()
     print(f'{name}: {case.space.m} active orbitals, {n} occupied, {found.iterations} iterations; E_act '
           f'{float(1000*energy):.6f}, (T) {float(1000*triples):.6f} mEh, T1 {float(found.diagnostic):.4f}')
     shares.show(name)
 
 
-def elements(shares, case, found):
+def elements(shares, case, found, label):
     """Elements f . Q^ij z and f . rho_i of the residual outside for a random vector z and two sites f,
     for sets without dense operators. No f has a part in the active space, where only the check of
     production looks; so nothing is taken away from Omega here."""
@@ -730,13 +731,13 @@ def elements(shares, case, found):
     limit = size([z])*4*case.share()*(1+steepest)
     for i, j in two:
         for a, f in enumerate(tests):
-            shares.within('elements outside', dot(f, images[i+n*j]), two[i, j][a][2], limit)
+            shares.within(f'elements outside, {label}', dot(f, images[i+n*j]), two[i, j][a][2], limit)
     answer = probe.good('cc-singles 500 0')
     Singles(answer, n)
     for i, rho in enumerate(answer.vectors(n)):
         for a, f in enumerate(tests):
-            shares.within('singles outside', dot(f, rho), one[i][a], 4*case.share()*(1+steepest))
-    print('elements', [f'{float(two[k][0][2]):.3e}' for k in two], [f'{float(r[0]):.3e}' for r in one])
+            shares.within(f'singles outside, {label}', dot(f, rho), one[i][a], 4*case.share()*(1+steepest))
+    print(f'elements, {label}', [f'{float(two[k][0][2]):.3e}' for k in two], [f'{float(r[0]):.3e}' for r in one])
 
 
 def arbitrary(case):

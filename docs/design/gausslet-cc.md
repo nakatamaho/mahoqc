@@ -1,6 +1,6 @@
 # G6 design: coupled cluster in `gausslet_cc`
 
-2026-12-30, accepted by the owner on 2026-12-30; reviewed once by AI and [corrected](../notes/gausslet/g6-gausslet-cc-notes.md#review). Part A is implemented ([what it decided](#implementation-a)), [reviewed and corrected](../verification/gausslet-cc.md#part-a-review). Part B is implemented ([what it decided](#implementation-b)), [reviewed and corrected](../verification/gausslet-cc.md#part-b-review). It follows the [decisions of the owner](../notes/gausslet/g6-gausslet-cc-notes.md#owner-questions). AI assistance: Pi, Claude Opus 5.6; review by Pi, GPT 6.3 Astra. [Notes with the pilot](../notes/gausslet/g6-gausslet-cc-notes.md),
+2026-12-30, accepted by the owner on 2026-12-30; reviewed once by AI and [corrected](../notes/gausslet/g6-gausslet-cc-notes.md#review). Part A is implemented ([what it decided](#implementation-a)), [reviewed and corrected](../verification/gausslet-cc.md#part-a-review). Part B is implemented ([what it decided](#implementation-b)), [reviewed and corrected](../verification/gausslet-cc.md#part-b-review). Part C has [measured](../verification/gausslet-cc.md#part-c-results) the program on He, H2, Be and LiH and changed nothing here. It follows the [decisions of the owner](../notes/gausslet/g6-gausslet-cc-notes.md#owner-questions). AI assistance: Pi, Claude Opus 5.6; review by Pi, GPT 6.3 Astra. [Notes with the pilot](../notes/gausslet/g6-gausslet-cc-notes.md),
 [formulation](../formulation/gausslet/gausslet-cc.md),
 [derivations](../derivations/gausslet/gausslet-cc.md),
 [verification plan](../verification/gausslet-cc.md). It uses [`cc`](cc.md) and [`gausslet_mp2`](gausslet-mp2.md) through their public headers.
@@ -78,10 +78,10 @@ Actions of $\mathcal V$, $n_\tau=11$:
 | One vector of the ratio | $(n_\tau+1)(n_o+M_{\rm act})+(n_\tau+1)n_o+2n_o^3$ | 1260 |
 | $8+16$ vectors | | 30000 |
 
-*Time*, from these counts and the [measured times of G3](../notes/gausslet/g3-gausslet-rhf-notes.md#sizes) for one action on one thread: one vector 0.7 minutes for He, 1.1 H2, 1.3 Be, 2.1 LiH, so 17, 26, 31 and 51 minutes for $8+16$ vectors with $M_{\rm act}=100$. With the settings of the [plan](../verification/gausslet-cc.md#long): H2 43 minutes for $8+32$ vectors, Be 46 with 150 orbitals. The module is serial, as in G5. The vectors are independent; if LiH is too slow, threads over the vectors are the first thing to add, with sums in a fixed order.
+*Time*, from these counts and the [measured times of G3](../notes/gausslet/g3-gausslet-rhf-notes.md#sizes) for one action on one thread: one vector 0.7 minutes for He, 1.1 H2, 1.3 Be, 2.1 LiH, so 17, 26, 31 and 51 minutes for $8+16$ vectors with $M_{\rm act}=100$. With the settings of the [plan](../verification/gausslet-cc.md#long): H2 43 minutes for $8+32$ vectors, Be 46 with 150 orbitals. *Measured* in [part C](../verification/gausslet-cc.md#part-c-runs), whole runs beside other work: He 18.6, H2 41.7, Be 54.6, LiH 59.3 minutes. The module is serial, as in G5. The vectors are independent; if LiH is too slow, threads over the vectors are the first thing to add, with sums in a fixed order.
 
-*Memory.* The unpacked tensor of `cc` has $m^4$ numbers: 0.87 GB for $m=102$, 4.3 GB for 152, 13.3 GB for 202, 33 GB for 252 in binary64, twice that in binary128. The packed array beside it has an eighth of that, 0.1, 0.5 and 1.7 GB; both exist while it is unpacked, so 200 orbitals need about 15 GB and what `cc` plans, more than the default of the program. The rest is small: the CCSD plan for $n=100$, $o=10$ is [0.12 GB](cc.md#memory), and the step needs $M_{\rm act}$ potentials and $n_o^2M_{\rm act}$ vectors $\zeta$ of $N$ numbers, 0.5 GB for LiH.
-*Time of `cc`*, four electrons, each iteration: $3m^4$ multiply–adds for the ladder and $12m^4$ for the first quarters of the [blocks](cc.md#ao-backend), the later ones on top; the pilot needed 11 s for a whole Be with 100 orbitals in NumPy. The back end of `cc` was not timed with 200; part C does it once. So the **tensor and the integrals limit the active space, not the coupled cluster**: $M_{\rm act}\le200$ is practical, 100 is what is needed, 150 for Be.
+*Memory.* The unpacked tensor of `cc` has $m^4$ numbers: 0.87 GB for $m=102$, 4.3 GB for 152, 13.3 GB for 202, 33 GB for 252 in binary64, twice that in binary128. The packed array beside it has an eighth of that, 0.1, 0.5 and 1.7 GB; both exist while it is unpacked, so 200 orbitals need about 15 GB and what `cc` plans; for the measured CCSD(T) of Be and LiH without random vectors the program plans at most 14886 MiB, below its default. The rest is small: the CCSD plan for $n=100$, $o=10$ is [0.12 GB](cc.md#memory), and the step needs $M_{\rm act}$ potentials and $n_o^2M_{\rm act}$ vectors $\zeta$ of $N$ numbers, 0.5 GB for LiH.
+*Time of `cc`*, four electrons, each iteration: $3m^4$ multiply–adds for the ladder and $12m^4$ for the first quarters of the [blocks](cc.md#ao-backend), the later ones on top; the pilot needed 11 s for a whole Be with 100 orbitals in NumPy. Whole runs with CCSD(T), 200 orbitals and no random vectors took 6.6 (Be) and 8.8 minutes (LiH) on one thread, with at most 14401 MiB. So the **tensor and the integrals limit the active space, not the coupled cluster**: $M_{\rm act}\le200$ is practical, 100 is what is needed, 150 for Be.
 
 <a id="program"></a>
 ## Program
@@ -93,7 +93,7 @@ Input version 2 with `system`, `numerics`, `output` and the section `gausslet_cc
 | `gausslet_cc.space` | string, required | output document of `mahoqc-gausslet-mp2` with an active space **and its integrals**; relative to the directory of the input, or absolute. Its files are looked for beside it. The export is found from the key `gausslet_mp2.reference` in its echoed input, relative to the directory of **that document**; a run of G5 that wrote its output into another directory needs an absolute path there. The digests decide whether it is the right file |
 | `gausslet_cc.model` | `ccsd` or `ccsd(t)`; `ccsd` | triples in the active space only |
 | `gausslet_cc.random_vectors`, `gausslet_cc.seed` | 16 and 1 | $n_f$, 8 to $2^{24}$; 0 leaves everything outside of the active space out, and the output says so |
-| `gausslet_cc.max_iterations`, `gausslet_cc.diis_size`, `gausslet_cc.memory_mib` | as in [`mahoqc-cc`](cc.md#executable-contract); 16384 | for 200 orbitals 24576 is set, and in `mahoqc-gausslet-mp2` 6144 |
+| `gausslet_cc.max_iterations`, `gausslet_cc.diis_size`, `gausslet_cc.memory_mib` | as in [`mahoqc-cc`](cc.md#executable-contract); 16384 | the measured runs with 200 orbitals had 24576 set, and 6144 in `mahoqc-gausslet-mp2`; both plans are below the defaults |
 
 *A new program and no option of an existing one:* `mahoqc-cc` starts from atoms and Gaussian functions and belongs to the main line; `mahoqc-gausslet-mp2` would have to compute its random step again for every coupled-cluster run. A frozen core is refused, because $\mathcal Q$ is derived for all electrons.
 
@@ -113,7 +113,8 @@ Input version 2 with `system`, `numerics`, `output` and the section `gausslet_cc
 
 | Check | Consequence |
 | --- | --- |
-| Keys, files, digests, molecule, memory | `invalid_input` before the first action of $\mathcal V$ |
+| Keys, contents of the documents, sizes, digests, molecule, memory | `invalid_input` before the first action of $\mathcal V$ |
+| A document or file that cannot be read; output directory | `io_failure`, also before it |
 | Active orbitals: orthonormal, orthogonal to the occupied ones; $h^{\mathcal X}$ and 8 integrals of each class formed anew | `numerical_failure` |
 | CCSD does not converge | `not_converged` |
 | Singles outside | [above](#singles) |
@@ -139,7 +140,7 @@ Input version 2 with `system`, `numerics`, `output` and the section `gausslet_cc
 
 *Numbers of the files.* Tested in this order, after the determinant ([step 5](gausslet-mp2.md#reference) of G5), each with `numerical_failure` at `gausslet_cc.space`:
 
-1. The rotation in the file is **used** and not formed anew: another library or processor could give another sign, or turn orbitals of nearly equal levels, and the integrals would not belong to them. `Reference` of [G5](gausslet-mp2.md#interfaces) tests that it is orthogonal, and that $C^{\mathsf T}FC$ is diagonal in it with ascending levels. For both the limit is the larger of $2\sqrt\epsilon\max(1,\lvert\epsilon_i\rvert)$ and the norm of the residual, a quarter of the gap limit as for the active orbitals in `given_space`.
+1. The rotation in the file is **used** and not formed anew: another library or processor could give another sign, or turn orbitals of nearly equal levels, and the integrals would not belong to them. `Reference` of [G5](gausslet-mp2.md#interfaces) tests that it is orthogonal, and that $C^{\mathsf T}FC$ is diagonal in it with ascending levels. The limit of the first is that of orthonormal vectors of [G3](gausslet-rhf.md), a pure number; that of the other two, elements beside the diagonal and order of the levels, is an energy, the larger of $2\sqrt\epsilon\max(1,\lvert\epsilon_i\rvert)$ and the norm of the residual, a quarter of the gap limit as for the active orbitals in `given_space`.
 2. `given_space` and `check_integrals` of [part A](#implementation-a).
 3. $E^{(2)}[X_{\rm act}]$ formed again, against the recorded one within $\nu e\,(1+\lvert E^{(2)}\rvert)$ hartree, $\nu$ the [count of the roundings](gausslet-rhf.md#rounding) of an energy and $e$ the spacing at one. It counts the worst case; the differences seen are below $0.2\,e$.
 

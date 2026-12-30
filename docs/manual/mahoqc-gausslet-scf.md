@@ -4,7 +4,7 @@ Verified at M10
 
 Solve closed-shell Hartree–Fock for a molecule in a basis of [gausslets](#gausslet-hartree-fock), functions on a grid that is fine at the nuclei, and write the [Hamiltonian](#export-of-the-hamiltonian) and the occupied orbitals to files for later programs.
 
-**Status.** Written in G4 parts B and C of the [gausslet line](../../ROADMAP.md#gausslet-line) by an AI agent (2026-12-30), accepted by the owner the same day, as G4 as a whole. The line above names the last closed milestone of the main line, as on all pages; this page belongs to G4 and was last verified at G5.
+**Status.** Written in G4 parts B and C of the [gausslet line](../../ROADMAP.md#gausslet-line) by an AI agent (2026-12-30), accepted by the owner the same day, as G4 as a whole. The line above names the last closed milestone of the main line, as on all pages; this page belongs to G4 of the gausslet line, whose last closed milestone is G5; it was last verified in the [exit review of G6](../verification/gausslet-cc.md#exit-review), which is not closed yet.
 
 The settings of the basis have been measured for four systems only: He, H2, Be and LiH. The program has **no defaults** for them and does not tell you how far its energy is from the limit of a complete basis; see [errors](#errors-of-the-energy).
 
@@ -176,7 +176,7 @@ Exit 0 on success, 1 on [error](outputs.md#error-documents), without results. An
 - *Diagonal rule* compares the energy with and without the rule for the same orbitals and adds estimates of the relaxation and of rounding.
 - *All other settings* adds changes of the energy with finer sums, integrals and preparation, and estimates of the convergence.
 
-These numbers are no bounds. **They have no share for `other_solutions`**: the solver was started from a few guesses, and nothing excludes a lower solution. Nothing follows from them for heavier atoms, other distances or nuclei off the sites. The number for the diagonal rule belongs to occupied orbitals of Hartree–Fock and says nothing about correlated ones; the second-order energy has [errors of its own](mahoqc-gausslet-mp2.md#measured-errors).
+These numbers are no bounds. **They have no share for `other_solutions`**: the solver was started from a few guesses, and nothing excludes a lower solution. Nothing follows from them for heavier atoms, other distances or nuclei off the sites. The number for the diagonal rule belongs to occupied orbitals of Hartree–Fock and says nothing about correlated ones; the second-order energy has [errors of its own](mahoqc-gausslet-mp2.md#measured-errors), and so has [coupled cluster](mahoqc-gausslet-cc.md#measured-errors).
 
 <a id="precision-of-helium"></a>
 **Precision.** `binary32` does not admit the [settings above](#choice-of-the-model): 40 bits, the tolerance `1e-10` and a threshold like $10^{-6}$ are refused at their keys. For the same basis of helium it runs with `integral_bits` 20, sum `1e-6`, 75, 40000 (54 terms instead of 95) and its default threshold, $2.5\cdot10^{-3}$ hartree: −2.8615763 hartree, with a `typical` rounding of $1.7\cdot10^{-4}$.

@@ -150,8 +150,8 @@ Input version 2 with `system`, `numerics`, `output` and the section `gausslet_mp
 <a id="for-g6"></a>
 ## What G6 takes from it
 
-- *The space:* $X_{\rm act}$, levels, $h^{\mathcal X}$ and $(pq\vert rs)^{\mathcal X}$. CCSD and CCSD(T) of [`cc`](cc.md) can run on them as on a small AO basis with $S=1$ (*proposed*).
-- *The part outside:* $E^{(2)}_1-E^{(2)}[X_{\rm act}]$, for the correction of the coupled-cluster energy. The [pilot](../notes/gausslet/g5-gausslet-mp2-notes.md#active-pilot) shows for He that adding it with the factor one overshoots by about 40 % of it. Whether G6 corrects its energy at all, and how, is not decided.
+- *The space:* $X_{\rm act}$, levels, $h^{\mathcal X}$ and $(pq\vert rs)^{\mathcal X}$. CCSD and CCSD(T) of [`cc`](cc.md) can run on them as on a small AO basis with $S=1$; so [G6](gausslet-cc.md#reuse) does it.
+- *The part outside:* $E^{(2)}_1-E^{(2)}[X_{\rm act}]$, for the correction of the coupled-cluster energy. The [pilot](../notes/gausslet/g5-gausslet-mp2-notes.md#active-pilot) shows for He that adding it with the factor one overshoots by about 40 % of it. G6 multiplies it by a [computed ratio](../formulation/gausslet/gausslet-cc.md#gcl-eq-008).
 - *Not covered by G5:* errors of the diagonal rule in integrals with three and four virtual orbitals.
 
 <a id="implementation-a"></a>

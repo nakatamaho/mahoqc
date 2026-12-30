@@ -58,7 +58,7 @@ subset of it there (the integral tests compare every 10th group,
 | [`gausslet-rhf.md`](gausslet-rhf.md) | Plan and records of parts A to E (G3; C, reference energies, and D, error of the diagonal rule and relaxation, reviewed by AI, corrected and accepted by the owner; E, [shares of the error](gausslet-rhf.md#part-e-record), the same) with the [exit criteria](gausslet-rhf.md#exit-criteria): dense self-consistent oracle, H control, reference energies in separated coordinates, Gaussian and published energies, shares of the error for He, H2, Be and LiH, relaxation, mutations, parts |
 | [`gausslet-executable.md`](gausslet-executable.md) | Plan and records of parts A to C (G4): export against a reader without MahoQC code, line data, keys and errors, one calculation in several scalar types, four full systems, regressions, parts with their estimated times |
 | [`gausslet-mp2.md`](gausslet-mp2.md) | Plan and records of parts A to D (G5): whole basis by reflections, same functions as a Gaussian calculation, exact and random traces, second step, diagonal rule against finer sites, own reference programs, shares, parts with their estimated times |
-| [`gausslet-cc.md`](gausslet-cc.md) | Plan (G6): CCSD of the whole basis by reflections, same functions as `mahoqc-cc`, exact energies of two electrons by own programs, shares, parts with their estimated times; records of parts A and B |
+| [`gausslet-cc.md`](gausslet-cc.md) | Plan (G6): CCSD of the whole basis by reflections, same functions as `mahoqc-cc`, exact energies of two electrons by own programs, shares, parts with their estimated times; records of parts A to C with the measured shares for He, H2, Be and LiH |
 
 <a id="test-run-time"></a>
 ## Test run time

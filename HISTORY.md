@@ -174,6 +174,11 @@ error of the second-order energy are met for He, H2, Be and LiH, for these four 
 regression cases `2c32883`, CI with its long checks at `c4bbfa4`. G5 [accepted](docs/verification/gausslet-mp2.md#exit-criteria) by the owner on 2026-12-30.
 G6 (coupled cluster) started the same day with [documents](docs/notes/gausslet/g6-gausslet-cc-notes.md)
 and [eight decisions](docs/notes/gausslet/g6-gausslet-cc-notes.md#owner-questions).
+[Part A](docs/verification/gausslet-cc.md#part-a-record) (CCSD of an active space and the residual in the whole basis) in `5223e2c`,
+[part B](docs/verification/gausslet-cc.md#part-b-record) (`mahoqc-gausslet-cc` and its manual page) in `a3ee4ec`,
+[part C](docs/verification/gausslet-cc.md#part-c-record) (reference programs and measurements), all on 2026-12-31: with the stated settings the shares of
+the error are met for He and H2 against own values of the exact energy; for Be and LiH those of the virtual space and the diagonal rule are met,
+and the distance from the basis limit is estimated. This holds for these four only. [Exit review](docs/verification/gausslet-cc.md#exit-review) the same day. G6 is in progress; its [closure](docs/verification/gausslet-cc.md#exit-criteria) is open.
 
 ## Milestones
 

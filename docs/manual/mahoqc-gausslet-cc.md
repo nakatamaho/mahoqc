@@ -4,10 +4,10 @@ Verified at M10
 
 Compute the closed-shell CCSD energy in the basis of [gausslets](mahoqc-gausslet-scf.md#gausslet-hartree-fock): CCSD of an [active space](mahoqc-gausslet-mp2.md#active-space) from a run of `mahoqc-gausslet-mp2`, and what all other functions of the basis add, from the residual of the same equations. On request with the (T) correction **of the active space**.
 
-**Status.** Written in G6 part B of the [gausslet line](../../ROADMAP.md#gausslet-line) by an AI agent (2026-12-31), reviewed once by another one and corrected. The line above names the last closed milestone of the main line, as on all pages; this page belongs to G6, which is not closed; the last closed milestone of the gausslet line is G5.
+**Status.** Written in G6 part B of the [gausslet line](../../ROADMAP.md#gausslet-line) by an AI agent (2026-12-31), reviewed once by another one and corrected. The measured errors were added in part C the same day. The line above names the last closed milestone of the main line, as on all pages; this page belongs to G6 of the gausslet line, which is not closed yet; it was last verified in the [exit review of G6](../verification/gausslet-cc.md#exit-review).
 
 <a id="errors"></a>
-**The errors of these energies are not measured yet.** Part C of G6 will measure them for He, H2, Be and LiH; until then nothing here says how far an energy is from CCSD of the whole basis or from the limit of a complete one. The program prints a random error and an estimate of one more share, and [names](#output) the errors that it does not know.
+**The errors of these energies are [measured for four systems only](#measured-errors)**, He, H2, Be and LiH, each with one set of [settings](#measured-settings); for Be and LiH the distance from the limit of a complete basis is only estimated. For any other system, distance or setting nothing here says how far an energy is from CCSD of the whole basis or from that limit. The program prints a random error and an estimate of one more share, and [names](#output) the errors that it does not know.
 
 ## Usage
 
@@ -94,14 +94,17 @@ The echo `input` has every default filled in. Run it again with the same files t
 - *The first space* (`functions` and `space` of `mahoqc-gausslet-mp2`) should be clearly richer than the active one, which is cut from it; it need not be larger, and `active.orbitals` above its size keeps all of it. It decides how good the second-order energy is that is scaled here. Read `step.left.magnitude` and the warning there first.
 - Leave `random_vectors` there at its default or higher: its standard deviation enters here, times the ratio. With 0 there, nothing outside is computed here, unless that first space was the whole empty space.
 
-*Settings of the plan* for the measurement of part C, on top of the [measured settings](mahoqc-gausslet-mp2.md#measured-settings) of the second-order energy. They are a starting point, and no error is known for them yet:
+<a id="measured-settings"></a>
+**Settings that were measured**, for these four only: `mahoqc-gausslet-scf` and `mahoqc-gausslet-mp2` with their [measured settings](mahoqc-gausslet-mp2.md#measured-settings), `strength` 0.28 among them, and on top of them `gausslet_mp2.active.integrals` `true` and those of the table; `seed` 1, everything else at its default. The runs had `gausslet_mp2.memory_mib` set to 8192; the default is enough for them. They are the ones to use for these systems, and a starting point and no recommendation for others.
 
-| System | `gausslet_mp2.active.orbitals` | `gausslet_cc.random_vectors` | `memory_mib` |
+| System | `gausslet_mp2.active.orbitals` | `gausslet_cc.random_vectors` | `gausslet_cc.model` |
 | --- | --- | --- | --- |
-| He, LiH | 100 | 16 | defaults |
-| H2 | 100 | 32 | defaults |
-| Be | 150 | 16 | default here |
-| any with 200 orbitals | 200 | – | 24576 here, 6144 in `mahoqc-gausslet-mp2` |
+| He | 100 | 16 | `ccsd` |
+| H2, 1.4 bohr | 100 | 32 | `ccsd` |
+| Be | 150 | 16 | `ccsd(t)` |
+| LiH, 3.015 bohr | 100 | 16 | `ccsd(t)` |
+
+With 200 active orbitals only the [triples](#triples) of Be and LiH were measured, at `strength` 0.5 and without random vectors. The limits `memory_mib` were *set* to 24576 here and 6144 in `mahoqc-gausslet-mp2`; the planned bytes, 14886 and 1775 MiB at most, are below the defaults.
 
 <a id="output"></a>
 ## Output
@@ -163,8 +166,18 @@ Exit 0 on success, 1 on [error](outputs.md#error-documents), without results. Th
 - Closed shells, all electrons correlated, energies only. No open shells, frozen core, gradients or densities.
 - **Triples only in the active space.** What the functions outside would add to them is neither computed nor estimated.
 - *The reference* is taken as it is, as in [`mahoqc-gausslet-mp2`](mahoqc-gausslet-mp2.md#limits). The integrals are tested by $h$ and up to 48 single ones, not all.
-- <a id="times"></a>*Time.* The vectors of the ratio take most of it, 8 for the lengths and `random_vectors` more, on one thread. One vector needs about $(n_\tau+1)(2n+M)+2n^3$ applications of the interaction, with $n$ occupied and $M$ active orbitals and 7 to 11 terms $n_\tau$. The module was timed once on a full system: LiH with 127756 functions and 100 active orbitals took 142 s for each vector, so nearly an hour for 24 of them, on a shared computer (AMD Ryzen Threadripper 3970X) with 1.45 GiB. The integrals of the active space take their time in `mahoqc-gausslet-mp2`. The samples take seconds.
-- <a id="memory"></a>*Planned bytes* count the arrays at the moment with the most of them, before anything is applied: either integrals and CCSD, or the vectors for the part outside, whichever is more. *Not contained:* reading the documents, the program and the libraries. With 200 active orbitals raise the limit.
+- <a id="times"></a>*Time.* The vectors of the ratio take most of it, 8 for the lengths and `random_vectors` more, on one thread. One vector needs about $(n_\tau+1)(2n+M)+2n^3$ applications of the interaction, with $n$ occupied and $M$ active orbitals and 7 to 11 terms $n_\tau$. The integrals of the active space take their time in `mahoqc-gausslet-mp2`. The samples take seconds. Whole runs with the [measured settings](#measured-settings), one thread each, beside other work on a shared computer (AMD Ryzen Threadripper 3970X), time and memory of the process, without the run of the determinant:
+
+| System | Active orbitals | `mahoqc-gausslet-mp2` | `mahoqc-gausslet-cc` |
+| --- | --- | --- | --- |
+| He | 100 | 7 min, 390 MiB | 19 min, 998 MiB |
+| H2 | 100 | 11 min, 558 MiB | 42 min, 1053 MiB |
+| Be | 150 | 36 min, 1119 MiB | 55 min, 4807 MiB |
+| LiH | 100 | 40 min, 1147 MiB | 59 min, 1207 MiB |
+| Be at `strength` 0.5, no random vectors | 200 | 6 min, 1727 MiB | 7 min, 14393 MiB |
+| LiH at `strength` 0.5, no random vectors | 200 | 9 min, 1784 MiB | 9 min, 14401 MiB |
+
+- <a id="memory"></a>*Planned bytes* count the arrays at the moment with the most of them, before anything is applied: either integrals and CCSD, or the vectors for the part outside, whichever is more. *Not contained:* reading the documents, the program and the libraries. CCSD(T) for four electrons with 200 active orbitals and no random vectors is planned with 14886 MiB, below the default; a larger space, or more electrons, can need a higher limit.
 
 <a id="gausslet-cc"></a>
 ## Coupled cluster with gausslets
@@ -176,16 +189,41 @@ Exit 0 on success, 1 on [error](outputs.md#error-documents), without results. Th
 <a id="outside"></a>
 **The part outside.** The amplitudes are zero for every function outside of the active space, but the CCSD equations are not fulfilled there. The program forms their residual for the whole basis, without a list of virtual orbitals. How much energy the missing doubles bring follows to second order in this residual. For that the second-order energy of `mahoqc-gausslet-mp2` is used: its remainder outside of the active space is multiplied by a **ratio**, the lowering by one step for the CCSD residual over that for the residual of the second-order energy. Both come from the same vectors of random signs, so that much of the scatter cancels. The ratio is computed for each system and fitted to nothing. The singles outside follow from a linear equation without random vectors.
 
-**The energy is therefore a random number,** and no upper value. `standard_deviation` contains the scatter of the ratio and that of the second-order energy. It is a first-order estimate for the lengths of the steps as they are, and no bound; results of other seeds often differ by more than one deviation. Choose the seed before the run and not by the result. A quotient of means is also slightly biased, by less the more vectors there are.
+**The energy is therefore a random number,** and no upper value. `standard_deviation` contains the scatter of the ratio and that of the second-order energy. It is a first-order estimate and no bound; results of other seeds often differ by more than one deviation. The part of the ratio is taken from the scatter of the `random_vectors` pairs of lowerings, 16 by default, for **given** lengths of the steps; these come from 8 other vectors, and that they vary too is not contained. So a multiple of it is no guarantee of any confidence, and more `random_vectors` make neither the lengths nor the second-order energy of the run before more accurate. Choose the seed before the run and not by the result. A quotient of means is also slightly biased, by less the more vectors there are.
 
-**What the correction leaves.** `left` is 6 % of what was added. This number was fixed from trials of the development, in which at most 4.4 % was found with 60 or more active orbitals. It is an estimate and no bound, it is not subtracted, and it is not yet tested ([errors](#errors)). It does not contain what the step of the second-order energy leaves: that is `second_order.left`, which enters times the ratio.
+**What the correction leaves.** `left` is 6 % of what was added. This number was fixed from trials of the development and not changed afterwards. For He, H2, Be and LiH at `strength` 0.5, and He at 0.35, the method without random numbers was compared with CCSD of the whole basis: it left 1.9 to 3.4 % of what it adds, and **the energy was too low each time**. So `left` is an estimate and no bound, it is not subtracted, and more vectors do not make it smaller. It does not contain what the step of the second-order energy leaves: that is `second_order.left`, which enters times the ratio.
 
 **If nothing outside is computed.** With `random_vectors` 0, here or in the run before, the energy is that of the active space alone, without a random number, and `kind` says so. If the run before had the whole empty space of a small basis as its first space, its energy is exact for the basis and enters without a deviation. If the active space itself is the whole empty space, nothing is outside.
 
 <a id="triples"></a>
-**Triples.** `ccsd(t)` adds the (T) correction with the orbitals of the active space, as in [`mahoqc-cc`](mahoqc-cc.md#ccsd). It is zero for two electrons.
+**Triples.** `ccsd(t)` adds the (T) correction with the orbitals of the active space, as in [`mahoqc-cc`](mahoqc-cc.md#ccsd). It is zero for two electrons. In the measured series its magnitude grew with the active space; that is no law, and nothing tells how much is missing. Measured at `strength` 0.5, with the number of orbitals that are active, which can be lower than asked for:
+
+| (T), $10^{-3}$ hartree | 60 asked for | 100 asked for | 200 asked for |
+| --- | --- | --- | --- |
+| Be | −0.553 with 60 | −0.606 with 99 | −0.634 with 200 |
+| LiH | −0.150 with 59 | −0.159 with 100 | −0.165 with 200 |
+
+With the measured settings at 0.28 it is −0.628 for Be (150 orbitals) and −0.160 for LiH (100).
 
 **What no number shows** are the errors in `not_estimated`. For two electrons CCSD in a complete basis is exact, but a basis of gausslets is not complete; the cusp where two electrons meet converges slowly.
+
+<a id="measured-errors"></a>
+**Measured errors, measured for these four only**, with the [settings above](#measured-settings), without triples ([record](../verification/gausslet-cc.md#part-c-results)):
+
+| $10^{-3}$ hartree | He | H2, 1.4 bohr | Be | LiH, 3.015 bohr |
+| --- | --- | --- | --- | --- |
+| CCSD correlation energy; its standard deviation | −42.0416; 0.0023 | −40.8553; 0.0124 | −93.6610; 0.0150 | −83.0087; 0.0124 |
+| Less the exact energy | 0.003 | −0.010 | not known | not known |
+| *Virtual space*: random error and what the correction leaves | 0.026 | 0.054 | 0.110 | 0.136 |
+| *Diagonal rule* | 0.058 | 0.038 | 0.122 | 0.082 |
+| *Basis and box*, with its uncertainties | 0.097 | 0.112 | 0.357, **estimated** | 0.308, **estimated** |
+
+- *Less the exact energy:* the difference from [own variational values](../verification/gausslet-cc.md#part-c-results) for two electrons, less the limit of Hartree–Fock. For H2 the energy lies **below** it: the energy is no upper value. These are net differences, in which errors can cancel; take the rows below as the accuracy. H2 has one method for its exact energy and no second one to confirm it. No published value was compared.
+- *Virtual space* is three standard deviations, `left`, and `second_order.left` times the ratio. At 0.28 **no** CCSD of the whole basis was made for any system: that `left` holds there is taken over from 0.5, for He also from 0.35. *Diagonal rule* is the estimate of the [second-order energy](mahoqc-gausslet-mp2.md#measured-errors); the error of CCSD was compared only in the selected active spaces at 0.5, with a finer grid in the place of complete integrals, and was smaller there. Limits set before the measurement: 0.2 and 0.4; both are met for all four.
+- *Basis and box* contains the difference from the exact energy **plus** all uncertainties, the two rows above among them, so do not add the rows. The limit 0.4 is met for He and H2. For Be and LiH the difference is taken from the second-order energy, because no limit of CCSD was at hand: the number is **an estimate and was not judged**.
+- *The printed standard deviation can be too small.* In five runs that were compared with the same method without random numbers, four differed by at most one deviation, but Be at `strength` 0.5 by 0.028, 3.9 deviations. The limit set before was 0.031, so this was near it. Sixteen vectors give the deviation only roughly. [Six other seeds](../verification/gausslet-cc.md#exit-seeds), tried afterwards for information, printed about twice this deviation of the ratio and missed by at most 1.2 of it.
+
+These numbers are no bounds, and they say nothing about other systems. The error of the Hartree–Fock energy is [separate](mahoqc-gausslet-scf.md#errors-of-the-energy) and not contained: 0.043, 0.017, 0.240 and 0.109 for He, H2, Be and LiH.
 
 **Precision.** Use `binary64`. In the [regression cases](../../regressions/G000006/README.md) another kernel of the BLAS library changed no energy by more than $5\times10^{-14}$ hartree there and $5\times10^{-6}$ in `binary32`. The wide types are for tests on small bases.
 
@@ -199,4 +237,4 @@ Exit 0 on success, 1 on [error](outputs.md#error-documents), without results. Th
 ### Basis
 
 CCSD: [Purvis and Bartlett (1982)](../references/bibliography.md#purvis-bartlett-1982), DOI 10.1063/1.443164; (T): [Raghavachari et al. (1989)](../references/bibliography.md#raghavachari-1989), DOI 10.1016/S0009-2614(89)87395-6; both as for [`mahoqc-cc`](mahoqc-cc.md#ccsd). Gausslets and the two-index interaction: [White and Stoudenmire (2019)](../references/bibliography.md#white-stoudenmire-2019), DOI 10.1103/PhysRevB.99.081110, and the sources of [`mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md#gausslet-hartree-fock). The residual in the whole basis, the ratio with its random vectors and the estimate `left` are derivations and choices of MahoQC.
-Verification: [module](../verification/gausslet-cc.md#part-a-record) against a dense program with its own equations and, for coarse helium, CCSD of the whole basis; [program](../verification/gausslet-cc.md#part-b-record) against the module in every bit. The [plan](../verification/gausslet-cc.md#long) has the measurements that are still to come.
+Verification: [module](../verification/gausslet-cc.md#part-a-record) against a dense program with its own equations and, for coarse helium, CCSD of the whole basis; [program](../verification/gausslet-cc.md#part-b-record) against the module in every bit; [errors for four systems](../verification/gausslet-cc.md#part-c-results).

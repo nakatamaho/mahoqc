@@ -954,6 +954,20 @@ if(Python3_Interpreter_FOUND)
              ${CMAKE_SOURCE_DIR}/modules/gausslet_cc/tests/check_module_boundaries.py
              ${CMAKE_SOURCE_DIR} ${gausslet_cc_links})
     set_tests_properties(gausslet-cc-boundaries PROPERTIES LABELS "G6;gausslet")
+    # Part C: the judgement on made-up numbers; the reference programs, which need NumPy, in small sets.
+    add_test(NAME gausslet-cc-measure-rules COMMAND Python3::Interpreter
+             ${CMAKE_SOURCE_DIR}/tools/reference/measure-gausslet-cc.py rules)
+    add_test(NAME gausslet-cc-two-electrons COMMAND Python3::Interpreter
+             ${CMAKE_SOURCE_DIR}/tools/reference/two-electron-reference.py small)
+    set(gausslet_cc_reference_tests gausslet-cc-measure-rules gausslet-cc-two-electrons)
+    if(NOT MAHOQC_ENABLE_SANITIZERS) # the programs under test have sanitizer tests of their own
+        add_test(NAME gausslet-cc-whole-basis COMMAND Python3::Interpreter
+                 ${CMAKE_SOURCE_DIR}/tools/symbolic/cc_gausslet_blocks.py test --programs
+                 $<TARGET_FILE_DIR:mahoqc-gausslet-cc>)
+        list(APPEND gausslet_cc_reference_tests gausslet-cc-whole-basis)
+    endif()
+    set_tests_properties(${gausslet_cc_reference_tests} PROPERTIES
+                         LABELS "G6;gausslet" SKIP_RETURN_CODE 77)
     # default, heavy (long with sanitizers) or long
     function(add_gausslet_cc_test kind bits name)
         set(is_long FALSE)

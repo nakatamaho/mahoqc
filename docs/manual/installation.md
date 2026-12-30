@@ -18,7 +18,7 @@ build and install layout), [`docs/design/scalar-types.md`](../design/scalar-type
 | CMake 3.25 or later, a build tool (Ninja for the presets) | Everything | `CMakePresets.json` uses the Ninja generator |
 | BLAS and LAPACK with 64-bit integers (ILP64) | Everything | For example OpenBLAS built for ILP64, `libopenblas64-pthread-dev` on Debian and Ubuntu. A configure-time probe fails when the library reads 32-bit integers. A library other than OpenBLAS has no thread control and must be declared serial with `-DMAHOQC_BLAS_SERIAL=ON` |
 | MPLAPACK at commit `f1575f6`, with GMP, MPFR and MPC | `binary128` and `mpfr` | Built by [`tools/ci/build-mplapack.sh`](../../tools/ci/build-mplapack.sh) (about half an hour on six cores); see the [README](../../README.md) |
-| Bash, standard shell utilities including `sed` and `sha256sum`, `jq`, Python 3 with NumPy | Running the examples as printed; two tests of G5 | NumPy reads binary arrays in [Getting started](getting-started.md) and [Outputs](outputs.md#side-car-files). Without it one of these tests is skipped and one compares with a recorded value |
+| Bash, standard shell utilities including `sed` and `sha256sum`, `jq`, Python 3 with NumPy | Running the examples as printed; two tests of G5 and two of G6 | NumPy reads binary arrays in [Getting started](getting-started.md) and [Outputs](outputs.md#side-car-files). Without it one of the tests of G5 is skipped and one compares with a recorded value, and `gausslet-cc-two-electrons` and `gausslet-cc-whole-basis` of G6 are skipped; the last one is not registered with sanitizers |
 | Python 3 with SymPy and mpmath | Tests, not executables | Without Python, repository checks and regressions are not registered. Missing packages cause failures (including M4), not just skips. |
 
 Full QA needs a Git checkout and its index for the repository-policy test.
@@ -175,7 +175,7 @@ ctest --test-dir build/release -L regression  # the regression suite
 | `M0` … `M10` | The tests of one milestone (module tests, symbolic verification, regression cases, samples) |
 | `G6` | The module and the program of [`mahoqc-gausslet-cc`](mahoqc-gausslet-cc.md) with samples and regression cases |
 | `G5` | The module and the program of [`mahoqc-gausslet-mp2`](mahoqc-gausslet-mp2.md) with samples and regression cases |
-| `G4`, `gausslet` | `G4`: the tests of [`mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md) and its export with samples and regression cases; `gausslet`: the tests of G4 to G6 without these two. The modules of G0 to G3 have no label; select everything of the line with `-R '^gausslet-'` |
+| `G4`, `gausslet` | `G4`: the tests of [`mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md) and its export with samples and regression cases; `gausslet`: the tests of G4 to G6 without these two. The modules of G0 to G3 have no label; `-R gausslet` selects everything of the line by its names, with symbolic checks, samples and regression cases |
 | `core`, `linalg`, `io`, `system`, `basis`, `integrals`, `scf`, `symmetry`, `scf_gradient`, `response_gradient`, `optimization`, `frequencies`, `posthf`, `ci`, `rdm`, `cc` | The tests of one module (`optimization` also labels the tests of `mahoqc-optimize`) |
 | `apps` | The test of `--version` for every executable, a test of the SCF symmetry handover that the programs with an SCF share, and the tests of the MP2 gradients in `mahoqc-mp2-gradient`, `mahoqc-optimize` and `mahoqc-frequencies` |
 | `symbolic` | The symbolic verification of the derivations ([`tools/symbolic/`](../../tools/symbolic/verify_system.py)) |

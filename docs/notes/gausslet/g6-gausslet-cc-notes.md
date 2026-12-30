@@ -1,6 +1,6 @@
 # G6 notes: coupled cluster with gausslets
 
-Non-normative notes, 2026-12-30; reviewed once by AI and [corrected](#review), accepted by the owner on 2026-12-30 with all eight [recommendations](#owner-questions). AI assistance: Pi, Claude Opus 5.6; review by Pi, GPT 6.3 Astra. They follow the [G5 notes](g5-gausslet-mp2-notes.md). Results are in the [formulation](../../formulation/gausslet/gausslet-cc.md), the [derivations](../../derivations/gausslet/gausslet-cc.md), the [design](../../design/gausslet-cc.md) and the [verification plan](../../verification/gausslet-cc.md); all of them depend on the [questions](#owner-questions).
+Non-normative notes, 2026-12-30; reviewed once by AI and [corrected](#review), accepted by the owner on 2026-12-30 with all eight [recommendations](#owner-questions). AI assistance: Pi, Claude Opus 5.6; review by Pi, GPT 6.3 Astra. They follow the [G5 notes](g5-gausslet-mp2-notes.md). Results are in the [formulation](../../formulation/gausslet/gausslet-cc.md), the [derivations](../../derivations/gausslet/gausslet-cc.md), the [design](../../design/gausslet-cc.md) and the [verification plan](../../verification/gausslet-cc.md); all of them follow the decided [questions](#owner-questions). The pilot is kept as it was; the numbers that count are the [results of part C](../../verification/gausslet-cc.md#part-c-results).
 
 ## Scope
 
@@ -175,6 +175,13 @@ The numbers of the column *functions* are those of the Gaussian basis. `mahoqc-c
 | No multipliers | The derivative of the energy with [multipliers](../../formulation/cc/ccsd-multipliers.md) in the place of $\mathcal Q$ would change terms from the fourth order on, but M11 has not implemented them, and the [missing term](../../derivations/gausslet/gausslet-cc.md#gcl-eq-102) of third order would stay |
 | No division by the norm of the pair function | such a common denominator would not give the sum of the energies for two separate systems |
 
+*Part C*, 2026-12-31, before any of its numbers:
+
+- *Ladder of the whole basis as a sum over [blocks](../../derivations/gausslet/gausslet-cc.md#gcl-eq-110).* The pilot built rows over all sites in batches; the sum over blocks needs only the matrices that are there anyway.
+- *Time of the correlated Gaussians:* the plan has 20 minutes and three sets. Each set may go on until 3, 9 and 20 minutes, because without shares the second set could use all of it and there would be no last lowering.
+- *Error function* by a Taylor series around nodes, since NumPy has none; the last energy is formed again with 30 digits and another error function.
+- *After the [review](../../verification/gausslet-cc.md#part-c-review):* the time also ends the growth of a set. A set that is not reached gives no result instead of the energy of the one before, which would hide that the last lowering is missing.
+
 <a id="papers"></a>
 ## Papers wished for
 
@@ -187,10 +194,12 @@ None is in the repository or was consulted; no identifier is given. None blocks 
 <a id="open-questions"></a>
 ## Open questions
 
-- That the error stays below 6 % of the correction is seen for four systems at one or two spacings, at most 3.4 % with the spaces of the program. A system with a small gap may be worse.
+- That the error stays below 6 % of the correction is seen for four systems at one or two spacings, at most 3.4 % with the spaces of the program; [part C](../../verification/gausslet-cc.md#part-c-check-1) found 1.9 to 3.4 %, always too low. A system with a small gap may be worse.
+- Be at 0.5 is 3.95 printed standard deviations from the method without noise, near the limit of check 1b. [What is known of it](../../verification/gausslet-cc.md#part-c-be) points to a $\sigma_f$ that 16 vectors estimate too small; one seed does not decide it.
+- The distance of Be and LiH from the CCSD limit is still an estimate, 0.357 and 0.308 mEh, since no [published limit](#papers) was supplied.
 - The rule in the whole space of CCSD was not computed with complete integrals, only in active spaces.
 - $E_{(\mathrm T)}$ outside of the active space has no formula here.
-- H2 has no second method for its exact energy, only a second start.
+- H2 has no second method for its exact energy, only a second start, also after part C.
 
 <a id="owner-questions"></a>
 ## Questions to the owner
