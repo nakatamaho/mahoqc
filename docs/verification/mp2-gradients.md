@@ -3616,11 +3616,17 @@ These are 177 distinct cases (21 of M10) across the builds; Debug with two types
 **Manual.** An AI reader (Pi, GPT 6.3 Astra) compared all 19 pages with the code at `0d58852` and ran their examples and the commands of the samples (programs `897a6c7-modified`, taken as equal in code to `0d58852`), but not the commands that build, install or run whole suites. It says that this is no certificate of an unbroken reading line by line, nor of every bound and error path. The findings were judged and corrected in `4f8eb05` by another agent (Pi, Claude Opus 5.6); a wrong statement on the order in which files appear was the largest. The original AI reader checked the six corrections against code and prior findings; the examples were not rerun in this check. The pages keep "Verified at M9" until M10 closes.
 
 <a id="closure-ci"></a>
-**CI of the pushed commit and the long jobs: open.** To be entered after the run.
+**CI of the pushed commit `02ced41` with the long jobs.** Started by hand on 2026-12-30, one run with all jobs, [52681882540](https://github.com/nakatamaho/mahoqc/actions/runs/52681882540). No test failed or was skipped. The run took 1 h 6 min; test times are those that CTest prints.
 
-| Run | Commit | Result |
+| Job | Commit | Result |
 | --- | --- | --- |
-| All jobs with the long ones | *open* | *open* |
+| `checks` | `02ced41` | Success, 823 of 823 tests in 542 s |
+| `full` | `02ced41` | Success, 1253 of 1253 in 1916 s |
+| `full-release` | `02ced41` | Success, 1263 of 1263 in 625 s |
+| `long` | `02ced41` | Success, 22 of 22 in 3623 s |
+| `long-mpfr` | `02ced41` | Success, 97 of 97 in 1803 s; the first run of this job with the 46 tests that are [weekly only](#part-f-time) |
+
+The [27 long tests without a CI job](#closure-long) are not in this run.
 
 <a id="closure-timing"></a>
 **Times above the target** of [about 30 s](README.md#test-run-time) in at least one configuration: 41 tests, CTest wall seconds, bold above 30 s, a dash for a test not registered there. 10 are above it in `pi-dev`, 40 in `pi-full`, one in Release. No suite meets the target of about 2 min.
