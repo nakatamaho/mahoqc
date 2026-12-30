@@ -1,6 +1,6 @@
 # Minimum residuals with a positive definite preconditioner
 
-M10, part B. Independent derivation, proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. For the [formulation](../../formulation/linalg/minimum-residuals.md), whose symbols are used. [Paige and Saunders (1975)](../../references/bibliography.md#paige-saunders-1975) had been read before; what is theirs and what is not is listed in the [notes](../../notes/mp2/m10-mp2-gradients-notes.md#solver-comparison).
+M10, part B. Independent derivation, proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; accepted by the owner on 2026-12-30. For the [formulation](../../formulation/linalg/minimum-residuals.md), whose symbols are used. [Paige and Saunders (1975)](../../references/bibliography.md#paige-saunders-1975) had been read before; what is theirs and what is not is listed in the [notes](../../notes/mp2/m10-mp2-gradients-notes.md#solver-comparison).
 
 ## Equation index
 

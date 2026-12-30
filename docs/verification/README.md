@@ -47,7 +47,7 @@ subset of it there (the integral tests compare every 10th group,
 | [`symmetry.md`](symmetry.md) | Plan (M4): group certificates, projected geometry, AO actions, constrained SCF and black-box comparison |
 | [`gradients.md`](gradients.md) | M5 plan and records A–E: derivative-integral and gradient oracles, optimization and frequency checks, binary32 measurement, regressions, samples and bounded black-box comparisons |
 | [`mp2.md`](mp2.md) | M6: direct AO and determinant oracles, symmetry blocks, spin energies, regressions and external comparison; plan for ROHF (M10, part A0) and results of its [first](mp2.md#rohf-step-1-results) and [second step](mp2.md#rohf-step-2-results) |
-| [`mp2-gradients.md`](mp2-gradients.md) | MP2 gradients (M10, in progress): plans, exact checks, independent verifiers, budgets, mutations and results of parts [A](mp2-gradients.md#part-a-results), [B](mp2-gradients.md#part-b-results), [B2](mp2-gradients.md#part-b2-results), [C](mp2-gradients.md#part-c-results), [D](mp2-gradients.md#part-d-results), [E](mp2-gradients.md#part-e-results) and [F](mp2-gradients.md#part-f); comparisons with another program for [gradients](mp2-gradients.md#part-d-step-3) and [frequencies](mp2-gradients.md#part-e-step-3); [second reading of the sources](mp2-gradients.md#source-fidelity); [closure run](mp2-gradients.md#closure-run), [exit criteria](mp2-gradients.md#exit-criteria) and [what the owner accepts](mp2-gradients.md#owner-acceptance) |
+| [`mp2-gradients.md`](mp2-gradients.md) | MP2 gradients (M10, closed on 2026-12-30): plans, exact checks, independent verifiers, budgets, mutations and results of parts [A](mp2-gradients.md#part-a-results), [B](mp2-gradients.md#part-b-results), [B2](mp2-gradients.md#part-b2-results), [C](mp2-gradients.md#part-c-results), [D](mp2-gradients.md#part-d-results), [E](mp2-gradients.md#part-e-results) and [F](mp2-gradients.md#part-f); comparisons with another program for [gradients](mp2-gradients.md#part-d-step-3) and [frequencies](mp2-gradients.md#part-e-step-3); [second reading of the sources](mp2-gradients.md#source-fidelity); [closure run](mp2-gradients.md#closure-run), [exit criteria](mp2-gradients.md#exit-criteria) and [what the owner accepted](mp2-gradients.md#owner-acceptance) |
 | [`ci.md`](ci.md) | Configuration interaction (M7): symbolic checks, independent determinant verifier, analytic cases, invariances, spin and angular-momentum checks, regressions, integral-file round trip and PySCF comparison |
 | [`rdm.md`](rdm.md) | Plan (M8, accepted by the owner on 2026-12-23) and results of parts A, B and C (all reviewed and judged on 2026-12-23) and D, E and F (reviewed and judged on 2026-12-24; M8 closed on 2026-12-24), with the calibration of all rounding checks: independent operator verifier, analytic cases, invariances, conditions, mutations, regressions and bounded PySCF comparison |
 | [`cc.md`](cc.md) | Plan (M9, accepted by the owner on 2026-12-24) and results; M9 closed on 2026-12-26: independent determinant verifier, exact cases, invariances, order test of the triples, mutations, published water and CH2 energies, regressions and bounded PySCF comparison; records of parts A to G, closure run and exit criteria |
@@ -77,7 +77,7 @@ Decision record: owner decision of 2026-12-09 on the test run time.
   [closure run of the metric step](scf.md#metric-closure) after M9, again for
   that run only.
   The [M10 closure run](mp2-gradients.md#closure-timing) has 41 tests above the target;
-  the exception for that run is open for the owner.
+  on 2026-12-30 the owner accepted them as an exception for that run only.
 - **Reference data.** Reference data are representative cases, not exhaustive
   grids: every case type of a verification plan is present, with a sample of
   the combinations where there are many, about 1 MB per module.
@@ -112,8 +112,8 @@ On 2026-12-27 the owner added the published ROHF second-order energy of Li3 as
 the long check `cc-rohf-mp2-published-li3`
 ([`mp2.md`](mp2.md#rohf-step-2-published)).
 M10, part B2, adds `rohf-response-li3-binary64` for the same determinant
-([`mp2-gradients.md`](mp2-gradients.md#part-b2-molecules)); its acceptance by the
-owner is open.
+([`mp2-gradients.md`](mp2-gradients.md#part-b2-molecules)),
+accepted by the owner on 2026-12-30.
 M10, part C, adds 41 long checks of the MP2 gradient against differences of energies
 with 512 bits ([`mp2-gradients.md`](mp2-gradients.md#part-c-step-2-tests)). They need
 the scalar type mpfr and run weekly in a CI job of their own, `long-mpfr`.

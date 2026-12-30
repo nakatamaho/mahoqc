@@ -1,6 +1,6 @@
 # Orbital response with one set of orbitals and two kinds of rotations
 
-M10, part B2, ROHF. Independent derivation, proposed on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. The results are in the [formulation](../../formulation/gradients/rohf-response.md). It uses the method and the equations of the [derivation for RHF and UHF](orbital-response.md); published equations are compared [afterwards](../../notes/mp2/m10-mp2-gradients-notes.md#rohf-gradient-comparison).
+M10, part B2, ROHF. Independent derivation, proposed on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; accepted by the owner on 2026-12-30. The results are in the [formulation](../../formulation/gradients/rohf-response.md). It uses the method and the equations of the [derivation for RHF and UHF](orbital-response.md); published equations are compared [afterwards](../../notes/mp2/m10-mp2-gradients-notes.md#rohf-gradient-comparison).
 
 ## Equation index
 

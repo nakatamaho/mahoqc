@@ -1,6 +1,6 @@
 # `mahoqc-cc`
 
-Verified at M9
+Verified at M10
 
 Run a fresh RHF, UHF or ROHF calculation and add the CCSD or CCSD(T) correlation energy.
 **Read `results.cc.ccsd.total` for CCSD and `results.cc.triples.total` for CCSD(T).**

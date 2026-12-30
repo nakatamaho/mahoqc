@@ -1,6 +1,6 @@
 # Installation
 
-Verified at M9
+Verified at M10
 
 This page tells you how to build the MahoQC executables, which scalar types a
 build provides, and how to run the tests. The authoritative statements are in
@@ -198,11 +198,11 @@ run directly, without CTest. `--enabled-types` restricts the scalar types;
 executable directory:
 
 ```bash
-python3 tools/run-regression.py --milestone M9 --enabled-types binary64 --bin-dir build/release/bin
+python3 tools/run-regression.py --milestone M10 --enabled-types binary64 --bin-dir build/release/bin
 python3 tools/run-regression.py --case cc-li-rohf-binary128 --scalar-type binary32 --bin-dir build/release/bin
 ```
 
-The first command includes the [M9 coupled-cluster cases](../../regressions/M000009/README.md)
+The first command includes the [M10 cases](../../regressions/M000010/README.md)
 and all earlier milestones that list binary64. The
 external comparisons ([CI](../verification/ci.md#external-ci),
 [density matrices](../verification/rdm.md#external-rdm),

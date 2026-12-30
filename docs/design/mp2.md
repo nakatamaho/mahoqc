@@ -492,7 +492,7 @@ Gradients, densities and natural orbitals belong to M10.
 <a id="rohf-branch"></a>
 ## ROHF branch (M10, part A0)
 
-Proposed on 2026-12-26, reviewed and judged by AI agents, acceptance by the owner open. Both steps are implemented (2026-12-27; results of [step 1](../verification/mp2.md#rohf-step-1-results) and [step 2](../verification/mp2.md#rohf-step-2-results)). Mathematics: [`MP2-EQ-009`](../formulation/mp2/mp2.md#mp2-eq-009)–[`MP2-EQ-014`](../formulation/mp2/mp2.md#mp2-eq-014).
+Proposed on 2026-12-26, reviewed and judged by AI agents, accepted by the owner on 2026-12-30. Both steps are implemented (2026-12-27; results of [step 1](../verification/mp2.md#rohf-step-1-results) and [step 2](../verification/mp2.md#rohf-step-2-results)). Mathematics: [`MP2-EQ-009`](../formulation/mp2/mp2.md#mp2-eq-009)–[`MP2-EQ-014`](../formulation/mp2/mp2.md#mp2-eq-014).
 Scope and sources: [M10 notes](../notes/mp2/m10-mp2-gradients-notes.md#scope). Acceptance: [plan](../verification/mp2.md#rohf-plan). RHF and UHF keep every rule, number and message of the sections above.
 
 **Idea.** The doubles of ROHF are those of UHF with other orbitals and energies. The orbitals, checks and core are those that [`cc::make_reference`](cc.md#reference) already made for ROHF before this part. New are the singles, one sum over a matrix, and the output. The code is therefore made in two steps, each reviewed and committed alone:

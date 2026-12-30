@@ -1,6 +1,6 @@
 # Symmetry
 
-Verified at M9
+Verified at M10
 
 Point-group symmetry (milestone M4) is used by
 [`mahoqc-symmetry`](mahoqc-symmetry.md), which detects the group, projects the

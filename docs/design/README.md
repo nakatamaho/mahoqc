@@ -38,7 +38,7 @@ mathematics in [`../formulation/`](../formulation/README.md).
   `posthf` and `mahoqc-mp2` (M6); its ROHF branch (M10, part A0; implemented).
 - [`mp2-gradients.md`](mp2-gradients.md): common reference, amplitudes, densities, memory plan,
   orbital response, contraction and density matrices for MP2 gradients, `mahoqc-mp2-gradient`, and MP2 in
-  `mahoqc-optimize` and `mahoqc-frequencies` (M10, parts A to E, implemented; gradients accepted by the owner on 2026-12-29, [the rest open](../verification/mp2-gradients.md#owner-acceptance)).
+  `mahoqc-optimize` and `mahoqc-frequencies` (M10, parts A to E, implemented; [accepted by the owner](../verification/mp2-gradients.md#owner-acceptance), closed on 2026-12-30).
 - [`ci.md`](ci.md): determinant CI, the `ci` module, `mahoqc-ci`, full-group
   labels and the integral-file converter `mahoqc-fcidump` (M7, reviewed and
   judged, accepted by the owner on 2026-12-23).

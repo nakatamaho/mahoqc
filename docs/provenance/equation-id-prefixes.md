@@ -33,10 +33,10 @@ equation numbers. The prefix meanings are centrally defined here.
 | `DET` | Determinants and spin strings: phases, matrix elements, Hamiltonian action, diagonal, Abelian blocking (M7) |
 | `SPN` | Many-electron spin in a determinant basis: spin operators, spin completeness, multiplet counts, spin projector (M7) |
 | `DAV` | Subspace (Davidson-type) eigensolver: Ritz pairs, residual bounds, preconditioned correction, spin-averaged diagonal (M7) |
-| `MPG` | Densities and density matrices of the second-order Møller–Plesset energy and what its derivatives take from the amplitudes (M10, proposed) |
-| `RSP` | Response of the orbitals to a correlation energy: multipliers, relaxed density, energy-weighted density, their contraction with derivative integrals; independent of the method (M10, proposed) |
-| `PTH` | Correlated energies and gradients of separate calculations along a path of geometries: exchange of frozen and active orbitals, errors that the tests of M5 cover (M10, proposed) |
-| `MNR` | Linear solver for symmetric systems by minimum residuals; general numerical mathematics, like `DAV` (M10, proposed) |
+| `MPG` | Densities and density matrices of the second-order Møller–Plesset energy and what its derivatives take from the amplitudes (M10) |
+| `RSP` | Response of the orbitals to a correlation energy: multipliers, relaxed density, energy-weighted density, their contraction with derivative integrals; independent of the method (M10) |
+| `PTH` | Correlated energies and gradients of separate calculations along a path of geometries: exchange of frozen and active orbitals, errors that the tests of M5 cover (M10) |
+| `MNR` | Linear solver for symmetric systems by minimum residuals; general numerical mathematics, like `DAV` (M10) |
 | `CC` | Coupled cluster: CCSD energy and residuals, dressing, spin blocks, closed shell, triples correction, reference orbitals for them (M9) |
 
 `MP2` is introduced for M6 (2026-12-17, proposed); see the

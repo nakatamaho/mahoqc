@@ -1,6 +1,6 @@
 # `mahoqc-ci`
 
-Verified at M9
+Verified at M10
 
 Run `mahoqc-ci input.json > result.json` or use `-` for stdin. Start with a
 [restricted SCF input](mahoqc-scf.md#input) and add `"ci":{"method":"fci"}`

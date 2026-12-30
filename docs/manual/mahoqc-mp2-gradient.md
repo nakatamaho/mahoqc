@@ -1,10 +1,10 @@
 # `mahoqc-mp2-gradient`
 
-Verified at M9
+Verified at M10
 
 Run an RHF, UHF or ROHF calculation, add the second-order energy of [`mahoqc-mp2`](mahoqc-mp2.md), and give the analytic nuclear gradient of the sum and its one- and two-particle density matrices, all at one geometry.
 
-**Status.** The program was written in M10 part D by an AI agent (2026-12-29). Its numbers were tested against exact reference values, against differences of energies with 512 bits and, the gradients, [against another program](#compared-with). The owner [accepted the gradients](../verification/mp2-gradients.md#part-d-acceptance) of RHF, UHF and ROHF on 2026-12-29; the density matrices are **not accepted yet**. This page belongs to M10, which is not closed; the line above names the last closed milestone.
+**Status.** The program was written in M10 part D by an AI agent (2026-12-29). Its numbers were tested against exact reference values, against differences of energies with 512 bits and, the gradients, [against another program](#compared-with). The owner [accepted the gradients](../verification/mp2-gradients.md#part-d-acceptance) of RHF, UHF and ROHF on 2026-12-29 and the density matrices on 2026-12-30.
 
 - `results.gradient` is the derivative of $E_{\mathrm{HF}}+E^{(2)}$. For ROHF $E^{(2)}$ contains the singles.
 - `results.mp2.total` is the number that `mahoqc-mp2` prints. `results.mp2_gradient.corrected_energy` is the energy that [goes with the gradient](#second-order-gradient). They differ in the last digits.

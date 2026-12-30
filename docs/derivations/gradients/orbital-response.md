@@ -1,6 +1,6 @@
 # From a stationary Lagrangian to the relaxed and the energy-weighted density
 
-M10, part B, RHF and UHF. Independent derivation, proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. The results are in the [formulation](../../formulation/gradients/orbital-response.md). The idea to replace a nonvariational energy by a Lagrangian and to solve one
+M10, part B, RHF and UHF. Independent derivation, proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; accepted by the owner on 2026-12-30. The results are in the [formulation](../../formulation/gradients/orbital-response.md). The idea to replace a nonvariational energy by a Lagrangian and to solve one
 equation for its multipliers is that of the [sources](../../notes/mp2/m10-mp2-gradients-notes.md#gradient-sources); the steps below are worked out from the MahoQC equations and compared with the papers [afterwards](../../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison).
 
 ## Equation index

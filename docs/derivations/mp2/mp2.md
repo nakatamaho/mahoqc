@@ -3,7 +3,7 @@
 M6, independent derivation, accepted by the owner on 2026-12-19. See the [source readings](../../notes/mp2/m6-mp2-notes.md),
 [notation](../../formulation/notation.md#mp2-notation), [normative results](../../formulation/mp2/mp2.md)
 and [checks](../../verification/mp2.md). External equation numbers below are
-not MahoQC identifiers. The [last section](#rohf), on ROHF, belongs to M10 and is proposed.
+not MahoQC identifiers. The [last section](#rohf), on ROHF, belongs to M10.
 
 ## Equation index
 
@@ -338,7 +338,7 @@ size consistency is not a promise for unrelated input counts or SCF roots.
 <a id="rohf"></a>
 ## Second order on an ROHF determinant (M10, part A0)
 
-Proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; acceptance by the owner is open. External equations are compared in the [notes](../../notes/mp2/m10-mp2-gradients-notes.md#rohf-comparison).
+Proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; accepted by the owner on 2026-12-30. External equations are compared in the [notes](../../notes/mp2/m10-mp2-gradients-notes.md#rohf-comparison).
 Here $I,J,K,L$ are occupied, $A,B,C,D$ virtual and $P,Q,R,S$ **general** spin orbitals, as in the coupled-cluster documents.
 
 **MP2-AS-003.** The spin orbitals are real and orthonormal, the reference is one determinant, $\hat H$ is spin-free and contains $E_{\mathrm{nuc}}$. $f$ is built with all

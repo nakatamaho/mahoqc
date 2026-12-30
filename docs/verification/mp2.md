@@ -4,7 +4,7 @@ M6, 2026-12-19. [Part A](#part-a-results), [part B](#part-b-results),
 [part C](#part-c-results), [part D](#part-d-results) and [part E](#part-e)
 results are recorded below. The owner accepted M6 on 2026-12-19. The size of
 an MPFR number was [corrected](#stored-size) on 2026-12-24; that change was
-reviewed and judged on 2026-12-24. The [range rule](#m6-range) changed on 2026-12-27. The [plan for ROHF](#rohf-plan) (M10, part A0) is proposed; [step 1](#rohf-step-1-results) and [step 2](#rohf-step-2-results) have results. The
+reviewed and judged on 2026-12-24. The [range rule](#m6-range) changed on 2026-12-27. The [plan for ROHF](#rohf-plan) (M10, part A0) was accepted by the owner on 2026-12-30; [step 1](#rohf-step-1-results) and [step 2](#rohf-step-2-results) have results. The
 [three policy choices](../notes/mp2/m6-mp2-notes.md#proposals) were approved by the owner on 2026-12-17.
 Use the [derivation](../derivations/mp2/mp2.md), [specification](../formulation/mp2/mp2.md)
 and [parts A–E](../design/mp2.md). Record results and failures separately
@@ -1464,7 +1464,7 @@ The off-species entries never exceed a quarter of their unchanged limit, because
 <a id="rohf-plan"></a>
 ## ROHF energy (M10, part A0): plan (2026-12-26)
 
-Proposed by an AI agent before any production code of this part, reviewed by a second and corrected after a judgement by a third; acceptance by the owner is open. For the [design](../design/mp2.md#rohf-branch) in two steps and [`MP2-EQ-009`](../formulation/mp2/mp2.md#mp2-eq-009)–[`MP2-EQ-014`](../formulation/mp2/mp2.md#mp2-eq-014).
+Proposed by an AI agent before any production code of this part, reviewed by a second and corrected after a judgement by a third; accepted by the owner on 2026-12-30. For the [design](../design/mp2.md#rohf-branch) in two steps and [`MP2-EQ-009`](../formulation/mp2/mp2.md#mp2-eq-009)–[`MP2-EQ-014`](../formulation/mp2/mp2.md#mp2-eq-014).
 All budgets below are fixed now. A result above its budget is a failure to be explained; no budget is widened afterwards. When it was written only the [symbolic program](#rohf-symbolic) existed. Results: [step 1](#rohf-step-1-results), [step 2](#rohf-step-2-results).
 
 ### Three questions
@@ -1620,7 +1620,7 @@ GCC Debug with sanitizers and GCC Release with all types; GCC Debug with sanitiz
 | Provenance | [Derivation map](../provenance/derivation-map.md#mp2-gradients-m10) |
 | Review of the documents | By an AI agent, 2026-12-26; findings judged and applied by another. No human review |
 | Source independence | [Disclosure](../provenance/derivation-map.md#mp2-gradients-m10) of a page that had been read, with the owner decision and the independent check |
-| Acceptance by the owner | Open |
+| Acceptance by the owner | 2026-12-30 |
 
 Step 1 is accepted when its comparison is empty; step 2 when every row above is met or its failure is explained and decided, with manual, schema, harness and provenance in the same commit. ROHF gradients need A0.
 
