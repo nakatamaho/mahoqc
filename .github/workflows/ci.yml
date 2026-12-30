@@ -65,8 +65,9 @@ concurrency:
 # (docs/verification/README.md, "Test run time"). Only the jobs `long` and `long-mpfr`
 # set it. They run by hand and on the weekly schedule, the other jobs by hand and for
 # pull requests; `mplapack`, which `long-mpfr` needs, runs with either. `long-mpfr` has the
-# scalar type mpfr, builds one program and runs the differences of energies of the MP2
-# gradient with 512 bits (M10, part C).
+# scalar type mpfr and runs the long checks of the MP2 gradients (M10): derivatives and
+# differences of energies with 512 bits, and tests with 256 bits whose twins with 512 bits
+# run in full and full-release.
 
 jobs:
   # binary32 and binary64 with GCC, the default configuration.
@@ -322,12 +323,6 @@ jobs:
             --require mp2-densities-oh-binary64
             --require mp2-densities-o2-binary64
             --require mp2-densities-nh2-binary64
-            --require mp2-densities-water-types
-            --require mp2-densities-ammonia-types
-            --require mp2-densities-methane-types
-            --require mp2-densities-oh-types
-            --require mp2-densities-o2-types
-            --require mp2-densities-nh2-types
             --require cc-rohf-mp2-binary32
             --require cc-rohf-mp2-binary64
             --require cc-rohf-mp2-published
@@ -870,24 +865,10 @@ jobs:
           --require mp2-rohf-energies-512
           --require mp2-rohf-limits-256
           --require mp2-rohf-limits-512
-          --require mp2-densities-fixture-256
           --require mp2-densities-fixture-512
-          --require mp2-densities-limits-256
           --require mp2-densities-limits-512
-          --require mp2-pair-density-256
           --require mp2-pair-density-512
-          --require mp2-density-matrices-fixture-256-0
-          --require mp2-density-matrices-fixture-256-1
-          --require mp2-density-matrices-fixture-256-2
-          --require mp2-density-matrices-fixture-256-3
-          --require mp2-density-matrices-fixture-256-4
-          --require mp2-density-matrices-fixture-256-5
-          --require mp2-density-matrices-fixture-256-6
-          --require mp2-density-matrices-fixture-256-7
           --require mp2-density-matrices-checks-256
-          --require mp2-density-matrices-planted-256-0
-          --require mp2-density-matrices-planted-256-1
-          --require mp2-density-matrices-planted-256-2
           --require mp2-density-matrices-fixture-512-0
           --require mp2-density-matrices-fixture-512-1
           --require mp2-density-matrices-fixture-512-2
@@ -920,27 +901,10 @@ jobs:
           --require mp2-densities-oh-mpfr
           --require mp2-densities-o2-mpfr
           --require mp2-densities-nh2-mpfr
-          --require response-fixture-256-0
-          --require response-fixture-256-1
-          --require response-fixture-256-2
-          --require response-fixture-256-3
           --require response-fixture-512-0
           --require response-fixture-512-1
           --require response-fixture-512-2
           --require response-fixture-512-3
-          --require rohf-response-fixture-256-0
-          --require rohf-response-fixture-256-1
-          --require rohf-response-fixture-256-2
-          --require rohf-response-fixture-256-3
-          --require rohf-response-fixture-256-4
-          --require rohf-response-fixture-256-5
-          --require rohf-response-fixture-256-6
-          --require rohf-response-fixture-256-7
-          --require rohf-response-fixture-256-8
-          --require rohf-response-fixture-256-9
-          --require rohf-response-fixture-256-10
-          --require rohf-response-fixture-256-11
-          --require rohf-response-fixture-256-12
           --require rohf-response-fixture-512-0
           --require rohf-response-fixture-512-1
           --require rohf-response-fixture-512-2
@@ -954,11 +918,8 @@ jobs:
           --require rohf-response-fixture-512-10
           --require rohf-response-fixture-512-11
           --require rohf-response-fixture-512-12
-          --require rohf-response-limits-256
           --require rohf-response-limits-512
-          --require response-hf-gradient-256
           --require response-hf-gradient-512
-          --require response-limits-256
           --require response-limits-512
           --require response-order-256
           --require response-water-binary128
@@ -978,18 +939,6 @@ jobs:
           --require rohf-response-oh-off-binary128
           --require rohf-response-ch-on-binary128
           --require rohf-response-ch-off-binary128
-          --require correlated-gradient-fixture-256-0
-          --require correlated-gradient-fixture-256-1
-          --require correlated-gradient-fixture-256-2
-          --require correlated-gradient-fixture-256-3
-          --require correlated-gradient-fixture-256-4
-          --require correlated-gradient-fixture-256-5
-          --require correlated-gradient-fixture-256-6
-          --require correlated-gradient-cartesian-256
-          --require correlated-gradient-spherical-256
-          --require correlated-gradient-reference-256
-          --require correlated-gradient-inputs-256
-          --require correlated-gradient-limits-256
           --require mp2-gradient-limits-256
           --require mp2-gradient-frozen-256
           --require mp2-gradient-symmetry-256
@@ -1187,7 +1136,8 @@ jobs:
   # The gradient of second order against differences of energies with 512 bits, on every molecule
   # of the plan (docs/verification/mp2-gradients.md, "Energy differences"), and its density matrices
   # against derivatives with respect to operators, for the longer cases; Hessian and optimized
-  # geometry with MP2 against energies ("Budgets of part E"). A job of its own, since
+  # geometry with MP2 against energies ("Budgets of part E"). Also the 46 tests with 256 bits that
+  # full and full-release run with 512 bits only ("Time of the tests"). A job of its own, since
   # these tests need MPLAPACK and an optimized build. The tests are independent and run in parallel.
   long-mpfr:
     needs: mplapack
@@ -1243,6 +1193,9 @@ jobs:
       - name: Build
         run: >
           cmake --build build --parallel 4 --target test_mp2_gradient_slopes test_mp2_density_operators
+          test_mp2_densities test_pair_density test_density_matrices
+          test_response test_response_limits test_response_energies test_rohf_response test_rohf_limits
+          test_correlated_gradient test_correlated_kernels
           mahoqc-mp2 mahoqc-mp2-gradient mahoqc-optimize mahoqc-frequencies mahoqc-integrals
       - name: Test
         run: >
@@ -1298,4 +1251,50 @@ jobs:
           --require mp2-path-checks-optimized-nh2
           --require mp2-path-checks-optimized-oh
           --require mp2-path-checks-stencil-acetylene
-          build -L long -R "^mp2-(gradient|density-operator|path-checks)-" -j 4
+          --require mp2-densities-fixture-256
+          --require mp2-densities-limits-256
+          --require mp2-pair-density-256
+          --require mp2-density-matrices-fixture-256-0
+          --require mp2-density-matrices-fixture-256-1
+          --require mp2-density-matrices-fixture-256-2
+          --require mp2-density-matrices-fixture-256-3
+          --require mp2-density-matrices-fixture-256-4
+          --require mp2-density-matrices-fixture-256-5
+          --require mp2-density-matrices-fixture-256-6
+          --require mp2-density-matrices-fixture-256-7
+          --require mp2-density-matrices-planted-256-0
+          --require mp2-density-matrices-planted-256-1
+          --require mp2-density-matrices-planted-256-2
+          --require response-fixture-256-0
+          --require response-fixture-256-1
+          --require response-fixture-256-2
+          --require response-fixture-256-3
+          --require rohf-response-fixture-256-0
+          --require rohf-response-fixture-256-1
+          --require rohf-response-fixture-256-2
+          --require rohf-response-fixture-256-3
+          --require rohf-response-fixture-256-4
+          --require rohf-response-fixture-256-5
+          --require rohf-response-fixture-256-6
+          --require rohf-response-fixture-256-7
+          --require rohf-response-fixture-256-8
+          --require rohf-response-fixture-256-9
+          --require rohf-response-fixture-256-10
+          --require rohf-response-fixture-256-11
+          --require rohf-response-fixture-256-12
+          --require rohf-response-limits-256
+          --require response-hf-gradient-256
+          --require response-limits-256
+          --require correlated-gradient-fixture-256-0
+          --require correlated-gradient-fixture-256-1
+          --require correlated-gradient-fixture-256-2
+          --require correlated-gradient-fixture-256-3
+          --require correlated-gradient-fixture-256-4
+          --require correlated-gradient-fixture-256-5
+          --require correlated-gradient-fixture-256-6
+          --require correlated-gradient-cartesian-256
+          --require correlated-gradient-spherical-256
+          --require correlated-gradient-reference-256
+          --require correlated-gradient-inputs-256
+          --require correlated-gradient-limits-256
+          build -L long -R "^mp2-(gradient|density-operator|path-checks)-|^(mp2|response|rohf-response|correlated)-.*-256" -j 4

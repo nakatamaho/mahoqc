@@ -75,7 +75,7 @@ cmake --build build/release -j4
 | `MAHOQC_BLAS_SERIAL` | `OFF` | Declare a BLAS without thread control serial; `numerics.threads` above 1 is then refused |
 | `MAHOQC_ENABLE_LONG_TESTS` | `OFF` | Register the long checks, CTest label `long` |
 | `MAHOQC_ENABLE_SANITIZERS` | `OFF` | AddressSanitizer and UndefinedBehaviorSanitizer (used by the `dev-sanitizers` preset) |
-| `CMAKE_CXX_FLAGS_RELEASE` | `-O2 -DNDEBUG` | Flags of a Release build. An older build directory (before 2026-12-30) keeps the `-O3` of its cache |
+| `CMAKE_CXX_FLAGS_RELEASE` | `-O2 -DNDEBUG` | Flags of a Release build. Existing build directories retain their cached flags, possibly `-O3` |
 | `MAHOQC_DEBUG_OPTIMIZATION` | `-O1` | Optimization of a build of type Debug, both presets included, or of no type. Set `-O0` to use a debugger |
 | `CMAKE_INSTALL_BINDIR`, `CMAKE_INSTALL_DATADIR` | `bin`, `share` | Must be relative and without `..`; `BUILD_SHARED_LIBS` must stay off. See [isotope lookup](#isotope-data) before nesting directories |
 
@@ -179,11 +179,12 @@ ctest --test-dir build/release -L regression  # the regression suite
 | `expected-error` | Regression cases whose specification is an error document |
 | `samples` | The validation of every sample input (`sample:<sample>`) and the check of the samples directory |
 | `oracle` | Ordinary M4 symmetry, M7 CI, M8 density matrix, M9 coupled-cluster and M10 MP2 gradient oracle tests as well as long integral oracle self-checks |
-| `long` | Checks that take minutes to hours; registered only with `-DMAHOQC_ENABLE_LONG_TESTS=ON` |
+| `long` | Checks that take minutes to hours and, with MPFR, 46 selected tests of the MP2 gradients at 256 bits; registered only with `-DMAHOQC_ENABLE_LONG_TESTS=ON` |
 
 A regression case is registered once per scalar type that the build enables
 and the case lists; the scalar tags are `binary32`, `binary64`, `binary128`
-and `mpfr-256`. The long checks are run with:
+and `mpfr-256`. The long checks of the default types are run with the commands below; those of
+the other types need the options of the [build with four types](#scalar-types-of-a-build) as well.
 
 ```bash
 cmake -S . -B build/long -DMAHOQC_ENABLE_LONG_TESTS=ON -DPython3_EXECUTABLE=/usr/bin/python3

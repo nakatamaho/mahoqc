@@ -35,7 +35,7 @@ module [`optimization.hpp`](../../modules/optimization/include/mahoqc/optimizati
 and the Hartree–Fock adapter
 [`optimization_provider.hpp`](../../modules/scf_gradient/include/mahoqc/scf_gradient/optimization_provider.hpp).
 
-**Status of MP2.** `method.correlation` was written in M10 part E by an AI agent (2026-12-29). The gradients that it uses are [accepted](mahoqc-mp2-gradient.md); acceptance of the optimization itself by the owner is open. Final geometries of small molecules have been compared with [energies of 512 bits and with another program](../verification/mp2-gradients.md#part-e-step-3). M10 is not closed; "Verified at M9" above names the last closed milestone.
+**Status of MP2.** `method.correlation` was written in M10 part E by an AI agent (2026-12-29). The gradients that it uses are [accepted](mahoqc-mp2-gradient.md); acceptance of the optimization itself by the owner is open. Final geometries of small molecules have been compared with [energies of 512 bits](../verification/mp2-gradients.md#part-e-step-3), and the gradients there with another program. M10 is not closed; "Verified at M9" above names the last closed milestone.
 
 <a id="usage"></a>
 ## Usage

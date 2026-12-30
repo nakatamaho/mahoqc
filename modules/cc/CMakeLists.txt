@@ -163,12 +163,13 @@ if(MAHOQC_ENABLE_LONG_TESTS)
 endif()
 
 # The densities of the second-order energy (M10 part A) on the molecules of this module, with
-# the budgets and the comparison with the builder of the tests of posthf.
+# the budgets and the comparison with the builder of the tests of posthf. Its mode `types`, a
+# measurement, is run by hand.
 add_executable(test_mp2_density_molecules tests/test_mp2_densities.cpp)
 target_include_directories(test_mp2_density_molecules PRIVATE ${CMAKE_SOURCE_DIR}/modules/posthf/tests)
 target_link_libraries(test_mp2_density_molecules PRIVATE mahoqc::cc mahoqc::posthf mahoqc::integrals
     mahoqc::symmetry mahoqc_warnings)
-foreach(mode IN LISTS rohf_mp2_modes ITEMS types)
+foreach(mode IN LISTS rohf_mp2_modes)
     foreach(molecule IN ITEMS water ammonia methane oh o2 nh2)
         add_test(NAME mp2-densities-${molecule}-${mode} COMMAND test_mp2_density_molecules
             ${CMAKE_BINARY_DIR}/${MAHOQC_BASIS_DATA_INSTALL_DIRECTORY} ${mode} ${molecule})
