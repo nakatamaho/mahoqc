@@ -107,7 +107,7 @@ Version 3, `provenance.program` = `mahoqc-mp2-gradient`. `results` has the [SCF 
 | `density.species_defect` | Largest elements between inequivalent species of $D^{(0)}$, $D$ (`unrelaxed`, `relaxed`, dimensionless) and of the energy-weighted matrix (`energy_weighted`, hartree). Null with symmetry off |
 | `density.order_two` | Null with `max_order` 1; otherwise for `unrelaxed` and `relaxed` the `energy` formed from the matrices and its `target`, hartree, and the `whole_trace` $\sum_{PR}\Gamma^{PR}_{PR}$, dimensionless |
 | `density.checks` | [One record for each comparison](#checks): `check`, `matrix`, `spin`, `removed_spin`, `part`, `value`, `limit`. Both numbers are in hartree for `theta_trace`, `energy_one` and `energy_two` and dimensionless otherwise. What does not apply is null |
-| `density.side_cars` | The descriptions of the [files](#files) by their names in `write` |
+| `density.side_cars` | The descriptions of the [files](#files) by their names in `write`; `relaxed_ao` is an object with the descriptions `total` and, for UHF and ROHF, `alpha` and `beta` |
 | `memory` | `phases`: `energy`, `densities`, `contraction`, `order_two`, each with `minimum_bytes` and `planned_bytes`; `peak_payload_bytes`, the largest planned number |
 
 `thresholds` adds to those of `mahoqc-mp2`: `gradient_symmetry`, the [gate of the covariance](#covariance-gate) of `gradient`, hartree/bohr; `mp2_response`, the value in effect, hartree; `mp2_response_resolution`, dimensionless; `mp2_density`, the limits of `checks` in the same order with their names and units.
@@ -126,7 +126,7 @@ Only on request, and always as files, whatever `output.inline_limit` says. All c
 | `two_particle_unrelaxed`, `two_particle_relaxed` | `mp2_rdm2_unrelaxed`, `mp2_rdm2_relaxed` | $\Gamma$, packed, order 2. The size grows with the fourth power of the orbitals: 73 MiB in binary64 for 60 |
 
 No final name is touched before every check of the run has passed and every density file is complete. A failure before that leaves files of an earlier run as they were.
-Then the density files get their names one after the other, and after them the copy of the guess and the files of the SCF are written. **Any failure from the first rename on** leaves the files that already have their names, although the run ends in an error: up to all density files if a file of the SCF cannot be written. Each of them is complete, but they do not belong to a successful run and can stand beside files of an earlier one. Use files of a successful output alone; it has their checksums.
+Then the density files get their names in the order of the table, and after them the copies of the guess of a restart and the files of the SCF are written one by one ([order for all programs](outputs.md#publication-order)). **Any failure after the first final name** leaves the files that already have theirs, although the run ends in an error. This holds without density files too: with an empty `write` the copy of the guess or the coefficients can stay. Each file is complete, but they do not belong to a successful run and can stand beside files of an earlier one. Use files of a successful output alone; it has their checksums.
 
 <a id="reading-the-files"></a>
 ### Reading the files
@@ -179,7 +179,7 @@ print("excitation", triangle(two, first, 0 + n * 0, 1 + n * 1))
 ```
 
 It prints 0.994730405106194, 0.5840136111333183, 0.0 and -0.07259197540917275. The last number is $\Gamma^{0\alpha,0\beta}_{1\alpha,1\beta}$, the only double amplitude $t=(01|01)/(2\epsilon_0-2\epsilon_1)$ of H2 in this basis, and the first one is $1-t^2$.
-Total and spin density are the sum and the difference of the two spins; `relaxed_ao` holds the same numbers ready made. For UHF orbital $p$ is another function in each spin: take alpha indices with `coefficients_alpha` and beta indices with `coefficients_beta`, also in $\Gamma^{\alpha\beta}$.
+Total and spin density are the sum and the difference of the two spins; the files of `relaxed_ao` hold the total and, for UHF and ROHF, the density of each spin ready made, but not the spin density. For UHF orbital $p$ is another function in each spin: take alpha indices with `coefficients_alpha` and beta indices with `coefficients_beta`, also in $\Gamma^{\alpha\beta}$.
 For `binary128` a reader of that encoding is needed, for `mpfr` the files are text.
 
 <a id="warnings-errors-and-exit-status"></a>
@@ -194,7 +194,7 @@ For `binary128` a reader of that encoding is needed, for `mpfr` the files are te
 
 Occupations outside the range of a state give no warning.
 
-Exit 0 on success, 1 on [error](outputs.md#error-documents), without results. An error leaves no new file, unless it comes [after the first density file has its name](#files). Errors come in this order; those of the SCF, of `mahoqc-mp2` and of `mahoqc-scf-gradient` keep their texts.
+Exit 0 on success, 1 on [error](outputs.md#error-documents), without results. An error leaves no new file, unless it comes [after the first file has its final name](#files), be it a density file, a copy of the guess or a file of the SCF. Errors come in this order; those of the SCF, of `mahoqc-mp2` and of `mahoqc-scf-gradient` keep their texts.
 
 | Condition | Kind | Location |
 | --- | --- | --- |

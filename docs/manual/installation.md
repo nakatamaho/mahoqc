@@ -75,6 +75,8 @@ cmake --build build/release -j4
 | `MAHOQC_BLAS_SERIAL` | `OFF` | Declare a BLAS without thread control serial; `numerics.threads` above 1 is then refused |
 | `MAHOQC_ENABLE_LONG_TESTS` | `OFF` | Register the long checks, CTest label `long` |
 | `MAHOQC_ENABLE_SANITIZERS` | `OFF` | AddressSanitizer and UndefinedBehaviorSanitizer (used by the `dev-sanitizers` preset) |
+| `CMAKE_CXX_FLAGS_RELEASE` | `-O2 -DNDEBUG` | Flags of a Release build. An older build directory (before 2026-12-30) keeps the `-O3` of its cache |
+| `MAHOQC_DEBUG_OPTIMIZATION` | `-O1` | Optimization of a build of type Debug, both presets included, or of no type. Set `-O0` to use a debugger |
 | `CMAKE_INSTALL_BINDIR`, `CMAKE_INSTALL_DATADIR` | `bin`, `share` | Must be relative and without `..`; `BUILD_SHARED_LIBS` must stay off. See [isotope lookup](#isotope-data) before nesting directories |
 
 <a id="scalar-types-of-a-build"></a>
@@ -168,15 +170,15 @@ ctest --test-dir build/release -L regression  # the regression suite
 
 | Label | Selects |
 | --- | --- |
-| `M0` … `M9` | The tests of one milestone (module tests, symbolic verification, regression cases, samples) |
-| `core`, `linalg`, `io`, `system`, `basis`, `integrals`, `scf`, `symmetry`, `scf_gradient`, `optimization`, `frequencies`, `posthf`, `ci`, `rdm`, `cc` | The tests of one module (`optimization` also labels the tests of `mahoqc-optimize`) |
-| `apps` | The test of `--version` for every executable, and a test of the SCF symmetry handover that the programs with an SCF share |
+| `M0` … `M10` | The tests of one milestone (module tests, symbolic verification, regression cases, samples) |
+| `core`, `linalg`, `io`, `system`, `basis`, `integrals`, `scf`, `symmetry`, `scf_gradient`, `response_gradient`, `optimization`, `frequencies`, `posthf`, `ci`, `rdm`, `cc` | The tests of one module (`optimization` also labels the tests of `mahoqc-optimize`) |
+| `apps` | The test of `--version` for every executable, a test of the SCF symmetry handover that the programs with an SCF share, and the tests of the MP2 gradients in `mahoqc-mp2-gradient`, `mahoqc-optimize` and `mahoqc-frequencies` |
 | `symbolic` | The symbolic verification of the derivations ([`tools/symbolic/`](../../tools/symbolic/verify_system.py)) |
 | `regression` | The regression cases (`regression:<case>:<scalar tag>`) and the check of their files |
 | `fast`, `slow` | The speed class of a regression case: `slow` runs longer than 10 s of CPU time in a Release build |
 | `expected-error` | Regression cases whose specification is an error document |
 | `samples` | The validation of every sample input (`sample:<sample>`) and the check of the samples directory |
-| `oracle` | Ordinary M4 symmetry, M7 CI, M8 density matrix and M9 coupled-cluster oracle tests as well as long integral oracle self-checks |
+| `oracle` | Ordinary M4 symmetry, M7 CI, M8 density matrix, M9 coupled-cluster and M10 MP2 gradient oracle tests as well as long integral oracle self-checks |
 | `long` | Checks that take minutes to hours; registered only with `-DMAHOQC_ENABLE_LONG_TESTS=ON` |
 
 A regression case is registered once per scalar type that the build enables

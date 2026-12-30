@@ -2,12 +2,6 @@
 
 Verified at M9
 
-The judge's option A supersedes the owner's option D
-of 2026-12-14 ([C19](../design/gradients.md#c19)). The experimental step-span
-warning missed the [soft spring](#limits-per-scalar-type): a mixed step can
-complete the span without establishing accurate soft curvature. The four
-convergence tests still apply, including at the starting geometry.
-
 `mahoqc-optimize` finds a stationary point of the Hartree–Fock energy with
 respect to the nuclear positions, or since M10 of the second-order energy
 [`method.correlation`](#optimization-with-mp2) `"mp2"`. It runs the calculation of
@@ -17,7 +11,8 @@ of [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md), with MP2 that of
 [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md), and then moves the nuclei
 by a quasi-Newton (BFGS) method with a trust region in Cartesian coordinates,
 one SCF and one gradient per step, until the largest and RMS force and
-displacement are at or below their thresholds. It is the executable of the
+displacement are at or below their thresholds. [Convergence is not a bound on
+the error of the geometry](#limits-per-scalar-type). It is the executable of the
 `optimization` module, added in milestone M5 (part C). Internal coordinates,
 constraints and transition-state searches are not available; harmonic
 frequencies for checking a minimum are available separately with
@@ -455,7 +450,9 @@ stability was not tested`. `mahoqc-scf` and `mahoqc-scf-gradient` refuse an
 **predicted next step** can leave a large displacement if the model curvature
 is poor. In the synthetic triangle with a $10^{-3}$ hartree/bohr² spring
 between atoms 0 and 2, binary32 defaults stop after 7 evaluations with about
-**0.52 bohr absolute bond-length error**. To check sensitivity, reoptimize
+**0.52 bohr absolute bond-length error**. The convergence tests apply at the
+starting geometry too, and no warning is given, since steps can span all
+directions without establishing accurate soft curvature ([C19](../design/gradients.md#c19)). To check sensitivity, reoptimize
 [from the final geometry with a fresh prefix and compatible guess](#guess-and-restart).
 Use tighter attainable force and displacement thresholds
 (keep both force thresholds at or above `orbital_gradient`, with MP2 the

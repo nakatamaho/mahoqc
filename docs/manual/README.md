@@ -179,7 +179,7 @@ when a page does not record the milestone of its last verification
 Done in [`ROADMAP.md`](../../ROADMAP.md); or when a linked equation, sample,
 regression case or source no longer exists. It runs with the other repository checks in
 [`tools/check-repository-policy.sh`](../../tools/check-repository-policy.sh)
-(CTest `repository-policy`, required by every CI job); its own tests are
+(CTest `repository-policy`, required by every CI job that runs tests except the two long ones); its own tests are
 [`tests/test_check_manual.py`](../../tests/test_check_manual.py)
 (CTest `manual-checker-tests`).
 

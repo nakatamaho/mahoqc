@@ -135,7 +135,7 @@ Exit 0 on success, 1 on [error](outputs.md#error-documents). The
 still apply. RHF and UHF have no new warnings. ROHF has two, always and with symmetry on or off:
 
 - "spin_squared is that of the reference determinant; the first-order wave function is in general not a spin eigenfunction";
-- "stability of the ROHF solution was not tested". With symmetry on the SCF adds its own warning about constrained solutions.
+- "stability of the ROHF solution was not tested". With symmetry on and a working group other than `C1` the SCF adds its own warning about constrained solutions.
 
 Common envelope validation rejects
 a non-object `mp2` as `invalid_input` at `mp2` before method selection.
@@ -220,7 +220,7 @@ All-electron energies do not depend on this order.
 - The correlation energy of the first CCSD iteration of `mahoqc-cc` (second row of its history) is in general **not** this energy: it also contains products of singles ([`MP2-EQ-119`](../derivations/mp2/mp2.md#mp2-eq-119)). Without singles the two agree.
 - The memory plan is that of UHF with the same functions, species, core and limit. ROHF saves nothing.
 
-**State and stability.** Automatic filling can end in another state than the wanted one; then give `symmetry.occupations`. For NH2 in the [sample](../../samples/M000010/mp2-nh2-rohf/README.md) it ends in ${}^2A_1$ and not in the ground state ${}^2B_1$. Check the Hartree–Fock energy.
+**State and stability.** Automatic filling can end in another state than the wanted one; then give `symmetry.occupations`. The [NH2 sample](../../samples/M000010/mp2-nh2-rohf/README.md) does so and gets the ground state ${}^2B_1$; without its `symmetry.occupations` the run ends in ${}^2A_1$. Check the Hartree–Fock energy.
 Neither the stability of the solution nor spin purity of the correlated function is certified. An open gap and a converged run do not show stability.
 
 ### Derivation

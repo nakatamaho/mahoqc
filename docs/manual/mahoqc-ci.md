@@ -256,7 +256,7 @@ and 0.02540959049254795.
 **Publication.** All files are first written under temporary names; final names appear only after every root and
 pair has passed. A failure before that leaves no file and keeps earlier files of the same names. Renaming is safe **for each
 file, not for the set**: if a rename fails, the earlier ones stay. Order: roots by number and order, packed before
-spin-summed, then pairs, then integral and HF files. Use a file only with an output document of `status` `success` and
+spin-summed, then pairs, then the integral files, the copy of the guess of a restart and the HF files ([all programs](outputs.md#publication-order)). Use a file only with an output document of `status` `success` and
 check its `sha256`.
 
 <a id="density-cost"></a>
