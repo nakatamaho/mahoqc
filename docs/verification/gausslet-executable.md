@@ -165,6 +165,8 @@ Mutations of the correction: 5 of 5 found (distance of the plan in both places o
 
 *Corrected after the first CI run*, 2026-12-30: S8 in binary32 did not converge there. Its energy is 342 hartree, and the default threshold of $2.5\cdot10^{-3}$ is about 80 spacings of the type at this value: three of five OpenBLAS kernels stop with `not_converged`, as they should, two reach $7\cdot10^{-4}$. The test now asks for 0.1 hartree in binary32; every kernel has 0.013 after the sixth update. The program is unchanged.
 
+*Corrected during G5*, 2026-12-30: the direct calls of [`test_output.cpp`](../../apps/gausslet_scf/tests/test_output.cpp) took the number of BLAS threads from the environment, the program takes one. With more threads the bits differ, and S2 and S4 in binary32 and binary64 failed in a CI run of G5. The test program sets one thread now ([record](gausslet-mp2.md#thread-correction)). A fault of the test since this part; no computed number was wrong, and the program is unchanged.
+
 **Not covered.** Full systems beyond the samples, and their exports ([part C](#part-c-record)); a warning on the levels from a real run; a hostile environment for this program, whose reading of numbers and context is that of the others; other processors.
 
 <a id="part-c-method"></a>

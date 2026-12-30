@@ -4,9 +4,9 @@ Verified at M10
 
 Compute the closed-shell second-order (MP2) energy in the basis of [gausslets](mahoqc-gausslet-scf.md#gausslet-hartree-fock) of a run of `mahoqc-gausslet-scf`, for the **whole** basis and without a list of its virtual orbitals, and write an [active space](#active-space) of natural orbitals with its integrals for later methods.
 
-**Status.** Written in G5 part C of the [gausslet line](../../ROADMAP.md#gausslet-line) by an AI agent (2026-12-30), reviewed once by AI, corrected and accepted by the owner the same day. The line above names the last closed milestone of the main line, as on all pages; the last closed milestone of the gausslet line is G4, and this page belongs to G5, which is in progress.
+**Status.** Written in G5 part C of the [gausslet line](../../ROADMAP.md#gausslet-line) by an AI agent (2026-12-30), reviewed once by AI, corrected and accepted by the owner the same day. The line above names the last closed milestone of the main line, as on all pages; the last closed milestone of the gausslet line is G4, and this page belongs to G5, which is in progress. The measured errors were added in part D the same day.
 
-**The errors of these energies have not been measured yet.** For He, H2, Be and LiH this is [planned](../verification/gausslet-mp2.md#long) as the next part of G5. Until then nothing here says how far an energy is from the limit of a complete basis.
+**The errors of these energies are [measured for four systems only](#measured-errors)**, He, H2, Be and LiH, each with one set of [settings](#measured-settings). For any other system, distance or setting nothing here says how far an energy is from the limit of a complete basis, and the program does not tell you.
 
 ## Usage
 
@@ -83,6 +83,20 @@ The echo `input` has every default filled in; without `active` it has no such me
 <a id="choice-of-functions"></a>
 **How to choose the functions.** They are Gaussians times solid harmonics around nuclei, taken at the sites of the grid. They only begin the calculation: the [step](#one-step) reaches the whole basis, and richer functions usually make the step, its uncertainty and what it leaves smaller. For each $\ell$ take a series of exponents, each about 2.5 to 3 times the one before, from the size of the outermost orbital to that of the innermost correlated one, and $\ell$ up to 3. Exponents much steeper than the grid resolves add nothing. Then read `step.left.magnitude`: if it is too large for your purpose, or the [warning](#warnings-errors-and-exit-status) comes, add functions. This is advice from trials of the development, not a measured recipe.
 
+<a id="measured-settings"></a>
+**Settings that were measured**, for these four only. They are the ones to use for these systems, and a starting point and no recommendation for others.
+
+- *Reference:* the [settings of `mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md#choice-of-the-model) with `strength` 0.28, `gausslet_residual` `1e-7`, and as exponents of `start` He 2, 1; H2 1 at each nucleus; Be 4, 2, 1; LiH 3, 1 at Li and 1 at H. Point nuclei on the axis $z$, no frozen core, `binary64`.
+- *Step:* the defaults, `random_vectors` 128, `second_step_vectors` 8, `seed` 1.
+- *Functions:* for each nucleus and each $\ell$ from 0 to the largest one the exponents $a\,(1+\ell/2)\,b^k$ with $k=0,1,\dots$, $K-\lfloor\ell/2\rfloor$ of them but at least three, rounded to five digits:
+
+| System | Largest $\ell$ | $a$, $b$, $K$ | Functions given | `space` |
+| --- | --- | --- | --- | --- |
+| He | 5 | 0.15, 2.6, 6 | 164 | 160 |
+| H2, 1.4 bohr | 4 | 0.06, 2.6, 6 | 240 | 200 |
+| Be | 5 | 0.05, 2.7, 9 | 272 | 220 |
+| LiH, 3.015 bohr | 4 | Li 0.04, 2.7, 9; H 0.06, 2.6, 6 | 315 | 250 |
+
 <a id="output"></a>
 ## Output
 
@@ -138,8 +152,16 @@ Exit 0 on success, 1 on [error](outputs.md#error-documents), without results. Th
 - Closed shells, energies only. No open shells, gradients, densities or coupled cluster.
 - *The reference* is taken as it is. The program tests that orbitals, operators and record belong together, not that the solution is the lowest one. An empty level below the occupied ones is found only if the functions or the random vectors see it.
 - *Nuclei.* As for the reference: any charge runs.
-- <a id="times"></a>*Time.* The step takes most of it: for each vector about $n(n_\tau+1)+n^3$ applications of the interaction with $n$ occupied orbitals and 7 to 11 terms $n_\tau$, and for each vector of the second step some twenty times more. The samples take seconds. A test program with the same library took 27 minutes on one thread for LiH with 127756 functions, 250 kept ones and the default numbers of vectors ([record](../verification/gausslet-mp2.md#part-b-lih)); this program was not run at that size yet.
-- <a id="memory"></a>*Planned bytes* count the vectors, matrices and integrals at the moment with the most of them, before anything is applied. With `occupation` all kept functions are counted, since the number is not known yet. The integrals of $m$ occupied and active orbitals are about $m^4/8$ numbers: 0.11 GB in `binary64` for 102, 4.1 GB for 252. *Not contained:* reading the reference, the program and the libraries.
+- <a id="times"></a>*Time.* The step takes most of it: for each vector about $n(n_\tau+1)+n^3$ applications of the interaction with $n$ occupied orbitals and 7 to 11 terms $n_\tau$, and for each vector of the second step some twenty times more. The samples take seconds. Whole runs with the [measured settings](#measured-settings), one thread each, beside other work on a shared computer (AMD Ryzen Threadripper 3970X), without the [run of the reference](mahoqc-gausslet-scf.md#times), which adds two minutes at most:
+
+| System | Functions of the basis | Given, kept | Time | Memory of the process | Planned bytes |
+| --- | --- | --- | --- | --- | --- |
+| He | 50653 | 164, 160 | 3.4 min | 266 MiB | 260 MiB |
+| H2 | 71874 | 240, 200 | 4.8 min | 514 MiB | 509 MiB |
+| Be | 79507 | 272, 220 | 16.4 min | 621 MiB | 621 MiB |
+| LiH | 127756 | 315, 250 | 28.4 min | 1147 MiB | 1152 MiB |
+
+- <a id="memory"></a>*Planned bytes* count the vectors, matrices and integrals at the moment with the most of them, before anything is applied. With `occupation` all kept functions are counted, since the number is not known yet. The integrals of $m$ occupied and active orbitals are about $m^4/8$ numbers: 0.11 GB in `binary64` for 102, 4.1 GB for 252. The default limit admits the four runs above. *Not contained:* reading the reference, the program and the libraries.
 
 <a id="gausslet-mp2"></a>
 ## Second-order energy with gausslets
@@ -153,12 +175,30 @@ Exit 0 on success, 1 on [error](outputs.md#error-documents), without results. Th
 
 **The energy is therefore a random number.** `standard_deviation` is an estimate, from the scatter of the vectors, of the standard deviation of their mean. It is no bound: results of other seeds scatter, and two of them often differ by more than one deviation. It falls as the inverse root of `random_vectors` on average, not in each run. With all empty levels above the occupied ones the energy with the exact traces lies above that of the whole basis; a single result can lie below by its random error. The deviation holds for the length that was found with 16 vectors of its own and does not contain how this length varies. To see how results scatter, run with several values of `seed`. Choose the seed before the run and not by the result.
 
-**What the step leaves.** A second step from other vectors shows a part of the rest. In [trials](../notes/gausslet/g5-gausslet-mp2-notes.md#second-pilot) of the development this was 94 to 99 % in usable spaces and 85 % in a very poor one, and 77 to 98 % in the poor spaces of the [small tests](../verification/gausslet-mp2.md#part-b-record); for full systems it is still to be tested. `left.magnitude` is $1.5(\mathcal L+3\hat\sigma)$ from its `lowering` $\mathcal L$ and its deviation $\hat\sigma$. This is an estimate and no bound. It is not subtracted from the energy.
+**What the step leaves.** A second step from other vectors shows a part of the rest. In [trials](../notes/gausslet/g5-gausslet-mp2-notes.md#second-pilot) of the development this was 94 to 99 % in usable spaces and 85 % in a very poor one, and 77 to 98 % in the poor spaces of the [small tests](../verification/gausslet-mp2.md#part-b-record). With the measured functions and exact traces it was 95 % for LiH and 97 % for Be, on a coarser grid (`strength` 0.5); at 0.28 this was not tested. `left.magnitude` is $1.5(\mathcal L+3\hat\sigma)$ from its `lowering` $\mathcal L$ and its deviation $\hat\sigma$. This is an estimate and no bound. It is not subtracted from the energy.
 
 <a id="whole-empty-space"></a>
 **The whole empty space.** If the functions span all empty orbitals of a small basis and `space` removes none of them, nothing is left for a step: `kind` is `space` and the energy is that of the whole basis up to rounding.
 
-**What no number shows.** The errors named in `not_estimated`. The basis has no functions for the cusp where two electrons meet, and second-order energies converge more slowly with the basis than Hartree–Fock energies. The shares of the error on the page of [`mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md#errors-of-the-energy) belong to Hartree–Fock and say nothing here; those for the second-order energy are not measured yet.
+**What no number shows.** The errors named in `not_estimated`. The basis has no functions for the cusp where two electrons meet, and second-order energies converge more slowly with the basis than Hartree–Fock energies. The shares of the error on the page of [`mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md#errors-of-the-energy) belong to Hartree–Fock and say nothing here; the second-order energy has its own.
+
+<a id="measured-errors"></a>
+**Measured errors**, for these four only, with the [settings above](#measured-settings), in $10^{-3}$ hartree ([record](../verification/gausslet-mp2.md#part-d-results)):
+
+| $10^{-3}$ hartree | He | H2, 1.4 bohr | Be | LiH, 3.015 bohr |
+| --- | --- | --- | --- | --- |
+| Correlation energy; its standard deviation | −37.3517; 0.0035 | −34.2355; 0.0054 | −76.3062; 0.0095 | −72.8520; 0.0075 |
+| Above the reference | 0.026 | 0.013 | 0.052 | 0.045 |
+| *Basis and box*, with its uncertainties | 0.104 | 0.077 | 0.247 | 0.171 |
+| *Diagonal rule* | 0.058 | 0.038 | 0.122 | 0.082 |
+| *Rest*: random error, step, Gaussian sum | 0.011 | 0.018 | 0.034 | 0.027 |
+
+- *Above the reference:* the energy less a [limit from own programs](../verification/gausslet-mp2.md#reference-rules) without gausslets. No published limit was compared.
+- *Basis and box* is this difference **plus** its uncertainties, since errors of opposite sign could hide each other: the row *Diagonal rule*, three standard deviations, `step.left.magnitude`, the uncertainty of the reference, and the changes with a larger box (`gausslet.box.margin` 20) and with a finer grid far from all nuclei (`gausslet.spacing` 3). Do not add the three rows. Limits set before the measurement: 0.4, 0.4 and 0.2; all are met.
+- *Diagonal rule* is an estimate from above: its size on a coarser grid (`strength` 0.5) plus the change between the two finer auxiliary bases of that calculation. That it falls on finer grids was tested for He and Be down to 0.35 and is assumed otherwise.
+- *Rest* is three standard deviations, `step.left.magnitude` and the change with a finer Gaussian sum. For He, H2 and Be the energy of the whole basis was also computed without random numbers and agrees within one standard deviation. **For LiH this was done at `strength` 0.35 only**; at 0.28 what the step leaves is known by its estimate alone.
+
+These numbers are no bounds, and they say nothing about other systems. They have no share for `other_solutions`. The error of the Hartree–Fock energy is [separate](mahoqc-gausslet-scf.md#errors-of-the-energy): `energy.total` lies above the sum of both references by 0.068, 0.030, 0.292 and 0.154 for He, H2, Be and LiH, a reported number without a limit.
 
 **Precision.** In the [cases tested](../verification/gausslet-mp2.md#part-c-record) in `binary64` other roundings changed the energies by at most $4\times10^{-14}$ hartree, far below their random errors of $2\times10^{-4}$ and more; no full system was tested so. In `binary32` it was $5\times10^{-6}$. The wide types are for tests on small bases. In `binary32` the test that the reference belongs together is weak.
 
@@ -172,7 +212,7 @@ Exit 0 on success, 1 on [error](outputs.md#error-documents), without results. Th
 ### Basis
 
 Second-order perturbation theory: [Pople, Binkley and Seeger (1976)](../references/bibliography.md#pople-binkley-seeger-1976), as for [`mahoqc-mp2`](mahoqc-mp2.md#conventional-mp2). Gausslets, map and interaction: the sources of [`mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md#gausslet-hartree-fock), among them [White and Stoudenmire (2019)](../references/bibliography.md#white-stoudenmire-2019), DOI 10.1103/PhysRevB.99.081110. The step in the whole basis, its random traces and the second step are derivations of MahoQC.
-Verification: [energy in the space](../verification/gausslet-mp2.md#part-a-record) against a dense program and `mahoqc-mp2` with the same functions, [step](../verification/gausslet-mp2.md#part-b-record) against exact traces and the whole basis of helium, [program](../verification/gausslet-mp2.md#part-c-record) against the module in every bit.
+Verification: [energy in the space](../verification/gausslet-mp2.md#part-a-record) against a dense program and `mahoqc-mp2` with the same functions, [step](../verification/gausslet-mp2.md#part-b-record) against exact traces and the whole basis of helium, [program](../verification/gausslet-mp2.md#part-c-record) against the module in every bit, [errors for four systems](../verification/gausslet-mp2.md#part-d-results).
 
 <a id="active-space"></a>
 ## Active space

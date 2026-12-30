@@ -80,7 +80,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install BLAS and LAPACK (ILP64), SymPy and mpmath
-        run: sudo apt-get update && sudo apt-get install -y libopenblas64-pthread-dev python3-sympy python3-mpmath
+        run: sudo apt-get update && sudo apt-get install -y libopenblas64-pthread-dev python3-sympy python3-mpmath python3-numpy
       - name: Generate the de_DE.UTF-8 locale
         run: |
           sudo apt-get install -y locales
@@ -718,7 +718,7 @@ jobs:
       - name: Install BLAS and LAPACK (ILP64), GMP, MPFR, MPC, and SymPy
         run: |
           sudo apt-get update
-          sudo apt-get install -y libopenblas64-pthread-dev libgmp-dev libmpfr-dev libmpc-dev python3-sympy python3-mpmath
+          sudo apt-get install -y libopenblas64-pthread-dev libgmp-dev libmpfr-dev libmpc-dev python3-sympy python3-mpmath python3-numpy
       - name: Generate the de_DE.UTF-8 locale
         run: |
           sudo apt-get install -y locales

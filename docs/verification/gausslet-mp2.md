@@ -1,6 +1,6 @@
 # Verification plan of G5: second-order energy with gausslets
 
-2026-12-30, accepted by the owner the same day; reviewed once by AI and corrected. [Part A](#part-a-record) is implemented, reviewed once by AI, corrected and accepted by the owner. [Part B](#part-b-record) is implemented, reviewed once by AI, corrected and accepted by the owner. [Part C](#part-c-record) is implemented, reviewed once by AI, corrected and accepted by the owner, with the plan of the memory for a cut by the occupation and with `other_solutions` in `not_estimated`. AI assistance: Pi, Claude Opus 5.6; reviews by Pi, GPT 6.3 Astra. It follows the [nine decisions](../notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions). [Notes with the pilot](../notes/gausslet/g5-gausslet-mp2-notes.md),
+2026-12-30, accepted by the owner the same day; reviewed once by AI and corrected. [Part A](#part-a-record) is implemented, reviewed once by AI, corrected and accepted by the owner. [Part B](#part-b-record) is implemented, reviewed once by AI, corrected and accepted by the owner. [Part C](#part-c-record) is implemented, reviewed once by AI, corrected and accepted by the owner, with the plan of the memory for a cut by the occupation and with `other_solutions` in `not_estimated`. [Part D](#part-d-record) has its programs, settings and small cases, reviewed once by AI and corrected; its [long runs](#part-d-results) were made once and judged: every row is met. Open for the closure: the [last rows of the criteria](#exit-criteria). AI assistance: Pi, Claude Opus 5.6; reviews by Pi, GPT 6.3 Astra. It follows the [nine decisions](../notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions). [Notes with the pilot](../notes/gausslet/g5-gausslet-mp2-notes.md),
 [formulation](../formulation/gausslet/gausslet-mp2.md),
 [derivations](../derivations/gausslet/gausslet-mp2.md),
 [design](../design/gausslet-mp2.md). The rules of the [gausslet line](../notes/gausslet/g3-gausslet-rhf-notes.md#decisions-qa) for reviews, long runs and mutations hold.
@@ -49,7 +49,7 @@ Default tests at most 15 s, `long` ones as in [G3](gausslet-rhf.md#parts).
 <a id="long"></a>
 ## Measurements on full systems
 
-Settings of the [candidate](gausslet-executable.md#precision-chain): $\gamma_0=0.28$, $f_{\rm c}=1$, $\ell=B=10$, 95 terms, `both`. Binary64. All electrons correlated. Before part D starts a table with exponents, $M_0$, $M$, seed 1, $n_z=128$, $\hat n=8$ and the settings of the variants is written here and not changed afterwards.
+Settings of the [candidate](gausslet-executable.md#precision-chain): $\gamma_0=0.28$, $f_{\rm c}=1$, $\ell=B=10$, 95 terms, `both`. Binary64. All electrons correlated. The table with exponents, $M_0$, $M$, seed, vectors and the settings of the variants is [below](#settings); it was written before part D measured anything and is not changed afterwards.
 
 | Quantity | How | Systems |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ For LiH at 0.28 there is no block calculation: its share of the virtual space is
 | Rest | $3\sigma_z+\Lambda_1+\lvert\delta_\Sigma\rvert$ | 0.2 |
 | Basis and box | $\lvert E^{(2)}_1-E^{(2)}_{\rm ref}\rvert+\Delta_{\rm d}+3\sigma_z+\Lambda_1+u_{\rm ref}+\lvert\delta_B\rvert+\lvert\delta_\ell\rvert$ | 0.4 |
 
-The last row contains the other shares as the **uncertainty** of the difference, because they could hide a larger error of the basis by their sign. It is therefore cautious, and the three rows are not added.
+The last row contains $\Delta_{\rm d}$, $3\sigma_z$ and $\Lambda_1$ of the other shares, but not $\delta_\Sigma$, as the **uncertainty** of the difference, because they could hide a larger error of the basis by their sign. It is therefore cautious, and the three rows are not added.
 
 <a id="reference-rules"></a>
 **References.** *Fixed settings:* atoms $\ell\le30$, two nuclei $L\le26$. *Limit of the tail:* the mean of the values with 2, 3 and 4 terms, all from the last points and again without the very last one. $u_{\rm ref}$ is the sum of: half the range of these six values; the changes for one higher polynomial order, for 1.4 times the elements, for a domain 1.4 times as long, and for a longer domain and finer elements of the potential, each **at the largest $\ell$ or $L$**. Limit 0.01 mEh for atoms, 0.05 for molecules.
@@ -98,6 +98,80 @@ The last row contains the other shares as the **uncertainty** of the difference,
 - Another share failed: it is reported as failed; no limit and no setting is changed for it.
 
 G5 may be closed with such a system if the owner decides so at the closure ([decision 9](../notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions)).
+
+<a id="settings"></a>
+## Settings
+
+Written 2026-12-30, **before any run of the [list](#long-list)** and not changed afterwards. *Not blind:* the settings are those of the [pilot](../notes/gausslet/g5-gausslet-mp2-notes.md#pilot) or near them, and its numbers were known. The same settings stand once in [`measure-gausslet-mp2.py`](../../tools/reference/measure-gausslet-mp2.py), which writes all inputs.
+
+**Systems.** Point nuclei, on the axis $z$, neutral, all electrons correlated. He and Be at the origin; H2 at 0 and 1.4 bohr; LiH with Li at 0 and H at 3.015 bohr, the geometries of [G3](gausslet-rhf.md#references).
+
+**Hartree–Fock**, `mahoqc-gausslet-scf`, binary64: line `w652-1`, core factor 1, outer spacing 10, margin 10 bohr, `both`, 40 bits for the integrals, sum with tolerance $10^{-10}$, range 75 bohr, last node 40000 (95 terms), residual $10^{-7}$ hartree. Starting functions: He 2, 1; H2 1 at each nucleus; Be 4, 2, 1; LiH 3, 1 at Li, 1 at H.
+
+| Name | Change | Strength $\gamma_0$ | Systems |
+| --- | --- | --- | --- |
+| point | – | 0.28, 0.35, 0.5 | the four |
+| fine | – | 0.2 | He, Be |
+| `box` | margin 20 | 0.5 | the four |
+| `sum` | tolerance $10^{-12}$, range 150 bohr, last node 160000 | 0.5 | the four |
+| `outer` | outer spacing 3 | 0.35 | the four |
+
+**Functions and step**, `mahoqc-gausslet-mp2`: seed 1, 128 vectors, 8 for the second step. Exponents $a\,(1+\ell/2)\,b^k$, $0\le k<\max(3,K-\lfloor\ell/2\rfloor)$, rounded to five digits, for each nucleus and $\ell\le\ell_{\max}$:
+
+| System | $\ell_{\max}$ | $a$, $b$, $K$ | $M_0$ | $M$ |
+| --- | --- | --- | --- | --- |
+| He | 5 | 0.15, 2.6, 6 | 164 | 160 |
+| H2 | 4 | 0.06, 2.6, 6 | 240 | 200 |
+| Be | 5 | 0.05, 2.7, 9 | 272 | 220 |
+| LiH | 4 | Li 0.04, 2.7, 9; H 0.06, 2.6, 6 | 315 | 250 |
+
+LiH at 0.35 and the exact remainders of [check 3](#long) at 0.5 have the same functions and $M$.
+
+**Same functions**, `mahoqc-mp2` and `mahoqc-gausslet-mp2` without a step and without a cut: exponents $a\,b^k$, $k<K$, six digits, for $\ell=0,1,2,3$; smallest eigenvalue of the overlap in `mahoqc-mp2` $10^{-7}$:
+
+| System | $(a,b,K)$ | Functions |
+| --- | --- | --- |
+| He | (0.12, 2.4, 11), (0.3, 2.3, 8), (0.6, 2.4, 7), (1, 2.5, 6) | 112 |
+| H2, each nucleus | (0.04, 2.4, 11), (0.1, 2.4, 6), (0.22, 2.4, 5), (0.38, 2.4, 4) | 164 |
+| LiH, Li | (0.025, 2.6, 13), (0.05, 2.5, 9), (0.1, 2.6, 7), (0.17, 2.7, 6) | 117 |
+| LiH, H | (0.04, 2.4, 10), (0.08, 2.5, 5), (0.2, 2.6, 4), (0.35, 2.6, 3) | 66 |
+
+**References**, [`gausslet-mp2-reference.py`](../../tools/reference/gausslet-mp2-reference.py): polynomials of order 10; the ends of the elements grow geometrically from the first one to the extent.
+
+| Calculation | Series | Elements | End of the first one | Extent, bohr |
+| --- | --- | --- | --- | --- |
+| He, partial waves | $\ell=0,\dots,30$ | 30 | $r=0.01$ | 40 |
+| Be, partial waves | $\ell=0,\dots,30$ | 30 | $r=0.005$ | 60 |
+| H2, two nuclei | $L=16,18,\dots,26$ | 9 | $\xi-1=0.05$ | 25 |
+| LiH, two nuclei | the same | 11 | $\xi-1=0.015$ | 28 |
+| He with a charge zero at 1 bohr | the same | 10 | $\xi-1=0.02$ | 25 |
+| Be with a charge zero at 0.5 bohr | the same | 12 | $\xi-1=0.04$ | 40 |
+
+The potential has the elements of the orbitals. For atoms it is exact beyond them; for two nuclei 37 more elements reach to $10^9$ bohr. The four changes of the [rules](#reference-rules), each alone, for He and Be ($\ell\le30$), H2 and LiH ($L=26$): order 11; elements 42, 42, 13 and 16; extent times 1.4 with one more element, so that the elements stay about as fine; for the potential every element halved and a longer domain, for atoms twice the extent, for two nuclei $10^{10}$ bohr with 58 elements.
+
+<a id="readings"></a>
+**Readings where the plan is silent**, fixed at the same time; those on the statistics, on $\Lambda_1$ and its repetition, on the stop rule and on the claims were corrected or added after the [review](#part-d-correction), also before any long run:
+
+- *Statistics.* The rows *rest* and *basis and box* of a system are resolved only if [check 1](#long) is met in **both** parts, the energy and $\sigma_z\le0.02$ mEh; for LiH $\sigma_z$ at 0.28 and at 0.35 and the energy at 0.35. If $\Lambda_1$ has no value, the energy is met inside of $\pm4\sigma_z$ and else unresolved.
+- *Which $\Lambda_1$ belongs to what.* That at 0.28 stands in the shares. Check 1 compares at the strength of the blocks and uses $\Lambda_1$ from there: for LiH that at 0.35, for the others the same number. So LiH has two rows of check 2, each with its own repetition if it needs one, and the [claim](#claim) for the whole basis needs both.
+- *$\Lambda_1$ above its limit but resolved:* the shares are formed with its value, and only the claim changes.
+- *Repetition of check 2:* the judged step stays, with seed 1 and so the same $\theta$. A second run has 40 vectors for the second step, which begin with the eight of the first run; these are taken out of mean and deviation, and $\mathcal L$ and $\hat\sigma$ of the 32 new ones decide. It starts only if $\Lambda_1>0.05$ mEh. If it is needed and missing, the row is unresolved.
+- *Diagonal rule.* "It falls" means $|\Delta E^{(2)}_{\rm d}|$ at 0.35 with the finer basis 0.2 at most that at 0.5 with 0.28, for He and for Be. If not, the assumption is wrong and the share is unresolved for all four.
+- *Tail.* The six limits are formed for each pair and spin; the fits are linear, so their sums are the limits of the total. Without the last point means that this point is not used at all, neither in the fit nor in the sum. The changes of the settings enter with their magnitudes, as changes of the sum up to the largest $\ell$ or $L$.
+- *Gates.* Compared are contributions to the energy, so with the factor 2 of a mixed pair and the factor 3 of T.
+- *Single integrals* of $3^3$ products near the nucleus of He, from the finer sites and by quadrature of [`GPB-EQ-010`](../formulation/gausslet/product-basis.md#gpb-eq-010) on each axis: reported, no limit.
+- *Stop rule.* After a run that took three times its expected time, after a failed check 3, or when the list has taken twice the 65 minutes of the [table](#parts), nothing more is started, also not by another start; what runs is finished. The exact remainders come first in the list for this reason. A run that is expected to take less than 100 seconds is no long run and has five minutes. The time of the whole part is watched by the orchestrating agent.
+- *Claims* name only what is there: the agreement in the same functions only if its row is met, an upper value on average only if check 1 is met. Be has no such row, so without its reference or $\Lambda_1$ nothing beyond the numbers is claimed for it.
+
+<a id="readings-owner"></a>
+**Beyond the accepted plan**, accepted by the owner on 2026-12-30 while the long runs were under way and before any result was judged or shown. No limit, setting or share rule is changed; each reading can only make a result *failed* or *unresolved* that would be met without it, except the last two:
+
+1. Check 1, with the part on $\sigma_z$, decides whether the shares *rest* and *basis and box* are resolved.
+2. Check 2 is judged for LiH at 0.35 too, and the claim for LiH needs both rows.
+3. "It falls" has the stated form for He and Be, and a failure leaves the diagonal share of all four systems unresolved.
+4. The gate for Be compares contributions to the energy, with the factors 2 and 3, and not the pair energies $e^{ij}_\Lambda$ themselves.
+5. The repetition of check 2 keeps the step and does not count the first eight vectors.
+6. Five minutes for short runs in the stop rule.
 
 <a id="parts"></a>
 ## Parts, order and time
@@ -230,7 +304,7 @@ These spaces are poor on purpose; the remainders say nothing about real systems.
 - *Frozen core and turned orbitals* on S8n. *Arrays:* every element on S3, S3w and S8n, so also those with three and four virtual orbitals, before and after the cut; the 66 pairs of S3w before it need a second batch of two potentials; `posthf::mp2` of part A now takes them from the library, on all sets.
 - *Refusals:* occupied orbital above empty levels ($a(z)\le0$), doubled amplitudes, too few or too many vectors, numbers out of range. Planned bytes hold, 32 to 50 % in use for the step. *Not tested:* $\theta\le0$, which a positive $\mathcal P$ hardly allows, and the case that all $\mathcal Dz$ vanish.
 
-**He at $\gamma=0.35$**, 24389 functions, 112 virtual ones, seed 1, 128 vectors (check 1 of the [plan](#long)): $E^{(2)}[X]=-36.53886$, $E^{(2)}_1=-37.32382\pm0.01007$, whole basis by reflections −37.32069. Difference −0.0031 mEh, −0.3 standard deviations: **met**. $\mathcal L=0.00034\pm0.00002$, magnitude 0.0006. 36 s for all vectors. The blocks have no element between them ($2\times10^{-15}$ of the largest), and all their levels are above the occupied one. The test compares with this recorded value where NumPy is missing, as in the image of the CI, and forms it again where it is there.
+**He at $\gamma=0.35$**, 24389 functions, 112 virtual ones, seed 1, 128 vectors (check 1 of the [plan](#long)): $E^{(2)}[X]=-36.53886$, $E^{(2)}_1=-37.32382\pm0.01007$, whole basis by reflections −37.32069. Difference −0.0031 mEh, −0.3 standard deviations: **met**. $\mathcal L=0.00034\pm0.00002$, magnitude 0.0006. 36 s for all vectors. The blocks have no element between them ($2\times10^{-15}$ of the largest), and all their levels are above the occupied one. The test compares with this recorded value where NumPy is missing and forms it again where it is there.
 
 **Cost pilot** for LiH at $\gamma=0.28$, 127756 functions, $M=250$, 11 terms, one thread, shared host: 4.5 s for one vector of the first step, 92 s for one of the second, 75 MB in use beside the space. $16+128+8$ vectors: 23 minutes, estimated from these two; with the space, 4 minutes at most, about 27 against the limit of 45. So the module has no threads.
 
@@ -320,28 +394,194 @@ Also stated since: what the program does if $X$ is the [whole empty space](../de
 
 *Final text*, run by the orchestrating agent: 120 of 120 tests of the program, of `mahoqc-gausslet-scf` and its export up to binary128, of `io`, samples, manual and repository rules in Release; address and undefined-behaviour sanitizers, 72 of 72 in binary32 and 64, no report.
 
-**Not covered.** A full system through the program (part D), so also its real memory there; other processors; $a(z)=0$ for all vectors, for which `kind` would be `space`.
+**Not covered.** A full system through the program, so also its real memory there (since measured in [part D](#part-d-results)); other processors; $a(z)=0$ for all vectors, for which `kind` would be `space`.
+
+<a id="part-d-record"></a>
+## Part D: record
+
+*First stage*, 2026-12-30, implementation by Pi, Claude Opus 5.6: programs, settings and small cases; review by Pi, GPT 6.3 Astra; judgement and [correction](#part-d-correction) by Pi, Claude Opus 5.6. No run of the [list](#long-list) was made before the correction.
+*Second stage*, the same day: the list once, its judgement, and this [record](#part-d-results) by Pi, Claude Opus 5.6.
+
+| File | Content |
+| --- | --- |
+| [`gausslet-mp2-reference.py`](../../tools/reference/gausslet-mp2-reference.py) | [partial waves and two nuclei](../derivations/gausslet/gausslet-mp2.md#gmp-eq-110), one task and one file for each series point or change; NumPy |
+| [`mp2_gausslet_blocks.py`](../../tools/symbolic/mp2_gausslet_blocks.py) | whole basis, complete integrals from finer sites, exact remainder, single integrals; NumPy |
+| [`measure-gausslet-mp2.py`](../../tools/reference/measure-gausslet-mp2.py) | inputs, all runs within a limit of threads and memory, tail, judgement. The judgement reads files only and has exact fractions |
+
+```bash
+python3 tools/reference/measure-gausslet-mp2.py list
+python3 tools/reference/measure-gausslet-mp2.py run --results <folder> --programs <build>/bin
+python3 tools/reference/measure-gausslet-mp2.py judge --results <folder>
+```
+
+The SHA-256 of the three programs and the two computing scripts are taken once at the start of the list. A result belongs to them, to its input and to all files of the results it reads, down to the export; it is reused while these stay. `judge` compares the digests with the present files and refuses others, and a result that does not fit is a missing one. Each record has the time and the measured peak of the memory. The [stop rule](#readings) ends the list with status 3. `--small` tries the whole way with He in coarser bases.
+
+*Blocks.* A block with the same parity on two equal axes is divided once more, by the [exchange of these axes](../derivations/gausslet/gausslet-mp2.md#gmp-eq-107). He at 0.35, H2 and LiH at 0.5 with and without this division agree within $10^{-15}$ hartree.
+
+**Small cases**, mEh. The pilot was a private program of the same model, so this is agreement of two programs and no independent evidence.
+
+| Case | Found | Pilot |
+| --- | --- | --- |
+| Whole basis at 0.5: He; Be; LiH | −37.155061; −75.835997; −72.552716 | the same |
+| Whole basis at 0.35: Be | −76.227307 | the same |
+| Complete integrals: He at 0.5 from 0.35 and from 0.28 | −37.110515; −37.103896 | the same |
+| The same: Be and LiH at 0.5 from 0.35 | −75.717454; −72.491573 | the same |
+| Exact remainder and $\mathcal L$, LiH at 0.5, $M=250$ | 0.00140; 0.00132 | the same |
+| The same, Be at 0.5, $M=100$, 195 given functions | 0.00629; 0.00616 | 0.00629; 0.00617, made again with the sum of the design |
+| Two nuclei: H2, $L=10$; LiH, $L=12$, 16, 20 | −34.198620; −72.363124, −72.675273, −72.784354 | the same within $10^{-6}$ |
+
+- *Against each other:* He with $L\le14$ and the partial waves with $\ell\le10$ differ by 0.0003 after the tail; Be with $L=4,6,8$ and $\ell\le30$ by at most 0.005 for each pair and spin.
+- *Against the program:* $E^{(2)}[X]$ of He at 0.5 with 84 functions cut to 40 is −35.951514 from the blocks and from `mahoqc-gausslet-mp2`. $E^{(2)}_1$ there is 0.2 standard deviations from the whole basis.
+- *Hartree–Fock energies* of the reference programs differ from [G3](gausslet-rhf.md#c-reference) by $5\times10^{-10}$ hartree (Be, partial waves) to $6\times10^{-9}$ (two nuclei, where the potential ends at $10^9$ bohr).
+- *Single integrals*, He at 0.5: the largest difference between finer sites and quadrature falls from 73 mEh, for $(00\vert00)=14.15$ hartree at the nucleus, with the finer basis 0.35 to 2.4 mEh with 0.28.
+
+**Judgement on made-up numbers:** 56, for every row just inside and just outside its limit or with a missing number, each with the rows that must change and no others, and what is formed from files before. **Mutations:** 10, all found, one of them only after an addition (the factor 3 of T in the parts of the energy, lost for both programs alike), and seven more for the [correction](#part-d-correction).
+
+**Tests:** `gausslet-mp2-measure-rules`, 1 s, and `gausslet-mp2-reference-programs`, Be by both programs, 7 to 11 s; the second one is skipped without NumPy. The CI installs NumPy, and there a skipped test is an error.
+
+<a id="part-d-correction"></a>
+**Review and correction.** The review checked the partial waves of He with a program of its own (differences on a uniform grid, no finite elements), single integrals of two nuclei by quadrature of the separated kernel, and the blocks by random vectors against the operators on the sites; all agree. It found no wrong equation and rejected the stage for the judging script. Corrected, before any long run:
+
+- The changes of the atomic references kept the last term of the series only, so $u_{\rm ref}$ would have been wrong. Now all terms are added.
+- Check 2 for LiH at 0.35 was not judged; the part of check 1 on $\sigma_z$ did not stop the shares; claims named results that were not there ([readings](#readings)).
+- The judgement could take a result of old settings or programs. Now the whole chain is compared.
+- The repetition of check 2 had another seed and so another $\theta$, that is another step. Now it keeps the step. For He at 0.5 with 40 functions $\mathcal L$ and $\hat\sigma$ of the 32 new vectors, taken out of the two outputs, agree with those from the single samples of the library in 14 digits.
+- The stop rule existed on paper only; it was tried with short made-up runs for each of its three reasons.
+- *Minor:* the limits of dependence and of equal occupations in the exact remainder are now those of the module; for Be at 0.5 with 220 functions asked it keeps 218. The end of the potential for two nuclei is measured as that of the orbitals, and its effect on differences of levels, $10^{-9}$ hartree, is stated. Reservations of memory: `mahoqc-mp2` 12 GB for LiH, whose integrals are one tensor of 9.0 GB; the space of LiH at 0.28 in `mahoqc-gausslet-mp2` has a measured peak of 1.1 GB (the 15.9 GiB of part B are those of the probe, which writes all numbers as text). The blocks need about six matrices of the largest block, 22 GB for LiH with $\ell=3$ by this measure, 28 are reserved.
+
+The numbers of the small cases above did not change where they were formed again: whole basis of LiH at 0.5 and Be at 0.35, exact remainder of LiH, the whole chain with He.
+
+<a id="long-list"></a>
+**Long runs:** 115, in one start, and up to five repetitions if check 2 asks for them. By estimates before the start, from the pilot and the small cases, about 63 minutes with 16 threads and at most 48 GB reserved; LiH takes the longest, 28 minutes for the step at 0.28 on one thread and up to 20 minutes for the blocks with $\ell=3$ at 0.35.
+
+<a id="part-d-results"></a>
+**Results**, energies in mEh, $\gamma_0=0.28$ if nothing else is said:
+
+| mEh | He | H2 | Be | LiH |
+| --- | --- | --- | --- | --- |
+| $E^{(2)}_1\pm\sigma_z$ | −37.3517 ± 0.0035 | −34.2355 ± 0.0054 | −76.3062 ± 0.0095 | −72.8520 ± 0.0075 |
+| $\mathcal L\pm\hat\sigma$ | 0.00022 ± 0.00002 | 0.00047 ± 0.00027 | 0.00316 ± 0.00026 | 0.00148 ± 0.00048 |
+| $E^{(2)}$ of the whole basis; at | −37.3522; 0.28 | −34.2318; 0.28 | −76.2994; 0.28 | −72.8062; 0.35 |
+| $E^{(2)}_1$ less this, at the same strength; in $\sigma_z$ | 0.0005; 0.2 | −0.0037; −0.7 | −0.0068; −0.7 | −0.0017; −0.2 |
+| $E^{(2)}_{\rm ref}$; $u_{\rm ref}$ | −37.3775; 0.00002 | −34.2487; 0.00027 | −76.3582; 0.00008 | −72.8972; 0.00039 |
+| $E^{(2)}_1-E^{(2)}_{\rm ref}$ | 0.0258 | 0.0131 | 0.0519 | 0.0451 |
+| **Share of the diagonal rule**, limit 0.4 | 0.058, met | 0.038, met | 0.122, met | 0.082, met |
+| **Rest**, limit 0.2 | 0.011, met | 0.018, met | 0.034, met | 0.027, met |
+| **Basis and box** with its uncertainty, limit 0.4 | 0.104, met | 0.077, met | 0.247, met | 0.171, met |
+| Same functions as `mahoqc-mp2`, limit 0.02 | 0.0035, met | 0.0019, met | – | 0.0044, met |
+| Check 1; check 2 | met; met | met; met | met; met | met; met |
+
+All 39 judged rows are met, so no repetition of check 2 was needed. Sources of the numbers: the judgement of the script, each number entered by a program and compared again with the file.
+
+*What the shares consist of:*
+
+| mEh | He | H2 | Be | LiH |
+| --- | --- | --- | --- | --- |
+| $\lvert E^{(2)}_1-E^{(2)}_{\rm ref}\rvert$ | 0.0258 | 0.0131 | 0.0519 | 0.0451 |
+| $\Delta E^{(2)}_{\rm d}(0.5)$ from the finer basis 0.35; 0.28 | −0.0445; −0.0512 | −0.0377; −0.0335 | −0.1185; −0.1204 | −0.0611; −0.0715 |
+| $\Delta_{\rm d}$ | 0.0578 | 0.0377 | 0.1222 | 0.0819 |
+| $3\sigma_z$ | 0.0106 | 0.0161 | 0.0284 | 0.0226 |
+| $\Lambda_1$, limit 0.05 | 0.0004 | 0.0019 | 0.0059 | 0.0044 |
+| $u_{\rm ref}$ | 0.00002 | 0.00027 | 0.00008 | 0.00039 |
+| $\delta_B$, at 0.5 | 0.000000 | 0.000001 | 0.000373 | −0.000188 |
+| $\delta_\ell$, at 0.35 | −0.0092 | −0.0079 | −0.0382 | −0.0167 |
+| $\delta_\Sigma$, at 0.5: magnitude | below 0.000002 | below 0.000002 | below 0.000002 | below 0.000002 |
+
+The share of basis and box is judged **with its uncertainty**: the plain difference from the reference is 17 to 26 % of the judged number; the rest are $\Delta_{\rm d}$, $3\sigma_z$, $\Lambda_1$, $u_{\rm ref}$ and the variants $\delta_B$ and $\delta_\ell$, counted with their magnitudes, because they could hide a larger error by their sign. The three shares are therefore not added.
+
+*Gates, references and the checks at other strengths:*
+
+| Check | Value, mEh | Limit | |
+| --- | --- | --- | --- |
+| Gate He: two nuclei against partial waves | 0.0005 | 0.0100 | met |
+| Gate Be: the same, largest difference of a contribution | 0.0008 | 0.0500 | met |
+| $u_{\rm ref}$: He | 0.00002 | 0.01000 | met |
+| $u_{\rm ref}$: H2 | 0.00027 | 0.05000 | met |
+| $u_{\rm ref}$: Be | 0.00008 | 0.01000 | met |
+| $u_{\rm ref}$: LiH | 0.00039 | 0.05000 | met |
+| Check 1, LiH at 0.35: $\sigma_z$ | 0.0078 | 0.0200 | met |
+| Check 2, LiH at 0.35: $\Lambda_1$ | 0.0023 | 0.0500 | met |
+| Check 3, LiH at 0.5: exact remainder against $1.5\mathcal L$ | 0.00140 | 0.00198 | met |
+| Check 3, Be at 0.5: the same | 0.00278 | 0.00406 | met |
+| It falls, He: $\lvert\Delta E^{(2)}_{\rm d}\rvert$ at 0.35 against 0.5 | 0.0075 | 0.0512 | met |
+| It falls, Be: the same | 0.0196 | 0.1204 | met |
+
+*Hartree–Fock and total energy*, with $E_{\rm ref}$ of [G3](gausslet-rhf.md#c-reference); the plan has no gate for them:
+
+| mEh, reported without a limit | He | H2 | Be | LiH |
+| --- | --- | --- | --- | --- |
+| $E_{\rm d}-E_{\rm ref}$, Hartree–Fock | 0.0426 | 0.0173 | 0.2399 | 0.1088 |
+| $E_{\rm d}+E^{(2)}_1-E_{\rm ref}-E^{(2)}_{\rm ref}$ | 0.0683 | 0.0304 | 0.2918 | 0.1539 |
+
+For all four more than half of the total difference is that of Hartree–Fock, whose [shares](gausslet-rhf.md#e-shares) were judged in G3 by themselves. *Also reported:* the single integrals of He at 0.5 differ by at most 2.412 mEh between finer sites (0.28) and quadrature, as in the small case.
+
+<a id="part-d-claim"></a>
+**What is claimed**, by the [rules of the plan](#claim), each system by itself:
+
+- He, H2 at 1.4 bohr, Be and LiH at 3.015 bohr: *the second-order energy of this system with the [stated settings](#settings), within its shares.* **Nothing for other systems**, other distances, other settings or nuclei off the sites.
+
+**What of it is an estimate.**
+
+- *LiH at 0.28* has no calculation in the whole basis. What its virtual space lacks is only the estimate $\Lambda_1$ from the second step, supported by checks 1 and 2 at 0.35 and check 3 at 0.5.
+- *$\Lambda_1$* is an estimate and no bound for the other three too. Check 1 compares them with the whole basis within $4\sigma_z$, 0.014 to 0.038 mEh, which is wider than $\Lambda_1$ itself. For LiH the [pilot](../notes/gausslet/g5-gausslet-mp2-notes.md#second-pilot) had 0.0023 with other vectors, here it is 0.0044, mostly because of $\hat\sigma$, which eight vectors give only roughly. In check 3 the second step showed 95 % (LiH) and 97 % (Be) of the exact remainder.
+- *The diagonal rule at 0.28* was not measured in part D; the [pilot](../notes/gausslet/g5-gausslet-mp2-notes.md#diagonal-pilot) has a number for He only. Its share is the size at 0.5 plus the change between the two finer auxiliary bases, taken as an estimate from above under the assumption that the rule does not get worse on a finer grid. That it falls from 0.5 to 0.35 was tested for He and Be; for H2 and LiH, and for all four from 0.35 to 0.28, it is assumed.
+- *Variants:* $\delta_B$ and $\delta_\Sigma$ are from 0.5 and $\delta_\ell$ from 0.35, not from 0.28.
+- *References* are limits of a series by an assumed law of the tail. The two programs share finite elements, Poisson equation and this law. The program for two nuclei has gates for He and Be only; no published limit was there for comparison.
+- *One seed.* $\sigma_z$ is estimated from the vectors of one run for each system.
+- *Not blind:* the pilot had shown nearly these numbers before the limits were written.
+
+**Runs.** 2026-12-30, 18:45 to 19:28, once: 115 of 115 with a result, 43.8 minutes, at most 16 threads and 48 GB reserved, AMD Ryzen Threadripper 3970X, shared host. No stop rule applied. Programs from a clean Release build of `69fe571`, GCC 15.2; SHA-256 `525b56a13d0a55e2…` (`mahoqc-gausslet-scf`), `66947fd0a458a327…` (`mahoqc-gausslet-mp2`), `9515e23c9541b502…` (`mahoqc-mp2`), `26038007ccc1858b…` (`mp2_gausslet_blocks.py`), `c8910e8365009742…` (`gausslet-mp2-reference.py`). Judged once; no limit, setting, share rule or [reading](#readings-owner) was changed, and the owner had accepted the six readings beyond the plan before.
+The longest runs, side by side with others; the program uses one thread, the blocks up to eight:
+
+| Run | Minutes | Peak of the memory, MiB |
+| --- | --- | --- |
+| Program, LiH at 0.28 | 28.4 | 1147 |
+| Blocks, LiH at 0.35 with $\ell=3$ | 19.7 | 21354 |
+| Program, Be at 0.28 | 16.4 | 621 |
+| Program, LiH at 0.35 | 10.1 | 514 |
+| Blocks, LiH at 0.35 | 6.5 | 8649 |
+| Program, H2 at 0.28 | 4.8 | 514 |
+| Complete integrals, Be at 0.35 from 0.2 | 4.7 | 11561 |
+| `mahoqc-mp2`, LiH with 183 functions | 4.2 | 8669 |
+| Complete integrals, LiH at 0.5 from 0.28 | 3.6 | 13708 |
+| Program, He at 0.28 | 3.4 | 266 |
+
+LiH at 0.28 kept 250 functions as asked; at 0.35 it kept 249, because the 250th and the 251st occupation are equal and such a set is not divided.
+
+<a id="thread-correction"></a>
+**Correction of two test programs**, 2026-12-30, by the orchestrating agent, Claude Code with Claude Opus 5.6. The CI run of part C failed in four tests of [G4](gausslet-executable.md#part-b-correction), `gausslet-scf-program-24-two-centers`, `-24-two-orbitals`, `-53-two-centers` and `-53-two-orbitals`. The program uses one BLAS thread by default, but the comparison program [`test_output.cpp`](../../apps/gausslet_scf/tests/test_output.cpp) called the modules with the number of the environment, and the bits of a sum depend on it. The failure was reproduced with `OPENBLAS_NUM_THREADS=4`. This program and [`test_space.cpp`](../../modules/gausslet_mp2/tests/test_space.cpp) of G5 now set one thread; after that 41 of 41 tests passed with 4 threads in the environment and with 1. It was a fault of the tests, no computed number was wrong, and neither library nor program changed. A new CI run is [open](#exit-criteria).
 
 <a id="regressions"></a>
 ## Regressions, samples, manual
 
 `regressions/G000005/`: He small (S1) in binary32 and binary64, Be small with a frozen core, H2 small, He on few sites in all types, one refused input (a reference of another molecule). Each needs its reference document of `mahoqc-gausslet-scf`, so the harness must run two programs in a case; that is a change of the [harness](../design/regression-harness.md) in part C. Compared are $E^{(2)}[X]$ and $E^{(2)}_1$ with the rule of [G4](gausslet-executable.md#regressions-samples) for the rounding; with a fixed seed the random part is the same number. All unit vectors are a test of the library and no mode of the program.
 *As made in part C:* the names are `gausslet-mp2-he-small`, `-be-frozen`, `-h2-small`, `-he-sites` and `-h2-refused` with the prefix `gausslet-mp2`, each with a [reference case](../design/regression-harness.md#two-programs) of G4. He on few sites runs in binary64, binary128 and MPFR and not in binary32, because its reference has a threshold that binary32 cannot reach; He small covers that type. The second-order energy is of first order in the residual of the reference, so every energy has the tolerance $4(s+\|\mathcal R\|)$ that the reference case has for the parts of its energy. The active space of He on few sites is compared by its energy and levels; signs of orbitals and integrals are free.
-Samples: `gausslet-he-mp2`, `gausslet-lih-mp2`, both in coarse bases; settings of the [table](#long) wait for part D. Manual: page `mahoqc-gausslet-mp2.md` with the shares, in the words *measured for these four only*.
+Samples: `gausslet-he-mp2`, `gausslet-lih-mp2`, both in coarse bases; the settings that were measured are in the manual. Manual: page `mahoqc-gausslet-mp2.md` with the shares, in the words *measured for these four only*.
 
 <a id="exit-criteria"></a>
 ## Exit criteria
 
-| Criterion of the [ROADMAP](../../ROADMAP.md#exit-criteria) | For G5 |
-| --- | --- |
-| 1 | published limits with verified metadata, or a recorded statement that none was supplied |
-| 2 | [formulation](../formulation/gausslet/gausslet-mp2.md) and [derivations](../derivations/gausslet/gausslet-mp2.md), prefix `GMP`; symbolic program of part A |
-| 3 | [design](../design/gausslet-mp2.md) |
-| 4 | module and program in every scalar type on small sets |
-| 5 | records of A to D here; every share judged as met, failed or unresolved; for each that is not met the [decision of the owner](../notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions) |
-| 6 | cases above and those of every earlier milestone |
-| 7 | [derivation map](../provenance/derivation-map.md) |
-| 8 | page of the program, whole manual read against the code |
-| *Also* | CI for each part, long checks at the closure, exit review, acceptance by the owner |
+State of 2026-12-30. G5 is **not closed**.
+
+| Criterion of the [ROADMAP](../../ROADMAP.md#exit-criteria) | For G5 | State |
+| --- | --- | --- |
+| 1 | published limits with verified metadata, or a recorded statement that none was supplied | met by the [statement](#published) |
+| 2 | [formulation](../formulation/gausslet/gausslet-mp2.md) and [derivations](../derivations/gausslet/gausslet-mp2.md), prefix `GMP`; symbolic program of part A | met |
+| 3 | [design](../design/gausslet-mp2.md) | met |
+| 4 | module and program in every scalar type on small sets | met, records of [A](#part-a-record), [B](#part-b-record) and [C](#part-c-record) |
+| 5 | records of A to D here; every share judged as met, failed or unresolved; for each that is not met the [decision of the owner](../notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions) | met: [all shares met](#part-d-results), so no such decision is needed |
+| 6 | cases above and those of every earlier milestone | the five cases passed in [part C](#part-c-correction); **open:** all cases together, in the CI |
+| 7 | [derivation map](../provenance/derivation-map.md) | met |
+| 8 | page of the program, whole manual read against the code | page complete with the measured errors; the examples of the whole manual ran in the [exit review](#exit-review); **open:** the marks of the pages at the closure |
+| *Also* | CI for each part | **open:** that of part C failed in [four tests](#thread-correction), corrected since; a run with the correction and part D |
+| | long checks at the closure | **open:** in the CI, and locally the long tests that it cannot run |
+| | exit review | done, [corrected](#exit-review) |
+| | acceptance by the owner | parts A to D accepted; **open:** G5 as a whole |
+
+<a id="exit-review"></a>
+*Exit review*, 2026-12-30, read-only: Pi with GPT 6.3 astra; corrections and judgement by the orchestrating agent, Claude Code with Claude Opus 5.6. The review formed references, shares and checks of all four systems again from the output files with a script of its own: the same 39 outcomes. It ran the examples of the whole manual with the programs of the commit `69fe571`, without builds, whole suites and the calculations that a page calls long; the numbers agree with the text. *Corrected:* the words for what the shares of the diagonal rule and of basis and box contain (no number, limit or outcome changed), one rounded maximum, the labels in the manual, NumPy as a named package of the CI. *Not followed:* one BLAS thread for the older tests of equal bits, since they compare runs in the same environment and passed with 4 threads.
+
+<a id="published"></a>
+*Statement for criterion 1.* Until 2026-12-30 no published limit of a second-order energy was supplied for He, Be, H2 or LiH ([papers wished for](../notes/gausslet/g5-gausslet-mp2-notes.md#papers)). None was consulted or compared. The references are those of the two own programs, with the gates above between them. The sources that G5 does use are in the [bibliography](../references/bibliography.md).
 
 *Not covered by G5:* open shells, gradients, relaxed densities, charges above 4, more than two nuclei in a measured energy, the error of the diagonal rule in integrals with three and four virtual orbitals, anything of coupled cluster.

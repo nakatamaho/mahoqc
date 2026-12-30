@@ -874,6 +874,13 @@ if(Python3_Interpreter_FOUND)
              ${CMAKE_SOURCE_DIR}/modules/gausslet_mp2/tests/check_module_boundaries.py
              ${CMAKE_SOURCE_DIR} ${gausslet_mp2_links})
     set_tests_properties(gausslet-mp2-boundaries PROPERTIES LABELS "G5;gausslet")
+    # Part D: the judgement on made-up numbers, and both reference programs for Be, which need NumPy.
+    add_test(NAME gausslet-mp2-measure-rules COMMAND Python3::Interpreter
+             ${CMAKE_SOURCE_DIR}/tools/reference/measure-gausslet-mp2.py rules)
+    add_test(NAME gausslet-mp2-reference-programs COMMAND Python3::Interpreter
+             ${CMAKE_SOURCE_DIR}/tools/reference/measure-gausslet-mp2.py small)
+    set_tests_properties(gausslet-mp2-measure-rules gausslet-mp2-reference-programs PROPERTIES
+                         LABELS "G5;gausslet" SKIP_RETURN_CODE 77)
     # default, heavy (long with sanitizers) or long
     function(add_gausslet_mp2_test kind bits name)
         set(is_long FALSE)

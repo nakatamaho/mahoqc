@@ -176,7 +176,7 @@ Exit 0 on success, 1 on [error](outputs.md#error-documents), without results. An
 - *Diagonal rule* compares the energy with and without the rule for the same orbitals and adds estimates of the relaxation and of rounding.
 - *All other settings* adds changes of the energy with finer sums, integrals and preparation, and estimates of the convergence.
 
-These numbers are no bounds. **They have no share for `other_solutions`**: the solver was started from a few guesses, and nothing excludes a lower solution. Nothing follows from them for heavier atoms, other distances or nuclei off the sites. The number for the diagonal rule belongs to occupied orbitals of Hartree–Fock and says nothing about correlated ones.
+These numbers are no bounds. **They have no share for `other_solutions`**: the solver was started from a few guesses, and nothing excludes a lower solution. Nothing follows from them for heavier atoms, other distances or nuclei off the sites. The number for the diagonal rule belongs to occupied orbitals of Hartree–Fock and says nothing about correlated ones; the second-order energy has [errors of its own](mahoqc-gausslet-mp2.md#measured-errors).
 
 <a id="precision-of-helium"></a>
 **Precision.** `binary32` does not admit the [settings above](#choice-of-the-model): 40 bits, the tolerance `1e-10` and a threshold like $10^{-6}$ are refused at their keys. For the same basis of helium it runs with `integral_bits` 20, sum `1e-6`, 75, 40000 (54 terms instead of 95) and its default threshold, $2.5\cdot10^{-3}$ hartree: −2.8615763 hartree, with a `typical` rounding of $1.7\cdot10^{-4}$.

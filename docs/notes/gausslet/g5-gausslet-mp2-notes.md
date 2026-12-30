@@ -45,7 +45,9 @@ Values with $\pm$ are from the [step](#remainder-pilot) with its standard deviat
 - *Two nuclei:* [spheroidal coordinates](../../derivations/gausslet/gausslet-mp2.md#gmp-eq-112) with $\ell\le L$ up to 26. H2 at 1.4 bohr: −34.2445 at $L=24$, −34.2453 at 26, limit −34.2487 with 1 to 3 terms of the tail, spread 0.0001. LiH at 3.015 bohr: −72.8461 at 26, limit −72.8972, spread 0.0003 with 2 to 4 terms. The Hartree–Fock energies of these runs are those of [G3](../../verification/gausslet-rhf.md#c-reference) within $5\times10^{-9}$ hartree.
 - *One against the other:* He in the second program (second charge zero, $R=1$ bohr) gives −37.3770, 0.0005 from the first.
 
-This supports references good to a few 0.001 mEh; it does not prove it, because the radial settings were varied for the molecules at $L=16$ only and both programs share their tail law. The plan varies them at the largest $L$ and has wider limits. Be in the second program (second charge zero, $R=0.5$ bohr, $L\le24$, by the judge) gives the pairs −40.3447, −5.4724 and −30.5401 against −40.3450, −5.4724 and −30.5409 of the first one; so the pair of two different orbitals is checked too.
+This supports references good to a few 0.001 mEh; it does not prove it, because the radial settings were varied for the molecules at $L=16$ only and both programs share their tail law. The plan varies them at the largest $L$ and has wider limits; [part D](../../verification/gausslet-mp2.md#part-d-results) did so and found uncertainties of 0.00002 to 0.0004. Be in the second program (second charge zero, $R=0.5$ bohr, $L\le24$, by the judge) gives the pairs −40.3447, −5.4724 and −30.5401 against −40.3450, −5.4724 and −30.5409 of the first one; so the pair of two different orbitals is checked too.
+
+*Settings of part D* (2026-12-30). The pilot had no record of its atomic elements, so those in the [plan](../../verification/gausslet-mp2.md#settings) are a new choice: 30 elements, the first one near $0.02/Z$ bohr, 40 and 60 bohr. Its iteration for two nuclei asked for a residual of $3\times10^{-10}$ hartree and sometimes missed it for a long time by rounding; the programs of part D ask for $10^{-8}$, since the occupied orbitals enter $E^{(2)}$ in first order and $10^{-8}$ hartree is a thousandth of the limit for atoms. The review of these programs changed the judging script, not the settings ([record](../../verification/gausslet-mp2.md#part-d-correction)).
 
 <a id="spaces-pilot"></a>
 **Finite spaces of virtual orbitals**, He at $\gamma=0.35$; error of $E^{(2)}[X]$ against the whole basis:
@@ -204,7 +206,7 @@ Integrals, Hartree–Fock and program of the two columns are different. This is 
 | $\lvert\delta_\ell\rvert$ at 0.35 | 0.009 | 0.008 | 0.038 | about 0.02, guessed |
 | **Sum**; $\delta_B$ at most 0.0004; limit 0.4 | **0.10** | **0.08** | **0.25** | **0.17** |
 
-The change for $\ell=3$ is $-0.047$, $-0.040$, $-0.153$ and $-0.080$ at $\gamma=0.5$. $u_{\rm ref}$ and the finer sum are not contained.
+The change for $\ell=3$ is $-0.047$, $-0.040$, $-0.153$ and $-0.080$ at $\gamma=0.5$. $u_{\rm ref}$ and the finer sum are not contained. *Measured in part D*, with $u_{\rm ref}$ and without the finer sum, which belongs to the rest: 0.104, 0.077, 0.247 and 0.171 ([record](../../verification/gausslet-mp2.md#part-d-results)).
 
 ## Choices and rejected alternatives
 
@@ -221,7 +223,7 @@ The change for $\ell=3$ is $-0.047$, $-0.040$, $-0.153$ and $-0.080$ at $\gamma=
 <a id="papers"></a>
 ## Papers wished for
 
-None of these is in the repository or was consulted; subjects only, no identifier is given. None blocks parts A to C.
+None of these is in the repository or was consulted; subjects only, no identifier is given. None blocks parts A to C. None had been supplied when part D was measured (2026-12-30), so its references are [without a published comparison](../../verification/gausslet-mp2.md#published).
 
 - Published limits of the **second-order energy of He and Be** (all electrons, pair energies), for example from partial waves or explicitly correlated functions: comparison for the first reference program.
 - The same for **H2 at 1.4 bohr and LiH at 3.015 bohr**, for example with Gaussian geminals: comparison for the second one. This is the most useful one, because there our two programs share only the case of He.
@@ -231,7 +233,8 @@ None of these is in the repository or was consulted; subjects only, no identifie
 ## Open questions
 
 - How many functions a heavier atom needs is not known. Be needs about twice as many as He for the same quality of the step.
-- The second step was compared with the whole space up to LiH at 0.5 only by exact traces; at 0.28 for LiH nothing but the second step itself measures the remainder.
+- The second step was compared with the whole space up to LiH at 0.5 only by exact traces; at 0.28 for LiH nothing but the second step itself measures the remainder. Part D left this so.
+- At 0.28 the diagonal rule was computed for He only, in the pilot; part D has it [estimated from 0.5](../../verification/gausslet-mp2.md#part-d-claim).
 - Nuclei off the sites were not tried.
 
 <a id="owner-questions"></a>

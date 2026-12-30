@@ -37,7 +37,7 @@ milestone started and finished.
 
 The `gausslet` branch carries the separate [Gausslet line](ROADMAP.md#gausslet-line), starting
 with G0, the uniform one-dimensional basis library. G0 to G4 are complete:
-[`mahoqc-gausslet-scf`](docs/manual/mahoqc-gausslet-scf.md) solves closed-shell Hartree–Fock in such a basis. G5, second-order energies, is in progress; [`mahoqc-gausslet-mp2`](docs/manual/mahoqc-gausslet-mp2.md) computes them, and their errors are not measured yet.
+[`mahoqc-gausslet-scf`](docs/manual/mahoqc-gausslet-scf.md) solves closed-shell Hartree–Fock in such a basis. G5, second-order energies, is in progress; [`mahoqc-gausslet-mp2`](docs/manual/mahoqc-gausslet-mp2.md) computes them, with [errors measured](docs/manual/mahoqc-gausslet-mp2.md#measured-errors) for He, H2, Be and LiH only.
 
 ## Design in brief
 
@@ -115,7 +115,8 @@ and Ubuntu); they do not skip if it is missing. Select an interpreter with
 both packages at configure time, for example
 `-DPython3_EXECUTABLE=/usr/bin/python3`, as CI does. The test-value generators
 under `tools/reference/` need mpmath, and the large binary32 series of
-`system-test-values.py --large-header` also numpy; they are run by hand, and
+`system-test-values.py --large-header` and the measurements of second-order
+energies with gausslets (`measure-gausslet-mp2.py`) also numpy; they are run by hand, and
 their output is checked in.
 
 This builds the `binary32` and `binary64` scalar types. A milestone is verified

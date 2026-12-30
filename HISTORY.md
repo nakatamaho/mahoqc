@@ -168,7 +168,9 @@ Owner decision of 2026-12-30: G5 is MP2 and G6 is coupled cluster. G5 started th
 [documents](docs/notes/gausslet/g5-gausslet-mp2-notes.md) and [nine decisions](docs/notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions);
 [part A](docs/verification/gausslet-mp2.md#part-a-record) (virtual space and the energy in it) followed the same day,
 [part B](docs/verification/gausslet-mp2.md#part-b-record) (one step in the whole basis)
-and [part C](docs/verification/gausslet-mp2.md#part-c-record) (`mahoqc-gausslet-mp2` and its manual page).
+[part C](docs/verification/gausslet-mp2.md#part-c-record) (`mahoqc-gausslet-mp2` and its manual page)
+and [part D](docs/verification/gausslet-mp2.md#part-d-record) (reference programs and measurements): with the stated settings the shares of the
+error of the second-order energy are met for He, H2, Be and LiH, for these four only. The closure of G5 is [open](docs/verification/gausslet-mp2.md#exit-criteria).
 
 ## Milestones
 
