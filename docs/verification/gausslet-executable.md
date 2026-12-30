@@ -1,6 +1,6 @@
 # Verification plan of G4: executable and export
 
-2026-12-29, accepted by the owner the same day with the [nine recommendations](../notes/gausslet/g4-executable-notes.md#owner-questions); no review by a second agent, since it changes documents only. AI assistance: Pi, Claude Opus 5.6. [Part A](#part-a-record) is implemented, reviewed and corrected once; [part B](#part-b-record) is implemented, reviewed and corrected once; [part C](#part-c-record) is reviewed, corrected and measured once: every limit is met. The [exit review](#exit-review) and its corrections are done; open items stand in the [exit criteria](#exit-criteria). [Design](../design/gausslet-executable.md), [notes with the pilot](../notes/gausslet/g4-executable-notes.md).
+2026-12-29, accepted by the owner the same day with the [nine recommendations](../notes/gausslet/g4-executable-notes.md#owner-questions); no review by a second agent, since it changes documents only. AI assistance: Pi, Claude Opus 5.6. [Part A](#part-a-record) is implemented, reviewed and corrected once; [part B](#part-b-record) is implemented, reviewed and corrected once; [part C](#part-c-record) is reviewed, corrected and measured once: every limit is met. The [exit review](#exit-review) and its corrections are done. The owner accepted G4 on 2026-12-30 ([exit criteria](#exit-criteria)). [Design](../design/gausslet-executable.md), [notes with the pilot](../notes/gausslet/g4-executable-notes.md).
 
 The science of the program was verified in [G1](gausslet-integrals.md), [G2](gausslet-product.md) and [G3](gausslet-rhf.md) and is not measured again. New are the way of the numbers from the input to the modules and from there into files, the line data, and the [precision](#precision-chain) of a whole calculation.
 
@@ -358,20 +358,20 @@ Not contained: waiting for the owner, and the CI, about 2.5 h for each part besi
 <a id="exit-criteria"></a>
 ## Exit criteria
 
-State of 2026-12-30, after the exit review.
+State of 2026-12-30. G4 is **closed**; the owner accepted it on 2026-12-30.
 
 | Criterion | For G4 | State |
 | --- | --- | --- |
 | 1, 2 | nothing new: the sources, derivations and formulations of G1 to G3; checked that this stayed so | met |
 | 3 | [design](../design/gausslet-executable.md) | met |
 | 4 | every type through the program | met |
-| 5 | records of A to C here | met; the [departure](#dense-departure) is to be accepted |
-| 6 | the cases above and those of every earlier milestone | five cases, with references of a clean build of `217e26a`; the run of all cases in the CI **open** |
+| 5 | records of A to C here | met; the [departure](#dense-departure) accepted by the owner on 2026-12-30 |
+| 6 | the cases above and those of every earlier milestone | five cases, with references of a clean build of `217e26a`; all cases passed in the CI |
 | 7 | [derivation map](../provenance/derivation-map.md) | met |
 | 8 | page of the program, the lines in the common pages, and the whole manual read against the code | met with the [limits above](#manual-run) |
-| *Also* | CI for each part | **open** |
-| | long checks at the closure | **open** |
+| *Also* | CI, one run for the three parts | met: commit `4b9153f`, `checks`, `full-release` and `full` (1494 of 1494) |
+| | long checks at the closure | met: same commit, `long` 185 of 185 and `long-mpfr` 51 of 51, started by hand |
 | | exit review | done, corrections applied |
-| | acceptance by the owner, of G3 before it | G3 and parts A to C of G4 on 2026-12-30; G4 as a whole **open** |
+| | acceptance by the owner, of G3 before it | G3, parts A to C of G4 and G4 as a whole on 2026-12-30 |
 
 *Not covered by G4:* open shells, correlation, gradients; charges above 4; more than two nuclei in an energy; big-endian machines; an export in another program than Python.

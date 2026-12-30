@@ -159,9 +159,15 @@ The [closure](docs/verification/gausslet-rhf.md#closure): local long tests, exit
 G3 accepted by the owner on 2026-12-30.
 G4 (executable and export) started on 2026-12-29 with [documents](docs/notes/gausslet/g4-executable-notes.md)
 and [nine decisions](docs/notes/gausslet/g4-executable-notes.md#owner-questions) of the same day.
+[Part A](docs/verification/gausslet-executable.md#part-a-record) (line data, export and reader) in `bcbdd2c`,
+[part B](docs/verification/gausslet-executable.md#part-b-record) (`mahoqc-gausslet-scf` and its manual page) in `0dc127e`,
+[part C](docs/verification/gausslet-executable.md#part-c-record) (measurements) with the corrections of the
+[exit review](docs/verification/gausslet-executable.md#exit-review) in `217e26a` and the regression cases of complete runs in `6a187a5`, all on 2026-12-30.
+The CI with its long checks at `4b9153f`. G4 accepted by the owner on 2026-12-30.
 Owner decision of 2026-12-30: G5 is MP2 and G6 is coupled cluster. G5 started that day with
 [documents](docs/notes/gausslet/g5-gausslet-mp2-notes.md) and [nine decisions](docs/notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions);
-[part A](docs/verification/gausslet-mp2.md#part-a-record) (virtual space and the energy in it) followed the same day.
+[part A](docs/verification/gausslet-mp2.md#part-a-record) (virtual space and the energy in it) followed the same day,
+and then [part B](docs/verification/gausslet-mp2.md#part-b-record) (one step in the whole basis).
 
 ## Milestones
 
