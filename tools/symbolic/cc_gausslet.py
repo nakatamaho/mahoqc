@@ -644,24 +644,22 @@ def compare_singles(shares, case, step, rho, limit, answer):
             shares.within('rho', x, y, limit)
     answer.end()
     energy = own = ZERO
-    # The solver by itself: the same elimination with the right-hand sides of production. The energy
-    # is wrong by 2 d . r, r the residual that is left.
-    given = left = ZERO
+    # The solver by itself: the same elimination with the right-hand sides of production, whose parts in
+    # the occupied space give no energy, against the error that production states.
+    given = ZERO
     for i, r in enumerate(right):
-        d = solve_dense(step, r, step.levels[i])
-        given -= 2*dot(r, d)
-        left += 2*size([d])*size([r])*found.orbitals[i][1]
-    check(left < abs(given)/8, 'the residual of the singles hides their energy')
-    shares.within('E of own right-hand sides', found.energy, given, 4*left)
+        for c in step.c*2:
+            r = plus(r, c, -dot(c, r))
+        given -= 2*dot(r, solve_dense(step, r, step.levels[i]))
+    check(found.error < abs(given)/8, 'the error of the singles hides their energy')
+    shares.within('E of own right-hand sides', found.energy, given, found.error)
     for i, r in enumerate(rho):
         d = solve_dense(step, r, step.levels[i])
         energy -= 2*dot(r, d)
         own += 4*size([d])*limit*Decimal(len(r)).sqrt()
         iterations, left, most = found.orbitals[i]
         check(0 < iterations < 500 and left <= most, 'iterations of the singles')
-    # Of second order in the residual that is left; the lowest level of the whole space is below that
-    # of the active one, for which the factor stands.
-    shares.within('E singles', found.energy, energy, own+10*found.error)
+    shares.within('E singles', found.energy, energy, own+found.error)
     return found, energy
 
 
@@ -989,10 +987,8 @@ def test_special(args, directory):
         scale = size([rho])*factor
         mixed = [basis.exact(a+scale*c) for a, c in zip(rho, reference.c[0])]
         found = Singles(probe.good(f'cc-singles 500 1 {column(mixed)}'), 1)
-        # The part outside of the occupied space has the rounding of the whole column.
-        lost = 1+scale/size([rho])
         shares.within('occupied part', found.energy, first.energy,
-                      abs(first.energy)*64*basis.count*basis.eps*lost+10*(first.error+found.error))
+                      first.error+found.error)
 
     # Arrays of other shapes.
     for how in ('columns 0', 'columns 1', 'short', 'tensor'):

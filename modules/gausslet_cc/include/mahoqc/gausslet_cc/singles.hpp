@@ -15,12 +15,16 @@ inline constexpr Index most_singles_iterations = 500;
 template <RealScalar Real> struct SinglesSolution {
     Index iterations;
     Real residual, residual_limit; // formed anew from the solution
+    Real
+        first_order; // |d . r| and |d| times the rounding of an action, for the error of the energy
 };
 
 template <RealScalar Real> struct SinglesEnergy {
     Real energy;
-    // 2 sum |r_i|^2 / (lowest level - e_i), estimated and no bound: a level of the whole space can
-    // lie below the lowest one of the active space.
+    // E + 2 sum rho_i . d_i = -2 sum (d_i . r_i + r_i . [Pi (F - e_i) Pi]^-1 r_i) for the solutions
+    // d_i with the residuals r_i. The magnitudes of both terms, the second one with the lowest
+    // active level, and the roundings of an action, of the projection and of the product. An
+    // estimate and no bound: a level of the whole space can lie below the lowest active one.
     Real error;
     std::vector<SinglesSolution<Real>> orbitals;
 };
@@ -92,9 +96,12 @@ template <RealScalar Real, RealScalar Work> class SinglesSolver {
         act(d, level, r);
         for (Index k = 0; k < n; ++k)
             r(k, 0) = right(k, 0) - r(k, 0);
+        const Real action = rounding(d, level);
         const SinglesSolution<Real> result{
             iterations, gausslet_scf::detail::norm<Real>(std::as_const(r).view()),
-            Real(2 * math::sqrt(scalar_traits<Real>::epsilon()) + rounding(d, level))};
+            Real(2 * math::sqrt(scalar_traits<Real>::epsilon()) + action),
+            Real(math::abs(product(d, r)) +
+                 gausslet_scf::detail::norm<Real>(std::as_const(d).view()) * action)};
         require(result.residual <= result.residual_limit, ErrorKind::numerical_failure,
                 "Residual of the singles outside is not that of the iteration");
         return result;
@@ -173,6 +180,7 @@ SinglesEnergy<Real> singles_outside(const Reference<Real, Work>& reference,
                     "Lowest active level is not finite and above the occupied ones");
     detail::SinglesSolver<Real, Work> solver(reference);
     SinglesEnergy<Real> result{Real(0), Real(0), {}};
+    Real unsolved(0); // the part of the error that another iteration would lower
     // Rounding of a projection, from sums of n terms.
     const Real unit = math::convert<Real>(math::from_integer<Work>((n + 8) * occupied)) *
                       Real(scalar_traits<Real>::epsilon() / 2);
@@ -190,8 +198,8 @@ SinglesEnergy<Real> singles_outside(const Reference<Real, Work>& reference,
         const Real& level = reference.levels()(i);
         if (norm <= unit * given) {
             const Real whole(norm > 0 ? 1 : 0);
-            result.orbitals.push_back({0, whole, whole});
-            result.error += 2 * norm * Real(norm / Real(lowest - level));
+            result.orbitals.push_back({0, whole, whole, Real(0)});
+            unsolved += 2 * norm * Real(norm / Real(lowest - level));
             continue;
         }
         for (Index k = 0; k < n; ++k)
@@ -199,12 +207,19 @@ SinglesEnergy<Real> singles_outside(const Reference<Real, Work>& reference,
         result.orbitals.push_back(solver.solve(rho, level, iterations, d));
         const Real left = norm * result.orbitals.back().residual;
         result.energy -= 2 * norm * Real(norm * solver.product(rho, d));
-        result.error += 2 * left * Real(left / Real(lowest - level));
+        unsolved += 2 * left * Real(left / Real(lowest - level));
+        // To first order rho stands on both sides of the inverse.
+        const Real rounded = unit * Real(2 * given + norm);
+        result.error += 2 * norm * Real(norm * result.orbitals.back().first_order);
+        result.error +=
+            2 * norm * Real(rounded * gausslet_scf::detail::norm<Real>(std::as_const(d).view()));
     }
     detail::require(math::is_finite(result.energy), ErrorKind::numerical_failure,
                     "Energy of the singles outside is not finite");
-    detail::require(1000000 * result.error <= 1, ErrorKind::numerical_failure,
-                    "Energy of the singles outside is not accurate");
+    result.error += unsolved;
+    // The rounding depends on the type alone and is only stated, as for the other energies.
+    detail::require(1000000 * unsolved <= 1 && math::is_finite(result.error),
+                    ErrorKind::numerical_failure, "Energy of the singles outside is not accurate");
     return result;
 }
 

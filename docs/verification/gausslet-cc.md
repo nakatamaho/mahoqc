@@ -210,6 +210,7 @@ The [pilot](../notes/gausslet/g6-gausslet-cc-notes.md#mf-pilot) had −83.0186 w
 | Single integrals compared could be one and the same | up to eight different ones, first and last included; others stay unseen |
 | Singles in binary32 failed for a column in the occupied space | projected twice; what is only rounding has no energy and counts as an error |
 | Limits in binary32 above the size of small parts | comparisons with the numbers of production, see above |
+| Found by the CI afterwards, on another processor: energy of the singles against the elimination, S8n in binary32, 1.13 of the limit | the elimination kept the part of the right-hand side in the occupied space, which gives no energy and changes with the BLAS kernel: now projected. Without it the error estimate of the library was still too small, by a factor of up to 2.2 in the cases looked at, because it had no rounding: [corrected](../design/gausslet-cc.md#singles), and now itself the limit. No energy changed |
 
 *Eight more mutations*, binary32 and 64, all found: singles lost in the sum, triples wrong by 5 % and $\sigma_f$ with a wrong factor, each in binary32; overlap, order of the levels, new residual of the singles and columns of $h$ not checked; only one projection.
 
