@@ -99,6 +99,7 @@ jobs:
       - name: Test
         run: >
           tools/ci/run-ctest.sh
+          --require cc-gradient-executable-m9-lih
           --require repository-policy
           --require regression-files
           --require samples-files
@@ -383,7 +384,6 @@ jobs:
             --require cc-gradient-executable-memory
             --require cc-gradient-executable-m9-h2
             --require cc-gradient-executable-m9-li
-            --require cc-gradient-executable-m9-lih
             --require cc-gradient-executable-m9-n-rohf
             --require cc-gradient-executable-m9-nh2-all
             --require cc-gradient-executable-m9-nh2-core
@@ -743,6 +743,7 @@ jobs:
               --require mp2-gradient-executable-covariance-6-31g-uhf
               --require mp2-gradient-executable-covariance-6-31g-rohf
               --require cc-gradient-executable-m9-ch2
+              --require cc-gradient-executable-m9-lih
               --require cc-gradient-executable-m9-n2
               --require cc-gradient-executable-m9-o2
               --require cc-gradient-executable-m9-acetylene
