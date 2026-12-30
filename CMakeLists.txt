@@ -132,6 +132,7 @@ add_subdirectory(modules/posthf)
 add_subdirectory(modules/gausslet_mp2)
 add_subdirectory(modules/ci)
 add_subdirectory(modules/cc)
+add_subdirectory(modules/gausslet_cc)
 add_subdirectory(modules/response_gradient)
 
 # The basis-set data directory: a mirror of the source directory in the build
@@ -942,6 +943,61 @@ if(Python3_Interpreter_FOUND)
     add_gausslet_mp2_test(long 53 same same)
     # The same He with one step against the energy of the whole basis.
     add_gausslet_mp2_test(long 53 step-blocks blocks)
+    # Coupled cluster with gausslets (G6, part A): derivations, dependencies, and the module against the
+    # dense program. The probe has its own exports from mahoqc-gausslet-scf.
+    add_test(NAME symbolic-gausslet-cc
+             COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_gausslet_cc.py)
+    set_tests_properties(symbolic-gausslet-cc PROPERTIES LABELS "G6;gausslet;symbolic" SKIP_RETURN_CODE 77)
+    get_target_property(gausslet_cc_links mahoqc_gausslet_cc INTERFACE_LINK_LIBRARIES)
+    add_test(NAME gausslet-cc-boundaries COMMAND Python3::Interpreter
+             ${CMAKE_SOURCE_DIR}/modules/gausslet_cc/tests/check_module_boundaries.py
+             ${CMAKE_SOURCE_DIR} ${gausslet_cc_links})
+    set_tests_properties(gausslet-cc-boundaries PROPERTIES LABELS "G6;gausslet")
+    # default, heavy (long with sanitizers) or long
+    function(add_gausslet_cc_test kind bits name)
+        set(is_long FALSE)
+        if(kind STREQUAL long OR (kind STREQUAL heavy AND MAHOQC_ENABLE_SANITIZERS))
+            set(is_long TRUE)
+        endif()
+        if(is_long AND NOT MAHOQC_ENABLE_LONG_TESTS)
+            return()
+        endif()
+        set(name gausslet-cc-${bits}-${name})
+        add_test(NAME ${name} COMMAND Python3::Interpreter
+                 ${CMAKE_SOURCE_DIR}/tools/symbolic/cc_gausslet.py ${ARGN} --bits ${bits}
+                 --program $<TARGET_FILE:mahoqc-gausslet-scf> --probe $<TARGET_FILE:test_gausslet_cc>)
+        set(labels G6 gausslet)
+        if(is_long)
+            list(APPEND labels long)
+            set_tests_properties(${name} PROPERTIES TIMEOUT 3600)
+        endif()
+        set_tests_properties(${name} PROPERTIES LABELS "${labels}")
+        if(MAHOQC_ENABLE_SANITIZERS) # as for the product basis
+            set_tests_properties(${name} PROPERTIES ENVIRONMENT ASAN_OPTIONS=malloc_context_size=1)
+        endif()
+    endfunction()
+    foreach(bits ${gausslet_precisions})
+        set(kind heavy)
+        if(bits GREATER 53)
+            set(kind long)
+        endif()
+        add_gausslet_cc_test(${kind} ${bits} energy-s3 energy S3)
+        add_gausslet_cc_test(${kind} ${bits} energy-s8n energy S8n)
+        foreach(set S1 S2 S4) # exports and potentials of thousands of functions
+            string(TOLOWER ${set} name)
+            if(bits LESS 256) # there they take more than five minutes
+                add_gausslet_cc_test(long ${bits} energy-${name} energy ${set})
+            endif()
+        endforeach()
+        add_gausslet_cc_test(${kind} ${bits} residual-s3w residual S3w)
+        add_gausslet_cc_test(${kind} ${bits} residual-s8n residual S8n)
+        add_gausslet_cc_test(${kind} ${bits} amplitudes-s8n amplitudes S8n)
+        add_gausslet_cc_test(${kind} ${bits} special special)
+    endforeach()
+    add_gausslet_cc_test(heavy 53 scatter scatter)
+    add_gausslet_cc_test(long 53 far far)
+    # He at the strength 0.5 against recorded values of the whole basis: check 1 of the plan.
+    add_gausslet_cc_test(long 53 he he)
     # The solver on small sets: D4 has declared factors, D1 and D2 those of production.
     add_gausslet_rhf_test(default 53 solver-stages stages)
     foreach(bits ${gausslet_precisions})

@@ -48,8 +48,9 @@ template <RealScalar Real> StepSum<Real> step_sum(const Real& lowest, const Real
     }
 }
 
-// Vectors for the length, for the mean and for the second step are never the same ones.
-enum class VectorSet { length = 0, mean = 1, second = 2 };
+// Vectors for the length, for the mean and for the second step are never the same ones, nor are
+// those of a ratio of two steps and of its lengths, docs/design/gausslet-cc.md#singles.
+enum class VectorSet { length = 0, mean = 1, second = 2, ratio_length = 3, ratio = 4 };
 
 namespace detail {
 
@@ -181,10 +182,20 @@ class Remainder {
 
     // R z and D z of GMP-EQ-006 to GMP-EQ-008.
     PairImages<Real> first_step(linalg::ConstVectorView<Real> z) {
+        return step_of(z, [&](const Matrix& w, const auto& sink) -> void { residual(w, sink); });
+    }
+
+    // R z and D z for a given residual in the place of GMP-EQ-006. `given(w, sink)` gets a matrix w
+    // with projected columns and calls sink(i, j, first, r) with a matrix r of its own, which the
+    // sink may change: the images R^ij w of the columns first, first + 1, ... of w, for every
+    // ordered pair of active orbitals and every column once. The images are projected, and R^ji is
+    // the transpose of R^ij. `traces` takes the result.
+    template <class Given>
+    PairImages<Real> step_of(linalg::ConstVectorView<Real> z, Given&& given) {
         PairImages<Real> result = projected(z);
-        residual(result.vector, store(result.residual));
+        given(std::as_const(result.vector), store(result.residual));
         apply_step(
-            result.vector, [&](const Matrix& w, const auto& sink) -> void { residual(w, sink); },
+            result.vector, [&](const Matrix& w, const auto& sink) -> void { given(w, sink); },
             result.step);
         return result;
     }
@@ -237,6 +248,15 @@ class Remainder {
                         "Pair energy falls without limit along the step: a level of the whole "
                         "empty space is below the occupied ones");
         return result;
+    }
+
+    // The signs of one vector as numbers, not projected.
+    Vector random(std::uint64_t seed, VectorSet set, Index number) const {
+        const RandomSigns signs(seed, set, number);
+        Vector z(reference_->functions());
+        for (Index k = 0; k < z.size(); ++k)
+            z(k) = Real(signs.negative(k) ? -1 : 1);
+        return z;
     }
 
     // The length of the step from vectors of its own.
@@ -484,14 +504,6 @@ class Remainder {
         });
         change_basis(linalg::Transpose::none, out);
         detail::project(*reference_, out);
-    }
-
-    Vector random(std::uint64_t seed, VectorSet set, Index number) const {
-        const RandomSigns signs(seed, set, number);
-        Vector z(reference_->functions());
-        for (Index k = 0; k < z.size(); ++k)
-            z(k) = Real(signs.negative(k) ? -1 : 1);
-        return z;
     }
 
     // X^T R^ij X X^T z against the count of the roundings of G3 times the norms of the terms.

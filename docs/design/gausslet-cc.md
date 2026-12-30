@@ -1,6 +1,6 @@
 # G6 design: coupled cluster in `gausslet_cc`
 
-2026-12-30, accepted by the owner on 2026-12-30; reviewed once by AI and [corrected](../notes/gausslet/g6-gausslet-cc-notes.md#review), nothing implemented. It follows the [decisions of the owner](../notes/gausslet/g6-gausslet-cc-notes.md#owner-questions). AI assistance: Pi, Claude Opus 5.6; review by Pi, GPT 6.3 Astra. [Notes with the pilot](../notes/gausslet/g6-gausslet-cc-notes.md),
+2026-12-30, accepted by the owner on 2026-12-30; reviewed once by AI and [corrected](../notes/gausslet/g6-gausslet-cc-notes.md#review). Part A is implemented ([what it decided](#implementation-a)), [reviewed and corrected](../verification/gausslet-cc.md#part-a-review). It follows the [decisions of the owner](../notes/gausslet/g6-gausslet-cc-notes.md#owner-questions). AI assistance: Pi, Claude Opus 5.6; review by Pi, GPT 6.3 Astra. [Notes with the pilot](../notes/gausslet/g6-gausslet-cc-notes.md),
 [formulation](../formulation/gausslet/gausslet-cc.md),
 [derivations](../derivations/gausslet/gausslet-cc.md),
 [verification plan](../verification/gausslet-cc.md). It uses [`cc`](cc.md) and [`gausslet_mp2`](gausslet-mp2.md) through their public headers.
@@ -47,6 +47,24 @@
 - *Output:* iterations and new residual for each $i$. In the pilot the energy did not need more than 25 iterations; its end criterion was another one and is not taken over.
 
 *Signs.* Those of G5 with sets of their own (3 for $\theta$, 4 for the ratio), so that no vector is one of G5. For $\theta$ 8 vectors are fixed in the module.
+
+<a id="implementation-a"></a>
+## Clarified in implementation (part A)
+
+[`active_solution.hpp`](../../modules/gausslet_cc/include/mahoqc/gausslet_cc/active_solution.hpp), [`whole_residual.hpp`](../../modules/gausslet_cc/include/mahoqc/gausslet_cc/whole_residual.hpp), [`singles.hpp`](../../modules/gausslet_cc/include/mahoqc/gausslet_cc/singles.hpp) and [`outside.hpp`](../../modules/gausslet_cc/include/mahoqc/gausslet_cc/outside.hpp); see the [record](../verification/gausslet-cc.md#part-a-record).
+
+- *Entry in `gausslet_mp2`.* `Remainder::step_of(z, given)` returns $\mathcal Rz$ and $\mathcal Dz$ for a residual that the caller applies; the first step of G5 is this function with its own residual. The [signs](#singles) are the sets `ratio_length` (3) and `ratio` (4), and `random` is public. Order of operations and sets 0 to 2 stay.
+- *$B^{ij}$ holds for all amplitudes.* The derivation has $B^{ij}$ as minus the sum of the dropped terms, which needs a residual of zero. `inside_part` adds the residual that `cc::residual` gives for the same amplitudes. This costs one more evaluation, takes the threshold of the solver out of $\mathcal Q$, and makes $X^{\mathsf T}\mathcal QX=0$ up to rounding for **any** amplitudes. So the check below compares the residual on the sites with that of `cc`, and its limit is rounding alone.
+- *Order.* The tensor is given up after $B^{ij}$ and before the $\zeta$, so both are never in the memory together.
+- *Action.* One vector after the other. All products of matrices have fixed shapes (blocks of 512 sites), so no bit depends on the number of vectors. $\tilde Fx_c$ begins with the stored $Fx_c$; the $M_{\rm act}$ actions of $h$ are saved.
+- *Reference for `cc`.* Its Fock matrix is formed from the arrays; the arrays are refused if it differs from the levels by more than a quarter of the gap limit, the norm that the gap allows a residual. $\eta$, thresholds and iterations of `cc` are those of its options, which the caller sets, as `default_residual` with $m$ functions.
+- *Space from a file.* `given_space` rebuilds $FX$, levels and pair integrals for vectors that are used as they are. `virtual_space` of G5 would diagonalize again and could change signs, and the integrals of the file would then not belong to the orbitals. The levels must ascend; a difference up to a quarter of the gap limit, which is also allowed beside the diagonal, can be rounding between degenerate levels. Gap and scale use the true extrema. `check_integrals` is the comparison of the [table](#checks): $h^{\mathcal X}$ and up to eight different integrals of each of the six classes, those of the first and the last functions included, against twice the count of the roundings times the integral of the absolute functions.
+- *Singles.* Right-hand sides are scaled to the norm one. $s_0=\frac12$ hartree, as in the doubles. The rounding of an action of $F$ is formed from the bounds of [G2](gausslet-product.md#rounding), which copy the factors; the plan of the memory counts the copy. The right-hand side is projected twice. If at most the rounding of the projection of the given column is left, there is no iteration and no energy, and the rest counts in the estimate of the error. At most the 500 iterations can be asked for.
+- *Inside.* The check applies $\mathcal Q^{ij}$ to $XX^{\mathsf T}z$ for the first vector of set 3, once as it is and once with absolute terms of the ladder; norms stand for the terms with $\zeta$, $F$ and $B$.
+- *What belongs together.* `coupled_energy` forms $E^{(2)}[X_{\rm act}]$ and its amplitudes from the space that it gets, so they cannot be those of another one. The amplitudes of CCSD are tested by the check of the part inside. `solve_active` and `coupled_energy` measure that the active orbitals are orthonormal and orthogonal to the occupied ones, and shapes are compared before an array is read or allocated.
+- *Kinds.* `CoupledEnergy::outside` is `computed`, `nothing` ($X$ is the whole empty space) or `left_out` (no $E^{(2)}$ of the whole basis, or no vectors). An exact $E^{(2)}$ is one with the deviation zero. The library takes 2 vectors or more; the 8 of the [key](#program) belong to the program. *Five times its own standard deviation* means that of the mean $\bar q'$.
+- *Resolved.* `resolved` is false if $E^{(2)}_1-E^{(2)}[X_{\rm act}]>-3\sigma_z$. Both warnings belong to the program.
+- *Bytes.* `active_bytes` and `coupled_bytes`, upper values before any allocation. The limit of `solve_active` holds for its own arrays and what `cc` plans, which gets what is left. `coupled_bytes` is for factors from an export.
 
 <a id="cost"></a>
 ## Cost
@@ -99,7 +117,7 @@ Input version 2 with `system`, `numerics`, `output` and the section `gausslet_cc
 | Active orbitals: orthonormal, orthogonal to the occupied ones; $h^{\mathcal X}$ and 8 integrals of each class formed anew | `numerical_failure` |
 | CCSD does not converge | `not_converged` |
 | Singles outside | [above](#singles) |
-| $X^{\mathsf T}\mathcal Q^{ij}X$ applied to one vector is rounding and the residual of CCSD | `numerical_failure` |
+| $X^{\mathsf T}\mathcal Q^{ij}X$ applied to one vector is rounding ([part A](#implementation-a)) | `numerical_failure` |
 | $b$, $a$ of the length for $\mathcal Q$ or for $\mathcal R$ not finite or not positive | `numerical_failure` |
 | $\bar q'$ less than five times its own standard deviation, or $\hat f\le0$: no usable quotient | `numerical_failure` |
 | $E^{(2)}_1-E^{(2)}[X_{\rm act}]>-3\sigma_z$: the remainder has the wrong sign or is lost in its noise | warning; the part outside is printed as not resolved |

@@ -1,6 +1,6 @@
 # Verification plan of G6: coupled cluster with gausslets
 
-2026-12-30, accepted by the owner on 2026-12-30; reviewed once by AI and [corrected](../notes/gausslet/g6-gausslet-cc-notes.md#review), nothing implemented. [Formulation](../formulation/gausslet/gausslet-cc.md), [derivations](../derivations/gausslet/gausslet-cc.md), [design](../design/gausslet-cc.md), [notes with the pilot](../notes/gausslet/g6-gausslet-cc-notes.md). Pilot numbers are planning numbers and no evidence.
+2026-12-30, accepted by the owner on 2026-12-30; reviewed once by AI and [corrected](../notes/gausslet/g6-gausslet-cc-notes.md#review). [Part A](#part-a-record) is implemented, [reviewed and corrected](#part-a-review). [Formulation](../formulation/gausslet/gausslet-cc.md), [derivations](../derivations/gausslet/gausslet-cc.md), [design](../design/gausslet-cc.md), [notes with the pilot](../notes/gausslet/g6-gausslet-cc-notes.md). Pilot numbers are planning numbers and no evidence.
 
 *Not shown again:* operators, export and Hartree–Fock ([G2](gausslet-product.md) to [G4](gausslet-executable.md)); second-order energy, random signs, step and reference values $E^{(2)}_{\rm ref}$ ([G5](gausslet-mp2.md)); the equations and the solver of CCSD(T) ([M9](cc.md)).
 
@@ -23,8 +23,8 @@ Sets S1 to S4 and S8n of [G5](gausslet-mp2.md#tests), one thread. For the residu
 
 | Test | Limit | Types |
 | --- | --- | --- |
-| $E_{\rm act}$, amplitudes, $E_{(\mathrm T)}$ against the dense program and against `make_reference` | counted roundings, threshold of the solver; for `make_reference` also the relaxation of its new determinant, by the limit of G5. Phases are aligned before amplitudes are compared | all; `make_reference` not for S8n in binary32, as in G5 |
-| Every element of $\mathcal Q^{ij}$ and $\varrho_i$ on S8n, and single ones on S1 to S4, for one and two occupied orbitals, from unit vectors; **converged** amplitudes, and arbitrary ones with $B^{ij}$ formed directly, because the short way to $B^{ij}$ holds at convergence only | the same | all |
+| $E_{\rm act}$, amplitudes, $E_{(\mathrm T)}$ against the dense program and against `make_reference` | counted roundings, threshold of the solver; for `make_reference` also the relaxation of its new determinant, by the limit of G5. The dense program takes the orbitals of production, so no phase is free | all; `make_reference` not for S8n in binary32, as in G5 |
+| Every element of $\mathcal Q^{ij}$ and $\varrho_i$ on S8n, and single ones on S1 to S4, for one and two occupied orbitals, from unit vectors; **converged** amplitudes, and arbitrary ones with $B^{ij}$ formed directly, because the short way of the derivation to $B^{ij}$ holds at convergence only; the module adds the residual and needs [no such exception](../design/gausslet-cc.md#implementation-a) | the same | all |
 | $X^{\mathsf T}\mathcal QX=0$, $\mathcal Q^{ji}=(\mathcal Q^{ij})^{\mathsf T}$; $t=0$ gives $\Pi G\Pi-PG^{ij}P$ | the same | all |
 | Exact $b,a$, $f$, $\Delta E_{\rm S}$, $E_{\rm cc}$ | the same | all; MPFR `long` |
 | Singles outside: zero right-hand side; one iteration allowed; an occupied level put above the lowest empty one; right-hand side with a part in the occupied space | energy 0 without an iteration; the [failures](../design/gausslet-cc.md#singles) of the design; removed by the projection | all |
@@ -128,6 +128,94 @@ Not contained: waiting for the owner, the CI, papers.
 
 <a id="kinds"></a>
 Order A, B, C. The reference programs of C depend on nothing and can run beside A. Rules of the gausslet line since 2026-12-29: a part that changes library or program has a full review and mutations, one that only measures has an independent method, one review and few mutations; long runs once, after the review.
+
+<a id="part-a-record"></a>
+## Part A: record
+
+2026-12-30, implementation by Pi, Claude Opus 5.6; [review and correction](#part-a-review) on 2026-12-31. The numbers are those after the correction. Base `9b62eb2`, GCC 15.2, one thread for each test, shared host. No file of the main line, of `cc` or of G0 to G4 changed. In `gausslet_mp2` changed the [entry](../design/gausslet-cc.md#implementation-a) in `remainder.hpp`, and the probe of its tests moved into a header that both probes use.
+
+| File | Content |
+| --- | --- |
+| [`gausslet_cc`](../../modules/gausslet_cc) | [module](../design/gausslet-cc.md#implementation-a): active solution, residual in the whole basis, singles, ratio and energy |
+| [`cc_gausslet.py`](../../tools/symbolic/cc_gausslet.py) | dense program and tests, standard library, 64 bits more than the type |
+| [`verify_gausslet_cc.py`](../../tools/symbolic/verify_gausslet_cc.py) | [`GCL-EQ-104`](../derivations/gausslet/gausslet-cc.md#gcl-eq-104), the ladder in [`GCL-EQ-105`](../derivations/gausslet/gausslet-cc.md#gcl-eq-105), [`GCL-EQ-106`](../derivations/gausslet/gausslet-cc.md#gcl-eq-106) to [`GCL-EQ-109`](../derivations/gausslet/gausslet-cc.md#gcl-eq-109) in exact algebra; [`GCL-EQ-102`](../derivations/gausslet/gausslet-cc.md#gcl-eq-102) numerically |
+
+*Independence.* CCSD(T) of the dense program is that of spin orbitals, [`CC-EQ-008`](../formulation/cc/cc.md#cc-eq-008) to [`CC-EQ-011`](../formulation/cc/cc.md#cc-eq-011), [`CC-EQ-028`](../formulation/cc/cc.md#cc-eq-028) and [`CC-EQ-029`](../formulation/cc/cc.md#cc-eq-029), with a plain iteration; `cc` solves the closed-shell form. The residual outside is [`CC-EQ-019`](../formulation/cc/cc.md#cc-eq-019) to [`CC-EQ-021`](../formulation/cc/cc.md#cc-eq-021) with four-index integrals and amplitudes that are zero outside, and does not use [`GCL-EQ-003`](../formulation/gausslet/gausslet-cc.md#gcl-eq-003). The step is that of the dense program of G5, the singles come from an elimination in the whole empty space. *Shared:* arrays, orbitals and active functions of production, taken as exact numbers; the tests of G5 judge them.
+
+*Sets.* S8n with four and S3w with three Gaussians **off all symmetric places**, beside the one centred function that each set has, so five and four active orbitals; so that both pairs, the singles and the coupling of $F$ are not zero, which is tested. *Limits:* the absolute terms of each element times the count of the roundings of G5; for energies and amplitudes the residual that the solver leaves over the gap.
+
+**Results of the dense program**, energies in mEh, binary64; exact traces, so no random vector and no output of `coupled_energy`. $E_{\rm act}$, $\Delta E_{\rm S}$, $b$, $a$ and $f$ of the module agree within the limits. Binary128 and MPFR agree in all digits, binary32, whose arrays have another goal, within 0.0008.
+
+| Set, active orbitals | $E_{\rm act}$ | $E^{(2)}-E^{(2)}[X]$ | $f$ | $\Delta E_{\rm S}$ | $E_{\rm cc}$ |
+| --- | --- | --- | --- | --- | --- |
+| S3w, 4 | −15.607055 | −28.907490 | 1.057330 | −0.018628 | −46.190432 |
+| S8n, 5 | −22.278240 | −120.947531 | 0.995850 | −0.000926 | −142.724784 |
+
+These spaces are poor on purpose. The module itself, with 20 active orbitals of S3w and 64 random vectors: −52.7400 ± 0.0006 against −52.7408 of CCSD with **all** 44 orbitals; the active space alone has −52.7116.
+
+- *CCSD(T)*, S1 to S4 and S8n, 9, 8, 6, 4 and 5 active orbitals, against the dense program and `cc::make_reference` after `scf::solve`: within the limits. The second way is compared by its energies and triples, not by its amplitudes, because its orbitals are others. The energies are also formed again from the amplitudes of production, with the rounding of the sums alone. S4: $E_{(\rm T)}=-0.009897$.
+- *Residual:* every element of $\mathcal Q^{ij}$ for all ordered pairs and of $\varrho_i$, for the solution, for arbitrary amplitudes and for none, where it is $\Pi G^{ij}\Pi-PG^{ij}P$; no part inside of $X$. On S1 to S4 elements of $\mathcal Q^{ij}$ and $\varrho_i$ at two sites, projected out of the active space, for the solution and with one random vector on the right; no arbitrary amplitudes there. Largest shares of the limits: 0.001 for elements; for $b$ and $a$ of each pair and spin 0.0004 with the residual of CCSD and 0.01 with that of the second order; 0.1 for amplitudes.
+- *Random path:* 8 vectors for the lengths and 8 for the ratio against the dense matrices, for both residuals; the same bits for a vector alone; lengths, $f$, $\sigma_f$, $\sigma_{\rm cc}$ and $\Lambda_{\rm cc}$ formed again, the sums also from the printed parts with the rounding of a few operations.
+- *Statistics*, S8n, 256 results with 16 vectors: mean 0.99578 for $f=0.99585$; deviation of one result 0.00076 from the scatter, 0.00079 printed.
+- *Two He atoms 100 bohr apart*, exact traces: $E_{\rm act}$, $\Delta E_{\rm S}$ and the sum with the step differ from twice one atom by at most $5\times10^{-8}$ of the energy, $b$ and $a$ by $2\times10^{-6}$. Limit $10^{-5}$, that of G5.
+- *Special cases and failures:* the whole empty space active, the first space whole with an exact $E^{(2)}$, no vectors, no $E^{(2)}$; singles without a right-hand side, with one iteration, with a part in the occupied space, with an occupied level above an empty one; CCSD without convergence or memory; spoiled $B^{ij}$, integrals in another order, of another sign, of another shape or of a larger space; active orbitals in another order, with another sign than the solution, or not orthogonal to the occupied ones; a right-hand side in the occupied space, alone and 100 times larger than the rest; a solution of the singles that is not that of the iteration; $\bar q'$ lost in its scatter; frozen core. Planned bytes hold.
+- *`mahoqc-gausslet-mp2`* before and after the change, all inputs of `regressions/G000005` and `samples/G000005` in every type that they have: results and files equal in every bit.
+
+<a id="part-a-he"></a>
+**Check 1 for He at 0.5**, 6859 functions, first space 158, 99 active orbitals, seed 1, vectors of the [plan](#long); energies in mEh:
+
+| | $E_{\rm act}$ | $f$ | $E_{\rm cc}$ |
+| --- | --- | --- | --- |
+| Whole basis, reflections | – | – | −41.877229 |
+| Method without noise | −41.636733 | 0.55502 | −41.883381 |
+| Module, $E^{(2)}_1$ with 128 vectors, $f$ with 16 | −41.636732 | 0.55554 ± 0.00228 | −41.885050 ± 0.001670 |
+
+*1a:* −0.0062 with 0.0148 allowed, 2.5 % of what is added: **met**. *1b:* −0.0017, −1.0 standard deviations: **met**. The first two rows are recorded values from private scripts of the pilot with NumPy (last change of the energy below $10^{-6}$ mEh); part C makes them programs of the repository.
+
+**LiH at 0.28, once with the reviewed module**, 127756 functions, first space 250, 100 active orbitals, 8 vectors for the lengths and only 4 for $f$, one thread, shared host. It measures the cost and is no judged result; part C has 16 vectors.
+
+| Quantity | Value, mEh |
+| --- | --- |
+| $E^{(2)}$ of the first space | −71.742618, all digits of [G5](gausslet-mp2.md#part-d-results) |
+| $E_{\rm act}$; $\Delta E_{\rm S}$; $E_{(\rm T)}$ | −81.403940; −0.004294; −0.159606 |
+| $f$ | 0.59711 ± 0.00727 |
+| $E_{\rm cc}$; $\Lambda_{\rm cc}$ | −82.975983 ± 0.019612; 0.094 |
+
+The [pilot](../notes/gausslet/g6-gausslet-cc-notes.md#mf-pilot) had −83.0186 with $f=0.613\pm0.005$ from 7 other vectors. The difference of 0.043 is 1.8 combined standard deviations; four vectors know their own deviation only roughly.
+
+*Cost:* 46 minutes: functions 34 s, space with both cuts 4 minutes, integrals and CCSD(T) 12 minutes, preparation, singles and 12 vectors 29 minutes, so about 142 s for a vector. $8+16$ vectors take about 57 minutes for the last step, against 51 of the [cost](../design/gausslet-cc.md#cost). At most 1.45 GiB.
+
+**Mutations**, private copies, binary64, 17, of which 16 were found:
+
+| Change | Found by |
+| --- | --- |
+| $c_i$ for $y_i$ in the ladder; $\Pi$ for $\tilde\Pi$ on one side; $t_{ij}$ for $t_{ji}$ in the Fock and in the second ring term; factor $\frac12$ of a ring term; factor 2 of $\tilde F$; $u_{kj}$ for $u_{jk}$; $P\mathcal KP$ not removed | elements of $\mathcal Q$, S8n |
+| Residual of `cc` missing in $B^{ij}$ | arbitrary amplitudes |
+| Factor 2 of the singles; right-hand side not projected | energy of the singles; special cases |
+| $f$ inverted; $\theta$ of the other residual; vectors of the lengths used again; $\sigma_z$ without $f$ | ratio, means, refusal, $\sigma_{\rm cc}$ |
+| $E_{(\rm T)}$ wrong by 1 % | S4 |
+| Residual of the singles not formed anew at the end | *survived;* found since the [correction](#part-a-review) |
+
+**Tests:** label `G6`. The 15 default ones take at most 13 s: S3, S8n, S3w and the special cases in binary32 and 64, the statistics, the symbolic program, the boundaries. `long`: S1, S2 and S4 (up to 45 s), binary128 (12 to 245 s), MPFR (60 to 222 s), far atoms, He (3 minutes). The times are those with other work on the host. MPFR has no registered S1, S2 and S4, which take more than five minutes there. Run once by hand, they passed: S1 after the correction (6 minutes), S2 and S4 before the review (9 and 12 minutes).
+
+<a id="part-a-review"></a>
+**Review and correction**, 2026-12-31. Review by Pi, GPT 6.3 Astra, with an own calculation of all quantities of S3w and S8n from dense site matrices, solved and arbitrary amplitudes: no wrong factor and no wrong orientation. By injected faults it saw the seven refusals for lengths, denominator and ratio that are not positive; no registered test provokes them. It found four major and six minor points; Pi, Claude Opus 5.6, judged and corrected them. No equation, no order of vectors, no sign and no limit of the plan changed, and the numbers above are the same in all printed digits.
+
+| Point | Correction |
+| --- | --- |
+| Second-order energy of the same space with one sign turned was accepted: S3w, $f$ 1.023 for 1.054 | `coupled_energy` forms it from its own space |
+| Active orbitals in another order were accepted, so the lowest level and the scale could be wrong | refused by `given_space`, degenerate levels excepted |
+| Arrays that are not square or too short were read beyond their end; a larger space was unpacked past the limit of the memory | shapes are compared before anything is read or allocated |
+| Occupied orbitals of another reference were accepted | orthogonality measured where a space enters |
+| Single integrals compared could be one and the same | up to eight different ones, first and last included; others stay unseen |
+| Singles in binary32 failed for a column in the occupied space | projected twice; what is only rounding has no energy and counts as an error |
+| Limits in binary32 above the size of small parts | comparisons with the numbers of production, see above |
+
+*Eight more mutations*, binary32 and 64, all found: singles lost in the sum, triples wrong by 5 % and $\sigma_f$ with a wrong factor, each in binary32; overlap, order of the levels, new residual of the singles and columns of $h$ not checked; only one projection.
+
+**Final runs**, 2026-12-31, on this text merged with M11 parts B to D of the main line, which change `cc`: Release, G6 with all its long tests, the default tests of G5 and `cc` and the regression cases of the gausslet line, four BLAS threads for the default tests; address and undefined-behaviour sanitizers, the default sets of G6 in binary32 and 64. All passed; one comparison of reference programs of G5 was skipped, because the image has no NumPy.
+
+**Not covered:** $\hat f\le0$ and lengths that are not positive as registered tests; $\varrho_i$ and $\mathcal Q^{ij}$ for arbitrary amplitudes on S1 to S4; more than two occupied orbitals; a second full system judged against the whole basis (part C).
 
 <a id="exit-criteria"></a>
 ## Exit criteria

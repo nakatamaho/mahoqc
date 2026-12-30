@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""The module gausslet_cc depends on core, linalg, cc, gausslet, gausslet_product, gausslet_scf and
+gausslet_mp2 only (docs/design/gausslet-cc.md), and none of them on it.
+
+Usage: check_module_boundaries.py SOURCE_DIR LINKED_TARGET...
+
+The linked targets are the INTERFACE_LINK_LIBRARIES of the library, read by CMake.
+"""
+import re
+import sys
+from pathlib import Path
+
+ALLOWED = {"core", "linalg", "cc", "gausslet", "gausslet_product", "gausslet_scf", "gausslet_mp2"}
+
+
+def main():
+    source, targets = Path(sys.argv[1]), set(sys.argv[2:])
+    failures = []
+    if targets != {f"mahoqc::{name}" for name in ALLOWED}:
+        failures.append(f"the library links {sorted(targets)}")
+    files = sorted((source / "modules/gausslet_cc/include").rglob("*.hpp"))
+    if not files:
+        failures.append("no header found")
+    for path in files:
+        for name in re.findall(r'#include\s+[<"]mahoqc/([^/">]+)', path.read_text("utf-8")):
+            if name not in ALLOWED | {"gausslet_cc"}:
+                failures.append(f"{path.relative_to(source)} includes mahoqc/{name}")
+    for name in sorted(ALLOWED):
+        for path in (source / "modules" / name).rglob("*.[ch]pp"):
+            if "mahoqc/gausslet_cc/" in path.read_text("utf-8"):
+                failures.append(f"{path.relative_to(source)} includes gausslet_cc")
+    for failure in failures:
+        print(failure, file=sys.stderr)
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
