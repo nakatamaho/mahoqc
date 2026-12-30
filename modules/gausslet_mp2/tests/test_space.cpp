@@ -3,6 +3,7 @@
 #include "mahoqc/core/numerical_context.hpp"
 #include "mahoqc/gausslet_mp2/active_space.hpp"
 #include "mahoqc/gausslet_mp2/remainder.hpp"
+#include "mahoqc/linalg/backend_control.hpp"
 #include "mahoqc/posthf/mp2.hpp"
 #include "numbers.hpp"
 
@@ -580,6 +581,8 @@ int main(int argc, char** argv) try {
         return 2;
     std::ios::sync_with_stdio(false);
     const int bits = std::stoi(argv[1]);
+    // As the program without `numerics.threads`; the bits of a sum depend on the number of threads.
+    linalg::set_backend_threads(1);
     establish_numerical_context({bits >= 256 ? bits : 256});
 #if defined(MAHOQC_ENABLE_MPFR)
     if (bits >= 256)

@@ -16,6 +16,7 @@
 
 #include "mahoqc/core/numerical_context.hpp"
 #include "mahoqc/gausslet_scf/solver.hpp"
+#include "mahoqc/linalg/backend_control.hpp"
 #include "mahoqc/system/elements.hpp"
 
 #include <array>
@@ -382,6 +383,8 @@ int main(int argc, char** argv) try {
     }
     if (argc != 5)
         return 2;
+    // As the program without `numerics.threads`; the bits of a sum depend on the number of threads.
+    linalg::set_backend_threads(1);
     establish_numerical_context({256});
     return run(std::stoi(argv[1]), argv[2], io::read_json_file(argv[3]), argv[4]);
 } catch (const std::exception& e) {
