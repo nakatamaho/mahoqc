@@ -1,0 +1,9 @@
+{
+  "schema": {
+    "name": "mahoqc-molecule-provenance",
+    "version": 1
+  },
+  "kind": "constructed",
+  "description": "N (0.02, 0.05, 0), H (1.55, 0, 1.20), H (-1.45, 0, 1.15) bohr, multiplied by 0.529177210544 angstrom (CODATA 2022) without rounding. A test geometry of low symmetry of the comparison of MP2 gradients with another program, docs/verification/mp2-gradients.md#rohf-forces-external.",
+  "reference": null
+}

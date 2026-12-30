@@ -1,0 +1,43 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {
+      "unit": "bohr",
+      "atoms": [
+        {
+          "element": "H",
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "element": "H",
+          "position": [
+            0,
+            0,
+            1.4
+          ]
+        }
+      ]
+    },
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "method": {
+    "name": "rhf"
+  },
+  "basis": {
+    "name": "sto-3g"
+  },
+  "numerics": {
+    "scalar_type": "binary64",
+    "thresholds": {
+      "orbital_gradient": 0
+    }
+  }
+}

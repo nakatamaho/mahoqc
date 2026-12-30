@@ -1,0 +1,9 @@
+{
+  "schema": {
+    "name": "mahoqc-molecule-provenance",
+    "version": 1
+  },
+  "kind": "constructed",
+  "description": "Boron at the origin and chlorine at 5.4 bohr on the z axis, multiplied by 0.529177210544 angstrom (CODATA 2022) without rounding. Far from the equilibrium distance: levels of core and valence orbitals cross just below it in RHF/STO-3G.",
+  "reference": null
+}

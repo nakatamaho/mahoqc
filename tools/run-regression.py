@@ -63,6 +63,7 @@ from mahoqc_regression.documents import DocumentError, case_name_problem, milest
 from mahoqc_regression.jsontext import JsonError, load_file  # noqa: E402
 from mahoqc_regression.cc_checks import check_cc  # noqa: E402
 from mahoqc_regression.mp2_checks import check_mp2  # noqa: E402
+from mahoqc_regression.mp2_gradient_checks import check_files  # noqa: E402
 from mahoqc_regression.ci_checks import check_ci  # noqa: E402
 from mahoqc_regression.symmetry_checks import check_symmetry  # noqa: E402
 from mahoqc_regression.tree import (EXTENDED_SCF_PROGRAMS, FAST_CASE_SECONDS, MP2_PROGRAMS, Tree, case_external_problems,  # noqa: E402
@@ -162,6 +163,8 @@ def run_one(tree: Tree, name: str, tag: str, milestone: str, options: argparse.N
     if case.comparison.program in MP2_PROGRAMS:
         try:
             check_mp2(case, result, reference)
+            if case.comparison.program == "mahoqc-mp2-gradient":
+                check_files(result, reference, case.self_reference_files(tag))
         except DocumentError as error:
             print(printable(f"FAIL  {error}"))
             passed = False

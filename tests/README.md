@@ -18,7 +18,8 @@ Tests of the repository tools. Tests of a module live in
   programs are judged as in `compare-mp2-gradients.py` and
   `compare-mp2-frequencies.py`, complete and with one
   fault at a time (a missing core, energy, component or point, NaN, a negative
-  number, a point that is there twice or not expected). For every validator an
+  number, a point that is there twice or not expected). For every validator, and
+  for `mp2-total-energies.py`, an
   exception with foreign text, in a comparison, a calibration or an import, must
   not leave its text in an output.
 - `test_scalar_rules.py`: the checker of the rules for templated code.

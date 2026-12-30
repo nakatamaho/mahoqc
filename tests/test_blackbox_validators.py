@@ -345,7 +345,7 @@ class StandIns:
         pass
 
 
-VALIDATORS = sorted(p.stem for p in BLACKBOX.glob('compare-*.py'))
+VALIDATORS = [*sorted(p.stem for p in BLACKBOX.glob('compare-*.py')), 'mp2-total-energies']
 
 
 def printed_by(tool, arguments):
@@ -362,7 +362,7 @@ def printed_by(tool, arguments):
 def boundary():
     sys.meta_path.insert(0, StandIns())
     environment = dict(os.environ)
-    assert len(VALIDATORS) == 11, VALIDATORS
+    assert len(VALIDATORS) == 12, VALIDATORS
     tools = {name: import_module(name) for name in VALIDATORS}
     m2 = tools['compare-integrals']
 
@@ -375,10 +375,13 @@ def boundary():
         program = Path(folder) / 'program'
         program.write_text('')
         program.chmod(0o755)
+        (Path(folder) / 'external').mkdir()  # the case of mp2-total-energies
+        (Path(folder) / 'external/pyscf.json').write_text('{}')
         arguments = {name: [folder] for name in VALIDATORS} | {
             'compare-integrals': ['--mahoqc', str(program)], 'compare-mp2-gradients': [folder, str(program), str(work)],
             'compare-mp2-frequencies': [folder, str(work)]}
-        stages = {name: [(tool, 'compare')] for name, tool in tools.items()} | {
+        stages = {name: [(tool, 'compare')] for name, tool in tools.items() if name != 'mp2-total-energies'} | {
+            'mp2-total-energies': [(tools['mp2-total-energies'], 'energies')],
             'compare-integrals': [(m2, 'run_case')],
             **{name: [(tools[name], 'native')] for name in ('compare-mp2-gradients', 'compare-mp2-frequencies')}}
         for name, tool in tools.items():
@@ -396,6 +399,21 @@ def boundary():
                 with patch.object(m2, 'calibrate', lambda *a: {}), patch.object(owner, stage, failing(Refusal('our words'))):
                     status, text = printed_by(tool, arguments[name])
                 assert status and 'our words' in text, (name, stage, status, text)
+
+        # The two runs of mp2-total-energies, with numbers of this test: NaN hides in a maximum and in a comparison.
+        energies, nan = tools['mp2-total-energies'], float('nan')
+        assert energies.settled([(-1.0, -2.0), (-1.0, -2.0 + 5e-11)]) == (-1.0, -2.0 + 5e-11)
+        for call, wanted in ((lambda: energies.settled([(nan, -2.0), (-1.0, -2.0)]), 'not finite'),
+                             (lambda: energies.settled([(-1.0, nan), (-1.0, -2.0)]), 'not finite'),
+                             (lambda: energies.settled([(-1.0, -2.0), (-1.0, float('inf'))]), 'not finite'),
+                             (lambda: energies.settled([(-1.0, -2.0), (-1.0, -2.0 + 2e-10)]), 'change on tightening'),
+                             (lambda: energies.energies({'tolerances': [[1e-13, 1e-10]]}), 'two pairs')):
+            try:
+                call()
+            except Refusal as error:
+                assert wanted in str(error), error
+            else:
+                raise AssertionError(wanted)
 
         # A place of its own: the basis library of the other program.
         with patch.object(m2, 'pyscf_molecule', failing(ValueError(MARKER))):

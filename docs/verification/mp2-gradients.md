@@ -2505,8 +2505,8 @@ $\Theta$ is changed itself, after its traces were measured, and `theta_trace` fi
 | CTest | Content |
 | --- | --- |
 | [`mp2-density-matrices-fixture-*`](../../modules/posthf/tests/test_density_matrices.cpp), in parts | Fixture: given and computed matrices, traces, energies, occupations, checks, update, every place, equal levels, two forms, the scales of the plan |
-| `mp2-density-matrices-limits-*`, `-planted-*`, `-scales-*` | Turns by hand; rule of the comparison; planted defects; every limit; empty cases; the unseen part and the rule of a state; small elements; elements with one term alone, bit for bit; order of the sums; refused arguments; flags; shapes; the plan |
-| `mp2-density-matrices-files-*`, `-singular-*` | Packed files, in a directory of its own for each run; singular response |
+| `mp2-density-matrices-checks-*` (until part F `-limits-*`, `-scales-*`), `-planted-*` | Turns by hand; rule of the comparison; planted defects; every limit; empty cases; the unseen part and the rule of a state; small elements; elements with one term alone, bit for bit; order of the sums; refused arguments; flags; shapes; the plan |
+| The same `-checks-*` (until part F `-files-*`, `-singular-*`) | Packed files, in a directory of its own for each run; singular response |
 | `mp2-density-memory` (extended) | Order two with the counting allocator |
 | [`mp2-density-operator-*`](../../apps/common/tests/test_mp2_density_operators.cpp) | Derivatives; the two of NH2 with UHF have the label `long` and run in the weekly job `long-mpfr` |
 | [`mp2-gradient-molecules-*`, `-symmetry-*`, `-limits-*`](../../apps/common/tests/test_mp2_gradient.cpp) (extended) | Run with order two against the run without; records and occupations; plan and limits; checks that stop a run before the response, before the contraction and before a matrix is handed on; refusals of order two that leave the run as it was |
@@ -3504,3 +3504,60 @@ The second row is an additional experiment and no substitute: it shows that the 
 **Review and judgement** (2026-12-29). The reviewer calculated the numbers again from the stored outputs and found no defect of a program. The judge applied all nine findings: the missed condition is stated as such; the calibration was made again with the complete protocol; the tools test states, noise and completeness before they form a number, and refuse a Hessian that is not symmetric. The stored outputs give the same numbers with the corrected tools.
 
 *Not shown:* other molecules, bases and cores; NH2 in its ground state along a path; ROHF against another program; dropped modes against differences of energies along a path; the relaxed density at a singular response; the CI on GitHub.
+
+<a id="part-f"></a>
+## Part F: cases, samples and time of the tests
+
+<a id="part-f-step-1"></a>
+### Part F, step 1 (2026-12-30)
+
+Written by an AI agent (Pi, Claude Opus 5.6), reviewed by another (Pi, GPT 6.3 Astra, 11 findings), judged and corrected by a third (Pi, Claude Opus 5.6, another session); acceptance by the owner open. No production code and no stored number changed after the review.
+
+**Regression cases.** Twelve inputs, 14 runs, listed with [what each guards](../../regressions/M000010/README.md#gradients). Self references from a clean build of `897a6c7`, GCC Release with all types, kernel Haswell. With the kernels Zen, Sandybridge, Nehalem and Prescott energies, gradients, occupations and densities in binary64 moved by at most 2.1e-11, elements of the Hessian by 2.8e-11, wavenumbers by 3e-8 cm⁻¹; all cases passed with Prescott too, and BCl ends in the same error with each.
+A case takes at most 1.7 s in Release and 21 s with sanitizers, 13 jobs at a time; all are `fast`.
+
+*External energies.* PySCF 2.15.1, from its own start and with two tolerances, for the [geometries of the plan](#rohf-forces-external), 6-31G and 6-31G*, hartree. Every number of MahoQC agrees within $2\cdot10^{-12}$; the plan asks for $10^{-9}$. The cases ask for $5\cdot10^{-12}$ for the determinant and $10^{-10}$ with the second order, both widened by $5\cdot10^{-13}$, half of the last digit that was printed. Another limit is that of the tool for the two runs of PySCF: both energies finite in both, and their change at most $10^{-10}$. All four molecules:
+
+| Case | Determinant | With the second order |
+| --- | ---: | ---: |
+| Water, RHF, one frozen | -75.983130774176 | -76.108097982897 |
+| NH2, UHF | -55.531579691267 | -55.617850278753 |
+| NH2, ROHF, one frozen | -55.529512316555 | -55.616305055587 |
+| CH2, ROHF | -38.912094692381 | -38.999890372040 |
+
+*Faults* in a copy of the program, one at a time, against all cases in binary64; the copy without a fault passes:
+
+| Fault | Refused by |
+| --- | --- |
+| Frozen–active multipliers zero, RHF and UHF | Water core, NH2 types, optimization of water |
+| The same for ROHF | NH2 core, frequencies |
+| Correlation part of `truncation` left out | Water with a dropped mode, no other |
+| Exchange of frozen orbitals not refused | BCl, no other |
+| Right side of the response from the alpha matrix for both spins | The six open-shell cases |
+
+**Harness.** Packed files of `mahoqc-mp2-gradient` are [read and compared](../design/regression-harness.md#mp2-gradient-files) by traces and norms of their spin blocks. Since the review also by the norm of relaxed minus unrelaxed where both files exist, which only the case of the types has: the sign of one element of the mixed block, turned with a new checksum, passed before and is refused now. The other cases do not see such a sign. `io_check_input` and the registration of the samples know the two sections and [`method.correlation`](../design/regression-harness.md#samples).
+
+**Samples.** [Four](../../samples/M000010/README.md): gradient, density matrices, optimization, frequencies.
+
+<a id="part-f-time"></a>
+**Time of the tests.** Before this step 551 tests had the label M10. CTest kept their times from the runs of the parts, on a loaded computer: 4421 s added up with sanitizers and all types, 605 s in Release. The times below are from one run with 13 jobs, `pi-full` (Debug, sanitizers) and Release.
+
+*Merged,* without a check less:
+
+| Tests | Now | Saved |
+| --- | --- | --- |
+| `mp2-density-matrices-limits`, `-scales`, `-singular`, `-files` of each type | One test `-checks` for each type, 5 to 12 s: the fixture is read once | 8 tests, about 15 s |
+| `mp2-density-matrices-fixture-binary-0` to `-7` | Four parts, 7 to 10 s | 4 tests, about 8 s |
+| What the nine **other** programs do with `method.correlation` (two hand it on, one refuses the section, six the key), in `keys-foreign` of optimization and of frequencies with one input | In that of the optimization alone | About 1 s |
+
+*Proposed,* since a check is dropped, for the owner:
+
+| Tests | Why they show a fact twice | What is lost | Time: sanitizers; Release |
+| --- | --- | --- | --- |
+| <a id="part-f-256"></a>46 tests with 256 bits that have a twin with 512 bits and the same numbers: the fixtures of parts A to D and the kernels, limits and gradients beside them. Not `mp2-density-matrices-checks-256` and `mp2-rohf-*-256`, which test something at 256 bits alone | Both run the same instantiation of the code on the same models, with budgets that follow the precision | A pass at 512 bits does not include one at 256: cancellation, pivots, cuts near a threshold and the number of steps depend on the precision, and the limit tests form their data from it. A precision that stays at 512 although 256 is asked for would pass. Molecules, paths, programs and regression cases keep 256 bits | 479 s; 32 s |
+| Six `mp2-densities-*-types` | A measurement of part A: two types compared, no limit, required is only a finite number. The tests of each type have the budgets | The printed differences, and that conversion between types, alignment of the orbitals of OH and O2 and printing run at all | 17 s; 3.5 s |
+| `mp2-gradient-executable-hostile-binary128` and `-mpfr` for RHF and UHF | Locale and defaults of MPFR act on reading, writing and the context, not on the method; ROHF stays, whose output has the most members. Optimization and frequencies test ROHF alone | In these types under a hostile environment: the replay of an input with all defaults (RHF), and a restart from `mahoqc-scf-gradient` with files for each spin (UHF), each against a clean replay with thresholds, warnings and files. The replay in a clean environment stays in each type, and in binary64 all three | 33 s; 4.7 s |
+
+The times are sums over the tests. Elapsed, by estimate from kept times, the 46 tests would save about 40 s of a whole suite in `pi-full` with 16 jobs and 2 s in Release, and about 200 s of 77 minutes in the CI job with sanitizers, which runs three tests at a time on average (596 s added up there). For the 46 there is also the way of running them weekly only. Nothing was dropped; the owner decides.
+
+Looked at and kept: `first` and `log` of both programs (equal bits with another program, and a second calculation); the key lists of both programs, which are two lists; the second run of the [linear solver](linalg.md#solver-results) under a hostile environment, a rule for `linalg`; symbolic programs and the generators of the fixtures, each the only check of its equations.

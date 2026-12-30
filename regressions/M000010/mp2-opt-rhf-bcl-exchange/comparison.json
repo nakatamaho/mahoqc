@@ -1,0 +1,19 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-optimize",
+  "speed": "fast",
+  "quantities": [],
+  "expected_errors": {
+    "binary64": {
+      "kind": "numerical_failure",
+      "location": null,
+      "message_contains": [
+        "Evaluation 2 (trial point from evaluation 1): Frozen and active orbitals of spin alpha were exchanged (overlap 9.99"
+      ],
+      "justification": "PTH-EQ-002: the levels of B 1s and of a sigma orbital of Cl 2p cross between 5.30 and 5.35 bohr, so that the first step from 5.4 bohr changes which three orbitals are frozen. The energy of the program is another function there."
+    }
+  }
+}

@@ -483,7 +483,9 @@ and those steps are then accepted or rejected on the gradient alone.
 
 Compare the [symmetric water sample](../../samples/M000005/opt-rhf-water-sto3g/README.md)
 with [UHF OH without symmetry](../../samples/M000005/opt-uhf-oh-off/README.md).
-The [M5 regressions](../../regressions/M000005/README.md) compare the final
+With MP2 there is [water with a frozen core](../../samples/M000010/mp2-opt-water/README.md),
+whose end is the input of the [frequency sample](../../samples/M000010/mp2-freq-water/README.md).
+The [M5](../../regressions/M000005/README.md) and [M10 regressions](../../regressions/M000010/README.md#gradients) compare the final
 energy, gradient and coordinates, not the sequence of accepted steps.
 See also the [independent stationarity checks](../verification/gradients.md#black-box-comparison-plan).
 

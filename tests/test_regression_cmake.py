@@ -234,7 +234,7 @@ def scenario_samples(cmake: str, ctest: str, base: Path) -> None:
         "enable_testing()\n"
         "add_custom_target(io_check_input)\n"
         f'include("{ROOT / "cmake" / "MahoqcSamples.cmake"}")\n'
-        f'mahoqc_add_sample_tests(SAMPLES_DIR "{samples}")\n')
+        f'mahoqc_add_sample_tests(SAMPLES_DIR "{samples}" MP2_OPTIMIZE_CAPABLE h2-later)\n')
     build = base / "build"
     result = run([cmake, "-S", project, "-B", build])
     check("the samples configure", result.returncode == 0, result.stdout + result.stderr)
@@ -255,6 +255,8 @@ def scenario_samples(cmake: str, ctest: str, base: Path) -> None:
                 for name in ('[=[sample:h2-geometry-file]=]', '"sample:h2-geometry-file"')]
     check("the sample test runs io_check_input on its input",
           any(line in testfile for line in expected), testfile)
+    check("a listed sample is read with the option of its program",
+          f'"io_check_input" "--mp2-optimize" "{samples / "M000012" / "h2-later" / "input.json"}")' in testfile, testfile)
     result = run([ctest, "--show-only=json-v1"], cwd=build)
     properties = {item["name"]: item["value"] for test in json.loads(result.stdout).get("tests", [])
                   if test["name"] == "sample:h2-geometry-file" for item in test.get("properties", [])}

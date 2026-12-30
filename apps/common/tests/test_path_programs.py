@@ -68,11 +68,9 @@ def keys():
             refuse(merged(given, method={'correlations': 1}), 'invalid_input', 'method.correlations')
 
 
-def foreign_keys():
+def other_programs():
+    """Once, with the tests of the optimization: none of these runs calls one of the two programs of this file."""
     h2 = molecule(H2)
-    # A method that is no object.
-    for value in (1, 'mp2', ['correlation'], None):
-        refuse(h2 | {'method': value}, 'invalid_input', 'method')
     # Two programs hand `method` through unread, one has no such section, and those that read it refuse the key as unknown.
     for other in ('system', 'integrals'):
         out = run(h2, 'through', sibling(other))
@@ -83,6 +81,15 @@ def foreign_keys():
         doc = molecule(H2, correlation=None) | ({'ci': {'method': 'fci'}} if other == 'ci' else {})
         own, unknown = (error_of(merged(doc, method={key: 'mp2'}), sibling(other)) for key in ('correlation', 'other'))
         assert own == ('invalid_input', 'method.correlation', unknown[2].replace('other', 'correlation')), (other, own)
+
+
+def foreign_keys():
+    h2 = molecule(H2)
+    # A method that is no object.
+    for value in (1, 'mp2', ['correlation'], None):
+        refuse(h2 | {'method': value}, 'invalid_input', 'method')
+    if OPTIMIZE:
+        other_programs()
     foreign = 'frequencies' if OPTIMIZE else 'optimization'
     refuse(h2 | {foreign: {}}, 'invalid_input', foreign, 'Unknown key')
 

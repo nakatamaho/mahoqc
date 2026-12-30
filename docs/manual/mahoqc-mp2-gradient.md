@@ -28,7 +28,7 @@ JSON
 ```
 
 The energy is -1.11671432517577 hartree for the reference and -1.12987219522200 with the second order; the force on the second atom along $z$ is $-0.0160939006937$ hartree/bohr (`gradient` is the derivative, $+0.0160939006937$).
-Both matrices are in files, `h2.mp2_rdm1_relaxed.bin` and `h2.mp2_rdm2_relaxed.bin`; [below](#reading-the-files) a short program reads them. Leave `mp2_gradient` out for the gradient alone. There are no samples and regression cases for this program yet; they follow with M10 part F.
+Both matrices are in files, `h2.mp2_rdm1_relaxed.bin` and `h2.mp2_rdm2_relaxed.bin`; [below](#reading-the-files) a short program reads them. Leave `mp2_gradient` out for the gradient alone. Two [samples](../../samples/M000010/README.md) are ready to copy: the [gradient of water](../../samples/M000010/mp2-grad-water/README.md) with a frozen core and a density file, and the [density matrices of NH2](../../samples/M000010/mp2-grad-nh2-density/README.md) for ROHF. The [regression cases](../../regressions/M000010/README.md#gradients) have stored results, four of them total energies of another program.
 
 <a id="input"></a>
 ## Input

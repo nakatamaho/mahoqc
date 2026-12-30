@@ -102,19 +102,17 @@ function(density_matrices_test name)
 endfunction()
 foreach(type IN LISTS density_matrices_types)
     set(parts 8) # for the time with sanitizers
+    if(type STREQUAL "binary")
+        set(parts 4)
+    endif()
     math(EXPR last_part "${parts} - 1")
     foreach(part RANGE ${last_part})
         density_matrices_test(mp2-density-matrices-fixture-${type}-${part} fixture ${type} ${part} ${parts})
     endforeach()
-    foreach(mode IN ITEMS limits scales singular)
-        density_matrices_test(mp2-density-matrices-${mode}-${type} ${mode} ${type})
-    endforeach()
+    density_matrices_test(mp2-density-matrices-checks-${type} checks ${type})
     foreach(part RANGE 2) # one for each reference
         density_matrices_test(mp2-density-matrices-planted-${type}-${part} planted ${type} ${part} 3)
     endforeach()
-    if(NOT type STREQUAL "512") # the types of the packed files
-        density_matrices_test(mp2-density-matrices-files-${type} files ${type})
-    endif()
 endforeach()
 # The planned bytes against the memory that is held. It replaces operator new.
 add_executable(test_mp2_density_memory tests/test_density_memory.cpp)

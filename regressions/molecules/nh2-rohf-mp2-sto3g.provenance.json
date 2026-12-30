@@ -1,0 +1,9 @@
+{
+  "schema": {
+    "name": "mahoqc-molecule-provenance",
+    "version": 1
+  },
+  "kind": "constructed",
+  "description": "MahoQC 897a6c7 mahoqc-optimize, nh2.xyz, neutral doublet 2B1 (R1.2 1/0, R1.3 1/1, R1.4 3/3), ROHF/STO-3G with method.correlation mp2 and one frozen orbital, binary64 defaults, final_geometry converted from bohr to angstrom with CODATA 2022 and rounded to 12 decimal places.",
+  "reference": null
+}

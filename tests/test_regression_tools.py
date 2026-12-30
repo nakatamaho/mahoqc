@@ -39,7 +39,7 @@ TOOLS = ROOT / "tools"
 FIXTURES = ROOT / "tests" / "fixtures" / "regression-tools"
 sys.path.insert(0, str(TOOLS))
 
-from mahoqc_regression import cc_checks, ci_checks, density_checks, exact, jsontext, mp2_checks  # noqa: E402
+from mahoqc_regression import cc_checks, ci_checks, density_checks, exact, jsontext, mp2_checks, mp2_gradient_checks  # noqa: E402
 from mahoqc_regression.compare import (ROUNDING_ERROR, compare_with_external_reference,  # noqa: E402
                                        compare_with_self_reference)
 from mahoqc_regression.documents import (CURRENT_VERSIONS, DocumentError, case_name_problem, parse_comparison,  # noqa: E402
@@ -1130,6 +1130,64 @@ def test_mp2_checks() -> None:
         message = raises(lambda: expected_echo(closed, scalar, output=other), DocumentError)
         check(f"mp2: {name}, echo", message is not None and text in message, str(message))
 
+
+
+def test_mp2_gradient_files() -> None:
+    """The packed files of `mahoqc-mp2-gradient` against the output and the archive (regression-harness.md,
+    "Files of MP2 gradients"), with the archives of two cases."""
+    tree = Tree(ROOT / "regressions")
+    for name, tag in (("mp2-grad-rohf-nh2-core", "binary64"), ("mp2-grad-uhf-nh2-types", "binary128"),
+                      ("mp2-grad-rhf-water-core", "binary64"), ("mp2-grad-uhf-nh2-types", "binary64")):
+        case, scalar = tree.load_case(name), exact.parse_scalar_tag(tag)
+        archive, stored = load_file(case.self_reference_path(tag)), case.self_reference_files(tag)
+
+        def verdict(change=lambda d: None, files: Path = stored) -> str | None:
+            document = copy.deepcopy(archive)
+            change(document["results"]["mp2_gradient"]["density"])
+            result = types.SimpleNamespace(document=document, side_car_directory=files)
+            return raises(lambda: mp2_gradient_checks.check_files(result, archive, stored), DocumentError)
+
+        def expect(what: str, message: str | None, text: str | None) -> None:
+            check(f"mp2 gradient files, {name}: {what}",
+                  message is None if text is None else message is not None and text in message, str(message))
+        expect("the archive against itself", verdict(), None)
+        if tag == "binary128":
+            expect("a whole trace", verdict(lambda d: d["order_two"]["unrelaxed"]["whole_trace"].update(value="72.1")),
+                   "two_particle_unrelaxed: a trace")
+            expect("other occupations", verdict(lambda d: d["natural_occupations"]["relaxed"]["alpha"]["values"].pop(0)),
+                   "relaxed_mo: a trace")
+            expect("a file less", verdict(lambda d: d["side_cars"].pop("relaxed_mo")), "other packed files")
+            continue
+        node = archive["results"]["mp2_gradient"]["density"]["side_cars"]["two_particle_relaxed"]
+        data = (stored / node["file"]).read_bytes()
+        if name == "mp2-grad-uhf-nh2-types":
+            # The largest element off the diagonal of the mixed block: its sign changes no trace and no norm of a file.
+            flipped, folder = bytearray(data), SCRATCH / "sign"
+            struct.pack_into("<d", flipped, 8 * 1423, -struct.unpack_from("<d", data, 8 * 1423)[0])
+            shutil.copytree(stored, folder)
+            (folder / node["file"]).write_bytes(flipped)
+            digest = hashlib.sha256(flipped).hexdigest()
+            expect("a sign", verdict(lambda d: d["side_cars"]["two_particle_relaxed"].update(sha256=digest), folder),
+                   "two_particle_relaxed minus two_particle_unrelaxed: the norm of spin block 1")
+            continue
+        expect("missing files", verdict(files=SCRATCH), "missing")
+        n = int(node["packing"]["orbitals"].text)
+        pairs = n * (n - 1) // 2
+        # The amplitude of the first excitation of opposite spins lies off the diagonal; the last number of the file is on it.
+        mixed = pairs * (pairs + 1) // 2
+        largest = max(range(mixed, mixed + 5000), key=lambda i: abs(struct.unpack_from("<d", data, 8 * i)[0])
+                      if any(j * (j + 1) // 2 <= i - mixed < j * (j + 1) // 2 + j for j in range(1, 100)) else 0)
+        for what, place, change, text in (("an element off the diagonal", largest, 1e-6, "the norm of spin block 1"),
+                                          ("rounding", largest, 1e-13, None),
+                                          ("an element on the diagonal", len(data) // 8 - 1, 1e-6, "a trace")):
+            folder = SCRATCH / f"{name}-{place}-{change}"
+            shutil.copytree(stored, folder)
+            changed = bytearray(data)
+            struct.pack_into("<d", changed, 8 * place, struct.unpack_from("<d", data, 8 * place)[0] + change)
+            (folder / node["file"]).write_bytes(changed)
+            expect(f"{what}, old checksum", verdict(files=folder), "SHA-256")
+            digest = hashlib.sha256(changed).hexdigest()
+            expect(what, verdict(lambda d: d["side_cars"]["two_particle_relaxed"].update(sha256=digest), folder), text)
 
 def test_cc_run() -> None:
     """run-regression with a program that prints a stored document: the exit status,
@@ -3921,7 +3979,7 @@ GROUPS = (test_json, test_exact, test_side_cars, test_comparison, test_oh_densit
           test_integer_specification, test_integer_comparison, test_integer_tree,
           test_expected_error_specification, test_expected_error_tree, test_density_layout,
           test_density_absent, test_density_checks, test_density_files, test_cc_checks, test_cc_run,
-          test_mp2_checks)
+          test_mp2_checks, test_mp2_gradient_files)
 
 # Worker processes for the groups. Most of the run time is spent in the
 # subprocesses of the tools, so the groups run side by side; CTest reserves as

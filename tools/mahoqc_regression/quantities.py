@@ -9,8 +9,8 @@ docs/design/side-car-format.md:
   side-car array  { "unit": u, "shape": [...], "file": f, "element_type": t,
                     "precision_bits": p (mpfr only), "complex": c,
                     "byte_order": "little" (binary only), "symmetry": "none",
-                    "sha256": h }; the files of `ci.density` may have the
-                    layout "rdm_spin_blocks" with "packing":
+                    "sha256": h }; the files of `ci.density` and those of
+                    `mp2_gradient.density` may have the layout "rdm_spin_blocks" with "packing":
                     { "order": k, "orbitals": n }
 
 The members PLAIN_NUMBERS of `results.cc.amplitudes` are numbers without an
@@ -146,7 +146,7 @@ def read_quantity(node: object, path: str, side_car_directory: Path | None,
     When `scalar_type` is given, a side-car file must hold elements of that
     type and precision (side-car-format.md, "Reading"), and an inline value of
     a binary type is rounded to that type. `spin_blocks` admits the packed
-    layout, for the files of `ci.density` only.
+    layout, for the files of `ci.density` and `mp2_gradient.density` only.
     """
     try:
         return _read_quantity(node, path, side_car_directory, scalar_type, spin_blocks)

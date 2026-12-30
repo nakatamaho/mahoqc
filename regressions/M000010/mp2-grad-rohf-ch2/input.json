@@ -1,0 +1,29 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {
+      "file": "../../molecules/ch2-tilted.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 3
+  },
+  "basis": {
+    "name": "6-31g*"
+  },
+  "method": {
+    "name": "rohf"
+  },
+  "numerics": {
+    "scalar_type": "binary64"
+  },
+  "mp2_gradient": {
+    "density": {
+      "write": [
+        "relaxed_ao"
+      ]
+    }
+  }
+}
