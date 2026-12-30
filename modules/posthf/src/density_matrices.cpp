@@ -463,8 +463,7 @@ std::array<R, 2> Mp2DensityMatrices<R>::overlap_trace(std::size_t set, const Mat
 }
 
 template <RealScalar R>
-std::array<R, 2> Mp2DensityMatrices<R>::fock_sum(const Mp2Densities<R>& densities,
-                                                 Matrices d) const {
+std::array<R, 2> Mp2DensityMatrices<R>::fock_sum(const R& scale, Matrices d) const {
     // Over a column, the columns, the spins: no sum has more than K terms at a time.
     R sum(0), sizes(0), levels(0);
     for (std::size_t at = 0; at < d.size(); ++at) {
@@ -486,7 +485,23 @@ std::array<R, 2> Mp2DensityMatrices<R>::fock_sum(const Mp2Densities<R>& densitie
         sum += spin;
         sizes += spin_size;
     }
-    return {sum, R(amplitude_scale(densities.sums) + unit_ * sizes + levels)};
+    return {sum, R(scale + unit_ * sizes + levels)};
+}
+
+template <RealScalar R>
+typename Mp2DensityMatrices<R>::FockSum Mp2DensityMatrices<R>::fock_sum(Matrices d) const {
+    require_matrices(d);
+    const auto [value, limit] = fock_sum(R(0), d);
+    return {value, limit};
+}
+
+template <RealScalar R>
+typename Mp2DensityMatrices<R>::Checks Mp2DensityMatrices<R>::check_trace(Mp2Matrices kind,
+                                                                          Matrices d) const {
+    require_matrices(d);
+    Checks out;
+    check_traces(out, kind, d);
+    return out;
 }
 
 template <RealScalar R>
@@ -500,7 +515,7 @@ Mp2CheckLimits<R> Mp2DensityMatrices<R>::limits(const Mp2Densities<R>& densities
         if (reference_.spin_summed)
             out.trace[spin] /= R(2);
     }
-    out.energy = fock_sum(densities, d)[1];
+    out.energy = fock_sum(amplitude_scale(densities.sums), d)[1];
     return out;
 }
 
@@ -591,7 +606,7 @@ Mp2DensityMatrices<R>::check_one(const Mp2Densities<R>& densities,
                              R(R(4) * amplitude_scale(sums)), doubles));
         out.back().part = part == 0 ? "occupied" : "virtual";
     }
-    const auto [sum, limit] = fock_sum(densities, densities.correction);
+    const auto [sum, limit] = fock_sum(amplitude_scale(densities.sums), densities.correction);
     out.push_back(
         record("energy_one", kind, R(sum - (energies.singles - energies.doubles)), limit, true));
     return out;
@@ -605,7 +620,7 @@ Mp2DensityMatrices<R>::check_one(const Mp2Densities<R>& densities, Matrices rela
     require_matrices(relaxed);
     Checks out;
     check_traces(out, Mp2Matrices::relaxed, relaxed);
-    const auto [sum, limit] = fock_sum(densities, relaxed);
+    const auto [sum, limit] = fock_sum(amplitude_scale(densities.sums), relaxed);
     out.push_back(record("energy_one", name_of(Mp2Matrices::relaxed),
                          R(sum - (energies.singles - energies.doubles) - energies.correction),
                          limit, true));

@@ -32,6 +32,12 @@ std::optional<ForbiddenAmplitudes<Real>> check_forbidden(const Amplitudes<Real>&
                                                          const ScfReference<Real>& reference,
                                                          const WorkingGroup<Real>& group);
 
+// The same for CCSD multipliers, with their own norm in the limit and in the errors.
+template <RealScalar Real>
+std::optional<ForbiddenAmplitudes<Real>>
+check_forbidden_multipliers(const Amplitudes<Real>& multipliers,
+                            const ScfReference<Real>& reference, const WorkingGroup<Real>& group);
+
 } // namespace mahoqc::cc
 
 #endif

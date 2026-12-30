@@ -479,7 +479,7 @@ template <RealScalar R> void planner_inputs() {
 template <RealScalar R> void other_reduction() {
     Point<R> p(hydrogens(rhf));
     const auto run = [&] { (void)mp2_gradient_run<R>(view(p), with<R>(0)); };
-    const auto compare = [&] { require_same_overlap(p.result, p.reduction); };
+    const auto compare = [&] { require_same_overlap(p.result, p.reduction, "MP2"); };
     const R e = scalar_traits<R>::epsilon();
     for (const Index i : {Index{0}, Index{1}, Index{3}}) {
         R& s = p.reduction.spectrum(i);
@@ -498,9 +498,9 @@ template <RealScalar R> void other_reduction() {
     }
     { // no eigenvalue at all, in one or in both
         auto none = scf::ScfResult<R>{};
-        reject([&] { require_same_overlap(none, p.reduction); }, "another overlap reduction",
+        reject([&] { require_same_overlap(none, p.reduction, "MP2"); }, "another overlap reduction",
                internal_error);
-        reject([&] { require_same_overlap(none, scf::Orthogonalization<R>{}); },
+        reject([&] { require_same_overlap(none, scf::Orthogonalization<R>{}, "MP2"); },
                "another overlap reduction", internal_error);
     }
     linalg::Vector<R> fewer(3); // the same as far as they go

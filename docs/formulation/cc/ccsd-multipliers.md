@@ -1,6 +1,6 @@
 # Multipliers and densities of CCSD
 
-M11, part A. Proposed, [reviewed and judged](../../verification/cc-gradients.md#review-a) on 2026-12-30 by AI agents; acceptance by the owner is open. This document defines what a derivative of the CCSD energy needs from the amplitudes: the multipliers $\lambda$, the unrelaxed density correction $D^{(0)}$, the connected two-particle part $\Gamma_{\mathrm c}$ and $\Theta$. For CCSD(T) the same equations are used with a [source](triples-gradient.md); the orbitals follow in the [response](../gradients/orbital-response.md#occupied-virtual-block).
+M11, part A. Proposed, [reviewed and judged](../../verification/cc-gradients.md#review-a) on 2026-12-30 by AI agents; accepted by the owner on 2026-12-30. This document defines what a derivative of the CCSD energy needs from the amplitudes: the multipliers $\lambda$, the unrelaxed density correction $D^{(0)}$, the connected two-particle part $\Gamma_{\mathrm c}$ and $\Theta$. For CCSD(T) the same equations are used with a [source](triples-gradient.md); the orbitals follow in the [response](../gradients/orbital-response.md#occupied-virtual-block).
 Factors, spin sums and the hand-over are fixed in the [conventions](cc-gradient-conventions.md). See the [derivation](../../derivations/cc/ccsd-multipliers.md), the [notation](../notation.md#m11-notation) and the [notes](../../notes/cc/m11-cc-gradients-notes.md#comparison). Energies are in hartree.
 
 ## Equation index

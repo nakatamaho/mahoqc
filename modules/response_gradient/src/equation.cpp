@@ -40,6 +40,20 @@ template <RealScalar R> R smallest_without_subnormals() {
     return smallest / R(2) == R(0) ? smallest : R(0);
 }
 
+// Whether a set has a number other than zero between its occupied and its virtual orbitals.
+template <RealScalar R>
+bool has_mixed_block(const ResponseOrbitals<R>& orbitals, const CorrelationDensities<R>& given) {
+    for (std::size_t at = 0; at < given.sets.size(); ++at) {
+        const ConstMatrixView<R>& d = given.sets[at].correction;
+        const Index o = orbitals.spins[at].occupied;
+        for (Index i = 0; i < o; ++i)
+            for (Index a = o; a < d.rows(); ++a)
+                if (d(a, i) != R(0))
+                    return true;
+    }
+    return false;
+}
+
 const char* spin_name(std::size_t set, std::size_t sets) {
     return sets == 1 ? "closed-shell" : set == 0 ? "alpha" : "beta";
 }
@@ -49,8 +63,9 @@ template <RealScalar R>
 Equation<R>::Equation(const ResponseOrbitals<R>& orbitals, const CorrelationDensities<R>& densities,
                       const scf::ScfProblem<R>& problem, bool compensated, const R& floor)
     : common_orbitals_(orbitals.common), densities_(densities), problem_(problem),
-      method_(orbitals.method), compensated_(compensated), floor_(floor),
-      spins_(densities.spin_summed ? 2 : 1) {
+      method_(orbitals.method), compensated_(compensated),
+      mixed_(orbitals.method == scf::Method::rohf || has_mixed_block(orbitals, densities)),
+      floor_(floor), spins_(densities.spin_summed ? 2 : 1) {
     for (const ResponseSpin<R>& s : orbitals.spins) {
         const Index v = s.coefficients.columns() - s.occupied;
         sets_.push_back({s, s.occupied, v, size_});
@@ -75,14 +90,15 @@ Equation<R>::Equation(const ResponseOrbitals<R>& orbitals, const CorrelationDens
         for (Index q = 0; q < n; ++q)
             for (Index p = 0; p < n; ++p)
                 fixed(p, q) = given.correction(p, q);
-        // Implements RSP-EQ-003, and RSP-EQ-013 for ROHF, whose singles couple with f. `smallest`
+        // Implements RSP-EQ-003, and with a block between the spaces, which couples with f,
+        // RSP-EQ-028 or for ROHF RSP-EQ-013. `smallest`
         // is a power of two: its product with a divisor from one on is exact, and with a smaller
         // one not above the magnitude of any number but zero.
         const R smallest = smallest_without_subnormals<R>();
         for (const Index i : s.active)
             for (const Index m : s.frozen) {
                 R numerator = theta(m, i);
-                if (common_) {
+                if (mixed_) {
                     R coupled(0);
                     for (Index a = o; a < n; ++a)
                         coupled += s.fock(a, m) * given.correction(a, i);
@@ -104,8 +120,8 @@ Equation<R>::Equation(const ResponseOrbitals<R>& orbitals, const CorrelationDens
                     conditions_(offset + a + v * i) = s.fock(o + a, i);
                 }
             }
-        // The commutator of RSP-EQ-014 with the physical f.
-        if (common_ && size_ > 0) {
+        // The commutator of RSP-EQ-014, RSP-EQ-029 and RSP-EQ-030 with the physical f.
+        if (mixed_ && size_ > 0) {
             linalg::multiply(none, none, R(-1), s.fock.block(o, 0, v, n), fixed.block(0, 0, n, o),
                              R(1), block.view());
             linalg::multiply(none, none, R(1), fixed.block(o, 0, v, n), s.fock.block(0, 0, n, o),
@@ -118,7 +134,8 @@ Equation<R>::Equation(const ResponseOrbitals<R>& orbitals, const CorrelationDens
     }
     if (size_ == 0)
         return;
-    // Implements the right-hand side of RSP-EQ-004, RSP-EQ-006 and RSP-EQ-014.
+    // Implements the right-hand side of RSP-EQ-004, RSP-EQ-006 and RSP-EQ-014, with a block
+    // between the spaces that of RSP-EQ-029 and RSP-EQ-030.
     const std::vector<Matrix<R>> g = two_electron(std::move(d));
     for (std::size_t at = 0; at < sets_.size(); ++at) {
         const auto& [s, o, v, offset] = sets_[at];
@@ -232,7 +249,8 @@ RelaxedDensities<R> Equation<R>::relax(const Vector<R>& z, const Vector<R>& resi
     for (std::size_t at = 0; at < sets_.size(); ++at) {
         const auto& [s, o, v, offset] = sets_[at];
         Matrix<R> d = fixed_[at].clone();
-        // Implements RSP-EQ-018: the solution is added to the singles. RHF and UHF have none.
+        // Implements RSP-EQ-018, RSP-EQ-029 and RSP-EQ-030: the solution is added to the block
+        // between the spaces. Without one it takes its place, RSP-EQ-004.
         if (common_) {
             const Matrix<R> half =
                 product<R>(transpose, none, R(1), s.rotation.block(o, o, v, v), given[at]);
@@ -242,7 +260,7 @@ RelaxedDensities<R> Equation<R>::relax(const Vector<R>& z, const Vector<R>& resi
         for (Index i = 0; i < o; ++i)
             for (Index a = 0; a < v; ++a)
                 d(o + a, i) = d(i, o + a) =
-                    common_ ? R(d(o + a, i) + given[at](a, i)) : given[at](a, i);
+                    mixed_ ? R(d(o + a, i) + given[at](a, i)) : given[at](a, i);
         const std::string name = spin_name(at, sets_.size());
         require_finite(d, name + " relaxed density over the orbitals");
         out.relaxed_ao.push_back(over_functions<R>(s.coefficients, d));
@@ -341,14 +359,20 @@ void Equation<R>::measure(RelaxedDensities<R>& out, const std::vector<Matrix<R>>
     for (std::size_t at = 0; !common_ && at < sets_.size(); ++at) {
         const auto& [s, o, v, offset] = sets_[at];
         const Index n = o + v;
-        const Matrix<R>&d = out.relaxed[at], &x = generalized[at];
+        const Matrix<R>& x = generalized[at];
+        // RSP-EQ-129: the commutator with D' is part of y, and Z takes the place of D.
+        Matrix<R> solution(mixed_ ? n : 0, mixed_ ? n : 0);
+        for (Index i = 0; mixed_ && i < o; ++i)
+            for (Index a = 0; a < v; ++a)
+                solution(o + a, i) = solution(i, o + a) = z(offset + a + v * i);
+        const Matrix<R>& d = mixed_ ? solution : out.relaxed[at];
         const Matrix<R> left = product<R>(none, none, R(1), off[at], d),
                         right = product<R>(none, none, R(1), d, off[at]);
         for (Index q = 0; q < n; ++q)
             for (Index p = 0; p < n; ++p) {
                 const R difference = x(p, q) - x(q, p);
                 raise(m.asymmetry, difference);
-                // Implements RSP-EQ-111, for RHF its sum over the spins.
+                // Implements RSP-EQ-111 or RSP-EQ-129, for RHF its sum over the spins.
                 R expected = left(p, q) - right(p, q);
                 if (q < o && p >= o)
                     expected += spins_ * off[at](p, q) - residuals(offset + p - o + v * q);
@@ -362,7 +386,9 @@ void Equation<R>::measure(RelaxedDensities<R>& out, const std::vector<Matrix<R>>
     require(math::is_finite(m.level_defect), "difference of Fock matrix and levels");
     require(math::is_finite(m.asymmetry), "asymmetry of the generalized matrix");
     require(math::is_finite(m.asymmetry_defect),
-            std::string("defect of ") + (common_ ? "RSP-EQ-118" : "RSP-EQ-111"));
+            std::string("defect of ") + (common_  ? "RSP-EQ-118"
+                                         : mixed_ ? "RSP-EQ-129"
+                                                  : "RSP-EQ-111"));
     if (m.spin_asymmetry)
         for (const R& value : *m.spin_asymmetry)
             require(math::is_finite(value), "asymmetry inside the spaces of a spin");

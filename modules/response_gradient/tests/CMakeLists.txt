@@ -18,6 +18,8 @@ endfunction()
 add_executable(test_response test_response.cpp)
 # Shapes, order of the errors, gates, outcomes, warnings, range.
 add_executable(test_response_limits test_response_limits.cpp)
+# RHF and UHF with a density correction between occupied and virtual orbitals (M11 part D).
+add_executable(test_response_block test_response_block.cpp)
 # Omega against the gradient of Hartree-Fock, and the orders of the errors of both energies.
 add_executable(test_response_energies test_response_energies.cpp)
 target_link_libraries(test_response_energies PRIVATE mahoqc::scf_gradient)
@@ -26,8 +28,8 @@ set(rohf_fixture ${CMAKE_CURRENT_SOURCE_DIR}/data/rohf-response.json)
 add_executable(test_rohf_response test_rohf_response.cpp)
 # What the contract has for ROHF alone.
 add_executable(test_rohf_limits test_rohf_limits.cpp)
-foreach(target IN ITEMS test_response test_response_limits test_response_energies test_rohf_response
-        test_rohf_limits)
+foreach(target IN ITEMS test_response test_response_limits test_response_block test_response_energies
+        test_rohf_response test_rohf_limits)
     target_include_directories(${target} PRIVATE ../src ${CMAKE_SOURCE_DIR}/modules/posthf/tests)
     target_link_libraries(${target} PRIVATE mahoqc::response_gradient mahoqc::posthf mahoqc::io mahoqc_warnings)
 endforeach()
@@ -63,6 +65,22 @@ foreach(type IN LISTS response_types)
     response_test(response-limits ${type} test_response_limits ${response_fixture} ${rohf_fixture})
     response_test(rohf-response-limits ${type} test_rohf_limits ${rohf_fixture})
 endforeach()
+
+set(block_types binary32 binary64)
+if(MAHOQC_ENABLE_BINARY128)
+    list(APPEND block_types binary128)
+endif()
+foreach(type IN LISTS block_types)
+    add_test(NAME response-block-${type} COMMAND test_response_block ${response_fixture} ${type})
+    set_tests_properties(response-block-${type} PROPERTIES LABELS "M11;response_gradient")
+endforeach()
+if(MAHOQC_ENABLE_MPFR) # in parts, for the time with sanitizers
+    foreach(part RANGE 5)
+        add_test(NAME response-block-mpfr-${part}
+            COMMAND test_response_block ${response_fixture} mpfr ${part} 6)
+        set_tests_properties(response-block-mpfr-${part} PROPERTIES LABELS "M11;response_gradient")
+    endforeach()
+endif()
 
 # Molecules in STO-3G, OH with its null vector, and a closed shell that is no minimum.
 add_executable(test_response_molecules test_response_molecules.cpp)

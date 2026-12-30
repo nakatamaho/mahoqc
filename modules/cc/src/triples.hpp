@@ -42,6 +42,16 @@ template <RealScalar Real> class Ranges {
             m = Real(m * base_);
         }
     }
+    // m B^e in the type: not finite above its range.
+    Real join(Real m, Index e) const {
+        for (; e > 0; --e) {
+            m = Real(m * base_);
+        }
+        for (; e < 0; ++e) {
+            m = Real(m / base_);
+        }
+        return m;
+    }
 
   private:
     Real high_, base_, low_;
@@ -65,6 +75,10 @@ template <RealScalar Real> class RangeSum {
         Real term = Real(Real(x * y) / d);
         e -= below;
         ranges_->split(term, e);
+        add_split(term, e);
+    }
+    // Adds term B^e, not zero, that split() has made.
+    void add_split(Real term, Index e) {
         // After a cancellation the exponent follows the sum down.
         for (; small(sum_.value) && small(sum_.correction) && exponent_ > e; --exponent_) {
             sum_.value = Real(sum_.value * ranges_->base());
@@ -79,17 +93,11 @@ template <RealScalar Real> class RangeSum {
         }
         sum_.add(term);
     }
+    // The sum is scaled_value() B^exponent().
+    const Real& scaled_value() const { return sum_.value; }
+    Index exponent() const { return exponent_; }
     // Not finite if the sum exceeds the range of the type.
-    Real value() const {
-        Real x = sum_.value;
-        for (Index e = exponent_; e > 0; --e) {
-            x = Real(x * ranges_->base());
-        }
-        for (Index e = exponent_; e < 0; ++e) {
-            x = Real(x / ranges_->base());
-        }
-        return x;
-    }
+    Real value() const { return ranges_->join(sum_.value, exponent_); }
 
   private:
     bool small(const Real& x) const { return math::abs(x) < ranges_->low(); }

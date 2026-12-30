@@ -3,7 +3,7 @@
 
 // From the density correction D(0) and the matrix Theta of a correlation method to the relaxed
 // density, the energy-weighted density and the matrix of the dropped overlap modes, for RHF, UHF
-// and ROHF: RSP-EQ-001 to RSP-EQ-011 of docs/formulation/gradients/orbital-response.md and
+// and ROHF: RSP-EQ-001 to 011 and 028 to 030 of docs/formulation/gradients/orbital-response.md and
 // RSP-EQ-012 to RSP-EQ-019 of rohf-response.md beside it. Contract: docs/design/mp2-gradients.md,
 // "Response" and "Response of ROHF". The module knows no correlation method.
 
@@ -63,8 +63,9 @@ template <RealScalar R> struct ResponseOrbitals {
 };
 
 // D(0) over the orbitals, exactly symmetric, and Theta with a row for each function. Summed over
-// the spins with one set (RHF), or one set for each spin (UHF, ROHF). For ROHF the block of D(0)
-// between occupied and virtual orbitals holds the singles; for the others it is zero.
+// the spins with one set (RHF), or one set for each spin (UHF, ROHF). The block of D(0) between
+// occupied and virtual orbitals is that of the singles, or of a coupled-cluster model. If all of
+// it is exactly zero, RHF and UHF take RSP-EQ-003 to RSP-EQ-006, otherwise RSP-EQ-028 to 030.
 template <RealScalar R> struct CorrelationSet {
     linalg::ConstMatrixView<R> correction{nullptr, 0, 0, 1}, theta{nullptr, 0, 0, 1};
 };
@@ -74,10 +75,14 @@ template <RealScalar R> struct CorrelationDensities {
 };
 
 template <RealScalar R> struct ResponseOptions {
-    // On the largest element of y - A z, hartree. The smaller one of this and the default holds.
+    // On the largest element of y - A z, hartree. The smaller one of this and the default holds,
+    // unless `as_given` is true.
     R threshold;
     Index max_iterations;
     bool compensated; // sums of the Fock builds, as in the SCF of the run: true with symmetry
+    // The threshold is used also above the default: for a caller that has formed the one in effect,
+    // and for measurements.
+    bool as_given = false;
 };
 // 8 e^(3/4), 200 steps, plain sums. Threshold and limit are owner decisions of 2026-12-27.
 template <RealScalar R> ResponseOptions<R> default_response_options();
@@ -103,7 +108,8 @@ template <RealScalar R> struct ResponseSolution {
 template <RealScalar R> struct ResponseValues {
     R coupling{};     // r_F, largest |f_ai|; for ROHF largest condition |g_rp|, RSP-EQ-012
     R level_defect{}; // largest element of f - epsilon inside the spaces
-    // Largest element of X - X^T over the orbitals, and of its difference from RSP-EQ-111. For
+    // Largest element of X - X^T over the orbitals, and of its difference from RSP-EQ-111, or
+    // RSP-EQ-129 for a D(0) with elements between the spaces. For
     // ROHF of the sum over the spins in the common orbitals, and from RSP-EQ-118.
     R asymmetry{};
     R asymmetry_defect{};

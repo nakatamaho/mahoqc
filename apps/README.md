@@ -18,7 +18,7 @@ symmetry input helpers, and the M3/M4 SCF driver
 ([`scf_driver.hpp`](common/scf_driver.hpp) with
 [`scf_calculate.hpp`](common/scf_calculate.hpp)) on which `mahoqc-scf`,
 `mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies`, `mahoqc-mp2` and `mahoqc-mp2-gradient` are built.
-`mahoqc-ci` and `mahoqc-cc` also use that driver. [`mp2_gradient.hpp`](common/mp2_gradient.hpp) has the
+`mahoqc-ci` and `mahoqc-cc` also use that driver. What the gradients of all methods of correlation share is in [`correlated_run.hpp`](common/correlated_run.hpp); [`cc_gradient.hpp`](common/cc_gradient.hpp) has the [function](../docs/design/cc-gradients.md#cc-run) for CCSD and CCSD(T), which no program calls yet (M11 part D). [`mp2_gradient.hpp`](common/mp2_gradient.hpp) has the
 [function](../docs/design/mp2-gradients.md#mp2-gradient-run) that `mahoqc-mp2-gradient` calls, and [`mp2_path.hpp`](common/mp2_path.hpp) makes it the [method of an optimization or a Hessian](../docs/design/mp2-gradients.md#path-evaluator) (M10 part E); [`mp2_path_program.hpp`](common/mp2_path_program.hpp) has what `mahoqc-optimize` and `mahoqc-frequencies` share for it. Members of the output that two programs share are written by
 [`mp2_report.hpp`](common/mp2_report.hpp), [`gradient_report.hpp`](common/gradient_report.hpp) and [`reference_checks.hpp`](common/reference_checks.hpp); files that get their names together go through [`staged_files.hpp`](common/staged_files.hpp). For [`mahoqc-gausslet-scf`](gausslet_scf) of the gausslet line (G4), [`gausslet_line.hpp`](common/gausslet_line.hpp) makes a line from
 [data](../modules/gausslet/data/README.md) that are built into the program (target `mahoqc_gausslet_lines`), and [`gausslet_data.hpp`](common/gausslet_data.hpp) writes and reads

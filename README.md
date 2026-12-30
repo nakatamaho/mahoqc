@@ -31,7 +31,7 @@ density matrices of orders 1 to 4, transition matrices and N-representability
 conditions (`ci.density`); see the [M8 examples](samples/M000008/README.md) and [verification record](docs/verification/rdm.md). [`mahoqc-cc`](docs/manual/mahoqc-cc.md)
 gives CCSD and CCSD(T) energies for RHF, UHF and ROHF references; see the [M9 examples](samples/M000009/README.md) and [verification record](docs/verification/cc.md).
 M10 ([MP2 gradients](ROADMAP.md#m10-parts)) is done. [`mahoqc-mp2`](docs/manual/mahoqc-mp2.md#rohf-second-order-energy) gives the second-order energy of an ROHF determinant, [`mahoqc-mp2-gradient`](docs/manual/mahoqc-mp2-gradient.md) the gradient and density matrices of orders one and two for RHF, UHF and ROHF, and [`mahoqc-optimize`](docs/manual/mahoqc-optimize.md#optimization-with-mp2) and [`mahoqc-frequencies`](docs/manual/mahoqc-frequencies.md#frequencies-with-mp2) accept `method.correlation: "mp2"`; see the [M10 examples](samples/M000010/README.md) and [verification record](docs/verification/mp2-gradients.md), with its [limits](docs/verification/mp2-gradients.md#exit-criteria).
-M11 ([CCSD and CCSD(T) gradients](ROADMAP.md#m11-parts)) is in progress: formulation, [design](docs/design/cc-gradients.md) and an independent verifier exist, no program yet.
+M11 ([CCSD and CCSD(T) gradients](ROADMAP.md#m11-parts)) is in progress: formulation, [design](docs/design/cc-gradients.md), an independent verifier and the library code of the multipliers and densities of CCSD and CCSD(T) exist, no program yet.
 Every executable prints its version with `--version`. The order of work is defined in
 [`ROADMAP.md`](ROADMAP.md), and [`HISTORY.md`](HISTORY.md) records when each
 milestone started and finished.

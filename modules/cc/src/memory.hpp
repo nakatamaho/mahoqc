@@ -6,6 +6,7 @@
 #include "mahoqc/cc/contraction.hpp"
 #include "mahoqc/core/stored_bytes.hpp"
 #include "mahoqc/linalg/vector.hpp"
+#include "mahoqc/posthf/pair_density.hpp"
 
 #include <array>
 #include <span>
@@ -36,6 +37,28 @@ CcsdPlan plan_closed_shell(Index n, OrbitalCounts spatial, Index diis_size);
 // Numbers of elements of the triples, which follow CCSD; zero without a triple.
 Index plan_triples_spin_blocks(Index n, OrbitalCounts alpha, OrbitalCounts beta);
 Index plan_triples_closed_shell(Index n, OrbitalCounts spatial);
+
+// Numbers of elements of the phases of a gradient, docs/design/cc-gradients.md, "Memory
+// plan", without what other owners hold beside them. Closed shell: alpha alone counts.
+struct GradientSizes {
+    Index n;
+    OrbitalCounts alpha, beta;
+    bool closed_shell;
+};
+Index plan_multipliers(const GradientSizes& sizes, Index diis_size, bool with_source);
+// The connected blocks are part of it. With the triples the slices of their weights are too,
+// but the weights themselves are not.
+Index plan_densities(const GradientSizes& sizes, bool with_triples);
+// t, lambda and the held blocks of c, which every phase after the multipliers has.
+Index plan_response(const GradientSizes& sizes);
+// Without the weights of the triples; `with_triples` counts the step that needs them. The
+// shells cover the n functions.
+Index plan_contraction(const GradientSizes& sizes, std::span<const posthf::ShellRange> shells,
+                       bool with_triples);
+// The step that fills the matrix of order two, without the matrix and the weights.
+Index plan_filling(const GradientSizes& sizes);
+// The shells follow each other and cover n functions; otherwise internal_error.
+void check_shells(std::span<const posthf::ShellRange> shells, Index n);
 
 // The bytes of all live arrays. Every charged array is made through it.
 class Counter {

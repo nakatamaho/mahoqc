@@ -145,6 +145,15 @@ template <RealScalar R> class Mp2DensityMatrices {
     Checks check_occupations(Mp2Matrices kind, Matrices d,
                              const Mp2Occupations<R>& occupations) const;
     Mp2CheckLimits<R> limits(const Mp2Densities<R>& densities, Matrices d) const;
+    // The parts of check_one that contain no amplitude, for other methods of correlation: the
+    // records of `trace`; the sum of D f with the rounding of its own terms and the part of f that
+    // is not its levels; and theta_0, the error of an integral over orbitals.
+    Checks check_trace(Mp2Matrices kind, Matrices d) const;
+    struct FockSum {
+        R value{}, limit{};
+    };
+    FockSum fock_sum(Matrices d) const;
+    const R& integral_error() const { return integral_error_; }
     // partial_trace, energy_two. `d` is that of the matrix, over the orbitals of the output.
     // Holds K^3 + K_r K^2 numbers of the plan besides the matrix.
     Mp2OrderTwoValues<R> check_two(Mp2Matrices kind, const rdm::DensityMatrix<R>& density,
@@ -164,8 +173,8 @@ template <RealScalar R> class Mp2DensityMatrices {
     R amplitude_scale(const Mp2AmplitudeSums<R>& sums) const;
     // Value and limit of `trace` for one matrix of `d`.
     std::array<R, 2> overlap_trace(std::size_t set, const linalg::Matrix<R>& d) const;
-    // Sum of D f, and the limit of energy_one.
-    std::array<R, 2> fock_sum(const Mp2Densities<R>& densities, Matrices d) const;
+    // Sum of D f, and the limit of energy_one, `scale` being that of the amplitudes.
+    std::array<R, 2> fock_sum(const R& scale, Matrices d) const;
     void check_traces(Checks& to, Mp2Matrices kind, Matrices d) const;
     void contract(std::array<EnergyTerms, 3>& to, const rdm::DensityMatrix<R>& density,
                   const std::array<std::size_t, 2>& spins, std::span<const Index> blocks) const;

@@ -56,12 +56,12 @@ stay at this level.
 - [`cc/cc.md`](cc/cc.md): CCSD in spin orbitals, spin blocks and closed-shell form, and
   the triples correction for RHF, UHF and ROHF references (M9; formulation reviewed, judged, revised and rechecked by AI agents and accepted by the owner on 2026-12-24).
 - [`cc/cc-gradient-conventions.md`](cc/cc-gradient-conventions.md): factors, signs, spin sums and the order of the
-  hand-over for the CCSD and CCSD(T) gradient, at one place (M11, part A, proposed).
+  hand-over for the CCSD and CCSD(T) gradient, at one place (M11, part A, accepted by the owner on 2026-12-30).
 - [`cc/ccsd-multipliers.md`](cc/ccsd-multipliers.md): multipliers and densities of CCSD in spin orbitals, spin blocks
-  and closed-shell form (M11, part A, proposed).
-- [`cc/triples-gradient.md`](cc/triples-gradient.md): what the triples correction adds to a derivative (M11, part A, proposed).
+  and closed-shell form (M11, part A, accepted by the owner on 2026-12-30).
+- [`cc/triples-gradient.md`](cc/triples-gradient.md): what the triples correction adds to a derivative (M11, part A, accepted by the owner on 2026-12-30).
 - [`gradients/coupled-cluster-gradients.md`](gradients/coupled-cluster-gradients.md): gradient, corrected energy and
-  density matrices of CCSD and CCSD(T) (M11, part A, proposed). The response with an occupied–virtual block is a
+  density matrices of CCSD and CCSD(T) (M11, part A, accepted by the owner on 2026-12-30). The response with an occupied–virtual block is a
   [section](gradients/orbital-response.md#occupied-virtual-block) of the orbital response.
 - [`gausslet/gausslet.md`](gausslet/gausslet.md): ternary filters, uniform
   gausslets and continuous defects (G0).

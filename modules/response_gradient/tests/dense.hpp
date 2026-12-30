@@ -2,7 +2,8 @@
 #define MAHOQC_RESPONSE_GRADIENT_TESTS_DENSE_HPP
 
 // The response equation written out over integrals of the orbitals, with guard digits, and its
-// solution by elimination: RSP-EQ-003 to RSP-EQ-006 element by element, without a Fock build.
+// solution by elimination: RSP-EQ-003 to RSP-EQ-006 element by element, without a Fock build. With
+// an element of D(0) between occupied and virtual orbitals RSP-EQ-028 to RSP-EQ-030 instead.
 
 #include "twofold.hpp"
 
@@ -84,10 +85,10 @@ template <RealScalar G> Guarded<G> inverted(Guarded<G> a) {
 // The numbers of a run, of type R, taken as exact. G holds the guarded pairs; it is R or wider.
 template <RealScalar G> struct Dense {
     using T = Twofold<G>;
-    bool closed;
+    bool closed, mixed = false; // mixed: the general equations
     Index k, n, size = 0;
     struct Spin {
-        Guarded<G> c, correction, theta; // D(0); Theta over the orbitals
+        Guarded<G> c, correction, theta, fock; // D(0); Theta and f over the orbitals
         std::vector<T> levels;
         Index occupied = 0, offset = 0;
     };
@@ -102,9 +103,14 @@ template <RealScalar G> struct Dense {
           const scf::ScfProblem<R>& problem)
         : closed(densities.spin_summed), k(problem.overlap.rows()),
           n(x.spins.front().coefficients.columns()) {
+        for (std::size_t at = 0; at < x.spins.size(); ++at)
+            for (Index i = 0; i < x.spins[at].occupied; ++i)
+                for (Index a = x.spins[at].occupied; a < n; ++a)
+                    mixed = mixed || densities.sets[at].correction(a, i) != R(0);
         for (std::size_t at = 0; at < x.spins.size(); ++at) {
             const ResponseSpin<R>& from = x.spins[at];
             Spin s;
+            s.fock = guarded<G>(from.fock);
             s.c = guarded<G>(from.coefficients);
             s.occupied = from.occupied;
             s.offset = size;
@@ -118,9 +124,13 @@ template <RealScalar G> struct Dense {
                         s.theta(p, q) += s.c(m, p) * ao(m, q);
             Guarded<G> d = guarded<G>(densities.sets[at].correction);
             for (const Index i : from.active)
-                for (const Index m : from.frozen)
+                for (const Index m : from.frozen) {
+                    T numerator = s.theta(m, i);
+                    for (Index a = s.occupied; mixed && a < n; ++a)
+                        numerator += T(2) * s.fock(a, m) * d(a, i);
                     d(m, i) = d(i, m) =
-                        s.theta(m, i) / (T(2) * (s.levels[index(i)] - s.levels[index(m)]));
+                        numerator / (T(2) * (s.levels[index(i)] - s.levels[index(m)]));
+                }
             fixed.push_back(std::move(d));
             size += s.occupied * (n - s.occupied);
             spins.push_back(std::move(s));
@@ -205,6 +215,9 @@ template <RealScalar G> struct Dense {
                                     T(closed ? 2 : 1) * integral(s, t, a, i, p, q) * fixed[t](p, q);
                             g -= integral(s, s, a, p, i, q) * fixed[s](p, q);
                         }
+                    for (Index r = 0; mixed && r < n; ++r)
+                        g += spins[s].fock(a, r) * fixed[s](r, i) -
+                             fixed[s](a, r) * spins[s].fock(r, i);
                     y[index(row)] = (spins[s].theta(i, a) - spins[s].theta(a, i)) / T(2) - g;
                 }
     }

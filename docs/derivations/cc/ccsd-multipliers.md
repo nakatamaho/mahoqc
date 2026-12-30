@@ -1,6 +1,6 @@
 # From the CCSD Lagrangian to multipliers and densities
 
-M11, part A. Independent derivation, proposed, [reviewed and judged](../../verification/cc-gradients.md#review-a) on 2026-12-30 by AI agents; acceptance by the owner is open. The results are in the [formulation](../../formulation/cc/ccsd-multipliers.md), the factors in the [conventions](../../formulation/cc/cc-gradient-conventions.md). It starts from the [equations of M9](../../formulation/cc/cc.md). That a nonvariational energy is replaced by a Lagrangian is the idea of the [sources](../../notes/cc/m11-cc-gradients-notes.md#sources); published equations are compared [afterwards](../../notes/cc/m11-cc-gradients-notes.md#comparison).
+M11, part A. Independent derivation, proposed, [reviewed and judged](../../verification/cc-gradients.md#review-a) on 2026-12-30 by AI agents; accepted by the owner on 2026-12-30. The results are in the [formulation](../../formulation/cc/ccsd-multipliers.md), the factors in the [conventions](../../formulation/cc/cc-gradient-conventions.md). It starts from the [equations of M9](../../formulation/cc/cc.md). That a nonvariational energy is replaced by a Lagrangian is the idea of the [sources](../../notes/cc/m11-cc-gradients-notes.md#sources); published equations are compared [afterwards](../../notes/cc/m11-cc-gradients-notes.md#comparison).
 
 ## Equation index
 

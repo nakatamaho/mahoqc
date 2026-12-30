@@ -41,6 +41,10 @@ template <RealScalar R> R largest(const Matrix<R>& a) {
     return m;
 }
 
+// Binary128, which the differences of coupled cluster use beside 512 bits
+// (docs/verification/cc-gradients.md, "Part D"), has wider steps and limits.
+template <RealScalar R> constexpr bool double_step() { return scalar_traits<R>::precision() < 512; }
+
 // ---- the state of a determinant -------------------------------------------------------------
 
 // How many occupied orbitals of alpha and of beta are odd, for functions s and p: tr(C^T S Q C)
@@ -180,7 +184,7 @@ R sine_squared(const Matrix<R>& a, const Matrix<R>& b, linalg::ConstMatrixView<R
     };
     check(a.columns() == b.columns(), "spaces of different dimensions");
     const R own = defect(b);
-    check(defect(a) < parse_decimal<R>("1e-100") && own < R(1) / R(2),
+    check(defect(a) < parse_decimal<R>(double_step<R>() ? "1e-25" : "1e-100") && own < R(1) / R(2),
           "orbitals that are not orthonormal in the metric of the center");
     const Matrix<R> sb = times(s, b, false), part = times(a, sb, true);
     Matrix<R> r = b.clone();
@@ -305,8 +309,12 @@ void turn_about_axis(Point<R>& p, const posthf::SpinReference<R>& center,
 // ---- the formula ----------------------------------------------------------------------------
 
 // h/2 of the plan, and its floor in hartree/bohr.
-template <RealScalar R> R half_step() { return math::integer_power(R(2), Index(-41)); }
-template <RealScalar R> R floor_of_differences() { return parse_decimal<R>("1e-100"); }
+template <RealScalar R> R half_step() {
+    return math::integer_power(R(2), Index(double_step<R>() ? -17 : -41));
+}
+template <RealScalar R> R floor_of_differences() {
+    return parse_decimal<R>(double_step<R>() ? "1e-20" : "1e-100");
+}
 // The displaced points, in units of h/2.
 inline constexpr std::array<int, 6> steps{-4, -2, -1, 1, 2, 4};
 
@@ -396,7 +404,7 @@ R spaces_apart(const posthf::SpinReference<R>& center, const posthf::SpinReferen
             apart = math::max(apart, sine_squared<R>(chosen(a.coefficients, a.*list),
                                                      chosen(b.coefficients, b.*list), overlap));
     }
-    check(apart < math::integer_power(R(2), Index(-30)),
+    check(apart < math::integer_power(R(2), Index(double_step<R>() ? -6 : -30)),
           what + ": another occupied space, sine^2 " + text(apart));
     return apart;
 }
@@ -522,7 +530,8 @@ R against(const Readings<R>& energy, const R& analytic, const char* kind, const 
               << '\n';
     check(error <= energy.limit(), what + ": the gradient is not the slope of " + kind);
     // The limit grows with the truncation of the formula: a wide one would show nothing.
-    check(energy.limit() < parse_decimal<R>("1e-40"), what + ": differences without resolution");
+    check(energy.limit() < parse_decimal<R>(double_step<R>() ? "1e-15" : "1e-40"),
+          what + ": differences without resolution");
     return error;
 }
 

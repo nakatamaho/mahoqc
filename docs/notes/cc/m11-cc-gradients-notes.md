@@ -1,6 +1,6 @@
 # M11 working notes: gradients and density matrices of CCSD and CCSD(T)
 
-Non-normative; proposed, [reviewed and judged](../../verification/cc-gradients.md#review-a) on 2026-12-30 by AI agents; acceptance by the owner is open. Nothing is implemented. These notes hold the scope of the milestone, the sources, the comparison with them and the reference values planned for the last part.
+Non-normative; proposed, [reviewed and judged](../../verification/cc-gradients.md#review-a) on 2026-12-30 by AI agents; accepted by the owner on 2026-12-30. When they were written nothing was implemented; the state is in the [roadmap](../../../ROADMAP.md#m11-parts). These notes hold the scope of the milestone, the sources, the comparison with them and the reference values planned for the last part.
 The mathematics is in the derivations of the [multipliers](../../derivations/cc/ccsd-multipliers.md), the [triples](../../derivations/cc/triples-gradient.md), the [response](../../derivations/gradients/orbital-response.md#occupied-virtual-derivation) and the [gradient](../../derivations/gradients/coupled-cluster-gradients.md), and in the formulations they lead to; all factors are fixed in the [conventions](../../formulation/cc/cc-gradient-conventions.md). The parts are in the [roadmap](../../../ROADMAP.md#m11-parts).
 
 <a id="scope"></a>

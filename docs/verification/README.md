@@ -51,7 +51,7 @@ subset of it there (the integral tests compare every 10th group,
 | [`ci.md`](ci.md) | Configuration interaction (M7): symbolic checks, independent determinant verifier, analytic cases, invariances, spin and angular-momentum checks, regressions, integral-file round trip and PySCF comparison |
 | [`rdm.md`](rdm.md) | Plan (M8, accepted by the owner on 2026-12-23) and results of parts A, B and C (all reviewed and judged on 2026-12-23) and D, E and F (reviewed and judged on 2026-12-24; M8 closed on 2026-12-24), with the calibration of all rounding checks: independent operator verifier, analytic cases, invariances, conditions, mutations, regressions and bounded PySCF comparison |
 | [`cc.md`](cc.md) | Plan (M9, accepted by the owner on 2026-12-24) and results; M9 closed on 2026-12-26: independent determinant verifier, exact cases, invariances, order test of the triples, mutations, published water and CH2 energies, regressions and bounded PySCF comparison; records of parts A to G, closure run and exit criteria |
-| [`cc-gradients.md`](cc-gradients.md) | CCSD and CCSD(T) gradients (M11): record of the [exact programs](cc-gradients.md#symbolic) and the [independent verifier](cc-gradients.md#oracle) of part A, plan for parts B to F with its [limits](cc-gradients.md#limits), proposed, reviewed and judged on 2026-12-30 |
+| [`cc-gradients.md`](cc-gradients.md) | CCSD and CCSD(T) gradients (M11): record of the [exact programs](cc-gradients.md#symbolic) and the [independent verifier](cc-gradients.md#oracle) of part A, plan for parts B to F with its [limits](cc-gradients.md#limits), reviewed, judged and accepted by the owner on 2026-12-30, and results of [part B](cc-gradients.md#part-b-results), [part C](cc-gradients.md#part-c-results) and [both together](cc-gradients.md#part-bc-results), reviewed, judged and accepted by the owner on 2026-12-30, and of [part D](cc-gradients.md#part-d-results) with its [measurements](cc-gradients.md#part-d-measured), reviewed and judged, acceptance by the owner open |
 | [`gausslet.md`](gausslet.md) | Done (G0): independent filter, refinement, orthogonality, localization and sampling checks |
 | [`gausslet-integrals.md`](gausslet-integrals.md) | Plan and records A–E (G1): map, integrals and Coulomb sum; independent panels, analytic one-dimensional problems, promotion thresholds, bank comparison, exit criteria |
 | [`gausslet-product.md`](gausslet-product.md) | Plan and records of parts A to D (G2): elements of the one-body operator and of the interaction against panels and $1/r$, hydrogenic and two-center energies, error of the diagonal rule by complete integrals, rebuild from the exported data, promotion rows, exit criteria, mutations, parts |
@@ -129,7 +129,9 @@ Part D adds two to this job, the derivatives of the energy of NH2 (UHF) with res
 and a two-electron operator ([`mp2-gradients.md`](mp2-gradients.md#part-d-operators)); the
 owner accepted both for this job on 2026-12-29. Part E adds eight
 ([`mp2-gradients.md`](mp2-gradients.md#part-e-step-3-tests)), accepted by the owner on 2026-12-30.
-Part F [merges tests](mp2-gradients.md#part-f-time), and by decision of the owner on
+M11, part D, adds 18 differences of energies of coupled cluster
+([`cc-gradients.md`](cc-gradients.md#part-d-slopes)).
+Part F of M10 [merges tests](mp2-gradients.md#part-f-time), and by decision of the owner on
 2026-12-30 46 selected tests of the MP2 gradients with 256 bits, whose twins with 512 bits stay in
 the default run, are long checks of this job too, run weekly and at milestone closure, for
 their number and not for their length.

@@ -4,10 +4,14 @@
 # the RHF and UHF references, which use the measurements of posthf. Part C: the
 # closed-shell residual in the same solver, and the T1 diagnostic. Part D: the ROHF
 # reference, the frozen core and the amplitudes forbidden by symmetry. Part E: the
-# triples correction in both forms, and CCSD(T) in one call.
-add_library(mahoqc_cc src/ao_backend.cpp src/closed_shell.cpp src/diagnostics.cpp src/forbidden.cpp src/instances.cpp
-    src/memory.cpp src/residual.cpp src/scf_reference.cpp src/solver.cpp
-    src/triples.cpp)
+# triples correction in both forms, and CCSD(T) in one call. M11 part B: multipliers and
+# densities of CCSD; part C: contributions of the triples to a gradient; part D: the
+# reference, the weight over basis functions, the plan and the checks of a whole gradient.
+add_library(mahoqc_cc src/ao_backend.cpp src/closed_shell.cpp src/connected_blocks.cpp src/densities.cpp
+    src/diagnostics.cpp src/forbidden.cpp src/gradient_checks.cpp src/gradient_plan.cpp src/instances.cpp src/multipliers.cpp
+    src/multipliers_closed_shell.cpp src/multipliers_spin_blocks.cpp
+    src/memory.cpp src/pair_weights.cpp src/residual.cpp src/scf_reference.cpp src/solver.cpp
+    src/triples.cpp src/triples_gradient.cpp src/triples_theta.cpp)
 add_library(mahoqc::cc ALIAS mahoqc_cc)
 target_include_directories(mahoqc_cc PUBLIC include)
 target_link_libraries(mahoqc_cc PUBLIC mahoqc::core mahoqc::linalg mahoqc::scf mahoqc::posthf
@@ -37,6 +41,62 @@ target_link_libraries(test_cc_workspace PRIVATE mahoqc::cc mahoqc_warnings)
 add_test(NAME cc-workspace COMMAND test_cc_workspace)
 set_tests_properties(cc-workspace PROPERTIES LABELS "M9;cc")
 
+# What the multipliers and densities add to the interface (M11 part B), both backends.
+set(cc_types binary32 binary64)
+if(MAHOQC_ENABLE_BINARY128)
+    list(APPEND cc_types binary128)
+endif()
+if(MAHOQC_ENABLE_MPFR)
+    list(APPEND cc_types mpfr)
+endif()
+add_executable(test_cc_gradient_backend tests/test_gradient_backend.cpp)
+target_link_libraries(test_cc_gradient_backend PRIVATE mahoqc::cc mahoqc_warnings)
+foreach(type IN LISTS cc_types)
+    add_test(NAME cc-gradient-backend-${type} COMMAND test_cc_gradient_backend ${type})
+    set_tests_properties(cc-gradient-backend-${type} PROPERTIES LABELS "M11;cc")
+endforeach()
+
+# The multipliers against the exact fixture of the gradient, the residual and themselves.
+set(cc_gradient_fixture ${CMAKE_CURRENT_SOURCE_DIR}/tests/data/cc-gradient-fixture.txt)
+add_executable(test_cc_multipliers tests/test_multipliers.cpp)
+target_link_libraries(test_cc_multipliers PRIVATE mahoqc::cc mahoqc_warnings)
+foreach(type IN LISTS cc_types)
+    if(type STREQUAL "mpfr") # in parts, for the time with sanitizers
+        foreach(part uhf-close-levels rohf-core uhf-no-beta rhf-core models)
+            add_test(NAME cc-multipliers-mpfr-${part}
+                COMMAND test_cc_multipliers ${cc_gradient_fixture} mpfr ${part})
+            set_tests_properties(cc-multipliers-mpfr-${part} PROPERTIES LABELS "M11;cc")
+        endforeach()
+    else()
+        add_test(NAME cc-multipliers-${type} COMMAND test_cc_multipliers ${cc_gradient_fixture} ${type})
+        set_tests_properties(cc-multipliers-${type} PROPERTIES LABELS "M11;cc")
+    endif()
+endforeach()
+
+# D(0), Theta and the connected blocks of CCSD, and D(0) and Theta of CCSD(T), against the same
+# fixture; in binary64 also the whole chain from the energies on. It reads private headers.
+add_executable(test_cc_densities tests/test_densities.cpp)
+target_link_libraries(test_cc_densities PRIVATE mahoqc::cc mahoqc_warnings)
+foreach(type IN LISTS cc_types)
+    add_test(NAME cc-densities-${type} COMMAND test_cc_densities ${cc_gradient_fixture} ${type})
+    set_tests_properties(cc-densities-${type} PROPERTIES LABELS "M11;cc")
+endforeach()
+
+# The weight of a gradient over basis functions against a dense sum (M11 part D).
+add_executable(test_cc_pair_weights tests/test_pair_weights.cpp)
+target_link_libraries(test_cc_pair_weights PRIVATE mahoqc::cc mahoqc::integrals mahoqc_warnings)
+foreach(type IN LISTS cc_types)
+    if(type STREQUAL "mpfr") # in parts, for the time with sanitizers
+        foreach(part closed blocks triplet)
+            add_test(NAME cc-gradient-pairs-mpfr-${part} COMMAND test_cc_pair_weights mpfr ${part})
+            set_tests_properties(cc-gradient-pairs-mpfr-${part} PROPERTIES LABELS "M11;cc")
+        endforeach()
+    else()
+        add_test(NAME cc-gradient-pairs-${type} COMMAND test_cc_pair_weights ${type})
+        set_tests_properties(cc-gradient-pairs-${type} PROPERTIES LABELS "M11;cc")
+    endif()
+endforeach()
+
 # The spin-block residual against the exact fixture and against the definition over
 # spin orbitals, with both backends.
 add_executable(test_cc_residual tests/test_residual.cpp)
@@ -57,6 +117,9 @@ add_executable(test_cc_memory tests/test_memory.cpp)
 target_link_libraries(test_cc_memory PRIVATE mahoqc::cc mahoqc_warnings)
 add_test(NAME cc-memory COMMAND test_cc_memory)
 set_tests_properties(cc-memory PROPERTIES LABELS "M9;cc")
+# The same for the multipliers and the densities of the gradient.
+add_test(NAME cc-gradient-memory COMMAND test_cc_memory gradient)
+set_tests_properties(cc-gradient-memory PROPERTIES LABELS "M11;cc")
 
 # The solver on models and on the two-electron cases of the fixture. It reads the
 # private header of the solver.
@@ -90,6 +153,24 @@ if(MAHOQC_ENABLE_MPFR)
     add_test(NAME cc-triples-mpfr COMMAND test_cc_triples ${cc_fixture} mpfr)
     set_tests_properties(cc-triples-mpfr PROPERTIES LABELS "M9;cc")
 endif()
+
+# What the triples add to a derivative (M11 part C) against the exact fixture in every type;
+# identities, closed shell against spin blocks and the plan on larger models in binary64.
+add_executable(test_cc_triples_gradient tests/test_triples_gradient.cpp)
+target_link_libraries(test_cc_triples_gradient PRIVATE mahoqc::cc mahoqc_warnings)
+foreach(mode IN LISTS cc_types ITEMS model)
+    if(mode STREQUAL "mpfr") # in parts, for the time with sanitizers
+        foreach(part fixture models limits)
+            add_test(NAME cc-triples-gradient-mpfr-${part}
+                COMMAND test_cc_triples_gradient ${cc_gradient_fixture} mpfr ${part})
+            set_tests_properties(cc-triples-gradient-mpfr-${part} PROPERTIES LABELS "M11;cc")
+        endforeach()
+    else()
+        add_test(NAME cc-triples-gradient-${mode}
+            COMMAND test_cc_triples_gradient ${cc_gradient_fixture} ${mode})
+        set_tests_properties(cc-triples-gradient-${mode} PROPERTIES LABELS "M11;cc")
+    endif()
+endforeach()
 
 # SCF references and the solver on molecules, with the full CI of ci and the
 # published energies of water in binary64. water-triples has the comparison of both forms
@@ -181,6 +262,10 @@ endforeach()
 add_executable(measure_cc_solver EXCLUDE_FROM_ALL tests/measure_solver.cpp)
 target_link_libraries(measure_cc_solver PRIVATE mahoqc::cc mahoqc::integrals mahoqc_warnings)
 
+# Prints the attainable residuals recorded in docs/verification/cc-gradients.md; not a test.
+add_executable(measure_cc_multipliers EXCLUDE_FROM_ALL tests/measure_multipliers.cpp)
+target_link_libraries(measure_cc_multipliers PRIVATE mahoqc::cc mahoqc::integrals mahoqc_warnings)
+
 # Prints the rounding errors recorded in docs/verification/cc.md; not a test.
 add_executable(measure_cc_residual EXCLUDE_FROM_ALL tests/measure_residual.cpp)
 target_link_libraries(measure_cc_residual PRIVATE mahoqc::cc mahoqc_warnings)
@@ -192,6 +277,11 @@ target_link_libraries(measure_cc_closed_shell PRIVATE mahoqc::cc mahoqc_warnings
 # Prints the times of the triples recorded in docs/verification/cc.md; not a test.
 add_executable(measure_cc_triples EXCLUDE_FROM_ALL tests/measure_triples.cpp)
 target_link_libraries(measure_cc_triples PRIVATE mahoqc::cc mahoqc_warnings)
+
+# Prints the times of both passes of the triples and the share of their limit recorded in
+# docs/verification/cc-gradients.md; not a test.
+add_executable(measure_cc_triples_gradient EXCLUDE_FROM_ALL tests/measure_triples_gradient.cpp)
+target_link_libraries(measure_cc_triples_gradient PRIVATE mahoqc::cc mahoqc::integrals mahoqc_warnings)
 
 # Prints the times and the memory of the MP2 densities beside the energy recorded in
 # docs/verification/mp2-gradients.md; not a test.

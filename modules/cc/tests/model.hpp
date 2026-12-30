@@ -199,6 +199,56 @@ template <typename Scalar> std::vector<Scalar> unset(Index size) {
     return std::vector<Scalar>(static_cast<std::size_t>(size), Scalar(nan));
 }
 
+// Passes every request on. A test derives from it and replaces what it watches.
+template <typename Scalar> class Forwarding : public ContractionBackend<Scalar> {
+  public:
+    using View = linalg::ConstMatrixView<Scalar>;
+    using Shapes = typename ContractionBackend<Scalar>::Shapes;
+    explicit Forwarding(const ContractionBackend<Scalar>& inner)
+        : ContractionBackend<Scalar>(inner.basis_size()), inner_(inner) {}
+
+  protected:
+    Index fock_elements() const override { return inner_.fock_workspace(); }
+    void form_fock(View a, View b, linalg::MatrixView<Scalar> fa, linalg::MatrixView<Scalar> fb,
+                   std::span<Scalar> work) const override {
+        inner_.fock(a, b, fa, fb, work);
+    }
+    void form_two_electron(View a, View b, linalg::MatrixView<Scalar> pa,
+                           linalg::MatrixView<Scalar> pb, std::span<Scalar> work) const override {
+        inner_.two_electron(a, b, pa, pb, work);
+    }
+    Index free_row_elements(const FreeRowShape& s) const override {
+        return inner_.free_row_workspace(s);
+    }
+    void add_free_row(const FreeRowRequest<Scalar>& request, linalg::MatrixView<Scalar> result,
+                      std::span<Scalar> work) const override {
+        inner_.free_row(request, result, work);
+    }
+    Index block_elements(const Shapes& k) const override { return inner_.block_workspace(k); }
+    void form_block(Spin s, Spin u, const std::array<Coefficient<Scalar>, 4>& k,
+                    std::span<Scalar> result, std::span<Scalar> work) const override {
+        inner_.block(s, u, k[0], k[1], k[2], k[3], result, work);
+    }
+    Index ladder_elements(const LadderShape& s) const override {
+        return inner_.pair_ladder_workspace(s);
+    }
+    void stream_ladder(const LadderRequest<Scalar>& request,
+                       const std::function<void(const PairProjection<Scalar>&)>& consumer,
+                       std::span<Scalar> work) const override {
+        inner_.pair_ladder(request, consumer, work);
+    }
+    Index slice_elements(Index b, Index d, Index c) const override {
+        return inner_.hole_slice_workspace(b, d, c);
+    }
+    void form_slice(Spin s, Spin u, View b, View d, View c, View k, std::span<Scalar> result,
+                    std::span<Scalar> work) const override {
+        inner_.hole_slice(s, u, {b, particle}, {d, particle}, {c, particle}, {k, hole}, 0, result,
+                          work);
+    }
+
+    const ContractionBackend<Scalar>& inner_;
+};
+
 // The operations with results and exactly the stated workspace supplied.
 template <typename Scalar>
 std::array<linalg::Matrix<Scalar>, 2> fock_of(const ContractionBackend<Scalar>& backend,
@@ -211,6 +261,31 @@ std::array<linalg::Matrix<Scalar>, 2> fock_of(const ContractionBackend<Scalar>& 
     f[0](0, 0) = f[1](n - 1, 0) = Scalar(77);
     backend.fock(alpha.view(), beta.view(), f[0].view(), f[1].view(), work);
     return f;
+}
+
+template <typename Scalar>
+std::array<linalg::Matrix<Scalar>, 2> two_electron_of(const ContractionBackend<Scalar>& backend,
+                                                      const linalg::Matrix<Scalar>& alpha,
+                                                      const linalg::Matrix<Scalar>& beta) {
+    const Index n = backend.basis_size();
+    std::array<linalg::Matrix<Scalar>, 2> f{linalg::Matrix<Scalar>(n, n),
+                                            linalg::Matrix<Scalar>(n, n)};
+    auto work = unset<Scalar>(backend.fock_workspace());
+    f[0](0, 0) = f[1](n - 1, 0) = Scalar(77);
+    backend.two_electron(alpha.view(), beta.view(), f[0].view(), f[1].view(), work);
+    return f;
+}
+
+template <typename Scalar>
+linalg::Matrix<Scalar> free_row_of(const ContractionBackend<Scalar>& backend,
+                                   const FreeRowRequest<Scalar>& request) {
+    linalg::Matrix<Scalar> result(backend.basis_size(), request.free.columns);
+    for (Index k = 0; k < result.rows() * result.columns(); ++k) {
+        result.data()[k] = Scalar(77);
+    }
+    auto work = unset<Scalar>(backend.free_row_workspace(request.shape()));
+    backend.free_row(request, result.view(), work);
+    return result;
 }
 
 template <typename Scalar>

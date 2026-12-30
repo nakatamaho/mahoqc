@@ -53,7 +53,10 @@ concurrency:
 # would skip (cc-oracle-fixture, cc-oracle-core-root, cc-executable-hostile) included,
 # the M10 regressions and samples, and the verifier and symbolic tests of M11 part A
 # (cc-gradient-oracle-fixture, symbolic-cc-multipliers, symbolic-cc-triples-gradient,
-# symbolic-cc-gradient-derivative, -matrices and -energy).
+# symbolic-cc-gradient-derivative, -matrices and -energy), and the tests of its parts B
+# (cc-gradient-backend, cc-multipliers, cc-densities, cc-gradient-memory), C
+# (cc-triples-gradient) and D (response-block, cc-gradient-pairs, cc-gradient-cases, and with
+# binary128 the energy differences cc-gradient-h4).
 # SymPy is installed for the symbolic verification, which is skipped,
 # and so fails the job, without it. Every configure step names the interpreter of the apt
 # packages, /usr/bin/python3, so that another python3 first on PATH, without
@@ -67,9 +70,9 @@ concurrency:
 # (docs/verification/README.md, "Test run time"). Only the jobs `long` and `long-mpfr`
 # set it. They run by hand and on the weekly schedule, the other jobs by hand and for
 # pull requests; `mplapack`, which `long-mpfr` needs, runs with either. `long-mpfr` has the
-# scalar type mpfr and runs the long checks of the MP2 gradients (M10): derivatives and
-# differences of energies with 512 bits, and tests with 256 bits whose twins with 512 bits
-# run in full and full-release.
+# scalar type mpfr and runs the long checks of the gradients of MP2 (M10) and of coupled cluster
+# (M11, cc-gradient-slopes): derivatives and differences of energies with 512 bits, and tests
+# with 256 bits whose twins with 512 bits run in full and full-release.
 
 jobs:
   # binary32 and binary64 with GCC, the default configuration.
@@ -343,6 +346,9 @@ jobs:
             --require cc-ch2
             --require cc-ch2-singlet
             --require cc-triples
+            --require cc-triples-gradient-binary32
+            --require cc-triples-gradient-binary64
+            --require cc-triples-gradient-model
             --require cc-water-R
             --require cc-water-2R
             --require cc-water-triples-R
@@ -353,6 +359,16 @@ jobs:
             --require cc-oracle-core-root
             --require cc-oracle-triples
             --require cc-gradient-oracle-fixture
+            --require cc-gradient-backend-binary32
+            --require cc-gradient-backend-binary64
+            --require cc-multipliers-binary32
+            --require cc-multipliers-binary64
+            --require cc-densities-binary32
+            --require cc-densities-binary64
+            --require cc-gradient-memory
+            --require cc-gradient-pairs-binary32
+            --require cc-gradient-pairs-binary64
+            --require cc-gradient-cases
             --require cc-executable-schema
             --require cc-executable-hostile
             --require cc-executable-order
@@ -381,6 +397,8 @@ jobs:
             --require linalg-symmetric_solver-reference
             --require response-fixture
             --require response-limits
+            --require response-block-binary32
+            --require response-block-binary64
             --require response-hf-gradient
             --require rohf-response-fixture-binary-0
             --require rohf-response-fixture-binary-1
@@ -955,6 +973,26 @@ jobs:
           --require response-nh2-binary128
           --require response-singular-binary128
           --require response-indefinite-binary128
+          --require response-block-binary128
+          --require response-block-mpfr-0
+          --require response-block-mpfr-1
+          --require response-block-mpfr-2
+          --require response-block-mpfr-3
+          --require response-block-mpfr-4
+          --require response-block-mpfr-5
+          --require cc-gradient-pairs-binary128
+          --require cc-gradient-pairs-mpfr-closed
+          --require cc-gradient-pairs-mpfr-blocks
+          --require cc-gradient-pairs-mpfr-triplet
+          --require cc-gradient-h4-rhf
+          --require cc-gradient-h4-uhf
+          --require cc-gradient-h4-rohf
+          --require cc-gradient-dropped
+          --require cc-gradient-references
+          --require cc-gradient-corrected-energy
+          --require cc-gradient-returned-rhf
+          --require cc-gradient-returned-uhf
+          --require cc-gradient-returned-rohf
           --require rohf-response-nh2-binary128
           --require rohf-response-ch2-binary128
           --require rohf-response-o2-binary128
@@ -1107,11 +1145,25 @@ jobs:
           --require scf-neighbor-start-stretched-512
           --require cc-rohf-mp2-binary128
           --require cc-rohf-mp2-mpfr
+          --require cc-gradient-backend-binary128
+          --require cc-gradient-backend-mpfr
+          --require cc-multipliers-binary128
+          --require cc-multipliers-mpfr-uhf-close-levels
+          --require cc-multipliers-mpfr-rohf-core
+          --require cc-multipliers-mpfr-uhf-no-beta
+          --require cc-multipliers-mpfr-rhf-core
+          --require cc-multipliers-mpfr-models
+          --require cc-densities-binary128
+          --require cc-densities-mpfr
           --require regression:mp2-rohf-li:binary128
           --require regression:mp2-grad-uhf-nh2-types:binary128
           --require regression:mp2-rohf-li:mpfr-256
           --require regression:mp2-rohf-memory:mpfr-40960
           --require cc-triples-mpfr
+          --require cc-triples-gradient-binary128
+          --require cc-triples-gradient-mpfr-fixture
+          --require cc-triples-gradient-mpfr-models
+          --require cc-triples-gradient-mpfr-limits
           --require cc-executable-results-binary128
           --require cc-executable-results-mpfr-closed
           --require cc-executable-results-mpfr-rohf
@@ -1219,6 +1271,7 @@ jobs:
       - name: Build
         run: >
           cmake --build build --parallel 4 --target test_mp2_gradient_slopes test_mp2_density_operators
+          test_cc_gradient_slopes
           test_mp2_densities test_pair_density test_density_matrices
           test_response test_response_limits test_response_energies test_rohf_response test_rohf_limits
           test_correlated_gradient test_correlated_kernels
@@ -1226,6 +1279,24 @@ jobs:
       - name: Test
         run: >
           tools/ci/run-ctest.sh
+          --require cc-gradient-slopes-water-0x
+          --require cc-gradient-slopes-water-1z
+          --require cc-gradient-slopes-water-2y
+          --require cc-gradient-slopes-water-core-0x
+          --require cc-gradient-slopes-water-core-1z
+          --require cc-gradient-slopes-water-core-2y
+          --require cc-gradient-slopes-nh2-uhf-0x
+          --require cc-gradient-slopes-nh2-uhf-1z
+          --require cc-gradient-slopes-nh2-uhf-2y
+          --require cc-gradient-slopes-nh2-uhf-core-0x
+          --require cc-gradient-slopes-nh2-uhf-core-1z
+          --require cc-gradient-slopes-nh2-uhf-core-2y
+          --require cc-gradient-slopes-nh2-rohf-0x
+          --require cc-gradient-slopes-nh2-rohf-1z
+          --require cc-gradient-slopes-nh2-rohf-2y
+          --require cc-gradient-slopes-nh2-rohf-core-0x
+          --require cc-gradient-slopes-nh2-rohf-core-1z
+          --require cc-gradient-slopes-nh2-rohf-core-2y
           --require mp2-gradient-slopes-h4
           --require mp2-gradient-slopes-h4-cation-uhf
           --require mp2-gradient-slopes-h4-cation-rohf
@@ -1323,4 +1394,4 @@ jobs:
           --require correlated-gradient-reference-256
           --require correlated-gradient-inputs-256
           --require correlated-gradient-limits-256
-          build -L long -R "^mp2-(gradient|density-operator|path-checks)-|^(mp2|response|rohf-response|correlated)-.*-256" -j 4
+          build -L long -R "^(cc-gradient-slopes|mp2-(gradient|density-operator|path-checks))-|^(mp2|response|rohf-response|correlated)-.*-256" -j 4

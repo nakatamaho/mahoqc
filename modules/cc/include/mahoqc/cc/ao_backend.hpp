@@ -2,7 +2,7 @@
 #define MAHOQC_CC_AO_BACKEND_HPP
 
 // The contractions over the resident AO integrals. See docs/design/cc.md, "AO
-// backend".
+// backend", and docs/design/cc-gradients.md, "Backend operations".
 
 #include "mahoqc/cc/contraction.hpp"
 #include "mahoqc/core/scalar.hpp"
@@ -29,6 +29,11 @@ template <RealScalar Real> class AoBackend final : public ContractionBackend<Rea
     Index fock_elements() const override;
     void form_fock(View density_alpha, View density_beta, linalg::MatrixView<Real> fock_alpha,
                    linalg::MatrixView<Real> fock_beta, std::span<Real> work) const override;
+    void form_two_electron(View b_alpha, View b_beta, linalg::MatrixView<Real> phi_alpha,
+                           linalg::MatrixView<Real> phi_beta, std::span<Real> work) const override;
+    Index free_row_elements(const FreeRowShape& shape) const override;
+    void add_free_row(const FreeRowRequest<Real>& request, linalg::MatrixView<Real> result,
+                      std::span<Real> work) const override;
     Index block_elements(const Shapes& k) const override;
     void form_block(Spin sigma, Spin tau, const std::array<Coefficient<Real>, 4>& k,
                     std::span<Real> result, std::span<Real> work) const override;
@@ -39,6 +44,16 @@ template <RealScalar Real> class AoBackend final : public ContractionBackend<Rea
     Index slice_elements(Index b, Index d, Index c) const override;
     void form_slice(Spin sigma, Spin tau, View b, View d, View c, View hole, std::span<Real> result,
                     std::span<Real> work) const override;
+
+    // fock with the one-body operator, two_electron without it.
+    void mean_field(bool one_body, View density_alpha, View density_beta,
+                    linalg::MatrixView<Real> result_alpha, linalg::MatrixView<Real> result_beta,
+                    std::span<Real> work) const;
+
+    void free_row_of_columns(const FreeRowRequest<Real>& request, linalg::MatrixView<Real> result,
+                             std::span<Real> work) const;
+    void free_row_of_rows(const FreeRowRequest<Real>& request, linalg::MatrixView<Real> result,
+                          std::span<Real> work) const;
 
     // A free index of a transformation: its coefficients and the distance of
     // its neighbours in the result.
