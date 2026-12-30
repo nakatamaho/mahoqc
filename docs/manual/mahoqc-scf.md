@@ -1,6 +1,6 @@
 # `mahoqc-scf`
 
-Verified at M9
+Verified at M10
 
 `mahoqc-scf` solves the Hartree–Fock equations for a molecule in a Gaussian
 basis: restricted closed-shell (RHF), unrestricted (UHF) and restricted

@@ -1,6 +1,6 @@
 # Density matrices of the second-order energy
 
-M10, part D. Proposed on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; [implemented](../../verification/mp2-gradients.md#part-d-results) on 2026-12-29, acceptance by the owner open. The matrices are derivatives of the energy, by [owner decision](../../notes/mp2/m10-mp2-gradients-notes.md#scope): order one unrelaxed and relaxed, order two on request.
+M10, part D. Proposed on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; [implemented](../../verification/mp2-gradients.md#part-d-results) on 2026-12-29, accepted by the owner on 2026-12-30. The matrices are derivatives of the energy, by [owner decision](../../notes/mp2/m10-mp2-gradients-notes.md#scope): order one unrelaxed and relaxed, order two on request.
 See the [derivation](../../derivations/mp2/mp2-density-matrices.md), the [notation](../notation.md#m10-density-matrix-notation), the [design](../../design/mp2-gradients.md#density-matrices), the [verification plan](../../verification/mp2-gradients.md#part-d) and the [notes](../../notes/mp2/m10-mp2-gradients-notes.md#density-matrix-comparison). Energies are in hartree.
 
 ## Equation index

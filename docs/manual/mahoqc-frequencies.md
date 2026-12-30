@@ -1,9 +1,9 @@
 # `mahoqc-frequencies`
 
-Verified at M9
+Verified at M10
 
 Harmonic frequencies from central differences of analytic gradients: of Hartree–Fock, or since M10 of the second-order energy with
-[`method.correlation`](#frequencies-with-mp2) `"mp2"`. MP2 frequencies were added in M10 part E by an AI agent (2026-12-29); acceptance by the owner is open. Small molecules have been compared with [second differences of energies and with another program](../verification/mp2-gradients.md#part-e-step-3). M10 is not closed; the line above names the last closed milestone.
+[`method.correlation`](#frequencies-with-mp2) `"mp2"`. MP2 frequencies were added in M10 part E by an AI agent (2026-12-29); the owner accepted them on 2026-12-30. Small molecules have been compared with [second differences of energies and with another program](../verification/mp2-gradients.md#part-e-step-3).
 
 See [M5](../../regressions/M000005/README.md) and [M10 regressions](../../regressions/M000010/README.md#gradients) and the
 [external Hessian and wavenumber comparison](../verification/gradients.md#black-box-comparison-plan).

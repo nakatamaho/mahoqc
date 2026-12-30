@@ -1,6 +1,6 @@
 # `mahoqc-gausslet-scf`
 
-Verified at M9
+Verified at M10
 
 Solve closed-shell Hartree–Fock for a molecule in a basis of [gausslets](#gausslet-hartree-fock), functions on a grid that is fine at the nuclei, and write the [Hamiltonian](#export-of-the-hamiltonian) and the occupied orbitals to files for later programs.
 

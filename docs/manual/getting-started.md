@@ -1,6 +1,6 @@
 # Getting started: RHF water from start to end
 
-Verified at M9
+Verified at M10
 
 This page runs a restricted Hartree–Fock calculation on water in the STO-3G
 basis, reads the result, enables point-group symmetry, and restarts from the
@@ -239,7 +239,7 @@ See the [frozen-core sample](../../samples/M000006/mp2-water-frozen/README.md)
 for a different active space at the same geometry.
 
 [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md) takes the same input and adds the nuclear gradient
-and, on request, density matrices of that energy (since M10; the owner has accepted the gradients, not yet the density matrices).
+and, on request, density matrices of that energy (since M10).
 To optimize with this energy, add it to the method of an optimization; [frequencies](mahoqc-frequencies.md#frequencies-with-mp2) of the final geometry take the same method and basis:
 
 ```bash

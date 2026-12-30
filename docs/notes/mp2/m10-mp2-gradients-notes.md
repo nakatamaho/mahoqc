@@ -1,6 +1,6 @@
 # M10 working notes: MP2 gradients, and the ROHF second-order energy
 
-Non-normative; proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; acceptance by the owner pending. When they were proposed no production code existed; what has been implemented since is in the [roadmap](../../../ROADMAP.md#m10-parts). These notes hold the scope of the milestone and the
+Non-normative; proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; accepted by the owner on 2026-12-30. When they were proposed no production code existed; what has been implemented since is in the [roadmap](../../../ROADMAP.md#m10-parts). These notes hold the scope of the milestone and the
 sources of part A0, the second-order energy of an ROHF determinant, and from [here](#gradient-sources) on those of the gradient. The gradient sections began with parts A and B in another AI session on 2026-12-26; later additions carry their own dates. All were reviewed and corrected in the same way.
 See the [derivation](../../derivations/mp2/mp2.md#rohf), the [formulation](../../formulation/mp2/mp2.md#rohf), the
 [design](../../design/mp2.md#rohf-branch), the [verification plan](../../verification/mp2.md#rohf-plan) and the [parts](../../../ROADMAP.md#m10-parts).

@@ -1,6 +1,6 @@
 # `mahoqc-gausslet-mp2`
 
-Verified at M9
+Verified at M10
 
 Compute the closed-shell second-order (MP2) energy in the basis of [gausslets](mahoqc-gausslet-scf.md#gausslet-hartree-fock) of a run of `mahoqc-gausslet-scf`, for the **whole** basis and without a list of its virtual orbitals, and write an [active space](#active-space) of natural orbitals with its integrals for later methods.
 

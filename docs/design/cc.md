@@ -669,7 +669,7 @@ No system calls beyond those already in `core` and `io`. Sizes and counts are `I
 | Lambda equations, density matrices, gradients, amplitude files | M11 |
 | Density fitting, other backends | their milestones |
 | Symmetry-blocked amplitudes | not planned |
-| Semicanonical MP2 for ROHF | [M10, part A0](mp2.md#rohf-branch), implemented on 2026-12-27, acceptance by the owner open; the open-shell part of the [reference](#reference) moved to `posthf` without a change of any output |
+| Semicanonical MP2 for ROHF | [M10, part A0](mp2.md#rohf-branch), implemented on 2026-12-27, accepted by the owner on 2026-12-30; the open-shell part of the [reference](#reference) moved to `posthf` without a change of any output |
 | A $\mathcal T_1$ diagnostic for UHF and ROHF references | not planned ([reason](../notes/cc/m9-cc-notes.md#t1-notes)) |
 | Iterative triples and beyond | M12 |
 | EOM-CC with [`CC-EQ-024`](../formulation/cc/cc.md#cc-eq-024) | M13 |

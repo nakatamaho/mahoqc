@@ -31,21 +31,21 @@ stay at this level.
   frequencies (M5).
 - [`mp2/mp2.md`](mp2/mp2.md): conventional integral transformation,
   symmetry selection and spin-resolved RHF and UHF MP2 energy (M6);
-  second-order energy of an ROHF determinant (M10, part A0, proposed; implemented).
+  second-order energy of an ROHF determinant (M10, part A0, implemented).
 - [`mp2/mp2-densities.md`](mp2/mp2-densities.md): densities of the second-order energy without
-  orbital response (M10, part A, proposed; implemented).
+  orbital response (M10, part A, implemented).
 - [`mp2/mp2-density-matrices.md`](mp2/mp2-density-matrices.md): density matrices of orders one and two
-  as derivatives of the second-order energy, natural occupations (M10, part D, proposed; implemented).
+  as derivatives of the second-order energy, natural occupations (M10, part D, implemented).
 - [`gradients/orbital-response.md`](gradients/orbital-response.md): response equation, relaxed and
-  energy-weighted density for RHF and UHF (M10, part B, proposed; implemented).
+  energy-weighted density for RHF and UHF (M10, part B, implemented).
 - [`gradients/rohf-response.md`](gradients/rohf-response.md): the same for ROHF, with one set of
-  common rotations (M10, part B2, proposed; implemented).
+  common rotations (M10, part B2, implemented).
 - [`gradients/correlated-gradients.md`](gradients/correlated-gradients.md): gradient of a correlated
-  energy over basis functions (M10, part C, proposed; implemented).
+  energy over basis functions (M10, part C, implemented).
 - [`gradients/correlated-paths.md`](gradients/correlated-paths.md): what an optimization or a Hessian needs from
-  a correlated energy: exchange of frozen orbitals, errors of separate calculations (M10, part E, proposed; implemented).
+  a correlated energy: exchange of frozen orbitals, errors of separate calculations (M10, part E, implemented).
 - [`linalg/minimum-residuals.md`](linalg/minimum-residuals.md): solver for symmetric linear systems
-  (M10, part B, proposed; implemented).
+  (M10, part B, implemented).
 - [`ci/ci.md`](ci/ci.md): determinant configuration interaction (CIS, CISD,
   CASCI, full CI) on RHF and ROHF orbitals, spin selection, Abelian blocking,
   angular-momentum labels and integral-file records (M7, reviewed and

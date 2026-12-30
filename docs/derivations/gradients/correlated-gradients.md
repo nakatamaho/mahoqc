@@ -1,6 +1,6 @@
 # From spin orbitals to weights over basis functions
 
-M10, part C. Independent derivation, proposed on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. The results are in the [formulation](../../formulation/gradients/correlated-gradients.md). Assumptions: those of the [response](orbital-response.md#assumptions) and [that of ROHF](rohf-response.md#assumptions) for the statement that the value is a derivative; none for the identities between sums. Real orbitals and integrals.
+M10, part C. Independent derivation, proposed on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; accepted by the owner on 2026-12-30. The results are in the [formulation](../../formulation/gradients/correlated-gradients.md). Assumptions: those of the [response](orbital-response.md#assumptions) and [that of ROHF](rohf-response.md#assumptions) for the statement that the value is a derivative; none for the identities between sums. Real orbitals and integrals.
 
 ## Equation index
 

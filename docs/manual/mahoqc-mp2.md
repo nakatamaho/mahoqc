@@ -1,6 +1,6 @@
 # `mahoqc-mp2`
 
-Verified at M9
+Verified at M10
 
 Run a fresh closed-shell RHF, unrestricted UHF or restricted open-shell ROHF
 calculation and add the second-order correlation energy; for ROHF it is

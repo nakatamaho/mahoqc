@@ -1,6 +1,6 @@
 # Density matrices as derivatives with respect to general operators
 
-M10, part D. Independent derivation, proposed on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. The results are in the [formulation](../../formulation/mp2/mp2-density-matrices.md). It starts from the functional of [part A](mp2-densities.md) and the Lagrangians of the response for [RHF and UHF](../gradients/orbital-response.md) and [ROHF](../gradients/rohf-response.md). Published definitions are compared [afterwards](../../notes/mp2/m10-mp2-gradients-notes.md#density-matrix-comparison).
+M10, part D. Independent derivation, proposed on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; accepted by the owner on 2026-12-30. The results are in the [formulation](../../formulation/mp2/mp2-density-matrices.md). It starts from the functional of [part A](mp2-densities.md) and the Lagrangians of the response for [RHF and UHF](../gradients/orbital-response.md) and [ROHF](../gradients/rohf-response.md). Published definitions are compared [afterwards](../../notes/mp2/m10-mp2-gradients-notes.md#density-matrix-comparison).
 
 ## Equation index
 

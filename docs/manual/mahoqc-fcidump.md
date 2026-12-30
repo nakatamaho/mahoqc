@@ -1,6 +1,6 @@
 # `mahoqc-fcidump`
 
-Verified at M9
+Verified at M10
 
 Write an active-space Hamiltonian from a **successful CI calculation**.
 This converter neither runs SCF nor reads FCIDUMP. There is no integrals-only

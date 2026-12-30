@@ -1,6 +1,6 @@
 # From the second-order functional to its densities
 
-M10, part A. Independent derivation, proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. It starts from the functional [`MP2-EQ-116`](mp2.md#mp2-eq-116) and leads to the
+M10, part A. Independent derivation, proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; accepted by the owner on 2026-12-30. It starts from the functional [`MP2-EQ-116`](mp2.md#mp2-eq-116) and leads to the
 [formulation](../../formulation/mp2/mp2-densities.md). Published equations are compared in the [notes](../../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison); they are not used here.
 
 ## Equation index

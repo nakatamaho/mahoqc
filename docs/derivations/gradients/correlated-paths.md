@@ -1,6 +1,6 @@
 # Exchange of frozen orbitals and errors along a path
 
-M10, part E. Independent derivation, proposed on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; acceptance by the owner open. The results are in the [formulation](../../formulation/gradients/correlated-paths.md). It uses linear algebra, Taylor's theorem and the [design of the checks of M5](../../design/gradients.md#branch-consistency); no published equation was taken.
+M10, part E. Independent derivation, proposed on 2026-12-27 by an AI agent, reviewed by a second and corrected after a judgement by a third; accepted by the owner on 2026-12-30. The results are in the [formulation](../../formulation/gradients/correlated-paths.md). It uses linear algebra, Taylor's theorem and the [design of the checks of M5](../../design/gradients.md#branch-consistency); no published equation was taken.
 
 ## Equation index
 

@@ -1,6 +1,6 @@
 # Minimum residuals for a symmetric linear system
 
-M10, part B. Proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; [implemented](../../design/linear-algebra.md#symmetric-solver) on 2026-12-27, acceptance by the owner open. General numerical mathematics without quantum chemistry. The method is that of [Paige and Saunders (1975)](../../references/bibliography.md#paige-saunders-1975); the preconditioner is added in an own
+M10, part B. Proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected after a judgement by a third; [implemented](../../design/linear-algebra.md#symmetric-solver) on 2026-12-27, accepted by the owner on 2026-12-30. General numerical mathematics without quantum chemistry. The method is that of [Paige and Saunders (1975)](../../references/bibliography.md#paige-saunders-1975); the preconditioner is added in an own
 [derivation](../../derivations/linalg/minimum-residuals.md). Cutoffs, ends and their order are in the [design](../../design/linear-algebra.md#symmetric-solver).
 
 In this document $k$ counts steps and $\alpha_k,\beta_k,\gamma_k,\delta_k,\varepsilon_k$ are scalars of the recursion, not spins, densities or symbols of other documents. All numbers are real.

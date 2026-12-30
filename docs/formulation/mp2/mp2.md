@@ -3,7 +3,7 @@
 M6 normative specification, accepted by the owner on 2026-12-19. See [notation](../notation.md#mp2-notation),
 [derivation](../../derivations/mp2/mp2.md), [design](../../design/mp2.md)
 and [verification](../../verification/mp2.md). All energies are in hartree.
-The [ROHF section](#rohf) belongs to M10; it is proposed and implemented.
+The [ROHF section](#rohf) belongs to M10; it is implemented.
 
 ## Equation index
 
@@ -158,7 +158,7 @@ positive determinant character, is required for blocking.
 <a id="rohf"></a>
 ## ROHF reference (M10, part A0)
 
-Proposed on 2026-12-26, reviewed and judged by AI agents, [implemented](../../design/mp2.md#rohf-energy) on 2026-12-27; acceptance by the owner is open. The sections above stay the specification for
+Proposed on 2026-12-26, reviewed and judged by AI agents, [implemented](../../design/mp2.md#rohf-energy) on 2026-12-27; accepted by the owner on 2026-12-30. The sections above stay the specification for
 RHF and UHF. This section defines one second-order energy for a high-spin ROHF determinant
 ([`ROH-EQ-001`](../scf/hartree-fock.md#roh-eq-001)). The literature calls it ROHF-MBPT(2) or RMP2
 ([sources](../../notes/mp2/m10-mp2-gradients-notes.md#rohf-sources)). It is **not** the ROMP2 energy, and other
