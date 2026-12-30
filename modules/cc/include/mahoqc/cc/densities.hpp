@@ -1,8 +1,8 @@
 #ifndef MAHOQC_CC_DENSITIES_HPP
 #define MAHOQC_CC_DENSITIES_HPP
 
-// The unrelaxed density correction D(0) and Theta of CCSD, and the blocks of the
-// connected two-particle part that later steps read. See docs/design/cc-gradients.md,
+// The unrelaxed density correction D(0) and Theta of CCSD and CCSD(T), and the blocks of the
+// connected two-particle part of CCSD that later steps read. See docs/design/cc-gradients.md,
 // "Densities and Theta", and for all factors
 // docs/formulation/cc/cc-gradient-conventions.md. Real orbitals only.
 
@@ -62,11 +62,18 @@ ConnectedBlocks<Real> connected_blocks(const ReferenceSpace<Real>& space, const 
 
 // D(0) by CCG-EQ-013 and Theta by CCG-EQ-036, or CCG-EQ-032 and 037, for the blocks made
 // from the same t and lambda. Blocks of another shape, empty ones in a space with an
-// excitation among them, are internal_error. `triples` is null for CCSD. Until the triples of the
-// gradient exist, another pointer is refused as internal_error.
+// excitation among them, are internal_error.
 //
-// `limit` and `held_bytes` are bytes: what this phase may use, connected blocks included,
-// and what other owners hold beside it. A plan above the limit is invalid_input at
+// `triples` is null for CCSD. For CCSD(T) it is what triples_derivative() returned for the same
+// t, also in a space without a triple, with weights of either storage; D(T) and Theta(T),
+// CCG-EQ-051 and 053 or the spin sums of CCG-EQ-056, are added, and lambda has to contain the
+// source. Weights that are empty though the space has a triple, a density that is not zero
+// though it has none, other shapes and lost symmetry are internal_error, with or without an
+// excitation. Its source is not read. It may have been replaced by one without elements; what
+// a caller still holds of it belongs to `held_bytes`.
+//
+// `limit` and `held_bytes` are bytes: what this phase may use, connected blocks and weights
+// included, and what other owners hold beside it. A plan above the limit is invalid_input at
 // cc.memory_mib. Other errors as above. Without an excitation the result is zero and the
 // backend is asked for nothing.
 template <RealScalar Real>

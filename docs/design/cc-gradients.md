@@ -1,6 +1,6 @@
 # Coupled-cluster gradients: multipliers, triples, response and program
 
-M11, part A. Proposed, [reviewed and judged](../verification/cc-gradients.md#review-a) on 2026-12-30 by AI agents; accepted by the owner on 2026-12-30. Part B is implemented, [reviewed and judged](../verification/cc-gradients.md#review-b) on 2026-12-30 by AI agents, acceptance by the owner open ([results](../verification/cc-gradients.md#part-b-results), [clarifications](#part-b-clarified)); the other parts are not. This document maps the formulation of M11 to software: [conventions](../formulation/cc/cc-gradient-conventions.md) (every factor, sign and hand-over), [CCSD](../formulation/cc/ccsd-multipliers.md), [triples](../formulation/cc/triples-gradient.md), [response](../formulation/gradients/orbital-response.md#occupied-virtual-block), [gradient and density matrices](../formulation/gradients/coupled-cluster-gradients.md). It defines no mathematics. It extends the designs of [M9](cc.md) and [M10](mp2-gradients.md); what they say holds unless it is replaced here. Scope: [owner decisions](../notes/cc/m11-cc-gradients-notes.md#scope). Parts B to F: [roadmap](../../ROADMAP.md#m11-parts), [plan](../verification/cc-gradients.md).
+M11, part A. Proposed, [reviewed and judged](../verification/cc-gradients.md#review-a) on 2026-12-30 by AI agents; accepted by the owner on 2026-12-30. Part B is implemented, [reviewed and judged](../verification/cc-gradients.md#review-b) on 2026-12-30 by AI agents, acceptance by the owner open ([results](../verification/cc-gradients.md#part-b-results), [clarifications](#part-b-clarified)). So is part C ([review](../verification/cc-gradients.md#review-c), [results](../verification/cc-gradients.md#part-c-results), [clarifications](#triples-implemented)), and both are [joined](#join). Parts D to F are not implemented. This document maps the formulation of M11 to software: [conventions](../formulation/cc/cc-gradient-conventions.md) (every factor, sign and hand-over), [CCSD](../formulation/cc/ccsd-multipliers.md), [triples](../formulation/cc/triples-gradient.md), [response](../formulation/gradients/orbital-response.md#occupied-virtual-block), [gradient and density matrices](../formulation/gradients/coupled-cluster-gradients.md). It defines no mathematics. It extends the designs of [M9](cc.md) and [M10](mp2-gradients.md); what they say holds unless it is replaced here. Scope: [owner decisions](../notes/cc/m11-cc-gradients-notes.md#scope). Parts B to F: [roadmap](../../ROADMAP.md#m11-parts), [plan](../verification/cc-gradients.md).
 
 $o_\sigma$, $v_\sigma$ are active occupied and virtual orbitals of a spin, $x_\sigma=o_\sigma v_\sigma$, $m_\sigma=o_\sigma+v_\sigma$, $n$ basis functions, $n_{\mathrm r}$ retained orbitals, $e=2^{1-p}$. Statements about today's code were compared with the headers and sources at the tag `20261230-m010`.
 
@@ -223,7 +223,14 @@ These are 20 requests of `free_row` for the closed shell and 8 more for the trip
 - *Ladders of $\Theta$.* With a free AO row the exchanged pair does not follow from the sent one. For the closed shell the pairs $i\ge j$ are sent and then $i<j$, so that no request has more pairs than in the iteration: four ladders, for spin blocks eight. The requests of `free_row` are 20 and 80.
 - *Forbidden multipliers.* `check_forbidden_multipliers` in `forbidden.hpp`; its errors speak of "singles multipliers" and "doubles multipliers".
 - *Limits.* `connected_blocks` has no limit of its own: its arrays are in the plan of the densities, which the common run compares before. Without an excitation that phase is zero and nothing is allocated.
-- *Triples.* `correlated_densities` refuses a pointer to a `TriplesDerivative` as `internal_error` until part C is joined.
+
+<a id="join"></a>
+**Joined with part C (2026-12-30):** `correlated_densities` adds $D^{(\mathrm T)}$ and $\Theta^{(\mathrm T)}$ of a `TriplesDerivative`.
+
+- *Null is CCSD.* For CCSD(T) the pointer is given in every space. The function cannot see whether $\lambda$ contains the source.
+- *Two rules for "empty".* The blocks of CCSD are empty without an **excitation**, the weights without a **triple**. A space with excitations and no triple has full blocks, empty weights and a density of zeros; its result has the bits of CCSD. Empty weights in a space with a triple, and weights, a source or a density that is not zero in a space without one, are `internal_error`, also if there is no excitation at all.
+- *Tested before anything is allocated:* form, numbers of orbitals, shape and exact symmetry of the density, exact symmetry of $\mathcal K$, finite numbers.
+- *Memory.* Weights and $D^{(\mathrm T)}$ are charged, the weights beside the elements of `plan_densities` as $W_{\mathrm T}$. $\Theta^{(\mathrm T)}$ is made after all arrays of CCSD are released. The source is not read here; the common run releases it before by assigning amplitudes without orbitals, and a caller that keeps it counts it in `held_bytes`.
 
 <a id="triples"></a>
 ## Triples (part C)
@@ -279,7 +286,7 @@ The sum runs over the triples of the energy with their weights $g$. In spin bloc
 | $a_f$ in units of $\max\lvert f_{ia}\rvert\max\lvert t_{ij}^{ab}\rvert$ | 3 | 9 |
 
 This is the product rule for $WX/\Delta$: errors $64\,n\,e$ of both numerators relative to $a$, of the denominator relative to $\Lambda$ and of the product. The two errors of the numerators do **not** combine to $\lvert y\rvert=\lvert W+X\rvert/\lvert\Delta\rvert$: for $U=-2W$ this is zero, while the energy $-\sum gW^2/\Delta$ and its rounding are not. The same formula with $X=W$, $U_{\mathrm s}$ or $U_f$ and $a_X=a_W$, $a_{\mathrm s}$ or $a_f$ is the scale of that part of the energy.
-All terms are formed and summed as $xy/d$ by the `RangeSum` of M9, so that no intermediate number leaves the range of the type; a limit that is itself not finite is refused like any other number. A larger difference is `numerical_failure`; the second energy is never reported as a result. No bound is claimed; part C calibrates the factor.
+Every size in this formula is carried as a number of the type with an exponent beside it, the $mB^e$ of the `RangeSum` of M9, and is rounded to the type only as the finished limit. Thus no intermediate number leaves the range; a limit that is itself not finite is refused like any other number. A larger difference is `numerical_failure`, unless it is below the smallest normal number, where the energies have an absolute error that the formula does not contain; the second energy is never reported as a result. No bound is claimed; part C calibrates the factor.
 
 | Multiply–adds, closed shell, leading | $n=24$, $o=5$ | $n=60$, $o=8$ | $n=100$, $o=10$ |
 | --- | ---: | ---: | ---: |
@@ -290,6 +297,17 @@ Pass 2 multiplies many small matrices and will run at fewer operations per secon
 
 *Sums.* $D^{(\mathrm T)}$, small and sensitive, is compensated for each element over the triples; $s$ and the weights are plain sums in loop order. No divisor but $\Delta$ occurs. A spin block without a possible triple is skipped in both passes, and without any triple the result is exactly zero and asks the backend for nothing.
 *Range.* The energy keeps the range rule of M9. Elsewhere a lost product counts as zero, the [rule of M10](mp2.md#lost-products); a result that is not finite is refused.
+
+<a id="triples-implemented"></a>
+**Implemented on 2026-12-30, [reviewed and judged](../verification/cc-gradients.md#review-c)** (part C): [`triples_gradient.hpp`](../../modules/cc/include/mahoqc/cc/triples_gradient.hpp), [results](../verification/cc-gradients.md#part-c-results). Clarified there:
+
+- *Shared with M9.* The traversals, denominators, numerators for a triple of holes and the sum of the energy moved from the source of the energy into the private [`triples_kernel.hpp`](../../modules/cc/src/triples_kernel.hpp) without a change of an operation. Pass 1 gives them slices unpacked from $(bd\vert ck)$ in place of those of the backend.
+- *Repeated indices.* An element of $t_3$, $q$ with two equal particles, or holes, of one spin is set to zero: it is no triple, its numerator vanishes up to rounding only, and its $\Delta$ was not tested.
+- *Limit* ([`triples_limit.hpp`](../../modules/cc/src/triples_limit.hpp)). One sum of $g\overline W/\lvert\Delta\rvert$, multiplied by $a_X$ at the end, and for each part one of $\lvert X\rvert$ times $g[\rho\,a_W+\overline W(\lvert\Delta\rvert+\Lambda)/\lvert\Delta\rvert]/\lvert\Delta\rvert$, the same factor for all four. The sums are compensated over blocks of 64 terms, because in binary32 a plain sum stops growing at the sizes of this design. A number that is not finite is refused before it enters a sum.
+- *Exact symmetry.* The source has that of the amplitudes, and $\mathcal K$ of equal spins or of the closed shell that of the two electrons.
+- *Without a triple* `source` has no element. The caller hands a null source to `solve_multipliers`.
+- *Memory.* `held_bytes` is added to the plan and to the peak. The plan contains $t$ itself.
+- *$\Theta^{(\mathrm T)}$* is `triples_theta(space, backend, weights)`, for either storage; a private overload takes the counter of `correlated_densities`. Weights without a block are accepted only if the space has no triple. Eight requests of `free_row` for each ordered pair of spins, eight for the closed shell.
 
 <a id="response"></a>
 ## Response (part D)
@@ -367,12 +385,13 @@ Abbreviations, in elements. $S=x_\alpha^2+x_\beta^2+x_\alpha x_\beta$; $q$, $b$,
 | **Triples** | $10N+A+I+J_3+V$ | The larger of: making $V$, $\max v^2_\sigma v_\tau+2n^3$; passes, $W_{\mathrm T}+A+\max(P_1,P_2)$ |
 | **Multipliers** | $14N+3A+[A]_{(\mathrm T)}+H_{\mathrm D}+I+R+2J_3+J_4+R+J_4+W_{\mathrm T}$: $t$, $\lambda$, $\eta$, source, history, integrals, rings, $\mathcal Q$, $\mathcal W$, $\mathfrak R$, $\mathfrak S$, $c_{klij}$ | $\max(q^2+2n^3,\ 2bn^2,\ 3q^2)$: `block` or `free_row` with its array; ladder; rings |
 | **Residual check** | The M9 plan with $n_{\mathrm D}=0$, plus $A$ for $\lambda$, plus $W_{\mathrm T}$ | |
-| **Densities** | $20N+2A+\Gamma_{\mathrm h}+W_{\mathrm T}$ | $\max(3q^2,\ 2bn^2,\ 2n^3+\max(q\,v_{\max},q\,o_{\max},o_{\max}^3,[v^2_\sigma v_\tau]_{(\mathrm T)}))$ |
+| **Densities** | $20N+2A+\Gamma_{\mathrm h}+W_{\mathrm T}$ | $\max(3q^2,\ 2bn^2,\ 2n^3+\max(q\,v_{\max},q\,o_{\max},o_{\max}^3,[\max(v_\sigma,o_\sigma)^2v_\tau]_{(\mathrm T)}))$ |
 | **Response** | $2A+\Gamma_{\mathrm h}+W_{\mathrm T}$ | Matrices only |
 | **Contraction** | $10N+2A+\Gamma_{\mathrm h}+W_{\mathrm T}+\mathcal S$ | $\max_{\mathrm M}[s_{\mathrm M}k_{\mathrm M}\sum_\tau m_\tau^2+\max(s_{\mathrm M}\,u,\ u_{\mathrm T},\ s_{\mathrm M}\max_{\mathrm N\le\mathrm M}s_{\mathrm N}\,k_{\mathrm M}^2)]$ |
 | **Order two** | The packed matrix $\mathsf L_2$ of [M10](mp2-gradients.md#density-memory) | The larger of: filling, $10N+2A+\Gamma_{\mathrm h}+W_{\mathrm T}+n^3+\hat o^2\hat v$; checks, $n^3+n_{\mathrm r}n^2$ |
 
 - $P_1$, the arrays of M9 for one hole triple: $6v^3$ for the closed shell; otherwise the largest of $6v_s^3$ and $2v_s^3+2v_sv_u^2+3v_s^2v_u+\max(v_s^3,v_sv_u^2,v_s^2v_u)$ over the blocks with a triple. $P_2=4\hat o^3+\hat o^2\hat v+\hat o\hat v+\hat o^2$ with $\hat o=\max o_\sigma$, $\hat v=\max v_\sigma$.
+- $[\max(v_\sigma,o_\sigma)^2v_\tau]_{(\mathrm T)}$, the largest over $\mathcal P$, is the largest slice of $\mathcal G$, $\mathcal H$, $\mathcal K$ for $\Theta^{(\mathrm T)}$: $o_\sigma^2v_\tau$ is that of $\mathcal H$ with the hole $k$ outside, and $o_\sigma v_\sigma v_\tau$ lies between the two squares. It is `triples_theta_slice` in the code. The three terms before it are the slices of CCSD; $o_\sigma^2v_\tau\le q\,o_{\max}$, so that only the particles of the triples can add to them. The tables below do not change, since they have more particles than holes.
 - $\mathcal S$, the half-transformed arrays: $2no^2v$, or $2n[\sum_so_s^2v_s+o_\alpha o_\beta(v_\alpha+v_\beta)]$.
 - $u=\max_{\sigma\tau}\max(v_\sigma x_\tau,o_\sigma v_\tau^2,v_\sigma o_\tau^2,o_\sigma x_\tau,o_\sigma o_\tau^2)$, the scratch of one block; $u_{\mathrm T}=\max_{\mathcal P}\tfrac12v_\sigma(v_\sigma+1)v_\tau$, that of $\mathcal G$ with its hole transformed first, zero for CCSD; $s_{\mathrm M}$ and $k_{\mathrm M}$ as in the [M10 plan](mp2-gradients.md#contraction-memory).
 - *Making the multipliers ready* never needs more than the iteration: $\lambda$, $\eta$, $\mathfrak R$, $\mathfrak S$, $c_{klij}$ and the history do not exist then, and they are larger than the equal-spin $(jk\vert cb)$ blocks that exist only there.

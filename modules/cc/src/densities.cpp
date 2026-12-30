@@ -1,6 +1,8 @@
 // D(0) and Theta of CCSD: CCG-EQ-013, 026 and 036, for the closed shell CCG-EQ-032 and 037.
+// For CCSD(T) those of the triples are added, CCG-EQ-051 and 053.
 #include "connected.hpp"
 #include "dressing.hpp"
+#include "triples_gradient.hpp"
 
 #include <algorithm>
 #include <type_traits>
@@ -533,6 +535,88 @@ void check_blocks(const ConnectedBlocks<Real>& blocks, const Amplitudes<Real>& t
     }
 }
 
+template <RealScalar Real> std::span<const Real> elements(const linalg::Matrix<Real>& m) {
+    return {m.data(), static_cast<std::size_t>(m.rows() * m.columns())};
+}
+
+// Everything that is read here belongs to the space, is finite and has its symmetry. The source
+// is not read: a caller may have released it, but one of other amplitudes shows a mistake.
+template <RealScalar Real>
+void check_contributions(const ReferenceSpace<Real>& space, const Amplitudes<Real>& t,
+                         const TriplesDerivative<Real>& x) {
+    check_weights(space, x.weights);
+    const bool triples = x.weights.bytes() > 0;
+    const auto of_space = [&](Spin s) {
+        const OrbitalCounts given = x.source.counts(s), wanted = t.counts(s);
+        return given.occupied == wanted.occupied && given.virtuals == wanted.virtuals;
+    };
+    require(x.source.closed_shell() == space.closed_shell &&
+                (!has_excitation(x.source) ||
+                 (triples && of_space(Spin::alpha) && of_space(Spin::beta))),
+            "cc densities: the source of the triples belongs to other amplitudes");
+    require(x.density.size() == (space.closed_shell ? 1U : 2U),
+            "cc densities: number of the triples densities");
+    for (std::size_t s = 0; s < x.density.size(); ++s) {
+        const auto& d = x.density[s];
+        const auto [o, v] = t.counts(spins[s]);
+        require(d.rows() == o + v && d.columns() == o + v,
+                "cc densities: shape of the triples density");
+        finite(elements(d), "triples density");
+        for (Index q = 0; q < d.columns(); ++q) {
+            for (Index p = 0; p <= q; ++p) {
+                require(d(p, q) == d(q, p), "cc densities: symmetry of the triples density");
+                require(triples || d(p, q) == Real(0),
+                        "cc densities: a triples density without a triple");
+            }
+        }
+    }
+    each_weight_block(x.weights, [](std::span<const Real> w) { finite(w, "triples weight"); });
+    // K of the same pair of electrons in both orders.
+    for (const auto& [s, u] : held_pairs) {
+        const auto [o, v] = t.counts(s);
+        const Index size = o * v;
+        if (space.closed_shell ? s == u : s != u) {
+            continue;
+        }
+        const std::span<const Real> k = x.weights.k(s, u);
+        for (Index q = 0; !k.empty() && q < size; ++q) {
+            for (Index p = 0; p < q; ++p) {
+                require(k[static_cast<std::size_t>(p + size * q)] ==
+                            k[static_cast<std::size_t>(q + size * p)],
+                        "cc densities: symmetry of the triples weights");
+            }
+        }
+    }
+}
+
+template <RealScalar Real> Index matrix_bytes(const std::vector<linalg::Matrix<Real>>& all) {
+    Index size = 0;
+    for (const auto& m : all) {
+        size = sum(size, product(m.rows(), m.columns()));
+    }
+    return product(size, element_bytes<Real>());
+}
+
+// Adds D(T) and Theta(T). The caller has charged both members of `x` that are read.
+template <RealScalar Real>
+void add_triples(const ReferenceSpace<Real>& space, const ContractionBackend<Real>& backend,
+                 const TriplesDerivative<Real>& x, Counter& counter, CorrelatedDensities<Real>& r) {
+    // What is there, and Theta(T) with one part of it.
+    const Counter::Charge results(counter, sum(matrix_bytes(r.correction), matrix_bytes(r.theta))),
+        made(counter, product(2, matrix_bytes(r.theta)));
+    const auto theta = triples_theta(space, backend, x.weights, counter);
+    const auto add = [](const linalg::Matrix<Real>& from, linalg::Matrix<Real>& to) {
+        for (Index k = 0; k < to.rows() * to.columns(); ++k) {
+            to.data()[k] += from.data()[k];
+        }
+        finite(elements(to), "density of CCSD(T)");
+    };
+    for (std::size_t s = 0; s < theta.size(); ++s) {
+        add(x.density[s], r.correction[s]);
+        add(theta[s], r.theta[s]);
+    }
+}
+
 } // namespace
 } // namespace detail
 
@@ -541,7 +625,6 @@ CorrelatedDensities<Real> correlated_densities(
     const ReferenceSpace<Real>& space, const ContractionBackend<Real>& backend,
     const Amplitudes<Real>& t, const Amplitudes<Real>& lambda, const ConnectedBlocks<Real>& blocks,
     const std::type_identity_t<TriplesDerivative<Real>>* triples, Index limit, Index held_bytes) {
-    detail::require(triples == nullptr, "cc densities: the triples are not there yet");
     const Index n = backend.basis_size();
     detail::validate(space, n, t);
     detail::validate(space, n, lambda);
@@ -549,6 +632,9 @@ CorrelatedDensities<Real> correlated_densities(
     detail::kernel::finite(t, "amplitude");
     detail::kernel::finite(lambda, "multiplier");
     detail::finite(blocks, "connected block");
+    if (triples != nullptr) {
+        detail::check_contributions(space, t, *triples);
+    }
     if (!detail::has_excitation(t)) {
         CorrelatedDensities<Real> none;
         none.spin_summed = t.closed_shell();
@@ -560,16 +646,22 @@ CorrelatedDensities<Real> correlated_densities(
         return none;
     }
     const OrbitalCounts a = t.counts(Spin::alpha), b = t.counts(Spin::beta);
+    const Index weights = triples != nullptr ? triples->weights.bytes() : 0;
     const Index plan = detail::sum(
-        detail::product(detail::plan_densities({n, a, b, t.closed_shell()}, triples != nullptr),
+        detail::product(detail::plan_densities({n, a, b, t.closed_shell()}, weights > 0),
                         detail::element_bytes<Real>()),
-        held_bytes);
+        detail::sum(weights, held_bytes));
     detail::Counter counter(plan, limit);
     const detail::Counter::Charge waiting(counter, held_bytes),
         reference(counter, detail::held_bytes(space)),
         amplitudes(counter, detail::product(2, detail::held_bytes(t))),
-        held(counter, blocks.bytes());
-    return detail::Densities<Real>(space, backend, t, lambda, blocks, counter).run();
+        held(counter, blocks.bytes()), of_triples(counter, weights),
+        density(counter, triples != nullptr ? detail::matrix_bytes(triples->density) : 0);
+    auto r = detail::Densities<Real>(space, backend, t, lambda, blocks, counter).run();
+    if (weights > 0) {
+        detail::add_triples(space, backend, *triples, counter, r);
+    }
+    return r;
 }
 
 template <RealScalar Real>

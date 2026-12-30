@@ -53,8 +53,9 @@ concurrency:
 # would skip (cc-oracle-fixture, cc-oracle-core-root, cc-executable-hostile) included,
 # the M10 regressions and samples, and the verifier and symbolic tests of M11 part A
 # (cc-gradient-oracle-fixture, symbolic-cc-multipliers, symbolic-cc-triples-gradient,
-# symbolic-cc-gradient-derivative, -matrices and -energy), and the tests of its part B
-# (cc-gradient-backend, cc-multipliers, cc-densities, cc-gradient-memory).
+# symbolic-cc-gradient-derivative, -matrices and -energy), and the tests of its parts B
+# (cc-gradient-backend, cc-multipliers, cc-densities, cc-gradient-memory) and C
+# (cc-triples-gradient).
 # SymPy is installed for the symbolic verification, which is skipped,
 # and so fails the job, without it. Every configure step names the interpreter of the apt
 # packages, /usr/bin/python3, so that another python3 first on PATH, without
@@ -332,6 +333,9 @@ jobs:
             --require cc-ch2
             --require cc-ch2-singlet
             --require cc-triples
+            --require cc-triples-gradient-binary32
+            --require cc-triples-gradient-binary64
+            --require cc-triples-gradient-model
             --require cc-water-R
             --require cc-water-2R
             --require cc-water-triples-R
@@ -1112,6 +1116,10 @@ jobs:
           --require regression:mp2-rohf-li:mpfr-256
           --require regression:mp2-rohf-memory:mpfr-40960
           --require cc-triples-mpfr
+          --require cc-triples-gradient-binary128
+          --require cc-triples-gradient-mpfr-fixture
+          --require cc-triples-gradient-mpfr-models
+          --require cc-triples-gradient-mpfr-limits
           --require cc-executable-results-binary128
           --require cc-executable-results-mpfr-closed
           --require cc-executable-results-mpfr-rohf

@@ -1,6 +1,6 @@
 # Verification of the coupled-cluster gradients
 
-M11. Record of part A, plan for parts B to F, and [results of part B](#part-b-results). Record and plan of part A proposed, [reviewed and judged](#review-a) on 2026-12-30 by AI agents; accepted by the owner on 2026-12-30. All limits below were written down **before any C++ code of M11 exists**. [Design](../design/cc-gradients.md), [conventions](../formulation/cc/cc-gradient-conventions.md), [notes with the owner decisions](../notes/cc/m11-cc-gradients-notes.md#scope), [parts](../../ROADMAP.md#m11-parts).
+M11. Record of part A, plan for parts B to F, and results of [part B](#part-b-results), of [part C](#part-c-results) and of [both together](#part-bc-results), implemented, reviewed and judged on 2026-12-30 by AI agents, acceptance by the owner open. Record and plan of part A proposed, [reviewed and judged](#review-a) on 2026-12-30 by AI agents; accepted by the owner on 2026-12-30. All limits below were written down **before any C++ code of M11 exists**. [Design](../design/cc-gradients.md), [conventions](../formulation/cc/cc-gradient-conventions.md), [notes with the owner decisions](../notes/cc/m11-cc-gradients-notes.md#scope), [parts](../../ROADMAP.md#m11-parts).
 
 *Three questions.* Source fidelity: the [comparison with the papers](../notes/cc/m11-cc-gradients-notes.md#comparison) was made by AI agents on page images; a second reading belongs to part F. Mathematical correctness: the [exact programs](#symbolic) and the [verifier](#oracle). Implementation correctness: parts B to F.
 
@@ -178,6 +178,101 @@ Reviewed on 2026-12-30 by Pi, GPT 6.3 Astra, with an own calculation over determ
 | `cc-triples-gradient-model` (binary64) | 1 s / 10 s | Every CI run |
 
 At most three active holes of a spin in software arithmetic, as in M9.
+
+<a id="part-c-results"></a>
+### Results of part C
+
+2026-12-30, by Pi, Claude Opus 5.6; [reviewed and judged](#review-c), **acceptance by the owner open**. Library code, no program changes. Every limit of the table above is met. In binary32, binary64, binary128 and MPFR(256): the fixture with the energies, cancellation, no triple, refusals, equal numbers with any accepted limit of the memory, and the limit of the two passes against its formula. In binary64 only: the identities, the closed shell against spin blocks with 4 holes, the bytes of the plan, the requests to `operator new` and the memory of $\Theta^{(\mathrm T)}$. No factor was changed.
+
+| Check | Largest share of its limit, over the types |
+| --- | --- |
+| Fixture, four cases in spin blocks and `rhf-core` also as closed shell, full and averaged weights: source / density / $\mathcal G$, $\mathcal H$, $\mathcal K$ / $\Theta^{(\mathrm T)}$ | $5\cdot10^{-6}$ / $7\cdot10^{-5}$ / $1\cdot10^{-4}$ / $2\cdot10^{-6}$ |
+| Identities, 4+3 holes and 4+5 particles, one frozen orbital, binary64 | $1\cdot10^{-5}$; rotations $6\cdot10^{-7}$ |
+| Closed shell against spin blocks, 4 holes, 5 particles, binary64 | $7\cdot10^{-5}$ |
+| Energies: pass 1 against M9, its parts, pass 2 against pass 1, the record of the fixture | $2\cdot10^{-5}$ |
+
+- *Weak in binary32:* the budget exceeds a tenth of the number for all of $\Theta^{(\mathrm T)}$, nearly all nonzero elements of the source, half of the density and a tenth of the weights. The evidence for these is that of the wider types.
+- *Budgets.* The magnitudes are summed in binary64 for every type and not in the widest one: sums without cancellation need no more digits. The other steps are those of the rules.
+- *Cancellation.* With $U=-2W$ and the Hamiltonian scaled by $2^{\pm80}$, $2^{\pm540}$, $2^{\pm8300}$ (binary32, binary64, binary128) $W^2$ leaves the range, the run is accepted and the limit is finite and not zero. MPFR has no such range; it runs unscaled.
+- *Memory.* The exact bytes and all six numbers in MiB of the design; what `operator new` was asked for is not below the count, and above it by at most the matrices of the result and 4096 bytes for names and function objects; a limit one byte below is refused. With an accepted limit all energies, limits, the least denominator, source, density and weights compare equal as numbers. $\Theta^{(\mathrm T)}$ with 15+11 holes and 1+5 particles takes 9061 of the 9317 elements of its plan, more than the slices of the particles alone would allow.
+- *M9 unchanged:* `mahoqc-cc` with the moved and with the former source of the triples, all 36 regression and sample inputs of M9, all types: equal output but `run` and `provenance`, equal side-car files. `cc-triples` and `cc-memory` pass.
+- *Planted fault 1* is found by the fixture (in every type tried) and by the comparison of the two forms, also if only the doubles are not converted. In binary32 the doubles miss the limit by a factor of 1.2 only.
+
+- *Limit against its formula,* [`triples_limit.hpp`](../../modules/cc/tests/triples_limit.hpp): all four limits, both forms, term by term with an exponent beside each number. Scales of integrals, levels, singles, doubles and mixed Fock block are drawn one without the other over the range of the type, 120 draws and 14 chosen cases. Largest relative difference $3\cdot10^{-7}$ in binary32 and $1.5\cdot10^{-14}$ otherwise, allowed $6\cdot10^{-5}$ and $1.5\cdot10^{-11}$; the formula is summed in binary64 for every type. A limit beyond the range is refused in each of the 34 to 39 draws that have one. MPFR is tested with the exponents of binary64.
+- *Long sum:* $2^{25}$ equal terms in binary32 within $9\cdot10^{-8}$; a plain sum stops at half of it.
+
+*Found by the tests:* for three equal spins $y$ did not vanish exactly for two equal particles and gave $10^{-21}$ where the weights are zero; such elements are now [set to zero](../design/cc-gradients.md#triples-implemented). By reading: one of the sums of $\lvert t\rvert$ in the limit ran over particles in place of holes.
+
+<a id="review-c"></a>
+**Review and judgement of part C.** Reviewed on 2026-12-30 by Pi, GPT 6.3 Astra, with direct spin-orbital sums of its own for eleven models in binary64: no error in an equation, sign or count. Judged on the same day by Pi, Claude Opus 5.6, the model of the author, who repeated each finding and each check after the correction. No human has reviewed part C. Seven findings, all applied:
+
+| Finding | Change |
+| --- | --- |
+| Finite input could make the calculation of the limit run without end, because an infinite or zero number entered `RangeSum` | One arithmetic for the whole limit: [numbers with an exponent beside them](../design/cc-gradients.md#triples-implemented), rounded to the type at the very end. Numbers that are not finite are refused before a sum |
+| The limit overflowed, or lost a term of a fifth, where the formula does not | The same |
+| In binary32 the plain sums stopped growing: 71 % of the limit for 10 holes and 64 particles | The same, with compensated blocks: the ratio is 1.000 |
+| A pointer was moved beyond the end of its array, without being read | Offset from a fixed base |
+| Empty weights for a space with triples gave $\Theta=0$ | `internal_error`; both directions tested |
+| The statement of what was tested in which type was too wide | This section; the comparison of runs includes $\mathcal K$, the parts of the energy and the least denominator |
+| The [plan of the densities](../design/cc-gradients.md#memory) had no slice with two holes | $\max(v_\sigma,o_\sigma)^2v_\tau$ in place of $v_\sigma^2v_\tau$ |
+
+*Found by the judge:* energies below the normal numbers have an absolute error, and a limit that rounded to zero refused a correct run (difference $10^{-323}$ hartree). A difference below the smallest normal number is now accepted.
+
+<a id="pass-limit-calibration"></a>
+**Calibration of the limit of the two passes,** [`measure_cc_triples_gradient`](../../modules/cc/tests/measure_triples_gradient.cpp) `passes`, converged amplitudes of water (closed shell and spin blocks) and OH (UHF, ROHF), 6-31G, MPFR in STO-3G; binary64 also water and CH3 (ROHF) in cc-pVDZ:
+
+| | binary32 | binary64 | binary128 | MPFR(256) |
+| --- | ---: | ---: | ---: | ---: |
+| Pass 2 against pass 1, share | 9.7e-7 | 9.7e-7 | 1.7e-6 | 1.6e-5 |
+| Pass 1 against M9, largest share with its parts | 2.9e-6 | 2.4e-6 | 3.2e-6 | 7.7e-6 |
+| Limit over $\lvert E_{(\mathrm T)}\rvert$, water, closed shell | 0.55 | 1.0e-9 | 8.8e-28 | 5.3e-71 |
+
+The corrected arithmetic of the limit changes none of these numbers. The largest share of all runs, tests included, is $2.1\cdot10^{-5}$, $1.4\cdot10^{-5}$, $1.4\cdot10^{-5}$ and $1.6\cdot10^{-5}$ in the order of the types. In binary32 the limit is half of the energy itself, so that the check finds gross errors only. A factor of 1 in place of 64 would still leave a share of $1.4\cdot10^{-3}$. The factor stays 64; lowering it is decided after part D.
+
+<a id="pass-times"></a>
+**Times,** the same program, `time`, closed shell, synthetic binary64 data, one thread, Release, GCC 15.2, on a shared host; processor time in seconds, after the review:
+
+| $n$, $o$ | Energy alone (M9) | Both passes with the integrals | of which integrals | pass 2 | Ratio | Peak bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 24, 5 | 0.018 | 0.059 | 0.001 | 0.019 | 3.3 | 968328 |
+| 60, 8 | 1.9 | 4.4 to 4.5 | 0.06 | 1.3 | 2.4 | 21988992 |
+| 100, 10 | 25 | 57 | 0.6 | 16.6 | 2.3 | 121547200 |
+
+The ratio is below the 4.3 of the counts, which leave out the repeated slices of M9, and far below 8. The arithmetic of the limit costs 5 % of both passes for $n=60$ (4.24 s before, 4.45 s after, runs in turn) and 3 % for $n=100$.
+
+| Test | Release, all types | Sanitizers |
+| --- | ---: | ---: |
+| `cc-triples-gradient-<type>` | below 0.2 s; binary128 1.2 s | binary32, binary64 2.7 s; binary128 3.5 s |
+| `cc-triples-gradient-mpfr-fixture`, `-models`, `-limits` | 0.9 s, 0.1 s, 2.4 s | 7.9 s, 1.1 s, 26 s |
+| `cc-triples-gradient-model` | 0.2 s | 3.4 s |
+
+As one test MPFR took 35 s with sanitizers, more than the 25 s of the plan, which the join found; it now runs in three parts without a change of what is tested. The comparison of the limits is still 1 s above the plan.
+
+*Open:* the factor of the limit; shares for larger real molecules, with part D.
+
+<a id="part-bc-results"></a>
+### Parts B and C together
+
+Joined on 2026-12-30 by Pi, Claude Opus 5.6, the model of the authors: `correlated_densities` [adds](../design/cc-gradients.md#join) the triples, and one row of the [memory plan](../design/cc-gradients.md#memory) covers the slices of both parts. Tests in [`test_densities.cpp`](../../modules/cc/tests/test_densities.cpp) and [`test_memory.cpp`](../../modules/cc/tests/test_memory.cpp), run as `cc-densities-<type>` and `cc-gradient-memory`. No limit was changed.
+
+Reviewed on the same day by Pi, GPT 6.3 Astra, without a finding. Its own calculation of the source, the multipliers, $D^{(0)}$ and $\Theta$ of CCSD(T), from determinants and direct spin-orbital sums for random models of 5 orbitals with 3 and 2 electrons and with two pairs, agrees in every element within $1.2\cdot10^{-15}$ in binary64. No human has reviewed the join.
+
+| Check | Result |
+| --- | --- |
+| $D^{(0)}$, $\Theta$ of CCSD(T) **as a whole** at $t$, $\lambda$ of the fixture, four cases in spin blocks and `rhf-core` also as closed shell, every type; budget: the sum of those of both parts | At most $1.6\cdot10^{-3}$ of the budget |
+| Averaged against full weights | $D^{(0)}$ equal; $\Theta$ within $1.1\cdot10^{-5}$ of the budget |
+| From the energies on, binary64, both forms: `solve`, `triples_derivative`, `solve_multipliers` with its source, `connected_blocks`, `correlated_densities` | $t$, $\lambda$ off by at most $5.2\cdot10^{-13}$, limit $4.6\cdot10^{-10}$ to $6.9\cdot10^{-10}$; densities at most $9.4\cdot10^{-5}$ of their limit |
+| The same with two electrons | No source, and every number that of CCSD |
+| Closed shell against spin blocks, 4 holes, 5 particles, arbitrary $t$, $\lambda$ | $2\cdot10^{-5}$ of the sum of the budgets |
+| Missing, foreign, unsymmetric and nonfinite contributions; spaces without a triple and without an excitation | Refused, or zeros accepted, as [designed](../design/cc-gradients.md#join) |
+| Memory with the triples | Runs at the plan, refused one byte below; what `operator new` was asked for stays within it |
+| More holes than particles: largest slice with its workspace against its term of the plan alone | 31 holes, 3 particles, closed shell: 104931 of 108399 elements, with the particles alone 78887. 15+11 holes, 1+5 particles: 11311 of 11567 |
+
+*Limits of the chain.* That of $t$ and $\lambda$ is the one of the [plan](#part-b) for a solved $\lambda$, with $\tau_r+\tau_\lambda$. The densities are compared with the growth of their magnitudes if every amplitude grows by this number, plus the budget; the magnitudes are polynomials without a negative coefficient, so that this bounds the change. This rule was written before the first run. $\Theta^{(\mathrm T)}$ reaches 870 to 2700 times these limits.
+*Weak in binary32:* 164 of the 2416 comparisons with a nonzero number of CCSD(T) as a whole; in the wider types none.
+
+*Run of both parts,* `ctest -L cc` without `long`, regressions and samples, on 2026-12-30: 68 of 68 tests with sanitizers and the default types, 102 of 102 with sanitizers and all types, 102 of 102 in Release with all types, no compiler warning. Afterwards only the MPFR test of the triples was divided; its program and tests were run again in all three trees. With sanitizers `cc-densities-binary64` takes 7 s, `cc-densities-mpfr` 22 s, `cc-gradient-memory` 4 s; in Release at most 3 s.
+*`mahoqc-cc`* against the program built from `4f8eb05`: 34 regression and sample inputs, of which 4 end in an error; output but `run` and `provenance`, exit status, messages and 89 side-car files equal.
 
 <a id="part-d"></a>
 ## Part D: gradient of both models

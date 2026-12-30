@@ -2,6 +2,7 @@
 // replaces operator new and delete. See docs/design/cc.md, "Memory".
 #include "../src/evaluate.hpp"
 #include "../src/triples.hpp"
+#include "../src/triples_gradient.hpp"
 #include "closed_model.hpp"
 #include "solver_model.hpp"
 
@@ -755,6 +756,37 @@ void gradient_plans() {
     refuses([] { plan_multipliers({1, {4000000000, 4000000000}, {}, true}, 0, false); }, "");
 }
 
+// The densities with the triples at their plan and one byte below. The weights belong to it.
+template <RealScalar R>
+void live_triples_densities(const ReferenceSpace<R>& space, const ContractionBackend<R>& backend,
+                            const Amplitudes<R>& t, const Amplitudes<R>& lambda,
+                            const ConnectedBlocks<R>& blocks, Index held, const std::string& what) {
+    constexpr Index objects = 8192;
+    const auto x =
+        triples_derivative<R>(space, backend, t, WeightStorage::full, Index{1} << 40, 0, R(64));
+    const Index weights = x.weights.bytes();
+    check(weights > 0, what + ": weights");
+    const Index plan =
+        held + weights +
+        cc::detail::element_bytes<R>() *
+            cc::detail::plan_densities({backend.basis_size(), space.spin(alpha).counts(),
+                                        space.spin(beta).counts(), space.closed_shell},
+                                       true);
+    const std::size_t before = requested;
+    most_requested = requested;
+    correlated_densities(space, backend, t, lambda, blocks, &x, plan, held);
+    const Index asked = static_cast<Index>(most_requested - before);
+    const Index caller = held + weights + cc::detail::held_bytes(space) +
+                         2 * cc::detail::held_bytes(t) + blocks.bytes();
+    check(asked <= plan - caller + objects, what + ": densities with triples requested " +
+                                                std::to_string(asked) + " bytes, planned " +
+                                                std::to_string(plan - caller));
+    small_refusal(what + ", densities with triples", [&] {
+        fails([&] { correlated_densities(space, backend, t, lambda, blocks, &x, plan - 1, held); },
+              ErrorKind::invalid_input, std::to_string(plan));
+    });
+}
+
 // Both phases at their plan and one byte below, with what operator new was asked for.
 template <RealScalar R> void live_gradient(Index n, OrbitalCounts a, OrbitalCounts b, bool closed) {
     const std::string what = "gradient " + std::to_string(a.occupied) + ' ' +
@@ -832,6 +864,79 @@ template <RealScalar R> void live_gradient(Index n, OrbitalCounts a, OrbitalCoun
             },
             ErrorKind::invalid_input, std::to_string(most));
     });
+    live_triples_densities(space, backend, t, lambda, blocks, held, what);
+}
+
+// The largest slice with its workspace in the requests for a free AO row.
+template <RealScalar R> class FreeRows final : public Forwarding<R> {
+  public:
+    using Forwarding<R>::Forwarding;
+    mutable Index most = 0;
+
+  private:
+    void add_free_row(const FreeRowRequest<R>& request, linalg::MatrixView<R> result,
+                      std::span<R> work) const override {
+        const FreeRowShape shape = request.shape();
+        Index slice = 1;
+        for (std::size_t k = 0; k < shape.columns.size(); ++k) {
+            slice *= k == shape.outer ? 1 : shape.columns[k].columns;
+        }
+        most = std::max(most, slice + static_cast<Index>(work.size()));
+        Forwarding<R>::add_free_row(request, result, work);
+    }
+};
+
+// More holes than particles: the slices with three or two holes are the largest. The whole
+// phase at its plan, and the slices against their term of the plan, without the matrices
+// whose allowance would hide a missing one.
+void more_holes(Index n, OrbitalCounts a, OrbitalCounts b, bool closed) {
+    using R = Real64;
+    const std::string what = "more holes, " + std::to_string(n);
+    const linalg::Matrix<R> h(n, n);
+    std::vector<R> eri(static_cast<std::size_t>(n * n * n * n));
+    const AoBackend<R> inner(h.view(), eri);
+    const FreeRows<R> backend(inner);
+    auto space = empty_space<R>(n, a, closed ? OrbitalCounts{0, 0} : b);
+    if (closed) {
+        space.spins[1] = {};
+        space.closed_shell = true;
+    }
+    for (auto& c : space.spins) {
+        c.energies = linalg::Vector<R>(c.fock.rows());
+    }
+    const Amplitudes<R> t = closed ? random_closed<R>(a, 7, 5) : random_amplitudes<R>(a, b, 7, 5);
+    const auto blocks = connected_blocks(space, t, t);
+    // Zeros in the shapes of the triples.
+    TriplesDerivative<R> triples{.source = closed ? Amplitudes<R>(OrbitalCounts{0, 0})
+                                                  : Amplitudes<R>({0, 0}, {0, 0})};
+    triples.weights = TriplesWeights<R>(WeightStorage::averaged, closed, a, closed ? a : b);
+    for (std::size_t s = 0; s < (closed ? 1U : 2U); ++s) {
+        const auto [o, v] = s == 0 ? a : b;
+        triples.density.emplace_back(o + v, o + v);
+    }
+    const Index plan =
+        8 * cc::detail::plan_densities({n, a, b, closed}, true) + triples.weights.bytes();
+    correlated_densities(space, backend, t, t, blocks, &triples, plan, 0);
+
+    const OrbitalCounts d = closed ? a : b;
+    const Index o = std::max(a.occupied, d.occupied), v = std::max(a.virtuals, d.virtuals),
+                q = std::max({a.occupied * a.virtuals, d.occupied * d.virtuals,
+                              a.occupied * d.virtuals, d.occupied * a.virtuals}),
+                cube = 2 * n * n * n;
+    const Index slice =
+        std::max({q * v, q * o, o * o * o, cc::detail::triples_theta_slice(closed, a, d)});
+    check(backend.most <= cube + slice, what + ": a slice beyond its term");
+    check(backend.most > cube + q * v, what + ": the slices of the holes are not needed");
+    // This term decides in the first case; in the second those of the rings do.
+    const Index step = std::max({cube + slice, 2 * 32 * n * n, 3 * q * q});
+    const Index x = a.occupied * a.virtuals, y = b.occupied * b.virtuals;
+    const Index aa = a.occupied * a.occupied, bb = b.occupied * b.occupied;
+    const Index held = closed ? 20 * n * n + 2 * (x + x * x) + 3 * x * x + aa * aa
+                              : 40 * n * n + 2 * (x + y) + 3 * (x * x + y * y + x * y) +
+                                    (x + y) * (x + y) + aa * b.virtuals * b.virtuals +
+                                    bb * a.virtuals * a.virtuals + aa * aa + bb * bb + aa * bb;
+    expect(cc::detail::plan_densities({n, a, b, closed}, true), held + step, what + ": plan");
+    std::cout << what << ": " << backend.most << " of " << cube + slice << " elements\n";
 }
 
 // Without an excitation: no block, no array of rank four and no limit. Blocks of the usual
@@ -899,6 +1004,8 @@ void gradient() {
     gradient_without_excitation({24, 0}, {}, true);
     gradient_without_excitation({24, 0}, {24, 0}, false);
     gradient_without_excitation({24, 0}, {0, 24}, false);
+    more_holes(34, {31, 3}, {}, true);
+    more_holes(16, {15, 1}, {11, 5}, false);
     live_gradients<Binary64>(12);
     live_gradients<Binary32>(9);
 }

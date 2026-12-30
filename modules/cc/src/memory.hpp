@@ -45,8 +45,8 @@ struct GradientSizes {
     bool closed_shell;
 };
 Index plan_multipliers(const GradientSizes& sizes, Index diis_size, bool with_source);
-// With the triples their contraction with a free AO row, which has a slice of three virtual
-// indices.
+// The connected blocks are part of it. With the triples the slices of their weights are too,
+// but the weights themselves are not.
 Index plan_densities(const GradientSizes& sizes, bool with_triples);
 
 // The bytes of all live arrays. Every charged array is made through it.

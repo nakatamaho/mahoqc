@@ -1,4 +1,5 @@
 #include "memory.hpp"
+#include "triples_gradient.hpp"
 
 #include <algorithm>
 #include <string>
@@ -181,19 +182,8 @@ Index plan_densities(const GradientSizes& sizes, bool with_triples) {
     const Index o = std::max(a.occupied, b.occupied), v = std::max(a.virtuals, b.virtuals);
     // The weights of Theta for one hole have three indices of either class.
     Index slice = std::max({times(s.q, v), times(s.q, o), times(o, o, o)});
-    if (with_triples && sizes.closed_shell) {
-        slice = std::max(slice, a.occupied > 1 && v > 1 ? times(v, v, v) : 0);
-    } else if (with_triples) {
-        for (const auto& [c, d] : {std::pair{a, b}, std::pair{b, a}}) {
-            if (c.occupied > 2 && c.virtuals > 2) {
-                slice = std::max(slice, times(c.virtuals, c.virtuals, c.virtuals));
-            }
-            if (c.occupied > 1 && c.virtuals > 1 && d.occupied > 0 && d.virtuals > 0) {
-                slice = std::max({slice, times(c.virtuals, c.virtuals, c.virtuals),
-                                  times(c.virtuals, c.virtuals, d.virtuals),
-                                  times(d.virtuals, d.virtuals, c.virtuals)});
-            }
-        }
+    if (with_triples) {
+        slice = std::max(slice, triples_theta_slice(sizes.closed_shell, a, b));
     }
     return plus(times(20, s.matrices), times(2, s.amplitudes), s.rings, s.four_holes, s.integrals,
                 largest_step(sizes.n, s, slice));
