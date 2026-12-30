@@ -51,7 +51,9 @@ concurrency:
 # OpenBLAS kernel (ci-precision-nehalem), the M8 regressions and samples, and the
 # M9 regressions, samples and tests of cc, those that a missing mpmath or locale
 # would skip (cc-oracle-fixture, cc-oracle-core-root, cc-executable-hostile) included,
-# and the M10 regressions and samples.
+# the M10 regressions and samples, and the verifier and symbolic tests of M11 part A
+# (cc-gradient-oracle-fixture, symbolic-cc-multipliers, symbolic-cc-triples-gradient,
+# symbolic-cc-gradient-derivative, -matrices and -energy).
 # SymPy is installed for the symbolic verification, which is skipped,
 # and so fails the job, without it. Every configure step names the interpreter of the apt
 # packages, /usr/bin/python3, so that another python3 first on PATH, without
@@ -350,12 +352,18 @@ jobs:
             --require cc-oracle-core
             --require cc-oracle-core-root
             --require cc-oracle-triples
+            --require cc-gradient-oracle-fixture
             --require cc-executable-schema
             --require cc-executable-hostile
             --require cc-executable-order
             --require executables-version
             --require symbolic-cc
             --require symbolic-cc-order
+            --require symbolic-cc-multipliers
+            --require symbolic-cc-triples-gradient
+            --require symbolic-cc-gradient-derivative
+            --require symbolic-cc-gradient-matrices
+            --require symbolic-cc-gradient-energy
             --require symbolic-rohf-mp2
             --require symbolic-mp2-densities
             --require symbolic-mp2-density-matrices

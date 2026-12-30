@@ -5,6 +5,8 @@ M10. Proposed on 2026-12-26 by an AI agent, reviewed by a second and corrected a
 
 Parts A, B, B2 and C are library code, which the programs of parts D and E call. From part A on `mp2`, and with it the existing programs, uses the [common reference](#spin-reference). Of the existing programs only `mahoqc-optimize` and `mahoqc-frequencies` ask for MP2 densities and a response, with the [new key of part E](#paths); without it **every output of every existing program stays bit-identical**.
 
+M11 uses response, contraction, density containers and paths of this document for coupled cluster; what it extends, and that nothing here changes a bit, is in its [design](cc-gradients.md#unchanged) (proposed and judged on 2026-12-30, not accepted yet).
+
 <a id="modules"></a>
 ## Modules
 

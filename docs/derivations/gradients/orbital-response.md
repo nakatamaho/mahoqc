@@ -18,6 +18,10 @@ equation for its multipliers is that of the [sources](../../notes/mp2/m10-mp2-gr
 | [`RSP-EQ-109`](#rsp-eq-109) | Energy near the stationary point | [`RSP-EQ-011`](../../formulation/gradients/orbital-response.md#rsp-eq-011) |
 | [`RSP-EQ-110`](#rsp-eq-110) | Conditions along a family of determinants | [`RSP-EQ-110`](#rsp-eq-110) |
 | [`RSP-EQ-111`](#rsp-eq-111) | Antisymmetric part at a finite residual | [`RSP-EQ-111`](#rsp-eq-111) |
+| [`RSP-EQ-126`](#rsp-eq-126) | Conditions with an occupied–virtual block (M11) | [`RSP-EQ-029`](../../formulation/gradients/orbital-response.md#rsp-eq-029) |
+| [`RSP-EQ-127`](#rsp-eq-127) | Effect of the block at a stationary determinant (M11) | [`RSP-EQ-127`](#rsp-eq-127) |
+| [`RSP-EQ-128`](#rsp-eq-128) | Closed-shell reduction with the block (M11) | [`RSP-EQ-030`](../../formulation/gradients/orbital-response.md#rsp-eq-030) |
+| [`RSP-EQ-129`](#rsp-eq-129) | Antisymmetric part at a finite residual with the block (M11) | [`RSP-EQ-129`](#rsp-eq-129) |
 
 <a id="assumptions"></a>
 ## Assumptions
@@ -185,6 +189,63 @@ Conversely, if $\mathbf l^{T}\mathbf g_x\ne0$ for one null vector, no differenti
 
 *Axial symmetry.* Suppose the rotations about an axis leave the integrals and the retained space invariant, and the tangent of the turned determinant spans the whole null space. For a displacement that keeps this symmetry the equations transverse to the tangent are regular and $\mathbf l^{T}\mathbf g_x=0$, because the energy does not change along the turn at any $x$. The derivative is then unique, the relaxed density is not.
 Translations and rotations of the whole molecule carry the determinant along. A perturbation that breaks the symmetry does **not** by itself destroy the derivative: what counts is the projection $\mathbf l^{T}\mathbf g_x$. An operator that is diagonal in the two orbitals of a $\pi$ level breaks the symmetry and has projection zero, one that couples them has not. That a molecule is linear or diatomic, or the label of a level, is no reason by itself.
+
+<a id="occupied-virtual-derivation"></a>
+## With an occupied–virtual block
+
+*Added for M11, part A, on 2026-12-30 by an AI agent. Proposed, [reviewed and judged](../../verification/cc-gradients.md#review-a); acceptance by the owner is open. Nothing above is changed.*
+
+- <a id="rsp-as-008"></a>**RSP-AS-008 (correlation energy with an occupied–virtual block).** As [RSP-AS-004](#rsp-as-004) for RHF and UHF, but $D^{(0)}$ **may have** elements $D^{(0)}_{IA}=D^{(0)}_{AI}$ of active $I$. Rows and columns of frozen orbitals are zero. The energy is the stationary value of a functional of its own parameters, for coupled cluster the amplitudes, the multipliers and the triples of [`CCG-EQ-131`](../cc/triples-gradient.md#ccg-eq-131), and the relation [`MPG-EQ-005`](../../formulation/mp2/mp2-densities.md#mpg-eq-005) holds with the full $f$ for the total $\Theta$ and $D^{(0)}$.
+
+The Lagrangian is [`RSP-EQ-101`](#rsp-eq-101) with $D^{(0)}$ in all its blocks, $D=D'+Z$, and [`RSP-EQ-102`](#rsp-eq-102) holds as it stands, since it was derived for any symmetric $D$. The conditions are the vanishing antisymmetric parts, now without setting $f_{AI}$ or $D^{(0)}_{AI}$ to zero before the end. With $[f,D]=fD-Df$
+
+<a id="rsp-eq-126"></a>
+**Equation `RSP-EQ-126`**
+
+$$
+\begin{aligned}
+\mathcal X_{MI}-\mathcal X_{IM}&=\Theta_{MI}+2\sum_Af_{MA}D^{(0)}_{AI}-2(\epsilon_I-\epsilon_M)D'_{MI}+2[f,Z]_{MI},\\
+\mathcal X_{AI}-\mathcal X_{IA}&=2f_{AI}+\Theta_{AI}-\Theta_{IA}+2[f,D']_{AI}+2G[D']_{AI}+2(\epsilon_A-\epsilon_I)z_{AI}+2G[Z]_{AI} .
+\end{aligned}
+$$
+
+*Frozen–active pairs.* $D'$ has no element between a frozen and a virtual orbital, and $f$ is diagonal inside the occupied space; that leaves the terms shown. The orbitals of the determinant fix the frozen space through $f_{MI}=0$ for the canonical turn alone, as in the [second kind of variation of ROHF](rohf-response.md#rsp-eq-113). The multiplier is therefore defined with $D^{(0)}$ and without $Z$, [`RSP-EQ-028`](../../formulation/gradients/orbital-response.md#rsp-eq-028). At a stationary determinant $[f,Z]_{MI}=0$ and the choice makes no difference.
+*Virtual–occupied pairs.* In $[f,Z]_{AI}$ only the levels remain, because $Z$ has no element inside a space and $f$ is diagonal there; the elements $f_{AJ}Z_{JI}$ vanish at every residual. With $f_{AI}=0$ the second line is $2\mathbf A\mathbf z-2\mathbf y$ with $\mathbf y$ of [`RSP-EQ-029`](../../formulation/gradients/orbital-response.md#rsp-eq-029). $z$ multiplies the condition $f_{AI}=0$ and $D^{(0)}_{AI}$ is a derivative of the energy: both multiply $f_{AI}$ in $\sum D_{PQ}f_{PQ}$ and add up.
+
+Let $D_{\mathrm{ov}}$ be the matrix with the block $D^{(0)}_{AI}=D^{(0)}_{IA}$ alone and $\mathbf d_{\mathrm{ov}}$ its elements. At a stationary determinant $[f,D_{\mathrm{ov}}]_{AI}+G[D_{\mathrm{ov}}]_{AI}=(\mathbf A\mathbf d_{\mathrm{ov}})_{AI}$, so
+
+<a id="rsp-eq-127"></a>
+**Equation `RSP-EQ-127`**
+
+$$
+\mathbf y=\mathbf y\big|_{D_{\mathrm{ov}}=0}-\mathbf A\mathbf d_{\mathrm{ov}},\qquad\mathbf z+\mathbf d_{\mathrm{ov}}=\mathbf z\big|_{D_{\mathrm{ov}}=0}.
+$$
+
+The relaxed density does not depend on the block there, and a derivative needs only the rest of $D^{(0)}$. This is why the block can be left out in published equations for canonical orbitals. The multiplier $z$ itself does depend on it, and with it the corrected energy at a residual.
+
+*Closed shell.* As for [`RSP-EQ-108`](#rsp-eq-108): $D$, $\Theta$, $z$ without a spin are sums, $f^{\alpha}=f^{\beta}=f$, $G^{\alpha}[D]=\bar G[D]$. Twice the equation of one spin is
+
+<a id="rsp-eq-128"></a>
+**Equation `RSP-EQ-128`**
+
+$$
+2y^{\alpha}_{ai}=\tfrac12(\Theta_{ia}-\Theta_{ai})-[f,D']_{ai}-2\bar G[D']_{ai}=(\epsilon_a-\epsilon_i)z_{ai}+2\bar G[Z]_{ai},\qquad z=2z^{\alpha}.
+$$
+
+The commutator is linear in $D'$ and gets no factor; $\bar G$ of the summed density appears once for each spin, hence the two on both sides.
+
+*Residuals.* With $\mathbf y$ and $\mathbf z$ of [`RSP-EQ-029`](../../formulation/gradients/orbital-response.md#rsp-eq-029), whether or not they solve the equation, $\epsilon$ the diagonal part of $f$, and [`MPG-EQ-005`](../../formulation/mp2/mp2-densities.md#mpg-eq-005) inside the active spaces
+
+<a id="rsp-eq-129"></a>
+**Equation `RSP-EQ-129`**
+
+$$
+\mathcal X-\mathcal X^{T}=2\,[f-\epsilon,\,n+Z]\ -\ 2\,(\mathbf y-\mathbf A\mathbf z)\ \text{in the elements }AI,\quad+\,2\,(\mathbf y-\mathbf A\mathbf z)\ \text{in }IA .
+$$
+
+It differs from [`RSP-EQ-111`](#rsp-eq-111) in that $Z$ stands in place of $D$, because the commutator with $D'$ is part of $\mathbf y$ here. The expansion [`RSP-EQ-109`](#rsp-eq-109) of the energy uses only that $\mathcal L$ is stationary and linear in $z$, and holds with this $\mathbf z$ and the energy of the model. The errors of amplitudes and multipliers are treated [elsewhere](coupled-cluster-gradients.md#ccg-eq-164).
+
+*Checks:* `CCG-TR-013` and `CCG-TR-014` of the [gradient](coupled-cluster-gradients.md#gradient-checks).
 
 <a id="rsp-checks"></a>
 ## Transformations and checks

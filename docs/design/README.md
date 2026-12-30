@@ -48,6 +48,9 @@ mathematics in [`../formulation/`](../formulation/README.md).
   likewise; parts D, E and F implemented, reviewed and judged on 2026-12-24; closed on 2026-12-24).
 - [`cc.md`](cc.md): the `cc` module, its contraction interface, solver and triples, and
   `mahoqc-cc` (M9; documents accepted by the owner on 2026-12-24; implemented, reviewed and judged, parts A to G and two later changes; closed on 2026-12-26).
+- [`cc-gradients.md`](cc-gradients.md): multipliers, densities, derivative of the triples, response, memory plan and
+  interfaces for CCSD and CCSD(T) gradients, `mahoqc-cc-gradient`, and both models in `mahoqc-optimize` and
+  `mahoqc-frequencies` (M11, part A, proposed, reviewed and judged on 2026-12-30, not accepted yet; nothing is implemented).
 - [`gausslet.md`](gausslet.md): uniform one-dimensional basis library,
   angle solver and precision contract (G0).
 - [`gausslet-integrals.md`](gausslet-integrals.md): map, integrals, pair factors and

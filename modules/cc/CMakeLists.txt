@@ -234,6 +234,12 @@ if(Python3_Interpreter_FOUND)
                      --triples $<TARGET_FILE:test_cc_molecules>
                      ${CMAKE_SOURCE_DIR}/tools/reference/cc-oracle.py beh)
     set_tests_properties(cc-oracle-triples PROPERTIES LABELS "M9;cc;oracle")
+    # Multipliers and density matrices of CCSD and CCSD(T) (M11 part A): the fixture is what its
+    # program makes, and the program agrees with derivatives of its own energies.
+    add_test(NAME cc-gradient-oracle-fixture
+             COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/reference/cc-gradient-oracle.py
+                     --check ${CMAKE_CURRENT_SOURCE_DIR}/tests/data/cc-gradient-fixture.txt)
+    set_tests_properties(cc-gradient-oracle-fixture PROPERTIES LABELS "M11;cc;oracle")
     add_test(NAME symbolic-cc
              COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_cc.py
                      --only 1 2 3 4 5 6 7 9 10)

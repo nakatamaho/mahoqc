@@ -21,6 +21,9 @@ A correlation method hands over two quantities for each spin, a symmetric densit
 | [`RSP-EQ-009`](#rsp-eq-009) | Derivative of the energy | [`RSP-EQ-009`](#rsp-eq-009) |
 | [`RSP-EQ-010`](#rsp-eq-010) | Closed-shell energy-weighted density | [`RSP-EQ-010`](#rsp-eq-010) |
 | [`RSP-EQ-011`](#rsp-eq-011) | Energy corrected for the SCF residual | [`RSP-EQ-011`](#rsp-eq-011) |
+| [`RSP-EQ-028`](#rsp-eq-028) | Frozen–active multipliers with an occupied–virtual block (M11) | [`RSP-EQ-028`](#rsp-eq-028) |
+| [`RSP-EQ-029`](#rsp-eq-029) | Response equation of UHF with an occupied–virtual block (M11) | [`RSP-EQ-029`](#rsp-eq-029) |
+| [`RSP-EQ-030`](#rsp-eq-030) | Response equation of RHF with an occupied–virtual block (M11) | [`RSP-EQ-030`](#rsp-eq-030) |
 
 ## Setting
 
@@ -152,6 +155,54 @@ $$
 $$
 
 where $C_{\mathrm{occ}}$ has zero columns for virtual orbitals. $\mathcal M=(\Theta+2FCD+4\bar G[D]C_{\mathrm{occ}}+4FC_{\mathrm{occ}})C^{T}$ in [`RSP-EQ-008`](#rsp-eq-008).
+
+<a id="occupied-virtual-block"></a>
+## Density corrections with an occupied–virtual block
+
+*Added for M11, part A, on 2026-12-30 by an AI agent. Proposed, [reviewed and judged](../../verification/cc-gradients.md#review-a); acceptance by the owner is open. The equations above and their meanings do not change.*
+
+[`RSP-EQ-003`](#rsp-eq-003), [`RSP-EQ-004`](#rsp-eq-004) and [`RSP-EQ-006`](#rsp-eq-006) assume $D^{(0)}_{ia}=0$ ([RSP-AS-004](../../derivations/gradients/orbital-response.md#rsp-as-004)). Coupled cluster hands over a $D^{(0)}$ with such a block, also for RHF and UHF, because of its singles and multipliers. The general form follows. $i$ runs over **all** occupied and $r$ over all retained orbitals, $m$ is frozen, and $f$ is the physical Fock matrix with every element, diagonal inside the occupied and inside the virtual space of each spin.
+
+<a id="rsp-eq-028"></a>
+**Equation `RSP-EQ-028`**
+
+$$
+D'^{\sigma}_{mi}=D'^{\sigma}_{im}=\frac{\Theta^{\sigma}_{mi}+2\sum_af^{\sigma}_{ma}D^{(0)\sigma}_{ai}}{2(\epsilon^{\sigma}_i-\epsilon^{\sigma}_m)}\qquad(m\ \text{frozen},\ i\ \text{active}),\qquad D'^{\sigma}=D^{(0)\sigma}\ \text{elsewhere}.
+$$
+
+It is formed **once**, with the total $\Theta$ and $D^{(0)}$ of the model, and does not depend on the solution of the response equation. For a closed shell it holds with the spin sums of $\Theta$ and $D$ and the $f$ of one spin. ROHF has the same equation, [`RSP-EQ-013`](rohf-response.md#rsp-eq-013).
+
+**UHF**, both spins solved together:
+
+<a id="rsp-eq-029"></a>
+**Equation `RSP-EQ-029`**
+
+$$
+\begin{aligned}
+y^{\sigma}_{ai}&=\tfrac12\bigl(\Theta^{\sigma}_{ia}-\Theta^{\sigma}_{ai}\bigr)-\sum_r\bigl(f^{\sigma}_{ar}D'^{\sigma}_{ri}-D'^{\sigma}_{ar}f^{\sigma}_{ri}\bigr)-G^{\sigma}[D']_{ai},\\
+(\epsilon^{\sigma}_a-\epsilon^{\sigma}_i)z^{\sigma}_{ai}+G^{\sigma}[Z]_{ai}&=y^{\sigma}_{ai},\qquad D^{\sigma}_{ai}=D^{\sigma}_{ia}=D^{(0)\sigma}_{ai}+z^{\sigma}_{ai}.
+\end{aligned}
+$$
+
+**RHF**, with $D$, $\Theta$ and $z$ summed over the spins and $f$ of one spin:
+
+<a id="rsp-eq-030"></a>
+**Equation `RSP-EQ-030`**
+
+$$
+\begin{aligned}
+y_{ai}&=\tfrac12\bigl(\Theta_{ia}-\Theta_{ai}\bigr)-\sum_r\bigl(f_{ar}D'_{ri}-D'_{ar}f_{ri}\bigr)-2\bar G[D']_{ai},\\
+(\epsilon_a-\epsilon_i)z_{ai}+2\bar G[Z]_{ai}&=y_{ai},\qquad D_{ai}=D_{ia}=D^{(0)}_{ai}+z_{ai}.
+\end{aligned}
+$$
+
+- The left-hand sides are those of [`RSP-EQ-005`](#rsp-eq-005) and [`RSP-EQ-006`](#rsp-eq-006); the matrix $\mathbf A$ does not change. The factor two stands on **both** sides of the closed-shell equation.
+- $z$ is **added** to the block of $D^{(0)}$. Overwriting it, as [`RSP-EQ-004`](#rsp-eq-004) says, is right only if the block of the input is zero.
+- $D'$ contains the block $D^{(0)}_{ia}$ in the commutator and in $G[D']$. At $f_{ia}=0$ the commutator is $(\epsilon_a-\epsilon_i)D^{(0)}_{ai}$.
+- For $D^{(0)}_{ia}=0$ and $f_{ma}=0$ all three equations are those of M10. With $D^{(0)}_{ia}=0$ and $f_{ia}\ne0$ the commutator has terms with $f_{ai}$ that [`RSP-EQ-004`](#rsp-eq-004) and [`RSP-EQ-006`](#rsp-eq-006) leave out, of first order in the SCF residual. Both choices of $\mathbf z$ are correct within the order stated for the [finite residuals](#finite-residual); which one a program takes for a zero block is a matter of its design.
+- *Not used:* at a stationary determinant the block $D^{(0)}_{ia}$ could be set to zero before the response, with the same relaxed density and derivative, because it contributes $-\mathbf A$ times itself to $\mathbf y$. At a finite residual this is another $\mathbf z$, and the unrelaxed matrices need the block.
+
+$\mathcal X$, $\Omega$ and the term of dropped modes keep the forms [`RSP-EQ-002`](#rsp-eq-002), [`RSP-EQ-007`](#rsp-eq-007), [`RSP-EQ-008`](#rsp-eq-008) and [`RSP-EQ-010`](#rsp-eq-010) with this relaxed $D$. The table of blocks under [`RSP-EQ-007`](#rsp-eq-007) holds at a stationary determinant. The derivative is [`CCG-EQ-064`](coupled-cluster-gradients.md#ccg-eq-064), and the corrected energy, which contains $z$ alone and the residual of the amplitudes, is [`CCG-EQ-067`](coupled-cluster-gradients.md#ccg-eq-067).
 
 <a id="finite-residual"></a>
 ## Finite residuals

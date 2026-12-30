@@ -1,0 +1,259 @@
+# Verification of the coupled-cluster gradients
+
+M11. Record of part A and plan for parts B to F, proposed, [reviewed and judged](#review-a) on 2026-12-30 by AI agents; acceptance by the owner is open. All limits below were written down **before any C++ code of M11 exists**. [Design](../design/cc-gradients.md), [conventions](../formulation/cc/cc-gradient-conventions.md), [notes with the owner decisions](../notes/cc/m11-cc-gradients-notes.md#scope), [parts](../../ROADMAP.md#m11-parts).
+
+*Three questions.* Source fidelity: the [comparison with the papers](../notes/cc/m11-cc-gradients-notes.md#comparison) was made by AI agents on page images; a second reading belongs to part F. Mathematical correctness: the [exact programs](#symbolic) and the [verifier](#oracle). Implementation correctness: parts B to F.
+
+*Length.* Each part adds one section of results with the numbers that decide, failures and open points. Tables of every case, histories of corrections and lists of trees and kernels do not belong here.
+
+<a id="part-a"></a>
+## Part A: documents and verifier
+
+<a id="symbolic"></a>
+### Exact programs
+
+Rational numbers, finite models with random integers; a proof for the sizes that are run and no others. 42 control comparisons among them must fail and do.
+
+| CTest | Shows | Seconds |
+| --- | --- | ---: |
+| `symbolic-cc-multipliers` | [`CCG-TR-001` to `007`](../derivations/cc/ccsd-multipliers.md#multiplier-checks): Lagrangian, transpose of the Jacobian, every density element against operators on determinants, spin blocks, closed shell, ladder, $\Theta$, inexact amplitudes | 3 |
+| `symbolic-cc-triples-gradient` | [`CCG-TR-008` to `012`](../derivations/cc/triples-gradient.md): sources, densities and weights, equal levels, rotations, spin blocks, closed shell | 3 |
+| `symbolic-cc-gradient-derivative` | [`CCG-TR-013`, `014`](../derivations/gradients/coupled-cluster-gradients.md#gradient-checks): response at a residual; total derivative for RHF, UHF and ROHF with a frozen core and a changing overlap, both models | 15 |
+| `symbolic-cc-gradient-matrices` | `CCG-TR-015`, `017` to `020`: matrices as derivatives, energies, traces, inversion of the spin sum, AO weights, full CI of two electrons | 20 |
+| `symbolic-cc-gradient-energy` | `CCG-TR-016`: the corrected energy has no error of first order, UHF and ROHF | 10 |
+
+In `CCG-TR-015` the added two-electron operator is general: every element that the symmetries of [`CCG-EQ-063`](../formulation/gradients/coupled-cluster-gradients.md#ccg-eq-063) leave free has a random number of its own, so that it is no set of repulsion integrals.
+They run in every configuration with SymPy, and the CI requires all five by name.
+*Not covered:* dropped overlap modes with a coupled-cluster density (the term contains nothing of the method), the inequality [`CCG-EQ-120`](../derivations/cc/ccsd-multipliers.md#ccg-eq-120), the corrected energy of RHF with exact numbers, singular Jacobians.
+
+<a id="oracle"></a>
+### Independent verifier
+
+[`cc-gradient-oracle.py`](../../tools/reference/cc-gradient-oracle.py) with [`cc_gradient_operators.py`](../../tools/reference/cc_gradient_operators.py) calculates multipliers and density matrices of CCSD and CCSD(T) for small models with random real integrals. It applies creation and annihilation operators one at a time to determinants and contains no working equation: no formula of a residual, a multiplier equation, a density or a triples numerator, no spin block and no closed-shell form.
+
+- The amplitudes solve the projections [`CC-EQ-003`](../formulation/cc/cc.md#cc-eq-003). The derivative [`CC-EQ-024`](../formulation/cc/cc.md#cc-eq-024) is built as a matrix, one excitation at a time, and the multipliers solve the transposed linear system, for CCSD(T) with the derivative of $E_{(\mathrm T)}$ on the right.
+- The matrices of orders one and two are expectation values between the left state $(1+\hat\Lambda)e^{-\hat T}$ and the right state $e^{\hat T}|0\rangle$, symmetrized.
+- $E_{(\mathrm T)}$ is that of [`CC-EQ-030`](../formulation/cc/cc.md#cc-eq-030) in any orbitals. It is linear in each of its operators, so its derivative along one amplitude, Fock element or integral is the same expression with the operator of this element. For Fock elements inside a space the linear equations of the triples are differentiated. The formulation uses a multiplier of the triples instead; the verifier does not.
+- Arithmetic uses integers in units of $2^{-768}$ and no library.
+
+*Models.* `uhf-close-levels`: all spin blocks and two pairs of levels $2^{-30}$ apart; `rohf-core`: different frozen orbitals of the spins; `uhf-no-beta`: four alpha electrons without a beta electron; `rhf-core`: a closed shell with one function outside the orbital space. Three have a frozen core, all have nonzero occupied–virtual Fock elements.
+
+*Evidence.* (1) Along a random change of all one- and two-electron integrals at fixed orbitals the derivative of the converged energies, amplitudes solved again, agrees with the matrices to $3\cdot10^{-119}$ for both models and all four cases. The comparison fails by $2\cdot10^{-4}$ or more if one element of the triples density is left out. (2) Energies from the matrices, traces, absence of frozen indices and equality of the spins of the closed shell hold to $10^{-192}$. (3) $\Theta$ of CCSD(T) agrees with the exact derivative of its two-electron term with respect to the coefficients. (4) In orbitals turned inside the active spaces, where the Fock matrix is not diagonal, energies and matrices are the same to $2\cdot10^{-230}$. (5) The M9 verifier gives the same reference, CCSD and triples energies for two of the cases and a vanishing residual.
+
+*What this does not show.* The derivatives compare the verifier with itself; its energies rest on point 5 and on the [M9 record](cc.md#independent-verifier). Orbitals are fixed, so the orbital response is not tested here.
+
+*Fixture.* [`cc-gradient-fixture.txt`](../../modules/cc/tests/data/cc-gradient-fixture.txt), 170 significant digits, 1.65 MB; the format is described at the head of the program. Two generations, with different versions of Python and numbers of processes, gave the same bytes. The test `cc-gradient-oracle-fixture` generates it again, compares the text and repeats checks 1 to 4 in about 16 s. Python alone, so that nothing can skip it.
+
+*Design.* What the [design](../design/cc-gradients.md) says beyond the formulation was evaluated once on the case `rhf-core`, outside the repository, in binary64: the list of contractions for $\Theta$ is complete, the counting of both passes gives sources, densities and energy, the check `energy_one` is an identity for both models, and $\Gamma^{\alpha\alpha}$ follows from $\Gamma^{\alpha\beta}$; all within $5\cdot10^{-16}$. This only showed that the text can be implemented; parts B, C and E test the code.
+
+<a id="review-a"></a>
+### Review and judgement
+
+Reviewed on 2026-12-30 by Pi, GPT 6.3 Astra, with calculations of its own: printed formulas with integer models, the text of the fixture with 70 digits, the verifier and all five exact programs run once, statements of the design against the headers and sources. Judged on the same day by Pi, Claude Opus 5.6, the model of the authors, who checked each finding and each correction again. No human has reviewed part A. Twelve findings, all applied:
+
+| Finding | Change |
+| --- | --- |
+| The stream of the gradient put the weights of the triples, which belong to bare coefficients, into an array that is transformed with $X$ and $Y$ | The slice is turned into that frame [first](../design/cc-gradients.md#stream). On the case `uhf-close-levels`, singles up to 0.08, against the dense sum over functions: error $2\cdot10^{-5}$ of $1.5\cdot10^{-2}$ before, $3\cdot10^{-18}$ after |
+| The limit for the energies of the two passes was zero for $U=-2W$, although energy and rounding are not | Product rule with a [scale for each factor](../design/cc-gradients.md#triples). In binary32, two orders of summation, twelve models with one triple and this cancellation: the old limit refused nine, the new one none |
+| Two orders of errors contradicted each other; `check_triples` of M9 would have enforced its own plan | The [common run](../design/cc-gradients.md#cc-run) decides; the private checks of M9 are called without that plan |
+| The fixture has no whole CCSD(T) matrix of order two for three cases, and the plan did not say so | The $\lambda$ of each comparison is named in parts [B](#part-b), [C](#part-c) and [E](#part-e). No new data |
+| Normalization of the Lagrangian without the term of a changed $\lambda$; full CI statement without "unrelaxed"; names for ROHF | [Conventions](../formulation/cc/cc-gradient-conventions.md#ccg-eq-002) and [density matrices](../formulation/gradients/coupled-cluster-gradients.md#density-matrices) made precise. No equation changed |
+| The test of the matrices as derivatives used changes with the symmetry of real integrals only | General operators, without more time |
+| Result types, tests that could not be carried out as written, reading table, statement on the shorter route | Corrected in the design, this plan, the [notes](../notes/cc/m11-cc-gradients-notes.md#sources) and the [provenance](../provenance/derivation-map.md#m11-documents-provenance) |
+
+<a id="limits"></a>
+## Rules for all limits
+
+- **Rounding budget** of a computed number: $64\,n\,e$ times the same sum with the magnitude of every factor, $n$ the number of functions. The test forms the magnitudes in the widest type of the build with dense spin-orbital loops from [`CCG-EQ-007`](../formulation/cc/ccsd-multipliers.md#ccg-eq-007) to [`CCG-EQ-014`](../formulation/cc/ccsd-multipliers.md#ccg-eq-014) and [`CCG-EQ-043`](../formulation/cc/triples-gradient.md#ccg-eq-043) to [`CCG-EQ-045`](../formulation/cc/triples-gradient.md#ccg-eq-045), which the library does not contain. *Reason:* each sum has at most a few times $n$ terms at each of a few steps; 64 is the factor of M9 and M10, where correct code used a small part of it, with [few exceptions](mp2.md#rohf-step-2-second-gate) that are recorded. It is empirical and no bound.
+- **Energy differences**, five-point formula: $\delta(h)=[8(E_{+h}-E_{-h})-(E_{+2h}-E_{-2h})]/12h$ with $h$ and $h/2$, six energies for a component. Limit $2\lvert\delta(h)-\delta(h/2)\rvert$ plus a floor. *Reason:* the error at $h/2$ is $\tfrac1{15}$ of this difference if $h^4$ leads. The floor covers noise and holds only if the noise, from the residuals reached at every point, is **shown** to be below it.
+- **A missed limit** is examined and reported. Neither limit nor factor is widened to pass; a change is an owner decision with the numbers.
+- *Weak in binary32:* where the budget exceeds a tenth of the number tested, the test says so in its output, and the evidence is that of the wider types.
+
+**Not tested again,** because M9 and M10 have it: amplitudes, energies, numerators, references, semicanonical step and core; the response matrix and its solver with their range rules; derivative integrals, separable weight, sum rules, covariance; carried orbital sets and gates of the paths. One case shows that each is connected.
+
+**Planted faults,** two in the whole milestone, each in a copy of the code:
+
+| Fault | Must be found by | Why this one |
+| --- | --- | --- |
+| Closed shell: the spin sum $\bar s$ [`CCG-EQ-055`](../formulation/cc/triples-gradient.md#ccg-eq-055) added in place of the converted source [`CCG-EQ-058`](../formulation/cc/triples-gradient.md#ccg-eq-058) | Part C, source against the fixture; part B, $\lambda$ of CCSD(T) | The energy does not change, the multipliers still converge, and `energy_one` holds for every $\lambda$ |
+| $D'_{mi}$ of [`RSP-EQ-028`](../formulation/gradients/orbital-response.md#rsp-eq-028) left at zero | Part D, energy differences with a frozen core, for each reference | No check of a run that has a limit sees it: trace, `energy_one` and net force stay right |
+
+<a id="part-b"></a>
+## Part B: multipliers and densities of CCSD
+
+| Check | Input | Limit and reason |
+| --- | --- | --- |
+| `free_row` and `two_electron` against direct sums | Random nonsymmetric coefficients, both spins, each place of the outer hole, unequal sizes, empty shapes, three particles with the switch; both backends, every type | Rounding budget. Refusals of the base class by kind |
+| Transposed ladder and ladder with a free AO row by the unchanged operation | The same | Rounding budget |
+| $\langle\lambda,\mathsf Jr\rangle+\partial E(r)=\langle\eta,r\rangle$ | Random $t$, $\lambda$, $r$, spin blocks and closed shell, frozen core, $f_{ia}\ne0$. $\mathsf Jr$ from the residual of M9: $\Omega$ is a polynomial of degree four, so that the five-point formula with step one is exact | Rounding budget of both sides. Independent of the new equations, and away from the solution, where a compensated fault cannot hide |
+| $\eta$ at the $\lambda$ of the fixture, for CCSD, and for CCSD(T) with its source | All four cases, every type | Rounding budget; the exact value is zero |
+| Solved $\lambda$ against the fixture | The same | $100\,(\tau_\lambda+\text{budget})/\lvert\Delta\rvert_{\min}$. *Reason:* the error is the residual times the inverse Jacobian; 100 allows an inverse a hundred times that of its diagonal, for models that plain steps solve |
+| $D^{(0)}$, $\Theta$ at the $t$, $\lambda$ of the fixture | At $\lambda$ of `ccsd` against `correction` and `theta` of `ccsd`; at $\lambda$ of `ccsd(t)` against `ccsd(t)` minus `triples`, because the triples are not there yet. All cases, every type | Rounding budget |
+| Blocks of $\Gamma_{\mathrm c}$ from the held blocks | At $\lambda$ of `ccsd` against `connected ccsd`; the fixture has no such blocks at the other $\lambda$ | Rounding budget |
+| Closed shell against spin blocks: $\eta$, $D^{(0)}$, $\Theta$ | A larger model, 4 holes and 5 particles, arbitrary $t$, $\lambda$ | Sum of both budgets |
+| Memory | Counter equals at most the plan, bytes of the [design table](../design/cc-gradients.md#memory); refusal one byte below; equal bits with any accepted limit | Exact |
+| `mahoqc-cc` over all regression and sample inputs, before and after | | Equal bytes but `run` and `provenance` |
+
+*Measured, not limited:* the attainable $\lVert\eta\rVert$ in units of $e\,n_{\mathrm r}$ and the number of evaluations beside that of the amplitudes, for the molecules of the [M9 calibration](cc.md#residual-default) up to 60 functions. The default of $\tau_\lambda$ stays if correct runs come to rest below half of it; otherwise the owner gets the numbers.
+
+| Test | Expected time, Release / sanitizers | Run |
+| --- | ---: | --- |
+| `cc-gradient-backend-<type>` | 1 s / 5 s | Every CI run |
+| `cc-multipliers-<type>` | 1 s / 20 s | Every CI run |
+| `cc-densities-<type>` | 1 s / 20 s | Every CI run |
+| `cc-gradient-memory` | below 1 s | Every CI run |
+
+<a id="part-c"></a>
+## Part C: triples
+
+| Check | Input | Limit and reason |
+| --- | --- | --- |
+| Source, $D^{(\mathrm T)}$ with all off-diagonal elements, $\mathcal G$, $\mathcal H$, $\mathcal K$ element by element, $\Theta^{(\mathrm T)}$ | Four cases of the fixture, every type, full weights; averaged weights against the average of the full ones | Rounding budget with $\lvert t_3\rvert$ from the magnitudes of the numerators over $\lvert\Delta\rvert$. `uhf-close-levels` has the same budget: levels $2^{-30}$ apart must cost no digit |
+| [`CCG-EQ-046`](../formulation/cc/triples-gradient.md#ccg-eq-046), [`CCG-EQ-047`](../formulation/cc/triples-gradient.md#ccg-eq-047) | A larger model, arbitrary $t$ | Rounding budget. The second needs the off-diagonal blocks and knows nothing of the loops |
+| Closed shell against spin blocks | 4 holes, 5 particles: all kinds of triples, two equal holes or particles included, in both passes | Sum of both budgets |
+| Energy of pass 1 against `evaluate_triples` of M9, the sum and each of its three parts; of pass 2 against pass 1 | Every case | The [limit of the design](../design/cc-gradients.md#triples), for a part with $X$ of this part |
+| The same with cancellation | Three holes and three particles of one spin, $f_{ia}$ scaled so that $U=-2W$ up to rounding: $y\approx0$ and $E_{(\mathrm T)}\ne0$; amplitudes and integrals scaled so that $W^2$ leaves the range of the type and the energy does not | The run is accepted, the limit is finite and not zero |
+| No triple: two active electrons | Both forms | Exact zeros, no request to the backend, no smallest denominator |
+| One spin without electrons, triples of the other | `uhf-no-beta` | Nonzero results of alpha; no block or request with beta |
+| A denominator at the gate | | The refusal of M9 |
+| Memory | As part B | Exact |
+
+*Calibration:* largest share of the limit of the two passes per type, as for `energy_one` in part D.
+*Measured:* time of both passes and of the energy alone for $n=60$, $o=8$ and $n=100$, $o=10$, alone on the host, one thread. The counts give a ratio of 4.3; the time of pass 2 decides nothing but is reported to the owner if the ratio exceeds 8.
+*Planted fault 1* is run here.
+
+| Test | Expected time, Release / sanitizers | Run |
+| --- | ---: | --- |
+| `cc-triples-gradient-<type>` | 1 s / 25 s | Every CI run |
+| `cc-triples-gradient-model` (binary64) | 1 s / 10 s | Every CI run |
+
+At most three active holes of a spin in software arithmetic, as in M9.
+
+<a id="part-d"></a>
+## Part D: gradient of both models
+
+<a id="differences"></a>
+**Energy differences, the decisive test.** One displaced run gives $E_{\mathrm{CCSD}}$ and $E_{\mathrm{CCSD(T)}}$, so each energy is made once for both models. The energies are $E_{\mathrm{raw}}$ of the production code with orbitals solved again at every point, for frozen ROHF as well: that path contains no multiplier, response, density or derivative integral.
+
+| | 512 bits | binary128 |
+| --- | --- | --- |
+| Systems | Water (RHF), NH2 (UHF and ROHF), each without symmetry, STO-3G, no frozen and one frozen orbital: **six systems** | Four hydrogens without symmetry, 6-31G: RHF singlet, UHF and ROHF triplet |
+| Geometry, Å | O (0.01, 0.02, 0), H (0.95, 0.03, 0.10), H (−0.25, 0.90, 0.05); N (0.01, 0.03, 0), H (0.82, 0, 0.63), H (−0.77, 0.05, 0.61) | (0, 0, 0), (0.95, 0.05, 0.10), (0.30, 1.05, −0.15), (1.20, 1.00, 0.60) |
+| Components | First atom $x$, second $z$, third $y$ | First atom $x$ |
+| Step $h$, bohr | $2^{-40}$ | $2^{-16}$ |
+| Thresholds | Energy $e^{9/10}$; SCF residual, $\tau_r$, $\tau_\lambda$, response $e^{4/5}$ | The same |
+| Floor, hartree/bohr | $10^{-100}$ | $10^{-20}$ |
+| Reason of the floor | Truncation near $10^{-49}$ decides; residuals of $10^{-123}$ over $h$ give $10^{-111}$ | Residuals of $10^{-27}$ over $h/2$ give $10^{-22}$; the factor 100 is for the inverse Jacobian |
+| Runs | Weekly and at closure, label `long`, job `long-mpfr` | Every CI run |
+
+*Same state:* at every point retained rank, frozen sets and the smallest overlap of the occupied spaces with those of the center (above 0.99) are compared. A point on another state makes the case invalid and not passed. *Triples are there:* $E_{(\mathrm T)}$ and its share of every compared component are recorded, and a component whose triples share is below a thousand limits is replaced before its difference is looked at.
+
+| Further check | Input | Limit and reason |
+| --- | --- | --- |
+| Response with a block against a dense solution of [`RSP-EQ-029`](../formulation/gradients/orbital-response.md#rsp-eq-029), [`RSP-EQ-030`](../formulation/gradients/orbital-response.md#rsp-eq-030) | Models of the M10 fixture with a random block added to $D^{(0)}$, every type | The budgets of [part B of M10](mp2-gradients.md#budgets-b), whose steps are the same |
+| [`RSP-EQ-127`](../derivations/gradients/orbital-response.md#rsp-eq-127): the relaxed density with and without the block | A stationary model | The same |
+| A zero block | All response fixtures of M10; all inputs of the three programs with MP2 | Equal bits |
+| RHF against UHF, and closed shell as ROHF, gradient of both models | H4 singlet, binary128 | $10^{-20}$ hartree/bohr, as above: residuals |
+| `closed_shell` against `spin_orbital` for RHF | Water, binary64, default thresholds | $10\,\varepsilon$ with $\varepsilon=\tau_{\mathrm S}+\tau_{\mathrm R}+\tau_r+\tau_\lambda$ in hartree/bohr: two runs, each with a first-order error of a few thresholds |
+| `PairWeights`, every block, against a dense sum of [`CCG-EQ-065`](../formulation/gradients/coupled-cluster-gradients.md#ccg-eq-065) with bare coefficients | H4, singlet and triplet, all electrons, in every type; water with a d shell in binary64, one frozen orbital; both models. The triplet has unequal spins; its singles and $\mathcal G$, $\mathcal H$, $\mathcal K$, and those of water, must be nonzero, otherwise the case is invalid | Rounding budget, the turn between the frames included |
+| Corrected energy: $t$ and $\lambda$ displaced by $\kappa$ times fixed random arrays | H4, three references, both models, binary128, $\kappa=2^{-10},2^{-20}$ | The error of $E_{\mathrm{rc}}$ falls by $2^{20}$ within 10 %, that of $E_{\mathrm{raw}}$ by $2^{10}$ within 10 %. *Reason:* the next order changes a ratio by about $2^{-10}$ times a constant, for which 10 % allows 100 |
+| One dropped overlap mode | The [M10 case](mp2-gradients.md#energy-differences-c) of four hydrogens, RHF, CCSD, one component | As the energy differences in binary128 |
+| Nearly dependent basis | The H6 chain of M10, CCSD(T), binary64 against binary128 | Recorded beside the MP2 gradient of the same input; more than ten times its error is a finding |
+| `energy_one`, `trace` | Every run above | The limits of the [design](../design/cc-gradients.md#checks). *Calibration:* largest share of the limit per type over these runs. A share above one in a correct run goes to the owner; below $10^{-3}$ everywhere the factor may be lowered |
+| Memory | The vector of all phases against the exact bytes of the [design](../design/cc-gradients.md#memory); each phase alone at its limit and one byte below; the common gate at the largest phase of a few models, chosen with the planner so that different phases are the largest | Exact. The response never needs more than the densities, which hold the same arrays and more |
+| Two errors at once | `cc_gradient_run` with a pass limit of zero and one evaluation allowed for the multipliers, on a case whose passes differ | The error of the passes; no evaluation of the multipliers |
+
+*Constants of the noise.* For water, NH2 (UHF, ROHF), HF, N2 and CH2 in 6-31G, binary64 orbitals and thresholds: change of the gradient, taken against 256 bits, when $\tau_r$ or $\tau_\lambda$ alone is loosened to $10^{-6}$ and $10^{-8}$, divided by the residual reached. The program would not loosen them; the measurement calls the [common run](../design/cc-gradients.md#cc-run), which takes thresholds as given. SCF, response and the other of the two stay at the defaults, and a run with all defaults shows that their share is below a tenth of the change. $c_t$ and $c_\lambda$ proposed: the largest ratio of ordinary molecules, rounded up to an integer; stretched ones are shown apart. The owner decides.
+*Planted fault 2* is run here on the 512-bit systems with a core, one component each.
+
+| Test | Expected time | Run |
+| --- | ---: | --- |
+| `cc-gradient-h4-rhf`, `-uhf`, `-rohf` | 5 to 15 s | Every CI run with binary128 |
+| `cc-gradient-pairs-<type>`, `cc-gradient-cases` | below 10 s, sanitizers 30 s | Every CI run |
+| `cc-gradient-corrected-energy` | 10 s | Every CI run with binary128 |
+| `response-block-<type>` | below 5 s | Every CI run |
+| `cc-gradient-slopes-<system>-<component>`, 18 tests | 1 to 4 minutes each, about 45 minutes of processor time in all | Weekly, closure |
+
+*Basis of these times:* single energy runs of `mahoqc-cc` on 2026-12-30, Release, one thread, default thresholds, other runs beside them. 512 bits: water 6 s, NH2 with UHF and one frozen orbital 17 s, NH2 with ROHF 22 s; water in 6-31G would take 73 s, which is why the minimal basis is used. H4 in binary128: 0.4 s, 0.9 s and 0.8 s. The gradient itself is estimated as three energies.
+
+<a id="part-e"></a>
+## Part E: density matrices and program
+
+| Check | Input | Limit and reason |
+| --- | --- | --- |
+| Order one, unrelaxed, element by element | `matrix1` of all cases, both models, each at its own $\lambda$; every type | Rounding budget |
+| Order two, unrelaxed, element by element | *CCSD:* `connected ccsd` plus products with `correction ccsd`, all cases, at $\lambda$ of `ccsd`. *Triples:* matrix with minus matrix without the triples, both at the **same** $\lambda$ of `ccsd(t)`, against `connected triples` plus products with `correction triples`, all cases. *CCSD(T) as a whole:* `matrix2` of `rohf-core`; for the closed shell `rhf-core` at $\lambda$ of `ccsd(t)` against the spin blocks. Every type | Rounding budget. The only test that sees elements of order two which real integrals do not |
+| Turn to common orbitals | `rohf-core` with a random orthogonal $U$, against a dense turn of four indices | Rounding budget |
+| Relaxed pair as a derivative of the energy: a random symmetric operator added to $h$, and one with the symmetry of the integrals to the tensor, orbitals solved again | H4, three references, both models, binary128 | As the energy differences in binary128, step in the strength of the operator |
+| Partial traces [`CCG-EQ-070`](../formulation/gradients/coupled-cluster-gradients.md#ccg-eq-070), `energy_two`, occupations | Every run with order two | Limits of the design. The four rows of the table there give different right sides; each is run |
+| Averaged weights handed to order two | | `internal_error` |
+| Program: `results.cc` against `mahoqc-cc`; `gradient_terms.hartree_fock` against `mahoqc-scf-gradient` | Regression inputs of M9, each with the thresholds in effect in the gradient run | Equal bits for `ccsd`; for `ccsd(t)` all but the energies that contain the triples, and these within the limit of the two passes, each part with its own. Left out: the planned bytes of the triples, which differ by design, and `total` of `hartree_fock`, which is compared with the `gradient` of `mahoqc-scf-gradient` |
+| Keys, defaults, echo and replay, order of errors, warnings, names and layout of files, publication after a failed write, memory at the MiB boundary, hostile environment | As the [tests of M10](mp2-gradients.md#tests-d), one input for each statement of the design | Exact |
+
+| Test | Expected time | Run |
+| --- | ---: | --- |
+| `cc-density-matrices-<type>` | 2 s, sanitizers 25 s | Every CI run |
+| `cc-density-derivatives-rhf`, `-uhf`, `-rohf` | 10 to 20 s | Every CI run with binary128 |
+| `cc-gradient-executable-<mode>`, about 15 modes | below 30 s each with sanitizers | Every CI run |
+
+<a id="part-f"></a>
+## Part F: paths, published values, closure
+
+| Check | Limit and reason |
+| --- | --- |
+| **One Hessian** against second differences of $E_{\mathrm{raw}}$: NH2, ROHF, CCSD(T), one frozen orbital, STO-3G, geometry of part D, the row of N $z$, MPFR(256) | $2\lvert\delta_2(h)-\delta_2(h/2)\rvert+10^{-30}$ hartree/bohr², the [rule of M10](mp2-gradients.md#second-differences-e). The only long comparison of this part; estimated at 20 to 30 minutes, weekly |
+| First evaluation of both programs against `mahoqc-cc-gradient` | Equal bits: one function |
+| Runs without `method.correlation`, with `"none"` and `"mp2"` | Equal bits |
+| Energies and gradients on the [21-point line](mp2-gradients.md#path-lines) of water, binary32 and binary64, against 256 bits | $2\varepsilon_E$ and $2\varepsilon_g$ with the constants of the owner: what the gates of M5 need |
+| Exchange of frozen orbitals, force floors before and after the SCF, `cc.model` refused, diagnostics of all points | Exact, one input each |
+
+<a id="published"></a>
+**Published values,** fixed here before any MahoQC number of these systems exists.
+
+*F2,* cc-pVDZ, all electrons, RHF, binary64: bond length with CCSD 143.18 pm and with CCSD(T) 145.75 pm, [table 15.5 of the textbook](../references/bibliography.md#helgaker-jorgensen-olsen-mest). Limit **0.01 pm** for each. *Reason:* half of the last printed digit is 0.005 pm; the convergence of the optimizer adds less than 0.001 pm with the default thresholds; the rest allows for a rounding of the printed calculation. The effect of the triples is 2.57 pm, so that a missing term is seen. The table is read again on the page image first; if it says something else, the plan is corrected before the run and this is recorded.
+
+*HO2,* UHF and ROHF, CCSD and CCSD(T), all electrons, 37 Cartesian functions: energies and geometry of [Watts, Gauss and Bartlett (1993)](../references/bibliography.md#watts-1993), table VI, by owner decision once.
+
+1. The basis is typed in from [Dunning (1970)](../references/bibliography.md#dunning-1970) with the two printed exponents and compared by a second reader. It is a test input and is not offered to users.
+2. The UHF energy at the printed geometry, −150.216913 hartree, must be met within $10^{-6}$ hartree with the scale factor 1 **or** 1.2 of the hydrogen functions. This decides the factor. If neither meets it, no coupled-cluster number is compared and the owner is told.
+3. Total energies at the printed geometries: $10^{-6}$ hartree, one unit of the last printed digit.
+4. Optimized distances and angle: one unit of the last printed digit. *Reason for both:* half a unit of rounding in the print and as much for the printed run.
+
+A miss is reported with its size; the limits are not widened. Agreement tests ROHF forces from outside, for one molecule and within the rounding of the print.
+
+**Regression cases** (about ten) and **samples** (four): gradient of water (RHF, core), NH2 (UHF; ROHF with core, order two), one refused plan, one run that does not converge; optimization of water and F2; frequencies of water; types on H4. They are change detectors. Each runs below 30 s.
+
+**Closure:** [second reading](../notes/cc/m11-cc-gradients-notes.md#sources) of the sources by another agent against the final documents, the publisher's note on Hald et al. included if it is at hand; the whole manual read and its examples run; whole suites in every configuration; CI with all jobs.
+
+<a id="exit-criteria"></a>
+## Exit criteria
+
+Those of the [roadmap](../../ROADMAP.md#exit-criteria), and for M11:
+
+1. Every limit of parts B to F met, or an owner decision for that one number.
+2. Energy differences with 512 bits passed for the six systems and both models; both planted faults found.
+3. $\tau_\lambda$, $c_t$ and $c_\lambda$ decided by the owner on measured numbers.
+4. F2 and HO2 compared, whatever the result.
+5. Outputs of `mahoqc-cc` and of all programs with MP2 unchanged over their inputs.
+6. The manual says what [no run can show](#open).
+
+<a id="open"></a>
+## What this plan does not show
+
+- That a CC solution is the intended one, that the determinant is stable, or how accurate a gradient is near a singular Jacobian or response matrix.
+- An error shared by energy and forces. The energies rest on M9, with published values and another program.
+- ROHF forces against another program; HO2 is one molecule in print.
+- Density matrices of order two against anything but the verifier and derivatives of our own energies.
+- Molecules of more than about 60 functions, and times or memory there beyond counts and plans.
+
+<a id="owner-acceptance-a"></a>
+## What the owner is asked to accept in part A
+
+The documents are [reviewed and judged](#review-a). Recommended: accept all four, together.
+
+1. **Formulation and derivations,** the [conventions](../formulation/cc/cc-gradient-conventions.md) as the one place for factors. Limits: finite models, no human reader of the sources.
+2. **Verifier and fixture,** its size of 1.65 MB, above the usual megabyte of a module; half of it are the connected parts, which alone test the matrix of order two.
+3. **Design,** above all: two new backend operations; one limit for each phase with the memory table; $E_{(\mathrm T)}$ of the gradient programs equal to that of `mahoqc-cc` within rounding only; the old path of the response for a zero block; `cc.model` refused where `method.correlation` names the model; the warning in every run that no check identifies the CC root.
+4. **This plan** with its limits, those for the published values of [F2 and HO2](#published) above all, fixed before any result exists; two planted faults; 18 weekly tests, about 45 minutes of processor time in all, and one Hessian of 20 to 30 minutes, both estimated, in the job `long-mpfr`.
+
+Not asked now: values of $c_t$, $c_\lambda$ and the confirmation of $\tau_\lambda$ (parts B and D).

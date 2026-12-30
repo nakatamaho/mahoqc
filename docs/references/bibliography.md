@@ -620,8 +620,8 @@ the [verification record](../verification/ci.md#second-reading).
 - Title: Coupled-cluster methods with noniterative triple excitations for restricted open-shell Hartree–Fock and other general single determinant reference functions. Energies and analytical gradients
 - Container: The Journal of Chemical Physics, 98 (11), 8718–8733, 1993
 - DOI: [`10.1063/1.464480`](https://doi.org/10.1063/1.464480) (verified with the Crossref record, 2026-12-24)
-- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-24; see the [M9 source notes](../notes/cc/m9-cc-notes.md#papers) for the pages read; 8724–8726 again on 2026-12-27 for M10.
-- Relevance to MahoQC: CCSD(T) for general determinants, Sections II–III.B, ROHF conditions (55), semicanonical orbitals (63); for comparison. Section V: the order of semicanonical step and freezing adopted for ROHF. CCSD and CCSD(T) energies of CH2, Table I, as published references (M9). Response equation for ROHF, (51)–(70), for comparison (M10).
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-24; see the [M9 source notes](../notes/cc/m9-cc-notes.md#papers) for the pages read; 8724–8726 again on 2026-12-27 for M10; 8721–8726, 8729 and 8730 on 2026-12-30 for [M11](../notes/cc/m11-cc-gradients-notes.md#triples-comparison).
+- Relevance to MahoQC: CCSD(T) for general determinants, Sections II–III.B, ROHF conditions (55), semicanonical orbitals (63); for comparison. Section V: the order of semicanonical step and freezing adopted for ROHF. CCSD and CCSD(T) energies of CH2, Table I, as published references (M9). Response equation for ROHF, (51)–(70), for comparison (M10). Derivative of the triples correction, (33)–(41), for comparison, and table VI, HO2, planned for the last part of M11.
 
 <a id="koch-1996"></a>
 ### Koch et al. (1996)
@@ -900,8 +900,8 @@ The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison) is
 - Title: Coupled cluster energy derivatives. Analytic Hessian for the closed-shell coupled cluster singles and doubles wave function: Theory and applications
 - Container: The Journal of Chemical Physics, 92 (8), 4924–4940, 1990
 - DOI: [`10.1063/1.457710`](https://doi.org/10.1063/1.457710) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
-- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 4926.
-- Relevance to MahoQC: frozen–active Fock block as a condition with multipliers, (24)–(28).
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 4926; for M11 also 4928, 4930–4932, 4934 on 2026-12-26 and 2026-12-30.
+- Relevance to MahoQC: frozen–active Fock block as a condition with multipliers, (24)–(28); Jacobian and multipliers of CCSD, (71)–(114), for comparison (M11).
 
 <a id="frisch-1990"></a>
 ### Frisch, Head-Gordon and Pople (1990)
@@ -920,8 +920,114 @@ The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison) is
 - Title: Analytic energy gradients for open-shell coupled-cluster singles and doubles (CCSD) calculations using restricted open-shell Hartree–Fock (ROHF) reference functions
 - Container: Chemical Physics Letters, 182 (3–4), 207–215, 1991
 - DOI: [`10.1016/0009-2614(91)80203-a`](https://doi.org/10.1016/0009-2614%2891%2980203-a) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-27)
-- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-27; pages read: 207 (title), 209–211.
-- Relevance to MahoQC: response equation and energy-weighted density for an ROHF determinant, (1)–(17).
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-27; pages read: 207 (title), 209–211; 210 and 211 again on 2026-12-30 for M11.
+- Relevance to MahoQC: response equation and energy-weighted density for an ROHF determinant, (1)–(17); one-particle density of CCSD, (3)–(5), for comparison (M11).
+
+<a id="m11-references"></a>
+## CCSD and CCSD(T) gradients (M11)
+
+The [comparison](../notes/cc/m11-cc-gradients-notes.md#comparison) is in the notes, which also say by whom the pages were read. [Koch et al. (1990)](#koch-1990), [Gauss et al. (1991)](#gauss-1991), [Watts, Gauss and Bartlett (1993)](#watts-1993) and [Helgaker, Jørgensen and Olsen (2000)](#helgaker-jorgensen-olsen-mest) are listed elsewhere. Metadata: authors, title, journal, volume, first page, year and, where it is printed, DOI on the first page of the copy, last page on its last page, compared by an AI agent on 2026-12-30.
+
+<a id="scheiner-1987"></a>
+### Scheiner et al. (1987)
+
+- Authors: Andrew C. Scheiner; Gustavo E. Scuseria; Julia E. Rice; Timothy J. Lee; Henry F. Schaefer III
+- Title: Analytic evaluation of energy gradients for the single and double excitation coupled cluster (CCSD) wave function: Theory and application
+- Container: The Journal of Chemical Physics, 87 (9), 5361–5373, 1987
+- DOI: [`10.1063/1.453655`](https://doi.org/10.1063/1.453655) (checked with the Crossref record by an AI agent, 2026-12-24)
+- Copy consulted: journal PDF supplied by the owner, page images; pages read: 5369–5372.
+- Relevance to MahoQC: closed-shell multipliers and densities of CCSD, (A1)–(A40), for comparison.
+
+<a id="salter-1989"></a>
+### Salter, Trucks and Bartlett (1989)
+
+- Authors: E. A. Salter; Gary W. Trucks; Rodney J. Bartlett
+- Title: Analytic energy derivatives in many-body methods. I. First derivatives
+- Container: The Journal of Chemical Physics, 90 (3), 1752–1766, 1989
+- DOI: [`10.1063/1.456069`](https://doi.org/10.1063/1.456069) (checked with the Crossref record by an AI agent, 2026-12-24)
+- Copy consulted: journal PDF supplied by the owner, page images; pages read: 1757, 1761, 1762.
+- Relevance to MahoQC: spin-orbital multipliers and densities, (17), (18), tables I and II, for comparison.
+
+<a id="gauss-stanton-bartlett-1991"></a>
+### Gauss, Stanton and Bartlett (1991)
+
+- Authors: Jürgen Gauss; John F. Stanton; Rodney J. Bartlett
+- Title: Coupled-cluster open-shell analytic gradients: Implementation of the direct product decomposition approach in energy gradient calculations
+- Container: The Journal of Chemical Physics, 95 (4), 2623–2638, 1991
+- DOI: [`10.1063/1.460915`](https://doi.org/10.1063/1.460915) (checked with the Crossref record by an AI agent, 2026-12-24)
+- Copy consulted: journal PDF supplied by the owner, page images; pages read: 2625–2628.
+- Relevance to MahoQC: spin-orbital multipliers, densities and gradient of CCSD, (2)–(56), for comparison.
+
+<a id="rendell-lee-1991"></a>
+### Rendell and Lee (1991)
+
+- Authors: Alistair P. Rendell; Timothy J. Lee
+- Title: An efficient formulation and implementation of the analytic energy gradient method to the single and double excitation coupled-cluster wave function: Application to Cl₂O₂
+- Container: The Journal of Chemical Physics, 94 (9), 6219–6228, 1991
+- DOI: [`10.1063/1.460410`](https://doi.org/10.1063/1.460410) (checked with the Crossref record by an AI agent, 2026-12-24)
+- Copy consulted: journal PDF supplied by the owner, page images; pages read: 6221–6224.
+- Relevance to MahoQC: closed-shell multipliers and densities of CCSD, (14)–(80), for comparison.
+
+<a id="halkier-1997"></a>
+### Halkier et al. (1997)
+
+- Authors: Asger Halkier; Henrik Koch; Ove Christiansen; Poul Jørgensen; Trygve Helgaker
+- Title: First-order one-electron properties in the integral-direct coupled cluster singles and doubles model
+- Container: The Journal of Chemical Physics, 107 (3), 849–866, 1997
+- DOI: [`10.1063/1.474384`](https://doi.org/10.1063/1.474384) (checked with the Crossref record by an AI agent, 2026-12-26)
+- Copy consulted: journal PDF supplied by the owner, page images; pages read: 865.
+- Relevance to MahoQC: closed-shell densities with dressed integrals, (A1)–(A21), for comparison.
+
+<a id="hald-2003"></a>
+### Hald et al. (2003)
+
+- Authors: Kasper Hald; Asger Halkier; Poul Jørgensen; Sonia Coriani; Christof Hättig; Trygve Helgaker
+- Title: A Lagrangian, integral-density direct formulation and implementation of the analytic CCSD and CCSD(T) gradients
+- Container: The Journal of Chemical Physics, 118 (7), 2985–2998, 2003
+- DOI: [`10.1063/1.1531106`](https://doi.org/10.1063/1.1531106) (checked with the Crossref record by an AI agent, 2026-12-24)
+- Copy consulted: journal PDF supplied by the owner, page images; pages read: 2986–2996.
+- Publisher's note: The Journal of Chemical Physics, 118, 11335, 2003, DOI `10.1063/1.1580103`, as named on the first page of the copy. **Not at hand and not read**; the DOI was not checked with the registry.
+- Relevance to MahoQC: densities and triples with dressed integrals, (10)–(80), tables I–VI, for comparison.
+
+<a id="watts-1992"></a>
+### Watts, Gauss and Bartlett (1992)
+
+- Authors: John D. Watts; Jürgen Gauss; Rodney J. Bartlett
+- Title: Open-shell analytical energy gradients for triple excitation many-body, coupled-cluster methods: MBPT(4), CCSD+T(CCSD), CCSD(T), and QCISD(T)
+- Container: Chemical Physics Letters, 200 (1–2), 1–7, 1992
+- DOI: [`10.1016/0009-2614(92)87036-O`](https://doi.org/10.1016/0009-2614%2892%2987036-O) (checked with the Crossref record by an AI agent, 2026-12-24)
+- Copy consulted: journal PDF supplied by the owner, page images; pages read: 2–5.
+- Relevance to MahoQC: derivative of the triples correction for UHF, (2)–(27), for comparison; HO2, table 1, planned for the last part of M11.
+
+<a id="scuseria-1991"></a>
+### Scuseria (1991)
+
+- Author: Gustavo E. Scuseria
+- Title: Analytic evaluation of energy gradients for the singles and doubles coupled cluster method including perturbative triple excitations: Theory and applications to FOOF and Cr₂
+- Container: The Journal of Chemical Physics, 94 (1), 442–447, 1991
+- DOI: [`10.1063/1.460359`](https://doi.org/10.1063/1.460359) (checked with the Crossref record by an AI agent, 2026-12-24)
+- Copy consulted: journal PDF supplied by the owner, page images; pages read: 443.
+- Relevance to MahoQC: closed-shell derivative of the triples correction with full density blocks, (2)–(19), for comparison.
+
+<a id="lee-rendell-1991"></a>
+### Lee and Rendell (1991)
+
+- Authors: Timothy J. Lee; Alistair P. Rendell
+- Title: Analytic gradients for coupled-cluster energies that include noniterative connected triple excitations: Application to cis- and trans-HONO
+- Container: The Journal of Chemical Physics, 94 (9), 6229–6236, 1991
+- DOI: [`10.1063/1.460411`](https://doi.org/10.1063/1.460411) (checked with the Crossref record by an AI agent, 2026-12-26)
+- Copy consulted: journal PDF supplied by the owner, page images; pages read: 6230–6232.
+- Relevance to MahoQC: closed-shell derivative of the triples correction, (6)–(36), and the route with quotients of level differences, for comparison; not used.
+
+<a id="dunning-1970"></a>
+### Dunning (1970)
+
+- Author: Thom H. Dunning
+- Title: Gaussian Basis Functions for Use in Molecular Calculations. I. Contraction of (9s5p) Atomic Basis Sets for the First-Row Atoms
+- Container: The Journal of Chemical Physics, 53 (7), 2823–2833, 1970
+- DOI: [`10.1063/1.1674408`](https://doi.org/10.1063/1.1674408) (checked with the Crossref record by an AI agent, 2026-12-26)
+- Copy consulted: journal PDF supplied by the owner, page images; pages read: none yet beyond the first and last page.
+- Relevance to MahoQC: basis set of the published HO2 calculation, planned for the last part of M11; no data taken yet.
 
 <a id="basis-set-publications"></a>
 ## Original publications of the imported basis sets

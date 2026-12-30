@@ -13,7 +13,7 @@ project(
 # The version text is the UTC date of the commit followed by this text
 # (docs/design/input-output-schema.md, "Version text"). The closing commit of a
 # milestone changes this one line; it is stated nowhere else.
-set(MAHOQC_MILESTONE m010)
+set(MAHOQC_MILESTONE m011-dev)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -1676,6 +1676,24 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME symbolic-correlated-paths
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_correlated_paths.py)
     set_tests_properties(symbolic-correlated-paths PROPERTIES LABELS "M10;scf_gradient;symbolic")
+    # Multipliers and densities of CCSD (M11 part A, CCG-TR-001 to 007).
+    add_test(NAME symbolic-cc-multipliers
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_cc_multipliers.py)
+    set_tests_properties(symbolic-cc-multipliers PROPERTIES LABELS "M11;cc;symbolic")
+    # Contributions of the triples correction to a derivative (M11 part A, CCG-TR-008 to 012).
+    add_test(NAME symbolic-cc-triples-gradient
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_cc_triples_gradient.py)
+    set_tests_properties(symbolic-cc-triples-gradient PROPERTIES LABELS "M11;cc;symbolic")
+    # Response, gradient and density matrices of coupled cluster (M11 part A, CCG-TR-013 to 020). Three tests,
+    # because of the run time: response and total derivative; matrices and weights; corrected energy.
+    add_test(NAME symbolic-cc-gradient-derivative
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_cc_gradient.py --only 13 14)
+    add_test(NAME symbolic-cc-gradient-matrices
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_cc_gradient.py --only 15 17 18 19 20)
+    add_test(NAME symbolic-cc-gradient-energy
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_cc_gradient.py --only 16)
+    set_tests_properties(symbolic-cc-gradient-derivative symbolic-cc-gradient-matrices symbolic-cc-gradient-energy
+                         PROPERTIES LABELS "M11;cc;response_gradient;symbolic")
     # Linear solver by minimum residuals (M10 part B, MNR-TR-001 to 006).
     add_test(NAME symbolic-minimum-residuals
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_minimum_residuals.py)
