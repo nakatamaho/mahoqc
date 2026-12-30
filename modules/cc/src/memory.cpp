@@ -122,6 +122,83 @@ Index plan_triples_spin_blocks(Index n, OrbitalCounts alpha, OrbitalCounts beta)
     return all;
 }
 
+namespace {
+
+// The symbols of the memory plan of the gradient.
+struct GradientSymbols {
+    Index matrices, amplitudes, integrals, three_holes, four_holes, rings, history;
+    Index batch; // pairs in the ladder at once
+    Index q;     // the largest product of a number of holes and one of particles
+};
+GradientSymbols gradient_symbols(const GradientSizes& s, Index diis_size) {
+    const auto [oa, va] = s.alpha;
+    const auto [ob, vb] = s.beta;
+    const Index x = times(oa, va), y = times(ob, vb), nn = times(s.n, s.n);
+    GradientSymbols r{};
+    if (s.closed_shell) {
+        const Index xx = times(x, x);
+        r = {nn,
+             plus(x, xx),
+             xx,
+             times(oa, oa, x),
+             times(oa, oa, oa, oa),
+             times(2, xx),
+             plan_closed_shell(s.n, s.alpha, diis_size).history,
+             pairs(sum(oa, 1)),
+             x};
+    } else {
+        const Index doubles = plus(times(x, x), times(y, y), times(x, y)), aa = times(oa, oa),
+                    bb = times(ob, ob);
+        r = {times(2, nn),
+             plus(x, y, doubles),
+             doubles,
+             times(sum(aa, bb), sum(x, y)),
+             plus(times(aa, aa), times(bb, bb), times(aa, bb)),
+             plus(times(sum(x, y), sum(x, y)), times(aa, vb, vb), times(bb, va, va)),
+             plan_spin_blocks(s.n, s.alpha, s.beta, diis_size).history,
+             std::max({pairs(oa), pairs(ob), times(oa, ob)}),
+             std::max({x, y, times(oa, vb), times(ob, va)})};
+    }
+    return r;
+}
+// The largest inner step, `slice` being the array beside a transformation.
+Index largest_step(Index n, const GradientSymbols& s, Index slice) {
+    return std::max(largest_phase(n, s.batch, s.q), plus(slice, times(2, n, n, n)));
+}
+
+} // namespace
+
+Index plan_multipliers(const GradientSizes& sizes, Index diis_size, bool with_source) {
+    const GradientSymbols s = gradient_symbols(sizes, diis_size);
+    return plus(times(14, s.matrices), times(with_source ? 4 : 3, s.amplitudes), s.history,
+                s.integrals, times(2, s.rings), times(2, s.three_holes), times(2, s.four_holes),
+                largest_step(sizes.n, s, times(s.q, s.q)));
+}
+
+Index plan_densities(const GradientSizes& sizes, bool with_triples) {
+    const GradientSymbols s = gradient_symbols(sizes, 0);
+    const OrbitalCounts a = sizes.alpha, b = sizes.closed_shell ? sizes.alpha : sizes.beta;
+    const Index o = std::max(a.occupied, b.occupied), v = std::max(a.virtuals, b.virtuals);
+    // The weights of Theta for one hole have three indices of either class.
+    Index slice = std::max({times(s.q, v), times(s.q, o), times(o, o, o)});
+    if (with_triples && sizes.closed_shell) {
+        slice = std::max(slice, a.occupied > 1 && v > 1 ? times(v, v, v) : 0);
+    } else if (with_triples) {
+        for (const auto& [c, d] : {std::pair{a, b}, std::pair{b, a}}) {
+            if (c.occupied > 2 && c.virtuals > 2) {
+                slice = std::max(slice, times(c.virtuals, c.virtuals, c.virtuals));
+            }
+            if (c.occupied > 1 && c.virtuals > 1 && d.occupied > 0 && d.virtuals > 0) {
+                slice = std::max({slice, times(c.virtuals, c.virtuals, c.virtuals),
+                                  times(c.virtuals, c.virtuals, d.virtuals),
+                                  times(d.virtuals, d.virtuals, c.virtuals)});
+            }
+        }
+    }
+    return plus(times(20, s.matrices), times(2, s.amplitudes), s.rings, s.four_holes, s.integrals,
+                largest_step(sizes.n, s, slice));
+}
+
 Counter::Counter(Index plan, Index limit) : plan_(plan) {
     if (plan > limit) {
         throw Error(ErrorKind::invalid_input,

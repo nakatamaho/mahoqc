@@ -193,7 +193,7 @@ Translations and rotations of the whole molecule carry the determinant along. A 
 <a id="occupied-virtual-derivation"></a>
 ## With an occupied–virtual block
 
-*Added for M11, part A, on 2026-12-30 by an AI agent. Proposed, [reviewed and judged](../../verification/cc-gradients.md#review-a); acceptance by the owner is open. Nothing above is changed.*
+*Added for M11, part A, on 2026-12-30 by an AI agent. Proposed, [reviewed and judged](../../verification/cc-gradients.md#review-a) by AI agents; accepted by the owner on 2026-12-30. Nothing above is changed.*
 
 - <a id="rsp-as-008"></a>**RSP-AS-008 (correlation energy with an occupied–virtual block).** As [RSP-AS-004](#rsp-as-004) for RHF and UHF, but $D^{(0)}$ **may have** elements $D^{(0)}_{IA}=D^{(0)}_{AI}$ of active $I$. Rows and columns of frozen orbitals are zero. The energy is the stationary value of a functional of its own parameters, for coupled cluster the amplitudes, the multipliers and the triples of [`CCG-EQ-131`](../cc/triples-gradient.md#ccg-eq-131), and the relation [`MPG-EQ-005`](../../formulation/mp2/mp2-densities.md#mpg-eq-005) holds with the full $f$ for the total $\Theta$ and $D^{(0)}$.
 

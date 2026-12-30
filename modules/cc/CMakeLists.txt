@@ -5,7 +5,9 @@
 # closed-shell residual in the same solver, and the T1 diagnostic. Part D: the ROHF
 # reference, the frozen core and the amplitudes forbidden by symmetry. Part E: the
 # triples correction in both forms, and CCSD(T) in one call.
-add_library(mahoqc_cc src/ao_backend.cpp src/closed_shell.cpp src/diagnostics.cpp src/forbidden.cpp src/instances.cpp
+add_library(mahoqc_cc src/ao_backend.cpp src/closed_shell.cpp src/connected_blocks.cpp src/densities.cpp
+    src/diagnostics.cpp src/forbidden.cpp src/instances.cpp src/multipliers.cpp
+    src/multipliers_closed_shell.cpp src/multipliers_spin_blocks.cpp
     src/memory.cpp src/residual.cpp src/scf_reference.cpp src/solver.cpp
     src/triples.cpp)
 add_library(mahoqc::cc ALIAS mahoqc_cc)
@@ -37,6 +39,47 @@ target_link_libraries(test_cc_workspace PRIVATE mahoqc::cc mahoqc_warnings)
 add_test(NAME cc-workspace COMMAND test_cc_workspace)
 set_tests_properties(cc-workspace PROPERTIES LABELS "M9;cc")
 
+# What the multipliers and densities add to the interface (M11 part B), both backends.
+set(cc_types binary32 binary64)
+if(MAHOQC_ENABLE_BINARY128)
+    list(APPEND cc_types binary128)
+endif()
+if(MAHOQC_ENABLE_MPFR)
+    list(APPEND cc_types mpfr)
+endif()
+add_executable(test_cc_gradient_backend tests/test_gradient_backend.cpp)
+target_link_libraries(test_cc_gradient_backend PRIVATE mahoqc::cc mahoqc_warnings)
+foreach(type IN LISTS cc_types)
+    add_test(NAME cc-gradient-backend-${type} COMMAND test_cc_gradient_backend ${type})
+    set_tests_properties(cc-gradient-backend-${type} PROPERTIES LABELS "M11;cc")
+endforeach()
+
+# The multipliers against the exact fixture of the gradient, the residual and themselves.
+set(cc_gradient_fixture ${CMAKE_CURRENT_SOURCE_DIR}/tests/data/cc-gradient-fixture.txt)
+add_executable(test_cc_multipliers tests/test_multipliers.cpp)
+target_link_libraries(test_cc_multipliers PRIVATE mahoqc::cc mahoqc_warnings)
+foreach(type IN LISTS cc_types)
+    if(type STREQUAL "mpfr") # in parts, for the time with sanitizers
+        foreach(part uhf-close-levels rohf-core uhf-no-beta rhf-core models)
+            add_test(NAME cc-multipliers-mpfr-${part}
+                COMMAND test_cc_multipliers ${cc_gradient_fixture} mpfr ${part})
+            set_tests_properties(cc-multipliers-mpfr-${part} PROPERTIES LABELS "M11;cc")
+        endforeach()
+    else()
+        add_test(NAME cc-multipliers-${type} COMMAND test_cc_multipliers ${cc_gradient_fixture} ${type})
+        set_tests_properties(cc-multipliers-${type} PROPERTIES LABELS "M11;cc")
+    endif()
+endforeach()
+
+# D(0), Theta and the connected blocks of CCSD against the same fixture. It reads a private
+# header.
+add_executable(test_cc_densities tests/test_densities.cpp)
+target_link_libraries(test_cc_densities PRIVATE mahoqc::cc mahoqc_warnings)
+foreach(type IN LISTS cc_types)
+    add_test(NAME cc-densities-${type} COMMAND test_cc_densities ${cc_gradient_fixture} ${type})
+    set_tests_properties(cc-densities-${type} PROPERTIES LABELS "M11;cc")
+endforeach()
+
 # The spin-block residual against the exact fixture and against the definition over
 # spin orbitals, with both backends.
 add_executable(test_cc_residual tests/test_residual.cpp)
@@ -57,6 +100,9 @@ add_executable(test_cc_memory tests/test_memory.cpp)
 target_link_libraries(test_cc_memory PRIVATE mahoqc::cc mahoqc_warnings)
 add_test(NAME cc-memory COMMAND test_cc_memory)
 set_tests_properties(cc-memory PROPERTIES LABELS "M9;cc")
+# The same for the multipliers and the densities of the gradient.
+add_test(NAME cc-gradient-memory COMMAND test_cc_memory gradient)
+set_tests_properties(cc-gradient-memory PROPERTIES LABELS "M11;cc")
 
 # The solver on models and on the two-electron cases of the fixture. It reads the
 # private header of the solver.
@@ -180,6 +226,10 @@ endforeach()
 # Prints the attainable accuracy recorded in docs/verification/cc.md; not a test.
 add_executable(measure_cc_solver EXCLUDE_FROM_ALL tests/measure_solver.cpp)
 target_link_libraries(measure_cc_solver PRIVATE mahoqc::cc mahoqc::integrals mahoqc_warnings)
+
+# Prints the attainable residuals recorded in docs/verification/cc-gradients.md; not a test.
+add_executable(measure_cc_multipliers EXCLUDE_FROM_ALL tests/measure_multipliers.cpp)
+target_link_libraries(measure_cc_multipliers PRIVATE mahoqc::cc mahoqc::integrals mahoqc_warnings)
 
 # Prints the rounding errors recorded in docs/verification/cc.md; not a test.
 add_executable(measure_cc_residual EXCLUDE_FROM_ALL tests/measure_residual.cpp)

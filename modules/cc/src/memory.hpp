@@ -37,6 +37,18 @@ CcsdPlan plan_closed_shell(Index n, OrbitalCounts spatial, Index diis_size);
 Index plan_triples_spin_blocks(Index n, OrbitalCounts alpha, OrbitalCounts beta);
 Index plan_triples_closed_shell(Index n, OrbitalCounts spatial);
 
+// Numbers of elements of the phases of a gradient, docs/design/cc-gradients.md, "Memory
+// plan", without what other owners hold beside them. Closed shell: alpha alone counts.
+struct GradientSizes {
+    Index n;
+    OrbitalCounts alpha, beta;
+    bool closed_shell;
+};
+Index plan_multipliers(const GradientSizes& sizes, Index diis_size, bool with_source);
+// With the triples their contraction with a free AO row, which has a slice of three virtual
+// indices.
+Index plan_densities(const GradientSizes& sizes, bool with_triples);
+
 // The bytes of all live arrays. Every charged array is made through it.
 class Counter {
   public:

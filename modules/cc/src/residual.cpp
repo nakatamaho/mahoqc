@@ -600,6 +600,8 @@ void same_counts(OrbitalCounts a, OrbitalCounts b) {
             "cc residual: numbers of orbitals differ");
 }
 
+} // namespace
+
 template <typename Scalar>
 void validate(const ReferenceSpace<Scalar>& space, Index n, const Amplitudes<Scalar>& t) {
     require(t.closed_shell() == space.closed_shell,
@@ -633,8 +635,6 @@ void validate(const ReferenceSpace<Scalar>& space, Index n, const Amplitudes<Sca
                 "cc residual: shape of the doubles");
     }
 }
-
-} // namespace
 
 template <typename Scalar> Index held_bytes(const ReferenceSpace<Scalar>& space) {
     Index elements = 0;
@@ -699,6 +699,8 @@ Residual<Scalar> residual(const ReferenceSpace<Scalar>& space,
     template Residual<Scalar> residual(const ReferenceSpace<Scalar>&,                              \
                                        const ContractionBackend<Scalar>&,                          \
                                        const Amplitudes<Scalar>&);                                 \
+    template void detail::validate(const ReferenceSpace<Scalar>&, Index,                           \
+                                   const Amplitudes<Scalar>&);                                     \
     template Index detail::held_bytes(const ReferenceSpace<Scalar>&);                              \
     template Index detail::held_bytes(const Amplitudes<Scalar>&);                                  \
     template CorrelationEnergy<Scalar> detail::evaluate(                                           \

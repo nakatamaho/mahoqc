@@ -1,6 +1,6 @@
 # Verification of the coupled-cluster gradients
 
-M11. Record of part A and plan for parts B to F, proposed, [reviewed and judged](#review-a) on 2026-12-30 by AI agents; acceptance by the owner is open. All limits below were written down **before any C++ code of M11 exists**. [Design](../design/cc-gradients.md), [conventions](../formulation/cc/cc-gradient-conventions.md), [notes with the owner decisions](../notes/cc/m11-cc-gradients-notes.md#scope), [parts](../../ROADMAP.md#m11-parts).
+M11. Record of part A, plan for parts B to F, and [results of part B](#part-b-results). Record and plan of part A proposed, [reviewed and judged](#review-a) on 2026-12-30 by AI agents; accepted by the owner on 2026-12-30. All limits below were written down **before any C++ code of M11 exists**. [Design](../design/cc-gradients.md), [conventions](../formulation/cc/cc-gradient-conventions.md), [notes with the owner decisions](../notes/cc/m11-cc-gradients-notes.md#scope), [parts](../../ROADMAP.md#m11-parts).
 
 *Three questions.* Source fidelity: the [comparison with the papers](../notes/cc/m11-cc-gradients-notes.md#comparison) was made by AI agents on page images; a second reading belongs to part F. Mathematical correctness: the [exact programs](#symbolic) and the [verifier](#oracle). Implementation correctness: parts B to F.
 
@@ -102,6 +102,56 @@ Reviewed on 2026-12-30 by Pi, GPT 6.3 Astra, with calculations of its own: print
 | `cc-multipliers-<type>` | 1 s / 20 s | Every CI run |
 | `cc-densities-<type>` | 1 s / 20 s | Every CI run |
 | `cc-gradient-memory` | below 1 s | Every CI run |
+
+<a id="part-b-results"></a>
+### Results of part B
+
+Implemented on 2026-12-30 by Pi, Claude Opus 5.6; [reviewed and judged](#review-b), **acceptance by the owner open**. [`multipliers.hpp`](../../modules/cc/include/mahoqc/cc/multipliers.hpp), [`densities.hpp`](../../modules/cc/include/mahoqc/cc/densities.hpp), two operations in [`contraction.hpp`](../../modules/cc/include/mahoqc/cc/contraction.hpp). Every limit of the plan is met; none was changed. Kernel Haswell; Release with all four types, Debug with sanitizers.
+
+| Check | Result |
+| --- | --- |
+| `free_row`, `two_electron`, both forms of the ladder | Equal to direct sums, **exactly**: small integers in every type, complex ones in the dense backend. `free_row` is also the transpose of `block` |
+| Transpose of the Jacobian | Exact with integers in binary64, binary128 and MPFR, spin blocks with a frozen core and unequal spins, closed shell |
+| $\eta$ at the $\lambda$ of the fixture | At most $3.1\cdot10^{-4}$ of the budget. The budget is generous here, because the magnitudes of four transformations multiply |
+| Solved $\lambda$ | Largest error over the limit: $3\cdot10^{-5}$ in binary32, $1.3\cdot10^{-3}$ in binary64 ($6\cdot10^{-13}$ against $4\cdot10^{-10}$), $2.2\cdot10^{-3}$ in the wider types. In **binary32** the limit, 0.1, is as large as $\lambda$ and shows nothing by itself; the test prints "weak" |
+| $D^{(0)}$, $\Theta$ | At most $7\cdot10^{-3}$ of the budget, both models, over all orbitals with the frozen ones |
+| Blocks of $\Gamma_{\mathrm c}$ from the held blocks | At most $2.4\cdot10^{-2}$ of the budget, all records of `connected ccsd`, closed shell included |
+| 4 holes, 5 particles | Both forms agree within $1.4\cdot10^{-5}$ of the sum of the budgets, and with the dense definition |
+| Memory | Bytes of the [design table](../design/cc-gradients.md#memory) exactly, CCSD(T) with order two included; nothing beyond the plan by the counter and by `operator new`, also with more holes than particles; refusal one byte below; equal bits at the plan and at the default limit. Without an excitation no held byte and no array of rank four |
+| `mahoqc-cc` | 34 inputs, 30 with results and 4 that end in an error: all of the output but `run` and `provenance`, exit status, messages and 89 side-car files equal to those of the program of `4f8eb05` |
+
+*Spin sum of the source.* The [first planted fault](#limits) as an argument: with $\bar s$ in place of the converted source the solver converges in binary64 to a $\lambda$ that misses the fixture by more than ten limits. The code itself is mutated in part C.
+
+*Two deviations from the plan.* The magnitudes of the budgets are formed in binary64 in every build: sums without cancellation need no wider type. In binary128 and MPFR $\tau_\lambda$ is $2^{-60}$ in the comparison of $\lambda$, inside its limit, to save evaluations; with 256 bits the closed shell is solved in its own form only, and the test runs in five parts (`cc-multipliers-mpfr-<part>`).
+
+<a id="part-b-measured"></a>
+**Attainable residual.** Molecules and geometries of the [M9 calibration](cc.md#binary32-residual) with 13 to 60 functions, 24 systems, RHF, UHF and ROHF, by [`measure_multipliers.cpp`](../../modules/cc/tests/measure_multipliers.cpp). Largest residual of rows 21 to 40 after the default run stops:
+
+| | binary32 | binary64 |
+| --- | ---: | ---: |
+| $\lVert\eta\rVert/(e\,n_{\mathrm r})$, 23 systems | 0.1 to 2.0 | 0.1 to 1.5 |
+| H6 chain | 12 | 4.7 |
+| $\lVert\Omega\rVert/(e\,n_{\mathrm r})$ of the amplitudes | 1.5 to 18 | 1.4 to 15 |
+| Least default over residual | **2.7** (H6 chain), then 16 | 470 |
+| Evaluations of $\lambda$; of $t$ | 4 to 7; 6 to 9 | 11 to 22; 13 to 25 |
+
+Every run comes to rest below half of the default, so that by the rule of the plan $\tau_\lambda=\max(8e^{3/4},32\,e\,n_{\mathrm r})$ **stays**. The window begins later than that of M9: in the first twenty rows the residual still falls, in binary64 always, for the H6 chain slowly.
+
+*Times* of the tests: at most 5 s in Release; with sanitizers at most 15 s (`cc-multipliers-mpfr-uhf-close-levels` and `-uhf-no-beta`), the others below 11 s.
+
+*Found while writing:* one wrong exchange in $c_{klcd}$ of the closed shell, by the records of `connected ccsd` and by $\Theta$; the equations of the multipliers do not contain this block.
+
+*Open:* the value of $\tau_\lambda$ for the owner to confirm; nothing here tests orbitals of a molecule beyond the measurement.
+
+<a id="review-b"></a>
+### Review and judgement of part B
+
+Reviewed on 2026-12-30 by Pi, GPT 6.3 Astra, with an own calculation over determinants: $\eta$, $D^{(0)}$, $\Theta$ and the held blocks agree in 24 comparisons in binary64, unequal spins, frozen pairs and sources included, within $1.4\cdot10^{-16}$. No error in an equation, sign or factor was found. Judged on the same day by Pi, Claude Opus 5.6, the model of the author. No human has reviewed part B. Two findings, both applied:
+
+| Finding | Change |
+| --- | --- |
+| Without an excitation `connected_blocks` still held $o^4$ and $o_\alpha^2v_\beta^2$ zeros and made ring buffers, although the plan of that phase is zero: with 16 functions 0.5 MiB for a full closed shell, 1 MiB for full alpha and empty beta | [Empty blocks](../design/cc-gradients.md#empty-blocks): no held byte. Empty blocks in a space with excitations, one spin alone included, are refused, and so are blocks with elements in a space without one. The common run does not form $\Omega$ again there |
+| Four places still called part A not accepted; the provenance named no implementation | Corrected |
 
 <a id="part-c"></a>
 ## Part C: triples
@@ -247,13 +297,13 @@ Those of the [roadmap](../../ROADMAP.md#exit-criteria), and for M11:
 - Molecules of more than about 60 functions, and times or memory there beyond counts and plans.
 
 <a id="owner-acceptance-a"></a>
-## What the owner is asked to accept in part A
+## What the owner accepted in part A
 
-The documents are [reviewed and judged](#review-a). Recommended: accept all four, together.
+The owner accepted all four points on 2026-12-30, together with the start of parts B and C. The documents had been [reviewed and judged](#review-a).
 
 1. **Formulation and derivations,** the [conventions](../formulation/cc/cc-gradient-conventions.md) as the one place for factors. Limits: finite models, no human reader of the sources.
 2. **Verifier and fixture,** its size of 1.65 MB, above the usual megabyte of a module; half of it are the connected parts, which alone test the matrix of order two.
 3. **Design,** above all: two new backend operations; one limit for each phase with the memory table; $E_{(\mathrm T)}$ of the gradient programs equal to that of `mahoqc-cc` within rounding only; the old path of the response for a zero block; `cc.model` refused where `method.correlation` names the model; the warning in every run that no check identifies the CC root.
 4. **This plan** with its limits, those for the published values of [F2 and HO2](#published) above all, fixed before any result exists; two planted faults; 18 weekly tests, about 45 minutes of processor time in all, and one Hessian of 20 to 30 minutes, both estimated, in the job `long-mpfr`.
 
-Not asked now: values of $c_t$, $c_\lambda$ and the confirmation of $\tau_\lambda$ (parts B and D).
+Still to be decided: values of $c_t$, $c_\lambda$ (part D) and the confirmation of $\tau_\lambda$ ([measured](#part-b-measured) in part B).

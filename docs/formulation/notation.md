@@ -524,9 +524,9 @@ Part E adds the following, for [paths of geometries](gradients/correlated-paths.
 Not used for M10: $\Lambda$ and $W$ as names of matrices, which have three meanings each already.
 
 <a id="m11-notation"></a>
-## CCSD and CCSD(T) gradients (proposed)
+## CCSD and CCSD(T) gradients
 
-M11, part A, adds the following to the symbols of [coupled cluster](#cc-notation) and of the [gradients](#m10-gradient-notation). They hold in the documents on [conventions](cc/cc-gradient-conventions.md), [multipliers](cc/ccsd-multipliers.md), [triples](cc/triples-gradient.md), the [coupled-cluster gradient](gradients/coupled-cluster-gradients.md) and the [section](gradients/orbital-response.md#occupied-virtual-block) on an occupied–virtual block of the response. No equation is added here.
+M11, part A, accepted by the owner on 2026-12-30, adds the following to the symbols of [coupled cluster](#cc-notation) and of the [gradients](#m10-gradient-notation). They hold in the documents on [conventions](cc/cc-gradient-conventions.md), [multipliers](cc/ccsd-multipliers.md), [triples](cc/triples-gradient.md), the [coupled-cluster gradient](gradients/coupled-cluster-gradients.md) and the [section](gradients/orbital-response.md#occupied-virtual-block) on an occupied–virtual block of the response. No equation is added here.
 
 | Symbol | Meaning |
 | --- | --- |
@@ -750,7 +750,7 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 
 ## Revision history
 
-- 2026-12-30 (proposed): section [CCSD and CCSD(T) gradients](#m11-notation) for M11, part A. The strength of an added operator gets the letter $\xi$ there. No equation changes.
+- 2026-12-30 (accepted by the owner on that day): section [CCSD and CCSD(T) gradients](#m11-notation) for M11, part A. The strength of an added operator gets the letter $\xi$ there. No equation changes.
 
 - 2026-12-27 (proposed): symbols of correlated paths, M10, part E. No equation changes.
 

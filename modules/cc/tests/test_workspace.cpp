@@ -175,7 +175,37 @@ template <RealScalar R> void run() {
                   "fock") == fock,
               "fock: workspace not used up");
 
+        check(guarded<R>(
+                  fock,
+                  [&](std::span<R> w) {
+                      ao.two_electron(d.view(), d.view(), fa.view(), fb.view(), w);
+                  },
+                  "two_electron") == fock,
+              "two_electron: workspace not used up");
+
         const auto h = tagged(c.occupied, hole), p = tagged(c.x_virtual, particle);
+        for (const std::size_t outer : {0, 1, 2, 3}) {
+            // The three others are particles, the largest case; the sizes by hand.
+            const auto pick = [&](std::size_t slot) { return slot == outer ? h : p; };
+            const std::vector<R> weight(static_cast<std::size_t>(v * v * v), R(1));
+            const FreeRowRequest<R> request{alpha,
+                                            beta,
+                                            {outer == 0 ? o : v, outer == 0 ? hole : particle},
+                                            pick(1),
+                                            pick(2),
+                                            pick(3),
+                                            outer,
+                                            [&weight](Index) { return std::span<const R>(weight); },
+                                            true};
+            Matrix<R> result(n, request.free.columns);
+            const Index stated = ao.free_row_workspace(request.shape());
+            check(stated == std::max(n * n * n, n * v * v) + n * n * v,
+                  "free_row: stated workspace");
+            check(guarded<R>(
+                      stated, [&](std::span<R> w) { ao.free_row(request, result.view(), w); },
+                      "free_row") == stated,
+                  "free_row: workspace not used up");
+        }
         for (const auto& k :
              {std::array{h, h, h, h}, std::array{h, p, h, p}, std::array{p, p, h, h},
               std::array{h, h, p, p}, std::array{h, h, h, p}}) {

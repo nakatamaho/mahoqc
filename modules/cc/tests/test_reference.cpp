@@ -5,6 +5,7 @@
 #include "molecule.hpp"
 
 #include "mahoqc/cc/forbidden.hpp"
+#include "mahoqc/cc/multipliers.hpp"
 #include "mahoqc/ci/solver.hpp"
 #include "mahoqc/linalg/operations.hpp"
 #include "mahoqc/posthf/transform.hpp"
@@ -355,7 +356,8 @@ template <RealScalar R> void step() {
                   (method != rohf || (r.checks.semicanonical->metric[0] <= limit / R(5) &&
                                       r.checks.semicanonical->metric[1] <= limit / R(5))),
               "metric of the weak orbital after the step");
-        check(mahoqc::test::written_defect<R>(m.overlap, m.result.coefficients, 0) > R(5) / R(2) * limit,
+        check(mahoqc::test::written_defect<R>(m.overlap, m.result.coefficients, 0) >
+                  R(5) / R(2) * limit,
               "the written product shows no loss: the test is empty");
     }
     // Virtual orbitals (3 +- 4) / sqrt(2), with every element of F over 3 and 4 near the
@@ -1056,45 +1058,23 @@ template <RealScalar R> void symmetry_on_and_off() {
 }
 
 // Another backend that counts what the triples ask for.
-template <RealScalar R> class Counting final : public ContractionBackend<R> {
+template <RealScalar R> class Counting final : public Forwarding<R> {
   public:
     using View = linalg::ConstMatrixView<R>;
-    using Shapes = typename ContractionBackend<R>::Shapes;
-    explicit Counting(const ContractionBackend<R>& inner)
-        : ContractionBackend<R>(inner.basis_size()), inner_(inner) {}
+    using Forwarding<R>::Forwarding;
     mutable Index blocks = 0, slices = 0;
 
   private:
-    Index fock_elements() const override { return inner_.fock_workspace(); }
-    void form_fock(View a, View b, linalg::MatrixView<R> fa, linalg::MatrixView<R> fb,
-                   std::span<R> work) const override {
-        inner_.fock(a, b, fa, fb, work);
-    }
-    Index block_elements(const Shapes& k) const override { return inner_.block_workspace(k); }
     void form_block(Spin s, Spin u, const std::array<Coefficient<R>, 4>& k, std::span<R> result,
                     std::span<R> work) const override {
         ++blocks;
-        inner_.block(s, u, k[0], k[1], k[2], k[3], result, work);
-    }
-    Index ladder_elements(const LadderShape& s) const override {
-        return inner_.pair_ladder_workspace(s);
-    }
-    void stream_ladder(const LadderRequest<R>& request,
-                       const std::function<void(const PairProjection<R>&)>& consumer,
-                       std::span<R> work) const override {
-        inner_.pair_ladder(request, consumer, work);
-    }
-    Index slice_elements(Index b, Index d, Index c) const override {
-        return inner_.hole_slice_workspace(b, d, c);
+        Forwarding<R>::form_block(s, u, k, result, work);
     }
     void form_slice(Spin s, Spin u, View b, View d, View c, View k, std::span<R> result,
                     std::span<R> work) const override {
-        using enum IndexClass;
         ++slices;
-        inner_.hole_slice(s, u, {b, particle}, {d, particle}, {c, particle}, {k, hole}, 0, result,
-                          work);
+        Forwarding<R>::form_slice(s, u, b, d, c, k, result, work);
     }
-    const ContractionBackend<R>& inner_;
 };
 
 // CCSD(T) of a reference whose amplitudes break the symmetry of its labels: CCSD is
@@ -1118,6 +1098,11 @@ template <RealScalar R> void forbidden_refusals() {
         auto r = m.make(form, 1);
         auto s = solve(r.space, m.backend, SolverOptions<R>{});
         const R limit = check_forbidden(s.amplitudes, r, m.group())->limit;
+        const auto lambda =
+            solve_multipliers(r.space, m.backend, s.amplitudes, nullptr, MultiplierOptions<R>{}, 0)
+                .lambda;
+        check(check_forbidden_multipliers(lambda, r, m.group())->limit > R(0),
+              "fh: symmetry of the multipliers");
         const auto [o, v] = r.space.spins[0].counts();
         const auto species = [&](Index active) {
             const auto& x = r.orbitals[0];
@@ -1139,6 +1124,9 @@ template <RealScalar R> void forbidden_refusals() {
             if (above) {
                 fails([&] { check_forbidden(t, r, m.group()); }, ErrorKind::numerical_failure,
                       "CCSD norm of the forbidden singles ");
+                fails([&] { check_forbidden_multipliers(t, r, m.group()); },
+                      ErrorKind::numerical_failure,
+                      "CCSD norm of the forbidden singles multipliers ");
             } else {
                 check(near<R>(check_forbidden(t, r, m.group())->singles, R(x * math::sqrt(R(2))),
                               R(limit / R(100))),

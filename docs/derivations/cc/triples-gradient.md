@@ -1,6 +1,6 @@
 # Derivative of the triples correction
 
-M11, part A. Independent derivation, proposed, [reviewed and judged](../../verification/cc-gradients.md#review-a) on 2026-12-30 by AI agents; acceptance by the owner is open. The results are in the [formulation](../../formulation/cc/triples-gradient.md). It differentiates the energy in the form [`CC-EQ-030`](../../formulation/cc/cc.md#cc-eq-030), which does not depend on the choice of orbitals inside the spaces, and not the quotient [`CC-EQ-029`](../../formulation/cc/cc.md#cc-eq-029). Published equations are compared [afterwards](../../notes/cc/m11-cc-gradients-notes.md#triples-comparison).
+M11, part A. Independent derivation, proposed, [reviewed and judged](../../verification/cc-gradients.md#review-a) on 2026-12-30 by AI agents; accepted by the owner on 2026-12-30. The results are in the [formulation](../../formulation/cc/triples-gradient.md). It differentiates the energy in the form [`CC-EQ-030`](../../formulation/cc/cc.md#cc-eq-030), which does not depend on the choice of orbitals inside the spaces, and not the quotient [`CC-EQ-029`](../../formulation/cc/cc.md#cc-eq-029). Published equations are compared [afterwards](../../notes/cc/m11-cc-gradients-notes.md#triples-comparison).
 
 ## Equation index
 

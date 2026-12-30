@@ -73,12 +73,24 @@ template <RealScalar Real> Index AoBackend<Real>::fock_elements() const {
     return this->basis_size() * this->basis_size();
 }
 
-// CC-EQ-006, one column nu at a time from the part of the tensor with last index
-// nu. Read as (lambda kappa|mu nu) it gives the Coulomb sum, read as
-// (mu kappa|lambda nu) the exchange sum; both sums run over contiguous vectors.
 template <RealScalar Real>
 void AoBackend<Real>::form_fock(View density_alpha, View density_beta, MatrixView<Real> fock_alpha,
                                 MatrixView<Real> fock_beta, std::span<Real> work) const {
+    mean_field(true, density_alpha, density_beta, fock_alpha, fock_beta, work);
+}
+template <RealScalar Real>
+void AoBackend<Real>::form_two_electron(View b_alpha, View b_beta, MatrixView<Real> phi_alpha,
+                                        MatrixView<Real> phi_beta, std::span<Real> work) const {
+    mean_field(false, b_alpha, b_beta, phi_alpha, phi_beta, work);
+}
+
+// CC-EQ-006 and CCG-EQ-035, one column nu at a time from the part of the tensor with last index
+// nu. Read as (lambda kappa|mu nu) it gives the Coulomb sum, read as
+// (mu kappa|lambda nu) the exchange sum; both sums run over contiguous vectors.
+template <RealScalar Real>
+void AoBackend<Real>::mean_field(bool one_body, View density_alpha, View density_beta,
+                                 MatrixView<Real> fock_alpha, MatrixView<Real> fock_beta,
+                                 std::span<Real> work) const {
     const Index n = this->basis_size(), nn = n * n;
     const Real one(1), minus(-1);
     const MatrixView<Real> d = matrix(work.data(), n, n);
@@ -91,7 +103,7 @@ void AoBackend<Real>::form_fock(View density_alpha, View density_beta, MatrixVie
     }
     for (Index nu = 0; nu < n; ++nu) {
         for (Index mu = 0; mu < n; ++mu) {
-            fock_alpha(mu, nu) = h_(mu, nu);
+            fock_alpha(mu, nu) = one_body ? h_(mu, nu) : Real(0);
         }
         multiply(transpose, none, one, matrix(eri_.data() + n * nn * nu, nn, n), vector, one,
                  fock_alpha.block(0, nu, n, 1));
@@ -171,6 +183,107 @@ void AoBackend<Real>::form_block(Spin, Spin, const std::array<Coefficient<Real>,
                        {k[s.x].matrix, stride[s.x]}, {k[s.y].matrix, stride[s.y]},
                        {k[s.partner].matrix, stride[s.partner]},
                        result.data() + column * stride[outer], work);
+    }
+}
+
+namespace {
+
+// The buffers of a free row. With a free index p that is not the outer one, the
+// first holds the weights with one place over basis functions, later the integrals
+// contracted with the outer hole, n^3; the second holds the weights with two such
+// places. With p outside, the places q, r and s follow each other, and the first
+// buffer has the weights over basis functions alone in the end.
+struct FreeRowBuffers {
+    Index first, second;
+};
+struct FreeRowPlaces {
+    std::size_t x, y; // of the inner indices beside p, in the order of the weight
+};
+FreeRowPlaces free_row_places(std::size_t outer) {
+    return {outer == 1 ? 2U : 1U, outer == 3 ? 2U : 3U};
+}
+FreeRowBuffers free_row_buffers(Index n, const FreeRowShape& s) {
+    const Index nn = detail::product(n, n);
+    const bool rows = s.outer == 0;
+    const std::size_t last = rows ? 3 : free_row_places(s.outer).y;
+    const Index a = s.columns[rows ? 2 : 0].columns, b = s.columns[last].columns;
+    return {std::max(detail::product(nn, n), detail::product(detail::product(a, n), b)),
+            detail::product(nn, rows ? b : a)};
+}
+
+} // namespace
+
+template <RealScalar Real>
+Index AoBackend<Real>::free_row_elements(const FreeRowShape& shape) const {
+    const FreeRowBuffers b = free_row_buffers(this->basis_size(), shape);
+    return detail::sum(b.first, b.second);
+}
+
+template <RealScalar Real>
+void AoBackend<Real>::add_free_row(const FreeRowRequest<Real>& request, MatrixView<Real> result,
+                                   std::span<Real> work) const {
+    if (request.outer == 0) {
+        free_row_of_columns(request, result, work);
+    } else {
+        free_row_of_rows(request, result, work);
+    }
+}
+
+// CCG-EQ-033, one column p of the result at a time: the weights over three basis
+// functions by the tensor.
+template <RealScalar Real>
+void AoBackend<Real>::free_row_of_columns(const FreeRowRequest<Real>& request,
+                                          MatrixView<Real> result, std::span<Real> work) const {
+    const Index n = this->basis_size(), nn = n * n;
+    const Index nq = request.nu.matrix.columns(), nr = request.lambda.matrix.columns(),
+                ns = request.kappa.matrix.columns();
+    const Real zero(0), one(1);
+    Real* const first = work.data();
+    Real* const second = first + free_row_buffers(n, request.shape()).first;
+    for (Index p = 0; p < request.free.columns; ++p) {
+        const auto w = this->weight_of(request, p);
+        multiply(none, none, one, request.nu.matrix, matrix(w.data(), nq, nr * ns), zero,
+                 matrix(first, n, nr * ns));
+        for (Index s = 0; s < ns; ++s) {
+            multiply(none, transpose, one, matrix<const Real>(first + n * nr * s, n, nr),
+                     request.lambda.matrix, zero, matrix(second + nn * s, n, n));
+        }
+        multiply(none, transpose, one, matrix<const Real>(second, nn, ns), request.kappa.matrix,
+                 zero, matrix(first, nn, n));
+        multiply(none, none, one, matrix(eri_.data(), n, nn * n),
+                 matrix<const Real>(first, nn * n, 1), zero, result.block(0, p, n, 1));
+    }
+}
+
+// CCG-EQ-033, one hole h among q, r, s at a time. The product of the tensor with its
+// column contracts the last index; by the symmetry of real integrals this is any of the
+// three: (mu nu|kappa h) serves r, (mu nu|lambda h) serves s and (lambda kappa|mu h) q.
+template <RealScalar Real>
+void AoBackend<Real>::free_row_of_rows(const FreeRowRequest<Real>& request, MatrixView<Real> result,
+                                       std::span<Real> work) const {
+    const Index n = this->basis_size(), nn = n * n, np = request.free.columns;
+    const auto at = [&](std::size_t slot) -> View {
+        return (slot == 1 ? request.nu : slot == 2 ? request.lambda : request.kappa).matrix;
+    };
+    const FreeRowPlaces place = free_row_places(request.outer);
+    const View x = at(place.x), y = at(place.y), holes = at(request.outer);
+    const Real zero(0), one(1);
+    Real* const first = work.data();
+    Real* const second = first + free_row_buffers(n, request.shape()).first;
+    for (Index h = 0; h < holes.columns(); ++h) {
+        const auto w = this->weight_of(request, h);
+        for (Index k = 0; k < y.columns(); ++k) {
+            multiply(none, transpose, one, matrix(w.data() + np * x.columns() * k, np, x.columns()),
+                     x, zero, matrix(first + np * n * k, np, n));
+        }
+        multiply(none, transpose, one, matrix<const Real>(first, np * n, y.columns()), y, zero,
+                 matrix(second, np * n, n));
+        multiply(none, none, one, matrix(eri_.data(), nn * n, n), holes.block(0, h, n, 1), zero,
+                 matrix(first, nn * n, 1));
+        const bool turned = request.outer == 1;
+        multiply(turned ? transpose : none, transpose, one,
+                 turned ? matrix<const Real>(first, nn, n) : matrix<const Real>(first, n, nn),
+                 matrix<const Real>(second, np, nn), one, result);
     }
 }
 

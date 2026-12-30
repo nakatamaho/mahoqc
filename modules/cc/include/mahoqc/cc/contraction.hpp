@@ -2,7 +2,8 @@
 #define MAHOQC_CC_CONTRACTION_HPP
 
 // The contractions with the interaction that coupled cluster asks for. See
-// docs/design/cc.md, "Contraction interface". No operation returns the
+// docs/design/cc.md, "Contraction interface", and docs/design/cc-gradients.md,
+// "Backend operations". No operation returns the
 // interaction in the AO basis or a block with more than two virtual-like
 // indices, except the slice of one hole.
 //
@@ -83,6 +84,35 @@ template <typename Scalar> struct LadderRequest {
     }
 };
 
+// The four indices p, q, r, s of a weight of CCG-EQ-033, and the place of the one
+// that is given one value at a time.
+struct FreeRowShape {
+    std::array<ColumnShape, 4> columns;
+    std::size_t outer;            // 0 to 3, a hole
+    bool three_particles = false; // only for the weights of the triples
+};
+
+template <typename Scalar> struct FreeRowRequest {
+    Spin sigma, tau;                       // of (mu nu| and |lambda kappa)
+    ColumnShape free;                      // p, the columns of the result
+    Coefficient<Scalar> nu, lambda, kappa; // C2, C3 and C4 of CCG-EQ-033
+    std::size_t outer;                     // 0 to 3 for p, q, r, s: a hole
+    // w(p; q, r, s) for one value of the outer index, the three others in this
+    // order, the first one fastest. Called once for each value, ascending; the
+    // numbers must stay until the next call.
+    std::function<std::span<const Scalar>(Index)> weight;
+    bool three_particles = false; // only for the weights of the triples
+
+    FreeRowShape shape() const {
+        return {{{free,
+                  {nu.matrix.columns(), nu.tag},
+                  {lambda.matrix.columns(), lambda.tag},
+                  {kappa.matrix.columns(), kappa.tag}}},
+                outer,
+                three_particles};
+    }
+};
+
 namespace detail {
 
 inline void require(bool ok, const char* message) {
@@ -131,6 +161,47 @@ template <typename Scalar> class ContractionBackend {
         }
         form_fock(density_alpha, density_beta, fock_alpha, fock_beta,
                   reserve(workspace, fock_workspace()));
+    }
+
+    // CCG-EQ-035: fock without the one-body operator, for matrices that need not be
+    // symmetric. They are given as densities are: the element (kappa, lambda) is
+    // B(lambda, kappa), lambda being the creation index. The workspace is that of fock.
+    void two_electron(View b_alpha, View b_beta, linalg::MatrixView<Scalar> phi_alpha,
+                      linalg::MatrixView<Scalar> phi_beta, std::span<Scalar> workspace) const {
+        for (const View& m : {b_alpha, b_beta, View(phi_alpha), View(phi_beta)}) {
+            detail::require(m.rows() == n_ && m.columns() == n_, "cc two_electron: matrix shape");
+        }
+        form_two_electron(b_alpha, b_beta, phi_alpha, phi_beta,
+                          reserve(workspace, fock_workspace()));
+    }
+
+    // CCG-EQ-033, the transpose of block: result(mu, p) is the sum over nu, lambda,
+    // kappa and q, r, s of (mu nu|lambda kappa) C2(nu, q) C3*(lambda, r) C4(kappa, s)
+    // w(p; q, r, s). At most two of the four indices are particles, three where the
+    // request says so. If one of them has no value, the result is zero and the
+    // weight is not asked for.
+    Index free_row_workspace(const FreeRowShape& shape) const {
+        return free_row_size(shape) == 0 ? 0 : free_row_elements(shape);
+    }
+    void free_row(const FreeRowRequest<Scalar>& request, linalg::MatrixView<Scalar> result,
+                  std::span<Scalar> workspace) const {
+        for (const auto* c : {&request.nu, &request.lambda, &request.kappa}) {
+            shape(*c); // the AO basis
+        }
+        detail::require(static_cast<bool>(request.weight), "cc free_row: a function is missing");
+        const FreeRowShape shapes = request.shape();
+        const Index size = free_row_size(shapes);
+        detail::require(result.rows() == n_ && result.columns() == request.free.columns,
+                        "cc free_row: shape of the result");
+        const auto work = reserve(workspace, free_row_workspace(shapes));
+        for (Index p = 0; p < result.columns(); ++p) {
+            for (Index mu = 0; mu < n_; ++mu) {
+                result(mu, p) = Scalar(0);
+            }
+        }
+        if (size > 0) {
+            add_free_row(request, result, work);
+        }
     }
 
     // result(p, q, r, s), p fastest: the sum over the AO functions of
@@ -219,6 +290,18 @@ template <typename Scalar> class ContractionBackend {
         return t;
     }
 
+    // The weights of one value of the outer index, with their number verified.
+    static std::span<const Scalar> weight_of(const FreeRowRequest<Scalar>& request, Index value) {
+        Index size = 1;
+        const FreeRowShape s = request.shape();
+        for (std::size_t slot = 0; slot < s.columns.size(); ++slot) {
+            size *= slot == s.outer ? 1 : s.columns[slot].columns;
+        }
+        const std::span<const Scalar> w = request.weight(value);
+        detail::require(std::ssize(w) == size, "cc free_row: size of the weight");
+        return w;
+    }
+
   private:
     // The arguments are verified, `work` has exactly the stated size, and no
     // block, slice or list of pairs is empty.
@@ -226,6 +309,13 @@ template <typename Scalar> class ContractionBackend {
     virtual void form_fock(View density_alpha, View density_beta,
                            linalg::MatrixView<Scalar> fock_alpha,
                            linalg::MatrixView<Scalar> fock_beta, std::span<Scalar> work) const = 0;
+    virtual void form_two_electron(View b_alpha, View b_beta, linalg::MatrixView<Scalar> phi_alpha,
+                                   linalg::MatrixView<Scalar> phi_beta,
+                                   std::span<Scalar> work) const = 0;
+    virtual Index free_row_elements(const FreeRowShape& shape) const = 0;
+    // The result is zero on entry.
+    virtual void add_free_row(const FreeRowRequest<Scalar>& request,
+                              linalg::MatrixView<Scalar> result, std::span<Scalar> work) const = 0;
     virtual Index block_elements(const Shapes& k) const = 0;
     virtual void form_block(Spin sigma, Spin tau, const std::array<Coefficient<Scalar>, 4>& k,
                             std::span<Scalar> result, std::span<Scalar> work) const = 0;
@@ -244,6 +334,19 @@ template <typename Scalar> class ContractionBackend {
     static Index block_size(const Shapes& k) {
         const auto particles = std::ranges::count(k, IndexClass::particle, &ColumnShape::tag);
         detail::require(particles <= 2, "cc block: more than two particle tags");
+        return elements(k);
+    }
+    static Index free_row_size(const FreeRowShape& s) {
+        detail::require(s.outer < s.columns.size(), "cc free_row: the outer index is out of range");
+        detail::require(s.columns[s.outer].tag == IndexClass::hole,
+                        "cc free_row: the outer index needs a hole tag");
+        const auto particles =
+            std::ranges::count(s.columns, IndexClass::particle, &ColumnShape::tag);
+        detail::require(particles <= (s.three_particles ? 3 : 2),
+                        "cc free_row: more particle tags than allowed");
+        return elements(s.columns);
+    }
+    static Index elements(const Shapes& k) {
         Index size = 1;
         for (const ColumnShape& s : k) {
             size = detail::product(size, s.columns);

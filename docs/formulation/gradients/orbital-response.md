@@ -159,7 +159,7 @@ where $C_{\mathrm{occ}}$ has zero columns for virtual orbitals. $\mathcal M=(\Th
 <a id="occupied-virtual-block"></a>
 ## Density corrections with an occupied–virtual block
 
-*Added for M11, part A, on 2026-12-30 by an AI agent. Proposed, [reviewed and judged](../../verification/cc-gradients.md#review-a); acceptance by the owner is open. The equations above and their meanings do not change.*
+*Added for M11, part A, on 2026-12-30 by an AI agent. Proposed, [reviewed and judged](../../verification/cc-gradients.md#review-a) by AI agents; accepted by the owner on 2026-12-30. The equations above and their meanings do not change.*
 
 [`RSP-EQ-003`](#rsp-eq-003), [`RSP-EQ-004`](#rsp-eq-004) and [`RSP-EQ-006`](#rsp-eq-006) assume $D^{(0)}_{ia}=0$ ([RSP-AS-004](../../derivations/gradients/orbital-response.md#rsp-as-004)). Coupled cluster hands over a $D^{(0)}$ with such a block, also for RHF and UHF, because of its singles and multipliers. The general form follows. $i$ runs over **all** occupied and $r$ over all retained orbitals, $m$ is frozen, and $f$ is the physical Fock matrix with every element, diagonal inside the occupied and inside the virtual space of each spin.
 

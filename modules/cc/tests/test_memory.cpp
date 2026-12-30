@@ -2,9 +2,12 @@
 // replaces operator new and delete. See docs/design/cc.md, "Memory".
 #include "../src/evaluate.hpp"
 #include "../src/triples.hpp"
+#include "closed_model.hpp"
 #include "solver_model.hpp"
 
 #include "mahoqc/cc/ao_backend.hpp"
+#include "mahoqc/cc/densities.hpp"
+#include "mahoqc/cc/multipliers.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -279,41 +282,25 @@ void operators() {
 constexpr Index small_objects = 128;
 
 // Asks a counter and operator new while the Fock matrix is formed.
-template <RealScalar R> class FockPhase final : public ContractionBackend<R> {
+template <RealScalar R> class FockPhase final : public Forwarding<R> {
   public:
     using View = linalg::ConstMatrixView<R>;
-    using Shapes = typename ContractionBackend<R>::Shapes;
     FockPhase(const ContractionBackend<R>& inner, const Counter& counter)
-        : ContractionBackend<R>(inner.basis_size()), inner_(inner), counter_(counter) {}
+        : Forwarding<R>(inner), counter_(counter) {}
     mutable Index live = -1;
     mutable std::size_t bytes = 0;
 
   private:
-    Index fock_elements() const override { return inner_.fock_workspace(); }
     void form_fock(View a, View b, linalg::MatrixView<R> fa, linalg::MatrixView<R> fb,
                    std::span<R> work) const override {
         live = counter_.live();
         bytes = requested;
-        inner_.fock(a, b, fa, fb, work);
-    }
-    Index block_elements(const Shapes& k) const override { return inner_.block_workspace(k); }
-    void form_block(Spin s, Spin u, const std::array<Coefficient<R>, 4>& k, std::span<R> result,
-                    std::span<R> work) const override {
-        inner_.block(s, u, k[0], k[1], k[2], k[3], result, work);
-    }
-    Index ladder_elements(const LadderShape& s) const override {
-        return inner_.pair_ladder_workspace(s);
-    }
-    void stream_ladder(const LadderRequest<R>& request,
-                       const std::function<void(const PairProjection<R>&)>& consumer,
-                       std::span<R> work) const override {
-        inner_.pair_ladder(request, consumer, work);
+        this->inner_.fock(a, b, fa, fb, work);
     }
     Index slice_elements(Index, Index, Index) const override { return 0; }
     void form_slice(Spin, Spin, View, View, View, View, std::span<R>, std::span<R>) const override {
         throw std::runtime_error("the residual asked for a slice");
     }
-    const ContractionBackend<R>& inner_;
     const Counter& counter_;
 };
 
@@ -693,11 +680,238 @@ void triples_need_more(bool closed) {
               std::to_string(need.triples_bytes));
     });
 }
+
+// The phases of the gradient, M11 part B: docs/design/cc-gradients.md, "Memory plan". The
+// weights of the triples, which other owners hold, by hand from the table.
+Index full_weights(OrbitalCounts a, OrbitalCounts b) {
+    const Index x = a.occupied * a.virtuals, y = b.occupied * b.virtuals;
+    Index all = x * x + y * y + x * y;
+    const auto add = [&](OrbitalCounts s, Index other) {
+        all += (s.virtuals * s.virtuals + s.occupied * s.occupied) * other;
+    };
+    const auto equal = [](OrbitalCounts s) { return s.occupied > 2 && s.virtuals > 2; };
+    const auto mixed = [](OrbitalCounts s, OrbitalCounts u) -> bool {
+        return s.occupied > 1 && s.virtuals > 1 && u.occupied * u.virtuals > 0;
+    };
+    const bool any = mixed(a, b) || mixed(b, a);
+    if (!any && !equal(a) && !equal(b)) {
+        return 0;
+    }
+    if (equal(a) || mixed(a, b)) {
+        add(a, x);
+    }
+    if (equal(b) || mixed(b, a)) {
+        add(b, y);
+    }
+    if (any) {
+        add(a, y);
+        add(b, x);
+    }
+    return all;
+}
+void gradient_plans() {
+    using cc::detail::GradientSizes, cc::detail::plan_densities, cc::detail::plan_multipliers;
+    struct Row {
+        Index n, alpha, beta, multipliers, densities;
+    };
+    // The exact bytes of the design: spin blocks, CCSD(T), order two, binary64.
+    for (const Row& r : {Row{60, 9, 7, 118090424, 68461600}, Row{24, 5, 4, 4901520, 2713360},
+                         Row{24, 2, 0, 537760, 495936}}) {
+        const OrbitalCounts a{r.alpha, r.n - r.alpha}, b{r.beta, r.n - r.beta};
+        const std::string what = "gradient plan " + std::to_string(r.n);
+        const Index weights = full_weights(a, b);
+        for (const GradientSizes& s :
+             {GradientSizes{r.n, a, b, false}, GradientSizes{r.n, b, a, false}}) {
+            expect(8 * (plan_multipliers(s, 8, weights > 0) + weights), r.multipliers, what);
+            expect(8 * (plan_densities(s, weights > 0) + weights), r.densities,
+                   what + ", densities");
+        }
+    }
+    // CCSD, in hundredths of MiB: closed shell and equal spins.
+    struct Table {
+        Index n, o, closed_multipliers, closed_densities, multipliers, densities;
+    };
+    const auto hundredths = [](Index elements) -> Index {
+        return (elements * 8 * 100 + (Index{1} << 19)) >> 20;
+    };
+    for (const Table& t : {Table{24, 5, 151, 66, 378, 145}, Table{60, 8, 2668, 1115, 6920, 2497},
+                           Table{100, 10, 12309, 5105, 32098, 11454}}) {
+        const OrbitalCounts c{t.o, t.n - t.o};
+        const std::string what = "gradient table " + std::to_string(t.n);
+        expect(hundredths(plan_multipliers({t.n, c, {}, true}, 8, false)), t.closed_multipliers,
+               what + ", closed shell");
+        expect(hundredths(plan_densities({t.n, c, {}, true}, false)), t.closed_densities,
+               what + ", closed shell, densities");
+        expect(hundredths(plan_multipliers({t.n, c, c, false}, 8, false)), t.multipliers, what);
+        expect(hundredths(plan_densities({t.n, c, c, false}, false)), t.densities,
+               what + ", densities");
+    }
+    // o = v = 2, n = 4, by hand: x = 4, amplitudes 20, history 2 * 2 (4 + 10), and the ring of
+    // sixteen elements beside a transformation.
+    expect(plan_multipliers({4, {2, 2}, {}, true}, 2, true),
+           14 * 16 + 4 * 20 + 56 + 16 + 2 * 32 + 2 * 16 + 2 * 16 + (16 + 128), "small multipliers");
+    expect(plan_densities({4, {2, 2}, {}, true}, false), 20 * 16 + 40 + 32 + 16 + 16 + (128 + 8),
+           "small densities");
+    refuses([] { plan_multipliers({1, {4000000000, 4000000000}, {}, true}, 0, false); }, "");
+}
+
+// Both phases at their plan and one byte below, with what operator new was asked for.
+template <RealScalar R> void live_gradient(Index n, OrbitalCounts a, OrbitalCounts b, bool closed) {
+    const std::string what = "gradient " + std::to_string(a.occupied) + ' ' +
+                             std::to_string(b.occupied) + (closed ? " closed" : "");
+    auto space = empty_space<R>(n, a, closed ? OrbitalCounts{0, 0} : b);
+    if (closed) {
+        space.spins[1] = {};
+        space.closed_shell = true;
+    }
+    Integers<R> draw(5);
+    for (auto& c : space.spins) {
+        const auto [o, v] = c.counts();
+        c.energies = linalg::Vector<R>(o + v);
+        for (Index p = 0; p < o + v; ++p) {
+            c.energies(p) = R(p < o ? -1 : 1);
+            (p < o ? c.occupied(p, p) : c.virtuals(p, p - o)) = R(1);
+        }
+    }
+    linalg::Matrix<R> h(n, n);
+    for (Index p = 0; p < n; ++p) {
+        h(p, p) = R(p < a.occupied ? -1 : 1);
+    }
+    std::vector<R> eri(static_cast<std::size_t>(n * n * n * n));
+    for (Index p = 0; p < n; ++p) { // only (pp|pp), so that nothing couples
+        eri[static_cast<std::size_t>(p * (1 + n + n * n + n * n * n))] = R(1) / R(64);
+    }
+    const AoBackend<R> backend(h.view(), eri);
+    const Amplitudes<R> t = closed ? random_closed<R>(a, 7, 5) : random_amplitudes<R>(a, b, 7, 5);
+    constexpr Index objects = 8192; // vectors of a few arrays and the rows of the history
+    MultiplierOptions<R> o;
+    o.residual = scalar_traits<R>::largest(); // one evaluation holds everything
+    const Index held = 1000;
+    Index plan = 0;
+    Amplitudes<R> lambda = closed ? Amplitudes<R>(a) : Amplitudes<R>(a, b);
+    {
+        const std::size_t before = requested;
+        most_requested = requested;
+        auto r = solve_multipliers(space, backend, t, &t, o, held);
+        const Index asked = static_cast<Index>(most_requested - before);
+        const Index caller = held + cc::detail::held_bytes(space) + 2 * cc::detail::held_bytes(t);
+        plan = r.planned_bytes;
+        expect(plan,
+               held + cc::detail::element_bytes<R>() *
+                          cc::detail::plan_multipliers({n, a, b, closed}, 8, true),
+               what + ": plan");
+        check(r.peak_bytes <= plan, what + ": beyond the plan");
+        check(asked >= r.peak_bytes - caller && asked <= r.peak_bytes - caller + objects,
+              what + ": requested " + std::to_string(asked) + " bytes, counted " +
+                  std::to_string(r.peak_bytes - caller));
+        o.memory_limit = plan;
+        solve_multipliers(space, backend, t, &t, o, held);
+        lambda = std::move(r.lambda);
+    }
+    o.memory_limit = plan - 1;
+    small_refusal(what, [&] {
+        fails([&] { solve_multipliers(space, backend, t, &t, o, held); }, ErrorKind::invalid_input,
+              std::to_string(plan));
+    });
+    const auto blocks = connected_blocks(space, t, lambda);
+    const Index most = held + cc::detail::element_bytes<R>() *
+                                  cc::detail::plan_densities({n, a, b, closed}, false);
+    const std::size_t before = requested;
+    most_requested = requested;
+    const auto d = correlated_densities(space, backend, t, lambda, blocks, nullptr, most, held);
+    const Index asked = static_cast<Index>(most_requested - before);
+    const Index caller =
+        held + cc::detail::held_bytes(space) + 2 * cc::detail::held_bytes(t) + blocks.bytes();
+    check(asked <= most - caller + objects, what + ": densities requested " +
+                                                std::to_string(asked) + " bytes, planned " +
+                                                std::to_string(most - caller));
+    small_refusal(what + ", densities", [&] {
+        fails(
+            [&] {
+                correlated_densities(space, backend, t, lambda, blocks, nullptr, most - 1, held);
+            },
+            ErrorKind::invalid_input, std::to_string(most));
+    });
+}
+
+// Without an excitation: no block, no array of rank four and no limit. Blocks of the usual
+// shapes would have at least n^4 elements.
+void gradient_without_excitation(OrbitalCounts a, OrbitalCounts b, bool closed) {
+    using R = Real64;
+    const Index n = 24;
+    const linalg::Matrix<R> h(n, n);
+    const std::vector<R> eri(static_cast<std::size_t>(n * n * n * n));
+    const AoBackend<R> backend(h.view(), eri);
+    auto space = empty_space<R>(n, a, closed ? OrbitalCounts{0, 0} : b);
+    if (closed) {
+        space.spins[1] = {};
+        space.closed_shell = true;
+    }
+    const Amplitudes<R> t = closed ? Amplitudes<R>(a) : Amplitudes<R>(a, b);
+    constexpr Index objects = 4096;
+    const std::size_t before = requested;
+    most_requested = requested;
+    const auto blocks = connected_blocks(space, t, t);
+    check(blocks.bytes() == 0 && blocks.closed_shell == closed, "no excitation: held bytes");
+    check(static_cast<Index>(most_requested - before) <= objects, "no excitation: blocks");
+    const auto d = correlated_densities(space, backend, t, t, blocks, nullptr, 0, 0);
+    // D(0) and Theta of each set, n by n.
+    check(static_cast<Index>(most_requested - before) <= (closed ? 2 : 4) * 8 * n * n + objects,
+          "no excitation: densities");
+    check(d.spin_summed == closed && d.theta.size() == (closed ? 1U : 2U), "no excitation: form");
+}
+
+// The limit accepts or refuses and changes no number.
+void gradient_limits() {
+    using R = Real64;
+    const Chain<R> c(7, 3, 2, false);
+    MultiplierOptions<R> o;
+    const auto t = solve(c.space, c.backend).amplitudes;
+    const auto a = solve_multipliers(c.space, c.backend, t, nullptr, o, 0);
+    o.memory_limit = a.planned_bytes;
+    const auto b = solve_multipliers(c.space, c.backend, t, nullptr, o, 0);
+    check(a.history.size() > 3 && b.peak_bytes == a.peak_bytes, "gradient limits: peak");
+    identical(a.lambda, b.lambda, "gradient limits: multipliers");
+    const auto blocks = connected_blocks(c.space, t, a.lambda);
+    const Index least = 8 * cc::detail::plan_densities({7, {3, 4}, {2, 5}, false}, false);
+    const auto with = [&](Index limit) {
+        return correlated_densities(c.space, c.backend, t, a.lambda, blocks, nullptr, limit, 0);
+    };
+    const auto d = with(least), e = with(Index{1} << 30);
+    for (std::size_t s = 0; s < 2; ++s) {
+        check(equal<R>(d.correction[s].view(), e.correction[s].view()) &&
+                  equal<R>(d.theta[s].view(), e.theta[s].view()),
+              "gradient limits: densities");
+    }
+}
+
+template <RealScalar R> void live_gradients(Index n) {
+    live_gradient<R>(n, {3, n - 3}, {}, true);
+    live_gradient<R>(n, {n - 3, 3}, {}, true); // more holes than particles
+    live_gradient<R>(n, {3, n - 3}, {2, n - 2}, false);
+    live_gradient<R>(n, {n - 2, 2}, {2, n - 2}, false);
+    live_gradient<R>(n, {3, n - 3}, {0, n}, false);
+}
+
+void gradient() {
+    gradient_plans();
+    gradient_limits();
+    gradient_without_excitation({24, 0}, {}, true);
+    gradient_without_excitation({24, 0}, {24, 0}, false);
+    gradient_without_excitation({24, 0}, {0, 24}, false);
+    live_gradients<Binary64>(12);
+    live_gradients<Binary32>(9);
+}
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
     try {
         establish_numerical_context({.mpfr_precision_bits = 256});
+        if (argc > 1) {
+            check(argv[1] == std::string("gradient"), "usage: test_cc_memory [gradient]");
+            gradient();
+            return 0;
+        }
         plans();
         triples_plans();
         overflow();

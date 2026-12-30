@@ -1,6 +1,6 @@
 # Gradient, corrected energy and density matrices of coupled cluster
 
-M11, part A. Independent derivation, proposed, [reviewed and judged](../../verification/cc-gradients.md#review-a) on 2026-12-30 by AI agents; acceptance by the owner is open. The results are in the [formulation](../../formulation/gradients/coupled-cluster-gradients.md). It puts the densities of [CCSD](../cc/ccsd-multipliers.md) and of the [triples](../cc/triples-gradient.md) into the Lagrangians of the response for [RHF and UHF](orbital-response.md#occupied-virtual-derivation) and [ROHF](rohf-response.md), and follows the steps of the [second-order energy](../mp2/mp2-density-matrices.md) for the matrices.
+M11, part A. Independent derivation, proposed, [reviewed and judged](../../verification/cc-gradients.md#review-a) on 2026-12-30 by AI agents; accepted by the owner on 2026-12-30. The results are in the [formulation](../../formulation/gradients/coupled-cluster-gradients.md). It puts the densities of [CCSD](../cc/ccsd-multipliers.md) and of the [triples](../cc/triples-gradient.md) into the Lagrangians of the response for [RHF and UHF](orbital-response.md#occupied-virtual-derivation) and [ROHF](rohf-response.md), and follows the steps of the [second-order energy](../mp2/mp2-density-matrices.md) for the matrices.
 
 ## Equation index
 

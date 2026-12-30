@@ -1,6 +1,6 @@
 # Contributions of the triples correction to derivatives
 
-M11, part A. Proposed, [reviewed and judged](../../verification/cc-gradients.md#review-a) on 2026-12-30 by AI agents; acceptance by the owner is open. This document defines what the correction $E_{(\mathrm T)}$ of [`CC-EQ-029`](cc.md#cc-eq-029) adds to the derivative of the CCSD energy: a source $s$ of the multiplier equations, a full one-particle density $D^{(\mathrm T)}$ and a two-particle density $\Gamma^{(\mathrm T)}$ or the weights that belong to it.
+M11, part A. Proposed, [reviewed and judged](../../verification/cc-gradients.md#review-a) on 2026-12-30 by AI agents; accepted by the owner on 2026-12-30. This document defines what the correction $E_{(\mathrm T)}$ of [`CC-EQ-029`](cc.md#cc-eq-029) adds to the derivative of the CCSD energy: a source $s$ of the multiplier equations, a full one-particle density $D^{(\mathrm T)}$ and a two-particle density $\Gamma^{(\mathrm T)}$ or the weights that belong to it.
 How they are combined with the quantities of [CCSD](ccsd-multipliers.md) is fixed in the [conventions](cc-gradient-conventions.md). See the [derivation](../../derivations/cc/triples-gradient.md), the [notation](../notation.md#m11-notation) and the [notes](../../notes/cc/m11-cc-gradients-notes.md#triples-comparison). Energies are in hartree.
 
 ## Equation index

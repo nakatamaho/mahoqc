@@ -53,7 +53,8 @@ concurrency:
 # would skip (cc-oracle-fixture, cc-oracle-core-root, cc-executable-hostile) included,
 # the M10 regressions and samples, and the verifier and symbolic tests of M11 part A
 # (cc-gradient-oracle-fixture, symbolic-cc-multipliers, symbolic-cc-triples-gradient,
-# symbolic-cc-gradient-derivative, -matrices and -energy).
+# symbolic-cc-gradient-derivative, -matrices and -energy), and the tests of its part B
+# (cc-gradient-backend, cc-multipliers, cc-densities, cc-gradient-memory).
 # SymPy is installed for the symbolic verification, which is skipped,
 # and so fails the job, without it. Every configure step names the interpreter of the apt
 # packages, /usr/bin/python3, so that another python3 first on PATH, without
@@ -341,6 +342,13 @@ jobs:
             --require cc-oracle-core-root
             --require cc-oracle-triples
             --require cc-gradient-oracle-fixture
+            --require cc-gradient-backend-binary32
+            --require cc-gradient-backend-binary64
+            --require cc-multipliers-binary32
+            --require cc-multipliers-binary64
+            --require cc-densities-binary32
+            --require cc-densities-binary64
+            --require cc-gradient-memory
             --require cc-executable-schema
             --require cc-executable-hostile
             --require cc-executable-order
@@ -1089,6 +1097,16 @@ jobs:
           --require scf-neighbor-start-stretched-512
           --require cc-rohf-mp2-binary128
           --require cc-rohf-mp2-mpfr
+          --require cc-gradient-backend-binary128
+          --require cc-gradient-backend-mpfr
+          --require cc-multipliers-binary128
+          --require cc-multipliers-mpfr-uhf-close-levels
+          --require cc-multipliers-mpfr-rohf-core
+          --require cc-multipliers-mpfr-uhf-no-beta
+          --require cc-multipliers-mpfr-rhf-core
+          --require cc-multipliers-mpfr-models
+          --require cc-densities-binary128
+          --require cc-densities-mpfr
           --require regression:mp2-rohf-li:binary128
           --require regression:mp2-grad-uhf-nh2-types:binary128
           --require regression:mp2-rohf-li:mpfr-256

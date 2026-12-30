@@ -1,6 +1,6 @@
 # Coupled-cluster gradients: multipliers, triples, response and program
 
-M11, part A. Proposed, [reviewed and judged](../verification/cc-gradients.md#review-a) on 2026-12-30 by AI agents; acceptance by the owner is open. **Nothing described here is implemented.** This document maps the formulation of M11 to software: [conventions](../formulation/cc/cc-gradient-conventions.md) (every factor, sign and hand-over), [CCSD](../formulation/cc/ccsd-multipliers.md), [triples](../formulation/cc/triples-gradient.md), [response](../formulation/gradients/orbital-response.md#occupied-virtual-block), [gradient and density matrices](../formulation/gradients/coupled-cluster-gradients.md). It defines no mathematics. It extends the designs of [M9](cc.md) and [M10](mp2-gradients.md); what they say holds unless it is replaced here. Scope: [owner decisions](../notes/cc/m11-cc-gradients-notes.md#scope). Parts B to F: [roadmap](../../ROADMAP.md#m11-parts), [plan](../verification/cc-gradients.md).
+M11, part A. Proposed, [reviewed and judged](../verification/cc-gradients.md#review-a) on 2026-12-30 by AI agents; accepted by the owner on 2026-12-30. Part B is implemented, [reviewed and judged](../verification/cc-gradients.md#review-b) on 2026-12-30 by AI agents, acceptance by the owner open ([results](../verification/cc-gradients.md#part-b-results), [clarifications](#part-b-clarified)); the other parts are not. This document maps the formulation of M11 to software: [conventions](../formulation/cc/cc-gradient-conventions.md) (every factor, sign and hand-over), [CCSD](../formulation/cc/ccsd-multipliers.md), [triples](../formulation/cc/triples-gradient.md), [response](../formulation/gradients/orbital-response.md#occupied-virtual-block), [gradient and density matrices](../formulation/gradients/coupled-cluster-gradients.md). It defines no mathematics. It extends the designs of [M9](cc.md) and [M10](mp2-gradients.md); what they say holds unless it is replaced here. Scope: [owner decisions](../notes/cc/m11-cc-gradients-notes.md#scope). Parts B to F: [roadmap](../../ROADMAP.md#m11-parts), [plan](../verification/cc-gradients.md).
 
 $o_\sigma$, $v_\sigma$ are active occupied and virtual orbitals of a spin, $x_\sigma=o_\sigma v_\sigma$, $m_\sigma=o_\sigma+v_\sigma$, $n$ basis functions, $n_{\mathrm r}$ retained orbitals, $e=2^{1-p}$. Statements about today's code were compared with the headers and sources at the tag `20261230-m010`.
 
@@ -194,6 +194,9 @@ template <RealScalar Real> CorrelatedDensities<Real> over_all_orbitals(densities
 | $\mathcal H^{\sigma\tau}_{lj,ka}$ | Averaged: $(\{l\ge j\},k,a)$. Full: $(l,j,k,a)$ | The same |
 | $\mathcal K^{\sigma\tau}_{jb,kc}$ | $(j,b,k,c)$, blocks $\alpha\alpha$, $\beta\beta$, $\alpha\beta$; $\mathcal K^{\beta\alpha}_{kc,jb}=\mathcal K^{\alpha\beta}_{jb,kc}$ | The same |
 
+<a id="empty-blocks"></a>
+*Empty blocks.* In a space without an excitation every coefficient $c$ is zero, but the usual shapes would still have $o^4$ and $o_\sigma^2v_\tau^2$ elements. `connected_blocks` returns there blocks in the right form, closed shell or spin blocks, whose arrays are all empty, and allocates nothing. Every step that reads blocks accepts them before its test of the shapes, and tests that the **space** has no excitation: empty blocks in any other space, that is a contribution left out, and blocks with elements in a space without one are `internal_error`.
+
 $t$ and $\lambda$ stay with `Solution` and `Multipliers` and are borrowed by every later step, which reads and never changes them. A matrix has its row index first. `limit` and `held_bytes` are bytes: what a phase may use, and what other owners hold meanwhile, both of the [plan](#memory).
 
 **$\Theta$,** [`CCG-EQ-036`](../formulation/cc/ccsd-multipliers.md#ccg-eq-036) or [`CCG-EQ-037`](../formulation/cc/ccsd-multipliers.md#ccg-eq-037). With $\hat c$ for the closed shell and with $c^{\sigma\tau}$ for every $\sigma\tau$ otherwise:
@@ -209,6 +212,18 @@ $t$ and $\lambda$ stay with `Solution` and `Multipliers` and are borrowed by eve
 | $\Theta^{(\mathrm T)}$, [`CCG-EQ-053`](../formulation/cc/triples-gradient.md#ccg-eq-053) | `free_row`, the hole of the weight as outer index; with $\mathcal G$ three virtual indices, one slice of $v^3$ unpacked at a time |
 
 These are 20 requests of `free_row` for the closed shell and 8 more for the triples, once, about the cost of a few iterations. Spin blocks have up to four times as many.
+
+<a id="part-b-clarified"></a>
+**Clarified in implementation (part B):**
+
+- *Backend.* `FreeRowShape` is the number and the tag of $p,q,r,s$, `outer` and `three_particles`, so that the plan of a workspace is refused for the same shapes as the request. The base class tests the size of a slice when the backend asks for it. In the complex form of the test backend $C^{(3)}$ is conjugated, as the creation place of `block`.
+- *Source and triples* are parameters from which no type is deduced, so that `nullptr` can be written.
+- *Memory.* The slices of $\Theta$ with three holes were missing in the step of the densities; the row above has $q\,o_{\max}$ and $o_{\max}^3$ now. With $o\le v$, as in all numbers below, nothing changes.
+- *$c$ held in the phase of the densities* are four arrays, $\mathfrak R$, $\mathfrak S$, $c_{klij}$, $c_{klcd}$, in the first three rows of the table. $d$ is not among them: each phase makes it again, at the cost of a ring product.
+- *Ladders of $\Theta$.* With a free AO row the exchanged pair does not follow from the sent one. For the closed shell the pairs $i\ge j$ are sent and then $i<j$, so that no request has more pairs than in the iteration: four ladders, for spin blocks eight. The requests of `free_row` are 20 and 80.
+- *Forbidden multipliers.* `check_forbidden_multipliers` in `forbidden.hpp`; its errors speak of "singles multipliers" and "doubles multipliers".
+- *Limits.* `connected_blocks` has no limit of its own: its arrays are in the plan of the densities, which the common run compares before. Without an excitation that phase is zero and nothing is allocated.
+- *Triples.* `correlated_densities` refuses a pointer to a `TriplesDerivative` as `internal_error` until part C is joined.
 
 <a id="triples"></a>
 ## Triples (part C)
@@ -352,7 +367,7 @@ Abbreviations, in elements. $S=x_\alpha^2+x_\beta^2+x_\alpha x_\beta$; $q$, $b$,
 | **Triples** | $10N+A+I+J_3+V$ | The larger of: making $V$, $\max v^2_\sigma v_\tau+2n^3$; passes, $W_{\mathrm T}+A+\max(P_1,P_2)$ |
 | **Multipliers** | $14N+3A+[A]_{(\mathrm T)}+H_{\mathrm D}+I+R+2J_3+J_4+R+J_4+W_{\mathrm T}$: $t$, $\lambda$, $\eta$, source, history, integrals, rings, $\mathcal Q$, $\mathcal W$, $\mathfrak R$, $\mathfrak S$, $c_{klij}$ | $\max(q^2+2n^3,\ 2bn^2,\ 3q^2)$: `block` or `free_row` with its array; ladder; rings |
 | **Residual check** | The M9 plan with $n_{\mathrm D}=0$, plus $A$ for $\lambda$, plus $W_{\mathrm T}$ | |
-| **Densities** | $20N+2A+\Gamma_{\mathrm h}+W_{\mathrm T}$ | $\max(3q^2,\ 2bn^2,\ 2n^3+\max(q\,v_{\max},[v^2_\sigma v_\tau]_{(\mathrm T)}))$ |
+| **Densities** | $20N+2A+\Gamma_{\mathrm h}+W_{\mathrm T}$ | $\max(3q^2,\ 2bn^2,\ 2n^3+\max(q\,v_{\max},q\,o_{\max},o_{\max}^3,[v^2_\sigma v_\tau]_{(\mathrm T)}))$ |
 | **Response** | $2A+\Gamma_{\mathrm h}+W_{\mathrm T}$ | Matrices only |
 | **Contraction** | $10N+2A+\Gamma_{\mathrm h}+W_{\mathrm T}+\mathcal S$ | $\max_{\mathrm M}[s_{\mathrm M}k_{\mathrm M}\sum_\tau m_\tau^2+\max(s_{\mathrm M}\,u,\ u_{\mathrm T},\ s_{\mathrm M}\max_{\mathrm N\le\mathrm M}s_{\mathrm N}\,k_{\mathrm M}^2)]$ |
 | **Order two** | The packed matrix $\mathsf L_2$ of [M10](mp2-gradients.md#density-memory) | The larger of: filling, $10N+2A+\Gamma_{\mathrm h}+W_{\mathrm T}+n^3+\hat o^2\hat v$; checks, $n^3+n_{\mathrm r}n^2$ |
@@ -362,7 +377,7 @@ Abbreviations, in elements. $S=x_\alpha^2+x_\beta^2+x_\alpha x_\beta$; $q$, $b$,
 - $u=\max_{\sigma\tau}\max(v_\sigma x_\tau,o_\sigma v_\tau^2,v_\sigma o_\tau^2,o_\sigma x_\tau,o_\sigma o_\tau^2)$, the scratch of one block; $u_{\mathrm T}=\max_{\mathcal P}\tfrac12v_\sigma(v_\sigma+1)v_\tau$, that of $\mathcal G$ with its hole transformed first, zero for CCSD; $s_{\mathrm M}$ and $k_{\mathrm M}$ as in the [M10 plan](mp2-gradients.md#contraction-memory).
 - *Making the multipliers ready* never needs more than the iteration: $\lambda$, $\eta$, $\mathfrak R$, $\mathfrak S$, $c_{klij}$ and the history do not exist then, and they are larger than the equal-spin $(jk\vert cb)$ blocks that exist only there.
 - *Order of release.* The history and all blocks of the amplitudes before the triples; $V$ after pass 2; source, history, intermediates of the multipliers at the end of their phase. $\Gamma_{\mathrm h}$ is made in the phase of the densities. After the contraction everything but what order two needs is released; after the filling all that remains but the packed matrix.
-- *Without an excitation* all phases are zero but, with order two, $\mathsf L_2$ and its checks. *Without a triple* $V$, $W_{\mathrm T}$ and the phase of the triples are zero and no source exists.
+- *Without an excitation* all phases are zero but, with order two, $\mathsf L_2$ and its checks: `connected_blocks` holds [nothing](#empty-blocks), and $\Omega$ is not formed again, because `cc::residual` has no such short way and would allocate its plan. *Without a triple* $V$, $W_{\mathrm T}$ and the phase of the triples are zero and no source exists.
 
 **MiB, binary64,** $n_{\mathrm D}=8$, all electrons active, no dropped mode, largest shell of 5 functions, UHF with $o$ holes in both spins. These are values of the formulas, by a script that first reproduces all numbers of the [M9 table](cc.md#memory), the unequal spins included, and the 568.5 MiB of M10. They are not measurements.
 
@@ -442,8 +457,8 @@ What is general in `mp2_gradient.hpp` moves to `apps/common/correlated_run.hpp` 
 4. `solve`; `check_forbidden(t)`.
 5. CCSD(T): `triples_derivative`, with the comparison of its two energies.
 6. `solve_multipliers`; `check_forbidden(λ)`.
-7. $\Omega$ again and $\langle\lambda,\Omega\rangle$.
-8. `connected_blocks`, `correlated_densities`; checks of the unrelaxed matrix.
+7. $\Omega$ again and $\langle\lambda,\Omega\rangle$; without an excitation both are zero and `cc::residual` is not called.
+8. `connected_blocks`, `correlated_densities`, also without an excitation, where the blocks are [empty](#empty-blocks); checks of the unrelaxed matrix.
 9. Response; $E_{\mathrm{rc}}$; checks of the relaxed matrix, occupations of both.
 10. Contraction. With order one $\lambda$, $t$ and all blocks are then released.
 

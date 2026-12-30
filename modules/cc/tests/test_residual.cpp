@@ -319,12 +319,10 @@ template <typename Scalar> void rotated() {
 }
 
 // Records the coefficients and tags of the requests on their way.
-template <typename Scalar> class Watch final : public ContractionBackend<Scalar> {
+template <typename Scalar> class Watch final : public Forwarding<Scalar> {
   public:
     using View = linalg::ConstMatrixView<Scalar>;
-    using Shapes = typename ContractionBackend<Scalar>::Shapes;
-    explicit Watch(const ContractionBackend<Scalar>& inner)
-        : ContractionBackend<Scalar>(inner.basis_size()), inner_(inner) {}
+    using Forwarding<Scalar>::Forwarding;
 
     // X and Y over occupied and virtual orbitals of each spin.
     struct Dressed {
@@ -336,12 +334,6 @@ template <typename Scalar> class Watch final : public ContractionBackend<Scalar>
     Index damaged = 0;        // the first element of this one becomes infinite
 
   private:
-    Index fock_elements() const override { return inner_.fock_workspace(); }
-    void form_fock(View a, View b, linalg::MatrixView<Scalar> fa, linalg::MatrixView<Scalar> fb,
-                   std::span<Scalar> work) const override {
-        inner_.fock(a, b, fa, fb, work);
-    }
-    Index block_elements(const Shapes& k) const override { return inner_.block_workspace(k); }
     void form_block(Spin s, Spin u, const std::array<Coefficient<Scalar>, 4>& k,
                     std::span<Scalar> result, std::span<Scalar> work) const override {
         Index particles = 0;
@@ -352,26 +344,17 @@ template <typename Scalar> class Watch final : public ContractionBackend<Scalar>
                 copy<Scalar>(k[i].matrix);
         }
         most_particles = std::max(most_particles, particles);
-        inner_.block(s, u, k[0], k[1], k[2], k[3], result, work);
+        Forwarding<Scalar>::form_block(s, u, k, result, work);
         if (++blocks == damaged) {
             using Real = typename scalar_traits<Scalar>::real_type;
             result.front() = Scalar(math::adjacent(scalar_traits<Real>::largest(), true));
         }
-    }
-    Index ladder_elements(const LadderShape& s) const override {
-        return inner_.pair_ladder_workspace(s);
-    }
-    void stream_ladder(const LadderRequest<Scalar>& request,
-                       const std::function<void(const PairProjection<Scalar>&)>& consumer,
-                       std::span<Scalar> work) const override {
-        inner_.pair_ladder(request, consumer, work);
     }
     Index slice_elements(Index, Index, Index) const override { return 0; }
     void form_slice(Spin, Spin, View, View, View, View, std::span<Scalar>,
                     std::span<Scalar>) const override {
         throw std::runtime_error("the residual asked for a slice");
     }
-    const ContractionBackend<Scalar>& inner_;
 };
 
 // X^dagger Y = 1 in an orthonormal basis, and the requests of one residual: one

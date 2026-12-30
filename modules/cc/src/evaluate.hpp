@@ -14,6 +14,11 @@ namespace mahoqc::cc::detail {
 template <typename Scalar> Index held_bytes(const ReferenceSpace<Scalar>& space);
 template <typename Scalar> Index held_bytes(const Amplitudes<Scalar>& amplitudes);
 
+// The form and the shapes of `space` over n AO functions and of `amplitudes` fit;
+// otherwise internal_error.
+template <typename Scalar>
+void validate(const ReferenceSpace<Scalar>& space, Index n, const Amplitudes<Scalar>& amplitudes);
+
 // A closed-shell space has one set of orbitals. A second one would be charged but
 // not used, since both spins name the first.
 template <typename Scalar> void check_one_set(const ReferenceSpace<Scalar>& space) {

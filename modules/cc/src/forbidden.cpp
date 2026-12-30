@@ -88,12 +88,11 @@ ForbiddenAmplitudes<Real> measure(const Form& form, const Amplitudes<Real>& t,
     return {selected(true), selected(false), Real(rough * math::max(Real(1), all))};
 }
 
-} // namespace
-
+// `kind` follows the class in the error texts.
 template <RealScalar Real>
-std::optional<ForbiddenAmplitudes<Real>> check_forbidden(const Amplitudes<Real>& t,
-                                                         const ScfReference<Real>& reference,
-                                                         const WorkingGroup<Real>& group) {
+std::optional<ForbiddenAmplitudes<Real>>
+checked(const Amplitudes<Real>& t, const ScfReference<Real>& reference,
+        const WorkingGroup<Real>& group, const std::string& kind) {
     fits(bool(group.adapted) == bool(group.catalogue) &&
          t.closed_shell() == reference.space.closed_shell);
     for (const Spin s : {Spin::alpha, Spin::beta}) {
@@ -109,10 +108,10 @@ std::optional<ForbiddenAmplitudes<Real>> check_forbidden(const Amplitudes<Real>&
                          : measure(detail::SpinBlocks<Real>(reference.space), t, reference, group);
     const auto demand = [&](const Real& value, const char* which) {
         if (!(value <= out.limit)) {
-            throw Error(ErrorKind::numerical_failure, std::string("CCSD norm of the forbidden ") +
-                                                          which + " " + format_decimal(value) +
-                                                          " must be at most " +
-                                                          format_decimal(out.limit));
+            throw Error(ErrorKind::numerical_failure,
+                        std::string("CCSD norm of the forbidden ") + which + kind + " " +
+                            format_decimal(value) + " must be at most " +
+                            format_decimal(out.limit));
         }
     };
     demand(out.singles, "singles");
@@ -120,8 +119,25 @@ std::optional<ForbiddenAmplitudes<Real>> check_forbidden(const Amplitudes<Real>&
     return out;
 }
 
+} // namespace
+
+template <RealScalar Real>
+std::optional<ForbiddenAmplitudes<Real>> check_forbidden(const Amplitudes<Real>& t,
+                                                         const ScfReference<Real>& reference,
+                                                         const WorkingGroup<Real>& group) {
+    return checked(t, reference, group, "");
+}
+template <RealScalar Real>
+std::optional<ForbiddenAmplitudes<Real>>
+check_forbidden_multipliers(const Amplitudes<Real>& multipliers,
+                            const ScfReference<Real>& reference, const WorkingGroup<Real>& group) {
+    return checked(multipliers, reference, group, " multipliers");
+}
+
 #define MAHOQC_CC_FORBIDDEN(Real)                                                                  \
     template std::optional<ForbiddenAmplitudes<Real>> check_forbidden(                             \
+        const Amplitudes<Real>&, const ScfReference<Real>&, const WorkingGroup<Real>&);            \
+    template std::optional<ForbiddenAmplitudes<Real>> check_forbidden_multipliers(                 \
         const Amplitudes<Real>&, const ScfReference<Real>&, const WorkingGroup<Real>&);
 
 MAHOQC_CC_FORBIDDEN(std::type_identity_t<Binary32>)
